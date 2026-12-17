@@ -1,0 +1,268 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-read-abi.v1",
+  "status": "SOURCE_ONLY_NOT_AST_PARSED_OR_EXECUTED",
+  "source": {
+    "path": "src/linux_percpu_counter_read.hepta",
+    "bytes": 5192,
+    "sha256": "c9911c542dcaac1af41015eb19776cb5076763a7d671566c91b4a36aae8f6af7",
+    "git_blob": "194197f3b1a5be924c018c2ea7ea2894670f3e2c"
+  },
+  "source_profile": "hepta.hia.program.link-views.v1",
+  "configuration_map": {
+    "path": "compatibility/linux-percpu-counter-read-config-map.json",
+    "bytes": 4668,
+    "sha256": "a9c7ae41493f710bf22ef89d5e5847c7a76df4bfe108df7f4eb780c638fa385f",
+    "git_blob": "eeb08ea7c6fe3a76500a39e0c762ee1399716986"
+  },
+  "exports": [
+    {
+      "name": "native_linux_percpu_counter_read_snapshot",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_argument_words": 4,
+      "input_bytes": 8,
+      "output_bytes": 8,
+      "input_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "captured_count_signed64_bits",
+          "encoding": "One complete little-endian unsigned64 bit pattern representing an already captured C s64 count."
+        }
+      ],
+      "output_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "unchanged_count_signed64_bits",
+          "encoding": "One complete little-endian64-bit result pattern."
+        }
+      ],
+      "exact_read_word_order": [
+        0
+      ],
+      "exact_write_word_order": [
+        0
+      ],
+      "numeric_rule": "out = input bits unchanged, including every negative signed64 pattern.",
+      "applicable_original_roles": [
+        "percpu_counter_read under CONFIG_SMP=y",
+        "percpu_counter_read under CONFIG_SMP=n",
+        "percpu_counter_read_positive under CONFIG_SMP=n"
+      ],
+      "original_C_return_type": "s64",
+      "public_C_ABI_identity_claimed": false,
+      "meaning": "A synchronous ordinary numeric snapshot transform. The public u32 is a private component status; the numeric C return projection is in output bytes."
+    },
+    {
+      "name": "native_linux_percpu_counter_read_positive_smp_snapshot",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_argument_words": 4,
+      "input_bytes": 8,
+      "output_bytes": 8,
+      "input_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "captured_count_signed64_bits",
+          "encoding": "One complete little-endian unsigned64 bit pattern representing an already captured C s64 count."
+        }
+      ],
+      "output_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "nonnegative_count_signed64_bits",
+          "encoding": "One complete little-endian64-bit result pattern."
+        }
+      ],
+      "exact_read_word_order": [
+        0
+      ],
+      "exact_write_word_order": [
+        0
+      ],
+      "numeric_rule": "out = 0 if input >= 9223372036854775808 under unsigned64 comparison; otherwise out = input.",
+      "applicable_original_roles": [
+        "percpu_counter_read_positive under CONFIG_SMP=y"
+      ],
+      "original_C_return_type": "s64",
+      "public_C_ABI_identity_claimed": false,
+      "meaning": "A synchronous ordinary numeric snapshot transform. The public u32 is a private component status; the numeric C return projection is in output bytes."
+    }
+  ],
+  "status_codes": {
+    "0": "Exact8-byte input and8-byte output admitted; full projected output written.",
+    "1": "At least one root length differs from8; no input payload read and no output store."
+  },
+  "no_other_value_refusal": true,
+  "shape_rule": "Both root lengths must equal8. Length observations precede every payload access and all helper calls.",
+  "access_contract": {
+    "success_byte_reads": 8,
+    "success_byte_writes": 8,
+    "exact_read_word_order": [
+      0
+    ],
+    "exact_write_word_order": [
+      0
+    ],
+    "all_input_bytes_captured_before_first_store": true,
+    "readonly_input_preserved": true,
+    "output_fully_overwritten_on_status0": true,
+    "shape_failure_payload_reads": 0,
+    "shape_failure_payload_stores": 0,
+    "no_subviews_or_retained_views": true,
+    "output_is_an_ordinary_record_not_atomic_publication": true
+  },
+  "caller_contract": [
+    "Both root views must be fully backed and stable for the synchronous call. The8-byte mutable output is disjoint from every other live view and active stack under the unchanged released views contract.",
+    "The input is a completed ordinary snapshot of one64-bit count, not a pointer to struct percpu_counter and not authority to access it. The component does not verify the producer, owner, lifetime, CPU, task, MM or configuration.",
+    "A future real SMP read_positive producer must perform the original READ_ONCE count capture with its architecture semantics before constructing this stable input. Eight bytewise buffer.load operations do not implement an atomic READ_ONCE of a live count.",
+    "Choose the export matching the original helper and actual CONFIG_SMP. UP read_positive directly returns count; its comment about expected nonnegativity does not authorize adding a clamp or rejecting negative supplied bits.",
+    "No local CPU counters are summed, synchronized or folded here. The snapshot cannot substitute for percpu_counter_sum_positive or vm_memory_committed.",
+    "Writing an8-byte ordinary output record neither mutates a live per-CPU counter nor grants permission for live publication, locking, IRQ control or memory-policy installation."
+  ],
+  "arithmetic_relation": {
+    "signed64_interpretation": "For bit pattern u, signed64(u)=u for u<2^63 and u-2^64 otherwise.",
+    "identity": "All64 input bits are copied without narrowing, sign conversion or saturation.",
+    "smp_positive": "The C condition ret>=0 is equivalent to u<2^63. HIA tests u>=2^63 and chooses literal zero on that branch.",
+    "public_numeric_arithmetic": "No add/subtract/absolute-value operation is used to decide the result; no signed-overflow premise is introduced.",
+    "minimum_pattern": "0x8000000000000000 remains unchanged through identity and becomes0 through the SMP-positive projection.",
+    "byte_helpers": "The original loops use index0..7, shift counts0..56 and complete8-byte extents. Their original read/write/trap effects remain declared."
+  },
+  "helper_reuse": {
+    "source": {
+      "path": "src/linux_percpu_counter_fold.hepta",
+      "bytes": 5300,
+      "sha256": "c2f1e7ad951fbdf696e96d6623b10eb7232451b9031a146976dda4a1f14c8efe",
+      "git_blob": "33a2d22c66ee75466e992dd2f8aa278023b9ebe7"
+    },
+    "complete_suffix": {
+      "bytes": 2403,
+      "sha256": "5d8a12217b6594840e1c1aa91c4182c173fff3ceec5b58c41d67925671c59113",
+      "git_blob": "a76ee506fa20680abca61603ea6e494c3ba31e10"
+    },
+    "functions": [
+      "data_rlimit_read_word",
+      "data_rlimit_write_word"
+    ],
+    "bytes_copied_without_change": true,
+    "private_function_machine_words": {
+      "data_rlimit_read_word": 3,
+      "data_rlimit_write_word": 4
+    }
+  },
+  "compiler_contract": {
+    "lock_path": "compatibility/hia-link-views-toolchain-lock.json",
+    "lock_git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+    "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "machine_word_limit": 6,
+    "public_machine_words": [
+      4,
+      4
+    ],
+    "largest_private_function_machine_words": 4,
+    "original_effect_bits": {
+      "read": 2,
+      "write": 4,
+      "trap": 8
+    },
+    "effects_mask": 14,
+    "no_imports": true,
+    "no_new_operator_or_validator": true,
+    "compiler_profile_lock_or_core_modified": false,
+    "runtime_alias_check_claimed": false
+  },
+  "metadata_expectation": {
+    "section": ".hia.abi",
+    "magic": "HIALVW01",
+    "version": 1,
+    "record_count": 2,
+    "record_stride": 320,
+    "header_bytes": 32,
+    "section_bytes": 672,
+    "ordered_exports": [
+      "native_linux_percpu_counter_read_snapshot",
+      "native_linux_percpu_counter_read_positive_smp_snapshot"
+    ],
+    "records": [
+      {
+        "kind": 2,
+        "arity": 2,
+        "parameter_type_codes": [
+          6,
+          7
+        ],
+        "result_type_code": 3,
+        "effects_mask": 14,
+        "contract": 1,
+        "external_call_sites": 0
+      },
+      {
+        "kind": 2,
+        "arity": 2,
+        "parameter_type_codes": [
+          6,
+          7
+        ],
+        "result_type_code": 3,
+        "effects_mask": 14,
+        "contract": 1,
+        "external_call_sites": 0
+      }
+    ],
+    "imports": 0,
+    "observed_object_exists": false,
+    "expectation_not_observed_metadata": true
+  },
+  "source_counts": {
+    "method": "Literal text counts only, not a HIA parser, type validator, AST or execution.",
+    "functions": 4,
+    "blocks": 16,
+    "typed_statements": 54,
+    "untyped_store_statements": 1,
+    "terminators": 16,
+    "total_statements": 71,
+    "local_call_sites": 4,
+    "imports": 0,
+    "exports": 2
+  },
+  "qualification": {
+    "source_only": true,
+    "Python_AST": 0,
+    "HIA_parser_calls": 0,
+    "source_model_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_entries": 0,
+    "provider_entries": 0,
+    "library_loads": 0,
+    "guest_entries": 0,
+    "CI_runs": 0,
+    "actual_READ_ONCE_or_atomic_read_qualified": false,
+    "actual_count_producer_authenticated": false,
+    "CPU_lock_or_lifetime_authority_authenticated": false,
+    "actual_counter_update": false,
+    "actual_percpu_publication": false,
+    "runtime_integration": false,
+    "refs_changed": false
+  },
+  "full_linux_acceptance": "HOLD"
+}
