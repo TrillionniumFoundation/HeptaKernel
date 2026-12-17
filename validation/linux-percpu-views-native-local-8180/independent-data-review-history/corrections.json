@@ -1,0 +1,51 @@
+{
+  "schema": "heptakernel.percpu-views-native-independent-data-review-corrections.v1",
+  "scope": "Only this independent saved-data checker's assumptions/output description changed; no original artifact or target source was modified.",
+  "first_data_check_failure": {
+    "message": "Error: actual preprocessed macro expansion 255",
+    "stack": "Error: actual preprocessed macro expansion 255\n    at need (eval at <anonymous> (exec_main.mjs:167:14), <anonymous>:7:34)\n    at reviewRetainedExecution (eval at <anonymous> (exec_main.mjs:167:14), <anonymous>:69:9)\n    at exec_main.mjs:167:29",
+    "elapsed_ms": 27
+  },
+  "first_correction": {
+    "kind": "independent data checker textual assumption",
+    "before": "need(/enum\\s*\\{\\s*MAX_RECORDS\\s*=\\s*20000,\\s*255\\s*=\\s*1032,/.test(preprocessed),\"actual preprocessed macro expansion 255\");",
+    "after": "const preprocessedWithoutLineDirectives=preprocessed.replace(/^# [^\\n]*\\n/gm,\"\");\n        need(/enum\\s*\\{\\s*MAX_RECORDS\\s*=\\s*20000,\\s*255\\s*=\\s*1032,/.test(preprocessedWithoutLineDirectives),\"actual preprocessed macro expansion 255, ignoring only original line directives\");",
+    "reason": "Original preprocessed C places # line directives between MAX_RECORDS comma, literal255 and =1032. Raw .i bytes are retained; this checker ignores only # line-directive rows for the isolated enum-text check.",
+    "original_artifacts_modified": false,
+    "candidate_execution": 0
+  },
+  "second_data_check_failure": {
+    "message": "Error: original isolated host Python",
+    "stack": "Error: original isolated host Python\n    at need (eval at <anonymous> (exec_main.mjs:13:14), <anonymous>:7:34)\n    at reviewRetainedExecution (eval at <anonymous> (exec_main.mjs:13:14), <anonymous>:94:3)\n    at exec_main.mjs:13:29",
+    "elapsed_ms": 72
+  },
+  "second_correction": {
+    "kind": "independent data checker type assumption",
+    "before": "env.Python_no_bytecode===true",
+    "after": "env.Python_no_bytecode===1",
+    "reason": "Original sys.flags.dont_write_bytecode is serialized as integer1, matching Python_isolated and Python_no_site; require the exact reported integer instead of booleantrue.",
+    "original_artifacts_modified": false,
+    "candidate_execution": 0
+  },
+  "derived_output_refinement": {
+    "patches": [
+      {
+        "before": "executable_before:z.executable_before,original_large_integer_version_text:verStart[0],stdout:z.stdout,stderr:z.stderr",
+        "after": "executable_before:Object.fromEntries(Object.entries(z.executable_before).filter(([key])=>key!==\"version\")),original_large_integer_version_text:verStart[0],stdout:z.stdout,stderr:z.stderr"
+      },
+      {
+        "before": "original_failed_harness:successManifest[\"inputs/private-identifier-correction.json\"],",
+        "after": "original_failed_harness:archiveReadback.archives[1].members[\"inputs/harness.c\"],\n    original_private_identifier_relation:successManifest[\"inputs/private-identifier-correction.json\"],"
+      }
+    ],
+    "reason": "Derived evidence records keep the exact large integer version literal only, avoiding JavaScript float-rounding in copied version arrays. Correct the label that pointed to the namespace-relation identity to name the actual failed harness, and retain the relation separately.",
+    "original_artifacts_modified": false
+  },
+  "final_process_checker": {
+    "path": "validation/linux-percpu-views-native-local-8180/independent-data-review-source/process-check.js",
+    "bytes": 15613,
+    "sha256": "1de2bbce8fe33c1992dba8f42a394675311de09cf96a8a9cd1799397293b8452",
+    "git_blob": "a9ab6831895eb8d6bf1f414080318921423e3ca1"
+  },
+  "original_native_compiler_or_fixture_reexecution": 0
+}

@@ -43,7 +43,7 @@ static view_function const functions[8] = {
     native_linux_percpu_counter_add_batch_retry_snapshot
 };
 
-enum { MAX_RECORDS = 20000, MAX_INPUT = 1032, MAX_OUTPUT = 64, MAX_FIXTURE = 8388608 };
+enum { PCNV_MAX_RECORDS = 20000, PCNV_MAX_INPUT = 1032, PCNV_MAX_OUTPUT = 64, PCNV_MAX_FIXTURE = 8388608 };
 static size_t page_bytes;
 static uint64_t entries, per_operation[8], refusals, compositions, slow_compositions, rows;
 static uint32_t current_record;
@@ -132,7 +132,7 @@ static void close_region(region *r)
 
 static size_t location(size_t bytes, unsigned placement)
 {
-    need(bytes <= MAX_INPUT && bytes + 1 <= page_bytes && placement < 3, "fixed view placement");
+    need(bytes <= PCNV_MAX_INPUT && bytes + 1 <= page_bytes && placement < 3, "fixed view placement");
     /* Start and end touch an OS guard boundary. Placement2 tests unaligned
      * pointers; surrounding readable bytes remain fully checked canaries. */
     return placement == 0 ? 0 : placement == 1 ? page_bytes - bytes : 1;
@@ -183,7 +183,7 @@ static void ordinary_call(unsigned operation, unsigned stage, unsigned placement
                           const uint8_t *input, size_t input_bytes,
                           size_t output_bytes, uint8_t *captured, int require_success)
 {
-    need(input_bytes <= MAX_INPUT && output_bytes <= MAX_OUTPUT, "bounded original call payload");
+    need(input_bytes <= PCNV_MAX_INPUT && output_bytes <= PCNV_MAX_OUTPUT, "bounded original call payload");
     region in = make_region(0x6d), out = make_region(0xa5);
     borrowed_view iv = make_view(&in, input_bytes, placement);
     borrowed_view ov = make_view(&out, output_bytes, placement);
@@ -219,8 +219,8 @@ static void ordinary_call(unsigned operation, unsigned stage, unsigned placement
 static void borrow_refusal(unsigned operation, unsigned control, unsigned placement,
                            const uint8_t *input, size_t input_bytes, size_t output_bytes)
 {
-    need(input_bytes >= 8 && input_bytes <= MAX_INPUT && output_bytes >= 8 &&
-         output_bytes <= MAX_OUTPUT && control >= 1 && control <= 7, "fixed negative borrow control");
+    need(input_bytes >= 8 && input_bytes <= PCNV_MAX_INPUT && output_bytes >= 8 &&
+         output_bytes <= PCNV_MAX_OUTPUT && control >= 1 && control <= 7, "fixed negative borrow control");
     region in = make_region(0x6d), out = make_region(0xa5);
     borrowed_view iv = make_view(&in, input_bytes, placement);
     borrowed_view ov = make_view(&out, output_bytes, placement);
@@ -267,7 +267,7 @@ static void borrow_refusal(unsigned operation, unsigned control, unsigned placem
 static void composed_compare(unsigned placement, const uint8_t *parameters,
                              const uint8_t *sum_input, size_t sum_bytes)
 {
-    need(sum_bytes >= 8 && sum_bytes % 8 == 0 && sum_bytes <= MAX_INPUT &&
+    need(sum_bytes >= 8 && sum_bytes % 8 == 0 && sum_bytes <= PCNV_MAX_INPUT &&
          memcmp(parameters, sum_input, 8) == 0, "captured global is shared by read and raw sum");
     uint8_t rough[8], plan_input[32], plan[16], exact_input[16], precise[8], result[8];
     ordinary_call(0, 0, placement, parameters, 8, 8, rough, 1);
@@ -325,21 +325,21 @@ int main(int argc, char **argv)
     static const uint8_t magic[8] = {'P','C','N','V','0','0','1',0};
     need(memcmp(header, magic, sizeof magic) == 0 && load32(header + 8) == 1, "fixture magic and version");
     uint32_t count = load32(header + 12);
-    need(count > 0 && count <= MAX_RECORDS, "fixed bounded fixture count");
+    need(count > 0 && count <= PCNV_MAX_RECORDS, "fixed bounded fixture count");
     uint64_t consumed = sizeof header;
     for (uint32_t index = 1; index <= count; ++index) {
         current_record = index;
-        uint8_t record[32], input[MAX_INPUT], auxiliary[MAX_INPUT];
+        uint8_t record[32], input[PCNV_MAX_INPUT], auxiliary[PCNV_MAX_INPUT];
         read_exact(f, record, sizeof record);
         uint32_t id = load32(record), kind = load32(record + 4), operation = load32(record + 8);
         uint32_t placement = load32(record + 12), input_bytes = load32(record + 16);
         uint32_t output_bytes = load32(record + 20), auxiliary_bytes = load32(record + 24);
         uint32_t control = load32(record + 28);
         need(id == index && kind <= 2 && operation < 8 && placement < 3 &&
-             input_bytes <= MAX_INPUT && output_bytes <= MAX_OUTPUT && auxiliary_bytes <= MAX_INPUT,
+             input_bytes <= PCNV_MAX_INPUT && output_bytes <= PCNV_MAX_OUTPUT && auxiliary_bytes <= PCNV_MAX_INPUT,
              "complete bounded sequential fixture header");
         consumed += sizeof record + input_bytes + auxiliary_bytes;
-        need(consumed <= MAX_FIXTURE, "entire binary fixture cap");
+        need(consumed <= PCNV_MAX_FIXTURE, "entire binary fixture cap");
         read_exact(f, input, input_bytes);
         read_exact(f, auxiliary, auxiliary_bytes);
         if (kind == 0) {

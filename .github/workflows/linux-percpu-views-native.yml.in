@@ -1,0 +1,192 @@
+# INACTIVE TEMPLATE: root activation follows independent source review.
+name: Validate existing per-CPU objects with finite native composition
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths:
+      - .github/workflows/linux-percpu-views-native.yml
+      - .github/workflows/linux-sw-hweight-integrated.yml
+      - compatibility/hia-link-views-toolchain-lock.json
+      - compatibility/linux-percpu-counter-add-batch-abi.json
+      - compatibility/linux-percpu-counter-compare-abi.json
+      - compatibility/linux-percpu-counter-read-abi.json
+      - compatibility/linux-percpu-counter-sum-abi.json
+      - compatibility/linux-percpu-views-native-contract.json
+      - compatibility/linux-percpu-views-native-inputs.json
+      - docs/linux-percpu-views-native.md
+      - src/linux_percpu_counter_add_batch.hepta
+      - src/linux_percpu_counter_compare.hepta
+      - src/linux_percpu_counter_read.hepta
+      - src/linux_percpu_counter_sum.hepta
+      - tests/hia_link_views_support.py
+      - tests/linux_percpu_views_native/harness.c
+      - tools/check_linux_percpu_views_native_ci.py
+      - tools/check_linux_sw_hweight_integrated_ci.py
+      - tools/hia_link_views_overlay.py
+      - tools/review_linux_percpu_views_native.py.in
+      - validation/disk-init-stack-decomposed-sharded-object-review-8180/review_saved_elf_bytes.js
+      - validation/existing-percpu-objects-recovery-50114185636/add/original.o
+      - validation/existing-percpu-objects-recovery-50114185636/read/original.o
+      - validation/existing-percpu-objects-recovery-50114185636/root-independent-object-review.json
+      - validation/existing-percpu-objects-recovery-50114185636/sum/original.o
+      - validation/linux-percpu-counter-compare-arithmetic-ci-50135216510/root-result-review.json
+      - validation/linux-percpu-counter-compare-original-compile-ci-50117654393/original/run/objects/ordinary/original.o
+      - validation/linux-percpu-counter-compare-original-compile-ci-50117654393/root-independent-object-review.json
+      - validation/linux-percpu-views-native-source-8180/abi-byte-confirmation.json
+      - validation/linux-percpu-views-native-source-8180/delivery-manifest.json
+      - validation/linux-percpu-views-native-source-8180/independent-source-review.json
+      - validation/linux-percpu-views-native-source-8180/private-identifier-correction.json
+      - validation/linux-percpu-views-native-source-8180/private-identifier-independent-review.json
+      - validation/linux-percpu-views-native-source-8180/source-observations.json
+      - validation/linux-sw-hweight-integrated-ci-50141089579/root-result-review.json
+
+permissions:
+  contents: read
+concurrency:
+  group: linux-percpu-views-native-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  original-percpu-objects-native:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.repository == 'TrillionniumFoundation/HeptaKernel'
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DECLARED_CONTAINER: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+      EXECUTION_GATE: REVIEWED_ORIGINAL_PERCPU_OBJECTS_NATIVE_ONCE
+    steps:
+      - name: Install exact declared packages and preserve all original setup streams
+        run: |
+          set -euo pipefail
+          umask 077
+          hepta_percpu_views_setup="$RUNNER_TEMP/heptakernel-percpu-views-native-environment"
+          test ! -e "$hepta_percpu_views_setup"
+          test ! -L "$hepta_percpu_views_setup"
+          mkdir "$hepta_percpu_views_setup"
+          trap 'hepta_percpu_views_setup_status=$?; printf "%s\n" "$hepta_percpu_views_setup_status" > "$RUNNER_TEMP/heptakernel-percpu-views-native-environment/step.exit"' EXIT
+          printf '%s\n' 'apt-get update' > "$hepta_percpu_views_setup/update.argv.txt"
+          apt-get update > "$hepta_percpu_views_setup/update.stdout" 2> "$hepta_percpu_views_setup/update.stderr"
+          hepta_percpu_views_packages=(
+            'binutils=2.44-3'
+            'binutils-common=2.44-3'
+            'binutils-x86-64-linux-gnu=2.44-3'
+            'ca-certificates=20250419+deb13u1'
+            'git=1:2.47.3-0+deb13u1'
+            'libbinutils=2.44-3'
+            'libc6=2.41-12+deb13u6'
+            'libc6-dev=2.41-12+deb13u6'
+            'libctf-nobfd0=2.44-3'
+            'libctf0=2.44-3'
+            'libjansson4=2.14-2+b3'
+            'libsframe1=2.44-3'
+            'python3=3.13.5-1'
+            'z3=4.13.3-1'
+            'gcc-14=14.2.0-19'
+          )
+          printf '%s\n' apt-get install -y --no-install-recommends "${hepta_percpu_views_packages[@]}" > "$hepta_percpu_views_setup/install.argv.txt"
+          apt-get install -y --no-install-recommends "${hepta_percpu_views_packages[@]}" > "$hepta_percpu_views_setup/install.stdout" 2> "$hepta_percpu_views_setup/install.stderr"
+
+      - name: Read only fixed sources and the four existing original objects
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/linux-percpu-views-native.yml
+            /.github/workflows/linux-sw-hweight-integrated.yml
+            /compatibility/hia-link-views-toolchain-lock.json
+            /compatibility/linux-percpu-counter-add-batch-abi.json
+            /compatibility/linux-percpu-counter-compare-abi.json
+            /compatibility/linux-percpu-counter-read-abi.json
+            /compatibility/linux-percpu-counter-sum-abi.json
+            /compatibility/linux-percpu-views-native-contract.json
+            /compatibility/linux-percpu-views-native-inputs.json
+            /docs/linux-percpu-views-native.md
+            /src/linux_percpu_counter_add_batch.hepta
+            /src/linux_percpu_counter_compare.hepta
+            /src/linux_percpu_counter_read.hepta
+            /src/linux_percpu_counter_sum.hepta
+            /tests/hia_link_views_support.py
+            /tests/linux_percpu_views_native/harness.c
+            /tools/check_linux_percpu_views_native_ci.py
+            /tools/check_linux_sw_hweight_integrated_ci.py
+            /tools/hia_link_views_overlay.py
+            /tools/review_linux_percpu_views_native.py.in
+            /validation/disk-init-stack-decomposed-sharded-object-review-8180/review_saved_elf_bytes.js
+            /validation/existing-percpu-objects-recovery-50114185636/add/original.o
+            /validation/existing-percpu-objects-recovery-50114185636/read/original.o
+            /validation/existing-percpu-objects-recovery-50114185636/root-independent-object-review.json
+            /validation/existing-percpu-objects-recovery-50114185636/sum/original.o
+            /validation/linux-percpu-counter-compare-arithmetic-ci-50135216510/root-result-review.json
+            /validation/linux-percpu-counter-compare-original-compile-ci-50117654393/original/run/objects/ordinary/original.o
+            /validation/linux-percpu-counter-compare-original-compile-ci-50117654393/root-independent-object-review.json
+            /validation/linux-percpu-views-native-source-8180/abi-byte-confirmation.json
+            /validation/linux-percpu-views-native-source-8180/delivery-manifest.json
+            /validation/linux-percpu-views-native-source-8180/independent-source-review.json
+            /validation/linux-percpu-views-native-source-8180/private-identifier-correction.json
+            /validation/linux-percpu-views-native-source-8180/private-identifier-independent-review.json
+            /validation/linux-percpu-views-native-source-8180/source-observations.json
+            /validation/linux-sw-hweight-integrated-ci-50141089579/root-result-review.json
+
+      - name: Require the exact clean tracked source commit
+        run: |
+          set -euo pipefail
+          test "$EXECUTION_GATE" = REVIEWED_ORIGINAL_PERCPU_OBJECTS_NATIVE_ONCE
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --exit-code --
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --cached --exit-code --
+          test -z "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" status --porcelain --untracked-files=no)"
+
+      - name: Measure GCC and run one original-object native validation
+        run: |
+          set -euo pipefail
+          test "$EXECUTION_GATE" = REVIEWED_ORIGINAL_PERCPU_OBJECTS_NATIVE_ONCE
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          export EXPECTED_ENTRY_GIT_BLOB="$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD:tools/check_linux_percpu_views_native_ci.py)"
+          export EXPECTED_WORKFLOW_GIT_BLOB="$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD:.github/workflows/linux-percpu-views-native.yml)"
+          /usr/bin/python3 -I -S -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import sys
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          path = root / "tools/check_linux_percpu_views_native_ci.py"
+          if path.is_symlink() or not path.is_file():
+              raise SystemExit("regular exact HEAD collector source required")
+          raw = path.read_bytes()
+          observed = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+          if observed != os.environ["EXPECTED_ENTRY_GIT_BLOB"]:
+              raise SystemExit("collector differs from its exact HEAD Git blob")
+          output = Path(os.environ["RUNNER_TEMP"]) / "heptakernel-percpu-views-native-validation"
+          sys.argv = [str(path), "--output", str(output)]
+          namespace = {"__name__": "__main__", "__file__": str(path), "__package__": None}
+          exec(compile(raw, str(path), "exec", dont_inherit=True), namespace)
+          PY
+
+      - name: Recheck exact tracked source after the attempt
+        if: always()
+        run: |
+          set -euo pipefail
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --exit-code --
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --cached --exit-code --
+          test -z "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" status --porcelain --untracked-files=no)"
+
+      - name: Preserve complete raw results, full original archive and any failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-percpu-views-native-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/heptakernel-percpu-views-native-validation/
+            ${{ runner.temp }}/heptakernel-percpu-views-native-environment/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
