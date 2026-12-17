@@ -281,7 +281,7 @@ The [actual original author check](../validation/brk-mlock-stack-source-author-c
 
 The predicted entry debt falls from 8,376 to 4,408 bytes. With all old child objects, the complete component policy still needs 74,224 bytes; the owner witness alone predicts 64,576. These are source-allocation calculations with no new native object or Analyzer result. The separately outlined anonymous-map provider and this VM source must each pass their own fixed original compiler gates, then be bound in one actual graph before any combined stack saving is accepted.
 
-The development branch also contains the reviewed [ordinary anonymous-map model campaign](disk-init-anon-map-outlined-source-model.md) and [exact original linker dependency preflight](exact-original-linker-dependencies.md). A dependency-preflight success, if observed, would identify static canonical library candidates and preserved bytes; it would not establish loader resolution, a successful linker invocation or the 98-object result.
+The [exact original linker dependency preflight](../validation/exact-original-linker-preflight-49981683749/README.md) has completed successfully: the unchanged readonly checker recorded nine ELF nodes and 17 dependency edges. The complete original report and all 11 log-exported files are retained; the outer artifact's inert library copies have not been independently recovered here. Actual loader resolution, linker invocation and the new 98-object graph remain pending. The ordinary anonymous-map model attempt failed and is undergoing complete original-evidence diagnosis.
 
 ## Semantics to preserve
 
