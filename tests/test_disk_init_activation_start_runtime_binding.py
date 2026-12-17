@@ -203,12 +203,13 @@ def metadata_controls(layer,previous,paths,images,output,controls,*,bootcall_inv
 
 
 def instruction_controls(paths,images,symbols,output,controls):
-    """Mutate actual ABI, old descriptor guard, full status and IDTR bytes."""
+    """Mutate actual ABI, HIA descriptor publication, full status and IDTR."""
     before_count=len(controls)
     for index,(path,image) in enumerate(zip(paths,images,strict=True)):
         prefix=str(image['bits']);site=symbols['activation_start_arguments_site']
         call=symbols['activation_start_call_site'];returned=symbols['activation_start_call_return']
         descriptor=symbols['descriptors_call_return'];text=image['sections']['.text']
+        descriptor_guard=symbols['descriptor_status_observe_call_return']
         def original(address,size):
             at=address-text['address'];assert 0<=at<at+size<=len(text['data'])
             return text['data'][at:at+size]
@@ -229,11 +230,11 @@ def instruction_controls(paths,images,symbols,output,controls):
             ('full-status-source',returned+2,b'\xc0',b'\xc9'),
             ('status-branch-inverted',returned+4,b'\x85',b'\x84'),
             ('status-fatal-target',returned+5,*displacement(returned+5)),
-            ('descriptor-zero-extension',descriptor,b'\x89',b'\x90'),
-            ('descriptor-status-save-width',descriptor+2,b'\x48',b'\x40'),
+            ('descriptor-zero-extension',descriptor+1,b'\xc1',b'\xc9'),
+            ('descriptor-status-save-width',descriptor_guard,b'\x48',b'\x40'),
             ('descriptor-status-destination',descriptor+5,*displacement(descriptor+5)),
-            ('descriptor-branch-inverted',descriptor+12,b'\x85',b'\x84'),
-            ('descriptor-fatal-target',descriptor+13,*displacement(descriptor+13))]
+            ('descriptor-branch-inverted',descriptor_guard+4,b'\x85',b'\x84'),
+            ('descriptor-fatal-target',descriptor_guard+5,*displacement(descriptor_guard+5))]
         for name,address,before,after in variants:
             changed=patch_text(path,image,output,prefix+'-'+name+'.elf',address,before,after)
             pair=list(paths);pair[index]=changed
@@ -336,12 +337,12 @@ def run(runtime_report,output):
     try:
         built=runtime.verify_runtime(runtime_report)
         current=built['native'];current_count=current['linked_object_count']
-        assert current_count in (95,96)
+        assert current_count in (95,96,97)
         layer=activation_start_layer(current);owner.verify_build(layer)
         bootcall_inventory=None if current_count==95 else runtime.native.metadata_inventory(current)
         inventory=owner.select_inventory(layer,bootcall_inventory)
         metadata_size,caller_count,provider_count=(1664,2,3) if current_count==95 else (2656,3,5)
-        expected_calls=30 if current_count==95 else 29
+        expected_calls={95:30,96:29,97:36}[current_count]
         previous=owner.read_preserved_runtime(layer);part=layer['activation_start']
         assert layer['linked_object_count']==len(layer['object_paths'])==95
         assert previous['linked_object_count']==94
@@ -363,7 +364,12 @@ def run(runtime_report,output):
         assert binding['root_bytes']==[32] and binding['machine_argument_words']==4
         assert (binding['activation_result_bits'],binding['selector_bits'],binding['selector'])==(64,16,32)
         assert [len(bytes.fromhex(binding[key])) for key in (
-            'argument_bytes_hex','call_bytes_hex','status_guard_bytes_hex','descriptor_guard_bytes_hex')]==[24,5,9,17]
+            'argument_bytes_hex','call_bytes_hex','status_guard_bytes_hex','descriptor_guard_bytes_hex')]==[24,5,9,33]
+        assert binding['descriptor_status_owned_by_hia'] and binding['descriptor_provider_result_bits']==32
+        descriptor_observation=runtime.boot_observe_site_binding(*paths,symbols,'descriptor_status')
+        assert binding['descriptor_status_observation']==descriptor_observation
+        assert descriptor_observation['value_kind']=='provider-u32-zero-extended'
+        assert descriptor_observation['value_capture_bytes_hex']=='89c1'
         for key in ('observation_counters_and_status_owned_by_hia','original_idtr_scalar_preserved',
             'idt_then_tss_order_owned_by_hia','idt_refusal_skips_tss','only_after_descriptor_success',
             'before_memory_admission','boot_stack_proof_required','original_providers_preserved'):
@@ -393,7 +399,8 @@ def run(runtime_report,output):
         assert metadata['metadata_offsets']==([0,672] if current_count==95 else [0,672,1664])
         assert metadata['metadata_member_bytes']==([672,992] if current_count==95 else [672,992,992])
         assert metadata['native_object_count']==current_count and metadata['all_95_raw_objects_reread']
-        if current_count==96:assert metadata['all_96_raw_objects_reread']
+        if current_count>=96:assert metadata['all_96_raw_objects_reread']
+        if current_count==97:assert metadata['all_97_raw_objects_reread']
         assert executable['activation_start_explicit_two_caller_metadata_inventory'] is (current_count==95)
         assert executable['activation_start_preserved_two_caller_metadata_prefix_bound'] is True
         assert not metadata['original_whole_section_observer_executed']
@@ -442,7 +449,9 @@ def run(runtime_report,output):
             original_providers_reused_once_each=True,mixed_profile_native_prelink_gate_claimed=False,
             explicit_two_caller_inventory_required=current_count==95,
             preserved95_two_caller_metadata_prefix_required=True,
-            explicit_three_caller_inventory_required=current_count==96,default_single_caller_observer_preserved=True,
+            explicit_three_caller_inventory_required=current_count>=96,
+            explicit_ordinary_tail_inventory_required=current_count==97,default_single_caller_observer_preserved=True,
+            descriptor_status_publication_kind='hia-boot-observe-v1',descriptor_u32_result_zero_extension_bound=True,
             full_u64_status_transport_bound=True,idt_then_tss_order_owned_by_hia=True,
             all_original_objects_reread=True,copied_image_instruction_and_metadata_controls_bypass_image_receipt=True,
             privileged_terminal_executions=0,changed_images_executed=0,

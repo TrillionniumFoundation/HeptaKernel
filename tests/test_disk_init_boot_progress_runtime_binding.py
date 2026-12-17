@@ -139,7 +139,7 @@ def run(runtime_report, output):
                 assert symbols['return_progress_guard_return'] == symbols['exec_start_refusal']
             else:
                 assert len(guard) == 9 and guard[:5] == bytes.fromhex('48 85 c0 0f 85')
-                assert len(bytes.fromhex(row['prior_status_guard_bytes_hex'])) == (16 if stage == 'enter' else 9)
+                assert len(bytes.fromhex(row['prior_status_guard_bytes_hex'])) == (34 if stage == 'enter' else 9)
                 assert len(bytes.fromhex(row['following_arguments_and_call_bytes_hex'])) == {
                     'memory': 37 + 5, 'snapshot': 35 + 5, 'enter': 7 + 5}[stage]
         assert symbols['memory_progress_guard_return'] == symbols['memory_start_arguments_site']
@@ -147,10 +147,14 @@ def run(runtime_report, output):
         assert symbols['enter_progress_guard_return'] == symbols['enter_arguments_site']
 
         calls = runtime.call_binding(*paths, symbols)
-        assert len(calls) == 29
+        assert len(calls) == 36
         export_counts = Counter(row['target_symbol'] for row in calls.values())
-        assert len(export_counts) == 28 and export_counts[owner.EXPORT] == 4
-        assert all(count == 1 for export, count in export_counts.items() if export != owner.EXPORT)
+        assert export_counts == Counter(runtime.CALLS.values())
+        assert len(export_counts) == 27 and export_counts[owner.EXPORT] == 4
+        observer_export = runtime.native.EXPORTS['boot_observe']
+        assert export_counts[observer_export] == 7
+        assert all(count == 1 for export, count in export_counts.items()
+                   if export not in (owner.EXPORT, observer_export))
         assert {name for name, row in calls.items() if row['target_symbol'] == owner.EXPORT} == {
             stage + '_progress' for stage in STAGES}
 
@@ -223,7 +227,7 @@ def run(runtime_report, output):
         for label, address in (
                 ('memory-prior-status-width', symbols['memory_call_return']),
                 ('snapshot-prior-status-width', symbols['snapshot_call_return']),
-                ('timer-prior-status-width', symbols['timer_start_call_return'] + 7)):
+                ('timer-prior-status-width', symbols['timer_start_status_observe_call_return'])):
             targets.append((label, address, 8, None))
         for prefix, address, offsets in (
                 ('memory-provider', symbols['memory_start_arguments_site'], (3, 8, 15, 20, 27, 33)),
@@ -346,7 +350,7 @@ def run(runtime_report, output):
             boot_stack={name: stack[name] for name in ('maximum_stack_bytes', 'required_stack_bytes',
                 'configured_stack_bytes', 'minimum_capacity_multiple', 'additional_reserve_bytes', 'native_regions')},
             boot_progress_export_stack_bytes=function['bytes'], boot_progress_call_stack_bytes=call_bounds,
-            actual_boot_progress_call_sites=4, actual_all_native_call_sites=29,
+            actual_boot_progress_call_sites=4, actual_all_native_call_sites=36,
             component_report=layer['boot_progress_report'], native_progress_source=part['binding']['source'],
             original_provider_objects_unchanged=True, all_provider_arguments_reloaded=True,
             unexpected_entry_return_status_not_overwritten=True,

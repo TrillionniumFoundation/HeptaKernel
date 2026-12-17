@@ -30,6 +30,8 @@ DISK_INIT_BOOT_PROGRESS_TEST_OUTPUT ?= build/disk-init-boot-progress-host
 DISK_INIT_BOOT_PROGRESS_BINDING_TEST_OUTPUT ?= build/disk-init-boot-progress-binding
 DISK_INIT_STOP_START_TEST_OUTPUT ?= build/disk-init-stop-start-host
 DISK_INIT_STOP_START_BINDING_TEST_OUTPUT ?= build/disk-init-stop-start-binding
+DISK_INIT_BOOT_OBSERVE_TEST_OUTPUT ?= build/disk-init-boot-observe-host
+DISK_INIT_BOOT_OBSERVE_BINDING_TEST_OUTPUT ?= build/disk-init-boot-observe-binding
 DISK_INIT_PAGING_ACTIVATE_TEST_OUTPUT ?= build/disk-init-paging-activate-host
 DISK_INIT_PAGING_ACTIVATE_BINDING_TEST_OUTPUT ?= build/disk-init-paging-activate-binding
 DISK_INIT_ACTIVATION_START_TEST_OUTPUT ?= build/disk-init-activation-start-host
@@ -104,6 +106,17 @@ DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT ?= build/disk-init-anon-zero-readers
 define disk_init_component_report
 "$$($(PYTHON) -c 'import functools,json,sys; print(functools.reduce(dict.__getitem__,sys.argv[2].split("."),json.load(open(sys.argv[1]))["native"])["path"])' "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" "$(1)")"
 endef
+
+.PHONY: test-native-disk-init-boot-observe test-disk-init-boot-observe-binding
+test-native-disk-init-boot-observe: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_boot_observe.py \
+	  --native-report $(call disk_init_component_report,boot_observe_report) \
+	  --output "$(DISK_INIT_BOOT_OBSERVE_TEST_OUTPUT)"
+
+test-disk-init-boot-observe-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_boot_observe_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_BOOT_OBSERVE_BINDING_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-paging-activate test-disk-init-paging-activate-binding
 test-native-disk-init-paging-activate: disk-init-runtime

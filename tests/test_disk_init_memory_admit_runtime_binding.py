@@ -82,7 +82,7 @@ def main():
             reject(name,lambda:owner.read_preserved_runtime(altered),controls)
         targets=[
             ("rsp-register",symbols["memory_rsp_capture_site"]+2),
-            ("rsp-field",symbols["memory_rsp_capture_site"]+3),
+            ("rsp-runtime-root",symbols["memory_rsp_observe_arguments_site"]+6),
             ("low-base",symbols["memory_arguments_site"]),
             ("low-length",symbols["memory_arguments_site"]+3),
             ("extra-base",symbols["memory_arguments_site"]+10),

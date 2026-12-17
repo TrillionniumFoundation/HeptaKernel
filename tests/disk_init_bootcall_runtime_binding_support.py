@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind only the authored two- or three-caller runtime bootcall inventories.
+"""Bind the authored bootcall inventories, including the explicit ordinary tail.
 
 This separate structural observer does not weaken bootcall_contract's original
 whole-section API. Source/compiler admission and physical authority remain
@@ -26,6 +26,8 @@ REPORT='native_disk_init_stop_report'
 IDT='native_disk_init_idt_activate'
 TSS='native_disk_init_tss_activate'
 PAGING_KIND='disk-init-stop-activation-paging-bootcall-v1'
+BOOT_OBSERVE_KIND='disk-init-stop-activation-paging-boot-observe-v1'
+BOOT_OBSERVE='native_disk_init_boot_observe'
 PAGING='native_disk_init_paging_activate'
 RELOAD='native_disk_init_cr3_reload'
 PIC='native_disk_init_pic_mask_all'
@@ -66,17 +68,20 @@ def _export_binding(original,final,expected):
 
 
 def bind_inventory(final,inventory):
-    """Bind only strict95 or the explicitly declared paging96 extension.
+    """Bind strict95, explicit paging96, or explicit ordinary-observer97.
 
     Omitted kind preserves the original two-caller, 1664-byte contract.
-    Paging96 must name its exact kind and adds only the authored third caller
-    at offset1664: 96 objects, 2656 metadata bytes and five original providers.
+    Paging96 requires 96 objects and three metadata owners at indices93:96.
+    Observer97 appends exactly the declared ordinary export at index96, with
+    no bootcall metadata or ELF relocations; the three blocks remain2656 bytes.
     No inventory shape or signature is inferred from the inspected image.
+    The ordinary source, compiler and closed-graph gate are separate obligations.
     """
     if 'kind' in inventory:
         assert set(inventory)=={'kind','object_paths','object_sha256','callers'}
-        assert inventory['kind']==PAGING_KIND
-        kind,specs,object_count,metadata_size=PAGING_KIND,SPECS+(PAGING_SPEC,),96,2656
+        assert inventory['kind'] in (PAGING_KIND,BOOT_OBSERVE_KIND)
+        kind=inventory['kind']
+        specs,object_count,metadata_size=SPECS+(PAGING_SPEC,),(97 if kind==BOOT_OBSERVE_KIND else 96),2656
         offsets=[0,672,1664];provider_names=(REPORT,IDT,TSS,RELOAD,PIC)
     else:
         assert set(inventory)=={'object_paths','object_sha256','callers'}
@@ -102,6 +107,10 @@ def bind_inventory(final,inventory):
         for name,row in original['symbols'].items():
             if row['info']==18 and row['section']==text['index']:
                 definitions.setdefault(name,[]).append(path)
+    if kind!=BOOT_OBSERVE_KIND:
+        # The97 section has the same2656 bytes; its known ordinary tail must
+        # never be silently admitted through the old96 default inventory.
+        assert BOOT_OBSERVE not in definitions and BOOT_OBSERVE not in final['symbols']
     caller_paths=[]
     contracts={}
     expected_metadata=bytearray()
@@ -130,7 +139,11 @@ def bind_inventory(final,inventory):
             declared_exports=list(exports),contract=6))
         caller_paths.append(path);contracts[name]=observed
         expected_metadata.extend(metadata['data'])
-    assert caller_paths==metadata_paths==paths[93:]
+    assert caller_paths==metadata_paths==paths[93:93+len(specs)]
+    if kind==BOOT_OBSERVE_KIND:
+        assert len(paths)==97 and len(paths[96:])==1
+    else:
+        assert caller_paths==paths[93:]
     assert len(expected_metadata)==metadata_size
     loaded=final['sections'][contract.SECTION]
     assert (loaded['type'],loaded['flags'],loaded['alignment'],loaded['size'])==(1,0,8,metadata_size)
@@ -181,8 +194,20 @@ def bind_inventory(final,inventory):
         providers[name]=dict(path=path,object_sha256=digest,text_base=address,text_bytes=text['size'],
             original_text_sha256=sha(text['data']),loaded_text_sha256=sha(text['data']),
             exports=exports,relocations=[])
+    ordinary_tail=None
+    if kind==BOOT_OBSERVE_KIND:
+        path=paths[96];raw,original,digest=objects[path]
+        assert definitions[BOOT_OBSERVE]==[path]
+        assert contract.SECTION not in original['sections']
+        assert all(not row['size'] for row in original['sections'].values() if row['type'] in (4,9))
+        text=original['sections']['.text']
+        address,exports=_export_binding(original,final,{BOOT_OBSERVE})
+        assert _text_at(final,address,text['size'])==text['data']
+        ordinary_tail=dict(path=path,object_sha256=digest,text_base=address,text_bytes=text['size'],
+            original_text_sha256=sha(text['data']),loaded_text_sha256=sha(text['data']),
+            exports=exports,relocations=[])
     regions=sorted((row['text_base'],row['text_base']+row['text_bytes'])
-                   for row in (*callers.values(),*providers.values()))
+                   for row in (*callers.values(),*providers.values(),*([ordinary_tail] if ordinary_tail else [])))
     assert all(first[1]<=second[0] for first,second in zip(regions,regions[1:]))
     for caller in callers.values():
         for relocation in caller['relocations']:
@@ -201,4 +226,9 @@ def bind_inventory(final,inventory):
         ordinary_native_prelink=False,mixed_profile_native_prelink_gate_claimed=False,
         component_source_and_compiler_admission_required=True,physical_authority_proved=False,
         native_executions=0,privileged_host_executions=0,guest_executions=0,
-        **(dict(all_96_raw_objects_reread=True) if object_count==96 else {}))
+        **(dict(all_96_raw_objects_reread=True) if object_count>=96 else {}),
+        **(dict(all_97_raw_objects_reread=True,metadata_owner_object_indices=[93,94,95],
+            ordinary_tail_object_indices=[96],ordinary_tail_export=BOOT_OBSERVE,
+            ordinary_tail_binding=ordinary_tail,ordinary_tail_has_no_bootcall_metadata=True,
+            ordinary_tail_has_no_elf_relocations=True,ordinary_tail_whole_text_bound=True,
+            ordinary_tail_prelink_gate_claimed=False) if kind==BOOT_OBSERVE_KIND else {}))

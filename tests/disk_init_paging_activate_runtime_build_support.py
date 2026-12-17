@@ -192,11 +192,25 @@ def metadata_inventory(built):
                  dict(row=built['activation_start']['caller'],imports=base.component.IMPORTS,exports=base.component.EXPORTS),
                  dict(row=built['paging_activate']['caller'],imports=component.IMPORTS,exports=component.EXPORTS)])
 
-def paging_activate_text_binding(built,final):
-    """Bind all three caller metadata blocks and both complete reused providers."""
-    observed=bootcall_support.bind_inventory(final,metadata_inventory(built))
-    assert observed['kind']==bootcall_support.PAGING_KIND
-    assert observed['native_object_count']==96 and observed['metadata_bytes']==2656
+def select_inventory(built,bootcall_inventory=None):
+    """Default to strict96; observer97 preserves the entire authored prefix."""
+    authored=metadata_inventory(built)
+    if bootcall_inventory is None:return authored
+    assert set(bootcall_inventory)=={'kind','object_paths','object_sha256','callers'}
+    assert bootcall_inventory['kind']==bootcall_support.BOOT_OBSERVE_KIND
+    assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==97
+    assert bootcall_inventory['object_paths'][:96]==authored['object_paths']
+    assert bootcall_inventory['object_sha256'][:96]==authored['object_sha256']
+    assert bootcall_inventory['callers']==authored['callers']
+    return bootcall_inventory
+
+
+def paging_activate_text_binding(built,final,*,bootcall_inventory=None):
+    """Bind the strict96 trio or its explicitly authorized ordinary97 tail."""
+    inventory=select_inventory(built,bootcall_inventory)
+    observed=bootcall_support.bind_inventory(final,inventory)
+    assert observed['kind']==inventory['kind']
+    assert observed['native_object_count']==len(inventory['object_paths']) and observed['metadata_bytes']==2656
     assert observed['caller_count']==3 and observed['provider_count']==5
     assert observed['metadata_offsets']==[0,672,1664]
     caller=observed['callers'][EXPORT]
@@ -211,15 +225,15 @@ def paging_activate_text_binding(built,final):
         assert Path(retained['path']).read_bytes()==Path(terminal['path']).read_bytes()
     return {EXPORT:caller,**providers}
 
-def linked_binding(built,linked,image):
+def linked_binding(built,linked,image,*,bootcall_inventory=None):
     verify_build(built)
-    inventory=metadata_inventory(built)
+    inventory=select_inventory(built,bootcall_inventory)
     previous=base.linked_binding(read_preserved_runtime(built),linked,image,bootcall_inventory=inventory)
     images=[];bindings=[];inventories=[]
     for path,retained in zip((linked,image),previous['images'],strict=True):
         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
         observed=bootcall_support.bind_inventory(final,inventory)
-        binding=paging_activate_text_binding(built,final);caller=binding[EXPORT]
+        binding=paging_activate_text_binding(built,final,bootcall_inventory=bootcall_inventory);caller=binding[EXPORT]
         for name in (RELOAD,PIC):
             provider=binding[name]
             old_providers=[row for row in retained['native'] if row['object_sha256']==provider['object_sha256']]
@@ -233,7 +247,10 @@ def linked_binding(built,linked,image):
     return dict(previous,images=images,base_native_object_count=95,new_native_object_count=1,total_native_object_count=96,
         paging_activate_existing_objects_unchanged=95,paging_activate_complete_added_native_text_bound=True,
         paging_activate_complete_added_metadata_bound=True,paging_activate_whole_provider_objects_preserved=True,
-        paging_activate_explicit_three_caller_metadata_inventory=True,paging_activate_text=bindings[0],
+        paging_activate_explicit_three_caller_metadata_inventory=True,
+        paging_activate_strict96_object_inventory=bootcall_inventory is None,
+        paging_activate_preserved96_object_prefix_bound=True,
+        paging_activate_metadata_inventory_kind=inventories[0]['kind'],paging_activate_text=bindings[0],
         paging_activate_binding=built['paging_activate']['binding'],
         paging_activate_privileged_import_binding=built['paging_activate_privileged_import_binding'],
         bootcall_metadata_inventory=inventories[0],

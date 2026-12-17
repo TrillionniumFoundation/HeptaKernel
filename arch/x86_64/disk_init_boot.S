@@ -76,8 +76,21 @@ long64:
     movw %ax,%ss
     leaq boot_top(%rip),%rsp
     /* HIA validates and constructs all late descriptor-table bytes. The
-     * already loaded bootstrap GDT remains usable throughout publication. */
-    incq descriptor_state(%rip)
+     * already loaded bootstrap GDT remains usable throughout publication.
+     * An ordinary HIA owner publishes each observation without calling or
+     * replacing the privileged providers; their original order is retained. */
+descriptor_count_site:
+descriptor_count_observe_arguments_site:
+    xorl %ecx,%ecx
+    leaq descriptor_state(%rip),%rdi
+    movl $16,%esi
+    movl $0,%edx
+descriptor_count_observe_call_site:
+    call native_disk_init_boot_observe
+descriptor_count_observe_call_return:
+    testq %rax,%rax
+    jne fatal_status
+descriptor_count_observe_guard_return:
 descriptor_arguments_site:
     leaq descriptor_request(%rip),%rdi
     movl $2128,%esi
@@ -88,10 +101,18 @@ descriptor_arguments_site:
 descriptors_call_site:
     call native_disk_init_descriptor_tables
 descriptors_call_return:
-    movl %eax,%eax
-    movq %rax,descriptor_state+8(%rip)
-    testl %eax,%eax
+    /* The provider returns u32; preserve its original zero extension. */
+descriptor_status_observe_arguments_site:
+    movl %eax,%ecx
+    leaq descriptor_state(%rip),%rdi
+    movl $16,%esi
+    movl $1,%edx
+descriptor_status_observe_call_site:
+    call native_disk_init_boot_observe
+descriptor_status_observe_call_return:
+    testq %rax,%rax
     jne fatal_status
+descriptor_status_observe_guard_return:
 descriptor_activate_site:
 activation_start_arguments_site:
     leaq activation_state(%rip),%rdi
@@ -110,7 +131,17 @@ descriptor_activate_return:
  * Capture the machine RSP immediately before HIA publishes phase 1. IF is
  * clear and this is the sole BSP; provider-visible order and records remain. */
 memory_rsp_capture_site:
-    movq %rsp,runtime_state+29*8(%rip)
+memory_rsp_observe_arguments_site:
+    movq %rsp,%rcx
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $2,%edx
+memory_rsp_observe_call_site:
+    call native_disk_init_boot_observe
+memory_rsp_observe_call_return:
+    testq %rax,%rax
+    jne fatal_status
+memory_rsp_observe_guard_return:
 memory_arguments_site:
     xorl %edi,%edi
     movl $1048576,%esi
@@ -261,7 +292,17 @@ elf_pages_guard_return:
      * HIA validates their original ownership, removes them and reloads CR3
      * before publishing success. User mappings and physical owners remain. */
 loader_alias_retire_count_site:
-    incq loader_alias_retire_state(%rip)
+loader_alias_retire_count_observe_arguments_site:
+    xorl %ecx,%ecx
+    leaq loader_alias_retire_state(%rip),%rdi
+    movl $16,%esi
+    movl $0,%edx
+loader_alias_retire_count_observe_call_site:
+    call native_disk_init_boot_observe
+loader_alias_retire_count_observe_call_return:
+    testq %rax,%rax
+    jne fatal_status
+loader_alias_retire_count_observe_guard_return:
 loader_alias_retire_arguments_site:
     leaq paging_request(%rip),%rdi
     leaq pml4(%rip),%rsi
@@ -269,9 +310,17 @@ loader_alias_retire_arguments_site:
 loader_alias_retire_call_site:
     call native_disk_init_loader_alias_retire
 loader_alias_retire_call_return:
-    movq %rax,loader_alias_retire_state+8(%rip)
+loader_alias_retire_status_observe_arguments_site:
+    movq %rax,%rcx
+    leaq loader_alias_retire_state(%rip),%rdi
+    movl $16,%esi
+    movl $1,%edx
+loader_alias_retire_status_observe_call_site:
+    call native_disk_init_boot_observe
+loader_alias_retire_status_observe_call_return:
     testq %rax,%rax
     jne fatal_status
+loader_alias_retire_status_observe_guard_return:
 loader_alias_retire_guard_return:
     /* The privileged HIA coordinator owns the wrapped count and full status;
      * the original initializer still receives its exact three borrowed views. */
@@ -338,7 +387,17 @@ setup_call_return:
     jne fatal_status
     /* IF remains clear until native user entry restores its admitted frame. */
 timer_start_count_site:
-    incq timer_start_state(%rip)
+timer_start_count_observe_arguments_site:
+    xorl %ecx,%ecx
+    leaq timer_start_state(%rip),%rdi
+    movl $16,%esi
+    movl $0,%edx
+timer_start_count_observe_call_site:
+    call native_disk_init_boot_observe
+timer_start_count_observe_call_return:
+    testq %rax,%rax
+    jne fatal_status
+timer_start_count_observe_guard_return:
 timer_start_arguments_site:
     leaq irq_state(%rip),%rdi
     leaq gs_descriptor(%rip),%rsi
@@ -346,9 +405,17 @@ timer_start_arguments_site:
 timer_start_call_site:
     call native_disk_init_timer_start
 timer_start_call_return:
-    movq %rax,timer_start_state+8(%rip)
+timer_start_status_observe_arguments_site:
+    movq %rax,%rcx
+    leaq timer_start_state(%rip),%rdi
+    movl $16,%esi
+    movl $1,%edx
+timer_start_status_observe_call_site:
+    call native_disk_init_boot_observe
+timer_start_status_observe_call_return:
     testq %rax,%rax
     jne fatal_status
+timer_start_status_observe_guard_return:
 timer_start_guard_return:
 enter_progress_arguments_site:
     leaq exec_fetch_context(%rip),%rdi

@@ -19,7 +19,17 @@ ROOT,sha,identity,words=support.ROOT,support.sha,support.identity,support.words
 ARGUMENTS=b'loader_alias_retire_arguments_site:\n    leaq paging_request(%rip),%rdi\n'
 GUARD=b'loader_alias_retire_guard_return:\n'
 REPLAY=b'''loader_alias_replay_count_site:
-    incq loader_alias_retire_state(%rip)
+loader_alias_replay_count_observe_arguments_site:
+    xorl %ecx,%ecx
+    leaq loader_alias_retire_state(%rip),%rdi
+    movl $16,%esi
+    movl $0,%edx
+loader_alias_replay_count_observe_call_site:
+    call native_disk_init_boot_observe
+loader_alias_replay_count_observe_call_return:
+    testq %rax,%rax
+    jne fatal_status
+loader_alias_replay_count_observe_guard_return:
 loader_alias_replay_arguments_site:
     leaq paging_request(%rip),%rdi
     leaq pml4(%rip),%rsi
@@ -27,9 +37,17 @@ loader_alias_replay_arguments_site:
 loader_alias_replay_call_site:
     call native_disk_init_loader_alias_retire
 loader_alias_replay_call_return:
-    movq %rax,loader_alias_retire_state+8(%rip)
+loader_alias_replay_status_observe_arguments_site:
+    movq %rax,%rcx
+    leaq loader_alias_retire_state(%rip),%rdi
+    movl $16,%esi
+    movl $1,%edx
+loader_alias_replay_status_observe_call_site:
+    call native_disk_init_boot_observe
+loader_alias_replay_status_observe_call_return:
     testq %rax,%rax
     jne fatal_status
+loader_alias_replay_status_observe_guard_return:
 loader_alias_replay_guard_return:
 '''
 CASES={'unaligned-request':dict(calls=1,status=6,retired=False,request_delta=1),
@@ -47,14 +65,33 @@ def source_paths():
 
 
 def bind_variant(original,linked,physical,case):
-    symbols=physical['symbols'];segments=[]
+    """Bind changed provider arguments while retaining ordinary HIA publications."""
+    symbols=physical['symbols'];segments=[];observations=[]
     assert linked['sealed_inputs']['object_sha256']==original['native']['object_sha256']
-    assert linked['sealed_inputs']['objects']==len(original['native']['object_paths'])
+    assert linked['sealed_inputs']['objects']==len(original['native']['object_paths'])==97
     assert symbols['loader_alias_retire_count_site']==symbols['elf_pages_guard_return']
+    def publication(prefix,event):
+        name=prefix+('_count' if event==0 else '_status')+'_observe'
+        site=symbols[name+'_arguments_site']
+        capture=b'\x31\xc9' if event==0 else b'\x48\x89\xc1'
+        arguments=capture+b'\x48\x8d\x3d'+struct.pack('<i',
+            symbols['loader_alias_retire_state']-(site+len(capture)+7))
+        arguments+=b'\xbe'+struct.pack('<I',16)+b'\xba'+struct.pack('<I',event)
+        called,returned=symbols[name+'_call_site'],symbols[name+'_call_return']
+        assert len(arguments)==(19 if event==0 else 20)
+        assert site+len(arguments)==called and called+5==returned
+        call=b'\xe8'+struct.pack('<i',symbols['native_disk_init_boot_observe']-returned)
+        guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+9))
+        after=symbols[name+'_guard_return'];assert after==returned+9
+        segments.extend(((site,arguments),(called,call),(returned,guard)))
+        observations.append(dict(prefix=prefix,event=event,root_bytes=16,machine_words=4,
+            full_status_bits=64,count_or_status_owned_by_hia=True,
+            site=site,call_site=called,guard_return=after))
+        return site,after
     for prefix,delta in [('loader_alias_retire',case['request_delta'])]+([('loader_alias_replay',0)] if case['calls']==2 else []):
-        count_site=symbols[prefix+'_count_site'];args_site=symbols[prefix+'_arguments_site']
-        count=b'\x48\xff\x05'+struct.pack('<i',symbols['loader_alias_retire_state']-(count_site+7))
-        assert args_site==count_site+7
+        count_site,count_return=publication(prefix,0)
+        assert count_site==symbols[prefix+'_count_site']
+        args_site=symbols[prefix+'_arguments_site'];assert count_return==args_site
         arguments=bytearray()
         for opcode,target,offset in ((b'\x48\x8d\x3d','paging_request',delta),
             (b'\x48\x8d\x35','pml4',0),(b'\x48\x8d\x15','loader_alias_retire_receipt',0)):
@@ -62,28 +99,33 @@ def bind_variant(original,linked,physical,case):
         call_site=symbols[prefix+'_call_site'];returned=symbols[prefix+'_call_return']
         assert call_site==args_site+21 and returned==call_site+5
         call=b'\xe8'+struct.pack('<i',symbols['native_disk_init_loader_alias_retire']-returned)
-        guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['loader_alias_retire_state']+8-(returned+7))+
-            b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+16)))
-        assert symbols[prefix+'_guard_return']==returned+16
-        for address,data in ((count_site,count),(args_site,bytes(arguments)),(call_site,call),(returned,guard)):
-            segments.append((address,data))
+        status_site,status_return=publication(prefix,1)
+        assert status_site==returned and status_return==symbols[prefix+'_guard_return']
+        segments.extend(((args_site,bytes(arguments)),(call_site,call)))
     if case['calls']==2:
         assert symbols['loader_alias_retire_guard_return']==symbols['loader_alias_replay_count_site']
         assert symbols['loader_alias_replay_guard_return']==symbols['anon_init_arguments_site']
     else:assert symbols['loader_alias_retire_guard_return']==symbols['anon_init_arguments_site']
     for key in ('linked','image'):
-        section=support.elf(Path(linked[key]['path']).read_bytes())['sections']['.text']
+        parsed=support.elf(Path(linked[key]['path']).read_bytes());section=parsed['sections']['.text']
         for address,wanted in segments:
-            at=address-section['address'];assert section['data'][at:at+len(wanted)]==wanted,(key,address)
+            at=address-section['address']
+            assert 0<=at and at+len(wanted)<=section['size']
+            assert section['data'][at:at+len(wanted)]==wanted,(key,address)
+        for name in ('native_disk_init_boot_observe','native_disk_init_loader_alias_retire'):
+            assert parsed['symbols'][name]['value']==symbols[name]
     standard_calls=support.runtime.call_binding(linked['linked']['path'],linked['image']['path'],symbols)
-    assert len(standard_calls)==len(support.runtime.CALLS)
+    assert len(standard_calls)==len(support.runtime.CALLS)==36
     stack=support.runtime.stack_binding(linked['linked']['path'],linked['image']['path'],symbols)
     policy=support.runtime.boot_policy_binding(linked['linked']['path'],linked['image']['path'],symbols)
+    assert len(observations)==case['calls']*2
     return dict(test_only_caller_variant=True,standard_caller_binding_claimed=False,
         same_native_objects=True,native_object_count=len(original['native']['object_paths']),unchanged_native_object_sha256=original['native']['object_sha256'],
         retirement_calls_bound=case['calls'],request_pointer_delta=case['request_delta'],
         first_call_after_successful_elf_fill=True,all_calls_before_stack_phase=True,
         repeated_call_uses_identical_valid_arguments=case['calls']==2,
+        observation_publications_owned_by_hia=True,assembly_observation_publications=False,
+        original_privileged_provider_retained=True,ordinary_observations=observations,
         native_call_binding=standard_calls,stack_binding=stack,boot_policy_binding=policy,
         exact_caller_segments=[dict(address=address,bytes=len(data),hex=data.hex()) for address,data in segments])
 

@@ -26,6 +26,17 @@ from test_disk_init_stop_start_runtime_binding import (
 EXPECTED_CONTROLS=161
 
 
+def paging_activate_layer(current):
+    """Select the exact preserved96 report under the authored observer97 layer."""
+    if current['schema']==owner.SCHEMA:return current
+    receipt=current['preserved_paging_activate_runtime_report']
+    path=Path(receipt['path']);assert str(path.resolve())==receipt['path']
+    raw=path.read_bytes();assert receipt==dict(path=str(path),bytes=len(raw),sha256=owner.sha(raw))
+    layer=json.loads(raw)
+    assert layer['schema']==owner.SCHEMA and layer['status']=='COMPILED' and layer['linked_object_count']==96
+    return layer
+
+
 def boundary_binding(linked,image,symbols):
     runtime.call_binding(linked,image,symbols)
     runtime.paging_start_binding(linked,image,symbols)
@@ -80,13 +91,13 @@ def predecessor_controls(layer,previous,output,controls):
     assert len(controls)-before_count==3
 
 
-def metadata_controls(layer,previous,paths,images,output,controls):
+def metadata_controls(layer,previous,paths,images,output,controls,*,bootcall_inventory=None):
     """Check the added whole caller/providers and the complete authored inventory."""
     before_count=len(controls)
-    inventory=owner.metadata_inventory(layer)
+    inventory=owner.select_inventory(layer,bootcall_inventory)
     observed=inventory_support.bind_inventory(images[0],inventory)
     assert observed==inventory_support.bind_inventory(images[1],inventory)
-    assert observed['kind']==inventory_support.PAGING_KIND
+    assert observed['kind']==inventory['kind']
     caller=observed['callers'][owner.EXPORT]
     rows={owner.EXPORT:caller,**{name:observed['providers'][name] for name in (owner.RELOAD,owner.PIC)}}
     member=observed['metadata_members'][2]
@@ -338,7 +349,11 @@ def run(runtime_report,output):
         guest_executions=0,privileged_host_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         built=runtime.verify_runtime(runtime_report)
-        layer=built['native'];owner.verify_build(layer)
+        current=built['native'];current_count=current['linked_object_count']
+        assert current_count in (96,97)
+        layer=paging_activate_layer(current);owner.verify_build(layer)
+        bootcall_inventory=None if current_count==96 else runtime.native.metadata_inventory(current)
+        expected_calls={96:29,97:36}[current_count]
         previous=owner.read_preserved_runtime(layer);part=layer['paging_activate']
         assert layer['linked_object_count']==len(layer['object_paths'])==96
         assert previous['linked_object_count']==95
@@ -393,66 +408,72 @@ def run(runtime_report,output):
             assert views[key] is True
         assert views['new_resident_roots']==0
         executable=built['executable']['executable_binding']
-        inventory=owner.metadata_inventory(layer)
+        inventory=owner.select_inventory(layer,bootcall_inventory)
         metadata=inventory_support.bind_inventory(images[0],inventory)
         assert metadata==inventory_support.bind_inventory(images[1],inventory)
         assert metadata==executable['bootcall_metadata_inventory']==executable['stop_start_metadata_inventory_binding']
-        assert metadata['kind']==inventory_support.PAGING_KIND
-        assert (metadata['native_object_count'],metadata['metadata_bytes'],metadata['caller_count'],metadata['provider_count'])==(96,2656,3,5)
+        assert metadata['kind']==inventory['kind']
+        assert (metadata['native_object_count'],metadata['metadata_bytes'],metadata['caller_count'],metadata['provider_count'])==(current_count,2656,3,5)
         assert metadata['metadata_offsets']==[0,672,1664] and metadata['metadata_member_bytes']==[672,992,992]
         assert metadata['all_95_raw_objects_reread'] and metadata['all_96_raw_objects_reread']
+        if current_count==97:assert metadata['all_97_raw_objects_reread']
         assert not metadata['original_whole_section_observer_executed']
         assert not metadata['mixed_profile_native_prelink_gate_claimed']
         assert executable['stop_start_contract_binding'] is None
-        assert executable['stop_start_contract_binding_kind']==inventory_support.PAGING_KIND
+        assert executable['stop_start_contract_binding_kind']==inventory['kind']
         assert not executable['stop_start_original_whole_section_observer_executed']
         assert not executable['stop_start_strict_single_caller_metadata_preserved']
         assert not executable['activation_start_explicit_two_caller_metadata_inventory']
         assert executable['activation_start_preserved_two_caller_metadata_prefix_bound']
-        assert executable['activation_start_metadata_inventory_kind']==inventory_support.PAGING_KIND
+        assert executable['activation_start_metadata_inventory_kind']==inventory['kind']
         assert executable['paging_activate_explicit_three_caller_metadata_inventory']
-        texts=[owner.paging_activate_text_binding(layer,image) for image in images]
+        assert executable['paging_activate_strict96_object_inventory'] is (current_count==96)
+        assert executable['paging_activate_preserved96_object_prefix_bound']
+        assert executable['paging_activate_metadata_inventory_kind']==inventory['kind']
+        texts=[owner.paging_activate_text_binding(layer,image,bootcall_inventory=bootcall_inventory) for image in images]
         assert texts[0]==texts[1]==executable['paging_activate_text'];native_text=texts[0]
         assert native_text[owner.EXPORT]['metadata_offset']==1664 and native_text[owner.EXPORT]['metadata_bytes']==992
         assert native_text[owner.EXPORT]['text_bytes']==3124
         assert [row['target'] for row in native_text[owner.EXPORT]['relocations']]==[owner.RELOAD,owner.PIC]
         for image in executable['images']:
-            assert len(image['native'])==96
+            assert len(image['native'])==current_count
             for name,row in native_text.items():assert [native for native in image['native'] if name in native['exports']]==[row]
         proof=built['boot_stack_proof']
         assert proof['status']=='PASS' and proof['candidate_only'] is False
-        assert proof['native_regions']==96 and proof['configured_stack_bytes']==proof['evaluated_stack_bytes']==65536
+        assert proof['native_regions']==current_count and proof['configured_stack_bytes']==proof['evaluated_stack_bytes']==65536
         assert proof['minimum_capacity_multiple']==3 and proof['additional_reserve_bytes']==4096
         assert proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096<=65536
         assert proof['all_reachable_direct_calls_analyzed'] and proof['interrupt_flag_cannot_be_enabled_before_handoff']
         graph=native_paging_graph(proof,symbols,native_text)
-        calls=runtime.call_binding(*paths,symbols);assert len(calls)==29
+        calls=runtime.call_binding(*paths,symbols);assert len(calls)==expected_calls
         counts=Counter(row['target_symbol'] for row in calls.values())
         assert counts==Counter(runtime.CALLS.values()) and counts[owner.EXPORT]==1
         assert not {owner.RELOAD,owner.PIC}&set(counts)
         controls=[]
         predecessor_controls(layer,previous,output,controls)
-        assert metadata_controls(layer,previous,paths,images,output,controls)==metadata
+        assert metadata_controls(layer,previous,paths,images,output,controls,bootcall_inventory=bootcall_inventory)==metadata
         instruction_controls(paths,images,symbols,output,controls)
         symbol_controls(paths,symbols,controls)
         physical_controls(symbols,loads,roots,output,controls)
         assert len(controls)==len({row['name'] for row in controls})==EXPECTED_CONTROLS
         assert owner.identity(runtime_report)==report['runtime_report']
         for key,path in zip(('linked','image'),paths,strict=True):assert owner.identity(path)==built['executable'][key]
-        for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):
+        for path,digest in zip(current['object_paths'],current['object_sha256'],strict=True):
             assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(runtime.ROOT/name)==receipt
         report.update(status='PASS',native_object_count=96,preserved_predecessor_objects=95,
+            current_native_object_count=current_count,preserved96_native_call_sites=29,
             rejected_controls=len(controls),controls=controls,controls_by_stage=dict(Counter(row['stage'] for row in controls)),
             transport=binding,physical=views,native_text=native_text,native_paging_graph=graph,
             original_privileged_import_binding=provider_bindings,bootcall_metadata_inventory=metadata,
             bootcall_metadata_bytes=2656,bootcall_metadata_callers=3,metadata_offsets=[0,672,1664],
-            actual_all_native_call_sites=29,paging_activate_export_stack_bytes=2624,
+            actual_all_native_call_sites=expected_calls,paging_activate_export_stack_bytes=2624,
             original_reload_export_stack_bytes=1360,original_pic_export_stack_bytes=960,
             paging_reachable_native_functions=8,component_report=layer['paging_activate_report'],
             native_paging_source=part['binding']['source'],ordinary_graphs_added=0,
             original_providers_reused_once_each=True,mixed_profile_native_prelink_gate_claimed=False,
             explicit_three_caller_inventory_required=True,default_strict95_metadata_preserved=True,
+            explicit_ordinary_tail_inventory_required=current_count==97,default_strict96_metadata_preserved=True,
             default_strict94_observer_preserved=True,full_u64_status_transport_bound=True,
             cr3_then_pic_order_owned_by_hia=True,borrowed_original_observation_bytes=32,
             borrowed_original_observation_members=2,new_resident_roots=0,

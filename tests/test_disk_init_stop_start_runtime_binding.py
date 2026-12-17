@@ -138,10 +138,10 @@ def run(runtime_report, output):
         built = runtime.verify_runtime(runtime_report)
         current = built['native']
         current_native_object_count = len(current['object_paths'])
-        assert current_native_object_count in (94,95,96)
+        assert current_native_object_count in (94,95,96,97)
         layer = stop_start_layer(current)
         bootcall_inventory = None if current['schema']==owner.SCHEMA else runtime.native.metadata_inventory(current)
-        expected_call_sites = {94:31,95:30,96:29}[current_native_object_count]
+        expected_call_sites = {94:31,95:30,96:29,97:36}[current_native_object_count]
         def text_binding(selected, final):
             return owner.stop_start_text_binding(selected,final,bootcall_inventory=bootcall_inventory)
         owner.verify_build(layer)

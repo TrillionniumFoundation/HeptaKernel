@@ -212,7 +212,8 @@ def stop_start_text_binding(built,final,*,bootcall_inventory=None):
         assert bootcall_inventory['object_sha256'][:94]==built['object_sha256']
         assert bootcall_inventory['callers'][0]['row']==row
         inventory_binding=bootcall_support.bind_inventory(final,bootcall_inventory)
-        assert inventory_binding['kind'] in (bootcall_support.KIND,bootcall_support.PAGING_KIND)
+        assert inventory_binding['kind'] in (bootcall_support.KIND,bootcall_support.PAGING_KIND,
+            bootcall_support.BOOT_OBSERVE_KIND)
         assert inventory_binding['callers'][EXPORT]['metadata_offset']==0
         assert loaded['data'][:metadata['size']]==metadata['data']
     wanted=bytearray(text['data']);relocations=[]

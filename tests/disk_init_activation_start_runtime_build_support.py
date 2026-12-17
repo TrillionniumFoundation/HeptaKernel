@@ -191,12 +191,13 @@ def metadata_inventory(built):
                  dict(row=built['activation_start']['caller'],imports=component.IMPORTS,exports=component.EXPORTS)])
 
 def select_inventory(built,bootcall_inventory=None):
-    """Default to strict95; paging96 requires the complete retained prefix."""
+    """Default to strict95; explicit96/97 require the complete retained prefix."""
     authored=metadata_inventory(built)
     if bootcall_inventory is None:return authored
     assert set(bootcall_inventory)=={'kind','object_paths','object_sha256','callers'}
-    assert bootcall_inventory['kind']==bootcall_support.PAGING_KIND
-    assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==96
+    assert bootcall_inventory['kind'] in (bootcall_support.PAGING_KIND,bootcall_support.BOOT_OBSERVE_KIND)
+    count=97 if bootcall_inventory['kind']==bootcall_support.BOOT_OBSERVE_KIND else 96
+    assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==count
     assert bootcall_inventory['object_paths'][:95]==authored['object_paths']
     assert bootcall_inventory['object_sha256'][:95]==authored['object_sha256']
     assert len(bootcall_inventory['callers'])==3
@@ -204,7 +205,7 @@ def select_inventory(built,bootcall_inventory=None):
     return bootcall_inventory
 
 def activation_start_text_binding(built,final,*,bootcall_inventory=None):
-    """Bind the exact default pair or the explicit paging96 extension."""
+    """Bind the exact default pair or an explicit authored96/97 extension."""
     observed=bootcall_support.bind_inventory(final,select_inventory(built,bootcall_inventory))
     caller=observed['callers'][EXPORT]
     providers={name:observed['providers'][name] for name in (IDT,TSS)}
