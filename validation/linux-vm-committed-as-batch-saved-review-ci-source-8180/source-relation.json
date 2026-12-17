@@ -1,0 +1,647 @@
+{
+  "schema": "heptakernel.linux-vm-committed-as-batch-saved-review-ci-source-relation.v1",
+  "status": "EXACT_TEXT_RELATIONS_VERIFIED_NO_AST_OR_EXECUTION",
+  "original_collector": {
+    "bytes": 41016,
+    "sha256": "e4e55a8da9d370c59732c0b70fdd00e48286f91872ee9e8f1e48d63b7a951c94",
+    "git_blob": "76e08908af3a0d4c8a016e532fab2abdf8b4ed52"
+  },
+  "original_workflow": {
+    "bytes": 5410,
+    "sha256": "825f6766f14e5d5b8d638aca41b2b7af1a585667b8b6cacc17e609b420b4cb47",
+    "git_blob": "5c408362abdc76c489fc9b54097429de9fd61c05"
+  },
+  "original_collector_independent_review_git_blob": "33ca4e135c3d9093c54aa99ae138d30b83c1a130",
+  "candidate_collector": {
+    "bytes": 41910,
+    "sha256": "7ef1214ea7805871dccddc9b26ad66ce2c9f3c6885755b537518d2785856eec7",
+    "git_blob": "6262879be9cdcc901d4905189a19016e3c216075"
+  },
+  "candidate_workflow": {
+    "bytes": 5789,
+    "sha256": "0fb8316e44d19c8105290304dfe9214bca54998a875ff1426b156960149cadc1",
+    "git_blob": "5c2ec74d0a0a7458462f697cff4c7e12474cbf2f"
+  },
+  "source_patch_order": "Apply six unique whole-text replacements in order; reverse in reverse order restores every original 76e byte.",
+  "source_patches": [
+    {
+      "role": "fixed batch sources, six actual raw inputs and pending exact bound peer",
+      "before": "#!/usr/bin/env python3\n\"\"\"Run one bound saved-data review and preserve complete original bytes.\n\nInactive .py.in source. A separate peer review and parent integration must precede\nactivation. The only child is the fixed ordinary Python saved-data reviewer.\nNo original HIA parser, source model, fixture module, author, compiler, linker,\nnative library, provider, emitted subject or guest is loaded or invoked.\n\"\"\"\nfrom __future__ import annotations\nimport argparse\nimport base64\nimport gzip\nimport hashlib\nimport io\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport stat\nimport subprocess\nimport sys\nimport tarfile\nimport time\n\nROOT = Path(__file__).resolve().parents[1]\nOWN_PATH = \"tools/check_linux_vm_commit_policy_saved_review_ci.py\"\nWORKFLOW = \".github/workflows/linux-vm-commit-policy-saved-review.yml\"\nDRIVER = \"tools/review_linux_vm_commit_policy_saved.py\"\nACTUAL_PATH = \"compatibility/linux-vm-commit-policy-saved-actual-pins.json\"\nCATALOG_PATH = \"compatibility/linux-vm-commit-policy-saved-review-inputs.json\"\nOLD_SOURCE_REVIEW = \"validation/linux-vm-commit-policy-saved-review-8180/independent-source-review.json\"\nBOUND_REVIEW = \"validation/linux-vm-commit-policy-saved-review-bound-49985890428/independent-source-review.json\"\n# Exact independent review of the actual binding; read before any child is started.\n# This CI collector itself remains an unexecuted .py.in awaiting peer review.\nBOUND_REVIEW_ID = {\n  \"bytes\": 7205,\n  \"sha256\": \"bcbbc33f52b265ca5a86ab387928eb7dd48f4431b8a0a49544d8dcb8073dea02\",\n  \"git_blob\": \"aff8678eed90b6a8bdd08d2817d591f78d3f2fa7\"\n}\nDRIVER_ID = {\n  \"bytes\": 91187,\n  \"sha256\": \"f98b51610e5039b673655b7073ac06f112d3bbd4c28b8b9653e172d3d81ab4be\",\n  \"git_blob\": \"ca13d01d2d1582d2461c0e302397a6cea162335c\"\n}\nORIGINAL_CI_INPUTS = {\n  \".github/workflows/linux-vm-commit-policy-source-model.yml\": {\n    \"bytes\": 4363,\n    \"git_blob\": \"c137d873903aa384190944c5e6f6fdeaac65a793\",\n    \"sha256\": \"2f025b438728432c574bdaf4d60728110c824ed574ef454d3941b0b8c7f1f6cf\"\n  },\n  \"compatibility/linux-vm-commit-policy-abi.json\": {\n    \"bytes\": 10173,\n    \"git_blob\": \"8b524454b00fa4820efbb8c5566b87fa97aae8e3\",\n    \"sha256\": \"086493dab9e85bd30d9cd7452f2b48fbe741dfa93d14fae576c810f0ec638e57\"\n  },\n  \"compatibility/linux-vm-commit-policy-source-relation.json\": {\n    \"bytes\": 9832,\n    \"git_blob\": \"9f295ac53cc2f2a79a9b2c072b289fbb4b0caf2d\",\n    \"sha256\": \"0543a9b7159ef26d1f09690911b778d6bbe5fa539179dd67146e23036b70705c\"\n  },\n  \"docs/linux-vm-commit-policy.md\": {\n    \"bytes\": 8872,\n    \"git_blob\": \"fd155ccfc783fffd726a95be71c486fe6ebeaa13\",\n    \"sha256\": \"b15823f132b2a35d50983f8e472c2279e837c2fea2d46cc3187363ba7d04bb35\"\n  },\n  \"src/linux_vm_commit_policy.hepta\": {\n    \"bytes\": 17426,\n    \"git_blob\": \"11efcc3e6e56253c1996d1fbfa4c3f66c72429f5\",\n    \"sha256\": \"7a935c73839507bbf9aa323a592e610de8729858bfe82626eb4817464416fc0a\"\n  },\n  \"tools/check_linux_vm_commit_policy_source.py\": {\n    \"bytes\": 50791,\n    \"git_blob\": \"7ee499965b3cd57fc394a1210b7a4e6b98fad38d\",\n    \"sha256\": \"291f7ddf887cbbbd06491ac92544c0b01765f940479a24c69313c697dc888e96\"\n  },\n  \"tools/check_linux_vm_commit_policy_source_ci.py\": {\n    \"bytes\": 33095,\n    \"git_blob\": \"1db5420b06615d4df2b93f64a8ee132ed6ccdd5a\",\n    \"sha256\": \"bada26f34f755bb7b3c8e7ec45fedb1807ade254ae14bd45d2b85674fb5f6a80\"\n  },\n  \"validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py\": {\n    \"bytes\": 44786,\n    \"git_blob\": \"17640f77dd5ccaeb1a67042ca2006145cf1b286d\",\n    \"sha256\": \"df2cdf6458506121611255a6daba778ed9133f6cd042e26bc4b9ea1f42f4620b\"\n  },\n  \"validation/linux-vm-commit-policy-source-8180/inputs/hepta/tools/hia_selfhost_effects.py\": {\n    \"bytes\": 13948,\n    \"git_blob\": \"63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05\",\n    \"sha256\": \"7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf\"\n  },\n  \"validation/linux-vm-commit-policy-source-8180/inputs/heptakernel/tools/hia_link_scalar_overlay.py\": {\n    \"bytes\": 17992,\n    \"git_blob\": \"6fff5b8c428dc19e03d46b1f9bcfbc885e651275\",\n    \"sha256\": \"6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872\"\n  },\n  \"validation/linux-vm-commit-policy-source-8180/inputs/heptakernel/tools/hia_link_views_overlay.py\": {\n    \"bytes\": 13305,\n    \"git_blob\": \"3b0ec64518bfa5b52eeb11fd8fafe14bad0728db\",\n    \"sha256\": \"81c918aacd884d8a064f718414a0cb1651dca22219468b37418ed0189c60af9b\"\n  },\n  \"validation/linux-vm-commit-policy-source-8180/inputs/linux/Makefile\": {\n    \"bytes\": 81061,\n    \"git_blob\": \"05c5b682ad50889915dcd3dd242e9eb00ae5d4a8\",\n    \"sha256\": \"a22fc6cb004a4379d2675514a9b90d3a13798d1d9284690ca80253b54c4a8d77\"\n  },\n  \"validation/linux-vm-commit-policy-source-8180/inputs/linux/include/linux/mman.h\": {\n    \"bytes\": 4265,\n    \"git_blob\": \"389521594c69c2fafcd6975434b7b2f09db35db5\",\n    \"sha256\": \"d7bf787c910d9a7cbabee3a50c512ce3aad78d63659b0c968adca16b5916b058\"\n  },\n  \"validation/linux-vm-commit-policy-source-8180/inputs/linux/include/linux/percpu_counter.h\": {\n    \"bytes\": 6977,\n    \"git_blob\": \"3a44dd1e33d241589fce9fb8b629cd6fa32c6a12\",\n    \"sha256\": \"4a107bc381b3b5425b8ff441f7487d97ba6883dc6f5b426c4bd361ad7cbef896\"\n  },\n  \"validation/linux-vm-commit-policy-source-8180/inputs/linux/include/uapi/linux/mman.h\": {\n    \"bytes\": 1871,\n    \"git_blob\": \"e89d00528f2fb4de695e7fc163b3f7aadc53f72f\",\n    \"sha256\": \"52171ae3d85576f1f1bbc9cb1c7b77888fd8e4e44b71ab23a95e11bec4e460c8\"\n  },\n  \"validation/linux-vm-commit-policy-source-8180/inputs/linux/include/vdso/page.h\": {\n    \"bytes\": 814,\n    \"git_blob\": \"bc47186c07fc9c97c6a8286256dd7e4b3b923c8f\",\n    \"sha256\": \"fa583d2a3e6097cc91c569552d971e5320f775feeeda99fb11bb9a664a014596\"\n  },\n  \"validation/linux-vm-commit-policy-source-8180/inputs/linux/mm/util.c\": {\n    \"bytes\": 43965,\n    \"git_blob\": \"bf0513d1d3d0866759c84340ba892c338849c3c8\",\n    \"sha256\": \"4dfcce2b8fa8f18c350565950a10248b3590e3d3c0c9335fef6d47daa7a9e1f2\"\n  },\n  \"validation/linux-vm-commit-policy-source-model-8180/independent-source-review.json\": {\n    \"bytes\": 22013,\n    \"git_blob\": \"bab5115d678c8d2c6b5d17d9890f8aaccfe3778b\",\n    \"sha256\": \"b1a4e6029e1d66e6ba111f17daa63cb37f47690c218ffd3fb071dbf53410c47e\"\n  }\n}\nFIXED_INPUTS = {\n    **ORIGINAL_CI_INPUTS,\n  \"tools/review_linux_vm_commit_policy_saved.py\": {\n    \"bytes\": 91187,\n    \"sha256\": \"f98b51610e5039b673655b7073ac06f112d3bbd4c28b8b9653e172d3d81ab4be\",\n    \"git_blob\": \"ca13d01d2d1582d2461c0e302397a6cea162335c\"\n  },\n  \"compatibility/linux-vm-commit-policy-saved-actual-pins.json\": {\n    \"bytes\": 14846,\n    \"sha256\": \"529a24589f048f3a6227f302ae3216bcae4f980c7ac117fa42e3d986535092fd\",\n    \"git_blob\": \"438dbdf7e3fe33b16e5b206240540c2e29e5475b\"\n  },\n  \"compatibility/linux-vm-commit-policy-saved-review-inputs.json\": {\n    \"bytes\": 10902,\n    \"sha256\": \"abb59466c89f711edc68b0b68d96c677fa9360c1e7a722c1a0553f74d2bfbca3\",\n    \"git_blob\": \"77e7583f06f3502757dc005c56f077ae75268845\"\n  },\n  \"validation/linux-vm-commit-policy-saved-review-8180/independent-source-review.json\": {\n    \"bytes\": 20752,\n    \"sha256\": \"845295dac4b4d312052b728612b7937ba423b49a010613c9f64c2af85c840888\",\n    \"git_blob\": \"14344f56c63074505eaf896e7a41d83541fb50d4\"\n  }\n}\nEVIDENCE_INPUTS = {\n  \"api-run.json\": {\n    \"repository_path\": \"validation/linux-vm-commit-policy-source-model-ci-49985890428/official-run.json\",\n    \"identity\": {\n      \"bytes\": 13832,\n      \"sha256\": \"b831fd9df4e1d0a2007036767476080ae6cae38ae11d64eb519748a7fc99b55a\",\n      \"git_blob\": \"8abdeaeca1c4f9638a302ba1b31aa79ca8ee8ace\"\n    }\n  },\n  \"api-jobs.json\": {\n    \"repository_path\": \"validation/linux-vm-commit-policy-source-model-ci-49985890428/official-jobs.json\",\n    \"identity\": {\n      \"bytes\": 2964,\n      \"sha256\": \"4033bff7113b456888c2958e472a0236223f1a1bcb3d441be54ba60540262817\",\n      \"git_blob\": \"8651be9f3fa163757063a338401ae755c2fc113d\"\n    }\n  },\n  \"api-artifacts.json\": {\n    \"repository_path\": \"validation/linux-vm-commit-policy-source-model-ci-49985890428/official-artifacts.json\",\n    \"identity\": {\n      \"bytes\": 787,\n      \"sha256\": \"f4cdbec8125548c3ebe1312457bc0a5fcf220589e119d7671a973695ac48578d\",\n      \"git_blob\": \"1438db9df53bea40d85a8288125608d1c9c16f0e\"\n    }\n  },\n  \"job.log\": {\n    \"repository_path\": \"validation/linux-vm-commit-policy-source-model-ci-49985890428/job.log\",\n    \"identity\": {\n      \"bytes\": 2387240,\n      \"sha256\": \"98c0d8e63d8d1ff447250c9fece1aef7a16d300a63f7e3b86becd9e897462903\",\n      \"git_blob\": \"183986ee54d255867011e934bc13a49cc4398283\"\n    }\n  },\n  \"archive-manifest.json\": {\n    \"repository_path\": \"validation/linux-vm-commit-policy-source-model-ci-49985890428/archive-manifest.json\",\n    \"identity\": {\n      \"bytes\": 11819,\n      \"sha256\": \"6a941dd7394c11d42cf46612d35678333525507856245278d21457d98ee700b7\",\n      \"git_blob\": \"82c9c7e6b36dd8cb3df73f1cd44a6b1f2e31d692\"\n    }\n  },\n  \"evidence.tar.gz.b64\": {\n    \"repository_path\": \"validation/linux-vm-commit-policy-source-model-ci-49985890428/evidence.tar.gz.b64\",\n    \"identity\": {\n      \"bytes\": 2202309,\n      \"sha256\": \"cea6f063990a16fbd1a22e97a2ac2ab65e949e6b93a02cdf37d7b5243ea005b2\",\n      \"git_blob\": \"db23437d88d72e02b218f02ad9f7186f60604987\"\n    }\n  }\n}\nCHILD_TIMEOUT_SECONDS = 2400\nMAX_MEMBER_BYTES = 64 * 1024 * 1024\nMAX_ARCHIVE_BYTES = 128 * 1024 * 1024\nMAX_ARCHIVE_FILES = 96\nMAX_LOG_BASE64_CHARS = 24 * 1024 * 1024\nREVIEW_REPORT_SCHEMA = \"heptakernel.linux-vm-commit-policy-saved-data-review.v1\"\nREVIEW_REPORT_STATUS = \"SAVED_DATA_NUMERIC_REVIEW_PASS\"\nCI_SCHEMA = \"heptakernel.linux-vm-commit-policy-saved-review-ci.v1\"\nFILE_MARKER = \"HEPTAKERNEL_COMMIT_POLICY_SAVED_REVIEW_FILE_V1\"\nPART_MARKER = \"HEPTAKERNEL_COMMIT_POLICY_SAVED_REVIEW_PART_V1\"\n",
+      "after": "#!/usr/bin/env python3\n\"\"\"Run one bound saved-data review and preserve complete original bytes.\n\nInactive .py.in source. A separate peer review and parent integration must precede\nactivation. The only child is the fixed ordinary Python saved-data reviewer.\nNo original HIA parser, source model, fixture module, author, compiler, linker,\nnative library, provider, emitted subject or guest is loaded or invoked.\n\"\"\"\nfrom __future__ import annotations\nimport argparse\nimport base64\nimport gzip\nimport hashlib\nimport io\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport stat\nimport subprocess\nimport sys\nimport tarfile\nimport time\n\nROOT = Path(__file__).resolve().parents[1]\nOWN_PATH = \"tools/check_linux_vm_committed_as_batch_saved_review_ci.py\"\nWORKFLOW = \".github/workflows/linux-vm-committed-as-batch-saved-review.yml\"\nDRIVER = \"tools/review_linux_vm_committed_as_batch_saved.py\"\nACTUAL_PATH = \"compatibility/linux-vm-committed-as-batch-saved-actual-pins.json\"\nCATALOG_PATH = \"compatibility/linux-vm-committed-as-batch-saved-review-inputs.json\"\nOLD_SOURCE_REVIEW = \"validation/linux-vm-committed-as-batch-saved-review-8180/independent-root-source-review.json\"\nBOUND_REVIEW = \"validation/linux-vm-committed-as-batch-saved-review-bound-49992399812/independent-source-review.json\"\n# Exact independent review of the actual binding; read before any child is started.\n# This CI collector itself remains an unexecuted .py.in awaiting peer review.\nBOUND_REVIEW_ID = {\n  \"bytes\": 8927,\n  \"sha256\": \"fe0eeb2b78f4fdc09ff5bb9ed2d90f43d9289664a31da2f9a17538a9d3f67c0d\",\n  \"git_blob\": \"6307ccc4cb5d001cd52d1ae9d22015dc84a8d595\"\n}\nDRIVER_ID = {\n  \"bytes\": 90008,\n  \"sha256\": \"763b8872073d29af7bc6f7986d57a5a479842ae35bc26fbfa8934f7a44dc154b\",\n  \"git_blob\": \"b0a379be25297a5b76eeab7fdb3b0dd9924c9df0\"\n}\nORIGINAL_CI_INPUTS = {\n  \".github/workflows/linux-vm-committed-as-batch-source-model.yml\": {\n    \"bytes\": 4672,\n    \"git_blob\": \"3278ab163ddb80e3a59b1710ecfdbd1c9634faf6\",\n    \"sha256\": \"3fcf229a0f1baed05a7563975fd83dafa5e397e8e2a5f4646d09e2a5f8fd64b8\"\n  },\n  \"compatibility/linux-vm-committed-as-batch-abi.json\": {\n    \"bytes\": 4933,\n    \"git_blob\": \"fee55e93d13d4cc925b67927df5a7eb27d45e4b6\",\n    \"sha256\": \"8c5cdbdf973dca9b175e46baf24022aa0212da804e39e1783c9422bdd2f4c021\"\n  },\n  \"compatibility/linux-vm-committed-as-batch-source-relation.json\": {\n    \"bytes\": 15398,\n    \"git_blob\": \"36c4f914aefc3ebeea218b077df0caf9803ebd1f\",\n    \"sha256\": \"4b115c7d6e9f2ada2333b23bd6c34710637fe01872ac89c92cf3fc0a1138246a\"\n  },\n  \"docs/linux-vm-committed-as-batch.md\": {\n    \"bytes\": 7769,\n    \"git_blob\": \"3b0956373e098ef5441d0822d53e050c9cae072a\",\n    \"sha256\": \"e5bf869f53241c4fe4f34874e615762346531fd8c3fbc9fee3dbc31bf6bb3294\"\n  },\n  \"src/linux_vm_committed_as_batch.hepta\": {\n    \"bytes\": 9090,\n    \"git_blob\": \"ef5b80a8861c05dd3da110f24e3698f73291370f\",\n    \"sha256\": \"ec45d4e46d6b513e7d397551a5e942a4fcf21dd3bc15a879546784fc153f1981\"\n  },\n  \"tools/check_linux_vm_committed_as_batch_source.py\": {\n    \"bytes\": 48624,\n    \"git_blob\": \"4e8e6d1eaf3ec6a62a23c43cf36fa96c31f7f236\",\n    \"sha256\": \"d33653d3495a0a253026982dbf1a9dc790f4722dafb5c5dbab7761bb58679f71\"\n  },\n  \"tools/check_linux_vm_committed_as_batch_source_ci.py\": {\n    \"bytes\": 33780,\n    \"git_blob\": \"c239fb920094138bae96b171faecd22867789e1f\",\n    \"sha256\": \"b18f68ea9a40ed9bfa3d603623629714ba5b8ddf66c33a7c75d9f0f8ce7a6517\"\n  },\n  \"validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py\": {\n    \"bytes\": 44786,\n    \"git_blob\": \"17640f77dd5ccaeb1a67042ca2006145cf1b286d\",\n    \"sha256\": \"df2cdf6458506121611255a6daba778ed9133f6cd042e26bc4b9ea1f42f4620b\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/hepta/tools/hia_selfhost_effects.py\": {\n    \"bytes\": 13948,\n    \"git_blob\": \"63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05\",\n    \"sha256\": \"7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/heptakernel/src/linux_vm_stat_account_shadow_disabled.hepta\": {\n    \"bytes\": 8233,\n    \"git_blob\": \"9bdf4fe6f3b9682cf3186bc9d574a6fb99109449\",\n    \"sha256\": \"008795431cf95ea72ed6593e4ef73a40805849218c5a06ac6d128018ea7a4a27\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/heptakernel/tools/hia_link_scalar_overlay.py\": {\n    \"bytes\": 17992,\n    \"git_blob\": \"6fff5b8c428dc19e03d46b1f9bcfbc885e651275\",\n    \"sha256\": \"6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/heptakernel/tools/hia_link_views_overlay.py\": {\n    \"bytes\": 13305,\n    \"git_blob\": \"3b0ec64518bfa5b52eeb11fd8fafe14bad0728db\",\n    \"sha256\": \"81c918aacd884d8a064f718414a0cb1651dca22219468b37418ed0189c60af9b\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/linux/Makefile\": {\n    \"bytes\": 81061,\n    \"git_blob\": \"05c5b682ad50889915dcd3dd242e9eb00ae5d4a8\",\n    \"sha256\": \"a22fc6cb004a4379d2675514a9b90d3a13798d1d9284690ca80253b54c4a8d77\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/linux/arch/x86/Kconfig\": {\n    \"bytes\": 105882,\n    \"git_blob\": \"15fd9ec5ecacb76a6dce6a99aaf0808c2e23ff63\",\n    \"sha256\": \"936da05210edf71a42bfb22ff0b7db793f90439f14e8002667e1dddbd69b6a7d\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/linux/include/linux/cpumask.h\": {\n    \"bytes\": 41066,\n    \"git_blob\": \"4c8bb6953107d195916eaaa9c6b975298ffb51f2\",\n    \"sha256\": \"8cd3a731ac294cc140f922420180cbd553b1f5a77b8cd0fba5004e6d2cbc19ce\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/linux/include/linux/mman.h\": {\n    \"bytes\": 4265,\n    \"git_blob\": \"389521594c69c2fafcd6975434b7b2f09db35db5\",\n    \"sha256\": \"d7bf787c910d9a7cbabee3a50c512ce3aad78d63659b0c968adca16b5916b058\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/linux/include/uapi/linux/mman.h\": {\n    \"bytes\": 1871,\n    \"git_blob\": \"e89d00528f2fb4de695e7fc163b3f7aadc53f72f\",\n    \"sha256\": \"52171ae3d85576f1f1bbc9cb1c7b77888fd8e4e44b71ab23a95e11bec4e460c8\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/linux/mm/mm_init.c\": {\n    \"bytes\": 76467,\n    \"git_blob\": \"1533aebafb6885265d50dc4fa255e25aa24c26e4\",\n    \"sha256\": \"678410005f881a64ae94d180c82174dc4474679b056ace69b6bc3d23978f976c\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-8180/inputs/linux/mm/util.c\": {\n    \"bytes\": 43965,\n    \"git_blob\": \"bf0513d1d3d0866759c84340ba892c338849c3c8\",\n    \"sha256\": \"4dfcce2b8fa8f18c350565950a10248b3590e3d3c0c9335fef6d47daa7a9e1f2\"\n  },\n  \"validation/linux-vm-committed-as-batch-source-model-review-8180/review.json\": {\n    \"bytes\": 12640,\n    \"git_blob\": \"9df3bc41e661ce4d1e00d7549b977e9c89591ee5\",\n    \"sha256\": \"0a8310f17089198e333dcc76cf417d1ec3256a9373099d7564d5213fc830e437\"\n  }\n}\nFIXED_INPUTS = {\n    **ORIGINAL_CI_INPUTS,\n  \"tools/review_linux_vm_committed_as_batch_saved.py\": {\n    \"bytes\": 90008,\n    \"sha256\": \"763b8872073d29af7bc6f7986d57a5a479842ae35bc26fbfa8934f7a44dc154b\",\n    \"git_blob\": \"b0a379be25297a5b76eeab7fdb3b0dd9924c9df0\"\n  },\n  \"compatibility/linux-vm-committed-as-batch-saved-actual-pins.json\": {\n    \"bytes\": 15955,\n    \"sha256\": \"6e02e19c1df06dea4a4d1252158a15132cf0ad4028b1d8de8484fe1dac0a14a5\",\n    \"git_blob\": \"1bf8ba28b4cf347780a8a23755f48741465a8662\"\n  },\n  \"compatibility/linux-vm-committed-as-batch-saved-review-inputs.json\": {\n    \"bytes\": 12131,\n    \"sha256\": \"c0514f0dd93f919e8c3ea0517e0da6df771c814adb9855e661c3ef11e7e2888f\",\n    \"git_blob\": \"a9eae54595a50c7867ded7a524e3830c93ff1378\"\n  },\n  \"validation/linux-vm-committed-as-batch-saved-review-8180/independent-root-source-review.json\": {\n    \"bytes\": 17656,\n    \"sha256\": \"1e7aae080baffc368b1d86b8d207194f2683504bc2770514ce2573d5fc1c8a47\",\n    \"git_blob\": \"9b9d26b6c28d0401aa4954da326bd042613c4884\"\n  }\n}\nEVIDENCE_INPUTS = {\n  \"api-run.json\": {\n    \"repository_path\": \"validation/linux-vm-committed-as-batch-source-model-ci-49992399812/official-run.json\",\n    \"identity\": {\n      \"bytes\": 13844,\n      \"sha256\": \"648d735e3cd79af22fe7f453da442113b233bae2a8a951762f5e40056e0fa9b1\",\n      \"git_blob\": \"f7fa64f16bc8003c04730fbc21b966e6328ac2b2\"\n    }\n  },\n  \"api-jobs.json\": {\n    \"repository_path\": \"validation/linux-vm-committed-as-batch-source-model-ci-49992399812/official-jobs.json\",\n    \"identity\": {\n      \"bytes\": 2969,\n      \"sha256\": \"e148c7792b2f81296111d767824666deb5241ca276c70f89805e002e62f0d29f\",\n      \"git_blob\": \"f909ed047b68b9016f7112596f87da31bf025652\"\n    }\n  },\n  \"api-artifacts.json\": {\n    \"repository_path\": \"validation/linux-vm-committed-as-batch-source-model-ci-49992399812/official-artifacts.json\",\n    \"identity\": {\n      \"bytes\": 792,\n      \"sha256\": \"d23384a0456893ba476ff66e32dac9ff8aca65bd750e1c866811df223d82bca2\",\n      \"git_blob\": \"30d0b113bc4de9ce018ff4ec55ec83aaf8b4e8c5\"\n    }\n  },\n  \"job.log\": {\n    \"repository_path\": \"validation/linux-vm-committed-as-batch-source-model-ci-49992399812/job.log\",\n    \"identity\": {\n      \"bytes\": 1774542,\n      \"sha256\": \"77da8067cc819ac6907a07be020c73ded7510b9c303dd7389667ef35b57e4049\",\n      \"git_blob\": \"47ef4a5f02403f45d84f4d47f32ac390e66a793d\"\n    }\n  },\n  \"archive-manifest.json\": {\n    \"repository_path\": \"validation/linux-vm-committed-as-batch-source-model-ci-49992399812/archive-manifest.json\",\n    \"identity\": {\n      \"bytes\": 13189,\n      \"sha256\": \"a178b3860f34f4cfaf1aab8569e54ea8ccb0ee3bbe1bd337fe97fff4321c439b\",\n      \"git_blob\": \"6c82fdb477e3f7a1b347f96cdfc1043bfd0b149e\"\n    }\n  },\n  \"evidence.tar.gz.b64\": {\n    \"repository_path\": \"validation/linux-vm-committed-as-batch-source-model-ci-49992399812/evidence.tar.gz.b64\",\n    \"identity\": {\n      \"bytes\": 1604333,\n      \"sha256\": \"0c45dc86e9966d710ee4d65d209f6beeb6036efc41411e8e7cdb041bbd489918\",\n      \"git_blob\": \"6a1931082b92eca8b899a7ecd3dcecebf1b715e1\"\n    }\n  }\n}\nCHILD_TIMEOUT_SECONDS = 2400\nMAX_MEMBER_BYTES = 64 * 1024 * 1024\nMAX_ARCHIVE_BYTES = 128 * 1024 * 1024\nMAX_ARCHIVE_FILES = 96\nMAX_LOG_BASE64_CHARS = 24 * 1024 * 1024\nREVIEW_REPORT_SCHEMA = \"heptakernel.linux-vm-committed-as-batch-saved-data-review.v1\"\nREVIEW_REPORT_STATUS = \"SAVED_DATA_NUMERIC_REVIEW_PASS\"\nCI_SCHEMA = \"heptakernel.linux-vm-committed-as-batch-saved-review-ci.v1\"\nFILE_MARKER = \"HEPTAKERNEL_COMMITTED_AS_BATCH_SAVED_REVIEW_FILE_V1\"\nPART_MARKER = \"HEPTAKERNEL_COMMITTED_AS_BATCH_SAVED_REVIEW_PART_V1\""
+    },
+    {
+      "role": "archive schema only",
+      "before": "def archive(run, output):\n    before = inventory(run)\n    buffer = io.BytesIO()\n    with tarfile.open(fileobj=buffer, mode=\"w\", format=tarfile.USTAR_FORMAT) as target:\n        for name, row in sorted(before.items()):\n            raw = read(run / name)\n            need(identity(raw) == {k: row[k] for k in (\"bytes\", \"sha256\", \"git_blob\")}, \"member changed before archive\")\n            info = tarfile.TarInfo(name)\n            info.size, info.mode, info.mtime = len(raw), row[\"mode\"], 0\n            info.uid = info.gid = 0\n            info.uname = info.gname = \"\"\n            target.addfile(info, io.BytesIO(raw))\n    packed = gzip.compress(buffer.getvalue(), mtime=0)\n    need(len(packed) <= MAX_MEMBER_BYTES, \"bounded compressed original evidence\")\n    need(inventory(run) == before, \"all original run files stable through archive creation\")\n    recovered = {}\n    with tarfile.open(fileobj=io.BytesIO(packed), mode=\"r:gz\") as source:\n        for member in source.getmembers():\n            need(member.isfile() and member.name in before and member.name not in recovered,\n                 \"exact regular original archive members\")\n            handle = source.extractfile(member)\n            need(handle is not None, \"member byte stream\")\n            raw = handle.read(MAX_MEMBER_BYTES + 1)\n            need(raw == read(run / member.name), \"whole archive member bytes\")\n            recovered[member.name] = {**identity(raw), \"mode\": member.mode}\n    need(recovered == before, \"complete original archive names, bytes and modes\")\n    save(output / \"evidence.tar.gz\", packed)\n    manifest = {\"schema\": \"heptakernel.linux-vm-commit-policy-saved-review-ci-archive.v1\",\n                \"archive\": identity(packed), \"members\": before,\n                \"all_regular_members_whole_byte_readback\": True}\n    manifest_raw = serialized(manifest)\n    save(output / \"archive-manifest.json\", manifest_raw)\n    return packed, manifest, manifest_raw\n",
+      "after": "def archive(run, output):\n    before = inventory(run)\n    buffer = io.BytesIO()\n    with tarfile.open(fileobj=buffer, mode=\"w\", format=tarfile.USTAR_FORMAT) as target:\n        for name, row in sorted(before.items()):\n            raw = read(run / name)\n            need(identity(raw) == {k: row[k] for k in (\"bytes\", \"sha256\", \"git_blob\")}, \"member changed before archive\")\n            info = tarfile.TarInfo(name)\n            info.size, info.mode, info.mtime = len(raw), row[\"mode\"], 0\n            info.uid = info.gid = 0\n            info.uname = info.gname = \"\"\n            target.addfile(info, io.BytesIO(raw))\n    packed = gzip.compress(buffer.getvalue(), mtime=0)\n    need(len(packed) <= MAX_MEMBER_BYTES, \"bounded compressed original evidence\")\n    need(inventory(run) == before, \"all original run files stable through archive creation\")\n    recovered = {}\n    with tarfile.open(fileobj=io.BytesIO(packed), mode=\"r:gz\") as source:\n        for member in source.getmembers():\n            need(member.isfile() and member.name in before and member.name not in recovered,\n                 \"exact regular original archive members\")\n            handle = source.extractfile(member)\n            need(handle is not None, \"member byte stream\")\n            raw = handle.read(MAX_MEMBER_BYTES + 1)\n            need(raw == read(run / member.name), \"whole archive member bytes\")\n            recovered[member.name] = {**identity(raw), \"mode\": member.mode}\n    need(recovered == before, \"complete original archive names, bytes and modes\")\n    save(output / \"evidence.tar.gz\", packed)\n    manifest = {\"schema\": \"heptakernel.linux-vm-committed-as-batch-saved-review-ci-archive.v1\",\n                \"archive\": identity(packed), \"members\": before,\n                \"all_regular_members_whole_byte_readback\": True}\n    manifest_raw = serialized(manifest)\n    save(output / \"archive-manifest.json\", manifest_raw)\n    return packed, manifest, manifest_raw\n"
+    },
+    {
+      "role": "batch actual and reviewed source input interface",
+      "before": "def source_inputs():\n    need(Path(__file__).resolve(strict=True) == (ROOT / OWN_PATH).resolve(strict=True),\n         \"active fixed saved-data observation entry path\")\n    need(type(BOUND_REVIEW_ID) is dict\n         and set(BOUND_REVIEW_ID) == {\"bytes\", \"sha256\", \"git_blob\"},\n         \"PENDING: exact independent actual-binding source review\")\n    expected = {**FIXED_INPUTS, BOUND_REVIEW: BOUND_REVIEW_ID}\n    need(len(FIXED_INPUTS) == 22 and len(expected) == 23,\n         \"exact fixed source closure before collector and workflow\")\n    saved = {}\n    for relative, wanted in sorted(expected.items()):\n        raw = read(safe_path(ROOT, relative))\n        need(identity(raw) == wanted, \"complete fixed saved-data input: \" + relative)\n        saved[relative] = raw\n    bound_review = json.loads(saved[BOUND_REVIEW])\n    need(bound_review[\"schema\"] == \"heptakernel.linux-vm-commit-policy-saved-actual-binding-independent-review.v1\"\n         and bound_review[\"status\"] == \"STATIC_SOURCE_REVIEW_PASS\"\n         and bound_review[\"blocking_findings\"] == [],\n         \"positive independent review of the exact actual binding\")\n    need({key: bound_review[\"source\"][key] for key in DRIVER_ID} == DRIVER_ID\n         and {key: bound_review[\"actual_descriptor\"][key] for key in FIXED_INPUTS[ACTUAL_PATH]}\n             == FIXED_INPUTS[ACTUAL_PATH], \"review binds exact child and actual descriptor\")\n    old_review = json.loads(saved[OLD_SOURCE_REVIEW])\n    need(old_review[\"status\"] == \"STATIC_SOURCE_REVIEW_PASS\"\n         and old_review[\"blocking_findings\"] == []\n         and old_review[\"reviewed_source\"][\"git_blob\"] == \"8dd8c67cede34f057937e879c084fe6b288ee06b\",\n         \"original whole-function peer review remains an input\")\n    actual = json.loads(saved[ACTUAL_PATH])\n    need(actual[\"schema\"] == \"heptakernel.linux-vm-commit-policy-saved-actual-pins.v1\"\n         and actual[\"run_id\"] == 49985890428 and actual[\"job_id\"] == 154077749115\n         and actual[\"source_commit\"] == \"be37d6e3ce356cb049d18ad4b483ad28fa23b04c\"\n         and actual[\"run_attempt\"] == 1 and actual[\"ordinary_case_count\"] == 3745\n         and len(actual[\"members\"]) == 43, \"fixed successful original run and full membership\")\n    catalog = json.loads(saved[CATALOG_PATH])\n    need(catalog[\"schema\"] == \"heptakernel.linux-vm-commit-policy-saved-review-actual-binding.v1\"\n         and {key: catalog[\"reviewer\"][key] for key in DRIVER_ID} == DRIVER_ID\n         and catalog[\"reviewer\"][\"active_path\"] == DRIVER\n         and catalog[\"original_source_inputs\"] == ORIGINAL_CI_INPUTS\n         and catalog[\"evidence_inputs\"] == EVIDENCE_INPUTS,\n         \"source catalog is the exact reviewed mapping, without importing code\")\n    evidence = {}\n    for name, spec in sorted(EVIDENCE_INPUTS.items()):\n        need(name in actual[\"evidence_files\"]\n             and spec[\"identity\"] == actual[\"evidence_files\"][name],\n             \"whole raw original evidence identity agrees with actual descriptor\")\n        raw = read(safe_path(ROOT, spec[\"repository_path\"]))\n        need(identity(raw) == spec[\"identity\"], \"complete original evidence file: \" + name)\n        evidence[name] = raw\n    need(len(evidence) == 6 and set(evidence) == set(actual[\"evidence_files\"]),\n         \"all six original evidence roles and no substitutes\")\n    for relative in (OWN_PATH, WORKFLOW):\n        need(relative not in saved, \"distinct saved-data collector and workflow\")\n        saved[relative] = read(safe_path(ROOT, relative))\n    need(len(saved) == 25, \"complete twenty-five saved-data CI source inputs\")\n    return saved, evidence, actual\n",
+      "after": "def source_inputs():\n    need(Path(__file__).resolve(strict=True) == (ROOT / OWN_PATH).resolve(strict=True),\n         \"active fixed saved-data observation entry path\")\n    need(type(BOUND_REVIEW_ID) is dict\n         and set(BOUND_REVIEW_ID) == {\"bytes\", \"sha256\", \"git_blob\"},\n         \"PENDING: exact independent actual-binding source review\")\n    expected = {**FIXED_INPUTS, BOUND_REVIEW: BOUND_REVIEW_ID}\n    need(len(FIXED_INPUTS) == 24 and len(expected) == 25,\n         \"exact fixed source closure before collector and workflow\")\n    saved = {}\n    for relative, wanted in sorted(expected.items()):\n        raw = read(safe_path(ROOT, relative))\n        need(identity(raw) == wanted, \"complete fixed saved-data input: \" + relative)\n        saved[relative] = raw\n    bound_review = json.loads(saved[BOUND_REVIEW])\n    need(bound_review[\"schema\"] == \"heptakernel.linux-vm-committed-as-batch-saved-actual-binding-independent-review.v1\"\n         and bound_review[\"status\"] == \"STATIC_SOURCE_REVIEW_PASS\"\n         and bound_review[\"blocking_findings\"] == [],\n         \"positive independent review of the exact actual binding\")\n    need({key: bound_review[\"source\"][key] for key in DRIVER_ID} == DRIVER_ID\n         and {key: bound_review[\"actual_descriptor\"][key] for key in FIXED_INPUTS[ACTUAL_PATH]}\n             == FIXED_INPUTS[ACTUAL_PATH], \"review binds exact child and actual descriptor\")\n    old_review = json.loads(saved[OLD_SOURCE_REVIEW])\n    need(old_review[\"schema\"] == \"heptakernel.linux-vm-committed-as-batch-saved-review-independent-root-source-review.v1\"\n         and old_review[\"status\"] == \"STATIC_SOURCE_REVIEW_PASS_ACTUAL_PINS_PENDING\"\n         and old_review[\"blocking_findings\"] == []\n         and old_review[\"source\"][\"git_blob\"] == \"b225a7d3ad6d6a406922f19eeb0ee261bc632ff5\",\n         \"original whole-function peer review remains an input\")\n    actual = json.loads(saved[ACTUAL_PATH])\n    need(actual[\"schema\"] == \"heptakernel.linux-vm-committed-as-batch-saved-actual-pins.v1\"\n         and actual[\"run_id\"] == 49992399812 and actual[\"job_id\"] == 154098967413\n         and actual[\"source_commit\"] == \"03de08b14d90d0ab226c0074bc3fcc53174c263d\"\n         and actual[\"run_attempt\"] == 1 and actual[\"ordinary_case_count\"] == 2283\n         and len(actual[\"members\"]) == 47, \"fixed successful original run and full membership\")\n    catalog = json.loads(saved[CATALOG_PATH])\n    need(catalog[\"schema\"] == \"heptakernel.linux-vm-committed-as-batch-saved-review-actual-binding.v1\"\n         and {key: catalog[\"reviewer\"][key] for key in DRIVER_ID} == DRIVER_ID\n         and catalog[\"reviewer\"][\"active_path\"] == DRIVER\n         and catalog[\"original_source_inputs\"] == ORIGINAL_CI_INPUTS\n         and catalog[\"evidence_inputs\"] == EVIDENCE_INPUTS,\n         \"source catalog is the exact reviewed mapping, without importing code\")\n    evidence = {}\n    for name, spec in sorted(EVIDENCE_INPUTS.items()):\n        need(name in actual[\"evidence_files\"]\n             and spec[\"identity\"] == actual[\"evidence_files\"][name],\n             \"whole raw original evidence identity agrees with actual descriptor\")\n        raw = read(safe_path(ROOT, spec[\"repository_path\"]))\n        need(identity(raw) == spec[\"identity\"], \"complete original evidence file: \" + name)\n        evidence[name] = raw\n    need(len(evidence) == 6 and set(evidence) == set(actual[\"evidence_files\"]),\n         \"all six original evidence roles and no substitutes\")\n    for relative in (OWN_PATH, WORKFLOW):\n        need(relative not in saved, \"distinct saved-data collector and workflow\")\n        saved[relative] = read(safe_path(ROOT, relative))\n    need(len(saved) == 27, \"complete twenty-seven saved-data CI source inputs\")\n    return saved, evidence, actual\n"
+    },
+    {
+      "role": "two invocation schema literals only",
+      "before": "def run_saved_reviewer(run, report):\n    command = [sys.executable, \"-I\", \"-S\", \"-B\", str(ROOT / DRIVER),\n               \"--root\", str(ROOT), \"--evidence\", str(run / \"evidence\"),\n               \"--output\", str(run / \"review\")]\n    environment = {\"PATH\": \"\", \"LC_ALL\": \"C\", \"PYTHONHASHSEED\": \"0\"}\n    declared = {\"argv\": command, \"cwd\": str(ROOT), \"environment\": environment,\n                \"timeout_seconds\": CHILD_TIMEOUT_SECONDS}\n    start_raw = serialized({\"schema\": \"heptakernel.commit-policy-saved-review-invocation-start.v1\",\n                            \"command\": declared, \"driver\": DRIVER_ID,\n                            \"process_start_not_yet_observed\": True})\n    save(run / \"invocation-start.json\", start_raw)\n    report[\"command\"] = dict(declared)\n    stdout_path, stderr_path = run / \"driver.stdout\", run / \"driver.stderr\"\n    process, problem, copied_stdout_bytes = None, None, 0\n    started = time.monotonic()\n\n    def forward_progress():\n        nonlocal copied_stdout_bytes\n        # Read only the prefix observed on this open descriptor.  The child\n        # may append after fstat; final complete-file checks remain unchanged.\n        need(not stdout_path.is_symlink(), \"progress stdout symlink refused\")\n        with stdout_path.open(\"rb\") as stream:\n            info = os.fstat(stream.fileno())\n            need(stat.S_ISREG(info.st_mode) and 0 <= info.st_size <= MAX_MEMBER_BYTES,\n                 \"bounded regular progress stream\")\n            raw = stream.read(info.st_size)\n            need(len(raw) == info.st_size, \"complete observed progress prefix\")\n        need(len(raw) >= copied_stdout_bytes, \"original child stdout truncated\")\n        suffix = raw[copied_stdout_bytes:]\n        if suffix:\n            sys.stdout.write(suffix.decode(\"ascii\"))\n            sys.stdout.flush()\n            copied_stdout_bytes = len(raw)\n\n    try:\n        with stdout_path.open(\"xb\") as out, stderr_path.open(\"xb\") as err:\n            stdout_path.chmod(0o600)\n            stderr_path.chmod(0o600)\n            report[\"saved_reviewer_spawn_attempts\"] = 1\n            process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err,\n                                       cwd=ROOT, env=environment, close_fds=True)\n            report[\"saved_reviewer_process_starts\"] = 1\n            while process.poll() is None:\n                remaining = CHILD_TIMEOUT_SECONDS - (time.monotonic() - started)\n                if remaining <= 0:\n                    raise TimeoutError(\"the fixed pure-data saved reviewer exceeded its timeout\")\n                try:\n                    process.wait(timeout=min(5, remaining))\n                except subprocess.TimeoutExpired:\n                    forward_progress()\n            forward_progress()\n    except BaseException as error:\n        problem = error\n    finally:\n        cleanup_errors = []\n        if process is not None:\n            try:\n                if process.poll() is None:\n                    process.kill()\n                process.wait(timeout=10)\n            except BaseException as cleanup:\n                cleanup_errors.append({\"operation\": \"stop/wait original Python child\",\n                                       \"type\": type(cleanup).__name__, \"message\": str(cleanup)})\n                if problem is None:\n                    problem = cleanup\n        result = {\"schema\": \"heptakernel.commit-policy-saved-review-invocation-result.v1\",\n                  \"command\": declared, \"spawn_attempts\": report[\"saved_reviewer_spawn_attempts\"],\n                  \"process_starts\": report[\"saved_reviewer_process_starts\"],\n                  \"exit_code\": process.returncode if process is not None else None,\n                  \"elapsed_seconds\": round(time.monotonic() - started, 6),\n                  \"cleanup_errors\": cleanup_errors}\n        report[\"command\"][\"exit_code\"] = result[\"exit_code\"]\n        report[\"command\"][\"elapsed_seconds\"] = result[\"elapsed_seconds\"]\n        for name, path in ((\"stdout\", stdout_path), (\"stderr\", stderr_path)):\n            try:\n                if path.exists():\n                    result[name] = identity(read(path))\n                    report[name] = result[name]\n            except BaseException as stream_error:\n                result[name + \"_read_error\"] = {\"type\": type(stream_error).__name__,\n                                               \"message\": str(stream_error)}\n                if problem is None:\n                    problem = stream_error\n        if problem is not None:\n            result[\"error\"] = {\"type\": type(problem).__name__, \"message\": str(problem)}\n        result_raw = serialized(result)\n        try:\n            save(run / \"invocation-result.json\", result_raw)\n            report[\"invocation_start\"] = identity(start_raw)\n            report[\"invocation_result\"] = identity(result_raw)\n        except BaseException as receipt_error:\n            if problem is None:\n                problem = receipt_error\n            else:\n                try:\n                    problem.add_note(\"invocation receipt: \" + repr(receipt_error))\n                except BaseException:\n                    pass\n    if problem is not None:\n        raise problem\n    need(result[\"exit_code\"] == 0 and report[\"stderr\"][\"bytes\"] == 0,\n         \"original pure-data saved reviewer must exit zero with empty stderr\")\n    return start_raw, result_raw\n\n",
+      "after": "def run_saved_reviewer(run, report):\n    command = [sys.executable, \"-I\", \"-S\", \"-B\", str(ROOT / DRIVER),\n               \"--root\", str(ROOT), \"--evidence\", str(run / \"evidence\"),\n               \"--output\", str(run / \"review\")]\n    environment = {\"PATH\": \"\", \"LC_ALL\": \"C\", \"PYTHONHASHSEED\": \"0\"}\n    declared = {\"argv\": command, \"cwd\": str(ROOT), \"environment\": environment,\n                \"timeout_seconds\": CHILD_TIMEOUT_SECONDS}\n    start_raw = serialized({\"schema\": \"heptakernel.committed-as-batch-saved-review-invocation-start.v1\",\n                            \"command\": declared, \"driver\": DRIVER_ID,\n                            \"process_start_not_yet_observed\": True})\n    save(run / \"invocation-start.json\", start_raw)\n    report[\"command\"] = dict(declared)\n    stdout_path, stderr_path = run / \"driver.stdout\", run / \"driver.stderr\"\n    process, problem, copied_stdout_bytes = None, None, 0\n    started = time.monotonic()\n\n    def forward_progress():\n        nonlocal copied_stdout_bytes\n        # Read only the prefix observed on this open descriptor.  The child\n        # may append after fstat; final complete-file checks remain unchanged.\n        need(not stdout_path.is_symlink(), \"progress stdout symlink refused\")\n        with stdout_path.open(\"rb\") as stream:\n            info = os.fstat(stream.fileno())\n            need(stat.S_ISREG(info.st_mode) and 0 <= info.st_size <= MAX_MEMBER_BYTES,\n                 \"bounded regular progress stream\")\n            raw = stream.read(info.st_size)\n            need(len(raw) == info.st_size, \"complete observed progress prefix\")\n        need(len(raw) >= copied_stdout_bytes, \"original child stdout truncated\")\n        suffix = raw[copied_stdout_bytes:]\n        if suffix:\n            sys.stdout.write(suffix.decode(\"ascii\"))\n            sys.stdout.flush()\n            copied_stdout_bytes = len(raw)\n\n    try:\n        with stdout_path.open(\"xb\") as out, stderr_path.open(\"xb\") as err:\n            stdout_path.chmod(0o600)\n            stderr_path.chmod(0o600)\n            report[\"saved_reviewer_spawn_attempts\"] = 1\n            process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err,\n                                       cwd=ROOT, env=environment, close_fds=True)\n            report[\"saved_reviewer_process_starts\"] = 1\n            while process.poll() is None:\n                remaining = CHILD_TIMEOUT_SECONDS - (time.monotonic() - started)\n                if remaining <= 0:\n                    raise TimeoutError(\"the fixed pure-data saved reviewer exceeded its timeout\")\n                try:\n                    process.wait(timeout=min(5, remaining))\n                except subprocess.TimeoutExpired:\n                    forward_progress()\n            forward_progress()\n    except BaseException as error:\n        problem = error\n    finally:\n        cleanup_errors = []\n        if process is not None:\n            try:\n                if process.poll() is None:\n                    process.kill()\n                process.wait(timeout=10)\n            except BaseException as cleanup:\n                cleanup_errors.append({\"operation\": \"stop/wait original Python child\",\n                                       \"type\": type(cleanup).__name__, \"message\": str(cleanup)})\n                if problem is None:\n                    problem = cleanup\n        result = {\"schema\": \"heptakernel.committed-as-batch-saved-review-invocation-result.v1\",\n                  \"command\": declared, \"spawn_attempts\": report[\"saved_reviewer_spawn_attempts\"],\n                  \"process_starts\": report[\"saved_reviewer_process_starts\"],\n                  \"exit_code\": process.returncode if process is not None else None,\n                  \"elapsed_seconds\": round(time.monotonic() - started, 6),\n                  \"cleanup_errors\": cleanup_errors}\n        report[\"command\"][\"exit_code\"] = result[\"exit_code\"]\n        report[\"command\"][\"elapsed_seconds\"] = result[\"elapsed_seconds\"]\n        for name, path in ((\"stdout\", stdout_path), (\"stderr\", stderr_path)):\n            try:\n                if path.exists():\n                    result[name] = identity(read(path))\n                    report[name] = result[name]\n            except BaseException as stream_error:\n                result[name + \"_read_error\"] = {\"type\": type(stream_error).__name__,\n                                               \"message\": str(stream_error)}\n                if problem is None:\n                    problem = stream_error\n        if problem is not None:\n            result[\"error\"] = {\"type\": type(problem).__name__, \"message\": str(problem)}\n        result_raw = serialized(result)\n        try:\n            save(run / \"invocation-result.json\", result_raw)\n            report[\"invocation_start\"] = identity(start_raw)\n            report[\"invocation_result\"] = identity(result_raw)\n        except BaseException as receipt_error:\n            if problem is None:\n                problem = receipt_error\n            else:\n                try:\n                    problem.add_note(\"invocation receipt: \" + repr(receipt_error))\n                except BaseException:\n                    pass\n    if problem is not None:\n        raise problem\n    need(result[\"exit_code\"] == 0 and report[\"stderr\"][\"bytes\"] == 0,\n         \"original pure-data saved reviewer must exit zero with empty stderr\")\n    return start_raw, result_raw\n\n"
+    },
+    {
+      "role": "batch actual two-file saved-review output and finite original counts",
+      "before": "def verify_saved_review(run, saved, evidence, actual):\n    review_root = run / \"review\"\n    raw = read(review_root / \"report.json\")\n    result = json.loads(raw)\n    need(result[\"schema\"] == REVIEW_REPORT_SCHEMA and result[\"status\"] == REVIEW_REPORT_STATUS,\n         \"complete positive saved-data numeric review\")\n    need(result[\"reviewer_source\"] == DRIVER_ID, \"same exact bound reviewer source\")\n    model_id = {key: actual[\"members\"][\"model/report.json\"][key]\n                for key in (\"bytes\", \"sha256\", \"git_blob\")}\n    ci_id = {key: actual[\"members\"][\"report.json\"][key]\n             for key in (\"bytes\", \"sha256\", \"git_blob\")}\n    need(result[\"original_model_receipt\"] == model_id\n         and result[\"original_CI_receipt\"] == ci_id, \"exact original reports, without reconstruction\")\n    need(result[\"original_source_input_count\"] == 18\n         and result[\"original_source_inputs\"] == ORIGINAL_CI_INPUTS,\n         \"all eighteen original successful-run sources were checked\")\n    need(result[\"raw_evidence_inputs\"] == actual[\"evidence_files\"]\n         == {name: identity(value) for name, value in sorted(evidence.items())},\n         \"all six whole original evidence bytes were checked\")\n    official = result[\"official_success\"]\n    need(official[\"run_id\"] == actual[\"run_id\"] and official[\"job_id\"] == actual[\"job_id\"]\n         and official[\"source_commit\"] == actual[\"source_commit\"]\n         and official[\"all_steps_success\"] is True and official[\"step_count\"] == 10,\n         \"saved review belongs to the fixed successful original run\")\n    original_archive = result[\"archive\"]\n    need(original_archive[\"gzip\"] == actual[\"archive\"]\n         and original_archive[\"uncompressed_tar_bytes\"] == 7024640\n         and original_archive[\"regular_members\"] == 43\n         and original_archive[\"regular_member_bytes\"] == 6984803\n         and original_archive[\"all_regular_payloads_hashed\"] is True\n         and original_archive[\"gzip_crc_and_isize_checked\"] is True,\n         \"complete original forty-three-member archive was checked\")\n    need(result[\"all_original_source_and_evidence_bytes_reread\"] is True\n         and result[\"original_JSON_or_trace_bytes_modified\"] is False,\n         \"unchanged original source/evidence bytes and final readback\")\n    for key in (\"new_HIA_parser_calls\", \"new_HIA_source_model_calls\", \"original_driver_calls\",\n                \"author_calls\", \"compiler_calls\", \"linker_calls\", \"native_subject_entries\",\n                \"native_libraries_loaded\", \"provider_entries\", \"guest_entries\"):\n        need(type(result[key]) is int and result[key] == 0, \"pure saved-data boundary: \" + key)\n    need(result[\"runtime_activation\"] is False and result[\"genuine_accounting_observed\"] is False\n         and result[\"full_linux_acceptance\"] == \"HOLD\", \"finite data-only qualification\")\n    completed = result[\"saved_data\"]\n    need(completed[\"ordinary_records\"] == actual[\"ordinary_case_count\"] == 3745\n         and completed[\"preentry_alias_records\"] == 6\n         and completed[\"all_saved_records\"] == 3751\n         and completed[\"new_HIA_entries\"] == 0,\n         \"complete original ordinary records and pre-entry refusals remain distinct\")\n    need(completed[\"original_summary_recomputed\"] == actual[\"saved_statistics\"],\n         \"child independently recomputed the exact original saved-statistics projection\")\n    ledger_id = {key: actual[\"members\"][\"model/attempt-ledger.jsonl\"][key]\n                 for key in (\"bytes\", \"sha256\", \"git_blob\")}\n    need(completed[\"original_attempt_ledger_recomputed\"] == {\n        \"events\": 7502, \"identity\": ledger_id, \"complete_raw_equality\": True},\n        \"whole saved original attempt ledger rechecked by child\")\n    checked_raw = read(review_root / \"checked-records.jsonl\")\n    checked_id = identity(checked_raw)\n    need(result[\"checked_records\"] == checked_id, \"complete actual checked-records bytes\")\n    need(completed[\"checked_record_output\"] == {\n        \"bytes\": checked_id[\"bytes\"], \"sha256\": checked_id[\"sha256\"], \"rows\": 3751},\n        \"whole checked-record output and count\")\n    observed = inventory(review_root)\n    expected = {\"checked-records.jsonl\": {**checked_id, \"mode\": 0o600},\n                \"report.json\": {**identity(raw), \"mode\": 0o600}}\n    need(observed == expected, \"exact two complete saved-review outputs and modes\")\n    stdout_raw = read(run / \"driver.stdout\")\n    records = [json.loads(value) for value in stdout_raw.decode(\"ascii\").splitlines()]\n    need(len(records) == 38, \"thirty-seven progress records and one final review summary\")\n    for row, count in zip(records[:-1], range(100, 3752, 100)):\n        need(row == {\"event\": \"saved-commit-policy-records-reviewed\",\n                     \"completed_saved_records\": count, \"new_HIA_entries\": 0},\n             \"actual completed saved-data progress only\")\n    need(records[-1] == {\"status\": REVIEW_REPORT_STATUS, \"report\": identity(raw),\n                         \"saved_records_reviewed\": 3751, \"new_HIA_entries\": 0},\n         \"final child summary belongs to the exact saved-data report\")\n    need(read(review_root / \"report.json\") == raw\n         and read(review_root / \"checked-records.jsonl\") == checked_raw,\n         \"whole two original child outputs remain unchanged\")\n    return raw, {\n        \"saved_review_report\": identity(raw),\n        \"saved_review_artifacts\": observed,\n        \"saved_review_regular_files\": 2,\n        \"saved_review_report_not_reserialized\": True,\n        \"original_model_receipt\": model_id,\n        \"original_CI_receipt\": ci_id,\n        \"original_ordinary_records\": 3745,\n        \"original_preentry_alias_records\": 6,\n        \"all_original_saved_records_reviewed\": 3751,\n        \"all_43_original_archive_members_checked_by_child\": True,\n        \"independent_saved_data_qualification_performed_by_child\": True,\n        \"numeric_oracle_or_HIA_execution_in_CI_collector\": False\n    }\n",
+      "after": "def verify_saved_review(run, saved, evidence, actual):\n    review_root = run / \"review\"\n    raw = read(review_root / \"report.json\")\n    result = json.loads(raw)\n    need(result[\"schema\"] == REVIEW_REPORT_SCHEMA and result[\"status\"] == REVIEW_REPORT_STATUS,\n         \"complete positive saved-data numeric review\")\n    need(result[\"reviewer_source\"] == DRIVER_ID, \"same exact bound reviewer source\")\n    model_id = {key: actual[\"members\"][\"model/report.json\"][key]\n                for key in (\"bytes\", \"sha256\", \"git_blob\")}\n    ci_id = {key: actual[\"members\"][\"report.json\"][key]\n             for key in (\"bytes\", \"sha256\", \"git_blob\")}\n    need(result[\"original_model_receipt\"] == model_id\n         and result[\"original_CI_receipt\"] == ci_id, \"exact original reports, without reconstruction\")\n    need(result[\"original_source_input_count\"] == 20\n         and result[\"original_source_inputs\"] == ORIGINAL_CI_INPUTS,\n         \"all twenty original successful-run sources were checked\")\n    need(result[\"raw_evidence_inputs\"] == actual[\"evidence_files\"]\n         == {name: identity(value) for name, value in sorted(evidence.items())},\n         \"all six whole original evidence bytes were checked\")\n    official = result[\"official_success\"]\n    need(official[\"run_id\"] == actual[\"run_id\"] and official[\"job_id\"] == actual[\"job_id\"]\n         and official[\"source_commit\"] == actual[\"source_commit\"]\n         and official[\"all_steps_success\"] is True and official[\"step_count\"] == 10,\n         \"saved review belongs to the fixed successful original run\")\n    original_archive = result[\"archive\"]\n    need(original_archive[\"gzip\"] == actual[\"archive\"]\n         and original_archive[\"uncompressed_tar_bytes\"] == 4966400\n         and original_archive[\"regular_members\"] == 47\n         and original_archive[\"regular_member_bytes\"] == 4923002\n         and original_archive[\"all_regular_payloads_hashed\"] is True\n         and original_archive[\"gzip_crc_and_isize_checked\"] is True,\n         \"complete original forty-seven-member archive was checked\")\n    need(result[\"all_original_source_and_evidence_bytes_reread\"] is True\n         and result[\"original_JSON_or_trace_bytes_modified\"] is False,\n         \"unchanged original source/evidence bytes and final readback\")\n    for key in (\"new_HIA_parser_calls\", \"new_HIA_source_model_calls\", \"original_driver_calls\",\n                \"author_calls\", \"compiler_calls\", \"linker_calls\", \"native_subject_entries\",\n                \"native_libraries_loaded\", \"provider_entries\", \"guest_entries\"):\n        need(type(result[key]) is int and result[key] == 0, \"pure saved-data boundary: \" + key)\n    need(result[\"runtime_activation\"] is False and result[\"genuine_accounting_observed\"] is False\n         and result[\"full_linux_acceptance\"] == \"HOLD\", \"finite data-only qualification\")\n    completed = result[\"saved_data\"]\n    need(completed[\"ordinary_records\"] == actual[\"ordinary_case_count\"] == 2283\n         and completed[\"preentry_alias_records\"] == 3\n         and completed[\"all_saved_records\"] == 2286\n         and completed[\"new_HIA_entries\"] == 0,\n         \"complete original ordinary records and pre-entry refusals remain distinct\")\n    need(completed[\"original_summary_recomputed\"] == actual[\"saved_statistics\"],\n         \"child independently recomputed the exact original saved-statistics projection\")\n    ledger_id = {key: actual[\"members\"][\"model/attempt-ledger.jsonl\"][key]\n                 for key in (\"bytes\", \"sha256\", \"git_blob\")}\n    need(completed[\"original_attempt_ledger_recomputed\"] == {\n        \"events\": 4572, \"identity\": ledger_id, \"complete_raw_equality\": True},\n        \"whole saved original attempt ledger rechecked by child\")\n    checked_raw = read(review_root / \"checked-records.jsonl\")\n    checked_id = identity(checked_raw)\n    need(result[\"checked_records\"] == checked_id, \"complete actual checked-records bytes\")\n    need(completed[\"checked_record_output\"] == {\n        \"bytes\": checked_id[\"bytes\"], \"sha256\": checked_id[\"sha256\"], \"rows\": 2286},\n        \"whole checked-record output and count\")\n    observed = inventory(review_root)\n    expected = {\"checked-records.jsonl\": {**checked_id, \"mode\": 0o600},\n                \"report.json\": {**identity(raw), \"mode\": 0o600}}\n    need(observed == expected, \"exact two complete saved-review outputs and modes\")\n    stdout_raw = read(run / \"driver.stdout\")\n    records = [json.loads(value) for value in stdout_raw.decode(\"ascii\").splitlines()]\n    need(len(records) == 23, \"twenty-two progress records and one final review summary\")\n    for row, count in zip(records[:-1], range(100, 2287, 100)):\n        need(row == {\"event\": \"saved-committed-as-batch-records-reviewed\",\n                     \"completed_saved_records\": count, \"new_HIA_entries\": 0},\n             \"actual completed saved-data progress only\")\n    need(records[-1] == {\"status\": REVIEW_REPORT_STATUS, \"report\": identity(raw),\n                         \"saved_records_reviewed\": 2286, \"new_HIA_entries\": 0},\n         \"final child summary belongs to the exact saved-data report\")\n    need(read(review_root / \"report.json\") == raw\n         and read(review_root / \"checked-records.jsonl\") == checked_raw,\n         \"whole two original child outputs remain unchanged\")\n    return raw, {\n        \"saved_review_report\": identity(raw),\n        \"saved_review_artifacts\": observed,\n        \"saved_review_regular_files\": 2,\n        \"saved_review_report_not_reserialized\": True,\n        \"original_model_receipt\": model_id,\n        \"original_CI_receipt\": ci_id,\n        \"original_ordinary_records\": 2283,\n        \"original_preentry_alias_records\": 3,\n        \"all_original_saved_records_reviewed\": 2286,\n        \"all_47_original_archive_members_checked_by_child\": True,\n        \"independent_saved_data_qualification_performed_by_child\": True,\n        \"numeric_oracle_or_HIA_execution_in_CI_collector\": False\n    }\n"
+    },
+    {
+      "role": "39 plus 1 source/evidence/output closure and failure schema only",
+      "before": "def main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    if BOUND_REVIEW_ID is None:\n        try:\n            print(json.dumps({\"status\": \"HOLD_PENDING_BOUND_SOURCE_REVIEW\",\n                              \"saved_reviewer_process_starts\": 0, \"files_written\": 0},\n                             sort_keys=True), file=sys.stderr, flush=True)\n        except BaseException:\n            pass\n        return 2\n    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\n         and not sys.flags.optimize and __debug__, \"invoke Python -I -S -B\")\n    need(sys.version_info[:2] == (3, 12), \"fixed Python3.12 execution family\")\n    output = args.output.resolve()\n    need(output.is_relative_to(ROOT / \"build\") and not output.exists()\n         and not output.is_symlink(), \"fresh checkout build output\")\n    output.mkdir(parents=True, mode=0o700)\n    run = output / \"run\"\n    run.mkdir(mode=0o700)\n    receipt = run / \"report.json\"\n    report = {\n        \"schema\": CI_SCHEMA, \"status\": \"STARTED\",\n        \"repository\": os.environ.get(\"GITHUB_REPOSITORY\"),\n        \"source_commit\": os.environ.get(\"GITHUB_SHA\"), \"source_ref\": os.environ.get(\"GITHUB_REF\"),\n        \"python_version\": sys.version, \"saved_reviewer_spawn_attempts\": 0,\n        \"saved_reviewer_process_starts\": 0, \"original_source_model_process_starts\": 0,\n        \"original_fixture_module_imports\": 0, \"author_process_starts\": 0,\n        \"compiler_processes\": 0, \"linker_processes\": 0, \"native_subject_entries\": 0,\n        \"provider_entries\": 0, \"library_loads\": 0, \"native_prelink_entries\": 0,\n        \"guest_entries\": 0, \"runtime_activation\": False, \"full_linux_acceptance\": \"HOLD\",\n        \"new_HIA_interpreter_or_validator\": False,\n        \"original_HIA_parser_or_source_model_or_driver_invoked\": False,\n        \"numeric_oracle_executed_by_collector\": False,\n        \"independent_saved_data_qualification_performed_by_wrapper\": False,\n    }\n    saved, evidence, actual = {}, {}, None\n    invocation_raw, original_review_raw = None, None\n    expected_artifacts = None\n    try:\n        need(report[\"repository\"] == \"TrillionniumFoundation/HeptaKernel\"\n             and report[\"source_ref\"] == \"refs/heads/codex/hia-shared-vm-8180\"\n             and re.fullmatch(r\"[0-9a-f]{40}\", report[\"source_commit\"] or \"\"),\n             \"fixed repository and development branch\")\n        saved, evidence, actual = source_inputs()\n        report[\"inputs\"] = {name: identity(raw) for name, raw in sorted(saved.items())}\n        report[\"source_input_count\"] = len(saved)\n        report[\"original_evidence_inputs\"] = {name: identity(raw) for name, raw in sorted(evidence.items())}\n        report[\"original_evidence_input_count\"] = len(evidence)\n        report[\"original_model_run\"] = {key: actual[key] for key in\n                                        (\"run_id\", \"job_id\", \"source_commit\", \"run_attempt\", \"workflow_path\")}\n        for name, raw in saved.items():\n            save(run / \"inputs\" / name, raw)\n        for name, raw in evidence.items():\n            save(run / \"evidence\" / name, raw)\n        invocation_raw = run_saved_reviewer(run, report)\n        original_review_raw, checked = verify_saved_review(run, saved, evidence, actual)\n        for name, raw in saved.items():\n            need(read(safe_path(ROOT, name)) == raw == read(run / \"inputs\" / name),\n                 \"whole fixed CI source and snapshot bytes reread: \" + name)\n        for name, raw in evidence.items():\n            need(read(safe_path(ROOT, EVIDENCE_INPUTS[name][\"repository_path\"])) == raw\n                 == read(run / \"evidence\" / name),\n                 \"whole original raw evidence and read-only copy reread: \" + name)\n        for name in (\"stdout\", \"stderr\"):\n            need(identity(read(run / (\"driver.\" + name))) == report[name],\n                 \"complete original saved-review command stream reread\")\n        need(read(run / \"invocation-start.json\") == invocation_raw[0]\n             and read(run / \"invocation-result.json\") == invocation_raw[1],\n             \"complete original saved-review invocation observations reread\")\n        need(read(run / \"review\" / \"report.json\") == original_review_raw,\n             \"whole original saved-review report retained\")\n        expected_artifacts = {\n            \"review/\" + name: dict(row)\n            for name, row in checked[\"saved_review_artifacts\"].items()}\n        for name, raw in saved.items():\n            expected_artifacts[\"inputs/\" + name] = {**identity(raw), \"mode\": 0o600}\n        for name, raw in evidence.items():\n            expected_artifacts[\"evidence/\" + name] = {**identity(raw), \"mode\": 0o600}\n        for name in (\"stdout\", \"stderr\"):\n            expected_artifacts[\"driver.\" + name] = {**report[name], \"mode\": 0o600}\n        expected_artifacts[\"invocation-start.json\"] = {**identity(invocation_raw[0]), \"mode\": 0o600}\n        expected_artifacts[\"invocation-result.json\"] = {**identity(invocation_raw[1]), \"mode\": 0o600}\n        need(len(expected_artifacts) == 37 and inventory(run) == expected_artifacts,\n             \"all 37 current artifacts equal their initial verified source, evidence and output identities\")\n        report.update(checked)\n        report.update(status=\"PASS\", all_source_and_original_evidence_bytes_reread=True,\n                      original_streams_reread=True, original_invocation_receipts_reread=True,\n                      artifacts_excluding_ci_report=expected_artifacts)\n    except BaseException as error:\n        cleanup = remove_created(receipt, error, \"remove unverified CI PASS before secondary I/O\")\n        report.update(status=\"FAIL\",\n                      error={\"type\": type(error).__name__, \"message\": str(error),\n                             \"notes\": list(getattr(error, \"__notes__\", ()))},\n                      report_cleanup_error=cleanup,\n                      retained_input_identities={name: identity(raw) for name, raw in saved.items()},\n                      retained_evidence_identities={name: identity(raw) for name, raw in evidence.items()})\n        # Preserve, but never rewrite or promote, any original child failure.\n        try:\n            child_failure = run / \"review\" / \"failure.json\"\n            if child_failure.exists():\n                report[\"original_child_failure\"] = identity(read(child_failure))\n        except BaseException as secondary:\n            report[\"child_failure_read_error\"] = {\"type\": type(secondary).__name__,\n                                                 \"message\": str(secondary)}\n        try:\n            report[\"partial_artifact_inventory\"] = inventory(run)\n        except BaseException as secondary:\n            report[\"partial_inventory_error\"] = {\"type\": type(secondary).__name__,\n                                                \"message\": str(secondary)}\n    try:\n        receipt_raw = serialized(report)\n        save(receipt, receipt_raw)\n        packed, manifest, manifest_raw = archive(run, output)\n        if report[\"status\"] == \"PASS\":\n            need(expected_artifacts is not None, \"previously verified artifact baseline\")\n            expected_members = {**expected_artifacts,\n                                \"report.json\": {**identity(receipt_raw), \"mode\": 0o600}}\n            need(len(expected_members) == 38 and manifest[\"members\"] == expected_members,\n                 \"all 38 archived identities equal the initial verified bytes and CI receipt\")\n        named = [(\"evidence.tar.gz\", packed),\n                 (\"archive-manifest.json\", manifest_raw),\n                 (\"run/report.json\", receipt_raw)]\n        child_report = run / \"review\" / \"report.json\"\n        if child_report.exists():\n            child_raw = read(child_report)\n            if original_review_raw is not None:\n                need(child_raw == original_review_raw, \"raw original child review report before export\")\n            named.append((\"run/review/report.json\", child_raw))\n        # Check the complete real encoded size before emitting any export marker.\n        planned = export_plan(named)\n        for name, raw, encoded in planned:\n            publish_original_bytes(name, raw, encoded)\n        need(read(output / \"evidence.tar.gz\") == packed\n             and read(output / \"archive-manifest.json\") == manifest_raw\n             and read(receipt) == receipt_raw, \"all original export bytes finally reread\")\n        need(inventory(run) == manifest[\"members\"], \"all original members stable through log export\")\n        for name, raw in saved.items():\n            need(read(safe_path(ROOT, name)) == raw == read(run / \"inputs\" / name),\n                 \"last original source/snapshot byte comparison\")\n        for name, raw in evidence.items():\n            need(read(safe_path(ROOT, EVIDENCE_INPUTS[name][\"repository_path\"])) == raw\n                 == read(run / \"evidence\" / name), \"last whole original evidence/copy byte comparison\")\n        # This final print belongs to the same protected export closure.\n        print(json.dumps({\"status\": report[\"status\"], \"report\": identity(receipt_raw),\n                          \"archive\": identity(packed),\n                          \"original_member_count\": len(manifest[\"members\"]),\n                          \"saved_reviewer_process_starts\": report[\"saved_reviewer_process_starts\"],\n                          \"saved_review_report\": report.get(\"saved_review_report\"),\n                          \"new_HIA_source_model_calls\": 0, \"native_subject_entries\": 0},\n                         sort_keys=True), flush=True)\n        return 0 if report[\"status\"] == \"PASS\" else 1\n    except BaseException as error:\n        cleanup = remove_created(receipt, error, \"remove CI PASS after incomplete final export\")\n        failure = {\n            \"schema\": \"heptakernel.linux-vm-commit-policy-saved-review-ci-export-failure.v1\",\n            \"status\": \"FAIL\",\n            \"error\": {\"type\": type(error).__name__, \"message\": str(error),\n                      \"notes\": list(getattr(error, \"__notes__\", ()))},\n            \"report_cleanup_error\": cleanup,\n            \"saved_reviewer_spawn_attempts\": report[\"saved_reviewer_spawn_attempts\"],\n            \"saved_reviewer_process_starts\": report[\"saved_reviewer_process_starts\"],\n            \"original_child_report_is_historical_and_not_rewritten\": True,\n            \"archive_may_contain_a_pre_export_observation_receipt\": True,\n            \"successful_GitHub_run_and_complete_final_export_required\": True,\n            \"original_source_model_process_starts\": 0,\n            \"native_subject_entries\": 0, \"compiler_processes\": 0, \"linker_processes\": 0}\n        try:\n            save(output / \"export-failure.json\", serialized(failure))\n        except BaseException as secondary:\n            try:\n                error.add_note(\"failure receipt: \" + repr(secondary))\n            except BaseException:\n                pass\n        try:\n            print(json.dumps(failure, sort_keys=True), file=sys.stderr, flush=True)\n        except BaseException:\n            pass\n        return 1\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "after": "def main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    if BOUND_REVIEW_ID is None:\n        try:\n            print(json.dumps({\"status\": \"HOLD_PENDING_BOUND_SOURCE_REVIEW\",\n                              \"saved_reviewer_process_starts\": 0, \"files_written\": 0},\n                             sort_keys=True), file=sys.stderr, flush=True)\n        except BaseException:\n            pass\n        return 2\n    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\n         and not sys.flags.optimize and __debug__, \"invoke Python -I -S -B\")\n    need(sys.version_info[:2] == (3, 12), \"fixed Python3.12 execution family\")\n    output = args.output.resolve()\n    need(output.is_relative_to(ROOT / \"build\") and not output.exists()\n         and not output.is_symlink(), \"fresh checkout build output\")\n    output.mkdir(parents=True, mode=0o700)\n    run = output / \"run\"\n    run.mkdir(mode=0o700)\n    receipt = run / \"report.json\"\n    report = {\n        \"schema\": CI_SCHEMA, \"status\": \"STARTED\",\n        \"repository\": os.environ.get(\"GITHUB_REPOSITORY\"),\n        \"source_commit\": os.environ.get(\"GITHUB_SHA\"), \"source_ref\": os.environ.get(\"GITHUB_REF\"),\n        \"python_version\": sys.version, \"saved_reviewer_spawn_attempts\": 0,\n        \"saved_reviewer_process_starts\": 0, \"original_source_model_process_starts\": 0,\n        \"original_fixture_module_imports\": 0, \"author_process_starts\": 0,\n        \"compiler_processes\": 0, \"linker_processes\": 0, \"native_subject_entries\": 0,\n        \"provider_entries\": 0, \"library_loads\": 0, \"native_prelink_entries\": 0,\n        \"guest_entries\": 0, \"runtime_activation\": False, \"full_linux_acceptance\": \"HOLD\",\n        \"new_HIA_interpreter_or_validator\": False,\n        \"original_HIA_parser_or_source_model_or_driver_invoked\": False,\n        \"numeric_oracle_executed_by_collector\": False,\n        \"independent_saved_data_qualification_performed_by_wrapper\": False,\n    }\n    saved, evidence, actual = {}, {}, None\n    invocation_raw, original_review_raw = None, None\n    expected_artifacts = None\n    try:\n        need(report[\"repository\"] == \"TrillionniumFoundation/HeptaKernel\"\n             and report[\"source_ref\"] == \"refs/heads/codex/hia-shared-vm-8180\"\n             and re.fullmatch(r\"[0-9a-f]{40}\", report[\"source_commit\"] or \"\"),\n             \"fixed repository and development branch\")\n        saved, evidence, actual = source_inputs()\n        report[\"inputs\"] = {name: identity(raw) for name, raw in sorted(saved.items())}\n        report[\"source_input_count\"] = len(saved)\n        report[\"original_evidence_inputs\"] = {name: identity(raw) for name, raw in sorted(evidence.items())}\n        report[\"original_evidence_input_count\"] = len(evidence)\n        report[\"original_model_run\"] = {key: actual[key] for key in\n                                        (\"run_id\", \"job_id\", \"source_commit\", \"run_attempt\", \"workflow_path\")}\n        for name, raw in saved.items():\n            save(run / \"inputs\" / name, raw)\n        for name, raw in evidence.items():\n            save(run / \"evidence\" / name, raw)\n        invocation_raw = run_saved_reviewer(run, report)\n        original_review_raw, checked = verify_saved_review(run, saved, evidence, actual)\n        for name, raw in saved.items():\n            need(read(safe_path(ROOT, name)) == raw == read(run / \"inputs\" / name),\n                 \"whole fixed CI source and snapshot bytes reread: \" + name)\n        for name, raw in evidence.items():\n            need(read(safe_path(ROOT, EVIDENCE_INPUTS[name][\"repository_path\"])) == raw\n                 == read(run / \"evidence\" / name),\n                 \"whole original raw evidence and read-only copy reread: \" + name)\n        for name in (\"stdout\", \"stderr\"):\n            need(identity(read(run / (\"driver.\" + name))) == report[name],\n                 \"complete original saved-review command stream reread\")\n        need(read(run / \"invocation-start.json\") == invocation_raw[0]\n             and read(run / \"invocation-result.json\") == invocation_raw[1],\n             \"complete original saved-review invocation observations reread\")\n        need(read(run / \"review\" / \"report.json\") == original_review_raw,\n             \"whole original saved-review report retained\")\n        expected_artifacts = {\n            \"review/\" + name: dict(row)\n            for name, row in checked[\"saved_review_artifacts\"].items()}\n        for name, raw in saved.items():\n            expected_artifacts[\"inputs/\" + name] = {**identity(raw), \"mode\": 0o600}\n        for name, raw in evidence.items():\n            expected_artifacts[\"evidence/\" + name] = {**identity(raw), \"mode\": 0o600}\n        for name in (\"stdout\", \"stderr\"):\n            expected_artifacts[\"driver.\" + name] = {**report[name], \"mode\": 0o600}\n        expected_artifacts[\"invocation-start.json\"] = {**identity(invocation_raw[0]), \"mode\": 0o600}\n        expected_artifacts[\"invocation-result.json\"] = {**identity(invocation_raw[1]), \"mode\": 0o600}\n        need(len(expected_artifacts) == 39 and inventory(run) == expected_artifacts,\n             \"all 39 current artifacts equal their initial verified source, evidence and output identities\")\n        report.update(checked)\n        report.update(status=\"PASS\", all_source_and_original_evidence_bytes_reread=True,\n                      original_streams_reread=True, original_invocation_receipts_reread=True,\n                      artifacts_excluding_ci_report=expected_artifacts)\n    except BaseException as error:\n        cleanup = remove_created(receipt, error, \"remove unverified CI PASS before secondary I/O\")\n        report.update(status=\"FAIL\",\n                      error={\"type\": type(error).__name__, \"message\": str(error),\n                             \"notes\": list(getattr(error, \"__notes__\", ()))},\n                      report_cleanup_error=cleanup,\n                      retained_input_identities={name: identity(raw) for name, raw in saved.items()},\n                      retained_evidence_identities={name: identity(raw) for name, raw in evidence.items()})\n        # Preserve, but never rewrite or promote, any original child failure.\n        try:\n            child_failure = run / \"review\" / \"failure.json\"\n            if child_failure.exists():\n                report[\"original_child_failure\"] = identity(read(child_failure))\n        except BaseException as secondary:\n            report[\"child_failure_read_error\"] = {\"type\": type(secondary).__name__,\n                                                 \"message\": str(secondary)}\n        try:\n            report[\"partial_artifact_inventory\"] = inventory(run)\n        except BaseException as secondary:\n            report[\"partial_inventory_error\"] = {\"type\": type(secondary).__name__,\n                                                \"message\": str(secondary)}\n    try:\n        receipt_raw = serialized(report)\n        save(receipt, receipt_raw)\n        packed, manifest, manifest_raw = archive(run, output)\n        if report[\"status\"] == \"PASS\":\n            need(expected_artifacts is not None, \"previously verified artifact baseline\")\n            expected_members = {**expected_artifacts,\n                                \"report.json\": {**identity(receipt_raw), \"mode\": 0o600}}\n            need(len(expected_members) == 40 and manifest[\"members\"] == expected_members,\n                 \"all 40 archived identities equal the initial verified bytes and CI receipt\")\n        named = [(\"evidence.tar.gz\", packed),\n                 (\"archive-manifest.json\", manifest_raw),\n                 (\"run/report.json\", receipt_raw)]\n        child_report = run / \"review\" / \"report.json\"\n        if child_report.exists():\n            child_raw = read(child_report)\n            if original_review_raw is not None:\n                need(child_raw == original_review_raw, \"raw original child review report before export\")\n            named.append((\"run/review/report.json\", child_raw))\n        # Check the complete real encoded size before emitting any export marker.\n        planned = export_plan(named)\n        for name, raw, encoded in planned:\n            publish_original_bytes(name, raw, encoded)\n        need(read(output / \"evidence.tar.gz\") == packed\n             and read(output / \"archive-manifest.json\") == manifest_raw\n             and read(receipt) == receipt_raw, \"all original export bytes finally reread\")\n        need(inventory(run) == manifest[\"members\"], \"all original members stable through log export\")\n        for name, raw in saved.items():\n            need(read(safe_path(ROOT, name)) == raw == read(run / \"inputs\" / name),\n                 \"last original source/snapshot byte comparison\")\n        for name, raw in evidence.items():\n            need(read(safe_path(ROOT, EVIDENCE_INPUTS[name][\"repository_path\"])) == raw\n                 == read(run / \"evidence\" / name), \"last whole original evidence/copy byte comparison\")\n        # This final print belongs to the same protected export closure.\n        print(json.dumps({\"status\": report[\"status\"], \"report\": identity(receipt_raw),\n                          \"archive\": identity(packed),\n                          \"original_member_count\": len(manifest[\"members\"]),\n                          \"saved_reviewer_process_starts\": report[\"saved_reviewer_process_starts\"],\n                          \"saved_review_report\": report.get(\"saved_review_report\"),\n                          \"new_HIA_source_model_calls\": 0, \"native_subject_entries\": 0},\n                         sort_keys=True), flush=True)\n        return 0 if report[\"status\"] == \"PASS\" else 1\n    except BaseException as error:\n        cleanup = remove_created(receipt, error, \"remove CI PASS after incomplete final export\")\n        failure = {\n            \"schema\": \"heptakernel.linux-vm-committed-as-batch-saved-review-ci-export-failure.v1\",\n            \"status\": \"FAIL\",\n            \"error\": {\"type\": type(error).__name__, \"message\": str(error),\n                      \"notes\": list(getattr(error, \"__notes__\", ()))},\n            \"report_cleanup_error\": cleanup,\n            \"saved_reviewer_spawn_attempts\": report[\"saved_reviewer_spawn_attempts\"],\n            \"saved_reviewer_process_starts\": report[\"saved_reviewer_process_starts\"],\n            \"original_child_report_is_historical_and_not_rewritten\": True,\n            \"archive_may_contain_a_pre_export_observation_receipt\": True,\n            \"successful_GitHub_run_and_complete_final_export_required\": True,\n            \"original_source_model_process_starts\": 0,\n            \"native_subject_entries\": 0, \"compiler_processes\": 0, \"linker_processes\": 0}\n        try:\n            save(output / \"export-failure.json\", serialized(failure))\n        except BaseException as secondary:\n            try:\n                error.add_note(\"failure receipt: \" + repr(secondary))\n            except BaseException:\n                pass\n        try:\n            print(json.dumps(failure, sort_keys=True), file=sys.stderr, flush=True)\n        except BaseException:\n            pass\n        return 1\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+    }
+  ],
+  "workflow_patch_order": "Apply four exact replacements in order, with declared occurrence counts. Reverse in reverse order restores every original 5c408 byte.",
+  "workflow_patches": [
+    {
+      "role": "workflow title",
+      "before": "Review saved Linux commit policy records once",
+      "after": "Review saved Linux committed-as batch records once",
+      "occurrences": 1
+    },
+    {
+      "role": "workflow group/output/artifact names",
+      "before": "linux-vm-commit-policy-saved-review",
+      "after": "linux-vm-committed-as-batch-saved-review",
+      "occurrences": 8
+    },
+    {
+      "role": "exact collector entry path",
+      "before": "check_linux_vm_commit_policy_saved_review_ci.py",
+      "after": "check_linux_vm_committed_as_batch_saved_review_ci.py",
+      "occurrences": 3
+    },
+    {
+      "role": "complete33source/evidence push trigger set",
+      "before": "    paths:\n      - .github/workflows/linux-vm-commit-policy-source-model.yml\n      - compatibility/linux-vm-commit-policy-abi.json\n      - compatibility/linux-vm-commit-policy-source-relation.json\n      - docs/linux-vm-commit-policy.md\n      - src/linux_vm_commit_policy.hepta\n      - tools/check_linux_vm_commit_policy_source.py\n      - tools/check_linux_vm_commit_policy_source_ci.py\n      - validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py\n      - validation/linux-vm-commit-policy-source-8180/inputs/hepta/tools/hia_selfhost_effects.py\n      - validation/linux-vm-commit-policy-source-8180/inputs/heptakernel/tools/hia_link_scalar_overlay.py\n      - validation/linux-vm-commit-policy-source-8180/inputs/heptakernel/tools/hia_link_views_overlay.py\n      - validation/linux-vm-commit-policy-source-8180/inputs/linux/Makefile\n      - validation/linux-vm-commit-policy-source-8180/inputs/linux/include/linux/mman.h\n      - validation/linux-vm-commit-policy-source-8180/inputs/linux/include/linux/percpu_counter.h\n      - validation/linux-vm-commit-policy-source-8180/inputs/linux/include/uapi/linux/mman.h\n      - validation/linux-vm-commit-policy-source-8180/inputs/linux/include/vdso/page.h\n      - validation/linux-vm-commit-policy-source-8180/inputs/linux/mm/util.c\n      - validation/linux-vm-commit-policy-source-model-8180/independent-source-review.json\n      - tools/review_linux_vm_commit_policy_saved.py\n      - compatibility/linux-vm-commit-policy-saved-actual-pins.json\n      - compatibility/linux-vm-committed-as-batch-saved-review-inputs.json\n      - validation/linux-vm-committed-as-batch-saved-review-8180/independent-source-review.json\n      - validation/linux-vm-committed-as-batch-saved-review-bound-49985890428/independent-source-review.json\n      - tools/check_linux_vm_committed_as_batch_saved_review_ci.py\n      - .github/workflows/linux-vm-committed-as-batch-saved-review.yml\n      - validation/linux-vm-commit-policy-source-model-ci-49985890428/official-run.json\n      - validation/linux-vm-commit-policy-source-model-ci-49985890428/official-jobs.json\n      - validation/linux-vm-commit-policy-source-model-ci-49985890428/official-artifacts.json\n      - validation/linux-vm-commit-policy-source-model-ci-49985890428/job.log\n      - validation/linux-vm-commit-policy-source-model-ci-49985890428/archive-manifest.json\n      - validation/linux-vm-commit-policy-source-model-ci-49985890428/evidence.tar.gz.b64\n",
+      "after": "    paths:\n      - .github/workflows/linux-vm-committed-as-batch-source-model.yml\n      - compatibility/linux-vm-committed-as-batch-abi.json\n      - compatibility/linux-vm-committed-as-batch-source-relation.json\n      - docs/linux-vm-committed-as-batch.md\n      - src/linux_vm_committed_as_batch.hepta\n      - tools/check_linux_vm_committed_as_batch_source.py\n      - tools/check_linux_vm_committed_as_batch_source_ci.py\n      - validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/hepta/tools/hia_selfhost_effects.py\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/heptakernel/src/linux_vm_stat_account_shadow_disabled.hepta\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/heptakernel/tools/hia_link_scalar_overlay.py\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/heptakernel/tools/hia_link_views_overlay.py\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/linux/Makefile\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/linux/arch/x86/Kconfig\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/linux/include/linux/cpumask.h\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/linux/include/linux/mman.h\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/linux/include/uapi/linux/mman.h\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/linux/mm/mm_init.c\n      - validation/linux-vm-committed-as-batch-source-8180/inputs/linux/mm/util.c\n      - validation/linux-vm-committed-as-batch-source-model-review-8180/review.json\n      - tools/review_linux_vm_committed_as_batch_saved.py\n      - compatibility/linux-vm-committed-as-batch-saved-actual-pins.json\n      - compatibility/linux-vm-committed-as-batch-saved-review-inputs.json\n      - validation/linux-vm-committed-as-batch-saved-review-8180/independent-root-source-review.json\n      - validation/linux-vm-committed-as-batch-saved-review-bound-49992399812/independent-source-review.json\n      - tools/check_linux_vm_committed_as_batch_saved_review_ci.py\n      - .github/workflows/linux-vm-committed-as-batch-saved-review.yml\n      - validation/linux-vm-committed-as-batch-source-model-ci-49992399812/official-run.json\n      - validation/linux-vm-committed-as-batch-source-model-ci-49992399812/official-jobs.json\n      - validation/linux-vm-committed-as-batch-source-model-ci-49992399812/official-artifacts.json\n      - validation/linux-vm-committed-as-batch-source-model-ci-49992399812/job.log\n      - validation/linux-vm-committed-as-batch-source-model-ci-49992399812/archive-manifest.json\n      - validation/linux-vm-committed-as-batch-source-model-ci-49992399812/evidence.tar.gz.b64\n",
+      "occurrences": 1
+    }
+  ],
+  "pending_to_final_peer_literal": {
+    "before": "BOUND_REVIEW_ID = None",
+    "after": "BOUND_REVIEW_ID = {\n  \"bytes\": 8927,\n  \"sha256\": \"fe0eeb2b78f4fdc09ff5bb9ed2d90f43d9289664a31da2f9a17538a9d3f67c0d\",\n  \"git_blob\": \"6307ccc4cb5d001cd52d1ae9d22015dc84a8d595\"\n}",
+    "pending_source": {
+      "bytes": 41757,
+      "sha256": "b019e89879e78e0a756cd72f2a9f3dccdf04dc647c5703a2dc691da70da0b941",
+      "git_blob": "a67981ac6ca2c4510193af0244c205c99e67c264"
+    },
+    "final_source": {
+      "bytes": 41910,
+      "sha256": "7ef1214ea7805871dccddc9b26ad66ce2c9f3c6885755b537518d2785856eec7",
+      "git_blob": "6262879be9cdcc901d4905189a19016e3c216075"
+    }
+  },
+  "observations": {
+    "schema": "heptakernel.linux-vm-committed-as-batch-saved-review-ci-text-observations.v1",
+    "status": "SOURCE_TEXT_RELATION_VERIFIED_NOT_EXECUTED",
+    "original_collector": {
+      "bytes": 41016,
+      "sha256": "e4e55a8da9d370c59732c0b70fdd00e48286f91872ee9e8f1e48d63b7a951c94",
+      "git_blob": "76e08908af3a0d4c8a016e532fab2abdf8b4ed52"
+    },
+    "original_workflow": {
+      "bytes": 5410,
+      "sha256": "825f6766f14e5d5b8d638aca41b2b7af1a585667b8b6cacc17e609b420b4cb47",
+      "git_blob": "5c408362abdc76c489fc9b54097429de9fd61c05"
+    },
+    "unchanged_io_functions": [
+      {
+        "name": "need",
+        "identity": {
+          "bytes": 72,
+          "sha256": "bb3f7ff1e3116562b6f5df3a01682ea54e9a843aa823d6bf4b34b4ed04147281",
+          "git_blob": "bc649dac999dc43a6645f18540dbfec5f3699617"
+        },
+        "candidate_identical": true
+      },
+      {
+        "name": "identity",
+        "identity": {
+          "bytes": 199,
+          "sha256": "70f79993f65c5e257024be3f41e7a81aaf7707bdb78caf5a7b21d9968bb13246",
+          "git_blob": "abed41fbc15923b460e10ec4baa2b960f9f99374"
+        },
+        "candidate_identical": true
+      },
+      {
+        "name": "serialized",
+        "identity": {
+          "bytes": 103,
+          "sha256": "3ba73173382f38c645465c30492f01d6e86b71e6e60110be7c584cd5b403025d",
+          "git_blob": "09125be4c8a936f9f0687573465b8a4c7ca48751"
+        },
+        "candidate_identical": true
+      },
+      {
+        "name": "read",
+        "identity": {
+          "bytes": 328,
+          "sha256": "48b5542727e54eb9467c2de730d9cce7aee2b00bf886b47d7abb99e8a8e19936",
+          "git_blob": "7d5bde97839d6ad243839de8f222bf90ac49a138"
+        },
+        "candidate_identical": true
+      },
+      {
+        "name": "safe_path",
+        "identity": {
+          "bytes": 458,
+          "sha256": "33b2dbd271a6ce835ce93ffce4724915fcbd9cc46a862922282f7eee1b538c95",
+          "git_blob": "1c409666ea85935da7215cc45c8cca9925fd000b"
+        },
+        "candidate_identical": true
+      },
+      {
+        "name": "remove_created",
+        "identity": {
+          "bytes": 380,
+          "sha256": "66f7c906f3d198652af261af1cc3f83537cfe0756e6a2dbdae8af6c27b7ab23f",
+          "git_blob": "97c72ecc373014aef9268769d2a177852f45e97f"
+        },
+        "candidate_identical": true
+      },
+      {
+        "name": "save",
+        "identity": {
+          "bytes": 471,
+          "sha256": "a1742fd6d32895ceb0ebaed3f29786230012ab0c77deff022040bd01fca80e9f",
+          "git_blob": "b98bf0f8a964b3f53f28a18be2a496fcbcec66f4"
+        },
+        "candidate_identical": true
+      },
+      {
+        "name": "inventory",
+        "identity": {
+          "bytes": 597,
+          "sha256": "acc675d9b540d25816c92accedaf4fe6fb5bf30b2cccf61a6dc760d2c3046ac4",
+          "git_blob": "d50753dc8e1061e8d120152a11ff930e97ca341b"
+        },
+        "candidate_identical": true
+      },
+      {
+        "name": "export_plan",
+        "identity": {
+          "bytes": 445,
+          "sha256": "cd7b93486fc477658a2f24fd2b5e3fa119a573473cb3fac75736047f9766230a",
+          "git_blob": "10c591064ffc64dcd74747d072e0d48b05653c46"
+        },
+        "candidate_identical": true
+      },
+      {
+        "name": "publish_original_bytes",
+        "identity": {
+          "bytes": 510,
+          "sha256": "d75633a81dbfa2a068647e6febc14c120680dede9836182a3b3a25d49d4b2a6c",
+          "git_blob": "504f37c436fef572c0d6dd2bcbebcca63b55dd12"
+        },
+        "candidate_identical": true
+      }
+    ],
+    "single_Popen_source_site": 1,
+    "immutable_process_body_modifications": [
+      "invocation-start schema literal",
+      "invocation-result schema literal"
+    ],
+    "source_functions": 15,
+    "source_closure_before_peer_own_workflow": 24,
+    "source_closure_after_peer_own_workflow": 27,
+    "evidence_input_count": 6,
+    "success_child_output_count": 2,
+    "success_archive_regular_members": 40,
+    "success_artifacts_before_CI_receipt": 39,
+    "fixed_source_bytes_before_peer_own_workflow": 725497,
+    "six_evidence_bytes": 3409669,
+    "exact_actual_original_archive_regular_members": 47,
+    "original_gzip_bytes": 1203248,
+    "original_tar_bytes": 4966400,
+    "original_payload_bytes": 4923002,
+    "prospective_success": {
+      "ordinary_records": 2283,
+      "preentry_refusals": 3,
+      "checked_records": 2286,
+      "ledger_events": 4572,
+      "progress_records": 22,
+      "final_stdout_record": 1
+    },
+    "member_bound64MiB": true,
+    "archive_bound128MiB": true,
+    "max_members96_unchanged": true,
+    "log_bound24MiB_unchanged": true,
+    "timeout_seconds2400_unchanged": true,
+    "one_fixed_branch_push_only": true,
+    "branch": "codex/hia-shared-vm-8180",
+    "no_workflow_dispatch_schedule_matrix": true,
+    "transport_custody": "The six raw files contain the complete original47-member archive; do not claim original members were separately copied to the new40-member archive.",
+    "actual_new_saved_review_receipt": null,
+    "actual_new_parent_CI_receipt": null,
+    "Python_AST_calls": 0,
+    "YAML_calls": 0,
+    "fixture_calls": 0,
+    "candidate_calls": 0,
+    "HIA_model_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_entries": 0,
+    "refs_changed": 0,
+    "process_function_full_inverse_with_two_schema_literals": true,
+    "main_full_inverse_with_five_literals": true,
+    "final_source": {
+      "bytes": 41910,
+      "sha256": "7ef1214ea7805871dccddc9b26ad66ce2c9f3c6885755b537518d2785856eec7",
+      "git_blob": "6262879be9cdcc901d4905189a19016e3c216075"
+    },
+    "final_workflow": {
+      "bytes": 5789,
+      "sha256": "0fb8316e44d19c8105290304dfe9214bca54998a875ff1426b156960149cadc1",
+      "git_blob": "5c2ec74d0a0a7458462f697cff4c7e12474cbf2f"
+    },
+    "fixed_child_binding_peer": {
+      "bytes": 8927,
+      "sha256": "fe0eeb2b78f4fdc09ff5bb9ed2d90f43d9289664a31da2f9a17538a9d3f67c0d",
+      "git_blob": "6307ccc4cb5d001cd52d1ae9d22015dc84a8d595"
+    },
+    "complete_input_readback": [
+      {
+        "role": "source",
+        "path": ".github/workflows/linux-vm-committed-as-batch-source-model.yml",
+        "bytes": 4672,
+        "git_blob": "3278ab163ddb80e3a59b1710ecfdbd1c9634faf6",
+        "sha256": "3fcf229a0f1baed05a7563975fd83dafa5e397e8e2a5f4646d09e2a5f8fd64b8"
+      },
+      {
+        "role": "source",
+        "path": "compatibility/linux-vm-committed-as-batch-abi.json",
+        "bytes": 4933,
+        "git_blob": "fee55e93d13d4cc925b67927df5a7eb27d45e4b6",
+        "sha256": "8c5cdbdf973dca9b175e46baf24022aa0212da804e39e1783c9422bdd2f4c021"
+      },
+      {
+        "role": "source",
+        "path": "compatibility/linux-vm-committed-as-batch-source-relation.json",
+        "bytes": 15398,
+        "git_blob": "36c4f914aefc3ebeea218b077df0caf9803ebd1f",
+        "sha256": "4b115c7d6e9f2ada2333b23bd6c34710637fe01872ac89c92cf3fc0a1138246a"
+      },
+      {
+        "role": "source",
+        "path": "docs/linux-vm-committed-as-batch.md",
+        "bytes": 7769,
+        "git_blob": "3b0956373e098ef5441d0822d53e050c9cae072a",
+        "sha256": "e5bf869f53241c4fe4f34874e615762346531fd8c3fbc9fee3dbc31bf6bb3294"
+      },
+      {
+        "role": "source",
+        "path": "src/linux_vm_committed_as_batch.hepta",
+        "bytes": 9090,
+        "git_blob": "ef5b80a8861c05dd3da110f24e3698f73291370f",
+        "sha256": "ec45d4e46d6b513e7d397551a5e942a4fcf21dd3bc15a879546784fc153f1981"
+      },
+      {
+        "role": "source",
+        "path": "tools/check_linux_vm_committed_as_batch_source.py",
+        "bytes": 48624,
+        "git_blob": "4e8e6d1eaf3ec6a62a23c43cf36fa96c31f7f236",
+        "sha256": "d33653d3495a0a253026982dbf1a9dc790f4722dafb5c5dbab7761bb58679f71"
+      },
+      {
+        "role": "source",
+        "path": "tools/check_linux_vm_committed_as_batch_source_ci.py",
+        "bytes": 33780,
+        "git_blob": "c239fb920094138bae96b171faecd22867789e1f",
+        "sha256": "b18f68ea9a40ed9bfa3d603623629714ba5b8ddf66c33a7c75d9f0f8ce7a6517"
+      },
+      {
+        "role": "source",
+        "path": "validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py",
+        "bytes": 44786,
+        "git_blob": "17640f77dd5ccaeb1a67042ca2006145cf1b286d",
+        "sha256": "df2cdf6458506121611255a6daba778ed9133f6cd042e26bc4b9ea1f42f4620b"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/hepta/tools/hia_selfhost_effects.py",
+        "bytes": 13948,
+        "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+        "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/heptakernel/src/linux_vm_stat_account_shadow_disabled.hepta",
+        "bytes": 8233,
+        "git_blob": "9bdf4fe6f3b9682cf3186bc9d574a6fb99109449",
+        "sha256": "008795431cf95ea72ed6593e4ef73a40805849218c5a06ac6d128018ea7a4a27"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/heptakernel/tools/hia_link_scalar_overlay.py",
+        "bytes": 17992,
+        "git_blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+        "sha256": "6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/heptakernel/tools/hia_link_views_overlay.py",
+        "bytes": 13305,
+        "git_blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db",
+        "sha256": "81c918aacd884d8a064f718414a0cb1651dca22219468b37418ed0189c60af9b"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/linux/Makefile",
+        "bytes": 81061,
+        "git_blob": "05c5b682ad50889915dcd3dd242e9eb00ae5d4a8",
+        "sha256": "a22fc6cb004a4379d2675514a9b90d3a13798d1d9284690ca80253b54c4a8d77"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/linux/arch/x86/Kconfig",
+        "bytes": 105882,
+        "git_blob": "15fd9ec5ecacb76a6dce6a99aaf0808c2e23ff63",
+        "sha256": "936da05210edf71a42bfb22ff0b7db793f90439f14e8002667e1dddbd69b6a7d"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/linux/include/linux/cpumask.h",
+        "bytes": 41066,
+        "git_blob": "4c8bb6953107d195916eaaa9c6b975298ffb51f2",
+        "sha256": "8cd3a731ac294cc140f922420180cbd553b1f5a77b8cd0fba5004e6d2cbc19ce"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/linux/include/linux/mman.h",
+        "bytes": 4265,
+        "git_blob": "389521594c69c2fafcd6975434b7b2f09db35db5",
+        "sha256": "d7bf787c910d9a7cbabee3a50c512ce3aad78d63659b0c968adca16b5916b058"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/linux/include/uapi/linux/mman.h",
+        "bytes": 1871,
+        "git_blob": "e89d00528f2fb4de695e7fc163b3f7aadc53f72f",
+        "sha256": "52171ae3d85576f1f1bbc9cb1c7b77888fd8e4e44b71ab23a95e11bec4e460c8"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/linux/mm/mm_init.c",
+        "bytes": 76467,
+        "git_blob": "1533aebafb6885265d50dc4fa255e25aa24c26e4",
+        "sha256": "678410005f881a64ae94d180c82174dc4474679b056ace69b6bc3d23978f976c"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-8180/inputs/linux/mm/util.c",
+        "bytes": 43965,
+        "git_blob": "bf0513d1d3d0866759c84340ba892c338849c3c8",
+        "sha256": "4dfcce2b8fa8f18c350565950a10248b3590e3d3c0c9335fef6d47daa7a9e1f2"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-source-model-review-8180/review.json",
+        "bytes": 12640,
+        "git_blob": "9df3bc41e661ce4d1e00d7549b977e9c89591ee5",
+        "sha256": "0a8310f17089198e333dcc76cf417d1ec3256a9373099d7564d5213fc830e437"
+      },
+      {
+        "role": "source",
+        "path": "tools/review_linux_vm_committed_as_batch_saved.py",
+        "bytes": 90008,
+        "sha256": "763b8872073d29af7bc6f7986d57a5a479842ae35bc26fbfa8934f7a44dc154b",
+        "git_blob": "b0a379be25297a5b76eeab7fdb3b0dd9924c9df0"
+      },
+      {
+        "role": "source",
+        "path": "compatibility/linux-vm-committed-as-batch-saved-actual-pins.json",
+        "bytes": 15955,
+        "sha256": "6e02e19c1df06dea4a4d1252158a15132cf0ad4028b1d8de8484fe1dac0a14a5",
+        "git_blob": "1bf8ba28b4cf347780a8a23755f48741465a8662"
+      },
+      {
+        "role": "source",
+        "path": "compatibility/linux-vm-committed-as-batch-saved-review-inputs.json",
+        "bytes": 12131,
+        "sha256": "c0514f0dd93f919e8c3ea0517e0da6df771c814adb9855e661c3ef11e7e2888f",
+        "git_blob": "a9eae54595a50c7867ded7a524e3830c93ff1378"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-saved-review-8180/independent-root-source-review.json",
+        "bytes": 17656,
+        "sha256": "1e7aae080baffc368b1d86b8d207194f2683504bc2770514ce2573d5fc1c8a47",
+        "git_blob": "9b9d26b6c28d0401aa4954da326bd042613c4884"
+      },
+      {
+        "role": "source",
+        "path": "validation/linux-vm-committed-as-batch-saved-review-bound-49992399812/independent-source-review.json",
+        "bytes": 8927,
+        "sha256": "fe0eeb2b78f4fdc09ff5bb9ed2d90f43d9289664a31da2f9a17538a9d3f67c0d",
+        "git_blob": "6307ccc4cb5d001cd52d1ae9d22015dc84a8d595"
+      },
+      {
+        "role": "source",
+        "path": "tools/check_linux_vm_committed_as_batch_saved_review_ci.py",
+        "bytes": 41910,
+        "sha256": "7ef1214ea7805871dccddc9b26ad66ce2c9f3c6885755b537518d2785856eec7",
+        "git_blob": "6262879be9cdcc901d4905189a19016e3c216075"
+      },
+      {
+        "role": "source",
+        "path": ".github/workflows/linux-vm-committed-as-batch-saved-review.yml",
+        "bytes": 5789,
+        "sha256": "0fb8316e44d19c8105290304dfe9214bca54998a875ff1426b156960149cadc1",
+        "git_blob": "5c2ec74d0a0a7458462f697cff4c7e12474cbf2f"
+      },
+      {
+        "role": "evidence",
+        "name": "api-run.json",
+        "path": "validation/linux-vm-committed-as-batch-source-model-ci-49992399812/official-run.json",
+        "bytes": 13844,
+        "sha256": "648d735e3cd79af22fe7f453da442113b233bae2a8a951762f5e40056e0fa9b1",
+        "git_blob": "f7fa64f16bc8003c04730fbc21b966e6328ac2b2"
+      },
+      {
+        "role": "evidence",
+        "name": "api-jobs.json",
+        "path": "validation/linux-vm-committed-as-batch-source-model-ci-49992399812/official-jobs.json",
+        "bytes": 2969,
+        "sha256": "e148c7792b2f81296111d767824666deb5241ca276c70f89805e002e62f0d29f",
+        "git_blob": "f909ed047b68b9016f7112596f87da31bf025652"
+      },
+      {
+        "role": "evidence",
+        "name": "api-artifacts.json",
+        "path": "validation/linux-vm-committed-as-batch-source-model-ci-49992399812/official-artifacts.json",
+        "bytes": 792,
+        "sha256": "d23384a0456893ba476ff66e32dac9ff8aca65bd750e1c866811df223d82bca2",
+        "git_blob": "30d0b113bc4de9ce018ff4ec55ec83aaf8b4e8c5"
+      },
+      {
+        "role": "evidence",
+        "name": "job.log",
+        "path": "validation/linux-vm-committed-as-batch-source-model-ci-49992399812/job.log",
+        "bytes": 1774542,
+        "sha256": "77da8067cc819ac6907a07be020c73ded7510b9c303dd7389667ef35b57e4049",
+        "git_blob": "47ef4a5f02403f45d84f4d47f32ac390e66a793d"
+      },
+      {
+        "role": "evidence",
+        "name": "archive-manifest.json",
+        "path": "validation/linux-vm-committed-as-batch-source-model-ci-49992399812/archive-manifest.json",
+        "bytes": 13189,
+        "sha256": "a178b3860f34f4cfaf1aab8569e54ea8ccb0ee3bbe1bd337fe97fff4321c439b",
+        "git_blob": "6c82fdb477e3f7a1b347f96cdfc1043bfd0b149e"
+      },
+      {
+        "role": "evidence",
+        "name": "evidence.tar.gz.b64",
+        "path": "validation/linux-vm-committed-as-batch-source-model-ci-49992399812/evidence.tar.gz.b64",
+        "bytes": 1604333,
+        "sha256": "0c45dc86e9966d710ee4d65d209f6beeb6036efc41411e8e7cdb041bbd489918",
+        "git_blob": "6a1931082b92eca8b899a7ecd3dcecebf1b715e1"
+      }
+    ],
+    "required_actual_child_report_interface": [
+      {
+        "field": "reviewer_source",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "original_model_receipt",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "original_CI_receipt",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "original_source_input_count",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "original_source_inputs",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "raw_evidence_inputs",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "official_success",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "archive",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "all_original_source_and_evidence_bytes_reread",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "original_JSON_or_trace_bytes_modified",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "saved_data",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "checked_records",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "new_HIA_parser_calls",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "new_HIA_source_model_calls",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "original_driver_calls",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "author_calls",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "compiler_calls",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "linker_calls",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "native_subject_entries",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "native_libraries_loaded",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "provider_entries",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "guest_entries",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "runtime_activation",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "genuine_accounting_observed",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      },
+      {
+        "field": "full_linux_acceptance",
+        "actual_original_report_constructor_contains_key": true,
+        "parent_exact_key_read": true
+      }
+    ],
+    "workflow_authoring_attempts": [
+      {
+        "attempt": 1,
+        "status": "INVERSE_CHECK_REFUSED",
+        "error": "Global inverse would also touch previously replaced push paths; no source frozen or executed."
+      },
+      {
+        "attempt": 2,
+        "status": "WHOLE_SOURCE_INVERSE_PASS",
+        "correction": "Apply entire push-path replacement last so reverse restores that block first."
+      }
+    ]
+  },
+  "actual_new_CI_or_review_receipt": null
+}
