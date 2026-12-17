@@ -62,3 +62,33 @@ Successful new exec59 behavior, screened exec102 work, general fcntl, devices,
 pipes, sockets, readiness, scheduling and SMP are outside this change. Default
 runtime promotion follows real candidate qualification; it is not claimed by
 this source checkpoint.
+
+## Explicit build and regression entrypoints
+
+The candidate has its own immutable cache: `tools/ensure_disk_init_nonblock_runtime.py` invokes `tools/build_disk_init_nonblock_runtime.py`. It preserves the original cache lock, request identity, independent verification and failed-attempt retention. Its schema is distinct and it only publishes exact105 reports. It does not replace or select the default104 cache.
+
+With the same fifteen compiler settings used by the existing runtime build:
+
+```sh
+make disk-init-nonblock-runtime
+make -k -j2 test-disk-init-nonblock-binding \
+  test-disk-init-nonblock-transport \
+  test-disk-init-nonblock-runtime \
+  DISK_INIT_NONBLOCK_LINUX_REFERENCE=/absolute/path/to/reference/report.json
+```
+
+All three consumers have separate output directories. The first command publishes the cache serially; later requests reverify that immutable revision. Fresh source or tool identities cause a new revision, with failed revisions retained.
+
+The binding campaign retains the179 original capture, callback, publication, finish, stop, TLS and GET refusal obligations. It adds44 controls for begin/end root transport, full-width statuses, physical containment, complete inventory, policy and the actual ordinary CFG. Native CFG mutations update both copied ELF files, the copied raw object and its complete105 inventory receipt before analysis, so the five new CFG controls must fail for capacity, alignment, recursion or indirect-control reasons. Altered images are never executed.
+
+The transport campaign executes the production begin/provider/end assembly fragment with three explicitly named callee test doubles. Its140 input cases cover full64 begin/end refusal values and zero-extension of the provider32 bits. Doubles destroy caller-saved argument registers and optionally change the captured-frame slot, allowing the runner to observe actual root reloads. This campaign asserts complete allocated payload/guard equality and preserved callee-saved registers. It grants no HIA semantic or guest execution credit.
+
+The actual PC/Q35 campaign and its independently executed Linux history observer are separate consumers. The Linux604 baseline remains a distinct input with its own source, kernel, configuration and executable identities. If that baseline must be produced locally, the explicit target is `test-disk-init-nonblock-linux-reference`, with `DISK_INIT_NONBLOCK_REFERENCE_KERNEL_BUILD` pointing to the locked upstream kernel build. It does not admit upstream objects into the HIA image.
+
+## Recorded source-review correction
+
+Checkpoint93353ec contained a stale callback-prefix frontier at the old bridge label. Since the new begin wrapper is24 argument bytes +5 CALL bytes +9 guard bytes, its entry and the provider entry differ by38 bytes. Independent review identified the contradiction before execution. The corrected checker moves only the old pre-begin frontier to the begin label and preserves the exact post-begin provider frontier. The earlier source commit remains available; neither version has been reported as an executed proof PASS.
+
+## Default promotion work remains open
+
+Qualification of the explicit candidate is a prerequisite. Promotion must then route the default builder/cache to this exact105 composition and update each applicable final-image fixture to105 objects,43 call sites and33 targets, while retaining all historical subgraph counts and strict old-mode branches. The existing full runtime target matrix, metadata, stack, transport and guest assertions must run against the promoted image. The default workflow remains owned by the integration change; this independent branch does not replace its serial publication or bounded concurrency plan.

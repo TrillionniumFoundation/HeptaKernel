@@ -334,7 +334,7 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,expected_
                 'TLS calls do not follow successful native frame observation')
         tls_binding=bind_tls_callback(images,s,expected_tls_kind)
         emit('tls_calls_and_dispatch',bytes.fromhex(tls_binding['hex']))
-    require(base+len(code)==s['bridge_arguments_site'], 'callback prefix boundary changed')
+    require(base+len(code)==s['nonblock_begin_arguments_site'], 'callback prefix boundary changed')
     require(base+len(code)==s['nonblock_begin_arguments_site'], 'TLS delegate bypasses NONBLOCK begin')
     rip('nonblock_begin_raw',bytes.fromhex('48 8b 3d'),s['captured_frame'])
     emit('nonblock_begin_raw_bytes',b'\xbe'+struct.pack('<I',160))
