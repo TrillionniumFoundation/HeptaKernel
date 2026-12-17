@@ -153,8 +153,12 @@ def run(runtime_report, output):
         assert len(export_counts) == 31 and export_counts[owner.EXPORT] == 4
         observer_export = runtime.native.EXPORTS['boot_observe']
         assert export_counts[observer_export] == 7
+        get_export = runtime.native.EXPORTS['tls_get_copyout']
+        assert export_counts[get_export] == 2
+        assert {name for name, row in calls.items() if row['target_symbol'] == get_export} == {
+            'tls_get_legacy', 'tls_get_owned'}
         assert all(count == 1 for export, count in export_counts.items()
-                   if export not in (owner.EXPORT, observer_export))
+                   if export not in (owner.EXPORT, observer_export, get_export))
         assert {name for name, row in calls.items() if row['target_symbol'] == owner.EXPORT} == {
             stage + '_progress' for stage in STAGES}
 
