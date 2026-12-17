@@ -24,9 +24,11 @@ native_metadata_offset=base.native_metadata_offset
 EXPORTS={**base.EXPORTS,'tls_get_copyout':component.EXPORT}
 SCHEMA='heptakernel.disk-init-tls-get-runtime-native-build.v1'
 
+def own_source_paths():
+    return {Path(__file__).resolve(),ROOT/'docs/native-disk-init-tls-get-runtime.md'}
+
 def source_paths():
-    return sorted(set(base.source_paths())|set(component.source_paths())|
-        {Path(__file__).resolve(),ROOT/'docs/native-disk-init-tls-get-runtime.md'})
+    return sorted(set(base.source_paths())|set(component.source_paths())|own_source_paths())
 
 def component_sources(part):
     return {str(ROOT/name):row for name,row in part['source_inputs'].items()}
@@ -59,7 +61,8 @@ def build(output,args):
         for name,row in component_sources(part).items():
             assert name not in sources or sources[name]==row
             sources[name]=row
-        for path in source_paths():
+        # Keep the verified report closures independent of the importing test.
+        for path in own_source_paths():
             name=str(path);row=identity(path)
             assert name not in sources or sources[name]==row
             sources[name]=row
@@ -109,7 +112,7 @@ def verify_build(built):
     caller=verify_component(part,original,built['preserved_tls_frame_runtime_report'])
     assert identity(built['tls_get_copyout_report']['path'])==built['tls_get_copyout_report']
     assert json.loads(Path(built['tls_get_copyout_report']['path']).read_bytes())==part
-    sources={**original['source_inputs'],**component_sources(part),**{str(p):identity(p) for p in source_paths()}}
+    sources={**original['source_inputs'],**component_sources(part),**{str(p):identity(p) for p in own_source_paths()}}
     assert built['source_inputs']==sources
     for name,row in sources.items():
         assert identity(name)==row

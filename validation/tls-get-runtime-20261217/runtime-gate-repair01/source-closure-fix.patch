@@ -1,0 +1,58 @@
+--- a/tests/disk_init_tls_frame_runtime_build_support.py
++++ b/tests/disk_init_tls_frame_runtime_build_support.py
+@@ -70,7 +70,10 @@
+         for name,row in component_sources(part).items():
+             assert name not in sources or sources[name]==row
+             sources[name]=row
+-        for path in source_paths():
++        # The verified predecessor and component reports retain their complete
++        # source closures. Add only this wrapper's declared inputs here;
++        # inherited source_paths() also collects the caller's sys.modules.
++        for path in own_source_paths():
+             name=str(path);row=identity(path)
+             assert name not in sources or sources[name]==row
+             sources[name]=row
+@@ -140,7 +143,7 @@
+     assert {k:built['tls_compiler_inputs']['active_gs'][k] for k in ('bytes','sha256')}=={
+         k:original['compiler_identities']['kernel'][k] for k in ('bytes','sha256')}
+     sources={**original['source_inputs'],**component_sources(part),
+-        **{str(p):identity(p) for p in source_paths()}}
++        **{str(p):identity(p) for p in own_source_paths()}}
+     assert built['source_inputs']==sources
+     for name,row in sources.items():
+         assert identity(name)==row
+--- a/tests/disk_init_tls_get_runtime_build_support.py
++++ b/tests/disk_init_tls_get_runtime_build_support.py
+@@ -24,9 +24,11 @@
+ EXPORTS={**base.EXPORTS,'tls_get_copyout':component.EXPORT}
+ SCHEMA='heptakernel.disk-init-tls-get-runtime-native-build.v1'
+ 
++def own_source_paths():
++    return {Path(__file__).resolve(),ROOT/'docs/native-disk-init-tls-get-runtime.md'}
++
+ def source_paths():
+-    return sorted(set(base.source_paths())|set(component.source_paths())|
+-        {Path(__file__).resolve(),ROOT/'docs/native-disk-init-tls-get-runtime.md'})
++    return sorted(set(base.source_paths())|set(component.source_paths())|own_source_paths())
+ 
+ def component_sources(part):
+     return {str(ROOT/name):row for name,row in part['source_inputs'].items()}
+@@ -59,7 +61,8 @@
+         for name,row in component_sources(part).items():
+             assert name not in sources or sources[name]==row
+             sources[name]=row
+-        for path in source_paths():
++        # Keep the verified report closures independent of the importing test.
++        for path in own_source_paths():
+             name=str(path);row=identity(path)
+             assert name not in sources or sources[name]==row
+             sources[name]=row
+@@ -109,7 +112,7 @@
+     caller=verify_component(part,original,built['preserved_tls_frame_runtime_report'])
+     assert identity(built['tls_get_copyout_report']['path'])==built['tls_get_copyout_report']
+     assert json.loads(Path(built['tls_get_copyout_report']['path']).read_bytes())==part
+-    sources={**original['source_inputs'],**component_sources(part),**{str(p):identity(p) for p in source_paths()}}
++    sources={**original['source_inputs'],**component_sources(part),**{str(p):identity(p) for p in own_source_paths()}}
+     assert built['source_inputs']==sources
+     for name,row in sources.items():
+         assert identity(name)==row

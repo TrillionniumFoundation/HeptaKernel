@@ -70,7 +70,10 @@ def build(output,args):
         for name,row in component_sources(part).items():
             assert name not in sources or sources[name]==row
             sources[name]=row
-        for path in source_paths():
+        # The verified predecessor and component reports retain their complete
+        # source closures. Add only this wrapper's declared inputs here;
+        # inherited source_paths() also collects the caller's sys.modules.
+        for path in own_source_paths():
             name=str(path);row=identity(path)
             assert name not in sources or sources[name]==row
             sources[name]=row
@@ -140,7 +143,7 @@ def verify_build(built):
     assert {k:built['tls_compiler_inputs']['active_gs'][k] for k in ('bytes','sha256')}=={
         k:original['compiler_identities']['kernel'][k] for k in ('bytes','sha256')}
     sources={**original['source_inputs'],**component_sources(part),
-        **{str(p):identity(p) for p in source_paths()}}
+        **{str(p):identity(p) for p in own_source_paths()}}
     assert built['source_inputs']==sources
     for name,row in sources.items():
         assert identity(name)==row

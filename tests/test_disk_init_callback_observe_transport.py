@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Execute the production callback prefix with its original ordinary HIA owner.
 
-The fixture stops before the privileged frame bridge. Every allocation is live
+The fixture stops before the privileged TLS entry. Every allocation is live
 and writable; this campaign makes normal host calls only.
 """
 from __future__ import annotations
@@ -34,8 +34,13 @@ GUARD = b'\xa7' * 32
 
 def fixture_source():
     source = runtime.BOOT.read_text()
-    prefix = source[source.index('syscall_callback:'):source.index('bridge_arguments_site:')]
+    # The callback observation guard now falls through to active-GS sampling.
+    # Copy only the ordinary observation prefix; the original machine binding
+    # below still proves its complete prologue, arguments, call and guard.
+    prefix = source[source.index('syscall_callback:'):source.index('tls_active_gs_call_site:')]
     assert prefix.count('call native_disk_init_callback_observe') == 1
+    assert prefix.count('    call ') == 1
+    assert 'call native_disk_init_tls_' not in prefix
     assert 'PHASE' not in prefix
     return ('''/* Ordinary test entry; the production prefix is copied verbatim below. */
 .text
@@ -51,7 +56,7 @@ callback_transport_invoke:
 .size callback_transport_invoke,.-callback_transport_invoke
 .set boot_flow_end,syscall_callback
 .type syscall_callback,@function
-''' + prefix + '''bridge_arguments_site:
+''' + prefix + '''tls_active_gs_call_site:
 callback_transport_restore:
     addq $8,%rsp
     popq %r15
@@ -187,6 +192,8 @@ def run(native_report, output):
             production_transport_binding=binding,
             expected_rsp_derived_before_callback_call=True,
             production_callback_prefix_copied_verbatim=True,
+            production_callback_prefix_end='tls_active_gs_call_site',
+            fixture_stops_before_privileged_tls=True,
             original_loaded_native_text_unchanged=True,
             only_normal_allocated_memory_used=True)
     except BaseException as error:
