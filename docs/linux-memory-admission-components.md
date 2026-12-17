@@ -10,6 +10,8 @@ component progress; they do not reclassify a complete Linux obligation.
 
 ## Implemented HIA components
 
+The corrected add_batch original-compiler CI [completed successfully](../validation/linux-percpu-counter-add-batch-original-compile-ci-50066430049/root-log-observation.json): all 11 official steps passed and all five original log-exported files were recovered without alteration. Its two original compiler calls reported identical 8,112-byte outputs; complete artifact and direct object-byte review are still pending. FOLD's verified original-gzip prefix now reaches 2,533,376 of 18,408,147 bytes, with the subsequent SSH read failure retained.
+
 The [FOLD original compiler result](../validation/linux-percpu-counter-fold-original-compile-ci-50045197076/CURRENT.md) now has a complete preserved 4,648-byte ELF and independent/root data reviews. Both original compiler calls returned the same object; all eight ELF sections, the single effects14 export and the complete 258-file original identity/mode map match. All 83 source inputs were rehashed. The already-read artifact's segmented Git transport remains partial at 2,304,000 of 18,408,147 compressed bytes; no runtime or stack acceptance is asserted.
 
 The [read original-compiler collector](linux-percpu-counter-read-compile-ci.md) is activated after independent and root source review of all 78 fixed inputs. A context-bounded correction restores the unchanged original compiler length of 810,457 bytes; the unexecuted erroneous draft is retained as history. The exact READ seven-field saved-review mapping is preserved. The two original compiler calls and complete 235-file artifact custody remain pending; READ_ONCE capture, caller selection and live counter updates remain open.
