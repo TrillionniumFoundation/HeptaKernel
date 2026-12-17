@@ -1,0 +1,68 @@
+{
+  "changed_top_level_functions": [
+    "run_original_driver",
+    "main"
+  ],
+  "forward_complete_bytes_equal": true,
+  "header_and_main_entry_unchanged": true,
+  "inverse_complete_bytes_equal": true,
+  "new": {
+    "bytes": 33095,
+    "git_blob": "1db5420b06615d4df2b93f64a8ee132ed6ccdd5a",
+    "sha256": "bada26f34f755bb7b3c8e7ec45fedb1807ade254ae14bd45d2b85674fb5f6a80"
+  },
+  "old": {
+    "bytes": 31465,
+    "git_blob": "918ba53f9a0ffa6f18cbdb374655fda0dc9e9236",
+    "sha256": "f750ac5d83f71f0d9847f76889469839d27738730d862d8c790a8c0e544e68e4"
+  },
+  "patches": [
+    {
+      "after": "        # Read only the prefix observed on this open descriptor.  The child\n        # may append after fstat; final complete-file checks remain unchanged.\n        need(not stdout_path.is_symlink(), \"progress stdout symlink refused\")\n        with stdout_path.open(\"rb\") as stream:\n            info = os.fstat(stream.fileno())\n            need(stat.S_ISREG(info.st_mode) and 0 <= info.st_size <= MAX_MEMBER_BYTES,\n                 \"bounded regular progress stream\")\n            raw = stream.read(info.st_size)\n            need(len(raw) == info.st_size, \"complete observed progress prefix\")\n",
+      "before": "        raw = read(stdout_path)\n",
+      "index": 0
+    },
+    {
+      "after": "    saved, invocation_raw, original_model_raw = {}, None, None\n    expected_artifacts = None\n",
+      "before": "    saved, invocation_raw, original_model_raw = {}, None, None\n",
+      "index": 1
+    },
+    {
+      "after": "        expected_artifacts = {\n            \"model/\" + name: dict(row)\n            for name, row in checked[\"original_model_artifacts\"].items()}\n        for name, raw in saved.items():\n            expected_artifacts[\"inputs/\" + name] = {**identity(raw), \"mode\": 0o600}\n        for name in (\"stdout\", \"stderr\"):\n            expected_artifacts[\"driver.\" + name] = {**report[name], \"mode\": 0o600}\n        expected_artifacts[\"invocation-start.json\"] = {**identity(invocation_raw[0]), \"mode\": 0o600}\n        expected_artifacts[\"invocation-result.json\"] = {**identity(invocation_raw[1]), \"mode\": 0o600}\n        need(len(expected_artifacts) == 42 and inventory(run) == expected_artifacts,\n             \"all 42 current artifacts equal their previously verified original identities\")\n        report.update(checked)\n        report.update(status=\"PASS\", all_source_and_model_artifact_bytes_reread=True,\n                      original_streams_reread=True, original_invocation_receipts_reread=True,\n                      artifacts_excluding_ci_report=expected_artifacts)\n",
+      "before": "        report.update(checked)\n        report.update(status=\"PASS\", all_source_and_model_artifact_bytes_reread=True,\n                      original_streams_reread=True, original_invocation_receipts_reread=True,\n                      artifacts_excluding_ci_report=inventory(run))\n        need(len(report[\"artifacts_excluding_ci_report\"]) == 42,\n             \"18 CI inputs + two streams + two invocation receipts + 20 original model files\")\n",
+      "index": 2
+    },
+    {
+      "after": "        packed, manifest, manifest_raw = archive(run, output)\n        if report[\"status\"] == \"PASS\":\n            need(expected_artifacts is not None, \"previously verified artifact baseline\")\n            expected_members = {**expected_artifacts,\n                                \"report.json\": {**identity(receipt_raw), \"mode\": 0o600}}\n            need(manifest[\"members\"] == expected_members,\n                 \"all 43 archived identities equal the original verified bytes and CI receipt\")\n",
+      "before": "        packed, manifest, manifest_raw = archive(run, output)\n",
+      "index": 3
+    }
+  ],
+  "python_AST_runs": 0,
+  "qualification": "Independent text-only four-patch relation and unchanged function slices; not a Python parser or execution result.",
+  "schema": "heptakernel.linux-vm-commit-policy-ci-independent-source-delta.v1",
+  "source_or_model_executions": 0,
+  "status": "COMPLETE_TEXT_RELATION_PASS",
+  "subprocess_starts": 0,
+  "unchanged_complete_top_level_function_text": [
+    "need",
+    "identity",
+    "serialized",
+    "read",
+    "safe_path",
+    "remove_created",
+    "save",
+    "inventory",
+    "archive",
+    "export_plan",
+    "publish_original_bytes",
+    "source_inputs",
+    "verify_original_model"
+  ],
+  "workflow": {
+    "bytes": 4363,
+    "git_blob": "c137d873903aa384190944c5e6f6fdeaac65a793",
+    "sha256": "2f025b438728432c574bdaf4d60728110c824ed574ef454d3941b0b8c7f1f6cf"
+  },
+  "workflow_unchanged": true
+}

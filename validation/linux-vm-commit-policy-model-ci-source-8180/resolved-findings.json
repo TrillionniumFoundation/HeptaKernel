@@ -1,0 +1,89 @@
+{
+  "schema": "heptakernel.commit-policy-model-ci-resolved-source-findings.v1",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "initial_runner": {
+    "bytes": 31465,
+    "sha256": "f750ac5d83f71f0d9847f76889469839d27738730d862d8c790a8c0e544e68e4",
+    "git_blob": "918ba53f9a0ffa6f18cbdb374655fda0dc9e9236"
+  },
+  "final_runner": {
+    "bytes": 33095,
+    "sha256": "bada26f34f755bb7b3c8e7ec45fedb1807ade254ae14bd45d2b85674fb5f6a80",
+    "git_blob": "1db5420b06615d4df2b93f64a8ee132ed6ccdd5a"
+  },
+  "initial_ready": {
+    "bytes": 1353,
+    "sha256": "b1f69a1ccf7b848b183ad7f9f5af3c8dcacaa101225b6af7500fed37428f9d9a",
+    "git_blob": "083fb72f97a7dcacc78bcd73db7f8d0f4bc0aa22"
+  },
+  "independent_initial_findings": "ffad882cdc410416861aa53c8b8ecf26a4e9c66d",
+  "progress_patch": {
+    "schema": "heptakernel.commit-policy-model-ci-progress-source-delta.v1",
+    "status": "SOURCE_ONLY_NOT_EXECUTED",
+    "before": {
+      "bytes": 31465,
+      "sha256": "f750ac5d83f71f0d9847f76889469839d27738730d862d8c790a8c0e544e68e4",
+      "git_blob": "918ba53f9a0ffa6f18cbdb374655fda0dc9e9236"
+    },
+    "after": {
+      "bytes": 32021,
+      "sha256": "f009a6352a8dd2f50134df062fcda12d1f767457825d9fcfbff7089590174bbb",
+      "git_blob": "edd62c5f64f564aedea58d700e9e4df051901763"
+    },
+    "review_finding": "Forward progress read used whole-file lstat/read equality while the child can append concurrently; that can falsely refuse and terminate a healthy child.",
+    "only_change": "During progress forwarding, open the same stdout stream, take fstat size and read exactly that observed prefix. Subsequent append is permitted; final complete stream rereads remain unchanged.",
+    "before_literal": "        raw = read(stdout_path)\n        need(len(raw) >= copied_stdout_bytes, \"original child stdout truncated\")\n",
+    "after_literal": "        # Read only the prefix observed on this open descriptor.  The child\n        # may append after fstat; final complete-file checks remain unchanged.\n        need(not stdout_path.is_symlink(), \"progress stdout symlink refused\")\n        with stdout_path.open(\"rb\") as stream:\n            info = os.fstat(stream.fileno())\n            need(stat.S_ISREG(info.st_mode) and 0 <= info.st_size <= MAX_MEMBER_BYTES,\n                 \"bounded regular progress stream\")\n            raw = stream.read(info.st_size)\n            need(len(raw) == info.st_size, \"complete observed progress prefix\")\n        need(len(raw) >= copied_stdout_bytes, \"original child stdout truncated\")\n",
+    "inverse_complete_source_bytes_equal": true,
+    "changed_functions": [
+      "run_original_driver.forward_progress"
+    ],
+    "unchanged_driver": "7ee499965b3cd57fc394a1210b7a4e6b98fad38d",
+    "unchanged_workflow": {
+      "bytes": 4363,
+      "sha256": "2f025b438728432c574bdaf4d60728110c824ed574ef454d3941b0b8c7f1f6cf",
+      "git_blob": "c137d873903aa384190944c5e6f6fdeaac65a793"
+    },
+    "Python_AST_runs": 0,
+    "model_calls": 0,
+    "compiler_calls": 0,
+    "workflow_runs": 0
+  },
+  "inventory_patch": {
+    "before": {
+      "bytes": 32021,
+      "sha256": "f009a6352a8dd2f50134df062fcda12d1f767457825d9fcfbff7089590174bbb",
+      "git_blob": "edd62c5f64f564aedea58d700e9e4df051901763"
+    },
+    "after": {
+      "bytes": 33095,
+      "sha256": "bada26f34f755bb7b3c8e7ec45fedb1807ade254ae14bd45d2b85674fb5f6a80",
+      "git_blob": "1db5420b06615d4df2b93f64a8ee132ed6ccdd5a"
+    },
+    "edits": [
+      {
+        "before_literal": "    saved, invocation_raw, original_model_raw = {}, None, None\n",
+        "after_literal": "    saved, invocation_raw, original_model_raw = {}, None, None\n    expected_artifacts = None\n"
+      },
+      {
+        "before_literal": "        report.update(checked)\n        report.update(status=\"PASS\", all_source_and_model_artifact_bytes_reread=True,\n                      original_streams_reread=True, original_invocation_receipts_reread=True,\n                      artifacts_excluding_ci_report=inventory(run))\n        need(len(report[\"artifacts_excluding_ci_report\"]) == 42,\n             \"18 CI inputs + two streams + two invocation receipts + 20 original model files\")\n",
+        "after_literal": "        expected_artifacts = {\n            \"model/\" + name: dict(row)\n            for name, row in checked[\"original_model_artifacts\"].items()}\n        for name, raw in saved.items():\n            expected_artifacts[\"inputs/\" + name] = {**identity(raw), \"mode\": 0o600}\n        for name in (\"stdout\", \"stderr\"):\n            expected_artifacts[\"driver.\" + name] = {**report[name], \"mode\": 0o600}\n        expected_artifacts[\"invocation-start.json\"] = {**identity(invocation_raw[0]), \"mode\": 0o600}\n        expected_artifacts[\"invocation-result.json\"] = {**identity(invocation_raw[1]), \"mode\": 0o600}\n        need(len(expected_artifacts) == 42 and inventory(run) == expected_artifacts,\n             \"all 42 current artifacts equal their previously verified original identities\")\n        report.update(checked)\n        report.update(status=\"PASS\", all_source_and_model_artifact_bytes_reread=True,\n                      original_streams_reread=True, original_invocation_receipts_reread=True,\n                      artifacts_excluding_ci_report=expected_artifacts)\n"
+      },
+      {
+        "before_literal": "        packed, manifest, manifest_raw = archive(run, output)\n        named = [(\"evidence.tar.gz\", packed),\n",
+        "after_literal": "        packed, manifest, manifest_raw = archive(run, output)\n        if report[\"status\"] == \"PASS\":\n            need(expected_artifacts is not None, \"previously verified artifact baseline\")\n            expected_members = {**expected_artifacts,\n                                \"report.json\": {**identity(receipt_raw), \"mode\": 0o600}}\n            need(manifest[\"members\"] == expected_members,\n                 \"all 43 archived identities equal the original verified bytes and CI receipt\")\n        named = [(\"evidence.tar.gz\", packed),\n"
+      }
+    ],
+    "inverse_complete_source_bytes_equal": true
+  },
+  "both_reverse_patches_restore_initial_complete_bytes": true,
+  "unchanged_workflow": {
+    "bytes": 4363,
+    "sha256": "2f025b438728432c574bdaf4d60728110c824ed574ef454d3941b0b8c7f1f6cf",
+    "git_blob": "c137d873903aa384190944c5e6f6fdeaac65a793"
+  },
+  "unchanged_driver": "7ee499965b3cd57fc394a1210b7a4e6b98fad38d",
+  "Python_AST_runs": 0,
+  "workflow_runs": 0,
+  "HIA_model_calls": 0
+}
