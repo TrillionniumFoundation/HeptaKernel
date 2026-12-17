@@ -501,7 +501,8 @@ def validate_attributes(text):
         expected={'const':{'value'},'call':{'function'},'int.cast':{'mode'}}.get(operation,set())
         assert set(attributes)==expected, (index,operation,sorted(attributes),sorted(expected))
         if operation=='const':
-            assert type(attributes['value']) is int, (index,attributes)
+            kind=line.split(' = ',1)[0].rsplit(':',1)[1]
+            assert type(attributes['value']) is (bool if kind=='bool' else int), (index,attributes)
         if operation=='call':
             assert isinstance(attributes['function'],str) and re.fullmatch('[A-Za-z0-9_]+',attributes['function'])
         if operation=='int.cast':
