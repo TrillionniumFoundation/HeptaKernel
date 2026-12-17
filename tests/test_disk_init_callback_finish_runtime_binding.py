@@ -11,6 +11,19 @@ sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_callback_finish_runtime_build_support as owner
 
+def callback_finish_layer(current):
+    """Select the original 91-object receipt from a later verified runtime."""
+    if current['schema']==owner.SCHEMA:
+        return current
+    receipt=current['preserved_callback_finish_runtime_report']
+    path=Path(receipt['path']).resolve()
+    raw=path.read_bytes()
+    assert receipt==dict(path=str(path),bytes=len(raw),sha256=owner.sha(raw))
+    layer=json.loads(raw)
+    assert layer['schema']==owner.SCHEMA and layer['status']=='COMPILED'
+    assert layer['linked_object_count']==91
+    return layer
+
 def reject(name,action,controls):
     try:action()
     except (AssertionError,KeyError,ValueError) as error:
@@ -24,7 +37,7 @@ def run(runtime_report,output):
         native_executions=0,guest_executions=0,runtime_qualified=False,
         full_linux_acceptance='HOLD')
     try:
-        built=runtime.verify_runtime(runtime_report);layer=built['native']
+        built=runtime.verify_runtime(runtime_report);layer=callback_finish_layer(built['native'])
         owner.verify_build(layer)
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==91
         previous=owner.read_preserved_runtime(layer)
@@ -137,3 +150,4 @@ def main():
     print(json.dumps({name:report[name] for name in ('status','native_object_count',
         'preserved_predecessor_objects','rejected_controls')}))
 if __name__=='__main__':main()
+

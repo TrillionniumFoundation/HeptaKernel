@@ -191,14 +191,20 @@ pic_mask_call_return:
     testq %rax,%rax
     jne fatal_status
 pic_mask_guard_return:
-    /* Only the admitted boot owns these aliases and fixed device resources. */
+    /* The admitted device context and original runtime remain disjoint.
+     * HIA clears the context and publishes the storage phase and count. */
+storage_prepare_arguments_site:
     movl $CTX,%edi
-    xorl %eax,%eax
-    movl $32,%ecx
-    rep stosq
-    movq $1,runtime_state+18*8(%rip)
-    PHASE 3
-    incq runtime_state+6*8(%rip)
+    movl $256,%esi
+    leaq exec_fetch_context(%rip),%rdx
+    movl $512,%ecx
+storage_prepare_call_site:
+    call native_disk_init_storage_prepare
+storage_prepare_call_return:
+    testq %rax,%rax
+    jne fatal_status
+storage_prepare_guard_return:
+snapshot_arguments_site:
     movl $DISK,%edi
     movl $DISK_BYTES,%esi
     xorl %edx,%edx
