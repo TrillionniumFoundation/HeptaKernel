@@ -149,8 +149,14 @@ bit of all sixteen plan words, every one-to-64-page growth span, capability
 encoding and wrapping boundaries, non-growth paths and seven readonly-alias
 cases. It retains 222,258,329 decompressed transcript bytes, full input
 allocations and original interpreter receipts. No stores, composed VM route
-or provider was executed. Independent saved-trace review is pending; the
-original report and archive remain byte-preserved.
+or provider was executed. The unchanged [independent reviewer](disk-init-brk-mlock-saved-model-review.md) subsequently
+passed all 2,474 saved cases, binding the complete decompressed stream and
+independently rebuilding the input bytes, integer expectations and operation
+counts. It ran no HIA interpreter or emitted component. The original report and
+archive remain byte-preserved. The retained observations include full before
+bytes and after identity/equality checks, rather than a second complete
+after-hex payload; ordered per-access journal hashes were preserved but not
+recomputed.
 
 The [composed mlock source](disk-init-brk-mlock-vm-frame.md) retains all 81
 previous VM functions and all nineteen closed-helper bodies. Its seventh
@@ -167,10 +173,16 @@ The composed source has a static source review. A small
 [CFG receipt-field correction](../validation/brk-mlock-vm-frame-source-8180/CFG-field-erratum.json)
 preserves that original report and supplies the actual pre-growth block
 inventory; the original field had contained identity-dictionary keys. This
-does not change source bytes or establish execution. The prepared original
-compiler observer has its own independent review; a local dispatch lost its
-executor connection before returning any process result. No mlock object,
-new linked graph or new stack bound is claimed from that attempt.
+does not change source bytes or establish execution. The earlier local
+compiler dispatch lost its executor connection before returning any process
+result and retains no compiler PASS credit. After executor recovery, the
+unchanged observer completed [four actual original compiler calls](disk-init-brk-mlock-original-compile.md):
+two identical outputs for each source. The closed object is 29,192 bytes;
+the composed object is 200,440 bytes with all seven exports, eleven imports
+and nineteen external CALL relocations. Independent byte review re-read 693
+paths and checked both complete layouts and every metadata record. All original
+43/555 toolchain files and output streams are archived. The new image and
+component stack qualification are separate remaining steps.
 
 The separate [`may_expand_vm` predicate](linux-may-expand-vm.md) reads a
 64-byte observation containing total and data pages, requested pages, address
@@ -193,6 +205,15 @@ effect, actual VMA classification/accounting producers, coherent MM ownership,
 a live mapping transaction and component stack qualification remain open.
 The existing 192-byte payload has not been enlarged or treated as if it
 already contained these additional accounting facts.
+
+The [mapping classifiers](linux-vm-mapping-class.md) provide the pinned
+`is_data_mapping` and `is_exec_mapping` bit relations as separate HIA scalar
+sources. Under the explicit x86-64 LP64 downward-stack profile, their masks are
+266 and 262 and their required values are 2 and 4, respectively. Other flag
+bits are ignored. Independent source review binds the original Linux helper
+bodies and profile constants. A later Python 3.12 author write/check produced
+the exact eight frozen generated files. Neither the source review nor author
+execution claims HIA object compilation or live VMA provenance.
 
 ## Semantics to preserve
 

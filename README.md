@@ -44,9 +44,14 @@ future-lock predicate to growth. Its [new composed entry](docs/disk-init-brk-mlo
 places that check after a successful original plan and before physical
 preparation, allocation and publication. Both sources have independent static
 reviews. The complete [2,474-case ordinary source campaign](docs/disk-init-brk-mlock-admission-source-model.md)
-is retained; independent saved-trace review is pending. Mlock object compilation
-and a replacement static image are not yet qualified, so these sources are
-separate from the 94-object image above.
+has now passed an [independent audit](docs/disk-init-brk-mlock-saved-model-review.md) of all saved cases, full input bytes and
+original operation counts, without rerunning HIA. Four
+[original compiler invocations](docs/disk-init-brk-mlock-original-compile.md)
+produce two identical outputs per source: a 29,192-byte closed object and a
+200,440-byte composed object. Independent review re-read 693 paths and checked
+both complete ELF layouts and metadata. A replacement static image and the new
+entry stack bounds remain to be qualified; the latest qualified graph is still
+the 94-object image above.
 
 The [VM growth-limit predicate](docs/linux-may-expand-vm.md) projects the pinned
 Linux `may_expand_vm` return decisions, including RLIMIT_AS precedence and the
@@ -54,6 +59,13 @@ zero-soft-data-limit exception. Its 2,444 ordinary source calls and independent
 trace review passed. Two [original compiler invocations](docs/linux-may-expand-vm-compile.md)
 produce the same 4,448-byte object, with full ELF/metadata byte review. That
 object is not yet part of a qualified replacement image or an active MM route.
+
+The [data and executable mapping classifiers](docs/linux-vm-mapping-class.md)
+are now separate HIA scalar sources with an independent source review. They
+preserve the pinned x86-64 downward-stack bit tests, including ignored flag bits.
+The frozen author produced and checked all eight generated files with exact
+byte equality. This author-script result is distinct from HIA compilation and
+runtime qualification.
 
 | HIA component | Retained result | Scope |
 | --- | --- | --- |
