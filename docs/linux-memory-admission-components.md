@@ -10,6 +10,8 @@ component progress; they do not reclassify a complete Linux obligation.
 
 ## Implemented HIA components
 
+The [counter-compare source-model CI](linux-percpu-counter-compare-source-model-ci.md) is now activated with its exact original17640 driver,29 complete source inputs and64-file evidence contract. The original Python child,2M-step/depth32 limits, archive limits and timeout cleanup are unchanged. Independent and root reviews confirm that the wrapper takes observed counts from the original report; the2207+6 fixture plan remains unobserved until this run finishes and its complete evidence is recovered.
+
 The [counter-sum saved-data binding](linux-percpu-counter-sum-saved-review-binding.md) now fixes the completed original run, all66 member identities and all2034 records. One actual-evidence literal and its header note changed; all37 complete functions remain identical to the reviewed reader. Root independent review checks all38 future inputs and the complete original statistics against the retained raw reports. The separate saved-data CI still has to produce its actual result.
 
 The [counter-sum saved-data reviewer](linux-percpu-counter-sum-saved-data-review.md) now has independent and root source review. It checks the retained original records using an independent signed64-plus-signed32 integer sum, one final modulo64 result and final-only positive clamp. The original66-member archive, full guarded allocations, ordered byte access and4068-event attempt ledger stay intact. Actual evidence binding and the saved-data run are the next steps; the HIA source model is not rerun by this reader.
