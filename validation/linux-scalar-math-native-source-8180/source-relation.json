@@ -1,0 +1,876 @@
+{
+  "schema": "heptakernel.linux-scalar-math-native-source-relation.v1",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "original_files_unchanged": [
+    {
+      "module": "sqrt",
+      "path": "tests/linux_scalar_math_native/reference/int_sqrt.c",
+      "bytes": 1179,
+      "sha256": "a51e271e78ec485015762a62838c2919a050b1fceb9cf6d0e306558ab97ff846",
+      "git_blob": "a8170bb9142f396263a4164db4d83ba56665bdef",
+      "unchanged_complete_original_file": true
+    },
+    {
+      "module": "gcd",
+      "path": "tests/linux_scalar_math_native/reference/gcd.c",
+      "bytes": 1572,
+      "sha256": "5e2ccd0128e6bf31d76c9c7c3bcba61392aa22688a22badf8b5cd2d8dcea8f79",
+      "git_blob": "62efca6787aef244b769b82a28b36aa304db2104",
+      "unchanged_complete_original_file": true
+    },
+    {
+      "module": "pow",
+      "path": "tests/linux_scalar_math_native/reference/int_pow.c",
+      "bytes": 629,
+      "sha256": "10275c5f460e7d053a46b1847d5bf4dc9ee01d2dd74bbff8b2d3e01197b668f3",
+      "git_blob": "0cf426e69bdaae6d26058fb19e5ddf1c3ad3421c",
+      "unchanged_complete_original_file": true
+    }
+  ],
+  "original_bitops_helpers_unchanged": [
+    "35f33780ca6c37275b71db029b27b8c1d2f8968b",
+    "3a899c626fdc35d98a0aa3026a5196e87fdef6f6"
+  ],
+  "complete_wrapper_text": [
+    {
+      "path": "tests/linux_scalar_math_native/reference/linux_sqrt.c",
+      "bytes": 183,
+      "sha256": "b90490bf9769c96cc85e9a102d9b25face224b870c11d6195ce88151d84cf96e",
+      "git_blob": "b903f987e00da3840dda070024dcd18919a5c786",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n/* Rename only the public C symbol; the complete original C file is included. */\n#define int_sqrt reference_int_sqrt\n#include \"int_sqrt.c\"\n"
+    },
+    {
+      "path": "tests/linux_scalar_math_native/reference/linux_gcd_fallback.c",
+      "bytes": 209,
+      "sha256": "b6dc23d0a0d15e3fcc60509b3b90dc26a3547b72c99593744550438768c85ace",
+      "git_blob": "841025bb8cbffe67a515ad756e09e87625152d4a",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n/* Select the original fallback branch, with its expressions unchanged. */\n#define CONFIG_CPU_NO_EFFICIENT_FFS 1\n#define gcd reference_gcd_fallback\n#include \"gcd.c\"\n"
+    },
+    {
+      "path": "tests/linux_scalar_math_native/reference/linux_gcd_ffs.c",
+      "bytes": 172,
+      "sha256": "0f557c89b9cf8e6c0fad961c6f3767f84db0f5e7a82bb604cbc0083263ed144b",
+      "git_blob": "8ed47de7d22342fb4f88afce554489418ff12158",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n/* The explicit true static-key stub selects the original FFS numeric branch. */\n#define gcd reference_gcd_ffs\n#include \"gcd.c\"\n"
+    },
+    {
+      "path": "tests/linux_scalar_math_native/reference/linux_pow.c",
+      "bytes": 175,
+      "sha256": "eb541a7ac0202bc5555276b6debf6062d1e0167555651628af468bf996b9eb56",
+      "git_blob": "92617bdcb16286a24fe654dfe3950735af019b7c",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n/* Rename only the public C symbol; preserve the original u64/u32 types. */\n#define int_pow reference_int_pow\n#include \"int_pow.c\"\n"
+    }
+  ],
+  "stubs": [
+    {
+      "path": "tests/linux_scalar_math_native/reference/include/asm/types.h",
+      "bytes": 443,
+      "sha256": "3f86b09eb7085179331f931003c2821d9aa22489704d124d90338743cb01dba1",
+      "git_blob": "13fb37d9ce48b58eac99dafd7f3d50f0b7f6983b",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n#ifndef SCALAR_MATH_REFERENCE_ASM_TYPES_H\n#define SCALAR_MATH_REFERENCE_ASM_TYPES_H\n#include <limits.h>\n#define BITS_PER_LONG 64\n#ifndef __always_inline\n#define __always_inline inline __attribute__((always_inline))\n#endif\n#ifndef __attribute_const__\n#define __attribute_const__ __attribute__((const))\n#endif\n_Static_assert(CHAR_BIT == 8 && sizeof(unsigned long) == 8, \"LP64 reference only\");\n#endif\n"
+    },
+    {
+      "path": "tests/linux_scalar_math_native/reference/include/linux/types.h",
+      "bytes": 311,
+      "sha256": "89c3d354dc45743be9001b2b430d269a981a39fbd1c06f05c34033eecce70471",
+      "git_blob": "37830054711b2b704c6183b0a009565276f93597",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n#ifndef SCALAR_MATH_REFERENCE_LINUX_TYPES_H\n#define SCALAR_MATH_REFERENCE_LINUX_TYPES_H\n#include <asm/types.h>\ntypedef unsigned int u32;\ntypedef unsigned long long u64;\n_Static_assert(sizeof(u32) == 4 && sizeof(u64) == 8, \"Linux LL64 integer typedef widths\");\n#endif\n"
+    },
+    {
+      "path": "tests/linux_scalar_math_native/reference/include/linux/export.h",
+      "bytes": 189,
+      "sha256": "b0fac66a61236d1fb77cbceca27501aa813b9cc239912ac9beea7f932d36900f",
+      "git_blob": "5ae997f3befe737952b792f7bfaf7cffaa8129a0",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n#ifndef SCALAR_MATH_REFERENCE_EXPORT_H\n#define SCALAR_MATH_REFERENCE_EXPORT_H\n#define EXPORT_SYMBOL(name)\n#define EXPORT_SYMBOL_GPL(name)\n#endif\n"
+    },
+    {
+      "path": "tests/linux_scalar_math_native/reference/include/linux/bitops.h",
+      "bytes": 205,
+      "sha256": "ff2339921024393eea424441db389faf997f5010b722526a655c8e9a229811f6",
+      "git_blob": "14b3e5b40b0175d106d325b28a2090537c6e2d26",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n#ifndef SCALAR_MATH_REFERENCE_BITOPS_H\n#define SCALAR_MATH_REFERENCE_BITOPS_H\n#include <asm-generic/bitops/__fls.h>\n#include <asm-generic/bitops/__ffs.h>\n#endif\n"
+    },
+    {
+      "path": "tests/linux_scalar_math_native/reference/include/linux/limits.h",
+      "bytes": 172,
+      "sha256": "2bb873d981738df23d9d17c472cc2cc4d44f6b72387e6039754c53516631b56c",
+      "git_blob": "a3dc7db4aea0be56ff1e9042ca1481a45e87ff38",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n#ifndef SCALAR_MATH_REFERENCE_LIMITS_H\n#define SCALAR_MATH_REFERENCE_LIMITS_H\n#include <limits.h>\n#include <asm/types.h>\n#endif\n"
+    },
+    {
+      "path": "tests/linux_scalar_math_native/reference/include/linux/math.h",
+      "bytes": 221,
+      "sha256": "ad56ac4dbd1c7139587cde95e87ad3919ed8877ac329c25d6e89726b3b8bbd99",
+      "git_blob": "e0837cf2df3d3f7bde7429c03b734c49b0fd10c3",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n#ifndef SCALAR_MATH_REFERENCE_MATH_H\n#define SCALAR_MATH_REFERENCE_MATH_H\n#include <linux/types.h>\nunsigned long int_sqrt(unsigned long);\nu64 int_pow(u64, unsigned int);\n#endif\n"
+    },
+    {
+      "path": "tests/linux_scalar_math_native/reference/include/linux/gcd.h",
+      "bytes": 172,
+      "sha256": "652789c2ac0bec3f7415a032fa709fb0bb2225ce7dd547150162f7499688f37a",
+      "git_blob": "9d21c1a67f12ad444517b93ac290f08066bce2af",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n#ifndef SCALAR_MATH_REFERENCE_GCD_H\n#define SCALAR_MATH_REFERENCE_GCD_H\nunsigned long gcd(unsigned long, unsigned long);\n#endif\n"
+    },
+    {
+      "path": "tests/linux_scalar_math_native/reference/include/linux/kernel.h",
+      "bytes": 402,
+      "sha256": "b45707afadafaf7dfeb3adb88fbc12973ba8266b86fb7b529622feeb27e319ea",
+      "git_blob": "5e1ced7495ff0f2e44318f5419483ed09545176d",
+      "whole_text": "/* SPDX-License-Identifier: GPL-2.0-only */\n#ifndef SCALAR_MATH_REFERENCE_KERNEL_H\n#define SCALAR_MATH_REFERENCE_KERNEL_H\n#include <linux/bitops.h>\n#define DEFINE_STATIC_KEY_TRUE(name) static const int name __attribute__((unused)) = 1\n#define static_branch_likely(pointer) (*(pointer))\n#define swap(a, b) do { unsigned long scalar_math_swap = (a); (a) = (b); (b) = scalar_math_swap; } while (0)\n#endif\n"
+    }
+  ],
+  "original_numeric_reader": {
+    "path": "validation/linux-scalar-math-native-source-8180/inputs/original/check_linux_sw_hweight_numeric_results.py.in",
+    "bytes": 7388,
+    "sha256": "85126c6c6fac33d4db3c8a50a1d7a0f93f78d3e03b9349dc0f7041d5fec756cd",
+    "git_blob": "ed725a92b7a06b2044d7220bea002b8a728953d2"
+  },
+  "five_original_definitions_full_byte_identical": [
+    {
+      "name": "need",
+      "bytes": 79,
+      "sha256": "1ad0331b7b504f34ad5676cbe1babc9701d0be886d46cec79fd3e5394b2e4cb9",
+      "git_blob": "f92eb438fd7b490d5cbcf2247f84d818c779d506"
+    },
+    {
+      "name": "identity",
+      "bytes": 190,
+      "sha256": "7342fbd28fa857186ebec1b064bab452988d1fbc65317285b2287713e46b2d97",
+      "git_blob": "abf7cf2b6ee29358e43bcf9e92a80465c7eae89c"
+    },
+    {
+      "name": "read_sexpressions",
+      "bytes": 1264,
+      "sha256": "0c0628af557391d9fc53393046ab0f14c0f029b6d806206d917f5e47abefb31d",
+      "git_blob": "0799a85363f4ce09f0d310bbb1851fcb9d545075"
+    },
+    {
+      "name": "canonical_term",
+      "bytes": 220,
+      "sha256": "d0cf5784281d10922cfd37d91d0cf3ad71c30918af4a4d4ad5a0808af06a665d",
+      "git_blob": "c14e8b2efc7f0526adf1ef775c9169be98bd9062"
+    },
+    {
+      "name": "bitvector_value",
+      "bytes": 695,
+      "sha256": "7cdf9687a7dbaa1861436e554d393e004c7525c1cbeb482ee84bc97be1fa5f79",
+      "git_blob": "c2d5e7e0f269899e96c757d7821c11abd4088535"
+    }
+  ],
+  "new_reader": {
+    "path": "tools/check_linux_scalar_math_numeric_results.py.in",
+    "bytes": 27476,
+    "sha256": "444216a8116e781f1a4104d97dec04b580933643ea26289f68358566bf6e5c36",
+    "git_blob": "195d693bdcf40e0d258edfec6e0dff46c5c6c759"
+  },
+  "source_only_expected_SMT_responses": {
+    "sqrt": [
+      {
+        "ordinal": 1,
+        "name": "initial_mask_equals_independent_threshold_reference",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 2,
+        "name": "initial_mask_onehot_even_and_wide_interval",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 3,
+        "name": "thirty_two_exact_two_bit_advances_reach_zero",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 4,
+        "name": "exact_HIA_and_original_C_one_round_word_equivalence",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 5,
+        "name": "early_zero_one_returns_floor_root",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 6,
+        "name": "integer_root_prefix_round_k_00",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 7,
+        "name": "integer_root_prefix_round_k_01",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 8,
+        "name": "integer_root_prefix_round_k_02",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 9,
+        "name": "integer_root_prefix_round_k_03",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 10,
+        "name": "integer_root_prefix_round_k_04",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 11,
+        "name": "integer_root_prefix_round_k_05",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 12,
+        "name": "integer_root_prefix_round_k_06",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 13,
+        "name": "integer_root_prefix_round_k_07",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 14,
+        "name": "integer_root_prefix_round_k_08",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 15,
+        "name": "integer_root_prefix_round_k_09",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 16,
+        "name": "integer_root_prefix_round_k_10",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 17,
+        "name": "integer_root_prefix_round_k_11",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 18,
+        "name": "integer_root_prefix_round_k_12",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 19,
+        "name": "integer_root_prefix_round_k_13",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 20,
+        "name": "integer_root_prefix_round_k_14",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 21,
+        "name": "integer_root_prefix_round_k_15",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 22,
+        "name": "integer_root_prefix_round_k_16",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 23,
+        "name": "integer_root_prefix_round_k_17",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 24,
+        "name": "integer_root_prefix_round_k_18",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 25,
+        "name": "integer_root_prefix_round_k_19",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 26,
+        "name": "integer_root_prefix_round_k_20",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 27,
+        "name": "integer_root_prefix_round_k_21",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 28,
+        "name": "integer_root_prefix_round_k_22",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 29,
+        "name": "integer_root_prefix_round_k_23",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 30,
+        "name": "integer_root_prefix_round_k_24",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 31,
+        "name": "integer_root_prefix_round_k_25",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 32,
+        "name": "integer_root_prefix_round_k_26",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 33,
+        "name": "integer_root_prefix_round_k_27",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 34,
+        "name": "integer_root_prefix_round_k_28",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 35,
+        "name": "integer_root_prefix_round_k_29",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 36,
+        "name": "integer_root_prefix_round_k_30",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 37,
+        "name": "integer_root_prefix_round_k_31",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 38,
+        "name": "negative_missing_preceding_even_bit",
+        "expected": "sat",
+        "marker": null,
+        "witnesses": [
+          {
+            "term": "fault_mask_word",
+            "width": 64,
+            "value": "8"
+          },
+          {
+            "term": "fault_mask_actual",
+            "width": 64,
+            "value": "4"
+          },
+          {
+            "term": "fault_mask_mutant",
+            "width": 64,
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "ordinal": 39,
+        "name": "negative_strict_acceptance_at_exact_trial",
+        "expected": "sat",
+        "marker": null,
+        "witnesses": [
+          {
+            "term": "fault_ge_x",
+            "width": 64,
+            "value": "4"
+          },
+          {
+            "term": "fault_ge_actual",
+            "width": 64,
+            "value": "4"
+          },
+          {
+            "term": "fault_ge_mutant",
+            "width": 64,
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "ordinal": 40,
+        "name": "negative_add_mask_before_halving",
+        "expected": "sat",
+        "marker": null,
+        "witnesses": [
+          {
+            "term": "fault_order_x",
+            "width": 64,
+            "value": "4"
+          },
+          {
+            "term": "fault_order_actual",
+            "width": 64,
+            "value": "4"
+          },
+          {
+            "term": "fault_order_mutant",
+            "width": 64,
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "ordinal": 41,
+        "name": "negative_one_bit_mask_advance",
+        "expected": "sat",
+        "marker": null,
+        "witnesses": [
+          {
+            "term": "fault_shift_mask",
+            "width": 64,
+            "value": "4"
+          },
+          {
+            "term": "fault_shift_actual",
+            "width": 64,
+            "value": "1"
+          },
+          {
+            "term": "fault_shift_mutant",
+            "width": 64,
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "ordinal": 42,
+        "name": "negative_return_zero_for_one",
+        "expected": "sat",
+        "marker": null,
+        "witnesses": [
+          {
+            "term": "fault_early_word",
+            "width": 64,
+            "value": "1"
+          },
+          {
+            "term": "fault_early_actual",
+            "width": 64,
+            "value": "1"
+          },
+          {
+            "term": "fault_early_mutant",
+            "width": 64,
+            "value": "0"
+          }
+        ]
+      }
+    ],
+    "gcd": [
+      {
+        "ordinal": 1,
+        "name": "lowbit_reference",
+        "expected": "unsat",
+        "marker": "gcd:lowbit_reference:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 2,
+        "name": "initial_factor_properties",
+        "expected": "unsat",
+        "marker": "gcd:initial_factor_properties:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 3,
+        "name": "logical_shift_is_unsigned_division",
+        "expected": "unsat",
+        "marker": "gcd:logical_shift_is_unsigned_division:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 4,
+        "name": "normalization_progress",
+        "expected": "unsat",
+        "marker": "gcd:normalization_progress:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 5,
+        "name": "normalization_common_factor",
+        "expected": "unsat",
+        "marker": "gcd:normalization_common_factor:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 6,
+        "name": "sort_preserves_pair",
+        "expected": "unsat",
+        "marker": "gcd:sort_preserves_pair:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 7,
+        "name": "ordered_difference",
+        "expected": "unsat",
+        "marker": "gcd:ordered_difference:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 8,
+        "name": "half_difference",
+        "expected": "unsat",
+        "marker": "gcd:half_difference:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 9,
+        "name": "conditional_add_no_wrap",
+        "expected": "unsat",
+        "marker": "gcd:conditional_add_no_wrap:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 10,
+        "name": "adjusted_even_and_nonzero",
+        "expected": "unsat",
+        "marker": "gcd:adjusted_even_and_nonzero:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 11,
+        "name": "next_positive_factor_and_rank",
+        "expected": "unsat",
+        "marker": "gcd:next_positive_factor_and_rank:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 12,
+        "name": "independent_wide_round_formula",
+        "expected": "unsat",
+        "marker": "gcd:independent_wide_round_formula:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 13,
+        "name": "terminal_factor_divides",
+        "expected": "unsat",
+        "marker": "gcd:terminal_factor_divides:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 14,
+        "name": "zero_case_preserves_full_word",
+        "expected": "unsat",
+        "marker": "gcd:zero_case_preserves_full_word:expect_unsat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 15,
+        "name": "negative_zero_return_and",
+        "expected": "sat",
+        "marker": "gcd:negative_zero_return_and:expect_sat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 16,
+        "name": "negative_missing_lowbit_isolation",
+        "expected": "sat",
+        "marker": "gcd:negative_missing_lowbit_isolation:expect_sat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 17,
+        "name": "negative_omitted_conditional_add",
+        "expected": "sat",
+        "marker": "gcd:negative_omitted_conditional_add:expect_sat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 18,
+        "name": "negative_signed_order",
+        "expected": "sat",
+        "marker": "gcd:negative_signed_order:expect_sat",
+        "witnesses": []
+      },
+      {
+        "ordinal": 19,
+        "name": "negative_second_shift_by_two",
+        "expected": "sat",
+        "marker": "gcd:negative_second_shift_by_two:expect_sat",
+        "witnesses": []
+      }
+    ],
+    "pow": [
+      {
+        "ordinal": 1,
+        "name": "full_u32_parity_and_exact_wide_decomposition",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 2,
+        "name": "strict_progress_for_every_positive_exponent",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 3,
+        "name": "thirty_two_logical_advances_reach_zero",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 4,
+        "name": "wrapping_product_equals_low_exact128_product",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 5,
+        "name": "complete_HIA_and_C_one_round_word_state",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 6,
+        "name": "all_base_words_at_exponent_one",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 7,
+        "name": "all_base_words_at_exponent_two",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 8,
+        "name": "all_base_words_at_exponent_three",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 9,
+        "name": "base_one_is_a_round_fixed_point",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 10,
+        "name": "minus_one_first_round_reduces_to_parity_and_base_one",
+        "expected": "unsat",
+        "marker": null,
+        "witnesses": []
+      },
+      {
+        "ordinal": 11,
+        "name": "negative_inverted_odd_guard",
+        "expected": "sat",
+        "marker": null,
+        "witnesses": [
+          {
+            "term": "fault_odd_base",
+            "width": 64,
+            "value": "3"
+          },
+          {
+            "term": "fault_odd_actual",
+            "width": 64,
+            "value": "3"
+          },
+          {
+            "term": "fault_odd_mutant",
+            "width": 64,
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "ordinal": 12,
+        "name": "negative_double_instead_of_square",
+        "expected": "sat",
+        "marker": null,
+        "witnesses": [
+          {
+            "term": "fault_square_base",
+            "width": 64,
+            "value": "3"
+          },
+          {
+            "term": "fault_square_actual",
+            "width": 64,
+            "value": "9"
+          },
+          {
+            "term": "fault_square_mutant",
+            "width": 64,
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "ordinal": 13,
+        "name": "negative_truncate_base_to_u32",
+        "expected": "sat",
+        "marker": null,
+        "witnesses": [
+          {
+            "term": "fault_width_base",
+            "width": 64,
+            "value": "4294967296"
+          },
+          {
+            "term": "fault_width_actual",
+            "width": 64,
+            "value": "4294967296"
+          },
+          {
+            "term": "fault_width_mutant",
+            "width": 64,
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "ordinal": 14,
+        "name": "negative_arithmetic_exponent_shift",
+        "expected": "sat",
+        "marker": null,
+        "witnesses": [
+          {
+            "term": "fault_shift_exponent",
+            "width": 32,
+            "value": "2147483648"
+          },
+          {
+            "term": "fault_shift_actual",
+            "width": 32,
+            "value": "1073741824"
+          },
+          {
+            "term": "fault_shift_mutant",
+            "width": 32,
+            "value": "3221225472"
+          }
+        ]
+      },
+      {
+        "ordinal": 15,
+        "name": "negative_zero_result_initialization",
+        "expected": "sat",
+        "marker": null,
+        "witnesses": [
+          {
+            "term": "fault_zero_exponent",
+            "width": 32,
+            "value": "0"
+          },
+          {
+            "term": "fault_zero_actual",
+            "width": 64,
+            "value": "1"
+          },
+          {
+            "term": "fault_zero_mutant",
+            "width": 64,
+            "value": "0"
+          }
+        ]
+      }
+    ]
+  },
+  "actual_SMT_results": null,
+  "harness": {
+    "path": "tests/linux_scalar_math_native/harness.c",
+    "bytes": 8649,
+    "sha256": "37fb4a2280d2c2254c9fe1661436020ee8e8d10434c484e724505062257a4b41",
+    "git_blob": "382e6221ca5df3968c267790a44f45af9282d7fa"
+  },
+  "original_C_function_numeric_expressions_modified": false,
+  "original_HIA_sources_modified": false,
+  "standalone_stubs_are_not_live_kernel_authority": true
+}

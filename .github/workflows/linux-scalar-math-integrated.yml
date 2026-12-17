@@ -1,0 +1,420 @@
+# INACTIVE TEMPLATE: root activation follows independent source review.
+name: Validate scalar math with original58c, original SMT and native LP64 C ABI
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths:
+      - .github/workflows/linux-scalar-math-integrated.yml
+      - compatibility/linux-gcd-abi.json
+      - compatibility/linux-gcd-compile-inputs.json
+      - compatibility/linux-gcd-compile-prerequisites.json
+      - compatibility/linux-int-pow-abi.json
+      - compatibility/linux-int-pow-compile-inputs.json
+      - compatibility/linux-int-pow-compile-prerequisites.json
+      - compatibility/linux-int-pow-source-relation.json
+      - compatibility/linux-int-sqrt-abi.json
+      - compatibility/linux-int-sqrt-compile-inputs.json
+      - compatibility/linux-int-sqrt-compile-prerequisites.json
+      - compatibility/linux-int-sqrt-source-relation.json
+      - compatibility/linux-scalar-math-integrated-validation.json
+      - compatibility/linux-scalar-math-native-validation.json
+      - docs/linux-gcd-proof.md
+      - docs/linux-gcd.md
+      - docs/linux-int-pow-proof.md
+      - docs/linux-int-pow.md
+      - docs/linux-int-sqrt-proof.md
+      - docs/linux-int-sqrt.md
+      - src/linux_gcd.hepta.in
+      - src/linux_int_pow.hepta.in
+      - src/linux_int_sqrt.hepta.in
+      - tests/linux_scalar_math_native/harness.c
+      - tests/linux_scalar_math_native/reference/gcd.c
+      - tests/linux_scalar_math_native/reference/include/asm-generic/bitops/__ffs.h
+      - tests/linux_scalar_math_native/reference/include/asm-generic/bitops/__fls.h
+      - tests/linux_scalar_math_native/reference/include/asm/types.h
+      - tests/linux_scalar_math_native/reference/include/linux/bitops.h
+      - tests/linux_scalar_math_native/reference/include/linux/export.h
+      - tests/linux_scalar_math_native/reference/include/linux/gcd.h
+      - tests/linux_scalar_math_native/reference/include/linux/kernel.h
+      - tests/linux_scalar_math_native/reference/include/linux/limits.h
+      - tests/linux_scalar_math_native/reference/include/linux/math.h
+      - tests/linux_scalar_math_native/reference/include/linux/types.h
+      - tests/linux_scalar_math_native/reference/int_pow.c
+      - tests/linux_scalar_math_native/reference/int_sqrt.c
+      - tests/linux_scalar_math_native/reference/linux_gcd_fallback.c
+      - tests/linux_scalar_math_native/reference/linux_gcd_ffs.c
+      - tests/linux_scalar_math_native/reference/linux_pow.c
+      - tests/linux_scalar_math_native/reference/linux_sqrt.c
+      - tools/check_disk_init_shared_frame_objects.py
+      - tools/check_linux_gcd_objects.py.in
+      - tools/check_linux_int_pow_objects.py.in
+      - tools/check_linux_int_sqrt_objects.py.in
+      - tools/check_linux_int_sqrt_objects_bound.py.in
+      - tools/check_linux_scalar_math_integrated_ci.py
+      - tools/check_linux_scalar_math_numeric_results.py.in
+      - tools/restore_linux_vm_commit_policy_views_compiler.py.in
+      - validation/brk-mlock-original-compile-8180/archive-manifest.json
+      - validation/brk-mlock-original-compile-8180/original-report.json
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0000.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0001.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0002.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0003.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0004.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0005.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0006.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0007.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0008.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0009.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0010.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0011.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0012.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0013.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0014.b64
+      - validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0015.b64
+      - validation/linux-gcd-compile-source-8180/independent-source-review.json
+      - validation/linux-gcd-compile-source-8180/inputs/history/check_linux_gcd_objects.unbound.py.in
+      - validation/linux-gcd-compile-source-8180/inputs/original/check_linux_sw_hweight_objects.py.in
+      - validation/linux-gcd-source-8180/execution-plan.json
+      - validation/linux-gcd-source-8180/expected-metadata.hex
+      - validation/linux-gcd-source-8180/gcd-local-obligations.smt2
+      - validation/linux-gcd-source-8180/independent-source-review.json
+      - validation/linux-gcd-source-8180/inputs/linux/arch/x86/include/asm/bitops.h
+      - validation/linux-gcd-source-8180/inputs/linux/arch/x86/include/uapi/asm/bitsperlong.h
+      - validation/linux-gcd-source-8180/inputs/linux/include/asm-generic/bitops/__ffs.h
+      - validation/linux-gcd-source-8180/inputs/linux/include/linux/gcd.h
+      - validation/linux-gcd-source-8180/inputs/linux/lib/math/gcd.c
+      - validation/linux-gcd-source-8180/inputs/original/generate_hia_selfhost.py
+      - validation/linux-gcd-source-8180/inputs/original/hia-link-views-toolchain-lock.json
+      - validation/linux-gcd-source-8180/inputs/original/hia_link_scalar_overlay.py
+      - validation/linux-gcd-source-8180/inputs/original/hia_link_views_overlay.py
+      - validation/linux-gcd-source-8180/inputs/original/hia_selfhost_effects.py
+      - validation/linux-gcd-source-8180/inputs/original/hia_selfhost_exports.py
+      - validation/linux-gcd-source-8180/inputs/original/hia_selfhost_names.py
+      - validation/linux-gcd-source-8180/inputs/original/link-views-bootstrap-report.json
+      - validation/linux-gcd-source-8180/inputs/syntax/linux_int_sqrt.hepta.in
+      - validation/linux-gcd-source-8180/inputs/syntax/linux_sw_hweight.hepta.in
+      - validation/linux-gcd-source-8180/manifest.json
+      - validation/linux-gcd-source-8180/source-inputs.json
+      - validation/linux-gcd-source-8180/source-relation.json
+      - validation/linux-int-pow-compile-source-8180/independent-source-review.json
+      - validation/linux-int-pow-compile-source-8180/inputs/history/check_linux_int_pow_objects.unbound.py.in
+      - validation/linux-int-pow-compile-source-8180/inputs/original/check_linux_sw_hweight_objects.py.in
+      - validation/linux-int-pow-source-8180/delivery-manifest.json
+      - validation/linux-int-pow-source-8180/expected-metadata.hex
+      - validation/linux-int-pow-source-8180/fixed-inputs.json
+      - validation/linux-int-pow-source-8180/independent-source-review.json
+      - validation/linux-int-pow-source-8180/inputs/linux/arch/x86/include/uapi/asm/bitsperlong.h
+      - validation/linux-int-pow-source-8180/inputs/linux/include/asm-generic/int-ll64.h
+      - validation/linux-int-pow-source-8180/inputs/linux/include/linux/math.h
+      - validation/linux-int-pow-source-8180/inputs/linux/include/linux/types.h
+      - validation/linux-int-pow-source-8180/inputs/linux/include/uapi/asm-generic/int-ll64.h
+      - validation/linux-int-pow-source-8180/inputs/linux/include/uapi/asm-generic/types.h
+      - validation/linux-int-pow-source-8180/inputs/linux/include/uapi/linux/types.h
+      - validation/linux-int-pow-source-8180/inputs/linux/lib/math/int_pow.c
+      - validation/linux-int-pow-source-8180/inputs/original/generate_hia_selfhost.py
+      - validation/linux-int-pow-source-8180/inputs/original/hia-link-views-toolchain-lock.json
+      - validation/linux-int-pow-source-8180/inputs/original/hia_link_scalar_overlay.py
+      - validation/linux-int-pow-source-8180/inputs/original/hia_link_views_overlay.py
+      - validation/linux-int-pow-source-8180/inputs/original/hia_selfhost_effects.py
+      - validation/linux-int-pow-source-8180/inputs/original/hia_selfhost_exports.py
+      - validation/linux-int-pow-source-8180/inputs/original/hia_selfhost_names.py
+      - validation/linux-int-pow-source-8180/inputs/original/link-views-bootstrap-report.json
+      - validation/linux-int-pow-source-8180/smt/counterexamples.smt2
+      - validation/linux-int-pow-source-8180/smt/plan.json
+      - validation/linux-int-pow-source-8180/validation-plan.json
+      - validation/linux-int-sqrt-compile-bound-8180/independent-review.json
+      - validation/linux-int-sqrt-compile-source-8180/independent-source-review.json
+      - validation/linux-int-sqrt-compile-source-8180/inputs/original/check_linux_sw_hweight_objects.py.in
+      - validation/linux-int-sqrt-source-8180/delivery-manifest.json
+      - validation/linux-int-sqrt-source-8180/expected-metadata.hex
+      - validation/linux-int-sqrt-source-8180/fixed-inputs.json
+      - validation/linux-int-sqrt-source-8180/independent-source-review.json
+      - validation/linux-int-sqrt-source-8180/inputs/linux/arch/x86/include/asm/bitops.h
+      - validation/linux-int-sqrt-source-8180/inputs/linux/arch/x86/include/uapi/asm/bitsperlong.h
+      - validation/linux-int-sqrt-source-8180/inputs/linux/include/asm-generic/bitops/__fls.h
+      - validation/linux-int-sqrt-source-8180/inputs/linux/include/linux/bitops.h
+      - validation/linux-int-sqrt-source-8180/inputs/linux/include/linux/math.h
+      - validation/linux-int-sqrt-source-8180/inputs/linux/lib/math/int_sqrt.c
+      - validation/linux-int-sqrt-source-8180/inputs/original/generate_hia_selfhost.py
+      - validation/linux-int-sqrt-source-8180/inputs/original/hia-link-views-toolchain-lock.json
+      - validation/linux-int-sqrt-source-8180/inputs/original/hia_link_scalar_overlay.py
+      - validation/linux-int-sqrt-source-8180/inputs/original/hia_link_views_overlay.py
+      - validation/linux-int-sqrt-source-8180/inputs/original/hia_selfhost_effects.py
+      - validation/linux-int-sqrt-source-8180/inputs/original/hia_selfhost_exports.py
+      - validation/linux-int-sqrt-source-8180/inputs/original/hia_selfhost_names.py
+      - validation/linux-int-sqrt-source-8180/inputs/original/link-views-bootstrap-report.json
+      - validation/linux-int-sqrt-source-8180/smt/counterexamples.smt2
+      - validation/linux-int-sqrt-source-8180/smt/plan.json
+      - validation/linux-int-sqrt-source-8180/validation-plan.json
+      - validation/linux-scalar-math-integrated-ci-source-8180/inputs/original/check_linux_sw_hweight_integrated_ci.py.txt
+      - validation/linux-scalar-math-native-source-8180/delivery-manifest.json
+      - validation/linux-scalar-math-native-source-8180/independent-source-review.json
+      - validation/linux-scalar-math-native-source-8180/source-relation.json
+      - validation/linux-sw-hweight-compile-source-8180/independent-source-review.json
+permissions:
+  contents: read
+concurrency:
+  group: linux-scalar-math-integrated-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  original58c-smt-native-abi:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.repository == 'TrillionniumFoundation/HeptaKernel'
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        module: ["sqrt", "gcd", "pow"]
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DECLARED_CONTAINER: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+      EXECUTION_GATE: REVIEWED_SCALAR_MATH_ORIGINAL58C_SMT_NATIVE_MATRIX_ONCE
+      MATH_MODULE: ${{ matrix.module }}
+    steps:
+      - name: Install exact declared packages and preserve all original setup streams
+        run: |
+          set -euo pipefail
+          umask 077
+          hepta_scalar_math_setup="$RUNNER_TEMP/heptakernel-scalar-math-integrated-environment"
+          test ! -e "$hepta_scalar_math_setup"
+          test ! -L "$hepta_scalar_math_setup"
+          mkdir "$hepta_scalar_math_setup"
+          trap 'hepta_scalar_math_setup_status=$?; printf "%s\n" "$hepta_scalar_math_setup_status" > "$RUNNER_TEMP/heptakernel-scalar-math-integrated-environment/step.exit"' EXIT
+          printf '%s\n' 'apt-get update' > "$hepta_scalar_math_setup/update.argv.txt"
+          apt-get update > "$hepta_scalar_math_setup/update.stdout" 2> "$hepta_scalar_math_setup/update.stderr"
+          hepta_scalar_math_packages=(
+            'binutils=2.44-3'
+            'binutils-common=2.44-3'
+            'binutils-x86-64-linux-gnu=2.44-3'
+            'ca-certificates=20250419+deb13u1'
+            'git=1:2.47.3-0+deb13u1'
+            'libbinutils=2.44-3'
+            'libc6=2.41-12+deb13u6'
+            'libc6-dev=2.41-12+deb13u6'
+            'libctf-nobfd0=2.44-3'
+            'libctf0=2.44-3'
+            'libjansson4=2.14-2+b3'
+            'libsframe1=2.44-3'
+            'python3=3.13.5-1'
+            'z3=4.13.3-1'
+            'gcc-14=14.2.0-19'
+          )
+          printf '%s\n' apt-get install -y --no-install-recommends "${hepta_scalar_math_packages[@]}" > "$hepta_scalar_math_setup/install.argv.txt"
+          apt-get install -y --no-install-recommends "${hepta_scalar_math_packages[@]}" > "$hepta_scalar_math_setup/install.stdout" 2> "$hepta_scalar_math_setup/install.stderr"
+
+      - name: Read only the fixed sources and original compiler archive transports
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/linux-scalar-math-integrated.yml
+            /compatibility/linux-gcd-abi.json
+            /compatibility/linux-gcd-compile-inputs.json
+            /compatibility/linux-gcd-compile-prerequisites.json
+            /compatibility/linux-int-pow-abi.json
+            /compatibility/linux-int-pow-compile-inputs.json
+            /compatibility/linux-int-pow-compile-prerequisites.json
+            /compatibility/linux-int-pow-source-relation.json
+            /compatibility/linux-int-sqrt-abi.json
+            /compatibility/linux-int-sqrt-compile-inputs.json
+            /compatibility/linux-int-sqrt-compile-prerequisites.json
+            /compatibility/linux-int-sqrt-source-relation.json
+            /compatibility/linux-scalar-math-integrated-validation.json
+            /compatibility/linux-scalar-math-native-validation.json
+            /docs/linux-gcd-proof.md
+            /docs/linux-gcd.md
+            /docs/linux-int-pow-proof.md
+            /docs/linux-int-pow.md
+            /docs/linux-int-sqrt-proof.md
+            /docs/linux-int-sqrt.md
+            /src/linux_gcd.hepta.in
+            /src/linux_int_pow.hepta.in
+            /src/linux_int_sqrt.hepta.in
+            /tests/linux_scalar_math_native/harness.c
+            /tests/linux_scalar_math_native/reference/gcd.c
+            /tests/linux_scalar_math_native/reference/include/asm-generic/bitops/__ffs.h
+            /tests/linux_scalar_math_native/reference/include/asm-generic/bitops/__fls.h
+            /tests/linux_scalar_math_native/reference/include/asm/types.h
+            /tests/linux_scalar_math_native/reference/include/linux/bitops.h
+            /tests/linux_scalar_math_native/reference/include/linux/export.h
+            /tests/linux_scalar_math_native/reference/include/linux/gcd.h
+            /tests/linux_scalar_math_native/reference/include/linux/kernel.h
+            /tests/linux_scalar_math_native/reference/include/linux/limits.h
+            /tests/linux_scalar_math_native/reference/include/linux/math.h
+            /tests/linux_scalar_math_native/reference/include/linux/types.h
+            /tests/linux_scalar_math_native/reference/int_pow.c
+            /tests/linux_scalar_math_native/reference/int_sqrt.c
+            /tests/linux_scalar_math_native/reference/linux_gcd_fallback.c
+            /tests/linux_scalar_math_native/reference/linux_gcd_ffs.c
+            /tests/linux_scalar_math_native/reference/linux_pow.c
+            /tests/linux_scalar_math_native/reference/linux_sqrt.c
+            /tools/check_disk_init_shared_frame_objects.py
+            /tools/check_linux_gcd_objects.py.in
+            /tools/check_linux_int_pow_objects.py.in
+            /tools/check_linux_int_sqrt_objects.py.in
+            /tools/check_linux_int_sqrt_objects_bound.py.in
+            /tools/check_linux_scalar_math_integrated_ci.py
+            /tools/check_linux_scalar_math_numeric_results.py.in
+            /tools/restore_linux_vm_commit_policy_views_compiler.py.in
+            /validation/brk-mlock-original-compile-8180/archive-manifest.json
+            /validation/brk-mlock-original-compile-8180/original-report.json
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0000.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0001.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0002.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0003.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0004.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0005.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0006.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0007.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0008.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0009.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0010.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0011.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0012.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0013.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0014.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0015.b64
+            /validation/linux-gcd-compile-source-8180/independent-source-review.json
+            /validation/linux-gcd-compile-source-8180/inputs/history/check_linux_gcd_objects.unbound.py.in
+            /validation/linux-gcd-compile-source-8180/inputs/original/check_linux_sw_hweight_objects.py.in
+            /validation/linux-gcd-source-8180/execution-plan.json
+            /validation/linux-gcd-source-8180/expected-metadata.hex
+            /validation/linux-gcd-source-8180/gcd-local-obligations.smt2
+            /validation/linux-gcd-source-8180/independent-source-review.json
+            /validation/linux-gcd-source-8180/inputs/linux/arch/x86/include/asm/bitops.h
+            /validation/linux-gcd-source-8180/inputs/linux/arch/x86/include/uapi/asm/bitsperlong.h
+            /validation/linux-gcd-source-8180/inputs/linux/include/asm-generic/bitops/__ffs.h
+            /validation/linux-gcd-source-8180/inputs/linux/include/linux/gcd.h
+            /validation/linux-gcd-source-8180/inputs/linux/lib/math/gcd.c
+            /validation/linux-gcd-source-8180/inputs/original/generate_hia_selfhost.py
+            /validation/linux-gcd-source-8180/inputs/original/hia-link-views-toolchain-lock.json
+            /validation/linux-gcd-source-8180/inputs/original/hia_link_scalar_overlay.py
+            /validation/linux-gcd-source-8180/inputs/original/hia_link_views_overlay.py
+            /validation/linux-gcd-source-8180/inputs/original/hia_selfhost_effects.py
+            /validation/linux-gcd-source-8180/inputs/original/hia_selfhost_exports.py
+            /validation/linux-gcd-source-8180/inputs/original/hia_selfhost_names.py
+            /validation/linux-gcd-source-8180/inputs/original/link-views-bootstrap-report.json
+            /validation/linux-gcd-source-8180/inputs/syntax/linux_int_sqrt.hepta.in
+            /validation/linux-gcd-source-8180/inputs/syntax/linux_sw_hweight.hepta.in
+            /validation/linux-gcd-source-8180/manifest.json
+            /validation/linux-gcd-source-8180/source-inputs.json
+            /validation/linux-gcd-source-8180/source-relation.json
+            /validation/linux-int-pow-compile-source-8180/independent-source-review.json
+            /validation/linux-int-pow-compile-source-8180/inputs/history/check_linux_int_pow_objects.unbound.py.in
+            /validation/linux-int-pow-compile-source-8180/inputs/original/check_linux_sw_hweight_objects.py.in
+            /validation/linux-int-pow-source-8180/delivery-manifest.json
+            /validation/linux-int-pow-source-8180/expected-metadata.hex
+            /validation/linux-int-pow-source-8180/fixed-inputs.json
+            /validation/linux-int-pow-source-8180/independent-source-review.json
+            /validation/linux-int-pow-source-8180/inputs/linux/arch/x86/include/uapi/asm/bitsperlong.h
+            /validation/linux-int-pow-source-8180/inputs/linux/include/asm-generic/int-ll64.h
+            /validation/linux-int-pow-source-8180/inputs/linux/include/linux/math.h
+            /validation/linux-int-pow-source-8180/inputs/linux/include/linux/types.h
+            /validation/linux-int-pow-source-8180/inputs/linux/include/uapi/asm-generic/int-ll64.h
+            /validation/linux-int-pow-source-8180/inputs/linux/include/uapi/asm-generic/types.h
+            /validation/linux-int-pow-source-8180/inputs/linux/include/uapi/linux/types.h
+            /validation/linux-int-pow-source-8180/inputs/linux/lib/math/int_pow.c
+            /validation/linux-int-pow-source-8180/inputs/original/generate_hia_selfhost.py
+            /validation/linux-int-pow-source-8180/inputs/original/hia-link-views-toolchain-lock.json
+            /validation/linux-int-pow-source-8180/inputs/original/hia_link_scalar_overlay.py
+            /validation/linux-int-pow-source-8180/inputs/original/hia_link_views_overlay.py
+            /validation/linux-int-pow-source-8180/inputs/original/hia_selfhost_effects.py
+            /validation/linux-int-pow-source-8180/inputs/original/hia_selfhost_exports.py
+            /validation/linux-int-pow-source-8180/inputs/original/hia_selfhost_names.py
+            /validation/linux-int-pow-source-8180/inputs/original/link-views-bootstrap-report.json
+            /validation/linux-int-pow-source-8180/smt/counterexamples.smt2
+            /validation/linux-int-pow-source-8180/smt/plan.json
+            /validation/linux-int-pow-source-8180/validation-plan.json
+            /validation/linux-int-sqrt-compile-bound-8180/independent-review.json
+            /validation/linux-int-sqrt-compile-source-8180/independent-source-review.json
+            /validation/linux-int-sqrt-compile-source-8180/inputs/original/check_linux_sw_hweight_objects.py.in
+            /validation/linux-int-sqrt-source-8180/delivery-manifest.json
+            /validation/linux-int-sqrt-source-8180/expected-metadata.hex
+            /validation/linux-int-sqrt-source-8180/fixed-inputs.json
+            /validation/linux-int-sqrt-source-8180/independent-source-review.json
+            /validation/linux-int-sqrt-source-8180/inputs/linux/arch/x86/include/asm/bitops.h
+            /validation/linux-int-sqrt-source-8180/inputs/linux/arch/x86/include/uapi/asm/bitsperlong.h
+            /validation/linux-int-sqrt-source-8180/inputs/linux/include/asm-generic/bitops/__fls.h
+            /validation/linux-int-sqrt-source-8180/inputs/linux/include/linux/bitops.h
+            /validation/linux-int-sqrt-source-8180/inputs/linux/include/linux/math.h
+            /validation/linux-int-sqrt-source-8180/inputs/linux/lib/math/int_sqrt.c
+            /validation/linux-int-sqrt-source-8180/inputs/original/generate_hia_selfhost.py
+            /validation/linux-int-sqrt-source-8180/inputs/original/hia-link-views-toolchain-lock.json
+            /validation/linux-int-sqrt-source-8180/inputs/original/hia_link_scalar_overlay.py
+            /validation/linux-int-sqrt-source-8180/inputs/original/hia_link_views_overlay.py
+            /validation/linux-int-sqrt-source-8180/inputs/original/hia_selfhost_effects.py
+            /validation/linux-int-sqrt-source-8180/inputs/original/hia_selfhost_exports.py
+            /validation/linux-int-sqrt-source-8180/inputs/original/hia_selfhost_names.py
+            /validation/linux-int-sqrt-source-8180/inputs/original/link-views-bootstrap-report.json
+            /validation/linux-int-sqrt-source-8180/smt/counterexamples.smt2
+            /validation/linux-int-sqrt-source-8180/smt/plan.json
+            /validation/linux-int-sqrt-source-8180/validation-plan.json
+            /validation/linux-scalar-math-integrated-ci-source-8180/inputs/original/check_linux_sw_hweight_integrated_ci.py.txt
+            /validation/linux-scalar-math-native-source-8180/delivery-manifest.json
+            /validation/linux-scalar-math-native-source-8180/independent-source-review.json
+            /validation/linux-scalar-math-native-source-8180/source-relation.json
+            /validation/linux-sw-hweight-compile-source-8180/independent-source-review.json
+      - name: Require the exact clean tracked source commit
+        run: |
+          set -euo pipefail
+          test "$EXECUTION_GATE" = REVIEWED_SCALAR_MATH_ORIGINAL58C_SMT_NATIVE_MATRIX_ONCE
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --exit-code --
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --cached --exit-code --
+          test -z "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" status --porcelain --untracked-files=no)"
+
+      - name: Observe the toolchain and run the one fixed integrated validation
+        run: |
+          set -euo pipefail
+          test "$EXECUTION_GATE" = REVIEWED_SCALAR_MATH_ORIGINAL58C_SMT_NATIVE_MATRIX_ONCE
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          export EXPECTED_ENTRY_GIT_BLOB="$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD:tools/check_linux_scalar_math_integrated_ci.py)"
+          export EXPECTED_WORKFLOW_GIT_BLOB="$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD:.github/workflows/linux-scalar-math-integrated.yml)"
+          /usr/bin/python3 -I -S -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import sys
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          path = root / "tools/check_linux_scalar_math_integrated_ci.py"
+          if path.is_symlink() or not path.is_file():
+              raise SystemExit("regular exact HEAD collector source required")
+          raw = path.read_bytes()
+          observed = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+          if observed != os.environ["EXPECTED_ENTRY_GIT_BLOB"]:
+              raise SystemExit("collector differs from its exact HEAD Git blob")
+          output = Path(os.environ["RUNNER_TEMP"]) / ("heptakernel-scalar-math-integrated-" + os.environ["MATH_MODULE"])
+          sys.argv = [str(path), "--module", os.environ["MATH_MODULE"], "--output", str(output)]
+          namespace = {"__name__": "__main__", "__file__": str(path), "__package__": None}
+          exec(compile(raw, str(path), "exec", dont_inherit=True), namespace)
+          PY
+
+      - name: Recheck exact tracked source after the attempt
+        if: always()
+        run: |
+          set -euo pipefail
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --exit-code --
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --cached --exit-code --
+          test -z "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" status --porcelain --untracked-files=no)"
+
+      - name: Preserve complete raw results, all nested archives and any original failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-scalar-math-integrated-${{ matrix.module }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/heptakernel-scalar-math-integrated-${{ matrix.module }}/
+            ${{ runner.temp }}/heptakernel-scalar-math-integrated-environment/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
