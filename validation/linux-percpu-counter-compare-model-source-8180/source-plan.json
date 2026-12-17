@@ -1,0 +1,406 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-compare-campaign-source-plan.v1",
+  "status": "UNEXECUTED_RECIPE_AND_RECEIPT_DERIVATION",
+  "candidate": {
+    "path": "tools/check_linux_percpu_counter_compare_source.py",
+    "bytes": 64084,
+    "sha256": "f042df5304c709c413c97b404e33b21e15ff428b9c54cd1bb17006c47f1d41b8",
+    "git_blob": "041c1b1e5fc370d2d3848a24a3bf88fed916edcb",
+    "full_remote_byte_readback": true
+  },
+  "exact_source": {
+    "bytes": 9517,
+    "sha256": "2ea59eeec2f2ab22a792083a33bfacd2321bcd59b9f120c103b84dc4674b81e5",
+    "git_blob": "98ed4ffda574db32ef7db56fb673da158de340f7"
+  },
+  "original_core": {
+    "path": "validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py",
+    "bytes": 44786,
+    "sha256": "df2cdf6458506121611255a6daba778ed9133f6cd042e26bc4b9ea1f42f4620b",
+    "git_blob": "17640f77dd5ccaeb1a67042ca2006145cf1b286d"
+  },
+  "public_exports": [
+    {
+      "name": "native_linux_percpu_counter_compare_plan_snapshot",
+      "input_bytes": 32,
+      "output_bytes": 16,
+      "read_word_order": [
+        0,
+        8,
+        16,
+        24
+      ],
+      "write_word_order": [
+        0,
+        8
+      ],
+      "result_statuses": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "native_linux_percpu_counter_compare_exact_snapshot",
+      "input_bytes": 16,
+      "output_bytes": 8,
+      "read_word_order": [
+        0,
+        8
+      ],
+      "write_word_order": [
+        0
+      ],
+      "result_statuses": [
+        0,
+        1
+      ]
+    }
+  ],
+  "original_source_structure": {
+    "functions": 4,
+    "blocks": 27,
+    "typed_statements": 93,
+    "unit_statements": 1,
+    "terminators": 27,
+    "statements": 121,
+    "internal_call_sites": 9,
+    "imports": 0,
+    "exports": 2
+  },
+  "independent_integer_relation": {
+    "signed_count_and_rhs": "Interpret complete64-bit words as mathematical signed integers, without the HIA xor ordering transform.",
+    "product": "((batch_bits mod2^32)*(cpu_bits mod2^32)) mod2^32; both upper32 halves ignored numerically but all32 input bytes are read.",
+    "signed_difference": "signed64((count_signed-rhs_signed) mod2^64)",
+    "magnitude": "S64_MIN remains S64_MIN; otherwise Python abs(signed_difference).",
+    "strict_fast": "magnitude > unsigned32_product. Equality, zero difference and S64_MIN difference request route1.",
+    "fast_output": "(0, signed_comparison mod2^64); fast never establishes equality.",
+    "fallback_output": "(1,0). Zero is a placeholder, not equality or a live precise total.",
+    "exact": "((count_signed>rhs_signed)-(count_signed<rhs_signed)) mod2^64",
+    "defined_original_C_arithmetic_domain": "-2^63 < count_signed-rhs_signed < 2^63. No original target equivalence is claimed outside or inside this domain without actual C/toolchain evidence.",
+    "mandatory_caller_obligation": "SMP route1 must call the real raw percpu_counter_sum and then exact with the preserved rhs. This campaign does neither live capture nor caller authentication.",
+    "UP": "Direct exact signed comparison; batch/CPU count are ignored by the original UP caller.",
+    "C_abs_MIN_target_equivalence": "OPEN",
+    "C_signed_overflow_target_equivalence": "OPEN"
+  },
+  "phases": [
+    {
+      "phase": "plan-signed-pairs",
+      "cardinality_expression": "15*15",
+      "source_cardinality": 225,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "exact-signed-pairs",
+      "cardinality_expression": "15*15",
+      "source_cardinality": 225,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "plan-strict-threshold",
+      "cardinality_expression": "12*3*2*3",
+      "source_cardinality": 216,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "plan-wrapped-difference-minimum-and-C-open",
+      "cardinality_expression": "12*3",
+      "source_cardinality": 36,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "plan-unsigned32-product",
+      "cardinality_expression": "8*8",
+      "source_cardinality": 64,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "plan-ignored-upper32-batch-and-cpus",
+      "cardinality_expression": "6*6*4",
+      "source_cardinality": 144,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "plan-walking-input-bits",
+      "cardinality_expression": "4*64*2",
+      "source_cardinality": 512,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "exact-walking-input-bits",
+      "cardinality_expression": "2*64*2",
+      "source_cardinality": 256,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "exact-same-low32-full-high32-significance",
+      "cardinality_expression": "6*6*2",
+      "source_cardinality": 72,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "exact-signed-width-neighbors",
+      "cardinality_expression": "5*5*2",
+      "source_cardinality": 50,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "plan-complete-output",
+      "cardinality_expression": "4*4",
+      "source_cardinality": 16,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "exact-complete-output",
+      "cardinality_expression": "3*4",
+      "source_cardinality": 12,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "plan-mixed-full-width",
+      "cardinality_expression": "128",
+      "source_cardinality": 128,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "exact-mixed-full-width",
+      "cardinality_expression": "128",
+      "source_cardinality": 128,
+      "shape": "success-shaped"
+    },
+    {
+      "phase": "plan-shape-input",
+      "cardinality_expression": "34+3-1",
+      "source_cardinality": 36,
+      "shape": "shape-refusal"
+    },
+    {
+      "phase": "plan-shape-output",
+      "cardinality_expression": "18+2-1",
+      "source_cardinality": 19,
+      "shape": "shape-refusal"
+    },
+    {
+      "phase": "plan-paired-shape-cases",
+      "cardinality_expression": "6",
+      "source_cardinality": 6,
+      "shape": "shape-refusal"
+    },
+    {
+      "phase": "plan-shape-before-compare-arithmetic",
+      "cardinality_expression": "4*3",
+      "source_cardinality": 12,
+      "shape": "shape-refusal"
+    },
+    {
+      "phase": "exact-shape-input",
+      "cardinality_expression": "18+3-1",
+      "source_cardinality": 20,
+      "shape": "shape-refusal"
+    },
+    {
+      "phase": "exact-shape-output",
+      "cardinality_expression": "10+3-1",
+      "source_cardinality": 12,
+      "shape": "shape-refusal"
+    },
+    {
+      "phase": "exact-paired-shape-cases",
+      "cardinality_expression": "6",
+      "source_cardinality": 6,
+      "shape": "shape-refusal"
+    },
+    {
+      "phase": "exact-shape-before-compare-arithmetic",
+      "cardinality_expression": "4*3",
+      "source_cardinality": 12,
+      "shape": "shape-refusal"
+    }
+  ],
+  "planned_counts_not_observed": {
+    "ordinary": 2207,
+    "plan_ordinary": 1414,
+    "exact_ordinary": 793,
+    "success_shapes": 2084,
+    "plan_success_shapes": 1341,
+    "exact_success_shapes": 743,
+    "shape_refusals": 123,
+    "plan_shape_refusals": 73,
+    "exact_shape_refusals": 50,
+    "preentry_alias_attempts": 6,
+    "total_attempts": 2213,
+    "total_trace_rows": 2213,
+    "total_attempt_ledger_rows": 4426,
+    "success_byte_reads": 54800,
+    "success_byte_writes": 27400
+  },
+  "alias_contract": {
+    "variants_per_export": [
+      "same-start",
+      "one-byte-tail",
+      "one-byte-head"
+    ],
+    "allocation_bytes": 256,
+    "before_entry_no_HIA_steps_or_access": true,
+    "original_disjoint_view_contract_unchanged": true,
+    "source_status1_is_not_alias_refusal": true
+  },
+  "access_receipts": {
+    "guard_bytes_each_side": 32,
+    "input_and_output_distinct_bytearrays": true,
+    "complete_before_and_after_allocation_hex": true,
+    "all_input_captured_before_writes": true,
+    "wrong_shape_byte_loads": 0,
+    "wrong_shape_byte_stores": 0,
+    "original_access_event_bytes": "kind:label:absolute_position:value\\n encoded ASCII",
+    "original_access_event_unmodified": true
+  },
+  "tick_algebra": {
+    "original": "one tick per function entry, block entry, typed/unit body operation and terminator",
+    "read_word": {
+      "function_entries": 1,
+      "block_entries": 19,
+      "operation_count": 100,
+      "steps": 139
+    },
+    "write_word": {
+      "function_entries": 1,
+      "block_entries": 19,
+      "operation_count": 92,
+      "steps": 131
+    },
+    "shape": {
+      "function_entries": 1,
+      "block_entries": 2,
+      "operation_count": 8,
+      "steps": 13
+    },
+    "plan": {
+      "N": "1 iff wrapped signed difference is negative",
+      "F": "1 iff strict fast guard is true",
+      "function_entries": 7,
+      "block_entries": "120+F",
+      "operation_count": "617+2*N+4*F",
+      "steps": "864+2*N+6*F",
+      "maximum": 872
+    },
+    "exact": {
+      "Q": "1 iff signed count<=rhs",
+      "function_entries": 4,
+      "block_entries": "61+Q",
+      "operation_count": "311+Q",
+      "steps": "437+3*Q",
+      "greater": 437,
+      "lesser_or_equal": 440
+    },
+    "alias": {
+      "steps": 0,
+      "source_entries": 0,
+      "source_returns": 0
+    },
+    "public_function_entries_per_ordinary_case": 1,
+    "maximum_depth": 2,
+    "receipt_fields_checked": [
+      "function_entries",
+      "block_entries",
+      "branch_counts",
+      "operation_counts",
+      "steps",
+      "maximum_call_depth",
+      "buffer_byte_reads",
+      "buffer_byte_writes",
+      "written_positions",
+      "access_event_sha256",
+      "loans_created",
+      "loans_ended"
+    ]
+  },
+  "unchanged_limits": {
+    "MAX_CASES": 3000,
+    "MAX_STEPS_per_original_call": 2000000,
+    "MAX_DEPTH": 32,
+    "MAX_SOURCE_BYTES": 1048576,
+    "MAX_FUNCTIONS": 128,
+    "MAX_BLOCKS": 1536,
+    "MAX_STATEMENTS": 8192,
+    "MAX_RAW_TRACE_BYTES": 67108864,
+    "MAX_SAVED_LINE_BYTES": 65536
+  },
+  "conservative_static_budget": {
+    "no_recipe_or_oracle_executed": true,
+    "maximum_input_payload": 256,
+    "maximum_output_payload": 64,
+    "ordinary_row_budget_bytes": 24576,
+    "alias_row_budget_bytes": 4096,
+    "conservative_all_rows_uniform_bytes": 54386688,
+    "unchanged_raw_trace_byte_cap": 67108864,
+    "maximum_original_steps_per_case": 872,
+    "conservative_whole_ordinary_steps": 1497871,
+    "bounds_basis": [
+      "All case names/phase/export labels are ASCII and below256 characters; full words use at most20 decimal digits.",
+      "Before+after raw-allocation/payload/guard hex fields are at most3584 characters at input256/output64, plus at most2048 allocation metadata characters.",
+      "The explicit fixed receipt contains fewer than64 leaf key/value items, keys below80 characters, bounded numeric/hash/position-array values; a conservative12288-character allowance covers receipt containers.",
+      "Remaining fixed row keys, labels and bounded expected-output/access fields fit within3072 characters. Combined ordinary allowance20992 is below24576.",
+      "Alias roots use256 original bytes and zero-access receipts;4096 covers the fixed record.",
+      "Use the uniform24576 bound for all2213 rows, not a replacement for the runtime65536-row or64MiB-stream gates."
+    ]
+  },
+  "future_complete_output_count": 30,
+  "future_output_paths": [
+    "inputs/src/linux_percpu_counter_compare.hepta",
+    "inputs/compatibility/linux-percpu-counter-compare-abi.json",
+    "inputs/compatibility/linux-percpu-counter-compare-config-map.json",
+    "inputs/compatibility/linux-percpu-counter-compare-source-relation.json",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/linux/include/linux/percpu_counter.h",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/linux/lib/percpu_counter.c",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/linux/include/linux/math.h",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/linux/Makefile",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/linux/include/linux/cpumask.h",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/heptakernel/src/linux_percpu_counter_read.hepta",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/heptakernel/src/linux_percpu_counter_sum.hepta",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/heptakernel/compatibility/linux-percpu-counter-sum-abi.json",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/heptakernel/src/linux_percpu_counter_add_batch.hepta",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/heptakernel/compatibility/hia-link-views-toolchain-lock.json",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/heptakernel/tools/hia_link_views_overlay.py",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/heptakernel/tools/hia_link_scalar_overlay.py",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/hepta/tools/hia_selfhost_effects.py",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/inputs/hepta/tools/generate_hia_selfhost.py",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/repository-source-inventory.json",
+    "inputs/docs/linux-percpu-counter-compare.md",
+    "inputs/validation/linux-percpu-counter-compare-source-8180/delivery-manifest.json",
+    "inputs/validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py",
+    "inputs/validation/linux-percpu-counter-compare-source-review-8180/independent-review.json",
+    "inputs/tools/check_linux_percpu_counter_read_source.py",
+    "inputs/tools/check_linux_percpu_counter_compare_source.py",
+    "case-inventory.json",
+    "cases.jsonl.gz",
+    "attempt-ledger.jsonl",
+    "trace-record-index.json",
+    "report.json"
+  ],
+  "future_report_schema": "heptakernel.linux-percpu-counter-compare-source-model.v1",
+  "future_report_status": "SOURCE_MODEL_NUMERIC_PASS",
+  "actual_case_inventory": null,
+  "actual_report": null,
+  "actual_trace": null,
+  "actual_counts": null,
+  "source_only_execution": {
+    "Python_AST": 0,
+    "YAML_parse": 0,
+    "fixture_enumerations": 0,
+    "oracle_executions": 0,
+    "HIA_parser_calls": 0,
+    "HIA_source_model_calls": 0,
+    "driver_calls": 0,
+    "author_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_subject_entries": 0,
+    "native_libraries_loaded": 0,
+    "provider_entries": 0,
+    "guest_entries": 0,
+    "CI_runs": 0,
+    "ref_changes": 0
+  },
+  "runtime_activation": false,
+  "full_linux_acceptance": "HOLD"
+}
