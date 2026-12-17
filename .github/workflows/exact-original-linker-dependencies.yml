@@ -73,11 +73,11 @@ jobs:
           hepta_audit_root="$RUNNER_TEMP/exact-original-linker-dependencies-01"
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
           test "$GITHUB_REF" = 'refs/heads/codex/hia-shared-vm-8180'
-          git rev-parse HEAD > "$hepta_audit_root/source-head.before"
-          git status --porcelain --untracked-files=all > "$hepta_audit_root/source-status.before"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD > "$hepta_audit_root/source-head.before"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" status --porcelain --untracked-files=all > "$hepta_audit_root/source-status.before"
           test "$(cat "$hepta_audit_root/source-head.before")" = "$GITHUB_SHA"
           test ! -s "$hepta_audit_root/source-status.before"
-          git show "$GITHUB_SHA:tools/check_exact_original_linker_dependencies.py" > "$hepta_audit_root/verified-checker.py"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" show "$GITHUB_SHA:tools/check_exact_original_linker_dependencies.py" > "$hepta_audit_root/verified-checker.py"
           cmp "$hepta_audit_root/verified-checker.py" tools/check_exact_original_linker_dependencies.py
           chmod 600 "$hepta_audit_root/verified-checker.py"
           /usr/bin/python3 -I -S -B - <<'PY'
@@ -159,8 +159,8 @@ jobs:
           hepta_checker_status=$?
           set -e
           printf '%s\n' "$hepta_checker_status" > "$hepta_audit_root/checker.exit"
-          git rev-parse HEAD > "$hepta_audit_root/source-head.after"
-          git status --porcelain --untracked-files=all > "$hepta_audit_root/source-status.after"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD > "$hepta_audit_root/source-head.after"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" status --porcelain --untracked-files=all > "$hepta_audit_root/source-status.after"
           test "$(cat "$hepta_audit_root/source-head.after")" = "$GITHUB_SHA"
           test ! -s "$hepta_audit_root/source-status.after"
           cmp "$hepta_audit_root/source-head.before" "$hepta_audit_root/source-head.after"
