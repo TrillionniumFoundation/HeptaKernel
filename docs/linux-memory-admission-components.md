@@ -1,5 +1,31 @@
 # Memory admission integration
 
+## VM accounting transaction and original compiler gate
+
+The new HIA accounting adapter and its VM coordinator are now fixed as source
+inputs for an unchanged original-e8f double-compilation workflow.
+The adapter stages a mapped-page projection in private scratch, then admits
+commit only after the original global epoch advances. It checks the ready bit,
+source/target epochs, official extension header, old counters and prospective
+counters before any official write. Successful commit consumes the ready bit;
+an early, failed-publication or repeated commit refuses without official writes.
+The outer HKVMC002/HKVMR002 version remains 2; accounting uses a separate
+HKMMAC03 extension with an eight-page initial projection, including both fixed
+copy pages. PROT_NONE pages remain occupied mapped pages.
+
+[The source contract](../validation/vm-stat-account-runtime-integration-8180/transaction-contract.json),
+[typed ABI expectations](../validation/vm-stat-account-runtime-integration-8180/authored-abi.json)
+and [compile observer review](../validation/vm-stat-account-runtime-integration-8180/compile-independent-review.json)
+record the exact source boundaries. The original compiler, original pure object
+observers, per-call 120-second limit and 65,536-byte boot-stack limit are retained.
+Actual new objects and behavior results are pending.
+
+The current VM source has an unresolved stack finding: its known frame-to-anon
+chain predicts a 71,440-byte requirement. This is a source-derived lower bound,
+not a measured stack pass. Further outlining is in progress. The original
+five-root/98-object result does not qualify the new 13-root graph, and full
+Linux acceptance remains HOLD.
+
 This guide distinguishes the retained active runtime at
 `255dbe3992576596bbbf57732f1fc01cb13714db`, inactive HIA migration sources and
 their separately qualified component results. The [full-target audit](../validation/full-target-blockers-8180-20261216/audit.json)
