@@ -71,6 +71,8 @@ The [source model](mm-policy-source-model.md) has 575 snapshot and 1,478 payload
 
 ## Shared-VM and initial-task migration components
 
+**Original graph and READ compilation results retained.** Original98 graph CI [50078267297](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50078267297) and READ original-compiler CI [50072152146](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50072152146) completed successfully. The complete original logs, three API records per run and respectively six/five unmodified log exports are preserved under `validation/combined-outline-original98-link-ci-50078267297/` and `validation/linux-percpu-counter-read-original-compile-ci-50072152146/`. Root read back every retained raw byte and all253/92 export parts. The graph reports one original static link of98 objects,109 exports,93 imports and130 CALL relocations; READ reports two identical5,000-byte outputs from the original58c compiler. The25,671,912-byte graph ZIP and43,031,804-byte READ ZIP still require complete artifact readback. Their original image/object reports remain observations until that readback and independent byte review; the11 stack bindings remain unset and full Linux acceptance remains HOLD.
+
 
 [COMPARE saved-data CI](linux-percpu-counter-compare-saved-review-ci.md) now has [root qualification](../validation/linux-percpu-counter-compare-saved-review-ci-8180/root-source-review.json) and exact active aliases. All 43 runtime inputs were read in full; the prospective 50-member layout preserves original receipts and both child outputs under unchanged limits. This is a new saved-data attempt, with no new HIA model call. The resulting numerical report and complete original archive must still be recovered and reviewed.
 
