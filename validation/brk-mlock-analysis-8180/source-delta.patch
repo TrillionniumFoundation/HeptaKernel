@@ -1,0 +1,164 @@
+--- check_disk_init_brk_data_analysis.py
++++ check_disk_init_brk_mlock_analysis.py
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+-"""Derive a fixed 94-object analysis graph and invoke the original linker once.
++"""Derive a fixed 96-object analysis graph and invoke the original linker once.
+ 
+ The completed original compiler outputs are inputs. No compiler, native
+ prelink, provider, subject, library loader, assembler or guest is invoked.
+@@ -18,14 +18,18 @@
+ import sys
+ import time
+ 
+-BASE_GRAPH_SHA = 'b636ec090cb009d9941ba49a98d6c35f820a2240c268c480f9a4df4ace472307'
+-COMPILE_REPORT_SHA = 'f255aef3d387f585739d8f28b190189eaf54ba8fc678b7d308b8190b0a8d89f2'
++BASE_GRAPH_SHA = '22164a8242cddebe7f08091b8a33baa3b7ef4be4e065fbf1ef05318c083e001e'
++COMPILE_REPORT_SHA = '48b984f104a7e90d94cee812db79401039d1c1783b226df808f229b9066cad1a'
++EXPAND_COMPILE_REPORT_SHA = '4ffe3b0de4d0e71cb49e16fe19abb0536d175079684dd2279d0590927cbb9ed1'
++COMPILE_REVIEW_SHA = '2461a8929f1d84484b7ee80e366913b442da25006f84a315b86560a32bd43152'
++EXPAND_COMPILE_REVIEW_SHA = 'abc644d344a72c5def9d29d01070ac048540e9deb99ef7473e15b7cd56789b6e'
+ GRAPH_READER_SHA = '20154e4d7fae1145cba643c66841f4fd75204919fcec68c9d61288046893cb8f'
+ SCALAR_SHA = 'a2f723e13d85bb2bcde1e259cfce0cbbaa7e81c785eae24c1e6f73b0e6ee02c7'
+ LINKER_SHA = 'd2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b'
+ OBJECTS = {
+-    'ordinary': ('brk-data-admission', 'f510f2d8ed178d6db558b81978ab4fe75214a1a9d39960770dd2321d0b34ce6e'),
+-    'vm': ('brk-data-vm-frame', 'f6124583c55993980f06744b13f382e8e4987b0e385a3f823078c895771874d1'),
++    'ordinary': ('brk-mlock-admission', 'f645f97e4f638f28b97850677a617f221d1d8f63d18e2bd9c198df7f75f964f5'),
++    'vm': ('brk-mlock-vm-frame', '8bbc2f917f312fef2f0b6dc530cefff9718c7af98e3a372618bb1ba5ad1ba03d'),
++    'expand': ('linux-may-expand-vm', 'd1ef03e5f925686697f945dba7c396bb587017a5773c988a47014c81a48e3fb4'),
+ }
+ 
+ 
+@@ -200,7 +204,7 @@
+     need(not output.exists(), 'new output directory required')
+     output.mkdir(parents=True)
+     inputs, snapshots = {}, {}
+-    report = {'schema': 'heptakernel.brk-data-analysis-graph.v1', 'status': 'STARTED', 'commands': [],
++    report = {'schema': 'heptakernel.brk-mlock-analysis-graph.v1', 'status': 'STARTED', 'commands': [],
+               'compiler_calls': 0, 'subject_entries': 0, 'provider_entries': 0,
+               'native_prelink_entries': 0, 'native_libraries_loaded': 0, 'guest_executions': 0,
+               'assembly_object_included': False, 'whole_assembly_callsite_binding': False,
+@@ -217,49 +221,77 @@
+             save(path, raw)
+             snapshots[str(path)] = raw
+         adapter_raw = take(Path(__file__).resolve())
+-        graph_raw = take(base / 'shared-frame-candidate-graph-01/report.json', BASE_GRAPH_SHA)
+-        compilation_raw = take(base / 'brk-data-original-compile-01/report.json', COMPILE_REPORT_SHA)
++        graph_raw = take(base / 'brk-data-analysis-01/report.json', BASE_GRAPH_SHA)
++        compilation_raw = take(base / 'brk-mlock-original-compile-01/report.json', COMPILE_REPORT_SHA)
++        expand_raw = take(base / 'vm-expand-original-compile-01/report.json', EXPAND_COMPILE_REPORT_SHA)
++        compile_review_raw = take(base / 'brk-mlock-compile-evidence-work/review-01/review.json', COMPILE_REVIEW_SHA)
++        expand_review_raw = take(base / 'vm-expand-compile-seal/independent-review.json', EXPAND_COMPILE_REVIEW_SHA)
+         reader_raw = take(base / 'shared-frame-graph-work/tools/check_disk_init_shared_frame_graph.py', GRAPH_READER_SHA)
+         scalar_raw = take(base / 'restored-frame-toolchains-49924428696/retained/ext2-syscall-vm-views-compiler/inputs/tests/hia_link_scalar_support.py', SCALAR_SHA)
+         linker = Path('/usr/bin/x86_64-linux-gnu-ld.bfd')
+         linker_raw = take(linker, LINKER_SHA)
+         graph, compilation = json.loads(graph_raw), json.loads(compilation_raw)
+-        need(graph['status'] == 'PASS' and graph['candidate_object_count'] == 93
+-             and graph['unique_exports'] == 102 and graph['import_record_count'] == 93
++        need(graph['status'] == 'PASS' and graph['candidate_object_count'] == 94
++             and graph['unique_exports'] == 104 and graph['import_record_count'] == 93
+              and graph['actual_external_CALL_relocations'] == 130, 'fixed prior graph result')
+         need(compilation['status'] == 'PASS' and compilation['actual_original_compiler_calls'] == 4
+              and compilation['scope']['subject_entries'] == compilation['scope']['linker_calls'] == 0,
+              'fixed actual original compiler receipt')
++        expand = json.loads(expand_raw)
++        compile_review, expand_review = json.loads(compile_review_raw), json.loads(expand_review_raw)
++        need(expand['status'] == 'PASS' and expand['actual_original_compiler_calls'] == 2
++             and expand['complete_outputs_identical'] is True
++             and expand['scope']['subject_entries'] == expand['scope']['linker_calls'] == 0,
++             'fixed actual original may_expand_vm compiler receipt')
++        need(compile_review['status'] == 'PASS' and compile_review['blocking_findings'] == []
++             and compile_review['original_report'] == identity(compilation_raw)
++             and compile_review['confirmed_original_compiler_invocations'] == 4,
++             'fixed independent original mlock object review')
++        need(expand_review['status'] == 'STATIC_SOURCE_AND_ORIGINAL_OBJECT_REVIEW_PASS'
++             and expand_review['blocking_findings'] == []
++             and expand_review['original_report'] == identity(expand_raw)
++             and expand_review['original_compiler_invocations'] == 2,
++             'fixed independent original may_expand_vm object review')
+         readers = pure_readers(reader_raw, scalar_raw)
+         elf, object_record, signature = readers['elf'], readers['object_record'], readers['signature']
+         objects, retired = [], []
+         for old in graph['candidate_objects']:
+-            path = base / 'shared-frame-candidate-graph-01/objects' / (old['label'] + '.o')
++            path = base / 'brk-data-analysis-01/objects' / (old['label'] + '.o')
+             raw = take(path, old['identity']['sha256'])
+-            row = object_record(raw, elf, old['label'], 'retained-from-exact-93-object-graph', path)
++            row = object_record(raw, elf, old['label'], 'retained-from-exact-94-object-graph', path)
+             for key in ('identity', 'text', 'exports', 'metadata'):
+                 need(row[key] == old[key], 'original graph object differs: ' + key)
+-            if row['label'] == 'shared-vm-frame':
++            if row['label'] == 'brk-data-vm-frame':
+                 retired.append(row)
+                 snapshot(output / 'inputs/retired-vm-object.o', raw)
+             else:
+                 objects.append((row, output / 'objects' / (row['label'] + '.o'), raw))
+-        need(len(retired) == 1 and len(objects) == 92, 'one VM replacement and 92 preserved objects')
++        need(len(retired) == 1 and len(objects) == 93, 'one VM replacement and 93 preserved objects')
+         for profile in ('vm', 'ordinary'):
+             label, digest = OBJECTS[profile]
+-            path = base / 'brk-data-original-compile-01' / profile / 'original.o'
++            path = base / 'brk-mlock-original-compile-01' / profile / 'original.o'
+             raw = take(path, digest)
+-            need(identity(raw) == compilation['profiles'][profile]['object'], 'compiled object binding')
+-            row = object_record(raw, elf, label, 'original-brk-data-compiler-output', path)
++            need(identity(raw) == compilation['profiles'][profile]['object']
++                 == compile_review['independently_checked_objects'][profile]['object']
++                 and compilation['profiles'][profile]['complete_outputs_identical'] is True,
++                 'compiled object and independent review binding')
++            row = object_record(raw, elf, label, 'original-brk-mlock-compiler-output', path)
+             objects.append((row, output / 'objects' / (label + '.o'), raw))
+-        need(len(objects) == 94, 'candidate object count')
++        label, digest = OBJECTS['expand']
++        path = base / 'vm-expand-original-compile-01/original.o'
++        raw = take(path, digest)
++        need(identity(raw) == expand['object'] == expand_review['object'],
++             'compiled may_expand_vm object and independent review binding')
++        row = object_record(raw, elf, label, 'original-may-expand-vm-compiler-output', path)
++        objects.append((row, output / 'objects' / (label + '.o'), raw))
++        need(len(objects) == 96, 'candidate object count')
+         definitions = {}
+         for row, path, raw in objects:
+             save(path, raw)
+             for name in row['exports']:
+                 need(name not in definitions, 'duplicate exported symbol: ' + name)
+                 definitions[name] = row
+-        need(len(definitions) == 104, 'unique export count')
++        need(len(definitions) == 107, 'unique export count')
+         imports, calls = [], []
+         for row, _, _ in objects:
+             for name, imported in row['metadata']['imports'].items():
+@@ -282,13 +314,19 @@
+                                 'signature': imported, 'binding': binding, 'CALL_relocations': rels})
+             calls += [{'caller': row['label'], **r} for r in row['metadata']['relocations']]
+         need(len(imports) == 93 and len(calls) == 130, 'complete import and external CALL inventory')
+-        report.update(candidate_object_count=94, retained_prior_objects=92, unique_exports=104,
++        report.update(candidate_object_count=96, retained_prior_objects=93, unique_exports=107,
+                       import_record_count=93, actual_external_CALL_relocations=130,
+                       candidate_objects=[row for row, _, _ in objects], retired_objects=retired,
+                       import_bindings=imports, undefined_imports=[], duplicate_exports=[],
+                       terminal_byte_bindings=graph['terminal_byte_bindings'],
+-                      graph_parent=identity(graph_raw), compiler_receipt=identity(compilation_raw))
++                      graph_parent=identity(graph_raw), compiler_receipt=identity(compilation_raw),
++                      may_expand_vm_compiler_receipt=identity(expand_raw),
++                      independent_compiler_reviews={'mlock': identity(compile_review_raw),
++                                                    'may_expand_vm': identity(expand_review_raw)})
+         for name, raw in [('base-graph-report.json', graph_raw), ('original-compile-report.json', compilation_raw),
++                          ('may-expand-vm-compile-report.json', expand_raw),
++                          ('mlock-compile-independent-review.json', compile_review_raw),
++                          ('may-expand-vm-compile-independent-review.json', expand_review_raw),
+                           ('graph-reader.py', reader_raw), ('scalar-reader.py', scalar_raw),
+                           ('linker', linker_raw), ('adapter.py', adapter_raw)]:
+             snapshot(output / 'inputs' / name, raw)
+@@ -312,7 +350,7 @@
+                       artifacts=inventory(output), status='PASS')
+         need(inventory(output) == report['artifacts'], 'final output inventory changed')
+         save(output / 'report.json', serialize(report))
+-        print(json.dumps({'status': 'PASS', 'objects': 94, 'exports': 104, 'imports': 93, 'CALLs': 130,
++        print(json.dumps({'status': 'PASS', 'objects': 96, 'exports': 107, 'imports': 93, 'CALLs': 130,
+                           'static_linker_calls': 1, 'image': report['image'], 'subject_entries': 0}))
+     except BaseException as exc:
+         report.update(status='FAILED', error_type=type(exc).__name__, error=str(exc), original_inputs=inputs)

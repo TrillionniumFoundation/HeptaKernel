@@ -20,15 +20,15 @@ ownership and active-runtime requirements.
 
 ### Shared-VM and initial-task component progress
 
-The latest qualified static image is the [94-object brk data-admission graph](docs/disk-init-brk-data-analysis.md),
-with 104 unique exports, 93 import records and 130 external CALL relocations.
-It retains 92 exact objects from the preceding
-[93-object candidate](docs/disk-init-shared-frame-candidate-graph.md), replaces
-the VM frame with its six-export data-admission version and adds the closed
-readonly admission object. All imports and complete signatures are bound.
-The single static link preserves every original code byte except the declared
-CALL operands; the ELF has entry address zero. It has not replaced the active
-runtime.
+The latest qualified static image is the [96-object brk mlock graph](docs/disk-init-brk-mlock-analysis.md),
+with 107 unique exports, 93 import records and 130 external CALL relocations.
+It retains 93 exact objects from the preceding
+[94-object data-admission graph](docs/disk-init-brk-data-analysis.md), replaces
+only its VM frame with the seven-export mlock version, and adds the closed
+mlock admission and `may_expand_vm` objects. All imports and complete signatures
+are bound. One original static link produced the 2,570,128-byte zero-entry ELF;
+independent review re-read 223 paths and reconstructed every text and metadata
+binding. The image remains an inactive analysis artifact.
 
 The new [HIA brk admission](docs/disk-init-brk-data-admission.md) binds the
 192-byte policy payload to the same v2 context, brk state, mapping generations
@@ -49,22 +49,25 @@ original operation counts, without rerunning HIA. Four
 [original compiler invocations](docs/disk-init-brk-mlock-original-compile.md)
 produce two identical outputs per source: a 29,192-byte closed object and a
 200,440-byte composed object. Independent review re-read 693 paths and checked
-both complete ELF layouts and metadata. A replacement static image and the new
-entry stack bounds remain to be qualified; the latest qualified graph is still
-the 94-object image above.
+both complete ELF layouts and metadata. Those objects are now bound in the
+96-object image above; the new entry stack bounds remain a separate step.
+The same unchanged saved-data reviewer also passed
+[in CI at source e950164](docs/disk-init-brk-mlock-saved-model-ci.md), with the
+whole original 40-member artifact and raw logs preserved.
 
 The [VM growth-limit predicate](docs/linux-may-expand-vm.md) projects the pinned
 Linux `may_expand_vm` return decisions, including RLIMIT_AS precedence and the
 zero-soft-data-limit exception. Its 2,444 ordinary source calls and independent
 trace review passed. Two [original compiler invocations](docs/linux-may-expand-vm-compile.md)
 produce the same 4,448-byte object, with full ELF/metadata byte review. That
-object is not yet part of a qualified replacement image or an active MM route.
+object is now included in the qualified 96-object static image. Active MM
+ownership, accounting capture and a live call route remain open.
 
 The [data and executable mapping classifiers](docs/linux-vm-mapping-class.md)
 are now separate HIA scalar sources with an independent source review. They
 preserve the pinned x86-64 downward-stack bit tests, including ignored flag bits.
-The frozen author produced and checked all eight generated files with exact
-byte equality. This author-script result is distinct from HIA compilation and
+The [frozen author's actual write/check](docs/linux-vm-mapping-class-author-check.md)
+produced all eight generated files with exact byte equality. This author-script result is distinct from HIA compilation and
 runtime qualification.
 
 | HIA component | Retained result | Scope |
@@ -80,7 +83,8 @@ runtime qualification.
 | [Component stacks](docs/disk-init-task-owner-component-stack.md) | Incoming-inclusive owner-start 7,760 bytes; guard 5,088 bytes | Original policy requires 27,376 and 19,360 component-only bytes |
 
 The [eight-root frame stack analysis](docs/disk-init-shared-frame-component-stack.md)
-uses the unchanged original analyzer and capacity policy. The stable usercopy
+retains its original 93-object image attribution and uses the unchanged
+original analyzer and capacity policy. The stable usercopy
 entry requires 174,400 component-only bytes against the 262,144-byte syscall
 stack. The original anon-start entry requires 61,600 against 65,536 boot bytes,
 leaving 3,936 bytes of policy margin, equivalent to 1,312 additional raw caller

@@ -156,7 +156,10 @@ counts. It ran no HIA interpreter or emitted component. The original report and
 archive remain byte-preserved. The retained observations include full before
 bytes and after identity/equality checks, rather than a second complete
 after-hex payload; ordered per-access journal hashes were preserved but not
-recomputed.
+recomputed. The unchanged reviewer also passed
+[in the corrected Python 3.12 CI job](disk-init-brk-mlock-saved-model-ci.md) at
+source `e950164`. Its complete 40-member original ZIP and all six raw log
+exports were independently read and retained.
 
 The [composed mlock source](disk-init-brk-mlock-vm-frame.md) retains all 81
 previous VM functions and all nineteen closed-helper bodies. Its seventh
@@ -181,8 +184,16 @@ two identical outputs for each source. The closed object is 29,192 bytes;
 the composed object is 200,440 bytes with all seven exports, eleven imports
 and nineteen external CALL relocations. Independent byte review re-read 693
 paths and checked both complete layouts and every metadata record. All original
-43/555 toolchain files and output streams are archived. The new image and
-component stack qualification are separate remaining steps.
+43/555 toolchain files and output streams are archived.
+
+The [96-object static image](disk-init-brk-mlock-analysis.md) now retains 93
+objects from the 94-object graph, replaces only its VM frame with the mlock
+version, and adds the closed mlock admission and `may_expand_vm` objects.
+The original link produced a 2,570,128-byte zero-entry image with 107 unique
+exports, 93 typed imports and 130 external CALLs. Independent review re-read
+223 complete paths, reconstructed every linked text span and metadata section,
+and resolved all original imports. The image is inactive; the three new entry
+stack closures remain a separate qualification step.
 
 The separate [`may_expand_vm` predicate](linux-may-expand-vm.md) reads a
 64-byte observation containing total and data pages, requested pages, address
@@ -232,9 +243,9 @@ VM frame has eleven imports and the composed usercopy frame has nineteen.
 The new explicit data-syscall entry now calls the raw minimum/data admission
 before reaching `native_disk_init_brk_syscall -> bc_plan -> native_disk_init_brk_plan`.
 The old brk entry still reaches that provider route directly. The separately
-authored mlock entry adds the ordered growth gate in source; it has not yet
-replaced the six-export VM object in the qualified 94-object graph or the
-active caller route. The active default VM frame still selects v1
+authored mlock entry adds the ordered growth gate and its seven-export VM
+object now replaces the six-export object in the qualified 96-object static
+graph. The active caller route remains separate. The active default VM frame still selects v1
 `native_disk_init_anon_ownership`; the new candidate and its stable export
 wrappers have not replaced that active graph.
 
