@@ -1,0 +1,1461 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""SOURCE ONLY: restore original saved data for the 99-object graph.
+
+No subprocess, compiler, source interpreter, linker, object or library loader
+is invoked. The exact original compiler archives/reviews and prepared bound graph source
+are now fixed below. This prepared restorer has not run. Its admission gate is
+unchanged; the old parent98 bytes and both complete original compile packets
+must be checked before any future graph invocation.
+"""
+from pathlib import Path, PurePosixPath
+import argparse
+import base64
+import hashlib
+import io
+import json
+import re
+import stat
+import sys
+import tarfile
+import traceback
+import zlib
+
+MAX_MEMBER_BYTES = 64 * 1024 * 1024
+MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
+MAX_ARCHIVE_FILES = 96
+FROZEN = {
+    "baseline_graph": {
+        "path": "tools/check_disk_init_combined_outline_vm_account_analysis_bound.py.in",
+        "bytes": 36143,
+        "sha256": "1d90cdefbee3ae45cf4aaaaf153c3175da691fdd972c29c49da2ba5cbd952e8a",
+        "git_blob": "65cfba0e87f35a9198b6e823ee21bfa3f291d99e"
+    },
+    "graph_reader": {
+        "path": "tools/check_disk_init_shared_frame_graph.py",
+        "bytes": 19611,
+        "sha256": "20154e4d7fae1145cba643c66841f4fd75204919fcec68c9d61288046893cb8f",
+        "git_blob": "fdaff1b60ff138feb264bcb0cbd68e3f3998836c"
+    },
+    "scalar_reader": {
+        "path": "tests/hia_link_scalar_support.py",
+        "bytes": 10416,
+        "sha256": "a2f723e13d85bb2bcde1e259cfce0cbbaa7e81c785eae24c1e6f73b0e6ee02c7",
+        "git_blob": "def4050e08d9a2b64489d4c39e3739a8f0f7853e"
+    },
+    "compiler_collector": {
+        "path": "tools/compile_vm_account_original.py",
+        "bytes": 10717,
+        "sha256": "c8bf556173210a670b96ae4248929eb1b55be8ee98df1eeb1df882fe2618ddef",
+        "git_blob": "8d87f28fbfbb47070ceb108ad30d2d27c5e61e05"
+    },
+    "compiler_functions": {
+        "path": "tools/check_disk_init_shared_frame_objects.py",
+        "bytes": 24027,
+        "sha256": "fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5",
+        "git_blob": "9db079c9cea596c818119c425f3d9ce5ee15a585"
+    },
+    "compiler_observer": {
+        "path": "tools/vm_views_contract.py",
+        "bytes": 7283,
+        "sha256": "08ad1afdeaf23813e9292679ec0234d59baf8283dc592fcfd126ed93a3d1c509",
+        "git_blob": "30323355710870075cb8793e573262cd9f5afaf1"
+    },
+    "vm_source": {
+        "path": "src/disk_init_brk_mlock_account_vm_frame.hepta.in",
+        "bytes": 325640,
+        "sha256": "50f2cc9468d25762f7d2a23a17a8a05536ecf496bb00318f82adb5e3b8ce01e9",
+        "git_blob": "b10942238a89053b0f0e9d1beb08f600d7f0525f"
+    },
+    "account_source": {
+        "path": "src/disk_init_vm_account_transaction.hepta.in",
+        "bytes": 30449,
+        "sha256": "fb3266914da0726a6e15d088b4db87bb0a3fc898f16b29f4ab3be3d3e02aa402",
+        "git_blob": "e6850b0382555fde44ed9669895bf5b385f4fdbf"
+    },
+    "source_abi": {
+        "path": "compatibility/disk-init-vm-stat-account-linked-abi.json",
+        "bytes": 8848,
+        "sha256": "37f6774ac2b239fda905b958c7fe04e9965c84f3f1894316b4395495e5beff7e",
+        "git_blob": "8da618c70ba4188165e294c01ec38bb0fdc914b5"
+    },
+    "source_contract": {
+        "path": "compatibility/disk-init-vm-stat-account-transaction-contract.json",
+        "bytes": 12739,
+        "sha256": "f260eefae6911c4ee1b9d372bb68c1ed625bbdc946b311b486688f02baca5c3c",
+        "git_blob": "a5ba417b5fa6262b8fa71fe841dc5f3510fb6746"
+    },
+    "vm_metadata": {
+        "path": "validation/disk-init-vm-stat-account-source-8180/expected-vm-metadata.hex",
+        "bytes": 12865,
+        "sha256": "155b89903da6fc9191f1138afc2ec180e4c01a46e5bf7b242a34e492c287822c",
+        "git_blob": "3969de7fbacd0437114896ea4dd7dba9a02f15fe"
+    },
+    "account_metadata": {
+        "path": "validation/disk-init-vm-stat-account-source-8180/expected-adapter-metadata.hex",
+        "bytes": 1985,
+        "sha256": "3c682f6439283755a9910d2964945d7951ea71cbb16b9fc25b488d23f2a50005",
+        "git_blob": "9c5cce33f15122c6ccdc3eba14b9d5b700ff81fc"
+    },
+    "compiler": {
+        "path": "validation/vm-stat-account-runtime-integration-8180/inputs/original-e8f-compiler",
+        "bytes": 885855,
+        "sha256": "e8f98924d8bef0afab70db03a9dc8db6f729724b64da0606b76dc55f2742290b",
+        "git_blob": "74995db792aa44c4d28b3780cd851481afd206f2"
+    }
+}
+MODULES = {
+    "vm": {
+        "label": "brk-mlock-account-vm-frame",
+        "module": "vm_frame",
+        "source_role": "vm_source",
+        "metadata_role": "vm_metadata",
+        "expected_metadata": {
+            "bytes": 6432,
+            "sha256": "145eef5beec1c8a7ddf2851d63deec2fad431f6b2678665cb76f64e33c0e0671",
+            "git_blob": "8c89a268759e52ad25cfacea438be842127046be"
+        },
+        "exports": {
+            "native_disk_init_shared_anon_init": [[6, 6, 7], 1, 30, 0],
+            "native_disk_init_shared_anon_syscall": [[6, 6, 7], 1, 30, 0],
+            "native_disk_init_brk_syscall": [[6, 6, 7], 1, 30, 0],
+            "native_disk_init_vm_frame": [[7, 7, 7], 3, 30, 0],
+            "native_disk_init_anon_init": [[6, 6, 7], 1, 30, 0],
+            "native_disk_init_brk_data_syscall": [[6, 7], 1, 30, 0],
+            "native_disk_init_brk_mlock_syscall": [[6, 7, 1], 1, 30, 0]
+        },
+        "imports": {
+            "native_disk_init_combined_ownership": [[6, 6, 6], 1, 10, 2],
+            "native_disk_init_pmm_pages": [[6, 7, 7], 3, 14, 1],
+            "native_disk_init_anon_map": [[6, 7, 7], 3, 14, 2],
+            "native_disk_init_anon_shadow": [[6, 7, 7], 3, 14, 2],
+            "native_disk_init_brk_init": [[6, 7, 1], 1, 14, 1],
+            "native_disk_init_brk_plan": [[6, 7, 1], 1, 14, 1],
+            "native_disk_init_brk_finish": [[7, 6, 1], 1, 14, 2],
+            "native_disk_init_brk_shadow": [[6, 7, 7], 1, 14, 2],
+            "native_disk_init_anon_publish": [[6, 7, 6], 1, 30, 4],
+            "native_disk_init_anon_zero": [[6, 6, 6], 1, 30, 1],
+            "native_vfs_frame_bridge": [[7, 7, 7], 3, 14, 1],
+            "native_disk_init_vm_account_stage": [[7, 1], 3, 14, 2],
+            "native_disk_init_vm_account_commit": [[7], 3, 14, 3]
+        }
+    },
+    "account_transaction": {
+        "label": "vm-account-transaction",
+        "module": "account_transaction",
+        "source_role": "account_source",
+        "metadata_role": "account_metadata",
+        "expected_metadata": {
+            "bytes": 992,
+            "sha256": "6e114dbdd528734bd6924df3b8a68470ab649a2a2740a811da2b4de5368531a5",
+            "git_blob": "d41046826c6be9b664567597677d72439b6839bc"
+        },
+        "exports": {
+            "native_disk_init_vm_account_stage": [[7, 1], 3, 14, 0],
+            "native_disk_init_vm_account_commit": [[7], 3, 14, 0]
+        },
+        "imports": {
+            "native_linux_vm_stat_account_shadow_disabled": [[6, 7], 3, 14, 1]
+        }
+    }
+}
+PARENT_ARCHIVES = {
+    "a": {
+        "transport": {
+            "path": "validation/combined-outline-original98-link-ci-50078267297/recovery-actual/original-transports/graph-objects-a/evidence.tar.gz.b64",
+            "bytes": 449061,
+            "sha256": "5f7403a772250af57b8191368025e15411e2e177d3dd7bd9776b5210286d41d7",
+            "git_blob": "301881b18aabba25d76e7d40e1bc6309a746398e"
+        },
+        "gzip": {
+            "bytes": 336795,
+            "sha256": "c7c283c335e03733686826a5332ff2115417d1d704d7aafd8f7f5fd8e8cfa84c",
+            "git_blob": "db37c580b839b2eec8cdf03852bc4a1ecb4f3800"
+        },
+        "tar": {
+            "bytes": 1822720,
+            "sha256": "f8844aeadeb8ac0d87aabc6d7045bcf8fec57428004ca8a428a9b7c6ddc87b62",
+            "git_blob": "8226e95699ff64badf39844d5413de86bf042dde"
+        },
+        "member_count": 64,
+        "members": [{
+                "path": "graph/objects/anon-map-outlined.o",
+                "bytes": 41088,
+                "sha256": "faad557a39eaec830acb9ecb1805dacc15bc444e31dd67c0badf8931805e8893",
+                "git_blob": "0e5993ae6a5dd254ad448033d27950a76d0ffd3e",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-00.o",
+                "bytes": 4376,
+                "sha256": "23f18949a314822604b4d2f38e173c76dbc6636b2d207ca1023bdfafccbb8c75",
+                "git_blob": "00610d8e95341d58861c1b3bccea23cfdd37a8ed",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-01.o",
+                "bytes": 61912,
+                "sha256": "26a1f7d929c568be19607a632ec180cb25a9fb266aad3111b027f3f48cc753b0",
+                "git_blob": "63d270e2003f1299ce17b13fdf5da2296a32dee5",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-02.o",
+                "bytes": 71984,
+                "sha256": "462e57929022a60f11a4831a5bd35938e7c1b1ab75b9599404fc246a08479059",
+                "git_blob": "6c2ccaaf495d22692b1cc9c444983419120d1940",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-03.o",
+                "bytes": 36168,
+                "sha256": "178fb460ab73b268b0f1ecc53c93b9a3b9c2170ec37198d70fef85fd2daf6c6e",
+                "git_blob": "6ec9734194ad815adc0a16b57c14ea1389f8adbc",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-04.o",
+                "bytes": 87624,
+                "sha256": "5b561d3ddf3c082236364de3526eff9d39f89431f5443addefe718cb1f1380ae",
+                "git_blob": "6a25a78d4e5499ae33651e15f1f8220d12feacdd",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-05.o",
+                "bytes": 35120,
+                "sha256": "61f26f120f30fb91ad95414ae46274d4f0b68049eb6bc02192227ccd757c2591",
+                "git_blob": "e75e5e500b7492408e76ffdd2a76d0a1bb351867",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-06.o",
+                "bytes": 23536,
+                "sha256": "5ee26810de1475ac699508d5b51c5b572aa7c39da03271c68b82fd364b056c96",
+                "git_blob": "f639d6b1560abf1b693aa14ee4039486abc409e8",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-07.o",
+                "bytes": 31808,
+                "sha256": "67fb190b78d4ab4dfe3bc7308d5bf2178aadfedd91e3698fafa2a2732c29519f",
+                "git_blob": "8b738cd2496570c07573bbc82209f871fc9f933b",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-08.o",
+                "bytes": 34384,
+                "sha256": "7de80b6699df5f501f21eab51739fe6dbe63fa6473eb78193a607e69e15dcc83",
+                "git_blob": "cf3e1e3c42be790094c682a09b676a6c66a32f4a",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-09.o",
+                "bytes": 18864,
+                "sha256": "9f37ce74b8f7b5386b20f7f6067af21ee1986dcbdc2515bbc6d75e20a8b16967",
+                "git_blob": "ecb60e14ad96de1e63f222eced781692f5ccf6bc",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-10.o",
+                "bytes": 17008,
+                "sha256": "09589dccf8c08607c3d0f0eee9472afefd65776a11dcadca8dbb7545d711aae0",
+                "git_blob": "94bf02acc3b5dd85cd1a25e64935a386d16c743d",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-11.o",
+                "bytes": 25408,
+                "sha256": "4bc7ea26135d2957ee278eb3e76cb195c73587b4f16662be12300abf2fd87889",
+                "git_blob": "703e18940c24819fd64cbb23c8da088e85e50a25",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-12.o",
+                "bytes": 15232,
+                "sha256": "b745bdb2ea52ca963b94284166c0d5ff7bebbfe59e2fbd0d108c98560c0c906a",
+                "git_blob": "7b0bf8df608d0ff1527e86fddaf98b703fe8ee0e",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-13.o",
+                "bytes": 6296,
+                "sha256": "6e7166a98c69604faa7e36eb59c9ab7a4b7198008e44c40664b81d2b20ea1ff5",
+                "git_blob": "f8f30951c33444a39e149227bb164165f558dee7",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-14.o",
+                "bytes": 18528,
+                "sha256": "24a459be9de1dbeace92cdfd79c793da25245b319ef1c345620b651e85f87843",
+                "git_blob": "a7ddafdfbfe6c763bf829ec688fafa2cfed855e1",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-15.o",
+                "bytes": 142896,
+                "sha256": "41bcf1c64c676b928c34204550281e037ab22f770113defd7800d889eb010342",
+                "git_blob": "dd14cab05df50f3010e5110d6dc8b06e84015e1d",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-16.o",
+                "bytes": 30528,
+                "sha256": "10eebda22bf6489bfc46abec04f5e4b8ee6698aac1e137616de24bd4926fd19a",
+                "git_blob": "dbabe70a4d10e13c523372b7982f6026a778a7a1",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-17.o",
+                "bytes": 15440,
+                "sha256": "1c9f893628e00579b5e796de0fa04d055f4af157542743f39f4b2304399410e3",
+                "git_blob": "6cdee9fadebd9473f8ae668827ef6808aabf0642",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-18.o",
+                "bytes": 19856,
+                "sha256": "efdab3f655de550abed8aedda468d21f2c45bc38edb10b5f8ff12e752b1cbf6f",
+                "git_blob": "4e3d3207e44601259b9a4ddd76a3d3ec1bf3898a",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-19.o",
+                "bytes": 38856,
+                "sha256": "3124ebe1ec78a66a23f9d1916015cc3f93500848588032f0d360806c4a9b86dd",
+                "git_blob": "93e9a8edb42572076c33c9ac653a264691609ea1",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-20.o",
+                "bytes": 34800,
+                "sha256": "b1f8bb0a513d093bacec39c050c4afddb029a9df8dd5d2610a1758a57b5b006d",
+                "git_blob": "4d4ca1fb27b5c17a9a2028a56205373e1f540108",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-21.o",
+                "bytes": 150584,
+                "sha256": "350fe69acd3589bd46eebf00d16442d96393749f9e4beb7f7ad8b9f8185d8ccc",
+                "git_blob": "d18f8c1ffadc23a4a914b15c1b10582298e9d960",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-22.o",
+                "bytes": 24832,
+                "sha256": "7bed2f1423411afc2af71a8f4fa895717ba51e94fa31e541322b540b9b01bb7f",
+                "git_blob": "7a5ae83d9ad35305fdc97891f97af727c2fe04ed",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-23.o",
+                "bytes": 2640,
+                "sha256": "fdee90aa745e60351811048c84f0a10958aa31c827992fd80fc43159cff0bb02",
+                "git_blob": "55720c155aea1825a8908880485fbb5451d7f091",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-24.o",
+                "bytes": 2944,
+                "sha256": "8cc60a25dc83d887f24023ec1a2d33d48752da1b3a6715d8a716fa0ba6fb591d",
+                "git_blob": "7693d866edd40df917f4b2b49e7e8396ac95701e",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-25.o",
+                "bytes": 64656,
+                "sha256": "632684bffbae4b6a9f611402f6351b082e86defa3b699c559aca5805a13d09dd",
+                "git_blob": "a95b58d63f9150881397e95b4e12d2548c125878",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-26.o",
+                "bytes": 112280,
+                "sha256": "5cdeeccecf8e5b362627099898e5e8df11a6ac3b62a061e747b1c017febe6a02",
+                "git_blob": "c1bf3babf6659d3758c720a2814a31487d100757",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-27.o",
+                "bytes": 57160,
+                "sha256": "5bb70ffee6607afa4d79c54e7fe7a347e86dfd8e36c2ce2d14bac08567100823",
+                "git_blob": "dabc55ee6d821d270a706cf17dc4d6d4315d8aab",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-28.o",
+                "bytes": 20248,
+                "sha256": "f60b9da5ce77ed2ab1ad5166ac6bc28f60fe7e77b7653006ed90becf82424113",
+                "git_blob": "1ef58b554838e7904cfc2d043e35078d72793d2c",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-29.o",
+                "bytes": 35776,
+                "sha256": "9938dde4987757951bcce5707d6337a0c7ea07183e3611d3e6ef8910f8eb347d",
+                "git_blob": "f16890d016df684962c61dd0fa1bb31d33c52987",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-30.o",
+                "bytes": 9776,
+                "sha256": "e16743d1bd567efc069b530e07fbb07899afc49db1628ecd88907de606388a7a",
+                "git_blob": "e56f655d6e46cb3d905f4ce29273e6e3965b5422",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-31.o",
+                "bytes": 10264,
+                "sha256": "68c749a016577de8e7c47b5ceccf75083658678efbf1ffaf630bcb78bae51257",
+                "git_blob": "1d802cb066db1211d5911365e8368d60297bbb17",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-32.o",
+                "bytes": 1240,
+                "sha256": "79a8bdf9ed2ee76920870baf416007cd8b74766a41e9e44bc9ba00d90d99a73c",
+                "git_blob": "b9b09ff1a47049083c37033823483fac3f38c83f",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-33.o",
+                "bytes": 3872,
+                "sha256": "0040478581744119c7d04a683f96774ea7d88cd74649b8da38e2e489c160ca37",
+                "git_blob": "179d6dc2eb543dfd850d7c6cf2882e3ac32588d2",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-34.o",
+                "bytes": 2872,
+                "sha256": "7cd07c1f1a66c118294875d8af7f3a97c5ac856c4ab0128000005a69ec84ca47",
+                "git_blob": "b3b1f3fe602bd20834e9293cf5bb52e94479db45",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-35.o",
+                "bytes": 928,
+                "sha256": "9a3c87953116a8af6ed92586f37d56be129fcf4e9daae53009ef6896f8c104d4",
+                "git_blob": "597f674cd91b57341d5fc95b81137395c7129d11",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-36.o",
+                "bytes": 33336,
+                "sha256": "01b4e2bf15dfb247a10f77b04e17796e31131120dd185cc2f6c6dc9bf7f747bb",
+                "git_blob": "c2b935d1de30a3e485d060806d49fa97b9841feb",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-37.o",
+                "bytes": 1272,
+                "sha256": "b30a11c42e6f35987135fddabe00c69df71130e10c3a52c9339dcf54d145c84f",
+                "git_blob": "472be1f2adb0e3d696ea8d36d961e844a5f4e9cf",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-38.o",
+                "bytes": 1232,
+                "sha256": "a2de87a0a17a46a30110bf82433d94c63c70430df87181e3a8cbe312ba17647e",
+                "git_blob": "acd3bbd42613db041c223dfa301db82c207dd1c0",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-39.o",
+                "bytes": 1792,
+                "sha256": "c2c97bc7f5bddd714ecc5d0414b9baaac1add4968a1c5745a251a45d25267b3e",
+                "git_blob": "d52aa20a08805afdef478a4477b8a32587b05fb1",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-40.o",
+                "bytes": 1152,
+                "sha256": "b60086d95f59428323faa515571b8738237e0401c27c471dd9469ad038e30a0f",
+                "git_blob": "8de4821dde4e072ac9189592b2522dd938c2c2dd",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-41.o",
+                "bytes": 3184,
+                "sha256": "b116436a9591aee303e6f98bf78361fbc2a6205ca5a4dcb68f493036ad1f87ed",
+                "git_blob": "05dab87295a57723a7cd4ebf1cec7034a75aa614",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-42.o",
+                "bytes": 1248,
+                "sha256": "98dd3d8af1be71429d64a844015cc039f5e0d2193ea458db3bea2afa20951af1",
+                "git_blob": "d74748c186e3c531af2f147662f83eeed9300121",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-43.o",
+                "bytes": 7000,
+                "sha256": "59ceac9cdeb1c7e48ed3efff83c00f6e3fcef3891c25304e610b8b66bf28ba80",
+                "git_blob": "6c1a8509822095bcca52986ca89b8ad3e78fc99f",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-44.o",
+                "bytes": 8624,
+                "sha256": "0e6822a027275c60df6aa7ad702e0c0065bcfb60227b90a6f9e66744c9780452",
+                "git_blob": "5f610cba7805dcf22d8bb808352e1849fa39cde7",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-45.o",
+                "bytes": 48976,
+                "sha256": "d49c44b210ed901cfa45ce4ae65fd893b4a7875177a64330404392a5fdbbe51c",
+                "git_blob": "d9f71afdbfcdfb6b289f81ee646318dfce365fb8",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-46.o",
+                "bytes": 13512,
+                "sha256": "3c507b2b6924148df94119f0a0210b119320accaf9cd990f6604223e75e8739e",
+                "git_blob": "b14fdb6853aae3b59124b2fc0e3c29b7ebaec4ab",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-47.o",
+                "bytes": 12864,
+                "sha256": "cc6d747a078c94fdb64dd9f7fa13a6e4f3919312aa6fcd066859d68ce17e0a27",
+                "git_blob": "0f5d15a6301a9823c9ef09dd3e2c3e22ae72d70f",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-48.o",
+                "bytes": 8832,
+                "sha256": "f1e356561bd48419e693619a25a969d7d1a6935900a96478c6ce5ea9644bccc5",
+                "git_blob": "b8ebca58c9a5c9b7547d2d354d29458a0e069de2",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-49.o",
+                "bytes": 8888,
+                "sha256": "029b291ed2df971abb56e1e045a98201b01c43902851008c21b29fccdfe843ee",
+                "git_blob": "e74c307ad08dc796f4f5f837305eb4d903b2799e",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-50.o",
+                "bytes": 21544,
+                "sha256": "c53e1c267be4cec6c353998cd7713fb47699cd7f4a9c9e27adb844e6e8be21da",
+                "git_blob": "cf55f1f3e217b002cb9c230b797fd2f1988124bd",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-51.o",
+                "bytes": 16576,
+                "sha256": "2ab9444e84d7a866c623e06ac2a7c4872c4af0a4ae988b7fbb3f218632a250ee",
+                "git_blob": "0fa3782d52f17b6f1fa532d402af068545647d28",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-52.o",
+                "bytes": 12616,
+                "sha256": "f63c1af8dcaf0ddcfc0b93bf8c11e6ccd4b8df8999dc07720cc0f31003c4b472",
+                "git_blob": "baab198a02b216c2f1fb54749b44e02cc10b0e77",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-53.o",
+                "bytes": 27736,
+                "sha256": "9f0bac152ccbec4fb16ac9b44a218948db39eb9b3292248380acdef821ed888b",
+                "git_blob": "3576e5280b4b74c41fd0b3ddc11551626133e0b3",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-54.o",
+                "bytes": 24912,
+                "sha256": "bc3b888499baf36a8b9649594e2ef9858264ff88521c235d50400444ea247f3d",
+                "git_blob": "051b38d6cddddb287c7e737517f318e5fb9dde5e",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-55.o",
+                "bytes": 27688,
+                "sha256": "e302b7c3687e6e12a050c02193689c1899ce2af2e7cccf0f29883ccf8cb8a3d7",
+                "git_blob": "73168448f5cc2da58eebcdad4787a8adc0f16ac8",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-56.o",
+                "bytes": 37224,
+                "sha256": "71c9057030b257a59804c52bd19cc8c20f5a511a5f11ff35f06a8a8ec306614e",
+                "git_blob": "884570db5fd2eedbf706e053695dd749b85bc49f",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-57.o",
+                "bytes": 24600,
+                "sha256": "e37b4c5c4c3cd3f87df38ec2f674a8f672a90b37f5e65a76a267bf13aeb8657b",
+                "git_blob": "391486735c6db464f8ee8434d7b811a0940751be",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-59.o",
+                "bytes": 29616,
+                "sha256": "615325d79697a32b44c27c26f312c4ee3dbdc7edb2a77b9e0a42134d1ca492ac",
+                "git_blob": "9e62aa1c6a11b9875afbedee0b0b7853da5eb1c3",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-62.o",
+                "bytes": 23256,
+                "sha256": "ca37843779a7447775752e4b1a7c804b3c1cd02512edb069389bb887a921fd78",
+                "git_blob": "b0bd729198f5c02b3470a197908b4786e4eaa491",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-64.o",
+                "bytes": 21768,
+                "sha256": "d703e6aa568d68ec84776aabdf3980980325ecbebba4f9674449f1193b10c723",
+                "git_blob": "b2981df2dc84375bf8db41227c2db0290ddf657a",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-65.o",
+                "bytes": 11784,
+                "sha256": "cf176033384c4f765d9afa847fcfd07a655c261b803d6420a21947f07f36225a",
+                "git_blob": "d5f6d847b296fad40989d3fd1d7d26331b000ea1",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-66.o",
+                "bytes": 21768,
+                "sha256": "503c27d6d350804b267fd8b2955b0abd5660cbc7b17a17dcf16b63dc2906d648",
+                "git_blob": "3bbfe83fe3bc67d0f214f52917a9e63d1c7be899",
+                "mode": 384
+            }]
+    },
+    "b": {
+        "transport": {
+            "path": "validation/combined-outline-original98-link-ci-50078267297/recovery-actual/original-transports/graph-objects-b/evidence.tar.gz.b64",
+            "bytes": 212809,
+            "sha256": "1fd16123a75e8f82b0aa9d78b17d45901198f0f5487e930ea4266fdbd08b724b",
+            "git_blob": "5cd5991820a77ed1a0c0ecdbfc4bf5a31f9b8129"
+        },
+        "gzip": {
+            "bytes": 159606,
+            "sha256": "c168d3b7bb9af76fe78a69b65556f043233f1b09f51e5fdcc1029029e89cdfd0",
+            "git_blob": "2eb19ad3fc388a5f3e10223b95ceda48cf490945"
+        },
+        "tar": {
+            "bytes": 911360,
+            "sha256": "e31a107b11abe4d1076906a9b4a16604064308cb2689052e7b6b52d5315872dd",
+            "git_blob": "e057dd931d5e1c09c8cb682a97d4b40150fe3f65"
+        },
+        "member_count": 34,
+        "members": [{
+                "path": "graph/objects/brk-data-admission.o",
+                "bytes": 18360,
+                "sha256": "f510f2d8ed178d6db558b81978ab4fe75214a1a9d39960770dd2321d0b34ce6e",
+                "git_blob": "d5d2bc873c051019d4a66261ae1205dcbeb369e1",
+                "mode": 384
+            }, {
+                "path": "graph/objects/brk-mlock-admission.o",
+                "bytes": 29192,
+                "sha256": "f645f97e4f638f28b97850677a617f221d1d8f63d18e2bd9c198df7f75f964f5",
+                "git_blob": "f26060c7d55175f8a62b058f0108c8ca0849ddf9",
+                "mode": 384
+            }, {
+                "path": "graph/objects/brk-mlock-stack-vm-frame.o",
+                "bytes": 199848,
+                "sha256": "59a0c7e20e2a3b847c53027f52473b5fb312a5232041bc2eea0185778759da1b",
+                "git_blob": "4791c7bc528da12fed170151207728d41cbafb51",
+                "mode": 384
+            }, {
+                "path": "graph/objects/linux-may-expand-vm.o",
+                "bytes": 4448,
+                "sha256": "d1ef03e5f925686697f945dba7c396bb587017a5773c988a47014c81a48e3fb4",
+                "git_blob": "8045167630280be8937181c37ae669a9b28f1a77",
+                "mode": 384
+            }, {
+                "path": "graph/objects/linux-vm-stat-account-shadow-disabled.o",
+                "bytes": 7096,
+                "sha256": "e34d64c8e895ff805659440eb635fa98bbddd233a145dd6fe0070b6becce657b",
+                "git_blob": "e33fb50c8ddb60a22c1addafadc5fda410b2b55b",
+                "mode": 384
+            }, {
+                "path": "graph/objects/linux-vm-stat-account-shadow-enabled.o",
+                "bytes": 7096,
+                "sha256": "8963d4b436b9943d8e44a79f7e040d3017f879c651f1d1223a33365552db5480",
+                "git_blob": "3172be28bdb668884edf4176d6b2971aaca3bf3f",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-67.o",
+                "bytes": 8648,
+                "sha256": "b3203e1600106f75553e2b94fa92964f622e646c1005f353c99ca8fad64967cb",
+                "git_blob": "e5b67fe5fe3f3ad5f9669f7091f2ab012c7dec7b",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-68.o",
+                "bytes": 7736,
+                "sha256": "35d686ffd2c4155b7b463f0c3eb6877ae01e375eef7d79164d820f04deff66c1",
+                "git_blob": "0b48643ccabbf6d8d1580c3cfffdb48cf25b00b7",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-70.o",
+                "bytes": 19776,
+                "sha256": "3174ac027dcbeea59d5a91717e3c775095c2f1adae614955e0731f5e8b5a5428",
+                "git_blob": "5cb5ef31b979cb696f126b5e72a0baf29367b68e",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-71.o",
+                "bytes": 22608,
+                "sha256": "93fbc6b30740a0e2c7072c1a6f574d4a3f8f35621e158c8c3047db78af40bbdd",
+                "git_blob": "2c5d0465cf00fd0ccd16f4e5c3ec34c21185a33c",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-72.o",
+                "bytes": 9048,
+                "sha256": "d27aebed5123f98a0409f3ea068a87cfca5908cf54f6942caecdced4f4744f91",
+                "git_blob": "0c95ba5107d9e4bffdd0dae7c68a67604afe5b9b",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-73.o",
+                "bytes": 12104,
+                "sha256": "c4ac0fa3a718fae54dda32e48c299fa75ac2648328ec2dacaec8c90d0d4e4ead",
+                "git_blob": "b0c5a62f7c7a662925b78aee50d1d44a415ad414",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-74.o",
+                "bytes": 37120,
+                "sha256": "bd972b570a6f49c0d16d76c271fa0a33cc1057f416d82b8ac088bc730c1a3a12",
+                "git_blob": "ef136df11d7ff8d0dd7688f4b24f96e724790cfb",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-77.o",
+                "bytes": 10832,
+                "sha256": "c27b350cdd6e091556b1eddfc8bb6058ec4c258d7ccff62b4de4d436a41a274c",
+                "git_blob": "63a709143f61d0f6d850b4084f734fd735293e5b",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-78.o",
+                "bytes": 6368,
+                "sha256": "1caa13778f93c4356212cc9a5f6f6ae56901fc787982ca1de9804a82e24c0e0e",
+                "git_blob": "c5b49d35f2c8d4984a9ebdfc50b1f0d6634bde8d",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-79.o",
+                "bytes": 5968,
+                "sha256": "a7ddd3eab2a87cd1b793c4bfc75a847e9205af0a928abc3197d80378dd914be8",
+                "git_blob": "1f26e7ef570a7c7f94a7b5f51fa5e4b632a9fddb",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-80.o",
+                "bytes": 5152,
+                "sha256": "312b300d55a023bbf78fd746d153c255254d5da5f4217113ab4256366f501430",
+                "git_blob": "25f7e6b95bc571d9893956c581bce92307d7ca7e",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-81.o",
+                "bytes": 7248,
+                "sha256": "833b16d182c4b096e1025c41cf87f26a0bd2dd6bb6bf4a18efb3f9c069248bad",
+                "git_blob": "2dfbcd31593a2f78c32adb4e29132fd1e1c31f1b",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-82.o",
+                "bytes": 5368,
+                "sha256": "890b6f1d84a728e7b28bf9d2a240af8ca0b1ce3f003b4aa42ef09ac0f71a87be",
+                "git_blob": "9130aa6d5fe5ed8b35c55daf7065a9cd6ad76dc3",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-83.o",
+                "bytes": 4536,
+                "sha256": "c0830a098e5606a4b6d1e6ff8c7e03488041cdafc1fde359b8b95790bd2e443a",
+                "git_blob": "6746820562719529ab8335b80861421a2d3c2f0a",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-84.o",
+                "bytes": 6776,
+                "sha256": "5109d973c39b7b909445aadce23eaf1668242a9f11410e55a216d1eb27a874e3",
+                "git_blob": "dec4cef4a2f76b73801d49c811a48cd427bde3c6",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-85.o",
+                "bytes": 4632,
+                "sha256": "adb76bbaf54e8971ee735cff6a1858a94dfe190c734035a258ea4fd4d433bd9e",
+                "git_blob": "051c75c51ddbb0daf90e8008f16aab3886ff1f56",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-86.o",
+                "bytes": 4536,
+                "sha256": "5437fe076cd63eaf90affb3a098d0cea03069b6e52efd6fb0953bea4caa99029",
+                "git_blob": "819e368609f0474d8e2b8b9add8b3cf15d220be2",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-87.o",
+                "bytes": 5808,
+                "sha256": "e6618c94b7da3973b2ff5cce9342b03edfcf5c575b245b6084209b03520de32b",
+                "git_blob": "eb958f1790af68c98495e278fd7184b4d339474c",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-88.o",
+                "bytes": 3912,
+                "sha256": "03e262cfedfc566bc92174a83c50f5bee0a4ce69d67c914e9fe2c86a59142608",
+                "git_blob": "c3a5216df00dc67984a695ab2a8d6bbf9af46449",
+                "mode": 384
+            }, {
+                "path": "graph/objects/original-89.o",
+                "bytes": 4160,
+                "sha256": "e95d31d3e2b4c0dc0474e3c1ad1c6ec2d87f56384110a8b204c7593e743ed2c8",
+                "git_blob": "29b24ccfd4e8c534c5b09fe7dd50687f91c8471b",
+                "mode": 384
+            }, {
+                "path": "graph/objects/shared-heap.o",
+                "bytes": 65872,
+                "sha256": "0370aca18fb25738a1566694a7a00b5f103a7426f1346623533165df16bd072c",
+                "git_blob": "e11ef9b4ef5ec07464fdeb2dccc0ae32e9808628",
+                "mode": 384
+            }, {
+                "path": "graph/objects/shared-plan.o",
+                "bytes": 58416,
+                "sha256": "57ae633604eb3700e364741626267889f5edf193cf727ebef0af9d36a321a63b",
+                "git_blob": "45979e2f030ad976dfee8879607557246730afe5",
+                "mode": 384
+            }, {
+                "path": "graph/objects/shared-provider-86.o",
+                "bytes": 90424,
+                "sha256": "a638bca91fe031c1577e52d7228711234fb25c7ab220d611afe23fb81c9e2448",
+                "git_blob": "2886f2f7502f1929c2beeedac6685ed0ffceba0d",
+                "mode": 384
+            }, {
+                "path": "graph/objects/shared-provider-87.o",
+                "bytes": 6584,
+                "sha256": "db069df04275b3f82611aaae9ac90266752bb2666af3de139d25c1f579eb79ef",
+                "git_blob": "b6869234e038d16ab6b452e5f48f969d42befc18",
+                "mode": 384
+            }, {
+                "path": "graph/objects/shared-provider-88.o",
+                "bytes": 16832,
+                "sha256": "196f0c35efa4b0eff48414aba94e35b0450c2a4fea28021ffb73130e7b883cc5",
+                "git_blob": "af20dcd725d479f5b92fd799da85f43a4537cc6a",
+                "mode": 384
+            }, {
+                "path": "graph/objects/shared-provider-89.o",
+                "bytes": 25504,
+                "sha256": "eb402c8bf704388e324e4a01b4b0924fa43f602cb76e2c6ec6099f19df7823da",
+                "git_blob": "a2ca9633a5c7bfb820df4e310595958516c0d991",
+                "mode": 384
+            }, {
+                "path": "graph/objects/shared-transfer.o",
+                "bytes": 34176,
+                "sha256": "e1e04797b41e6c4290eb9df9265c9df20139f70a3853be6af6896bfdf1a020db",
+                "git_blob": "d8dc802c2798f3b2c206cc576f6a121846a12582",
+                "mode": 384
+            }, {
+                "path": "graph/objects/shared-user-frame.o",
+                "bytes": 120864,
+                "sha256": "55e2b3ddac9bf6083f72c987a419c3c578f7a7384c9fc9478475947aeb6625e2",
+                "git_blob": "5afd419583bc720cd5202812ba993143eb041694",
+                "mode": 384
+            }]
+    },
+    "other": {
+        "transport": {
+            "path": "validation/combined-outline-original98-link-ci-50078267297/recovery-actual/original-transports/graph-other/evidence.tar.gz.b64",
+            "bytes": 1364073,
+            "sha256": "d34b4ea5ce18413c11b49861f41d541291d8139180b2d0a18b60ecf0e295c516",
+            "git_blob": "1ede73aae06c3e36fa0ed00799d23f357a89a33f"
+        },
+        "gzip": {
+            "bytes": 1023054,
+            "sha256": "c10f5375de93a6323dbb7edda7202a9af4e0b215b575d59fe0e07987e8732c84",
+            "git_blob": "681bc793a0f8fdaae010ac28f4d80f461ae42757"
+        },
+        "tar": {
+            "bytes": 6297600,
+            "sha256": "ecde98d13a296fb7d88dd14ab5e5a9bf09b47934afef6197433a877c39e698f2",
+            "git_blob": "077873fae8b5a12e419f539907b152ac22b77852"
+        },
+        "member_count": 15,
+        "members": [{
+                "path": "graph/analysis.elf",
+                "bytes": 2583256,
+                "sha256": "9ffcb0e4cfac5411724bf8b1d44b92915798340550d182a6264526ae7e0850df",
+                "git_blob": "715476d57d8c4d29ccd985b0c5320c678a0f9e28",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/accounting-compile-independent-review.json",
+                "bytes": 76024,
+                "sha256": "c84b2be9ef83a34fc2668c4e5a971fbdfc9afa46a8d1338e52ff829918eae8ca",
+                "git_blob": "b69323ee57dcea5143f225110e3cf474b8031309",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/adapter.py",
+                "bytes": 36143,
+                "sha256": "1d90cdefbee3ae45cf4aaaaf153c3175da691fdd972c29c49da2ba5cbd952e8a",
+                "git_blob": "65cfba0e87f35a9198b6e823ee21bfa3f291d99e",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/base-graph-independent-review.json",
+                "bytes": 213285,
+                "sha256": "bf7c30a12724f97cf3c7fc9ac5e883e6cc178e9374d64c92944573b648928154",
+                "git_blob": "6d857114f35d187bce1ac84c53fb9787ed4d31fb",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/base-graph-report.json",
+                "bytes": 382306,
+                "sha256": "f1efe0450d0ff249ac4dfca9f58602a7a0938c73cfdcddbba8c654690895bf71",
+                "git_blob": "9e1dcc93f5f396a8a9dec3144058132987bd8074",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/graph-reader.py",
+                "bytes": 19611,
+                "sha256": "20154e4d7fae1145cba643c66841f4fd75204919fcec68c9d61288046893cb8f",
+                "git_blob": "fdaff1b60ff138feb264bcb0cbd68e3f3998836c",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/linker",
+                "bytes": 1861256,
+                "sha256": "d2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b",
+                "git_blob": "6d18c4bf72892c9c4b92ffa368da1353b696878a",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/original-compile-report.json",
+                "bytes": 77320,
+                "sha256": "de055254c58f597ad719fa50d5e3b91f5688935c144b62e686480e4556b793ad",
+                "git_blob": "2dd1d2a53b93b07ad933cfe7603fb403b3207b03",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/outline-compile-independent-review.json",
+                "bytes": 56090,
+                "sha256": "47357487685abaf4a3d30646f895bd4c3717738cd86d0c4184ec1a782a10215b",
+                "git_blob": "f50931f1e9171933b5cd483a72848320e4cda2e3",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/outline-compile-report.json",
+                "bytes": 545247,
+                "sha256": "9d9b7dfba8c2ab4816baee7213ce468ec5272bf2c6c14ffc7db182f220a2a977",
+                "git_blob": "d00dc270a9af9c62ed29e4cbe088c574f2ddc33f",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/scalar-reader.py",
+                "bytes": 10416,
+                "sha256": "a2f723e13d85bb2bcde1e259cfce0cbbaa7e81c785eae24c1e6f73b0e6ee02c7",
+                "git_blob": "def4050e08d9a2b64489d4c39e3739a8f0f7853e",
+                "mode": 384
+            }, {
+                "path": "graph/inputs/unexecuted-98-design.py",
+                "bytes": 21649,
+                "sha256": "07e3f12e58221bbc848d7ecafa9e7feed9eb1865352862592cabcef30b67a3d7",
+                "git_blob": "8dc8b901bd1d7eb8537f26da782b4b6076e5be19",
+                "mode": 384
+            }, {
+                "path": "graph/link.stderr",
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                "mode": 384
+            }, {
+                "path": "graph/link.stdout",
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                "mode": 384
+            }, {
+                "path": "graph/report.json",
+                "bytes": 399799,
+                "sha256": "799380622ade03e3d472840292cea28df097a4ccb37d63d2317cf30c8826502e",
+                "git_blob": "1ddd2018e10e2f8509c95115ab4b9b9d8dcbc467",
+                "mode": 384
+            }]
+    }
+}
+PARENT_REPORT_ID = {
+    "bytes": 399799,
+    "sha256": "799380622ade03e3d472840292cea28df097a4ccb37d63d2317cf30c8826502e",
+    "git_blob": "1ddd2018e10e2f8509c95115ab4b9b9d8dcbc467"
+}
+PARENT_REVIEW = {
+    "path": "validation/combined-outline-original98-link-ci-50078267297/independent-image-review.json",
+    "bytes": 269489,
+    "sha256": "43cfad2f453c0fd59ee4bdc9721912497de8c7c97c5410b73112a048d612db78",
+    "git_blob": "b5dcc9da3a54a48729c11dedd2f9b0c16a2c70ef"
+}
+OBJECT_REVIEW_SCHEMA = "heptakernel.vm-account-original-e8f-object-independent-review.v1"
+# Exact bound graph source and both new complete original compile archives,
+# reviews and attribution. No future identity is inferred from expected data.
+RESTORATION_BINDING = {
+    "graph_source": {
+        "bytes": 52063,
+        "sha256": "3f0e2197eb2d45e9b145c241414d43e4c68c10080a031346e176e39c8487d4e8",
+        "git_blob": "55ffeb0fc22c93f8db3c9a276e0494d5f7379ded"
+    },
+    "vm": {
+        "archive": {
+            "bytes": 549473,
+            "sha256": "bb4939063c529084fedc7c40731b93640400f8a0ed555625232d1c415698e1da",
+            "git_blob": "50b59f6a4890b8b0b82ec16020677d117f213093"
+        },
+        "report": {
+            "bytes": 17492,
+            "sha256": "362b90e11233671b45e300abf435c6ba4b6c596b9374c2c2a7086e4237cde047",
+            "git_blob": "927a501a3e0ed25406a04ca9d02b85992e3f27f1"
+        },
+        "review": {
+            "bytes": 20335,
+            "sha256": "43d3de1fac81c526b2f3ffce117a6de8ca18db9945111b1180be0a24b6b1a897",
+            "git_blob": "83e0d85b2b82106d9d5344f5d7e70005d50cad65"
+        },
+        "object": {
+            "bytes": 205896,
+            "sha256": "07b797385ebf012b21af3bfb247e96d2f3bd98b930b6f1651ffe6648be209c29",
+            "git_blob": "211b0850ea552cc978fabf3ab05f35843bbd2c43"
+        },
+        "configuration": {
+            "bytes": 5453,
+            "git_blob": "83f7021b8ce3762d92adf4c878af6a78d252986c",
+            "sha256": "282fe58849846aa607d417a5105b0922f29db6d01edb1caf94a1952aea46ea0f"
+        },
+        "workflow": {
+            "bytes": 3172,
+            "sha256": "1181c9e504f59a4730459d56fd81285364527db86d43a7459de0d5380597ad67",
+            "git_blob": "cbced8a59f9a3a38f587399945264d892fabc379"
+        },
+        "source_commit": "b79351fb03c5886886689889b018c47a600f3539",
+        "run_id": "50177498803",
+        "run_attempt": "1"
+    },
+    "account_transaction": {
+        "archive": {
+            "bytes": 398539,
+            "sha256": "7c1db0445526396921e8f27a21a523aa5691f31bfa181c795cbce413a3359575",
+            "git_blob": "18ccfa42d32f8b22aecf7ea6bcbaf60b1c2123b2"
+        },
+        "report": {
+            "bytes": 9939,
+            "sha256": "d748053f74a90f5255fbdf34890dfd730fbe18397eab1207ca872419b999f2c1",
+            "git_blob": "6526e46452b579c1656579afb547390c389ace11"
+        },
+        "review": {
+            "bytes": 9792,
+            "sha256": "7490a55f74b00a200f223ef3119b3d8526960b1aeac60e89138305d53e5c938f",
+            "git_blob": "083034480aed685bbe53d68226c13b50d7dccf7d"
+        },
+        "object": {
+            "bytes": 24776,
+            "sha256": "e3b752b21fc5d4b82c8ea3d373ecef7c8128df517bda87985b283d4667136d59",
+            "git_blob": "2a3d565173de591a93e8810b51d200b9df6bf6c1"
+        },
+        "configuration": {
+            "bytes": 5453,
+            "git_blob": "e192bfda56c2d98bcc202a02f524cf40884083cd",
+            "sha256": "2110df8bdd19a8351ac7b17d201654cffeddb739ef849f886e17d8a4eaf5753c"
+        },
+        "workflow": {
+            "bytes": 3183,
+            "sha256": "142d418558c218efb78cb996872e09a6359b6673b72ca066e7ad6d7f96e5a430",
+            "git_blob": "cd3c010deac74aa6a39c19c695ebf7ec9ea9bced"
+        },
+        "source_commit": "1bd6f96d45b8b0555068a8206e4c89d55f6a8dd9",
+        "run_id": "50179084529",
+        "run_attempt": "1"
+    }
+}
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+
+
+def serialized(value):
+    return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
+
+def read(path):
+    info = path.lstat()
+    need(stat.S_ISREG(info.st_mode) and not path.is_symlink(), "regular file: " + str(path))
+    need(0 <= info.st_size <= MAX_MEMBER_BYTES, "bounded regular file: " + str(path))
+    raw = path.read_bytes()
+    need(len(raw) == info.st_size, "complete read: " + str(path))
+    return raw
+
+
+
+def remove_created(path, primary, label):
+    try:
+        path.unlink(missing_ok=True)
+        return None
+    except BaseException as cleanup:
+        detail = {"operation": label, "type": type(cleanup).__name__, "message": str(cleanup)}
+        try:
+            primary.add_note(label + ": " + repr(detail))
+        except BaseException:
+            pass
+        return detail
+
+
+
+def save(path, raw):
+    created = False
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("xb") as stream:
+            created = True
+            need(stream.write(raw) == len(raw), "complete write")
+        path.chmod(0o600)
+        need(read(path) == raw, "whole saved-byte readback")
+    except BaseException as error:
+        if created:
+            remove_created(path, error, "remove partial newly created file")
+        raise
+
+
+
+def exact_id(item):
+    result = {key: item[key] for key in ('bytes', 'sha256', 'git_blob')}
+    need(type(result['bytes']) is int and result['bytes'] >= 0
+         and re.fullmatch(r'[0-9a-f]{64}', result['sha256'])
+         and re.fullmatch(r'[0-9a-f]{40}', result['git_blob']), 'complete frozen identity')
+    return result
+
+
+
+def under(root, name):
+    need(isinstance(name, str) and name and '\\' not in name and '\0' not in name,
+         'relative path required')
+    part = PurePosixPath(name)
+    need(not part.is_absolute() and part.as_posix() == name
+         and all(value not in ('', '.', '..') for value in part.parts), 'safe normalized relative path')
+    result = root
+    for value in part.parts:
+        result = result / value
+        need(not result.is_symlink(), 'symlink in path: ' + str(result))
+    return result
+
+
+
+def exact_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            need(key not in result, 'duplicate JSON key')
+            result[key] = value
+        return result
+    def reject(value):
+        raise ValueError('nonfinite JSON token: ' + value)
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=reject)
+
+
+
+def checked_name(value):
+    need(type(value) is str and value and "\\" not in value and "\0" not in value,
+         "normalized relative member name")
+    item = PurePosixPath(value)
+    need(not item.is_absolute() and item.as_posix() == value
+         and all(p not in ("", ".", "..") for p in item.parts), "canonical member name")
+    return value
+
+
+
+def decode_original_archive(packed, expected_gzip, expected_tar, expected_count, budget):
+    """Read exact original regular USTAR data without extraction or execution."""
+    need(identity(packed) == exact_id(expected_gzip) and len(packed) <= MAX_MEMBER_BYTES,
+         "complete fixed original gzip")
+    remaining = MAX_ARCHIVE_BYTES - budget["tar_bytes"]
+    need(remaining > 0, "one global decompression budget")
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    unpacked = decoder.decompress(packed, remaining + 1)
+    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail
+         and len(unpacked) <= remaining, "complete single original gzip, CRC/ISIZE and global bound")
+    need(decoder.flush() == b"", "no deferred original gzip bytes")
+    if expected_tar is not None:
+        need(identity(unpacked) == exact_id(expected_tar), "whole original tar identity")
+    budget["tar_bytes"] += len(unpacked)
+    need(len(unpacked) % 512 == 0 and 0 < expected_count <= MAX_ARCHIVE_FILES,
+         "original archive alignment and unchanged member cap")
+    result, rows, cursor = {}, {}, 0
+    with tarfile.open(fileobj=io.BytesIO(unpacked), mode="r:") as archive:
+        members = archive.getmembers()
+        need(len(members) == expected_count, "all original regular members")
+        for member in members:
+            name = checked_name(member.name)
+            need(member.isfile() and member.type in (tarfile.REGTYPE, tarfile.AREGTYPE)
+                 and not member.pax_headers and name not in result
+                 and member.offset == cursor and member.offset_data == cursor + 512
+                 and 0 <= member.size <= MAX_MEMBER_BYTES
+                 and member.mode in (0o500, 0o600)
+                 and member.uid == member.gid == member.mtime == 0,
+                 "exact original ordinary USTAR member, identity-independent mode/type gate")
+            header = unpacked[cursor:cursor + 512]
+            need(len(header) == 512 and header[257:265] == b"ustar\x0000"
+                 and header[156:157] in (b"0", b"\0"),
+                 "original USTAR header, no extension records")
+            stream = archive.extractfile(member)
+            need(stream is not None, "original member data")
+            raw = stream.read(MAX_MEMBER_BYTES + 1)
+            need(len(raw) == member.size, "complete bounded original member")
+            result[name] = raw
+            rows[name] = {**identity(raw), "mode": member.mode}
+            data_end = cursor + 512 + member.size
+            padded_end = (data_end + 511) // 512 * 512
+            need(padded_end <= len(unpacked) and not any(unpacked[data_end:padded_end]),
+                 "original zero tar padding")
+            cursor = padded_end
+        need(len(unpacked) - cursor >= 1024 and not any(unpacked[cursor:]),
+             "complete original zero tar trailer")
+    return result, rows, {"gzip": identity(packed), "tar": identity(unpacked),
+                           "members": expected_count, "all_original_members_read": True}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--source-root", type=Path, required=True)
+    ap.add_argument("--vm-archive", type=Path, required=True)
+    ap.add_argument("--account-transaction-archive", type=Path, required=True)
+    ap.add_argument("--vm-review", type=Path, required=True)
+    ap.add_argument("--account-transaction-review", type=Path, required=True)
+    ap.add_argument("--graph-source", type=Path, required=True)
+    ap.add_argument("--output", type=Path, required=True)
+    args = ap.parse_args()
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and not sys.flags.optimize and __debug__, "Python -I -S -B")
+    need(isinstance(RESTORATION_BINDING, dict)
+         and set(RESTORATION_BINDING) == {"graph_source", "vm", "account_transaction"},
+         "PENDING: bound graph source and two actual original archive packets")
+    pending = [RESTORATION_BINDING["graph_source"]]
+    for role in MODULES:
+        row = RESTORATION_BINDING[role]
+        need(isinstance(row, dict)
+             and set(row) == {"archive", "report", "review", "object", "configuration", "workflow",
+                              "source_commit", "run_id", "run_attempt"},
+             "exact restoration binding fields")
+        pending += [row[name] for name in ("archive", "report", "review", "object", "configuration", "workflow")]
+        need(isinstance(row["source_commit"], str)
+             and re.fullmatch(r"[0-9a-f]{40}", row["source_commit"])
+             and row["source_commit"] != "0" * 40
+             and all(isinstance(row[key], str) and re.fullmatch(r"[1-9][0-9]*", row[key])
+                     for key in ("run_id", "run_attempt")), "actual compile attribution")
+    for row in pending:
+        need(isinstance(row, dict) and set(row) == {"bytes", "sha256", "git_blob"}
+             and exact_id(row) == row and row["bytes"] > 0
+             and row["sha256"] != "0" * 64 and row["git_blob"] != "0" * 40,
+             "complete actual identity before reads or output")
+    source_root = args.source_root.resolve(strict=True)
+    archives = {"vm": args.vm_archive.resolve(strict=True),
+                "account_transaction": args.account_transaction_archive.resolve(strict=True)}
+    reviews = {"vm": args.vm_review.resolve(strict=True),
+               "account_transaction": args.account_transaction_review.resolve(strict=True)}
+    output = args.output.absolute()
+    need(not output.exists() and not output.is_symlink(), "fresh restoration root")
+    output.mkdir(parents=True, mode=0o700)
+    inputs, originals, files = {}, {}, {}
+    budget = {"tar_bytes": 0, "saved_bytes": 0}
+    report = {"schema": "heptakernel.vm-stat-account-linked-graph-data-restoration.v1",
+              "status": "STARTED", "original_archives": {}, "project_processes": 0,
+              "compiler_calls": 0, "linker_calls": 0, "HIA_calls": 0,
+              "native_entries": 0, "ref_updates": 0, "runtime_qualified": False,
+              "stack_qualified": False, "global_tar_budget": MAX_ARCHIVE_BYTES}
+    try:
+        def take(path, expected):
+            raw = read(path)
+            need(identity(raw) == exact_id(expected), "fixed original input: " + str(path))
+            need(str(path) not in inputs or inputs[str(path)] == identity(raw), "stable repeated input")
+            inputs[str(path)] = identity(raw)
+            originals[str(path)] = raw
+            return raw
+        def retain(relative, raw, mode=0o600):
+            name = checked_name(relative)
+            need(name not in files and mode in (0o500, 0o600), "unique exact data destination")
+            need(budget["saved_bytes"] + len(raw) <= MAX_ARCHIVE_BYTES, "one whole restoration byte bound")
+            path = under(output, name)
+            save(path, raw)
+            try:
+                path.chmod(mode)
+                need(read(path) == raw and stat.S_IMODE(path.stat().st_mode) == mode,
+                     "whole restored bytes and original mode")
+            except BaseException as error:
+                remove_created(path, error, "remove incomplete mode-preserving copy")
+                raise
+            files[name] = {**identity(raw), "mode": mode}
+            budget["saved_bytes"] += len(raw)
+        own = read(Path(__file__).resolve())
+        inputs[str(Path(__file__).resolve())] = identity(own)
+        originals[str(Path(__file__).resolve())] = own
+        retain("original-restorer.py", own)
+        graph_source = take(args.graph_source.resolve(strict=True), RESTORATION_BINDING["graph_source"])
+        retain("graph-adapter.py", graph_source)
+        source_raw = {}
+        for role, row in FROZEN.items():
+            raw = take(under(source_root, row["path"]), row)
+            source_raw[role] = raw
+            retain("sources/" + row["path"], raw)
+        parent_review = take(under(source_root, PARENT_REVIEW["path"]), PARENT_REVIEW)
+        retain("reviews/parent-98.json", parent_review)
+        parent_files = {}
+        for role, spec in PARENT_ARCHIVES.items():
+            encoded = take(under(source_root, spec["transport"]["path"]), spec["transport"])
+            need(encoded.endswith(b"\n"), "original canonical transport LF")
+            packed = base64.b64decode(encoded[:-1], validate=True)
+            need(base64.b64encode(packed) + b"\n" == encoded, "complete canonical original base64")
+            restored, rows, observation = decode_original_archive(
+                packed, spec["gzip"], spec["tar"], spec["member_count"], budget)
+            expected = {item["path"]: {key: item[key] for key in ("bytes", "sha256", "git_blob", "mode")}
+                        for item in spec["members"]}
+            need(rows == expected, "complete original parent group names, identities and modes")
+            retain("original-transports/parent-" + role + ".tar.gz.b64", encoded)
+            for name, raw in restored.items():
+                need(name.startswith("graph/") and len(name) > len("graph/"),
+                     "actual fixed parent group prefix")
+                relative = checked_name(name[len("graph/"):])
+                need(relative not in parent_files, "disjoint original parent groups")
+                parent_files[relative] = rows[name]
+                retain("parent-graph/" + relative, raw, rows[name]["mode"])
+            report["original_archives"]["parent_" + role] = observation
+        need(len(parent_files) == 113
+             and {key: parent_files["report.json"][key] for key in ("bytes", "sha256", "git_blob")}
+                 == PARENT_REPORT_ID, "complete original parent113 and raw report")
+        parent_review_data = exact_json(parent_review)
+        need(parent_review_data["status"] == "PASS" and parent_review_data["blocking_findings"] == []
+             and parent_review_data["original_report"] == PARENT_REPORT_ID
+             and {row["path"]: {key: row[key] for key in ("bytes", "sha256", "git_blob", "mode")}
+                  for row in parent_review_data["original_graph_member_identities"]} == parent_files,
+             "all parent bytes and modes equal independent original image custody")
+        need(parent_review_data["schema"] ==
+             "heptakernel.combined-outline-vm-account-original-image-independent-review.v1"
+             and parent_review_data["runtime_activation"] is False
+             and parent_review_data["full_integrated_stack_proved"] is False,
+             "parent image custody is not runtime or new stack qualification")
+        for role, spec in MODULES.items():
+            binding = RESTORATION_BINDING[role]
+            packed = take(archives[role], binding["archive"])
+            restored, rows, observation = decode_original_archive(
+                packed, binding["archive"], None, 18, budget)
+            need("report.json" in restored and rows["report.json"]["mode"] == 0o600
+                 and identity(restored["report.json"]) == binding["report"],
+                 "exact raw original successful compile report")
+            compilation_raw = restored["report.json"]
+            compilation = exact_json(compilation_raw)
+            review_raw = take(reviews[role], binding["review"])
+            reviewed = exact_json(review_raw)
+            source_pin = exact_id(FROZEN[spec["source_role"]])
+            compiler_pin = exact_id(FROZEN["compiler"])
+            need(compilation["schema"] == "heptakernel.vm-account-original-e8f-compile.v1"
+                 and compilation["status"] == "ORIGINAL_E8F_DOUBLE_COMPILE_AND_METADATA_PASS"
+                 and compilation["module"] == spec["module"]
+                 and compilation["head"] == binding["source_commit"]
+                 and compilation["run_id"] == binding["run_id"]
+                 and compilation["run_attempt"] == binding["run_attempt"]
+                 and compilation["configuration"] == binding["configuration"]
+                 and compilation["object"] == binding["object"] and compilation["problem"] is None
+                 and compilation["original_compiler_calls"] == 2
+                 and all(compilation[key] == 0 for key in
+                         ("native_subject_calls", "provider_calls", "linker_calls", "solver_calls"))
+                 and compilation["runtime_qualified"] is False and compilation["stack_qualified"] is False,
+                 "actual original successful double-compile attribution: " + role)
+            need(reviewed["schema"] == OBJECT_REVIEW_SCHEMA and reviewed["status"] == "PASS"
+                 and reviewed["blocking_findings"] == []
+                 and reviewed["original_report"] == identity(compilation_raw)
+                 and reviewed["source"] == source_pin and reviewed["object"] == binding["object"]
+                 and reviewed["original_compiler"] == compiler_pin
+                 and reviewed["confirmed_original_compiler_invocations"] == 2
+                 and reviewed["entire_original_object_bytes_checked"] is True
+                 and reviewed["runtime_qualified"] is False and reviewed["stack_qualified"] is False,
+                 "independent original complete-object review: " + role)
+            helpers = [FROZEN[key] for key in
+                       ("compiler_functions", "compiler_observer", "scalar_reader")]
+            selected = [FROZEN["compiler"], *helpers, FROZEN[spec["source_role"]]]
+            expected_names = {
+                "inputs/configuration.json",
+                "inputs/tools/compile_vm_account_original.py",
+                "inputs/.github/workflows/vm-account-original-compile.yml",
+                "compiler",
+                "observer/inputs/tests/hia_link_scalar_support.py",
+                "observer/inputs/tools/vm_views_contract.py",
+                "compile-1.stdout", "compile-1.stderr", "compile-2.stdout", "compile-2.stderr",
+                "candidate.o", "object-observation.json",
+            } | {"inputs/repository/" + item["path"] for item in selected}
+            original_inventory = compilation["original_files_before_report"]
+            need(len(expected_names) == 17 and set(original_inventory) == expected_names
+                 and set(restored) == expected_names | {"report.json"},
+                 "complete exact eighteen original archive members")
+            for name in sorted(expected_names):
+                expected = original_inventory[name]
+                mode = 0o500 if name == "compiler" else 0o600
+                need(set(expected) == {"bytes", "sha256", "git_blob", "mode"}
+                     and expected["mode"] == mode and rows[name] == expected,
+                     "original report inventory equals all original archive bytes and modes")
+            configuration_raw = restored["inputs/configuration.json"]
+            need(identity(configuration_raw) == binding["configuration"],
+                 "whole original configuration bytes")
+            configuration = exact_json(configuration_raw)
+            need(configuration["compiler"] == FROZEN["compiler"]
+                 and configuration["helpers"] == helpers
+                 and configuration["sources"][spec["module"]] ==
+                     {**FROZEN[spec["source_role"]], "imports": spec["imports"], "exports": spec["exports"]},
+                 "exact original compiler, helpers, selected source and typed signatures")
+            need(compilation["original_inputs"] ==
+                 {item["path"]: exact_id(item) for item in selected},
+                 "all five original repository source/tool inputs")
+            need(restored["inputs/tools/compile_vm_account_original.py"] == source_raw["compiler_collector"]
+                 and identity(restored["inputs/.github/workflows/vm-account-original-compile.yml"]) ==
+                     binding["workflow"]
+                 and restored["compiler"] == source_raw["compiler"]
+                 and restored["observer/inputs/tests/hia_link_scalar_support.py"] == source_raw["scalar_reader"]
+                 and restored["observer/inputs/tools/vm_views_contract.py"] == source_raw["compiler_observer"],
+                 "original collector, workflow, binary and two reader snapshots")
+            for item in selected:
+                key = next(key for key, candidate in FROZEN.items() if candidate["path"] == item["path"])
+                need(restored["inputs/repository/" + item["path"]] == source_raw[key],
+                     "whole original source/tool snapshot")
+            raw_object = restored["candidate.o"]
+            need(identity(raw_object) == binding["object"]
+                 and raw_object == restored["compile-1.stdout"] == restored["compile-2.stdout"]
+                 and restored["compile-1.stderr"] == restored["compile-2.stderr"] == b"",
+                 "two original equal stdout objects and empty stderr")
+            need(exact_json(restored["object-observation.json"]) == compilation["metadata"],
+                 "original pure object observation is preserved unchanged")
+            commands = compilation["commands"]
+            need(len(commands) == 2 and [command["label"] for command in commands] ==
+                 ["compile-1", "compile-2"], "the original two compiler invocations")
+            for command in commands:
+                need(command["started"] is True and command["exit_code"] == 0
+                     and command["timeout_seconds"] == 120
+                     and command["environment"] == {"PATH": "", "LC_ALL": "C"}
+                     and Path(command["cwd"]).is_absolute()
+                     and command["cwd"] == commands[0]["cwd"]
+                     and command["argv"] == [str(Path(command["cwd"]) / "compiler")]
+                     and command["stdin"] == source_pin
+                     and command["stdout"] == identity(raw_object)
+                     and command["stderr"] == identity(b"")
+                     and type(command["seconds"]) in (int, float)
+                     and 0 <= command["seconds"] < float("inf"),
+                     "whole original command, timeout, environment and streams")
+            retain("original-transports/" + role + ".tar.gz", packed)
+            retain("reviews/" + role + ".json", review_raw)
+            for name, raw in restored.items():
+                retain("compiled/" + role + "/" + name, raw, rows[name]["mode"])
+            observation.update({"raw_report": identity(compilation_raw),
+                                "independent_object_review": identity(review_raw),
+                                "original_source": source_pin, "original_object": identity(raw_object),
+                                "original_compiler": compiler_pin,
+                                "original_compiler_invocations": 2,
+                                "new_processes": 0, "raw_JSON_or_object_bytes_modified": False})
+            report["original_archives"][role] = observation
+        need(len(inputs) == 23 and len(files) == 172 and len(report["original_archives"]) == 5,
+             "complete source, archive and restoration path closure")
+        for name, raw in originals.items():
+            need(read(Path(name)) == raw and identity(raw) == inputs[name],
+                 "final whole original input reread")
+        observed_names = set()
+        for path in output.rglob("*"):
+            info = path.lstat()
+            need(not path.is_symlink() and (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)),
+                 "only original regular copies and directories")
+            if stat.S_ISREG(info.st_mode):
+                name = path.relative_to(output).as_posix()
+                need(name not in observed_names and name in files, "exact restored regular path set")
+                observed_names.add(name)
+                need({**identity(read(path)), "mode": stat.S_IMODE(info.st_mode)} == files[name],
+                     "final complete restored file bytes and mode")
+        need(observed_names == set(files), "all restored files reread")
+        report.update({
+            "status": "ORIGINAL_GRAPH_INPUT_BYTES_RESTORED",
+            "original_inputs": inputs, "restored_files_before_report": files.copy(),
+            "original_input_count": 23, "restored_files_before_report_count": 172,
+            "restored_files_including_report_count": 173,
+            "original_parent_graph_members": 113,
+            "original_compile_members_per_role": {"vm": 18, "account_transaction": 18},
+            "all_original_input_bytes_reread": True,
+            "all_restored_bytes_and_modes_reread": True,
+            "original_report_JSON_bytes_modified": False,
+            "original_object_or_linker_bytes_modified": False,
+            "single_global_decompressed_tar_bytes": budget["tar_bytes"],
+            "single_global_saved_bytes_before_report": budget["saved_bytes"],
+            "limits": {"member_bytes": MAX_MEMBER_BYTES, "members_per_archive": MAX_ARCHIVE_FILES,
+                       "all_decompressed_tar_bytes": MAX_ARCHIVE_BYTES,
+                       "whole_restored_tree_bytes": MAX_ARCHIVE_BYTES},
+            "graph_source": identity(graph_source),
+            "parent_graph_report": PARENT_REPORT_ID,
+            "parent_graph_independent_review": identity(parent_review),
+            "future_graph_arguments": {
+                "--source-root": str(output / "sources"),
+                "--parent-graph-directory": str(output / "parent-graph"),
+                "--parent-review": str(output / "reviews/parent-98.json"),
+                "--vm-compile-directory": str(output / "compiled/vm"),
+                "--vm-review": str(output / "reviews/vm.json"),
+                "--account-transaction-compile-directory": str(output / "compiled/account_transaction"),
+                "--account-transaction-review": str(output / "reviews/account_transaction.json")
+            },
+            "graph_invoked": False, "full_linux_acceptance": "HOLD"
+        })
+        report_raw = serialized(report)
+        need(budget["saved_bytes"] + len(report_raw) <= MAX_ARCHIVE_BYTES,
+             "complete physical byte budget including the restoration receipt")
+        retain("report.json", report_raw)
+        need(len(files) == 173 and read(output / "report.json") == report_raw,
+             "complete final restoration receipt")
+        print(serialized({"status": report["status"], "report": identity(report_raw),
+                          "restored_files": 173, "physical_bytes": budget["saved_bytes"],
+                          "original_archive_count": 5, "new_processes": 0}).decode("utf-8"), end="")
+        return 0
+    except BaseException as error:
+        report.update({"status": "RESTORATION_NOT_COMPLETED", "original_inputs": inputs,
+                       "preserved_original_copies": files.copy(),
+                       "single_global_decompressed_tar_bytes": budget["tar_bytes"],
+                       "single_global_saved_bytes": budget["saved_bytes"],
+                       "error": {"type": type(error).__name__, "message": str(error),
+                                 "traceback": traceback.format_exc()}})
+        failure = output / "report.json"
+        if not failure.exists() and not failure.is_symlink():
+            try:
+                raw = serialized(report)
+                need(budget["saved_bytes"] + len(raw) <= MAX_ARCHIVE_BYTES,
+                     "failure receipt within the same physical budget")
+                save(failure, raw)
+            except BaseException as secondary:
+                try:
+                    error.add_note("failure receipt save: " + repr(secondary))
+                except BaseException:
+                    pass
+        raise
+
+
+if __name__ == "__main__":
+    sys.exit(main())

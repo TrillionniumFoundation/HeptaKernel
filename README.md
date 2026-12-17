@@ -30,8 +30,17 @@ preserves the original Analyzer and 65,536-byte boot-stack limit. The
 capture complete before/after buffers under three protected memory placements
 and compare them with an independent mapping-set model. Linux publication events
 in that component test are simulated inputs. All four integration programs are
-complete source with reviewed interfaces; their new link, Inspector, stack and
-native transaction results remain pending.
+complete source with reviewed interfaces. The ordinary native CI is now activated
+with the two original object identities and the independent source review. It
+runs one C build/link and one native harness process; its 26 inputs, 79 raw
+archive members and complete three-placement binary captures share the original
+resource limits. [The CI source review](validation/shared-vm-account-native-ci-source-8180/root-source-review.json)
+checks the unchanged original supervision and complete source/workflow relations.
+The 99-object graph and restorer now bind both actual original-e8f compilation
+packets; their [independent binding review](validation/disk-init-vm-stat-account-linked-bound-8180/independent-review.json)
+retains the original function bodies. A new Inspector source package is prepared
+with future image identities unbound. New link, Inspector, 13-root stack and
+native numerical results remain pending until their actual attempts complete.
 
 Same-object outlining reduced the known source-derived requirement from 71,440
 through 66,064 to 65,104 bytes. That estimate is not the new machine-code stack
