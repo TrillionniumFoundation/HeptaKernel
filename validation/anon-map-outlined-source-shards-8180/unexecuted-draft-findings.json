@@ -1,0 +1,78 @@
+{
+  "schema": "heptakernel.anon-map-outlined-shard-unexecuted-draft-findings.v1",
+  "status": "SOURCE_CORRECTIONS_ONLY_UNEXECUTED",
+  "final_source": {
+    "bytes": 63974,
+    "sha256": "18ee325e33e07dda0b4af14d17336a939516c2817adcfcf20d43cf1c373f9a57",
+    "git_blob": "9bafcae5b0b03513d0a30d050cc1af7b41ea25dd"
+  },
+  "findings": [
+    {
+      "prior_source": {
+        "bytes": 63941,
+        "sha256": "3a1c73abc68bc978e760ca299110ab1edb1c3f0eb43e679abbeb33d586cf56be",
+        "git_blob": "a04c4cda51fcb613f41cb788de8219dd41ebf682"
+      },
+      "finding": "The new selection_raw would overwrite the original fixture-selection.json raw baseline before final inventory. This unexecuted draft would fail its artifact readback.",
+      "resolution": "The five new shard-selection variable uses are renamed shard_selection_raw; original selection_raw and its original final binding remain untouched.",
+      "final_source": {
+        "bytes": 63971,
+        "sha256": "4afa13edda3fb95eda252cc3061879afe26c6551d39f766cd5c9500c43e985b6",
+        "git_blob": "9c819075f3a8e611cb8646018433b0a63459c0df"
+      },
+      "literal_fixes": [
+        [
+          "        selection_raw = json_bytes(selection)\n",
+          "        shard_selection_raw = json_bytes(selection)\n"
+        ],
+        [
+          "        write_checked(output / \"shard-selection.json\", selection_raw)\n",
+          "        write_checked(output / \"shard-selection.json\", shard_selection_raw)\n"
+        ],
+        [
+          "        expected_files[\"shard-selection.json\"] = identity(selection_raw)\n",
+          "        expected_files[\"shard-selection.json\"] = identity(shard_selection_raw)\n"
+        ],
+        [
+          "        require((output / \"shard-selection.json\").read_bytes() == selection_raw, \"complete shard selection readback\")\n",
+          "        require((output / \"shard-selection.json\").read_bytes() == shard_selection_raw, \"complete shard selection readback\")\n"
+        ],
+        [
+          "            \"shard_selection\": identity(selection_raw),\n",
+          "            \"shard_selection\": identity(shard_selection_raw),\n"
+        ]
+      ],
+      "AST_or_model_calls": 0
+    },
+    {
+      "prior_source": {
+        "bytes": 63971,
+        "sha256": "4afa13edda3fb95eda252cc3061879afe26c6551d39f766cd5c9500c43e985b6",
+        "git_blob": "9c819075f3a8e611cb8646018433b0a63459c0df"
+      },
+      "final_source": {
+        "bytes": 63974,
+        "sha256": "18ee325e33e07dda0b4af14d17336a939516c2817adcfcf20d43cf1c373f9a57",
+        "git_blob": "9bafcae5b0b03513d0a30d050cc1af7b41ea25dd"
+      },
+      "reported_by": [
+        "/root",
+        "/root/kernel_state_audit"
+      ],
+      "finding": "Original inventory SHA256 was manually transcribed as61 hex characters; generated full plan would necessarily fail that identity gate.",
+      "old_literal": "4d49df1f5c4f8fd5bab28a2cad1dc31b7ebe0b849d3fbbc5f05dee328b11e",
+      "correct_literal": "4d49df1f5c4f8fd5bab28a2cad1dc31b7ebe0b849d3fbbc5f65f05dee328b11e",
+      "correction": "Only the one literal is replaced by the actual whole6979 identity, taken directly from the retained full-byte identity data.",
+      "raw_original_inventory": {
+        "bytes": 3288110,
+        "sha256": "4d49df1f5c4f8fd5bab28a2cad1dc31b7ebe0b849d3fbbc5f65f05dee328b11e",
+        "git_blob": "6979f7da4f67684b2eec7581e171c96e11fc4ee9"
+      },
+      "prior_source_not_executed": true,
+      "complete_inverse_to_original_ba2b_still_equal": true,
+      "Python_AST_or_model_calls": 0
+    }
+  ],
+  "source_model_calls": 0,
+  "Python_AST_calls": 0
+}
