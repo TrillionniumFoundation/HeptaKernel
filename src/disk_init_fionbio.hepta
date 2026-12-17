@@ -1,0 +1,907 @@
+hia-asm.v1 hepta.hia.program.userviews.v1 selfhost_elf
+exports(native_disk_init_fionbio_frame,native_disk_init_fionbio_preflight,native_disk_init_fionbio_commit)
+import native_disk_init_usercopy_plan(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_usercopy(readbuf,readbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+fn native_disk_init_fionbio_preflight(raw:readbuf,context:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(raw:readbuf,context:mutbuf)
+  fb_v1:usize = buffer.len(raw)
+  fb_v2:usize = const() {"value":160}
+  fb_v3:bool = compare.eq(fb_v1,fb_v2)
+  fb_v4:usize = buffer.len(context)
+  fb_v5:usize = const() {"value":122880}
+  fb_v6:bool = compare.eq(fb_v4,fb_v5)
+  fb_v7:bool = bool.and(fb_v3,fb_v6)
+  branch fb_v7 select(raw,context) bad_shape()
+block select(fbb_select_raw:readbuf,fbb_select_context:mutbuf)
+  fb_v8:u64 = const() {"value":4294967295}
+  fb_v9:u64 = const() {"value":112}
+  fb_v10:u64 = call(fbb_select_raw,fb_v9) {"function":"fb_graph_request_at"}
+  fb_v11:u64 = bit.and(fb_v10,fb_v8)
+  fb_v12:u64 = const() {"value":80}
+  fb_v13:u64 = call(fbb_select_raw,fb_v12) {"function":"fb_graph_request_at"}
+  fb_v14:u64 = bit.and(fb_v13,fb_v8)
+  fb_v15:u64 = const() {"value":16}
+  fb_v16:bool = compare.eq(fb_v11,fb_v15)
+  fb_v17:u64 = const() {"value":21537}
+  fb_v18:bool = compare.eq(fb_v14,fb_v17)
+  fb_v19:bool = bool.and(fb_v16,fb_v18)
+  branch fb_v19 descriptor(fbb_select_raw,fbb_select_context) declined()
+block descriptor(fbb_descriptor_raw:readbuf,fbb_descriptor_context:mutbuf)
+  fb_v20:u64 = const() {"value":72}
+  fb_v21:u64 = call(fbb_descriptor_raw,fb_v20) {"function":"fb_graph_request_at"}
+  fb_v22:u64 = const() {"value":4294967295}
+  fb_v23:u64 = bit.and(fb_v21,fb_v22)
+  fb_v24:u64 = const() {"value":8}
+  fb_v25:bool = compare.lt(fb_v23,fb_v24)
+  branch fb_v25 graph(fbb_descriptor_context,fb_v23) bad_fd()
+block graph(fbb_graph_context:mutbuf,fbb_graph_descriptor:u64)
+  fb_v26:usize = const() {"value":70112}
+  fb_v27:usize = const() {"value":8992}
+  fb_v28:mutbuf = borrow.mut_range(fbb_graph_context,fb_v26,fb_v27)
+  fb_v29:u64 = call(fb_v28,fbb_graph_descriptor) {"function":"fb_fd_target"}
+  _ = loan.end(fb_v28)
+  fb_v30:u64 = const() {"value":1}
+  fb_v31:bool = compare.ge(fb_v29,fb_v30)
+  fb_v32:u64 = const() {"value":8}
+  fb_v33:bool = compare.le(fb_v29,fb_v32)
+  fb_v34:bool = bool.and(fb_v31,fb_v33)
+  branch fb_v34 sidecar(fbb_graph_context,fb_v29) returned(fb_v29)
+block sidecar(fbb_sidecar_context:mutbuf,fbb_sidecar_selected:u64)
+  fb_v35:bool = call(fbb_sidecar_context) {"function":"fb_flags_valid"}
+  branch fb_v35 returned(fbb_sidecar_selected) bad_state()
+block returned(fbb_returned_code:u64)
+  ret(fbb_returned_code)
+block bad_shape()
+  fb_v36:u64 = const() {"value":18446744073709551594}
+  ret(fb_v36)
+block declined()
+  fb_v37:u64 = const() {"value":18446744073709551521}
+  ret(fb_v37)
+block bad_fd()
+  fb_v38:u64 = const() {"value":18446744073709551607}
+  ret(fb_v38)
+block bad_state()
+  fb_v39:u64 = const() {"value":18446744073709551611}
+  ret(fb_v39)
+end
+fn fb_fd_target(state:mutbuf,descriptor:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:mutbuf,descriptor:u64)
+  fb_v1:bool = call(state,descriptor) {"function":"fb_graph_fd_valid"}
+  branch fb_v1 live(state,descriptor) bad_state()
+block live(fbb_live_state:mutbuf,fbb_live_descriptor:u64)
+  fb_v2:u64 = const() {"value":32}
+  fb_v3:u64 = int.mul.wrap(fbb_live_descriptor,fb_v2)
+  fb_v4:u64 = const() {"value":8}
+  fb_v5:u64 = int.add.wrap(fb_v3,fb_v4)
+  fb_v6:u64 = call(fbb_live_state,fb_v5) {"function":"fb_graph_state_at"}
+  fb_v7:u64 = const() {"value":0}
+  fb_v8:bool = compare.ne(fb_v6,fb_v7)
+  branch fb_v8 complete(fbb_live_state,fb_v6) bad_fd()
+block complete(fbb_complete_state:mutbuf,fbb_complete_selected:u64)
+  fb_v9:bool = call(fbb_complete_state) {"function":"fb_graph_state_valid"}
+  branch fb_v9 returned(fbb_complete_selected) bad_state()
+block returned(fbb_returned_selected:u64)
+  ret(fbb_returned_selected)
+block bad_fd()
+  fb_v10:u64 = const() {"value":18446744073709551607}
+  ret(fb_v10)
+block bad_state()
+  fb_v11:u64 = const() {"value":18446744073709551611}
+  ret(fb_v11)
+end
+fn fb_flags_valid(context:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  fb_v1:u64 = const() {"value":0}
+  jump loop(context,fb_v1)
+block loop(fbb_loop_context:mutbuf,fbb_loop_index:u64)
+  fb_v2:u64 = const() {"value":8}
+  fb_v3:bool = compare.lt(fbb_loop_index,fb_v2)
+  branch fb_v3 read(fbb_loop_context,fbb_loop_index) yes()
+block read(fbb_read_context:mutbuf,fbb_read_index:u64)
+  fb_v4:u64 = const() {"value":119040}
+  fb_v5:u64 = const() {"value":8}
+  fb_v6:u64 = int.mul.wrap(fbb_read_index,fb_v5)
+  fb_v7:u64 = int.add.wrap(fb_v4,fb_v6)
+  fb_v8:usize = int.cast(fb_v7) {"mode":"wrap"}
+  fb_v9:u64 = call(fbb_read_context,fb_v8) {"function":"fb_adapter_read_frame"}
+  fb_v10:u64 = const() {"value":0}
+  fb_v11:bool = compare.eq(fb_v9,fb_v10)
+  fb_v12:u64 = const() {"value":2048}
+  fb_v13:bool = compare.eq(fb_v9,fb_v12)
+  fb_v14:bool = bool.or(fb_v11,fb_v13)
+  fb_v15:u64 = const() {"value":1}
+  fb_v16:u64 = int.add.wrap(fbb_read_index,fb_v15)
+  branch fb_v14 loop(fbb_read_context,fb_v16) no()
+block yes()
+  fb_v17:bool = const() {"value":true}
+  ret(fb_v17)
+block no()
+  fb_v18:bool = const() {"value":false}
+  ret(fb_v18)
+end
+fn native_disk_init_fionbio_commit(raw:readbuf,context:mutbuf,expected_object:u64,copied_int:u32) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:readbuf,context:mutbuf,expected_object:u64,copied_int:u32)
+  fb_v1:u64 = call(raw,context) {"function":"native_disk_init_fionbio_preflight"}
+  fb_v2:u64 = const() {"value":1}
+  fb_v3:bool = compare.ge(fb_v1,fb_v2)
+  fb_v4:u64 = const() {"value":8}
+  fb_v5:bool = compare.le(fb_v1,fb_v4)
+  fb_v6:bool = bool.and(fb_v3,fb_v5)
+  branch fb_v6 same(context,expected_object,copied_int,fb_v1) returned(fb_v1)
+block same(fbb_same_context:mutbuf,fbb_same_expected_object:u64,fbb_same_copied_int:u32,fbb_same_selected:u64)
+  fb_v7:bool = compare.eq(fbb_same_selected,fbb_same_expected_object)
+  branch fb_v7 publish(fbb_same_context,fbb_same_copied_int,fbb_same_selected) bad_state()
+block publish(fbb_publish_context:mutbuf,fbb_publish_copied_int:u32,fbb_publish_selected:u64)
+  fb_v8:u32 = const() {"value":0}
+  fb_v9:bool = compare.ne(fbb_publish_copied_int,fb_v8)
+  fb_v10:u64 = const() {"value":2048}
+  fb_v11:u64 = const() {"value":0}
+  fb_v12:u64 = select(fb_v9,fb_v10,fb_v11)
+  fb_v13:u64 = const() {"value":1}
+  fb_v14:u64 = int.sub.wrap(fbb_publish_selected,fb_v13)
+  fb_v15:u64 = const() {"value":119040}
+  fb_v16:u64 = const() {"value":8}
+  fb_v17:u64 = int.mul.wrap(fb_v14,fb_v16)
+  fb_v18:u64 = int.add.wrap(fb_v15,fb_v17)
+  fb_v19:usize = int.cast(fb_v18) {"mode":"wrap"}
+  fb_v20:u32 = call(fbb_publish_context,fb_v19,fb_v12) {"function":"fb_adapter_write_word"}
+  fb_v21:u64 = const() {"value":0}
+  ret(fb_v21)
+block returned(fbb_returned_code:u64)
+  ret(fbb_returned_code)
+block bad_state()
+  fb_v22:u64 = const() {"value":18446744073709551611}
+  ret(fb_v22)
+end
+fn native_disk_init_fionbio_frame(raw:mutbuf,user:mutbuf,context:mutbuf) -> (u32) effects(privilege,read,write,trap) entry(start)
+block start(raw:mutbuf,user:mutbuf,context:mutbuf)
+  fb_v1:usize = buffer.len(raw)
+  fb_v2:usize = const() {"value":160}
+  fb_v3:bool = compare.eq(fb_v1,fb_v2)
+  fb_v4:usize = buffer.len(user)
+  fb_v5:usize = const() {"value":4096}
+  fb_v6:bool = compare.eq(fb_v4,fb_v5)
+  fb_v7:bool = bool.and(fb_v3,fb_v6)
+  fb_v8:usize = buffer.len(context)
+  fb_v9:usize = const() {"value":122880}
+  fb_v10:bool = compare.eq(fb_v8,fb_v9)
+  fb_v11:bool = bool.and(fb_v7,fb_v10)
+  branch fb_v11 select(raw,user,context) bad_shape()
+block select(fbb_select_raw:mutbuf,fbb_select_user:mutbuf,fbb_select_context:mutbuf)
+  fb_v12:u64 = const() {"value":4294967295}
+  fb_v13:usize = const() {"value":112}
+  fb_v14:u64 = call(fbb_select_raw,fb_v13) {"function":"fb_adapter_read_frame"}
+  fb_v15:u64 = bit.and(fb_v14,fb_v12)
+  fb_v16:usize = const() {"value":80}
+  fb_v17:u64 = call(fbb_select_raw,fb_v16) {"function":"fb_adapter_read_frame"}
+  fb_v18:u64 = bit.and(fb_v17,fb_v12)
+  fb_v19:u64 = const() {"value":16}
+  fb_v20:bool = compare.eq(fb_v15,fb_v19)
+  fb_v21:u64 = const() {"value":21537}
+  fb_v22:bool = compare.eq(fb_v18,fb_v21)
+  fb_v23:bool = bool.and(fb_v20,fb_v22)
+  branch fb_v23 process(fbb_select_raw,fbb_select_user,fbb_select_context) declined()
+block process(fbb_process_raw:mutbuf,fbb_process_user:mutbuf,fbb_process_context:mutbuf)
+  fb_v24:usize = const() {"value":79280}
+  fb_v25:u64 = call(fbb_process_context,fb_v24) {"function":"fb_adapter_read_frame"}
+  fb_v26:u64 = const() {"value":0}
+  fb_v27:bool = compare.eq(fb_v25,fb_v26)
+  fb_v28:usize = const() {"value":79288}
+  fb_v29:u64 = call(fbb_process_context,fb_v28) {"function":"fb_adapter_read_frame"}
+  fb_v30:u64 = const() {"value":0}
+  fb_v31:bool = compare.eq(fb_v29,fb_v30)
+  fb_v32:bool = bool.and(fb_v27,fb_v31)
+  fb_v33:usize = const() {"value":79296}
+  fb_v34:u64 = call(fbb_process_context,fb_v33) {"function":"fb_adapter_read_frame"}
+  fb_v35:u64 = const() {"value":0}
+  fb_v36:bool = compare.eq(fb_v34,fb_v35)
+  fb_v37:bool = bool.and(fb_v32,fb_v36)
+  fb_v38:usize = const() {"value":79304}
+  fb_v39:u64 = call(fbb_process_context,fb_v38) {"function":"fb_adapter_read_frame"}
+  fb_v40:u64 = const() {"value":0}
+  fb_v41:bool = compare.eq(fb_v39,fb_v40)
+  fb_v42:bool = bool.and(fb_v37,fb_v41)
+  branch fb_v42 snapshot(fbb_process_raw,fbb_process_user,fbb_process_context) stopped()
+block snapshot(fbb_snapshot_raw:mutbuf,fbb_snapshot_user:mutbuf,fbb_snapshot_context:mutbuf)
+  fb_v43:u64 = const() {"value":0}
+  fb_v44:usize = const() {"value":79264}
+  fb_v45:u32 = call(fbb_snapshot_context,fb_v44,fb_v43) {"function":"fb_adapter_write_word"}
+  fb_v46:u64 = const() {"value":0}
+  fb_v47:usize = const() {"value":79272}
+  fb_v48:u32 = call(fbb_snapshot_context,fb_v47,fb_v46) {"function":"fb_adapter_write_word"}
+  fb_v49:u32 = call(fbb_snapshot_raw,fbb_snapshot_context) {"function":"fb_adapter_apply"}
+  fb_v50:u32 = const() {"value":0}
+  fb_v51:bool = compare.eq(fb_v49,fb_v50)
+  branch fb_v51 preflight(fbb_snapshot_raw,fbb_snapshot_user,fbb_snapshot_context) returned(fb_v49)
+block preflight(fbb_preflight_raw:mutbuf,fbb_preflight_user:mutbuf,fbb_preflight_context:mutbuf)
+  fb_v52:readbuf = borrow.read(fbb_preflight_raw)
+  fb_v53:u64 = call(fb_v52,fbb_preflight_context) {"function":"native_disk_init_fionbio_preflight"}
+  _ = loan.end(fb_v52)
+  fb_v54:u64 = const() {"value":1}
+  fb_v55:bool = compare.ge(fb_v53,fb_v54)
+  fb_v56:u64 = const() {"value":8}
+  fb_v57:bool = compare.le(fb_v53,fb_v56)
+  fb_v58:bool = bool.and(fb_v55,fb_v57)
+  branch fb_v58 address(fbb_preflight_raw,fbb_preflight_user,fbb_preflight_context,fb_v53) finish(fbb_preflight_raw,fbb_preflight_context,fb_v53)
+block address(fbb_address_raw:mutbuf,fbb_address_user:mutbuf,fbb_address_context:mutbuf,fbb_address_selected:u64)
+  fb_v59:usize = const() {"value":88}
+  fb_v60:u64 = call(fbb_address_raw,fb_v59) {"function":"fb_adapter_read_frame"}
+  fb_v61:u64 = const() {"value":6291456}
+  fb_v62:bool = compare.ge(fb_v60,fb_v61)
+  fb_v63:u64 = const() {"value":6295552}
+  fb_v64:bool = compare.lt(fb_v60,fb_v63)
+  fb_v65:bool = bool.and(fb_v62,fb_v64)
+  branch fb_v65 legacy_bound(fbb_address_raw,fbb_address_user,fbb_address_context,fbb_address_selected,fb_v60) plan_request(fbb_address_raw,fbb_address_context,fbb_address_selected,fb_v60)
+block legacy_bound(fbb_legacy_bound_raw:mutbuf,fbb_legacy_bound_user:mutbuf,fbb_legacy_bound_context:mutbuf,fbb_legacy_bound_selected:u64,fbb_legacy_bound_address:u64)
+  fb_v66:u64 = const() {"value":6295548}
+  fb_v67:bool = compare.le(fbb_legacy_bound_address,fb_v66)
+  fb_v68:u64 = const() {"value":6291456}
+  fb_v69:u64 = int.sub.wrap(fbb_legacy_bound_address,fb_v68)
+  fb_v70:usize = int.cast(fb_v69) {"mode":"wrap"}
+  fb_v71:usize = const() {"value":0}
+  fb_v72:u64 = const() {"value":18446744073709551602}
+  branch fb_v67 legacy_loop(fbb_legacy_bound_raw,fbb_legacy_bound_user,fbb_legacy_bound_context,fbb_legacy_bound_selected,fb_v70,fb_v71) finish(fbb_legacy_bound_raw,fbb_legacy_bound_context,fb_v72)
+block legacy_loop(fbb_legacy_loop_raw:mutbuf,fbb_legacy_loop_user:mutbuf,fbb_legacy_loop_context:mutbuf,fbb_legacy_loop_selected:u64,fbb_legacy_loop_offset:usize,fbb_legacy_loop_index:usize)
+  fb_v73:usize = const() {"value":4}
+  fb_v74:bool = compare.lt(fbb_legacy_loop_index,fb_v73)
+  branch fb_v74 legacy_byte(fbb_legacy_loop_raw,fbb_legacy_loop_user,fbb_legacy_loop_context,fbb_legacy_loop_selected,fbb_legacy_loop_offset,fbb_legacy_loop_index) decoded(fbb_legacy_loop_raw,fbb_legacy_loop_context,fbb_legacy_loop_selected)
+block legacy_byte(fbb_legacy_byte_raw:mutbuf,fbb_legacy_byte_user:mutbuf,fbb_legacy_byte_context:mutbuf,fbb_legacy_byte_selected:u64,fbb_legacy_byte_offset:usize,fbb_legacy_byte_index:usize)
+  fb_v75:usize = int.add.wrap(fbb_legacy_byte_offset,fbb_legacy_byte_index)
+  fb_v76:usize = const() {"value":66016}
+  fb_v77:usize = int.add.wrap(fb_v76,fbb_legacy_byte_index)
+  fb_v78:u8 = buffer.load(fbb_legacy_byte_user,fb_v75)
+  _ = buffer.store(fbb_legacy_byte_context,fb_v77,fb_v78)
+  fb_v79:usize = const() {"value":1}
+  fb_v80:usize = int.add.wrap(fbb_legacy_byte_index,fb_v79)
+  jump legacy_loop(fbb_legacy_byte_raw,fbb_legacy_byte_user,fbb_legacy_byte_context,fbb_legacy_byte_selected,fbb_legacy_byte_offset,fb_v80)
+block plan_request(fbb_plan_request_raw:mutbuf,fbb_plan_request_context:mutbuf,fbb_plan_request_selected:u64,fbb_plan_request_address:u64)
+  fb_v81:u64 = const() {"value":3544386032320727880}
+  fb_v82:usize = const() {"value":79448}
+  fb_v83:u32 = call(fbb_plan_request_context,fb_v82,fb_v81) {"function":"fb_adapter_write_word"}
+  fb_v84:u64 = const() {"value":1}
+  fb_v85:usize = const() {"value":79456}
+  fb_v86:u32 = call(fbb_plan_request_context,fb_v85,fb_v84) {"function":"fb_adapter_write_word"}
+  fb_v87:u64 = const() {"value":0}
+  fb_v88:usize = const() {"value":79464}
+  fb_v89:u32 = call(fbb_plan_request_context,fb_v88,fb_v87) {"function":"fb_adapter_write_word"}
+  fb_v90:usize = const() {"value":79472}
+  fb_v91:u32 = call(fbb_plan_request_context,fb_v90,fbb_plan_request_address) {"function":"fb_adapter_write_word"}
+  fb_v92:u64 = const() {"value":4}
+  fb_v93:usize = const() {"value":79480}
+  fb_v94:u32 = call(fbb_plan_request_context,fb_v93,fb_v92) {"function":"fb_adapter_write_word"}
+  fb_v95:u64 = const() {"value":0}
+  fb_v96:usize = const() {"value":79488}
+  fb_v97:u32 = call(fbb_plan_request_context,fb_v96,fb_v95) {"function":"fb_adapter_write_word"}
+  fb_v98:u64 = const() {"value":0}
+  fb_v99:usize = const() {"value":79496}
+  fb_v100:u32 = call(fbb_plan_request_context,fb_v99,fb_v98) {"function":"fb_adapter_write_word"}
+  fb_v101:u64 = const() {"value":0}
+  fb_v102:usize = const() {"value":79504}
+  fb_v103:u32 = call(fbb_plan_request_context,fb_v102,fb_v101) {"function":"fb_adapter_write_word"}
+  fb_v104:usize = const() {"value":79448}
+  fb_v105:usize = const() {"value":64}
+  fb_v106:readbuf = borrow.read_range(fbb_plan_request_context,fb_v104,fb_v105)
+  fb_v107:usize = const() {"value":0}
+  fb_v108:usize = const() {"value":65600}
+  fb_v109:readbuf = borrow.read_range(fbb_plan_request_context,fb_v107,fb_v108)
+  fb_v110:usize = const() {"value":79512}
+  fb_v111:usize = const() {"value":192}
+  fb_v112:mutbuf = borrow.mut_range(fbb_plan_request_context,fb_v110,fb_v111)
+  fb_v113:u64 = call(fb_v106,fb_v109,fb_v112) {"function":"native_disk_init_usercopy_plan"}
+  _ = loan.end(fb_v112)
+  _ = loan.end(fb_v109)
+  _ = loan.end(fb_v106)
+  fb_v114:u64 = const() {"value":0}
+  fb_v115:bool = compare.eq(fb_v113,fb_v114)
+  branch fb_v115 plan_extent(fbb_plan_request_raw,fbb_plan_request_context,fbb_plan_request_selected) plan_error(fbb_plan_request_raw,fbb_plan_request_context,fb_v113)
+block plan_extent(fbb_plan_extent_raw:mutbuf,fbb_plan_extent_context:mutbuf,fbb_plan_extent_selected:u64)
+  fb_v116:usize = const() {"value":79552}
+  fb_v117:u64 = call(fbb_plan_extent_context,fb_v116) {"function":"fb_adapter_read_frame"}
+  fb_v118:u64 = const() {"value":4}
+  fb_v119:bool = compare.le(fb_v117,fb_v118)
+  fb_v120:u64 = const() {"value":18446744073709551611}
+  branch fb_v119 admitted(fbb_plan_extent_raw,fbb_plan_extent_context,fbb_plan_extent_selected,fb_v117) finish(fbb_plan_extent_raw,fbb_plan_extent_context,fb_v120)
+block admitted(fbb_admitted_raw:mutbuf,fbb_admitted_context:mutbuf,fbb_admitted_selected:u64,fbb_admitted_amount:u64)
+  fb_v121:u64 = const() {"value":4}
+  fb_v122:bool = compare.eq(fbb_admitted_amount,fb_v121)
+  fb_v123:u64 = const() {"value":18446744073709551602}
+  branch fb_v122 transfer(fbb_admitted_raw,fbb_admitted_context,fbb_admitted_selected) finish(fbb_admitted_raw,fbb_admitted_context,fb_v123)
+block transfer(fbb_transfer_raw:mutbuf,fbb_transfer_context:mutbuf,fbb_transfer_selected:u64)
+  fb_v124:usize = const() {"value":79512}
+  fb_v125:usize = const() {"value":192}
+  fb_v126:readbuf = borrow.read_range(fbb_transfer_context,fb_v124,fb_v125)
+  fb_v127:usize = const() {"value":0}
+  fb_v128:usize = const() {"value":65600}
+  fb_v129:readbuf = borrow.read_range(fbb_transfer_context,fb_v127,fb_v128)
+  fb_v130:usize = const() {"value":66016}
+  fb_v131:usize = const() {"value":4096}
+  fb_v132:mutbuf = borrow.mut_range(fbb_transfer_context,fb_v130,fb_v131)
+  fb_v133:u64 = call(fb_v126,fb_v129,fb_v132) {"function":"native_disk_init_usercopy"}
+  _ = loan.end(fb_v132)
+  _ = loan.end(fb_v129)
+  _ = loan.end(fb_v126)
+  fb_v134:u64 = const() {"value":4}
+  fb_v135:bool = compare.eq(fb_v133,fb_v134)
+  branch fb_v135 decoded(fbb_transfer_raw,fbb_transfer_context,fbb_transfer_selected) copy_error(fbb_transfer_raw,fbb_transfer_context,fb_v133)
+block copy_error(fbb_copy_error_raw:mutbuf,fbb_copy_error_context:mutbuf,fbb_copy_error_copied:u64)
+  fb_v136:u64 = const() {"value":4}
+  fb_v137:bool = compare.lt(fbb_copy_error_copied,fb_v136)
+  fb_v138:u64 = const() {"value":18446744073709551602}
+  branch fb_v137 finish(fbb_copy_error_raw,fbb_copy_error_context,fb_v138) transfer_error(fbb_copy_error_raw,fbb_copy_error_context,fbb_copy_error_copied)
+block transfer_error(fbb_transfer_error_raw:mutbuf,fbb_transfer_error_context:mutbuf,fbb_transfer_error_error:u64)
+  fb_v139:u64 = const() {"value":18446744073709551594}
+  fb_v140:bool = compare.eq(fbb_transfer_error_error,fb_v139)
+  fb_v141:u64 = const() {"value":18446744073709551611}
+  fb_v142:bool = compare.eq(fbb_transfer_error_error,fb_v141)
+  fb_v143:bool = bool.or(fb_v140,fb_v142)
+  fb_v144:u64 = const() {"value":18446744073709551600}
+  fb_v145:bool = compare.eq(fbb_transfer_error_error,fb_v144)
+  fb_v146:bool = bool.or(fb_v143,fb_v145)
+  fb_v147:u64 = const() {"value":18446744073709551611}
+  fb_v148:u64 = select(fb_v146,fbb_transfer_error_error,fb_v147)
+  jump finish(fbb_transfer_error_raw,fbb_transfer_error_context,fb_v148)
+block plan_error(fbb_plan_error_raw:mutbuf,fbb_plan_error_context:mutbuf,fbb_plan_error_error:u64)
+  fb_v149:u64 = const() {"value":18446744073709551594}
+  fb_v150:bool = compare.eq(fbb_plan_error_error,fb_v149)
+  fb_v151:u64 = const() {"value":18446744073709551611}
+  fb_v152:bool = compare.eq(fbb_plan_error_error,fb_v151)
+  fb_v153:bool = bool.or(fb_v150,fb_v152)
+  fb_v154:u64 = const() {"value":18446744073709551602}
+  fb_v155:bool = compare.eq(fbb_plan_error_error,fb_v154)
+  fb_v156:bool = bool.or(fb_v153,fb_v155)
+  fb_v157:u64 = const() {"value":18446744073709551611}
+  fb_v158:u64 = select(fb_v156,fbb_plan_error_error,fb_v157)
+  jump finish(fbb_plan_error_raw,fbb_plan_error_context,fb_v158)
+block decoded(fbb_decoded_raw:mutbuf,fbb_decoded_context:mutbuf,fbb_decoded_selected:u64)
+  fb_v159:u32 = call(fbb_decoded_context) {"function":"fb_decode_int"}
+  fb_v160:readbuf = borrow.read(fbb_decoded_raw)
+  fb_v161:u64 = call(fb_v160,fbb_decoded_context,fbb_decoded_selected,fb_v159) {"function":"native_disk_init_fionbio_commit"}
+  _ = loan.end(fb_v160)
+  jump finish(fbb_decoded_raw,fbb_decoded_context,fb_v161)
+block finish(fbb_finish_raw:mutbuf,fbb_finish_context:mutbuf,fbb_finish_code:u64)
+  fb_v162:u64 = const() {"value":1}
+  fb_v163:usize = const() {"value":79264}
+  fb_v164:u32 = call(fbb_finish_context,fb_v163,fb_v162) {"function":"fb_adapter_write_word"}
+  fb_v165:usize = const() {"value":79272}
+  fb_v166:u32 = call(fbb_finish_context,fb_v165,fbb_finish_code) {"function":"fb_adapter_write_word"}
+  fb_v167:u32 = call(fbb_finish_raw,fbb_finish_context) {"function":"fb_adapter_apply"}
+  ret(fb_v167)
+block returned(fbb_returned_status:u32)
+  ret(fbb_returned_status)
+block bad_shape()
+  fb_v168:u32 = const() {"value":1}
+  ret(fb_v168)
+block stopped()
+  fb_v169:u32 = const() {"value":17}
+  ret(fb_v169)
+block declined()
+  fb_v170:u32 = const() {"value":4294967201}
+  ret(fb_v170)
+end
+fn fb_adapter_apply(raw:mutbuf,context:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf)
+  fb_v1:usize = const() {"value":79264}
+  fb_v2:usize = const() {"value":16}
+  fb_v3:readbuf = borrow.read_range(context,fb_v1,fb_v2)
+  fb_v4:usize = const() {"value":79136}
+  fb_v5:usize = const() {"value":128}
+  fb_v6:mutbuf = borrow.mut_range(context,fb_v4,fb_v5)
+  fb_v7:u32 = call(fb_v3,fb_v6,raw) {"function":"fb_adapter"}
+  _ = loan.end(fb_v6)
+  _ = loan.end(fb_v3)
+  ret(fb_v7)
+end
+fn fb_decode_int(context:mutbuf) -> (u32) effects(read,trap) entry(start)
+block start(context:mutbuf)
+  fb_v1:usize = const() {"value":0}
+  fb_v2:u64 = const() {"value":0}
+  jump loop(context,fb_v1,fb_v2)
+block loop(fbb_loop_context:mutbuf,fbb_loop_index:usize,fbb_loop_value:u64)
+  fb_v3:usize = const() {"fbb_loop_value":4}
+  fb_v4:bool = compare.lt(fbb_loop_index,fb_v3)
+  branch fb_v4 byte(fbb_loop_context,fbb_loop_index,fbb_loop_value) done(fbb_loop_value)
+block byte(fbb_byte_context:mutbuf,fbb_byte_index:usize,fbb_byte_value:u64)
+  fb_v5:usize = const() {"fbb_byte_value":66016}
+  fb_v6:usize = int.add.wrap(fb_v5,fbb_byte_index)
+  fb_v7:u8 = buffer.load(fbb_byte_context,fb_v6)
+  fb_v8:u64 = int.cast(fb_v7) {"mode":"wrap"}
+  fb_v9:u64 = int.cast(fbb_byte_index) {"mode":"wrap"}
+  fb_v10:u64 = const() {"fbb_byte_value":8}
+  fb_v11:u64 = int.mul.wrap(fb_v9,fb_v10)
+  fb_v12:u64 = int.shl.checked(fb_v8,fb_v11)
+  fb_v13:u64 = bit.or(fbb_byte_value,fb_v12)
+  fb_v14:usize = const() {"fbb_byte_value":1}
+  fb_v15:usize = int.add.wrap(fbb_byte_index,fb_v14)
+  jump loop(fbb_byte_context,fb_v15,fb_v13)
+block done(fbb_done_value:u64)
+  fb_v16:u32 = int.cast(fbb_done_value) {"mode":"wrap"}
+  ret(fb_v16)
+end
+fn fb_adapter(start__q:readbuf,start__s:mutbuf,start__f:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start__q:readbuf,start__s:mutbuf,start__f:mutbuf)
+  start__qn:usize = buffer.len(start__q)
+  start__sn:usize = buffer.len(start__s)
+  start__fn:usize = buffer.len(start__f)
+  start__qw:usize = const() {"value":16}
+  start__sw:usize = const() {"value":128}
+  start__fw:usize = const() {"value":160}
+  start__qok:bool = compare.eq(start__qn,start__qw)
+  start__sok:bool = compare.eq(start__sn,start__sw)
+  start__fok:bool = compare.eq(start__fn,start__fw)
+  start__a:bool = bool.and(start__qok,start__sok)
+  start__okay:bool = bool.and(start__a,start__fok)
+  branch start__okay operation(start__q,start__s,start__f) bad_size()
+block operation(operation__oq:readbuf,operation__os:mutbuf,operation__of:mutbuf)
+  operation__at:usize = const() {"value":0}
+  operation__op:u64 = call(operation__oq,operation__at) {"function":"fb_adapter_read_req"}
+  operation__one:u64 = const() {"value":1}
+  operation__supported:bool = compare.le(operation__op,operation__one)
+  branch operation__supported selectors(operation__oq,operation__os,operation__of,operation__op) bad_operation()
+block selectors(selectors__cq:readbuf,selectors__csaved:mutbuf,selectors__cf:mutbuf,selectors__cop:u64)
+  selectors__cat:usize = const() {"value":128}
+  selectors__sat:usize = const() {"value":152}
+  selectors__cs:u64 = call(selectors__cf,selectors__cat) {"function":"fb_adapter_read_frame"}
+  selectors__ss:u64 = call(selectors__cf,selectors__sat) {"function":"fb_adapter_read_frame"}
+  selectors__cwant:u64 = const() {"value":67}
+  selectors__swant:u64 = const() {"value":59}
+  selectors__cok:bool = compare.eq(selectors__cs,selectors__cwant)
+  selectors__sok:bool = compare.eq(selectors__ss,selectors__swant)
+  selectors__ok:bool = bool.and(selectors__cok,selectors__sok)
+  branch selectors__ok geometry(selectors__cq,selectors__csaved,selectors__cf,selectors__cop) bad_selectors()
+block geometry(geometry__gq:readbuf,geometry__gs:mutbuf,geometry__gf:mutbuf,geometry__gop:u64)
+  geometry__rat:usize = const() {"value":120}
+  geometry__sat:usize = const() {"value":144}
+  geometry__rip:u64 = call(geometry__gf,geometry__rat) {"function":"fb_adapter_read_frame"}
+  geometry__rsp:u64 = call(geometry__gf,geometry__sat) {"function":"fb_adapter_read_frame"}
+  geometry__low:u64 = const() {"value":4096}
+  geometry__high:u64 = const() {"value":140737488355328}
+  geometry__rlo:bool = compare.ge(geometry__rip,geometry__low)
+  geometry__rhi:bool = compare.lt(geometry__rip,geometry__high)
+  geometry__slo:bool = compare.ge(geometry__rsp,geometry__low)
+  geometry__shi:bool = compare.lt(geometry__rsp,geometry__high)
+  geometry__rok:bool = bool.and(geometry__rlo,geometry__rhi)
+  geometry__sok:bool = bool.and(geometry__slo,geometry__shi)
+  geometry__okay:bool = bool.and(geometry__rok,geometry__sok)
+  branch geometry__okay flags(geometry__gq,geometry__gs,geometry__gf,geometry__gop,geometry__rip) bad_geometry()
+block flags(flags__fq:readbuf,flags__fs:mutbuf,flags__ff:mutbuf,flags__fop:u64,flags__frip:u64)
+  flags__fat:usize = const() {"value":136}
+  flags__flags:u64 = call(flags__ff,flags__fat) {"function":"fb_adapter_read_frame"}
+  flags__allowed:u64 = const() {"value":2428887}
+  flags__required:u64 = const() {"value":514}
+  flags__present:u64 = bit.and(flags__flags,flags__required)
+  flags__permitted:u64 = bit.and(flags__flags,flags__allowed)
+  flags__required_ok:bool = compare.eq(flags__present,flags__required)
+  flags__allowed_ok:bool = compare.eq(flags__permitted,flags__flags)
+  flags__okay:bool = bool.and(flags__required_ok,flags__allowed_ok)
+  branch flags__okay binding(flags__fq,flags__fs,flags__ff,flags__fop,flags__frip,flags__flags) bad_flags()
+block binding(binding__bq:readbuf,binding__bs:mutbuf,binding__bf:mutbuf,binding__bop:u64,binding__brip:u64,binding__bflags:u64)
+  binding__rcx_at:usize = const() {"value":96}
+  binding__r11_at:usize = const() {"value":32}
+  binding__rcx:u64 = call(binding__bf,binding__rcx_at) {"function":"fb_adapter_read_frame"}
+  binding__r11:u64 = call(binding__bf,binding__r11_at) {"function":"fb_adapter_read_frame"}
+  binding__cxok:bool = compare.eq(binding__rcx,binding__brip)
+  binding__f11ok:bool = compare.eq(binding__r11,binding__bflags)
+  binding__okay:bool = bool.and(binding__cxok,binding__f11ok)
+  branch binding__okay choose(binding__bq,binding__bs,binding__bf,binding__bop) bad_binding()
+block choose(choose__hq:readbuf,choose__hs:mutbuf,choose__hf:mutbuf,choose__hop:u64)
+  choose__zero:u64 = const() {"value":0}
+  choose__capture:bool = compare.eq(choose__hop,choose__zero)
+  branch choose__capture capture(choose__hs,choose__hf) result(choose__hq,choose__hf)
+block capture(capture__saved:mutbuf,capture__frame:mutbuf)
+  capture__source_0:usize = const() {"value":112}
+  capture__value_0:u64 = call(capture__frame,capture__source_0) {"function":"fb_adapter_read_frame"}
+  capture__destination_0:usize = const() {"value":0}
+  capture__written_0:u32 = call(capture__saved,capture__destination_0,capture__value_0) {"function":"fb_adapter_write_word"}
+  capture__source_1:usize = const() {"value":104}
+  capture__value_1:u64 = call(capture__frame,capture__source_1) {"function":"fb_adapter_read_frame"}
+  capture__destination_1:usize = const() {"value":8}
+  capture__written_1:u32 = call(capture__saved,capture__destination_1,capture__value_1) {"function":"fb_adapter_write_word"}
+  capture__source_2:usize = const() {"value":64}
+  capture__value_2:u64 = call(capture__frame,capture__source_2) {"function":"fb_adapter_read_frame"}
+  capture__destination_2:usize = const() {"value":16}
+  capture__written_2:u32 = call(capture__saved,capture__destination_2,capture__value_2) {"function":"fb_adapter_write_word"}
+  capture__source_3:usize = const() {"value":72}
+  capture__value_3:u64 = call(capture__frame,capture__source_3) {"function":"fb_adapter_read_frame"}
+  capture__destination_3:usize = const() {"value":24}
+  capture__written_3:u32 = call(capture__saved,capture__destination_3,capture__value_3) {"function":"fb_adapter_write_word"}
+  capture__source_4:usize = const() {"value":80}
+  capture__value_4:u64 = call(capture__frame,capture__source_4) {"function":"fb_adapter_read_frame"}
+  capture__destination_4:usize = const() {"value":32}
+  capture__written_4:u32 = call(capture__saved,capture__destination_4,capture__value_4) {"function":"fb_adapter_write_word"}
+  capture__source_5:usize = const() {"value":88}
+  capture__value_5:u64 = call(capture__frame,capture__source_5) {"function":"fb_adapter_read_frame"}
+  capture__destination_5:usize = const() {"value":40}
+  capture__written_5:u32 = call(capture__saved,capture__destination_5,capture__value_5) {"function":"fb_adapter_write_word"}
+  capture__source_6:usize = const() {"value":56}
+  capture__value_6:u64 = call(capture__frame,capture__source_6) {"function":"fb_adapter_read_frame"}
+  capture__destination_6:usize = const() {"value":48}
+  capture__written_6:u32 = call(capture__saved,capture__destination_6,capture__value_6) {"function":"fb_adapter_write_word"}
+  capture__source_7:usize = const() {"value":48}
+  capture__value_7:u64 = call(capture__frame,capture__source_7) {"function":"fb_adapter_read_frame"}
+  capture__destination_7:usize = const() {"value":56}
+  capture__written_7:u32 = call(capture__saved,capture__destination_7,capture__value_7) {"function":"fb_adapter_write_word"}
+  capture__source_8:usize = const() {"value":40}
+  capture__value_8:u64 = call(capture__frame,capture__source_8) {"function":"fb_adapter_read_frame"}
+  capture__destination_8:usize = const() {"value":64}
+  capture__written_8:u32 = call(capture__saved,capture__destination_8,capture__value_8) {"function":"fb_adapter_write_word"}
+  capture__source_9:usize = const() {"value":24}
+  capture__value_9:u64 = call(capture__frame,capture__source_9) {"function":"fb_adapter_read_frame"}
+  capture__destination_9:usize = const() {"value":72}
+  capture__written_9:u32 = call(capture__saved,capture__destination_9,capture__value_9) {"function":"fb_adapter_write_word"}
+  capture__source_10:usize = const() {"value":16}
+  capture__value_10:u64 = call(capture__frame,capture__source_10) {"function":"fb_adapter_read_frame"}
+  capture__destination_10:usize = const() {"value":80}
+  capture__written_10:u32 = call(capture__saved,capture__destination_10,capture__value_10) {"function":"fb_adapter_write_word"}
+  capture__source_11:usize = const() {"value":8}
+  capture__value_11:u64 = call(capture__frame,capture__source_11) {"function":"fb_adapter_read_frame"}
+  capture__destination_11:usize = const() {"value":88}
+  capture__written_11:u32 = call(capture__saved,capture__destination_11,capture__value_11) {"function":"fb_adapter_write_word"}
+  capture__source_12:usize = const() {"value":0}
+  capture__value_12:u64 = call(capture__frame,capture__source_12) {"function":"fb_adapter_read_frame"}
+  capture__destination_12:usize = const() {"value":96}
+  capture__written_12:u32 = call(capture__saved,capture__destination_12,capture__value_12) {"function":"fb_adapter_write_word"}
+  capture__source_13:usize = const() {"value":96}
+  capture__value_13:u64 = call(capture__frame,capture__source_13) {"function":"fb_adapter_read_frame"}
+  capture__destination_13:usize = const() {"value":104}
+  capture__written_13:u32 = call(capture__saved,capture__destination_13,capture__value_13) {"function":"fb_adapter_write_word"}
+  capture__source_14:usize = const() {"value":32}
+  capture__value_14:u64 = call(capture__frame,capture__source_14) {"function":"fb_adapter_read_frame"}
+  capture__destination_14:usize = const() {"value":112}
+  capture__written_14:u32 = call(capture__saved,capture__destination_14,capture__value_14) {"function":"fb_adapter_write_word"}
+  capture__source_15:usize = const() {"value":144}
+  capture__value_15:u64 = call(capture__frame,capture__source_15) {"function":"fb_adapter_read_frame"}
+  capture__destination_15:usize = const() {"value":120}
+  capture__written_15:u32 = call(capture__saved,capture__destination_15,capture__value_15) {"function":"fb_adapter_write_word"}
+  capture__success:u32 = const() {"value":0}
+  ret(capture__success)
+block result(result__rq:readbuf,result__rf:mutbuf)
+  result__source:usize = const() {"value":8}
+  result__value:u64 = call(result__rq,result__source) {"function":"fb_adapter_read_req"}
+  result__target:usize = const() {"value":112}
+  result__written:u32 = call(result__rf,result__target,result__value) {"function":"fb_adapter_write_word"}
+  ret(result__written)
+block bad_size()
+  bad_size__error_size:u32 = const() {"value":1}
+  ret(bad_size__error_size)
+block bad_operation()
+  bad_operation__error_operation:u32 = const() {"value":2}
+  ret(bad_operation__error_operation)
+block bad_selectors()
+  bad_selectors__error_selectors:u32 = const() {"value":3}
+  ret(bad_selectors__error_selectors)
+block bad_geometry()
+  bad_geometry__error_geometry:u32 = const() {"value":4}
+  ret(bad_geometry__error_geometry)
+block bad_flags()
+  bad_flags__error_flags:u32 = const() {"value":5}
+  ret(bad_flags__error_flags)
+block bad_binding()
+  bad_binding__error_binding:u32 = const() {"value":6}
+  ret(bad_binding__error_binding)
+end
+fn fb_adapter_read_req(read_req__start__bytes:readbuf,read_req__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_req__start__bytes:readbuf,read_req__start__base:usize)
+  read_req__start__z:u64 = const() {"value":0}
+  jump loop(read_req__start__bytes,read_req__start__base,read_req__start__z,read_req__start__z)
+block loop(read_req__loop__bytes:readbuf,read_req__loop__base:usize,read_req__loop__i:u64,read_req__loop__value:u64)
+  read_req__loop__eight:u64 = const() {"value":8}
+  read_req__loop__more:bool = compare.lt(read_req__loop__i,read_req__loop__eight)
+  branch read_req__loop__more byte(read_req__loop__bytes,read_req__loop__base,read_req__loop__i,read_req__loop__value) done(read_req__loop__value)
+block byte(read_req__byte__bytes:readbuf,read_req__byte__base:usize,read_req__byte__i:u64,read_req__byte__value:u64)
+  read_req__byte__ix:usize = int.cast(read_req__byte__i) {"mode":"wrap"}
+  read_req__byte__at:usize = int.add.wrap(read_req__byte__base,read_req__byte__ix)
+  read_req__byte__octet:u8 = buffer.load(read_req__byte__bytes,read_req__byte__at)
+  read_req__byte__wide:u64 = int.cast(read_req__byte__octet) {"mode":"wrap"}
+  read_req__byte__eight:u64 = const() {"value":8}
+  read_req__byte__shift:u64 = int.mul.wrap(read_req__byte__i,read_req__byte__eight)
+  read_req__byte__part:u64 = int.shl.checked(read_req__byte__wide,read_req__byte__shift)
+  read_req__byte__nextvalue:u64 = bit.or(read_req__byte__value,read_req__byte__part)
+  read_req__byte__one:u64 = const() {"value":1}
+  read_req__byte__next:u64 = int.add.wrap(read_req__byte__i,read_req__byte__one)
+  jump loop(read_req__byte__bytes,read_req__byte__base,read_req__byte__next,read_req__byte__nextvalue)
+block done(read_req__done__value:u64)
+  ret(read_req__done__value)
+end
+fn fb_adapter_read_frame(read_frame__start__bytes:mutbuf,read_frame__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_frame__start__bytes:mutbuf,read_frame__start__base:usize)
+  read_frame__start__z:u64 = const() {"value":0}
+  jump loop(read_frame__start__bytes,read_frame__start__base,read_frame__start__z,read_frame__start__z)
+block loop(read_frame__loop__bytes:mutbuf,read_frame__loop__base:usize,read_frame__loop__i:u64,read_frame__loop__value:u64)
+  read_frame__loop__eight:u64 = const() {"value":8}
+  read_frame__loop__more:bool = compare.lt(read_frame__loop__i,read_frame__loop__eight)
+  branch read_frame__loop__more byte(read_frame__loop__bytes,read_frame__loop__base,read_frame__loop__i,read_frame__loop__value) done(read_frame__loop__value)
+block byte(read_frame__byte__bytes:mutbuf,read_frame__byte__base:usize,read_frame__byte__i:u64,read_frame__byte__value:u64)
+  read_frame__byte__ix:usize = int.cast(read_frame__byte__i) {"mode":"wrap"}
+  read_frame__byte__at:usize = int.add.wrap(read_frame__byte__base,read_frame__byte__ix)
+  read_frame__byte__octet:u8 = buffer.load(read_frame__byte__bytes,read_frame__byte__at)
+  read_frame__byte__wide:u64 = int.cast(read_frame__byte__octet) {"mode":"wrap"}
+  read_frame__byte__eight:u64 = const() {"value":8}
+  read_frame__byte__shift:u64 = int.mul.wrap(read_frame__byte__i,read_frame__byte__eight)
+  read_frame__byte__part:u64 = int.shl.checked(read_frame__byte__wide,read_frame__byte__shift)
+  read_frame__byte__nextvalue:u64 = bit.or(read_frame__byte__value,read_frame__byte__part)
+  read_frame__byte__one:u64 = const() {"value":1}
+  read_frame__byte__next:u64 = int.add.wrap(read_frame__byte__i,read_frame__byte__one)
+  jump loop(read_frame__byte__bytes,read_frame__byte__base,read_frame__byte__next,read_frame__byte__nextvalue)
+block done(read_frame__done__value:u64)
+  ret(read_frame__done__value)
+end
+fn fb_adapter_write_word(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64)
+  write_word__start__z:u64 = const() {"value":0}
+  jump loop(write_word__start__bytes,write_word__start__base,write_word__start__value,write_word__start__z)
+block loop(write_word__loop__bytes:mutbuf,write_word__loop__base:usize,write_word__loop__value:u64,write_word__loop__i:u64)
+  write_word__loop__eight:u64 = const() {"value":8}
+  write_word__loop__more:bool = compare.lt(write_word__loop__i,write_word__loop__eight)
+  branch write_word__loop__more byte(write_word__loop__bytes,write_word__loop__base,write_word__loop__value,write_word__loop__i) done()
+block byte(write_word__byte__bytes:mutbuf,write_word__byte__base:usize,write_word__byte__value:u64,write_word__byte__i:u64)
+  write_word__byte__ix:usize = int.cast(write_word__byte__i) {"mode":"wrap"}
+  write_word__byte__at:usize = int.add.wrap(write_word__byte__base,write_word__byte__ix)
+  write_word__byte__eight:u64 = const() {"value":8}
+  write_word__byte__shift:u64 = int.mul.wrap(write_word__byte__i,write_word__byte__eight)
+  write_word__byte__part:u64 = int.shr.checked(write_word__byte__value,write_word__byte__shift)
+  write_word__byte__octet:u8 = int.cast(write_word__byte__part) {"mode":"wrap"}
+  _ = buffer.store(write_word__byte__bytes,write_word__byte__at,write_word__byte__octet)
+  write_word__byte__one:u64 = const() {"value":1}
+  write_word__byte__next:u64 = int.add.wrap(write_word__byte__i,write_word__byte__one)
+  jump loop(write_word__byte__bytes,write_word__byte__base,write_word__byte__value,write_word__byte__next)
+block done()
+  write_word__done__z:u32 = const() {"value":0}
+  ret(write_word__done__z)
+end
+fn fb_graph_state_valid(start_s:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_s:mutbuf)
+  start_zero:u64 = const() {"value":0}
+  jump fds(start_s,start_zero)
+block fds(fds_s:mutbuf,fds_i:u64)
+  fds_eight:u64 = const() {"value":8}
+  fds_more:bool = compare.lt(fds_i,fds_eight)
+  branch fds_more fd(fds_s,fds_i) begin_ofds(fds_s)
+block fd(fd_s:mutbuf,fd_i:u64)
+  fd_good:bool = call(fd_s,fd_i) {"function":"fb_graph_fd_valid"}
+  fd_one:u64 = const() {"value":1}
+  fd_next:u64 = int.add.wrap(fd_i,fd_one)
+  branch fd_good fds(fd_s,fd_next) bad()
+block begin_ofds(begin_ofds_s:mutbuf)
+  begin_ofds_zero:u64 = const() {"value":0}
+  jump ofds(begin_ofds_s,begin_ofds_zero)
+block ofds(ofds_s:mutbuf,ofds_i:u64)
+  ofds_eight:u64 = const() {"value":8}
+  ofds_more:bool = compare.lt(ofds_i,ofds_eight)
+  branch ofds_more ofd(ofds_s,ofds_i) inodes(ofds_s)
+block ofd(ofd_s:mutbuf,ofd_i:u64)
+  ofd_good:bool = call(ofd_s,ofd_i) {"function":"fb_graph_ofd_valid"}
+  ofd_one:u64 = const() {"value":1}
+  ofd_next:u64 = int.add.wrap(ofd_i,ofd_one)
+  branch ofd_good ofds(ofd_s,ofd_next) bad()
+block inodes(inodes_s:mutbuf)
+  inodes_ao:u64 = const() {"value":776}
+  inodes_bo:u64 = const() {"value":4888}
+  inodes_cap:u64 = const() {"value":4096}
+  inodes_a:u64 = call(inodes_s,inodes_ao) {"function":"fb_graph_state_at"}
+  inodes_b:u64 = call(inodes_s,inodes_bo) {"function":"fb_graph_state_at"}
+  inodes_ar:bool = compare.le(inodes_a,inodes_cap)
+  inodes_br:bool = compare.le(inodes_b,inodes_cap)
+  inodes_result:bool = bool.and(inodes_ar,inodes_br)
+  ret(inodes_result)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn fb_graph_fd_valid(start_s:mutbuf,start_index:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_index:u64)
+  start_w32:u64 = const() {"value":32}
+  start_w16:u64 = const() {"value":16}
+  start_sidebase:u64 = const() {"value":256}
+  start_base:u64 = int.mul.wrap(start_index,start_w32)
+  start_si:u64 = int.mul.wrap(start_index,start_w16)
+  start_side:u64 = int.add.wrap(start_sidebase,start_si)
+  start_zero:u64 = const() {"value":0}
+  start_eight:u64 = const() {"value":8}
+  start_sixteen:u64 = const() {"value":16}
+  start_twentyfour:u64 = const() {"value":24}
+  start_gen:u64 = call(start_s,start_base,start_zero) {"function":"fb_graph_field"}
+  start_obj:u64 = call(start_s,start_base,start_eight) {"function":"fb_graph_field"}
+  start_mode:u64 = call(start_s,start_base,start_sixteen) {"function":"fb_graph_field"}
+  start_reserved:u64 = call(start_s,start_base,start_twentyfour) {"function":"fb_graph_field"}
+  start_tag:u64 = call(start_s,start_side,start_zero) {"function":"fb_graph_field"}
+  start_flags:u64 = call(start_s,start_side,start_eight) {"function":"fb_graph_field"}
+  start_three:u64 = const() {"value":3}
+  start_one:u64 = const() {"value":1}
+  start_a:bool = compare.le(start_obj,start_eight)
+  start_b:bool = compare.le(start_mode,start_three)
+  start_c:bool = compare.eq(start_reserved,start_zero)
+  start_d:bool = compare.eq(start_tag,start_gen)
+  start_e:bool = compare.le(start_flags,start_one)
+  start_oz:bool = compare.eq(start_obj,start_zero)
+  start_mz:bool = compare.eq(start_mode,start_zero)
+  start_f:bool = compare.eq(start_oz,start_mz)
+  start_ab:bool = bool.and(start_a,start_b)
+  start_cd:bool = bool.and(start_c,start_d)
+  start_ef:bool = bool.and(start_e,start_f)
+  start_abcd:bool = bool.and(start_ab,start_cd)
+  start_okay:bool = bool.and(start_abcd,start_ef)
+  branch start_okay split(start_s,start_obj,start_mode,start_flags,start_oz) bad()
+block split(split_s:mutbuf,split_obj:u64,split_mode:u64,split_flags:u64,split_closed:bool)
+  branch split_closed free(split_flags) live(split_s,split_obj,split_mode)
+block free(free_flags:u64)
+  free_zero:u64 = const() {"value":0}
+  free_okay:bool = compare.eq(free_flags,free_zero)
+  ret(free_okay)
+block live(live_s:mutbuf,live_obj:u64,live_mode:u64)
+  live_base:u64 = call(live_obj) {"function":"fb_graph_ofd_base"}
+  live_o8:u64 = const() {"value":8}
+  live_o24:u64 = const() {"value":24}
+  live_o40:u64 = const() {"value":40}
+  live_zero:u64 = const() {"value":0}
+  live_inode:u64 = call(live_s,live_base,live_o8) {"function":"fb_graph_field"}
+  live_access:u64 = call(live_s,live_base,live_o24) {"function":"fb_graph_field"}
+  live_refs:u64 = call(live_s,live_base,live_o40) {"function":"fb_graph_field"}
+  live_a:bool = compare.ne(live_inode,live_zero)
+  live_b:bool = compare.eq(live_mode,live_access)
+  live_c:bool = compare.ne(live_refs,live_zero)
+  live_ab:bool = bool.and(live_a,live_b)
+  live_okay:bool = bool.and(live_ab,live_c)
+  ret(live_okay)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn fb_graph_ofd_valid(start_s:mutbuf,start_index:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_index:u64)
+  start_one:u64 = const() {"value":1}
+  start_obj:u64 = int.add.wrap(start_index,start_one)
+  start_base:u64 = call(start_obj) {"function":"fb_graph_ofd_base"}
+  start_z:u64 = const() {"value":0}
+  start_o8:u64 = const() {"value":8}
+  start_o16:u64 = const() {"value":16}
+  start_o24:u64 = const() {"value":24}
+  start_o32:u64 = const() {"value":32}
+  start_o40:u64 = const() {"value":40}
+  start_gen:u64 = call(start_s,start_base,start_z) {"function":"fb_graph_field"}
+  start_inode:u64 = call(start_s,start_base,start_o8) {"function":"fb_graph_field"}
+  start_cursor:u64 = call(start_s,start_base,start_o16) {"function":"fb_graph_field"}
+  start_access:u64 = call(start_s,start_base,start_o24) {"function":"fb_graph_field"}
+  start_flags:u64 = call(start_s,start_base,start_o32) {"function":"fb_graph_field"}
+  start_refs:u64 = call(start_s,start_base,start_o40) {"function":"fb_graph_field"}
+  start_actual:u64 = call(start_s,start_obj) {"function":"fb_graph_count_refs"}
+  start_same:bool = compare.eq(start_refs,start_actual)
+  start_closed:bool = compare.eq(start_inode,start_z)
+  branch start_same split(start_gen,start_inode,start_cursor,start_access,start_flags,start_refs,start_closed) bad()
+block split(split_g:u64,split_i:u64,split_c:u64,split_a:u64,split_f:u64,split_r:u64,split_closed:bool)
+  branch split_closed free(split_c,split_a,split_f,split_r) live(split_g,split_i,split_c,split_a,split_f,split_r)
+block free(free_c:u64,free_a:u64,free_f:u64,free_r:u64)
+  free_z:u64 = const() {"value":0}
+  free_x:bool = compare.eq(free_c,free_z)
+  free_y:bool = compare.eq(free_a,free_z)
+  free_v:bool = compare.eq(free_f,free_z)
+  free_w:bool = compare.eq(free_r,free_z)
+  free_xy:bool = bool.and(free_x,free_y)
+  free_vw:bool = bool.and(free_v,free_w)
+  free_okay:bool = bool.and(free_xy,free_vw)
+  ret(free_okay)
+block live(live_g:u64,live_i:u64,live_c:u64,live_a:u64,live_f:u64,live_r:u64)
+  live_z:u64 = const() {"value":0}
+  live_one:u64 = const() {"value":1}
+  live_two:u64 = const() {"value":2}
+  live_three:u64 = const() {"value":3}
+  live_cap:u64 = const() {"value":9223372036854775807}
+  live_app:u64 = const() {"value":1024}
+  live_x:bool = compare.gt(live_g,live_z)
+  live_y:bool = compare.le(live_i,live_two)
+  live_v:bool = compare.le(live_c,live_cap)
+  live_w:bool = compare.ge(live_a,live_one)
+  live_p:bool = compare.le(live_a,live_three)
+  live_fz:bool = compare.eq(live_f,live_z)
+  live_fa:bool = compare.eq(live_f,live_app)
+  live_fb:bool = bool.or(live_fz,live_fa)
+  live_rn:bool = compare.gt(live_r,live_z)
+  live_xy:bool = bool.and(live_x,live_y)
+  live_vw:bool = bool.and(live_v,live_w)
+  live_pf:bool = bool.and(live_p,live_fb)
+  live_xyr:bool = bool.and(live_xy,live_rn)
+  live_vwp:bool = bool.and(live_vw,live_pf)
+  live_okay:bool = bool.and(live_xyr,live_vwp)
+  ret(live_okay)
+block bad()
+  bad_no:bool = const() {"value":false}
+  ret(bad_no)
+end
+fn fb_graph_count_refs(start_s:mutbuf,start_obj:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_obj:u64)
+  start_z:u64 = const() {"value":0}
+  jump loop(start_s,start_obj,start_z,start_z)
+block loop(loop_s:mutbuf,loop_obj:u64,loop_i:u64,loop_n:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more row(loop_s,loop_obj,loop_i,loop_n) done(loop_n)
+block row(row_s:mutbuf,row_obj:u64,row_i:u64,row_n:u64)
+  row_width:u64 = const() {"value":32}
+  row_o8:u64 = const() {"value":8}
+  row_base:u64 = int.mul.wrap(row_i,row_width)
+  row_value:u64 = call(row_s,row_base,row_o8) {"function":"fb_graph_field"}
+  row_equal:bool = compare.eq(row_value,row_obj)
+  row_zero:u64 = const() {"value":0}
+  row_one:u64 = const() {"value":1}
+  row_step:u64 = select(row_equal,row_one,row_zero)
+  row_count:u64 = int.add.wrap(row_n,row_step)
+  row_next:u64 = int.add.wrap(row_i,row_one)
+  jump loop(row_s,row_obj,row_next,row_count)
+block done(done_n:u64)
+  ret(done_n)
+end
+fn fb_graph_ofd_base(start_obj:u64) -> (u64) effects() entry(start)
+block start(start_obj:u64)
+  start_one:u64 = const() {"value":1}
+  start_width:u64 = const() {"value":48}
+  start_base:u64 = const() {"value":384}
+  start_index:u64 = int.sub.wrap(start_obj,start_one)
+  start_offset:u64 = int.mul.wrap(start_index,start_width)
+  start_result:u64 = int.add.wrap(start_base,start_offset)
+  ret(start_result)
+end
+fn fb_graph_request_at(start_q:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_q:readbuf,start_at:u64)
+  start_offset:usize = int.cast(start_at) {"mode":"wrap"}
+  start_result:u64 = call(start_q,start_offset) {"function":"fb_graph_read_request_u64"}
+  ret(start_result)
+end
+fn fb_graph_state_at(start_s:mutbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_at:u64)
+  start_offset:usize = int.cast(start_at) {"mode":"wrap"}
+  start_result:u64 = call(start_s,start_offset) {"function":"fb_graph_read_table_u64"}
+  ret(start_result)
+end
+fn fb_graph_field(start_s:mutbuf,start_base:u64,start_field:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_s:mutbuf,start_base:u64,start_field:u64)
+  start_at:u64 = int.add.wrap(start_base,start_field)
+  start_result:u64 = call(start_s,start_at) {"function":"fb_graph_state_at"}
+  ret(start_result)
+end
+fn fb_graph_read_request_u64(start_bytes:readbuf,start_offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_offset:usize)
+  start_first:u64 = const() {"value":0}
+  start_initial:u64 = const() {"value":0}
+  jump loop(start_bytes,start_offset,start_first,start_initial)
+block loop(loop_input:readbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_width)
+  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)
+block read_byte(read_byte_byte_input:readbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)
+  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {"mode":"wrap"}
+  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)
+  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)
+  read_byte_widened:u64 = int.cast(read_byte_octet) {"mode":"wrap"}
+  read_byte_eight:u64 = const() {"value":8}
+  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)
+  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)
+  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)
+  read_byte_one:u64 = const() {"value":1}
+  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)
+  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn fb_graph_read_table_u64(start_bytes:mutbuf,start_offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:mutbuf,start_offset:usize)
+  start_first:u64 = const() {"value":0}
+  start_initial:u64 = const() {"value":0}
+  jump loop(start_bytes,start_offset,start_first,start_initial)
+block loop(loop_input:mutbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_index,loop_width)
+  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)
+block read_byte(read_byte_byte_input:mutbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)
+  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {"mode":"wrap"}
+  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)
+  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)
+  read_byte_widened:u64 = int.cast(read_byte_octet) {"mode":"wrap"}
+  read_byte_eight:u64 = const() {"value":8}
+  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)
+  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)
+  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)
+  read_byte_one:u64 = const() {"value":1}
+  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)
+  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
