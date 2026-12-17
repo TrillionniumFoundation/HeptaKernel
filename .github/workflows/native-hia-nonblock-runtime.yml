@@ -189,6 +189,39 @@ jobs:
               DISK_INIT_NONBLOCK_GUEST_TEST_OUTPUT=build/disk-init-nonblock-runtime105-guest
           }
           python3 -B tools/prepare_linux_shmem_reference.py --output build/nonblock-pinned-linux
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path.cwd() / "tools"))
+          import build_linux_shmem_reference as reference
+          directory = Path("build/nonblock-pinned-linux")
+          before = reference.validate_reference(directory)
+          assert before["retained_build_artifacts_reread"] == 15
+          lock = json.loads(reference.LOCK.read_bytes())
+          copies = []
+          for original, target, key in (
+                  ("arch/x86/boot/bzImage", "bzImage", "bzImage_sha256"),
+                  (".config", "config", "configuration_sha256")):
+              source, destination = directory / original, directory / target
+              raw = source.read_bytes()
+              digest = hashlib.sha256(raw).hexdigest()
+              assert digest == lock[key] == before[key]
+              assert not destination.exists() and not destination.is_symlink()
+              with destination.open("xb") as stream:
+                  stream.write(raw)
+              assert destination.read_bytes() == raw
+              copies.append({"source": str(source), "consumer_path": str(destination),
+                             "bytes": len(raw), "sha256": digest})
+          assert reference.validate_reference(directory) == before
+          receipt = {"schema": "heptakernel.nonblock-reference-layout.v1",
+                     "status": "COPIED_AND_REVERIFIED", "original_reference": before,
+                     "byte_identical_consumer_paths": copies,
+                     "original_artifacts_modified": False, "new_kernel_builds": 0,
+                     "guest_executions": 0, "runtime_qualified": False}
+          (directory / "consumer-layout.json").write_text(
+              json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(receipt, sort_keys=True))
+          PY
           run_nonblock_make test-disk-init-nonblock-linux-reference
           run_nonblock_make disk-init-nonblock-runtime
           mkdir -p build/nonblock-runtime-ci
