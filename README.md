@@ -20,6 +20,8 @@ ownership and active-runtime requirements.
 
 ### Shared-VM and initial-task component progress
 
+The [counter-read compiler binding](docs/linux-percpu-counter-read-compile-binding.md) now fixes the original1080-return model and complete1086-record saved-data review. Independent and root review check the one changed prerequisite literal,16 unchanged definitions,34 original source inputs and all25 restored files. The saved-review gzip has also been read directly from its exact published Git commit. The original two-compiler collector is the next execution step; no new read object is claimed.
+
 The [98-object static-link source](docs/disk-init-combined-outline-vm-account-analysis.md) now accepts the exact sharded original-compiler report interface and checks its three saved source copies and six prerequisite receipts. Three whole-file inverse patches, nine unchanged definitions and the complete original downstream linking checks pass independent and root review. Actual object identities and their independent output review remain unbound until complete artifact recovery.
 
 The [new HIA counter comparison](docs/linux-percpu-counter-compare.md) now implements separate rough-plan and exact signed64 comparison entries. Its planner preserves the pinned unsigned32 batch/CPU multiplication and strict threshold; a fallback requests an authentic precise sum. Independent peer review accepts all14 frozen references, the original2403-byte helpers and both ABI entries. The corrected source package and metadata have full-byte readbacks. Original model/compiler results and live caller binding remain pending.
