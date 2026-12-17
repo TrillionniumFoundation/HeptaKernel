@@ -97,6 +97,8 @@ volatile/atomic publication and native integration remain open.
 
 The [98-object accounting graph adapter](docs/disk-init-vm-account-analysis.md) is now frozen with both actual accounting object identities and independent source review. It retains all 96 existing objects and prepares five component stack roots with the unchanged Analyzer and capacity policy. The new link and five-root stack analysis have not run; the latest actual image and stack results remain the 96-object results above.
 
+The [anonymous-map outlining candidate](docs/disk-init-anon-map-outlined.md) splits its large source function into a dispatcher and two private functions. Root review reconstructs all 70,222 original bytes from the candidate, with the original ABI and five helpers retained. Nonzero-operation paths add eight read-only request accesses under the existing stable-root contract. The candidate has not yet run through the source model or original compiler; separate owner branches also remain above the boot capacity.
+
 | HIA component | Retained result | Scope |
 | --- | --- | --- |
 | [Mlock and expansion component stacks](docs/disk-init-brk-mlock-component-stack.md) | Required capacities 32,896 / 82,432 / 12,208 bytes for admission, composed syscall and expansion | Three closures in the exact 96-object image; original Analyzer and unchanged policy; actual outer caller remains unbound |
