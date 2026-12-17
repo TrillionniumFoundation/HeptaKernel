@@ -1,0 +1,62 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(__swab32,__swab64)
+fn __swab32(word:u32) -> (u32) effects(trap) entry(start)
+block start(word:u32)
+  shift8:u32 = const() {"value":8}
+  shift24:u32 = const() {"value":24}
+  mask0:u32 = const() {"value":255}
+  mask1:u32 = const() {"value":65280}
+  mask2:u32 = const() {"value":16711680}
+  mask3:u32 = const() {"value":4278190080}
+  byte0:u32 = bit.and(word,mask0)
+  byte1:u32 = bit.and(word,mask1)
+  byte2:u32 = bit.and(word,mask2)
+  byte3:u32 = bit.and(word,mask3)
+  moved0:u32 = int.shl.checked(byte0,shift24)
+  moved1:u32 = int.shl.checked(byte1,shift8)
+  moved2:u32 = int.shr.checked(byte2,shift8)
+  moved3:u32 = int.shr.checked(byte3,shift24)
+  pair01:u32 = bit.or(moved0,moved1)
+  pair23:u32 = bit.or(moved2,moved3)
+  result:u32 = bit.or(pair01,pair23)
+  ret(result)
+end
+fn __swab64(word:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64)
+  shift8:u64 = const() {"value":8}
+  shift24:u64 = const() {"value":24}
+  shift40:u64 = const() {"value":40}
+  shift56:u64 = const() {"value":56}
+  mask0:u64 = const() {"value":255}
+  mask1:u64 = const() {"value":65280}
+  mask2:u64 = const() {"value":16711680}
+  mask3:u64 = const() {"value":4278190080}
+  mask4:u64 = const() {"value":1095216660480}
+  mask5:u64 = const() {"value":280375465082880}
+  mask6:u64 = const() {"value":71776119061217280}
+  mask7:u64 = const() {"value":18374686479671623680}
+  byte0:u64 = bit.and(word,mask0)
+  byte1:u64 = bit.and(word,mask1)
+  byte2:u64 = bit.and(word,mask2)
+  byte3:u64 = bit.and(word,mask3)
+  byte4:u64 = bit.and(word,mask4)
+  byte5:u64 = bit.and(word,mask5)
+  byte6:u64 = bit.and(word,mask6)
+  byte7:u64 = bit.and(word,mask7)
+  moved0:u64 = int.shl.checked(byte0,shift56)
+  moved1:u64 = int.shl.checked(byte1,shift40)
+  moved2:u64 = int.shl.checked(byte2,shift24)
+  moved3:u64 = int.shl.checked(byte3,shift8)
+  moved4:u64 = int.shr.checked(byte4,shift8)
+  moved5:u64 = int.shr.checked(byte5,shift24)
+  moved6:u64 = int.shr.checked(byte6,shift40)
+  moved7:u64 = int.shr.checked(byte7,shift56)
+  pair01:u64 = bit.or(moved0,moved1)
+  pair23:u64 = bit.or(moved2,moved3)
+  pair45:u64 = bit.or(moved4,moved5)
+  pair67:u64 = bit.or(moved6,moved7)
+  half03:u64 = bit.or(pair01,pair23)
+  half47:u64 = bit.or(pair45,pair67)
+  result:u64 = bit.or(half03,half47)
+  ret(result)
+end

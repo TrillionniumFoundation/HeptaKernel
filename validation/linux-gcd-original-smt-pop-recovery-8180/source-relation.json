@@ -1,0 +1,147 @@
+{
+  "schema": "heptakernel.gcd-original-smt-pop-segment-source-relation.v1",
+  "status": "SOURCE_ONLY_EXACT_INVERSES_VERIFIED",
+  "original_driver": {
+    "bytes": 2742,
+    "sha256": "a2c390fab41cc13323c3f68318660fe65c10e9d1584e359897444e6df03ac9f1",
+    "git_blob": "16ba6f29de00535627268f130fca3e580e74d4a6"
+  },
+  "candidate_driver": {
+    "bytes": 6617,
+    "sha256": "91cd04d64234e7118834da182ba310577b60401cf4bc2c8d2e55d736317339f9",
+    "git_blob": "75e44f4704043ffc92c10245667b10622772191d"
+  },
+  "driver_replacements": [
+    {
+      "label": "docstring",
+      "before": "\"\"\"One unchanged SMT-LIB command stream evaluated by the installed Z3 C API.\"\"\"",
+      "after": "\"\"\"The unchanged GCD SMT stream, observed at each original pop on one context.\"\"\""
+    },
+    {
+      "label": "durable writes import",
+      "before": "import ctypes, hashlib, json, sys, time",
+      "after": "import ctypes, hashlib, json, os, sys, time"
+    },
+    {
+      "label": "exact source/library/plan identities",
+      "before": "SOURCES={'4de56cf2834882fa1c662506e954512d7c57e63d','ad37a440c8d1a8d4040c66a547dbe96657b8df3f','33bf7a7ac0e5d3038f0e8681dd6b0a585df6f9f0','d21a37902f8a39354c6d6210ace805392d57b1d1'}",
+      "after": "SOURCE_ID={\"bytes\":10621,\"sha256\":\"809dfedfd83c83f112dddbe056c5174488c5936754b6d5cae2c60d6ece1389ad\",\"git_blob\":\"ad37a440c8d1a8d4040c66a547dbe96657b8df3f\"}\nLIBRARY_ID={\"bytes\":27751664,\"sha256\":\"7accc397d4ac387468b09489bdaff9d82bfac4ca6a7e339b8fbb2167edf9c1c0\",\"git_blob\":\"6c800bc6fc484da3297c0f35176ef5f89cc5a818\"}\nSEGMENTATION_ID={\"bytes\":8730,\"sha256\":\"258a90dde445c0f8480d6e1e36b92d562ca72bd052293f91dca262083e3fbdb7\",\"git_blob\":\"372ca919d40fb6f1508a03eeb33e95a57f30d83f\"}"
+    },
+    {
+      "label": "validate exact byte partition and persist inputs",
+      "before": "raw=source.read_bytes();before=ident(LIB.read_bytes())\nassert not metadata.exists() and b'\\0' not in raw and ident(raw)['git_blob'] in SOURCES\nassert before['git_blob']=='6c800bc6fc484da3297c0f35176ef5f89cc5a818'",
+      "after": "raw=source.read_bytes();before=ident(LIB.read_bytes())\nassert not metadata.exists() and b'\\0' not in raw and ident(raw)==SOURCE_ID\nassert before==LIBRARY_ID\nplan_path=source.parent/'segmentation.json'\nplan_raw=plan_path.read_bytes();assert ident(plan_raw)==SEGMENTATION_ID\nplan=json.loads(plan_raw)\nassert plan['original_source']==SOURCE_ID\nassert (plan['query_count'],plan['evaluation_call_count'],plan['fresh_contexts'])==(19,20,1)\nassert (plan['expected_unsat'],plan['expected_sat_controls'])==(14,5)\nparts=[];cursor=0\nfor entry in plan['parts']:\n assert entry['index']==len(parts)+1 and entry['offset']==cursor\n end=entry['end_offset'];assert isinstance(end,int) and cursor<end<=len(raw)\n chunk=raw[cursor:end]\n assert ident(chunk)=={k:entry[k] for k in ('bytes','sha256','git_blob')}\n if entry['query_ordinal'] is not None:\n  assert entry['query_ordinal']==entry['index'] and entry['index']<=19\n  assert chunk.endswith(b'(pop 1)\\n') and chunk.count(b'(check-sat)\\n')==1\n  assert chunk.count(b'(push 1)\\n')==1 and chunk.count(b'(pop 1)\\n')==1\n  assert chunk.count(('(echo \"'+entry['marker']+'\")\\n').encode('ascii'))==1\n else:\n  assert entry['index']==20 and chunk==b'(exit)\\n'\n parts.append(chunk);cursor=end\nassert len(parts)==20 and cursor==len(raw) and b''.join(parts)==raw\nsegments=source.parent/'segments';assert not segments.exists();segments.mkdir(mode=0o700)\ndef save(path,data):\n with path.open('xb') as f:\n  f.write(data);f.flush();os.fsync(f.fileno())\n assert path.read_bytes()==data\n return ident(data)\ndef record(path,value):\n return save(path,json.dumps(value,sort_keys=True,indent=2).encode()+b'\\n')\nfor entry,chunk in zip(plan['parts'],parts):\n save(segments/('%02d.smt2'%entry['index']),chunk)"
+    },
+    {
+      "label": "one context durable original-pop evaluation",
+      "before": "start=time.monotonic();out=None;code=None\ntry:\n out=z.Z3_eval_smtlib2_string(ctx,raw);code=int(z.Z3_get_error_code(ctx));assert out is not None\n sys.stdout.buffer.write(out);sys.stdout.buffer.flush()\nfinally:\n z.Z3_del_context(ctx)\n result={'schema':'heptakernel.original-smt-local-z3-c-api-engine.v1','library_path':str(LIB),'library_before':before,'library_after':ident(LIB.read_bytes()),'full_version':version,'original_source':ident(raw),'source_after':ident(source.read_bytes()),'source_passed_byte_for_byte_in_one_call':True,'function':'Z3_eval_smtlib2_string','fresh_contexts':1,'SMT_evaluation_calls':1,'source_rewritten':False,'source_exit_command_retained':True,'API_error_code':code,'API_error_callback_codes':errors,'returned_output':ident(out) if out is not None else None,'elapsed_seconds':time.monotonic()-start,'CLI_executable_used':False,'official_GitHub_CI_result':None,'API_documentation':'https://z3prover.github.io/api/html/group__capi.html'}\n with metadata.open('xb') as f:f.write(json.dumps(result,sort_keys=True,indent=2).encode()+b'\\n')\nassert result['library_before']==result['library_after'] and result['original_source']==result['source_after']\nassert code==0 and errors==[]\n",
+      "after": "start=time.monotonic();completed=[];outputs=[];code=None\nrecord(source.parent/'engine-start.json',{\n 'schema':'heptakernel.gcd-original-smt-pop-segment-engine-start.v1',\n 'library_path':str(LIB),'library_before':before,'full_version':version,\n 'original_source':ident(raw),'segmentation':ident(plan_raw),\n 'fresh_contexts':1,'planned_SMT_evaluation_calls':20,'planned_queries':19,\n 'source_rewritten':False,'whole_original_input_partition':plan,\n 'API_documentation':'https://z3prover.github.io/api/html/group__capi.html',\n 'actual_complete_result':None})\njournal=(source.parent/'segment-events.jsonl').open('xb')\ndef event(value):\n journal.write(json.dumps(value,sort_keys=True,separators=(',',':')).encode()+b'\\n')\n journal.flush();os.fsync(journal.fileno())\ntry:\n for entry,chunk in zip(plan['parts'],parts):\n  began=time.monotonic()\n  event({'phase':'before_eval','index':entry['index'],'query_ordinal':entry['query_ordinal'],\n   'marker':entry['marker'],'input':ident(chunk),'elapsed_seconds':began-start})\n  out=z.Z3_eval_smtlib2_string(ctx,chunk)\n  code=int(z.Z3_get_error_code(ctx))\n  assert out is not None\n  out=bytes(out)\n  output_id=save(segments/('%02d.stdout'%entry['index']),out)\n  sys.stdout.buffer.write(out);sys.stdout.buffer.flush();os.fsync(sys.stdout.fileno())\n  item={'index':entry['index'],'query_ordinal':entry['query_ordinal'],'marker':entry['marker'],\n   'input':ident(chunk),'returned_output':output_id,'API_error_code':code,\n   'API_error_callback_codes':list(errors),'elapsed_seconds':time.monotonic()-began}\n  record(segments/('%02d.json'%entry['index']),item)\n  completed.append(item);outputs.append(out)\n  event({'phase':'after_eval',**item})\n  assert code==0 and errors==[]\nfinally:\n journal.close()\n z.Z3_del_context(ctx)\n result={'schema':'heptakernel.gcd-original-smt-pop-segment-c-api-engine.v1',\n  'library_path':str(LIB),'library_before':before,'library_after':ident(LIB.read_bytes()),\n  'full_version':version,'original_source':ident(raw),'source_after':ident(source.read_bytes()),\n  'segmentation':ident(plan_raw),'segmentation_after':ident(plan_path.read_bytes()),\n  'source_passed_byte_for_byte_in_one_call':False,\n  'source_passed_byte_for_byte_across_all_calls':len(completed)==20 and b''.join(parts)==raw,\n  'function':'Z3_eval_smtlib2_string','fresh_contexts':1,\n  'planned_SMT_evaluation_calls':20,'completed_SMT_evaluation_calls':len(completed),\n  'planned_queries':19,'completed_queries':sum(x['query_ordinal'] is not None for x in completed),\n  'source_rewritten':False,'source_exit_command_retained':True,\n  'source_exit_call_completed':len(completed)==20,'API_error_code':code,\n  'API_error_callback_codes':errors,'returned_output':ident(b''.join(outputs)),\n  'completed_segments':completed,'elapsed_seconds':time.monotonic()-start,\n  'CLI_executable_used':False,'official_GitHub_CI_result':None,\n  'API_documentation':'https://z3prover.github.io/api/html/group__capi.html'}\n record(metadata,result)\nassert result['library_before']==result['library_after'] and result['original_source']==result['source_after']\nassert result['segmentation']==result['segmentation_after'] and len(completed)==20\nassert result['completed_queries']==19 and result['source_passed_byte_for_byte_across_all_calls']\nassert code==0 and errors==[]\n"
+    }
+  ],
+  "original_parent": {
+    "bytes": 5124,
+    "sha256": "2023cee8dd575fb9fdc7f35b913bc32f3717e1c66dfb051beac64aad9fb06e2d",
+    "git_blob": "bcfadcf4bc9e716a558bbe178c2ed1e351d2dacf"
+  },
+  "candidate_parent": {
+    "bytes": 7609,
+    "sha256": "2a6666221a47cc78380e57b14a7a195079152548b04d7ef6520198a7d9c7b099",
+    "git_blob": "998b5a95f1ed0372665025203e598b3e5d843d1c"
+  },
+  "parent_replacements": [
+    {
+      "label": "docstring",
+      "before": "\"\"\"One bounded original SMT evaluation; every output is retained and read as data.\"\"\"",
+      "after": "\"\"\"One bounded GCD evaluation, retaining the exact stream and per-pop observations.\"\"\""
+    },
+    {
+      "label": "fresh recovery root",
+      "before": "ROOT=Path('/workspace/scratch/8180d1087e74/solver-local-work')",
+      "after": "ROOT=Path('/workspace/scratch/8180d1087e74/gcd-smt-recovery-work')"
+    },
+    {
+      "label": "GCD-only fixed inputs",
+      "before": "CONFIG={\n 'sqrt':('validation/linux-int-sqrt-source-8180/smt/counterexamples.smt2','4de56cf2834882fa1c662506e954512d7c57e63d',37,5),\n 'gcd':('validation/linux-gcd-source-8180/gcd-local-obligations.smt2','ad37a440c8d1a8d4040c66a547dbe96657b8df3f',14,5),\n 'pow':('validation/linux-int-pow-source-8180/smt/counterexamples.smt2','33bf7a7ac0e5d3038f0e8681dd6b0a585df6f9f0',10,5),\n 'swab':('inputs/swab.smt2','d21a37902f8a39354c6d6210ace805392d57b1d1',7,4)}\n",
+      "after": "CONFIG={\n 'gcd':('validation/linux-gcd-source-8180/gcd-local-obligations.smt2','ad37a440c8d1a8d4040c66a547dbe96657b8df3f',14,5)}\nDRIVER_ID={\"bytes\":6617,\"sha256\":\"91cd04d64234e7118834da182ba310577b60401cf4bc2c8d2e55d736317339f9\",\"git_blob\":\"75e44f4704043ffc92c10245667b10622772191d\"}\nSEGMENTATION_ID={\"bytes\":8730,\"sha256\":\"258a90dde445c0f8480d6e1e36b92d562ca72bd052293f91dca262083e3fbdb7\",\"git_blob\":\"372ca919d40fb6f1508a03eeb33e95a57f30d83f\"}\nORIGINAL_FAILED_RESULT={\"bytes\":3828,\"sha256\":\"d6e2256349b6f9b85e38d563b15c7ffb0c86018411389df0de929d612da5eb2b\",\"git_blob\":\"748c6c46bc7f4738944592c78abedcfc1323fd46\"}\n"
+    },
+    {
+      "label": "durable parent records",
+      "before": "with (target/name).open('xb') as f:f.write(raw)",
+      "after": "with (target/name).open('xb') as f:\n  f.write(raw);f.flush();os.fsync(f.fileno())"
+    },
+    {
+      "label": "freeze exact segmented driver and plan",
+      "before": "driver=ROOT/'capi_eval_once.py';driver_raw=driver.read_bytes()\nsave('engine-observer.py',driver_raw);save('parent-observer.py',Path(__file__).read_bytes())",
+      "after": "driver=ROOT/'capi_eval_pop_segments.py';driver_raw=driver.read_bytes()\nassert ident(driver_raw)==DRIVER_ID\nplan_path=ROOT/'segmentation.json';plan_raw=plan_path.read_bytes()\nassert ident(plan_raw)==SEGMENTATION_ID\nsave('engine-observer.py',driver_raw);save('parent-observer.py',Path(__file__).read_bytes())\nsave('segmentation.json',plan_raw)"
+    },
+    {
+      "label": "observation schema",
+      "before": "'schema':'heptakernel.local-z3-c-api-invocation.v1'",
+      "after": "'schema':'heptakernel.gcd-original-smt-pop-segment-invocation.v1'"
+    },
+    {
+      "label": "accurate new observation provenance",
+      "before": "'CLI_executable_used':False,'official_GitHub_CI_result':None,'retry':False}",
+      "after": "'CLI_executable_used':False,'official_GitHub_CI_result':None,'automatic_retry':False,\n 'original_failed_result':ORIGINAL_FAILED_RESULT,'original_failure_preserved':True,\n 'segmentation':ident(plan_raw),'planned_fresh_contexts':1,'planned_queries':19,\n 'planned_SMT_evaluation_calls':20,'source_rewritten':False}"
+    },
+    {
+      "label": "complete original-input and returned-output reconstruction",
+      "before": "stdout=(target/'stdout').read_bytes();stderr=(target/'stderr').read_bytes()\n namespace={'__name__':'frozen_saved_smt_response_reader'}",
+      "after": "stdout=(target/'stdout').read_bytes();stderr=(target/'stderr').read_bytes()\n engine=json.loads((target/'engine-metadata.json').read_bytes())\n plan=json.loads(plan_raw)\n assert engine['schema']=='heptakernel.gcd-original-smt-pop-segment-c-api-engine.v1'\n assert engine['fresh_contexts']==1 and engine['completed_SMT_evaluation_calls']==20\n assert engine['planned_queries']==engine['completed_queries']==19\n assert engine['source_passed_byte_for_byte_across_all_calls'] is True\n assert engine['source_exit_call_completed'] is True and engine['source_rewritten'] is False\n assert engine['original_source']==engine['source_after']==ident(raw)\n assert engine['library_before']==engine['library_after']\n assert engine['segmentation']==engine['segmentation_after']==ident(plan_raw)\n assert engine['returned_output']==ident(stdout)\n assert engine['API_error_code']==0 and engine['API_error_callback_codes']==[]\n original_parts=[];returned_parts=[]\n assert len(engine['completed_segments'])==len(plan['parts'])==20\n for part,item in zip(plan['parts'],engine['completed_segments']):\n  index=part['index']\n  original=(target/'segments'/('%02d.smt2'%index)).read_bytes()\n  returned=(target/'segments'/('%02d.stdout'%index)).read_bytes()\n  receipt=json.loads((target/'segments'/('%02d.json'%index)).read_bytes())\n  assert ident(original)=={k:part[k] for k in ('bytes','sha256','git_blob')}\n  assert item==receipt and item['index']==index and item['query_ordinal']==part['query_ordinal']\n  assert item['input']==ident(original) and item['returned_output']==ident(returned)\n  assert item['API_error_code']==0 and item['API_error_callback_codes']==[]\n  original_parts.append(original);returned_parts.append(returned)\n assert b''.join(original_parts)==raw and b''.join(returned_parts)==stdout\n assert plan_path.read_bytes()==plan_raw\n namespace={'__name__':'frozen_saved_smt_response_reader'}"
+    },
+    {
+      "label": "inventory all preserved per-segment originals",
+      "before": "for p in sorted(target.iterdir()):\n  if p.is_file():outputs[p.name]={**ident(p.read_bytes()),'mode':p.stat().st_mode&0o777}",
+      "after": "for p in sorted(target.rglob('*')):\n  assert not p.is_symlink()\n  if p.is_dir():continue\n  assert p.is_file()\n  outputs[str(p.relative_to(target))]={**ident(p.read_bytes()),'mode':p.stat().st_mode&0o777}"
+    },
+    {
+      "label": "distinct original-observation status",
+      "before": "'LOCAL_Z3_C_API_ORIGINAL_SMT_PASS' if problem is None else 'LOCAL_Z3_C_API_ORIGINAL_SMT_NOT_PASSED'",
+      "after": "'LOCAL_Z3_C_API_ORIGINAL_GCD_SEGMENTED_SMT_PASS' if problem is None else 'LOCAL_Z3_C_API_ORIGINAL_GCD_SEGMENTED_SMT_NOT_PASSED'"
+    }
+  ],
+  "whole_forward_and_reverse_verified": true,
+  "original_reader": {
+    "bytes": 27476,
+    "sha256": "444216a8116e781f1a4104d97dec04b580933643ea26289f68358566bf6e5c36",
+    "git_blob": "195d693bdcf40e0d258edfec6e0dff46c5c6c759"
+  },
+  "reader_modified": false,
+  "original_source": {
+    "bytes": 10621,
+    "sha256": "809dfedfd83c83f112dddbe056c5174488c5936754b6d5cae2c60d6ece1389ad",
+    "git_blob": "ad37a440c8d1a8d4040c66a547dbe96657b8df3f"
+  },
+  "segmentation": {
+    "bytes": 8730,
+    "sha256": "258a90dde445c0f8480d6e1e36b92d562ca72bd052293f91dca262083e3fbdb7",
+    "git_blob": "372ca919d40fb6f1508a03eeb33e95a57f30d83f"
+  },
+  "segmentation_concat_exact": true,
+  "original_command_order_exact": true,
+  "original_push_pop_checksat_echo_counts": [
+    19,
+    19,
+    19,
+    19
+  ],
+  "original_declarations_options_assertions_checksat_pop_exit_bytes_unchanged": true,
+  "original_library_metadata": {
+    "bytes": 436,
+    "sha256": "5a798a7c1fb969d82bc52006ee2c990f8e910a8ecbbd65df7e7aaf037759e586",
+    "git_blob": "7f4452508ca7a2db1235e99c08cdef947dd4c4f8"
+  },
+  "original_limits_function_unchanged": true,
+  "original_limits_function": "def limits():\n resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648))\n resource.setrlimit(resource.RLIMIT_CPU,(601,601))\n resource.setrlimit(resource.RLIMIT_FSIZE,(67108864,67108864))\n resource.setrlimit(resource.RLIMIT_CORE,(0,0))\n",
+  "original_error_callback_and_API_bindings_unchanged": true,
+  "contexts": 1,
+  "planned_eval_calls": 20,
+  "planned_queries": 19,
+  "expected_unsat": 14,
+  "expected_sat": 5,
+  "additional_smt_commands": 0,
+  "removed_smt_commands": 0,
+  "queries_reordered": 0,
+  "actual_candidate_execution": false,
+  "actual_solver_results": null
+}
