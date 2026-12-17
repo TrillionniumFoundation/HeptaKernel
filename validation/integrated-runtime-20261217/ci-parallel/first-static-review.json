@@ -1,0 +1,78 @@
+{
+  "schema": "heptakernel.static-workflow-parallel-review.v1",
+  "status": "PASS_STATIC_REVIEW",
+  "base": "8844bb161e7945b840fcf94fe3b805422c9c94a1",
+  "old_workflow_blob": "412be438e2f577ae987a88f7c793d2e6d55297ce",
+  "candidate_workflow_blob": "c60997849c524ef5204fb5e23b8299361ff75d02",
+  "prior_dependency_audit_blob": "c0a2122d34bddaed567507bbfe9fcef463b91ed1",
+  "checks": {
+    "old_goal_count": 102,
+    "serial_goal_count": 1,
+    "parallel_goal_count": 101,
+    "unique_union_size": 102,
+    "serial_exact_cache": true,
+    "parallel_exact_original_order_minus_cache": true,
+    "sorted_union_exact": true,
+    "old_assignment_count": 54,
+    "new_assignment_count": 54,
+    "exact_assignments_same_order": true,
+    "flags_exact": true,
+    "whole_workflow_outside_step_unchanged": true,
+    "fixed_base_matches": true,
+    "makefile_base_matches": true,
+    "mk_base_matches": true,
+    "shell_exact_set_eu": true,
+    "helper_only_original_make_arguments": true,
+    "source_and_ref_changes": 0,
+    "target_executions": 0,
+    "helper_validation_method": "exact parsed function body compared with make \"$@\" plus the unchanged 54 assignments; initial generic word scan falsely matched exec within target names and was discarded"
+  },
+  "source_evidence": [
+    {
+      "path": "Makefile",
+      "blob": "31b3d24e467639455cfc7658bcce63fa3fdc8987"
+    },
+    {
+      "path": "tools/disk_init_runtime.mk",
+      "blob": "786e07f5c35a06b00491ac4736ea7e514c5b0cd5"
+    },
+    {
+      "path": "tools/ensure_disk_init_runtime.py",
+      "blob": "6ae88918032364f16ea022f8c920723402467fa8"
+    },
+    {
+      "path": "tests/test_disk_init_build_cache.py",
+      "blob": "7907d221cdc5790baf53782021e9269165b65e12"
+    }
+  ],
+  "failure_propagation": [
+    "set -eu applies before helper definition and both top-level helper invocations",
+    "helper's single command is make; no conditional or error-swallowing wrapper",
+    "a serial cache failure prevents reaching parallel invocation",
+    "parallel make --keep-going may continue independent goals but returns failure if any required goal fails",
+    "shell/step failure therefore prevents ordinary downstream steps; unchanged upload if:always remains available"
+  ],
+  "dependencies": [
+    "serial cache goal has disk-init-runtime prerequisite and completes both prerequisite and cache qualification before second make starts",
+    "second make has the same compiler/cache arguments and shared disk-init-runtime prerequisite; all 92 runtime-dependent ordinary goals wait for that prerequisite",
+    "9 non-runtime goals can overlap prerequisite verification; they do not consume runtime cache under inspected recipes",
+    "one make invocation tracks common prerequisites once; no concurrent target49 snapshot remains",
+    "37/58/60/82 producer-consumer command sequences remain in unchanged recipes; source target order is retained for the 101-goal command but parallel completion order is intentionally not sequential",
+    "pinned Linux reference producer remains before this step and is available to95/96",
+    "all 106 output write roots remain unchanged and have no cross-target overlap in the prior audit"
+  ],
+  "resource_limits": [
+    "jobs=2 bounds concurrent make recipes, not all child processes or total memory; no measured speedup or contention qualification",
+    "second invocation normally performs another verification without full build, and may run verification alongside an independent host goal"
+  ],
+  "residual_conditional_caveat": "The second make re-enters ensure. If its same-source verification unexpectedly fails or inputs change, ensure can publish a new revision before its runtime readers. Those readers remain ordered after publication, but target49's earlier selected-revision qualification would then refer to the prior revision. No such input mutation or deterministic failure is identified in the inspected current workflow. The patch does not itself pin current against external mutation.",
+  "approval_scope": "No deterministic dependency/write-path defect found in this exact patch. Static review does not claim CI execution PASS or exhaustive transitive side-effect freedom. Same runner/path/clock maintained; no cross-runner relocation.",
+  "mutations": {
+    "source_edits": 0,
+    "ref_updates": 0,
+    "native_executions": 0,
+    "guest_executions": 0,
+    "original_repository_python_executions": 0,
+    "screened_exec102_work": 0
+  }
+}

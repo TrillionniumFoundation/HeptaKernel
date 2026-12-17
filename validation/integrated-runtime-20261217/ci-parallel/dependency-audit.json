@@ -1,0 +1,2311 @@
+{
+  "schema": "heptakernel.read-only-ci-dependency-audit.v1",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "authority": {
+    "requesting_agent": "/root/kernel_inventory_review",
+    "auditor": "/root/kernel_inventory_review/gate104_early",
+    "mode": "read-only static source review plus explicitly authorized audit Git blob creation",
+    "source_edits": 0,
+    "ref_updates": 0,
+    "kernel_implementation_changes": 0,
+    "native_executions": 0,
+    "guest_executions": 0,
+    "original_repository_python_executions": 0,
+    "platform_screened_exec102_work_resumed": false,
+    "archive_downloads": 0
+  },
+  "fixed_sources": {
+    "workflow_blob": "412be438e2f577ae987a88f7c793d2e6d55297ce",
+    "makefile_blob": "31b3d24e467639455cfc7658bcce63fa3fdc8987",
+    "runtime_make_fragment_blob": "786e07f5c35a06b00491ac4736ea7e514c5b0cd5",
+    "additional_source_ref": "4e18300830b51ca7d14dc1a7d4dcb5560448897c"
+  },
+  "scope": {
+    "step": "Qualify actual boot memory admission and the standalone disk runtime",
+    "existing_step_28_goal_count": 102,
+    "meaning_of_102": "count of already-present CI goals including TLS GET; not the platform-screened exec102 implementation",
+    "immediate_unique_python_paths_in_recipes": 103,
+    "additional_immediate_script": "tests/test_disk_boot_memory.py",
+    "ordinary_tests_runtime_dependency_count": 92,
+    "cache_test_runtime_dependency_count": 1,
+    "targets_without_runtime_prerequisite": 9,
+    "output_argument_write_roots": 106,
+    "cross_target_equal_or_ancestor_output_roots": 0,
+    "complete_transitive_write_audit": false,
+    "measured_parallel_speedup": false
+  },
+  "conclusion": {
+    "result": "Conditional same-runner fan-out is supported by the inspected dependency structure; no unconditional safety approval for arbitrary make -j or cross-runner relocation is claimed.",
+    "key_findings": [
+      "93 targets explicitly depend on disk-init-runtime; 9 do not. Apart from the common runtime prerequisite, no step-28 target recipe names another step-28 goal as a prerequisite.",
+      "Every selected target has its own top-level output path. Four goals contain two sequential producer/consumer commands, giving 106 --output roots for 102 goals; no cross-target output path overlap was found.",
+      "The cache test does not deliberately corrupt or replace published runtime bytes. Its normal path re-verifies the existing revision, writes cache/verification/<unique>/ logs, and asserts unchanged revision set/current/images.",
+      "ensure serializes only ensure invocations with .build.lock. It may publish a new current revision on absent/mismatched request, verification failure, or forced rebuild. Ordinary readers and the cache test's full before/after interval do not share that lock.",
+      "Existing absolute path checks and monotonic timestamp comparisons make cross-runner artifact movement a separate compatibility problem. Copying a cache into a different workspace is not a transparent way to retain the same candidate.",
+      "Final coordination requires reports bound to the same runtime/image identities; all 102 exit statuses must remain part of the completion gate even though the final summary does not independently read every target report."
+    ],
+    "deterministic_existing_same_source_parallel_failure_proved": false,
+    "largest_shared_mutation_boundary": "build/disk-init-runtime/current and revision publication",
+    "prudent_minimum_dependency_boundary": "finish producer/runtime publication and cache qualification before the ordinary shared-runtime readers; fan out distinct output directories; join every required result before coordination summary",
+    "warning_on_inference": "The proposed boundary is a source-derived dependency recommendation, not an executed concurrency qualification."
+  },
+  "target_groups": {
+    "runtime_prerequisite": [
+      {
+        "ordinal": 1,
+        "target": "test-native-disk-init-boot-observe"
+      },
+      {
+        "ordinal": 2,
+        "target": "test-disk-init-boot-observe-binding"
+      },
+      {
+        "ordinal": 3,
+        "target": "test-native-disk-init-paging-activate"
+      },
+      {
+        "ordinal": 4,
+        "target": "test-disk-init-paging-activate-binding"
+      },
+      {
+        "ordinal": 5,
+        "target": "test-native-disk-init-activation-start"
+      },
+      {
+        "ordinal": 6,
+        "target": "test-disk-init-activation-start-binding"
+      },
+      {
+        "ordinal": 7,
+        "target": "test-native-disk-init-stop-start"
+      },
+      {
+        "ordinal": 8,
+        "target": "test-disk-init-stop-start-binding"
+      },
+      {
+        "ordinal": 9,
+        "target": "test-native-disk-init-boot-progress"
+      },
+      {
+        "ordinal": 10,
+        "target": "test-disk-init-boot-progress-binding"
+      },
+      {
+        "ordinal": 11,
+        "target": "test-native-disk-init-storage-prepare"
+      },
+      {
+        "ordinal": 12,
+        "target": "test-disk-init-storage-prepare-binding"
+      },
+      {
+        "ordinal": 13,
+        "target": "test-native-disk-init-callback-finish"
+      },
+      {
+        "ordinal": 14,
+        "target": "test-disk-init-callback-finish-binding"
+      },
+      {
+        "ordinal": 15,
+        "target": "test-native-disk-init-callback-observe"
+      },
+      {
+        "ordinal": 16,
+        "target": "test-disk-init-callback-observe-transport"
+      },
+      {
+        "ordinal": 17,
+        "target": "test-disk-init-callback-observe-binding"
+      },
+      {
+        "ordinal": 18,
+        "target": "test-native-disk-init-exit-publish"
+      },
+      {
+        "ordinal": 19,
+        "target": "test-disk-init-exit-publish-transport"
+      },
+      {
+        "ordinal": 20,
+        "target": "test-disk-init-exit-publish-binding"
+      },
+      {
+        "ordinal": 21,
+        "target": "test-disk-init-syscall-exit-stack"
+      },
+      {
+        "ordinal": 22,
+        "target": "test-native-disk-init-fault-publish"
+      },
+      {
+        "ordinal": 23,
+        "target": "test-disk-init-fault-publish-transport"
+      },
+      {
+        "ordinal": 24,
+        "target": "test-disk-init-fault-publish-binding"
+      },
+      {
+        "ordinal": 25,
+        "target": "test-disk-init-fault-stack"
+      },
+      {
+        "ordinal": 26,
+        "target": "test-disk-init-paging-start-binding"
+      },
+      {
+        "ordinal": 27,
+        "target": "test-native-disk-init-paging-start"
+      },
+      {
+        "ordinal": 28,
+        "target": "test-disk-init-anon-start-binding"
+      },
+      {
+        "ordinal": 29,
+        "target": "test-native-disk-init-anon-start"
+      },
+      {
+        "ordinal": 30,
+        "target": "test-disk-init-pages-start-binding"
+      },
+      {
+        "ordinal": 31,
+        "target": "test-disk-init-context-start-binding"
+      },
+      {
+        "ordinal": 32,
+        "target": "test-disk-init-stack-start-binding"
+      },
+      {
+        "ordinal": 33,
+        "target": "test-disk-init-resource-layout"
+      },
+      {
+        "ordinal": 34,
+        "target": "test-disk-init-arena-entry"
+      },
+      {
+        "ordinal": 35,
+        "target": "test-disk-init-boot-stack"
+      },
+      {
+        "ordinal": 36,
+        "target": "test-native-disk-init-exec-fetch"
+      },
+      {
+        "ordinal": 37,
+        "target": "test-native-disk-init-exec-prepare"
+      },
+      {
+        "ordinal": 38,
+        "target": "test-native-disk-init-exec-start"
+      },
+      {
+        "ordinal": 39,
+        "target": "test-disk-init-exec-start-binding"
+      },
+      {
+        "ordinal": 40,
+        "target": "test-disk-init-exec-fetch-runtime"
+      },
+      {
+        "ordinal": 42,
+        "target": "test-native-disk-init-user-paging"
+      },
+      {
+        "ordinal": 43,
+        "target": "test-native-disk-init-descriptors"
+      },
+      {
+        "ordinal": 44,
+        "target": "test-native-disk-init-elf-pages"
+      },
+      {
+        "ordinal": 45,
+        "target": "test-native-disk-init-user-context"
+      },
+      {
+        "ordinal": 46,
+        "target": "test-native-disk-init-elf-layout"
+      },
+      {
+        "ordinal": 47,
+        "target": "test-native-disk-init-start-stack"
+      },
+      {
+        "ordinal": 49,
+        "target": "test-disk-init-runtime-cache"
+      },
+      {
+        "ordinal": 50,
+        "target": "test-native-vfs-frame-bridge"
+      },
+      {
+        "ordinal": 51,
+        "target": "test-disk-init-runtime"
+      },
+      {
+        "ordinal": 52,
+        "target": "test-disk-init-runtime-readonly"
+      },
+      {
+        "ordinal": 53,
+        "target": "test-disk-init-process"
+      },
+      {
+        "ordinal": 54,
+        "target": "test-disk-init-cr3-refusal"
+      },
+      {
+        "ordinal": 55,
+        "target": "test-disk-init-stop-paths"
+      },
+      {
+        "ordinal": 56,
+        "target": "test-disk-init-timer"
+      },
+      {
+        "ordinal": 57,
+        "target": "test-native-disk-init-pmm"
+      },
+      {
+        "ordinal": 58,
+        "target": "test-native-disk-init-memory-admit"
+      },
+      {
+        "ordinal": 59,
+        "target": "test-disk-init-memory-admit-binding"
+      },
+      {
+        "ordinal": 60,
+        "target": "test-native-disk-init-memory-start"
+      },
+      {
+        "ordinal": 61,
+        "target": "test-disk-init-memory-start-binding"
+      },
+      {
+        "ordinal": 62,
+        "target": "test-native-disk-init-user-memory-claim"
+      },
+      {
+        "ordinal": 63,
+        "target": "test-disk-init-pmm-runtime"
+      },
+      {
+        "ordinal": 65,
+        "target": "test-disk-init-loader-alias-retire-refusal"
+      },
+      {
+        "ordinal": 68,
+        "target": "test-native-disk-init-anon-coordinator"
+      },
+      {
+        "ordinal": 70,
+        "target": "test-disk-init-anon-runtime"
+      },
+      {
+        "ordinal": 71,
+        "target": "test-disk-init-mprotect-runtime"
+      },
+      {
+        "ordinal": 72,
+        "target": "test-disk-init-mprotect-faults"
+      },
+      {
+        "ordinal": 76,
+        "target": "test-disk-init-path-stat-runtime"
+      },
+      {
+        "ordinal": 77,
+        "target": "test-disk-init-newfstatat-runtime"
+      },
+      {
+        "ordinal": 78,
+        "target": "test-disk-init-usercopy-runtime"
+      },
+      {
+        "ordinal": 79,
+        "target": "test-disk-init-owned-fstat-runtime"
+      },
+      {
+        "ordinal": 80,
+        "target": "test-disk-init-owned-pio-runtime"
+      },
+      {
+        "ordinal": 81,
+        "target": "test-disk-init-owned-stat-runtime"
+      },
+      {
+        "ordinal": 82,
+        "target": "test-disk-init-owned-stat-metadata"
+      },
+      {
+        "ordinal": 83,
+        "target": "test-disk-init-owned-path-caller"
+      },
+      {
+        "ordinal": 84,
+        "target": "test-disk-init-owned-path-runtime"
+      },
+      {
+        "ordinal": 85,
+        "target": "test-disk-init-owned-open-caller"
+      },
+      {
+        "ordinal": 86,
+        "target": "test-disk-init-owned-open-runtime"
+      },
+      {
+        "ordinal": 87,
+        "target": "test-disk-init-owned-iovec-caller"
+      },
+      {
+        "ordinal": 88,
+        "target": "test-disk-init-owned-iovec-runtime"
+      },
+      {
+        "ordinal": 89,
+        "target": "test-disk-init-owned-piov-caller"
+      },
+      {
+        "ordinal": 90,
+        "target": "test-disk-init-owned-piov-runtime"
+      },
+      {
+        "ordinal": 91,
+        "target": "test-disk-init-owned-piov2-caller"
+      },
+      {
+        "ordinal": 92,
+        "target": "test-disk-init-owned-piov2-runtime"
+      },
+      {
+        "ordinal": 93,
+        "target": "test-disk-init-owned-fionread-caller"
+      },
+      {
+        "ordinal": 94,
+        "target": "test-disk-init-owned-fionread-runtime"
+      },
+      {
+        "ordinal": 95,
+        "target": "test-disk-init-ioctl-cloexec-caller"
+      },
+      {
+        "ordinal": 96,
+        "target": "test-disk-init-ioctl-cloexec-runtime"
+      },
+      {
+        "ordinal": 97,
+        "target": "test-native-disk-init-tls-user-snapshot"
+      },
+      {
+        "ordinal": 98,
+        "target": "test-disk-init-tls-frame-binding"
+      },
+      {
+        "ordinal": 99,
+        "target": "test-disk-init-tls-set-runtime"
+      },
+      {
+        "ordinal": 100,
+        "target": "test-native-disk-init-tls-get-copyout"
+      },
+      {
+        "ordinal": 101,
+        "target": "test-disk-init-tls-get-binding"
+      },
+      {
+        "ordinal": 102,
+        "target": "test-disk-init-tls-get-runtime"
+      }
+    ],
+    "no_runtime_prerequisite": [
+      {
+        "ordinal": 41,
+        "target": "test-native-disk-boot-memory"
+      },
+      {
+        "ordinal": 48,
+        "target": "test-native-vfs-fstat"
+      },
+      {
+        "ordinal": 64,
+        "target": "test-disk-init-loader-alias-retire-reference"
+      },
+      {
+        "ordinal": 66,
+        "target": "test-native-disk-init-anon-model"
+      },
+      {
+        "ordinal": 67,
+        "target": "test-native-disk-init-anon-ownership"
+      },
+      {
+        "ordinal": 69,
+        "target": "test-native-disk-init-anon-zero-readers"
+      },
+      {
+        "ordinal": 73,
+        "target": "test-native-disk-init-usercopy-plan"
+      },
+      {
+        "ordinal": 74,
+        "target": "test-native-vfs-path-stat"
+      },
+      {
+        "ordinal": 75,
+        "target": "test-native-vfs-newfstatat"
+      }
+    ],
+    "independent_group_inputs": {
+      "41": "core/views/disjoint compiler profiles; its own native memory build/output",
+      "48": "views compiler profile",
+      "64": "current source/model only (no runtime prerequisite)",
+      "66": "core/views compiler profiles",
+      "67": "core/views compiler profiles",
+      "69": "kernel compiler profile",
+      "73": "core/views/disjoint compiler profiles",
+      "74": "core/views compiler profiles",
+      "75": "core/views compiler profiles"
+    },
+    "compiler_and_reference_inputs_are_readers_only_under_reviewed_entries": true,
+    "additional_reference_dependency": {
+      "ordinals": [
+        95,
+        96
+      ],
+      "variable": "DISK_INIT_CLOEXEC_REFERENCE_REPORT",
+      "value": "build/linux-owned-cloexec-reference/report.json",
+      "producer_workflow_step": "Observe the pinned Linux descriptor ioctl reference",
+      "declared_make_prerequisite": false,
+      "meaning": "workflow ordering currently supplies this prerequisite; a split must preserve it"
+    },
+    "recipe_internal_order": [
+      {
+        "ordinal": 37,
+        "target": "test-native-disk-init-exec-prepare",
+        "producer": "tests/disk_init_exec_prepare_build_support.py",
+        "producer_output": "build/disk-init-exec-prepare-host/native",
+        "consumer": "tests/test_disk_init_exec_prepare.py",
+        "consumer_output": "build/disk-init-exec-prepare-host/host",
+        "edge": "native/report.json -> host qualification"
+      },
+      {
+        "ordinal": 58,
+        "target": "test-native-disk-init-memory-admit",
+        "producer": "tests/disk_init_memory_admit_build_support.py",
+        "producer_output": "build/disk-init-memory-admit-host/native",
+        "consumer": "tests/test_disk_init_memory_admit.py",
+        "consumer_output": "build/disk-init-memory-admit-host/host",
+        "edge": "native/report.json -> host qualification"
+      },
+      {
+        "ordinal": 60,
+        "target": "test-native-disk-init-memory-start",
+        "producer": "tests/disk_init_memory_start_build_support.py",
+        "producer_output": "build/disk-init-memory-start-host/native",
+        "consumer": "tests/test_disk_init_memory_start.py",
+        "consumer_output": "build/disk-init-memory-start-host/host",
+        "edge": "native/report.json -> host qualification"
+      },
+      {
+        "ordinal": 82,
+        "target": "test-disk-init-owned-stat-metadata",
+        "producer": "tests/vfs_path_stat_support.py",
+        "producer_output": "build/disk-init-owned-stat-metadata-host-original-path",
+        "consumer": "tests/test_disk_init_owned_stat_metadata.py",
+        "consumer_output": "build/disk-init-owned-stat-metadata-host",
+        "edge": "original-path/report.json plus candidate usercopy provider report -> metadata qualification"
+      }
+    ]
+  },
+  "cache_analysis": {
+    "target": {
+      "ordinal": 49,
+      "name": "test-disk-init-runtime-cache",
+      "makefile": "tools/disk_init_runtime.mk",
+      "line": 643,
+      "script_blob": "7907d221cdc5790baf53782021e9269165b65e12"
+    },
+    "wrapper": {
+      "path": "tools/ensure_disk_init_runtime.py",
+      "blob": "6ae88918032364f16ea022f8c920723402467fa8",
+      "lines": {
+        "request_identity": [
+          158,
+          164
+        ],
+        "lock": [
+          165,
+          168
+        ],
+        "reuse": [
+          191,
+          203
+        ],
+        "build_and_publish": [
+          206,
+          230
+        ]
+      }
+    },
+    "shared_paths": [
+      {
+        "path": "build/disk-init-runtime/.build.lock",
+        "operation": "ensure opens and takes exclusive flock; not a read lock for all tests"
+      },
+      {
+        "path": "build/disk-init-runtime/cache-format.json",
+        "operation": "created once on managed cache initialization"
+      },
+      {
+        "path": "build/disk-init-runtime/verification/<UTC-UUID>/",
+        "operation": "new unique verify command/stdout/stderr/status logs on reuse"
+      },
+      {
+        "path": "build/disk-init-runtime/revisions/<UTC-UUID>/",
+        "operation": "new request/build/verify evidence on cache miss or failed verification"
+      },
+      {
+        "path": "build/disk-init-runtime/current",
+        "operation": "atomic symlink replacement only after verified new build"
+      },
+      {
+        "path": "build/disk-init-runtime/report.json",
+        "operation": "stable symlink to current/report.json; content identity follows current"
+      },
+      {
+        "path": "build/disk-init-runtime/kernel-multiboot.elf",
+        "operation": "stable symlink to current/guest32.elf"
+      },
+      {
+        "path": "build/disk-init-runtime/kernel.elf",
+        "operation": "stable symlink to current/guest.elf"
+      }
+    ],
+    "normal_cache_test_actions": [
+      "snapshot current/revision names/symlink targets/report+image bytes",
+      "invoke ensure with same compiler arguments and same cache, without --force-rebuild",
+      "assert no new revision and unchanged current/links/bytes",
+      "invoke builder --verify-only",
+      "run four mandatory-proof rejection controls on copy.deepcopy(build), not disk corruption"
+    ],
+    "test_assertion_lines": [
+      81,
+      108
+    ],
+    "test_in_memory_mutation_lines": [
+      34,
+      56
+    ],
+    "test_snapshot_interval_holds_wrapper_lock": false,
+    "conditional_conflict_path": "A concurrent ensure that actually builds/publishes adds a revision and replaces current during cache-test snapshots or readers' separately timed resolutions; target49 assertions can fail and different reports can bind different revision identities. Same-request successful verification alone does not cause that conflict.",
+    "identical_requests_with_successful_verify_rebuild_runtime": false,
+    "request_identity_includes_repository_and_resolved_compiler_paths": true,
+    "wrapper_child_timeout_seconds": 7200,
+    "cache_test_subprocess_timeout_seconds": 1800,
+    "timeouts_note": "These are existing source budgets, not measured runtimes or a recommendation to change them."
+  },
+  "isolation_evidence": {
+    "output_roots": [
+      {
+        "n": 1,
+        "t": "test-native-disk-init-boot-observe",
+        "path": "build/disk-init-boot-observe-host"
+      },
+      {
+        "n": 2,
+        "t": "test-disk-init-boot-observe-binding",
+        "path": "build/disk-init-boot-observe-binding"
+      },
+      {
+        "n": 3,
+        "t": "test-native-disk-init-paging-activate",
+        "path": "build/disk-init-paging-activate-host"
+      },
+      {
+        "n": 4,
+        "t": "test-disk-init-paging-activate-binding",
+        "path": "build/disk-init-paging-activate-binding"
+      },
+      {
+        "n": 5,
+        "t": "test-native-disk-init-activation-start",
+        "path": "build/disk-init-activation-start-host"
+      },
+      {
+        "n": 6,
+        "t": "test-disk-init-activation-start-binding",
+        "path": "build/disk-init-activation-start-binding"
+      },
+      {
+        "n": 7,
+        "t": "test-native-disk-init-stop-start",
+        "path": "build/disk-init-stop-start-host"
+      },
+      {
+        "n": 8,
+        "t": "test-disk-init-stop-start-binding",
+        "path": "build/disk-init-stop-start-binding"
+      },
+      {
+        "n": 9,
+        "t": "test-native-disk-init-boot-progress",
+        "path": "build/disk-init-boot-progress-host"
+      },
+      {
+        "n": 10,
+        "t": "test-disk-init-boot-progress-binding",
+        "path": "build/disk-init-boot-progress-binding"
+      },
+      {
+        "n": 11,
+        "t": "test-native-disk-init-storage-prepare",
+        "path": "build/disk-init-storage-prepare-host"
+      },
+      {
+        "n": 12,
+        "t": "test-disk-init-storage-prepare-binding",
+        "path": "build/disk-init-storage-prepare-binding"
+      },
+      {
+        "n": 13,
+        "t": "test-native-disk-init-callback-finish",
+        "path": "build/disk-init-callback-finish-host"
+      },
+      {
+        "n": 14,
+        "t": "test-disk-init-callback-finish-binding",
+        "path": "build/disk-init-callback-finish-binding"
+      },
+      {
+        "n": 15,
+        "t": "test-native-disk-init-callback-observe",
+        "path": "build/disk-init-callback-observe-host"
+      },
+      {
+        "n": 16,
+        "t": "test-disk-init-callback-observe-transport",
+        "path": "build/disk-init-callback-observe-transport"
+      },
+      {
+        "n": 17,
+        "t": "test-disk-init-callback-observe-binding",
+        "path": "build/disk-init-callback-observe-binding"
+      },
+      {
+        "n": 18,
+        "t": "test-native-disk-init-exit-publish",
+        "path": "build/disk-init-exit-publish-host"
+      },
+      {
+        "n": 19,
+        "t": "test-disk-init-exit-publish-transport",
+        "path": "build/disk-init-exit-publish-transport"
+      },
+      {
+        "n": 20,
+        "t": "test-disk-init-exit-publish-binding",
+        "path": "build/disk-init-exit-publish-binding"
+      },
+      {
+        "n": 21,
+        "t": "test-disk-init-syscall-exit-stack",
+        "path": "build/disk-init-syscall-exit-stack-host"
+      },
+      {
+        "n": 22,
+        "t": "test-native-disk-init-fault-publish",
+        "path": "build/disk-init-fault-publish-host"
+      },
+      {
+        "n": 23,
+        "t": "test-disk-init-fault-publish-transport",
+        "path": "build/disk-init-fault-publish-transport"
+      },
+      {
+        "n": 24,
+        "t": "test-disk-init-fault-publish-binding",
+        "path": "build/disk-init-fault-publish-binding"
+      },
+      {
+        "n": 25,
+        "t": "test-disk-init-fault-stack",
+        "path": "build/disk-init-fault-stack-host"
+      },
+      {
+        "n": 26,
+        "t": "test-disk-init-paging-start-binding",
+        "path": "build/disk-init-paging-start-binding"
+      },
+      {
+        "n": 27,
+        "t": "test-native-disk-init-paging-start",
+        "path": "build/disk-init-paging-start-host"
+      },
+      {
+        "n": 28,
+        "t": "test-disk-init-anon-start-binding",
+        "path": "build/disk-init-anon-start-binding"
+      },
+      {
+        "n": 29,
+        "t": "test-native-disk-init-anon-start",
+        "path": "build/disk-init-anon-start-host"
+      },
+      {
+        "n": 30,
+        "t": "test-disk-init-pages-start-binding",
+        "path": "build/disk-init-pages-start-binding"
+      },
+      {
+        "n": 31,
+        "t": "test-disk-init-context-start-binding",
+        "path": "build/disk-init-context-start-binding"
+      },
+      {
+        "n": 32,
+        "t": "test-disk-init-stack-start-binding",
+        "path": "build/disk-init-stack-start-binding"
+      },
+      {
+        "n": 33,
+        "t": "test-disk-init-resource-layout",
+        "path": "build/disk-init-resource-layout-controls"
+      },
+      {
+        "n": 34,
+        "t": "test-disk-init-arena-entry",
+        "path": "build/disk-init-arena-entry-guest"
+      },
+      {
+        "n": 35,
+        "t": "test-disk-init-boot-stack",
+        "path": "build/disk-init-boot-stack-host"
+      },
+      {
+        "n": 36,
+        "t": "test-native-disk-init-exec-fetch",
+        "path": "build/disk-init-exec-fetch-host"
+      },
+      {
+        "n": 37,
+        "t": "test-native-disk-init-exec-prepare",
+        "path": "build/disk-init-exec-prepare-host/native"
+      },
+      {
+        "n": 37,
+        "t": "test-native-disk-init-exec-prepare",
+        "path": "build/disk-init-exec-prepare-host/host"
+      },
+      {
+        "n": 38,
+        "t": "test-native-disk-init-exec-start",
+        "path": "build/disk-init-exec-start-host"
+      },
+      {
+        "n": 39,
+        "t": "test-disk-init-exec-start-binding",
+        "path": "build/disk-init-exec-start-binding"
+      },
+      {
+        "n": 40,
+        "t": "test-disk-init-exec-fetch-runtime",
+        "path": "build/disk-init-exec-fetch-guest"
+      },
+      {
+        "n": 41,
+        "t": "test-native-disk-boot-memory",
+        "path": "build/disk-boot-memory-host"
+      },
+      {
+        "n": 42,
+        "t": "test-native-disk-init-user-paging",
+        "path": "build/disk-init-user-paging-host"
+      },
+      {
+        "n": 43,
+        "t": "test-native-disk-init-descriptors",
+        "path": "build/disk-init-descriptor-host"
+      },
+      {
+        "n": 44,
+        "t": "test-native-disk-init-elf-pages",
+        "path": "build/disk-init-elf-pages-host"
+      },
+      {
+        "n": 45,
+        "t": "test-native-disk-init-user-context",
+        "path": "build/disk-init-user-context-host"
+      },
+      {
+        "n": 46,
+        "t": "test-native-disk-init-elf-layout",
+        "path": "build/disk-init-elf-layout-host"
+      },
+      {
+        "n": 47,
+        "t": "test-native-disk-init-start-stack",
+        "path": "build/disk-init-start-stack-host"
+      },
+      {
+        "n": 48,
+        "t": "test-native-vfs-fstat",
+        "path": "build/vfs-fstat-host"
+      },
+      {
+        "n": 49,
+        "t": "test-disk-init-runtime-cache",
+        "path": "build/disk-init-runtime-cache-test"
+      },
+      {
+        "n": 50,
+        "t": "test-native-vfs-frame-bridge",
+        "path": "build/vfs-frame-bridge-host"
+      },
+      {
+        "n": 51,
+        "t": "test-disk-init-runtime",
+        "path": "build/disk-init-runtime-guest"
+      },
+      {
+        "n": 52,
+        "t": "test-disk-init-runtime-readonly",
+        "path": "build/disk-init-runtime-readonly-guest"
+      },
+      {
+        "n": 53,
+        "t": "test-disk-init-process",
+        "path": "build/disk-init-process-guest"
+      },
+      {
+        "n": 54,
+        "t": "test-disk-init-cr3-refusal",
+        "path": "build/disk-init-cr3-refusal"
+      },
+      {
+        "n": 55,
+        "t": "test-disk-init-stop-paths",
+        "path": "build/disk-init-stop-paths"
+      },
+      {
+        "n": 56,
+        "t": "test-disk-init-timer",
+        "path": "build/disk-init-timer"
+      },
+      {
+        "n": 57,
+        "t": "test-native-disk-init-pmm",
+        "path": "build/disk-init-pmm-host"
+      },
+      {
+        "n": 58,
+        "t": "test-native-disk-init-memory-admit",
+        "path": "build/disk-init-memory-admit-host/native"
+      },
+      {
+        "n": 58,
+        "t": "test-native-disk-init-memory-admit",
+        "path": "build/disk-init-memory-admit-host/host"
+      },
+      {
+        "n": 59,
+        "t": "test-disk-init-memory-admit-binding",
+        "path": "build/disk-init-memory-admit-binding"
+      },
+      {
+        "n": 60,
+        "t": "test-native-disk-init-memory-start",
+        "path": "build/disk-init-memory-start-host/native"
+      },
+      {
+        "n": 60,
+        "t": "test-native-disk-init-memory-start",
+        "path": "build/disk-init-memory-start-host/host"
+      },
+      {
+        "n": 61,
+        "t": "test-disk-init-memory-start-binding",
+        "path": "build/disk-init-memory-start-binding"
+      },
+      {
+        "n": 62,
+        "t": "test-native-disk-init-user-memory-claim",
+        "path": "build/disk-init-user-memory-claim-host"
+      },
+      {
+        "n": 63,
+        "t": "test-disk-init-pmm-runtime",
+        "path": "build/disk-init-pmm-runtime"
+      },
+      {
+        "n": 64,
+        "t": "test-disk-init-loader-alias-retire-reference",
+        "path": "build/disk-init-loader-alias-retire-reference"
+      },
+      {
+        "n": 65,
+        "t": "test-disk-init-loader-alias-retire-refusal",
+        "path": "build/disk-init-loader-alias-retire-refusal"
+      },
+      {
+        "n": 66,
+        "t": "test-native-disk-init-anon-model",
+        "path": "build/disk-init-anon-model-host"
+      },
+      {
+        "n": 67,
+        "t": "test-native-disk-init-anon-ownership",
+        "path": "build/disk-init-anon-ownership-host"
+      },
+      {
+        "n": 68,
+        "t": "test-native-disk-init-anon-coordinator",
+        "path": "build/disk-init-anon-coordinator-host"
+      },
+      {
+        "n": 69,
+        "t": "test-native-disk-init-anon-zero-readers",
+        "path": "build/disk-init-anon-zero-readers"
+      },
+      {
+        "n": 70,
+        "t": "test-disk-init-anon-runtime",
+        "path": "build/disk-init-anon-runtime-guest"
+      },
+      {
+        "n": 71,
+        "t": "test-disk-init-mprotect-runtime",
+        "path": "build/disk-init-mprotect-runtime-guest"
+      },
+      {
+        "n": 72,
+        "t": "test-disk-init-mprotect-faults",
+        "path": "build/disk-init-mprotect-faults"
+      },
+      {
+        "n": 73,
+        "t": "test-native-disk-init-usercopy-plan",
+        "path": "build/disk-init-usercopy-plan-host"
+      },
+      {
+        "n": 74,
+        "t": "test-native-vfs-path-stat",
+        "path": "build/vfs-path-stat-host"
+      },
+      {
+        "n": 75,
+        "t": "test-native-vfs-newfstatat",
+        "path": "build/vfs-newfstatat-host"
+      },
+      {
+        "n": 76,
+        "t": "test-disk-init-path-stat-runtime",
+        "path": "build/disk-init-path-stat-runtime-guest"
+      },
+      {
+        "n": 77,
+        "t": "test-disk-init-newfstatat-runtime",
+        "path": "build/disk-init-newfstatat-runtime-guest"
+      },
+      {
+        "n": 78,
+        "t": "test-disk-init-usercopy-runtime",
+        "path": "build/disk-init-usercopy-runtime-guest"
+      },
+      {
+        "n": 79,
+        "t": "test-disk-init-owned-fstat-runtime",
+        "path": "build/disk-init-owned-fstat-runtime-guest"
+      },
+      {
+        "n": 80,
+        "t": "test-disk-init-owned-pio-runtime",
+        "path": "build/disk-init-owned-pio-runtime-guest"
+      },
+      {
+        "n": 81,
+        "t": "test-disk-init-owned-stat-runtime",
+        "path": "build/disk-init-owned-stat-runtime-guest"
+      },
+      {
+        "n": 82,
+        "t": "test-disk-init-owned-stat-metadata",
+        "path": "build/disk-init-owned-stat-metadata-host-original-path"
+      },
+      {
+        "n": 82,
+        "t": "test-disk-init-owned-stat-metadata",
+        "path": "build/disk-init-owned-stat-metadata-host"
+      },
+      {
+        "n": 83,
+        "t": "test-disk-init-owned-path-caller",
+        "path": "build/disk-init-owned-path-caller-host"
+      },
+      {
+        "n": 84,
+        "t": "test-disk-init-owned-path-runtime",
+        "path": "build/disk-init-owned-path-runtime-guest"
+      },
+      {
+        "n": 85,
+        "t": "test-disk-init-owned-open-caller",
+        "path": "build/disk-init-owned-open-caller-host"
+      },
+      {
+        "n": 86,
+        "t": "test-disk-init-owned-open-runtime",
+        "path": "build/disk-init-owned-open-runtime-guest"
+      },
+      {
+        "n": 87,
+        "t": "test-disk-init-owned-iovec-caller",
+        "path": "build/disk-init-owned-iovec-caller-host"
+      },
+      {
+        "n": 88,
+        "t": "test-disk-init-owned-iovec-runtime",
+        "path": "build/disk-init-owned-iovec-runtime-guest"
+      },
+      {
+        "n": 89,
+        "t": "test-disk-init-owned-piov-caller",
+        "path": "build/disk-init-owned-piov-caller-host"
+      },
+      {
+        "n": 90,
+        "t": "test-disk-init-owned-piov-runtime",
+        "path": "build/disk-init-owned-piov-runtime-guest"
+      },
+      {
+        "n": 91,
+        "t": "test-disk-init-owned-piov2-caller",
+        "path": "build/disk-init-owned-piov2-caller-host"
+      },
+      {
+        "n": 92,
+        "t": "test-disk-init-owned-piov2-runtime",
+        "path": "build/disk-init-owned-piov2-runtime-guest"
+      },
+      {
+        "n": 93,
+        "t": "test-disk-init-owned-fionread-caller",
+        "path": "build/disk-init-owned-fionread-caller-host"
+      },
+      {
+        "n": 94,
+        "t": "test-disk-init-owned-fionread-runtime",
+        "path": "build/disk-init-owned-fionread-runtime-guest"
+      },
+      {
+        "n": 95,
+        "t": "test-disk-init-ioctl-cloexec-caller",
+        "path": "build/disk-init-ioctl-cloexec-caller-host"
+      },
+      {
+        "n": 96,
+        "t": "test-disk-init-ioctl-cloexec-runtime",
+        "path": "build/disk-init-ioctl-cloexec-runtime-guest"
+      },
+      {
+        "n": 97,
+        "t": "test-native-disk-init-tls-user-snapshot",
+        "path": "build/disk-init-tls-user-snapshot-host"
+      },
+      {
+        "n": 98,
+        "t": "test-disk-init-tls-frame-binding",
+        "path": "build/disk-init-tls-frame-binding"
+      },
+      {
+        "n": 99,
+        "t": "test-disk-init-tls-set-runtime",
+        "path": "build/disk-init-tls-set-runtime"
+      },
+      {
+        "n": 100,
+        "t": "test-native-disk-init-tls-get-copyout",
+        "path": "build/disk-init-tls-get-copyout-host"
+      },
+      {
+        "n": 101,
+        "t": "test-disk-init-tls-get-binding",
+        "path": "build/disk-init-tls-get-binding"
+      },
+      {
+        "n": 102,
+        "t": "test-disk-init-tls-get-runtime",
+        "path": "build/disk-init-tls-get-runtime"
+      }
+    ],
+    "top_level_output_overlap_result": "none across different goals at the exact defaults/workflow overrides inspected",
+    "repeated_script_separate_outputs": [
+      {
+        "ordinals": [
+          51,
+          52
+        ],
+        "script": "tests/test_disk_init_runtime.py",
+        "difference": "readonly-media flag and distinct output dirs"
+      },
+      {
+        "ordinals": [
+          81,
+          84
+        ],
+        "script": "tests/test_disk_init_owned_stat_runtime.py",
+        "difference": "owned-paths flag and distinct output dirs"
+      }
+    ],
+    "common_guest_transport": {
+      "path": "tests/disk_init_runtime_support.py",
+      "blob": "256d5e64fa7d9c43550daee97daa20986d597dd3",
+      "lines": [
+        328,
+        352
+      ],
+      "facts": [
+        "QMP uses socket.socketpair/pass_fds, no fixed TCP port or filesystem QMP socket name",
+        "debug.log, hardware.log, launch.json, qemu stdout/stderr and QMP log are under per-case output",
+        "VM disk filename comes from per-case fixture; candidate kernel image is an input"
+      ]
+    },
+    "alternate_guest_transport": [
+      {
+        "path": "tests/test_disk_init_timer.py",
+        "blob": "b2ae9d42c56173155c6911774a75a6a992e51778",
+        "lines": [
+          96,
+          115
+        ]
+      },
+      {
+        "path": "tests/test_disk_init_pmm_runtime.py",
+        "blob": "35e9d88c1129a379bdb977ba9fe0521b57438024",
+        "lines": [
+          52,
+          73
+        ]
+      }
+    ],
+    "fixture_writer": {
+      "path": "tests/ext2_fixture_support.py",
+      "blob": "641bce925e8cb71094e518e0e0357667bfd96a04",
+      "function": "generate_image(output,...)",
+      "facts": [
+        "mkdir with exist_ok=False",
+        "image, payloads, command logs and manifest under supplied output"
+      ]
+    },
+    "compiler_example": {
+      "path": "tools/build_hia_vfs_linked_io.py",
+      "blob": "b271bc5843a2db12a4d839f7f1352ed73429bfe3",
+      "function": "compile_twice",
+      "lines": [
+        53,
+        65
+      ],
+      "facts": [
+        "compiler receives source on stdin",
+        "object and compile stdout/stderr use supplied output"
+      ]
+    },
+    "limitations": "Direct recipe source and key shared helper paths were statically inspected; every transitive helper/compiler/tool has not been exhaustively audited for side effects. Process-local signal/rlimit settings in separately launched Python tests are not evidence of a shared filesystem collision."
+  },
+  "portability_and_identity": {
+    "report_output_binding": {
+      "path": "tools/build_disk_init_runtime.py",
+      "blob": "47b855974c08037d96398887fabb23d2a15d3a8e",
+      "lines": [
+        2176,
+        2184
+      ],
+      "predicate": "resolved report.parent == Path(report['output']).resolve()"
+    },
+    "artifact_binding": {
+      "path": "tools/build_disk_init_runtime.py",
+      "lines": [
+        2283,
+        2333
+      ],
+      "facts": [
+        "source input snapshot paths under stored output",
+        "artifact manifest path and stored output are reread and hashed",
+        "native build verification checks objects and compiler/source identities"
+      ]
+    },
+    "monotonic_example": {
+      "path": "tests/test_disk_init_runtime.py",
+      "blob": "4d8f684722c06573fd708c551f88d132a06fcb36",
+      "line": 94,
+      "predicate": "frozen = time.monotonic_ns(); assert frozen > built['image_frozen_monotonic_ns']"
+    },
+    "all_detected_clock_lines": [
+      {
+        "path": "tests/test_disk_init_exec_fetch.py",
+        "line": 93,
+        "text": "assert time.monotonic_ns()>frozen"
+      },
+      {
+        "path": "tests/test_disk_init_exec_fetch.py",
+        "line": 168,
+        "text": "frozen=time.monotonic_ns();report.update(frozen_monotonic_ns=frozen,seed=native.identity(output/'seed.bin'),"
+      },
+      {
+        "path": "tests/test_disk_init_exec_start.py",
+        "line": 169,
+        "text": "frozen=time.monotonic_ns();report.update(seed=identity(out/'seed.bin'),frozen_monotonic_ns=frozen)"
+      },
+      {
+        "path": "tests/test_disk_init_exec_fetch_runtime.py",
+        "line": 52,
+        "text": "assert time.monotonic_ns()>frozen"
+      },
+      {
+        "path": "tests/test_disk_init_exec_fetch_runtime.py",
+        "line": 83,
+        "text": "report.update(source_inputs=sources,tools=tools);frozen=time.monotonic_ns();report['stimulus_frozen_monotonic_ns']=frozen;save()"
+      },
+      {
+        "path": "tests/test_disk_init_runtime.py",
+        "line": 94,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_process.py",
+        "line": 243,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_cr3_refusal.py",
+        "line": 277,
+        "text": "assert frozen > original['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_cr3_refusal.py",
+        "line": 278,
+        "text": "assert all(frozen > value['executable']['image_frozen_monotonic_ns'] for value in report['variants'].values())"
+      },
+      {
+        "path": "tests/test_disk_init_stop_paths.py",
+        "line": 50,
+        "text": "assert time.monotonic_ns() > frozen"
+      },
+      {
+        "path": "tests/test_disk_init_stop_paths.py",
+        "line": 98,
+        "text": "created_monotonic_ns=time.monotonic_ns(), frozen_monotonic_ns=frozen,"
+      },
+      {
+        "path": "tests/test_disk_init_stop_paths.py",
+        "line": 335,
+        "text": "assert frozen > built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_timer.py",
+        "line": 293,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_pmm_runtime.py",
+        "line": 304,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_loader_alias_retire_refusal.py",
+        "line": 273,
+        "text": "frozen=time.monotonic_ns();assert frozen>original['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_loader_alias_retire_refusal.py",
+        "line": 274,
+        "text": "assert all(frozen>v['executable']['image_frozen_monotonic_ns'] for v in report['variants'].values())"
+      },
+      {
+        "path": "tests/test_disk_init_anon_runtime.py",
+        "line": 218,
+        "text": "assert time.monotonic_ns()>frozen"
+      },
+      {
+        "path": "tests/test_disk_init_anon_runtime.py",
+        "line": 458,
+        "text": "created_monotonic_ns=time.monotonic_ns(),frozen_monotonic_ns=frozen,"
+      },
+      {
+        "path": "tests/test_disk_init_anon_runtime.py",
+        "line": 749,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_mprotect_runtime.py",
+        "line": 268,
+        "text": "assert time.monotonic_ns()>frozen"
+      },
+      {
+        "path": "tests/test_disk_init_mprotect_runtime.py",
+        "line": 511,
+        "text": "created_monotonic_ns=time.monotonic_ns(),frozen_monotonic_ns=frozen,"
+      },
+      {
+        "path": "tests/test_disk_init_mprotect_runtime.py",
+        "line": 813,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_mprotect_faults.py",
+        "line": 363,
+        "text": "assert time.monotonic_ns() > frozen"
+      },
+      {
+        "path": "tests/test_disk_init_mprotect_faults.py",
+        "line": 402,
+        "text": "created_monotonic_ns=time.monotonic_ns(), frozen_monotonic_ns=frozen,"
+      },
+      {
+        "path": "tests/test_disk_init_mprotect_faults.py",
+        "line": 768,
+        "text": "assert frozen > built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_path_stat_runtime.py",
+        "line": 524,
+        "text": "assert frozen > built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_newfstatat_runtime.py",
+        "line": 642,
+        "text": "assert frozen > built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_usercopy_runtime.py",
+        "line": 226,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_owned_fstat_runtime.py",
+        "line": 214,
+        "text": "frozen=time.monotonic_ns();report['all_inputs_frozen_monotonic_ns']=frozen"
+      },
+      {
+        "path": "tests/test_disk_init_owned_fstat_runtime.py",
+        "line": 314,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_owned_pio_runtime.py",
+        "line": 203,
+        "text": "frozen=time.monotonic_ns();report['all_inputs_frozen_monotonic_ns']=frozen"
+      },
+      {
+        "path": "tests/test_disk_init_owned_pio_runtime.py",
+        "line": 298,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_owned_stat_runtime.py",
+        "line": 232,
+        "text": "frozen=time.monotonic_ns();report['all_inputs_frozen_monotonic_ns']=frozen"
+      },
+      {
+        "path": "tests/test_disk_init_owned_stat_runtime.py",
+        "line": 338,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_owned_open_runtime.py",
+        "line": 145,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_owned_iovec_runtime.py",
+        "line": 162,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_owned_piov_runtime.py",
+        "line": 168,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_owned_piov2_runtime.py",
+        "line": 172,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_owned_fionread_runtime.py",
+        "line": 150,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_ioctl_cloexec_runtime.py",
+        "line": 178,
+        "text": "image_frozen_monotonic_ns=built['image_frozen_monotonic_ns'],"
+      },
+      {
+        "path": "tests/test_disk_init_ioctl_cloexec_runtime.py",
+        "line": 204,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_tls_set_runtime.py",
+        "line": 501,
+        "text": "assert frozen > built['image_frozen_monotonic_ns']"
+      },
+      {
+        "path": "tests/test_disk_init_tls_get_runtime.py",
+        "line": 278,
+        "text": "frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']"
+      }
+    ],
+    "implication": "An independent machine has a different monotonic origin; a copied timestamp comparison may fail or lack the intended same-machine chronology. Absolute stored path/output checks can fail immediately after relocation. Do not rewrite report identities or time fields to pretend portability.",
+    "matrix_build_cost": "A fresh per-job cache has no current revision and takes the full build branch. Distinct repository/compiler absolute paths also change request identity. Reusing the same valid cache avoids that large build but still runs verification; repeated independent make invocations re-enter ensure.",
+    "no_timing_or_speedup_measurement": true
+  },
+  "downstream": {
+    "provider_qualification": {
+      "workflow_line": 326,
+      "input": "native.usercopy_providers_report.path read from build/disk-init-runtime/report.json",
+      "script": "tests/test_disk_init_pio_providers.py",
+      "script_blob": "11793ba8cb04eb39932c8ba15c6eb907ef37983d",
+      "output": "build/disk-init-pio-providers-host",
+      "source_dependency": "same candidate provider report",
+      "recipe_does_not_read_other_step28_output": true
+    },
+    "coordination": {
+      "workflow_line": 332,
+      "output": "build/disk-init-coordination-summary/report.json",
+      "runtime_identity_path": "build/disk-init-runtime/report.json",
+      "fixed_passed_report_literal_inputs": [
+        "build/disk-init-exit-publish-host/report.json",
+        "build/disk-init-exit-publish-transport/report.json",
+        "build/disk-init-exit-publish-binding/report.json",
+        "build/disk-init-syscall-exit-stack-host/report.json",
+        "build/disk-init-boot-progress-host/report.json",
+        "build/disk-init-boot-progress-binding/report.json",
+        "build/disk-init-storage-prepare-host/report.json",
+        "build/disk-init-storage-prepare-binding/report.json",
+        "build/disk-init-callback-finish-host/report.json",
+        "build/disk-init-callback-finish-binding/report.json",
+        "build/disk-init-callback-observe-host/report.json",
+        "build/disk-init-callback-observe-transport/report.json",
+        "build/disk-init-callback-observe-binding/report.json",
+        "build/disk-init-fault-publish-host/report.json",
+        "build/disk-init-fault-publish-transport/report.json",
+        "build/disk-init-fault-publish-binding/report.json",
+        "build/disk-init-fault-stack-host/report.json",
+        "build/ext2-syscall-bootcall-compiler/report.json",
+        "build/disk-init-stop-start-host/report.json",
+        "build/disk-init-stop-start-binding/report.json",
+        "build/disk-init-boot-stack-host/report.json",
+        "build/disk-init-stop-paths/report.json",
+        "build/disk-init-activation-start-host/report.json",
+        "build/disk-init-boot-observe-host/report.json",
+        "build/disk-init-paging-activate-host/report.json",
+        "build/disk-init-activation-start-binding/report.json",
+        "build/disk-init-paging-activate-binding/report.json",
+        "build/disk-init-boot-observe-binding/report.json",
+        "build/disk-init-tls-user-snapshot-host/report.json",
+        "build/disk-init-tls-frame-binding/report.json",
+        "build/disk-init-tls-set-runtime/report.json",
+        "build/disk-init-tls-get-copyout-host/report.json",
+        "build/disk-init-tls-get-binding/report.json",
+        "build/disk-init-tls-get-runtime/report.json",
+        "build/disk-init-cr3-refusal/report.json"
+      ],
+      "loop_passed_report_inputs": [
+        "build/disk-init-runtime-guest/report.json",
+        "build/disk-init-runtime-readonly-guest/report.json"
+      ],
+      "other_direct_pass_report_inputs": [
+        "build/disk-init-anon-start-host/report.json",
+        "build/disk-init-anon-start-binding/report.json",
+        "build/disk-init-paging-start-host/report.json",
+        "build/disk-init-paging-start-binding/report.json"
+      ],
+      "requires_shared_candidate_identity": true,
+      "requires_selected_images_and_report_identity_equality": true,
+      "all_target_completion_gate": "existing sequential make exit status plus requested_runtime_targets array count == 102; split execution must retain aggregate failure propagation for every goal",
+      "does_not_independently_read_every_goal_report": true,
+      "full_linux_acceptance_remains": "HOLD",
+      "full_hia_rewrite_complete_remains": false
+    },
+    "upload": {
+      "after": "coordination in current step sequence",
+      "if": "always()",
+      "include_hidden_files": true,
+      "notes": "collect all shard output evidence and immutable candidate/compiler closure; existing upload path list and hardcoded summary inputs must remain coherent"
+    }
+  },
+  "dependency_edges": [
+    [
+      "locked source/toolchain/compiler producers",
+      "runtime ensure publication"
+    ],
+    [
+      "locked source/toolchain/compiler producers",
+      "9 targets without runtime prerequisite"
+    ],
+    [
+      "pinned Linux cloexec reference producer",
+      "targets 95 and 96"
+    ],
+    [
+      "runtime ensure publication",
+      "cache qualification target 49"
+    ],
+    [
+      "runtime ensure publication",
+      "92 ordinary runtime-dependent targets"
+    ],
+    [
+      "runtime ensure publication",
+      "positional provider qualification"
+    ],
+    [
+      "each goal's producer command",
+      "its same-goal consumer command"
+    ],
+    [
+      "all 102 goals plus preceding mandatory steps and provider qualification",
+      "coordination summary eligibility"
+    ],
+    [
+      "selected target reports plus immutable runtime/compiler receipts",
+      "coordination summary contents"
+    ],
+    [
+      "all attempted output writers finished",
+      "artifact collection"
+    ]
+  ],
+  "recommended_order_not_implemented": {
+    "same_runner": "Complete mutable runtime publication and target49 qualification as a serial boundary. Use one unchanged source/toolchain/runtime identity with each ordinary target's unique output directory. Retain each target's internal command sequence. Join all exit statuses before summary/upload.",
+    "build_reuse": "Keep the immutable revision and all identity-referenced native/compiler/source artifacts accessible at their original paths; ordinary readers can use the same already-built candidate. No repeated full runtime build is required solely by separate test output directories.",
+    "cross_runner": "Treat artifact relocation/absolute paths/monotonic chronology as unresolved qualification requirements. Independent builds per shard are possible structurally but repeat the large build and cannot be aggregated as one exact runtime identity without a deliberately defined contract.",
+    "launch_or_workflow_changes_made": false
+  },
+  "inspected_sources": [
+    {
+      "path": ".github/workflows/native-ext2-vfs-syscall.yml",
+      "blob": "412be438e2f577ae987a88f7c793d2e6d55297ce",
+      "characters": 232852,
+      "read_scope": "exact workflow; step-28 goals/overrides, preceding producer outputs, following provider/coordination/upload stages"
+    },
+    {
+      "path": "Makefile",
+      "blob": "31b3d24e467639455cfc7658bcce63fa3fdc8987",
+      "characters": 264959,
+      "read_scope": "exact Makefile; included fragments, variable defaults and step-28 target lookup"
+    },
+    {
+      "path": "tools/disk_init_runtime.mk",
+      "blob": "786e07f5c35a06b00491ac4736ea7e514c5b0cd5",
+      "characters": 45847,
+      "read_scope": "all 101 matching step-28 recipes, common prerequisite, component-report lookup"
+    },
+    {
+      "path": "tests/test_disk_init_boot_observe.py",
+      "blob": "91d05f1536fec83c1a8eed343c2547e130a46eda",
+      "characters": 52589,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_boot_observe_runtime_binding.py",
+      "blob": "3e311812d810bcc4035cd6b5efd1bf4077e9f870",
+      "characters": 38090,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_paging_activate.py",
+      "blob": "205cb456db5298701ad50b62d26288b9a7795912",
+      "characters": 38098,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_paging_activate_runtime_binding.py",
+      "blob": "47e16af2d8744bc9f7e4c5057a8ec4ff129a34f3",
+      "characters": 34660,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_activation_start.py",
+      "blob": "6c2885b238ff5db57542b0d30dd36af0efac7d32",
+      "characters": 35536,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_activation_start_runtime_binding.py",
+      "blob": "40ff3d4e460989453026f062b9bc1438cc06fb35",
+      "characters": 31722,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_stop_start.py",
+      "blob": "8ff1685ae5e1180449647f4c50f39dabeb151cfa",
+      "characters": 46422,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_stop_start_runtime_binding.py",
+      "blob": "68eb8b000038e4c7b13a01ba13398e6e8acc0dd0",
+      "characters": 28810,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_boot_progress.py",
+      "blob": "d15c34f4253b9cc1aea5cdbbc9567875e0cf9d82",
+      "characters": 52051,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_boot_progress_runtime_binding.py",
+      "blob": "ce886140b6f2d0177c3c375b4fde4ace4f8d8a9c",
+      "characters": 21751,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_storage_prepare.py",
+      "blob": "2fd6ca720839940d227d82208b9633a5690cae8d",
+      "characters": 48923,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_storage_prepare_runtime_binding.py",
+      "blob": "7cf80681386fa290e24fc438b3cae7a012df3734",
+      "characters": 20576,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_callback_finish.py",
+      "blob": "49d3cb68c2e8b8859acb2cd15799e797fb8f9617",
+      "characters": 40108,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_callback_finish_runtime_binding.py",
+      "blob": "07404bf3b5dbe6eeb2db8b330c81b16334012ce8",
+      "characters": 9985,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_callback_observe.py",
+      "blob": "82303f88b4ebea95824dc2f646a346973cacf1f2",
+      "characters": 55420,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_callback_observe_transport.py",
+      "blob": "8886696ad338b03437364652fcf7365e78aad0ae",
+      "characters": 10464,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_callback_observe_runtime_binding.py",
+      "blob": "2ddf0a0056a7de4c859ef056d01bf6616cc2f90e",
+      "characters": 10337,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_exit_publish.py",
+      "blob": "2afaf6d25c15eae544196084ba9660af3d1d0b1c",
+      "characters": 43553,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_exit_publish_transport.py",
+      "blob": "d02d031bbea40b1074d613b432d11bb4c8fbcf3d",
+      "characters": 18077,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_exit_publish_runtime_binding.py",
+      "blob": "19805552063d6e3d4435593cfbd5e0bdeab3d33c",
+      "characters": 13960,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_syscall_exit_stack.py",
+      "blob": "cc9b702f752ef8b62bfdff506bd1cb75e67de577",
+      "characters": 54183,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_fault_publish.py",
+      "blob": "5ef970a88e1b6b32a95e0f33783ec8b1eee6deff",
+      "characters": 32494,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_fault_publish_transport.py",
+      "blob": "7e53efdbe0947cd027bb7770993045a77c50d787",
+      "characters": 19430,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_fault_publish_runtime_binding.py",
+      "blob": "4029d56a958ea787b90d9f733cf9333b810b30d2",
+      "characters": 11034,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_fault_stack.py",
+      "blob": "111b03a4c5e07c28379d29cee3d523739dcfb8d2",
+      "characters": 25352,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_paging_start_runtime_binding.py",
+      "blob": "a22342d8c0b6a027c22fd35dae1c2763dc4ff287",
+      "characters": 13271,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_paging_start.py",
+      "blob": "d2018537896c881ff31a1cf5e6b9301d9a465e9f",
+      "characters": 32339,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_anon_start_runtime_binding.py",
+      "blob": "7e70f69ebd1d770718bce13b4fdab5dbfee726b5",
+      "characters": 14678,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_anon_start.py",
+      "blob": "896b07b8f05269d89d8c110b7ea8648558dbf934",
+      "characters": 23557,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_pages_start_runtime_binding.py",
+      "blob": "6785bd8e869dc8c96aa43e2c355cdedad09f324c",
+      "characters": 12370,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_context_start_runtime_binding.py",
+      "blob": "355ee0c6dc5b3b698a03e6873c20956479a58539",
+      "characters": 10155,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_stack_start_runtime_binding.py",
+      "blob": "9c7c138eb209874322efd02eeb6c8e6ac90c0e58",
+      "characters": 8364,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_resource_layout.py",
+      "blob": "70158bad65e7d0a558fb1e01efc044cf9c299d30",
+      "characters": 7423,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_arena_entry.py",
+      "blob": "acd0cdb62bfadd9a29e55f079fe5795ee0bb2705",
+      "characters": 15372,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_boot_stack.py",
+      "blob": "b90f1dc4d9eb38abc56294754f00174efc141ee1",
+      "characters": 20958,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_exec_fetch.py",
+      "blob": "158b35784ca5d7641b3d962aafe905fcb6648d5c",
+      "characters": 17613,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/disk_init_exec_prepare_build_support.py",
+      "blob": "58ef3536272dba91b21dc7464bed7008c90007fa",
+      "characters": 13671,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_exec_prepare.py",
+      "blob": "56f3fdfc27bc029a70639317ae5c55355bd5a5d9",
+      "characters": 16845,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_exec_start.py",
+      "blob": "637666788561126c6edb305e326629ca286ed733",
+      "characters": 22726,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_exec_start_runtime_binding.py",
+      "blob": "33db5f7eca87ce16ba0222784fcc1fd5ab4369ff",
+      "characters": 8876,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_exec_fetch_runtime.py",
+      "blob": "795fff36a3a8d77f2d1c9a08adf11f2958aa913c",
+      "characters": 8063,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_user_paging.py",
+      "blob": "11818d06dbee966069ec7e55f76fdcd4427e3fc7",
+      "characters": 26497,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_descriptor_tables.py",
+      "blob": "515bce091781a8ea2d7d44e7817da2e138df43c1",
+      "characters": 19379,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_elf_pages.py",
+      "blob": "638193eb2ffc84a532f782dc1968004ed7653a7f",
+      "characters": 21107,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_user_context.py",
+      "blob": "2cd1ed5d2d5144175dd50808d5a4b1e42ea6a669",
+      "characters": 21636,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_elf_layout.py",
+      "blob": "b7b5d260b6af610ce4c4a05423a3d3c546677d73",
+      "characters": 8999,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_start_stack.py",
+      "blob": "8290e810edf68af3193cf5ba297f3996dcf67a13",
+      "characters": 11159,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_x86_vfs_fstat.py",
+      "blob": "8e61e80248767ff7f5a50f5b3d45fd8a47d1c4a5",
+      "characters": 20530,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_build_cache.py",
+      "blob": "7907d221cdc5790baf53782021e9269165b65e12",
+      "characters": 7172,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_vfs_frame_bridge.py",
+      "blob": "8b466524c0346981b10e721d7d4ce69a27fbafaf",
+      "characters": 9614,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_runtime.py",
+      "blob": "4d8f684722c06573fd708c551f88d132a06fcb36",
+      "characters": 8583,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_process.py",
+      "blob": "8d1487fff6745d92569a4a2f6c452c7a17a30771",
+      "characters": 17551,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_cr3_refusal.py",
+      "blob": "9e16a113384ecd7f1e6eeb56c97dceb54b6ced07",
+      "characters": 19369,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_stop_paths.py",
+      "blob": "12843b6fd308dfc3a77b7b1dee2b8b634baf8276",
+      "characters": 24168,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_timer.py",
+      "blob": "b2ae9d42c56173155c6911774a75a6a992e51778",
+      "characters": 21562,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_pmm.py",
+      "blob": "83bca3c8d65d7e093fcce4db8f357d72a66b9a66",
+      "characters": 16271,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/disk_init_memory_admit_build_support.py",
+      "blob": "01b30e99f69f98b58f21b2e6852140657a7433c5",
+      "characters": 14502,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_memory_admit.py",
+      "blob": "80773e19ed7324883989d4700ba3151e2df712e7",
+      "characters": 28499,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_memory_admit_runtime_binding.py",
+      "blob": "2b9803b3201d851332c010bab4d4e59a737ac21d",
+      "characters": 7563,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/disk_init_memory_start_build_support.py",
+      "blob": "091c9384218a7ec31951ddb27e3a52670fd8af45",
+      "characters": 13949,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_memory_start.py",
+      "blob": "f0d578e6a24a61d1f5a684e4c56f0ac3ee5c7e2f",
+      "characters": 18451,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_memory_start_runtime_binding.py",
+      "blob": "32e16f093bfaf16bb8bab9f68a674e20bd7a7ca5",
+      "characters": 5216,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_user_memory_claim.py",
+      "blob": "427deaf096892ad470496e12782640276617aec7",
+      "characters": 19986,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_pmm_runtime.py",
+      "blob": "35e9d88c1129a379bdb977ba9fe0521b57438024",
+      "characters": 25491,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_loader_alias_retire_reference.py",
+      "blob": "ce4da33a3b60daec83c6b43e567c1c03d0e0ecf6",
+      "characters": 19464,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_loader_alias_retire_refusal.py",
+      "blob": "fe498af560095cf10978cdd18a93e8d2f6b06141",
+      "characters": 21916,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_anon_model.py",
+      "blob": "8fb9d238776a1fb41c13445e990dffea1c3335b6",
+      "characters": 27033,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_anon_ownership.py",
+      "blob": "19c4559adf0a5b14d40f414eaf6763d552d763fc",
+      "characters": 31337,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_anon_coordinator.py",
+      "blob": "915165d546b8ea6b3ae6bdaa84c4be3fa4173bfc",
+      "characters": 54919,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_anon_zero_readers.py",
+      "blob": "38a7338b34cc9bd2172677f1f9e8d9bc7ed4bd60",
+      "characters": 10064,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_anon_runtime.py",
+      "blob": "767a8905edc4ccb1fc23c836572433fea742f30c",
+      "characters": 41464,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_mprotect_runtime.py",
+      "blob": "b5ac8e4d197fa60b81446afc09ef83362b0fb2ce",
+      "characters": 46054,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_mprotect_faults.py",
+      "blob": "6b0fd28913e3a6d1ee4d7577f6b195c6e8c8e926",
+      "characters": 46925,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_usercopy_plan.py",
+      "blob": "3d6a148ba94bef809cd8ae0c4b7d745884c119b3",
+      "characters": 22700,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_x86_vfs_path_stat.py",
+      "blob": "ffb8d60bc60b2e7fbdec0f94da59a311fe147236",
+      "characters": 33699,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_x86_vfs_newfstatat.py",
+      "blob": "09558b664d4076c8f7267a81b71b581d37d0e3a3",
+      "characters": 41429,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_path_stat_runtime.py",
+      "blob": "a103a3f9ed4ea3b811e274b14d0a2a975de54a07",
+      "characters": 33626,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_newfstatat_runtime.py",
+      "blob": "0e747d7850432d77c25c5e4f72bd580af67cb645",
+      "characters": 42355,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_usercopy_runtime.py",
+      "blob": "579d0d21af8f9f0934cb5ec7340246638a759636",
+      "characters": 20562,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_fstat_runtime.py",
+      "blob": "df6b830e1f083ea2814a8992ea8456f104a8f57c",
+      "characters": 28440,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_pio_runtime.py",
+      "blob": "3635e7e03cf0755e9aa0c94e3a4991f05e0a5631",
+      "characters": 26898,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_stat_runtime.py",
+      "blob": "5cf7888eeb1fe37f19f84ad59406be7a1b8f9331",
+      "characters": 32057,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/vfs_path_stat_support.py",
+      "blob": "2b1bb4f68623ca8d3a3556e7a74050f11ed0eaf7",
+      "characters": 12858,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_stat_metadata.py",
+      "blob": "2b31f0de59d1b02e9a1cba24fad56ffb4c001441",
+      "characters": 10290,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_path_frame.py",
+      "blob": "3bcea65748790fdd443fcce22085095d5d0f74c7",
+      "characters": 11518,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_open_frame.py",
+      "blob": "36e54dd7e819a924455801b75ac67834a6b2cefd",
+      "characters": 11883,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_open_runtime.py",
+      "blob": "a4dee151a0f0ceb244eaeaea7172473dfba138c8",
+      "characters": 13992,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_iovec_frame.py",
+      "blob": "14627c2d2505d6d193fd2affd2c7e8ab164cd2ab",
+      "characters": 16615,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_iovec_runtime.py",
+      "blob": "6b92df74995d74c7f5a5352b348b6fe7bbf41e0e",
+      "characters": 15420,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_piov_frame.py",
+      "blob": "80ed3163a1b5a0d45b40644f060fab836f4e3edc",
+      "characters": 9162,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_piov_runtime.py",
+      "blob": "8eedfbc36c66605e5263da2e525df86702268c0c",
+      "characters": 16074,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_piov2_frame.py",
+      "blob": "45abc992b7ec6aed201ec01b51de7fc9ea0bde62",
+      "characters": 12206,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_piov2_runtime.py",
+      "blob": "b8ebc5842a1939aca2ea56c6b18aa0e55728d58b",
+      "characters": 16776,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_fionread_frame.py",
+      "blob": "799bef37cde2899bcf944b7494cfa90929d8e070",
+      "characters": 15385,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_owned_fionread_runtime.py",
+      "blob": "9ce29ad9c56a8d59f98c433e783e75ad742ac5ca",
+      "characters": 15361,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_ioctl_cloexec_frame.py",
+      "blob": "322a7b327d6a904cc5281b1232f9780b3fb7ec84",
+      "characters": 23600,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_ioctl_cloexec_runtime.py",
+      "blob": "ac7e2e5b98a50606380be063cc095939a5c29281",
+      "characters": 18542,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_tls_accept_user_snapshot.py",
+      "blob": "b29b8bf07808386497d3c0dd7e65d07c5d2e814f",
+      "characters": 33738,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_tls_frame_runtime_binding.py",
+      "blob": "baf96155dcfd7ce8f94e7227cac35431549702f4",
+      "characters": 31848,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_tls_set_runtime.py",
+      "blob": "1d7cf4a4b1f4ff9f6845558bd20f5848833c04c1",
+      "characters": 27331,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_tls_get_copyout.py",
+      "blob": "57d3133b394c949e9144571121237a0617c52a56",
+      "characters": 33337,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_tls_get_runtime_binding.py",
+      "blob": "76b5f1658908093615a62d4b7786d67c8364a49e",
+      "characters": 28329,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_tls_get_runtime.py",
+      "blob": "be0d8b6d62a5c64179dad18e2e576468e35b6c72",
+      "characters": 25565,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_boot_memory.py",
+      "blob": "03c6f2249e68c06a1d6100a86a23269477303b99",
+      "characters": 20149,
+      "read_scope": "direct step-28 entry source; path/write/import patterns inspected"
+    },
+    {
+      "path": "tests/test_disk_init_pio_providers.py",
+      "blob": "11793ba8cb04eb39932c8ba15c6eb907ef37983d",
+      "characters": 8984,
+      "read_scope": "targeted dependency/helper inspection"
+    },
+    {
+      "path": "tools/ensure_disk_init_runtime.py",
+      "blob": "6ae88918032364f16ea022f8c920723402467fa8",
+      "characters": 9868,
+      "read_scope": "targeted dependency/helper inspection"
+    },
+    {
+      "path": "tools/build_disk_init_runtime.py",
+      "blob": "47b855974c08037d96398887fabb23d2a15d3a8e",
+      "characters": 192023,
+      "read_scope": "targeted dependency/helper inspection"
+    },
+    {
+      "path": "tests/disk_init_runtime_support.py",
+      "blob": "256d5e64fa7d9c43550daee97daa20986d597dd3",
+      "characters": 75170,
+      "read_scope": "targeted dependency/helper inspection"
+    },
+    {
+      "path": "tests/disk_init_pmm_observer.py",
+      "blob": "c2c3312988ccf444835361dcfb91b5837a70acac",
+      "characters": 11554,
+      "read_scope": "targeted dependency/helper inspection"
+    },
+    {
+      "path": "tests/test_x86_virtio_blk_legacy.py",
+      "blob": "667872bf655672cddedd48a7c3b4068591332ad0",
+      "characters": 18907,
+      "read_scope": "targeted dependency/helper inspection"
+    },
+    {
+      "path": "tests/ext2_fixture_support.py",
+      "blob": "641bce925e8cb71094e518e0e0357667bfd96a04",
+      "characters": 9541,
+      "read_scope": "targeted dependency/helper inspection"
+    },
+    {
+      "path": "tools/bootstrap_hia_link_views.py",
+      "blob": "d1ff192c44aea76f14f6cd563109c5f4d3919457",
+      "characters": 8292,
+      "read_scope": "targeted dependency/helper inspection"
+    },
+    {
+      "path": "tools/build_hia_vfs_linked_io.py",
+      "blob": "b271bc5843a2db12a4d839f7f1352ed73429bfe3",
+      "characters": 12668,
+      "read_scope": "targeted dependency/helper inspection"
+    },
+    {
+      "path": "tests/disk_init_tls_get_runtime_support.py",
+      "blob": "d98421caea03aafb744c92b01dd46546d1e83e9b",
+      "characters": 22862,
+      "read_scope": "targeted dependency/helper inspection"
+    },
+    {
+      "path": "tools/disk_boot_memory.mk",
+      "blob": "3161e05dfb494d11e7b68cfeb1fa40f23299e00e",
+      "characters": 477,
+      "read_scope": "targeted dependency/helper inspection"
+    }
+  ],
+  "limitations": [
+    "Static text/dependency review only; no CI target, compiler, native executable, QEMU guest or original repository Python was run.",
+    "No source, implementation, branch or ref was changed. An audit blob may be created only to retain this report.",
+    "No preparation or resumption of the platform-screened exec102 work; existing 102-goal workflow was reviewed as data.",
+    "No measured resource contention, speedup or pass result; bounded concurrency resource limits need actual qualification outside this audit.",
+    "No blanket claim that arbitrary concurrent cache publishers are safe, and no claim the current same-request path deterministically fails.",
+    "Immediate scripts and common helpers were inspected; the entire transitive tool closure was not exhaustively proved free of writes."
+  ]
+}
