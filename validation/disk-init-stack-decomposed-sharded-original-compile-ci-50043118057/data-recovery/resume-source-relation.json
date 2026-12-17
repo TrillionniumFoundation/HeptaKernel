@@ -1,0 +1,26 @@
+{
+  "baseline": {
+    "bytes": 7289,
+    "sha256": "eb9121e491daabda25eb4f1c744fbfd9a598edf4a8a2f8bb054c7dac7c7a7346",
+    "git_blob": "6f2112ceb354d2e7808b963c6c6a3d2df682800f"
+  },
+  "candidate": {
+    "bytes": 9146,
+    "sha256": "e5719f519619434b50aa98a497473fa2ee374b2571e1a8355a573406dc792188",
+    "git_blob": "60b9d417976543e33d6ac11681ed2c7e1daabdda"
+  },
+  "patches": [
+    {
+      "before": " with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=60) as response,partial.open(\"xb\") as f:\n  while True:\n   b=response.read(1048576)\n   if not b:break\n   total+=len(b)\n   if total>spec[\"expected_bytes\"]:raise ValueError(\"download exceeds exact API length\")\n   f.write(b);sha.update(b);git.update(b)\n  f.flush();os.fsync(f.fileno())\n",
+      "after": " # Resume only a terminal earlier transfer; keep its exact partial bytes unchanged.\n resume=spec[\"resume\"]\n source=pathlib.Path(resume[\"path\"])\n if not source.is_absolute() or source==partial:raise ValueError(\"separate absolute partial required\")\n fd=os.open(source,os.O_RDONLY|os.O_NOFOLLOW)\n with os.fdopen(fd,\"rb\") as prefix,partial.open(\"xb\") as f:\n  original_stat=os.fstat(prefix.fileno())\n  version=\":\".join(str(x) for x in (original_stat.st_dev,original_stat.st_ino,original_stat.st_size,original_stat.st_mtime_ns,original_stat.st_ctime_ns))\n  if not stat.S_ISREG(original_stat.st_mode) or original_stat.st_nlink!=1 or version!=resume[\"version\"]:\n   raise ValueError(\"partial identity or file kind changed\")\n  if original_stat.st_size!=resume[\"bytes\"] or not 0<resume[\"bytes\"]<spec[\"expected_bytes\"]:\n   raise ValueError(\"partial size differs\")\n  while True:\n   b=prefix.read(1048576)\n   if not b:break\n   total+=len(b);f.write(b);sha.update(b);git.update(b)\n  final_stat=os.fstat(prefix.fileno())\n  if (final_stat.st_size,final_stat.st_mtime_ns,final_stat.st_ctime_ns)!=(original_stat.st_size,original_stat.st_mtime_ns,original_stat.st_ctime_ns):\n   raise ValueError(\"partial changed during read\")\n  if total!=resume[\"bytes\"] or sha.hexdigest()!=resume[\"sha256\"]:\n   raise ValueError(\"complete partial bytes differ\")\n  request_headers=dict(headers);request_headers[\"Range\"]=\"bytes=\"+str(total)+\"-\"\n  expected_range=\"bytes \"+str(total)+\"-\"+str(spec[\"expected_bytes\"]-1)+\"/\"+str(spec[\"expected_bytes\"])\n  with urllib.request.urlopen(urllib.request.Request(url,headers=request_headers),timeout=60) as response:\n   if response.status!=206 or response.headers.get(\"Content-Range\")!=expected_range:\n    raise ValueError(\"server did not preserve the exact remaining byte range\")\n   if response.headers.get(\"Content-Length\")!=str(spec[\"expected_bytes\"]-total):\n    raise ValueError(\"remaining response size differs\")\n   while True:\n    b=response.read(1048576)\n    if not b:break\n    total+=len(b)\n    if total>spec[\"expected_bytes\"]:raise ValueError(\"download exceeds exact API length\")\n    f.write(b);sha.update(b);git.update(b)\n  f.flush();os.fsync(f.fileno())\n"
+    },
+    {
+      "before": " write_bytes(root/\"download-descriptor.json\",(json.dumps(descriptor,sort_keys=True,indent=2)+\"\\n\").encode())",
+      "after": " descriptor[\"resumed_terminal_transfer\"]=spec[\"resume\"]\n write_bytes(root/\"download-descriptor.json\",(json.dumps(descriptor,sort_keys=True,indent=2)+\"\\n\").encode())"
+    }
+  ],
+  "whole_inverse_equal": true,
+  "pure_saved_data_only": true,
+  "archive_code_executed": false,
+  "original_archive_limits_changed": false
+}

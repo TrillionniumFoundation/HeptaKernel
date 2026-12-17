@@ -1,0 +1,34 @@
+{
+  "baseline": {
+    "bytes": 5705,
+    "sha256": "9e457f546a51e633dc7eb4683ca774cd978a54118c50d39aeff290af35a5838c",
+    "git_blob": "259c7d03b2d59e9523f0b21602e261fccb477fc4"
+  },
+  "candidate": {
+    "bytes": 9494,
+    "sha256": "6752ba419b169aea126835f77838317e066ffd3ea1736d6d4f9ce6c1bc261991",
+    "git_blob": "528d7ba7804d40377615f41a509036db74f5303c"
+  },
+  "patches": [
+    {
+      "before": " checks=[];saved=[];gathered={}\n",
+      "after": " equal(identity(manifest_raw),s[\"outer_manifest\"])\n equal(identity(compressed),s[\"archive\"])\n checks=[];saved=[];gathered={};four_summary=None;binary_exports=[]\n"
+    },
+    {
+      "before": " if s[\"key\"]==\"anon\":\n  raw=top[\"review/derived-union-trace.jsonl.gz\"]\n",
+      "after": " if s[\"key\"]==\"four\":\n  equal(identity(top[\"report.json\"]),s[\"parent_report\"])\n  parent=json.loads(top[\"report.json\"])\n  expected_groups=s[\"groups\"]\n  if sorted(parent[\"nested_data_archives\"])!=sorted(expected_groups) or len(expected_groups)!=18:\n   raise ValueError(\"exact eighteen original groups required\")\n  if len(top)!=37:raise ValueError(\"exact outer37 inventory required\")\n  combined={}\n  for label in sorted(expected_groups):\n   member_manifest=top[label+\"/archive-manifest.json\"]\n   member_archive=top[label+\"/evidence.tar.gz\"]\n   declared=parent[\"nested_data_archives\"][label]\n   equal(identity(member_manifest),declared[\"manifest\"])\n   equal(identity(member_archive),declared[\"archive\"])\n   group=inspect(label,member_archive,json.loads(member_manifest),\"run/\")\n   records=checks[-1][\"members\"]\n   if len(records)!=expected_groups[label] or len(records)>96:\n    raise ValueError(\"original fixed group member count differs\")\n   if len(records)!=declared[\"regular_members\"] or len(records)!=declared[\"fixed_complete_member_count\"]:\n    raise ValueError(\"original group report differs\")\n   if sum(x[\"bytes\"] for x in records.values())!=declared[\"raw_payload_bytes\"]:\n    raise ValueError(\"original group payload bytes differ\")\n   if set(combined)&set(records):raise ValueError(\"duplicate canonical group path\")\n   combined.update(records)\n   if label==\"objects\":\n    for role,wanted in s[\"objects\"].items():\n     matches=[name for name,b in group.items() if name.endswith(\".o\") and identity(b)==wanted]\n     if len(matches)!=1:raise ValueError(\"unique canonical original object required\")\n     name=matches[0];b=group[name]\n     dest=out/\"binary-exports\"/(role+\".o.gz\")\n     compressed_object=gzip.compress(b,mtime=0)\n     transport_id=write(dest,compressed_object)\n     binary_exports.append({\"role\":role,\"original_member\":name,\"original\":identity(b),\"transport\":transport_id,\"transport_path\":str(dest),\"original_mode\":records[name][\"mode\"],\"derived_transport_only\":True})\n  if len(combined)!=986 or combined!=parent[\"artifacts_excluding_ci_report\"]:\n   raise ValueError(\"complete986 canonical original files differ\")\n  total=sum(x[\"bytes\"] for x in combined.values())\n  if total!=parent[\"canonical_raw_payload_bytes_excluding_parent\"] or total+len(top[\"report.json\"])>134217728:\n   raise ValueError(\"original global128MiB raw payload bound differs\")\n  aliases=parent[\"same_complete_byte_and_mode_role_aliases\"]\n  if len(aliases)!=16 or parent[\"canonical_payload_files_including_parent\"]!=987 or parent[\"complete_logical_role_files_including_parent\"]!=1003:\n   raise ValueError(\"original987/1003 roles differ\")\n  for alias,row in aliases.items():\n   actual=combined[row[\"canonical_path\"]]\n   equal(actual,row[\"identity\"])\n   if actual[\"mode\"]!=row[\"canonical_mode\"]:raise ValueError(\"alias mode differs\")\n  four_summary={\"groups\":18,\"outer_members\":37,\"complete_canonical_files_including_parent\":987,\"complete_logical_roles_including_parent\":1003,\"aliases\":16,\"raw_payload_bytes_excluding_parent\":total,\"raw_payload_bytes_including_parent\":total+len(top[\"report.json\"]),\"all_nested_original_manifests_and_parent_inventory_equal\":True,\"original96_member_64MiB_member_128MiB_global_limits_changed\":False,\"inner_model_or_union_trace_gzip_inflated\":False,\"objects\":binary_exports}\n if s[\"key\"]==\"anon\":\n  raw=top[\"review/derived-union-trace.jsonl.gz\"]\n"
+    },
+    {
+      "before": " raw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode();rid=write(out/\"report.json\",raw)\n",
+      "after": " report[\"four_group_custody\"]=four_summary\n raw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode();rid=write(out/\"report.json\",raw)\n compressed_report=write(out/\"report.json.gz\",gzip.compress(raw,mtime=0))\n print(json.dumps({\"compressed_data_report\":compressed_report,\"compressed_path\":str(out/\"report.json.gz\"),\"binary_exports\":binary_exports},sort_keys=True),flush=True)\n"
+    },
+    {
+      "before": "  plain=gzip.decompress(data)\n  if len(plain)>134217728:raise ValueError(\"original 128MiB archive bound exceeded\")\n",
+      "after": "  with gzip.GzipFile(fileobj=io.BytesIO(data),mode=\"rb\") as zipped:\n   plain=zipped.read(134217729)\n   if len(plain)>134217728 or zipped.read(1):raise ValueError(\"original 128MiB archive bound exceeded\")\n"
+    }
+  ],
+  "complete_inverse_equal": true,
+  "pure_data_only": true,
+  "original_archive_caps_unchanged": true,
+  "no_HIA_model_compiler_linker_native_or_archive_execution": true
+}
