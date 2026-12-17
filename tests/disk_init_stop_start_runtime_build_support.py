@@ -15,6 +15,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import disk_init_boot_progress_runtime_build_support as base
 import disk_init_stop_start_build_support as component
+import disk_init_bootcall_runtime_binding_support as bootcall_support
 sha,identity,image_elf,object_elf=base.sha,base.identity,base.image_elf,base.object_elf
 write_json,sealed_objects,verify_originals=base.write_json,base.sealed_objects,base.verify_originals
 _run,disk,unified=base._run,base.disk,base.unified
@@ -26,7 +27,8 @@ EXPORTS={**base.EXPORTS,'stop_start':EXPORT}
 SCHEMA='heptakernel.disk-init-stop-start-runtime-native-build.v1'
 
 def own_source_paths():
-    return {Path(__file__).resolve(),ROOT/'docs/native-disk-init-stop-start-runtime.md'}
+    return {Path(__file__).resolve(),ROOT/'docs/native-disk-init-stop-start-runtime.md',
+        *bootcall_support.source_paths()}
 
 def source_paths():
     return sorted(set(base.source_paths())|set(component.source_paths())|own_source_paths())
@@ -190,7 +192,7 @@ def _export_binding(parsed,final,expected):
     assert len(bases)==1
     return bases.pop(),{name:final['symbols'][name]['value'] for name in exports}
 
-def stop_start_text_binding(built,final):
+def stop_start_text_binding(built,final,*,bootcall_inventory=None):
     """Bind the whole caller, its unique .hia.babi, and the unchanged reporter."""
     part=built['stop_start'];row=part['caller']
     raw=Path(row['path']).read_bytes();assert sha(raw)==row['object_sha256']
@@ -201,7 +203,18 @@ def stop_start_text_binding(built,final):
     metadata=parsed['sections'][component.contract.SECTION]
     loaded=final['sections'][component.contract.SECTION]
     assert (loaded['type'],loaded['flags'],loaded['alignment'])==(1,0,8)
-    assert loaded['size']==metadata['size'] and loaded['data']==metadata['data']
+    inventory_binding=None
+    if bootcall_inventory is None:
+        assert loaded['size']==metadata['size'] and loaded['data']==metadata['data']
+    else:
+        assert len(built['object_paths'])==len(built['object_sha256'])==94
+        assert bootcall_inventory['object_paths'][:94]==built['object_paths']
+        assert bootcall_inventory['object_sha256'][:94]==built['object_sha256']
+        assert bootcall_inventory['callers'][0]['row']==row
+        inventory_binding=bootcall_support.bind_inventory(final,bootcall_inventory)
+        assert inventory_binding['kind']==bootcall_support.KIND
+        assert inventory_binding['callers'][EXPORT]['metadata_offset']==0
+        assert loaded['data'][:metadata['size']]==metadata['data']
     wanted=bytearray(text['data']);relocations=[]
     for relocation in observed['relocations']:
         at,target,addend=relocation['offset'],relocation['target'],relocation['addend']
@@ -233,35 +246,54 @@ def stop_start_text_binding(built,final):
         loaded_text_sha256=sha(provider_text['data']),exports=provider_exports,relocations=[])
     assert caller['text_base']+caller['text_bytes']<=provider['text_base'] or provider['text_base']+provider['text_bytes']<=caller['text_base']
     assert caller['relocations'][0]['address']==provider['exports'][REPORT]
-    return {EXPORT:caller,REPORT:provider}
+    result={EXPORT:caller,REPORT:provider}
+    if inventory_binding is not None:
+        assert result=={EXPORT:inventory_binding['callers'][EXPORT],
+                        REPORT:inventory_binding['providers'][REPORT]}
+    return result
 
-def linked_binding(built,linked,image):
+def linked_binding(built,linked,image,*,bootcall_inventory=None):
     verify_build(built)
     previous=base.linked_binding(read_preserved_runtime(built),linked,image)
     images=[];bindings=[]
     for path,retained in zip((linked,image),previous['images'],strict=True):
         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
-        binding=stop_start_text_binding(built,final);caller=binding[EXPORT];provider=binding[REPORT]
+        binding=stop_start_text_binding(built,final,bootcall_inventory=bootcall_inventory)
+        caller=binding[EXPORT];provider=binding[REPORT]
         old_providers=[row for row in retained['native'] if row['object_sha256']==provider['object_sha256']]
         assert old_providers==[provider]
         for old in retained['native']:
             assert caller['text_base']+caller['text_bytes']<=old['text_base'] or old['text_base']+old['text_bytes']<=caller['text_base']
         bindings.append(binding);images.append({**retained,'native':retained['native']+[caller]})
     assert bindings[0]==bindings[1] and all(len(row['native'])==94 for row in images)
-    # The released observer accepts ELF64 only. Independently bind both final
-    # representations above, then require its original ELF64 result exactly.
     caller=bindings[0][EXPORT]
-    original_observer=component.contract.linked_binding(Path(built['stop_start']['caller']['path']).read_bytes(),
-        linked,imports=component.IMPORTS,exports=component.EXPORTS)
-    assert original_observer==dict(base=caller['text_base'],object_sha256=caller['object_sha256'],
-        bytes=caller['text_bytes'],linked_text_sha256=caller['loaded_text_sha256'],
-        only_declared_calls_relocated=True,original_privilege_metadata_preserved=True)
+    original_observer=None;inventory_binding=None
+    if bootcall_inventory is None:
+        # Preserve the original strict whole-section ELF64 observer. Its API
+        # and the independent ELF32 equality check remain unchanged.
+        original_observer=component.contract.linked_binding(Path(built['stop_start']['caller']['path']).read_bytes(),
+            linked,imports=component.IMPORTS,exports=component.EXPORTS)
+        assert original_observer==dict(base=caller['text_base'],object_sha256=caller['object_sha256'],
+            bytes=caller['text_bytes'],linked_text_sha256=caller['loaded_text_sha256'],
+            only_declared_calls_relocated=True,original_privilege_metadata_preserved=True)
+        metadata_kind='original-strict-whole-section-v1'
+    else:
+        # The original single-caller observer is deliberately not invoked on
+        # a two-header section. Bind the complete explicit inventory instead.
+        inventory_bindings=[bootcall_support.bind_inventory(image_elf(Path(path).read_bytes()),
+            bootcall_inventory) for path in (linked,image)]
+        assert inventory_bindings[0]==inventory_bindings[1]
+        inventory_binding=inventory_bindings[0]
+        assert inventory_binding['callers'][EXPORT]==caller
+        metadata_kind=bootcall_support.KIND
     return dict(previous,images=images,base_native_object_count=93,new_native_object_count=1,total_native_object_count=94,
         stop_start_existing_objects_unchanged=93,stop_start_complete_added_native_text_bound=True,
         stop_start_complete_added_metadata_bound=True,stop_start_whole_provider_object_preserved=True,
-        stop_start_strict_single_caller_metadata_preserved=True,stop_start_text=bindings[0],
+        stop_start_strict_single_caller_metadata_preserved=bootcall_inventory is None,stop_start_text=bindings[0],
         stop_start_binding=built['stop_start']['binding'],
-        stop_start_contract_binding=original_observer,
+        stop_start_contract_binding=original_observer,stop_start_contract_binding_kind=metadata_kind,
+        stop_start_metadata_inventory_binding=inventory_binding,
+        stop_start_original_whole_section_observer_executed=bootcall_inventory is None,
         stop_start_privileged_import_binding=built['stop_start_privileged_import_binding'],
         stop_start_ordinary_gate_groups_unchanged=True,stop_start_new_closed_ordinary_graph=False,
         stop_start_mixed_native_prelink_gate_claimed=False)

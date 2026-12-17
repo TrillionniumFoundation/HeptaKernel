@@ -28,6 +28,20 @@ KIND = 'hia-stop-start-v1'
 STACKS = (('boot', 65536), ('fault', 16384), ('syscall', 262144), ('irq', 262144))
 
 
+def stop_start_layer(current):
+    """Retain the exact 94-object stop owner under explicit activation95."""
+    if current['schema']==owner.SCHEMA:
+        return current
+    assert current['schema']=='heptakernel.disk-init-activation-start-runtime-native-build.v1'
+    receipt=current['preserved_stop_start_runtime_report']
+    path=Path(receipt['path']).resolve();raw=path.read_bytes()
+    assert receipt==dict(path=str(path),bytes=len(raw),sha256=owner.sha(raw))
+    layer=json.loads(raw)
+    assert layer['schema']==owner.SCHEMA and layer['status']=='COMPILED'
+    assert layer['linked_object_count']==94
+    return layer
+
+
 def reject(name, action, controls, stage):
     try:
         action()
@@ -121,7 +135,14 @@ def run(runtime_report, output):
         full_linux_acceptance='HOLD')
     try:
         built = runtime.verify_runtime(runtime_report)
-        layer = built['native']
+        current = built['native']
+        current_native_object_count = len(current['object_paths'])
+        assert current_native_object_count in (94,95)
+        layer = stop_start_layer(current)
+        bootcall_inventory = None if current['schema']==owner.SCHEMA else runtime.native.metadata_inventory(current)
+        expected_call_sites = 31 if bootcall_inventory is None else 30
+        def text_binding(selected, final):
+            return owner.stop_start_text_binding(selected,final,bootcall_inventory=bootcall_inventory)
         owner.verify_build(layer)
         assert layer['schema'] == owner.SCHEMA and layer['linked_object_count'] == 94
         previous = owner.read_preserved_runtime(layer)
@@ -173,7 +194,7 @@ def run(runtime_report, output):
         assert envelope['restore_return'] == symbols['fatal_status'] + 47 == symbols['halt_forever']
         assert 'stop_report_count_site' not in symbols
         calls = runtime.call_binding(*paths, symbols)
-        assert len(calls) == 31
+        assert len(calls) == expected_call_sites
         counts = Counter(row['target_symbol'] for row in calls.values())
         assert counts[owner.EXPORT] == 1 and counts[owner.REPORT] == 0
         assert counts[owner.EXPORTS['boot_progress']] == 4
@@ -194,8 +215,8 @@ def run(runtime_report, output):
         assert views['observation_address'] == symbols['stop_report_state']
         assert views['all_four_active_stacks_excluded'] and views['new_resident_roots'] == 0
 
-        native_text = owner.stop_start_text_binding(layer, images[0])
-        assert owner.stop_start_text_binding(layer, images[1]) == native_text
+        native_text = text_binding(layer, images[0])
+        assert text_binding(layer, images[1]) == native_text
         assert native_text == built['executable']['executable_binding']['stop_start_text']
         caller, reporter = native_text[owner.EXPORT], native_text[owner.REPORT]
         assert caller['metadata_section'] == '.hia.babi' and caller['metadata_offset'] == 0
@@ -204,7 +225,7 @@ def run(runtime_report, output):
         assert len(caller['relocations']) == 1 and caller['relocations'][0]['target'] == owner.REPORT
         assert reporter['relocations'] == []
         for image_row in built['executable']['executable_binding']['images']:
-            assert len(image_row['native']) == 94
+            assert len(image_row['native']) == current_native_object_count
             assert [row for row in image_row['native'] if owner.EXPORT in row['exports']] == [caller]
             assert [row for row in image_row['native'] if owner.REPORT in row['exports']] == [reporter]
         proofs = dict(boot=built['boot_stack_proof'], fault=built['fault_stack_proof'],
@@ -212,7 +233,7 @@ def run(runtime_report, output):
         graphs = {}
         for name, proof in proofs.items():
             assert proof['status'] == 'PASS' and proof['fatal_path_kind'] == proof['expected_stop_kind'] == KIND
-            assert proof['stop_binding'] == envelope and proof['native_regions'] == 94
+            assert proof['stop_binding'] == envelope and proof['native_regions'] == current_native_object_count
             assert proof['minimum_capacity_multiple'] == 3 and proof['additional_reserve_bytes'] == 4096
             assert proof['required_stack_bytes'] == 3 * proof['maximum_stack_bytes'] + 4096
             assert proof['required_stack_bytes'] <= dict(STACKS)[name]
@@ -280,7 +301,7 @@ def run(runtime_report, output):
                 target = patch_text(path,image,output,prefix+'-'+name+'.elf',first,
                                     before,bytes([before[0]^1]))
                 reject(prefix+'-'+name,
-                       lambda: owner.stop_start_text_binding(layer,runtime.elf(target.read_bytes())),
+                       lambda: text_binding(layer,runtime.elf(target.read_bytes())),
                        controls,'whole-original-native-text')
             relocation = caller['relocations'][0]
             at = caller['text_base']+relocation['offset']
@@ -288,7 +309,7 @@ def run(runtime_report, output):
             target = patch_text(path,image,output,prefix+'-privileged-import-target.elf',at,
                                 before,struct.pack('<i',relocation['displacement']+1))
             reject(prefix+'-privileged-import-target',
-                   lambda: owner.stop_start_text_binding(layer,runtime.elf(target.read_bytes())),
+                   lambda: text_binding(layer,runtime.elf(target.read_bytes())),
                    controls,'declared-privileged-import-relocation')
             metadata = image['sections']['.hia.babi']
             for name, offset in (('magic',0), ('record-contract',32+312), ('record-name',32+168)):
@@ -296,14 +317,14 @@ def run(runtime_report, output):
                 before = original[at:at+1]
                 target = patch_file(path,output,prefix+'-metadata-'+name+'.elf',at,before,bytes([before[0]^1]))
                 reject(prefix+'-metadata-'+name,
-                       lambda: owner.stop_start_text_binding(layer,runtime.elf(target.read_bytes())),
+                       lambda: text_binding(layer,runtime.elf(target.read_bytes())),
                        controls,'exact-bootcall-metadata')
             for name, value in (('type',8), ('flags',2), ('alignment',1), ('size',metadata['size']+8)):
                 offset, encoding, before_value = section_header_field(original,image,metadata,name)
                 target = patch_file(path,output,prefix+'-metadata-'+name+'.elf',offset,
                                     struct.pack(encoding,before_value),struct.pack(encoding,value))
                 reject(prefix+'-metadata-'+name,
-                       lambda: owner.stop_start_text_binding(layer,runtime.elf(target.read_bytes())),
+                       lambda: text_binding(layer,runtime.elf(target.read_bytes())),
                        controls,'actual-bootcall-section-header')
 
         # Exercise authored bootcall signatures on raw objects, without an
@@ -397,7 +418,7 @@ def run(runtime_report, output):
                 del changed['object_paths'][provider_index]
                 del changed['object_sha256'][provider_index]
             reject('provider-inventory-'+('duplicate' if duplicate else 'missing'),
-                   lambda: owner.stop_start_text_binding(changed,images[0]),
+                   lambda: text_binding(changed,images[0]),
                    controls,'unique-original-provider-object')
         reject('wrong-explicit-stop-kind',
                lambda: runtime.boot_stack.bind_stop_envelope(images,symbols,'original-direct-stop-report-v1'),
@@ -407,11 +428,12 @@ def run(runtime_report, output):
         assert owner.identity(runtime_report)==report['runtime_report']
         for name,path in zip(('linked','image'),paths,strict=True):
             assert owner.identity(path)==built['executable'][name]
-        for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):
+        for path,digest in zip(current['object_paths'],current['object_sha256'],strict=True):
             assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():
             assert owner.identity(runtime.ROOT/name)==receipt
         report.update(status='PASS',native_object_count=94,preserved_predecessor_objects=93,
+            current_native_object_count=current_native_object_count,
             rejected_controls=len(controls),controls=controls,transport=binding,physical=views,
             native_text=native_text,original_privileged_import_binding=provider_binding,
             stack_proofs={name:{key:proof[key] for key in ('maximum_stack_bytes','required_stack_bytes',
@@ -420,7 +442,8 @@ def run(runtime_report, output):
             native_stop_graphs=graphs,stop_start_export_stack_bytes=3784,
             original_reporter_export_stack_bytes=2584,stop_reachable_native_functions=7,
             fault_path_maximum_stack_bytes=3984,fault_path_required_stack_bytes=16048,
-            syscall_same_stack_fail_stop_bytes=4032,actual_all_native_call_sites=31,
+            syscall_same_stack_fail_stop_bytes=4032,actual_all_native_call_sites=expected_call_sites,
+            preserved94_native_call_sites=31,
             component_report=layer['stop_start_report'],native_stop_source=part['binding']['source'],
             original_reporter_reused_once=True,ordinary_graphs_added=0,
             mixed_profile_native_prelink_gate_claimed=False,bootcall_metadata_bound_separately=True,
