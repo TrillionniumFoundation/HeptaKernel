@@ -1,0 +1,103 @@
+# SOURCE-ONLY DRAFT. This .in file is not an active GitHub workflow.
+# Promotion requires the three exact actual receipts, complete model artifacts,
+# a frozen prerequisite catalog, an updated observer pin, and independent review.
+# There is no workflow_dispatch and no main/default-branch trigger.
+name: Fixed original compilers for the two stack-decomposed HIA candidates
+
+on:
+  push:
+    branches: ['codex/hia-stack-decomposed-original-*']
+    paths:
+      - .github/workflows/disk-init-stack-decomposed-original.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stack-decomposed-original-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compile-exact-originals:
+    if: startsWith(github.ref, 'refs/heads/codex/hia-stack-decomposed-original-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      EXECUTION_GATE: PENDING_ACTUAL_SOURCE_EVIDENCE_AND_FINAL_REVIEW
+      PREREQUISITES_FILE: compatibility/disk-init-stack-decomposed-compile-prerequisites.json.in
+      # This path is deliberately not populated by a guessed archive recipe.
+      # Bind/restore the actual model evidence with its reviewed bytes-only
+      # archive procedure before promotion; no model rerun is permitted here.
+      PREREQUISITES_ROOT: validation/stack-decomposed-original-compile-prerequisites-8180
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Refuse pending evidence and bind the reviewed Python sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os
+          if os.environ['EXECUTION_GATE'] != 'FROZEN_ACTUAL_SOURCE_EVIDENCE_AND_FINAL_REVIEW':
+              raise SystemExit('PENDING: no compiler or restoration command may start')
+          pins = {
+              'tools/check_disk_init_stack_decomposed_objects.py.in':
+                  '61a3f098f27a0b286002fa7eb0ab6cafbd4358c0dcc30fd1e3d13dc5c6589132',
+              'tools/restore_disk_init_stack_original_compilers.py.in':
+                  '6bebc5de120fc531b3feefd18ee465f07019258db909a66e645c800ba65e9f33',
+              'compatibility/disk-init-stack-decomposed-compile-inputs.json':
+                  '67b215c7560c0616c05fdf7157f808c5e94098687292203da5e734141365f23f',
+              os.environ['PREREQUISITES_FILE']:
+                  'e8a5ba5373d3bfd785a0df09b4ab4b52ece5a8ca43950fbcd1893343a9758259',
+          }
+          for name, digest in pins.items():
+              path = Path(name)
+              if not path.is_file() or path.is_symlink():
+                  raise SystemExit('nonregular fixed source: ' + name)
+              raw = path.read_bytes()
+              if hashlib.sha256(raw).hexdigest() != digest:
+                  raise SystemExit('fixed source identity: ' + name)
+          prerequisites = json.loads(Path(os.environ['PREREQUISITES_FILE']).read_bytes())
+          if prerequisites['status'] != 'FROZEN_ACTUAL_SOURCE_EVIDENCE':
+              raise SystemExit('actual source prerequisite catalog is still pending')
+          if not Path(os.environ['PREREQUISITES_ROOT']).is_dir():
+              raise SystemExit('complete original evidence files are not restored')
+          PY
+      - name: Restore the retained original compiler bytes as mode-0600 data
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/stack-decomposed-original
+          python3 -I -S -B tools/restore_disk_init_stack_original_compilers.py.in \
+            --repo "$GITHUB_WORKSPACE" \
+            --output "$GITHUB_WORKSPACE/build/stack-decomposed-original/toolchains" \
+            > build/stack-decomposed-original/restore.stdout \
+            2> build/stack-decomposed-original/restore.stderr
+      - name: Invoke exactly two original views compilers and two original VM compilers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/check_disk_init_stack_decomposed_objects.py.in \
+            --repo "$GITHUB_WORKSPACE" \
+            --restored "$GITHUB_WORKSPACE/build/stack-decomposed-original/toolchains" \
+            --evidence-root "$GITHUB_WORKSPACE/$PREREQUISITES_ROOT" \
+            --prerequisites "$GITHUB_WORKSPACE/$PREREQUISITES_FILE" \
+            --output "$GITHUB_WORKSPACE/build/stack-decomposed-original/objects" \
+            > build/stack-decomposed-original/observer.stdout \
+            2> build/stack-decomposed-original/observer.stderr
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stack-decomposed-original-${{ github.sha }}-${{ github.run_id }}
+          # Complete new results and raw outer streams are retained. The
+          # 598 old toolchain bytes are already sealed in b74a/16 parts and
+          # are fully revalidated above; do not duplicate them in this artifact.
+          path: |
+            build/stack-decomposed-original/objects/
+            build/stack-decomposed-original/*.stdout
+            build/stack-decomposed-original/*.stderr
+            build/stack-decomposed-original/toolchains/report.json
+          if-no-files-found: warn
+          retention-days: 30
