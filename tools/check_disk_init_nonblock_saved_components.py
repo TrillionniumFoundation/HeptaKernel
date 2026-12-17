@@ -207,6 +207,8 @@ def _control(control, output, artifacts, original_objects):
         _bound(control[key], directory / filename)
         assert control[key] == artifacts[name + '/' + filename]
     executable = _json(directory / 'executable.json')
+    _bound(executable['nonblock_metadata_inventory'], directory / 'complete105-metadata-inventory.json')
+    assert executable['nonblock_metadata_inventory'] == artifacts[name + '/complete105-metadata-inventory.json']
     assert set(control['images']) == {'linked', 'image'}
     for key in ('linked', 'image'):
         item = control['images'][key]
