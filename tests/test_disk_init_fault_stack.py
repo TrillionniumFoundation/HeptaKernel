@@ -93,7 +93,7 @@ def changed_images(output, name, executable, patches, *, refresh_native_hashes=T
 
 def reject(output, name, executable, physical, *, patches=(), reason=None,
            refresh_native_hashes=True, both=True, physical_change=None, executable_change=None,
-           capture_kind=fault.CAPTURE_KINDS[0]):
+           capture_kind=fault.CAPTURE_KINDS[0], expected_stop_kind=stack.STOP_KINDS[0]):
     changed = changed_images(output, name, executable, patches,
                              refresh_native_hashes=refresh_native_hashes, both=both)
     binding = copy.deepcopy(physical)
@@ -105,7 +105,8 @@ def reject(output, name, executable, physical, *, patches=(), reason=None,
     write_json(directory / 'physical-binding.json', binding)
     write_json(directory / 'executable.json', changed)
     try:
-        fault.prove(changed, binding, expected_capture_kind=capture_kind)
+        fault.prove(changed, binding, expected_capture_kind=capture_kind,
+                    expected_stop_kind=expected_stop_kind)
     except stack.ProofError as error:
         observed = str(error)
         if reason is not None:
@@ -126,7 +127,8 @@ def reject(output, name, executable, physical, *, patches=(), reason=None,
     return result
 
 
-def run_controls(runtime_report, output, *, capture_kind=fault.CAPTURE_KINDS[0]):
+def run_controls(runtime_report, output, *, capture_kind=fault.CAPTURE_KINDS[0],
+                 expected_stop_kind=stack.STOP_KINDS[0]):
     runtime_report = Path(runtime_report).resolve()
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -152,7 +154,9 @@ def run_controls(runtime_report, output, *, capture_kind=fault.CAPTURE_KINDS[0])
         tool = Path(shutil.which('objdump') or '').resolve()
         assert tool.is_file()
         tools = dict(objdump=stack.identity(tool), python=stack.identity(Path(sys.executable).resolve()))
-        baseline = fault.prove(executable, physical, expected_capture_kind=capture_kind)
+        baseline = fault.prove(executable, physical, expected_capture_kind=capture_kind,
+                               expected_stop_kind=expected_stop_kind)
+        assert baseline['fatal_path_kind'] == expected_stop_kind
         write_json(output / 'proof.json', baseline)
         assert baseline['status'] == 'PASS'
         assert baseline['initial_stack_bytes'] == 5 * 8 + 2 * 8 + 15 * 8 == 176
@@ -167,9 +171,12 @@ def run_controls(runtime_report, output, *, capture_kind=fault.CAPTURE_KINDS[0])
         parts = baseline['fatal_prefix']['parts']
         assert isinstance(parts, dict)
         controls = []
+        def reject_case(*arguments, **options):
+            options.setdefault('expected_stop_kind', expected_stop_kind)
+            return reject(*arguments, **options)
         def patch(name, address, after, *, before=None, **kwargs):
             expected = raw_at(executable, address, len(after)) if before is None else before
-            controls.append(reject(output, name, executable, physical,
+            controls.append(reject_case(output, name, executable, physical,
                 patches=[(address, expected, after)], capture_kind=capture_kind, **kwargs))
         def part(name):
             row = parts[name]
@@ -283,10 +290,10 @@ def run_controls(runtime_report, output, *, capture_kind=fault.CAPTURE_KINDS[0])
         patch('halt-loop-target-changed', symbols['halt_forever'] + 3, b'\xfb', before=b'\xfc')
         # A copied, consistently renamed physical symbol still must agree with
         # both ELF symbol tables. This tests the binding rather than capacity.
-        controls.append(reject(output, 'fault-top-symbol-mismatch', executable, physical,
+        controls.append(reject_case(output, 'fault-top-symbol-mismatch', executable, physical,
             capture_kind=capture_kind,
             physical_change=lambda value: value['symbols'].__setitem__('fault_top', symbols['fault_top'] + 16)))
-        controls.append(reject(output, 'fault-record-symbol-mismatch', executable, physical,
+        controls.append(reject_case(output, 'fault-record-symbol-mismatch', executable, physical,
             capture_kind=capture_kind,
             physical_change=lambda value: value['symbols'].__setitem__('fault_record', symbols['fault_record'] + 16)))
         patch('elf-container-text-divergence', symbols['fatal_status'], b'\x90',
@@ -328,9 +335,51 @@ def run_controls(runtime_report, output, *, capture_kind=fault.CAPTURE_KINDS[0])
             patch('publisher-frame-stale-text-binding', publisher_at + 7, struct.pack('<I', old + 16),
                   before=struct.pack('<I', old), refresh_native_hashes=False,
                   reason='bound native text changed')
-            controls.append(reject(output, 'wrong-capture-kind', executable, physical,
+            controls.append(reject_case(output, 'wrong-capture-kind', executable, physical,
                                    capture_kind=fault.CAPTURE_KINDS[0]))
-        expected_controls = 40 if capture_kind == fault.CAPTURE_KINDS[1] else 32
+        preserved_controls = 40 if capture_kind == fault.CAPTURE_KINDS[1] else 32
+        assert len(controls) == preserved_controls
+        added_stop_controls = 0
+        if expected_stop_kind == stack.STOP_KINDS[1]:
+            stop_parts = baseline['stop_binding']['parts']
+            # Authored instruction mutations; both image identities stay fresh.
+            stop_mutations = [
+                ('status-scalar-narrowed', 'status_scalar', 0, b'\x49', b'\x41'),
+                ('status-from-other-register', 'status_scalar', 2, b'\xc0', b'\xc8'),
+                ('runtime-length', 'runtime_bytes', 1, struct.pack('<I',512), struct.pack('<I',511)),
+                ('observation-length', 'observation_bytes', 1, struct.pack('<I',16), struct.pack('<I',15)),
+                ('r12-save-changed', 'save_r12', 1, b'\x54', b'\x55'),
+                ('original-rsp-not-captured', 'save_rsp', 2, b'\xe4', b'\xe5'),
+                ('alignment-mask-changed', 'align_rsp', 3, b'\xf0', b'\xf8'),
+                ('stack-restore-changed', 'restore_rsp', 2, b'\xe4', b'\xec'),
+                ('r12-pop-changed', 'restore_r12', 1, b'\x5c', b'\x5d'),
+            ]
+            for name, part_name, offset, before, after in stop_mutations:
+                row = stop_parts[part_name]
+                raw = bytes.fromhex(row['hex'])
+                assert raw[offset:offset+len(before)] == before
+                patch('stop-start-'+name,row['address']+offset,after,before=before,
+                  reason='stop envelope byte binding failed')
+            for part_name in ('runtime_root','observation_root'):
+                row = stop_parts[part_name]
+                raw = bytes.fromhex(row['hex'])
+                assert len(raw) == 7 and raw[:3] in (bytes.fromhex('488d3d'),bytes.fromhex('488d15'))
+                before = raw[3:]
+                after = struct.pack('<i',struct.unpack('<i',before)[0]+8)
+                name,offset = part_name+'-displaced',3
+                patch('stop-start-'+name,row['address']+offset,after,before=before,
+                  reason='stop envelope byte binding failed')
+            row = stop_parts['native_call']
+            raw = bytes.fromhex(row['hex'])
+            assert len(raw)==5 and raw[:1]==b'\xe8'
+            name,offset,before = 'wrong-native-target',1,raw[1:]
+            after = struct.pack('<i',symbols['native_disk_init_stop_report']-(row['address']+5))
+            patch('stop-start-'+name,row['address']+offset,after,before=before,
+                  reason='stop envelope byte binding failed')
+            controls.append(reject_case(output,'wrong-explicit-stop-kind',executable,physical,
+                capture_kind=capture_kind,expected_stop_kind=stack.STOP_KINDS[0]))
+            added_stop_controls = 13
+        expected_controls = preserved_controls + added_stop_controls
         assert len(controls) == expected_controls and len({row['name'] for row in controls}) == expected_controls
         assert all(row['status'] == 'REJECT' and row['changed_images_executed'] == 0 for row in controls)
         assert runtime_report.read_bytes() == original_report
@@ -347,6 +396,10 @@ def run_controls(runtime_report, output, *, capture_kind=fault.CAPTURE_KINDS[0])
         write_json(output / 'artifacts.json', artifacts)
         assert all(stack.identity(output / name) == before for name, before in artifacts.items())
         result.update(status='PASS', rejection_controls=len(controls), controls=controls,
+            preserved_rejection_controls=preserved_controls,
+            stop_argument_alignment_restore_controls=added_stop_controls,
+            expected_stop_kind=expected_stop_kind, fatal_path_kind=baseline['fatal_path_kind'],
+            stop_binding=baseline['stop_binding'],
             original_runtime_verified=True, original_images_unchanged=True,
             all_inputs_reread=True, source_inputs=inputs, tools=tools,
             initial_stack_bytes=baseline['initial_stack_bytes'],
@@ -370,8 +423,10 @@ def main():
     parser.add_argument('--runtime-report', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--capture-kind', choices=fault.CAPTURE_KINDS, default=fault.CAPTURE_KINDS[0])
+    parser.add_argument('--stop-kind', choices=stack.STOP_KINDS, default=stack.STOP_KINDS[0])
     args = parser.parse_args()
-    result = run_controls(args.runtime_report, args.output, capture_kind=args.capture_kind)
+    result = run_controls(args.runtime_report, args.output, capture_kind=args.capture_kind,
+                          expected_stop_kind=args.stop_kind)
     print(json.dumps({key: result[key] for key in (
         'status', 'rejection_controls', 'initial_stack_bytes', 'fatal_transitive_bound_bytes',
         'maximum_stack_bytes', 'required_stack_bytes', 'reserved_stack_bytes',

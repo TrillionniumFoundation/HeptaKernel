@@ -113,7 +113,8 @@ def changed_images(output,name,executable,patches,*,both=True,raw_objects=False,
 
 def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,raw_objects=False,
            physical_change=None,executable_change=None,symbols=None,stage='complete_proof',reason=None,
-           expected_callback_kind=proof.CALLBACK_KINDS[1],expected_finish_kind=proof.FINISH_KINDS[1]):
+           expected_callback_kind=proof.CALLBACK_KINDS[1],expected_finish_kind=proof.FINISH_KINDS[1],
+           expected_stop_kind=stack.STOP_KINDS[0]):
     changed=changed_images(output,name,executable,patches,both=both,raw_objects=raw_objects,symbols=symbols)
     binding=copy.deepcopy(physical)
     if physical_change is not None:physical_change(binding)
@@ -134,7 +135,7 @@ def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,
         else:
             assert stage=='complete_proof'
             proof.prove(changed,binding,expected_exit_kind=expected_kind,expected_callback_kind=expected_callback_kind,
-                expected_finish_kind=expected_finish_kind)
+                expected_finish_kind=expected_finish_kind,expected_stop_kind=expected_stop_kind)
     except (stack.ProofError,AssertionError) as error:
         observed=str(error)
         if reason is not None:
@@ -144,7 +145,7 @@ def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,
         raise AssertionError(('changed syscall-exit input was accepted',name,stage))
     result=dict(name=name,status='REJECT',stage=stage,reason=observed,
         expected_callback_kind=expected_callback_kind,expected_exit_kind=expected_kind,
-        expected_finish_kind=expected_finish_kind,
+        expected_finish_kind=expected_finish_kind,expected_stop_kind=expected_stop_kind,
         image_identities_and_loaded_native_hashes_refreshed=True,
         copied_raw_object_and_original_text_hash_refreshed=raw_objects,
         changed_images_executed=0,guest_executions=0,
@@ -179,7 +180,8 @@ def policy_reject(output,name,field,value):
 
 
 def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
-                 expected_callback_kind=proof.CALLBACK_KINDS[1],expected_finish_kind=proof.FINISH_KINDS[1]):
+                 expected_callback_kind=proof.CALLBACK_KINDS[1],expected_finish_kind=proof.FINISH_KINDS[1],
+                 expected_stop_kind=stack.STOP_KINDS[0]):
     runtime_report=Path(runtime_report).resolve();output=Path(output).resolve()
     output.mkdir(parents=True,exist_ok=False)
     result=dict(schema=SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,
@@ -197,16 +199,19 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         tools=dict(objdump=stack.identity(Path(shutil.which('objdump')).resolve()),
                    python=stack.identity(Path(sys.executable).resolve()))
         baseline=proof.prove(executable,physical,expected_exit_kind=expected_exit_kind,
-            expected_callback_kind=expected_callback_kind,expected_finish_kind=expected_finish_kind)
+            expected_callback_kind=expected_callback_kind,expected_finish_kind=expected_finish_kind,
+            expected_stop_kind=expected_stop_kind)
         write_json(output/'proof.json',baseline)
         assert baseline['status']=='PASS' and baseline['actual_exit_kind']==expected_exit_kind
         assert baseline['actual_callback_kind']==expected_callback_kind
         assert baseline['actual_finish_kind']==expected_finish_kind
+        assert baseline['fatal_path_kind']==expected_stop_kind
         assert baseline['required_fault_capture_kind']==proof.FAULT_CAPTURE_KIND=='hia-fault-publish-v1'
         added_observer_controls=9 if expected_callback_kind==proof.CALLBACK_KINDS[1] else 0
         added_finish_controls=15 if expected_finish_kind==proof.FINISH_KINDS[1] else 5
         added_native_return_controls=7
-        expected_controls=49+added_observer_controls+added_finish_controls+added_native_return_controls
+        preserved_controls=49+added_observer_controls+added_finish_controls+added_native_return_controls
+        expected_controls=preserved_controls+(13 if expected_stop_kind==stack.STOP_KINDS[1] else 0)
         assert baseline['hardware_stack_bytes']==0
         assert baseline['captured_frame_bytes']==20*8==160
         assert baseline['callback_entry_debt']==160+8==168
@@ -218,6 +223,7 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         def reject_case(*arguments,**options):
             options.setdefault('expected_callback_kind',expected_callback_kind)
             options.setdefault('expected_finish_kind',expected_finish_kind)
+            options.setdefault('expected_stop_kind',expected_stop_kind)
             return reject(*arguments,**options)
         def patch(name,address,after,*,before=None,**options):
             before=raw_at(executable,address,len(after)) if before is None else before
@@ -477,6 +483,47 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         other_finish=proof.FINISH_KINDS[1] if expected_finish_kind==proof.FINISH_KINDS[0] else proof.FINISH_KINDS[0]
         controls.append(reject_case(output,'wrong-explicit-finish-kind',executable,physical,expected_exit_kind,
             expected_finish_kind=other_finish))
+        assert len(controls)==preserved_controls
+        added_stop_controls = 0
+        if expected_stop_kind == stack.STOP_KINDS[1]:
+            stop_parts = baseline['stop_binding']['parts']
+            # Authored instruction mutations; both image identities stay fresh.
+            stop_mutations = [
+                ('status-scalar-narrowed', 'status_scalar', 0, b'\x49', b'\x41'),
+                ('status-from-other-register', 'status_scalar', 2, b'\xc0', b'\xc8'),
+                ('runtime-length', 'runtime_bytes', 1, struct.pack('<I',512), struct.pack('<I',511)),
+                ('observation-length', 'observation_bytes', 1, struct.pack('<I',16), struct.pack('<I',15)),
+                ('r12-save-changed', 'save_r12', 1, b'\x54', b'\x55'),
+                ('original-rsp-not-captured', 'save_rsp', 2, b'\xe4', b'\xe5'),
+                ('alignment-mask-changed', 'align_rsp', 3, b'\xf0', b'\xf8'),
+                ('stack-restore-changed', 'restore_rsp', 2, b'\xe4', b'\xec'),
+                ('r12-pop-changed', 'restore_r12', 1, b'\x5c', b'\x5d'),
+            ]
+            for name, part_name, offset, before, after in stop_mutations:
+                row = stop_parts[part_name]
+                raw = bytes.fromhex(row['hex'])
+                assert raw[offset:offset+len(before)] == before
+                patch('stop-start-'+name,row['address']+offset,after,before=before,
+                  reason='stop envelope byte binding failed')
+            for part_name in ('runtime_root','observation_root'):
+                row = stop_parts[part_name]
+                raw = bytes.fromhex(row['hex'])
+                assert len(raw) == 7 and raw[:3] in (bytes.fromhex('488d3d'),bytes.fromhex('488d15'))
+                before = raw[3:]
+                after = struct.pack('<i',struct.unpack('<i',before)[0]+8)
+                name,offset = part_name+'-displaced',3
+                patch('stop-start-'+name,row['address']+offset,after,before=before,
+                  reason='stop envelope byte binding failed')
+            row = stop_parts['native_call']
+            raw = bytes.fromhex(row['hex'])
+            assert len(raw)==5 and raw[:1]==b'\xe8'
+            name,offset,before = 'wrong-native-target',1,raw[1:]
+            after = struct.pack('<i',s['native_disk_init_stop_report']-(row['address']+5))
+            patch('stop-start-'+name,row['address']+offset,after,before=before,
+                  reason='stop envelope byte binding failed')
+            controls.append(reject_case(output,'wrong-explicit-stop-kind',executable,physical,expected_exit_kind,
+                expected_stop_kind=stack.STOP_KINDS[0]))
+            added_stop_controls = 13
         assert len(controls)==len({row['name'] for row in controls})==expected_controls
         assert all(row['status']=='REJECT' and row['changed_images_executed']==0 for row in controls)
         assert runtime_report.read_bytes()==original_report
@@ -493,6 +540,10 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         write_json(output/'artifacts.json',artifacts)
         assert all(stack.identity(output/name)==row for name,row in artifacts.items())
         result.update(status='PASS',rejection_controls=expected_controls,controls=controls,
+            preserved_rejection_controls=preserved_controls,
+            stop_argument_alignment_restore_controls=added_stop_controls,
+            expected_stop_kind=expected_stop_kind,fatal_path_kind=baseline['fatal_path_kind'],
+            stop_binding=baseline['stop_binding'],
             expected_callback_kind=expected_callback_kind,actual_callback_kind=baseline['actual_callback_kind'],
             expected_finish_kind=expected_finish_kind,actual_finish_kind=baseline['actual_finish_kind'],
             finish_transitive_bound_bytes=baseline['finish_transitive_bound_bytes'],
@@ -526,9 +577,10 @@ def main():
     parser.add_argument('--exit-kind',choices=proof.KINDS,default=proof.KINDS[1])
     parser.add_argument('--callback-kind',choices=proof.CALLBACK_KINDS,default=proof.CALLBACK_KINDS[1])
     parser.add_argument('--finish-kind',choices=proof.FINISH_KINDS,default=proof.FINISH_KINDS[1])
+    parser.add_argument('--stop-kind',choices=stack.STOP_KINDS,default=stack.STOP_KINDS[0])
     args=parser.parse_args()
     result=run_controls(args.runtime_report,args.output,expected_exit_kind=args.exit_kind,
-        expected_callback_kind=args.callback_kind,expected_finish_kind=args.finish_kind)
+        expected_callback_kind=args.callback_kind,expected_finish_kind=args.finish_kind,expected_stop_kind=args.stop_kind)
     print(json.dumps({key:result[key] for key in ('status','rejection_controls','actual_exit_kind','actual_callback_kind','actual_finish_kind',
         'initial_stack_bytes','maximum_stack_bytes','required_stack_bytes',
         'reserved_stack_bytes','guest_executions','runtime_qualified')}))

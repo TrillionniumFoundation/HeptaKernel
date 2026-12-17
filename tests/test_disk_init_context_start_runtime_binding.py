@@ -125,7 +125,7 @@ def main():
         for name,row in built['source_inputs'].items():
             assert owner.identity(ROOT/name)==row
             assert owner.sha((Path(built['output'])/'inputs'/name).read_bytes())==row['sha256']
-        stack=runtime.boot_stack.prove(built['executable'],symbols)
+        stack=runtime.boot_stack.prove(built['executable'],symbols,expected_stop_kind='hia-stop-start-v1')
         assert stack==built['boot_stack_proof']
         report.update(status='PASS',current_runtime_native_object_count=built['native_linked_object_count'],rejected_controls=len(controls),controls=controls,
             native_object_count=84,preserved_predecessor_objects=83,closed_graph_objects=2,

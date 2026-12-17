@@ -33,6 +33,7 @@ from virtio_blk_legacy_support import elf
 POLICY = ROOT / 'compatibility/disk-init-boot-stack-abi.json'
 ENTER_TEXT_SHA256 = 'f748cde0aa3270426f5b2c328367813fc7aa1b0eb994dee217ebff33da4e5ec9'
 ENTER_TAIL = bytes.fromhex('4889c4415f415e415d415c415b415a415941585d5f5e5a595b5848cf')
+STOP_KINDS = ('original-direct-stop-report-v1', 'hia-stop-start-v1')
 CONDITIONAL = frozenset(('je', 'jne', 'jb', 'jbe', 'ja', 'jae'))
 ORDINARY = frozenset(('mov', 'movabs', 'movzx', 'lea', 'add', 'sub', 'and',
     'or', 'xor', 'imul', 'shl', 'shr', 'inc', 'cmp', 'test', 'sete', 'setne',
@@ -393,7 +394,99 @@ def bootstrap_prefix(symbols):
     return bytes(value)
 
 
-def prove(executable, symbols, *, candidate_bytes=None):
+
+def bind_stop_envelope(images, symbols, expected_stop_kind=STOP_KINDS[0]):
+    """Bind the complete fatal transport without inferring a caller profile.
+
+    Physical roots, original object admission and transitive stack use remain
+    independent obligations. Both image symbol tables and every byte from CLI
+    through the unconditional halt must agree with the explicitly chosen path.
+    """
+    require(expected_stop_kind in STOP_KINDS, 'unsupported explicit stop kind')
+    coordinated = expected_stop_kind == STOP_KINDS[1]
+    target = 'native_disk_init_stop_start' if coordinated else 'native_disk_init_stop_report'
+    required = {'fatal_status', 'runtime_state', 'stop_report_state',
+        'stop_report_arguments_site', 'stop_report_call_site', 'stop_report_call_return',
+        'stop_report_restore_return', 'halt_forever', target, 'native_disk_init_stop_report'}
+    required.update(('exec_fetch_context', 'stop_start_arguments_site') if coordinated
+                    else ('stop_report_count_site',))
+    require(required <= set(symbols), 'missing explicitly selected stop symbols')
+    require(len(images) == 2, 'stop envelope requires both loaded images')
+    for image in images:
+        require(required <= set(image['symbols']), 'loaded image omits stop symbols')
+        require(all(image['symbols'][name]['value'] == symbols[name] for name in required),
+                'stop symbol differs from loaded image')
+    if coordinated:
+        require(symbols['exec_fetch_context'] == symbols['runtime_state'],
+                'stop runtime root does not begin at original runtime state')
+    base = symbols['fatal_status']
+    code, parts = bytearray(), {}
+    def emit(name, raw, **extra):
+        require(name not in parts, 'duplicate stop envelope part')
+        parts[name] = dict(address=base + len(code), bytes=len(raw), hex=bytes(raw).hex(), **extra)
+        code.extend(raw)
+    def relative(name, opcode, address, suffix=b''):
+        following = base + len(code) + len(opcode) + 4 + len(suffix)
+        displacement = address - following
+        require(-(1 << 31) <= displacement < 1 << 31, 'stop target outside rel32 range')
+        emit(name, opcode + struct.pack('<i', displacement) + suffix, target=address)
+    emit('disable_interrupts', b'\xfa')
+    if not coordinated:
+        relative('status_publication', bytes.fromhex('48 89 05'), symbols['runtime_state'] + 24)
+        relative('stopped_publication', bytes.fromhex('48 c7 05'), symbols['runtime_state'] + 120,
+                 struct.pack('<I', 1))
+        require(base + len(code) == symbols['stop_report_count_site'], 'stop count label changed')
+        relative('count_publication', bytes.fromhex('48 ff 05'), symbols['stop_report_state'])
+    require(base + len(code) == symbols['stop_report_arguments_site'], 'stop alignment label changed')
+    emit('save_r12', bytes.fromhex('41 54'))
+    emit('save_rsp', bytes.fromhex('49 89 e4'))
+    emit('align_rsp', bytes.fromhex('48 83 e4 f0'))
+    if coordinated:
+        require(base + len(code) == symbols['stop_start_arguments_site'], 'stop native argument label changed')
+        emit('status_scalar', bytes.fromhex('49 89 c0'))
+        relative('runtime_root', bytes.fromhex('48 8d 3d'), symbols['exec_fetch_context'])
+        emit('runtime_bytes', b'\xbe' + struct.pack('<I', 512))
+        relative('observation_root', bytes.fromhex('48 8d 15'), symbols['stop_report_state'])
+        emit('observation_bytes', b'\xb9' + struct.pack('<I', 16))
+        argument_site = symbols['stop_start_arguments_site']
+    else:
+        relative('phase_scalar', bytes.fromhex('48 8b 3d'), symbols['runtime_state'] + 16)
+        relative('saved_status_scalar', bytes.fromhex('48 8b 35'), symbols['runtime_state'] + 24)
+        argument_site = symbols['stop_report_arguments_site'] + 9
+    require(base + len(code) == symbols['stop_report_call_site'], 'stop call label changed')
+    relative('native_call', b'\xe8', symbols[target])
+    require(base + len(code) == symbols['stop_report_call_return'], 'stop call-return label changed')
+    if not coordinated:
+        relative('result_publication', bytes.fromhex('48 89 05'), symbols['stop_report_state'] + 8)
+    emit('restore_rsp', bytes.fromhex('4c 89 e4'))
+    emit('restore_r12', bytes.fromhex('41 5c'))
+    require(base + len(code) == symbols['stop_report_restore_return'] == symbols['halt_forever'],
+            'stop restoration does not reach unconditional halt')
+    emit('halt', bytes.fromhex('fa f4 eb fc'))
+    require(len(code) == (51 if coordinated else 70), 'unexpected stop envelope size')
+    for image in images:
+        section = image['sections']['.text']
+        at = base - section['address']
+        require(at >= 0 and at + len(code) <= len(section['data']) and
+                section['data'][at:at + len(code)] == bytes(code), 'stop envelope byte binding failed')
+    return dict(kind=expected_stop_kind, native_export=target,
+        original_stop_report_export='native_disk_init_stop_report',
+        site=base, end=base + len(code), bytes=len(code), hex=bytes(code).hex(), sha256=sha(bytes(code)),
+        parts=parts, symbols={name:symbols[name] for name in sorted(required)},
+        argument_site=argument_site, call_site=symbols['stop_report_call_site'],
+        call_return=symbols['stop_report_call_return'], restore_return=symbols['stop_report_restore_return'],
+        root_bytes=[512, 16] if coordinated else [], machine_argument_words=5 if coordinated else 2,
+        phase_bits=64, status_bits=64, native_result_bits=64,
+        original_status_preserved_before_call=True, full_rax_transported_to_r8=coordinated,
+        interrupts_disabled_before_call=True, call_stack_alignment=16,
+        saved_r12_bytes=8, maximum_alignment_padding_bytes=8,
+        original_rsp_and_r12_restored=True, every_native_result_leads_to_halt=True,
+        runtime_status_and_stop_owned_by_hia=coordinated,
+        observation_count_and_result_owned_by_hia=coordinated,
+        assembly_state_publications=not coordinated,
+        full_two_image_instruction_binding=True)
+
+def prove(executable, symbols, *, candidate_bytes=None, expected_stop_kind=STOP_KINDS[0]):
     checker_before, policy_before = identity(Path(__file__)), identity(POLICY)
     policy = load_policy()
     configured = symbols['boot_top'] - symbols['boot_stack']
@@ -450,6 +543,7 @@ def prove(executable, symbols, *, candidate_bytes=None):
     long_prefix += struct.pack('<i', symbols['boot_top'] - (symbols['long64'] + len(long_prefix) + 4))
     require(take(symbols['long64'], len(long_prefix)) == long_prefix, 'unmodeled initial RSP setup')
     require(take(symbols['halt_forever'], 4) == bytes.fromhex('fa f4 eb fc'), 'fail-stop terminal changed')
+    stop_binding = bind_stop_envelope(parsed_images, symbols, expected_stop_kind)
     rows = image_rows[0]['native']
     require(rows == image_rows[1]['native'], 'image native regions differ')
     spans, names, terminal, enter_region, enter_export = [], {}, None, None, None
@@ -504,6 +598,12 @@ def prove(executable, symbols, *, candidate_bytes=None):
                    not enter_region[0] <= call['address'] < enter_region[1]]
     require(len(enter_calls) == 1 and enter_calls[0]['address'] == symbols['enter_call_site'] and
             enter_calls[0]['target'] == enter_export, 'user handoff has an unbound external caller')
+    stop_calls = [call for row in analyzer.functions.values() for call in row['calls']
+                  if call['address'] == symbols['stop_report_call_site']]
+    require(len(stop_calls) == 1 and stop_calls[0]['target'] == symbols[stop_binding['native_export']] and
+            stop_calls[0]['caller_debt'] == 16, 'boot stop envelope has an unexpected native call')
+    require((symbols['native_disk_init_stop_report'], 'native') in analyzer.functions,
+            'boot stop path does not reach the original reporter')
     require(root['bytes'] * policy['minimum_capacity_multiple'] + policy['additional_reserve_bytes'] <= wanted,
             'boot stack lacks required transitive-bound margin')
     require(identity(objdump) == tool_before, 'decoder identity changed during proof')
@@ -519,7 +619,10 @@ def prove(executable, symbols, *, candidate_bytes=None):
         runtime_qualified=False, full_linux_acceptance='HOLD',
         configured_stack_bytes=configured, evaluated_stack_bytes=wanted,
         candidate_only=candidate_bytes is not None, boot_stack_address=symbols['boot_stack'],
-        assembly_boot_flow=assembly_flow,
+        assembly_boot_flow=assembly_flow, expected_stop_kind=expected_stop_kind,
+        fatal_path_kind=stop_binding['kind'], stop_binding=stop_binding,
+        fatal_root_call=dict(stop_calls[0], target_name=stop_binding['native_export']),
+        original_stop_report_reachable=True,
         boot_top_address=symbols['boot_top'], maximum_stack_bytes=root['bytes'],
         evaluated_stack_base=symbols['boot_top']-wanted,
         unused_stack_bytes=wanted-root['bytes'],
@@ -555,12 +658,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime-report', required=True, type=Path)
     parser.add_argument('--candidate-bytes', type=int)
+    parser.add_argument('--stop-kind', choices=STOP_KINDS, default=STOP_KINDS[0])
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     raw = args.runtime_report.read_bytes()
     report = json.loads(raw)
     result = prove(report['executable'], report['physical_binding']['symbols'],
-                   candidate_bytes=args.candidate_bytes)
+                   candidate_bytes=args.candidate_bytes, expected_stop_kind=args.stop_kind)
     require(args.runtime_report.read_bytes() == raw, 'runtime report changed')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')

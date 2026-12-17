@@ -420,7 +420,8 @@ def bind_native(images, rows, symbols):
     return spans, named_addresses, bound
 
 
-def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[0]):
+def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[0],
+          expected_stop_kind=boot_stack.STOP_KINDS[0]):
     """Low-level static proof; first verify the original baseline runtime.
 
     Negative controls call this layer with copied images and fresh image/native
@@ -450,6 +451,7 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[0
         require(section_bytes(image, symbols['halt_forever'], 4) == bytes.fromhex('fa f4 eb fc'),
                 'fault fail-stop terminal changed')
     spans, names, bound_native = bind_native(images, native_rows, symbols)
+    stop_binding = boot_stack.bind_stop_envelope(images, symbols, expected_stop_kind)
     objdump_name = shutil.which('objdump')
     require(objdump_name is not None, 'objdump unavailable')
     objdump = Path(objdump_name).resolve()
@@ -469,10 +471,9 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[0
     require(instructions[call['address']].following == symbols['stop_report_call_return'],
             'fault stop call-return label changed')
     direct_name = names.get(call['target'])
-    require(direct_name in ('native_disk_init_stop_report', 'native_disk_init_stop_start'),
-            'fault stop envelope calls an unqualified coordinator')
-    fatal_path_kind = ('original-direct-stop-report-v1' if direct_name == 'native_disk_init_stop_report'
-                       else 'hia-stop-start-v1')
+    require(direct_name == stop_binding['native_export'],
+            'fault stop envelope calls a different explicitly selected target')
+    fatal_path_kind = stop_binding['kind']
     # Capture and stop execute sequentially: the original native publisher
     # returns and the exact prefix releases its 32 control bytes before the
     # stop envelope runs. Compute both complete peaks, never sum independent
@@ -522,7 +523,8 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[0
                      publication_maximum > INITIAL_BYTES + root['bytes'] else root['chain'])
     return dict(schema='heptakernel.disk-init-fault-stack-proof.v2', status='PASS',
         scope=policy['scope'], baseline_runtime_verification_required=True,
-        fatal_path_kind=fatal_path_kind, fatal_root_call=dict(call, target_name=direct_name),
+        fatal_path_kind=fatal_path_kind, expected_stop_kind=expected_stop_kind, stop_binding=stop_binding,
+        fatal_root_call=dict(call, target_name=direct_name),
         capture_path_kind=expected_capture_kind, native_capture_call=capture_call,
         publisher_transitive_bound_bytes=publisher['bytes'] if publisher is not None else 0,
         publication_maximum_stack_bytes=publication_maximum,
@@ -560,14 +562,15 @@ def prove(executable, physical_binding, *, expected_capture_kind=CAPTURE_KINDS[0
         checker=source_before[str(Path(__file__).resolve().relative_to(ROOT))],
         policy=source_before[str(POLICY.relative_to(ROOT))], all_inputs_reread=True)
 
-def qualify(runtime_report, *, expected_capture_kind=CAPTURE_KINDS[0]):
+def qualify(runtime_report, *, expected_capture_kind=CAPTURE_KINDS[0],
+            expected_stop_kind=boot_stack.STOP_KINDS[0]):
     """Verify the full original runtime before the additional fault proof."""
     import build_disk_init_runtime as runtime
     runtime_report = Path(runtime_report).resolve()
     before = runtime_report.read_bytes()
     verified = runtime.verify_runtime(runtime_report)
     result = prove(verified['executable'], verified['physical_binding'],
-                   expected_capture_kind=expected_capture_kind)
+                   expected_capture_kind=expected_capture_kind, expected_stop_kind=expected_stop_kind)
     require(runtime_report.read_bytes() == before, 'runtime report changed during fault qualification')
     for relative, receipt in verified['source_inputs'].items():
         require(identity(ROOT / relative) == receipt, 'runtime source changed during fault qualification')
@@ -585,11 +588,13 @@ def main():
     parser.add_argument('--runtime-report', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--capture-kind', choices=CAPTURE_KINDS, default=CAPTURE_KINDS[0])
+    parser.add_argument('--stop-kind', choices=boot_stack.STOP_KINDS, default=boot_stack.STOP_KINDS[0])
     args = parser.parse_args()
     result = dict(schema='heptakernel.disk-init-fault-stack-proof.v2', status='FAIL',
                   runtime_qualified=False, guest_executions=0, full_linux_acceptance='HOLD')
     try:
-        result = qualify(args.runtime_report, expected_capture_kind=args.capture_kind)
+        result = qualify(args.runtime_report, expected_capture_kind=args.capture_kind,
+                         expected_stop_kind=args.stop_kind)
     except BaseException as error:
         result.update(status='FAIL', error=repr(error))
         raise

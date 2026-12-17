@@ -722,7 +722,7 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,e
 
 
 def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],
-          expected_finish_kind=FINISH_KINDS[1]):
+          expected_finish_kind=FINISH_KINDS[1],expected_stop_kind=stack.STOP_KINDS[0]):
     """Prove a verified exact image; legacy baseline mode is always explicit."""
     require(expected_exit_kind in KINDS, 'unsupported explicit exit proof kind')
     require(expected_callback_kind in CALLBACK_KINDS, 'unsupported explicit callback proof kind')
@@ -731,9 +731,10 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     policy=load_policy();s=physical_binding['symbols']
     before_digest=sha(json.dumps(dict(executable=executable,physical=physical_binding,
         expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
-        expected_finish_kind=expected_finish_kind),sort_keys=True,separators=(',',':')).encode())
+        expected_finish_kind=expected_finish_kind,expected_stop_kind=expected_stop_kind),sort_keys=True,separators=(',',':')).encode())
     images,raw_images,rows=image_binding.bind_images(executable,s)
     symbols=bind_relevant_symbols(images,physical_binding,expected_exit_kind,expected_callback_kind,expected_finish_kind)
+    stop_binding=stack.bind_stop_envelope(images,s,expected_stop_kind)
     physical=bind_physical(images,physical_binding)
     spans,names,bound_text=image_binding.bind_native(images,rows,s)
     bound_objects=bind_original_objects(images,rows,s)
@@ -785,8 +786,8 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
             fatal['calls'][0]['address']==s['stop_report_call_site'] and
             fatal['calls'][0]['caller_debt']==16, 'same-stack stop-report envelope changed')
     stop_target=fatal['calls'][0]['target']
-    require(names.get(stop_target) in ('native_disk_init_stop_report','native_disk_init_stop_start'),
-            'same-stack refusal calls an unqualified stop target')
+    require(names.get(stop_target)==stop_binding['native_export'],
+            'same-stack refusal calls a different explicitly selected stop target')
     reached=set();pending=[stop_target]
     while pending:
         address=pending.pop()
@@ -817,7 +818,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         require(Path(executable[key]['path']).read_bytes()==raw, 'syscall image changed during proof')
     require(sha(json.dumps(dict(executable=executable,physical=physical_binding,
         expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
-        expected_finish_kind=expected_finish_kind),sort_keys=True,separators=(',',':')).encode())==before_digest,
+        expected_finish_kind=expected_finish_kind,expected_stop_kind=expected_stop_kind),sort_keys=True,separators=(',',':')).encode())==before_digest,
         'syscall input receipt changed during proof')
     functions=[dict(row,name=names.get(address,'fatal_status' if address==s['fatal_status'] else 'function@'+hex(address)))
         for (address,mode),row in sorted(analyzer.functions.items())]
@@ -826,6 +827,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         expected_callback_kind=expected_callback_kind,actual_callback_kind=callback['observation_kind'],
         expected_finish_kind=expected_finish_kind,actual_finish_kind=finish_binding['kind'],
         required_fault_capture_kind=FAULT_CAPTURE_KIND,
+        expected_stop_kind=expected_stop_kind,fatal_path_kind=stop_binding['kind'],stop_binding=stop_binding,
         baseline_runtime_verification_required=True,configured_stack_bytes=262144,evaluated_stack_bytes=262144,
         hardware_stack_bytes=0,initial_stack_bytes=debt,initial_stack_bytes_derived_from_actual_instructions=True,
         captured_frame_bytes=capture['captured_frame_bytes'],callback_entry_debt=capture['callback_entry_debt'],
@@ -867,12 +869,13 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
 
 
 def qualify(runtime_report,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],
-            expected_finish_kind=FINISH_KINDS[1]):
+            expected_finish_kind=FINISH_KINDS[1],expected_stop_kind=stack.STOP_KINDS[0]):
     import build_disk_init_runtime as runtime
     runtime_report=Path(runtime_report).resolve();raw=runtime_report.read_bytes()
     verified=runtime.verify_runtime(runtime_report)
     result=prove(verified['executable'],verified['physical_binding'],expected_exit_kind=expected_exit_kind,
-                 expected_callback_kind=expected_callback_kind,expected_finish_kind=expected_finish_kind)
+                 expected_callback_kind=expected_callback_kind,expected_finish_kind=expected_finish_kind,
+                 expected_stop_kind=expected_stop_kind)
     require(runtime_report.read_bytes()==raw, 'runtime report changed during syscall proof')
     for relative,receipt in verified['source_inputs'].items():
         require(identity(ROOT/relative)==receipt, 'runtime source changed during syscall qualification')
@@ -892,12 +895,13 @@ def main():
     parser.add_argument('--exit-kind',choices=KINDS,default=KINDS[1])
     parser.add_argument('--callback-kind',choices=CALLBACK_KINDS,default=CALLBACK_KINDS[1])
     parser.add_argument('--finish-kind',choices=FINISH_KINDS,default=FINISH_KINDS[1])
+    parser.add_argument('--stop-kind',choices=stack.STOP_KINDS,default=stack.STOP_KINDS[0])
     args=parser.parse_args()
     result=dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v3',status='FAIL',
         runtime_qualified=False,guest_executions=0,full_linux_acceptance='HOLD')
     try:
         result=qualify(args.runtime_report,expected_exit_kind=args.exit_kind,expected_callback_kind=args.callback_kind,
-            expected_finish_kind=args.finish_kind)
+            expected_finish_kind=args.finish_kind,expected_stop_kind=args.stop_kind)
     except BaseException as error:
         result.update(status='FAIL',error=repr(error));raise
     finally:

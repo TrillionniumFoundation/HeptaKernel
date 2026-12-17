@@ -155,7 +155,7 @@ def main():
         for name,row in built['source_inputs'].items():
             assert owner.identity(ROOT/name)==row
             assert owner.sha((Path(built['output'])/'inputs'/name).read_bytes())==row['sha256']
-        stack=runtime.boot_stack.prove(built['executable'],symbols)
+        stack=runtime.boot_stack.prove(built['executable'],symbols,expected_stop_kind='hia-stop-start-v1')
         assert stack==built['boot_stack_proof']
         assert stack['configured_stack_bytes']==stack['evaluated_stack_bytes']==65536
         assert (stack['minimum_capacity_multiple'],stack['additional_reserve_bytes'])==(3,4096)

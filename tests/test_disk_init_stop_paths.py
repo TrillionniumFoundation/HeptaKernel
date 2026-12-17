@@ -32,6 +32,7 @@ ROOT, sha, identity, words = support.ROOT, support.sha, support.identity, suppor
 REGISTERS = ('r15', 'r14', 'r13', 'r12', 'r11', 'r10', 'r9', 'r8',
              'rbp', 'rdi', 'rsi', 'rdx', 'rcx', 'rbx', 'rax')
 CALLEE_SAVED = ('rbx', 'rbp', 'r12', 'r13', 'r14', 'r15')
+STOP_KIND = 'hia-stop-start-v1'
 CASES = (
     dict(name='ud2', instruction='ud2', opcode='0f0b', vector=6, error=0,
          software_attempt=None, hardware_error_code=False),
@@ -282,7 +283,22 @@ def main():
     built = support.runtime.verify_runtime(args.runtime_report)
     assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
     assert built['stop_report_owned_by_hia'] and not built['stop_formatting_in_assembly']
-    assert built['native_call_binding']['stop_report']['target_symbol'] == 'native_disk_init_stop_report'
+    assert built['native_call_binding']['stop_report']['target_symbol'] == 'native_disk_init_stop_start'
+    transport = built['native_stop_start_binding']
+    assert transport['native_export'] == 'native_disk_init_stop_start'
+    assert transport['original_provider_export'] == 'native_disk_init_stop_report'
+    assert transport['root_bytes'] == [512, 16] and transport['machine_argument_words'] == 5
+    assert transport['status_bits'] == 64 and transport['status_from_incoming_rax'] is True
+    assert transport['stop_coordination_owned_by_hia'] and not transport['assembly_stop_publications']
+    assert transport['original_rsp_and_r12_restored'] and transport['every_native_result_leads_to_halt']
+    provider = built['native_stop_report_binding']
+    assert provider['native_export'] == 'native_disk_init_stop_report'
+    assert provider['direct_native_export'] == 'native_disk_init_stop_start'
+    assert provider['coordination_kind'] == STOP_KIND and provider['direct_assembly_call'] is False
+    for name in ('boot_stack_proof', 'fault_stack_proof', 'syscall_exit_stack_proof'):
+        assert built[name]['fatal_path_kind'] == STOP_KIND
+        assert built[name]['stop_binding'] == transport['envelope']
+    assert transport['envelope']['kind'] == STOP_KIND and transport['envelope']['bytes'] == 51
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema='heptakernel.disk-init-stop-paths-qualification.v1', status='FAIL',
@@ -321,7 +337,8 @@ def main():
                       all_inputs_frozen_monotonic_ns=frozen,
                       program_generation_after_runtime_and_observer_freeze=True,
                       native_call_binding=built['native_call_binding']['stop_report'],
-                      native_stop_report_binding=built['native_stop_report_binding'])
+                      native_stop_report_binding=built['native_stop_report_binding'],
+                      native_stop_start_binding=transport, fatal_path_kind=STOP_KIND)
         support.write_json(output / 'runtime-build-reference.json', dict(
             report=report['runtime_report'], image=report['runtime_image'],
             manifest=built['artifact_manifest'], native_sources=len(built['native']['source_inputs']),
@@ -351,7 +368,9 @@ def main():
         assert len(report['results']) == 4 and all(row['status'] == 'PASS' for row in report['results'])
         assert len({row['runtime_image']['sha256'] for row in report['results']}) == 1
         report.update(status='PASS', bounded_cpl3_fail_stop_qualified=True, actual_guest_executions=4,
-                      delivered_exceptions=4, native_stop_report_calls=4, exact_debug_bytes_compared=264,
+                      delivered_exceptions=4, native_stop_report_calls=4, native_stop_start_calls=4,
+                      stop_coordination_owned_by_hia=True, full_u64_diagnostic_transport_observed=True,
+                      exact_debug_bytes_compared=264,
                       actual_syscalls=0, unchanged_native_object_count=len(built['native']['object_paths']),
                       original_runtime_reverified=True, all_sources_tools_runtime_and_disks_reread=True,
                       artifact_manifest=artifact_manifest(output))

@@ -90,10 +90,11 @@ def changed_images(output, name, executable, patches, *, refresh_native_hashes=T
     return modified
 
 
-def image_control(output, name, executable, symbols, patches, reason, **kwargs):
+def image_control(output, name, executable, symbols, patches, reason, *,
+                  expected_stop_kind=stack.STOP_KINDS[0], **kwargs):
     changed = changed_images(output, name, executable, patches, **kwargs)
     try:
-        stack.prove(changed, symbols, candidate_bytes=65536)
+        stack.prove(changed, symbols, candidate_bytes=65536, expected_stop_kind=expected_stop_kind)
     except stack.ProofError as error:
         observed = str(error)
         assert reason in observed, (name, observed, reason)
@@ -105,7 +106,7 @@ def image_control(output, name, executable, symbols, patches, reason, **kwargs):
     return result
 
 
-def loader_entry_control(output, executable, symbols):
+def loader_entry_control(output, executable, symbols, *, expected_stop_kind=stack.STOP_KINDS[0]):
     name = 'image-elf32-loader-entry'
     changed = changed_images(output, name, executable, [])
     path = Path(changed['image']['path'])
@@ -114,7 +115,7 @@ def loader_entry_control(output, executable, symbols):
     path.write_bytes(raw)
     changed['image'] = stack.identity(path)
     try:
-        stack.prove(changed, symbols, candidate_bytes=65536)
+        stack.prove(changed, symbols, candidate_bytes=65536, expected_stop_kind=expected_stop_kind)
     except stack.ProofError as error:
         assert 'unexpected loader entry' in str(error)
         result = dict(name=name, status='REJECT', reason=str(error), input_identity_refreshed=True)
@@ -124,7 +125,7 @@ def loader_entry_control(output, executable, symbols):
     return result
 
 
-def run_controls(runtime_report, output):
+def run_controls(runtime_report, output, *, expected_stop_kind=stack.STOP_KINDS[0]):
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     report_raw = Path(runtime_report).read_bytes()
@@ -137,7 +138,9 @@ def run_controls(runtime_report, output):
                   runtime_qualified=False, full_linux_acceptance='HOLD', qemu_boots=0,
                   output=str(output))
     try:
-        baseline = stack.prove(executable, symbols, candidate_bytes=65536)
+        baseline = stack.prove(executable, symbols, candidate_bytes=65536,
+                               expected_stop_kind=expected_stop_kind)
+        assert baseline['fatal_path_kind'] == expected_stop_kind
         write_json(output / 'image-proof.json', baseline)
         positive = assembled(output, 'positive-transitive-probes',
             HEAD + ' mov %rax,-24(%rbp)\n call child\n' + TAIL + CHILD, assembler, objdump)
@@ -270,26 +273,29 @@ reporter:
         decoded = stack.decode(boot_text, start, objdump)
         guard = next(ins for ins in decoded.values() if ins.operation == 'jne' and
                      stack.direct_target(ins) == symbols['fatal_status'] and len(ins.raw) == 6)
+        def image_reject(*arguments, **options):
+            options.setdefault('expected_stop_kind', expected_stop_kind)
+            return image_control(*arguments, **options)
         changed = [
-            image_control(output, 'image-entry-sti', executable, symbols,
+            image_reject(output, 'image-entry-sti', executable, symbols,
                           [(symbols['_start'], b'\xfb')], 'unmodeled 32-bit bootstrap'),
-            image_control(output, 'image-oversized-native-frame', executable, symbols,
+            image_reject(output, 'image-oversized-native-frame', executable, symbols,
                           [(import_entry+7, struct.pack('<I', 65536))], 'stack extent exhausted'),
-            image_control(output, 'image-insufficient-margin', executable, symbols,
+            image_reject(output, 'image-insufficient-margin', executable, symbols,
                           [(import_entry+7, struct.pack('<I', original_frame+4096))], 'required transitive-bound margin'),
-            image_control(output, 'image-handoff-changed', executable, symbols,
+            image_reject(output, 'image-handoff-changed', executable, symbols,
                           [(handoff, bytes.fromhex('4801c4'))], 'unreviewed enter-user implementation'),
-            image_control(output, 'image-elf32-text-divergence', executable, symbols,
+            image_reject(output, 'image-elf32-text-divergence', executable, symbols,
                           [(symbols['_start'], b'\xfb')], 'ELF32 and ELF64 loaded text differ', both=False),
-            image_control(output, 'image-stale-native-binding', executable, symbols,
+            image_reject(output, 'image-stale-native-binding', executable, symbols,
                           [(import_entry+7, struct.pack('<I', original_frame+4096))], 'bound native text changed', refresh_native_hashes=False),
-            image_control(output, 'image-unbound-handoff-caller', executable, symbols,
+            image_reject(output, 'image-unbound-handoff-caller', executable, symbols,
                           [(early_call, b'\xe8'+struct.pack('<i',enter_export-(early_call+5)))],
                           'user handoff has an unbound external caller'),
-            image_control(output, 'image-bypass-frame-argument', executable, symbols,
+            image_reject(output, 'image-bypass-frame-argument', executable, symbols,
                           [(guard.address+2, struct.pack('<i',symbols['enter_call_site']-guard.following))],
                           'user handoff call can bypass its bound frame argument'),
-            loader_entry_control(output, executable, symbols),
+            loader_entry_control(output, executable, symbols, expected_stop_kind=expected_stop_kind),
         ]
         assert Path(runtime_report).read_bytes() == report_raw
         assert all(stack.identity(path) == before for path, before in identities.items())
@@ -298,14 +304,60 @@ reporter:
                 ('boundary-past-callback',{'boot_flow_end':symbols['syscall_callback']+1},'end exactly'),
                 ('ambiguous-parser-boundary',{'invoke_parser':symbols['boot_flow_end']},'ambiguous')):
                 altered={**symbols,**mutation}
-                try:stack.prove(executable,altered,candidate_bytes=65536)
+                try:stack.prove(executable,altered,candidate_bytes=65536,expected_stop_kind=expected_stop_kind)
                 except stack.ProofError as error:
                     assert reason in str(error)
                     changed.append(dict(name=label,status='REJECT',reason=str(error),actual_images_unchanged=True))
                 else:raise AssertionError(('changed boot boundary accepted',label))
+        preserved_controls = len(rejected)+len(changed)
+        assert preserved_controls == (48 if 'boot_flow_end' in symbols else 46)
+        added_stop_controls = 0
+        if expected_stop_kind == stack.STOP_KINDS[1]:
+            stop_parts = baseline['stop_binding']['parts']
+            # Authored instruction mutations; both image identities stay fresh.
+            stop_mutations = [
+                ('status-scalar-narrowed', 'status_scalar', 0, b'\x49', b'\x41'),
+                ('status-from-other-register', 'status_scalar', 2, b'\xc0', b'\xc8'),
+                ('runtime-length', 'runtime_bytes', 1, struct.pack('<I',512), struct.pack('<I',511)),
+                ('observation-length', 'observation_bytes', 1, struct.pack('<I',16), struct.pack('<I',15)),
+                ('r12-save-changed', 'save_r12', 1, b'\x54', b'\x55'),
+                ('original-rsp-not-captured', 'save_rsp', 2, b'\xe4', b'\xe5'),
+                ('alignment-mask-changed', 'align_rsp', 3, b'\xf0', b'\xf8'),
+                ('stack-restore-changed', 'restore_rsp', 2, b'\xe4', b'\xec'),
+                ('r12-pop-changed', 'restore_r12', 1, b'\x5c', b'\x5d'),
+            ]
+            for name, part_name, offset, before, after in stop_mutations:
+                row = stop_parts[part_name]
+                raw = bytes.fromhex(row['hex'])
+                assert raw[offset:offset+len(before)] == before
+                changed.append(image_reject(output, 'stop-start-'+name, executable, symbols,
+                    [(row['address']+offset,after)], 'stop envelope byte binding failed'))
+            for part_name in ('runtime_root','observation_root'):
+                row = stop_parts[part_name]
+                raw = bytes.fromhex(row['hex'])
+                assert len(raw) == 7 and raw[:3] in (bytes.fromhex('488d3d'),bytes.fromhex('488d15'))
+                before = raw[3:]
+                after = struct.pack('<i',struct.unpack('<i',before)[0]+8)
+                name,offset = part_name+'-displaced',3
+                changed.append(image_reject(output, 'stop-start-'+name, executable, symbols,
+                    [(row['address']+offset,after)], 'stop envelope byte binding failed'))
+            row = stop_parts['native_call']
+            raw = bytes.fromhex(row['hex'])
+            assert len(raw)==5 and raw[:1]==b'\xe8'
+            name,offset,before = 'wrong-native-target',1,raw[1:]
+            after = struct.pack('<i',symbols['native_disk_init_stop_report']-(row['address']+5))
+            changed.append(image_reject(output, 'stop-start-'+name, executable, symbols,
+                    [(row['address']+offset,after)], 'stop envelope byte binding failed'))
+            changed.append(image_reject(output,'wrong-explicit-stop-kind',executable,symbols,[], '',
+                expected_stop_kind=stack.STOP_KINDS[0]))
+            added_stop_controls = 13
+        assert len(rejected)+len(changed) == preserved_controls+added_stop_controls
         result.update(status='PASS', positive_controls=[positive, balanced, manual, manual_parser,native_flow],
             assembled_rejection_controls=rejected, changed_image_controls=changed,
-            rejection_controls=len(rejected)+len(changed),
+            rejection_controls=len(rejected)+len(changed), preserved_rejection_controls=preserved_controls,
+            stop_argument_alignment_restore_controls=added_stop_controls,
+            expected_stop_kind=expected_stop_kind, fatal_path_kind=baseline['fatal_path_kind'],
+            stop_binding=baseline['stop_binding'],
             maximum_stack_bytes=baseline['maximum_stack_bytes'],
             required_stack_bytes=baseline['required_stack_bytes'],
             evaluated_stack_bytes=65536, all_inputs_reread=True,
@@ -323,8 +375,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime-report', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--stop-kind', choices=stack.STOP_KINDS, default=stack.STOP_KINDS[0])
     args = parser.parse_args()
-    result = run_controls(args.runtime_report.resolve(), args.output)
+    result = run_controls(args.runtime_report.resolve(), args.output, expected_stop_kind=args.stop_kind)
     print(json.dumps({key: result[key] for key in ('status', 'rejection_controls',
         'maximum_stack_bytes', 'required_stack_bytes', 'runtime_qualified')}))
 

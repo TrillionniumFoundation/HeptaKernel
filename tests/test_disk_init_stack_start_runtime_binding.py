@@ -101,7 +101,7 @@ def main():
             assert owner.identity(ROOT/name)==row
             assert owner.sha((Path(built['output'])/'inputs'/name).read_bytes())==row['sha256']
         # The whole-image policy is unchanged; recompute actual reachable depth.
-        stack=runtime.boot_stack.prove(built['executable'],symbols)
+        stack=runtime.boot_stack.prove(built['executable'],symbols,expected_stop_kind='hia-stop-start-v1')
         assert stack==built['boot_stack_proof']
         report.update(status='PASS',current_runtime_native_object_count=built['native_linked_object_count'],rejected_controls=len(controls),controls=controls,
             native_object_count=83,preserved_predecessor_objects=82,closed_graph_objects=2,
