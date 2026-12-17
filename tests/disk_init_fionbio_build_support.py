@@ -97,11 +97,11 @@ def source_binding():
     assert (abi['syscall'],abi['ioctl_command'],abi['argument_bytes'])==(16,0x5421,4)
     assert abi['fd_and_command_low32'] and abi['user_pointer_full64']
     frame=abi['frame']
-    assert frame['exact_root_bytes']==[160,4096,122880]
+    assert frame['exact_root_bytes']==[160,8192,122880]
     assert frame['return_domain']==[0,1,2,3,4,5,6,17,0xffffffa1]
     assert frame['private_decline']==0xffffffa1 and frame['private_decline_signed']==-95
     assert frame['terminal_status16_and18_never_returned']
-    assert frame['legacy_range']==[0x600000,0x601000] and frame['legacy_last_full_int_address']==0x600ffc
+    assert frame['legacy_range']==[0x600000,0x602000] and frame['legacy_last_full_int_address']==0x601ffc
     assert (frame['owned_plan_direction'],frame['owned_exact_transfer_bytes_before_commit'])==(0,4)
     assert frame['stage']==[66016,4096] and frame['stage_data_used']==[66016,4]
     assert frame['plan_request']==[79448,64] and frame['plan']==[79512,192]
