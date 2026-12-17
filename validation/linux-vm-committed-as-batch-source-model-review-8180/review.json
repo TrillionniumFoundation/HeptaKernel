@@ -1,0 +1,180 @@
+{
+  "schema": "heptakernel.linux-vm-committed-as-batch-campaign-independent-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "reviewer": "/root/kernel_state_audit",
+  "blocking_findings": [],
+  "candidate": {
+    "path": "tools/check_linux_vm_committed_as_batch_source.py",
+    "bytes": 48624,
+    "sha256": "d33653d3495a0a253026982dbf1a9dc790f4722dafb5c5dbab7761bb58679f71",
+    "git_blob": "4e8e6d1eaf3ec6a62a23c43cf36fa96c31f7f236"
+  },
+  "source_package_ready": "c730661ef1e759c63042fd4a520f1d65304e3412",
+  "source_package_manifest": "0453554fe0d47cadc74a475fc6c7723fc2681752",
+  "independent_observations": {
+    "bytes": 18765,
+    "sha256": "3e219f4b6835fb512aabc50b90d4f7cd1ec13ff495e839ee5d1a6c435a64083e",
+    "git_blob": "c54daad5b757938bc941f78fb100582c2c392aa2"
+  },
+  "scope": "Full candidate Python source, component HIA/ABI/source relation, retained primary C definitions and original17640 receipt/loader contract; generic byte/text and static integer reasoning only.",
+  "complete_input_readback": {
+    "count": 16,
+    "bytes": 490031,
+    "all_bytes_SHA256_Git_verified": true,
+    "FROZEN_literal_and_input_catalog_match": true,
+    "driver_is_seventeenth_snapshot_if_run": true
+  },
+  "derivation": {
+    "baseline": "7ee499965b3cd57fc394a1210b7a4e6b98fad38d",
+    "complete_inverse_patch_count": 11,
+    "complete_inverse_recovers_all_50791_original_bytes": true,
+    "main_literal_patch_count": 9,
+    "main_inverse_recovers_original_function": true,
+    "unchanged_complete_function_count": 19,
+    "unchanged_loader_ordinary_call_writer_input_guard_access_helpers": true,
+    "original_model": "17640f77dd5ccaeb1a67042ca2006145cf1b286d",
+    "source_HIA": "ef5b80a8861c05dd3da110f24e3698f73291370f",
+    "source_ABI": "fee55e93d13d4cc925b67927df5a7eb27d45e4b6",
+    "new_HIA_parser_or_validator": false
+  },
+  "reviewed_points": [
+    {
+      "id": "R1-primary-numeric-relation",
+      "evidence": [
+        "1533aebafb6885265d50dc4fa255e25aa24c26e4:mm_compute_batch",
+        "e89d00528f2fb4de695e7fc163b3f7aadc53f72f:OVERCOMMIT_NEVER",
+        "fee55e93d13d4cc925b67927df5a7eb27d45e4b6"
+      ],
+      "finding": "No mismatch.",
+      "reasoning": "The direct Python oracle first interprets the policy low32 bits as signed32 and accepts only positive signed32 CPU counts. Equality to2 selects256; every other policy selects4. It computes floor(R/n) before scaling, caps the memory term at INT_MAX, forms max(signed32((2*n) mod2^32),32), and returns the maximum. C's unsigned-long division uses the same positive divisor; the capped memory term is representable as signed32 before the final max."
+    },
+    {
+      "id": "R2-independent-division-oracle",
+      "finding": "No circular numerical oracle.",
+      "reasoning": "The candidate uses direct Python integer //, min/max and explicit width conversion. It neither calls nor reproduces the HIA long-division recurrence. HIA consumes64 input bits using a bounded remainder invariant; the oracle uses a different calculation. For accepted n,0<=R<=2^64-1 and1<=n<=INT_MAX; quotient and scaling stay nonnegative, and the final result lies32..INT_MAX."
+    },
+    {
+      "id": "R3-real-domain-and-synthetic-extension",
+      "evidence": [
+        "15fd9ec5ecacb76a6dce6a99aaf0808c2e23ff63:NR_CPUS_RANGE_END",
+        "4c8bb6953107d195916eaaa9c6b975298ffb51f2:num_present_cpus",
+        "05c5b682ad50889915dcd3dd242e9eb00ae5d4a8:-fno-strict-overflow"
+      ],
+      "finding": "Domains are separated accurately.",
+      "reasoning": "Configured x86-64 SMP counts are bounded by8192 with off-stack masks or512 without. Counts beyond8192 are explicitly synthetic positive-signed32/wrap32 arithmetic fixtures. On real counts doubling is small and positive. For n>=2^30 the synthetic doubled signed32 value is negative, so the CPU floor is32; the HIA's wide threshold and the oracle's signed conversion agree. The driver does not claim CPU authenticity, a live configured build or an exhaustive8192-count sweep."
+    },
+    {
+      "id": "R4-shape-and-count-precedence",
+      "finding": "Matches source and ABI.",
+      "reasoning": "Wrong24/8 shapes return1 before any source byte load or store. Exact shapes read only word16 before rejecting zero or sign-bit-set low32 counts with status2. Valid counts then read policy0 and RAM8, compute and write exactly8 bytes. The oracle may inspect its own fixture integers, but expected_access correctly describes only source accesses: none, [16], or[16,0,8]. Refusals preserve every output and guard byte."
+    },
+    {
+      "id": "R5-original-access-receipt",
+      "evidence": [
+        "17640f77dd5ccaeb1a67042ca2006145cf1b286d:Machine.access_event",
+        "17640f77dd5ccaeb1a67042ca2006145cf1b286d:Machine.receipt"
+      ],
+      "finding": "Digest and count definitions agree.",
+      "reasoning": "Original events encode kind,label,absolute allocation offset,value. expected_access uses input/output labels,GUARD32 plus each byte position, the source word-read order and all8 output bytes. It independently checks the digest, read/write totals and exact written positions. No access method replacement, profile hook or subclass occurs."
+    },
+    {
+      "id": "R6-closed-call-and-loop-receipts",
+      "finding": "Closed public/helper scope is consistent.",
+      "reasoning": "Success expects exactly one public call,three read_word calls,one calculate,one positive-i32 divider andone writer; divider consume andloop counts64/65 follow the explicit remaining64 loop. Shape refusal expects public only; invalid count expects public plusone reader and no arithmetic/writer. The allowed helper set excludes other source entries. These are finite receipt checks over the unchanged core, not a new language validator."
+    },
+    {
+      "id": "R7-fixture-bounds-and-negatives",
+      "finding": "Finite recipe covers its stated boundaries without execution.",
+      "reasoning": "Static loop dimensions give at most2454 ordinary cases, below MAX_CASES3000. Remainder deduplication and bounds filters can only reduce that number. The recipe includes all64 bits of each of3 fields; counts1..64 plus20 configured/power boundaries; direct quotient/remainder constructions; memory-cap boundaries; signed CPU doubling and minimum32; policy/count high32 invariance; invalid counts with varying ignored prefixes;192 deterministic full-width cases; input/output/both shape refusals and shape-before-count precedence. No actual case count or fixture execution is claimed."
+    },
+    {
+      "id": "R8-alias-contract",
+      "evidence": [
+        "17640f77dd5ccaeb1a67042ca2006145cf1b286d:check_values and call_export"
+      ],
+      "finding": "Three cases remain before entry.",
+      "reasoning": "Same-start,one-byte-tail andone-byte-head place24-byte read and8-byte mutable views wholly within one256-byte allocation. Original check_values rejects mutable overlap before call_internal/tick. The driver requires ContractRefusal,zero steps/entries/operations/access,empty written positions,empty event hash and complete unchanged storage. These three attempts never count as source returns."
+    },
+    {
+      "id": "R9-complete-buffer-evidence",
+      "finding": "Original ordinary-call protocol retained.",
+      "reasoning": "check_ordinary_case is byte-identical to7ee. It saves full input/output allocations with32-byte guards,flushes a start record,tracks an inflight case and actual return,then compares all output bytes and unchanged readonly allocation. The returned row preserves full before/after hex and the untouched original receipt. A failing call preserves its available inflight allocation/receipt rather than inferring a return."
+    },
+    {
+      "id": "R10-loader-and-execution-boundary",
+      "finding": "No expanded execution path.",
+      "reasoning": "The original verified-byte loader is identical. It hashes the entire fixed17640 raw module immediately before Python compile/exec,uses that same byte buffer,registers a fixed private module name and verifies original limits:2M steps,depth32,1MiB source,128functions,1536blocks,8192statements. Only the one frozen public batch export is called on ordinary bytearrays. There is no subprocess,compiler,linker,ctypes,library,provider,guest or alternate interpreter path."
+    },
+    {
+      "id": "R11-source-and-metadata-attribution",
+      "finding": "Source expectations are not presented as observations.",
+      "reasoning": "Generic literal counts independently give5functions,31blocks,119statement lines,6localcall lines,1export and0imports. A future original parser must produce the expected values. Metadata remains an authored352-byte/1record HIALVW01 expectation; no object is present and no native acceptance is claimed. The fixed source/ABI/relation identities and original effect/read-write-trap declarations are unchanged."
+    },
+    {
+      "id": "R12-raw-trace-and-ledger-custody",
+      "finding": "Complete original data retention is preserved.",
+      "reasoning": "The driver stores full gzip rows with original row identities,complete input snapshots,case inventory,attempt ledger andtrace index. Saved replay independently reconstructs all guarded expected allocations,checks every row identity and access receipt,then verifies the entire decompressed trace digest. The ledger is reconstructed byte-for-byte from all actual ordinary andpre-entry outcomes. Saved replay makes zero additional HIA calls."
+    },
+    {
+      "id": "R13-final-and-failure-closure",
+      "finding": "Reviewed cleanup remains intact.",
+      "reasoning": "All source originals and saved copies are reread; the complete artifact tree is reread twice. PASS write,raw reread andfinal stdout are inside the BaseException scope. Failure removes an unverified PASS before secondary I/O,retains inflight state where possible,records cleanup errors,protects partial inventory/failure-file output andnever retries or substitutes a model. write_checked deletes only files created by that invocation and preserves the primary exception if cleanup itself fails."
+    },
+    {
+      "id": "R14-package-and-output-counts",
+      "finding": "Inventory equations are consistent.",
+      "reasoning": "16fixed inputs total490031 bytes; running source is additional,so17snapshots. Together withcase inventory,gzip trace,attempt ledger,row index andreport this gives22prospective regular files; the artifact inventory excludesreport andhas21. With actual ordinary countN the intended completed ledger hasN+3attempts,Nsource entries/returns and3pre-entry refusals. N remains unknown until a real run."
+    }
+  ],
+  "numeric_scope": {
+    "low32_policy_and_count_high32_ignored": true,
+    "RAM_unsigned64": true,
+    "caller_CPU_range": "1..INT_MAX accepted numerically; authentic configuredSMP domain is narrower",
+    "original_C_status": "void helper; new0/1/2 statuses are private component outcomes",
+    "SMP_only": true,
+    "UP_stub_not_claimed": true,
+    "live_global_batch_publication": false,
+    "per_CPU_synchronization": false,
+    "live_RAM_CPU_policy_authentication": false,
+    "MM_owner_or_hotplug_qualification": false
+  },
+  "static_counts": {
+    "actual_case_count": null,
+    "conservative_ordinary_upper_bound": 2454,
+    "MAX_CASES": 3000,
+    "planned_alias_attempts": 3,
+    "prospective_source_snapshots": 17,
+    "prospective_artifact_files_excluding_report": 21,
+    "prospective_total_regular_files": 22,
+    "HIA_structure_counts_are_literal_only": true
+  },
+  "operations": {
+    "complete_GitHub_raw_readback": true,
+    "generic_byte_hash_and_inverse_text_checks": true,
+    "static_integer_reasoning_and_loop_dimension_arithmetic": true,
+    "Python_AST_calls": 0,
+    "Python_candidate_import_or_execution_calls": 0,
+    "fixture_enumeration_calls": 0,
+    "HIA_parser_calls": 0,
+    "HIA_model_calls": 0,
+    "new_HIA_validator_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_subject_entries": 0,
+    "provider_entries": 0,
+    "native_library_loads": 0,
+    "guest_entries": 0,
+    "CI_runs_triggered": 0,
+    "refs_updated": false,
+    "original_source_or_evidence_bytes_modified": false
+  },
+  "qualification": {
+    "scope": "Independent static source review only.",
+    "actual_model_report": null,
+    "actual_compiler_objects": null,
+    "Python_syntax_or_source_model_qualified": false,
+    "native_or_runtime_qualified": false,
+    "full_Linux_acceptance": "HOLD",
+    "next_gates": "A separately authorized original17640 finite run with full original receipts; independent saved-data review; unchanged original compiler qualification. No such step was performed by this review."
+  }
+}
