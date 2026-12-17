@@ -224,27 +224,51 @@ def _added_text_binding(built,final):
     assert len(rows)==13 and sum(len(row['relocations']) for row in rows)==44
     return rows
 
-def linked_binding(built,linked,image):
+def linked_binding(built,linked,image,*,userviews_inventory=None):
     """Run the original 64-object proof unchanged, then bind every added byte."""
     verify_build(built)
     previous=base.linked_binding(built['preserved_vm_runtime_native'],linked,image)
     caller=Path(built['usercopy_frame']['native']['path']).read_bytes()
     observed=user_contract.inspect_object(caller,imports=frame_owner.IMPORTS,exports=frame_owner.EXPORTS)
     assert observed==built['usercopy_frame']['native']['contract']
-    metadata=object_elf(caller)['sections'][user_contract.SECTION]['data'];images,added=[],[]
+    metadata=object_elf(caller)['sections'][user_contract.SECTION]['data'];images,added=[],[];inventories=[]
+    if userviews_inventory is not None:
+        import disk_init_tls_runtime_binding_support as inventory_support
+        assert userviews_inventory['kind']==inventory_support.TLS_GET_KIND
+        assert userviews_inventory['object_paths'][:77]==built['object_paths']
+        assert userviews_inventory['object_sha256'][:77]==built['object_sha256']
     for path,retained in zip((linked,image),previous['images'],strict=True):
         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
-        assert final['sections'][user_contract.SECTION]['data']==metadata
+        if userviews_inventory is None:
+            assert final['sections'][user_contract.SECTION]['data']==metadata
+        else:
+            observed_inventory=inventory_support.bind_userviews_inventory(final,userviews_inventory)
+            assert observed_inventory['owner_object_indices']==[75,103]
+            assert observed_inventory['metadata_member_bytes']==[len(metadata),1312]
+            assert final['sections'][user_contract.SECTION]['data'][:len(metadata)]==metadata
+            inventories.append(observed_inventory)
         assert final['sections'][user_contract.SECTION]['flags']==0
         additions=_added_text_binding(built,final);added.append(additions)
         images.append({**retained,'native':retained['native']+additions})
     assert added[0]==added[1] and [entry['bits'] for entry in images]==[64,32]
     assert all(len(entry['native'])==77 for entry in images)
-    caller_binding=user_contract.linked_binding(caller,linked,imports=frame_owner.IMPORTS,exports=frame_owner.EXPORTS)
+    if userviews_inventory is None:
+        caller_binding=user_contract.linked_binding(caller,linked,imports=frame_owner.IMPORTS,exports=frame_owner.EXPORTS)
+    else:
+        assert inventories[0]==inventories[1]
+        caller_binding=inventories[0]['original_caller']
+        expected=[row for row in images[0]['native'] if frame_owner.EXPORT in row['exports']]
+        assert len(expected)==1
+        assert caller_binding['object_sha256']==expected[0]['object_sha256']
+        assert caller_binding['base']==expected[0]['text_base']
+        assert caller_binding['bytes']==expected[0]['text_bytes']
+        assert caller_binding['linked_text_sha256']==expected[0]['loaded_text_sha256']
     result=dict(previous)
     result.update(images=images,preserved_vm_runtime_binding=previous,
         base_native_object_count=64,new_native_object_count=13,total_native_object_count=77,
         original_64_native_objects_unchanged=True,complete_thirteen_new_native_texts_bound=True,
+        usercopy_frame_single_whole_section_observer_executed=userviews_inventory is None,
+        usercopy_frame_explicit_two_caller_inventory=inventories[0] if inventories else None,
         usercopy_frame_binding=caller_binding,usercopy_frame_metadata=dict(section=user_contract.SECTION,
             magic=user_contract.MAGIC.decode(),contract=user_contract.CONTRACT,
             bytes=len(metadata),sha256=sha(metadata),identical_in_both_images=True,ordinary_abi_not_substituted=True),

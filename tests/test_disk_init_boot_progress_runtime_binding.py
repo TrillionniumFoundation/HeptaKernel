@@ -147,10 +147,10 @@ def run(runtime_report, output):
         assert symbols['enter_progress_guard_return'] == symbols['enter_arguments_site']
 
         calls = runtime.call_binding(*paths, symbols)
-        assert len(calls) == 39
+        assert len(calls) == 41
         export_counts = Counter(row['target_symbol'] for row in calls.values())
         assert export_counts == Counter(runtime.CALLS.values())
-        assert len(export_counts) == 30 and export_counts[owner.EXPORT] == 4
+        assert len(export_counts) == 31 and export_counts[owner.EXPORT] == 4
         observer_export = runtime.native.EXPORTS['boot_observe']
         assert export_counts[observer_export] == 7
         assert all(count == 1 for export, count in export_counts.items()
@@ -350,7 +350,7 @@ def run(runtime_report, output):
             boot_stack={name: stack[name] for name in ('maximum_stack_bytes', 'required_stack_bytes',
                 'configured_stack_bytes', 'minimum_capacity_multiple', 'additional_reserve_bytes', 'native_regions')},
             boot_progress_export_stack_bytes=function['bytes'], boot_progress_call_stack_bytes=call_bounds,
-            actual_boot_progress_call_sites=4, actual_all_native_call_sites=39,
+            actual_boot_progress_call_sites=4, actual_all_native_call_sites=41,
             component_report=layer['boot_progress_report'], native_progress_source=part['binding']['source'],
             original_provider_objects_unchanged=True, all_provider_arguments_reloaded=True,
             unexpected_entry_return_status_not_overwritten=True,

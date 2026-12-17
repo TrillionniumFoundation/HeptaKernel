@@ -184,9 +184,9 @@ def anon_start_text_binding(built,final):
     assert len(provider['exports'])==3 and len(provider['relocations'])==11
     return result
 
-def linked_binding(built,linked,image):
+def linked_binding(built,linked,image,*,userviews_inventory=None):
     verify_build(built)
-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
+    previous=base.linked_binding(read_preserved_runtime(built),linked,image,userviews_inventory=userviews_inventory)
     images=[];bindings=[]
     for path,retained in zip((linked,image),previous['images'],strict=True):
         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']

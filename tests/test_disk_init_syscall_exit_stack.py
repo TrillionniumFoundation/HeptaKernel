@@ -19,7 +19,7 @@ import build_disk_init_runtime as runtime
 import check_disk_init_boot_stack as stack
 import check_disk_init_syscall_exit_stack as proof
 
-SCHEMA='heptakernel.disk-init-syscall-exit-stack-controls.v4'
+SCHEMA='heptakernel.disk-init-syscall-exit-stack-controls.v5'
 
 
 def write_json(path,value):
@@ -134,19 +134,28 @@ def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,
                 proof.capture_return(instructions,binding['symbols'],captured,finish)
         elif stage=='tls_callback':
             parsed=[stack.elf(Path(changed[key]['path']).read_bytes()) for key in ('linked','image')]
-            proof.bind_tls_callback(parsed,binding['symbols'])
+            proof.bind_tls_callback(parsed,binding['symbols'],expected_tls_kind)
         elif stage=='tls_physical':
             parsed=[stack.elf(Path(changed[key]['path']).read_bytes()) for key in ('linked','image')]
             proof.bind_physical(parsed,binding,expected_tls_kind)
-        elif stage=='tls_graph':
+        elif stage in ('tls_graph','get_graph'):
             images,raw_images,rows=proof.image_binding.bind_images(changed,binding['symbols'])
             proof.image_binding.bind_native(images,rows,binding['symbols'])
             proof.bind_original_objects(images,rows,binding['symbols'])
             text=images[0]['sections']['.text'];start=binding['symbols']['syscall_callback']
             instructions=stack.decode(proof.image_binding.section_bytes(images[0],start,
                 text['address']+text['size']-start),start,Path(shutil.which('objdump')).resolve())
-            graph,_=proof.tls_native_bounds(instructions,rows,binding['symbols'],224)
-            peak=max(row['with_callback_debt_bytes'] for row in graph['exports'].values())
+            graph,tls_analyzer=proof.tls_native_bounds(instructions,rows,binding['symbols'],224,expected_tls_kind)
+            if stage=='get_graph':
+                spans,names,bound=proof.image_binding.bind_native(images,rows,binding['symbols'])
+                ordinary=stack.Analyzer(instructions,spans,binding['symbols'],-1,262144-224)
+                for export_name in (proof.BRIDGE_EXPORT,proof.OBSERVER_EXPORT,proof.FINISH_EXPORT,proof.PUBLISHER_EXPORT):
+                    ordinary.function(binding['symbols'][export_name])
+                ordinary.function(binding['symbols']['fatal_status'],'boot')
+                get_graph,_=proof.get_native_bounds(instructions,rows,binding['symbols'],224,ordinary,tls_analyzer)
+                peak=get_graph['with_callback_debt_bytes']
+            else:
+                peak=max(row['with_callback_debt_bytes'] for row in graph['exports'].values())
             proof.require(peak*3+4096<=262144,'syscall stack lacks the unchanged transitive-bound margin')
         else:
             assert stage=='complete_proof'
@@ -196,11 +205,12 @@ def policy_reject(output,name,field,value):
 
 
 def tls_controls(executable,physical,baseline,output,controls,*,expected_exit_kind,
-                 expected_callback_kind,expected_finish_kind,expected_stop_kind):
+                 expected_callback_kind,expected_finish_kind,expected_stop_kind,
+                 expected_tls_kind=proof.TLS_KINDS[1]):
     """Actual copied-byte and native-CFG controls beyond the preserved93."""
     start=len(controls);s=physical['symbols'];parts=baseline['callback']['tls_binding']['parts']
     options=dict(expected_callback_kind=expected_callback_kind,expected_finish_kind=expected_finish_kind,
-        expected_stop_kind=expected_stop_kind,expected_tls_kind=proof.TLS_KINDS[1])
+        expected_stop_kind=expected_stop_kind,expected_tls_kind=expected_tls_kind)
     def reject_case(name,**kw):
         selected={**options,**kw}
         controls.append(reject(output,'tls-'+name,executable,physical,expected_exit_kind,**selected))
@@ -230,9 +240,13 @@ def tls_controls(executable,physical,baseline,output,controls,*,expected_exit_ki
     for name,value in (('frame_length',168),('frame_tls_length',1025)):
         patch(name+'-changed',name,1,struct.pack('<I',value))
     patch('frame-status-narrowed','frame_full_status',0,b'\x90')
-    patch('handled-branch-reversed','frame_handled_finish',0,b'\x75')
     raw=bytes.fromhex(parts['frame_handled_finish']['hex'])
-    patch('handled-branch-wrong-target','frame_handled_finish',1,bytes([raw[1]+1]))
+    opbytes=1 if len(raw)==2 else 2
+    assert len(raw) in (2,6)
+    patch('handled-branch-reversed','frame_handled_finish',opbytes-1,bytes([raw[opbytes-1]^1]))
+    displacement=int.from_bytes(raw[opbytes:],'little',signed=True)
+    patch('handled-branch-wrong-target','frame_handled_finish',opbytes,
+        (displacement+1).to_bytes(len(raw)-opbytes,'little',signed=True))
     patch('unhandled-status-narrowed','frame_unhandled_compare',0,b'\x90')
     patch('unhandled-status-two','frame_unhandled_compare',3,b'\x02')
     patch('other-status-branch-reversed','frame_other_status_fatal',1,b'\x84')
@@ -285,6 +299,97 @@ def tls_controls(executable,physical,baseline,output,controls,*,expected_exit_ki
     return 41
 
 
+
+def get_controls(executable,physical,baseline,output,controls,*,expected_exit_kind,
+                 expected_callback_kind,expected_finish_kind,expected_stop_kind):
+    """Exercise both GET transports and the actual closed native caller graph."""
+    start=len(controls);parts=baseline['callback']['tls_binding']['parts']
+    options=dict(expected_callback_kind=expected_callback_kind,expected_finish_kind=expected_finish_kind,
+        expected_stop_kind=expected_stop_kind,expected_tls_kind=proof.TLS_KINDS[2])
+    def reject_case(name,**kw):
+        controls.append(reject(output,'get-'+name,executable,physical,expected_exit_kind,**{**options,**kw}))
+    def patch(name,part,offset,after,**kw):
+        row=parts[part];raw=bytes.fromhex(row['hex']);before=raw[offset:offset+len(after)]
+        assert len(before)==len(after) and before!=after
+        address=row['address']+offset
+        assert raw_at(executable,address,len(before))==before
+        reject_case(name,patches=[(address,before,after)],stage='tls_callback',**kw)
+    def displace(name,part,offset=3):
+        raw=bytes.fromhex(parts[part]['hex'])
+        patch(name,part,offset,struct.pack('<i',struct.unpack_from('<i',raw,offset)[0]+8))
+    def branch(name,part):
+        raw=bytes.fromhex(parts[part]['hex']);assert len(raw) in (2,6)
+        n=1 if len(raw)==2 else 2
+        patch(name+'-reversed',part,n-1,bytes([raw[n-1]^1]))
+        delta=int.from_bytes(raw[n:],'little',signed=True)
+        patch(name+'-target',part,n,(delta+1).to_bytes(len(raw)-n,'little',signed=True))
+    branch('delegate-branch','frame_unhandled_bridge')
+    for stem,value in (('owned',3),('legacy',2)):
+        name='frame_get_'+stem+'_compare'
+        patch(stem+'-code-narrowed',name,0,b'\x90')
+        patch(stem+'-code-swapped',name,3,bytes([value]))
+    branch('owned-branch','frame_get_owned_branch')
+    assert len(controls)-start==8
+    for stem,size in (('legacy',8192),('owned',122880)):
+        p='tls_get_'+stem
+        patch(stem+'-captured-address-instead-of-pointer',p+'_frame',1,b'\x8d')
+        displace(stem+'-captured-slot',p+'_frame')
+        patch(stem+'-raw-size',p+'_frame_bytes',1,struct.pack('<I',168))
+        displace(stem+'-tls-root',p+'_tls')
+        patch(stem+'-tls-size',p+'_tls_bytes',1,struct.pack('<I',1023))
+        displace(stem+'-work-root',p+'_work')
+        patch(stem+'-work-size',p+'_work_bytes',2,struct.pack('<I',size-1))
+        patch(stem+'-work-register',p+'_work',2,b'\x0d')
+        displace(stem+'-call-target',p+'_call',1)
+        patch(stem+'-status-narrowed',p+'_status_guard',0,b'\x90')
+        patch(stem+'-status-reversed',p+'_status_guard',4,b'\x84')
+        displace(stem+'-status-target',p+'_status_guard',5)
+        patch(stem+'-finish-deleted',p+'_handled_finish',0,b'\x90')
+        raw=bytes.fromhex(parts[p+'_handled_finish']['hex'])
+        assert len(raw)==2 and raw[0]==0xeb
+        patch(stem+'-finish-target',p+'_handled_finish',1,bytes([raw[1]+1]))
+    assert len(controls)-start==36
+    reject_case('SET-only-mode-cannot-hide-copyout',expected_tls_kind=proof.TLS_KINDS[1])
+    for label,field,value in (('source-pin','tls_get_source_sha256','0'*64),
+            ('transport','tls_get_transports',{}),('shared-graph','tls_get_graph',{})):
+        controls.append(policy_reject(output,'get-policy-'+label,field,value))
+    assert len(controls)-start==40
+    graph=baseline['get_graph']
+    rows=executable['executable_binding']['images'][0]['native']
+    caller=[row for row in rows if set(row['exports'])=={proof.GET_EXPORT}]
+    assert len(caller)==1;row=caller[0]
+    internal=frame=None
+    for function in graph['functions']:
+        if not row['text_base']<=function['start']<row['text_base']+row['text_bytes']:continue
+        if not function['calls']:continue
+        prefix=raw_at(executable,function['start'],11)
+        if prefix[:7]!=bytes.fromhex('55 48 89 e5 48 81 ec'):continue
+        old=struct.unpack_from('<I',prefix,7)[0]
+        if not 0<old<86000 or old%16:continue
+        if frame is None:frame=(function['start']+7,old)
+        external={rel['offset'] for rel in row['relocations']}
+        for call in function['calls']:
+            if call['address']+1-row['text_base'] in external:continue
+            raw=raw_at(executable,call['address'],5)
+            if raw[0]==0xe8:internal=(function,call,raw);break
+        if frame is not None and internal is not None:break
+    assert frame is not None and internal is not None
+    address,old=frame
+    for name,value,reason in (('insufficient-margin',100000,'syscall stack lacks'),
+            ('exhausted-reservation',262144,'stack extent exhausted'),
+            ('call-alignment',old+8,'unaligned native call')):
+        reject_case('native-'+name,patches=[(address,struct.pack('<I',old),struct.pack('<I',value))],
+            raw_objects=True,stage='get_graph',reason=reason)
+    function,call,raw=internal
+    reject_case('native-recursion',patches=[(call['address']+1,raw[1:],
+        struct.pack('<i',function['start']-call['address']-5))],
+        raw_objects=True,stage='get_graph',reason='recursive call graph')
+    reject_case('native-indirect-call',patches=[(call['address'],raw,bytes.fromhex('ff d0 90 90 90'))],
+        raw_objects=True,stage='get_graph',reason='indirect or unsupported control transfer')
+    assert len(controls)-start==45
+    return 45
+
+
 def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
                  expected_callback_kind=proof.CALLBACK_KINDS[1],expected_finish_kind=proof.FINISH_KINDS[1],
                  expected_stop_kind=stack.STOP_KINDS[0],expected_tls_kind=proof.TLS_KINDS[0]):
@@ -320,7 +425,8 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         preserved_controls=49+added_observer_controls+added_finish_controls+added_native_return_controls
         expected_controls=preserved_controls+(13 if expected_stop_kind==stack.STOP_KINDS[1] else 0)
         preserved_pre_tls_controls=expected_controls
-        if expected_tls_kind==proof.TLS_KINDS[1]:expected_controls+=41
+        if expected_tls_kind in proof.TLS_KINDS[1:]:expected_controls+=41
+        if expected_tls_kind==proof.TLS_KINDS[2]:expected_controls+=45
         assert baseline['hardware_stack_bytes']==0
         assert baseline['captured_frame_bytes']==20*8==160
         assert baseline['callback_entry_debt']==160+8==168
@@ -636,8 +742,14 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
             added_stop_controls = 13
         assert len(controls)==preserved_pre_tls_controls
         added_tls_controls=0
-        if expected_tls_kind==proof.TLS_KINDS[1]:
+        if expected_tls_kind in proof.TLS_KINDS[1:]:
             added_tls_controls=tls_controls(executable,physical,baseline,output,controls,
+                expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
+                expected_finish_kind=expected_finish_kind,expected_stop_kind=expected_stop_kind,
+                expected_tls_kind=expected_tls_kind)
+        added_get_controls=0
+        if expected_tls_kind==proof.TLS_KINDS[2]:
+            added_get_controls=get_controls(executable,physical,baseline,output,controls,
                 expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
                 expected_finish_kind=expected_finish_kind,expected_stop_kind=expected_stop_kind)
         assert len(controls)==len({row['name'] for row in controls})==expected_controls
@@ -660,7 +772,8 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
             preserved_pre_tls_rejection_controls=preserved_pre_tls_controls,
             tls_argument_authority_dispatch_physical_and_native_controls=added_tls_controls,
             expected_tls_kind=expected_tls_kind,actual_tls_kind=baseline['actual_tls_kind'],
-            tls_graph=baseline['tls_graph'],
+            tls_graph=baseline['tls_graph'],get_graph=baseline['get_graph'],
+            get_dispatch_work_guard_and_shared_graph_controls=added_get_controls,
             stop_argument_alignment_restore_controls=added_stop_controls,
             expected_stop_kind=expected_stop_kind,fatal_path_kind=baseline['fatal_path_kind'],
             stop_binding=baseline['stop_binding'],

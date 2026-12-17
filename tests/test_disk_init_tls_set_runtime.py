@@ -60,7 +60,7 @@ def plan(variant):
     setting('refuse-fs-exclusive-limit', SET_FS, LIMIT, BOTH)
     setting('refuse-gs-full-u64', SET_GS, MASK, BOTH)
     setting('set-fs-high-full64', SET_FS, 0x123400008000, READ_GS)
-    setting('get-fs-still-unhandled', GET_FS, data + 128, READ_GS)
+    setting('get-fs-full64-copyout', GET_FS, data + 128, READ_GS)
     setting('restore-fs-mapped', SET_FS, data + 96, BOTH)
     setting('refuse-gs-kernel-address', SET_GS, 0xffff800000000000, BOTH)
     query('user-loads-fs-data-selector', FS_DATA_SELECTOR | READ_GS)
@@ -84,12 +84,12 @@ def plan(variant):
     if variant == 'a':
         setting('final-fs-mapped', SET_FS, data + 240, BOTH)
         setting('final-gs-mapped', SET_GS, data + 248, BOTH)
-        setting('get-gs-still-unhandled', GET_GS, data + 120, BOTH)
+        setting('get-gs-full64-copyout', GET_GS, data + 120, BOTH)
         query('final-fcntl-mapped', BOTH)
     else:
         setting('final-fs-high-full64', SET_FS, 0x123456700000, READ_GS)
         setting('final-gs-high-full64', SET_GS, 0x234567800000)
-        setting('get-gs-still-unhandled', GET_GS, data + 120)
+        setting('get-gs-full64-copyout', GET_GS, data + 120)
         query('final-fcntl-high-bases')
     assert len(rows) == CALLS
     assert support.RESULT_OFFSET + CALLS * 160 < OBSERVATIONS
@@ -221,7 +221,7 @@ def prediction(fixture, active_gs):
     assert program['plan'] == plan(program['variant'])
     image = Path(program['path']).read_bytes()
     assert len(image) == program['bytes'] and sha(image) == program['sha256']
-    initial_data = image[4096:4352]
+    initial_data = bytearray(image[4096:4352])
     payloads = []
     for path in ('/vfs/alpha.bin', '/vfs/beta.bin'):
         row = fixture['files'][path]
@@ -234,7 +234,7 @@ def prediction(fixture, active_gs):
     arena, packet = bytes(4192), bytes(224)
     hardware = [0, 0, 0x3b, 0x3b]
     root = bytearray(1024)
-    generation = successful = denied = delegated = 0
+    generation = successful = denied = delegated = copied_gets = 0
     rows = []
     def put(at, *values):
         root[at:at + 8 * len(values)] = words(*values)
@@ -256,7 +256,9 @@ def prediction(fixture, active_gs):
         else:
             put(336, *before)
         number, option = call['nr'] & 0xffffffff, call['rdi'] & 0xffffffff
-        handled = number == 158 and option in (SET_FS, SET_GS)
+        is_set = number == 158 and option in (SET_FS, SET_GS)
+        is_get = number == 158 and option in (GET_FS, GET_GS)
+        handled = is_set or is_get
         rip = program['symbols']['user_return']
         regs = dict(raw.SEEDS, rax=call['nr'], rdi=call['rdi'], rsi=call['rsi'],
                     rdx=call['rdx'], r10=call['r10'], rcx=rip, r11=0x202, rsp=support.USER_RSP)
@@ -265,7 +267,7 @@ def prediction(fixture, active_gs):
         saved = words(*(regs[name] for name in raw.SAVED_ORDER))
         user = bytearray(bytes([call['fill']]) * 4096)
         user[32:40], user[64:72] = b'alpha\0\0\0', b'beta\0\0\0\0'
-        if handled:
+        if is_set:
             selected = 0 if option == SET_FS else 1
             value = call['rsi']
             put(64, call['rdi'], value)
@@ -300,12 +302,26 @@ def prediction(fixture, active_gs):
                 hardware = after
                 result = 0
             put(920, result)
+        elif is_get:
+            selected = 0 if option == GET_FS else 1
+            address = call['rsi']
+            offset = address - support.DATA
+            assert 0 <= offset <= len(initial_data) - 8
+            retained_owner = bytes(root[272:928])
+            put(64, call['rdi'], address)
+            put(112, 1, option, 3 + selected, 0, call['rdi'], address,
+                *before, *before, address, before[selected], 8, 0, 0, 1)
+            initial_data[offset:offset + 8] = words(before[selected])
+            arena = arena[:96] + words(before[selected]) + arena[104:]
+            assert root[272:928] == retained_owner
+            copied_gets += 1
+            result = 0
         else:
             delegated += 1
             result, packet, arena, canonical = support.unified.model_result(
                 model, saved + host.namespace(), bytes(user) + arena[4096:], canonical)
             user = bytearray(arena[:4096])
-            assert host.signed(result) == (-38 if number == 158 else -9), (index, number, result)
+            assert number == 72 and host.signed(result) == -9, (index, number, result)
         observation = [hardware[2], hardware[3], 0, 0]
         for bit, selected in ((READ_FS, 0), (READ_GS, 1)):
             if action & bit:
@@ -322,6 +338,7 @@ def prediction(fixture, active_gs):
             user_registers=registers, bridge_called=not handled,
             tls_observation=words(*observation), before_tls=before,
             after_tls=list(hardware), tls_generation=generation,
+            initial_user_data=bytes(initial_data),
             tls_root_sha256=sha(bytes(root))))
     assert len(rows) == CALLS and rows[-1]['bridge_called']
     assert root[928:] == bytes(96)
@@ -329,7 +346,7 @@ def prediction(fixture, active_gs):
     assert generation == successful
     return dict(calls=rows, root=bytes(root), hardware=hardware,
                 successful_sets=successful, invalid_sets=denied,
-                delegated=delegated, generation=generation,
+                delegated=delegated, successful_gets=copied_gets, generation=generation,
                 segment_reads=sum(bool(row['tls_actions'] & bit)
                                   for row in program['plan'] for bit in (READ_FS, READ_GS)))
 
@@ -337,6 +354,8 @@ def prediction(fixture, active_gs):
 def extend_expected_data(data, rows, fixture):
     assert len(data) == support.DATA_BYTES and len(rows) == CALLS
     assert fixture['program']['tls_record_bytes'] == OBSERVATION_BYTES
+    assert len(rows[-1]['initial_user_data']) == 256
+    data[:256] = rows[-1]['initial_user_data']
     for row in rows:
         at = OBSERVATIONS + row['index'] * OBSERVATION_BYTES
         assert data[at:at + OBSERVATION_BYTES] == bytes(OBSERVATION_BYTES)
@@ -383,6 +402,26 @@ def run_case(output, case, args, built, frozen):
             calls_reference=lambda supplied: prediction(supplied, symbols['gs_descriptor'])['calls'],
             data_extension=extend_expected_data, expected_user_gs=expected['hardware'][3])
         memory = Path(machine['dumps']['kernel-memory']['file']['path']).read_bytes()
+        def get(name, size):
+            offset = symbols[name] - symbols['__kernel_start']
+            return memory[offset:offset + size]
+        low = Path(machine['dumps']['low-memory']['file']['path']).read_bytes()
+        extra = Path(machine['dumps']['extra-metadata']['file']['path']).read_bytes()
+        loader = support.pmm_observer.parse_handoff(low, extra, get('boot_request', 32), get('boot_work', 16384), True)
+        initial, claimed = support.pmm_observer.expected_user_memory(loader, symbols)
+        import disk_init_usercopy_runtime_support as copy_reference
+        independent_memory = copy_reference.Memory(initial, claimed, fixture['program'])
+        get_calls = [row for row in fixture['program']['plan'] if (row['nr'] & 0xffffffff) == 158
+                     and (row['rdi'] & 0xffffffff) in (GET_FS, GET_GS)]
+        assert len(get_calls) == expected['successful_gets'] == 2
+        address = get_calls[-1]['rsi']
+        amount, last_plan, _ = independent_memory.copy_plan(1, address, 8)
+        assert amount == 8
+        work = get('system_context', 81920)
+        support.compare(work[79448:79512], words(int.from_bytes(b'HKUCQ001', 'little'), 1, 1, address, 8, 0, 0, 0),
+                        'last complete GET planner request')
+        support.compare(work[79512:79704], last_plan, 'last independently derived GET user page plan')
+        support.compare(work[79312:79448], bytes(136), 'GET preserves original private VFS request')
         at = symbols['tls_context'] - symbols['__kernel_start']
         assert 0 <= at and at + 1024 <= len(memory)
         support.compare(memory[at:at + 1024], expected['root'], 'complete independently predicted TLS root')
@@ -399,6 +438,7 @@ def run_case(output, case, args, built, frozen):
             tls=dict(complete_root_bytes_compared=1024, root_sha256=sha(expected['root']),
                      final_cpu=sampled, generation=expected['generation'],
                      successful_sets=expected['successful_sets'], invalid_sets=expected['invalid_sets'],
+                     successful_gets=expected['successful_gets'], complete_get_plan_bytes_compared=256,
                      delegated_syscalls=expected['delegated'], actual_segment_reads=expected['segment_reads'],
                      user_selector_changes=4, record_bytes_compared=CALLS * OBSERVATION_BYTES,
                      full_return_register_bytes_compared=CALLS * 160,
@@ -424,17 +464,17 @@ def main():
             setattr(args, name, value.resolve())
     built = support.runtime.verify_runtime(args.runtime_report)
     assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
-    assert built['native_linked_object_count'] == built['native']['linked_object_count'] == 103
+    assert built['native_linked_object_count'] == built['native']['linked_object_count'] == 104
     assert built['tls_set_syscall_number'] == 158
     assert built['tls_set_options'] == [SET_GS, SET_FS]
-    assert built['tls_get_options_not_integrated'] == [GET_FS, GET_GS]
+    assert built['tls_get_options'] == [GET_FS, GET_GS] and built['tls_get_syscall_owned_by_hia'] is True
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
-    report = dict(schema='heptakernel.disk-init-tls-set-runtime.v1', status='FAIL',
+    report = dict(schema='heptakernel.disk-init-tls-set-runtime.v2', status='FAIL',
         output=str(output), runtime_report=support.identity(args.runtime_report),
         runtime_image=built['executable']['image'], runtime_qualified=False,
         full_linux_acceptance='HOLD', results=[], one_runtime_image_for_all_cases=True,
-        complete_linux_arch_prctl=False, GET_copyout_qualified=False,
+        complete_linux_arch_prctl=False, GET_copyout_qualified=False, GET_copyout_observed=True,
         single_bsp_single_initial_task=True, SMP_NMI_SMI_MCE_qualified=False,
         runtime_result_oracle=False, syscall_call_limit=False,
         independent_programs_after_runtime_freeze=True)
@@ -478,9 +518,11 @@ def main():
             completed_returns=sum(row['observations']['completed_returns'] for row in report['results']),
             successful_sets=sum(row['tls']['successful_sets'] for row in report['results']),
             invalid_sets=sum(row['tls']['invalid_sets'] for row in report['results']),
+            successful_gets=sum(row['tls']['successful_gets'] for row in report['results']),
             actual_segment_reads=sum(row['tls']['actual_segment_reads'] for row in report['results']),
             all_sources_tools_runtime_and_disks_reread=True, artifact_manifest=artifact_manifest(output))
         assert report['actual_syscalls'] == report['completed_returns'] == 6 * CALLS
+        assert report['successful_gets'] == 12
         baseline.verify_inputs(report)
     except BaseException as error:
         report['error'] = repr(error)

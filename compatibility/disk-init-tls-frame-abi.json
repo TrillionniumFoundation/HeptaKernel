@@ -11,12 +11,20 @@
   ],
   "control_returns": {
     "all_other_full_u64_values_require_fail_stop": true,
+    "copyout_must_admit_complete_eight_bytes": true,
+    "copyout_root_bytes_by_control": {
+      "2": 122880,
+      "3": 8192
+    },
+    "get_legacy": 3,
+    "get_owned": 2,
     "handled": 0,
+    "legacy_bytes": 8192,
+    "legacy_start": 6291456,
+    "route_classifies_start_only": true,
     "unhandled": 1,
     "unhandled_includes": [
       "non-158",
-      "GET_FS",
-      "GET_GS",
       "unsupported_arch_prctl_option"
     ]
   },
@@ -72,7 +80,9 @@
     "All roots are exclusive resident allocations; raw160 excludes its parent callback return address and saved-register frame.",
     "IF and DF are clear. Any asynchronous intervention preserves the tuple and GS-domain invariants or takes a terminal path.",
     "No authority follows from passing invented bytes or an expected scalar as an observed value.",
-    "Every nonzero authorize status and every frame control other than0/1 reaches the original nonreturning fatal path."
+    "Every nonzero authorize status and every frame control other than0/1/2/3 reaches the original nonreturning fatal path.",
+    "Control2 binds the original122880-byte VM work root; control3 binds exactly the existing0x600000..0x602000 user window.",
+    "Both GET continuations validate and consume their matching one-use token, validate all160 plan bytes, and admit the complete8-byte destination before any user write."
   ],
   "graph": {
     "abi_records": 22,
@@ -177,8 +187,8 @@
     "publish_one_call_token",
     "consume_token",
     "low32_syscall_and_option",
-    "original_SET_coordinator",
-    "healthy_current_owner_after_result",
+    "SET_original_coordinator_or_GET_original_plan_and_one_use_route",
+    "SET_healthy_current_owner_after_result",
     "full_u64_raw_RAX_publication"
   ],
   "original_set_source": {
@@ -250,14 +260,22 @@
   "raw_frame_bytes": 160,
   "raw_frame_offsets": {
     "desired": 80,
+    "get_destination": 80,
     "option": 72,
     "result": 112,
     "syscall_number": 112
   },
   "root_bytes": 1024,
   "rules": {
+    "GET_copyout_requires_separate_bound_owner": true,
+    "GET_no_hardware_SET": true,
+    "GET_owner_all_320_bytes_unchanged": true,
+    "GET_plan_uses_current_authorized_snapshot": true,
+    "GET_retains_raw_frame_and_SET_evidence": true,
+    "GET_uses_existing_planner_import_site": true,
     "entire_original_SET_functions_retained": true,
     "generation_not_reset_or_wrapped": true,
+    "internal_status_2_or_3_cannot_escape_as_GET_route": true,
     "no_new_privileged_import": true,
     "no_owner_reset": true,
     "original_privileged_import_allowlist_unchanged": true,
@@ -268,7 +286,9 @@
   },
   "schema": "heptakernel.disk-init-tls-frame-abi.v1",
   "scope": {
+    "GET_FS_and_GET_GS_plan_and_authorization": true,
     "GET_copyout": false,
+    "GET_copyout_is_separate_component": true,
     "NMI_SMI_MCE_or_SMP_qualified": false,
     "SET_FS_and_SET_GS": true,
     "actual_runtime_qualified": false,
@@ -294,14 +314,17 @@
     "version": 1
   },
   "source": "src/disk_init_tls_frame.hepta",
-  "source_bytes": 30616,
-  "source_sha256": "d8a46e3068f31bc047af2935a7eda19c46ef4fb0161ef768abd09bb3c6aec841",
+  "source_bytes": 32813,
+  "source_sha256": "140e75b81ccf4db60e063ea12f53616a1364d4513c0c1d3deeceeea74fb93344",
   "syscall_number_low_bits": 32,
   "token": {
     "authorized": 1,
     "available": 0,
     "bytes": 8,
     "consumed_before_syscall_dispatch": true,
+    "get_continuation_consumes_once": true,
+    "get_legacy": 3,
+    "get_owned": 2,
     "offset": 928,
     "reentry_or_replay_refused": true,
     "remaining_tail": [

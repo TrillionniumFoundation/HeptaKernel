@@ -143,7 +143,7 @@ jobs:
             --kernel-compiler-dir build/callback-observe-kernel-compiler \
             --disjoint-compiler-dir build/callback-observe-disjoint-compiler \
             --output build/callback-observe-tls-producers
-      - name: Build a fresh 103-object image and run the seven observer campaigns
+      - name: Build a fresh 104-object image and run the seven observer campaigns
         run: |
           test ! -e build/callback-observe-runtime
           test ! -L build/callback-observe-runtime
@@ -202,7 +202,7 @@ jobs:
           built = json.loads(runtime_path.read_bytes())
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
-          assert built['native_linked_object_count'] == native['linked_object_count'] == 103
+          assert built['native_linked_object_count'] == native['linked_object_count'] == 104
           assert native['tls_frame_existing_objects_unchanged'] == 97
           predecessor_receipt = native['preserved_boot_observe_runtime_report']
           assert identity(predecessor_receipt['path']) == predecessor_receipt
@@ -239,14 +239,15 @@ jobs:
               assert len(raw) == receipt['bytes'] and hashlib.sha256(raw).hexdigest() == receipt['sha256']
 
           syscall_controls, syscall_controls_receipt = passed_report('build/callback-observe-stack/report.json')
-          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v4'
+          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v5'
           assert syscall_controls['runtime_report'] == runtime_identity
-          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 134
+          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 179
           assert syscall_controls['preserved_rejection_controls'] == 80
           assert syscall_controls['preserved_pre_tls_rejection_controls'] == 93
           assert syscall_controls['stop_argument_alignment_restore_controls'] == 13
           assert syscall_controls['tls_argument_authority_dispatch_physical_and_native_controls'] == 41
-          assert syscall_controls['actual_tls_kind'] == syscall_controls['expected_tls_kind'] == 'hia-tls-set-frame-v1'
+          assert syscall_controls['get_dispatch_work_guard_and_shared_graph_controls'] == 45
+          assert syscall_controls['actual_tls_kind'] == syscall_controls['expected_tls_kind'] == 'hia-tls-get-frame-v1'
           assert syscall_controls['actual_finish_kind'] == syscall_controls['expected_finish_kind'] == 'hia-callback-finish-v1'
           assert syscall_controls['expected_stop_kind'] == syscall_controls['fatal_path_kind'] == 'hia-stop-start-v1'
           assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
@@ -254,12 +255,12 @@ jobs:
           assert identity(syscall_controls['proof']['path']) == syscall_controls['proof']
           syscall_proof = json.loads(Path(syscall_controls['proof']['path']).read_bytes())
           assert syscall_proof == built['syscall_exit_stack_proof']
-          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v4'
+          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v5'
           assert syscall_proof['status'] == 'PASS'
-          assert syscall_proof['actual_tls_kind'] == syscall_proof['expected_tls_kind'] == 'hia-tls-set-frame-v1'
+          assert syscall_proof['actual_tls_kind'] == syscall_proof['expected_tls_kind'] == 'hia-tls-get-frame-v1'
           assert syscall_proof['actual_finish_kind'] == syscall_proof['expected_finish_kind'] == 'hia-callback-finish-v1'
           tls_graph = syscall_proof['tls_graph']
-          assert tls_graph['native_regions'] == 6 and tls_graph['object_paths'] == native['object_paths'][97:]
+          assert tls_graph['native_regions'] == 6 and tls_graph['object_paths'] == native['object_paths'][97:103]
           assert tls_graph['cross_object_call_count'] == len(tls_graph['cross_object_calls']) == 9
           assert tls_graph['all_six_object_roles_reachable'] is tls_graph['exact_released_analyzer_unchanged'] is True
           assert set(tls_graph['exports']) == {'native_disk_init_tls_active_gs','native_disk_init_tls_authorize','native_disk_init_tls_frame'}
@@ -309,7 +310,7 @@ jobs:
           assert observer_transport['expected_rsp_derived_before_callback_call'] is True
           assert observer_binding['runtime_report'] == runtime_identity
           assert observer_binding['native_object_count'] == 90
-          assert observer_binding['current_native_object_count'] == 103
+          assert observer_binding['current_native_object_count'] == 104
           assert observer_binding['preserved_predecessor_objects'] == 89
           assert observer_binding['rejected_controls'] == len(observer_binding['controls']) == 44
           assert observer_binding['native_executions'] == observer_binding['guest_executions'] == 0
@@ -365,7 +366,7 @@ jobs:
               workflow_run_id=os.environ['GITHUB_RUN_ID'], workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
               workflow=identity('.github/workflows/native-disk-init-callback-observe.yml'),
               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
-              native_object_count=103, preserved_predecessor_objects=97,
+              native_object_count=104, preserved_predecessor_objects=97,
               callback_observation_layer_native_objects=90, preserved_observer_predecessor_objects=89,
               preserved_boot_observe_runtime_report=predecessor_receipt,
               exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
@@ -386,7 +387,7 @@ jobs:
                   'normal_host_returns','payload_bytes_compared','guard_bytes_compared',
                   'frame_bridge_calls','guest_executions')},
               binding_rejection_controls=observer_binding['rejected_controls'],
-              syscall_stack_rejection_controls=134, preserved_pre_tls_stack_rejection_controls=93,
+              syscall_stack_rejection_controls=179, preserved_pre_tls_stack_rejection_controls=93,
               actual_tls_kind=syscall_proof['actual_tls_kind'], tls_stack_graph=tls_graph,
               actual_exit_kind=syscall_proof['actual_exit_kind'],
               actual_callback_kind=syscall_proof['actual_callback_kind'],

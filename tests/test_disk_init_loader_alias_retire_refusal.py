@@ -68,7 +68,7 @@ def bind_variant(original,linked,physical,case):
     """Bind changed provider arguments while retaining ordinary HIA publications."""
     symbols=physical['symbols'];segments=[];observations=[]
     assert linked['sealed_inputs']['object_sha256']==original['native']['object_sha256']
-    assert linked['sealed_inputs']['objects']==len(original['native']['object_paths'])==103
+    assert linked['sealed_inputs']['objects']==len(original['native']['object_paths'])==104
     assert symbols['loader_alias_retire_count_site']==symbols['elf_pages_guard_return']
     def publication(prefix,event):
         name=prefix+('_count' if event==0 else '_status')+'_observe'

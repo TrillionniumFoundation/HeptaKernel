@@ -9,7 +9,7 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Native runtime verification requires Python assertions; disable -O and PYTHONOPTIMIZE')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
-import disk_init_tls_frame_runtime_build_support as native
+import disk_init_tls_get_runtime_build_support as native
 import check_disk_init_boot_stack as boot_stack
 import check_disk_init_fault_stack as fault_stack
 import check_disk_init_syscall_exit_stack as syscall_exit_stack
@@ -46,6 +46,8 @@ for stage in ('descriptor_count','descriptor_status','memory_rsp','loader_alias_
     CALLS[stage+'_observe']=native.EXPORTS['boot_observe']
 for stage in ('tls_active_gs','tls_authorize','tls_frame'):
     CALLS[stage]=native.EXPORTS[stage]
+for stage in ('tls_get_legacy','tls_get_owned'):
+    CALLS[stage]=native.EXPORTS['tls_get_copyout']
 CALLS['import']='ext2_vfs_import'
 RESERVATIONS=(('kernel-image',None,None),('dma',0x5df000,0x5ea000),('device-context',0x5ef000,0x5f1000),('snapshot',0x7ff000,0xc01000))
 def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
@@ -61,7 +63,7 @@ def check_assembly_disassembly(dis,observer):
     assert not re.search(r'\bint\s+\$0x80|\bout\s+[^\n]*\$0xf4',dis)
     assert not re.search(r'\bout\w*\s+[^\n]*\$0x(?:21|a1|e9)\b',dis)
 
-def runtime_source_paths():return set(boot_stack.source_paths())|set(fault_stack.source_paths())|set(syscall_exit_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_runtime_disassembly.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_context_start_runtime_binding.py',ROOT/'tests/test_disk_init_pages_start_runtime_binding.py',ROOT/'tests/test_disk_init_anon_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_start_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_transport.py',ROOT/'tests/test_disk_init_exit_publish_runtime_binding.py',ROOT/'tests/test_disk_init_exit_publish_transport.py',ROOT/'tests/test_disk_init_callback_observe_runtime_binding.py',ROOT/'tests/test_disk_init_callback_observe_transport.py',ROOT/'tests/test_disk_init_callback_finish_runtime_binding.py',ROOT/'tests/test_disk_init_storage_prepare_runtime_binding.py',ROOT/'tests/test_disk_init_boot_progress_runtime_binding.py',ROOT/'tests/test_disk_init_stop_start_runtime_binding.py',ROOT/'tests/test_disk_init_activation_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_activate_runtime_binding.py',ROOT/'tests/test_disk_init_boot_observe_runtime_binding.py',ROOT/'tests/test_disk_init_tls_frame_runtime_binding.py',ROOT/'tests/test_disk_init_tls_accept_user_snapshot.py',ROOT/'tests/test_disk_init_tls_set_runtime.py',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
+def runtime_source_paths():return set(boot_stack.source_paths())|set(fault_stack.source_paths())|set(syscall_exit_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_runtime_disassembly.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_context_start_runtime_binding.py',ROOT/'tests/test_disk_init_pages_start_runtime_binding.py',ROOT/'tests/test_disk_init_anon_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_start_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_transport.py',ROOT/'tests/test_disk_init_exit_publish_runtime_binding.py',ROOT/'tests/test_disk_init_exit_publish_transport.py',ROOT/'tests/test_disk_init_callback_observe_runtime_binding.py',ROOT/'tests/test_disk_init_callback_observe_transport.py',ROOT/'tests/test_disk_init_callback_finish_runtime_binding.py',ROOT/'tests/test_disk_init_storage_prepare_runtime_binding.py',ROOT/'tests/test_disk_init_boot_progress_runtime_binding.py',ROOT/'tests/test_disk_init_stop_start_runtime_binding.py',ROOT/'tests/test_disk_init_activation_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_activate_runtime_binding.py',ROOT/'tests/test_disk_init_boot_observe_runtime_binding.py',ROOT/'tests/test_disk_init_tls_frame_runtime_binding.py',ROOT/'tests/test_disk_init_tls_accept_user_snapshot.py',ROOT/'tests/test_disk_init_tls_set_runtime.py',ROOT/'tests/test_disk_init_tls_get_runtime.py',ROOT/'tests/disk_init_tls_get_runtime_support.py',ROOT/'tests/test_disk_init_tls_get_runtime_binding.py',ROOT/'tests/test_disk_init_tls_get_copyout.py',ROOT/'tests/fixtures/disk_init_tls_get_copyout_double.c',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
 def source_paths():return sorted(set(native.source_paths())|runtime_source_paths())
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('exec_fetch_context',512,'mutable'),
  ('startup',152,'mutable'),('system_context',122880,'system-context'),('pml4',24576,'page-tables'),
@@ -562,7 +564,20 @@ def tls_frame_physical_views(symbols,loads,resident_roots):
             view['address']+view['bytes']<=row['end']]
         assert rows==[expected]
         parents.append(expected)
+    copyout_views=[]
+    for name,size,kind,token in (('system_context',122880,'system-context',2),
+                               ('user_first',8192,'copy-window',3)):
+        work=dict(name=name,start=symbols[name],end=symbols[name]+size,bytes=size,kind=kind)
+        assert [row for row in resident_roots if row['name']==name]==[work]
+        assert work['end']<=base or end<=work['start']
+        assert all(work['end']<=symbols[stack+'_stack'] or symbols[stack+'_top']<=work['start']
+            for stack in ('boot','fault','syscall','irq'))
+        copyout_views.append(dict(work,one_shot_token=token))
+    assert symbols['user_second']==symbols['user_first']+4096
+    assert symbols['COPY_BASE']==0x600000
     return dict(views=views,root_bytes=1024,process_root_bytes=32,captured_frame_bytes=160,
+        get_copyout_work_roots=copyout_views,legacy_user_virtual_range=[0x600000,0x602000],
+        legacy_user_backing_bytes=8192,owned_work_bytes=122880,
         original_resident_parents=parents,all_original_resident_parents_bound=True,
         expected_active_gs=symbols['gs_descriptor'],actual_process_root=symbols['process_state'],
         user_frame_address_source='captured_frame',all_resident_views_disjoint=True,
@@ -1145,27 +1160,63 @@ def tls_frame_binding(linked,boot,symbols):
     assert len(frame_arguments)==24 and frame_site+len(frame_arguments)==frame_called
     assert frame_returned==frame_called+5
     frame_call=b'\xe8'+struct.pack('<i',s[native.EXPORTS['tls_frame']]-frame_returned)
-    finish_delta=s['callback_finish_arguments_site']-(frame_returned+5)
-    assert -128<=finish_delta<=127
-    dispatch=bytes.fromhex('48 85 c0 74')+struct.pack('<b',finish_delta)+bytes.fromhex('48 83 f8 01 0f 85')
-    dispatch+=struct.pack('<i',s['fatal_status']-(frame_returned+15))
-    assert len(dispatch)==15 and frame_returned+15==s['tls_frame_guard_return']==s['bridge_arguments_site']
-    parts=((s['tls_active_gs_call_site'],leaf_call),(site,arguments),(called,call),(returned,guard),
-        (frame_site,frame_arguments),(frame_called,frame_call),(frame_returned,dispatch))
+    def branch(at,target,short,near):
+        delta=target-(at+2)
+        if -128<=delta<=127:return short+struct.pack('<b',delta)
+        return near+struct.pack('<i',target-(at+len(near)+4))
+    dispatch=bytearray(bytes.fromhex('48 85 c0'))
+    dispatch.extend(branch(frame_returned+len(dispatch),s['callback_finish_arguments_site'],b'\x74',b'\x0f\x84'))
+    for code,target,short,near in (
+            (1,'bridge_arguments_site',b'\x74',b'\x0f\x84'),
+            (2,'tls_get_owned_arguments_site',b'\x74',b'\x0f\x84'),
+            (3,'fatal_status',b'\x75',b'\x0f\x85')):
+        dispatch.extend(bytes.fromhex('48 83 f8')+bytes([code]))
+        dispatch.extend(branch(frame_returned+len(dispatch),s[target],short,near))
+    assert frame_returned+len(dispatch)==s['tls_frame_guard_return']==s['tls_get_legacy_arguments_site']
+    parts=[(s['tls_active_gs_call_site'],leaf_call),(site,arguments),(called,call),(returned,guard),
+        (frame_site,frame_arguments),(frame_called,frame_call),(frame_returned,dispatch)]
+    copyout=[]
+    for mode,work,size,token,next_label in (
+            ('legacy','user_first',8192,3,'tls_get_owned_arguments_site'),
+            ('owned','system_context',122880,2,'bridge_arguments_site')):
+        prefix='tls_get_'+mode
+        get_site=s[prefix+'_arguments_site']
+        get_arguments=bytearray(bytes.fromhex('48 8b 3d')+struct.pack('<i',s['captured_frame']-(get_site+7)))
+        get_arguments.extend(b'\xbe'+struct.pack('<I',160))
+        get_arguments.extend(bytes.fromhex('48 8d 15')+struct.pack('<i',s['tls_context']-(get_site+len(get_arguments)+7)))
+        get_arguments.extend(b'\xb9'+struct.pack('<I',1024))
+        get_arguments.extend(bytes.fromhex('4c 8d 05')+struct.pack('<i',s[work]-(get_site+len(get_arguments)+7)))
+        get_arguments.extend(bytes.fromhex('41 b9')+struct.pack('<I',size))
+        get_called,get_returned=s[prefix+'_call_site'],s[prefix+'_call_return']
+        assert len(get_arguments)==37 and get_site+37==get_called and get_returned==get_called+5
+        get_call=b'\xe8'+struct.pack('<i',s[native.EXPORTS['tls_get_copyout']]-get_returned)
+        get_guard=bytearray(bytes.fromhex('48 85 c0'))
+        get_guard.extend(branch(get_returned+len(get_guard),s['fatal_status'],b'\x75',b'\x0f\x85'))
+        get_guard.extend(branch(get_returned+len(get_guard),s['callback_finish_arguments_site'],b'\xeb',b'\xe9'))
+        assert get_returned+len(get_guard)==s[prefix+'_guard_return']==s[next_label]
+        parts.extend(((get_site,get_arguments),(get_called,get_call),(get_returned,get_guard)))
+        copyout.append(dict(mode=mode,work_root=work,work_address=s[work],work_bytes=size,
+            token=token,root_bytes=[160,1024,size],machine_words=6,
+            argument_bytes_hex=get_arguments.hex(),call_bytes_hex=get_call.hex(),
+            guard_bytes_hex=get_guard.hex(),full_u64_result=True,handled_result=0,
+            next_export=native.EXPORTS['callback_finish'],extra_stack_saves=0))
     names=('callback_observe_guard_return','tls_active_gs_call_site','tls_active_gs_call_return',
         'tls_authorize_arguments_site','tls_authorize_call_site','tls_authorize_call_return',
         'tls_authorize_guard_return','tls_frame_arguments_site','tls_frame_call_site',
         'tls_frame_call_return','tls_frame_guard_return','bridge_arguments_site',
         'callback_finish_arguments_site','fatal_status','tls_context','tls_context_end',
         'process_state','captured_frame','gs_descriptor',native.EXPORTS['tls_active_gs'],
-        native.EXPORTS['tls_authorize'],native.EXPORTS['tls_frame'])
+        native.EXPORTS['tls_authorize'],native.EXPORTS['tls_frame'],native.EXPORTS['tls_get_copyout'],
+        'user_first','user_second','system_context')
+    names+=tuple('tls_get_'+mode+suffix for mode in ('legacy','owned') for suffix in
+        ('_arguments_site','_call_site','_call_return','_guard_return'))
     for path in (linked,boot):
         parsed=elf(Path(path).read_bytes())
         assert all(parsed['symbols'][name]['value']==s[name] for name in names)
         for address,wanted in parts:
             assert native.disk.block.section_bytes_at(parsed,address,len(wanted))==wanted
-    return dict(kind='hia-tls-set-frame-v1',native_exports=[native.EXPORTS[k] for k in
-        ('tls_active_gs','tls_authorize','tls_frame')],root_bytes=[1024,32,160],
+    return dict(kind='hia-tls-get-frame-v1',native_exports=[native.EXPORTS[k] for k in
+        ('tls_active_gs','tls_authorize','tls_frame','tls_get_copyout')],root_bytes=[1024,32,160],
         sample_call_bytes_hex=leaf_call.hex(),authorize_argument_bytes_hex=arguments.hex(),
         authorize_call_bytes_hex=call.hex(),authorize_guard_bytes_hex=guard.hex(),
         frame_argument_bytes_hex=frame_arguments.hex(),frame_call_bytes_hex=frame_call.hex(),
@@ -1173,7 +1224,10 @@ def tls_frame_binding(linked,boot,symbols):
         sampled_active_gs_bits=64,sampled_active_gs_passed_in_r8=True,
         expected_gs_from_original_descriptor=True,process_from_original_lifecycle_root=True,
         same_tls_root_for_authorize_and_frame=True,full_u64_control_result=True,
-        handled_status=0,delegate_status=1,other_control_results_fail_stop=True,
+        handled_status=0,delegate_status=1,owned_get_status=2,legacy_get_status=3,
+        control_domain=[0,1,2,3],other_control_results_fail_stop=True,
+        get_copyout_transports=copyout,get_copyout_machine_words=6,
+        same_tls_root_for_get_copyout=True,get_mode_bound_to_exact_work_root=True,
         handled_next_export=native.EXPORTS['callback_finish'],
         delegated_next_export=native.EXPORTS['bridge'],extra_stack_saves=0,
         syscall_stack_proof_required=True,ordinary_user_return_qualified=False,
@@ -2130,12 +2184,16 @@ def verify_runtime(report_or_path):
     native.verify_build(report['native'])
     assert report['resource_layout']==resource_layout.binding()
     assert report['tls_set_syscall_owned_by_hia'] is True and report['tls_set_syscall_number']==158
-    assert report['tls_set_options']==[4097,4098] and report['tls_get_options_not_integrated']==[4099,4100]
+    assert report['tls_set_options']==[4097,4098] and report['tls_get_options']==[4099,4100]
+    assert report['tls_get_syscall_owned_by_hia'] is True
+    assert report['tls_get_copyout_bytes']==8 and report['tls_get_one_shot_mode_required'] is True
+    assert report['tls_get_legacy_window']==[0x600000,0x602000]
+    assert report['tls_get_complete_range_admission_before_write'] is True
     assert report['tls_context_bytes']==1024 and report['tls_active_gs_sample_owned_by_hia'] is True
     assert report['tls_user_snapshot_acceptance_owned_by_hia'] is True
     assert report['tls_task_authority_from_actual_callback'] is True and report['tls_whole_linux_semantics_qualified'] is False
     assert report['native']['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
-    assert report['native_linked_object_count']==report['native']['linked_object_count']==103
+    assert report['native_linked_object_count']==report['native']['linked_object_count']==104
     assert report['closed_ordinary_graphs']==report['native']['ordinary_graph_sizes'], \
         'ordinary closed-graph inventory differs from verified native closures'
     assert report['init_fetch_and_elf_preparation_coordination_owned_by_hia'] is True and report['assembly_direct_fetch_prepare_calls']==0
@@ -2265,7 +2323,7 @@ def verify_runtime(report_or_path):
     assert fault_stack.prove(report['executable'],report['physical_binding'],
         expected_capture_kind='hia-fault-publish-v1',expected_stop_kind='hia-stop-start-v1')==report['fault_stack_proof']
     assert syscall_exit_stack.prove(report['executable'],report['physical_binding'],
-        expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1',expected_finish_kind='hia-callback-finish-v1',expected_stop_kind='hia-stop-start-v1',expected_tls_kind='hia-tls-set-frame-v1')==report['syscall_exit_stack_proof']
+        expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1',expected_finish_kind='hia-callback-finish-v1',expected_stop_kind='hia-stop-start-v1',expected_tls_kind='hia-tls-get-frame-v1')==report['syscall_exit_stack_proof']
     if 'artifact_manifest' in report:
         manifest=Path(report['artifact_manifest']['path']);raw=manifest.read_bytes()
         assert sha(raw)==report['artifact_manifest']['sha256']
@@ -2320,9 +2378,11 @@ def build(output,args):
       user_memory_claim_owned_by_hia=True,static_user_stack_backing=False,static_user_code_or_data_backings=False,
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=103,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=104,
       tls_set_syscall_owned_by_hia=True,tls_set_syscall_number=158,tls_set_options=[4097,4098],
-      tls_get_options_not_integrated=[4099,4100],tls_context_bytes=1024,
+      tls_get_options=[4099,4100],tls_context_bytes=1024,tls_get_syscall_owned_by_hia=True,
+      tls_get_copyout_bytes=8,tls_get_one_shot_mode_required=True,
+      tls_get_legacy_window=[0x600000,0x602000],tls_get_complete_range_admission_before_write=True,
       tls_active_gs_sample_owned_by_hia=True,tls_user_snapshot_acceptance_owned_by_hia=True,
       tls_task_authority_from_actual_callback=True,tls_whole_linux_semantics_qualified=False,
       owned_usercopy_syscalls=[0,1,2,4,5,6,16,17,18,19,20,257,262,295,296,327,328],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
@@ -2394,7 +2454,7 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==103 and len(calls)==39
+        assert len(built['object_paths'])==104 and len(calls)==41
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,closed_ordinary_graphs=list(built['ordinary_graph_sizes']),
                       executable=linked,physical_binding=physical,native_call_binding=calls,
@@ -2430,7 +2490,7 @@ def build(output,args):
                       native_anon_start_binding=anon_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       boot_stack_proof=boot_stack.prove(linked,physical['symbols'],expected_stop_kind='hia-stop-start-v1'),
                       fault_stack_proof=fault_stack.prove(linked,physical,expected_capture_kind='hia-fault-publish-v1',expected_stop_kind='hia-stop-start-v1'),
-                      syscall_exit_stack_proof=syscall_exit_stack.prove(linked,physical,expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1',expected_finish_kind='hia-callback-finish-v1',expected_stop_kind='hia-stop-start-v1',expected_tls_kind='hia-tls-set-frame-v1'),
+                      syscall_exit_stack_proof=syscall_exit_stack.prove(linked,physical,expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1',expected_finish_kind='hia-callback-finish-v1',expected_stop_kind='hia-stop-start-v1',expected_tls_kind='hia-tls-get-frame-v1'),
                       assembly_commands=commands,image_frozen_monotonic_ns=time.monotonic_ns())
         verify_runtime(report)
         report.update(status='BUILT',all_sources_and_tools_reread=True,artifact_manifest=artifact_manifest(output))

@@ -195,11 +195,12 @@ def select_inventory(built,bootcall_inventory=None):
     authored=metadata_inventory(built)
     if bootcall_inventory is None:return authored
     kind=bootcall_inventory['kind']
-    assert kind in (bootcall_support.PAGING_KIND,bootcall_support.BOOT_OBSERVE_KIND,bootcall_support.TLS_FRAME_KIND)
+    assert kind in (bootcall_support.PAGING_KIND,bootcall_support.BOOT_OBSERVE_KIND,bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND)
     keys={'kind','object_paths','object_sha256','callers'}
-    if kind==bootcall_support.TLS_FRAME_KIND:keys.add('tls_frame')
+    if kind in (bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND):keys.add('tls_frame')
+    if kind==bootcall_support.TLS_GET_KIND:keys.add('tls_get_copyout')
     assert set(bootcall_inventory)==keys
-    count={bootcall_support.PAGING_KIND:96,bootcall_support.BOOT_OBSERVE_KIND:97,bootcall_support.TLS_FRAME_KIND:103}[kind]
+    count={bootcall_support.PAGING_KIND:96,bootcall_support.BOOT_OBSERVE_KIND:97,bootcall_support.TLS_FRAME_KIND:103,bootcall_support.TLS_GET_KIND:104}[kind]
     assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==count
     assert bootcall_inventory['object_paths'][:95]==authored['object_paths']
     assert bootcall_inventory['object_sha256'][:95]==authored['object_sha256']

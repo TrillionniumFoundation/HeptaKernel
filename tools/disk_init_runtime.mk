@@ -8,6 +8,9 @@ HEPTA_TLSCALL_COMPILER_DIR ?= .toolchain/tlscall-release
 DISK_INIT_TLS_USER_SNAPSHOT_TEST_OUTPUT ?= build/disk-init-tls-user-snapshot-host
 DISK_INIT_TLS_FRAME_BINDING_TEST_OUTPUT ?= build/disk-init-tls-frame-binding
 DISK_INIT_TLS_SET_RUNTIME_TEST_OUTPUT ?= build/disk-init-tls-set-runtime
+DISK_INIT_TLS_GET_COPYOUT_TEST_OUTPUT ?= build/disk-init-tls-get-copyout-host
+DISK_INIT_TLS_GET_BINDING_TEST_OUTPUT ?= build/disk-init-tls-get-binding
+DISK_INIT_TLS_GET_RUNTIME_TEST_OUTPUT ?= build/disk-init-tls-get-runtime
 DISK_INIT_RUNTIME_OUTPUT ?= build/disk-init-runtime
 DISK_INIT_RUNTIME_TEST_OUTPUT ?= build/disk-init-runtime-guest
 DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
@@ -228,7 +231,7 @@ test-disk-init-syscall-exit-stack: disk-init-runtime
 	  --exit-kind hia-exit-publish-v1 \
 	  --callback-kind hia-callback-observe-v1 \
 	  --finish-kind hia-callback-finish-v1 \
-	  --tls-kind hia-tls-set-frame-v1 \
+	  --tls-kind hia-tls-get-frame-v1 \
 	  --stop-kind hia-stop-start-v1 \
 	  --output "$(DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT)"
 
@@ -803,3 +806,21 @@ test-native-disk-init-tls-user-snapshot: disk-init-runtime
 	$(PYTHON) -I -S -B tests/test_disk_init_tls_accept_user_snapshot.py \
 	  --native-report $(call disk_init_component_report,tls_provider_reports.owner) \
 	  --output "$(DISK_INIT_TLS_USER_SNAPSHOT_TEST_OUTPUT)"
+
+
+.PHONY: test-native-disk-init-tls-get-copyout test-disk-init-tls-get-binding test-disk-init-tls-get-runtime
+test-native-disk-init-tls-get-copyout: disk-init-runtime
+	$(PYTHON) -I -S -B tests/test_disk_init_tls_get_copyout.py \
+	  --native-report $(call disk_init_component_report,tls_get_copyout_report) \
+	  --output "$(DISK_INIT_TLS_GET_COPYOUT_TEST_OUTPUT)"
+
+test-disk-init-tls-get-binding: disk-init-runtime
+	$(PYTHON) -I -S -B tests/test_disk_init_tls_get_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_TLS_GET_BINDING_TEST_OUTPUT)"
+
+test-disk-init-tls-get-runtime: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_tls_get_runtime.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_TLS_GET_RUNTIME_TEST_OUTPUT)"

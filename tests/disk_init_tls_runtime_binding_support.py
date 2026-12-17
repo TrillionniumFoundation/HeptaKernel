@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind the explicit 103-object TLS runtime without broadening a native gate.
+"""Bind the explicit 103-object SET and 104-object GET TLS runtime inventories.
 
 Every original object, complete text, permitted rel32 and complete metadata
 section is bound. The five-object TLS gate, source/compiler custody, physical
@@ -20,9 +20,19 @@ import author_disk_init_tls_frame as author
 import kernel_buffer_contract as snapshot_contract
 import kernel_tls_contract as set_contract
 import tlscall_contract as caller_contract
+import userviews_contract as user_contract
+import disk_init_usercopy_frame_build_support as original_user_frame
 from hia_link_scalar_support import elf as object_elf
 from virtio_blk_legacy_support import elf as image_elf
 TLS_FRAME_KIND='disk-init-stop-activation-paging-boot-observe-tls-set-v1'
+TLS_GET_KIND='disk-init-stop-activation-paging-boot-observe-tls-get-v1'
+GET_EXPORT='native_disk_init_tls_get_copyout'
+GET_IMPORTS={
+ 'native_disk_init_arch_prctl_validate':([6,6,6],1,10,1),
+ 'native_disk_init_usercopy_plan':([6,6,7],1,14,1),
+ 'native_disk_init_usercopy':([6,6,7],1,30,1)}
+GET_EXPORTS={GET_EXPORT:([7,7,7],1,30,0)}
+GET_ROLES=('caller','arch_plan','usercopy_plan','ownership','transfer')
 SCHEMA='heptakernel.disk-init-tls-runtime-inventory.v1'
 ROLES=('coordinator','owner','planner','snapshot','set','active_gs')
 ACTIVE_GS='native_disk_init_tls_active_gs'
@@ -44,7 +54,8 @@ def source_paths():
     return {Path(__file__).resolve(),Path(author.__file__).resolve(),
         Path(author.original.__file__).resolve(),author.ORIGINAL_SOURCE,author.SOURCE,author.ABI,
         Path(snapshot_contract.__file__).resolve(),Path(set_contract.__file__).resolve(),
-        Path(caller_contract.__file__).resolve(),ROOT/'tests/hia_link_scalar_support.py',
+        Path(caller_contract.__file__).resolve(),Path(user_contract.__file__).resolve(),
+        Path(original_user_frame.__file__).resolve(),ROOT/'tests/hia_link_scalar_support.py',
         ROOT/'tests/virtio_blk_legacy_support.py'}
 
 
@@ -178,18 +189,103 @@ def _bind_text(path,digest,original,final,definitions):
         exports={name:final['symbols'][name]['value'] for name in exports},relocations=relocations)
 
 
+def _get_contracts(originals,raws,rows,metadata,part):
+    """Bind two exact User-view callers and the complete GET provider closure."""
+    assert part['schema']=='heptakernel.disk-init-tls-get-copyout-native.v1'
+    assert part['status']=='COMPILED' and set(part['objects'])==set(GET_ROLES)
+    caller=part['native']
+    assert caller['path']==rows[103]['path'] and caller['object_sha256']==rows[103]['object_sha256']
+    new=user_contract.inspect_object(raws[103],imports=GET_IMPORTS,exports=GET_EXPORTS)
+    old=user_contract.inspect_object(raws[75],imports=original_user_frame.IMPORTS,exports=original_user_frame.EXPORTS)
+    assert new==caller['contract'] and len(new['records'])==4 and len(new['relocations'])==3
+    assert len(old['records'])==20 and len(old['relocations'])==35
+    assert new['text_bytes']==caller['text_bytes'] and new['text_sha256']==caller['text_sha256']
+    assert (user_contract.SECTION,user_contract.MAGIC,user_contract.CONTRACT)==('.hia.uabi',b'HIAUVW01',4)
+    members=metadata['.hia.uabi']['members']
+    assert [x['object_index'] for x in members]==[75,103]
+    assert [x['offset'] for x in members]==[0,6432]
+    assert [x['bytes'] for x in members]==[6432,1312] and metadata['.hia.uabi']['bytes']==7744
+    ledger={name:i for i,row in enumerate(rows) for name in row['exports']}
+    indices={'caller':103,'arch_plan':99,
+        'usercopy_plan':ledger['native_disk_init_usercopy_plan'],
+        'ownership':ledger['native_disk_init_anon_ownership'],'transfer':76}
+    assert ledger['native_disk_init_usercopy']==76
+    assert len(set(indices.values()))==5
+    assert indices['usercopy_plan']<75 and indices['ownership']<64
+    for role,index in indices.items():
+        actual=part['objects'][role]
+        assert _identity(actual['path'])==actual
+        assert actual['bytes']==len(raws[index]) and actual['sha256']==sha(raws[index])
+        assert Path(actual['path']).read_bytes()==raws[index]
+    ordinary={
+        'arch_plan':_ordinary(raws[99],imports={},exports=PLANNER_SIGNATURES),
+        'usercopy_plan':_ordinary(raws[indices['usercopy_plan']],
+            imports={'native_disk_init_anon_ownership':([6,6,6],1,10,1)},
+            exports={'native_disk_init_usercopy_plan':([6,6,7],1,14,0)}),
+        'ownership':_ordinary(raws[indices['ownership']],imports={},
+            exports={'native_disk_init_anon_ownership':([6,6,6],1,10,0)}),
+    }
+    assert set(rows[76]['exports'])=={'native_disk_init_usercopy'} and not rows[76]['relocations']
+    assert not any(name.startswith('.hia.') for name in originals[76]['sections'])
+    imports={row['name']:row for row in new['records'] if row['kind']==1}
+    for role,name in (('arch_plan',VALIDATE),('usercopy_plan','native_disk_init_usercopy_plan')):
+        exported=[row for row in ordinary[role]['records'] if row['name']==name and row['kind']==2]
+        assert len(exported)==1
+        for key in ('parameters','result','effects','register_words'):
+            assert exported[0][key]==imports[name][key]
+    assert user_contract.TERMINALS['native_disk_init_usercopy']==GET_IMPORTS['native_disk_init_usercopy'][:3]
+    expected_targets={'caller':list(GET_IMPORTS),'arch_plan':[],
+        'usercopy_plan':['native_disk_init_anon_ownership'],'ownership':[],'transfer':[]}
+    calls=[]
+    for role,index in indices.items():
+        rels=rows[index]['relocations']
+        assert sorted(r['target'] for r in rels)==sorted(expected_targets[role])
+        for rel in rels:
+            target=ledger[rel['target']]
+            assert target in indices.values()
+            assert rel['address']==rows[target]['exports'][rel['target']]
+            calls.append(dict(caller_role=role,provider_object_index=target,**rel))
+    assert len(calls)==4
+    def caller_row(index,contract,offset):
+        row=rows[index]
+        return dict(base=row['text_base'],object_sha256=row['object_sha256'],bytes=row['text_bytes'],
+            linked_text_sha256=row['loaded_text_sha256'],only_declared_calls_relocated=True,
+            original_privilege_metadata_preserved=True,metadata_section='.hia.uabi',
+            metadata_offset=offset,metadata_bytes=32+320*len(contract['records']),
+            single_whole_section_observer_executed=False,explicit_two_caller_inventory=True)
+    return dict(schema='heptakernel.disk-init-tls-get-userviews-inventory.v1',
+        kind=TLS_GET_KIND,native_object_count=104,owner_object_indices=[75,103],
+        metadata_bytes=7744,metadata_offsets=[0,6432],metadata_member_bytes=[6432,1312],
+        caller_count=2,record_counts=[20,4],caller_external_call_counts=[35,3],
+        original_caller=caller_row(75,old,0),get_caller=caller_row(103,new,6432),
+        get_object_indices=indices,get_provider_bindings={role:rows[index] for role,index in indices.items()},
+        get_external_call_bindings=calls,get_external_call_count=4,get_caller_direct_import_count=3,
+        complete_section_ordered_raw_concatenation=True,unknown_tail_rejected=True,
+        caller_and_provider_complete_texts_bound=True,ordinary_signatures_exactly_bound=True,
+        kernel_usercopy_six_scalar_transport_preserved=True,kernel_usercopy_typed_metadata_invented=False,
+        original_single_whole_section_observer_executed=False,mixed_profile_native_gate_claimed=False,
+        component_source_and_provider_admission_separately_required=True,physical_authority_proved=False)
+
+
 def bind_inventory(final,inventory):
-    """Bind exactly the declared original97 prefix plus six named TLS objects."""
-    assert set(inventory)=={'kind','object_paths','object_sha256','callers','tls_frame'}
-    assert inventory['kind']==TLS_FRAME_KIND
+    """Bind strict103 SET or explicit104 GET; never infer permission from a tail."""
+    assert inventory['kind'] in (TLS_FRAME_KIND,TLS_GET_KIND)
+    is_get=inventory['kind']==TLS_GET_KIND
+    keys={'kind','object_paths','object_sha256','callers','tls_frame'}
+    if is_get:keys.add('tls_get_copyout')
+    assert set(inventory)==keys
+    count=104 if is_get else 103
     paths,digests,part=inventory['object_paths'],inventory['object_sha256'],inventory['tls_frame']
-    assert len(paths)==len(digests)==len(set(paths))==len(set(digests))==103
+    assert len(paths)==len(digests)==len(set(paths))==len(set(digests))==count
     assert part['schema']=='heptakernel.disk-init-tls-frame-native.v1' and part['status']=='COMPILED'
     assert part['object_roles']==list(ROLES) and set(part['objects'])==set(ROLES)
     assert part['mixed_graph_roles']==list(ROLES[:5]) and part['native_object_count']==6
     assert part['active_gs_leaf_outside_mixed_gate'] is True and part['tlscall_import_allowlist_unchanged'] is True
-    assert paths[97:]==[part['objects'][role]['path'] for role in ROLES]
-    assert digests[97:]==[part['objects'][role]['sha256'] for role in ROLES]
+    assert paths[97:103]==[part['objects'][role]['path'] for role in ROLES]
+    assert digests[97:103]==[part['objects'][role]['sha256'] for role in ROLES]
+    if is_get:
+        get=inventory['tls_get_copyout'];assert get['native']['path']==paths[103]
+        assert get['native']['object_sha256']==digests[103]
     assert len(inventory['callers'])==3
     assert [entry['row']['path'] for entry in inventory['callers']]==paths[93:96]
     if isinstance(final,(str,Path)):final=image_elf(Path(final).read_bytes())
@@ -215,7 +311,7 @@ def bind_inventory(final,inventory):
             member.append(dict(object_index=index,path=path,object_sha256=digest,
                 offset=len(prior),bytes=row['size'],sha256=sha(row['data'])))
             prior.extend(row['data'])
-        if index>=97:assert part['objects'][ROLES[index-97]]==_identity(path)
+        if 97<=index<103:assert part['objects'][ROLES[index-97]]==_identity(path)
         originals.append(original);raws.append(raw)
     assert {name for name,row in final['symbols'].items() if row['info']==18}==set(definitions)
     assert {name for name in final['sections'] if name.startswith('.hia.')}==set(metadata)
@@ -227,8 +323,11 @@ def bind_inventory(final,inventory):
         assert [row['object_index'] for row in members[section]]==indices
     assert [row['object_index'] for row in members['.hia.abi'] if row['object_index']>=97]==[98,99]
     role_sections=(['.hia.tcabi'],['.hia.abi'],['.hia.abi'],['.hia.kbuf'],['.hia.ktls'],[])
-    for original,expected in zip(originals[97:],role_sections,strict=True):
+    for original,expected in zip(originals[97:103],role_sections,strict=True):
         assert [name for name in original['sections'] if name.startswith('.hia.')]==expected
+    assert [row['object_index'] for row in members['.hia.uabi']]==([75,103] if is_get else [75])
+    if is_get:
+        assert [name for name in originals[103]['sections'] if name.startswith('.hia.')]==['.hia.uabi']
     metadata_rows={}
     for name,data in metadata.items():
         actual=final['sections'][name]
@@ -236,23 +335,24 @@ def bind_inventory(final,inventory):
         assert actual['size']==len(data) and actual['data']==data
         metadata_rows[name]=dict(bytes=len(data),sha256=sha(data),members=members[name],
             complete_ordered_raw_concatenation=True,unknown_tail_rejected=True)
-    typed,calls=_typed_contracts(raws[97:],part)
+    typed,calls=_typed_contracts(raws[97:103],part)
     rows=[_bind_text(path,digest,original,final,definitions)
         for path,digest,original in zip(paths,digests,originals,strict=True)]
     intervals=sorted((row['text_base'],row['text_base']+row['text_bytes']) for row in rows)
     assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
     expected_calls={role:{r['name']:r['calls'] for r in typed[role]['records'] if r['kind']==1}
         for role in ROLES[:5]}
-    for role,row in zip(ROLES,rows[97:],strict=True):
+    for role,row in zip(ROLES,rows[97:103],strict=True):
         actual={name:sum(r['target']==name for r in row['relocations'])
             for name in {r['target'] for r in row['relocations']}}
         assert actual==expected_calls.get(role,{})
-    assert sum(len(row['relocations']) for row in rows[97:])==9
+    assert sum(len(row['relocations']) for row in rows[97:103])==9
+    get_binding=_get_contracts(originals,raws,rows,metadata_rows,get) if is_get else None
     for path,raw in zip(paths,raws,strict=True):assert Path(path).read_bytes()==raw
-    return dict(schema=SCHEMA,kind=TLS_FRAME_KIND,native_object_count=103,
+    return dict(schema=SCHEMA,kind=inventory['kind'],native_object_count=count,
         original_runtime_object_count=97,added_native_object_count=6,object_roles=list(ROLES),
-        objects=rows[97:],metadata_inventory=dict(schema='heptakernel.disk-init-complete-runtime-metadata.v1',
-            kind=TLS_FRAME_KIND,native_object_count=103,sections=metadata_rows,
+        objects=rows[97:103],metadata_inventory=dict(schema='heptakernel.disk-init-complete-runtime-metadata.v1',
+            kind=inventory['kind'],native_object_count=count,sections=metadata_rows,
             bootcall_owner_object_indices=[93,94,95],bootcall_metadata_bytes=2656,
             tls_object_indices=list(range(97,103)),all_complete_sections_bound=True),
         typed_contracts=typed,typed_call_bindings=calls,typed_object_count=5,typed_record_count=22,
@@ -264,4 +364,15 @@ def bind_inventory(final,inventory):
         original_tls_gate_qualified_only_for_five_object_subgraph=True,
         active_gs_leaf_has_no_typed_metadata=True,tlscall_import_allowlist_unchanged=True,
         source_and_compiler_admission_separately_required=True,physical_authority_proved=False,
-        native_executions=0,privileged_host_executions=0,guest_executions=0)
+        native_executions=0,privileged_host_executions=0,guest_executions=0,
+        **(dict(get_copyout_object=rows[103],userviews_binding=get_binding,
+            current_tls_coordinator_object_index=97,tls_coordinator_changed_for_GET=True,
+            historical103_objects_all_unchanged_claimed=False,unchanged_historical_role_count=102,
+            added_GET_caller_object_index=103,all_104_raw_objects_reread=True,
+            all_104_complete_original_texts_bound=True) if is_get else {}))
+
+
+def bind_userviews_inventory(final,inventory):
+    """Return only the explicitly admitted two-header User-view inventory."""
+    assert inventory['kind']==TLS_GET_KIND
+    return bind_inventory(final,inventory)['userviews_binding']

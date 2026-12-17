@@ -1,5 +1,5 @@
 {
-  "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v4",
+  "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v5",
   "scope": "single-BSP legacy CPL3 64-bit SYSCALL through the current callback's normal-return, terminal-exit or fail-stop branch",
   "syscall_stack_bytes": 262144,
   "stack_alignment": 16,
@@ -105,7 +105,7 @@
     "Entry is an architectural CPL3 64-bit legacy SYSCALL with FRED and CET shadow-stack transitions disabled.",
     "IA32_FMASK clears live IF before entry; NMI, machine check, nested entry and further exceptions are excluded.",
     "Admitted HIA roots, mappings, loans and callee memory safety remain obligations of their unchanged contracts.",
-    "The explicit TLS path requires zero=handled, one=old bridge, and every other full-u64 result=fail-stop; the unchanged u32 bridge selector then chooses normal completion, terminal exit or fail-stop. Every synchronous path is bound to actual bytes and debt."
+    "The explicit SET path requires zero=handled and one=old bridge; the explicit GET path additionally binds two=owned GET and three=legacy GET to two checked continuations with no extra stack debt. Every other full-u64 result is fail-stop. The unchanged u32 bridge selector chooses normal completion, terminal exit or fail-stop."
   ],
   "limitations": [
     "This bounds actual stack allocation and stack-pointer depth; it is not a proof of the compiler or arbitrary memory safety.",
@@ -144,7 +144,8 @@
   "ordinary_user_return_stack_bound": true,
   "accepted_tls_kinds": [
     "no-tls-runtime-v1",
-    "hia-tls-set-frame-v1"
+    "hia-tls-set-frame-v1",
+    "hia-tls-get-frame-v1"
   ],
   "default_expected_tls_kind": "no-tls-runtime-v1",
   "tls_root_bytes": 1024,
@@ -159,5 +160,32 @@
     "frame_dispatch_bytes": 15
   },
   "tls_analyzer_sha256": "5ca7c09a8a166efbf10928fa3de535ea7379de6705738e9b48a2070ecedcd895",
-  "tls_source_sha256": "d8a46e3068f31bc047af2935a7eda19c46ef4fb0161ef768abd09bb3c6aec841"
+  "tls_source_sha256": "140e75b81ccf4db60e063ea12f53616a1364d4513c0c1d3deeceeea74fb93344",
+  "tls_get_source_sha256": "7f8619ebf47d8b065eac7ce85a0ac3ee6adf6c3dad9836243829dac8259fa261",
+  "tls_get_transports": {
+    "frame_dispatch_bytes": 31,
+    "argument_bytes": 37,
+    "call_bytes": 5,
+    "status_guard_and_finish_bytes": 11,
+    "direct_call_sites": 2,
+    "machine_argument_words": 6,
+    "raw_bytes": 160,
+    "tls_bytes": 1024,
+    "owned_bytes": 122880,
+    "legacy_bytes": 8192
+  },
+  "tls_get_graph": {
+    "objects": 5,
+    "direct_imports": 3,
+    "external_calls": 4,
+    "shared_original_provider_roles": [
+      "usercopy_plan",
+      "ownership",
+      "transfer"
+    ],
+    "shared_tls_provider_roles": [
+      "arch_plan"
+    ],
+    "original_tls_graph_disjoint_preserved": true
+  }
 }

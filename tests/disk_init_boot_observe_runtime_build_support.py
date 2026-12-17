@@ -158,9 +158,13 @@ def metadata_inventory(built):
 def select_inventory(built,bootcall_inventory=None):
     authored=metadata_inventory(built)
     if bootcall_inventory is None:return authored
-    assert set(bootcall_inventory)=={'kind','object_paths','object_sha256','callers','tls_frame'}
-    assert bootcall_inventory['kind']==bootcall_support.TLS_FRAME_KIND
-    assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==103
+    kind=bootcall_inventory['kind']
+    assert kind in (bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND)
+    keys={'kind','object_paths','object_sha256','callers','tls_frame'}
+    if kind==bootcall_support.TLS_GET_KIND:keys.add('tls_get_copyout')
+    assert set(bootcall_inventory)==keys
+    count=104 if kind==bootcall_support.TLS_GET_KIND else 103
+    assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==count
     assert bootcall_inventory['object_paths'][:97]==authored['object_paths']
     assert bootcall_inventory['object_sha256'][:97]==authored['object_sha256']
     assert bootcall_inventory['callers']==authored['callers']
@@ -198,7 +202,7 @@ def boot_observe_graph_text_binding(built,final,*,bootcall_inventory=None):
     else:
         inventory=select_inventory(built,bootcall_inventory)
         complete=bootcall_support.bind_inventory(final,inventory)
-        assert complete['kind']==bootcall_support.TLS_FRAME_KIND
+        assert complete['kind'] in (bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND)
         members=complete['complete_runtime_metadata_inventory']['sections']['.hia.abi']['members']
         own=[member for member in members if member['object_index']==96]
         assert len(own)==1 and own[0]['path']==row['path'] and own[0]['offset']==offset

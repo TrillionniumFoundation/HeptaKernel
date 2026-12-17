@@ -500,8 +500,41 @@ tls_frame_call_return:
     testq %rax,%rax
     je callback_finish_arguments_site
     cmpq $1,%rax
+    je bridge_arguments_site
+    cmpq $2,%rax
+    je tls_get_owned_arguments_site
+    cmpq $3,%rax
     jne fatal_status
 tls_frame_guard_return:
+/* HIA revalidates the one-shot mode and the complete destination range. */
+tls_get_legacy_arguments_site:
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
+    leaq tls_context(%rip),%rdx
+    movl $1024,%ecx
+    leaq user_first(%rip),%r8
+    movl $8192,%r9d
+tls_get_legacy_call_site:
+    call native_disk_init_tls_get_copyout
+tls_get_legacy_call_return:
+    testq %rax,%rax
+    jne fatal_status
+    jmp callback_finish_arguments_site
+tls_get_legacy_guard_return:
+tls_get_owned_arguments_site:
+    movq captured_frame(%rip),%rdi
+    movl $160,%esi
+    leaq tls_context(%rip),%rdx
+    movl $1024,%ecx
+    leaq system_context(%rip),%r8
+    movl $122880,%r9d
+tls_get_owned_call_site:
+    call native_disk_init_tls_get_copyout
+tls_get_owned_call_return:
+    testq %rax,%rax
+    jne fatal_status
+    jmp callback_finish_arguments_site
+tls_get_owned_guard_return:
 bridge_arguments_site:
     movq captured_frame(%rip),%rdi
     movl $160,%esi

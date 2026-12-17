@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Author a single-process TLS SET frame owner using the released TLS-call profile.
+"""Author a single-process TLS SET/GET frame owner using the released TLS-call profile.
 
 The original SET function bodies are retained byte for byte. Current hardware
 GS is supplied by a separately compiled HIA leaf after actual syscall capture.
@@ -34,6 +34,8 @@ IMPORTS={**original.IMPORTS,ACCEPT:([6,6,7],1,14,1)}
 MASK=(1<<64)-1
 BASE_LIMIT=0x7ffffffff000
 TOKEN_OFFSET=928
+LEGACY_USER_START=0x600000
+LEGACY_USER_BYTES=8192
 sha=lambda raw:hashlib.sha256(raw).hexdigest()
 
 
@@ -164,7 +166,24 @@ def frame(t):
     raw_option=t.mread('oraw',72)
     option=t.op('u64','bit.and',raw_option,t.c(0xffffffff))
     is_set=t.either(t.eq(option,4097),t.eq(option,4098))
-    t.line('  branch '+is_set+' request(oraw,orr,'+raw_option+') unhandled()')
+    t.line('  branch '+is_set+' request(oraw,orr,'+raw_option+') get_option(oraw,orr,'+raw_option+','+option+')')
+    t.line('block get_option(get_raw:mutbuf,get_root:mutbuf,get_raw_option:u64,get_low_option:u64)')
+    is_get=t.either(t.eq('get_low_option',4099),t.eq('get_low_option',4100))
+    t.line('  branch '+is_get+' get_request(get_raw,get_root,get_raw_option) unhandled()')
+    t.line('block get_request(get_request_raw:mutbuf,get_request_root:mutbuf,get_request_option:u64)')
+    destination=t.mread('get_request_raw',80)
+    t.write('get_request_root',64,'get_request_option')
+    t.write('get_request_root',72,destination)
+    planned=t.call('u64','ts_plan','get_request_root')
+    t.line('  branch '+t.eq(planned,0)+' get_route(get_request_root,'+destination+') refused('+planned+')')
+    t.line('block get_route(route_root:mutbuf,route_destination:u64)')
+    legacy=t.all(t.op('bool','compare.ge','route_destination',t.c(LEGACY_USER_START)),
+                 t.op('bool','compare.lt','route_destination',t.c(LEGACY_USER_START+LEGACY_USER_BYTES)))
+    t.line('  branch '+legacy+' get_legacy(route_root) get_owned(route_root)')
+    t.line('block get_legacy(legacy_root:mutbuf)')
+    t.write('legacy_root',TOKEN_OFFSET,t.c(3));t.ret(t.c(3))
+    t.line('block get_owned(owned_root:mutbuf)')
+    t.write('owned_root',TOKEN_OFFSET,t.c(2));t.ret(t.c(2))
     t.line('block request(qraw:mutbuf,qr:mutbuf,qo:u64)')
     desired=t.mread('qraw',80)
     t.write('qr',64,'qo');t.write('qr',72,desired)
@@ -186,8 +205,9 @@ def frame(t):
     t.line('block publish(final_raw:mutbuf,final_status:u64)')
     t.write('final_raw',112,'final_status');t.ret(t.c(0))
     t.line('block refused(rs:u64)')
-    # Internal result1 can never be mistaken for the unhandled dispatch code.
-    t.line('  branch '+t.eq('rs',1)+' internal() diagnostic(rs)')
+    # No unexpected positive SET/plan status may select a continuation route.
+    reserved_status=t.either(t.either(t.eq('rs',1),t.eq('rs',2)),t.eq('rs',3))
+    t.line('  branch '+reserved_status+' internal() diagnostic(rs)')
     t.line('block diagnostic(diagnostic_status:u64)');t.ret('diagnostic_status')
     t.result('unhandled',1);t.result('invalid',-22);t.result('stale',-116)
     t.result('internal',-5);t.line('end')
@@ -231,6 +251,7 @@ def compose():
             all_original_function_bodies_unchanged=True),
         root_bytes=1024,raw_frame_bytes=160,process_bytes=32,
         token=dict(offset=TOKEN_OFFSET,bytes=8,available=0,authorized=1,
+            get_owned=2,get_legacy=3,get_continuation_consumes_once=True,
             remaining_tail=[936,88],remaining_tail_required_zero=True,
             consumed_before_syscall_dispatch=True,reentry_or_replay_refused=True),
         binding_words=['version','task','incarnation','cpu','ownership_epoch',
@@ -238,22 +259,30 @@ def compose():
         single_task_binding=dict(version=1,task=1,incarnation=1,cpu=0,ownership_epoch=1,
             actual_process_root_required=True,all_four_process_words_zero_required=True,
             exact_default_runtime_graph_required=True),
-        raw_frame_offsets=dict(syscall_number=112,option=72,desired=80,result=112),
+        raw_frame_offsets=dict(syscall_number=112,option=72,desired=80,get_destination=80,result=112),
         syscall_number_low_bits=32,option_low_bits=32,desired_bits=64,
         exclusive_base_limit=BASE_LIMIT,
-        control_returns=dict(handled=0,unhandled=1,
-            unhandled_includes=['non-158','GET_FS','GET_GS','unsupported_arch_prctl_option'],
+        control_returns=dict(handled=0,unhandled=1,get_owned=2,get_legacy=3,
+            unhandled_includes=['non-158','unsupported_arch_prctl_option'],
+            legacy_start=LEGACY_USER_START,legacy_bytes=LEGACY_USER_BYTES,
+            route_classifies_start_only=True,copyout_must_admit_complete_eight_bytes=True,
+            copyout_root_bytes_by_control={'2':122880,'3':8192},
             all_other_full_u64_values_require_fail_stop=True),
         linux_results=dict(success=0,invalid_SET_base=-1,
             raw_result_bytes=8,other_raw_frame_bytes_preserved=152),
         ordering=['shape','actual_process_and_full_GS_authority','unconsumed_token',
             'virgin_root_initialize_or_healthy_owner_fresh_snapshot_accept',
             'publish_one_call_token','consume_token','low32_syscall_and_option',
-            'original_SET_coordinator','healthy_current_owner_after_result',
+            'SET_original_coordinator_or_GET_original_plan_and_one_use_route',
+            'SET_healthy_current_owner_after_result',
             'full_u64_raw_RAX_publication'],
         rules=dict(no_owner_reset=True,pending_and_failed_never_return_to_user=True,
             generation_not_reset_or_wrapped=True,valid_user_selector_changes_accepted=True,
             unknown_internal_status_one_cannot_escape_to_bridge=True,
+            internal_status_2_or_3_cannot_escape_as_GET_route=True,
+            GET_retains_raw_frame_and_SET_evidence=True,GET_no_hardware_SET=True,
+            GET_owner_all_320_bytes_unchanged=True,GET_plan_uses_current_authorized_snapshot=True,
+            GET_uses_existing_planner_import_site=True,GET_copyout_requires_separate_bound_owner=True,
             provider_EPERM_from_FAILED_owner_not_a_normal_syscall_result=True,
             entire_original_SET_functions_retained=True,
             original_privileged_import_allowlist_unchanged=True,
@@ -266,9 +295,12 @@ def compose():
             'All roots are exclusive resident allocations; raw160 excludes its parent callback return address and saved-register frame.',
             'IF and DF are clear. Any asynchronous intervention preserves the tuple and GS-domain invariants or takes a terminal path.',
             'No authority follows from passing invented bytes or an expected scalar as an observed value.',
-            'Every nonzero authorize status and every frame control other than0/1 reaches the original nonreturning fatal path.',
+            'Every nonzero authorize status and every frame control other than0/1/2/3 reaches the original nonreturning fatal path.',
+            'Control2 binds the original122880-byte VM work root; control3 binds exactly the existing0x600000..0x602000 user window.',
+            'Both GET continuations validate and consume their matching one-use token, validate all160 plan bytes, and admit the complete8-byte destination before any user write.',
         ],
-        scope=dict(SET_FS_and_SET_GS=True,GET_copyout=False,
+        scope=dict(SET_FS_and_SET_GS=True,GET_FS_and_GET_GS_plan_and_authorization=True,
+            GET_copyout=False,GET_copyout_is_separate_component=True,
             source_contract_only=True,actual_runtime_qualified=False,
             NMI_SMI_MCE_or_SMP_qualified=False,full_linux_acceptance='HOLD'))
     return raw,spec

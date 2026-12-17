@@ -42,7 +42,12 @@ PUBLISHER_ABI = ROOT / 'compatibility/disk-init-exit-publish-abi.json'
 KINDS = ('original-assembly-publication-v1', 'hia-exit-publish-v1')
 CALLBACK_KINDS = ('original-assembly-observation-v1', 'hia-callback-observe-v1')
 FINISH_KINDS = ('original-assembly-finish-v1', 'hia-callback-finish-v1')
-TLS_KINDS = ('no-tls-runtime-v1', 'hia-tls-set-frame-v1')
+TLS_KINDS = ('no-tls-runtime-v1', 'hia-tls-set-frame-v1', 'hia-tls-get-frame-v1')
+GET_EXPORT = 'native_disk_init_tls_get_copyout'
+GET_SOURCE = ROOT / 'src/disk_init_tls_get_copyout.hepta'
+GET_ABI = ROOT / 'compatibility/disk-init-tls-get-copyout-abi.json'
+GET_SYMBOLS = {GET_EXPORT,*(prefix+'_'+suffix for prefix in ('tls_get_legacy','tls_get_owned')
+    for suffix in ('arguments_site','call_site','call_return','guard_return'))}
 TLS_EXPORTS = ('native_disk_init_tls_active_gs','native_disk_init_tls_authorize','native_disk_init_tls_frame')
 TLS_SOURCE = ROOT / 'src/disk_init_tls_frame.hepta'
 TLS_ABI = ROOT / 'compatibility/disk-init-tls-frame-abi.json'
@@ -67,7 +72,7 @@ def source_paths():
         PUBLISHER_SOURCE, PUBLISHER_ABI, ROOT / 'tests/disk_init_exit_publish_build_support.py',
         OBSERVER_SOURCE, OBSERVER_ABI, ROOT / 'tests/disk_init_callback_observe_build_support.py',
         FINISH_SOURCE, FINISH_ABI, ROOT / 'tests/disk_init_callback_finish_build_support.py',
-        TLS_SOURCE, TLS_ABI, Path(tls_stack.__file__).resolve(),
+        TLS_SOURCE, TLS_ABI, GET_SOURCE, GET_ABI, Path(tls_stack.__file__).resolve(),
         ROOT / 'src/disk_init_tls_active_gs.hepta',ROOT / 'compatibility/disk-init-tls-active-gs-abi.json',
         ROOT / 'tools/bootstrap_hia_syscall_capture.py',
         ROOT / 'tests/test_disk_init_syscall_exit_stack.py',
@@ -78,7 +83,7 @@ def source_paths():
 def load_policy():
     policy = json.loads(POLICY.read_bytes())
     require(policy['required_fault_capture_kind']==FAULT_CAPTURE_KIND, 'required native fault capture kind changed')
-    require(policy['schema']=='heptakernel.disk-init-syscall-exit-stack-abi.v4', 'unknown syscall-exit stack policy')
+    require(policy['schema']=='heptakernel.disk-init-syscall-exit-stack-abi.v5', 'unknown syscall-exit stack policy')
     require(policy['scope']=="single-BSP legacy CPL3 64-bit SYSCALL through the current callback's normal-return, terminal-exit or fail-stop branch",
             'syscall-exit scope changed')
     require((policy['syscall_stack_bytes'],policy['stack_alignment'],
@@ -118,6 +123,14 @@ def load_policy():
             'TLS root or register contract changed')
     require(policy['tls_transports']==dict(active_gs_call_bytes=5,authorize_arguments_bytes=34,
         authorize_guard_bytes=9,frame_arguments_bytes=24,frame_dispatch_bytes=15), 'TLS transport extents changed')
+    require(policy['tls_get_transports']==dict(frame_dispatch_bytes=31,argument_bytes=37,
+        call_bytes=5,status_guard_and_finish_bytes=11,direct_call_sites=2,machine_argument_words=6,
+        raw_bytes=160,tls_bytes=1024,owned_bytes=122880,legacy_bytes=8192),
+        'GET continuation transport extents changed')
+    require(policy['tls_get_graph']==dict(objects=5,direct_imports=3,external_calls=4,
+        shared_original_provider_roles=['usercopy_plan','ownership','transfer'],
+        shared_tls_provider_roles=['arch_plan'],original_tls_graph_disjoint_preserved=True),
+        'GET graph/shared-provider contract changed')
     require(policy['tls_analyzer_sha256']==TLS_ANALYZER_SHA256==sha(Path(tls_stack.__file__).read_bytes()),
             'released isolated TLS stack analyzer changed')
     tls=json.loads(TLS_ABI.read_bytes())
@@ -126,6 +139,14 @@ def load_policy():
             'TLS coordinator source changed')
     require(tls['root_bytes']==1024 and tls['raw_frame_bytes']==160 and tls['process_bytes']==32 and
             tls['token']['offset']==928 and tls['token']['remaining_tail']==[936,88], 'TLS authority layout changed')
+    get=json.loads(GET_ABI.read_bytes())
+    require(sha(GET_SOURCE.read_bytes())==policy['tls_get_source_sha256'],
+            'GET copyout reviewed source changed')
+    require(get['source_sha256']==policy['tls_get_source_sha256'],
+            'GET copyout source contract changed')
+    require(tls['token']['get_owned']==2 and tls['token']['get_legacy']==3 and
+        tls['control_returns']['legacy_start']==0x600000 and tls['control_returns']['legacy_bytes']==8192,
+        'GET token/legacy route authority changed')
     require(policy['source_sha256']==SOURCE_HASHES, 'privileged entry source pin changed')
     for path,digest in SOURCE_HASHES.items():
         require(sha((ROOT/path).read_bytes())==digest, 'privileged entry source changed: '+path)
@@ -391,7 +412,7 @@ def bind_physical(images,physical,expected_tls_kind=TLS_KINDS[0]):
             roots['captured_frame']==dict(name='captured_frame',start=s['captured_frame'],
                 end=s['captured_frame']+8,bytes=8,kind='mutable'), 'captured-frame slot root changed')
     require(expected_tls_kind in TLS_KINDS, 'unknown TLS physical path kind')
-    if expected_tls_kind==TLS_KINDS[1]:
+    if expected_tls_kind in TLS_KINDS[1:]:
         require(s['tls_context_end']==s['tls_context']+1024 and s['tls_context']%16==0,
                 'TLS root extent or alignment changed')
         require(roots['tls_context']==dict(name='tls_context',start=s['tls_context'],
@@ -411,11 +432,39 @@ def bind_physical(images,physical,expected_tls_kind=TLS_KINDS[0]):
     for image in images:
         require(image_binding.section_bytes(image,s['user_context_request'],80,section='.rodata')==request,
                 'context constructor request or callback/stack target changed')
+    get_views=[]
+    if expected_tls_kind==TLS_KINDS[2]:
+        require(s['COPY_BASE']==0x600000 and s['user_second']==s['user_first']+4096,
+                'GET legacy virtual range or contiguous physical backing changed')
+        require(roots['user_first']==dict(name='user_first',start=s['user_first'],
+            end=s['user_first']+8192,bytes=8192,kind='copy-window'),
+            'GET legacy backing lacks its exact original resident owner')
+        for image in images:
+            require(image['symbols']['user_first']['value']==s['user_first'] and
+                    image['symbols']['user_second']['value']==s['user_second'] and
+                    image['symbols']['COPY_BASE']['value']==0x600000,
+                    'GET legacy scalar differs between ELF and claimed symbols')
+        get_views=[dict(name='owned_work',address=s['system_context'],bytes=122880),
+                   dict(name='legacy_work',address=s['user_first'],bytes=8192)]
+        for view in get_views:
+            a,b=view['address'],view['address']+view['bytes']
+            require(b<=s['tls_context'] or s['tls_context_end']<=a,
+                    'GET work aliases TLS authority root')
+            require(b<=s['syscall_top']-160 or s['syscall_top']<=a,
+                    'GET work aliases captured raw frame')
+            for stack_row in all_roots['stacks']:
+                require(b<=stack_row['address'] or stack_row['top']<=a,
+                        'GET work aliases an active stack')
+        require(s['system_context_end']<=s['user_first'] or s['user_first']+8192<=s['system_context'],
+                'GET owned and legacy work overlap')
     return dict(syscall_stack=dict(address=s['syscall_stack'],top=s['syscall_top'],bytes=262144),
         views=views,all_resident_roots_checked=all_roots['provided_resident_roots_bound'],
         context_request_bytes=80,context_request_sha256=sha(request),
         original_context_constructor_required=True,all_four_stacks_excluded_from_views=True,
-        descriptor_and_stack_mapping_requires_successful_original_admission=True)
+        descriptor_and_stack_mapping_requires_successful_original_admission=True,
+        get_work_views=get_views,get_owned_parent_contains_original_process_root=bool(get_views),
+        get_work_roots_disjoint_from_TLS_raw_and_stacks=bool(get_views),
+        get_legacy_page_permissions_require_separate_runtime_admission=bool(get_views))
 
 
 def sequence(base):
@@ -477,8 +526,9 @@ def bind_setup(images,s):
         msr_values_require_actual_successful_guest_execution=True)
 
 
-def bind_tls_callback(images,s):
+def bind_tls_callback(images,s,expected_tls_kind=TLS_KINDS[1]):
     """Consume the actual leaf, authority and frame calls without adding debt."""
+    require(expected_tls_kind in TLS_KINDS[1:], 'TLS callback kind is not explicitly admitted')
     base=s['tls_active_gs_call_site'];code,parts,emit,rip=sequence(base)
     calls=[]
     def call(prefix,export):
@@ -508,25 +558,62 @@ def bind_tls_callback(images,s):
     require(base+len(code)-s['tls_frame_arguments_site']==24, 'TLS raw-frame register extent changed')
     call('tls_frame',TLS_EXPORTS[2])
     emit('frame_full_status',bytes.fromhex('48 85 c0'))
-    displacement=s['callback_finish_arguments_site']-(base+len(code)+2)
-    require(-128<=displacement<128, 'TLS handled continuation is outside its exact short branch')
-    emit('frame_handled_finish',b'\x74'+struct.pack('<b',displacement),target=s['callback_finish_arguments_site'])
-    emit('frame_unhandled_compare',bytes.fromhex('48 83 f8 01'))
-    emit('frame_other_status_fatal',bytes.fromhex('0f 85')+
-        struct.pack('<i',s['fatal_status']-(base+len(code)+6)),target=s['fatal_status'])
-    require(base+len(code)-s['tls_frame_call_return']==15 and
-            base+len(code)==s['tls_frame_guard_return']==s['bridge_arguments_site'],
-            'TLS full-u64 dispatch or bridge adjacency changed')
+    def near(label,opcode,target):
+        emit(label,opcode+struct.pack('<i',target-(base+len(code)+len(opcode)+4)),target=target)
+    def short(label,opcode,target):
+        displacement=target-(base+len(code)+2)
+        require(-128<=displacement<128, 'TLS continuation left its exact short branch range')
+        emit(label,opcode+struct.pack('<b',displacement),target=target)
+    if expected_tls_kind==TLS_KINDS[1]:
+        short('frame_handled_finish',b'\x74',s['callback_finish_arguments_site'])
+        emit('frame_unhandled_compare',bytes.fromhex('48 83 f8 01'))
+        near('frame_other_status_fatal',b'\x0f\x85',s['fatal_status'])
+        require(base+len(code)-s['tls_frame_call_return']==15 and
+                base+len(code)==s['tls_frame_guard_return']==s['bridge_arguments_site'],
+                'TLS full-u64 dispatch or bridge adjacency changed')
+    else:
+        near('frame_handled_finish',b'\x0f\x84',s['callback_finish_arguments_site'])
+        emit('frame_unhandled_compare',bytes.fromhex('48 83 f8 01'))
+        short('frame_unhandled_bridge',b'\x74',s['bridge_arguments_site'])
+        emit('frame_get_owned_compare',bytes.fromhex('48 83 f8 02'))
+        short('frame_get_owned_branch',b'\x74',s['tls_get_owned_arguments_site'])
+        emit('frame_get_legacy_compare',bytes.fromhex('48 83 f8 03'))
+        near('frame_other_status_fatal',b'\x0f\x85',s['fatal_status'])
+        require(base+len(code)-s['tls_frame_call_return']==31 and
+            base+len(code)==s['tls_frame_guard_return']==s['tls_get_legacy_arguments_site'],
+            'GET full-u64 dispatch or legacy adjacency changed')
+        for prefix,work,length,following in (
+            ('tls_get_legacy',s['user_first'],8192,'tls_get_owned_arguments_site'),
+            ('tls_get_owned',s['system_context'],122880,'bridge_arguments_site')):
+            require(base+len(code)==s[prefix+'_arguments_site'], 'GET argument boundary changed')
+            rip(prefix+'_frame',bytes.fromhex('48 8b 3d'),s['captured_frame'])
+            emit(prefix+'_frame_bytes',b'\xbe'+struct.pack('<I',160))
+            rip(prefix+'_tls',bytes.fromhex('48 8d 15'),s['tls_context'])
+            emit(prefix+'_tls_bytes',b'\xb9'+struct.pack('<I',1024))
+            rip(prefix+'_work',bytes.fromhex('4c 8d 05'),work)
+            emit(prefix+'_work_bytes',bytes.fromhex('41 b9')+struct.pack('<I',length))
+            require(base+len(code)-s[prefix+'_arguments_site']==37,
+                'GET six-register argument extent changed')
+            call(prefix,GET_EXPORT)
+            emit(prefix+'_status_guard',b'\x48\x85\xc0\x0f\x85'+
+                struct.pack('<i',s['fatal_status']-s[prefix+'_call_return']-9))
+            short(prefix+'_handled_finish',b'\xeb',s['callback_finish_arguments_site'])
+            require(base+len(code)-s[prefix+'_call_return']==11 and
+                base+len(code)==s[prefix+'_guard_return']==s[following],
+                'GET zero status/finish or next-block boundary changed')
     for image in images:
         require(image_binding.section_bytes(image,base,len(code))==code,
                 'TLS leaf/authority/frame transport or full-width status changed')
-    return dict(kind=TLS_KINDS[1],site=base,end=base+len(code),hex=code.hex(),parts=parts,calls=calls,
-        direct_call_sites=3,status_bits=64,authorize_root_bytes=[1024,32],frame_root_bytes=[160,1024],
+    return dict(kind=expected_tls_kind,site=base,end=base+len(code),hex=code.hex(),parts=parts,calls=calls,
+        direct_call_sites=5 if expected_tls_kind==TLS_KINDS[2] else 3,status_bits=64,authorize_root_bytes=[1024,32],frame_root_bytes=[160,1024],
         authorize_machine_argument_words=6,frame_machine_argument_words=4,
         actual_active_gs_from_immediately_preceding_hia_leaf=True,expected_gs_is_exact_descriptor_symbol=True,
         handled_zero_target=s['callback_finish_arguments_site'],unhandled_one_target=s['bridge_arguments_site'],
         all_other_status_target=s['fatal_status'],additional_stack_bytes=0,
-        captured_frame_slot_reloaded=True,assembly_payload_publications=False)
+        captured_frame_slot_reloaded=True,assembly_payload_publications=False,
+        get_owned_two_target=s['tls_get_owned_arguments_site'] if expected_tls_kind==TLS_KINDS[2] else None,
+        get_legacy_three_target=s['tls_get_legacy_arguments_site'] if expected_tls_kind==TLS_KINDS[2] else None,
+        get_full_status_guards_and_finish_bound=expected_tls_kind==TLS_KINDS[2])
 
 
 def bind_callback(images,s,capture,instructions,expected_callback_kind,expected_tls_kind=TLS_KINDS[0]):
@@ -575,13 +662,16 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,expected_
     require(expected_tls_kind in TLS_KINDS, 'unknown requested TLS callback kind')
     present=TLS_SYMBOLS&set(s)
     require(not present or present==TLS_SYMBOLS, 'partial TLS runtime symbols')
-    actual_tls_kind=TLS_KINDS[1] if present else TLS_KINDS[0]
+    get_present=GET_SYMBOLS&set(s)
+    require(not get_present or get_present==GET_SYMBOLS, 'partial GET runtime symbols')
+    require(not get_present or present, 'GET continuation without TLS authority graph')
+    actual_tls_kind=TLS_KINDS[2] if get_present else (TLS_KINDS[1] if present else TLS_KINDS[0])
     require(actual_tls_kind==expected_tls_kind, 'actual TLS path differs from explicitly selected kind')
     tls_binding=None
-    if actual_tls_kind==TLS_KINDS[1]:
+    if actual_tls_kind in TLS_KINDS[1:]:
         require(kind==CALLBACK_KINDS[1] and base+len(code)==s['tls_active_gs_call_site'],
                 'TLS calls do not follow successful native frame observation')
-        tls_binding=bind_tls_callback(images,s)
+        tls_binding=bind_tls_callback(images,s,expected_tls_kind)
         emit('tls_calls_and_dispatch',bytes.fromhex(tls_binding['hex']))
     require(base+len(code)==s['bridge_arguments_site'], 'callback prefix boundary changed')
     rip('bridge_frame',bytes.fromhex('48 8b 3d'),s['captured_frame'])
@@ -800,7 +890,8 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,e
         names.update(('callback_finish_arguments_site','callback_finish_call_site',
             'callback_finish_call_return','callback_finish_guard_return','callback_restore_frame_site',
             'callback_saved_restore_site','callback_return_site','callback_return_end',FINISH_EXPORT))
-    if expected_tls_kind==TLS_KINDS[1]:names.update(TLS_SYMBOLS)
+    if expected_tls_kind in TLS_KINDS[1:]:names.update(TLS_SYMBOLS)
+    if expected_tls_kind==TLS_KINDS[2]:names.update(GET_SYMBOLS)
     require(names<=set(s), 'missing syscall exit symbol')
     for image in images:
         require(names<=set(image['symbols']) and
@@ -812,8 +903,10 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,e
                 'legacy callback proof cannot hide an actual HIA observer')
         require(bool(FINISH_EXPORT in image['symbols'])==(expected_finish_kind==FINISH_KINDS[1]),
                 'legacy callback finish proof cannot hide an actual HIA finish owner')
-        require(all((name in image['symbols'])==(expected_tls_kind==TLS_KINDS[1]) for name in TLS_SYMBOLS),
+        require(all((name in image['symbols'])==(expected_tls_kind in TLS_KINDS[1:]) for name in TLS_SYMBOLS),
                 'legacy syscall proof cannot hide TLS symbols')
+        require(all((name in image['symbols'])==(expected_tls_kind==TLS_KINDS[2]) for name in GET_SYMBOLS),
+                'SET-only syscall proof cannot hide GET continuation symbols')
         data_names={'process_state','frame_bridge_context','frame_bridge_context_end',
             'system_context','system_context_end','user_context','user_context_end',
             'initial_frame','user_context_request','gs_descriptor','captured_frame','tls_context','tls_context_end'}
@@ -825,7 +918,7 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,e
     return checked
 
 
-def tls_native_bounds(instructions,rows,s,debt):
+def tls_native_bounds(instructions,rows,s,debt,expected_tls_kind=TLS_KINDS[1]):
     """Use the unchanged TLS analyzer only within the exact six-object graph."""
     coordinator={'native_disk_init_tls_set_initialize','native_disk_init_tls_set',TLS_EXPORTS[1],TLS_EXPORTS[2]}
     owner={'native_disk_init_tls_'+name for name in ('initialize','begin','validate','complete','accept_user_snapshot')}
@@ -836,8 +929,10 @@ def tls_native_bounds(instructions,rows,s,debt):
         candidates=[row for row in rows if set(row['exports'])==exports]
         require(len(candidates)==1, 'TLS graph role lacks a unique complete native object')
         selected.append(candidates[0])
-    require(len(rows)==103 and len({row['path'] for row in selected})==6,
-            'TLS syscall graph is not the explicit 97-plus-six inventory')
+    require(expected_tls_kind in TLS_KINDS[1:] and
+        len(rows)==(104 if expected_tls_kind==TLS_KINDS[2] else 103) and
+        len({row['path'] for row in selected})==6,
+        'TLS syscall graph is not the explicitly selected six-role inventory')
     spans=[(row['text_base'],row['text_base']+row['text_bytes']) for row in selected]
     analyzer=tls_stack.Analyzer(instructions,spans,s,-1,262144-debt)
     exports={}
@@ -870,7 +965,7 @@ def tls_native_bounds(instructions,rows,s,debt):
             'TLS machine cross-object graph differs from its nine declared calls')
     require(reached_roles==set(range(6)), 'TLS authority/SET graph omits a declared native role')
     functions=[dict(row) for _,row in sorted(analyzer.functions.items())]
-    return dict(kind=TLS_KINDS[1],native_regions=6,object_paths=[row['path'] for row in selected],
+    return dict(kind=expected_tls_kind,native_regions=6,object_paths=[row['path'] for row in selected],
         exports={name:dict(export_stack_bytes=row['bytes'],with_one_call_return_bytes=row['bytes']+8,
             with_callback_debt_bytes=debt+8+row['bytes'],return_sites=row['return_sites'],critical_chain=row['chain'])
             for name,row in exports.items()},functions=functions,reachable_functions=len(functions),
@@ -879,6 +974,102 @@ def tls_native_bounds(instructions,rows,s,debt):
         synchronous_trap_sites=sorted(analyzer.trap_sites),analyzer=identity(Path(tls_stack.__file__)),
         exact_released_analyzer_unchanged=True,swapgs_has_zero_synchronous_stack_debt=True,
         gs_authority_requires_separate_runtime_binding=True,asynchronous_safety_qualified=False),analyzer
+
+
+
+def _function_instruction_addresses(instructions,function):
+    """Walk exact intra-function edges; CALL children are separately named."""
+    pending=[function['start']];seen=set()
+    while pending:
+        address=pending.pop()
+        if address in seen:continue
+        require(address in instructions, 'shared provider has an undecoded instruction')
+        seen.add(address);ins=instructions[address]
+        if ins.operation in ('ret','ud2'):continue
+        if ins.operation=='jmp':
+            pending.append(stack.direct_target(ins));continue
+        if ins.operation.startswith('j'):
+            pending.append(stack.direct_target(ins))
+        pending.append(ins.following)
+    require(len(seen)==function['instructions'], 'shared provider CFG instruction inventory differs')
+    return sorted(seen)
+
+
+def _shared_get_functions(instructions,get_analyzer,other,spans,roles,label):
+    allowed=[spans[index] for index in roles]
+    expected={key for key in get_analyzer.functions if
+        any(lo<=key[0]<hi for lo,hi in allowed)}
+    shared=set(get_analyzer.functions)&set(other.functions)
+    require(shared==expected and bool(shared), 'GET shared '+label+' provider closure changed')
+    records=[]
+    for key in sorted(shared):
+        a,b=get_analyzer.functions[key],other.functions[key]
+        require(key[1]=='native' and a==b, 'GET shared '+label+' function bounds or edges differ')
+        addresses=_function_instruction_addresses(instructions,a)
+        require(set(addresses)<=get_analyzer.decoded_reachable and
+                set(addresses)<=other.decoded_reachable,
+                'GET shared '+label+' decoded instruction custody differs')
+        records.append(dict(address=key[0],mode=key[1],bytes=a['bytes'],return_sites=a['return_sites'],
+            instructions=len(addresses),instruction_addresses_sha256=sha(b''.join(
+                struct.pack('<Q',address) for address in addresses)),
+            function_row_sha256=sha(json.dumps(a,sort_keys=True,separators=(',',':')).encode())))
+    return records
+
+
+def get_native_bounds(instructions,rows,s,debt,original_analyzer,tls_analyzer):
+    """Bind the actual five-object GET closure, preserving the old graph proof."""
+    expected=({GET_EXPORT},{'native_disk_init_arch_prctl_plan','native_disk_init_arch_prctl_validate'},
+        {'native_disk_init_usercopy_plan'},{'native_disk_init_anon_ownership'},
+        {'native_disk_init_usercopy'})
+    require(len(rows)==104, 'GET graph requires the exact104 inventory')
+    selected=[]
+    for exports in expected:
+        matches=[row for row in rows if set(row['exports'])==exports]
+        require(len(matches)==1, 'GET graph role lacks a unique complete original object')
+        selected.append(matches[0])
+    require(len({row['path'] for row in selected})==5, 'GET provider roles alias')
+    spans=[(row['text_base'],row['text_base']+row['text_bytes']) for row in selected]
+    analyzer=stack.Analyzer(instructions,spans,s,-1,262144-debt)
+    exported=analyzer.function(s[GET_EXPORT])
+    require(exported['return_sites']>0 and not analyzer.handoff_sites,
+            'GET copyout is not an ordinary-return closed graph')
+    def role(address):
+        found=[i for i,(lo,hi) in enumerate(spans) if lo<=address<hi]
+        require(len(found)==1, 'GET call escapes its five bound original objects')
+        return found[0]
+    crossed=[];reached=set()
+    for (address,mode),function in analyzer.functions.items():
+        require(mode=='native', 'GET native graph includes assembly mode')
+        source=role(address);reached.add(source)
+        for call in function['calls']:
+            target=role(call['target'])
+            if source==target:continue
+            names=[name for name,at in selected[target]['exports'].items() if at==call['target']]
+            require(len(names)==1, 'GET cross-object target is not a declared export')
+            crossed.append(dict(caller_role=source,provider_role=target,target_name=names[0],**call))
+    wanted={(0,'native_disk_init_arch_prctl_validate'):1,(0,'native_disk_init_usercopy_plan'):1,
+        (0,'native_disk_init_usercopy'):1,(2,'native_disk_init_anon_ownership'):1}
+    require(Counter((row['caller_role'],row['target_name']) for row in crossed)==Counter(wanted),
+            'GET graph differs from three imports plus original ownership edge')
+    require(reached==set(range(5)), 'GET graph omits a declared provider')
+    original_shared=_shared_get_functions(instructions,analyzer,original_analyzer,spans,[2,3,4],'original')
+    tls_shared=_shared_get_functions(instructions,analyzer,tls_analyzer,spans,[1],'TLS')
+    require(not set(original_analyzer.functions)&set(tls_analyzer.functions),
+            'GET integration changed original/TLS disjointness')
+    return dict(kind=TLS_KINDS[2],native_regions=5,
+        object_roles=['caller','arch_plan','usercopy_plan','ownership','transfer'],
+        object_paths=[row['path'] for row in selected],
+        export=GET_EXPORT,export_stack_bytes=exported['bytes'],
+        with_one_call_return_bytes=8+exported['bytes'],
+        with_callback_debt_bytes=debt+8+exported['bytes'],critical_chain=exported['chain'],
+        functions=[dict(row) for _,row in sorted(analyzer.functions.items())],
+        reachable_functions=len(analyzer.functions),reachable_instructions=len(analyzer.decoded_reachable),
+        cross_object_calls=crossed,cross_object_call_count=4,caller_direct_import_count=3,
+        all_five_object_roles_reachable=True,shared_original_functions=original_shared,
+        shared_tls_functions=tls_shared,
+        shared_provider_functions_exactly_equal=True,original_TLS_graph_disjointness_preserved=True,
+        no_new_privileged_allowlist=True,kernel_scalar_copy_provider_not_misrepresented_as_typed=True,
+        ordinary_return_only=True,additional_callback_stack_saves=0),analyzer
 
 
 def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],
@@ -960,10 +1151,13 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(s['native_disk_init_stop_report'] in reached, 'same-stack refusal lost the original stop reporter')
     require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')
     tls_graph=tls_analyzer=None
-    if expected_tls_kind==TLS_KINDS[1]:
-        tls_graph,tls_analyzer=tls_native_bounds(instructions,rows,s,debt)
+    if expected_tls_kind in TLS_KINDS[1:]:
+        tls_graph,tls_analyzer=tls_native_bounds(instructions,rows,s,debt,expected_tls_kind)
         require(not set(analyzer.functions)&set(tls_analyzer.functions),
                 'TLS graph overlaps an original syscall native call graph')
+    get_graph=get_analyzer=None
+    if expected_tls_kind==TLS_KINDS[2]:
+        get_graph,get_analyzer=get_native_bounds(instructions,rows,s,debt,analyzer,tls_analyzer)
     bounds=dict(capture_and_guard=capture['maximum_before_callback'],
         callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),
         bridge_call=debt+8+bridge['bytes'],
@@ -973,6 +1167,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         same_stack_fail_stop=debt+fatal['bytes'])
     if tls_graph:
         bounds.update({name:row['with_callback_debt_bytes'] for name,row in tls_graph['exports'].items()})
+    if get_graph:bounds[GET_EXPORT]=get_graph['with_callback_debt_bytes']
     maximum=max(bounds.values())
     required=maximum*policy['minimum_capacity_multiple']+policy['additional_reserve_bytes']
     require(required<=262144, 'syscall stack lacks the unchanged transitive-bound margin')
@@ -996,13 +1191,22 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     if tls_analyzer:
         functions.extend(dict(row,name=names.get(address,'function@'+hex(address)),isolated_tls_analyzer=True)
             for (address,mode),row in sorted(tls_analyzer.functions.items()))
+    if get_analyzer:
+        existing=set(analyzer.functions)|set(tls_analyzer.functions)
+        functions.extend(dict(row,name=names.get(address,'function@'+hex(address)),isolated_GET_analyzer=True)
+            for (address,mode),row in sorted(get_analyzer.functions.items()) if (address,mode) not in existing)
+    require(len({(row['start'],row['mode']) for row in functions})==len(functions),
+            'shared native function counted twice')
     reachable=set(analyzer.decoded_reachable)|(set(tls_analyzer.decoded_reachable) if tls_analyzer else set())
+    if get_analyzer:reachable.update(get_analyzer.decoded_reachable)
     traps=set(analyzer.trap_sites)|(set(tls_analyzer.trap_sites) if tls_analyzer else set())
-    return dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v4',status='PASS',
+    if get_analyzer:traps.update(get_analyzer.trap_sites)
+    return dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v5',status='PASS',
         scope=policy['scope'],expected_exit_kind=expected_exit_kind,actual_exit_kind=exit_binding['kind'],
         expected_callback_kind=expected_callback_kind,actual_callback_kind=callback['observation_kind'],
         expected_finish_kind=expected_finish_kind,actual_finish_kind=finish_binding['kind'],
         expected_tls_kind=expected_tls_kind,actual_tls_kind=callback['tls_kind'],tls_graph=tls_graph,
+        get_graph=get_graph,GET_shared_provider_deduplication_bound=get_graph is not None,
         required_fault_capture_kind=FAULT_CAPTURE_KIND,
         expected_stop_kind=expected_stop_kind,fatal_path_kind=stop_binding['kind'],stop_binding=stop_binding,
         baseline_runtime_verification_required=True,configured_stack_bytes=262144,evaluated_stack_bytes=262144,
@@ -1076,7 +1280,7 @@ def main():
     parser.add_argument('--stop-kind',choices=stack.STOP_KINDS,default=stack.STOP_KINDS[0])
     parser.add_argument('--tls-kind',choices=TLS_KINDS,default=TLS_KINDS[0])
     args=parser.parse_args()
-    result=dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v4',status='FAIL',
+    result=dict(schema='heptakernel.disk-init-syscall-exit-stack-proof.v5',status='FAIL',
         runtime_qualified=False,guest_executions=0,full_linux_acceptance='HOLD')
     try:
         result=qualify(args.runtime_report,expected_exit_kind=args.exit_kind,expected_callback_kind=args.callback_kind,

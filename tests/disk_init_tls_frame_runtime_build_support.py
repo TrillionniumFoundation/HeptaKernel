@@ -182,8 +182,16 @@ def metadata_inventory(built):
     return dict(kind=tls_binding.TLS_FRAME_KIND,object_paths=built['object_paths'],
         object_sha256=built['object_sha256'],callers=old['callers'],tls_frame=built['tls_frame'])
 
-def linked_binding(built,linked,image):
-    verify_build(built);inventory=metadata_inventory(built)
+def linked_binding(built,linked,image,*,bootcall_inventory=None):
+    verify_build(built)
+    inventory=metadata_inventory(built) if bootcall_inventory is None else bootcall_inventory
+    if bootcall_inventory is not None:
+        assert inventory['kind']==tls_binding.TLS_GET_KIND
+        assert len(inventory['object_paths'])==len(inventory['object_sha256'])==104
+        assert inventory['object_paths'][:103]==built['object_paths']
+        assert inventory['object_sha256'][:103]==built['object_sha256']
+        assert inventory['tls_frame']==built['tls_frame']
+        assert inventory['callers']==metadata_inventory(built)['callers']
     previous=base.linked_binding(read_preserved_runtime(built),linked,image,bootcall_inventory=inventory)
     images=[];proofs=[]
     for path,retained in zip((linked,image),previous['images'],strict=True):

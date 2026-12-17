@@ -150,9 +150,9 @@ def callback_finish_graph_text_binding(built,final):
         metadata_section='.hia.abi',metadata_offset=offset,metadata_bytes=metadata['size'],
         metadata_sha256=sha(metadata['data']),abi_records=records)}
 
-def linked_binding(built,linked,image):
+def linked_binding(built,linked,image,*,userviews_inventory=None):
     verify_build(built)
-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
+    previous=base.linked_binding(read_preserved_runtime(built),linked,image,userviews_inventory=userviews_inventory)
     images=[];graphs=[]
     for path,retained in zip((linked,image),previous['images'],strict=True):
         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']

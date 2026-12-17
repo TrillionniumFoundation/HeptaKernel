@@ -216,9 +216,9 @@ def prepare_text_binding(built, final):
         exports={EXPORT: final["symbols"][EXPORT]["value"]}, relocations=relocations)
 
 
-def linked_binding(built, linked, image):
+def linked_binding(built,linked,image,*,userviews_inventory=None):
     verify_build(built)
-    previous = base.linked_binding(built["preserved_exec_fetch_runtime_native"], linked, image)
+    previous = base.linked_binding(built["preserved_exec_fetch_runtime_native"], linked, image,userviews_inventory=userviews_inventory)
     images, added = [], []
     for path, retained in zip((linked, image), previous["images"], strict=True):
         final = image_elf(Path(path).read_bytes())
