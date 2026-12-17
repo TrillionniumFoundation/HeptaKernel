@@ -1,0 +1,13 @@
+# Hweight original-compiler observer
+
+This inactive `.py.in` template adapts the previously reviewed 37c ordinary compiler observer with five complete text replacements. Twelve complete common definitions remain byte-for-byte identical. The fixed 9db helper is loaded only through its original definition-selection routine after a frozen source-review gate. Its generic source-signature and complete ELF/metadata readers already express scalar type 3/1 and trap bit 8; no original profile, parser, compiler, lock or graph allowlist is changed.
+
+The observer takes `--repo`, `--restored`, `--prerequisites`, and a fresh `--output`. `PREREQUISITES_SHA = None` is an unconditional stop before output creation, original-helper loading or any compiler process. The pending descriptor requires a genuine independent review of the exact HIA, ABI, mathematical proof, SMT text and source manifest. This is a source review, not an invented SMT, model or native result.
+
+The unchanged 1c ordinary-only restorer is a separate data operation. It verifies the complete retained 262-member archive and 698 logical identities, restoring the same 43 views-toolchain files and the historical original qualification receipt. The observer verifies the complete 49-file restoration and all 43 toolchain identities, including all four 810457-byte original 58c images. It invokes only a copied, byte-identical `compiler-rebuilt-2`, exactly twice, with the original empty PATH/LC_ALL C, stdin source, and 120-second limit.
+
+Both full compiler stdout files must match each other and `ordinary/original.o`; both stderr files must be empty. The unchanged generic reader checks every ELF header, section, string table, symbol, alignment/padding and metadata byte. The new exact ABI is four exports, one scalar machine word each, effect 8, contract 1 and zero external relocations. The metadata must equal all 1312 frozen predicted bytes. Four internal wrapper CALLs are distinguished from zero source/import calls.
+
+Successful output has 41 pre-report files and one original report. Every original input, saved snapshot and compiler stream is reread before PASS. Exceptions, including final output failure, replace an unverified PASS with a failure receipt while retaining original streams. No solver, model, linker, native subject, library, provider, prelink or guest is called by this observer. A separate integrated validation collector will supply solver and userspace C ABI observations.
+
+No observer, original compiler or AST extraction was run during source preparation. The pending descriptor and inactive source are reviewable artifacts, not execution evidence.

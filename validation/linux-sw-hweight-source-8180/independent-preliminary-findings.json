@@ -1,0 +1,117 @@
+{
+  "schema": "heptakernel.linux-sw-hweight-preliminary-source-findings.v1",
+  "status": "SOURCE_TEXT_FINDINGS_NO_BLOCKING_IDENTIFIED",
+  "candidate": {
+    "path": "src/linux_sw_hweight.hepta.in",
+    "bytes": 4691,
+    "sha256": "051651e84a067ef546295e07ef6b11ef98ecd778b3b02fa86ce9abff9398f5df",
+    "git_blob": "2fc055f0af984da347679e5cfc4051e595670785"
+  },
+  "original_linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "lib/hweight.c",
+    "bytes": 1971,
+    "sha256": "303e5b1657a56768bd1b640a068d8f028d5a7f35dbc469a2b279bcea6872a445",
+    "git_blob": "0dfcafc3fd393dc0f929fdaeb730bdf765b1ad15"
+  },
+  "fixed_primary_source_evidence": [
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+      "path": "tools/hia_selfhost_names.py",
+      "bytes": 45863,
+      "sha256": "09f5f8c2f2ef8220622be4daf9d921a8ca8d6264bb7e3de62e4dc5697a96efb7",
+      "git_blob": "94c556243893e7e2aac74e5452bdd2ebe2324a18",
+      "reviewed_regions": "Complete identifier/read_function_name and reserved_function authoring list; source fetched in full."
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+      "path": "tools/hia_selfhost_exports.py",
+      "bytes": 6932,
+      "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382",
+      "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+      "reviewed_regions": "Complete export-loader reserved list, read_exports and validate_exports; source fetched in full."
+    },
+    {
+      "path": "tools/hia_link_views_overlay.py",
+      "bytes": 13305,
+      "sha256": "81c918aacd884d8a064f718414a0cb1651dca22219468b37418ed0189c60af9b",
+      "git_blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db",
+      "reviewed_regions": "Scalar inheritance, exact link-views header dispatch, view_parameter/view_signature and export wrapping adapter."
+    },
+    {
+      "path": "tools/generate_hia_selfhost.py",
+      "bytes": 86483,
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "reviewed_regions": "WORDS, next_token/is_word, normalize and unsigned-width lowering source; imported names/exports attribution."
+    },
+    {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+      "path": "tools/hia_selfhost_effects.py",
+      "bytes": 13948,
+      "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf",
+      "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+      "reviewed_regions": "Exact EFFECT_BITS, OPERATION_EFFECTS and full parse_effects source; checked shifts require8 and declarations read2/write4/trap8."
+    }
+  ],
+  "findings": [
+    "All four candidate function bodies were read against the complete pinned C source. Each has one entry block, a scalar argument and one scalar result; no imports, calls, memory operations, CFG branches or loops.",
+    "The 8-, 16- and 32-bit-name functions retain unsigned32 input and all intermediate widths. The 64 function retains unsigned64 throughout and returns unsigned64 under the declared LP64 mapping.",
+    "The candidate directly retains the no-fast-multiplier C steps: subtract masked shifted bits, add masked pairs, sum nibbles, mask byte counters, then successively shift/add and mask the final byte.",
+    "Shift operands have the same declared unsigned width as the shifted values. All literal shift amounts are nonnegative and strictly below that width; every add/sub is explicitly wrapping.",
+    "There is no implicit narrowing or cast before the 8/16 operations. Higher uint32 input bits cannot enter lower result groups through a right-shift beyond the explicitly masked source positions; the original C masks remove them.",
+    "The identifier source explicitly admits ASCII underscore at the first and later positions. The reserved six-byte prefix is __hia_, not every double underscore. None of the four names is in the exact function or loader-hook deny lists.",
+    "The original link-views overlay inherits this name scanner/export chain and admits non-unit scalar u32/u64 with one machine word. This establishes source-level expressibility, not a new actual original-compiler observation."
+  ],
+  "qualifications": [
+    "The uint64 HIA return corresponds to x86-64 LP64 unsigned long. Numeric equivalence of the BITS_PER_LONG==32 two-half branch does not establish that separate native ABI.",
+    "Multiplication versus nonmultiplication branch equivalence and all-input popcount/high-bit independence need the intended explicit arithmetic proof; no exhaustive execution is claimed here.",
+    "The existing composed98 graph reader's effects 10/14/30 gate is not qualification of a new effects(trap)==8 object. Keep that reader unchanged and use a separately reviewed exact observer if later compiling this component.",
+    "This is a preliminary two-body/source-chain review before the new ABI/proof package, not blanket approval of future metadata, toolchain execution, integration or runtime replacement."
+  ],
+  "blocking_findings": [],
+  "execution": {
+    "Python_AST": 0,
+    "source_author": 0,
+    "HIA_parser": 0,
+    "source_model": 0,
+    "compiler": 0,
+    "linker": 0,
+    "native_entry": 0,
+    "CI": 0,
+    "refs": 0
+  },
+  "existing_sources_modified": false,
+  "effect_metadata_correction": {
+    "historical_preliminary_report": {
+      "bytes": 5007,
+      "sha256": "7f3588b91139fb52aadf1abad6f9375d064427b04748db161c81d99f204e9024",
+      "git_blob": "99205d74f63a25191e620cbe54dc8559120ce9a2"
+    },
+    "reported_by": "/root/kernel_state_audit",
+    "incorrect_preliminary_claim": "effects(trap)==2",
+    "correct_mask": 8,
+    "actual_original_table": {
+      "alloc": 1,
+      "read": 2,
+      "write": 4,
+      "trap": 8
+    },
+    "root_cause": "Reviewer confused the read bit with the trap bit in one explanatory qualification sentence. HIA and original compiler source were not modified.",
+    "source_checked_directly_after_report": true,
+    "metadata_size_arithmetic": {
+      "header": 32,
+      "exports": 4,
+      "bytes_per_export": 320,
+      "total": 1312
+    },
+    "metadata_object_observed": false,
+    "existing_graph_gate_unchanged": true,
+    "new_original_compiler_observations": 0,
+    "earlier_raw_report_preserved": true
+  }
+}

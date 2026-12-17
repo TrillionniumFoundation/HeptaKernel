@@ -1,0 +1,191 @@
+{
+  "schema": "heptakernel.linux-sw-hweight-QF-BV-query-plan.v1",
+  "status": "SOURCE_ONLY_SOLVER_NOT_EXECUTED",
+  "source": {
+    "bytes": 4691,
+    "sha256": "051651e84a067ef546295e07ef6b11ef98ecd778b3b02fa86ce9abff9398f5df",
+    "git_blob": "2fc055f0af984da347679e5cfc4051e595670785"
+  },
+  "original_C": {
+    "bytes": 1971,
+    "sha256": "303e5b1657a56768bd1b640a068d8f028d5a7f35dbc469a2b279bcea6872a445",
+    "git_blob": "0dfcafc3fd393dc0f929fdaeb730bdf765b1ad15"
+  },
+  "query_file": {
+    "path": "validation/linux-sw-hweight-source-8180/smt/counterexamples.smt2",
+    "bytes": 13414,
+    "sha256": "0c99a26f9c5f4d1645ef6a5da599caca45139e22a52213b69671b2a0e57c9755",
+    "git_blob": "b2a2ae3f5b6d99352913ca8266d289b5ff6c0594"
+  },
+  "semantics": {
+    "logic": "QF_BV",
+    "add_sub_mul": "fixed-width modular unsigned bitvector arithmetic",
+    "right_shift": "logical right shift; all actual HIA shifts statically below width",
+    "reference": "Unrolled sum of individually extracted input bits, independent of the SWAR mask/shift grouping",
+    "Linux32split": "uint32 addition of two <=32 counts, thenzero extend; no ILP32 native ABI claim",
+    "HIA32slow_and_C32slow": "same operation mapping, established in the source relation; bit-sum queries independently prove arithmetic",
+    "HIA64slow_and_C64slow": "same operation mapping; bit-sum query proves arithmetic"
+  },
+  "queries": [
+    {
+      "name": "P8_bit_sum",
+      "assertion": "(not (= (hia8 x32) (bits8 x32)))",
+      "expected": "unsat",
+      "scope": "All 32-bit inputs, low8 bits counted",
+      "values": []
+    },
+    {
+      "name": "P8_result_bound",
+      "assertion": "(bvugt (hia8 x32) (_ bv8 32))",
+      "expected": "unsat",
+      "scope": "Unsigned result cannot exceed8",
+      "values": []
+    },
+    {
+      "name": "P16_bit_sum",
+      "assertion": "(not (= (hia16 x32) (bits16 x32)))",
+      "expected": "unsat",
+      "scope": "All 32-bit inputs, low16 bits counted",
+      "values": []
+    },
+    {
+      "name": "P16_result_bound",
+      "assertion": "(bvugt (hia16 x32) (_ bv16 32))",
+      "expected": "unsat",
+      "scope": "Unsigned result cannot exceed16",
+      "values": []
+    },
+    {
+      "name": "P32_bit_sum",
+      "assertion": "(not (= (hia32 x32) (bits32 x32)))",
+      "expected": "unsat",
+      "scope": "All 32-bit inputs, low32 bits counted",
+      "values": []
+    },
+    {
+      "name": "P32_result_bound",
+      "assertion": "(bvugt (hia32 x32) (_ bv32 32))",
+      "expected": "unsat",
+      "scope": "Unsigned result cannot exceed32",
+      "values": []
+    },
+    {
+      "name": "P64_bit_sum",
+      "assertion": "(not (= (hia64 x64) (bits64 x64)))",
+      "expected": "unsat",
+      "scope": "All 64-bit inputs, low64 bits counted",
+      "values": []
+    },
+    {
+      "name": "P64_result_bound",
+      "assertion": "(bvugt (hia64 x64) (_ bv64 64))",
+      "expected": "unsat",
+      "scope": "Unsigned result cannot exceed64",
+      "values": []
+    },
+    {
+      "name": "P8_high_bits_independent",
+      "assertion": "(and (= ((_ extract 7 0) x32) ((_ extract 7 0) y32)) (not (= (hia8 x32) (hia8 y32))))",
+      "expected": "unsat",
+      "scope": "Two full u32 inputs with equal low8 bits",
+      "values": []
+    },
+    {
+      "name": "P16_high_bits_independent",
+      "assertion": "(and (= ((_ extract 15 0) x32) ((_ extract 15 0) y32)) (not (= (hia16 x32) (hia16 y32))))",
+      "expected": "unsat",
+      "scope": "Two full u32 inputs with equal low16 bits",
+      "values": []
+    },
+    {
+      "name": "P32_fast_multiplier",
+      "assertion": "(not (= (hia32 x32) (linux32_fast x32)))",
+      "expected": "unsat",
+      "scope": "All u32 CONFIG_ARCH_HAS_FAST_MULTIPLIER branch",
+      "values": []
+    },
+    {
+      "name": "P64_fast_multiplier",
+      "assertion": "(not (= (hia64 x64) (linux64_fast x64)))",
+      "expected": "unsat",
+      "scope": "All u64 LP64 fast-multiplier branch",
+      "values": []
+    },
+    {
+      "name": "P64_split_fast",
+      "assertion": "(not (= (hia64 x64) (linux64_split_fast x64)))",
+      "expected": "unsat",
+      "scope": "All u64 numerical zero-extension of BITS_PER_LONG32 two-fast-halves branch",
+      "values": []
+    },
+    {
+      "name": "P64_split_slow",
+      "assertion": "(not (= (hia64 x64) (linux64_split_slow x64)))",
+      "expected": "unsat",
+      "scope": "All u64 numerical zero-extension of BITS_PER_LONG32 two-slow-halves branch",
+      "values": []
+    },
+    {
+      "name": "N8_wrong_result_mask",
+      "assertion": "(and (= x32 (_ bv255 32)) (not (= (bvand (hia8 x32) (_ bv7 32)) (bits8 x32))))",
+      "expected": "sat",
+      "scope": "Deliberately mask count8 to0; witness000000ff",
+      "values": [
+        "x32",
+        "(hia8 x32)",
+        "(bvand (hia8 x32) (_ bv7 32))",
+        "(bits8 x32)"
+      ]
+    },
+    {
+      "name": "N16_wrong_result_mask",
+      "assertion": "(and (= x32 (_ bv65535 32)) (not (= (bvand (hia16 x32) (_ bv15 32)) (bits16 x32))))",
+      "expected": "sat",
+      "scope": "Deliberately mask count16 to0; witness0000ffff",
+      "values": [
+        "x32",
+        "(hia16 x32)",
+        "(bvand (hia16 x32) (_ bv15 32))",
+        "(bits16 x32)"
+      ]
+    },
+    {
+      "name": "N64_wrong_truncation",
+      "assertion": "(and (= x64 (_ bv4294967296 64)) (not (= ((_ zero_extend 32) (hia32 ((_ extract 31 0) x64))) (bits64 x64))))",
+      "expected": "sat",
+      "scope": "Deliberately drop high32; witness0000000100000000",
+      "values": [
+        "x64",
+        "((_ zero_extend 32) (hia32 ((_ extract 31 0) x64)))",
+        "(bits64 x64)"
+      ]
+    },
+    {
+      "name": "N32_wrong_multiplier",
+      "assertion": "(and (= x32 (_ bv2147483648 32)) (not (= (wrong32_multiplier x32) (bits32 x32))))",
+      "expected": "sat",
+      "scope": "Deliberately change01010101 to01010100; witness80000000",
+      "values": [
+        "x32",
+        "(wrong32_multiplier x32)",
+        "(bits32 x32)"
+      ]
+    }
+  ],
+  "expected_checks": 18,
+  "expected_unsat": 14,
+  "expected_sat": 4,
+  "negative_controls_are_intentionally_wrong": true,
+  "timeout_per_check_ms": 60000,
+  "planned_total_process_seconds": 600,
+  "solver_binary_identity": null,
+  "solver_version": null,
+  "actual_stdout": null,
+  "actual_stderr": null,
+  "actual_exit_code": null,
+  "actual_solver_process_starts": 0,
+  "actual_results": null,
+  "acceptance": "Require exact markers/status sequence; UNSAT for every positive counterexample query and SAT for all deliberate wrong-function witnesses. unknown/timeout/error/nonzero/missing results is failure; retain complete raw solver streams.",
+  "source_to_SMT_trust_boundary": "This is a direct finite-word mathematical encoding, not an HIA interpreter, parser or compiler proof. Frozen source mapping plus subsequent original-compiler and native C ABI checks remain separate.",
+  "no_project_model_compiler_or_native_execution": true
+}

@@ -1,0 +1,153 @@
+{
+  "schema": "heptakernel.linux-sw-hweight-independent-source-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "blocking_findings": [],
+  "source": {
+    "path": "src/linux_sw_hweight.hepta.in",
+    "bytes": 4691,
+    "sha256": "051651e84a067ef546295e07ef6b11ef98ecd778b3b02fa86ce9abff9398f5df",
+    "git_blob": "2fc055f0af984da347679e5cfc4051e595670785"
+  },
+  "abi": {
+    "path": "compatibility/linux-sw-hweight-abi.json",
+    "bytes": 6696,
+    "sha256": "9c0a928e88bf0008124b4197b4f8d532fcba7c2bcb2c9aa4fe034f0d867c1af9",
+    "git_blob": "eeaadece8454304b3b973d6d88b026eac39b81c4"
+  },
+  "source_relation": {
+    "path": "compatibility/linux-sw-hweight-source-relation.json",
+    "bytes": 13664,
+    "sha256": "51c4314b234aad43de9e1a477e3ef5b587a28df11390e9672252927885e9b953",
+    "git_blob": "50be03ce89b6879def38f61e00b43bc5ee9fb683"
+  },
+  "proof": {
+    "path": "docs/linux-sw-hweight-proof.md",
+    "bytes": 9953,
+    "sha256": "3ecb091f04472d022816768f28856094fcdfd93d7f673a8258e94ffb394c390c",
+    "git_blob": "486514a9ebd2fbee3c4a407acd6f5cb71e855818"
+  },
+  "SMT_source": {
+    "path": "validation/linux-sw-hweight-source-8180/smt/counterexamples.smt2",
+    "bytes": 13414,
+    "sha256": "0c99a26f9c5f4d1645ef6a5da599caca45139e22a52213b69671b2a0e57c9755",
+    "git_blob": "b2a2ae3f5b6d99352913ca8266d289b5ff6c0594"
+  },
+  "expected_metadata_hex": {
+    "path": "validation/linux-sw-hweight-source-8180/expected-metadata.hex",
+    "bytes": 2625,
+    "sha256": "29fef1f5875c327b78c1b7ec074772d3dbe12a4410776a5e20d8a1edaa62ccf7",
+    "git_blob": "4e764e6b5bab44e253856d35af0ac018bb925cd3"
+  },
+  "source_manifest": {
+    "path": "validation/linux-sw-hweight-source-8180/delivery-manifest.json",
+    "bytes": 7727,
+    "sha256": "3b089bce279651714f72d9f2587d47585660a1ad32f6320d49913788d285ae2d",
+    "git_blob": "a76cabb46cce4196aa8cb397d8fe93aa984a0358"
+  },
+  "source_package": {
+    "ready": "6fec6b2573954cd1c8bc3268d1f31edc1132ce26",
+    "entries": 27,
+    "complete_bytes": 459692,
+    "active_manifest_materials": 21,
+    "active_manifest_material_bytes": 414525,
+    "active_materials_plus_manifest_bytes": 422252,
+    "additional_correction_history_entries": 5,
+    "whole_byte_readback": true
+  },
+  "original_linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "lib/hweight.c",
+    "bytes": 1971,
+    "sha256": "303e5b1657a56768bd1b640a068d8f028d5a7f35dbc469a2b279bcea6872a445",
+    "git_blob": "0dfcafc3fd393dc0f929fdaeb730bdf765b1ad15"
+  },
+  "observations": {
+    "path": "validation/linux-sw-hweight-source-8180/independent-source-observations.json",
+    "bytes": 16248,
+    "sha256": "37647cda583f34c757e90443b2f729d52f8b39d9a1291e20ced16aaf953e09b2",
+    "git_blob": "5892bee921c5f0d75cfde73adf321be4d3f4b178"
+  },
+  "scope": "Complete immutable source/ABI/proof/SMT/metadata and original encoding review. The arithmetic argument covers every declared unsigned input by reasoning. No HIA evaluator, AST, solver, source author, compiler, native object or calling-convention test was run.",
+  "checks": {
+    "all_four_bodies": "Read every statement against the complete fixed C source. Four functions, four straight blocks,88 typed instructions, four returns; no HIA call/import, branch, loop or memory operation. The one input/result width is u32 for8/16/32 and u64 for64.",
+    "full_u32_high_bits": "The8/16 exports accept every32-bit input. Low-bit projection commutes with the masked subtraction; the subsequent masked shift2 stage reads no source bit above7/15 and removes all remaining high information. No narrowed-input assumption or refusal was introduced.",
+    "no_cross_digit_borrow_or_carry": "Pair subtraction turns2b+a into a+b in[0,2] without a borrow. Nibble addition is at most4; nibble combination is at most8; subsequent base256 digit sums are at most64. These bounds justify every SWAR stage and prevent interference between selected digit groups.",
+    "shift_add_total": "Every checked right-shift count is a same-width unsigned literal strictly less than32 or64. All arithmetic is explicitly unsigned wrapping. The constant shifts are total over the full input domain while retaining original required effects(trap).",
+    "Linux_fast_multiplier": "The masked byte counts times0x0101... form retained prefix sums, each below256. The top retained byte is the total popcount and truncation discards only higher columns. Both Linux multiplier configurations equal the source shift/add result for all inputs.",
+    "Linux_32_bit_split": "The two32-bit halves partition64 bits; each count is at most32 and their unsigned32 sum at most64. Zero-extension equals the HIA64 numeric result. This proves no native ILP32 ABI.",
+    "C_width_and_effects": "The declaration maps x86-64 LP64 unsigned int32 and unsigned long/__u64 64 to u32/u64. The fixed generator type IDs are3/1; exact original63016 effect table gives alloc1/read2/write4/trap8. Checked shifts require8 even though these constants cannot trap. Historical effect2 attribution is retained and not reused.",
+    "identifier_and_wrapper": "Original scanner admits underscore and reserves __hia_, not all double-underscore symbols. The four names avoid the exact reserved lists. Original view_export_wrapper emits one internal CALL/fixup per export; therefore four wrapper CALLs are compatible with zero HIA calls and zero external relocations.",
+    "complete_predicted_metadata": {
+      "bytes": 1312,
+      "sha256": "f5eff3854a27cd6dfbd1d954d583ff8d285472527fea08a749419502a47b183d",
+      "git_blob": "ea0feebf3e35f70ae88a9d0f0a9a2e8f3f401b59",
+      "header": "HIALVW01/version1/count4/stride320",
+      "record_words": "kind2;arity1;type3,3,3,1;effect8;symbols2..5;calls0;contract1",
+      "full_name_parameter_padding_and_unused_bytes_checked": true,
+      "all_1312_predicted_bytes_independently_reconstructed_from_original_layout": true,
+      "actual_compiler_metadata": false
+    },
+    "SMT_text": {
+      "logic": "QF_BV",
+      "positive_counterexample_queries": 14,
+      "negative_controls": 4,
+      "full_queries_and_order_against_plan_verified_as_literals": true,
+      "four_complete_bit_sum_references_checked_independently_as_text": true,
+      "expected_UNSAT": 14,
+      "expected_SAT": 4,
+      "observed_answers": null,
+      "solver_binary": null,
+      "solver_invocations": 0,
+      "manual_control_results": "8->0,16->0,high-half1->0,wrong repeated-one-multiplier1->0 at the four stated witnesses",
+      "full_input_domains_not_enumerated": true
+    },
+    "original_limits_and_profiles": "No original compiler/profile/effect allowlist or resource limit is changed. In particular existing composed-graph effects10/14/30 are not silently widened to admit effect8. This separate scalar source review creates no graph or native runtime qualification.",
+    "future_validation": "Original two58c compilations, complete ELF/metadata readback, solver outcomes and a separately reviewed native C ABI test remain distinct future evidence. The old source plans retain null tool/result identities."
+  },
+  "closed_findings": [
+    {
+      "id": "HW_SOURCE_RELATION_C_SLICE_01",
+      "finding": {
+        "bytes": 3793,
+        "sha256": "615e4229692a922b75dfe821c2984393217b25daf75a6e330c8d56205dc8c282",
+        "git_blob": "96db367ed789e1cb12f2548be392931946c5003b"
+      },
+      "correction": {
+        "bytes": 9785,
+        "sha256": "b6f21b3c61c991e4f8270656b295a54eb198e8923ba8204ec9609087f5fd3394",
+        "git_blob": "9a59bb234b863903563b5ea2568357002107e45c"
+      },
+      "old_relation": "77c533c3cbd16cf1ddf6f913d26d822d71e65ce1",
+      "new_relation": "50be03ce89b6879def38f61e00b43bc5ee9fb683",
+      "resolution": "Four single-LF C slices were replaced with complete original168/213/457/718-byte functions, with unique declarations, balanced literal braces, all preprocessor alternatives, finalLF and exact following EXPORT_SYMBOL boundaries. Four complete textual reverse replacements recover the old relation exactly. HIA/ABI/proof/SMT bytes are unchanged; old records and finding remain immutable history."
+    }
+  ],
+  "decision": {
+    "source_review": "PASS",
+    "mathematical_full_unsigned_domain_argument": "PASS by explicit arithmetic reasoning",
+    "actual_solver_result": null,
+    "actual_original_compiler_result": null,
+    "actual_native_C_ABI_result": null,
+    "actual_metadata_readback": null,
+    "graph_integration_qualified": false,
+    "kernel_runtime_replacement_qualified": false,
+    "ILP32_native_ABI_qualified": false,
+    "execution_permission_granted_by_this_receipt": false
+  },
+  "execution": {
+    "Python_AST": 0,
+    "HIA_parser": 0,
+    "HIA_model": 0,
+    "SMT_parser": 0,
+    "SMT_solver": 0,
+    "enumerator": 0,
+    "source_author": 0,
+    "original_compiler": 0,
+    "native_C_compiler": 0,
+    "native_subject": 0,
+    "CI": 0,
+    "h_process": 0,
+    "refs": 0
+  }
+}

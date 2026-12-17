@@ -1,0 +1,239 @@
+{
+  "schema": "heptakernel.linux-sw-hweight-source-relation.v1",
+  "status": "SOURCE_TEXT_AND_MATHEMATICAL_DERIVATION_NOT_EXECUTED",
+  "source": {
+    "bytes": 4691,
+    "sha256": "051651e84a067ef546295e07ef6b11ef98ecd778b3b02fa86ce9abff9398f5df",
+    "git_blob": "2fc055f0af984da347679e5cfc4051e595670785"
+  },
+  "original_C": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "lib/hweight.c",
+    "bytes": 1971,
+    "sha256": "303e5b1657a56768bd1b640a068d8f028d5a7f35dbc469a2b279bcea6872a445",
+    "git_blob": "0dfcafc3fd393dc0f929fdaeb730bdf765b1ad15"
+  },
+  "functions": [
+    {
+      "name": "__sw_hweight8",
+      "typed_statements": 16,
+      "calls": 0,
+      "blocks": 1,
+      "body_identity": {
+        "bytes": 829,
+        "sha256": "583cb6ef44b23b278e0fb854a0299a4f5e333b8865f2904c5ffb63dace3bba68",
+        "git_blob": "e94a505c18c04af7327009ce5eab3b8eec36d8e7"
+      },
+      "complete_HIA_function": "fn __sw_hweight8(word:u32) -> (u32) effects(trap) entry(start)\nblock start(word:u32)\n  shift1:u32 = const() {\"value\":1}\n  shift2:u32 = const() {\"value\":2}\n  shift4:u32 = const() {\"value\":4}\n  mask_pairs:u32 = const() {\"value\":85}\n  mask_nibbles:u32 = const() {\"value\":51}\n  word_shift1:u32 = int.shr.checked(word,shift1)\n  odd_bits:u32 = bit.and(word_shift1,mask_pairs)\n  pairs:u32 = int.sub.wrap(word,odd_bits)\n  low_pairs:u32 = bit.and(pairs,mask_nibbles)\n  pairs_shift2:u32 = int.shr.checked(pairs,shift2)\n  high_pairs:u32 = bit.and(pairs_shift2,mask_nibbles)\n  nibbles:u32 = int.add.wrap(low_pairs,high_pairs)\n  nibbles_shift4:u32 = int.shr.checked(nibbles,shift4)\n  bytes_sum:u32 = int.add.wrap(nibbles,nibbles_shift4)\n  result_mask:u32 = const() {\"value\":15}\n  result:u32 = bit.and(bytes_sum,result_mask)\n  ret(result)\nend\n",
+      "original_C_function": {
+        "export": "__sw_hweight8",
+        "source_slice": "unsigned int __sw_hweight8(unsigned int w)\n{\n\tunsigned int res = w - ((w >> 1) & 0x55);\n\tres = (res & 0x33) + ((res >> 2) & 0x33);\n\treturn (res + (res >> 4)) & 0x0F;\n}\n",
+        "bytes": 168,
+        "sha256": "22503a8c3a43ec503e28b815529b0f4130bf74d65fcf6fb61e21794969fd0656",
+        "git_blob": "c75a69d54688dfd844e7f16f5ff5254ffc6f76a9"
+      },
+      "mapping": "Unchanged explicit no-multiplier unsigned SWAR steps in original C. Extra fast and32split numerical equivalence is established by proof lemmas and separate frozen SMT queries."
+    },
+    {
+      "name": "__sw_hweight16",
+      "typed_statements": 21,
+      "calls": 0,
+      "blocks": 1,
+      "body_identity": {
+        "bytes": 1078,
+        "sha256": "a6e9df0c1a97698372e339e93b5b8998051c5f03aac108af233b8c8d9d964585",
+        "git_blob": "542377f8875635121af6898f8b398ac46ecafa2c"
+      },
+      "complete_HIA_function": "fn __sw_hweight16(word:u32) -> (u32) effects(trap) entry(start)\nblock start(word:u32)\n  shift1:u32 = const() {\"value\":1}\n  shift2:u32 = const() {\"value\":2}\n  shift4:u32 = const() {\"value\":4}\n  mask_pairs:u32 = const() {\"value\":21845}\n  mask_nibbles:u32 = const() {\"value\":13107}\n  word_shift1:u32 = int.shr.checked(word,shift1)\n  odd_bits:u32 = bit.and(word_shift1,mask_pairs)\n  pairs:u32 = int.sub.wrap(word,odd_bits)\n  low_pairs:u32 = bit.and(pairs,mask_nibbles)\n  pairs_shift2:u32 = int.shr.checked(pairs,shift2)\n  high_pairs:u32 = bit.and(pairs_shift2,mask_nibbles)\n  nibbles:u32 = int.add.wrap(low_pairs,high_pairs)\n  nibbles_shift4:u32 = int.shr.checked(nibbles,shift4)\n  bytes_sum:u32 = int.add.wrap(nibbles,nibbles_shift4)\n  mask_bytes:u32 = const() {\"value\":3855}\n  byte_counts:u32 = bit.and(bytes_sum,mask_bytes)\n  shift8:u32 = const() {\"value\":8}\n  counts_shift8:u32 = int.shr.checked(byte_counts,shift8)\n  counts16:u32 = int.add.wrap(byte_counts,counts_shift8)\n  result_mask:u32 = const() {\"value\":255}\n  result:u32 = bit.and(counts16,result_mask)\n  ret(result)\nend\n",
+      "original_C_function": {
+        "export": "__sw_hweight16",
+        "source_slice": "unsigned int __sw_hweight16(unsigned int w)\n{\n\tunsigned int res = w - ((w >> 1) & 0x5555);\n\tres = (res & 0x3333) + ((res >> 2) & 0x3333);\n\tres = (res + (res >> 4)) & 0x0F0F;\n\treturn (res + (res >> 8)) & 0x00FF;\n}\n",
+        "bytes": 213,
+        "sha256": "8c8d01c4fe377f5e12b07c6311c1b7e3375e98f13ffa85f3146fbbcec184e6b7",
+        "git_blob": "f29445bfb3a30745ff3e4f8c624378cca3731162"
+      },
+      "mapping": "Unchanged explicit no-multiplier unsigned SWAR steps in original C. Extra fast and32split numerical equivalence is established by proof lemmas and separate frozen SMT queries."
+    },
+    {
+      "name": "__sw_hweight32",
+      "typed_statements": 24,
+      "calls": 0,
+      "blocks": 1,
+      "body_identity": {
+        "bytes": 1241,
+        "sha256": "943091390002a6e70950097c5b3be5d11172d1f0d7b3786f1c9edcb03e6d6215",
+        "git_blob": "eb7443074e4190669fe1de367d45e916bd59da5d"
+      },
+      "complete_HIA_function": "fn __sw_hweight32(word:u32) -> (u32) effects(trap) entry(start)\nblock start(word:u32)\n  shift1:u32 = const() {\"value\":1}\n  shift2:u32 = const() {\"value\":2}\n  shift4:u32 = const() {\"value\":4}\n  mask_pairs:u32 = const() {\"value\":1431655765}\n  mask_nibbles:u32 = const() {\"value\":858993459}\n  word_shift1:u32 = int.shr.checked(word,shift1)\n  odd_bits:u32 = bit.and(word_shift1,mask_pairs)\n  pairs:u32 = int.sub.wrap(word,odd_bits)\n  low_pairs:u32 = bit.and(pairs,mask_nibbles)\n  pairs_shift2:u32 = int.shr.checked(pairs,shift2)\n  high_pairs:u32 = bit.and(pairs_shift2,mask_nibbles)\n  nibbles:u32 = int.add.wrap(low_pairs,high_pairs)\n  nibbles_shift4:u32 = int.shr.checked(nibbles,shift4)\n  bytes_sum:u32 = int.add.wrap(nibbles,nibbles_shift4)\n  mask_bytes:u32 = const() {\"value\":252645135}\n  byte_counts:u32 = bit.and(bytes_sum,mask_bytes)\n  shift8:u32 = const() {\"value\":8}\n  counts_shift8:u32 = int.shr.checked(byte_counts,shift8)\n  counts16:u32 = int.add.wrap(byte_counts,counts_shift8)\n  shift16:u32 = const() {\"value\":16}\n  counts_shift16:u32 = int.shr.checked(counts16,shift16)\n  counts32:u32 = int.add.wrap(counts16,counts_shift16)\n  result_mask:u32 = const() {\"value\":255}\n  result:u32 = bit.and(counts32,result_mask)\n  ret(result)\nend\n",
+      "original_C_function": {
+        "export": "__sw_hweight32",
+        "source_slice": "unsigned int __sw_hweight32(unsigned int w)\n{\n#ifdef CONFIG_ARCH_HAS_FAST_MULTIPLIER\n\tw -= (w >> 1) & 0x55555555;\n\tw =  (w & 0x33333333) + ((w >> 2) & 0x33333333);\n\tw =  (w + (w >> 4)) & 0x0f0f0f0f;\n\treturn (w * 0x01010101) >> 24;\n#else\n\tunsigned int res = w - ((w >> 1) & 0x55555555);\n\tres = (res & 0x33333333) + ((res >> 2) & 0x33333333);\n\tres = (res + (res >> 4)) & 0x0F0F0F0F;\n\tres = res + (res >> 8);\n\treturn (res + (res >> 16)) & 0x000000FF;\n#endif\n}\n",
+        "bytes": 457,
+        "sha256": "f7c8416bbea309782df9ba7137f054bd33d0d40d7a9cfd9fcb2a6eb359125fbf",
+        "git_blob": "f9eec7c5524c8bcf1fe316bbf7fcfa3705d64b3d"
+      },
+      "mapping": "Unchanged explicit no-multiplier unsigned SWAR steps in original C. Extra fast and32split numerical equivalence is established by proof lemmas and separate frozen SMT queries."
+    },
+    {
+      "name": "__sw_hweight64",
+      "typed_statements": 27,
+      "calls": 0,
+      "blocks": 1,
+      "body_identity": {
+        "bytes": 1419,
+        "sha256": "1d816953a7f9b465ab91b573bdcf138bcd06b0c69cfa707dc0c2b8de9209f0c1",
+        "git_blob": "71761d5979065f929eabe6fe1d911360d2c4002c"
+      },
+      "complete_HIA_function": "fn __sw_hweight64(word:u64) -> (u64) effects(trap) entry(start)\nblock start(word:u64)\n  shift1:u64 = const() {\"value\":1}\n  shift2:u64 = const() {\"value\":2}\n  shift4:u64 = const() {\"value\":4}\n  mask_pairs:u64 = const() {\"value\":6148914691236517205}\n  mask_nibbles:u64 = const() {\"value\":3689348814741910323}\n  word_shift1:u64 = int.shr.checked(word,shift1)\n  odd_bits:u64 = bit.and(word_shift1,mask_pairs)\n  pairs:u64 = int.sub.wrap(word,odd_bits)\n  low_pairs:u64 = bit.and(pairs,mask_nibbles)\n  pairs_shift2:u64 = int.shr.checked(pairs,shift2)\n  high_pairs:u64 = bit.and(pairs_shift2,mask_nibbles)\n  nibbles:u64 = int.add.wrap(low_pairs,high_pairs)\n  nibbles_shift4:u64 = int.shr.checked(nibbles,shift4)\n  bytes_sum:u64 = int.add.wrap(nibbles,nibbles_shift4)\n  mask_bytes:u64 = const() {\"value\":1085102592571150095}\n  byte_counts:u64 = bit.and(bytes_sum,mask_bytes)\n  shift8:u64 = const() {\"value\":8}\n  counts_shift8:u64 = int.shr.checked(byte_counts,shift8)\n  counts16:u64 = int.add.wrap(byte_counts,counts_shift8)\n  shift16:u64 = const() {\"value\":16}\n  counts_shift16:u64 = int.shr.checked(counts16,shift16)\n  counts32:u64 = int.add.wrap(counts16,counts_shift16)\n  shift32:u64 = const() {\"value\":32}\n  counts_shift32:u64 = int.shr.checked(counts32,shift32)\n  counts64:u64 = int.add.wrap(counts32,counts_shift32)\n  result_mask:u64 = const() {\"value\":255}\n  result:u64 = bit.and(counts64,result_mask)\n  ret(result)\nend\n",
+      "original_C_function": {
+        "export": "__sw_hweight64",
+        "source_slice": "unsigned long __sw_hweight64(__u64 w)\n{\n#if BITS_PER_LONG == 32\n\treturn __sw_hweight32((unsigned int)(w >> 32)) +\n\t       __sw_hweight32((unsigned int)w);\n#elif BITS_PER_LONG == 64\n#ifdef CONFIG_ARCH_HAS_FAST_MULTIPLIER\n\tw -= (w >> 1) & 0x5555555555555555ul;\n\tw =  (w & 0x3333333333333333ul) + ((w >> 2) & 0x3333333333333333ul);\n\tw =  (w + (w >> 4)) & 0x0f0f0f0f0f0f0f0ful;\n\treturn (w * 0x0101010101010101ul) >> 56;\n#else\n\t__u64 res = w - ((w >> 1) & 0x5555555555555555ul);\n\tres = (res & 0x3333333333333333ul) + ((res >> 2) & 0x3333333333333333ul);\n\tres = (res + (res >> 4)) & 0x0F0F0F0F0F0F0F0Ful;\n\tres = res + (res >> 8);\n\tres = res + (res >> 16);\n\treturn (res + (res >> 32)) & 0x00000000000000FFul;\n#endif\n#endif\n}\n",
+        "bytes": 718,
+        "sha256": "ea15bec396ce5c6ea1a5ca7c668ffe6963c43f43c66e7715148f5a587413b508",
+        "git_blob": "4f747a80240048fb62aad4f2e3bea6f9397cefd8"
+      },
+      "mapping": "Unchanged explicit no-multiplier unsigned SWAR steps in original C. Extra fast and32split numerical equivalence is established by proof lemmas and separate frozen SMT queries."
+    }
+  ],
+  "original_encoding_sources": {
+    "effects": {
+      "bytes": 13948,
+      "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf",
+      "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05"
+    },
+    "generator": {
+      "bytes": 86483,
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419"
+    },
+    "link_scalar": {
+      "bytes": 17992,
+      "sha256": "6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872",
+      "git_blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275"
+    },
+    "link_views": {
+      "bytes": 13305,
+      "sha256": "81c918aacd884d8a064f718414a0cb1651dca22219468b37418ed0189c60af9b",
+      "git_blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db"
+    },
+    "names": {
+      "bytes": 45863,
+      "sha256": "09f5f8c2f2ef8220622be4daf9d921a8ca8d6264bb7e3de62e4dc5697a96efb7",
+      "git_blob": "94c556243893e7e2aac74e5452bdd2ebe2324a18"
+    },
+    "exports": {
+      "bytes": 6932,
+      "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382",
+      "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b"
+    }
+  },
+  "source_shape": {
+    "functions": 4,
+    "blocks": 4,
+    "typed_instructions": 88,
+    "returns": 4,
+    "calls": 0,
+    "imports": 0,
+    "memory_operations": 0
+  },
+  "exact_constants": {
+    "pair_masks": [
+      "85",
+      "21845",
+      "1431655765",
+      "6148914691236517205"
+    ],
+    "nibble_masks": [
+      "51",
+      "13107",
+      "858993459",
+      "3689348814741910323"
+    ],
+    "byte_masks": [
+      "15",
+      "3855",
+      "252645135",
+      "1085102592571150095"
+    ],
+    "result_masks": [
+      "15",
+      "255",
+      "255",
+      "255"
+    ],
+    "unsigned_shift_sets": [
+      [
+        1,
+        2,
+        4
+      ],
+      [
+        1,
+        2,
+        4,
+        8
+      ],
+      [
+        1,
+        2,
+        4,
+        8,
+        16
+      ],
+      [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32
+      ]
+    ]
+  },
+  "type_codes": {
+    "u32": 3,
+    "u64": 1
+  },
+  "effects": {
+    "alloc": 1,
+    "read": 2,
+    "write": 4,
+    "trap": 8
+  },
+  "metadata_header_bytes": 32,
+  "metadata_record_bytes": 320,
+  "metadata_total_bytes": 1312,
+  "expected_metadata": {
+    "bytes": 1312,
+    "sha256": "f5eff3854a27cd6dfbd1d954d583ff8d285472527fea08a749419502a47b183d",
+    "git_blob": "ea0feebf3e35f70ae88a9d0f0a9a2e8f3f401b59"
+  },
+  "proof_document": {
+    "bytes": 9953,
+    "sha256": "3ecb091f04472d022816768f28856094fcdfd93d7f673a8258e94ffb394c390c",
+    "git_blob": "486514a9ebd2fbee3c4a407acd6f5cb71e855818"
+  },
+  "SMT_source": {
+    "bytes": 13414,
+    "sha256": "0c99a26f9c5f4d1645ef6a5da599caca45139e22a52213b69671b2a0e57c9755",
+    "git_blob": "b2a2ae3f5b6d99352913ca8266d289b5ff6c0594"
+  },
+  "SMT_plan": {
+    "bytes": 6917,
+    "sha256": "55ce11b656e347d427edd6d28b8bac64ff966a95f78aac54343a4a5aaf1ae845",
+    "git_blob": "472987539686eb17b3f8d5c7656405b0a0b29735"
+  },
+  "original_HIA_bytes_modified": false,
+  "original_C_bytes_modified": false,
+  "original_compiler_source_or_locks_modified": false,
+  "actual": {
+    "AST_parses": 0,
+    "HIA_model_calls": 0,
+    "compiler_calls": 0,
+    "SMT_solver_calls": 0,
+    "native_C_ABI_entries": 0,
+    "CI_activations": 0,
+    "ref_updates": 0
+  }
+}

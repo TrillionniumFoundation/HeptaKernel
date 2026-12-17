@@ -1,0 +1,228 @@
+{
+  "schema": "heptakernel.linux-sw-hweight-C-slice-metadata-correction.v1",
+  "status": "SOURCE_ONLY_METADATA_CORRECTION",
+  "finding": {
+    "bytes": 3793,
+    "sha256": "615e4229692a922b75dfe821c2984393217b25daf75a6e330c8d56205dc8c282",
+    "git_blob": "96db367ed789e1cb12f2548be392931946c5003b"
+  },
+  "original_C": {
+    "bytes": 1971,
+    "sha256": "303e5b1657a56768bd1b640a068d8f028d5a7f35dbc469a2b279bcea6872a445",
+    "git_blob": "0dfcafc3fd393dc0f929fdaeb730bdf765b1ad15"
+  },
+  "old_relation": {
+    "bytes": 12031,
+    "sha256": "8e13f6739493ac80e98f09919377a2e8c2585fb76bf19081bd6eb49a02f18beb",
+    "git_blob": "77c533c3cbd16cf1ddf6f913d26d822d71e65ce1"
+  },
+  "corrected_relation": {
+    "bytes": 13664,
+    "sha256": "51c4314b234aad43de9e1a477e3ef5b587a28df11390e9672252927885e9b953",
+    "git_blob": "50be03ce89b6879def38f61e00b43bc5ee9fb683"
+  },
+  "reason": "Four derived C function slice fields contained only a newline. The complete original C file and HIA were intact. Correct extraction now requires a unique full declaration at line start, the opening body brace, the matching closing brace, the final newline and the corresponding immediately following EXPORT_SYMBOL.",
+  "patches": [
+    {
+      "name": "__sw_hweight8",
+      "source_start_byte": 1023,
+      "source_end_byte_exclusive": 1191,
+      "old": {
+        "export": "__sw_hweight8",
+        "source_slice": "\n",
+        "bytes": 1,
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "git_blob": "8b137891791fe96927ad78e64b0aad7bded08bdc"
+      },
+      "replacement": {
+        "export": "__sw_hweight8",
+        "source_slice": "unsigned int __sw_hweight8(unsigned int w)\n{\n\tunsigned int res = w - ((w >> 1) & 0x55);\n\tres = (res & 0x33) + ((res >> 2) & 0x33);\n\treturn (res + (res >> 4)) & 0x0F;\n}\n",
+        "bytes": 168,
+        "sha256": "22503a8c3a43ec503e28b815529b0f4130bf74d65fcf6fb61e21794969fd0656",
+        "git_blob": "c75a69d54688dfd844e7f16f5ff5254ffc6f76a9"
+      }
+    },
+    {
+      "name": "__sw_hweight16",
+      "source_start_byte": 778,
+      "source_end_byte_exclusive": 991,
+      "old": {
+        "export": "__sw_hweight16",
+        "source_slice": "\n",
+        "bytes": 1,
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "git_blob": "8b137891791fe96927ad78e64b0aad7bded08bdc"
+      },
+      "replacement": {
+        "export": "__sw_hweight16",
+        "source_slice": "unsigned int __sw_hweight16(unsigned int w)\n{\n\tunsigned int res = w - ((w >> 1) & 0x5555);\n\tres = (res & 0x3333) + ((res >> 2) & 0x3333);\n\tres = (res + (res >> 4)) & 0x0F0F;\n\treturn (res + (res >> 8)) & 0x00FF;\n}\n",
+        "bytes": 213,
+        "sha256": "8c8d01c4fe377f5e12b07c6311c1b7e3375e98f13ffa85f3146fbbcec184e6b7",
+        "git_blob": "f29445bfb3a30745ff3e4f8c624378cca3731162"
+      }
+    },
+    {
+      "name": "__sw_hweight32",
+      "source_start_byte": 289,
+      "source_end_byte_exclusive": 746,
+      "old": {
+        "export": "__sw_hweight32",
+        "source_slice": "\n",
+        "bytes": 1,
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "git_blob": "8b137891791fe96927ad78e64b0aad7bded08bdc"
+      },
+      "replacement": {
+        "export": "__sw_hweight32",
+        "source_slice": "unsigned int __sw_hweight32(unsigned int w)\n{\n#ifdef CONFIG_ARCH_HAS_FAST_MULTIPLIER\n\tw -= (w >> 1) & 0x55555555;\n\tw =  (w & 0x33333333) + ((w >> 2) & 0x33333333);\n\tw =  (w + (w >> 4)) & 0x0f0f0f0f;\n\treturn (w * 0x01010101) >> 24;\n#else\n\tunsigned int res = w - ((w >> 1) & 0x55555555);\n\tres = (res & 0x33333333) + ((res >> 2) & 0x33333333);\n\tres = (res + (res >> 4)) & 0x0F0F0F0F;\n\tres = res + (res >> 8);\n\treturn (res + (res >> 16)) & 0x000000FF;\n#endif\n}\n",
+        "bytes": 457,
+        "sha256": "f7c8416bbea309782df9ba7137f054bd33d0d40d7a9cfd9fcb2a6eb359125fbf",
+        "git_blob": "f9eec7c5524c8bcf1fe316bbf7fcfa3705d64b3d"
+      }
+    },
+    {
+      "name": "__sw_hweight64",
+      "source_start_byte": 1222,
+      "source_end_byte_exclusive": 1940,
+      "old": {
+        "export": "__sw_hweight64",
+        "source_slice": "\n",
+        "bytes": 1,
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "git_blob": "8b137891791fe96927ad78e64b0aad7bded08bdc"
+      },
+      "replacement": {
+        "export": "__sw_hweight64",
+        "source_slice": "unsigned long __sw_hweight64(__u64 w)\n{\n#if BITS_PER_LONG == 32\n\treturn __sw_hweight32((unsigned int)(w >> 32)) +\n\t       __sw_hweight32((unsigned int)w);\n#elif BITS_PER_LONG == 64\n#ifdef CONFIG_ARCH_HAS_FAST_MULTIPLIER\n\tw -= (w >> 1) & 0x5555555555555555ul;\n\tw =  (w & 0x3333333333333333ul) + ((w >> 2) & 0x3333333333333333ul);\n\tw =  (w + (w >> 4)) & 0x0f0f0f0f0f0f0f0ful;\n\treturn (w * 0x0101010101010101ul) >> 56;\n#else\n\t__u64 res = w - ((w >> 1) & 0x5555555555555555ul);\n\tres = (res & 0x3333333333333333ul) + ((res >> 2) & 0x3333333333333333ul);\n\tres = (res + (res >> 4)) & 0x0F0F0F0F0F0F0F0Ful;\n\tres = res + (res >> 8);\n\tres = res + (res >> 16);\n\treturn (res + (res >> 32)) & 0x00000000000000FFul;\n#endif\n#endif\n}\n",
+        "bytes": 718,
+        "sha256": "ea15bec396ce5c6ea1a5ca7c668ffe6963c43f43c66e7715148f5a587413b508",
+        "git_blob": "4f747a80240048fb62aad4f2e3bea6f9397cefd8"
+      }
+    }
+  ],
+  "replacing_only_four_original_C_function_objects_recreates_old_raw_exactly": true,
+  "propagated": [
+    {
+      "scope": "source-delivery",
+      "before": {
+        "bytes": 7727,
+        "sha256": "da2ed0cd5b8d44822a2ffe03b4f14cf4b10ce19d57e5d26005cac6010ff90a17",
+        "git_blob": "d819194d39f0431fb31e8ac606d00bfce6751da7"
+      },
+      "after": {
+        "bytes": 7727,
+        "sha256": "3b089bce279651714f72d9f2587d47585660a1ad32f6320d49913788d285ae2d",
+        "git_blob": "a76cabb46cce4196aa8cb397d8fe93aa984a0358"
+      }
+    },
+    {
+      "scope": "fixed-input identities",
+      "before": {
+        "bytes": 8795,
+        "sha256": "524b2678876fa8b9022029543337357bdc07ae6e3bc128be6c66133f67f11bfb",
+        "git_blob": "5bd299a8407332a7e49ea553a4d98d510d62e004"
+      },
+      "after": {
+        "bytes": 8795,
+        "sha256": "46e19cd8c2579dbf73dcd463c960dbd42a8b56bed97c58a2a75fad46c3520901",
+        "git_blob": "7f6363560b7b45cdb6cdee10267a409793f0f062"
+      }
+    },
+    {
+      "scope": "pending identity rows",
+      "before": {
+        "bytes": 1898,
+        "sha256": "3334f26691a3546d43830ed3f4da60304df7d35ce54affd91fe283ae12330874",
+        "git_blob": "1d1e9b7cb155eb0c550bc4d43d035a4343da58d4"
+      },
+      "after": {
+        "bytes": 1898,
+        "sha256": "35cbe506a462dc6439434b0544bde75af2be97d64c2637c19edfef4e8fea556a",
+        "git_blob": "aeb7cf0cce50561404dbb470f7f29c4477628055"
+      }
+    },
+    {
+      "scope": "single SOURCE_CATALOG_SHA literal",
+      "before": {
+        "bytes": 27933,
+        "sha256": "987dd377a638ecc740870127d8518d9e8da6c8382febe253f9fa97bee7c7390f",
+        "git_blob": "8f797390710d858c0c434dfafa068ad8f86d78a6"
+      },
+      "after": {
+        "bytes": 27933,
+        "sha256": "4eec7164a9759f6e8169ee3500d5f777c7d55aeb7258c8099b7e2b7d2084d1f8",
+        "git_blob": "95b5f2e5d3cb4681a4b3e53b8b637592903db306"
+      }
+    },
+    {
+      "scope": "same five full inverse patches, new catalog constant",
+      "before": {
+        "bytes": 49608,
+        "sha256": "fe86af9f707c16ffa18c5a42c10c2d88bb9ba941cde0ecb0e8dabef7149ff968",
+        "git_blob": "a1f324b0b42cc9ce881bd9f41505ae5fdb515b0e"
+      },
+      "after": {
+        "bytes": 49608,
+        "sha256": "7f537712b6fa8cc1d1531c0b32bdd083211c8e5c4c8760d813711b3fe6d89523",
+        "git_blob": "9b691d5bdcc87a2f5ecb7a90859ca86b9a7320c0"
+      }
+    },
+    {
+      "scope": "delivery identities",
+      "before": {
+        "bytes": 2743,
+        "sha256": "e8c328fc214c8228f1e83c4786f2e08eecfb8da54c2142f8d2015be10e57c171",
+        "git_blob": "070a1fdece31416f5d94e5e5d673a2ffdb07b9d3"
+      },
+      "after": {
+        "bytes": 2743,
+        "sha256": "83d36fad9c34c29ae60d4404a87870cb4b76f5c9f666bf8f08aa06e5db956950",
+        "git_blob": "42677c813673e813a3e7b887862d04b1ecfd1111"
+      }
+    }
+  ],
+  "observer_exact_literal_patch": {
+    "before": "SOURCE_CATALOG_SHA = '524b2678876fa8b9022029543337357bdc07ae6e3bc128be6c66133f67f11bfb'",
+    "after": "SOURCE_CATALOG_SHA = '46e19cd8c2579dbf73dcd463c960dbd42a8b56bed97c58a2a75fad46c3520901'"
+  },
+  "observer_whole_inverse_equal": true,
+  "all_observer_functions_unchanged": true,
+  "unaltered": {
+    "HIA": {
+      "bytes": 4691,
+      "sha256": "051651e84a067ef546295e07ef6b11ef98ecd778b3b02fa86ce9abff9398f5df",
+      "git_blob": "2fc055f0af984da347679e5cfc4051e595670785"
+    },
+    "ABI": {
+      "bytes": 6696,
+      "sha256": "9c0a928e88bf0008124b4197b4f8d532fcba7c2bcb2c9aa4fe034f0d867c1af9",
+      "git_blob": "eeaadece8454304b3b973d6d88b026eac39b81c4"
+    },
+    "mathematical_proof": {
+      "bytes": 9953,
+      "sha256": "3ecb091f04472d022816768f28856094fcdfd93d7f673a8258e94ffb394c390c",
+      "git_blob": "486514a9ebd2fbee3c4a407acd6f5cb71e855818"
+    },
+    "SMT": {
+      "bytes": 13414,
+      "sha256": "0c99a26f9c5f4d1645ef6a5da599caca45139e22a52213b69671b2a0e57c9755",
+      "git_blob": "b2a2ae3f5b6d99352913ca8266d289b5ff6c0594"
+    },
+    "expected_metadata_hex": {
+      "bytes": 2625,
+      "sha256": "29fef1f5875c327b78c1b7ec074772d3dbe12a4410776a5e20d8a1edaa62ccf7",
+      "git_blob": "4e764e6b5bab44e253856d35af0ac018bb925cd3"
+    }
+  },
+  "actual": {
+    "HIA_parser": 0,
+    "HIA_model": 0,
+    "SMT_solver": 0,
+    "compiler": 0,
+    "native": 0,
+    "AST": 0,
+    "CI": 0,
+    "refs": 0
+  },
+  "previous_unexecuted_materials_preserved": true
+}
