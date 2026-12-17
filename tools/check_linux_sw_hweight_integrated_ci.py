@@ -37,6 +37,50 @@ ABI_PATH = "compatibility/linux-sw-hweight-abi.json"
 RELATION_PATH = "compatibility/linux-sw-hweight-source-relation.json"
 PROOF_PATH = "docs/linux-sw-hweight-proof.md"
 SMT_PATH = "validation/linux-sw-hweight-source-8180/smt/counterexamples.smt2"
+SMT_EXECUTION_PATH = "validation/linux-sw-hweight-P64-balanced-source-8180/counterexamples-balanced.smt2.in"
+SMT_EQUIVALENCE_PROOF = "validation/linux-sw-hweight-P64-balanced-source-8180/equivalence-proof.md"
+SMT_EQUIVALENCE_RELATION = "validation/linux-sw-hweight-P64-balanced-source-8180/source-relation.json"
+SMT_EQUIVALENCE_MANIFEST = "validation/linux-sw-hweight-P64-balanced-source-8180/delivery-manifest.json"
+SMT_EQUIVALENCE_REVIEW = "validation/linux-sw-hweight-P64-balanced-source-8180/independent-source-review.json"
+SMT_ORIGINAL_FAILURE_STDOUT = "validation/linux-sw-hweight-P64-balanced-source-8180/inputs/original-failure/SMT.stdout"
+SMT_ORIGINAL_FAILURE_STDERR = "validation/linux-sw-hweight-P64-balanced-source-8180/inputs/original-failure/SMT.stderr"
+SMT_EQUIVALENCE_REVIEW_ID = {
+  "bytes": 13093,
+  "sha256": "9c3bf4f33a3d354302239b7c513816e8e97f4eaaa38b0390e90ed169ad36e764",
+  "git_blob": "439ff311e4931327fd0bbaee3fc2352418e5112f"
+}
+SMT_REVISION_INPUTS = {
+  "validation/linux-sw-hweight-P64-balanced-source-8180/counterexamples-balanced.smt2.in": {
+    "bytes": 16809,
+    "sha256": "f581c37eadabe1146f489630d2765dabddde1e990012f67a8764917690afabec",
+    "git_blob": "81a296882e468a3fdf05de7ff3a92bc8eb958243"
+  },
+  "validation/linux-sw-hweight-P64-balanced-source-8180/equivalence-proof.md": {
+    "bytes": 7698,
+    "sha256": "eedb7b357d463054a45a241c06f6e88cc01158b965071dba22fdd3eacbb1c2a0",
+    "git_blob": "ed340fd53e841359eb6d07aa3326c74df47b904a"
+  },
+  "validation/linux-sw-hweight-P64-balanced-source-8180/source-relation.json": {
+    "bytes": 31501,
+    "sha256": "5d780aee292f4e1186c357a2742770e8fca3740e5d11602af13f743678efb74f",
+    "git_blob": "c777c44b21485d4e953213f1bcb06d0146b16f5a"
+  },
+  "validation/linux-sw-hweight-P64-balanced-source-8180/delivery-manifest.json": {
+    "bytes": 5336,
+    "sha256": "5979874a5ed5ff73bc516bf0ecb742513e6a4651d856485ed4fc0f76b838a833",
+    "git_blob": "67e51aea8afda6a0744e2eaebcfcdfcfb3759055"
+  },
+  "validation/linux-sw-hweight-P64-balanced-source-8180/inputs/original-failure/SMT.stdout": {
+    "bytes": 875,
+    "sha256": "5c82d9e6f14df77654a7da10d39a8be9c3fe252ff32c41c0caf70388f234f4e1",
+    "git_blob": "3e3ea4bf559cfb616a6dbf17a4a75bf1349e9019"
+  },
+  "validation/linux-sw-hweight-P64-balanced-source-8180/inputs/original-failure/SMT.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  }
+}
 METADATA_HEX_PATH = "validation/linux-sw-hweight-source-8180/expected-metadata.hex"
 SOURCE_MANIFEST = "validation/linux-sw-hweight-source-8180/delivery-manifest.json"
 SOURCE_REVIEW = "validation/linux-sw-hweight-source-8180/independent-source-review.json"
@@ -62,10 +106,10 @@ TOOL_MAX_TOTAL = 2 * 1024 * 1024 * 1024
 TOOL_MAX_ENTRIES = 32768
 TOOL_CHUNK = 1024 * 1024
 COLLECTOR_SECONDS = 2400
-SOURCE_COUNT = 69
-RAW_FILE_COUNT = 216
-PHYSICAL_FILE_COUNT = 236
-GROUP_COUNTS = {"inputs": 69, "setup": 7, "toolchains": 49, "objects": 42,
+SOURCE_COUNT = 76
+RAW_FILE_COUNT = 223
+PHYSICAL_FILE_COUNT = 243
+GROUP_COUNTS = {"inputs": 76, "setup": 7, "toolchains": 49, "objects": 42,
                 "native": 25, "streams": 16, "environment": 4, "observations": 2}
 FILE_MARKER = "HEPTAKERNEL_HWEIGHT_INTEGRATED_FILE_V1"
 PART_MARKER = "HEPTAKERNEL_HWEIGHT_INTEGRATED_PART_V1"
@@ -986,6 +1030,8 @@ def verify_restored(run, saved):
 
 def source_inputs():
     need(isinstance(ACTUAL_BINDING, dict), "PENDING: genuine bound-observer review")
+    need(isinstance(SMT_EQUIVALENCE_REVIEW_ID, dict),
+         "PENDING: independent exact P64-equivalence source review")
     need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
          and not sys.flags.optimize and __debug__, "Python -I -S -B required")
     need(os.environ.get("EXECUTION_GATE") == GATE
@@ -1000,6 +1046,16 @@ def source_inputs():
         raw = read(safe_path(ROOT, name))
         need(identity(raw) == expected, "complete fixed input: " + name)
         saved[name] = raw
+    need(set(SMT_REVISION_INPUTS).isdisjoint(FIXED_INPUTS)
+         and len(SMT_REVISION_INPUTS) == 6
+         and SMT_EQUIVALENCE_REVIEW not in FIXED_INPUTS
+         and SMT_EQUIVALENCE_REVIEW not in SMT_REVISION_INPUTS,
+         "six additional data sources and one distinct real review")
+    for name, expected in {**SMT_REVISION_INPUTS,
+                           SMT_EQUIVALENCE_REVIEW: SMT_EQUIVALENCE_REVIEW_ID}.items():
+        raw = read(safe_path(ROOT, name))
+        need(identity(raw) == expected, "complete fixed SMT revision input: " + name)
+        saved[name] = raw
     for name, variable in ((ENTRY, "EXPECTED_ENTRY_GIT_BLOB"),
                            (WORKFLOW, "EXPECTED_WORKFLOW_GIT_BLOB")):
         raw = read(safe_path(ROOT, name))
@@ -1007,7 +1063,7 @@ def source_inputs():
              and identity(raw)["git_blob"] == os.environ[variable],
              "own exact current checkout blob: " + name)
         saved[name] = raw
-    need(len(saved) == SOURCE_COUNT == 69, "67 fixed inputs and two current HEAD sources")
+    need(len(saved) == SOURCE_COUNT == 76, "67 original and seven revision inputs plus two HEAD sources")
     contract = exact_json(saved[CONTRACT])
     need(contract["schema"] == "heptakernel.linux-sw-hweight-integrated-validation-contract.v1"
          and contract["status"] == "SOURCE_ONLY_NOT_EXECUTED"
@@ -1059,6 +1115,52 @@ def source_inputs():
          and catalog["fixed_file_count"] == len(catalog["fixed_files"]) == 27
          and all(FIXED_INPUTS[row["path"]] == exact_id(row) for row in catalog["fixed_files"]),
          "original27 source closure is completely retained")
+    # The old qualified SMT remains an original input. Only the separate
+    # execution expression is revised, under its own independent source review.
+    revision_review = exact_json(saved[SMT_EQUIVALENCE_REVIEW])
+    need(revision_review["schema"] ==
+             "heptakernel.linux-sw-hweight-P64-balanced-independent-source-review.v1"
+         and revision_review["status"] == "STATIC_SOURCE_REVIEW_PASS"
+         and revision_review["blocking_findings"] == [],
+         "actual independent exact equivalent-SMT review")
+    for field, path in {
+        "source": SMT_EXECUTION_PATH, "candidate": SMT_EXECUTION_PATH,
+        "original_SMT": SMT_PATH, "proof": SMT_EQUIVALENCE_PROOF,
+        "source_relation": SMT_EQUIVALENCE_RELATION,
+        "source_manifest": SMT_EQUIVALENCE_MANIFEST,
+        "original_numeric_reader": NUMERIC_READER,
+        "original_failure_stdout": SMT_ORIGINAL_FAILURE_STDOUT,
+        "original_failure_stderr": SMT_ORIGINAL_FAILURE_STDERR,
+    }.items():
+        need(revision_review[field]["path"] == path
+             and exact_id(revision_review[field]) == identity(saved[path]),
+             "full exact reviewed SMT revision identity: " + field)
+    relation = exact_json(saved[SMT_EQUIVALENCE_RELATION])
+    need(relation["schema"] == "heptakernel.linux-sw-hweight-P64-balanced-text-relation.v1"
+         and relation["status"] == "SOURCE_ONLY_EQUIVALENT_EXPRESSION_NOT_EXECUTED"
+         and exact_id(relation["original"]) == identity(saved[SMT_PATH])
+         and exact_id(relation["candidate"]) == identity(saved[SMT_EXECUTION_PATH])
+         and relation["query_count"] == 18 and relation["negative_controls"] == 4
+         and relation["original_process_limit_seconds"] == 600,
+         "frozen one-definition relation and original limits")
+    before = relation["patch"]["before"].encode("ascii")
+    after = relation["patch"]["after"].encode("ascii")
+    anchor = b"(define-fun bits64 ((x (_ BitVec 64))) (_ BitVec 64)\n"
+    need(before.startswith(anchor) and after.startswith(anchor)
+         and saved[SMT_PATH].count(before) == 1
+         and saved[SMT_EXECUTION_PATH].count(after) == 1
+         and saved[SMT_PATH].replace(before, after, 1) == saved[SMT_EXECUTION_PATH]
+         and saved[SMT_EXECUTION_PATH].replace(after, before, 1) == saved[SMT_PATH],
+         "whole single-definition forward/inverse comparison, no runtime patch")
+    need(b"(set-option :timeout 60000)\n" in saved[SMT_EXECUTION_PATH],
+         "original sixty-second SMT query bound")
+    original_lines = saved[SMT_ORIGINAL_FAILURE_STDOUT].splitlines()
+    need(b"P64_bit_sum\nunknown\n" in saved[SMT_ORIGINAL_FAILURE_STDOUT]
+         and original_lines.count(b"unknown") == 1
+         and original_lines.count(b"unsat") == 13
+         and original_lines.count(b"sat") == 4
+         and saved[SMT_ORIGINAL_FAILURE_STDERR] == b"",
+         "preserved historical unknown is not a successful result")
     return saved
 
 
@@ -1286,7 +1388,7 @@ def run_inventory(run):
             raw = read(path)
             result[name] = {**identity(raw), "mode": stat.S_IMODE(path.stat().st_mode)}
             total += len(raw)
-    need(len(result) <= RAW_FILE_COUNT == 216 and total <= MAX_ARCHIVE_BYTES,
+    need(len(result) <= RAW_FILE_COUNT == 223 and total <= MAX_ARCHIVE_BYTES,
          "fixed aggregate original payload count and128MiB limit")
     return result
 
@@ -1297,7 +1399,7 @@ def complete_output(output, expected, setup_raw):
         checked_name(name)
         directories.update(parent.as_posix() for parent in PurePosixPath(name).parents
                            if parent.as_posix() != ".")
-    need(len(expected) <= PHYSICAL_FILE_COUNT == 236, "precise complete physical file count")
+    need(len(expected) <= PHYSICAL_FILE_COUNT == 243, "precise complete physical file count")
     for path in sorted(output.rglob("*")):
         name = path.relative_to(output).as_posix()
         info = path.lstat()
@@ -1380,13 +1482,13 @@ def main():
             "whole_environment_before": identity(before_raw), "original_dpkg_status": identity(dpkg),
             "selected_tools": before["selected_tools"], "all_installed_packages": before["all_installed_packages"],
             "metadata_commands": metadata, "explicit_C_flags": list(C_FLAGS),
-            "solver_argv": [TOOLS["z3"], "-smt2", str(run / "inputs" / SMT_PATH)],
+            "solver_argv": [TOOLS["z3"], "-smt2", str(run / "inputs" / SMT_EXECUTION_PATH)],
             "OS_raw_binaries_archived": False, "actual_dynamic_loader_selection_proven": False,
             "historical_original58c_qualification_modified": False}
         measured_raw = serialized(measured)
         retain_file(run, "environment/measured-toolchain.json", measured_raw, state["expected"])
         out, err, solver_command = run_command("SMT",
-            [TOOLS["z3"], "-smt2", str(run / "inputs" / SMT_PATH)], ROOT,
+            [TOOLS["z3"], "-smt2", str(run / "inputs" / SMT_EXECUTION_PATH)], ROOT,
             1024 * 1024 * 1024, 600, before["selected_tools"]["z3"], run, state)
         solver_results = reader["verify_smt_stdout"](out, err)
         solver_raw = serialized(solver_results)
@@ -1430,9 +1532,9 @@ def main():
         retain_file(run, "environment/after.json", after_raw, state["expected"])
         source_reread(saved, run, setup, setup_raw)
         state["expected"]["invocations.jsonl"] = {**identity(state["ledger_raw"]), "mode": 0o600}
-        need(len(state["expected"]) == RAW_FILE_COUNT - 1 == 215
+        need(len(state["expected"]) == RAW_FILE_COUNT - 1 == 222
              and run_inventory(run) == state["expected"],
-             "all215 pre-report original files equal their first complete identity and mode")
+             "all222 pre-report original files equal their first complete identity and mode")
         pre_budget = complete_output(output,
             {"run/" + name: row for name, row in state["expected"].items()}, setup_raw)
         report = {"schema": "heptakernel.linux-sw-hweight-integrated-validation-ci.v1",
@@ -1442,6 +1544,18 @@ def main():
             "CI_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
             "method_contract": FIXED_INPUTS[CONTRACT], "source_review_binding": ACTUAL_BINDING,
             "source_inputs": {name: identity(raw) for name, raw in saved.items()},
+            "SMT_input_revision": {
+                "original_qualified_SMT": identity(saved[SMT_PATH]),
+                "executed_equivalent_SMT": identity(saved[SMT_EXECUTION_PATH]),
+                "equivalence_proof": identity(saved[SMT_EQUIVALENCE_PROOF]),
+                "source_relation": identity(saved[SMT_EQUIVALENCE_RELATION]),
+                "source_manifest": identity(saved[SMT_EQUIVALENCE_MANIFEST]),
+                "independent_review": identity(saved[SMT_EQUIVALENCE_REVIEW]),
+                "historical_unknown_stdout": identity(saved[SMT_ORIGINAL_FAILURE_STDOUT]),
+                "historical_stderr": identity(saved[SMT_ORIGINAL_FAILURE_STDERR]),
+                "original_input_or_failure_rewritten": False,
+                "query_count": 18, "per_query_timeout_ms": 60000,
+                "solver_process_seconds": 600},
             "source_count": SOURCE_COUNT, "original_restoration_report": identity(restored_raw),
             "original_compile": original_compile,
             "SMT_result": {"receipt": identity(solver_raw), "original_stdout": solver_results["stdout"],
@@ -1473,7 +1587,7 @@ def main():
             "kernel_provider_guest_or_active_boot_entries": 0, "runtime_replacement_qualified": False}
         prepared_raw = serialized(report)
         retain_file(run, "report.json", prepared_raw, state["expected"])
-        need(run_inventory(run) == state["expected"], "complete original216-file baseline")
+        need(run_inventory(run) == state["expected"], "complete original223-file baseline")
         packet = output / "packet"
         packet.mkdir(mode=0o700)
         packet_expected = {}
@@ -1502,7 +1616,7 @@ def main():
              "entire outer archive has18 members under original96 limit")
         physical["evidence.tar.gz"] = {**identity(packed), "mode": 0o600}
         physical["archive-manifest.json"] = {**identity(outer_raw), "mode": 0o600}
-        need(len(physical) == PHYSICAL_FILE_COUNT == 236, "precise original complete physical layout")
+        need(len(physical) == PHYSICAL_FILE_COUNT == 243, "precise original complete physical layout")
         budget = complete_output(output, physical, setup_raw)
         source_reread(saved, run, setup, setup_raw)
         plan = export_plan([("archive-manifest.json", outer_raw), ("run/report.json", prepared_raw),
@@ -1520,7 +1634,7 @@ def main():
         print(json.dumps({"status": "COMPLETE_HWEIGHT_VALIDATION_EXPORT_FINISHED",
             "original_parent": identity(prepared_raw), "archive": identity(packed),
             "archive_manifest": identity(outer_raw), "outer_members": 18,
-            "raw_original_files": 216, "direct_processes": 8, "original58c_compiler_calls": 2,
+            "raw_original_files": 223, "direct_processes": 8, "original58c_compiler_calls": 2,
             "SMT_counterexample_queries_UNSAT": 14, "negative_controls_SAT": 4,
             "native_C_ABI_status": "NATIVE_ABI_PASS", "complete_artifact_required": True,
             "official_CI_success_observed": False, "remote_artifact_custody_verified": False,

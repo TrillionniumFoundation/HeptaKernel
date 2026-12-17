@@ -1,0 +1,215 @@
+{
+  "schema": "heptakernel.linux-sw-hweight-P64-balanced-inactive-plan.v1",
+  "status": "SOURCE_ONLY_NOT_BOUND_OR_EXECUTED",
+  "original_SMT": {
+    "path": "validation/linux-sw-hweight-source-8180/smt/counterexamples.smt2",
+    "bytes": 13414,
+    "sha256": "0c99a26f9c5f4d1645ef6a5da599caca45139e22a52213b69671b2a0e57c9755",
+    "git_blob": "b2a2ae3f5b6d99352913ca8266d289b5ff6c0594"
+  },
+  "candidate_SMT": {
+    "path": "validation/linux-sw-hweight-P64-balanced-source-8180/counterexamples-balanced.smt2.in",
+    "bytes": 16809,
+    "sha256": "f581c37eadabe1146f489630d2765dabddde1e990012f67a8764917690afabec",
+    "git_blob": "81a296882e468a3fdf05de7ff3a92bc8eb958243"
+  },
+  "old_plan": {
+    "path": "validation/linux-sw-hweight-source-8180/smt/plan.json",
+    "bytes": 6917,
+    "sha256": "55ce11b656e347d427edd6d28b8bac64ff966a95f78aac54343a4a5aaf1ae845",
+    "git_blob": "472987539686eb17b3f8d5c7656405b0a0b29735"
+  },
+  "unchanged_queries": [
+    {
+      "name": "P8_bit_sum",
+      "assertion": "(not (= (hia8 x32) (bits8 x32)))",
+      "expected": "unsat",
+      "scope": "All 32-bit inputs, low8 bits counted",
+      "values": []
+    },
+    {
+      "name": "P8_result_bound",
+      "assertion": "(bvugt (hia8 x32) (_ bv8 32))",
+      "expected": "unsat",
+      "scope": "Unsigned result cannot exceed8",
+      "values": []
+    },
+    {
+      "name": "P16_bit_sum",
+      "assertion": "(not (= (hia16 x32) (bits16 x32)))",
+      "expected": "unsat",
+      "scope": "All 32-bit inputs, low16 bits counted",
+      "values": []
+    },
+    {
+      "name": "P16_result_bound",
+      "assertion": "(bvugt (hia16 x32) (_ bv16 32))",
+      "expected": "unsat",
+      "scope": "Unsigned result cannot exceed16",
+      "values": []
+    },
+    {
+      "name": "P32_bit_sum",
+      "assertion": "(not (= (hia32 x32) (bits32 x32)))",
+      "expected": "unsat",
+      "scope": "All 32-bit inputs, low32 bits counted",
+      "values": []
+    },
+    {
+      "name": "P32_result_bound",
+      "assertion": "(bvugt (hia32 x32) (_ bv32 32))",
+      "expected": "unsat",
+      "scope": "Unsigned result cannot exceed32",
+      "values": []
+    },
+    {
+      "name": "P64_bit_sum",
+      "assertion": "(not (= (hia64 x64) (bits64 x64)))",
+      "expected": "unsat",
+      "scope": "All 64-bit inputs, low64 bits counted",
+      "values": []
+    },
+    {
+      "name": "P64_result_bound",
+      "assertion": "(bvugt (hia64 x64) (_ bv64 64))",
+      "expected": "unsat",
+      "scope": "Unsigned result cannot exceed64",
+      "values": []
+    },
+    {
+      "name": "P8_high_bits_independent",
+      "assertion": "(and (= ((_ extract 7 0) x32) ((_ extract 7 0) y32)) (not (= (hia8 x32) (hia8 y32))))",
+      "expected": "unsat",
+      "scope": "Two full u32 inputs with equal low8 bits",
+      "values": []
+    },
+    {
+      "name": "P16_high_bits_independent",
+      "assertion": "(and (= ((_ extract 15 0) x32) ((_ extract 15 0) y32)) (not (= (hia16 x32) (hia16 y32))))",
+      "expected": "unsat",
+      "scope": "Two full u32 inputs with equal low16 bits",
+      "values": []
+    },
+    {
+      "name": "P32_fast_multiplier",
+      "assertion": "(not (= (hia32 x32) (linux32_fast x32)))",
+      "expected": "unsat",
+      "scope": "All u32 CONFIG_ARCH_HAS_FAST_MULTIPLIER branch",
+      "values": []
+    },
+    {
+      "name": "P64_fast_multiplier",
+      "assertion": "(not (= (hia64 x64) (linux64_fast x64)))",
+      "expected": "unsat",
+      "scope": "All u64 LP64 fast-multiplier branch",
+      "values": []
+    },
+    {
+      "name": "P64_split_fast",
+      "assertion": "(not (= (hia64 x64) (linux64_split_fast x64)))",
+      "expected": "unsat",
+      "scope": "All u64 numerical zero-extension of BITS_PER_LONG32 two-fast-halves branch",
+      "values": []
+    },
+    {
+      "name": "P64_split_slow",
+      "assertion": "(not (= (hia64 x64) (linux64_split_slow x64)))",
+      "expected": "unsat",
+      "scope": "All u64 numerical zero-extension of BITS_PER_LONG32 two-slow-halves branch",
+      "values": []
+    },
+    {
+      "name": "N8_wrong_result_mask",
+      "assertion": "(and (= x32 (_ bv255 32)) (not (= (bvand (hia8 x32) (_ bv7 32)) (bits8 x32))))",
+      "expected": "sat",
+      "scope": "Deliberately mask count8 to0; witness000000ff",
+      "values": [
+        "x32",
+        "(hia8 x32)",
+        "(bvand (hia8 x32) (_ bv7 32))",
+        "(bits8 x32)"
+      ]
+    },
+    {
+      "name": "N16_wrong_result_mask",
+      "assertion": "(and (= x32 (_ bv65535 32)) (not (= (bvand (hia16 x32) (_ bv15 32)) (bits16 x32))))",
+      "expected": "sat",
+      "scope": "Deliberately mask count16 to0; witness0000ffff",
+      "values": [
+        "x32",
+        "(hia16 x32)",
+        "(bvand (hia16 x32) (_ bv15 32))",
+        "(bits16 x32)"
+      ]
+    },
+    {
+      "name": "N64_wrong_truncation",
+      "assertion": "(and (= x64 (_ bv4294967296 64)) (not (= ((_ zero_extend 32) (hia32 ((_ extract 31 0) x64))) (bits64 x64))))",
+      "expected": "sat",
+      "scope": "Deliberately drop high32; witness0000000100000000",
+      "values": [
+        "x64",
+        "((_ zero_extend 32) (hia32 ((_ extract 31 0) x64)))",
+        "(bits64 x64)"
+      ]
+    },
+    {
+      "name": "N32_wrong_multiplier",
+      "assertion": "(and (= x32 (_ bv2147483648 32)) (not (= (wrong32_multiplier x32) (bits32 x32))))",
+      "expected": "sat",
+      "scope": "Deliberately change01010101 to01010100; witness80000000",
+      "values": [
+        "x32",
+        "(wrong32_multiplier x32)",
+        "(bits32 x32)"
+      ]
+    }
+  ],
+  "expected_checks": 18,
+  "expected_unsat": 14,
+  "expected_negative_controls_sat": 4,
+  "timeout_per_check_ms": 60000,
+  "planned_total_process_seconds": 600,
+  "solver_process_memory_bytes": 1073741824,
+  "original_integrated_CI": {
+    "path": "tools/check_linux_sw_hweight_integrated_ci.py",
+    "bytes": 83629,
+    "sha256": "082e2fd1ba299249fe7058176b922db96ffba38f008c8aab3853844dedafbb1b",
+    "git_blob": "91bf441fe36ae78ac7fcabb348077e465b2326bc"
+  },
+  "original_numeric_reader": {
+    "path": "tools/check_linux_sw_hweight_numeric_results.py.in",
+    "bytes": 7388,
+    "sha256": "85126c6c6fac33d4db3c8a50a1d7a0f93f78d3e03b9349dc0f7041d5fec756cd",
+    "git_blob": "ed725a92b7a06b2044d7220bea002b8a728953d2"
+  },
+  "previous_run_id_as_reported_by_root": 50124978681,
+  "original_failure_stdout": {
+    "path": "validation/linux-sw-hweight-P64-balanced-source-8180/inputs/original-failure/SMT.stdout",
+    "bytes": 875,
+    "sha256": "5c82d9e6f14df77654a7da10d39a8be9c3fe252ff32c41c0caf70388f234f4e1",
+    "git_blob": "3e3ea4bf559cfb616a6dbf17a4a75bf1349e9019"
+  },
+  "original_failure_stderr": {
+    "path": "validation/linux-sw-hweight-P64-balanced-source-8180/inputs/original-failure/SMT.stderr",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  "original_failure_classification": "P64_bit_sum unknown; thirteen other positives unsat; four negative controls sat with original values.",
+  "actual_independent_equivalence_review": null,
+  "actual_bound_runner": null,
+  "actual_CI": null,
+  "actual_solver_output": null,
+  "actual_solver_statuses": null,
+  "actual_compiler_result": null,
+  "actual_native_result": null,
+  "acceptance": "Unchanged original18-marker reader; all14 positive counterexamples must be UNSAT and all4 negative controls SAT with exact original values. unknown/error/unexpected/missing output remains rejection.",
+  "future_binding": "Only after preserving and classifying the original measured failure and reviewing this definition. Freeze any candidate-input/runner binding as separate source; retain all old source/qualification/failure bytes.",
+  "no_runtime_patch_allowed": true,
+  "no_solver_resource_change": true,
+  "no_source_or_original_compiler_change": true,
+  "candidate_is_equivalent_math_not_an_observed_failure_fix": true,
+  "original_failure_reason": null,
+  "actual_candidate_solver_result": null
+}
