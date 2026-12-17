@@ -1,0 +1,299 @@
+{
+  "schema": "heptakernel.linux-swab-native-source-relation.v1",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "harness": {
+    "path": "tests/linux_swab_native/harness.c",
+    "bytes": 6384,
+    "sha256": "359d9f7d810c1c3128783cf115b356e47ac13e185854af97d01fd0b33022f5a0",
+    "git_blob": "f887b5d90131ae6fae906326923f8527f0b1ce9c"
+  },
+  "numeric_reader": {
+    "path": "tools/check_linux_swab_numeric_results.py.in",
+    "bytes": 12894,
+    "sha256": "74252a2c2f6bad816c44a44c9fc9553b79f5b8aafc143c056d53923cfdcad0c5",
+    "git_blob": "3604a71651a033e84ba9baec51d3145520c01193"
+  },
+  "plan": {
+    "path": "compatibility/linux-swab-native-validation.json",
+    "bytes": 13551,
+    "sha256": "5e651c3bf63867856c7aa8ecdc07f9dc223d13236c894f934771c4a498f079cf",
+    "git_blob": "f6f722102dce4aa092e1dc5e8d0ad954a973c6f2"
+  },
+  "original_numeric_reader": {
+    "path": "validation/linux-swab-native-source-8180/inputs/original/check_linux_scalar_math_numeric_results.py.in",
+    "bytes": 27476,
+    "sha256": "444216a8116e781f1a4104d97dec04b580933643ea26289f68358566bf6e5c36",
+    "git_blob": "195d693bdcf40e0d258edfec6e0dff46c5c6c759"
+  },
+  "whole_inverse_to_original": true,
+  "patch_count": 4,
+  "patches": [
+    {
+      "label": "component header and exact query/fixture tables",
+      "before": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-only\n\"\"\"Pure saved-data checks for three original SMT suites and finite native rows.\nNo HIA/C source, model, compiler, solver or native candidate is run here.\nThe five original output/bitvector definitions remain byte-for-byte unchanged.\n\"\"\"\nimport hashlib\nimport json\nimport math\nimport re\n\nQUERY_SPECS = {\n  \"sqrt\": [\n    {\n      \"ordinal\": 1,\n      \"name\": \"initial_mask_equals_independent_threshold_reference\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 2,\n      \"name\": \"initial_mask_onehot_even_and_wide_interval\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 3,\n      \"name\": \"thirty_two_exact_two_bit_advances_reach_zero\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 4,\n      \"name\": \"exact_HIA_and_original_C_one_round_word_equivalence\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 5,\n      \"name\": \"early_zero_one_returns_floor_root\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 6,\n      \"name\": \"integer_root_prefix_round_k_00\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 7,\n      \"name\": \"integer_root_prefix_round_k_01\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 8,\n      \"name\": \"integer_root_prefix_round_k_02\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 9,\n      \"name\": \"integer_root_prefix_round_k_03\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 10,\n      \"name\": \"integer_root_prefix_round_k_04\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 11,\n      \"name\": \"integer_root_prefix_round_k_05\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 12,\n      \"name\": \"integer_root_prefix_round_k_06\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 13,\n      \"name\": \"integer_root_prefix_round_k_07\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 14,\n      \"name\": \"integer_root_prefix_round_k_08\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 15,\n      \"name\": \"integer_root_prefix_round_k_09\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 16,\n      \"name\": \"integer_root_prefix_round_k_10\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 17,\n      \"name\": \"integer_root_prefix_round_k_11\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 18,\n      \"name\": \"integer_root_prefix_round_k_12\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 19,\n      \"name\": \"integer_root_prefix_round_k_13\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 20,\n      \"name\": \"integer_root_prefix_round_k_14\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 21,\n      \"name\": \"integer_root_prefix_round_k_15\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 22,\n      \"name\": \"integer_root_prefix_round_k_16\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 23,\n      \"name\": \"integer_root_prefix_round_k_17\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 24,\n      \"name\": \"integer_root_prefix_round_k_18\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 25,\n      \"name\": \"integer_root_prefix_round_k_19\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 26,\n      \"name\": \"integer_root_prefix_round_k_20\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 27,\n      \"name\": \"integer_root_prefix_round_k_21\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 28,\n      \"name\": \"integer_root_prefix_round_k_22\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 29,\n      \"name\": \"integer_root_prefix_round_k_23\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 30,\n      \"name\": \"integer_root_prefix_round_k_24\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 31,\n      \"name\": \"integer_root_prefix_round_k_25\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 32,\n      \"name\": \"integer_root_prefix_round_k_26\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 33,\n      \"name\": \"integer_root_prefix_round_k_27\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 34,\n      \"name\": \"integer_root_prefix_round_k_28\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 35,\n      \"name\": \"integer_root_prefix_round_k_29\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 36,\n      \"name\": \"integer_root_prefix_round_k_30\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 37,\n      \"name\": \"integer_root_prefix_round_k_31\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 38,\n      \"name\": \"negative_missing_preceding_even_bit\",\n      \"expected\": \"sat\",\n      \"marker\": None,\n      \"witnesses\": [\n        {\n          \"term\": \"fault_mask_word\",\n          \"width\": 64,\n          \"value\": \"8\"\n        },\n        {\n          \"term\": \"fault_mask_actual\",\n          \"width\": 64,\n          \"value\": \"4\"\n        },\n        {\n          \"term\": \"fault_mask_mutant\",\n          \"width\": 64,\n          \"value\": \"0\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 39,\n      \"name\": \"negative_strict_acceptance_at_exact_trial\",\n      \"expected\": \"sat\",\n      \"marker\": None,\n      \"witnesses\": [\n        {\n          \"term\": \"fault_ge_x\",\n          \"width\": 64,\n          \"value\": \"4\"\n        },\n        {\n          \"term\": \"fault_ge_actual\",\n          \"width\": 64,\n          \"value\": \"4\"\n        },\n        {\n          \"term\": \"fault_ge_mutant\",\n          \"width\": 64,\n          \"value\": \"0\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 40,\n      \"name\": \"negative_add_mask_before_halving\",\n      \"expected\": \"sat\",\n      \"marker\": None,\n      \"witnesses\": [\n        {\n          \"term\": \"fault_order_x\",\n          \"width\": 64,\n          \"value\": \"4\"\n        },\n        {\n          \"term\": \"fault_order_actual\",\n          \"width\": 64,\n          \"value\": \"4\"\n        },\n        {\n          \"term\": \"fault_order_mutant\",\n          \"width\": 64,\n          \"value\": \"2\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 41,\n      \"name\": \"negative_one_bit_mask_advance\",\n      \"expected\": \"sat\",\n      \"marker\": None,\n      \"witnesses\": [\n        {\n          \"term\": \"fault_shift_mask\",\n          \"width\": 64,\n          \"value\": \"4\"\n        },\n        {\n          \"term\": \"fault_shift_actual\",\n          \"width\": 64,\n          \"value\": \"1\"\n        },\n        {\n          \"term\": \"fault_shift_mutant\",\n          \"width\": 64,\n          \"value\": \"2\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 42,\n      \"name\": \"negative_return_zero_for_one\",\n      \"expected\": \"sat\",\n      \"marker\": None,\n      \"witnesses\": [\n        {\n          \"term\": \"fault_early_word\",\n          \"width\": 64,\n          \"value\": \"1\"\n        },\n        {\n          \"term\": \"fault_early_actual\",\n          \"width\": 64,\n          \"value\": \"1\"\n        },\n        {\n          \"term\": \"fault_early_mutant\",\n          \"width\": 64,\n          \"value\": \"0\"\n        }\n      ]\n    }\n  ],\n  \"gcd\": [\n    {\n      \"ordinal\": 1,\n      \"name\": \"lowbit_reference\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:lowbit_reference:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 2,\n      \"name\": \"initial_factor_properties\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:initial_factor_properties:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 3,\n      \"name\": \"logical_shift_is_unsigned_division\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:logical_shift_is_unsigned_division:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 4,\n      \"name\": \"normalization_progress\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:normalization_progress:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 5,\n      \"name\": \"normalization_common_factor\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:normalization_common_factor:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 6,\n      \"name\": \"sort_preserves_pair\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:sort_preserves_pair:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 7,\n      \"name\": \"ordered_difference\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:ordered_difference:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 8,\n      \"name\": \"half_difference\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:half_difference:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 9,\n      \"name\": \"conditional_add_no_wrap\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:conditional_add_no_wrap:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 10,\n      \"name\": \"adjusted_even_and_nonzero\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:adjusted_even_and_nonzero:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 11,\n      \"name\": \"next_positive_factor_and_rank\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:next_positive_factor_and_rank:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 12,\n      \"name\": \"independent_wide_round_formula\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:independent_wide_round_formula:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 13,\n      \"name\": \"terminal_factor_divides\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:terminal_factor_divides:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 14,\n      \"name\": \"zero_case_preserves_full_word\",\n      \"expected\": \"unsat\",\n      \"marker\": \"gcd:zero_case_preserves_full_word:expect_unsat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 15,\n      \"name\": \"negative_zero_return_and\",\n      \"expected\": \"sat\",\n      \"marker\": \"gcd:negative_zero_return_and:expect_sat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 16,\n      \"name\": \"negative_missing_lowbit_isolation\",\n      \"expected\": \"sat\",\n      \"marker\": \"gcd:negative_missing_lowbit_isolation:expect_sat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 17,\n      \"name\": \"negative_omitted_conditional_add\",\n      \"expected\": \"sat\",\n      \"marker\": \"gcd:negative_omitted_conditional_add:expect_sat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 18,\n      \"name\": \"negative_signed_order\",\n      \"expected\": \"sat\",\n      \"marker\": \"gcd:negative_signed_order:expect_sat\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 19,\n      \"name\": \"negative_second_shift_by_two\",\n      \"expected\": \"sat\",\n      \"marker\": \"gcd:negative_second_shift_by_two:expect_sat\",\n      \"witnesses\": []\n    }\n  ],\n  \"pow\": [\n    {\n      \"ordinal\": 1,\n      \"name\": \"full_u32_parity_and_exact_wide_decomposition\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 2,\n      \"name\": \"strict_progress_for_every_positive_exponent\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 3,\n      \"name\": \"thirty_two_logical_advances_reach_zero\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 4,\n      \"name\": \"wrapping_product_equals_low_exact128_product\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 5,\n      \"name\": \"complete_HIA_and_C_one_round_word_state\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 6,\n      \"name\": \"all_base_words_at_exponent_one\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 7,\n      \"name\": \"all_base_words_at_exponent_two\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 8,\n      \"name\": \"all_base_words_at_exponent_three\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 9,\n      \"name\": \"base_one_is_a_round_fixed_point\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 10,\n      \"name\": \"minus_one_first_round_reduces_to_parity_and_base_one\",\n      \"expected\": \"unsat\",\n      \"marker\": None,\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 11,\n      \"name\": \"negative_inverted_odd_guard\",\n      \"expected\": \"sat\",\n      \"marker\": None,\n      \"witnesses\": [\n        {\n          \"term\": \"fault_odd_base\",\n          \"width\": 64,\n          \"value\": \"3\"\n        },\n        {\n          \"term\": \"fault_odd_actual\",\n          \"width\": 64,\n          \"value\": \"3\"\n        },\n        {\n          \"term\": \"fault_odd_mutant\",\n          \"width\": 64,\n          \"value\": \"1\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 12,\n      \"name\": \"negative_double_instead_of_square\",\n      \"expected\": \"sat\",\n      \"marker\": None,\n      \"witnesses\": [\n        {\n          \"term\": \"fault_square_base\",\n          \"width\": 64,\n          \"value\": \"3\"\n        },\n        {\n          \"term\": \"fault_square_actual\",\n          \"width\": 64,\n          \"value\": \"9\"\n        },\n        {\n          \"term\": \"fault_square_mutant\",\n          \"width\": 64,\n          \"value\": \"6\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 13,\n      \"name\": \"negative_truncate_base_to_u32\",\n      \"expected\": \"sat\",\n      \"marker\": None,\n      \"witnesses\": [\n        {\n          \"term\": \"fault_width_base\",\n          \"width\": 64,\n          \"value\": \"4294967296\"\n        },\n        {\n          \"term\": \"fault_width_actual\",\n          \"width\": 64,\n          \"value\": \"4294967296\"\n        },\n        {\n          \"term\": \"fault_width_mutant\",\n          \"width\": 64,\n          \"value\": \"0\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 14,\n      \"name\": \"negative_arithmetic_exponent_shift\",\n      \"expected\": \"sat\",\n      \"marker\": None,\n      \"witnesses\": [\n        {\n          \"term\": \"fault_shift_exponent\",\n          \"width\": 32,\n          \"value\": \"2147483648\"\n        },\n        {\n          \"term\": \"fault_shift_actual\",\n          \"width\": 32,\n          \"value\": \"1073741824\"\n        },\n        {\n          \"term\": \"fault_shift_mutant\",\n          \"width\": 32,\n          \"value\": \"3221225472\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 15,\n      \"name\": \"negative_zero_result_initialization\",\n      \"expected\": \"sat\",\n      \"marker\": None,\n      \"witnesses\": [\n        {\n          \"term\": \"fault_zero_exponent\",\n          \"width\": 32,\n          \"value\": \"0\"\n        },\n        {\n          \"term\": \"fault_zero_actual\",\n          \"width\": 64,\n          \"value\": \"1\"\n        },\n        {\n          \"term\": \"fault_zero_mutant\",\n          \"width\": 64,\n          \"value\": \"0\"\n        }\n      ]\n    }\n  ]\n}\nREGULAR_CASES = {\"sqrt\": 1772, \"gcd\": 2496, \"pow\": 2528}\nREFERENCE_COUNTS = {\"sqrt\": 1, \"gcd\": 2, \"pow\": 1}\nMASK64 = (1 << 64) - 1\nEDGES = (0,1,2,3,4,5,7,8,9,15,16,17,31,32,33,0xffffffff,0x100000000,\n         0x7fffffffffffffff,0x8000000000000000,0x8000000000000001,\n         0xfffffffffffffffe,0xffffffffffffffff,0xaaaaaaaaaaaaaaaa,0x5555555555555555)\n\n",
+      "after": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-only\n\"\"\"Read original saved SMT answers and complete finite SWAB native rows.\nNo HIA/C source, compiler, model, solver or native candidate is run here.\nSix complete original data-only helper definitions remain unchanged.\n\"\"\"\nimport hashlib\nimport json\nimport re\n\nQUERY_SPECS = {\n  \"swab\": [\n    {\n      \"ordinal\": 1,\n      \"name\": \"P32_byte_permutation\",\n      \"expected\": \"unsat\",\n      \"marker\": \"P32_byte_permutation\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 2,\n      \"name\": \"P64_byte_permutation\",\n      \"expected\": \"unsat\",\n      \"marker\": \"P64_byte_permutation\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 3,\n      \"name\": \"P32_involution\",\n      \"expected\": \"unsat\",\n      \"marker\": \"P32_involution\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 4,\n      \"name\": \"P64_involution\",\n      \"expected\": \"unsat\",\n      \"marker\": \"P64_involution\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 5,\n      \"name\": \"P64_split_through_32\",\n      \"expected\": \"unsat\",\n      \"marker\": \"P64_split_through_32\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 6,\n      \"name\": \"P32_individual_bit\",\n      \"expected\": \"unsat\",\n      \"marker\": \"P32_individual_bit\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 7,\n      \"name\": \"P64_individual_bit\",\n      \"expected\": \"unsat\",\n      \"marker\": \"P64_individual_bit\",\n      \"witnesses\": []\n    },\n    {\n      \"ordinal\": 8,\n      \"name\": \"N32_identity\",\n      \"expected\": \"sat\",\n      \"marker\": \"N32_identity\",\n      \"witnesses\": [\n        {\n          \"term\": \"x32\",\n          \"width\": 32,\n          \"value\": \"1\"\n        },\n        {\n          \"term\": \"(hia32 x32)\",\n          \"width\": 32,\n          \"value\": \"16777216\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 9,\n      \"name\": \"N32_half_rotation\",\n      \"expected\": \"sat\",\n      \"marker\": \"N32_half_rotation\",\n      \"witnesses\": [\n        {\n          \"term\": \"x32\",\n          \"width\": 32,\n          \"value\": \"19088743\"\n        },\n        {\n          \"term\": \"(hia32 x32)\",\n          \"width\": 32,\n          \"value\": \"1732584193\"\n        },\n        {\n          \"term\": \"(half32 x32)\",\n          \"width\": 32,\n          \"value\": \"1164378403\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 10,\n      \"name\": \"N64_identity\",\n      \"expected\": \"sat\",\n      \"marker\": \"N64_identity\",\n      \"witnesses\": [\n        {\n          \"term\": \"x64\",\n          \"width\": 64,\n          \"value\": \"1\"\n        },\n        {\n          \"term\": \"(hia64 x64)\",\n          \"width\": 64,\n          \"value\": \"72057594037927936\"\n        }\n      ]\n    },\n    {\n      \"ordinal\": 11,\n      \"name\": \"N64_half_rotation\",\n      \"expected\": \"sat\",\n      \"marker\": \"N64_half_rotation\",\n      \"witnesses\": [\n        {\n          \"term\": \"x64\",\n          \"width\": 64,\n          \"value\": \"81985529216486895\"\n        },\n        {\n          \"term\": \"(hia64 x64)\",\n          \"width\": 64,\n          \"value\": \"17279655951921914625\"\n        },\n        {\n          \"term\": \"(half64 x64)\",\n          \"width\": 64,\n          \"value\": \"9920249030613615975\"\n        }\n      ]\n    }\n  ]\n}\nMASK64 = (1 << 64) - 1\nREGULAR_CASES = {32: 1232, 64: 2320}\nEDGES = (0,1,2,0xff,0x100,0xffff,0x10000,0x00ffffff,0x01000000,\n         0xffffffffffffffff,0x8000000000000000,0x7fffffffffffffff,\n         0xaaaaaaaaaaaaaaaa,0x5555555555555555,0x0123456789abcdef,0xfedcba9876543210)\n\n",
+      "before_identity": {
+        "bytes": 16445,
+        "sha256": "74b42da01d5abba54d89677b96926dc3f21455ca59af2eeb4c4087456e971f19",
+        "git_blob": "78c3b982129ea5d3c2f1ea2ef393b0f627700df3"
+      },
+      "after_identity": {
+        "bytes": 3405,
+        "sha256": "c81cadd5508fd59cc2b9dee0d0ac7690ad995c347477135bd0f5c3d4b365910a",
+        "git_blob": "67462a4535d6f03f16f036fe1f12bc1865e41faf"
+      }
+    },
+    {
+      "label": "same strict original SMT reader with component schema/echo/default only",
+      "before": "def verify_smt_stdout(stdout, stderr, module):\n    need(module in QUERY_SPECS and stderr == b\"\", \"fixed module and empty solver stderr\")\n    values = read_sexpressions(stdout)\n    position, observations = 0, []\n    for query in QUERY_SPECS[module]:\n        marker = query[\"marker\"]\n        if marker is not None:\n            need(position < len(values) and values[position] == marker, \"original exact marker order\")\n            position += 1\n        need(position < len(values) and values[position] == query[\"expected\"],\n             \"query failed, unknown or unexpected result: \" + query[\"name\"])\n        result = values[position]\n        position += 1\n        row = {\"ordinal\": query[\"ordinal\"], \"query\": query[\"name\"], \"result\": result}\n        if query[\"witnesses\"]:\n            need(position < len(values), \"complete original negative witness response\")\n            pairs = values[position]\n            position += 1\n            need(isinstance(pairs, list) and len(pairs) == len(query[\"witnesses\"]),\n                 \"exact negative witness table\")\n            observed = []\n            for pair, expected in zip(pairs, query[\"witnesses\"]):\n                need(isinstance(pair, list) and len(pair) == 2\n                     and canonical_term(pair[0]) == expected[\"term\"], \"exact negative witness term\")\n                value = bitvector_value(pair[1], expected[\"width\"])\n                need(value == int(expected[\"value\"]), \"exact fixed negative witness value\")\n                observed.append({**expected, \"observed_unsigned\": str(value)})\n            row[\"values\"] = observed\n        observations.append(row)\n    need(position == len(values), \"no hidden error, extra answer or unbound output\")\n    return {\"schema\": \"heptakernel.linux-scalar-math-SMT-results.v1\",\n            \"status\": \"ALL_COUNTEREXAMPLE_QUERIES_ACCEPTED\", \"module\": module,\n            \"stdout\": identity(stdout), \"stderr\": identity(stderr),\n            \"query_count\": len(observations),\n            \"unsat\": sum(q[\"expected\"] == \"unsat\" for q in QUERY_SPECS[module]),\n            \"negative_controls_sat\": sum(q[\"expected\"] == \"sat\" for q in QUERY_SPECS[module]),\n            \"queries\": observations,\n            \"query_attribution\": \"original named echo\" if module == \"gcd\" else\n                \"fixed original suite ordinal; original source has no echoes\",\n            \"SMT_source_rewritten\": False, \"source_or_compiler_execution_performed_by_reader\": False}\n\n",
+      "after": "def verify_smt_stdout(stdout, stderr, module=\"swab\"):\n    need(module in QUERY_SPECS and stderr == b\"\", \"fixed module and empty solver stderr\")\n    values = read_sexpressions(stdout)\n    position, observations = 0, []\n    for query in QUERY_SPECS[module]:\n        marker = query[\"marker\"]\n        if marker is not None:\n            need(position < len(values) and values[position] == marker, \"original exact marker order\")\n            position += 1\n        need(position < len(values) and values[position] == query[\"expected\"],\n             \"query failed, unknown or unexpected result: \" + query[\"name\"])\n        result = values[position]\n        position += 1\n        row = {\"ordinal\": query[\"ordinal\"], \"query\": query[\"name\"], \"result\": result}\n        if query[\"witnesses\"]:\n            need(position < len(values), \"complete original negative witness response\")\n            pairs = values[position]\n            position += 1\n            need(isinstance(pairs, list) and len(pairs) == len(query[\"witnesses\"]),\n                 \"exact negative witness table\")\n            observed = []\n            for pair, expected in zip(pairs, query[\"witnesses\"]):\n                need(isinstance(pair, list) and len(pair) == 2\n                     and canonical_term(pair[0]) == expected[\"term\"], \"exact negative witness term\")\n                value = bitvector_value(pair[1], expected[\"width\"])\n                need(value == int(expected[\"value\"]), \"exact fixed negative witness value\")\n                observed.append({**expected, \"observed_unsigned\": str(value)})\n            row[\"values\"] = observed\n        observations.append(row)\n    need(position == len(values), \"no hidden error, extra answer or unbound output\")\n    return {\"schema\": \"heptakernel.linux-swab-SMT-results.v1\",\n            \"status\": \"ALL_COUNTEREXAMPLE_QUERIES_ACCEPTED\", \"module\": module,\n            \"stdout\": identity(stdout), \"stderr\": identity(stderr),\n            \"query_count\": len(observations),\n            \"unsat\": sum(q[\"expected\"] == \"unsat\" for q in QUERY_SPECS[module]),\n            \"negative_controls_sat\": sum(q[\"expected\"] == \"sat\" for q in QUERY_SPECS[module]),\n            \"queries\": observations,\n            \"query_attribution\": \"original exact named echo for every query\",\n            \"SMT_source_rewritten\": False, \"source_or_compiler_execution_performed_by_reader\": False}\n\n",
+      "before_identity": {
+        "bytes": 2442,
+        "sha256": "16d3858bcb986b2dda31be92792101a9963e1572fa7050e957def075e97b6d33",
+        "git_blob": "906d87f5ad360d8acbc03478c6f76d842dfbcd91"
+      },
+      "after_identity": {
+        "bytes": 2362,
+        "sha256": "b1d69ed89860f37b8fa8ec9814fd60cb2e0bb70e8d9c23b25beb33e44b758b19",
+        "git_blob": "3f951ce037716dd0971c2d0bf9a382bb495bc32f"
+      }
+    },
+    {
+      "label": "bounded exact finite byte-swap input data recipe",
+      "before": "def native_cases(module):\n    \"\"\"Bounded ordinary input data only, independently enumerated from frozen C recipe.\"\"\"\n    need(module in REGULAR_CASES, \"fixed native module\")\n    state = 0x58c8180c0ffee123\n    def word():\n        nonlocal state\n        state = (state * 6364136223846793005 + 1442695040888963407) & MASK64\n        return state\n    if module == \"sqrt\":\n        for a in range(1024):\n            yield a, 0, None, None\n        for bit in range(64):\n            p = 1 << bit\n            for a in (p-1, p, p+1):\n                yield a, 0, None, None\n        for r in (0,1,2,3,15,16,17,65535,65536,65537,2147483648,4294967295):\n            square = r*r\n            for a in (max(square-1, 0), square, square+1):\n                yield a, 0, None, None\n        for a in EDGES[16:24]:\n            yield a, 0, None, None\n        for _ in range(512):\n            yield word(), 0, None, None\n        yield 4, 0, \"identity_instead_of_sqrt\", 4\n        yield 2, 0, \"ceil_instead_of_floor\", 2\n        yield 0x100000000, 0, \"truncate_input_to_u32\", 0\n    elif module == \"gcd\":\n        for a in range(32):\n            for b in range(32):\n                yield a, b, None, None\n        for a in EDGES:\n            for b in EDGES:\n                yield a, b, None, None\n        for bit in range(64):\n            p = 1 << bit\n            for a,b in ((0,p),(p,0),(p,p),(p,p-1),(p-1,p),(p,MASK64)):\n                yield a,b,None,None\n        for _ in range(512):\n            a,b = word(),word()\n            yield a,b,None,None\n        yield 0,5,\"and_instead_of_or_for_zero\",0\n        yield 6,4,\"lcm_instead_of_gcd\",12\n        yield 0x100000000,0,\"truncate_to_u32\",0\n    else:\n        exponents = (0,1,2,3,4,5,7,8,15,16,17,31,32,33,63,64,\n                     0x7fffffff,0x80000000,0xfffffffe,0xffffffff)\n        for a in EDGES:\n            for b in exponents:\n                yield a,b,None,None\n        for bit in range(64):\n            p = 1 << bit\n            for b in (0,1,2,3,31,32,0x80000000,0xffffffff):\n                for a in (p-1,p,p+1):\n                    yield a,b,None,None\n        for _ in range(512):\n            a = word()\n            b = word() & 0xffffffff\n            yield a,b,None,None\n        yield 0,0,\"zero_instead_of_empty_product\",0\n        yield 0x100000000,1,\"truncate_base_to_u32\",0\n        yield 3,2,\"double_instead_of_square\",6\n\n",
+      "after": "def native_cases(module):\n    \"\"\"Bounded fixture data only; never calls the C or HIA subject.\"\"\"\n    need(module == \"swab\", \"fixed SWAB module\")\n    state = 0x58c8180c0ffee123\n    def word():\n        nonlocal state\n        state = (state * 6364136223846793005 + 1442695040888963407) & MASK64\n        return state\n    for bits in (32,64):\n        mask = (1 << bits) - 1\n        for x in EDGES:\n            yield bits, x & mask, None, None\n        for bit in range(bits):\n            one = 1 << bit\n            yield bits, one, None, None\n            yield bits, mask ^ one, None, None\n        for position in range(bits // 8):\n            for byte in range(256):\n                yield bits, byte << (8 * position), None, None\n        for _ in range(128):\n            yield bits, word() & mask, None, None\n        yield bits, 1, \"identity\", 1\n        if bits == 32:\n            yield bits, 0x01234567, \"half_rotation\", 0x45670123\n        else:\n            yield bits, 0x0123456789abcdef, \"half_rotation\", 0x89abcdef01234567\n\n",
+      "before_identity": {
+        "bytes": 2357,
+        "sha256": "f8dc9528252a61fe9912d7a789f6ed226e08ca71876b09b58692e5aef2e49680",
+        "git_blob": "c1010a226efa0772c56b28db3da44233e54493ef"
+      },
+      "after_identity": {
+        "bytes": 1023,
+        "sha256": "f5e7edd4933e17831f9d406e48d631f5d64366bd891ab8d682a28b5da0161104",
+        "git_blob": "5aa35246475b9254463698793a48213a9d5f79d2"
+      }
+    },
+    {
+      "label": "independent byte serialization and complete original native result checks",
+      "before": "def verify_native_stdout(stdout, stderr, module):\n    need(module in REGULAR_CASES and stderr == b\"\" and len(stdout) <= 1024*1024\n         and stdout.endswith(b\"\\n\"), \"complete bounded native original output\")\n    lines = stdout.splitlines()\n    expected_count = REGULAR_CASES[module] + 3\n    need(len(lines) == expected_count + 1 and all(lines), \"every native row and final receipt present\")\n    checksum = 0xcbf29ce484222325\n    ordinary = negative = 0\n    fields = {\"kind\",\"index\",\"a\",\"b\",\"hia\",\"oracle\",\"linux\",\"fault\",\"mutant\"}\n    for index, (a,b,fault,mutant) in enumerate(native_cases(module), 1):\n        need(index <= expected_count and 0 <= a <= MASK64 and 0 <= b <= MASK64,\n             \"bounded full-width fixture data\")\n        if module == \"sqrt\":\n            need(b == 0, \"sqrt one-argument data\")\n            expected = math.isqrt(a)\n        elif module == \"gcd\":\n            expected = math.gcd(a,b)\n        else:\n            need(b <= 0xffffffff, \"complete uint32 exponent\")\n            expected = pow(a,b,1 << 64)\n        row = exact_record(lines[index-1])\n        need(set(row) == fields and type(row[\"index\"]) is int and row[\"index\"] == index\n             and row[\"kind\"] == (\"negative\" if fault else \"case\"),\n             \"exact native row fields, kind and ordinal\")\n        for key,value in ((\"a\",a),(\"b\",b),(\"hia\",expected),(\"oracle\",expected)):\n            need(row[key] == format(value,\"016x\"), \"independent numeric or exact input mismatch: \" + key)\n        need(row[\"linux\"] == [format(expected,\"016x\")] * REFERENCE_COUNTS[module]\n             and row[\"fault\"] == fault\n             and row[\"mutant\"] == (None if mutant is None else format(mutant,\"016x\")),\n             \"whole original Linux branch values and exact mutation witness\")\n        if fault:\n            need(expected != mutant, \"deliberate wrong semantics must be detected\")\n            negative += 1\n        else:\n            ordinary += 1\n        for value in (a,b,expected):\n            checksum = ((checksum ^ value) * 1099511628211) & MASK64\n    need(index == expected_count and ordinary == REGULAR_CASES[module] and negative == 3,\n         \"complete exact finite inventory\")\n    final = exact_record(lines[-1])\n    expected_summary = {\n        \"schema\":\"heptakernel.linux-scalar-math-native-abi.v1\",\n        \"status\":\"NATIVE_ABI_PASS\",\"module\":module,\"data_model\":\"LP64\",\n        \"regular_cases\":ordinary,\"negative_controls_detected\":negative,\n        \"hia_calls\":expected_count,\"reference_calls\":expected_count*REFERENCE_COUNTS[module],\n        \"checksum_hex\":format(checksum,\"016x\"),\n        \"ILP32_native_ABI_qualified\":False,\"kernel_runtime_qualified\":False}\n    need(final == expected_summary and all(type(final[k]) is int for k in\n         (\"regular_cases\",\"negative_controls_detected\",\"hia_calls\",\"reference_calls\")),\n         \"complete original native receipt\")\n    return {\"schema\":\"heptakernel.linux-scalar-math-native-results-readback.v1\",\n            \"status\":\"ORIGINAL_NATIVE_RECEIPT_ACCEPTED\",\"module\":module,\n            \"stdout\":identity(stdout),\"stderr\":identity(stderr),\"original_receipt\":final,\n            \"every_original_case_and_negative_row_checked\":True,\n            \"independent_integer_oracle\":\"Python math.isqrt/math.gcd/modular pow\",\n            \"native_execution_performed_by_reader\":False}\n",
+      "after": "def verify_native_stdout(stdout, stderr, module=\"swab\"):\n    need(module == \"swab\" and stderr == b\"\" and len(stdout) <= 1024*1024\n         and stdout.endswith(b\"\\n\"), \"complete bounded native original output\")\n    lines = stdout.splitlines()\n    need(len(lines) == 3557 and all(lines), \"every native row and final receipt present\")\n    checksum = 0xcbf29ce484222325\n    regular, negative = {32:0,64:0}, {32:0,64:0}\n    fields = {\"kind\",\"bits\",\"index\",\"x\",\"hia\",\"oracle\",\"linux\",\"fault\",\"mutant\"}\n    index = 0\n    for index, (bits,x,fault,mutant) in enumerate(native_cases(module),1):\n        need(index <= 3556 and bits in (32,64) and 0 <= x < (1 << bits),\n             \"bounded full-width fixture data\")\n        # Independent byte serialization; no HIA expression is parsed or evaluated.\n        expected = int.from_bytes(x.to_bytes(bits // 8,\"little\"),\"big\")\n        row = exact_record(lines[index-1])\n        need(set(row) == fields and type(row[\"index\"]) is int and row[\"index\"] == index\n             and type(row[\"bits\"]) is int and row[\"bits\"] == bits\n             and row[\"kind\"] == (\"negative\" if fault else \"case\"),\n             \"exact native row fields, kind, width and ordinal\")\n        for key,value in ((\"x\",x),(\"hia\",expected),(\"oracle\",expected)):\n            need(row[key] == format(value,\"016x\"), \"independent numeric or exact input mismatch: \" + key)\n        need(row[\"linux\"] == [format(expected,\"016x\")] * 5\n             and row[\"fault\"] == fault\n             and row[\"mutant\"] == (None if mutant is None else format(mutant,\"016x\")),\n             \"all five original Linux branch values and exact mutation witness\")\n        if fault:\n            need(expected != mutant, \"deliberately wrong semantics must be detected\")\n            negative[bits] += 1\n        else:\n            regular[bits] += 1\n        for value in (bits,x,expected):\n            checksum = ((checksum ^ value) * 1099511628211) & MASK64\n    need(index == 3556 and regular == REGULAR_CASES and negative == {32:2,64:2},\n         \"complete exact finite inventory\")\n    final = exact_record(lines[-1])\n    expected_summary = {\n        \"schema\":\"heptakernel.linux-swab-native-abi.v1\",\"status\":\"NATIVE_ABI_PASS\",\n        \"data_model\":\"LP64\",\"regular32\":1232,\"regular64\":2320,\"negative32\":2,\"negative64\":2,\n        \"hia_calls\":3556,\"reference_calls\":17780,\"checksum_hex\":format(checksum,\"016x\"),\n        \"ILP32_native_ABI_qualified\":False,\"kernel_runtime_qualified\":False}\n    need(final == expected_summary and all(type(final[k]) is int for k in\n         (\"regular32\",\"regular64\",\"negative32\",\"negative64\",\"hia_calls\",\"reference_calls\")),\n         \"complete original native receipt\")\n    return {\"schema\":\"heptakernel.linux-swab-native-results-readback.v1\",\n            \"status\":\"ORIGINAL_NATIVE_RECEIPT_ACCEPTED\",\"module\":module,\n            \"stdout\":identity(stdout),\"stderr\":identity(stderr),\"original_receipt\":final,\n            \"every_original_case_and_negative_row_checked\":True,\n            \"independent_integer_oracle\":\"Python exact-width byte serialization\",\n            \"reference_order\":[\"constant\",\"generic\",\"builtin\",\"split\",\"arch\"],\n            \"native_execution_performed_by_reader\":False}\n",
+      "before_identity": {
+        "bytes": 3316,
+        "sha256": "3e4c2449956c8c27ac6e8f8249c3f35d2ce6a30405b4f14dde12d1033b8d5e2b",
+        "git_blob": "abbb50fa3a8490ac34fe564abf9a30611f6db7d8"
+      },
+      "after_identity": {
+        "bytes": 3188,
+        "sha256": "a63b3ec682da967c87c57b36cb1ddf698e89c9567c1ca18c383c73087fab0f80",
+        "git_blob": "a9e12c027941269dd412bb6f0746977a07de8a7b"
+      }
+    }
+  ],
+  "complete_unchanged_definitions": [
+    {
+      "name": "need",
+      "bytes": 78,
+      "sha256": "8680f80235c972cf17cb7f830193aea0427aa91802793896cbf9ba584a48cdcc",
+      "git_blob": "e1fc43e2a5fb326177d18c9008096b80269a52c0"
+    },
+    {
+      "name": "identity",
+      "bytes": 189,
+      "sha256": "2b6266e6cd12e2d216cdea19ab0a459d611cb1e4c1d1b4bdbbc8acc4669bf37d",
+      "git_blob": "6a0db5d0860478062cd91630463aece62a1deea9"
+    },
+    {
+      "name": "read_sexpressions",
+      "bytes": 1263,
+      "sha256": "4fd20ae403dc40be8afece1775de4312dc113e2aec5e5064d8bf3533937c39d5",
+      "git_blob": "1bbe50c7df02ff67b823cef90b3466ae12d4ff32"
+    },
+    {
+      "name": "canonical_term",
+      "bytes": 219,
+      "sha256": "d3c886d4fcacd80b681d6109203700557c0f2e806815d5a63600f1f4019daf32",
+      "git_blob": "4fcd765564024ed3098738b16254df82a56df7fd"
+    },
+    {
+      "name": "bitvector_value",
+      "bytes": 694,
+      "sha256": "48caae2e743e08e24e1c5b8c5723ae29568979dd7fb0dd159c49f7e1710af620",
+      "git_blob": "2244dd28bae418a20a2a9bcbb189860fac92c9dd"
+    },
+    {
+      "name": "exact_record",
+      "bytes": 465,
+      "sha256": "a5361ee0694c9edcc78d0d0dd034d3828dda2bba1b2b0f55f5405dd067dd1d7f",
+      "git_blob": "fbc46b85d83e4255bbe3b262953617962e7f3f8f"
+    }
+  ],
+  "original_Linux_files": [
+    {
+      "path": "tests/linux_swab_native/reference/original/uapi-linux-swab.h",
+      "bytes": 7010,
+      "sha256": "ff86981a34dd0092b9ac98549e133f725eef9e6021e0ddf98759e7fe2575207a",
+      "git_blob": "01717181339eb0fb5128668ca13f38205c03fa28",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/linux/swab.h"
+      },
+      "bytes_modified": false
+    },
+    {
+      "path": "tests/linux_swab_native/reference/original/x86-asm-swab.h",
+      "bytes": 769,
+      "sha256": "88df04139500a43e68fe9c469af5f6c672e50531951bba2a5952ee2d833b80b2",
+      "git_blob": "cd3fd8ddbe9a31d25ae0e49e92929d997eb4b374",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "arch/x86/include/uapi/asm/swab.h"
+      },
+      "bytes_modified": false
+    },
+    {
+      "path": "tests/linux_swab_native/reference/include/asm/bitsperlong.h",
+      "bytes": 321,
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h"
+      },
+      "bytes_modified": false
+    },
+    {
+      "path": "tests/linux_swab_native/reference/include/asm-generic/bitsperlong.h",
+      "bytes": 1107,
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/asm-generic/bitsperlong.h"
+      },
+      "bytes_modified": false
+    },
+    {
+      "path": "tests/linux_swab_native/reference/include/asm-generic/int-ll64.h",
+      "bytes": 879,
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/asm-generic/int-ll64.h"
+      },
+      "bytes_modified": false
+    },
+    {
+      "path": "tests/linux_swab_native/reference/include/linux/stddef.h",
+      "bytes": 2336,
+      "sha256": "3703ea363b0f4d3b75a3a1f59b7daaa0b81f2e18cc459fedd6b1df331e8662b8",
+      "git_blob": "111b097ec00b0a3b53b1f2b3de6ef432042dc107",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/linux/stddef.h"
+      },
+      "bytes_modified": false
+    }
+  ],
+  "adapter_relation": [
+    {
+      "path": "tests/linux_swab_native/reference/generic.c",
+      "bytes": 584,
+      "sha256": "8d99458241f6e97211541fad36855a63dcde531a0475ef7a205279c988749960",
+      "git_blob": "3ab772ede648988a8e9da9d2d5a61b562529da34",
+      "original_header": {
+        "path": "tests/linux_swab_native/reference/original/uapi-linux-swab.h",
+        "bytes": 7010,
+        "sha256": "ff86981a34dd0092b9ac98549e133f725eef9e6021e0ddf98759e7fe2575207a",
+        "git_blob": "01717181339eb0fb5128668ca13f38205c03fa28",
+        "original": {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/uapi/linux/swab.h"
+        },
+        "bytes_modified": false
+      },
+      "role": "generic plus constant",
+      "changes_to_original_function_bodies": false,
+      "selected_new_reference_names": true
+    },
+    {
+      "path": "tests/linux_swab_native/reference/builtin.c",
+      "bytes": 371,
+      "sha256": "7082f3694da50646c67b45aba8ddf60df8d209108aaf3f5d17e2615952c6c0d8",
+      "git_blob": "c76d0436a0901dda3f50e4a129c37ce5b8f65672",
+      "original_header": {
+        "path": "tests/linux_swab_native/reference/original/uapi-linux-swab.h",
+        "bytes": 7010,
+        "sha256": "ff86981a34dd0092b9ac98549e133f725eef9e6021e0ddf98759e7fe2575207a",
+        "git_blob": "01717181339eb0fb5128668ca13f38205c03fa28",
+        "original": {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/uapi/linux/swab.h"
+        },
+        "bytes_modified": false
+      },
+      "role": "builtin",
+      "changes_to_original_function_bodies": false,
+      "selected_new_reference_names": true
+    },
+    {
+      "path": "tests/linux_swab_native/reference/split.c",
+      "bytes": 327,
+      "sha256": "d6189971c90f2a8c339842b672b97b127e5821e790246a9de82636ec2cc97e12",
+      "git_blob": "f4caf807b3073739cafbb78658370c850f4869ec",
+      "original_header": {
+        "path": "tests/linux_swab_native/reference/original/uapi-linux-swab.h",
+        "bytes": 7010,
+        "sha256": "ff86981a34dd0092b9ac98549e133f725eef9e6021e0ddf98759e7fe2575207a",
+        "git_blob": "01717181339eb0fb5128668ca13f38205c03fa28",
+        "original": {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/uapi/linux/swab.h"
+        },
+        "bytes_modified": false
+      },
+      "role": "64-through-32",
+      "changes_to_original_function_bodies": false,
+      "selected_new_reference_names": true
+    },
+    {
+      "path": "tests/linux_swab_native/reference/arch.c",
+      "bytes": 358,
+      "sha256": "7299c83339c776bef524e1affd329c518c3cc38b5d3a197eee78059db0f61d6b",
+      "git_blob": "3a3c0da0779e8c7ddc89a8775f3d794a810bde6b",
+      "original_header": {
+        "path": "tests/linux_swab_native/reference/original/uapi-linux-swab.h",
+        "bytes": 7010,
+        "sha256": "ff86981a34dd0092b9ac98549e133f725eef9e6021e0ddf98759e7fe2575207a",
+        "git_blob": "01717181339eb0fb5128668ca13f38205c03fa28",
+        "original": {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/uapi/linux/swab.h"
+        },
+        "bytes_modified": false
+      },
+      "role": "original x86-64 asm",
+      "changes_to_original_function_bodies": false,
+      "selected_new_reference_names": true
+    }
+  ],
+  "data_only_boundary": "The Python reader consumes stdout/stderr and ordinary integers only; it never calls HIA, C, a compiler, a solver or a model.",
+  "actual": {
+    "AST_calls": 0,
+    "fixture_enumerations": 0,
+    "solver_calls": 0,
+    "compiler_calls": 0,
+    "native_calls": 0,
+    "CI_runs": 0
+  }
+}

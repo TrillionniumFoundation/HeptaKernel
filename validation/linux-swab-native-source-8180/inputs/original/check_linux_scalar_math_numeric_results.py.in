@@ -1,0 +1,949 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Pure saved-data checks for three original SMT suites and finite native rows.
+No HIA/C source, model, compiler, solver or native candidate is run here.
+The five original output/bitvector definitions remain byte-for-byte unchanged.
+"""
+import hashlib
+import json
+import math
+import re
+
+QUERY_SPECS = {
+  "sqrt": [
+    {
+      "ordinal": 1,
+      "name": "initial_mask_equals_independent_threshold_reference",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 2,
+      "name": "initial_mask_onehot_even_and_wide_interval",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 3,
+      "name": "thirty_two_exact_two_bit_advances_reach_zero",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 4,
+      "name": "exact_HIA_and_original_C_one_round_word_equivalence",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 5,
+      "name": "early_zero_one_returns_floor_root",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 6,
+      "name": "integer_root_prefix_round_k_00",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 7,
+      "name": "integer_root_prefix_round_k_01",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 8,
+      "name": "integer_root_prefix_round_k_02",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 9,
+      "name": "integer_root_prefix_round_k_03",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 10,
+      "name": "integer_root_prefix_round_k_04",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 11,
+      "name": "integer_root_prefix_round_k_05",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 12,
+      "name": "integer_root_prefix_round_k_06",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 13,
+      "name": "integer_root_prefix_round_k_07",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 14,
+      "name": "integer_root_prefix_round_k_08",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 15,
+      "name": "integer_root_prefix_round_k_09",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 16,
+      "name": "integer_root_prefix_round_k_10",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 17,
+      "name": "integer_root_prefix_round_k_11",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 18,
+      "name": "integer_root_prefix_round_k_12",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 19,
+      "name": "integer_root_prefix_round_k_13",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 20,
+      "name": "integer_root_prefix_round_k_14",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 21,
+      "name": "integer_root_prefix_round_k_15",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 22,
+      "name": "integer_root_prefix_round_k_16",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 23,
+      "name": "integer_root_prefix_round_k_17",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 24,
+      "name": "integer_root_prefix_round_k_18",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 25,
+      "name": "integer_root_prefix_round_k_19",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 26,
+      "name": "integer_root_prefix_round_k_20",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 27,
+      "name": "integer_root_prefix_round_k_21",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 28,
+      "name": "integer_root_prefix_round_k_22",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 29,
+      "name": "integer_root_prefix_round_k_23",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 30,
+      "name": "integer_root_prefix_round_k_24",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 31,
+      "name": "integer_root_prefix_round_k_25",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 32,
+      "name": "integer_root_prefix_round_k_26",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 33,
+      "name": "integer_root_prefix_round_k_27",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 34,
+      "name": "integer_root_prefix_round_k_28",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 35,
+      "name": "integer_root_prefix_round_k_29",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 36,
+      "name": "integer_root_prefix_round_k_30",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 37,
+      "name": "integer_root_prefix_round_k_31",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 38,
+      "name": "negative_missing_preceding_even_bit",
+      "expected": "sat",
+      "marker": None,
+      "witnesses": [
+        {
+          "term": "fault_mask_word",
+          "width": 64,
+          "value": "8"
+        },
+        {
+          "term": "fault_mask_actual",
+          "width": 64,
+          "value": "4"
+        },
+        {
+          "term": "fault_mask_mutant",
+          "width": 64,
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "ordinal": 39,
+      "name": "negative_strict_acceptance_at_exact_trial",
+      "expected": "sat",
+      "marker": None,
+      "witnesses": [
+        {
+          "term": "fault_ge_x",
+          "width": 64,
+          "value": "4"
+        },
+        {
+          "term": "fault_ge_actual",
+          "width": 64,
+          "value": "4"
+        },
+        {
+          "term": "fault_ge_mutant",
+          "width": 64,
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "ordinal": 40,
+      "name": "negative_add_mask_before_halving",
+      "expected": "sat",
+      "marker": None,
+      "witnesses": [
+        {
+          "term": "fault_order_x",
+          "width": 64,
+          "value": "4"
+        },
+        {
+          "term": "fault_order_actual",
+          "width": 64,
+          "value": "4"
+        },
+        {
+          "term": "fault_order_mutant",
+          "width": 64,
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "ordinal": 41,
+      "name": "negative_one_bit_mask_advance",
+      "expected": "sat",
+      "marker": None,
+      "witnesses": [
+        {
+          "term": "fault_shift_mask",
+          "width": 64,
+          "value": "4"
+        },
+        {
+          "term": "fault_shift_actual",
+          "width": 64,
+          "value": "1"
+        },
+        {
+          "term": "fault_shift_mutant",
+          "width": 64,
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "ordinal": 42,
+      "name": "negative_return_zero_for_one",
+      "expected": "sat",
+      "marker": None,
+      "witnesses": [
+        {
+          "term": "fault_early_word",
+          "width": 64,
+          "value": "1"
+        },
+        {
+          "term": "fault_early_actual",
+          "width": 64,
+          "value": "1"
+        },
+        {
+          "term": "fault_early_mutant",
+          "width": 64,
+          "value": "0"
+        }
+      ]
+    }
+  ],
+  "gcd": [
+    {
+      "ordinal": 1,
+      "name": "lowbit_reference",
+      "expected": "unsat",
+      "marker": "gcd:lowbit_reference:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 2,
+      "name": "initial_factor_properties",
+      "expected": "unsat",
+      "marker": "gcd:initial_factor_properties:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 3,
+      "name": "logical_shift_is_unsigned_division",
+      "expected": "unsat",
+      "marker": "gcd:logical_shift_is_unsigned_division:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 4,
+      "name": "normalization_progress",
+      "expected": "unsat",
+      "marker": "gcd:normalization_progress:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 5,
+      "name": "normalization_common_factor",
+      "expected": "unsat",
+      "marker": "gcd:normalization_common_factor:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 6,
+      "name": "sort_preserves_pair",
+      "expected": "unsat",
+      "marker": "gcd:sort_preserves_pair:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 7,
+      "name": "ordered_difference",
+      "expected": "unsat",
+      "marker": "gcd:ordered_difference:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 8,
+      "name": "half_difference",
+      "expected": "unsat",
+      "marker": "gcd:half_difference:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 9,
+      "name": "conditional_add_no_wrap",
+      "expected": "unsat",
+      "marker": "gcd:conditional_add_no_wrap:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 10,
+      "name": "adjusted_even_and_nonzero",
+      "expected": "unsat",
+      "marker": "gcd:adjusted_even_and_nonzero:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 11,
+      "name": "next_positive_factor_and_rank",
+      "expected": "unsat",
+      "marker": "gcd:next_positive_factor_and_rank:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 12,
+      "name": "independent_wide_round_formula",
+      "expected": "unsat",
+      "marker": "gcd:independent_wide_round_formula:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 13,
+      "name": "terminal_factor_divides",
+      "expected": "unsat",
+      "marker": "gcd:terminal_factor_divides:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 14,
+      "name": "zero_case_preserves_full_word",
+      "expected": "unsat",
+      "marker": "gcd:zero_case_preserves_full_word:expect_unsat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 15,
+      "name": "negative_zero_return_and",
+      "expected": "sat",
+      "marker": "gcd:negative_zero_return_and:expect_sat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 16,
+      "name": "negative_missing_lowbit_isolation",
+      "expected": "sat",
+      "marker": "gcd:negative_missing_lowbit_isolation:expect_sat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 17,
+      "name": "negative_omitted_conditional_add",
+      "expected": "sat",
+      "marker": "gcd:negative_omitted_conditional_add:expect_sat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 18,
+      "name": "negative_signed_order",
+      "expected": "sat",
+      "marker": "gcd:negative_signed_order:expect_sat",
+      "witnesses": []
+    },
+    {
+      "ordinal": 19,
+      "name": "negative_second_shift_by_two",
+      "expected": "sat",
+      "marker": "gcd:negative_second_shift_by_two:expect_sat",
+      "witnesses": []
+    }
+  ],
+  "pow": [
+    {
+      "ordinal": 1,
+      "name": "full_u32_parity_and_exact_wide_decomposition",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 2,
+      "name": "strict_progress_for_every_positive_exponent",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 3,
+      "name": "thirty_two_logical_advances_reach_zero",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 4,
+      "name": "wrapping_product_equals_low_exact128_product",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 5,
+      "name": "complete_HIA_and_C_one_round_word_state",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 6,
+      "name": "all_base_words_at_exponent_one",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 7,
+      "name": "all_base_words_at_exponent_two",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 8,
+      "name": "all_base_words_at_exponent_three",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 9,
+      "name": "base_one_is_a_round_fixed_point",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 10,
+      "name": "minus_one_first_round_reduces_to_parity_and_base_one",
+      "expected": "unsat",
+      "marker": None,
+      "witnesses": []
+    },
+    {
+      "ordinal": 11,
+      "name": "negative_inverted_odd_guard",
+      "expected": "sat",
+      "marker": None,
+      "witnesses": [
+        {
+          "term": "fault_odd_base",
+          "width": 64,
+          "value": "3"
+        },
+        {
+          "term": "fault_odd_actual",
+          "width": 64,
+          "value": "3"
+        },
+        {
+          "term": "fault_odd_mutant",
+          "width": 64,
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "ordinal": 12,
+      "name": "negative_double_instead_of_square",
+      "expected": "sat",
+      "marker": None,
+      "witnesses": [
+        {
+          "term": "fault_square_base",
+          "width": 64,
+          "value": "3"
+        },
+        {
+          "term": "fault_square_actual",
+          "width": 64,
+          "value": "9"
+        },
+        {
+          "term": "fault_square_mutant",
+          "width": 64,
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "ordinal": 13,
+      "name": "negative_truncate_base_to_u32",
+      "expected": "sat",
+      "marker": None,
+      "witnesses": [
+        {
+          "term": "fault_width_base",
+          "width": 64,
+          "value": "4294967296"
+        },
+        {
+          "term": "fault_width_actual",
+          "width": 64,
+          "value": "4294967296"
+        },
+        {
+          "term": "fault_width_mutant",
+          "width": 64,
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "ordinal": 14,
+      "name": "negative_arithmetic_exponent_shift",
+      "expected": "sat",
+      "marker": None,
+      "witnesses": [
+        {
+          "term": "fault_shift_exponent",
+          "width": 32,
+          "value": "2147483648"
+        },
+        {
+          "term": "fault_shift_actual",
+          "width": 32,
+          "value": "1073741824"
+        },
+        {
+          "term": "fault_shift_mutant",
+          "width": 32,
+          "value": "3221225472"
+        }
+      ]
+    },
+    {
+      "ordinal": 15,
+      "name": "negative_zero_result_initialization",
+      "expected": "sat",
+      "marker": None,
+      "witnesses": [
+        {
+          "term": "fault_zero_exponent",
+          "width": 32,
+          "value": "0"
+        },
+        {
+          "term": "fault_zero_actual",
+          "width": 64,
+          "value": "1"
+        },
+        {
+          "term": "fault_zero_mutant",
+          "width": 64,
+          "value": "0"
+        }
+      ]
+    }
+  ]
+}
+REGULAR_CASES = {"sqrt": 1772, "gcd": 2496, "pow": 2528}
+REFERENCE_COUNTS = {"sqrt": 1, "gcd": 2, "pow": 1}
+MASK64 = (1 << 64) - 1
+EDGES = (0,1,2,3,4,5,7,8,9,15,16,17,31,32,33,0xffffffff,0x100000000,
+         0x7fffffffffffffff,0x8000000000000000,0x8000000000000001,
+         0xfffffffffffffffe,0xffffffffffffffff,0xaaaaaaaaaaaaaaaa,0x5555555555555555)
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+
+def read_sexpressions(raw):
+    need(isinstance(raw,bytes) and len(raw)<=1024*1024, "bounded solver output")
+    text=raw.decode("ascii")
+    tokens=re.findall(r'"[^"\r\n]*"|[()]|[^\s()"]+',text)
+    # Any quote must belong to a complete simple echo token; the frozen labels
+    # never contain escapes. Rejoin after removing whitespace outside strings.
+    normalized=re.sub(r'\s+','',text)
+    need("".join(tokens).replace(" ","")==normalized, "complete solver token coverage")
+    need(len(tokens)<=4096, "bounded solver token count")
+    position=0
+    def parse(depth=0):
+        nonlocal position
+        need(depth<=32 and position<len(tokens), "bounded complete S-expression")
+        token=tokens[position];position+=1
+        if token=="(":
+            values=[]
+            while position<len(tokens) and tokens[position]!=")":
+                values.append(parse(depth+1))
+            need(position<len(tokens) and tokens[position]==")", "closed S-expression")
+            position+=1
+            return values
+        need(token!=")", "unmatched closing parenthesis")
+        return token[1:-1] if token.startswith('"') and token.endswith('"') else token
+    values=[]
+    while position<len(tokens):
+        values.append(parse())
+    return values
+
+def canonical_term(value):
+    if isinstance(value,str):
+        return value
+    need(isinstance(value,list) and value, "nonempty output expression")
+    return "("+" ".join(canonical_term(item) for item in value)+")"
+
+def bitvector_value(value,width):
+    if isinstance(value,str) and re.fullmatch(r"#x[0-9a-f]+",value):
+        need(len(value)==2+width//4, "exact hexadecimal bitvector width")
+        return int(value[2:],16)
+    if isinstance(value,str) and re.fullmatch(r"#b[01]+",value):
+        need(len(value)==2+width, "exact binary bitvector width")
+        return int(value[2:],2)
+    need(isinstance(value,list) and len(value)==3 and value[0]=="_"
+         and isinstance(value[1],str) and re.fullmatch(r"bv[0-9]+",value[1])
+         and value[2]==str(width), "explicit decimal bitvector width")
+    result=int(value[1][2:])
+    need(result<(1<<width), "decimal bitvector in range")
+    return result
+
+def verify_smt_stdout(stdout, stderr, module):
+    need(module in QUERY_SPECS and stderr == b"", "fixed module and empty solver stderr")
+    values = read_sexpressions(stdout)
+    position, observations = 0, []
+    for query in QUERY_SPECS[module]:
+        marker = query["marker"]
+        if marker is not None:
+            need(position < len(values) and values[position] == marker, "original exact marker order")
+            position += 1
+        need(position < len(values) and values[position] == query["expected"],
+             "query failed, unknown or unexpected result: " + query["name"])
+        result = values[position]
+        position += 1
+        row = {"ordinal": query["ordinal"], "query": query["name"], "result": result}
+        if query["witnesses"]:
+            need(position < len(values), "complete original negative witness response")
+            pairs = values[position]
+            position += 1
+            need(isinstance(pairs, list) and len(pairs) == len(query["witnesses"]),
+                 "exact negative witness table")
+            observed = []
+            for pair, expected in zip(pairs, query["witnesses"]):
+                need(isinstance(pair, list) and len(pair) == 2
+                     and canonical_term(pair[0]) == expected["term"], "exact negative witness term")
+                value = bitvector_value(pair[1], expected["width"])
+                need(value == int(expected["value"]), "exact fixed negative witness value")
+                observed.append({**expected, "observed_unsigned": str(value)})
+            row["values"] = observed
+        observations.append(row)
+    need(position == len(values), "no hidden error, extra answer or unbound output")
+    return {"schema": "heptakernel.linux-scalar-math-SMT-results.v1",
+            "status": "ALL_COUNTEREXAMPLE_QUERIES_ACCEPTED", "module": module,
+            "stdout": identity(stdout), "stderr": identity(stderr),
+            "query_count": len(observations),
+            "unsat": sum(q["expected"] == "unsat" for q in QUERY_SPECS[module]),
+            "negative_controls_sat": sum(q["expected"] == "sat" for q in QUERY_SPECS[module]),
+            "queries": observations,
+            "query_attribution": "original named echo" if module == "gcd" else
+                "fixed original suite ordinal; original source has no echoes",
+            "SMT_source_rewritten": False, "source_or_compiler_execution_performed_by_reader": False}
+
+
+def native_cases(module):
+    """Bounded ordinary input data only, independently enumerated from frozen C recipe."""
+    need(module in REGULAR_CASES, "fixed native module")
+    state = 0x58c8180c0ffee123
+    def word():
+        nonlocal state
+        state = (state * 6364136223846793005 + 1442695040888963407) & MASK64
+        return state
+    if module == "sqrt":
+        for a in range(1024):
+            yield a, 0, None, None
+        for bit in range(64):
+            p = 1 << bit
+            for a in (p-1, p, p+1):
+                yield a, 0, None, None
+        for r in (0,1,2,3,15,16,17,65535,65536,65537,2147483648,4294967295):
+            square = r*r
+            for a in (max(square-1, 0), square, square+1):
+                yield a, 0, None, None
+        for a in EDGES[16:24]:
+            yield a, 0, None, None
+        for _ in range(512):
+            yield word(), 0, None, None
+        yield 4, 0, "identity_instead_of_sqrt", 4
+        yield 2, 0, "ceil_instead_of_floor", 2
+        yield 0x100000000, 0, "truncate_input_to_u32", 0
+    elif module == "gcd":
+        for a in range(32):
+            for b in range(32):
+                yield a, b, None, None
+        for a in EDGES:
+            for b in EDGES:
+                yield a, b, None, None
+        for bit in range(64):
+            p = 1 << bit
+            for a,b in ((0,p),(p,0),(p,p),(p,p-1),(p-1,p),(p,MASK64)):
+                yield a,b,None,None
+        for _ in range(512):
+            a,b = word(),word()
+            yield a,b,None,None
+        yield 0,5,"and_instead_of_or_for_zero",0
+        yield 6,4,"lcm_instead_of_gcd",12
+        yield 0x100000000,0,"truncate_to_u32",0
+    else:
+        exponents = (0,1,2,3,4,5,7,8,15,16,17,31,32,33,63,64,
+                     0x7fffffff,0x80000000,0xfffffffe,0xffffffff)
+        for a in EDGES:
+            for b in exponents:
+                yield a,b,None,None
+        for bit in range(64):
+            p = 1 << bit
+            for b in (0,1,2,3,31,32,0x80000000,0xffffffff):
+                for a in (p-1,p,p+1):
+                    yield a,b,None,None
+        for _ in range(512):
+            a = word()
+            b = word() & 0xffffffff
+            yield a,b,None,None
+        yield 0,0,"zero_instead_of_empty_product",0
+        yield 0x100000000,1,"truncate_base_to_u32",0
+        yield 3,2,"double_instead_of_square",6
+
+
+def exact_record(raw):
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            need(key not in value, "duplicate native record key")
+            value[key] = item
+        return value
+    def reject(value):
+        raise ValueError("nonfinite native JSON token: " + value)
+    value = json.loads(raw, object_pairs_hook=pairs, parse_constant=reject)
+    need(isinstance(value, dict), "native record must be an object")
+    return value
+
+
+def verify_native_stdout(stdout, stderr, module):
+    need(module in REGULAR_CASES and stderr == b"" and len(stdout) <= 1024*1024
+         and stdout.endswith(b"\n"), "complete bounded native original output")
+    lines = stdout.splitlines()
+    expected_count = REGULAR_CASES[module] + 3
+    need(len(lines) == expected_count + 1 and all(lines), "every native row and final receipt present")
+    checksum = 0xcbf29ce484222325
+    ordinary = negative = 0
+    fields = {"kind","index","a","b","hia","oracle","linux","fault","mutant"}
+    for index, (a,b,fault,mutant) in enumerate(native_cases(module), 1):
+        need(index <= expected_count and 0 <= a <= MASK64 and 0 <= b <= MASK64,
+             "bounded full-width fixture data")
+        if module == "sqrt":
+            need(b == 0, "sqrt one-argument data")
+            expected = math.isqrt(a)
+        elif module == "gcd":
+            expected = math.gcd(a,b)
+        else:
+            need(b <= 0xffffffff, "complete uint32 exponent")
+            expected = pow(a,b,1 << 64)
+        row = exact_record(lines[index-1])
+        need(set(row) == fields and type(row["index"]) is int and row["index"] == index
+             and row["kind"] == ("negative" if fault else "case"),
+             "exact native row fields, kind and ordinal")
+        for key,value in (("a",a),("b",b),("hia",expected),("oracle",expected)):
+            need(row[key] == format(value,"016x"), "independent numeric or exact input mismatch: " + key)
+        need(row["linux"] == [format(expected,"016x")] * REFERENCE_COUNTS[module]
+             and row["fault"] == fault
+             and row["mutant"] == (None if mutant is None else format(mutant,"016x")),
+             "whole original Linux branch values and exact mutation witness")
+        if fault:
+            need(expected != mutant, "deliberate wrong semantics must be detected")
+            negative += 1
+        else:
+            ordinary += 1
+        for value in (a,b,expected):
+            checksum = ((checksum ^ value) * 1099511628211) & MASK64
+    need(index == expected_count and ordinary == REGULAR_CASES[module] and negative == 3,
+         "complete exact finite inventory")
+    final = exact_record(lines[-1])
+    expected_summary = {
+        "schema":"heptakernel.linux-scalar-math-native-abi.v1",
+        "status":"NATIVE_ABI_PASS","module":module,"data_model":"LP64",
+        "regular_cases":ordinary,"negative_controls_detected":negative,
+        "hia_calls":expected_count,"reference_calls":expected_count*REFERENCE_COUNTS[module],
+        "checksum_hex":format(checksum,"016x"),
+        "ILP32_native_ABI_qualified":False,"kernel_runtime_qualified":False}
+    need(final == expected_summary and all(type(final[k]) is int for k in
+         ("regular_cases","negative_controls_detected","hia_calls","reference_calls")),
+         "complete original native receipt")
+    return {"schema":"heptakernel.linux-scalar-math-native-results-readback.v1",
+            "status":"ORIGINAL_NATIVE_RECEIPT_ACCEPTED","module":module,
+            "stdout":identity(stdout),"stderr":identity(stderr),"original_receipt":final,
+            "every_original_case_and_negative_row_checked":True,
+            "independent_integer_oracle":"Python math.isqrt/math.gcd/modular pow",
+            "native_execution_performed_by_reader":False}

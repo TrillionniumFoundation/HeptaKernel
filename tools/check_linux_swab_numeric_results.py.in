@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Read original saved SMT answers and complete finite SWAB native rows.
+No HIA/C source, compiler, model, solver or native candidate is run here.
+Six complete original data-only helper definitions remain unchanged.
+"""
+import hashlib
+import json
+import re
+
+QUERY_SPECS = {
+  "swab": [
+    {
+      "ordinal": 1,
+      "name": "P32_byte_permutation",
+      "expected": "unsat",
+      "marker": "P32_byte_permutation",
+      "witnesses": []
+    },
+    {
+      "ordinal": 2,
+      "name": "P64_byte_permutation",
+      "expected": "unsat",
+      "marker": "P64_byte_permutation",
+      "witnesses": []
+    },
+    {
+      "ordinal": 3,
+      "name": "P32_involution",
+      "expected": "unsat",
+      "marker": "P32_involution",
+      "witnesses": []
+    },
+    {
+      "ordinal": 4,
+      "name": "P64_involution",
+      "expected": "unsat",
+      "marker": "P64_involution",
+      "witnesses": []
+    },
+    {
+      "ordinal": 5,
+      "name": "P64_split_through_32",
+      "expected": "unsat",
+      "marker": "P64_split_through_32",
+      "witnesses": []
+    },
+    {
+      "ordinal": 6,
+      "name": "P32_individual_bit",
+      "expected": "unsat",
+      "marker": "P32_individual_bit",
+      "witnesses": []
+    },
+    {
+      "ordinal": 7,
+      "name": "P64_individual_bit",
+      "expected": "unsat",
+      "marker": "P64_individual_bit",
+      "witnesses": []
+    },
+    {
+      "ordinal": 8,
+      "name": "N32_identity",
+      "expected": "sat",
+      "marker": "N32_identity",
+      "witnesses": [
+        {
+          "term": "x32",
+          "width": 32,
+          "value": "1"
+        },
+        {
+          "term": "(hia32 x32)",
+          "width": 32,
+          "value": "16777216"
+        }
+      ]
+    },
+    {
+      "ordinal": 9,
+      "name": "N32_half_rotation",
+      "expected": "sat",
+      "marker": "N32_half_rotation",
+      "witnesses": [
+        {
+          "term": "x32",
+          "width": 32,
+          "value": "19088743"
+        },
+        {
+          "term": "(hia32 x32)",
+          "width": 32,
+          "value": "1732584193"
+        },
+        {
+          "term": "(half32 x32)",
+          "width": 32,
+          "value": "1164378403"
+        }
+      ]
+    },
+    {
+      "ordinal": 10,
+      "name": "N64_identity",
+      "expected": "sat",
+      "marker": "N64_identity",
+      "witnesses": [
+        {
+          "term": "x64",
+          "width": 64,
+          "value": "1"
+        },
+        {
+          "term": "(hia64 x64)",
+          "width": 64,
+          "value": "72057594037927936"
+        }
+      ]
+    },
+    {
+      "ordinal": 11,
+      "name": "N64_half_rotation",
+      "expected": "sat",
+      "marker": "N64_half_rotation",
+      "witnesses": [
+        {
+          "term": "x64",
+          "width": 64,
+          "value": "81985529216486895"
+        },
+        {
+          "term": "(hia64 x64)",
+          "width": 64,
+          "value": "17279655951921914625"
+        },
+        {
+          "term": "(half64 x64)",
+          "width": 64,
+          "value": "9920249030613615975"
+        }
+      ]
+    }
+  ]
+}
+MASK64 = (1 << 64) - 1
+REGULAR_CASES = {32: 1232, 64: 2320}
+EDGES = (0,1,2,0xff,0x100,0xffff,0x10000,0x00ffffff,0x01000000,
+         0xffffffffffffffff,0x8000000000000000,0x7fffffffffffffff,
+         0xaaaaaaaaaaaaaaaa,0x5555555555555555,0x0123456789abcdef,0xfedcba9876543210)
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+
+def read_sexpressions(raw):
+    need(isinstance(raw,bytes) and len(raw)<=1024*1024, "bounded solver output")
+    text=raw.decode("ascii")
+    tokens=re.findall(r'"[^"\r\n]*"|[()]|[^\s()"]+',text)
+    # Any quote must belong to a complete simple echo token; the frozen labels
+    # never contain escapes. Rejoin after removing whitespace outside strings.
+    normalized=re.sub(r'\s+','',text)
+    need("".join(tokens).replace(" ","")==normalized, "complete solver token coverage")
+    need(len(tokens)<=4096, "bounded solver token count")
+    position=0
+    def parse(depth=0):
+        nonlocal position
+        need(depth<=32 and position<len(tokens), "bounded complete S-expression")
+        token=tokens[position];position+=1
+        if token=="(":
+            values=[]
+            while position<len(tokens) and tokens[position]!=")":
+                values.append(parse(depth+1))
+            need(position<len(tokens) and tokens[position]==")", "closed S-expression")
+            position+=1
+            return values
+        need(token!=")", "unmatched closing parenthesis")
+        return token[1:-1] if token.startswith('"') and token.endswith('"') else token
+    values=[]
+    while position<len(tokens):
+        values.append(parse())
+    return values
+
+def canonical_term(value):
+    if isinstance(value,str):
+        return value
+    need(isinstance(value,list) and value, "nonempty output expression")
+    return "("+" ".join(canonical_term(item) for item in value)+")"
+
+def bitvector_value(value,width):
+    if isinstance(value,str) and re.fullmatch(r"#x[0-9a-f]+",value):
+        need(len(value)==2+width//4, "exact hexadecimal bitvector width")
+        return int(value[2:],16)
+    if isinstance(value,str) and re.fullmatch(r"#b[01]+",value):
+        need(len(value)==2+width, "exact binary bitvector width")
+        return int(value[2:],2)
+    need(isinstance(value,list) and len(value)==3 and value[0]=="_"
+         and isinstance(value[1],str) and re.fullmatch(r"bv[0-9]+",value[1])
+         and value[2]==str(width), "explicit decimal bitvector width")
+    result=int(value[1][2:])
+    need(result<(1<<width), "decimal bitvector in range")
+    return result
+
+def verify_smt_stdout(stdout, stderr, module="swab"):
+    need(module in QUERY_SPECS and stderr == b"", "fixed module and empty solver stderr")
+    values = read_sexpressions(stdout)
+    position, observations = 0, []
+    for query in QUERY_SPECS[module]:
+        marker = query["marker"]
+        if marker is not None:
+            need(position < len(values) and values[position] == marker, "original exact marker order")
+            position += 1
+        need(position < len(values) and values[position] == query["expected"],
+             "query failed, unknown or unexpected result: " + query["name"])
+        result = values[position]
+        position += 1
+        row = {"ordinal": query["ordinal"], "query": query["name"], "result": result}
+        if query["witnesses"]:
+            need(position < len(values), "complete original negative witness response")
+            pairs = values[position]
+            position += 1
+            need(isinstance(pairs, list) and len(pairs) == len(query["witnesses"]),
+                 "exact negative witness table")
+            observed = []
+            for pair, expected in zip(pairs, query["witnesses"]):
+                need(isinstance(pair, list) and len(pair) == 2
+                     and canonical_term(pair[0]) == expected["term"], "exact negative witness term")
+                value = bitvector_value(pair[1], expected["width"])
+                need(value == int(expected["value"]), "exact fixed negative witness value")
+                observed.append({**expected, "observed_unsigned": str(value)})
+            row["values"] = observed
+        observations.append(row)
+    need(position == len(values), "no hidden error, extra answer or unbound output")
+    return {"schema": "heptakernel.linux-swab-SMT-results.v1",
+            "status": "ALL_COUNTEREXAMPLE_QUERIES_ACCEPTED", "module": module,
+            "stdout": identity(stdout), "stderr": identity(stderr),
+            "query_count": len(observations),
+            "unsat": sum(q["expected"] == "unsat" for q in QUERY_SPECS[module]),
+            "negative_controls_sat": sum(q["expected"] == "sat" for q in QUERY_SPECS[module]),
+            "queries": observations,
+            "query_attribution": "original exact named echo for every query",
+            "SMT_source_rewritten": False, "source_or_compiler_execution_performed_by_reader": False}
+
+
+def native_cases(module):
+    """Bounded fixture data only; never calls the C or HIA subject."""
+    need(module == "swab", "fixed SWAB module")
+    state = 0x58c8180c0ffee123
+    def word():
+        nonlocal state
+        state = (state * 6364136223846793005 + 1442695040888963407) & MASK64
+        return state
+    for bits in (32,64):
+        mask = (1 << bits) - 1
+        for x in EDGES:
+            yield bits, x & mask, None, None
+        for bit in range(bits):
+            one = 1 << bit
+            yield bits, one, None, None
+            yield bits, mask ^ one, None, None
+        for position in range(bits // 8):
+            for byte in range(256):
+                yield bits, byte << (8 * position), None, None
+        for _ in range(128):
+            yield bits, word() & mask, None, None
+        yield bits, 1, "identity", 1
+        if bits == 32:
+            yield bits, 0x01234567, "half_rotation", 0x45670123
+        else:
+            yield bits, 0x0123456789abcdef, "half_rotation", 0x89abcdef01234567
+
+
+def exact_record(raw):
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            need(key not in value, "duplicate native record key")
+            value[key] = item
+        return value
+    def reject(value):
+        raise ValueError("nonfinite native JSON token: " + value)
+    value = json.loads(raw, object_pairs_hook=pairs, parse_constant=reject)
+    need(isinstance(value, dict), "native record must be an object")
+    return value
+
+
+def verify_native_stdout(stdout, stderr, module="swab"):
+    need(module == "swab" and stderr == b"" and len(stdout) <= 1024*1024
+         and stdout.endswith(b"\n"), "complete bounded native original output")
+    lines = stdout.splitlines()
+    need(len(lines) == 3557 and all(lines), "every native row and final receipt present")
+    checksum = 0xcbf29ce484222325
+    regular, negative = {32:0,64:0}, {32:0,64:0}
+    fields = {"kind","bits","index","x","hia","oracle","linux","fault","mutant"}
+    index = 0
+    for index, (bits,x,fault,mutant) in enumerate(native_cases(module),1):
+        need(index <= 3556 and bits in (32,64) and 0 <= x < (1 << bits),
+             "bounded full-width fixture data")
+        # Independent byte serialization; no HIA expression is parsed or evaluated.
+        expected = int.from_bytes(x.to_bytes(bits // 8,"little"),"big")
+        row = exact_record(lines[index-1])
+        need(set(row) == fields and type(row["index"]) is int and row["index"] == index
+             and type(row["bits"]) is int and row["bits"] == bits
+             and row["kind"] == ("negative" if fault else "case"),
+             "exact native row fields, kind, width and ordinal")
+        for key,value in (("x",x),("hia",expected),("oracle",expected)):
+            need(row[key] == format(value,"016x"), "independent numeric or exact input mismatch: " + key)
+        need(row["linux"] == [format(expected,"016x")] * 5
+             and row["fault"] == fault
+             and row["mutant"] == (None if mutant is None else format(mutant,"016x")),
+             "all five original Linux branch values and exact mutation witness")
+        if fault:
+            need(expected != mutant, "deliberately wrong semantics must be detected")
+            negative[bits] += 1
+        else:
+            regular[bits] += 1
+        for value in (bits,x,expected):
+            checksum = ((checksum ^ value) * 1099511628211) & MASK64
+    need(index == 3556 and regular == REGULAR_CASES and negative == {32:2,64:2},
+         "complete exact finite inventory")
+    final = exact_record(lines[-1])
+    expected_summary = {
+        "schema":"heptakernel.linux-swab-native-abi.v1","status":"NATIVE_ABI_PASS",
+        "data_model":"LP64","regular32":1232,"regular64":2320,"negative32":2,"negative64":2,
+        "hia_calls":3556,"reference_calls":17780,"checksum_hex":format(checksum,"016x"),
+        "ILP32_native_ABI_qualified":False,"kernel_runtime_qualified":False}
+    need(final == expected_summary and all(type(final[k]) is int for k in
+         ("regular32","regular64","negative32","negative64","hia_calls","reference_calls")),
+         "complete original native receipt")
+    return {"schema":"heptakernel.linux-swab-native-results-readback.v1",
+            "status":"ORIGINAL_NATIVE_RECEIPT_ACCEPTED","module":module,
+            "stdout":identity(stdout),"stderr":identity(stderr),"original_receipt":final,
+            "every_original_case_and_negative_row_checked":True,
+            "independent_integer_oracle":"Python exact-width byte serialization",
+            "reference_order":["constant","generic","builtin","split","arch"],
+            "native_execution_performed_by_reader":False}

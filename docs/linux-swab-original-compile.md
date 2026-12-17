@@ -1,0 +1,9 @@
+# Original two-call SWAB compiler observer
+
+The inactive observer is derived from the already reviewed hweight observer by five complete text patches. All twelve common definitions are unchanged, including original toolchain verification, retained pure ELF readers and restoration qualification. The source relation gives full forward/reverse replacements and exact definition identities.
+
+The 35 fixed repository inputs include all 30 source-package files, four unchanged existing framework/custody inputs and the complete original observer. The planned entry verifies the independent source qualification before creating output, extracting helpers or starting a compiler. PREREQUISITES_SHA is None. Neither a static proof nor an expected SMT result is used as an actual solver, compiler or native receipt.
+
+The original 43-file views toolchain is restored by the unchanged 1c4428 restorer and verified against its complete original inventory. Only the same 810,457-byte 58c compiler is called, exactly twice at 120 seconds per call. The observer compares both complete stdout byte streams to the saved object, all sections and symbols, zero imports/relocations and the predicted complete 672-byte metadata. Both source signatures use one machine argument word, type codes 3/3 and 1/1, effect8 and contract1. Existing graph/profile/lock/allowlist gates are not widened.
+
+The planned output is 50 regular files, including 44 initial input copies, both stdout/stderr pairs, the object and report. All initial copies and original inputs are reread with their full identity and modes. BaseException cleanup is inherited unchanged. This package does not restore or execute anything, does not invoke AST or SMT, and does not claim a native ABI or stack result. An independent peer and a reviewed one-literal binding are still required before the existing integrated execution framework may use it.

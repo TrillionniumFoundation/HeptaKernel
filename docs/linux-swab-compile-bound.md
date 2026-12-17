@@ -1,0 +1,7 @@
+# Frozen SWAB source qualification
+
+The new observer binds the actual independent source peer d2dac31c443d7298f6f9164f8a9ff9542082c3a1. Its only source change is PREREQUISITES_SHA: the full inverse recovers the complete unbound c11 source. All16 complete functions, original43-file toolchain checks, two120-second compiler calls, effects8, both exports and672-byte metadata expectations remain unchanged.
+
+The original source peer and the original observer peer are different immutable reports. The observer peer's actual path is validation/linux-swab-compile-source-8180/independent-review.json; its schema is heptakernel.linux-swab-compile-independent-source-review.v1 and its catalog field is catalog. Consumers must use those real fields and not the earlier proposed interface spelling. The old c11 None gate and pending qualification remain available under their original paths and bytes.
+
+Forty complete source roles are fixed in this package's input catalogue, including every35 original observer source inputs and the two actual independent peers. This package does not execute AST, a restorer, SMT, an original compiler or native code. Static source qualification permits the separate execution entry to be reviewed; it is not any execution result. All future compiler/SMT/native identities remain null. A separate independent review of this one-literal binding will be included by the final integration.

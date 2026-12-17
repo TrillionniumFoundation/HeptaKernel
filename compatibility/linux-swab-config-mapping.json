@@ -1,0 +1,121 @@
+{
+  "schema": "heptakernel.linux-swab-config-mapping.v1",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "source": {
+    "path": "src/linux_swab.hepta.in",
+    "bytes": 2336,
+    "sha256": "ff7223450417f5eea99623dabfc5ba1300858c8ce79e1aa8943ce9e792117933",
+    "git_blob": "a6c5b1bd12e7e974c1662a1eccb4945381a6c4a7"
+  },
+  "original_header": {
+    "path": "validation/linux-swab-source-8180/inputs/linux/include/uapi/linux/swab.h",
+    "bytes": 7010,
+    "sha256": "ff86981a34dd0092b9ac98549e133f725eef9e6021e0ddf98759e7fe2575207a",
+    "git_blob": "01717181339eb0fb5128668ca13f38205c03fa28",
+    "upstream": {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/uapi/linux/swab.h"
+    },
+    "original_bytes_modified": false
+  },
+  "original_aliases": {
+    "path": "validation/linux-swab-source-8180/inputs/linux/include/linux/swab.h",
+    "bytes": 912,
+    "sha256": "0256ce360a3c5b3f65fd341df2857505334f60889eb83c72cdf8fe3dde338de6",
+    "git_blob": "9b804dbb0d794dd7a5b230f48b32b96584b537f3",
+    "upstream": {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/linux/swab.h"
+    },
+    "original_bytes_modified": false
+  },
+  "configurations": [
+    {
+      "condition": "__HAVE_BUILTIN_BSWAP32__",
+      "width": 32,
+      "original": "(__u32)__builtin_bswap32((__u32)x)",
+      "value": "reverse four bytes",
+      "new": "__swab32",
+      "qualification": "compiler builtin correctness remains external; planned finite native comparison"
+    },
+    {
+      "condition": "__HAVE_BUILTIN_BSWAP64__",
+      "width": 64,
+      "original": "(__u64)__builtin_bswap64((__u64)x)",
+      "value": "reverse eight bytes",
+      "new": "__swab64",
+      "qualification": "compiler builtin correctness remains external; planned finite native comparison"
+    },
+    {
+      "condition": "!builtin and compile-time constant",
+      "widths": [
+        32,
+        64
+      ],
+      "original": "___constant_swab32/64",
+      "value": "exact masked permutation",
+      "new": [
+        "__swab32",
+        "__swab64"
+      ],
+      "qualification": "full-domain bitvector and integer proof"
+    },
+    {
+      "condition": "!builtin and !__arch_swab32",
+      "width": 32,
+      "original": "__fswab32 -> ___constant_swab32",
+      "new": "__swab32",
+      "qualification": "same exact full-domain permutation"
+    },
+    {
+      "condition": "!builtin and !__arch_swab64 and __SWAB_64_THRU_32__",
+      "width": 64,
+      "original": "reverse32(low32)<<32 | reverse32(high32)",
+      "new": "__swab64",
+      "qualification": "full-domain split-half lemma; __fswab32 leaf contract required"
+    },
+    {
+      "condition": "!builtin and !__arch_swab64 and !__SWAB_64_THRU_32__",
+      "width": 64,
+      "original": "__fswab64 -> ___constant_swab64",
+      "new": "__swab64",
+      "qualification": "same exact full-domain permutation"
+    },
+    {
+      "condition": "!builtin and __arch_swab32/64, x86-64 LP64",
+      "widths": [
+        32,
+        64
+      ],
+      "original": "upstream bswapl/bswapq inline assembly",
+      "new": [
+        "__swab32",
+        "__swab64"
+      ],
+      "qualification": "fixed original source mapped; finite actual architecture reference comparison planned, no new ISA or compiler proof"
+    },
+    {
+      "condition": "other architectures or x86 __i386__",
+      "widths": [
+        32,
+        64
+      ],
+      "original": "upstream platform implementation",
+      "new": [
+        "__swab32",
+        "__swab64"
+      ],
+      "qualification": "scalar value specification only; no ILP32 or cross-architecture ABI execution claim"
+    }
+  ],
+  "evaluation": "A scalar HIA input is already evaluated once. This source does not emulate C preprocessing, compile-time constant detection, or side effects in caller expressions.",
+  "pointer_inplace_array_interfaces": "Not added; their memory, alignment and access behavior is not inferred from numeric equality.",
+  "actual": {
+    "SMT_calls": 0,
+    "compiler_calls": 0,
+    "native_calls": 0
+  },
+  "actual_results": null
+}
