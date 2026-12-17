@@ -178,7 +178,9 @@ def run(runtime_report,output):
         index=len(commands)
         (output/f'command-{index}.stdout').write_bytes(process.stdout)
         (output/f'command-{index}.stderr').write_bytes(process.stderr)
-        commands.append(dict(argv=[str(x) for x in argv],returncode=process.returncode))
+        commands.append(dict(argv=[str(x) for x in argv],returncode=process.returncode,
+            stdout=identity(output/f'command-{index}.stdout'),
+            stderr=identity(output/f'command-{index}.stderr')))
         assert process.returncode==0,process.stderr.decode(errors='replace')
     try:
         report_identity=identity(runtime_report)
@@ -273,6 +275,9 @@ def run(runtime_report,output):
         for path,row in originals.items():assert identity(path)==row
         for name,row in inputs.items():assert identity(ROOT/name)==row
         for row in tools.values():assert identity(row['path'])==row
+        for index,item in enumerate(commands):
+            assert item['stdout']==identity(output/f'command-{index}.stdout')
+            assert item['stderr']==identity(output/f'command-{index}.stderr')
         trace_path=output/'traces.json';trace_path.write_text(json.dumps(dict(seed=seed.hex(),calls=traces),indent=2,sort_keys=True)+'\n')
         assert json.loads(trace_path.read_bytes())['calls']==traces
         result.update(status='PASS',source_inputs=inputs,tools=tools,runtime_report=report_identity,
@@ -285,7 +290,8 @@ def run(runtime_report,output):
             terminal_and_fatal_selection_after_end=True,callee_saved_registers_preserved=True,
             original_stack_pointer_restored=True,whole_loaded_fixture_text_reread=True,
             root_payload_bytes_compared=140*(3*160+122880),root_guard_bytes_compared=140*5*128,
-            native_ordinary_semantics_qualified=False,pc_q35_execution_qualified=False,commands=commands)
+            native_ordinary_semantics_qualified=False,pc_q35_execution_qualified=False,
+            historical_command_log_identity_bound=True,commands=commands)
     except BaseException as error:
         result.update(status='FAIL',error=repr(error),commands=commands);raise
     finally:(output/'report.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')

@@ -12,6 +12,7 @@ import check_disk_init_syscall_exit_stack as baseline
 from check_disk_init_syscall_exit_stack import *
 import disk_init_nonblock_build_support as nonblock_component
 import disk_init_tls_runtime_binding_support as metadata_support
+import disk_init_nonblock_inventory_codec as inventory_codec
 
 NONBLOCK_KIND='hia-nonblock-frame-v1'
 NONBLOCK_EXPORTS=('native_disk_init_nonblock_begin','native_disk_init_nonblock_end')
@@ -25,6 +26,7 @@ NONBLOCK_SYMBOLS={*NONBLOCK_EXPORTS,'nonblock_state','nonblock_state_end',
 def source_paths():
     return set(baseline.source_paths())|set(nonblock_component.own_source_paths())|set(metadata_support.source_paths())|{
         Path(__file__).resolve(),NONBLOCK_POLICY,Path(nonblock_component.__file__).resolve(),
+        Path(inventory_codec.__file__).resolve(),
         nonblock_component.SOURCE,nonblock_component.ABI,
         ROOT/'tests/test_disk_init_nonblock_runtime_binding.py',
         ROOT/'docs/native-disk-init-nonblock-runtime.md'}
@@ -46,7 +48,7 @@ def bind_nonblock_inventory(executable,images,rows):
     """Bind every actual metadata byte before projecting the original104 graph."""
     receipt=executable['nonblock_metadata_inventory'];path=Path(receipt['path'])
     require(identity(path)==receipt,'NONBLOCK complete inventory input changed')
-    raw=path.read_bytes();inventory=json.loads(raw)
+    raw=path.read_bytes();inventory=inventory_codec.loads_inventory(raw)
     require(inventory['kind']==metadata_support.NONBLOCK_KIND,'NONBLOCK complete inventory kind differs')
     require(len(rows)==105 and inventory['object_paths']==[row['path'] for row in rows]
         and inventory['object_sha256']==[row['object_sha256'] for row in rows],

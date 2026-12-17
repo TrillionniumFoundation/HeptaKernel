@@ -2393,7 +2393,7 @@ def verify_runtime(report_or_path):
     assert native.linked_binding(report['native'],linked,image)==report['executable']['executable_binding']
     inventory_input=report['executable']['nonblock_metadata_inventory']
     assert identity(inventory_input['path'])==inventory_input
-    assert json.loads(Path(inventory_input['path']).read_bytes())==native.metadata_inventory(report['native'])
+    assert native.read_metadata_inventory(inventory_input['path'])==native.metadata_inventory(report['native'])
     assert physical_binding(linked)==report['physical_binding']
     assert call_binding(linked,image,report['physical_binding']['symbols'])==report['native_call_binding']
     assert fault_publish_binding(linked,image,report['physical_binding']['symbols'])==report['native_fault_publish_binding']

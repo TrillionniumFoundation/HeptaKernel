@@ -11,6 +11,7 @@ sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import disk_init_tls_get_runtime_build_support as base
 import disk_init_nonblock_build_support as component
 import disk_init_tls_runtime_binding_support as inventory_support
+import disk_init_nonblock_inventory_codec as inventory_codec
 sha,identity,image_elf,object_elf=base.sha,base.identity,base.image_elf,base.object_elf
 write_json,sealed_objects,verify_originals=base.write_json,base.sealed_objects,base.verify_originals
 _run,disk,unified=base._run,base.disk,base.unified
@@ -22,6 +23,7 @@ SCHEMA='heptakernel.disk-init-nonblock-runtime-native-build.v1'
 
 def own_source_paths():
     return {Path(__file__).resolve(),Path(inventory_support.__file__).resolve(),
+        Path(inventory_codec.__file__).resolve(),
         ROOT/'docs/native-disk-init-nonblock-runtime.md'}
 
 
@@ -161,6 +163,15 @@ def metadata_inventory(built):
         object_paths=built['object_paths'],object_sha256=built['object_sha256'],nonblock=built['nonblock'])
 
 
+def decode_metadata_inventory(raw):
+    """Restore wire signatures; the caller separately checks the raw identity."""
+    return inventory_codec.loads_inventory(raw)
+
+
+def read_metadata_inventory(path):
+    return decode_metadata_inventory(Path(path).read_bytes())
+
+
 def linked_binding(built,linked,image):
     verify_build(built);inventory=metadata_inventory(built)
     original=read_preserved_runtime(built)
@@ -206,7 +217,7 @@ def link_native(output,observer,linker,built):
     assert identity(observer)==observer_id and identity(linker)==linker_id
     proof=linked_binding(built,linked,image)
     inventory_path=output/'nonblock-metadata-inventory.json'
-    write_json(inventory_path,metadata_inventory(built))
+    write_json(inventory_path,inventory_codec.to_json_inventory(metadata_inventory(built)))
     result=dict(linked=identity(linked),image=identity(image),observer=observer_id,linker=linker_id,
         sealed_inputs=sealing,executable_binding=proof,
         nonblock_metadata_inventory=identity(inventory_path),image_frozen_monotonic_ns=time.monotonic_ns())

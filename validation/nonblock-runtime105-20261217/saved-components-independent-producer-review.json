@@ -1,0 +1,110 @@
+{
+  "schema": "heptakernel.nonblock105-saved-components-independent-source-review.v1",
+  "status": "ONE_SAVED_INVENTORY_IDENTITY_LINK_MISSING",
+  "source_only": true,
+  "new_native_executions": 0,
+  "new_guest_executions": 0,
+  "new_python_check_executions": 0,
+  "sources": [
+    {
+      "path": "tools/check_disk_init_nonblock_saved_components.py",
+      "git_blob": "043ba575100caf032a314ceaf4d7786b4414ff97",
+      "bytes": 26354
+    },
+    {
+      "path": "tests/test_disk_init_nonblock_transport.py",
+      "git_blob": "83e4d1810a442dfabf50c2136582f457c2807ac6",
+      "bytes": 15810
+    },
+    {
+      "path": "tests/test_disk_init_nonblock_runtime_binding.py",
+      "git_blob": "0e5ce10639edf77e0035059545e884db24c9ba9f",
+      "bytes": 68375
+    },
+    {
+      "path": "tools/build_disk_init_nonblock_runtime.py",
+      "git_blob": "45755f71bc177b496a7825ac884d7af7726d56a3",
+      "bytes": 200559
+    },
+    {
+      "path": "prior-pure-file-test-receipt",
+      "git_blob": "00e0e9b5ebbdeee95a68794aca4120c5344a9818",
+      "role": "read only; not rerun; explicitly stubbed source/ELF contracts"
+    }
+  ],
+  "scope": "Independent static comparison against real producers, avoiding another run of the parent's twelve pure-file controls",
+  "finding": {
+    "kind": "qualification evidence readback gap, not an observed native/control execution failure",
+    "helper_lines": "209-214",
+    "producer_lines": "71-91,264-305",
+    "invariant": "Every non-policy changed_images() output contains complete105-metadata-inventory.json and executable['nonblock_metadata_inventory'] identifying it",
+    "missing_relation": "_control binds executable.json and ELF images but does not read/bind that nested inventory identity to the fixed artifact path and manifest entry",
+    "source_level_counterexample": [
+      "Remove one non-policy control's complete105-metadata-inventory.json",
+      "Remove that relative entry from artifacts.json",
+      "Refresh report.artifact_manifest identity and saved report.json",
+      "Keep the control result, executable.json, physical binding, patches, symbols, raw-object-updates and all 223 counts unchanged",
+      "The current exact artifact-set check still succeeds and no subsequent check requires the now-dangling inventory path"
+    ],
+    "execution_status": "Counterexample inferred from exact predicates; parent will independently reproduce with pure files before and after repair",
+    "minimal_fix": [
+      "_bound(executable['nonblock_metadata_inventory'], directory / 'complete105-metadata-inventory.json')",
+      "assert executable['nonblock_metadata_inventory'] == artifacts[name + '/complete105-metadata-inventory.json']"
+    ],
+    "must_not_do": "Do not decode/strictly bind these deliberately invalid inventories: kind-downgrade and owner mutations must remain valid negative-test evidence",
+    "parent_acknowledged_and_implementing": true
+  },
+  "matched_contracts": [
+    {
+      "area": "Control schemas",
+      "evidence": "Producer policy rows at128-130 and400-402 exactly match helper policy keys; nonpolicy rows370-381 match the helper fields, including expected_tls_kind and raw_object_updates"
+    },
+    {
+      "area": "Counts and stage order",
+      "evidence": "223=179+44; added44 stage distribution 21 callback/6 physical/7 inventory/5 policy/5 graph and name order match actual producer134-261; preserved80/93/41/45/13/15/7/9 fields match producer638-645,958-1024"
+    },
+    {
+      "area": "Graph raw object shape",
+      "evidence": "Producer264-282 writes exactly one native-0.o for raw-object controls and records path/object_sha256/original_text_sha256; helper223-234 reads that exact shape and raw ELF .text without executing it"
+    },
+    {
+      "area": "Manifest shape",
+      "evidence": "Producer988-991 creates artifacts.json with full absolute-path/bytes/sha256 identities before final report; helper uses that format, not the unrelated generic artifact-manifest.json format"
+    },
+    {
+      "area": "Binding source closure",
+      "evidence": "Producer30-47 follows static AST imports and proof.source_paths; helper calls this exact deterministic closure and rechecks every copied input"
+    },
+    {
+      "area": "Transport source closure",
+      "evidence": "Producer191-192 captures runtime.source_paths; helper requires the fixed runtime.runtime_source_paths plus producer path as a subset and rereads every captured source. It does not recalculate saved expected keys from current sys.modules"
+    },
+    {
+      "area": "Transport report and traces",
+      "evidence": "Both140-case enumerators and constants match; exact fourteen begin refusals and126 provider results; helper reconstructs seed-derived560 complete region hashes, root addresses, slot choice, zero-extended provider status, final registers and restore order against saved trace fields"
+    },
+    {
+      "area": "Transport output file set",
+      "evidence": "Two commands generate exactly source/object/library/traces plus four command logs and final report, matching the helper's nine-file set"
+    },
+    {
+      "area": "Command provenance",
+      "evidence": "83e4 command176-184 now captures stdout/stderr identities, rereads both at278-280 and publishes historical_command_log_identity_bound=True at294; helper expects exact cc/ld argv and returncode0 and accepts nonempty logs when their recorded identities match"
+    },
+    {
+      "area": "Legacy log scope",
+      "evidence": "Helper explicitly labels old two-field command rows as first-observed-at-readback; root final aggregator must require historical_command_log_identity_bound=True"
+    },
+    {
+      "area": "Read-only execution boundary",
+      "evidence": "Public helpers perform JSON, hash and file reads, recompute pure fixture source and call runtime.nonblock_callback_binding1168-1230. That binder only parses ELF and checks byte fragments. No helper calls producer.run, ctypes.CDLL, subprocess, QEMU, compiler or changed-image proof"
+    }
+  ],
+  "limits": [
+    "No real105 binding/transport report was validated by this child; actual native/control runs remain separate gates",
+    "No additional source, ref or frozen8d artifact was modified during this audit",
+    "The missing nested inventory relation is the only deterministic omission found in this review; patched helper needs the focused negative file check"
+  ],
+  "full_linux_acceptance": "HOLD",
+  "runtime_qualified": false
+}

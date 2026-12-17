@@ -143,7 +143,7 @@ def main():
         assert _nb_image_binding['native'][104] == _nb_exec['nonblock_owner_native_text']
     _nb_inventory_input = built['executable']['nonblock_metadata_inventory']
     assert identity(_nb_inventory_input['path']) == _nb_inventory_input
-    assert json.loads(Path(_nb_inventory_input['path']).read_bytes()) == _nb_runtime.native.metadata_inventory(native)
+    assert _nb_runtime.native.read_metadata_inventory(_nb_inventory_input['path']) == _nb_runtime.native.metadata_inventory(native)
     _nb_full_metadata = _nb_exec['nonblock_complete_metadata_inventory']
     assert _nb_full_metadata['schema'] == 'heptakernel.disk-init-complete-runtime-metadata.v1'
     assert _nb_full_metadata['kind'] == 'disk-init-stop-activation-paging-boot-observe-tls-get-nonblock-v1'

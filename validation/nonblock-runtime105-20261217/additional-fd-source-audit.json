@@ -1,0 +1,108 @@
+{
+  "schema": "heptakernel.nonblock-fd-followup-coverage-audit-checkpoint.v1",
+  "status": "READ_ONLY_AUDIT_PAUSED_FOR_ACTUAL_105_METADATA_FAILURE",
+  "source_ref": "f8b8f9e6ee774d9a6c9cb971b74c334fff3f36c3",
+  "owner": {
+    "path": "src/disk_init_nonblock.hepta",
+    "blob": "595b3d9a7d1da5ab57aeaac93b7704d5b020986c"
+  },
+  "confirmed": [
+    {
+      "topic": "dup3 implementation",
+      "path": "src/x86_vfs_replace_syscalls.hepta",
+      "blob": "a0a459620cd353bcf5e11d80641a805c134018ae",
+      "lines": "16-45,543-561",
+      "finding": "nr292 exists; onlyflags0/O_CLOEXEC accepted; equalold/new rejectedEINVAL; sharedOFD replacement alreadyimplemented"
+    },
+    {
+      "topic": "dup3 canonical model",
+      "path": "tests/test_guest_open_replace_native.py",
+      "blob": "9ac063af88feccd64524672e7a99f3c8bb61ca2b",
+      "lines": "25-42",
+      "finding": "Model operate10 covers sharedOFD/cloexec/replacement; inherited through test_guest_open_otrunc_native and vfs_unified_dispatch_support"
+    },
+    {
+      "topic": "close_range implementation",
+      "path": "src/x86_vfs_close_range_syscalls.hepta",
+      "blob": "48afb3b465ea635a240499ead11f57c539be697c",
+      "lines": "16-76",
+      "finding": "nr436 flags0 close andflags4 CLOEXEC; malformedflags/first>last EINVAL; flags2/6 explicitEOPNOTSUPP"
+    },
+    {
+      "topic": "close_range model",
+      "path": "tests/vfs_close_range_support.py",
+      "blob": "eb2171cecb45a0c76b1a7777d1c0ed6e596cc9e6",
+      "lines": "15-42",
+      "finding": "model_range covers0/4 with generation/refcounts andsamesupported errors; flags2/6 intentionallyunsupported"
+    },
+    {
+      "topic": "exit_group implementation",
+      "path": "src/x86_vfs_frame_bridge.hepta",
+      "blob": "708348358e4854bbc9d9db8bd04e4dc107337e72",
+      "lines": "400-406,463-518",
+      "finding": "nr60/231 same cleanup path; masksstatus255, callsclose_range0..UINT32_MAX, publishesoriginalnumber; bothsuccessbridge16. Status18 meanscleanupfailure, notnormalexit_group"
+    },
+    {
+      "topic": "terminal canonical model",
+      "path": "tests/test_disk_init_process.py",
+      "blob": "8d1487fff6745d92569a4a2f6c452c7a17a30771",
+      "lines": "19-78,246-258",
+      "finding": "Existing genericprocess guest test alreadyauthors231 andlowbyte exitstatus using model_range cleanup. It has noNONBLOCK flags andno same-history pinnedLinux comparison. Do not claim231 hasnoexistingguesttest."
+    },
+    {
+      "topic": "NONBLOCK reconciliation",
+      "path": "src/disk_init_nonblock.hepta",
+      "blob": "595b3d9a7d1da5ab57aeaac93b7704d5b020986c",
+      "lines": "426-465,625-742",
+      "finding": "No special publication fordup3/close_range/exit_group; finish alwaysrestores/reconcilesbefore-afterOFAlivebits andclears96transactionbytes, thenreturnsbridgecode"
+    }
+  ],
+  "existing_history_gap": {
+    "original_ab_support": "c699be4ee53879b84111088b791428d42406e1cf",
+    "original_runner": "a349eaaa0bf851c7c351134a59b0b40133d86f2e",
+    "new_dupfd_support": "277f73ad88b98aec2e81dd6adc771719ea1af4c6",
+    "finding": "Originala/b andnewDUPFD histories do not contain292,436or231. This concernsNONBLOCK same-history coverage, notabsenceofallprovider/native/genericguesttests."
+  },
+  "actual_test_scaffold_constraints": [
+    "Original4375B C observer7c96fe execute whitelist excludes292/436; terminal requires60 andexecutesraw60. Existingoracle cannot runthese requestsunchanged.",
+    "OriginalPythonencode c362594 requireslastnr60; pinnedhelper7c537 importsanduses thatverifier.",
+    "OriginalNONBLOCK supportuser_program assertslast60; observer process_state/rawrax/diagnostic28 hardcode60.",
+    "canonical_after_exit excludeslastrequest andusesmodel_range0..UINT32_MAX; fd-model workisreusable, butnewterminal231 observationadapter isrequired.",
+    "close_range userhistories muststay within0..7 sooriginalLinuxobserver outputdescriptor>=128 isnotclosed.",
+    "Plans shouldremain<=41calls,action0,input-only,firstmmap(lenrows-1)*4096 andlastactualexit. Completebounded rowplans are notyetfinalized."
+  ],
+  "pinned_primary_sources": {
+    "repo": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "path": "fs/file.c",
+        "blob": "628ca07dc4b179db98f0ac6e9f6d60dd7f3c5d3b",
+        "lines": "818-867,1423-1459"
+      },
+      {
+        "path": "kernel/exit.c",
+        "blob": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399",
+        "lines": "1095-1141"
+      },
+      {
+        "path": "include/uapi/linux/close_range.h",
+        "blob": "2d804281554c5cd8379ce07f45e21e6f355d1568"
+      }
+    ]
+  },
+  "known_compatibility_boundary": "Linuxclose_range flagsUNSHARE2 is supported (single-owned table skipsduplication thencloses), currentHIAprovider/model explicitly returnEOPNOTSUPP. This isalready-declaredunsupportedscope, notanewlydemonstratedNONBLOCK regression; flags2/6 mustnotbe silentlycountedasclosed.",
+  "new_hia_behavior_bug_demonstrated": false,
+  "actual_execution": {
+    "native": 0,
+    "host_linux": 0,
+    "pinned_linux": 0,
+    "hia_guest": 0
+  },
+  "edits": {
+    "source_files": 0,
+    "refs": 0,
+    "frozen_8d": 0
+  },
+  "next": "Rootprioritizedactual105 finalmetadata savedJSON vs native.metadata_inventory discrepancy. Resume exactboundedhistory proposals afterthat blocker isunderstood."
+}
