@@ -366,3 +366,7 @@ The [HIA fold component](linux-percpu-counter-fold.md) completes a further numer
 The [HIA plan/retry component](linux-percpu-counter-add-batch.md) implements the selected x86-64 local compare-exchange branch's numeric decision and operands. The plan takes 24 bytes, retry takes 32, and both fill a 40-byte record after capturing all input words. Independent and root source reviews bind all 15 original references and the unchanged 2,403-byte word helpers.
 
 A failed size4 CAS updates only the low32 of the prior signed64 cursor. Retry retains high32 and calls the same threshold calculation, allowing either a fresh CAS attempt or protected slow handling. The slow path still requires the real protected fresh CPU-local read consumed by the separate fold component. Source-model observations, original compilation, S64_MIN/signed-overflow original-C target equivalence and live CAS/lock/IRQ/migration integration remain pending.
+
+## Fold saved-data and original compilation
+
+The [saved-data reviewer](linux-percpu-counter-fold-saved-data-review.md) and [original two-call compiler template](linux-percpu-counter-fold-original-compile-template.md) now have independent source review. The reviewer binds the 25 model / 28 CI / 63-member original interface and independently checks signed-low32 addition, full guards and 13/713/715 receipt algebra. The compiler template retains the original 58c compiler and restorer 1c, with 40 fixed files and an expected 86-file output. Both actual-evidence gates remain unbound; no new model, compile or runtime result is inferred.
