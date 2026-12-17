@@ -10,6 +10,8 @@ component progress; they do not reclassify a complete Linux obligation.
 
 ## Implemented HIA components
 
+The [98-object static-link source](disk-init-combined-outline-vm-account-analysis.md) now accepts the exact sharded original-compiler report interface and checks its three saved source copies and six prerequisite receipts. Three whole-file inverse patches, nine unchanged definitions and the complete original downstream linking checks pass independent and root review. Actual object identities and their independent output review remain unbound until complete artifact recovery.
+
 The [new HIA counter comparison](linux-percpu-counter-compare.md) now implements separate rough-plan and exact signed64 comparison entries. Its planner preserves the pinned unsigned32 batch/CPU multiplication and strict threshold; a fallback requests an authentic precise sum. Independent peer review accepts all14 frozen references, the original2403-byte helpers and both ABI entries. The corrected source package and metadata have full-byte readbacks. Original model/compiler results and live caller binding remain pending.
 
 The [captured-sum original-model driver](linux-percpu-counter-sum-source-model.md) now has independent and root source review of all25 frozen inputs and the original17640 loader. The finite2028ordinary/six-alias plan and exact receipt formulas fit the existing model and raw-record limits; its actual model and compiler outputs remain pending.

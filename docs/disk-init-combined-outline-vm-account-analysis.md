@@ -145,3 +145,65 @@ reader, objdump, stack Analyzer, native entry, provider, library load, guest
 or CI workflow was executed for this draft. The actual compiler results,
 independent object review, graph result and stack qualification remain
 pending. No reference or active boot route was changed.
+
+## Sharded compiler interface revision
+
+The subsequent source-only revision changes three literal spans of Git
+104325ca570c63ec350148d5067d0e8a7348a6d1. Its source relation is recorded in
+validation/combined-outline-vm-account-sharded-interface-8180/literal-relation.json.
+Reversing those three spans restores all 32,058 original bytes. Applying
+the retained original eighteen-span relation then restores the complete
+8dc8b901bd1d7eb8537f26da782b4b6076e5be19 design. All nine original functions,
+and the complete original main tail from the compiler scope check through
+object binding, linking, reporting and failure cleanup, remain unchanged.
+
+The fixed reviewed four-compiler producer is Git
+a8cfb95a95071661e4c08357b72cdeeeee305e80. Its success report uses
+heptakernel.stack-decomposed-sharded-original-objects.v1. The earlier graph
+expected heptakernel.stack-decomposed-original-objects.v1 and would reject
+that success report. This revision selects the producer's exact schema; it
+does not accept both schemas or relax the existing PASS, four-call, two
+profile, 598-toolchain-file or final-readback requirements.
+
+| Report field | Required fixed source or evidence |
+| --- | --- |
+| source_catalog | Complete 0817975671313a2377339eb71d7bb6d45230f549 identity |
+| saved_input_copies / inputs/observer.py.in | Complete a8cfb95a95071661e4c08357b72cdeeeee305e80 identity, mode 0600 |
+| saved_input_copies / inputs/source-catalog.json | Complete 0817975671313a2377339eb71d7bb6d45230f549 identity, mode 0600 |
+| saved_input_copies / inputs/prerequisites.json | Complete 421ddc052d4e5db8c2463b1a77a1e8d961a830c7 identity, mode 0600 |
+| source_prerequisites / reports | Exact six receipt identities from that frozen qualification |
+
+The six receipts are the existing anonymous and VM author results, the
+three original anonymous model-shard reports, and the original saved-data
+union review. Their complete byte lengths, SHA256 and Git blob identities
+are included in the new source constant and catalog. The graph requires
+union_saved_data_qualified true, original_single_run_qualified false,
+model_rerun false, VM_source_interpreted false,
+union_math_or_fixture_replayed_by_this_observer false and
+original_profile_limits_unchanged true. These are the fields emitted by
+the already-reviewed producer. The graph does not rerun or reconstruct
+the source-model campaign or its numerical union review.
+
+The three new input-copy checks inspect the future fixed compilation
+report's existing saved_input_copies map. They do not introduce a new
+absolute source path, change the CLI or claim to independently restore the
+compiler's evidence tree. The producer's already-reviewed custody checks
+and the still-required independent actual-object review remain separate
+obligations.
+
+All OUTLINE actual report, review and object identities, plus the actual
+review schema, remain None. The unchanged pending gate still precedes
+output creation and all helper or linker execution. The source-only
+producer reviews a39d15337abeef406ad5d1d4e2d94c2cdc8034b8 and
+778b8700cc069b36ec197118a878309a22743ab5 do not fill the actual-object
+review slot. If the eventual actual review has a different interface,
+that future adaptation must be reviewed against its real bytes.
+
+This revision preserves the original graph output schema, required
+98 / 109 / 93 / 130 totals, two in-place replacements, all three terminal
+providers and the original linker arguments and image-entry-zero rule.
+No actual outlined compiler output, independent object review, linked
+image or measured stack bound is bound by this package. All Python AST,
+candidate, source-model, compiler, linker, objdump, Analyzer, native,
+provider, library, guest and CI execution counts for this revision are
+zero. No reference or active caller was changed.
