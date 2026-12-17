@@ -1,0 +1,90 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_may_expand_vm)
+fn native_linux_may_expand_vm(observation:readbuf) -> (u32) effects(read,trap) entry(shape)
+block shape(observation:readbuf)
+  observation_length:usize = buffer.len(observation)
+  observation_size:usize = const() {"value":64}
+  observation_exact:bool = compare.eq(observation_length,observation_size)
+  branch observation_exact encoding(observation) denied()
+block encoding(encoded:readbuf)
+  data_mapping_at:usize = const() {"value":48}
+  ignore_data_at:usize = const() {"value":56}
+  data_mapping:u64 = call(encoded,data_mapping_at) {"function":"vm_expand_read_word"}
+  ignore_data:u64 = call(encoded,ignore_data_at) {"function":"vm_expand_read_word"}
+  boolean_one:u64 = const() {"value":1}
+  mapping_boolean:bool = compare.le(data_mapping,boolean_one)
+  ignore_boolean:bool = compare.le(ignore_data,boolean_one)
+  facts_boolean:bool = bool.and(mapping_boolean,ignore_boolean)
+  branch facts_boolean address(encoded,data_mapping,ignore_data) denied()
+block address(address_record:readbuf,address_is_data:u64,address_ignore:u64)
+  total_vm_at:usize = const() {"value":0}
+  npages_at:usize = const() {"value":8}
+  as_soft_at:usize = const() {"value":16}
+  total_vm:u64 = call(address_record,total_vm_at) {"function":"vm_expand_read_word"}
+  npages:u64 = call(address_record,npages_at) {"function":"vm_expand_read_word"}
+  as_soft_bytes:u64 = call(address_record,as_soft_at) {"function":"vm_expand_read_word"}
+  total_after:u64 = int.add.wrap(total_vm,npages)
+  address_page_shift:u64 = const() {"value":12}
+  as_soft_pages:u64 = int.shr.checked(as_soft_bytes,address_page_shift)
+  address_within:bool = compare.le(total_after,as_soft_pages)
+  branch address_within data_kind(address_record,npages,address_is_data,address_ignore) denied()
+block data_kind(kind_record:readbuf,kind_npages:u64,kind_data:u64,kind_ignore:u64)
+  kind_one:u64 = const() {"value":1}
+  is_data:bool = compare.eq(kind_data,kind_one)
+  branch is_data data_budget(kind_record,kind_npages,kind_ignore) allowed()
+block data_budget(data_record:readbuf,data_npages:u64,data_ignore:u64)
+  data_vm_at:usize = const() {"value":24}
+  data_soft_at:usize = const() {"value":32}
+  data_vm:u64 = call(data_record,data_vm_at) {"function":"vm_expand_read_word"}
+  data_soft_bytes:u64 = call(data_record,data_soft_at) {"function":"vm_expand_read_word"}
+  data_after:u64 = int.add.wrap(data_vm,data_npages)
+  data_page_shift:u64 = const() {"value":12}
+  data_soft_pages:u64 = int.shr.checked(data_soft_bytes,data_page_shift)
+  data_exceeded:bool = compare.gt(data_after,data_soft_pages)
+  branch data_exceeded soft_zero(data_record,data_after,data_soft_bytes,data_ignore) allowed()
+block soft_zero(zero_record:readbuf,zero_after:u64,zero_soft:u64,zero_ignore:u64)
+  soft_zero_value:u64 = const() {"value":0}
+  is_soft_zero:bool = compare.eq(zero_soft,soft_zero_value)
+  branch is_soft_zero hard_budget(zero_record,zero_after,zero_ignore) ignored(zero_ignore)
+block hard_budget(hard_record:readbuf,hard_after:u64,hard_ignore:u64)
+  data_hard_at:usize = const() {"value":40}
+  data_hard_bytes:u64 = call(hard_record,data_hard_at) {"function":"vm_expand_read_word"}
+  hard_page_shift:u64 = const() {"value":12}
+  data_hard_pages:u64 = int.shr.checked(data_hard_bytes,hard_page_shift)
+  hard_within:bool = compare.le(hard_after,data_hard_pages)
+  branch hard_within allowed() ignored(hard_ignore)
+block ignored(ignore_value:u64)
+  ignored_one:u64 = const() {"value":1}
+  ignored_enabled:bool = compare.eq(ignore_value,ignored_one)
+  branch ignored_enabled allowed() denied()
+block allowed()
+  permitted:u32 = const() {"value":1}
+  ret(permitted)
+block denied()
+  refused:u32 = const() {"value":0}
+  ret(refused)
+end
+fn vm_expand_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
