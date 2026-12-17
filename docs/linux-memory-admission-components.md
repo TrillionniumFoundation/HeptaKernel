@@ -332,3 +332,9 @@ The syscall rows comprise 339 common, 47 native-64 and 36 x32-specific entries, 
 
 Scheduler/processes, concurrency/ordering, upstream test compatibility, whole-system workloads and full HIA closure remain unimplemented whole-system gates. General faults, COW, reclaim/swap, SMP/RCU, credentials, storage durability, networking, all baseline architectures/drivers and unmodified userspace remain in scope. The ledger retains `inventory_complete=false`, `full_rewrite_complete=false` and Linux acceptance `HOLD`.
 
+
+## Combined stack-outline graph preparation
+
+The [combined outline graph template](disk-init-combined-outline-vm-account-analysis.md) now replaces the two old anonymous-map and brk/MLOCK providers in place, retaining 94 original objects and the two existing accounting objects. Independent source review confirms the required 98 objects, 109 exports, 93 imports and 130 external CALLs while preserving all original reader, profile and terminal constraints. Its actual object and review identities remain pending. The [fixed original compiler preparation](disk-init-stack-decomposed-original-compilation.md) retains both original toolchains and checks every saved input copy; neither template activates the runtime or claims a new link result.
+
+The original four-call compiler observer and the combined graph remain separate stages. Actual source-model and author receipts must be bound before compilation, and independently checked actual new objects must be bound before linking. The original 96-object image and its measured stack bounds remain the latest actual results.
