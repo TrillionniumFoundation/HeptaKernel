@@ -205,6 +205,9 @@ def link_native(output,observer,linker,built):
     _run(output,'convert',[built['tools']['objcopy']['path'],'-O','elf32-i386',linked,image])
     assert identity(observer)==observer_id and identity(linker)==linker_id
     proof=linked_binding(built,linked,image)
+    inventory_path=output/'nonblock-metadata-inventory.json'
+    write_json(inventory_path,metadata_inventory(built))
     result=dict(linked=identity(linked),image=identity(image),observer=observer_id,linker=linker_id,
-        sealed_inputs=sealing,executable_binding=proof,image_frozen_monotonic_ns=time.monotonic_ns())
+        sealed_inputs=sealing,executable_binding=proof,
+        nonblock_metadata_inventory=identity(inventory_path),image_frozen_monotonic_ns=time.monotonic_ns())
     write_json(output/'link-report.json',result);return result
