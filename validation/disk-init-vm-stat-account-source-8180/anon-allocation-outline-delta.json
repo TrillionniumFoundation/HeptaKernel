@@ -1,0 +1,1066 @@
+{
+  "schema": "heptakernel.vm-stat-account-anon-allocation-outline-relation.v1",
+  "status": "SOURCE_ONLY_STACK_ACTUAL_PENDING",
+  "original": {
+    "bytes": 323727,
+    "sha256": "41d7ef187c6efe13bd53cf4387fae87a09b9e936a49cea356dc3bdfcd205eb0c",
+    "git_blob": "7a955191a37b3e6bcc47820f89745af5b115ba73"
+  },
+  "candidate": {
+    "bytes": 324789,
+    "sha256": "b019c7dab1713b99d90a9e0759a3fd299e41d8d2c909ff8e6c5535a61eb02361",
+    "git_blob": "2378a9e7c2b25344a0d06333b67c4da73590c7f6"
+  },
+  "patches": [
+    {
+      "kind": "replace",
+      "label": "replace complete vma_prepare with thin allocation phase",
+      "before": "fn vma_prepare(px:mutbuf) -> (bool) effects(privilege,read,write,trap) entry(policy)\nblock policy(px:mutbuf)\n  native_disk_init_anon_syscall__v20:u64 = const() {\"value\":384}\n  native_disk_init_anon_syscall__v21:u64 = call(px,native_disk_init_anon_syscall__v20) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v22:u64 = const() {\"value\":392}\n  native_disk_init_anon_syscall__v23:u64 = call(px,native_disk_init_anon_syscall__v22) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v24:u64 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v25:bool = compare.eq(native_disk_init_anon_syscall__v21,native_disk_init_anon_syscall__v24)\n  branch native_disk_init_anon_syscall__v25 number(px,native_disk_init_anon_syscall__v23) invalid(px)\nblock number(nx:mutbuf,nr0:u64)\n  native_disk_init_anon_syscall__v26:u64 = const() {\"value\":9}\n  native_disk_init_anon_syscall__v27:bool = compare.eq(nr0,native_disk_init_anon_syscall__v26)\n  branch native_disk_init_anon_syscall__v27 map_policy(nx) unmap_number(nx,nr0)\nblock map_policy(mx:mutbuf)\n  native_disk_init_anon_syscall__v28:u64 = const() {\"value\":416}\n  native_disk_init_anon_syscall__v29:u64 = call(mx,native_disk_init_anon_syscall__v28) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v30:u64 = const() {\"value\":3}\n  native_disk_init_anon_syscall__v31:bool = compare.eq(native_disk_init_anon_syscall__v29,native_disk_init_anon_syscall__v30)\n  native_disk_init_anon_syscall__v32:u64 = const() {\"value\":424}\n  native_disk_init_anon_syscall__v33:u64 = call(mx,native_disk_init_anon_syscall__v32) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v34:u64 = const() {\"value\":34}\n  native_disk_init_anon_syscall__v35:bool = compare.eq(native_disk_init_anon_syscall__v33,native_disk_init_anon_syscall__v34)\n  native_disk_init_anon_syscall__v36:bool = bool.and(native_disk_init_anon_syscall__v31,native_disk_init_anon_syscall__v35)\n  branch native_disk_init_anon_syscall__v36 stage(mx) unsupported(mx)\nblock unmap_number(ux:mutbuf,nr1:u64)\n  native_disk_init_anon_syscall__v37:u64 = const() {\"value\":11}\n  native_disk_init_anon_syscall__v38:bool = compare.eq(nr1,native_disk_init_anon_syscall__v37)\n  branch native_disk_init_anon_syscall__v38 stage(ux) protect_number(ux,nr1)\nblock protect_number(mp_context:mutbuf,mp_number:u64)\n  mp_nr:u64 = const() {\"value\":10}\n  mp_is_number:bool = compare.eq(mp_number,mp_nr)\n  branch mp_is_number protect_policy(mp_context) enosys(mp_context)\nblock protect_policy(pr_context:mutbuf)\n  pr_at:u64 = const() {\"value\":416}\n  pr_protection:u64 = call(pr_context,pr_at) {\"function\":\"ac_work_read\"}\n  pr_maximum:u64 = const() {\"value\":3}\n  pr_allowed:bool = compare.le(pr_protection,pr_maximum)\n  branch pr_allowed stage(pr_context) unsupported(pr_context)\nblock stage(gx:mutbuf)\n  native_disk_init_anon_syscall__v39:usize = const() {\"value\":4096}\n  native_disk_init_anon_syscall__v40:usize = const() {\"value\":5184}\n  native_disk_init_anon_syscall__v41:readbuf = borrow.read_range(gx,native_disk_init_anon_syscall__v39,native_disk_init_anon_syscall__v40)\n  native_disk_init_anon_syscall__v42:usize = const() {\"value\":12288}\n  native_disk_init_anon_syscall__v43:usize = const() {\"value\":5184}\n  native_disk_init_anon_syscall__v44:mutbuf = borrow.mut_range(gx,native_disk_init_anon_syscall__v42,native_disk_init_anon_syscall__v43)\n  native_disk_init_anon_syscall__v45:u64 = call(native_disk_init_anon_syscall__v41,native_disk_init_anon_syscall__v44) {\"function\":\"ac_copy\"}\n  _ = loan.end(native_disk_init_anon_syscall__v44)\n  _ = loan.end(native_disk_init_anon_syscall__v41)\n  native_disk_init_anon_syscall__v46:u32 = call(gx) {\"function\":\"ac_admit\"}\n  native_disk_init_anon_syscall__v47:u32 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v48:bool = compare.eq(native_disk_init_anon_syscall__v46,native_disk_init_anon_syscall__v47)\n  native_disk_init_anon_syscall__v49:u64 = const() {\"value\":448}\n  native_disk_init_anon_syscall__v50:u64 = call(gx,native_disk_init_anon_syscall__v49) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v51:u64 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v52:bool = compare.eq(native_disk_init_anon_syscall__v50,native_disk_init_anon_syscall__v51)\n  native_disk_init_anon_syscall__v53:bool = bool.and(native_disk_init_anon_syscall__v48,native_disk_init_anon_syscall__v52)\n  branch native_disk_init_anon_syscall__v53 decision(gx) internal(gx)\nblock decision(dx:mutbuf)\n  native_disk_init_anon_syscall__v54:u64 = const() {\"value\":456}\n  native_disk_init_anon_syscall__v55:u64 = call(dx,native_disk_init_anon_syscall__v54) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v56:u64 = const() {\"value\":472}\n  native_disk_init_anon_syscall__v57:u64 = call(dx,native_disk_init_anon_syscall__v56) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v58:u64 = const() {\"value\":9223372036854775808}\n  native_disk_init_anon_syscall__v59:bool = compare.ge(native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v58)\n  branch native_disk_init_anon_syscall__v59 negative_admission(dx,native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v57) count(dx,native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v57)\nblock negative_admission(na_context:mutbuf,na_value:u64,na_count:u64)\n  na_at:u64 = const() {\"value\":392}\n  na_number:u64 = call(na_context,na_at) {\"function\":\"ac_work_read\"}\n  na_protect:u64 = const() {\"value\":10}\n  na_is_protect:bool = compare.eq(na_number,na_protect)\n  na_enomem:u64 = const() {\"value\":18446744073709551604}\n  na_is_prefix_error:bool = compare.eq(na_value,na_enomem)\n  na_zero:u64 = const() {\"value\":0}\n  na_has_prefix:bool = compare.gt(na_count,na_zero)\n  na_kind_result:bool = bool.and(na_is_protect,na_is_prefix_error)\n  na_publish_prefix:bool = bool.and(na_kind_result,na_has_prefix)\n  branch na_publish_prefix count(na_context,na_value,na_count) return_value(na_context,na_value)\nblock count(qx:mutbuf,qvalue:u64,qcount:u64)\n  native_disk_init_anon_syscall__v60:u64 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v61:bool = compare.eq(qcount,native_disk_init_anon_syscall__v60)\n  branch native_disk_init_anon_syscall__v61 return_value(qx,qvalue) epoch(qx,qvalue,qcount)\nblock epoch(ex:mutbuf,evalue:u64,ecount:u64)\n  native_disk_init_anon_syscall__v62:u64 = const() {\"value\":272}\n  native_disk_init_anon_syscall__v63:u64 = call(ex,native_disk_init_anon_syscall__v62) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v64:u64 = const() {\"value\":18446744073709551615}\n  native_disk_init_anon_syscall__v65:bool = compare.ne(native_disk_init_anon_syscall__v63,native_disk_init_anon_syscall__v64)\n  sc_anonymous_global_room:bool = call(ex) {\"function\":\"sc_mapping_room\"}\n  sc_anonymous_epoch_room:bool = bool.and(native_disk_init_anon_syscall__v65,sc_anonymous_global_room)\n  branch sc_anonymous_epoch_room before(ex,evalue,ecount) overflow(ex)\nblock before(bx:mutbuf,bvalue:u64,bcount:u64)\n  native_disk_init_anon_syscall__v66:u64 = const() {\"value\":464}\n  native_disk_init_anon_syscall__v67:u64 = call(bx,native_disk_init_anon_syscall__v66) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v68:u64 = const() {\"value\":64}\n  native_disk_init_anon_syscall__v69:bool = compare.lt(native_disk_init_anon_syscall__v67,native_disk_init_anon_syscall__v68)\n  native_disk_init_anon_syscall__v70:u64 = const() {\"value\":64}\n  native_disk_init_anon_syscall__v71:u64 = int.sub.wrap(native_disk_init_anon_syscall__v70,native_disk_init_anon_syscall__v67)\n  native_disk_init_anon_syscall__v72:bool = compare.le(bcount,native_disk_init_anon_syscall__v71)\n  native_disk_init_anon_syscall__v73:bool = bool.and(native_disk_init_anon_syscall__v69,native_disk_init_anon_syscall__v72)\n  branch native_disk_init_anon_syscall__v73 query(bx,bvalue,bcount,native_disk_init_anon_syscall__v67) internal(bx)\nblock query(qx0:mutbuf,qv0:u64,qn0:u64,qf0:u64)\n  native_disk_init_anon_syscall__v74:u64 = call(qx0) {\"function\":\"ac_count\"}\n  native_disk_init_anon_syscall__v75:u64 = const() {\"value\":312}\n  native_disk_init_anon_syscall__v76:u64 = call(qx0,native_disk_init_anon_syscall__v75) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v77:bool = compare.eq(native_disk_init_anon_syscall__v74,native_disk_init_anon_syscall__v76)\n  branch native_disk_init_anon_syscall__v77 operation(qx0,qv0,qn0,qf0,native_disk_init_anon_syscall__v74) internal(qx0)\nblock operation(ax:mutbuf,av:u64,an:u64,af:u64,ab:u64)\n  native_disk_init_anon_syscall__v78:u64 = const() {\"value\":392}\n  native_disk_init_anon_syscall__v79:u64 = call(ax,native_disk_init_anon_syscall__v78) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v80:u64 = const() {\"value\":9}\n  native_disk_init_anon_syscall__v81:bool = compare.eq(native_disk_init_anon_syscall__v79,native_disk_init_anon_syscall__v80)\n  branch native_disk_init_anon_syscall__v81 capacity(ax,av,an,af,ab) nonmap_operation(ax,av,an,af,ab)\nblock nonmap_operation(nm_context:mutbuf,nm_value:u64,nm_count:u64,nm_first:u64,nm_free:u64)\n  nm_at:u64 = const() {\"value\":392}\n  nm_number:u64 = call(nm_context,nm_at) {\"function\":\"ac_work_read\"}\n  nm_protect:u64 = const() {\"value\":10}\n  nm_is_protect:bool = compare.eq(nm_number,nm_protect)\n  branch nm_is_protect protect(nm_context,nm_value,nm_count,nm_first,nm_free) release(nm_context,nm_value,nm_count,nm_first,nm_free)\nblock protect(pt_context:mutbuf,pt_value:u64,pt_count:u64,pt_first:u64,pt_free:u64)\n  pt_at:u64 = const() {\"value\":416}\n  pt_protection:u64 = call(pt_context,pt_at) {\"function\":\"ac_work_read\"}\n  pt_none:u64 = const() {\"value\":0}\n  pt_is_none:bool = compare.eq(pt_protection,pt_none)\n  pt_read:u64 = const() {\"value\":1}\n  pt_is_read:bool = compare.eq(pt_protection,pt_read)\n  pt_none_op:u64 = const() {\"value\":5}\n  pt_read_op:u64 = const() {\"value\":3}\n  pt_write_op:u64 = const() {\"value\":4}\n  pt_present_op:u64 = select(pt_is_read,pt_read_op,pt_write_op)\n  pt_operation:u64 = select(pt_is_none,pt_none_op,pt_present_op)\n  pt_zero:u64 = const() {\"value\":0}\n  pt_success:bool = compare.eq(pt_value,pt_zero)\n  pt_enomem:u64 = const() {\"value\":18446744073709551604}\n  pt_partial:bool = compare.eq(pt_value,pt_enomem)\n  pt_result_valid:bool = bool.or(pt_success,pt_partial)\n  branch pt_result_valid proposal(pt_context,pt_value,pt_count,pt_first,pt_free,pt_operation) internal(pt_context)\nblock capacity(mx0:mutbuf,mv0:u64,mn0:u64,mf0:u64,mb0:u64)\n  native_disk_init_anon_syscall__v82:bool = compare.ge(mb0,mn0)\n  branch native_disk_init_anon_syscall__v82 allocate(mx0,mv0,mn0,mf0,mb0) nomem(mx0)\nblock allocate(mx1:mutbuf,mv1:u64,mn1:u64,mf1:u64,mb1:u64)\n  native_disk_init_anon_syscall__v83:u64 = call(mx1,mn1) {\"function\":\"ac_allocate\"}\n  native_disk_init_anon_syscall__v84:u64 = int.sub.wrap(mb1,mn1)\n  native_disk_init_anon_syscall__v85:u64 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v86:bool = compare.eq(native_disk_init_anon_syscall__v83,native_disk_init_anon_syscall__v85)\n  native_disk_init_anon_syscall__v87:u64 = const() {\"value\":1}\n  branch native_disk_init_anon_syscall__v86 proposal(mx1,mv1,mn1,mf1,native_disk_init_anon_syscall__v84,native_disk_init_anon_syscall__v87) internal(mx1)\nblock release(ux1:mutbuf,uv1:u64,un1:u64,uf1:u64,ub1:u64)\n  native_disk_init_anon_syscall__v88:u64 = call(ux1,uf1,un1) {\"function\":\"ac_release\"}\n  native_disk_init_anon_syscall__v89:u64 = int.add.wrap(ub1,native_disk_init_anon_syscall__v88)\n  native_disk_init_anon_syscall__v90:u64 = const() {\"value\":18446744073709551615}\n  native_disk_init_anon_syscall__v91:bool = compare.ne(native_disk_init_anon_syscall__v88,native_disk_init_anon_syscall__v90)\n  native_disk_init_anon_syscall__v92:u64 = const() {\"value\":2}\n  branch native_disk_init_anon_syscall__v91 proposal(ux1,uv1,un1,uf1,native_disk_init_anon_syscall__v89,native_disk_init_anon_syscall__v92) internal(ux1)\nblock proposal(px1:mutbuf,pv1:u64,pn1:u64,pf1:u64,pa1:u64,po1:u64)\n  native_disk_init_anon_syscall__v93:u64 = const() {\"value\":272}\n  native_disk_init_anon_syscall__v94:u64 = call(px1,native_disk_init_anon_syscall__v93) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v95:u64 = const() {\"value\":9280}\n  native_disk_init_anon_syscall__v96:u64 = call(px1,native_disk_init_anon_syscall__v95,po1) {\"function\":\"ac_write\"}\n  native_disk_init_anon_syscall__v97:u64 = const() {\"value\":9288}\n  native_disk_init_anon_syscall__v98:u64 = call(px1,native_disk_init_anon_syscall__v97,pf1) {\"function\":\"ac_write\"}\n  native_disk_init_anon_syscall__v99:u64 = const() {\"value\":9296}\n  native_disk_init_anon_syscall__v100:u64 = call(px1,native_disk_init_anon_syscall__v99,pn1) {\"function\":\"ac_write\"}\n  native_disk_init_anon_syscall__v101:u64 = const() {\"value\":9304}\n  native_disk_init_anon_syscall__v102:u64 = call(px1,native_disk_init_anon_syscall__v101,native_disk_init_anon_syscall__v94) {\"function\":\"ac_write\"}\n  native_disk_init_anon_syscall__v103:u32 = call(px1) {\"function\":\"ac_transition\"}\n  native_disk_init_anon_syscall__v104:u32 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v105:bool = compare.eq(native_disk_init_anon_syscall__v103,native_disk_init_anon_syscall__v104)\n  native_disk_init_anon_syscall__v106:u64 = const() {\"value\":448}\n  native_disk_init_anon_syscall__v107:u64 = call(px1,native_disk_init_anon_syscall__v106) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v108:u64 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v109:bool = compare.eq(native_disk_init_anon_syscall__v107,native_disk_init_anon_syscall__v108)\n  native_disk_init_anon_syscall__v110:u64 = const() {\"value\":456}\n  native_disk_init_anon_syscall__v111:u64 = call(px1,native_disk_init_anon_syscall__v110) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v112:u64 = const() {\"value\":1}\n  native_disk_init_anon_syscall__v113:u64 = int.add.wrap(native_disk_init_anon_syscall__v94,native_disk_init_anon_syscall__v112)\n  native_disk_init_anon_syscall__v114:bool = compare.eq(native_disk_init_anon_syscall__v111,native_disk_init_anon_syscall__v113)\n  native_disk_init_anon_syscall__v115:u64 = const() {\"value\":464}\n  native_disk_init_anon_syscall__v116:u64 = call(px1,native_disk_init_anon_syscall__v115) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v117:bool = compare.eq(native_disk_init_anon_syscall__v116,pf1)\n  native_disk_init_anon_syscall__v118:u64 = const() {\"value\":472}\n  native_disk_init_anon_syscall__v119:u64 = call(px1,native_disk_init_anon_syscall__v118) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v120:bool = compare.eq(native_disk_init_anon_syscall__v119,pn1)\n  native_disk_init_anon_syscall__v121:bool = bool.and(native_disk_init_anon_syscall__v105,native_disk_init_anon_syscall__v109)\n  native_disk_init_anon_syscall__v122:bool = bool.and(native_disk_init_anon_syscall__v121,native_disk_init_anon_syscall__v114)\n  native_disk_init_anon_syscall__v123:bool = bool.and(native_disk_init_anon_syscall__v122,native_disk_init_anon_syscall__v117)\n  native_disk_init_anon_syscall__v124:bool = bool.and(native_disk_init_anon_syscall__v123,native_disk_init_anon_syscall__v120)\n  branch native_disk_init_anon_syscall__v124 prepared(px1,pv1,pa1) internal(px1)\nblock prepared(ready_context:mutbuf,ready_value:u64,ready_free:u64)\n  ready_result_at:u64 = const() {\"value\":1552}\n  ready_result_written:u64 = call(ready_context,ready_result_at,ready_value) {\"function\":\"ac_write\"}\n  ready_free_at:u64 = const() {\"value\":1560}\n  ready_free_written:u64 = call(ready_context,ready_free_at,ready_free) {\"function\":\"ac_write\"}\n  ready_true:bool = const() {\"value\":true}\n  ret(ready_true)\nblock return_value(return_context:mutbuf,value:u64)\n  return_at:u64 = const() {\"value\":1552}\n  return_written:u64 = call(return_context,return_at,value) {\"function\":\"ac_write\"}\n  return_false:bool = const() {\"value\":false}\n  ret(return_false)\nblock invalid(vma_invalid_context:mutbuf)\n  native_disk_init_anon_syscall__v166:u64 = const() {\"value\":18446744073709551594}\n  vma_invalid_at:u64 = const() {\"value\":1552}\n  vma_invalid_write:u64 = call(vma_invalid_context,vma_invalid_at,native_disk_init_anon_syscall__v166) {\"function\":\"ac_write\"}\n  vma_invalid_false:bool = const() {\"value\":false}\n  ret(vma_invalid_false)\nblock internal(vma_internal_context:mutbuf)\n  native_disk_init_anon_syscall__v167:u64 = const() {\"value\":18446744073709551611}\n  vma_internal_at:u64 = const() {\"value\":1552}\n  vma_internal_write:u64 = call(vma_internal_context,vma_internal_at,native_disk_init_anon_syscall__v167) {\"function\":\"ac_write\"}\n  vma_internal_false:bool = const() {\"value\":false}\n  ret(vma_internal_false)\nblock unsupported(vma_unsupported_context:mutbuf)\n  native_disk_init_anon_syscall__v168:u64 = const() {\"value\":18446744073709551521}\n  vma_unsupported_at:u64 = const() {\"value\":1552}\n  vma_unsupported_write:u64 = call(vma_unsupported_context,vma_unsupported_at,native_disk_init_anon_syscall__v168) {\"function\":\"ac_write\"}\n  vma_unsupported_false:bool = const() {\"value\":false}\n  ret(vma_unsupported_false)\nblock enosys(vma_enosys_context:mutbuf)\n  native_disk_init_anon_syscall__v169:u64 = const() {\"value\":18446744073709551578}\n  vma_enosys_at:u64 = const() {\"value\":1552}\n  vma_enosys_write:u64 = call(vma_enosys_context,vma_enosys_at,native_disk_init_anon_syscall__v169) {\"function\":\"ac_write\"}\n  vma_enosys_false:bool = const() {\"value\":false}\n  ret(vma_enosys_false)\nblock overflow(vma_overflow_context:mutbuf)\n  native_disk_init_anon_syscall__v170:u64 = const() {\"value\":18446744073709551541}\n  vma_overflow_at:u64 = const() {\"value\":1552}\n  vma_overflow_write:u64 = call(vma_overflow_context,vma_overflow_at,native_disk_init_anon_syscall__v170) {\"function\":\"ac_write\"}\n  vma_overflow_false:bool = const() {\"value\":false}\n  ret(vma_overflow_false)\nblock nomem(vma_nomem_context:mutbuf)\n  native_disk_init_anon_syscall__v171:u64 = const() {\"value\":18446744073709551604}\n  vma_nomem_at:u64 = const() {\"value\":1552}\n  vma_nomem_write:u64 = call(vma_nomem_context,vma_nomem_at,native_disk_init_anon_syscall__v171) {\"function\":\"ac_write\"}\n  vma_nomem_false:bool = const() {\"value\":false}\n  ret(vma_nomem_false)\nend\n",
+      "after": "fn vma_prepare(prepare_context:mutbuf) -> (bool) effects(privilege,read,write,trap) entry(prepare)\nblock prepare(prepare_context:mutbuf)\n  before_ok:bool = call(prepare_context) {\"function\":\"vma_prepare_before\"}\n  branch before_ok admitted(prepare_context) refused()\nblock admitted(admitted_context:mutbuf)\n  admitted_value_at:u64 = const() {\"value\":1552}\n  admitted_value:u64 = call(admitted_context,admitted_value_at) {\"function\":\"ac_work_read\"}\n  admitted_count_at:u64 = const() {\"value\":472}\n  admitted_count:u64 = call(admitted_context,admitted_count_at) {\"function\":\"ac_work_read\"}\n  admitted_first_at:u64 = const() {\"value\":464}\n  admitted_first:u64 = call(admitted_context,admitted_first_at) {\"function\":\"ac_work_read\"}\n  jump query(admitted_context,admitted_value,admitted_count,admitted_first)\nblock query(qx0:mutbuf,qv0:u64,qn0:u64,qf0:u64)\n  native_disk_init_anon_syscall__v74:u64 = call(qx0) {\"function\":\"ac_count\"}\n  native_disk_init_anon_syscall__v75:u64 = const() {\"value\":312}\n  native_disk_init_anon_syscall__v76:u64 = call(qx0,native_disk_init_anon_syscall__v75) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v77:bool = compare.eq(native_disk_init_anon_syscall__v74,native_disk_init_anon_syscall__v76)\n  branch native_disk_init_anon_syscall__v77 operation(qx0,qv0,qn0,qf0,native_disk_init_anon_syscall__v74) internal(qx0)\nblock operation(ax:mutbuf,av:u64,an:u64,af:u64,ab:u64)\n  native_disk_init_anon_syscall__v78:u64 = const() {\"value\":392}\n  native_disk_init_anon_syscall__v79:u64 = call(ax,native_disk_init_anon_syscall__v78) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v80:u64 = const() {\"value\":9}\n  native_disk_init_anon_syscall__v81:bool = compare.eq(native_disk_init_anon_syscall__v79,native_disk_init_anon_syscall__v80)\n  branch native_disk_init_anon_syscall__v81 capacity(ax,an,af,ab) nonmap_operation(ax,av,an,af,ab)\nblock nonmap_operation(nm_context:mutbuf,nm_value:u64,nm_count:u64,nm_first:u64,nm_free:u64)\n  nm_at:u64 = const() {\"value\":392}\n  nm_number:u64 = call(nm_context,nm_at) {\"function\":\"ac_work_read\"}\n  nm_protect:u64 = const() {\"value\":10}\n  nm_is_protect:bool = compare.eq(nm_number,nm_protect)\n  branch nm_is_protect protect(nm_context,nm_value,nm_count,nm_first,nm_free) release(nm_context,nm_count,nm_first,nm_free)\nblock protect(pt_context:mutbuf,pt_value:u64,pt_count:u64,pt_first:u64,pt_free:u64)\n  pt_at:u64 = const() {\"value\":416}\n  pt_protection:u64 = call(pt_context,pt_at) {\"function\":\"ac_work_read\"}\n  pt_none:u64 = const() {\"value\":0}\n  pt_is_none:bool = compare.eq(pt_protection,pt_none)\n  pt_read:u64 = const() {\"value\":1}\n  pt_is_read:bool = compare.eq(pt_protection,pt_read)\n  pt_none_op:u64 = const() {\"value\":5}\n  pt_read_op:u64 = const() {\"value\":3}\n  pt_write_op:u64 = const() {\"value\":4}\n  pt_present_op:u64 = select(pt_is_read,pt_read_op,pt_write_op)\n  pt_operation:u64 = select(pt_is_none,pt_none_op,pt_present_op)\n  pt_zero:u64 = const() {\"value\":0}\n  pt_success:bool = compare.eq(pt_value,pt_zero)\n  pt_enomem:u64 = const() {\"value\":18446744073709551604}\n  pt_partial:bool = compare.eq(pt_value,pt_enomem)\n  pt_result_valid:bool = bool.or(pt_success,pt_partial)\n  branch pt_result_valid proposal(pt_context,pt_count,pt_first,pt_free,pt_operation) internal(pt_context)\nblock capacity(mx0:mutbuf,mn0:u64,mf0:u64,mb0:u64)\n  native_disk_init_anon_syscall__v82:bool = compare.ge(mb0,mn0)\n  branch native_disk_init_anon_syscall__v82 allocate(mx0,mn0,mf0,mb0) nomem(mx0)\nblock allocate(mx1:mutbuf,mn1:u64,mf1:u64,mb1:u64)\n  native_disk_init_anon_syscall__v83:u64 = call(mx1,mn1) {\"function\":\"ac_allocate\"}\n  native_disk_init_anon_syscall__v84:u64 = int.sub.wrap(mb1,mn1)\n  native_disk_init_anon_syscall__v85:u64 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v86:bool = compare.eq(native_disk_init_anon_syscall__v83,native_disk_init_anon_syscall__v85)\n  native_disk_init_anon_syscall__v87:u64 = const() {\"value\":1}\n  branch native_disk_init_anon_syscall__v86 proposal(mx1,mn1,mf1,native_disk_init_anon_syscall__v84,native_disk_init_anon_syscall__v87) internal(mx1)\nblock release(ux1:mutbuf,un1:u64,uf1:u64,ub1:u64)\n  native_disk_init_anon_syscall__v88:u64 = call(ux1,uf1,un1) {\"function\":\"ac_release\"}\n  native_disk_init_anon_syscall__v89:u64 = int.add.wrap(ub1,native_disk_init_anon_syscall__v88)\n  native_disk_init_anon_syscall__v90:u64 = const() {\"value\":18446744073709551615}\n  native_disk_init_anon_syscall__v91:bool = compare.ne(native_disk_init_anon_syscall__v88,native_disk_init_anon_syscall__v90)\n  native_disk_init_anon_syscall__v92:u64 = const() {\"value\":2}\n  branch native_disk_init_anon_syscall__v91 proposal(ux1,un1,uf1,native_disk_init_anon_syscall__v89,native_disk_init_anon_syscall__v92) internal(ux1)\nblock proposal(px1:mutbuf,pn1:u64,pf1:u64,pa1:u64,po1:u64)\n  after_ready:bool = call(px1,pn1,pf1,pa1,po1) {\"function\":\"vma_prepare_after\"}\n  ret(after_ready)\nblock refused()\n  prepare_false:bool = const() {\"value\":false}\n  ret(prepare_false)\nblock internal(vma_internal_context:mutbuf)\n  native_disk_init_anon_syscall__v167:u64 = const() {\"value\":18446744073709551611}\n  vma_internal_at:u64 = const() {\"value\":1552}\n  vma_internal_write:u64 = call(vma_internal_context,vma_internal_at,native_disk_init_anon_syscall__v167) {\"function\":\"ac_write\"}\n  vma_internal_false:bool = const() {\"value\":false}\n  ret(vma_internal_false)\nblock nomem(vma_nomem_context:mutbuf)\n  native_disk_init_anon_syscall__v171:u64 = const() {\"value\":18446744073709551604}\n  vma_nomem_at:u64 = const() {\"value\":1552}\n  vma_nomem_write:u64 = call(vma_nomem_context,vma_nomem_at,native_disk_init_anon_syscall__v171) {\"function\":\"ac_write\"}\n  vma_nomem_false:bool = const() {\"value\":false}\n  ret(vma_nomem_false)\nend\n"
+    },
+    {
+      "kind": "append",
+      "label": "append complete before and after helpers",
+      "after": "fn vma_prepare_before(px:mutbuf) -> (bool) effects(privilege,read,write,trap) entry(policy)\nblock policy(px:mutbuf)\n  native_disk_init_anon_syscall__v20:u64 = const() {\"value\":384}\n  native_disk_init_anon_syscall__v21:u64 = call(px,native_disk_init_anon_syscall__v20) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v22:u64 = const() {\"value\":392}\n  native_disk_init_anon_syscall__v23:u64 = call(px,native_disk_init_anon_syscall__v22) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v24:u64 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v25:bool = compare.eq(native_disk_init_anon_syscall__v21,native_disk_init_anon_syscall__v24)\n  branch native_disk_init_anon_syscall__v25 number(px,native_disk_init_anon_syscall__v23) invalid(px)\nblock number(nx:mutbuf,nr0:u64)\n  native_disk_init_anon_syscall__v26:u64 = const() {\"value\":9}\n  native_disk_init_anon_syscall__v27:bool = compare.eq(nr0,native_disk_init_anon_syscall__v26)\n  branch native_disk_init_anon_syscall__v27 map_policy(nx) unmap_number(nx,nr0)\nblock map_policy(mx:mutbuf)\n  native_disk_init_anon_syscall__v28:u64 = const() {\"value\":416}\n  native_disk_init_anon_syscall__v29:u64 = call(mx,native_disk_init_anon_syscall__v28) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v30:u64 = const() {\"value\":3}\n  native_disk_init_anon_syscall__v31:bool = compare.eq(native_disk_init_anon_syscall__v29,native_disk_init_anon_syscall__v30)\n  native_disk_init_anon_syscall__v32:u64 = const() {\"value\":424}\n  native_disk_init_anon_syscall__v33:u64 = call(mx,native_disk_init_anon_syscall__v32) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v34:u64 = const() {\"value\":34}\n  native_disk_init_anon_syscall__v35:bool = compare.eq(native_disk_init_anon_syscall__v33,native_disk_init_anon_syscall__v34)\n  native_disk_init_anon_syscall__v36:bool = bool.and(native_disk_init_anon_syscall__v31,native_disk_init_anon_syscall__v35)\n  branch native_disk_init_anon_syscall__v36 stage(mx) unsupported(mx)\nblock unmap_number(ux:mutbuf,nr1:u64)\n  native_disk_init_anon_syscall__v37:u64 = const() {\"value\":11}\n  native_disk_init_anon_syscall__v38:bool = compare.eq(nr1,native_disk_init_anon_syscall__v37)\n  branch native_disk_init_anon_syscall__v38 stage(ux) protect_number(ux,nr1)\nblock protect_number(mp_context:mutbuf,mp_number:u64)\n  mp_nr:u64 = const() {\"value\":10}\n  mp_is_number:bool = compare.eq(mp_number,mp_nr)\n  branch mp_is_number protect_policy(mp_context) enosys(mp_context)\nblock protect_policy(pr_context:mutbuf)\n  pr_at:u64 = const() {\"value\":416}\n  pr_protection:u64 = call(pr_context,pr_at) {\"function\":\"ac_work_read\"}\n  pr_maximum:u64 = const() {\"value\":3}\n  pr_allowed:bool = compare.le(pr_protection,pr_maximum)\n  branch pr_allowed stage(pr_context) unsupported(pr_context)\nblock stage(gx:mutbuf)\n  native_disk_init_anon_syscall__v39:usize = const() {\"value\":4096}\n  native_disk_init_anon_syscall__v40:usize = const() {\"value\":5184}\n  native_disk_init_anon_syscall__v41:readbuf = borrow.read_range(gx,native_disk_init_anon_syscall__v39,native_disk_init_anon_syscall__v40)\n  native_disk_init_anon_syscall__v42:usize = const() {\"value\":12288}\n  native_disk_init_anon_syscall__v43:usize = const() {\"value\":5184}\n  native_disk_init_anon_syscall__v44:mutbuf = borrow.mut_range(gx,native_disk_init_anon_syscall__v42,native_disk_init_anon_syscall__v43)\n  native_disk_init_anon_syscall__v45:u64 = call(native_disk_init_anon_syscall__v41,native_disk_init_anon_syscall__v44) {\"function\":\"ac_copy\"}\n  _ = loan.end(native_disk_init_anon_syscall__v44)\n  _ = loan.end(native_disk_init_anon_syscall__v41)\n  native_disk_init_anon_syscall__v46:u32 = call(gx) {\"function\":\"ac_admit\"}\n  native_disk_init_anon_syscall__v47:u32 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v48:bool = compare.eq(native_disk_init_anon_syscall__v46,native_disk_init_anon_syscall__v47)\n  native_disk_init_anon_syscall__v49:u64 = const() {\"value\":448}\n  native_disk_init_anon_syscall__v50:u64 = call(gx,native_disk_init_anon_syscall__v49) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v51:u64 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v52:bool = compare.eq(native_disk_init_anon_syscall__v50,native_disk_init_anon_syscall__v51)\n  native_disk_init_anon_syscall__v53:bool = bool.and(native_disk_init_anon_syscall__v48,native_disk_init_anon_syscall__v52)\n  branch native_disk_init_anon_syscall__v53 decision(gx) internal(gx)\nblock decision(dx:mutbuf)\n  native_disk_init_anon_syscall__v54:u64 = const() {\"value\":456}\n  native_disk_init_anon_syscall__v55:u64 = call(dx,native_disk_init_anon_syscall__v54) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v56:u64 = const() {\"value\":472}\n  native_disk_init_anon_syscall__v57:u64 = call(dx,native_disk_init_anon_syscall__v56) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v58:u64 = const() {\"value\":9223372036854775808}\n  native_disk_init_anon_syscall__v59:bool = compare.ge(native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v58)\n  branch native_disk_init_anon_syscall__v59 negative_admission(dx,native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v57) count(dx,native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v57)\nblock negative_admission(na_context:mutbuf,na_value:u64,na_count:u64)\n  na_at:u64 = const() {\"value\":392}\n  na_number:u64 = call(na_context,na_at) {\"function\":\"ac_work_read\"}\n  na_protect:u64 = const() {\"value\":10}\n  na_is_protect:bool = compare.eq(na_number,na_protect)\n  na_enomem:u64 = const() {\"value\":18446744073709551604}\n  na_is_prefix_error:bool = compare.eq(na_value,na_enomem)\n  na_zero:u64 = const() {\"value\":0}\n  na_has_prefix:bool = compare.gt(na_count,na_zero)\n  na_kind_result:bool = bool.and(na_is_protect,na_is_prefix_error)\n  na_publish_prefix:bool = bool.and(na_kind_result,na_has_prefix)\n  branch na_publish_prefix count(na_context,na_value,na_count) return_value(na_context,na_value)\nblock count(qx:mutbuf,qvalue:u64,qcount:u64)\n  native_disk_init_anon_syscall__v60:u64 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v61:bool = compare.eq(qcount,native_disk_init_anon_syscall__v60)\n  branch native_disk_init_anon_syscall__v61 return_value(qx,qvalue) epoch(qx,qvalue,qcount)\nblock epoch(ex:mutbuf,evalue:u64,ecount:u64)\n  native_disk_init_anon_syscall__v62:u64 = const() {\"value\":272}\n  native_disk_init_anon_syscall__v63:u64 = call(ex,native_disk_init_anon_syscall__v62) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v64:u64 = const() {\"value\":18446744073709551615}\n  native_disk_init_anon_syscall__v65:bool = compare.ne(native_disk_init_anon_syscall__v63,native_disk_init_anon_syscall__v64)\n  sc_anonymous_global_room:bool = call(ex) {\"function\":\"sc_mapping_room\"}\n  sc_anonymous_epoch_room:bool = bool.and(native_disk_init_anon_syscall__v65,sc_anonymous_global_room)\n  branch sc_anonymous_epoch_room before(ex,evalue,ecount) overflow(ex)\nblock before(bx:mutbuf,bvalue:u64,bcount:u64)\n  native_disk_init_anon_syscall__v66:u64 = const() {\"value\":464}\n  native_disk_init_anon_syscall__v67:u64 = call(bx,native_disk_init_anon_syscall__v66) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v68:u64 = const() {\"value\":64}\n  native_disk_init_anon_syscall__v69:bool = compare.lt(native_disk_init_anon_syscall__v67,native_disk_init_anon_syscall__v68)\n  native_disk_init_anon_syscall__v70:u64 = const() {\"value\":64}\n  native_disk_init_anon_syscall__v71:u64 = int.sub.wrap(native_disk_init_anon_syscall__v70,native_disk_init_anon_syscall__v67)\n  native_disk_init_anon_syscall__v72:bool = compare.le(bcount,native_disk_init_anon_syscall__v71)\n  native_disk_init_anon_syscall__v73:bool = bool.and(native_disk_init_anon_syscall__v69,native_disk_init_anon_syscall__v72)\n  branch native_disk_init_anon_syscall__v73 before_ready(bx,bvalue) internal(bx)\nblock before_ready(before_context:mutbuf,before_value:u64)\n  before_saved_at:u64 = const() {\"value\":1552}\n  before_saved:u64 = call(before_context,before_saved_at,before_value) {\"function\":\"ac_write\"}\n  before_true:bool = const() {\"value\":true}\n  ret(before_true)\nblock return_value(return_context:mutbuf,value:u64)\n  return_at:u64 = const() {\"value\":1552}\n  return_written:u64 = call(return_context,return_at,value) {\"function\":\"ac_write\"}\n  return_false:bool = const() {\"value\":false}\n  ret(return_false)\nblock invalid(vma_invalid_context:mutbuf)\n  native_disk_init_anon_syscall__v166:u64 = const() {\"value\":18446744073709551594}\n  jump return_value(vma_invalid_context,native_disk_init_anon_syscall__v166)\nblock internal(vma_internal_context:mutbuf)\n  native_disk_init_anon_syscall__v167:u64 = const() {\"value\":18446744073709551611}\n  jump return_value(vma_internal_context,native_disk_init_anon_syscall__v167)\nblock unsupported(vma_unsupported_context:mutbuf)\n  native_disk_init_anon_syscall__v168:u64 = const() {\"value\":18446744073709551521}\n  jump return_value(vma_unsupported_context,native_disk_init_anon_syscall__v168)\nblock enosys(vma_enosys_context:mutbuf)\n  native_disk_init_anon_syscall__v169:u64 = const() {\"value\":18446744073709551578}\n  jump return_value(vma_enosys_context,native_disk_init_anon_syscall__v169)\nblock overflow(vma_overflow_context:mutbuf)\n  native_disk_init_anon_syscall__v170:u64 = const() {\"value\":18446744073709551541}\n  jump return_value(vma_overflow_context,native_disk_init_anon_syscall__v170)\nend\nfn vma_prepare_after(px1:mutbuf,pn1:u64,pf1:u64,pa1:u64,po1:u64) -> (bool) effects(privilege,read,write,trap) entry(proposal)\nblock proposal(px1:mutbuf,pn1:u64,pf1:u64,pa1:u64,po1:u64)\n  native_disk_init_anon_syscall__v93:u64 = const() {\"value\":272}\n  native_disk_init_anon_syscall__v94:u64 = call(px1,native_disk_init_anon_syscall__v93) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v95:u64 = const() {\"value\":9280}\n  native_disk_init_anon_syscall__v96:u64 = call(px1,native_disk_init_anon_syscall__v95,po1) {\"function\":\"ac_write\"}\n  native_disk_init_anon_syscall__v97:u64 = const() {\"value\":9288}\n  native_disk_init_anon_syscall__v98:u64 = call(px1,native_disk_init_anon_syscall__v97,pf1) {\"function\":\"ac_write\"}\n  native_disk_init_anon_syscall__v99:u64 = const() {\"value\":9296}\n  native_disk_init_anon_syscall__v100:u64 = call(px1,native_disk_init_anon_syscall__v99,pn1) {\"function\":\"ac_write\"}\n  native_disk_init_anon_syscall__v101:u64 = const() {\"value\":9304}\n  native_disk_init_anon_syscall__v102:u64 = call(px1,native_disk_init_anon_syscall__v101,native_disk_init_anon_syscall__v94) {\"function\":\"ac_write\"}\n  native_disk_init_anon_syscall__v103:u32 = call(px1) {\"function\":\"ac_transition\"}\n  native_disk_init_anon_syscall__v104:u32 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v105:bool = compare.eq(native_disk_init_anon_syscall__v103,native_disk_init_anon_syscall__v104)\n  native_disk_init_anon_syscall__v106:u64 = const() {\"value\":448}\n  native_disk_init_anon_syscall__v107:u64 = call(px1,native_disk_init_anon_syscall__v106) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v108:u64 = const() {\"value\":0}\n  native_disk_init_anon_syscall__v109:bool = compare.eq(native_disk_init_anon_syscall__v107,native_disk_init_anon_syscall__v108)\n  native_disk_init_anon_syscall__v110:u64 = const() {\"value\":456}\n  native_disk_init_anon_syscall__v111:u64 = call(px1,native_disk_init_anon_syscall__v110) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v112:u64 = const() {\"value\":1}\n  native_disk_init_anon_syscall__v113:u64 = int.add.wrap(native_disk_init_anon_syscall__v94,native_disk_init_anon_syscall__v112)\n  native_disk_init_anon_syscall__v114:bool = compare.eq(native_disk_init_anon_syscall__v111,native_disk_init_anon_syscall__v113)\n  native_disk_init_anon_syscall__v115:u64 = const() {\"value\":464}\n  native_disk_init_anon_syscall__v116:u64 = call(px1,native_disk_init_anon_syscall__v115) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v117:bool = compare.eq(native_disk_init_anon_syscall__v116,pf1)\n  native_disk_init_anon_syscall__v118:u64 = const() {\"value\":472}\n  native_disk_init_anon_syscall__v119:u64 = call(px1,native_disk_init_anon_syscall__v118) {\"function\":\"ac_work_read\"}\n  native_disk_init_anon_syscall__v120:bool = compare.eq(native_disk_init_anon_syscall__v119,pn1)\n  native_disk_init_anon_syscall__v121:bool = bool.and(native_disk_init_anon_syscall__v105,native_disk_init_anon_syscall__v109)\n  native_disk_init_anon_syscall__v122:bool = bool.and(native_disk_init_anon_syscall__v121,native_disk_init_anon_syscall__v114)\n  native_disk_init_anon_syscall__v123:bool = bool.and(native_disk_init_anon_syscall__v122,native_disk_init_anon_syscall__v117)\n  native_disk_init_anon_syscall__v124:bool = bool.and(native_disk_init_anon_syscall__v123,native_disk_init_anon_syscall__v120)\n  branch native_disk_init_anon_syscall__v124 prepared(px1,pa1) internal(px1)\nblock prepared(ready_context:mutbuf,ready_free:u64)\n  ready_free_at:u64 = const() {\"value\":1560}\n  ready_free_written:u64 = call(ready_context,ready_free_at,ready_free) {\"function\":\"ac_write\"}\n  ready_true:bool = const() {\"value\":true}\n  ret(ready_true)\nblock internal(vma_internal_context:mutbuf)\n  native_disk_init_anon_syscall__v167:u64 = const() {\"value\":18446744073709551611}\n  vma_internal_at:u64 = const() {\"value\":1552}\n  vma_internal_write:u64 = call(vma_internal_context,vma_internal_at,native_disk_init_anon_syscall__v167) {\"function\":\"ac_write\"}\n  vma_internal_false:bool = const() {\"value\":false}\n  ret(vma_internal_false)\nend\n"
+    }
+  ],
+  "complete_forward_equals_candidate": true,
+  "complete_inverse_equals_original": true,
+  "preserved_definition_count": 120,
+  "preserved_definitions": [
+    {
+      "name": "native_disk_init_shared_anon_init",
+      "bytes": 4298,
+      "sha256": "3cd6313370fb744c91c71628b408467872f8be61c9db6fe0e3b340da369670f1",
+      "git_blob": "331192d5652aa2f4f955cb2647ab82ded5f3c82e"
+    },
+    {
+      "name": "native_disk_init_shared_anon_syscall",
+      "bytes": 3856,
+      "sha256": "d5548af6759ab1aec4de44a8e95755cd274ad71a05790b5accfba8f17577ded1",
+      "git_blob": "4283d9fce610e47048762e4710aa5670b4555da4"
+    },
+    {
+      "name": "ac_numeric",
+      "bytes": 864,
+      "sha256": "c35f4498f319c3025c3717660d7c6f3440f474387ee1bbde78f41659dcea40c8",
+      "git_blob": "5ec28060056de8022fc0a10d37389536318b1211"
+    },
+    {
+      "name": "ac_disjoint",
+      "bytes": 403,
+      "sha256": "609ffc41aa54298b2108ece50482d65ce9a6f04f9cd52c1e94a87a934e01e8aa",
+      "git_blob": "74a47451a788eea4f1552c4ccc1352ec316a6791"
+    },
+    {
+      "name": "ac_config",
+      "bytes": 15550,
+      "sha256": "f2d60680d5ce3cb33ea70bdd028135badae58e40cd3edab551189d5f500af301",
+      "git_blob": "bf166b1e3fb7f0a529f45e82888ede538b7bd8e4"
+    },
+    {
+      "name": "ac_owner_live",
+      "bytes": 526,
+      "sha256": "2b24cd65ecbc7ae5ccc8e673211f2212715f1dc21a483e9f47eadb0721789c7c",
+      "git_blob": "ef3d4eb0277ffa9cd9e3e5d210ed798efa719f48"
+    },
+    {
+      "name": "ac_owner_stage",
+      "bytes": 537,
+      "sha256": "1d3b61b5226fac2c1ce17a40bd56bf9f22c1bea9b0bcfdb1fb4a09f325b291cc",
+      "git_blob": "261f71b0a5e6d19c1ae224a008eed8082a9eab91"
+    },
+    {
+      "name": "ac_initial_empty",
+      "bytes": 1018,
+      "sha256": "a519272ae55fe274539ad19ad779f578a09b874de6026069722bd7f5a0e4a0d9",
+      "git_blob": "7c9cbbdb01aae295e658751ca6793273d3d6a370"
+    },
+    {
+      "name": "ac_initial_stage",
+      "bytes": 2573,
+      "sha256": "5d4a5902105677eb8513bc40279117d49a09598c68e37591aa306bbbb2f18e9a",
+      "git_blob": "29f8aad46f19b880ec5e9ddd6c07c9b839d5fc04"
+    },
+    {
+      "name": "ac_live_stage",
+      "bytes": 1381,
+      "sha256": "42dee92255dff05116d90997d2be502f3daedb69109383cc855225f8e118875d",
+      "git_blob": "5b7a8199c6081d5fcbedb50ae34c056b3449e9ed"
+    },
+    {
+      "name": "ac_live_official",
+      "bytes": 1485,
+      "sha256": "3b4378207f2db83c2b388973b313fd00f33e03535f7bd0de98a73ef66aa0800e",
+      "git_blob": "9a14d98dc29cdb59e6a454edbdf0c62843bef4e5"
+    },
+    {
+      "name": "ac_state",
+      "bytes": 12409,
+      "sha256": "ab5ed4088d84fc0ec78a0dc7baea5de4591b54adc60000414ca7baa73bed4ea2",
+      "git_blob": "0b37a1faf434daae8a126e146cc68cc5cf0de403"
+    },
+    {
+      "name": "ac_live_table",
+      "bytes": 1669,
+      "sha256": "9f7431ca3cf74c7fafcd2403e1d40ee2dc2498b067ee87c12de182e2fb8cbfa4",
+      "git_blob": "43d4c21b9db1b3d3dbb41c60894f4bb96356bfe6"
+    },
+    {
+      "name": "ac_table_matches",
+      "bytes": 3250,
+      "sha256": "c45d39cc2ca095e6953efc0cbdbf73cfb0ee8882726d7e04020d8c3f20ea732e",
+      "git_blob": "fea6ec05178a8284e05cc7fbd028c78dc529f137"
+    },
+    {
+      "name": "ac_admit",
+      "bytes": 823,
+      "sha256": "27e9d911ee288a1b70f75925f1d3b38f02377015ddc111fbb9b1329a961345b8",
+      "git_blob": "eeb3a3bca8146f4f18d7c9b15915b1880f3dcfa9"
+    },
+    {
+      "name": "ac_transition",
+      "bytes": 939,
+      "sha256": "9af6dc9d1cfac73f9f7aad45a95b056df3c0341c41a1f286abe5bfe5940c0800",
+      "git_blob": "70ddea515a5a2a6cf51cb5a2e8b20cdaf7a717f2"
+    },
+    {
+      "name": "ac_transition_exact",
+      "bytes": 3319,
+      "sha256": "b79f7dfb055b14baa211344d008152d76ffa768ec6da246f5110d25e08bf7fd9",
+      "git_blob": "381eb4d1feb0ca557b05750b11ed7bd7f936f257"
+    },
+    {
+      "name": "ac_pmm_request",
+      "bytes": 926,
+      "sha256": "6ab9e7b00fd53fc16bc1f8bd8d4d556896f48b75c901f0d6193516229f80464a",
+      "git_blob": "b13ffae9b9538fc7481c5eeb3a32a794efda9cd9"
+    },
+    {
+      "name": "ac_pmm",
+      "bytes": 763,
+      "sha256": "fea3ecaf01fc9488b413afb5f7d13ffcfcc3b534f458074fbb5be17e6136be1c",
+      "git_blob": "7af68b113c6d9a89a802811c84797995b869eaf6"
+    },
+    {
+      "name": "ac_pmm_exact",
+      "bytes": 1913,
+      "sha256": "3c39cbbcb0284cb1559eab6e285812cdf695b5db87f0cf9befac939dd5900ed0",
+      "git_blob": "d861aaab1ae944dd547fd3dec384c17e03e37985"
+    },
+    {
+      "name": "ac_count",
+      "bytes": 1302,
+      "sha256": "3d10fb9ef58544d1dd62cd7162db07ae083dffced79c2dbf7e92874040a65ff8",
+      "git_blob": "0ea67288c5fb623b61f264cc80192adf0b659177"
+    },
+    {
+      "name": "ac_zero",
+      "bytes": 806,
+      "sha256": "04767b3e49ca319274874696d743658de84e559a896cf131ba02734c2dcc8f96",
+      "git_blob": "7603e7c7eada8acfa43786ba2acca50b037a2ecc"
+    },
+    {
+      "name": "ac_zero_exact",
+      "bytes": 1398,
+      "sha256": "cac0bd6c6fc7c6082193a4b71ab580c0cdfbf098b63c78df3b02fc45265b61ce",
+      "git_blob": "21a34975f60b5149b911d81d7244e786217d844c"
+    },
+    {
+      "name": "ac_allocate",
+      "bytes": 4310,
+      "sha256": "918b1f693a8807043e502addd8657d3bbe4ee1f56b66bf6b6c13aeb9d42bd3a6",
+      "git_blob": "0d187e96623afb20b634062afeb462939dad6c75"
+    },
+    {
+      "name": "ac_release",
+      "bytes": 2856,
+      "sha256": "5513313634834baeafa47d0862c53ad518820c39af38e1927fd4a40ac4decc1a",
+      "git_blob": "1fb893568fd50033ad04ea74fb6aee159deac21d"
+    },
+    {
+      "name": "ac_shadow",
+      "bytes": 5047,
+      "sha256": "c4147344d8279bb222e4d82104a5b7430e7ad2f8da1c7dd0b626409486edc7cc",
+      "git_blob": "0f3a6c385748a8fa316d85fb81c5d34dffa84583"
+    },
+    {
+      "name": "ac_publish",
+      "bytes": 6331,
+      "sha256": "f5da78fd05f06f482cfbca817220b08260ecd4bd8e1edaffb22ab93c304aaa18",
+      "git_blob": "568995e570db12e79d4a5e6c5e9e0322f4ac706b"
+    },
+    {
+      "name": "ac_initial_commit",
+      "bytes": 4736,
+      "sha256": "16137c9473328eb90f4054031e6b13e1a86e1bc69f482b0a93334135d62ed74d",
+      "git_blob": "8db5fd85bafd6deaf40e31a1247d52a839faf8bf"
+    },
+    {
+      "name": "ac_commit",
+      "bytes": 3387,
+      "sha256": "4984d40da78c6f9e86ecf2df59be7561488086964639e91162c97d8811280bd8",
+      "git_blob": "3fc8e6613aca5d7635009c2ef278077cdb42f4dd"
+    },
+    {
+      "name": "ac_protect_preserved",
+      "bytes": 1640,
+      "sha256": "e87e0f74cfa371df8a9e892d600b4d6e29b7c1a1b125c86bab3c7065b77fa9ca",
+      "git_blob": "346e9ea71761c50902eddde07d46152fbde7aa97"
+    },
+    {
+      "name": "ac_read",
+      "bytes": 806,
+      "sha256": "5837a817286bcbb6cb482c21fbe196883266e2bc63fe6b9d8cb5f6038e80af6c",
+      "git_blob": "b049b929eddb07df05014c3cdcd4e6c03a284cbe"
+    },
+    {
+      "name": "ac_write",
+      "bytes": 776,
+      "sha256": "fde62507b6bf015b33adfcd710d6db46525f48040d814779cc4a740b4f9fdce9",
+      "git_blob": "229e6049567f705e8281075dfff1b9f47abd960f"
+    },
+    {
+      "name": "ac_work_read",
+      "bytes": 249,
+      "sha256": "8edb3bf6cb290b3c2cebc45e84a3d5e72148aca215c178ad0d47bcc6f79292b9",
+      "git_blob": "553a9c8eb22d908ad59eb26742f4cf36cd5d54ac"
+    },
+    {
+      "name": "ac_empty",
+      "bytes": 806,
+      "sha256": "c1a2011a25d1448736273274ff7015ac05884016f8b27ec9687d87bd61331759",
+      "git_blob": "cb7d2b207c5e54fd7be7dc2712b27ecdf2489c39"
+    },
+    {
+      "name": "ac_copy",
+      "bytes": 698,
+      "sha256": "359b6b5f30092854c1de7c8c2f684f24011944716b958935b955f9c60f737fe7",
+      "git_blob": "120d1df3dfeabadc7a25d5651c261c90d79c6190"
+    },
+    {
+      "name": "sc_config_extra",
+      "bytes": 1726,
+      "sha256": "25c845ab8d9705695a4bae3fc9c0b170bb1cf043380e12362cf42a06cebdc14c",
+      "git_blob": "0181dbd7971c17b4f2ce6da8b262fcaee67620c1"
+    },
+    {
+      "name": "sc_global_valid",
+      "bytes": 1266,
+      "sha256": "fc1cbf412ba265adade00360769430255cfeb0299409d950137b7b2fd1798dd6",
+      "git_blob": "d6d9e275fc3578d5af1fec7051f9e1fc380cd0c6"
+    },
+    {
+      "name": "sc_mapping_room",
+      "bytes": 344,
+      "sha256": "203ce7df4db7cf1cde18d7ec59b3d294681ed6fe37ce40e8e07aabb9e6216614",
+      "git_blob": "9da0243bbdeee2f57c966f55a0db805f7fde86c0"
+    },
+    {
+      "name": "sc_advance_global",
+      "bytes": 487,
+      "sha256": "fdc065c53744acf71bf0bec647964f6e66b2f4a53fbc6653e1e58da87cb3eddb",
+      "git_blob": "0d4711fc46971a4df1a1ae5e816bab24b5bd1c20"
+    },
+    {
+      "name": "sc_initial_extra_empty",
+      "bytes": 660,
+      "sha256": "09504f6376b0f3287904751bd9b957b36777883156a300cb73001a6e5b1e1bf8",
+      "git_blob": "5a0d1d30c13f4b9812954b13fb32e010cb27b7b4"
+    },
+    {
+      "name": "sc_initial_stage",
+      "bytes": 1185,
+      "sha256": "4dc19151cf9e50189ad7b7ad1687ea3b7afc244ebfeb2270fa66c8aae70709bb",
+      "git_blob": "3c88c97a6661459dbf0bbc9770afe84be8083171"
+    },
+    {
+      "name": "sc_initial_state_commit",
+      "bytes": 601,
+      "sha256": "27674730cfb2de336bb1a6d7d42c563a771f6ded843573387e6aaf701c77b0ab",
+      "git_blob": "ae98cdc56797b3f376f567ae95927a3030c575e7"
+    },
+    {
+      "name": "sc_heap_state",
+      "bytes": 4853,
+      "sha256": "b474d4ac398929386fbd3c7250e866a3fc0ba70461bf0bc273622d325ae9db46",
+      "git_blob": "b7edeb8c7ef6c7b4592115d174c958af4c712c95"
+    },
+    {
+      "name": "sc_heap_preserved",
+      "bytes": 1392,
+      "sha256": "716326809b3e6aad849eab147385aa159e829cccca1bc87acf505202ead81c75",
+      "git_blob": "f151b81d7b27c963f1cfad3b52d972aaf68eb172"
+    },
+    {
+      "name": "bc_increment",
+      "bytes": 411,
+      "sha256": "4691c89d9719cd22727439f277ac902d6308c6957cb4e1e655d011d4adf31931",
+      "git_blob": "5201cf9b56b1e2fdce8b5bb9f3fbcf887d187432"
+    },
+    {
+      "name": "bc_receipt_begin",
+      "bytes": 4262,
+      "sha256": "93495fd0e0ab1a6dde70fa1a0bfc0c8290012a9f09de6b55bf663434e122f649",
+      "git_blob": "93f5ebace1962bb674b429321e5b183ac0919827"
+    },
+    {
+      "name": "bc_receipt_plan",
+      "bytes": 1579,
+      "sha256": "ebee7598caafcf14215dec3f4ae7fe40f45a187e67b720c1fbfa8573adcceb78",
+      "git_blob": "9fee0054b10f6e35bc9bdeef08e5e35b78776d6f"
+    },
+    {
+      "name": "bc_receipt_end",
+      "bytes": 1475,
+      "sha256": "6e544fa95c83cb43e88ddfc1d59a5c83eb1ac6465be9210fe5f43ee35811e006",
+      "git_blob": "e77fe665c107f143ab245cfe7d4347376acb8128"
+    },
+    {
+      "name": "bc_failure",
+      "bytes": 393,
+      "sha256": "d2f98c80bab58245132be7427f512b0431f269972a39c27b9326b4ac09029be3",
+      "git_blob": "fa8b169934038211845536573f0a3ab2afe96d95"
+    },
+    {
+      "name": "bc_plan",
+      "bytes": 703,
+      "sha256": "480b3f0f67b9107805c7a1b281c0d2d50910f1b57b80565b4e351c33bd35dd6f",
+      "git_blob": "90acddc575875b712bf98df64d8924e9281a3de6"
+    },
+    {
+      "name": "bc_finish_live",
+      "bytes": 638,
+      "sha256": "14a6f300cfc83e752976d2cf90ccb2baf2ff8ff820ed790374417c75eb7f72b2",
+      "git_blob": "84e508d7d374096cdca02e06761dbc12e85ad77c"
+    },
+    {
+      "name": "bc_prepare_state",
+      "bytes": 1369,
+      "sha256": "f9361e264cf59a3ff7ca85a79fbc3a432e18155aa49b983beeecd47212787973",
+      "git_blob": "c6bc18a213ab603e091ef8984620f527fcc89b0e"
+    },
+    {
+      "name": "bc_staged_state_valid",
+      "bytes": 3000,
+      "sha256": "06411a8ce8a193cb1c02cd78f3329008dea70637baaeda6bc0149135e0117f23",
+      "git_blob": "71b92890d7e87523b348c6a0fa3e74f964bc10f9"
+    },
+    {
+      "name": "bc_commit",
+      "bytes": 2481,
+      "sha256": "9abe6de0c5d7e27eef72ba4e1ebe71873bd778f4da0051630ce92966494cea3f",
+      "git_blob": "bdf731d6de9677b3c0a98023bec5e1efb1865226"
+    },
+    {
+      "name": "bc_packet",
+      "bytes": 7207,
+      "sha256": "a9d985b2bdf58f094f46c858477a2ff67b9c06955683062b7da4a34687617ef2",
+      "git_blob": "bfb1c3b6b41ed2ef123fb616412e066089ce659d"
+    },
+    {
+      "name": "bc_shadow",
+      "bytes": 1918,
+      "sha256": "53f8475aa74a3e0cb6445453140f3a7c89ee39cd0ab1a1864044c1d1760c8b10",
+      "git_blob": "e21af831b8d56a6e1954649590bbe5c555046623"
+    },
+    {
+      "name": "bc_publish",
+      "bytes": 2834,
+      "sha256": "c40a08f7388e683926ca11447f26560cafb2dd76a288396a55b98bf966e101de",
+      "git_blob": "f36c36e9092bfcb965ccb952917222c544bbf70a"
+    },
+    {
+      "name": "bc_anon_preserved",
+      "bytes": 1392,
+      "sha256": "0c23040f88092729747c8fdfaff4ca29b7121f79b117fff99b4462cc62d21be6",
+      "git_blob": "d86c1b69b1bc0f14027ded6480a78bffc66f1bde"
+    },
+    {
+      "name": "native_disk_init_brk_syscall",
+      "bytes": 4414,
+      "sha256": "541306d71394cb57f5aa2d1d56280a6eea530406445e34ace690dfdc5a867944",
+      "git_blob": "c835e220db210f570c965d5774d20d03a7f6499d"
+    },
+    {
+      "name": "bc_allocate",
+      "bytes": 4720,
+      "sha256": "b637b6a90db38f61c72643ae070d38adcb44c0241e1c8f35b98bc8c83ce5c7f8",
+      "git_blob": "85fd713d711f74d7f201336ebee43d0cc64a32a7"
+    },
+    {
+      "name": "bc_release",
+      "bytes": 3165,
+      "sha256": "4d213570b4a1e5f68929468dba1090c216e9dced543beb7254e24b269b419cfe",
+      "git_blob": "92d2c13f8c36fbfd5fe50cc3d8ab7a9f1e4985d9"
+    },
+    {
+      "name": "bc_transition",
+      "bytes": 939,
+      "sha256": "cf9abbc2b5ac00438b806d13b1143aff64d09450020528b2baebfa90940023cc",
+      "git_blob": "27fcf67866a8de2203184e53c7cac48ae93e3a4f"
+    },
+    {
+      "name": "sc_brk_valid_state",
+      "bytes": 3429,
+      "sha256": "e5e52106f2b5acb49e6f64c46845949f59a8d69c2b8a4a1493a2c7d57e5b8f3e",
+      "git_blob": "1be4588d2880106147531a9be42a29b7477d3533"
+    },
+    {
+      "name": "sc_brk_read_word",
+      "bytes": 1211,
+      "sha256": "7b85c948f5eb1415387fed71d262f7d595cb026fb1586a19ec1013b0b6d2e221",
+      "git_blob": "e65f4c2b41afaba2f13e2102b0cd5243da0a7a4d"
+    },
+    {
+      "name": "vf_adapter",
+      "bytes": 10841,
+      "sha256": "262d7be21b0a5215406159de388ccb1ab56f1bb583c6ed82eac88976186a688c",
+      "git_blob": "3a6e944996b1d12224bd8a9e672f9b9634966733"
+    },
+    {
+      "name": "vf_read_req",
+      "bytes": 1771,
+      "sha256": "fdae02afaa46d07fd2a178a9de8c9e78428cf5eb90f9140e590c8f9af62c869a",
+      "git_blob": "3b61f4e2e7c61650867d5da61f58dfa0d9f73ae0"
+    },
+    {
+      "name": "vf_read_frame",
+      "bytes": 1883,
+      "sha256": "a3908bf459395c54317f1b376b296baa30a2c06eb9fe26e4c8197a5b72007f0b",
+      "git_blob": "61d2835024a136e876f27d85164d703862a69ee7"
+    },
+    {
+      "name": "vf_write_word",
+      "bytes": 1845,
+      "sha256": "93d753effb74a128fdcb30d59ede821f43442a690adee74e821dc01dcf879ba9",
+      "git_blob": "c34a9b93f4fbf3fc8254f149e3caaa2be413c537"
+    },
+    {
+      "name": "native_disk_init_vm_frame",
+      "bytes": 4791,
+      "sha256": "ce79eb47782c0c5e556d9033cbfa11caf185f4f8e7b502336da9f6f121141c66",
+      "git_blob": "d06e7d2bff50aca95baff2d6d21a797b2e6f709c"
+    },
+    {
+      "name": "vf_adapter_apply",
+      "bytes": 603,
+      "sha256": "4b992ef1c8b161f01b3dcc54e11b69f372ecbf38609775c721ce01deddf4d555",
+      "git_blob": "46fd362dce9c4d647c2de5fa547d9af9ddf447c6"
+    },
+    {
+      "name": "native_disk_init_anon_init",
+      "bytes": 292,
+      "sha256": "8e9242bedc1fc8c025194266ccb99593c2e05246a1205a1d3f2e2a174b9e5255",
+      "git_blob": "60bde41077ea9b3ce9d038e804a97c495c859597"
+    },
+    {
+      "name": "native_disk_init_brk_data_admission",
+      "bytes": 3738,
+      "sha256": "500ecd26a92720ef64fcb8cf12c16b6d684ab01cad8f4a0938592670381c9431",
+      "git_blob": "1595ebb56c243b4a02373982cb550717c8aa500c"
+    },
+    {
+      "name": "brk_data_context_profile",
+      "bytes": 4515,
+      "sha256": "eab2f8f232b86f9cd0857d9f560c3022e05994c83bd834cdfa757f5e77416700",
+      "git_blob": "aa1f9ea886370549c015a6e32536d70cdbc297c3"
+    },
+    {
+      "name": "brk_data_payload_bound",
+      "bytes": 4153,
+      "sha256": "ba0aa65c527f71f41c4fe115a3752329e8259f80a73dfe5a7cfbb4c0570c7f34",
+      "git_blob": "245744cc9976c450f40cb3de1c1639dbc07c22d2"
+    },
+    {
+      "name": "mm_policy_observations_validate",
+      "bytes": 6018,
+      "sha256": "41b7313221836fd2e6a7409c3bec9cca02365d7188b403112937afd9acc6a780",
+      "git_blob": "533f7df6bedaf58950c290a1b0da8cf323a07e37"
+    },
+    {
+      "name": "mm_policy_payload_format_validate",
+      "bytes": 3140,
+      "sha256": "76de9b39b01ca4489dafb46ba3817e69b1db596f02c0160d35c4a57e0868368d",
+      "git_blob": "17896c9e41d8f99a9f18d61310d17fe70228089f"
+    },
+    {
+      "name": "mm_policy_read_word",
+      "bytes": 277,
+      "sha256": "98bc970b4efbb3eb52e15fa801433e47bc428e25d0412c3d0489d7d6967fdb2c",
+      "git_blob": "a06e18c6d1057ac6d87e8433066f525116659970"
+    },
+    {
+      "name": "mm_policy_brk_valid_state",
+      "bytes": 3522,
+      "sha256": "643c99a885a9c1846c90e108091741764e2ebd09962e8211f0f0d7e7fad948ad",
+      "git_blob": "9d4f2bba75d64ac724ea68c1055a8e1bc15a3e32"
+    },
+    {
+      "name": "brk_read_word",
+      "bytes": 1208,
+      "sha256": "9522ad08f431ca46741a01b39e15e2485671b94eb7c28de262f8ab960c3ceacf",
+      "git_blob": "1d62d48f69acade34aa69b79bcdc9381f2f75e85"
+    },
+    {
+      "name": "native_linux_brk_preflight",
+      "bytes": 1197,
+      "sha256": "70e7e6b19ee03ce00dcd3b812d090340bb579233b5de961a214df907dc982884",
+      "git_blob": "73f0f0e8e9031b350451801d66e0e68967f26f9b"
+    },
+    {
+      "name": "native_disk_init_brk_data_syscall",
+      "bytes": 3159,
+      "sha256": "d6d6675e83c810c6e59df64a902bb313d5e561bb5aa7f3667c70ad01fce323d5",
+      "git_blob": "22dd9fe09f83ac5bcfabe3d596a38c61ef5d10a6"
+    },
+    {
+      "name": "mlock_brk_decision",
+      "bytes": 2633,
+      "sha256": "84387fadae1bec25f3cfd4b5a93cd2968e13abf2cbc9716a46469fd166944bd0",
+      "git_blob": "18d8d0db2e8327629b962d09fbc87556cbff5036"
+    },
+    {
+      "name": "mlock_brk_target",
+      "bytes": 811,
+      "sha256": "e480b3c0e5778b28038148f811e6714e9b37a08efdb2e24bd6e4daf54ac64bb5",
+      "git_blob": "df4cada1e8b1a09908d7695f467f0183dfa036ca"
+    },
+    {
+      "name": "mlock_brk_page_end",
+      "bytes": 334,
+      "sha256": "6ef96d92d72499fdca83dacf7d968cf15f8fe30f1b5a852cb2709612fc2c5469",
+      "git_blob": "24f38a171e293cee7d8408a6c037d3716d695489"
+    },
+    {
+      "name": "mlock_brk_span",
+      "bytes": 2054,
+      "sha256": "16eea232960c01a44e4e0dc5e41c95a188aad7f124cb5b2e949293070c2e8429",
+      "git_blob": "ea493801193414379f678256dcc5eada455ec55e"
+    },
+    {
+      "name": "mlock_brk_plan_word",
+      "bytes": 4269,
+      "sha256": "dd85faa4f21d3da90df07e43007f29e92eda46da85b19bc54667146373438e77",
+      "git_blob": "d28787cfc4c30ae953820e5b5811c2229565ab0f"
+    },
+    {
+      "name": "mlock_brk_match_plan",
+      "bytes": 1326,
+      "sha256": "d8ac25c222e9f27650dcb8561034ad782bc444f39a2944b977e795c0f12804af",
+      "git_blob": "e8c42de9dd8aa5f159ddc2a63dc9910631264386"
+    },
+    {
+      "name": "native_linux_mlock_future_ok",
+      "bytes": 1765,
+      "sha256": "79e68cdc25105fb72159c56ab103cb238cd78dfc9599b39152a1a169063d8c77",
+      "git_blob": "4f05029acb7262f265496bde43de6af2f00a8c38"
+    },
+    {
+      "name": "mlock_state_word",
+      "bytes": 354,
+      "sha256": "8a6cc1acc345379abd7cc615fa79ed9c9bf79bfa9d5b552c900389af84b3ee04",
+      "git_blob": "141d5831f47e4f1961da547f6cdd90c2ec2252c3"
+    },
+    {
+      "name": "mlock_plan_word_read",
+      "bytes": 352,
+      "sha256": "069e0b95927ee11771193b265d60f389c8b9cfe5630cd32daec6e258c5f5e15a",
+      "git_blob": "46c85c71266845f1efcf2e6608717cedd6644e68"
+    },
+    {
+      "name": "native_disk_init_brk_mlock_admission",
+      "bytes": 2758,
+      "sha256": "ee43c112f3d1d6dc11bef02986e07095a7ddef051c0c4c00fb4b83409e1be5f6",
+      "git_blob": "fef03539787beba4036d55b9095ae73bdf064f33"
+    },
+    {
+      "name": "native_disk_init_brk_mlock_syscall",
+      "bytes": 24124,
+      "sha256": "13656be55973ab3330bdc527aaabddfdf4fd428ac2c22a4f4674f984854e6c27",
+      "git_blob": "0007c13bf668c4f88c2789ff4b2d117a8a134a05"
+    },
+    {
+      "name": "bms_mw_cfg_start",
+      "bytes": 353,
+      "sha256": "efd39108d2f51c3de73d7c33572c056b1db820a26004938750382a35146053e6",
+      "git_blob": "28088ca5b64215fd825266fbb17540f139247744"
+    },
+    {
+      "name": "bms_mw_cfg_transport",
+      "bytes": 739,
+      "sha256": "fb83dbee982a544727a9a4b677fe8bd357db621ccf4c7fbb49105edefd16dc94",
+      "git_blob": "980f84ee46ed7725c15d6eae39f84ef00cace8f5"
+    },
+    {
+      "name": "bms_bm_cfg_start",
+      "bytes": 1611,
+      "sha256": "7d8ffd180531f13ef9df9cce782be15ead17d244d67a0aa7a8c2a070ee9e3459",
+      "git_blob": "280c0b31d777ddfcceda5c13e22cb498bcb79a92"
+    },
+    {
+      "name": "bms_bm_cfg_configuration",
+      "bytes": 777,
+      "sha256": "ebe6ae69c2bad2c8f5287d7e3463fa346efe3389bedd7ffcaf12d2e7f0200470",
+      "git_blob": "b5e7c5a85960c8a304330026e35ad9f9d575d43f"
+    },
+    {
+      "name": "bms_bm_cfg_state",
+      "bytes": 1415,
+      "sha256": "05cfcc5993c4f8df1bae6282008cc0f626fc8264bbe2c559a5201c466e945332",
+      "git_blob": "6b60ba8ae264e9d32cb3a294d457049091d882b6"
+    },
+    {
+      "name": "bms_bm_cfg_table",
+      "bytes": 592,
+      "sha256": "db303a6055ed32043d1afb0188b00fc1e6c545228d32b1690d4937cc8ce878b7",
+      "git_blob": "97835e9650659dca4655321c954af4445fbcac35"
+    },
+    {
+      "name": "bms_bm_cfg_phase",
+      "bytes": 789,
+      "sha256": "6bf5ca578a884eebfe08750ebb87516bcd0fb24bd7bbfd823abc02f344bc69ca",
+      "git_blob": "b4e7a43fe24697db422b38a1484ba0e02966a660"
+    },
+    {
+      "name": "bms_bm_cfg_number",
+      "bytes": 801,
+      "sha256": "b34738f549d4c05bd95d542ebc79833bf360b23944aeceb5f21d389a222266de",
+      "git_blob": "e390554080f3b14544531449fefae48ca3225c1e"
+    },
+    {
+      "name": "bms_bm_cfg_plan",
+      "bytes": 828,
+      "sha256": "8d060b70d48d0f2cffc32fe5718e9725ce0335a9104f9926afb0d6f673a0645c",
+      "git_blob": "117b6439adfc7fed8698cc03391e83a75509ad80"
+    },
+    {
+      "name": "bms_bm_cfg_byte_done",
+      "bytes": 1368,
+      "sha256": "12167a8fc5012118f604c45641eb2624102ed5c2d0d581f955ad189c5c3372bf",
+      "git_blob": "6246b3d20244d6372ec469e45baed01b5980c402"
+    },
+    {
+      "name": "bms_bm_cfg_epoch",
+      "bytes": 1008,
+      "sha256": "2b3bf28e76f79f72c8160078ab627a9bae0e5a41e7a30565b7f679805295e42b",
+      "git_blob": "8f8d98998bdbb6f977790f5ef2b33a7aa4fdb42e"
+    },
+    {
+      "name": "bms_bm_cfg_prepare",
+      "bytes": 623,
+      "sha256": "428e283ffd2969deac9d277d2ecbab18f2a80beb9102749137560beee88ea025",
+      "git_blob": "efc1a21d1681f97e5d854cbd93152646924cb92e"
+    },
+    {
+      "name": "bms_bm_cfg_proposal",
+      "bytes": 3888,
+      "sha256": "c0d3ffc0484f6930aa456531f62f65bbf001cc5a0727b2d3b1e74efb3376121f",
+      "git_blob": "834fc23e21432e15ba15a424dd990303de39964e"
+    },
+    {
+      "name": "bms_bm_cfg_count",
+      "bytes": 817,
+      "sha256": "4f3288fd11a7cb4e66c314b1c535af9fb04ddac4cc1f70bafbb9e0bcd6638812",
+      "git_blob": "5c50823b2e95e0ed3ac7e087fac430e1c8d616a6"
+    },
+    {
+      "name": "bms_bm_cfg_packet",
+      "bytes": 3345,
+      "sha256": "83cc1c863a22c7f33660959f113cc12834c31434918c6670e8b15fe21458c8ac",
+      "git_blob": "6b4ed2ef1f43a79c61cbfe1c815e6064f831978f"
+    },
+    {
+      "name": "bms_bm_cfg_publish",
+      "bytes": 755,
+      "sha256": "c24436a23f4382569ae7f0cbc3d936cb2fddfef1beddb31bfeb52a77ed945eb6",
+      "git_blob": "5c050bf1740898c10b3632d011b0cb1e6623c598"
+    },
+    {
+      "name": "bms_bm_cfg_commit",
+      "bytes": 1250,
+      "sha256": "17d8c9d21fa1d7f738edf9b44a5dd406825917050b2198b3386b6a02edc518c0",
+      "git_blob": "100cedd06cd8eafd675c1458b0aeef5c78b5bf87"
+    },
+    {
+      "name": "bms_bm_cfg_internal",
+      "bytes": 713,
+      "sha256": "89239cc217279e95267cd2fd1b28dc52b3e0f3cde0f80a893e9520a0f108936a",
+      "git_blob": "baef6d916648f2a5900aeb98858ea2adcedc44ff"
+    },
+    {
+      "name": "bms_bm_cfg_nomem",
+      "bytes": 680,
+      "sha256": "76ad79e2baac74df8078297d33a0b470d577a693f42291d17938b2cf1b08ad89",
+      "git_blob": "5d4daede87ddc681e3925dff11ca1851a002e1ca"
+    },
+    {
+      "name": "bms_bm_cfg_overflow",
+      "bytes": 713,
+      "sha256": "76d980484e0839594b33c9c90d493fb9078c01d5e6b354404ef59649e56e46f2",
+      "git_blob": "8d7d568354a01c9183ead8f0ab94c42507d2a769"
+    },
+    {
+      "name": "bms_bm_growth_select",
+      "bytes": 649,
+      "sha256": "7dca8b678c31d7a20784bc028782659fa22047a71611e03d19dee1fd9967af3d",
+      "git_blob": "444b985d390d38aadaf2f3fc9e6c75adf6b71b0e"
+    },
+    {
+      "name": "bms_bm_mlock_refused",
+      "bytes": 555,
+      "sha256": "fe0e12f854f4b3581958b3d004d536ec0c7122ce8a5e31a0a592e2cdd66d62c9",
+      "git_blob": "3d284960747153e0f5112d6c75a37029e3b81eaa"
+    },
+    {
+      "name": "bms_span_valid",
+      "bytes": 1169,
+      "sha256": "cee1f79d1c8e9bbfe7ec2a240544dbff4e3d9db5d09c459bbdd706e73aad59fb",
+      "git_blob": "79f53603f90eeb7c7a87b45abfa68de018f4c681"
+    },
+    {
+      "name": "vma_finish",
+      "bytes": 5946,
+      "sha256": "8f1f961ebd135af427965a542463af8225253bb4daf355641cef2936937bc35c",
+      "git_blob": "c7e517d58e2203d9c64ed9df5c9928eb9f191851"
+    },
+    {
+      "name": "vmb_prepare",
+      "bytes": 12580,
+      "sha256": "733a658ab48fe54551990d28a5e185abaf405b277190a8dd00d86fa473df0b8c",
+      "git_blob": "12100fe20a2388a7797ca1eb38de4de64ee00663"
+    },
+    {
+      "name": "vmb_finish",
+      "bytes": 4446,
+      "sha256": "52f8f9db220542f1bfe69881bc0f66c159126b37cb52af4ebbb44b1fb11fba2a",
+      "git_blob": "378633759135b4f163e6835337a4f629d633a1fc"
+    },
+    {
+      "name": "vma_frame_prepare",
+      "bytes": 3996,
+      "sha256": "0ae99a1c564b15f279f10b0a994937f73c0788223d270b6d4af6b95ab309cf73",
+      "git_blob": "8368a0124bf22c39903914b604625ef55eff53ef"
+    },
+    {
+      "name": "vma_account_live_valid",
+      "bytes": 4316,
+      "sha256": "e58126158b70e875ce87a041b0361111c4ce78fbb2a110e1c8322e69fab39d7e",
+      "git_blob": "ab86168098368c57251b01ddd325151071b755d4"
+    }
+  ],
+  "new_functions": [
+    {
+      "name": "vma_prepare",
+      "bytes": 5710,
+      "sha256": "da3c1785125b557bdc859d070b3f9dc737be65402347208c546a83ccc304aea8",
+      "git_blob": "eeff5ea488bc85dd904b160e3fdde09c56cb2330",
+      "text_frame_prediction": {
+        "unique_typed_names": 96,
+        "source_frame_prediction": 2136,
+        "blocks": 13
+      }
+    },
+    {
+      "name": "vma_prepare_before",
+      "bytes": 9370,
+      "sha256": "a188f49fa22881ab5f445acf02202d2c02f9d5a18d94936a120d5ff20b870372",
+      "git_blob": "e670fe25433b266a03889ba7b18b4825dd362d19",
+      "text_frame_prediction": {
+        "unique_typed_names": 115,
+        "source_frame_prediction": 2440,
+        "blocks": 19
+      }
+    },
+    {
+      "name": "vma_prepare_after",
+      "bytes": 4075,
+      "sha256": "2c8a2f646e5110071486320b9e2405a1f50a8f539b22286dc4d36764219fb1a6",
+      "git_blob": "af94b61b2f88aadc86ce94b35a3f5a134b5fa974",
+      "text_frame_prediction": {
+        "unique_typed_names": 47,
+        "source_frame_prediction": 1352,
+        "blocks": 3
+      }
+    }
+  ],
+  "dead_forward_parameters_removed": {
+    "after": [
+      {
+        "block": "proposal",
+        "name": "pv1",
+        "type": "u64",
+        "used_in_operation_condition_or_return": false
+      },
+      {
+        "block": "prepared",
+        "name": "ready_value",
+        "type": "u64",
+        "used_in_operation_condition_or_return": false
+      }
+    ],
+    "thin": [
+      {
+        "block": "capacity",
+        "name": "mv0",
+        "type": "u64",
+        "used_in_operation_condition_or_return": false
+      },
+      {
+        "block": "allocate",
+        "name": "mv1",
+        "type": "u64",
+        "used_in_operation_condition_or_return": false
+      },
+      {
+        "block": "release",
+        "name": "uv1",
+        "type": "u64",
+        "used_in_operation_condition_or_return": false
+      },
+      {
+        "block": "proposal",
+        "name": "pv1",
+        "type": "u64",
+        "used_in_operation_condition_or_return": false
+      }
+    ]
+  },
+  "common_error_tail_changes": [
+    {
+      "before": "block invalid(vma_invalid_context:mutbuf)\n  native_disk_init_anon_syscall__v166:u64 = const() {\"value\":18446744073709551594}\n  vma_invalid_at:u64 = const() {\"value\":1552}\n  vma_invalid_write:u64 = call(vma_invalid_context,vma_invalid_at,native_disk_init_anon_syscall__v166) {\"function\":\"ac_write\"}\n  vma_invalid_false:bool = const() {\"value\":false}\n  ret(vma_invalid_false)\n",
+      "after": "block invalid(vma_invalid_context:mutbuf)\n  native_disk_init_anon_syscall__v166:u64 = const() {\"value\":18446744073709551594}\n  jump return_value(vma_invalid_context,native_disk_init_anon_syscall__v166)\n"
+    },
+    {
+      "before": "block internal(vma_internal_context:mutbuf)\n  native_disk_init_anon_syscall__v167:u64 = const() {\"value\":18446744073709551611}\n  vma_internal_at:u64 = const() {\"value\":1552}\n  vma_internal_write:u64 = call(vma_internal_context,vma_internal_at,native_disk_init_anon_syscall__v167) {\"function\":\"ac_write\"}\n  vma_internal_false:bool = const() {\"value\":false}\n  ret(vma_internal_false)\n",
+      "after": "block internal(vma_internal_context:mutbuf)\n  native_disk_init_anon_syscall__v167:u64 = const() {\"value\":18446744073709551611}\n  jump return_value(vma_internal_context,native_disk_init_anon_syscall__v167)\n"
+    },
+    {
+      "before": "block unsupported(vma_unsupported_context:mutbuf)\n  native_disk_init_anon_syscall__v168:u64 = const() {\"value\":18446744073709551521}\n  vma_unsupported_at:u64 = const() {\"value\":1552}\n  vma_unsupported_write:u64 = call(vma_unsupported_context,vma_unsupported_at,native_disk_init_anon_syscall__v168) {\"function\":\"ac_write\"}\n  vma_unsupported_false:bool = const() {\"value\":false}\n  ret(vma_unsupported_false)\n",
+      "after": "block unsupported(vma_unsupported_context:mutbuf)\n  native_disk_init_anon_syscall__v168:u64 = const() {\"value\":18446744073709551521}\n  jump return_value(vma_unsupported_context,native_disk_init_anon_syscall__v168)\n"
+    },
+    {
+      "before": "block enosys(vma_enosys_context:mutbuf)\n  native_disk_init_anon_syscall__v169:u64 = const() {\"value\":18446744073709551578}\n  vma_enosys_at:u64 = const() {\"value\":1552}\n  vma_enosys_write:u64 = call(vma_enosys_context,vma_enosys_at,native_disk_init_anon_syscall__v169) {\"function\":\"ac_write\"}\n  vma_enosys_false:bool = const() {\"value\":false}\n  ret(vma_enosys_false)\n",
+      "after": "block enosys(vma_enosys_context:mutbuf)\n  native_disk_init_anon_syscall__v169:u64 = const() {\"value\":18446744073709551578}\n  jump return_value(vma_enosys_context,native_disk_init_anon_syscall__v169)\n"
+    },
+    {
+      "before": "block overflow(vma_overflow_context:mutbuf)\n  native_disk_init_anon_syscall__v170:u64 = const() {\"value\":18446744073709551541}\n  vma_overflow_at:u64 = const() {\"value\":1552}\n  vma_overflow_write:u64 = call(vma_overflow_context,vma_overflow_at,native_disk_init_anon_syscall__v170) {\"function\":\"ac_write\"}\n  vma_overflow_false:bool = const() {\"value\":false}\n  ret(vma_overflow_false)\n",
+      "after": "block overflow(vma_overflow_context:mutbuf)\n  native_disk_init_anon_syscall__v170:u64 = const() {\"value\":18446744073709551541}\n  jump return_value(vma_overflow_context,native_disk_init_anon_syscall__v170)\n"
+    }
+  ],
+  "metadata": {
+    "exports_prefix_identical": true,
+    "imports_and_CALLs": [
+      {
+        "name": "native_disk_init_combined_ownership",
+        "parameters": [
+          6,
+          6,
+          6
+        ],
+        "result": 1,
+        "effects": 10,
+        "calls": 2,
+        "old_calls": 2,
+        "new_calls": 2
+      },
+      {
+        "name": "native_disk_init_pmm_pages",
+        "parameters": [
+          6,
+          7,
+          7
+        ],
+        "result": 3,
+        "effects": 14,
+        "calls": 1,
+        "old_calls": 1,
+        "new_calls": 1
+      },
+      {
+        "name": "native_disk_init_anon_map",
+        "parameters": [
+          6,
+          7,
+          7
+        ],
+        "result": 3,
+        "effects": 14,
+        "calls": 2,
+        "old_calls": 2,
+        "new_calls": 2
+      },
+      {
+        "name": "native_disk_init_anon_shadow",
+        "parameters": [
+          6,
+          7,
+          7
+        ],
+        "result": 3,
+        "effects": 14,
+        "calls": 2,
+        "old_calls": 2,
+        "new_calls": 2
+      },
+      {
+        "name": "native_disk_init_brk_init",
+        "parameters": [
+          6,
+          7,
+          1
+        ],
+        "result": 1,
+        "effects": 14,
+        "calls": 1,
+        "old_calls": 1,
+        "new_calls": 1
+      },
+      {
+        "name": "native_disk_init_brk_plan",
+        "parameters": [
+          6,
+          7,
+          1
+        ],
+        "result": 1,
+        "effects": 14,
+        "calls": 1,
+        "old_calls": 1,
+        "new_calls": 1
+      },
+      {
+        "name": "native_disk_init_brk_finish",
+        "parameters": [
+          7,
+          6,
+          1
+        ],
+        "result": 1,
+        "effects": 14,
+        "calls": 2,
+        "old_calls": 2,
+        "new_calls": 2
+      },
+      {
+        "name": "native_disk_init_brk_shadow",
+        "parameters": [
+          6,
+          7,
+          7
+        ],
+        "result": 1,
+        "effects": 14,
+        "calls": 2,
+        "old_calls": 2,
+        "new_calls": 2
+      },
+      {
+        "name": "native_disk_init_anon_publish",
+        "parameters": [
+          6,
+          7,
+          6
+        ],
+        "result": 1,
+        "effects": 30,
+        "calls": 4,
+        "old_calls": 4,
+        "new_calls": 4
+      },
+      {
+        "name": "native_disk_init_anon_zero",
+        "parameters": [
+          6,
+          6,
+          6
+        ],
+        "result": 1,
+        "effects": 30,
+        "calls": 1,
+        "old_calls": 1,
+        "new_calls": 1
+      },
+      {
+        "name": "native_vfs_frame_bridge",
+        "parameters": [
+          7,
+          7,
+          7
+        ],
+        "result": 3,
+        "effects": 14,
+        "calls": 1,
+        "old_calls": 1,
+        "new_calls": 1
+      },
+      {
+        "name": "native_disk_init_vm_account_stage",
+        "parameters": [
+          7,
+          1
+        ],
+        "result": 3,
+        "effects": 14,
+        "calls": 2,
+        "old_calls": 2,
+        "new_calls": 2
+      },
+      {
+        "name": "native_disk_init_vm_account_commit",
+        "parameters": [
+          7
+        ],
+        "result": 3,
+        "effects": 14,
+        "calls": 3,
+        "old_calls": 3,
+        "new_calls": 3
+      }
+    ],
+    "all_external_calls": 24,
+    "expected_metadata": {
+      "bytes": 6432,
+      "sha256": "145eef5beec1c8a7ddf2851d63deec2fad431f6b2678665cb76f64e33c0e0671",
+      "git_blob": "8c89a268759e52ad25cfacea438be842127046be"
+    },
+    "expected_metadata_hex": {
+      "bytes": 12865,
+      "sha256": "155b89903da6fc9191f1138afc2ec180e4c01a46e5bf7b242a34e492c287822c",
+      "git_blob": "3969de7fbacd0437114896ea4dd7dba9a02f15fe"
+    },
+    "actual_object": null
+  },
+  "phase_preservation": {
+    "before": "All policy..before operations retained; five error tails share the identical return_value store/false path. Success caches admission result into1552 before return.",
+    "thin": "Immediately rereads saved result1552 and unchanged admission472/464; retains original ac_count/allocate/release at this frame, including mprotect0/-ENOMEM check.",
+    "after": "Six-word context/count/first/free/operation signature. Original syscall value already cached1552; successful final phase stores free1560, failures overwrite1552.",
+    "context_exclusive": true,
+    "original_byte_writes_outside_private_handoff_reordered": false,
+    "original_borrow_end_pairs_stay_in_same_helper": true
+  },
+  "stack_prediction": {
+    "original_prepare_own": 4584,
+    "thin_own": 2136,
+    "before_own": 2440,
+    "after_own": 1352,
+    "prelude_with_new_call": 4584,
+    "postlude_with_new_call": 3496,
+    "known_original_frame_pmm_incoming": 22448,
+    "new_known_frame_pmm_incoming": 20000,
+    "new_known_required": 64096,
+    "boot_budget": 65536,
+    "remaining_boot_bytes": 1440,
+    "complete_bound": false,
+    "all13root_actual": null
+  },
+  "scope": {
+    "HIA_AST": 0,
+    "HIA_execution": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "Analyzer_calls": 0,
+    "native_calls": 0,
+    "ref_updates": 0
+  }
+}

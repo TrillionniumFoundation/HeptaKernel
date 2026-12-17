@@ -1,0 +1,617 @@
+#!/usr/bin/env python3
+"""Independent mapping-set reference. SOURCE_ONLY; no HIA/native execution.
+Recomputes category cardinalities from every mapping, never target deltas.
+Outer v2 is retained; the accounting extension is HKMMAC03/version3.
+"""
+import hashlib
+import json
+import struct
+import sys
+from pathlib import Path
+TARGET_SOURCE_BINDING = None
+ACTUAL_OBSERVATION_BINDING = None
+PAGE = 4096
+SLOTS = 64
+MAX = (1 << 64) - 1
+HEAP, HEAP_END = 0x40008000, 0x40048000
+ANON, ANON_END = 0x40200000, 0x40240000
+SIZE = 40960
+MAGIC = b"HKMMAC03"
+FIXED = ((0x40000000,"code",5),(0x40002000,"stack",259),
+         (0x40004000,"data0",3),(0x40005000,"data1",3),
+         (0x40006000,"data2",3),(0x40007000,"data3",3),
+         (0x600000,"copy0",3),(0x601000,"copy1",3))
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def integer(value):
+    if type(value) is int:
+        return value
+    need(type(value) is str, "integer text")
+    n = int(value, 16 if value.startswith("0x") else 10)
+    need(value in (str(n),hex(n)), "canonical integer text")
+    return n
+
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+
+def classify(flags):
+    need(type(flags) is int and 0 <= flags <= MAX, "u64 flags")
+    if flags & (4|2|256) == 4:
+        return "exec"
+    if flags & 256 == 256:
+        return "stack"
+    if flags & (2|8|256) == 2:
+        return "data"
+    return "none"
+
+def fixed():
+    return {a:(role,flags) for a,role,flags in FIXED}
+
+def project(pages):
+    sets = {k:set() for k in ("total","exec","stack","data","none")}
+    for address,(role,flags) in pages.items():
+        need(type(address) is int and address % PAGE == 0, "page address")
+        sets["total"].add(address)
+        sets[classify(flags)].add(address)
+    need(sum(len(sets[k]) for k in ("exec","stack","data","none")) == len(sets["total"]),
+         "disjoint classification partition")
+    return tuple(len(sets[k]) for k in ("total","exec","stack","data"))
+
+def rows(pages):
+    return [[hex(a),role,flags] for a,(role,flags) in sorted(pages.items())]
+
+def from_rows(items):
+    need(type(items) is list and len(items) <= 136, "bounded page rows")
+    result = {}
+    for address,role,flags in items:
+        address = integer(address)
+        need(address not in result, "unique page")
+        result[address] = (role,flags)
+    return result
+
+def equivalent(a,b):
+    def normalized(pages):
+        return {p:(r,3 if r=="anon" and f==2 else f) for p,(r,f) in pages.items()}
+    return normalized(a) == normalized(b)
+
+def valid_pages(pages,initialized):
+    if not initialized:
+        need(not pages, "fresh set empty")
+        return
+    base = fixed()
+    need(all(pages.get(p)==v for p,v in base.items()), "all eight fixed pages")
+    for p,(r,f) in pages.items():
+        if p in base:
+            continue
+        if r == "heap":
+            need(HEAP <= p < HEAP_END and f==3, "bounded RW heap")
+        else:
+            need(r=="anon" and ANON <= p < ANON_END and f in (0,1,2,3), "bounded anon")
+    need(len(pages)<=136,"membership bound")
+
+def official(pages,epoch,initialized=True):
+    if not initialized:
+        need(not pages and epoch==0,"fresh accounting")
+        return bytes(64)
+    need(1 <= epoch <= MAX,"mapping epoch")
+    return struct.pack("<4Q",*project(pages))+MAGIC+struct.pack("<3Q",epoch,0,3)
+
+def word(raw,offset):
+    need(0 <= offset <= len(raw)-8,"complete captured word")
+    return int.from_bytes(raw[offset:offset+8],"little")
+
+def permit_commit(official64,staged64,old32,new32,global_epoch):
+    """Public guarded-copy specification of revision377169, not a bypass.
+    A repeated consumed stage or an unpublished stage is refused before writes.
+    """
+    need(len(official64)==64 and len(staged64)==64 and len(old32)==len(new32)==32,
+         "exact component records")
+    source,target,ready,kind = struct.unpack("<4Q",staged64[32:])
+    if ready!=1 or source==MAX or target!=source+1 or global_epoch!=target or kind>2:
+        return False
+    if kind==0:
+        if source!=0 or official64!=bytes(64):
+            return False
+    elif not (source>0 and official64[32:40]==MAGIC
+              and word(official64,40)==source and word(official64,48)==0
+              and word(official64,56)==3 and official64[:32]==old32):
+        return False
+    return staged64[:32]==new32
+
+def captured_pages(context,initialized,kind=None):
+    """Only decode raw data. This does not authenticate physical pages/locks.
+    Membership is a nonzero book slot, including NONE. PTE write is classification.
+    """
+    need(type(context) is bytes and len(context)==SIZE,"whole captured context")
+    need(kind is None or kind in (0,1,2),"projection selection")
+    if not initialized and kind is None:
+        return {}
+    result = fixed()
+    active = word(context,280)
+    need(active in (0,1),"active anonymous table")
+    if kind is None:
+        anon_book,heap_book,table_index = 8192,8736,active
+    elif kind==1:
+        anon_book,heap_book,table_index = 16384,16928,1-active
+    elif kind==2:
+        # Heap scratch must not supply anonymous ownership or permission state.
+        anon_book,heap_book,table_index = 8192,16928,active
+    else:
+        anon_book,heap_book,table_index = 16384,16928,active
+    table = (32768,36864)[table_index]
+    for n in range(64):
+        if word(context,anon_book+32+8*n):
+            pte = word(context,table+8*n)
+            pair = pte & 3
+            need(pair in (0,1,3) and pte & (1<<63),"original NX NONE/RO/RW")
+            result[ANON+PAGE*n] = ("anon",pair)
+        if word(context,heap_book+32+8*n):
+            result[HEAP+PAGE*n] = ("heap",3)
+    if kind==0:
+        need(len(result)==8,"initial dynamic books empty")
+    valid_pages(result,True)
+    return result
+
+class SetModel:
+    def __init__(self,initial):
+        need(type(initial) is dict,"initial fixture")
+        self.initialized = initial.get("kind","fresh")=="seeded"
+        need(initial.get("kind","fresh") in ("fresh","seeded"),"initial kind")
+        self.pages = fixed() if self.initialized else {}
+        self.epoch = integer(initial.get("epoch","1" if self.initialized else "0"))
+        self.brk = initial.get("heap_bytes",0)
+        need(type(self.brk) is int and 0<=self.brk<=64*PAGE,"heap fixture")
+        need(self.initialized or (self.epoch==0 and self.brk==0 and not initial.get("anon")),
+             "fresh fixture")
+        if self.initialized:
+            for n in range((self.brk+PAGE-1)//PAGE):
+                self.pages[HEAP+PAGE*n] = ("heap",3)
+            seen=set()
+            for n,prot in initial.get("anon",[]):
+                need(type(n) is int and 0<=n<64 and n not in seen and prot in (0,1,2,3),
+                     "unique permitted anonymous fixture")
+                seen.add(n)
+                self.pages[ANON+PAGE*n] = ("anon",prot)
+        valid_pages(self.pages,self.initialized)
+        self.official = official(self.pages,self.epoch,self.initialized)
+        self.global_epoch = self.epoch
+        self.staged = bytes(64)
+        self.old_projection = bytes(32)
+        self.new_projection = bytes(32)
+        self.stage_pages = None
+        fault=initial.get("official_fault")
+        if fault:
+            need(set(fault)=={"word","value"} and type(fault["word"]) is int
+                 and 0<=fault["word"]<8,"malformed official fixture")
+            data=bytearray(self.official)
+            n=integer(fault["value"])
+            need(0<=n<=MAX,"fault value")
+            data[8*fault["word"]:8*fault["word"]+8]=n.to_bytes(8,"little")
+            self.official=bytes(data)
+
+    def snapshot(self):
+        return {"counts":list(project(self.pages)),"epoch":str(self.epoch),"brk_offset":self.brk,
+                "initialized":self.initialized,"official64_hex":self.official.hex(),
+                "members":rows(self.pages),"global_epoch":str(self.global_epoch)}
+
+    def commit(self):
+        before=self.official
+        allowed=permit_commit(self.official,self.staged,self.old_projection,
+                              self.new_projection,self.global_epoch)
+        if not allowed:
+            need(self.official==before,"refusal writes no official byte")
+            return 2
+        target=word(self.staged,40)
+        self.official=self.staged[:32]+MAGIC+struct.pack("<3Q",target,0,3)
+        self.staged=self.staged[:48]+bytes(8)+self.staged[56:]
+        return 0
+
+    def plan(self,action):
+        op=action["op"]
+        if op=="seed":
+            if self.initialized:
+                return {"route":"already_initialized","result":-16}
+            return {"route":"mapping","kind":0,"pages":fixed(),"brk":0,"result":0}
+        need(self.initialized,"non-seed operation requires initialized state")
+        if op=="brk":
+            requested=integer(action["requested"])
+            current=HEAP+self.brk
+            if requested==0:
+                return {"route":"query","result":current}
+            if requested<HEAP or requested>HEAP_END:
+                return {"route":"policy_refusal","result":current}
+            offset=requested-HEAP
+            if offset==self.brk:
+                return {"route":"no_change","result":current}
+            wanted={HEAP+PAGE*n for n in range((offset+PAGE-1)//PAGE)}
+            old={p for p,(r,f) in self.pages.items() if r=="heap"}
+            if wanted==old:
+                return {"route":"byte_only","result":requested,"brk":offset}
+            proposed={p:v for p,v in self.pages.items() if v[0]!="heap"}
+            proposed.update({p:("heap",3) for p in wanted})
+            return {"route":"mapping","kind":2,"pages":proposed,"brk":offset,"result":requested}
+        if op=="mmap":
+            length=action["length"]
+            need(type(length) is int and length>=0,"mmap length")
+            if any(action.get(k,v)!=v for k,v in (("hint",0),("prot",3),("flags",34),("offset",0))):
+                return {"route":"unsupported_policy","result":-95}
+            if length==0:
+                return {"route":"empty_mmap","result":-22}
+            count=(length+PAGE-1)//PAGE
+            first=None
+            if count<=64:
+                for start in range(65-count):
+                    if all(ANON+PAGE*n not in self.pages for n in range(start,start+count)):
+                        first=start
+                        break
+            if first is None:
+                return {"route":"capacity_refusal","result":-12}
+            proposed=dict(self.pages)
+            for n in range(first,first+count):
+                proposed[ANON+PAGE*n]=("anon",3)
+            return {"route":"mapping","kind":1,"pages":proposed,"brk":self.brk,
+                    "result":ANON+PAGE*first}
+        need(op in ("mprotect","munmap"),"supported mapping operation")
+        address,length=integer(action["address"]),action["length"]
+        need(type(length) is int and length>=0,"range length")
+        if op=="mprotect" and action["prot"] not in (0,1,2,3):
+            return {"route":"unsupported_policy","result":-95}
+        if address%PAGE:
+            return {"route":"unaligned_refusal","result":-22}
+        if length==0:
+            return {"route":"empty","result":0}
+        count=(length+PAGE-1)//PAGE
+        if not (ANON<=address<ANON_END and count<=64 and address+count*PAGE<=ANON_END):
+            return {"route":"outside_dynamic_window","result":-22}
+        proposed=dict(self.pages)
+        affected=[]
+        for n in range(count):
+            address_n=address+PAGE*n
+            if op=="mprotect":
+                if address_n not in self.pages:
+                    break
+                need(self.pages[address_n][0]=="anon","protect domain")
+                affected.append(address_n)
+                proposed[address_n]=("anon",action["prot"])
+            elif address_n in self.pages:
+                need(self.pages[address_n][0]=="anon","unmap domain")
+                affected.append(address_n)
+                del proposed[address_n]
+        if not affected:
+            return {"route":"zero_mapped_prefix" if op=="mprotect" else "empty_unmap",
+                    "result":-12 if op=="mprotect" else 0}
+        result=-12 if op=="mprotect" and len(affected)<count else 0
+        return {"route":"mapping","kind":1,"pages":proposed,"brk":self.brk,"result":result}
+
+    def step(self,action):
+        need(type(action) is dict and type(action.get("op")) is str,"transaction")
+        before=self.snapshot()
+        row={"operation":dict(action),"before":before,"stage":False,"stage_success":False,
+             "publish":False,"publish_success":False,"commit":False,"commit_status":None,
+             "kind":None,"candidate_counts":None,"candidate_members":None,
+             "staged64_after_stage_hex":None,"old32_hex":None,"new32_hex":None,
+             "official_after_stage_hex":None,"official_before_commit_hex":None}
+        if action["op"]=="commit":
+            need(set(action)=={"op"},"direct component commit")
+            row.update(commit=True,commit_status=self.commit(),route="commit_refused",
+                       result=2,result_kind="component_status",
+                       official_before_commit_hex=before["official64_hex"])
+            # Accepted traces do not commit an unrecognized unpublished set.
+            need(row["commit_status"]==2,"direct negative commit fixture must refuse")
+        else:
+            failure=action.get("failure")
+            need(failure in (None,"allocation","zero","ownership","shadow","account_stage","publisher"),
+                 "failure injection boundary")
+            p=self.plan(action)
+            row.update(route=p["route"],result=p["result"],result_kind="linux_result")
+            if p["route"]=="byte_only":
+                need(failure is None,"byte-only has no provider")
+                self.brk=p["brk"]
+            elif p["route"]!="mapping":
+                need(failure is None,"skipped route has no provider")
+            elif self.initialized and self.epoch==MAX:
+                row.update(route="epoch_exhausted",
+                           result=HEAP+self.brk if action["op"]=="brk" else -75)
+            elif failure in ("allocation","zero","ownership","shadow"):
+                row.update(route="pre_stage_"+failure,
+                           result=HEAP+self.brk if action["op"]=="brk"
+                           else (-12 if failure=="allocation" else -5))
+            else:
+                # Stage writes ready0 first and may change shadow on refusal.
+                self.staged=self.staged[:48]+bytes(8)+self.staged[56:]
+                row.update(stage=True,kind=p["kind"],official_after_stage_hex=self.official.hex())
+                consistent=self.official==official(self.pages,self.epoch,self.initialized)
+                if failure=="account_stage" or not consistent:
+                    row.update(route="stage_refused",
+                               result=HEAP+self.brk if action["op"]=="brk" else -5)
+                else:
+                    proposed=p["pages"]
+                    valid_pages(proposed,True)
+                    target=1 if p["kind"]==0 else self.epoch+1
+                    self.old_projection=struct.pack("<4Q",*project(self.pages))
+                    self.new_projection=struct.pack("<4Q",*project(proposed))
+                    self.staged=self.new_projection+struct.pack("<4Q",self.epoch,target,1,p["kind"])
+                    self.stage_pages=dict(proposed)
+                    row.update(stage_success=True,candidate_counts=list(project(proposed)),
+                               candidate_members=rows(proposed),staged64_after_stage_hex=self.staged.hex(),
+                               old32_hex=self.old_projection.hex(),new32_hex=self.new_projection.hex())
+                    if action.get("stop_after_stage",False):
+                        need(failure is None,"standalone successful stage only")
+                        row.update(route="stage_only",result=None,result_kind="incomplete_component_sequence")
+                    else:
+                        row["publish"]=True
+                        if failure=="publisher":
+                            row.update(route="publisher_refused",
+                                       result=HEAP+self.brk if action["op"]=="brk" else -5)
+                        else:
+                            # Logical original coordinator publication/metadata
+                            # event; this model does not execute physical writes.
+                            self.global_epoch=target
+                            row.update(publish_success=True,commit=True,
+                                       official_before_commit_hex=self.official.hex())
+                            status=self.commit()
+                            row["commit_status"]=status
+                            need(status==0,"admitted successful original commit")
+                            self.pages=dict(proposed)
+                            self.epoch=target
+                            self.brk=p["brk"]
+                            self.initialized=True
+                            need(self.official==official(self.pages,self.epoch),"whole-set commit result")
+                            row["route"]="committed_prefix_error" if p["result"]==-12 else "committed"
+        valid_pages(self.pages,self.initialized)
+        row["after"]=self.snapshot()
+        row["official64_unchanged"]=self.official.hex()==before["official64_hex"]
+        row["official32_unchanged"]=self.official.hex()[:64]==before["official64_hex"][:64]
+        return row
+
+def expect(row,literal):
+    actual={"counts":row["after"]["counts"],"epoch":row["after"]["epoch"],
+            "brk_offset":row["after"]["brk_offset"],"route":row["route"],
+            "result":row["result"],"stage":row["stage"],"publish":row["publish"],
+            "commit":row["commit"],"commit_status":row["commit_status"],
+            "candidate_counts":row["candidate_counts"],
+            "official64_unchanged":row["official64_unchanged"],
+            "official32_unchanged":row["official32_unchanged"]}
+    need(type(literal) is dict and literal and set(literal)<=set(actual),"expectation keys")
+    for key,value in literal.items():
+        need(actual[key]==value,"independent literal expectation: "+key)
+
+def scenario_rows(scenario):
+    need(set(scenario)=={"name","purpose","initial","steps"},"scenario schema")
+    need(type(scenario["steps"]) is list and 0<len(scenario["steps"])<=128,"finite history")
+    model=SetModel(scenario["initial"])
+    result=[]
+    for index,step in enumerate(scenario["steps"]):
+        need(set(step)=={"action","expected"},"step schema")
+        row=model.step(step["action"])
+        row["step"]=index
+        expect(row,step["expected"])
+        result.append(row)
+    return result
+
+def whole_context(text):
+    need(type(text) is str and len(text)==2*SIZE
+         and all(c in "0123456789abcdef" for c in text),"complete canonical context")
+    return bytes.fromhex(text)
+
+def compare_step(actual,expected):
+    keys={"operation","result","stage","stage_success","publish","publish_success",
+          "commit","commit_status","context_before_hex","context_after_stage_hex",
+          "context_before_account_commit_hex","context_after_hex"}
+    need(type(actual) is dict and set(actual)==keys,"exact observation fields")
+    for key in ("operation","result","stage","stage_success","publish","publish_success",
+                "commit","commit_status"):
+        need(actual[key]==expected[key],"captured event/result: "+key)
+    before=whole_context(actual["context_before_hex"])
+    after=whole_context(actual["context_after_hex"])
+    for label,context,state in (("before",before,expected["before"]),
+                                ("after",after,expected["after"])):
+        need(context[1280:1344].hex()==state["official64_hex"],"complete official64 "+label)
+        need(word(context,360)==integer(state["global_epoch"]),"global epoch "+label)
+        captured=captured_pages(context,state["initialized"])
+        need(equivalent(captured,from_rows(state["members"])),"entire page set "+label)
+        need(list(project(captured))==state["counts"],"set-derived category counts "+label)
+    if expected["stage"]:
+        staged=whole_context(actual["context_after_stage_hex"])
+        need(staged[1280:1344]==before[1280:1344],"stage preserves official64")
+        if expected["stage_success"]:
+            need(staged[1344:1408].hex()==expected["staged64_after_stage_hex"],"whole staged64")
+            need(staged[1488:1520].hex()==expected["old32_hex"],"old projection bytes")
+            need(staged[1520:1552].hex()==expected["new32_hex"],"new projection bytes")
+            pages=captured_pages(staged,expected["before"]["initialized"],expected["kind"])
+            need(equivalent(pages,from_rows(expected["candidate_members"])),"candidate page set")
+            need(list(project(pages))==expected["candidate_counts"],"candidate set cardinalities")
+        else:
+            need(word(staged,1392)==0,"valid-shape stage refusal leaves ready cleared")
+    else:
+        need(actual["context_after_stage_hex"] is None,"no invented stage capture")
+    if expected["commit"]:
+        precommit=whole_context(actual["context_before_account_commit_hex"])
+        need(precommit[1280:1344].hex()==expected["official_before_commit_hex"],
+             "official64 immediately before component commit")
+        need(permit_commit(precommit[1280:1344],precommit[1344:1408],
+                           precommit[1488:1520],precommit[1520:1552],word(precommit,360))
+             ==(expected["commit_status"]==0),"public commit gate")
+        if expected["commit_status"]==2:
+            need(after==precommit,"refused commit performs zero context writes")
+        else:
+            need(word(after,1392)==0,"commit consumes ready")
+    else:
+        need(actual["context_before_account_commit_hex"] is None,"no invented commit capture")
+
+def commit_control(control):
+    """Finite byte-level admission fixtures, independent of actual execution."""
+    allowed={"name","initial","global_epoch","source","target","ready","kind",
+             "official_words","old_words","staged_words","new_words","expected_status"}
+    need(set(control)==allowed,"commit control schema")
+    initialized=control["initial"]=="live"
+    need(control["initial"] in ("live","fresh"),"commit fixture kind")
+    prior=fixed() if initialized else {}
+    official_raw=bytearray(official(prior,1 if initialized else 0,initialized))
+    proposed=fixed()
+    proposed[ANON]=("anon",3)
+    old_raw=bytearray(struct.pack("<4Q",*project(prior)))
+    new_raw=bytearray(struct.pack("<4Q",*project(proposed)))
+    staged_raw=bytearray(new_raw+struct.pack("<4Q",integer(control["source"]),
+                                            integer(control["target"]),
+                                            integer(control["ready"]),integer(control["kind"])))
+    for name,buffer,limit in (("official_words",official_raw,8),("old_words",old_raw,4),
+                              ("staged_words",staged_raw,8),("new_words",new_raw,4)):
+        for index,value in control[name]:
+            need(type(index) is int and 0<=index<limit,"control word")
+            n=integer(value)
+            need(0<=n<=MAX,"control u64")
+            buffer[index*8:index*8+8]=n.to_bytes(8,"little")
+    admitted=permit_commit(bytes(official_raw),bytes(staged_raw),bytes(old_raw),
+                            bytes(new_raw),integer(control["global_epoch"]))
+    status=0 if admitted else 2
+    need(status==control["expected_status"],"independent commit guard literal")
+    return {"name":control["name"],"status":status,"official_before_hex":official_raw.hex(),
+            "official_after_hex":(bytes(staged_raw[:32])+MAGIC+
+                                  struct.pack("<3Q",word(staged_raw,40),0,3)).hex()
+            if admitted else official_raw.hex(),
+            "staged64_hex":staged_raw.hex(),"old32_hex":old_raw.hex(),"new32_hex":new_raw.hex()}
+
+def read_data(path):
+    need(not path.is_symlink() and path.is_file(),"ordinary saved data")
+    with path.open("rb") as stream:
+        raw=stream.read(64*1024*1024+1)
+    need(len(raw)<=64*1024*1024,"original saved-data bound")
+    return raw
+
+def compare_commit_control(data,want,control):
+    need(set(data)=={"name","status","context_before_hex","context_after_hex"},"guard capture")
+    need(data["name"]==want["name"] and data["status"]==want["status"],"guard identity/status")
+    before,after=whole_context(data["context_before_hex"]),whole_context(data["context_after_hex"])
+    need(before[1280:1344].hex()==want["official_before_hex"] and before[1344:1408].hex()==want["staged64_hex"] and before[1488:1520].hex()==want["old32_hex"] and before[1520:1552].hex()==want["new32_hex"] and word(before,360)==integer(control["global_epoch"]),"all guard inputs")
+    need(after[1280:1344].hex()==want["official_after_hex"],"whole official output")
+    if want["status"]==2:
+        need(after==before,"refused commit performs zero context writes")
+    else:
+        expected=bytearray(before)
+        expected[1280:1344]=bytes.fromhex(want["official_after_hex"])
+        expected[1392:1400]=bytes(8)
+        need(after==bytes(expected),"only official64 and ready change")
+
+def projection_control(spec):
+    """Isolated ordinary helper fixture; poison scratch is not a live MM claim."""
+    need(set(spec)=={"name","kind","active","live_anon","staged_anon","live_heap",
+                    "staged_heap","active_permissions","inactive_permissions","expected_counts"},
+         "projection control schema")
+    kind,active=spec["kind"],spec["active"]
+    need(kind in (0,1,2) and active in (0,1),"projection mode")
+    def members(anon,heap):
+        out=fixed()
+        seen=set()
+        for n,prot in anon:
+            need(type(n) is int and 0<=n<64 and n not in seen and prot in (0,1,2,3),
+                 "component anon slot")
+            seen.add(n)
+            out[ANON+n*PAGE]=("anon",prot)
+        need(type(heap) is int and 0<=heap<=64,"component heap count")
+        for n in range(heap):
+            out[HEAP+n*PAGE]=("heap",3)
+        return out
+    prior=members(spec["live_anon"],spec["live_heap"]) if kind else {}
+    proposed=members(spec["staged_anon"] if kind==1 else spec["live_anon"],
+                     spec["staged_heap"]) if kind else fixed()
+    need(list(project(proposed))==spec["expected_counts"],"manual projection expectation")
+    context=bytearray(SIZE)
+    def put(offset,value):
+        context[offset:offset+8]=value.to_bytes(8,"little")
+    context[:8]=b"HKVMC002"
+    put(8,2); put(280,active); put(360,1 if kind else 0)
+    context[1280:1344]=official(prior,1 if kind else 0,bool(kind))
+    put(1392,7)
+    for base,items in ((8192,spec["live_anon"]),(16384,spec["staged_anon"])):
+        for n,prot in items:
+            put(base+32+8*n,0xc01000+n*PAGE)
+    for base,count in ((8736,spec["live_heap"]),(16928,spec["staged_heap"])):
+        for n in range(count):
+            put(base+32+8*n,0xd01000+n*PAGE)
+    for table_index,key in ((active,"active_permissions"),(1-active,"inactive_permissions")):
+        for n,prot in spec[key]:
+            need(type(n) is int and 0<=n<64 and prot in (0,1,2,3),"component PTE")
+            pair=0 if prot==0 else (3 if prot&2 else 1)
+            put((32768,36864)[table_index]+8*n,(1<<63)|(0xc01000+n*PAGE)|4|pair)
+    need(equivalent(captured_pages(bytes(context),bool(kind)),prior),"old set fixture")
+    need(equivalent(captured_pages(bytes(context),bool(kind),kind),proposed),"new set fixture")
+    source=1 if kind else 0
+    return {"name":spec["name"],"kind":kind,"context_before_hex":context.hex(),
+            "official64_hex":context[1280:1344].hex(),
+            "old32_hex":struct.pack("<4Q",*project(prior)).hex(),
+            "new32_hex":struct.pack("<4Q",*project(proposed)).hex(),
+            "staged64_hex":(struct.pack("<4Q",*project(proposed))+
+                             struct.pack("<4Q",source,source+1,1,kind)).hex()}
+
+def compare_projection_control(data,want):
+    need(set(data)=={"name","status","context_before_hex","context_after_hex"},"projection capture")
+    need(data["name"]==want["name"] and data["status"]==0,"projection identity/status")
+    need(data["context_before_hex"]==want["context_before_hex"],"exact component input")
+    before,after=whole_context(data["context_before_hex"]),whole_context(data["context_after_hex"])
+    need(after[1280:1344].hex()==want["official64_hex"],"stage preserves official")
+    need(after[1344:1408].hex()==want["staged64_hex"],"set-derived staged counters")
+    need(after[1488:1520].hex()==want["old32_hex"]
+         and after[1520:1552].hex()==want["new32_hex"],"set-derived projections")
+    need(after[:1344]==before[:1344] and after[1552:]==before[1552:],"stage write extent")
+
+def compare_shape_control(data,spec):
+    need(set(data)=={"name","op","view_bytes","status","context_before_hex","context_after_hex"},"shape capture")
+    need(data["name"]==spec["name"] and data["op"]==spec["op"] and data["view_bytes"]==spec["view_bytes"] and data["status"]==1,"shape arguments/status")
+    need(whole_context(data["context_before_hex"])==whole_context(data["context_after_hex"]),"shape refusal no writes")
+
+def main():
+    # Both literal gates precede argument parsing, fixture evaluation and reads.
+    need(TARGET_SOURCE_BINDING is not None,"HOLD: final target/coordinator source unbound")
+    need(ACTUAL_OBSERVATION_BINDING is not None,"HOLD: original observations unbound")
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
+         "isolated data reader")
+    need(len(sys.argv)==3,"fixture path and captured observation path")
+    fixture_path,actual_path=Path(sys.argv[1]),Path(sys.argv[2])
+    fixture_raw,actual_raw=read_data(fixture_path),read_data(actual_path)
+    need(identity(fixture_raw)==ACTUAL_OBSERVATION_BINDING["fixture"],"exact fixture")
+    need(identity(actual_raw)==ACTUAL_OBSERVATION_BINDING["observations"],"exact original trace")
+    fixture,actual=json.loads(fixture_raw),json.loads(actual_raw)
+    need(fixture["schema"]=="heptakernel.shared-vm-accounting-set-cases.v1","fixture schema")
+    need(actual["schema"]=="heptakernel.shared-vm-accounting-captured-transactions.v1","actual schema")
+    need(actual["target_sources"]==TARGET_SOURCE_BINDING,"original target provenance")
+    for control in fixture["classification_controls"]:
+        need(classify(integer(control["flags"]))==control["expected"],"classifier control")
+    need(0<len(fixture["scenarios"])<=64,"bounded scenario inventory")
+    need(len(actual["scenarios"])==len(fixture["scenarios"]),"complete scenarios")
+    checked=0
+    for case,observed in zip(fixture["scenarios"],actual["scenarios"]):
+        need(set(observed)=={"name","steps"} and observed["name"]==case["name"],"scenario order")
+        expected=scenario_rows(case)
+        need(len(observed["steps"])==len(expected),"complete transaction history")
+        for data,want in zip(observed["steps"],expected):
+            compare_step(data,want)
+            checked+=1
+    controls=[commit_control(c) for c in fixture["commit_guard_controls"]]
+    need(len(actual["commit_guard_controls"])==len(controls),"complete guard controls")
+    for data,want,spec in zip(actual["commit_guard_controls"],controls,fixture["commit_guard_controls"]):
+        compare_commit_control(data,want,spec)
+    projections=[projection_control(c) for c in fixture["projection_controls"]]
+    need(len(actual["projection_controls"])==len(projections),"complete projection controls")
+    for data,want in zip(actual["projection_controls"],projections):
+        compare_projection_control(data,want)
+    need(len(actual["shape_controls"])==len(fixture["shape_controls"]),"complete shape controls")
+    for data,spec in zip(actual["shape_controls"],fixture["shape_controls"]):
+        compare_shape_control(data,spec)
+    need(read_data(fixture_path)==fixture_raw and read_data(actual_path)==actual_raw,
+         "original input bytes unchanged")
+    print(json.dumps({"schema":"heptakernel.shared-vm-accounting-set-data-review.v1",
+                      "status":"CAPTURED_SET_TRANSACTION_DATA_REVIEW_PASS",
+                      "target_sources":TARGET_SOURCE_BINDING,"original_trace":identity(actual_raw),
+                      "original_fixture":identity(fixture_raw),"scenarios":len(fixture["scenarios"]),
+                      "steps":checked,"commit_controls":len(controls),"blocking_findings":[],
+                      "HIA_execution":0,"native_execution":0,"compiler_execution":0,
+                      "scope":"Finite captured ordinary data; no live CPU/lock/atomic/SMP qualification."},
+                     sort_keys=True))
+
+if __name__=="__main__":
+    main()

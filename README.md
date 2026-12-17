@@ -20,11 +20,13 @@ record the exact source boundaries. The original compiler, original pure object
 observers, per-call 120-second limit and 65,536-byte boot-stack limit are retained.
 Actual new objects and behavior results are pending.
 
-The current VM source has an unresolved stack finding: its known frame-to-anon
-chain predicts a 71,440-byte requirement. This is a source-derived lower bound,
-not a measured stack pass. Further outlining is in progress. The original
-five-root/98-object result does not qualify the new 13-root graph, and full
-Linux acceptance remains HOLD.
+Further same-object outlining reduces the known source-derived maximum from
+71,440 bytes in the first candidate, through 66,064 in the second, to 65,104
+in the current 124-function candidate. The boot limit remains 65,536 bytes.
+These are source estimates; the complete new 13-root machine-code analysis and
+three previously unmeasured provider subgraphs remain required. The original
+five-root/98-object result does not qualify the new graph. Full Linux acceptance
+remains HOLD. The follow-up compiler workflow selects only the changed VM source.
 
 HeptaKernel is a HIA implementation project targeting the complete Linux kernel
 interface and platform scope at the pinned Linux 7.3.4 baseline. The repository

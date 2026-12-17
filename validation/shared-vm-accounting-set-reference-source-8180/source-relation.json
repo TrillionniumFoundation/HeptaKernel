@@ -1,0 +1,113 @@
+{
+  "schema": "heptakernel.shared-vm-accounting-reference-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "source": {
+    "bytes": 32895,
+    "sha256": "d06d5897e393c76b86b1716547458bcc202fc2cc5643005af9c9a4d6dc5d5d46",
+    "git_blob": "cd12711a3be204537ceea6b4f3dbaf4d21369ca5"
+  },
+  "origin": "New ordinary mapping-set reference. Not derived from target incremental updates or an HIA/Machine evaluator.",
+  "Linux_inputs": [
+    {
+      "bytes": 27806,
+      "sha256": "3ec00c6d083d7968d23a5e7801953e161feb3d679c78f74598a7ce3b5c1bac8b",
+      "git_blob": "36973abaa015a8747001e7b55930f444019c4d3b"
+    },
+    {
+      "bytes": 51299,
+      "sha256": "8e51fb1c10fee6943c9edc26b72952137b4098b00cc050ea1e6ade6e27197feb",
+      "git_blob": "4bf26b0f1e6e36dc089cfa8abd90b015a943fd77"
+    }
+  ],
+  "assembly": {
+    "parts": [
+      {
+        "part": "f01",
+        "bytes": 3602,
+        "sha256": "dff077fe741ef3caa9b5d0b65a327fad30c13d3ccb1dc8dddacf2efda273f907",
+        "git_blob": "0253e66a1d63711dd8f32475e9e4cf57bf602624"
+      },
+      {
+        "part": "f02",
+        "bytes": 4908,
+        "sha256": "bd9b69ea99ce599a7e760d1c0afa6b506d19a9d28ea5ad2ae964fe6a051a7c4e",
+        "git_blob": "bd7d5d5e7068af9fcc5672bec5e3215fa236d217"
+      },
+      {
+        "part": "f03",
+        "bytes": 9120,
+        "sha256": "4d15ac7435b8a99bba31cd3301129faee4938448fad2c16ebc1805df3efd3dcd",
+        "git_blob": "98b7cb186c95d49e24cfab71ad4a90f852d5ff2e"
+      },
+      {
+        "part": "f04",
+        "bytes": 9589,
+        "sha256": "79b737f4a69c90b4a59896f5d7078d5ee9a20fcdf4d54329f117374bde4bc7c8",
+        "git_blob": "c414ea99976c957611f5973f78794879a74efad4"
+      }
+    ],
+    "joined_identity": {
+      "bytes": 27219,
+      "sha256": "d7c3e7c6464e68babb391d0534941ae1e6f406760184a5833d2c55fcb8c5a0ba",
+      "git_blob": "6e33bf776036120f66a09ad9678610c82d651fd5"
+    },
+    "joined_blob_created": false,
+    "patches": [
+      {
+        "before": "    controls=[commit_control(c) for c in fixture[\"commit_guard_controls\"]]\n    need(actual[\"commit_guard_controls\"]==controls,\"complete captured component guard results\")\n",
+        "after": "    controls=[commit_control(c) for c in fixture[\"commit_guard_controls\"]]\n    need(len(actual[\"commit_guard_controls\"])==len(controls),\"complete guard controls\")\n    for data,want,spec in zip(actual[\"commit_guard_controls\"],controls,fixture[\"commit_guard_controls\"]):\n        compare_commit_control(data,want,spec)\n    projections=[projection_control(c) for c in fixture[\"projection_controls\"]]\n    need(len(actual[\"projection_controls\"])==len(projections),\"complete projection controls\")\n    for data,want in zip(actual[\"projection_controls\"],projections):\n        compare_projection_control(data,want)\n    need(len(actual[\"shape_controls\"])==len(fixture[\"shape_controls\"]),\"complete shape controls\")\n    for data,spec in zip(actual[\"shape_controls\"],fixture[\"shape_controls\"]):\n        compare_shape_control(data,spec)\n"
+      },
+      {
+        "before": "def main():\n",
+        "after": "def compare_commit_control(data,want,control):\n    need(set(data)=={\"name\",\"status\",\"context_before_hex\",\"context_after_hex\"},\"guard capture\")\n    need(data[\"name\"]==want[\"name\"] and data[\"status\"]==want[\"status\"],\"guard identity/status\")\n    before,after=whole_context(data[\"context_before_hex\"]),whole_context(data[\"context_after_hex\"])\n    need(before[1280:1344].hex()==want[\"official_before_hex\"] and before[1344:1408].hex()==want[\"staged64_hex\"] and before[1488:1520].hex()==want[\"old32_hex\"] and before[1520:1552].hex()==want[\"new32_hex\"] and word(before,360)==integer(control[\"global_epoch\"]),\"all guard inputs\")\n    need(after[1280:1344].hex()==want[\"official_after_hex\"],\"whole official output\")\n    if want[\"status\"]==2:\n        need(after==before,\"refused commit performs zero context writes\")\n    else:\n        expected=bytearray(before)\n        expected[1280:1344]=bytes.fromhex(want[\"official_after_hex\"])\n        expected[1392:1400]=bytes(8)\n        need(after==bytes(expected),\"only official64 and ready change\")\n\ndef projection_control(spec):\n    \"\"\"Isolated ordinary helper fixture; poison scratch is not a live MM claim.\"\"\"\n    need(set(spec)=={\"name\",\"kind\",\"active\",\"live_anon\",\"staged_anon\",\"live_heap\",\n                    \"staged_heap\",\"active_permissions\",\"inactive_permissions\",\"expected_counts\"},\n         \"projection control schema\")\n    kind,active=spec[\"kind\"],spec[\"active\"]\n    need(kind in (0,1,2) and active in (0,1),\"projection mode\")\n    def members(anon,heap):\n        out=fixed()\n        seen=set()\n        for n,prot in anon:\n            need(type(n) is int and 0<=n<64 and n not in seen and prot in (0,1,2,3),\n                 \"component anon slot\")\n            seen.add(n)\n            out[ANON+n*PAGE]=(\"anon\",prot)\n        need(type(heap) is int and 0<=heap<=64,\"component heap count\")\n        for n in range(heap):\n            out[HEAP+n*PAGE]=(\"heap\",3)\n        return out\n    prior=members(spec[\"live_anon\"],spec[\"live_heap\"]) if kind else {}\n    proposed=members(spec[\"staged_anon\"] if kind==1 else spec[\"live_anon\"],\n                     spec[\"staged_heap\"]) if kind else fixed()\n    need(list(project(proposed))==spec[\"expected_counts\"],\"manual projection expectation\")\n    context=bytearray(SIZE)\n    def put(offset,value):\n        context[offset:offset+8]=value.to_bytes(8,\"little\")\n    context[:8]=b\"HKVMC002\"\n    put(8,2); put(280,active); put(360,1 if kind else 0)\n    context[1280:1344]=official(prior,1 if kind else 0,bool(kind))\n    put(1392,7)\n    for base,items in ((8192,spec[\"live_anon\"]),(16384,spec[\"staged_anon\"])):\n        for n,prot in items:\n            put(base+32+8*n,0xc01000+n*PAGE)\n    for base,count in ((8736,spec[\"live_heap\"]),(16928,spec[\"staged_heap\"])):\n        for n in range(count):\n            put(base+32+8*n,0xd01000+n*PAGE)\n    for table_index,key in ((active,\"active_permissions\"),(1-active,\"inactive_permissions\")):\n        for n,prot in spec[key]:\n            need(type(n) is int and 0<=n<64 and prot in (0,1,2,3),\"component PTE\")\n            pair=0 if prot==0 else (3 if prot&2 else 1)\n            put((32768,36864)[table_index]+8*n,(1<<63)|(0xc01000+n*PAGE)|4|pair)\n    need(equivalent(captured_pages(bytes(context),bool(kind)),prior),\"old set fixture\")\n    need(equivalent(captured_pages(bytes(context),bool(kind),kind),proposed),\"new set fixture\")\n    source=1 if kind else 0\n    return {\"name\":spec[\"name\"],\"kind\":kind,\"context_before_hex\":context.hex(),\n            \"official64_hex\":context[1280:1344].hex(),\n            \"old32_hex\":struct.pack(\"<4Q\",*project(prior)).hex(),\n            \"new32_hex\":struct.pack(\"<4Q\",*project(proposed)).hex(),\n            \"staged64_hex\":(struct.pack(\"<4Q\",*project(proposed))+\n                             struct.pack(\"<4Q\",source,source+1,1,kind)).hex()}\n\ndef compare_projection_control(data,want):\n    need(set(data)=={\"name\",\"status\",\"context_before_hex\",\"context_after_hex\"},\"projection capture\")\n    need(data[\"name\"]==want[\"name\"] and data[\"status\"]==0,\"projection identity/status\")\n    need(data[\"context_before_hex\"]==want[\"context_before_hex\"],\"exact component input\")\n    before,after=whole_context(data[\"context_before_hex\"]),whole_context(data[\"context_after_hex\"])\n    need(after[1280:1344].hex()==want[\"official64_hex\"],\"stage preserves official\")\n    need(after[1344:1408].hex()==want[\"staged64_hex\"],\"set-derived staged counters\")\n    need(after[1488:1520].hex()==want[\"old32_hex\"]\n         and after[1520:1552].hex()==want[\"new32_hex\"],\"set-derived projections\")\n    need(after[:1344]==before[:1344] and after[1552:]==before[1552:],\"stage write extent\")\n\ndef compare_shape_control(data,spec):\n    need(set(data)=={\"name\",\"op\",\"view_bytes\",\"status\",\"context_before_hex\",\"context_after_hex\"},\"shape capture\")\n    need(data[\"name\"]==spec[\"name\"] and data[\"op\"]==spec[\"op\"] and data[\"view_bytes\"]==spec[\"view_bytes\"] and data[\"status\"]==1,\"shape arguments/status\")\n    need(whole_context(data[\"context_before_hex\"])==whole_context(data[\"context_after_hex\"]),\"shape refusal no writes\")\n\ndef main():\n"
+      }
+    ],
+    "whole_reverse_equal": true
+  },
+  "fixtures": {
+    "whole": {
+      "bytes": 58226,
+      "sha256": "191624c9b997f6aff35d007d95726bd98548b3eeb2f56e37e9ebdad11ab36849",
+      "git_blob": "9dc74aa686ac46b540c942b86962bdc6fa8d59e7"
+    },
+    "scenario_parts": [
+      {
+        "bytes": 18019,
+        "sha256": "b802fab3c5f8f0329572ea6f91d6ebe78244bb4cf8ec4649029dac1941f5094d",
+        "git_blob": "bdea164f330edad4ea02c35a83f0c8f7a3c6abdc"
+      },
+      {
+        "bytes": 21945,
+        "sha256": "2e474243fc94dd1b5a6ece5ba1a46b62bef5191b55729067b04c146e52527087",
+        "git_blob": "2d5d114baf5d98778e7b8ffc831b1e20ecf97f75"
+      }
+    ],
+    "expectations_manually_stated": true,
+    "enumerator_or_model_run": false
+  },
+  "current_contract": {
+    "bytes": 11903,
+    "sha256": "7a3bf26feb104a4dccd7776dee7149fb95768cfa01a33b6268dd0f19413b2b03",
+    "git_blob": "8a82fe1699743b03af49dc085f33ddca88857b8b"
+  },
+  "historical_proposal": {
+    "bytes": 8571,
+    "sha256": "8d0d17ed2296b0c57bd325a9d56c17782413cd82da189f95197ada57203afc40",
+    "git_blob": "0e35fbf7e89d0b0e33095f980c5cff2c94e24f46"
+  },
+  "changes_to_protocol_proposal": [
+    "Original outer v2 retained.",
+    "Repeat copy proposal replaced by guarded status2/zero write.",
+    "Kind2 uses live anon book/active table.",
+    "ABI path confirmed by author as disk-init-vm-stat-account-linked-abi.json."
+  ],
+  "execution": {
+    "AST": 0,
+    "reference": 0,
+    "HIA": 0,
+    "native": 0,
+    "compiler": 0,
+    "CI": 0,
+    "refs": 0
+  }
+}

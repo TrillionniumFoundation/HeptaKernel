@@ -1,0 +1,265 @@
+{
+  "schema": "heptakernel.shared-vm-accounting-set-reference-contract.v1",
+  "status": "SOURCE_ONLY_TARGET_UNBOUND",
+  "target_source_binding": null,
+  "actual_observations": null,
+  "protocol_provenance": {
+    "kind": "author-coordination-message",
+    "author": "kernel_state_audit",
+    "frozen_target_source_available": false,
+    "supersedes_earlier_outer_HKVMC003_proposal": true
+  },
+  "scope": {
+    "single_MM": true,
+    "exclusive_caller": true,
+    "context_bytes": 40960,
+    "shadow_stack_profile": "explicitly disabled",
+    "live_CPU": false,
+    "physical_publication": false,
+    "lock_or_atomic_authority": false,
+    "reference_uses_original_Machine": false,
+    "reference_executes_HIA": false
+  },
+  "original_outer": {
+    "configuration_magic": "HKVMC002",
+    "publication_magic": "HKVMR002",
+    "version": 2
+  },
+  "extension": {
+    "magic": "HKMMAC03",
+    "version": 3,
+    "profile": 0,
+    "official_counter_range": [
+      1280,
+      1312
+    ],
+    "official_full_range": [
+      1280,
+      1344
+    ],
+    "official_words": [
+      "total",
+      "exec",
+      "stack",
+      "data",
+      "magic",
+      "mapping_epoch",
+      "disabled_profile",
+      "version"
+    ],
+    "staged_range": [
+      1344,
+      1408
+    ],
+    "staged_words": [
+      "total",
+      "exec",
+      "stack",
+      "data",
+      "source_epoch",
+      "target_epoch",
+      "ready",
+      "kind"
+    ],
+    "snapshot_range": [
+      1408,
+      1456
+    ],
+    "temporary_output_range": [
+      1456,
+      1488
+    ],
+    "old_projection_range": [
+      1488,
+      1520
+    ],
+    "new_projection_range": [
+      1520,
+      1552
+    ]
+  },
+  "fixed_mappings": [
+    {
+      "address": "0x40000000",
+      "role": "code",
+      "flags": 5
+    },
+    {
+      "address": "0x40002000",
+      "role": "stack",
+      "flags": 259
+    },
+    {
+      "address": "0x40004000",
+      "role": "data0",
+      "flags": 3
+    },
+    {
+      "address": "0x40005000",
+      "role": "data1",
+      "flags": 3
+    },
+    {
+      "address": "0x40006000",
+      "role": "data2",
+      "flags": 3
+    },
+    {
+      "address": "0x40007000",
+      "role": "data3",
+      "flags": 3
+    },
+    {
+      "address": "0x00600000",
+      "role": "copy0",
+      "flags": 3
+    },
+    {
+      "address": "0x00601000",
+      "role": "copy1",
+      "flags": 3
+    }
+  ],
+  "page_bytes": 4096,
+  "heap_window": [
+    "0x40008000",
+    "0x40048000"
+  ],
+  "anon_window": [
+    "0x40200000",
+    "0x40240000"
+  ],
+  "first_seed_expected": {
+    "counts": [
+      8,
+      1,
+      1,
+      6
+    ],
+    "source_epoch": "0",
+    "target_epoch": "1"
+  },
+  "mapping_semantics": {
+    "membership": "A nonzero owner/book entry represents a mapping even when normalized protection is NONE. Present/write page-table bits never determine membership on their own.",
+    "anon_permissions": "Only prot values 0,1,2,3 are admitted. Linux READ/WRITE bits of the conceptual mapping provide classification; WRITE is equivalent to the permitted PTE write bit. No executable anonymous mapping is admitted.",
+    "heap_permissions": "Every heap page is private RW.",
+    "fixed_pages": "All eight seed members persist after initialization; both copy pages are outside either mutable window.",
+    "projection": "Rebuild sets of every mapped virtual page and classify each member with the original Linux exec-else-stack-else-data predicates. Count set cardinalities; do not start from official counters, apply deltas, or call vm_stat_account.",
+    "classification_priority": [
+      "exec",
+      "stack",
+      "data",
+      "none"
+    ],
+    "classification_masks": {
+      "read": 1,
+      "write": 2,
+      "exec": 4,
+      "shared": 8,
+      "stack": 256,
+      "shadow_stack": 0
+    }
+  },
+  "stage": {
+    "kinds": {
+      "init": 0,
+      "anon": 1,
+      "heap": 2
+    },
+    "ready_reset": "The stage begins by clearing ready. On success it computes only staged state and writes ready=1 last.",
+    "init": "A fresh successful seed stages source epoch0/target1.",
+    "anon_projection_source": "New inactive table plus staged books.",
+    "heap_projection_source": "Original active anonymous table plus staged books; the inactive table is heap scratch.",
+    "consistency": "For initialized stages, official counters and epoch must match the existing mapping-set projection and original global mapping epoch.",
+    "failure": "Official64 is unchanged. Other shadow bytes may be changed; no fabricated private numeric status is assigned before the final target source exists."
+  },
+  "publication": {
+    "failure": "No official or mapping-set commit is made; prepared shadow state is permitted to survive. The next stage resets ready and recomputes.",
+    "success": "The coordinator's actual successful publisher branch enables only bounded copies of the previously calculated staged values and target epoch.",
+    "negative_return_can_commit": "A positive mprotect prefix followed by a hole commits the prefix and returns -ENOMEM.",
+    "ready_is_not_publication_proof": true
+  },
+  "commit": {
+    "accounting": "Copy staged32 and target epoch, not an additive update; ready is consumed to0.",
+    "duplicate": "Repeating the same unchanged stage's already-authorized copy writes identical counters and epoch. This reference constrains coordinator event order; it does not invent a helper authorization check or new error return.",
+    "after_failed_publisher": "Excluded from the accepted coordinator event history; a retained ready=1 cannot authorize it."
+  },
+  "unchanged_paths": {
+    "brk": [
+      "query",
+      "same value",
+      "byte-only change",
+      "policy refusal",
+      "capacity refusal",
+      "prepublication failure"
+    ],
+    "anon": [
+      "empty supported protect",
+      "zero mapped protect prefix",
+      "empty unmap",
+      "unsupported request",
+      "prepublication failure"
+    ],
+    "byte_only_brk": "Can update the original brk byte state but skips account stage/commit; official64 and mapping epoch remain exactly unchanged."
+  },
+  "negative_input_scope": "Malformed context/accounting or caller-borrow refusals are separate preentry/admission fixtures. They do not redefine original account shape1 or provide runtime alias checks.",
+  "original_references": {
+    "linux_vma": {
+      "path": "mm/vma.h",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "bytes": 27806,
+      "sha256": "3ec00c6d083d7968d23a5e7801953e161feb3d679c78f74598a7ce3b5c1bac8b",
+      "git_blob": "36973abaa015a8747001e7b55930f444019c4d3b"
+    },
+    "linux_mmap": {
+      "path": "mm/mmap.c",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "bytes": 51299,
+      "sha256": "8e51fb1c10fee6943c9edc26b72952137b4098b00cc050ea1e6ade6e27197feb",
+      "git_blob": "4bf26b0f1e6e36dc089cfa8abd90b015a943fd77"
+    },
+    "account_source": {
+      "path": "src/linux_vm_stat_account_shadow_disabled.hepta",
+      "bytes": 8233,
+      "sha256": "008795431cf95ea72ed6593e4ef73a40805849218c5a06ac6d128018ea7a4a27",
+      "git_blob": "9bdf4fe6f3b9682cf3186bc9d574a6fb99109449"
+    },
+    "account_abi": {
+      "path": "compatibility/linux-vm-stat-account-shadow-disabled-abi.json",
+      "bytes": 11108,
+      "sha256": "525e1ba79480b278ec970e46d505309615f5f8075e81eb3347c598b01eb4010e",
+      "git_blob": "17fd98a13d3d8f032fc805628865ce0e6bf64daf"
+    },
+    "shared_coordinator_contract": {
+      "path": "compatibility/disk-init-shared-vm-coordinator-contract.json",
+      "bytes": 10785,
+      "sha256": "3831852810f8e696d43fb1ec937eb69246c083a8dade11164b434df28ae65e3c",
+      "git_blob": "80652761c06583c9b2c590777d1b789b06f7a1c4"
+    },
+    "shared_v2_contract": {
+      "path": "compatibility/disk-init-shared-vm-v2.json",
+      "bytes": 3484,
+      "sha256": "da5ca5224f70c3230b9d625ac7b54bd3d3620603ac211ceb1e8a82476b74460a",
+      "git_blob": "c105b91ba8ba7ee3dadf2f460b0ae74981a3969a"
+    },
+    "anon_contract": {
+      "path": "compatibility/disk-init-anon-coordinator-abi.json",
+      "bytes": 24520,
+      "sha256": "c4a102e6a0897075b718de2e03879a62916540f9d01c24bc16c7ef8a158799cf",
+      "git_blob": "10e43fa879dc782b5c8ba523e5f4fb8722ec8ace"
+    },
+    "seed_abi": {
+      "path": "compatibility/disk-init-shared-vm-seed-abi.json",
+      "bytes": 16619,
+      "sha256": "fdb5da3774fc625f608ead6fe77c4876e6da89b6f498ffef7a43f59009526e4e",
+      "git_blob": "5c0196869bb4c6440c5cbe38f9187684728dcc77"
+    }
+  },
+  "execution": {
+    "reference_program": 0,
+    "target_HIA": 0,
+    "native": 0,
+    "CI": 0,
+    "AST": 0
+  }
+}

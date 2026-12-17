@@ -2966,35 +2966,14 @@ block done()
 end
 fn native_disk_init_vm_frame(raw:mutbuf,user:mutbuf,context:mutbuf) -> (u32) effects(privilege,read,write,trap) entry(start)
 block start(raw:mutbuf,user:mutbuf,context:mutbuf)
-  route_v1:usize = buffer.len(raw)
-  route_v2:usize = const() {"value":160}
-  route_v3:bool = compare.eq(route_v1,route_v2)
-  route_v4:usize = buffer.len(user)
-  route_v5:usize = const() {"value":4096}
-  route_v6:bool = compare.eq(route_v4,route_v5)
-  route_v7:usize = buffer.len(context)
-  route_v8:usize = const() {"value":81920}
-  route_v9:bool = compare.eq(route_v7,route_v8)
-  route_v10:bool = bool.and(route_v3,route_v6)
-  route_v11:bool = bool.and(route_v10,route_v9)
-  branch route_v11 number(raw,user,context) invalid()
-block number(nraw:mutbuf,nuser:mutbuf,ncontext:mutbuf)
-  route_v12:usize = const() {"value":112}
-  route_v13:u64 = call(nraw,route_v12) {"function":"vf_read_frame"}
-  route_v14:u64 = const() {"value":4294967295}
-  route_v15:u64 = bit.and(route_v13,route_v14)
-  route_v16:u64 = const() {"value":9}
-  route_v17:bool = compare.eq(route_v15,route_v16)
-  route_v18:u64 = const() {"value":10}
-  route_v19:bool = compare.eq(route_v15,route_v18)
-  route_v20:u64 = const() {"value":11}
-  route_v21:bool = compare.eq(route_v15,route_v20)
-  route_v22:bool = bool.or(route_v17,route_v19)
-  route_v23:bool = bool.or(route_v22,route_v21)
-  shared_brk_number:u64 = const() {"value":12}
-  shared_is_brk:bool = compare.eq(route_v15,shared_brk_number)
-  shared_is_vm:bool = bool.or(route_v23,shared_is_brk)
-  branch shared_is_vm process(nraw,ncontext) ordinary(nraw,nuser,ncontext)
+  route:u32 = call(raw,user,context) {"function":"vma_frame_route"}
+  vm_route:u32 = const() {"value":2}
+  is_vm:bool = compare.eq(route,vm_route)
+  branch is_vm process(raw,context) route_non_vm(raw,user,context,route)
+block route_non_vm(route_raw:mutbuf,route_user:mutbuf,route_context:mutbuf,route_value:u32)
+  ordinary_route:u32 = const() {"value":0}
+  is_ordinary:bool = compare.eq(route_value,ordinary_route)
+  branch is_ordinary ordinary(route_raw,route_user,route_context) invalid()
 block ordinary(oraw:mutbuf,ouser:mutbuf,ocontext:mutbuf)
   route_v24:usize = const() {"value":65600}
   route_v25:usize = const() {"value":13712}
@@ -4481,105 +4460,18 @@ block start(bm_value_route_v678:u64,bm_value_route_v676:u64,bm_value_native_disk
   bm_value_route_v690:bool = bool.and(bm_value_route_v689,bm_value_route_v688)
   ret(bm_value_route_v690)
 end
-fn vma_prepare(px:mutbuf) -> (bool) effects(privilege,read,write,trap) entry(policy)
-block policy(px:mutbuf)
-  native_disk_init_anon_syscall__v20:u64 = const() {"value":384}
-  native_disk_init_anon_syscall__v21:u64 = call(px,native_disk_init_anon_syscall__v20) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v22:u64 = const() {"value":392}
-  native_disk_init_anon_syscall__v23:u64 = call(px,native_disk_init_anon_syscall__v22) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v24:u64 = const() {"value":0}
-  native_disk_init_anon_syscall__v25:bool = compare.eq(native_disk_init_anon_syscall__v21,native_disk_init_anon_syscall__v24)
-  branch native_disk_init_anon_syscall__v25 number(px,native_disk_init_anon_syscall__v23) invalid(px)
-block number(nx:mutbuf,nr0:u64)
-  native_disk_init_anon_syscall__v26:u64 = const() {"value":9}
-  native_disk_init_anon_syscall__v27:bool = compare.eq(nr0,native_disk_init_anon_syscall__v26)
-  branch native_disk_init_anon_syscall__v27 map_policy(nx) unmap_number(nx,nr0)
-block map_policy(mx:mutbuf)
-  native_disk_init_anon_syscall__v28:u64 = const() {"value":416}
-  native_disk_init_anon_syscall__v29:u64 = call(mx,native_disk_init_anon_syscall__v28) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v30:u64 = const() {"value":3}
-  native_disk_init_anon_syscall__v31:bool = compare.eq(native_disk_init_anon_syscall__v29,native_disk_init_anon_syscall__v30)
-  native_disk_init_anon_syscall__v32:u64 = const() {"value":424}
-  native_disk_init_anon_syscall__v33:u64 = call(mx,native_disk_init_anon_syscall__v32) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v34:u64 = const() {"value":34}
-  native_disk_init_anon_syscall__v35:bool = compare.eq(native_disk_init_anon_syscall__v33,native_disk_init_anon_syscall__v34)
-  native_disk_init_anon_syscall__v36:bool = bool.and(native_disk_init_anon_syscall__v31,native_disk_init_anon_syscall__v35)
-  branch native_disk_init_anon_syscall__v36 stage(mx) unsupported(mx)
-block unmap_number(ux:mutbuf,nr1:u64)
-  native_disk_init_anon_syscall__v37:u64 = const() {"value":11}
-  native_disk_init_anon_syscall__v38:bool = compare.eq(nr1,native_disk_init_anon_syscall__v37)
-  branch native_disk_init_anon_syscall__v38 stage(ux) protect_number(ux,nr1)
-block protect_number(mp_context:mutbuf,mp_number:u64)
-  mp_nr:u64 = const() {"value":10}
-  mp_is_number:bool = compare.eq(mp_number,mp_nr)
-  branch mp_is_number protect_policy(mp_context) enosys(mp_context)
-block protect_policy(pr_context:mutbuf)
-  pr_at:u64 = const() {"value":416}
-  pr_protection:u64 = call(pr_context,pr_at) {"function":"ac_work_read"}
-  pr_maximum:u64 = const() {"value":3}
-  pr_allowed:bool = compare.le(pr_protection,pr_maximum)
-  branch pr_allowed stage(pr_context) unsupported(pr_context)
-block stage(gx:mutbuf)
-  native_disk_init_anon_syscall__v39:usize = const() {"value":4096}
-  native_disk_init_anon_syscall__v40:usize = const() {"value":5184}
-  native_disk_init_anon_syscall__v41:readbuf = borrow.read_range(gx,native_disk_init_anon_syscall__v39,native_disk_init_anon_syscall__v40)
-  native_disk_init_anon_syscall__v42:usize = const() {"value":12288}
-  native_disk_init_anon_syscall__v43:usize = const() {"value":5184}
-  native_disk_init_anon_syscall__v44:mutbuf = borrow.mut_range(gx,native_disk_init_anon_syscall__v42,native_disk_init_anon_syscall__v43)
-  native_disk_init_anon_syscall__v45:u64 = call(native_disk_init_anon_syscall__v41,native_disk_init_anon_syscall__v44) {"function":"ac_copy"}
-  _ = loan.end(native_disk_init_anon_syscall__v44)
-  _ = loan.end(native_disk_init_anon_syscall__v41)
-  native_disk_init_anon_syscall__v46:u32 = call(gx) {"function":"ac_admit"}
-  native_disk_init_anon_syscall__v47:u32 = const() {"value":0}
-  native_disk_init_anon_syscall__v48:bool = compare.eq(native_disk_init_anon_syscall__v46,native_disk_init_anon_syscall__v47)
-  native_disk_init_anon_syscall__v49:u64 = const() {"value":448}
-  native_disk_init_anon_syscall__v50:u64 = call(gx,native_disk_init_anon_syscall__v49) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v51:u64 = const() {"value":0}
-  native_disk_init_anon_syscall__v52:bool = compare.eq(native_disk_init_anon_syscall__v50,native_disk_init_anon_syscall__v51)
-  native_disk_init_anon_syscall__v53:bool = bool.and(native_disk_init_anon_syscall__v48,native_disk_init_anon_syscall__v52)
-  branch native_disk_init_anon_syscall__v53 decision(gx) internal(gx)
-block decision(dx:mutbuf)
-  native_disk_init_anon_syscall__v54:u64 = const() {"value":456}
-  native_disk_init_anon_syscall__v55:u64 = call(dx,native_disk_init_anon_syscall__v54) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v56:u64 = const() {"value":472}
-  native_disk_init_anon_syscall__v57:u64 = call(dx,native_disk_init_anon_syscall__v56) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v58:u64 = const() {"value":9223372036854775808}
-  native_disk_init_anon_syscall__v59:bool = compare.ge(native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v58)
-  branch native_disk_init_anon_syscall__v59 negative_admission(dx,native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v57) count(dx,native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v57)
-block negative_admission(na_context:mutbuf,na_value:u64,na_count:u64)
-  na_at:u64 = const() {"value":392}
-  na_number:u64 = call(na_context,na_at) {"function":"ac_work_read"}
-  na_protect:u64 = const() {"value":10}
-  na_is_protect:bool = compare.eq(na_number,na_protect)
-  na_enomem:u64 = const() {"value":18446744073709551604}
-  na_is_prefix_error:bool = compare.eq(na_value,na_enomem)
-  na_zero:u64 = const() {"value":0}
-  na_has_prefix:bool = compare.gt(na_count,na_zero)
-  na_kind_result:bool = bool.and(na_is_protect,na_is_prefix_error)
-  na_publish_prefix:bool = bool.and(na_kind_result,na_has_prefix)
-  branch na_publish_prefix count(na_context,na_value,na_count) return_value(na_context,na_value)
-block count(qx:mutbuf,qvalue:u64,qcount:u64)
-  native_disk_init_anon_syscall__v60:u64 = const() {"value":0}
-  native_disk_init_anon_syscall__v61:bool = compare.eq(qcount,native_disk_init_anon_syscall__v60)
-  branch native_disk_init_anon_syscall__v61 return_value(qx,qvalue) epoch(qx,qvalue,qcount)
-block epoch(ex:mutbuf,evalue:u64,ecount:u64)
-  native_disk_init_anon_syscall__v62:u64 = const() {"value":272}
-  native_disk_init_anon_syscall__v63:u64 = call(ex,native_disk_init_anon_syscall__v62) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v64:u64 = const() {"value":18446744073709551615}
-  native_disk_init_anon_syscall__v65:bool = compare.ne(native_disk_init_anon_syscall__v63,native_disk_init_anon_syscall__v64)
-  sc_anonymous_global_room:bool = call(ex) {"function":"sc_mapping_room"}
-  sc_anonymous_epoch_room:bool = bool.and(native_disk_init_anon_syscall__v65,sc_anonymous_global_room)
-  branch sc_anonymous_epoch_room before(ex,evalue,ecount) overflow(ex)
-block before(bx:mutbuf,bvalue:u64,bcount:u64)
-  native_disk_init_anon_syscall__v66:u64 = const() {"value":464}
-  native_disk_init_anon_syscall__v67:u64 = call(bx,native_disk_init_anon_syscall__v66) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v68:u64 = const() {"value":64}
-  native_disk_init_anon_syscall__v69:bool = compare.lt(native_disk_init_anon_syscall__v67,native_disk_init_anon_syscall__v68)
-  native_disk_init_anon_syscall__v70:u64 = const() {"value":64}
-  native_disk_init_anon_syscall__v71:u64 = int.sub.wrap(native_disk_init_anon_syscall__v70,native_disk_init_anon_syscall__v67)
-  native_disk_init_anon_syscall__v72:bool = compare.le(bcount,native_disk_init_anon_syscall__v71)
-  native_disk_init_anon_syscall__v73:bool = bool.and(native_disk_init_anon_syscall__v69,native_disk_init_anon_syscall__v72)
-  branch native_disk_init_anon_syscall__v73 query(bx,bvalue,bcount,native_disk_init_anon_syscall__v67) internal(bx)
+fn vma_prepare(prepare_context:mutbuf) -> (bool) effects(privilege,read,write,trap) entry(prepare)
+block prepare(prepare_context:mutbuf)
+  before_ok:bool = call(prepare_context) {"function":"vma_prepare_before"}
+  branch before_ok admitted(prepare_context) refused()
+block admitted(admitted_context:mutbuf)
+  admitted_value_at:u64 = const() {"value":1552}
+  admitted_value:u64 = call(admitted_context,admitted_value_at) {"function":"ac_work_read"}
+  admitted_count_at:u64 = const() {"value":472}
+  admitted_count:u64 = call(admitted_context,admitted_count_at) {"function":"ac_work_read"}
+  admitted_first_at:u64 = const() {"value":464}
+  admitted_first:u64 = call(admitted_context,admitted_first_at) {"function":"ac_work_read"}
+  jump query(admitted_context,admitted_value,admitted_count,admitted_first)
 block query(qx0:mutbuf,qv0:u64,qn0:u64,qf0:u64)
   native_disk_init_anon_syscall__v74:u64 = call(qx0) {"function":"ac_count"}
   native_disk_init_anon_syscall__v75:u64 = const() {"value":312}
@@ -4591,13 +4483,13 @@ block operation(ax:mutbuf,av:u64,an:u64,af:u64,ab:u64)
   native_disk_init_anon_syscall__v79:u64 = call(ax,native_disk_init_anon_syscall__v78) {"function":"ac_work_read"}
   native_disk_init_anon_syscall__v80:u64 = const() {"value":9}
   native_disk_init_anon_syscall__v81:bool = compare.eq(native_disk_init_anon_syscall__v79,native_disk_init_anon_syscall__v80)
-  branch native_disk_init_anon_syscall__v81 capacity(ax,av,an,af,ab) nonmap_operation(ax,av,an,af,ab)
+  branch native_disk_init_anon_syscall__v81 capacity(ax,an,af,ab) nonmap_operation(ax,av,an,af,ab)
 block nonmap_operation(nm_context:mutbuf,nm_value:u64,nm_count:u64,nm_first:u64,nm_free:u64)
   nm_at:u64 = const() {"value":392}
   nm_number:u64 = call(nm_context,nm_at) {"function":"ac_work_read"}
   nm_protect:u64 = const() {"value":10}
   nm_is_protect:bool = compare.eq(nm_number,nm_protect)
-  branch nm_is_protect protect(nm_context,nm_value,nm_count,nm_first,nm_free) release(nm_context,nm_value,nm_count,nm_first,nm_free)
+  branch nm_is_protect protect(nm_context,nm_value,nm_count,nm_first,nm_free) release(nm_context,nm_count,nm_first,nm_free)
 block protect(pt_context:mutbuf,pt_value:u64,pt_count:u64,pt_first:u64,pt_free:u64)
   pt_at:u64 = const() {"value":416}
   pt_protection:u64 = call(pt_context,pt_at) {"function":"ac_work_read"}
@@ -4615,100 +4507,36 @@ block protect(pt_context:mutbuf,pt_value:u64,pt_count:u64,pt_first:u64,pt_free:u
   pt_enomem:u64 = const() {"value":18446744073709551604}
   pt_partial:bool = compare.eq(pt_value,pt_enomem)
   pt_result_valid:bool = bool.or(pt_success,pt_partial)
-  branch pt_result_valid proposal(pt_context,pt_value,pt_count,pt_first,pt_free,pt_operation) internal(pt_context)
-block capacity(mx0:mutbuf,mv0:u64,mn0:u64,mf0:u64,mb0:u64)
+  branch pt_result_valid proposal(pt_context,pt_count,pt_first,pt_free,pt_operation) internal(pt_context)
+block capacity(mx0:mutbuf,mn0:u64,mf0:u64,mb0:u64)
   native_disk_init_anon_syscall__v82:bool = compare.ge(mb0,mn0)
-  branch native_disk_init_anon_syscall__v82 allocate(mx0,mv0,mn0,mf0,mb0) nomem(mx0)
-block allocate(mx1:mutbuf,mv1:u64,mn1:u64,mf1:u64,mb1:u64)
+  branch native_disk_init_anon_syscall__v82 allocate(mx0,mn0,mf0,mb0) nomem(mx0)
+block allocate(mx1:mutbuf,mn1:u64,mf1:u64,mb1:u64)
   native_disk_init_anon_syscall__v83:u64 = call(mx1,mn1) {"function":"ac_allocate"}
   native_disk_init_anon_syscall__v84:u64 = int.sub.wrap(mb1,mn1)
   native_disk_init_anon_syscall__v85:u64 = const() {"value":0}
   native_disk_init_anon_syscall__v86:bool = compare.eq(native_disk_init_anon_syscall__v83,native_disk_init_anon_syscall__v85)
   native_disk_init_anon_syscall__v87:u64 = const() {"value":1}
-  branch native_disk_init_anon_syscall__v86 proposal(mx1,mv1,mn1,mf1,native_disk_init_anon_syscall__v84,native_disk_init_anon_syscall__v87) internal(mx1)
-block release(ux1:mutbuf,uv1:u64,un1:u64,uf1:u64,ub1:u64)
+  branch native_disk_init_anon_syscall__v86 proposal(mx1,mn1,mf1,native_disk_init_anon_syscall__v84,native_disk_init_anon_syscall__v87) internal(mx1)
+block release(ux1:mutbuf,un1:u64,uf1:u64,ub1:u64)
   native_disk_init_anon_syscall__v88:u64 = call(ux1,uf1,un1) {"function":"ac_release"}
   native_disk_init_anon_syscall__v89:u64 = int.add.wrap(ub1,native_disk_init_anon_syscall__v88)
   native_disk_init_anon_syscall__v90:u64 = const() {"value":18446744073709551615}
   native_disk_init_anon_syscall__v91:bool = compare.ne(native_disk_init_anon_syscall__v88,native_disk_init_anon_syscall__v90)
   native_disk_init_anon_syscall__v92:u64 = const() {"value":2}
-  branch native_disk_init_anon_syscall__v91 proposal(ux1,uv1,un1,uf1,native_disk_init_anon_syscall__v89,native_disk_init_anon_syscall__v92) internal(ux1)
-block proposal(px1:mutbuf,pv1:u64,pn1:u64,pf1:u64,pa1:u64,po1:u64)
-  native_disk_init_anon_syscall__v93:u64 = const() {"value":272}
-  native_disk_init_anon_syscall__v94:u64 = call(px1,native_disk_init_anon_syscall__v93) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v95:u64 = const() {"value":9280}
-  native_disk_init_anon_syscall__v96:u64 = call(px1,native_disk_init_anon_syscall__v95,po1) {"function":"ac_write"}
-  native_disk_init_anon_syscall__v97:u64 = const() {"value":9288}
-  native_disk_init_anon_syscall__v98:u64 = call(px1,native_disk_init_anon_syscall__v97,pf1) {"function":"ac_write"}
-  native_disk_init_anon_syscall__v99:u64 = const() {"value":9296}
-  native_disk_init_anon_syscall__v100:u64 = call(px1,native_disk_init_anon_syscall__v99,pn1) {"function":"ac_write"}
-  native_disk_init_anon_syscall__v101:u64 = const() {"value":9304}
-  native_disk_init_anon_syscall__v102:u64 = call(px1,native_disk_init_anon_syscall__v101,native_disk_init_anon_syscall__v94) {"function":"ac_write"}
-  native_disk_init_anon_syscall__v103:u32 = call(px1) {"function":"ac_transition"}
-  native_disk_init_anon_syscall__v104:u32 = const() {"value":0}
-  native_disk_init_anon_syscall__v105:bool = compare.eq(native_disk_init_anon_syscall__v103,native_disk_init_anon_syscall__v104)
-  native_disk_init_anon_syscall__v106:u64 = const() {"value":448}
-  native_disk_init_anon_syscall__v107:u64 = call(px1,native_disk_init_anon_syscall__v106) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v108:u64 = const() {"value":0}
-  native_disk_init_anon_syscall__v109:bool = compare.eq(native_disk_init_anon_syscall__v107,native_disk_init_anon_syscall__v108)
-  native_disk_init_anon_syscall__v110:u64 = const() {"value":456}
-  native_disk_init_anon_syscall__v111:u64 = call(px1,native_disk_init_anon_syscall__v110) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v112:u64 = const() {"value":1}
-  native_disk_init_anon_syscall__v113:u64 = int.add.wrap(native_disk_init_anon_syscall__v94,native_disk_init_anon_syscall__v112)
-  native_disk_init_anon_syscall__v114:bool = compare.eq(native_disk_init_anon_syscall__v111,native_disk_init_anon_syscall__v113)
-  native_disk_init_anon_syscall__v115:u64 = const() {"value":464}
-  native_disk_init_anon_syscall__v116:u64 = call(px1,native_disk_init_anon_syscall__v115) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v117:bool = compare.eq(native_disk_init_anon_syscall__v116,pf1)
-  native_disk_init_anon_syscall__v118:u64 = const() {"value":472}
-  native_disk_init_anon_syscall__v119:u64 = call(px1,native_disk_init_anon_syscall__v118) {"function":"ac_work_read"}
-  native_disk_init_anon_syscall__v120:bool = compare.eq(native_disk_init_anon_syscall__v119,pn1)
-  native_disk_init_anon_syscall__v121:bool = bool.and(native_disk_init_anon_syscall__v105,native_disk_init_anon_syscall__v109)
-  native_disk_init_anon_syscall__v122:bool = bool.and(native_disk_init_anon_syscall__v121,native_disk_init_anon_syscall__v114)
-  native_disk_init_anon_syscall__v123:bool = bool.and(native_disk_init_anon_syscall__v122,native_disk_init_anon_syscall__v117)
-  native_disk_init_anon_syscall__v124:bool = bool.and(native_disk_init_anon_syscall__v123,native_disk_init_anon_syscall__v120)
-  branch native_disk_init_anon_syscall__v124 prepared(px1,pv1,pa1) internal(px1)
-block prepared(ready_context:mutbuf,ready_value:u64,ready_free:u64)
-  ready_result_at:u64 = const() {"value":1552}
-  ready_result_written:u64 = call(ready_context,ready_result_at,ready_value) {"function":"ac_write"}
-  ready_free_at:u64 = const() {"value":1560}
-  ready_free_written:u64 = call(ready_context,ready_free_at,ready_free) {"function":"ac_write"}
-  ready_true:bool = const() {"value":true}
-  ret(ready_true)
-block return_value(return_context:mutbuf,value:u64)
-  return_at:u64 = const() {"value":1552}
-  return_written:u64 = call(return_context,return_at,value) {"function":"ac_write"}
-  return_false:bool = const() {"value":false}
-  ret(return_false)
-block invalid(vma_invalid_context:mutbuf)
-  native_disk_init_anon_syscall__v166:u64 = const() {"value":18446744073709551594}
-  vma_invalid_at:u64 = const() {"value":1552}
-  vma_invalid_write:u64 = call(vma_invalid_context,vma_invalid_at,native_disk_init_anon_syscall__v166) {"function":"ac_write"}
-  vma_invalid_false:bool = const() {"value":false}
-  ret(vma_invalid_false)
+  branch native_disk_init_anon_syscall__v91 proposal(ux1,un1,uf1,native_disk_init_anon_syscall__v89,native_disk_init_anon_syscall__v92) internal(ux1)
+block proposal(px1:mutbuf,pn1:u64,pf1:u64,pa1:u64,po1:u64)
+  after_ready:bool = call(px1,pn1,pf1,pa1,po1) {"function":"vma_prepare_after"}
+  ret(after_ready)
+block refused()
+  prepare_false:bool = const() {"value":false}
+  ret(prepare_false)
 block internal(vma_internal_context:mutbuf)
   native_disk_init_anon_syscall__v167:u64 = const() {"value":18446744073709551611}
   vma_internal_at:u64 = const() {"value":1552}
   vma_internal_write:u64 = call(vma_internal_context,vma_internal_at,native_disk_init_anon_syscall__v167) {"function":"ac_write"}
   vma_internal_false:bool = const() {"value":false}
   ret(vma_internal_false)
-block unsupported(vma_unsupported_context:mutbuf)
-  native_disk_init_anon_syscall__v168:u64 = const() {"value":18446744073709551521}
-  vma_unsupported_at:u64 = const() {"value":1552}
-  vma_unsupported_write:u64 = call(vma_unsupported_context,vma_unsupported_at,native_disk_init_anon_syscall__v168) {"function":"ac_write"}
-  vma_unsupported_false:bool = const() {"value":false}
-  ret(vma_unsupported_false)
-block enosys(vma_enosys_context:mutbuf)
-  native_disk_init_anon_syscall__v169:u64 = const() {"value":18446744073709551578}
-  vma_enosys_at:u64 = const() {"value":1552}
-  vma_enosys_write:u64 = call(vma_enosys_context,vma_enosys_at,native_disk_init_anon_syscall__v169) {"function":"ac_write"}
-  vma_enosys_false:bool = const() {"value":false}
-  ret(vma_enosys_false)
-block overflow(vma_overflow_context:mutbuf)
-  native_disk_init_anon_syscall__v170:u64 = const() {"value":18446744073709551541}
-  vma_overflow_at:u64 = const() {"value":1552}
-  vma_overflow_write:u64 = call(vma_overflow_context,vma_overflow_at,native_disk_init_anon_syscall__v170) {"function":"ac_write"}
-  vma_overflow_false:bool = const() {"value":false}
-  ret(vma_overflow_false)
 block nomem(vma_nomem_context:mutbuf)
   native_disk_init_anon_syscall__v171:u64 = const() {"value":18446744073709551604}
   vma_nomem_at:u64 = const() {"value":1552}
@@ -5127,4 +4955,217 @@ block counted(actual_count:u64,expected_count:u64)
 block no()
   refused:bool = const() {"value":false}
   ret(refused)
+end
+fn vma_prepare_before(px:mutbuf) -> (bool) effects(privilege,read,write,trap) entry(policy)
+block policy(px:mutbuf)
+  native_disk_init_anon_syscall__v20:u64 = const() {"value":384}
+  native_disk_init_anon_syscall__v21:u64 = call(px,native_disk_init_anon_syscall__v20) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v22:u64 = const() {"value":392}
+  native_disk_init_anon_syscall__v23:u64 = call(px,native_disk_init_anon_syscall__v22) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v24:u64 = const() {"value":0}
+  native_disk_init_anon_syscall__v25:bool = compare.eq(native_disk_init_anon_syscall__v21,native_disk_init_anon_syscall__v24)
+  branch native_disk_init_anon_syscall__v25 number(px,native_disk_init_anon_syscall__v23) invalid(px)
+block number(nx:mutbuf,nr0:u64)
+  native_disk_init_anon_syscall__v26:u64 = const() {"value":9}
+  native_disk_init_anon_syscall__v27:bool = compare.eq(nr0,native_disk_init_anon_syscall__v26)
+  branch native_disk_init_anon_syscall__v27 map_policy(nx) unmap_number(nx,nr0)
+block map_policy(mx:mutbuf)
+  native_disk_init_anon_syscall__v28:u64 = const() {"value":416}
+  native_disk_init_anon_syscall__v29:u64 = call(mx,native_disk_init_anon_syscall__v28) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v30:u64 = const() {"value":3}
+  native_disk_init_anon_syscall__v31:bool = compare.eq(native_disk_init_anon_syscall__v29,native_disk_init_anon_syscall__v30)
+  native_disk_init_anon_syscall__v32:u64 = const() {"value":424}
+  native_disk_init_anon_syscall__v33:u64 = call(mx,native_disk_init_anon_syscall__v32) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v34:u64 = const() {"value":34}
+  native_disk_init_anon_syscall__v35:bool = compare.eq(native_disk_init_anon_syscall__v33,native_disk_init_anon_syscall__v34)
+  native_disk_init_anon_syscall__v36:bool = bool.and(native_disk_init_anon_syscall__v31,native_disk_init_anon_syscall__v35)
+  branch native_disk_init_anon_syscall__v36 stage(mx) unsupported(mx)
+block unmap_number(ux:mutbuf,nr1:u64)
+  native_disk_init_anon_syscall__v37:u64 = const() {"value":11}
+  native_disk_init_anon_syscall__v38:bool = compare.eq(nr1,native_disk_init_anon_syscall__v37)
+  branch native_disk_init_anon_syscall__v38 stage(ux) protect_number(ux,nr1)
+block protect_number(mp_context:mutbuf,mp_number:u64)
+  mp_nr:u64 = const() {"value":10}
+  mp_is_number:bool = compare.eq(mp_number,mp_nr)
+  branch mp_is_number protect_policy(mp_context) enosys(mp_context)
+block protect_policy(pr_context:mutbuf)
+  pr_at:u64 = const() {"value":416}
+  pr_protection:u64 = call(pr_context,pr_at) {"function":"ac_work_read"}
+  pr_maximum:u64 = const() {"value":3}
+  pr_allowed:bool = compare.le(pr_protection,pr_maximum)
+  branch pr_allowed stage(pr_context) unsupported(pr_context)
+block stage(gx:mutbuf)
+  native_disk_init_anon_syscall__v39:usize = const() {"value":4096}
+  native_disk_init_anon_syscall__v40:usize = const() {"value":5184}
+  native_disk_init_anon_syscall__v41:readbuf = borrow.read_range(gx,native_disk_init_anon_syscall__v39,native_disk_init_anon_syscall__v40)
+  native_disk_init_anon_syscall__v42:usize = const() {"value":12288}
+  native_disk_init_anon_syscall__v43:usize = const() {"value":5184}
+  native_disk_init_anon_syscall__v44:mutbuf = borrow.mut_range(gx,native_disk_init_anon_syscall__v42,native_disk_init_anon_syscall__v43)
+  native_disk_init_anon_syscall__v45:u64 = call(native_disk_init_anon_syscall__v41,native_disk_init_anon_syscall__v44) {"function":"ac_copy"}
+  _ = loan.end(native_disk_init_anon_syscall__v44)
+  _ = loan.end(native_disk_init_anon_syscall__v41)
+  native_disk_init_anon_syscall__v46:u32 = call(gx) {"function":"ac_admit"}
+  native_disk_init_anon_syscall__v47:u32 = const() {"value":0}
+  native_disk_init_anon_syscall__v48:bool = compare.eq(native_disk_init_anon_syscall__v46,native_disk_init_anon_syscall__v47)
+  native_disk_init_anon_syscall__v49:u64 = const() {"value":448}
+  native_disk_init_anon_syscall__v50:u64 = call(gx,native_disk_init_anon_syscall__v49) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v51:u64 = const() {"value":0}
+  native_disk_init_anon_syscall__v52:bool = compare.eq(native_disk_init_anon_syscall__v50,native_disk_init_anon_syscall__v51)
+  native_disk_init_anon_syscall__v53:bool = bool.and(native_disk_init_anon_syscall__v48,native_disk_init_anon_syscall__v52)
+  branch native_disk_init_anon_syscall__v53 decision(gx) internal(gx)
+block decision(dx:mutbuf)
+  native_disk_init_anon_syscall__v54:u64 = const() {"value":456}
+  native_disk_init_anon_syscall__v55:u64 = call(dx,native_disk_init_anon_syscall__v54) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v56:u64 = const() {"value":472}
+  native_disk_init_anon_syscall__v57:u64 = call(dx,native_disk_init_anon_syscall__v56) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v58:u64 = const() {"value":9223372036854775808}
+  native_disk_init_anon_syscall__v59:bool = compare.ge(native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v58)
+  branch native_disk_init_anon_syscall__v59 negative_admission(dx,native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v57) count(dx,native_disk_init_anon_syscall__v55,native_disk_init_anon_syscall__v57)
+block negative_admission(na_context:mutbuf,na_value:u64,na_count:u64)
+  na_at:u64 = const() {"value":392}
+  na_number:u64 = call(na_context,na_at) {"function":"ac_work_read"}
+  na_protect:u64 = const() {"value":10}
+  na_is_protect:bool = compare.eq(na_number,na_protect)
+  na_enomem:u64 = const() {"value":18446744073709551604}
+  na_is_prefix_error:bool = compare.eq(na_value,na_enomem)
+  na_zero:u64 = const() {"value":0}
+  na_has_prefix:bool = compare.gt(na_count,na_zero)
+  na_kind_result:bool = bool.and(na_is_protect,na_is_prefix_error)
+  na_publish_prefix:bool = bool.and(na_kind_result,na_has_prefix)
+  branch na_publish_prefix count(na_context,na_value,na_count) return_value(na_context,na_value)
+block count(qx:mutbuf,qvalue:u64,qcount:u64)
+  native_disk_init_anon_syscall__v60:u64 = const() {"value":0}
+  native_disk_init_anon_syscall__v61:bool = compare.eq(qcount,native_disk_init_anon_syscall__v60)
+  branch native_disk_init_anon_syscall__v61 return_value(qx,qvalue) epoch(qx,qvalue,qcount)
+block epoch(ex:mutbuf,evalue:u64,ecount:u64)
+  native_disk_init_anon_syscall__v62:u64 = const() {"value":272}
+  native_disk_init_anon_syscall__v63:u64 = call(ex,native_disk_init_anon_syscall__v62) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v64:u64 = const() {"value":18446744073709551615}
+  native_disk_init_anon_syscall__v65:bool = compare.ne(native_disk_init_anon_syscall__v63,native_disk_init_anon_syscall__v64)
+  sc_anonymous_global_room:bool = call(ex) {"function":"sc_mapping_room"}
+  sc_anonymous_epoch_room:bool = bool.and(native_disk_init_anon_syscall__v65,sc_anonymous_global_room)
+  branch sc_anonymous_epoch_room before(ex,evalue,ecount) overflow(ex)
+block before(bx:mutbuf,bvalue:u64,bcount:u64)
+  native_disk_init_anon_syscall__v66:u64 = const() {"value":464}
+  native_disk_init_anon_syscall__v67:u64 = call(bx,native_disk_init_anon_syscall__v66) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v68:u64 = const() {"value":64}
+  native_disk_init_anon_syscall__v69:bool = compare.lt(native_disk_init_anon_syscall__v67,native_disk_init_anon_syscall__v68)
+  native_disk_init_anon_syscall__v70:u64 = const() {"value":64}
+  native_disk_init_anon_syscall__v71:u64 = int.sub.wrap(native_disk_init_anon_syscall__v70,native_disk_init_anon_syscall__v67)
+  native_disk_init_anon_syscall__v72:bool = compare.le(bcount,native_disk_init_anon_syscall__v71)
+  native_disk_init_anon_syscall__v73:bool = bool.and(native_disk_init_anon_syscall__v69,native_disk_init_anon_syscall__v72)
+  branch native_disk_init_anon_syscall__v73 before_ready(bx,bvalue) internal(bx)
+block before_ready(before_context:mutbuf,before_value:u64)
+  before_saved_at:u64 = const() {"value":1552}
+  before_saved:u64 = call(before_context,before_saved_at,before_value) {"function":"ac_write"}
+  before_true:bool = const() {"value":true}
+  ret(before_true)
+block return_value(return_context:mutbuf,value:u64)
+  return_at:u64 = const() {"value":1552}
+  return_written:u64 = call(return_context,return_at,value) {"function":"ac_write"}
+  return_false:bool = const() {"value":false}
+  ret(return_false)
+block invalid(vma_invalid_context:mutbuf)
+  native_disk_init_anon_syscall__v166:u64 = const() {"value":18446744073709551594}
+  jump return_value(vma_invalid_context,native_disk_init_anon_syscall__v166)
+block internal(vma_internal_context:mutbuf)
+  native_disk_init_anon_syscall__v167:u64 = const() {"value":18446744073709551611}
+  jump return_value(vma_internal_context,native_disk_init_anon_syscall__v167)
+block unsupported(vma_unsupported_context:mutbuf)
+  native_disk_init_anon_syscall__v168:u64 = const() {"value":18446744073709551521}
+  jump return_value(vma_unsupported_context,native_disk_init_anon_syscall__v168)
+block enosys(vma_enosys_context:mutbuf)
+  native_disk_init_anon_syscall__v169:u64 = const() {"value":18446744073709551578}
+  jump return_value(vma_enosys_context,native_disk_init_anon_syscall__v169)
+block overflow(vma_overflow_context:mutbuf)
+  native_disk_init_anon_syscall__v170:u64 = const() {"value":18446744073709551541}
+  jump return_value(vma_overflow_context,native_disk_init_anon_syscall__v170)
+end
+fn vma_prepare_after(px1:mutbuf,pn1:u64,pf1:u64,pa1:u64,po1:u64) -> (bool) effects(privilege,read,write,trap) entry(proposal)
+block proposal(px1:mutbuf,pn1:u64,pf1:u64,pa1:u64,po1:u64)
+  native_disk_init_anon_syscall__v93:u64 = const() {"value":272}
+  native_disk_init_anon_syscall__v94:u64 = call(px1,native_disk_init_anon_syscall__v93) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v95:u64 = const() {"value":9280}
+  native_disk_init_anon_syscall__v96:u64 = call(px1,native_disk_init_anon_syscall__v95,po1) {"function":"ac_write"}
+  native_disk_init_anon_syscall__v97:u64 = const() {"value":9288}
+  native_disk_init_anon_syscall__v98:u64 = call(px1,native_disk_init_anon_syscall__v97,pf1) {"function":"ac_write"}
+  native_disk_init_anon_syscall__v99:u64 = const() {"value":9296}
+  native_disk_init_anon_syscall__v100:u64 = call(px1,native_disk_init_anon_syscall__v99,pn1) {"function":"ac_write"}
+  native_disk_init_anon_syscall__v101:u64 = const() {"value":9304}
+  native_disk_init_anon_syscall__v102:u64 = call(px1,native_disk_init_anon_syscall__v101,native_disk_init_anon_syscall__v94) {"function":"ac_write"}
+  native_disk_init_anon_syscall__v103:u32 = call(px1) {"function":"ac_transition"}
+  native_disk_init_anon_syscall__v104:u32 = const() {"value":0}
+  native_disk_init_anon_syscall__v105:bool = compare.eq(native_disk_init_anon_syscall__v103,native_disk_init_anon_syscall__v104)
+  native_disk_init_anon_syscall__v106:u64 = const() {"value":448}
+  native_disk_init_anon_syscall__v107:u64 = call(px1,native_disk_init_anon_syscall__v106) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v108:u64 = const() {"value":0}
+  native_disk_init_anon_syscall__v109:bool = compare.eq(native_disk_init_anon_syscall__v107,native_disk_init_anon_syscall__v108)
+  native_disk_init_anon_syscall__v110:u64 = const() {"value":456}
+  native_disk_init_anon_syscall__v111:u64 = call(px1,native_disk_init_anon_syscall__v110) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v112:u64 = const() {"value":1}
+  native_disk_init_anon_syscall__v113:u64 = int.add.wrap(native_disk_init_anon_syscall__v94,native_disk_init_anon_syscall__v112)
+  native_disk_init_anon_syscall__v114:bool = compare.eq(native_disk_init_anon_syscall__v111,native_disk_init_anon_syscall__v113)
+  native_disk_init_anon_syscall__v115:u64 = const() {"value":464}
+  native_disk_init_anon_syscall__v116:u64 = call(px1,native_disk_init_anon_syscall__v115) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v117:bool = compare.eq(native_disk_init_anon_syscall__v116,pf1)
+  native_disk_init_anon_syscall__v118:u64 = const() {"value":472}
+  native_disk_init_anon_syscall__v119:u64 = call(px1,native_disk_init_anon_syscall__v118) {"function":"ac_work_read"}
+  native_disk_init_anon_syscall__v120:bool = compare.eq(native_disk_init_anon_syscall__v119,pn1)
+  native_disk_init_anon_syscall__v121:bool = bool.and(native_disk_init_anon_syscall__v105,native_disk_init_anon_syscall__v109)
+  native_disk_init_anon_syscall__v122:bool = bool.and(native_disk_init_anon_syscall__v121,native_disk_init_anon_syscall__v114)
+  native_disk_init_anon_syscall__v123:bool = bool.and(native_disk_init_anon_syscall__v122,native_disk_init_anon_syscall__v117)
+  native_disk_init_anon_syscall__v124:bool = bool.and(native_disk_init_anon_syscall__v123,native_disk_init_anon_syscall__v120)
+  branch native_disk_init_anon_syscall__v124 prepared(px1,pa1) internal(px1)
+block prepared(ready_context:mutbuf,ready_free:u64)
+  ready_free_at:u64 = const() {"value":1560}
+  ready_free_written:u64 = call(ready_context,ready_free_at,ready_free) {"function":"ac_write"}
+  ready_true:bool = const() {"value":true}
+  ret(ready_true)
+block internal(vma_internal_context:mutbuf)
+  native_disk_init_anon_syscall__v167:u64 = const() {"value":18446744073709551611}
+  vma_internal_at:u64 = const() {"value":1552}
+  vma_internal_write:u64 = call(vma_internal_context,vma_internal_at,native_disk_init_anon_syscall__v167) {"function":"ac_write"}
+  vma_internal_false:bool = const() {"value":false}
+  ret(vma_internal_false)
+end
+fn vma_frame_route(raw:mutbuf,user:mutbuf,context:mutbuf) -> (u32) effects(read,trap) entry(start)
+block start(raw:mutbuf,user:mutbuf,context:mutbuf)
+  route_v1:usize = buffer.len(raw)
+  route_v2:usize = const() {"value":160}
+  route_v3:bool = compare.eq(route_v1,route_v2)
+  route_v4:usize = buffer.len(user)
+  route_v5:usize = const() {"value":4096}
+  route_v6:bool = compare.eq(route_v4,route_v5)
+  route_v7:usize = buffer.len(context)
+  route_v8:usize = const() {"value":81920}
+  route_v9:bool = compare.eq(route_v7,route_v8)
+  route_v10:bool = bool.and(route_v3,route_v6)
+  route_v11:bool = bool.and(route_v10,route_v9)
+  branch route_v11 number(raw,user,context) invalid()
+block number(nraw:mutbuf,nuser:mutbuf,ncontext:mutbuf)
+  route_v12:usize = const() {"value":112}
+  route_v13:u64 = call(nraw,route_v12) {"function":"vf_read_frame"}
+  route_v14:u64 = const() {"value":4294967295}
+  route_v15:u64 = bit.and(route_v13,route_v14)
+  route_v16:u64 = const() {"value":9}
+  route_v17:bool = compare.eq(route_v15,route_v16)
+  route_v18:u64 = const() {"value":10}
+  route_v19:bool = compare.eq(route_v15,route_v18)
+  route_v20:u64 = const() {"value":11}
+  route_v21:bool = compare.eq(route_v15,route_v20)
+  route_v22:bool = bool.or(route_v17,route_v19)
+  route_v23:bool = bool.or(route_v22,route_v21)
+  shared_brk_number:u64 = const() {"value":12}
+  shared_is_brk:bool = compare.eq(route_v15,shared_brk_number)
+  shared_is_vm:bool = bool.or(route_v23,shared_is_brk)
+  branch shared_is_vm vm_route() ordinary_route()
+block vm_route()
+  route_vm:u32 = const() {"value":2}
+  ret(route_vm)
+block ordinary_route()
+  route_ordinary:u32 = const() {"value":0}
+  ret(route_ordinary)
+block invalid()
+  route_v105:u32 = const() {"value":1}
+  ret(route_v105)
 end

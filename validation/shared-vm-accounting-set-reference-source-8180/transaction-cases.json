@@ -1,0 +1,2787 @@
+{
+  "schema": "heptakernel.shared-vm-accounting-set-cases.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "target_binding": null,
+  "actual_results": null,
+  "scope": {
+    "reference": "whole mapping-set cardinalities",
+    "provider_failures": "Explicit hypothetical provider outcomes in the transaction specification, not assertions that an unmodified healthy provider can spontaneously produce them.",
+    "standalone_interrupted_stage": "No completed syscall is claimed for a stop_after_stage fixture.",
+    "projection_poison": "Ordinary standalone stage/helper inputs only; not asserted valid under full live-coordinator ownership admission.",
+    "classification_controls": "Linux predicate truth-table controls; executable/shared combinations are not admitted dynamic mappings in this runtime profile."
+  },
+  "classification_controls": [
+    {
+      "flags": 0,
+      "expected": "none"
+    },
+    {
+      "flags": 1,
+      "expected": "none"
+    },
+    {
+      "flags": 2,
+      "expected": "data"
+    },
+    {
+      "flags": 3,
+      "expected": "data"
+    },
+    {
+      "flags": 4,
+      "expected": "exec"
+    },
+    {
+      "flags": 5,
+      "expected": "exec"
+    },
+    {
+      "flags": 6,
+      "expected": "data"
+    },
+    {
+      "flags": 7,
+      "expected": "data"
+    },
+    {
+      "flags": 8,
+      "expected": "none"
+    },
+    {
+      "flags": 10,
+      "expected": "none"
+    },
+    {
+      "flags": 12,
+      "expected": "exec"
+    },
+    {
+      "flags": 14,
+      "expected": "none"
+    },
+    {
+      "flags": 256,
+      "expected": "stack"
+    },
+    {
+      "flags": 258,
+      "expected": "stack"
+    },
+    {
+      "flags": 260,
+      "expected": "stack"
+    },
+    {
+      "flags": 262,
+      "expected": "stack"
+    },
+    {
+      "flags": 264,
+      "expected": "stack"
+    },
+    {
+      "flags": 268,
+      "expected": "stack"
+    },
+    {
+      "flags": "0x8000000000000005",
+      "expected": "exec"
+    },
+    {
+      "flags": "0x8000000000000003",
+      "expected": "data"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "first-seed-and-guarded-commit",
+      "purpose": "Fresh commit refusal, failed first publication, retry seed once, consumed repeat refusal, duplicate initialization.",
+      "initial": {
+        "kind": "fresh"
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "epoch": "0",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "seed",
+            "failure": "publisher"
+          },
+          "expected": {
+            "counts": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "epoch": "0",
+            "route": "publisher_refused",
+            "candidate_counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "stage": true,
+            "publish": true,
+            "commit": false,
+            "official64_unchanged": true,
+            "result": -5
+          }
+        },
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "epoch": "0",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "seed"
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "committed",
+            "candidate_counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "commit_status": 0,
+            "official64_unchanged": false,
+            "result": 0
+          }
+        },
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "seed"
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "already_initialized",
+            "stage": false,
+            "publish": false,
+            "commit": false,
+            "official64_unchanged": true,
+            "result": -16
+          }
+        }
+      ]
+    },
+    {
+      "name": "brk-query-byte-growth-shrink-regrow",
+      "purpose": "Empty/query brk and byte-only changes skip accounting; page-set growth/shrink is counted once.",
+      "initial": {
+        "kind": "seeded"
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "brk",
+            "requested": 0
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "query",
+            "brk_offset": 0,
+            "stage": false,
+            "official64_unchanged": true,
+            "result": 1073774592
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073774592
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "no_change",
+            "brk_offset": 0,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073774593
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "2",
+            "route": "committed",
+            "brk_offset": 1,
+            "stage": true,
+            "commit_status": 0
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073778688
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "2",
+            "route": "byte_only",
+            "brk_offset": 4096,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073778689
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "3",
+            "route": "committed",
+            "brk_offset": 4097
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073782784
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "3",
+            "route": "byte_only",
+            "brk_offset": 8192,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073778688
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "4",
+            "route": "committed",
+            "brk_offset": 4096
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073774593
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "4",
+            "route": "byte_only",
+            "brk_offset": 1,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073774592
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "5",
+            "route": "committed",
+            "brk_offset": 0
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073782784
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "6",
+            "route": "committed",
+            "brk_offset": 8192
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073778788
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "6",
+            "route": "byte_only",
+            "brk_offset": 4196,
+            "official64_unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "heap-ceiling-and-policy-refusal",
+      "purpose": "All64 heap pages, exact ceiling, refused beyond/below floor, then all pages removed.",
+      "initial": {
+        "kind": "seeded"
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1074036736
+          },
+          "expected": {
+            "counts": [
+              72,
+              1,
+              1,
+              70
+            ],
+            "epoch": "2",
+            "route": "committed",
+            "brk_offset": 262144
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1074036737
+          },
+          "expected": {
+            "counts": [
+              72,
+              1,
+              1,
+              70
+            ],
+            "epoch": "2",
+            "route": "policy_refusal",
+            "stage": false,
+            "official64_unchanged": true,
+            "result": 1074036736
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073774591
+          },
+          "expected": {
+            "counts": [
+              72,
+              1,
+              1,
+              70
+            ],
+            "epoch": "2",
+            "route": "policy_refusal",
+            "stage": false,
+            "official64_unchanged": true,
+            "result": 1074036736
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073774592
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "3",
+            "route": "committed",
+            "brk_offset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "none-ro-rw-membership-and-hole-reuse",
+      "purpose": "NONE stays mapped and occupied; WRITE-only and RW normalize identically; same permissions still publish; removing NONE changes only total.",
+      "initial": {
+        "kind": "seeded"
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "mmap",
+            "length": 12288
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              9
+            ],
+            "epoch": "2",
+            "route": "committed",
+            "result": 1075838976
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838976,
+            "length": 12288,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              6
+            ],
+            "epoch": "3",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 4096
+          },
+          "expected": {
+            "counts": [
+              12,
+              1,
+              1,
+              7
+            ],
+            "epoch": "4",
+            "route": "committed",
+            "result": 1075851264
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838976,
+            "length": 12288,
+            "prot": 1
+          },
+          "expected": {
+            "counts": [
+              12,
+              1,
+              1,
+              7
+            ],
+            "epoch": "5",
+            "route": "committed",
+            "official32_unchanged": true,
+            "official64_unchanged": false
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838976,
+            "length": 12288,
+            "prot": 2
+          },
+          "expected": {
+            "counts": [
+              12,
+              1,
+              1,
+              10
+            ],
+            "epoch": "6",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838976,
+            "length": 12288,
+            "prot": 3
+          },
+          "expected": {
+            "counts": [
+              12,
+              1,
+              1,
+              10
+            ],
+            "epoch": "7",
+            "route": "committed",
+            "official32_unchanged": true,
+            "official64_unchanged": false
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075843072,
+            "length": 4096,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              12,
+              1,
+              1,
+              9
+            ],
+            "epoch": "8",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075843072,
+            "length": 4096
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              9
+            ],
+            "epoch": "9",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 4096
+          },
+          "expected": {
+            "counts": [
+              12,
+              1,
+              1,
+              10
+            ],
+            "epoch": "10",
+            "route": "committed",
+            "result": 1075843072
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075838976,
+            "length": 16384
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "11",
+            "route": "committed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "mprotect-positive-prefix-enomem",
+      "purpose": "A negative Linux result can still commit a positive mapped prefix; zero-prefix failure does not commit.",
+      "initial": {
+        "kind": "seeded",
+        "anon": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            3
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838976,
+            "length": 16384,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              7
+            ],
+            "epoch": "2",
+            "route": "committed_prefix_error",
+            "result": -12,
+            "stage": true,
+            "publish": true,
+            "commit": true,
+            "commit_status": 0
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075847168,
+            "length": 4096,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              7
+            ],
+            "epoch": "2",
+            "route": "zero_mapped_prefix",
+            "result": -12,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075838976,
+            "length": 16384
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "3",
+            "route": "committed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "first-fit-counts-none-as-occupied",
+      "purpose": "Fragmented mapped set including NONE/RO forces first-fit to slot5; munmap ignores holes.",
+      "initial": {
+        "kind": "seeded",
+        "anon": [
+          [
+            0,
+            3
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            4,
+            1
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "mmap",
+            "length": 8192
+          },
+          "expected": {
+            "counts": [
+              13,
+              1,
+              1,
+              9
+            ],
+            "epoch": "2",
+            "route": "committed",
+            "result": 1075859456
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075838976,
+            "length": 28672
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "3",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075838976,
+            "length": 28672
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "3",
+            "route": "empty_unmap",
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 4097
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "4",
+            "route": "committed",
+            "result": 1075838976
+          }
+        }
+      ]
+    },
+    {
+      "name": "mixed-heap-and-anonymous-sets",
+      "purpose": "Heap changes preserve anonymous permissions; anonymous changes preserve every heap member and both fixed copy pages.",
+      "initial": {
+        "kind": "seeded",
+        "anon": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073782784
+          },
+          "expected": {
+            "counts": [
+              13,
+              1,
+              1,
+              9
+            ],
+            "epoch": "2",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075847168,
+            "length": 4096,
+            "prot": 3
+          },
+          "expected": {
+            "counts": [
+              13,
+              1,
+              1,
+              10
+            ],
+            "epoch": "3",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073774592
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "4",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075838976,
+            "length": 4096
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "5",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075843072,
+            "length": 4096,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              7
+            ],
+            "epoch": "6",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073778688
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "7",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075843072,
+            "length": 8192
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "8",
+            "route": "committed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "anonymous-failures-and-fresh-restage",
+      "purpose": "Injected existing-provider failure outcomes preserve official64; publisher failure leaves a proposal but cannot authorize commit; restage recomputes one page instead of old two.",
+      "initial": {
+        "kind": "seeded"
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "mmap",
+            "length": 8192,
+            "failure": "allocation"
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "pre_stage_allocation",
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 8192,
+            "failure": "zero"
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "pre_stage_zero",
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 8192,
+            "failure": "ownership"
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "pre_stage_ownership",
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 8192,
+            "failure": "shadow"
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "pre_stage_shadow",
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 8192,
+            "failure": "publisher"
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "publisher_refused",
+            "candidate_counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "stage": true,
+            "publish": true,
+            "commit": false,
+            "official64_unchanged": true,
+            "result": -5
+          }
+        },
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 4096
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "2",
+            "route": "committed",
+            "candidate_counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "commit_status": 0,
+            "result": 1075838976
+          }
+        },
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "2",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "brk-provider-and-publication-rollback",
+      "purpose": "Growth/shrink provider refusal returns current break and retains official counters/epoch; successful retry recomputes the set.",
+      "initial": {
+        "kind": "seeded",
+        "heap_bytes": 4096
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073782784,
+            "failure": "allocation"
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "1",
+            "route": "pre_stage_allocation",
+            "stage": false,
+            "official64_unchanged": true,
+            "brk_offset": 4096
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073782784,
+            "failure": "zero"
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "1",
+            "route": "pre_stage_zero",
+            "stage": false,
+            "official64_unchanged": true,
+            "brk_offset": 4096
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073782784,
+            "failure": "ownership"
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "1",
+            "route": "pre_stage_ownership",
+            "stage": false,
+            "official64_unchanged": true,
+            "brk_offset": 4096
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073782784,
+            "failure": "shadow"
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "1",
+            "route": "pre_stage_shadow",
+            "stage": false,
+            "official64_unchanged": true,
+            "brk_offset": 4096
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073782784,
+            "failure": "publisher"
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "1",
+            "route": "publisher_refused",
+            "candidate_counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "brk_offset": 4096,
+            "official64_unchanged": true,
+            "result": 1073778688
+          }
+        },
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "epoch": "1",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073782784
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "2",
+            "route": "committed",
+            "brk_offset": 8192
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073774592,
+            "failure": "publisher"
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "2",
+            "route": "publisher_refused",
+            "candidate_counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "brk_offset": 8192,
+            "official64_unchanged": true,
+            "result": 1073782784
+          }
+        },
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "2",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073774592
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "3",
+            "route": "committed",
+            "brk_offset": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "prefix-error-publication-refusal",
+      "purpose": "A prepared ENOMEM prefix does not commit if the publisher refuses; the eventual successful prefix commits despite a negative result.",
+      "initial": {
+        "kind": "seeded",
+        "anon": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            3
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838976,
+            "length": 16384,
+            "prot": 0,
+            "failure": "publisher"
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              9
+            ],
+            "epoch": "1",
+            "route": "publisher_refused",
+            "candidate_counts": [
+              11,
+              1,
+              1,
+              7
+            ],
+            "result": -5,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              9
+            ],
+            "epoch": "1",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838976,
+            "length": 16384,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              7
+            ],
+            "epoch": "2",
+            "route": "committed_prefix_error",
+            "result": -12,
+            "commit_status": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "unmap-none-publication-rollback",
+      "purpose": "The NONE page remains a member until a successful removal; failed removal preserves every official counter.",
+      "initial": {
+        "kind": "seeded",
+        "anon": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075838976,
+            "length": 8192,
+            "failure": "publisher"
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              7
+            ],
+            "epoch": "1",
+            "route": "publisher_refused",
+            "candidate_counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              7
+            ],
+            "epoch": "1",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075838976,
+            "length": 8192
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "2",
+            "route": "committed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "standalone-stage-cannot-publish",
+      "purpose": "Component-level interrupted stage, not a completed syscall: ready1 without global advancement refuses commit; later admitted transaction replaces the proposal.",
+      "initial": {
+        "kind": "seeded"
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "mmap",
+            "length": 4096,
+            "stop_after_stage": true
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "stage_only",
+            "candidate_counts": [
+              9,
+              1,
+              1,
+              7
+            ],
+            "publish": false,
+            "commit": false,
+            "result": null,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 8192
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "2",
+            "route": "committed",
+            "candidate_counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "commit_status": 0
+          }
+        },
+        {
+          "action": {
+            "op": "commit"
+          },
+          "expected": {
+            "counts": [
+              10,
+              1,
+              1,
+              8
+            ],
+            "epoch": "2",
+            "route": "commit_refused",
+            "commit_status": 2,
+            "official64_unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "maximum-mapping-epoch-no-wrap",
+      "purpose": "Maximum mapping epoch still permits queries/byte-only/no-op requests; every genuine publication is refused without wrapping.",
+      "initial": {
+        "kind": "seeded",
+        "heap_bytes": 4096,
+        "anon": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "epoch": "18446744073709551615"
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "brk",
+            "requested": 0
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "18446744073709551615",
+            "route": "query",
+            "result": 1073778688,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073774593
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "18446744073709551615",
+            "route": "byte_only",
+            "brk_offset": 1,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838976,
+            "length": 0,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "18446744073709551615",
+            "route": "empty",
+            "result": 0,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075851264,
+            "length": 4096
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "18446744073709551615",
+            "route": "empty_unmap",
+            "result": 0,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838976,
+            "length": 0,
+            "prot": 4
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "18446744073709551615",
+            "route": "unsupported_policy",
+            "result": -95,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075843072,
+            "length": 4096,
+            "prot": 3
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "18446744073709551615",
+            "route": "epoch_exhausted",
+            "result": -75,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "brk",
+            "requested": 1073782784
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "18446744073709551615",
+            "route": "epoch_exhausted",
+            "result": 1073774593,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 4096
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "18446744073709551615",
+            "route": "epoch_exhausted",
+            "result": -75,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075838976,
+            "length": 8192
+          },
+          "expected": {
+            "counts": [
+              11,
+              1,
+              1,
+              8
+            ],
+            "epoch": "18446744073709551615",
+            "route": "epoch_exhausted",
+            "result": -75,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "fixed-copy-pages-outside-dynamic-policy",
+      "purpose": "Neither fixed copy page nor the heap window is a legal anonymous mprotect/munmap range; malformed/unsupported requests leave official64 unchanged.",
+      "initial": {
+        "kind": "seeded"
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 6291456,
+            "length": 4096,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "outside_dynamic_window",
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 6295552,
+            "length": 4096
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "outside_dynamic_window",
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1073774592,
+            "length": 4096,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "outside_dynamic_window",
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838977,
+            "length": 0,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "unaligned_refusal",
+            "result": -22,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 4096,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "unsupported_policy",
+            "result": -95,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075838976,
+            "length": 0
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "1",
+            "route": "empty",
+            "result": 0,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "full-anonymous-window-none-is-not-free",
+      "purpose": "All64 owned NONE slots still consume the entire virtual window; only unmap releases membership.",
+      "initial": {
+        "kind": "seeded"
+      },
+      "steps": [
+        {
+          "action": {
+            "op": "mmap",
+            "length": 262144
+          },
+          "expected": {
+            "counts": [
+              72,
+              1,
+              1,
+              70
+            ],
+            "epoch": "2",
+            "route": "committed",
+            "result": 1075838976
+          }
+        },
+        {
+          "action": {
+            "op": "mprotect",
+            "address": 1075838976,
+            "length": 262144,
+            "prot": 0
+          },
+          "expected": {
+            "counts": [
+              72,
+              1,
+              1,
+              6
+            ],
+            "epoch": "3",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 4096
+          },
+          "expected": {
+            "counts": [
+              72,
+              1,
+              1,
+              6
+            ],
+            "epoch": "3",
+            "route": "capacity_refusal",
+            "result": -12,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        },
+        {
+          "action": {
+            "op": "munmap",
+            "address": 1075838976,
+            "length": 262144
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "4",
+            "route": "committed"
+          }
+        },
+        {
+          "action": {
+            "op": "mmap",
+            "length": 266240
+          },
+          "expected": {
+            "counts": [
+              8,
+              1,
+              1,
+              6
+            ],
+            "epoch": "4",
+            "route": "capacity_refusal",
+            "result": -12,
+            "stage": false,
+            "official64_unchanged": true
+          }
+        }
+      ]
+    }
+  ],
+  "commit_guard_controls": [
+    {
+      "name": "valid-live-copy",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 0
+    },
+    {
+      "name": "consumed-ready",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "0",
+      "kind": "1",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "nonboolean-ready",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "2",
+      "kind": "1",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "publisher-not-advanced",
+      "initial": "live",
+      "global_epoch": "1",
+      "source": "1",
+      "target": "2",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "target-equals-source",
+      "initial": "live",
+      "global_epoch": "1",
+      "source": "1",
+      "target": "1",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "target-skips-epoch",
+      "initial": "live",
+      "global_epoch": "3",
+      "source": "1",
+      "target": "3",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "source-wrap-refused",
+      "initial": "live",
+      "global_epoch": "0",
+      "source": "18446744073709551615",
+      "target": "0",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "invalid-kind",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "1",
+      "kind": "3",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "official-epoch-stale",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [
+        [
+          5,
+          "2"
+        ]
+      ],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "official-magic-refused",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [
+        [
+          4,
+          "0"
+        ]
+      ],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "official-profile-refused",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [
+        [
+          6,
+          "1"
+        ]
+      ],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "official-version-refused",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [
+        [
+          7,
+          "2"
+        ]
+      ],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "old-projection-disagrees",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [],
+      "old_words": [
+        [
+          0,
+          "9"
+        ]
+      ],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "staged-payload-disagrees",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [
+        [
+          0,
+          "10"
+        ]
+      ],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "new-projection-disagrees",
+      "initial": "live",
+      "global_epoch": "2",
+      "source": "1",
+      "target": "2",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [
+        [
+          0,
+          "10"
+        ]
+      ],
+      "expected_status": 2
+    },
+    {
+      "name": "live-kind-zero-source",
+      "initial": "live",
+      "global_epoch": "1",
+      "source": "0",
+      "target": "1",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [
+        [
+          5,
+          "0"
+        ]
+      ],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 2
+    },
+    {
+      "name": "valid-first-seed",
+      "initial": "fresh",
+      "global_epoch": "1",
+      "source": "0",
+      "target": "1",
+      "ready": "1",
+      "kind": "0",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [
+        [
+          0,
+          "8"
+        ],
+        [
+          3,
+          "6"
+        ]
+      ],
+      "new_words": [
+        [
+          0,
+          "8"
+        ],
+        [
+          3,
+          "6"
+        ]
+      ],
+      "expected_status": 0
+    },
+    {
+      "name": "first-seed-before-publication",
+      "initial": "fresh",
+      "global_epoch": "0",
+      "source": "0",
+      "target": "1",
+      "ready": "1",
+      "kind": "0",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [
+        [
+          0,
+          "8"
+        ],
+        [
+          3,
+          "6"
+        ]
+      ],
+      "new_words": [
+        [
+          0,
+          "8"
+        ],
+        [
+          3,
+          "6"
+        ]
+      ],
+      "expected_status": 2
+    },
+    {
+      "name": "first-seed-official-not-zero",
+      "initial": "fresh",
+      "global_epoch": "1",
+      "source": "0",
+      "target": "1",
+      "ready": "1",
+      "kind": "0",
+      "official_words": [
+        [
+          0,
+          "1"
+        ]
+      ],
+      "old_words": [],
+      "staged_words": [
+        [
+          0,
+          "8"
+        ],
+        [
+          3,
+          "6"
+        ]
+      ],
+      "new_words": [
+        [
+          0,
+          "8"
+        ],
+        [
+          3,
+          "6"
+        ]
+      ],
+      "expected_status": 2
+    },
+    {
+      "name": "first-seed-ready-consumed",
+      "initial": "fresh",
+      "global_epoch": "1",
+      "source": "0",
+      "target": "1",
+      "ready": "0",
+      "kind": "0",
+      "official_words": [],
+      "old_words": [],
+      "staged_words": [
+        [
+          0,
+          "8"
+        ],
+        [
+          3,
+          "6"
+        ]
+      ],
+      "new_words": [
+        [
+          0,
+          "8"
+        ],
+        [
+          3,
+          "6"
+        ]
+      ],
+      "expected_status": 2
+    },
+    {
+      "name": "valid-last-epoch",
+      "initial": "live",
+      "global_epoch": "18446744073709551615",
+      "source": "18446744073709551614",
+      "target": "18446744073709551615",
+      "ready": "1",
+      "kind": "1",
+      "official_words": [
+        [
+          5,
+          "18446744073709551614"
+        ]
+      ],
+      "old_words": [],
+      "staged_words": [],
+      "new_words": [],
+      "expected_status": 0
+    }
+  ],
+  "projection_controls": [
+    {
+      "name": "first-seed-eight-members",
+      "kind": 0,
+      "active": 0,
+      "live_anon": [],
+      "staged_anon": [],
+      "live_heap": 0,
+      "staged_heap": 0,
+      "active_permissions": [],
+      "inactive_permissions": [],
+      "expected_counts": [
+        8,
+        1,
+        1,
+        6
+      ]
+    },
+    {
+      "name": "anon-mode-inactive-write-permissions",
+      "kind": 1,
+      "active": 0,
+      "live_anon": [
+        [
+          0,
+          3
+        ]
+      ],
+      "staged_anon": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "live_heap": 1,
+      "staged_heap": 1,
+      "active_permissions": [
+        [
+          0,
+          3
+        ]
+      ],
+      "inactive_permissions": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "expected_counts": [
+        12,
+        1,
+        1,
+        8
+      ]
+    },
+    {
+      "name": "anon-mode-active-index-one",
+      "kind": 1,
+      "active": 1,
+      "live_anon": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "staged_anon": [
+        [
+          1,
+          0
+        ]
+      ],
+      "live_heap": 2,
+      "staged_heap": 2,
+      "active_permissions": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "inactive_permissions": [
+        [
+          1,
+          0
+        ]
+      ],
+      "expected_counts": [
+        11,
+        1,
+        1,
+        8
+      ]
+    },
+    {
+      "name": "heap-mode-ignores-poison-staged-anon-and-inactive",
+      "kind": 2,
+      "active": 0,
+      "live_anon": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "staged_anon": [
+        [
+          0,
+          3
+        ],
+        [
+          63,
+          3
+        ]
+      ],
+      "live_heap": 0,
+      "staged_heap": 2,
+      "active_permissions": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "inactive_permissions": [
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          63,
+          3
+        ]
+      ],
+      "expected_counts": [
+        13,
+        1,
+        1,
+        9
+      ]
+    },
+    {
+      "name": "heap-mode-active-one-shrink-keeps-none-members",
+      "kind": 2,
+      "active": 1,
+      "live_anon": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          63,
+          3
+        ]
+      ],
+      "staged_anon": [],
+      "live_heap": 3,
+      "staged_heap": 0,
+      "active_permissions": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          63,
+          3
+        ]
+      ],
+      "inactive_permissions": [
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          63,
+          0
+        ]
+      ],
+      "expected_counts": [
+        11,
+        1,
+        1,
+        7
+      ]
+    }
+  ],
+  "shape_controls": [
+    {
+      "name": "stage-shape-0",
+      "op": "stage",
+      "view_bytes": 0,
+      "expected_status": 1
+    },
+    {
+      "name": "stage-shape-40959",
+      "op": "stage",
+      "view_bytes": 40959,
+      "expected_status": 1
+    },
+    {
+      "name": "stage-shape-40961",
+      "op": "stage",
+      "view_bytes": 40961,
+      "expected_status": 1
+    },
+    {
+      "name": "commit-shape-0",
+      "op": "commit",
+      "view_bytes": 0,
+      "expected_status": 1
+    },
+    {
+      "name": "commit-shape-40959",
+      "op": "commit",
+      "view_bytes": 40959,
+      "expected_status": 1
+    },
+    {
+      "name": "commit-shape-40961",
+      "op": "commit",
+      "view_bytes": 40961,
+      "expected_status": 1
+    }
+  ]
+}
