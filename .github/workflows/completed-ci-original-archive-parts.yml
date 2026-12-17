@@ -1,0 +1,64 @@
+name: Preserve original completed CI archive parts in Git
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths:
+      - .github/workflows/completed-ci-original-archive-parts.yml
+      - tools/publish_completed_ci_archive_parts.py
+      - validation/completed-ci-recovery-8180/fixed-inputs.json
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: completed-ci-original-archive-parts-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.repository == 'TrillionniumFoundation/HeptaKernel'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        module: [swab, sqrt, gcd, pow]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/completed-ci-original-archive-parts.yml
+            /tools/publish_completed_ci_archive_parts.py
+            /validation/completed-ci-recovery-8180/fixed-inputs.json
+      - name: Preserve fixed original archive blobs without updating any ref
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RECOVERY_MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          export EXPECTED_CONFIG_GIT_BLOB="$(git rev-parse HEAD:validation/completed-ci-recovery-8180/fixed-inputs.json)"
+          /usr/bin/python3 -I -S -B tools/publish_completed_ci_archive_parts.py
+      - name: Verify unchanged tracked source
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+      - name: Preserve exact downloaded bytes and recovery metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: completed-ci-original-archive-parts-${{ matrix.module }}
+          path: ${{ runner.temp }}/heptakernel-completed-ci-parts-${{ matrix.module }}/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error

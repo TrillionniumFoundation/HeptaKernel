@@ -1,0 +1,63 @@
+{
+  "schema": "heptakernel.vm-stat-account-adapter-source-literal-relation.v1",
+  "status": "SOURCE_ONLY_TEXT_RELATION",
+  "historical_initial_draft": {
+    "bytes": 26135,
+    "sha256": "b2cc6dd938710c0e7349dc2931b93868b1dab0bacc214ffeffa066f9a3710d1e",
+    "git_blob": "37182ebb60bd73a98cbc5ac1a679fce3cd9111e5"
+  },
+  "corrected_candidate": {
+    "bytes": 30439,
+    "sha256": "6cfef442d9af867ae382fd8b40e3ef4952101a4e4045ee0cf9416bc63b4a0212",
+    "git_blob": "37716969b18a58e700b2010f4892d743160d0707"
+  },
+  "finding": "Historical public commit lacked admission and kind2 selected staged anonymous book. The final source admits commit before all writes and uses live anonymous state for the heap transaction.",
+  "literal_patches": [
+    {
+      "before": "  branch exact copy_values(context) refused()\nblock copy_values(commit_context:mutbuf)\n",
+      "after": "  branch exact admission(context) refused()\nblock admission(admit_context:mutbuf)\n  admitted:bool = call(admit_context) {\"function\":\"account_commit_admit\"}\n  branch admitted copy_values(admit_context) invalid()\nblock copy_values(commit_context:mutbuf)\n"
+    },
+    {
+      "before": "block refused()\n  shape_error:u32 = const() {\"value\":1}\n  ret(shape_error)\nend\nfn account_admit",
+      "after": "block refused()\n  shape_error:u32 = const() {\"value\":1}\n  ret(shape_error)\nblock invalid()\n  state_error:u32 = const() {\"value\":2}\n  ret(state_error)\nend\nfn account_admit"
+    },
+    {
+      "before": "  anon_book:usize = select(current,live_anon,staged_anon)\n",
+      "after": "  heap_mode:u64 = const() {\"value\":2}\n  heap_stage:bool = compare.eq(mode,heap_mode)\n  unchanged_anon:bool = bool.or(current,heap_stage)\n  anon_book:usize = select(unchanged_anon,live_anon,staged_anon)\n"
+    },
+    {
+      "before": "",
+      "after": "fn account_commit_admit(context:mutbuf) -> (bool) effects(read,trap) entry(begin)\nblock begin(context:mutbuf)\n  ready_at:usize = const() {\"value\":1392}\n  ready:u64 = call(context,ready_at) {\"function\":\"paging_read_mut\"}\n  one:u64 = const() {\"value\":1}\n  ready_valid:bool = compare.eq(ready,one)\n  source_at:usize = const() {\"value\":1376}\n  source:u64 = call(context,source_at) {\"function\":\"paging_read_mut\"}\n  maximum:u64 = const() {\"value\":18446744073709551615}\n  source_room:bool = compare.lt(source,maximum)\n  target_at:usize = const() {\"value\":1384}\n  target:u64 = call(context,target_at) {\"function\":\"paging_read_mut\"}\n  expected_target:u64 = int.add.wrap(source,one)\n  target_valid:bool = compare.eq(target,expected_target)\n  global_at:usize = const() {\"value\":360}\n  global:u64 = call(context,global_at) {\"function\":\"paging_read_mut\"}\n  publication_advanced:bool = compare.eq(global,target)\n  kind_at:usize = const() {\"value\":1400}\n  kind:u64 = call(context,kind_at) {\"function\":\"paging_read_mut\"}\n  maximum_kind:u64 = const() {\"value\":2}\n  kind_valid:bool = compare.le(kind,maximum_kind)\n  a:bool = bool.and(ready_valid,source_room)\n  b:bool = bool.and(a,target_valid)\n  c:bool = bool.and(b,publication_advanced)\n  header_valid:bool = bool.and(c,kind_valid)\n  branch header_valid kind_gate(context,source,kind) no()\nblock kind_gate(kind_context:mutbuf,kind_source:u64,kind_value:u64)\n  zero:u64 = const() {\"value\":0}\n  initial:bool = compare.eq(kind_value,zero)\n  branch initial initial_gate(kind_context,kind_source) live_gate(kind_context,kind_source)\nblock initial_gate(initial_context:mutbuf,initial_source:u64)\n  initial_zero:u64 = const() {\"value\":0}\n  source_zero:bool = compare.eq(initial_source,initial_zero)\n  official_at:usize = const() {\"value\":1280}\n  official_size:usize = const() {\"value\":64}\n  official_zero:bool = call(initial_context,official_at,official_size) {\"function\":\"account_is_zero\"}\n  initial_valid:bool = bool.and(source_zero,official_zero)\n  branch initial_valid payload_gate(initial_context) no()\nblock live_gate(live_context:mutbuf,live_source:u64)\n  live_zero:u64 = const() {\"value\":0}\n  source_nonzero:bool = compare.gt(live_source,live_zero)\n  magic_at:usize = const() {\"value\":1312}\n  magic:u64 = call(live_context,magic_at) {\"function\":\"paging_read_mut\"}\n  expected_magic:u64 = const() {\"value\":3688522042565282632}\n  magic_valid:bool = compare.eq(magic,expected_magic)\n  profile_at:usize = const() {\"value\":1328}\n  profile:u64 = call(live_context,profile_at) {\"function\":\"paging_read_mut\"}\n  profile_valid:bool = compare.eq(profile,live_zero)\n  version_at:usize = const() {\"value\":1336}\n  version:u64 = call(live_context,version_at) {\"function\":\"paging_read_mut\"}\n  expected_version:u64 = const() {\"value\":3}\n  version_valid:bool = compare.eq(version,expected_version)\n  epoch_at:usize = const() {\"value\":1320}\n  epoch:u64 = call(live_context,epoch_at) {\"function\":\"paging_read_mut\"}\n  epoch_valid:bool = compare.eq(epoch,live_source)\n  live_a:bool = bool.and(source_nonzero,magic_valid)\n  live_b:bool = bool.and(live_a,profile_valid)\n  live_c:bool = bool.and(live_b,version_valid)\n  live_valid:bool = bool.and(live_c,epoch_valid)\n  branch live_valid old_gate(live_context) no()\nblock old_gate(old_context:mutbuf)\n  official_base:usize = const() {\"value\":1280}\n  old_base:usize = const() {\"value\":1488}\n  old_size:usize = const() {\"value\":32}\n  old_equal:bool = call(old_context,official_base,old_base,old_size) {\"function\":\"account_equal\"}\n  branch old_equal payload_gate(old_context) no()\nblock payload_gate(payload_context:mutbuf)\n  staged_base:usize = const() {\"value\":1344}\n  expected_base:usize = const() {\"value\":1520}\n  payload_size:usize = const() {\"value\":32}\n  payload_equal:bool = call(payload_context,staged_base,expected_base,payload_size) {\"function\":\"account_equal\"}\n  ret(payload_equal)\nblock no()\n  refused:bool = const() {\"value\":false}\n  ret(refused)\nend\n",
+      "operation": "append"
+    }
+  ],
+  "forward_exact": true,
+  "inverse_exact": true,
+  "whole_original_readback": true,
+  "unchanged_original_word_helpers": [
+    {
+      "name": "paging_read_mut",
+      "bytes": 1005,
+      "sha256": "df5bc15cf4f05253ec6e50066e10df9b1452ced6b2d5cea976b29a1fa451f339",
+      "git_blob": "523a8c7b5da3eb2a8ef0bf83adff4173d02a1337",
+      "source": "fn paging_read_mut(bytes:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(bytes:mutbuf,at:usize)\n  zero:u64 = const() {\"value\":0}\n  jump loop(bytes,at,zero,zero)\nblock loop(loop_bytes:mutbuf,base:usize,index:u64,value:u64)\n  width:u64 = const() {\"value\":8}\n  more:bool = compare.lt(index,width)\n  branch more octet(loop_bytes,base,index,value) done(value)\nblock octet(octet_bytes:mutbuf,octet_base:usize,octet_index:u64,octet_value:u64)\n  index_size:usize = int.cast(octet_index) {\"mode\":\"wrap\"}\n  position:usize = int.add.wrap(octet_base,index_size)\n  byte:u8 = buffer.load(octet_bytes,position)\n  widened:u64 = int.cast(byte) {\"mode\":\"wrap\"}\n  eight:u64 = const() {\"value\":8}\n  shift:u64 = int.mul.wrap(octet_index,eight)\n  shifted:u64 = int.shl.checked(widened,shift)\n  assembled:u64 = bit.or(octet_value,shifted)\n  one:u64 = const() {\"value\":1}\n  next:u64 = int.add.wrap(octet_index,one)\n  jump loop(octet_bytes,octet_base,next,assembled)\nblock done(result:u64)\n  ret(result)\nend\n"
+    },
+    {
+      "name": "paging_write",
+      "bytes": 996,
+      "sha256": "c79deb599691692560ca11ce8b3593783d22462544737a357f2a9b1ad62f5a2a",
+      "git_blob": "023751bf3864df1e0e1d784b51abe2b0652d2848",
+      "source": "fn paging_write(bytes:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)\nblock start(bytes:mutbuf,at:usize,value:u64)\n  zero:u64 = const() {\"value\":0}\n  jump loop(bytes,at,value,zero)\nblock loop(loop_bytes:mutbuf,base:usize,data:u64,index:u64)\n  count:u64 = const() {\"value\":8}\n  more:bool = compare.lt(index,count)\n  branch more octet(loop_bytes,base,data,index) done()\nblock octet(octet_bytes:mutbuf,octet_base:usize,octet_data:u64,octet_index:u64)\n  at_index:usize = int.cast(octet_index) {\"mode\":\"wrap\"}\n  position:usize = int.add.wrap(octet_base,at_index)\n  eight:u64 = const() {\"value\":8}\n  shift:u64 = int.mul.wrap(octet_index,eight)\n  shifted:u64 = int.shr.checked(octet_data,shift)\n  byte:u8 = int.cast(shifted) {\"mode\":\"wrap\"}\n  _ = buffer.store(octet_bytes,position,byte)\n  one:u64 = const() {\"value\":1}\n  next:u64 = int.add.wrap(octet_index,one)\n  jump loop(octet_bytes,octet_base,octet_data,next)\nblock done()\n  success:u32 = const() {\"value\":0}\n  ret(success)\nend\n"
+    }
+  ],
+  "all_other_initial_definitions_unchanged": true,
+  "scope": {
+    "HIA_AST_calls": 0,
+    "HIA_execution": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "Analyzer_calls": 0,
+    "native_entries": 0,
+    "new_actual_result": null
+  }
+}

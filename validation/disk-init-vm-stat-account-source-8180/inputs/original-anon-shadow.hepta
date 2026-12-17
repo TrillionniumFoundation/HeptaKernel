@@ -1,0 +1,491 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_disk_init_anon_shadow)
+fn native_disk_init_anon_shadow(f0__start__q:readbuf,f0__start__r:mutbuf,f0__start__s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(f0__start__q:readbuf,f0__start__r:mutbuf,f0__start__s:mutbuf)
+  f0__start__n:usize = buffer.len(f0__start__r)
+  f0__start__need:usize = const() {"value":16}
+  f0__start__okay:bool = compare.eq(f0__start__n,f0__start__need)
+  branch f0__start__okay request_size(f0__start__q,f0__start__r,f0__start__s) short()
+block short()
+  f0__short__code:u32 = const() {"value":1}
+  ret(f0__short__code)
+block request_size(f0__request_size__q:readbuf,f0__request_size__r:mutbuf,f0__request_size__s:mutbuf)
+  f0__request_size__n:usize = buffer.len(f0__request_size__q)
+  f0__request_size__need:usize = const() {"value":5216}
+  f0__request_size__okay:bool = compare.eq(f0__request_size__n,f0__request_size__need)
+  branch f0__request_size__okay output_size(f0__request_size__q,f0__request_size__r,f0__request_size__s) bad_request(f0__request_size__r)
+block output_size(f0__output_size__q:readbuf,f0__output_size__r:mutbuf,f0__output_size__s:mutbuf)
+  f0__output_size__n:usize = buffer.len(f0__output_size__s)
+  f0__output_size__need:usize = const() {"value":4096}
+  f0__output_size__okay:bool = compare.eq(f0__output_size__n,f0__output_size__need)
+  branch f0__output_size__okay books(f0__output_size__q,f0__output_size__r,f0__output_size__s) bad_output(f0__output_size__r)
+block books(f0__books__q:readbuf,f0__books__r:mutbuf,f0__books__s:mutbuf)
+  f0__books__a:usize = const() {"value":32}
+  f0__books__c:usize = const() {"value":576}
+  f0__books__before:bool = call(f0__books__q,f0__books__a) {"function":"valid_book_at"}
+  f0__books__after:bool = call(f0__books__q,f0__books__c) {"function":"valid_book_at"}
+  f0__books__okay:bool = bool.and(f0__books__before,f0__books__after)
+  branch f0__books__okay header(f0__books__q,f0__books__r,f0__books__s) bad_book(f0__books__r)
+block header(f0__header__q:readbuf,f0__header__r:mutbuf,f0__header__s:mutbuf)
+  f0__header__p0:usize = const() {"value":0}
+  f0__header__p8:usize = const() {"value":8}
+  f0__header__p16:usize = const() {"value":16}
+  f0__header__p24:usize = const() {"value":24}
+  f0__header__op:u64 = call(f0__header__q,f0__header__p0) {"function":"read_req"}
+  f0__header__first:u64 = call(f0__header__q,f0__header__p8) {"function":"read_req"}
+  f0__header__pages:u64 = call(f0__header__q,f0__header__p16) {"function":"read_req"}
+  f0__header__epoch:u64 = call(f0__header__q,f0__header__p24) {"function":"read_req"}
+  f0__header__one:u64 = const() {"value":1}
+  f0__header__two:u64 = const() {"value":11}
+  f0__header__limit:u64 = const() {"value":64}
+  f0__header__a:bool = compare.ge(f0__header__op,f0__header__one)
+  f0__header__c:bool = compare.le(f0__header__op,f0__header__two)
+  f0__header__d:bool = compare.lt(f0__header__first,f0__header__limit)
+  f0__header__e:bool = compare.ge(f0__header__pages,f0__header__one)
+  f0__header__f:bool = compare.le(f0__header__pages,f0__header__limit)
+  f0__header__x:bool = bool.and(f0__header__a,f0__header__c)
+  f0__header__y:bool = bool.and(f0__header__d,f0__header__e)
+  f0__header__v:bool = bool.and(f0__header__x,f0__header__y)
+  f0__header__okay:bool = bool.and(f0__header__v,f0__header__f)
+  branch f0__header__okay bound(f0__header__q,f0__header__r,f0__header__s,f0__header__op,f0__header__first,f0__header__pages,f0__header__epoch) bad_transition(f0__header__r)
+block bound(f0__bound__q:readbuf,f0__bound__r:mutbuf,f0__bound__s:mutbuf,f0__bound__op:u64,f0__bound__first:u64,f0__bound__pages:u64,f0__bound__epoch:u64)
+  f0__bound__limit:u64 = const() {"value":64}
+  f0__bound__left:u64 = int.sub.wrap(f0__bound__limit,f0__bound__first)
+  f0__bound__max:u64 = const() {"value":18446744073709551615}
+  f0__bound__a:bool = compare.le(f0__bound__pages,f0__bound__left)
+  f0__bound__c:bool = compare.ne(f0__bound__epoch,f0__bound__max)
+  f0__bound__okay:bool = bool.and(f0__bound__a,f0__bound__c)
+  branch f0__bound__okay epochs(f0__bound__q,f0__bound__r,f0__bound__s,f0__bound__op,f0__bound__first,f0__bound__pages,f0__bound__epoch) bad_transition(f0__bound__r)
+block epochs(f0__epochs__q:readbuf,f0__epochs__r:mutbuf,f0__epochs__s:mutbuf,f0__epochs__op:u64,f0__epochs__first:u64,f0__epochs__pages:u64,f0__epochs__epoch:u64)
+  f0__epochs__before_at:usize = const() {"value":48}
+  f0__epochs__after_at:usize = const() {"value":592}
+  f0__epochs__before:u64 = call(f0__epochs__q,f0__epochs__before_at) {"function":"read_req"}
+  f0__epochs__after:u64 = call(f0__epochs__q,f0__epochs__after_at) {"function":"read_req"}
+  f0__epochs__one:u64 = const() {"value":1}
+  f0__epochs__next_epoch:u64 = int.add.wrap(f0__epochs__epoch,f0__epochs__one)
+  f0__epochs__a:bool = compare.eq(f0__epochs__before,f0__epochs__epoch)
+  f0__epochs__c:bool = compare.eq(f0__epochs__after,f0__epochs__next_epoch)
+  f0__epochs__okay:bool = bool.and(f0__epochs__a,f0__epochs__c)
+  f0__epochs__z:u64 = const() {"value":0}
+  f0__epochs__last:u64 = int.add.wrap(f0__epochs__first,f0__epochs__pages)
+  branch f0__epochs__okay change_scan(f0__epochs__q,f0__epochs__r,f0__epochs__s,f0__epochs__op,f0__epochs__first,f0__epochs__last,f0__epochs__z,f0__epochs__z) bad_transition(f0__epochs__r)
+block change_scan(f0__change_scan__q:readbuf,f0__change_scan__r:mutbuf,f0__change_scan__s:mutbuf,f0__change_scan__op:u64,f0__change_scan__first:u64,f0__change_scan__last:u64,f0__change_scan__i:u64,f0__change_scan__changed:u64)
+  f0__change_scan__limit:u64 = const() {"value":64}
+  f0__change_scan__more:bool = compare.lt(f0__change_scan__i,f0__change_scan__limit)
+  branch f0__change_scan__more change_read(f0__change_scan__q,f0__change_scan__r,f0__change_scan__s,f0__change_scan__op,f0__change_scan__first,f0__change_scan__last,f0__change_scan__i,f0__change_scan__changed) changed_check(f0__change_scan__q,f0__change_scan__r,f0__change_scan__s,f0__change_scan__changed)
+block change_read(f0__change_read__q:readbuf,f0__change_read__r:mutbuf,f0__change_read__s:mutbuf,f0__change_read__op:u64,f0__change_read__first:u64,f0__change_read__last:u64,f0__change_read__i:u64,f0__change_read__changed:u64)
+  f0__change_read__width:u64 = const() {"value":8}
+  f0__change_read__before_base:u64 = const() {"value":64}
+  f0__change_read__after_base:u64 = const() {"value":608}
+  f0__change_read__delta:u64 = int.mul.wrap(f0__change_read__i,f0__change_read__width)
+  f0__change_read__a:u64 = int.add.wrap(f0__change_read__before_base,f0__change_read__delta)
+  f0__change_read__c:u64 = int.add.wrap(f0__change_read__after_base,f0__change_read__delta)
+  f0__change_read__at:usize = int.cast(f0__change_read__a) {"mode":"wrap"}
+  f0__change_read__bt:usize = int.cast(f0__change_read__c) {"mode":"wrap"}
+  f0__change_read__old:u64 = call(f0__change_read__q,f0__change_read__at) {"function":"read_req"}
+  f0__change_read__new:u64 = call(f0__change_read__q,f0__change_read__bt) {"function":"read_req"}
+  f0__change_read__lower:bool = compare.ge(f0__change_read__i,f0__change_read__first)
+  f0__change_read__upper:bool = compare.lt(f0__change_read__i,f0__change_read__last)
+  f0__change_read__inside:bool = bool.and(f0__change_read__lower,f0__change_read__upper)
+  branch f0__change_read__inside changed_inside(f0__change_read__q,f0__change_read__r,f0__change_read__s,f0__change_read__op,f0__change_read__first,f0__change_read__last,f0__change_read__i,f0__change_read__changed,f0__change_read__old,f0__change_read__new) unchanged(f0__change_read__q,f0__change_read__r,f0__change_read__s,f0__change_read__op,f0__change_read__first,f0__change_read__last,f0__change_read__i,f0__change_read__changed,f0__change_read__old,f0__change_read__new)
+block unchanged(f0__unchanged__q:readbuf,f0__unchanged__r:mutbuf,f0__unchanged__s:mutbuf,f0__unchanged__op:u64,f0__unchanged__first:u64,f0__unchanged__last:u64,f0__unchanged__i:u64,f0__unchanged__changed:u64,f0__unchanged__old:u64,f0__unchanged__new:u64)
+  f0__unchanged__same:bool = compare.eq(f0__unchanged__old,f0__unchanged__new)
+  branch f0__unchanged__same change_next(f0__unchanged__q,f0__unchanged__r,f0__unchanged__s,f0__unchanged__op,f0__unchanged__first,f0__unchanged__last,f0__unchanged__i,f0__unchanged__changed) bad_transition(f0__unchanged__r)
+block changed_inside(f0__changed_inside__q:readbuf,f0__changed_inside__r:mutbuf,f0__changed_inside__s:mutbuf,f0__changed_inside__op:u64,f0__changed_inside__first:u64,f0__changed_inside__last:u64,f0__changed_inside__i:u64,f0__changed_inside__changed:u64,f0__changed_inside__old:u64,f0__changed_inside__new:u64)
+  f0__changed_inside__one:u64 = const() {"value":1}
+  f0__changed_inside__single:bool = compare.eq(f0__changed_inside__op,f0__changed_inside__one)
+  f0__changed_inside__six:u64 = const() {"value":6}
+  f0__changed_inside__nine:u64 = const() {"value":9}
+  f0__changed_inside__minimum:bool = compare.ge(f0__changed_inside__op,f0__changed_inside__six)
+  f0__changed_inside__maximum:bool = compare.le(f0__changed_inside__op,f0__changed_inside__nine)
+  f0__changed_inside__initial_protection:bool = bool.and(f0__changed_inside__minimum,f0__changed_inside__maximum)
+  f0__changed_inside__mapping:bool = bool.or(f0__changed_inside__single,f0__changed_inside__initial_protection)
+  branch f0__changed_inside__mapping mapping(f0__changed_inside__q,f0__changed_inside__r,f0__changed_inside__s,f0__changed_inside__op,f0__changed_inside__first,f0__changed_inside__last,f0__changed_inside__i,f0__changed_inside__changed,f0__changed_inside__old,f0__changed_inside__new) protection_kind(f0__changed_inside__q,f0__changed_inside__r,f0__changed_inside__s,f0__changed_inside__op,f0__changed_inside__first,f0__changed_inside__last,f0__changed_inside__i,f0__changed_inside__changed,f0__changed_inside__old,f0__changed_inside__new)
+block protection_kind(f0__protection_kind__q:readbuf,f0__protection_kind__r:mutbuf,f0__protection_kind__s:mutbuf,f0__protection_kind__op:u64,f0__protection_kind__first:u64,f0__protection_kind__last:u64,f0__protection_kind__i:u64,f0__protection_kind__changed:u64,f0__protection_kind__old:u64,f0__protection_kind__new:u64)
+  f0__protection_kind__two:u64 = const() {"value":2}
+  f0__protection_kind__unmapping:bool = compare.eq(f0__protection_kind__op,f0__protection_kind__two)
+  branch f0__protection_kind__unmapping unmapping(f0__protection_kind__q,f0__protection_kind__r,f0__protection_kind__s,f0__protection_kind__op,f0__protection_kind__first,f0__protection_kind__last,f0__protection_kind__i,f0__protection_kind__changed,f0__protection_kind__old,f0__protection_kind__new) protecting(f0__protection_kind__q,f0__protection_kind__r,f0__protection_kind__s,f0__protection_kind__op,f0__protection_kind__first,f0__protection_kind__last,f0__protection_kind__i,f0__protection_kind__changed,f0__protection_kind__old,f0__protection_kind__new)
+block protecting(f0__protecting__q:readbuf,f0__protecting__r:mutbuf,f0__protecting__s:mutbuf,f0__protecting__op:u64,f0__protecting__first:u64,f0__protecting__last:u64,f0__protecting__i:u64,f0__protecting__changed:u64,f0__protecting__old:u64,f0__protecting__new:u64)
+  f0__protecting__z:u64 = const() {"value":0}
+  f0__protecting__same:bool = compare.eq(f0__protecting__old,f0__protecting__new)
+  f0__protecting__present:bool = compare.ne(f0__protecting__old,f0__protecting__z)
+  f0__protecting__okay:bool = bool.and(f0__protecting__same,f0__protecting__present)
+  f0__protecting__one:u64 = const() {"value":1}
+  f0__protecting__increased:u64 = int.add.wrap(f0__protecting__changed,f0__protecting__one)
+  branch f0__protecting__okay change_next(f0__protecting__q,f0__protecting__r,f0__protecting__s,f0__protecting__op,f0__protecting__first,f0__protecting__last,f0__protecting__i,f0__protecting__increased) bad_transition(f0__protecting__r)
+block mapping(f0__mapping__q:readbuf,f0__mapping__r:mutbuf,f0__mapping__s:mutbuf,f0__mapping__op:u64,f0__mapping__first:u64,f0__mapping__last:u64,f0__mapping__i:u64,f0__mapping__changed:u64,f0__mapping__old:u64,f0__mapping__new:u64)
+  f0__mapping__z:u64 = const() {"value":0}
+  f0__mapping__a:bool = compare.eq(f0__mapping__old,f0__mapping__z)
+  f0__mapping__c:bool = compare.ne(f0__mapping__new,f0__mapping__z)
+  f0__mapping__okay:bool = bool.and(f0__mapping__a,f0__mapping__c)
+  branch f0__mapping__okay count_change(f0__mapping__q,f0__mapping__r,f0__mapping__s,f0__mapping__op,f0__mapping__first,f0__mapping__last,f0__mapping__i,f0__mapping__changed,f0__mapping__old,f0__mapping__new) bad_transition(f0__mapping__r)
+block unmapping(f0__unmapping__q:readbuf,f0__unmapping__r:mutbuf,f0__unmapping__s:mutbuf,f0__unmapping__op:u64,f0__unmapping__first:u64,f0__unmapping__last:u64,f0__unmapping__i:u64,f0__unmapping__changed:u64,f0__unmapping__old:u64,f0__unmapping__new:u64)
+  f0__unmapping__z:u64 = const() {"value":0}
+  f0__unmapping__okay:bool = compare.eq(f0__unmapping__new,f0__unmapping__z)
+  branch f0__unmapping__okay count_change(f0__unmapping__q,f0__unmapping__r,f0__unmapping__s,f0__unmapping__op,f0__unmapping__first,f0__unmapping__last,f0__unmapping__i,f0__unmapping__changed,f0__unmapping__old,f0__unmapping__new) bad_transition(f0__unmapping__r)
+block count_change(f0__count_change__q:readbuf,f0__count_change__r:mutbuf,f0__count_change__s:mutbuf,f0__count_change__op:u64,f0__count_change__first:u64,f0__count_change__last:u64,f0__count_change__i:u64,f0__count_change__changed:u64,f0__count_change__old:u64,f0__count_change__new:u64)
+  f0__count_change__same:bool = compare.eq(f0__count_change__old,f0__count_change__new)
+  f0__count_change__one:u64 = const() {"value":1}
+  f0__count_change__increased:u64 = int.add.wrap(f0__count_change__changed,f0__count_change__one)
+  branch f0__count_change__same change_next(f0__count_change__q,f0__count_change__r,f0__count_change__s,f0__count_change__op,f0__count_change__first,f0__count_change__last,f0__count_change__i,f0__count_change__changed) change_next(f0__count_change__q,f0__count_change__r,f0__count_change__s,f0__count_change__op,f0__count_change__first,f0__count_change__last,f0__count_change__i,f0__count_change__increased)
+block change_next(f0__change_next__q:readbuf,f0__change_next__r:mutbuf,f0__change_next__s:mutbuf,f0__change_next__op:u64,f0__change_next__first:u64,f0__change_next__last:u64,f0__change_next__i:u64,f0__change_next__changed:u64)
+  f0__change_next__one:u64 = const() {"value":1}
+  f0__change_next__after:u64 = int.add.wrap(f0__change_next__i,f0__change_next__one)
+  jump change_scan(f0__change_next__q,f0__change_next__r,f0__change_next__s,f0__change_next__op,f0__change_next__first,f0__change_next__last,f0__change_next__after,f0__change_next__changed)
+block changed_check(f0__changed_check__q:readbuf,f0__changed_check__r:mutbuf,f0__changed_check__s:mutbuf,f0__changed_check__changed:u64)
+  f0__changed_check__z:u64 = const() {"value":0}
+  f0__changed_check__okay:bool = compare.ne(f0__changed_check__changed,f0__changed_check__z)
+  branch f0__changed_check__okay table_scan(f0__changed_check__q,f0__changed_check__r,f0__changed_check__s,f0__changed_check__changed,f0__changed_check__z) bad_transition(f0__changed_check__r)
+block table_scan(f0__table_scan__q:readbuf,f0__table_scan__r:mutbuf,f0__table_scan__s:mutbuf,f0__table_scan__changed:u64,f0__table_scan__i:u64)
+  f0__table_scan__limit:u64 = const() {"value":512}
+  f0__table_scan__more:bool = compare.lt(f0__table_scan__i,f0__table_scan__limit)
+  f0__table_scan__z:u64 = const() {"value":0}
+  branch f0__table_scan__more table_slot(f0__table_scan__q,f0__table_scan__r,f0__table_scan__s,f0__table_scan__changed,f0__table_scan__i) write_scan(f0__table_scan__q,f0__table_scan__r,f0__table_scan__s,f0__table_scan__changed,f0__table_scan__z)
+block table_slot(f0__table_slot__q:readbuf,f0__table_slot__r:mutbuf,f0__table_slot__s:mutbuf,f0__table_slot__changed:u64,f0__table_slot__i:u64)
+  f0__table_slot__limit:u64 = const() {"value":64}
+  f0__table_slot__inside:bool = compare.lt(f0__table_slot__i,f0__table_slot__limit)
+  f0__table_slot__z:u64 = const() {"value":0}
+  branch f0__table_slot__inside table_physical(f0__table_slot__q,f0__table_slot__r,f0__table_slot__s,f0__table_slot__changed,f0__table_slot__i) table_expected(f0__table_slot__q,f0__table_slot__r,f0__table_slot__s,f0__table_slot__changed,f0__table_slot__i,f0__table_slot__z)
+block table_physical(f0__table_physical__q:readbuf,f0__table_physical__r:mutbuf,f0__table_physical__s:mutbuf,f0__table_physical__changed:u64,f0__table_physical__i:u64)
+  f0__table_physical__width:u64 = const() {"value":8}
+  f0__table_physical__base:u64 = const() {"value":64}
+  f0__table_physical__delta:u64 = int.mul.wrap(f0__table_physical__i,f0__table_physical__width)
+  f0__table_physical__at64:u64 = int.add.wrap(f0__table_physical__base,f0__table_physical__delta)
+  f0__table_physical__at:usize = int.cast(f0__table_physical__at64) {"mode":"wrap"}
+  f0__table_physical__physical:u64 = call(f0__table_physical__q,f0__table_physical__at) {"function":"read_req"}
+  jump table_expected(f0__table_physical__q,f0__table_physical__r,f0__table_physical__s,f0__table_physical__changed,f0__table_physical__i,f0__table_physical__physical)
+block table_expected(f0__table_expected__q:readbuf,f0__table_expected__r:mutbuf,f0__table_expected__s:mutbuf,f0__table_expected__changed:u64,f0__table_expected__i:u64,f0__table_expected__physical:u64)
+  f0__table_expected__z:u64 = const() {"value":0}
+  f0__table_expected__empty:bool = compare.eq(f0__table_expected__physical,f0__table_expected__z)
+  f0__table_expected__flags:u64 = const() {"value":4}
+  f0__table_expected__value:u64 = bit.or(f0__table_expected__physical,f0__table_expected__flags)
+  branch f0__table_expected__empty table_compare(f0__table_expected__q,f0__table_expected__r,f0__table_expected__s,f0__table_expected__changed,f0__table_expected__i,f0__table_expected__z) table_compare(f0__table_expected__q,f0__table_expected__r,f0__table_expected__s,f0__table_expected__changed,f0__table_expected__i,f0__table_expected__value)
+block table_compare(f0__table_compare__q:readbuf,f0__table_compare__r:mutbuf,f0__table_compare__s:mutbuf,f0__table_compare__changed:u64,f0__table_compare__i:u64,f0__table_compare__expected:u64)
+  f0__table_compare__width:u64 = const() {"value":8}
+  f0__table_compare__base:u64 = const() {"value":1120}
+  f0__table_compare__delta:u64 = int.mul.wrap(f0__table_compare__i,f0__table_compare__width)
+  f0__table_compare__at64:u64 = int.add.wrap(f0__table_compare__base,f0__table_compare__delta)
+  f0__table_compare__at:usize = int.cast(f0__table_compare__at64) {"mode":"wrap"}
+  f0__table_compare__seen:u64 = call(f0__table_compare__q,f0__table_compare__at) {"function":"read_req"}
+  f0__table_compare__z:u64 = const() {"value":0}
+  f0__table_compare__empty:bool = compare.eq(f0__table_compare__expected,f0__table_compare__z)
+  branch f0__table_compare__empty table_zero(f0__table_compare__q,f0__table_compare__r,f0__table_compare__s,f0__table_compare__changed,f0__table_compare__i,f0__table_compare__seen) table_live(f0__table_compare__q,f0__table_compare__r,f0__table_compare__s,f0__table_compare__changed,f0__table_compare__i,f0__table_compare__seen,f0__table_compare__expected)
+block table_zero(f0__table_zero__q:readbuf,f0__table_zero__r:mutbuf,f0__table_zero__s:mutbuf,f0__table_zero__changed:u64,f0__table_zero__i:u64,f0__table_zero__seen:u64)
+  f0__table_zero__z:u64 = const() {"value":0}
+  f0__table_zero__okay:bool = compare.eq(f0__table_zero__seen,f0__table_zero__z)
+  branch f0__table_zero__okay table_next(f0__table_zero__q,f0__table_zero__r,f0__table_zero__s,f0__table_zero__changed,f0__table_zero__i) stale_table(f0__table_zero__r)
+block table_live(f0__table_live__q:readbuf,f0__table_live__r:mutbuf,f0__table_live__s:mutbuf,f0__table_live__changed:u64,f0__table_live__i:u64,f0__table_live__seen:u64,f0__table_live__expected:u64)
+  f0__table_live__mask:u64 = const() {"value":9223372036854775708}
+  f0__table_live__cleared:u64 = bit.and(f0__table_live__seen,f0__table_live__mask)
+  f0__table_live__identity:bool = compare.eq(f0__table_live__cleared,f0__table_live__expected)
+  f0__table_live__access_mask:u64 = const() {"value":3}
+  f0__table_live__write_only:u64 = const() {"value":2}
+  f0__table_live__access:u64 = bit.and(f0__table_live__seen,f0__table_live__access_mask)
+  f0__table_live__policy:bool = compare.ne(f0__table_live__access,f0__table_live__write_only)
+  f0__table_live__okay:bool = bool.and(f0__table_live__identity,f0__table_live__policy)
+  branch f0__table_live__okay table_next(f0__table_live__q,f0__table_live__r,f0__table_live__s,f0__table_live__changed,f0__table_live__i) stale_table(f0__table_live__r)
+block table_next(f0__table_next__q:readbuf,f0__table_next__r:mutbuf,f0__table_next__s:mutbuf,f0__table_next__changed:u64,f0__table_next__i:u64)
+  f0__table_next__one:u64 = const() {"value":1}
+  f0__table_next__after:u64 = int.add.wrap(f0__table_next__i,f0__table_next__one)
+  jump table_scan(f0__table_next__q,f0__table_next__r,f0__table_next__s,f0__table_next__changed,f0__table_next__after)
+block write_scan(f0__write_scan__q:readbuf,f0__write_scan__r:mutbuf,f0__write_scan__s:mutbuf,f0__write_scan__changed:u64,f0__write_scan__i:u64)
+  f0__write_scan__limit:u64 = const() {"value":512}
+  f0__write_scan__more:bool = compare.lt(f0__write_scan__i,f0__write_scan__limit)
+  branch f0__write_scan__more write_slot(f0__write_scan__q,f0__write_scan__r,f0__write_scan__s,f0__write_scan__changed,f0__write_scan__i) done(f0__write_scan__r,f0__write_scan__changed)
+block write_slot(f0__write_slot__q:readbuf,f0__write_slot__r:mutbuf,f0__write_slot__s:mutbuf,f0__write_slot__changed:u64,f0__write_slot__i:u64)
+  f0__write_slot__limit:u64 = const() {"value":64}
+  f0__write_slot__inside:bool = compare.lt(f0__write_slot__i,f0__write_slot__limit)
+  f0__write_slot__z:u64 = const() {"value":0}
+  branch f0__write_slot__inside write_physical(f0__write_slot__q,f0__write_slot__r,f0__write_slot__s,f0__write_slot__changed,f0__write_slot__i) store(f0__write_slot__q,f0__write_slot__r,f0__write_slot__s,f0__write_slot__changed,f0__write_slot__i,f0__write_slot__z)
+block write_physical(f0__write_physical__q:readbuf,f0__write_physical__r:mutbuf,f0__write_physical__s:mutbuf,f0__write_physical__changed:u64,f0__write_physical__i:u64)
+  f0__write_physical__width:u64 = const() {"value":8}
+  f0__write_physical__before:u64 = const() {"value":64}
+  f0__write_physical__after:u64 = const() {"value":608}
+  f0__write_physical__delta:u64 = int.mul.wrap(f0__write_physical__i,f0__write_physical__width)
+  f0__write_physical__a:u64 = int.add.wrap(f0__write_physical__before,f0__write_physical__delta)
+  f0__write_physical__c:u64 = int.add.wrap(f0__write_physical__after,f0__write_physical__delta)
+  f0__write_physical__at:usize = int.cast(f0__write_physical__a) {"mode":"wrap"}
+  f0__write_physical__bt:usize = int.cast(f0__write_physical__c) {"mode":"wrap"}
+  f0__write_physical__old:u64 = call(f0__write_physical__q,f0__write_physical__at) {"function":"read_req"}
+  f0__write_physical__new:u64 = call(f0__write_physical__q,f0__write_physical__bt) {"function":"read_req"}
+  f0__write_physical__same:bool = compare.eq(f0__write_physical__old,f0__write_physical__new)
+  branch f0__write_physical__same write_unchanged(f0__write_physical__q,f0__write_physical__r,f0__write_physical__s,f0__write_physical__changed,f0__write_physical__i) write_changed(f0__write_physical__q,f0__write_physical__r,f0__write_physical__s,f0__write_physical__changed,f0__write_physical__i,f0__write_physical__new)
+block write_unchanged(f0__write_unchanged__q:readbuf,f0__write_unchanged__r:mutbuf,f0__write_unchanged__s:mutbuf,f0__write_unchanged__changed:u64,f0__write_unchanged__i:u64)
+  f0__write_unchanged__width:u64 = const() {"value":8}
+  f0__write_unchanged__base:u64 = const() {"value":1120}
+  f0__write_unchanged__delta:u64 = int.mul.wrap(f0__write_unchanged__i,f0__write_unchanged__width)
+  f0__write_unchanged__at64:u64 = int.add.wrap(f0__write_unchanged__base,f0__write_unchanged__delta)
+  f0__write_unchanged__at:usize = int.cast(f0__write_unchanged__at64) {"mode":"wrap"}
+  f0__write_unchanged__seen:u64 = call(f0__write_unchanged__q,f0__write_unchanged__at) {"function":"read_req"}
+  jump write_protection(f0__write_unchanged__q,f0__write_unchanged__r,f0__write_unchanged__s,f0__write_unchanged__changed,f0__write_unchanged__i,f0__write_unchanged__seen)
+block write_protection(f0__write_protection__q:readbuf,f0__write_protection__r:mutbuf,f0__write_protection__s:mutbuf,f0__write_protection__changed:u64,f0__write_protection__i:u64,f0__write_protection__seen:u64)
+  f0__write_protection__p0:usize = const() {"value":0}
+  f0__write_protection__p8:usize = const() {"value":8}
+  f0__write_protection__p16:usize = const() {"value":16}
+  f0__write_protection__op:u64 = call(f0__write_protection__q,f0__write_protection__p0) {"function":"read_req"}
+  f0__write_protection__first:u64 = call(f0__write_protection__q,f0__write_protection__p8) {"function":"read_req"}
+  f0__write_protection__count:u64 = call(f0__write_protection__q,f0__write_protection__p16) {"function":"read_req"}
+  f0__write_protection__last:u64 = int.add.wrap(f0__write_protection__first,f0__write_protection__count)
+  f0__write_protection__three:u64 = const() {"value":3}
+  f0__write_protection__a:bool = compare.ge(f0__write_protection__op,f0__write_protection__three)
+  f0__write_protection__c:bool = compare.ge(f0__write_protection__i,f0__write_protection__first)
+  f0__write_protection__d:bool = compare.lt(f0__write_protection__i,f0__write_protection__last)
+  f0__write_protection__inside:bool = bool.and(f0__write_protection__c,f0__write_protection__d)
+  f0__write_protection__protecting:bool = bool.and(f0__write_protection__a,f0__write_protection__inside)
+  branch f0__write_protection__protecting write_permission(f0__write_protection__q,f0__write_protection__r,f0__write_protection__s,f0__write_protection__changed,f0__write_protection__i,f0__write_protection__seen,f0__write_protection__op) store(f0__write_protection__q,f0__write_protection__r,f0__write_protection__s,f0__write_protection__changed,f0__write_protection__i,f0__write_protection__seen)
+block write_permission(f0__write_permission__q:readbuf,f0__write_permission__r:mutbuf,f0__write_permission__s:mutbuf,f0__write_permission__changed:u64,f0__write_permission__i:u64,f0__write_permission__seen:u64,f0__write_permission__op:u64)
+  f0__write_permission__mask:u64 = const() {"value":9223372036854775804}
+  f0__write_permission__write_bit:u64 = const() {"value":2}
+  f0__write_permission__read:u64 = const() {"value":1}
+  f0__write_permission__three:u64 = const() {"value":3}
+  f0__write_permission__five:u64 = const() {"value":5}
+  f0__write_permission__base:u64 = bit.and(f0__write_permission__seen,f0__write_permission__mask)
+  f0__write_permission__nx:u64 = const() {"value":9223372036854775808}
+  f0__write_permission__none:u64 = bit.or(f0__write_permission__base,f0__write_permission__nx)
+  f0__write_permission__read_only:u64 = bit.or(f0__write_permission__none,f0__write_permission__read)
+  f0__write_permission__read_write:u64 = bit.or(f0__write_permission__none,f0__write_permission__three)
+  f0__write_permission__inaccessible:bool = compare.eq(f0__write_permission__op,f0__write_permission__five)
+  branch f0__write_permission__inaccessible store(f0__write_permission__q,f0__write_permission__r,f0__write_permission__s,f0__write_permission__changed,f0__write_permission__i,f0__write_permission__none) write_accessible(f0__write_permission__q,f0__write_permission__r,f0__write_permission__s,f0__write_permission__changed,f0__write_permission__i,f0__write_permission__op,f0__write_permission__read_only,f0__write_permission__read_write)
+block write_accessible(f0__write_accessible__q:readbuf,f0__write_accessible__r:mutbuf,f0__write_accessible__s:mutbuf,f0__write_accessible__changed:u64,f0__write_accessible__i:u64,f0__write_accessible__op:u64,f0__write_accessible__read_only:u64,f0__write_accessible__read_write:u64)
+  f0__write_accessible__three:u64 = const() {"value":3}
+  f0__write_accessible__ten:u64 = const() {"value":10}
+  f0__write_accessible__eleven:u64 = const() {"value":11}
+  f0__write_accessible__no_nx:u64 = const() {"value":9223372036854775807}
+  f0__write_accessible__read_exec:u64 = bit.and(f0__write_accessible__read_only,f0__write_accessible__no_nx)
+  f0__write_accessible__write_exec:u64 = bit.and(f0__write_accessible__read_write,f0__write_accessible__no_nx)
+  f0__write_accessible__ro:bool = compare.eq(f0__write_accessible__op,f0__write_accessible__three)
+  f0__write_accessible__rx:bool = compare.eq(f0__write_accessible__op,f0__write_accessible__ten)
+  f0__write_accessible__rwx:bool = compare.eq(f0__write_accessible__op,f0__write_accessible__eleven)
+  f0__write_accessible__readonly:bool = bool.or(f0__write_accessible__ro,f0__write_accessible__rx)
+  f0__write_accessible__selected_read:u64 = select(f0__write_accessible__rx,f0__write_accessible__read_exec,f0__write_accessible__read_only)
+  f0__write_accessible__selected_write:u64 = select(f0__write_accessible__rwx,f0__write_accessible__write_exec,f0__write_accessible__read_write)
+  branch f0__write_accessible__readonly store(f0__write_accessible__q,f0__write_accessible__r,f0__write_accessible__s,f0__write_accessible__changed,f0__write_accessible__i,f0__write_accessible__selected_read) store(f0__write_accessible__q,f0__write_accessible__r,f0__write_accessible__s,f0__write_accessible__changed,f0__write_accessible__i,f0__write_accessible__selected_write)
+block write_changed(f0__write_changed__q:readbuf,f0__write_changed__r:mutbuf,f0__write_changed__s:mutbuf,f0__write_changed__changed:u64,f0__write_changed__i:u64,f0__write_changed__physical:u64)
+  f0__write_changed__z:u64 = const() {"value":0}
+  f0__write_changed__empty:bool = compare.eq(f0__write_changed__physical,f0__write_changed__z)
+  f0__write_changed__flags:u64 = const() {"value":9223372036854775815}
+  f0__write_changed__at:usize = const() {"value":0}
+  f0__write_changed__op:u64 = call(f0__write_changed__q,f0__write_changed__at) {"function":"read_req"}
+  f0__write_changed__six:u64 = const() {"value":6}
+  f0__write_changed__seven:u64 = const() {"value":7}
+  f0__write_changed__read_mask:u64 = const() {"value":18446744073709551613}
+  f0__write_changed__none_mask:u64 = const() {"value":18446744073709551612}
+  f0__write_changed__read_flags:u64 = bit.and(f0__write_changed__flags,f0__write_changed__read_mask)
+  f0__write_changed__none_flags:u64 = bit.and(f0__write_changed__flags,f0__write_changed__none_mask)
+  f0__write_changed__read_only:bool = compare.eq(f0__write_changed__op,f0__write_changed__six)
+  f0__write_changed__inaccessible:bool = compare.eq(f0__write_changed__op,f0__write_changed__seven)
+  f0__write_changed__accessible:u64 = select(f0__write_changed__read_only,f0__write_changed__read_flags,f0__write_changed__flags)
+  f0__write_changed__selected:u64 = select(f0__write_changed__inaccessible,f0__write_changed__none_flags,f0__write_changed__accessible)
+  f0__write_changed__eight:u64 = const() {"value":8}
+  f0__write_changed__nine:u64 = const() {"value":9}
+  f0__write_changed__no_nx:u64 = const() {"value":9223372036854775807}
+  f0__write_changed__read_exec:u64 = bit.and(f0__write_changed__read_flags,f0__write_changed__no_nx)
+  f0__write_changed__write_exec:u64 = bit.and(f0__write_changed__flags,f0__write_changed__no_nx)
+  f0__write_changed__rx:bool = compare.eq(f0__write_changed__op,f0__write_changed__eight)
+  f0__write_changed__rwx:bool = compare.eq(f0__write_changed__op,f0__write_changed__nine)
+  f0__write_changed__with_rx:u64 = select(f0__write_changed__rx,f0__write_changed__read_exec,f0__write_changed__selected)
+  f0__write_changed__with_rwx:u64 = select(f0__write_changed__rwx,f0__write_changed__write_exec,f0__write_changed__with_rx)
+  f0__write_changed__value:u64 = bit.or(f0__write_changed__physical,f0__write_changed__with_rwx)
+  branch f0__write_changed__empty store(f0__write_changed__q,f0__write_changed__r,f0__write_changed__s,f0__write_changed__changed,f0__write_changed__i,f0__write_changed__z) store(f0__write_changed__q,f0__write_changed__r,f0__write_changed__s,f0__write_changed__changed,f0__write_changed__i,f0__write_changed__value)
+block store(f0__store__q:readbuf,f0__store__r:mutbuf,f0__store__s:mutbuf,f0__store__changed:u64,f0__store__i:u64,f0__store__value:u64)
+  f0__store__width:u64 = const() {"value":8}
+  f0__store__at64:u64 = int.mul.wrap(f0__store__i,f0__store__width)
+  f0__store__at:usize = int.cast(f0__store__at64) {"mode":"wrap"}
+  f0__store__written:u32 = call(f0__store__s,f0__store__at,f0__store__value) {"function":"write_word"}
+  f0__store__one:u64 = const() {"value":1}
+  f0__store__after:u64 = int.add.wrap(f0__store__i,f0__store__one)
+  jump write_scan(f0__store__q,f0__store__r,f0__store__s,f0__store__changed,f0__store__after)
+block done(f0__done__r:mutbuf,f0__done__changed:u64)
+  f0__done__code:u32 = const() {"value":0}
+  f0__done__result:u32 = call(f0__done__r,f0__done__code,f0__done__changed) {"function":"reply2"}
+  ret(f0__done__result)
+block bad_request(f0__bad_request__r:mutbuf)
+  f0__bad_request__code:u32 = const() {"value":2}
+  f0__bad_request__z:u64 = const() {"value":0}
+  f0__bad_request__result:u32 = call(f0__bad_request__r,f0__bad_request__code,f0__bad_request__z) {"function":"reply2"}
+  ret(f0__bad_request__result)
+block bad_output(f0__bad_output__r:mutbuf)
+  f0__bad_output__code:u32 = const() {"value":3}
+  f0__bad_output__z:u64 = const() {"value":0}
+  f0__bad_output__result:u32 = call(f0__bad_output__r,f0__bad_output__code,f0__bad_output__z) {"function":"reply2"}
+  ret(f0__bad_output__result)
+block bad_book(f0__bad_book__r:mutbuf)
+  f0__bad_book__code:u32 = const() {"value":4}
+  f0__bad_book__z:u64 = const() {"value":0}
+  f0__bad_book__result:u32 = call(f0__bad_book__r,f0__bad_book__code,f0__bad_book__z) {"function":"reply2"}
+  ret(f0__bad_book__result)
+block bad_transition(f0__bad_transition__r:mutbuf)
+  f0__bad_transition__code:u32 = const() {"value":5}
+  f0__bad_transition__z:u64 = const() {"value":0}
+  f0__bad_transition__result:u32 = call(f0__bad_transition__r,f0__bad_transition__code,f0__bad_transition__z) {"function":"reply2"}
+  ret(f0__bad_transition__result)
+block stale_table(f0__stale_table__r:mutbuf)
+  f0__stale_table__code:u32 = const() {"value":6}
+  f0__stale_table__z:u64 = const() {"value":0}
+  f0__stale_table__result:u32 = call(f0__stale_table__r,f0__stale_table__code,f0__stale_table__z) {"function":"reply2"}
+  ret(f0__stale_table__result)
+end
+fn valid_book_at(valid_book_at__start__bytes:readbuf,valid_book_at__start__offset:usize) -> (bool) effects(read,trap) entry(start)
+block start(valid_book_at__start__bytes:readbuf,valid_book_at__start__offset:usize)
+  valid_book_at__start__n:usize = buffer.len(valid_book_at__start__bytes)
+  valid_book_at__start__within:bool = compare.le(valid_book_at__start__offset,valid_book_at__start__n)
+  branch valid_book_at__start__within extent(valid_book_at__start__bytes,valid_book_at__start__offset,valid_book_at__start__n) invalid()
+block extent(valid_book_at__extent__bytes:readbuf,valid_book_at__extent__offset:usize,valid_book_at__extent__n:usize)
+  valid_book_at__extent__left:usize = int.sub.wrap(valid_book_at__extent__n,valid_book_at__extent__offset)
+  valid_book_at__extent__needed:usize = const() {"value":544}
+  valid_book_at__extent__fits:bool = compare.ge(valid_book_at__extent__left,valid_book_at__extent__needed)
+  branch valid_book_at__extent__fits header(valid_book_at__extent__bytes,valid_book_at__extent__offset) invalid()
+block header(valid_book_at__header__bytes:readbuf,valid_book_at__header__offset:usize)
+  valid_book_at__header__p8:usize = const() {"value":8}
+  valid_book_at__header__p16:usize = const() {"value":16}
+  valid_book_at__header__p24:usize = const() {"value":24}
+  valid_book_at__header__a8:usize = int.add.wrap(valid_book_at__header__offset,valid_book_at__header__p8)
+  valid_book_at__header__a16:usize = int.add.wrap(valid_book_at__header__offset,valid_book_at__header__p16)
+  valid_book_at__header__a24:usize = int.add.wrap(valid_book_at__header__offset,valid_book_at__header__p24)
+  valid_book_at__header__magic:u64 = call(valid_book_at__header__bytes,valid_book_at__header__offset) {"function":"read_req"}
+  valid_book_at__header__version:u64 = call(valid_book_at__header__bytes,valid_book_at__header__a8) {"function":"read_req"}
+  valid_book_at__header__epoch:u64 = call(valid_book_at__header__bytes,valid_book_at__header__a16) {"function":"read_req"}
+  valid_book_at__header__slots:u64 = call(valid_book_at__header__bytes,valid_book_at__header__a24) {"function":"read_req"}
+  valid_book_at__header__m:u64 = const() {"value":3544385890754644808}
+  valid_book_at__header__one:u64 = const() {"value":1}
+  valid_book_at__header__max:u64 = const() {"value":64}
+  valid_book_at__header__zero:u64 = const() {"value":0}
+  valid_book_at__header__a:bool = compare.eq(valid_book_at__header__magic,valid_book_at__header__m)
+  valid_book_at__header__c:bool = compare.eq(valid_book_at__header__version,valid_book_at__header__one)
+  valid_book_at__header__d:bool = compare.eq(valid_book_at__header__slots,valid_book_at__header__max)
+  valid_book_at__header__e:bool = compare.ne(valid_book_at__header__epoch,valid_book_at__header__zero)
+  valid_book_at__header__x:bool = bool.and(valid_book_at__header__a,valid_book_at__header__c)
+  valid_book_at__header__y:bool = bool.and(valid_book_at__header__d,valid_book_at__header__e)
+  valid_book_at__header__okay:bool = bool.and(valid_book_at__header__x,valid_book_at__header__y)
+  branch valid_book_at__header__okay scan(valid_book_at__header__bytes,valid_book_at__header__offset,valid_book_at__header__zero) invalid()
+block scan(valid_book_at__scan__bytes:readbuf,valid_book_at__scan__offset:usize,valid_book_at__scan__i:u64)
+  valid_book_at__scan__max:u64 = const() {"value":64}
+  valid_book_at__scan__more:bool = compare.lt(valid_book_at__scan__i,valid_book_at__scan__max)
+  branch valid_book_at__scan__more read(valid_book_at__scan__bytes,valid_book_at__scan__offset,valid_book_at__scan__i) valid()
+block read(valid_book_at__read__bytes:readbuf,valid_book_at__read__offset:usize,valid_book_at__read__i:u64)
+  valid_book_at__read__width:u64 = const() {"value":8}
+  valid_book_at__read__header:u64 = const() {"value":32}
+  valid_book_at__read__delta:u64 = int.mul.wrap(valid_book_at__read__i,valid_book_at__read__width)
+  valid_book_at__read__add:u64 = int.add.wrap(valid_book_at__read__delta,valid_book_at__read__header)
+  valid_book_at__read__ix:usize = int.cast(valid_book_at__read__add) {"mode":"wrap"}
+  valid_book_at__read__at:usize = int.add.wrap(valid_book_at__read__offset,valid_book_at__read__ix)
+  valid_book_at__read__value:u64 = call(valid_book_at__read__bytes,valid_book_at__read__at) {"function":"read_req"}
+  valid_book_at__read__zero:u64 = const() {"value":0}
+  valid_book_at__read__empty:bool = compare.eq(valid_book_at__read__value,valid_book_at__read__zero)
+  branch valid_book_at__read__empty next(valid_book_at__read__bytes,valid_book_at__read__offset,valid_book_at__read__i) range(valid_book_at__read__bytes,valid_book_at__read__offset,valid_book_at__read__i,valid_book_at__read__value)
+block range(valid_book_at__range__bytes:readbuf,valid_book_at__range__offset:usize,valid_book_at__range__i:u64,valid_book_at__range__value:u64)
+  valid_book_at__range__lo:u64 = const() {"value":12587008}
+  valid_book_at__range__hi:u64 = const() {"value":67108864}
+  valid_book_at__range__mask:u64 = const() {"value":4095}
+  valid_book_at__range__zero:u64 = const() {"value":0}
+  valid_book_at__range__bits:u64 = bit.and(valid_book_at__range__value,valid_book_at__range__mask)
+  valid_book_at__range__a:bool = compare.ge(valid_book_at__range__value,valid_book_at__range__lo)
+  valid_book_at__range__c:bool = compare.lt(valid_book_at__range__value,valid_book_at__range__hi)
+  valid_book_at__range__d:bool = compare.eq(valid_book_at__range__bits,valid_book_at__range__zero)
+  valid_book_at__range__x:bool = bool.and(valid_book_at__range__a,valid_book_at__range__c)
+  valid_book_at__range__okay:bool = bool.and(valid_book_at__range__x,valid_book_at__range__d)
+  branch valid_book_at__range__okay duplicates(valid_book_at__range__bytes,valid_book_at__range__offset,valid_book_at__range__i,valid_book_at__range__value,valid_book_at__range__zero) invalid()
+block duplicates(valid_book_at__duplicates__bytes:readbuf,valid_book_at__duplicates__offset:usize,valid_book_at__duplicates__i:u64,valid_book_at__duplicates__value:u64,valid_book_at__duplicates__j:u64)
+  valid_book_at__duplicates__more:bool = compare.lt(valid_book_at__duplicates__j,valid_book_at__duplicates__i)
+  branch valid_book_at__duplicates__more previous(valid_book_at__duplicates__bytes,valid_book_at__duplicates__offset,valid_book_at__duplicates__i,valid_book_at__duplicates__value,valid_book_at__duplicates__j) next(valid_book_at__duplicates__bytes,valid_book_at__duplicates__offset,valid_book_at__duplicates__i)
+block previous(valid_book_at__previous__bytes:readbuf,valid_book_at__previous__offset:usize,valid_book_at__previous__i:u64,valid_book_at__previous__value:u64,valid_book_at__previous__j:u64)
+  valid_book_at__previous__width:u64 = const() {"value":8}
+  valid_book_at__previous__header:u64 = const() {"value":32}
+  valid_book_at__previous__delta:u64 = int.mul.wrap(valid_book_at__previous__j,valid_book_at__previous__width)
+  valid_book_at__previous__add:u64 = int.add.wrap(valid_book_at__previous__delta,valid_book_at__previous__header)
+  valid_book_at__previous__ix:usize = int.cast(valid_book_at__previous__add) {"mode":"wrap"}
+  valid_book_at__previous__at:usize = int.add.wrap(valid_book_at__previous__offset,valid_book_at__previous__ix)
+  valid_book_at__previous__seen:u64 = call(valid_book_at__previous__bytes,valid_book_at__previous__at) {"function":"read_req"}
+  valid_book_at__previous__distinct:bool = compare.ne(valid_book_at__previous__value,valid_book_at__previous__seen)
+  valid_book_at__previous__one:u64 = const() {"value":1}
+  valid_book_at__previous__after:u64 = int.add.wrap(valid_book_at__previous__j,valid_book_at__previous__one)
+  branch valid_book_at__previous__distinct duplicates(valid_book_at__previous__bytes,valid_book_at__previous__offset,valid_book_at__previous__i,valid_book_at__previous__value,valid_book_at__previous__after) invalid()
+block next(valid_book_at__next__bytes:readbuf,valid_book_at__next__offset:usize,valid_book_at__next__i:u64)
+  valid_book_at__next__one:u64 = const() {"value":1}
+  valid_book_at__next__after:u64 = int.add.wrap(valid_book_at__next__i,valid_book_at__next__one)
+  jump scan(valid_book_at__next__bytes,valid_book_at__next__offset,valid_book_at__next__after)
+block invalid()
+  valid_book_at__invalid__no:bool = const() {"value":false}
+  ret(valid_book_at__invalid__no)
+block valid()
+  valid_book_at__valid__yes:bool = const() {"value":true}
+  ret(valid_book_at__valid__yes)
+end
+fn read_req(read_req__start__bytes:readbuf,read_req__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_req__start__bytes:readbuf,read_req__start__base:usize)
+  read_req__start__z:u64 = const() {"value":0}
+  jump loop(read_req__start__bytes,read_req__start__base,read_req__start__z,read_req__start__z)
+block loop(read_req__loop__bytes:readbuf,read_req__loop__base:usize,read_req__loop__i:u64,read_req__loop__value:u64)
+  read_req__loop__eight:u64 = const() {"value":8}
+  read_req__loop__more:bool = compare.lt(read_req__loop__i,read_req__loop__eight)
+  branch read_req__loop__more byte(read_req__loop__bytes,read_req__loop__base,read_req__loop__i,read_req__loop__value) done(read_req__loop__value)
+block byte(read_req__byte__bytes:readbuf,read_req__byte__base:usize,read_req__byte__i:u64,read_req__byte__value:u64)
+  read_req__byte__ix:usize = int.cast(read_req__byte__i) {"mode":"wrap"}
+  read_req__byte__at:usize = int.add.wrap(read_req__byte__base,read_req__byte__ix)
+  read_req__byte__octet:u8 = buffer.load(read_req__byte__bytes,read_req__byte__at)
+  read_req__byte__wide:u64 = int.cast(read_req__byte__octet) {"mode":"wrap"}
+  read_req__byte__eight:u64 = const() {"value":8}
+  read_req__byte__shift:u64 = int.mul.wrap(read_req__byte__i,read_req__byte__eight)
+  read_req__byte__part:u64 = int.shl.checked(read_req__byte__wide,read_req__byte__shift)
+  read_req__byte__nextvalue:u64 = bit.or(read_req__byte__value,read_req__byte__part)
+  read_req__byte__one:u64 = const() {"value":1}
+  read_req__byte__next:u64 = int.add.wrap(read_req__byte__i,read_req__byte__one)
+  jump loop(read_req__byte__bytes,read_req__byte__base,read_req__byte__next,read_req__byte__nextvalue)
+block done(read_req__done__value:u64)
+  ret(read_req__done__value)
+end
+fn read_state(read_state__start__bytes:mutbuf,read_state__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_state__start__bytes:mutbuf,read_state__start__base:usize)
+  read_state__start__z:u64 = const() {"value":0}
+  jump loop(read_state__start__bytes,read_state__start__base,read_state__start__z,read_state__start__z)
+block loop(read_state__loop__bytes:mutbuf,read_state__loop__base:usize,read_state__loop__i:u64,read_state__loop__value:u64)
+  read_state__loop__eight:u64 = const() {"value":8}
+  read_state__loop__more:bool = compare.lt(read_state__loop__i,read_state__loop__eight)
+  branch read_state__loop__more byte(read_state__loop__bytes,read_state__loop__base,read_state__loop__i,read_state__loop__value) done(read_state__loop__value)
+block byte(read_state__byte__bytes:mutbuf,read_state__byte__base:usize,read_state__byte__i:u64,read_state__byte__value:u64)
+  read_state__byte__ix:usize = int.cast(read_state__byte__i) {"mode":"wrap"}
+  read_state__byte__at:usize = int.add.wrap(read_state__byte__base,read_state__byte__ix)
+  read_state__byte__octet:u8 = buffer.load(read_state__byte__bytes,read_state__byte__at)
+  read_state__byte__wide:u64 = int.cast(read_state__byte__octet) {"mode":"wrap"}
+  read_state__byte__eight:u64 = const() {"value":8}
+  read_state__byte__shift:u64 = int.mul.wrap(read_state__byte__i,read_state__byte__eight)
+  read_state__byte__part:u64 = int.shl.checked(read_state__byte__wide,read_state__byte__shift)
+  read_state__byte__nextvalue:u64 = bit.or(read_state__byte__value,read_state__byte__part)
+  read_state__byte__one:u64 = const() {"value":1}
+  read_state__byte__next:u64 = int.add.wrap(read_state__byte__i,read_state__byte__one)
+  jump loop(read_state__byte__bytes,read_state__byte__base,read_state__byte__next,read_state__byte__nextvalue)
+block done(read_state__done__value:u64)
+  ret(read_state__done__value)
+end
+fn write_word(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64)
+  write_word__start__z:u64 = const() {"value":0}
+  jump loop(write_word__start__bytes,write_word__start__base,write_word__start__value,write_word__start__z)
+block loop(write_word__loop__bytes:mutbuf,write_word__loop__base:usize,write_word__loop__value:u64,write_word__loop__i:u64)
+  write_word__loop__eight:u64 = const() {"value":8}
+  write_word__loop__more:bool = compare.lt(write_word__loop__i,write_word__loop__eight)
+  branch write_word__loop__more byte(write_word__loop__bytes,write_word__loop__base,write_word__loop__value,write_word__loop__i) done()
+block byte(write_word__byte__bytes:mutbuf,write_word__byte__base:usize,write_word__byte__value:u64,write_word__byte__i:u64)
+  write_word__byte__ix:usize = int.cast(write_word__byte__i) {"mode":"wrap"}
+  write_word__byte__at:usize = int.add.wrap(write_word__byte__base,write_word__byte__ix)
+  write_word__byte__eight:u64 = const() {"value":8}
+  write_word__byte__shift:u64 = int.mul.wrap(write_word__byte__i,write_word__byte__eight)
+  write_word__byte__part:u64 = int.shr.checked(write_word__byte__value,write_word__byte__shift)
+  write_word__byte__octet:u8 = int.cast(write_word__byte__part) {"mode":"wrap"}
+  _ = buffer.store(write_word__byte__bytes,write_word__byte__at,write_word__byte__octet)
+  write_word__byte__one:u64 = const() {"value":1}
+  write_word__byte__next:u64 = int.add.wrap(write_word__byte__i,write_word__byte__one)
+  jump loop(write_word__byte__bytes,write_word__byte__base,write_word__byte__value,write_word__byte__next)
+block done()
+  write_word__done__z:u32 = const() {"value":0}
+  ret(write_word__done__z)
+end
+fn reply2(reply2__start__r:mutbuf,reply2__start__status:u32,reply2__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(reply2__start__r:mutbuf,reply2__start__status:u32,reply2__start__value:u64)
+  reply2__start__p0:usize = const() {"value":0}
+  reply2__start__p8:usize = const() {"value":8}
+  reply2__start__code:u64 = int.cast(reply2__start__status) {"mode":"wrap"}
+  reply2__start__a:u32 = call(reply2__start__r,reply2__start__p0,reply2__start__code) {"function":"write_word"}
+  reply2__start__c:u32 = call(reply2__start__r,reply2__start__p8,reply2__start__value) {"function":"write_word"}
+  ret(reply2__start__status)
+end
