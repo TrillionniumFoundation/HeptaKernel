@@ -1,0 +1,768 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_disk_init_brk_mlock_admission)
+fn native_disk_init_brk_data_admission(policy:readbuf,context:readbuf) -> (u32) effects(read,trap) entry(start)
+block start(policy:readbuf,context:readbuf)
+  policy_length:usize = buffer.len(policy)
+  context_length:usize = buffer.len(context)
+  policy_size:usize = const() {"value":192}
+  context_size:usize = const() {"value":40960}
+  policy_exact:bool = compare.eq(policy_length,policy_size)
+  context_exact:bool = compare.eq(context_length,context_size)
+  roots_exact:bool = bool.and(policy_exact,context_exact)
+  branch roots_exact format(policy,context) bad_shape()
+block format(format_policy:readbuf,format_context:readbuf)
+  format_base:usize = const() {"value":0}
+  format_status:u32 = call(format_policy,format_base) {"function":"mm_policy_payload_format_validate"}
+  format_zero:u32 = const() {"value":0}
+  format_ok:bool = compare.eq(format_status,format_zero)
+  branch format_ok profile(format_policy,format_context) return_format(format_status)
+block profile(profile_policy:readbuf,profile_context:readbuf)
+  profile_ok:bool = call(profile_context) {"function":"brk_data_context_profile"}
+  branch profile_ok phase(profile_policy,profile_context) bad_context()
+block phase(phase_policy:readbuf,phase_context:readbuf)
+  phase_at:usize = const() {"value":384}
+  phase_value:u64 = call(phase_context,phase_at) {"function":"brk_read_word"}
+  phase_zero:u64 = const() {"value":0}
+  phase_ok:bool = compare.eq(phase_value,phase_zero)
+  branch phase_ok number(phase_policy,phase_context) bad_phase()
+block number(number_policy:readbuf,number_context:readbuf)
+  number_at:usize = const() {"value":392}
+  number_value:u64 = call(number_context,number_at) {"function":"brk_read_word"}
+  number_brk:u64 = const() {"value":12}
+  number_ok:bool = compare.eq(number_value,number_brk)
+  branch number_ok binding(number_policy,number_context) bad_number()
+block binding(binding_policy:readbuf,binding_context:readbuf)
+  binding_ok:bool = call(binding_policy,binding_context) {"function":"brk_data_payload_bound"}
+  branch binding_ok numeric(binding_policy,binding_context) stale()
+block numeric(numeric_policy:readbuf,numeric_context:readbuf)
+  requested_at:usize = const() {"value":400}
+  minimum_at:usize = const() {"value":72}
+  start_brk_at:usize = const() {"value":32}
+  end_data_at:usize = const() {"value":24}
+  start_data_at:usize = const() {"value":16}
+  soft_at:usize = const() {"value":112}
+  requested:u64 = call(numeric_context,requested_at) {"function":"brk_read_word"}
+  minimum:u64 = call(numeric_policy,minimum_at) {"function":"brk_read_word"}
+  start_brk:u64 = call(numeric_policy,start_brk_at) {"function":"brk_read_word"}
+  end_data:u64 = call(numeric_policy,end_data_at) {"function":"brk_read_word"}
+  start_data:u64 = call(numeric_policy,start_data_at) {"function":"brk_read_word"}
+  soft:u64 = call(numeric_policy,soft_at) {"function":"brk_read_word"}
+  admitted:u64 = call(requested,minimum,start_brk,end_data,start_data,soft) {"function":"native_linux_brk_preflight"}
+  numeric_one:u64 = const() {"value":1}
+  allowed:bool = compare.eq(admitted,numeric_one)
+  allowed_status:u32 = const() {"value":0}
+  refused_status:u32 = const() {"value":1}
+  decision:u32 = select(allowed,allowed_status,refused_status)
+  ret(decision)
+block return_format(original_format_status:u32)
+  ret(original_format_status)
+block bad_shape()
+  shape_status:u32 = const() {"value":128}
+  ret(shape_status)
+block stale()
+  stale_status:u32 = const() {"value":134}
+  ret(stale_status)
+block bad_context()
+  context_status:u32 = const() {"value":135}
+  ret(context_status)
+block bad_phase()
+  phase_status:u32 = const() {"value":136}
+  ret(phase_status)
+block bad_number()
+  number_status:u32 = const() {"value":137}
+  ret(number_status)
+end
+fn brk_data_context_profile(context:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(context:readbuf)
+  profile_at_0:usize = const() {"value":0}
+  profile_word_0:u64 = call(context,profile_at_0) {"function":"brk_read_word"}
+  profile_expected_0:u64 = const() {"value":3616443566396951368}
+  profile_matches_0:bool = compare.eq(profile_word_0,profile_expected_0)
+  profile_at_1:usize = const() {"value":8}
+  profile_word_1:u64 = call(context,profile_at_1) {"function":"brk_read_word"}
+  profile_expected_1:u64 = const() {"value":2}
+  profile_matches_1:bool = compare.eq(profile_word_1,profile_expected_1)
+  profile_all_1:bool = bool.and(profile_matches_0,profile_matches_1)
+  profile_at_2:usize = const() {"value":184}
+  profile_word_2:u64 = call(context,profile_at_2) {"function":"brk_read_word"}
+  profile_expected_2:u64 = const() {"value":752}
+  profile_matches_2:bool = compare.eq(profile_word_2,profile_expected_2)
+  profile_all_2:bool = bool.and(profile_all_1,profile_matches_2)
+  profile_at_3:usize = const() {"value":192}
+  profile_word_3:u64 = call(context,profile_at_3) {"function":"brk_read_word"}
+  profile_expected_3:u64 = const() {"value":8736}
+  profile_matches_3:bool = compare.eq(profile_word_3,profile_expected_3)
+  profile_all_3:bool = bool.and(profile_all_2,profile_matches_3)
+  profile_at_4:usize = const() {"value":200}
+  profile_word_4:u64 = call(context,profile_at_4) {"function":"brk_read_word"}
+  profile_expected_4:u64 = const() {"value":16928}
+  profile_matches_4:bool = compare.eq(profile_word_4,profile_expected_4)
+  profile_all_4:bool = bool.and(profile_all_3,profile_matches_4)
+  profile_at_5:usize = const() {"value":208}
+  profile_word_5:u64 = call(context,profile_at_5) {"function":"brk_read_word"}
+  profile_expected_5:u64 = const() {"value":2048}
+  profile_matches_5:bool = compare.eq(profile_word_5,profile_expected_5)
+  profile_all_5:bool = bool.and(profile_all_4,profile_matches_5)
+  profile_at_6:usize = const() {"value":216}
+  profile_word_6:u64 = call(context,profile_at_6) {"function":"brk_read_word"}
+  profile_expected_6:u64 = const() {"value":24576}
+  profile_matches_6:bool = compare.eq(profile_word_6,profile_expected_6)
+  profile_all_6:bool = bool.and(profile_all_5,profile_matches_6)
+  profile_at_7:usize = const() {"value":224}
+  profile_word_7:u64 = call(context,profile_at_7) {"function":"brk_read_word"}
+  profile_expected_7:u64 = const() {"value":1073774592}
+  profile_matches_7:bool = compare.eq(profile_word_7,profile_expected_7)
+  profile_all_7:bool = bool.and(profile_all_6,profile_matches_7)
+  profile_at_8:usize = const() {"value":232}
+  profile_word_8:u64 = call(context,profile_at_8) {"function":"brk_read_word"}
+  profile_expected_8:u64 = const() {"value":1074036736}
+  profile_matches_8:bool = compare.eq(profile_word_8,profile_expected_8)
+  profile_all_8:bool = bool.and(profile_all_7,profile_matches_8)
+  profile_at_9:usize = const() {"value":240}
+  profile_word_9:u64 = call(context,profile_at_9) {"function":"brk_read_word"}
+  profile_expected_9:u64 = const() {"value":5184}
+  profile_matches_9:bool = compare.eq(profile_word_9,profile_expected_9)
+  profile_all_9:bool = bool.and(profile_all_8,profile_matches_9)
+  profile_at_10:usize = const() {"value":248}
+  profile_word_10:u64 = call(context,profile_at_10) {"function":"brk_read_word"}
+  profile_expected_10:u64 = const() {"value":0}
+  profile_matches_10:bool = compare.eq(profile_word_10,profile_expected_10)
+  profile_all_10:bool = bool.and(profile_all_9,profile_matches_10)
+  profile_at_11:usize = const() {"value":256}
+  profile_word_11:u64 = call(context,profile_at_11) {"function":"brk_read_word"}
+  profile_expected_11:u64 = const() {"value":3616443630821460808}
+  profile_matches_11:bool = compare.eq(profile_word_11,profile_expected_11)
+  profile_all_11:bool = bool.and(profile_all_10,profile_matches_11)
+  profile_at_12:usize = const() {"value":264}
+  profile_word_12:u64 = call(context,profile_at_12) {"function":"brk_read_word"}
+  profile_expected_12:u64 = const() {"value":2}
+  profile_matches_12:bool = compare.eq(profile_word_12,profile_expected_12)
+  profile_all_12:bool = bool.and(profile_all_11,profile_matches_12)
+  profile_at_13:usize = const() {"value":376}
+  profile_word_13:u64 = call(context,profile_at_13) {"function":"brk_read_word"}
+  profile_expected_13:u64 = const() {"value":0}
+  profile_matches_13:bool = compare.eq(profile_word_13,profile_expected_13)
+  profile_all_13:bool = bool.and(profile_all_12,profile_matches_13)
+  ret(profile_all_13)
+end
+fn brk_data_payload_bound(policy:readbuf,context:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(policy:readbuf,context:readbuf)
+  first:usize = const() {"value":0}
+  jump state(policy,context,first)
+block state(state_policy:readbuf,state_context:readbuf,state_index:usize)
+  state_bytes:usize = const() {"value":64}
+  state_more:bool = compare.lt(state_index,state_bytes)
+  branch state_more word(state_policy,state_context,state_index) tuple(state_policy,state_context)
+block word(word_policy:readbuf,word_context:readbuf,word_index:usize)
+  policy_base:usize = const() {"value":48}
+  context_base:usize = const() {"value":752}
+  policy_at:usize = int.add.wrap(policy_base,word_index)
+  context_at:usize = int.add.wrap(context_base,word_index)
+  policy_word:u64 = call(word_policy,policy_at) {"function":"brk_read_word"}
+  context_word:u64 = call(word_context,context_at) {"function":"brk_read_word"}
+  word_matches:bool = compare.eq(policy_word,context_word)
+  word_bytes:usize = const() {"value":8}
+  next_word:usize = int.add.wrap(word_index,word_bytes)
+  branch word_matches state(word_policy,word_context,next_word) mismatch()
+block tuple(tuple_policy:readbuf,tuple_context:readbuf)
+  tuple_policy_at_0:usize = const() {"value":144}
+  tuple_context_at_0:usize = const() {"value":360}
+  tuple_policy_word_0:u64 = call(tuple_policy,tuple_policy_at_0) {"function":"brk_read_word"}
+  tuple_context_word_0:u64 = call(tuple_context,tuple_context_at_0) {"function":"brk_read_word"}
+  tuple_matches_0:bool = compare.eq(tuple_policy_word_0,tuple_context_word_0)
+  tuple_policy_at_1:usize = const() {"value":152}
+  tuple_context_at_1:usize = const() {"value":272}
+  tuple_policy_word_1:u64 = call(tuple_policy,tuple_policy_at_1) {"function":"brk_read_word"}
+  tuple_context_word_1:u64 = call(tuple_context,tuple_context_at_1) {"function":"brk_read_word"}
+  tuple_matches_1:bool = compare.eq(tuple_policy_word_1,tuple_context_word_1)
+  tuple_all_1:bool = bool.and(tuple_matches_0,tuple_matches_1)
+  tuple_policy_at_2:usize = const() {"value":152}
+  tuple_context_at_2:usize = const() {"value":8208}
+  tuple_policy_word_2:u64 = call(tuple_policy,tuple_policy_at_2) {"function":"brk_read_word"}
+  tuple_context_word_2:u64 = call(tuple_context,tuple_context_at_2) {"function":"brk_read_word"}
+  tuple_matches_2:bool = compare.eq(tuple_policy_word_2,tuple_context_word_2)
+  tuple_all_2:bool = bool.and(tuple_all_1,tuple_matches_2)
+  tuple_policy_at_3:usize = const() {"value":160}
+  tuple_context_at_3:usize = const() {"value":8752}
+  tuple_policy_word_3:u64 = call(tuple_policy,tuple_policy_at_3) {"function":"brk_read_word"}
+  tuple_context_word_3:u64 = call(tuple_context,tuple_context_at_3) {"function":"brk_read_word"}
+  tuple_matches_3:bool = compare.eq(tuple_policy_word_3,tuple_context_word_3)
+  tuple_all_3:bool = bool.and(tuple_all_2,tuple_matches_3)
+  tuple_policy_at_4:usize = const() {"value":168}
+  tuple_context_at_4:usize = const() {"value":280}
+  tuple_policy_word_4:u64 = call(tuple_policy,tuple_policy_at_4) {"function":"brk_read_word"}
+  tuple_context_word_4:u64 = call(tuple_context,tuple_context_at_4) {"function":"brk_read_word"}
+  tuple_matches_4:bool = compare.eq(tuple_policy_word_4,tuple_context_word_4)
+  tuple_all_4:bool = bool.and(tuple_all_3,tuple_matches_4)
+  tuple_current_at:usize = const() {"value":80}
+  tuple_start_at:usize = const() {"value":32}
+  tuple_live_at:usize = const() {"value":368}
+  tuple_current:u64 = call(tuple_policy,tuple_current_at) {"function":"brk_read_word"}
+  tuple_start:u64 = call(tuple_policy,tuple_start_at) {"function":"brk_read_word"}
+  tuple_live:u64 = call(tuple_context,tuple_live_at) {"function":"brk_read_word"}
+  heap_span:u64 = int.sub.wrap(tuple_current,tuple_start)
+  page_tail:u64 = const() {"value":4095}
+  rounded_span:u64 = int.add.wrap(heap_span,page_tail)
+  page_shift:u64 = const() {"value":12}
+  expected_live:u64 = int.shr.checked(rounded_span,page_shift)
+  live_matches:bool = compare.eq(tuple_live,expected_live)
+  all_bound:bool = bool.and(tuple_all_4,live_matches)
+  ret(all_bound)
+block mismatch()
+  differs:bool = const() {"value":false}
+  ret(differs)
+end
+fn mm_policy_observations_validate(root:readbuf,base:usize) -> (u32) effects(read,trap) entry(start)
+block start(root:readbuf,base:usize)
+  observed_length:usize = buffer.len(root)
+  observed_size:usize = const() {"value":144}
+  observed_long:bool = compare.ge(observed_length,observed_size)
+  branch observed_long room(root,base,observed_length) bad_shape()
+block room(room_root:readbuf,room_base:usize,room_length:usize)
+  room_size:usize = const() {"value":144}
+  room_maximum:usize = int.sub.wrap(room_length,room_size)
+  room_valid:bool = compare.le(room_base,room_maximum)
+  branch room_valid brk(room_root,room_base) bad_shape()
+block brk(brk_root:readbuf,brk_base:usize)
+  brk_valid:bool = call(brk_root,brk_base) {"function":"mm_policy_brk_valid_state"}
+  branch brk_valid fixed(brk_root,brk_base) bad_brk()
+block fixed(fixed_root:readbuf,fixed_base:usize)
+  minimum_at:usize = const() {"value":24}
+  arena_start_at:usize = const() {"value":48}
+  arena_end_at:usize = const() {"value":56}
+  minimum:u64 = call(fixed_root,fixed_base,minimum_at) {"function":"mm_policy_read_word"}
+  arena_start:u64 = call(fixed_root,fixed_base,arena_start_at) {"function":"mm_policy_read_word"}
+  arena_end:u64 = call(fixed_root,fixed_base,arena_end_at) {"function":"mm_policy_read_word"}
+  expected_start:u64 = const() {"value":1073774592}
+  expected_end:u64 = const() {"value":1074036736}
+  minimum_ok:bool = compare.eq(minimum,expected_start)
+  arena_start_ok:bool = compare.eq(arena_start,expected_start)
+  arena_end_ok:bool = compare.eq(arena_end,expected_end)
+  fixed_left:bool = bool.and(minimum_ok,arena_start_ok)
+  fixed_valid:bool = bool.and(fixed_left,arena_end_ok)
+  branch fixed_valid limits(fixed_root,fixed_base) bad_brk()
+block limits(limits_root:readbuf,limits_base:usize)
+  data_soft_at:usize = const() {"value":64}
+  data_hard_at:usize = const() {"value":72}
+  memlock_soft_at:usize = const() {"value":80}
+  memlock_hard_at:usize = const() {"value":88}
+  data_soft:u64 = call(limits_root,limits_base,data_soft_at) {"function":"mm_policy_read_word"}
+  data_hard:u64 = call(limits_root,limits_base,data_hard_at) {"function":"mm_policy_read_word"}
+  memlock_soft:u64 = call(limits_root,limits_base,memlock_soft_at) {"function":"mm_policy_read_word"}
+  memlock_hard:u64 = call(limits_root,limits_base,memlock_hard_at) {"function":"mm_policy_read_word"}
+  data_pair_valid:bool = compare.le(data_soft,data_hard)
+  memlock_pair_valid:bool = compare.le(memlock_soft,memlock_hard)
+  limit_pairs_valid:bool = bool.and(data_pair_valid,memlock_pair_valid)
+  branch limit_pairs_valid generations(limits_root,limits_base) bad_limits()
+block generations(gen_root:readbuf,gen_base:usize)
+  global_at:usize = const() {"value":96}
+  anonymous_at:usize = const() {"value":104}
+  heap_at:usize = const() {"value":112}
+  active_at:usize = const() {"value":120}
+  global_epoch:u64 = call(gen_root,gen_base,global_at) {"function":"mm_policy_read_word"}
+  anonymous_generation:u64 = call(gen_root,gen_base,anonymous_at) {"function":"mm_policy_read_word"}
+  heap_generation:u64 = call(gen_root,gen_base,heap_at) {"function":"mm_policy_read_word"}
+  anonymous_active:u64 = call(gen_root,gen_base,active_at) {"function":"mm_policy_read_word"}
+  generation_zero:u64 = const() {"value":0}
+  anonymous_positive:bool = compare.gt(anonymous_generation,generation_zero)
+  heap_positive:bool = compare.gt(heap_generation,generation_zero)
+  generations_positive:bool = bool.and(anonymous_positive,heap_positive)
+  branch generations_positive generation_math(gen_root,gen_base,global_epoch,anonymous_generation,heap_generation,anonymous_active) bad_vm()
+block generation_math(math_root:readbuf,math_base:usize,math_global:u64,math_anonymous:u64,math_heap:u64,math_active:u64)
+  unit:u64 = const() {"value":1}
+  maximum:u64 = const() {"value":18446744073709551615}
+  heap_delta:u64 = int.sub.wrap(math_heap,unit)
+  epoch_room:u64 = int.sub.wrap(maximum,heap_delta)
+  epoch_fits:bool = compare.le(math_anonymous,epoch_room)
+  expected_global:u64 = int.add.wrap(math_anonymous,heap_delta)
+  global_matches:bool = compare.eq(math_global,expected_global)
+  anonymous_delta:u64 = int.sub.wrap(math_anonymous,unit)
+  expected_active:u64 = bit.and(anonymous_delta,unit)
+  active_matches:bool = compare.eq(math_active,expected_active)
+  brk_epoch_at:usize = const() {"value":16}
+  current_at:usize = const() {"value":32}
+  brk_epoch:u64 = call(math_root,math_base,brk_epoch_at) {"function":"mm_policy_read_word"}
+  current_break:u64 = call(math_root,math_base,current_at) {"function":"mm_policy_read_word"}
+  heap_not_ahead:bool = compare.le(math_heap,brk_epoch)
+  heap_initial:bool = compare.eq(math_heap,unit)
+  heap_not_initial:bool = bool.not(heap_initial)
+  initial_break:u64 = const() {"value":1073774592}
+  current_initial:bool = compare.eq(current_break,initial_break)
+  initial_consistent:bool = bool.or(heap_not_initial,current_initial)
+  epoch_consistent:bool = bool.and(epoch_fits,global_matches)
+  parity_consistent:bool = bool.and(epoch_consistent,active_matches)
+  byte_consistent:bool = bool.and(parity_consistent,heap_not_ahead)
+  vm_consistent:bool = bool.and(byte_consistent,initial_consistent)
+  branch vm_consistent locking(math_root,math_base) bad_vm()
+block locking(lock_root:readbuf,lock_base:usize)
+  default_locked_at:usize = const() {"value":136}
+  default_locked:u64 = call(lock_root,lock_base,default_locked_at) {"function":"mm_policy_read_word"}
+  one:u64 = const() {"value":1}
+  encoded:bool = compare.le(default_locked,one)
+  branch encoded valid() bad_locking()
+block valid()
+  success:u32 = const() {"value":0}
+  ret(success)
+block bad_shape()
+  shape_error:u32 = const() {"value":128}
+  ret(shape_error)
+block bad_brk()
+  brk_error:u32 = const() {"value":129}
+  ret(brk_error)
+block bad_limits()
+  limits_error:u32 = const() {"value":130}
+  ret(limits_error)
+block bad_vm()
+  vm_error:u32 = const() {"value":131}
+  ret(vm_error)
+block bad_locking()
+  locking_error:u32 = const() {"value":132}
+  ret(locking_error)
+end
+fn mm_policy_payload_format_validate(root:readbuf,base:usize) -> (u32) effects(read,trap) entry(start)
+block start(root:readbuf,base:usize)
+  payload_length:usize = buffer.len(root)
+  payload_size:usize = const() {"value":192}
+  payload_long:bool = compare.ge(payload_length,payload_size)
+  branch payload_long room(root,base,payload_length) bad_shape()
+block room(room_root:readbuf,room_base:usize,room_length:usize)
+  room_size:usize = const() {"value":192}
+  room_maximum:usize = int.sub.wrap(room_length,room_size)
+  room_valid:bool = compare.le(room_base,room_maximum)
+  branch room_valid accounting(room_root,room_base) bad_shape()
+block accounting(account_root:readbuf,account_base:usize)
+  magic_at:usize = const() {"value":0}
+  version_at:usize = const() {"value":8}
+  start_data_at:usize = const() {"value":16}
+  end_data_at:usize = const() {"value":24}
+  start_brk_at:usize = const() {"value":32}
+  memory_end_at:usize = const() {"value":40}
+  magic:u64 = call(account_root,account_base,magic_at) {"function":"mm_policy_read_word"}
+  version:u64 = call(account_root,account_base,version_at) {"function":"mm_policy_read_word"}
+  start_data:u64 = call(account_root,account_base,start_data_at) {"function":"mm_policy_read_word"}
+  end_data:u64 = call(account_root,account_base,end_data_at) {"function":"mm_policy_read_word"}
+  start_brk:u64 = call(account_root,account_base,start_brk_at) {"function":"mm_policy_read_word"}
+  memory_end:u64 = call(account_root,account_base,memory_end_at) {"function":"mm_policy_read_word"}
+  expected_magic:u64 = const() {"value":3549752701481208136}
+  expected_version:u64 = const() {"value":1}
+  expected_data:u64 = const() {"value":1073758208}
+  expected_brk:u64 = const() {"value":1073774592}
+  magic_valid:bool = compare.eq(magic,expected_magic)
+  version_valid:bool = compare.eq(version,expected_version)
+  data_start_valid:bool = compare.eq(start_data,expected_data)
+  data_end_low:bool = compare.ge(end_data,expected_data)
+  data_end_high:bool = compare.le(end_data,expected_brk)
+  brk_start_valid:bool = compare.eq(start_brk,expected_brk)
+  memory_end_valid:bool = compare.eq(memory_end,expected_brk)
+  account_valid_0:bool = bool.and(magic_valid,version_valid)
+  account_valid_1:bool = bool.and(account_valid_0,data_start_valid)
+  account_valid_2:bool = bool.and(account_valid_1,data_end_low)
+  account_valid_3:bool = bool.and(account_valid_2,data_end_high)
+  account_valid_4:bool = bool.and(account_valid_3,brk_start_valid)
+  account_valid_5:bool = bool.and(account_valid_4,memory_end_valid)
+  branch account_valid_5 observations(account_root,account_base) bad_accounting()
+block observations(observed_root:readbuf,observed_payload_base:usize)
+  observation_delta:usize = const() {"value":48}
+  observation_base:usize = int.add.wrap(observed_payload_base,observation_delta)
+  observation_status:u32 = call(observed_root,observation_base) {"function":"mm_policy_observations_validate"}
+  ret(observation_status)
+block bad_shape()
+  shape_error:u32 = const() {"value":128}
+  ret(shape_error)
+block bad_accounting()
+  accounting_error:u32 = const() {"value":133}
+  ret(accounting_error)
+end
+fn mm_policy_read_word(root:readbuf,base:usize,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(root:readbuf,base:usize,offset:usize)
+  absolute:usize = int.add.wrap(base,offset)
+  value:u64 = call(root,absolute) {"function":"brk_read_word"}
+  ret(value)
+end
+fn mm_policy_brk_valid_state(state:readbuf,base:usize) -> (bool) effects(read,trap) entry(start)
+block start(state:readbuf,base:usize)
+  state_magic_at:usize = const() {"value":0}
+  state_magic:u64 = call(state,base,state_magic_at) {"function":"mm_policy_read_word"}
+  state_version_at:usize = const() {"value":8}
+  state_version:u64 = call(state,base,state_version_at) {"function":"mm_policy_read_word"}
+  state_epoch_at:usize = const() {"value":16}
+  state_epoch:u64 = call(state,base,state_epoch_at) {"function":"mm_policy_read_word"}
+  state_minimum_at:usize = const() {"value":24}
+  state_minimum:u64 = call(state,base,state_minimum_at) {"function":"mm_policy_read_word"}
+  state_current_at:usize = const() {"value":32}
+  state_current:u64 = call(state,base,state_current_at) {"function":"mm_policy_read_word"}
+  state_limit_at:usize = const() {"value":40}
+  state_limit:u64 = call(state,base,state_limit_at) {"function":"mm_policy_read_word"}
+  state_arena_start_at:usize = const() {"value":48}
+  state_arena_start:u64 = call(state,base,state_arena_start_at) {"function":"mm_policy_read_word"}
+  state_arena_end_at:usize = const() {"value":56}
+  state_arena_end:u64 = call(state,base,state_arena_end_at) {"function":"mm_policy_read_word"}
+  expected_state_magic:u64 = const() {"value":3544415723411556680}
+  expected_state_version:u64 = const() {"value":1}
+  state_zero:u64 = const() {"value":0}
+  state_page_bytes:u64 = const() {"value":4096}
+  state_page_mask:u64 = const() {"value":4095}
+  state_task_limit:u64 = const() {"value":140737488351232}
+  state_arena_capacity:u64 = const() {"value":262144}
+  state_start_bits:u64 = bit.and(state_arena_start,state_page_mask)
+  state_end_bits:u64 = bit.and(state_arena_end,state_page_mask)
+  state_span:u64 = int.sub.wrap(state_arena_end,state_arena_start)
+  valid_magic:bool = compare.eq(state_magic,expected_state_magic)
+  valid_version:bool = compare.eq(state_version,expected_state_version)
+  valid_epoch:bool = compare.ne(state_epoch,state_zero)
+  valid_start_alignment:bool = compare.eq(state_start_bits,state_zero)
+  valid_end_alignment:bool = compare.eq(state_end_bits,state_zero)
+  valid_low_page:bool = compare.ge(state_arena_start,state_page_bytes)
+  valid_arena_order:bool = compare.gt(state_arena_end,state_arena_start)
+  valid_task_end:bool = compare.le(state_arena_end,state_task_limit)
+  valid_arena_capacity:bool = compare.le(state_span,state_arena_capacity)
+  valid_minimum_in_arena:bool = compare.ge(state_minimum,state_arena_start)
+  valid_current_minimum:bool = compare.ge(state_current,state_minimum)
+  valid_current_limit:bool = compare.le(state_current,state_limit)
+  valid_limit_in_arena:bool = compare.le(state_limit,state_arena_end)
+  state_valid:bool = bool.and(valid_magic,valid_version)
+  state_valid_1:bool = bool.and(state_valid,valid_epoch)
+  state_valid_2:bool = bool.and(state_valid_1,valid_start_alignment)
+  state_valid_3:bool = bool.and(state_valid_2,valid_end_alignment)
+  state_valid_4:bool = bool.and(state_valid_3,valid_low_page)
+  state_valid_5:bool = bool.and(state_valid_4,valid_arena_order)
+  state_valid_6:bool = bool.and(state_valid_5,valid_task_end)
+  state_valid_7:bool = bool.and(state_valid_6,valid_arena_capacity)
+  state_valid_8:bool = bool.and(state_valid_7,valid_minimum_in_arena)
+  state_valid_9:bool = bool.and(state_valid_8,valid_current_minimum)
+  state_valid_10:bool = bool.and(state_valid_9,valid_current_limit)
+  state_valid_11:bool = bool.and(state_valid_10,valid_limit_in_arena)
+  ret(state_valid_11)
+end
+fn brk_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn native_linux_brk_preflight(new_brk:u64,min_brk:u64,start_brk:u64,end_data:u64,start_data:u64,rlim:u64) -> (u64) effects() entry(begin)
+block begin(new_brk:u64,min_brk:u64,start_brk:u64,end_data:u64,start_data:u64,rlim:u64)
+  below_minimum:bool = compare.lt(new_brk,min_brk)
+  branch below_minimum refuse() check_limit(rlim,new_brk,start_brk,end_data,start_data)
+block check_limit(limit_rlim:u64,limit_new:u64,limit_start:u64,limit_end_data:u64,limit_start_data:u64)
+  infinity:u64 = const() {"value":18446744073709551615}
+  finite:bool = compare.lt(limit_rlim,infinity)
+  branch finite limited(limit_rlim,limit_new,limit_start,limit_end_data,limit_start_data) accept()
+block limited(limited_rlim:u64,limited_new:u64,limited_start:u64,limited_end_data:u64,limited_start_data:u64)
+  heap_bytes:u64 = int.sub.wrap(limited_new,limited_start)
+  data_bytes:u64 = int.sub.wrap(limited_end_data,limited_start_data)
+  total_bytes:u64 = int.add.wrap(heap_bytes,data_bytes)
+  exceeded:bool = compare.gt(total_bytes,limited_rlim)
+  branch exceeded refuse() accept()
+block refuse()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+block accept()
+  admitted:u64 = const() {"value":1}
+  ret(admitted)
+end
+fn mlock_brk_decision(state:readbuf,requested:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:readbuf,requested:u64)
+  decision_zero:u64 = const() {"value":0}
+  decision_query:bool = compare.eq(requested,decision_zero)
+  branch decision_query query() bounds(state,requested)
+block query()
+  decision_query_code:u64 = const() {"value":0}
+  ret(decision_query_code)
+block bounds(bounds_state:readbuf,bounds_requested:u64)
+  decision_minimum_at:usize = const() {"value":24}
+  decision_minimum:u64 = call(bounds_state,decision_minimum_at) {"function":"mlock_state_word"}
+  decision_limit_at:usize = const() {"value":40}
+  decision_limit:u64 = call(bounds_state,decision_limit_at) {"function":"mlock_state_word"}
+  decision_lower_ok:bool = compare.ge(bounds_requested,decision_minimum)
+  decision_upper_ok:bool = compare.le(bounds_requested,decision_limit)
+  decision_range:bool = bool.and(decision_lower_ok,decision_upper_ok)
+  branch decision_range epoch(bounds_state,bounds_requested) refuse()
+block epoch(epoch_state:readbuf,epoch_requested:u64)
+  decision_current_at:usize = const() {"value":32}
+  decision_current:u64 = call(epoch_state,decision_current_at) {"function":"mlock_state_word"}
+  decision_epoch_at:usize = const() {"value":16}
+  decision_epoch:u64 = call(epoch_state,decision_epoch_at) {"function":"mlock_state_word"}
+  decision_epoch_max:u64 = const() {"value":18446744073709551615}
+  decision_changes:bool = compare.ne(epoch_requested,decision_current)
+  decision_exhausted:bool = compare.eq(decision_epoch,decision_epoch_max)
+  decision_epoch_blocked:bool = bool.and(decision_changes,decision_exhausted)
+  branch decision_epoch_blocked refuse() geometry(decision_current,epoch_requested)
+block geometry(geometry_current:u64,geometry_requested:u64)
+  decision_old_end:u64 = call(geometry_current) {"function":"mlock_brk_page_end"}
+  decision_new_end:u64 = call(geometry_requested) {"function":"mlock_brk_page_end"}
+  decision_same_page:bool = compare.eq(decision_old_end,decision_new_end)
+  branch decision_same_page same() different(decision_old_end,decision_new_end)
+block different(different_old_end:u64,different_new_end:u64)
+  decision_grows:bool = compare.gt(different_new_end,different_old_end)
+  branch decision_grows grow() shrink()
+block same()
+  decision_same_code:u64 = const() {"value":1}
+  ret(decision_same_code)
+block grow()
+  decision_grow_code:u64 = const() {"value":2}
+  ret(decision_grow_code)
+block shrink()
+  decision_shrink_code:u64 = const() {"value":3}
+  ret(decision_shrink_code)
+block refuse()
+  decision_refuse_code:u64 = const() {"value":4}
+  ret(decision_refuse_code)
+end
+fn mlock_brk_target(state:readbuf,requested:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:readbuf,requested:u64)
+  target_decision:u64 = call(state,requested) {"function":"mlock_brk_decision"}
+  target_query_code:u64 = const() {"value":0}
+  target_refuse_code:u64 = const() {"value":4}
+  target_query:bool = compare.eq(target_decision,target_query_code)
+  target_refused:bool = compare.eq(target_decision,target_refuse_code)
+  target_keep:bool = bool.or(target_query,target_refused)
+  branch target_keep keep(state) requested(requested)
+block keep(keep_state:readbuf)
+  target_current_at:usize = const() {"value":32}
+  target_current:u64 = call(keep_state,target_current_at) {"function":"mlock_state_word"}
+  ret(target_current)
+block requested(requested_value:u64)
+  ret(requested_value)
+end
+fn mlock_brk_page_end(address:u64) -> (u64) effects() entry(start)
+block start(address:u64)
+  page_round_add:u64 = const() {"value":4095}
+  page_round_mask:u64 = const() {"value":18446744073709547520}
+  page_rounded:u64 = int.add.wrap(address,page_round_add)
+  page_end:u64 = bit.and(page_rounded,page_round_mask)
+  ret(page_end)
+end
+fn mlock_brk_span(state:readbuf,requested:u64,part:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:readbuf,requested:u64,part:u64)
+  span_current_at:usize = const() {"value":32}
+  span_current:u64 = call(state,span_current_at) {"function":"mlock_state_word"}
+  span_target:u64 = call(state,requested) {"function":"mlock_brk_target"}
+  span_old_end:u64 = call(span_current) {"function":"mlock_brk_page_end"}
+  span_new_end:u64 = call(span_target) {"function":"mlock_brk_page_end"}
+  span_empty:bool = compare.eq(span_old_end,span_new_end)
+  branch span_empty empty() order(span_old_end,span_new_end,part)
+block order(order_old_end:u64,order_new_end:u64,order_part:u64)
+  span_grow:bool = compare.gt(order_new_end,order_old_end)
+  branch span_grow growing(order_old_end,order_new_end,order_part) shrinking(order_old_end,order_new_end,order_part)
+block growing(growing_old_end:u64,growing_new_end:u64,growing_part:u64)
+  jump measure(growing_old_end,growing_new_end,growing_part)
+block shrinking(shrinking_old_end:u64,shrinking_new_end:u64,shrinking_part:u64)
+  jump measure(shrinking_new_end,shrinking_old_end,shrinking_part)
+block measure(measure_start:u64,measure_end:u64,measure_part:u64)
+  span_start_part:u64 = const() {"value":7}
+  span_wants_start:bool = compare.eq(measure_part,span_start_part)
+  branch span_wants_start start_value(measure_start) length(measure_start,measure_end,measure_part)
+block start_value(start_value_value:u64)
+  ret(start_value_value)
+block length(length_start:u64,length_end:u64,length_part:u64)
+  span_length:u64 = int.sub.wrap(length_end,length_start)
+  span_bytes_part:u64 = const() {"value":8}
+  span_wants_bytes:bool = compare.eq(length_part,span_bytes_part)
+  branch span_wants_bytes bytes(span_length) pages(span_length)
+block bytes(bytes_value:u64)
+  ret(bytes_value)
+block pages(pages_value:u64)
+  span_page_shift:u64 = const() {"value":12}
+  span_pages:u64 = int.shr.checked(pages_value,span_page_shift)
+  ret(span_pages)
+block empty()
+  span_zero:u64 = const() {"value":0}
+  ret(span_zero)
+end
+fn mlock_brk_plan_word(state:readbuf,requested:u64,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(state:readbuf,requested:u64,index:u64)
+  word_index_0:u64 = const() {"value":0}
+  word_is_0:bool = compare.eq(index,word_index_0)
+  branch word_is_0 word_0(state,requested) check_1(state,requested,index)
+block check_1(check_1_state:readbuf,check_1_requested:u64,check_1_index:u64)
+  word_index_1:u64 = const() {"value":1}
+  word_is_1:bool = compare.eq(check_1_index,word_index_1)
+  branch word_is_1 word_1(check_1_state,check_1_requested) check_2(check_1_state,check_1_requested,check_1_index)
+block check_2(check_2_state:readbuf,check_2_requested:u64,check_2_index:u64)
+  word_index_2:u64 = const() {"value":2}
+  word_is_2:bool = compare.eq(check_2_index,word_index_2)
+  branch word_is_2 word_2(check_2_state,check_2_requested) check_3(check_2_state,check_2_requested,check_2_index)
+block check_3(check_3_state:readbuf,check_3_requested:u64,check_3_index:u64)
+  word_index_3:u64 = const() {"value":3}
+  word_is_3:bool = compare.eq(check_3_index,word_index_3)
+  branch word_is_3 word_3(check_3_state,check_3_requested) check_4(check_3_state,check_3_requested,check_3_index)
+block check_4(check_4_state:readbuf,check_4_requested:u64,check_4_index:u64)
+  word_index_4:u64 = const() {"value":4}
+  word_is_4:bool = compare.eq(check_4_index,word_index_4)
+  branch word_is_4 word_4(check_4_state,check_4_requested) check_5(check_4_state,check_4_requested,check_4_index)
+block check_5(check_5_state:readbuf,check_5_requested:u64,check_5_index:u64)
+  word_index_5:u64 = const() {"value":5}
+  word_is_5:bool = compare.eq(check_5_index,word_index_5)
+  branch word_is_5 word_5(check_5_state,check_5_requested) check_6(check_5_state,check_5_requested,check_5_index)
+block check_6(check_6_state:readbuf,check_6_requested:u64,check_6_index:u64)
+  word_index_6:u64 = const() {"value":6}
+  word_is_6:bool = compare.eq(check_6_index,word_index_6)
+  branch word_is_6 word_6(check_6_state,check_6_requested) check_7(check_6_state,check_6_requested,check_6_index)
+block check_7(check_7_state:readbuf,check_7_requested:u64,check_7_index:u64)
+  word_state_begin:u64 = const() {"value":10}
+  word_from_state:bool = compare.ge(check_7_index,word_state_begin)
+  branch word_from_state state_word(check_7_state,check_7_index) span_word(check_7_state,check_7_requested,check_7_index)
+block word_0(word_0_state:readbuf,word_0_requested:u64)
+  expected_plan_magic:u64 = const() {"value":3544421220969695560}
+  ret(expected_plan_magic)
+block word_1(word_1_state:readbuf,word_1_requested:u64)
+  expected_plan_version:u64 = const() {"value":1}
+  ret(expected_plan_version)
+block word_2(word_2_state:readbuf,word_2_requested:u64)
+  ret(word_2_requested)
+block word_3(word_3_state:readbuf,word_3_requested:u64)
+  word_decision:u64 = call(word_3_state,word_3_requested) {"function":"mlock_brk_decision"}
+  ret(word_decision)
+block word_4(word_4_state:readbuf,word_4_requested:u64)
+  word_target:u64 = call(word_4_state,word_4_requested) {"function":"mlock_brk_target"}
+  ret(word_target)
+block word_5(word_5_state:readbuf,word_5_requested:u64)
+  word_old_at:usize = const() {"value":32}
+  word_old:u64 = call(word_5_state,word_old_at) {"function":"mlock_state_word"}
+  word_old_page:u64 = call(word_old) {"function":"mlock_brk_page_end"}
+  ret(word_old_page)
+block word_6(word_6_state:readbuf,word_6_requested:u64)
+  word_new:u64 = call(word_6_state,word_6_requested) {"function":"mlock_brk_target"}
+  word_new_page:u64 = call(word_new) {"function":"mlock_brk_page_end"}
+  ret(word_new_page)
+block state_word(state_word_state:readbuf,state_word_index:u64)
+  word_state_bias:u64 = const() {"value":8}
+  word_state_index:u64 = int.sub.wrap(state_word_index,word_state_bias)
+  word_width:u64 = const() {"value":8}
+  word_state_offset:u64 = int.mul.wrap(word_state_index,word_width)
+  word_state_at:usize = int.cast(word_state_offset) {"mode":"wrap"}
+  word_state_value:u64 = call(state_word_state,word_state_at) {"function":"mlock_state_word"}
+  ret(word_state_value)
+block span_word(span_word_state:readbuf,span_word_requested:u64,span_word_index:u64)
+  word_span_value:u64 = call(span_word_state,span_word_requested,span_word_index) {"function":"mlock_brk_span"}
+  ret(word_span_value)
+end
+fn mlock_brk_match_plan(state:readbuf,plan:readbuf,requested:u64) -> (bool) effects(read,trap) entry(start)
+block start(state:readbuf,plan:readbuf,requested:u64)
+  match_first:u64 = const() {"value":0}
+  jump loop(state,plan,requested,match_first)
+block loop(loop_state:readbuf,loop_plan:readbuf,loop_requested:u64,loop_index:u64)
+  match_words:u64 = const() {"value":16}
+  match_more:bool = compare.lt(loop_index,match_words)
+  branch match_more word(loop_state,loop_plan,loop_requested,loop_index) accept()
+block word(word_state:readbuf,word_plan:readbuf,word_requested:u64,word_index:u64)
+  match_expected:u64 = call(word_state,word_requested,word_index) {"function":"mlock_brk_plan_word"}
+  match_width:u64 = const() {"value":8}
+  match_offset:u64 = int.mul.wrap(word_index,match_width)
+  match_at:usize = int.cast(match_offset) {"mode":"wrap"}
+  match_actual:u64 = call(word_plan,match_at) {"function":"mlock_plan_word_read"}
+  match_equal:bool = compare.eq(match_actual,match_expected)
+  match_one:u64 = const() {"value":1}
+  match_next:u64 = int.add.wrap(word_index,match_one)
+  branch match_equal loop(word_state,word_plan,word_requested,match_next) refuse()
+block accept()
+  match_true:bool = const() {"value":true}
+  ret(match_true)
+block refuse()
+  match_false:bool = const() {"value":false}
+  ret(match_false)
+end
+fn native_linux_mlock_future_ok(is_vma_locked:u64,cap_ipc_lock:u64,bytes:u64,locked_vm_pages:u64,memlock_soft_bytes:u64) -> (u64) effects(trap) entry(begin)
+block begin(is_vma_locked:u64,cap_ipc_lock:u64,bytes:u64,locked_vm_pages:u64,memlock_soft_bytes:u64)
+  encoding_one:u64 = const() {"value":1}
+  locked_is_boolean:bool = compare.le(is_vma_locked,encoding_one)
+  cap_is_boolean:bool = compare.le(cap_ipc_lock,encoding_one)
+  encoding_valid:bool = bool.and(locked_is_boolean,cap_is_boolean)
+  branch encoding_valid locked_state(is_vma_locked,cap_ipc_lock,bytes,locked_vm_pages,memlock_soft_bytes) denied()
+block locked_state(checked_locked:u64,checked_cap:u64,checked_bytes:u64,checked_pages:u64,checked_limit:u64)
+  locked_zero:u64 = const() {"value":0}
+  is_unlocked:bool = compare.eq(checked_locked,locked_zero)
+  branch is_unlocked allowed() capability(checked_cap,checked_bytes,checked_pages,checked_limit)
+block capability(locked_cap:u64,locked_bytes:u64,locked_pages:u64,locked_limit:u64)
+  cap_one:u64 = const() {"value":1}
+  cap_permitted:bool = compare.eq(locked_cap,cap_one)
+  branch cap_permitted allowed() budget(locked_bytes,locked_pages,locked_limit)
+block budget(budget_bytes:u64,budget_locked_pages:u64,budget_limit_bytes:u64)
+  page_shift:u64 = const() {"value":12}
+  requested_pages:u64 = int.shr.checked(budget_bytes,page_shift)
+  total_locked_pages:u64 = int.add.wrap(requested_pages,budget_locked_pages)
+  limit_pages:u64 = int.shr.checked(budget_limit_bytes,page_shift)
+  within_limit:bool = compare.le(total_locked_pages,limit_pages)
+  branch within_limit allowed() denied()
+block allowed()
+  allowed_result:u64 = const() {"value":1}
+  ret(allowed_result)
+block denied()
+  denied_result:u64 = const() {"value":0}
+  ret(denied_result)
+end
+fn mlock_state_word(context:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(context:readbuf,at:usize)
+  mlock_state_bias:usize = const() {"value":752}
+  mlock_state_offset:usize = int.add.wrap(at,mlock_state_bias)
+  mlock_state_value:u64 = call(context,mlock_state_offset) {"function":"brk_read_word"}
+  ret(mlock_state_value)
+end
+fn mlock_plan_word_read(context:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(context:readbuf,at:usize)
+  mlock_plan_bias:usize = const() {"value":816}
+  mlock_plan_offset:usize = int.add.wrap(at,mlock_plan_bias)
+  mlock_plan_value:u64 = call(context,mlock_plan_offset) {"function":"brk_read_word"}
+  ret(mlock_plan_value)
+end
+fn native_disk_init_brk_mlock_admission(policy:readbuf,context:readbuf,cap_ipc_lock:u64) -> (u32) effects(read,trap) entry(start)
+block start(policy:readbuf,context:readbuf,cap_ipc_lock:u64)
+  mlock_admit_data:u32 = call(policy,context) {"function":"native_disk_init_brk_data_admission"}
+  mlock_admit_zero:u32 = const() {"value":0}
+  mlock_admit_data_ok:bool = compare.eq(mlock_admit_data,mlock_admit_zero)
+  branch mlock_admit_data_ok plan(policy,context,cap_ipc_lock) preserve(mlock_admit_data)
+block plan(plan_policy:readbuf,plan_context:readbuf,plan_cap:u64)
+  mlock_admit_requested_at:usize = const() {"value":400}
+  mlock_admit_requested:u64 = call(plan_context,mlock_admit_requested_at) {"function":"brk_read_word"}
+  mlock_admit_exact:bool = call(plan_context,plan_context,mlock_admit_requested) {"function":"mlock_brk_match_plan"}
+  branch mlock_admit_exact decision(plan_policy,plan_context,plan_cap) stale_plan()
+block decision(decision_policy:readbuf,decision_context:readbuf,decision_cap:u64)
+  mlock_admit_decision_at:usize = const() {"value":840}
+  mlock_admit_decision:u64 = call(decision_context,mlock_admit_decision_at) {"function":"brk_read_word"}
+  mlock_admit_growth:u64 = const() {"value":2}
+  mlock_admit_is_growth:bool = compare.eq(mlock_admit_decision,mlock_admit_growth)
+  branch mlock_admit_is_growth locking(decision_policy,decision_context,decision_cap) permitted()
+block locking(locking_policy:readbuf,locking_context:readbuf,locking_cap:u64)
+  mlock_admit_bytes_at:usize = const() {"value":880}
+  mlock_admit_bytes:u64 = call(locking_context,mlock_admit_bytes_at) {"function":"brk_read_word"}
+  mlock_admit_locked_at:usize = const() {"value":184}
+  mlock_admit_locked:u64 = call(locking_policy,mlock_admit_locked_at) {"function":"brk_read_word"}
+  mlock_admit_pages_at:usize = const() {"value":176}
+  mlock_admit_pages:u64 = call(locking_policy,mlock_admit_pages_at) {"function":"brk_read_word"}
+  mlock_admit_limit_at:usize = const() {"value":128}
+  mlock_admit_limit:u64 = call(locking_policy,mlock_admit_limit_at) {"function":"brk_read_word"}
+  mlock_admit_allowed:u64 = call(mlock_admit_locked,locking_cap,mlock_admit_bytes,mlock_admit_pages,mlock_admit_limit) {"function":"native_linux_mlock_future_ok"}
+  mlock_admit_one:u64 = const() {"value":1}
+  mlock_admit_budget_ok:bool = compare.eq(mlock_admit_allowed,mlock_admit_one)
+  branch mlock_admit_budget_ok permitted() denied()
+block permitted()
+  mlock_admit_permitted:u32 = const() {"value":0}
+  ret(mlock_admit_permitted)
+block denied()
+  mlock_admit_denied:u32 = const() {"value":2}
+  ret(mlock_admit_denied)
+block stale_plan()
+  mlock_admit_stale:u32 = const() {"value":138}
+  ret(mlock_admit_stale)
+block preserve(preserved_status:u32)
+  ret(preserved_status)
+end
