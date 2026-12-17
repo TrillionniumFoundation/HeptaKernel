@@ -1117,7 +1117,7 @@ def source_inputs(binding):
                  and row["destination"] == "source-model/" + row["relative_path"] for row in model_rows)
          and {row["relative_path"]: {**exact_id(row), "mode": row["mode"]} for row in model_rows}
              == {name: {**identity(raw), "mode": 0o600} for name, raw in model_files.items()}
-         and review_rows == [{"archive_member": "review/report.json", "relative_path": "report.json",
+         and review_rows == [{"archive_member": "review/report.json",
                               "destination": "saved-review/report.json", **identity(review_raw), "mode": 0o600}],
          "all twenty-nine restored names, original bytes and modes equal the frozen mapping")
     need(restoration["original_model_packet"]["regular_members"] == 59
