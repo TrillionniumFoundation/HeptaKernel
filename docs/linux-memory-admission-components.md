@@ -72,6 +72,9 @@ The [source model](mm-policy-source-model.md) has 575 snapshot and 1,478 payload
 ## Shared-VM and initial-task migration components
 
 
+[COMPARE saved-data CI](linux-percpu-counter-compare-saved-review-ci.md) now has [root qualification](../validation/linux-percpu-counter-compare-saved-review-ci-8180/root-source-review.json) and exact active aliases. All 43 runtime inputs were read in full; the prospective 50-member layout preserves original receipts and both child outputs under unchanged limits. This is a new saved-data attempt, with no new HIA model call. The resulting numerical report and complete original archive must still be recovered and reviewed.
+
+
 [SUM saved-data review](linux-percpu-counter-sum-saved-original-result.md) has an actual successful one-child result with complete [51-member custody](../validation/linux-percpu-counter-sum-saved-review-ci-50069147785/root-custody-review.json). All 2,034 checked records match original row identities and finite inventory, and all 4,068 ledger events retain order and refusal semantics. This supplies the saved-data prerequisite for original machine compilation. The signed-C-overflow, live capture, CPU mask, synchronization, caller and runtime requirements remain open.
 
 

@@ -21,6 +21,9 @@ ownership and active-runtime requirements.
 ### Shared-VM and initial-task component progress
 
 
+The [COMPARE saved-data CI](docs/linux-percpu-counter-compare-saved-review-ci.md) is now activated after its [independent](validation/linux-percpu-counter-compare-saved-review-ci-8180/independent-review.json) and [root](validation/linux-percpu-counter-compare-saved-review-ci-8180/root-source-review.json) source reviews. Its 37 sources and six raw evidence files total 4,042,530 bytes; one saved-data child must preserve both outputs and all 50 original archive members. The child retains the 2,400-second limit and all existing archive/log limits. The actual result remains pending. The preceding SUM gzip has also passed [complete direct readback from its published commit](validation/linux-percpu-counter-sum-saved-review-ci-50069147785/published-binary-readback.json).
+
+
 The [actual SUM saved-data review](docs/linux-percpu-counter-sum-saved-original-result.md) is now qualified by the [root custody review](validation/linux-percpu-counter-sum-saved-review-ci-50069147785/root-custody-review.json). Run `50069147785` completed one original data-review child in 1.266508 seconds. Its complete 51-member archive, 44 source/evidence inputs, 2,034 checked records and 4,068 original ledger events are retained and verified. The 2,028 ordinary records include 1,732 successful shapes and 296 shape refusals; six aliases remain pre-entry refusals. Signed C overflow equivalence stays open outside representable intermediate sums. The next step is the separately reviewed original two-compiler observer; live counter capture and runtime integration remain pending.
 
 
