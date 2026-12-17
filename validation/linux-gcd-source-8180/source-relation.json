@@ -1,0 +1,715 @@
+{
+  "schema": "heptakernel.linux-gcd-source-relation.v1",
+  "status": "SOURCE_ONLY_MATHEMATICAL_RELATION_NOT_EXECUTED",
+  "source": {
+    "path": "src/linux_gcd.hepta.in",
+    "bytes": 3669,
+    "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
+    "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
+  },
+  "ABI": {
+    "path": "compatibility/linux-gcd-abi.json",
+    "bytes": 7262,
+    "sha256": "aa7b6788dfa9d8779182cd64b9357cc42bc806855a4fb926a1b4615d37eea850",
+    "git_blob": "4d47af0bb05cdb29cd30286d8bdd9d973395a061"
+  },
+  "original_C": {
+    "path": "validation/linux-gcd-source-8180/inputs/linux/lib/math/gcd.c",
+    "bytes": 1572,
+    "sha256": "5e2ccd0128e6bf31d76c9c7c3bcba61392aa22688a22badf8b5cd2d8dcea8f79",
+    "git_blob": "62efca6787aef244b769b82a28b36aa304db2104",
+    "provenance": {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "lib/math/gcd.c"
+    },
+    "role": "complete original public fallback and efficient-ffs implementation"
+  },
+  "original_declaration": {
+    "path": "validation/linux-gcd-source-8180/inputs/linux/include/linux/gcd.h",
+    "bytes": 268,
+    "sha256": "ad6c13ab7fe1a1b7775903806108eec835ae6a49838b58574645058e7e026e93",
+    "git_blob": "616e81a7f7e31d94dd809419b718b0eea1902cb7",
+    "provenance": {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/linux/gcd.h"
+    },
+    "role": "complete original unsigned-long declaration and static-key declaration"
+  },
+  "original_public_function": {
+    "name": "gcd",
+    "start_byte": 1035,
+    "end_byte_exclusive": 1547,
+    "literal": "unsigned long gcd(unsigned long a, unsigned long b)\n{\n\tunsigned long r = a | b;\n\n\tif (!a || !b)\n\t\treturn r;\n\n#if !defined(CONFIG_CPU_NO_EFFICIENT_FFS)\n\tif (static_branch_likely(&efficient_ffs_key))\n\t\treturn binary_gcd(a, b);\n#endif\n\n\t/* Isolate lsbit of r */\n\tr &= -r;\n\n\twhile (!(b & r))\n\t\tb >>= 1;\n\tif (b == r)\n\t\treturn r;\n\n\tfor (;;) {\n\t\twhile (!(a & r))\n\t\t\ta >>= 1;\n\t\tif (a == r)\n\t\t\treturn r;\n\t\tif (a == b)\n\t\t\treturn a;\n\n\t\tif (a < b)\n\t\t\tswap(a, b);\n\t\ta -= b;\n\t\ta >>= 1;\n\t\tif (a & r)\n\t\t\ta += b;\n\t\ta >>= 1;\n\t}\n}\n",
+    "identity": {
+      "bytes": 512,
+      "sha256": "7e4cb89857aa2ab894fb091f64a28c24898ac7c694840104034a57eaeee78448",
+      "git_blob": "4fd1f8c0bde878362db1016b074453b9f832ad8e"
+    },
+    "start_anchor": "unsigned long gcd(unsigned long a, unsigned long b)\n{",
+    "closing_anchor": "\n}\n",
+    "following_nonempty_line": "EXPORT_SYMBOL_GPL(gcd);"
+  },
+  "original_private_function": {
+    "name": "binary_gcd",
+    "start_byte": 538,
+    "end_byte_exclusive": 826,
+    "literal": "static unsigned long binary_gcd(unsigned long a, unsigned long b)\n{\n\tunsigned long r = a | b;\n\n\tb >>= __ffs(b);\n\tif (b == 1)\n\t\treturn r & -r;\n\n\tfor (;;) {\n\t\ta >>= __ffs(a);\n\t\tif (a == 1)\n\t\t\treturn r & -r;\n\t\tif (a == b)\n\t\t\treturn a << __ffs(r);\n\n\t\tif (a < b)\n\t\t\tswap(a, b);\n\t\ta -= b;\n\t}\n}\n",
+    "identity": {
+      "bytes": 288,
+      "sha256": "9a69cbd6de6c7dc8a1a1a3e4c68c9d45f13b2bcbd5a2c2aaa0d3cd05744c2482",
+      "git_blob": "b51d144dcec9ab6c8aeec460d739d264994ca6f2"
+    },
+    "zero_argument_defined": false,
+    "called_only_after_original_public_zero_gate": true
+  },
+  "numeric_branch_selection": {
+    "implemented": "original public even/odd fallback",
+    "removed_C_dispatch_literal": "#if !defined(CONFIG_CPU_NO_EFFICIENT_FFS)\n\tif (static_branch_likely(&efficient_ffs_key))\n\t\treturn binary_gcd(a, b);\n#endif\n",
+    "removed_C_dispatch_identity": {
+      "bytes": 123,
+      "sha256": "ef9b4e5ad4543ee7dc6ae5b8ddb4d8521863470cdb44350536aeee3efbec61b4",
+      "git_blob": "2fa6ca763b3e915e0cab44c3933c01a3a47440d1"
+    },
+    "dispatch_offset_in_original_public_function": 109,
+    "fallback_function_literal": "unsigned long gcd(unsigned long a, unsigned long b)\n{\n\tunsigned long r = a | b;\n\n\tif (!a || !b)\n\t\treturn r;\n\n\n\t/* Isolate lsbit of r */\n\tr &= -r;\n\n\twhile (!(b & r))\n\t\tb >>= 1;\n\tif (b == r)\n\t\treturn r;\n\n\tfor (;;) {\n\t\twhile (!(a & r))\n\t\t\ta >>= 1;\n\t\tif (a == r)\n\t\t\treturn r;\n\t\tif (a == b)\n\t\t\treturn a;\n\n\t\tif (a < b)\n\t\t\tswap(a, b);\n\t\ta -= b;\n\t\ta >>= 1;\n\t\tif (a & r)\n\t\t\ta += b;\n\t\ta >>= 1;\n\t}\n}\n",
+    "fallback_function_identity": {
+      "bytes": 389,
+      "sha256": "305e613b667981674076c9469f983d063169bc572203f86206722441a871043c",
+      "git_blob": "c0c1256ebea2c93282d79fc8a056fd156e486037"
+    },
+    "exact_C_reinsertion_restores_entire_original_public_function": true,
+    "actual_Linux_file_modified": false,
+    "static_key_read_or_CPU_dispatch_implemented": false,
+    "efficient_ffs_path_equivalence": "numeric proof in docs/linux-gcd-proof.md section9 only",
+    "ILP32_qualification": false
+  },
+  "source_header_literal": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(gcd)\nfn gcd(left:u64,right:u64) -> (u64) effects(trap) entry(start)\n",
+  "source_footer_literal": "end\n",
+  "block_relations": [
+    {
+      "name": "start",
+      "source_literal": "block start(left:u64,right:u64)\n  combined:u64 = bit.or(left,right)\n  entry_zero:u64 = const() {\"value\":0}\n  left_is_zero:bool = compare.eq(left,entry_zero)\n  branch left_is_zero result(combined) check_right(left,right,combined)\n",
+      "source_identity": {
+        "bytes": 229,
+        "sha256": "216e18cde01addd7fbdaaca5aa98d71aa7e90f27df6ccf3aa93c888a59376928",
+        "git_blob": "6305b0bbd7ee4ac00794ef9e7c94cafedeade504"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\tunsigned long r = a | b;\n\n\tif (!a || !b)\n\t\treturn r;\n",
+          "identity": {
+            "bytes": 54,
+            "sha256": "b9cef8f7aade01a6a5116223fd27749f8927955629ff08e9c5b9c5be1163d203",
+            "git_blob": "e897bb5f894419745535b95ac67e1b79ed19e7cd"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Compute original full word OR before preserving the first short-circuit zero check."
+    },
+    {
+      "name": "check_right",
+      "source_literal": "block check_right(right_left:u64,right_word:u64,right_combined:u64)\n  right_zero:u64 = const() {\"value\":0}\n  right_is_zero:bool = compare.eq(right_word,right_zero)\n  branch right_is_zero result(right_combined) isolate(right_left,right_word,right_combined)\n",
+      "source_identity": {
+        "bytes": 256,
+        "sha256": "a9a10679a11b83fef469e504351737ea3df955c6721ea66257abca7fe4b0b4b6",
+        "git_blob": "2c071997ccd306c5f36f54c9e3cb43c855d0fe57"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\tif (!a || !b)\n\t\treturn r;\n",
+          "identity": {
+            "bytes": 27,
+            "sha256": "3269a3267c309a0ead031bd94ede802bd804060f8c48ecbacbeb251bdfb0caa9",
+            "git_blob": "ee36c3d1b986ccd41eb52bdcc04ae8bdcc04f15e"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Check the second operand only after the first nonzero branch; no narrowing."
+    },
+    {
+      "name": "isolate",
+      "source_literal": "block isolate(isolate_left:u64,isolate_right:u64,isolate_combined:u64)\n  isolate_zero:u64 = const() {\"value\":0}\n  negated_combined:u64 = int.sub.wrap(isolate_zero,isolate_combined)\n  common_bit:u64 = bit.and(isolate_combined,negated_combined)\n  jump normalize_b(isolate_left,isolate_right,common_bit)\n",
+      "source_identity": {
+        "bytes": 301,
+        "sha256": "690e6eb2a34ca0f2dc372ef74606ed5038d494aef861804e45663bd3e5878542",
+        "git_blob": "247ee2cab70db8c60ff8b16d00f10798940da49b"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\t/* Isolate lsbit of r */\n\tr &= -r;\n",
+          "identity": {
+            "bytes": 36,
+            "sha256": "7774a790959e186e62ff15993a6e85283b0028f77bf3ed2a8d28e04084c0db18",
+            "git_blob": "46c4508bd3571c20eaf74d0d36c3d5d58118eb9c"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Unsigned unary negation is implemented by int.sub.wrap(0,r), then original bit.and."
+    },
+    {
+      "name": "normalize_b",
+      "source_literal": "block normalize_b(b_left:u64,b_word:u64,b_factor:u64)\n  b_low_bit:u64 = bit.and(b_word,b_factor)\n  b_zero:u64 = const() {\"value\":0}\n  b_needs_shift:bool = compare.eq(b_low_bit,b_zero)\n  branch b_needs_shift shift_b(b_left,b_word,b_factor) b_ready(b_left,b_word,b_factor)\n",
+      "source_identity": {
+        "bytes": 271,
+        "sha256": "5f7f82072ef61621a495d746c49063ac7cf9635bf70994d1680d24950df151b3",
+        "git_blob": "aecfb5eb1ad7dc47a4b08bbff590f8fe1b97cf72"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\twhile (!(b & r))\n\t\tb >>= 1;\n",
+          "identity": {
+            "bytes": 29,
+            "sha256": "f0204c93baa6e4e9f8e48e58e8ae0a5c2b706db32f18445cefb90ee0133861e4",
+            "git_blob": "f0c64b95172d7070dce67c3141371184474a0edd"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Original loop condition at fixed common r."
+    },
+    {
+      "name": "shift_b",
+      "source_literal": "block shift_b(shift_b_left:u64,shift_b_word:u64,shift_b_factor:u64)\n  shift_b_count:u64 = const() {\"value\":1}\n  half_b:u64 = int.shr.checked(shift_b_word,shift_b_count)\n  jump normalize_b(shift_b_left,half_b,shift_b_factor)\n",
+      "source_identity": {
+        "bytes": 224,
+        "sha256": "1f12606a623ba96c34a7be410b97afb74ae8047fd5066c96231a6365ef29e196",
+        "git_blob": "b09c29df3a9a489beee7f9f5abc926d55f5c2818"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\twhile (!(b & r))\n\t\tb >>= 1;\n",
+          "identity": {
+            "bytes": 29,
+            "sha256": "f0204c93baa6e4e9f8e48e58e8ae0a5c2b706db32f18445cefb90ee0133861e4",
+            "git_blob": "f0c64b95172d7070dce67c3141371184474a0edd"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Single same-width checked shift by constant1; carry a,r unchanged."
+    },
+    {
+      "name": "b_ready",
+      "source_literal": "block b_ready(ready_b_left:u64,ready_b_word:u64,ready_b_factor:u64)\n  b_is_factor:bool = compare.eq(ready_b_word,ready_b_factor)\n  branch b_is_factor result(ready_b_factor) normalize_a(ready_b_left,ready_b_word,ready_b_factor)\n",
+      "source_identity": {
+        "bytes": 227,
+        "sha256": "c30b9ba53ee11ebc147bff6bb108fb7b3dc9dc2bbf11291bf102aabebe3a8d9c",
+        "git_blob": "0ad01c366a87d126cab3797facbcf5fa209cede7"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\tif (b == r)\n\t\treturn r;\n",
+          "identity": {
+            "bytes": 25,
+            "sha256": "4da3f4d2d6c36a5f8792e070b00c2aa152451f2f373c6a979c83fa3926ac8017",
+            "git_blob": "90bb9d0d61e8fd0dd22aa682955b7606bf3bb942"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Original first factor early return."
+    },
+    {
+      "name": "normalize_a",
+      "source_literal": "block normalize_a(a_word:u64,a_right:u64,a_factor:u64)\n  a_low_bit:u64 = bit.and(a_word,a_factor)\n  a_zero:u64 = const() {\"value\":0}\n  a_needs_shift:bool = compare.eq(a_low_bit,a_zero)\n  branch a_needs_shift shift_a(a_word,a_right,a_factor) a_ready(a_word,a_right,a_factor)\n",
+      "source_identity": {
+        "bytes": 274,
+        "sha256": "dc0eb0b882ae1639ab3a890df867bcadea3c7ee42a2e12f5d0e0febd06e675b8",
+        "git_blob": "e378018db498b7bedca47eff0c0b7bc4c09f1319"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\t\twhile (!(a & r))\n\t\t\ta >>= 1;\n",
+          "identity": {
+            "bytes": 31,
+            "sha256": "06e2f31bbfa34fb648f69a4d2e4857f68107f6976e2a7242ee1240cdce834d5b",
+            "git_blob": "6e110e95bd05d056af802457ff65edf726cae3a5"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Original a loop at the same fixed common factor."
+    },
+    {
+      "name": "shift_a",
+      "source_literal": "block shift_a(shift_a_word:u64,shift_a_right:u64,shift_a_factor:u64)\n  shift_a_count:u64 = const() {\"value\":1}\n  half_a:u64 = int.shr.checked(shift_a_word,shift_a_count)\n  jump normalize_a(half_a,shift_a_right,shift_a_factor)\n",
+      "source_identity": {
+        "bytes": 226,
+        "sha256": "e2fe470b0021d4c354563458bbb0adaffd83815305c08bf7c5aaf872d762246c",
+        "git_blob": "f2c5a91741c355ffdaa773d1284271b64861a1e6"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\t\twhile (!(a & r))\n\t\t\ta >>= 1;\n",
+          "identity": {
+            "bytes": 31,
+            "sha256": "06e2f31bbfa34fb648f69a4d2e4857f68107f6976e2a7242ee1240cdce834d5b",
+            "git_blob": "6e110e95bd05d056af802457ff65edf726cae3a5"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Single constant1 shift; b remains normalized."
+    },
+    {
+      "name": "a_ready",
+      "source_literal": "block a_ready(ready_a_word:u64,ready_a_right:u64,ready_a_factor:u64)\n  a_is_factor:bool = compare.eq(ready_a_word,ready_a_factor)\n  branch a_is_factor result(ready_a_factor) equal_test(ready_a_word,ready_a_right,ready_a_factor)\n",
+      "source_identity": {
+        "bytes": 228,
+        "sha256": "6ee0cc11a88aacdde5841a44c14e4980622ae4cac7054a378d733c4da4063c8f",
+        "git_blob": "602c97dcb3cbf972d7474598da3bd302b9a6b9a6"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\t\tif (a == r)\n\t\t\treturn r;\n",
+          "identity": {
+            "bytes": 27,
+            "sha256": "674a51a932dc6218b7a464b8b13c7bd92bf68bc0e68e34478e2061fe1d8db159",
+            "git_blob": "9ee237b6f423a299e1308fce955a1ff7fa1ca04e"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Original second factor early return before equality."
+    },
+    {
+      "name": "equal_test",
+      "source_literal": "block equal_test(equal_left:u64,equal_right:u64,equal_factor:u64)\n  words_equal:bool = compare.eq(equal_left,equal_right)\n  branch words_equal result(equal_left) order(equal_left,equal_right,equal_factor)\n",
+      "source_identity": {
+        "bytes": 205,
+        "sha256": "5f3cd3076582c0e2a76727fdbe1f63fdc1636775889cb2bf14583c7761b617c2",
+        "git_blob": "022e8fab439aded310545b4b2ea039d23d63c3d1"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\t\tif (a == b)\n\t\t\treturn a;\n",
+          "identity": {
+            "bytes": 27,
+            "sha256": "ce37960743acfb8a9164000a701fdc89392f6058e9b11834d807c28d492c2a0c",
+            "git_blob": "16543b87296a521e3cb7b6ba47f9e447825f1822"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Original equal-word early return, full u64."
+    },
+    {
+      "name": "order",
+      "source_literal": "block order(order_left:u64,order_right:u64,order_factor:u64)\n  swap_needed:bool = compare.lt(order_left,order_right)\n  branch swap_needed difference(order_right,order_left,order_factor) difference(order_left,order_right,order_factor)\n",
+      "source_identity": {
+        "bytes": 234,
+        "sha256": "3904518511faf83df646253fd0c382e306c76984f6d913db91dd6862b1853413",
+        "git_blob": "0aa9740937f3fa4e39e5bca66cb0f0a9931b5b1a"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\t\tif (a < b)\n\t\t\tswap(a, b);\n",
+          "identity": {
+            "bytes": 28,
+            "sha256": "0bf29b08d65e630a21f2c9fc231f6b7db85738bbc32f6d9df7d1c348755ac421",
+            "git_blob": "2112d4dfcea4bb415e9b06934ba45ce09e686314"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Unsigned comparison and alternate block argument order implement swap exactly."
+    },
+    {
+      "name": "difference",
+      "source_literal": "block difference(high:u64,low:u64,factor:u64)\n  delta:u64 = int.sub.wrap(high,low)\n  difference_count:u64 = const() {\"value\":1}\n  half_delta:u64 = int.shr.checked(delta,difference_count)\n  half_low_bit:u64 = bit.and(half_delta,factor)\n  difference_zero:u64 = const() {\"value\":0}\n  half_is_even:bool = compare.eq(half_low_bit,difference_zero)\n  branch half_is_even shift_tail(half_delta,low,factor) adjust(half_delta,low,factor)\n",
+      "source_identity": {
+        "bytes": 428,
+        "sha256": "26fdb3ad36dffedcf77ea2d757938efa0c4039a8299c75b8e1440a2ee8265e0b",
+        "git_blob": "2cbb3ba430e02c212e92ef165383f8211abf0818"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\t\ta -= b;\n\t\ta >>= 1;\n\t\tif (a & r)\n\t\t\ta += b;\n",
+          "identity": {
+            "bytes": 45,
+            "sha256": "3e228a6cffdd68327b6d6bceacfc0a887e86c9ff5108ff33b3d235df353b95f1",
+            "git_blob": "f67f45ec8ae431b36559b12ec14717444c144fa1"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Guarded nonnegative subtraction, first shift, and inverted zero test to choose original addition."
+    },
+    {
+      "name": "adjust",
+      "source_literal": "block adjust(adjust_word:u64,adjust_low:u64,adjust_factor:u64)\n  adjusted_word:u64 = int.add.wrap(adjust_word,adjust_low)\n  jump shift_tail(adjusted_word,adjust_low,adjust_factor)\n",
+      "source_identity": {
+        "bytes": 180,
+        "sha256": "98d25cc98e7076a551f8b07ea480eaec9a358bffd52feb2b9a707d9222b36f01",
+        "git_blob": "fde272b0d1fcdfc71a7b17413af8d24b9a3b2067"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\t\tif (a & r)\n\t\t\ta += b;\n",
+          "identity": {
+            "bytes": 24,
+            "sha256": "02f5046b622614143756d55e85260d3cbcc0f1a6935211a6b774940ef616992d",
+            "git_blob": "ef49e8d8ccb682e37372883bc4f3196311b2fde0"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Original conditional addition, mathematically no overflow on reachable states."
+    },
+    {
+      "name": "shift_tail",
+      "source_literal": "block shift_tail(tail_word:u64,tail_low:u64,tail_factor:u64)\n  tail_count:u64 = const() {\"value\":1}\n  next_a:u64 = int.shr.checked(tail_word,tail_count)\n  jump normalize_a(next_a,tail_low,tail_factor)\n",
+      "source_identity": {
+        "bytes": 201,
+        "sha256": "e41b7a518685ca9493c99014f19b472145c453b8936c0a1729b6f0dda04c0390",
+        "git_blob": "059ccfa511ad99959011997a803b9d76448c5017"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\t\ta >>= 1;\n\t}\n",
+          "identity": {
+            "bytes": 14,
+            "sha256": "f908cbaf41507d675b69bc077dd80ae9bd1208d01a0f43287008f9c8a4bab4f5",
+            "git_blob": "c84abb248e02cc33d435a12a4d3f09735b60d15c"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "Original second shift, then next main iteration/normalization."
+    },
+    {
+      "name": "result",
+      "source_literal": "block result(result_word:u64)\n  ret(result_word)\n",
+      "source_identity": {
+        "bytes": 49,
+        "sha256": "ce2363e30d8ae55ed4e5ff3e61cbba25ca4f0828b15f7dbee185dee4c64fbccc",
+        "git_blob": "b9b7109f715c3caf03b89f2aef72b5ba556efe25"
+      },
+      "original_C_slices": [
+        {
+          "literal": "\t\treturn r;\n",
+          "identity": {
+            "bytes": 12,
+            "sha256": "3b4659af11d500fe36b070ab60fe1b4b702a1137cd7b6cb3c0a842627487f9ed",
+            "git_blob": "146929221f076de32b39078ca758bf708d8e708c"
+          },
+          "all_occurrences_in_original_function": 3
+        },
+        {
+          "literal": "\t\t\treturn r;\n",
+          "identity": {
+            "bytes": 13,
+            "sha256": "20e7a43798aa89904b9a780ad232f473bf6c72560cb666e07ab885bfbee6e656",
+            "git_blob": "73b46259440e3942a2cee9de6de4dd224e08229f"
+          },
+          "all_occurrences_in_original_function": 1
+        },
+        {
+          "literal": "\t\t\treturn a;\n",
+          "identity": {
+            "bytes": 13,
+            "sha256": "f1006efddf5ad340f203f4a9e000098827ab468b2a802ffd0f0554d4ef67f378",
+            "git_blob": "b73e3087420c56485452ef5d9e7a7b0ce520e67e"
+          },
+          "all_occurrences_in_original_function": 1
+        }
+      ],
+      "relation": "All original numeric early returns converge to one u64 parameter/ret block."
+    }
+  ],
+  "source_reconstruction": "Concatenate source_header_literal, every block source_literal in this order, then source_footer_literal. It equals all3669 frozen bytes; this is text composition, not HIA parsing.",
+  "word_semantics": {
+    "domain": "all u64 input pairs",
+    "zero_return": "A|B",
+    "r": "(A|B)&(0-(A|B) mod2^64)",
+    "normalization": "logical >>1 while the fixed r bit is absent",
+    "sort": "unsigned min/max via two edge argument orders",
+    "delta": "H-L; positive and exact",
+    "half": "(H-L)/2; integer",
+    "tail": "if half&r then (half+L)/2 else half/2",
+    "independent_widened_formula": "if ((H-L)/2)/r is odd, (H+L)/4; otherwise(H-L)/4, with the sum evaluated as mathematical/65-bit integer",
+    "no_new_numeric_refusal": true
+  },
+  "invariants": [
+    "r is fixed nonzero power of two, the lowest set bit of the original OR.",
+    "a,b remain positive multiples of r after the nonzero entry gate.",
+    "At normalize_a, b/r is odd; gcd(original A,original B)=r*gcd(a/r,b/r).",
+    "A completed unequal round strictly decreases the nonwrapping natural sum a+b.",
+    "All shift counts are1. Conditional half_delta+low is below high; only initial unsigned negation intentionally wraps."
+  ],
+  "source_shape": {
+    "functions": 1,
+    "blocks": 15,
+    "typed_instructions": 31,
+    "terminators": 15,
+    "source_statements": 46,
+    "source_calls": 0,
+    "imports": 0,
+    "exports": 1,
+    "public_argument_words": 2,
+    "max_block_arguments": 3,
+    "private_helpers": 0
+  },
+  "original_language_evidence": {
+    "u64_type_code": 1,
+    "trap_effect_mask": 8,
+    "constant_shift_below64": true,
+    "comparisons_unsigned_for_u64": true,
+    "public_signature_original_max_machine_words": 6,
+    "original_link_view_contract": 1,
+    "source_language_additions": [],
+    "unchanged_references": [
+      "generate_hia_selfhost.py",
+      "hia_selfhost_effects.py",
+      "hia_selfhost_names.py",
+      "hia_selfhost_exports.py",
+      "hia_link_scalar_overlay.py",
+      "hia_link_views_overlay.py",
+      "hia-link-views-toolchain-lock.json"
+    ],
+    "sibling_sources_are_syntax_references_not_execution_results": true
+  },
+  "proof": {
+    "path": "docs/linux-gcd-proof.md",
+    "bytes": 16330,
+    "sha256": "b7efc8413692e5912203d3a600fa8fad6f1b5e88136985f825bcea380f91932d",
+    "git_blob": "3b1eb32ee7537014a15ac82b046c0780009047b0"
+  },
+  "SMT_source": {
+    "path": "validation/linux-gcd-source-8180/gcd-local-obligations.smt2",
+    "bytes": 10621,
+    "sha256": "809dfedfd83c83f112dddbe056c5174488c5936754b6d5cae2c60d6ece1389ad",
+    "git_blob": "ad37a440c8d1a8d4040c66a547dbe96657b8df3f"
+  },
+  "expected_metadata_hex": {
+    "path": "validation/linux-gcd-source-8180/expected-metadata.hex",
+    "bytes": 705,
+    "sha256": "0e1174fcdbd30e989c67f9adc5c08338031dcdf22ad2aea007decf69e540e8ea",
+    "git_blob": "8c870e4932f69ad43fab4e1e3c2ab0d9f0bc862d"
+  },
+  "execution_plan": {
+    "path": "validation/linux-gcd-source-8180/execution-plan.json",
+    "bytes": 7637,
+    "sha256": "665090fe33c077cc4c4197f18a927b5c6d85819c56e9b6ab2e2575076f83be2c",
+    "git_blob": "f4d5dc5277bbd190ba51d8ec5884493d60daf587"
+  },
+  "documentation": {
+    "path": "docs/linux-gcd.md",
+    "bytes": 4902,
+    "sha256": "21bf3ec9a030bc1c258ce0e803a465bbda202d6be398e460f00ee47c7a3f9eee",
+    "git_blob": "876a39ec700aacdbe150fec05c4d416b8170729e"
+  },
+  "references": [
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/linux/lib/math/gcd.c",
+      "bytes": 1572,
+      "sha256": "5e2ccd0128e6bf31d76c9c7c3bcba61392aa22688a22badf8b5cd2d8dcea8f79",
+      "git_blob": "62efca6787aef244b769b82a28b36aa304db2104",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "lib/math/gcd.c"
+      },
+      "role": "complete original public fallback and efficient-ffs implementation"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/linux/include/linux/gcd.h",
+      "bytes": 268,
+      "sha256": "ad6c13ab7fe1a1b7775903806108eec835ae6a49838b58574645058e7e026e93",
+      "git_blob": "616e81a7f7e31d94dd809419b718b0eea1902cb7",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/gcd.h"
+      },
+      "role": "complete original unsigned-long declaration and static-key declaration"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/linux/arch/x86/include/asm/bitops.h",
+      "bytes": 11342,
+      "sha256": "90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008",
+      "git_blob": "c2ce213f2b9bf66960fe9ad9884b312875389db2",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "arch/x86/include/asm/bitops.h"
+      },
+      "role": "complete original x86 __ffs semantics; zero excluded; no assembly invoked"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/linux/include/asm-generic/bitops/__ffs.h",
+      "bytes": 895,
+      "sha256": "1e7c8db53caf177033f9832966fd2eac8c9a834cc46ac717646359d6140b7939",
+      "git_blob": "3a899c626fdc35d98a0aa3026a5196e87fdef6f6",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/bitops/__ffs.h"
+      },
+      "role": "complete original portable least-set-bit semantic reference"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/linux/arch/x86/include/uapi/asm/bitsperlong.h",
+      "bytes": 321,
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h"
+      },
+      "role": "complete original LP64 versus ILP32 word-width declaration"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/original/hia_selfhost_effects.py",
+      "bytes": 13948,
+      "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf",
+      "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original effect encoding alloc1/read2/write4/trap8"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/original/generate_hia_selfhost.py",
+      "bytes": 86483,
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "provenance": {
+        "repository": "TrillionniumFoundation/Hepta",
+        "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+        "path": "tools/generate_hia_selfhost.py",
+        "retained_kernel_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419"
+      },
+      "role": "original unsigned operations/type encoding generator snapshot"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/original/hia_link_scalar_overlay.py",
+      "bytes": 17992,
+      "sha256": "6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872",
+      "git_blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original 320-byte record writer and symbol ordering"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/original/hia_link_views_overlay.py",
+      "bytes": 13305,
+      "sha256": "81c918aacd884d8a064f718414a0cb1651dca22219468b37418ed0189c60af9b",
+      "git_blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original HIALVW01 and contract1 overlay"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/original/hia_selfhost_names.py",
+      "bytes": 45863,
+      "sha256": "09f5f8c2f2ef8220622be4daf9d921a8ca8d6264bb7e3de62e4dc5697a96efb7",
+      "git_blob": "94c556243893e7e2aac74e5452bdd2ebe2324a18",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "94c556243893e7e2aac74e5452bdd2ebe2324a18",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original identifiers and function names"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/original/hia_selfhost_exports.py",
+      "bytes": 6932,
+      "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382",
+      "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original public exports and wrapper behavior"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/original/hia-link-views-toolchain-lock.json",
+      "bytes": 2823,
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "unchanged original43-file toolchain lock"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/original/link-views-bootstrap-report.json",
+      "bytes": 140141,
+      "sha256": "af7824cc5dd781eb594d0517042e668eb43c5afe49d05edcd5d7638d6e1b99b6",
+      "git_blob": "8a68197413aa12d3412e3557c551a394bc571b14",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "8a68197413aa12d3412e3557c551a394bc571b14",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "historical unchanged original58c four-image byte-identity receipt"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/syntax/linux_int_sqrt.hepta.in",
+      "bytes": 2877,
+      "sha256": "fc43747fd637802644ba1d558110195a57a8bc4801dc27dce0d0cc7f554af14b",
+      "git_blob": "83a2b8935219c06c846d42b9895727f15c524522",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "83a2b8935219c06c846d42b9895727f15c524522",
+        "kind": "frozen source-only sibling; not an original compiler result"
+      },
+      "role": "already frozen source-only loop/block argument syntax reference; no actual execution inferred"
+    },
+    {
+      "path": "validation/linux-gcd-source-8180/inputs/syntax/linux_sw_hweight.hepta.in",
+      "bytes": 4691,
+      "sha256": "051651e84a067ef546295e07ef6b11ef98ecd778b3b02fa86ce9abff9398f5df",
+      "git_blob": "2fc055f0af984da347679e5cfc4051e595670785",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "2fc055f0af984da347679e5cfc4051e595670785",
+        "kind": "frozen source-only sibling; not an original compiler result"
+      },
+      "role": "already frozen scalar unsigned operation and effect declaration source reference"
+    }
+  ],
+  "reference_count": 15,
+  "reference_bytes": 349453,
+  "original_C_bytes_modified": false,
+  "original_compiler_locks_profiles_or_validators_modified": false,
+  "actual": {
+    "independent_source_review": null,
+    "SMT": null,
+    "HIA_model": null,
+    "original_compiler": null,
+    "native_ABI": null,
+    "kernel_runtime": null
+  },
+  "executions": {
+    "Python_AST": 0,
+    "HIA_parser": 0,
+    "HIA_validator": 0,
+    "HIA_model": 0,
+    "fixture_enumeration": 0,
+    "SMT_solver": 0,
+    "compiler": 0,
+    "linker": 0,
+    "native": 0,
+    "CI": 0,
+    "refs": 0
+  }
+}

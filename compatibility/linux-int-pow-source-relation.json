@@ -1,0 +1,413 @@
+{
+  "schema": "heptakernel.linux-int-pow-source-relation.v1",
+  "status": "SOURCE_ONLY_MATHEMATICAL_RELATION_NOT_EXECUTED",
+  "source": {
+    "path": "src/linux_int_pow.hepta.in",
+    "bytes": 1441,
+    "sha256": "f4e23df62d809f18c897080d4c9362be6e842bcc7ece387c1ae051ea7ebaf43f",
+    "git_blob": "a8eeb1594398c38d56df8b5bdb9f70d628c7002a"
+  },
+  "original_C": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "lib/math/int_pow.c",
+    "bytes": 629,
+    "sha256": "10275c5f460e7d053a46b1847d5bf4dc9ee01d2dd74bbff8b2d3e01197b668f3",
+    "git_blob": "0cf426e69bdaae6d26058fb19e5ddf1c3ad3421c"
+  },
+  "original_C_function": {
+    "name": "int_pow",
+    "source_slice": "u64 int_pow(u64 base, unsigned int exp)\n{\n\tu64 result = 1;\n\n\twhile (exp) {\n\t\tif (exp & 1)\n\t\t\tresult *= base;\n\t\texp >>= 1;\n\t\tbase *= base;\n\t}\n\n\treturn result;\n}\n",
+    "identity": {
+      "bytes": 160,
+      "sha256": "50884e4bf02f93d2565d9a74418873adbbf489e8d966f426f3762f92e424c551",
+      "git_blob": "c3a74d84bb591a0d782f08a5c7cbba4b33f3242d"
+    },
+    "start_byte": 441,
+    "end_byte_exclusive": 601,
+    "unique_start_anchor": "u64 int_pow(u64 base, unsigned int exp)\n{",
+    "following_anchor": "EXPORT_SYMBOL_GPL(int_pow);",
+    "boundary_description": "Unique declaration through balanced closing brace and LF, immediately followed by EXPORT_SYMBOL_GPL(int_pow)."
+  },
+  "public_declaration": {
+    "path": "include/linux/math.h",
+    "file": {
+      "bytes": 6091,
+      "sha256": "e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1",
+      "git_blob": "1e8fb3efbc8ce9099e11f43db6ff3088f1570e46"
+    },
+    "source_slice": "u64 int_pow(u64 base, unsigned int exp);\n",
+    "identity": {
+      "bytes": 41,
+      "sha256": "6b15baa2634988703b19dcf99f3f8453693d2979165a302c544427be36e2feda",
+      "git_blob": "68f67208fed4e96967939da28a290fc1d75d59c4"
+    }
+  },
+  "configuration": {
+    "architecture": "x86_64",
+    "C_data_model": "LP64",
+    "u64_bits": 64,
+    "unsigned_int_bits": 32,
+    "conditional_function_body_branches": [],
+    "ILP32_external_ABI_qualified": false
+  },
+  "block_relations": [
+    {
+      "block": "start",
+      "HIA_source_slice": "block start(base:u64,exponent:u32)\n  initial_result:u64 = const() {\"value\":1}\n  jump iteration(base,exponent,initial_result)\n",
+      "HIA_slice_identity": {
+        "bytes": 125,
+        "sha256": "3763563adf62b9efa06c01fe3828e263126711e672428c185a8a4df25f59eb6a",
+        "git_blob": "19beb13870c0c2ea9a2d735f99476452a67b642e"
+      },
+      "C_source_slice": "\tu64 result = 1;\n",
+      "C_slice_identity": {
+        "bytes": 17,
+        "sha256": "02dd06c6cce86e317bae71fb2c9a80923c993840771066807cead84e73bad534",
+        "git_blob": "dd302d2ca17d4f149c2818fb36095d16e8cfdd6b"
+      },
+      "relation": "one u64 initialization before the first exponent test"
+    },
+    {
+      "block": "iteration",
+      "HIA_source_slice": "block iteration(current_base:u64,current_exponent:u32,current_result:u64)\n  zero_exponent:u32 = const() {\"value\":0}\n  finished:bool = compare.eq(current_exponent,zero_exponent)\n  branch finished result(current_result) parity(current_base,current_exponent,current_result)\n",
+      "HIA_slice_identity": {
+        "bytes": 271,
+        "sha256": "f01c763b6562c87ec8412c68e48a095d9d35efa081658ef53f2ff252943f3055",
+        "git_blob": "eebaf82a464e5d201f03da5209cd8df94e15e1bd"
+      },
+      "C_source_slice": "\twhile (exp) {\n",
+      "C_slice_identity": {
+        "bytes": 15,
+        "sha256": "600fbc4d9619cd00ff4bc651c546c8ca7b874dc6431e2ad8df9e9eae8d626f8f",
+        "git_blob": "4a295fb6d5ff4317c3478d0ee051a613624ce538"
+      },
+      "relation": "u32 exponent nonzero enters the body; zero carries the result to return"
+    },
+    {
+      "block": "parity",
+      "HIA_source_slice": "block parity(trial_base:u64,trial_exponent:u32,trial_result:u64)\n  low_bit_mask:u32 = const() {\"value\":1}\n  low_bit:u32 = bit.and(trial_exponent,low_bit_mask)\n  zero_bit:u32 = const() {\"value\":0}\n  odd:bool = compare.ne(low_bit,zero_bit)\n  branch odd multiply(trial_base,trial_exponent,trial_result) advance(trial_base,trial_exponent,trial_result)\n",
+      "HIA_slice_identity": {
+        "bytes": 348,
+        "sha256": "88d645f9bca9474509940416cea8e6de3167e50f9d9d71fecd2ecdd3aabdedfc",
+        "git_blob": "a0ddcd7c160c78c598dece8a9dd7356bef57a2ac"
+      },
+      "C_source_slice": "\t\tif (exp & 1)\n",
+      "C_slice_identity": {
+        "bytes": 15,
+        "sha256": "694000710200a67c88190035d52cb0bd2fb2f65e267728f902349bd9153a32a7",
+        "git_blob": "2f3e60138c19e63f4d22fb2315b3c1d396f04e5e"
+      },
+      "relation": "u32 mask1 and nonzero condition, with no narrowing of base"
+    },
+    {
+      "block": "multiply",
+      "HIA_source_slice": "block multiply(product_base:u64,product_exponent:u32,product_result:u64)\n  next_result:u64 = int.mul.wrap(product_result,product_base)\n  jump advance(product_base,product_exponent,next_result)\n",
+      "HIA_slice_identity": {
+        "bytes": 193,
+        "sha256": "760b50eb9e33e5427ec750ca828c3e33b8668313466af70fdf434d87b7dcd292",
+        "git_blob": "83bb57b72bd657fc01bda09056ed259f2689c2ed"
+      },
+      "C_source_slice": "\t\t\tresult *= base;\n",
+      "C_slice_identity": {
+        "bytes": 19,
+        "sha256": "afeadd614fb9b614b97eb77d7e51c0daa2d64485546287da56aea46023e7d3c9",
+        "git_blob": "2d3f393186a86c0a6db3fbe18642952d9bd6e760"
+      },
+      "relation": "exact unsigned64 wrapping result product before either common update"
+    },
+    {
+      "block": "advance",
+      "HIA_source_slice": "block advance(advanced_base:u64,advanced_exponent:u32,advanced_result:u64)\n  exponent_shift:u32 = const() {\"value\":1}\n  next_exponent:u32 = int.shr.checked(advanced_exponent,exponent_shift)\n  next_base:u64 = int.mul.wrap(advanced_base,advanced_base)\n  jump iteration(next_base,next_exponent,advanced_result)\n",
+      "HIA_slice_identity": {
+        "bytes": 308,
+        "sha256": "a7b156697b7a57cca1e9d653770939e94149905f84b2ed32f31f1bb38374785c",
+        "git_blob": "8b06c753b59657620d5f3d7c0c337c23f3b48928"
+      },
+      "C_source_slice": "\t\texp >>= 1;\n\t\tbase *= base;\n",
+      "C_slice_identity": {
+        "bytes": 29,
+        "sha256": "29d28b72d240c25d643b426b069ba8aa7a9f68fb74cde6079d146062b40eb52a",
+        "git_blob": "e871e5e6c5adc46a1aac08f472f4e0e3ffeefb0b"
+      },
+      "relation": "same source order: u32 logical shift then u64 square, including the last iteration"
+    },
+    {
+      "block": "result",
+      "HIA_source_slice": "block result(result_word:u64)\n  ret(result_word)\n",
+      "HIA_slice_identity": {
+        "bytes": 49,
+        "sha256": "ce2363e30d8ae55ed4e5ff3e61cbba25ca4f0828b15f7dbee185dee4c64fbccc",
+        "git_blob": "b9b7109f715c3caf03b89f2aef72b5ba556efe25"
+      },
+      "C_source_slice": "\treturn result;\n",
+      "C_slice_identity": {
+        "bytes": 16,
+        "sha256": "302b92d578895a7d4638818da075ea1a499576028db352a00546fec7be51f9ae",
+        "git_blob": "ee884e2f3d7492b76ad3628656eb3576481780fc"
+      },
+      "relation": "complete u64 result word"
+    }
+  ],
+  "original_statement_order_preserved": true,
+  "modular_mapping": {
+    "M": "18446744073709551616",
+    "B_domain": "all unsigned64 words",
+    "E_domain": "all unsigned32 words",
+    "empty_product": "B^0=1, including0^0",
+    "invariant": "r*b^e congruent B^E moduloM, with r/b least nonnegative residues and e in unsigned32",
+    "split": "s=e mod2; q=floor(e/2); e=2q+s",
+    "odd_result": "r'=r*b modM",
+    "even_result": "r'=r",
+    "common_next": "e'=q; b'=b*b modM",
+    "preservation": "r'*(b')^q congruent r*b^(s+2q) congruent B^E moduloM",
+    "exit": "e=0 implies returned r is the unique least nonnegative residue of B^E"
+  },
+  "totality": {
+    "maximum_rounds": 32,
+    "early_zero_exponent_rounds": 0,
+    "checked_shifts": [
+      {
+        "type": "u32",
+        "count": 1,
+        "width": 32
+      }
+    ],
+    "unsigned_products_are_intentionally_modular": true,
+    "no_nonoverflow_precondition": true,
+    "no_signed_C_arithmetic": true,
+    "no_HIA_new_operation": true,
+    "no_runtime_loop_cap_added": true
+  },
+  "proof": {
+    "path": "docs/linux-int-pow-proof.md",
+    "bytes": 10401,
+    "sha256": "b997e5d3ec4f050798648daef0fc7665bc4c76c0d21b9534254bdc5e26fad3de",
+    "git_blob": "41e0049caeddad465d82745b9a85361451404d27"
+  },
+  "SMT_source": {
+    "path": "validation/linux-int-pow-source-8180/smt/counterexamples.smt2",
+    "bytes": 6715,
+    "sha256": "a56cc37ab1a0c4d5d5626c524ebb458099af2100d094e83061b09c5c0c0e4d07",
+    "git_blob": "33bf7a7ac0e5d3038f0e8681dd6b0a585df6f9f0"
+  },
+  "reference_inputs": [
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/linux/lib/math/int_pow.c",
+      "bytes": 629,
+      "sha256": "10275c5f460e7d053a46b1847d5bf4dc9ee01d2dd74bbff8b2d3e01197b668f3",
+      "git_blob": "0cf426e69bdaae6d26058fb19e5ddf1c3ad3421c",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "lib/math/int_pow.c"
+      },
+      "role": "complete original unsigned exponentiation"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/linux/include/linux/math.h",
+      "bytes": 6091,
+      "sha256": "e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1",
+      "git_blob": "1e8fb3efbc8ce9099e11f43db6ff3088f1570e46",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/math.h"
+      },
+      "role": "complete public declaration, integer-width or selected data-model source reference; not a kernel build/header closure"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/linux/include/linux/types.h",
+      "bytes": 7039,
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/types.h"
+      },
+      "role": "complete public declaration, integer-width or selected data-model source reference; not a kernel build/header closure"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/linux/include/uapi/linux/types.h",
+      "bytes": 2035,
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/linux/types.h"
+      },
+      "role": "complete public declaration, integer-width or selected data-model source reference; not a kernel build/header closure"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/linux/include/asm-generic/int-ll64.h",
+      "bytes": 863,
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/int-ll64.h"
+      },
+      "role": "complete public declaration, integer-width or selected data-model source reference; not a kernel build/header closure"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/linux/include/uapi/asm-generic/types.h",
+      "bytes": 248,
+      "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35",
+      "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/asm-generic/types.h"
+      },
+      "role": "complete public declaration, integer-width or selected data-model source reference; not a kernel build/header closure"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/linux/include/uapi/asm-generic/int-ll64.h",
+      "bytes": 879,
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/asm-generic/int-ll64.h"
+      },
+      "role": "complete public declaration, integer-width or selected data-model source reference; not a kernel build/header closure"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/linux/arch/x86/include/uapi/asm/bitsperlong.h",
+      "bytes": 321,
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "provenance": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h"
+      },
+      "role": "complete public declaration, integer-width or selected data-model source reference; not a kernel build/header closure"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/original/hia_selfhost_effects.py",
+      "bytes": 13948,
+      "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf",
+      "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original effect8 for checked shift, wrapping multiply is already supported"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/original/generate_hia_selfhost.py",
+      "bytes": 86483,
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original int.mul.wrap,u64/u32 operations and normalization"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/original/hia_link_scalar_overlay.py",
+      "bytes": 17992,
+      "sha256": "6a5e45b7f48e996af74efe7989fca97ec49b8c03ba51fa560e1646f350d33872",
+      "git_blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "6fff5b8c428dc19e03d46b1f9bcfbc885e651275",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original 320-byte export-record and symbol layout"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/original/hia_link_views_overlay.py",
+      "bytes": 13305,
+      "sha256": "81c918aacd884d8a064f718414a0cb1651dca22219468b37418ed0189c60af9b",
+      "git_blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "3b0ec64518bfa5b52eeb11fd8fafe14bad0728db",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original HIALVW01 contract1 and scalar word mapping"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/original/hia_selfhost_names.py",
+      "bytes": 45863,
+      "sha256": "09f5f8c2f2ef8220622be4daf9d921a8ca8d6264bb7e3de62e4dc5697a96efb7",
+      "git_blob": "94c556243893e7e2aac74e5452bdd2ebe2324a18",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "94c556243893e7e2aac74e5452bdd2ebe2324a18",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original identifiers"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/original/hia_selfhost_exports.py",
+      "bytes": 6932,
+      "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382",
+      "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "original public wrappers"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/original/hia-link-views-toolchain-lock.json",
+      "bytes": 2823,
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "unchanged original43-file ordinary toolchain lock"
+    },
+    {
+      "path": "validation/linux-int-pow-source-8180/inputs/original/link-views-bootstrap-report.json",
+      "bytes": 140141,
+      "sha256": "af7824cc5dd781eb594d0517042e668eb43c5afe49d05edcd5d7638d6e1b99b6",
+      "git_blob": "8a68197413aa12d3412e3557c551a394bc571b14",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "8a68197413aa12d3412e3557c551a394bc571b14",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "historical original58c four-image byte identity"
+    }
+  ],
+  "original_C_bytes_modified": false,
+  "original_compiler_source_or_locks_modified": false,
+  "original_HIA_bytes_modified": false,
+  "source_critique": {
+    "status": "AUTHOR_TEXT_AND_MATHEMATICAL_REVIEW_ONLY",
+    "blocking_findings": [],
+    "clarified_points": [
+      "The base remains64 bits even when the exponent is32 bits.",
+      "Overflow is defined modulo2^64; it is not rejected or saturated.",
+      "The exponent shift is logical unsigned32, including bit31.",
+      "The last unused base square remains in the same order as the original C.",
+      "The zero exponent returns1 for every base.",
+      "Local SMT obligations do not replace the complete modular loop induction."
+    ]
+  },
+  "actual": {
+    "Python_AST_parses": 0,
+    "HIA_validator_calls": 0,
+    "HIA_model_calls": 0,
+    "SMT_solver_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_entries": 0,
+    "CI_runs": 0
+  }
+}

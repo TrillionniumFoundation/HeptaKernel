@@ -1,0 +1,1195 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""SOURCE_ONLY: one original five-root Analyzer after exact input restoration.
+
+ACTUAL_BINDING, RESTORATION_BINDING and SOURCE_REVIEW_BINDING remain None.
+The candidate refuses before project/source/evidence byte reads or output until
+the three original Inspector files, the exact eleven-literal-bound63f source
+and complete source/custody reviews have real frozen identities.
+
+This entry accepts a separately restored exact126-file input set. It neither
+downloads evidence nor restores guessed paths. The original recorded absolute
+inspection directory is required unchanged. No Inspector or objdump is rerun.
+
+Fourteen inert I/O definitions and the single-child supervisor come from exact
+fc444. Only its fixed source/argv block and invocation labels are adapted.
+The complete original63f functions, selected original21dc Analyzer, helper6e9e
+and policy69d9 remain unchanged. The future original child is isolated, has an
+empty PATH and a600-second supervisor; no HIA interpreter or new stack rule is
+implemented here. Boot65536, syscall262144 and Analyzer262144 are unchanged.
+
+All126 original inputs form five bounded complete-byte transport groups.
+Complete original decoded-instructions.jsonl and report.json, both raw process
+streams and original invocation receipts are kept. Every physical restored
+input, nested transport and outer artifact is charged to the original128MiB
+cap; each group remains at most96 members and each file at most64MiB. Complete
+log exports are planned under the original24MiB aggregate bound before any
+FILE marker. Over-limit work remains a failure, with original data retained.
+
+This is source-only preparation. There is no active workflow or evidence
+restorer in this package, and no current Analyzer result. Activation, complete
+source review and exact original data restoration are separate prerequisites.
+"""
+from __future__ import annotations
+import argparse
+import base64
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import signal
+import stat
+import subprocess
+import sys
+import tarfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+OWN_PATH = "tools/check_disk_init_combined_outline_stack_ci.py"
+WORKFLOW = ".github/workflows/disk-init-combined-outline-stack.yml"
+ACTUAL_BINDING = None
+RESTORATION_BINDING = None
+SOURCE_REVIEW_BINDING = None
+MAX_MEMBER_BYTES = 64 * 1024 * 1024
+MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
+MAX_ARCHIVE_FILES = 96
+MAX_LOG_BASE64_CHARS = 24 * 1024 * 1024
+PHASE_TIMEOUT_SECONDS = {"stack": 600}
+FILE_MARKER = "HEPTAKERNEL_COMBINED_OUTLINE_STACK_FILE_V1"
+PART_MARKER = "HEPTAKERNEL_COMBINED_OUTLINE_STACK_PART_V1"
+CI_SCHEMA = "heptakernel.combined-outline-original98-stack-ci.v1"
+TRANSPORT_MODE = "whole-original-stack-data-log-and-artifact-v1"
+
+
+RECIPE = "validation/combined-outline-original98-next-stack-source-8180/input-recipe.json"
+BASE_STACK = "tools/check_disk_init_combined_outline_vm_account_component_stack.py.in"
+INPUT_DIRECTORY_NAME = "heptakernel-combined-outline-original98-stack-inputs"
+OUTPUT_DIRECTORY_NAME = "heptakernel-combined-outline-original98-stack"
+BOUND_DOCSTRING = "\"\"\"Analyze five component stack roots in the qualified original98 image.\n\nEleven identity/schema assignments bind the unchanged original graph,\nfour-compiler receipts, image review and complete recorded Inspector output.\nNo compiler, linker, objdump, HIA interpreter, provider, native entry, library\nor guest is called by this driver. The original Analyzer, instruction rules,\npolicy, complete helper bodies and analyze_roots function remain unchanged.\nThe historical all_96_objects_byte_bound field describes the current first96\nroles, including the two outline replacements. No retired bytes are treated\nas retained, and no external caller, exception or interrupt nesting is claimed.\n\"\"\""
+FIXED_INPUTS = json.loads(r'''{
+  "validation/combined-outline-original98-next-stack-source-8180/input-recipe.json": {
+    "bytes": 54771,
+    "sha256": "13692744c5d9dd8772d098d445623c07ae695f3cf179bb28784b29e21952c69c",
+    "git_blob": "f51872d87b33046ae93a45f1599f858a4329f919"
+  },
+  "tools/check_disk_init_combined_outline_vm_account_component_stack.py.in": {
+    "bytes": 54632,
+    "sha256": "772cf4a950f7fbc55ee03a821d41a5c03d200f43591a22db43b7a15a41531759",
+    "git_blob": "63f85384b3175342ee32e2003afee36ad24f670e"
+  },
+  "tools/check_disk_init_combined_outline_inspector_ci.py": {
+    "bytes": 74401,
+    "sha256": "0e5072180a21cf58e7af453c5d6fd35f474b95c43c7901d027a974f5303f2bad",
+    "git_blob": "fc44421ffbff89d0ea6969a2f7c6327bd91584de"
+  },
+  "validation/combined-outline-original98-stack-ci-source-8180/known-inputs.json": {
+    "bytes": 46688,
+    "sha256": "d9239441f864d99b5481946adc216e774ece4abc926836f1a2a5f9d02d176573",
+    "git_blob": "b3869dc0889551c23426376e890d8518c9591717"
+  },
+  "validation/combined-outline-original98-stack-ci-source-8180/output-expectation.json": {
+    "bytes": 4668,
+    "sha256": "4f11d8911ff26301016a3531a3fcfe0473d686836d08192c30d02e8cc000afb1",
+    "git_blob": "4abfdee2669d6ccb9352f4c4119dc08d893d1ca3"
+  },
+  "validation/combined-outline-original98-stack-ci-source-8180/execution-connection.json": {
+    "bytes": 15076,
+    "sha256": "36925cc07216a2673ad00ec898ced8f77f7474c9c9be8dcae261faecfee75673",
+    "git_blob": "a962c8d98f583df756019eb14e6dbab27d4a70cc"
+  }
+}''')
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+
+def serialized(value):
+    return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
+def read(path):
+    info = path.lstat()
+    need(stat.S_ISREG(info.st_mode) and not path.is_symlink(), "regular file: " + str(path))
+    need(0 <= info.st_size <= MAX_MEMBER_BYTES, "bounded regular file: " + str(path))
+    raw = path.read_bytes()
+    need(len(raw) == info.st_size, "complete read: " + str(path))
+    return raw
+
+
+def safe_path(root, relative):
+    rel = Path(relative)
+    need(not rel.is_absolute() and bool(rel.parts) and all(p not in ("", ".", "..") for p in rel.parts),
+         "fixed relative path")
+    current = root
+    for part in rel.parts:
+        current = current / part
+        need(not current.is_symlink(), "path symlink refused: " + str(current))
+    need(current.resolve(strict=True).is_relative_to(root), "input within fixed root")
+    return current
+
+
+def remove_created(path, primary, label):
+    try:
+        path.unlink(missing_ok=True)
+        return None
+    except BaseException as cleanup:
+        detail = {"operation": label, "type": type(cleanup).__name__, "message": str(cleanup)}
+        try:
+            primary.add_note(label + ": " + repr(detail))
+        except BaseException:
+            pass
+        return detail
+
+
+def save(path, raw):
+    created = False
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("xb") as stream:
+            created = True
+            need(stream.write(raw) == len(raw), "complete write")
+        path.chmod(0o600)
+        need(read(path) == raw, "whole saved-byte readback")
+    except BaseException as error:
+        if created:
+            remove_created(path, error, "remove partial newly created file")
+        raise
+
+
+def inventory(root):
+    need(root.is_dir() and not root.is_symlink(), "regular output root")
+    result, total = {}, 0
+    for path in sorted(root.rglob("*")):
+        need(not path.is_symlink(), "artifact symlink refused")
+        if path.is_dir():
+            continue
+        raw = read(path)
+        relative = path.relative_to(root).as_posix()
+        total += len(raw)
+        need(len(result) < MAX_ARCHIVE_FILES and total <= MAX_ARCHIVE_BYTES, "bounded complete archive inventory")
+        result[relative] = {**identity(raw), "mode": stat.S_IMODE(path.stat().st_mode)}
+    return result
+
+
+def export_plan(named_raw):
+    result, total = [], 0
+    for name, raw in named_raw:
+        encoded = base64.b64encode(raw).decode("ascii")
+        need(base64.b64decode(encoded, validate=True) == raw, "complete export base64 roundtrip")
+        total += len(encoded)
+        result.append((name, raw, encoded))
+    need(total <= MAX_LOG_BASE64_CHARS, "whole log export would exceed fixed bound; complete artifact retained")
+    return result
+
+
+def publish_original_bytes(name, raw, encoded):
+    count = (len(encoded) + 4095) // 4096
+    print(FILE_MARKER + " " + json.dumps({
+        "name": name, **identity(raw), "encoding": "base64", "part_chars": 4096,
+        "parts": count}, sort_keys=True), flush=True)
+    for index in range(count):
+        print(PART_MARKER + " " + json.dumps({
+            "name": name, "index": index, "parts": count,
+            "base64": encoded[index * 4096:(index + 1) * 4096]},
+            sort_keys=True), flush=True)
+
+
+def exact_id(item):
+    result = {key: item[key] for key in ('bytes', 'sha256', 'git_blob')}
+    need(type(result['bytes']) is int and result['bytes'] >= 0
+         and re.fullmatch(r'[0-9a-f]{64}', result['sha256'])
+         and re.fullmatch(r'[0-9a-f]{40}', result['git_blob']), 'complete frozen identity')
+    return result
+
+
+def under(root, name):
+    need(isinstance(name, str) and name and '\\' not in name and '\0' not in name,
+         'relative path required')
+    part = PurePosixPath(name)
+    need(not part.is_absolute() and part.as_posix() == name
+         and all(value not in ('', '.', '..') for value in part.parts), 'safe normalized relative path')
+    result = root
+    for value in part.parts:
+        result = result / value
+        need(not result.is_symlink(), 'symlink in path: ' + str(result))
+    return result
+
+
+def exact_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            need(key not in result, 'duplicate JSON key')
+            result[key] = value
+        return result
+    def reject(value):
+        raise ValueError('nonfinite JSON token: ' + value)
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=reject)
+
+
+def checked_name(value):
+    need(type(value) is str and value and "\\" not in value and "\0" not in value,
+         "normalized relative member name")
+    item = PurePosixPath(value)
+    need(not item.is_absolute() and item.as_posix() == value
+         and all(p not in ("", ".", "..") for p in item.parts), "canonical member name")
+    return value
+
+
+def archive(run, output):
+    before = inventory(run)
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as target:
+        for name, row in sorted(before.items()):
+            raw = read(run / name)
+            need(identity(raw) == {k: row[k] for k in ("bytes", "sha256", "git_blob")}, "member changed before archive")
+            info = tarfile.TarInfo(name)
+            info.size, info.mode, info.mtime = len(raw), row["mode"], 0
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            target.addfile(info, io.BytesIO(raw))
+    packed = gzip.compress(buffer.getvalue(), mtime=0)
+    need(len(packed) <= MAX_MEMBER_BYTES, "bounded compressed original evidence")
+    need(inventory(run) == before, "all original run files stable through archive creation")
+    recovered = {}
+    with tarfile.open(fileobj=io.BytesIO(packed), mode="r:gz") as source:
+        for member in source.getmembers():
+            need(member.isfile() and member.name in before and member.name not in recovered,
+                 "exact regular original archive members")
+            handle = source.extractfile(member)
+            need(handle is not None, "member byte stream")
+            raw = handle.read(MAX_MEMBER_BYTES + 1)
+            need(raw == read(run / member.name), "whole archive member bytes")
+            recovered[member.name] = {**identity(raw), "mode": member.mode}
+    need(recovered == before, "complete original archive names, bytes and modes")
+    save(output / "evidence.tar.gz", packed)
+    manifest = {"schema": "heptakernel.combined-outline-original98-stack-ci-archive.v1",
+                "archive": identity(packed), "members": before,
+                "all_regular_members_whole_byte_readback": True}
+    manifest_raw = serialized(manifest)
+    save(output / "archive-manifest.json", manifest_raw)
+    return packed, manifest, manifest_raw
+
+
+
+def run_phase(phase, run, saved, report, paths):
+    need(phase == "stack", "only the one original five-root stack analysis phase")
+    source_name = "bound-stack-driver"
+    source_path = paths["bound_source"]
+    need(read(source_path) == saved[source_name], "same exact child source bytes immediately before start")
+    arguments = ["--link-directory", str(paths["link"]),
+                 "--link-review", str(paths["review"]),
+                 "--views-helper", str(paths["helper"]),
+                 "--analyzer", str(paths["analyzer"]),
+                 "--policy", str(paths["policy"]),
+                 "--inspection-directory", str(paths["inspection"]),
+                 "--output", str(run / "stack")]
+    command = [sys.executable, "-I", "-S", "-B", str(source_path), *arguments]
+    environment = {"PATH": "", "LC_ALL": "C", "PYTHONHASHSEED": "0"}
+    declared = {"argv": command, "cwd": str(ROOT), "environment": environment,
+                "timeout_seconds": PHASE_TIMEOUT_SECONDS[phase], "start_new_session": True}
+    record = {"phase": phase, "command": dict(declared), "spawn_attempts": 0,
+              "process_starts": 0, "source": identity(saved[source_name])}
+    report["phases"][phase] = record
+    directory = run / "invocations"
+    directory.mkdir(exist_ok=True, mode=0o700)
+    start_path, finish_path = directory / (phase + ".start.json"), directory / (phase + ".result.json")
+    start_raw = serialized({"schema": "heptakernel.original98-stack-invocation-start.v1",
+                            "phase": phase, "command": declared, "source": record["source"],
+                            "process_start_not_yet_observed": True})
+    save(start_path, start_raw)
+    stdout_path, stderr_path = directory / (phase + ".stdout"), directory / (phase + ".stderr")
+    process, problem, copied_stdout_bytes = None, None, 0
+    started = time.monotonic()
+
+    def forward_progress():
+        nonlocal copied_stdout_bytes
+        need(not stdout_path.is_symlink(), "phase stdout symlink refused")
+        with stdout_path.open("rb") as stream:
+            info = os.fstat(stream.fileno())
+            need(stat.S_ISREG(info.st_mode) and 0 <= info.st_size <= MAX_MEMBER_BYTES,
+                 "bounded regular phase stdout")
+            raw = stream.read(info.st_size)
+            need(len(raw) == info.st_size, "complete observed stdout prefix")
+        need(len(raw) >= copied_stdout_bytes, "original phase stdout truncated")
+        if len(raw) > copied_stdout_bytes:
+            sys.stdout.write(raw[copied_stdout_bytes:].decode("ascii"))
+            sys.stdout.flush()
+            copied_stdout_bytes = len(raw)
+
+    try:
+        with stdout_path.open("xb") as out, stderr_path.open("xb") as err:
+            stdout_path.chmod(0o600)
+            stderr_path.chmod(0o600)
+            record["spawn_attempts"] = 1
+            process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                                       cwd=ROOT, env=environment, close_fds=True, start_new_session=True)
+            record["process_starts"] = 1
+            while process.poll() is None:
+                remaining = PHASE_TIMEOUT_SECONDS[phase] - (time.monotonic() - started)
+                if remaining <= 0:
+                    raise TimeoutError("fixed " + phase + " phase exceeded its bounded timeout")
+                try:
+                    process.wait(timeout=min(5, remaining))
+                except subprocess.TimeoutExpired:
+                    forward_progress()
+            forward_progress()
+    except BaseException as error:
+        problem = error
+    finally:
+        cleanup_errors = []
+        if process is not None:
+            try:
+                if process.poll() is None:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                process.wait(timeout=10)
+            except BaseException as cleanup:
+                cleanup_errors.append({"operation": "stop/wait our own isolated phase process group",
+                                       "type": type(cleanup).__name__, "message": str(cleanup)})
+                if problem is None:
+                    problem = cleanup
+        result = {"schema": "heptakernel.original98-stack-invocation-result.v1",
+                  "phase": phase, "command": declared, "spawn_attempts": record["spawn_attempts"],
+                  "process_starts": record["process_starts"],
+                  "exit_code": process.returncode if process is not None else None,
+                  "elapsed_seconds": round(time.monotonic() - started, 6),
+                  "cleanup_errors": cleanup_errors}
+        record["command"]["exit_code"] = result["exit_code"]
+        record["command"]["elapsed_seconds"] = result["elapsed_seconds"]
+        for name, path in (("stdout", stdout_path), ("stderr", stderr_path)):
+            try:
+                if path.exists():
+                    result[name] = identity(read(path))
+                    record[name] = result[name]
+            except BaseException as stream_error:
+                result[name + "_read_error"] = {"type": type(stream_error).__name__,
+                                               "message": str(stream_error)}
+                if problem is None:
+                    problem = stream_error
+        if problem is not None:
+            result["error"] = {"type": type(problem).__name__, "message": str(problem)}
+        try:
+            result_raw = serialized(result)
+            save(finish_path, result_raw)
+            record["invocation_start"] = identity(start_raw)
+            record["invocation_result"] = identity(result_raw)
+        except BaseException as receipt_error:
+            if problem is None:
+                problem = receipt_error
+            else:
+                try:
+                    problem.add_note("phase result receipt: " + repr(receipt_error))
+                except BaseException:
+                    pass
+    if problem is not None:
+        raise problem
+    need(result["exit_code"] == 0 and record["stderr"]["bytes"] == 0,
+         "original fixed phase must complete with exit zero and empty stderr")
+    stdout_raw, stderr_raw = read(stdout_path), read(stderr_path)
+    need(identity(stdout_raw) == record["stdout"] and identity(stderr_raw) == record["stderr"]
+         and read(source_path) == saved[source_name], "phase source and full raw streams remain exact")
+    return {phase + ".start.json": start_raw, phase + ".result.json": result_raw,
+            phase + ".stdout": stdout_raw, phase + ".stderr": stderr_raw}
+
+
+
+
+def frozen_row(raw, expected, label):
+    need(identity(raw) == exact_id(expected), "complete frozen bytes: " + label)
+    return raw
+
+
+def ordinary_tree_names(root):
+    need(root.is_dir() and not root.is_symlink(), "ordinary existing data root")
+    files, directories = set(), set()
+    for path in sorted(root.rglob("*")):
+        info = path.lstat()
+        need(not path.is_symlink()
+             and (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)),
+             "no symlink or special file in the original data tree")
+        relative = path.relative_to(root).as_posix()
+        checked_name(relative)
+        if stat.S_ISDIR(info.st_mode):
+            directories.add(relative)
+        else:
+            files.add(relative)
+    required_directories = {parent.as_posix() for name in files
+                            for parent in PurePosixPath(name).parents
+                            if parent.as_posix() != "."}
+    need(directories == required_directories, "no unrecorded or empty input directory")
+    return files
+
+
+def exact_required_fields(value, required, label):
+    need(type(required) is dict and required, "explicit actual receipt fields")
+    for dotted, wanted in required.items():
+        need(type(dotted) is str and dotted and all(dotted.split(".")),
+             "explicit object field path")
+        observed = value
+        for key in dotted.split("."):
+            need(type(observed) is dict and key in observed,
+                 "actual receipt field exists: " + label + ":" + dotted)
+            observed = observed[key]
+        need(observed == wanted, "exact actual receipt field: " + label + ":" + dotted)
+
+
+def source_inputs():
+    # These three None gates precede all project/source/evidence byte reads.
+    need(type(ACTUAL_BINDING) is dict and type(RESTORATION_BINDING) is dict
+         and type(SOURCE_REVIEW_BINDING) is dict,
+         "PENDING: complete original Inspector data, bound source and source reviews")
+    need(set(ACTUAL_BINDING) == {"inspection_report", "inspection_stdout",
+         "inspection_stderr", "inspection_directory", "bound_stack_source"},
+         "only the four pending-role identities and original absolute directory")
+    for key in ("inspection_report", "inspection_stdout", "inspection_stderr", "bound_stack_source"):
+        item = ACTUAL_BINDING[key]
+        need(type(item) is dict and set(item) == {"bytes", "sha256", "git_blob"},
+             "fixed complete pending identity: " + key)
+        exact_id(item)
+    need(ACTUAL_BINDING["inspection_report"]["bytes"] > 0
+         and ACTUAL_BINDING["inspection_stdout"]["bytes"] > 0
+         and ACTUAL_BINDING["inspection_stderr"] == identity(b"")
+         and ACTUAL_BINDING["bound_stack_source"]["bytes"] > 0,
+         "all three original files and future bound source have real complete identities")
+    need(set(RESTORATION_BINDING) == {"recipe", "original_inspection_custody",
+         "input_root_basename", "original_inspection_directory", "read_only_input_payload"},
+         "fixed preparation contract fields")
+    need(RESTORATION_BINDING["recipe"] == FIXED_INPUTS[RECIPE]
+         and RESTORATION_BINDING["input_root_basename"] == INPUT_DIRECTORY_NAME
+         and RESTORATION_BINDING["original_inspection_directory"] == ACTUAL_BINDING["inspection_directory"],
+         "unchanged126 role recipe and actual original absolute directory")
+    need(set(SOURCE_REVIEW_BINDING) == {"bound_stack_peer", "bound_stack_root"},
+         "two real whole-byte source reviews of the future bound stack source")
+    saved = {}
+    for path, expected in FIXED_INPUTS.items():
+        saved[path] = frozen_row(read(safe_path(ROOT, path)), expected, path)
+    for label, descriptor in [
+            *SOURCE_REVIEW_BINDING.items(),
+            ("original_inspection_custody", RESTORATION_BINDING["original_inspection_custody"])]:
+        need(type(descriptor) is dict and set(descriptor) == {
+             "path", "identity", "required_fields"}, "whole fixed review/custody descriptor")
+        path = checked_name(descriptor["path"])
+        need(path not in saved, "review/custody source role is unique")
+        raw = frozen_row(read(safe_path(ROOT, path)), descriptor["identity"], label)
+        value = exact_json(raw)
+        exact_required_fields(value, descriptor["required_fields"], label)
+        if label in SOURCE_REVIEW_BINDING:
+            need(value["status"] == "STATIC_SOURCE_REVIEW_PASS"
+                 and value["blocking_findings"] == []
+                 and descriptor["required_fields"].get("candidate")
+                     == ACTUAL_BINDING["bound_stack_source"],
+                 "real static source reviews bind this complete future source")
+        else:
+            need(descriptor["required_fields"].get("original_inspection_report")
+                     == ACTUAL_BINDING["inspection_report"],
+                 "original raw inspection custody binds the exact complete receipt")
+        saved[path] = raw
+    own = read(safe_path(ROOT, OWN_PATH))
+    workflow = read(safe_path(ROOT, WORKFLOW))
+    need(identity(own)["git_blob"] == os.environ.get("EXPECTED_ENTRY_GIT_BLOB")
+         and identity(workflow)["git_blob"] == os.environ.get("EXPECTED_WORKFLOW_GIT_BLOB"),
+         "exact clean HEAD wrapper and workflow raw bytes")
+    saved[OWN_PATH], saved[WORKFLOW] = own, workflow
+    need(len(saved) == len(FIXED_INPUTS) + 5 and len(saved) <= MAX_ARCHIVE_FILES,
+         "fixed source closure, three reviews/custody, own and workflow")
+    recipe = exact_json(saved[RECIPE])
+    need(recipe["schema"] == "heptakernel.combined-outline-original98-original-Analyzer-next-stage-input-plan.v1"
+         and recipe["planned_distinct_input_file_count"] == 126
+         and recipe["known_input_file_count"] == 122
+         and recipe["known_input_payload_bytes"] == 12930460
+         and recipe["future_unknown_file_count"] == 4
+         and recipe["original_source_unmodified"] is True
+         and recipe["apply_binding_now"] is False,
+         "exact historical pending recipe; no implicit qualification")
+    policy = recipe["unchanged_policy"]
+    need(policy["boot_capacity_bytes"] == 65536
+         and policy["syscall_capacity_bytes"] == policy["Analyzer_limit"] == 262144
+         and policy["minimum_capacity_multiple"] == 3
+         and policy["additional_reserve_bytes"] == 4096
+         and policy["incoming_return_address_bytes"] == 8,
+         "unchanged original component budgets and formula")
+    return saved, recipe
+
+
+def verify_literal_bound_source(baseline, bound, recipe):
+    expected = baseline.decode("utf-8")
+    need(identity(baseline) == recipe["original_stack_source"],
+         "same complete original63f source")
+    values = dict(recipe["observed_prerequisite_values_for_future_literal_binding"])
+    need(values["INSPECTION_REPORT_SHA"] is None and len(values) == 11,
+         "only the actual original inspection hash was pending")
+    values["INSPECTION_REPORT_SHA"] = ACTUAL_BINDING["inspection_report"]["sha256"]
+    pending = recipe["original_11_pending_assignment_lines"]
+    need(len(pending) == 11, "all original pending lines")
+    for old in pending:
+        name = old.split(" = ", 1)[0]
+        value = values[name]
+        need(value is not None and expected.count(old + "\n") == 1,
+             "one complete pending assignment for " + name)
+        if type(value) is str:
+            literal = repr(value)
+        else:
+            need(type(value) is dict, "original identity dictionary assignment")
+            literal = json.dumps(value, sort_keys=True, separators=(",", ":"))
+        expected = expected.replace(old + "\n", name + " = " + literal + "\n", 1)
+    marker = '"""'
+    start = expected.index(marker)
+    end = expected.index(marker, start + len(marker)) + len(marker)
+    expected = expected[:start] + BOUND_DOCSTRING + expected[end:]
+    need(bound == expected.encode("utf-8"),
+         "complete source is exactly eleven literal bindings and one accurate docstring")
+    need(bound.split(b"\ndef need(", 1)[1] == baseline.split(b"\ndef need(", 1)[1],
+         "all twelve original functions and module tail remain complete unchanged bytes")
+
+
+def read_original_input_layout(input_root, recipe, saved):
+    inspection = Path(ACTUAL_BINDING["inspection_directory"])
+    need(inspection.is_absolute() and inspection.as_posix() == ACTUAL_BINDING["inspection_directory"]
+         and inspection.resolve(strict=True) == inspection and not inspection.is_symlink(),
+         "exact frozen original absolute inspection directory")
+    link = input_root / "link"
+    review = input_root / "original-inputs"
+    roots = {"LINK_DIRECTORY": link, "REVIEW_INPUT_ROOT": review,
+             "EXACT_RECORDED_INSPECTION_DIRECTORY": inspection}
+    need(all(root.is_dir() and not root.is_symlink()
+             and root.resolve(strict=True) == root for root in roots.values()),
+         "three canonical existing data roots")
+    need(len(set(roots.values())) == 3
+         and all(not a.is_relative_to(b) and not b.is_relative_to(a)
+                 for index, a in enumerate(roots.values())
+                 for b in list(roots.values())[index + 1:]),
+         "three disjoint original data trees")
+    overrides = {
+        "inspection:objdump.stdout": ACTUAL_BINDING["inspection_stdout"],
+        "inspection:objdump.stderr": ACTUAL_BINDING["inspection_stderr"],
+        "inspection:report.json": ACTUAL_BINDING["inspection_report"],
+        "future-bound-original-stack-driver": ACTUAL_BINDING["bound_stack_source"]}
+    by_role, by_path, relative_sets, total = {}, {}, {name: set() for name in roots}, 0
+    rows = recipe["required_input_roles"]
+    need(len(rows) == 126, "complete original role list")
+    for row in rows:
+        role, group, name = row["role"], row["relative_to"], checked_name(row["path"])
+        need(role not in by_role and group in roots, "unique fixed original input role")
+        expected = row["identity"]
+        if expected is None:
+            need(role in overrides, "only one of the explicit four pending roles")
+            expected = overrides[role]
+        else:
+            need(role not in overrides, "no already-known original identity changes")
+        path = safe_path(roots[group], name)
+        raw = frozen_row(read(path), expected, role)
+        need(stat.S_IMODE(path.lstat().st_mode) == row["mode"] == 0o600,
+             "original inert file mode600")
+        resolved = str(path.resolve(strict=True))
+        need(resolved not in by_path, "all126 original ledger paths are distinct")
+        entry = {"role": role, "group": group, "name": name, "path": path,
+                 **identity(raw), "mode": 0o600}
+        by_role[role] = entry
+        by_path[resolved] = entry
+        relative_sets[group].add(name)
+        total += len(raw)
+        need(total <= MAX_ARCHIVE_BYTES, "unchanged128MiB original input bound")
+    need(len(by_role) == len(by_path) == 126
+         and [len(relative_sets[group]) for group in roots] == [113, 5, 8],
+         "exact113 graph,5 review/source/helper,8 original inspection files")
+    for group, root in roots.items():
+        need(ordinary_tree_names(root) == relative_sets[group],
+             "complete exact original data tree: " + group)
+    need(ordinary_tree_names(input_root) ==
+         {"link/" + name for name in relative_sets["LINK_DIRECTORY"]}
+         | {"original-inputs/" + name for name in relative_sets["REVIEW_INPUT_ROOT"]},
+         "no unaccounted physical restored-input file")
+    expected_total = 12930460 + sum(row["bytes"] for row in overrides.values())
+    need(total == expected_total == RESTORATION_BINDING["read_only_input_payload"],
+         "known122 bytes plus four actual identities, with no omitted physical input")
+    paths = {
+        "link": link, "review": review / "independent-image-review.json",
+        "helper": review / "original-views-stack-helper.py",
+        "analyzer": review / "original-Analyzer.py",
+        "policy": review / "original-stack-policy.json",
+        "bound_source": review / "original-stack-bound.py",
+        "inspection": inspection}
+    bound = read(paths["bound_source"])
+    verify_literal_bound_source(saved[BASE_STACK], bound, recipe)
+    inspection_raw = read(inspection / "report.json")
+    result = exact_json(inspection_raw)
+    need(result["schema"] == "heptakernel.combined-outline-vm-account-objdump-observation.v1"
+         and result["status"] == "PASS" and result["readonly_objdump_process_starts"] == 1
+         and result["complete_observation_readback"] is True,
+         "one complete original inspector receipt")
+    for name in ("compiler_invocations", "linker_invocations", "subject_entries",
+                 "native_libraries_loaded", "source_interpreter_entries", "provider_entries",
+                 "prelink_entries", "guest_executions"):
+        need(type(result[name]) is int and result[name] == 0,
+             "original no-entry scope: " + name)
+    snapshot_roles = {"image": "inspection:image", "tool": "inspection:tool",
+                      "observer": "inspection:observer", "graph": "inspection:graph",
+                      "graph_review": "inspection:graph_review"}
+    need(set(result["snapshots"]) == set(snapshot_roles), "exact five original snapshots")
+    for key, role in snapshot_roles.items():
+        need(result["snapshots"][key] == exact_id(by_role[role]),
+             "whole original inspector snapshot: " + key)
+    for report_key, role in (("image", "inspection:image"), ("objdump", "inspection:tool"),
+                             ("observer", "inspection:observer"), ("graph", "inspection:graph"),
+                             ("independent_graph_review", "inspection:graph_review")):
+        need(result[report_key] == exact_id(by_role[role]),
+             "whole unchanged inspector original input: " + report_key)
+    need(result["outline_objects"] ==
+         recipe["observed_prerequisite_values_for_future_literal_binding"]["OUTLINE_OBJECT_IDS"],
+         "same two actual compiled outline objects")
+    need(result["stdout"] == ACTUAL_BINDING["inspection_stdout"]
+         and result["stderr"] == ACTUAL_BINDING["inspection_stderr"],
+         "whole original stdout and stderr identities")
+    need(result["command"] == {
+        "argv": ["/usr/bin/x86_64-linux-gnu-objdump", "-d", "-z", "-w", "-M", "intel",
+                 "--insn-width=16", "--section=.text",
+                 str((inspection / "inputs/analysis.elf").resolve(strict=True))],
+        "environment": {"PATH": "", "LC_ALL": "C"}, "timeout_seconds": 60, "exit_code": 0},
+        "original absolute argv/path/environment and60-second record are unmodified")
+    return by_role, by_path, paths, bound
+
+
+def reread_original_inputs(by_role):
+    total = 0
+    for role, item in by_role.items():
+        path = item["path"]
+        need(identity(read(path)) == exact_id(item)
+             and stat.S_IMODE(path.lstat().st_mode) == item["mode"],
+             "whole original input remains unchanged: " + role)
+        total += item["bytes"]
+    need(len(by_role) == 126 and total <= MAX_ARCHIVE_BYTES,
+         "complete bounded original input reread")
+    return total
+
+
+
+def checked_input_group_map(by_role):
+    graph = sorted((item for item in by_role.values()
+                    if item["group"] == "LINK_DIRECTORY"), key=lambda row: row["name"])
+    objects = [item for item in graph if item["name"].startswith("objects/")]
+    other = [item for item in graph if not item["name"].startswith("objects/")]
+    reviews = sorted((item for item in by_role.values()
+                      if item["group"] == "REVIEW_INPUT_ROOT"), key=lambda row: row["name"])
+    inspection = sorted((item for item in by_role.values()
+                         if item["group"] == "EXACT_RECORDED_INSPECTION_DIRECTORY"),
+                        key=lambda row: row["name"])
+    need(len(objects) == 98 and len(other) == 15 and len(reviews) == 5 and len(inspection) == 8,
+         "exact fixed original graph/review/inspection groups")
+    groups = {
+        "graph-objects-a": objects[:64], "graph-objects-b": objects[64:],
+        "graph-other": other, "original-inputs": reviews, "inspection": inspection}
+    roles = [item["role"] for items in groups.values() for item in items]
+    need(len(roles) == 126 and set(roles) == set(by_role)
+         and len(set(roles)) == 126
+         and [len(items) for items in groups.values()] == [64, 34, 15, 5, 8],
+         "five disjoint complete original input groups, each below96")
+    return groups
+
+
+def archive_input_group(label, items, run):
+    need(1 <= len(items) <= MAX_ARCHIVE_FILES, "unchanged96 member group cap")
+    rows = {}
+    paths = {}
+    for item in items:
+        name = checked_name(item["name"])
+        need(name not in rows, "unique logical original member name")
+        rows[name] = {**exact_id(item), "mode": item["mode"]}
+        paths[name] = item["path"]
+    need(sum(row["bytes"] for row in rows.values()) <= MAX_ARCHIVE_BYTES,
+         "unchanged128MiB group raw bound")
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as target:
+        for name, row in sorted(rows.items()):
+            raw = read(paths[name])
+            need(identity(raw) == exact_id(row)
+                 and stat.S_IMODE(paths[name].lstat().st_mode) == row["mode"],
+                 "complete unchanged original input before packing")
+            info = tarfile.TarInfo(name)
+            info.size, info.mode, info.mtime = len(raw), row["mode"], 0
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            target.addfile(info, io.BytesIO(raw))
+    packed = gzip.compress(buffer.getvalue(), mtime=0)
+    need(len(packed) <= MAX_MEMBER_BYTES, "unchanged64MiB compressed member cap")
+    recovered = {}
+    with tarfile.open(fileobj=io.BytesIO(packed), mode="r:gz") as source:
+        for member in source.getmembers():
+            need(member.isfile() and member.name in rows and member.name not in recovered,
+                 "exact complete regular original input members")
+            handle = source.extractfile(member)
+            need(handle is not None, "original input stream")
+            raw = handle.read(MAX_MEMBER_BYTES + 1)
+            need(raw == read(paths[member.name]), "whole original grouped raw byte readback")
+            recovered[member.name] = {**identity(raw), "mode": member.mode}
+    need(recovered == rows, "all grouped original names, bytes and modes")
+    directory = run / "groups" / label
+    save(directory / "evidence.tar.gz", packed)
+    manifest = {
+        "schema": "heptakernel.original98-stack-original-input-group.v1",
+        "group": label, "archive": identity(packed), "members": rows,
+        "original_input_roles": {item["name"]: item["role"] for item in items},
+        "original_absolute_paths": {item["name"]: str(item["path"]) for item in items},
+        "all_original_members_whole_byte_readback": True,
+        "original_payload_and_modes_unchanged": True,
+        "new_transport_is_not_an_original_historical_archive": True}
+    manifest_raw = serialized(manifest)
+    save(directory / "archive-manifest.json", manifest_raw)
+    need(read(directory / "evidence.tar.gz") == packed
+         and read(directory / "archive-manifest.json") == manifest_raw,
+         "complete new transport readback")
+    return {
+        "groups/" + label + "/evidence.tar.gz": {**identity(packed), "mode": 0o600},
+        "groups/" + label + "/archive-manifest.json": {**identity(manifest_raw), "mode": 0o600}}
+
+
+def inspect_physical_task(output, by_role):
+    """Charge every restored input and every new task file, not just a selected packet."""
+    original_payload = reread_original_inputs(by_role)
+    physical, total = {}, original_payload
+    need(output.is_dir() and not output.is_symlink(), "ordinary fresh task output")
+    for path in sorted(output.rglob("*")):
+        info = path.lstat()
+        need(not path.is_symlink()
+             and (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)),
+             "only ordinary complete physical task files")
+        if stat.S_ISDIR(info.st_mode):
+            continue
+        name = checked_name(path.relative_to(output).as_posix())
+        raw = read(path)
+        total += len(raw)
+        need(total <= MAX_ARCHIVE_BYTES,
+             "unchanged128MiB includes all126 original inputs and all new physical task files")
+        physical[name] = {**identity(raw), "mode": stat.S_IMODE(info.st_mode)}
+    return physical, {"original_input_files": 126, "original_input_payload_bytes": original_payload,
+                      "additional_task_file_count": len(physical),
+                      "additional_task_payload_bytes": total - original_payload,
+                      "complete_charged_payload_bytes": total,
+                      "global_cap_bytes": MAX_ARCHIVE_BYTES,
+                      "unused_bytes": MAX_ARCHIVE_BYTES - total}
+
+
+def verify_stack_output(run, by_role, by_path, paths, recipe):
+    output = run / "stack"
+    files = inventory(output)
+    need(set(files) == {"decoded-instructions.jsonl", "report.json"}
+         and all(row["mode"] == 0o600 for row in files.values()),
+         "exact two complete original stack outputs and original modes")
+    raw = read(output / "report.json")
+    decoded = read(output / "decoded-instructions.jsonl")
+    result = exact_json(raw)
+    need(result["schema"] == "heptakernel.combined-outline-vm-account-component-stack.v1"
+         and result["status"] == "PASS"
+         and result["all_files_reread"] is True and result["files_reread"] == 127,
+         "complete original five-root stack receipt")
+    expected_ledger = {path: {"path": path, **exact_id(item)} for path, item in by_path.items()}
+    decoded_path = str((output / "decoded-instructions.jsonl").resolve(strict=True))
+    expected_ledger[decoded_path] = {"path": decoded_path, **identity(decoded)}
+    need(len(expected_ledger) == 127
+         and result["input_and_saved_output_identities"] == expected_ledger,
+         "all126 original inputs and the whole decoded transcript, no omitted ledger row")
+    for key in ("compiler_invocations", "linker_invocations", "source_interpreter_entries",
+                "subject_entries", "provider_entries", "native_prelink_entries",
+                "native_libraries_loaded", "guest_executions", "new_readonly_tool_processes"):
+        need(type(result[key]) is int and result[key] == 0, "original no-entry scope: " + key)
+    need(result["retained_readonly_objdump_processes"] == 1
+         and result["runtime_activation"] is False
+         and result["full_linux_acceptance"] == "HOLD"
+         and result["whole_boot_stack_qualified"] is False
+         and result["whole_syscall_stack_qualified"] is False
+         and result["actual_assembly_caller_debt_included"] is False
+         and result["fault_entry_stack_included"] is False,
+         "original synchronous component-only limitations")
+    link = result["independent_link_readback"]
+    need(link["status"] == "PASS"
+         and link["whole_image"] == exact_id(by_role["graph:analysis.elf"])
+         and link["object_count"] == 98 and link["public_exports"] == 109
+         and link["import_record_count"] == 93 and link["actual_CALL_relocations"] == 130
+         and link["retained_prior_objects"] == 94 and link["replaced_prior_objects"] == 2
+         and link["retained_accounting_objects"] == 2
+         and link["entry_addresses"] == recipe["five_roots"]
+         and len(link["bound_object_texts"]) == len(link["original_objects"]) == 98
+         and len(link["bound_CALL_relocations"]) == 130
+         and link["historical_static_linker_calls"] == 1
+         and link["new_static_linker_calls"] == 0,
+         "same complete98-object,109-export,93-import,130-CALL binding")
+    model = result["original_analyzer"]
+    need(model["original_git_blob"] == "21dc285a6edaff200e0207a59ad6c95a097646c6"
+         and model["original_source"] ==
+             {"path": str(paths["analyzer"]), **exact_id(by_role["analyzer"])}
+         and model["helper_source"] ==
+             {"path": str(paths["helper"]), **exact_id(by_role["helper"])}
+         and model["policy_source"] ==
+             {"path": str(paths["policy"]), **exact_id(by_role["policy"])}
+         and model["selected_definitions"] == [
+             "ProofError", "require", "Instruction", "direct_target",
+             "push_pop_register", "immediate", "_frame_access", "Analyzer"]
+         and model["selected_constants"] == [
+             "ENTER_TAIL", "CONDITIONAL", "ORDINARY", "READ_ONLY",
+             "SP_NAMES", "BP_NAMES", "R12_NAMES", "REG64"]
+         and model["helper_loaded_from_same_verified_raw_bytes"] is True
+         and model["helper_main_invoked"] is False
+         and model["helper_decode_function_invoked"] is False
+         and model["helper_analysis_AST_compilations"] == model["python_analysis_AST_compilations"] == 1
+         and model["selected_AST_unmodified"] is True
+         and model["same_verified_source_bytes_parsed"] is True
+         and model["instruction_allowlist_changed"] is False
+         and model["analyzer_source_changed"] is False,
+         "original selected Analyzer and helper bytes/rules, without helper decode or main")
+    observation = result["disassembly"]
+    need(observation["observation_receipt"] == ACTUAL_BINDING["inspection_report"]
+         and observation["historical_readonly_objdump_processes"] == 1
+         and observation["new_tool_processes_in_this_analysis"] == 0
+         and observation["complete_original_image_text_covered"] is True
+         and observation["decoded_transcript"] == expected_ledger[decoded_path],
+         "complete original recorded disassembly, no new objdump")
+    stack = result["stack"]
+    need(stack["requested_entry_count"] == 5 and len(stack["roots"]) == 5
+         and stack["analyzer_limit"] == 262144
+         and stack["linked_external_CALL_operands_bound"] == 130
+         and stack["original_instruction_subset_changed"] is False
+         and stack["original_stack_merge_rules_changed"] is False
+         and stack["recursive_calls"] == stack["unknown_reachable_stack_effects"]
+             == stack["inconsistent_stack_merges"] == 0
+         and stack["all_98_objects_byte_bound"] is True
+         and stack["all_94_retained_original_objects_byte_bound"] is True
+         and stack["both_outline_replacement_objects_byte_bound"] is True
+         and stack["both_existing_accounting_objects_byte_bound"] is True
+         and stack["old_retired_object_bytes_counted_as_retained"] is False
+         and stack["retained_original_96_subset_byte_bound"] is False
+         and stack["current_first_96_roles_byte_bound"] is True
+         and stack["original_analyze_roots_function_unchanged"] is True
+         and stack["component_stack_analysis_only"] is True
+         and stack["all_image_instructions_decoded"] is True
+         and stack["assembly_caller_included"] is False
+         and stack["interrupt_nesting_included"] is False
+         and stack["whole_runtime_stack_qualified"] is False,
+         "unchanged complete five-root analysis and original policy limits")
+    roots = {}
+    for item in stack["roots"]:
+        name = item["export"]
+        need(name in recipe["five_roots"] and name not in roots
+             and item["entry_address"] == recipe["five_roots"][name],
+             "exact original five entry addresses")
+        bound = item["component_bound_bytes"]
+        need(type(bound) is int and bound >= 0
+             and item["incoming_call_return_address_bytes"] == 8
+             and item["incoming_call_inclusive_bytes"] == bound + 8
+             and item["required_standalone_capacity_bytes"] == 3 * (bound + 8) + 4096
+             and item["minimum_capacity_multiple"] == 3
+             and item["additional_reserve_bytes"] == 4096
+             and item["actual_external_caller_debt_included"] is False
+             and item["exceptions_and_interrupts_included"] is False,
+             "unchanged original per-root bound formula; no numerical result prediction")
+        required = item["required_standalone_capacity_bytes"]
+        need(item["capacities"] == [
+            {"name": kind, "bytes": capacity,
+             "component_only_policy_fits": required <= capacity,
+             "component_only_margin_bytes": capacity - required, "full_runtime_qualified": False}
+            for kind, capacity in (("boot", 65536), ("syscall", 262144))],
+            "same65536 boot and262144 syscall comparisons, including honest negative margins")
+        roots[name] = {key: item[key] for key in (
+            "export", "incoming_call_inclusive_bytes", "required_standalone_capacity_bytes")}
+    need(set(roots) == set(recipe["five_roots"]), "no missing requested root")
+    summary = exact_json(read(run / "invocations/stack.stdout"))
+    need(summary == {"status": "PASS", "report": identity(raw), "subject_entries": 0,
+                     "compiler_invocations": 0, "linker_invocations": 0, "new_tool_processes": 0,
+                     "roots": [roots[item["export"]] for item in stack["roots"]]}
+         and read(run / "invocations/stack.stderr") == b"",
+         "whole original child summary and empty stderr match its complete raw receipt")
+    need(read(output / "report.json") == raw and inventory(output) == files,
+         "all complete original stack output bytes finally unchanged")
+    reread_original_inputs(by_role)
+    return raw, files, {"actual_original_stack_children": 1,
+                        "actual_original_Analyzer_invocations": 1,
+                        "original_stack_report": identity(raw),
+                        "original_decoded_transcript": identity(decoded),
+                        "original_input_and_decoded_ledger_rows": 127,
+                        "original_component_roots": stack["roots"],
+                        "whole_original_inputs_and_outputs_reread": True,
+                        "boot_budget_bytes": 65536, "syscall_budget_bytes": 262144,
+                        "Analyzer_limit": 262144,
+                        "full_runtime_stack_qualified": False}
+
+
+
+def final_source_readback(saved, run):
+    for name, raw in saved.items():
+        need(read(safe_path(ROOT, name)) == raw == read(run / "inputs" / name),
+             "all fixed source and custody originals and inert copies finally unchanged")
+
+
+def main():
+    # No input read, output, helper loading or project process before these gates.
+    need(type(ACTUAL_BINDING) is dict and type(RESTORATION_BINDING) is dict
+         and type(SOURCE_REVIEW_BINDING) is dict,
+         "PENDING: complete original inspection bytes and reviewed exact bound source")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input-root", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and not sys.flags.optimize and __debug__, "invoke Python -I -S -B")
+    need(sys.version_info[:3] == (3, 13, 5), "same explicit original inspector Python version")
+    need(os.environ.get("GITHUB_REPOSITORY") == "TrillionniumFoundation/HeptaKernel"
+         and os.environ.get("GITHUB_REF") == "refs/heads/codex/hia-shared-vm-8180"
+         and os.environ.get("GITHUB_EVENT_NAME") == "push"
+         and re.fullmatch(r"[0-9a-f]{40}", os.environ.get("GITHUB_SHA", "")),
+         "exact development branch and push event")
+    need(TRANSPORT_MODE == "whole-original-stack-data-log-and-artifact-v1",
+         "fixed complete-original transport, without truncating disassembly")
+    saved, recipe = source_inputs()
+    temporary = Path(os.environ["RUNNER_TEMP"])
+    need(temporary.is_absolute() and temporary.is_dir() and not temporary.is_symlink()
+         and temporary.resolve(strict=True) == temporary, "canonical runner temporary root")
+    input_root, output = args.input_root.absolute(), args.output.absolute()
+    need(input_root == temporary / INPUT_DIRECTORY_NAME
+         and input_root.is_dir() and not input_root.is_symlink()
+         and input_root.resolve(strict=True) == input_root,
+         "exact separately restored original-input root")
+    need(output == temporary / OUTPUT_DIRECTORY_NAME
+         and not output.exists() and not output.is_symlink()
+         and not output.is_relative_to(ROOT) and not ROOT.is_relative_to(output)
+         and not output.is_relative_to(input_root) and not input_root.is_relative_to(output),
+         "fresh output separate from all exact original inputs and checkout")
+    by_role, by_path, paths, bound = read_original_input_layout(input_root, recipe, saved)
+    need(paths["inspection"].is_relative_to(temporary)
+         and not output.is_relative_to(paths["inspection"])
+         and not paths["inspection"].is_relative_to(output)
+         and not paths["inspection"].is_relative_to(ROOT)
+         and not ROOT.is_relative_to(paths["inspection"]),
+         "the recorded original absolute inspection path is a separate inert task tree")
+    input_groups = checked_input_group_map(by_role)
+    output.mkdir(mode=0o700)
+    run = output / "run"
+    run.mkdir(mode=0o700)
+    receipt = run / "report.json"
+    report = {
+        "schema": CI_SCHEMA, "status": "STARTED", "transport_mode": TRANSPORT_MODE,
+        "repository": os.environ["GITHUB_REPOSITORY"], "source_commit": os.environ["GITHUB_SHA"],
+        "source_ref": os.environ["GITHUB_REF"], "python_version": sys.version,
+        "inputs": {name: identity(raw) for name, raw in sorted(saved.items())},
+        "source_input_count": len(saved), "phases": {},
+        "planned_original_stack_children": 1, "actual_original_stack_children": None,
+        "planned_original_Analyzer_invocations": 1, "actual_original_Analyzer_invocations": None,
+        "actual_binding": ACTUAL_BINDING, "restoration_binding": RESTORATION_BINDING,
+        "source_review_binding": SOURCE_REVIEW_BINDING,
+        "input_recipe": identity(saved[RECIPE]),
+        "original_input_roles": {
+            role: {key: value for key, value in item.items() if key != "path"}
+            | {"path": str(item["path"])} for role, item in sorted(by_role.items())},
+        "original_input_file_count": 126, "whole_original_inputs_and_outputs_reread": False,
+        "original_stack_report": None, "original_decoded_transcript": None,
+        "historical_readonly_objdump_processes": 1, "new_readonly_objdump_processes": 0,
+        "new_Inspector_invocations": 0, "compiler_invocations": 0, "linker_invocations": 0,
+        "HIA_model_invocations": 0, "subject_entries": 0, "provider_entries": 0,
+        "native_prelink_entries": 0, "guest_entries": 0, "runtime_activation": False,
+        "target_image_or_objects_executed": False,
+        "original_Analyzer_rules_or_instruction_allowlist_changed": False,
+        "original_helper_main_or_decode_called": False,
+        "original_report_path_or_stream_bytes_rewritten": False,
+        "boot_budget_bytes": 65536, "syscall_budget_bytes": 262144, "Analyzer_limit": 262144,
+        "actual_external_caller_or_interrupt_nesting_included": False,
+        "whole_runtime_stack_qualified": False, "full_linux_acceptance": "HOLD",
+        "remote_artifact_custody_complete": False,
+        "complete_original_archive_export_upload_and_independent_readback_required": True}
+    phase_raw, stack_raw, expected_artifacts = {}, None, None
+    group_files, input_receipt_raw = {}, None
+    try:
+        for name, raw in saved.items():
+            save(run / "inputs" / name, raw)
+        unused, initial_budget = inspect_physical_task(output, by_role)
+        report["initial_physical_budget"] = initial_budget
+        for label, items in input_groups.items():
+            group_files.update(archive_input_group(label, items, run))
+            inspect_physical_task(output, by_role)
+        need(len(group_files) == 10, "five complete original input packets and manifests")
+        input_receipt_raw = serialized({
+            "schema": "heptakernel.original98-stack-input-readback.v1",
+            "status": "COMPLETE_ORIGINAL_INPUT_READBACK_NO_ANALYZER_YET",
+            "input_recipe": identity(saved[RECIPE]),
+            "bound_stack_source": identity(bound),
+            "original_inspection_report": ACTUAL_BINDING["inspection_report"],
+            "original_inspection_directory": str(paths["inspection"]),
+            "original_absolute_command_path_gate_unchanged": True,
+            "original_input_file_count": 126, "complete_inputs": report["original_input_roles"],
+            "known_historical_input_roles": 122, "actual_pending_roles_now_frozen": 4,
+            "groups": {label: [item["role"] for item in items] for label, items in input_groups.items()},
+            "group_transports": group_files, "all_original_modes_preserved": True,
+            "Inspector_or_objdump_rerun": False, "new_Analyzer_invocations": 0})
+        save(run / "input-readback.json", input_receipt_raw)
+        report["original_input_readback"] = identity(input_receipt_raw)
+        unused, before_budget = inspect_physical_task(output, by_role)
+        report["before_child_physical_budget"] = before_budget
+        final_source_readback(saved, run)
+        reread_original_inputs(by_role)
+        phase_raw.update(run_phase("stack", run, {"bound-stack-driver": bound}, report, paths))
+        stack_raw, stack_files, checked = verify_stack_output(run, by_role, by_path, paths, recipe)
+        report.update(checked)
+        need(set(report["phases"]) == {"stack"}
+             and report["phases"]["stack"]["spawn_attempts"] == 1
+             and report["phases"]["stack"]["process_starts"] == 1
+             and report["phases"]["stack"]["command"]["exit_code"] == 0,
+             "one exact original stack child, no retry or additional project process")
+        expected_artifacts = {
+            "inputs/" + name: {**identity(raw), "mode": 0o600} for name, raw in saved.items()}
+        expected_artifacts.update(group_files)
+        expected_artifacts["input-readback.json"] = {**identity(input_receipt_raw), "mode": 0o600}
+        expected_artifacts.update({"stack/" + name: row for name, row in stack_files.items()})
+        expected_artifacts.update({
+            "invocations/" + name: {**identity(raw), "mode": 0o600} for name, raw in phase_raw.items()})
+        need(len(expected_artifacts) == len(saved) + 17
+             and len(expected_artifacts) + 1 <= MAX_ARCHIVE_FILES
+             and inventory(run) == expected_artifacts,
+             "complete bounded original inputs/outputs/streams and parent packet inventory")
+        final_source_readback(saved, run)
+        reread_original_inputs(by_role)
+        unused, before_receipt_budget = inspect_physical_task(output, by_role)
+        report.update(status="PASS", before_receipt_physical_budget=before_receipt_budget,
+                      artifacts_excluding_ci_report=expected_artifacts,
+                      complete_original_decoded_transcript_preserved=True,
+                      complete_original_objdump_stdout_preserved=True,
+                      original_stack_regular_files=2, original_input_group_count=5,
+                      original_input_member_count=126,
+                      original_synchronous_component_only_scope_preserved=True)
+    except BaseException as error:
+        cleanup = remove_created(receipt, error, "remove unverified stack parent PASS before secondary I/O")
+        report.update(status="FAIL",
+                      error={"type": type(error).__name__, "message": str(error),
+                             "notes": list(getattr(error, "__notes__", ()))},
+                      report_cleanup_error=cleanup)
+        phase = report["phases"].get("stack")
+        if phase is not None:
+            report["actual_original_stack_children"] = phase["process_starts"]
+        report["retained_original_receipts"] = {}
+        path = run / "stack/report.json"
+        try:
+            if path.exists():
+                report["retained_original_receipts"]["original_stack_report"] = identity(read(path))
+        except BaseException as secondary:
+            report["retained_original_receipts"]["read_error"] = {
+                "type": type(secondary).__name__, "message": str(secondary)}
+        try:
+            report["partial_artifact_inventory"] = inventory(run)
+        except BaseException as secondary:
+            report["partial_inventory_error"] = {"type": type(secondary).__name__,
+                                                "message": str(secondary)}
+    try:
+        baseline = inventory(run)
+        if report["status"] == "PASS":
+            need(expected_artifacts is not None and baseline == expected_artifacts,
+                 "same verified raw baseline before parent receipt")
+        receipt_raw = serialized(report)
+        save(receipt, receipt_raw)
+        complete = {**baseline, "report.json": {**identity(receipt_raw), "mode": 0o600}}
+        need(inventory(run) == complete, "all complete original parent packet files and modes")
+        if report["status"] == "PASS":
+            need(len(complete) == len(saved) + 18, "exact successful outer packet file count")
+        inspect_physical_task(output, by_role)
+        packed, manifest, manifest_raw = archive(run, output)
+        need(manifest["members"] == complete and inventory(run) == complete,
+             "all original parent and nested group members preserve verified whole bytes")
+        expected_physical = {"run/" + name: row for name, row in complete.items()}
+        expected_physical["evidence.tar.gz"] = {**identity(packed), "mode": 0o600}
+        expected_physical["archive-manifest.json"] = {**identity(manifest_raw), "mode": 0o600}
+        physical, physical_budget = inspect_physical_task(output, by_role)
+        need(physical == expected_physical, "no unrecorded physical task file or omitted payload")
+        named = [("evidence.tar.gz", packed), ("archive-manifest.json", manifest_raw),
+                 ("run/report.json", receipt_raw)]
+        path = run / "stack/report.json"
+        if path.exists():
+            retained = read(path)
+            need(identity(retained) == exact_id(complete["stack/report.json"]),
+                 "whole retained original stack receipt equals the packet baseline")
+            if stack_raw is not None:
+                need(retained == stack_raw, "same verified complete original stack receipt")
+            named.append(("run/stack/report.json", retained))
+        path = run / "input-readback.json"
+        if path.exists():
+            retained = read(path)
+            need(identity(retained) == exact_id(complete["input-readback.json"]),
+                 "same complete original input readback receipt")
+            if input_receipt_raw is not None:
+                need(retained == input_receipt_raw, "whole initial input receipt unchanged")
+            named.append(("run/input-readback.json", retained))
+        if report["status"] == "PASS":
+            need([name for name, raw in named] == [
+                "evidence.tar.gz", "archive-manifest.json", "run/report.json",
+                "run/stack/report.json", "run/input-readback.json"],
+                 "whole original data archive and four complete receipts")
+        planned = export_plan(named)
+        for name, raw, encoded in planned:
+            publish_original_bytes(name, raw, encoded)
+        need(read(output / "evidence.tar.gz") == packed
+             and read(output / "archive-manifest.json") == manifest_raw
+             and read(receipt) == receipt_raw and inventory(run) == complete,
+             "whole original exported bytes finally reread")
+        final_source_readback(saved, run)
+        reread_original_inputs(by_role)
+        physical, physical_budget = inspect_physical_task(output, by_role)
+        need(physical == expected_physical, "final full physical-byte closure")
+        print(json.dumps({
+            "status": report["status"], "report": identity(receipt_raw),
+            "archive": identity(packed), "archive_manifest": identity(manifest_raw),
+            "archive_regular_members": len(manifest["members"]),
+            "original_input_groups": 5, "original_input_members": 126,
+            "physical_task_files": len(physical) + 126,
+            "complete_physical_payload_budget": physical_budget,
+            "actual_original_stack_children": report["actual_original_stack_children"],
+            "actual_original_Analyzer_invocations": report["actual_original_Analyzer_invocations"],
+            "original_stack_report": report["original_stack_report"],
+            "new_objdump_processes": 0, "subject_entries": 0,
+            "boot_budget_bytes": 65536, "Analyzer_limit": 262144,
+            "complete_full_archive_exported": True,
+            "remote_artifact_custody_complete": False,
+            "artifact_upload_and_independent_readback_required": True,
+            "whole_runtime_stack_qualified": False}, sort_keys=True), flush=True)
+        return 0 if report["status"] == "PASS" else 1
+    except BaseException as error:
+        cleanup = remove_created(receipt, error, "remove unverified parent receipt after export failure")
+        failure = {
+            "schema": "heptakernel.original98-stack-ci-export-failure.v1", "status": "FAIL",
+            "error": {"type": type(error).__name__, "message": str(error),
+                      "notes": list(getattr(error, "__notes__", ()))},
+            "report_cleanup_error": cleanup, "phases": report["phases"],
+            "actual_original_stack_children": report["actual_original_stack_children"],
+            "actual_original_Analyzer_invocations": report["actual_original_Analyzer_invocations"],
+            "original_stack_report": report["original_stack_report"],
+            "original_child_report_and_streams_not_modified_or_removed": True,
+            "complete_original_input_and_decoded_bytes_not_truncated": True,
+            "archive_may_contain_a_pre_export_observation_receipt": True,
+            "full_available_artifact_required": True, "remote_artifact_custody_complete": False,
+            "original_log_base64_cap": MAX_LOG_BASE64_CHARS,
+            "original_global_payload_cap": MAX_ARCHIVE_BYTES,
+            "boot_budget_bytes": 65536, "Analyzer_limit": 262144,
+            "new_Inspector_invocations": 0, "new_objdump_processes": 0,
+            "compiler_invocations": 0, "linker_invocations": 0,
+            "HIA_model_invocations": 0, "subject_entries": 0,
+            "runtime_activation": False, "whole_runtime_stack_qualified": False}
+        try:
+            save(output / "export-failure.json", serialized(failure))
+        except BaseException as secondary:
+            try:
+                error.add_note("failure receipt: " + repr(secondary))
+            except BaseException:
+                pass
+        try:
+            print(json.dumps(failure, sort_keys=True), file=sys.stderr, flush=True)
+        except BaseException:
+            pass
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

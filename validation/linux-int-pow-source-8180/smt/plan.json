@@ -1,0 +1,231 @@
+{
+  "schema": "heptakernel.linux-int-pow-SMT-source-plan.v1",
+  "status": "SOURCE_ONLY_NOT_SOLVED",
+  "source": {
+    "path": "src/linux_int_pow.hepta.in",
+    "bytes": 1441,
+    "sha256": "f4e23df62d809f18c897080d4c9362be6e842bcc7ece387c1ae051ea7ebaf43f",
+    "git_blob": "a8eeb1594398c38d56df8b5bdb9f70d628c7002a"
+  },
+  "original_C": {
+    "bytes": 629,
+    "sha256": "10275c5f460e7d053a46b1847d5bf4dc9ee01d2dd74bbff8b2d3e01197b668f3",
+    "git_blob": "0cf426e69bdaae6d26058fb19e5ddf1c3ad3421c"
+  },
+  "SMT_source": {
+    "path": "validation/linux-int-pow-source-8180/smt/counterexamples.smt2",
+    "bytes": 6715,
+    "sha256": "a56cc37ab1a0c4d5d5626c524ebb458099af2100d094e83061b09c5c0c0e4d07",
+    "git_blob": "33bf7a7ac0e5d3038f0e8681dd6b0a585df6f9f0"
+  },
+  "proof": {
+    "path": "docs/linux-int-pow-proof.md",
+    "bytes": 10401,
+    "sha256": "b997e5d3ec4f050798648daef0fc7665bc4c76c0d21b9534254bdc5e26fad3de",
+    "git_blob": "41e0049caeddad465d82745b9a85361451404d27"
+  },
+  "language": "SMT-LIB2",
+  "logic": "QF_BV",
+  "query_count": 15,
+  "expected_unsat": 10,
+  "expected_sat": 5,
+  "expected_sequence": [
+    "unsat",
+    "unsat",
+    "unsat",
+    "unsat",
+    "unsat",
+    "unsat",
+    "unsat",
+    "unsat",
+    "unsat",
+    "unsat",
+    "sat",
+    "sat",
+    "sat",
+    "sat",
+    "sat"
+  ],
+  "queries": [
+    {
+      "ordinal": 1,
+      "id": "full_u32_parity_and_exact_wide_decomposition",
+      "expected_status": "unsat",
+      "actual_status": null,
+      "domain": "all2^32 exponents",
+      "reference": "33-bit exact e=2*(e>>1)+(e&1)"
+    },
+    {
+      "ordinal": 2,
+      "id": "strict_progress_for_every_positive_exponent",
+      "expected_status": "unsat",
+      "actual_status": null,
+      "domain": "all positive unsigned32 exponents"
+    },
+    {
+      "ordinal": 3,
+      "id": "thirty_two_logical_advances_reach_zero",
+      "expected_status": "unsat",
+      "actual_status": null,
+      "meaning": "finite symbolic shift chain over all exponent words, not an executed loop"
+    },
+    {
+      "ordinal": 4,
+      "id": "wrapping_product_equals_low_exact128_product",
+      "expected_status": "unsat",
+      "actual_status": null,
+      "domain": "all unsigned64 multiplicands",
+      "reference": "128-bit product cannot overflow for64x64 operands"
+    },
+    {
+      "ordinal": 5,
+      "id": "complete_HIA_and_C_one_round_word_state",
+      "expected_status": "unsat",
+      "actual_status": null,
+      "meaning": "translation/order check; the independent general exponentiation argument is the mathematical invariant"
+    },
+    {
+      "ordinal": 6,
+      "id": "all_base_words_at_exponent_one",
+      "expected_status": "unsat",
+      "actual_status": null,
+      "domain": "all unsigned64 bases at exponent1"
+    },
+    {
+      "ordinal": 7,
+      "id": "all_base_words_at_exponent_two",
+      "expected_status": "unsat",
+      "actual_status": null,
+      "domain": "all unsigned64 bases at exponent2",
+      "reference": "low64 bits of the exact128-bit square"
+    },
+    {
+      "ordinal": 8,
+      "id": "all_base_words_at_exponent_three",
+      "expected_status": "unsat",
+      "actual_status": null,
+      "domain": "all unsigned64 bases at exponent3",
+      "reference": "independently parenthesized exact192-bit cube then low64"
+    },
+    {
+      "ordinal": 9,
+      "id": "base_one_is_a_round_fixed_point",
+      "expected_status": "unsat",
+      "actual_status": null,
+      "domain": "all unsigned32 exponents; result and base both1"
+    },
+    {
+      "ordinal": 10,
+      "id": "minus_one_first_round_reduces_to_parity_and_base_one",
+      "expected_status": "unsat",
+      "actual_status": null,
+      "domain": "all positive unsigned32 exponents and base2^64-1"
+    },
+    {
+      "ordinal": 11,
+      "id": "negative_inverted_odd_guard",
+      "expected_status": "sat",
+      "actual_status": null,
+      "get_value": [
+        "fault_odd_base",
+        "fault_odd_actual",
+        "fault_odd_mutant"
+      ],
+      "fixed_values_unsigned": {
+        "fault_odd_base": "3",
+        "fault_odd_actual": "3",
+        "fault_odd_mutant": "1"
+      },
+      "fault": "invert the odd-exponent condition at B3,E1"
+    },
+    {
+      "ordinal": 12,
+      "id": "negative_double_instead_of_square",
+      "expected_status": "sat",
+      "actual_status": null,
+      "get_value": [
+        "fault_square_base",
+        "fault_square_actual",
+        "fault_square_mutant"
+      ],
+      "fixed_values_unsigned": {
+        "fault_square_base": "3",
+        "fault_square_actual": "9",
+        "fault_square_mutant": "6"
+      },
+      "fault": "replace the base square by doubling at B3,E2"
+    },
+    {
+      "ordinal": 13,
+      "id": "negative_truncate_base_to_u32",
+      "expected_status": "sat",
+      "actual_status": null,
+      "get_value": [
+        "fault_width_base",
+        "fault_width_actual",
+        "fault_width_mutant"
+      ],
+      "fixed_values_unsigned": {
+        "fault_width_base": "4294967296",
+        "fault_width_actual": "4294967296",
+        "fault_width_mutant": "0"
+      },
+      "fault": "narrow the64-bit base at exponent1"
+    },
+    {
+      "ordinal": 14,
+      "id": "negative_arithmetic_exponent_shift",
+      "expected_status": "sat",
+      "actual_status": null,
+      "get_value": [
+        "fault_shift_exponent",
+        "fault_shift_actual",
+        "fault_shift_mutant"
+      ],
+      "fixed_values_unsigned": {
+        "fault_shift_exponent": "2147483648",
+        "fault_shift_actual": "1073741824",
+        "fault_shift_mutant": "3221225472"
+      },
+      "fault": "use signed arithmetic shift for the full-u32 exponent"
+    },
+    {
+      "ordinal": 15,
+      "id": "negative_zero_result_initialization",
+      "expected_status": "sat",
+      "actual_status": null,
+      "get_value": [
+        "fault_zero_exponent",
+        "fault_zero_actual",
+        "fault_zero_mutant"
+      ],
+      "fixed_values_unsigned": {
+        "fault_zero_exponent": "0",
+        "fault_zero_actual": "1",
+        "fault_zero_mutant": "0"
+      },
+      "fault": "return0 instead of the empty product1 at exponent0, including0^0"
+    }
+  ],
+  "independence": {
+    "general_result": "proved by modular monoid induction in the separate proof",
+    "local_reference": "full-width exponent split/progress plus128/192-bit exact products, not another HIA parser or evaluator",
+    "original_C_round": "explicit translation/order obligation only",
+    "unconstrained_power_function_used": false,
+    "entire_loop_unrolled_for_all_exponents": false
+  },
+  "actual_solver": null,
+  "actual_binary_identity": null,
+  "actual_version": null,
+  "actual_stdout": null,
+  "actual_stderr": null,
+  "actual_exit": null,
+  "actual_query_results": null,
+  "future_acceptance": [
+    "freeze independent exact-source review and measured solver identity/version/limits",
+    "require all15 ordered responses and five fixed witness tables, with successful exit and preserved full raw streams",
+    "fail on unknown, timeout, parser error, nonzero exit, unexpected/missing response or incorrect witness",
+    "do not replace an expected label by PASS before observing the exact solver run"
+  ],
+  "no_query_or_candidate_executed": true
+}

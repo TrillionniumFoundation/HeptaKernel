@@ -1,0 +1,212 @@
+{
+  "schema": "heptakernel.linux-gcd-future-validation-plan.v1",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "fixed_source": {
+    "path": "src/linux_gcd.hepta.in",
+    "bytes": 3669,
+    "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
+    "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
+  },
+  "fixed_ABI": {
+    "path": "compatibility/linux-gcd-abi.json",
+    "bytes": 7262,
+    "sha256": "aa7b6788dfa9d8779182cd64b9357cc42bc806855a4fb926a1b4615d37eea850",
+    "git_blob": "4d47af0bb05cdb29cd30286d8bdd9d973395a061"
+  },
+  "proof": {
+    "path": "docs/linux-gcd-proof.md",
+    "bytes": 16330,
+    "sha256": "b7efc8413692e5912203d3a600fa8fad6f1b5e88136985f825bcea380f91932d",
+    "git_blob": "3b1eb32ee7537014a15ac82b046c0780009047b0"
+  },
+  "SMT": {
+    "path": "validation/linux-gcd-source-8180/gcd-local-obligations.smt2",
+    "bytes": 10621,
+    "sha256": "809dfedfd83c83f112dddbe056c5174488c5936754b6d5cae2c60d6ece1389ad",
+    "git_blob": "ad37a440c8d1a8d4040c66a547dbe96657b8df3f",
+    "logic": "QF_BV",
+    "queries": [
+      {
+        "name": "lowbit_reference",
+        "expected": "unsat"
+      },
+      {
+        "name": "initial_factor_properties",
+        "expected": "unsat"
+      },
+      {
+        "name": "logical_shift_is_unsigned_division",
+        "expected": "unsat"
+      },
+      {
+        "name": "normalization_progress",
+        "expected": "unsat"
+      },
+      {
+        "name": "normalization_common_factor",
+        "expected": "unsat"
+      },
+      {
+        "name": "sort_preserves_pair",
+        "expected": "unsat"
+      },
+      {
+        "name": "ordered_difference",
+        "expected": "unsat"
+      },
+      {
+        "name": "half_difference",
+        "expected": "unsat"
+      },
+      {
+        "name": "conditional_add_no_wrap",
+        "expected": "unsat"
+      },
+      {
+        "name": "adjusted_even_and_nonzero",
+        "expected": "unsat"
+      },
+      {
+        "name": "next_positive_factor_and_rank",
+        "expected": "unsat"
+      },
+      {
+        "name": "independent_wide_round_formula",
+        "expected": "unsat"
+      },
+      {
+        "name": "terminal_factor_divides",
+        "expected": "unsat"
+      },
+      {
+        "name": "zero_case_preserves_full_word",
+        "expected": "unsat"
+      },
+      {
+        "name": "negative_zero_return_and",
+        "expected": "sat"
+      },
+      {
+        "name": "negative_missing_lowbit_isolation",
+        "expected": "sat"
+      },
+      {
+        "name": "negative_omitted_conditional_add",
+        "expected": "sat"
+      },
+      {
+        "name": "negative_signed_order",
+        "expected": "sat"
+      },
+      {
+        "name": "negative_second_shift_by_two",
+        "expected": "sat"
+      }
+    ],
+    "expected_UNSAT": 14,
+    "expected_SAT": 5,
+    "expected_is_not_observed": true,
+    "acceptance": "Exactly the 19 named echo/status pairs in source order with the expected answers. No error, unknown, timeout, missing/reordered answer, unexpected extra status or nonzero exit. Preserve complete original input and all streams/status; no sampled shortcut.",
+    "scope": "Local word arithmetic, range, alignment, sort and progress counterexamples. Common-divisor preservation and whole-loop termination remain the explicit integer proof, not a claim of loop simulation or full-program solver execution.",
+    "negative_controls_change_HIA": false
+  },
+  "original_compiler": {
+    "calls": 2,
+    "source_unchanged": true,
+    "toolchain_files": 43,
+    "compiler_bytes": 810457,
+    "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "timeout_seconds_each": 120,
+    "new_bootstrap": false,
+    "new_backend": false,
+    "new_profile": false,
+    "new_allowlist": false,
+    "new_validator": false,
+    "execute_result": false,
+    "required_artifacts": [
+      "exact HIA and ABI inputs",
+      "full toolchain custody and lock references",
+      "both raw stdout objects",
+      "both raw stderr files",
+      "both original exit/time/argv receipts",
+      "complete ELF and all 352 metadata bytes",
+      "whole source/tool/output final reread"
+    ],
+    "future_observer_source": null,
+    "actual": null
+  },
+  "native_differential": {
+    "status": "PLAN_ONLY_NO_HARNESS_WRITTEN_OR_EXECUTED",
+    "ABI": "extern unsigned long gcd(unsigned long, unsigned long) under x86-64 SysV LP64",
+    "required_compile_time_assertions": [
+      "sizeof(unsigned long)==8",
+      "CHAR_BIT==8",
+      "sizeof(uint64_t)==8",
+      "ULONG_MAX==UINT64_MAX"
+    ],
+    "primary_oracle": "Independent remainder-based Euclidean loop: while b!=0, replace (a,b) by (b,a%b); return a. This is not the HIA binary algorithm and preserves gcd(0,0)=0.",
+    "original_C_comparisons": [
+      {
+        "branch": "even/odd fallback",
+        "source": "exact pinned original complete gcd body with CONFIG_CPU_NO_EFFICIENT_FFS selecting the original fallback; any standalone preprocessor shims must be separately reviewed and byte-recorded"
+      },
+      {
+        "branch": "efficient ffs",
+        "source": "exact pinned original binary_gcd plus public zero gate under a separately explicit always-enabled static-key test shim; __ffs only on nonzero values; preserve original shift/add/subtract expressions"
+      }
+    ],
+    "fixture_families": [
+      "Every ordered pair from a small named set containing0,1,2,3,MAX,MAX-1,2^63,2^63-1,2^63+1 and alternating patterns.",
+      "For each k=0..63, powers of two and adjacent words paired with zero, one, themselves, MAX and their swaps, with wider author arithmetic for constructing boundaries.",
+      "Common-factor normalization depth: r*odd pairs and r*odd*2^j only when exact wide multiplication is within u64; include r=2^63.",
+      "Both branches of the conditional addition, including(5,3),(7,3),(9,3), equal cases and safely scaled/swapped variants.",
+      "High-bit unsigned sorting cases including(2^63+1,3),MAX againstMAX-2, and their swaps.",
+      "Deterministic additional pairs from a separately frozen bounded recipe; every generated input remains recorded, not merely a seed."
+    ],
+    "fixture_generation_executed": false,
+    "fixture_recipe_frozen": false,
+    "planned_case_ceiling": 3000,
+    "actual_case_count": null,
+    "finite_acceptance": "Every retained case must match the independent Euclidean oracle and each selected exact C numeric branch; retain original input/result rows, complete stdout/stderr/exit/argv and exact object/tool identities. A finite PASS may only be reported as observed native ABI/differential conformance.",
+    "not_claimed": [
+      "exhaustive native execution",
+      "correctness of the original compiler",
+      "actual live Linux static-key dispatch",
+      "ILP32 or other C data models",
+      "kernel module/boot integration",
+      "a replacement of existing tests or validators"
+    ]
+  },
+  "future_measured_tools": {
+    "solvers": null,
+    "C_compilers": null,
+    "linker": null,
+    "versions": null,
+    "executables": null,
+    "dependencies": null,
+    "flags": null,
+    "container": null,
+    "actual_execution": null
+  },
+  "gates": {
+    "independent_source_review": null,
+    "root_source_review": null,
+    "actual_solver": null,
+    "actual_original_compiler": null,
+    "actual_native_harness": null,
+    "unqualified_outputs_must_not_be_promoted": true
+  },
+  "current_execution": {
+    "Python_AST": 0,
+    "HIA_parser": 0,
+    "HIA_validator": 0,
+    "HIA_model": 0,
+    "fixture_enumeration": 0,
+    "solver": 0,
+    "compiler": 0,
+    "linker": 0,
+    "native": 0,
+    "CI": 0,
+    "refs": 0
+  }
+}

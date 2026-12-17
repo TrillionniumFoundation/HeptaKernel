@@ -1,0 +1,280 @@
+{
+  "schema": "heptakernel.linux-gcd-abi.v1",
+  "status": "SOURCE_ABI_SPECIFICATION_NOT_COMPILED",
+  "source": {
+    "path": "src/linux_gcd.hepta.in",
+    "bytes": 3669,
+    "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
+    "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
+  },
+  "original_C": {
+    "path": "validation/linux-gcd-source-8180/inputs/linux/lib/math/gcd.c",
+    "bytes": 1572,
+    "sha256": "5e2ccd0128e6bf31d76c9c7c3bcba61392aa22688a22badf8b5cd2d8dcea8f79",
+    "git_blob": "62efca6787aef244b769b82a28b36aa304db2104",
+    "provenance": {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "lib/math/gcd.c"
+    },
+    "role": "complete original public fallback and efficient-ffs implementation"
+  },
+  "original_declaration": {
+    "path": "validation/linux-gcd-source-8180/inputs/linux/include/linux/gcd.h",
+    "bytes": 268,
+    "sha256": "ad6c13ab7fe1a1b7775903806108eec835ae6a49838b58574645058e7e026e93",
+    "git_blob": "616e81a7f7e31d94dd809419b718b0eea1902cb7",
+    "provenance": {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/linux/gcd.h"
+    },
+    "role": "complete original unsigned-long declaration and static-key declaration"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "architecture": "x86_64",
+  "C_data_model": "LP64",
+  "unsigned_long_bits": 64,
+  "endianness": "little",
+  "exports": [
+    {
+      "name": "gcd",
+      "C_prototype": "unsigned long gcd(unsigned long a, unsigned long b);",
+      "parameters": [
+        {
+          "name": "left",
+          "type": "u64",
+          "type_code": 1,
+          "bits": 64
+        },
+        {
+          "name": "right",
+          "type": "u64",
+          "type_code": 1,
+          "bits": 64
+        }
+      ],
+      "result": {
+        "type": "u64",
+        "type_code": 1,
+        "bits": 64
+      },
+      "machine_argument_words": 2,
+      "result_words": 1,
+      "effects": [
+        "trap"
+      ],
+      "effect_mask": 8,
+      "contract": 1,
+      "kind": 2,
+      "symbol_index": 2,
+      "metadata_calls": 0
+    }
+  ],
+  "imports": [],
+  "source_shape": {
+    "functions": 1,
+    "blocks": 15,
+    "typed_instructions": 31,
+    "u64_instructions": 22,
+    "bool_instructions": 9,
+    "terminators": 15,
+    "branches": 9,
+    "jumps": 5,
+    "returns": 1,
+    "statement_lines": 46,
+    "source_calls": 0,
+    "memory_operations": 0,
+    "borrows": 0,
+    "recursion": false,
+    "maximum_block_parameter_words": 3
+  },
+  "semantics": {
+    "domain": "every pair of unsigned64 words",
+    "result": "mathematical gcd(left,right), with gcd(0,0)=0",
+    "zero_inputs": "return bitwise OR, preserving all bits of the other operand",
+    "algorithm": "exact numeric fallback from the original gcd public body; direct block mapping of original normalization/swap/subtract/shift/conditional-add/shift",
+    "original_efficient_ffs_path": "numerically equivalent by proof only; no static-key read or __ffs instruction is introduced",
+    "numeric_refusal": false,
+    "all_legal_inputs_terminate_without_trap": "source mathematical proof; not an execution observation"
+  },
+  "operations": [
+    "bit.or",
+    "const",
+    "compare.eq",
+    "int.sub.wrap",
+    "bit.and",
+    "int.shr.checked",
+    "compare.lt",
+    "int.add.wrap"
+  ],
+  "checked_shift_counts": [
+    1
+  ],
+  "metadata": {
+    "magic": "HIALVW01",
+    "version": 1,
+    "header_bytes": 32,
+    "record_count": 1,
+    "record_bytes": 320,
+    "bytes": 352,
+    "header_layout": [
+      [
+        "magic",
+        0,
+        8
+      ],
+      [
+        "version",
+        8,
+        8
+      ],
+      [
+        "record_count",
+        16,
+        8
+      ],
+      [
+        "record_bytes",
+        24,
+        8
+      ]
+    ],
+    "record_layout": [
+      [
+        "kind",
+        0,
+        8
+      ],
+      [
+        "name_length",
+        8,
+        8
+      ],
+      [
+        "arity",
+        16,
+        8
+      ],
+      [
+        "result_type",
+        24,
+        8
+      ],
+      [
+        "effect_mask",
+        32,
+        8
+      ],
+      [
+        "sixteen_param_type_slots",
+        40,
+        128
+      ],
+      [
+        "name_ascii_zero_padded",
+        168,
+        128
+      ],
+      [
+        "symbol_index",
+        296,
+        8
+      ],
+      [
+        "calls",
+        304,
+        8
+      ],
+      [
+        "contract",
+        312,
+        8
+      ]
+    ],
+    "expected_raw_bytes": {
+      "bytes": 352,
+      "sha256": "6762ef2ac6c3366e7ea604648b43f030be751780987e00cd71a4d4398d660e5f",
+      "git_blob": "c53e2ea708697209ec5bf09a8cbaf7cfca1f815a"
+    },
+    "expected_hex_file": {
+      "path": "validation/linux-gcd-source-8180/expected-metadata.hex",
+      "bytes": 705,
+      "sha256": "0e1174fcdbd30e989c67f9adc5c08338031dcdf22ad2aea007decf69e540e8ea",
+      "git_blob": "8c870e4932f69ad43fab4e1e3c2ab0d9f0bc862d"
+    },
+    "prediction_only": true,
+    "actual": null
+  },
+  "ELF_expectations": {
+    "class": "ELF64",
+    "data": "LSB",
+    "type": "ET_REL",
+    "machine": "EM_X86_64",
+    "global_function_symbols": [
+      "gcd"
+    ],
+    "undefined_symbols": [],
+    "symbol_table_entries": 3,
+    "sections": [
+      "",
+      ".text",
+      ".symtab",
+      ".strtab",
+      ".shstrtab",
+      ".note.GNU-stack",
+      ".rela.text",
+      ".hia.abi"
+    ],
+    "external_relocations": 0,
+    "source_calls": 0,
+    "wrapper_internal_calls": 1,
+    "text_size": null,
+    "object_size": null,
+    "object_identity": null
+  },
+  "original_toolchain": {
+    "lock": {
+      "path": "validation/linux-gcd-source-8180/inputs/original/hia-link-views-toolchain-lock.json",
+      "bytes": 2823,
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+      "provenance": {
+        "repository": "TrillionniumFoundation/HeptaKernel",
+        "blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+        "kind": "retained fixed original compiler input; no regeneration"
+      },
+      "role": "unchanged original43-file toolchain lock"
+    },
+    "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "compiler_bytes": 810457,
+    "restored_toolchain_files": 43,
+    "future_original_compiler_calls": 2,
+    "original_timeout_seconds_per_call": 120,
+    "modified": false,
+    "executed": false
+  },
+  "qualification_boundaries": {
+    "source_complete": true,
+    "mathematical_proof_only": true,
+    "SMT_executed": false,
+    "original_HIA_parser_or_validator_executed": false,
+    "source_model_executed": false,
+    "original_compiler_executed": false,
+    "native_ABI_executed": false,
+    "actual_machine_stack_qualified": false,
+    "ILP32_qualified": false,
+    "live_kernel_replacement_qualified": false,
+    "static_key_or_CPU_dispatch_reproduced": false,
+    "existing_graph_effect_allowlist_changed": false,
+    "original_compiler_or_locks_changed": false
+  },
+  "actual": {
+    "independent_source_review": null,
+    "SMT": null,
+    "source_model": null,
+    "original_compilation": null,
+    "native_differential": null,
+    "kernel_runtime": null
+  }
+}

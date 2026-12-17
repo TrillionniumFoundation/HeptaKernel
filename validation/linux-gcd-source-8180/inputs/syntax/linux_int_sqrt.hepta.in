@@ -1,0 +1,58 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(int_sqrt)
+fn int_sqrt(word:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64)
+  small_limit:u64 = const() {"value":1}
+  small_input:bool = compare.le(word,small_limit)
+  branch small_input return_small(word) initialize(word)
+block return_small(small_word:u64)
+  ret(small_word)
+block initialize(initial_word:u64)
+  shift1:u64 = const() {"value":1}
+  shift2:u64 = const() {"value":2}
+  shift4:u64 = const() {"value":4}
+  shift8:u64 = const() {"value":8}
+  shift16:u64 = const() {"value":16}
+  shift32:u64 = const() {"value":32}
+  shifted1:u64 = int.shr.checked(initial_word,shift1)
+  spread1:u64 = bit.or(initial_word,shifted1)
+  shifted2:u64 = int.shr.checked(spread1,shift2)
+  spread2:u64 = bit.or(spread1,shifted2)
+  shifted4:u64 = int.shr.checked(spread2,shift4)
+  spread4:u64 = bit.or(spread2,shifted4)
+  shifted8:u64 = int.shr.checked(spread4,shift8)
+  spread8:u64 = bit.or(spread4,shifted8)
+  shifted16:u64 = int.shr.checked(spread8,shift16)
+  spread16:u64 = bit.or(spread8,shifted16)
+  shifted32:u64 = int.shr.checked(spread16,shift32)
+  spread32:u64 = bit.or(spread16,shifted32)
+  spread_half:u64 = int.shr.checked(spread32,shift1)
+  highest_bit:u64 = int.sub.wrap(spread32,spread_half)
+  even_positions:u64 = const() {"value":6148914691236517205}
+  highest_even:u64 = bit.and(highest_bit,even_positions)
+  highest_half:u64 = int.shr.checked(highest_bit,shift1)
+  preceding_even:u64 = bit.and(highest_half,even_positions)
+  initial_mask:u64 = bit.or(highest_even,preceding_even)
+  initial_result:u64 = const() {"value":0}
+  jump iteration(initial_word,initial_mask,initial_result)
+block iteration(remainder:u64,mask:u64,partial:u64)
+  finished_mask:u64 = const() {"value":0}
+  finished:bool = compare.eq(mask,finished_mask)
+  branch finished result(partial) trial(remainder,mask,partial)
+block trial(trial_remainder:u64,trial_mask:u64,trial_partial:u64)
+  trial_value:u64 = int.add.wrap(trial_partial,trial_mask)
+  trial_shift:u64 = const() {"value":1}
+  half_partial:u64 = int.shr.checked(trial_partial,trial_shift)
+  accepted:bool = compare.ge(trial_remainder,trial_value)
+  branch accepted accept_bit(trial_remainder,trial_mask,half_partial,trial_value) advance(trial_remainder,trial_mask,half_partial)
+block accept_bit(accepted_remainder:u64,accepted_mask:u64,accepted_partial:u64,accepted_trial:u64)
+  next_remainder:u64 = int.sub.wrap(accepted_remainder,accepted_trial)
+  next_partial:u64 = int.add.wrap(accepted_partial,accepted_mask)
+  jump advance(next_remainder,accepted_mask,next_partial)
+block advance(advanced_remainder:u64,advanced_mask:u64,advanced_partial:u64)
+  mask_shift:u64 = const() {"value":2}
+  next_mask:u64 = int.shr.checked(advanced_mask,mask_shift)
+  jump iteration(advanced_remainder,next_mask,advanced_partial)
+block result(result_word:u64)
+  ret(result_word)
+end

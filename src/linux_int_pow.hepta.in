@@ -1,0 +1,27 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(int_pow)
+fn int_pow(base:u64,exponent:u32) -> (u64) effects(trap) entry(start)
+block start(base:u64,exponent:u32)
+  initial_result:u64 = const() {"value":1}
+  jump iteration(base,exponent,initial_result)
+block iteration(current_base:u64,current_exponent:u32,current_result:u64)
+  zero_exponent:u32 = const() {"value":0}
+  finished:bool = compare.eq(current_exponent,zero_exponent)
+  branch finished result(current_result) parity(current_base,current_exponent,current_result)
+block parity(trial_base:u64,trial_exponent:u32,trial_result:u64)
+  low_bit_mask:u32 = const() {"value":1}
+  low_bit:u32 = bit.and(trial_exponent,low_bit_mask)
+  zero_bit:u32 = const() {"value":0}
+  odd:bool = compare.ne(low_bit,zero_bit)
+  branch odd multiply(trial_base,trial_exponent,trial_result) advance(trial_base,trial_exponent,trial_result)
+block multiply(product_base:u64,product_exponent:u32,product_result:u64)
+  next_result:u64 = int.mul.wrap(product_result,product_base)
+  jump advance(product_base,product_exponent,next_result)
+block advance(advanced_base:u64,advanced_exponent:u32,advanced_result:u64)
+  exponent_shift:u32 = const() {"value":1}
+  next_exponent:u32 = int.shr.checked(advanced_exponent,exponent_shift)
+  next_base:u64 = int.mul.wrap(advanced_base,advanced_base)
+  jump iteration(next_base,next_exponent,advanced_result)
+block result(result_word:u64)
+  ret(result_word)
+end
