@@ -271,6 +271,8 @@ archive has 95 deduplicated regular members and three base64 parts. The
 original borrow/effects contract remains unchanged. No object entry, linker,
 source-model replay, provider, library or guest was executed by this batch.
 
+The [frozen accounting graph adapter](disk-init-vm-account-analysis.md) now binds both actual accounting objects and all 96 retained inputs. Its source and the [five-root stack drafts](disk-init-vm-account-component-stack-draft.md) are reviewed; the fresh physical input check, original static link and five-root stack execution remain pending. The previous 96-object image is still the latest actual qualified static graph.
+
 ## Semantics to preserve
 
 The ELF file-backed and memory-backed endpoints differ. Its record is not an accepted process image or current break. The brk state's `resource_byte_limit` is an absolute virtual-address ceiling, distinct from Linux `RLIMIT_DATA`. Soft/hard resource limits are bytes; `locked_vm` is pages.
