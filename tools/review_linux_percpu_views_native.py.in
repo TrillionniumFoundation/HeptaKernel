@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""SOURCE_ONLY fixtures and independent saved-data oracle for existing objects.
+
+This module never imports HIA source, a HIA parser/model, compiler, native
+library or target executable. The future fixed collector uses build_fixture()
+before one C harness process, then verifies every original stdout row here.
+All numerical expectations use Python integers and the declared wire widths.
+The C harness does not contain these numerical expected-result formulas.
+"""
+import hashlib
+import json
+import struct
+
+MASK = (1 << 64) - 1
+SIGN = 1 << 63
+LOW = (1 << 32) - 1
+MAX_RECORDS = 20000
+MAX_FIXTURE = 8 * 1024 * 1024
+MAX_NATIVE_STDOUT = 64 * 1024 * 1024
+OPERATIONS = (
+    "native_linux_percpu_counter_read_snapshot",
+    "native_linux_percpu_counter_read_positive_smp_snapshot",
+    "native_linux_percpu_counter_sum_smp_snapshot",
+    "native_linux_percpu_counter_sum_positive_smp_snapshot",
+    "native_linux_percpu_counter_compare_plan_snapshot",
+    "native_linux_percpu_counter_compare_exact_snapshot",
+    "native_linux_percpu_counter_add_batch_plan_snapshot",
+    "native_linux_percpu_counter_add_batch_retry_snapshot",
+)
+BOUND64 = (0, 1, 2, 31, 32, 33, LOW, 1 << 32, SIGN - 1, SIGN,
+           SIGN + 1, MASK - 1, MASK, 0xdeadbeefcafebabe)
+THRESHOLD_PAIRS = ((0, 1), (1, 1), (32, 1), (31, 7),
+                   (LOW, LOW), (1 << 31, 2), (65536, 65536), (LOW, 2))
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+
+def serialized(value):
+    return (json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode("ascii")
+
+
+def exact_json(raw):
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            need(key not in value, "duplicate original JSON key")
+            value[key] = item
+        return value
+    def constant(value):
+        raise ValueError("nonfinite JSON token: " + value)
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=constant)
+
+
+def words(values):
+    need(all(type(value) is int and 0 <= value <= MASK for value in values), "wire u64 values")
+    return b"".join(value.to_bytes(8, "little") for value in values)
+
+
+def unpack(raw):
+    need(len(raw) % 8 == 0, "whole little-endian wire words")
+    return [int.from_bytes(raw[index:index + 8], "little") for index in range(0, len(raw), 8)]
+
+
+def signed(value, width):
+    value &= (1 << width) - 1
+    return value - (1 << width) if value >= 1 << (width - 1) else value
+
+
+def compare(left, right):
+    return ((left > right) - (left < right)) & MASK
+
+
+def expected(operation, input_raw, output_bytes):
+    """Independent integer oracle; no opcode, instruction or HIA dispatcher."""
+    need(type(operation) is int and 0 <= operation < 8, "fixed numerical interface")
+    exact_shapes = {0: (8, 8), 1: (8, 8), 4: (32, 16), 5: (16, 8),
+                    6: (24, 40), 7: (32, 40)}
+    valid = (len(input_raw) >= 8 and len(input_raw) % 8 == 0 and output_bytes == 8
+             if operation in (2, 3) else (len(input_raw), output_bytes) == exact_shapes[operation])
+    if not valid:
+        return 1, b"\xa5" * output_bytes
+    value = unpack(input_raw)
+    if operation == 0:
+        result = [value[0]]
+    elif operation == 1:
+        result = [max(signed(value[0], 64), 0)]
+    elif operation in (2, 3):
+        total = (value[0] + sum(signed(item, 32) for item in value[1:])) & MASK
+        result = [max(signed(total, 64), 0) if operation == 3 else total]
+    elif operation == 4:
+        count, rhs, batch, cpus = value
+        threshold = ((batch & LOW) * (cpus & LOW)) & LOW
+        difference = signed((count - rhs) & MASK, 64)
+        magnitude = signed(abs(difference) & MASK, 64)
+        if magnitude > threshold:
+            result = [0, compare(signed(count, 64), signed(rhs, 64))]
+        else:
+            result = [1, 0]
+    elif operation == 5:
+        result = [compare(signed(value[0], 64), signed(value[1], 64))]
+    else:
+        cursor = value[0]
+        if operation == 7:
+            cursor = (cursor & (MASK ^ LOW)) | (value[3] & LOW)
+        total = (signed(cursor, 64) + signed(value[1], 64)) & MASK
+        magnitude = signed(abs(signed(total, 64)) & MASK, 64)
+        route = int(magnitude >= signed(value[2], 32))
+        result = [route, cursor, total, cursor & LOW, total & LOW]
+    return 0, words(result)
+
+
+def random_words(count, seed):
+    state = seed & MASK
+    result = []
+    for _ in range(count):
+        state ^= (state << 13) & MASK
+        state ^= state >> 7
+        state ^= (state << 17) & MASK
+        state &= MASK
+        result.append(state)
+    return result
+
+
+def fixtures():
+    """Fixed finite recipe. This only creates ordinary bytes for the C harness."""
+    result = []
+    def add(kind, operation, data, output_bytes, tag, auxiliary=b"", control=0):
+        need(len(data) <= 1032 and len(auxiliary) <= 1032 and output_bytes <= 64,
+             "fixture payload bounds")
+        for placement in range(3):
+            result.append({"record": len(result) + 1, "kind": kind, "operation": operation,
+                           "placement": placement, "input": data, "output_bytes": output_bytes,
+                           "auxiliary": auxiliary, "control": control, "tag": tag})
+    def direct(operation, values, output_bytes, tag):
+        add(0, operation, words(values), output_bytes, tag)
+    for value in BOUND64 + tuple(random_words(64, 0x8180d1087e74c93b)):
+        for operation in (0, 1):
+            direct(operation, [value], 8, "read-full64-and-positive")
+    local_patterns = [[], [0], [1], [MASK], [1 << 31], [(1 << 31) - 1],
+                      [(1 << 31) - 1, 1], [1 << 31, MASK],
+                      [0xdeadbeef00000001], [0x12345678ffffffff], [1, MASK],
+                      [(1 << 31) - 1, (1 << 31) - 1, 1 << 31, 1 << 31]]
+    for n in (7, 31, 64):
+        local_patterns.append(random_words(n, 0xa11ce81800000000 + n))
+    for global_bits in BOUND64 + tuple(random_words(8, 0x53554d8180)):
+        for locals_bits in local_patterns:
+            for operation in (2, 3):
+                direct(operation, [global_bits, *locals_bits], 8, "sum-captured-local-low32")
+    for index, global_bits in enumerate(random_words(32, 0x53554d52414e44)):
+        locals_bits = random_words(index * 2, global_bits ^ 0x50534954495645)
+        for operation in (2, 3):
+            direct(operation, [global_bits, *locals_bits], 8, "sum-random-length")
+    for count in BOUND64:
+        for rhs in BOUND64:
+            direct(5, [count, rhs], 8, "exact-full-signed-order")
+            for batch, cpus in THRESHOLD_PAIRS:
+                direct(4, [count, rhs, batch | 0xa5a5a5a500000000,
+                           cpus | 0x5a5a5a5a00000000], 16, "plan-u32-product-and-full-order")
+    for threshold in (0, 1, 2, 31, (1 << 31) - 1, 1 << 31, LOW):
+        for rhs in (0, SIGN - 1, SIGN):
+            for delta in (threshold - 1, threshold, threshold + 1,
+                          -threshold, -threshold - 1):
+                direct(4, [(rhs + delta) & MASK, rhs, threshold, 1], 16,
+                       "plan-strict-threshold-neighbours")
+    for cursor in BOUND64:
+        for amount in BOUND64:
+            for batch in (0, 1, 32, (1 << 31) - 1, 1 << 31, LOW):
+                direct(6, [cursor, amount, batch | 0x13579bdf00000000], 40,
+                       "add-plan-wrapped-sum-and-signed-batch")
+    old_cursors = (0, 1, LOW, 1 << 32, MASK, MASK ^ LOW, SIGN, 0xdeadbeef80000000)
+    observations = (0, 1, (1 << 31) - 1, 1 << 31, LOW,
+                    0x1234567800000000, 0xabcdef0180000000, MASK)
+    for cursor in old_cursors:
+        for observed in observations:
+            for amount in (0, 1, MASK, SIGN):
+                for batch in (1, 32, LOW):
+                    direct(7, [cursor, amount, batch, observed], 40,
+                           "add-retry-replace-low32-preserve-high32")
+    # Distinct shape errors use backed/disjoint views. They are never passed
+    # through a false alias/permission declaration to manufacture target entry.
+    normal_inputs = ([1], [MASK], [0, 1, MASK], [MASK, 1],
+                     [1, 0, 1, 1], [MASK, 0], [1, 1, 32], [MASK, 1, 32, 0])
+    normal_outputs = (8, 8, 8, 8, 16, 8, 40, 40)
+    for operation, (values, output_bytes) in enumerate(zip(normal_inputs, normal_outputs)):
+        data = words(values)
+        bad_inputs = (b"", b"\x91", data[:-1], data + b"\x91")
+        for value in bad_inputs:
+            add(0, operation, value, output_bytes, "shape-invalid-input")
+        for value in (0, 1, output_bytes - 1, output_bytes + 1):
+            add(0, operation, data, value, "shape-invalid-output")
+        for control in range(1, 8):
+            add(2, operation, data, output_bytes, "borrow-rejected-before-entry", control=control)
+    combinations = [
+        (0, 0, 32, 1, []), (0, MASK, 32, 1, [MASK]),
+        (0, 1, 32, 1, [1]), (0, 0, 0, 1, [MASK]),
+        (32, 0, 32, 1, [1]), (33, 0, 32, 1, [MASK]),
+        (MASK, 0, 1, 1, [1]), (MASK - 1, 0, 1, 1, [1]),
+        (SIGN, 0, 1, 1, [1]), (SIGN - 1, MASK, 1, 1, [MASK]),
+        (SIGN - 1, SIGN, 0, 1, []), (SIGN, SIGN - 1, 0, 1, []),
+        (1, 0, 65536, 65536, [MASK]), (1, 0, LOW, LOW, [MASK]),
+        (0, MASK, 1 << 31, 2, [MASK]), (MASK, MASK, LOW, LOW, [1]),
+        (0, 0, 32, 4, [1 << 31, (1 << 31) - 1]),
+        (SIGN - 1, SIGN - 1, 32, 1, [1]),
+        (SIGN, SIGN, 32, 1, [MASK]),
+    ]
+    generated = random_words(96 * 5, 0x434f4d504f5345)
+    for index in range(96):
+        values = generated[index * 5:(index + 1) * 5]
+        global_bits, rhs, batch, cpus, seed = values
+        if index % 3 == 0:
+            rhs = global_bits
+        combinations.append((global_bits, rhs, batch, cpus,
+                             random_words(index % 17, seed)))
+    for global_bits, rhs, batch, cpus, local_bits in combinations:
+        add(1, 4, words([global_bits, rhs, batch, cpus]), 8,
+            "read-plan-conditional-raw-sum-exact", words([global_bits, *local_bits]))
+    need(0 < len(result) <= MAX_RECORDS, "complete bounded finite recipe")
+    need({row["operation"] for row in result if row["kind"] == 0} == set(range(8)),
+         "all eight original public wrappers have ordinary cases")
+    return result
+
+
+def build_fixture():
+    rows = fixtures()
+    binary = bytearray(b"PCNV001\0" + struct.pack("<II", 1, len(rows)))
+    inventory = []
+    for row in rows:
+        data, auxiliary = row["input"], row["auxiliary"]
+        binary.extend(struct.pack("<8I", row["record"], row["kind"], row["operation"],
+                                  row["placement"], len(data), row["output_bytes"],
+                                  len(auxiliary), row["control"]))
+        binary.extend(data)
+        binary.extend(auxiliary)
+        inventory.append({key: value for key, value in row.items() if key not in ("input", "auxiliary")}
+                         | {"input_hex": data.hex(), "auxiliary_hex": auxiliary.hex()})
+    binary = bytes(binary)
+    need(len(binary) <= MAX_FIXTURE, "whole fixture byte cap")
+    description = {"schema": "heptakernel.percpu-views-native-fixture-inventory.v1",
+        "status": "PLANNED_FINITE_BYTES_NOT_NATIVE_RESULTS", "binary": identity(binary),
+        "record_count": len(rows), "record_limit": MAX_RECORDS, "operations": list(OPERATIONS),
+        "placements": ["exact-page-start", "exact-page-end", "unaligned-offset1"],
+        "records": inventory, "original_HIA_compiler_calls": 0,
+        "live_CPU_lock_atomic_kernel_qualified": False}
+    return binary, serialized(description)
+
+
+def negative_oracle_controls():
+    """Finite data witnesses, not mutated-target executions or a proof claim."""
+    cases = []
+    _, raw = expected(2, words([0, MASK]), 8)
+    _, positive = expected(3, words([0, MASK]), 8)
+    need(raw != positive, "negative precise sum cannot be replaced by positive clamp")
+    cases.append({"name": "positive-sum-is-not-raw-precise", "correct": raw.hex(), "wrong": positive.hex()})
+    _, answer = expected(4, words([SIGN - 1, SIGN, 0, 1]), 16)
+    need(answer == words([0, 1]), "full signed rough order differs from wrapped delta sign")
+    cases.append({"name": "rough-full-order-not-subtraction-sign", "correct": answer.hex(), "wrong": words([0, MASK]).hex()})
+    _, answer = expected(4, words([1, 0, 65536, 65536]), 16)
+    need(answer == words([0, 1]), "u32 product wraps before zero extension")
+    cases.append({"name": "threshold-not-wide-product", "correct": answer.hex(), "wrong": words([1, 0]).hex()})
+    _, answer = expected(4, words([SIGN, 0, 1, 1]), 16)
+    need(answer == words([1, 0]), "wrapped absolute minimum requires precise route")
+    cases.append({"name": "MIN-not-unsigned-absolute", "correct": answer.hex(), "wrong": words([0, MASK]).hex()})
+    _, answer = expected(7, words([0x1234567880000000, 0, 32, MASK]), 40)
+    need(unpack(answer)[1] == 0x12345678ffffffff, "retry preserves cursor high32")
+    cases.append({"name": "retry-not-fresh-sign-extension", "correct": answer.hex(),
+                  "wrong_cursor_hex": words([MASK]).hex()})
+    return cases
+
+
+def verify_native_stdout(stdout, stderr, fixture_binary, fixture_inventory_raw):
+    need(type(stdout) is bytes and type(stderr) is bytes and stderr == b""
+         and 0 < len(stdout) <= MAX_NATIVE_STDOUT and stdout.endswith(b"\n"),
+         "whole bounded original native stdout and empty stderr")
+    rebuilt, inventory_raw = build_fixture()
+    need(fixture_binary == rebuilt and fixture_inventory_raw == inventory_raw,
+         "entire fixed original fixture and plan must be unchanged")
+    description = exact_json(inventory_raw)
+    lines = stdout.splitlines(keepends=True)
+    need(all(line.endswith(b"\n") and len(line) <= 8192 for line in lines),
+         "all complete bounded original JSONL rows")
+    position = 0
+    calls = 0
+    per_operation = [0] * 8
+    refusals = 0
+    compositions = 0
+    slow = 0
+    checked = []
+    shape_failures = 0
+    call_fields = {"kind", "record", "stage", "operation", "placement", "input_hex",
+                   "output_bytes", "output_hex", "status", "target_entries", "input_preserved",
+                   "output_outside_preserved", "mprotect_input_readonly", "guard_pages"}
+    def take():
+        nonlocal position
+        need(position < len(lines), "missing original native result row")
+        raw = lines[position]
+        position += 1
+        row = exact_json(raw)
+        need(type(row) is dict, "original result row is an object")
+        return row, raw
+    def call(record, stage, operation, data, output_bytes):
+        nonlocal calls, shape_failures
+        row, raw = take()
+        status, output = expected(operation, data, output_bytes)
+        wanted = {"kind": "call", "record": record["record"], "stage": stage,
+                  "operation": operation, "placement": record["placement"],
+                  "input_hex": data.hex(), "output_bytes": output_bytes, "output_hex": output.hex(),
+                  "status": status, "target_entries": 1, "input_preserved": True,
+                  "output_outside_preserved": True, "mprotect_input_readonly": True, "guard_pages": True}
+        need(set(row) == call_fields and row == wanted,
+             "whole native call row differs from independent integer/guard expectation at record "
+             + str(record["record"]) + " stage " + str(stage))
+        need(all(type(row[key]) is int for key in ("record", "stage", "operation", "placement",
+                                                  "output_bytes", "status", "target_entries"))
+             and all(row[key] is True for key in ("input_preserved", "output_outside_preserved",
+                                                  "mprotect_input_readonly", "guard_pages")),
+             "strict native counter and observation types")
+        calls += 1
+        per_operation[operation] += 1
+        shape_failures += status == 1
+        checked.append(serialized({"row": position, "original": identity(raw),
+            "record": record["record"], "stage": stage, "operation": operation,
+            "independent_status": status, "independent_output_hex": output.hex(),
+            "complete_original_row_equal": True}))
+        return output
+    for record in description["records"]:
+        data = bytes.fromhex(record["input_hex"])
+        auxiliary = bytes.fromhex(record["auxiliary_hex"])
+        if record["kind"] == 0:
+            call(record, 0, record["operation"], data, record["output_bytes"])
+        elif record["kind"] == 2:
+            row, raw = take()
+            control = record["control"]
+            reason = "alias" if control in (1, 2) else "output-permission" if control == 3 else \
+                     "input-permission" if control == 4 else "backing"
+            wanted = {"kind": "borrow-refusal", "record": record["record"],
+                "operation": record["operation"], "placement": record["placement"],
+                "control": control, "reason": reason, "target_entries": 0,
+                "input_preserved": True, "output_preserved": True}
+            need(row == wanted and set(row) == set(wanted)
+                 and all(type(row[key]) is int for key in ("record", "operation", "placement", "control", "target_entries"))
+                 and row["input_preserved"] is True and row["output_preserved"] is True,
+                 "invalid borrowing must be rejected by caller before all native target entries")
+            refusals += 1
+            checked.append(serialized({"row": position, "original": identity(raw),
+                "record": record["record"], "borrow_reason": reason,
+                "target_entries": 0, "complete_original_row_equal": True}))
+        else:
+            need(record["kind"] == 1 and len(data) == 32 and len(auxiliary) >= 8
+                 and auxiliary[:8] == data[:8], "complete captured composition source record")
+            rough = call(record, 0, 0, data[:8], 8)
+            plan = call(record, 1, 4, rough + data[8:], 16)
+            route, direct_result = unpack(plan)
+            need(route in (0, 1), "only two original planner routes")
+            precise = None
+            if route == 1:
+                precise = call(record, 2, 2, auxiliary, 8)
+                final = call(record, 3, 5, precise + data[8:16], 8)
+                slow += 1
+            else:
+                final = words([direct_result])
+            row, raw = take()
+            wanted = {"kind": "composition", "record": record["record"], "route": route,
+                "result_hex": final.hex(), "raw_sum_hex": precise.hex() if precise is not None else None,
+                "stages": 2 + 2 * route, "sum_entries": route, "exact_entries": route}
+            need(row == wanted and set(row) == set(wanted)
+                 and all(type(row[key]) is int for key in ("record", "route", "stages", "sum_entries", "exact_entries")),
+                 "whole conditional composition and no unrequested precise entries")
+            compositions += 1
+            checked.append(serialized({"row": position, "original": identity(raw),
+                "record": record["record"], "independent_route": route,
+                "independent_result_hex": final.hex(), "complete_original_row_equal": True}))
+    original_summary, summary_raw = take()
+    wanted = {"schema": "heptakernel.percpu-views-native-stream.v1", "status": "NATIVE_STREAM_COMPLETE",
+        "records": description["record_count"], "rows_before_summary": position - 1,
+        "target_entries": calls, "borrow_refusals": refusals, "compositions": compositions,
+        "slow_compositions": slow, "per_operation_entries": per_operation,
+        "data_model": "LP64", "byte_order": "little", "page_bytes": original_summary.get("page_bytes"),
+        "original_HIA_compiler_calls": 0, "live_CPU_lock_atomic_kernel_qualified": False}
+    need(position == len(lines) and original_summary == wanted and set(original_summary) == set(wanted),
+         "entire native summary and EOF must equal independently counted original rows")
+    need(type(original_summary["page_bytes"]) is int and 4096 <= original_summary["page_bytes"] <= 65536
+         and original_summary["page_bytes"] & (original_summary["page_bytes"] - 1) == 0
+         and original_summary["live_CPU_lock_atomic_kernel_qualified"] is False
+         and all(type(original_summary[key]) is int for key in
+                 ("records", "rows_before_summary", "target_entries", "borrow_refusals", "compositions",
+                  "slow_compositions", "original_HIA_compiler_calls"))
+         and all(type(value) is int for value in original_summary["per_operation_entries"]),
+         "strict original native summary types and fixed ABI")
+    need(all(value > 0 for value in per_operation) and 0 < slow < compositions
+         and refusals == 8 * 7 * 3 and shape_failures == 8 * 8 * 3,
+         "all exports, all borrow controls, shapes and both composition routes observed")
+    checked_raw = b"".join(checked)
+    report = {"schema": "heptakernel.percpu-views-native-independent-data-review.v1",
+        "status": "FINITE_ORIGINAL_OBJECT_NATIVE_COMPOSITION_PASS", "blocking_findings": [],
+        "original_stdout": identity(stdout), "original_stderr": identity(stderr),
+        "original_summary": identity(summary_raw), "original_summary_data": original_summary,
+        "fixed_fixture": identity(fixture_binary), "fixture_inventory": identity(fixture_inventory_raw),
+        "independently_checked_original_rows": len(checked), "checked_records": identity(checked_raw),
+        "original_native_entries": calls, "per_operation_entries": dict(zip(OPERATIONS, per_operation)),
+        "shape_failures_with_valid_backing": shape_failures, "caller_borrow_refusals_before_entry": refusals,
+        "compositions": compositions, "precise_slow_compositions": slow,
+        "fast_compositions_without_sum_or_exact_entries": compositions - slow,
+        "negative_oracle_controls": negative_oracle_controls(),
+        "complete_original_inputs_outputs_rows_and_EOF_checked": True,
+        "all_input_mapping_bytes_and_output_canaries_reported_unchanged": True,
+        "readonly_input_and_guard_page_mprotect_calls_reported_successful": True,
+        "raw_precise_sum_used_without_positive_clamp": True,
+        "oracle_executes_HIA_or_native_code": False,
+        "original_HIA_compiler_calls": 0,
+        "scope": "Finite actual Linux x86-64 LP64 C calls to exact original snapshot objects; all numerical expected results come from independent Python integers.",
+        "boundaries": {"not_an_all_domain_native_compiler_proof": True,
+            "no_exact_native_load_count_claim": True,
+            "borrow_rejections_are_caller_checks_not_public_HIA_wrapper_checks": True,
+            "fast_rough_correctness_for_a_live_counter_requires_original_error_bound": True,
+            "ordinary_snapshots_do_not_authenticate_live_CPU_CAS_lock_IRQ_or_kernel_state": True,
+            "ADD_S64_MIN_matches_declared_numeric_rule_only_original_C_target_obligation_unchanged": True,
+            "live_CPU_lock_atomic_kernel_qualified": False}}
+    return report, checked_raw

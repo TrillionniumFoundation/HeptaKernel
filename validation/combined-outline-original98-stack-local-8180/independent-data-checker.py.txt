@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Independent saved-data consistency review; never load an Analyzer or subject."""
+import collections
+import hashlib
+import json
+from pathlib import Path
+import stat
+import struct
+import sys
+import time
+
+BASE = Path('/workspace/scratch/8180d1087e74/stack-local-work')
+OUT = Path('/workspace/scratch/8180d1087e74/peer-work/stack-local-data-review')
+INS = Path('/__w/_temp/heptakernel-combined-outline-original98-inspector/run/inspection')
+IDS = ('bytes', 'sha256', 'git_blob')
+seen_files = {}
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+def identity(raw):
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+
+def exact(row):
+    return {k: row[k] for k in IDS}
+
+def read(path, expected=None, mode=None):
+    path = Path(path)
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and not path.is_symlink(), 'regular file '+str(path))
+    raw = path.read_bytes()
+    after = path.lstat()
+    need((before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns) ==
+         (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns), 'changed during read')
+    row = dict(path=str(path), mode=stat.S_IMODE(after.st_mode), **identity(raw))
+    need(expected is None or exact(row)==exact(expected), 'identity '+str(path))
+    need(mode is None or row['mode']==mode, 'mode '+str(path))
+    need(str(path) not in seen_files or seen_files[str(path)]==row, 'changed since first read')
+    seen_files[str(path)] = row
+    return raw
+
+def sections(raw):
+    """Read ELF section byte ranges only, without decoding or executing code."""
+    need(len(raw)>=64 and raw[:7]==b'\x7fELF\x02\x01\x01', 'ELF64 LE')
+    head=struct.unpack_from('<16sHHIQQQIHHHHHH',raw)
+    need(head[2]==62 and head[3]==1 and head[8]==64 and head[11]==64, 'ELF table shape')
+    at,count,index=head[6],head[12],head[13]
+    need(count>0 and index<count and at<=len(raw) and count<=(len(raw)-at)//64, 'section bounds')
+    rows=[struct.unpack_from('<IIQQQQIIQQ',raw,at+64*i) for i in range(count)]
+    def payload(row):
+        need(row[4]<=len(raw) and (row[1]==8 or row[5]<=len(raw)-row[4]), 'payload bounds')
+        return b'' if row[1]==8 else raw[row[4]:row[4]+row[5]]
+    names=payload(rows[index]); result={}
+    for row in rows:
+        end=names.find(b'\0',row[0]);need(0<=row[0]<len(names) and end>=0,'section name')
+        name=names[row[0]:end].decode('ascii');need(name not in result,'unique section')
+        result[name]=(row,payload(row))
+    return head,result
+
+def main():
+    began=time.monotonic()
+    need(not OUT.exists(),'fresh independent output')
+    OUT.mkdir(parents=True,mode=0o700)
+    report_raw=read(BASE/'actual-analysis/report.json')
+    need(identity(report_raw)==dict(bytes=1903545,
+         sha256='3cc4481750038bd7c3803d81cbe0c5a82ffe9e3a6473bb917ba89130149d83bd',
+         git_blob='2bc7c75fbdc1648cfe7b6425e3c73a2c1da99c26'),'fixed original report')
+    report=json.loads(report_raw)
+    table_raw=read(BASE/'sources/original-input-table.json')
+    need(identity(table_raw)['git_blob']=='b82a0e684cf92b8e758282115d496cd9e3071f8d','fixed table')
+    table=json.loads(table_raw)
+    restored_raw=read(BASE/'input-restoration.json'); restored=json.loads(restored_raw)
+    start_raw=read(BASE/'local-invocation/start.json'); start=json.loads(start_raw)
+    result_raw=read(BASE/'local-invocation/result.json'); result=json.loads(result_raw)
+    stdout=read(BASE/'local-invocation/stdout',result['stdout'])
+    stderr=read(BASE/'local-invocation/stderr',result['stderr'])
+    summary=json.loads(stdout)
+    need(not stderr and result['exit_code']==0 and not result['timed_out'],'saved process result')
+    need(result['elapsed_seconds']<600 and result['timeout_seconds']==600,'fixed timeout')
+    need(start['argv']==result['argv'] and start['environment']==result['environment']==dict(PATH='',LC_ALL='C'),'original command')
+    need(start['argv'][1:4]==['-I','-S','-B'] and start['child_process_starts']==result['child_process_starts']==1,'one isolated original child')
+    need(start['GitHub_CI_result'] is None and result['GitHub_CI_result'] is None and
+         not result['OS_environment_equivalent_to_CI_claimed'],'local versus official CI')
+    need(start['input_restoration']==result['input_restoration']==identity(restored_raw),'restoration receipt')
+    read(start['argv'][0],start['python_binary'])
+    read(BASE/'run_original_once.py')
+    read(BASE/'restore_exact_inputs.py')
+    groups={'LINK_DIRECTORY':BASE/'inputs/link','REVIEW_INPUT_ROOT':BASE/'inputs/original-inputs',
+            'EXACT_RECORDED_INSPECTION_DIRECTORY':INS}
+    rows=table['required_input_roles']; restored_rows={r['role']:r for r in restored['roles']}
+    need(len(rows)==len(restored_rows)==126,'126 original roles')
+    role_paths={};group_totals={k:[0,0] for k in groups};raw_by_role={}
+    for row in rows:
+        path=groups[row['relative_to']]/row['path'];role=row['role'];rr=restored_rows[role]
+        need(rr['path']==str(path) and exact(rr)==row['identity'] and rr['mode']==row['mode']==0o600,'original role mapping '+role)
+        raw=read(path,row['identity'],0o600);raw_by_role[role]=raw
+        need(str(path) not in role_paths,'distinct physical role')
+        role_paths[str(path)]=role
+        group_totals[row['relative_to']][0]+=1;group_totals[row['relative_to']][1]+=len(raw)
+    need(sum(x[1] for x in group_totals.values())==47577279==restored['input_payload_bytes'],'126 payload bytes')
+    need(group_totals=={k:[v['files'],v['bytes']] for k,v in table['role_groups'].items()},'complete group totals')
+    need(identity(raw_by_role['future-bound-original-stack-driver'])['git_blob']=='675627d92902dfaa5cec6df5d19e99d962eddce7','unchanged driver')
+    need(identity(raw_by_role['analyzer'])['git_blob']=='21dc285a6edaff200e0207a59ad6c95a097646c6','unchanged Analyzer')
+    need(identity(raw_by_role['helper'])['git_blob']=='6e9e75f1a4e3293e481e36c28636c350fd8a39bc','unchanged helper')
+    need(identity(raw_by_role['policy'])['git_blob']=='69d99ca24efd3b8eae23675a713657bfe5342869','unchanged policy')
+    policy=json.loads(raw_by_role['policy'])
+    need(policy['minimum_capacity_multiple']==3 and policy['additional_reserve_bytes']==4096 and
+         policy['separate_stack_bytes']==dict(fault=16384,irq=262144,syscall=262144),'original policy numbers')
+    decoded_path=BASE/'actual-analysis/decoded-instructions.jsonl'
+    decoded_raw=read(decoded_path,report['disassembly']['decoded_transcript'],0o600)
+    need(len(decoded_raw)==38757056 and identity(decoded_raw)['git_blob']=='a33c0cc43e6d8127b3c5178d471405085768fb7a','complete decoded transcript')
+    ledger=report['input_and_saved_output_identities']
+    need(set(ledger)==set(role_paths)|{str(decoded_path)} and len(ledger)==report['files_reread']==127,'127 ledger paths')
+    for path,row in ledger.items():
+        need(row==dict(path=path,**exact(seen_files[path])),'whole original ledger identity')
+    need(sorted(result['complete_original_outputs'],key=lambda r:r['path'])==[
+      dict(path='decoded-instructions.jsonl',mode=0o600,**identity(decoded_raw)),
+      dict(path='report.json',mode=0o600,**identity(report_raw))],'complete original outputs')
+    image=raw_by_role['graph:analysis.elf'];header,image_sections=sections(image)
+    need(header[1]==3,'actual immutable image is ET_DYN')
+    text_header,text=image_sections['.text'];text_base=text_header[3]
+    binding=report['independent_link_readback'];graph=json.loads(raw_by_role['graph:report.json'])
+    need(identity(image)==binding['whole_image'] and identity(text)==binding['whole_text'] and
+         text_base==report['disassembly']['text_base']==8192,'complete image and text')
+    need(len(text)==2501746==report['disassembly']['complete_text_bytes'],'full text bytes')
+    need(binding['bound_CALL_relocations']==graph['bound_CALL_relocations'],'all original link CALL rows')
+    need(binding['object_count']==98 and binding['public_exports']==109 and binding['import_record_count']==93,'graph counts')
+    objects={x['label']:x for x in binding['original_objects']}
+    need(len(objects)==98 and sum(len(x['exports']) for x in objects.values())==109,'all object/export entries')
+    linked_text_checks=[]
+    for row in binding['bound_object_texts']:
+        label=row['label'];obj=raw_by_role['graph:objects/'+label+'.o']
+        need(identity(obj)==objects[label]['identity'],'whole object '+label)
+        _,ss=sections(obj);original=ss['.text'][1];linked=text[row['base']-text_base:row['end']-text_base]
+        need(identity(original)==row['original_text'] and identity(linked)==row['linked_text'],'whole text row '+label)
+        changes=[c for c in binding['bound_CALL_relocations'] if c['caller']==label]
+        need(len(changes)==objects[label]['relocations'],'object relocation count')
+        patched=bytearray(original)
+        for c in changes:
+            off=c['operand_address']-row['base'];after=bytes.fromhex(c['after_hex'])
+            need(original[off-1:off]==b'\xe8' and original[off:off+4]==bytes.fromhex(c['before_hex'])==b'\0'*4,'original CALL placeholder')
+            need(len(after)==4 and c['operand_address']+4+int.from_bytes(after,'little',signed=True)==c['target'],'CALL displacement')
+            patched[off:off+4]=after
+        need(bytes(patched)==linked,'only original declared CALL operands changed')
+        linked_text_checks.append(dict(label=label,original=identity(original),linked=identity(linked),CALLs=len(changes)))
+    need(len(linked_text_checks)==98 and sum(x['CALLs'] for x in linked_text_checks)==130,'98 texts and 130 calls')
+    for name,row in binding['bound_metadata_sections'].items():
+        need(identity(image_sections[name][1])==row,'whole metadata '+name)
+    for gap in binding['linker_gaps']:
+        need(text[gap['start']-text_base:gap['end']-text_base].hex()==gap['hex'],'original linker gap')
+    decoded={}; cursor=text_base;mnemonics=collections.Counter()
+    for line in decoded_raw.splitlines(keepends=True):
+        need(line.endswith(b'\n'),'complete JSONL record')
+        row=json.loads(line);need(set(row)=={'address','raw_hex','operation','operands'},'decoded record shape')
+        octets=bytes.fromhex(row['raw_hex']);address=row['address']
+        need(address==cursor and 1<=len(octets)<=15 and text[address-text_base:address-text_base+len(octets)]==octets,'all instruction bytes contiguous')
+        decoded[address]=row;cursor+=len(octets);mnemonics[row['operation']]+=1
+    need(cursor==text_base+len(text) and len(decoded)==389580,'complete text and all decoded records')
+    need(dict(sorted(mnemonics.items()))==report['disassembly']['decoded_mnemonics'],'all mnemonic counts')
+    # Compare saved textual records, without asking a disassembler to decode anything.
+    original_lines=raw_by_role['inspection:objdump.stdout'].decode('ascii').splitlines()
+    decoded_iter=iter(decoded.values());matched=0
+    hexchars=set('0123456789abcdef')
+    for line in original_lines:
+        left,sep,right=line.partition(':');address_text=left.strip()
+        if not sep or not address_text or not set(address_text)<=hexchars:
+            continue
+        words=right.split();i=0
+        while i<len(words) and len(words[i])==2 and set(words[i])<=hexchars:i+=1
+        need(i>0 and i<len(words),'original instruction text')
+        row=next(decoded_iter);rendered=' '.join(words[i:]).split('#',1)[0].strip();parts=rendered.split(None,1)
+        need(row['address']==int(address_text,16) and row['raw_hex']==''.join(words[:i]) and
+             row['operation']==parts[0] and row['operands']==(parts[1] if len(parts)>1 else ''),'full original objdump versus saved JSONL')
+        matched+=1
+    need(next(decoded_iter,None) is None and matched==len(decoded),'all objdump instruction rows compared')
+    stack=report['stack'];functions={f['start']:f for f in stack['functions']}
+    need(len(functions)==250 and stack['analyzed_reachable_functions']==250,'all saved functions')
+    owner={};all_calls=[];all_traps=[];function_checks=[]
+    targets={};indirect=[];branches=[]
+    for address,row in decoded.items():
+        raw=bytes.fromhex(row['raw_hex']);op=row['operation'];target=None
+        if op=='call' and raw[:1]==b'\xe8' and len(raw)==5:target=address+5+int.from_bytes(raw[1:],'little',signed=True)
+        elif op=='jmp' and raw[:1]==b'\xe9' and len(raw)==5:target=address+5+int.from_bytes(raw[1:],'little',signed=True)
+        elif op=='jmp' and raw[:1]==b'\xeb' and len(raw)==2:target=address+2+int.from_bytes(raw[1:],'little',signed=True)
+        elif op.startswith('j') and len(raw)==2 and 0x70<=raw[0]<=0x7f:target=address+2+int.from_bytes(raw[1:],'little',signed=True)
+        elif op.startswith('j') and len(raw)==6 and raw[0]==15 and 0x80<=raw[1]<=0x8f:target=address+6+int.from_bytes(raw[2:],'little',signed=True)
+        elif op=='call' or op.startswith('j'):indirect.append(address)
+        if target is not None:
+            need(target in decoded,'saved direct target boundary')
+            need(int(row['operands'].split()[0],16)==target,'saved operand versus original displacement')
+            targets[address]=target
+            if op!='call':branches.append(address)
+    need(len(branches)==13347 and sum(decoded[a]['operation']=='call' for a in targets)==7460,'all direct branch and call totals')
+    need(indirect==[x['address'] for x in stack['decoded_other_control_operations_outside_analyzed_closure']],'exact outside control observations')
+    for f in functions.values():
+        addresses=f['cfg_addresses'];aset=set(addresses)
+        need(addresses==sorted(aset) and f['start'] in aset and len(aset)==f['instructions'],'saved function footprint')
+        need(f['mode']=='native' and all(a in decoded and a not in owner for a in aset),'disjoint saved native footprints')
+        need(sum(len(bytes.fromhex(decoded[a]['raw_hex'])) for a in aset)==f['instruction_bytes'],'whole function byte count')
+        returns=[];traps=[];calls=[];edges={}
+        for a in addresses:
+            owner[a]=f['start'];d=decoded[a];op=d['operation'];following=a+len(bytes.fromhex(d['raw_hex']))
+            if op=='ret':need(d['raw_hex']=='c3','plain saved RET');returns.append(a);edges[a]=[]
+            elif op=='ud2':need(d['raw_hex']=='0f0b','saved trap');traps.append(a);edges[a]=[]
+            elif op=='jmp':edges[a]=[targets[a]]
+            elif op.startswith('j'):edges[a]=[following,targets[a]]
+            else:
+                edges[a]=[following]
+                if op=='call':calls.append((a,targets[a]))
+            need(all(n in aset for n in edges[a]),'closed saved intra-function edges')
+        reached=set();todo=[f['start']]
+        while todo:
+            a=todo.pop()
+            if a not in reached:reached.add(a);todo.extend(edges[a])
+        need(reached==aset and len(returns)==f['return_sites'],'saved CFG reachability and returns')
+        need(sorted(calls)==sorted((c['address'],c['target']) for c in f['calls']),'all saved callsites')
+        for c in f['calls']:
+            need(c['target'] in functions and c['bound']==c['caller_debt']+8+functions[c['target']]['bytes'],'all call arithmetic')
+            need(c['bound']<=f['bytes'] and 0<=c['caller_debt']<=262144 and c['caller_debt']%16==8,'saved call debt/alignment')
+        chain=f['chain'];need(chain and chain[0]==f['start'] and len(chain)==len(set(chain)),'saved longest chain')
+        for u,v in zip(chain,chain[1:]):
+            need(any(c['target']==v and c['bound']==functions[u]['bytes'] for c in functions[u]['calls']),'every critical-chain edge realizes parent bound')
+        all_calls.extend(f['calls']);all_traps.extend(traps)
+        function_checks.append(dict(start=f['start'],bytes=f['bytes'],instructions=f['instructions'],calls=len(calls),returns=len(returns),traps=len(traps),chain=chain))
+    need(len(owner)==68382==stack['analyzed_reachable_instructions'] and len(all_calls)==1287==stack['analyzed_direct_call_sites'],'whole saved function totals')
+    need(all(a not in owner for a in indirect),'outside unsupported controls remain outside analyzed closures')
+    need(sorted(all_traps)==[x['address'] for x in stack['trap_boundaries']] and len(all_traps)==427,'whole trap list')
+    for t in stack['trap_boundaries']:
+        need(t['function']==owner[t['address']] and t['raw_hex']=='0f0b' and t['executed'] is False,'trap boundary record')
+    expected_roots={
+      'native_disk_init_brk_mlock_admission':(9600,32896),
+      'native_disk_init_brk_mlock_syscall':(20160,64576),
+      'native_linux_may_expand_vm':(2704,12208),
+      'native_linux_vm_stat_account_shadow_disabled':(3136,13504),
+      'native_linux_vm_stat_account_shadow_enabled':(3136,13504)}
+    root_checks=[]
+    for root in stack['roots']:
+        name=root['export'];entry=root['entry_address'];f=functions[entry]
+        need(entry==binding['entry_addresses'][name] and root['component_bound_bytes']==f['bytes'],'original root entry and function')
+        inclusive=f['bytes']+8;required=3*inclusive+4096
+        need((inclusive,required)==expected_roots[name] and root['incoming_call_inclusive_bytes']==inclusive and
+             root['required_standalone_capacity_bytes']==required and root['incoming_call_return_address_bytes']==8 and
+             root['minimum_capacity_multiple']==3 and root['additional_reserve_bytes']==4096,'five independent budget calculations')
+        closure=set();todo=[entry]
+        while todo:
+            a=todo.pop()
+            if a not in closure:closure.add(a);todo.extend(c['target'] for c in functions[a]['calls'])
+        footprint=set().union(*(set(functions[a]['cfg_addresses']) for a in closure))
+        need(root['function_entries']==sorted(closure) and root['reachable_functions']==len(closure) and
+             root['reachable_instructions']==len(footprint) and root['direct_call_sites']==sum(len(functions[a]['calls']) for a in closure),'full root closure counts')
+        need(root['trap_boundaries']==sorted(footprint&set(all_traps)) and [x['address'] for x in root['longest_chain']]==f['chain'],'root critical chain and trap closure')
+        for c,cap in zip(root['capacities'],(65536,262144)):
+            need(c['bytes']==cap and c['component_only_margin_bytes']==cap-required and
+                 c['component_only_policy_fits']==(required<=cap) and c['full_runtime_qualified'] is False,'exact capacity margins')
+        need(not root['actual_external_caller_debt_included'] and not root['exceptions_and_interrupts_included'],'root scope')
+        root_checks.append(dict(export=name,entry_address=entry,component_bound_bytes=f['bytes'],incoming_call_inclusive_bytes=inclusive,
+           required_standalone_capacity_bytes=required,boot_margin_bytes=65536-required,syscall_margin_bytes=262144-required,
+           function_count=len(closure),instruction_count=len(footprint),longest_chain=root['longest_chain']))
+    need(len(root_checks)==5 and set(expected_roots)=={r['export'] for r in root_checks},'five exact names')
+    need(summary['report']==identity(report_raw) and summary['status']==report['status']=='PASS','saved summary/report binding')
+    need(summary['roots']==[{k:r[k] for k in ('export','incoming_call_inclusive_bytes','required_standalone_capacity_bytes')} for r in stack['roots']],'all stdout root summaries')
+    for k in ('compiler_invocations','linker_invocations','subject_entries','source_interpreter_entries','provider_entries',
+              'native_prelink_entries','native_libraries_loaded','guest_executions','new_readonly_tool_processes'):
+        need(report[k]==0,'original zero entry '+k)
+    for k in ('actual_assembly_caller_debt_included','fault_entry_stack_included','irq_stack_qualified','whole_boot_stack_qualified',
+              'whole_syscall_stack_qualified','memory_safety_qualified','runtime_activation'):
+        need(report[k] is False,'original false qualification '+k)
+    need(report['full_linux_acceptance']=='HOLD' and stack['whole_runtime_stack_qualified'] is False and
+         stack['all_image_instructions_stack_analyzed'] is False and stack['all_image_instructions_decoded'] is True,'original limited scope')
+    need(stack['decoded_but_unanalyzed_instructions']==len(decoded)-len(owner)==321198,'unanalysed text remains explicit')
+    for path,row in list(seen_files.items()):read(path,row,row['mode'])
+    output=dict(schema='heptakernel.combined-outline-original98-stack-local-independent-data-observations.v1',
+      status='SAVED_DATA_CONSISTENCY_PASS',original_report=identity(report_raw),original_decoded=identity(decoded_raw),
+      original_start=identity(start_raw),original_result=identity(result_raw),original_restoration=identity(restored_raw),
+      input_table=identity(table_raw),original_stdout=identity(stdout),original_stderr=identity(stderr),
+      original_local_runtime=dict(python_version=result['python_version'],platform=result['platform'],python_binary=result['python_binary'],
+        argv=result['argv'],environment=result['environment'],elapsed_seconds=result['elapsed_seconds'],exit_code=result['exit_code'],
+        timeout_seconds=600,original_process_starts=1,official_GitHub_CI_result=None),
+      whole_readbacks=list(seen_files.values()),all_initial_bytes_reread_at_end=True,original_role_count=126,original_role_payload_bytes=47577279,
+      original_ledger_paths=127,group_totals=group_totals,ELF_type=3,whole_object_count=98,linked_CALL_operand_count=130,
+      linked_text_checks=linked_text_checks,whole_decoded_rows=len(decoded),whole_original_objdump_rows_compared=matched,
+      whole_text_bytes=len(text),decoded_mnemonics=dict(sorted(mnemonics.items())),function_checks=function_checks,
+      saved_reachable_instructions=len(owner),saved_functions=len(functions),saved_call_rows=len(all_calls),saved_traps=len(all_traps),
+      outside_control_addresses=indirect,roots=root_checks,
+      review_execution=dict(original_Analyzer_calls=0,original_driver_calls=0,HIA_entries=0,native_entries=0,compiler_calls=0,
+        linker_calls=0,objdump_calls=0,AST_parse_calls=0,project_source_imports=0,new_machine_disassembler_calls=0,
+        saved_JSON_and_raw_byte_data_review_only=True,elapsed_seconds=time.monotonic()-began),
+      limitations=['The original Analyzer stack-state transition and merge proof is retained, not replayed or replaced.',
+        'Call caller_debt values are saved Analyzer observations. This review checks their complete call arithmetic and witness chains, not a new stack-state interpreter.',
+        'Recorded disassembly mnemonics are compared with saved stdout and complete original image bytes; no independent full x86 value-semantics proof is claimed.',
+        'This local Python 3.12.16 execution is not a GitHub CI success or a Python 3.13.5 CI-equivalence claim.',
+        'External caller debt, exceptions, interrupts, actual runtime/SMP/MM authority, general memory safety and whole Linux qualification remain excluded.'])
+    raw=(json.dumps(output,indent=2,sort_keys=True)+'\n').encode()
+    with (OUT/'observations.json').open('xb') as f:f.write(raw)
+    (OUT/'observations.json').chmod(0o600)
+    need((OUT/'observations.json').read_bytes()==raw,'independent observation readback')
+    print(json.dumps(dict(status=output['status'],observations=identity(raw),roots=root_checks,
+        input_files=126,ledger_files=127,decoded_rows=len(decoded),saved_functions=len(functions),saved_call_rows=len(all_calls),
+        whole_readback_count=len(seen_files),elapsed_seconds=output['review_execution']['elapsed_seconds']),sort_keys=True))
+
+if __name__=='__main__':
+    main()
