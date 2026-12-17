@@ -31,7 +31,7 @@ The complete linker binding reads all 103 objects, binds every original text
 and every ordered metadata section, rejects undeclared tails and exports, and
 keeps the earlier boot-call metadata owners. A 1024-byte TLS root fits before
 the unchanged kernel end at 0x4d2000. The static image has 39 native call sites.
-Full runtime stack proofs and guest observations remain required.
+The static complete syscall-stack proof has passed; full build readback and guest observations remain required.
 
 ## Observed execution
 
@@ -45,12 +45,15 @@ Full runtime stack proofs and guest observations remain required.
 | Raw ABI refusal controls | 18 actual rejected controls |
 | Independent user-program oracle | Both programs assembled; all 68 complete TLS-state predictions agreed |
 | Real TLS user-mode boots | Pending; required campaign contains 6 boots and 204 syscalls |
-| Full runtime binding / syscall-stack controls | Required totals 243 / 134; complete campaigns pending |
+| TLS binding refusal controls | All 243 controls rejected their mutations; the original 103-object inputs were reread unchanged |
+| New TLS syscall-stack refusal controls | All 41 new controls rejected their mutations; the original 93 controls remain required in the full 134-control campaign |
 
 The component stack analysis measures 9,704 bytes for authorization, 16,344
 for the frame entry and 712 for the independent active-GS leaf. These are
-component measurements; the complete callback proof must include call returns
-and the original 224-byte callback debt.
+component measurements. The complete static callback proof includes call returns
+and the original 224-byte callback debt: the TLS bounds are 944, 9,936 and
+16,576 bytes. Its total runtime maximum remains 55,984 bytes; the required
+172,048 bytes fit the unchanged 262,144-byte syscall reservation.
 
 ## Compiler and source custody
 
@@ -82,7 +85,13 @@ encountered the new boot-observe report schema. Its original job log is
 [github97-original-job.log](github97-original-job.log). The new tests explicitly
 select and hash-check the retained activation report for 96-, 97- and
 103-object inputs; the original 151 refusal controls remain. The exact
-97-object desktop runs continue with their original test and receipt logic.
+97-object desktop build reached BUILT. Its independent verification then
+failed with ENOSPC while creating a temporary stack-analysis directory. The
+original failure is retained; verification of the same immutable report is
+being repeated with task-private scratch space on /data. The 103-object
+build also uses an isolated /data TMPDIR. Its earlier job was confirmed
+cancelled before the new run was started; no product source or compiler gate
+changed.
 
 All failed authoring, linker, source-context and launch attempts remain
 identified in the delivery record and original receipts. The unobserved
@@ -100,6 +109,8 @@ bound single-BSP, single-initial-task runtime.
 - [Current-source context and original-context comparison](fresh-current-source-context.json)
 - [Complete static link preflight](static-link-preflight-report.json)
 - [Original raw ABI rejection controls](raw-abi-18-rejection-controls.json)
+- [Complete 243 binding and 41 new stack refusal controls](static-binding-and-stack-controls.json)
+- [Complete 103-object static executable binding](static-executable-binding.json)
 - [Released producer evidence index](released-tls-evidence-index.json)
 - [Original tool receipts](original-tool-receipts.json)
 - [Owner, SET compatibility and independent oracle evidence](../tls-user-snapshot-20261216/component-index.json)
