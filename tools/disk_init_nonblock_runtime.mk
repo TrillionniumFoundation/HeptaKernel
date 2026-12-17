@@ -32,7 +32,7 @@ test-disk-init-nonblock-runtime: disk-init-nonblock-runtime
 	$(PYTHON) -I -S -B tests/test_disk_init_nonblock_runtime.py \
 	  --runtime-report "$(DISK_INIT_NONBLOCK_RUNTIME_OUTPUT)/report.json" \
 	  --linux-reference "$(DISK_INIT_NONBLOCK_LINUX_REFERENCE)" \
-	  --qemu "$(QEMU)" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
 	  --output "$(DISK_INIT_NONBLOCK_GUEST_TEST_OUTPUT)"
 
 # First publish the cache serially. The three read-only consumers may then run
@@ -43,7 +43,7 @@ test-disk-init-nonblock-qualification: test-disk-init-nonblock-binding test-disk
 # PC/Q35 execution count. A locked kernel build must be supplied explicitly.
 test-disk-init-nonblock-linux-reference:
 	@test -n "$(DISK_INIT_NONBLOCK_REFERENCE_KERNEL_BUILD)"
-	$(PYTHON) -I -S -B tests/linux_ofd_nonblock_reference.py \
+	$(PYTHON) -B tests/linux_ofd_nonblock_reference.py \
 	  --repository "$(CURDIR)" \
 	  --kernel-build "$(DISK_INIT_NONBLOCK_REFERENCE_KERNEL_BUILD)" \
 	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
