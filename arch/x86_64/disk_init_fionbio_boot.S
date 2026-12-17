@@ -552,8 +552,8 @@ nonblock_begin_guard_return:
 fionbio_arguments_site:
     movq captured_frame(%rip),%rdi
     movl $160,%esi
-    movl $COPY_BASE,%edx
-    movl $4096,%ecx
+    leaq user_first(%rip),%rdx
+    movl $8192,%ecx
     leaq system_context(%rip),%r8
     movl $122880,%r9d
 fionbio_call_site:

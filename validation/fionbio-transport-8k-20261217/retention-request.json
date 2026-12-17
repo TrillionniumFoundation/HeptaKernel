@@ -1,0 +1,15 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-u",
+    "-"
+  ],
+  "cwd": "/tmp",
+  "stdin": "import base64,gzip,hashlib,json,pathlib\ntask=pathlib.Path(\"/data/heptakernel-284970-build/fionbio-transport16\")\ndestination=task/\"retention\"\ndestination.mkdir(mode=0o700,exist_ok=False)\nexpected=[(\"report.json\",\"633190964c2039b23145fb5db190043074c05585170f20e29495e61afdd4578e\"),(\"traces.json\",\"c3ed00c34f96f1f24fa1e083f3cb0dba89c4dfb9f71ab9d682b4b950a3bc1266\")]\nrecords=[]\nfor name,digest in expected:\n path=task/\"output\"/name\n raw=path.read_bytes();assert hashlib.sha256(raw).hexdigest()==digest\n compressed=gzip.compress(raw,mtime=0)\n assert gzip.decompress(compressed)==raw\n payload=base64.b64encode(compressed).decode(\"ascii\")+\"\\n\"\n target=destination/(name+\".gz.b64\")\n target.write_text(payload)\n encoded=target.read_bytes()\n assert base64.b64decode(encoded)==compressed\n assert path.read_bytes()==raw\n record={\"name\":name,\"source_path\":str(path),\"source_bytes\":len(raw),\"source_sha256\":digest,\"compressed_bytes\":len(compressed),\"compressed_sha256\":hashlib.sha256(compressed).hexdigest(),\"encoded_bytes\":len(encoded),\"encoded_sha256\":hashlib.sha256(encoded).hexdigest(),\"encoded_git_blob\":hashlib.sha1(b\"blob \"+str(len(encoded)).encode()+b\"\\0\"+encoded).hexdigest(),\"encoded_path\":str(target)}\n records.append(record)\n print(json.dumps(dict(record,payload_base64=payload),separators=(\",\",\":\")),flush=True)\nindex={\"schema\":\"heptakernel.fionbio-transport-artifact-preservation.v1\",\"process_job\":\"1a28617e798-774e-332a\",\"original_process_exit\":0,\"actual_transport_cases\":588,\"explicit_callee_doubles\":True,\"hia_native_executions\":0,\"guest_executions\":0,\"files\":records,\"original_bytes_unchanged\":True}\n(destination/\"index.json\").write_text(json.dumps(index,indent=2,sort_keys=True)+\"\\n\")\nprint(json.dumps(index,separators=(\",\",\":\")),flush=True)\n",
+  "idempotency_key": "heptakernel-284970-fionbio-transport16-retention",
+  "timeout_seconds": 60,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 536870912,
+  "nice": 15
+}

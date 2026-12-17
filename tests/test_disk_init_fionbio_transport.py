@@ -5,6 +5,8 @@
 This verifies exact production assembly dispatch, full-width owner statuses,
 u32 private decline and captured-slot reloads. It executes no HIA callee and
 does not qualify an ELF image, native metadata, Linux behavior or a guest.
+The new provider receives both resident legacy pages; the original fallback
+retains its own unchanged 4096-byte virtual window.
 """
 from __future__ import annotations
 import argparse
@@ -141,7 +143,7 @@ fatal_status:
 .global transport_raw0,transport_raw1,transport_raw2,transport_raw3,transport_context_backing
 .global transport_slot_backing,transport_top,transport_order,transport_choice
 .global transport_counts,transport_arguments,transport_statuses,transport_final
-.global transport_relocate,transport_next_frames
+.global transport_relocate,transport_next_frames,transport_user_backing
 transport_raw0: .fill 288,1,0
 .balign 16
 transport_raw1: .fill 288,1,0
@@ -149,6 +151,13 @@ transport_raw1: .fill 288,1,0
 transport_raw2: .fill 288,1,0
 .balign 16
 transport_raw3: .fill 288,1,0
+.balign 4096
+.fill 4032,1,0
+transport_user_backing:
+    .fill 64,1,0xa7
+user_first: .fill 4096,1,0
+user_second: .fill 4096,1,0
+    .fill 64,1,0xa7
 .balign 16
 transport_context_backing:
     .fill 64,1,0xa7
@@ -191,7 +200,7 @@ def cases():
 
 def run(output):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
-    result=dict(schema='heptakernel.disk-init-fionbio-transport-component.v1',
+    result=dict(schema='heptakernel.disk-init-fionbio-transport-component.v2',
         status='FAIL',output=str(output),host_transport_calls=0,
         real_hia_owner_executions=0,original_runtime_image_executions=0,
         privileged_calls=0,guest_executions=0,runtime_qualified=False,
@@ -223,12 +232,14 @@ def run(output):
         image=runtime.elf(library.read_bytes())
         symbols={name:row['value'] for name,row in image['symbols'].items()}
         transport_binding=binding.bind_callback(library,library,symbols,runtime.elf)
-        assert transport_binding['provider_roots']==[160,4096,122880]
+        assert transport_binding['provider_roots']==[160,8192,122880]
+        assert transport_binding['original_provider_roots']==[160,4096,122880]
         assert transport_binding['provider_status_bits']==32
         assert transport_binding['begin_status_bits']==transport_binding['end_status_bits']==64
         subject=C.CDLL(str(library));entry=subject.fionbio_transport_invoke
         entry.argtypes=[];entry.restype=C.c_uint64
         raw_roots=[(C.c_ubyte*288).in_dll(subject,'transport_raw'+str(i)) for i in range(4)]
+        user=(C.c_ubyte*8320).in_dll(subject,'transport_user_backing')
         context=(C.c_ubyte*123008).in_dll(subject,'transport_context_backing')
         slot=(C.c_ubyte*136).in_dll(subject,'transport_slot_backing')
         top=C.c_uint64.in_dll(subject,'transport_top')
@@ -242,8 +253,10 @@ def run(output):
         next_frames=(C.c_uint64*3).in_dll(subject,'transport_next_frames')
         pointers=[C.addressof(root)+64 for root in raw_roots]
         context_pointer=C.addressof(context)+64
+        user_pointer=C.addressof(user)+64
+        assert user_pointer%4096==0
         allocated=sorted((C.addressof(root),C.addressof(root)+C.sizeof(root))
-            for root in [*raw_roots,context,slot])
+            for root in [*raw_roots,user,context,slot])
         assert all(a[1]<=b[0] for a,b in zip(allocated,allocated[1:]))
         load_base=C.cast(entry,C.c_void_p).value-symbols['fionbio_transport_invoke']
         text=image['sections']['.text'];text_before=text['data']
@@ -251,8 +264,8 @@ def run(output):
         seed=secrets.token_bytes(32)
         for index,case in enumerate(cases()):
             before=[]
-            for n,root in enumerate([*raw_roots,context]):
-                size=160 if n<4 else 122880
+            for n,root in enumerate([*raw_roots,user,context]):
+                size=160 if n<4 else 8192 if n==4 else 122880
                 payload=hashlib.shake_256(seed+struct.pack('<QQ',index,n)).digest(size)
                 raw=GUARD+payload+GUARD;before.append(raw)
                 assert len(raw)==C.sizeof(root)
@@ -280,7 +293,7 @@ def run(output):
             assert rows[0][6]==top.value-8 and rows[0][7]==case['begin']
             if not begin_failed:
                 fionbio_frame=pointers[1] if case['relocate'] else pointers[0]
-                assert rows[1][:6]==[fionbio_frame,160,0x600000,4096,context_pointer,122880]
+                assert rows[1][:6]==[fionbio_frame,160,user_pointer,8192,context_pointer,122880]
                 assert rows[1][7]==case['fionbio']
                 if delegated:
                     provider_frame=pointers[2] if case['relocate'] else pointers[0]
@@ -298,11 +311,11 @@ def run(output):
             slot_index=1 if begin_failed else 3 if delegated else 2
             expected_slot=pointers[slot_index] if case['relocate'] else pointers[0]
             assert bytes(slot)==GUARD+struct.pack('<Q',expected_slot)+GUARD
-            after=[bytes(root) for root in [*raw_roots,context]]
+            after=[bytes(root) for root in [*raw_roots,user,context]]
             assert after==before
             traces.append(dict(case=case,returned=returned,choice=choice.value,order=order.value,
                 call_counts=list(counts),arguments=rows,top=top.value,final=list(final),
-                pointers=pointers,context_pointer=context_pointer,slot_pointer_after=expected_slot,
+                pointers=pointers,context_pointer=context_pointer,user_pointer=user_pointer,slot_pointer_after=expected_slot,
                 delegated_to_original_provider=delegated,
                 complete_root_comparisons=[dict(bytes=len(raw),sha256=sha(raw)) for raw in after],
                 full_payload_and_both_guard_regions_equal=True))
@@ -332,7 +345,8 @@ def run(output):
             root_reload_tested_after_captured_slot_changes=True,
             terminal_and_fatal_selection_after_end=True,callee_saved_registers_preserved=True,
             original_stack_pointer_restored=True,whole_loaded_fixture_text_reread=True,
-            root_payload_bytes_compared=588*(4*160+122880),root_guard_bytes_compared=588*6*128,
+            root_payload_bytes_compared=588*(4*160+8192+122880),root_guard_bytes_compared=588*7*128,
+            two_legacy_pages_reloaded_and_preserved=True,
             native_ordinary_semantics_qualified=False,pc_q35_execution_qualified=False,
             historical_command_log_identity_bound=True,commands=commands)
     except BaseException as error:

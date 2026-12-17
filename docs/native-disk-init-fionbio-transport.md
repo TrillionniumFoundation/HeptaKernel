@@ -8,7 +8,7 @@ frame provider. The candidate is separate from the default boot source.
 
 The original full-width NONBLOCK begin result is checked first. Any nonzero
 result follows the original fatal path. A successful begin supplies the live
-160-byte capture, the 4096-byte legacy user window and the resident
+160-byte capture, the 8192-byte resident legacy user backing and the resident
 122880-byte system context to `native_disk_init_fionbio_frame`.
 
 The FIONBIO provider owns syscall and command selection. Its private
@@ -32,19 +32,25 @@ The FIONBIO frame contract must exclude terminal statuses 16 and 18. The
 original provider retains its original terminal behavior. The actual HIA
 source, its metadata and provider graph require their own qualification.
 
+The two resident pages are physically adjacent and page aligned. The new
+provider receives their physical backing, covering user addresses
+`[0x600000,0x602000)`. The original delegated provider still receives its
+unchanged virtual `0x600000` root and 4096-byte length. These are separate
+call contracts; the new path must also admit read-only and cross-page reads.
+
 ## Byte binding
 
 `tests/disk_init_fionbio_transport_binding.py` reconstructs every instruction
-and displacement in the 170-byte begin/provider/end interval. It checks all
+and displacement in the 172-byte begin/provider/end interval. It checks all
 four direct call targets, the private 32-bit comparison, both argument reload
 sequences, and the unchanged full-width begin and end decisions. The function
 accepts both final ELF images; a complete runtime caller must also authenticate
 all original objects, every metadata section and the complete stack proof.
 
-Removing the single 495-byte source insertion reproduces the original
+Removing the single 501-byte source insertion reproduces the original
 28412-byte NONBLOCK boot source exactly, Git blob
 `da4ca16c9e88cc617be74416741907ea8835815f`. The candidate boot source SHA-256 is
-`8dcf04bfadd810e482993b97380e222a13791941003282921e844866737962a5`.
+`6891b4b91ef028407b318f1b4b0233a5c269d0db18cdb5fe79c1c82f6e7b8821`.
 
 ## Actual transport checks
 
@@ -64,17 +70,25 @@ The doubles destroy all caller-saved argument registers. Relocation cases
 change the captured-frame slot after begin, after FIONBIO and after the
 original provider. Checks cover the actual call order and arguments, final
 stack pointer, all six callee-saved registers, all four complete raw roots,
-the complete system context, every guard and the captured slot. The loaded
-fixture text and all 590 source inputs and the tools are reread.
+both complete legacy pages, the complete system context, every guard and the captured slot. The loaded
+fixture text and all 590 source inputs and three tools are reread.
 
 The actual Linux-host execution on 2026-12-17 completed with exit zero and
 588 passing transport paths. It executes zero HIA callee bodies and zero
 guests. It does not establish native FIONBIO semantics, complete106 runtime
 qualification, default adoption or full Linux compatibility.
 
+The earlier 4 KiB component result remains under
+`validation/fionbio-transport-20261217/`. The 8 KiB execution used job
+`1a28617e798-774e-332a`; the full report is 209376 bytes and all 588 traces
+occupy 1508126 bytes before compression. A prior launch failed while Python
+parsed an incorrectly escaped driver, before setup or test execution.
+Its original request and failure output are retained alongside the corrected
+run; the three project source blobs were identical.
+
 ## Evidence and remaining integration
 
-`validation/fionbio-transport-20261217/` preserves the exact execution
+`validation/fionbio-transport-8k-20261217/` preserves the exact execution
 request, original process status and output, and the complete report and
 588 traces. The large JSON files use deterministic gzip and Base64 text for
 repository retention; `artifact-index.json` records both original and
