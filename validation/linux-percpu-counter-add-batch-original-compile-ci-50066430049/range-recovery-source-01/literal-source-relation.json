@@ -1,0 +1,143 @@
+{
+  "schema": "heptakernel.add-existing-ZIP-range-recovery-source-relation.v1",
+  "status": "SOURCE_ONLY_TEXT_RELATION_CHECKED",
+  "scope": "Literal source text and byte identities only. No Python parsing, source execution, HTTP request, archive validation or project invocation occurred.",
+  "range_helper": {
+    "candidate": {
+      "bytes": 23364,
+      "sha256": "b0d1855e4f8bd6de0ee32f3322c912ec8a6bddd2b275ad9783fc4121c3ddfa24",
+      "git_blob": "953371bf9dd8e0c19f7afecd4063191bf2f983ed"
+    },
+    "derivation": "New bounded data-transport source. It is not described as a full derivation of the original6f ZIP validator.",
+    "unexecuted_initial_draft": {
+      "bytes": 21424,
+      "sha256": "d206ce0b9ef87c581f33df3027edef5a27a5a7358106306e8657423422b40750",
+      "git_blob": "dd4f6226675f5441eb1d89996bbc6c1c16a976f5"
+    },
+    "draft_patch_count": 6,
+    "complete_draft_patches": [
+      {
+        "before": "    need(parsed[\"segments\"] == segments(), \"fixed range table differs\")\n    return observed, parsed\n",
+        "after": "    need(parsed[\"segments\"] == segments(), \"fixed range table differs\")\n    need(parsed[\"prefix_snapshot\"][\"path\"] == str(ROOT / \"prefix.bin\") and\n         all(parsed[\"prefix_snapshot\"][key] == parsed[\"original_prefix\"][key]\n             for key in (\"bytes\", \"sha256\", \"git_blob\")), \"prefix copy identity differs\")\n    unused, intent_raw = input_file(ROOT / \"prepare.intent.json\", parsed[\"original_intent\"], collect=True)\n    need(json.loads(intent_raw) ==\n         {\"phase\": \"prepare\", \"source\": str(ORIGINAL_PREFIX),\n          \"source_identity\": {key: parsed[\"original_prefix\"][key] for key in (\"bytes\", \"sha256\", \"git_blob\")},\n          \"root\": str(ROOT), \"original_failed_attempt_preserved\": True},\n         \"original prefix intent differs\")\n    return observed, parsed\n"
+      },
+      {
+        "before": "    record(ROOT / \"prepare.intent.json\",\n",
+        "after": "    intent_id = record(ROOT / \"prepare.intent.json\",\n"
+      },
+      {
+        "before": "        \"segments\": segments(), \"whole_working_tree_before_receipt\": working_budget(),\n",
+        "after": "        \"segments\": segments(), \"original_intent\": intent_id,\n        \"whole_working_tree_before_receipt\": working_budget(),\n"
+      },
+      {
+        "before": "        body_id, unused = input_file(slot / \"bytes.bin\", item[\"body\"])\n        all_segments.append({\"index\": index, \"path\": str(slot / \"bytes.bin\"),\n                             \"receipt\": receipt_id, \"body\": body_id})\n",
+        "after": "        request_id, request_raw = input_file(slot / \"request.json\", item[\"original_request\"], collect=True)\n        request_value = json.loads(request_raw)\n        need(request_value[\"run_id\"] == RUN_ID and request_value[\"artifact_id\"] == ARTIFACT_ID and\n             request_value[\"file_id\"] == FILE_ID and request_value[\"segment\"] == index and\n             (request_value[\"start\"], request_value[\"end\"], request_value[\"bytes\"]) == (start, end, amount) and\n             request_value[\"range_header\"] == \"bytes=\" + str(start) + \"-\" + str(end) and\n             request_value[\"expected_content_range\"] == item[\"content_range\"] and\n             request_value[\"prefix_receipt\"] == prep_id and request_value[\"maximum_application_requests\"] == 1 and\n             request_value[\"deadline_seconds\"] == NETWORK_DEADLINE_SECONDS and\n             request_value[\"automatic_retry\"] is False, \"original Range request differs\")\n        body_id, unused = input_file(slot / \"bytes.bin\", item[\"body\"])\n        all_segments.append({\"index\": index, \"path\": str(slot / \"bytes.bin\"),\n                             \"receipt\": receipt_id, \"request\": request_id, \"body\": body_id})\n"
+      },
+      {
+        "before": "        input_file(slot / \"report.json\", item[\"receipt\"], collect=True)\n        input_file(pathlib.Path(item[\"path\"]), item[\"body\"])\n",
+        "after": "        input_file(slot / \"report.json\", item[\"receipt\"], collect=True)\n        input_file(slot / \"request.json\", item[\"request\"], collect=True)\n        input_file(pathlib.Path(item[\"path\"]), item[\"body\"])\n"
+      },
+      {
+        "before": "                   \"success_record_cleanup_errors\": cleanup_errors,\n",
+        "after": "                   \"success_record_cleanup_errors\": cleanup_errors,\n                   \"record_cleanup_notes\": [note for note in getattr(error, \"__notes__\", ())\n                                            if type(note) is str and note.startswith(\"record cleanup failed: \")],\n"
+      }
+    ],
+    "forward_exact": true,
+    "inverse_exact": true
+  },
+  "offline_zip_adapter": {
+    "baseline": {
+      "bytes": 7289,
+      "sha256": "eb9121e491daabda25eb4f1c744fbfd9a598edf4a8a2f8bb054c7dac7c7a7346",
+      "git_blob": "6f2112ceb354d2e7808b963c6c6a3d2df682800f"
+    },
+    "candidate": {
+      "bytes": 11526,
+      "sha256": "4c873744635aa96f62621f2b8ea26b18010a328067e93aacbeb3b3acf1ad7624",
+      "git_blob": "08de95e0bba09f9f5f7d8637e6692ef818384e7b"
+    },
+    "patch_count": 2,
+    "complete_patches": [
+      {
+        "before": "import sys,json,pathlib,os,time,hashlib,urllib.request,zipfile,stat,zlib\nspec=json.load(sys.stdin)\nroot=pathlib.Path(spec[\"destination\"])\n",
+        "after": "# SOURCE_ONLY offline front-end for the preserved original ZIP data reader.\n# No URL is fetched here. The original validation tail and three helpers are unchanged.\nimport sys,json,pathlib,os,time,hashlib,urllib.request,zipfile,stat,zlib\nspec=json.load(sys.stdin)\nroot=pathlib.Path(spec[\"destination\"])\nif str(root)!=\"/var/tmp/heptakernel-add-batch-compile-recovery-50066430049-range-verified-01\":raise ValueError(\"fresh offline verification destination differs\")\nif spec.get(\"run_id\")!=50066430049 or spec.get(\"job_id\")!=154350263453 or spec.get(\"artifact_id\")!=17126085140:raise ValueError(\"original ADD artifact provenance differs\")\nif spec.get(\"expected_bytes\")!=63478593 or spec.get(\"expected_sha256\")!=\"53297af17f75a9a18db8f2dd19abc3c3fe7bca5bc40f2df9e44ece66499d4555\":raise ValueError(\"whole original ZIP identity differs\")\nif spec.get(\"file_id\")!=\"file_00000000ad34821288d23da76e7458b7\" or spec.get(\"original_CI_conclusion\")!=\"success\":raise ValueError(\"original connector file or CI result differs\")\nif spec.get(\"assembled_zip_path\")!=\"/var/tmp/heptakernel-add-batch-compile-recovery-50066430049-range-01/assembled/original.zip\":raise ValueError(\"fixed reconstructed ZIP path differs\")\nif spec.get(\"assembly_report_path\")!=\"/var/tmp/heptakernel-add-batch-compile-recovery-50066430049-range-01/assembled/report.json\":raise ValueError(\"fixed assembly receipt path differs\")\nif not isinstance(spec.get(\"assembly_report_identity\"),dict) or set(spec[\"assembly_report_identity\"])!={\"bytes\",\"sha256\",\"git_blob\"}:raise ValueError(\"actual assembly receipt identity is required\")\nassembly_id=spec[\"assembly_report_identity\"]\nif type(assembly_id[\"bytes\"]) is not int or not 0<assembly_id[\"bytes\"]<=65536:raise ValueError(\"actual assembly receipt length is required\")\nfor key,length in ((\"sha256\",64),(\"git_blob\",40)):\n if type(assembly_id[key]) is not str or len(assembly_id[key])!=length or any(c not in \"0123456789abcdef\" for c in assembly_id[key]):raise ValueError(\"actual assembly receipt hash is required\")\nif \"transfer\" in spec:raise ValueError(\"offline reader refuses network transfer arguments\")\n"
+      },
+      {
+        "before": " tr=spec[\"transfer\"]\n if tr[\"file_id\"]!=spec[\"file_id\"] or tr.get(\"workspace_path\") is not None:raise ValueError(\"transfer identity or placement differs\")\n url=tr[\"download_url\"]\n if not isinstance(url,str) or not url.startswith(\"https://\"):raise ValueError(\"expected authorized HTTPS transfer\")\n headers=tr.get(\"headers\") or {}\n if not isinstance(headers,dict):raise ValueError(\"transfer headers must be object\")\n partial=root/\"original.zip.partial\"\n total=0;sha=hashlib.sha256();git=hashlib.sha1(b\"blob \"+str(spec[\"expected_bytes\"]).encode()+b\"\\0\")\n with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=60) as response,partial.open(\"xb\") as f:\n  while True:\n   b=response.read(1048576)\n   if not b:break\n   total+=len(b)\n   if total>spec[\"expected_bytes\"]:raise ValueError(\"download exceeds exact API length\")\n   f.write(b);sha.update(b);git.update(b)\n  f.flush();os.fsync(f.fileno())\n if total!=spec[\"expected_bytes\"] or sha.hexdigest()!=spec[\"expected_sha256\"]:raise ValueError(\"whole ZIP API length or SHA256 differs\")\n archive=root/\"original.zip\";partial.rename(archive);archive.chmod(0o600)\n for key,value in (tr.get(\"xattrs\") or {}).items():\n  if not isinstance(key,str) or not isinstance(value,str):raise ValueError(\"transfer attribute shape\")\n  os.setxattr(archive,key,value.encode())\n  if os.getxattr(archive,key)!=value.encode():raise ValueError(\"transfer attribute readback\")\n if tr.get(\"library_file_id\"):\n  value=str(tr[\"library_file_id\"]).encode();os.setxattr(archive,\"user.library-file-id\",value)\n  if os.getxattr(archive,\"user.library-file-id\")!=value:raise ValueError(\"Library identity readback\")\n",
+        "after": " source=pathlib.Path(spec[\"assembled_zip_path\"]);receipt=pathlib.Path(spec[\"assembly_report_path\"])\n for path in (source,receipt):\n  for parent in reversed(path.parents):\n   if not stat.S_ISDIR(os.lstat(parent).st_mode):raise ValueError(\"offline input parent is not an original directory\")\n receipt_fd=os.open(receipt,os.O_RDONLY|os.O_NOFOLLOW)\n with os.fdopen(receipt_fd,\"rb\") as f:\n  before=os.fstat(f.fileno())\n  if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or stat.S_IMODE(before.st_mode)!=0o600 or before.st_size>65536:raise ValueError(\"assembly receipt shape differs\")\n  receipt_raw=f.read(65537);after=os.fstat(f.fileno());named=os.lstat(receipt)\n  for key in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"):\n   if getattr(before,key)!=getattr(after,key) or getattr(before,key)!=getattr(named,key):raise ValueError(\"assembly receipt changed\")\n if ident_bytes(receipt_raw)!=spec[\"assembly_report_identity\"]:raise ValueError(\"actual assembly receipt bytes differ\")\n assembly=json.loads(receipt_raw)\n if assembly.get(\"schema\")!=\"heptakernel.add-existing-ZIP-range-assembly.v1\" or assembly.get(\"status\")!=\"RECONSTRUCTED_ORIGINAL_ZIP_SHA256_PASS\":raise ValueError(\"assembly receipt not complete\")\n if assembly.get(\"run_id\")!=spec[\"run_id\"] or assembly.get(\"artifact_id\")!=spec[\"artifact_id\"] or assembly.get(\"file_id\")!=spec[\"file_id\"] or assembly.get(\"path\")!=str(source):raise ValueError(\"assembly receipt attribution differs\")\n if assembly.get(\"zip\",{}).get(\"bytes\")!=spec[\"expected_bytes\"] or assembly[\"zip\"].get(\"sha256\")!=spec[\"expected_sha256\"]:raise ValueError(\"assembly whole ZIP identity differs\")\n if assembly.get(\"whole_original_ZIP_SHA256_and_size_matched\") is not True or assembly.get(\"all_twenty_ranges_and_prefix_fully_reread\") is not True or assembly.get(\"original_prefix_written\") is not False or len(assembly.get(\"segments\",[]))!=20:raise ValueError(\"assembly provenance incomplete\")\n write_bytes(root/\"original-range-assembly-report.json\",receipt_raw)\n partial=root/\"original.zip.partial\"\n total=0;sha=hashlib.sha256();git=hashlib.sha1(b\"blob \"+str(spec[\"expected_bytes\"]).encode()+b\"\\0\")\n source_fd=os.open(source,os.O_RDONLY|os.O_NOFOLLOW)\n with os.fdopen(source_fd,\"rb\") as original,partial.open(\"xb\") as f:\n  before=os.fstat(original.fileno())\n  if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or stat.S_IMODE(before.st_mode)!=0o600 or before.st_size!=spec[\"expected_bytes\"]:raise ValueError(\"reconstructed source ZIP shape differs\")\n  while True:\n   b=original.read(1048576)\n   if not b:break\n   total+=len(b)\n   if total>spec[\"expected_bytes\"]:raise ValueError(\"copy exceeds exact API length\")\n   if f.write(b)!=len(b):raise ValueError(\"short offline ZIP copy\")\n   sha.update(b);git.update(b)\n  f.flush();os.fsync(f.fileno())\n  after=os.fstat(original.fileno());named=os.lstat(source)\n  for key in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"):\n   if getattr(before,key)!=getattr(after,key) or getattr(before,key)!=getattr(named,key):raise ValueError(\"reconstructed source ZIP changed\")\n if total!=spec[\"expected_bytes\"] or sha.hexdigest()!=spec[\"expected_sha256\"]:raise ValueError(\"whole reconstructed ZIP API length or SHA256 differs\")\n if {\"bytes\":total,\"sha256\":sha.hexdigest(),\"git_blob\":git.hexdigest()}!=assembly[\"zip\"]:raise ValueError(\"copied ZIP differs from original assembly receipt\")\n archive=root/\"original.zip\";partial.rename(archive);archive.chmod(0o600)\n write_bytes(root/\"offline-source-provenance.json\",(json.dumps({\"schema\":\"heptakernel.add-existing-ZIP-offline-source.v1\",\"transport\":\"fixed-range-reconstruction-readonly-copy\",\"source\":str(source),\"source_zip\":assembly[\"zip\"],\"original_range_receipt\":spec[\"assembly_report_identity\"],\"original_failed_download_preserved\":True,\"new_network_requests\":0,\"new_project_or_target_executions\":0},sort_keys=True,indent=2)+\"\\n\").encode())\n"
+      }
+    ],
+    "forward_exact": true,
+    "inverse_exact": true,
+    "unchanged_definitions": [
+      {
+        "name": "ident_bytes",
+        "bytes": 159,
+        "sha256": "fccd5efde2e26d44799049ea72c2522b3a48c80aed6145bc3731ffae94ecd7b8",
+        "git_blob": "2d42a6e6aa475ff40e77ed2aa805d0edf36ffa35",
+        "whole_text_exact": true
+      },
+      {
+        "name": "write_bytes",
+        "bytes": 268,
+        "sha256": "65f0001d96ab3b3705227662cf05604693fe2c2745493d849fd41328b53ba14f",
+        "git_blob": "32251864f8b13ac0add3ae2ec1c477d602e9a841",
+        "whole_text_exact": true
+      },
+      {
+        "name": "safe_name",
+        "bytes": 270,
+        "sha256": "e4509cad968212363f8af781639118636daa8170e8ff5556cae789c6fa288dc6",
+        "git_blob": "75bd98d7bbdc196c5c43a8f2c5c00db4f01996d4",
+        "whole_text_exact": true
+      }
+    ],
+    "unchanged_validation_tail": {
+      "bytes": 4338,
+      "sha256": "975678f3544ec09d1540b94791d1af6f8f17e209dd84cd0c313f1380ee3d41b5",
+      "git_blob": "f8d5826b97bcf228757acbf1d5f5e0037cb37576",
+      "bytes_exact": true,
+      "starts_with": "# Re-read the whole original ZIP independently before inspecting any member."
+    },
+    "earlier_unexecuted_draft": {
+      "bytes": 11095,
+      "sha256": "09a9191e6a3114f3c16662382f90983efdaf9712aba9d5e04cee2099c916facc",
+      "git_blob": "eb6dbaed90efa82f7ca990cd23f4669186682a64"
+    },
+    "final_actual_receipt_gate_delta": {
+      "before": "if not isinstance(spec.get(\"assembly_report_identity\"),dict) or set(spec[\"assembly_report_identity\"])!={\"bytes\",\"sha256\",\"git_blob\"}:raise ValueError(\"actual assembly receipt identity is required\")\n",
+      "after": "if not isinstance(spec.get(\"assembly_report_identity\"),dict) or set(spec[\"assembly_report_identity\"])!={\"bytes\",\"sha256\",\"git_blob\"}:raise ValueError(\"actual assembly receipt identity is required\")\nassembly_id=spec[\"assembly_report_identity\"]\nif type(assembly_id[\"bytes\"]) is not int or not 0<assembly_id[\"bytes\"]<=65536:raise ValueError(\"actual assembly receipt length is required\")\nfor key,length in ((\"sha256\",64),(\"git_blob\",40)):\n if type(assembly_id[key]) is not str or len(assembly_id[key])!=length or any(c not in \"0123456789abcdef\" for c in assembly_id[key]):raise ValueError(\"actual assembly receipt hash is required\")\n"
+    }
+  },
+  "original_inner_reader": {
+    "path": "validation/linux-percpu-counter-add-batch-original-compile-ci-50066430049/recovery-attempt-01/source/read-four-layer-inner-archives.py",
+    "bytes": 5773,
+    "sha256": "b68472048c37d11785491654342726d7e20e2038235ff16c7b21585f3a80927c",
+    "git_blob": "70352ee6a1765f2687dfb438b4267a7b7d54f512",
+    "role": "Original unmodified four-layer generic inner reader.",
+    "complete_remote_bytes_checked": true,
+    "bytes_changed": 0,
+    "invocations": 0
+  },
+  "original_failed_attempt": {
+    "ready": "a76251b072d65217c1ea331cbf3fa33ddf0b193f",
+    "job": "1a2846c677c-774e-2406",
+    "exit_code": 124,
+    "timeout_seconds": 600,
+    "rewritten": false,
+    "restarted": false
+  },
+  "actual_new_phase_results": null,
+  "execution_counts": {
+    "Python_AST": 0,
+    "candidate_calls": 0,
+    "HTTP_Range_requests": 0,
+    "ZIP_validator_calls": 0,
+    "inner_reader_calls": 0,
+    "model_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "subject_entries": 0,
+    "CI_runs": 0,
+    "ref_changes": 0
+  }
+}
