@@ -1,0 +1,12 @@
+{
+  "host": "mac",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-u",
+    "-"
+  ],
+  "cwd": "/private/tmp",
+  "stdin": "import json, pathlib, subprocess, time, sys\nroot = pathlib.Path(\"/private/tmp/heptakernel-284970-cancel-superseded-shared-reader13\")\nroot.mkdir(parents=True, exist_ok=False)\nargv = [\"/bin/zsh\", \"-lc\", \"/opt/homebrew/bin/gh api --method POST repos/TrillionniumFoundation/HeptaKernel/actions/runs/50162482774/cancel --include\"]\nrequest = {\"schema\":\"heptakernel.cancel-superseded-known-defect.v1\",\"run\":50162482774,\"source\":\"0f560b525a7b79931fc5d6459d481802fcc99b36\",\"observed_before\":\"in_progress\",\"replacement_run\":50165897828,\"replacement_source\":\"4b95e1d0c83c5f56b354b31bd09b1ad672deb6be\",\"reason\":\"Shared profile metadata reader raises AssertionError on the unchanged authored ABI signatures; replacement fixes only that reader and has actual regression evidence.\",\"argv\":argv}\n(root/\"request.json\").write_text(json.dumps(request,indent=2)+\"\\n\")\nstart=time.monotonic_ns()\ntry:\n p=subprocess.run(argv,capture_output=True,timeout=45)\n out,err,rc=p.stdout,p.stderr,p.returncode\nexcept subprocess.TimeoutExpired as exc:\n out,err,rc=exc.stdout or b\"\",exc.stderr or b\"\",124\n(root/\"stdout\").write_bytes(out)\n(root/\"stderr\").write_bytes(err)\nsummary=dict(request,returncode=rc,started_monotonic_ns=start,finished_monotonic_ns=time.monotonic_ns(),stdout_bytes=len(out),stderr_bytes=len(err))\n(root/\"summary.json\").write_text(json.dumps(summary,indent=2)+\"\\n\")\nprint(json.dumps(summary,sort_keys=True),flush=True)\nsys.stdout.buffer.write(out)\nsys.stdout.buffer.write(err)\nsys.stdout.flush()\nraise SystemExit(rc)\n",
+  "idempotency_key": "heptakernel-284970-cancel-superseded-shared-reader13",
+  "timeout_seconds": 60
+}

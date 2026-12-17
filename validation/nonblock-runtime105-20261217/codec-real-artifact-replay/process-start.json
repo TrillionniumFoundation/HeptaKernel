@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,pathlib,subprocess,sys,time,traceback\nraw=sys.stdin.buffer.read();request=json.loads(raw)\nroot=pathlib.Path(request['output']);root.mkdir()\n(root/'tmp').mkdir();(root/'source').mkdir()\n(root/'request.json').write_bytes(raw)\n(root/'source/nonblock_inventory_codec.py').write_text(request['codec_source'])\n(root/'replay.py').write_text(request['driver_source'])\nassert hashlib.sha256((root/'source/nonblock_inventory_codec.py').read_bytes()).hexdigest()==request['codec_sha256']\nstarted=time.time()\nrecord={'argv':request['argv'],'original_runtime_write_access':False,'native_compilations':0,'guest_executions':0}\nwith (root/'stdout').open('xb') as stdout,(root/'stderr').open('xb') as stderr:\n    try:\n        completed=subprocess.run(request['argv'],stdout=stdout,stderr=stderr,timeout=900,check=False)\n        record['exit_code']=completed.returncode\n    except BaseException as error:\n        record['error']=repr(error);record['traceback']=traceback.format_exc();record['exit_code']=1\nrecord['duration_seconds']=time.time()-started\n(root/'exit.json').write_text(json.dumps(record,indent=2,sort_keys=True)+'\\n')\nprint(json.dumps(record,sort_keys=True),flush=True)\nraise SystemExit(record['exit_code'])\n"
+    ],
+    "created_unix_ms": 1797542879043,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a285e79f43-774e-3046",
+    "idempotency_key": "heptakernel-284970-nonblock105-independent-codec-replay11",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a285e79f43-774e-3046",
+    "request_digest": "2bb40e6d81720fe5120ffa0c056399d5cee518fca89ad05b547aa09743824d70",
+    "request_fingerprint": 3149157902924779493,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a285e79f43-774e-3046"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a285e79f43-774e-3046"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
