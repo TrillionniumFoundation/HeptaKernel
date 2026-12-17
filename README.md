@@ -21,6 +21,9 @@ ownership and active-runtime requirements.
 ### Shared-VM and initial-task component progress
 
 
+The [actual SUM saved-data review](docs/linux-percpu-counter-sum-saved-original-result.md) is now qualified by the [root custody review](validation/linux-percpu-counter-sum-saved-review-ci-50069147785/root-custody-review.json). Run `50069147785` completed one original data-review child in 1.266508 seconds. Its complete 51-member archive, 44 source/evidence inputs, 2,034 checked records and 4,068 original ledger events are retained and verified. The 2,028 ordinary records include 1,732 successful shapes and 296 shape refusals; six aliases remain pre-entry refusals. Signed C overflow equivalence stays open outside representable intermediate sums. The next step is the separately reviewed original two-compiler observer; live counter capture and runtime integration remain pending.
+
+
 The [COMPARE saved-data reader](docs/linux-percpu-counter-compare-saved-review.md) and its [exact original-run binding](docs/linux-percpu-counter-compare-saved-actual-binding.md) now have separate root [source](validation/linux-percpu-counter-compare-saved-review-8180/root-source-review.json) and [binding](validation/linux-percpu-counter-compare-saved-bound-8180/root-binding-review.json) reviews. Fifteen complete literal changes recover the READ reader baseline, and binding changes only one data literal while all 37 definitions remain identical. The original 64-member archive, all six raw evidence files and four log exports were checked in full. The planned independent numerical review retains full signed64 comparison, strict low32-product threshold, six pre-entry alias refusals and all 4,426 original ledger events. Its actual saved-data run is still pending; route1 still requires a genuine precise sum, and C signed overflow/abs-MIN equivalence remains open.
 
 

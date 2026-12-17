@@ -72,6 +72,9 @@ The [source model](mm-policy-source-model.md) has 575 snapshot and 1,478 payload
 ## Shared-VM and initial-task migration components
 
 
+[SUM saved-data review](linux-percpu-counter-sum-saved-original-result.md) has an actual successful one-child result with complete [51-member custody](../validation/linux-percpu-counter-sum-saved-review-ci-50069147785/root-custody-review.json). All 2,034 checked records match original row identities and finite inventory, and all 4,068 ledger events retain order and refusal semantics. This supplies the saved-data prerequisite for original machine compilation. The signed-C-overflow, live capture, CPU mask, synchronization, caller and runtime requirements remain open.
+
+
 [COMPARE saved-data review](linux-percpu-counter-compare-saved-review.md) is source-qualified and bound to the complete original run `50062842565`. The [root source review](../validation/linux-percpu-counter-compare-saved-review-8180/root-source-review.json) and [root binding review](../validation/linux-percpu-counter-compare-saved-bound-8180/root-binding-review.json) preserve all 37 reader definitions across the one-literal binding and confirm 36 runtime input roles, 3,859,871 bytes. The original 2,207 ordinary records, six pre-entry refusals and 4,426 ledger events are fixed for the next saved-data-only CI; no actual saved numerical PASS is claimed here. The full ten-key statistics container, raw reports and transcript bytes remain intact.
 
 
