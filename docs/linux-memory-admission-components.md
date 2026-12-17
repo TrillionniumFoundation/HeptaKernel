@@ -23,7 +23,10 @@ original metadata observer, producing a 205,896-byte object. The adapter's first
 attempt was refused with exit2 and empty streams. Its duplicate SSA declaration
 is corrected by a two-token rename; only that corrected adapter is selected for
 the next original compilation. Complete failed and successful artifacts are
-retained. New runtime and 13-root stack qualification remain pending.
+retained. An independent full-byte inspection now also reproduces all 8 ELF
+sections, 7 exported signatures, 13 imports, 24 external CALL relocations and the
+complete 6,432-byte VM metadata. [The actual object review](../validation/vm-stat-account-runtime-integration-8180/original-compilation/final_vm/independent-object-review.json)
+records that structural pass. New runtime and 13-root stack qualification remain pending.
 
 Further same-object outlining reduces the known source-derived maximum from
 71,440 bytes in the first candidate, through 66,064 in the second, to 65,104
@@ -31,7 +34,15 @@ in the current 124-function candidate. The boot limit remains 65,536 bytes.
 These are source estimates; the complete new 13-root machine-code analysis and
 three previously unmeasured provider subgraphs remain required. The original
 five-root/98-object result does not qualify the new graph. Full Linux acceptance
-remains HOLD. The follow-up compiler workflow selects only the changed VM source.
+remains HOLD. The follow-up compiler workflow selects the SSA-corrected adapter.
+
+[The complete 99-object graph source](../docs/disk-init-vm-stat-account-linked-graph.md)
+now retains 97 original objects, replaces the VM coordinator and adds the accounting
+adapter. Its 8 original generic functions, full ELF relocation checks and 60-second
+linker limit are retained. Its actual bindings remain unset until both new objects
+pass their original compilation and independent byte review. The original GCD
+archive is also fully retained as 11 Git parts: 9 nested archives, 238 physical tar
+members and 222 logical files have been checked without repeating any tests.
 
 This guide distinguishes the retained active runtime at
 `255dbe3992576596bbbf57732f1fc01cb13714db`, inactive HIA migration sources and
