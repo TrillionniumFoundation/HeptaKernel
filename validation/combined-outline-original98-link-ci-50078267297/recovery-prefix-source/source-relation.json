@@ -1,0 +1,96 @@
+{
+  "schema": "heptakernel.combined-outline-original98-inner-prefix-source-relation.v1",
+  "status": "SOURCE_ONLY_FULL_LITERAL_RELATION",
+  "ancestor": {
+    "bytes": 9252,
+    "sha256": "c679ce45a78dc5698f8dcabd0ba62b90e5b3cb78d0c725f34c6140e1d4f77abf",
+    "git_blob": "2d42327f2a1877eb689a6f2ac20c449fec919f48",
+    "path": "validation/combined-outline-original98-link-ci-50078267297/recovery-source/source/read-graph-seven-inner-archives.py.in"
+  },
+  "candidate": {
+    "bytes": 10515,
+    "sha256": "a695e5564ffd8244a6facc141be0423c0a875d368964dc27fdd480ed7d297ce5",
+    "git_blob": "f253f380729f2849effba8bbd1fbcc1ce500b254",
+    "path": "validation/combined-outline-original98-link-ci-50078267297/recovery-prefix-source/read-graph-seven-inner-archives.py.in"
+  },
+  "patches": [
+    {
+      "purpose": "Preserve the first failed inner output; create only a separate second output directory.",
+      "before": "root=pathlib.Path(s[\"root\"]);out=root/\"inner-archive-readback\";out.mkdir(mode=0o700)",
+      "after": "root=pathlib.Path(s[\"root\"]);out=root/\"inner-archive-readback-02\";out.mkdir(mode=0o700)"
+    },
+    {
+      "purpose": "Bind complete actual ZIP inventory, require its exact one prefix, retain original rows and normalize only lookup keys; prefix the two actual ZIP reads.",
+      "before": " outer=json.loads((root/\"recovery-report.json\").read_bytes())\n outer_index={x[\"path\"]:x for x in outer[\"members\"]}\n with zipfile.ZipFile(archive) as z:\n  manifest_raw=z.read(\"archive-manifest.json\");manifest=json.loads(manifest_raw);compressed=z.read(\"evidence.tar.gz\")",
+      "after": " outer_raw=(root/\"recovery-report.json\").read_bytes()\n equal(identity(outer_raw),{\"bytes\":403699,\"sha256\":\"6c740985c4bc4230a8b4754f69e819b9acdcb47ba620f52232fb0fe0d25684da\",\"git_blob\":\"b46793a618b309f736cedad6bde38a591263bac1\"})\n outer=json.loads(outer_raw)\n zip_prefix=\"__w/_temp/heptakernel-combined-outline-original98-graph/\"\n if len(outer[\"members\"])!=579 or any(not row[\"path\"].startswith(zip_prefix) for row in outer[\"members\"]):raise ValueError(\"exact actual GRAPH ZIP prefix required for all579 original members\")\n outer_index={}\n for row in outer[\"members\"]:\n  normalized=row[\"path\"][len(zip_prefix):];safe(normalized)\n  if normalized in outer_index:raise ValueError(\"duplicate normalized original GRAPH ZIP member\")\n  outer_index[normalized]=row\n with zipfile.ZipFile(archive) as z:\n  manifest_raw=z.read(zip_prefix+\"archive-manifest.json\");manifest=json.loads(manifest_raw);compressed=z.read(zip_prefix+\"evidence.tar.gz\")"
+    },
+    {
+      "purpose": "After all seven original group checks pass, save only the three exact original graph gzip transports as inert0600 data for independent remote byte review.",
+      "before": "  if len(checks)!=8 or sum(c[\"regular_member_count\"] for c in checks[1:])!=246:raise ValueError(\"complete GRAPH outer plus seven nested originals\")",
+      "after": "  if len(checks)!=8 or sum(c[\"regular_member_count\"] for c in checks[1:])!=246:raise ValueError(\"complete GRAPH outer plus seven nested originals\")\n  for label in (\"graph-objects-a\",\"graph-objects-b\",\"graph-other\"):\n   member=label+\"/evidence.tar.gz\";raw_transport=top[member]\n   transport_path=out/\"original-transports\"/label/\"evidence.tar.gz\"\n   transport_id=write(transport_path,raw_transport)\n   equal(transport_id,parent[\"nested_data_archives\"][label][\"archive\"])\n   saved.append({\"archive\":\"outer\",\"member\":member,\"path\":str(transport_path),**transport_id,\"original_mode\":manifest[\"members\"][member][\"mode\"]})"
+    },
+    {
+      "purpose": "Identify the literal ZIP prefix and exact original inventory without rewriting original archive names or modes.",
+      "before": "\"zip\":{\"bytes\":n,\"sha256\":h.hexdigest()},\"archive_checks\":checks",
+      "after": "\"zip\":{\"bytes\":n,\"sha256\":h.hexdigest()},\"ZIP_member_prefix\":zip_prefix,\"original_ZIP_inventory\":identity(outer_raw),\"original_ZIP_member_names_and_modes_modified\":False,\"archive_checks\":checks"
+    }
+  ],
+  "whole_forward_inverse_exact": true,
+  "retained_original_definitions": [
+    {
+      "name": "identity",
+      "bytes": 154,
+      "sha256": "080c0f68d9b3b1a5394d9fd9d19ff7b8862db014ed598ad81527e381fcdf7bbc",
+      "git_blob": "1928526659ca7d9d603d6132f1452570550a4dd0"
+    },
+    {
+      "name": "write",
+      "bytes": 254,
+      "sha256": "9bd9785bd46d8eaa37352b4694850265eb93101f46b304bd6141828806c66692",
+      "git_blob": "d527aab8a6393eae233bef23e151989ead62abb4"
+    },
+    {
+      "name": "safe",
+      "bytes": 208,
+      "sha256": "974614626b49ead97382a78ad3b95ae5890836c7761b9e63a06c8a66fe6676e6",
+      "git_blob": "e2df7f34eb5ddf1938a48cd64ad5e7b25fbf8c1d"
+    },
+    {
+      "name": "equal",
+      "bytes": 249,
+      "sha256": "019f7b4012e847d5e04e1ed86c02fb335bd743aff6ca1b2da19b271d7b093ad7",
+      "git_blob": "22afe30802a703986c6fc1b44bb2a13594952e45"
+    },
+    {
+      "name": "inspect",
+      "bytes": 1910,
+      "sha256": "6a7536bc6b93deca00d316898e6689e22d5e7bba5b63840fa388778ba438a70e",
+      "git_blob": "1ee81744fbe4d9bda5207f06b83fa4835e25eedc"
+    }
+  ],
+  "actual_inventory": {
+    "bytes": 403699,
+    "sha256": "6c740985c4bc4230a8b4754f69e819b9acdcb47ba620f52232fb0fe0d25684da",
+    "git_blob": "b46793a618b309f736cedad6bde38a591263bac1"
+  },
+  "only_normalized_lookup_keys": true,
+  "original_rows_paths_and_modes_never_modified": true,
+  "actual_old_failure": {
+    "bytes": 264,
+    "sha256": "5a726a086ead10573340bc472fe97ceb340f080addf3faae0c219f4d611299cc",
+    "git_blob": "60c1e2f24200854e73c657540ebbdddb52aadc2c"
+  },
+  "limits_unchanged": true,
+  "execution": {
+    "Python_AST": 0,
+    "candidate": 0,
+    "h": 0,
+    "HTTP": 0,
+    "model": 0,
+    "compiler": 0,
+    "linker": 0,
+    "native": 0,
+    "CI": 0,
+    "refs": 0
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "schema": "heptakernel.graph98-inner-prefix-fix-independent-observations.v1",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true,
+  "patches": 4,
+  "unchanged_helpers": [
+    {
+      "name": "identity",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "write",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "safe",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "equal",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "inspect",
+      "whole_bytes_equal": true
+    }
+  ],
+  "prefix_data": {
+    "schema": "heptakernel.graph98-original-ZIP-prefix-static-observation.v1",
+    "original_zip_readback": {
+      "bytes": 403699,
+      "sha256": "6c740985c4bc4230a8b4754f69e819b9acdcb47ba620f52232fb0fe0d25684da",
+      "git_blob": "b46793a618b309f736cedad6bde38a591263bac1"
+    },
+    "exact_prefix": "__w/_temp/heptakernel-combined-outline-original98-graph/",
+    "all_regular_rows": 579,
+    "all_relative_keys_unique": true,
+    "original_row_paths_unchanged": true,
+    "required_original_zip_members": [
+      {
+        "relative_key": "archive-manifest.json",
+        "original_path": "__w/_temp/heptakernel-combined-outline-original98-graph/archive-manifest.json",
+        "identity": {
+          "bytes": 13251,
+          "sha256": "bec91d25ebc21de992140ea4623c42ad48e670a8a3ece6358a1a823cf7e029b6",
+          "git_blob": "ab767635dfba8b06aa2bb887d2a696963e0d549f"
+        }
+      },
+      {
+        "relative_key": "evidence.tar.gz",
+        "original_path": "__w/_temp/heptakernel-combined-outline-original98-graph/evidence.tar.gz",
+        "identity": {
+          "bytes": 6758646,
+          "sha256": "403b190beaf1b6ca3671daab83b382fc628ae0dfda4716e4fcbb2266dea16b45",
+          "git_blob": "3cc5da45c5e52787feef5482bf6d8c36922492e0"
+        }
+      },
+      {
+        "relative_key": "packet/report.json",
+        "original_path": "__w/_temp/heptakernel-combined-outline-original98-graph/packet/report.json",
+        "identity": {
+          "bytes": 234701,
+          "sha256": "5b9028e1d83929c9fc360bf1e6a7ed6e24f57ff67cc91e70f69821054d059495",
+          "git_blob": "7a58df026cf670ba20e9028a2cc0d54462a70599"
+        }
+      },
+      {
+        "relative_key": "run/graph/analysis.elf",
+        "original_path": "__w/_temp/heptakernel-combined-outline-original98-graph/run/graph/analysis.elf",
+        "identity": {
+          "bytes": 2583256,
+          "sha256": "9ffcb0e4cfac5411724bf8b1d44b92915798340550d182a6264526ae7e0850df",
+          "git_blob": "715476d57d8c4d29ccd985b0c5320c678a0f9e28"
+        }
+      }
+    ],
+    "original_member_bytes": 60724797,
+    "original_ZIP": {
+      "bytes": 25671912,
+      "git_blob": "17e832dc56e89efe325d78a6a075bfdc7eaa8368",
+      "sha256": "a5efdb02ae89d8d36f3792b861b85fd54bd5bd64ad4aa0188cea7dae31287f8e"
+    },
+    "planned_only_prefix_fix": true,
+    "no_archive_file_or_process_access_in_this_observation": true
+  },
+  "output_directory": "inner-archive-readback-02",
+  "original_five_helpers_and_128MiB_bound_unchanged": true,
+  "original_failure_directory_retained": true,
+  "extra_raw_transport_copies": [
+    "graph-objects-a/evidence.tar.gz",
+    "graph-objects-b/evidence.tar.gz",
+    "graph-other/evidence.tar.gz"
+  ],
+  "new_candidate_execution": 0,
+  "AST": 0,
+  "h": 0,
+  "exact_text_patches": [
+    {
+      "old": "out=root/\"inner-archive-readback\";",
+      "new": "out=root/\"inner-archive-readback-02\";"
+    },
+    {
+      "old": " outer=json.loads((root/\"recovery-report.json\").read_bytes())\n outer_index={x[\"path\"]:x for x in outer[\"members\"]}\n with zipfile.ZipFile(archive) as z:\n  manifest_raw=z.read(\"archive-manifest.json\");manifest=json.loads(manifest_raw);compressed=z.read(\"evidence.tar.gz\")\n",
+      "new": " outer_raw=(root/\"recovery-report.json\").read_bytes()\n equal(identity(outer_raw),{\"bytes\":403699,\"sha256\":\"6c740985c4bc4230a8b4754f69e819b9acdcb47ba620f52232fb0fe0d25684da\",\"git_blob\":\"b46793a618b309f736cedad6bde38a591263bac1\"})\n outer=json.loads(outer_raw)\n zip_prefix=\"__w/_temp/heptakernel-combined-outline-original98-graph/\"\n if len(outer[\"members\"])!=579 or any(not row[\"path\"].startswith(zip_prefix) for row in outer[\"members\"]):raise ValueError(\"exact actual GRAPH ZIP prefix required for all579 original members\")\n outer_index={}\n for row in outer[\"members\"]:\n  normalized=row[\"path\"][len(zip_prefix):];safe(normalized)\n  if normalized in outer_index:raise ValueError(\"duplicate normalized original GRAPH ZIP member\")\n  outer_index[normalized]=row\n with zipfile.ZipFile(archive) as z:\n  manifest_raw=z.read(zip_prefix+\"archive-manifest.json\");manifest=json.loads(manifest_raw);compressed=z.read(zip_prefix+\"evidence.tar.gz\")\n"
+    },
+    {
+      "old": " if s[\"key\"]==\"anon\":\n",
+      "new": "  for label in (\"graph-objects-a\",\"graph-objects-b\",\"graph-other\"):\n   member=label+\"/evidence.tar.gz\";raw_transport=top[member]\n   transport_path=out/\"original-transports\"/label/\"evidence.tar.gz\"\n   transport_id=write(transport_path,raw_transport)\n   equal(transport_id,parent[\"nested_data_archives\"][label][\"archive\"])\n   saved.append({\"archive\":\"outer\",\"member\":member,\"path\":str(transport_path),**transport_id,\"original_mode\":manifest[\"members\"][member][\"mode\"]})\n if s[\"key\"]==\"anon\":\n"
+    },
+    {
+      "old": " report={\"schema\":\"heptakernel.existing-CI-inner-archive-data-readback.v1\",\"status\":\"ORIGINAL_INNER_ARCHIVES_COMPLETE_BYTE_READBACK_PASS\",\"key\":s[\"key\"],\"original_CI_conclusion\":s[\"original_CI_conclusion\"],\"zip\":{\"bytes\":n,\"sha256\":h.hexdigest()},\"archive_checks\":checks,\"saved_original_files\":saved,\"derived_trace_byte_only_readback\":trace,\"original_reports_reserialized\":False,\"new_model_or_reviewer_calls\":0,\"new_compiler_calls\":0,\"new_linker_calls\":0,\"new_subject_calls\":0}",
+      "new": " report={\"schema\":\"heptakernel.existing-CI-inner-archive-data-readback.v1\",\"status\":\"ORIGINAL_INNER_ARCHIVES_COMPLETE_BYTE_READBACK_PASS\",\"key\":s[\"key\"],\"original_CI_conclusion\":s[\"original_CI_conclusion\"],\"zip\":{\"bytes\":n,\"sha256\":h.hexdigest()},\"ZIP_member_prefix\":zip_prefix,\"original_ZIP_inventory\":identity(outer_raw),\"original_ZIP_member_names_and_modes_modified\":False,\"archive_checks\":checks,\"saved_original_files\":saved,\"derived_trace_byte_only_readback\":trace,\"original_reports_reserialized\":False,\"new_model_or_reviewer_calls\":0,\"new_compiler_calls\":0,\"new_linker_calls\":0,\"new_subject_calls\":0}"
+    }
+  ]
+}
