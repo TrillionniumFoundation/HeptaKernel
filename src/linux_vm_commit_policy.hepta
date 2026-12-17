@@ -1,0 +1,265 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_vm_commit_limit_snapshot,native_linux_vm_enough_memory_snapshot)
+fn native_linux_vm_commit_limit_snapshot(observation:readbuf,output:mutbuf) -> (u32) effects(read,write,trap) entry(shape)
+block shape(observation:readbuf,output:mutbuf)
+  input_length:usize = buffer.len(observation)
+  input_required:usize = const() {"value":40}
+  input_exact:bool = compare.eq(input_length,input_required)
+  output_length:usize = buffer.len(output)
+  output_required:usize = const() {"value":8}
+  output_exact:bool = compare.eq(output_length,output_required)
+  shape_valid:bool = bool.and(input_exact,output_exact)
+  branch shape_valid read_values(observation,output) refused()
+block read_values(read_values_record:readbuf,read_values_destination:mutbuf)
+  read_values_kbytes_at:usize = const() {"value":0}
+  read_values_ram_at:usize = const() {"value":8}
+  read_values_huge_at:usize = const() {"value":16}
+  read_values_ratio_at:usize = const() {"value":24}
+  read_values_swap_at:usize = const() {"value":32}
+  read_values_kbytes:u64 = call(read_values_record,read_values_kbytes_at) {"function":"data_rlimit_read_word"}
+  read_values_ram:u64 = call(read_values_record,read_values_ram_at) {"function":"data_rlimit_read_word"}
+  read_values_huge:u64 = call(read_values_record,read_values_huge_at) {"function":"data_rlimit_read_word"}
+  read_values_ratio:u64 = call(read_values_record,read_values_ratio_at) {"function":"data_rlimit_read_word"}
+  read_values_swap:u64 = call(read_values_record,read_values_swap_at) {"function":"data_rlimit_read_word"}
+  read_values_limit:u64 = call(read_values_kbytes,read_values_ram,read_values_huge,read_values_ratio,read_values_swap) {"function":"commit_limit_calculate"}
+  read_values_output_at:usize = const() {"value":0}
+  read_values_write_status:u32 = call(read_values_destination,read_values_output_at,read_values_limit) {"function":"data_rlimit_write_word"}
+  read_values_success:u32 = const() {"value":0}
+  ret(read_values_success)
+block refused()
+  refused_shape_refused:u32 = const() {"value":1}
+  ret(refused_shape_refused)
+end
+fn native_linux_vm_enough_memory_snapshot(observation:readbuf,output:mutbuf) -> (u32) effects(read,write,trap) entry(shape)
+block shape(observation:readbuf,output:mutbuf)
+  input_length:usize = buffer.len(observation)
+  input_required:usize = const() {"value":104}
+  input_exact:bool = compare.eq(input_length,input_required)
+  output_length:usize = buffer.len(output)
+  output_required:usize = const() {"value":24}
+  output_exact:bool = compare.eq(output_length,output_required)
+  shape_valid:bool = bool.and(input_exact,output_exact)
+  branch shape_valid read_policy(observation,output) refused()
+block read_policy(read_policy_record:readbuf,read_policy_destination:mutbuf)
+  read_policy_policy_at:usize = const() {"value":0}
+  read_policy_policy_word:u64 = call(read_policy_record,read_policy_policy_at) {"function":"data_rlimit_read_word"}
+  read_policy_policy:u32 = int.cast(read_policy_policy_word) {"mode":"wrap"}
+  read_policy_always:u32 = const() {"value":1}
+  read_policy_unconditional:bool = compare.eq(read_policy_policy,read_policy_always)
+  branch read_policy_unconditional accepted(read_policy_destination) choose_policy(read_policy_record,read_policy_destination,read_policy_policy)
+block choose_policy(choose_policy_record:readbuf,choose_policy_destination:mutbuf,choose_policy_policy:u32)
+  choose_policy_guess:u32 = const() {"value":0}
+  choose_policy_guessed:bool = compare.eq(choose_policy_policy,choose_policy_guess)
+  branch choose_policy_guessed guess_limit(choose_policy_record,choose_policy_destination) strict_limit(choose_policy_record,choose_policy_destination)
+block guess_limit(guess_limit_record:readbuf,guess_limit_destination:mutbuf)
+  guess_limit_pages_at:usize = const() {"value":8}
+  guess_limit_ram_at:usize = const() {"value":40}
+  guess_limit_swap_at:usize = const() {"value":64}
+  guess_limit_pages_bits:u64 = call(guess_limit_record,guess_limit_pages_at) {"function":"data_rlimit_read_word"}
+  guess_limit_ram:u64 = call(guess_limit_record,guess_limit_ram_at) {"function":"data_rlimit_read_word"}
+  guess_limit_swap:u64 = call(guess_limit_record,guess_limit_swap_at) {"function":"data_rlimit_read_word"}
+  guess_limit_total:u64 = int.add.wrap(guess_limit_ram,guess_limit_swap)
+  guess_limit_too_large:bool = compare.gt(guess_limit_pages_bits,guess_limit_total)
+  branch guess_limit_too_large rejected(guess_limit_record,guess_limit_destination) accepted(guess_limit_destination)
+block strict_limit(strict_limit_record:readbuf,strict_limit_destination:mutbuf)
+  strict_limit_status:u32 = call(strict_limit_record,strict_limit_destination) {"function":"commit_strict_admission"}
+  ret(strict_limit_status)
+block accepted(accepted_destination:mutbuf)
+  accepted_status:u32 = call(accepted_destination) {"function":"commit_admission_success"}
+  ret(accepted_status)
+block rejected(rejected_record:readbuf,rejected_destination:mutbuf)
+  rejected_status:u32 = call(rejected_record,rejected_destination) {"function":"commit_admission_failure"}
+  ret(rejected_status)
+block refused()
+  refused_shape_refused:u32 = const() {"value":1}
+  ret(refused_shape_refused)
+end
+fn commit_limit_calculate(kbytes:u64,ram:u64,huge:u64,ratio_bits:u64,swap:u64) -> (u64) effects(trap) entry(select_limit)
+block select_limit(kbytes:u64,ram:u64,huge:u64,ratio_bits:u64,swap:u64)
+  zero:u64 = const() {"value":0}
+  fixed_limit:bool = compare.ne(kbytes,zero)
+  branch fixed_limit fixed_kbytes(kbytes,swap) ratio_limit(ram,huge,ratio_bits,swap)
+block fixed_kbytes(fixed_kbytes_kbytes:u64,fixed_kbytes_swap:u64)
+  fixed_kbytes_shift:u64 = const() {"value":2}
+  fixed_kbytes_pages:u64 = int.shr.checked(fixed_kbytes_kbytes,fixed_kbytes_shift)
+  fixed_kbytes_limit:u64 = int.add.wrap(fixed_kbytes_pages,fixed_kbytes_swap)
+  ret(fixed_kbytes_limit)
+block ratio_limit(ratio_limit_ram:u64,ratio_limit_huge:u64,ratio_limit_ratio_bits:u64,ratio_limit_swap:u64)
+  ratio_limit_int_mask:u64 = const() {"value":4294967295}
+  ratio_limit_int_sign:u64 = const() {"value":2147483648}
+  ratio_limit_high_bits:u64 = const() {"value":18446744069414584320}
+  ratio_limit_ratio_low:u64 = bit.and(ratio_limit_ratio_bits,ratio_limit_int_mask)
+  ratio_limit_negative:bool = compare.ge(ratio_limit_ratio_low,ratio_limit_int_sign)
+  ratio_limit_extended:u64 = bit.or(ratio_limit_ratio_low,ratio_limit_high_bits)
+  ratio_limit_ratio:u64 = select(ratio_limit_negative,ratio_limit_extended,ratio_limit_ratio_low)
+  ratio_limit_ordinary_pages:u64 = int.sub.wrap(ratio_limit_ram,ratio_limit_huge)
+  ratio_limit_numerator:u64 = int.mul.wrap(ratio_limit_ordinary_pages,ratio_limit_ratio)
+  ratio_limit_ratio_pages:u64 = call(ratio_limit_numerator) {"function":"commit_divide_100"}
+  ratio_limit_limit:u64 = int.add.wrap(ratio_limit_ratio_pages,ratio_limit_swap)
+  ret(ratio_limit_limit)
+end
+fn commit_divide_100(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  count:u64 = const() {"value":64}
+  zero:u64 = const() {"value":0}
+  jump loop(value,count,zero,zero)
+block loop(loop_value:u64,loop_remaining:u64,loop_remainder:u64,loop_quotient:u64)
+  loop_zero:u64 = const() {"value":0}
+  loop_has_bit:bool = compare.ne(loop_remaining,loop_zero)
+  branch loop_has_bit consume(loop_value,loop_remaining,loop_remainder,loop_quotient) done(loop_quotient)
+block consume(consume_value:u64,consume_remaining:u64,consume_remainder:u64,consume_quotient:u64)
+  consume_one:u64 = const() {"value":1}
+  consume_divisor:u64 = const() {"value":100}
+  consume_position:u64 = int.sub.wrap(consume_remaining,consume_one)
+  consume_shifted:u64 = int.shr.checked(consume_value,consume_position)
+  consume_bit:u64 = bit.and(consume_shifted,consume_one)
+  consume_twice_remainder:u64 = int.shl.checked(consume_remainder,consume_one)
+  consume_next_remainder:u64 = int.add.wrap(consume_twice_remainder,consume_bit)
+  consume_quotient_shifted:u64 = int.shl.checked(consume_quotient,consume_one)
+  consume_subtract:bool = compare.ge(consume_next_remainder,consume_divisor)
+  branch consume_subtract reduce(consume_value,consume_position,consume_next_remainder,consume_quotient_shifted) advance(consume_value,consume_position,consume_next_remainder,consume_quotient_shifted)
+block reduce(reduce_value:u64,reduce_remaining:u64,reduce_remainder:u64,reduce_quotient:u64)
+  reduce_divisor:u64 = const() {"value":100}
+  reduce_one:u64 = const() {"value":1}
+  reduce_reduced:u64 = int.sub.wrap(reduce_remainder,reduce_divisor)
+  reduce_with_bit:u64 = bit.or(reduce_quotient,reduce_one)
+  jump loop(reduce_value,reduce_remaining,reduce_reduced,reduce_with_bit)
+block advance(advance_value:u64,advance_remaining:u64,advance_remainder:u64,advance_quotient:u64)
+  jump loop(advance_value,advance_remaining,advance_remainder,advance_quotient)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
+fn commit_strict_admission(record:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(limit)
+block limit(record:readbuf,destination:mutbuf)
+  kbytes_at:usize = const() {"value":32}
+  ram_at:usize = const() {"value":40}
+  huge_at:usize = const() {"value":48}
+  ratio_at:usize = const() {"value":56}
+  swap_at:usize = const() {"value":64}
+  cap_at:usize = const() {"value":16}
+  kbytes:u64 = call(record,kbytes_at) {"function":"data_rlimit_read_word"}
+  ram:u64 = call(record,ram_at) {"function":"data_rlimit_read_word"}
+  huge:u64 = call(record,huge_at) {"function":"data_rlimit_read_word"}
+  ratio:u64 = call(record,ratio_at) {"function":"data_rlimit_read_word"}
+  swap:u64 = call(record,swap_at) {"function":"data_rlimit_read_word"}
+  allowed:u64 = call(kbytes,ram,huge,ratio,swap) {"function":"commit_limit_calculate"}
+  cap_word:u64 = call(record,cap_at) {"function":"data_rlimit_read_word"}
+  cap:u32 = int.cast(cap_word) {"mode":"wrap"}
+  zero:u32 = const() {"value":0}
+  unprivileged:bool = compare.eq(cap,zero)
+  branch unprivileged admin_reserve(record,destination,allowed) mm_reserve(record,destination,allowed)
+block admin_reserve(admin_reserve_record:readbuf,admin_reserve_destination:mutbuf,admin_reserve_allowed:u64)
+  admin_reserve_admin_at:usize = const() {"value":72}
+  admin_reserve_admin_kbytes:u64 = call(admin_reserve_record,admin_reserve_admin_at) {"function":"data_rlimit_read_word"}
+  admin_reserve_shift:u64 = const() {"value":2}
+  admin_reserve_admin_pages:u64 = int.shr.checked(admin_reserve_admin_kbytes,admin_reserve_shift)
+  admin_reserve_after_admin:u64 = int.sub.wrap(admin_reserve_allowed,admin_reserve_admin_pages)
+  jump mm_reserve(admin_reserve_record,admin_reserve_destination,admin_reserve_after_admin)
+block mm_reserve(mm_reserve_record:readbuf,mm_reserve_destination:mutbuf,mm_reserve_allowed:u64)
+  mm_reserve_mm_at:usize = const() {"value":24}
+  mm_reserve_mm_present:u64 = call(mm_reserve_record,mm_reserve_mm_at) {"function":"data_rlimit_read_word"}
+  mm_reserve_zero:u64 = const() {"value":0}
+  mm_reserve_has_mm:bool = compare.ne(mm_reserve_mm_present,mm_reserve_zero)
+  branch mm_reserve_has_mm user_reserve(mm_reserve_record,mm_reserve_destination,mm_reserve_allowed) compare_committed(mm_reserve_record,mm_reserve_destination,mm_reserve_allowed)
+block user_reserve(user_reserve_record:readbuf,user_reserve_destination:mutbuf,user_reserve_allowed:u64)
+  user_reserve_user_at:usize = const() {"value":80}
+  user_reserve_total_at:usize = const() {"value":88}
+  user_reserve_user_kbytes:u64 = call(user_reserve_record,user_reserve_user_at) {"function":"data_rlimit_read_word"}
+  user_reserve_total_vm:u64 = call(user_reserve_record,user_reserve_total_at) {"function":"data_rlimit_read_word"}
+  user_reserve_kbytes_shift:u64 = const() {"value":2}
+  user_reserve_process_shift:u64 = const() {"value":5}
+  user_reserve_reserve:u64 = int.shr.checked(user_reserve_user_kbytes,user_reserve_kbytes_shift)
+  user_reserve_fraction:u64 = int.shr.checked(user_reserve_total_vm,user_reserve_process_shift)
+  user_reserve_smaller:bool = compare.lt(user_reserve_fraction,user_reserve_reserve)
+  user_reserve_deduction:u64 = select(user_reserve_smaller,user_reserve_fraction,user_reserve_reserve)
+  user_reserve_after_user:u64 = int.sub.wrap(user_reserve_allowed,user_reserve_deduction)
+  jump compare_committed(user_reserve_record,user_reserve_destination,user_reserve_after_user)
+block compare_committed(compare_committed_record:readbuf,compare_committed_destination:mutbuf,compare_committed_allowed:u64)
+  compare_committed_committed_at:usize = const() {"value":96}
+  compare_committed_committed_bits:u64 = call(compare_committed_record,compare_committed_committed_at) {"function":"data_rlimit_read_word"}
+  compare_committed_sign_bit:u64 = const() {"value":9223372036854775808}
+  compare_committed_ordered_committed:u64 = bit.xor(compare_committed_committed_bits,compare_committed_sign_bit)
+  compare_committed_ordered_allowed:u64 = bit.xor(compare_committed_allowed,compare_committed_sign_bit)
+  compare_committed_fits:bool = compare.lt(compare_committed_ordered_committed,compare_committed_ordered_allowed)
+  branch compare_committed_fits accepted(compare_committed_destination) rejected(compare_committed_record,compare_committed_destination)
+block accepted(accepted_destination:mutbuf)
+  accepted_status:u32 = call(accepted_destination) {"function":"commit_admission_success"}
+  ret(accepted_status)
+block rejected(rejected_record:readbuf,rejected_destination:mutbuf)
+  rejected_status:u32 = call(rejected_record,rejected_destination) {"function":"commit_admission_failure"}
+  ret(rejected_status)
+end
+fn commit_admission_success(destination:mutbuf) -> (u32) effects(write,trap) entry(publish)
+block publish(destination:mutbuf)
+  result_at:usize = const() {"value":0}
+  rollback_at:usize = const() {"value":8}
+  pages_at:usize = const() {"value":16}
+  zero:u64 = const() {"value":0}
+  result_status:u32 = call(destination,result_at,zero) {"function":"data_rlimit_write_word"}
+  rollback_status:u32 = call(destination,rollback_at,zero) {"function":"data_rlimit_write_word"}
+  pages_status:u32 = call(destination,pages_at,zero) {"function":"data_rlimit_write_word"}
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn commit_admission_failure(record:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(publish)
+block publish(record:readbuf,destination:mutbuf)
+  request_pages_at:usize = const() {"value":8}
+  requested_pages:u64 = call(record,request_pages_at) {"function":"data_rlimit_read_word"}
+  result_at:usize = const() {"value":0}
+  rollback_at:usize = const() {"value":8}
+  pages_at:usize = const() {"value":16}
+  enomem:u64 = const() {"value":18446744073709551604}
+  one:u64 = const() {"value":1}
+  result_status:u32 = call(destination,result_at,enomem) {"function":"data_rlimit_write_word"}
+  rollback_status:u32 = call(destination,rollback_at,one) {"function":"data_rlimit_write_word"}
+  pages_status:u32 = call(destination,pages_at,requested_pages) {"function":"data_rlimit_write_word"}
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn data_rlimit_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn data_rlimit_write_word(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(buffer:mutbuf,at:usize,value:u64)
+  write_first:usize = const() {"value":0}
+  jump loop(buffer,at,value,write_first)
+block loop(loop_buffer:mutbuf,loop_at:usize,loop_value:u64,loop_index:usize)
+  write_bytes:usize = const() {"value":8}
+  write_more:bool = compare.lt(loop_index,write_bytes)
+  branch write_more byte(loop_buffer,loop_at,loop_value,loop_index) done()
+block byte(byte_buffer:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)
+  write_pos:usize = int.add.wrap(byte_at,byte_index)
+  write_byte_bits:usize = const() {"value":8}
+  write_shift_size:usize = int.mul.wrap(byte_index,write_byte_bits)
+  write_shift:u64 = int.cast(write_shift_size) {"mode":"wrap"}
+  write_moved:u64 = int.shr.checked(byte_value,write_shift)
+  write_byte:u8 = int.cast(write_moved) {"mode":"wrap"}
+  _ = buffer.store(byte_buffer,write_pos,write_byte)
+  write_one:usize = const() {"value":1}
+  write_next:usize = int.add.wrap(byte_index,write_one)
+  jump loop(byte_buffer,byte_at,byte_value,write_next)
+block done()
+  write_success:u32 = const() {"value":0}
+  ret(write_success)
+end
