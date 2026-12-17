@@ -72,6 +72,9 @@ The [source model](mm-policy-source-model.md) has 575 snapshot and 1,478 payload
 ## Shared-VM and initial-task migration components
 
 
+[COMPARE saved-data review](linux-percpu-counter-compare-saved-review.md) is source-qualified and bound to the complete original run `50062842565`. The [root source review](../validation/linux-percpu-counter-compare-saved-review-8180/root-source-review.json) and [root binding review](../validation/linux-percpu-counter-compare-saved-bound-8180/root-binding-review.json) preserve all 37 reader definitions across the one-literal binding and confirm 36 runtime input roles, 3,859,871 bytes. The original 2,207 ordinary records, six pre-entry refusals and 4,426 ledger events are fixed for the next saved-data-only CI; no actual saved numerical PASS is claimed here. The full ten-key statistics container, raw reports and transcript bytes remain intact.
+
+
 The [original98 link stage](../docs/disk-init-combined-outline-original98-link-ci.md) has passed [root source review](../validation/combined-outline-original98-link-ci-source-8180/root-source-review.json) and is activated only on `codex/hia-shared-vm-8180`. Its original 111 runtime roles and complete old archive were checked as data. It will run the unchanged bound graph and one original linker; a successful new image and independent byte review are required before the separately frozen inspector and stack observer can be bound. The planned 49-member outer archive preserves 281 logical original files and retains all 246 packing copies within the original global byte cap. Actual new image and stack results remain pending.
 
 The newer source line provides an independent initial-task owner for PID/TGID 1
