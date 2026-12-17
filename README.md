@@ -38,9 +38,13 @@ resource limits. [The CI source review](validation/shared-vm-account-native-ci-s
 checks the unchanged original supervision and complete source/workflow relations.
 The 99-object graph and restorer now bind both actual original-e8f compilation
 packets; their [independent binding review](validation/disk-init-vm-stat-account-linked-bound-8180/independent-review.json)
-retains the original function bodies. A new Inspector source package is prepared
-with future image identities unbound. New link, Inspector, 13-root stack and
-native numerical results remain pending until their actual attempts complete.
+retains the original function bodies. The [99-object link CI](docs/disk-init-vm-stat-account-linked-ci.md)
+is now activated for one data restoration and one original 60-second linker
+invocation. Its corrected budget includes all checkout and setup originals;
+complete artifacts remain required for independent image custody. A new Inspector
+source package has future image identities unbound, with an early-failure budget
+correction still under review. New link, Inspector, 13-root stack and native
+numerical results remain pending until their actual attempts complete.
 
 Same-object outlining reduced the known source-derived requirement from 71,440
 through 66,064 to 65,104 bytes. That estimate is not the new machine-code stack
