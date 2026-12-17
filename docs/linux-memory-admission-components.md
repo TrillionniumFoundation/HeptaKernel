@@ -1,48 +1,47 @@
 # Memory admission integration
 
-## VM accounting transaction and original compiler gate
+## VM accounting: compiled objects and integration checks
 
-The new HIA accounting adapter and its VM coordinator are now fixed as source
-inputs for an unchanged original-e8f double-compilation workflow.
-The adapter stages a mapped-page projection in private scratch, then admits
-commit only after the original global epoch advances. It checks the ready bit,
-source/target epochs, official extension header, old counters and prospective
-counters before any official write. Successful commit consumes the ready bit;
-an early, failed-publication or repeated commit refuses without official writes.
-The outer HKVMC002/HKVMR002 version remains 2; accounting uses a separate
-HKMMAC03 extension with an eight-page initial projection, including both fixed
-copy pages. PROT_NONE pages remain occupied mapped pages.
+The current HIA VM coordinator and SSA-corrected accounting adapter both pass
+two original-e8f compilations. Their respective objects contain **205,896** and
+**24,776 bytes**; each pair of complete compiler outputs is identical, and all
+four calls exit successfully with empty error streams. Independent inspection
+checks the complete original archives, ELF sections, symbol tables, metadata and
+external CALL relocations. [The VM review](../validation/vm-stat-account-runtime-integration-8180/original-compilation/final_vm/independent-object-review.json)
+and [the adapter review](../validation/vm-stat-account-runtime-integration-8180/original-compilation/repaired_adapter/independent-object-review.json)
+record these results. The earlier duplicate-SSA refusal and its original empty
+streams remain preserved with the two-token correction.
 
-[The source contract](../validation/vm-stat-account-runtime-integration-8180/transaction-contract.json),
-[typed ABI expectations](../validation/vm-stat-account-runtime-integration-8180/authored-abi.json)
-and [compile observer review](../validation/vm-stat-account-runtime-integration-8180/compile-independent-review.json)
-record the exact source boundaries. The original compiler, original pure object
-observers, per-call 120-second limit and 65,536-byte boot-stack limit are retained.
-The final VM source now passes two identical original-e8f compilations and the
-original metadata observer, producing a 205,896-byte object. The adapter's first
-attempt was refused with exit2 and empty streams. Its duplicate SSA declaration
-is corrected by a two-token rename; only that corrected adapter is selected for
-the next original compilation. Complete failed and successful artifacts are
-retained. An independent full-byte inspection now also reproduces all 8 ELF
-sections, 7 exported signatures, 13 imports, 24 external CALL relocations and the
-complete 6,432-byte VM metadata. [The actual object review](../validation/vm-stat-account-runtime-integration-8180/original-compilation/final_vm/independent-object-review.json)
-records that structural pass. New runtime and 13-root stack qualification remain pending.
+The adapter stages a mapped-page projection in private scratch and admits commit
+after the original global epoch advances. It checks the ready bit, both epochs,
+the official extension header, old counters and proposed counters before writing
+official state. Successful commit consumes the ready bit. The outer
+HKVMC002/HKVMR002 version remains 2; the separate HKMMAC03 accounting extension
+starts with eight pages, including both fixed copy pages. PROT_NONE pages remain
+owned mapped pages.
 
-Further same-object outlining reduces the known source-derived maximum from
-71,440 bytes in the first candidate, through 66,064 in the second, to 65,104
-in the current 124-function candidate. The boot limit remains 65,536 bytes.
-These are source estimates; the complete new 13-root machine-code analysis and
-three previously unmeasured provider subgraphs remain required. The original
-five-root/98-object result does not qualify the new graph. Full Linux acceptance
-remains HOLD. The follow-up compiler workflow selects the SSA-corrected adapter.
+[The reviewed 99-object linker](../docs/disk-init-vm-stat-account-linked-graph.md)
+retains 97 original objects, replaces the VM coordinator and adds the accounting
+adapter. [The input restorer](../docs/disk-init-vm-stat-account-linked-input-restoration.md)
+preserves the complete 113-file parent graph and both 18-file original compiler
+packets. [The 13-root stack driver](../docs/vm-stat-account-thirteen-root-acceptance.md)
+preserves the original Analyzer and 65,536-byte boot-stack limit. The
+[ordinary native harness and controller](../compatibility/shared-vm-account-native-contract.json)
+capture complete before/after buffers under three protected memory placements
+and compare them with an independent mapping-set model. Linux publication events
+in that component test are simulated inputs. All four integration programs are
+complete source with reviewed interfaces; their new link, Inspector, stack and
+native transaction results remain pending.
 
-[The complete 99-object graph source](../docs/disk-init-vm-stat-account-linked-graph.md)
-now retains 97 original objects, replaces the VM coordinator and adds the accounting
-adapter. Its 8 original generic functions, full ELF relocation checks and 60-second
-linker limit are retained. Its actual bindings remain unset until both new objects
-pass their original compilation and independent byte review. The original GCD
-archive is also fully retained as 11 Git parts: 9 nested archives, 238 physical tar
-members and 222 logical files have been checked without repeating any tests.
+Same-object outlining reduced the known source-derived requirement from 71,440
+through 66,064 to 65,104 bytes. That estimate is not the new machine-code stack
+result: all 13 roots and previously unmeasured provider paths still require actual
+analysis. The original five-root/98-object result qualifies only its own image.
+Full Linux acceptance remains HOLD.
+
+The original GCD archive is fully retained as 11 Git parts: 9 nested archives,
+238 physical tar members and 222 logical files have been checked without
+repeating the successful original tests.
 
 This guide distinguishes the retained active runtime at
 `255dbe3992576596bbbf57732f1fc01cb13714db`, inactive HIA migration sources and

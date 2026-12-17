@@ -1,0 +1,790 @@
+#!/usr/bin/env python3
+"""Finite ordinary component controller and independent mapping-set reader.
+SOURCE_ONLY. No HIA parser, VM interpreter, compiler, native invocation or
+privileged coordinator. Linux results/publication are simulated controller
+inputs; actual observations are the adapter stage/commit entries.
+"""
+import base64
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import os
+import stat
+import struct
+import sys
+from pathlib import Path
+
+QUALIFICATION = None
+SOURCE_PINS = [
+  {
+    "path": "tools/check_shared_vm_accounting_set_reference.py.in",
+    "bytes": 32895,
+    "sha256": "d06d5897e393c76b86b1716547458bcc202fc2cc5643005af9c9a4d6dc5d5d46",
+    "git_blob": "cd12711a3be204537ceea6b4f3dbaf4d21369ca5",
+    "role": "set_reference"
+  },
+  {
+    "path": "validation/shared-vm-accounting-set-reference-source-8180/transaction-cases.json",
+    "bytes": 58226,
+    "sha256": "191624c9b997f6aff35d007d95726bd98548b3eeb2f56e37e9ebdad11ab36849",
+    "git_blob": "9dc74aa686ac46b540c942b86962bdc6fa8d59e7",
+    "role": "transaction_cases"
+  },
+  {
+    "path": "validation/shared-vm-account-native-source-8180/stage-refusal-cases.json",
+    "bytes": 3704,
+    "sha256": "6da2e6a98bf3c3564830981aeaac917ef3ff9536b863392d38f5f45019a0ed11",
+    "git_blob": "58395bf72f549b799ba9a8958370800eda22ebee",
+    "role": "stage_refusals"
+  },
+  {
+    "path": "tests/shared_vm_account_native/harness.c",
+    "bytes": 17544,
+    "sha256": "1c971dafc80cae94397dc5fee886d707e270ad611118648a202a75406e04a924",
+    "git_blob": "07cd0487f97cfac3f9d9ddf92b876a2996424f0d",
+    "role": "C_harness"
+  },
+  {
+    "path": "src/disk_init_vm_account_transaction.hepta.in",
+    "bytes": 30449,
+    "sha256": "fb3266914da0726a6e15d088b4db87bb0a3fc898f16b29f4ab3be3d3e02aa402",
+    "git_blob": "e6850b0382555fde44ed9669895bf5b385f4fdbf",
+    "role": "adapter_source"
+  },
+  {
+    "path": "compatibility/disk-init-vm-stat-account-linked-abi.json",
+    "bytes": 8848,
+    "sha256": "37f6774ac2b239fda905b958c7fe04e9965c84f3f1894316b4395495e5beff7e",
+    "git_blob": "8da618c70ba4188165e294c01ec38bb0fdc914b5",
+    "role": "source_ABI"
+  },
+  {
+    "path": "validation/linux-vm-stat-account-original-compile-8180/objects/disabled.original.o.base64",
+    "bytes": 9465,
+    "sha256": "dbe2634db54c92f81f707720fe8ab6faf55ec30b0f755bf29683f01a3afc71a6",
+    "git_blob": "c213cefab17e3bd92719f61c7efc4fe3b4c44f8a",
+    "role": "original_provider_transport"
+  },
+  {
+    "path": "compatibility/disk-init-vm-stat-account-transaction-contract.json",
+    "bytes": 12739,
+    "sha256": "f260eefae6911c4ee1b9d372bb68c1ed625bbdc946b311b486688f02baca5c3c",
+    "git_blob": "a5ba417b5fa6262b8fa71fe841dc5f3510fb6746",
+    "role": "transaction_contract"
+  }
+]
+
+PROVIDER = {"bytes":7096,
+            "sha256":"e34d64c8e895ff805659440eb635fa98bbddd233a145dd6fe0070b6becce657b",
+            "git_blob":"e33fb50c8ddb60a22c1addafadc5fda410b2b55b"}
+SIZE, REGION, PAGE = 40960, 45056, 4096
+MAX_FILE, MAX_WORK = 64*1024*1024, 128*1024*1024
+MAX_FIXTURE, MAX_COMMANDS = 4*1024*1024, 360
+RESET, PATCH, STAGE, COMMIT, MARKER = range(5)
+PATCH_RANGES = ((280,288),(360,368),(8192,9280),(16384,17472),(32768,40960))
+NULL_STATUS = (1<<32)-1
+COMMAND = struct.Struct("<4I2Q")
+RECORD = struct.Struct("<8s4I2Q4IQ")
+HEADER = struct.Struct("<8s6I")
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+
+def canonical(value):
+    return (json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=True)+"\n").encode()
+
+def original(path, limit=MAX_FILE):
+    info=path.lstat()
+    need(stat.S_ISREG(info.st_mode) and not path.is_symlink() and info.st_size<=limit,
+         "bounded regular original: "+str(path))
+    with path.open("rb") as f:
+        raw=f.read(limit+1)
+    need(len(raw)==info.st_size and len(raw)<=limit,"complete original read")
+    return raw
+
+def work_inventory(root):
+    result=[]
+    total=0
+    for p in sorted(root.rglob("*")):
+        st=p.lstat()
+        need(not p.is_symlink() and (stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode)),
+             "regular-only task inventory")
+        if stat.S_ISREG(st.st_mode):
+            need(st.st_size<=MAX_FILE,"per-file64MiB")
+            total+=st.st_size
+            result.append((p.relative_to(root).as_posix(),st.st_size,st.st_mode&0o777))
+    need(total<=MAX_WORK,"complete task128MiB")
+    return result,total
+
+def write_new(root, relative, raw):
+    need(type(raw) is bytes and len(raw)<=MAX_FILE,"bounded data output")
+    p=root/relative
+    need(not p.exists() and not p.is_symlink(),"new output only")
+    _,total=work_inventory(root)
+    need(total+len(raw)<=MAX_WORK,"output within128MiB task")
+    p.parent.mkdir(parents=True,exist_ok=True)
+    with p.open("xb") as f:
+        os.chmod(p,0o600)
+        need(f.write(raw)==len(raw),"complete data write")
+        f.flush()
+        os.fsync(f.fileno())
+    need(original(p)==raw,"whole data write readback")
+    return identity(raw)
+
+def pinned_sources(root):
+    saved={}
+    for row in SOURCE_PINS:
+        p=root/row["path"]
+        raw=original(p)
+        need(identity(raw)=={k:row[k] for k in ("bytes","sha256","git_blob")},"fixed "+row["role"])
+        need(row["role"] not in saved,"unique fixed role")
+        saved[row["role"]]=raw
+    encoded=saved["original_provider_transport"]
+    need(encoded.endswith(b"\n") and encoded.count(b"\n")==1,"canonical provider transport")
+    provider=base64.b64decode(encoded[:-1],validate=True)
+    need(base64.b64encode(provider)+b"\n"==encoded and identity(provider)==PROVIDER,
+         "complete original disabled provider")
+    return saved,provider
+
+def load_reference(root):
+    row=next(x for x in SOURCE_PINS if x["role"]=="set_reference")
+    path=root/row["path"]
+    loader=importlib.machinery.SourceFileLoader("fixed_shared_vm_account_set_reference",str(path))
+    spec=importlib.util.spec_from_loader(loader.name,loader)
+    need(spec is not None,"ordinary reference module specification")
+    ref=importlib.util.module_from_spec(spec)
+    loader.exec_module(ref)
+    need(ref.TARGET_SOURCE_BINDING is None and ref.ACTUAL_OBSERVATION_BINDING is None,
+         "original reference gates not changed")
+    # Only independent ordinary set functions are used. Its main and its
+    # future whole-coordinator captured-data interface are never invoked.
+    return ref
+
+def put(context,offset,value):
+    need(type(value) is int and 0<=value<(1<<64) and 0<=offset<=SIZE-8,"data word")
+    context[offset:offset+8]=value.to_bytes(8,"little")
+
+def book(ref,pages,role):
+    out=bytearray(544)
+    base=ref.ANON if role=="anon" else ref.HEAP
+    frame=0xc01000 if role=="anon" else 0xd01000
+    for address,(member_role,flags) in pages.items():
+        if member_role==role:
+            n=(address-base)//PAGE
+            need(0<=n<64 and address==base+n*PAGE,"book member geometry")
+            out[32+8*n:40+8*n]=(frame+n*PAGE).to_bytes(8,"little")
+    return bytes(out)
+
+def table(ref,pages):
+    out=bytearray(PAGE)
+    for address,(role,flags) in pages.items():
+        if role=="anon":
+            n=(address-ref.ANON)//PAGE
+            need(0<=n<64 and flags in (0,1,2,3),"anonymous PTE fixture")
+            pair=0 if flags==0 else (3 if flags&2 else 1)
+            value=(1<<63)|(0xc01000+n*PAGE)|4|pair
+            out[8*n:8*n+8]=value.to_bytes(8,"little")
+    return bytes(out)
+
+def initial_context(ref,model,active=0):
+    need(active in (0,1),"initial active index")
+    out=bytearray([0xa5])*SIZE
+    out[:8]=b"HKVMC002"
+    put(out,8,2)
+    put(out,280,active)
+    put(out,360,model.global_epoch)
+    out[1280:1344]=model.official
+    out[1344:1408]=model.staged
+    out[1488:1520]=model.old_projection
+    out[1520:1552]=model.new_projection
+    out[8192:9280]=book(ref,model.pages,"anon")+book(ref,model.pages,"heap")
+    out[16384:17472]=bytes(1088)
+    out[32768:40960]=bytes(8192)
+    at=(32768,36864)[active]
+    out[at:at+PAGE]=table(ref,model.pages)
+    return bytes(out)
+
+def patch_payload(parts):
+    need(0<len(parts)<=16,"controller patch count")
+    raw=bytearray(struct.pack("<I",len(parts)))
+    previous=0
+    for offset,data in sorted(parts):
+        need(type(data) is bytes and data and offset>=previous and
+             any(a<=offset and offset+len(data)<=b for a,b in PATCH_RANGES),
+             "controller can never write official or shadow")
+        raw+=struct.pack("<II",offset,len(data))+data
+        previous=offset+len(data)
+    return bytes(raw)
+
+def apply_patch(context,payload):
+    result=bytearray(context)
+    count=struct.unpack_from("<I",payload)[0]
+    at=4
+    previous=0
+    need(0<count<=16,"bounded controller patch")
+    for _ in range(count):
+        need(at+8<=len(payload),"whole patch header")
+        offset,length=struct.unpack_from("<II",payload,at)
+        at+=8
+        need(length>0 and offset>=previous and at+length<=len(payload) and
+             any(a<=offset and offset+length<=b for a,b in PATCH_RANGES),"allowed controller patch")
+        result[offset:offset+length]=payload[at:at+length]
+        at+=length
+        previous=offset+length
+    need(at==len(payload),"whole patch payload")
+    return bytes(result)
+
+def make_command(operation,case_id,step_id,view_bytes=0,kind=0,payload=b"",check=None):
+    need(operation in range(5) and 0<=case_id<256 and 0<=step_id<128,"command fields")
+    need(type(payload) is bytes and 0<=view_bytes<=SIZE+1 and 0<=kind<(1<<64),"command data")
+    return {"operation":operation,"case_id":case_id,"step_id":step_id,
+            "view_bytes":view_bytes,"kind":kind,"payload":payload,
+            "check":{} if check is None else check}
+
+def append_command(commands,operation,case_id,step_id,view_bytes=0,kind=0,payload=b"",**check):
+    commands.append(make_command(operation,case_id,step_id,view_bytes,kind,payload,check))
+
+def encode_program(commands):
+    need(0<len(commands)<=MAX_COMMANDS,"fixed command inventory within bound")
+    raw=bytearray(HEADER.pack(b"HKACTF01",1,len(commands),SIZE,REGION,3,0))
+    for c in commands:
+        raw+=COMMAND.pack(c["operation"],c["case_id"],c["step_id"],len(c["payload"]),
+                          c["view_bytes"],c["kind"])+c["payload"]
+    need(len(raw)<=MAX_FIXTURE,"complete fixture4MiB")
+    return bytes(raw)
+
+def check_state(ref,context,state):
+    need(len(context)==SIZE,"whole state context")
+    need(context[1280:1344].hex()==state["official64_hex"],"complete independent official64")
+    need(ref.word(context,360)==ref.integer(state["global_epoch"]),"logical global epoch")
+    actual=ref.captured_pages(context,state["initialized"])
+    expected=ref.from_rows(state["members"])
+    need(ref.equivalent(actual,expected) and list(ref.project(actual))==state["counts"],
+         "whole independent mapping set and category cardinalities")
+    # brk_offset and Linux result are controller model state, not observations
+    # of any privileged coordinator or real syscall performed by this harness.
+
+def build_histories(ref,fixture,commands,case_names,logical_steps):
+    for scenario in fixture["scenarios"]:
+        case_id=len(case_names)
+        case_names.append({"case_id":case_id,"name":scenario["name"],"scope":"simulated_mapping_history"})
+        model=ref.SetModel(scenario["initial"])
+        active=0
+        append_command(commands,RESET,case_id,0,SIZE,payload=initial_context(ref,model,active),
+                       controller_input="initial_fixture",after_state=model.snapshot())
+        for step_id,item in enumerate(scenario["steps"]):
+            row=model.step(item["action"])
+            ref.expect(row,item["expected"])
+            first=len(commands)
+            need(not row["stage"] or row["stage_success"],
+                 "histories do not fake an original provider failure")
+            if row["stage"]:
+                kind=row["kind"]
+                proposed=ref.from_rows(row["candidate_members"])
+                parts=[]
+                if kind==1:
+                    parts=[(16384,book(ref,proposed,"anon")+book(ref,proposed,"heap")),
+                           ((32768,36864)[1-active],table(ref,proposed))]
+                elif kind==2:
+                    parts=[(16928,book(ref,proposed,"heap"))]
+                else:
+                    need(kind==0,"known stage kind")
+                if parts:
+                    append_command(commands,PATCH,case_id,step_id,payload=patch_payload(parts),
+                                   controller_input="simulated_prepared_books_and_PTE_data")
+                else:
+                    append_command(commands,MARKER,case_id,step_id,
+                                   controller_input="initial_stage_has_no_mapping_prepatch")
+                want={k:row[k] for k in ("kind","staged64_after_stage_hex","old32_hex","new32_hex",
+                                         "official_after_stage_hex","candidate_members","candidate_counts")}
+                append_command(commands,STAGE,case_id,step_id,SIZE,kind,
+                               expected_status=0,stage_expected=want)
+                if row["publish_success"]:
+                    target=ref.word(bytes.fromhex(row["staged64_after_stage_hex"]),40)
+                    parts=[(360,target.to_bytes(8,"little"))]
+                    if kind==1:
+                        active=1-active
+                        parts += [(280,active.to_bytes(8,"little")),
+                                  (8192,book(ref,proposed,"anon")+book(ref,proposed,"heap"))]
+                    elif kind==2:
+                        parts += [(8736,book(ref,proposed,"heap"))]
+                    append_command(commands,PATCH,case_id,step_id,payload=patch_payload(parts),
+                                   controller_input="simulated_publisher_success_and_original_metadata_event")
+            if row["commit"]:
+                append_command(commands,COMMIT,case_id,step_id,SIZE,
+                               expected_status=row["commit_status"],
+                               expected_official_after=row["after"]["official64_hex"],
+                               commit_admission=True)
+            if len(commands)==first:
+                append_command(commands,MARKER,case_id,step_id,
+                               controller_input="logical_route_with_no_account_entry")
+            commands[first]["check"]["before_state"]=row["before"]
+            commands[-1]["check"]["after_state"]=row["after"]
+            logical_steps.append({
+                "case_id":case_id,"step":step_id,"operation":row["operation"],
+                "route":row["route"],"Linux_result_simulated_input":row["result"],
+                "result_kind":row["result_kind"],"stage_planned":row["stage"],
+                "publisher_event_planned":row["publish"],
+                "publisher_success_simulated_input":row["publish_success"],
+                "commit_planned":row["commit"],"before":row["before"],"after":row["after"],
+                "first_command":first,"last_command":len(commands)-1,
+                "scope":"No privileged coordinator, real publisher, allocator or syscall is executed."})
+
+def build_commit_controls(ref,fixture,commands,case_names):
+    for control in fixture["commit_guard_controls"]:
+        case_id=len(case_names)
+        case_names.append({"case_id":case_id,"name":control["name"],
+                           "scope":"standalone_synthetic_guard_records"})
+        want=ref.commit_control(control)
+        out=bytearray(initial_context(ref,ref.SetModel({"kind":"seeded"})))
+        out[1280:1344]=bytes.fromhex(want["official_before_hex"])
+        out[1344:1408]=bytes.fromhex(want["staged64_hex"])
+        out[1488:1520]=bytes.fromhex(want["old32_hex"])
+        out[1520:1552]=bytes.fromhex(want["new32_hex"])
+        put(out,360,ref.integer(control["global_epoch"]))
+        append_command(commands,RESET,case_id,0,SIZE,payload=bytes(out),
+                       controller_input="initial_synthetic_commit_guard_fixture")
+        append_command(commands,COMMIT,case_id,0,SIZE,expected_status=want["status"],
+                       expected_official_after=want["official_after_hex"],
+                       commit_admission=True,guard_control=control,want_guard=want)
+
+def build_projection_controls(ref,fixture,commands,case_names):
+    for control in fixture["projection_controls"]:
+        case_id=len(case_names)
+        case_names.append({"case_id":case_id,"name":control["name"],"scope":"standalone_projection"})
+        want=ref.projection_control(control)
+        before=bytes.fromhex(want["context_before_hex"])
+        small={k:v for k,v in want.items() if k!="context_before_hex"}
+        append_command(commands,RESET,case_id,0,SIZE,payload=before,
+                       controller_input="initial_standalone_projection_fixture")
+        append_command(commands,STAGE,case_id,0,SIZE,control["kind"],
+                       expected_status=0,projection_expected=small)
+
+def build_shape_controls(ref,fixture,commands,case_names):
+    for control in fixture["shape_controls"]:
+        case_id=len(case_names)
+        case_names.append({"case_id":case_id,"name":control["name"],"scope":"backed_wrong_shape"})
+        before=initial_context(ref,ref.SetModel({"kind":"seeded"}))
+        span=max(SIZE,control["view_bytes"])
+        need(span<=SIZE+1 and control["op"] in ("stage","commit"),"fixed shape fixture")
+        append_command(commands,RESET,case_id,0,span,payload=before,
+                       controller_input="initial_shape_fixture")
+        op=STAGE if control["op"]=="stage" else COMMIT
+        append_command(commands,op,case_id,0,control["view_bytes"],1 if op==STAGE else 0,
+                       expected_status=1,shape=True)
+
+def build_stage_refusals(ref,refusals,commands,case_names):
+    need(refusals["schema"]=="heptakernel.vm-account-native-stage-refusal-fixtures.v1",
+         "stage refusal schema")
+    for control in refusals["cases"]:
+        case_id=len(case_names)
+        case_names.append({"case_id":case_id,"name":control["name"],
+                           "scope":"standalone_initial_admission_fault"})
+        out=bytearray(initial_context(ref,ref.SetModel({"kind":control["initial"]})))
+        for offset,value in control["words"]:
+            put(out,offset,ref.integer(value))
+        put(out,1392,ref.integer(control["ready_before"]))
+        append_command(commands,RESET,case_id,0,SIZE,payload=bytes(out),
+                       controller_input="initial_admission_fault_only")
+        append_command(commands,STAGE,case_id,0,SIZE,ref.integer(control["kind"]),
+                       expected_status=control["expected_status"],stage_refusal=True)
+
+def build_program(ref,saved):
+    fixture=json.loads(saved["transaction_cases"])
+    refusals=json.loads(saved["stage_refusals"])
+    need(fixture["schema"]=="heptakernel.shared-vm-accounting-set-cases.v1","set fixture schema")
+    for row in fixture["classification_controls"]:
+        need(ref.classify(ref.integer(row["flags"]))==row["expected"],"original Linux classifier literal")
+    commands,case_names,logical_steps=[],[],[]
+    build_histories(ref,fixture,commands,case_names,logical_steps)
+    build_commit_controls(ref,fixture,commands,case_names)
+    build_projection_controls(ref,fixture,commands,case_names)
+    build_shape_controls(ref,fixture,commands,case_names)
+    build_stage_refusals(ref,refusals,commands,case_names)
+    raw=encode_program(commands)
+    records=[{k:v for k,v in c.items() if k not in ("payload","kind")} |
+             {"payload":identity(c["payload"]),"kind":str(c["kind"])} for c in commands]
+    stages=sum(c["operation"]==STAGE for c in commands)
+    commits=sum(c["operation"]==COMMIT for c in commands)
+    output_bytes=3*(HEADER.size+len(commands)*(RECORD.size+2*REGION))
+    need(output_bytes<=96*1024*1024,"raw three-layout capture ceiling")
+    plan={"schema":"heptakernel.vm-account-component-native-fixture-plan.v1",
+          "scope":"Controller Linux results/publication events are simulated inputs. Native observations are only two ordinary adapter entries and the linked original provider.",
+          "fixture":identity(raw),"cases":case_names,"commands":records,
+          "logical_steps":logical_steps,"placements":3,
+          "derived_recipe_counts":{"commands_per_placement":len(commands),"cases":len(case_names),
+                                   "logical_steps":len(logical_steps),
+                                   "stage_calls_per_placement":stages,
+                                   "commit_calls_per_placement":commits,
+                                   "planned_total_target_entries":3*(stages+commits),
+                                   "planned_raw_capture_bytes":output_bytes},
+          "actual_native_result":None,"privileged_VM_execution":False}
+    return raw,commands,plan
+
+def extent(before,after,operation,status,offset):
+    if status==1 or (operation==COMMIT and status!=0):
+        need(after==before,"refusal preserves whole readable region")
+    elif operation==STAGE:
+        need(before[:offset+1344]==after[:offset+1344] and
+             before[offset+1552:]==after[offset+1552:],"stage extent and both canaries")
+    else:
+        need(operation==COMMIT and status==0,"known successful commit")
+        need(before[:offset+1280]==after[:offset+1280] and
+             before[offset+1344:offset+1392]==after[offset+1344:offset+1392] and
+             before[offset+1400:]==after[offset+1400:],"commit official64 plus ready8 only")
+
+def check_native(ref,c,before,after,offset,initial_payload,status):
+    check=c["check"]
+    need(status==check["expected_status"],"independent expected component status")
+    extent(before,after,c["operation"],status,offset)
+    a,b=before[offset:offset+SIZE],after[offset:offset+SIZE]
+    if status==1:
+        need(c["view_bytes"]!=SIZE and check.get("shape"),"backed wrong-shape fixture")
+        return
+    if c["operation"]==COMMIT:
+        allowed=ref.permit_commit(a[1280:1344],a[1344:1408],a[1488:1520],a[1520:1552],
+                                  ref.word(a,360))
+        need(allowed==(status==0),"exact final public commit admission")
+        need(b[1280:1344].hex()==check["expected_official_after"],"whole-set official commit result")
+        if status==0:
+            expected=bytearray(a)
+            expected[1280:1344]=bytes.fromhex(check["expected_official_after"])
+            expected[1392:1400]=bytes(8)
+            need(bytes(expected)==b,"complete successful commit bytes")
+        if "guard_control" in check:
+            ref.compare_commit_control({"name":check["want_guard"]["name"],"status":status,
+                                        "context_before_hex":a.hex(),"context_after_hex":b.hex()},
+                                       check["want_guard"],check["guard_control"])
+        return
+    need(c["operation"]==STAGE,"one of two exports")
+    if check.get("stage_refusal"):
+        need(status==2 and ref.word(b,1392)==0,"stage refusal clears ready without official writes")
+        return
+    if "projection_expected" in check:
+        want=dict(check["projection_expected"])
+        want["context_before_hex"]=initial_payload.hex()
+        ref.compare_projection_control({"name":want["name"],"status":status,
+                                        "context_before_hex":a.hex(),"context_after_hex":b.hex()},want)
+        return
+    want=check["stage_expected"]
+    need(b[1280:1344].hex()==want["official_after_stage_hex"],"stage complete official64 unchanged")
+    need(b[1344:1408].hex()==want["staged64_after_stage_hex"],"set-derived staged64")
+    need(b[1488:1520].hex()==want["old32_hex"] and b[1520:1552].hex()==want["new32_hex"],
+         "independent old and new complete projection records")
+    candidate=ref.captured_pages(b,True,want["kind"])
+    need(ref.equivalent(candidate,ref.from_rows(want["candidate_members"])) and
+         list(ref.project(candidate))==want["candidate_counts"],"whole candidate mapping set")
+
+def file_identity_stream(path):
+    st=path.lstat()
+    need(stat.S_ISREG(st.st_mode) and not path.is_symlink() and st.st_size<=MAX_FILE,
+         "bounded saved binary")
+    sha=hashlib.sha256()
+    git=hashlib.sha1(b"blob "+str(st.st_size).encode()+b"\0")
+    total=0
+    with path.open("rb") as f:
+        while True:
+            part=f.read(65536)
+            if not part:
+                break
+            total+=len(part)
+            need(total<=st.st_size,"saved binary did not grow")
+            sha.update(part)
+            git.update(part)
+    need(total==st.st_size,"whole saved binary read")
+    return {"bytes":total,"sha256":sha.hexdigest(),"git_blob":git.hexdigest()}
+
+def read_capture(ref,path,placement,commands,entry_start):
+    st=path.lstat()
+    expected_size=HEADER.size+len(commands)*(RECORD.size+2*REGION)
+    need(stat.S_ISREG(st.st_mode) and not path.is_symlink() and
+         st.st_size==expected_size and (st.st_mode&0o777)==0o600 and
+         expected_size<=MAX_FILE,"exact complete raw capture file")
+    sha=hashlib.sha256()
+    git=hashlib.sha1(b"blob "+str(st.st_size).encode()+b"\0")
+    total=0
+    def read_exact(f,n):
+        nonlocal total
+        raw=f.read(n)
+        need(len(raw)==n,"complete original binary record")
+        sha.update(raw)
+        git.update(raw)
+        total+=n
+        return raw
+    previous=bytes([0x6d])*REGION
+    offset=span=0
+    initial_payload=None
+    entries=entry_start
+    statuses={}
+    with path.open("rb") as f:
+        header=HEADER.unpack(read_exact(f,HEADER.size))
+        need(header==(b"HKACTO01",1,placement,len(commands),REGION,SIZE,0),
+             "exact native output header")
+        for sequence,c in enumerate(commands):
+            fields=RECORD.unpack(read_exact(f,RECORD.size))
+            magic,index,op,case_id,step_id,view_bytes,kind,status,observed_offset,observed_span,region,ordinal=fields
+            need((magic,index,op,case_id,step_id,view_bytes,kind)==
+                 (b"HKACTR01",sequence,c["operation"],c["case_id"],c["step_id"],
+                  c["view_bytes"],c["kind"]),"exact original command order")
+            before=read_exact(f,REGION)
+            after=read_exact(f,REGION)
+            need(before==previous,"actual buffer continuity across every command")
+            if op==RESET:
+                span=c["view_bytes"]
+                offset=0 if placement==0 else REGION-span if placement==1 else 1
+                initial_payload=c["payload"]
+            need((observed_offset,observed_span,region)==(offset,span,REGION),
+                 "actual backed placement and whole readable region")
+            check=c["check"]
+            if "before_state" in check:
+                check_state(ref,before[offset:offset+SIZE],check["before_state"])
+            if op==RESET:
+                expected=bytearray([0x6d])*REGION
+                expected[offset:offset+SIZE]=c["payload"]
+                need(after==bytes(expected),"only fresh-case initial fixture reset")
+            elif op==PATCH:
+                expected=bytearray(before)
+                expected[offset:offset+SIZE]=apply_patch(before[offset:offset+SIZE],c["payload"])
+                need(after==bytes(expected),"exact simulated controller patch and no extra writes")
+            elif op==MARKER:
+                need(after==before,"logical event has zero context effect")
+            else:
+                need(op in (STAGE,COMMIT) and initial_payload is not None,"one of two native entries")
+                entries+=1
+                need(ordinal==entries,"one exact actual target-entry ordinal")
+                check_native(ref,c,before,after,offset,initial_payload,status)
+                key=str(op)+":"+str(status)
+                statuses[key]=statuses.get(key,0)+1
+            if op in (RESET,PATCH,MARKER):
+                need(status==NULL_STATUS and ordinal==0,"controller event is not a target observation")
+            if "after_state" in check:
+                check_state(ref,after[offset:offset+SIZE],check["after_state"])
+            previous=after
+        need(f.read(1)==b"" and total==st.st_size,"complete original output EOF")
+    got={"bytes":total,"sha256":sha.hexdigest(),"git_blob":git.hexdigest()}
+    need(file_identity_stream(path)==got,"whole original capture unchanged after review")
+    return got,entries,statuses
+
+def field(value,path):
+    for part in path:
+        if type(part) is int:
+            need(type(value) is list and 0<=part<len(value),"qualification list field")
+        else:
+            need(type(part) is str and type(value) is dict and part in value,"qualification object field")
+        value=value[part]
+    return value
+
+def object_qualification(root):
+    need(type(QUALIFICATION) is dict and set(QUALIFICATION)==
+         {"schema","adapter_source","adapter_object","confirmations","native_ABI"},
+         "complete frozen ordinary-object qualification")
+    need(QUALIFICATION["schema"]=="heptakernel.vm-account-component-native-qualification.v1",
+         "qualification schema")
+    source=next(x for x in SOURCE_PINS if x["role"]=="adapter_source")
+    need(QUALIFICATION["adapter_source"]=={k:source[k] for k in ("bytes","sha256","git_blob")},
+         "qualified adapter source identity")
+    need(QUALIFICATION["native_ABI"]==
+         {"machine":"x86_64-SysV-LP64","stage":["pointer","u64_bytes","u64_kind"],
+          "commit":["pointer","u64_bytes"],"result":"u32","privileged_VM_object":False},
+         "two ordinary native signatures")
+    roles=set()
+    evidence={}
+    for row in QUALIFICATION["confirmations"]:
+        need(set(row)=={"role","path","bytes","sha256","git_blob","checks"} and
+             row["role"] in ("source_review","object_review","compiler_receipt") and
+             row["role"] not in roles,"qualification provenance role")
+        roles.add(row["role"])
+        raw=original(root/row["path"])
+        need(identity(raw)=={k:row[k] for k in ("bytes","sha256","git_blob")},
+             "complete original qualification evidence")
+        data=json.loads(raw)
+        need(type(row["checks"]) is list and row["checks"],"frozen actual receipt checks")
+        for guard in row["checks"]:
+            need(set(guard)=={"path","equals"} and type(guard["path"]) is list and guard["path"],
+                 "explicit actual field check")
+            need(field(data,guard["path"])==guard["equals"],"exact qualified original field")
+        evidence[row["role"]]=identity(raw)
+    need(roles=={"source_review","object_review","compiler_receipt"},"complete source/byte/compiler lineage")
+    row=QUALIFICATION["adapter_object"]
+    need(set(row)=={"path","bytes","sha256","git_blob"},"one original adapter object")
+    adapter=original(root/row["path"])
+    need(identity(adapter)=={k:row[k] for k in ("bytes","sha256","git_blob")},
+         "whole original qualified adapter object")
+    return adapter,evidence
+
+def prepare(root,work,ref,saved,provider,adapter,evidence):
+    need(not work.exists() and not work.is_symlink(),"fresh isolated task directory")
+    work.mkdir(mode=0o700,parents=False)
+    raw,commands,plan=build_program(ref,saved)
+    source_inventory={}
+    for row in SOURCE_PINS:
+        source_inventory[row["role"]]=write_new(work,"sources/"+row["path"],saved[row["role"]])
+    controller=original(Path(__file__))
+    source_inventory["controller"]=write_new(work,"sources/controller.py.in",controller)
+    write_new(work,"objects/adapter.o",adapter)
+    write_new(work,"objects/provider.o",provider)
+    write_new(work,"qualification.json",canonical(QUALIFICATION))
+    for row in QUALIFICATION["confirmations"]:
+        raw_evidence=original(root/row["path"])
+        need(identity(raw_evidence)==evidence[row["role"]],"qualification input remains identical")
+        write_new(work,"qualification/"+row["role"]+".json",raw_evidence)
+    write_new(work,"fixture.bin",raw)
+    plan["source_inventory"]=source_inventory
+    plan["objects"]={"adapter":identity(adapter),"provider":identity(provider)}
+    plan["qualification_evidence"]=evidence
+    write_new(work,"fixture-plan.json",canonical(plan))
+    (work/"native").mkdir(mode=0o700)
+    _,used=work_inventory(work)
+    need(used+plan["derived_recipe_counts"]["planned_raw_capture_bytes"]+8*1024*1024<=MAX_WORK,
+         "prepared task plus raw captures and8MiB execution/report reserve")
+    report={"schema":"heptakernel.vm-account-component-native-preparation.v1",
+            "status":"FINITE_NATIVE_INPUTS_PREPARED","fixture":identity(raw),
+            "planned_counts":plan["derived_recipe_counts"],"source_inventory":source_inventory,
+            "objects":plan["objects"],"qualification_evidence":evidence,
+            "work_bytes_before_report":used,"reserved_execution_report_bytes":8*1024*1024,
+            "actual_native_result":None,"native_execution":0,"compiler_execution":0,
+            "HIA_execution":0,"privileged_VM_execution":0}
+    return report
+
+def review(root,work,ref,saved,provider,adapter,evidence):
+    need(work.is_dir() and not work.is_symlink(),"original task directory")
+    original_inventory,original_bytes=work_inventory(work)
+    raw,commands,plan=build_program(ref,saved)
+    need(original(work/"fixture.bin",MAX_FIXTURE)==raw,"whole original binary fixture")
+    stored_plan_raw=original(work/"fixture-plan.json")
+    stored_plan=json.loads(stored_plan_raw)
+    own=original(work/"sources/controller.py.in")
+    need(own==original(Path(__file__)),"same frozen controller bytes")
+    sources={}
+    for row in SOURCE_PINS:
+        data=original(work/"sources"/row["path"])
+        need(data==saved[row["role"]],"whole immutable source copy")
+        sources[row["role"]]=identity(data)
+    sources["controller"]=identity(own)
+    plan["source_inventory"]=sources
+    plan["objects"]={"adapter":identity(adapter),"provider":identity(provider)}
+    plan["qualification_evidence"]=evidence
+    need(canonical(plan)==stored_plan_raw and plan==stored_plan,"complete regenerated independent data plan")
+    need(original(work/"objects/adapter.o")==adapter and original(work/"objects/provider.o")==provider,
+         "both complete original objects unchanged")
+    need(original(work/"qualification.json")==canonical(QUALIFICATION),"unchanged qualified source lineage")
+    for row in QUALIFICATION["confirmations"]:
+        data=original(work/"qualification"/(row["role"]+".json"))
+        need(identity(data)==evidence[row["role"]],"original qualification bytes preserved")
+    native=work/"native"
+    names={"placement-0.bin","placement-1.bin","placement-2.bin"}
+    need(native.is_dir() and not native.is_symlink() and
+         {p.name for p in native.iterdir()}==names,"three original binary captures only")
+    captures={}
+    entries=0
+    statuses={}
+    for placement in range(3):
+        name="placement-"+str(placement)+".bin"
+        got,entries,part=read_capture(ref,native/name,placement,commands,entries)
+        captures[name]=got
+        for key,value in part.items():
+            statuses[key]=statuses.get(key,0)+value
+    stdout=original(work/"harness.stdout",1024*1024)
+    stderr=original(work/"harness.stderr",1024*1024)
+    need(stderr==b"" and stdout.endswith(b"\n") and stdout.count(b"\n")==1,
+         "complete successful original native streams")
+    result=json.loads(stdout)
+    counts=plan["derived_recipe_counts"]
+    expected_receipt={
+        "schema":"heptakernel.vm-account-component-native-capture.v1",
+        "status":"NATIVE_COMPONENT_CAPTURE_COMPLETE",
+        "commands_per_placement":len(commands),"placements":3,
+        "records":3*len(commands),"target_entries":entries,
+        "stage_entries":3*counts["stage_calls_per_placement"],
+        "commit_entries":3*counts["commit_calls_per_placement"],
+        "raw_capture_bytes":sum(x["bytes"] for x in captures.values()),
+        "context_bytes":SIZE,"readable_region_bytes":REGION,"page_bytes":PAGE,
+        "controller_events":"simulated_input","privileged_VM_entries":0,"numeric_qualification":False}
+    need(result==expected_receipt and entries==counts["planned_total_target_entries"] and
+         result["raw_capture_bytes"]==counts["planned_raw_capture_bytes"],
+         "complete original native receipt and entry counts")
+
+    final_inventory,final_bytes=work_inventory(work)
+    need(final_inventory==original_inventory and final_bytes==original_bytes,
+         "review does not modify original task files")
+    need(original(work/"fixture.bin",MAX_FIXTURE)==raw and original(work/"fixture-plan.json")==stored_plan_raw,
+         "whole data inputs unchanged at final readback")
+    need(original(work/"harness.stdout",1024*1024)==stdout and
+         original(work/"harness.stderr",1024*1024)==stderr,"original streams unchanged")
+    # No duplicate giant hexadecimal or normalized JSON capture is emitted.
+    return {"schema":"heptakernel.vm-account-component-native-saved-data-review.v1",
+            "status":"FINITE_COMPONENT_NATIVE_SAVED_DATA_REVIEW_PASS",
+            "fixture":identity(raw),"original_plan":identity(stored_plan_raw),
+            "original_native_stdout":identity(stdout),"original_native_stderr":identity(stderr),
+            "original_native_receipt":result,"captures":captures,"status_counts":statuses,
+            "complete_original_records":3*len(commands),"target_entry_records":entries,
+            "logical_controller_steps":len(plan["logical_steps"]),"cases":len(plan["cases"]),
+            "source_inventory":sources,"objects":plan["objects"],"qualification_evidence":evidence,
+            "complete_readable_regions_verified":True,"all_context_and_guard_extents_verified":True,
+            "actual_buffer_continuity_verified":True,"original_files_modified":False,
+            "original_work_bytes":original_bytes,"blocking_findings":[],
+            "reader_execution":{"HIA":0,"native":0,"compiler":0,"privileged_VM":0},
+            "scope":"Finite saved ordinary stage/commit observations. Linux results and publisher events are simulated input; no live CPU, lock, atomicity or kernel runtime qualification."}
+
+def main():
+    # Gate before argument processing, source reads, reference import, fixture
+    # construction or output. Only exact actual compiler/object/source receipts
+    # can fill it; a failed compiler or source review alone cannot do so.
+    need(QUALIFICATION is not None,"HOLD: actual ordinary adapter/object/ABI qualification missing")
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
+         "isolated no-site no-bytecode ordinary data process")
+    need(len(sys.argv)==4 and sys.argv[1] in ("prepare","review"),"prepare|review ROOT WORK")
+    mode=sys.argv[1]
+    root,work=Path(sys.argv[2]),Path(sys.argv[3])
+    need(root.is_absolute() and work.is_absolute() and not work.is_symlink(),
+         "explicit task and repository roots")
+    root=root.resolve()
+    need(work!=root,"separate task directory")
+    if mode=="prepare":
+        need(not work.exists(),"new task only")
+    else:
+        need(work.is_dir(),"original saved task exists")
+    report_name="preparation-report.json" if mode=="prepare" else "data-review.json"
+    report_path=work/report_name
+    need(not report_path.exists() and not report_path.is_symlink(),"no replacement of an earlier report")
+    saved,provider=pinned_sources(root)
+    adapter,evidence=object_qualification(root)
+    ref=load_reference(root)
+    report_may_exist=False
+    try:
+        result=prepare(root,work,ref,saved,provider,adapter,evidence) if mode=="prepare" else \
+               review(root,work,ref,saved,provider,adapter,evidence)
+        final_saved,final_provider=pinned_sources(root)
+        final_adapter,final_evidence=object_qualification(root)
+        need(final_saved==saved and final_provider==provider and final_adapter==adapter and
+             final_evidence==evidence,"all original source/object/qualification bytes unchanged")
+        report_may_exist=True
+        write_new(work,report_name,canonical(result))
+        print(json.dumps({"schema":"heptakernel.vm-account-component-controller-completion.v1",
+                          "status":result["status"],"mode":mode,"report_file":report_name,
+                          "HIA_execution":0,"native_execution":0,"compiler_execution":0},sort_keys=True))
+    except BaseException as error:
+        failure={"schema":"heptakernel.vm-account-component-controller-failure.v1","status":"FAILED",
+                 "mode":mode,"exception":type(error).__name__,"message":str(error),
+                 "new_native_or_compiler_execution":False}
+        if report_may_exist:
+            try:
+                report_path.unlink(missing_ok=True)
+            except BaseException as secondary:
+                failure["report_cleanup_error"]=type(secondary).__name__+": "+str(secondary)
+        if work.is_dir() and not work.is_symlink():
+            try:
+                write_new(work,"controller-failure.json",canonical(failure))
+            except BaseException as secondary:
+                failure["failure_save_error"]=type(secondary).__name__+": "+str(secondary)
+        print(json.dumps(failure,sort_keys=True),file=sys.stderr)
+        raise
+
+if __name__=="__main__":
+    main()
