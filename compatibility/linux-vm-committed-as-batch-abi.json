@@ -1,0 +1,147 @@
+{
+  "schema": "heptakernel.linux-vm-committed-as-batch-abi.v1",
+  "status": "SOURCE_ONLY_ORIGINAL_MODEL_AND_COMPILER_PENDING",
+  "source": {
+    "path": "src/linux_vm_committed_as_batch.hepta",
+    "bytes": 9090,
+    "sha256": "ec45d4e46d6b513e7d397551a5e942a4fcf21dd3bc15a879546784fc153f1981",
+    "git_blob": "ef5b80a8861c05dd3da110f24e3698f73291370f"
+  },
+  "baseline": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "linux_version": "7.3.4",
+    "configuration": "CONFIG_SMP, x86-64 LP64, little endian; configuration is an explicit source-relation profile, not an observed build"
+  },
+  "source_profile": "hepta.hia.program.link-views.v1",
+  "exports": [
+    {
+      "name": "native_linux_vm_committed_as_batch_snapshot",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "machine_argument_words": 4,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "input_bytes": 24,
+      "output_bytes": 8,
+      "input_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "overcommit_policy_int32_low_bits",
+          "encoding": "little-endian u64 word; upper32 ignored; low32 equality to2 selects strict scaling"
+        },
+        {
+          "offset": 8,
+          "bytes": 8,
+          "name": "totalram_pages",
+          "encoding": "little-endian unsigned-long64 numeric snapshot"
+        },
+        {
+          "offset": 16,
+          "bytes": 8,
+          "name": "num_present_cpus_int32_low_bits",
+          "encoding": "little-endian u64 word; upper32 ignored; only low32 in1..2147483647 admitted"
+        }
+      ],
+      "output_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "vm_committed_as_batch_s32_zero_extended",
+          "encoding": "little-endian u64; successful value in32..2147483647"
+        }
+      ]
+    }
+  ],
+  "return_status": {
+    "0": {
+      "meaning": "Exact shapes and admitted CPU count; complete8-byte numeric result written.",
+      "input_word_read_offsets": [
+        16,
+        0,
+        8
+      ],
+      "input_byte_loads": 24,
+      "output_byte_stores": 8
+    },
+    "1": {
+      "meaning": "Wrong input or output length; zero input/output byte accesses.",
+      "input_byte_loads": 0,
+      "output_byte_stores": 0
+    },
+    "2": {
+      "meaning": "Exact shapes but low32 CPU count is zero or above INT_MAX; only input bytes16..23 read; output unchanged.",
+      "input_word_read_offsets": [
+        16
+      ],
+      "input_byte_loads": 8,
+      "output_byte_stores": 0
+    }
+  },
+  "status_is_linux_return": false,
+  "caller_contract": [
+    "Supply a stable fully allocated readable24-byte input and an exclusively writable8-byte output, under the original released views contract. Mutable output and readable input must be disjoint.",
+    "A real source-equivalent caller must supply authentic CONFIG_SMP x86-64 RAM and present-CPU observations and the policy bits for the intended publication point. Numeric input acceptance does not establish that authority or coherence.",
+    "A real configured x86-64 present-CPU count is positive and no greater than NR_CPUS: at most8192 with CPUMASK_OFFSTACK and512 without it. Accepted larger counts are an explicit synthetic wrap32 arithmetic extension.",
+    "Without CONFIG_SMP the original helper is an empty stub and vm_committed_as_batch is0; this component implements the SMP numeric calculation only.",
+    "The result is a candidate scalar. The caller still owns live vm_committed_as_batch publication, per-CPU counter synchronization, memory hotplug and policy-change ordering."
+  ],
+  "metadata_expectation": {
+    "magic": "HIALVW01",
+    "section": ".hia.abi",
+    "version": 1,
+    "contract": 1,
+    "records": 1,
+    "header_bytes": 32,
+    "record_bytes": 320,
+    "expected_bytes": 352,
+    "source_export_order": [
+      "native_linux_vm_committed_as_batch_snapshot"
+    ],
+    "each_parameters": [
+      6,
+      7
+    ],
+    "each_result": 3,
+    "each_effects": 14,
+    "imports": 0,
+    "external_CALL_relocations": 0,
+    "observed_object": null
+  },
+  "source_counts": {
+    "kind": "literal text declaration/call-line counts, not original parser observations",
+    "functions": 5,
+    "blocks": 31,
+    "public_exports": 1,
+    "imports": 0,
+    "local_CALL_sites": 6
+  },
+  "private_shift_function_effects": {
+    "committed_batch_calculate": [
+      "trap"
+    ],
+    "committed_batch_divide_positive_i32": [
+      "trap"
+    ]
+  },
+  "model": {
+    "fixed_core_git_blob": "17640f77dd5ccaeb1a67042ca2006145cf1b286d",
+    "modified": false,
+    "candidate_calls": 0,
+    "actual_report": null
+  },
+  "compile": {
+    "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "calls": 0,
+    "actual_objects": null
+  },
+  "runtime_integration": false,
+  "full_linux_acceptance": "HOLD"
+}
