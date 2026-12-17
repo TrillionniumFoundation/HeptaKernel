@@ -1,0 +1,691 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""SOURCE-ONLY DRAFT: compile the frozen captured per-CPU sum source twice.
+
+The qualification binding the original17640 model to its independent saved-data
+review remains pending. None is a hard stop before explicit project input reads,
+output creation, helper loading or any compiler process. Only two calls to the
+original58c views compiler are possible after separate review and binding.
+The SMP-positive export clamps only the final captured sum; UP keeps the existing
+identity projection. Live capture and C signed-intermediate overflow equivalence
+remain unqualified. No VM compiler, bootstrap, linker, HIA model, provider,
+prelink, library, subject or guest runs.
+"""
+from pathlib import Path, PurePosixPath
+import argparse
+import ast
+import hashlib
+import json
+import re
+import stat
+import struct
+import subprocess
+import sys
+import time
+
+SOURCE_CATALOG = 'compatibility/linux-percpu-counter-sum-compile-inputs.json'
+SOURCE_CATALOG_SHA = '280d333883df85853fcce32606f8013383f5bb0bdac9a19e8db12586bfb26c4a'
+PREREQUISITES_SHA = '7c0b6b94770645f2b8d7418b4a636d1d217ae99b8067ae384e04fb1edc2f963f'
+FRAME_ADAPTER_SHA = 'fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5'
+VIEWS_SHA = '58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4'
+VIEWS_BYTES = 810457
+OWNER_ORIGINAL_REPORT_SHA = '98b8062e34f950e832d4a70c9a0dbed9cf3afd4b88162957221f89e2a2a5c494'
+SOURCE_PATH = 'src/linux_percpu_counter_sum.hepta'
+ABI_PATH = 'compatibility/linux-percpu-counter-sum-abi.json'
+CONFIG_PATH = 'compatibility/linux-percpu-counter-sum-config-map.json'
+RELATION_PATH = 'compatibility/linux-percpu-counter-sum-source-relation.json'
+DOC_PATH = 'docs/linux-percpu-counter-sum.md'
+SOURCE_MANIFEST = 'validation/linux-percpu-counter-sum-source-8180/delivery-manifest.json'
+SOURCE_INVENTORY = 'validation/linux-percpu-counter-sum-source-8180/repository-source-inventory.json'
+SOURCE_REVIEW = 'validation/linux-percpu-counter-sum-source-review-8180/independent-review.json'
+MODEL_CORE = 'validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py'
+MODEL_DRIVER_PATH = 'tools/check_linux_percpu_counter_sum_source.py'
+MODEL_SOURCE_REVIEW = 'validation/linux-percpu-counter-sum-model-source-8180/independent-review.json'
+MODEL_ROOT_REVIEW = 'validation/linux-percpu-counter-sum-model-source-8180/root-review.json'
+RESTORER_PATH = 'tools/restore_linux_vm_commit_policy_views_compiler.py.in'
+EXPORTS = ('native_linux_percpu_counter_sum_smp_snapshot',
+           'native_linux_percpu_counter_sum_positive_smp_snapshot')
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()}
+
+
+def read(path, digest=None):
+    need(path.is_file() and not path.is_symlink(), 'nonregular input: ' + str(path))
+    raw = path.read_bytes()
+    if digest is not None:
+        need(identity(raw)['sha256'] == digest, 'input identity: ' + str(path))
+    return raw
+
+
+def save(path, raw, mode=0o600):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as stream:
+        stream.write(raw)
+    path.chmod(mode)
+    need(path.read_bytes() == raw, 'saved bytes differ: ' + str(path))
+
+
+def json_bytes(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + '\n').encode()
+
+
+def frame_functions(raw):
+    """Extract complete fixed definitions, without importing/executing main."""
+    names = {'need', 'identity', 'fixed', 'canonical', 'write_new', 'verify_toolchain',
+             'pure_observer', 'source_signatures', 'canonical_object', 'compiler_call'}
+    constants = {'PROFILES', 'SCALAR_SHA', 'ELF_HEADER', 'SECTION', 'SYMBOL',
+                 'TYPE_IDS', 'EFFECT_BITS'}
+    tree = ast.parse(raw)
+    nodes = []
+    seen_functions, seen_constants = set(), set()
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in names:
+            nodes.append(node)
+            seen_functions.add(node.name)
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id in constants:
+                nodes.append(node)
+                seen_constants.add(node.targets[0].id)
+    need(seen_functions == names and seen_constants == constants, 'fixed helper definition set')
+    namespace = dict(Path=Path, ast=ast, hashlib=hashlib, json=json, re=re, struct=struct,
+                     subprocess=subprocess, time=time)
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), '<fixed-frame-compiler-functions>', 'exec'), namespace)
+    return namespace
+
+
+def views_inventory(root, prior):
+    expected = prior['compiler_inputs']
+    need(len(expected) == 43, 'original views file count')
+    paths = list(root.rglob('*'))
+    need(not any(p.is_symlink() for p in paths), 'views toolchain symlink')
+    need({p.relative_to(root).as_posix() for p in paths if p.is_file()} == set(expected),
+         'complete views toolchain inventory')
+    result = {}
+    for name, item in expected.items():
+        raw = read(root / name, item['sha256'])
+        ident = identity(raw)
+        need(ident == {k: item[k] for k in ident}, 'original views member changed: ' + name)
+        result[name] = ident
+    release = json.loads(read(root / 'report.json'))
+    lock = json.loads(read(root / 'inputs/compatibility/hia-link-views-toolchain-lock.json'))
+    need(release['status'] == 'PASS' and release['native_successor_rebuilds'] == 3
+         and release['all_four_native_executables_byte_identical'] is True
+         and release['compiler_sha256'] == lock['compiler_sha256'] == VIEWS_SHA
+         and release['producer_sha256'] == lock['native_producer_sha256']
+         and release['source_and_producer_reread_unchanged'] is True, 'original views qualification')
+    for name in ('compiler-seed', 'compiler', 'compiler-rebuilt-1', 'compiler-rebuilt-2'):
+        need(result[name]['bytes'] == VIEWS_BYTES and result[name]['sha256'] == VIEWS_SHA,
+             'fixed original views producer')
+    seed, successor = read(root / 'candidate/candidate-seed.hepta'), read(root / 'candidate/candidate-self.hepta')
+    need(identity(seed)['sha256'] == lock['seed_source_sha256'] == release['seed_source_sha256']
+         and identity(successor)['sha256'] == lock['compiler_source_sha256'] == release['compiler_source_sha256'],
+         'original views compiler source identities')
+    left, right = seed.split(b'\n', 1), successor.split(b'\n', 1)
+    need(len(left) == len(right) == 2 and left[1] == right[1]
+         and left[0].decode() == lock['native_producer_input_header']
+         and right[0].decode() == lock['self_rebuild_input_header'],
+         'original views compiler complete body and headers')
+    return result
+
+
+def inventory(root):
+    return {p.relative_to(root).as_posix(): {**identity(read(p)),
+            'mode': stat.S_IMODE(p.stat().st_mode)}
+            for p in sorted(root.rglob('*')) if p.is_file() and p != root / 'report.json'}
+
+
+def exact_id(item):
+    result = {key: item[key] for key in ('bytes', 'sha256', 'git_blob')}
+    need(type(result['bytes']) is int and result['bytes'] >= 0
+         and re.fullmatch(r'[0-9a-f]{64}', result['sha256'])
+         and re.fullmatch(r'[0-9a-f]{40}', result['git_blob']), 'complete frozen identity')
+    return result
+
+
+def under(root, name):
+    need(isinstance(name, str) and name and '\\' not in name and '\0' not in name,
+         'relative path required')
+    part = PurePosixPath(name)
+    need(not part.is_absolute() and part.as_posix() == name
+         and all(value not in ('', '.', '..') for value in part.parts), 'safe normalized relative path')
+    result = root
+    for value in part.parts:
+        result = result / value
+        need(not result.is_symlink(), 'symlink in path: ' + str(result))
+    return result
+
+
+def exact_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            need(key not in result, 'duplicate JSON key')
+            result[key] = value
+        return result
+    def reject(value):
+        raise ValueError('nonfinite JSON token: ' + value)
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=reject)
+
+
+def ordinary_observation_abi(abi):
+    """Map descriptor field names only; neither source nor its ABI is rewritten."""
+    need(abi['schema']=='heptakernel.linux-percpu-counter-sum-abi.v1'
+         and abi['source_profile']=='hepta.hia.program.link-views.v1'
+         and abi['source']['path']==SOURCE_PATH
+         and abi['source']['git_blob']=='e28872288d33fec8e39065e8949f563e14586c33',
+         'exact frozen ordinary captured-sum source contract')
+    items=abi['exports']
+    need(len(items)==2 and [item['name'] for item in items]==list(EXPORTS),
+         'both original ordered public captured-sum exports')
+    for item in items:
+        need({key:item[key] for key in ('parameters','result','effects',
+             'machine_argument_words','input_bytes','output_bytes')}=={
+             'parameters':['readbuf','mutbuf'],'result':'u32','effects':['read','write','trap'],
+             'machine_argument_words':4,'input_bytes':{'minimum':8,'stride':8,
+                 'length_formula':'8 + 8*N',
+                 'N':'Any nonnegative integer consistent with the fully backed usize-length input; no component-specific maximum.'},
+             'output_bytes':8}
+             and item['exact_read_word_order']
+                 =='0,8,16,...,L-8, where L is the admitted input byte length'
+             and item['exact_write_word_order']==[0]
+             and item['public_C_ABI_identity_claimed'] is False,
+             'original disjoint two-view/four-word captured-list contract')
+    need(abi['metadata_expectation']=={'section':'.hia.abi','magic':'HIALVW01','version':1,
+         'record_count':2,'record_stride':320,'header_bytes':32,'section_bytes':672,
+         'ordered_exports':list(EXPORTS),
+         'records':[{'kind':2,'arity':2,'parameter_type_codes':[6,7],
+             'result_type_code':3,'effects_mask':14,'contract':1,'external_call_sites':0}
+             for _ in EXPORTS],
+         'imports':0,'expected_external_relocations':0,
+         'observed_object_exists':False,'expectation_not_observed_metadata':True},
+         'complete authored two-record metadata expectation')
+    need(abi['source_counts']=={
+         'method':'Literal text counts only; not a HIA parser, type validator, AST or execution.',
+         'functions':5,'blocks':22,'typed_value_statements':78,'unit_store_statements':1,
+         'terminators':22,'local_call_sites':6,'imports':0,'exports':2,'total_statements':101},
+         'complete original declared source structure including the unit store')
+    contract=abi['compiler_contract']
+    need(contract['lock_path']=='compatibility/hia-link-views-toolchain-lock.json'
+         and contract['lock_git_blob']=='7e6827c207e0cb5755d9f49c5389c14a1163dc3e'
+         and contract['compiler_sha256']==VIEWS_SHA and contract['machine_word_limit']==6
+         and contract['public_machine_words']==[4,4]
+         and contract['private_function_machine_words']=={
+             'percpu_sum_capture':2,'data_rlimit_read_word':3,'data_rlimit_write_word':4}
+         and contract['maximum_block_parameter_words']==6
+         and contract['effect_bits']=={'read':2,'write':4,'trap':8}
+         and contract['effects_mask']==14 and contract['no_imports'] is True
+         and contract['no_new_primitive_or_validator'] is True
+         and contract['compiler_profile_lock_or_effects_modified'] is False
+         and contract['runtime_alias_check_claimed'] is False,
+         'unchanged original views compiler, effects and public word contract')
+    return {**abi,'source_sha256':abi['source']['sha256'],
+        'source_counts':{'functions':5,'calls':6},
+        'metadata':{'contract':1,'magic':'HIALVW01','section':'.hia.abi','records':2,
+          'external_calls':0,'expected_metadata_bytes':672,
+          'source_export_order':list(EXPORTS),'source_import_order':[],'imports':{},
+          'exports':{name:{'parameters':[6,7],'result':3,'effects':14,'call_sites':0}
+                     for name in EXPORTS}}}
+
+def check_source_reviews(repo_raw, fixed_ids):
+    raw=repo_raw[SOURCE_REVIEW];review=exact_json(raw)
+    need(review['schema']=='heptakernel.linux-percpu-counter-sum-independent-source-review.v1'
+         and review['status']=='STATIC_SOURCE_REVIEW_PASS'
+         and review['blocking_findings']==[]
+         and review['candidate']['path']==SOURCE_PATH
+         and exact_id(review['candidate'])==fixed_ids[SOURCE_PATH],
+         'fixed independent source and configuration-relation review')
+    for key,path in (('ABI',ABI_PATH),('configuration_map',CONFIG_PATH),
+                     ('relation',RELATION_PATH),('documentation',DOC_PATH),
+                     ('source_manifest',SOURCE_MANIFEST)):
+        need(review[key]==fixed_ids[path]['git_blob'],
+             'source review binds each complete frozen component material')
+    relation=exact_json(repo_raw[RELATION_PATH]);manifest=exact_json(repo_raw[SOURCE_MANIFEST])
+    need(relation['schema']=='heptakernel.linux-percpu-counter-sum-source-relation.v1'
+         and relation['source']['path']==SOURCE_PATH
+         and exact_id(relation['source'])==fixed_ids[SOURCE_PATH]
+         and len(relation['original_inputs'])==review['fixed_input_count']==14
+         and relation['source_inventory']['path']==SOURCE_INVENTORY
+         and exact_id(relation['source_inventory'])==fixed_ids[SOURCE_INVENTORY],
+         'original fourteen-reference captured-sum source relation and inventory')
+    relation_paths={row['path'] for row in relation['original_inputs']}
+    need(len(relation_paths)==14 and len(review['materials'])==21
+         and {row['path'] for row in review['materials']}
+             ==relation_paths|{SOURCE_PATH,ABI_PATH,CONFIG_PATH,RELATION_PATH,
+                               SOURCE_INVENTORY,DOC_PATH,SOURCE_MANIFEST},
+         'independent review covers the exact six products, fourteen references and manifest')
+    for row in relation['original_inputs']+review['materials']:
+        need(exact_id(row)==fixed_ids[row['path']],'complete original source-review input')
+    need(manifest['schema']=='heptakernel.linux-percpu-counter-sum-source-delivery.v1'
+         and manifest['status']=='SOURCE_ONLY_NOT_PARSED_OR_EXECUTED'
+         and manifest['new_material_count']==len(manifest['files'])==6
+         and manifest['fixed_input_count']==len(manifest['fixed_inputs'])==14
+         and manifest['complete_file_count_excluding_manifest']==20
+         and manifest['independent_source_review'] is None
+         and manifest['actual_parser_report'] is None and manifest['actual_model_report'] is None
+         and manifest['actual_compiler_report'] is None
+         and manifest['runtime_integration'] is False
+         and all(type(manifest['actual_preparation'][key]) is int
+                 and manifest['actual_preparation'][key]==0 for key in (
+             'Python_AST','Python_author_calls','HIA_parser','HIA_validator','source_model',
+             'compiler','linker','native_subject','provider','library','guest','CI','refs')),
+         'historical source-only manifest is retained verbatim without actual-result promotion')
+    source_rows=manifest['files']+manifest['fixed_inputs']
+    need({row['path'] for row in source_rows}
+             ==relation_paths|{SOURCE_PATH,ABI_PATH,CONFIG_PATH,RELATION_PATH,SOURCE_INVENTORY,DOC_PATH},
+         'six original products and fourteen complete original references')
+    for row in source_rows:
+        need(exact_id(row)==fixed_ids[row['path']],'full frozen source manifest closure')
+    config=exact_json(repo_raw[CONFIG_PATH])
+    need(config['schema']=='heptakernel.linux-percpu-counter-sum-config-map.v1'
+         and config['source']['path']==SOURCE_PATH and exact_id(config['source'])==fixed_ids[SOURCE_PATH]
+         and [(row['configuration'],row['function'],row['export']) for row in config['mappings']]==[
+             ('CONFIG_SMP=y','percpu_counter_sum',EXPORTS[0]),
+             ('CONFIG_SMP=y','percpu_counter_sum_positive',EXPORTS[1]),
+             ('CONFIG_SMP=n','percpu_counter_sum','native_linux_percpu_counter_read_snapshot'),
+             ('CONFIG_SMP=n','percpu_counter_sum_positive','native_linux_percpu_counter_read_snapshot')]
+         and all(config[key] is False for key in ('configuration_authenticated',
+             'live_producer_authenticated','actual_lock_or_IRQ_execution','actual_CPU_mask_selection',
+             'actual_READ_ONCE_or_atomic_capture','actual_vm_memory_committed_integration'))
+         and config['C_signed_overflow_equivalence']
+             =='OPEN outside the representable-intermediate domain; no compiler flags or locks are changed.',
+         'final SMP clamp, unchanged UP identity and conditional C relation stay separate')
+    model_review_raw=repo_raw[MODEL_SOURCE_REVIEW];model_review=exact_json(model_review_raw)
+    model_root_raw=repo_raw[MODEL_ROOT_REVIEW];model_root=exact_json(model_root_raw)
+    need(model_review['schema']=='heptakernel.linux-percpu-counter-sum-campaign-independent-review.v1'
+         and model_review['status']=='STATIC_SOURCE_REVIEW_PASS'
+         and model_review['blocking_findings']==[]
+         and model_root['schema']=='heptakernel.linux-percpu-counter-sum-campaign-root-review.v1'
+         and model_root['status']=='STATIC_SOURCE_REVIEW_PASS'
+         and model_root['blocking_findings']==[],
+         'both fixed model-driver source reviews, not actual model receipts')
+    for item in (model_review,model_root):
+        need(item['candidate']['path']==MODEL_DRIVER_PATH
+             and exact_id(item['candidate'])==fixed_ids[MODEL_DRIVER_PATH]
+             and item['actual_model_report'] is None and item['runtime_activation'] is False
+             and item['C_signed_overflow_equivalence']=='OPEN_OUTSIDE_REPRESENTABLE_INTERMEDIATES',
+             'reviewed model source remains separate from actual results and open C overflow')
+    need(all(type(value) is int and value==0 for value in model_review['reviewer_execution'].values())
+         and all(type(value) is int and value==0
+                 for value in model_root['execution_during_root_review'].values()),
+         'these immutable driver source reviews contain no model or compiler execution')
+    need(exact_id(model_review['subject_source'])==fixed_ids[SOURCE_PATH]
+         and exact_id(model_review['original_model_core'])==fixed_ids[MODEL_CORE]
+         and exact_id(model_review['source_independent_review'])==fixed_ids[SOURCE_REVIEW]
+         and exact_id(model_root['subject'])==fixed_ids[SOURCE_PATH]
+         and exact_id(model_root['original_core'])==fixed_ids[MODEL_CORE]
+         and exact_id(model_root['independent_review'])==fixed_ids[MODEL_SOURCE_REVIEW]
+         and exact_id(model_root['prior_HIA_source_review'])==fixed_ids[SOURCE_REVIEW],
+         'complete frozen driver/core/source review lineage')
+    checked=model_root['frozen_source_readbacks']
+    need(len(checked)==len({row['path'] for row in checked})==model_review['fixed_input_count']==25,
+         'root model source review covers twenty-five original inputs')
+    for row in checked:
+        need(exact_id(row)==fixed_ids[row['path']],'complete root model-source input identity')
+    return {'independent_source_review':identity(raw),
+            'model_driver_source_review':identity(model_review_raw),
+            'model_driver_root_source_review':identity(model_root_raw),
+            'configuration_map':fixed_ids[CONFIG_PATH],
+            'source_relation':fixed_ids[RELATION_PATH],'source_manifest':fixed_ids[SOURCE_MANIFEST],
+            'source_inventory':fixed_ids[SOURCE_INVENTORY],
+            'historical_source_manifest_status':manifest['status']}
+
+def check_prerequisites(root, qualifications, repo_raw, fixed_ids, take):
+    need(qualifications['schema']=='heptakernel.linux-percpu-counter-sum-compile-prerequisites.v1'
+         and qualifications['status']=='ACTUAL_SOURCE_MODEL_AND_SAVED_DATA_REVIEW_FROZEN',
+         'PENDING: actual ordinary model and independent saved-data review must exist')
+    need(qualifications['source']==fixed_ids[SOURCE_PATH]
+         and qualifications['source_abi']==fixed_ids[ABI_PATH]
+         and qualifications['original_model_core']==fixed_ids[MODEL_CORE],
+         'actual qualification names the frozen source, ABI and original17640 core')
+    schemas=qualifications['actual_schema_and_status']
+    need(schemas['model_report_schema']=='heptakernel.linux-percpu-counter-sum-source-model.v1'
+         and schemas['model_report_status']=='SOURCE_MODEL_NUMERIC_PASS'
+         and schemas['independent_saved_data_review_schema']
+             =='heptakernel.linux-percpu-counter-sum-saved-data-review.v1'
+         and schemas['independent_saved_data_review_status']=='SAVED_DATA_NUMERIC_REVIEW_PASS',
+         'exact actual report/review schema and status must be frozen')
+    model_root=under(root,qualifications['model_directory'])
+    model_row=qualifications['model_report']
+    model_path=under(root,model_row['path'])
+    need(model_path.resolve()==(model_root/'report.json').resolve(),'actual raw model report location')
+    raw=take(model_path,exact_id(model_row['identity']))
+    model=exact_json(raw)
+    driver_row=qualifications['model_driver']
+    driver_raw=take(under(root,driver_row['path']),exact_id(driver_row['identity']))
+    reviewed_row=qualifications['independent_saved_data_review']
+    review_raw=take(under(root,reviewed_row['path']),exact_id(reviewed_row['identity']))
+    reviewed=exact_json(review_raw)
+    need(model['schema']==schemas['model_report_schema']
+         and model['status']==schemas['model_report_status']
+         and model['source']==fixed_ids[SOURCE_PATH]
+         and model['source_parser_calls']==1 and model['private_export_calls']==0,
+         'actual ordinary public-export model receipt')
+    need(model['source_input_count']==len(model['source_inputs'])==26,
+         'twenty-five exact source inputs plus actual model driver')
+    catalog=exact_json(repo_raw[SOURCE_CATALOG])
+    model_paths=catalog['source_model_input_paths']
+    need(len(model_paths)==25 and set(model['source_inputs'])==set(model_paths)|{MODEL_DRIVER_PATH},
+         'complete original source-model input closure')
+    for name in model_paths:
+        need(model['source_inputs'][name]==fixed_ids[name],'exact model input: '+name)
+    need(model['source_inputs'][MODEL_DRIVER_PATH]==identity(driver_raw)==fixed_ids[MODEL_DRIVER_PATH],
+         'actual fixed 184b driver bytes, not a planned-driver receipt')
+    structure=model['source_structure_from_original_parser']
+    need(all(structure[key]==value for key,value in {
+         'functions':5,'blocks':22,'statements':101,'internal_call_sites':6,'imports':0}.items()),
+         'original parser receipt names the exact two-export captured-sum source structure')
+    original=model['original_source_model']
+    need(exact_id(original)==fixed_ids[MODEL_CORE]
+         and original['path']==MODEL_CORE and original['loaded_from_same_verified_raw_bytes'] is True
+         and original['cached_project_code_loaded'] is False and original['modified'] is False
+         and original['step_limit']==2000000 and original['call_depth_limit']==32,
+         'same original17640 interpreter bytes and limits')
+    actual=model['actual_invocations']
+    need(set(actual)=={'attempts','returns','source_entries','preentry_refusals'}
+         and all(type(value) is int and value>=0 for value in actual.values())
+         and type(model['ordinary_case_count']) is int and 0<model['ordinary_case_count']<=3000
+         and actual['preentry_refusals']==6
+         and actual['returns']==actual['source_entries']==model['ordinary_case_count']
+         and actual['attempts']==actual['returns']+actual['preentry_refusals'],
+         'actual public source-model entries, returns and pre-entry refusals')
+    counts={'ordinary_case_count':model['ordinary_case_count'],**actual}
+    need(qualifications['actual_model_counts']==counts,'freeze observed counts, never planned counts')
+    need(model['complete_input_readback'] is True and model['complete_artifact_readback'] is True
+         and model['complete_input_and_output_byte_transcript'] is True
+         and model['preentry_alias_refusals_are_not_HIA_returns'] is True
+         and model['source_model_access_event_replaced'] is False
+         and model['source_model_subclassed'] is False and model['source_model_profile_hook_used'] is False
+         and model['original_source_or_limits_changed'] is False
+         and model['runtime_activation'] is False and model['genuine_accounting_observed'] is False
+         and model['live_CPU_or_lock_authority_authenticated'] is False
+         and model['live_SMP_or_atomicity_qualified'] is False
+         and model['actual_percpu_or_vm_committed_as_publication'] is False
+         and all(model[key] is False for key in ('actual_READ_ONCE_or_atomic_read_qualified',
+             'actual_count_producer_authenticated','actual_configuration_authenticated',
+             'actual_caller_export_selection_qualified','live_lock_IRQ_migration_qualified',
+             'actual_counter_update','actual_CPU_mask_selection',
+             'actual_sum_capture_authority_authenticated','actual_vm_memory_committed_integration'))
+         and model['C_signed_overflow_equivalence']=='OPEN_OUTSIDE_REPRESENTABLE_INTERMEDIATES'
+         and model['synthetic_fixture_maximum_local_words']==256
+         and model['component_has_local_count_cap'] is False,
+         'ordinary captured-sum model without live capture or C-overflow qualification')
+    need(all(model[key]==0 for key in ('compiler_invocations','linker_invocations',
+         'native_subject_entries','native_libraries_loaded','native_prelink_entries',
+         'provider_entries','guest_entries')),'no native qualification substituted for source evidence')
+    need(reviewed['schema']==schemas['independent_saved_data_review_schema']
+         and reviewed['status']==schemas['independent_saved_data_review_status']
+         and reviewed['original_model_receipt']==identity(raw)
+         and reviewed['all_original_source_and_evidence_bytes_reread'] is True
+         and reviewed['original_JSON_or_trace_bytes_modified'] is False
+         and reviewed['runtime_activation'] is False
+         and reviewed['genuine_accounting_observed'] is False
+         and reviewed['live_CPU_or_lock_authority_authenticated'] is False
+         and reviewed['live_SMP_or_atomicity_qualified'] is False
+         and reviewed['actual_percpu_or_vm_committed_as_publication'] is False
+         and all(reviewed[key] is False for key in ('actual_READ_ONCE_or_atomic_read_qualified',
+             'actual_count_producer_authenticated','actual_configuration_authenticated',
+             'actual_caller_export_selection_qualified','live_lock_IRQ_migration_qualified',
+             'actual_counter_update','actual_CPU_mask_selection',
+             'actual_sum_capture_authority_authenticated','actual_vm_memory_committed_integration'))
+         and reviewed['C_signed_overflow_equivalence']=='OPEN_OUTSIDE_REPRESENTABLE_INTERMEDIATES'
+         and reviewed['synthetic_fixture_maximum_local_words']==256
+         and reviewed['component_has_local_count_cap'] is False
+         and reviewed['full_linux_acceptance']=='HOLD',
+         'exact independent review of the saved actual model bytes')
+    need(all(type(reviewed[key]) is int and reviewed[key]==0 for key in (
+         'new_HIA_parser_calls','new_HIA_source_model_calls','original_driver_calls',
+         'author_calls','compiler_calls','linker_calls','native_subject_entries',
+         'native_libraries_loaded','provider_entries','guest_entries')),
+         'saved-data qualification contains no source-model or native execution')
+    artifacts=model['artifact_inventory']
+    need(len(artifacts)==30,'thirty original model artifacts excluding its raw report')
+    paths=list(model_root.rglob('*'))
+    need(not any(path.is_symlink() for path in paths)
+         and {path.relative_to(model_root).as_posix() for path in paths if path.is_file()}
+             ==set(artifacts)|{'report.json'}
+         and len([path for path in paths if path.is_file()])==31,
+         'complete actual thirty-one-file source-model artifact inventory')
+    evidence_raw={'source-model/report.json':raw,'source-model-driver.py':driver_raw,
+                  'source-model-independent-review.json':review_raw}
+    for name,item in artifacts.items():
+        path=under(model_root,name)
+        data=take(path,exact_id(item))
+        need(stat.S_IMODE(path.stat().st_mode)==item['mode']==0o600,
+             'actual source-model artifact mode')
+        evidence_raw['source-model/'+name]=data
+    return {'model_report':identity(raw),'model_driver':identity(driver_raw),
+            'independent_saved_data_review':identity(review_raw),'actual_model_counts':counts,
+            'original_core':fixed_ids[MODEL_CORE],'new_model_entries_in_this_observer':0},evidence_raw
+
+def check_restoration(root, take):
+    raw = take(root / 'report.json')
+    receipt = exact_json(raw)
+    need(receipt['schema'] == 'heptakernel.linux-vm-commit-policy-original-views-restore.v1'
+         and receipt['status'] == 'PASS' and receipt['all_262_tar_members_byte_bound'] is True
+         and receipt['all_698_logical_identities_byte_bound'] is True
+         and receipt['selected_restored_file_count'] == 44
+         and receipt['original_toolchain_file_counts'] == {'ordinary': 43}
+         and receipt['all_restored_files_mode_0600'] is True and receipt['all_inputs_reread'] is True
+         and receipt['all_saved_input_copies_reread'] is True
+         and receipt['scope'] == {'compiler_calls': 0, 'linker_calls': 0, 'native_entries': 0,
+             'library_loads': 0, 'source_model_entries': 0, 'guest_runs': 0,
+             'restored_files_executed': 0}, 'bytes-only fixed restoration receipt')
+    need(receipt['archive'] == {'bytes': 6002805, 'git_blob': '85e4bb05c4100afcbccefacc7985d5ad8f5f26b0',
+             'sha256': '44e502bd6fbd18fd757b0fe5910f7ab6da7c1f81f6b85484c019a46bbc933c49'}
+         and receipt['archive_manifest']['git_blob'] == 'b74a112db94b37a28debf61cea83518ac106fe20'
+         and receipt['historical_compile_report']['git_blob'] == '484814fa858800e8ee7dd5393c52dfab418c4a69',
+         'single retained original archive provenance')
+    artifacts = receipt['artifacts']
+    paths = list(root.rglob('*'))
+    need(not any(path.is_symlink() for path in paths), 'restored directory symlink')
+    need({path.relative_to(root).as_posix() for path in paths if path.is_file() and path != root / 'report.json'}
+         == set(artifacts) and len(artifacts) == 48, 'complete restored output inventory')
+    for name, item in artifacts.items():
+        path = under(root, name)
+        take(path, exact_id(item))
+        need(stat.S_IMODE(path.stat().st_mode) == item['mode'] == 0o600, 'restored file mode')
+    need(set(receipt['saved_input_copies']) == {'restore.py', 'archive-manifest.json',
+         'original-compile-report.json', 'custody.json'}
+         and all(exact_id(item) == exact_id(artifacts['inputs/' + name])
+                 for name, item in receipt['saved_input_copies'].items()),
+         'four original custody copies finally bound')
+    need(len(receipt['restored']) == 44, 'restored source mapping count')
+    for name, item in receipt['restored'].items():
+        need(exact_id(item) == exact_id(artifacts[name]), 'restored mapping identity')
+    return raw, receipt
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    for name in ('repo','restored','evidence-root','prerequisites','output'):
+        parser.add_argument('--'+name,required=True,type=Path)
+    args=parser.parse_args()
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and not sys.flags.optimize and __debug__,'invoke with Python -I -S -B')
+    need(isinstance(PREREQUISITES_SHA,str) and re.fullmatch(r'[0-9a-f]{64}',PREREQUISITES_SHA)
+         and PREREQUISITES_SHA!='0'*64,
+         'PENDING: actual original17640 model and independent saved-data review are not frozen')
+    repo,restored=args.repo.resolve(),args.restored.resolve()
+    evidence_root,output=args.evidence_root.resolve(),args.output.absolute()
+    need(repo.is_dir() and restored.is_dir() and evidence_root.is_dir()
+         and not output.exists() and not output.is_symlink(),'existing inputs and fresh output required')
+    need(all(not output.is_relative_to(root) and not root.is_relative_to(output)
+             for root in (repo,restored,evidence_root)),'separate output and input roots')
+    report={'schema':'heptakernel.linux-percpu-counter-sum-original-objects.v1',
+        'status':'STARTED','commands':[],'profiles':{},'inputs':{},
+        'scope':{'linker_calls':0,'bootstrap_calls':0,'VM_compiler_calls':0,
+                 'native_prelink_entries':0,'subject_entries':0,'provider_entries':0,
+                 'library_loads':0,'guest_executions':0,'source_model_entries':0,
+                 'runtime_activation':False,'genuine_accounting_observed':False,
+                 'live_CPU_or_lock_authority_authenticated':False,
+                 'live_SMP_or_atomicity_qualified':False,
+                 'actual_percpu_or_vm_committed_as_publication':False,
+                 'actual_READ_ONCE_or_atomic_read_qualified':False,
+                 'actual_count_producer_authenticated':False,
+                 'actual_configuration_authenticated':False,
+                 'actual_caller_export_selection_qualified':False,
+                 'live_lock_IRQ_migration_qualified':False,'actual_counter_update':False,
+                 'actual_CPU_mask_selection':False,'actual_sum_capture_authority_authenticated':False,
+                 'actual_vm_memory_committed_integration':False,
+                 'C_signed_overflow_equivalence':'OPEN_OUTSIDE_REPRESENTABLE_INTERMEDIATES',
+                 'live_positive_clamp_or_capture_qualified':False,
+                 'synthetic_fixture_maximum_local_words':256,'component_has_local_count_cap':False,
+                 'candidate_stack_bounds_measured':False,'full_linux_acceptance':'HOLD'}}
+    fixed_inputs,saved_inputs,created={},{},False
+    try:
+        def take(path,expected=None):
+            raw=read(path);ident=identity(raw)
+            if expected is not None:
+                need(ident==exact_id(expected),'complete input identity: '+str(path))
+            if str(path) in fixed_inputs:
+                need(fixed_inputs[str(path)]==ident,'input changed between reads')
+            fixed_inputs[str(path)]=ident
+            return raw
+        def retain(path,raw,mode=0o600):
+            name=path.relative_to(output).as_posix()
+            need(name not in saved_inputs,'duplicate saved input copy')
+            save(path,raw,mode);saved_inputs[name]={**identity(raw),'mode':mode}
+        own=take(Path(__file__))
+        source_catalog_raw=take(under(repo,SOURCE_CATALOG))
+        need(identity(source_catalog_raw)['sha256']==SOURCE_CATALOG_SHA,'fixed source-input catalog')
+        catalog=exact_json(source_catalog_raw)
+        need(catalog['schema']=='heptakernel.linux-percpu-counter-sum-original-compile-inputs.v1'
+             and catalog['status']=='SOURCE_ONLY_FIXED_INPUTS_NOT_EXECUTED'
+             and catalog['fixed_file_count']==len(catalog['fixed_files'])==42,
+             'complete fixed component source catalog')
+        repo_raw,fixed_ids={},{}
+        for row in catalog['fixed_files']:
+            path=row['path'];need(path not in repo_raw,'duplicate source path')
+            raw=take(under(repo,path),exact_id(row))
+            repo_raw[path],fixed_ids[path]=raw,identity(raw)
+        reviews=check_source_reviews(repo_raw,fixed_ids)
+        prereq_raw=take(args.prerequisites.absolute())
+        need(identity(prereq_raw)['sha256']==PREREQUISITES_SHA,'exact actual evidence catalog')
+        qualifications=exact_json(prereq_raw)
+        evidence,evidence_raw=check_prerequisites(evidence_root,qualifications,
+            {**repo_raw,SOURCE_CATALOG:source_catalog_raw},fixed_ids,take)
+        restored_raw,restored_record=check_restoration(restored,take)
+        need(identity(repo_raw[RESTORER_PATH])==identity(read(restored/'inputs/restore.py')),
+             'exact ordinary-only bytes restorer used')
+        for name,source_path in [
+            ('archive-manifest.json','validation/brk-mlock-original-compile-8180/archive-manifest.json'),
+            ('original-compile-report.json','validation/brk-mlock-original-compile-8180/original-report.json')]:
+            need(identity(repo_raw[source_path])==identity(read(restored/'inputs'/name)),
+                 'restored complete archive and historical receipt binding')
+        helper_raw=repo_raw['tools/check_disk_init_shared_frame_objects.py']
+        need(identity(helper_raw)['sha256']==FRAME_ADAPTER_SHA,'fixed original frame helper definitions')
+        helper=frame_functions(helper_raw)
+        prior_raw=take(restored/'original-views-report.json')
+        need(identity(prior_raw)['sha256']==OWNER_ORIGINAL_REPORT_SHA,'original qualification receipt')
+        prior=exact_json(prior_raw)
+        need(prior['status']=='PASS' and prior['native_compilations']==2,'historical views qualification')
+        views_root=restored/'ordinary'
+        views_before=views_inventory(views_root,prior)
+        source,abi_raw=repo_raw[SOURCE_PATH],repo_raw[ABI_PATH]
+        abi=exact_json(abi_raw);observed=ordinary_observation_abi(abi)
+        need(abi['source']=={'path':SOURCE_PATH,**identity(source)},'original complete source identity')
+        text=source.decode('ascii')
+        need(len(re.findall(r'(?m)^block ',text))==22
+             and len(re.findall(r'(?m)^  \w+:\w+ = ',text))==78
+             and len(re.findall(r'(?m)^  _ = ',text))==1,'original source statement/block inventory')
+        config={'source_profile':'hepta.hia.program.link-views.v1','contract':1,
+                'section':'.hia.abi','magic':'HIALVW01','records':2,'external_calls':0,
+                'exports':2,'producer':VIEWS_SHA}
+        signatures=helper['source_signatures'](source,observed,config)
+        need(set(signatures['exports'])==set(EXPORTS) and signatures['imports']=={},
+             'two exact public signatures and no imported provider')
+        for name,row in signatures['exports'].items():
+            need(row==([6,7],3,14,0),'same four-word/effects14 contract: '+name)
+        binary_raw=take(views_root/'compiler-rebuilt-2')
+        need(len(binary_raw)==VIEWS_BYTES and identity(binary_raw)['sha256']==VIEWS_SHA,
+             'complete original compiler, never a new producer')
+        output.mkdir(parents=True);created=True
+        for name,raw in repo_raw.items():
+            retain(under(output/'inputs/repo',name),raw)
+        for name,raw in [('observer.py.in',own),('source-catalog.json',source_catalog_raw),
+                         ('prerequisites.json',prereq_raw),('restoration.json',restored_raw),
+                         ('original-views-report.json',prior_raw)]:
+            retain(output/'inputs'/name,raw)
+        for name,raw in evidence_raw.items():
+            retain(under(output/'inputs/evidence',name),raw)
+        report['source_reviews']=reviews;report['source_prerequisites']=evidence
+        report['source_catalog']=identity(source_catalog_raw);report['restoration']=identity(restored_raw)
+        folder=output/'ordinary';folder.mkdir()
+        retain(folder/'inputs/source.hepta',source)
+        retain(folder/'inputs/source-abi.json',abi_raw)
+        binary=folder/'inputs/original-compiler'
+        retain(binary,binary_raw,0o500)
+        state={'source':identity(source),'source_abi':identity(abi_raw),
+               'expected_signatures':signatures,'source_argument_words_by_export':{name:4 for name in EXPORTS},
+               'original_compiler':identity(binary_raw),'original_toolchain_root':str(views_root),
+               'original_toolchain_files':views_before,'unchanged_original_profile_and_allowlist':True,
+               'source_or_compiler_rewritten':False,'VM_compiler_used':False}
+        report['profiles']['ordinary']=state
+        first=helper['compiler_call'](binary,source,folder,'ordinary-compile-1',report)
+        second=helper['compiler_call'](binary,source,folder,'ordinary-compile-2',report)
+        need(first==second,'two complete original compiler outputs differ')
+        save(folder/'original.o',first)
+        state['object']=identity(first);state['complete_outputs_identical']=True
+        state['canonical_layout']=helper['canonical_object'](first,observed['metadata'],config)
+        state['ordinary_metadata_complete_readback']=True
+        need(read(binary,VIEWS_SHA)==binary_raw,'invoked original compiler changed')
+        need(views_inventory(views_root,prior)==views_before,'all 43 original views files changed')
+        for path,ident in fixed_inputs.items():
+            need(identity(read(Path(path)))==ident,'final complete original input reread')
+        need(Path(__file__).read_bytes()==read(output/'inputs/observer.py.in'),'observer changed')
+        need(len(report['commands'])==2
+             and all(row.get('started') and row.get('exit_code')==0 for row in report['commands']),
+             'exactly two original ordinary compiler calls')
+        for command in report['commands']:
+            for stream in ('stdout','stderr'):
+                path=Path(command['cwd'])/(command['label']+'.'+stream)
+                need(identity(read(path))==command[stream],'original compiler stream changed')
+        need(identity(read(folder/'original.o'))==state['object'],'saved original object changed')
+        for number in (1,2):
+            need(read(folder/('ordinary-compile-'+str(number)+'.stdout'))==first,
+                 'complete saved object equals both original compiler stdout streams')
+        for name,item in saved_inputs.items():
+            path=under(output,name)
+            need(identity(read(path))==exact_id(item)
+                 and stat.S_IMODE(path.stat().st_mode)==item['mode'],
+                 'saved input/output snapshot differs from initial raw bytes or mode: '+name)
+        report.update(saved_input_copies=saved_inputs,all_saved_input_copies_reread=True,
+            actual_original_compiler_calls=2,all_inputs_reread=True,original_toolchain_files_reread=43,
+            original_command_streams_reread_unchanged=True,inputs=fixed_inputs)
+        report['artifacts']=inventory(output)
+        need(report['artifacts']==inventory(output),'complete output inventory changed')
+        report['status']='PASS';save(output/'report.json',json_bytes(report))
+        print(json.dumps({'status':'PASS','actual_original_compiler_calls':2,'object':state['object'],
+            'linker_calls':0,'VM_compiler_calls':0,'native_subject_entries':0,'source_model_entries':0}))
+    except BaseException as error:
+        if created:
+            try:
+                (output/'report.json').unlink(missing_ok=True)
+            except BaseException as secondary:
+                report['prior_report_cleanup_error']=str(secondary)
+        report.update(status='FAILED',error_type=type(error).__name__,error=str(error),inputs=fixed_inputs)
+        if created:
+            try:
+                report['artifacts']=inventory(output)
+            except BaseException as secondary:
+                report['inventory_error_type']=type(secondary).__name__;report['inventory_error']=str(secondary)
+            try:
+                save(output/'report.json',json_bytes(report))
+            except BaseException:
+                try:
+                    (output/'report.json').unlink(missing_ok=True)
+                except BaseException:
+                    pass
+        raise
+
+
+if __name__=='__main__':
+    main()
