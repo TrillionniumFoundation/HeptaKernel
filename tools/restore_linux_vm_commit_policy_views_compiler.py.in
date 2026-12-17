@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""SOURCE-ONLY DRAFT: restore only the fixed original ordinary views compiler.
+
+The same complete retained archive is read and verified. Only its 43 ordinary
+compiler files and one original qualification receipt are restored. No VM
+compiler is restored, imported, loaded or executed. All restored files remain
+mode 0600; the separate compilation observer has an actual-model pending gate.
+This template has not been run and creates no workflow or activation.
+"""
+from pathlib import Path, PurePosixPath
+import argparse
+import base64
+import hashlib
+import io
+import json
+import re
+import stat
+import sys
+import tarfile
+
+ARCHIVE_MANIFEST = 'validation/brk-mlock-original-compile-8180/archive-manifest.json'
+ARCHIVE_MANIFEST_ID = {'bytes': 462943, 'git_blob': 'b74a112db94b37a28debf61cea83518ac106fe20',
+    'sha256': 'c181f6a947736ee73ae2b1291db9e50f3b22a88858af55a6dc0e7cf77356a7c6'}
+ORIGINAL_REPORT = 'validation/brk-mlock-original-compile-8180/original-report.json'
+ORIGINAL_REPORT_ID = {'bytes': 197817, 'git_blob': '484814fa858800e8ee7dd5393c52dfab418c4a69',
+    'sha256': '48b984f104a7e90d94cee812db79401039d1c1783b226df808f229b9066cad1a'}
+ARCHIVE_ID = {'bytes': 6002805, 'git_blob': '85e4bb05c4100afcbccefacc7985d5ad8f5f26b0',
+    'sha256': '44e502bd6fbd18fd757b0fe5910f7ab6da7c1f81f6b85484c019a46bbc933c49'}
+ROOTS = {
+    'ordinary': 'mm-policy-payload-compile-toolchain/link-views-compiler/',
+}
+EXTRA = {
+    'original-views-report.json': ('task-owner-original-compile-01/report.json',
+        {'bytes': 109944, 'git_blob': 'd14416ff0c043df0a1601db5f5aefe31740ab074',
+         'sha256': '98b8062e34f950e832d4a70c9a0dbed9cf3afd4b88162957221f89e2a2a5c494'}),
+}
+COUNTS = {'ordinary': 43}
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()}
+
+
+def exact_id(item):
+    return {key: item[key] for key in ('bytes', 'sha256', 'git_blob')}
+
+
+def relative(name):
+    need(isinstance(name, str) and name and '\\' not in name and '\0' not in name,
+         'invalid relative path')
+    path = PurePosixPath(name)
+    need(not path.is_absolute() and path.as_posix() == name
+         and all(part not in ('', '.', '..') for part in path.parts), 'unsafe relative path: ' + name)
+    return path
+
+
+def read(path):
+    need(path.is_file() and not path.is_symlink(), 'regular file required: ' + str(path))
+    return path.read_bytes()
+
+
+def under(root, name):
+    part = relative(name)
+    path = root
+    for segment in part.parts:
+        path = path / segment
+        need(not path.is_symlink(), 'symlink in input path: ' + str(path))
+    return path
+
+
+def write_new(path, raw):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    created = False
+    try:
+        with path.open('xb') as stream:
+            created = True
+            stream.write(raw)
+        path.chmod(0o600)
+        need(path.is_file() and not path.is_symlink()
+             and stat.S_IMODE(path.stat().st_mode) == 0o600
+             and path.read_bytes() == raw, 'saved bytes/mode differ: ' + str(path))
+    except BaseException:
+        if created:
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+        raise
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + '\n').encode()
+
+
+def inventory(root):
+    paths = list(root.rglob('*'))
+    need(not any(path.is_symlink() for path in paths), 'output symlink')
+    return {path.relative_to(root).as_posix(): {**identity(read(path)),
+                'mode': stat.S_IMODE(path.stat().st_mode)}
+            for path in sorted(paths) if path.is_file() and path != root / 'report.json'}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--repo', required=True, type=Path)
+    parser.add_argument('--output', required=True, type=Path)
+    args = parser.parse_args()
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and not sys.flags.optimize and __debug__, 'use Python -I -S -B')
+    repo, output = args.repo.resolve(), args.output.absolute()
+    need(repo.is_dir() and not output.exists() and not output.is_symlink(), 'fresh output required')
+    inputs, created = {}, False
+    report = {'schema': 'heptakernel.linux-vm-commit-policy-original-views-restore.v1',
+              'status': 'STARTED', 'scope': {'compiler_calls': 0, 'linker_calls': 0,
+              'native_entries': 0, 'library_loads': 0, 'source_model_entries': 0,
+              'guest_runs': 0, 'restored_files_executed': 0}}
+    try:
+        def take(path, expected=None):
+            raw = read(path)
+            ident = identity(raw)
+            if expected is not None:
+                need(ident == exact_id(expected), 'input identity: ' + str(path))
+            inputs[str(path)] = ident
+            return raw
+        own = take(Path(__file__))
+        manifest_raw = take(under(repo, ARCHIVE_MANIFEST), ARCHIVE_MANIFEST_ID)
+        old_report_raw = take(under(repo, ORIGINAL_REPORT), ORIGINAL_REPORT_ID)
+        manifest, old_report = json.loads(manifest_raw), json.loads(old_report_raw)
+        need(manifest['archive'] == ARCHIVE_ID and manifest['original_file_count'] == 698
+             and manifest['archive_members'] == 262 and len(manifest['files']) == 698,
+             'fixed archive geometry')
+        need(old_report['status'] == 'PASS' and old_report['actual_original_compiler_calls'] == 4
+             and old_report['original_toolchain_files_reread'] == 598,
+             'historical compile receipt')
+        parts, offset = [], 0
+        need(len(manifest['parts']) == 16, 'exact archive part count')
+        for row in sorted(manifest['parts'], key=lambda entry: entry['raw_offset']):
+            need(row['raw_offset'] == offset and row['encoding'] == 'base64 with final LF',
+                 'contiguous base64 archive chunks')
+            part_id = {'bytes': row['bytes'], 'sha256': row['sha256'], 'git_blob': row['sha']}
+            raw = take(under(repo, row['path']), part_id)
+            need(raw.endswith(b'\n') and b'\n' not in raw[:-1] and b'\r' not in raw,
+                 'canonical base64 part framing')
+            chunk = base64.b64decode(raw[:-1], validate=True)
+            need(identity(chunk) == exact_id(row['raw_chunk']), 'decoded raw chunk identity')
+            parts.append(chunk)
+            offset += len(chunk)
+        archive = b''.join(parts)
+        need(identity(archive) == ARCHIVE_ID and offset == ARCHIVE_ID['bytes'], 'complete archive identity')
+        logical, expected_members = {}, {'custody.json': exact_id(manifest['custody'])}
+        for row in manifest['files']:
+            name, member = row['logical_path'], row['archive_member']
+            relative(name)
+            need(name not in logical and member == 'raw/' + row['sha256'], 'logical/raw archive identity')
+            logical[name] = row
+            ident = exact_id(row)
+            need(member not in expected_members or expected_members[member] == ident, 'deduplicated identity conflict')
+            expected_members[member] = ident
+        need(len(expected_members) == 262, 'complete unique member count')
+        raw_members = {}
+        with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as stream:
+            members = stream.getmembers()
+            need(len(members) == 262 and len({m.name for m in members}) == 262,
+                 'tar member count/uniqueness')
+            need({m.name for m in members} == set(expected_members), 'complete fixed tar names')
+            for member in members:
+                need(member.isfile() and not member.issym() and not member.islnk()
+                     and member.size == expected_members[member.name]['bytes'],
+                     'only exact-size ordinary tar files')
+                extracted = stream.extractfile(member)
+                need(extracted is not None, 'regular tar member bytes')
+                with extracted:
+                    raw = extracted.read(member.size + 1)
+                need(identity(raw) == expected_members[member.name], 'complete tar member identity')
+                raw_members[member.name] = raw
+        need(identity(raw_members['custody.json']) == exact_id(manifest['custody']), 'custody byte identity')
+        selected = {}
+        for profile, prefix in ROOTS.items():
+            old_members = old_report['profiles'][profile]['original_toolchain_files']
+            need(len(old_members) == COUNTS[profile], 'historical complete compiler member count')
+            archive_set = {name[len(prefix):] for name in logical if name.startswith(prefix)}
+            need(archive_set == set(old_members), 'original compiler archive closure')
+            for name, expected in old_members.items():
+                relative(name)
+                row = logical[prefix + name]
+                need(exact_id(row) == exact_id(expected), 'historical compiler member identity')
+                selected[profile + '/' + name] = row
+        for destination, (source, expected) in EXTRA.items():
+            need(source in logical and exact_id(logical[source]) == expected, 'historical receipt identity')
+            selected[destination] = logical[source]
+        need(len(selected) == 44, '43 original views compiler files and one qualification receipt')
+        output.mkdir(parents=True)
+        created = True
+        for name, row in sorted(selected.items()):
+            write_new(under(output, name), raw_members[row['archive_member']])
+        saved_inputs = {'restore.py': own, 'archive-manifest.json': manifest_raw,
+                        'original-compile-report.json': old_report_raw,
+                        'custody.json': raw_members['custody.json']}
+        for name, raw in saved_inputs.items():
+            write_new(output / 'inputs' / name, raw)
+        for name, row in selected.items():
+            path = under(output, name)
+            need(identity(read(path)) == exact_id(row) and stat.S_IMODE(path.stat().st_mode) == 0o600,
+                 'final restored bytes/mode')
+        for name, raw in saved_inputs.items():
+            path = output / 'inputs' / name
+            need(read(path) == raw and stat.S_IMODE(path.stat().st_mode) == 0o600,
+                 'final saved custody input copy: ' + name)
+        for path, ident in inputs.items():
+            need(identity(read(Path(path))) == ident, 'final input reread')
+        report.update(archive=ARCHIVE_ID, archive_manifest=ARCHIVE_MANIFEST_ID,
+            historical_compile_report=ORIGINAL_REPORT_ID, all_262_tar_members_byte_bound=True,
+            all_698_logical_identities_byte_bound=True, selected_restored_file_count=44,
+            original_toolchain_file_counts=COUNTS,
+            restored={name: {'source_logical_path': row['logical_path'], **exact_id(row)}
+                      for name, row in sorted(selected.items())},
+            all_restored_files_mode_0600=True, all_inputs_reread=True, inputs=inputs,
+            saved_input_copies={name: identity(raw) for name, raw in saved_inputs.items()},
+            all_saved_input_copies_reread=True)
+        report['artifacts'] = inventory(output)
+        need(report['artifacts'] == inventory(output), 'final output inventory')
+        report['status'] = 'PASS'
+        write_new(output / 'report.json', encoded(report))
+        print(json.dumps({'status': 'PASS', 'restored_files': 44,
+                          'compiler_calls': 0, 'restored_files_executed': 0}))
+    except BaseException as error:
+        if created:
+            try:
+                (output / 'report.json').unlink(missing_ok=True)
+            except BaseException as secondary:
+                report['cleanup_error'] = str(secondary)
+        report.update(status='FAILED', error_type=type(error).__name__, error=str(error), inputs=inputs)
+        if created:
+            try:
+                report['artifacts'] = inventory(output)
+                write_new(output / 'report.json', encoded(report))
+            except BaseException:
+                try:
+                    (output / 'report.json').unlink(missing_ok=True)
+                except BaseException:
+                    pass
+        raise
+
+
+if __name__ == '__main__':
+    main()

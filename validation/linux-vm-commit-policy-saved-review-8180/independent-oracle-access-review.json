@@ -1,0 +1,316 @@
+{
+  "access_receipt_relation": {
+    "GUESS_refusal_pages_read_twice": true,
+    "HIA_helpers_checked": "data_rlimit_read_word and data_rlimit_write_word both loop indices0..7 with little-endian shifts; refusal helper reads request offset8 afresh before output stores.",
+    "both_driver_and_reviewer_guard_bytes": 32,
+    "each_read_word": "Read eight bytes at increasing positions offset..offset+7 before the next word.",
+    "expected_written_positions": "Absolute guarded positions32..32+output_length-1 for successful shapes only.",
+    "interpretation_limit": "This checks the expected saved-source-model event digest format and order. It does not observe physical memory access.",
+    "model_labels": [
+      "input",
+      "output"
+    ],
+    "no_read_or_write_map_for_zero_access": true,
+    "original_core_format": "kind:view.label:(view.start+position):value\\n, ASCII, SHA256 in actual event order",
+    "output_sequence": "All numeric-path reads precede writes; output is written byte0..7 or byte0..23 in ascending order."
+  },
+  "admission_fields": [
+    {
+      "name": "policy",
+      "offset": 0,
+      "relation": "Only low32 equality to1/0 is used; all other bit patterns choose strict."
+    },
+    {
+      "name": "pages",
+      "offset": 8,
+      "relation": "Raw signed-long bit pattern; GUESS's unsigned comparison uses the same u64 bits; refusal output preserves all64 bits."
+    },
+    {
+      "name": "capability",
+      "offset": 16,
+      "relation": "Only low32 zero/nonzero matters, including negative C int values."
+    },
+    {
+      "name": "mm_present",
+      "offset": 24,
+      "relation": "Full-width zero/nonzero numeric observation, not pointer dereference or authority."
+    },
+    {
+      "name": "fixed_overcommit_kbytes",
+      "offset": 32,
+      "relation": "u64 /4 when nonzero."
+    },
+    {
+      "name": "total_ram_pages",
+      "offset": 40,
+      "relation": "u64 subtraction/addition/multiplication uses moduloW."
+    },
+    {
+      "name": "hugetlb_total_pages",
+      "offset": 48,
+      "relation": "Subtracted from ram moduloW."
+    },
+    {
+      "name": "overcommit_ratio",
+      "offset": 56,
+      "relation": "low32 converted to signed32, then unsigned-long usual conversion before multiplication."
+    },
+    {
+      "name": "total_swap_pages",
+      "offset": 64,
+      "relation": "u64 wrap addition to the computed commit limit or GUESS sum."
+    },
+    {
+      "name": "admin_reserve_kbytes",
+      "offset": 72,
+      "relation": "u64 /4, deducted only when low32 capability==0."
+    },
+    {
+      "name": "user_reserve_kbytes",
+      "offset": 80,
+      "relation": "u64 /4, used only when mm_present!=0."
+    },
+    {
+      "name": "mm_total_vm_pages",
+      "offset": 88,
+      "relation": "u64 /32, compared with user reserve using minimum."
+    },
+    {
+      "name": "observed_positive_counter_result",
+      "offset": 96,
+      "relation": "Already the supplied helper return bits; signed64 comparison only, no second clamp or pages adjustment."
+    }
+  ],
+  "blocking_findings": [],
+  "complete_selected_driver_function_slices": {
+    "expected_access": {
+      "bytes": 963,
+      "sha256": "c618b7d465fb746cbafe131905b4eaa8fcd51102698c3c122337498f6ffde572"
+    },
+    "limit_integer_oracle": {
+      "bytes": 415,
+      "sha256": "5aeea2df8c60eddbca9d8527fba39dab1f1d79ae17d30218fcac0cc55157358c"
+    },
+    "signed": {
+      "bytes": 195,
+      "sha256": "6a072f03dbae5c538aecbc6d48c059add9d48a54afead7bb40c736f6d63fbb1a"
+    },
+    "snapshot_oracle": {
+      "bytes": 1972,
+      "sha256": "6487ab413fadc4bf15c31b9f61d585750b618a20957409da696d4d398ce6049e"
+    }
+  },
+  "complete_selected_reviewer_function_slices": {
+    "access_expectation": {
+      "bytes": 885,
+      "sha256": "9bcec171d8c4803694fc1088db92fb417c6b117e263f67cb5f09a67130e9bca4"
+    },
+    "c_limit": {
+      "bytes": 468,
+      "sha256": "6fd62ae746c0b89b7a2fecefeb0454fa414043f5091d172371f45fbc9110a98b"
+    },
+    "little_words": {
+      "bytes": 171,
+      "sha256": "9035fd5de5ddf7798b427c7f27528ea3fbf3c7c223bb2f07f1c79809128417bd"
+    },
+    "numeric_expectation": {
+      "bytes": 2546,
+      "sha256": "f17db16c70c2cffe0e7f745f2c1b8300ba5a9d2daa3d387b7372cfeca80ad9e5"
+    },
+    "signed64": {
+      "bytes": 70,
+      "sha256": "a77b0669270b3799a901015b20f2db464113eeae25bb90b59a8535a05059f74a"
+    },
+    "words_bytes": {
+      "bytes": 105,
+      "sha256": "7f413f5ac27e6ed0f8c649bed6330de6e4beefcc3fb0955d6dbd46a2451bccfb"
+    }
+  },
+  "counter_helper_boundary": {
+    "independent_oracle_adds_requested_pages_again": false,
+    "independent_oracle_applies_second_clamp": false,
+    "negative_input_values": "The numeric component admits all64 input bits as declared. Authenticity and which configuration produced them remain external prerequisites.",
+    "snapshot_contract": "Input96 represents the observed return bit pattern of the upstream helper after the caller's accounted state. It is not a raw pre-accounting counter requiring a new clamp or addition.",
+    "upstream_SMP": "percpu_counter_read_positive reads signed64 via READ_ONCE and returns max(ret,0).",
+    "upstream_UP": "The !CONFIG_SMP definition returns fbc->count directly; it does not clamp."
+  },
+  "expected_word_access_schedules": [
+    {
+      "path": "shape refusal",
+      "reads": [],
+      "writes": 0
+    },
+    {
+      "path": "limit snapshot, either numeric branch",
+      "reads": [
+        0,
+        8,
+        16,
+        24,
+        32
+      ],
+      "writes": 8
+    },
+    {
+      "path": "ALWAYS accepted",
+      "reads": [
+        0
+      ],
+      "writes": 24
+    },
+    {
+      "path": "GUESS accepted",
+      "reads": [
+        0,
+        8,
+        40,
+        64
+      ],
+      "writes": 24
+    },
+    {
+      "path": "GUESS refused",
+      "reads": [
+        0,
+        8,
+        40,
+        64,
+        8
+      ],
+      "writes": 24
+    },
+    {
+      "path": "strict",
+      "reads": "[0,32,40,48,56,64,16] + ([72] if cap.low32==0) + [24] + ([80,88] if mm!=0) + [96] + ([8] if refused)",
+      "writes": 24
+    }
+  ],
+  "formula_review": [
+    {
+      "case": "commit limit, fixed kbytes",
+      "equivalence": "Original HIA shifts by2 and wraps add. Pinned C shifts by PAGE_SHIFT-10=2 and adds unsigned swap.",
+      "reviewer": "c_limit uses kbytes//4 and (pages+swap)%W."
+    },
+    {
+      "case": "commit limit, ratio",
+      "equivalence": "Same as the original driver's (((ram-huge)&M)*signed_ratio)&M followed by //100. Negative signed_ratio and its moduloW representation have equal products moduloW. No HIA quotient-loop code is executed or reused by the independent oracle.",
+      "reviewer": "low32 ratio becomes signed32; ((ram-huge)%W)*(ratio%W)%W is divided using Python //100; swap is then added moduloW."
+    },
+    {
+      "case": "policy and capability casts",
+      "equivalence": "Both representations classify equality to0 and1 identically for every low32 bit pattern. All negative signed policies select strict; every nonzero low32 capability selects the privileged numeric branch.",
+      "reviewer": "Reviewer keeps low32 as a nonnegative integer for equality tests; original driver converts low32 to signed32."
+    },
+    {
+      "case": "ALWAYS",
+      "equivalence": "No other input word influences the result or expected access schedule.",
+      "reviewer": "low32 policy1 accepts, output(0,0,0)."
+    },
+    {
+      "case": "GUESS",
+      "equivalence": "Pinned C compares long pages with unsigned-long ram+swap, converting pages to unsigned long. The input u64 bit pattern is therefore the correct comparison domain; negative signed pages must not be compared as a negative Python integer.",
+      "reviewer": "pages <= ((ram+swap)%W) accepts."
+    },
+    {
+      "case": "strict reserve deductions",
+      "equivalence": "After the unsigned shifts, total/32<2^59 and user/4<2^62, so both fit positive signed64. The unsigned Python minimum equals the pinned min_t(long), and the final allowed bit pattern agrees with the source's wrapped long assignment/deduction profile.",
+      "reviewer": "Subtract admin//4 when capability is zero; subtract min(total//32,user//4) when mm is nonzero, wrapping each subtraction."
+    },
+    {
+      "case": "strict counter order",
+      "equivalence": "Exactly the driver's signed comparison and HIA's xor-sign-bit unsigned order. Equality refuses.",
+      "reviewer": "signed64(counter) < signed64(allowance)."
+    },
+    {
+      "case": "success and refusal outputs",
+      "equivalence": "The64-bit Linux -ENOMEM result and requested rollback pages are preserved. The output is a numeric rollback obligation, not an accounting operation.",
+      "reviewer": "Accepted output is three zero words; refused output is (W-12,1,pages); component shape status remains0 for both numeric decisions."
+    }
+  ],
+  "integer_domain": {
+    "architecture": "x86-64 LP64, unsigned long and signed long64, C int32, PAGE_SHIFT12",
+    "decoding": "Little-endian input words are integers in [0,W); byte output reduces each value moduloW.",
+    "mathematical_word": "W=2^64, M=W-1",
+    "ordinary_shapes": [
+      [
+        40,
+        8
+      ],
+      [
+        104,
+        24
+      ]
+    ],
+    "shape_refusal": {
+      "input_byte_reads": 0,
+      "original_output_preserved": true,
+      "output_byte_writes": 0,
+      "status": 1
+    },
+    "signed64": "signed64(x)=x for x<2^63, otherwise x-W."
+  },
+  "original_core": {
+    "bytes": 44786,
+    "git_blob": "17640f77dd5ccaeb1a67042ca2006145cf1b286d",
+    "sha256": "df2cdf6458506121611255a6daba778ed9133f6cd042e26bc4b9ea1f42f4620b"
+  },
+  "pinned_linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "qualification": {
+    "CI_runs": 0,
+    "HIA_model": 0,
+    "HIA_parser": 0,
+    "Python_AST": 0,
+    "Python_imports": 0,
+    "actual_saved_cases_read_or_reexecuted": false,
+    "compiler": 0,
+    "current_actual_model_report": null,
+    "full_linux_acceptance": "HOLD",
+    "full_saved_data_reviewer_review_performed_here": false,
+    "genuine_MM_counter_credential_or_runtime_authority": false,
+    "guest": 0,
+    "library_loads": 0,
+    "linker": 0,
+    "native_subject": 0,
+    "new_original_oracle_or_HIA_invocations": 0,
+    "provider": 0,
+    "refs_updated": false
+  },
+  "requested_by": "/root/runtime_gap_review",
+  "reviewed_sources": {
+    "driver": {
+      "bytes": 50791,
+      "git_blob": "7ee499965b3cd57fc394a1210b7a4e6b98fad38d",
+      "sha256": "291f7ddf887cbbbd06491ac92544c0b01765f940479a24c69313c697dc888e96"
+    },
+    "linux_mm_util": {
+      "bytes": 43965,
+      "git_blob": "bf0513d1d3d0866759c84340ba892c338849c3c8",
+      "sha256": "4dfcce2b8fa8f18c350565950a10248b3590e3d3c0c9335fef6d47daa7a9e1f2"
+    },
+    "linux_percpu_counter": {
+      "bytes": 6977,
+      "git_blob": "3a44dd1e33d241589fce9fb8b629cd6fa32c6a12",
+      "sha256": "4a107bc381b3b5425b8ff441f7487d97ba6883dc6f5b426c4bd361ad7cbef896"
+    },
+    "reviewer": {
+      "bytes": 76272,
+      "git_blob": "8dd8c67cede34f057937e879c084fe6b288ee06b",
+      "sha256": "ef69a7db6d0ce4d27360dcf61886812208292e350d10cc0fe29c97d9da1d43cb"
+    },
+    "source": {
+      "bytes": 17426,
+      "git_blob": "11efcc3e6e56253c1996d1fbfa4c3f66c72429f5",
+      "sha256": "7a935c73839507bbf9aa323a592e610de8729858bfe82626eb4817464416fc0a"
+    }
+  },
+  "reviewer": "/root/hia_toolchain_audit",
+  "schema": "heptakernel.linux-vm-commit-policy-saved-review-oracle-cross-review.v1",
+  "scope": "Read only the independent numeric expectation and ordered access expectation against the already frozen original driver, HIA source and pinned upstream definitions. The complete saved-data reviewer/custody/inventory/None-gate audit remains runtime_gap_review's separate task.",
+  "slice_identity_note": "These are hashes of complete text slices inside the pinned source files, not separate executed or published functions.",
+  "source_ABI": {
+    "bytes": 10173,
+    "git_blob": "8b524454b00fa4820efbb8c5566b87fa97aae8e3",
+    "sha256": "086493dab9e85bd30d9cd7452f2b48fbe741dfa93d14fae576c810f0ec638e57"
+  },
+  "status": "NARROW_STATIC_ORACLE_REVIEW_PASS"
+}
