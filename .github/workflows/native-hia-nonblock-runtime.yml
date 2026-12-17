@@ -1,0 +1,324 @@
+name: Native HIA NONBLOCK runtime candidate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-nonblock-runtime-*"]
+    paths:
+      - .github/workflows/native-hia-nonblock-runtime.yml
+      - Makefile
+      - arch/x86_64/disk_init_nonblock_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-nonblock-runtime.yml
+      - arch/x86_64/disk_init_nonblock_boot.S
+      - tools/build_disk_init_nonblock_runtime.py
+      - tools/ensure_disk_init_nonblock_runtime.py
+      - tools/check_disk_init_nonblock_syscall_exit_stack.py
+      - tools/disk_init_nonblock_runtime.mk
+      - tests/test_disk_init_nonblock*.py
+      - tests/linux_nonblock_runtime_reference.py
+      - tests/linux_reference/nonblock_runtime_init.c
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-nonblock-runtime-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-hia-nonblock-runtime:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 180
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/ext2-syscall-environment
+          git rev-parse HEAD > build/ext2-syscall-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          qemu-system-x86_64 --version > build/ext2-syscall-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/ext2-syscall-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/ext2-syscall-environment/packages.txt
+      - name: Retain the exact qualified emulator for independent replay
+        run: python3 -B tools/archive_qualified_qemu.py --output build/qualified-qemu
+      - name: Publish the qualified emulator replay artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualified-qemu-${{ github.sha }}
+          path: |
+            build/qualified-qemu/qualified-qemu-runtime.tar.gz
+            build/qualified-qemu/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Validate exact objdump header and unchanged instruction policy
+        run: |
+          python3 -I -S -B tests/test_disk_init_runtime_disassembly.py \
+            --output build/runtime-disassembly-policy/report.json
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/ext2-syscall-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/ext2-syscall-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/ext2-syscall-kernel-compiler --output build/ext2-syscall-irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --vm-views-compiler-dir build/ext2-syscall-vm-views-compiler \
+            --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-anoncall-compiler
+      - name: Reproduce the released stop coordinator compiler
+        run: |
+          test -f compatibility/hia-bootcall/toolchain-lock.json
+          python3 -I -S -B tools/bootstrap_hia_bootcall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --vm-views-compiler-dir build/ext2-syscall-vm-views-compiler \
+            --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
+            --anoncall-compiler-dir build/ext2-syscall-anoncall-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --output build/ext2-syscall-bootcall-compiler
+      - name: Qualify original released TLS compiler closures on this runner
+        run: |
+          python3 -B tools/prepare_released_tls_producers.py \
+            --repository . \
+            --upstream-kernel .upstream/hepta-kernel \
+            --upstream-author .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --output build/ext2-syscall-tls-producers
+      - name: Qualify the locked Linux reference and actual NONBLOCK105 runtime
+        run: |
+          set -eu
+          run_nonblock_make() {
+            make "$@" \
+              PYTHON=python3 \
+              HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+              HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+              HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+              HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+              HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+              HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+              HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+              HEPTA_IRQ_USER_COMPILER_DIR=build/ext2-syscall-irq-compiler \
+              HEPTA_VM_VIEWS_COMPILER_DIR=build/ext2-syscall-vm-views-compiler \
+              HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
+              HEPTA_ANONCALL_COMPILER_DIR=build/ext2-syscall-anoncall-compiler \
+              HEPTA_BOOTCALL_COMPILER_DIR=build/ext2-syscall-bootcall-compiler \
+              HEPTA_TLS_SNAPSHOT_COMPILER=build/ext2-syscall-tls-producers/snapshot-compiler \
+              HEPTA_KERNEL_TLS_COMPILER_REPORT=build/ext2-syscall-tls-producers/kernel-tls/producer/report.json \
+              HEPTA_TLSCALL_COMPILER_DIR=build/ext2-syscall-tls-producers/tlscall \
+              QEMU=/usr/bin/qemu-system-x86_64 \
+              QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+              DISK_INIT_NONBLOCK_REFERENCE_KERNEL_BUILD=build/nonblock-pinned-linux \
+              DISK_INIT_NONBLOCK_LINUX_REFERENCE_OUTPUT=build/linux-ofd-nonblock-reference105 \
+              DISK_INIT_NONBLOCK_LINUX_REFERENCE=build/linux-ofd-nonblock-reference105/report.json \
+              DISK_INIT_NONBLOCK_RUNTIME_OUTPUT=build/disk-init-nonblock-runtime105 \
+              DISK_INIT_NONBLOCK_BINDING_TEST_OUTPUT=build/disk-init-nonblock-runtime105-binding \
+              DISK_INIT_NONBLOCK_TRANSPORT_TEST_OUTPUT=build/disk-init-nonblock-runtime105-transport \
+              DISK_INIT_NONBLOCK_GUEST_TEST_OUTPUT=build/disk-init-nonblock-runtime105-guest
+          }
+          python3 -B tools/prepare_linux_shmem_reference.py --output build/nonblock-pinned-linux
+          run_nonblock_make test-disk-init-nonblock-linux-reference
+          run_nonblock_make disk-init-nonblock-runtime
+          mkdir -p build/nonblock-runtime-ci
+          readlink build/disk-init-nonblock-runtime105/current > build/nonblock-runtime-ci/current-before.txt
+          sha256sum build/disk-init-nonblock-runtime105/report.json build/disk-init-nonblock-runtime105/kernel-multiboot.elf build/disk-init-nonblock-runtime105/kernel.elf > build/nonblock-runtime-ci/runtime-before.sha256
+          run_nonblock_make --jobs=2 --output-sync=target --keep-going test-disk-init-nonblock-qualification
+          readlink build/disk-init-nonblock-runtime105/current > build/nonblock-runtime-ci/current-after.txt
+          cmp build/nonblock-runtime-ci/current-before.txt build/nonblock-runtime-ci/current-after.txt
+          sha256sum --check --strict build/nonblock-runtime-ci/runtime-before.sha256 > build/nonblock-runtime-ci/runtime-after-check.log
+      - name: Bind original control and PC Q35 reports to the actual candidate
+        run: |
+          set -eu
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, os, sys
+          from pathlib import Path
+          root = Path.cwd()
+          sys.path[:0] = [str(root / "tools"), str(root / "tests")]
+          import test_disk_init_nonblock_runtime as guest
+          import linux_ofd_nonblock_reference as linux_reference
+          def identity(path):
+              path = Path(path)
+              raw = path.read_bytes()
+              return {"path": str(path), "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          runtime_path = Path("build/disk-init-nonblock-runtime105/report.json")
+          binding_path = Path("build/disk-init-nonblock-runtime105-binding/report.json")
+          transport_path = Path("build/disk-init-nonblock-runtime105-transport/report.json")
+          guest_path = Path("build/disk-init-nonblock-runtime105-guest/report.json")
+          linux_path = Path("build/linux-ofd-nonblock-reference105/report.json")
+          binding = json.loads(binding_path.read_bytes())
+          transport = json.loads(transport_path.read_bytes())
+          observed = json.loads(guest_path.read_bytes())
+          linux = json.loads(linux_path.read_bytes())
+          reference_binding = linux_reference.verify_saved(linux)
+          built = guest.verify_inputs(observed)
+          assert built["status"] == "BUILT" and built["native_linked_object_count"] == 105
+          assert built["runtime_qualified"] is False
+          assert binding["schema"] == "heptakernel.disk-init-nonblock-runtime-binding-controls.v1"
+          assert binding["status"] == "PASS"
+          assert binding["rejection_controls"] == 223
+          assert binding["preserved_full_TLS_GET_rejection_controls"] == 179
+          assert binding["nonblock_binding_and_graph_controls"] == 44
+          assert binding["native_call_count"] == 43 and binding["native_export_count"] == 33
+          assert binding["native_object_count"] == 105
+          assert binding["guest_executions"] == binding["changed_images_executed"] == 0
+          assert transport["schema"] == "heptakernel.disk-init-nonblock-transport.v1"
+          assert transport["status"] == "PASS" and transport["host_transport_calls"] == 140
+          assert transport["begin_refusal_cases"] == 14 and transport["provider_return_cases"] == 126
+          assert transport["explicit_callee_test_doubles"] is True
+          assert transport["real_hia_owner_executions"] == transport["guest_executions"] == 0
+          assert observed["schema"] == "heptakernel.disk-init-nonblock-runtime-qualification.v1"
+          assert observed["status"] == "PASS" and observed["nonblock_guest_qualified"] is True
+          assert observed["runtime_qualified"] is False and observed["full_linux_acceptance"] == "HOLD"
+          assert observed["guest_boots"] == 4 and observed["actual_syscalls"] == 158
+          assert observed["completed_returns"] == 154 and observed["real_terminal_syscalls"] == 4
+          assert observed["full_intermediate_buffer_bytes"] == 4096 * 154
+          assert observed["exact_return_register_bytes"] == 160 * 154
+          assert observed["terminal_sidecar_bytes"] == 4 * 160
+          assert observed["new_pinned_reference_boots"] == 0
+          assert observed["actual_Linux_host_history_syscalls"] == 158
+          assert linux["cases"] == 604 and linux["pinned_linux_boots"] == 2
+          assert linux["host_tested_syscalls"] == 1208 and linux["pinned_tested_syscalls"] == 2416
+          runtime_identity = guest.identity(runtime_path.resolve())
+          assert binding["runtime_report"] == transport["runtime_report"] == observed["runtime_report"] == runtime_identity
+          cases = observed["results"]
+          assert len(cases) == 4
+          assert {(row["case"]["board"], row["case"]["variant"]) for row in cases} == {
+              ("pc", "a"), ("pc", "b"), ("q35", "a"), ("q35", "b")}
+          assert all(row["status"] == "PASS" and row["disk_unchanged"] is True for row in cases)
+          assert all(row["runtime_image"] == built["executable"]["image"] for row in cases)
+          assert sum(row["observations"]["actual_syscalls"] for row in cases) == 158
+          assert sum(row["observations"]["completed_returns"] for row in cases) == 154
+          receipt = {
+              "schema": "heptakernel.nonblock-runtime-ci.v1",
+              "status": "PASS",
+              "source_commit": os.environ["GITHUB_SHA"],
+              "native_objects": 105,
+              "native_calls": 43,
+              "native_exports": 33,
+              "runtime_report": identity(runtime_path),
+              "binding_report": identity(binding_path),
+              "transport_report": identity(transport_path),
+              "guest_report": identity(guest_path),
+              "linux_reference_report": identity(linux_path),
+              "replayed_linux_reference_binding": reference_binding,
+              "binding_rejection_controls": 223,
+              "preserved_TLS_GET_controls": 179,
+              "new_nonblock_controls": 44,
+              "explicit_callee_double_transport_calls": 140,
+              "heptakernel_guest_boots": 4,
+              "heptakernel_guest_syscalls": 158,
+              "completed_guest_returns": 154,
+              "full_buffer_observation_bytes": 4096 * 154,
+              "actual_linux_host_history_syscalls": 158,
+              "separate_pinned_reference_cases": 604,
+              "separate_pinned_linux_boots": 2,
+              "same_history_pinned_linux_boots": 0,
+              "nonblock_guest_qualified": True,
+              "original104_prefix_retained": True,
+              "original_default102_target_matrix_requalified_here": False,
+              "default_kernel_replacement": False,
+              "runtime_qualified": False,
+              "full_linux_acceptance": "HOLD",
+          }
+          out = Path("build/nonblock-runtime-ci/report.json")
+          out.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+          print("HEPTAKERNEL_NONBLOCK_RUNTIME_RECEIPT_BEGIN")
+          print(json.dumps(receipt, sort_keys=True))
+          print("HEPTAKERNEL_NONBLOCK_RUNTIME_RECEIPT_END")
+          PY
+          git diff --exit-code
+          git diff --cached --exit-code
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Retain complete original NONBLOCK runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-nonblock-runtime-${{ github.sha }}
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            build/ext2-syscall-environment/
+            build/ext2-syscall-*-compiler/
+            build/ext2-syscall-tls-producers/
+            build/runtime-disassembly-policy/
+            build/nonblock-pinned-linux/
+            build/linux-ofd-nonblock-reference105/
+            build/disk-init-nonblock-runtime105/
+            build/disk-init-nonblock-runtime105-binding/
+            build/disk-init-nonblock-runtime105-transport/
+            build/disk-init-nonblock-runtime105-guest/
+            build/nonblock-runtime-ci/
+            .github/workflows/native-hia-nonblock-runtime.yml

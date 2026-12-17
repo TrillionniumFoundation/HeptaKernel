@@ -189,8 +189,9 @@ def linked_binding(built,linked,image,*,bootcall_inventory=None):
     verify_build(built)
     inventory=metadata_inventory(built) if bootcall_inventory is None else bootcall_inventory
     if bootcall_inventory is not None:
-        assert inventory['kind']==tls_binding.TLS_GET_KIND
-        assert len(inventory['object_paths'])==len(inventory['object_sha256'])==104
+        assert inventory['kind'] in (tls_binding.TLS_GET_KIND,tls_binding.NONBLOCK_KIND)
+        expected_count=105 if inventory['kind']==tls_binding.NONBLOCK_KIND else 104
+        assert len(inventory['object_paths'])==len(inventory['object_sha256'])==expected_count
         assert inventory['object_paths'][:103]==built['object_paths']
         assert inventory['object_sha256'][:103]==built['object_sha256']
         assert inventory['tls_frame']==built['tls_frame']

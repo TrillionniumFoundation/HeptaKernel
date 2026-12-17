@@ -1,0 +1,83 @@
+{
+  "schema": "heptakernel.desktop-8844-closure-prerequisite-unresolved.v1",
+  "source_commit": "8844bb161e7945b840fcf94fe3b805422c9c94a1",
+  "source_tree": "aa02a34173aac6bbb099b30f059e3ec0366d1a4c",
+  "target_platform": "Linux desktop",
+  "status": "PREFLIGHT_LAUNCH_UNKNOWN_SSH_UNAVAILABLE",
+  "idempotency_key": "heptakernel-284970-desktop-closure8844-preflight-v2",
+  "job_id": "1a2855e7d08-774e-2c72",
+  "operation": "Read-only CPU/memory/disk/tool/TLS/parent-instruction preflight; source checkout not requested.",
+  "checkout_requests": 0,
+  "checker_executions_requested": 0,
+  "checker_exit_code": null,
+  "closure_status": null,
+  "initial_interface_rejection": {
+    "status": "fulfilled",
+    "value": {
+      "content": [
+        {
+          "type": "text",
+          "text": "executable `python3` must be an absolute path without parent traversal"
+        }
+      ],
+      "structuredContent": {
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    }
+  },
+  "corrected_request": {
+    "host": "desktop",
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-"
+    ],
+    "stdin": "import hashlib,json,os,platform,shutil,subprocess,sys\nfrom pathlib import Path\ntarget=Path('/tmp/heptakernel-284970-closure8844-toolchain01')\ndef ident(p):\n p=Path(p).resolve();b=p.read_bytes()\n return dict(path=str(p),bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ngit=shutil.which('git')\ntls=subprocess.run([git,'config','--get-urlmatch','http.sslVerify','https://github.com/TrillionniumFoundation/HeptaKernel.git'],capture_output=True,text=True,timeout=15)\ntls_value=tls.stdout.strip()\nunsafe_env=os.environ.get('GIT_SSL_NO_VERIFY','').lower() in ('1','true','yes','on')\nagents={}\nfor p in [Path('/AGENTS.md'),Path('/tmp/AGENTS.md')]:\n if p.is_file():agents[str(p)]=dict(identity=ident(p),content=p.read_text())\nreport=dict(schema='heptakernel.desktop-8844-closure-preflight.v1',\n system=platform.system(),machine=platform.machine(),cpu_count=os.cpu_count(),loadavg=os.getloadavg(),\n cpu_model=next((s.split(':',1)[1].strip() for s in Path('/proc/cpuinfo').read_text().splitlines() if s.startswith('model name')),None),\n memory=[s for s in Path('/proc/meminfo').read_text().splitlines() if s.startswith(('MemAvailable:','MemFree:','SwapFree:'))],\n tmp_disk=shutil.disk_usage('/tmp')._asdict(),task_directory=str(target),task_directory_exists=target.exists(),\n tools={n:shutil.which(n) for n in ['git','python3','rg','gcc','clang','ld','objdump','objcopy','bwrap','make']},\n python=ident(sys.executable),python_version=platform.python_version(),\n git_version=subprocess.run([git,'--version'],capture_output=True,text=True,timeout=15).stdout.strip(),\n tls_verification=dict(config_query_exit=tls.returncode,effective_explicit_value=tls_value or None,\n disabled_by_environment=unsafe_env,disabled_by_git_config=tls_value.lower() in ('false','no','off','0')),\n parent_instructions=agents,tracked_source_blob_bytes_expected=1376593244,\n minimum_free_for_checkout_and_git_pack=2*1376593244+1073741824,\n source_checkout_created=False,product_code_executed=False)\nassert report['system']=='Linux' and report['machine']=='x86_64'\nassert git and report['tools']['python3']\nassert tls.returncode in (0,1) and not unsafe_env and not report['tls_verification']['disabled_by_git_config']\nassert report['tmp_disk']['free']>=report['minimum_free_for_checkout_and_git_pack']\nassert not target.exists()\nprint(json.dumps(report,sort_keys=True),flush=True)\n",
+    "cwd": "/tmp",
+    "idempotency_key": "heptakernel-284970-desktop-closure8844-preflight-v2",
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 1073741824,
+    "nice": 10,
+    "timeout_seconds": 120
+  },
+  "corrected_launch_raw": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-\"\n    ],\n    \"created_unix_ms\": 1797533891848,\n    \"cwd\": \"/tmp\",\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a2855e7d08-774e-2c72\",\n    \"idempotency_key\": \"heptakernel-284970-desktop-closure8844-preflight-v2\",\n    \"launch_error\": \"Remote launch outcome unavailable\",\n    \"launch_state\": \"launch_unknown\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2855e7d08-774e-2c72\",\n    \"request_digest\": \"9fd923da6d451183b1137553d33496bc92e1c2f71bce0991606425cdd1095bd5\",\n    \"request_fingerprint\": 11518276943019839875,\n    \"ssh_target\": \"desktop-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a2855e7d08-774e-2c72\"\n  },\n  \"launch\": {\n    \"automatic_retry\": false,\n    \"job_id\": \"1a2855e7d08-774e-2c72\",\n    \"outcome\": \"unknown\",\n    \"reconcile_via\": \"process_status\",\n    \"state\": \"launch_unknown\",\n    \"status_authoritative\": false\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "reconciliation_status_raw": {
+    "content": [
+      {
+        "type": "text",
+        "text": "direct SSH original deadline expired; no automatic retry"
+      }
+    ],
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  },
+  "reconciliation_read_raw": {
+    "content": [
+      {
+        "type": "text",
+        "text": "remote helper on desktop-ts failed with 255\nstdout:\n\nstderr:\nConnection closed by 192.168.0.4 port 22"
+      }
+    ],
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  },
+  "interpretation": "No successful execution/readback established. This is neither a closure HOLD nor INVALID result. The original durable job is not restarted. Separately authorized macOS source-only checker task may proceed.",
+  "credential_or_tls_configuration_changes": false,
+  "linux_native_or_guest_execution": false
+}
