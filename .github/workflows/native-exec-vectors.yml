@@ -11,6 +11,7 @@ on:
       - tools/**
       - compatibility/**
       - docs/native-disk-init-exec-vectors.md
+      - docs/native-disk-init-exec-candidate.md
   pull_request:
     paths:
       - .github/workflows/native-exec-vectors.yml
@@ -19,6 +20,7 @@ on:
       - tools/**
       - compatibility/**
       - docs/native-disk-init-exec-vectors.md
+      - docs/native-disk-init-exec-candidate.md
 
 permissions:
   contents: read
@@ -67,6 +69,7 @@ jobs:
           dpkg-query -W git gcc binutils python3 e2fsprogs > build/exec-vectors-environment/packages.txt
           python3 -B tools/author_disk_init_exec_vectors.py > build/exec-vectors-environment/author-verification.json
       - name: Reproduce the unchanged core and owned-view compiler profiles
+        id: compilers
         run: |
           python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/exec-vectors-core-compiler
           python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/exec-vectors-kernel-compiler
@@ -144,6 +147,131 @@ jobs:
               report.update(status='PASS',native_host_campaign_completed=True,
                   host=identity(out/'host/report.json'),native_entry_attempts=138,native_entry_calls=138,
                   validated_cases=138,counts=tested['counts'],explicit_copy_double=True)
+          except BaseException as error:
+              report.update(status='FAIL',error=repr(error),traceback=traceback.format_exc())
+              raise
+          finally:
+              save();print(json.dumps(report,sort_keys=True),flush=True)
+          PY
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Build private exec candidate and run all 155 host cases
+        if: ${{ !cancelled() && steps.compilers.outcome == 'success' }}
+        run: |
+          python3 -B tools/author_disk_init_exec_candidate.py > build/exec-vectors-environment/candidate-author.json 2> build/exec-vectors-environment/candidate-author.stderr
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path
+          from types import SimpleNamespace
+          import ast,hashlib,json,os,sys,traceback
+          root=Path.cwd().resolve()
+          sys.path[:0]=[str(root/'tools'),str(root/'tests')]
+          import disk_init_usercopy_plan_build_support as plan
+          import disk_init_usercopy_transfer_build_support as transfer
+          import disk_init_exec_fd_plan_build_support as fd
+          import disk_init_exec_candidate_build_support as candidate
+          import test_disk_init_exec_candidate as host
+          import test_disk_init_usercopy_plan as intervals
+          out=root/'build/exec-vectors-candidate-qualification'
+          out.mkdir(parents=True,exist_ok=False)
+          args=SimpleNamespace(
+              core_compiler=root/'build/exec-vectors-core-compiler/native-compiler',
+              kernel_compiler_dir=root/'build/exec-vectors-kernel-compiler',
+              views_compiler_dir=root/'build/exec-vectors-views-compiler',
+              subviews_compiler_dir=root/'build/exec-vectors-subviews-compiler',
+              disjoint_compiler_dir=root/'build/exec-vectors-disjoint-compiler',
+              user_views_compiler_dir=root/'build/exec-vectors-user-views-compiler')
+          def identity(path):
+              path=Path(path).resolve();raw=path.read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          report=dict(schema='heptakernel.exec-candidate-fresh-native-qualification.v1',
+              status='RUNNING',source_commit=os.environ['GITHUB_SHA'],
+              source_tree='exact-actions-checkout',provider_strategy='three-fresh-original-reports-in-one-context',
+              native_host_campaign_completed=False,
+              privileged_host_executions=0,guest_executions=0,
+              live_exec_transaction_qualified=False,default_execve_integrated=False,
+              full_linux_acceptance='HOLD',phases=[])
+          def save():
+              (out/'summary.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+          def phase(name):
+              report['phases'].append(name);save();print('START '+name,flush=True)
+          try:
+              phase('exact-final-source-and-original-provider-verification')
+              for path in (root/'tools/author_disk_init_exec_candidate.py',
+                           root/'tests/disk_init_exec_candidate_build_support.py',
+                           root/'tests/disk_init_exec_candidate_reference.py',
+                           root/'tests/test_disk_init_exec_candidate.py'):
+                  compile(ast.parse(path.read_bytes()),str(path),'exec')
+              report['source_binding']=candidate.source_binding()
+              phase('fresh-original-usercopy-plan-and-ownership')
+              planned=plan.build(out/'usercopy-plan',args);plan.verify(planned)
+              report['usercopy_plan']=identity(out/'usercopy-plan/report.json')
+              phase('fresh-original-privileged-transfer-object-without-host-execution')
+              copied=transfer.build(out/'transfer',args);transfer.verify(copied)
+              report['transfer']=identity(out/'transfer/report.json')
+              phase('independent-155-case-preparation')
+              prepared=host.prepare(out/'prepared',host.reference.cases())
+              assert prepared['status']=='PREPARED' and prepared['cases']==155
+              assert prepared['native_entry_calls']==prepared['guest_executions']==0
+              assert prepared['status_counts']=={'-1':3,'-14':18,'-16':3,'-2':7,'-22':15,
+                  '-26':2,'-36':6,'-38':6,'-5':24,'-75':3,'-95':9,'0':59}
+              report['prepared']=identity(out/'prepared/report.json')
+              phase('fresh-original-two-object-exec-fd-plan')
+              descriptors=fd.build(out/'fd-plan',
+                  core_compiler=root/'build/exec-vectors-core-compiler/native-compiler',
+                  disjoint_compiler_dir=root/'build/exec-vectors-disjoint-compiler')
+              fd.verify(descriptors)
+              assert descriptors['status']=='COMPILED' and descriptors['native_object_count']==2
+              report['fd_plan']=identity(out/'fd-plan/report.json')
+              phase('fresh-seven-object-candidate-and-machine-stack')
+              built=candidate.build(out/'native',
+                  user_views_compiler_dir=root/'build/exec-vectors-user-views-compiler',
+                  disjoint_compiler_dir=root/'build/exec-vectors-disjoint-compiler',
+                  provider_reports=dict(usercopy_plan=out/'usercopy-plan/report.json',
+                      transfer=out/'transfer/report.json',fd_plan=out/'fd-plan/report.json'))
+              candidate.verify(built)
+              assert built['schema']=='heptakernel.disk-init-exec-candidate-native.v1'
+              assert (built['native_object_count'],built['new_caller_objects'],
+                  built['original_provider_objects'],built['whole_source_derived_path_providers'])==(7,1,5,1)
+              assert (built['userview_abi_records'],built['caller_external_call_sites'],
+                  built['transitive_external_call_sites'])==(5,4,6)
+              assert built['graph']['objects']==7 and built['graph']['rel32_calls']==6
+              assert set(built['provider_reports'])=={'usercopy_plan','transfer','fd_plan'}
+              assert built['native_executions']==built['privileged_host_executions']==built['guest_executions']==0
+              assert built['stack']['standalone_complete_seven_object_graph']
+              assert built['stack']['required_stack_bytes']<=built['stack']['intended_fixed_syscall_stack_bytes']==262144
+              assert built['stack']['full_runtime_stack_proof_required'] and built['stack']['actual_syscall_stack_not_proved_here']
+              assert not built['runtime_qualified'] and not built['mixed_profile_prelink_claimed']
+              assert built['full_linux_acceptance']=='HOLD'
+              report['native']=identity(out/'native/report.json');report['stack']=built['stack']
+              phase('complete-155-case-native-host-with-explicit-copy-double')
+              tested=host.run(out/'native/report.json',out/'host')
+              assert tested['status']=='PASS' and tested['campaign_complete'] and not tested['development_filtered']
+              assert tested['validated_cases']==tested['native_entry_attempts']==tested['native_entry_calls']==155
+              assert tested['counts']['complete_candidate_capsules']==59
+              assert tested['counts']['complete_output_refusals']==96
+              assert tested['counts']['stale_ready_receipt_refusals']==5
+              assert tested['counts']['output_bytes_compared']==155*13552
+              assert tested['counts']['readonly_root_bytes_compared']==155*(9280+65600)
+              assert tested['return_counts']==prepared['status_counts']
+              assert tested['complete_capsule_bytes']==13552 and tested['image_plan_input_bytes']==9072
+              assert tested['explicit_copy_double'] and tested['zero_user_writes']
+              assert tested['output_consumption_requires_current_return_zero']
+              assert tested['all_admitted_copy_plans_independently_compared']
+              assert tested['all_sources_tools_original_objects_and_loaded_text_reread']
+              assert tested['privileged_host_executions']==tested['guest_executions']==0
+              assert not tested['host_link']['production_privileged_object_loaded']
+              assert not tested['runtime_qualified'] and not tested['live_exec_transaction_qualified']
+              assert not tested['actual_user_page_permission_or_fault_recovery_qualified']
+              assert tested['full_linux_acceptance']=='HOLD'
+              phase('all-original-providers-and-candidate-reread')
+              plan.verify(planned);transfer.verify(copied);fd.verify(descriptors);candidate.verify(built)
+              for name,path in (('usercopy_plan',out/'usercopy-plan/report.json'),
+                                ('transfer',out/'transfer/report.json'),
+                                ('fd_plan',out/'fd-plan/report.json')):
+                  assert identity(path)==report[name]
+              report.update(status='PASS',native_host_campaign_completed=True,
+                  host=identity(out/'host/report.json'),native_entry_attempts=155,native_entry_calls=155,
+                  validated_cases=155,counts=tested['counts'],explicit_copy_double=True)
           except BaseException as error:
               report.update(status='FAIL',error=repr(error),traceback=traceback.format_exc())
               raise

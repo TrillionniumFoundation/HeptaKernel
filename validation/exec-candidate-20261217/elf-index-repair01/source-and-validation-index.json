@@ -1,0 +1,150 @@
+{
+  "schema": "heptakernel.exec100-exec101-elf-fix-delivery.v1",
+  "status": "SOURCE_BOUND_ELF_REGRESSION_PASS_FULL_NATIVE_PENDING",
+  "baseline": {
+    "exec100_commit": "50d7de7d80539a6efa691cf6e66fd25d6134e039",
+    "workflow_run": 50105428118,
+    "job": 154487932216,
+    "failed_log_blob": "406f665dc2caa202a2ccb517d22a6ec19163aad3",
+    "native_report_status_unchanged": "FAIL",
+    "original_sources": {
+      "tests/disk_init_exec_vectors_build_support.py": {
+        "blob": "4e9d0a989a011edbc1a9d3a72e622d3855694136",
+        "sha256": "5aba5ced0109d4ba91a4ceb33e42f2ea158ffbfd28f4ade07941d5d5ccb11905"
+      },
+      "tests/test_disk_init_exec_vectors.py": {
+        "blob": "9bcd17c01942597a97a35043645200ceb24553a6",
+        "sha256": "379dd99d11cdc977acbe06eebdc8274899766b171264c6aa9039710f58240655"
+      },
+      "tests/disk_init_exec_candidate_build_support.py": {
+        "blob": "c81631ce75aef0694341c79afe9b6791a9f9274a",
+        "sha256": "0ba17ba1fe84c05aa54c41dfac8854eea74bae3d81d5fd4c3b98680339960e66"
+      },
+      "tests/test_disk_init_exec_candidate.py": {
+        "blob": "843a28b481f072bb5f1c35d8cae79458f734c1b8",
+        "sha256": "58a2c0d29ff05b1544c0bff7203838095ca2640f8b35e07e6dc532ff39534eb5"
+      }
+    }
+  },
+  "bug": {
+    "parser": "tools/check_disk_init_boot_stack.py imports virtio_blk_legacy_support.elf",
+    "missing_field": "records",
+    "four_affected_sites": [
+      "100 builder graph_bindings",
+      "100 host bind_real_texts",
+      "101 builder graph_bindings",
+      "101 host bind_real_texts"
+    ],
+    "actual_caller_records": [
+      "",
+      "",
+      "native_disk_init_exec_vectors",
+      "native_disk_init_usercopy_plan",
+      "native_disk_init_usercopy"
+    ],
+    "original_failed_functions_reproduced": 2
+  },
+  "source": [
+    {
+      "path": "tests/test_disk_init_exec_vectors.py",
+      "bytes": 23533,
+      "sha256": "42792e1e631735c76a1d26f929cd46d3f34051a3dc6018909589e1b4cf2c77a9",
+      "blob": "195eaff271a27020fbb9af40473fb65630244b97",
+      "exact_Git_readback": true
+    },
+    {
+      "path": "tests/test_disk_init_exec_candidate.py",
+      "bytes": 24112,
+      "sha256": "e1a6f8636b275f1c98a452edf0c0f6f330911f759c1de9ceb08ae4a2f311d4e9",
+      "blob": "76eac2e8074730a2a34f6318eb916c4dc3097b4f",
+      "exact_Git_readback": true
+    },
+    {
+      "path": "tests/disk_init_exec_vectors_build_support.py",
+      "bytes": 21817,
+      "sha256": "98458e942d22aae33845ea976bad176074cc5a27f8b265c5a970bb47e51e3833",
+      "blob": "0c36469a05b30291a7a1918bb4affb52c4abc319",
+      "exact_Git_readback": true
+    },
+    {
+      "path": "tests/disk_init_exec_candidate_build_support.py",
+      "bytes": 27030,
+      "sha256": "a0da945515d20dff53df57821437b1ba198259f9c8fb028863a6a1b5a93f1213",
+      "blob": "bda523cf2d2ca1e33465816439d2fbb91fcf6040",
+      "exact_Git_readback": true
+    },
+    {
+      "path": "tests/disk_init_exec_elf_support.py",
+      "bytes": 3549,
+      "sha256": "f18a2f4ee761ebd0febbeee4920170f87f95e5282957bb7d5e43eee5f5dab6ee",
+      "blob": "01dbdfbdf19804e6979c39ab5f60e009bb267cda",
+      "exact_Git_readback": true
+    }
+  ],
+  "source_changes": {
+    "shared_parser": "Retain original strict section parser; append all actual indexed symbols including null and unnamed SECTION entries; bind .symtab and its actual .strtab",
+    "undefined_import": "ELF64/AMD64 PLT32 relocation resolves a bounded actual symbol index; require GLOBAL FUNC, default visibility, undefined section, zero value and size",
+    "metadata_and_text_checks": "All original complete text, metadata, allowed imports, PLT32 addend -4, target displacement and export field checks remain",
+    "host_dynamic_sections": "Only .rela.text must point to .symtab/.text; unrelated .rela.dyn can point to .dynsym",
+    "source_custody": "Both builders explicitly include shared helper and original parser source paths",
+    "source_pin": "101 expected whole100 host source SHA is updated to 42792e1e631735c76a1d26f929cd46d3f34051a3dc6018909589e1b4cf2c77a9",
+    "evidence_helpers": "All nine complete evidence helper bodies remain byte-identical in each host; independent prepared-case semantics unchanged",
+    "alias": "Final import is relocation_support; local graph receipt list remains relocations. An earlier local unexecuted alias draft was replaced before the five Git blobs and real regression."
+  },
+  "validation": {
+    "all_five_revised_sources_AST_and_compile": true,
+    "source_bound_production_functions_executed": [
+      "100.graph_bindings",
+      "100.bind_real_texts"
+    ],
+    "original_four_objects_and_linked_library": true,
+    "all_retained_original_elf_files": 12,
+    "host_copy_double_compile_and_link_only": true,
+    "extra_host_dynamic_probe_compile_and_link_only": true,
+    "host_dynamic_relocation_bytes": 24,
+    "negative_variants": 42,
+    "production_binding_rejections": 84,
+    "original_sources_and_artifacts_reread": true,
+    "tools_identified": true,
+    "ELF_loads": 0,
+    "native_calls": 0,
+    "privileged_host_executions": 0,
+    "guest_executions": 0
+  },
+  "scope": {
+    "exec101": "Exact shared parser and four consumer source/AST checks. This receipt does not claim a seven-object native build.",
+    "component100": "Original complete four-object ELF bytes and new normal-host fixture links are observed without loading or executing them.",
+    "original_ci": "No old failed receipt is repaired or requalified. Fresh full100 and101 native campaigns remain required.",
+    "runtime_qualification": false,
+    "full_linux_acceptance": "HOLD"
+  },
+  "evidence": [
+    {
+      "path": "review/check_elf_regression_01.py",
+      "bytes": 16399,
+      "sha256": "be5df365d0c41cc23b7834480824f93773adfe560ca4832c900a4365b266730c",
+      "blob": "504a2a9c1fc3e6d294f7614f04f83c7b8a955d2f"
+    },
+    {
+      "path": "review/elf-regression-01/report.json",
+      "bytes": 68307,
+      "sha256": "6faba7ed472ffa6cc532e42fade875f5aa9e84d61d2f4d6036e6c68a37913454",
+      "blob": "02cfbc0b070b3dd8b493e70748a67aaac4c95389"
+    }
+  ],
+  "retention": {
+    "path": "retention-elf-regression-01.json",
+    "blob": "e929e3c4303113fa0bc396b577b75671d53e425d",
+    "bytes": 27662,
+    "sha256": "43fe0d8ef2b40b4ec4a296d0bbb65abb914a0a2ac66ae435a57cc7b7dd1a2d7f"
+  },
+  "archive": {
+    "path": "retained-elf-regression-01.tar.gz",
+    "blob": "9980bc39bfc8763855a4ac4feee9600c43b77b92",
+    "bytes": 907779,
+    "sha256": "c92258f36efea32480d022de25201a9927ad306ff1778b72c8b38ccb68e21e01",
+    "member_count": 129,
+    "full_members_byte_and_mode_readback": true
+  },
+  "local_root": "/tmp/heptakernel-284970/exec-reloc-fix"
+}

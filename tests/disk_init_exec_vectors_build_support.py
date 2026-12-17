@@ -11,6 +11,7 @@ import author_disk_init_exec_vectors as author
 import bootstrap_hia_user_views as producer
 import userviews_contract as contract
 import check_disk_init_boot_stack as stack
+import disk_init_exec_elf_support as relocation_support
 import disk_init_usercopy_plan_build_support as user_plan
 import disk_init_usercopy_transfer_build_support as transfer
 from hia_link_views_support import abi_records
@@ -20,7 +21,7 @@ IMPORTS={author.PLAN:([6,6,7],1,14,1),author.COPY:([6,6,7],1,30,1)}
 EXPORTS={EXPORT:([6,6,7],1,30,0)}
 ROLES=('caller','usercopy_plan','ownership','transfer')
 PROVIDER_EXPORTS={'usercopy_plan':(author.PLAN,),'ownership':('native_disk_init_anon_ownership',),'transfer':(author.COPY,)}
-sha,identity,elf=stack.sha,stack.identity,stack.elf
+sha,identity,elf=stack.sha,stack.identity,relocation_support.elf
 write_json=transfer.write_json
 sealed_objects,verify_originals=transfer.standalone.sealed_objects,transfer.standalone.verify_originals
 DOC=ROOT/'docs/native-disk-init-exec-vectors.md'
@@ -28,7 +29,7 @@ DOC=ROOT/'docs/native-disk-init-exec-vectors.md'
 def own_source_paths():
     return {SOURCE,ABI,Path(author.__file__).resolve(),Path(__file__).resolve(),DOC,author.HELPERS,
         ROOT/'tests/test_disk_init_exec_vectors.py',ROOT/'tests/disk_init_exec_vectors_reference.py',
-        ROOT/'tests/fixtures/disk_init_exec_vectors_copy_double.c'}
+        ROOT/'tests/fixtures/disk_init_exec_vectors_copy_double.c',*relocation_support.source_paths()}
 
 def source_paths():
     paths=(own_source_paths()|set(user_plan.source_paths())|
@@ -155,7 +156,7 @@ def graph_bindings(objects,library):
             off,info,addend=struct.unpack_from('<QQq',rel['data'],at)
             assert info&0xffffffff==4 and addend==-4 and 1<=off<=len(expected)-4
             assert expected[off-1]==0xe8 and expected[off:off+4]==bytes(4)
-            target=original['records'][info>>32]['name']
+            target=relocation_support.undefined_target(original,info)
             allowed=set(IMPORTS) if role=='caller' else {'native_disk_init_anon_ownership'} if role=='usercopy_plan' else set()
             assert target in allowed
             disp=final['symbols'][target]['value']-4-base-off;assert -(1<<31)<=disp<1<<31

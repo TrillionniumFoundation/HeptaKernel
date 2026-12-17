@@ -168,8 +168,9 @@ def bind_real_texts(native,objects,library):
         base=bases.pop();wanted=bytearray(part['data']);targets=[]
         reloc=original['sections'].get('.rela.text',dict(data=b''))['data']
         for off,info,addend in struct.iter_unpack('<QQq',reloc):
-            target=original['records'][info>>32]['name']
-            assert info&0xffffffff==4 and addend==-4 and wanted[off-1]==0xe8 and wanted[off:off+4]==bytes(4)
+            target=native.relocation_support.undefined_target(original,info)
+            assert info&0xffffffff==4 and addend==-4 and 1<=off<=len(wanted)-4
+            assert wanted[off-1]==0xe8 and wanted[off:off+4]==bytes(4)
             allowed=set(native.IMPORTS) if role=='caller' else {'native_disk_init_anon_ownership'} if role=='usercopy_plan' else set()
             assert target in allowed;targets.append(target)
             struct.pack_into('<i',wanted,off,final['symbols'][target]['value']-4-base-off)

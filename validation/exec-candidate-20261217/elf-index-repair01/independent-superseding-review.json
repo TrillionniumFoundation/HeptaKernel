@@ -1,0 +1,236 @@
+{
+  "schema": "heptakernel.exec100-exec101-elf-fix-independent-review.v1",
+  "status": "STATIC_FIX_REVIEW_AND_RECORDED_PARSER_REGRESSION_PASS_FULL_NATIVE_PENDING",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "reviewer": "/root/exec_vectors_review",
+  "scope": "Final five-source ELF observation repair, preserved host evidence helpers, recorded parser-only regressions, independent observation of original CI ELF bytes, and final merged workflow03 difference.",
+  "correction_to_prior_reviews": {
+    "historical_reviews": [
+      {
+        "path": "review/exec100-independent-review03.json",
+        "git_blob": "6e17a880429e668eaeedf5c9af4920f166fa5603"
+      },
+      {
+        "path": "review/exec101-independent-review01.json",
+        "git_blob": "0e7413ae2aa3d90b99b0b455c83533068c692747"
+      }
+    ],
+    "finding": "The earlier static reviews missed an ELF parser API mismatch. They must not be used as evidence that the original native graph/host binding implementation worked. Both original builders and both host binders read records from stack.elf, whose underlying virtio parser returns only a named-symbol dictionary and no records array.",
+    "actual_failure": {
+      "source_commit": "50d7de7d80539a6efa691cf6e66fd25d6134e039",
+      "workflow_run": 50105428118,
+      "log_git_blob": "406f665dc2caa202a2ccb517d22a6ec19163aad3",
+      "error": "KeyError('records')",
+      "site": "tests/disk_init_exec_vectors_build_support.py graph_bindings, original line158",
+      "host_campaign_started": false
+    },
+    "superseded_scope": "This receipt replaces the earlier native observation/parser-binding conclusions and binds the repaired builder/host source identities. It does not erase or rewrite the original FAIL report, historical source reviews, or source/ABI/oracle findings outside this repair.",
+    "unexecuted_draft": "An intermediate local module alias relocations conflicted with the function-local relocations receipt list. The final five blobs use relocation_support. Only the final identities below are approved by this review."
+  },
+  "reviewed_final_sources": [
+    {
+      "path": "tests/disk_init_exec_elf_support.py",
+      "git_blob": "01dbdfbdf19804e6979c39ab5f60e009bb267cda",
+      "bytes": 3549,
+      "sha256": "f18a2f4ee761ebd0febbeee4920170f87f95e5282957bb7d5e43eee5f5dab6ee"
+    },
+    {
+      "path": "tests/disk_init_exec_vectors_build_support.py",
+      "git_blob": "0c36469a05b30291a7a1918bb4affb52c4abc319",
+      "bytes": 21817,
+      "sha256": "98458e942d22aae33845ea976bad176074cc5a27f8b265c5a970bb47e51e3833"
+    },
+    {
+      "path": "tests/disk_init_exec_candidate_build_support.py",
+      "git_blob": "bda523cf2d2ca1e33465816439d2fbb91fcf6040",
+      "bytes": 27030,
+      "sha256": "a0da945515d20dff53df57821437b1ba198259f9c8fb028863a6a1b5a93f1213"
+    },
+    {
+      "path": "tests/test_disk_init_exec_vectors.py",
+      "git_blob": "195eaff271a27020fbb9af40473fb65630244b97",
+      "bytes": 23533,
+      "sha256": "42792e1e631735c76a1d26f929cd46d3f34051a3dc6018909589e1b4cf2c77a9"
+    },
+    {
+      "path": "tests/test_disk_init_exec_candidate.py",
+      "git_blob": "76eac2e8074730a2a34f6318eb916c4dc3097b4f",
+      "bytes": 24112,
+      "sha256": "e1a6f8636b275f1c98a452edf0c0f6f330911f759c1de9ceb08ae4a2f311d4e9"
+    }
+  ],
+  "author_source_and_independent_oracle_changed": false,
+  "shared_helper_review": {
+    "source": "tests/disk_init_exec_elf_support.py",
+    "evidence": [
+      "Line19 delegates first to the original virtio_blk_legacy_support.elf, retaining its ELF/header/section/bounds/duplicate-name checks.",
+      "Lines20-31 identify the one actual .symtab and its linked .strtab by original section indices, check table stride/integral extent, string-table type/name/bounds and leading/trailing NUL.",
+      "Lines33-50 iterate every original16/24-byte record in order, retain null and unnamed records, validate name/section bounds and local/global boundary, and compare the reconstructed named view to the original named-symbol dictionary.",
+      "Lines51-55 constrain only .rela.text to ELF64 RELA stride24, the same original .symtab, and the original .text section. Unrelated .rela.dyn is not remapped or rejected.",
+      "Lines58-70 resolve r_info>>32, enforce a bounded nonzero original index, PLT32 type4 and an actual undefined default-visible GLOBAL FUNC with zero section/value/size, then check the named dictionary agrees."
+    ],
+    "symbol_index_from_dictionary_iteration": false,
+    "original_parser_replaced_or_weakened": false,
+    "dynamic_relocation_tables_forced_to_static_symtab": false
+  },
+  "four_consumer_review": {
+    "builder100": {
+      "blob": "0c36469a05b30291a7a1918bb4affb52c4abc319",
+      "site": "graph_bindings:159"
+    },
+    "host100": {
+      "blob": "195eaff271a27020fbb9af40473fb65630244b97",
+      "site": "bind_real_texts:171-173"
+    },
+    "builder101": {
+      "blob": "bda523cf2d2ca1e33465816439d2fbb91fcf6040",
+      "site": "graph_bindings:215"
+    },
+    "host101": {
+      "blob": "76eac2e8074730a2a34f6318eb916c4dc3097b4f",
+      "site": "bind_real_texts:172-174"
+    },
+    "findings": [
+      "Both builders expose the shared helper's elf API and explicitly bind the helper plus original parser in their source closure.",
+      "Every undefined_target invocation receives the original relocatable object, not the linked final library.",
+      "All existing allowed-target, PLT32/-4, opcode, zero-immediate, complete-text, export-field and metadata checks remain.",
+      "Both host binders additionally require1<=off<=len(text)-4 before inspecting opcode/immediate bytes.",
+      "The module alias relocation_support has no function-local shadowing; the existing local relocations list remains a receipt list.",
+      "Build-only static libraries retain their original no-unresolved-relocation check. That restriction is not added to host final shared libraries."
+    ],
+    "evidence_helpers": {
+      "names": [
+        "identity",
+        "write_json",
+        "durable_json",
+        "flush_evidence",
+        "Guarded",
+        "guarded_record",
+        "snapshot_trace",
+        "invoke_observed",
+        "check_plans"
+      ],
+      "complete_bodies_unchanged_in_both_hosts": true,
+      "independently_compared_original100_original101_final100_final101": true,
+      "candidate_full_vector_host_source_pin": "42792e1e631735c76a1d26f929cd46d3f34051a3dc6018909589e1b4cf2c77a9",
+      "pin_matches_actual_final100_host_bytes": true
+    }
+  },
+  "independent_original_elf_observation": {
+    "receipt_git_blob": "5d9134f068c55c0da27c08af4ed63f251d0385af",
+    "receipt_sha256": "b8034198e2b729d3d6f59779282daad18cb671e282b38873f60a2db2857efd6e",
+    "utility_git_blob": "4158028729c0bee979bf994c60585ef2fafc13a1",
+    "utility_sha256": "7d248c808f23fcfc4373c90d07086660e6ff6eca20ad26ca4b8fb20953419d91",
+    "method": "Independent standard-library struct reader and readelf observation of existing artifacts, without project imports, compilation or ELF loading.",
+    "result": "PASS_STATIC_ELF_BYTES_ONLY",
+    "original_caller_symbol_names_in_index_order": [
+      "",
+      "",
+      "native_disk_init_exec_vectors",
+      "native_disk_init_usercopy_plan",
+      "native_disk_init_usercopy"
+    ],
+    "checked_relocations": [
+      {
+        "role": "caller",
+        "offset": 5449,
+        "symbol_index": 3,
+        "target": "native_disk_init_usercopy_plan",
+        "linked_displacement": 70032
+      },
+      {
+        "role": "caller",
+        "offset": 6418,
+        "symbol_index": 4,
+        "target": "native_disk_init_usercopy",
+        "linked_displacement": 184131
+      },
+      {
+        "role": "usercopy_plan",
+        "offset": 8698,
+        "symbol_index": 3,
+        "target": "native_disk_init_anon_ownership",
+        "linked_displacement": 129118
+      }
+    ],
+    "complete_objects_compared": 4,
+    "complete_original_and_linked_text_equal": true,
+    "complete_metadata_equal": true,
+    "original_bytes_reread_unchanged": true,
+    "limitation": "This independently confirms the existing four-object linked bytes under true symbol indices; it does not qualify stack analysis, actual calls or future builds."
+  },
+  "owner_regression_review": {
+    "index_git_blob": "3dbfe08d3b1116b82053b79ca13ffddfc8061558",
+    "checker_git_blob": "504a2a9c1fc3e6d294f7614f04f83c7b8a955d2f",
+    "checker_sha256": "be5df365d0c41cc23b7834480824f93773adfe560ca4832c900a4365b266730c",
+    "report_git_blob": "02cfbc0b070b3dd8b493e70748a67aaac4c95389",
+    "report_sha256": "6faba7ed472ffa6cc532e42fade875f5aa9e84d61d2f4d6036e6c68a37913454",
+    "report_status": "PASS",
+    "method": "Reviewer read the complete checker and the report. The owner extracts complete production100 graph_bindings/bind_real_texts functions from their ASTs, supplies their original constants and actual helper, and executes those Python observers on existing or linked bytes. Reviewer did not rerun these production functions.",
+    "original_failure_reproductions": 2,
+    "all_five_source_AST_and_compile_recorded": true,
+    "original_ELF_files_parsed": 12,
+    "new_normal_C_fixture_compilations": 2,
+    "new_normal_C_fixture_links": 2,
+    "new_ELF_loads": 0,
+    "actual_component_calls": 0,
+    "privileged_calls": 0,
+    "guest_executions": 0,
+    "positives": [
+      "Exact production100 graph and host observers on the unchanged original four-object static linked graph.",
+      "Exact host observer on a newly compiled/linked real copy-double host library, without loading or executing it.",
+      "Exact host observer on a normal-C pointer probe yielding a real24-byte .rela.dyn linked to .dynsym index2, distinct from .symtab index13."
+    ],
+    "negative_variants": 42,
+    "production_observer_rejections": 84,
+    "negative_scope": "Each changed original object/final library is rejected by both production Python observers. Controls cover table/link/stride/name/index bounds, null/unnamed/defined/weak/wrong-type imports, offset/addend/opcode/target changes, full-text, export-size and complete metadata changes.",
+    "evidence_archive": {
+      "git_blob": "9980bc39bfc8763855a4ac4feee9600c43b77b92",
+      "bytes": 907779,
+      "sha256": "c92258f36efea32480d022de25201a9927ad306ff1778b72c8b38ccb68e21e01",
+      "members": 129,
+      "owner_recorded_full_member_byte_and_mode_readback": true
+    },
+    "original_failed_receipt_rewritten": false,
+    "exec101_limit": "The shared helper and all four consumers are source-bound. This regression does not claim an actual seven-object101 graph or155-case host campaign."
+  },
+  "final_workflow_review": {
+    "prior_step_review_git_blob": "4fe816aee2295fdba049f5ef6caaac8524730ee8",
+    "baseline_blob": "0cde9451382a59029b8f94db45a2eb2e78718bd4",
+    "inserted_step_blob": "cbacf58dae6bccb7c2dd9b02f79158e681f4fc55",
+    "merged02_blob": "e5f8e3f8e98e3dd7f5957e3d73f7c8f456bece6c",
+    "final03_blob": "de0eecd8f78bf11ff65c9553f7f912d2b44fbb38",
+    "final03_bytes": 20730,
+    "final03_sha256": "a0480eade241933fb8fac077c7d2a400c067c6c13421d540d57ec354b4035df4",
+    "root_syntax_receipt_git_blob": "25aaf5edfb8f1beea6e19dedb006724aaf6545e6",
+    "independent_exact_text_comparisons": [
+      "Merged02 is exactly the original workflow plus one exact step02 before retention and two candidate-documentation path-filter lines.",
+      "Final03 differs from merged02 by only id: compilers on the existing bootstrap step and the candidate condition !cancelled() && steps.compilers.outcome == 'success'."
+    ],
+    "original100_and_retention_bodies_byte_identical": true,
+    "independent101_fresh_provider_strategy": true,
+    "compiler_commands_and_budgets_unchanged": true,
+    "syntax_and_assertion_checks": "Root's recorded six shell parse checks and three Python syntax/AST checks with10/34/2 assertions were read, not repeated by this reviewer.",
+    "workflow_executions_by_reviewer": 0
+  },
+  "definite_open_defects_in_reviewed_patch": [],
+  "qualification_limits": [
+    "This is a repaired Python observation layer and source/byte regression review, not proof of successful HIA calls.",
+    "The original100 failed native report remains FAIL. New original-source full builder/stack/138-case host execution is still required for100.",
+    "A fresh complete seven-object native builder/stack/155-case host execution is still required for101.",
+    "Any independent compiler-only observations elsewhere do not satisfy these complete graph/host gates.",
+    "Runtime physical authority, actual user page permissions/fault recovery and live exec commit remain separately unqualified."
+  ],
+  "reviewer_execution_accounting": {
+    "project_module_imports": 0,
+    "production_observer_function_calls": 0,
+    "independent_readonly_struct_reader_runs": 1,
+    "compiler_invocations": 0,
+    "ELF_loads": 0,
+    "HIA_or_component_native_entries": 0,
+    "privileged": 0,
+    "guest": 0
+  },
+  "runtime_qualified": false,
+  "full_linux_acceptance": "HOLD"
+}
