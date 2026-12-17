@@ -30,6 +30,20 @@ STACKS = (('boot', 65536), ('fault', 16384),
           ('syscall', 262144), ('irq', 262144))
 
 
+def storage_prepare_layer(current):
+    """Select the exact 92-object owner from a later verified runtime."""
+    if current['schema'] == owner.SCHEMA:
+        return current
+    receipt = current['preserved_storage_prepare_runtime_report']
+    path = Path(receipt['path']).resolve()
+    raw = path.read_bytes()
+    assert receipt == dict(path=str(path), bytes=len(raw), sha256=owner.sha(raw))
+    layer = json.loads(raw)
+    assert layer['schema'] == owner.SCHEMA and layer['status'] == 'COMPILED'
+    assert layer['linked_object_count'] == 92
+    return layer
+
+
 def reject(name, action, controls, stage):
     try:
         action()
@@ -78,7 +92,7 @@ def run(runtime_report, output):
         full_linux_acceptance='HOLD')
     try:
         built = runtime.verify_runtime(runtime_report)
-        layer = built['native']
+        layer = storage_prepare_layer(built['native'])
         owner.verify_build(layer)
         assert layer['schema'] == owner.SCHEMA
         assert layer['linked_object_count'] == 92
@@ -146,7 +160,7 @@ def run(runtime_report, output):
 
         stack = built['boot_stack_proof']
         assert stack['status'] == 'PASS' and stack['candidate_only'] is False
-        assert stack['native_regions'] == 92
+        assert stack['native_regions'] == built['native']['linked_object_count']
         assert stack['configured_stack_bytes'] == stack['evaluated_stack_bytes'] == 65536
         assert stack['minimum_capacity_multiple'] == 3 and stack['additional_reserve_bytes'] == 4096
         assert stack['required_stack_bytes'] == stack['maximum_stack_bytes'] * 3 + 4096 <= 65536
@@ -334,6 +348,7 @@ def run(runtime_report, output):
             assert owner.identity(runtime.ROOT / name) == receipt
         report.update(
             status='PASS', native_object_count=92, preserved_predecessor_objects=91,
+            current_native_object_count=built['native']['linked_object_count'],
             rejected_controls=len(controls), controls=controls, transport=binding, physical=views,
             boot_stack={name: stack[name] for name in (
                 'maximum_stack_bytes', 'required_stack_bytes', 'configured_stack_bytes',

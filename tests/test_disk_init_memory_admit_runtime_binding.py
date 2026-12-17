@@ -11,6 +11,8 @@ sys.path[:0]=[str(ROOT/"tools"),str(ROOT/"tests")]
 import build_disk_init_runtime as runtime
 import disk_init_memory_admit_runtime_build_support as owner
 
+PROGRESS_KIND='hia-boot-progress-v1'
+
 
 def memory_admit_layer(current):
     if current["schema"]==owner.SCHEMA:
@@ -53,9 +55,9 @@ def main():
         assert layer["memory_admit"]["graph"]["prelink"]["relocations"]==4
         symbols=built["physical_binding"]["symbols"]
         paths=[Path(built["executable"][key]["path"]) for key in ("linked","image")]
-        binding=runtime.memory_admit_binding(*paths,symbols)
+        binding=runtime.memory_admit_binding(*paths,symbols,expected_progress_kind=PROGRESS_KIND)
         assert binding==built["native_memory_admit_binding"]
-        assert runtime.memory_start_binding(*paths,symbols)==built["native_memory_start_binding"]
+        assert runtime.memory_start_binding(*paths,symbols,expected_progress_kind=PROGRESS_KIND)==built["native_memory_start_binding"]
         physical=runtime.physical_binding(paths[0])
         assert physical==built["physical_binding"]
         assert [row["bytes"] for row in physical["native_memory_admit_views"]]==[
@@ -100,7 +102,7 @@ def main():
                 mutant=out/(str(image["bits"])+"-"+label+".elf");mutant.write_bytes(raw)
                 pair=list(paths);pair[image_index]=mutant
                 reject(str(image["bits"])+"-"+label,
-                       lambda:runtime.memory_admit_binding(*pair,symbols),controls)
+                       lambda:runtime.memory_admit_binding(*pair,symbols,expected_progress_kind=PROGRESS_KIND),controls)
             native_address=native_rows[image_index]["text_base"]
             raw=bytearray(original);offset=text["offset"]+native_address-text["address"];raw[offset]^=1
             mutant=out/(str(image["bits"])+"-native-body.elf");mutant.write_bytes(raw)
@@ -112,6 +114,7 @@ def main():
             assert owner.identity(path)==built["executable"][key]
         report.update(status="PASS",controls=controls,rejected_controls=len(controls),
             native_object_count=81,preserved_predecessor_objects=80,closed_graph_objects=5,
+            boot_progress_kind=PROGRESS_KIND,
             closed_graph_abi_records=9,closed_graph_relocations=4,gate_capacity=24,
             predecessor_report=layer["preserved_memory_start_runtime_report"],
             memory_admit_binding=binding,physical_views=physical["native_memory_admit_views"],

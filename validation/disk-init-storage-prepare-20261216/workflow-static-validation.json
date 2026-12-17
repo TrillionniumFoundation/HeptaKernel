@@ -1,0 +1,81 @@
+{
+  "schema": "heptakernel.disk-init-storage-prepare-workflow-static-validation.v1",
+  "status": "PASS",
+  "scope": "Workflow YAML, shell syntax, Python heredoc syntax and exact runtime-target inventory; no runtime or guest qualification",
+  "published_source_commit": "6b37a32e38fcda3603630c505d11f63e60fc6a4e",
+  "workflow": {
+    "path": ".github/workflows/native-ext2-vfs-syscall.yml",
+    "blob_sha": "b9fd83e9f3c9e232b185d0c0ebb33db25c312037",
+    "bytes": 69467,
+    "sha256": "d7527ccb129a276378bf8926b944a1d4d9e1824bdb11a0be41416a41065483e6"
+  },
+  "reviewed_local_path": "/workspace/scratch/284970d60e09/review-native-ext2-vfs-syscall.yml",
+  "published_source_readback_exact": true,
+  "predecessor_workflow": {
+    "source_commit": "2eb852a7b6f77745655da7b2c38c6dab0a024b84",
+    "blob_sha": "f60401f0922af1c45f3b0493802676a9131efe28",
+    "bytes": 55504,
+    "sha256": "65ac2dc870cacbfb0c9ad6cdca6ed2a5346d18606d0ec1c29cc43887891de4aa",
+    "runtime_targets": 84
+  },
+  "target_preservation": {
+    "current_targets": 86,
+    "unique_current_targets": 86,
+    "all_84_predecessor_targets_retained_in_original_order": true,
+    "make_target_list_equals_receipt": true,
+    "added_targets": [
+      "test-native-disk-init-storage-prepare",
+      "test-disk-init-storage-prepare-binding"
+    ]
+  },
+  "executions": [
+    {
+      "name": "yaml-shell-python-and-targets",
+      "command": "python3 - <<'PY'\nimport ast,hashlib,json,re,subprocess\nfrom pathlib import Path\nimport yaml\np=Path('/workspace/scratch/284970d60e09/review-native-ext2-vfs-syscall.yml')\ns=p.read_text();assert p.stat().st_size==69467\nassert hashlib.sha256(p.read_bytes()).hexdigest()=='d7527ccb129a276378bf8926b944a1d4d9e1824bdb11a0be41416a41065483e6'\nw=yaml.safe_load(s);job=w['jobs']['native-ext2-vfs-syscall'];scripts=0;python_blocks=0\nfor step in job['steps']:\n if 'run' not in step:continue\n result=subprocess.run(['bash','-n'],input=step['run'],text=True,capture_output=True)\n assert result.returncode==0,(step.get('name'),result.stderr)\n scripts+=1\n for code in re.findall(r\"<<'PYCODE'\\n(.*?)\\nPYCODE\",step['run'],re.S):\n  compile(code,str(p),'exec');python_blocks+=1\nreceipt=next(step['run'] for step in job['steps'] if step.get('name')=='Record the exact coordinated runtime receipt')\ncode=re.search(r\"<<'PYCODE'\\n(.*?)\\nPYCODE\",receipt,re.S).group(1)\nmodule=ast.parse(code)\nassign=next(n for n in ast.walk(module) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='dict' and any(k.arg=='runtime_target_count' for k in n.keywords))\nkwargs={k.arg:k.value for k in assign.keywords};targets=ast.literal_eval(kwargs['requested_runtime_targets'])\nassert len(targets)==len(set(targets))==ast.literal_eval(kwargs['runtime_target_count'])==86\nassert ast.literal_eval(kwargs['preserved_runtime_target_count'])==84\nassert targets[:2]==ast.literal_eval(kwargs['added_runtime_targets'])\ncommand=next(line.strip() for line in s.splitlines() if line.strip().startswith('make test-native-disk-init-storage-prepare '))\nassert command.rstrip('\\\\').split()[1:]==targets\nprint(json.dumps(dict(yaml='PASS',shell_steps_checked=scripts,python_blocks_compiled=python_blocks,unique_runtime_targets=len(targets),make_matches_receipt=True,bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())))\nPY",
+      "exit_code": 0,
+      "tool_chunk_id": "eaad85",
+      "tool_output": {
+        "yaml": "PASS",
+        "shell_steps_checked": 22,
+        "python_blocks_compiled": 1,
+        "unique_runtime_targets": 86,
+        "make_matches_receipt": true,
+        "bytes": 69467,
+        "sha256": "d7527ccb129a276378bf8926b944a1d4d9e1824bdb11a0be41416a41065483e6"
+      }
+    },
+    {
+      "name": "all-heredocs-and-yaml-duplicate-keys",
+      "command": "python3 - <<'PY'\nimport ast,json,re,subprocess\nfrom pathlib import Path\nimport yaml\np=Path('/workspace/scratch/284970d60e09/review-native-ext2-vfs-syscall.yml')\nw=yaml.safe_load(p.read_text());rows=[];python_rows=[];yaml_tree=yaml.compose(p.read_text())\nfor step in w['jobs']['native-ext2-vfs-syscall']['steps']:\n if 'run' not in step:continue\n lines=step['run'].splitlines();index=0\n while index<len(lines):\n  line=lines[index];match=re.search(r\"<<(-?)\\s*['\\\"]?([A-Za-z_][A-Za-z_0-9]*)['\\\"]?\",line)\n  if not match:index+=1;continue\n  marker=match.group(2);body=[];index+=1\n  while index<len(lines) and lines[index].lstrip('\\t')!=marker:\n   body.append(lines[index]);index+=1\n  assert index<len(lines),(step['name'],marker)\n  item=dict(step=step.get('name'),marker=marker,lines=len(body));rows.append(item)\n  if re.search(r'\\bpython(?:3)?\\b',line):\n   code='\\n'.join(body)+'\\n';ast.parse(code);compile(code,str(p)+'::'+marker,'exec');python_rows.append(item)\n  index+=1\nseen=0\ndef visit(node):\n global seen\n if isinstance(node,yaml.MappingNode):\n  keys=[k.value for k,v in node.value];assert len(keys)==len(set(keys)),keys\n  for k,v in node.value:visit(v)\n elif isinstance(node,yaml.SequenceNode):\n  for value in node.value:visit(value)\n seen+=1\nvisit(yaml_tree)\nprint(json.dumps(dict(status='PASS',yaml_nodes=seen,heredocs=rows,python_heredocs=python_rows),indent=2))\nPY",
+      "exit_code": 0,
+      "tool_chunk_id": "7b986d",
+      "tool_output": {
+        "status": "PASS",
+        "yaml_nodes": 139,
+        "heredocs": [
+          {
+            "step": "Record the exact coordinated runtime receipt",
+            "marker": "PYCODE",
+            "lines": 479
+          }
+        ],
+        "python_heredocs": [
+          {
+            "step": "Record the exact coordinated runtime receipt",
+            "marker": "PYCODE",
+            "lines": 479
+          }
+        ]
+      }
+    }
+  ],
+  "claim_limits": {
+    "runtime_build_executed_by_these_checks": false,
+    "native_executions": 0,
+    "guest_executions": 0,
+    "storage_88_controls_executed_by_these_checks": false,
+    "finish_56_controls_executed_by_these_checks": false,
+    "full_86_target_matrix_executed_by_these_checks": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}

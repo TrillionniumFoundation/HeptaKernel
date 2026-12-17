@@ -18,9 +18,6 @@
 .set CTX,0x5f0000
 .set DMA,0x5e0000
 .set ELF_MAX,65536
-.macro PHASE value
-    movq $\value,runtime_state+16(%rip)
-.endm
 .section .multiboot,"a",@progbits
 .balign 4
 .long 0x1badb002,3,-(0x1badb002+3)
@@ -135,7 +132,16 @@ memory_call_site:
 memory_call_return:
     testq %rax,%rax
     jne fatal_status
-    PHASE 2
+memory_progress_arguments_site:
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $2,%edx
+memory_progress_call_site:
+    call native_disk_init_boot_progress
+memory_progress_call_return:
+    testq %rax,%rax
+    jne fatal_status
+memory_progress_guard_return:
     /* HIA owns PMM publication, first claim, and both observation records.
      * The original physically adjacent storage and provider roots remain. */
 memory_start_arguments_site:
@@ -215,8 +221,17 @@ snapshot_call_site:
 snapshot_call_return:
     testq %rax,%rax
     jne fatal_status
-    PHASE 4
-    incq runtime_state+7*8(%rip)
+snapshot_progress_arguments_site:
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $4,%edx
+snapshot_progress_call_site:
+    call native_disk_init_boot_progress
+snapshot_progress_call_return:
+    testq %rax,%rax
+    jne fatal_status
+snapshot_progress_guard_return:
+import_arguments_site:
     movl $DISK,%edi
     movl $DISK_BYTES,%esi
     leaq import_request(%rip),%rdx
@@ -351,15 +366,30 @@ timer_start_call_return:
     testq %rax,%rax
     jne fatal_status
 timer_start_guard_return:
-    PHASE 11
-    incq runtime_state+13*8(%rip)
+enter_progress_arguments_site:
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $11,%edx
+enter_progress_call_site:
+    call native_disk_init_boot_progress
+enter_progress_call_return:
+    testq %rax,%rax
+    jne fatal_status
+enter_progress_guard_return:
+enter_arguments_site:
     leaq initial_frame(%rip),%rdi
 enter_call_site:
     call native_enter_user
 enter_call_return:
-    PHASE 14
-    movq $1,%rax
+return_progress_arguments_site:
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $14,%edx
+return_progress_call_site:
+    call native_disk_init_boot_progress
+return_progress_call_return:
     jmp fatal_status
+return_progress_guard_return:
 exec_start_refusal:
     movq runtime_state+24(%rip),%rax
     jmp fatal_status

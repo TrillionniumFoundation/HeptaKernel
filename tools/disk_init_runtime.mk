@@ -25,6 +25,8 @@ DISK_INIT_CALLBACK_FINISH_TEST_OUTPUT ?= build/disk-init-callback-finish-host
 DISK_INIT_CALLBACK_FINISH_BINDING_TEST_OUTPUT ?= build/disk-init-callback-finish-binding
 DISK_INIT_STORAGE_PREPARE_TEST_OUTPUT ?= build/disk-init-storage-prepare-host
 DISK_INIT_STORAGE_PREPARE_BINDING_TEST_OUTPUT ?= build/disk-init-storage-prepare-binding
+DISK_INIT_BOOT_PROGRESS_TEST_OUTPUT ?= build/disk-init-boot-progress-host
+DISK_INIT_BOOT_PROGRESS_BINDING_TEST_OUTPUT ?= build/disk-init-boot-progress-binding
 DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT ?= build/disk-init-callback-observe-host
 DISK_INIT_CALLBACK_OBSERVE_TRANSPORT_TEST_OUTPUT ?= build/disk-init-callback-observe-transport
 DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT ?= build/disk-init-callback-observe-binding
@@ -95,6 +97,17 @@ DISK_INIT_ANON_ZERO_READERS_TEST_OUTPUT ?= build/disk-init-anon-zero-readers
 define disk_init_component_report
 "$$($(PYTHON) -c 'import functools,json,sys; print(functools.reduce(dict.__getitem__,sys.argv[2].split("."),json.load(open(sys.argv[1]))["native"])["path"])' "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" "$(1)")"
 endef
+
+.PHONY: test-native-disk-init-boot-progress test-disk-init-boot-progress-binding
+test-native-disk-init-boot-progress: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_boot_progress.py \
+	  --native-report $(call disk_init_component_report,boot_progress_report) \
+	  --output "$(DISK_INIT_BOOT_PROGRESS_TEST_OUTPUT)"
+
+test-disk-init-boot-progress-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_boot_progress_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_BOOT_PROGRESS_BINDING_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-storage-prepare test-disk-init-storage-prepare-binding
 test-native-disk-init-storage-prepare: disk-init-runtime
