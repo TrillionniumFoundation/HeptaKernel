@@ -1,0 +1,91 @@
+{
+  "schema": "heptakernel.root-metadata-json-serialization-repair.v1",
+  "status": "CORRECTED_JSON_OBJECTS_COMPLETE_REMOTE_READBACK",
+  "finding": "Root treated a canonical JSON serializer's string return as an object and JSON-stringified it again. The installed root sum-collector review, root add-batch observer review and continuation state therefore parsed once to strings. An independent HIA-source reviewer found the same error in an unpublished new comparison-source metadata package.",
+  "cause": "JSON.stringify(stable(object)) was incorrect because stable already returned JSON text.",
+  "correction": "Serialize each derived metadata object exactly once. Every replacement must parse once to its intended object and its expected schema/status before creating a Git tree. Consumers remain unchanged; no double-parse compatibility is added.",
+  "reports": [
+    {
+      "path": "validation/linux-percpu-counter-sum-source-model-ci-8180/root-source-review.json",
+      "before": {
+        "bytes": 19658,
+        "sha256": "4b45cf91c8dd68de8d4fe681d8e90a88855ae136318ff6ac26ab7172a52f5c56",
+        "git_blob": "166950a33f5166fdeae2bb1f1f4f0a55e0b517da"
+      },
+      "after": {
+        "bytes": 21916,
+        "sha256": "ba7c40b466fa410951a26e26eb28a92d6510515c32a6d2ee0a9c387e81894c58",
+        "git_blob": "aa9cb48101236ad678238cda14e97d97ce424557"
+      },
+      "original_inner_object_exactly_retained": true
+    },
+    {
+      "path": "validation/linux-percpu-counter-add-batch-compile-source-8180/root-source-review.json",
+      "before": {
+        "bytes": 22372,
+        "sha256": "956669c0dbaf008a7d085414c89bc20739acd998a751e734faa1d4b0606765df",
+        "git_blob": "782cdb55da15d14813b05ff2f0a1cc59db2ba547"
+      },
+      "after": {
+        "bytes": 25065,
+        "sha256": "1906acec9bf1e93074f4894a61352ac04afb92c98bbe93aeed31822b287ca112",
+        "git_blob": "da6088199c9900720364940465afd35b9c0792af"
+      },
+      "original_inner_object_exactly_retained": true
+    }
+  ],
+  "continuation_state": {
+    "path": "validation/continuation-8180/state.json",
+    "before": "f38966488c0637a074a38661f8389fe6cda88106",
+    "after": {
+      "bytes": 102250,
+      "sha256": "8679395b4c055fc13533dae1c6483f2889ebae2e6d81e8c5e83525c194cb0143",
+      "git_blob": "17f3c2fbcbbe209bd1e0eed48e2dca7f6fafab9c"
+    },
+    "updates": [
+      "One JSON object serialization layer.",
+      "The two corrected root review blob identities.",
+      "Parent checkpoint commit and tree."
+    ]
+  },
+  "historical_installed_state_blobs": [
+    {
+      "commit": "7013a7b5340dad62bc5b33ff5caffcc5499d543d",
+      "state_blob": "8845e056b24715a50b4695dfe1067acff12d1b4a",
+      "first_parse_type": "string"
+    },
+    {
+      "commit": "cec6cd5f23ccb27dede82e4f2da8c19f35630b81",
+      "state_blob": "a3aaca6ac0cf40ea65b1edc1293ba3c155273aed",
+      "first_parse_type": "string"
+    },
+    {
+      "commit": "8a050e8ca23f64274dd2f8e86fcb81f231b73b7c",
+      "state_blob": "f38966488c0637a074a38661f8389fe6cda88106",
+      "first_parse_type": "string"
+    }
+  ],
+  "unchanged_actual_runtime_inputs": {
+    "fold_collector_root": "c221843c5eae70310a2b5a450d6220bec0e02b8f",
+    "sum_model_driver_root": "8bcc916074d77f1a6580ed421907fa34208047da",
+    "read_saved_collector_root": "5a8a75a38f7ac81b985eabb7c93b50637a478de6",
+    "each_first_parse_is_object": true,
+    "source_model_compiler_or_CI_code_changed": false,
+    "original_log_archive_report_or_trace_bytes_changed": false
+  },
+  "unchanged_consumers": true,
+  "old_blobs_and_commits_retained": true,
+  "new_execution": {
+    "AST": 0,
+    "model": 0,
+    "compiler": 0,
+    "linker": 0,
+    "subject": 0,
+    "provider": 0,
+    "library": 0,
+    "guest": 0,
+    "CI": 0
+  },
+  "runtime_activation": false,
+  "full_linux_acceptance": "HOLD"
+}
