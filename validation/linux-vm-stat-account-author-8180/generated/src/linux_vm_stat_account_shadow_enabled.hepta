@@ -1,0 +1,144 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_vm_stat_account_shadow_enabled)
+fn native_linux_vm_stat_account_shadow_enabled(observation:readbuf,output:mutbuf) -> (u32) effects(read,write,trap) entry(shape)
+block shape(observation:readbuf,output:mutbuf)
+  observation_length:usize = buffer.len(observation)
+  required_observation:usize = const() {"value":48}
+  observation_exact:bool = compare.eq(observation_length,required_observation)
+  output_length:usize = buffer.len(output)
+  required_output:usize = const() {"value":32}
+  output_exact:bool = compare.eq(output_length,required_output)
+  shape_valid:bool = bool.and(observation_exact,output_exact)
+  branch shape_valid read_values(observation,output) refused()
+block read_values(input_record:readbuf,next_record:mutbuf)
+  total_at:usize = const() {"value":0}
+  exec_at:usize = const() {"value":8}
+  stack_at:usize = const() {"value":16}
+  data_at:usize = const() {"value":24}
+  flags_at:usize = const() {"value":32}
+  delta_at:usize = const() {"value":40}
+  old_total:u64 = call(input_record,total_at) {"function":"data_rlimit_read_word"}
+  old_exec:u64 = call(input_record,exec_at) {"function":"data_rlimit_read_word"}
+  old_stack:u64 = call(input_record,stack_at) {"function":"data_rlimit_read_word"}
+  old_data:u64 = call(input_record,data_at) {"function":"data_rlimit_read_word"}
+  mapping_flags:u64 = call(input_record,flags_at) {"function":"data_rlimit_read_word"}
+  delta_bits:u64 = call(input_record,delta_at) {"function":"data_rlimit_read_word"}
+  next_total:u64 = int.add.wrap(old_total,delta_bits)
+  exec_numeric:u64 = call(mapping_flags) {"function":"native_linux_is_exec_mapping"}
+  true_value:u64 = const() {"value":1}
+  exec_selected:bool = compare.eq(exec_numeric,true_value)
+  branch exec_selected exec_update(next_record,next_total,old_exec,old_stack,old_data,delta_bits) stack_kind(next_record,next_total,old_exec,old_stack,old_data,mapping_flags,delta_bits)
+block exec_update(exec_output:mutbuf,exec_total:u64,exec_count:u64,exec_stack:u64,exec_data:u64,exec_delta:u64)
+  next_exec:u64 = int.add.wrap(exec_count,exec_delta)
+  jump publish(exec_output,exec_total,next_exec,exec_stack,exec_data)
+block stack_kind(stack_output:mutbuf,stack_total:u64,stack_exec:u64,stack_count:u64,stack_data:u64,stack_flags:u64,stack_delta:u64)
+  grow_stack_mask:u64 = const() {"value":256}
+  shadow_stack_mask:u64 = const() {"value":137438953472}
+  stack_zero:u64 = const() {"value":0}
+  grow_bits:u64 = bit.and(stack_flags,grow_stack_mask)
+  grow_selected:bool = compare.eq(grow_bits,grow_stack_mask)
+  shadow_bits:u64 = bit.and(stack_flags,shadow_stack_mask)
+  shadow_selected:bool = compare.ne(shadow_bits,stack_zero)
+  stack_selected:bool = bool.or(grow_selected,shadow_selected)
+  branch stack_selected stack_update(stack_output,stack_total,stack_exec,stack_count,stack_data,stack_delta) data_kind(stack_output,stack_total,stack_exec,stack_count,stack_data,stack_flags,stack_delta)
+block stack_update(update_output:mutbuf,update_total:u64,update_exec:u64,update_stack:u64,update_data:u64,update_delta:u64)
+  next_stack:u64 = int.add.wrap(update_stack,update_delta)
+  jump publish(update_output,update_total,update_exec,next_stack,update_data)
+block data_kind(data_output:mutbuf,data_total:u64,data_exec:u64,data_stack:u64,data_count:u64,data_flags:u64,data_delta:u64)
+  data_numeric:u64 = call(data_flags) {"function":"native_linux_is_data_mapping"}
+  data_true:u64 = const() {"value":1}
+  data_selected:bool = compare.eq(data_numeric,data_true)
+  branch data_selected data_update(data_output,data_total,data_exec,data_stack,data_count,data_delta) publish(data_output,data_total,data_exec,data_stack,data_count)
+block data_update(update_data_output:mutbuf,update_data_total:u64,update_data_exec:u64,update_data_stack:u64,update_data_count:u64,update_data_delta:u64)
+  next_data:u64 = int.add.wrap(update_data_count,update_data_delta)
+  jump publish(update_data_output,update_data_total,update_data_exec,update_data_stack,next_data)
+block publish(publish_output:mutbuf,publish_total:u64,publish_exec:u64,publish_stack:u64,publish_data:u64)
+  publish_total_at:usize = const() {"value":0}
+  publish_exec_at:usize = const() {"value":8}
+  publish_stack_at:usize = const() {"value":16}
+  publish_data_at:usize = const() {"value":24}
+  write_total_status:u32 = call(publish_output,publish_total_at,publish_total) {"function":"data_rlimit_write_word"}
+  write_exec_status:u32 = call(publish_output,publish_exec_at,publish_exec) {"function":"data_rlimit_write_word"}
+  write_stack_status:u32 = call(publish_output,publish_stack_at,publish_stack) {"function":"data_rlimit_write_word"}
+  write_data_status:u32 = call(publish_output,publish_data_at,publish_data) {"function":"data_rlimit_write_word"}
+  success:u32 = const() {"value":0}
+  ret(success)
+block refused()
+  shape_refused:u32 = const() {"value":1}
+  ret(shape_refused)
+end
+fn native_linux_is_exec_mapping(flags:u64) -> (u64) effects() entry(begin)
+block begin(flags:u64)
+  classification_mask:u64 = const() {"value":262}
+  expected_bits:u64 = const() {"value":4}
+  relevant_bits:u64 = bit.and(flags,classification_mask)
+  matches:bool = compare.eq(relevant_bits,expected_bits)
+  branch matches matched() other()
+block matched()
+  one:u64 = const() {"value":1}
+  ret(one)
+block other()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn native_linux_is_data_mapping(flags:u64) -> (u64) effects() entry(begin)
+block begin(flags:u64)
+  classification_mask:u64 = const() {"value":266}
+  expected_bits:u64 = const() {"value":2}
+  relevant_bits:u64 = bit.and(flags,classification_mask)
+  matches:bool = compare.eq(relevant_bits,expected_bits)
+  branch matches matched() other()
+block matched()
+  one:u64 = const() {"value":1}
+  ret(one)
+block other()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn data_rlimit_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn data_rlimit_write_word(buffer:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(buffer:mutbuf,at:usize,value:u64)
+  write_first:usize = const() {"value":0}
+  jump loop(buffer,at,value,write_first)
+block loop(loop_buffer:mutbuf,loop_at:usize,loop_value:u64,loop_index:usize)
+  write_bytes:usize = const() {"value":8}
+  write_more:bool = compare.lt(loop_index,write_bytes)
+  branch write_more byte(loop_buffer,loop_at,loop_value,loop_index) done()
+block byte(byte_buffer:mutbuf,byte_at:usize,byte_value:u64,byte_index:usize)
+  write_pos:usize = int.add.wrap(byte_at,byte_index)
+  write_byte_bits:usize = const() {"value":8}
+  write_shift_size:usize = int.mul.wrap(byte_index,write_byte_bits)
+  write_shift:u64 = int.cast(write_shift_size) {"mode":"wrap"}
+  write_moved:u64 = int.shr.checked(byte_value,write_shift)
+  write_byte:u8 = int.cast(write_moved) {"mode":"wrap"}
+  _ = buffer.store(byte_buffer,write_pos,write_byte)
+  write_one:usize = const() {"value":1}
+  write_next:usize = int.add.wrap(byte_index,write_one)
+  jump loop(byte_buffer,byte_at,byte_value,write_next)
+block done()
+  write_success:u32 = const() {"value":0}
+  ret(write_success)
+end
