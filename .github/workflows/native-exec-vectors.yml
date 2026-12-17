@@ -1,0 +1,205 @@
+name: Native exec vectors and preserved failure evidence
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-exec-*"]
+    paths:
+      - .github/workflows/native-exec-vectors.yml
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+      - docs/native-disk-init-exec-vectors.md
+  pull_request:
+    paths:
+      - .github/workflows/native-exec-vectors.yml
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+      - docs/native-disk-init-exec-vectors.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-exec-vectors:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 90
+    steps:
+      - name: Install native build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3 e2fsprogs
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact public source and environment
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/exec-vectors-environment
+          git rev-parse HEAD > build/exec-vectors-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .upstream/hepta-core rev-parse HEAD)" = f33d8da316de8fdf27b504371f1a5310997ff548
+          test "$(git -C .upstream/hepta-kernel rev-parse HEAD)" = 565ee9bb13c06e6aaf748611747617379b76c4c2
+          git diff --exit-code
+          git diff --cached --exit-code
+          dpkg-query -W git gcc binutils python3 e2fsprogs > build/exec-vectors-environment/packages.txt
+          python3 -B tools/author_disk_init_exec_vectors.py > build/exec-vectors-environment/author-verification.json
+      - name: Reproduce the unchanged core and owned-view compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/exec-vectors-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/exec-vectors-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/exec-vectors-kernel-compiler --output build/exec-vectors-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/exec-vectors-kernel-compiler --output build/exec-vectors-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/exec-vectors-kernel-compiler --output build/exec-vectors-disjoint-compiler
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/exec-vectors-kernel-compiler \
+            --views-compiler-dir build/exec-vectors-views-compiler \
+            --subviews-compiler-dir build/exec-vectors-subviews-compiler \
+            --disjoint-compiler-dir build/exec-vectors-disjoint-compiler \
+            --core-compiler build/exec-vectors-core-compiler/native-compiler \
+            --output build/exec-vectors-user-views-compiler
+      - name: Compile fresh providers and execute all 138 native host cases
+        run: |
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path
+          from types import SimpleNamespace
+          import hashlib,json,os,sys,traceback
+          root=Path.cwd().resolve()
+          sys.path[:0]=[str(root/'tools'),str(root/'tests')]
+          import disk_init_usercopy_plan_build_support as plan
+          import disk_init_usercopy_transfer_build_support as transfer
+          import disk_init_exec_vectors_build_support as native
+          import test_disk_init_exec_vectors as host
+          out=root/'build/exec-vectors-qualification'
+          out.mkdir(parents=True,exist_ok=False)
+          def identity(path):
+              path=Path(path).resolve();raw=path.read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          report=dict(schema='heptakernel.exec-vectors-fresh-native-qualification.v1',
+              status='RUNNING',source_commit=os.environ['GITHUB_SHA'],
+              source_tree='exact-actions-checkout',native_host_campaign_completed=False,
+              privileged_host_executions=0,guest_executions=0,
+              live_exec_transaction_qualified=False,full_linux_acceptance='HOLD',phases=[])
+          def save():
+              (out/'summary.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+          def phase(name):
+              report['phases'].append(name);save();print('START '+name,flush=True)
+          args=SimpleNamespace(
+              core_compiler=root/'build/exec-vectors-core-compiler/native-compiler',
+              kernel_compiler_dir=root/'build/exec-vectors-kernel-compiler',
+              views_compiler_dir=root/'build/exec-vectors-views-compiler',
+              subviews_compiler_dir=root/'build/exec-vectors-subviews-compiler',
+              disjoint_compiler_dir=root/'build/exec-vectors-disjoint-compiler',
+              user_views_compiler_dir=root/'build/exec-vectors-user-views-compiler')
+          try:
+              phase('fresh-usercopy-plan-and-ownership')
+              planned=plan.build(out/'usercopy-plan',args);plan.verify(planned)
+              report['usercopy_plan']=identity(out/'usercopy-plan/report.json')
+              phase('fresh-privileged-transfer-object-without-host-execution')
+              copied=transfer.build(out/'transfer',args);transfer.verify(copied)
+              report['transfer']=identity(out/'transfer/report.json')
+              phase('fresh-exec-vectors-and-complete-machine-stack-proof')
+              built=native.build(out/'native',user_views_compiler_dir=args.user_views_compiler_dir,
+                  provider_reports=dict(usercopy_plan=out/'usercopy-plan/report.json',
+                                        transfer=out/'transfer/report.json'))
+              native.verify(built)
+              assert built['native_object_count']==4 and built['transitive_external_call_sites']==3
+              report['native']=identity(out/'native/report.json');report['stack']=built['stack']
+              phase('complete-138-case-native-host-campaign')
+              tested=host.run(out/'native/report.json',out/'host')
+              assert tested['status']=='PASS' and tested['campaign_complete']
+              assert not tested['development_filtered'] and tested['validated_cases']==138
+              assert tested['native_entry_attempts']==tested['native_entry_calls']==138
+              assert tested['counts']['successful_stacks_with_headroom']==64
+              assert tested['counts']['complete_output_refusals']==74
+              assert tested['counts']['stale_ready_receipt_refusals']==3
+              assert tested['privileged_host_executions']==tested['guest_executions']==0
+              assert tested['all_admitted_copy_plans_independently_compared']
+              assert tested['all_sources_tools_original_objects_and_loaded_text_reread']
+              phase('original-provider-and-caller-readback')
+              plan.verify(planned);transfer.verify(copied);native.verify(built)
+              report.update(status='PASS',native_host_campaign_completed=True,
+                  host=identity(out/'host/report.json'),native_entry_attempts=138,native_entry_calls=138,
+                  validated_cases=138,counts=tested['counts'],explicit_copy_double=True)
+          except BaseException as error:
+              report.update(status='FAIL',error=repr(error),traceback=traceback.format_exc())
+              raise
+          finally:
+              save();print(json.dumps(report,sort_keys=True),flush=True)
+          PY
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Retain complete compiler and campaign output
+        if: always()
+        run: |
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path
+          import hashlib,json,tarfile
+          root=Path.cwd().resolve();build=root/'build'
+          build.mkdir(exist_ok=True)
+          sources=sorted(p for p in build.glob('exec-vectors-*') if p.is_dir())
+          inventory={}
+          def digest(path):
+              h=hashlib.sha256()
+              with path.open('rb') as stream:
+                  for block in iter(lambda:stream.read(1024*1024),b''):h.update(block)
+              return h.hexdigest()
+          for directory in sources:
+              for path in sorted(directory.rglob('*')):
+                  if path.is_symlink():
+                      inventory[str(path.relative_to(build))]=dict(kind='symlink',target=str(path.readlink()))
+                  elif path.is_file():
+                      inventory[str(path.relative_to(build))]=dict(kind='file',bytes=path.stat().st_size,sha256=digest(path))
+          index=build/'exec-vectors-evidence-index.json'
+          index.write_text(json.dumps(dict(schema='heptakernel.exec-vectors-retained-artifacts.v1',
+              files=inventory,complete_root_directories=[p.name for p in sources],
+              qualification_summary_present=(build/'exec-vectors-qualification/summary.json').is_file()),
+              indent=2,sort_keys=True)+'\n')
+          archive=build/'exec-vectors-evidence.tar.xz'
+          with tarfile.open(archive,'w:xz',preset=6,dereference=False) as stream:
+              for path in sources:stream.add(path,arcname=path.name)
+              stream.add(index,arcname=index.name)
+          for name,row in inventory.items():
+              path=build/name
+              if row['kind']=='file':
+                  assert path.stat().st_size==row['bytes'] and digest(path)==row['sha256']
+              else:assert path.is_symlink() and str(path.readlink())==row['target']
+          (build/'exec-vectors-evidence-archive.json').write_text(json.dumps(dict(
+              bytes=archive.stat().st_size,sha256=digest(archive),inventory_files=len(inventory),
+              original_files_unchanged=True,source_directories_retained=True),indent=2)+'\n')
+          PY
+      - name: Publish complete native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-exec-vectors-${{ github.sha }}
+          path: |
+            build/exec-vectors-evidence.tar.xz
+            build/exec-vectors-evidence-index.json
+            build/exec-vectors-evidence-archive.json
+            build/exec-vectors-qualification/summary.json
+          if-no-files-found: error
+          retention-days: 14

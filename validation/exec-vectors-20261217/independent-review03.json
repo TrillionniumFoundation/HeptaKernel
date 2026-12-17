@@ -1,0 +1,198 @@
+{
+  "schema": "heptakernel.exec100-independent-source-review.v1",
+  "status": "STATIC_REVIEW_PASS_NATIVE_PENDING",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "source_workspace": "/workspace/scratch/284970d60e09/exec100-argv",
+  "review_agent": "/root/exec_vectors_review",
+  "review_method": "Read-only review of complete local source text, source hashes, and existing preparation and nonnative evidence receipts.",
+  "reviewed_manifest": {
+    "path": "review/delivery-index-03.json",
+    "sha256": "d5a33c5c52567e8a45cb7ed93909ec363446368dd23a826851097c3937769d6f"
+  },
+  "sources": [
+    {
+      "path": "src/disk_init_exec_vectors.hepta",
+      "bytes": 29025,
+      "sha256": "d592d34108610e9879aa33e934f1a4179c4c71d373445a72c943cffd169878ce",
+      "git_blob": "4eb6acb3a51eb7573eeebe041d13e5424382bfed"
+    },
+    {
+      "path": "compatibility/disk-init-exec-vectors-abi.json",
+      "bytes": 6352,
+      "sha256": "5f56995ca4a565013080861a93ecd0bb389122a5db55fe5efeb609a651c698b3",
+      "git_blob": "592c007c26551b57bcd07dfc843385f74dcc7f7c"
+    },
+    {
+      "path": "tools/author_disk_init_exec_vectors.py",
+      "bytes": 21970,
+      "sha256": "a3a6c8d3805eb6d3c5fc94be77e45230c6cefdc36f3f0c589730a0a81225f3e5",
+      "git_blob": "345ac735281a6fa596ab63f2a6e14154403b7fa1"
+    },
+    {
+      "path": "tests/disk_init_exec_vectors_build_support.py",
+      "bytes": 21700,
+      "sha256": "5aba5ced0109d4ba91a4ceb33e42f2ea158ffbfd28f4ade07941d5d5ccb11905",
+      "git_blob": "4e9d0a989a011edbc1a9d3a72e622d3855694136"
+    },
+    {
+      "path": "tests/disk_init_exec_vectors_reference.py",
+      "bytes": 11484,
+      "sha256": "3dff5914fd742c7d6868a3f2b05f6b0e94b0ce99059c6a8366b3c63984ae3db1",
+      "git_blob": "e6dece6095a4fb0fef2a6f1e12fcbd0c169c4a90"
+    },
+    {
+      "path": "tests/test_disk_init_exec_vectors.py",
+      "bytes": 23472,
+      "sha256": "379dd99d11cdc977acbe06eebdc8274899766b171264c6aa9039710f58240655",
+      "git_blob": "9bcd17c01942597a97a35043645200ceb24553a6"
+    },
+    {
+      "path": "tests/fixtures/disk_init_exec_vectors_copy_double.c",
+      "bytes": 3192,
+      "sha256": "8dee7248ca8b0580fda4ac556883d709b33b44d0122de3793d246964be9ebd87",
+      "git_blob": "5c32044b820a48a3c913deeea21080103d983b18"
+    },
+    {
+      "path": "docs/native-disk-init-exec-vectors.md",
+      "bytes": 13477,
+      "sha256": "fad357285effdda9c733b4dc05db9f0d346492661215d2e2738f1d32b8e9ffb6",
+      "git_blob": "77ed036abb5f2795b60177dc4f93f44416e219ad"
+    }
+  ],
+  "identity_check": {
+    "all_eight_local_sha256_values_match_manifest": true,
+    "git_blob_ids_taken_from_verified_delivery_manifest": true,
+    "independent_remote_blob_retrieval_by_reviewer": false
+  },
+  "closed_findings": [
+    {
+      "id": "EV-REVIEW-01",
+      "state": "CLOSED",
+      "title": "Failure reports could retain zero native calls after an entry had returned",
+      "original_host_sha256": "bc7341496db26a2dd760e21de62d309b841de6b66aa4b4ca09b533159319b0f2",
+      "problem": "The previous harness incremented its count after semantic assertions and copied counts into the report only after a complete campaign, so post-return assertion failures could leave native_entry_calls at zero.",
+      "resolution": "invoke_observed persists an attempt before entry, increments the returned-call count immediately after entry returns, and saves it before any post-call snapshot. run.save and finally preserve accumulated counts and validated-case count.",
+      "source": "tests/test_disk_init_exec_vectors.py",
+      "reviewed_lines": [
+        "65-85",
+        "217-220",
+        "305-310"
+      ],
+      "count_semantics": {
+        "native_entry_attempts": "Persisted pre-call intents",
+        "native_entry_calls": "Entries that returned to Python, including entries whose subsequent checks fail"
+      }
+    },
+    {
+      "id": "EV-REVIEW-02",
+      "state": "CLOSED",
+      "title": "Guard and plan assertions could precede complete post-call evidence retention",
+      "problem": "The previous Guarded.read asserted guards before retaining post-call roots, and plan comparison could fail before the observation record was written.",
+      "resolution": "Snapshot and validation are separated. All three roots, every registered user page, guards, raw trace and available 192-byte plans are captured and retained before guard, plan or semantic checks. Independent per-call JSON, compressed observations and last-observation identity are saved first. Trace observer exceptions are recorded as incomplete capture.",
+      "source": "tests/test_disk_init_exec_vectors.py",
+      "reviewed_lines": [
+        "30-63",
+        "86-125",
+        "265-280"
+      ]
+    },
+    {
+      "id": "EV-REVIEW-03",
+      "state": "CLOSED",
+      "title": "Optimized Python could skip author assertions while still reporting verified",
+      "problem": "The former author used assert for helper identity and generated-source equality without rejecting optimized Python.",
+      "resolution": "A normal control-flow check rejects sys.flags.optimize or disabled __debug__ before compose or main, covering verification and --write.",
+      "source": "tools/author_disk_init_exec_vectors.py",
+      "reviewed_lines": [
+        "3-11"
+      ],
+      "HIA_ABI_and_reference_unchanged": true
+    }
+  ],
+  "static_findings": {
+    "new_open_implementation_findings": [],
+    "request_admission": "Full lengths 96, 65600 and 20864 are checked before payload access; admitted request fields are checked as full u64.",
+    "capture": "Eight-byte vector reads require complete planner prefix before terminal transfer. Strings are copied one byte at a time through their first NUL. Logical count, capture storage and address additions are bounded; negative provider diagnostics retain complete u64.",
+    "private_layout": "Output page and receipt occupy [0,4160). Initialization begins at 4160. Captures, offsets, private stack, plan, request, 4096-byte terminal stage and private counts are disjoint and end at 20864.",
+    "failure_preservation": "Output publication begins only after successful capture, geometry checks and complete private-page construction. Normally returned failures preserve the complete 4160-byte output prefix. Retained ready magic does not authorize consumption after a failed invocation.",
+    "geometry": "The implementation verifies vector_bytes<=string_start before subtraction, aligns the difference down to 16 bytes and requires rsp_offset>=128 before output publication.",
+    "pointer_layout": "argc, argv pointers, argv NULL, envp pointers, envp NULL and six auxiliary pairs match vector_bytes=8*(argc+envc+15); their placement does not overlap captured strings.",
+    "builder": "Static review found no new defect in strict original-provider validation, complete four-object text and export binding, three external rel32 relocations, or final userview and ordinary ABI section binding.",
+    "host_boundary": "The host link selects real caller, planner and ownership objects plus an explicit C copy double. The production privileged transfer object is excluded from host loading."
+  },
+  "headroom_boundaries": [
+    {
+      "case": "427 empty arguments",
+      "captured_bytes": 427,
+      "vector_bytes": 3536,
+      "rsp_offset": 128,
+      "status": 0
+    },
+    {
+      "case": "428 empty arguments",
+      "captured_bytes": 428,
+      "vector_bytes": 3544,
+      "rsp_offset": 112,
+      "status": -7
+    },
+    {
+      "case": "One argument with 3839 payload bytes",
+      "captured_bytes": 3840,
+      "vector_bytes": 128,
+      "rsp_offset": 128,
+      "status": 0
+    },
+    {
+      "case": "One argument with 3840 payload bytes",
+      "captured_bytes": 3841,
+      "vector_bytes": 128,
+      "rsp_offset": 112,
+      "status": -7
+    }
+  ],
+  "existing_evidence_reviewed": {
+    "nonnative_execution_source": {
+      "path": "review/check_host_evidence_03.py",
+      "sha256": "94082cebec55ed28e194ff678e0baa81124d1692940053012e370f9dd4925b7b"
+    },
+    "nonnative_receipt": {
+      "path": "review/evidence-faults-03/report.json",
+      "sha256": "1907be7fd78d1b7c7a6234974b715745fb9104619d6e5c1970d0a2364c95524f",
+      "status": "PASS"
+    },
+    "nonnative_case_count": 7,
+    "python_callback_attempts": 8,
+    "python_callback_returns": 7,
+    "cases": "Positive, root-guard damage, user-page guard damage, plan mismatch, trace observer exception, entry did not return, and second-call plan failure.",
+    "native_entry_calls": 0,
+    "HIA_compiler_invocations": 0,
+    "guest_executions": 0,
+    "reviewer_reran_evidence": false,
+    "prepared_02": {
+      "cases": 138,
+      "report_sha256": "98ee45d485800364fc4b8d19ea7730aa6c4feab6af7786ec02219f119714ca47",
+      "binary_sha256": "c8ea004c754275f0a5e2ee28236234d6551f3291bda430683f5d994badd3d57c",
+      "original_host_sha256": "bc7341496db26a2dd760e21de62d309b841de6b66aa4b4ca09b533159319b0f2",
+      "original_report_and_binary_unchanged": true,
+      "reuse_explicitly_binds_original_host_and_unchanged_preparation_functions": true,
+      "rerun_or_new_host_generation_claimed": false
+    }
+  },
+  "reviewer_actions": {
+    "source_writes": 0,
+    "HIA_compiler_invocations": 0,
+    "component_native_entry_calls": 0,
+    "guest_executions": 0,
+    "author_or_oracle_invocations": 0,
+    "remote_processes_started": 0
+  },
+  "pending_qualification": [
+    "Fresh released-compiler acceptance and byte-identical compilation.",
+    "Actual complete four-object native text/import/ABI binding and machine CFG stack measurement.",
+    "Actual normal-host 138-case campaign with the real caller, planner and ownership plus explicit copy double.",
+    "Future syscall-stack proof, physical root and generation binding, controlled-guest transfer and full exec transaction integration."
+  ],
+  "runtime_qualified": false,
+  "full_linux_acceptance": "HOLD",
+  "ref_updates_performed_by_review": false
+}

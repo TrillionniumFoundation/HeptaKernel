@@ -1,0 +1,117 @@
+{
+  "schema": "heptakernel.callback-observe-transport-source-review.v1",
+  "status": "STATIC_REVIEW_PASS_NATIVE_PENDING",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "review_agent": "/root/exec_vectors_review",
+  "baseline": {
+    "git_blob": "73aca95064523d3a87e1cdf22e98c3a3df20bcb3",
+    "sha256": "864f1120108af228f256176b277b4a8359d26452459f7754f84ec1c6b55ea940",
+    "fetched_original_blob_and_local_git_hash_object_agree": true
+  },
+  "subject": {
+    "repository_path": "tests/test_disk_init_callback_observe_transport.py",
+    "local_path": "/tmp/heptakernel-284970/gate-repair01/tests/test_disk_init_callback_observe_transport.py",
+    "bytes": 10464,
+    "sha256": "531f95641a44762500f73293a6e804043f90dfb241ff42a9aacc05bccd3dc767",
+    "computed_git_blob": "8886696ad338b03437364652fcf7365e78aad0ae"
+  },
+  "production_sources": [
+    {
+      "path": "arch/x86_64/disk_init_boot.S",
+      "local_path": "/workspace/scratch/284970d60e09/root99-current/arch/x86_64/disk_init_boot.S",
+      "bytes": 27469,
+      "sha256": "c3a90005f3f4c2743d4a9fdba78824c38ba5a7d279903e7213cf6bff004416ca",
+      "reviewed_lines": "451-477"
+    },
+    {
+      "path": "tools/build_disk_init_runtime.py",
+      "local_path": "/workspace/scratch/284970d60e09/root99-current/tools/build_disk_init_runtime.py",
+      "bytes": 192023,
+      "sha256": "c224b5afa647f27de39cf5018529e6e27604cbfda8601bc8a99bc313b36728c1",
+      "reviewed_lines": "1236-1262"
+    }
+  ],
+  "exact_diff_scope": [
+    "Describe the fixture endpoint as the privileged TLS entry.",
+    "Change the copied production prefix endpoint from bridge_arguments_site to tls_active_gs_call_site.",
+    "Add assertions that the copied prefix contains exactly one indented call and no native_disk_init_tls_ call.",
+    "Append tls_active_gs_call_site as the fixture boundary label immediately before callback_transport_restore.",
+    "Add explicit report fields naming the endpoint and that the fixture stops before privileged TLS."
+  ],
+  "open_findings": [],
+  "checks": {
+    "production_boundary": {
+      "result": "PASS",
+      "evidence": "Production callback_observe_guard_return is followed only by a comment before tls_active_gs_call_site. The first TLS call is after that label and is excluded by the substring endpoint.",
+      "guard_and_boundary_same_address": true,
+      "copied_prefix_verbatim": true,
+      "ordinary_hia_calls_in_prefix": 1,
+      "privileged_tls_calls_in_prefix": 0,
+      "privileged_fake_function_added": false,
+      "boundary_label_is_restore_alias_not_tls_function_stub": true
+    },
+    "fixture_symbols": {
+      "result": "PASS",
+      "evidence": "The copied prefix retains syscall_callback, observation argument/call/return/guard labels. .set boot_flow_end,syscall_callback remains. The appended tls_active_gs_call_site supplies the endpoint equality required by callback_observe_binding without defining native_disk_init_tls_active_gs."
+    },
+    "stack_restoration": {
+      "result": "PASS",
+      "callback_prologue": "push rbx, rbp, r12, r13, r14, r15; sub rsp,8",
+      "callback_restore": "add rsp,8; pop r15, r14, r13, r12, rbp, rbx; ret",
+      "saved_register_bytes": 48,
+      "callback_local_bytes": 8,
+      "expected_rsp_formula": "Wrapper RSP immediately before call syscall_callback minus 64 equals callback RSP after call return-address push, six register pushes and sub rsp,8.",
+      "wrapper_stack_adjustment_bytes": 8,
+      "wrapper_adjustment_restored": true,
+      "rax_status_preserved_by_restore": true,
+      "failure_path_sets_transport_fatal_then_uses_same_restore": true
+    },
+    "rel32_guard": {
+      "result": "PASS_STATIC",
+      "restore_tail_bytes": 15,
+      "nop_fill_bytes": 256,
+      "expected_jne_displacement": 271,
+      "displacement_exceeds_signed_rel8": true,
+      "retained_binding_expected_prefix_hex": "48 85 c0 0f 85",
+      "evidence": "The unchanged .fill 256 after the restore tail keeps fatal_status beyond the short conditional-branch range. The unchanged callback_observe_binding requires the exact nine-byte testq/jne rel32 guard, its calculated target and the endpoint equality.",
+      "actual_assembly_or_disassembly_executed": false
+    },
+    "original_bindings": {
+      "result": "PRESERVED",
+      "callback_observe_binding_call_unchanged": true,
+      "original_native_verify_calls_unchanged": true,
+      "original_complete_native_text_binding_unchanged": true,
+      "loaded_original_text_equality_before_and_after_unchanged": true,
+      "sealed_link_inputs_unchanged": true,
+      "source_identity_rereads_unchanged": true,
+      "machine_prefix_expected_bytes": 15,
+      "argument_setup_expected_bytes": 30,
+      "ordinary_call_expected_bytes": 5,
+      "success_guard_expected_bytes": 9
+    },
+    "ordinary_campaign": {
+      "result": "PRESERVED_IN_SOURCE",
+      "frame_values": 12,
+      "initial_count_values": 4,
+      "repeats": 2,
+      "expected_native_entries": 96,
+      "assert_native_entries_equals_96_unchanged": true,
+      "payload_and_guard_comparisons_unchanged": true,
+      "full_width_frame_and_wrapped_count_expectations_unchanged": true,
+      "real_campaign_executed_by_reviewer": false
+    }
+  },
+  "reviewer_actions": {
+    "subject_source_writes": 0,
+    "fixture_generation_or_compilation": 0,
+    "HIA_compiler_invocations": 0,
+    "component_native_entry_calls": 0,
+    "guest_executions": 0,
+    "remote_processes_started": 0
+  },
+  "conclusion": "Accept the source-level fixture boundary repair. No new implementation defect was found in the changed prefix boundary, symbols, stack restoration, rel32 guard requirement, existing bindings or 96-call expectations.",
+  "runtime_qualified": false,
+  "full_linux_acceptance": "HOLD",
+  "remaining_qualification": "Actual fixture assembly/link, unchanged machine binding checks and the 96-call ordinary host campaign remain execution evidence to be produced separately.",
+  "ref_updates_performed_by_reviewer": false
+}
