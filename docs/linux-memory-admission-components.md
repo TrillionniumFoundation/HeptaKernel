@@ -393,5 +393,5 @@ The [independently reviewed reader](linux-percpu-counter-add-batch-saved-data-re
 
 ## Captured per-CPU sum
 
-The [new HIA captured sum](linux-percpu-counter-sum.md) now folds the global64-bit count and a length-derived list of signed-low32 local values, then applies the SMP-positive clamp only to the final total. Both UP roles reuse the existing identity export. Root independent review covers all14 fixed references, the exact original2403-byte helper suffix and the bounded-offset/all-input-before-output argument. The new source has two exports,5functions and22blocks; its original-model and original-compiler results remain pending.
+The [new HIA captured sum](linux-percpu-counter-sum.md) now folds the global64-bit count and a length-derived list of signed-low32 local values, then applies the SMP-positive clamp only to the final total. Both UP roles reuse the existing identity export. Root independent review covers all14 fixed references, the exact original2403-byte helper suffix and the bounded-offset/all-input-before-output argument. The new source has two exports,5functions and22blocks; its [single original-model CI](linux-percpu-counter-sum-source-model-ci.md) is now activated after independent and root review of30 exact inputs and66 archive paths. Actual model and compiler results remain pending.
 
