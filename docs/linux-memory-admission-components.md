@@ -232,7 +232,13 @@ sources. Under the explicit x86-64 LP64 downward-stack profile, their masks are
 bits are ignored. Independent source review binds the original Linux helper
 bodies and profile constants. A later Python 3.12 author write/check produced
 the exact eight frozen generated files. Neither the source review nor author
-execution claims HIA object compilation or live VMA provenance.
+execution claims HIA object compilation or live VMA provenance. The subsequent
+four-call original compiler batch has [separate retained evidence](linux-vm-mapping-class-evidence-recovery.md).
+Its full compact stdout survived the executor reset. Applying the original
+receipt format recovered the exact earlier 117,340-byte report, including its
+original SHA256 and Git identity. The two original object files remain
+unavailable; no new compilation was substituted for those missing bytes.
+Their HIALNK01 zero-effect scalar profile remains outside the views graph.
 
 The two [VM accounting snapshots](linux-vm-stat-account-snapshots.md) now
 supply the pinned `vm_stat_account` numeric transition for explicit disabled
@@ -253,6 +259,17 @@ function/block/branch observations, and the previous-output/next-input equality
 for six eight-step sequences. It ran no new model cases. These source snapshots
 do not authenticate live counters, choose the running configuration, implement
 READ_ONCE/WRITE_ONCE, or publish a real VMA transaction.
+
+The [original compiler qualification](linux-vm-stat-account-original-compile.md)
+now contains both 7,096-byte HIALVW01 objects. Each unchanged source was compiled
+twice with the original 58c29 views compiler; both complete output pairs matched.
+An independent file-only review covered 197 paths, all 101 artifacts, the
+47 source files, 43 toolchain files, complete ELF bytes and all four raw
+stdout/stderr pairs. The parent immediately retained all 102 output files,
+including the raw report, in a persistent directory. The complete 207-file
+archive has 95 deduplicated regular members and three base64 parts. The
+original borrow/effects contract remains unchanged. No object entry, linker,
+source-model replay, provider, library or guest was executed by this batch.
 
 ## Semantics to preserve
 

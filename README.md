@@ -72,8 +72,11 @@ The [data and executable mapping classifiers](docs/linux-vm-mapping-class.md)
 are now separate HIA scalar sources with an independent source review. They
 preserve the pinned x86-64 downward-stack bit tests, including ignored flag bits.
 The [frozen author's actual write/check](docs/linux-vm-mapping-class-author-check.md)
-produced all eight generated files with exact byte equality. This author-script result is distinct from HIA compilation and
-runtime qualification.
+produced all eight generated files with exact byte equality. A later original
+compiler batch completed four calls. Its [retained and recovered evidence](docs/linux-vm-mapping-class-evidence-recovery.md)
+preserves the complete original stdout and the exact 117,340-byte report;
+the two original classifier object files remain unavailable after the temporary
+directory reset. Their scalar HIALNK01 profile remains separate from the views graph.
 
 The two [VM accounting snapshots](docs/linux-vm-stat-account-snapshots.md)
 now preserve the pinned `vm_stat_account` numeric update for explicit disabled
@@ -84,11 +87,17 @@ author reproduced all eight source products. One [original source-model campaign
 completed 2,866 calls and eight pre-entry alias refusals; a separate
 [saved-data review](docs/linux-vm-stat-account-saved-model-review.md) rebuilt
 all numeric outputs, complete allocation comparisons and ordered access digests.
-Live MM provenance, volatile/atomic publication and native integration remain open.
+The [fixed original compiler batch](docs/linux-vm-stat-account-original-compile.md)
+then produced two 7,096-byte objects, each reproduced by two complete compiler
+outputs. Independent byte review covered 197 paths, both complete ELF layouts,
+47 source inputs, 43 toolchain files and all 101 original artifacts. The full
+original outputs and raw reports are archived. Live MM provenance,
+volatile/atomic publication and native integration remain open.
 
 | HIA component | Retained result | Scope |
 | --- | --- | --- |
 | [Mlock and expansion component stacks](docs/disk-init-brk-mlock-component-stack.md) | Required capacities 32,896 / 82,432 / 12,208 bytes for admission, composed syscall and expansion | Three closures in the exact 96-object image; original Analyzer and unchanged policy; actual outer caller remains unbound |
+| [VM accounting original objects](docs/linux-vm-stat-account-original-compile.md) | Four original compiler calls; two 7,096-byte objects with 5,970-byte text and 352-byte HIALVW01 metadata | Full independent object/input/output byte review; no object entry or runtime integration |
 | [VM accounting source model](docs/linux-vm-stat-account-source-model.md) | 2,560 successes, 306 shape refusals and eight pre-entry alias refusals | Both fixed profiles; 513,357 ordinary allocation bytes checked; all saved numeric outputs and access digests independently reviewed |
 | [Brk admission source model](docs/disk-init-brk-data-admission-source-model.md) | 739 completed calls: 330 admissions, 246 minimum/data refusals and 163 metadata/binding refusals | Complete ordinary-buffer cases; zero stores and zero composed/provider entries |
 | [Brk original objects](docs/disk-init-brk-data-original-objects.md) | Two original compiler outputs each for readonly admission and composed VM; 18,360-byte and 166,520-byte objects | Complete original objects, metadata and independent byte review |
