@@ -1,0 +1,16 @@
+hia-asm.v1 hepta.hia.program.link-scalar.v1 selfhost_elf
+exports(native_linux_is_exec_mapping)
+fn native_linux_is_exec_mapping(flags:u64) -> (u64) effects() entry(begin)
+block begin(flags:u64)
+  classification_mask:u64 = const() {"value":262}
+  expected_bits:u64 = const() {"value":4}
+  relevant_bits:u64 = bit.and(flags,classification_mask)
+  matches:bool = compare.eq(relevant_bits,expected_bits)
+  branch matches matched() other()
+block matched()
+  one:u64 = const() {"value":1}
+  ret(one)
+block other()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end

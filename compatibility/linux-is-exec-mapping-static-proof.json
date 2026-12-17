@@ -1,0 +1,186 @@
+{
+  "abi": "compatibility/linux-is-exec-mapping-abi.json",
+  "abi_sha256": "5eb3192a1142353b1abff3a36f191cb0b32773487dd45e67f3eb736102a504bf",
+  "cases": [
+    {
+      "condition": "P == EXPECTED",
+      "linux_numeric_result": 1,
+      "source_path": [
+        "begin",
+        "matched"
+      ],
+      "source_path_instructions": 7,
+      "source_result": 1
+    },
+    {
+      "condition": "P != EXPECTED",
+      "linux_numeric_result": 0,
+      "source_path": [
+        "begin",
+        "other"
+      ],
+      "source_path_instructions": 7,
+      "source_result": 0
+    }
+  ],
+  "compiler_semantics_basis": {
+    "bitwise_and_lines": [
+      678,
+      681
+    ],
+    "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+    "compiler_correctness_proved": false,
+    "original_sources_executed": false,
+    "repository": "TrillionniumFoundation/Hepta",
+    "source": "tools/generate_hia_selfhost.py",
+    "source_git_blob_sha": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+    "source_sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+    "typed_compare_lines": [
+      621,
+      653
+    ],
+    "wrapper_git_blob_sha": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+    "wrapper_source": "tools/hia_selfhost_exports.py"
+  },
+  "definitions": {
+    "EXPECTED": "4",
+    "MASK": "262",
+    "P": "flags & MASK"
+  },
+  "limitations": [
+    "Python author --check and Python AST parsing have not run in the offline authoring session.",
+    "No source interpreter, original compiler, linker, object, library mapping, native entry, guest or runtime path was executed.",
+    "No native instruction, stack, full-call-chain or compiler-correctness proof is supplied.",
+    "No authentication, ownership, lifetime, locking or snapshot coherence of current task/MM/VMA flags is supplied.",
+    "No live total_vm/data_vm/exec_vm/stack_vm producer or VMA-event accounting is implemented.",
+    "The exec/stack/data priority in vm_stat_account remains a separate transition; this component is not the final accounting category.",
+    "The existing may_expand_vm record and all active brk/mmap paths remain unchanged."
+  ],
+  "linux_basis": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "expression": "(flags & (VM_EXEC | VM_WRITE | VM_STACK)) == VM_EXEC",
+    "git_blob_sha": "36973abaa015a8747001e7b55930f444019c4d3b",
+    "lines": [
+      599,
+      602
+    ],
+    "path": "mm/vma.h",
+    "repository": "gregkh/linux"
+  },
+  "method": "Direct substitution into the exact fixed HIA source and exhaustive mathematical projection onto three relevant flag bits. This is conditional source reasoning, not HIA execution, machine-code proof, or a native compiler qualification.",
+  "native_compilations": 0,
+  "native_libraries_loaded": 0,
+  "premises": [
+    "HIA u64 values denote 64-bit bit vectors; bit.and performs bitwise AND.",
+    "HIA compare.eq on two u64 operands produces their boolean equality.",
+    "HIA branch selects exactly one named zero-argument successor, const denotes its typed literal, and ret returns that literal.",
+    "The pinned Linux vm_flags_t is unsigned long; the chosen ABI is x86_64 LP64, not x32/ILP32.",
+    "CONFIG_STACK_GROWSUP is disabled in this explicit profile, so VM_STACK equals VM_GROWSDOWN, bit 8.",
+    "This source-level claim does not establish that a caller's flags came from a live, stable or authorized VMA."
+  ],
+  "projection_table": [
+    {
+      "numeric_result": 0,
+      "projection_u64_decimal": "0",
+      "source_branch": "other"
+    },
+    {
+      "numeric_result": 0,
+      "projection_u64_decimal": "2",
+      "source_branch": "other"
+    },
+    {
+      "numeric_result": 1,
+      "projection_u64_decimal": "4",
+      "source_branch": "matched"
+    },
+    {
+      "numeric_result": 0,
+      "projection_u64_decimal": "6",
+      "source_branch": "other"
+    },
+    {
+      "numeric_result": 0,
+      "projection_u64_decimal": "256",
+      "source_branch": "other"
+    },
+    {
+      "numeric_result": 0,
+      "projection_u64_decimal": "258",
+      "source_branch": "other"
+    },
+    {
+      "numeric_result": 0,
+      "projection_u64_decimal": "260",
+      "source_branch": "other"
+    },
+    {
+      "numeric_result": 0,
+      "projection_u64_decimal": "262",
+      "source_branch": "other"
+    }
+  ],
+  "quantification": {
+    "false_words": "16140901064495857664",
+    "ignored_bits": 61,
+    "input_words": "18446744073709551616",
+    "relevant_projections": 8,
+    "true_words": "2305843009213693952"
+  },
+  "reasoning": [
+    "The mask contains exactly three bits. Every flags word has one and only one projection listed in the eight-row table.",
+    "All 61 other bits disappear under bit.and; their values are unrestricted and are not validated.",
+    "The expected pattern is one of the eight projections. Equality selects matched only for that pattern and other for the remaining seven.",
+    "The matched block returns the u64 constant 1; the other block returns the u64 constant 0. Both paths terminate after seven source instructions.",
+    "The Linux expression uses the same typed flags, the same OR-composed mask and the same expected flag. Its C boolean value is exactly the HIA numeric result.",
+    "The native C bool register ABI is not inferred from the numeric relation; the proposed HIA entry returns a full u64.",
+    "Neither predicate examines VM_SHADOW_STACK. Their values therefore do not depend on enabling that separate flag, although vm_stat_account's stack branch does."
+  ],
+  "runtime_activation": false,
+  "schema": "heptakernel.linux-is-exec-mapping-static-proof.v1",
+  "scope": "For every u64 input, the source returns the numeric boolean of the pinned Linux predicate under the explicit x86_64 LP64 downward-stack profile.",
+  "source": "src/linux_is_exec_mapping.hepta",
+  "source_interpreter_calls": 0,
+  "source_sha256": "84a6244487c4e2f8be5f535cae4102093779e8fa568128abbd462607c08e401f",
+  "source_structure": {
+    "blocks": 3,
+    "borrowed_views": 0,
+    "calls": 0,
+    "effects": [],
+    "functions": 1,
+    "imports": 0,
+    "loops": 0,
+    "maximum_source_path_instructions": 7,
+    "memory_operations": 0,
+    "terminators": 3,
+    "total_instructions": 9,
+    "value_instructions": 6
+  },
+  "source_substitutions": [
+    {
+      "formula": "MASK",
+      "source_value": "classification_mask"
+    },
+    {
+      "formula": "EXPECTED",
+      "source_value": "expected_bits"
+    },
+    {
+      "formula": "P = flags & MASK",
+      "source_value": "relevant_bits"
+    },
+    {
+      "formula": "P == EXPECTED",
+      "source_value": "matches"
+    },
+    {
+      "formula": "u64(1)",
+      "source_value": "one"
+    },
+    {
+      "formula": "u64(0)",
+      "source_value": "zero"
+    }
+  ],
+  "subject_entries_executed": 0
+}

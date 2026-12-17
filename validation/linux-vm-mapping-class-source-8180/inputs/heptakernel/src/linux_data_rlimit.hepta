@@ -1,0 +1,20 @@
+hia-asm.v1 hepta.hia.program.link-scalar.v1 selfhost_elf
+exports(native_linux_check_data_rlimit)
+fn native_linux_check_data_rlimit(rlim:u64,new_brk:u64,start_brk:u64,end_data:u64,start_data:u64) -> (u64) effects() entry(begin)
+block begin(rlim:u64,new_brk:u64,start_brk:u64,end_data:u64,start_data:u64)
+  infinity:u64 = const() {"value":18446744073709551615}
+  finite:bool = compare.lt(rlim,infinity)
+  branch finite limited(rlim,new_brk,start_brk,end_data,start_data) accept()
+block limited(limited_rlim:u64,limited_new:u64,limited_start:u64,limited_end_data:u64,limited_start_data:u64)
+  heap_bytes:u64 = int.sub.wrap(limited_new,limited_start)
+  data_bytes:u64 = int.sub.wrap(limited_end_data,limited_start_data)
+  total_bytes:u64 = int.add.wrap(heap_bytes,data_bytes)
+  exceeded:bool = compare.gt(total_bytes,limited_rlim)
+  branch exceeded refuse() accept()
+block refuse()
+  no_space:u64 = const() {"value":18446744073709551588}
+  ret(no_space)
+block accept()
+  success:u64 = const() {"value":0}
+  ret(success)
+end

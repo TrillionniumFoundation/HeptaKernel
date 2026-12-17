@@ -1,0 +1,31 @@
+hia-asm.v1 hepta.hia.program.link-scalar.v1 selfhost_elf
+exports(native_linux_mlock_future_ok)
+fn native_linux_mlock_future_ok(is_vma_locked:u64,cap_ipc_lock:u64,bytes:u64,locked_vm_pages:u64,memlock_soft_bytes:u64) -> (u64) effects(trap) entry(begin)
+block begin(is_vma_locked:u64,cap_ipc_lock:u64,bytes:u64,locked_vm_pages:u64,memlock_soft_bytes:u64)
+  encoding_one:u64 = const() {"value":1}
+  locked_is_boolean:bool = compare.le(is_vma_locked,encoding_one)
+  cap_is_boolean:bool = compare.le(cap_ipc_lock,encoding_one)
+  encoding_valid:bool = bool.and(locked_is_boolean,cap_is_boolean)
+  branch encoding_valid locked_state(is_vma_locked,cap_ipc_lock,bytes,locked_vm_pages,memlock_soft_bytes) denied()
+block locked_state(checked_locked:u64,checked_cap:u64,checked_bytes:u64,checked_pages:u64,checked_limit:u64)
+  locked_zero:u64 = const() {"value":0}
+  is_unlocked:bool = compare.eq(checked_locked,locked_zero)
+  branch is_unlocked allowed() capability(checked_cap,checked_bytes,checked_pages,checked_limit)
+block capability(locked_cap:u64,locked_bytes:u64,locked_pages:u64,locked_limit:u64)
+  cap_one:u64 = const() {"value":1}
+  cap_permitted:bool = compare.eq(locked_cap,cap_one)
+  branch cap_permitted allowed() budget(locked_bytes,locked_pages,locked_limit)
+block budget(budget_bytes:u64,budget_locked_pages:u64,budget_limit_bytes:u64)
+  page_shift:u64 = const() {"value":12}
+  requested_pages:u64 = int.shr.checked(budget_bytes,page_shift)
+  total_locked_pages:u64 = int.add.wrap(requested_pages,budget_locked_pages)
+  limit_pages:u64 = int.shr.checked(budget_limit_bytes,page_shift)
+  within_limit:bool = compare.le(total_locked_pages,limit_pages)
+  branch within_limit allowed() denied()
+block allowed()
+  allowed_result:u64 = const() {"value":1}
+  ret(allowed_result)
+block denied()
+  denied_result:u64 = const() {"value":0}
+  ret(denied_result)
+end

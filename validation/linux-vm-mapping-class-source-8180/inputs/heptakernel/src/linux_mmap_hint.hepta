@@ -1,0 +1,20 @@
+hia-asm.v1 hepta.hia.program.link-scalar.v1 selfhost_elf
+exports(native_linux_round_hint_to_min)
+fn native_linux_round_hint_to_min(hint:u64,mmap_min_addr:u64) -> (u64) effects() entry(begin)
+block begin(hint:u64,mmap_min_addr:u64)
+  page_mask:u64 = const() {"value":18446744073709547520}
+  floored_hint:u64 = bit.and(hint,page_mask)
+  zero:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(floored_hint,zero)
+  branch nonzero lower(floored_hint,mmap_min_addr,page_mask) keep(floored_hint)
+block lower(lower_hint:u64,lower_minimum:u64,lower_mask:u64)
+  below:bool = compare.lt(lower_hint,lower_minimum)
+  branch below raise_min(lower_minimum,lower_mask) keep(lower_hint)
+block raise_min(raise_minimum:u64,raise_mask:u64)
+  page_bias:u64 = const() {"value":4095}
+  raised:u64 = int.add.wrap(raise_minimum,page_bias)
+  rounded_minimum:u64 = bit.and(raised,raise_mask)
+  ret(rounded_minimum)
+block keep(kept_hint:u64)
+  ret(kept_hint)
+end
