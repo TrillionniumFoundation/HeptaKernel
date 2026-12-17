@@ -1,0 +1,127 @@
+{
+  "schema": "heptakernel.nonblock-pinned-history-independent-source-review.v1",
+  "status": "STATIC_REVIEW_WITH_ONE_CONFIRMED_REPORT_BINDING_GAP",
+  "reviewer": "/root/kernel_inventory_review/nonblock_guest",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "scope": {
+    "implementation_changed": false,
+    "refs_modified": false,
+    "reviewed": [
+      {
+        "path": "tests/linux_reference/nonblock_history_supervisor.c",
+        "git_blob_sha1": "bd25f7a1b0a6e24dc5f73cc01aa56df19d8bab4f",
+        "bytes": 4366
+      },
+      {
+        "path": "tests/linux_nonblock_pinned_history_reference.py",
+        "git_blob_sha1": "caf7347d438c53913101de0533b6832c2f77987d",
+        "bytes": 18726
+      }
+    ],
+    "dependencies": [
+      {
+        "path": "tests/linux_reference/nonblock_runtime_init.c",
+        "git_blob_sha1": "7c96fe549d3815682a88356c08352afe15380823",
+        "bytes": 4375
+      },
+      {
+        "path": "tests/linux_nonblock_runtime_reference.py",
+        "git_blob_sha1": "c36259431e9a9bee0b9d35ced176dfc67c297075",
+        "bytes": 12043
+      },
+      {
+        "path": "tests/linux_ofd_nonblock_reference.py",
+        "git_blob_sha1": "98cbc0dd6fbc1a024387eb91663eb82d385a0131",
+        "bytes": 22563
+      },
+      {
+        "path": "tests/linux_owned_fionread_reference.py",
+        "git_blob_sha1": "f3ef8ca9f3f9ef813455b59b8ba6795c2d0f2151",
+        "bytes": 18940
+      }
+    ],
+    "method": "Read full two candidate sources and relevant dependency functions; inspect exact source paths, wire formats and verification conditions. JavaScript string/line inspection only. Counterexamples below are source-proved, not executed.",
+    "reviewer_python_ast_executions": 0,
+    "reviewer_c_compilations": 0,
+    "reviewer_host_history_executions": 0,
+    "reviewer_linux_guest_executions": 0,
+    "reviewer_hia_guest_executions": 0,
+    "parent_reported_validation": "Root reported compile-only gcc/nm/readelf success for the supervisor; this reviewer did not repeat compilation or independently certify those outputs.",
+    "excluded": "Screened exec102, default syscall59 implementation and old archive work were not resumed or modified. The supervisor's ordinary Linux execve call is reviewed only as part of this separate authorized105 replay."
+  },
+  "finding": {
+    "id": "PINNED_HISTORY_SAVED_EXECUTION_ARGUMENTS_UNBOUND",
+    "disposition": "Must bind saved execution metadata before treating readback as a strict PC/Q35/kernel replay certificate.",
+    "affected_blob": "caf7347d438c53913101de0533b6832c2f77987d",
+    "actual_run_path": "run() 268-303 constructs and executes qemu-version, compile, nm, readelf and QEMU. Immediate return/content assertions are present. No deterministic run-path behavior failure was found in those statements.",
+    "deficient_readback_conditions": [
+      {
+        "lines": "139",
+        "condition": "report.board is checked only for membership in ('pc','q35')."
+      },
+      {
+        "lines": "187-193",
+        "condition": "Iterates any report.commands length, checks timed_out=False and actual stdout/stderr identities, then checks only the last returncode33 and completion marker."
+      },
+      {
+        "lines": "135-201",
+        "condition": "verify_saved never reads any command.argv; it does not require the five expected command records or their first four returncodes."
+      }
+    ],
+    "source_proved_counterexamples": [
+      "Given a valid saved pc PASS report and unchanged referenced files/logs/argv, replace only report.board with q35. Every existing verify_saved condition still has the same truth value except membership, which remains true.",
+      "Given a valid saved PASS report, replace report.commands with [report.commands[-1]]. All existing command-loop and last-command conditions still pass.",
+      "Given a valid saved PASS report, change only the final command.argv value after -kernel or -initrd or -machine. Existing verify_saved has no argv read, so the changed execution claim is not rejected."
+    ],
+    "counterexamples_executed": false,
+    "impact": "A saved report can mislabel pc as q35 or state a different executed kernel/initrd/tool command without readback rejection. This does not demonstrate that the actual run invoked a wrong kernel; it demonstrates missing binding between preserved execution metadata and the certificate.",
+    "minimal_repair": [
+      "Derive and compare all five complete expected argv lists from the verified source/tool/supervisor/kernel/initramfs/records identities and report.board.",
+      "Require exactly five commands with returncodes [0,0,0,0,33] and timed_out=False; reread qemu version, empty nm undefined output, no INTERP program headers and actual completion marker.",
+      "Bind command ordering and start/end times to the frozen inputs and final execution window.",
+      "Add independent saved-metadata rejection controls for board flip, removed commands and changed kernel/initrd/machine/tool arguments without changing the original ten raw-envelope controls."
+    ],
+    "owner_response": "Root acknowledged and is preparing the strict five-command argv/returncode/time/source/path repair plus metadata rejection controls. No repaired blob has yet been reviewed by this receipt."
+  },
+  "positive_source_findings": [
+    {
+      "area": "Unchanged original observer and input-only payload",
+      "evidence": "Python149,265,282-284 binds observer and inputs exactly to the already observed host history and embeds those same byte streams. C78-80 execs /observer; the original observer4375B source is unchanged. host verify_saved128 recomputes inputs via encode(rows,initial); encoded_row22-26 writes only nr/rdi/rsi/rdx/r10/r8/r9/action and encode29-35 adds the authored initial file payloads. No expected returns, final files or host observations are sent to the guest."
+    },
+    {
+      "area": "PID1/child/exit collection",
+      "evidence": "Supervisor61 rejects non-PID1, 68-81 creates actual input/output FDs, forks, chdirs /work, duplicates input/output and executes the original observer. Parent87 waits for that child with wait4, retries only EINTR and preserves the real 32-bit wait status in header96. Python36-37 requires identical child/waited IDs and exact normal-exit status rows[-1].rdi<<8; signal or wrong-exit statuses fail."
+    },
+    {
+      "area": "FD domain and file observation",
+      "evidence": "Supervisor gives child fd0=input, fd1=observation file, fd2=console and closes3..7. Original observer73 duplicates output to >=128 and74 closes0..7 before the history, matching the host history descriptor domain. Parent collect39-53 uses actual fstat size, bound, rewind, complete reads and exact EOF. Rewinding also handles the shared fork open-file offset. /work/alpha and /work/beta are actual post-exit files."
+    },
+    {
+      "area": "Envelope format",
+      "evidence": "C emits 8-byte magic, eight64-bit header fields, exact observation bytes, complete alpha/beta bytes and 8-byte footer. Python uses72-byte prefix and80-byte total overhead, validates bounds/exact length/footer and delegates the unchanged observation format to history.decode. newc(entries) dependency87-93 accepts exactly the supplied (name,mode,data,major,minor) tuple order."
+    },
+    {
+      "area": "Only semantic mmap return normalized",
+      "evidence": "compare_host65-77 exempts only row0 mmap address equality while requiring success and page alignment for both actual addresses. Every later raw syscall result is exact. Both addresses and index[0] remain in the report. uname/provenance is separately checked as Linux/x86_64/release7.3.4; host and pinned provenance strings are naturally not identical semantic output data."
+    },
+    {
+      "area": "Complete observations",
+      "evidence": "Each returned history syscall has a full4096-byte equality check, followed by terminal4096-byte equality, all eight final descriptor records, both complete final files and real child exit equality. Per-history exact-return comparison count is len(rows)-2 because mmap is normalized and exit has a real wait status instead of a fabricated return. Full-buffer count is len(rows)*4096 including terminal."
+    },
+    {
+      "area": "Source/tool/kernel identity",
+      "evidence": "verify_saved143-173 rereads identities for all named data/program/reference files, exact source set+snapshots, six tools, compiler identity relative to the host, qualified QEMU binary SHA, reconstructed initramfs and locked Linux source commit7595a62d45ee1a2297eafa5f2ef5d0a45142d84d. Delegated604 baseline verifier221-229 ties kernel/config hashes to both compatibility lock and build report. Missing saved argv binding is the separate confirmed gap above."
+    },
+    {
+      "area": "Honest qualification boundary",
+      "evidence": "New report remains runtime_qualified=False/full_linux_acceptance=HOLD; each successful new replay reports one pinned boot and zero new host/HIA executions. It does not relabel the separate604 baseline as the new same-history replay."
+    }
+  ],
+  "limitations": [
+    "No Python AST/import, native code, real Linux guest, HIA guest, mutation execution or timing test was performed by this reviewer.",
+    "The source review cannot certify the still-unexecuted supervisor, QEMU transport throughput/timeout, kernel configuration compatibility or actual equality of host/pinned histories.",
+    "Ten existing raw-envelope rejection controls are inspected but not executed by this reviewer.",
+    "The same-history equality remains unqualified until the real PC/Q35 histories complete and repaired saved readback succeeds.",
+    "Parent/root changes after the two listed blobs are outside this receipt."
+  ]
+}
