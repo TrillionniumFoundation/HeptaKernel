@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import json,pathlib,subprocess,sys,time,traceback\nraw=sys.stdin.buffer.read();request=json.loads(raw)\nroot=pathlib.Path(request['output']);root.mkdir()\n(root/'tmp').mkdir();(root/'source').mkdir()\n(root/'request.json').write_bytes(raw)\n(root/'driver.py').write_text(request['driver_source'])\nstarted=time.time()\nrecord={'argv':request['argv'],'source_commit':request['source_commit'],'original_runtime_write_access':False}\nwith (root/'stdout').open('xb') as stdout,(root/'stderr').open('xb') as stderr:\n    try:\n        result=subprocess.run(request['argv'],stdout=stdout,stderr=stderr,timeout=900,check=False)\n        record['exit_code']=result.returncode\n    except BaseException as error:\n        record.update(error=repr(error),traceback=traceback.format_exc(),exit_code=1)\nrecord['duration_seconds']=time.time()-started\n(root/'exit.json').write_text(json.dumps(record,indent=2,sort_keys=True)+'\\n')\nprint(json.dumps(record,sort_keys=True),flush=True)\nraise SystemExit(record['exit_code'])\n"
+    ],
+    "created_unix_ms": 1797545808578,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2861452c1-774e-32ea",
+    "idempotency_key": "heptakernel-284970-fionbio-component-native03",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2861452c1-774e-32ea",
+    "request_digest": "1ba1f0215a6de7e6219595593dd967dd9eb02ce98c6de1a614ab6896a070e68a",
+    "request_fingerprint": 1991136536316209200,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2861452c1-774e-32ea"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2861452c1-774e-32ea"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
