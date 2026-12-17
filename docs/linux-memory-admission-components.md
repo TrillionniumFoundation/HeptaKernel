@@ -10,6 +10,8 @@ component progress; they do not reclassify a complete Linux obligation.
 
 ## Implemented HIA components
 
+The [captured-sum original-model driver](linux-percpu-counter-sum-source-model.md) now has independent and root source review of all25 frozen inputs and the original17640 loader. The finite2028ordinary/six-alias plan and exact receipt formulas fit the existing model and raw-record limits; its actual model and compiler outputs remain pending.
+
 The [independent add_batch saved-data result](../validation/linux-percpu-counter-add-batch-saved-review-ci-50033147522/README.md) now qualifies all2764 ordinary records and six pre-entry alias records. Root custody checks all46 members, every39 original input and the complete2770-row checked transcript; no new HIA or compiler execution occurs in that review.
 
 The four-compiler observer now has [root-reviewed real prerequisites](../validation/disk-init-stack-decomposed-sharded-bound-compile-8180/root-source-review.json): the original six receipts,171 shard files, three unchanged union artifacts and two author receipts form176 evidence paths. The sole prerequisite-hash substitution preserves the complete original observer. The collector and actual compilation remain separate pending work.

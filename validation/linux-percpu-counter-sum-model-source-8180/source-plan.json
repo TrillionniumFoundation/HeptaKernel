@@ -1,0 +1,290 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-sum-campaign-source-plan.v1",
+  "status": "SOURCE_ONLY_NOT_AST_PARSED_OR_ENUMERATED",
+  "driver": {
+    "path": "tools/check_linux_percpu_counter_sum_source.py",
+    "bytes": 63921,
+    "sha256": "a810f93c6497195b1bea244055d0168448fb79cafe392617258fea3a32acc222",
+    "git_blob": "184b9bd32ad4343f103474485833dc3b8ec57ec9"
+  },
+  "subject": {
+    "path": "src/linux_percpu_counter_sum.hepta",
+    "bytes": 7509,
+    "sha256": "ed8f4eba9de31bfd4fd4b3dbfb06385bb86e420c2faa5bc2d22ffef37e8403be",
+    "git_blob": "e28872288d33fec8e39065e8949f563e14586c33"
+  },
+  "source_review": {
+    "path": "validation/linux-percpu-counter-sum-source-review-8180/independent-review.json",
+    "bytes": 14719,
+    "sha256": "f2ebc0f2a3775cd851ee426b973f089ba507bddd11815150a0bf8ac1f3668e5f",
+    "git_blob": "5dd03f5aad19a71bcde4ca589b5eb709c572935a"
+  },
+  "baseline": {
+    "path": "tools/check_linux_percpu_counter_read_source.py",
+    "bytes": 54095,
+    "sha256": "03021b72050d691bd4f7da84844527a1aeb13d8b67754c3df35e296e54267afe",
+    "git_blob": "07d3ba97b118ee5e5527a475d13b1b05acf84aaa"
+  },
+  "original_core": {
+    "path": "validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py",
+    "bytes": 44786,
+    "sha256": "df2cdf6458506121611255a6daba778ed9133f6cd042e26bc4b9ea1f42f4620b",
+    "git_blob": "17640f77dd5ccaeb1a67042ca2006145cf1b286d"
+  },
+  "source_counts": {
+    "functions": 5,
+    "blocks": 22,
+    "statements": 101,
+    "internal_call_sites": 6,
+    "imports": 0,
+    "exports": 2
+  },
+  "exports": [
+    "native_linux_percpu_counter_sum_smp_snapshot",
+    "native_linux_percpu_counter_sum_positive_smp_snapshot"
+  ],
+  "packed_input": "8 + 8*N bytes: one signed64 global encoding followed by N eight-byte carriers whose low32 bits are interpreted as signed32",
+  "output": "exactly8 bytes; u32 status0 succeeds, status1 refuses shape before payload accesses",
+  "primitive_scope": "No new HIA instruction, parser, evaluator, validator, native entry or bytecode is introduced.",
+  "numeric_oracle": {
+    "expression": "s = signed64(global_bits) + Python sum(signed32(carrier &0xffffffff)); final_bits = s mod2^64; sum writes final_bits; positive interprets final_bits as signed64 and writes max(final_signed,0) encoded as64 bits.",
+    "independence": "Uses whole Python integers and one final modulo. It does not call HIA helpers or emulate the HIA per-local unsigned add/branch sequence.",
+    "C_domain": "Record whether every unbounded signed64 prefix sum lies in[-2^63,2^63-1]. The finite HIA-model comparison includes overflow-domain values but claims only explicit modulo64 extension there.",
+    "C_signed_overflow_equivalence": "OPEN_OUTSIDE_REPRESENTABLE_INTERMEDIATES",
+    "ignored_high32": "All eight bytes of each carrier are read and guarded; only the low32 bits contribute numerically.",
+    "intermediate_sign": "Do not clamp any intermediate total; only the final positive-SMP return projection is clamped."
+  },
+  "finite_recipe": {
+    "derivation_method": "Static cardinality arithmetic on the frozen recipe text; no recipe function, model or original HIA source has been executed.",
+    "per_export": [
+      {
+        "phase": "empty-local-list",
+        "cases_per_export": 18,
+        "derivation": "18 captured global boundary/pattern values with N=0",
+        "admitted_shape": true
+      },
+      {
+        "phase": "one-local-signed-boundaries",
+        "cases_per_export": 120,
+        "derivation": "12 global values x 10 signed-low32 local boundary carriers",
+        "admitted_shape": true
+      },
+      {
+        "phase": "ignored-local-high32",
+        "cases_per_export": 128,
+        "derivation": "2 globals x 8 upper halves x 8 lower halves",
+        "admitted_shape": true
+      },
+      {
+        "phase": "global-walking-bits",
+        "cases_per_export": 128,
+        "derivation": "64 positions x walking one/complement; three local contributions sum to zero",
+        "admitted_shape": true
+      },
+      {
+        "phase": "local-carrier-walking-bits",
+        "cases_per_export": 128,
+        "derivation": "64 carrier positions x walking one/complement",
+        "admitted_shape": true
+      },
+      {
+        "phase": "ordered-cancellation-final-sign",
+        "cases_per_export": 64,
+        "derivation": "8 globals x 8 ordered local sequences, including negative intermediate then nonnegative final sums",
+        "admitted_shape": true
+      },
+      {
+        "phase": "list-length-and-wrap",
+        "cases_per_export": 136,
+        "derivation": "17 lengths x 4 local patterns x 2 signed global boundaries",
+        "admitted_shape": true
+      },
+      {
+        "phase": "mixed-full-width-lists",
+        "cases_per_export": 128,
+        "derivation": "128 deterministic original-LCG cases per export, using the same17-length schedule",
+        "admitted_shape": true
+      },
+      {
+        "phase": "complete-output",
+        "cases_per_export": 16,
+        "derivation": "4 globals x 4 original output fill octets",
+        "admitted_shape": true
+      },
+      {
+        "phase": "shape-input",
+        "cases_per_export": 34,
+        "derivation": "23 inadmissible lengths from0..25 plus11 larger unaligned lengths",
+        "admitted_shape": false
+      },
+      {
+        "phase": "shape-output",
+        "cases_per_export": 72,
+        "derivation": "4 admitted local counts x 18 output lengths other than8",
+        "admitted_shape": false
+      },
+      {
+        "phase": "paired-shape-cases",
+        "cases_per_export": 6,
+        "derivation": "6 explicit input/output pairs; at least one extent is wrong",
+        "admitted_shape": false
+      },
+      {
+        "phase": "shape-before-fold-or-clamp",
+        "cases_per_export": 36,
+        "derivation": "4 global patterns x 3 list lengths x 3 wrong output lengths",
+        "admitted_shape": false
+      }
+    ],
+    "success_shapes_per_export": 866,
+    "refusal_shapes_per_export": 148,
+    "ordinary_cases_per_export": 1014,
+    "planned_ordinary_cases": 2028,
+    "planned_preentry_alias_attempts": 6,
+    "planned_total_attempts": 2034,
+    "list_lengths": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      15,
+      16,
+      31,
+      32,
+      63,
+      64,
+      127,
+      128,
+      255,
+      256
+    ],
+    "largest_fixture_input_bytes": 2056,
+    "fixture_specific_input_byte_limit": 2056,
+    "HIA_component_local_count_limit": null,
+    "note": "The bound2056 belongs only to the finite test recipe. The original HIA admits every fully backed aligned lengthL>=8; its source and ABI are unchanged."
+  },
+  "original_receipt_relation": {
+    "method": "Manual fixed-source bookkeeping under the unchanged17640 tick/access definitions. No HIA parsing or candidate execution was used for this derivation.",
+    "variables": {
+      "N": "captured local word count",
+      "M": "number of captured locals whose low32 signed interpretation is negative",
+      "C": "1 only when positive-SMP clamps the final negative signed64 sum; otherwise0"
+    },
+    "failure": {
+      "function_entries": 1,
+      "block_entries": 2,
+      "operations": 13,
+      "steps": 18,
+      "maximum_call_depth": 1,
+      "byte_reads": 0,
+      "byte_writes": 0,
+      "private_calls": 0
+    },
+    "success": {
+      "reads": "8*(N+1)",
+      "writes": 8,
+      "maximum_call_depth": 3,
+      "read_word_calls": "N+1",
+      "write_word_calls": 1,
+      "aggregate_calls": 1,
+      "sum_function_entry_total": "N+4",
+      "sum_block_entry_total": "43+22*N+M",
+      "sum_operation_total": "213+109*N+2*M",
+      "sum_steps": "303+154*N+4*M",
+      "positive_extra_operations": "2+C",
+      "positive_extra_blocks": "1+C",
+      "positive_steps": "307+154*N+4*M+3*C",
+      "identity": "steps = function-entry total + 2*block-entry total + operation total"
+    },
+    "helper_counts": {
+      "read_word": {
+        "steps": 139,
+        "blocks": 19,
+        "operations": 100
+      },
+      "write_word": {
+        "steps": 131,
+        "blocks": 19,
+        "operations": 92
+      }
+    },
+    "maximum_steps_bound_for_this_finite_recipe": 40758,
+    "no_actual_step_count_observed": true,
+    "operation_branch_and_block_maps": "The candidate checks every complete original receipt dictionary, omits unvisited zero-count blocks/branches/operations, and requires the original exact access-event SHA256 and complete output positions."
+  },
+  "access_and_guards": {
+    "success": "Read all L original input bytes once in ascending order before all8 output stores; hash the original absolute guard-relative positions and values.",
+    "refusal": "No payload byte read or store, no private helper entry, complete output and both guards unchanged.",
+    "ordinary_allocations": "Separate fully allocated bytearrays with32-byte original patterned prefix/suffix; compare every before/after allocation byte.",
+    "preentry_aliases": "Two exports x same-start/one-byte-tail/one-byte-head overlaps of a24-byte admitted packet and8-byte output inside one256-byte allocation; require all original receipt counters/entries/accesses zero and complete storage unchanged.",
+    "original_borrow_contract_modified": false
+  },
+  "future_execution": {
+    "original_core_raw_compiled_and_executed_as_Python_module": true,
+    "original_subject_parser_calls": 1,
+    "public_exports_only": true,
+    "private_exports_directly_called": false,
+    "step_limit": 2000000,
+    "call_depth_limit": 32,
+    "max_source_bytes": 1048576,
+    "max_functions": 128,
+    "max_blocks": 1536,
+    "max_statements": 8192,
+    "ordinary_case_limit": 3000,
+    "raw_trace_bytes_limit": 67108864,
+    "saved_line_bytes_limit": 65536,
+    "progress_every_completed_ordinary_returns": 50,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "provider_entries": 0,
+    "library_loads": 0,
+    "subject_native_entries": 0,
+    "guest_entries": 0,
+    "activation": "Future root-reviewed invocation only. This plan does not start a process or create a CI workflow."
+  },
+  "future_output_contract": {
+    "fixed_dependency_count": 25,
+    "fixed_dependency_bytes": 589931,
+    "source_inputs_with_driver": 26,
+    "pre_report_artifacts": 30,
+    "regular_files_with_raw_report": 31,
+    "model_schema": "heptakernel.linux-percpu-counter-sum-source-model.v1",
+    "successful_status": "SOURCE_MODEL_NUMERIC_PASS",
+    "original_input_snapshots": 26,
+    "files_outside_inputs": [
+      "case-inventory.json",
+      "cases.jsonl.gz",
+      "attempt-ledger.jsonl",
+      "trace-record-index.json",
+      "report.json"
+    ],
+    "full_rows": "Complete input/output allocations, guards, independent expected output/word order/C domain, and untouched original Machine receipts.",
+    "failure": "Preserve in-flight full allocations and original receipt where available; remove any unverified PASS before protected secondary inventory/failure writes.",
+    "actual_case_count": null,
+    "actual_report": null,
+    "actual_trace": null
+  },
+  "actual_preparation": {
+    "Python_AST_parses": 0,
+    "fixture_enumerations": 0,
+    "original_core_loads": 0,
+    "HIA_parser_calls": 0,
+    "model_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "subject_entries": 0,
+    "provider_entries": 0,
+    "library_loads": 0,
+    "guest_entries": 0,
+    "CI_runs": 0,
+    "ref_changes": 0
+  },
+  "runtime_activation": false,
+  "actual_CPU_mask_selection": false,
+  "actual_sum_capture_authority_authenticated": false,
+  "actual_vm_memory_committed_integration": false,
+  "full_linux_acceptance": "HOLD"
+}
