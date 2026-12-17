@@ -18,6 +18,39 @@ ownership and active-runtime requirements.
 
 ## Current runtime qualification and component scope
 
+### Shared-VM and initial-task component progress
+
+The inactive migration branch now contains a complete [93-object candidate graph](docs/disk-init-shared-frame-candidate-graph.md):
+84 unchanged original objects and nine exact v2 objects, with 102 unique exports,
+93 import records and 130 external CALL relocations. All imports and complete
+signatures are bound. One static link preserves every original code byte except
+the declared CALL operands. This candidate has not replaced the active runtime.
+
+| HIA component | Retained result | Scope |
+| --- | --- | --- |
+| [VM and usercopy frames](docs/disk-init-shared-frame-compilation.md) | Two original compilations per source; five VM exports and two usercopy exports | Exact objects and ABI; stable public init/usercopy names retained |
+| [Shared-VM seed](docs/disk-init-shared-vm-seed-source-model.md) | 2,483 completed source calls plus three pre-entry alias refusals; 105 successful publications | Ordinary-buffer source model; 120 byte stores per success, magic last |
+| [Initial-task owner](docs/disk-init-task-owner-source-model.md) | 3,374 completed source calls plus three pre-entry alias refusals | Readonly preflight, conditional publication and retirement |
+| [Owner compilation](docs/disk-init-task-owner-compile.md) and [guard compilation](docs/disk-init-task-owner-guard-compile.md) | Each has two original compiler outputs and one static link | Full original inputs/outputs and independent byte review |
+| [Owner startup coordinator](docs/disk-init-task-owner-start-compilation.md) | Two original compiler outputs; four-object static graph, six exports and four CALL bindings | Preflight, full-u64 context result, then conditional owner publication |
+| [Component stacks](docs/disk-init-task-owner-component-stack.md) | Incoming-inclusive owner-start 7,760 bytes; guard 5,088 bytes | Original policy requires 27,376 and 19,360 component-only bytes |
+
+The [eight-root frame stack analysis](docs/disk-init-shared-frame-component-stack.md)
+uses the unchanged original analyzer and capacity policy. The stable usercopy
+entry requires 174,400 component-only bytes against the 262,144-byte syscall
+stack. The original anon-start entry requires 61,600 against 65,536 boot bytes,
+leaving only 3,936 bytes before accounting for its real outer caller. Two
+indirect calls elsewhere in the complete image are retained outside these
+eight entry closures; they receive no stack qualification from this analysis.
+
+Seed configuration, conditional owner metadata and component stack bounds still
+require a real kernel-owned allocation, current-task/MM authority, actual caller
+bindings, coherent policy capture and physical/architectural runtime evidence.
+The complete source/model/compiler/static archives are retained separately from
+the original runtime matrix below. Full Linux acceptance remains HOLD.
+
+### Retained runtime qualification
+
 Runtime source `255dbe3992576596bbbf57732f1fc01cb13714db` passed the complete
 **82-target runtime matrix** in [run 49768412257](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49768412257).
 All 34 job steps completed successfully, including provider restoration,
@@ -62,7 +95,7 @@ qualification remain open; their presence does not activate syscall 12.
 
 Further HIA data-limit, brk-preflight, mmap-hint, ELF-accounting, resource-snapshot
 and mlock component work is retained on `codex/hia-shared-vm-8180`.
-The [memory admission integration guide](https://github.com/TrillionniumFoundation/HeptaKernel/blob/e813060e6d7382ab11c5ecdf618b1cc1f9435ea1/docs/linux-memory-admission-components.md)
+The [memory admission integration guide](docs/linux-memory-admission-components.md)
 connects those source-bound results to the missing process/MM ownership,
 coherent policy capture and active-runtime requirements.
 
@@ -89,10 +122,12 @@ refusals and 17 persistent-storage steps. Its earlier one-call analysis-driver
 failure is retained separately.
 
 The lifecycle association admits live-child ledgers only. Default init currently
-returns PID 1 and parent PID 0, which that ledger correctly refuses. The default
-VM also retains v1 ownership and publication layouts. Independent init identity
-production and a coherent v2 VM producer/consumer migration are therefore required;
-these metadata components do not yet supply a current-task resolver, MM pin or guard.
+returns PID 1 and parent PID 0, which that ledger correctly refuses. The separate
+initial-task owner and readonly guard above now have their own source, model and
+original compilation evidence. Their installation and authority are still open.
+The active default VM retains v1 ownership and publication layouts; it has not
+adopted the inactive v2 candidate. A kernel-owned current-task resolver, MM pin
+and coherent producer/consumer migration remain runtime requirements.
 
 The [coverage ledger](compatibility/coverage.json) records **39 syscall rows
 in progress and 383 not implemented**; `brk` remains bounded preparation.

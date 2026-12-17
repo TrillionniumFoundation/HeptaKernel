@@ -1,6 +1,12 @@
 # Memory admission integration
 
-This records the source wiring at `96776bc667adaa326379b525eba913e2b4ce1260`. The [full-target audit](../validation/full-target-blockers-8180-20261216/audit.json) retains its earlier source snapshot. The [current readback](../validation/full-target-blockers-8180-20261216/source-identity-readback.json) confirms that the five relevant ledger and active-wiring files are unchanged.
+This guide distinguishes the retained active runtime at
+`255dbe3992576596bbbf57732f1fc01cb13714db`, inactive HIA migration sources and
+their separately qualified component results. The [full-target audit](../validation/full-target-blockers-8180-20261216/audit.json)
+retains its earlier inventory snapshot. A [fresh full-byte readback](../validation/full-target-blockers-8180-20261216/source-identity-readback-current.json)
+at `010129a40c878d0c326ddb4f5372bd8004bca23c` confirms that the five audited
+ledger/active-wiring files are unchanged. The new source and evidence below add
+component progress; they do not reclassify a complete Linux obligation.
 
 ## Implemented HIA components
 
@@ -21,6 +27,52 @@ The payload and lifecycle jobs bind `522a4f3f` and `8771a7a4`, respectively. The
 
 The [source model](mm-policy-source-model.md) has 575 snapshot and 1,478 payload PASS cases; the [lifecycle campaign](task-mm-policy-lifetime-source-model.md) has 2,532 calls in complete PASS receipts, including 17 persistent-storage steps and six explicit identity refusals. Source interpretation does not qualify machine execution. The [payload stack analysis](mm-policy-payload-stack.md) covers all 34,939 original text bytes while distinguishing the public closure from the private formatter; the public incoming-inclusive bound is 11,696 bytes and the unchanged capacity policy requires 39,184 component-only bytes.
 
+## Shared-VM and initial-task migration components
+
+The newer source line provides an independent initial-task owner for PID/TGID 1
+and PPID 0, while leaving the live-child lifecycle contract unchanged. Its
+[ordinary-buffer source model](disk-init-task-owner-source-model.md) has 3,377
+attempts: 3,374 completed HIA source calls and three pre-entry alias refusals.
+The [readonly callback guard](disk-init-task-owner-guard.md) has 277 completed
+source calls and no stores. Guard success checks the supplied owner/frame/RSP
+relations under its stated caller assumptions; it does not authenticate the
+record's origin.
+
+The [owner](disk-init-task-owner-compile.md) and
+[guard](disk-init-task-owner-guard-compile.md) each have two identical original
+compiler outputs and one static link. The [startup coordinator](disk-init-task-owner-start-compilation.md)
+also has two original compiler outputs and a closed four-object static link.
+It performs readonly preflight, ends its temporary borrows, calls the original
+context provider, tests the complete u64 result and publishes owner metadata
+only after zero. The [component stack results](disk-init-task-owner-component-stack.md)
+require 27,376 bytes for owner-start and 19,360 for guard under the unchanged
+policy. Actual storage, caller and task/MM lifetime binding remain open.
+
+The [shared-VM seed source model](disk-init-shared-vm-seed-source-model.md)
+completed 2,483 HIA calls plus three pre-entry alias refusals. Its 105 successes
+each write exactly 120 bytes in the declared intervals, with magic published
+last; all ordinary refusals perform zero stores. An interrupted first campaign
+is retained separately and receives no complete-campaign qualification.
+The seed must receive the actual immutable ELF prefix after successful loader
+alias retirement and a separately authenticated absolute address ceiling. Its
+configuration writes do not initialize live PMM/book/brk/publication ownership.
+
+The [new frame sources](disk-init-shared-frames.md) preserve the stable public
+init and usercopy names and compose shared anonymous/heap/usercopy providers.
+Their [original objects](disk-init-shared-frame-compilation.md) retain all five
+VM exports, two usercopy exports, 37 metadata records and 54 external CALLs.
+The [candidate graph](disk-init-shared-frame-candidate-graph.md) closes 93 objects,
+102 exports, 93 import records and 130 external CALLs. It retains 84 original
+objects, replaces six old providers with nine v2 objects and deduplicates five
+unchanged shared providers. The candidate excludes seed, task-owner and assembly
+caller objects; its single static link is not an activated runtime.
+
+The [eight component stack closures](disk-init-shared-frame-component-stack.md)
+use the fixed original analyzer and policy. Stable usercopy requires 174,400
+bytes of its 262,144-byte syscall capacity; anon-start requires 61,600 of 65,536
+boot bytes. Those figures include the incoming CALL but exclude the actual
+outer caller, exception/interrupt nesting and complete architectural entry.
+
 ## Semantics to preserve
 
 The ELF file-backed and memory-backed endpoints differ. Its record is not an accepted process image or current break. The brk state's `resource_byte_limit` is an absolute virtual-address ceiling, distinct from Linux `RLIMIT_DATA`. Soft/hard resource limits are bytes; `locked_vm` is pages.
@@ -33,9 +85,15 @@ Raw minimum and data-limit checks precede alignment, same-page and shrink handli
 
 ## Current missing integration
 
-The shared VM coordinator still has ten imports. Its brk route is `native_disk_init_brk_syscall -> bc_plan -> native_disk_init_brk_plan`. It does not call the new preflight, mlock, ELF-accounting or snapshot entries. The default VM frame still selects v1 `native_disk_init_anon_ownership`.
+The retained standalone shared-VM coordinator has ten imports. The newer
+composed VM frame has eleven imports and the composed usercopy frame has
+nineteen. In these frozen sources, the brk route remains
+`native_disk_init_brk_syscall -> bc_plan -> native_disk_init_brk_plan`: it does
+not call the data-limit/brk-preflight or mlock entries. The active default
+VM frame still selects v1 `native_disk_init_anon_ownership`; the new candidate
+and its stable export wrappers have not replaced that active graph.
 
-Two concrete producer conflicts are now identified. The default frame bridge supplies PID/TID 1 and parent PID 0, while the unchanged task-terminal ledger requires a positive, distinct parent. The live-child lifecycle correctly refuses that init identity. It needs an independent init-owner producer and real context/allocation binding, not a fabricated child lineage.
+Two concrete producer conflicts are now identified. The default frame bridge supplies PID/TID 1 and parent PID 0, while the unchanged task-terminal ledger requires a positive, distinct parent. The live-child lifecycle correctly refuses that init identity. The independent init-owner source and original compilation now exist; real context/allocation and lifetime binding remain open.
 
 The default boot and anonymous publication still use `HKVMC001/HKVMR001`. Offsets 360/368/376 in the old publication are required-zero reserved words, not live v2 epoch/heap facts. Writing v2 values there makes old validators refuse. Default frame and user-copy consumers must migrate with their producer; assigning a new epoch alone does not establish a coherent v2 owner. The new payload observes supplied buffers, not a currently running process.
 
