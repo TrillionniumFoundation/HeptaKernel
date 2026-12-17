@@ -192,8 +192,15 @@ version, and adds the closed mlock admission and `may_expand_vm` objects.
 The original link produced a 2,570,128-byte zero-entry image with 107 unique
 exports, 93 typed imports and 130 external CALLs. Independent review re-read
 223 complete paths, reconstructed every linked text span and metadata section,
-and resolved all original imports. The image is inactive; the three new entry
-stack closures remain a separate qualification step.
+and resolved all original imports. The image is inactive. Its subsequent
+[three-root stack analysis](disk-init-brk-mlock-component-stack.md) used the
+unchanged original Analyzer and three-times-plus-4,096 rule. Incoming-inclusive
+bounds are 9,600 bytes for admission, 26,112 for the composed syscall, and 2,704
+for `may_expand_vm`; required capacities are 32,896, 82,432 and 12,208 bytes.
+The composed entry exceeds the boot capacity by 16,896 bytes. Its standalone
+syscall-capacity margin is 179,712 bytes before actual outer caller debt and
+interrupt nesting. Independent saved-data review checked all 387,558 decoded
+instruction byte spans, 213 local frames and 1,233 reached CALL equations.
 
 The separate [`may_expand_vm` predicate](linux-may-expand-vm.md) reads a
 64-byte observation containing total and data pages, requested pages, address
@@ -213,7 +220,8 @@ Both output files equal the 4,448-byte original object, with 3,339 text bytes,
 one 352-byte metadata record and no imports or relocations. It is a numeric
 predicate over supplied observations; the Linux one-time diagnostic side
 effect, actual VMA classification/accounting producers, coherent MM ownership,
-a live mapping transaction and component stack qualification remain open.
+and a live mapping transaction remain open. Its component stack requirement is
+12,208 bytes in the exact 96-object graph, with no actual outer caller included.
 The existing 192-byte payload has not been enlarged or treated as if it
 already contained these additional accounting facts.
 
@@ -225,6 +233,26 @@ bits are ignored. Independent source review binds the original Linux helper
 bodies and profile constants. A later Python 3.12 author write/check produced
 the exact eight frozen generated files. Neither the source review nor author
 execution claims HIA object compilation or live VMA provenance.
+
+The two [VM accounting snapshots](linux-vm-stat-account-snapshots.md) now
+supply the pinned `vm_stat_account` numeric transition for explicit disabled
+and enabled x86 shadow-stack profiles. Each takes a read-only 48-byte observation
+(total, exec, stack and data page counters, flags and signed-delta bits) and a
+disjoint mutable 32-byte output. All six words are read before the four counter
+writes. Total always updates modulo `2^64`; at most one category then updates,
+in exec, stack, data priority. Exact shape failure performs zero content reads
+or writes. The original borrow contract still requires disjoint argument roots.
+
+The [actual source campaign](linux-vm-stat-account-source-model.md) completed
+2,866 calls: 2,560 successes and 306 shape refusals. Eight separate overlapping
+view checks refused before HIA entry. The full before/after records preserve
+513,357 ordinary allocation bytes, including 290,405 guard bytes. A separate
+[independent review](linux-vm-stat-account-saved-model-review.md) recomputed
+all outputs from signed C arithmetic, all 80-event access digests per success,
+function/block/branch observations, and the previous-output/next-input equality
+for six eight-step sequences. It ran no new model cases. These source snapshots
+do not authenticate live counters, choose the running configuration, implement
+READ_ONCE/WRITE_ONCE, or publish a real VMA transaction.
 
 ## Semantics to preserve
 

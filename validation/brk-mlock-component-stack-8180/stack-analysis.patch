@@ -1,0 +1,167 @@
+--- brk-data-stack-work/tools/check_disk_init_brk_data_component_stack.py
++++ brk-mlock-stack-work/tools/check_disk_init_brk_mlock_component_stack.py
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+-"""Bind one existing 94-object image and analyze two conditional brk stack roots.
++"""Bind one existing 96-object image and analyze three conditional memory stack roots.
+ 
+ Only Python source/byte analysis and one fixed objdump read are permitted here.
+ No compiler, linker, HIA interpreter, provider, native entry, library or guest is
+@@ -23,10 +23,10 @@
+ if not sys.flags.isolated or not sys.flags.no_site or sys.flags.optimize or not __debug__:
+     raise SystemExit('run this analysis tool with Python -I -S -B and assertions')
+ 
+-GRAPH_SHA = 'b636ec090cb009d9941ba49a98d6c35f820a2240c268c480f9a4df4ace472307'
+-LINK_REPORT_SHA = '22164a8242cddebe7f08091b8a33baa3b7ef4be4e065fbf1ef05318c083e001e'
+-IMAGE_SHA = 'd244d1d1bb50e16ddc46eb1d134fb51fb448a78d7af302feb4ddda3324629a12'
+-LINK_DRIVER_BLOB = '5202d302fc067d7e3f920b97fa3d242ed3ca69b9'
++GRAPH_SHA = '22164a8242cddebe7f08091b8a33baa3b7ef4be4e065fbf1ef05318c083e001e'
++LINK_REPORT_SHA = 'f1efe0450d0ff249ac4dfca9f58602a7a0938c73cfdcddbba8c654690895bf71'
++IMAGE_SHA = 'bdcb3cbe6d3a70b6ef2ada494339e7909e4a52d576b17c5549ec383333625e4c'
++LINK_DRIVER_BLOB = 'c490ff44ac3b597cdc7c50505bc92aeeba228325'
+ LINKER_SHA = 'd2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b'
+ SCALAR_SHA = 'a2f723e13d85bb2bcde1e259cfce0cbbaa7e81c785eae24c1e6f73b0e6ee02c7'
+ HELPER_BLOB = '6e9e75f1a4e3293e481e36c28636c350fd8a39bc'
+@@ -34,10 +34,11 @@
+ ANALYZER_BLOB = '21dc285a6edaff200e0207a59ad6c95a097646c6'
+ POLICY_BLOB = '69d99ca24efd3b8eae23675a713657bfe5342869'
+ OBJDUMP_SHA = '96afb8521834982d0e711b5d6e9785252bf82129fb0106b93a6bd54d83fae11f'
+-INSPECTOR_BLOB = '6ec19b94e8995a134b36aac19cf425b372c88100'
++INSPECTOR_BLOB = '372a52ea7fe5568f79c6f4d257f400ff89feaa0c'
+ ROOTS = (
+-    'native_disk_init_brk_data_admission',
+-    'native_disk_init_brk_data_syscall',
++    'native_disk_init_brk_mlock_admission',
++    'native_disk_init_brk_mlock_syscall',
++    'native_linux_may_expand_vm',
+ )
+ NO_EXECUTION = dict(compiler_invocations=0, linker_invocations=0,
+     source_interpreter_entries=0, subject_entries=0, provider_entries=0,
+@@ -151,20 +152,24 @@
+ 
+ 
+ def verify_link(args, ledger):
+-    """Recompute all 94 complete text bindings, metadata and declared CALLs."""
++    """Recompute all 96 complete text bindings, metadata and declared CALLs."""
+     report_raw=read(args.link_directory/'report.json',ledger,sha=LINK_REPORT_SHA)
+     report=json.loads(report_raw)
+-    need(report['status']=='PASS' and report['schema']=='heptakernel.brk-data-analysis-graph.v1'
+-         and report['candidate_object_count']==94 and report['unique_exports']==104
++    need(report['status']=='PASS' and report['schema']=='heptakernel.brk-mlock-analysis-graph.v1'
++         and report['candidate_object_count']==96 and report['unique_exports']==107
+          and report['import_record_count']==93 and not report['undefined_imports']
+-         and not report['duplicate_exports'],'fixed 94-object analysis receipt')
++         and not report['duplicate_exports'],'fixed 96-object analysis receipt')
+     parent_raw=read(args.link_directory/'inputs/base-graph-report.json',ledger,sha=GRAPH_SHA)
+     compile_raw=read(args.link_directory/'inputs/original-compile-report.json',ledger,
+-        sha='f255aef3d387f585739d8f28b190189eaf54ba8fc678b7d308b8190b0a8d89f2')
++        sha='48b984f104a7e90d94cee812db79401039d1c1783b226df808f229b9066cad1a')
+     need(report['graph_parent']==identity(parent_raw) and report['compiler_receipt']==identity(compile_raw),
+          'original parent graph and compile receipt snapshots')
+-    need(report['retained_prior_objects']==92 and len(report['retired_objects'])==1
+-         and report['retired_objects'][0]['label']=='shared-vm-frame', 'one replaced original VM object')
++    expand_raw=read(args.link_directory/'inputs/may-expand-vm-compile-report.json',ledger,
++        sha='4ffe3b0de4d0e71cb49e16fe19abb0536d175079684dd2279d0590927cbb9ed1')
++    need(report['may_expand_vm_compiler_receipt']==identity(expand_raw),
++         'original may_expand_vm compile receipt snapshot')
++    need(report['retained_prior_objects']==93 and len(report['retired_objects'])==1
++         and report['retired_objects'][0]['label']=='brk-data-vm-frame', 'one replaced original VM object')
+     driver=read(args.link_directory/'inputs/adapter.py',ledger,blob=LINK_DRIVER_BLOB)
+     tree=ast.parse(driver)
+     process_sites=[n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute)
+@@ -181,8 +186,8 @@
+     prefix=['/usr/bin/x86_64-linux-gnu-ld.bfd','-shared','--no-undefined','-Bsymbolic','-z','noexecstack','-e','0','-o']
+     need(command['started'] is True and command['exit_code']==0
+          and command['environment']==dict(PATH='',LC_ALL='C') and command['argv'][:9]==prefix
+-         and len(command['argv'])==104 and Path(command['argv'][9]).name=='analysis.elf',
+-         'one exact 94-object link command')
++         and len(command['argv'])==106 and Path(command['argv'][9]).name=='analysis.elf',
++         'one exact 96-object link command')
+     for name in ('stdout','stderr'):
+         raw=read(args.link_directory/('link.'+name),ledger)
+         need(identity(raw)==command[name] and not raw,'whole original link streams')
+@@ -232,7 +237,7 @@
+     need(identity(whole_text)==report['text'] and text_base==report['text_virtual_address'],
+          'complete linked text identity')
+     spans,rewrites,object_rows,metadata=[],[],[],{}
+-    need(len(report['candidate_objects'])==94,'complete candidate object inventory')
++    need(len(report['candidate_objects'])==96,'complete candidate object inventory')
+     for number,row in enumerate(report['candidate_objects']):
+         path=args.link_directory/'objects'/(row['label']+'.o')
+         need(Path(command['argv'][10+number]).name==path.name,'exact link object order')
+@@ -272,9 +277,9 @@
+             original_text=identity(text),linked_text=identity(bytes(patched))))
+         object_rows.append(dict(label=row['label'],identity=row['identity'],exports=list(exports),relocations=len(relocations)))
+     spans.sort(key=lambda row:row['base'])
+-    need(all_export_names==set(definitions) and len(definitions)==104,'all 104 public linked symbols')
++    need(all_export_names==set(definitions) and len(definitions)==107,'all 107 public linked symbols')
+     need(spans==report['bound_object_texts'] and rewrites==report['bound_CALL_relocations']
+-         and len(rewrites)==report['actual_external_CALL_relocations']==130,'all 94 texts and 130 CALLs reproduced')
++         and len(rewrites)==report['actual_external_CALL_relocations']==130,'all 96 texts and 130 CALLs reproduced')
+     need(spans[0]['base']==text_base and spans[-1]['end']==text_base+len(whole_text)
+          and all(a['end']<=b['base'] and b['base']-a['end']<16 for a,b in zip(spans,spans[1:])),
+          'complete disjoint text spans')
+@@ -286,18 +291,20 @@
+         need(bytes(data)==sections[name]['data'],'complete ordered metadata concatenation')
+         bound_metadata[name]=identity(bytes(data))
+     need(bound_metadata==report['bound_metadata_sections'],'all linked metadata identities')
+-    need(set(ROOTS)<=set(definitions),'two requested fixed entry symbols')
+-    need(next(row for row in object_rows if row['label']=='brk-data-vm-frame')['identity']['git_blob']
+-         =='bd0954740f63be5c23dab2ccdba4771d3fd6af10','fixed new VM object')
+-    need(next(row for row in object_rows if row['label']=='brk-data-admission')['identity']['git_blob']
+-         =='d5d2bc873c051019d4a66261ae1205dcbeb369e1','fixed new ordinary object')
++    need(set(ROOTS)<=set(definitions),'three requested fixed entry symbols')
++    need(next(row for row in object_rows if row['label']=='brk-mlock-vm-frame')['identity']['git_blob']
++         =='8266b3a44dd08f951439cd946f173add61cf01cd','fixed new VM object')
++    need(next(row for row in object_rows if row['label']=='brk-mlock-admission')['identity']['git_blob']
++         =='f26060c7d55175f8a62b058f0108c8ca0849ddf9','fixed new ordinary object')
++    need(next(row for row in object_rows if row['label']=='linux-may-expand-vm')['identity']['git_blob']
++         =='8045167630280be8937181c37ae669a9b28f1a77','fixed new may_expand_vm object')
+     actual_files={p.relative_to(args.link_directory).as_posix() for p in args.link_directory.rglob('*') if p.is_file()}
+     need(actual_files==set(report['artifacts'])|{'report.json'},'complete original analysis artifact inventory')
+     for name,expected in report['artifacts'].items():
+         artifact=read(args.link_directory/name,ledger)
+         need(identity(artifact)=={k:expected[k] for k in ('bytes','sha256','git_blob')},'all original analysis artifacts reread')
+     return image,dict(status='PASS',whole_image=identity(image_raw),whole_text=identity(whole_text),
+-        object_count=94,public_exports=104,import_record_count=93,actual_CALL_relocations=130,
++        object_count=96,public_exports=107,import_record_count=93,actual_CALL_relocations=130,
+         bound_object_texts=spans,bound_CALL_relocations=rewrites,bound_metadata_sections=bound_metadata,
+         linker_gaps=gaps,original_objects=object_rows,entry_addresses={name:definitions[name]['value'] for name in ROOTS},
+         link_adapter_source_review='One fixed historical ld process; this checker did not import or run its adapter.',
+@@ -336,7 +343,7 @@
+ 
+ def read_disassembly(args,image,model,ledger,output):
+     raw=read(args.inspection_directory/'report.json',ledger);receipt=json.loads(raw)
+-    need(receipt['schema']=='heptakernel.brk-data-objdump-observation.v1' and receipt['status']=='PASS'
++    need(receipt['schema']=='heptakernel.brk-mlock-objdump-observation.v1' and receipt['status']=='PASS'
+          and receipt['readonly_objdump_process_starts']==1 and receipt['complete_observation_readback'] is True,
+          'one complete immutable objdump observation')
+     image_raw=read(args.inspection_directory/'inputs/analysis.elf',ledger,sha=IMAGE_SHA)
+@@ -410,7 +417,7 @@
+             except model['ProofError'] as error:
+                 # The complete retained graph contains the independent syscall
+                 # capture/architectural route. It is decoded and byte-bound, but
+-                # not one of these two requested entry closures. Do not model
++                # not one of these three requested entry closures. Do not model
+                 # its indirect transfer: the unchanged Analyzer will refuse if
+                 # any requested root reaches it; the postcheck also enforces
+                 # that every such recorded address is outside those closures.
+@@ -521,7 +528,7 @@
+                          for a in sorted(analyzer.trap_sites)],
+         handoff_sites=[],analyzer_symbols={},analyzer_terminal=None,analyzer_limit=262144,
+         original_instruction_subset_changed=False,original_stack_merge_rules_changed=False,
+-        component_stack_analysis_only=True,all_94_objects_byte_bound=True,
++        component_stack_analysis_only=True,all_96_objects_byte_bound=True,
+         all_image_instructions_decoded=True,all_image_instructions_stack_analyzed=(len(ownership)==len(decoded)),
+         recursive_calls=0,unknown_reachable_stack_effects=0,inconsistent_stack_merges=0,
+         assembly_caller_included=False,interrupt_nesting_included=False,
+@@ -538,7 +545,7 @@
+             args.views_helper.resolve(),args.analyzer.resolve(),args.policy.resolve()]
+     need(all(not output.is_relative_to(p) and not p.is_relative_to(output) for p in inputs),'output separate from inputs')
+     output.mkdir(parents=True);ledger={}
+-    report=dict(schema='heptakernel.brk-data-component-stack.v1',status='STARTED',**NO_EXECUTION)
++    report=dict(schema='heptakernel.brk-mlock-component-stack.v1',status='STARTED',**NO_EXECUTION)
+     receipt=output/'report.json';receipt_identity=None
+     try:
+         read(Path(__file__),ledger)

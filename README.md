@@ -50,7 +50,12 @@ original operation counts, without rerunning HIA. Four
 produce two identical outputs per source: a 29,192-byte closed object and a
 200,440-byte composed object. Independent review re-read 693 paths and checked
 both complete ELF layouts and metadata. Those objects are now bound in the
-96-object image above; the new entry stack bounds remain a separate step.
+96-object image above. Their [original stack analysis](docs/disk-init-brk-mlock-component-stack.md)
+requires 32,896 bytes for admission and 82,432 for the composed syscall under
+the unchanged capacity policy. The latter exceeds the 65,536-byte boot stack
+by 16,896 bytes; its 179,712-byte syscall margin excludes actual caller debt
+and interrupt nesting. Independent review checked every saved instruction byte,
+213 local frames and 1,233 reached CALL equations without rerunning Analyzer.
 The same unchanged saved-data reviewer also passed
 [in CI at source e950164](docs/disk-init-brk-mlock-saved-model-ci.md), with the
 whole original 40-member artifact and raw logs preserved.
@@ -70,8 +75,21 @@ The [frozen author's actual write/check](docs/linux-vm-mapping-class-author-chec
 produced all eight generated files with exact byte equality. This author-script result is distinct from HIA compilation and
 runtime qualification.
 
+The two [VM accounting snapshots](docs/linux-vm-stat-account-snapshots.md)
+now preserve the pinned `vm_stat_account` numeric update for explicit disabled
+and enabled shadow-stack configurations. They read a 48-byte observation and
+write a disjoint 32-byte counter result, preserving signed-delta conversion,
+modulo-u64 arithmetic and exec-before-stack-before-data priority. The frozen
+author reproduced all eight source products. One [original source-model campaign](docs/linux-vm-stat-account-source-model.md)
+completed 2,866 calls and eight pre-entry alias refusals; a separate
+[saved-data review](docs/linux-vm-stat-account-saved-model-review.md) rebuilt
+all numeric outputs, complete allocation comparisons and ordered access digests.
+Live MM provenance, volatile/atomic publication and native integration remain open.
+
 | HIA component | Retained result | Scope |
 | --- | --- | --- |
+| [Mlock and expansion component stacks](docs/disk-init-brk-mlock-component-stack.md) | Required capacities 32,896 / 82,432 / 12,208 bytes for admission, composed syscall and expansion | Three closures in the exact 96-object image; original Analyzer and unchanged policy; actual outer caller remains unbound |
+| [VM accounting source model](docs/linux-vm-stat-account-source-model.md) | 2,560 successes, 306 shape refusals and eight pre-entry alias refusals | Both fixed profiles; 513,357 ordinary allocation bytes checked; all saved numeric outputs and access digests independently reviewed |
 | [Brk admission source model](docs/disk-init-brk-data-admission-source-model.md) | 739 completed calls: 330 admissions, 246 minimum/data refusals and 163 metadata/binding refusals | Complete ordinary-buffer cases; zero stores and zero composed/provider entries |
 | [Brk original objects](docs/disk-init-brk-data-original-objects.md) | Two original compiler outputs each for readonly admission and composed VM; 18,360-byte and 166,520-byte objects | Complete original objects, metadata and independent byte review |
 | [Brk component stacks](docs/disk-init-brk-data-component-stack.md) | Incoming-inclusive 8,384 bytes for admission and 24,256 for composed syscall | Original policy requires 29,248 and 76,864 component-only bytes; the composed entry does not fit the 65,536-byte boot allocation |
