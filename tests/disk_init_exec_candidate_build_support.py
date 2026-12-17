@@ -83,7 +83,7 @@ def source_binding():
     derived=author.path_provider_source();original=author.PATH_SOURCE.read_bytes()
     assert derived.split(b'\n',2)[2]==original.split(b'\n',1)[1]
     old_host=(ROOT/'tests/test_disk_init_exec_vectors.py').read_bytes()
-    assert sha(old_host)=='42792e1e631735c76a1d26f929cd46d3f34051a3dc6018909589e1b4cf2c77a9'
+    assert sha(old_host)=='9be410830baf58a55876841a2376e205f4932338db4a306a05d4522d6a30b904'
     new_host=(ROOT/'tests/test_disk_init_exec_candidate.py').read_bytes()
     def evidence_functions(raw):
         text=raw.decode()

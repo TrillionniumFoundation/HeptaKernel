@@ -1,0 +1,1286 @@
+{
+  "schema": "heptakernel.independent-default-syscall59-routing-review.v1",
+  "title": "Default disk-runtime syscall 59 routing, returned frame, canonical FD/pin preservation, and bounded raw-file exec fixture contrast",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "basis_commit": "b506aabe730194a3becd4b4e52cc455b8120824d",
+  "reviewer": "/root/exec_vectors_review",
+  "status": "STATIC_ROUTING_CONFIRMED_DEFAULT_EXECVE_NOT_CONNECTED",
+  "scope": {
+    "method": "Independent read-only GET of primary Git sources and ABIs at the exact basis commit, inspection of the named functions and call boundaries, complete-byte identity hashing, and interval arithmetic. Source inspection is not compiled-object or runtime qualification.",
+    "permitted_work": "Existing-source review and this review artifact only.",
+    "implementation_source_files_created_or_modified": 0,
+    "new_test_files_created": 0,
+    "compiler_executions": 0,
+    "generated_elf_executions": 0,
+    "native_hia_function_calls": 0,
+    "guest_executions": 0,
+    "project_test_executions": 0,
+    "remote_process_launches": 0,
+    "blocked_agent_work_resumed": false,
+    "qualification_boundary": "The historical raw-file fixture reports were read as published evidence but were not rerun or independently requalified in this audit. Current exec100/exec101 CI results are tracked separately by the parent and are not inferred here.",
+    "primary_source_count": 36
+  },
+  "outcome": {
+    "condition": "raw160.RAX is syscall number 59 and all original resident-root, disjointness, stable-page, process, TLS, frame, and normal-return preconditions hold; upstream refusal or a hardware fault may prevent reaching the normal return.",
+    "route": [
+      "native_syscall_capture -> syscall_callback",
+      "native_disk_init_tls_active_gs -> native_disk_init_tls_authorize",
+      "native_disk_init_tls_frame returns status 1 for non-158",
+      "native_disk_init_usercopy_frame legacy branch",
+      "native_disk_init_vm_frame ordinary branch",
+      "native_vfs_frame_bridge dispatch branch",
+      "native_vfs_resident_bridge -> native_linux_vfs_dispatch unsupported",
+      "frame_bridge_adapter op 1 stores the complete u64 result at raw112",
+      "native_disk_init_callback_finish -> original captured_frame pointer -> capture terminal IRETQ"
+    ],
+    "syscall_result": {
+      "linux_errno_name": "ENOSYS",
+      "signed_value": -38,
+      "u64_decimal": "18446744073709551578",
+      "u64_hex": "0xffffffffffffffda"
+    },
+    "raw_frame_write": {
+      "offset": 112,
+      "bytes": 8,
+      "register": "RAX",
+      "only_raw_frame_field_changed": true
+    },
+    "returned_frame_pointer": "The original captured_frame, not a separately selected exec return frame.",
+    "unchanged_raw_fields": [
+      {
+        "field": "RIP",
+        "offset": 120,
+        "bytes": 8
+      },
+      {
+        "field": "CS",
+        "offset": 128,
+        "bytes": 8
+      },
+      {
+        "field": "RFLAGS",
+        "offset": 136,
+        "bytes": 8
+      },
+      {
+        "field": "RSP",
+        "offset": 144,
+        "bytes": 8
+      },
+      {
+        "field": "SS",
+        "offset": 152,
+        "bytes": 8
+      },
+      {
+        "field": "Other saved GPR fields",
+        "range": [
+          0,
+          112
+        ]
+      }
+    ],
+    "canonical_state": {
+      "bytes": 9024,
+      "all_bytes_preserved": true,
+      "fd_ofd_graph_preserved": true,
+      "exec_pin_32_bytes_preserved": true,
+      "close_on_exec_applied": false,
+      "exec_epoch_advanced": false,
+      "active_executable_replaced": false
+    },
+    "live_page_table_exec_publication": false,
+    "new_image_entry_selected": false,
+    "caution": "This is not a claim that the entire runtime is untouched: TLS metadata/token, observation counters, captured-frame pointer, saved128, packet, adapter request, and the staging arena are scratch/observation state on the route. Generic user staging still copies a fixed 4096-byte page in and out."
+  },
+  "route_evidence": [
+    {
+      "stage": "Capture binding and default entry",
+      "finding": "The build maps x86_native_syscall_dispatch.hepta to native_syscall_capture. Boot installs syscall_callback as the GS callback and native_syscall_capture as LSTAR. The source terminal delegates to x86.syscall.dispatch_user().",
+      "evidence": [
+        {
+          "path": "tests/ext2_vfs_syscall_build_support.py",
+          "git_blob_sha1": "73f695b48eab0acc202dc8f131cef2dcd76d881e",
+          "functions": [
+            "ENTRY",
+            "EXPORTS"
+          ],
+          "lines": [
+            37,
+            54
+          ]
+        },
+        {
+          "path": "arch/x86_64/disk_init_boot.S",
+          "git_blob_sha1": "e9c11adc7b6838a7584d30a5d1851a7f6a7edcdb",
+          "functions": [
+            "syscall setup"
+          ],
+          "lines": [
+            366,
+            384
+          ]
+        },
+        {
+          "path": "src/x86_native_syscall_dispatch.hepta",
+          "git_blob_sha1": "a62a67bf9072f37bc14091be8f47615e89a0d97c",
+          "functions": [
+            "f0"
+          ],
+          "lines": [
+            1,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "Default callback TLS gate",
+      "finding": "The active-GS result reaches authorize; authorize failure is fatal. tls_frame status 1 selects bridge_arguments_site, status 0 finishes, and statuses 2/3 select TLS GET copyout. Syscall 59 follows status 1, not a TLS syscall path.",
+      "evidence": [
+        {
+          "path": "arch/x86_64/disk_init_boot.S",
+          "git_blob_sha1": "e9c11adc7b6838a7584d30a5d1851a7f6a7edcdb",
+          "functions": [
+            "syscall_callback",
+            "tls_active_gs_call_site",
+            "tls_authorize_call_site",
+            "tls_frame_call_site"
+          ],
+          "lines": [
+            451,
+            507
+          ]
+        },
+        {
+          "path": "src/disk_init_tls_frame.hepta",
+          "git_blob_sha1": "4091b6d8f79e11d91a32f186678559a30ced9663",
+          "functions": [
+            "native_disk_init_tls_authorize",
+            "native_disk_init_tls_frame"
+          ],
+          "lines": [
+            434,
+            724
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "TLS selector",
+      "finding": "After original shape, one-shot token and identity checks, tls_frame consumes the token, reads raw112, masks its low 32 bits, and compares only syscall 158. The non-158 unhandled branch returns 1 without writing raw160. Authorize operates on TLS1024 and process32, not the canonical FD/file9024 root.",
+      "evidence": [
+        {
+          "path": "src/disk_init_tls_frame.hepta",
+          "git_blob_sha1": "4091b6d8f79e11d91a32f186678559a30ced9663",
+          "functions": [
+            "native_disk_init_tls_frame: consume",
+            "native_disk_init_tls_frame: unhandled"
+          ],
+          "lines": [
+            549,
+            724
+          ]
+        },
+        {
+          "path": "compatibility/disk-init-tls-frame-abi.json",
+          "git_blob_sha1": "c1ea69ee7b82273526a878a29392682a4f7d39c9",
+          "functions": [
+            "external_preconditions"
+          ],
+          "lines": [
+            75,
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "Default callback arguments",
+      "finding": "The callback passes raw160, fixed COPY_BASE user4096, and system_context122880 to native_disk_init_usercopy_frame. A successful bridge status is distinct from the syscall error written into raw RAX; the bridge returns status 0 while raw RAX carries -ENOSYS.",
+      "evidence": [
+        {
+          "path": "arch/x86_64/disk_init_boot.S",
+          "git_blob_sha1": "e9c11adc7b6838a7584d30a5d1851a7f6a7edcdb",
+          "functions": [
+            "bridge_arguments_site",
+            "bridge_call_return"
+          ],
+          "lines": [
+            538,
+            551
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "Usercopy selection",
+      "finding": "The entry has explicit ordinary I/O, metadata, open, vector I/O, and ioctl routes. Number 59 matches none and reaches legacy, which borrows the first 81920 bytes of the system root and calls native_disk_init_vm_frame. It does not capture exec pathname, argv, or envp.",
+      "handled_numbers": [
+        0,
+        1,
+        17,
+        18,
+        4,
+        5,
+        6,
+        262,
+        2,
+        257,
+        19,
+        20,
+        295,
+        296,
+        327,
+        328,
+        16
+      ],
+      "evidence": [
+        {
+          "path": "src/disk_init_usercopy_frame.hepta",
+          "git_blob_sha1": "65163288758ac3dd23f0c9714516d0688e9a75c1",
+          "functions": [
+            "native_disk_init_usercopy_frame",
+            "legacy"
+          ],
+          "lines": [
+            253,
+            365
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "VM selection",
+      "finding": "Only 9, 10, and 11 enter VM handling. Number 59 enters ordinary and borrows the VFS frame context at offset 65600 with length 13712 before calling native_vfs_frame_bridge. No mmap/mprotect/munmap provider is reached for 59.",
+      "evidence": [
+        {
+          "path": "src/disk_init_vm_frame.hepta",
+          "git_blob_sha1": "824a8ca2161d7bf76bf7c36019674cada39736cd",
+          "functions": [
+            "native_disk_init_vm_frame",
+            "ordinary"
+          ],
+          "lines": [
+            2057,
+            2091
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "Frame bridge selection",
+      "finding": "After process32 admission and original adapter op-0 capture, identity, exit, and metadata special cases do not include 59. The dispatch branch invokes native_vfs_resident_bridge with saved128, user4096, and bridge13536.",
+      "special_numbers": [
+        39,
+        186,
+        110,
+        102,
+        104,
+        107,
+        108,
+        60,
+        231,
+        5,
+        4,
+        6,
+        262
+      ],
+      "evidence": [
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha1": "708348358e4854bbc9d9db8bd04e4dc107337e72",
+          "functions": [
+            "native_vfs_frame_bridge"
+          ],
+          "lines": [
+            311,
+            431
+          ]
+        },
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha1": "708348358e4854bbc9d9db8bd04e4dc107337e72",
+          "functions": [
+            "dispatch"
+          ],
+          "lines": [
+            519,
+            529
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "Resident packet and staging",
+      "finding": "The resident bridge copies saved128 plus namespace96 into packet224, copies the fixed user4096 into arena4192, calls native_linux_vfs_dispatch(packet224, arena4192, state9024), and copies the first 4096 arena bytes back to the user page. The packet builder only copies register/namespace bytes; it is not an exec pathname parser.",
+      "evidence": [
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha1": "708348358e4854bbc9d9db8bd04e4dc107337e72",
+          "functions": [
+            "native_vfs_resident_bridge"
+          ],
+          "lines": [
+            7,
+            79
+          ]
+        },
+        {
+          "path": "src/x86_vfs_open_packet.hepta",
+          "git_blob_sha1": "287fc10ea4d9d5ab04a837ef9caecc67838f68a9",
+          "functions": [
+            "native_vfs_open_packet"
+          ],
+          "lines": [
+            1,
+            40
+          ]
+        },
+        {
+          "path": "src/x86_vfs_user_staging.hepta",
+          "git_blob_sha1": "47e8ca45a5213c624361cd0c14de2f013d3af499",
+          "functions": [
+            "native_vfs_user_stage_in",
+            "native_vfs_user_stage_out",
+            "stage_copy_page"
+          ],
+          "lines": [
+            1,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "VFS dispatcher refusal",
+      "finding": "The dispatcher normalizes the packet syscall-number upper bytes and branches on its supported numbers. 59 reaches unsupported directly, with no FD/file provider call or write to the canonical root. Unsupported returns the complete u64 representation of -38.",
+      "handled_numbers": [
+        0,
+        1,
+        17,
+        18,
+        16,
+        19,
+        20,
+        295,
+        296,
+        327,
+        328,
+        257,
+        2,
+        8,
+        72,
+        3,
+        32,
+        77,
+        33,
+        292,
+        436
+      ],
+      "evidence": [
+        {
+          "path": "src/x86_linux_vfs_dispatch.hepta",
+          "git_blob_sha1": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2",
+          "functions": [
+            "native_linux_vfs_dispatch",
+            "normalize",
+            "route"
+          ],
+          "lines": [
+            18,
+            150
+          ]
+        },
+        {
+          "path": "src/x86_linux_vfs_dispatch.hepta",
+          "git_blob_sha1": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2",
+          "functions": [
+            "unsupported"
+          ],
+          "lines": [
+            372,
+            374
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "Raw result publication",
+      "finding": "The bridge builds adapter op 1 with the full u64 syscall result. The adapter validates the original frame and writes only raw112..119. Its body equals the original syscall-frame adapter after the intentional function-name substitution.",
+      "original_adapter_body_equal_except_entry_name": true,
+      "evidence": [
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha1": "708348358e4854bbc9d9db8bd04e4dc107337e72",
+          "functions": [
+            "prepare_result",
+            "publish"
+          ],
+          "lines": [
+            530,
+            551
+          ]
+        },
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha1": "708348358e4854bbc9d9db8bd04e4dc107337e72",
+          "functions": [
+            "frame_bridge_adapter: result"
+          ],
+          "lines": [
+            217,
+            222
+          ]
+        },
+        {
+          "path": "src/x86_vfs_syscall_frame.hepta",
+          "git_blob_sha1": "030c61c7833f28cad523b5553d194ebebcb4d127",
+          "functions": [
+            "f0: result"
+          ],
+          "lines": [
+            139,
+            144
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "Normal return",
+      "finding": "callback_finish receives the raw frame as readbuf and writes runtime observations only. The callback restores saved registers and returns the original captured_frame in RAX. The capture terminal checks that returned frame, uses it as RSP, restores GPRs, performs SWAPGS and IRETQ. The terminal can consume a selected frame in principle, but this default callback never chooses a new exec frame.",
+      "evidence": [
+        {
+          "path": "src/disk_init_callback_finish.hepta",
+          "git_blob_sha1": "860e1e37f9d058a1f14cde5855120fb62efb2caf",
+          "functions": [
+            "native_disk_init_callback_finish"
+          ],
+          "lines": [
+            3,
+            35
+          ]
+        },
+        {
+          "path": "arch/x86_64/disk_init_boot.S",
+          "git_blob_sha1": "e9c11adc7b6838a7584d30a5d1851a7f6a7edcdb",
+          "functions": [
+            "callback_finish_arguments_site",
+            "callback_restore_frame_site",
+            "callback_return_site"
+          ],
+          "lines": [
+            554,
+            579
+          ]
+        },
+        {
+          "path": "tools/hia_syscall_capture_overlay.py",
+          "git_blob_sha1": "01ca84cb1d785294e7f78d435027123f602ff846",
+          "functions": [
+            "syscall_capture_export"
+          ],
+          "lines": [
+            237,
+            255
+          ]
+        }
+      ]
+    }
+  ],
+  "memory_geometry": {
+    "system_context_bytes": 122880,
+    "frame_bridge": {
+      "offset": 65600,
+      "bytes": 13712
+    },
+    "regions": [
+      {
+        "name": "namespace",
+        "offset_in_system": 65600,
+        "bytes": 96
+      },
+      {
+        "name": "packet",
+        "offset_in_system": 65696,
+        "bytes": 224
+      },
+      {
+        "name": "arena",
+        "offset_in_system": 65920,
+        "bytes": 4192
+      },
+      {
+        "name": "canonical",
+        "offset_in_system": 70112,
+        "bytes": 9024,
+        "end_exclusive": 79136
+      },
+      {
+        "name": "canonical executable pin",
+        "offset_in_system": 79104,
+        "offset_in_canonical": 8992,
+        "bytes": 32,
+        "end_exclusive": 79136
+      },
+      {
+        "name": "exec epoch",
+        "offset_in_system": 79112,
+        "offset_in_canonical": 9000,
+        "bytes": 8
+      },
+      {
+        "name": "active executable inode",
+        "offset_in_system": 79120,
+        "offset_in_canonical": 9008,
+        "bytes": 8
+      },
+      {
+        "name": "active inode epoch",
+        "offset_in_system": 79128,
+        "offset_in_canonical": 9016,
+        "bytes": 8
+      },
+      {
+        "name": "saved",
+        "offset_in_system": 79136,
+        "bytes": 128
+      },
+      {
+        "name": "adapter_request",
+        "offset_in_system": 79264,
+        "bytes": 16
+      },
+      {
+        "name": "process_state",
+        "offset_in_system": 79280,
+        "bytes": 32
+      }
+    ],
+    "inference": "Offsets are calculated from the exact assembly .fill/.quad layout and its retained assembler offset assertions; they are source-layout arithmetic, not a new ELF readback.",
+    "evidence": [
+      {
+        "path": "arch/x86_64/disk_init_boot.S",
+        "git_blob_sha1": "e9c11adc7b6838a7584d30a5d1851a7f6a7edcdb",
+        "functions": [
+          "system_context",
+          "frame_bridge_context",
+          "state",
+          "process_state"
+        ],
+        "lines": [
+          740,
+          835
+        ]
+      },
+      {
+        "path": "src/vfs_exec_image.hepta",
+        "git_blob_sha1": "93c7c790873be5738df4d76e6411c072a6a0154d",
+        "functions": [
+          "exec_publish: published"
+        ],
+        "lines": [
+          1400,
+          1417
+        ]
+      }
+    ]
+  },
+  "limits_of_unchanged_claim": {
+    "known_mutable_state": [
+      "TLS initialization/acceptance metadata and one-shot token",
+      "Runtime callback observations, counters, phase and captured-frame slot",
+      "saved128 capture",
+      "packet224, including syscall-number normalization",
+      "adapter_request16",
+      "arena4192 staging data"
+    ],
+    "fixed_user_staging": "The 4096-byte page at COPY_BASE 0x600000 is read and written by generic resident staging. On the admitted stable-page path, unsupported dispatch leaves its payload unchanged, so the copied-out bytes equal those copied in. This is not absence of user-memory access.",
+    "exec_argument_access": "There is no exec-specific dereference/capture of the pathname, argv or envp values supplied in the syscall registers on this default 59 route.",
+    "hardware": "No intentional exec mapping publication or TLB invalidation branch is reached. This does not exclude ordinary hardware accessed/dirty side effects, faults, or asynchronous behavior outside the ABI preconditions.",
+    "refusal": "Malformed roots/frame, inactive process state, TLS authorization failure, terminal invariants or faults may stop before a normal -ENOSYS return.",
+    "source_only": "No claim is made that this audit measured a compiled native stack, ran the connected route, or observed a guest register trace."
+  },
+  "false_positive_59_exclusions": [
+    {
+      "finding": "The decimal constant 59 at raw frame offset 152 is the user SS selector 0x3b, paired with CS 67/0x43 at offset 128. It is not a syscall-number check.",
+      "evidence": [
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha1": "708348358e4854bbc9d9db8bd04e4dc107337e72",
+          "functions": [
+            "frame_bridge_adapter: selectors"
+          ],
+          "lines": [
+            100,
+            110
+          ]
+        },
+        {
+          "path": "src/x86_vfs_exec_return_frame.hepta",
+          "git_blob_sha1": "ced7d13cca91aa10b0f7062adb76a0a595b2f2f2",
+          "functions": [
+            "vfs_exec_return_frame"
+          ],
+          "lines": [
+            80,
+            122
+          ]
+        }
+      ]
+    },
+    {
+      "finding": "Boot-time native_disk_init_exec_start follows ext2 import and precedes the initial user entry. It loads the initial task; it is not the runtime syscall59 route.",
+      "evidence": [
+        {
+          "path": "arch/x86_64/disk_init_boot.S",
+          "git_blob_sha1": "e9c11adc7b6838a7584d30a5d1851a7f6a7edcdb",
+          "functions": [
+            "ext2 import and exec_start"
+          ],
+          "lines": [
+            249,
+            271
+          ]
+        },
+        {
+          "path": "arch/x86_64/disk_init_boot.S",
+          "git_blob_sha1": "e9c11adc7b6838a7584d30a5d1851a7f6a7edcdb",
+          "functions": [
+            "native_enter_user"
+          ],
+          "lines": [
+            430,
+            434
+          ]
+        },
+        {
+          "path": "tools/build_disk_init_runtime.py",
+          "git_blob_sha1": "47b855974c08037d96398887fabb23d2a15d3a8e",
+          "functions": [
+            "exec_start_binding"
+          ],
+          "lines": [
+            1460,
+            1472
+          ]
+        }
+      ]
+    }
+  ],
+  "bounded_raw_file_fixture": {
+    "declaration": "A separately selected bounded guest fixture can perform real live replacement and reexec with original providers. It does not establish that the default disk runtime handles syscall59.",
+    "original_guard": {
+      "finding": "The original raw capture source retains its refusal of FILE_EXEC/native full-return composition. The dedicated test derives an isolated capture include and checks the original guard remains.",
+      "evidence": [
+        {
+          "path": "arch/x86_64/vfs_guest_native_capture.inc.S",
+          "git_blob_sha1": "9698589f270e70b3fa8f1ad6dbc7100dafa444c4",
+          "functions": [
+            "preprocessor guard"
+          ],
+          "lines": [
+            7,
+            12
+          ]
+        },
+        {
+          "path": "tests/test_guest_native_raw_file_exec.py",
+          "git_blob_sha1": "d0822b2902e1ce45f8a9a32cd8a16dcb4762bb69",
+          "functions": [
+            "derive",
+            "guard_refusal"
+          ],
+          "lines": [
+            51,
+            102
+          ]
+        }
+      ]
+    },
+    "selection": {
+      "finding": "The file-exec macro adds an assembly selector in gopen_dispatch: saved syscall59 branches to gexec_dispatch. This selector exists in the separate fixture include graph, not default disk_init_boot.S.",
+      "evidence": [
+        {
+          "path": "arch/x86_64/vfs_guest_open.inc.S",
+          "git_blob_sha1": "4ad80256e52e9fd24da40a17855b9cc811e9650a",
+          "functions": [
+            "gopen_dispatch"
+          ],
+          "lines": [
+            123,
+            146
+          ]
+        }
+      ]
+    },
+    "backing_and_layout": {
+      "reserved_physical_frames": 6,
+      "physical_base_hex": "0x800000",
+      "banks": 2,
+      "bank_bytes": 12288,
+      "bank_selection": "0x800000 + (generation & 1) * 12288",
+      "pages_per_bank": 3,
+      "pages": "code, data, stack",
+      "code_virtual_base_hex": "0x400000",
+      "user_input_virtual_base_hex": "0x600000",
+      "stack_virtual_base_hex": "0x601000",
+      "bounded_namespace_inodes": [
+        1,
+        2
+      ],
+      "evidence": [
+        {
+          "path": "arch/x86_64/vfs_guest_file_exec.inc.S",
+          "git_blob_sha1": "5ee1ae4626527470dd557146ec7c4d915619101c",
+          "functions": [
+            "gexec_prepare_backing64"
+          ],
+          "lines": [
+            6,
+            47
+          ]
+        },
+        {
+          "path": "arch/x86_64/vfs_guest_file_exec.inc.S",
+          "git_blob_sha1": "5ee1ae4626527470dd557146ec7c4d915619101c",
+          "functions": [
+            "gexec_dispatch",
+            "fixed bank selection"
+          ],
+          "lines": [
+            81,
+            184
+          ]
+        },
+        {
+          "path": "src/vfs_exec_image.hepta",
+          "git_blob_sha1": "93c7c790873be5738df4d76e6411c072a6a0154d",
+          "functions": [
+            "exec_prepare"
+          ],
+          "lines": [
+            184,
+            284
+          ]
+        },
+        {
+          "path": "src/vfs_exec_image.hepta",
+          "git_blob_sha1": "93c7c790873be5738df4d76e6411c072a6a0154d",
+          "functions": [
+            "exec_elf_valid"
+          ],
+          "lines": [
+            743,
+            785
+          ]
+        }
+      ]
+    },
+    "publication": {
+      "finding": "After private preparations and original paging/content checks, the kernel-profile publisher performs cmpxchg64 on the parent entry. Only the won path copies 768 bytes of staged FD/OFD graph into canonical state, updates canonical9000/9008/9016 (exec epoch/active inode/inode epoch), and writes CR3. The assembly then commits selected return coordinates after the successful publisher.",
+      "evidence": [
+        {
+          "path": "src/vfs_exec_image.hepta",
+          "git_blob_sha1": "93c7c790873be5738df4d76e6411c072a6a0154d",
+          "functions": [
+            "exec_publish"
+          ],
+          "lines": [
+            1356,
+            1423
+          ]
+        },
+        {
+          "path": "arch/x86_64/vfs_guest_file_exec.inc.S",
+          "git_blob_sha1": "5ee1ae4626527470dd557146ec7c4d915619101c",
+          "functions": [
+            "publish and selected return coordinates",
+            "gexec_native"
+          ],
+          "lines": [
+            297,
+            325
+          ]
+        },
+        {
+          "path": "tests/build_guest_file_exec.py",
+          "git_blob_sha1": "f7e7d60c6c7cdf28407c57e1801ed56985cea98a",
+          "functions": [
+            "gexec_image_f0 provider build"
+          ],
+          "lines": [
+            119,
+            121
+          ]
+        }
+      ]
+    },
+    "selected_frame": {
+      "finding": "The fixture retains the original raw160, supplies result plus actual selected RSP in request16, and invokes vfs_exec_return_frame to materialize a distinct aligned selected160. It returns that separate frame pointer. The constructor takes RIP from saved104 and flags from saved112, sets CS=0x43 and SS=0x3b, and binds RCX/R11 to selected RIP/flags. It does not itself choose or publish an image.",
+      "evidence": [
+        {
+          "path": "tests/fixtures/vfs_native_file_exec_capture.inc.S",
+          "git_blob_sha1": "3d4f11c022af19033f30aabf584f462e01309193",
+          "functions": [
+            "native_callback"
+          ],
+          "lines": [
+            135,
+            199
+          ]
+        },
+        {
+          "path": "src/x86_vfs_exec_return_frame.hepta",
+          "git_blob_sha1": "ced7d13cca91aa10b0f7062adb76a0a595b2f2f2",
+          "functions": [
+            "vfs_exec_return_frame"
+          ],
+          "lines": [
+            2,
+            122
+          ]
+        }
+      ]
+    },
+    "published_scope_limits": {
+      "finding": "The document limits the qualification to bounded files/ELF/vectors, eight FD/OFD slots, two names, fixed private backing and exclusive BSP execution. It explicitly excludes full Linux acceptance and broader scheduling/ownership/reclaim/TLS/interleaving/signal/general-exec recovery work.",
+      "evidence": [
+        {
+          "path": "docs/native-raw-file-exec.md",
+          "git_blob_sha1": "6851687ee0dfca1e5240f1fd306793ef1f9b2a9f",
+          "functions": [
+            "scope",
+            "remaining work"
+          ],
+          "lines": [
+            3,
+            17
+          ]
+        },
+        {
+          "path": "docs/native-raw-file-exec.md",
+          "git_blob_sha1": "6851687ee0dfca1e5240f1fd306793ef1f9b2a9f",
+          "functions": [
+            "qualification limits"
+          ],
+          "lines": [
+            248,
+            253
+          ]
+        }
+      ],
+      "this_audit_reran_historical_guest_cases": false
+    }
+  },
+  "published_image_plan_contrast": {
+    "path": "compatibility/disk-init-exec-image-plan-abi.json",
+    "git_blob_sha1": "b4ef0fd451b7a18461534a22bb5c671f0923130a",
+    "plan_roots": {
+      "prepare": [
+        9072,
+        43752
+      ],
+      "validate": [
+        9072,
+        43752,
+        43752
+      ]
+    },
+    "fixed_layout": {
+      "code_virtual_base_hex": "0x40000000",
+      "code_pages": 1,
+      "stack_virtual_base_hex": "0x40002000",
+      "data_virtual_base_hex": "0x40004000",
+      "data_pages": 4,
+      "candidate_file_bytes": 4096
+    },
+    "explicit_abi_facts": [
+      "private_pages_not_associated_with_physical_frames",
+      "ready_is_not_live_publication",
+      "validation_is_not_a_lock_or_commit",
+      "canonical_is_snapshot_not_live_mutable_capability"
+    ],
+    "excluded": [
+      "physical_allocation",
+      "pmm_reclaim",
+      "page_table_commit",
+      "tlb_invalidation",
+      "real_return_frame_switch",
+      "default_syscall59_routing",
+      "atomic_live_fd_or_executable_pin_commit"
+    ],
+    "inference": "The old fixed three-page-bank publisher cannot be treated as a compatible ready-made commit path for this five-page code/data plan plus separate stack; layouts, physical ownership, providers and transaction preconditions differ."
+  },
+  "minimal_unclosed_integration_dependencies": [
+    {
+      "id": "default_admission_and_dispatch",
+      "finding": "The exact default callback/usercopy/VM/frame/VFS route has no syscall59 admission into the independently prepared exec components. A connection must bind actual current raw input, coherent directory/canonical snapshot, and real current usercopy ownership. Neither a component status nor a source-only bundle makes that connection.",
+      "classification": "Declared integration gap, not a defect in components which explicitly exclude default syscall routing.",
+      "evidence": [
+        {
+          "path": "arch/x86_64/disk_init_boot.S",
+          "git_blob_sha1": "e9c11adc7b6838a7584d30a5d1851a7f6a7edcdb",
+          "functions": [
+            "bridge_arguments_site"
+          ],
+          "lines": [
+            538,
+            546
+          ]
+        },
+        {
+          "path": "src/disk_init_usercopy_frame.hepta",
+          "git_blob_sha1": "65163288758ac3dd23f0c9714516d0688e9a75c1",
+          "functions": [
+            "legacy"
+          ],
+          "lines": [
+            359,
+            365
+          ]
+        },
+        {
+          "path": "src/x86_linux_vfs_dispatch.hepta",
+          "git_blob_sha1": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2",
+          "functions": [
+            "unsupported"
+          ],
+          "lines": [
+            372,
+            374
+          ]
+        }
+      ]
+    },
+    {
+      "id": "resident_workspace_and_authority",
+      "finding": "The present callback has raw160/user4096/system122880. The separately reviewed proposed bundle has input9280/owners65600/work231288 and a private output61600; its owner root and 16-byte-aligned exclusive work root are not supplied by the default callback. The existing122880 root cannot be reinterpreted as231288 bytes or overlapped with live canonical state. Physical residency/disjointness and current authority require their own proven binding.",
+      "context_only_bundle": {
+        "published_in_basis_commit": false,
+        "source_blob": "871c005263d03fc9085e1a842b78f4c93e181f91",
+        "abi_blob": "e1476b2c5ddccd8eddb22da41c3cfc2ce6677806",
+        "author_blob": "1306928fbf5a45f4125b16062eea20a5fcc46133",
+        "independent_static_review_blob": "289e5265305659e28887f1260084f4fdf32e354c",
+        "exact_root_bytes": [
+          9280,
+          65600,
+          231288
+        ],
+        "output_bytes": 61600,
+        "compile_or_native_qualification_inferred": false,
+        "incomplete_blocked_work_resumed": false
+      }
+    },
+    {
+      "id": "live_transaction_and_layout",
+      "finding": "Private plans are snapshots, not a live FD/executable-pin/mapping transaction. A valid live connection still needs current-generation and coherent-state revalidation, legitimate physical backing for the actual default image layout, page-table/TLB publication, FD/CLOEXEC and executable-pin publication under one valid ownership interval, and a specified lifecycle for prior resources. The old fixture's addresses and fixed six-frame bank model do not close these obligations for the default graph.",
+      "evidence": [
+        {
+          "path": "src/vfs_exec_image.hepta",
+          "git_blob_sha1": "93c7c790873be5738df4d76e6411c072a6a0154d",
+          "functions": [
+            "exec_publish"
+          ],
+          "lines": [
+            1356,
+            1423
+          ]
+        }
+      ],
+      "additional_primary_abi": "compatibility/disk-init-exec-image-plan-abi.json"
+    },
+    {
+      "id": "selected_return_and_tls_lifecycle",
+      "finding": "The default callback always returns the original raw frame and the result adapter only changes RAX. A successful exec must have a validated selected entry/stack/frame path. The current TLS ABI explicitly assumes no successful exec/fork/clone path; task/GS/TLS lifecycle integration must satisfy a revised or extended contract rather than silently reuse that precondition.",
+      "evidence": [
+        {
+          "path": "arch/x86_64/disk_init_boot.S",
+          "git_blob_sha1": "e9c11adc7b6838a7584d30a5d1851a7f6a7edcdb",
+          "functions": [
+            "callback_restore_frame_site"
+          ],
+          "lines": [
+            566,
+            579
+          ]
+        },
+        {
+          "path": "src/x86_vfs_frame_bridge.hepta",
+          "git_blob_sha1": "708348358e4854bbc9d9db8bd04e4dc107337e72",
+          "functions": [
+            "frame_bridge_adapter: result"
+          ],
+          "lines": [
+            217,
+            222
+          ]
+        },
+        {
+          "path": "compatibility/disk-init-tls-frame-abi.json",
+          "git_blob_sha1": "c1ea69ee7b82273526a878a29392682a4f7d39c9",
+          "functions": [
+            "external_preconditions"
+          ],
+          "lines": [
+            75,
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "id": "connected_execution_qualification",
+      "finding": "The eventual connected graph needs its own compiled object/ABI/relocation and complete transitive stack qualification, plus actual execution evidence for new entry/stack, unchanged state on refusal, and repeated replacement/ownership lifecycle. Static source review, private READY status, old fixture success and independent component CI do not imply this outcome. No such new implementation or test was created or run in this audit.",
+      "evidence": [
+        {
+          "path": "tools/build_disk_init_runtime.py",
+          "git_blob_sha1": "47b855974c08037d96398887fabb23d2a15d3a8e",
+          "functions": [
+            "runtime report"
+          ],
+          "lines": [
+            2335,
+            2350
+          ]
+        },
+        {
+          "path": "docs/native-raw-file-exec.md",
+          "git_blob_sha1": "6851687ee0dfca1e5240f1fd306793ef1f9b2a9f",
+          "functions": [
+            "qualification limits"
+          ],
+          "lines": [
+            248,
+            253
+          ]
+        }
+      ]
+    }
+  ],
+  "acceptance": {
+    "source_routing_conclusion": "Confirmed under stated original preconditions.",
+    "default_syscall59_successful_exec": false,
+    "current_default_result": "-ENOSYS",
+    "full_linux_acceptance": "HOLD",
+    "no_numeric_completion_percentage": "The source establishes concrete unconnected interfaces and restricted fixture coverage; it does not support a percentage of Linux completeness."
+  },
+  "primary_sources": [
+    {
+      "path": "arch/x86_64/disk_init_boot.S",
+      "git_blob_sha1": "e9c11adc7b6838a7584d30a5d1851a7f6a7edcdb",
+      "bytes": 27469,
+      "sha256": "c3a90005f3f4c2743d4a9fdba78824c38ba5a7d279903e7213cf6bff004416ca"
+    },
+    {
+      "path": "tools/build_disk_init_runtime.py",
+      "git_blob_sha1": "47b855974c08037d96398887fabb23d2a15d3a8e",
+      "bytes": 192023,
+      "sha256": "c224b5afa647f27de39cf5018529e6e27604cbfda8601bc8a99bc313b36728c1"
+    },
+    {
+      "path": "tests/ext2_vfs_syscall_build_support.py",
+      "git_blob_sha1": "73f695b48eab0acc202dc8f131cef2dcd76d881e",
+      "bytes": 19871,
+      "sha256": "60522b93754fef27797c8b32d984598093b7ceaddd47f4ec7e7ba2cf9005bd56"
+    },
+    {
+      "path": "src/disk_init_tls_frame.hepta",
+      "git_blob_sha1": "4091b6d8f79e11d91a32f186678559a30ced9663",
+      "bytes": 32813,
+      "sha256": "140e75b81ccf4db60e063ea12f53616a1364d4513c0c1d3deeceeea74fb93344"
+    },
+    {
+      "path": "compatibility/disk-init-tls-frame-abi.json",
+      "git_blob_sha1": "c1ea69ee7b82273526a878a29392682a4f7d39c9",
+      "bytes": 9676,
+      "sha256": "7522603fad098b68722689eed7ebcb2c37d1437d1b8affd856cb47d643f0a9a3"
+    },
+    {
+      "path": "src/disk_init_usercopy_frame.hepta",
+      "git_blob_sha1": "65163288758ac3dd23f0c9714516d0688e9a75c1",
+      "bytes": 170186,
+      "sha256": "d337fb70fba459929177a57875348ac942e35961797d6044142676f8bfeb285e"
+    },
+    {
+      "path": "compatibility/disk-init-usercopy-frame-abi.json",
+      "git_blob_sha1": "73ad94f84b2250f1043ba546b6d8dddc31e235c4",
+      "bytes": 21355,
+      "sha256": "c9b6dddd4f755b4f2ff13e1e4fd819c79a3fe157e326a96f9b0c5032b0eac2a5"
+    },
+    {
+      "path": "src/disk_init_vm_frame.hepta",
+      "git_blob_sha1": "824a8ca2161d7bf76bf7c36019674cada39736cd",
+      "bytes": 136204,
+      "sha256": "58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774"
+    },
+    {
+      "path": "compatibility/disk-init-vm-frame-abi.json",
+      "git_blob_sha1": "7f2f91e05ca5d057aac616de257df21fa5c71ab9",
+      "bytes": 2842,
+      "sha256": "151ff5f6b375cc3f16f8ef1ba2f55e11e4b7efbf4d92bb09c041f7b8978b1367"
+    },
+    {
+      "path": "src/x86_vfs_frame_bridge.hepta",
+      "git_blob_sha1": "708348358e4854bbc9d9db8bd04e4dc107337e72",
+      "bytes": 154519,
+      "sha256": "3e0c611cdab56650e32be10057f87fa53d790e419a4952299675e36f8f6b5778"
+    },
+    {
+      "path": "compatibility/x86-vfs-frame-bridge-abi.json",
+      "git_blob_sha1": "625af27c1e72fe0a79f2bc32c174ba909255dce5",
+      "bytes": 13361,
+      "sha256": "8a59d9b14d2cc1033cc62dc1ccaf11ae01cd3523b69cd94440f6cbe0a153f7e1"
+    },
+    {
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "git_blob_sha1": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2",
+      "bytes": 24999,
+      "sha256": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc"
+    },
+    {
+      "path": "src/x86_vfs_open_packet.hepta",
+      "git_blob_sha1": "287fc10ea4d9d5ab04a837ef9caecc67838f68a9",
+      "bytes": 2605,
+      "sha256": "a0bb1ddfcb41151281741bbc55fcc5f28f86aca632b7cfe5f650034d5d31448b"
+    },
+    {
+      "path": "src/x86_vfs_user_staging.hepta",
+      "git_blob_sha1": "47e8ca45a5213c624361cd0c14de2f013d3af499",
+      "bytes": 2047,
+      "sha256": "1eb74b0d89fcbd405f5e2d6351a4c06f2e361f90c90d9b2f424632e7e0a2d994"
+    },
+    {
+      "path": "src/x86_vfs_syscall_frame.hepta",
+      "git_blob_sha1": "030c61c7833f28cad523b5553d194ebebcb4d127",
+      "bytes": 16242,
+      "sha256": "4200da03b659909e884e78c4fb2ce05ec30275a18670cdf96efbb5454c704326"
+    },
+    {
+      "path": "src/disk_init_callback_finish.hepta",
+      "git_blob_sha1": "860e1e37f9d058a1f14cde5855120fb62efb2caf",
+      "bytes": 7521,
+      "sha256": "ae67bf920330d8a1dca46ad774cacd2f74caf999d649c0e327ce40afb0558330"
+    },
+    {
+      "path": "src/x86_native_syscall_dispatch.hepta",
+      "git_blob_sha1": "a62a67bf9072f37bc14091be8f47615e89a0d97c",
+      "bytes": 192,
+      "sha256": "1d86f69c360e01992e40c207aa85255c8190736fb65f030b6109fd5b2b962ac6"
+    },
+    {
+      "path": "tools/hia_syscall_capture_overlay.py",
+      "git_blob_sha1": "01ca84cb1d785294e7f78d435027123f602ff846",
+      "bytes": 12790,
+      "sha256": "3780de59cb27b99124c6fcf11e2c033706db9e805e9dfb6a48d5dca34505af8b"
+    },
+    {
+      "path": "docs/native-syscall-capture.md",
+      "git_blob_sha1": "57c30e923b952b681c68f24db4a37a152703d70b",
+      "bytes": 14904,
+      "sha256": "5548abe67acdc918b52c5bc71a73bd3efa83e759928ff3c0dc46eae64b83a4d2"
+    },
+    {
+      "path": "docs/native-raw-file-exec.md",
+      "git_blob_sha1": "6851687ee0dfca1e5240f1fd306793ef1f9b2a9f",
+      "bytes": 15341,
+      "sha256": "95ceaf94e3868631e49438d5a6caade34d3f6915a90f5a0f02a17b3424eb1937"
+    },
+    {
+      "path": "tests/test_guest_native_raw_file_exec.py",
+      "git_blob_sha1": "d0822b2902e1ce45f8a9a32cd8a16dcb4762bb69",
+      "bytes": 28842,
+      "sha256": "ec709e42a2c367e3f142cbec7345ba9e88007fddd6c446b4d750ea31dfe76135"
+    },
+    {
+      "path": "tests/fixtures/vfs_native_file_exec_capture.inc.S",
+      "git_blob_sha1": "3d4f11c022af19033f30aabf584f462e01309193",
+      "bytes": 7990,
+      "sha256": "fa20b107b26ae46a3b06faeaa7fb4f2e8374d9e7f602f5f93c02ac2d9f945069"
+    },
+    {
+      "path": "arch/x86_64/vfs_guest_native_capture.inc.S",
+      "git_blob_sha1": "9698589f270e70b3fa8f1ad6dbc7100dafa444c4",
+      "bytes": 5671,
+      "sha256": "c8f366a55ae48d1c0b0e09e6044c2b982c83957b140bb183ae99e9f6c0e9b304"
+    },
+    {
+      "path": "arch/x86_64/vfs_guest_open.inc.S",
+      "git_blob_sha1": "4ad80256e52e9fd24da40a17855b9cc811e9650a",
+      "bytes": 26254,
+      "sha256": "75767d40209d395463b38fe3479a22bb80d41fe3f0d991dcd5dfcc801ba83dc8"
+    },
+    {
+      "path": "arch/x86_64/vfs_guest_file_exec.inc.S",
+      "git_blob_sha1": "5ee1ae4626527470dd557146ec7c4d915619101c",
+      "bytes": 13818,
+      "sha256": "bb169c55a1327e60f1a059216044047e77a21756370eb955997ce40dfd5cd047"
+    },
+    {
+      "path": "tests/build_guest_file_exec.py",
+      "git_blob_sha1": "f7e7d60c6c7cdf28407c57e1801ed56985cea98a",
+      "bytes": 12514,
+      "sha256": "0083ccaeeb346c0b78346d47b7b30ecc0e5f8b9bd9a633d6b194221a15170c5d"
+    },
+    {
+      "path": "src/vfs_exec_image.hepta",
+      "git_blob_sha1": "93c7c790873be5738df4d76e6411c072a6a0154d",
+      "bytes": 103445,
+      "sha256": "1e70fed7eb3f7709f26a43e1a3d90e5a22d15ffd43ea0a41199dcc98faded39f"
+    },
+    {
+      "path": "src/x86_vfs_exec_return_frame.hepta",
+      "git_blob_sha1": "ced7d13cca91aa10b0f7062adb76a0a595b2f2f2",
+      "bytes": 11477,
+      "sha256": "e9cdcba993343a877f9426038f9ae161d1a6439e9b398c329512a6a72df25452"
+    },
+    {
+      "path": "tests/disk_init_tls_get_runtime_build_support.py",
+      "git_blob_sha1": "5b0dc677ee57c67588eaf6ceddea90ed10b943fc",
+      "bytes": 12649,
+      "sha256": "acff728d73cb2e4bc6022d0fa61281de0f50ddc32c6c1e53a64e07058e5478f5"
+    },
+    {
+      "path": "tests/disk_init_tls_frame_runtime_build_support.py",
+      "git_blob_sha1": "6b1c465adfd38c722e116832ba3bb32028053f0a",
+      "bytes": 15836,
+      "sha256": "923d542741990090b98e864f89863a6cfd72dda8b0b054cfeb533cc2d1b56229"
+    },
+    {
+      "path": "tests/test_x86_vfs_exec_return_frame.py",
+      "git_blob_sha1": "607b2005d286cb569ca093a21f347389091ce8c3",
+      "bytes": 9931,
+      "sha256": "b824694b110be7931d7447143d29b6c58b31bd2090e0119da00a839ccbdb2ae6"
+    },
+    {
+      "path": "tests/test_vfs_exec_image_native.py",
+      "git_blob_sha1": "99692f5bc00f0caa38941c34582d0c3be0c3e2e9",
+      "bytes": 9769,
+      "sha256": "3724a9300e93b25f8e7f4f3938087d36946c19f0b4551876577f0189988540cf"
+    },
+    {
+      "path": "arch/x86_64/vfs_guest_exec_return.inc.S",
+      "git_blob_sha1": "2f6bafed71c340233b4678132c6ca86d5f91f42e",
+      "bytes": 1497,
+      "sha256": "3eb531a4c6c59c9b71e9ed8898f13791d904050928ee5531663b77f24fb2526b"
+    },
+    {
+      "path": "tests/test_guest_native_syscall_capture.py",
+      "git_blob_sha1": "45df44efe51b7c4eef5e99f4ff2fb582547453f9",
+      "bytes": 18513,
+      "sha256": "43ccb50a78359e4af9bbadb2bd4c26abd99fe2043122a4ee3197216706232abc"
+    },
+    {
+      "path": "src/disk_init_exec_image_plan.hepta",
+      "git_blob_sha1": "d9e3b02c3c454126c89f9ca4e2347d602cefe6d7",
+      "bytes": 17261,
+      "sha256": "63f9fd67b2334ecf8a3916c9037d494e496791809c91e0331e5663fa020fb59b"
+    },
+    {
+      "path": "compatibility/disk-init-exec-image-plan-abi.json",
+      "git_blob_sha1": "b4ef0fd451b7a18461534a22bb5c671f0923130a",
+      "bytes": 9686,
+      "sha256": "48bfd330b1e60758fa9ce8568dc597c9a525b3e06b5d8c5749dfd286641d911c"
+    }
+  ]
+}

@@ -254,7 +254,11 @@ def run(native_report,output,*,limit=None):
             for ordinal,case in enumerate(cases):
                 owners=intervals.fixture(fragmented=True,seed=ordinal)
                 if case.get('anon_pages'):
-                    owners=intervals.transition(owners,intervals.policy.admit(length=case['anon_pages']*4096,prot=case['anon_prot']))
+                    anonymous_bytes=case['anon_pages']*intervals.PAGE
+                    owners=intervals.transition(owners,intervals.policy.admit(length=anonymous_bytes))
+                    if case['anon_prot']!=3:
+                        owners=intervals.transition(owners,intervals.policy.admit(
+                            10,intervals.ANON,anonymous_bytes,prot=case['anon_prot']))
                 assert intervals.owner_model(owners) is not None
                 before=reference.initial_work(case,ordinal+17)
                 wanted=reference.expected(case['request'],case['pages'],before,lengths=case.get('lengths'),override=case.get('override'))
