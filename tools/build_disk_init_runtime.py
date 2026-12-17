@@ -56,7 +56,7 @@ def profile(report):
     if expected_count==105:
         receipt=report['executable']['nonblock_metadata_inventory']
         assert identity(receipt['path'])==receipt
-        assert json.loads(Path(receipt['path']).read_bytes())==inventory
+        assert selected.native.read_metadata_inventory(receipt['path'])==inventory
         assert proofs[0]['all_105_raw_objects_reread']
         assert proofs[0]['all_105_complete_original_texts_bound']
     else:
