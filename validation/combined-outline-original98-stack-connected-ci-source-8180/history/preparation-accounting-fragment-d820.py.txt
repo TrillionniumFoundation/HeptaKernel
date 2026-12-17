@@ -1,0 +1,168 @@
+# SOURCE_FRAGMENT_ONLY: replacement data accounting helpers; not a runnable entry.
+def load_workflow_extra_context(saved, temporary, input_root, output, by_role, paths):
+    config = exact_json(saved[RESTORATION_CATALOG])
+    need(config["actual_binding"] == ACTUAL_BINDING
+         and config["restoration_binding"] == RESTORATION_BINDING
+         and config["source_review_binding"] == SOURCE_REVIEW_BINDING,
+         "same preparation contract and all three actual gates")
+    need(temporary.as_posix() == config["runtime_paths"]["RUNNER_TEMP"] == "/__w/_temp",
+         "same original absolute Linux runner root")
+    restoration = temporary / config["runtime_paths"]["restoration_basename"]
+    setup = temporary / config["runtime_paths"]["current_setup_basename"]
+    need(restoration.is_dir() and setup.is_dir()
+         and all(not root.is_symlink() and root.resolve(strict=True) == root for root in (restoration, setup))
+         and len({restoration, setup, input_root, output, paths["inspection"].parent.parent}) == 5,
+         "five distinct complete workflow data roots")
+    data_files, setup_files = inventory(restoration), inventory(setup)
+    expected_preparation_names = {
+        "run/live-artifact-api.json", "run/download-descriptor.json", "run/current-dpkg-status.txt",
+        "run/original/parent-report.json", "run/original/inspection-report.json",
+        "run/original/environment-observation.json", "run/original/archive-manifest.json",
+        "run/original-archive-readback.json", "run/original-zip-readback.json",
+        "run/original-graph-readback.json", "run/restored-inputs.json",
+        "run/source-readback.json", "run/report.json", "original.zip"}
+    need(set(data_files) == expected_preparation_names and len(data_files) == 14
+         and set(setup_files) == set(config["original_setup_names"]) and len(setup_files) == 7
+         and all(row["mode"] == 0o600 for row in [*data_files.values(), *setup_files.values()]),
+         "complete14 preparation files and seven current setup originals")
+    raw = read(restoration / "run/report.json")
+    prepared = exact_json(raw)
+    need(prepared["schema"] == "heptakernel.original98-stack-original-input-restoration.v1"
+         and prepared["status"] == "COMPLETE_ORIGINAL126_INPUT_RESTORATION_NO_ANALYZER"
+         and prepared["source_commit"] == os.environ["GITHUB_SHA"]
+         and prepared["source_ref"] == os.environ["GITHUB_REF"]
+         and prepared["restorer_source"] == identity(saved[RESTORER])
+         and prepared["collector_source"] == identity(saved[OWN_PATH])
+         and prepared["workflow_source"] == identity(saved[WORKFLOW])
+         and prepared["contract"] == identity(saved[RESTORATION_CATALOG])
+         and prepared["actual_binding"] == ACTUAL_BINDING,
+         "actual complete preparation from these exact current sources")
+    need(prepared["original_custody"] == RESTORATION_BINDING["original_inspection_custody"]["identity"]
+         and prepared["source_reviews"] == {name: row["identity"] for name, row in SOURCE_REVIEW_BINDING.items()}
+         and prepared["source_count"] == len(saved) == 36,
+         "whole source and custody prerequisites")
+    source_rows = {name: {**identity(value), "mode": stat.S_IMODE(safe_path(ROOT, name).lstat().st_mode)}
+                   for name, value in saved.items()}
+    need(prepared["sources"] == source_rows, "whole source bytes and modes equal preparation")
+    need(prepared["original_ZIP"] == config["original_inspector"]["ZIP"]
+         and exact_id(data_files["original.zip"]) == prepared["original_ZIP"]
+         and prepared["original_archive"] == config["original_inspector"]["archive"]
+         and prepared["original_manifest"] == config["original_inspector"]["manifest"],
+         "same complete qualified original ZIP and archive")
+    for field in ("all_original58_regular_ZIP_CRCs_checked",
+                  "all_original56_tar_members_and_modes_checked",
+                  "all_original_ZIP_raw_copies_equal_tar_bytes", "all_original_report_bytes_preserved",
+                  "original_ZIP_preserves_all56_audit_originals_and_the_original_gzip_and_manifest"):
+        need(prepared[field] is True, "full original archive preparation: " + field)
+    need(prepared["separate_original_gzip_or_full56_raw_duplicate_tree_written"] is False,
+         "no uncounted full original archive duplicate")
+    for field in ("new_project_module_imports", "new_Inspector_calls", "new_objdump_calls",
+                  "new_Analyzer_calls", "new_compiler_calls", "new_linker_calls",
+                  "new_HIA_model_or_fixture_calls", "new_native_subject_calls"):
+        need(type(prepared[field]) is int and prepared[field] == 0, "data-only preparation: " + field)
+    need(prepared["runtime_activation"] is False and prepared["actual_new_Analyzer_result"] is None
+         and prepared["original_126_file_count"] == 126 and prepared["original_126_payload_bytes"] == 47577279
+         and prepared["original_inspection_directory"] == str(paths["inspection"]),
+         "data restoration is not an Analyzer result")
+    restored_raw = read(restoration / "run/restored-inputs.json")
+    restored = exact_json(restored_raw)
+    expected_rows = {role: {key: (str(value) if key == "path" else value)
+                           for key, value in row.items()} for role, row in by_role.items()}
+    need(identity(restored_raw) == prepared["original_126_complete_readback"]
+         and restored["schema"] == "heptakernel.original98-stack-restored126-inputs.v1"
+         and restored["status"] == "COMPLETE_ORIGINAL_INPUT_BYTES_AND_MODES_READ_BACK"
+         and restored["input_count"] == 126 and restored["input_payload_bytes"] == 47577279
+         and restored["inputs"] == expected_rows
+         and restored["original_inspection_directory"] == str(paths["inspection"])
+         and restored["old_absolute_path_check_changed"] is False
+         and restored["original_Analyzer_calls"] == 0,
+         "complete126 actual restored byte/mode/path rows")
+    need(prepared["artifacts_excluding_report"] ==
+         {name[len("run/"):]: row for name, row in data_files.items()
+          if name.startswith("run/") and name != "run/report.json"},
+         "all twelve pre-report restoration records")
+    source_readback_raw = read(restoration / "run/source-readback.json")
+    source_readback = exact_json(source_readback_raw)
+    need(identity(source_readback_raw) == prepared["source_readback"]
+         and source_readback["sources"] == source_rows and source_readback["complete_source_count"] == 36
+         and source_readback["source_commit"] == os.environ["GITHUB_SHA"]
+         and source_readback["complete_source_bytes_unchanged"] is True,
+         "whole source-readback record")
+    need(prepared["current_setup_files"] == setup_files
+         and read(setup / "step.exit") == b"0\n" and read(setup / "update.argv.txt") == b"apt-get update\n",
+         "all current setup original bytes and actual success status")
+    expected_install = ["apt-get", "install", "-y", "--no-install-recommends"] + [
+        name + "=" + value for name, value in sorted(PACKAGE_VERSIONS.items())]
+    need(read(setup / "install.argv.txt") == ("\n".join(expected_install) + "\n").encode("ascii"),
+         "unchanged fixed package versions and installation argv")
+    package_raw = read(restoration / "run/current-dpkg-status.txt")
+    need(identity(package_raw) == prepared["current_package_status"]
+         and package_inventory(package_raw) == prepared["current_installed_packages"],
+         "complete actual current package status")
+    for key, name in {"parent": "parent-report.json", "child": "inspection-report.json",
+                      "environment": "environment-observation.json", "manifest": "archive-manifest.json"}.items():
+        need(identity(read(restoration / "run/original" / name)) == config["original_inspector"][key],
+             "complete retained original report: " + key)
+    zip_checked = exact_json(read(restoration / "run/original-zip-readback.json"))
+    archive_checked = exact_json(read(restoration / "run/original-archive-readback.json"))
+    need(zip_checked["whole_zip"] == config["original_inspector"]["ZIP"]
+         and zip_checked["all_regular_ZIP_CRCs_checked"] is True
+         and zip_checked["complete_original_regular_ZIP_member_count"] == 58
+         and zip_checked["all56_original_raw_copies_equal_tar_bytes"] is True
+         and archive_checked["regular_members"] == 56
+         and archive_checked["archive"] == config["original_inspector"]["archive"]
+         and archive_checked["complete_gzip_CRC_ISIZE"] is True
+         and archive_checked["complete_USTAR_trailer_checked"] is True,
+         "all original ZIP/archive checks precede this Analyzer attempt")
+    return {"sources": source_rows, "roots": {"restoration": restoration, "setup": setup},
+            "expected_roots": {"restoration": data_files, "setup": setup_files},
+            "restoration_report_raw": raw, "restored_input_rows_raw": restored_raw,
+            "contract": config}
+
+
+def inspect_physical_task(output, by_role):
+    """Charge original data, ZIP/setup/checkout, and every new physical copy."""
+    need(type(WORKFLOW_EXTRA_CONTEXT) is dict, "complete external workflow context required")
+    original_payload = reread_original_inputs(by_role)
+    physical, output_payload = {}, 0
+    need(output.is_dir() and not output.is_symlink(), "ordinary fresh task output")
+    for path in sorted(output.rglob("*")):
+        info = path.lstat()
+        need(not path.is_symlink() and (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)),
+             "only ordinary complete physical task files")
+        if stat.S_ISDIR(info.st_mode):
+            continue
+        name = checked_name(path.relative_to(output).as_posix())
+        raw = read(path)
+        output_payload += len(raw)
+        physical[name] = {**identity(raw), "mode": stat.S_IMODE(info.st_mode)}
+    checkout_payload = 0
+    for name, row in WORKFLOW_EXTRA_CONTEXT["sources"].items():
+        path = safe_path(ROOT, name)
+        raw = read(path)
+        need(identity(raw) == exact_id(row) and stat.S_IMODE(path.lstat().st_mode) == row["mode"],
+             "whole physical checkout source remains exact")
+        checkout_payload += len(raw)
+    external_payload, external_count = 0, 0
+    for name, root in WORKFLOW_EXTRA_CONTEXT["roots"].items():
+        rows = inventory(root)
+        need(rows == WORKFLOW_EXTRA_CONTEXT["expected_roots"][name],
+             "whole preparation ZIP/receipts/setup originals remain unchanged")
+        external_payload += sum(row["bytes"] for row in rows.values())
+        external_count += len(rows)
+    total = original_payload + output_payload + checkout_payload + external_payload
+    need(total <= MAX_ARCHIVE_BYTES,
+         "unchanged128MiB includes126 original inputs, ZIP/setup, checkout and all output copies")
+    return physical, {
+        "original_input_files": 126, "original_input_payload_bytes": original_payload,
+        "additional_task_file_count": len(physical), "additional_task_payload_bytes": output_payload,
+        "complete_source_checkout_files": len(WORKFLOW_EXTRA_CONTEXT["sources"]),
+        "complete_source_checkout_bytes": checkout_payload,
+        "external_preparation_and_setup_files": external_count,
+        "external_preparation_and_setup_bytes": external_payload,
+        "complete_physical_file_count": 126 + len(physical) + len(WORKFLOW_EXTRA_CONTEXT["sources"]) + external_count,
+        "complete_charged_payload_bytes": total, "global_cap_bytes": MAX_ARCHIVE_BYTES,
+        "unused_bytes": MAX_ARCHIVE_BYTES - total,
+        "infrastructure_package_installation_and_Git_internal_storage_are_not_task_payload": True}
+
+
