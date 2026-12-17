@@ -1,0 +1,148 @@
+{
+  "schema": "heptakernel.vm-stat-account-v3-compiler-capacity-correction.v1",
+  "status": "ORIGINAL_SOURCE_FACTS_READ_ONLY",
+  "scope": "Correct prior review interpretation of the unchanged original VM compiler. No compiler, profile, limits, source, object, or prior result is modified.",
+  "corrected_prior_interpretation": {
+    "previous": "115 definitions plus 11 imports consume one shared 128-name capacity.",
+    "correct": "Local definitions and imported symbols use separate tables and separate limits. Original hepta.hia.program.vmviews.v1 supports 128 local definitions and 64 imports."
+  },
+  "fixed_original_inputs": {
+    "original_VM_compiler_authoring_source": {
+      "bytes": 120904,
+      "sha256": "c240d1e0f26662cf66963d729e3594d7d607836833e3484ab070f98e3f943c6a",
+      "git_blob": "6a4551289d98fddbfc9268a2e0e9773177109b11"
+    },
+    "actual_original_four_compile_report": {
+      "bytes": 545247,
+      "sha256": "9d9b7dfba8c2ab4816baee7213ce468ec5272bf2c6c14ffc7db182f220a2a977",
+      "git_blob": "d00dc270a9af9c62ed29e4cbe088c574f2ddc33f"
+    },
+    "exact_original_toolchain_archive_manifest": {
+      "bytes": 462943,
+      "sha256": "c181f6a947736ee73ae2b1291db9e50f3b22a88858af55a6dc0e7cf77356a7c6",
+      "git_blob": "b74a112db94b37a28debf61cea83518ac106fe20"
+    },
+    "original_VM_HIA_source": {
+      "path": "src/disk_init_brk_mlock_stack_vm_frame.hepta",
+      "bytes": 316962,
+      "sha256": "38a985e2841d73af703f12cdc847f481e25042b7494a3707688152cb7e98ab5d",
+      "git_blob": "33cff122ff4590568e733d550aa99d0fd89ef41a"
+    }
+  },
+  "original_toolchain_membership": {
+    "archive_member": "raw/c240d1e0f26662cf66963d729e3594d7d607836833e3484ab070f98e3f943c6a",
+    "bytes": 120904,
+    "git_blob": "6a4551289d98fddbfc9268a2e0e9773177109b11",
+    "logical_path": "restored-frame-toolchains-49924428696/retained/ext2-syscall-vm-views-compiler/candidate/authoring-source.txt",
+    "original_mode": "0o600",
+    "original_path": "/workspace/scratch/8180d1087e74/heptakernel-8180/restored-frame-toolchains-49924428696/retained/ext2-syscall-vm-views-compiler/candidate/authoring-source.txt",
+    "sha256": "c240d1e0f26662cf66963d729e3594d7d607836833e3484ab070f98e3f943c6a"
+  },
+  "actual_report_member": {
+    "bytes": 120904,
+    "git_blob": "6a4551289d98fddbfc9268a2e0e9773177109b11",
+    "sha256": "c240d1e0f26662cf66963d729e3594d7d607836833e3484ab070f98e3f943c6a"
+  },
+  "original_compiler": {
+    "bytes": 885855,
+    "git_blob": "74995db792aa44c4d28b3780cd851481afd206f2",
+    "sha256": "e8f98924d8bef0afab70db03a9dc8db6f729724b64da0606b76dc55f2742290b"
+  },
+  "evidence_sections": [
+    {
+      "meaning": "Program vmviews sets profile 9 and keeps local-definition bound 128. Compiler-only profile 10 has a separate 192 limit and is not this program profile.",
+      "lines_1_based": [
+        14,
+        42
+      ],
+      "exact_text": "    while phase < 3:\n        fill_range(w, 0, 256, 0)\n        put(w, 248, 4)\n        put(w, 264, 0)\n        put(w, 272, 0)\n        put(w, 344, 0)\n        put(w, 360, 0)\n        put(w, 368, 0)\n        put(w, 48, phase)\n        next_token(s, w)\n        expect(s, w, @hia-asm.v1@)\n        put(w, 704, 128)\n        put(w, 712, 1536)\n        put(w, 720, 8192)\n        put(w, 728, 12000)\n        put(w, 736, 0)\n        if get(w, 8) == @hepta.hia.program.vmviews.v1@:\n            put(w, 200, 9)\n            put(w, 736, 1)\n            expect(s, w, @hepta.hia.program.vmviews.v1@)\n        else:\n            if get(w, 8) == @hepta.hia.vmview-compiler.v1@:\n                put(w, 200, 10)\n                put(w, 704, 192)\n                put(w, 712, 2048)\n                put(w, 720, 10240)\n                put(w, 728, 16000)\n                expect(s, w, @hepta.hia.vmview-compiler.v1@)\n            else:\n"
+    },
+    {
+      "meaning": "parse_function checks local definition index against get(w,704) and increments get(w,64).",
+      "lines_1_based": [
+        161,
+        174
+      ],
+      "exact_text": "def parse_function(s:readbuf, o:mutbuf, w:mutbuf) -> u64:\n    expect(s, w, @fn@)\n    separated(w)\n    if get(w, 32) != 0:\n        fail(w, 49)\n    f = read_function_name(s, w, 1)\n    adjacent(w)\n    if f != get(w, 64) or f >= get(w, 704):\n        return fail(w, 2)\n    put(w, 72, f)\n    put(w, 64, f + 1)\n    put(w, 384, 0)\n    put(w, 392, 0)\n    fb = FBASE + f * FSTRIDE\n"
+    },
+    {
+      "meaning": "External calls dispatch at index 256 before the local-function bound check.",
+      "lines_1_based": [
+        478,
+        500
+      ],
+      "exact_text": "            expect(s, w, @function@)\n            expect(s, w, 58)\n            if get(w, 32) != 1:\n                fail(w, 49)\n            x = read_function_name(s, w, 0)\n            expect(s, w, 125)\n            if x >= 256 and (get(w, 200) == 1 or (get(w, 200) == 3 or (get(w, 200) == 5 or get(w, 200) == 9))):\n                return link_call(s, o, w, x - 256, n)\n            if x >= get(w, 704):\n                fail(w, 23)\n            else:\n                if get(w, 432) == 0:\n                    if x == get(w, 72):\n                        put(w, 256, v + 1)\n                    else:\n                        if get(w, 48) == 0:\n                            store(w, CBASE + get(w, 72) * 192 + x, 1)\n            if get(w, 48) > 0:\n                if x >= get(w, 1024):\n                    fail(w, 23)\n                fb = FBASE + x * FSTRIDE\n                require_effects(w, get(w, fb + 176))\n                if n != get(w, fb + 24) or t != get(w, fb + 32):\n"
+    },
+    {
+      "meaning": "read_function_name resolves local FBASE definitions and independent 1326608 import-table entries; external indices are 256 plus the import index.",
+      "lines_1_based": [
+        2788,
+        2827
+      ],
+      "exact_text": "def read_function_name(s:readbuf, w:mutbuf, definition:u64) -> u64:\n    if get(w, 32) != 1 - definition:\n        return fail(w, 49)\n    identifier(s, w)\n    if get(w, 40) != 0:\n        return 0\n    if reserved_function(s, get(w, 456), get(w, 464)) == 1:\n        return fail(w, 67)\n    f = 0\n    base = 0\n    if definition == 1:\n        if get(w, 200) == 1 or (get(w, 200) == 3 or (get(w, 200) == 5 or get(w, 200) == 9)):\n            if lookup_identifier(s, w, 1326608, 160, get(w, 672)) != get(w, 672):\n                return fail(w, 80)\n        f = get(w, 64)\n        if f >= get(w, 704):\n            return fail(w, 2)\n        base = FBASE + f * FSTRIDE\n        if get(w, 48) == 0 and get(w, 432) == 1:\n            if lookup_identifier(s, w, FBASE + 240, FSTRIDE, f) != f:\n                return fail(w, 67)\n            put(w, base + 240, get(w, 456))\n            put(w, base + 248, get(w, 464))\n            put(w, base + 256, get(w, 472))\n        else:\n            if same_identifier(s, w, base + 240) != 1:\n                return fail(w, 67)\n    else:\n        # All signatures and exact names are discovered before any semantic\n        # admission. No placeholder call graph or self-tail identity is used.\n        if get(w, 432) == 0:\n            f = lookup_identifier(s, w, FBASE + 240, FSTRIDE, get(w, 1024))\n            if f == get(w, 1024):\n                if get(w, 200) == 1 or (get(w, 200) == 3 or (get(w, 200) == 5 or get(w, 200) == 9)):\n                    external = lookup_identifier(s, w, 1326608, 160, get(w, 672))\n                    if external < get(w, 672):\n                        next_token(s, w)\n                        return 256 + external\n                return fail(w, 23)\n    next_token(s, w)\n"
+    },
+    {
+      "meaning": "link_read_imports uses its own count and refuses a 65th import.",
+      "lines_1_based": [
+        3181,
+        3207
+      ],
+      "exact_text": "def link_read_imports(s:readbuf, w:mutbuf) -> u64:\n    put(w, 672, 0)\n    put(w, 680, 0)\n    count = 0\n    record = 0\n    arity = 0\n    typ = 0\n    results = 0\n    effect = 0\n    while get(w, 8) == @import@ and get(w, 40) == 0:\n        if count >= 64:\n            return fail(w, 80)\n        next_token(s, w)\n        separated(w)\n        if get(w, 32) != 0:\n            return fail(w, 80)\n        identifier(s, w)\n        if get(w, 40) != 0:\n            return 0\n        if export_loader_hook(s, get(w, 456), get(w, 464)) == 1:\n            return fail(w, 80)\n        if lookup_identifier(s, w, 1326608, 160, count) != count:\n            return fail(w, 80)\n        record = 1326608 + count * 160\n        fill_range(w, record, 160, 0)\n        put(w, record, get(w, 456))\n        put(w, record + 8, get(w, 464))\n"
+    },
+    {
+      "meaning": "Original per-signature machine-word bound remains six.",
+      "lines_1_based": [
+        3507,
+        3523
+      ],
+      "exact_text": "def view_signature(w:mutbuf, params:u64, count:u64) -> u64:\n    if count > 6:\n        return fail(w, 83)\n    i = 0\n    words = 0\n    t = 0\n    while i < count:\n        t = get(w, params + i * 8)\n        if view_parameter(t) != 1:\n            return fail(w, 83)\n        words = words + 1\n        if t == 6 or t == 7:\n            words = words + 1\n        if words > 6:\n            return fail(w, 83)\n        i = i + 1\n    return 0\n"
+    }
+  ],
+  "lexical_counts_in_original_VM": {
+    "method": "Count original full-text line starts fn and import; this does not run or replace the original HIA parser.",
+    "local_definitions": 115,
+    "imports": 11,
+    "local_definition_limit": 128,
+    "import_limit": 64,
+    "free_local_definition_slots": 13,
+    "free_import_slots": 53
+  },
+  "proposed_two_imports": {
+    "local_definition_slots_consumed": 0,
+    "import_slots_consumed": 2,
+    "remaining_import_slots_if_only_these_added": 51,
+    "new_candidate_not_compiled": true
+  },
+  "retained_limits": {
+    "blocks": 1536,
+    "instructions": 8192,
+    "core_operations": 12000,
+    "argument_machine_words": 6,
+    "profile": "hepta.hia.program.vmviews.v1",
+    "profile_number": 9
+  },
+  "provenance_readback": {
+    "original_source_was_recovered_from_exact_pinned_archive_by_ordinary_byte_processing": true,
+    "source_created_and_fully_read_back_as_Git_blob": true,
+    "current_turn_source_manifest_and_actual_report_fresh_full_byte_readback": true,
+    "current_turn_archive_not_redecoded_after_store_reset": true
+  },
+  "qualification": {
+    "capacity_is_not_stack_or_correctness_qualification": true,
+    "new_candidate_compilation": null,
+    "new_candidate_object": null,
+    "new_candidate_stack_report": null,
+    "original_five_root_CI_does_not_qualify_new_roots": true
+  },
+  "execution": {
+    "HIA_parser": 0,
+    "new_validator": 0,
+    "original_compiler": 0,
+    "Analyzer": 0,
+    "model": 0,
+    "native": 0,
+    "SMT": 0,
+    "CI": 0,
+    "ref_updates": 0
+  }
+}
