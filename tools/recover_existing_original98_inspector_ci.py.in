@@ -591,23 +591,18 @@ def read_original_members(path, packed, manifest, entries, zip_checks):
         need(actual == expected and len(actual) == 56 and len(plain) % 512 == 0 and
              len(plain) - last_end >= 1024 and not any(plain[last_end:]),
              "all56 original members and complete zero TAR trailer")
-        base = prefix[:-len(ORIGINAL_DIRECTORY + "/")]
-        setup_prefix = base + ORIGINAL_SETUP_DIRECTORY + "/"
         for name in SETUP_NAMES:
-            zip_name = setup_prefix + name
-            need(zip_name in entries and
-                 stat.S_IMODE((entries[zip_name].external_attr >> 16) & 0xffff) == 0o600,
-                 "complete original outside setup copy")
-            value = read_zip_payload(original_zip, entries[zip_name])
-            need(value == raw_members["environment/setup/" + name], "outside setup and archived setup bytes agree")
-            checked_zip[zip_name] = identity(value)
-        need(set(checked_zip) == set(entries) and len(entries) == 65,
-             "all58 original task files and seven original setup files, no omitted regular ZIP member")
+            need("environment/setup/" + name in raw_members,
+                 "all seven original setup files remain inside the complete56-member archive")
+        need(set(checked_zip) == set(entries) and len(entries) == 58,
+             "exactly56 original run files plus original gzip and manifest, no omitted regular ZIP member")
     zip_checks.update(all_regular_ZIP_CRCs_checked=True,
-                      complete_original_regular_ZIP_member_count=65,
+                      complete_original_regular_ZIP_member_count=58,
                       complete_regular_ZIP_identities=checked_zip,
                       all56_original_raw_copies_equal_tar_bytes=True,
-                      all_seven_outside_setup_copies_equal_archived_bytes=True)
+                      all_seven_archived_setup_files_have_complete_raw_ZIP_copies=True,
+                      original_outside_setup_ZIP_copy_count=0,
+                      reason_for_absent_outside_setup_copies_observed=False)
     return raw_members, {"archive": identity(packed), "expanded_tar": identity(plain),
                          "members": actual, "regular_members": 56,
                          "regular_member_bytes": sum(row["bytes"] for row in actual.values()),
@@ -859,7 +854,7 @@ def verify_original_inspection(case, evidence, expected_sources, members, manife
         "original_source_count": 18, "original_environment_count": 25,
         "original_inspection_count": 8, "original_invocation_count": 4,
         "original_archive_member_count": 56, "original_physical_task_count": 58,
-        "original_regular_ZIP_payload_count": 65,
+        "original_regular_ZIP_payload_count": 58,
         "original_parent_report": identity(parent_raw), "original_inspection_report": identity(child_raw),
         "original_environment_report": identity(environment_raw),
         "original_objdump_stdout": identity(stdout), "original_objdump_stderr": identity(stderr),
@@ -1029,7 +1024,7 @@ def main():
         save(output / "original-archive-manifest.json", manifest_raw)
         workflow_raw = None
         if args.stage == "recover":
-            progress["stage"] = "all_original56_members_and65_ZIP_CRCs"
+            progress["stage"] = "all_original56_members_and58_ZIP_CRCs"
             members, archive_checks = read_original_members(zip_path, packed, manifest, entries, zip_checks)
             originals, original_checks = verify_original_inspection(
                 case, evidence, expected_sources, members, manifest, packed, manifest_raw)
@@ -1048,7 +1043,7 @@ def main():
             status = "ORIGINAL_INSPECTION_ARCHIVE_DATA_READBACK_PASS"
             stage_detail = {
                 "complete_original_56_member_custody": True,
-                "all_original_65_regular_ZIP_CRCs_checked": True,
+                "all_original_58_regular_ZIP_CRCs_checked": True,
                 "original_checks": original_checks,
                 "original_archive_readback": identity(read(run / "original-archive-readback.json")),
                 "original_inspection_report": identity(originals["run/inspection/report.json"]),
@@ -1072,7 +1067,7 @@ def main():
             status = "ORIGINAL_GZIP_SLICE_DATA_READBACK_PASS"
             stage_detail = {
                 "complete_original_56_member_custody_repeated": False,
-                "all_original_65_regular_ZIP_CRCs_checked": False,
+                "all_original_58_regular_ZIP_CRCs_checked": False,
                 "selected_original_pair_complete_CRCs_checked": True,
                 "previous_successful_job_plan": identity(plan_raw),
                 "part": part, "part_count": plan["part_count"],

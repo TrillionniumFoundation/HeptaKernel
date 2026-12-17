@@ -1,0 +1,55 @@
+import sys,os,json,hashlib,pathlib,tempfile,platform,resource,time
+resource.setrlimit(resource.RLIMIT_CPU,(60,60))
+resource.setrlimit(resource.RLIMIT_FSIZE,(134217728,134217728))
+resource.setrlimit(resource.RLIMIT_NOFILE,(128,128))
+os.umask(0o077)
+start=time.monotonic()
+spec=json.loads(sys.stdin.read())
+assert set(spec)=={"zip_path","files"}
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+def safe(name):
+    p=pathlib.PurePosixPath(name)
+    assert name and not p.is_absolute() and ".." not in p.parts and "\\" not in name and "\0" not in name
+    assert p.as_posix()==name and name!="."
+    return p
+base=pathlib.Path(tempfile.mkdtemp(prefix="heptakernel-8180-inspector58-data-check-")).resolve()
+project=base/"sources";project.mkdir(mode=0o700)
+saved={}
+for row in spec["files"]:
+    assert set(row)=={"path","identity","text"}
+    name=row["path"];p=safe(name);assert name not in saved
+    raw=row["text"].encode("utf-8");assert identity(raw)==row["identity"]
+    path=project/p;path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    with path.open("xb") as out:out.write(raw)
+    os.chmod(path,0o600);saved[name]=raw
+assert len(saved)==14 and sum(map(len,saved.values()))==317127
+candidate_name="tools/recover_existing_original98_inspector_ci.py"
+catalog_name="compatibility/combined-outline-original98-inspector-data-recovery-inputs.json"
+candidate=saved[candidate_name]
+assert identity(candidate)=={"bytes":72031,"sha256":"9cf8946af3a032986ca2f583882e1c2831e88da6e71fe9840182ad9418350e6b","git_blob":"d4a8bd6722a9b7c2e273bafeca414fa32c513034"}
+assert identity(saved[catalog_name])["git_blob"]=="3826909bcdb433cf19e19544c5b20138a176d326"
+catalog=json.loads(saved[catalog_name])
+for row in catalog["fixed_inputs"]:
+    assert identity(saved[row["path"]])=={k:row[k] for k in ("bytes","sha256","git_blob")}
+assert len(catalog["fixed_inputs"])==11
+zip_path=pathlib.Path(spec["zip_path"])
+assert zip_path.is_absolute() and zip_path.is_file() and not zip_path.is_symlink()
+zip_before=identity(zip_path.read_bytes())
+assert zip_before["bytes"]==14087950 and zip_before["sha256"]=="1e2ea91fcb43b2637dc1ca8b6b89b3d7cf381674f18d64871219bceb84e4cb95"
+namespace={"__name__":"inspector58_saved_data_only","__file__":str(project/candidate_name),"__package__":None}
+exec(compile(candidate,str(project/candidate_name),"exec",dont_inherit=True),namespace)
+case=catalog["original"]
+evidence={role:saved[path] for role,path in catalog["roles"].items()}
+phases=[]
+expected_sources=namespace["verify_saved_api"](case,evidence);phases.append("verify_saved_api")
+packed,manifest_raw,manifest,entries,zip_checks=namespace["zip_index_and_original_pair"](zip_path);phases.append("zip_index_and_original_pair")
+members,archive_checks=namespace["read_original_members"](zip_path,packed,manifest,entries,zip_checks);phases.append("read_original_members")
+originals,original_checks=namespace["verify_original_inspection"](case,evidence,expected_sources,members,manifest,packed,manifest_raw);phases.append("verify_original_inspection")
+for name,raw in saved.items():assert (project/safe(name)).read_bytes()==raw
+assert identity(zip_path.read_bytes())==zip_before
+report={"schema":"heptakernel.original98-inspector-existing-ZIP-local-data-validation.v1","status":"SAVED_DATA_FUNCTIONS_PASS","original_artifact":case,"source":identity(candidate),"catalog":identity(saved[catalog_name]),"source_inputs":{name:identity(raw) for name,raw in saved.items()},"phases":phases,"zip":zip_before,"zip_checks":zip_checks,"archive_checks":archive_checks,"original_checks":original_checks,"selected_originals":{name:identity(raw) for name,raw in originals.items()},"interpreter":{"executable":sys.executable,"version":sys.version,"platform":platform.platform()},"elapsed_seconds":time.monotonic()-start,"original_archive_and_sources_unchanged_afterward":True,"calls":{"network":0,"main":0,"source_inputs":0,"original_inspector":0,"objdump":0,"Analyzer":0,"compiler":0,"HIA":0,"native_subject":0},"full_recovery_CI_or_log_transport_observed":False}
+out=base/"local-data-validation.json"
+with out.open("x") as f:json.dump(report,f,sort_keys=True,indent=2);f.write("\n")
+os.chmod(out,0o600)
+print(json.dumps({"status":report["status"],"report":str(out),"report_identity":identity(out.read_bytes()),"phases":phases,"original_ZIP_members":len(entries),"original_tar_members":len(members),"elapsed_seconds":report["elapsed_seconds"],"original_calls":report["calls"]},sort_keys=True))
