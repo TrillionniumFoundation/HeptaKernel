@@ -1,8 +1,14 @@
 # COMPARE: original two-compiler CI collector, source-only
 
+## Actual pre-child failure and corrected source interface
+
+Run50107915428/job154496815514 at047a completed with failure. Complete official API replies and raw log are retained under `validation/linux-percpu-counter-compare-original-compile-ci-50107915428/`. The collector raised `KeyError: bytes` in `source_inputs` when applying `exact_id` to `saved_peer["workflow"]`, a behavior-description dictionary. No output directory, original restorer, bound observer or original compiler was reached. Mandatory upload therefore found no files. Previous static existence checks missed this identity-shape mismatch.
+
+The revision binds the original source-catalog identity, requires exactly one active workflow path in `complete_runtime_input_readbacks.sources`, and compares that row's complete identity with the frozen catalog. Only two source text contexts change; all25 other definitions remain byte-identical to1bfefd. The workflow adds `include-hidden-files: true` to retain raw `.github` input snapshots in the mandatory full artifact. Both original children, the58c compiler image, all limits and HIA/ABI stay unchanged. The original failed run remains failed; the revised candidate has no actual compilation result yet.
+
 This package prepares one inactive CI collector for the already frozen per-CPU rough/exact comparison component. It is a literal derivation of the reviewed SUM collector `47887d4bb2cb082601370403cf6c4424c038386f` and workflow `17b75a72ed0fef5402e84f0fae39ccb3bad9c4fd`. Neither this collector nor a compiler, restored helper, model, saved reviewer, linker, emitted object, library, provider, or guest was executed while preparing the package. Python AST and YAML parsers were not run.
 
-The staged entry is `tools/check_linux_percpu_counter_compare_compile_ci.py.in`, blob `1bfefd79c0a27b2824ed9f048520ad9ef9349a52` (121,210 bytes). The staged workflow is `.github/workflows/linux-percpu-counter-compare-original-compile.yml.in`, blob `558aca8dee70517842b04e030f44805540932771` (3,619 bytes). Only the root agent may publish active aliases after independent review. A source review is not a new compilation result.
+The staged entry is `tools/check_linux_percpu_counter_compare_compile_ci.py.in`, blob `a46110add6847cb19c7ae2e912a21dc66f7597b2` (121,554 bytes). The staged workflow is `.github/workflows/linux-percpu-counter-compare-original-compile.yml.in`, blob `55998c72b69e094dd2a36cb237064d3f1de7333c` (3,656 bytes). Only the root agent may publish active aliases after independent review. A source review is not a new compilation result.
 
 ## Actual qualification already available
 
@@ -40,7 +46,7 @@ The root's separate mapping readback `bce270b6388832e35f2f1c238f6da21613342e53` 
 
 ## Exact input and output structure
 
-The source catalog enumerates all inputs. There are 77 fixed runtime inputs, nine actual qualification/evidence inputs, and two own source files. The 88 paths contain 20,791,818 bytes. All 86 non-self inputs were freshly fetched and completely hashed; the two staged source files were created in Git and fully read back. The original compiler observer still consumes its own unchanged 43-path source catalog, containing 42 unique blobs and 1,591,024 role bytes.
+The source catalog enumerates all inputs. There are 77 fixed runtime inputs, nine actual qualification/evidence inputs, and two own source files. The 88 paths contain 20,792,199 bytes. All 86 non-self inputs were freshly fetched and completely hashed; the two staged source files were created in Git and fully read back. The original compiler observer still consumes its own unchanged 43-path source catalog, containing 42 unique blobs and 1,591,024 role bytes.
 
 These are conditional future output counts derived from explicit paths, not observations of a new CI run:
 
@@ -54,7 +60,7 @@ These are conditional future output counts derived from explicit paths, not obse
 | report.json | 1 | New local parent observation |
 | Total | 266 | Complete raw logical file set |
 
-The original observer's input inventory remains 126 paths. Its copied compiler is mode0500. Every other raw payload is mode0600. The 266-path layout has 249 already known identities totaling 41,877,925 bytes and seventeen genuinely unobserved output paths. Those seventeen sizes and identities remain null. The remaining 92,339,803 bytes under the aggregate raw cap are a limit, not a prediction of actual output size.
+The original observer's input inventory remains 126 paths. Its copied compiler is mode0500. Every other raw payload is mode0600. The 266-path layout has 249 already known identities totaling 41,878,306 bytes and seventeen genuinely unobserved output paths. Those seventeen sizes and identities remain null. The remaining 92,339,422 bytes under the aggregate raw cap are a limit, not a prediction of actual output size.
 
 Four complete nested archives contain 88 source members, 49 toolchain members, 89 object members, and 30 model members. Their gzip/manifest pairs, the separate saved report, eight original invocation files, and the parent receipt form exactly eighteen outer members. No original payload is elided or replaced with a derived summary.
 
@@ -93,7 +99,7 @@ Failures preserve available original child receipts, command streams, partial in
 
 ## Literal source relationship and source preparation
 
-Eleven complete literal replacements reproduce this collector from the exact SUM baseline and reverse to all 116,250 original bytes. The workflow has three complete reversible replacements. Sixteen complete original functions are unchanged. Four functions change only component schema, marker or workflow-path identity; six carry the explicit component input, report, count or scope adaptation.
+Thirteen complete literal replacements reproduce this collector from the exact SUM baseline and reverse to all 116,250 original bytes. The workflow has four complete reversible replacements. Sixteen complete original functions are unchanged. Four functions change only component schema, marker or workflow-path identity; six carry the explicit component input, report, count or scope adaptation.
 
 The adaptation uses the real COMPARE saved catalog fields `known_source_inputs`, `raw_evidence_inputs`, and `actual_child`. It reads the actual independent review's `checks` dictionary and the root's structured `fixed43_whole_bytes_review` summary. It does not require absent SUM-specific fields or relax their intended evidence checks.
 

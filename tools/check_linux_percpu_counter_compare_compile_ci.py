@@ -1064,6 +1064,8 @@ def source_inputs(binding):
          and compile_peer["source_text_checks"]["all16_definitions_accounted_for"] is True,
          "existing full original-observer review and every fixed original input")
     saved_catalog, saved_peer = exact_json(saved[SAVED_CI_CATALOG]), exact_json(saved[SAVED_CI_PEER])
+    saved_workflow_rows = [row for row in saved_peer["complete_runtime_input_readbacks"]["sources"]
+                           if row["path"] == ".github/workflows/linux-percpu-counter-compare-saved-review.yml"]
     need(saved_catalog["known_source_count"] == saved_catalog["source_count_after_exact_binding"] == 37
          and saved_catalog["pending_source_count"] == 0 and saved_catalog["pending_source_inputs"] == []
          and saved_catalog["raw_evidence_count"] == 6
@@ -1073,7 +1075,9 @@ def source_inputs(binding):
          and saved_peer["schema"] == "heptakernel.linux-percpu-counter-compare-saved-review-CI-root-source-review.v1"
          and saved_peer["status"] == "STATIC_SOURCE_REVIEW_PASS" and saved_peer["blocking_findings"] == []
          and exact_id(saved_peer["candidate"]) == exact_id(saved_catalog["candidate"])
-         and exact_id(saved_peer["workflow"]) == exact_id(saved_catalog["workflow"]),
+         and exact_id(saved_peer["source_catalog"]) == identity(saved[SAVED_CI_CATALOG])
+         and len(saved_workflow_rows) == 1
+         and exact_id(saved_workflow_rows[0]) == exact_id(saved_catalog["workflow"]),
          "fixed independently reviewed saved-data CI source contract")
     actual = binding["saved_review"]
     need(set(actual) == {"run_id", "job_id", "run_attempt", "source_commit", "job_step_count",
