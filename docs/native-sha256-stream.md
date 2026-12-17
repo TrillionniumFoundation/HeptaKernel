@@ -1,5 +1,45 @@
 # Native HIA streaming SHA-256
 
+## Independent CI qualification on 2026-12-16
+
+Source `8a266cc6fd787779afd759d733a3a27799f48e16` passed the complete
+[CI run 49968912517](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49968912517).
+Its original job completed all 19 steps successfully from
+2026-12-16 22:36:42 to 22:38:29 America/New_York
+(2026-12-17 03:36:42 to 03:38:29 UTC), including native compiler reproduction,
+the host campaign, independent saved-observation replay and artifact upload.
+
+| This CI campaign | Count |
+| --- | ---: |
+| Original graph guarded public entries | 4,378 |
+| Original graph protected-root public entries | 26 |
+| Controlled graph public entries | 885 |
+| Compiled caller-control public entries | 13 |
+| Total public entries | 5,302 |
+| Complete message comparisons with hashlib | 505 |
+| Controlled-provider import observations | 438 |
+
+The original graph retains two objects, five ABI records and one external
+relocation under the capacity-24 gate. Complete root and guard comparisons cover
+2,117,216 and 630,464 bytes respectively. The maximum standalone stack requirement
+remains 37,792 of 65,536 bytes under the original three-times-bound plus 4,096-byte
+reserve policy. Replay adds no execution counts; controlled-provider observations
+do not count as original-provider calls.
+
+[The retained original CI evidence](../validation/sha256-stream-ci-20261216/README.md)
+contains the complete job log, exact recovered 5,874-byte final receipt, original
+workflow and API records. The recovered receipt matches the original report's
+printed SHA-256. The artifact API and upload log identify the original
+16,566,041-byte ZIP and its digest. The operator transport disconnected before
+independent whole-archive readback completed, so per-member ZIP verification and
+a second local replay remain pending. The unavailable earlier local archive
+is not used as evidence for this run.
+
+These CI counts are independent of the historical local observations below.
+The passed qualification covers ordinary native component execution at the
+named source; guest execution, Linux crypto API integration and whole-image
+runtime qualification remain open.
+
 ## Contract
 
 [The HIA source](../src/sha256_stream.hepta) exports three ordinary functions
@@ -164,15 +204,16 @@ it does not bind the entire lost test environment.
 The [observation receipt](../validation/sha256-stream-observed-20261214/observation.json)
 preserves these explicitly limited facts. It reconstructs a report observation
 and supplies no original execution evidence. Its status is
-OBSERVED_ONLY_RAW_EVIDENCE_UNAVAILABLE, and retained host qualification remains
-open.
+OBSERVED_ONLY_RAW_EVIDENCE_UNAVAILABLE; that historical checkpoint did not
+establish retained host qualification.
 
 The protected-call and controlled-graph custody hardening in
 [4c16c9de2c63812ec871802cc50c7f68db51cdce](https://github.com/TrillionniumFoundation/HeptaKernel/commit/4c16c9de2c63812ec871802cc50c7f68db51cdce)
-postdates r3 and has not inherited its PASS result. A fresh complete campaign
-must retain its exact reports, source snapshots, seed, inventories, traces,
-journals, observer evidence, objects and compiler provenance for independent
-readback.
+postdates r3 and does not inherit its PASS result. The independent CI campaign
+above supplies a separately retained result for the later source, with its
+own reports, source snapshots, seed, inventories, traces, journals, observer
+evidence, objects and compiler provenance in the original Actions artifact.
+It does not recover the lost r3 evidence.
 
 No guest execution, Linux crypto API, runtime integration, whole-image stack
 qualification, constant-time guarantee or cryptographic certification is claimed.
