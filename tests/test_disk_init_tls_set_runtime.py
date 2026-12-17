@@ -19,6 +19,7 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('TLS runtime qualification requires assertions')
 import disk_init_runtime_support as support
 import test_disk_init_runtime as baseline
+import disk_init_usercopy_runtime_support as copy_reference
 from test_x86_virtio_blk_legacy import QEMU_SHA256, artifact_manifest, command, executable
 
 ROOT, MASK, words, sha = support.ROOT, support.MASK, support.words, support.sha
@@ -409,7 +410,6 @@ def run_case(output, case, args, built, frozen):
         extra = Path(machine['dumps']['extra-metadata']['file']['path']).read_bytes()
         loader = support.pmm_observer.parse_handoff(low, extra, get('boot_request', 32), get('boot_work', 16384), True)
         initial, claimed = support.pmm_observer.expected_user_memory(loader, symbols)
-        import disk_init_usercopy_runtime_support as copy_reference
         independent_memory = copy_reference.Memory(initial, claimed, fixture['program'])
         get_calls = [row for row in fixture['program']['plan'] if (row['nr'] & 0xffffffff) == 158
                      and (row['rdi'] & 0xffffffff) in (GET_FS, GET_GS)]

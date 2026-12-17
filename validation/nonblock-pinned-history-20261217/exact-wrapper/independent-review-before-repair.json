@@ -1,0 +1,55 @@
+{
+  "schema": "heptakernel.nonblock-pinned-history-aggregate-independent-review.v1",
+  "status": "TWO_CONCRETE_SOURCE_LEVEL_GAPS",
+  "reviewed_blob": "ad7a2c3531176c635894ef09ab7222728abb20ab",
+  "reviewed_path": "tests/test_disk_init_nonblock_pinned_history.py",
+  "execution_by_reviewer": {
+    "python": 0,
+    "linux": 0,
+    "guest": 0
+  },
+  "supporting_sources": {
+    "original_guest": "a349eaaa0bf851c7c351134a59b0b40133d86f2e",
+    "original_history": "c699be4ee53879b84111088b791428d42406e1cf",
+    "host_reference": "c36259431e9a9bee0b9d35ced176dfc67c297075",
+    "pinned_helper": "7c537e9d25bd23cfdcad013c3bb0dd04934b8270",
+    "manifest_producer": "667872bf655672cddedd48a7c3b4068591332ad0"
+  },
+  "confirmed_compatible": [
+    "Manifest record map and basename exclusions exactly match actual artifact_manifest producer",
+    "Original guest.verify_inputs+require_candidate bind exact105 image and retained sources without source rebasing",
+    "a38/b41,4boots158calls154returns,150non-mmap returns agree with original source and pinned helper fields",
+    "bind_original_history checks exact original saved host report, plan equality,2624/2432 raw request bytes,linked user_plan/end span and complete copied linked .text in final guest image",
+    "Both alpha/beta original payloads and actual host inputs exactly match original encode",
+    "Each pinned report full verifier binds unchanged host observer/input,actual board/kernel/tool commands and all buffers/files/exit; only mmap address normalization index0",
+    "Initial replay calls original guest.observe with copied log files under the new output; all QMP dumps remain original paths"
+  ],
+  "findings": [
+    {
+      "id": "WRITE_BEFORE_ORIGINAL_OUTPUT_SEPARATION",
+      "lines": [
+        201,
+        215
+      ],
+      "severity": "Correctness of original-artifact read-only requirement",
+      "exact_counterexample": "Choose a previously nonexistent output directory beneath the original guest report output. run creates directory and report.json before checked_guest; original manifest excludes directories and every report.json, so that check can pass. run then writes sources and replay data inside the original artifact tree. The final manifest comparison rejects only after original tree has been changed.",
+      "minimum_fix": "Read/validate original report first; resolve both roots and reject output equal to or beneath original output before mkdir/checkpoint. Keep original functions/files untouched."
+    },
+    {
+      "id": "SAVED_REPLAY_LOG_BINDINGS_CAN_BE_OMITTED",
+      "lines": [
+        162,
+        172
+      ],
+      "exact_counterexample": "Starting from any valid report, replace one record.saved_guest_replay.logs with {}. The only consumption is values() at165; no exact keys/paths check exists elsewhere, so all remaining assertions are unaffected.",
+      "related_scope": "verify_saved also validates identities of derived replay JSON but does not independently recompute guest.observe. run itself does recompute once; this is a saved-readback coverage gap, not a claim the initial replay was skipped.",
+      "minimum_fix": "Require exact debug.log/hardware.log keys and declared original/replay paths, then recompute original guest.observe from actual immutable dumps in a separate temporary directory, compare all3 derived JSONs. No newguest execution or original writes."
+    }
+  ],
+  "optional_hardening": "Assert linked .text.address == linked.entry == program.entry explicitly; generator construction already implies this, so no existing contradictory producer path is claimed.",
+  "limitations": [
+    "No actual saved original guest report was supplied/executed to this child in this review",
+    "Counterexamples above follow exact source control/data flow; not reported as dynamic results",
+    "No files/refs modified by reviewer"
+  ]
+}

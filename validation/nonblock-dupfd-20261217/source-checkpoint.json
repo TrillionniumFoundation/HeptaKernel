@@ -1,0 +1,465 @@
+{
+  "schema": "heptakernel.nonblock-dupfd-additional-history-source-checkpoint.v1",
+  "status": "SOURCE_READY_FOR_INDEPENDENT_LINUX_AND_HIA_EXECUTION",
+  "inspected_ref": "f8b8f9e6ee774d9a6c9cb971b74c334fff3f36c3",
+  "files": [
+    {
+      "path": "tests/disk_init_nonblock_dupfd_runtime_support.py",
+      "git_blob_sha": "277f73ad88b98aec2e81dd6adc771719ea1af4c6",
+      "bytes": 12606,
+      "complete_remote_readback": true
+    },
+    {
+      "path": "tests/test_disk_init_nonblock_dupfd_runtime.py",
+      "git_blob_sha": "21caef84a8c879c9da05e723b9fc091c611a5450",
+      "bytes": 28389,
+      "complete_remote_readback": true
+    }
+  ],
+  "original_campaign_unmodified": [
+    [
+      "tests/disk_init_nonblock_runtime_support.py",
+      "c699be4ee53879b84111088b791428d42406e1cf"
+    ],
+    [
+      "tests/test_disk_init_nonblock_runtime.py",
+      "a349eaaa0bf851c7c351134a59b0b40133d86f2e"
+    ],
+    [
+      "tests/linux_nonblock_runtime_reference.py",
+      "c36259431e9a9bee0b9d35ced176dfc67c297075"
+    ],
+    [
+      "tests/linux_reference/nonblock_runtime_init.c",
+      "7c96fe549d3815682a88356c08352afe15380823"
+    ]
+  ],
+  "required_pinned_dependencies": [
+    [
+      "tests/linux_nonblock_pinned_history_reference.py",
+      "7c537e9d25bd23cfdcad013c3bb0dd04934b8270"
+    ],
+    [
+      "tests/linux_reference/nonblock_history_supervisor.c",
+      "bd25f7a1b0a6e24dc5f73cc01aa56df19d8bab4f"
+    ]
+  ],
+  "scope": {
+    "new_paths": 2,
+    "existing_paths_modified": 0,
+    "refs_modified": 0,
+    "native_source_changes": 0,
+    "running_8d_directory_mutations": 0,
+    "screened_exec102_or_default_syscall59_or_old_archive_touched": false
+  },
+  "behavior": {
+    "plan": "dupfd",
+    "calls": 41,
+    "returns": 40,
+    "terminal_syscall": 60,
+    "terminal_status": 89,
+    "descriptor_inputs": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "dupfd_calls": 2,
+    "dupfd_cloexec_calls": 3,
+    "dupfd_rows": [
+      {
+        "command": 0,
+        "fd": 0,
+        "index": 3,
+        "label": "dupfd-skips-lower-hole",
+        "minimum": 2
+      },
+      {
+        "command": 1030,
+        "fd": 0,
+        "index": 4,
+        "label": "dupfd-cloexec-skips-occupied-minimum",
+        "minimum": 2
+      },
+      {
+        "command": 0,
+        "fd": 3,
+        "index": 20,
+        "label": "dupfd-reuses-lowest-closed-slot",
+        "minimum": 0
+      },
+      {
+        "command": 1030,
+        "fd": 2,
+        "index": 21,
+        "label": "dupfd-cloexec-fills-lower-hole",
+        "minimum": 1
+      },
+      {
+        "command": 1030,
+        "fd": 0,
+        "index": 37,
+        "label": "dupfd-cloexec-new-lifetime",
+        "minimum": 3
+      }
+    ],
+    "coverage": [
+      "first-free>=minimum with a lower hole and occupied minimum",
+      "shared O_NONBLOCK/O_APPEND across both aliases",
+      "independent FD_CLOEXEC",
+      "lseek through plain alias then read5 through CLOEXEC alias shares cursor16",
+      "survivors after source-close",
+      "lowest vacant slot reuse",
+      "closed-fd EBADF",
+      "final release/reopen starts blocking",
+      "real exit with live CLOEXEC+NONBLOCK alias; preserved160-byte sidecar/scratch96 cleanup comparison"
+    ],
+    "input_only": "Unchanged original raw-C observer receives only rows and fresh payloads; no expected returns/files or native results.",
+    "canonical_model": [
+      "tests/vfs_unified_dispatch_support.py",
+      "f113a13b83a4eecbc55fb60074f29dc4491a9750",
+      "tests/vfs_dupfd_model.py",
+      "9b77004e9b9583292dbcae6d72f1e9b40b66822f"
+    ]
+  },
+  "primary_source": {
+    "repo": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "version": "7.3.4",
+    "files": [
+      {
+        "path": "fs/fcntl.c",
+        "blob": "9b71bc9d71d1591c16ed106384d6f07a18883d05",
+        "lines": "447-480",
+        "finding": "Commands0/1030 call f_dupfd with same filp; latter O_CLOEXEC"
+      },
+      {
+        "path": "fs/file.c",
+        "blob": "628ca07dc4b179db98f0ac6e9f6d60dd7f3c5d3b",
+        "lines": "569-611,1496-1507",
+        "finding": "Minimum allocation, get_file(file), fd_install on shared OFD"
+      },
+      {
+        "path": "include/uapi/asm-generic/fcntl.h",
+        "blob": "883cfd7de2effaf9c8d1c0e7bf190c8bad1b5639"
+      },
+      {
+        "path": "include/uapi/linux/fcntl.h",
+        "blob": "e43e3de3e9ee44a209448ebe1f907394a7c07ad6"
+      }
+    ],
+    "existing_provider": {
+      "path": "src/x86_vfs_dupfd_syscalls.hepta",
+      "blob": "21c9a3fd26cde067c49c35a055bacf5f7580d3d0",
+      "lines": "22-47,77-166,1834-1912"
+    },
+    "dispatch": {
+      "path": "src/x86_linux_vfs_dispatch.hepta",
+      "blob": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2",
+      "lines": "110-128,240-255"
+    }
+  },
+  "owner_review": {
+    "path": "src/disk_init_nonblock.hepta",
+    "blob": "595b3d9a7d1da5ab57aeaac93b7704d5b020986c",
+    "findings": [
+      "114-178 live/target OFD binding",
+      "322-406 captures before-live and only projects0x800",
+      "426-483,541-583 publication requires successful bridge and valid old/new OFD",
+      "584-654 restores arguments then reconciles before/after live mask",
+      "655-742 clears96 transaction bytes in all finish branches"
+    ],
+    "conclusion": "No concrete owner defect established. Original a/b did not exercise F_DUPFD/CLOEXEC, now covered by additional authored history pending actual execution.",
+    "remaining_unexecuted_history_examples": [
+      "dup3",
+      "close_range",
+      "exit_group"
+    ],
+    "not_a_bug_claim": true
+  },
+  "source_and_request_binding": {
+    "source_roots": [
+      "resolved original.ROOT",
+      "new support actual project root"
+    ],
+    "original_runtime_verify_runtime_unchanged": true,
+    "exact_absolute_source_set_and_each_original_identity": true,
+    "deterministic_snapshots": "output/inputs/source-NNNN/original-basename keyed by original absolute source; same full bytes/size/SHA256 reverified",
+    "fixed_AST_closure_for_both_roots": true,
+    "selected604_sources": "Independent baseline verify_saved, actual absolute paths retained",
+    "actual_module_origins_checked": true,
+    "same_root_or_split_root_supported": true,
+    "standalone_deployment": "Additional root contains two new files plus pinned helper7c537 and supervisorbd25; original dependencies imported from frozen runtime root without changing that root",
+    "request_bytes_per_guest": 2624,
+    "bound_artifacts": [
+      "syscall-plan.bin",
+      "linked .text symbols user_plan..user_plan_end",
+      "complete copied linked .text in final guest image",
+      "actual host Linux plan.json",
+      "actual host Linux inputs.bin"
+    ],
+    "binding_stages": [
+      "after program generation",
+      "after host observer before pinned/HIA boot",
+      "saved readback"
+    ],
+    "original_full_observe_assertions": 17,
+    "original_require_candidate_and_user_program_AST_unchanged": true,
+    "root_review_issue_resolved": "Initial sources assumed old ROOT for new tests;277f/21ca replace this with actual explicit roots and absolute snapshots. Initial sources/results retained."
+  },
+  "validation": {
+    "initial_receipt_blob": "8d82faccd5c8155700c96b64eca6597191f7691f",
+    "script_blob": "35112720a84333821595ac10f24813906e5b33e3",
+    "script_complete_readback": true,
+    "launch": {
+      "audit_recorded": true,
+      "job": {
+        "args": [
+          "-u",
+          "-"
+        ],
+        "created_unix_ms": 1797540888973,
+        "cwd": "/private/tmp",
+        "env_keys": [],
+        "executable": "/usr/bin/python3",
+        "execution_mode": "operator",
+        "host": "mac",
+        "id": "1a285c9418d-774e-2f68",
+        "idempotency_key": "heptakernel-nonblock-dupfd-277f73-21caef-two-root-plan-check-v1",
+        "launch_error": null,
+        "launch_state": "launched",
+        "remote_job_dir": "/Users/qianqi/.local/state/hepta-runtime-mac-worker/jobs/1a285c9418d-774e-2f68",
+        "request_digest": "79e0dd07ab3478e53db13872a7a865d8ac802b9558c64fb703b1e13e46427f2f",
+        "request_fingerprint": 8782262298379319000,
+        "ssh_target": "hepta-mac-local",
+        "system_jobctl": false,
+        "unit": "hepta-runtime-job-1a285c9418d-774e-2f68"
+      },
+      "launch": {
+        "backend": "detached",
+        "launcher_pid": 38748,
+        "ok": true,
+        "systemd_error": "systemd user units unavailable on this platform",
+        "unit": "hepta-runtime-job-1a285c9418d-774e-2f68"
+      },
+      "local_record_pending": false,
+      "reused": false
+    },
+    "status": {
+      "at_unix_ms": 1797540889601,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a285c9418d-774e-2f68",
+      "launch_nonce": "ecb21f357f1c9b1e72d067986b91b026",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 3871,
+          "stored": 3871
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    },
+    "stdout": "{\"all_plan_fields_roundtrip_exact\": true, \"ast_and_compile_files\": 2, \"completed_returns_per_guest\": 40, \"dupfd_rows\": [{\"command\": 0, \"fd\": 0, \"index\": 3, \"label\": \"dupfd-skips-lower-hole\", \"minimum\": 2}, {\"command\": 1030, \"fd\": 0, \"index\": 4, \"label\": \"dupfd-cloexec-skips-occupied-minimum\", \"minimum\": 2}, {\"command\": 0, \"fd\": 3, \"index\": 20, \"label\": \"dupfd-reuses-lowest-closed-slot\", \"minimum\": 0}, {\"command\": 1030, \"fd\": 2, \"index\": 21, \"label\": \"dupfd-cloexec-fills-lower-hole\", \"minimum\": 1}, {\"command\": 1030, \"fd\": 0, \"index\": 37, \"label\": \"dupfd-cloexec-new-lifetime\", \"minimum\": 3}], \"exact_plan_bound_bytes\": 2624, \"expected_additional_guest_boards\": [\"pc\", \"q35\"], \"expected_additional_guest_calls\": 82, \"expected_additional_guest_returns\": 80, \"guest_executions\": 0, \"input_only_plan_rows\": 41, \"linux_history_executions\": 0, \"model_check_scope\": \"two successful minimum-selection aliases and unchanged invalid-fd refusal only\", \"native_executions\": 0, \"observe_assertions\": 17, \"original_a_b_variant_names_rejected\": true, \"original_observe_assertion_expressions_identical\": true, \"original_require_candidate_AST_identical\": true, \"original_user_program_AST_identical\": true, \"pure_existing_dupfd_model_calls\": 3, \"python\": \"3.9.6 (default, Nov 10 2026, 20:15:48) \\n[Clang 21.0.0 (clang-2100.5.3.3)]\", \"repository_modules_imported\": false, \"same_root_and_split_root_accepted\": true, \"schema\": \"heptakernel.nonblock-dupfd-source-plan-check.v1\", \"source_and_request_refusal_count\": 14, \"source_and_request_refusals\": [\"split-source-root-substitution\", \"split-missing-source\", \"split-snapshot-transplanted-to-original\", \"split-snapshot-data-substitution\", \"same-source-root-substitution\", \"same-missing-source\", \"same-snapshot-transplanted-to-original\", \"same-snapshot-data-substitution\", \"guest-plan-file-byte-changed-with-fresh-identity\", \"linked-plan-byte-changed-with-fresh-identity\", \"linked-plan-symbol-shifted-with-fresh-identity\", \"booted-image-request-byte-changed-with-fresh-identity\", \"host-input-request-byte-changed-with-fresh-identity\", \"host-plan-json-changed-with-fresh-identity\"], \"source_checks\": [{\"bytes\": 12606, \"git_blob_sha1\": \"277f73ad88b98aec2e81dd6adc771719ea1af4c6\", \"path\": \"tests/disk_init_nonblock_dupfd_runtime_support.py\", \"sha256\": \"de17b08ffb15ec01d818c6e6e336886fe0388f5ade2ac6645338e8a4cac2212d\"}, {\"bytes\": 28389, \"git_blob_sha1\": \"21caef84a8c879c9da05e723b9fc091c611a5450\", \"path\": \"tests/test_disk_init_nonblock_dupfd_runtime.py\", \"sha256\": \"1a3503ff0aed3cda4be69fd8678d1c76b2f826482453fb160f637f4f87a1d217\"}], \"source_root_file_checks\": [{\"checked\": {\"absolute_source_paths\": true, \"each_snapshot_bound_to_original_source\": true, \"frozen_runtime_sources_rebased\": false, \"source_count\": 9, \"source_roots\": {\"additional_tests\": \"/private/var/folders/4b/3k3pz4g52rqf29hjr083nzd00000gn/T/hepta-dupfd-source-binding-sxil3qhl/split/additional\", \"runtime\": \"/private/var/folders/4b/3k3pz4g52rqf29hjr083nzd00000gn/T/hepta-dupfd-source-binding-sxil3qhl/split/runtime\"}}, \"layout\": \"split\", \"snapshot_bytes\": 66137, \"sources\": 9}, {\"checked\": {\"absolute_source_paths\": true, \"each_snapshot_bound_to_original_source\": true, \"frozen_runtime_sources_rebased\": false, \"source_count\": 9, \"source_roots\": {\"additional_tests\": \"/private/var/folders/4b/3k3pz4g52rqf29hjr083nzd00000gn/T/hepta-dupfd-source-binding-sxil3qhl/same/runtime\", \"runtime\": \"/private/var/folders/4b/3k3pz4g52rqf29hjr083nzd00000gn/T/hepta-dupfd-source-binding-sxil3qhl/same/runtime\"}}, \"layout\": \"same\", \"snapshot_bytes\": 66137, \"sources\": 9}], \"status\": \"PASS\", \"synthetic_ELF_parsed_by_original_repository_parser\": true, \"synthetic_codec_bytes\": 10880, \"synthetic_codec_sha256\": \"78f01c5325a4faa07dc2c895aeb124812e58cb084043c1a4dbf97052dd37ba68\", \"synthetic_payloads_are_not_execution_observations\": true, \"synthetic_request_artifacts_never_executed\": true}\n",
+    "stderr": "",
+    "stdout_bytes": 3871,
+    "stderr_bytes": 0,
+    "result": {
+      "all_plan_fields_roundtrip_exact": true,
+      "ast_and_compile_files": 2,
+      "completed_returns_per_guest": 40,
+      "dupfd_rows": [
+        {
+          "command": 0,
+          "fd": 0,
+          "index": 3,
+          "label": "dupfd-skips-lower-hole",
+          "minimum": 2
+        },
+        {
+          "command": 1030,
+          "fd": 0,
+          "index": 4,
+          "label": "dupfd-cloexec-skips-occupied-minimum",
+          "minimum": 2
+        },
+        {
+          "command": 0,
+          "fd": 3,
+          "index": 20,
+          "label": "dupfd-reuses-lowest-closed-slot",
+          "minimum": 0
+        },
+        {
+          "command": 1030,
+          "fd": 2,
+          "index": 21,
+          "label": "dupfd-cloexec-fills-lower-hole",
+          "minimum": 1
+        },
+        {
+          "command": 1030,
+          "fd": 0,
+          "index": 37,
+          "label": "dupfd-cloexec-new-lifetime",
+          "minimum": 3
+        }
+      ],
+      "exact_plan_bound_bytes": 2624,
+      "expected_additional_guest_boards": [
+        "pc",
+        "q35"
+      ],
+      "expected_additional_guest_calls": 82,
+      "expected_additional_guest_returns": 80,
+      "guest_executions": 0,
+      "input_only_plan_rows": 41,
+      "linux_history_executions": 0,
+      "model_check_scope": "two successful minimum-selection aliases and unchanged invalid-fd refusal only",
+      "native_executions": 0,
+      "observe_assertions": 17,
+      "original_a_b_variant_names_rejected": true,
+      "original_observe_assertion_expressions_identical": true,
+      "original_require_candidate_AST_identical": true,
+      "original_user_program_AST_identical": true,
+      "pure_existing_dupfd_model_calls": 3,
+      "python": "3.9.6 (default, Nov 10 2026, 20:15:48) \n[Clang 21.0.0 (clang-2100.5.3.3)]",
+      "repository_modules_imported": false,
+      "same_root_and_split_root_accepted": true,
+      "schema": "heptakernel.nonblock-dupfd-source-plan-check.v1",
+      "source_and_request_refusal_count": 14,
+      "source_and_request_refusals": [
+        "split-source-root-substitution",
+        "split-missing-source",
+        "split-snapshot-transplanted-to-original",
+        "split-snapshot-data-substitution",
+        "same-source-root-substitution",
+        "same-missing-source",
+        "same-snapshot-transplanted-to-original",
+        "same-snapshot-data-substitution",
+        "guest-plan-file-byte-changed-with-fresh-identity",
+        "linked-plan-byte-changed-with-fresh-identity",
+        "linked-plan-symbol-shifted-with-fresh-identity",
+        "booted-image-request-byte-changed-with-fresh-identity",
+        "host-input-request-byte-changed-with-fresh-identity",
+        "host-plan-json-changed-with-fresh-identity"
+      ],
+      "source_checks": [
+        {
+          "bytes": 12606,
+          "git_blob_sha1": "277f73ad88b98aec2e81dd6adc771719ea1af4c6",
+          "path": "tests/disk_init_nonblock_dupfd_runtime_support.py",
+          "sha256": "de17b08ffb15ec01d818c6e6e336886fe0388f5ade2ac6645338e8a4cac2212d"
+        },
+        {
+          "bytes": 28389,
+          "git_blob_sha1": "21caef84a8c879c9da05e723b9fc091c611a5450",
+          "path": "tests/test_disk_init_nonblock_dupfd_runtime.py",
+          "sha256": "1a3503ff0aed3cda4be69fd8678d1c76b2f826482453fb160f637f4f87a1d217"
+        }
+      ],
+      "source_root_file_checks": [
+        {
+          "checked": {
+            "absolute_source_paths": true,
+            "each_snapshot_bound_to_original_source": true,
+            "frozen_runtime_sources_rebased": false,
+            "source_count": 9,
+            "source_roots": {
+              "additional_tests": "/private/var/folders/4b/3k3pz4g52rqf29hjr083nzd00000gn/T/hepta-dupfd-source-binding-sxil3qhl/split/additional",
+              "runtime": "/private/var/folders/4b/3k3pz4g52rqf29hjr083nzd00000gn/T/hepta-dupfd-source-binding-sxil3qhl/split/runtime"
+            }
+          },
+          "layout": "split",
+          "snapshot_bytes": 66137,
+          "sources": 9
+        },
+        {
+          "checked": {
+            "absolute_source_paths": true,
+            "each_snapshot_bound_to_original_source": true,
+            "frozen_runtime_sources_rebased": false,
+            "source_count": 9,
+            "source_roots": {
+              "additional_tests": "/private/var/folders/4b/3k3pz4g52rqf29hjr083nzd00000gn/T/hepta-dupfd-source-binding-sxil3qhl/same/runtime",
+              "runtime": "/private/var/folders/4b/3k3pz4g52rqf29hjr083nzd00000gn/T/hepta-dupfd-source-binding-sxil3qhl/same/runtime"
+            }
+          },
+          "layout": "same",
+          "snapshot_bytes": 66137,
+          "sources": 9
+        }
+      ],
+      "status": "PASS",
+      "synthetic_ELF_parsed_by_original_repository_parser": true,
+      "synthetic_codec_bytes": 10880,
+      "synthetic_codec_sha256": "78f01c5325a4faa07dc2c895aeb124812e58cb084043c1a4dbf97052dd37ba68",
+      "synthetic_payloads_are_not_execution_observations": true,
+      "synthetic_request_artifacts_never_executed": true
+    },
+    "scope": "Two exact source AST/compile; pure plan/codec;3 finite existing model calls; synthetic split/same source roots; actual repository ELF parser over unexecuted synthetic ELF;14 source/request refusal controls.",
+    "actual_new_native_executions": 0,
+    "actual_new_host_Linux_histories": 0,
+    "actual_new_pinned_linux_boots": 0,
+    "actual_new_HIA_guests": 0
+  },
+  "planned_acceptance": {
+    "required_CLI": [
+      "--runtime-report",
+      "--qemu",
+      "--linux-reference",
+      "--output"
+    ],
+    "optional_CLI": "--qemu-binary",
+    "report_schema": "heptakernel.disk-init-nonblock-dupfd-runtime-qualification.v1",
+    "boards": [
+      [
+        "pc",
+        1024
+      ],
+      [
+        "q35",
+        4096
+      ]
+    ],
+    "new_HIA_boots": 2,
+    "new_pinned_Linux_boots": 2,
+    "new_host_processes": 2,
+    "guest_syscalls": 82,
+    "guest_returns": 80,
+    "host_syscalls": 82,
+    "pinned_syscalls": 82,
+    "full_intermediate_buffer_bytes": 327680,
+    "return_register_bytes": 12800,
+    "terminal_sidecar_bytes": 320,
+    "dupfd_calls": 4,
+    "dupfd_cloexec_calls": 6,
+    "original_a_b_boots_executed_by_this_runner": 0,
+    "selected604": "Reverified independent baseline; never counted as same-history new execution",
+    "feature_flag": "nonblock_dupfd_guest_qualified after all actual execution and saved verification only",
+    "runtime_qualified": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}
