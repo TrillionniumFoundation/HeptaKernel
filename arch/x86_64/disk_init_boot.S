@@ -166,28 +166,20 @@ paging_call_return:
     testq %rax,%rax
     jne fatal_status
 paging_cr3_reload_site:
-    /* The fixed bootstrap owns the exact root below6MiB without PCID or
-     * no-flush flags. The qualified native owner checks IF and live CR3. */
-    incq paging_reload_state(%rip)
-paging_reload_arguments_site:
-    leaq pml4(%rip),%rdi
-    leaq pml4(%rip),%rsi
-    movl $32,%edx
-paging_reload_call_site:
-    call native_disk_init_cr3_reload
-paging_reload_call_return:
-    movq %rax,paging_reload_state+8(%rip)
+    /* HIA sequences the original CR3 reload and PIC owner. The contiguous
+     * observation borrows the two original 16-byte roots with IF clear. */
+paging_activate_arguments_site:
+    leaq paging_reload_state(%rip),%rdi
+    movl $32,%esi
+    leaq pml4(%rip),%rdx
+    leaq pml4(%rip),%rcx
+    movl $32,%r8d
+paging_activate_call_site:
+    call native_disk_init_paging_activate
+paging_activate_call_return:
     testq %rax,%rax
     jne fatal_status
-paging_cr3_reload_return:
-pic_mask_count_site:
-    incq pic_mask_state(%rip)
-pic_mask_call_site:
-    call native_disk_init_pic_mask_all
-pic_mask_call_return:
-    movq %rax,pic_mask_state+8(%rip)
-    testq %rax,%rax
-    jne fatal_status
+paging_activate_guard_return:
 pic_mask_guard_return:
     /* The admitted device context and original runtime remain disjoint.
      * HIA clears the context and publishes the storage phase and count. */

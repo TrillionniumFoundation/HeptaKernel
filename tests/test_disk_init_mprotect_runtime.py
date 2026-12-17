@@ -776,7 +776,7 @@ def main():
         if isinstance(value,Path):setattr(args,name,value.resolve())
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
-    assert built['native']['linked_object_count']==95
+    assert built['native']['linked_object_count']==96
     assert built['native']['preserved_vm_runtime_native']['linked_object_count']==64
     assert built['native_anonymous_binding']
     assert built['anonymous_virtual_window']==[VA,VA+WINDOW]

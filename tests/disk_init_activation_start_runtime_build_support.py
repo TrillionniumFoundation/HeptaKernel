@@ -190,9 +190,22 @@ def metadata_inventory(built):
         callers=[dict(row=built['stop_start']['caller'],imports=base.component.IMPORTS,exports=base.component.EXPORTS),
                  dict(row=built['activation_start']['caller'],imports=component.IMPORTS,exports=component.EXPORTS)])
 
-def activation_start_text_binding(built,final):
-    """Bind both caller metadata inventories and the complete reused providers."""
-    observed=bootcall_support.bind_inventory(final,metadata_inventory(built))
+def select_inventory(built,bootcall_inventory=None):
+    """Default to strict95; paging96 requires the complete retained prefix."""
+    authored=metadata_inventory(built)
+    if bootcall_inventory is None:return authored
+    assert set(bootcall_inventory)=={'kind','object_paths','object_sha256','callers'}
+    assert bootcall_inventory['kind']==bootcall_support.PAGING_KIND
+    assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==96
+    assert bootcall_inventory['object_paths'][:95]==authored['object_paths']
+    assert bootcall_inventory['object_sha256'][:95]==authored['object_sha256']
+    assert len(bootcall_inventory['callers'])==3
+    assert bootcall_inventory['callers'][:2]==authored['callers']
+    return bootcall_inventory
+
+def activation_start_text_binding(built,final,*,bootcall_inventory=None):
+    """Bind the exact default pair or the explicit paging96 extension."""
+    observed=bootcall_support.bind_inventory(final,select_inventory(built,bootcall_inventory))
     caller=observed['callers'][EXPORT]
     providers={name:observed['providers'][name] for name in (IDT,TSS)}
     assert caller['object_sha256']==built['activation_start']['caller']['object_sha256']
@@ -205,15 +218,15 @@ def activation_start_text_binding(built,final):
         assert Path(retained['path']).read_bytes()==Path(terminal['path']).read_bytes()
     return {EXPORT:caller,**providers}
 
-def linked_binding(built,linked,image):
+def linked_binding(built,linked,image,*,bootcall_inventory=None):
     verify_build(built)
-    inventory=metadata_inventory(built)
+    inventory=select_inventory(built,bootcall_inventory)
     previous=base.linked_binding(read_preserved_runtime(built),linked,image,bootcall_inventory=inventory)
     images=[];bindings=[];inventories=[]
     for path,retained in zip((linked,image),previous['images'],strict=True):
         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
         observed=bootcall_support.bind_inventory(final,inventory)
-        binding=activation_start_text_binding(built,final);caller=binding[EXPORT]
+        binding=activation_start_text_binding(built,final,bootcall_inventory=bootcall_inventory);caller=binding[EXPORT]
         for name in (IDT,TSS):
             provider=binding[name]
             old_providers=[row for row in retained['native'] if row['object_sha256']==provider['object_sha256']]
@@ -227,7 +240,9 @@ def linked_binding(built,linked,image):
     return dict(previous,images=images,base_native_object_count=94,new_native_object_count=1,total_native_object_count=95,
         activation_start_existing_objects_unchanged=94,activation_start_complete_added_native_text_bound=True,
         activation_start_complete_added_metadata_bound=True,activation_start_whole_provider_objects_preserved=True,
-        activation_start_explicit_two_caller_metadata_inventory=True,activation_start_text=bindings[0],
+        activation_start_explicit_two_caller_metadata_inventory=bootcall_inventory is None,
+        activation_start_preserved_two_caller_metadata_prefix_bound=True,
+        activation_start_metadata_inventory_kind=inventories[0]['kind'],activation_start_text=bindings[0],
         activation_start_binding=built['activation_start']['binding'],
         activation_start_privileged_import_binding=built['activation_start_privileged_import_binding'],
         bootcall_metadata_inventory=inventories[0],

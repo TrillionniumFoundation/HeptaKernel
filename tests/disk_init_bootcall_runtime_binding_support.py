@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind the exact stop/activation bootcall pair in the 95-object runtime.
+"""Bind only the authored two- or three-caller runtime bootcall inventories.
 
 This separate structural observer does not weaken bootcall_contract's original
 whole-section API. Source/compiler admission and physical authority remain
@@ -25,10 +25,16 @@ ACTIVATION='native_disk_init_activation_start'
 REPORT='native_disk_init_stop_report'
 IDT='native_disk_init_idt_activate'
 TSS='native_disk_init_tss_activate'
+PAGING_KIND='disk-init-stop-activation-paging-bootcall-v1'
+PAGING='native_disk_init_paging_activate'
+RELOAD='native_disk_init_cr3_reload'
+PIC='native_disk_init_pic_mask_all'
 SPECS=(
     (STOP,672,{REPORT:([1,1],1,24,1)},{STOP:([7,7,1],1,30,0)}),
     (ACTIVATION,992,{IDT:([1],1,26,1),TSS:([10],1,24,1)},{ACTIVATION:([7,1,10],1,30,0)}),
 )
+PAGING_SPEC=(PAGING,992,{RELOAD:([1,1,1],1,24,1),PIC:([],1,16,1)},
+    {PAGING:([7,1,1,1],1,30,0)})
 sha=lambda raw:hashlib.sha256(raw).hexdigest()
 
 
@@ -60,17 +66,25 @@ def _export_binding(original,final,expected):
 
 
 def bind_inventory(final,inventory):
-    """Reread all 95 objects; bind two complete metadata blocks and five texts.
+    """Bind only strict95 or the explicitly declared paging96 extension.
 
-    Inventory declarations are authored by the caller, not inferred from the
-    inspected image. This fixed layout requires stop at offset0, activation at
-    offset672, exactly1664 metadata bytes, and one original provider per import.
-    Both ELF representations are inspected independently by the runtime.
+    Omitted kind preserves the original two-caller, 1664-byte contract.
+    Paging96 must name its exact kind and adds only the authored third caller
+    at offset1664: 96 objects, 2656 metadata bytes and five original providers.
+    No inventory shape or signature is inferred from the inspected image.
     """
-    assert set(inventory)=={'object_paths','object_sha256','callers'}
+    if 'kind' in inventory:
+        assert set(inventory)=={'kind','object_paths','object_sha256','callers'}
+        assert inventory['kind']==PAGING_KIND
+        kind,specs,object_count,metadata_size=PAGING_KIND,SPECS+(PAGING_SPEC,),96,2656
+        offsets=[0,672,1664];provider_names=(REPORT,IDT,TSS,RELOAD,PIC)
+    else:
+        assert set(inventory)=={'object_paths','object_sha256','callers'}
+        kind,specs,object_count,metadata_size=KIND,SPECS,95,1664
+        offsets=[0,672];provider_names=(REPORT,IDT,TSS)
     paths,digests,declared=inventory['object_paths'],inventory['object_sha256'],inventory['callers']
-    assert len(paths)==len(digests)==len(set(paths))==95
-    assert len(declared)==2
+    assert len(paths)==len(digests)==len(set(paths))==object_count
+    assert len(declared)==len(specs)
     assert final['bits'] in (32,64) and final['kind'] in (2,3)
     objects,definitions,metadata_paths={}, {}, []
     for path,digest in zip(paths,digests,strict=True):
@@ -92,7 +106,7 @@ def bind_inventory(final,inventory):
     contracts={}
     expected_metadata=bytearray()
     members=[]
-    for index,(entry,spec) in enumerate(zip(declared,SPECS,strict=True)):
+    for index,(entry,spec) in enumerate(zip(declared,specs,strict=True)):
         assert set(entry)=={'row','imports','exports'}
         name,size,imports,exports=spec
         assert entry['imports']==imports and entry['exports']==exports
@@ -109,7 +123,7 @@ def bind_inventory(final,inventory):
         assert (metadata['type'],metadata['flags'],metadata['alignment'],metadata['size'])==(1,0,8,size)
         assert len(metadata['data'])==size and size%8==0
         offset=len(expected_metadata)
-        assert offset==(0 if index==0 else 672)
+        assert offset==offsets[index]
         members.append(dict(name=name,path=path,object_sha256=digest,metadata_offset=offset,
             metadata_bytes=size,metadata_sha256=sha(metadata['data']),
             record_count=len(observed['records']),declared_imports=list(imports),
@@ -117,15 +131,15 @@ def bind_inventory(final,inventory):
         caller_paths.append(path);contracts[name]=observed
         expected_metadata.extend(metadata['data'])
     assert caller_paths==metadata_paths==paths[93:]
-    assert len(expected_metadata)==1664
+    assert len(expected_metadata)==metadata_size
     loaded=final['sections'][contract.SECTION]
-    assert (loaded['type'],loaded['flags'],loaded['alignment'],loaded['size'])==(1,0,8,1664)
+    assert (loaded['type'],loaded['flags'],loaded['alignment'],loaded['size'])==(1,0,8,metadata_size)
     assert loaded['data']==bytes(expected_metadata)
     assert (contract.SECTION,contract.MAGIC,contract.CONTRACT)==('.hia.babi',b'HIABCW01',6)
 
     callers={}
     all_imports={}
-    for entry,spec,member in zip(declared,SPECS,members,strict=True):
+    for entry,spec,member in zip(declared,specs,members,strict=True):
         name,size,imports,exports=spec
         row=entry['row'];raw,original,digest=objects[row['path']]
         address,linked_exports=_export_binding(original,final,exports)
@@ -153,10 +167,10 @@ def bind_inventory(final,inventory):
             exports=linked_exports,relocations=relocations,metadata_section=contract.SECTION,
             metadata_offset=member['metadata_offset'],metadata_sha256=member['metadata_sha256'],
             metadata_bytes=size,contract=6)
-    assert set(all_imports)=={REPORT,IDT,TSS}
-    assert len(set(all_imports.values()))==3
+    assert set(all_imports)==set(provider_names)
+    assert len(set(all_imports.values()))==len(provider_names)
     providers={}
-    for name in (REPORT,IDT,TSS):
+    for name in provider_names:
         path=all_imports[name]
         raw,original,digest=objects[path]
         assert contract.SECTION not in original['sections']
@@ -173,11 +187,11 @@ def bind_inventory(final,inventory):
     for caller in callers.values():
         for relocation in caller['relocations']:
             assert relocation['address']==providers[relocation['target']]['exports'][relocation['target']]
-    return dict(schema='heptakernel.disk-init-bootcall-runtime-inventory.v1',kind=KIND,
+    return dict(schema='heptakernel.disk-init-bootcall-runtime-inventory.v1',kind=kind,
         metadata_section=contract.SECTION,metadata_magic=contract.MAGIC.decode(),metadata_contract=6,
-        metadata_bytes=1664,metadata_sha256=sha(bytes(expected_metadata)),metadata_members=members,
-        caller_count=2,provider_count=3,native_object_count=95,
-        metadata_offsets=[0,672],metadata_member_bytes=[672,992],
+        metadata_bytes=metadata_size,metadata_sha256=sha(bytes(expected_metadata)),metadata_members=members,
+        caller_count=len(specs),provider_count=len(provider_names),native_object_count=object_count,
+        metadata_offsets=offsets,metadata_member_bytes=[spec[1] for spec in specs],
         callers=callers,providers=providers,whole_metadata_section_bound=True,
         unknown_metadata_tail_rejected=True,only_declared_metadata_owners=True,
         unique_raw_object_paths=True,unique_callers_and_providers=True,
@@ -186,4 +200,5 @@ def bind_inventory(final,inventory):
         original_whole_section_observer_executed=False,
         ordinary_native_prelink=False,mixed_profile_native_prelink_gate_claimed=False,
         component_source_and_compiler_admission_required=True,physical_authority_proved=False,
-        native_executions=0,privileged_host_executions=0,guest_executions=0)
+        native_executions=0,privileged_host_executions=0,guest_executions=0,
+        **(dict(all_96_raw_objects_reread=True) if object_count==96 else {}))

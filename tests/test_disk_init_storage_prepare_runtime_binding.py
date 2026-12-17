@@ -132,8 +132,8 @@ def run(runtime_report, output):
         assert symbols['storage_prepare_guard_return'] == symbols['snapshot_arguments_site']
         assert symbols['snapshot_arguments_site'] + 23 == symbols['snapshot_call_site']
         assert (symbols['memory_call_return'] < symbols['memory_start_call_site'] <
-                symbols['paging_call_site'] < symbols['paging_reload_call_site'] <
-                symbols['pic_mask_call_site'] < symbols['storage_prepare_call_site'] <
+                symbols['paging_call_site'] < symbols['paging_activate_call_site'] <
+                symbols['paging_activate_call_return'] < symbols['storage_prepare_call_site'] <
                 symbols['snapshot_call_site'])
 
         views = runtime.storage_prepare_physical_views(symbols, loads, roots)
@@ -219,10 +219,10 @@ def run(runtime_report, output):
             ('admission-failure-target', symbols['memory_call_return'] + 5),
             ('memory-start-status-width', symbols['memory_start_call_return']),
             ('paging-status-width', symbols['paging_call_return']),
-            ('cr3-status-width', symbols['paging_reload_call_return'] + 7),
-            ('pic-status-width', symbols['pic_mask_call_return'] + 7),
-            ('pic-failure-target', symbols['pic_mask_call_return'] + 12),
-            ('pic-native-target', symbols['pic_mask_call_site'] + 1))
+            ('cr3-expected-root', symbols['paging_activate_arguments_site'] + 15),
+            ('paging-activation-status-width', symbols['paging_activate_call_return']),
+            ('paging-activation-failure-target', symbols['paging_activate_call_return'] + 5),
+            ('paging-activation-native-target', symbols['paging_activate_call_site'] + 1))
         assert len(targets) == 23
         for index, path in enumerate(paths):
             original = path.read_bytes()
@@ -255,7 +255,7 @@ def run(runtime_report, output):
             'storage_prepare_arguments_site', 'storage_prepare_call_site',
             'storage_prepare_call_return', 'storage_prepare_guard_return',
             'snapshot_arguments_site', 'snapshot_call_site', 'snapshot_call_return',
-            'pic_mask_guard_return', 'memory_call_return', 'pic_mask_call_return',
+            'pic_mask_guard_return', 'memory_call_return', 'paging_activate_call_return',
             'exec_fetch_context', 'runtime_state', 'fatal_status', owner.EXPORT)
         assert len(symbol_names) == 14
         for name in symbol_names:

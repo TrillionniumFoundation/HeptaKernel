@@ -212,7 +212,7 @@ def stop_start_text_binding(built,final,*,bootcall_inventory=None):
         assert bootcall_inventory['object_sha256'][:94]==built['object_sha256']
         assert bootcall_inventory['callers'][0]['row']==row
         inventory_binding=bootcall_support.bind_inventory(final,bootcall_inventory)
-        assert inventory_binding['kind']==bootcall_support.KIND
+        assert inventory_binding['kind'] in (bootcall_support.KIND,bootcall_support.PAGING_KIND)
         assert inventory_binding['callers'][EXPORT]['metadata_offset']==0
         assert loaded['data'][:metadata['size']]==metadata['data']
     wanted=bytearray(text['data']);relocations=[]
@@ -279,13 +279,13 @@ def linked_binding(built,linked,image,*,bootcall_inventory=None):
         metadata_kind='original-strict-whole-section-v1'
     else:
         # The original single-caller observer is deliberately not invoked on
-        # a two-header section. Bind the complete explicit inventory instead.
+        # an aggregate section. Bind the complete explicit inventory instead.
         inventory_bindings=[bootcall_support.bind_inventory(image_elf(Path(path).read_bytes()),
             bootcall_inventory) for path in (linked,image)]
         assert inventory_bindings[0]==inventory_bindings[1]
         inventory_binding=inventory_bindings[0]
         assert inventory_binding['callers'][EXPORT]==caller
-        metadata_kind=bootcall_support.KIND
+        metadata_kind=inventory_binding['kind']
     return dict(previous,images=images,base_native_object_count=93,new_native_object_count=1,total_native_object_count=94,
         stop_start_existing_objects_unchanged=93,stop_start_complete_added_native_text_bound=True,
         stop_start_complete_added_metadata_bound=True,stop_start_whole_provider_object_preserved=True,

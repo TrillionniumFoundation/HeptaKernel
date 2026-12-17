@@ -28,6 +28,19 @@ from test_disk_init_stop_start_runtime_binding import (
 EXPECTED_CONTROLS=151
 
 
+def activation_start_layer(current):
+    """Select the original 95-object owner under explicit paging96."""
+    if current['schema']==owner.SCHEMA:return current
+    assert current['schema']=='heptakernel.disk-init-paging-activate-runtime-native-build.v1'
+    receipt=current['preserved_activation_start_runtime_report']
+    path=Path(receipt['path']).resolve();raw=path.read_bytes()
+    assert receipt==dict(path=str(path),bytes=len(raw),sha256=owner.sha(raw))
+    layer=json.loads(raw)
+    assert layer['schema']==owner.SCHEMA and layer['status']=='COMPILED'
+    assert layer['linked_object_count']==95
+    return layer
+
+
 def boundary_binding(linked,image,symbols):
     runtime.call_binding(linked,image,symbols)
     return runtime.activation_start_binding(linked,image,symbols)
@@ -65,13 +78,15 @@ def native_activation_graph(proof,symbols,native_text):
         native_calls_executed=0)
 
 
-def metadata_controls(layer,previous,paths,images,output,controls):
-    """Exercise complete two-header metadata, all five texts and raw contracts."""
+def metadata_controls(layer,previous,paths,images,output,controls,*,bootcall_inventory=None):
+    """Preserve 64 controls over the original pair within the explicit inventory."""
     before_count=len(controls)
-    inventory=owner.metadata_inventory(layer)
+    inventory=owner.select_inventory(layer,bootcall_inventory)
     observed=inventory_support.bind_inventory(images[0],inventory)
     assert observed==inventory_support.bind_inventory(images[1],inventory)
-    rows={**observed['callers'],**observed['providers']}
+    callers={name:observed['callers'][name] for name in (inventory_support.STOP,owner.EXPORT)}
+    rows={**callers,**{name:observed['providers'][name] for name in (inventory_support.REPORT,owner.IDT,owner.TSS)}}
+    metadata_size=observed['metadata_bytes']
     for path,image in zip(paths,images,strict=True):
         prefix=str(image['bits']);raw=path.read_bytes()
         for name,row in rows.items():
@@ -82,7 +97,7 @@ def metadata_controls(layer,previous,paths,images,output,controls):
             reject(prefix+'-whole-text-'+name,
                 lambda:inventory_support.bind_inventory(runtime.elf(changed.read_bytes()),inventory),
                 controls,'whole-original-caller-and-provider-text')
-        for name,row in observed['callers'].items():
+        for name,row in callers.items():
             for index,relocation in enumerate(row['relocations']):
                 changed=patch_text(path,image,output,prefix+'-relocation-'+name+'-'+str(index)+'.elf',
                     row['text_base']+relocation['offset'],struct.pack('<i',relocation['displacement']),
@@ -91,7 +106,7 @@ def metadata_controls(layer,previous,paths,images,output,controls):
                     lambda:inventory_support.bind_inventory(runtime.elf(changed.read_bytes()),inventory),
                     controls,'only-declared-full-import-relocations')
         metadata=image['sections']['.hia.babi']
-        for member in observed['metadata_members']:
+        for member in observed['metadata_members'][:2]:
             stem=prefix+'-'+member['name']
             for label,offset in (
                     ('magic',0),('record-count',16),('record-contract',32+312),
@@ -104,16 +119,16 @@ def metadata_controls(layer,previous,paths,images,output,controls):
                     controls,'both-original-bootcall-metadata-blocks')
         for label,field,value in (
                 ('type','type',8),('flags','flags',2),('alignment','alignment',1),
-                ('unknown-tail','size',1672),('truncated-tail','size',1656)):
+                ('unknown-tail','size',metadata_size+8),('truncated-tail','size',metadata_size-8)):
             offset,encoding,old=section_header_field(raw,image,metadata,field)
             changed=patch_file(path,output,prefix+'-metadata-'+label+'.elf',offset,
                                struct.pack(encoding,old),struct.pack(encoding,value))
             reject(prefix+'-metadata-'+label,
                 lambda:inventory_support.bind_inventory(runtime.elf(changed.read_bytes()),inventory),
                 controls,'whole-section-header-and-exact-extent')
-        data=metadata['data'];assert len(data)==1664
+        data=metadata['data'];assert len(data)==metadata_size
         for label,altered in (
-                ('metadata-member-order',data[672:]+data[:672]),
+                ('metadata-member-order',data[672:1664]+data[:672]+data[1664:]),
                 ('metadata-duplicate-stop',data[:672]+data[:672]+data[1344:])):
             changed=patch_file(path,output,prefix+'-'+label+'.elf',metadata['offset'],data,altered)
             reject(prefix+'-'+label,
@@ -320,7 +335,13 @@ def run(runtime_report,output):
         guest_executions=0,privileged_host_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         built=runtime.verify_runtime(runtime_report)
-        layer=built['native'];owner.verify_build(layer)
+        current=built['native'];current_count=current['linked_object_count']
+        assert current_count in (95,96)
+        layer=activation_start_layer(current);owner.verify_build(layer)
+        bootcall_inventory=None if current_count==95 else runtime.native.metadata_inventory(current)
+        inventory=owner.select_inventory(layer,bootcall_inventory)
+        metadata_size,caller_count,provider_count=(1664,2,3) if current_count==95 else (2656,3,5)
+        expected_calls=30 if current_count==95 else 29
         previous=owner.read_preserved_runtime(layer);part=layer['activation_start']
         assert layer['linked_object_count']==len(layer['object_paths'])==95
         assert previous['linked_object_count']==94
@@ -359,40 +380,44 @@ def run(runtime_report,output):
         assert views['roots_pairwise_disjoint'] and views['all_four_active_stacks_excluded']
         assert views['original_resident_roots_unchanged'] and views['new_resident_roots']==0
         executable=built['executable']['executable_binding']
-        metadata=inventory_support.bind_inventory(images[0],owner.metadata_inventory(layer))
-        assert metadata==inventory_support.bind_inventory(images[1],owner.metadata_inventory(layer))
+        metadata=inventory_support.bind_inventory(images[0],inventory)
+        assert metadata==inventory_support.bind_inventory(images[1],inventory)
         assert metadata==executable['bootcall_metadata_inventory']==executable['stop_start_metadata_inventory_binding']
         assert executable['stop_start_contract_binding'] is None
-        assert executable['stop_start_contract_binding_kind']==inventory_support.KIND
+        assert executable['stop_start_contract_binding_kind']==metadata['kind']
         assert not executable['stop_start_original_whole_section_observer_executed']
         assert not executable['stop_start_strict_single_caller_metadata_preserved']
-        texts=[owner.activation_start_text_binding(layer,image) for image in images]
+        texts=[owner.activation_start_text_binding(layer,image,bootcall_inventory=bootcall_inventory) for image in images]
         assert texts[0]==texts[1]==executable['activation_start_text'];native_text=texts[0]
-        assert (metadata['metadata_bytes'],metadata['caller_count'],metadata['provider_count'])==(1664,2,3)
-        assert metadata['metadata_offsets']==[0,672] and metadata['metadata_member_bytes']==[672,992]
-        assert metadata['native_object_count']==95 and metadata['all_95_raw_objects_reread']
+        assert (metadata['metadata_bytes'],metadata['caller_count'],metadata['provider_count'])==(metadata_size,caller_count,provider_count)
+        assert metadata['metadata_offsets']==([0,672] if current_count==95 else [0,672,1664])
+        assert metadata['metadata_member_bytes']==([672,992] if current_count==95 else [672,992,992])
+        assert metadata['native_object_count']==current_count and metadata['all_95_raw_objects_reread']
+        if current_count==96:assert metadata['all_96_raw_objects_reread']
+        assert executable['activation_start_explicit_two_caller_metadata_inventory'] is (current_count==95)
+        assert executable['activation_start_preserved_two_caller_metadata_prefix_bound'] is True
         assert not metadata['original_whole_section_observer_executed']
         assert not metadata['mixed_profile_native_prelink_gate_claimed']
         for image in executable['images']:
-            assert len(image['native'])==95
+            assert len(image['native'])==current_count
             for name,row in native_text.items():
                 assert [native for native in image['native'] if name in native['exports']]==[row]
         proof=built['boot_stack_proof']
         assert proof['status']=='PASS' and proof['candidate_only'] is False
-        assert proof['native_regions']==95 and proof['configured_stack_bytes']==proof['evaluated_stack_bytes']==65536
+        assert proof['native_regions']==current_count and proof['configured_stack_bytes']==proof['evaluated_stack_bytes']==65536
         assert proof['minimum_capacity_multiple']==3 and proof['additional_reserve_bytes']==4096
         assert proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096<=65536
         assert proof['all_reachable_direct_calls_analyzed']
         assert proof['interrupt_flag_cannot_be_enabled_before_handoff']
         graph=native_activation_graph(proof,symbols,native_text)
         calls=runtime.call_binding(*paths,symbols)
-        assert len(calls)==30
+        assert len(calls)==expected_calls
         counts=Counter(row['target_symbol'] for row in calls.values())
         assert counts==Counter(runtime.CALLS.values()) and counts[owner.EXPORT]==1
         assert not {owner.IDT,owner.TSS}&set(counts)
         controls=[]
         predecessor_controls(layer,previous,output,controls)
-        assert metadata_controls(layer,previous,paths,images,output,controls)==metadata
+        assert metadata_controls(layer,previous,paths,images,output,controls,bootcall_inventory=bootcall_inventory)==metadata
         instruction_controls(paths,images,symbols,output,controls)
         symbol_controls(paths,symbols,controls)
         physical_controls(symbols,loads,roots,output,controls)
@@ -400,20 +425,24 @@ def run(runtime_report,output):
         assert owner.identity(runtime_report)==report['runtime_report']
         for key,path in zip(('linked','image'),paths,strict=True):
             assert owner.identity(path)==built['executable'][key]
-        for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):
+        for path,digest in zip(current['object_paths'],current['object_sha256'],strict=True):
             assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(runtime.ROOT/name)==receipt
         report.update(status='PASS',native_object_count=95,preserved_predecessor_objects=94,
+            current_native_object_count=current_count,
             rejected_controls=len(controls),controls=controls,controls_by_stage=dict(Counter(row['stage'] for row in controls)),
             transport=binding,physical=views,native_text=native_text,native_activation_graph=graph,
             original_privileged_import_binding=provider_bindings,bootcall_metadata_inventory=metadata,
-            bootcall_metadata_bytes=1664,bootcall_metadata_callers=2,metadata_offsets=[0,672],
-            actual_all_native_call_sites=30,activation_start_export_stack_bytes=2272,
+            bootcall_metadata_bytes=metadata_size,bootcall_metadata_callers=caller_count,metadata_offsets=metadata['metadata_offsets'],
+            preserved95_metadata_bytes=1664,preserved95_metadata_callers=2,preserved95_native_call_sites=30,
+            actual_all_native_call_sites=expected_calls,activation_start_export_stack_bytes=2272,
             original_idt_export_stack_bytes=1040,original_tss_export_stack_bytes=992,
             activation_reachable_native_functions=8,component_report=layer['activation_start_report'],
             native_activation_source=part['binding']['source'],ordinary_graphs_added=0,
             original_providers_reused_once_each=True,mixed_profile_native_prelink_gate_claimed=False,
-            explicit_two_caller_inventory_required=True,default_single_caller_observer_preserved=True,
+            explicit_two_caller_inventory_required=current_count==95,
+            preserved95_two_caller_metadata_prefix_required=True,
+            explicit_three_caller_inventory_required=current_count==96,default_single_caller_observer_preserved=True,
             full_u64_status_transport_bound=True,idt_then_tss_order_owned_by_hia=True,
             all_original_objects_reread=True,copied_image_instruction_and_metadata_controls_bypass_image_receipt=True,
             privileged_terminal_executions=0,changed_images_executed=0,
