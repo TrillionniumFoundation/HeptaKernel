@@ -1,0 +1,110 @@
+# INACTIVE TEMPLATE: activate only after independent source review and root integration.
+name: Review saved anonymous-map shards once
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths:
+      - compatibility/disk-init-anon-map-outlined-abi.json
+      - compatibility/disk-init-anon-map-outlined-model-plan.json
+      - compatibility/disk-init-anon-map-outlined-source-proof.json
+      - docs/disk-init-anon-map-outlined.md
+      - src/disk_init_anon_map_outlined.hepta
+      - tools/author_disk_init_anon_map_outlined.py
+      - tools/check_disk_init_anon_map_outlined_source_shard.py
+      - tools/check_disk_init_anon_map_outlined_source.py
+      - validation/anon-map-outlined-source-8180/delivery-manifest.json
+      - validation/anon-map-outlined-source-8180/inputs/bootstrap/hia-link-views-candidate-lock.json
+      - validation/anon-map-outlined-source-8180/inputs/compatibility/disk-init-anon-model-abi.json
+      - validation/anon-map-outlined-source-8180/inputs/docs/native-disk-init-anon-model.md
+      - validation/anon-map-outlined-source-8180/inputs/src/disk_init_anon_map.hepta
+      - validation/anon-map-outlined-source-8180/inputs/src/guest_anon_map.hepta
+      - validation/anon-map-outlined-source-8180/inputs/tests/disk_init_anon_model_build_support.py
+      - validation/anon-map-outlined-source-8180/inputs/tests/test_disk_init_anon_model.py
+      - validation/anon-map-outlined-source-8180/inputs/tools/check_mm_policy_source_model.py
+      - validation/anon-map-outlined-source-8180/inputs/tools/generate_hia_selfhost.py
+      - validation/anon-map-outlined-source-8180/structural-mapping.json
+      - validation/anon-map-outlined-source-8180/text-readback.json
+      - validation/anon-map-outlined-source-shards-8180/independent-review.json
+      - tools/check_disk_init_anon_map_outlined_shard_ci.py
+      - .github/workflows/anon-map-outlined-source-model-shards.yml
+      - tools/review_saved_anon_map_outlined_model.py
+      - tools/review_saved_anon_map_outlined_shards.py.in
+      - validation/anon-map-outlined-saved-shards-review-8180/independent-source-review.json
+      - tools/review_saved_anon_map_outlined_shards.py
+      - tools/check_saved_anon_map_outlined_shards_ci.py
+      - .github/workflows/anon-map-outlined-saved-shards-review.yml
+      # Twelve exact immutable original evidence paths for run49991223594.
+      - validation/anon-map-outlined-source-shards-ci-49991223594/official-artifacts.json
+      - validation/anon-map-outlined-source-shards-ci-49991223594/official-jobs.json
+      - validation/anon-map-outlined-source-shards-ci-49991223594/official-run.json
+      - validation/anon-map-outlined-source-shards-ci-49991223594/shard-0/archive-manifest.json
+      - validation/anon-map-outlined-source-shards-ci-49991223594/shard-0/evidence.tar.gz.b64
+      - validation/anon-map-outlined-source-shards-ci-49991223594/shard-0/job.log
+      - validation/anon-map-outlined-source-shards-ci-49991223594/shard-1/archive-manifest.json
+      - validation/anon-map-outlined-source-shards-ci-49991223594/shard-1/evidence.tar.gz.b64
+      - validation/anon-map-outlined-source-shards-ci-49991223594/shard-1/job.log
+      - validation/anon-map-outlined-source-shards-ci-49991223594/shard-2/archive-manifest.json
+      - validation/anon-map-outlined-source-shards-ci-49991223594/shard-2/evidence.tar.gz.b64
+      - validation/anon-map-outlined-source-shards-ci-49991223594/shard-2/job.log
+permissions:
+  contents: read
+concurrency:
+  group: anon-map-outlined-saved-shards-review-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  saved-union-review:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.repository == 'TrillionniumFoundation/HeptaKernel'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Check exact clean tracked source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Review the three bound original saved shards once and preserve complete bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export EXPECTED_ENTRY_GIT_BLOB="$(git rev-parse HEAD:tools/check_saved_anon_map_outlined_shards_ci.py)"
+          python -I -S -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import sys
+          path = Path("tools/check_saved_anon_map_outlined_shards_ci.py").resolve(strict=True)
+          raw = path.read_bytes()
+          observed = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+          if observed != os.environ["EXPECTED_ENTRY_GIT_BLOB"]:
+              raise SystemExit("CI entry differs from its exact HEAD Git blob")
+          sys.argv = [str(path), "--output", "build/anon-map-outlined-saved-shards-review-ci"]
+          namespace = {"__name__": "__main__", "__file__": str(path), "__package__": None}
+          exec(compile(raw, str(path), "exec", dont_inherit=True), namespace)
+          PY
+      - name: Recheck exact tracked source after the attempt
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Preserve complete compact originals and all derived review outputs or failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: anon-map-outlined-saved-shards-review-ci
+          path: build/anon-map-outlined-saved-shards-review-ci/
+          retention-days: 14
+          if-no-files-found: warn
