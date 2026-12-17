@@ -1,0 +1,134 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-add-batch-independent-static-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "reviewer": "/root/hia_toolchain_audit",
+  "blocking_findings": [],
+  "original_source": {
+    "path": "src/linux_percpu_counter_add_batch.hepta",
+    "bytes": 10249,
+    "sha256": "5561a260183576ed5ab72ced61ea224bfff49b1b1aa03473a94d85c89cc48fa1",
+    "git_blob": "eac465e7da9c0ec804cbb77770ebc1e69dabf91a"
+  },
+  "ABI": {
+    "path": "compatibility/linux-percpu-counter-add-batch-abi.json",
+    "bytes": 12768,
+    "sha256": "e18fae61aa943cbdf8026ebcc0a11f7587cd7fa79429ce668e981a199d2107ca",
+    "git_blob": "ab16fa0a3c08e52c821df4b54dadccc92eae6dd6"
+  },
+  "source_relation": {
+    "path": "compatibility/linux-percpu-counter-add-batch-source-relation.json",
+    "bytes": 23056,
+    "sha256": "89e34c84a85f5f7327b6fa4b67b47513a21ad6401e6f33f84fe530625d4075a3",
+    "git_blob": "4f34030e52f0ef42b7eb89baed5c15d6452748ae"
+  },
+  "documentation": {
+    "path": "docs/linux-percpu-counter-add-batch.md",
+    "bytes": 11762,
+    "sha256": "17e2b958af2d6352fac1c36721f6e93d0610e7d53326a4e208e06b59f9ecb373",
+    "git_blob": "168baeaf77030f5ceded97c5093a81fa15631f96"
+  },
+  "source_package_ready": {
+    "bytes": 4725,
+    "sha256": "037268b7083481ca1b7e27f8862d1d7b7bcc1eea4e395293e8764150ff616b3b",
+    "git_blob": "728c32020383dab2bc58ca06f38c0b04efcac496"
+  },
+  "source_package_manifest": {
+    "bytes": 7115,
+    "sha256": "d3043089a30788dda5790e44038ec4526afd6c71375c63e4cdff1a14f08b5924",
+    "git_blob": "d086e18519c4098f07b7a87058f1a3ae8bdd5c4f"
+  },
+  "observations": {
+    "path": "validation/linux-percpu-counter-add-batch-source-review-8180/independent-observations.json",
+    "bytes": 22098,
+    "sha256": "aefc7dbf8aaf09cdc3610a954fbf726672181ed525d1ed532918519fe5e95b4f",
+    "git_blob": "7147f98edcec397119982e5bf3d29b9133e77e1f"
+  },
+  "method": "Independent full source/ABI/relation/document reading, complete15-reference hashes, seven exact upstream commit/path readbacks, literal helper suffix/count checks and manual bit-width/dataflow reasoning. No AST, HIA parser, type validator, model, fixture enumeration or candidate execution.",
+  "findings": [
+    {
+      "id": "complete_source_custody",
+      "status": "PASS",
+      "detail": "Four new files and15 full reference files match all19 original manifest identities, and the20-entry ready includes only those plus its7115-byte manifest. All297294 bytes are accounted for. The15 references total232344 bytes; seven Linux files were independently read from gregkh/linux@7595a62d45ee1a2297eafa5f2ef5d0a45142d84d by path and exactly matched their pinned blobs."
+    },
+    {
+      "id": "public_shapes_and_refusal",
+      "status": "PASS",
+      "detail": "The plan export requires24 input/40 output, retry32/40. Each shape block has only buffer.len, constants, comparisons and a Boolean conjunction; its refusal path returns privateu32 status1 with no payload load/store or helper call. There is no numerical value refusal."
+    },
+    {
+      "id": "complete_capture_and_publication",
+      "status": "PASS",
+      "detail": "Plan reads0,8,16 and retry reads0,8,16,24 before the private planner is called. The private computation reads no additional input buffer and writes five complete words at0,8,16,24,32, then returns0 for either route. Output contains route,full cursor,full wrapped sum,zero-extended expected low32 and zero-extended desired low32; no word is omitted."
+    },
+    {
+      "id": "original_C_branch_and_retry_width",
+      "status": "PASS",
+      "detail": "The selected CONFIG_HAVE_CMPXCHG_LOCAL branch in percpu_counter.c93-113 stores count in s64 and takes the next threshold check after a failed CAS. The CONFIG_SMP counter is s32. percpu-defs.h345-358,503-504 selects size4; x86 percpu.h108,113,299-317,512 makes that a u32 expected pointer and conditional four-byte failure write. Under the declared little-endian layout, retry's (cursor-low32(cursor)) OR low32(observed) preserves the original upper32 exactly. It does not freshly sign-extend observed32 and does not unconditionally choose slow handling."
+    },
+    {
+      "id": "signed_threshold_relation",
+      "status": "PASS",
+      "detail": "The shared planner computes full64 wrapping sum, narrows batch to32 and sign-extends it without a positivity assumption, and computes the declared wrapping absolute pattern. XOR of both comparison operands with2^63 is a signed-to-unsigned order mapping, so original compare.ge implements the specified signed >= threshold. Negative and high-bit batch inputs receive a defined plan rather than a new refusal; upper batch and observation bits are ignored only where the ABI says."
+    },
+    {
+      "id": "S64_MIN_and_overflow_boundary",
+      "status": "OPEN_TARGET_OBLIGATION_EXPLICIT",
+      "detail": "The new source deliberately defines wrap negation at S64_MIN and selects numeric route0 there. The original math.h133-159 comment excludes a representable positive signed-minimum result. Makefile flags at610/1166 alone do not prove actual original-C lowering. ABI,relation and documentation explicitly leave signed-overflow/S64_MIN target equivalence unqualified. This is not a source-blocking inconsistency because the admitted source contract and its limitation agree; this review does not close that Linux target obligation."
+    },
+    {
+      "id": "original_helpers_and_profile",
+      "status": "PASS",
+      "detail": "The entire2403-byte reader/writer suffix is byte-identical to frozen fold33a2 and batch ef5. Literal counts are5 functions,24 blocks,95 typed statements plus1 unit store and24 terminators,14 local call sites,2 exports,0 imports. Public entries use4 machine words each; private planner5, reader3, writer4. Effects and expected HIALVW01 metadata remain2 records/672 bytes, params[6,7], result3, effects14, contract1. These are source expectations; no new object is examined or compile PASS inferred."
+    },
+    {
+      "id": "authority_and_runtime_boundary",
+      "status": "PASS",
+      "detail": "Status0 is successful ordinary-buffer planning, not a CAS success or acquired lock. The source has no CAS, native memory, IRQ/migration action, live CPU or MM producer and no slow-fold import. Real CAS success/failure, authentic state/lifetime, protected fresh slow reread and actual32-bit publication remain external obligations. The old fold/batch sources, locks, compiler profiles, runtime entry points and refs are not changed."
+    }
+  ],
+  "literal_structure": {
+    "functions": 5,
+    "blocks": 24,
+    "typed_statements": 95,
+    "unit_store_statements": 1,
+    "terminators": 24,
+    "total_statements": 120,
+    "local_call_sites": 14,
+    "exports": 2,
+    "imports": 0
+  },
+  "original_helper_suffix": {
+    "bytes": 2403,
+    "sha256": "5d8a12217b6594840e1c1aa91c4182c173fff3ceec5b58c41d67925671c59113",
+    "git_blob": "a76ee506fa20680abca61603ea6e494c3ba31e10"
+  },
+  "fixed_reference_count": 15,
+  "fixed_reference_bytes": 232344,
+  "upstream_commit_paths_rechecked": 7,
+  "new_source_AST_or_parser_checked": false,
+  "source_change_requested": false,
+  "actual_model_report": null,
+  "actual_compiler_report": null,
+  "actual_C_abs_MIN_equivalence": false,
+  "actual_C_signed_overflow_equivalence": false,
+  "genuine_CAS_or_atomicity_qualified": false,
+  "live_lock_IRQ_migration_qualified": false,
+  "runtime_integration": false,
+  "execution": {
+    "Python_AST": 0,
+    "source_import": 0,
+    "new_HIA_interpreter_or_validator": 0,
+    "HIA_parser": 0,
+    "fixture_enumeration": 0,
+    "source_model": 0,
+    "compiler": 0,
+    "linker": 0,
+    "native": 0,
+    "provider": 0,
+    "library": 0,
+    "guest": 0,
+    "CI": 0,
+    "refs_changed": 0
+  },
+  "full_linux_acceptance": "HOLD"
+}

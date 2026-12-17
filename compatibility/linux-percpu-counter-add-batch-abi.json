@@ -1,0 +1,303 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-add-batch-abi.v1",
+  "status": "SOURCE_ONLY_NOT_MODELED_OR_COMPILED",
+  "source": {
+    "path": "src/linux_percpu_counter_add_batch.hepta",
+    "bytes": 10249,
+    "sha256": "5561a260183576ed5ab72ced61ea224bfff49b1b1aa03473a94d85c89cc48fa1",
+    "git_blob": "eac465e7da9c0ec804cbb77770ebc1e69dabf91a"
+  },
+  "baseline": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "profile": "CONFIG_SMP and CONFIG_HAVE_CMPXCHG_LOCAL branch, fixed x86-64 LP64 little-endian, s32 per-CPU counter and batch, s64 loop cursor and amount. This is a declared numeric profile, not an observed configured kernel."
+  },
+  "source_profile": "hepta.hia.program.link-views.v1",
+  "exports": [
+    {
+      "name": "native_linux_percpu_counter_add_batch_plan_snapshot",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_argument_words": 4,
+      "input_bytes": 24,
+      "output_bytes": 40,
+      "input_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "loop_cursor_signed64_bits",
+          "encoding": "Full little-endian u64 bit pattern of the C s64 count cursor; no low32 truncation or fresh sign extension."
+        },
+        {
+          "offset": 8,
+          "bytes": 8,
+          "name": "amount_signed64_bits",
+          "encoding": "Full little-endian u64 contribution bit pattern, unchanged between retries."
+        },
+        {
+          "offset": 16,
+          "bytes": 8,
+          "name": "batch_signed32_low_bits",
+          "encoding": "Only low32 are interpreted as signed32; upper32 ignored."
+        }
+      ],
+      "exact_read_word_order": [
+        0,
+        8,
+        16
+      ],
+      "meaning": "One loop-threshold/operand plan from a supplied complete s64 count cursor."
+    },
+    {
+      "name": "native_linux_percpu_counter_add_batch_retry_snapshot",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_argument_words": 4,
+      "input_bytes": 32,
+      "output_bytes": 40,
+      "input_layout": [
+        {
+          "offset": 0,
+          "bytes": 8,
+          "name": "loop_cursor_signed64_bits",
+          "encoding": "Full little-endian u64 bit pattern of the C s64 count cursor; no low32 truncation or fresh sign extension."
+        },
+        {
+          "offset": 8,
+          "bytes": 8,
+          "name": "amount_signed64_bits",
+          "encoding": "Full little-endian u64 contribution bit pattern, unchanged between retries."
+        },
+        {
+          "offset": 16,
+          "bytes": 8,
+          "name": "batch_signed32_low_bits",
+          "encoding": "Only low32 are interpreted as signed32; upper32 ignored."
+        },
+        {
+          "offset": 24,
+          "bytes": 8,
+          "name": "failed_local_CAS_observed_unsigned32",
+          "encoding": "Only low32 are used. Conditional numeric observation from a failed x86 size4 try_cmpxchg; the component does not establish that such an event occurred."
+        }
+      ],
+      "exact_read_word_order": [
+        0,
+        8,
+        16,
+        24
+      ],
+      "meaning": "Preserve cursor high32, replace only low32 from the failed-CAS observation, then run the same threshold/operand plan. It can choose another CAS or slow handling."
+    }
+  ],
+  "output_layout": [
+    {
+      "offset": 0,
+      "bytes": 8,
+      "name": "numeric_route",
+      "values": {
+        "0": "Plan an attempted local CAS; this is not a successful CAS result.",
+        "1": "The original threshold chooses protected slow handling; this is not acquired protection."
+      }
+    },
+    {
+      "offset": 8,
+      "bytes": 8,
+      "name": "cursor_signed64_bits",
+      "encoding": "Full original plan cursor or retry cursor after the low32-only replacement."
+    },
+    {
+      "offset": 16,
+      "bytes": 8,
+      "name": "sum_signed64_bits",
+      "encoding": "(cursor + amount) modulo2^64; not the absolute-value bit pattern."
+    },
+    {
+      "offset": 24,
+      "bytes": 8,
+      "name": "cas_expected_unsigned32",
+      "encoding": "low32(cursor), zero extended into the wire word; usable only on route0."
+    },
+    {
+      "offset": 32,
+      "bytes": 8,
+      "name": "cas_desired_unsigned32",
+      "encoding": "low32(sum), zero extended into the wire word; usable only on route0."
+    }
+  ],
+  "status_codes": {
+    "0": "The entire ordinary output record was computed and written; independent of numeric_route and not Linux CAS success.",
+    "1": "Input or output length differs from the exact public shape; no payload byte load/store, entire output unchanged."
+  },
+  "no_other_value_refusal": true,
+  "shape_rule": "Input24/output40 for plan and input32/output40 for retry. These private u32 statuses do not change Linux's void add_batch interface.",
+  "numeric_relation": {
+    "constants": {
+      "modulus64": "18446744073709551616",
+      "sign64": "9223372036854775808",
+      "modulus32": "4294967296",
+      "mask32": "4294967295"
+    },
+    "plan_cursor": "C = input_word0, all64 bits preserved.",
+    "retry_cursor": "C = (input_word0 - (input_word0 & 0xffffffff)) | (input_word3 & 0xffffffff). The two fields are disjoint; subtraction cannot borrow past bit32.",
+    "sum": "S = (C + input_word1) mod2^64.",
+    "batch": "B = sign_extend_32_to_64(low32(input_word2)), represented as its u64 bit pattern.",
+    "wrapped_absolute": "M = S if S<2^63, otherwise (0-S) mod2^64.",
+    "route": "1 iff unsigned(M XOR 2^63) >= unsigned(B XOR 2^63); otherwise0. This exactly defines signed64 comparison in the chosen bit-vector profile.",
+    "expected": "low32(C), zero extended",
+    "desired": "low32(S), zero extended",
+    "minimum_case": "When S=0x8000000000000000, M remains that pattern. Its signed interpretation is below every signed32 batch, so the chosen numeric route is0. Equivalence of this extension to actual original C compiler output is explicitly unqualified.",
+    "no_retry_sign_extension": true,
+    "no_unconditional_slow_after_CAS_failure": true,
+    "batch_upper32_ignored": true,
+    "failed_observation_upper32_ignored": true,
+    "plan_cursor_upper32_preserved_and_significant": true
+  },
+  "c_width_and_overflow_boundary": {
+    "initial_C_read": "The real first C cursor is the signed64 conversion of this_cpu_read's s32 result. The caller must pack that sign-extended result for an initial plan; this module performs no live read.",
+    "failure_macro": "The pinned x86 size4 macro casts &count to u32*, loads/compares32 bits and replaces only those32 bits when failure is observed. Under the fixed little-endian profile the old upper32 bits survive.",
+    "old_cursor_reachability": "Starting from a real s32 conversion and using only this retry macro, cursor high32 remains either0 or0xffffffff. The component defines other packed cursors numerically without claiming they are reachable original loop states.",
+    "ordinary_C_equivalence_domain": "For an input cursor/contribution whose signed mathematical sum fits signed64 and differs from S64_MIN, the source threshold and low32 operands follow directly from the C expressions and fixed width macros.",
+    "wrapping_extension": "All other sums and the negative-of-S64_MIN case use the explicit two's-complement modulo64 rules above. The pinned Makefile flags and GCC option documentation motivate this profile but do not establish the actual compiler output.",
+    "abs_min_target_semantics_obligation": "Pending: bind the precise original C compiler/configuration and check the emitted behavior of the original macro/expression at S64_MIN and other signed-overflow cases without changing this source's defined numeric rule.",
+    "real_C_compilation_or_execution_observed": false
+  },
+  "access_contract": {
+    "success_plan_byte_reads": 24,
+    "success_retry_byte_reads": 32,
+    "success_byte_writes": 40,
+    "exact_write_word_order": [
+      0,
+      8,
+      16,
+      24,
+      32
+    ],
+    "all_input_words_captured_before_first_store": true,
+    "readonly_input_preserved": true,
+    "output_fully_overwritten_on_status0": true,
+    "shape_failure_payload_reads": 0,
+    "shape_failure_payload_stores": 0,
+    "output_is_an_ordinary_record_not_atomic_publication": true
+  },
+  "caller_contract": [
+    "Both views are fully backed and stable during the synchronous call. Output is disjoint from every live input and active stack; the HIA does not authenticate allocation, extent, aliasing or owner identity.",
+    "For an initial real loop plan, supply the actual signed32 CPU-local read converted to signed64, with actual amount and batch from the same add_batch operation. A supplied pointer or numeric record is not proof of this provenance.",
+    "Use retry only as a numeric projection conditional on a real failed size4 local CAS and its corresponding prior cursor/amount/batch. No caller boolean or observation word authenticates a failure or CPU identity.",
+    "On numeric_route0, a separate unchanged architecture operation must perform the local32 CAS against the actual current-CPU counter. A real successful CAS terminates the original loop; this component reports no CAS success.",
+    "On a real failed CAS, preserve the old high32 cursor and use the observed low32 in a fresh retry record. Do not freshly sign-extend that low32 and do not unconditionally take the slow path.",
+    "On numeric_route1, a separate trusted producer must enter the original lock/IRQ regime and reread the then-current CPU local count. It may have migrated or changed. The existing fold leaf consumes that fresh protected observation, not this stale cursor.",
+    "The zero-extended expected/desired wire words describe32-bit operands. They grant no permission for an8-byte native counter store, actual CAS, locking, IRQ changes, migration handling or global accounting publication."
+  ],
+  "existing_component_separation": {
+    "slow_fold_source": "33a2d22c66ee75466e992dd2f8aa278023b9ebe7",
+    "committed_as_batch_source": "ef5b80a8861c05dd3da110f24e3698f73291370f",
+    "no_existing_source_changed": true,
+    "slow_fold_not_called": true,
+    "mm_compute_batch_not_reimplemented": true,
+    "global_count_input_or_write": false,
+    "actual_fast_local_update": false
+  },
+  "compiler_contract": {
+    "lock_path": "compatibility/hia-link-views-toolchain-lock.json",
+    "lock_git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+    "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "machine_word_limit": 6,
+    "public_machine_words": [
+      4,
+      4
+    ],
+    "largest_private_function_machine_words": 5,
+    "no_new_operator_or_import": true,
+    "compiler_profile_lock_or_core_modified": false
+  },
+  "metadata_expectation": {
+    "section": ".hia.abi",
+    "magic": "HIALVW01",
+    "version": 1,
+    "record_count": 2,
+    "record_stride": 320,
+    "header_bytes": 32,
+    "section_bytes": 672,
+    "ordered_exports": [
+      "native_linux_percpu_counter_add_batch_plan_snapshot",
+      "native_linux_percpu_counter_add_batch_retry_snapshot"
+    ],
+    "records": [
+      {
+        "kind": 2,
+        "arity": 2,
+        "parameter_type_codes": [
+          6,
+          7
+        ],
+        "result_type_code": 3,
+        "effects_mask": 14,
+        "contract": 1,
+        "external_call_sites": 0
+      },
+      {
+        "kind": 2,
+        "arity": 2,
+        "parameter_type_codes": [
+          6,
+          7
+        ],
+        "result_type_code": 3,
+        "effects_mask": 14,
+        "contract": 1,
+        "external_call_sites": 0
+      }
+    ],
+    "imports": 0,
+    "observed_object_exists": false,
+    "expectation_not_observed_metadata": true
+  },
+  "source_counts": {
+    "method": "Literal text counts only, not a HIA parser, type validator, AST or execution.",
+    "functions": 5,
+    "blocks": 24,
+    "typed_statements": 95,
+    "untyped_store_statements": 1,
+    "terminators": 24,
+    "total_statements": 120,
+    "local_call_sites": 14,
+    "imports": 0,
+    "exports": 2
+  },
+  "qualification": {
+    "source_only": true,
+    "Python_AST": 0,
+    "HIA_parser_calls": 0,
+    "source_model_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_entries": 0,
+    "provider_entries": 0,
+    "library_loads": 0,
+    "guest_entries": 0,
+    "CI_runs": 0,
+    "live_CAS_or_atomicity_qualified": false,
+    "live_lock_IRQ_migration_qualified": false,
+    "actual_counter_update": false,
+    "runtime_integration": false,
+    "actual_C_abs_MIN_equivalence": false
+  },
+  "full_linux_acceptance": "HOLD"
+}
