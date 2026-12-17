@@ -10,6 +10,8 @@ component progress; they do not reclassify a complete Linux obligation.
 
 ## Implemented HIA components
 
+The [new HIA counter comparison](linux-percpu-counter-compare.md) now implements separate rough-plan and exact signed64 comparison entries. Its planner preserves the pinned unsigned32 batch/CPU multiplication and strict threshold; a fallback requests an authentic precise sum. Independent peer review accepts all14 frozen references, the original2403-byte helpers and both ABI entries. The corrected source package and metadata have full-byte readbacks. Original model/compiler results and live caller binding remain pending.
+
 The [captured-sum original-model driver](linux-percpu-counter-sum-source-model.md) now has independent and root source review of all25 frozen inputs and the original17640 loader. The finite2028ordinary/six-alias plan and exact receipt formulas fit the existing model and raw-record limits; its actual model and compiler outputs remain pending.
 
 The [independent add_batch saved-data result](../validation/linux-percpu-counter-add-batch-saved-review-ci-50033147522/README.md) now qualifies all2764 ordinary records and six pre-entry alias records. Root custody checks all46 members, every39 original input and the complete2770-row checked transcript; no new HIA or compiler execution occurs in that review. The [original two-compiler observer](linux-percpu-counter-add-batch-original-compile.md) now has independent and root source review of43 fixed inputs and87 prospective outputs; its [actual binding](linux-percpu-counter-add-batch-compile-binding.md) now passes independent and root review ofone literal,16 unchanged definitions and29 original evidence paths. The collector and actual compilation remain pending.
