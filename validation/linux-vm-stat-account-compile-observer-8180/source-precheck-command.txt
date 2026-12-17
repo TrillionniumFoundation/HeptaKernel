@@ -1,0 +1,12 @@
+python3 -I -S -B - <<'PY'
+from pathlib import Path
+import ast,hashlib,json
+root=Path('/tmp/heptakernel-8180-analysis/vm-stat-account-compile-work/source')
+p=root/'tools/check_linux_vm_stat_account_objects.py';b=p.read_bytes();tree=ast.parse(b)
+def identity(raw):return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+craw=(root/'compatibility/linux-vm-stat-account-compile-inputs.json').read_bytes();catalog=json.loads(craw)
+assert len(catalog['files'])==45
+for row in catalog['files']:assert identity((root/row['path']).read_bytes())=={k:row[k] for k in ('bytes','sha256','git_blob')},row['path']
+assert sum(r['bytes'] for r in catalog['files'])==1260720
+print(json.dumps({'status':'AST_AND_FIXED_INPUT_BYTES_PASS','observer':identity(b),'catalog':identity(craw),'source_inputs':47,'dependency_files':45,'source_input_bytes':1260720+len(b)+len(craw),'declarations':[n.name for n in tree.body if isinstance(n,ast.FunctionDef)],'observer_or_helper_runs':0,'compiler_calls':0}))
+PY
