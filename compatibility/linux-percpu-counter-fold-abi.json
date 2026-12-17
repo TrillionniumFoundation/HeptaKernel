@@ -1,0 +1,162 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-fold-abi.v1",
+  "status": "SOURCE_ONLY_NOT_MODELED_OR_COMPILED",
+  "source": {
+    "path": "src/linux_percpu_counter_fold.hepta",
+    "bytes": 5300,
+    "sha256": "c2f1e7ad951fbdf696e96d6623b10eb7232451b9031a146976dda4a1f14c8efe",
+    "git_blob": "33a2d22c66ee75466e992dd2f8aa278023b9ebe7"
+  },
+  "baseline": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "profile": "x86-64 LP64, little-endian, s32 local count, s64 global count and amount, CONFIG_SMP slow-path numeric postcondition"
+  },
+  "source_profile": "hepta.hia.program.link-views.v1",
+  "export": {
+    "name": "native_linux_percpu_counter_fold_snapshot",
+    "parameters": [
+      "readbuf",
+      "mutbuf"
+    ],
+    "result": "u32",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "machine_argument_words": 4,
+    "input_bytes": 24,
+    "output_bytes": 16
+  },
+  "input_layout": [
+    {
+      "offset": 0,
+      "bytes": 8,
+      "name": "global_count_signed64_bits",
+      "encoding": "little-endian u64 bit pattern"
+    },
+    {
+      "offset": 8,
+      "bytes": 8,
+      "name": "fresh_current_cpu_local_signed32_low_bits",
+      "encoding": "low32 interpreted as signed32; upper32 ignored"
+    },
+    {
+      "offset": 16,
+      "bytes": 8,
+      "name": "amount_signed64_bits",
+      "encoding": "little-endian u64 bit pattern"
+    }
+  ],
+  "output_layout": [
+    {
+      "offset": 0,
+      "bytes": 8,
+      "name": "proposed_global_count_signed64_bits",
+      "encoding": "little-endian u64 modulo2^64 result"
+    },
+    {
+      "offset": 8,
+      "bytes": 8,
+      "name": "proposed_local_count_zero_extended",
+      "encoding": "u64 zero; represents s32 postcondition, not an8-byte native struct store"
+    }
+  ],
+  "status_codes": {
+    "0": "Numeric output was fully written under the ordinary caller contract.",
+    "1": "Input/output shape mismatch; no buffer byte load or store; full output unchanged."
+  },
+  "shape_rule": "Both lengths must equal24/16 exactly. Status is private component u32, not Linux errno; the C producer returns void.",
+  "numeric_relation": {
+    "local_bits": "low32(input_word1)",
+    "signed_local": "L=local_bits when local_bits<2^31; otherwise L=local_bits-2^32",
+    "contribution_bits": "(signed_local+amount_signed64_bits) mod2^64",
+    "new_global_bits": "(global_count_signed64_bits+contribution_bits) mod2^64",
+    "new_local_bits": "0",
+    "no_global_nonnegative_clamp": true,
+    "no_amount_unit_conversion": true,
+    "high32_of_local_input_ignored": true,
+    "signed_arithmetic_basis": "Pinned Makefile includes-fno-strict-overflow. On the explicit two's-complement wrapping profile the HIA bit-vector postcondition preserves the two signed64 additions. It makes no claim about a differently configured C build."
+  },
+  "access_contract": {
+    "exact_read_word_order": [
+      0,
+      8,
+      16
+    ],
+    "exact_write_word_order": [
+      0,
+      8
+    ],
+    "success_byte_reads": 24,
+    "success_byte_writes": 16,
+    "all_three_inputs_captured_before_first_store": true,
+    "readonly_input_preserved": true,
+    "output_fully_overwritten_on_success": true,
+    "shape_failure_loads": 0,
+    "shape_failure_stores": 0,
+    "guards_and_pointer_provenance_not_established_by_source": true
+  },
+  "caller_contract": [
+    "Views are fully backed and stable for the synchronous call; the mutable output is disjoint from every live input and active stack. This component does not perform a runtime alias check.",
+    "The packed input is a numeric observation record, not the Linux struct percpu_counter layout and not a live per-CPU pointer.",
+    "For a future Linux slow-path use, a separate trusted producer must obtain the global count and a fresh current-CPU local count inside the original protection regime, after any migration/retry. Neither pointer, numeric ID nor caller boolean supplied here establishes that fact.",
+    "The original local value must remain the protected value until the actual subtract/publication. This HIA writes only its distinct output record.",
+    "The caller must supply the actual signed contribution. vm_unacct_memory negates pages before reaching vm_acct_memory; this component does not choose charge versus uncharge."
+  ],
+  "compiler_contract": {
+    "lock_path": "compatibility/hia-link-views-toolchain-lock.json",
+    "lock_git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+    "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "public_machine_word_limit": 6,
+    "actual_public_machine_words": 4,
+    "compiler_or_lock_or_profile_modified": false
+  },
+  "metadata_expectation": {
+    "section": ".hia.abi",
+    "magic": "HIALVW01",
+    "version": 1,
+    "record_count": 1,
+    "record_stride": 320,
+    "section_bytes": 352,
+    "export_kind": 2,
+    "parameter_type_codes": [
+      6,
+      7
+    ],
+    "result_type_code": 3,
+    "effects_mask": 14,
+    "contract": 1,
+    "external_call_sites": 0,
+    "imports": 0,
+    "observed_object_exists": false
+  },
+  "source_counts": {
+    "method": "Fixed literal text counts, not a HIA parser or type validator",
+    "functions": 3,
+    "blocks": 14,
+    "typed_statements": 54,
+    "untyped_store_statements": 1,
+    "terminators": 14,
+    "total_statements": 69,
+    "local_call_sites": 5,
+    "imports": 0,
+    "exports": 1
+  },
+  "qualification": {
+    "source_only": true,
+    "source_model_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_entries": 0,
+    "provider_entries": 0,
+    "library_loads": 0,
+    "guest_entries": 0,
+    "live_SMP_or_atomicity_qualified": false,
+    "actual_accounting_or_unaccounting_performed": false,
+    "global_vm_committed_as_or_percpu_storage_modified": false,
+    "runtime_integration": false
+  },
+  "full_linux_acceptance": "HOLD"
+}

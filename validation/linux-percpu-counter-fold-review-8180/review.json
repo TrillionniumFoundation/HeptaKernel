@@ -1,0 +1,190 @@
+{
+  "schema": "heptakernel.linux-percpu-counter-fold-independent-static-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "reviewer": "kernel_state_audit",
+  "blocking_findings": [],
+  "reviewed_source_package": {
+    "ready": {
+      "git_blob": "36bfaaa582f7696bb5c22469cd7ca85f63442f89",
+      "bytes": 6137,
+      "sha256": "176de4d831a424d9f83ce5cb862deb463ca10e34313bd348c653e69f7dc64962"
+    },
+    "delivery_manifest": {
+      "bytes": 6628,
+      "sha256": "a80e3e86e3b4c0d7b93e3d52d92a4fc71c6acea39d7e1977a5a699e85c7b91cd",
+      "git_blob": "e5d8f0e905f25924fff533d8522d16b06dc501c3"
+    },
+    "unchanged": true
+  },
+  "original_source": {
+    "path": "src/linux_percpu_counter_fold.hepta",
+    "bytes": 5300,
+    "sha256": "c2f1e7ad951fbdf696e96d6623b10eb7232451b9031a146976dda4a1f14c8efe",
+    "git_blob": "33a2d22c66ee75466e992dd2f8aa278023b9ebe7",
+    "complete_remote_raw_identity_verified": true
+  },
+  "original_ABI": {
+    "path": "compatibility/linux-percpu-counter-fold-abi.json",
+    "bytes": 5882,
+    "sha256": "6c8d3381f2a68d60f2ff34c3fb6eb2345e0d2ad6917832fa17666a6d74c90d61",
+    "git_blob": "77bb4ddcdea54d521fa13224f9e5acdbae75ca29",
+    "complete_remote_raw_identity_verified": true
+  },
+  "original_relation": {
+    "path": "compatibility/linux-percpu-counter-fold-source-relation.json",
+    "bytes": 12815,
+    "sha256": "295c668a4cd753747a55d8eca9f935c43e1490d4b1f0e601b740bbe48dbfd29f",
+    "git_blob": "00a572a07a382727441f50e67417a4ae36d9e1fd",
+    "complete_remote_raw_identity_verified": true
+  },
+  "original_documentation": {
+    "path": "docs/linux-percpu-counter-fold.md",
+    "bytes": 8862,
+    "sha256": "2d4a3e8ce0ddf1125a05b055337fd00d53c695e62cd45279a0cc15e00dd16720",
+    "git_blob": "b6ec688cd993da129635bf0a9b9f991c4ab014ff",
+    "complete_remote_raw_identity_verified": true
+  },
+  "independent_byte_observation": {
+    "path": "validation/linux-percpu-counter-fold-review-8180/byte-observations.json",
+    "bytes": 10823,
+    "sha256": "03f345e43d9e66eee44f573b408ab96bee84b42856d78dd02b34ad5c9d670636",
+    "git_blob": "5e0ce13020c7c59bfb48e5a9785d8a0ad13a304b"
+  },
+  "scope": {
+    "complete_new_HIA_ABI_relation_documentation_read": true,
+    "all_16_frozen_input_bytes_read_and_hashed": true,
+    "fixed_input_count": 16,
+    "fixed_input_bytes": 332698,
+    "upstream_reference": "gregkh/linux@7595a62d45ee1a2297eafa5f2ef5d0a45142d84d; review is against the complete frozen snapshot bytes listed in the relation",
+    "upstream_blob": "2891f94a11c654958fb52f8d965d06b62719500c",
+    "inspection_method": "Independent full candidate text review, relevant original C/header/Makefile and released overlay/lock text inspection, generic byte identities and literal substring/count comparisons, and integer reasoning. This is not a HIA parser/type validator or an execution result.",
+    "independent_review_not_original_author_claim": true
+  },
+  "checks": [
+    {
+      "id": "upstream_slow_path_order",
+      "result": "PASS",
+      "sources": [
+        "validation/linux-percpu-counter-fold-source-8180/inputs/linux/lib/percpu_counter.c",
+        "validation/linux-percpu-counter-fold-source-8180/inputs/linux/include/linux/percpu_counter.h"
+      ],
+      "detail": "The CONFIG_SMP structure has s64 count and s32 per-CPU counters. In the CONFIG_HAVE_CMPXCHG_LOCAL slow branch, the IRQ-saving spinlock precedes a fresh __this_cpu_read; the comment explicitly allows intervening migration or value change. The subsequent statements add count+amount globally and subtract that fresh count locally. The candidate consumes the fresh protected observation as an external precondition, and does not substitute the earlier speculative read."
+    },
+    {
+      "id": "signed_local_extension",
+      "result": "PASS",
+      "detail": "Let x = input_word1 mod 2^32. The u32 wrap cast followed by u64 widening discards exactly the high32 bits. For x < 2^31 the source keeps x. For x >= 2^31 it computes (x-2^32) mod 2^64. These are exactly the s32-to-s64 two's-complement bit patterns; x=0x80000000 maps to 0xffffffff80000000, and x=0xffffffff maps to 0xffffffffffffffff. The conditional is an unsigned u64 comparison to 2147483648, not a signed comparison on the widened unsigned bits."
+    },
+    {
+      "id": "global_fold_and_local_zero",
+      "result": "PASS",
+      "detail": "With M=2^64, L the signed32 local extension, G the signed64 global bits and A the signed64 amount bits, the two source additions compute ((G mod M)+((L+A) mod M)) mod M. This preserves the original G+(L+A) parenthesization. Provided the protected local slot remains the observed local value until the original subtraction, subtracting that value has low32 result zero. The wire output at offset8 is u64 zero and is explicitly not an eight-byte write into a four-byte Linux per-CPU slot. All three bit-pattern words are accepted after exact shape; no saturation, nonnegative clamp, page conversion or inferred charge direction is introduced."
+    },
+    {
+      "id": "alternate_branch_and_sync_scope",
+      "result": "PASS",
+      "detail": "In the alternate IRQ-disabled slow branch, C=L+A mod2^64 and C-A=L mod2^64; its s32 projection is exactly the original local slot, so the same zero local postcondition follows. For A=0 the arithmetic matches percpu_counter_sync. These conditional arithmetic correspondences do not implement the surrounding IRQ state, raw spinlock, CPU choice, concurrency exclusion or synchronization."
+    },
+    {
+      "id": "C_wrapping_profile",
+      "result": "PASS_WITH_EXPLICIT_PROFILE",
+      "sources": [
+        "validation/linux-percpu-counter-fold-source-8180/inputs/linux/Makefile"
+      ],
+      "detail": "The frozen Makefile contains the KBUILD_CFLAGS -fno-strict-overflow setting and its can't-wrap optimization comment. Source/ABI/doc explicitly restrict the C relation to the x86-64 LP64 two's-complement wrapping profile. The review does not generalize signed-overflow behavior to an arbitrary C build or establish the exceptional-domain abs/threshold selection, which is outside this leaf."
+    },
+    {
+      "id": "shape_refusal",
+      "result": "PASS",
+      "detail": "Both exact lengths, observation24 and output16, are compared using buffer.len before the capture block. A mismatch branches directly to refused(), whose only value operation is const u32 1 and return. No byte load, write helper, output store, or content-dependent test is reached on that source path. The private status1 is not Linux errno or the void C producer's return ABI."
+    },
+    {
+      "id": "capture_before_write_and_bounds",
+      "result": "PASS",
+      "detail": "The capture block calls the original eight-byte reader at offsets0,8,16 in that order, before taking the sign branch. Both sign paths reach fold only with captured scalar values and output. Fold calls the original writer at offsets0 and8; no observation read occurs after the first output write. Therefore success reads input bytes0..23 once each in order and writes output bytes0..15 once each in order, fully replacing output. Each helper loop is bounded by index<8; maximum read offset23 and write offset15 fit the exact roots. Shift counts are 8*index in0..56, so the checked-shift count bound is satisfied on these ordinary paths. The declared trap effects are retained."
+    },
+    {
+      "id": "borrowed_views_and_authority",
+      "result": "PASS_WITH_CALLER_PRECONDITIONS",
+      "detail": "The source does not check aliasing. It keeps the original views requirement of fully backed stable inputs and mutable output disjoint from every other live argument and active stack. Capturing before writes does not relax that requirement. A packed record is only data: neither the low32 count, a numerical CPU id nor a pointer authenticates the CPU, lock, lifetime, atomicity or coherent observation. The caller's protected fresh observation and real later publication remain obligations."
+    },
+    {
+      "id": "original_helper_identity",
+      "result": "PASS",
+      "detail": "The entire 2403-byte suffix beginning at fn data_rlimit_read_word is byte-identical to both the frozen shadow-disabled stat-account source9bdf4fe6 and batch sourceef5b80a8. Its SHA256 is 5d8a12217b6594840e1c1aa91c4182c173fff3ceec5b58c41d67925671c59113 and Git identity a76ee506fa20680abca61603ea6e494c3ba31e10. No helper rename/body change was used. The remaining2897-byte candidate prefix contains the module/export header and new public function."
+    },
+    {
+      "id": "source_inventory_and_signature",
+      "result": "PASS_LITERAL_COUNTS_ONLY",
+      "detail": "Independent raw-text counts match3 functions,14 blocks,54 typed value statements,1 unit buffer.store,14 terminators,69 total statement lines,5 local call sites,0 imports and1 export. The public signature is readbuf,mutbuf -> u32, four machine words. Reader and writer signatures consume3 and4 words. There are no new subviews, loans, allocation, x86 or atomic spellings. Text has a final single LF, no CR and no empty separator lines. Counts are not a HIA parse or compiler admission result."
+    },
+    {
+      "id": "effects_and_metadata_expectation",
+      "result": "PASS_SOURCE_EXPECTATION_ONLY",
+      "sources": [
+        "validation/linux-percpu-counter-fold-source-8180/inputs/hepta/tools/hia_selfhost_effects.py",
+        "validation/linux-percpu-counter-fold-source-8180/inputs/heptakernel/tools/hia_link_scalar_overlay.py",
+        "validation/linux-percpu-counter-fold-source-8180/inputs/heptakernel/tools/hia_link_views_overlay.py",
+        "compatibility/hia-link-views-toolchain-lock.json"
+      ],
+      "detail": "The fixed effects table gives read2/write4/trap8, so public effects14 cover reader10 and writer12. The released view signature counts two words per readbuf/mutbuf and limits public totals to6. The exact old metadata writer emits a32-byte header plus320 bytes per export/import; with one export and no imports the source expectation is352 bytes, HIALVW01/version1, kind2, parameter codes[6,7], u32 result3, effects14, contract1, zero external imported-call count. The5 local source calls do not become metadata import calls. No object has been created or observed here; lock7e6827 and compiler58c29 remain unchanged."
+    },
+    {
+      "id": "accounting_chain_distinction",
+      "result": "PASS",
+      "sources": [
+        "validation/linux-percpu-counter-fold-source-8180/inputs/linux/include/linux/mman.h",
+        "validation/linux-percpu-counter-fold-source-8180/inputs/linux/mm/mm_init.c",
+        "validation/linux-percpu-counter-fold-source-8180/inputs/linux/mm/util.c",
+        "compatibility/linux-vm-commit-policy-abi.json"
+      ],
+      "detail": "mm_compute_batch calculates/publishes the batch threshold. vm_acct_memory sends signed pages to percpu_counter_add_batch and vm_unacct_memory negates them first. __vm_enough_memory accounts before its policy branches and unaccounts on failure. The existing policy HIA consumes an externally obtained read-positive result and only describes rollback. The new fold performs none of those live operations. It also does not replace SMP read-positive's separate negative clamp or UP's raw field semantics."
+    },
+    {
+      "id": "package_custody_and_fixed_inputs",
+      "result": "PASS",
+      "detail": "All4 product blobs and all16 fixed input blobs were fetched in full and independently matched for byte length, SHA256 and Git blob identity. The16 inputs total332698 bytes. The ready's13 original file entries and self-manifest linkage agree with the manifest:4 products plus9 new snapshot copies, with7 existing reference files retained unchanged. The review did not mutate any original HIA/ABI/helper/compiler lock/profile or Git ref."
+    }
+  ],
+  "numeric_reasoning": {
+    "domain": "Any three64-bit observation words under the declared wrapping profile and ordinary stable disjoint-view contract",
+    "modulus": "18446744073709551616",
+    "local_width": "4294967296",
+    "sign_boundary": "2147483648",
+    "local_extension": "x < 2^31 ? x : x-2^32, with x=word1 mod2^32; represented modulo2^64",
+    "global_result": "(G + (L + A)) mod2^64",
+    "local_result": "0",
+    "conservation": "new_global + sign_extend32(new_local) equals old_global + sign_extend32(old_local) + amount modulo2^64 for the one protected local slot",
+    "not_an_enumerated_campaign": true,
+    "HIA_or_compiled_semantics_executed": false
+  },
+  "qualification": {
+    "source_relation_review_only": true,
+    "source_model_calls": 0,
+    "Python_AST_parses": 0,
+    "authors_run": 0,
+    "HIA_parsers_or_validators_run": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_entries": 0,
+    "provider_entries": 0,
+    "library_loads": 0,
+    "guest_entries": 0,
+    "CI_runs": 0,
+    "refs_updated": false,
+    "actual_SMP_or_CPU_authority": false,
+    "actual_lock_or_interrupt_handling": false,
+    "actual_atomicity_or_live_publication": false,
+    "fast_path_or_CAS_or_retry_qualification": false,
+    "actual_accounting_or_rollback": false,
+    "runtime_integration": false,
+    "full_linux_acceptance": "HOLD"
+  },
+  "remaining_obligations": [
+    "Original parser/model and compiler admission must obtain their own real results; this review supplies none.",
+    "A real producer must capture the authentic current-CPU local and global counter values under the original protection/lifetime regime and preserve them until actual publication.",
+    "Threshold selection, abs corner cases, fast/CAS/retry behavior, interrupt and migration handling, CPU hotplug, aggregation and storage ownership remain outside this leaf.",
+    "Actual committed-as charging, uncharging, read-positive observation, rollback, visibility and integration remain unimplemented by this source.",
+    "All future native wire adapters must respect the packed24/16 record distinction from Linux's s64/s32 storage; the wire's second8-byte zero word grants no native8-byte local-store authority."
+  ]
+}

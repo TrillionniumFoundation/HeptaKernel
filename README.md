@@ -20,6 +20,8 @@ ownership and active-runtime requirements.
 
 ### Shared-VM and initial-task component progress
 
+The new [HIA per-CPU counter fold](docs/linux-percpu-counter-fold.md) implements the protected slow-path numeric postcondition: sign-extend the current local count, add the signed contribution into the global count with exact wrapping, and return a zero local count. Independent and root source reviews cover the complete 24-byte input and 16-byte output relation. Original model and compiler results are pending; actual CPU ownership, locking, interrupts and publication still require runtime integration.
+
 The latest qualified static image is the [96-object brk mlock graph](docs/disk-init-brk-mlock-analysis.md),
 with 107 unique exports, 93 import records and 130 external CALL relocations.
 It retains 93 exact objects from the preceding
