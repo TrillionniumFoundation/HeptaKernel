@@ -1,0 +1,132 @@
+{
+  "schema": "heptakernel.jhash-words-frozen-native-fixture.v1",
+  "status": "SOURCE_FROZEN_NOT_EXECUTED",
+  "source": {
+    "path": "src/linux_jhash_words.hepta.in",
+    "git_blob": "fcf71be3aa362783491a0eb8e4eb877038f10c15"
+  },
+  "fixture": {
+    "path": "tests/linux_jhash_words_native.c",
+    "bytes": 9057,
+    "sha256": "e4e012098545dfb3fe0ecc892660c7d087a6315bee6758b4c9692e484077b37f",
+    "git_blob": "b94c355ab32680d4c0fd0ff9bcb4869538cf04e7"
+  },
+  "references": [
+    {
+      "path": "tests/linux_jhash_words_reference.h",
+      "git_blob": "531b4712e4830edd69490a6b094a3a3c600d7d5d"
+    },
+    {
+      "path": "tests/linux_jhash2_reference.h",
+      "git_blob": "bfb91299ead0a351daff040b3a6156d94bad2573"
+    }
+  ],
+  "corpus": {
+    "order": "boundary a,b,c,seed; bit index,seed,four patterns; LCG draw tuples; for each vector N=3,2,1",
+    "words": [
+      0,
+      1,
+      2,
+      3,
+      2147483647,
+      2147483648,
+      4294967294,
+      4294967295,
+      1431655765,
+      2863311530,
+      3735928559,
+      559038737
+    ],
+    "seeds": [
+      0,
+      1,
+      4294967295,
+      3735928559,
+      559038737,
+      559038733,
+      559038729,
+      559038725
+    ],
+    "bit_patterns": [
+      "x,0,0",
+      "0,x,0",
+      "0,0,x",
+      "x,~x32,x^0x55555555"
+    ],
+    "LCG": {
+      "state": 1831565813,
+      "multiplier": 1664525,
+      "increment": 1013904223,
+      "modulus": "2^32",
+      "draws": 16384
+    },
+    "counts": {
+      "boundary_cube": 13824,
+      "bit_lanes": 1024,
+      "lcg": 4096
+    }
+  },
+  "expected": {
+    "schema": "heptakernel.linux-jhash-words-native.v1",
+    "status": "NATIVE_REFERENCE_ORACLE_PASS",
+    "vectors": 18944,
+    "HIA_returns": 56832,
+    "Linux_fixedword_reference_calls": 56832,
+    "Linux_array_reference_calls": 56832,
+    "bit_oracle_checks": 56832,
+    "negative_controls": 8,
+    "fingerprint": "de309fa4c364322c"
+  },
+  "negative_controls": [
+    {
+      "name": "wrong_length_offset",
+      "wanted": 305261600,
+      "wrong": 892790810
+    },
+    {
+      "name": "ignored_seed",
+      "wanted": 305261600,
+      "wrong": 875734988
+    },
+    {
+      "name": "reversed_words",
+      "wanted": 305261600,
+      "wrong": 298467615
+    },
+    {
+      "name": "one_word_as_three",
+      "wanted": 2421638720,
+      "wrong": 2116569952
+    },
+    {
+      "name": "omitted_final",
+      "wanted": 305261600,
+      "wrong": 4041348466
+    },
+    {
+      "name": "high_return_carrier",
+      "wanted": 305261600,
+      "wrong": 4600228896
+    },
+    {
+      "name": "missing_initial_lanes",
+      "wanted": 305261600,
+      "wrong": 3413258879
+    },
+    {
+      "name": "wrong_first_rotation",
+      "wanted": 305261600,
+      "wrong": 889384276
+    }
+  ],
+  "return_observer": "u32 parameters and complete u64 RAX carrier observed; each actual return equals zero-extended original u32 reference",
+  "oracles": "Unchanged Linux fixed-word functions and positive-length Linux jhash2; independent C ripple-carry add/complement subtraction/bit-permutation rotate. Separate BigInt expected generator.",
+  "all_expected_stdout_bytes": {
+    "bytes": 286,
+    "sha256": "b88d18a198aa53708df65678263a1d1c8b43f4f7637978f94de284e61cd8ca45",
+    "git_blob": "b9c23eb27a2833af90f1f0054a3e60d0ffdf45eb"
+  },
+  "scope": "Finite x86-64 scalar equivalence and full return carrier only. No byte-hash, borrowed-memory, kernel integration or whole Linux acceptance.",
+  "actual_GCC_calls": 0,
+  "actual_native_calls": 0
+}
