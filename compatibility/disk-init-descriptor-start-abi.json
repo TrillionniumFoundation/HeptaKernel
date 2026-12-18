@@ -1,0 +1,87 @@
+{
+  "schema": "heptakernel.disk-init-descriptor-start-abi.v1",
+  "source": "src/disk_init_descriptor_start.hepta",
+  "source_sha256": "e072aee336f4618b47fb8ffedd76d5419ead48bbe343999d9c4a4d9d78656892",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "export": "native_disk_init_descriptor_start",
+  "parameters": [
+    "readbuf",
+    "mutbuf",
+    "mutbuf"
+  ],
+  "result": "u64",
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "exact_root_bytes": [
+    2128,
+    4216,
+    72
+  ],
+  "machine_argument_words": 6,
+  "aggregate_regions": {
+    "tables": [
+      0,
+      4200
+    ],
+    "observation": [
+      4200,
+      16
+    ]
+  },
+  "provider_views": {
+    "request": [
+      0,
+      2128
+    ],
+    "tables": [
+      0,
+      4200
+    ],
+    "gdt": [
+      0,
+      72
+    ]
+  },
+  "counter_fields": {
+    "calls": 4200,
+    "status": 4208
+  },
+  "provider": "native_disk_init_descriptor_tables",
+  "provider_source": "src/disk_init_descriptor_tables.hepta",
+  "provider_source_sha256": "1dd267b16fce3f7b604ee240e32b2baca8e94f9a18c865ff7367f7a7e4c3bf9c",
+  "provider_result": "u32 zero-extended to u64 without remapping",
+  "shape_refusal": -22,
+  "counter_increment": "u64 wrap immediately before provider",
+  "shape_refusal_before_any_read_write_or_import": true,
+  "request_unchanged": true,
+  "previous_status_preserved_until_provider_returns": true,
+  "no_outer_zeroing_or_rollback": true,
+  "original_provider_body_unchanged": true,
+  "provider_loan_ends_before_status_publication": true,
+  "root_contains_active_stack": false,
+  "root_contains_live_page_tables": false,
+  "privileged_operations": false,
+  "closed_graph": {
+    "objects": 2,
+    "abi_records": 3,
+    "rel32_calls": 1,
+    "native_gate_capacity": 24
+  },
+  "caller_preconditions": [
+    "all three external views are stable, pairwise disjoint and backed by caller-owned allocations",
+    "the 4216-byte aggregate is exactly the adjacent 4200-byte IDT/TSS and 16-byte descriptor observation allocations; no unrelated root or live page table lies inside it",
+    "descriptor observation is 8-byte aligned and the first call sees its zero-initialized storage",
+    "the immutable request binds the exact linked GDT, IDT, TSS, fault stack, IRQ stack and executable targets",
+    "the original descriptor-table provider caller preconditions remain in force, including one BSP, disabled interrupts, no NMI or concurrent descriptor observer, and preserved bootstrap GDT availability",
+    "IDTR and TR activation happens only after the coordinator returns zero; every borrow is released before activation",
+    "the former descriptor observation location is preserved reserved padding, without duplicate observation authority",
+    "the full linked-image checker proves permissions, adjacency, stack exclusion and later preserved ranges; HIA loan checking does not establish physical ownership"
+  ],
+  "runtime_qualified": false,
+  "guest_executions": 0,
+  "host_physical_authority_claimed": false,
+  "full_linux_acceptance": "HOLD"
+}
