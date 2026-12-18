@@ -1,0 +1,399 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Double-compile four frozen VFS sources with their exact original profile tools.
+
+Only the restored original subviews/disjoint compilers execute. The original
+validators and ELF/signature/metadata/relocation readers are loaded as fixed
+function definitions. No native subject, linker, Analyzer or guest is entered.
+New runtime and full thirteen-root stack qualifications remain pending.
+"""
+from pathlib import Path
+import ast,hashlib,json,os,platform,re,resource,stat,struct,subprocess,sys,time,traceback
+
+ROOT = Path("/var/tmp/heptakernel-8180-profiles4-stack-01")
+DATA_ROOT = Path("/var/tmp/heptakernel-8180-original-profiles-data-01")
+OUTPUT = ROOT / "output"
+FIXED = {
+  "original18": {
+    "source": "af4d0bcfb00a8f49cfe675e2dc4fe849d319a0de",
+    "profile": "disjoint",
+    "original_label": "original-18"
+  },
+  "original20": {
+    "source": "53dfdf1fe44cc81cb8020530fe2ad24a6f65bd37",
+    "profile": "disjoint",
+    "original_label": "original-20"
+  },
+  "original22": {
+    "source": "907569b3f2c5ed91f60ce1bf5c69d3726e21da6e",
+    "profile": "subviews",
+    "original_label": "original-22"
+  },
+  "original26": {
+    "source": "d0c001989d8547d0023390718560ceda0d022b94",
+    "profile": "disjoint",
+    "original_label": "original-26"
+  }
+}
+PROFILES = {
+  "subviews": {
+    "files": 39,
+    "bytes": 8846406,
+    "compiler_bytes": 835071,
+    "compiler_sha256": "dd609e758f62423ca3484b534f10776fd358c9c5c24ef25a1b05ea145717fd4e",
+    "compiler_git_blob": "760947da1b7059e9d9edac717d2cb7b939779b27",
+    "lock": "69fe70f1f9cce616b0dbd088778d9f73a94cd493",
+    "validator": "2e930fa473762d031dd8999deb029d1e0ca51978"
+  },
+  "disjoint": {
+    "files": 42,
+    "bytes": 9063145,
+    "compiler_bytes": 853923,
+    "compiler_sha256": "f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07",
+    "compiler_git_blob": "ba872036605284890441fa4c2861a06f7cb3e912",
+    "lock": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+    "validator": "c35730ec8a805ae615cd7b1976f11d5c464548e2"
+  }
+}
+HELPER_BLOB = "9db079c9cea596c818119c425f3d9ce5ee15a585"
+GRAPH_READER_BLOB = "fdaff1b60ff138feb264bcb0cbd68e3f3998836c"
+SCALAR_READER_BLOB = "def4050e08d9a2b64489d4c39e3739a8f0f7853e"
+CONTRACT_BLOB = "6c03814f96df419527c1907ab8b28b1841a8f545"
+CATALOG_BLOB = "80dacc381af3aa0aa0784eb45e215d014e293d7d"
+GRAPH_REPORT_BLOB = "c21a504dafc0774eb87059221eea8138f732f3ba"
+RECOVERY_REPORT_BLOB = "22ce4137828c96295e8dadb0e8ade173a46cb268"
+MAX_ALL = 128 * 1024 * 1024
+MAX_FILE = 64 * 1024 * 1024
+INPUTS = {}
+COMMANDS = []
+REPORT = {"schema": "heptakernel.vfs-four-original-profile-double-compile.v1",
+          "status": "STARTED", "commands": COMMANDS,
+          "actual_HIA_compiler_calls": 0, "actual_native_entries": 0,
+          "actual_Analyzer_calls": 0, "host_kernel_activation": False,
+          "guest_executions": 0, "objects": {}, "source_signatures": {},
+          "original_profile_qualifications": {},
+          "unchanged_original_profile_validator_AST": {},
+          "actual_stack": None, "whole_linux_acceptance": "HOLD"}
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def read(path, blob=None):
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and not path.is_symlink(), "ordinary input " + str(path))
+    raw = path.read_bytes()
+    after = path.lstat()
+    need((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
+         == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns),
+         "stable whole read " + str(path))
+    got = identity(raw)
+    if blob is not None:
+        need(got["git_blob"] == blob, "fixed original " + str(path))
+    return raw, {**got, "mode": stat.S_IMODE(after.st_mode)}
+
+
+def take(path, blob=None):
+    raw, row = read(path, blob)
+    name = str(path)
+    need(name not in INPUTS or INPUTS[name] == row, "changed input")
+    INPUTS[name] = row
+    return raw
+
+
+def save(name, raw, mode=0o600):
+    budget(len(raw))
+    path = OUTPUT / name
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with path.open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    path.chmod(mode)
+    need(read(path)[0] == raw, "saved whole original")
+    return identity(raw)
+
+
+def serial(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+
+
+def original_helpers(raw):
+    names = {"need", "identity", "write_new", "source_signatures", "canonical_object", "compiler_call"}
+    constants = {"ELF_HEADER", "SECTION", "SYMBOL", "TYPE_IDS", "EFFECT_BITS"}
+    nodes = []
+    seen_functions, seen_constants = set(), set()
+    for node in ast.parse(raw).body:
+        if isinstance(node, ast.FunctionDef) and node.name in names:
+            nodes.append(node)
+            seen_functions.add(node.name)
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id in constants:
+                nodes.append(node)
+                seen_constants.add(node.targets[0].id)
+    need(seen_functions == names and seen_constants == constants, "complete original helper closure")
+    ns = dict(re=re, struct=struct, hashlib=hashlib, subprocess=subprocess, time=time)
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), "<unchanged-original-frame-helpers>", "exec"), ns)
+    REPORT["unchanged_original_helper_AST"] = [
+        {"name": node.name if isinstance(node, ast.FunctionDef) else node.targets[0].id,
+         "lineno": node.lineno, "end_lineno": node.end_lineno,
+         "AST_sha256": hashlib.sha256(ast.dump(node, include_attributes=False).encode()).hexdigest()}
+        for node in nodes]
+    return ns
+
+
+def inventory(root):
+    result = {}
+    for path in sorted(root.rglob("*")):
+        need(not path.is_symlink(), "output symlink")
+        if path.is_dir():
+            continue
+        _, row = read(path)
+        result[str(path.relative_to(root))] = row
+    return result
+
+
+def budget(pending=0):
+    outputs = inventory(OUTPUT) if OUTPUT.exists() else {}
+    all_files = dict(INPUTS)
+    all_files.update({str(OUTPUT / key): row for key, row in outputs.items()})
+    need(all(row["bytes"] <= MAX_FILE for row in all_files.values()), "64MiB member cap")
+    size = sum(row["bytes"] for row in all_files.values())
+    need(size + pending <= MAX_ALL, "complete charged input/output128MiB budget")
+    return {"charged_files": len(all_files), "bytes": size, "pending": pending,
+            "maximum": MAX_ALL, "member_maximum": MAX_FILE}
+
+
+def verify_inputs():
+    for name, expected in INPUTS.items():
+        need(read(Path(name))[1] == expected, "final unchanged input " + name)
+
+
+def pure_readers(graph_raw, scalar_raw):
+    graph_tree, scalar_tree = ast.parse(graph_raw), ast.parse(scalar_raw)
+    names = {'need', 'identity', 'metadata', 'object_record', 'signature'}
+    constants = {'PROFILE', 'TERMINALS'}
+    nodes, got_functions, got_constants = [], set(), set()
+    for node in graph_tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in names:
+            nodes.append(node)
+            got_functions.add(node.name)
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id in constants:
+                nodes.append(node)
+                got_constants.add(node.targets[0].id)
+    elf_nodes = [n for n in scalar_tree.body if isinstance(n, ast.FunctionDef) and n.name == 'elf']
+    need(got_functions == names and got_constants == constants and len(elf_nodes) == 1,
+         'exact unchanged pure reader definitions')
+    namespace = {'hashlib': hashlib, 'struct': struct, 're': re}
+    exec(compile(ast.Module(body=elf_nodes + nodes, type_ignores=[]), '<fixed-pure-ELF-graph-readers>', 'exec'), namespace)
+    return namespace
+
+
+
+def profile_validator(raw, directory, name):
+    names = {"sha", "load_lock", "validate_compiler"}
+    nodes = [node for node in ast.parse(raw).body
+             if isinstance(node, ast.FunctionDef) and node.name in names]
+    need(len(nodes) == 3 and {node.name for node in nodes} == names,
+         "three complete original profile validator functions")
+    root = directory / "inputs"
+    namespace = {"Path": Path, "json": json, "hashlib": hashlib,
+                 "ROOT": root,
+                 "LOCK_PATH": root / "compatibility" / ("hia-link-" + name + "-toolchain-lock.json")}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]),
+                 "<unchanged-original-profile-validator>", "exec"), namespace)
+    REPORT["unchanged_original_profile_validator_AST"][name] = [
+        {"name": node.name, "lineno": node.lineno, "end_lineno": node.end_lineno,
+         "AST_sha256": hashlib.sha256(ast.dump(node, include_attributes=False).encode()).hexdigest()}
+        for node in nodes]
+    return namespace["validate_compiler"]
+
+def main():
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and not sys.flags.optimize, "Python -I -S -B without optimization")
+    need(os.geteuid() == 1000, "unprivileged original account")
+    need(not OUTPUT.exists(), "fresh output, no replay")
+    os.umask(0o077)
+    own_path = Path(__file__).resolve(strict=True)
+    need(own_path == ROOT / "source" / "observer.py", "exact frozen observer path")
+    own = take(own_path)
+    need(identity(own)["git_blob"] == os.environ["HEPTAKERNEL_OBSERVER_GIT_BLOB"],
+         "frozen observer")
+    helper_raw = take(ROOT / "helpers/original-frame-helpers.py", HELPER_BLOB)
+    graph_reader_raw = take(ROOT / "helpers/original-graph-reader.py", GRAPH_READER_BLOB)
+    scalar_reader_raw = take(ROOT / "helpers/original-scalar-reader.py", SCALAR_READER_BLOB)
+    contract_raw = take(ROOT / "inputs/module-contract.json", CONTRACT_BLOB)
+    catalog_raw = take(ROOT / "inputs/original-profiles-catalog.json", CATALOG_BLOB)
+    graph_raw = take(ROOT / "inputs/original99-graph-report.json", GRAPH_REPORT_BLOB)
+    recovery_raw = take(DATA_ROOT / "report.json", RECOVERY_REPORT_BLOB)
+    contract, catalog, graph, recovery = map(json.loads, (contract_raw, catalog_raw, graph_raw, recovery_raw))
+    need(contract["schema"] == "heptakernel.vfs-four-profile-compile-module-contract.v1"
+         and list(contract["modules"]) == list(FIXED), "exact four-module contract")
+    need(catalog["schema"] == "heptakernel.vfs-four-profile-original-toolchain-catalog.v1"
+         and catalog["data_root"] == str(DATA_ROOT)
+         and list(catalog["profiles"]) == ["subviews", "disjoint"], "complete fixed toolchain catalog")
+    need(catalog["recovery_report"] == identity(recovery_raw), "original recovery receipt identity")
+    need(recovery["schema"] == "heptakernel.original-profile-data-recovery-result.v1"
+         and recovery["status"] == "PASS_SAVED_DATA_RESTORATION"
+         and recovery["restored_file_count"] == 81
+         and recovery["restored_bytes"] == 17909551
+         and all(recovery[key] == 0 for key in
+                 ("compiler_calls", "HIA_calls", "native_calls", "linker_calls", "Analyzer_calls")),
+         "actual pure-data recovery receipt")
+    need(graph["status"] == "PASS"
+         and graph["candidate_object_count"] == 99
+         and graph["compiler_calls"] == 0, "fixed original saved graph")
+    sources = {}
+    for name, frozen in FIXED.items():
+        row = contract["modules"][name]
+        data = take(ROOT / "source" / (name + ".hepta"), frozen["source"])
+        need(identity(data) == row["source"] and row["profile"] == frozen["profile"]
+             and row["source_file"] == name + ".hepta", "whole frozen module")
+        prior = [x for x in graph["candidate_objects"] if x["label"] == frozen["original_label"]]
+        need(len(prior) == 1 and prior[0]["identity"] == row["historical_original_object"]
+             and prior[0]["metadata"] == row["historical_metadata"],
+             "original saved metadata provenance")
+        sources[name] = data
+    compiler_bytes, validator_sources = {}, {}
+    for profile, frozen in PROFILES.items():
+        directory = DATA_ROOT / profile
+        spec = catalog["profiles"][profile]
+        need(spec["root"] == str(directory) and spec["file_count"] == frozen["files"]
+             and len(spec["files"]) == frozen["files"]
+             and sum(row["bytes"] for row in spec["files"].values()) == frozen["bytes"],
+             "exact original profile directory shape")
+        need({str(path.relative_to(directory)) for path in directory.rglob("*") if path.is_file()}
+             == set(spec["files"]), "complete original profile path set")
+        for relative, wanted in spec["files"].items():
+            raw = take(directory / relative, wanted["git_blob"])
+            need(identity(raw) == {key: wanted[key] for key in identity(raw)}
+                 and INPUTS[str(directory / relative)]["mode"] == 0o600,
+                 "whole original profile file and restored data mode")
+        compiler_bytes[profile] = take(directory / "compiler-rebuilt-2", spec["compiler"]["git_blob"])
+        need(identity(compiler_bytes[profile]) == spec["compiler"]
+             and len(compiler_bytes[profile]) == frozen["compiler_bytes"]
+             and identity(compiler_bytes[profile])["sha256"] == frozen["compiler_sha256"],
+             "original profile compiler")
+        lock_raw = take(directory / "inputs/compatibility" /
+                        ("hia-link-" + profile + "-toolchain-lock.json"), frozen["lock"])
+        need(identity(lock_raw) == contract["original_profiles"][profile]["lock"],
+             "original exact profile lock")
+        validator_sources[profile] = take(directory / "inputs/tools" /
+                                          ("bootstrap_hia_link_" + profile + ".py"), frozen["validator"])
+        need(identity(validator_sources[profile]) == contract["original_profiles"][profile]["original_validate_source"],
+             "original exact validator source")
+        need(identity(take(directory / "report.json")) == spec["original_report"],
+             "original complete fixed-point report")
+    python = Path(sys.executable).resolve(strict=True)
+    python_identity = identity(take(python))
+    REPORT.update(python_version=sys.version, platform=platform.platform(),
+                  python={"path": str(python), **python_identity},
+                  whole_system_libraries_custody_claim=False,
+                  observer=identity(own), original_helper=identity(helper_raw),
+                  original_graph_reader=identity(graph_reader_raw),
+                  original_scalar_reader=identity(scalar_reader_raw),
+                  module_contract=identity(contract_raw), original_profile_catalog=identity(catalog_raw),
+                  original_graph_report=identity(graph_raw), original_recovery_report=identity(recovery_raw),
+                  original_toolchain_files=81)
+    OUTPUT.mkdir(mode=0o700)
+    for relative, raw in (("observer.py", own), ("original-frame-helpers.py", helper_raw),
+                          ("original-graph-reader.py", graph_reader_raw),
+                          ("original-scalar-reader.py", scalar_reader_raw),
+                          ("module-contract.json", contract_raw),
+                          ("original-profiles-catalog.json", catalog_raw),
+                          ("original99-graph-report.json", graph_raw),
+                          ("original-recovery-report.json", recovery_raw)):
+        save("inputs/" + relative, raw)
+    helper = original_helpers(helper_raw)
+    readers = pure_readers(graph_reader_raw, scalar_reader_raw)
+    validators, qualifications, binaries = {}, {}, {}
+    for profile in PROFILES:
+        directory = DATA_ROOT / profile
+        validators[profile] = profile_validator(validator_sources[profile], directory, profile)
+        qualifications[profile] = validators[profile](directory)
+        REPORT["original_profile_qualifications"][profile] = qualifications[profile]
+        binary = OUTPUT / "inputs" / ("original-" + profile + "-compiler")
+        budget(len(compiler_bytes[profile]))
+        helper["write_new"](binary, compiler_bytes[profile], 0o500)
+        binaries[profile] = binary
+    for name, row in contract["modules"].items():
+        REPORT["source_signatures"][name] = helper["source_signatures"](sources[name], row["abi"], row["config"])
+        expected = bytes.fromhex(row["expected_metadata_hex"])
+        need(identity(expected) == row["expected_metadata"], "entire authored metadata bytes")
+        need([target for target in re.findall(r'\bcall\([^)]*\) \{"function":"(\w+)"\}',
+                                             sources[name].decode())
+              if target in row["abi"]["metadata"]["imports"]] == row["expected_external_call_order"],
+             "frozen new-source physical external CALL order")
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_AS, (2*1024**3, 2*1024**3))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+    resource.setrlimit(resource.RLIMIT_CPU, (120, 120))
+    for name, frozen in FIXED.items():
+        row, data, profile = contract["modules"][name], sources[name], frozen["profile"]
+        compiler = binaries[profile]
+        need(read(compiler)[0] == compiler_bytes[profile], "unchanged execution copy before pair")
+        save("inputs/" + name + ".hepta", data)
+        output = OUTPUT / name
+        output.mkdir(mode=0o700)
+        first = helper["compiler_call"](compiler, data, output, name + "-compile-1", REPORT)
+        second = helper["compiler_call"](compiler, data, output, name + "-compile-2", REPORT)
+        need(first == second, "two complete original compiler outputs")
+        canonical = helper["canonical_object"](first, row["abi"]["metadata"], row["config"])
+        need(canonical["metadata"] == row["expected_metadata"], "whole emitted metadata identity")
+        observed = readers["object_record"](first, readers["elf"], name,
+                                             "new-exact-original-profile-double-compile",
+                                             output / (name + "-compile-1.stdout"))
+        need(observed["metadata"]["section"] == ".hia.abi"
+             and observed["metadata"]["exports"] == row["historical_metadata"]["exports"]
+             and observed["metadata"]["imports"] == row["historical_metadata"]["imports"],
+             "original public metadata, types, effects, symbols and per-import CALL counts")
+        relocations = observed["metadata"]["relocations"]
+        need([entry["name"] for entry in relocations] == row["expected_external_call_order"]
+             and len(relocations) == row["config"]["external_calls"]
+             and all(a["offset"] < b["offset"] for a, b in zip(relocations, relocations[1:])),
+             "complete new-source ordered direct CALL relocation targets and sites")
+        save(name + "/candidate.o", first)
+        REPORT["objects"][name] = {"source": identity(data), "profile": profile,
+            "original_compiler": identity(compiler_bytes[profile]), "object": identity(first),
+            "canonical_object": canonical, "complete_original_object_reader": observed,
+            "historical_original_object": row["historical_original_object"],
+            "physical_call_order_unchanged": row["physical_call_order_unchanged"]}
+        REPORT["actual_HIA_compiler_calls"] += 2
+    need(len(REPORT["objects"]) == 4 and REPORT["actual_HIA_compiler_calls"] == 8,
+         "complete fixed four-module double-compile campaign")
+    for profile in PROFILES:
+        need(validators[profile](DATA_ROOT / profile) == qualifications[profile],
+             "complete original qualification reread unchanged")
+        need(read(binaries[profile])[0] == compiler_bytes[profile],
+             "complete original execution copy reread unchanged")
+    verify_inputs()
+    REPORT["all_fixed_inputs_and_81_toolchain_files_reread"] = True
+    REPORT["inputs"] = INPUTS
+    REPORT["artifacts_before_report"] = inventory(OUTPUT)
+    REPORT["budget_before_report"] = budget()
+    REPORT["status"] = "FOUR_ORIGINAL_PROFILE_DOUBLE_COMPILE_CANONICAL_OBJECT_PASS"
+    save("report.json", serial(REPORT))
+    budget()
+    print(json.dumps({"status": REPORT["status"],
+                      "report": identity(read(OUTPUT / "report.json")[0]),
+                      "actual_HIA_compiler_calls": REPORT["actual_HIA_compiler_calls"],
+                      "actual_native_entries": 0, "actual_Analyzer_calls": 0}, sort_keys=True))
+
+try:
+    main()
+except BaseException as error:
+    REPORT.update(status="FAIL",error={"type":type(error).__name__,"message":str(error),
+                                     "traceback":traceback.format_exc()},inputs=INPUTS)
+    REPORT["actual_HIA_compiler_calls"] = sum(row.get("started") is True for row in COMMANDS)
+    if OUTPUT.is_dir() and not (OUTPUT/"report.json").exists():
+        save("report.json",serial(REPORT))
+    print(json.dumps({"status":"FAIL","error":REPORT["error"],
+                      "original_outputs_preserved":True,"automatic_retry":False},sort_keys=True))
+    raise SystemExit(1)
