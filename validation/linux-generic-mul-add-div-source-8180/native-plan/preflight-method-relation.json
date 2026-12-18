@@ -1,0 +1,82 @@
+{
+  "schema": "heptakernel.generic-mul-add-div-native-preflight-source-relation.v1",
+  "status": "COMPLETE_TEXT_FORWARD_AND_INVERSE_PASS",
+  "base": {
+    "path": "validation/linux-lcm-source-8180/native-plan/native-preflight.py",
+    "bytes": 6792,
+    "sha256": "7d95faef172e95fb9f3d937191a46edd49110859421176ab9e94bed9b502821f",
+    "git_blob": "222945bd02d4700dc3a2975d70a49f28a68d4dcd"
+  },
+  "candidate": {
+    "path": "validation/linux-generic-mul-add-div-source-8180/native-plan/native-preflight.py",
+    "bytes": 9534,
+    "sha256": "46d9b2f7a969f52aff4cf1c4e8baf7bf1f4d71a508ce506697ee81b908281497",
+    "git_blob": "51b9727c684daca92633cfe83d4480701d101bee"
+  },
+  "contexts": [
+    {
+      "label": "new plan root and original read-only compile root",
+      "before": "ROOT=Path(\"/tmp/heptakernel-lcm-8180-01\")\nREQUEST={\"bytes\":7263,\"sha256\":\"7bb7f34b380d51aea4b1054293e3d4a2553519ad92fe777514e74ac2099c5c32\",\"git_blob\":\"78132fcd9937dff352a66164ef2b745372ee4664\"}\n",
+      "after": "ROOT=Path(\"/tmp/heptakernel-mul-add-div-generic-native-8180-01\")\nCOMPILE_ROOT=Path(\"/tmp/heptakernel-mul-add-div-generic-8180-01\")\nREQUEST={\"bytes\":25008,\"sha256\":\"25e28af65d384017352f60f197630e1941513a1f239f89d11205c87e787d3cbc\",\"git_blob\":\"cb83813ec1425a8e3fb14677723b9da473fe323b\"}\n"
+    },
+    {
+      "label": "frozen original inputs read without copying into native root",
+      "before": "    for name,path in [(\"harness\",\"source/tests/linux_lcm_native.c\"),(\"reference\",\"source/tests/linux_lcm_reference.h\"),(\"expected_stdout\",\"source/validation/linux-lcm-source-8180/expected-native-stdout.txt\"),(\"object\",\"compile-01/lcm.o\"),(\"method\",\"native_once.py\")]:\n        raw,row=read(ROOT/path);assert fixed(row)==req[name];bindings[name]=row\n    report_raw,report_row=read(ROOT/\"compile-01/report.json\")\n",
+      "after": "    for name,path in [(\"harness\",COMPILE_ROOT/\"source/tests/linux_generic_mul_add_div_native.c\"),(\"reference\",COMPILE_ROOT/\"source/tests/linux_generic_mul_add_div_reference.h\"),(\"expected_stdout\",COMPILE_ROOT/\"source/validation/linux-generic-mul-add-div-source-8180/expected-native.stdout\"),(\"object\",COMPILE_ROOT/\"compile-01/generic-mul-add-div.o\"),(\"method\",ROOT/\"native_once.py\")]:\n        raw,row=read(path);assert fixed(row)==req[name];bindings[name]=row\n    report_raw,report_row=read(COMPILE_ROOT/\"compile-01/report.json\")\n"
+    },
+    {
+      "label": "original object path",
+      "before": "    obj_raw=read(ROOT/\"compile-01/lcm.o\")[0]",
+      "after": "    obj_raw=read(COMPILE_ROOT/\"compile-01/generic-mul-add-div.o\")[0]"
+    },
+    {
+      "label": "two original compiler stream paths",
+      "before": "        out=read(ROOT/(\"compile-01/compile-\"+str(index)+\".stdout\"))[0]\n        err=read(ROOT/(\"compile-01/compile-\"+str(index)+\".stderr\"))[0]",
+      "after": "        out=read(COMPILE_ROOT/(\"compile-01/compile-\"+str(index)+\".stdout\"))[0]\n        err=read(COMPILE_ROOT/(\"compile-01/compile-\"+str(index)+\".stderr\"))[0]"
+    },
+    {
+      "label": "full already fixed frame source in original root",
+      "before": "    helper_path=Path(\"/workspace/scratch/8180d1087e74/pmm-weight-kernel-named-01/checkout/validation/pmm-bitmap-integrity-find-bit-local-8180/original/helpers/original-frame.py\")",
+      "after": "    helper_path=COMPILE_ROOT/\"inputs/original-frame.py\""
+    },
+    {
+      "label": "one four-u64 export and exact original canonical result",
+      "before": "    exports=[\"lcm\",\"lcm_not_zero\"]\n    metadata={\"source_export_order\":exports,\"source_import_order\":[],\"imports\":{},\"exports\":{name:{\"parameters\":[1,1],\"result\":1,\"effects\":8,\"call_sites\":0} for name in exports}}\n    profile={\"section\":\".hia.abi\",\"magic\":\"HIALVW01\",\"records\":2,\"external_calls\":0,\"contract\":1}\n    canonical=ns[\"canonical_object\"](obj_raw,metadata,profile)\n",
+      "after": "    exports=[\"native_linux_generic_mul_u64_add_u64_div_u64\"]\n    metadata={\"source_export_order\":exports,\"source_import_order\":[],\"imports\":{},\"exports\":{name:{\"parameters\":[1,1,1,1],\"result\":1,\"effects\":8,\"call_sites\":0} for name in exports}}\n    profile={\"section\":\".hia.abi\",\"magic\":\"HIALVW01\",\"records\":1,\"external_calls\":0,\"contract\":1}\n    canonical=ns[\"canonical_object\"](obj_raw,metadata,profile)\n    assert canonical==req[\"expected_canonical\"]\n"
+    },
+    {
+      "label": "whole old compile and seal inventories, shared49 and new source modes, standalone original receipts",
+      "before": "    rows=dict(tools)\n    for root in roots.values():\n        for path,row in inventory(root).items():\n            if path in rows:assert rows[path]==row\n            rows[path]=row\n    physical=sum(x[\"bytes\"] for x in rows.values())\n",
+      "after": "    rows=dict(tools)\n    inventories={}\n    for label,root in roots.items():\n        inventories[label]=inventory(root)\n        for path,row in inventories[label].items():\n            if path in rows:assert rows[path]==row\n            rows[path]=row\n    assert roots[\"task\"]==ROOT and roots[\"original_compile\"]==COMPILE_ROOT\n    for label,key,count in ((\"original_compile\",\"original_compile_inventory\",45),(\"compile_seal\",\"sealed_compile_inventory\",7)):\n        wanted={str(roots[label]/item[\"path\"]):item for item in req[key]}\n        assert len(wanted)==len(req[key])==count and set(inventories[label])==set(wanted)\n        for path,expected in wanted.items():\n            assert fixed(rows[path])==fixed(expected) and rows[path][\"mode\"]==expected[\"mode\"]\n    reference_raw,_=read(COMPILE_ROOT/\"inputs/original49-reference.json\")\n    assert identity(reference_raw)==req[\"original49_reference\"]\n    original49=json.loads(reference_raw)\n    assert str(roots[\"original_qualification\"])==original49[\"root\"]\n    qualification=inventories[\"original_qualification\"]\n    wanted49={str(roots[\"original_qualification\"]/item[\"path\"]):item for item in original49[\"files\"]}\n    assert len(wanted49)==49 and set(qualification)==set(wanted49)\n    assert sum(row[\"bytes\"] for row in qualification.values())==original49[\"bytes\"]==9995714\n    for path,wanted in wanted49.items():\n        assert fixed(qualification[path])==fixed(wanted) and qualification[path][\"mode\"]==wanted[\"mode\"]\n    plan_wanted={str(ROOT/item[\"path\"]):item for item in req[\"native_plan_files\"]}\n    assert len(plan_wanted)==len(req[\"native_plan_files\"])\n    assert set(inventories[\"task\"])==set(plan_wanted)|{str(ROOT/\"native-request.json\"),str(ROOT/\"native-preflight.py\")}\n    for path,wanted in plan_wanted.items():\n        assert fixed(rows[path])==fixed(wanted) and rows[path][\"mode\"]==wanted[\"mode\"]\n    assert rows[str(ROOT/\"native-request.json\")][\"mode\"]==384 and rows[str(ROOT/\"native-preflight.py\")][\"mode\"]==384\n    for expected in req[\"additional_evidence_files\"]:\n        path=Path(expected[\"path\"])\n        assert path.resolve(strict=True)==path\n        raw,row=read(path)\n        assert fixed(row)==fixed(expected) and row[\"mode\"]==expected[\"mode\"]\n        if str(path) in rows:assert rows[str(path)]==row\n        rows[str(path)]=row\n    physical=sum(x[\"bytes\"] for x in rows.values())\n"
+    },
+    {
+      "label": "component preflight result schema",
+      "before": "    result={\"schema\":\"heptakernel.lcm-native-preflight.v1\",\"status\":\"READONLY_PREFLIGHT_AND_CANONICAL_OBJECT_PASS\",",
+      "after": "    result={\"schema\":\"heptakernel.generic-mul-add-div-native-preflight.v1\",\"status\":\"READONLY_PREFLIGHT_AND_CANONICAL_OBJECT_PASS\","
+    },
+    {
+      "label": "explicit preservation gates and no self-referential source claim",
+      "before": "        \"request\":request_row,\"bindings\":bindings,\"original_compile_report\":report_row,\"all_two_original_compile_outputs_and_errors_checked\":True,",
+      "after": "        \"request\":request_row,\"bindings\":bindings,\"original_compile_report\":report_row,\"all_two_original_compile_outputs_and_errors_checked\":True,\n        \"all45_original_compile_bytes_and_modes_checked\":True,\"all7_original_seal_files_checked\":True,\n        \"all49_original_qualification_bytes_and_modes_checked\":True,\"all_native_plan_files_checked\":True,\n        \"preflight_source_identity_admission\":\"Exact source pin is supplied by ROOT's reviewed invocation; this receipt records its whole bytes without a self-referential request hash.\","
+    }
+  ],
+  "context_count": 9,
+  "complete_forward_equal": true,
+  "complete_inverse_equal": true,
+  "unchanged_functions": [
+    "identity",
+    "read",
+    "fixed",
+    "inventory"
+  ],
+  "whole_original_compile_files": 45,
+  "whole_seal_files": 7,
+  "whole_qualification_files": 49,
+  "original_frame_functions": [
+    "need",
+    "identity",
+    "canonical_object"
+  ],
+  "scope": "Only saved data and current physical source/tool inventory. Does not invoke native_once.py, GCC, HIA compiler, native executable or guest.",
+  "actual_candidate_execution": null
+}

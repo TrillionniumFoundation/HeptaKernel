@@ -1,0 +1,89 @@
+{
+  "schema": "heptakernel.generic-mul-add-div-native-method-relation.v1",
+  "status": "COMPLETE_TEXT_FORWARD_AND_INVERSE_PASS_SOURCE_ONLY",
+  "base": {
+    "path": "validation/linux-lcm-source-8180/native-plan/native_once.py",
+    "bytes": 8351,
+    "sha256": "13778f0f890f4ec1f7b5ec60d4cf470d032d21ffec9c016a2ca6a1edc8177cf7",
+    "git_blob": "a7a5535098303e097e32b85a21ac9bacadf4e82f"
+  },
+  "candidate": {
+    "path": "validation/linux-generic-mul-add-div-source-8180/native-plan/native_once.py",
+    "bytes": 8767,
+    "sha256": "819ae230902b840a74938c944a25c9bcdc9e8a7aa75fbbd5cd45f9f43344523f",
+    "git_blob": "6bfc735bc2b6e6fb11b91905b92117235bff90df"
+  },
+  "contexts": [
+    {
+      "label": "separate native output root and read-only original compile inputs",
+      "before": "ROOT = Path(__file__).resolve().parent\nOUT = ROOT / \"native-01\"\nHARNESS = ROOT / \"source/tests/linux_lcm_native.c\"\nOBJECT = ROOT / \"compile-01/lcm.o\"\nOWNERSHIP = Path(\"/workspace/scratch/8180d1087e74/pmm-weight-build-entry-review-01/source/run_pmm_bitmap_weight_contained_ppid.py\")\nFRAME = Path(\"/workspace/scratch/8180d1087e74/pmm-weight-kernel-named-01/checkout/validation/pmm-bitmap-integrity-find-bit-local-8180/original/helpers/original-frame.py\")\nREFERENCE = ROOT / \"source/tests/linux_lcm_reference.h\"\nEXPECTED = ROOT / \"source/validation/linux-lcm-source-8180/expected-native-stdout.txt\"\n",
+      "after": "ROOT = Path(__file__).resolve().parent\nCOMPILE_ROOT = Path(\"/tmp/heptakernel-mul-add-div-generic-8180-01\")\nOUT = ROOT / \"native-01\"\nHARNESS = COMPILE_ROOT / \"source/tests/linux_generic_mul_add_div_native.c\"\nOBJECT = COMPILE_ROOT / \"compile-01/generic-mul-add-div.o\"\nOWNERSHIP = ROOT / \"inputs/original-owner.py\"\nFRAME = COMPILE_ROOT / \"inputs/original-frame.py\"\nREFERENCE = COMPILE_ROOT / \"source/tests/linux_generic_mul_add_div_reference.h\"\nEXPECTED = COMPILE_ROOT / \"source/validation/linux-generic-mul-add-div-source-8180/expected-native.stdout\"\n"
+    },
+    {
+      "label": "four complete input blob identities",
+      "before": "    if identity(reference)[\"git_blob\"] != \"3d91b035b0f1b05493bd301b23163395b716d480\":\n        raise ValueError(\"Frozen Linux reference header\")\n    if identity(expected_stdout)[\"git_blob\"] != \"1e1f45c985014401fb88cbec36b669820c96bd8c\":\n        raise ValueError(\"Frozen exact arithmetic result\")\n    if identity(source)[\"git_blob\"] != \"d052bb37389d3cb6836e4fdc23a91804f89932a1\" or identity(raw_object)[\"git_blob\"] != \"e5c62bf20820596f019067dbf1d59099d666643a\":\n        raise ValueError(\"Frozen native inputs\")\n",
+      "after": "    if identity(reference)[\"git_blob\"] != \"56eb137e73e527d1a86746834560b1cbbdab1f71\":\n        raise ValueError(\"Frozen Linux generic reference header\")\n    if identity(expected_stdout) != {\"bytes\": 4688242, \"sha256\": \"d7fd65d7f0a2ca91ec02eafba993e2856e5d52188d5638093758d5a8fade259a\", \"git_blob\": \"bfc54725bac6e22f0da737815fad5b96eee76b1c\"}:\n        raise ValueError(\"Frozen exact arithmetic result\")\n    if identity(source)[\"git_blob\"] != \"92974da88dc3ba705fca7c8ca18f7878a1134cce\" or identity(raw_object) != {\"bytes\": 4264, \"sha256\": \"9699ece11e58bfa35fc9f9f3f9fed5e9dc9fa1f9ca6d4153bcfac13d68769596\", \"git_blob\": \"f172589e385758291db45cad4b8495462eb3bdb9\"}:\n        raise ValueError(\"Frozen native inputs\")\n"
+    },
+    {
+      "label": "single four-u64 canonical export and one metadata record",
+      "before": "    names = [\"lcm\", \"lcm_not_zero\"]\n    metadata = {\"source_export_order\": names, \"source_import_order\": [], \"imports\": {},\n                \"exports\": {name: {\"parameters\": [1, 1], \"result\": 1, \"effects\": 8, \"call_sites\": 0} for name in names}}\n    profile = {\"section\": \".hia.abi\", \"magic\": \"HIALVW01\", \"records\": 2, \"external_calls\": 0, \"contract\": 1}\n",
+      "after": "    names = [\"native_linux_generic_mul_u64_add_u64_div_u64\"]\n    metadata = {\"source_export_order\": names, \"source_import_order\": [], \"imports\": {},\n                \"exports\": {name: {\"parameters\": [1, 1, 1, 1], \"result\": 1, \"effects\": 8, \"call_sites\": 0} for name in names}}\n    profile = {\"section\": \".hia.abi\", \"magic\": \"HIALVW01\", \"records\": 1, \"external_calls\": 0, \"contract\": 1}\n"
+    },
+    {
+      "label": "component report schema",
+      "before": "    report = {\"schema\": \"heptakernel.lcm-native.v1\", \"status\": \"STARTED\",",
+      "after": "    report = {\"schema\": \"heptakernel.generic-mul-add-div-native.v1\", \"status\": \"STARTED\","
+    },
+    {
+      "label": "component native output name",
+      "before": "        native = OUT / \"lcm-native\"",
+      "after": "        native = OUT / \"generic-mul-add-div-native\""
+    },
+    {
+      "label": "whole 4.7 MB stdout comparison before final-line JSON, bounded failure diagnostic",
+      "before": "        if observed_stdout != expected_stdout:\n            raise ValueError(\"Exact frozen arithmetic result mismatch: \" + repr(observed_stdout))\n        observed = json.loads(observed_stdout)\n",
+      "after": "        if observed_stdout != expected_stdout:\n            raise ValueError(\"Exact frozen arithmetic result mismatch: \" + json.dumps(\n                {\"expected\": identity(expected_stdout), \"actual\": identity(observed_stdout)}, sort_keys=True))\n        # The complete CASE stream and final LF have already matched exactly.\n        observed = json.loads(observed_stdout.rsplit(b\"\\n\", 2)[-2])\n"
+    }
+  ],
+  "context_count": 6,
+  "complete_forward_equal": true,
+  "complete_inverse_equal": true,
+  "unchanged_definitions": [
+    "identity",
+    "regular",
+    "select",
+    "child_limits",
+    "main.invoke"
+  ],
+  "unchanged_selected_owner_functions": [
+    "owned_child_pids",
+    "begin_child_ownership",
+    "close_owned_descendants",
+    "wrapper_stop_signal"
+  ],
+  "ownership_source": {
+    "bytes": 18313,
+    "sha256": "5f999916efa1a710c293dd2a064b3f5b5867a45266ab5b2791d0aa178a69f49d",
+    "git_blob": "3a33f41f815cafc1950df46d5d1755093145ecba"
+  },
+  "unchanged_selected_frame_functions": [
+    "need",
+    "identity",
+    "canonical_object"
+  ],
+  "resource_limits_unchanged": {
+    "CPU_seconds": 120,
+    "AS_bytes": 2147483648,
+    "FSIZE_bytes": 8388608,
+    "CORE_bytes": 0,
+    "each_command_timeout_seconds": 60,
+    "internal_alarm_seconds": 180
+  },
+  "execution_scope": {
+    "GCC_builds": 1,
+    "native_invocations": 1,
+    "HIA_compilations": 0,
+    "guest_entries": 0
+  },
+  "actual_candidate_execution": null
+}
