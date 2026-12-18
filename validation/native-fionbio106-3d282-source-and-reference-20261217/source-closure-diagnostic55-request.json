@@ -1,0 +1,17 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json\nfrom pathlib import Path\nOLD=Path('/data/heptakernel-284970-build/native106-5a65bec5e394')\nNEW=Path('/data/heptakernel-284970-build/native106-3d282b5fc6ba')\ndef ident(path):\n raw=path.read_bytes();return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\nold_path=OLD/'evidence/source-freeze-before.json';new_path=NEW/'evidence/source-freeze-before.json'\nold=json.loads(old_path.read_bytes());new=json.loads(new_path.read_bytes())\na={row['path'] for row in old['source_inputs']};b={row['path'] for row in new['source_inputs']}\nnative_path=OLD/'output/runtime/revisions/20261217T235430Z-b4638dcd9daa/build/native/report.json'\nnative=json.loads(native_path.read_bytes())\nc={str(Path(p).relative_to(OLD/'source')) for p in native['source_inputs']}\nd=set(new['native_source_paths'])\nprint(json.dumps(dict(old_freeze=ident(old_path),new_freeze=ident(new_path),\n old_runtime_count=len(a),new_runtime_count=len(b),added_runtime=sorted(b-a),removed_runtime=sorted(a-b),\n old_native_count=len(c),new_native_count=len(d),added_native=sorted(d-c),removed_native=sorted(c-d),\n added_file_records={name:new['all_files'][name] for name in sorted((b-a)|(d-c))},\n new_runtime_output_children=sorted(p.name for p in (NEW/'output/runtime').iterdir()),\n native_compilations=0,guest_executions=0),sort_keys=True),flush=True)\n"
+  ],
+  "cwd": "/data/heptakernel-284970-build",
+  "idempotency_key": "heptakernel-284970-native106-3d-source-closure-difference55-v1",
+  "timeout_seconds": 120,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 1073741824,
+  "nice": 15
+}

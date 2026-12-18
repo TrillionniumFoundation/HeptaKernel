@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,tarfile,time\nfrom pathlib import Path\nROOT=Path('/data/heptakernel-284970-build/native106-3d282b5fc6ba');EV=ROOT/'evidence';BUILD=ROOT/'matrix-build'\nD=Path('/data/heptakernel-284970-build/native106-reference-preservation57')\nassert not D.exists();D.mkdir(mode=0o700)\ndef identity(path):\n p=Path(path);raw=p.read_bytes()\n return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git_blob_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\nsummary=json.loads((EV/'reference01/summary.json').read_bytes())\nassert summary['status']=='FIXED_LINUX604_AND_CLOEXEC_REFERENCE_PASS' and summary['source_commit']=='3d282b5fc6bad2127f00188ec6ce27c4be43793a'\nassert summary['source_inputs_unchanged'] and all(x['exit_code']==0 for x in summary['commands'])\nfiles={}\ndef add(path,name):\n p=Path(path);assert p.is_file() and not p.is_symlink() and p.stat().st_nlink==1,str(p)\n assert name not in files;files[name]=identity(p)\nfor name in ('linux-ofd-nonblock-reference105','linux-owned-cloexec-reference'):\n root=BUILD/name\n for p in sorted(root.rglob('*')):\n  assert not p.is_symlink(),str(p)\n  if p.is_file():add(p,'matrix-build/'+name+'/'+str(p.relative_to(root)))\nfor p in sorted((EV/'reference01').rglob('*')):\n assert not p.is_symlink()\n if p.is_file():add(p,'evidence/reference01/'+str(p.relative_to(EV/'reference01')))\nfor name in ('source-freeze-before.json','namespace-layout.json','candidate-git-source-manifest.json','stage-init-report.json','freeze.stdout','freeze.stderr','freeze.status.json','linux-reference.py','linux-reference-request.json','linux-reference.stdout','linux-reference.stderr','linux-reference.status.json'):\n add(EV/name,'evidence/'+name)\nfor name in ('freeze-source.py','source-freezer-command.json','pipeline-parameters.json',\n 'fresh-build-pipeline-summary.json','stage-files-report.json','original-copy-inputs.json'):\n add(EV/name,'evidence/'+name)\nfor name in ('closure-difference.json','reverify-frozen-source.command.json',\n 'reverify-frozen-source.stdout','reverify-frozen-source.stderr','reverify-frozen-source.status.json'):\n add(EV/'recovered-freeze-build56'/name,'evidence/recovered-freeze-build56/'+name)\nfor name in ('nonblock-pinned-linux','pinned-linux-shmem-cloexec'):\n add(BUILD/name/'consumer-layout.json','matrix-build/'+name+'/consumer-layout.json')\nfor row in summary['reports'].values():\n logical=Path(row['identity']['path']);actual=BUILD/logical.relative_to(ROOT/'source/build')\n actual_identity=identity(actual)\n assert all(actual_identity[k]==row['identity'][k] for k in ('bytes','sha256','git_blob_sha1'))\nfor name,row in summary['original_kernel_cache_files'].items():\n observed=identity(row['path']);assert observed==row,(name,observed,row)\nmanifest=dict(schema='heptakernel.native106-reference-original-files.v1',source_commit=summary['source_commit'],files=files,\n physical_build_root=str(BUILD),logical_build_root=str(ROOT/'source/build'),\n original_kernel_cache_files=summary['original_kernel_cache_files'],\n unchanged_shared_kernel_artifacts_retained_in_previous_publication=True,\n native_build_outputs_excluded_because_in_progress=True,\n new_native_or_guest_execution=0,full_linux_acceptance='HOLD')\n(D/'manifest.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\\n')\narchive=D/'native106-linux-reference-originals.tar.xz'\nwith tarfile.open(archive,'w:xz') as tar:\n for name,row in files.items():tar.add(row['path'],arcname=name,recursive=False)\n tar.add(D/'manifest.json',arcname='manifest.json',recursive=False)\nfor row in files.values():assert identity(row['path'])==row\nfor row in summary['original_kernel_cache_files'].values():assert identity(row['path'])==row\nwith tarfile.open(archive,'r:xz') as tar:\n members=tar.getmembers();assert len(members)==len(files)+1\n assert len({m.name for m in members})==len(members)\n for member in members:\n  assert member.isfile();raw=tar.extractfile(member).read()\n  if member.name=='manifest.json':assert raw==(D/'manifest.json').read_bytes()\n  else:\n   row=files[member.name];assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']\nrecord=dict(schema='heptakernel.native106-reference-original-archive-readback.v1',status='PASS',\n source_commit=summary['source_commit'],manifest=identity(D/'manifest.json'),archive=identity(archive),\n member_count=len(files)+1,original_bytes=sum(row['bytes'] for row in files.values()),\n all_members_reopened_and_hash_checked=True,all_originals_reread_unchanged=True,\n new_native_or_guest_execution=0,full_linux_acceptance='HOLD')\n(D/'receipt.json').write_text(json.dumps(record,indent=2,sort_keys=True)+'\\n')\nprint(json.dumps(record,sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797555667574,
+    "cwd": "/data/heptakernel-284970-build",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a286aac276-774e-3bf5",
+    "idempotency_key": "heptakernel-284970-native106-3d282-reference-originals57-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a286aac276-774e-3bf5",
+    "request_digest": "f3efad294fc389c8e4fef34c77ee0f0d2aeb657690a54d5e5ab944184bbf8935",
+    "request_fingerprint": 17577458263593814472,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a286aac276-774e-3bf5"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a286aac276-774e-3bf5"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
