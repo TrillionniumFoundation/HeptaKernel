@@ -1,0 +1,119 @@
+{
+  "schema": "heptakernel.vfs-open-owner-stack-lowering-original-compile-input.v1",
+  "status": "SOURCE_ONLY_NO_COMPILER_RUN",
+  "authoring_source": {
+    "path": "src/vfs_open_owner_stack_lowered.hepta.in",
+    "bytes": 257077,
+    "sha256": "c08374c567c970d38aa10ed932b8879528b46ec41f13f63488eee349dfcfee1e",
+    "git_blob": "31bfb03b76201ea5494ed4dff2e36c77475a418d"
+  },
+  "compiler_input": {
+    "path": "src/vfs_open_owner_stack_lowered_views.hepta.in",
+    "bytes": 257108,
+    "sha256": "9c59fe01c9953084999144f3b8ca7f7e144c7b63cb91e9ebe069a58bbee693f8",
+    "git_blob": "2343fe7bca9feda5e0f815b806a728534808d119"
+  },
+  "original_authoring_source": {
+    "path": "src/vfs_open_owner.hepta",
+    "bytes": 174279,
+    "sha256": "b08e354beb9efc18f2773cd34a2635829e5be9b6c5238eaf2cf8f43493f1c5b8",
+    "git_blob": "a4e1f17e04c920bb6d2e274f53ab1ba409936d50"
+  },
+  "original_compiler_input": {
+    "path": "validation/vfs-open-owner-stack-lowering-source-8180/inputs/original-views-source.hepta",
+    "bytes": 174310,
+    "sha256": "574e12edb770d6c1bc36a6f9b160e4f9a1e794041437b1eb851b48504cbc0802",
+    "git_blob": "40d7590c08b716da53f7cd9bebdba91bc2692b4d"
+  },
+  "original_provider_source": {
+    "path": "tools/build_hia_vfs_linked_io.py",
+    "bytes": 12668,
+    "sha256": "e481b700b5e407919d2c9899659d318f63bfefd54459698857643215bc032a05",
+    "git_blob": "b271bc5843a2db12a4d839f7f1352ed73429bfe3"
+  },
+  "original_provider_function": {
+    "bytes": 1004,
+    "sha256": "ad2d6e326988484bd90ddb7b3412521a877f7eb66c83e7ecd750b9321c29239e",
+    "git_blob": "772ba7d82c0be0f2ae5492a92c6a104c9b7c60f2",
+    "text": "def provider_source(source: bytes, symbol: str, suffix: str = \"\") -> bytes:\n    \"\"\"Only the profile/export declaration changes for a production provider.\"\"\"\n    header, body = source.split(b\"\\n\", 1)\n    assert header == b\"hia-asm.v1 hepta.hia.program.v8 selfhost_elf\"\n    assert body.startswith((\"fn \" + symbol + \"(\").encode())\n    public = symbol + suffix\n    wrapper = b\"\"\n    if suffix:\n        # A native wrapper lets guest control objects coexist with production.\n        wrapper = (f\"fn {public}(request:readbuf,user:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)\\n\"\n                   \"block start(request:readbuf,user:mutbuf,state:mutbuf)\\n\"\n                   f'  result:u32 = call(request,user,state) {{\"function\":\"{symbol}\"}}\\n'\n                   \"  ret(result)\\nend\\n\").encode()\n    result = PROFILE + (\"exports(\" + public + \")\\n\").encode() + wrapper + body\n    assert result.endswith(body)\n    if not suffix: assert result.split(b\"\\n\", 2)[2] == body\n    return result\n\n"
+  },
+  "arguments": {
+    "symbol": "open_owner",
+    "suffix": ""
+  },
+  "transformation": {
+    "old_prefix": "hia-asm.v1 hepta.hia.program.v8 selfhost_elf\n",
+    "new_prefix": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(open_owner)\n",
+    "whole_body_unchanged": true,
+    "additional_authored_wrapper": false
+  },
+  "binding_checks": {
+    "candidate_views_back_to_v8_exact": true,
+    "original_views_back_to_v8_exact": true
+  },
+  "original_tool": {
+    "path": "ordinary/compiler-rebuilt-2",
+    "bytes": 810457,
+    "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f",
+    "toolchain": "Existing complete original 43-file ordinary views58c; ROOT has independently recovered and hashed it.",
+    "shared_source_mutation": false
+  },
+  "future_process": {
+    "compiler_invocations": 2,
+    "argv": [
+      "<isolated exact original compiler snapshot>"
+    ],
+    "stdin": "Whole frozen compiler_input above",
+    "environment": {
+      "PATH": ""
+    },
+    "original_strict_compile_twice_timeout_seconds": 60,
+    "required_stdout": "Both complete successful original ELF outputs must match byte-for-byte.",
+    "required_stderr": "Preserve complete original stderr for both calls, including failure.",
+    "execute_here": false,
+    "activate_CI": false,
+    "update_ref": false
+  },
+  "expected_object_semantics": {
+    "export": "open_owner",
+    "parameters": [
+      "readbuf",
+      "mutbuf",
+      "mutbuf"
+    ],
+    "result": "u32",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "imports": [],
+    "metadata_records": 1,
+    "expected_metadata_bytes": 352,
+    "expected_type_tags": [
+      6,
+      7,
+      7
+    ],
+    "expected_result_tag": 3,
+    "expected_effects": 14,
+    "contract": 1,
+    "no_extra_wrapper_from_provider_source": true,
+    "metadata_admission": "Complete original emitted ELF/text/metadata still required; source predictions are not output qualification."
+  },
+  "future_native_validation": {
+    "original_builder": {
+      "path": "tools/build_hia_vfs_preadv.py",
+      "bytes": 12365,
+      "sha256": "1cc244a3ace234cc65819b4dbbc91f03564c38f3f9d275194c9d90dcf855ae1b",
+      "git_blob": "ea06349822324dd90744268548dfec9894072d9d"
+    },
+    "existing_hook": "build_objects(provider_sources={'owner': exact candidate v8 bytes}); explicit provider override, original_body_unchanged=false",
+    "scope": "This preadv hook covers its retained positional composition. General phase0..6 native equivalence still needs the original owner/lifecycle/seek/truncate/replace corpora; do not silently call the replacement an unchanged production body or infer all-phase native success from the source models.",
+    "actual_calls": null
+  },
+  "actual_object": null,
+  "actual_native_result": null,
+  "actual_stack_result": null
+}

@@ -1,0 +1,273 @@
+{
+  "schema": "heptakernel.vfs-open-owner-stack-lowering-abi.v1",
+  "status": "SOURCE_ONLY",
+  "original": {
+    "path": "src/vfs_open_owner.hepta",
+    "bytes": 174279,
+    "sha256": "b08e354beb9efc18f2773cd34a2635829e5be9b6c5238eaf2cf8f43493f1c5b8",
+    "git_blob": "a4e1f17e04c920bb6d2e274f53ab1ba409936d50"
+  },
+  "candidate": {
+    "path": "src/vfs_open_owner_stack_lowered.hepta.in",
+    "bytes": 257077,
+    "sha256": "c08374c567c970d38aa10ed932b8879528b46ec41f13f63488eee349dfcfee1e",
+    "git_blob": "31bfb03b76201ea5494ed4dff2e36c77475a418d"
+  },
+  "compiler_input": {
+    "path": "src/vfs_open_owner_stack_lowered_views.hepta.in",
+    "bytes": 257108,
+    "sha256": "9c59fe01c9953084999144f3b8ca7f7e144c7b63cb91e9ebe069a58bbee693f8",
+    "git_blob": "2343fe7bca9feda5e0f815b806a728534808d119"
+  },
+  "public_entry": {
+    "name": "open_owner",
+    "source_function_index": 0,
+    "parameters": [
+      {
+        "name": "q",
+        "type": "readbuf",
+        "machine_words": 2,
+        "registers": [
+          "RDI",
+          "RSI"
+        ]
+      },
+      {
+        "name": "r",
+        "type": "mutbuf",
+        "machine_words": 2,
+        "registers": [
+          "RDX",
+          "RCX"
+        ]
+      },
+      {
+        "name": "s",
+        "type": "mutbuf",
+        "machine_words": 2,
+        "registers": [
+          "R8",
+          "R9"
+        ]
+      }
+    ],
+    "result": "u32",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "effect_encoding": 14,
+    "parameter_type_encodings": [
+      6,
+      7,
+      7
+    ],
+    "result_type_encoding": 3,
+    "imports": 0,
+    "public_export_count": 1,
+    "expected_metadata_section": ".hia.abi",
+    "expected_metadata_magic": "HIALVW01",
+    "expected_contract": 1,
+    "expected_metadata_bytes": 352,
+    "actual_metadata_checked": false
+  },
+  "profiles": {
+    "authoring_header": "hia-asm.v1 hepta.hia.program.v8 selfhost_elf",
+    "original_builder_transformation": "strict.provider_source(candidate, 'open_owner', '')",
+    "compiler_profile": "hepta.hia.program.link-views.v1",
+    "new_opcodes": false,
+    "new_imports": false,
+    "profile_limits_changed": false
+  },
+  "original_public_dispatch": {
+    "first_gate": "q length below 8 returns u32(-5), before any content read.",
+    "phase_word_offset": 0,
+    "phase_width": 64,
+    "operations_width": 64,
+    "metadata_phase0": {
+      "q_bytes": 48,
+      "s_bytes": 8992,
+      "r_minimum_bytes": 96,
+      "operations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "unknown_operation": {
+        "error": "-38",
+        "status": 0
+      },
+      "operation_specific_shapes": "Retain all original helper checks; e.g. I/O work and open-truncate require at least 4216 reply bytes."
+    },
+    "metadata_phase1": {
+      "q_bytes": 344,
+      "s_bytes": 8992,
+      "r_minimum_bytes": 96,
+      "operations": [
+        0,
+        1,
+        2
+      ],
+      "publication": "Original plan then original stage_valid then original publish_owner only after zero plan status and zero reply errno."
+    },
+    "phase2": {
+      "q_bytes": 8392,
+      "s_bytes": 8992,
+      "operation_route": "full-width op > 4 selects original pio_commit, otherwise original io_commit",
+      "r_bytes": "Original IO header/payload checks against the transaction; no new outer reply minimum."
+    },
+    "phase3": {
+      "helper": "seek_owner",
+      "q_bytes": 48,
+      "s_bytes": 8992,
+      "r_minimum_bytes": 96
+    },
+    "phase4": {
+      "helper": "truncate_commit",
+      "q_bytes": 4304,
+      "s_bytes": 8992,
+      "r_minimum_bytes": 96
+    },
+    "phase5": {
+      "helper": "replace_commit",
+      "q_bytes": 568,
+      "s_bytes": 8992,
+      "r_minimum_bytes": 96
+    },
+    "phase6": {
+      "helper": "open_trunc_commit",
+      "q_bytes": 4600,
+      "s_bytes": 8992,
+      "r_minimum_bytes": 96
+    },
+    "other_phases": "After q>=8 and the original phase read, metadata fallback first returns 1 for r<96; otherwise it emits original reply_error(-5,2). No fallback is collapsed into a new outer -5 return.",
+    "phase2_shape_mismatch_u32": 4294967291,
+    "phase3_to6_shapes": "Delegated unchanged original checks and error precedence, not a new shared precheck."
+  },
+  "private_routes": {
+    "mode": {
+      "0": "metadata prepare",
+      "1": "metadata commit",
+      "2": "sequential IO commit",
+      "3": "positional IO commit",
+      "4": "seek",
+      "5": "truncate commit",
+      "6": "replace commit",
+      "7": "open-truncate commit",
+      "8": "short reply result1",
+      "9": "outer IO error u32(-5)",
+      "10": "original malformed reply status2"
+    },
+    "kind": {
+      "accepted": "0..6 or8..13, only for mode0/1",
+      "no_active_plan": "18446744073709551615",
+      "invalid_state_after_clear": "18446744073709551614"
+    },
+    "status_pipeline": "Thirteen private guarded cases. Inactive cases execute scalar comparison/branch/ret only and return the incoming u32 status unchanged. Phase cases consume mode; plan cases consume kind. No operation domain is narrowed."
+  },
+  "ownership": {
+    "original_contract_required": true,
+    "q": "Accessible ordinary memory, read-only and stable for the synchronous call.",
+    "r_s": "Accessible exclusive mutable views, each disjoint from q and from the other mutable view; no returned or retained view.",
+    "runtime_alias_check_added": false,
+    "semantic_scope": "All original public inputs within that existing borrowed-view contract, including malformed lengths/values and arbitrary dirty reply/state bytes. Forged alias descriptors, concurrent mutation and MMIO observations are not granted new qualifications.",
+    "references": [
+      {
+        "path": "docs/native-hia-borrowed-link.md",
+        "bytes": 13659,
+        "sha256": "c08506c6298b3434f328b5f153b51f9653bc63d315374d23297a96a0d8f43218",
+        "git_blob": "ec6567b5e609b8a562662cc3445bffacb3fb61ac"
+      },
+      {
+        "path": "docs/native-hia-static-disjoint-views.md",
+        "bytes": 5636,
+        "sha256": "5ad7b8d24177cd69aaa9c4c870bb7e68706f4c8585bea9ff98696cf0a19423ff",
+        "git_blob": "2848703d2a02dd25efbdc20f676b396ce29385ce"
+      },
+      {
+        "path": "docs/native-vfs-preadv-composition.md",
+        "bytes": 14082,
+        "sha256": "78f3cd3a4a76e26451bc6a28f0d24e73df390bc54ba41bd87990955e7f3d7765",
+        "git_blob": "d05b8b569630ac3a082bcb6fdbae5649c057dcd7"
+      }
+    ]
+  },
+  "original_preadv_caller": {
+    "source": {
+      "path": "src/x86_vfs_preadv_syscalls.hepta",
+      "bytes": 19098,
+      "sha256": "f6c89ca6c97c218635421f793c92c9c232dea4a99123b1053b30c56799902fe8",
+      "git_blob": "db36d17239134ea3a1ea89e86824f0c0fd42b3c0"
+    },
+    "prepare": {
+      "request": [
+        4192,
+        4240
+      ],
+      "reply_plan": [
+        4240,
+        8456
+      ],
+      "separate_canonical": [
+        0,
+        8992
+      ]
+    },
+    "commit": {
+      "transaction": [
+        4192,
+        12584
+      ],
+      "flat": [
+        25080,
+        29176
+      ],
+      "exact_flat": "nested [0,amount) within flat",
+      "separate_canonical": [
+        0,
+        8992
+      ]
+    },
+    "all_import_loans_ended": true,
+    "caller_changed": false
+  },
+  "header_handoff": {
+    "r40": "original planned OFD object number, not r32 FD generation",
+    "r56": "original planned inode number, not r48 OFD generation",
+    "writes_added": 0,
+    "source_state_writes_before_fill": 0,
+    "original_fill_work_order": "three u64 stores at96/104/112, then4096 ascending byte copies at120..4215",
+    "lifecycle_operations_1_2_never_fill": true,
+    "error_header_never_fills": true
+  },
+  "capacity": {
+    "functions": 82,
+    "max_functions": 128,
+    "blocks": 570,
+    "max_blocks": 1536,
+    "operation_and_terminator_lines": 3347,
+    "max_instructions": 8192,
+    "source_bytes": 257077,
+    "compiler_input_bytes": 257108,
+    "max_source_bytes": 1048576
+  },
+  "actual": {
+    "compiler": null,
+    "object": null,
+    "native_equivalence": null,
+    "linked_graph": null,
+    "full_13_root_stack": null,
+    "guest": null
+  }
+}
