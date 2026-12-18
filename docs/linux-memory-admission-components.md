@@ -39,14 +39,29 @@ checks the unchanged original supervision and complete source/workflow relations
 The 99-object graph and restorer now bind both actual original-e8f compilation
 packets; their [independent binding review](../validation/disk-init-vm-stat-account-linked-bound-8180/independent-review.json)
 retains the original function bodies. The [99-object link CI](../docs/disk-init-vm-stat-account-linked-ci.md)
-is now activated for one data restoration and one original 60-second linker
-invocation. Its corrected budget includes all checkout and setup originals;
-complete artifacts remain required for independent image custody. A new Inspector
+has completed its one original linker invocation: the 99-object child passes
+and produces a 2,613,680-byte image with 111 exports, 96 imports and 136 CALLs.
+The parent CI fails at its final unchanged 128 MiB file-budget gate after
+packing duplicate raw group files. Its original failure, log and official run
+records remain preserved. All 805 uploaded ZIP members have since been read in
+full, including CRCs, whole hashes and the exact original 159 graph files.
+Independent ELF image qualification remains pending. A new Inspector
 source package has future image identities unbound. Its early-failure setup
 budget correction now passes [independent source review](../validation/vm-stat-account-new99-inspector-ci-source-8180/independent-source-review.json):
 only one budget function changes, and the original process code and limits remain
-unchanged. New link, Inspector and 13-root stack results remain pending until their actual
-attempts complete. The finite ordinary native result is qualified below.
+unchanged. New Inspector and 13-root stack results remain pending. The original link
+child success and parent export failure are recorded separately. The finite
+ordinary native result is qualified below.
+
+The [new99 whole-byte image reader](../docs/disk-init-vm-stat-account-linked-image-byte-review.md)
+and [13-root stack collector](../docs/vm-stat-account-thirteen-stack-ci-source.md)
+now pass independent source review and local syntax checks. Their complete
+original-source inverses and unchanged limits are retained. The stack plan
+uses one 172-file raw input set and five direct archive groups; its 271 physical
+roles remain subject to actual measurement. All future execution bindings stay
+unbound. [The original failed link CI](../validation/vm-stat-account-linked99-ci-50187173430/original-export-failure.json)
+and [complete ZIP custody](../validation/vm-stat-account-linked99-ci-50187173430/complete-zip-custody.json)
+are preserved without repeating either original HIA compilation or the linker.
 
 The previously successful power module's [complete original archive](../validation/completed-ci-observation-8180/pow/root-complete-archive-review.json)
 is now independently recovered and checked: nine archive nodes preserve 213
