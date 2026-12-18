@@ -1,0 +1,123 @@
+{
+  "schema": "heptakernel.vfs-eight-ci-exporter-independent-observations.v1",
+  "status": "STATIC_SOURCE_OBSERVATIONS_COMPLETE",
+  "source": {
+    "bytes": 12418,
+    "sha256": "f55d84c0b8363899c1334a3204e500af1a0f700578c48364f0bb2e1a96ba54dc",
+    "git_blob": "9e741a4a8dd67995dd6fada31f131aed497188c8"
+  },
+  "previous_corrected_source": {
+    "bytes": 12306,
+    "sha256": "3a030c19b1a1e1fdd8a8c29ee020eb4c813a3e39944f55ed0e64a2d514fcfa06",
+    "git_blob": "cf4a037353251c7954870afe0832793f74b0b45d"
+  },
+  "readback": "Both complete immutable sources freshly fetched and independently triple-hashed.",
+  "whole_source_inverse": {
+    "original": "def budget(pending=0):\n    sizes={}\n    for root in CHARGED_ROOTS:\n        if not root.exists():\n            need(not root.is_symlink(),\"absent charged root\")\n            continue\n        need(root.is_dir() and not root.is_symlink(),\"ordinary charged root\")\n        for path in root.rglob(\"*\"):\n            need(not path.is_symlink(),\"charged symlink\")\n            info=path.lstat()\n            if stat.S_ISDIR(info.st_mode): continue\n            need(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=MAX_FILE,\n                 \"ordinary bounded charged file\")\n            need(str(path) not in sizes,\"nonoverlapping charged roots\")\n            sizes[str(path)]=info.st_size\n    python=Path(sys.executable).resolve(strict=True)\n    if str(python) not in sizes:\n        info=python.lstat()\n        need(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=MAX_FILE,\n             \"ordinary charged Python\")\n        sizes[str(python)]=info.st_size\n    need(len(sizes)<=MAX_FILES and sum(sizes.values())+pending<=MAX_TOTAL,\n         \"complete 128MiB project-file transport budget\")\n    return {\"files\":len(sizes),\"bytes\":sum(sizes.values()),\"pending\":pending,\n            \"maximum\":MAX_TOTAL,\"member_maximum\":MAX_FILE}\n",
+    "replacement": "def budget(pending=0):\n    sizes={}\n    for root in CHARGED_ROOTS:\n        if not root.exists():\n            need(not root.is_symlink(),\"absent charged root\")\n            continue\n        need(root.is_dir() and not root.is_symlink(),\"ordinary charged root\")\n        for path in root.rglob(\"*\"):\n            need(not path.is_symlink(),\"charged symlink\")\n            info=path.lstat()\n            if stat.S_ISDIR(info.st_mode): continue\n            need(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=MAX_FILE,\n                 \"ordinary bounded charged file\")\n            need(str(path) not in sizes,\"nonoverlapping charged roots\")\n            sizes[str(path)]=info.st_size\n    for runtime_input in (Path(sys.executable).resolve(strict=True),Path(__file__).resolve(strict=True)):\n        if str(runtime_input) not in sizes:\n            info=runtime_input.lstat()\n            need(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=MAX_FILE,\n                 \"ordinary explicitly charged runtime input\")\n            sizes[str(runtime_input)]=info.st_size\n    need(len(sizes)<=MAX_FILES and sum(sizes.values())+pending<=MAX_TOTAL,\n         \"complete 128MiB project-file transport budget\")\n    return {\"files\":len(sizes),\"bytes\":sum(sizes.values()),\"pending\":pending,\n            \"maximum\":MAX_TOTAL,\"member_maximum\":MAX_FILE}\n",
+    "forward_exact": true,
+    "inverse_exact": true
+  },
+  "unchanged_complete_definitions": [
+    {
+      "name": "need",
+      "bytes": 63,
+      "sha256": "6dcdc451738e0b13f256c3ba83f08103c526a8ba2707d9df53889e6464933519",
+      "git_blob": "dbcb2b838dfa0a6178aed90c57afef0ae327b54e"
+    },
+    {
+      "name": "identity",
+      "bytes": 175,
+      "sha256": "87366f69a3c1880fdd0de70388cbf8a6a435333eb457a60790103776cf1dff4b",
+      "git_blob": "0d064566c07c2ea5b90266ab61851c924bad38b7"
+    },
+    {
+      "name": "read",
+      "bytes": 625,
+      "sha256": "4adaa53c9352be7eadbfe451f2469b0877754630df88845a5cac9adaf9382d5b",
+      "git_blob": "29f815df8b196f72e9cf7407a7cfafda6ca03d1a"
+    },
+    {
+      "name": "write_new",
+      "bytes": 194,
+      "sha256": "2f0b191c995de11e7e9183e6bfe49fd54ab4e6c0f484b4db89049d8b47370f15",
+      "git_blob": "dce03ced2422d911284687cec4de8226be3d352e"
+    },
+    {
+      "name": "serial",
+      "bytes": 88,
+      "sha256": "c6a5dac73bb14babefae28c5250e7a47e2a8f2968c50106abce720fd1e78b612",
+      "git_blob": "2a7f723d5c0d0c2bdd6dff405b085845fa59ccab"
+    },
+    {
+      "name": "NoRedirect",
+      "bytes": 121,
+      "sha256": "18ad9a6796b8aefc2ed84e8b21ca4cdd3b5a09794006afd773ab9647ebfb9418",
+      "git_blob": "908cacbd3e5d0f4c6a479f89031a7f635fccad52"
+    },
+    {
+      "name": "main",
+      "bytes": 8859,
+      "sha256": "5bd0a8e6f558304583c9c13a9978a6db765ca6b6ada16d14e7f49df012a733e3",
+      "git_blob": "667edabb12e35a58599cb9a2026462530fb6e0e7"
+    }
+  ],
+  "findings_closed": [
+    {
+      "finding": "Archive write could exceed global128MiB before a post-check",
+      "closure": "archive_limit=min(32MiB,128MiB-current physical bytes-1MiB), positive admission and per-write bound before any compressed write."
+    },
+    {
+      "finding": "Archive and manifest file slots unreserved",
+      "closure": "Initial count+2 must fit1024."
+    },
+    {
+      "finding": "Source file outside charged roots could be omitted",
+      "closure": "budget explicitly includes resolved __file__ and actual Python if absent from the six roots."
+    },
+    {
+      "finding": "Original read had no immediate length bound",
+      "closure": "At most64MiB+1 is read, then bounded exact length/stable inode/size/timestamps checked."
+    },
+    {
+      "finding": "API phase lacked a hard whole deadline",
+      "closure": "480s SIGALRM plus remaining per-request timeout and bounded retry/backoff."
+    },
+    {
+      "finding": "Failure asserted complete retention before admission",
+      "closure": "Failure now states only exporter_deleted_original_files:false,ref_updates:0,subject_replayed:false."
+    }
+  ],
+  "bounds": {
+    "physical_files": 1024,
+    "total_bytes": 134217728,
+    "member_bytes": 67108864,
+    "gzip_bytes": 33554432,
+    "manifest_bytes": 1048576,
+    "chunk_bytes": 393216,
+    "API_seconds": 480,
+    "API_attempts": 128,
+    "per_blob_attempts": 3
+  },
+  "custody": {
+    "USTAR_full_raw_members": true,
+    "pre_and_post_original_identity_and_mode": true,
+    "exact_path_set": true,
+    "gzip_complete_EOF_CRC_ISIZE": true,
+    "whole_compressed_copy_retained": true,
+    "canonical_base64_LF": true,
+    "expected_blob_sha_on201": true
+  },
+  "authority": {
+    "endpoint": "POST https://api.github.com/repos/TrillionniumFoundation/HeptaKernel/git/blobs",
+    "redirects": false,
+    "tree_commit_ref_mutations": 0,
+    "processes_or_subjects": 0,
+    "token_persisted": false
+  },
+  "required_enclosing_property": "Final-stage exporter runs only after all subject and other writers to the charged roots are terminal. It measures a quiescent fixed original file set; concurrent writers would invalidate its initial physical reserve.",
+  "actual_API_calls_in_review": 0,
+  "actual_archive_execution_in_review": 0,
+  "actual_subject_execution": 0,
+  "actual_export": null
+}

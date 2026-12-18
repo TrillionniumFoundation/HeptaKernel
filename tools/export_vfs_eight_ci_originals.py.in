@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Retain complete CI originals as content-addressed Git blobs; never move a ref."""
+from pathlib import Path
+import base64,gzip,hashlib,io,json,os,signal,stat,sys,tarfile,time,urllib.error,urllib.request
+REPOSITORY="TrillionniumFoundation/HeptaKernel"
+API="https://api.github.com/repos/"+REPOSITORY+"/git/blobs"
+ROOT=Path("/var/tmp/heptakernel-8180-vfs-eight-ci-01/artifacts")
+TRANSPORT=Path("/var/tmp/heptakernel-8180-vfs-eight-ci-01/transport")
+MAX_FILES=1024
+MAX_TOTAL=128*1024*1024
+MAX_FILE=64*1024*1024
+MAX_GZIP=32*1024*1024
+MAX_MANIFEST=1024*1024
+CHUNK=393216
+CHARGED_ROOTS=[ROOT.parent,Path("/var/tmp/heptakernel-8180-vfs-eight-checkout-01"),
+ Path("/var/tmp/heptakernel-8180-original99-data-01"),Path("/var/tmp/heptakernel-8180-views3-stack-02"),
+ Path("/var/tmp/heptakernel-8180-saved-compile-inputs-01"),Path("/var/tmp/heptakernel-8180-ci-data-preparation-01")]
+def need(ok,message):
+    if not ok: raise ValueError(message)
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+     "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+def read(path):
+    before=path.lstat()
+    need(stat.S_ISREG(before.st_mode) and not path.is_symlink() and before.st_nlink==1,"ordinary original")
+    need(before.st_size<=MAX_FILE,"64MiB member cap")
+    with path.open("rb") as stream:
+        raw=stream.read(MAX_FILE+1)
+    after=path.lstat()
+    need(len(raw)<=MAX_FILE and len(raw)==after.st_size,"bounded complete original")
+    need((before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)==
+         (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),"stable original")
+    return raw,stat.S_IMODE(after.st_mode)
+def write_new(path,raw):
+    with path.open("xb") as out:
+        out.write(raw);out.flush();os.fsync(out.fileno())
+    path.chmod(0o600)
+    need(read(path)[0]==raw,"complete saved transport")
+def serial(value):
+    return (json.dumps(value,sort_keys=True,indent=2)+"\n").encode()
+def budget(pending=0):
+    sizes={}
+    for root in CHARGED_ROOTS:
+        if not root.exists():
+            need(not root.is_symlink(),"absent charged root")
+            continue
+        need(root.is_dir() and not root.is_symlink(),"ordinary charged root")
+        for path in root.rglob("*"):
+            need(not path.is_symlink(),"charged symlink")
+            info=path.lstat()
+            if stat.S_ISDIR(info.st_mode): continue
+            need(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=MAX_FILE,
+                 "ordinary bounded charged file")
+            need(str(path) not in sizes,"nonoverlapping charged roots")
+            sizes[str(path)]=info.st_size
+    for runtime_input in (Path(sys.executable).resolve(strict=True),Path(__file__).resolve(strict=True)):
+        if str(runtime_input) not in sizes:
+            info=runtime_input.lstat()
+            need(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=MAX_FILE,
+                 "ordinary explicitly charged runtime input")
+            sizes[str(runtime_input)]=info.st_size
+    need(len(sizes)<=MAX_FILES and sum(sizes.values())+pending<=MAX_TOTAL,
+         "complete 128MiB project-file transport budget")
+    return {"files":len(sizes),"bytes":sum(sizes.values()),"pending":pending,
+            "maximum":MAX_TOTAL,"member_maximum":MAX_FILE}
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        return None
+def main():
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,"Python -I -S -B")
+    need(os.environ["GITHUB_REPOSITORY"]==REPOSITORY and
+         os.environ["GITHUB_REF"]=="refs/heads/codex/hia-shared-vm-8180","exact project branch")
+    need(ROOT.is_dir() and not ROOT.is_symlink() and not TRANSPORT.exists(),"fixed ordinary artifact and fresh transport")
+    need(identity(read(Path(__file__))[0])["git_blob"]==os.environ["EXPECTED_EXPORTER_GIT_BLOB"],"exact HEAD exporter")
+    budget_before=budget()
+    need(budget_before["files"]+2<=MAX_FILES,"reserve archive and manifest files")
+    archive_limit=min(MAX_GZIP,MAX_TOTAL-budget_before["bytes"]-MAX_MANIFEST)
+    need(archive_limit>0,"reserve complete manifest before archive writes")
+    token=os.environ["GITHUB_TOKEN"]
+    need(bool(token),"scoped workflow token")
+    os.umask(0o077)
+    paths=[]
+    for path in sorted(ROOT.rglob("*")):
+        need(not path.is_symlink(),"artifact symlink")
+        if path.is_dir(): continue
+        paths.append(path)
+    need(0<len(paths)<=MAX_FILES,"bounded complete artifact inventory")
+    inventory={}
+    for path in paths:
+        raw,mode=read(path);inventory[str(path.relative_to(ROOT))]={**identity(raw),"mode":mode}
+    need(sum(row["bytes"] for row in inventory.values())<=MAX_TOTAL,"128MiB complete artifact cap")
+    TRANSPORT.mkdir(mode=0o700)
+    archive=TRANSPORT/"originals.tar.gz"
+    class BoundedWriter:
+        def __init__(self,stream): self.stream=stream;self.written=0
+        def write(self,data):
+            need(self.written+len(data)<=archive_limit,"compressed-copy cap within remaining global budget")
+            count=self.stream.write(data);self.written+=count;return count
+        def flush(self): return self.stream.flush()
+    with archive.open("xb") as original:
+        bounded=BoundedWriter(original)
+        with gzip.GzipFile(filename="",fileobj=bounded,mode="wb",mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed,mode="w|",format=tarfile.USTAR_FORMAT) as tar:
+                for path in paths:
+                    raw,mode=read(path);relative=str(path.relative_to(ROOT))
+                    need({**identity(raw),"mode":mode}==inventory[relative],"same full original")
+                    member=tarfile.TarInfo(relative);member.size=len(raw);member.mode=mode
+                    member.uid=member.gid=member.mtime=0;member.uname=member.gname=""
+                    tar.addfile(member,io.BytesIO(raw))
+        original.flush();os.fsync(original.fileno())
+    archive.chmod(0o600)
+    packed,_=read(archive)
+    need(len(packed)<=MAX_GZIP,"whole compressed length")
+    # Independent archive pass checks every stored member, CRC and exact path set.
+    seen=set()
+    with gzip.GzipFile(fileobj=io.BytesIO(packed),mode="rb") as decompressed:
+        with tarfile.open(fileobj=decompressed,mode="r|") as tar:
+            for member in tar:
+                need(member.isfile() and member.name in inventory and member.name not in seen,"exact regular archive member")
+                need(member.size==inventory[member.name]["bytes"] and member.size<=MAX_FILE,"bounded exact member")
+                raw=tar.extractfile(member).read()
+                need({**identity(raw),"mode":member.mode}==inventory[member.name],"complete archived original")
+                seen.add(member.name)
+        # Drain to real gzip EOF so the CRC/ISIZE trailer is always checked.
+        while True:
+            tail=decompressed.read(65536)
+            need(decompressed.tell()<=MAX_TOTAL+MAX_FILES*1024+10240,"bounded complete expanded archive")
+            if not tail: break
+            need(not any(tail),"trailing TAR padding")
+    need(seen==set(inventory),"all originals retained")
+    budget_after_archive=budget()
+    need(sum(row["bytes"] for row in inventory.values())+len(packed)<=MAX_TOTAL,"originals plus compressed-copy budget")
+    opener=urllib.request.build_opener(NoRedirect())
+    deadline=time.monotonic()+480
+    def transport_alarm(signum,frame):
+        raise TimeoutError("finite blob transport deadline")
+    signal.signal(signal.SIGALRM,transport_alarm)
+    signal.setitimer(signal.ITIMER_REAL,480)
+    api_attempts=[]
+    def create_text(raw):
+        need(len(raw)<=1024*1024,"bounded text blob")
+        expected=identity(raw)
+        body=json.dumps({"content":raw.decode("utf-8"),"encoding":"utf-8"},separators=(",",":")).encode()
+        for attempt in range(3):
+            need(time.monotonic()<deadline and len(api_attempts)<128,"finite transport deadline")
+            request=urllib.request.Request(API,data=body,method="POST",
+             headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json",
+                      "X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"})
+            row={"blob":expected,"attempt":attempt+1,"method":"POST","endpoint":"git/blobs"}
+            api_attempts.append(row)
+            try:
+                with opener.open(request,timeout=min(20,max(0.1,deadline-time.monotonic()))) as response:
+                    answer=response.read(65537);row["status"]=response.status
+                need(len(answer)<=65536,"bounded API response")
+                data=json.loads(answer)
+                need(row["status"]==201 and data["sha"]==expected["git_blob"],"exact content-addressed blob")
+                row["response_identity"]=identity(answer)
+                return expected
+            except urllib.error.HTTPError as error:
+                row["HTTP_status"]=error.code
+                if error.code not in (429,500,502,503,504) or attempt==2: raise
+                delay=min(2**(attempt+1),8)
+                if error.code==429:
+                    retry_after=error.headers.get("Retry-After","")
+                    if not retry_after.isdigit() or int(retry_after)>30: raise
+                    delay=max(delay,int(retry_after))
+                need(time.monotonic()+delay<deadline,"finite API backoff")
+                time.sleep(delay)
+            except (urllib.error.URLError,TimeoutError):
+                row["transport_error"]="request result unavailable"
+                if attempt==2: raise
+                delay=min(2**(attempt+1),8)
+                need(time.monotonic()+delay<deadline,"finite transport backoff")
+                time.sleep(delay)
+        raise ValueError("blob creation exhausted")
+    parts=[]
+    for offset in range(0,len(packed),CHUNK):
+        raw=packed[offset:offset+CHUNK]
+        encoded=base64.b64encode(raw)+b"\n"
+        blob=create_text(encoded)
+        parts.append({"name":"originals.tar.gz.part-"+str(len(parts)).zfill(4)+".b64",
+                      "raw_offset":offset,"raw":identity(raw),"text_blob":blob})
+    for path in paths:
+        raw,mode=read(path)
+        need({**identity(raw),"mode":mode}==inventory[str(path.relative_to(ROOT))],"original unchanged after upload")
+    final_paths=[p for p in sorted(ROOT.rglob("*")) if p.is_file() and not p.is_symlink()]
+    need(final_paths==paths,"exact complete original path set after export")
+    manifest={"schema":"heptakernel.vfs-eight-ci-complete-originals-transport.v1",
+     "status":"COMPLETE_ORIGINAL_BYTES_EXPORTED","repository":REPOSITORY,
+     "source_commit":os.environ["GITHUB_SHA"],"workflow_run_id":os.environ["GITHUB_RUN_ID"],
+     "workflow_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+     "artifact":identity(packed),"members":inventory,"parts":parts,
+     "transport":"canonical base64 text Git blobs; no tree, commit, reference or issue mutation",
+     "archive_part_API_attempts":api_attempts,"provider_or_guest_executions_in_exporter":0,
+     "ref_updates":0,"token_included_in_artifacts":False,
+     "budget_before_transport":budget_before,"budget_after_archive":budget_after_archive,
+     "archive_byte_limit":archive_limit,"reserved_manifest_bytes":MAX_MANIFEST,
+     "scope":"Complete original files in the fixed artifact root. Actual interpreter identity is retained by the controller; installed operating-system packages are not claimed to be archived."}
+    raw=serial(manifest)
+    need(len(raw)<=MAX_MANIFEST,"pre-reserved complete manifest cap")
+    need(sum(row["bytes"] for row in inventory.values())+len(packed)+len(raw)<=MAX_TOTAL,"originals, archive and manifest budget")
+    budget(len(raw))
+    write_new(TRANSPORT/"manifest.json",raw)
+    budget()
+    result=create_text(raw)
+    signal.setitimer(signal.ITIMER_REAL,0)
+    print("HEPTAKERNEL_VFS_EIGHT_ORIGINALS_MANIFEST "+json.dumps(result,sort_keys=True),flush=True)
+try:
+    main()
+except BaseException as error:
+    print("HEPTAKERNEL_VFS_EIGHT_EXPORT_FAILED "+json.dumps({"type":type(error).__name__,
+      "exporter_deleted_original_files":False,"ref_updates":0,"subject_replayed":False},sort_keys=True),flush=True)
+    raise SystemExit(1)
