@@ -1,0 +1,38 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,subprocess,sys\nfrom pathlib import Path\nraw=sys.stdin.buffer.read();request=json.loads(raw);D=Path(request['root'])\nD.mkdir(mode=0o700);(D/'tmp').mkdir();(D/'source/tests').mkdir(parents=True)\n(D/'request-input.json').write_bytes(raw)\nfor row in request['sources']:\n p=D/'source'/row['path'];value=row['content'].encode()\n assert hashlib.sha1(b'blob '+str(len(value)).encode()+b'\\0'+value).hexdigest()==row['git_sha']\n assert hashlib.sha256(value).hexdigest()==row['sha256'] and len(value)==row['bytes']\n p.write_bytes(value);p.chmod(0o644)\np=D/'preflight.py';p.write_text(request['script'])\ncommand=request['prefix']+['/usr/bin/python3.12','-I','-S','-B',str(p)]\n(D/'command.json').write_text(json.dumps(command,indent=2)+'\\n')\nwith (D/'stdout').open('xb') as out,(D/'stderr').open('xb') as err:\n result=subprocess.run(command,stdout=out,stderr=err,check=False)\nprint(json.dumps(dict(exit_code=result.returncode,stdout=(D/'stdout').read_text(),stderr=(D/'stderr').read_text())),flush=True)\nraise SystemExit(result.returncode)\n"
+    ],
+    "created_unix_ms": 1797554696900,
+    "cwd": "/data/heptakernel-284970-build",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2869bf2c4-774e-3b24",
+    "idempotency_key": "heptakernel-284970-production106-usercopy-binding-preflight51-v1",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2869bf2c4-774e-3b24",
+    "request_digest": "36b91276895a07e33cb58104868118b33338ee125285ba93b953cecb03fa1610",
+    "request_fingerprint": 3943203249059399651,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2869bf2c4-774e-3b24"
+  },
+  "launch": null,
+  "retried_launch": false,
+  "reused": true,
+  "status": {
+    "automatic_retry": false,
+    "job_id": "1a2869bf2c4-774e-3b24",
+    "outcome": "unknown",
+    "state": "status_unavailable",
+    "status_authoritative": false
+  }
+}

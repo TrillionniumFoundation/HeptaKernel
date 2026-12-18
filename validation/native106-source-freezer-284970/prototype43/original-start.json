@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,subprocess,sys,time\nfrom pathlib import Path\np=json.loads(sys.stdin.buffer.read());d=Path('/data/heptakernel-284970-build/native106-source-freezer-preflight43');d.mkdir(mode=0o700)\nscript=d/'freeze_disk_init_fionbio_source.py';raw=p['source'].encode()\nassert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==p['git_blob']\ncompile(raw,str(script),'exec');script.write_bytes(raw)\nprefix=p['prefix'];assert prefix[-1]=='--';prefix=prefix[:-1]+['--bind',str(d),str(d),'--']\nroot=Path('/data/heptakernel-284970-build/native106-5a65bec5e394')\nargv=prefix+['/usr/bin/python3.12','-I','-S','-B',str(script),'--repository',str(root/'source'),'--source-commit','5a65bec5e3940a3b60f0f99fc36cae65c8146cb2','--source-tree','4e6b59d75e98cf4ef50e766b9fb9a96d0fcf89b2','--git-manifest',str(root/'evidence/candidate-git-source-manifest.json'),'--output',str(d/'source-freeze.json')]\n(d/'command.json').write_text(json.dumps(argv,indent=2)+'\\n');start=time.monotonic()\nwith (d/'stdout').open('xb') as out,(d/'stderr').open('xb') as err:\n r=subprocess.run(argv,stdout=out,stderr=err,stdin=subprocess.DEVNULL,timeout=240,check=False)\nrecord=dict(status='FAILED',exit_code=r.returncode,duration_seconds=time.monotonic()-start,actual_source_root=str(root/'source'),native_compilations=0,guest_executions=0,full_linux_acceptance='HOLD')\nif r.returncode==0:\n observed=json.loads((d/'source-freeze.json').read_bytes());original=json.loads((root/'evidence/source-freeze-before.json').read_bytes())\n assert observed['all_files']==original['all_files']\n assert observed['source_inputs']==original['source_inputs']\n assert observed['source_count']==original['source_count']==616\n assert observed['native_source_count']==original['native_source_count']==549\n assert observed['staged_file_count']==3031 and not observed['full_git_checkout']\n record.update(status='PASS',all3031_original_file_identities_equal=True,exact616_runtime_inputs_equal=True,native_source_paths=549,saved_readback_completed=True,frozen5a_source_modified=False,full_git_mode_executed=False)\n(d/'report.json').write_text(json.dumps(record,indent=2,sort_keys=True)+'\\n')\nprint(json.dumps(record,sort_keys=True),flush=True)\nsys.exit(0 if record['status']=='PASS' else 1)\n"
+    ],
+    "created_unix_ms": 1797553009139,
+    "cwd": "/data/heptakernel-284970-build",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2868231f3-774e-39f1",
+    "idempotency_key": "heptakernel-284970-native106-source-freezer43-real3031",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2868231f3-774e-39f1",
+    "request_digest": "716804a9a96e0482caa9502f8765a49995ef883d0f71f2bb1af68417a73964ef",
+    "request_fingerprint": 8171786650602308738,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2868231f3-774e-39f1"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2868231f3-774e-39f1"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

@@ -1,0 +1,17 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json\nfrom pathlib import Path\nD=Path('/data/heptakernel-284970-build/native106-freezer-comparison44');D.mkdir(mode=0o700)\nold_path=Path('/data/heptakernel-284970-build/native106-5a65bec5e394/evidence/source-freeze-before.json')\nnew_path=Path('/data/heptakernel-284970-build/native106-source-freezer-preflight43/source-freeze.json')\ndef ident(p):\n raw=p.read_bytes();return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\nold_id=ident(old_path);new_id=ident(new_path)\nassert old_id['sha256']=='fbcc14b9a7b9c264b50e57a0674ad683de545ffadbf92ccaada72579a6c2a503'\nassert new_id['sha256']=='4aaff0479a471ed6bd4eec3970a5553d9e15885380801b61a33ba5a1bb513d06'\nold=json.loads(old_path.read_bytes());new=json.loads(new_path.read_bytes())\nassert old['all_files']==new['all_files'] and len(old['all_files'])==3031\nbefore={r['path']:r for r in old['source_inputs']};after={r['path']:r for r in new['source_inputs']}\nassert len(before)==len(old['source_inputs'])==len(after)==len(new['source_inputs'])==616 and before==after\nold_names=[r['path'] for r in old['source_inputs']];new_names=[r['path'] for r in new['source_inputs']]\nassert old_names==[str(p) for p in sorted(map(Path,new_names))]\nassert new_names==sorted(old_names) and old_names!=new_names\nfor name,row in new['all_files'].items():\n p=Path(row['absolute_path']);raw=p.read_bytes()\n assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']\n assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==row['git_blob_sha1']\n assert ('100755' if p.stat().st_mode&0o111 else '100644')==row['mode']\nassert ident(old_path)==old_id and ident(new_path)==new_id\nresult=dict(schema='heptakernel.native106-freezer-comparison.v1',status='PASS',\n original_freeze=old_id,new_freeze=new_id,all3031_original_file_identities_equal=True,\n all616_runtime_source_records_equal_by_unique_path=True,\n original_order='sorted(Path)',new_order='sorted(relative_path_string)',\n only_list_order_changed=True,source_mutations=0,production_freezer_source_modified=False,\n original_outer_comparator_exit_code_preserved=1,underlying_freezer_cli_exit_code=0,\n native_compilations=0,guest_executions=0,full_linux_acceptance='HOLD')\n(D/'report.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\\n')\nprint(json.dumps(result,sort_keys=True),flush=True)\n"
+  ],
+  "cwd": "/data/heptakernel-284970-build",
+  "idempotency_key": "heptakernel-284970-native106-freezer-comparison44",
+  "timeout_seconds": 90,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 536870912,
+  "nice": 15
+}
