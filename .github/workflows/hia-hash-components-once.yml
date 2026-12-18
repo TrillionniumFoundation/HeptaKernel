@@ -23,7 +23,6 @@ jobs:
         shell: bash
     env:
       HASH_COMPONENT: ${{ matrix.component }}
-      HASH_OUTPUT: ${{ runner.temp }}/heptakernel-hia-hash-components-ci-8180-01-${{ matrix.component }}
       HEPTAKERNEL_REQUEST_BYTES: "15659"
       HEPTAKERNEL_REQUEST_SHA256: "a7b099c38383aa9fd127b90cf028ddfa35d4dd1703324efef4dc3a55d76ce83c"
       HEPTAKERNEL_REQUEST_GIT_BLOB: "1396237927e3e5fb489c8a3f40decfdaf4a87618"
@@ -80,6 +79,8 @@ jobs:
           git diff --cached --exit-code --
           test -z "$(git status --porcelain --untracked-files=no)"
       - name: Run the bounded fresh component validation
+        env:
+          HASH_OUTPUT: ${{ runner.temp }}/heptakernel-hia-hash-components-ci-8180-01-${{ matrix.component }}
         run: |
           set -euo pipefail
           /usr/bin/python3 -I -S -B tools/validate_hia_hash_components_once.py --repo "$GITHUB_WORKSPACE" --component "$HASH_COMPONENT" --output "$HASH_OUTPUT"
@@ -92,6 +93,8 @@ jobs:
           git diff --cached --exit-code --
           test -z "$(git status --porcelain --untracked-files=no)"
       - name: Read complete saved outputs into bounded immutable log chunks
+        env:
+          HASH_OUTPUT: ${{ runner.temp }}/heptakernel-hia-hash-components-ci-8180-01-${{ matrix.component }}
         if: always()
         run: |
           set -euo pipefail
@@ -123,6 +126,8 @@ jobs:
               print("HEPTAKERNEL_READBACK_END " + json.dumps({"component": os.environ["HASH_COMPONENT"], "name": name, "identity": ident, "chunks": chunks}, sort_keys=True))
           PY
       - name: Preserve the complete original scene and all failures
+        env:
+          HASH_OUTPUT: ${{ runner.temp }}/heptakernel-hia-hash-components-ci-8180-01-${{ matrix.component }}
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
