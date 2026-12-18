@@ -11,15 +11,16 @@ independent official-ZIP byte review are retained. See
 [the current component qualification](docs/vfs-eight-component-stack-qualification.md)
 for all thirteen bounds and exact evidence.
 
-The first 101-object boot build at `863678969b4a7ed4f390fd8a9141b26cf5ce65cd`
-was rejected by object admission before assembly or linking. Six tool metadata
-commands completed successfully; no boot image or guest was produced. The
-[complete original failed attempt](validation/vm-account-boot101-ci-50253946205/README.md)
-retains all 156 official artifact members. The missing admission path concerns
-three historical terminal providers already bound by complete original bytes;
-the remaining 93 import records have matching typed exports. Repair and a new
-exact-source build are pending. External-caller, interrupt and guest acceptance
-remain open, and full Linux acceptance remains **HOLD**.
+The first 101-object boot build failed at its missing historical-terminal
+admission path; [all original failed-attempt bytes](validation/vm-account-boot101-ci-50253946205/README.md)
+remain preserved. The narrow terminal-admission repair is now active. The second
+[build at source `b1161076e2717739daf7df8b403bcd9b95598b23`](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50261991063)
+completed all twelve original tool commands, including assembly, the ELF64 link
+and ELF32 conversion, then failed the named-symbol whole-value comparison.
+The [complete original failure recovered from its official job log](validation/vm-account-boot101-ci-50261991063/README.md)
+is retained. Full artifact-byte inspection and exact symbol diagnosis remain
+separate requirements. External-caller, interrupt and guest acceptance remain
+open, and full Linux acceptance remains **HOLD**.
 
 ## PMM bitmap consumer: original native qualification
 
@@ -29,6 +30,24 @@ versions compiled twice to identical objects; the four-object typed and
 physical link passed before execution. See [the complete PMM result](docs/pmm-bitmap-find-bit.md)
 for exact objects, contracts and retained original evidence. Active PMM/COW
 integration and hardware qualification remain separate requirements.
+
+## New bitmap primitives and reproducible PMM target
+
+The dedicated `test-pmm-bitmap-find-bit` Make target has now passed an actual
+clean run: all four HIA objects compiled twice, the typed and physical link
+passed, and the original guarded fixture passed **3,648 entries**. The complete
+100-file output archive is retained. [Build target and evidence](docs/pmm-bitmap-find-bit-build.md).
+
+The HIA `_find_last_bit` / `find_last_bit` implementation passed **1,844 native
+entries** at O0 and O2, including every tail width, three guarded placements
+and zero-size inaccessible pointers. Independent review covers all 54 archived
+files, both compiler outputs, both linked images and complete output streams.
+[Implementation and evidence](docs/linux-find-last-bit.md).
+
+The HIA `__bitmap_weight` provider and `bitmap_weight` wrapper are published
+with the upstream unsigned-32-bit size/result contract and an explicit borrowed
+buffer extent. Their compiler, typed-link and native qualification remain
+pending. [Current source review](validation/linux-bitmap-weight-source-8180/root-source-progress.json).
 
 ## VM accounting: compiled objects and integration checks
 
