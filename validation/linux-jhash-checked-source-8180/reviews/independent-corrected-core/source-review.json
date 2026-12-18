@@ -1,0 +1,142 @@
+{
+  "schema": "heptakernel.byte-jhash-independent-source-peer.v1",
+  "status": "CORRECTED_SOURCE_STATIC_REFERENCE_AND_METADATA_PASS",
+  "reviewer": "/root/offline_link_review",
+  "reviewed_ready": {
+    "git_blob": "00c8b5ccc17621b619f2224d76a1dea36265e2bd",
+    "bytes": 15854,
+    "sha256": "219a838a7ac7e2dbb9e473784dd71a08da00424a0d07cb5794989012a02ea5cb"
+  },
+  "candidate": {
+    "source": {
+      "bytes": 10400,
+      "sha256": "87a8d5d743f208a1c9ece17cada18f7ed820d4da7ae083cf4c426fa346646914",
+      "git_blob": "53404e8993042bb9eaf05e4eaf5ba8e9aef03329"
+    },
+    "reference": {
+      "bytes": 3669,
+      "sha256": "2728025b20c960c429f9cc7cd1a9f65ae55cc72ce0757ca39494fdef9fbc100c",
+      "git_blob": "631a782aadbb3d46c8e82dc7c46846d6086c04ab"
+    },
+    "abi": {
+      "bytes": 17776,
+      "sha256": "a996ce7cc575378d73d4a6ea3cacb2e29e12e3ee78dfa0ac565fa6ddecb4800c",
+      "git_blob": "f46218ecd41a4470d7ef75d623846e4683d67ab7"
+    },
+    "proof": {
+      "bytes": 8809,
+      "sha256": "6cbb2897d1b3eca4a05dc2be7a185131bb43efa2a810f9d3fe4613852ac5941b",
+      "git_blob": "7f6fba9d2cac63d774409486caf537e55888f799"
+    }
+  },
+  "fixed_upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "jhash_header_git_blob": "7c1c1821c694f377ea40adaf6464cf4221ac4d4c",
+    "files": 12
+  },
+  "actual_independent_data": {
+    "method": {
+      "bytes": 5979,
+      "sha256": "6d1970005896ec8d63282c0df503ab245a1036323d7a5e689e7a24a5ca849e88",
+      "git_blob": "498148ba1a3c469c82838bea9fadd4f144fcfbf5"
+    },
+    "result": {
+      "bytes": 21001,
+      "sha256": "f5dd11e518937e0c4ae4007f569dddd54303b004c7261432c077fe892f0f1b05",
+      "git_blob": "ea1612223d2989165e4eff86ebed7654ff77904b"
+    },
+    "codec": {
+      "git_blob": "3298730f2e5fb844cbc9b0d877f0c02387c53bcc",
+      "use": "Only helpers.util_factory for byte identities; no publisher or filesystem mechanism executed."
+    }
+  },
+  "findings": [
+    {
+      "area": "Public contract",
+      "conclusion": "native_linux_jhash_checked(readbuf, u32 byte_length, u32 seed) -> u64 uses type vector [6,3,3] -> 1, effects 10, symbol index 2. Successful results zero-extend the 32-bit hash. A short positive view returns 4294967296, which cannot collide with a successful hash."
+    },
+    {
+      "area": "Zero and short views",
+      "conclusion": "The zero-length branch precedes buffer.len and every byte load and returns u32(0xdeadbeef + seed). Positive lengths widen once to usize64. The whole extent is checked before the first load; an undersized view takes the sentinel branch without reading or writing data."
+    },
+    {
+      "area": "Prefix loop and bounds",
+      "conclusion": "The loop executes only while remaining > 12. Invariant offset + remaining = requested length holds, and offset is a multiple of 12. Every prefix loads precisely offset..offset+11 and leaves a tail in 1..12. For the maximum u32 length, there are 357913941 prefix groups, a 3-byte tail and largest read index 4294967294. Address arithmetic remains within usize64."
+    },
+    {
+      "area": "Endianness and mixing",
+      "conclusion": "Each prefix word is assembled from four u8 loads with shifts 0,8,16,24 in little-endian order. The complete mix and final helper bodies retain the fixed Linux rounds through the parent whole-file relation. Arithmetic is explicitly reduced to 32 bits; all reachable rotation counts lie in 1..31 and all widened intermediate shifts stay within u64."
+    },
+    {
+      "area": "Tail control flow",
+      "conclusion": "For tail r, the HIA loop reads j = r-1 down to 0, chooses lane floor(j/4) and adds byte[j] shifted by 8*(j mod 4). All twelve schedules match the complete original Linux fallthrough switch exactly. Every positive-length path finalizes once; the zero path never finalizes.",
+      "complete_schedules_in_result": true
+    },
+    {
+      "area": "Read-only scope",
+      "conclusion": "The candidate writes no buffer data. The equivalence domain is stable ordinary immutable memory on x86-64 little-endian LP64. It makes no volatile/MMIO/concurrent-read-side-effect claim. Private calls are internal to the four-function source; no external call is predicted."
+    },
+    {
+      "area": "Full C reference provenance",
+      "conclusion": "All seven unchanged fragments were cut at recorded byte offsets from the complete pinned upstream files and the complete reference header was reconstructed. The unaligned implementation follows the actual get_unaligned -> __get_unaligned_t -> builtin memcpy macro path with complete C11 unqualified-type definitions and platform assertions. All twelve upstream repository paths and fourteen duplicated source labels are normalized."
+    },
+    {
+      "area": "Metadata defect closure",
+      "conclusion": "The independently encoded 352-byte record matches corrected binary 91dbf609bb9013768676a9c8de0f540c5da3b1ec and corrected hex 6e7fd52111e29557a90f1733d5549417568bda72 byte for byte. Name offset 200, all sixteen parameter slots, every unused slot and name-padding byte, symbol 2, calls 0 and contract 1 are checked. The old prediction a0015cdae1e7b7d392db849e5925a08bfe6043ea is explicitly rejected."
+    },
+    {
+      "area": "Complete preservation relations",
+      "conclusion": "Three source contexts reconstruct the entire HIA from its fixed jhash2 parent and invert exactly. Eight correction contexts reconstruct complete old/new files and invert exactly. HIA 53404e8993042bb9eaf05e4eaf5ba8e9aef03329 and reference 631a782aadbb3d46c8e82dc7c46846d6086c04ab did not change."
+    },
+    {
+      "area": "Author checker qualification",
+      "conclusion": "The complete corrected author checker differs from its original only at the three admitted metadata slices, proved in both directions. It was not executed by this reviewer. Its byte-identical positive b729 summary alone cannot distinguish old from corrected metadata; the new author execution 39a05e4424bcbe08cb4c21be8b0a49470d54f0de carries the corrected input binding. This peer's own result supplies an independent complete metadata identity."
+    }
+  ],
+  "retained_history": {
+    "metadata_prediction_failure": {
+      "bytes": 1735,
+      "sha256": "0227c1cca84abbdddb8f59f816a9457449572329ca5aa8cc54e3d6ff5dd85510",
+      "git_blob": "3d693175fee79ddf6d13d34e495d54dde050a571"
+    },
+    "reviewer_helper_failure": {
+      "bytes": 610,
+      "sha256": "3ecb1e4220cf724eb71835cfd739d86ec3db93043ce4aae856b926e8e3a40eb1",
+      "git_blob": "2033f411c804e09a3bc6019902513824e6bbb7fd"
+    },
+    "reviewer_helper_original": {
+      "git_blob": "f2a7affc4cc2534e300777dcd42abc1797145a7e",
+      "bytes": 5666,
+      "sha256": "013c622f9d376bcd73aa2e3ccb758cf630735e20cb048b5cebbf4c0c8e0af844"
+    },
+    "reviewer_helper_fix": {
+      "bytes": 1938,
+      "sha256": "f04bee8bfb0676c3350179b66c5b937651e5c21d4ccee43ff2ddc659f6a81c67",
+      "git_blob": "c09a765f1503d07a361ed1e72d78f7a62cff22c5"
+    },
+    "reviewer_helper_fix_reason": "The first reviewer helper treated a context substring as a whole file. The corrected helper loads both complete files by their hashes, applies the one context and verifies full forward and reverse equality. That reviewer-helper failure was not a candidate failure."
+  },
+  "fixture_requirements": [
+    "The future Linux C reference uses a separately aligned byte copy, avoiding unaligned u32 pointer-conversion assumptions; HIA views may independently cover unaligned offsets.",
+    "Compare all 64 return bits for success and short-view results.",
+    "Cover zero length before view access, every tail length 1..12, exact 12-byte and 13-byte boundaries, seeds and modulo-2^32 wrap, exact and excess extents, and backed short views.",
+    "Keep any intentionally invalid-backing FFI probes separate from legal readbuf equivalence.",
+    "The future independent oracle and fixture numerical corpus are still pending and have not been marked PASS."
+  ],
+  "remaining_blocking_source_defects": [],
+  "qualification_boundaries": {
+    "source_static": true,
+    "saved_metadata_prediction": true,
+    "numerical_fixture_executed": false,
+    "author_checker_executed": false,
+    "candidate_interpreted": false,
+    "compiler_calls": 0,
+    "gcc_calls": 0,
+    "native_calls": 0,
+    "guest_calls": 0,
+    "kernel_integration": false,
+    "ref_changes": 0
+  },
+  "words_archival_scope": "No word-jhash sealer, linked checker, compiler or native subject was run as part of this source peer."
+}
