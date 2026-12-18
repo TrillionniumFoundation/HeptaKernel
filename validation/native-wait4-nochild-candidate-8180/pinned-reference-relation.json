@@ -1,0 +1,29 @@
+{
+  "schema": "hia.wait4-nochild.pinned-C-body-relation.v1",
+  "upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "kernel/exit.c",
+    "bytes": 51385,
+    "sha256": "f544201997253c81d5446dec93eba74aa588efacacb05d3415ddf736d2642a68",
+    "git_blob": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399"
+  },
+  "retained_complete_body": {
+    "bytes": 886,
+    "sha256": "6816bf8b1ea5c4295248ed0f89324145c7dfbc3cd58298ee157489d49ab7c45d",
+    "git_blob": "0fd6cc5b28456863c1f3a6b0f8a0b81b1a29f10e"
+  },
+  "generated_reference": {
+    "path": "tests/linux_wait4_nochild_reference.h",
+    "bytes": 3804,
+    "sha256": "3d031fdc1b987f8b2416f50a744745e64cb52ce0a12d91afd7496e82c1f212cb",
+    "git_blob": "68e00cfc84c188aee16325e9b513afddb4ce7929",
+    "created": true,
+    "full_readback": true
+  },
+  "prefix": "/* SPDX-License-Identifier: GPL-2.0-only\n * Exact kernel_wait4 body from gregkh/linux at\n * 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d, kernel/exit.c.\n *\n * This header is a C FRONT-END reference in an explicitly EMPTY-child model.\n * The kernel task/wait scheduler is not built or executed. do_wait is the\n * documented empty-child result (-ECHILD); no copyout is expected.\n * The only body change is an added static storage specifier. Preprocessor\n * aliases supply fixture-local names and LP64 C types around the exact body.\n */\n#ifndef HEPTAKERNEL_WAIT4_NOCHILD_REFERENCE_H\n#define HEPTAKERNEL_WAIT4_NOCHILD_REFERENCE_H\n#include <stdint.h>\n#include <limits.h>\n#include <stddef.h>\n\n_Static_assert(sizeof(int) == 4 && INT_MIN == (-2147483647 - 1), \"32-bit Linux int\");\n_Static_assert(sizeof(long) == 8 && sizeof(void *) == 8, \"LP64 host\");\n/* The isolated fixture owns these macro names; remove any host-header spelling. */\n#undef EINVAL\n#undef ESRCH\n#undef EFAULT\n#undef WNOHANG\n#undef WUNTRACED\n#undef WEXITED\n#undef WCONTINUED\n#undef __WNOTHREAD\n#undef __WALL\n#undef __WCLONE\n#define EINVAL 22\n#define ESRCH 3\n#define EFAULT 14\n#define WNOHANG 0x00000001\n#define WUNTRACED 0x00000002\n#define WEXITED 0x00000004\n#define WCONTINUED 0x00000008\n#define __WNOTHREAD 0x20000000\n#define __WALL 0x40000000\n#define __WCLONE 0x80000000\nenum pid_type { PIDTYPE_PID, PIDTYPE_TGID, PIDTYPE_PGID, PIDTYPE_SID, PIDTYPE_MAX };\nstruct pid { unsigned identity; };\nstruct rusage;\nstruct wait_opts {\n    enum pid_type wo_type;\n    struct pid *wo_pid;\n    int wo_flags;\n    void *wo_info;\n    int wo_stat;\n    struct rusage *wo_rusage;\n};\nstatic struct pid pinned_pid_one = {1};\nstatic uint64_t pinned_empty_wait_calls, pinned_forbidden_copyouts;\nstatic struct pid *pinned_find_get_pid(int32_t value)\n{\n    return value == 1 ? &pinned_pid_one : NULL;\n}\nstatic struct pid *pinned_get_task_pid(void *task, enum pid_type type)\n{\n    (void)task; (void)type;\n    return &pinned_pid_one;\n}\nstatic void pinned_put_pid(struct pid *value) { (void)value; }\nstatic long pinned_empty_do_wait(struct wait_opts *wo)\n{\n    (void)wo;\n    ++pinned_empty_wait_calls;\n    return -10;\n}\nstatic int pinned_forbidden_put_user(int value, int *address)\n{\n    (void)value; (void)address;\n    ++pinned_forbidden_copyouts;\n    return 1;\n}\n#define pid_t int32_t\n#define __user\n#define kernel_wait4 pinned_linux_kernel_wait4\n#define current ((void *)0)\n#define find_get_pid pinned_find_get_pid\n#define get_task_pid pinned_get_task_pid\n#define put_pid pinned_put_pid\n#define do_wait pinned_empty_do_wait\n#define put_user pinned_forbidden_put_user\n\nstatic ",
+  "suffix": "\n#undef pid_t\n#undef __user\n#undef kernel_wait4\n#undef current\n#undef find_get_pid\n#undef get_task_pid\n#undef put_pid\n#undef do_wait\n#undef put_user\n#undef EINVAL\n#undef ESRCH\n#undef EFAULT\n#undef WNOHANG\n#undef WUNTRACED\n#undef WEXITED\n#undef WCONTINUED\n#undef __WNOTHREAD\n#undef __WALL\n#undef __WCLONE\n#endif\n",
+  "reconstruction": "prefix + exact kernel_wait4 body including LF + suffix; prefix ends in static storage specifier",
+  "model": "do_wait is explicitly the empty-child constant -ECHILD; no actual Linux task registry, scheduler, status or rusage copyout executed",
+  "candidate_execution": 0
+}

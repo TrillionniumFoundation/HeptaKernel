@@ -1,0 +1,68 @@
+{
+  "schema": "hia.wait4-nochild.literal-source-relation.v1",
+  "base": {
+    "path": "src/x86_vfs_frame_bridge.hepta",
+    "bytes": 154519,
+    "sha256": "3e0c611cdab56650e32be10057f87fa53d790e419a4952299675e36f8f6b5778",
+    "git_blob": "708348358e4854bbc9d9db8bd04e4dc107337e72"
+  },
+  "candidate": {
+    "path": "src/x86_vfs_frame_bridge_wait4_nochild.hepta.in",
+    "bytes": 208204,
+    "sha256": "0bd2f5373a12f5e5b67cdd1fe4d2dea52aec03fdcba160b49872cea1aa5e3609",
+    "git_blob": "d869d727d0d1882ef075fbc25410a39f2276ed13"
+  },
+  "literal_contexts": [
+    {
+      "old": "  branch is_exit exit_begin(exit_context,exit_number) metadata_number(exit_raw,exit_user,exit_context,exit_number)\n",
+      "new": "  branch is_exit exit_begin(exit_context,exit_number) wait4_number(exit_raw,exit_user,exit_context,exit_number)\n"
+    },
+    {
+      "old": "block metadata_number(metadata_raw:mutbuf,metadata_user:mutbuf,metadata_context:mutbuf,metadata_number:u64)\n",
+      "new": "block wait4_number(wait_number_raw:mutbuf,wait_number_user:mutbuf,wait_number_context:mutbuf,wait_number_value:u64)\n  wait4_number:u64 = const() {\"value\":61}\n  is_wait4:bool = compare.eq(wait_number_value,wait4_number)\n  branch is_wait4 wait4_nochild(wait_number_raw,wait_number_context) metadata_number(wait_number_raw,wait_number_user,wait_number_context,wait_number_value)\nblock wait4_nochild(wait_raw:mutbuf,wait_context:mutbuf)\n  wait_saved_at:usize = const() {\"value\":13536}\n  wait_saved_bytes:usize = const() {\"value\":128}\n  wait_work_at:usize = const() {\"value\":320}\n  wait_work_bytes:usize = const() {\"value\":544}\n  wait_saved:readbuf = borrow.read_range(wait_context,wait_saved_at,wait_saved_bytes)\n  wait_work:mutbuf = borrow.mut_range(wait_context,wait_work_at,wait_work_bytes)\n  wait_result:u64 = call(wait_saved,wait_work) {\"function\":\"frame_wait4_nochild\"}\n  _ = loan.end(wait_work)\n  _ = loan.end(wait_saved)\n  jump prepare_result(wait_raw,wait_context,wait_result)\nblock metadata_number(metadata_raw:mutbuf,metadata_user:mutbuf,metadata_context:mutbuf,metadata_number:u64)\n"
+    }
+  ],
+  "append_order": [
+    {
+      "kind": "new_private_helper",
+      "text": "fn frame_wait4_nochild(saved:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(saved:readbuf,work:mutbuf)\n  saved_length:usize = buffer.len(saved)\n  saved_bytes:usize = const() {\"value\":128}\n  saved_ok:bool = compare.eq(saved_length,saved_bytes)\n  work_length:usize = buffer.len(work)\n  work_bytes:usize = const() {\"value\":544}\n  work_ok:bool = compare.eq(work_length,work_bytes)\n  shapes_ok:bool = bool.and(saved_ok,work_ok)\n  branch shapes_ok arguments(saved,work) internal()\nblock arguments(args_saved:readbuf,args_work:mutbuf)\n  pid_at:usize = const() {\"value\":24}\n  options_at:usize = const() {\"value\":40}\n  raw_pid:u64 = call(args_saved,pid_at) {\"function\":\"read_req\"}\n  raw_options:u64 = call(args_saved,options_at) {\"function\":\"read_req\"}\n  zero_at:usize = const() {\"value\":0}\n  jump clear(args_work,zero_at,raw_pid,raw_options)\nblock clear(clear_work:mutbuf,clear_at:usize,clear_pid:u64,clear_options:u64)\n  clear_end:usize = const() {\"value\":544}\n  more:bool = compare.lt(clear_at,clear_end)\n  branch more clear_byte(clear_work,clear_at,clear_pid,clear_options) stage(clear_work,clear_pid,clear_options)\nblock clear_byte(byte_work:mutbuf,byte_at:usize,byte_pid:u64,byte_options:u64)\n  zero_byte:u8 = const() {\"value\":0}\n  _ = buffer.store(byte_work,byte_at,zero_byte)\n  one_byte:usize = const() {\"value\":1}\n  next_at:usize = int.add.wrap(byte_at,one_byte)\n  jump clear(byte_work,next_at,byte_pid,byte_options)\nblock stage(stage_work:mutbuf,stage_pid:u64,stage_options:u64)\n  one:u64 = const() {\"value\":1}\n  magic:u64 = const() {\"value\":3544386011129792840}\n  stage_at_0:usize = const() {\"value\":0}\n  stage_written_0:u32 = call(stage_work,stage_at_0,one) {\"function\":\"write_word\"}\n  stage_at_1:usize = const() {\"value\":8}\n  stage_written_1:u32 = call(stage_work,stage_at_1,one) {\"function\":\"write_word\"}\n  stage_at_2:usize = const() {\"value\":16}\n  stage_written_2:u32 = call(stage_work,stage_at_2,one) {\"function\":\"write_word\"}\n  stage_at_3:usize = const() {\"value\":24}\n  stage_written_3:u32 = call(stage_work,stage_at_3,one) {\"function\":\"write_word\"}\n  stage_at_4:usize = const() {\"value\":32}\n  stage_written_4:u32 = call(stage_work,stage_at_4,stage_pid) {\"function\":\"write_word\"}\n  stage_at_5:usize = const() {\"value\":40}\n  stage_written_5:u32 = call(stage_work,stage_at_5,stage_options) {\"function\":\"write_word\"}\n  stage_at_6:usize = const() {\"value\":64}\n  stage_written_6:u32 = call(stage_work,stage_at_6,magic) {\"function\":\"write_word\"}\n  stage_at_7:usize = const() {\"value\":72}\n  stage_written_7:u32 = call(stage_work,stage_at_7,one) {\"function\":\"write_word\"}\n  stage_at_8:usize = const() {\"value\":80}\n  stage_written_8:u32 = call(stage_work,stage_at_8,one) {\"function\":\"write_word\"}\n  stage_at_9:usize = const() {\"value\":88}\n  stage_written_9:u32 = call(stage_work,stage_at_9,one) {\"function\":\"write_word\"}\n  stage_at_10:usize = const() {\"value\":96}\n  stage_written_10:u32 = call(stage_work,stage_at_10,one) {\"function\":\"write_word\"}\n  stage_at_11:usize = const() {\"value\":104}\n  stage_written_11:u32 = call(stage_work,stage_at_11,one) {\"function\":\"write_word\"}\n  jump plan(stage_work)\nblock plan(plan_work:mutbuf)\n  raw_at:usize = const() {\"value\":0}\n  raw_bytes:usize = const() {\"value\":64}\n  ledger_at:usize = const() {\"value\":64}\n  ledger_bytes:usize = const() {\"value\":128}\n  workspace_at:usize = const() {\"value\":192}\n  workspace_bytes:usize = const() {\"value\":352}\n  raw:readbuf = borrow.read_range(plan_work,raw_at,raw_bytes)\n  ledger:readbuf = borrow.read_range(plan_work,ledger_at,ledger_bytes)\n  workspace:mutbuf = borrow.mut_range(plan_work,workspace_at,workspace_bytes)\n  status:u64 = call(raw,ledger,workspace) {\"function\":\"native_task_wait4_plan\"}\n  _ = loan.end(workspace)\n  _ = loan.end(ledger)\n  _ = loan.end(raw)\n  zero:u64 = const() {\"value\":0}\n  planned:bool = compare.eq(status,zero)\n  branch planned validate(plan_work) refused(status)\nblock validate(validate_work:mutbuf)\n  canonical_at:usize = const() {\"value\":192}\n  canonical_bytes:usize = const() {\"value\":64}\n  current_at:usize = const() {\"value\":64}\n  current_bytes:usize = const() {\"value\":128}\n  planned_at:usize = const() {\"value\":256}\n  planned_bytes:usize = const() {\"value\":288}\n  canonical:readbuf = borrow.read_range(validate_work,canonical_at,canonical_bytes)\n  current:readbuf = borrow.read_range(validate_work,current_at,current_bytes)\n  completed:readbuf = borrow.read_range(validate_work,planned_at,planned_bytes)\n  valid_status:u64 = call(canonical,current,completed) {\"function\":\"native_task_wait_plan_validate\"}\n  _ = loan.end(completed)\n  _ = loan.end(current)\n  _ = loan.end(canonical)\n  valid_zero:u64 = const() {\"value\":0}\n  valid:bool = compare.eq(valid_status,valid_zero)\n  branch valid result(validate_work) internal()\nblock result(result_work:mutbuf)\n  disposition_at:usize = const() {\"value\":296}\n  result_at:usize = const() {\"value\":304}\n  disposition:u64 = call(result_work,disposition_at) {\"function\":\"read_frame\"}\n  linux_result:u64 = call(result_work,result_at) {\"function\":\"read_frame\"}\n  nochild_disposition:u64 = const() {\"value\":2}\n  nochild_result:u64 = const() {\"value\":18446744073709551606}\n  disposition_ok:bool = compare.eq(disposition,nochild_disposition)\n  result_ok:bool = compare.eq(linux_result,nochild_result)\n  nochild:bool = bool.and(disposition_ok,result_ok)\n  branch nochild returned(linux_result) internal()\nblock refused(refused_status:u64)\n  invalid:u64 = const() {\"value\":18446744073709551594}\n  no_process:u64 = const() {\"value\":18446744073709551613}\n  is_invalid:bool = compare.eq(refused_status,invalid)\n  is_no_process:bool = compare.eq(refused_status,no_process)\n  linux_error:bool = bool.or(is_invalid,is_no_process)\n  branch linux_error returned(refused_status) scope(refused_status)\nblock scope(scope_status:u64)\n  unsupported:u64 = const() {\"value\":18446744073709551521}\n  is_unsupported:bool = compare.eq(scope_status,unsupported)\n  branch is_unsupported unimplemented() internal()\nblock returned(returned_result:u64)\n  ret(returned_result)\nblock unimplemented()\n  unimplemented_result:u64 = const() {\"value\":18446744073709551578}\n  ret(unimplemented_result)\nblock internal()\n  internal_result:u64 = const() {\"value\":18446744073709551611}\n  ret(internal_result)\nend\n",
+      "bytes": 6255,
+      "sha256": "51637662d1e8f6bc962f9be9ee20f00bd1dc28e0dad9dd0ab44a1f008d44673e",
+      "git_blob": "d21536232b0914be3753f28789504b76dbf51fe8"
+    },
+    {
+      "kind": "unchanged_complete_function_bodies",
+      "path": "src/task_terminal_wait.hepta",
+      "original_identity": {
+        "bytes": 37192,
+        "sha256": "04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669",
+        "git_blob": "4e3b888353dc359f717af19304c7177f189d80a3"
+      },
+      "removed_header": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(native_task_normal_terminal_publish,native_task_wait_plan,native_task_wait_plan_validate,native_task_wait_consume)\n",
+      "retained_body_identity": {
+        "bytes": 37015,
+        "sha256": "0c34c6a385ad701d9026deae4d7c813931303af7381128278d4d3d15a2b24f54",
+        "git_blob": "2a0d7a7d07c67fb1862ab4d35236e6d8c2127f4e"
+      }
+    },
+    {
+      "kind": "unchanged_complete_function_bodies",
+      "path": "src/task_wait4_plan.hepta",
+      "original_identity": {
+        "bytes": 9609,
+        "sha256": "33b4038fd566b8e9ea2111796ee91c4f508b553cdfc3ba7f62248ad6c9150efa",
+        "git_blob": "9ed33e60cc977e8c151d05674f1fb60c7a7b84f4"
+      },
+      "removed_header": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(native_task_wait4_plan)\nimport native_task_wait_plan(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)\n",
+      "retained_body_identity": {
+        "bytes": 9436,
+        "sha256": "19d456112de2dca1c442eab5daf76fe3c8cf6a1bdf686feb89a21e2a8b358ea7",
+        "git_blob": "7226f3c536cea037cdb5438520b72997082f3699"
+      }
+    }
+  ],
+  "exact_forward_and_inverse_equal": true,
+  "default_source_modified": false,
+  "compiler_invocations": 0,
+  "native_invocations": 0
+}
