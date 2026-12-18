@@ -1,0 +1,154 @@
+{
+  "schema": "heptakernel.hia-library-hweight-source-relation.v1",
+  "status": "SOURCE_ONLY_EXACT_FORWARD_AND_REVERSE",
+  "parent_ready": {
+    "bytes": 14629,
+    "sha256": "c8c90d8ef1a91b1c7b9a3b51c1fe75852d26ff9f3bc0ba7037bcce3fe6374cb4",
+    "git_blob": "ea5a3d57b32ffc0a5b0ba0699a71385d61332697"
+  },
+  "parts": [
+    {
+      "role": "builder9",
+      "original": {
+        "bytes": 24780,
+        "sha256": "ba965c124abc18eb5292848613e32a464040ee16090881ae3bcff83d89c8a02a",
+        "git_blob": "a63ac5340d46805cd2a7b7a0c3101b84445a20fd"
+      },
+      "candidate": {
+        "bytes": 24778,
+        "sha256": "0b06f2952b028d0b9c0a02f311ea81cca36602d1416019eb0c683aa4e9707625",
+        "git_blob": "334ea3285d3f64f60fa8adf210802b86e8ccd0de"
+      },
+      "patches": [
+        {
+          "label": "selection maximum",
+          "before": "MAX_COMPONENTS = 8\n",
+          "after": "MAX_COMPONENTS = 9\n"
+        },
+        {
+          "label": "selection diagnostic",
+          "before": "\"Select at most eight distinct components per invocation\"",
+          "after": "\"Select at most nine distinct components per invocation\""
+        },
+        {
+          "label": "CLI selection help",
+          "before": "help=\"all or comma-separated identifiers; at most eight per build\"",
+          "after": "help=\"all or comma-separated identifiers; at most nine per build\""
+        }
+      ],
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    },
+    {
+      "role": "fixture9",
+      "original": {
+        "bytes": 17426,
+        "sha256": "1a9c299bfc12272e60c3251a975d8a92a53e565617e8ccb86dc107f9fb2d8edb",
+        "git_blob": "7f6b2fbe2863cfef5197776dbf4acc4c130b8463"
+      },
+      "candidate": {
+        "bytes": 17444,
+        "sha256": "5f92f19d187d2954e9b854082d8770f32ca9e46f393d061a9ab4dd1617df7646",
+        "git_blob": "bc09cc3471a5b42ce1ff5c6b5326e57263f4edd0"
+      },
+      "patches": [
+        {
+          "label": "selector nine acceptance and ten rejection",
+          "before": "def selection_boundary_cases(module, manifest, report):\n    \"\"\"Exercise only the selector; the ninth row is synthetic identifier data.\"\"\"\n    baseline = json.dumps(manifest, sort_keys=True)\n    attempted = []\n    def forbidden(*args, **kwargs):\n        attempted.append(True)\n        raise AssertionError(\"No Popen is permitted in a selector-only fixture\")\n    module.subprocess = SimpleNamespace(Popen=forbidden, PIPE=process_types.PIPE)\n    selected = module.select_components(manifest, \"all\")\n    expected = [\"bitmap-and\", \"crc16\", \"crc32\", \"lcm\", \"rational\",\n                \"bitrev\", \"gcd\", \"int-sqrt\"]\n    need([row[\"id\"] for row in selected] == expected and len(selected) == 8,\n         \"The complete eight-component selection was not admitted\")\n    need(not attempted and json.dumps(manifest, sort_keys=True) == baseline,\n         \"Eight-component selector changed data or attempted a child\")\n    report[\"selection_boundaries\"].append({\"name\": \"accept-eight-all\",\n        \"result\": \"EXPECTED_SELECTION\", \"selected\": expected,\n        \"planned_compiler_calls\": 16, \"actual_compiler_calls\": 0, \"Popen_attempts\": 0})\n    save_report(report)\n    extended = {\"components\": manifest[\"components\"] + [{\"id\": \"selector-only-ninth\"}]}\n    extended_before = json.dumps(extended, sort_keys=True)\n    for name, requested in (\n            (\"reject-nine-all\", \"all\"),\n            (\"reject-nine-explicit\", \",\".join(expected + [\"selector-only-ninth\"]))):\n        error = None\n        try:\n            module.select_components(extended, requested)\n        except ValueError as exc:\n            error = str(exc)\n        need(error is not None and\n             \"Select at most eight distinct components per invocation\" in error,\n             \"Nine-component selector did not reject at the selection bound\")\n        need(not attempted and json.dumps(extended, sort_keys=True) == extended_before\n             and json.dumps(manifest, sort_keys=True) == baseline,\n             \"Nine-component selector changed data or attempted a child\")\n        report[\"selection_boundaries\"].append({\"name\": name,\n            \"result\": \"EXPECTED_REJECTION\", \"error\": error,\n            \"selector_only_synthetic_ninth_row\": True,\n            \"actual_compiler_calls\": 0, \"Popen_attempts\": 0})\n        save_report(report)\n\n",
+          "after": "def selection_boundary_cases(module, manifest, report):\n    \"\"\"Exercise only the selector; the tenth row is synthetic identifier data.\"\"\"\n    baseline = json.dumps(manifest, sort_keys=True)\n    attempted = []\n    def forbidden(*args, **kwargs):\n        attempted.append(True)\n        raise AssertionError(\"No Popen is permitted in a selector-only fixture\")\n    module.subprocess = SimpleNamespace(Popen=forbidden, PIPE=process_types.PIPE)\n    selected = module.select_components(manifest, \"all\")\n    expected = [\"bitmap-and\", \"crc16\", \"crc32\", \"lcm\", \"rational\",\n                \"bitrev\", \"gcd\", \"int-sqrt\", \"sw-hweight\"]\n    need([row[\"id\"] for row in selected] == expected and len(selected) == 9,\n         \"The complete nine-component selection was not admitted\")\n    need(not attempted and json.dumps(manifest, sort_keys=True) == baseline,\n         \"Nine-component selector changed data or attempted a child\")\n    report[\"selection_boundaries\"].append({\"name\": \"accept-nine-all\",\n        \"result\": \"EXPECTED_SELECTION\", \"selected\": expected,\n        \"planned_compiler_calls\": 18, \"actual_compiler_calls\": 0, \"Popen_attempts\": 0})\n    save_report(report)\n    extended = {\"components\": manifest[\"components\"] + [{\"id\": \"selector-only-tenth\"}]}\n    extended_before = json.dumps(extended, sort_keys=True)\n    for name, requested in (\n            (\"reject-ten-all\", \"all\"),\n            (\"reject-ten-explicit\", \",\".join(expected + [\"selector-only-tenth\"]))):\n        error = None\n        try:\n            module.select_components(extended, requested)\n        except ValueError as exc:\n            error = str(exc)\n        need(error is not None and\n             \"Select at most nine distinct components per invocation\" in error,\n             \"Ten-component selector did not reject at the selection bound\")\n        need(not attempted and json.dumps(extended, sort_keys=True) == extended_before\n             and json.dumps(manifest, sort_keys=True) == baseline,\n             \"Ten-component selector changed data or attempted a child\")\n        report[\"selection_boundaries\"].append({\"name\": name,\n            \"result\": \"EXPECTED_REJECTION\", \"error\": error,\n            \"selector_only_synthetic_tenth_row\": True,\n            \"actual_compiler_calls\": 0, \"Popen_attempts\": 0})\n        save_report(report)\n\n"
+        },
+        {
+          "label": "retained duplicate selection diagnostic",
+          "before": "(\"duplicate-selection\", \"Select at most eight distinct components\")",
+          "after": "(\"duplicate-selection\", \"Select at most nine distinct components\")"
+        },
+        {
+          "label": "fixed nine manifest IDs",
+          "before": "[\"bitmap-and\", \"crc16\", \"crc32\", \"lcm\", \"rational\",\n          \"bitrev\", \"gcd\", \"int-sqrt\"], \"Fixed eight components\")",
+          "after": "[\"bitmap-and\", \"crc16\", \"crc32\", \"lcm\", \"rational\",\n          \"bitrev\", \"gcd\", \"int-sqrt\", \"sw-hweight\"], \"Fixed nine components\")"
+        }
+      ],
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    },
+    {
+      "role": "manifest9",
+      "original": {
+        "bytes": 11162,
+        "sha256": "274e9702f16ba807112a7dbcd32cf7d07e9ed2779179eed9ea095eb6f803bc6d",
+        "git_blob": "955180da60eafad1d62cc175be9579cfdedc0144"
+      },
+      "candidate": {
+        "bytes": 13131,
+        "sha256": "e875ca489c6e3fc89e43a04b736911bd2fe25a9c0c4234771f632738a275c81a",
+        "git_blob": "74d2c168cb97006f58bcde561e14c6bcc2c59662"
+      },
+      "patches": [
+        {
+          "label": "append only sw-hweight after original eight rows",
+          "before": "    }\n  ],\n  \"scope\":",
+          "after": "    },\n    {\n      \"id\": \"sw-hweight\",\n      \"source\": {\n        \"path\": \"src/linux_sw_hweight.hepta.in\",\n        \"bytes\": 4691,\n        \"sha256\": \"051651e84a067ef546295e07ef6b11ef98ecd778b3b02fa86ce9abff9398f5df\"\n      },\n      \"exports\": [\n        {\n          \"name\": \"__sw_hweight8\",\n          \"parameters\": [\n            3\n          ],\n          \"result\": 3,\n          \"effects\": 8,\n          \"call_sites\": 0\n        },\n        {\n          \"name\": \"__sw_hweight16\",\n          \"parameters\": [\n            3\n          ],\n          \"result\": 3,\n          \"effects\": 8,\n          \"call_sites\": 0\n        },\n        {\n          \"name\": \"__sw_hweight32\",\n          \"parameters\": [\n            3\n          ],\n          \"result\": 3,\n          \"effects\": 8,\n          \"call_sites\": 0\n        },\n        {\n          \"name\": \"__sw_hweight64\",\n          \"parameters\": [\n            1\n          ],\n          \"result\": 1,\n          \"effects\": 8,\n          \"call_sites\": 0\n        }\n      ],\n      \"expected_object\": {\n        \"bytes\": 4720,\n        \"sha256\": \"5ffa9898dcb710514f5c9a6c0214411a46650ae722bf914e13b852e299bc0fe5\"\n      },\n      \"expected_text\": {\n        \"bytes\": 2545,\n        \"sha256\": \"67910e796cec3081824712a473871519b5491822ca6bfea2a0d6bb1117f5aa47\"\n      },\n      \"expected_metadata\": {\n        \"bytes\": 1312,\n        \"sha256\": \"f5eff3854a27cd6dfbd1d954d583ff8d285472527fea08a749419502a47b183d\"\n      },\n      \"evidence\": {\n        \"abi_document\": \"compatibility/linux-sw-hweight-abi.json\",\n        \"original_run\": 50141089579,\n        \"compile_report_git_blob\": \"f3c3d32497ad82ad0ed6e38500d174b87d2c2b54\",\n        \"root_result_review_git_blob\": \"bb241b2cd00c0694fe887c02fe786dfd917fd0a7\",\n        \"independent_saved_data_review_git_blob\": \"4c1507ed7f68d5956d960faf0124c24e354fd1a0\",\n        \"historical_native_status\": \"FINITE_LP64_NATIVE_ABI_PASS\",\n        \"historical_native_entries\": 1945808,\n        \"new_ordinary_consumer_status\": \"NOT_EXECUTED\"\n      }\n    }\n  ],\n  \"scope\":"
+        }
+      ],
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    },
+    {
+      "role": "preparer9",
+      "original": {
+        "bytes": 8805,
+        "sha256": "eadb03d14307e154c4c2a545a58e75624e49f15d7eae6b44443c4c43536c681f",
+        "git_blob": "5be7ddbe0e78a68d260fb5bb292e811ad61cf106"
+      },
+      "candidate": {
+        "bytes": 8803,
+        "sha256": "7bb69d63ea04a0cef510aa40df5b08aa1ab9bacfc6131da7bcd8520cb21cef18",
+        "git_blob": "711c668be9517ead2d022346c9415490e40b6da5"
+      },
+      "patches": [
+        {
+          "label": "isolated root",
+          "before": "ROOT = Path(\"/tmp/heptakernel-hia-library-build-eight-8180-01\")",
+          "after": "ROOT = Path(\"/tmp/heptakernel-hia-library-hweight-8180-01\")"
+        },
+        {
+          "label": "preparation pin schema",
+          "before": "\"heptakernel.hia-library-eight-source-preparation-pins.v1\"",
+          "after": "\"heptakernel.hia-library-hweight-source-preparation-pins.v1\""
+        },
+        {
+          "label": "source maximum",
+          "before": "{\"MAX_COMPONENTS\": 8, \"MAX_MANIFEST_COMPONENTS\": 64}",
+          "after": "{\"MAX_COMPONENTS\": 9, \"MAX_MANIFEST_COMPONENTS\": 64}"
+        }
+      ],
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    }
+  ],
+  "documentary_new_file": {
+    "path": "docs/hia-library-hweight.md",
+    "bytes": 5490,
+    "sha256": "bb4f23306982fd1751be158373e47b74154031b10e8313a1c44767454e3ebb0d",
+    "git_blob": "133f42ad7ce9a59824c9bd0ec7ad7e8ebd66386d"
+  },
+  "unchanged_inputs": {
+    "source": {
+      "bytes": 4691,
+      "sha256": "051651e84a067ef546295e07ef6b11ef98ecd778b3b02fa86ce9abff9398f5df",
+      "git_blob": "2fc055f0af984da347679e5cfc4051e595670785"
+    },
+    "make_module": {
+      "bytes": 868,
+      "sha256": "08bce92724757a4d33957533f49191ed37601a2547e5656ec7f427cff7c58580",
+      "git_blob": "e32278b6006bb5805ef80b2fb36bc47e80df30c9"
+    },
+    "compiler_git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"
+  },
+  "all_original_eight_component_row_bytes_unchanged": true,
+  "original_hweight_source_and_ABI_unchanged": true,
+  "original_builder_methods_and_resource_limits_unchanged": true,
+  "new_candidate_fixture_or_subject_executions": 0,
+  "docs_build_md_not_edited": true,
+  "prerequisite_eight_component_actual_success": null
+}

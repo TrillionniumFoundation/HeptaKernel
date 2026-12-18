@@ -1,0 +1,79 @@
+{
+  "schema": "heptakernel.hia-library-hweight-preparation-execution.v1",
+  "status": "DATA_ONLY_SOURCE_PREPARATION_PASS",
+  "root": "/tmp/heptakernel-hia-library-hweight-8180-01",
+  "method": {
+    "bytes": 8803,
+    "sha256": "7bb69d63ea04a0cef510aa40df5b08aa1ab9bacfc6131da7bcd8520cb21cef18",
+    "git_blob": "711c668be9517ead2d022346c9415490e40b6da5"
+  },
+  "config": {
+    "bytes": 10296,
+    "sha256": "2a97e37ab51e9e3caff29963f5e9116d55279e8e60e0ff97239d150c21ffdf37",
+    "git_blob": "81e9e2df81578dde5689732fe38754c20afa8b08"
+  },
+  "complete_source_materialization": {
+    "request": {
+      "cmd": "/usr/bin/python3 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport hashlib, json, stat\nroot=Path('/tmp/heptakernel-hia-library-hweight-8180-01')\nassert root.resolve(strict=True)==root and not root.is_symlink()\ndef ident(raw):\n return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()}\nconfigraw=(root/'prepared-source-inputs.json').read_bytes()\nassert ident(configraw)=={\"bytes\":10296,\"sha256\":\"2a97e37ab51e9e3caff29963f5e9116d55279e8e60e0ff97239d150c21ffdf37\",\"git_blob\":\"81e9e2df81578dde5689732fe38754c20afa8b08\"}\nconfig=json.loads(configraw)\nrows=config['files']+[{'path':'prepare_inputs.py',**{\"bytes\":8803,\"sha256\":\"7bb69d63ea04a0cef510aa40df5b08aa1ab9bacfc6131da7bcd8520cb21cef18\",\"git_blob\":\"711c668be9517ead2d022346c9415490e40b6da5\"}},{'path':'prepared-source-inputs.json',**{\"bytes\":10296,\"sha256\":\"2a97e37ab51e9e3caff29963f5e9116d55279e8e60e0ff97239d150c21ffdf37\",\"git_blob\":\"81e9e2df81578dde5689732fe38754c20afa8b08\"}}]\nassert len(rows)==28 and len({r['path'] for r in rows})==28\nexpected={str(root/r['path']) for r in rows}\nactual={str(p) for p in root.rglob('*') if not p.is_dir()}\nassert actual==expected\nfor r in rows:\n p=root/r['path']\n assert p.resolve(strict=True)==p and stat.S_ISREG(p.lstat().st_mode) and not p.is_symlink()\n assert ident(p.read_bytes())=={k:r[k] for k in ('bytes','sha256','git_blob')}\n p.chmod(0o600)\n assert stat.S_IMODE(p.lstat().st_mode)==0o600\nfor p in [root]+[p for p in root.rglob('*') if p.is_dir()]:\n assert not p.is_symlink();p.chmod(0o700)\nprint(json.dumps({'status':'SOURCE_MATERIALIZATION_READBACK_PASS','files':len(rows),'source_bytes':sum(r['bytes'] for r in rows),'candidate_body_calls':0,'compiler_calls':0,'fixture_calls':0}))\nPY",
+      "workdir": "/",
+      "shell": "bash",
+      "login": false,
+      "yield_time_ms": 1000,
+      "max_output_tokens": 2000
+    },
+    "result": {
+      "chunk_id": "9111e1",
+      "wall_time_seconds": 0.000028142,
+      "exit_code": 0,
+      "original_token_count": 39,
+      "output": "{\"status\": \"SOURCE_MATERIALIZATION_READBACK_PASS\", \"files\": 28, \"source_bytes\": 365551, \"candidate_body_calls\": 0, \"compiler_calls\": 0, \"fixture_calls\": 0}\n"
+    }
+  },
+  "preparation": {
+    "request": {
+      "cmd": "/usr/bin/python3 -I -S -B /tmp/heptakernel-hia-library-hweight-8180-01/prepare_inputs.py",
+      "workdir": "/tmp/heptakernel-hia-library-hweight-8180-01",
+      "shell": "bash",
+      "login": false,
+      "yield_time_ms": 1000,
+      "max_output_tokens": 3000
+    },
+    "result": {
+      "chunk_id": "003830",
+      "wall_time_seconds": 0.142924916,
+      "exit_code": 0,
+      "original_token_count": 253,
+      "output": "{\"AST_syntax\": \"PASS\", \"budget\": {\"admission_ceiling_bytes\": 134217728, \"existing_plus_reserved_bytes\": 95825920, \"reserve_breakdown_bytes\": {\"fourteen_in_process_fixture_files\": 16777216, \"real_build_streams_objects_inputs_reports\": 50331648, \"request_and_control_material\": 2097152, \"retention_allowance\": 16777216}, \"reserved_growth_bytes\": 85983232, \"scope\": \"Full actual file inventory plus conservative growth; not a realtime filesystem quota or hermetic runtime.\", \"tmp_free_bytes_at_preparation\": 1012854784}, \"catalog\": {\"bytes\": 27987, \"git_blob\": \"24d83cc21865bc457ec1d37e160ea7f489ebf92a\", \"path\": \"/tmp/heptakernel-hia-library-hweight-8180-01/execution-inputs.json\", \"sha256\": \"43b41acaeaa560b9f1d2eebd63323f4f59f65eee70c7b3ec035c907b902eb9fa\"}, \"counted_union\": {\"allocated_bytes\": 9842688, \"conservatively_counted_bytes\": 9842688, \"files\": 34, \"logical_bytes\": 9771536}, \"input_files\": 34, \"inventory_files\": 28, \"status\": \"PREPARATION_ONLY_NO_BUILDER_OR_COMPILER_EXECUTION\", \"subject_calls\": 0}\n"
+    }
+  },
+  "complete_catalog_readback": {
+    "request": {
+      "cmd": "/usr/bin/cat /tmp/heptakernel-hia-library-hweight-8180-01/execution-inputs.json",
+      "workdir": "/",
+      "shell": "bash",
+      "login": false,
+      "yield_time_ms": 1000,
+      "max_output_tokens": 20000
+    },
+    "chunk_id": "fe4959",
+    "exit_code": 0,
+    "full_read_id": {
+      "bytes": 27987,
+      "sha256": "43b41acaeaa560b9f1d2eebd63323f4f59f65eee70c7b3ec035c907b902eb9fa",
+      "git_blob": "24d83cc21865bc457ec1d37e160ea7f489ebf92a"
+    }
+  },
+  "execution_catalog": {
+    "bytes": 27987,
+    "sha256": "43b41acaeaa560b9f1d2eebd63323f4f59f65eee70c7b3ec035c907b902eb9fa",
+    "git_blob": "24d83cc21865bc457ec1d37e160ea7f489ebf92a"
+  },
+  "source_read_AST_and_full_file_identity_only": true,
+  "candidate_builder_calls": 0,
+  "fixture_calls": 0,
+  "compiler_calls": 0,
+  "GCC_calls": 0,
+  "native_entries": 0,
+  "guest_entries": 0,
+  "refs_moved": 0
+}
