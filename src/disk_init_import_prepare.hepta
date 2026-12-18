@@ -1,0 +1,71 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_import_prepare)
+fn native_disk_init_import_prepare(runtime:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(runtime:mutbuf)
+  runtime_length:usize = buffer.len(runtime)
+  runtime_bytes:u64 = int.cast(runtime_length) {"mode":"wrap"}
+  runtime_wanted:u64 = const() {"value":512}
+  runtime_ok:bool = compare.eq(runtime_bytes,runtime_wanted)
+  branch runtime_ok publish(runtime) invalid()
+block publish(publish_runtime:mutbuf)
+  phase_at:usize = const() {"value":16}
+  phase:u64 = const() {"value":4}
+  phase_written:u32 = call(publish_runtime,phase_at,phase) {"function":"import_prepare_write_word"}
+  count_at:usize = const() {"value":56}
+  prior_count:u64 = call(publish_runtime,count_at) {"function":"import_prepare_read_word"}
+  one:u64 = const() {"value":1}
+  next_count:u64 = int.add.wrap(prior_count,one)
+  count_written:u32 = call(publish_runtime,count_at,next_count) {"function":"import_prepare_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn import_prepare_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  import_prepare_v147:usize = const() {"value":0}
+  import_prepare_v148:u64 = const() {"value":0}
+  jump loop(work,at,import_prepare_v147,import_prepare_v148)
+block loop(import_prepare_loop_work:mutbuf,import_prepare_loop_at:usize,import_prepare_loop_index:usize,import_prepare_loop_word:u64)
+  import_prepare_v149:usize = const() {"value":8}
+  import_prepare_v150:bool = compare.lt(import_prepare_loop_index,import_prepare_v149)
+  branch import_prepare_v150 byte(import_prepare_loop_work,import_prepare_loop_at,import_prepare_loop_index,import_prepare_loop_word) done(import_prepare_loop_word)
+block byte(import_prepare_byte_work:mutbuf,import_prepare_byte_at:usize,import_prepare_byte_index:usize,import_prepare_byte_word:u64)
+  import_prepare_v151:usize = int.add.wrap(import_prepare_byte_at,import_prepare_byte_index)
+  import_prepare_v152:usize = const() {"value":8}
+  import_prepare_v153:usize = int.mul.wrap(import_prepare_byte_index,import_prepare_v152)
+  import_prepare_v154:u64 = int.cast(import_prepare_v153) {"mode":"wrap"}
+  import_prepare_v155:u8 = buffer.load(import_prepare_byte_work,import_prepare_v151)
+  import_prepare_v156:u64 = int.cast(import_prepare_v155) {"mode":"wrap"}
+  import_prepare_v157:u64 = int.shl.checked(import_prepare_v156,import_prepare_v154)
+  import_prepare_v158:u64 = bit.or(import_prepare_byte_word,import_prepare_v157)
+  import_prepare_v159:usize = const() {"value":1}
+  import_prepare_v160:usize = int.add.wrap(import_prepare_byte_index,import_prepare_v159)
+  jump loop(import_prepare_byte_work,import_prepare_byte_at,import_prepare_v160,import_prepare_v158)
+block done(import_prepare_done_word:u64)
+  ret(import_prepare_done_word)
+end
+fn import_prepare_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  import_prepare_v161:usize = const() {"value":0}
+  jump loop(work,at,import_prepare_v161,value)
+block loop(import_prepare_loop_work:mutbuf,import_prepare_loop_at:usize,import_prepare_loop_index:usize,import_prepare_loop_word:u64)
+  import_prepare_v162:usize = const() {"value":8}
+  import_prepare_v163:bool = compare.lt(import_prepare_loop_index,import_prepare_v162)
+  branch import_prepare_v163 byte(import_prepare_loop_work,import_prepare_loop_at,import_prepare_loop_index,import_prepare_loop_word) done(import_prepare_loop_word)
+block byte(import_prepare_byte_work:mutbuf,import_prepare_byte_at:usize,import_prepare_byte_index:usize,import_prepare_byte_word:u64)
+  import_prepare_v164:usize = int.add.wrap(import_prepare_byte_at,import_prepare_byte_index)
+  import_prepare_v165:usize = const() {"value":8}
+  import_prepare_v166:usize = int.mul.wrap(import_prepare_byte_index,import_prepare_v165)
+  import_prepare_v167:u64 = int.cast(import_prepare_v166) {"mode":"wrap"}
+  import_prepare_v168:u64 = int.shr.checked(import_prepare_byte_word,import_prepare_v167)
+  import_prepare_v169:u8 = int.cast(import_prepare_v168) {"mode":"wrap"}
+  _ = buffer.store(import_prepare_byte_work,import_prepare_v164,import_prepare_v169)
+  import_prepare_v170:usize = const() {"value":1}
+  import_prepare_v171:usize = int.add.wrap(import_prepare_byte_index,import_prepare_v170)
+  jump loop(import_prepare_byte_work,import_prepare_byte_at,import_prepare_v171,import_prepare_byte_word)
+block done(import_prepare_done_word:u64)
+  import_prepare_v172:u32 = const() {"value":0}
+  ret(import_prepare_v172)
+end
