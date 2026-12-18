@@ -1,0 +1,92 @@
+{
+  "schema": "heptakernel.jhash2-checked-compile-preflight-relation.v1",
+  "basis": {
+    "bytes": 9872,
+    "sha256": "a9e68a72109d1702f10f2de1b5680d843093168ff4f85ff60148e410799b715d",
+    "git_blob": "971a1eaa4877839307fe53796d84ecb2a4908f96"
+  },
+  "candidate": {
+    "bytes": 11946,
+    "sha256": "a28e041ad8bbb68a3630f30650f4b139fe4144b1717f124ff7b7cd24c22e2f58",
+    "git_blob": "fce10405aa55b8dabeb151e7a6533c63a70056c8"
+  },
+  "contexts": [
+    {
+      "old": "PAYLOAD_ID={\"bytes\":10102,\"sha256\":\"4fdfda525487ca756a665ca98ebe8578c3bdb808365a1bacb175504f2721854d\",\"git_blob\":\"3fa39877aadfb30cc5ec2d3759c01063a18cd4c4\"}\n",
+      "new": "PAYLOAD_ID={\"bytes\":12533,\"sha256\":\"0f063e3a2581ce6ff22c635741f5bde90c5f29f92921f744356a7859a3b3405a\",\"git_blob\":\"c5eb26524035b42e80c3702ca35acabd579fbe62\"}\n"
+    },
+    {
+      "old": " need(not (ROOT/\"bit-scan-compile-preflight.json\").exists() and not (ROOT/\"bit-scan-compile-preflight.json\").is_symlink(),\"fresh preflight receipt absent\")\n",
+      "new": " need(not (ROOT/\"jhash2-checked-compile-preflight.json\").exists() and not (ROOT/\"jhash2-checked-compile-preflight.json\").is_symlink(),\"fresh preflight receipt absent\")\n"
+    },
+    {
+      "old": " need(len(expected)==len(p[\"files\"])==26,\"16 source roles, new materialization receipt, five unchanged helper/reference inputs and four fixed admission files\")\n",
+      "new": " need(len(expected)==len(p[\"files\"])==32,\"20 frozen source roles, materializer and receipt, six fixed helper/reference inputs and four admission files\")\n"
+    },
+    {
+      "old": " need(fixed_row(task_before[\"source/src/linux_bit_scan.hepta.in\"])==fixed_row(p[\"source\"]),\"exact HIA source\")\n",
+      "new": " need(fixed_row(task_before[\"source/src/linux_jhash2_checked.hepta.in\"])==fixed_row(p[\"source\"]),\"exact HIA source\")\n"
+    },
+    {
+      "old": " qualification_root=Path(p[\"qualification_root\"])\n original=inventory(qualification_root);need(len(original)==49,\"complete 49 restored original files\")\n",
+      "new": " qualification_root=Path(p[\"qualification_root\"])\n recovery_parent=Path(p[\"qualification_recovery_root\"])\n need(qualification_root.parent==recovery_parent and qualification_root.name==\"original49\",\"fixed recovered49 location\")\n need(ROOT!=recovery_parent and ROOT not in recovery_parent.parents and recovery_parent not in ROOT.parents,\"disjoint task and complete recovery parent\")\n recovery_inventory=inventory(recovery_parent)\n original=inventory(qualification_root);need(len(original)==49,\"complete 49 restored original files\")\n for name,row in original.items():\n  need(recovery_inventory[\"original49/\"+name]==row,\"all49 are physically included in the complete charged recovery parent\")\n recovery_raw,recovery_row=read(recovery_parent/\"recovery-report.json\")\n need(identity(recovery_raw)==fixed_row(p[\"qualification_recovery_receipt\"]),\"whole fixed recovered-copy receipt\")\n need(read(ROOT/\"inputs/original49-recovery.json\")[0]==recovery_raw,\"preserved receipt copy is exact\")\n recovery=json.loads(recovery_raw)\n need(recovery[\"schema\"]==\"heptakernel.qualification-recovered-new-scene.v1\" and recovery[\"status\"]==\"PASS\",\"actual data recovery status\")\n need(recovery[\"new_root\"]==str(qualification_root) and recovery[\"old_scene\"][\"root\"]==p[\"historical_qualification_root\"],\"new scene and retained historical root\")\n need(recovery[\"reference\"]==fixed_row(p[\"original49_reference\"]),\"recovery binds the whole historical49 reference\")\n for key in (\"compiler_calls\",\"GCC_calls\",\"native_calls\",\"guest_calls\",\"historical_files_executed\"):\n  need(type(recovery[key]) is int and recovery[key]==0,\"no subject qualification invented by recovery\")\n"
+    },
+    {
+      "old": " need(qualification_reference[\"root\"]==str(qualification_root) and qualification_reference[\"count\"]==len(fixed49)==len(qualification_reference[\"files\"])==49,\"exact original49 reference root/count\")\n",
+      "new": " need(qualification_reference[\"root\"]==p[\"historical_qualification_root\"] and qualification_reference[\"count\"]==len(fixed49)==len(qualification_reference[\"files\"])==49,\"exact historical original49 reference root/count\")\n restored49={row[\"path\"]:row for row in recovery[\"selected49\"]}\n need(len(recovery[\"selected49\"])==len(restored49)==49 and restored49==fixed49,\"complete new-copy map equals historical49 identities and modes\")\n"
+    },
+    {
+      "old": " physical=sum(row[\"bytes\"] for row in task_before.values())+sum(row[\"bytes\"] for row in original.values())+python_row[\"bytes\"]\n",
+      "new": " physical=sum(row[\"bytes\"] for row in task_before.values())+sum(row[\"bytes\"] for row in recovery_inventory.values())+python_row[\"bytes\"]\n"
+    },
+    {
+      "old": " need(inventory(ROOT)==task_before and inventory(qualification_root)==original and read(python)[0]==python_raw,\"all admitted inputs unchanged\")\n",
+      "new": " need(inventory(ROOT)==task_before and inventory(qualification_root)==original and inventory(recovery_parent)==recovery_inventory and read(python)[0]==python_raw,\"all admitted inputs and complete charged recovery parent unchanged\")\n"
+    },
+    {
+      "old": " result={\"schema\":\"heptakernel.bit-scan-double-compile-local-preflight.v1\",\"status\":\"READONLY_PREFLIGHT_PASS_SUBJECT_NOT_STARTED\",\n",
+      "new": " result={\"schema\":\"heptakernel.jhash2-checked-double-compile-local-preflight.v1\",\"status\":\"READONLY_PREFLIGHT_PASS_SUBJECT_NOT_STARTED\",\n"
+    },
+    {
+      "old": "  \"original_qualification_report\":report_row,\"original_43_checks\":checks,\"qualification_inventory\":original,\"task_inventory_before_receipt\":task_before,\n",
+      "new": "  \"original_qualification_report\":report_row,\"original_43_checks\":checks,\"qualification_inventory\":original,\"task_inventory_before_receipt\":task_before,\n  \"recovery_parent_inventory\":recovery_inventory,\"recovery_receipt\":recovery_row,\"qualification_scene\":\"Exact new data copies, not continuity of the missing historical scene.\",\n"
+    },
+    {
+      "old": "  \"fresh_compile_output_absent\":True,\"existing_source_files_preserved\":16,\"original_qualification_files\":49,\n  \"charged_roots\":{\"task\":str(ROOT),\"qualification\":str(qualification_root)},\"external_charged_files\":[str(python)],\n",
+      "new": "  \"fresh_compile_output_absent\":True,\"existing_source_files_preserved\":20,\"original_qualification_files\":49,\n  \"charged_roots\":{\"task\":str(ROOT),\"complete_qualification_recovery_parent\":str(recovery_parent)},\"external_charged_files\":[str(python)],\n"
+    },
+    {
+      "old": "   \"physical_files_before_receipt\":len(task_before)+len(original)+1,\"compile_output_reserve_bytes\":OUTPUT_RESERVE,\"receipt_reserve_bytes\":RECEIPT_RESERVE,\n",
+      "new": "   \"physical_files_before_receipt\":len(task_before)+len(recovery_inventory)+1,\"compile_output_reserve_bytes\":OUTPUT_RESERVE,\"receipt_reserve_bytes\":RECEIPT_RESERVE,\n"
+    },
+    {
+      "old": " receipt=ROOT/\"bit-scan-compile-preflight.json\"\n",
+      "new": " receipt=ROOT/\"jhash2-checked-compile-preflight.json\"\n"
+    },
+    {
+      "old": " need(set(final)==set(task_before)|{\"bit-scan-compile-preflight.json\"},\"complete final tree\")\n need(sum(x[\"bytes\"] for x in final.values())+sum(x[\"bytes\"] for x in original.values())+python_row[\"bytes\"]==physical+len(raw),\"full final physical arithmetic\")\n",
+      "new": " need(set(final)==set(task_before)|{\"jhash2-checked-compile-preflight.json\"},\"complete final tree\")\n need(sum(x[\"bytes\"] for x in final.values())+sum(x[\"bytes\"] for x in recovery_inventory.values())+python_row[\"bytes\"]==physical+len(raw),\"full final physical arithmetic\")\n"
+    },
+    {
+      "old": " print(json.dumps({\"status\":result[\"status\"],\"report\":read(receipt)[1],\"physical_files\":len(final)+len(original)+1,\n",
+      "new": " print(json.dumps({\"status\":result[\"status\"],\"report\":read(receipt)[1],\"physical_files\":len(final)+len(recovery_inventory)+1,\n"
+    }
+  ],
+  "complete_forward_reverse": true,
+  "unchanged_helpers": [
+    "need",
+    "identity",
+    "fixed_row",
+    "read",
+    "inventory"
+  ],
+  "all_original43_qualification_predicates_unchanged": true,
+  "all_limits_unchanged": {
+    "total_bytes": 134217728,
+    "member_bytes": 67108864,
+    "output_reserve": 10485760,
+    "receipt_reserve": 1048576
+  },
+  "new_binding": "Whole pinned new-scene recovery receipt plus all49 historical bytes/modes; complete recovery parent charged once including transports.",
+  "subject_calls": 0
+}
