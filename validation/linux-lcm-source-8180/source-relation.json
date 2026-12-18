@@ -1,0 +1,55 @@
+{
+  "schema": "heptakernel.linux-lcm-source-relation.v1",
+  "status": "COMPLETE_LITERAL_FORWARD_AND_INVERSE_CHECKED_NO_CANDIDATE_EXECUTION",
+  "original": {
+    "path": "src/linux_gcd.hepta.in",
+    "bytes": 3669,
+    "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
+    "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
+  },
+  "candidate": {
+    "path": "src/linux_lcm.hepta.in",
+    "bytes": 5039,
+    "sha256": "3f45fa31bf11c277c1c39d67d811ab6b35689524c227b0299c4b2fcb87cfb8d2",
+    "git_blob": "d610dd8ee249b2b5f518012256dddf6c44e82e13"
+  },
+  "contexts": [
+    {
+      "old": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(gcd)\n",
+      "new": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(lcm,lcm_not_zero)\nfn lcm(left:u64,right:u64) -> (u64) effects(trap) entry(start)\nblock start(left:u64,right:u64)\n  left_zero:u64 = const() {\"value\":0}\n  left_is_zero:bool = compare.eq(left,left_zero)\n  branch left_is_zero result(left_zero) check_right(left,right)\nblock check_right(nonzero_left:u64,trial_right:u64)\n  right_zero:u64 = const() {\"value\":0}\n  right_is_zero:bool = compare.eq(trial_right,right_zero)\n  branch right_is_zero result(right_zero) multiply(nonzero_left,trial_right)\nblock multiply(product_left:u64,product_right:u64)\n  divisor:u64 = call(product_left,product_right) {\"function\":\"linux_lcm_gcd\"}\n  quotient:u64 = int.div.checked(product_left,divisor)\n  product:u64 = int.mul.wrap(quotient,product_right)\n  ret(product)\nblock result(result_word:u64)\n  ret(result_word)\nend\nfn lcm_not_zero(left:u64,right:u64) -> (u64) effects(trap) entry(start)\nblock start(left:u64,right:u64)\n  multiple:u64 = call(left,right) {\"function\":\"lcm\"}\n  zero:u64 = const() {\"value\":0}\n  has_multiple:bool = compare.ne(multiple,zero)\n  branch has_multiple result(multiple) fallback(left,right)\nblock fallback(fallback_left:u64,fallback_right:u64)\n  fallback_zero:u64 = const() {\"value\":0}\n  has_right:bool = compare.ne(fallback_right,fallback_zero)\n  branch has_right result(fallback_right) result(fallback_left)\nblock result(result_word:u64)\n  ret(result_word)\nend\n"
+    },
+    {
+      "old": "fn gcd(left:u64,right:u64) -> (u64) effects(trap) entry(start)",
+      "new": "fn linux_lcm_gcd(left:u64,right:u64) -> (u64) effects(trap) entry(start)"
+    }
+  ],
+  "private_helper_body_identity_preserved": true,
+  "private_helper_change": "fn gcd becomes fn linux_lcm_gcd; no other byte in the complete helper changes.",
+  "public_function_body_map": [
+    {
+      "name": "lcm",
+      "original_C": "unsigned long lcm(unsigned long a, unsigned long b)",
+      "blocks": [
+        "start",
+        "check_right",
+        "multiply",
+        "result"
+      ],
+      "argument_guard": "Two short-circuit zero branches before the gcd call and checked division.",
+      "numeric_operations": "call exact copied gcd, unsigned checked division, unsigned wrap multiply in original order."
+    },
+    {
+      "name": "lcm_not_zero",
+      "original_C": "unsigned long lcm_not_zero(unsigned long a, unsigned long b)",
+      "blocks": [
+        "start",
+        "fallback",
+        "result"
+      ],
+      "numeric_operations": "Call lcm; return its nonzero result, otherwise select right when nonzero, else left."
+    }
+  ],
+  "source_proof": "docs/linux-lcm-proof.md",
+  "actual_compiler_calls": 0,
+  "actual_native_runs": 0
+}

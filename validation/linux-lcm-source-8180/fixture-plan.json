@@ -1,0 +1,117 @@
+{
+  "schema": "heptakernel.linux-lcm-finite-fixture-plan.v1",
+  "status": "SOURCE_ONLY_NOT_COMPILED_OR_EXECUTED",
+  "source": {
+    "path": "src/linux_lcm.hepta.in",
+    "bytes": 5039,
+    "sha256": "3f45fa31bf11c277c1c39d67d811ab6b35689524c227b0299c4b2fcb87cfb8d2",
+    "git_blob": "d610dd8ee249b2b5f518012256dddf6c44e82e13"
+  },
+  "fixture": {
+    "path": "tests/linux_lcm_native.c",
+    "bytes": 12298,
+    "sha256": "59755e677e764014b560cc83d7eb848c999044976862d820a0a95f2a5497efc3",
+    "git_blob": "d052bb37389d3cb6836e4fdc23a91804f89932a1"
+  },
+  "reference": {
+    "path": "tests/linux_lcm_reference.h",
+    "bytes": 1751,
+    "sha256": "f13809f047359e2a2f634c40a7ce6fd250cdfe03567168aaa500f2af2abfebd4",
+    "git_blob": "3d91b035b0f1b05493bd301b23163395b716d480"
+  },
+  "C_dialect": "GNU C11 on x86-64 LP64; unsigned __int128 and the retained GNU omitted-middle conditional are intentional.",
+  "exports": [
+    "lcm",
+    "lcm_not_zero"
+  ],
+  "prototype": "unsigned long (unsigned long,unsigned long)",
+  "per_pair_export_calls": 2,
+  "groups": [
+    {
+      "name": "complete small square",
+      "pairs": 65536,
+      "definition": "Every ordered a,b in0..255 inclusive."
+    },
+    {
+      "name": "whole-word boundaries",
+      "pairs": 36100,
+      "definition": "190 sorted distinct words:0,MAX, and2^k-1,2^k,2^k+1 for k0..63; full ordered square."
+    },
+    {
+      "name": "common power of two",
+      "pairs": 15445,
+      "definition": "For shift0..63, all ordered odd a,b in1..31 with both <=MAX>>shift; pass a<<shift,b<<shift.",
+      "closed_count": "60*16^2+8^2+4^2+2^2+1^2"
+    },
+    {
+      "name": "descending consecutive high words",
+      "pairs": 1024,
+      "definition": "a=MAX-delta,b=MAX-delta-1,delta0..1023."
+    },
+    {
+      "name": "fixed mixed words",
+      "pairs": 4096,
+      "definition": "Two consecutive words per case from the defined unsigned64 XOR/shift recurrence13,7,17,seed0x9e3779b97f4a7c15."
+    }
+  ],
+  "planned_totals": {
+    "input_pairs": 122201,
+    "export_attempts": 244402,
+    "successful_returns": 244402,
+    "linux_reference_checks": 244402,
+    "independent_arithmetic_checks": 244402,
+    "small_minimum_multiple_checks": 65536,
+    "small_oracle_additions": 3993154,
+    "zero_operand_pairs": 890,
+    "both_zero_pairs": 2,
+    "mathematical_lcm_above_u64": 21608,
+    "gcd_one_pairs": 69597,
+    "max_euclidean_steps": 54
+  },
+  "oracles": [
+    {
+      "kind": "original Linux",
+      "definition": "Complete original lcm/lcm_not_zero and original gcd public body with the original fallback selection. Only reference names/storage and unsigned-long swap shim differ."
+    },
+    {
+      "kind": "independent exact arithmetic",
+      "definition": "Remainder-based Euclidean gcd; exact unsigned128 a*b first, then division by gcd; cast final exact LCM to unsigned64. Independent zero-extension oracle for lcm_not_zero."
+    },
+    {
+      "kind": "small mathematical minimum",
+      "definition": "Enumerate positive multiples of max(a,b) until divisible by min(a,b); handle zero separately. No GCD or normalization formula. Exhaustive small square results are at most65025."
+    }
+  ],
+  "failure_behavior": "Explicit invariant/equality checks call exit(1) with a diagnostic. They are not disabled by NDEBUG. No retry, fork, fallback candidate, or alternative expected-value path is provided.",
+  "future_expected_stdout": {
+    "path": "validation/linux-lcm-source-8180/expected-native-stdout.txt",
+    "bytes": 336,
+    "sha256": "ab76c7485750b4b646fa5ba272cc4279cb46e3d7c90988e260e129319cf20036",
+    "git_blob": "1e1f45c985014401fb88cbec36b669820c96bd8c",
+    "prediction_only": true
+  },
+  "controller_math": {
+    "method": {
+      "bytes": 5788,
+      "sha256": "6a74c0ebabee339c17bd27675e4a9d449b95a04a71776f56671114aaac85029a",
+      "git_blob": "fd74336afb90c0a27bdf5f405b4210814ebb5dcf"
+    },
+    "report": {
+      "bytes": 9157,
+      "sha256": "a5580f54b003d55fdf5df90b8eaa8fe069542a587084e6d82eecd56af7aabe06",
+      "git_blob": "17625f038fb76e9dc33dab83cf319915a18cb826"
+    },
+    "executed": true,
+    "scope": "Only independently authored controller BigInt arithmetic; it does not call or interpret HIA or C."
+  },
+  "execution_method_status": "No compiler/native process method is included or dispatched by this package. A later concrete original-tool and native observation must bind these exact sources, preserve original streams and terminal custody, and review its limits.",
+  "actual": {
+    "HIA_compiler_calls": 0,
+    "GCC_calls": 0,
+    "native_calls": 0,
+    "original_C_calls": 0,
+    "HIA_export_calls": 0,
+    "guest_entries": 0,
+    "results": null
+  }
+}

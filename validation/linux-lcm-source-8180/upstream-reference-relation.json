@@ -1,0 +1,95 @@
+{
+  "schema": "heptakernel.linux-lcm-upstream-reference-relation.v1",
+  "status": "EXACT_COMPLETE_FUNCTION_BODY_RELATIONS",
+  "upstream_repository": "gregkh/linux",
+  "upstream_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "header": {
+    "path": "tests/linux_lcm_reference.h",
+    "bytes": 1751,
+    "sha256": "f13809f047359e2a2f634c40a7ce6fd250cdfe03567168aaa500f2af2abfebd4",
+    "git_blob": "3d91b035b0f1b05493bd301b23163395b716d480"
+  },
+  "functions": [
+    {
+      "name": "gcd",
+      "upstream_blob": "62efca6787aef244b769b82a28b36aa304db2104",
+      "original": "unsigned long gcd(unsigned long a, unsigned long b)\n{\n\tunsigned long r = a | b;\n\n\tif (!a || !b)\n\t\treturn r;\n\n#if !defined(CONFIG_CPU_NO_EFFICIENT_FFS)\n\tif (static_branch_likely(&efficient_ffs_key))\n\t\treturn binary_gcd(a, b);\n#endif\n\n\t/* Isolate lsbit of r */\n\tr &= -r;\n\n\twhile (!(b & r))\n\t\tb >>= 1;\n\tif (b == r)\n\t\treturn r;\n\n\tfor (;;) {\n\t\twhile (!(a & r))\n\t\t\ta >>= 1;\n\t\tif (a == r)\n\t\t\treturn r;\n\t\tif (a == b)\n\t\t\treturn a;\n\n\t\tif (a < b)\n\t\t\tswap(a, b);\n\t\ta -= b;\n\t\ta >>= 1;\n\t\tif (a & r)\n\t\t\ta += b;\n\t\ta >>= 1;\n\t}\n}\n",
+      "reference": "static unsigned long linux_reference_gcd(unsigned long a, unsigned long b)\n{\n\tunsigned long r = a | b;\n\n\tif (!a || !b)\n\t\treturn r;\n\n#if !defined(CONFIG_CPU_NO_EFFICIENT_FFS)\n\tif (static_branch_likely(&efficient_ffs_key))\n\t\treturn binary_gcd(a, b);\n#endif\n\n\t/* Isolate lsbit of r */\n\tr &= -r;\n\n\twhile (!(b & r))\n\t\tb >>= 1;\n\tif (b == r)\n\t\treturn r;\n\n\tfor (;;) {\n\t\twhile (!(a & r))\n\t\t\ta >>= 1;\n\t\tif (a == r)\n\t\t\treturn r;\n\t\tif (a == b)\n\t\t\treturn a;\n\n\t\tif (a < b)\n\t\t\tswap(a, b);\n\t\ta -= b;\n\t\ta >>= 1;\n\t\tif (a & r)\n\t\t\ta += b;\n\t\ta >>= 1;\n\t}\n}\n",
+      "changes": [
+        [
+          "unsigned long gcd(",
+          "static unsigned long linux_reference_gcd("
+        ]
+      ]
+    },
+    {
+      "name": "lcm",
+      "upstream_blob": "6e0b2e7367007db3a7a1edaa148f2b08bedcc1c6",
+      "original": "unsigned long lcm(unsigned long a, unsigned long b)\n{\n\tif (a && b)\n\t\treturn (a / gcd(a, b)) * b;\n\telse\n\t\treturn 0;\n}\n",
+      "reference": "static unsigned long linux_reference_lcm(unsigned long a, unsigned long b)\n{\n\tif (a && b)\n\t\treturn (a / linux_reference_gcd(a, b)) * b;\n\telse\n\t\treturn 0;\n}\n",
+      "changes": [
+        [
+          "unsigned long lcm(",
+          "static unsigned long linux_reference_lcm("
+        ],
+        [
+          "gcd(a, b)",
+          "linux_reference_gcd(a, b)"
+        ]
+      ]
+    },
+    {
+      "name": "lcm_not_zero",
+      "upstream_blob": "6e0b2e7367007db3a7a1edaa148f2b08bedcc1c6",
+      "original": "unsigned long lcm_not_zero(unsigned long a, unsigned long b)\n{\n\tunsigned long l = lcm(a, b);\n\n\tif (l)\n\t\treturn l;\n\n\treturn (b ? : a);\n}\n",
+      "reference": "static unsigned long linux_reference_lcm_not_zero(unsigned long a, unsigned long b)\n{\n\tunsigned long l = linux_reference_lcm(a, b);\n\n\tif (l)\n\t\treturn l;\n\n\treturn (b ? : a);\n}\n",
+      "changes": [
+        [
+          "unsigned long lcm_not_zero(",
+          "static unsigned long linux_reference_lcm_not_zero("
+        ],
+        [
+          "lcm(a, b)",
+          "linux_reference_lcm(a, b)"
+        ]
+      ]
+    }
+  ],
+  "original_whole_files": [
+    {
+      "path": "lib/math/lcm.c",
+      "bytes": 482,
+      "sha256": "28e70a2845b53d2c693da9154b23cf7db3fde34de4d6fb743e45c1746aed178c",
+      "git_blob": "6e0b2e7367007db3a7a1edaa148f2b08bedcc1c6"
+    },
+    {
+      "path": "include/linux/lcm.h",
+      "bytes": 275,
+      "sha256": "28fdc924017ba93184cac351ee25440ea56768d01c8c1982a57b233dbd3e24e2",
+      "git_blob": "0db3efd56efbbe478dff8d81b18ce655fb3a250a"
+    },
+    {
+      "path": "lib/math/gcd.c",
+      "bytes": 1572,
+      "sha256": "5e2ccd0128e6bf31d76c9c7c3bcba61392aa22688a22badf8b5cd2d8dcea8f79",
+      "git_blob": "62efca6787aef244b769b82a28b36aa304db2104"
+    },
+    {
+      "path": "include/linux/gcd.h",
+      "bytes": 268,
+      "sha256": "ad6c13ab7fe1a1b7775903806108eec835ae6a49838b58574645058e7e026e93",
+      "git_blob": "616e81a7f7e31d94dd809419b718b0eea1902cb7"
+    }
+  ],
+  "selection": {
+    "CONFIG_CPU_NO_EFFICIENT_FFS": 1,
+    "original_conditional_dispatch_body_retained": true,
+    "swap_shim": "unsigned-long temporary; same unsigned lvalue swap",
+    "changes": "Only static storage and reference function/call names. Original whitespace, comments, operators, guards, and preprocessor conditional are retained inside each complete function."
+  },
+  "execution": {
+    "original_C": 0,
+    "compiler": 0,
+    "native": 0
+  }
+}

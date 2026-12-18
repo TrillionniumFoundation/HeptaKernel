@@ -1,0 +1,65 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(gcd)
+fn gcd(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  combined:u64 = bit.or(left,right)
+  entry_zero:u64 = const() {"value":0}
+  left_is_zero:bool = compare.eq(left,entry_zero)
+  branch left_is_zero result(combined) check_right(left,right,combined)
+block check_right(right_left:u64,right_word:u64,right_combined:u64)
+  right_zero:u64 = const() {"value":0}
+  right_is_zero:bool = compare.eq(right_word,right_zero)
+  branch right_is_zero result(right_combined) isolate(right_left,right_word,right_combined)
+block isolate(isolate_left:u64,isolate_right:u64,isolate_combined:u64)
+  isolate_zero:u64 = const() {"value":0}
+  negated_combined:u64 = int.sub.wrap(isolate_zero,isolate_combined)
+  common_bit:u64 = bit.and(isolate_combined,negated_combined)
+  jump normalize_b(isolate_left,isolate_right,common_bit)
+block normalize_b(b_left:u64,b_word:u64,b_factor:u64)
+  b_low_bit:u64 = bit.and(b_word,b_factor)
+  b_zero:u64 = const() {"value":0}
+  b_needs_shift:bool = compare.eq(b_low_bit,b_zero)
+  branch b_needs_shift shift_b(b_left,b_word,b_factor) b_ready(b_left,b_word,b_factor)
+block shift_b(shift_b_left:u64,shift_b_word:u64,shift_b_factor:u64)
+  shift_b_count:u64 = const() {"value":1}
+  half_b:u64 = int.shr.checked(shift_b_word,shift_b_count)
+  jump normalize_b(shift_b_left,half_b,shift_b_factor)
+block b_ready(ready_b_left:u64,ready_b_word:u64,ready_b_factor:u64)
+  b_is_factor:bool = compare.eq(ready_b_word,ready_b_factor)
+  branch b_is_factor result(ready_b_factor) normalize_a(ready_b_left,ready_b_word,ready_b_factor)
+block normalize_a(a_word:u64,a_right:u64,a_factor:u64)
+  a_low_bit:u64 = bit.and(a_word,a_factor)
+  a_zero:u64 = const() {"value":0}
+  a_needs_shift:bool = compare.eq(a_low_bit,a_zero)
+  branch a_needs_shift shift_a(a_word,a_right,a_factor) a_ready(a_word,a_right,a_factor)
+block shift_a(shift_a_word:u64,shift_a_right:u64,shift_a_factor:u64)
+  shift_a_count:u64 = const() {"value":1}
+  half_a:u64 = int.shr.checked(shift_a_word,shift_a_count)
+  jump normalize_a(half_a,shift_a_right,shift_a_factor)
+block a_ready(ready_a_word:u64,ready_a_right:u64,ready_a_factor:u64)
+  a_is_factor:bool = compare.eq(ready_a_word,ready_a_factor)
+  branch a_is_factor result(ready_a_factor) equal_test(ready_a_word,ready_a_right,ready_a_factor)
+block equal_test(equal_left:u64,equal_right:u64,equal_factor:u64)
+  words_equal:bool = compare.eq(equal_left,equal_right)
+  branch words_equal result(equal_left) order(equal_left,equal_right,equal_factor)
+block order(order_left:u64,order_right:u64,order_factor:u64)
+  swap_needed:bool = compare.lt(order_left,order_right)
+  branch swap_needed difference(order_right,order_left,order_factor) difference(order_left,order_right,order_factor)
+block difference(high:u64,low:u64,factor:u64)
+  delta:u64 = int.sub.wrap(high,low)
+  difference_count:u64 = const() {"value":1}
+  half_delta:u64 = int.shr.checked(delta,difference_count)
+  half_low_bit:u64 = bit.and(half_delta,factor)
+  difference_zero:u64 = const() {"value":0}
+  half_is_even:bool = compare.eq(half_low_bit,difference_zero)
+  branch half_is_even shift_tail(half_delta,low,factor) adjust(half_delta,low,factor)
+block adjust(adjust_word:u64,adjust_low:u64,adjust_factor:u64)
+  adjusted_word:u64 = int.add.wrap(adjust_word,adjust_low)
+  jump shift_tail(adjusted_word,adjust_low,adjust_factor)
+block shift_tail(tail_word:u64,tail_low:u64,tail_factor:u64)
+  tail_count:u64 = const() {"value":1}
+  next_a:u64 = int.shr.checked(tail_word,tail_count)
+  jump normalize_a(next_a,tail_low,tail_factor)
+block result(result_word:u64)
+  ret(result_word)
+end
