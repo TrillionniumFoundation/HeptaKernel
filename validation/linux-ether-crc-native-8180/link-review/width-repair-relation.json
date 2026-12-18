@@ -1,0 +1,29 @@
+{
+  "schema": "heptakernel.ether-crc-linked-review-width-repair.v1",
+  "base": {
+    "bytes": 13891,
+    "sha256": "ba3ec55b2871048ebda12a2ffca87d1196af5518ad62c8b8c26c0bb26ef9da5c",
+    "git_blob": "9e86826455b1e78f1dba70879d4f440a6236f768"
+  },
+  "candidate": {
+    "bytes": 14836,
+    "sha256": "cc672d7ab48f422c8d56650d500bef362b4fafdedba7d14133a0e164ba0b17ee",
+    "git_blob": "83fbbde59fbaa2e08238170b15bfa6595a2179ad"
+  },
+  "reason": "Peer review found that original native relocation checks covered the starting target only. The corrected method verifies the entire write extent; original object-only review is unchanged.",
+  "contexts": [
+    {
+      "before": "  let dynamicRelocationsChecked=0;\n  for(const section of n.sections)if((section.type===4||section.type===9)&&section.bytes) {\n    const stride=section.type===4?24:16;\n    need(section.stride===stride&&section.bytes%stride===0,\"linked relocation shape\");\n    for(let offset=0;offset<section.bytes;offset+=stride) {\n      const target=n.u64(section.offset+offset);\n      need(placements.every(p=>target<p.address||target>=p.end),\"no runtime relocation targets HIA text\");\n      ++dynamicRelocationsChecked;\n    }\n  }",
+      "after": "  const dynamicWriteExtents=[];\n  for(const section of n.sections)if((section.type===4||section.type===9)&&section.bytes) {\n    const stride=section.type===4?24:16;\n    need(section.stride===stride&&section.bytes%stride===0,\"linked relocation shape\");\n    for(let offset=0;offset<section.bytes;offset+=stride) {\n      const p=section.offset+offset,target=n.u64(p),info=n.u64(p+8),\n        type=info%4294967296,symbolIndex=Math.floor(info/4294967296);\n      let width;\n      if(type===0)width=0;\n      else if([1,6,7,8,37].includes(type))width=8;\n      else if([2,4,10,11].includes(type))width=4;\n      else if(type===5) {\n        const table=n.sections[section.link];\n        need(table&&(table.type===2||table.type===11)&&table.stride===24&&\n          table.bytes%24===0&&symbolIndex>0&&symbolIndex<table.bytes/24,\"COPY symbol table\");\n        width=n.u64(table.offset+symbolIndex*24+16);\n        need(width>0,\"COPY nonempty symbol size\");\n      } else throw Error(\"unsupported native relocation write width: \"+type);\n      const end=target+width;\n      need(Number.isSafeInteger(end)&&end>=target,\"native relocation write extent\");\n      need(placements.every(span=>width===0||end<=span.address||target>=span.end),\n        \"entire runtime relocation write disjoint from HIA text\");\n      dynamicWriteExtents.push({section:section.name,type,symbol_index:symbolIndex,target,width,end});\n    }\n  }"
+    },
+    {
+      "before": "all_HIA_load_segments_read_execute_nonwrite:true,native_relocation_targets_checked:dynamicRelocationsChecked",
+      "after": "all_HIA_load_segments_read_execute_nonwrite:true,native_relocation_write_extents_checked:dynamicWriteExtents.length,\n    native_relocation_write_extents:dynamicWriteExtents"
+    }
+  ],
+  "whole_forward_exact": true,
+  "whole_inverse_exact": true,
+  "unknown_native_relocation_types_rejected": true,
+  "copy_width_from_actual_symbol_size": true,
+  "subject_calls_before_repair": 0
+}

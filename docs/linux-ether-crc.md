@@ -1,5 +1,7 @@
 # Linux Ethernet CRC helpers in HIA
 
+Status: both original compiler runs and complete object/typed-relocation data checks passed. The three-object native fixture remains pending.
+
 The checked exports reproduce the two macros in Linux `7595a62d45ee1a2297eafa5f2ef5d0a45142d84d`, `include/linux/crc32.h`.
 
 | Export, each accepting readbuf and returning u32 | Result |
@@ -36,8 +38,10 @@ These counts remain predictions until the original compiled composition runs.
 
 ## Qualification conditions
 
-Compilation must produce two exports, two imports, four complete typed metadata records (1,312 bytes), and three external CALL relocations. Native linking must use the exact original CRC32 and bit-reversal objects. Verification must cover every unchanged text byte, all relocation equations, import/provider signatures and the complete concatenated metadata. Native output must match both independent oracles across the entire fixture.
+The two actual original compiler runs exited zero with empty stderr and identical 2,696-byte objects. Complete canonical checks found two exports, two imports, four typed metadata records (1,312 bytes), 420 text bytes and three R_X86_64_PLT32 CALL relocations. Their displacement offsets are 100, 126 and 262, each with addend -4 and an E8 opcode before the four-byte zero placeholder. Both export wrappers occupy 61 bytes at offsets 298 and 359. Native linking must use the exact original CRC32 and bit-reversal objects. Verification must cover every unchanged text byte, all relocation equations, import/provider signatures and the complete concatenated metadata. Native output must match both independent oracles across the entire fixture.
 
-The source package does not establish native or kernel runtime acceptance. Driver register programming, NIC filtering, Ethernet frame formatting, architecture coverage and complete Linux networking remain separate work.
+The 56-member original archive preserves 1,124,835 bytes of actual task inputs, compiler copy, complete streams, report, exact terminal, canonical observations and provider object copies. All 31 preflight task inputs and three tool files were reread unchanged. Pure object review independently reconstructs all 3,296 metadata bytes across the three objects; bit-reversal provider native qualification and this composition's separate native campaign remain pending.
+
+The compilation package does not establish native or kernel runtime acceptance. Driver register programming, NIC filtering, Ethernet frame formatting, architecture coverage and complete Linux networking remain separate work.
 
 [ABI contract](../compatibility/linux-ether-crc-abi.json) · [Composition proof](linux-ether-crc-proof.md) · [Source relationship](../validation/linux-ether-crc-source-8180/source-relation.json)
