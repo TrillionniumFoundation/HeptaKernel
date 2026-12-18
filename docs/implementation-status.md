@@ -2,7 +2,7 @@
 
 ## Current HIA component checkpoint
 
-This checkpoint indexes twenty-three qualified component scopes. Each result is tied to its
+This checkpoint indexes twenty-four qualified component scopes. Each result is tied to its
 original source, compiled object and retained native evidence. The project still
 has **17 whole-system gates** (12 in progress, five not implemented), **422 x86
 syscall-table rows** (39 in progress, 383 not implemented) and **347 source-family
@@ -34,6 +34,7 @@ obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 | Linux swab32 / swab64 | 3,556 returns in the retained original run | [Unsigned byte reversal](../docs/linux-swab.md) |
 | Linux unsigned integer power | 2,531 returns in the retained original run | [Wrapping u64 power](../docs/linux-int-pow.md) |
 | Checked Linux word-array jhash2 | 37,632 backed returns + 48 separate raw FFI probes | [Checked extent and full u64 return](../docs/linux-jhash2-checked.md) |
+| Linux fixed-word jhash 1/2/3 | 56,832 complete returns | [Unsigned words, wrapping seed and full machine return](linux-jhash-words.md) |
 
 Bit reversal passed three scalar exports with all **2,625 text bytes and 992
 metadata bytes** checked against the original object. Ethernet CRC reused the
@@ -98,7 +99,10 @@ The totals are **50,016 object bytes, 32,945 text bytes, 9,856 metadata bytes,
 28 exports, two imports and two external CALL relocations**. This build
 exercises the new Boolean result and pure-effect admission while preserving
 strict integer type checks and the ten-component/twenty-call limit.
-The three inventories remain separate selections. Their union and the
+A fourth ordinary-library inventory contains the two qualified **jhash2**
+and **fixed-word jhash** source entries. Its ordinary-library build remains
+unexecuted. The integer and byte candidates have not yet been added to it.
+The four inventories remain separate selections. Their union and the
 qualified-component table count different scopes.
 [Bitmap/time actual build](../validation/hia-bitmap-time-library-build-8180/actual/original-execution.json),
 [build selection and contracts](../docs/build.md).
@@ -122,15 +126,30 @@ bytes and 352 metadata bytes** match the original object, and the complete
 23-member native delta is retained.
 [jhash2 native and linked-byte evidence](../validation/linux-jhash2-checked-source-8180/actual-native/complete-scene-README.md).
 
-The three **fixed-word jhash** exports have now produced identical
-**4,400-byte objects** in two original HIA compilations. Their frozen
-native fixture checks 18,944 vectors and 56,832 returns against the original
-Linux fixed-word functions, Linux `jhash2`, and an independent bit-level
-oracle. Two independent arithmetic calculations agree on the expected
-fingerprint `de309fa4c364322c`. Actual fixed-word native validation remains
-pending; these new exports are not included in the qualified table.
-[Fixed-word compilation](../validation/linux-jhash-words-source-8180/actual-compile/original-execution.json),
-[fixed-word fixture](../validation/linux-jhash-words-source-8180/fixture/READY.json).
+The three **fixed-word jhash** exports completed their two original HIA
+compilations and one GCC/native pair. Across **18,944 vectors**, all **56,832
+complete machine returns** matched the Linux fixed-word reference, Linux
+`jhash2` and the independent bit-level oracle. The observed fingerprint is
+`de309fa4c364322c`. All **2,554 linked HIA text bytes and 992 metadata bytes**
+match the original 4,400-byte object. The original report, terminal, complete
+native binary and complete 286-byte stdout are retained in Git. The local
+112-member scene archive was sealed, but its complete bytes and companion
+files were not transferred before the original executor went offline; that
+transfer gap remains explicit.
+[Fixed-word actual native report](../validation/linux-jhash-words-source-8180/actual-native/report.json),
+[complete linked-byte review](../validation/linux-jhash-words-source-8180/actual-native/root-linked-byte-review.json),
+[scene transfer status](../validation/linux-jhash-words-source-8180/actual-native/scene-transfer-status.json).
+
+The **integer hash** and **checked byte jhash** sources and finite fixtures
+are now retained with independent arithmetic and source reviews. Their
+planned campaigns cover **479,625** and **60,360** HIA returns respectively.
+The integer fixture observes the complete machine return for its logical
+u32 export; the byte fixture distinguishes 60,312 legally backed returns
+from 48 separate no-backing FFI probes. Their HIA compilation, GCC build
+and native execution have not started. Neither component is included in
+the qualified table.
+[Integer hash contract](../docs/linux-hash-integer.md),
+[checked byte jhash contract](../docs/linux-jhash-checked.md).
 
 The **SWAB** and **integer-power** entries reuse their retained original
 native and fixed-bit-vector results. Current source and complete saved bytes
