@@ -1,0 +1,55 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_ffs,native_linux_fls,native_linux_fls64)
+fn native_linux_ffs(word:u32) -> (u32) effects(trap) entry(start)
+block start(word:u32)
+  zero:u32 = const() {"value":0}
+  one:u32 = const() {"value":1}
+  empty:bool = compare.eq(word,zero)
+  branch empty result(zero) scan(word,one)
+block scan(remaining:u32,position:u32)
+  low_mask:u32 = const() {"value":1}
+  low_bit:u32 = bit.and(remaining,low_mask)
+  unset:u32 = const() {"value":0}
+  low_clear:bool = compare.eq(low_bit,unset)
+  branch low_clear advance(remaining,position) result(position)
+block advance(shift_word:u32,old_position:u32)
+  shift_one:u32 = const() {"value":1}
+  next_word:u32 = int.shr.checked(shift_word,shift_one)
+  next_position:u32 = int.add.wrap(old_position,shift_one)
+  jump scan(next_word,next_position)
+block result(answer:u32)
+  ret(answer)
+end
+fn native_linux_fls(word:u32) -> (u32) effects(trap) entry(start)
+block start(word:u32)
+  initial_count:u32 = const() {"value":0}
+  jump scan(word,initial_count)
+block scan(remaining:u32,count:u32)
+  zero:u32 = const() {"value":0}
+  finished:bool = compare.eq(remaining,zero)
+  branch finished result(count) advance(remaining,count)
+block advance(shift_word:u32,old_count:u32)
+  one:u32 = const() {"value":1}
+  next_word:u32 = int.shr.checked(shift_word,one)
+  next_count:u32 = int.add.wrap(old_count,one)
+  jump scan(next_word,next_count)
+block result(answer:u32)
+  ret(answer)
+end
+fn native_linux_fls64(word:u64) -> (u32) effects(trap) entry(start)
+block start(word:u64)
+  initial_count:u32 = const() {"value":0}
+  jump scan(word,initial_count)
+block scan(remaining:u64,count:u32)
+  zero:u64 = const() {"value":0}
+  finished:bool = compare.eq(remaining,zero)
+  branch finished result(count) advance(remaining,count)
+block advance(shift_word:u64,old_count:u32)
+  shift_one:u64 = const() {"value":1}
+  count_one:u32 = const() {"value":1}
+  next_word:u64 = int.shr.checked(shift_word,shift_one)
+  next_count:u32 = int.add.wrap(old_count,count_one)
+  jump scan(next_word,next_count)
+block result(answer:u32)
+  ret(answer)
+end

@@ -1,0 +1,229 @@
+{
+  "schema": "heptakernel.linux-bit-scan-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "HIA": {
+    "path": "src/linux_bit_scan.hepta.in",
+    "bytes": 2118,
+    "sha256": "f4dfc6a84885d6e0862f3ac44f03eb75f28966d808ddf7448fc60c579aa5f44e",
+    "git_blob": "e14280f013433cae97b001e80c2accbfbb2a4f32"
+  },
+  "fixture": {
+    "path": "tests/linux_bit_scan_native.c",
+    "bytes": 6765,
+    "sha256": "d3989c3a39f50ccd4edc5ed1176388d3c2bac578ba3c908f699eb58fae402eee",
+    "git_blob": "5e1ca0f7d87b865fbdc9f34984fa7e931499c6f3",
+    "input_order": "Dense x loop with three u32 then four u64 variants per x; u32 bit edges; u64 bit edges; u32 pairs; u64 pairs;8192 xorshift64 samples with low32/high32/full64.",
+    "u32_groups": [
+      196608,
+      96,
+      528,
+      16384
+    ],
+    "u64_groups": [
+      262144,
+      192,
+      2080,
+      8192
+    ],
+    "full_return_count": 699840,
+    "C_oracle": "Unsigned remainder-by2/division-by2 loops, with explicit zero guard for ffs.",
+    "independent_JS_oracle": "BigInt bit-length and lowest-set-bit mathematics, plus separate exact divisibility and power-of-two interval checks.",
+    "negative_controls": "Eight wrong numeric results; no mutant HIA or illegal input is executed.",
+    "seed": "243f6a8885a308d3",
+    "PRNG": "xorshift64 left13/right7/left17, modulo2^64 after each update",
+    "fingerprint": "FNV-1a64; seed14695981039346656037/prime1099511628211; eight low-first bytes per folded word. u32 folds width32,group,input,ffs,fls; u64 folds width64,group,input,fls64.",
+    "expected_stdout": {
+      "path": "validation/linux-bit-scan-source-8180/expected-native.stdout",
+      "bytes": 334,
+      "sha256": "d8dcae16cf2b1bddb7632de167ba5f8c5318f0457d2050a7669fedf14887a142",
+      "git_blob": "b4e4e3e924a62b63577e631b83b7f083dc45205b"
+    }
+  },
+  "reference": {
+    "path": "tests/linux_bit_scan_reference.h",
+    "bytes": 3619,
+    "sha256": "70bcbd5817cd5b190fa90b73d81787bb8611b84dc96e2a92a121508da49131e8",
+    "git_blob": "2f08ed314d75ac088f61ea339b9475b36e32964f"
+  },
+  "original_functions": [
+    {
+      "name": "generic_ffs",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/bitops/ffs.h",
+        "bytes": 742,
+        "sha256": "afb0fff0581ffb490643319cf2d186a111da0ab20242a5e5a600dd9daee1221f",
+        "git_blob": "5ff2b7fbda6d8c129223811bdcf7ab1a330516d5"
+      },
+      "original_utf8_offset": 316,
+      "reference_utf8_offset": 1264,
+      "complete_function": "static inline __attribute_const__ int generic_ffs(int x)\n{\n\tint r = 1;\n\n\tif (!x)\n\t\treturn 0;\n\tif (!(x & 0xffff)) {\n\t\tx >>= 16;\n\t\tr += 16;\n\t}\n\tif (!(x & 0xff)) {\n\t\tx >>= 8;\n\t\tr += 8;\n\t}\n\tif (!(x & 0xf)) {\n\t\tx >>= 4;\n\t\tr += 4;\n\t}\n\tif (!(x & 3)) {\n\t\tx >>= 2;\n\t\tr += 2;\n\t}\n\tif (!(x & 1)) {\n\t\tx >>= 1;\n\t\tr += 1;\n\t}\n\treturn r;\n}",
+      "identity": {
+        "bytes": 322,
+        "sha256": "da8f08f3d134214496de240746a40a2daab08785e98ac16996a6afe40ef04e86",
+        "git_blob": "6bc70d65a7c3adcca4d30cfa920c14803cd5b6d9"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "generic_fls",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/bitops/fls.h",
+        "bytes": 781,
+        "sha256": "2a71e4c1b26cf8f4e186cea28779625b42d7ecf425a521ee974ef61c30fdd5ba",
+        "git_blob": "8eed3437edb95c1c4b2427efdec726e60847175f"
+      },
+      "original_utf8_offset": 296,
+      "reference_utf8_offset": 1588,
+      "complete_function": "static __always_inline __attribute_const__ int generic_fls(unsigned int x)\n{\n\tint r = 32;\n\n\tif (!x)\n\t\treturn 0;\n\tif (!(x & 0xffff0000u)) {\n\t\tx <<= 16;\n\t\tr -= 16;\n\t}\n\tif (!(x & 0xff000000u)) {\n\t\tx <<= 8;\n\t\tr -= 8;\n\t}\n\tif (!(x & 0xf0000000u)) {\n\t\tx <<= 4;\n\t\tr -= 4;\n\t}\n\tif (!(x & 0xc0000000u)) {\n\t\tx <<= 2;\n\t\tr -= 2;\n\t}\n\tif (!(x & 0x80000000u)) {\n\t\tx <<= 1;\n\t\tr -= 1;\n\t}\n\treturn r;\n}",
+      "identity": {
+        "bytes": 381,
+        "sha256": "5230ede42c83543b98cf053252d9e8e53c37bd1a017537e996ef681a991791a4",
+        "git_blob": "8bc4600e5ebfec703ccbb565e73cafc5cb7723a2"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "generic___fls",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/bitops/__fls.h",
+        "bytes": 1038,
+        "sha256": "47f63d0e7220ccc8fb9fe469f2abbb315ae199870271685475e8a55b3e67ac6e",
+        "git_blob": "35f33780ca6c37275b71db029b27b8c1d2f8968b"
+      },
+      "original_utf8_offset": 322,
+      "reference_utf8_offset": 1971,
+      "complete_function": "static __always_inline __attribute_const__ unsigned int generic___fls(unsigned long word)\n{\n\tunsigned int num = BITS_PER_LONG - 1;\n\n#if BITS_PER_LONG == 64\n\tif (!(word & (~0ul << 32))) {\n\t\tnum -= 32;\n\t\tword <<= 32;\n\t}\n#endif\n\tif (!(word & (~0ul << (BITS_PER_LONG-16)))) {\n\t\tnum -= 16;\n\t\tword <<= 16;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-8)))) {\n\t\tnum -= 8;\n\t\tword <<= 8;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-4)))) {\n\t\tnum -= 4;\n\t\tword <<= 4;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-2)))) {\n\t\tnum -= 2;\n\t\tword <<= 2;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-1))))\n\t\tnum -= 1;\n\treturn num;\n}",
+      "identity": {
+        "bytes": 598,
+        "sha256": "48ef774300149215f0443c6b341bcc81e018557495bc1045a9642d3fafab591e",
+        "git_blob": "64bc83dc5d16a535cf8e03232a6e41fff7222337"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "fls64",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/bitops/fls64.h",
+        "bytes": 900,
+        "sha256": "d6d7e4f1c5de8625766f3ca9c1a15e6bbf846c9ef97084f647f5df92fc827033",
+        "git_blob": "b5f58dd261a3707df3a69a04fb6d1b5c8e04a43c"
+      },
+      "original_utf8_offset": 697,
+      "reference_utf8_offset": 2710,
+      "complete_function": "static __always_inline __attribute_const__ int fls64(__u64 x)\n{\n\tif (x == 0)\n\t\treturn 0;\n\treturn __fls(x) + 1;\n}",
+      "identity": {
+        "bytes": 112,
+        "sha256": "5691685d635a78dc3981b6f976c6639e79e535bb81c313a11956f13133646dd8",
+        "git_blob": "affab0c8efc2839ec7938299d0135c4def2ddc96"
+      },
+      "unchanged": true
+    }
+  ],
+  "whole_reference_segments": [
+    {
+      "kind": "host adapters and platform assertions",
+      "text": "/* SPDX-License-Identifier: GPL-2.0 */\n/* Whole Linux 7595a62d generic definitions; fixed LP64 host adapters. */\n#ifndef HEPTAKERNEL_LINUX_BIT_SCAN_REFERENCE_H\n#define HEPTAKERNEL_LINUX_BIT_SCAN_REFERENCE_H\n#include <limits.h>\n#include <stdint.h>\n#include <string.h>\ntypedef uint64_t __u64;\n_Static_assert(CHAR_BIT == 8, \"eight-bit bytes\");\n_Static_assert(sizeof(int) == sizeof(uint32_t) && sizeof(int) * CHAR_BIT == 32, \"int32 width\");\n_Static_assert(INT_MAX == 2147483647 && INT_MIN == (-2147483647 - 1), \"two's complement int32\");\n_Static_assert((-2 >> 1) == -1, \"arithmetic signed right shift\");\n_Static_assert(sizeof(unsigned int) * CHAR_BIT == 32 && UINT_MAX == UINT32_MAX, \"unsigned int32\");\n_Static_assert(sizeof(unsigned long) * CHAR_BIT == 64 && ULONG_MAX == UINT64_MAX, \"LP64 long\");\n#ifndef __always_inline\n#define __always_inline inline __attribute__((always_inline))\n#define HEPTAKERNEL_BIT_SCAN_LOCAL_ALWAYS_INLINE 1\n#endif\n#ifndef __attribute_const__\n#define __attribute_const__ __attribute__((const))\n#define HEPTAKERNEL_BIT_SCAN_LOCAL_ATTRIBUTE_CONST 1\n#endif\n#ifndef BITS_PER_LONG\n#define BITS_PER_LONG 64\n#define HEPTAKERNEL_BIT_SCAN_LOCAL_BITS_PER_LONG 1\n#elif BITS_PER_LONG != 64\n#error The pinned reference requires BITS_PER_LONG 64\n#endif\n\n"
+    },
+    {
+      "kind": "complete original function",
+      "name": "generic_ffs",
+      "text": "static inline __attribute_const__ int generic_ffs(int x)\n{\n\tint r = 1;\n\n\tif (!x)\n\t\treturn 0;\n\tif (!(x & 0xffff)) {\n\t\tx >>= 16;\n\t\tr += 16;\n\t}\n\tif (!(x & 0xff)) {\n\t\tx >>= 8;\n\t\tr += 8;\n\t}\n\tif (!(x & 0xf)) {\n\t\tx >>= 4;\n\t\tr += 4;\n\t}\n\tif (!(x & 3)) {\n\t\tx >>= 2;\n\t\tr += 2;\n\t}\n\tif (!(x & 1)) {\n\t\tx >>= 1;\n\t\tr += 1;\n\t}\n\treturn r;\n}"
+    },
+    {
+      "kind": "separator",
+      "text": "\n\n"
+    },
+    {
+      "kind": "complete original function",
+      "name": "generic_fls",
+      "text": "static __always_inline __attribute_const__ int generic_fls(unsigned int x)\n{\n\tint r = 32;\n\n\tif (!x)\n\t\treturn 0;\n\tif (!(x & 0xffff0000u)) {\n\t\tx <<= 16;\n\t\tr -= 16;\n\t}\n\tif (!(x & 0xff000000u)) {\n\t\tx <<= 8;\n\t\tr -= 8;\n\t}\n\tif (!(x & 0xf0000000u)) {\n\t\tx <<= 4;\n\t\tr -= 4;\n\t}\n\tif (!(x & 0xc0000000u)) {\n\t\tx <<= 2;\n\t\tr -= 2;\n\t}\n\tif (!(x & 0x80000000u)) {\n\t\tx <<= 1;\n\t\tr -= 1;\n\t}\n\treturn r;\n}"
+    },
+    {
+      "kind": "separator",
+      "text": "\n\n"
+    },
+    {
+      "kind": "complete original function",
+      "name": "generic___fls",
+      "text": "static __always_inline __attribute_const__ unsigned int generic___fls(unsigned long word)\n{\n\tunsigned int num = BITS_PER_LONG - 1;\n\n#if BITS_PER_LONG == 64\n\tif (!(word & (~0ul << 32))) {\n\t\tnum -= 32;\n\t\tword <<= 32;\n\t}\n#endif\n\tif (!(word & (~0ul << (BITS_PER_LONG-16)))) {\n\t\tnum -= 16;\n\t\tword <<= 16;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-8)))) {\n\t\tnum -= 8;\n\t\tword <<= 8;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-4)))) {\n\t\tnum -= 4;\n\t\tword <<= 4;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-2)))) {\n\t\tnum -= 2;\n\t\tword <<= 2;\n\t}\n\tif (!(word & (~0ul << (BITS_PER_LONG-1))))\n\t\tnum -= 1;\n\treturn num;\n}"
+    },
+    {
+      "kind": "separator",
+      "text": "\n\n#ifdef __fls\n#error Existing __fls macro would change the frozen generic reference binding\n#endif\n#define __fls(word) generic___fls(word)\n\n"
+    },
+    {
+      "kind": "complete original function",
+      "name": "fls64",
+      "text": "static __always_inline __attribute_const__ int fls64(__u64 x)\n{\n\tif (x == 0)\n\t\treturn 0;\n\treturn __fls(x) + 1;\n}"
+    },
+    {
+      "kind": "reference adapters and local macro cleanup",
+      "text": "\n#undef __fls\nstatic inline uint32_t linux_reference_ffs(uint32_t word)\n{\n    int original_word;\n    memcpy(&original_word, &word, sizeof(original_word));\n    return (uint32_t)generic_ffs(original_word);\n}\nstatic inline uint32_t linux_reference_fls(uint32_t word)\n{\n    return (uint32_t)generic_fls(word);\n}\nstatic inline uint32_t linux_reference_fls64(uint64_t word)\n{\n    return (uint32_t)fls64(word);\n}\n#ifdef HEPTAKERNEL_BIT_SCAN_LOCAL_BITS_PER_LONG\n#undef BITS_PER_LONG\n#undef HEPTAKERNEL_BIT_SCAN_LOCAL_BITS_PER_LONG\n#endif\n#ifdef HEPTAKERNEL_BIT_SCAN_LOCAL_ATTRIBUTE_CONST\n#undef __attribute_const__\n#undef HEPTAKERNEL_BIT_SCAN_LOCAL_ATTRIBUTE_CONST\n#endif\n#ifdef HEPTAKERNEL_BIT_SCAN_LOCAL_ALWAYS_INLINE\n#undef __always_inline\n#undef HEPTAKERNEL_BIT_SCAN_LOCAL_ALWAYS_INLINE\n#endif\n#endif\n"
+    }
+  ],
+  "whole_reference_reconstruction_equal": true,
+  "host_adapters": {
+    "data_model": "LP64; CHAR_BIT8; int and unsigned int32; unsigned long64",
+    "signed_int": "int32 two's complement; arithmetic signed right shift asserted",
+    "ffs_input": "memcpy uint32_t bits into int before the unchanged generic_ffs call; no out-of-range unsigned-to-signed cast",
+    "fls_input": "uint32_t value converted exactly to the unchanged generic_fls(unsigned int)",
+    "fls64_input": "uint64_t adapted as __u64; complete BITS_PER_LONG64 fls64 guard binds __fls to generic___fls",
+    "zero_precondition": "generic___fls is never directly exported; original fls64 returns0 before calling it",
+    "attributes": "Reuse existing __always_inline/__attribute_const__; only locally defined versions are undefined",
+    "long_width_macro": "Reuse BITS_PER_LONG only if64, otherwise fail; clean only local definition",
+    "helper_binding": "Reject a preexisting __fls macro, define the local generic alias, then undefine that alias",
+    "C_dialect": "gnu11"
+  },
+  "HIA_invariants": [
+    {
+      "name": "native_linux_ffs",
+      "invariant": "For nonzero input x after k advances: remaining=floor(x/2^k), position=k+1, and x is divisible by2^k. The first odd remaining appears at k=v2(x)<=31.",
+      "zero": "start returns0 before scan",
+      "termination": "lowest set bit must exist; counter<=32",
+      "shifts": "u32 logical shift by1 only"
+    },
+    {
+      "name": "native_linux_fls",
+      "invariant": "After k advances: remaining=floor(x/2^k), count=k. First zero occurs at k=0 for x=0 and at bit-length(x)<=32 otherwise.",
+      "counter": "u32 maximum32",
+      "shifts": "u32 logical shift by1 only"
+    },
+    {
+      "name": "native_linux_fls64",
+      "invariant": "After k advances: remaining=floor(x/2^k), count=k. First zero occurs at k=0 for x=0 and at bit-length(x)<=64 otherwise.",
+      "counter": "u32 maximum64",
+      "shifts": "u64 logical shift by1 only"
+    }
+  ],
+  "gap_evidence": {
+    "basis": "ROOT's complete static read of29 current linux_ HIA source bodies; preserved export inventory in reciprocal relation3f4d5c9340eb5d83c65970fc6f8f78816c6685ea.",
+    "checkpoint": "cca9e7a5a005d7d2d9f05d59b0f037daf3250d51",
+    "ordinary_sources": 29,
+    "ordinary_source_bytes": 135970,
+    "searched_exports": [
+      "native_linux_ffs",
+      "native_linux_fls",
+      "native_linux_fls64",
+      "generic_ffs",
+      "generic_fls"
+    ],
+    "present_in_preserved_export_inventory": [],
+    "scope": "This scalar native_linux export component is absent from the reviewed ordinary-source set. Existing internal bit scans/find-bit functions and unrelated kernel or archive bodies are not claimed absent."
+  },
+  "source_profile_unchanged": true,
+  "compiler_execution": 0,
+  "GCC_execution": 0,
+  "C_execution": 0,
+  "HIA_execution": 0,
+  "native_execution": 0,
+  "guest_execution": 0,
+  "refs_moved": false
+}
