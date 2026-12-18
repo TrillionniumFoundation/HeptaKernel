@@ -45,8 +45,8 @@ complete artifacts remain required for independent image custody. A new Inspecto
 source package has future image identities unbound. Its early-failure setup
 budget correction now passes [independent source review](../validation/vm-stat-account-new99-inspector-ci-source-8180/independent-source-review.json):
 only one budget function changes, and the original process code and limits remain
-unchanged. New link, Inspector, 13-root stack and native numerical results remain
-pending until their actual attempts complete.
+unchanged. New link, Inspector and 13-root stack results remain pending until their actual
+attempts complete. The finite ordinary native result is qualified below.
 
 The previously successful power module's [complete original archive](../validation/completed-ci-observation-8180/pow/root-complete-archive-review.json)
 is now independently recovered and checked: nine archive nodes preserve 213
@@ -58,12 +58,22 @@ The byte-swap module's [complete original archive](../validation/completed-ci-ob
 also passes independent saved-byte review: nine archive nodes, 251 logical files
 and 35,158,986 logical bytes are preserved through all eleven original transport
 parts. Complete sqrt, gcd, pow and swab archives are now retained. The native
-component CI has officially succeeded; complete saved-byte numerical review is
-still pending. Its [independent reader](../docs/shared-vm-account-native-independent-saved-review.md)
+component CI and complete independent saved-byte numerical review have succeeded. Its [independent reader](../docs/shared-vm-account-native-independent-saved-review.md)
 has reviewed source, including the corrected decompression-helper interface.
 The [single-case graph archive recovery](../docs/vm-stat-account-linked99-archive-recovery.md)
 is prepared with actual artifact identities unbound. Neither source-only package
 supplies a new runtime or whole-kernel result.
+
+The native component now has [complete independent saved-byte qualification](../validation/shared-vm-account-native-ci-50186489685/independent-saved-byte-review.json):
+all 79 original archive members, 429 actual stage/commit entries and 978 whole
+before/after records pass. Three captures contain 88,192,224 bytes. Independent
+mapping sets, refused-commit immutability, consumed ready bits, complete buffer
+continuity and cross-placement equality agree with the original observations.
+The whole physical charge is 107,747,215 bytes under the unchanged 128 MiB limit.
+The first independent-reader descriptor omitted required CI provenance fields;
+that failed attempt is preserved, and the corrected descriptor passes with every
+reader function unchanged. No original compiler or native campaign was repeated.
+Actual shared-VM boot/caller integration and SMP/IRQ qualification remain open.
 
 Same-object outlining reduced the known source-derived requirement from 71,440
 through 66,064 to 65,104 bytes. That estimate is not the new machine-code stack
