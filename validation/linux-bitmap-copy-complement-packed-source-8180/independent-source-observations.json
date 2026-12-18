@@ -1,0 +1,47 @@
+{
+  "schema": "heptakernel.linux-bitmap-copy-complement-packed-independent-source-observations.v1",
+  "source": {
+    "git_blob": "1b2de6a5d6060ff20f0f03786ec03b70f9779062",
+    "bytes": 6896,
+    "sha256": "fe0b516b5c93820a9b26b465f2a403185944f4dda596be59b6b47d90effdd322"
+  },
+  "harness": {
+    "git_blob": "902d3c8f6729a4ddeab04f4a14b14d87ade9ad5e",
+    "bytes": 8191,
+    "sha256": "89d9e24cda66181f55622b0e4b0abadca6bcd368e60c1a0590030aad010ca344"
+  },
+  "upstream": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "bitmap_c": "ed685127a1073b175f8a15352b59749b790dd8d4",
+    "bitmap_h": "7df1573a409c3c4959d119c337672965e27d5102"
+  },
+  "structure": {
+    "functions": 5,
+    "blocks": 20,
+    "typed_instructions": 76,
+    "local_calls": 3,
+    "public_exports": 3,
+    "imports": 0,
+    "public_machine_words": [
+      5,
+      5,
+      3
+    ],
+    "maximum_private_signature_machine_words": 6
+  },
+  "checks": [
+    "All three public entries pass only constant XOR values zero or255 into closed private helpers. Copy reads a readbuf and writes a separate mutbuf; nonempty views require disjoint ownership, which is an ABI precondition, not a runtime overlap test.",
+    "nbits==0 returns success before length/load/store. Nonempty destination extent is checked first; the copy source extent is checked second; either rejection reaches status2 without any load/store.",
+    "After widening the u32 count, (nbits+7)>>3 is at most536870912. The final index is at most536870911. Tail width=((nbits-1)&7)+1 is1..8, so its u64 shift is defined and mask fits one byte.",
+    "The scan index increases from0 to the required byte count. For copy, each load and store has index<required<=both capacities. For inplace, borrow.read/load/loan.end all occur before its store, with no live read loan crossing that store or a backedge.",
+    "Success writes exactly the packed extent, clears only last-byte unused bits, and preserves extra mutable capacity. Copy never writes the source. Stable exclusive ownership rules out concurrent mutation.",
+    "Pinned generic __bitmap_complement and public bitmap_complement complement full words and do not universally clear padding. The adapter's canonical packed tail and checked borrowed/status ABI are explicitly additional rules.",
+    "C oracle reads immutable snapshots and assigns individual bits independently of the bytewise HIA loop. Every ordinary source/destination writable body, including sentinels and spare capacity, is compared.",
+    "Ordinary142 sizes ×3 patterns ×(2 copy entries ×3 source placements ×3 destination placements ×4 shapes +3 inplace placements ×3 shapes)=34506 calls. Empty size contributes243 successes; the141 positive sizes contribute17766 success and16497 short cases.",
+    "2048 exhaustive (tail-width,byte-value) pairs ×3 exports=6144 successes. Three near-UINT_MAX inputs ×3 exports=9 short calls. Inaccessible controls contribute9 empty successes and35 shorts. Totals40703=24162+16541.",
+    "At4096-byte pages, ordinary body-byte comparisons=sum_capacity606208×459=278249472; exhaustive655360+upper960+inaccessible896 gives278906688. This is a static arithmetic expectation, not a rerun result."
+  ],
+  "blocking_findings": [],
+  "reviewer_process_or_subject_calls": 0,
+  "actual_runtime_report_reviewed": false
+}
