@@ -1,0 +1,120 @@
+{
+  "schema": "heptakernel.disk-init-device-prepare-abi.v1",
+  "source": "src/disk_init_device_prepare.hepta",
+  "source_sha256": "6b7b173fb819b1108fab62a67fa779b68a241af9f43dd610a3e73fcc95727a79",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "export": "native_disk_init_device_prepare",
+  "parameters": [
+    "mutbuf",
+    "mutbuf"
+  ],
+  "result": "u64",
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "exact_root_bytes": [
+    512,
+    256
+  ],
+  "machine_argument_words": 4,
+  "imports": [],
+  "runtime_fields": {
+    "phase": 16,
+    "snapshot_count": 48,
+    "device_admitted": 144
+  },
+  "publication_order": [
+    "zero_device_context_256",
+    "publish_device_admitted_1",
+    "publish_phase3",
+    "wrapped_snapshot_count"
+  ],
+  "runtime_preserved_regions": [
+    [
+      0,
+      16
+    ],
+    [
+      24,
+      24
+    ],
+    [
+      56,
+      88
+    ],
+    [
+      152,
+      360
+    ]
+  ],
+  "preserved_runtime_bytes": 488,
+  "device_bytes_zeroed": 256,
+  "success": 0,
+  "shape_refusal": -22,
+  "device_phase": 3,
+  "device_admitted_value": 1,
+  "counter_bits": 64,
+  "counter_wrap": true,
+  "status_bits": 64,
+  "closed_graph": {
+    "objects": 1,
+    "abi_records": 1,
+    "rel32_calls": 0,
+    "native_gate_capacity": 24
+  },
+  "shape_refusal_before_any_read_or_write": true,
+  "invalid_shapes_preserve_both_roots": true,
+  "runtime_outside_named_fields_unchanged": true,
+  "complete_device_context_zeroed": true,
+  "no_access_outside_two_declared_roots": true,
+  "roots_must_be_pairwise_disjoint": true,
+  "address_extraction": false,
+  "privileged_operations": false,
+  "device_io_performed": false,
+  "snapshot_called_by_component": false,
+  "new_resident_root_required": false,
+  "physical_provenance_requires_runtime_binding": true,
+  "external_reservation_requires_memory_admission": true,
+  "runtime_root": {
+    "symbol": "runtime_state",
+    "alias": "exec_fetch_context",
+    "bytes": 512,
+    "kind": "existing mutable resident root"
+  },
+  "device_root": {
+    "address": 6225920,
+    "bytes": 256,
+    "reservation_name": "device-context",
+    "reservation_start": 6221824,
+    "reservation_end": 6230016,
+    "kind": "exclusive ordinary RAM view inside the existing external reservation; not an ELF PT_LOAD resident root"
+  },
+  "admitted_entry": "successful native memory admission, page publication, CR3 reload and PIC masking; one BSP with IF clear; before the first snapshot call",
+  "call_order": [
+    "memory_admit_zero",
+    "paging_publication_zero",
+    "paging_activate_zero",
+    "device_prepare_zero",
+    "unchanged_native_vfs_snapshot"
+  ],
+  "caller_preconditions": [
+    "The caller owns two valid exclusive writable ranges of exactly 512 and 256 bytes; their complete extents are disjoint.",
+    "The runtime range is the original runtime_state/exec_fetch_context resident root; every other runtime byte retains its previous value.",
+    "The device range is exactly [0x5f0000,0x5f0100), inside the pre-existing [0x5ef000,0x5f1000) device-context reservation; borrowing it does not grant authority over the surrounding reservation.",
+    "Original Multiboot/E820/reservation admission has succeeded before any device-context or DMA write.",
+    "Original page-table publication and the native paging-activation coordinator have both returned full-width zero, so the admitted CR3 is active and PIC masking is complete.",
+    "One exclusive BSP runs with IF clear; no concurrent context user, interrupt handler, DMA actor or other writer accesses these two borrowed roots.",
+    "Both views exclude all four live stacks, all readonly roots, live page tables and every other simultaneously borrowed root.",
+    "The original snapshot arguments and call follow this function's full-u64 zero guard; this function performs no device I/O or snapshot call."
+  ],
+  "sequential_publication": true,
+  "atomic_multiword_publication": false,
+  "identical_intermediate_instruction_timing_claimed": false,
+  "boot_stack_proof_required": true,
+  "host_physical_authority_claimed": false,
+  "runtime_qualified": false,
+  "guest_executions": 0,
+  "full_linux_acceptance": "HOLD"
+}
