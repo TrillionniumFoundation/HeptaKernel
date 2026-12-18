@@ -1,0 +1,70 @@
+{
+  "schema": "heptakernel.bit-scan-native-preflight-source-relation.v1",
+  "base": {
+    "bytes": 9534,
+    "sha256": "46d9b2f7a969f52aff4cf1c4e8baf7bf1f4d71a508ce506697ee81b908281497",
+    "git_blob": "51b9727c684daca92633cfe83d4480701d101bee"
+  },
+  "candidate": {
+    "bytes": 11157,
+    "sha256": "a07bf1b2d4699d746dbdba51a10789108caa291039001510dfbc2fbd4671b2be",
+    "git_blob": "ab3266a2c35c9131e912f153268bf5909bca99d0"
+  },
+  "contexts": [
+    {
+      "old": "ROOT=Path(\"/tmp/heptakernel-mul-add-div-generic-native-8180-01\")\nCOMPILE_ROOT=Path(\"/tmp/heptakernel-mul-add-div-generic-8180-01\")",
+      "new": "ROOT=Path(\"/tmp/heptakernel-bit-scan-native-8180-01\")\nCOMPILE_ROOT=Path(\"/tmp/heptakernel-bit-scan-8180-01\")"
+    },
+    {
+      "old": "REQUEST={\"bytes\":25008,\"sha256\":\"25e28af65d384017352f60f197630e1941513a1f239f89d11205c87e787d3cbc\",\"git_blob\":\"cb83813ec1425a8e3fb14677723b9da473fe323b\"}",
+      "new": "REQUEST={\"bytes\":41508,\"sha256\":\"e5090ba3861560f60e4d6f5f5d6c8090da85399c95e38463d7345c47ef4cc78e\",\"git_blob\":\"2bd3bcbd5d3eff75a2b4051180b777fc3375e535\"}"
+    },
+    {
+      "old": "    for name,path in [(\"harness\",COMPILE_ROOT/\"source/tests/linux_generic_mul_add_div_native.c\"),(\"reference\",COMPILE_ROOT/\"source/tests/linux_generic_mul_add_div_reference.h\"),(\"expected_stdout\",COMPILE_ROOT/\"source/validation/linux-generic-mul-add-div-source-8180/expected-native.stdout\"),(\"object\",COMPILE_ROOT/\"compile-01/generic-mul-add-div.o\"),(\"method\",ROOT/\"native_once.py\")]:",
+      "new": "    for name,path in [(\"harness\",COMPILE_ROOT/\"source/tests/linux_bit_scan_native.c\"),(\"reference\",COMPILE_ROOT/\"source/tests/linux_bit_scan_reference.h\"),(\"expected_stdout\",COMPILE_ROOT/\"source/validation/linux-bit-scan-source-8180/expected-native.stdout\"),(\"object\",COMPILE_ROOT/\"compile-01/bit-scan.o\"),(\"method\",ROOT/\"native_once.py\")]:"
+    },
+    {
+      "old": "    obj_raw=read(COMPILE_ROOT/\"compile-01/generic-mul-add-div.o\")[0]",
+      "new": "    obj_raw=read(COMPILE_ROOT/\"compile-01/bit-scan.o\")[0]"
+    },
+    {
+      "old": "    exports=[\"native_linux_generic_mul_u64_add_u64_div_u64\"]\n    metadata={\"source_export_order\":exports,\"source_import_order\":[],\"imports\":{},\"exports\":{name:{\"parameters\":[1,1,1,1],\"result\":1,\"effects\":8,\"call_sites\":0} for name in exports}}\n    profile={\"section\":\".hia.abi\",\"magic\":\"HIALVW01\",\"records\":1,\"external_calls\":0,\"contract\":1}",
+      "new": "    exports=[\"native_linux_ffs\",\"native_linux_fls\",\"native_linux_fls64\"]\n    metadata={\"source_export_order\":exports,\"source_import_order\":[],\"imports\":{},\"exports\":{name:{\"parameters\":[1 if name==\"native_linux_fls64\" else 3],\"result\":3,\"effects\":8,\"call_sites\":0} for name in exports}}\n    profile={\"section\":\".hia.abi\",\"magic\":\"HIALVW01\",\"records\":3,\"external_calls\":0,\"contract\":1}"
+    },
+    {
+      "old": "    for label,key,count in ((\"original_compile\",\"original_compile_inventory\",45),(\"compile_seal\",\"sealed_compile_inventory\",7)):",
+      "new": "    for label,key,count in ((\"original_compile\",\"original_compile_inventory\",40),(\"compile_seal\",\"sealed_compile_inventory\",9),(\"failed_compile_seal\",\"failed_compile_seal_inventory\",3),(\"qualification_recovery\",\"qualification_recovery_inventory\",59)):"
+    },
+    {
+      "old": "    assert str(roots[\"original_qualification\"])==original49[\"root\"]\n    qualification=inventories[\"original_qualification\"]\n    wanted49={str(roots[\"original_qualification\"]/item[\"path\"]):item for item in original49[\"files\"]}\n    assert len(wanted49)==49 and set(qualification)==set(wanted49)\n    assert sum(row[\"bytes\"] for row in qualification.values())==original49[\"bytes\"]==9995714\n    for path,wanted in wanted49.items():\n        assert fixed(qualification[path])==fixed(wanted) and qualification[path][\"mode\"]==wanted[\"mode\"]",
+      "new": "    assert original49[\"root\"]==req[\"original49_historical_root\"]\n    qualification_root=Path(req[\"qualification_directory\"])\n    assert qualification_root==roots[\"qualification_recovery\"]/\"original49\"\n    assert qualification_root.resolve(strict=True)==qualification_root and not qualification_root.is_symlink()\n    qualification=inventory(qualification_root)\n    wanted49={str(qualification_root/item[\"path\"]):item for item in original49[\"files\"]}\n    assert len(wanted49)==49 and set(qualification)==set(wanted49)\n    assert sum(row[\"bytes\"] for row in qualification.values())==original49[\"bytes\"]==9995714\n    for path,wanted in wanted49.items():\n        assert fixed(qualification[path])==fixed(wanted) and qualification[path][\"mode\"]==wanted[\"mode\"]\n        assert qualification[path]==inventories[\"qualification_recovery\"][path]\n    recovery_expected=req[\"qualification_recovery_report\"]\n    assert Path(recovery_expected[\"path\"])==roots[\"qualification_recovery\"]/\"recovery-report.json\"\n    recovery_raw,recovery_row=read(Path(recovery_expected[\"path\"]))\n    assert fixed(recovery_row)==fixed(recovery_expected) and recovery_row[\"mode\"]==recovery_expected[\"mode\"]\n    assert recovery_row==inventories[\"qualification_recovery\"][recovery_row[\"path\"]]\n    recovery=json.loads(recovery_raw)\n    assert recovery[\"status\"]==\"PASS\" and recovery[\"new_root\"]==str(qualification_root)\n    assert recovery[\"reference\"]==req[\"original49_reference\"]\n    assert len(recovery[\"all77_original_members\"])==77 and recovery[\"selected49\"]==original49[\"files\"]\n    assert all(recovery[name]==0 for name in (\"compiler_calls\",\"GCC_calls\",\"native_calls\",\"guest_calls\",\"historical_files_executed\"))"
+    },
+    {
+      "old": "\"schema\":\"heptakernel.generic-mul-add-div-native-preflight.v1\"",
+      "new": "\"schema\":\"heptakernel.bit-scan-native-preflight.v1\""
+    },
+    {
+      "old": "        \"all45_original_compile_bytes_and_modes_checked\":True,\"all7_original_seal_files_checked\":True,\n        \"all49_original_qualification_bytes_and_modes_checked\":True,\"all_native_plan_files_checked\":True,",
+      "new": "        \"all40_original_compile_bytes_and_modes_checked\":True,\"all9_retained_seal_files_checked\":True,\"all3_prior_failed_seal_files_checked\":True,\n        \"all59_qualification_recovery_files_checked\":True,\"all49_recovered_data_copy_bytes_and_modes_checked\":True,\"all_native_plan_files_checked\":True,\n        \"qualification_recovery_report\":recovery_row,\"historical_qualification_root\":original49[\"root\"],\n        \"current_qualification_directory\":str(qualification_root),\"original_path_continuity_claimed\":False,"
+    },
+    {
+      "old": "\"budget_scope\":\"Whole known physical paths and a conservative fixed-work allowance, not a realtime disk quota. All existing compile archives and qualification originals are included.\",",
+      "new": "\"budget_scope\":\"Whole known physical paths and a conservative fixed-work allowance, not a realtime disk quota. Both retained seal roots, all current recovery transports and all 49 recovered data copies are included. The missing historical workspace is not counted as present.\","
+    }
+  ],
+  "whole_forward_and_reverse": true,
+  "unchanged_definitions": [
+    "identity",
+    "read",
+    "fixed",
+    "inventory"
+  ],
+  "scope": "Only component paths, exact request, three-export metadata, retained inventories and explicit new qualification-recovery admission differ. Original file, 128 MiB inventory, 60 MiB output reserve, 1 MiB receipt allowance, canonical parser selection and no-subject boundary are retained.",
+  "qualification_recovery": {
+    "bytes": 34231,
+    "sha256": "0e5a4deec7e3e3a306520f928b4ac7bfa925c2ed27eb5b7e773cea0cc141829b",
+    "git_blob": "df3d58593a744f9540797ac64f995ad1ac1dd88c"
+  },
+  "original_scene_continuity_claimed": false,
+  "subject_calls": 0
+}
