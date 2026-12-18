@@ -35,6 +35,9 @@ DISK_INIT_STOP_START_BINDING_TEST_OUTPUT ?= build/disk-init-stop-start-binding
 DISK_INIT_ACTIVATION_START_TEST_OUTPUT ?= build/disk-init-activation-start-host
 DISK_INIT_ACTIVATION_START_TRANSPORT_TEST_OUTPUT ?= build/disk-init-activation-start-transport
 DISK_INIT_ACTIVATION_START_BINDING_TEST_OUTPUT ?= build/disk-init-activation-start-binding
+DISK_INIT_IMPORT_PREPARE_TEST_OUTPUT ?= build/disk-init-import-prepare-host
+DISK_INIT_IMPORT_PREPARE_TRANSPORT_TEST_OUTPUT ?= build/disk-init-import-prepare-transport
+DISK_INIT_IMPORT_PREPARE_BINDING_TEST_OUTPUT ?= build/disk-init-import-prepare-binding
 DISK_INIT_DEVICE_PREPARE_TEST_OUTPUT ?= build/disk-init-device-prepare-host
 DISK_INIT_DEVICE_PREPARE_TRANSPORT_TEST_OUTPUT ?= build/disk-init-device-prepare-transport
 DISK_INIT_DEVICE_PREPARE_BINDING_TEST_OUTPUT ?= build/disk-init-device-prepare-binding
@@ -114,6 +117,22 @@ endef
 
 .PHONY: test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding
 .PHONY: test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack
+.PHONY: test-native-disk-init-import-prepare test-disk-init-import-prepare-transport test-disk-init-import-prepare-binding
+test-native-disk-init-import-prepare: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_import_prepare.py \
+	  --native-report $(call disk_init_component_report,import_prepare_report) \
+	  --output "$(DISK_INIT_IMPORT_PREPARE_TEST_OUTPUT)"
+
+test-disk-init-import-prepare-transport: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_import_prepare_transport.py \
+	  --native-report $(call disk_init_component_report,import_prepare_report) \
+	  --output "$(DISK_INIT_IMPORT_PREPARE_TRANSPORT_TEST_OUTPUT)"
+
+test-disk-init-import-prepare-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_import_prepare_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_IMPORT_PREPARE_BINDING_TEST_OUTPUT)"
+
 .PHONY: test-native-disk-init-device-prepare test-disk-init-device-prepare-transport test-disk-init-device-prepare-binding
 test-native-disk-init-device-prepare: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_device_prepare.py \

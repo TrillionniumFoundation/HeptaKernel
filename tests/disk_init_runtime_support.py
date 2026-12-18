@@ -991,6 +991,20 @@ def observe(output,built,fixture,machine,kind,module=None):
         expected[23]=symbols['syscall_top']-224;expected[24]=expected[25]=symbols['syscall_top']-160;expected[26]=5
     compare(get('runtime_state',256),words(*expected),'complete runtime diagnostic state')
     exec_fetch=observe_exec_fetch(get,fixture,kind,acquisition_called)
+    # These final bytes are observed directly. The preparation call itself is
+    # inferred only from its static handoff and the final counter, not traced.
+    preparation_runtime=get('exec_fetch_context',512)
+    final_phase=struct.unpack_from('<Q',preparation_runtime,16)[0]
+    final_import_count=struct.unpack_from('<Q',preparation_runtime,56)[0]
+    assert final_import_count==expected[7]==int(admitted)
+    if kind=='missing-second':assert final_phase==4 and final_import_count==1
+    import_prepare=dict(final_phase=final_phase,final_import_count=final_import_count,
+        complete_runtime_bytes_compared=512,runtime_sha256=sha(preparation_runtime),
+        diagnostic_prefix_bytes_compared=256,private_exec_fetch_bytes_compared=256,
+        import_refusal_observed=(kind=='missing-second'),snapshot_refusal_guest_executed=False,
+        preparation_handoff_inferred_from_counter_and_static_binding=True,
+        internal_native_calls_directly_observed=False,
+        one_existing_runtime_root=True,new_allocations=0)
     compare(get('load_scratch',64),bytes(64),'untouched native ELF scratch')
     compare(get('plan_status',40),bytes(40),'five native plan results')
     compare(get('fill_status',40),bytes(40),'five native fill results')
@@ -1130,7 +1144,7 @@ def observe(output,built,fixture,machine,kind,module=None):
         complete_immutable_runtime_text_rodata_bytes_compared=readonly,physical_mapping=mapping,native_user_paging=paging,
         descriptor_tables=descriptors,native_descriptor_activation=activation,native_user_context=user_context,
         native_cr3_reload=reload,native_loader_alias_retire=retirement,
-        native_pic_mask=pic,native_exec_fetch=exec_fetch,
+        native_pic_mask=pic,native_exec_fetch=exec_fetch,native_import_prepare=import_prepare,
         native_timer=timer,
         native_pmm=pmm,native_user_memory_claim=pmm['user_memory_claim'],allocated_user_memory=allocated_memory,
         native_stop_report=stop_report,

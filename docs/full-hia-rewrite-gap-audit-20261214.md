@@ -7,18 +7,20 @@ unchanged 12-campaign descriptor-activation workflow. Main publication
 `bd4060f29d072f6f406da60d04550220a3ee96d5` preserves the original compressed
 qualification report and the completed runtime91 core archive. Runtime94 source
 `78e406b69b839ae5133cd40a5f8eed0489d45afe` has passed a fresh complete build, independent readback and all 17 focused
-campaigns, including 38 actual guest boots. This
-runtime95 source `d420f7ae` has passed its fresh build and all 21 individual
-campaigns, including 42 guest boots. Its original final aggregation failed on
-a compiler-inventory assertion; correction `b21d94a3` separately verifies the
-11 top-level identities and the timer IRQ profile. Corrected aggregation is
-pending and preserves the original failure. The
-current runtime96 candidate adds device preparation and its integration gates.
+campaigns, including 38 actual guest boots. Runtime95 source `d420f7ae` has
+passed its fresh complete build and all 21 individual campaigns, including 42
+actual guest boots, 1,074 syscalls and 1,068 completed returns. Its original
+aggregation failed on the compiler-inventory count. Corrected checker `b21d94a3`
+has passed an independent reaggregation of the unchanged original evidence,
+verifying the actual 11 top-level identities plus the separately qualified IRQ
+profile. The original failure is retained, with zero new execution credit from
+reaggregation. The complete result is in
+[the runtime95 qualification](../validation/native-disk-init-runtime95-qualified-20261218/README.md).
 
 Each result below belongs to its exact source, image and original execution.
 A later successful campaign does not reclassify an earlier failed attempt.
 
-The current snapshot contains **412 HIA files under `src/`**. The 318-file
+The published source tree contains **413 HIA files under `src/`**, including the separate import-preparation component. The qualified runtime96 source `f0665c86` contains 412. The 318-file
 historical figure below belongs to the 2026-12-10 record. The whole-Linux
 `compatibility/coverage.json` ledger remains:
 
@@ -35,6 +37,14 @@ unimplemented whole-system gates cover scheduler/processes, concurrency/ordering
 upstream test compatibility, whole-system workloads and full HIA closure.
 Bounded process, PIT and memory fixtures do not close those broader gates.
 
+A [complete-tree comparison of two existing development branches](hia-branch-integration-audit-20261218.md)
+found 39 task authority/pool source paths that can be added without conflicts,
+and 346 wider-runtime/wait source changes with 42 overlapping paths to reconcile.
+Both original source and evidence must be retained. These implementations are
+not absent from the repository, but the current default kernel has not qualified
+their combined execution path. The branch audit is distinct from this main-line
+coverage ledger.
+
 ### Completed work and remaining qualification
 
 | Source or layer | Implementation | Observed result | Remaining obligation |
@@ -43,8 +53,9 @@ Bounded process, PIT and memory fixtures do not close those broader gates.
 | Runtime91 source `d7bed048` | Normal syscall completion count/result/frame-scalar publication in HIA | Complete build/readback;1,248 host calls;96 transport returns;62 binding,19 callback-stack and57 exit-stack controls;12 readonly boots with308 syscalls/returns | Normal and process attempts remain unqualified after SIGKILL; full current-image matrix |
 | Runtime93 source `d587079d` | HIA fatal-stop and descriptor activation, with original privileged terminals shared | All12 workflow campaigns PASS;93 native objects;25 assembly CALL sites;34 guests,766 syscalls,760 returns; original3×+4096 stack margins | Complete current-image runtime matrix and the whole-Linux gates |
 | Runtime94 source `78e406b6` | HIA CR3/PIC sequencing and observation publication | All17 focused campaigns PASS;fresh94-object build/readback;1,154 host calls;368 transport entries;98 new binding controls;38 actual guest boots;24 assembly CALL sites | Complete current-image matrix |
-| Runtime95 source `d420f7ae` | HIA descriptor invocation/count/result coordinator | Fresh 95-object build; all 21 individual campaigns PASS, including 902 component calls, 384 transport calls, 119 image-binding checks and 42 guests; original aggregation FAIL | Corrected aggregation with explicit checker identity, then full current-image matrix |
-| Working runtime96; component `fe122bf8` | HIA device clear, readiness/phase publication and snapshot count | One import-free object/one ABI record; 429 component calls, 418 success/11 length refusals; 256 production-transport calls and 128 actual-root reuses; saved-input/output/trace readback PASS; 2,312-byte standalone stack | Full 96-object image and physical binding, four global stack proofs, 24 campaigns and full current-image matrix |
+| Runtime95 source `d420f7ae`; checker `b21d94a3` | Ordinary HIA descriptor invocation/count/result coordinator | Fresh 95-object build; all 21 individual campaigns PASS; 902 component-suite calls, 384 transport calls, 119 final-image binding checks, four stack proofs and 42 guests; corrected reaggregation PASS with original aggregation FAIL preserved | Complete current-image 82-target matrix and whole-Linux gates |
+| Runtime96 source `f0665c86`; component `fe122bf8` | Device clearing, readiness/phase3 and snapshot count in HIA | 429 original component calls; 256 production-transport calls, 128 actual-root reuses; original 24-campaign job terminal exit0 with complete durable output | Canonical result readback/publication is in progress; current-image 82-target matrix and whole-Linux gates remain separate |
+| Runtime97 component `f1aee20b` and integrated source | Phase4 and wrapping import count in ordinary HIA, connected through the production builder, image binding and qualification workflow | 616 host calls; 576 production-transport attempts: 128 native entries and 448 upstream refusals; pure saved-data readback PASS; 10-object static fixture passes ELF64/ELF32 and 18 rejected controls with zero executions | Fresh full 97-object image, four stack proofs, 27 focused campaigns and current-image 82-target matrix; component and static results remain separate from kernel execution |
 
 Runtime93 requires65,056/65,536 bytes for boot,16,048/16,384 for fault and
 172,048/262,144 for syscall-exit and callback completion. Every result retains
@@ -87,11 +98,11 @@ in that layout-only comparison. In the integrated image, readonly roots follow
 the growing native text and are rebound from final ELF symbols. Its unexecuted
 external stubs are explicitly scoped; they do not qualify the final runtime.
 The component's transitive native bound is5,496 bytes, or5,504 with an external
-CALL. The complete new image still needs its own global stack proof.
+CALL. The complete runtime95 image has passed its own global stack proofs under the unchanged capacity policy.
 
-The95-object integration must preserve all94 predecessor objects and12 compiler
-profiles, append one ordinary caller and one two-object closed graph, retain24
-assembly CALL sites, and preserve the separate bootcall aggregate at three
+The qualified 95-object integration preserves all 94 predecessor objects and 12
+compiler profiles, appends one ordinary caller and one two-object closed graph,
+retains 24 assembly CALL sites, and preserves the bootcall aggregate at three
 blocks/2,656 bytes/eight records/five external calls.
 
 ### Assembly decisions still needing migration
@@ -99,8 +110,8 @@ blocks/2,656 bytes/eight records/five external calls.
 | Remaining region | Work required |
 | --- | --- |
 | Pre-long-mode bootstrap | HIA-capable production of the32-bit entry path and initial mapping/permission decisions |
-| Phase2/4 and later transitions | Move remaining phase and observation words into HIA owners; phase3 belongs to the runtime96 candidate |
-| Snapshot-result/import startup | Qualify runtime96 device preparation, then migrate remaining snapshot-result and import-start publication |
+| Phase2 and phase4 qualification | Phase3 is owned by runtime96 HIA; the phase4 owner is connected in runtime97 source and awaits its original full workflow; migrate the remaining phase2 decision with unchanged admission order |
+| Snapshot/import startup | Runtime96 owns device clearing and snapshot invocation publication; runtime97 import-owner image qualification remains separate |
 | Loader-alias retirement | Move its invocation count and full-result publication around the existing terminal |
 | Timer startup and user entry | Qualify a separately versioned timer-import caller profile, then move count/status/entry decisions |
 | Callback exit dispatch | Move the remaining interpretation of the bridge terminal-exit result |

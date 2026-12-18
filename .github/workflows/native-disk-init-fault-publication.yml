@@ -133,7 +133,7 @@ jobs:
             --anoncall-compiler-dir build/fault-publication-anoncall-compiler \
             --core-compiler build/fault-publication-core-compiler/native-compiler \
             --output build/fault-publication-bootcall-compiler
-      - name: Build a fresh 96-object image and run the nine focused campaigns
+      - name: Build a fresh 97-object image and run the nine focused campaigns
         run: |
           test ! -e build/fault-publication-runtime
           test ! -L build/fault-publication-runtime
@@ -193,8 +193,8 @@ jobs:
           built = json.loads(runtime_path.read_bytes())
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
-          assert built['native_linked_object_count'] == native['linked_object_count'] == 96
-          assert native['linked_object_count'] == 96
+          assert built['native_linked_object_count'] == native['linked_object_count'] == 97
+          assert native['linked_object_count'] == 97
           assert native['callback_observe_existing_objects_unchanged'] == 89
           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
@@ -246,7 +246,7 @@ jobs:
           assert binding['component_report'] == component
           assert binding['rejected_controls'] == len(binding['controls']) == 37
           assert binding['native_object_count'] == 88 and binding['preserved_predecessor_objects'] == 87
-          assert binding['current_native_object_count'] == 96
+          assert binding['current_native_object_count'] == 97
           assert binding['native_executions'] == binding['qemu_boots'] == binding['changed_image_executions'] == 0
           assert binding['production_transport_binding'] == built['native_fault_publish_binding']
           assert controls['capture_path_kind'] == 'hia-fault-publish-v1'
@@ -297,7 +297,7 @@ jobs:
               guest_reports[name] = report
               guests[name] = dict(report=receipt, actual_guest_executions=expected_count,
                   actual_syscalls=report['actual_syscalls'], qualification=qualified_key)
-          assert guest_reports['stop-paths']['unchanged_native_object_count'] == 96
+          assert guest_reports['stop-paths']['unchanged_native_object_count'] == 97
           assert guest_reports['stop-paths']['delivered_exceptions'] == guest_reports['stop-paths']['native_stop_report_calls'] == 4
           assert guest_reports['mprotect-faults']['delivered_page_faults'] == guest_reports['mprotect-faults']['native_stop_report_calls'] == 4
           assert guest_reports['mprotect-faults']['actual_syscalls'] == guest_reports['mprotect-faults']['completed_returns'] == 8
@@ -317,7 +317,7 @@ jobs:
               workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
               workflow=identity('.github/workflows/native-disk-init-fault-publication.yml'),
               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
-              native_object_count=96, preserved_predecessor_objects=89,
+              native_object_count=97, preserved_predecessor_objects=89,
               exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
               preserved_exit_runtime_report=exit_layer_receipt,
               fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,

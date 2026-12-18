@@ -1,0 +1,86 @@
+/usr/bin/python3 -B tools/ensure_disk_init_runtime.py --core-compiler "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/core-compiler/native-compiler" --kernel-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/kernel-compiler" --views-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/link-views-compiler" --subviews-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/link-subviews-compiler" --disjoint-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/link-disjoint-compiler" --capture-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/syscall-capture-compiler" --user-frame-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/user-frame-compiler" --irq-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/irq-user-compiler" --vm-views-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/vm-views-compiler" --user-views-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/user-views-compiler" --anoncall-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/anoncall-compiler" --bootcall-compiler-dir "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel/build/bootcall-compiler" \
+  --output "build/descriptor-start-runtime"
+Building a new runtime revision: /home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel-descriptor-start-qualified/build/descriptor-start-runtime/revisions/20261218T105420Z-7c1bde8283f3/build
+Published verified runtime: /home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel-descriptor-start-qualified/build/descriptor-start-runtime/revisions/20261218T105420Z-7c1bde8283f3/build/report.json
+/usr/bin/python3 -B tests/test_disk_init_descriptor_start.py \
+  --native-report "$(/usr/bin/python3 -c 'import functools,json,sys; print(functools.reduce(dict.__getitem__,sys.argv[2].split("."),json.load(open(sys.argv[1]))["native"])["path"])' "build/descriptor-start-runtime/report.json" "descriptor_start_report")" \
+  --output "build/descriptor-start-host"
+{"status": "PASS", "actual_coordinator_calls": 892, "compiled_control_calls": 10, "total_native_coordinator_calls": 902, "original_provider_admitted_calls": 724, "observed_controlled_import_calls": 104, "protected_coordinator_calls": 40, "repeated_root_calls": 14, "guest_executions": 0}
+/usr/bin/python3 -B tests/test_disk_init_descriptor_start_transport.py \
+  --native-report "$(/usr/bin/python3 -c 'import functools,json,sys; print(functools.reduce(dict.__getitem__,sys.argv[2].split("."),json.load(open(sys.argv[1]))["native"])["path"])' "build/descriptor-start-runtime/report.json" "descriptor_start_report")" \
+  --output "build/descriptor-start-transport"
+{"status": "PASS", "native_entries": 384, "controlled_provider_calls": 384, "activation_admission_entries": 48, "refusal_entries": 336}
+/usr/bin/python3 -B tests/test_disk_init_descriptor_start_runtime_binding.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --output "build/descriptor-start-binding"
+{"status": "PASS", "native_object_count": 95, "preserved_predecessor_objects": 94, "assembly_call_sites": 24, "rejected_controls": 119}
+/usr/bin/python3 -B tests/test_disk_init_paging_activate_runtime_binding.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --output "build/descriptor-start-paging-activate-binding"
+{"status": "PASS", "native_object_count": 94, "preserved_predecessor_objects": 93, "rejected_controls": 98}
+/usr/bin/python3 -B tests/test_disk_init_activation_start_runtime_binding.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --output "build/descriptor-start-activation-binding"
+{"status": "PASS", "native_object_count": 93, "preserved_predecessor_objects": 92, "rejected_controls": 81}
+/usr/bin/python3 -B tests/test_disk_init_stop_start_runtime_binding.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --output "build/descriptor-start-stop-binding"
+{"status": "PASS", "native_object_count": 92, "preserved_predecessor_objects": 91, "rejected_controls": 68}
+/usr/bin/python3 -B tests/test_disk_init_paging_start_runtime_binding.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --output "build/descriptor-start-paging-binding"
+{"status": "PASS", "native_object_count": 87, "preserved_predecessor_objects": 86, "rejected_controls": 62, "qemu_boots": 0}
+/usr/bin/python3 -B tests/test_disk_init_pages_start_runtime_binding.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --output "build/descriptor-start-pages-binding"
+{"status": "PASS", "native_object_count": 85, "preserved_predecessor_objects": 84, "rejected_controls": 62, "qemu_boots": 0}
+/usr/bin/python3 -B tests/test_disk_init_cr3_refusal.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --qemu "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/run-qemu" --qemu-binary "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/usr/bin/qemu-system-x86_64" \
+  --output "build/descriptor-start-cr3-refusal"
+{"actual_guest_executions": 4, "full_linux_acceptance": "HOLD", "native_cr3_refusals": 4, "status": "PASS", "unchanged_native_object_count": 95}
+/usr/bin/python3 -B tests/test_disk_init_boot_stack.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --output "build/descriptor-start-boot-stack"
+{"status": "PASS", "rejection_controls": 48, "maximum_stack_bytes": 20320, "required_stack_bytes": 65056, "runtime_qualified": false}
+/usr/bin/python3 -B tests/test_disk_init_fault_stack.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --capture-kind hia-fault-publish-v1 \
+  --output "build/descriptor-start-fault-stack"
+{"status": "PASS", "rejection_controls": 40, "initial_stack_bytes": 176, "fatal_transitive_bound_bytes": 3808, "maximum_stack_bytes": 3984, "required_stack_bytes": 16048, "reserved_stack_bytes": 16384, "qemu_boots": 0, "runtime_qualified": false}
+/usr/bin/python3 -B tests/test_disk_init_syscall_exit_stack.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --exit-kind hia-exit-publish-v1 \
+  --callback-kind hia-callback-observe-v1 \
+  --output "build/descriptor-start-exit-stack"
+{"status": "PASS", "rejection_controls": 57, "actual_exit_kind": "hia-exit-publish-v1", "actual_callback_kind": "hia-callback-observe-v1", "initial_stack_bytes": 224, "maximum_stack_bytes": 55984, "required_stack_bytes": 172048, "reserved_stack_bytes": 262144, "guest_executions": 0, "runtime_qualified": false}
+/usr/bin/python3 -B tests/test_disk_init_callback_finish_stack.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --output "build/descriptor-start-callback-stack"
+{"status": "PASS", "rejection_controls": 19, "guest_executions": 0}
+/usr/bin/python3 -B tests/test_disk_init_stop_paths.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --qemu "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/run-qemu" --qemu-binary "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/usr/bin/qemu-system-x86_64" \
+  --output "build/descriptor-start-stop-paths"
+{"actual_guest_executions": 4, "bounded_cpl3_fail_stop_qualified": true, "exact_debug_bytes_compared": 264, "full_linux_acceptance": "HOLD", "native_stop_report_calls": 4, "status": "PASS"}
+/usr/bin/python3 -B tests/test_disk_init_runtime.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --qemu "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/run-qemu" --qemu-binary "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/usr/bin/qemu-system-x86_64" \
+  --output "build/descriptor-start-normal"
+{"status": "PASS", "runtime_qualified": true, "boots": 12, "actual_syscalls": 308, "native_layout_refusals": 2, "report": "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel-descriptor-start-qualified/build/descriptor-start-normal/report.json"}
+/usr/bin/python3 -B tests/test_disk_init_process.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --qemu "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/run-qemu" --qemu-binary "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/usr/bin/qemu-system-x86_64" \
+  --output "build/descriptor-start-process"
+{"status": "PASS", "process_runtime_qualified": true, "boots": 6, "actual_syscalls": 150, "completed_returns": 144, "fstat_calls": 54, "complete_stat_bytes_compared": 4320}
+/usr/bin/python3 -B tests/test_disk_init_runtime.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --qemu "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/run-qemu" --qemu-binary "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/usr/bin/qemu-system-x86_64" \
+  --readonly-media --output "build/descriptor-start-readonly"
+{"status": "PASS", "runtime_qualified": true, "boots": 12, "actual_syscalls": 308, "native_layout_refusals": 2, "report": "/home/qq/heptakernel-hia-8fc1-20261218/HeptaKernel-descriptor-start-qualified/build/descriptor-start-readonly/report.json"}
+/usr/bin/python3 -B tests/test_disk_init_timer.py --runtime-report "build/descriptor-start-runtime/report.json" --qemu "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/run-qemu" --qemu-binary "/home/qq/heptakernel-hia-8fc1-20261218/qualified-qemu/runtime/usr/bin/qemu-system-x86_64" --output "build/descriptor-start-timer"
+{"status": "PASS", "boots": 4, "actual_syscalls": 308, "actual_cpl3_irqs": 698, "additional_idle_irqs": 35}
+/usr/bin/python3 -B tests/test_disk_init_descriptor_tables.py \
+  --runtime-report "build/descriptor-start-runtime/report.json" \
+  --output "build/descriptor-start-provider"
+{"status": "PASS", "native_calls": 5482, "accepted_calls": 113, "refusal_calls": 5369, "complete_root_bytes_compared": 35084800}
