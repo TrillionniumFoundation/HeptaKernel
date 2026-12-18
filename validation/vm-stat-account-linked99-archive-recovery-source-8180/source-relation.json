@@ -1,0 +1,126 @@
+{
+  "schema": "heptakernel.vm-stat-account-linked99-archive-recovery-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "baseline": {
+    "path": "tools/publish_completed_ci_archive_parts.py",
+    "bytes": 10054,
+    "sha256": "e90b724e48bcd107d250442a41ac2e0822d518f7c0333dba62979c5ed22da2ec",
+    "git_blob": "02badbbfc0eb52a9531e856c37f77d9580e8d27b"
+  },
+  "candidate": {
+    "path": "tools/publish_vm_stat_account_linked99_archive_parts.py.in",
+    "bytes": 11774,
+    "sha256": "c6113a98d10b07c26bc62292e31c3d48e5f57659cc924b6fa5455972d55c94da",
+    "git_blob": "a8448df02ba43f0b2ab7ac0af417e1761e2ad36e"
+  },
+  "source_complete_context_patches": [
+    {
+      "label": "separate exact one-case configuration path",
+      "before": "CONFIG = \"validation/completed-ci-recovery-8180/fixed-inputs.json\"\n",
+      "after": "CONFIG = \"validation/vm-stat-account-linked99-archive-recovery-8180/fixed-inputs.json\"\n"
+    },
+    {
+      "label": "single immutable actual case gate before output token or network",
+      "before": "    item=config[\"artifacts\"][name]\n    output=Path(os.environ[\"RUNNER_TEMP\"]).resolve(strict=True)/(\"heptakernel-completed-ci-parts-\"+name)\n",
+      "after": "    item=config[\"artifacts\"][name]\n    need(config[\"schema\"]==\"heptakernel.vm-stat-account-linked99-original-archive-recovery-inputs.v1\"\n         and config[\"status\"]==\"BOUND_ACTUAL_ORIGINAL_ARTIFACT\"\n         and set(config[\"artifacts\"])=={\"vm-stat-account-linked99\"}\n         and name==\"vm-stat-account-linked99\", \"PENDING: one exact actual new99 artifact\")\n    need(isinstance(item,dict) and set(item)=={\n        \"run_id\",\"job_id\",\"head\",\"artifact_id\",\"zip_bytes\",\"zip_sha256\",\"directory\",\"archive\"},\n        \"exact original single-case input fields\")\n    for field in (\"run_id\",\"job_id\",\"artifact_id\"):\n        need(type(item[field]) is int and item[field]>0, \"actual positive original API id\")\n    need(type(item[\"zip_bytes\"]) is int and 0<item[\"zip_bytes\"]<=40*MIB\n         and isinstance(item[\"zip_sha256\"],str)\n         and re.fullmatch(r\"[0-9a-f]{64}\",item[\"zip_sha256\"])\n         and item[\"zip_sha256\"]!=\"0\"*64\n         and isinstance(item[\"head\"],str) and re.fullmatch(r\"[0-9a-f]{40}\",item[\"head\"])\n         and item[\"head\"]!=\"0\"*40\n         and item[\"directory\"]==\"heptakernel-vm-stat-account-linked99-graph\",\n         \"actual original ZIP, producer head and exact top-level archive directory\")\n    wanted=item[\"archive\"]\n    need(isinstance(wanted,dict) and set(wanted)=={\"bytes\",\"sha256\",\"git_blob\"}\n         and type(wanted[\"bytes\"]) is int and 0<wanted[\"bytes\"]<=12*MIB\n         and isinstance(wanted[\"sha256\"],str) and re.fullmatch(r\"[0-9a-f]{64}\",wanted[\"sha256\"])\n         and wanted[\"sha256\"]!=\"0\"*64\n         and isinstance(wanted[\"git_blob\"],str) and re.fullmatch(r\"[0-9a-f]{40}\",wanted[\"git_blob\"])\n         and wanted[\"git_blob\"]!=\"0\"*40,\n         \"PENDING: exact original top-level gzip identity is required\")\n    output=Path(os.environ[\"RUNNER_TEMP\"]).resolve(strict=True)/(\"heptakernel-completed-ci-parts-\"+name)\n"
+    }
+  ],
+  "whole_source_forward_equal": true,
+  "whole_source_inverse_equal": true,
+  "unchanged_definitions": [
+    {
+      "name": "need",
+      "bytes": 80,
+      "sha256": "ae151b9b3d1df6ca8a5b3e41cd28a3b36c826318e998307be07e9c4c0ff2edd2",
+      "git_blob": "ab4c883ab101c65be7a3c5b73b5c0643db868f57",
+      "full_text": "def need(value, message):\n    if not value:\n        raise RuntimeError(message)\n"
+    },
+    {
+      "name": "identity",
+      "bytes": 182,
+      "sha256": "52e1a8c9cd3182d17af1b954a12fe935b3599d9702c58e2f13304ad33e5237b5",
+      "git_blob": "831b73607c9a68577277fe4a45fb5dea86a3e991",
+      "full_text": "def identity(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\n            \"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\n"
+    },
+    {
+      "name": "save",
+      "bytes": 193,
+      "sha256": "daf36cff5ef304328693dfbe0c3659babf80c35d4d4da74c0d3aee6562141fb7",
+      "git_blob": "819a30991db4d17fbc76917bfcc3a348ded3f65a",
+      "full_text": "def save(path, raw):\n    with path.open(\"xb\") as out:\n        out.write(raw)\n        out.flush()\n        os.fsync(out.fileno())\n    need(path.read_bytes()==raw, \"saved full original readback\")\n"
+    },
+    {
+      "name": "get_api",
+      "bytes": 498,
+      "sha256": "1f7e57e2bface20b4ed54e5b455871058367d35f067ac23704ca5f9a461e36c2",
+      "git_blob": "946b08f4832c1f6f3b6fa7ad9494c0abcfbe8ec0",
+      "full_text": "def get_api(suffix, token):\n    need(re.fullmatch(r\"actions/(?:artifacts/\\d+|runs/\\d+|jobs/\\d+)\", suffix), \"fixed API resource\")\n    request=urllib.request.Request(API+suffix,headers={\n        \"Authorization\":\"Bearer \"+token,\"Accept\":\"application/vnd.github+json\",\n        \"X-GitHub-Api-Version\":\"2022-11-28\"})\n    with urllib.request.build_opener(NoRedirect).open(request,timeout=30) as response:\n        raw=response.read(2*MIB+1)\n    need(len(raw)<=2*MIB, \"bounded API metadata\")\n    return raw\n"
+    },
+    {
+      "name": "publish_text_blob",
+      "bytes": 868,
+      "sha256": "124e0002b666651eebdfa296f255b040f0f2c39b0a92bcfb6eca78fe82f96ba3",
+      "git_blob": "81fdf955a749e2055e0c1e176f944c2f071a4792",
+      "full_text": "def publish_text_blob(raw, token):\n    need(raw and len(raw)<=2*MIB and raw.isascii(), \"bounded ASCII transport\")\n    request=urllib.request.Request(API+\"git/blobs\",data=json.dumps(\n        {\"content\":raw.decode(\"ascii\"),\"encoding\":\"utf-8\"},separators=(\",\",\":\")).encode(),\n        headers={\"Authorization\":\"Bearer \"+token,\"Accept\":\"application/vnd.github+json\",\n                 \"Content-Type\":\"application/json\",\"X-GitHub-Api-Version\":\"2022-11-28\"},\n        method=\"POST\")\n    with urllib.request.build_opener(NoRedirect).open(request,timeout=30) as response:\n        need(response.status==201, \"Git blob creation status\")\n        response_raw=response.read(MIB+1)\n    need(len(response_raw)<=MIB, \"bounded Git blob response\")\n    result=json.loads(response_raw)\n    need(result[\"sha\"]==identity(raw)[\"git_blob\"], \"exact Git transport blob\")\n    return identity(raw)\n"
+    },
+    {
+      "name": "NoRedirect",
+      "bytes": 143,
+      "sha256": "a3efaac4f8782a98b57262978ea1f5de681e8d50e3e6cc21e4f83165a5c61b06",
+      "git_blob": "efd7e2c95eb931294a486295b4a7a4fca4e99f4f",
+      "full_text": "class NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None\n"
+    }
+  ],
+  "original_output_download_API_archive_part_publication_failure_suffix": {
+    "bytes": 6834,
+    "sha256": "182f6da4602fb0aeda71fd1479e28e9db0491f9a67c2214226412a520a37bbfa",
+    "git_blob": "2037e41577eddb143c1ea822b679f6a9e8ae3803",
+    "byte_identical": true
+  },
+  "workflow_baseline": {
+    "path": ".github/workflows/completed-ci-original-archive-parts.yml",
+    "bytes": 2534,
+    "sha256": "7255f75b6ffac95babd0f3ecb582dd2d3492b3d23d03a06891e68f6c3b98f145",
+    "git_blob": "fb5de5c16f76b2ab2969011524841a1cf96d7397"
+  },
+  "workflow_candidate": {
+    "path": ".github/workflows/vm-stat-account-linked99-archive-parts.yml.in",
+    "bytes": 2736,
+    "sha256": "3e96b95d4431dc5912e46ca23a2dc24bb93e62292782fed6e47b9e365c518571",
+    "git_blob": "f0d7077abc97657378f95388b6772ab352318368"
+  },
+  "workflow_complete_context_patches": [
+    {
+      "label": "single new99 name and trigger paths",
+      "before": "name: Preserve original completed CI archive parts in Git\non:\n  push:\n    branches: [\"codex/hia-shared-vm-8180\"]\n    paths:\n      - .github/workflows/completed-ci-original-archive-parts.yml\n      - tools/publish_completed_ci_archive_parts.py\n      - validation/completed-ci-recovery-8180/fixed-inputs.json\n",
+      "after": "# INACTIVE TEMPLATE: actual artifact identity and independent review are required.\nname: Preserve the original new99 linked-graph archive parts in Git\non:\n  push:\n    branches: [\"codex/hia-shared-vm-8180\"]\n    paths:\n      - .github/workflows/vm-stat-account-linked99-archive-parts.yml\n      - tools/publish_vm_stat_account_linked99_archive_parts.py\n      - validation/vm-stat-account-linked99-archive-recovery-8180/fixed-inputs.json\n"
+    },
+    {
+      "label": "independent one-case concurrency",
+      "before": "  group: completed-ci-original-archive-parts-${{ github.ref }}\n",
+      "after": "  group: vm-stat-account-linked99-archive-parts-${{ github.ref }}\n"
+    },
+    {
+      "label": "one case only",
+      "before": "      max-parallel: 3\n      matrix:\n        module: [swab, sqrt, gcd, pow]\n",
+      "after": "      max-parallel: 1\n      matrix:\n        module: [vm-stat-account-linked99]\n"
+    },
+    {
+      "label": "exact three-file sparse checkout",
+      "before": "          sparse-checkout: |\n            /.github/workflows/completed-ci-original-archive-parts.yml\n            /tools/publish_completed_ci_archive_parts.py\n            /validation/completed-ci-recovery-8180/fixed-inputs.json\n",
+      "after": "          sparse-checkout: |\n            /.github/workflows/vm-stat-account-linked99-archive-parts.yml\n            /tools/publish_vm_stat_account_linked99_archive_parts.py\n            /validation/vm-stat-account-linked99-archive-recovery-8180/fixed-inputs.json\n"
+    },
+    {
+      "label": "separate entry and configuration identities",
+      "before": "          export EXPECTED_CONFIG_GIT_BLOB=\"$(git rev-parse HEAD:validation/completed-ci-recovery-8180/fixed-inputs.json)\"\n          /usr/bin/python3 -I -S -B tools/publish_completed_ci_archive_parts.py\n",
+      "after": "          export EXPECTED_CONFIG_GIT_BLOB=\"$(git rev-parse HEAD:validation/vm-stat-account-linked99-archive-recovery-8180/fixed-inputs.json)\"\n          /usr/bin/python3 -I -S -B tools/publish_vm_stat_account_linked99_archive_parts.py\n"
+    }
+  ],
+  "whole_workflow_forward_equal": true,
+  "whole_workflow_inverse_equal": true,
+  "configuration_is_new_single_case": true,
+  "old_math_configuration_or_workflows_changed": false,
+  "new_network_requests": 0,
+  "new_recovery_processes": 0,
+  "new_ref_updates": 0
+}

@@ -54,6 +54,17 @@ logical files and 34,419,386 logical bytes. All eleven original gzip transport
 parts, the complete recovery job log and its original marker JSON are retained.
 This saved-byte check invokes no compiler, solver or native subject.
 
+The byte-swap module's [complete original archive](../validation/completed-ci-observation-8180/swab/root-complete-archive-review.json)
+also passes independent saved-byte review: nine archive nodes, 251 logical files
+and 35,158,986 logical bytes are preserved through all eleven original transport
+parts. Complete sqrt, gcd, pow and swab archives are now retained. The native
+component CI has officially succeeded; complete saved-byte numerical review is
+still pending. Its [independent reader](../docs/shared-vm-account-native-independent-saved-review.md)
+has reviewed source, including the corrected decompression-helper interface.
+The [single-case graph archive recovery](../docs/vm-stat-account-linked99-archive-recovery.md)
+is prepared with actual artifact identities unbound. Neither source-only package
+supplies a new runtime or whole-kernel result.
+
 Same-object outlining reduced the known source-derived requirement from 71,440
 through 66,064 to 65,104 bytes. That estimate is not the new machine-code stack
 result: all 13 roots and previously unmeasured provider paths still require actual
