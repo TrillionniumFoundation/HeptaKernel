@@ -1,0 +1,66 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_bitmap_weight_packed)
+import __bitmap_weight(readbuf,u32) -> (u32) effects(read,trap)
+fn native_linux_bitmap_weight_packed(bitmap:readbuf,nbits:u32) -> (u32) effects(read,trap) entry(start)
+block start(bitmap:readbuf,nbits:u32)
+  bits:u64 = int.cast(nbits) {"mode":"wrap"}
+  six:u64 = const() {"value":6}
+  words:u64 = int.shr.checked(bits,six)
+  prefix_bits:u64 = int.shl.checked(words,six)
+  prefix_n:u32 = int.cast(prefix_bits) {"mode":"wrap"}
+  prefix_weight:u32 = call(bitmap,prefix_n) {"function":"__bitmap_weight"}
+  three:u64 = const() {"value":3}
+  prefix_bytes:u64 = int.shl.checked(words,three)
+  tail_bits:u64 = int.sub.wrap(bits,prefix_bits)
+  jump scan(bitmap,prefix_bytes,tail_bits,prefix_weight)
+block scan(scan_bitmap:readbuf,scan_at:u64,scan_bits:u64,scan_weight:u32)
+  eight:u64 = const() {"value":8}
+  has_byte:bool = compare.ge(scan_bits,eight)
+  branch has_byte full_byte(scan_bitmap,scan_at,scan_bits,scan_weight) tail(scan_bitmap,scan_at,scan_bits,scan_weight)
+block full_byte(byte_bitmap:readbuf,byte_at:u64,byte_bits:u64,byte_weight:u32)
+  byte_pos:usize = int.cast(byte_at) {"mode":"wrap"}
+  byte_octet:u8 = buffer.load(byte_bitmap,byte_pos)
+  byte_wide:u64 = int.cast(byte_octet) {"mode":"wrap"}
+  octet_weight:u32 = call(byte_wide) {"function":"linux_bitmap_packed_word_weight"}
+  added:u32 = int.add.wrap(byte_weight,octet_weight)
+  byte_one:u64 = const() {"value":1}
+  next_at:u64 = int.add.wrap(byte_at,byte_one)
+  eight_bits:u64 = const() {"value":8}
+  remaining:u64 = int.sub.wrap(byte_bits,eight_bits)
+  jump scan(byte_bitmap,next_at,remaining,added)
+block tail(tail_bitmap:readbuf,tail_at:u64,tail_width:u64,tail_weight:u32)
+  zero:u64 = const() {"value":0}
+  has_tail:bool = compare.ne(tail_width,zero)
+  branch has_tail masked(tail_bitmap,tail_at,tail_width,tail_weight) done(tail_weight)
+block masked(masked_bitmap:readbuf,masked_at:u64,masked_width:u64,masked_weight:u32)
+  tail_pos:usize = int.cast(masked_at) {"mode":"wrap"}
+  tail_octet:u8 = buffer.load(masked_bitmap,tail_pos)
+  tail_wide:u64 = int.cast(tail_octet) {"mode":"wrap"}
+  mask_one:u64 = const() {"value":1}
+  limit:u64 = int.shl.checked(mask_one,masked_width)
+  mask:u64 = int.sub.wrap(limit,mask_one)
+  selected:u64 = bit.and(tail_wide,mask)
+  last_weight:u32 = call(selected) {"function":"linux_bitmap_packed_word_weight"}
+  result:u32 = int.add.wrap(masked_weight,last_weight)
+  jump done(result)
+block done(done_weight:u32)
+  ret(done_weight)
+end
+fn linux_bitmap_packed_word_weight(word:u64) -> (u32) effects(trap) entry(start)
+block start(word:u64)
+  first_count:u32 = const() {"value":0}
+  jump scan(word,first_count)
+block scan(scan_word:u64,scan_count:u32)
+  zero_word:u64 = const() {"value":0}
+  has_bit:bool = compare.ne(scan_word,zero_word)
+  branch has_bit clear(scan_word,scan_count) done(scan_count)
+block clear(clear_word:u64,clear_count:u32)
+  one_word:u64 = const() {"value":1}
+  prior_word:u64 = int.sub.wrap(clear_word,one_word)
+  next_word:u64 = bit.and(clear_word,prior_word)
+  one_count:u32 = const() {"value":1}
+  next_count:u32 = int.add.wrap(clear_count,one_count)
+  jump scan(next_word,next_count)
+block done(done_count:u32)
+  ret(done_count)
+end

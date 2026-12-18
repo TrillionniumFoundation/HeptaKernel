@@ -1,0 +1,35 @@
+{
+  "schema": "heptakernel.pmm-bitmap-weight-source-relation.v1",
+  "status": "SOURCE_ONLY_WHOLE_FORWARD_INVERSE",
+  "baseline": {
+    "git_blob": "d6415ccc5bff5073c095cc8bd4aa72559d1ac51d",
+    "bytes": 8641,
+    "sha256": "74042388dd204663e6315e85b18efcbdbb3efa9dd37319560a50304b3642b0fe"
+  },
+  "candidate": {
+    "path": "src/pmm_bitmap_integrity_weight.hepta.in",
+    "bytes": 8496,
+    "sha256": "b4a281d0195f9bc7e4a579ea4a88fdd7da6fd603b1c0c87510717273a2460196",
+    "git_blob": "ce901377c2687b8ff0eb88b315c46e9f8ed55ec0"
+  },
+  "patches": [
+    {
+      "label": "exact new borrowed u32 import",
+      "before": "import native_linux_find_next_bit_packed(readbuf,u64,u64) -> (u64) effects(read,trap)\n",
+      "after": "import native_linux_find_next_bit_packed(readbuf,u64,u64) -> (u64) effects(read,trap)\nimport native_linux_bitmap_weight_packed(readbuf,u32) -> (u32) effects(read,trap)\n"
+    },
+    {
+      "label": "reserved prefix plus packed population",
+      "before": "block scan_start(state_b10:readbuf,count_b10:u64,reserved_b10:u64,free_b10:u64,bytes_b10:u64)\n  z_eight_b10:u64 = const() {\"value\":8}\n  z_end_b10:u64 = int.mul.wrap(bytes_b10,z_eight_b10)\n  z_header_b10:u64 = const() {\"value\":512}\n  z_count_b10:u64 = int.add.wrap(count_b10,z_header_b10)\n  z_reserved_b10:u64 = int.add.wrap(reserved_b10,z_header_b10)\n  z_storage_b10:u64 = int.add.wrap(z_end_b10,z_header_b10)\n  z_zero_b10:u64 = const() {\"value\":0}\n  jump scan(state_b10,z_count_b10,z_reserved_b10,free_b10,z_storage_b10,z_header_b10,z_zero_b10)\nblock scan(state_b11:readbuf,count_b11:u64,reserved_b11:u64,free_b11:u64,end_b11:u64,index_b11:u64,seen_b11:u64)\n  s_found_b11:u64 = call(state_b11,count_b11,index_b11) {\"function\":\"native_linux_find_next_zero_bit_packed\"}\n  s_inside_b11:bool = compare.lt(s_found_b11,count_b11)\n  branch s_inside_b11 test_zero(state_b11,count_b11,reserved_b11,free_b11,end_b11,s_found_b11,seen_b11) tail(state_b11,count_b11,free_b11,end_b11,seen_b11)\nblock test_zero(state_b12:readbuf,count_b12:u64,reserved_b12:u64,free_b12:u64,end_b12:u64,index_b12:u64,seen_b12:u64)\n  t_protected_b12:bool = compare.lt(index_b12,reserved_b12)\n  branch t_protected_b12 bad_bitmap() next(state_b12,count_b12,reserved_b12,free_b12,end_b12,index_b12,seen_b12)\nblock next(state_b18:readbuf,count_b18:u64,reserved_b18:u64,free_b18:u64,end_b18:u64,index_b18:u64,seen_b18:u64)\n  n_one_b18:u64 = const() {\"value\":1}\n  n_next_b18:u64 = int.add.wrap(index_b18,n_one_b18)\n  n_seen_b18:u64 = int.add.wrap(seen_b18,n_one_b18)\n  jump scan(state_b18,count_b18,reserved_b18,free_b18,end_b18,n_next_b18,n_seen_b18)\n",
+      "after": "block scan_start(state_b10:readbuf,count_b10:u64,reserved_b10:u64,free_b10:u64,bytes_b10:u64)\n  z_eight_b10:u64 = const() {\"value\":8}\n  z_end_b10:u64 = int.mul.wrap(bytes_b10,z_eight_b10)\n  z_header_b10:u64 = const() {\"value\":512}\n  z_count_b10:u64 = int.add.wrap(count_b10,z_header_b10)\n  z_reserved_b10:u64 = int.add.wrap(reserved_b10,z_header_b10)\n  z_storage_b10:u64 = int.add.wrap(z_end_b10,z_header_b10)\n  z_first_zero_b10:u64 = call(state_b10,z_reserved_b10,z_header_b10) {\"function\":\"native_linux_find_next_zero_bit_packed\"}\n  z_reserved_ok_b10:bool = compare.eq(z_first_zero_b10,z_reserved_b10)\n  branch z_reserved_ok_b10 population(state_b10,z_count_b10,free_b10,z_storage_b10) bad_bitmap()\nblock population(pop_state:readbuf,pop_end:u64,pop_free:u64,pop_storage:u64)\n  pop_nbits:u32 = int.cast(pop_end) {\"mode\":\"wrap\"}\n  pop_header_bits:u32 = const() {\"value\":512}\n  pop_total:u32 = call(pop_state,pop_nbits) {\"function\":\"native_linux_bitmap_weight_packed\"}\n  pop_header:u32 = call(pop_state,pop_header_bits) {\"function\":\"native_linux_bitmap_weight_packed\"}\n  pop_used32:u32 = int.sub.wrap(pop_total,pop_header)\n  pop_used:u64 = int.cast(pop_used32) {\"mode\":\"wrap\"}\n  pop_header64:u64 = const() {\"value\":512}\n  pop_count:u64 = int.sub.wrap(pop_end,pop_header64)\n  pop_zeros:u64 = int.sub.wrap(pop_count,pop_used)\n  jump tail(pop_state,pop_end,pop_free,pop_storage,pop_zeros)\n"
+    }
+  ],
+  "whole_inverse_exact": true,
+  "whole_forward_exact": true,
+  "unchanged_functions": [
+    "f0",
+    "read_word"
+  ],
+  "unchanged_validation": "request length, minimum state length, metadata, count/base/reserved/free geometry, exact packed length, zero header padding, tail-bit rejection, count mismatch and return codes",
+  "new_subject_invocations": 0
+}

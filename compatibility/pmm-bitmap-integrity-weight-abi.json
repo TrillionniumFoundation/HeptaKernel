@@ -1,0 +1,58 @@
+{
+  "schema": "heptakernel.pmm-bitmap-integrity-weight-abi.v1",
+  "status": "SOURCE_ONLY_PENDING_ORIGINAL_COMPILER_AND_NATIVE",
+  "source": {
+    "path": "src/pmm_bitmap_integrity_weight.hepta.in",
+    "bytes": 8496,
+    "sha256": "b4a281d0195f9bc7e4a579ea4a88fdd7da6fd603b1c0c87510717273a2460196",
+    "git_blob": "ce901377c2687b8ff0eb88b315c46e9f8ed55ec0"
+  },
+  "baseline": {
+    "source_git_blob": "d6415ccc5bff5073c095cc8bd4aa72559d1ac51d",
+    "original_contract_git_blob": "c51cc9198d1926360cbef17d930a61711605f791"
+  },
+  "entry": {
+    "name": "f0",
+    "parameters": [
+      "readbuf",
+      "mutbuf",
+      "mutbuf"
+    ],
+    "result": "u32",
+    "effects": [
+      "read",
+      "trap"
+    ],
+    "state_access": "Complete original f0 read-borrow and loan.end; no state or unused-buffer writes."
+  },
+  "imports": [
+    "native_linux_find_next_zero_bit_packed",
+    "native_linux_find_next_bit_packed",
+    "native_linux_bitmap_weight_packed"
+  ],
+  "geometry": {
+    "header_bytes": 64,
+    "count_min": 1,
+    "count_max": 65536,
+    "maximum_population_bits_including_header": 66048,
+    "minimum_state_bytes": "64+ceil(count/8)"
+  },
+  "result_codes": {
+    "0": "accepted",
+    "1": "malformed request/state shape",
+    "2": "metadata mismatch",
+    "3": "invalid geometry or insufficient packed bitmap bytes",
+    "4": "nonzero reserved header padding, free bit in reserved prefix or set bit beyond count",
+    "5": "free count mismatch"
+  },
+  "decision_order": "Original shape/metadata/geometry/packed length/header-padding gates; reserved-prefix zero search; two packed-weight calls; original tail-bit rejection; original free-count comparison.",
+  "source_relation": {
+    "path": "validation/pmm-bitmap-weight-source-8180/source-relation.json",
+    "bytes": 4457,
+    "sha256": "f9ad20f1980db4ca05d7fceeae3a01c443ddf11aba65a78b164ed3b9dd657e9c",
+    "git_blob": "353715e834aa6701bf839f97230af73c9e87543c"
+  },
+  "readonly_equivalence_assumptions": "The complete request and state views remain stable for the call, as required by the original single-threaded fixture. This supplies no SMP/atomic snapshot guarantee.",
+  "native_results": null,
+  "physical_kernel_or_COW_activation": false
+}

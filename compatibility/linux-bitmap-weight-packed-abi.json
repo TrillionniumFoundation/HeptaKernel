@@ -1,0 +1,60 @@
+{
+  "schema": "heptakernel.linux-bitmap-weight-packed-abi.v1",
+  "status": "SOURCE_ONLY_PENDING_ORIGINAL_COMPILER_AND_NATIVE",
+  "source": {
+    "path": "src/linux_bitmap_weight_packed.hepta.in",
+    "bytes": 3256,
+    "sha256": "389050056afd59e0b743e8ef9a3643862402a415af03f26d8fbcbe5c1db3592a",
+    "git_blob": "fe4ff5de83529eb65cc7e0c7a28ab1aec3fd0656"
+  },
+  "export": {
+    "name": "native_linux_bitmap_weight_packed",
+    "parameters": [
+      "readbuf",
+      "u32"
+    ],
+    "result": "u32",
+    "effects": [
+      "read",
+      "trap"
+    ],
+    "machine_arguments": [
+      "bitmap pointer",
+      "bitmap byte extent",
+      "u32 nbits"
+    ],
+    "machine_result": "u32"
+  },
+  "imports": [
+    {
+      "name": "__bitmap_weight",
+      "parameters": [
+        "readbuf",
+        "u32"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "source_git_blob": "e1d091e162c5632fcd1a60e2b2f229aaa608c0ee",
+      "qualified_original_object": "0b55d6989eb98d15fa649997622533218aebba00"
+    }
+  ],
+  "input_contract": {
+    "nbits_range": [
+      "0",
+      "4294967295"
+    ],
+    "required_bytes": "ceil(nbits/8)",
+    "maximum_required_bytes": "536870912",
+    "stable_readonly_bytes": true,
+    "word_padding_required": false,
+    "alignment_required": 1,
+    "zero_nbits": "Returns zero without loading any byte; invokes the original provider with zero nbits.",
+    "short_extent": "Retains HIA checked buffer-load refusal; exact native refusal observation remains pending."
+  },
+  "semantics": "Number of set bits in [0,nbits). Bits beyond nbits in the last byte are ignored. The original word provider receives only floor(nbits/64)*64 bits; at most seven full tail bytes and one partial byte are read by the adapter.",
+  "native_results": null,
+  "kernel_or_guest_activation": false
+}
