@@ -1,0 +1,140 @@
+{
+  "files": [
+    {
+      "identity": {
+        "bytes": 12540,
+        "git_blob": "f5f7afcd5227e87ae1efa97c0279e9a728398e6c",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/close-completed-evidence.py",
+        "sha256": "6ac256d35eaaec11257bb886782918de9313e0bced0ba5f0e09abd24adf2ab1c"
+      },
+      "mode": "0o644",
+      "name": "close-completed-evidence.py",
+      "original_utf8_content": "#!/usr/bin/env python3\n\"\"\"Passive full-byte/mode retention of the single completed qualification196.\"\"\"\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport shutil\nimport stat\nimport tarfile\n\nHERE = Path(__file__).resolve().parent\nWORKSPACE = HERE.parent\nEXECUTION = Path(\"/tmp/heptakernel-284970-times-qualification196/execution01\")\nSUCCESS = \"PREPARE_BUILD_NATIVE_HOST_AND_SAVED_VERIFIED\"\n\ndef identity(path):\n    p=Path(path).resolve();raw=p.read_bytes()\n    return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n        git_blob=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest())\n\ndef with_mode(path):\n    row=identity(path);row[\"mode\"]=oct(stat.S_IMODE(Path(path).stat().st_mode))\n    return row\n\ndef write_json(path,value):\n    raw=(json.dumps(value,indent=2,sort_keys=True)+\"\\n\").encode()\n    with Path(path).open(\"xb\")as f:\n        f.write(raw);f.flush();os.fsync(f.fileno())\n    assert Path(path).read_bytes()==raw\n\ndef same_identity(path,row):\n    actual=identity(path)\n    assert all(actual[key]==row[key]for key in actual)\n    if \"mode\"in row:assert oct(stat.S_IMODE(Path(path).stat().st_mode))==row[\"mode\"]\n\nreport_path=HERE/\"report.json\"\nbefore_report=report_path.read_bytes()\nreport=json.loads(before_report)\nassert report[\"status\"]==SUCCESS\nterminal_path=HERE/\"terminal-tool-original.json\"\nterminal=json.loads(terminal_path.read_bytes())\nassert terminal[\"exit_code\"]==0\nassert (HERE/\"driver.exit\").read_text()==\"0\\n\"\nassert (HERE/\"driver.stderr\").read_bytes()==b\"\"\nstdout=json.loads((HERE/\"driver.stdout\").read_bytes())\nassert stdout[\"status\"]==SUCCESS and stdout[\"actual_subject_entries\"]==50\nassert report[\"actual_subject_entries\"]==50 and report[\"actual_dependency_count\"]==74\nassert report[\"available_source_count\"]==224\nplan=json.loads((HERE/\"plan.json\").read_bytes())\nsame_identity(HERE/\"driver.py\",plan[\"driver\"])\nsame_identity(HERE/\"plan.json\",report[\"plan\"])\nsame_identity(HERE/\"launch-review.json\",report[\"launch_review\"])\nassert len(report[\"phases\"])==5\nassert [row[\"label\"]for row in report[\"phases\"]]==[\"prepare\",\"build\",\"native-verify\",\"host\",\"saved\"]\nphase_summary=[]\nfor row in report[\"phases\"]:\n    assert row[\"status\"]==row[\"outer_evidence_checks\"]==\"PASS\"\n    assert row[\"returncode\"]==row[\"wait_returncode\"]==0\n    assert row[\"termination\"][\"status\"]==\"TERMINAL_CONFIRMED\"\n    assert row[\"termination\"][\"group_absent\"]is True\n    assert row[\"termination\"][\"leader_returncode\"]==0\n    assert row[\"termination\"][\"signals\"]==row[\"termination\"][\"errors\"]==[]\n    assert row[\"unexpected_group_cleanup_after_wait\"]is False\n    assert row[\"evidence_errors\"]==[]\n    for key in (\"stdout\",\"stderr\",\"exit\"):same_identity(row[key][\"path\"],row[key])\n    assert Path(row[\"stderr\"][\"path\"]).read_bytes()==b\"\"\n    assert Path(row[\"exit\"][\"path\"]).read_text()==\"0\\n\"\n    phase_summary.append(dict(label=row[\"label\"],returncode=0,status=\"PASS\",\n        elapsed_seconds=row[\"elapsed_seconds\"],termination=row[\"termination\"],\n        stdout=row[\"stdout\"],stderr=row[\"stderr\"],exit=row[\"exit\"]))\nassert report[\"actual_graph\"]==dict(objects=1,abi_records=1,relocations=0,exports=1,\n    metadata_bytes=352,required_stack_bytes=11584,fixed_stack_bytes=65536)\nassert report[\"completed_build_counts\"]==dict(completed_component_source_pairs=1,completed_component_compiles=2)\nassert report[\"compiler_invocation_total\"]is None\nfacts=report[\"actual_facts\"]\nassert facts[\"phase\"]==\"DONE\"\nassert all(facts[key]==50 for key in (\"attempts\",\"returns\",\"raw_records\",\"verified\"))\nassert facts[\"source_checks\"]==100 and facts[\"verified_successes\"]==32 and facts[\"verified_refusals\"]==18\nassert facts[\"verified_dispositions\"]==dict(success=32,refused=18)\nassert report[\"saved_phase_subject_entries\"]==report[\"saved_phase_subject_library_loads\"]==0\nnative_path=EXECUTION/\"native/report.json\"\nhost_path=EXECUTION/\"host/report.json\"\nprepared_path=EXECUTION/\"prepared/report.json\"\nsame_identity(native_path,report[\"native_original_report\"])\nsame_identity(host_path,report[\"host_original_report\"])\nsame_identity(prepared_path,report[\"prepared_original_report\"])\nnative=json.loads(native_path.read_bytes());host=json.loads(host_path.read_bytes())\nprepared=json.loads(prepared_path.read_bytes())\nassert native[\"source_inputs\"]==host[\"source_inputs\"]==prepared[\"source_inputs\"]\nassert len(native[\"source_inputs\"])==74\nassert host[\"actual_facts\"]==facts\nassert host[\"verification\"][\"journal_records\"]==200\nassert host[\"verification\"][\"observed_entries\"]==50\nassert host[\"verification\"][\"continuous_output_reuses\"]==16\nassert host[\"verification\"][\"input_refreshes\"]==16\nassert host[\"totals\"][\"allocations\"]==68\nassert (EXECUTION/\"host/native-report.original.json\").read_bytes()==native_path.read_bytes()\nretention_summary=[]\nfor label,receipt_id in sorted(report[\"retentions\"].items()):\n    same_identity(receipt_id[\"path\"],receipt_id)\n    receipt=json.loads(Path(receipt_id[\"path\"]).read_bytes())\n    root=Path(receipt[\"original_root\"])\n    assert root in (EXECUTION/\"prepared\",EXECUTION/\"native\",EXECUTION/\"host\")\n    assert not any(p.is_symlink()for p in root.rglob(\"*\"))\n    actual={str(p.relative_to(root)):identity(p)for p in sorted(root.rglob(\"*\"))if p.is_file()}\n    assert actual==receipt[\"files\"]\n    same_identity(receipt[\"archive\"][\"path\"],receipt[\"archive\"])\n    modes={}\n    with tarfile.open(receipt[\"archive\"][\"path\"],\"r:xz\")as tf:\n        assert tf.getnames()==list(actual)\n        for member in tf:\n            assert member.isfile()\n            p=root/member.name;raw=tf.extractfile(member).read()\n            assert raw==p.read_bytes()\n            assert member.mode==stat.S_IMODE(p.stat().st_mode)\n            modes[member.name]=oct(member.mode)\n    retention_summary.append(dict(label=label,receipt=receipt_id,archive=receipt[\"archive\"],\n        member_count=len(actual),original_root=str(root),\n        full_bytes_and_modes_equal_current_originals=True,modes=modes))\nassert len(retention_summary)==5\nmanifest=json.loads((HERE/\"source-manifest.json\").read_bytes())\nassert len(manifest[\"files\"])==224\nfor row in manifest[\"files\"]:\n    path=HERE/\"source-root\"/row[\"path\"]\n    actual=identity(path)\n    assert all(actual[k]==row[k]for k in (\"bytes\",\"sha256\",\"git_blob\"))\n    assert oct(stat.S_IMODE(path.stat().st_mode))==row[\"mode\"]\n    assert path.read_bytes()==Path(row[\"origin\"][\"source\"]).read_bytes()\npreflight=json.loads((HERE/\"readonly-preflight.json\").read_bytes())\nfor row in preflight[\"immutable_reference_files\"]:same_identity(row[\"path\"],row)\nfor row in preflight[\"actual_readonly_observations\"][\"original_compiler_files\"]:same_identity(row[\"path\"],row)\nfor row in preflight[\"actual_readonly_observations\"][\"host_tools\"].values():same_identity(row[\"path\"],row)\nsame_identity(preflight[\"actual_readonly_observations\"][\"python\"][\"path\"],\n              preflight[\"actual_readonly_observations\"][\"python\"])\nreview_dir=WORKSPACE/\"times196-root-review\"\nreview_report=review_dir/\"driver-review.json\"\nassert identity(review_report)[\"sha256\"]==\"6c215637435d2f3dec1e2734f4c30d333f11108c0b09874724c219f496c66872\"\nreview_copies=[]\nfor path in sorted(review_dir.rglob(\"*\")):\n    if path.is_file():\n        assert not path.is_symlink()\n        copied=HERE/\"references/times196-root-review\"/path.relative_to(review_dir)\n        copied.parent.mkdir(parents=True,exist_ok=True)\n        with copied.open(\"xb\")as f:f.write(path.read_bytes())\n        copied.chmod(stat.S_IMODE(path.stat().st_mode))\n        assert path.read_bytes()==copied.read_bytes()\n        review_copies.append(dict(original=with_mode(path),saved=with_mode(copied)))\naudit=dict(schema=\"heptakernel.times196-passive-retention-audit.v1\",\n    status=\"FULL_ORIGINAL_BYTES_AND_MODES_PASS\",qualification_report=identity(report_path),\n    terminal=identity(terminal_path),phase_summary=phase_summary,\n    phase_retentions=retention_summary,root_review_history=review_copies,\n    actual_graph=report[\"actual_graph\"],actual_subject_facts=facts,\n    actual_dependency_files=74,available_source_files=224,\n    original_eight_compiler_files_unchanged=True,\n    current_source_origin_bytes_and_modes_equal=True,\n    source189_and_original180_183_not_modified=True,\n    native_and_host_reports_unchanged=True,\n    passive_activity=dict(project_imports=0,oracle_calls=0,native_verifier_calls=0,\n        subprocesses=0,HIA_C_compilations=0,subject_entries=0),\n    full_linux_acceptance=\"HOLD\")\nwrite_json(HERE/\"passive-retention-audit.json\",audit)\narchive=HERE/\"complete-evidence.tar.xz\"\nexcluded={\"complete-evidence.tar.xz\",\"complete-evidence-index.json\",\"execution-handoff.json\"}\nmembers={}\nfor path in sorted(HERE.rglob(\"*\")):\n    if path.is_file()and str(path.relative_to(HERE))not in excluded and not path.name.startswith(\"close.\"):\n        assert not path.is_symlink()\n        members[\"qualification196/\"+str(path.relative_to(HERE))]=with_mode(path)\nfor path in sorted(EXECUTION.rglob(\"*\")):\n    if path.is_file():\n        assert not path.is_symlink()\n        members[\"runtime/\"+str(path.relative_to(EXECUTION))]=with_mode(path)\nmembers=dict(sorted(members.items()))\nwith tarfile.open(archive,\"x:xz\",preset=6)as tf:\n    for name,row in members.items():tf.add(row[\"path\"],arcname=name,recursive=False)\nwith tarfile.open(archive,\"r:xz\")as tf:\n    assert tf.getnames()==list(members)\n    for member in tf:\n        assert member.isfile()\n        raw=tf.extractfile(member).read();row=members[member.name]\n        assert raw==Path(row[\"path\"]).read_bytes()\n        assert len(raw)==row[\"bytes\"]and hashlib.sha256(raw).hexdigest()==row[\"sha256\"]\n        assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"git_blob\"]\n        assert oct(member.mode)==row[\"mode\"]\n        assert oct(stat.S_IMODE(Path(row[\"path\"]).stat().st_mode))==row[\"mode\"]\nindex=dict(schema=\"heptakernel.times196-complete-evidence-archive.v1\",\n    archive=identity(archive),regular_members=len(members),\n    uncompressed_bytes=sum(row[\"bytes\"]for row in members.values()),\n    all_member_bytes_modes_gitblob_read_back=True,files=members,\n    original_report_paths_not_rewritten=True,\n    closer_in_progress_stdout_stderr_excluded=True)\nwrite_json(HERE/\"complete-evidence-index.json\",index)\nhandoff=dict(schema=\"heptakernel.times196-completed-handoff.v1\",\n    status=SUCCESS,execution_key=report[\"execution_key\"],\n    single_authorized_execution=True,qualification_report=identity(report_path),\n    original_driver_stdout=identity(HERE/\"driver.stdout\"),\n    original_driver_stderr=identity(HERE/\"driver.stderr\"),\n    original_driver_exit=identity(HERE/\"driver.exit\"),\n    launch_tool_original=identity(HERE/\"launch-tool-original.json\"),\n    terminal_tool_original=identity(terminal_path),plan=identity(HERE/\"plan.json\"),\n    driver=identity(HERE/\"driver.py\"),launch_review=identity(HERE/\"launch-review.json\"),\n    root_driver_review=identity(review_report),\n    source_manifest=identity(HERE/\"source-manifest.json\"),\n    passive_audit=identity(HERE/\"passive-retention-audit.json\"),\n    complete_archive=identity(archive),complete_archive_index=identity(HERE/\"complete-evidence-index.json\"),\n    archive_regular_members=len(members),archive_full_bytes_and_modes_verified=True,\n    phases=phase_summary,total_elapsed_seconds=report[\"elapsed_seconds\"],\n    actual_graph=report[\"actual_graph\"],actual_dependency_files=74,available_source_files=224,\n    actual_subject_facts=facts,host_campaign_totals=host[\"totals\"],\n    saved_subject_entries=0,saved_subject_library_loads=0,\n    actual_completed_component_source_pairs=1,actual_completed_component_compiles=2,\n    overall_compiler_invocation_total=None,original_native_gate_activity_executed=True,\n    original180_183_not_rerun=True,old_formatter_UNKNOWN_not_reclassified=True,\n    original189_four_sources_and175_core_unchanged=True,Git_writes=0,owner_lease_held=False,\n    full_linux_acceptance=\"HOLD\",\n    scope=\"Only supplied unsigned times values and ordinary fully owned disjoint read48/mut32 roots\")\nwrite_json(HERE/\"execution-handoff.json\",handoff)\nassert report_path.read_bytes()==before_report\nsame_identity(native_path,report[\"native_original_report\"])\nsame_identity(host_path,report[\"host_original_report\"])\nprint(json.dumps(dict(status=handoff[\"status\"],handoff=identity(HERE/\"execution-handoff.json\"),\n    archive=identity(archive),index=identity(HERE/\"complete-evidence-index.json\"),\n    passive_audit=identity(HERE/\"passive-retention-audit.json\"),archive_members=len(members),\n    original_mode_and_bytes_verified=True,additional_subject_entries=0),sort_keys=True))\n"
+    },
+    {
+      "identity": {
+        "bytes": 1211,
+        "git_blob": "7974f7283d479d0529888ced4f1a78c152fe63f3",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/close.stdout",
+        "sha256": "4835bd5ed7b3cc34c9fecfec3888aa5bad986c480761232cb128101626932004"
+      },
+      "mode": "0o644",
+      "name": "close.stdout",
+      "original_utf8_content": "{\"additional_subject_entries\": 0, \"archive\": {\"bytes\": 1642208, \"git_blob\": \"11e3bf843a2281372277dd81e843b324c09d2714\", \"path\": \"/workspace/scratch/284970d60e09/local-times-qualification196/complete-evidence.tar.xz\", \"sha256\": \"46d98c121784870d962044125746d7c1f85a65b1d46b5669880a43cf99f046a1\"}, \"archive_members\": 553, \"handoff\": {\"bytes\": 12666, \"git_blob\": \"7ae7990c7d658c4e62bfd7762d3a4c0574b694ec\", \"path\": \"/workspace/scratch/284970d60e09/local-times-qualification196/execution-handoff.json\", \"sha256\": \"d9b9b27bc1da22b79a1d0c0d83f9b5012a4390cf2e47c34bcc3e4af69251ff40\"}, \"index\": {\"bytes\": 215041, \"git_blob\": \"9818277f007c9ff1878b99514370b71859d774bc\", \"path\": \"/workspace/scratch/284970d60e09/local-times-qualification196/complete-evidence-index.json\", \"sha256\": \"f84bbff9eb964b36c17ecf8e86ed1563def98ef00fe50e1af4df7ad341bd66c7\"}, \"original_mode_and_bytes_verified\": true, \"passive_audit\": {\"bytes\": 41840, \"git_blob\": \"e5dd5697d621de9410a3a63ea48b4b7debd30fee\", \"path\": \"/workspace/scratch/284970d60e09/local-times-qualification196/passive-retention-audit.json\", \"sha256\": \"cd44a793810e6d90d83a2eeb1fcf8be8e1bd64ebf57db19588b95d9e23d52447\"}, \"status\": \"PREPARE_BUILD_NATIVE_HOST_AND_SAVED_VERIFIED\"}\n"
+    },
+    {
+      "identity": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/close.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mode": "0o644",
+      "name": "close.stderr",
+      "original_utf8_content": ""
+    },
+    {
+      "identity": {
+        "bytes": 2,
+        "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/close.exit",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "mode": "0o644",
+      "name": "close.exit",
+      "original_utf8_content": "0\n"
+    },
+    {
+      "identity": {
+        "bytes": 110,
+        "git_blob": "78183b449a8952bc243dfb6f23f5b4649509e86e",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/close-launch-tool-original.json",
+        "sha256": "b28b4d284ae23988e746e13fe6c8b84cb854f64a2a486a18869ac56d267ce5d3"
+      },
+      "mode": "0o644",
+      "name": "close-launch-tool-original.json",
+      "original_utf8_content": "{\"chunk_id\":\"590980\",\"wall_time_seconds\":1.000616856,\"session_id\":45673,\"original_token_count\":0,\"output\":\"\"}\n"
+    },
+    {
+      "identity": {
+        "bytes": 105,
+        "git_blob": "9f9fb5d8d06b1d05847a8a35141473d2128fae26",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/close-terminal-tool-original.json",
+        "sha256": "75200bb7c8602b93e35688eb1eac5c6b36ef93250b7d987a03e6e13ddc22201e"
+      },
+      "mode": "0o644",
+      "name": "close-terminal-tool-original.json",
+      "original_utf8_content": "{\"chunk_id\":\"40f01f\",\"wall_time_seconds\":2.529242274,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}\n"
+    },
+    {
+      "identity": {
+        "bytes": 683,
+        "git_blob": "0e539c2603d934dce1e076d4da6abbdf5f8448a0",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/launch-request.json",
+        "sha256": "18a37736b14127b68564ae45456cb0ce25990a682829d6bca434b853e62dcfbe"
+      },
+      "mode": "0o644",
+      "name": "launch-request.json",
+      "original_utf8_content": "{\"execution_key\":\"heptakernel-284970-times-qualification196-execution01\",\"argv\":[\"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12\",\"-I\",\"-S\",\"-B\",\"/workspace/scratch/284970d60e09/local-times-qualification196/driver.py\"],\"cwd\":\"/workspace/scratch/284970d60e09\",\"stdout\":\"/workspace/scratch/284970d60e09/local-times-qualification196/driver.stdout\",\"stderr\":\"/workspace/scratch/284970d60e09/local-times-qualification196/driver.stderr\",\"launch_review\":\"/workspace/scratch/284970d60e09/local-times-qualification196/launch-review.json\",\"launch_review_sha256\":\"d630f4cbad55c0a5b079b962de190079df7febb5ab970038b2f05a3831aaea03\",\"single_authorized_attempt\":true}\n"
+    },
+    {
+      "identity": {
+        "bytes": 110,
+        "git_blob": "f7653b9dd91490901a5f0ef8ec6ce4d79e087733",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/launch-tool-original.json",
+        "sha256": "c22ab2441d7dfd7c4c7aab7be6bd2acc0feccbb2bb4dea975a3ec5d0ec194691"
+      },
+      "mode": "0o644",
+      "name": "launch-tool-original.json",
+      "original_utf8_content": "{\"chunk_id\":\"391f0a\",\"wall_time_seconds\":1.000770304,\"session_id\":86335,\"original_token_count\":0,\"output\":\"\"}\n"
+    },
+    {
+      "identity": {
+        "bytes": 105,
+        "git_blob": "4b696e3f6c6b0acdead9efb2bc8c5824a743db7b",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/terminal-tool-original.json",
+        "sha256": "dfd226fd52c6c2b34a91cdb1b88bb13b0f9e3529fecfeaabbbcf79688547e484"
+      },
+      "mode": "0o644",
+      "name": "terminal-tool-original.json",
+      "original_utf8_content": "{\"chunk_id\":\"b36e5f\",\"wall_time_seconds\":0.000017637,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}\n"
+    },
+    {
+      "identity": {
+        "bytes": 308,
+        "git_blob": "e715201d447dde91fb60b011033568e4a24567b4",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/driver.stdout",
+        "sha256": "f64620f6365d449a8775aabf46c075a189dc5da84577d7726ce81201f47bf4dd"
+      },
+      "mode": "0o644",
+      "name": "driver.stdout",
+      "original_utf8_content": "{\"actual_dependency_count\": 74, \"actual_subject_entries\": 50, \"elapsed_seconds\": 112.95081886600019, \"final_evidence_error\": null, \"full_linux_acceptance\": \"HOLD\", \"report\": \"/workspace/scratch/284970d60e09/local-times-qualification196/report.json\", \"status\": \"PREPARE_BUILD_NATIVE_HOST_AND_SAVED_VERIFIED\"}\n"
+    },
+    {
+      "identity": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/driver.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mode": "0o644",
+      "name": "driver.stderr",
+      "original_utf8_content": ""
+    },
+    {
+      "identity": {
+        "bytes": 2,
+        "git_blob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+        "path": "/workspace/scratch/284970d60e09/local-times-qualification196/driver.exit",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "mode": "0o644",
+      "name": "driver.exit",
+      "original_utf8_content": "0\n"
+    }
+  ],
+  "full_text_bytes_retained": true,
+  "project_or_native_execution_performed_by_packaging": false,
+  "schema": "heptakernel.publication200-exact-closing-originals.v1",
+  "streams_were_closed_before_read": true
+}
