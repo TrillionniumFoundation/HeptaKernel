@@ -1,0 +1,87 @@
+{
+  "schema": "hia-scalar-library-source-relations-v1",
+  "make": {
+    "base": {
+      "bytes": 868,
+      "sha256": "08bce92724757a4d33957533f49191ed37601a2547e5656ec7f427cff7c58580",
+      "git_blob": "e32278b6006bb5805ef80b2fb36bc47e80df30c9"
+    },
+    "result": {
+      "bytes": 1101,
+      "sha256": "91753b2da3bc278b5d1dde17bc829250787127f5f59fbf86845db386f485ce23",
+      "git_blob": "d5bbbb7b3619bfadfee3f40882c480539c10c913"
+    },
+    "contexts": [
+      {
+        "before": "HIA_LIBRARY_COMPONENTS ?= all\n",
+        "after": "HIA_LIBRARY_COMPONENTS ?= all\nHIA_LIBRARY_MANIFEST ?= compatibility/hia-library-components.json\n"
+      },
+      {
+        "before": ".PHONY: hia-libraries hia-library-list\n",
+        "after": ".PHONY: hia-libraries hia-library-list\nhia-libraries hia-library-list: export HIA_LIBRARY_MANIFEST := $(HIA_LIBRARY_MANIFEST)\n"
+      },
+      {
+        "before": "\t$(PYTHON) -I -S -B tools/build_hia_libraries.py \\\n\t\t--compiler",
+        "after": "\t$(PYTHON) -I -S -B tools/build_hia_libraries.py \\\n\t\t--manifest \"$$HIA_LIBRARY_MANIFEST\" \\\n\t\t--compiler"
+      },
+      {
+        "before": "\t$(PYTHON) -I -S -B tools/build_hia_libraries.py --list\n",
+        "after": "\t$(PYTHON) -I -S -B tools/build_hia_libraries.py \\\n\t\t--manifest \"$$HIA_LIBRARY_MANIFEST\" --list\n"
+      }
+    ],
+    "full_forward_inverse": true
+  },
+  "docs": {
+    "base": {
+      "bytes": 63311,
+      "sha256": "eacb124890c6333ae1205b9029b7c0d2dff3a946e8df9684521c81a3597e0eca",
+      "git_blob": "54a234f8d36e69bbe367fea7924503b97fd0df33"
+    },
+    "result": {
+      "bytes": 64913,
+      "sha256": "2422183a9d6e16f5faeacbd2b3795ea26185ce6d4415f55217a0d4ddd7e80cf6",
+      "git_blob": "84c9c79ce3b1cb217b494d400647a6a9e5f096ff"
+    },
+    "contexts": [
+      {
+        "before": "| `ether-crc` | `objects/ether-crc.o`, with `objects/crc32.o` and `objects/bitrev.o` |\n\n",
+        "after": "| `ether-crc` | `objects/ether-crc.o`, with `objects/crc32.o` and `objects/bitrev.o` |\n\nThe `HIA_LIBRARY_MANIFEST` option selects a complete inventory for both\n`hia-libraries` and `hia-library-list`. Its default remains\n`compatibility/hia-library-components.json`, preserving the ten entries\nabove. The separate `compatibility/hia-scalar-library-components.json`\ncurrently contains only `generic-qualified`; it is not automatically merged\nwith the primary inventory.\n\n```sh\nmake hia-library-list \\\n  HIA_LIBRARY_MANIFEST=compatibility/hia-scalar-library-components.json\n```\n\nTo build that profile, use the same explicit compiler and a fresh output\ndirectory with\n`HIA_LIBRARY_MANIFEST=compatibility/hia-scalar-library-components.json` and\n`HIA_LIBRARY_COMPONENTS=generic-qualified`. The profile's `all` selection\nalso resolves to that one component. Its planned ordinary build has two\ncompiler calls and one 4,264-byte object, containing 3,137 text bytes and\n352 metadata bytes. The per-invocation ten-component/twenty-call bound is\nunchanged; a profile's complete `all` closure must fit it.\n\nThe [generic arithmetic ABI](../compatibility/linux-generic-mul-add-div-abi.json)\nhas a separate observed 47,950-return native result. Its contract implements\nthe pinned Linux generic C saturating result for nonzero divisors; it does not\nclaim the x86-64 asm override's overflowing-quotient behavior or a result for\ndivision by zero. The new supplemental ordinary-build entry and its\n[fixture/request](../validation/hia-scalar-library-build-8180/README.md)\nare source-prepared and have not yet been executed at this checkpoint.\nReciprocal and bit-scan entries are not included in this inventory.\n\n"
+      }
+    ],
+    "full_forward_inverse": true
+  },
+  "new_manifest": {
+    "path": "compatibility/hia-scalar-library-components.json",
+    "bytes": 2584,
+    "sha256": "4aeb2dbfe9fef4558e7656bd3a06ebad4ed693ba0528632f7f071b7b4a790113",
+    "git_blob": "63eb73eda9482971dfdf41d4fbb8ce8306006430",
+    "new_file": true,
+    "components": [
+      "generic-qualified"
+    ],
+    "overlay_or_auto_merge": false
+  },
+  "unchanged": {
+    "builder": {
+      "bytes": 33005,
+      "sha256": "1c1354ff1be04e17d2b07b18ac40249f0b8b4cd23765c60fa7d5c92ba63a34c3",
+      "git_blob": "f05bf5a2bccbce061ad0dbe4134c93f652534123"
+    },
+    "primary_manifest": {
+      "bytes": 16096,
+      "sha256": "453469ab1d41a9ab29f3fb90d6ceabc82275de6e4dee36a6c51369de1e66da36",
+      "git_blob": "6a12c5ef9abc3d19320e778c2a0409b688589f17"
+    },
+    "primary_rows": 10,
+    "HIA_source": {
+      "bytes": 4303,
+      "sha256": "e76ee12a4178c4ae71a00db8f0efb87e9ed5ed7acb2b1094bc4c8f765729e326",
+      "git_blob": "40d056270374ff1eadb3d8c08ffea7101d7bfa60"
+    },
+    "maximum_resolved_components": 10,
+    "maximum_HIA_compiler_calls": 20,
+    "maximum_manifest_components": 64
+  },
+  "literal_replacement_rule": "Apply all context replacements as literal text, including both dollar signs in Make recipe environment references.",
+  "scope": "No subject execution or native qualification is added by this source relation."
+}

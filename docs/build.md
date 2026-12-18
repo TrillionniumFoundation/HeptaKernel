@@ -64,6 +64,36 @@ never replaced. Reusing its name fails before a compiler launch.
 | `sw-hweight` | `objects/sw-hweight.o` |
 | `ether-crc` | `objects/ether-crc.o`, with `objects/crc32.o` and `objects/bitrev.o` |
 
+The `HIA_LIBRARY_MANIFEST` option selects a complete inventory for both
+`hia-libraries` and `hia-library-list`. Its default remains
+`compatibility/hia-library-components.json`, preserving the ten entries
+above. The separate `compatibility/hia-scalar-library-components.json`
+currently contains only `generic-qualified`; it is not automatically merged
+with the primary inventory.
+
+```sh
+make hia-library-list \
+  HIA_LIBRARY_MANIFEST=compatibility/hia-scalar-library-components.json
+```
+
+To build that profile, use the same explicit compiler and a fresh output
+directory with
+`HIA_LIBRARY_MANIFEST=compatibility/hia-scalar-library-components.json` and
+`HIA_LIBRARY_COMPONENTS=generic-qualified`. The profile's `all` selection
+also resolves to that one component. Its planned ordinary build has two
+compiler calls and one 4,264-byte object, containing 3,137 text bytes and
+352 metadata bytes. The per-invocation ten-component/twenty-call bound is
+unchanged; a profile's complete `all` closure must fit it.
+
+The [generic arithmetic ABI](../compatibility/linux-generic-mul-add-div-abi.json)
+has a separate observed 47,950-return native result. Its contract implements
+the pinned Linux generic C saturating result for nonzero divisors; it does not
+claim the x86-64 asm override's overflowing-quotient behavior or a result for
+division by zero. The new supplemental ordinary-build entry and its
+[fixture/request](../validation/hia-scalar-library-build-8180/README.md)
+are source-prepared and have not yet been executed at this checkpoint.
+Reciprocal and bit-scan entries are not included in this inventory.
+
 `compatibility/hia-library-components.json` locks complete source and compiler
 bytes, expected complete objects, typed export/import order, parameter and
 result codes, effect masks, full text and metadata. Documentary ABI progress
