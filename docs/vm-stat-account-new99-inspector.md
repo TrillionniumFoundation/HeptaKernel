@@ -8,7 +8,7 @@ This package prepares one new observation of the 99-object VM-account image. The
 
 The actual linked new99 image, its original graph report and its independent/root image reviews do not yet exist in this package. The child has four None literals; the collector has ACTUAL_BINDING=None. Both reject before creating output or starting a child. The old98 image or disassembly is never a substitute.
 
-The collector expects exactly 18 source/evidence roles: eight fixed current inputs, eight future immutable binding/image/review inputs, and its two exact HEAD files. The fixed eight total 691,488 bytes; including the current collector and workflow gives ten known roles / 776,255 bytes. The total after future binding is unknown. All 15 derivation/provenance references, totaling 935,102 bytes, were freshly read in full, including the 396,336-byte original objdump through exact-commit base64.
+The collector expects exactly 18 source/evidence roles: eight fixed current inputs, eight future immutable binding/image/review inputs, and its two exact HEAD files. The fixed eight total 691,488 bytes; including the current collector and workflow gives ten known roles / 776,719 bytes. The total after future binding is unknown. All 15 derivation/provenance references, totaling 935,102 bytes, were freshly read in full, including the 396,336-byte original objdump through exact-commit base64.
 
 ## Original implementation retained
 
@@ -17,6 +17,14 @@ The child derives from e60564ecc85b679651eef977012bc692effdbb2f by two complete 
 The collector derives from fc44421ffbff89d0ea6969a2f7c6327bd91584de by nine complete regions. Eighteen complete top-level definitions and the complete Reads class remain identical. archive, observe_environment and run_phase change only their schema strings. Other changes bind the new source/data interface and include original checkout files in the physical budget.
 
 The workflow derives from 1dd3fb1b7fa31501c1b3c886f5c359b4399fd253 by six complete regions. Branch/repository restriction, push-only trigger, pinned checkout/upload actions, Debian digest, twelve precise packages, Python 3.13.5, clean-tree checks, isolated bootstrap, 30-minute job bound, and always-upload behavior remain intact. The entire forward/inverse text for every change is in source-relation.json. No test, parser, compiler, Analyzer or subject was used to check these relationships.
+
+## Independent failure-path budget correction
+
+The independent source review found one blocking omission in the unexecuted ca44909f337c30e41cf30ac590b2a824d481bae2 collector: if environment observation failed before returning, the budget treated the seven separately retained setup originals as zero bytes. That source and its full previous package metadata remain preserved under history.
+
+The corrected collector is 59ac4a9ed7d39c2d4c25a57718211bca5b1786b6 (77,249 bytes). Exactly one complete function, checked_payload_budget, changes. It always inventories the external setup directory, requires precisely seven regular files in mode0600, charges their complete bytes and, when environment state exists, compares the whole inventory to the original observation. Missing or changed setup data causes a retained failure; it is never replaced by an invented zero charge.
+
+The complete one-function inverse recovers ca449 exactly. All 25 other top-level definitions, the Reads class, main, both original process boundaries, the child and the workflow are unchanged. The original complete 2+9+6 derivation still restores all three original baselines. No limit increased and ACTUAL_BINDING remains None. Known source bytes rise by 464, and two known physical source copies add 928 bytes to the planned fixed payload; all actual totals remain unknown.
 
 ## Future binding contract
 
@@ -50,7 +58,7 @@ A successful raw archive has exactly 56 ordinary mode0600 members:
 
 The output tree has those 56 plus the sealed complete gzip and its manifest, for 58 files. Eighteen separate checkout originals and seven external setup files make 83 explicit task disk roles. Environment alias reads add a conservative byte charge. The layout individually lists each role, its known identity or an explicit future null. Two environment raw filenames remain hash-derived templates until the current full dpkg status and libopcodes bytes are measured.
 
-The 36 fixed disk roles total 7,298,466 bytes. The final total and remaining capacity cannot yet be stated. The unchanged 128 MiB task gate charges all output bytes, including full gzip and manifest, plus all 18 checkout originals, all seven external setup files and the original alias supplement. It runs before the child, before the parent receipt, after archive creation before any FILE/PART marker, and at final readback.
+The 36 fixed disk roles total 7,299,394 bytes. The final total and remaining capacity cannot yet be stated. The unchanged 128 MiB task gate charges all output bytes, including full gzip and manifest, plus all 18 checkout originals, all seven external setup files and the original alias supplement. It runs before the child, before the parent receipt, after archive creation before any FILE/PART marker, and at final readback.
 
 The original per-member 64 MiB, archive-member count96, environment 32 MiB per requested file / 96 MiB requested set / 24 ELF nodes, and aggregate log 24 MiB base64 limits are unchanged. No partial disassembly, extra compression exception, omitted archive or raised limit can produce PASS.
 

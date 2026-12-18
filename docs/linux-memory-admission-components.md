@@ -42,9 +42,17 @@ retains the original function bodies. The [99-object link CI](../docs/disk-init-
 is now activated for one data restoration and one original 60-second linker
 invocation. Its corrected budget includes all checkout and setup originals;
 complete artifacts remain required for independent image custody. A new Inspector
-source package has future image identities unbound, with an early-failure budget
-correction still under review. New link, Inspector, 13-root stack and native
-numerical results remain pending until their actual attempts complete.
+source package has future image identities unbound. Its early-failure setup
+budget correction now passes [independent source review](../validation/vm-stat-account-new99-inspector-ci-source-8180/independent-source-review.json):
+only one budget function changes, and the original process code and limits remain
+unchanged. New link, Inspector, 13-root stack and native numerical results remain
+pending until their actual attempts complete.
+
+The previously successful power module's [complete original archive](../validation/completed-ci-observation-8180/pow/root-complete-archive-review.json)
+is now independently recovered and checked: nine archive nodes preserve 213
+logical files and 34,419,386 logical bytes. All eleven original gzip transport
+parts, the complete recovery job log and its original marker JSON are retained.
+This saved-byte check invokes no compiler, solver or native subject.
 
 Same-object outlining reduced the known source-derived requirement from 71,440
 through 66,064 to 65,104 bytes. That estimate is not the new machine-code stack

@@ -1098,8 +1098,16 @@ def checked_payload_budget(files, environment_state, source_files):
     need(len(source_files) == SOURCE_INPUT_COUNT, "complete original checkout source set")
     source_bytes = sum(len(raw) for raw in source_files.values())
     raw_payload = sum(row["bytes"] for row in files.values())
-    alias_bytes, setup_bytes = 0, 0
+    setup_root = Path(os.environ["RUNNER_TEMP"]) / ENVIRONMENT_DIRECTORY_NAME
+    setup_originals = inventory(setup_root)
+    need(set(setup_originals) == set(SETUP_NAMES)
+         and all(row["mode"] == 0o600 for row in setup_originals.values()),
+         "all seven external original setup files included in the global byte budget")
+    setup_bytes = sum(row["bytes"] for row in setup_originals.values())
+    alias_bytes = 0
     if environment_state is not None:
+        need(setup_originals == environment_state["setup_inventory"],
+             "external setup originals remain equal to their first complete observation")
         rows = environment_state["reads"].rows
         requested = sum(row["identity"]["bytes"] for row in rows.values())
         by_canonical = {}
@@ -1109,7 +1117,6 @@ def checked_payload_budget(files, environment_state, source_files):
         canonical = sum(row["bytes"] for row in by_canonical.values())
         alias_bytes = requested - canonical
         need(alias_bytes >= 0, "nonnegative exact environment alias charge")
-        setup_bytes = sum(len(raw) for raw in environment_state["setup_raw"].values())
     # No previous graph tar is loaded. The consumed evidence copies are in
     # output; their separate complete checkout originals are charged as well.
     # Original setup files remain outside output and are charged separately.
