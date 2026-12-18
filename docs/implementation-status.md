@@ -1,5 +1,20 @@
 # Integrated implementation status
 
+## Current component result: eight replacements and thirteen stack roots
+
+[Run 50244912714](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50244912714)
+has completed the original compilation, 99-object link and all thirteen component
+stack checks successfully at source `45f0e074aa1dee084bd1e5f167e2114656f341dc`.
+The tightest root requires **65,152 of 65,536 bytes**, leaving **384 bytes**, under
+the unchanged `3 * incoming + 4096` policy. The complete original output and an
+independent official-ZIP byte review are retained. See
+[the current component qualification](vfs-eight-component-stack-qualification.md)
+for all thirteen bounds and exact evidence.
+
+The next integration is the reviewed 101-object boot build, followed by actual
+external-caller, interrupt and guest acceptance. Full Linux acceptance remains
+**HOLD**; the historical results below retain their original source scopes.
+
 The target remains the complete Linux 7.3.4 source, behavior, ABI, architecture
 and platform scope pinned in `compatibility/coverage.json`. All 17 whole-system
 gates, 422 x86 syscall-table rows and 347 source-family obligations remain
