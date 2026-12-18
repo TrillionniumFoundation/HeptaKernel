@@ -1,0 +1,389 @@
+{
+  "schema": "heptakernel.linux-find-bit-source-relation.v1",
+  "status": "SOURCE_MAPPING_WITH_LOCAL_ARITHMETIC_OBSERVATIONS",
+  "source": {
+    "path": "src/linux_find_bit.hepta.in",
+    "bytes": 6205,
+    "sha256": "1e6d28c33c3b5e7826b051529c14f6ca91a831bcd43948f513c8216a23d2d1c8",
+    "git_blob": "e23078d8cf68932002bdc6d9ebf8673129fa2f88"
+  },
+  "ABI": {
+    "path": "compatibility/linux-find-bit-abi.json",
+    "bytes": 6768,
+    "sha256": "39ae53bf85e223040d55aefa9602acf65b9c64b538fa127053d647de15d49620",
+    "git_blob": "0af9d5efd565f3176395df66e85934b2069d89f7"
+  },
+  "Linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "file": {
+      "path": "lib/find_bit.c",
+      "bytes": 8363,
+      "sha256": "791aa0c57790c6b75032b27fa6086080a3e85d80c2a1da01fbd45b5f45035da5",
+      "git_blob": "5ac52dfce73006660710a6fea5c761745b41ca49"
+    }
+  },
+  "original_C_functions": [
+    {
+      "name": "_find_first_bit",
+      "raw": "unsigned long _find_first_bit(const unsigned long *addr, unsigned long size)\n{\n\treturn FIND_FIRST_BIT(addr[idx], /* nop */, size);\n}\n",
+      "id": {
+        "bytes": 133,
+        "sha256": "eaf0f0c906afc3a62127c3d3d2149435caa922ee564f79a27af2e50d60935561",
+        "git_blob": "910b95aacd016cd15a3b31886dc51ac3602e0f5c"
+      }
+    },
+    {
+      "name": "_find_first_zero_bit",
+      "raw": "unsigned long _find_first_zero_bit(const unsigned long *addr, unsigned long size)\n{\n\treturn FIND_FIRST_BIT(~addr[idx], /* nop */, size);\n}\n",
+      "id": {
+        "bytes": 139,
+        "sha256": "40a231299e7345910af61e098dff2905a87288dc3608d5725f211e773f2d45fb",
+        "git_blob": "363c36cd4ecd0b0382ee6a5ae93c8f749ee54a53"
+      }
+    },
+    {
+      "name": "_find_next_bit",
+      "raw": "unsigned long _find_next_bit(const unsigned long *addr, unsigned long nbits, unsigned long start)\n{\n\treturn FIND_NEXT_BIT(addr[idx], /* nop */, nbits, start);\n}\n",
+      "id": {
+        "bytes": 161,
+        "sha256": "40b21e13c6753978c058bc9440278bd200837fca28781a5e34eba2dcc06988f8",
+        "git_blob": "f11a62be00a6b3fb02befb6d85a0b171492ec15b"
+      }
+    },
+    {
+      "name": "_find_next_zero_bit",
+      "raw": "unsigned long _find_next_zero_bit(const unsigned long *addr, unsigned long nbits,\n\t\t\t\t\t unsigned long start)\n{\n\treturn FIND_NEXT_BIT(~addr[idx], /* nop */, nbits, start);\n}\n",
+      "id": {
+        "bytes": 173,
+        "sha256": "e61bee9a9f35cd348e75d8c3a303dadf3a05140a38e0ee5906bafe2697c2175e",
+        "git_blob": "40a5015ccbeabe70378e2c8f3c0898e3bda413ef"
+      }
+    }
+  ],
+  "original_C_macros": [
+    {
+      "name": "FIND_FIRST_BIT",
+      "raw": "#define FIND_FIRST_BIT(FETCH, MUNGE, size)\t\t\t\t\t\\\n({\t\t\t\t\t\t\t\t\t\t\\\n\tunsigned long idx, val, sz = (size);\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tfor (idx = 0; idx * BITS_PER_LONG < sz; idx++) {\t\t\t\\\n\t\tval = (FETCH);\t\t\t\t\t\t\t\\\n\t\tif (val) {\t\t\t\t\t\t\t\\\n\t\t\tsz = min(idx * BITS_PER_LONG + __ffs(MUNGE(val)), sz);\t\\\n\t\t\tbreak;\t\t\t\t\t\t\t\\\n\t\t}\t\t\t\t\t\t\t\t\\\n\t}\t\t\t\t\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tsz;\t\t\t\t\t\t\t\t\t\\\n})\n",
+      "id": {
+        "bytes": 353,
+        "sha256": "793b837e44eef933ffd8962652c4f22449736b2ecb5aad4f3b902c9f9a8afe4b",
+        "git_blob": "14ca1a29c9501b747eaf7c71ae199edb42cc78dd"
+      }
+    },
+    {
+      "name": "FIND_NEXT_BIT",
+      "raw": "#define FIND_NEXT_BIT(FETCH, MUNGE, size, start)\t\t\t\t\\\n({\t\t\t\t\t\t\t\t\t\t\\\n\tunsigned long mask, idx, tmp, sz = (size), __start = (start);\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tif (unlikely(__start >= sz))\t\t\t\t\t\t\\\n\t\tgoto out;\t\t\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tmask = MUNGE(BITMAP_FIRST_WORD_MASK(__start));\t\t\t\t\\\n\tidx = __start / BITS_PER_LONG;\t\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tfor (tmp = (FETCH) & mask; !tmp; tmp = (FETCH)) {\t\t\t\\\n\t\tif ((idx + 1) * BITS_PER_LONG >= sz)\t\t\t\t\\\n\t\t\tgoto out;\t\t\t\t\t\t\\\n\t\tidx++;\t\t\t\t\t\t\t\t\\\n\t}\t\t\t\t\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tsz = min(idx * BITS_PER_LONG + __ffs(MUNGE(tmp)), sz);\t\t\t\\\nout:\t\t\t\t\t\t\t\t\t\t\\\n\tsz;\t\t\t\t\t\t\t\t\t\\\n})\n",
+      "id": {
+        "bytes": 575,
+        "sha256": "192204150195681e11ffc3ccd182c7bba3b39bf0ab2878054bfe56f4e57f1546",
+        "git_blob": "e8ee608dde067e5de53423a5a3db914e01da08b5"
+      }
+    }
+  ],
+  "original_first_word_mask": {
+    "raw": "#define BITMAP_FIRST_WORD_MASK(start) (~0UL << ((start) & (BITS_PER_LONG - 1)))\n",
+    "id": {
+      "bytes": 80,
+      "sha256": "70ebf760ac3162e08a07a29e1609a5e744ca34d9adcd4a1ab64522a096748f30",
+      "git_blob": "429b43d17e02a860d8b1e82332b79d4314197a59"
+    }
+  },
+  "original_generic_ffs": {
+    "raw": "static __always_inline __attribute_const__ unsigned int generic___ffs(unsigned long word)\n{\n\tunsigned int num = 0;\n\n#if BITS_PER_LONG == 64\n\tif ((word & 0xffffffff) == 0) {\n\t\tnum += 32;\n\t\tword >>= 32;\n\t}\n#endif\n\tif ((word & 0xffff) == 0) {\n\t\tnum += 16;\n\t\tword >>= 16;\n\t}\n\tif ((word & 0xff) == 0) {\n\t\tnum += 8;\n\t\tword >>= 8;\n\t}\n\tif ((word & 0xf) == 0) {\n\t\tnum += 4;\n\t\tword >>= 4;\n\t}\n\tif ((word & 0x3) == 0) {\n\t\tnum += 2;\n\t\tword >>= 2;\n\t}\n\tif ((word & 0x1) == 0)\n\t\tnum += 1;\n\treturn num;\n}\n",
+    "id": {
+      "bytes": 488,
+      "sha256": "8fb0dab445c69dfe20e9d1b02cf55cb1bf8bbb4ee6aa1e7640b0524941aa5016",
+      "git_blob": "0d81598562cfa287735c40b25c2d7083b49252ad"
+    }
+  },
+  "HIA_functions": [
+    {
+      "name": "_find_first_bit",
+      "parameters": [
+        "readbuf",
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "raw": "fn _find_first_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64)\n  first_offset:u64 = const() {\"value\":0}\n  first_invert:u64 = const() {\"value\":0}\n  first_result:u64 = call(bitmap,size,first_offset,first_invert) {\"function\":\"linux_find_scan\"}\n  ret(first_result)\nend\n",
+      "id": {
+        "bytes": 324,
+        "sha256": "e976c54fd247cd78ba1788eada8a84d1633f64a7edbb3ec2b5db55d63c9af4ac",
+        "git_blob": "7434333f80048e14d8da14d963afff6541bc49bb"
+      }
+    },
+    {
+      "name": "_find_first_zero_bit",
+      "parameters": [
+        "readbuf",
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "raw": "fn _find_first_zero_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64)\n  first_zero_offset:u64 = const() {\"value\":0}\n  first_zero_invert:u64 = const() {\"value\":18446744073709551615}\n  first_zero_result:u64 = call(bitmap,size,first_zero_offset,first_zero_invert) {\"function\":\"linux_find_scan\"}\n  ret(first_zero_result)\nend\n",
+      "id": {
+        "bytes": 378,
+        "sha256": "39e018786541be35e586cd7a65c76236a84c7ba03499c24c79db5106ee8f73dd",
+        "git_blob": "12f3edb8d235331ed3cce2837ae460380d0e0323"
+      }
+    },
+    {
+      "name": "_find_next_bit",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "raw": "fn _find_next_bit(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64)\n  next_invert:u64 = const() {\"value\":0}\n  next_result:u64 = call(bitmap,size,offset,next_invert) {\"function\":\"linux_find_scan\"}\n  ret(next_result)\nend\n",
+      "id": {
+        "bytes": 294,
+        "sha256": "d288fac726ee160b63a1e43ea843f744079ecadf986e8da6cf5c98870d71aada",
+        "git_blob": "6a7840150f7d9dc8f8b11d009d33a7e234d48fa9"
+      }
+    },
+    {
+      "name": "_find_next_zero_bit",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "raw": "fn _find_next_zero_bit(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64)\n  next_zero_invert:u64 = const() {\"value\":18446744073709551615}\n  next_zero_result:u64 = call(bitmap,size,offset,next_zero_invert) {\"function\":\"linux_find_scan\"}\n  ret(next_zero_result)\nend\n",
+      "id": {
+        "bytes": 338,
+        "sha256": "0c585e7b1985619da6ae762248cadf00b6783036e0cbb42834ed31bcb67f2e15",
+        "git_blob": "1a782371d957f4666e9d4951bcfe5f2ecaad2f38"
+      }
+    },
+    {
+      "name": "linux_find_scan",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64",
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "raw": "fn linux_find_scan(bitmap:readbuf,size:u64,offset:u64,invert:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64,invert:u64)\n  empty_range:bool = compare.ge(offset,size)\n  branch empty_range absent(size) initialize(bitmap,size,offset,invert)\nblock initialize(initial_bitmap:readbuf,initial_size:u64,initial_offset:u64,initial_invert:u64)\n  initial_word_shift:u64 = const() {\"value\":6}\n  initial_index:u64 = int.shr.checked(initial_offset,initial_word_shift)\n  initial_low_mask:u64 = const() {\"value\":63}\n  initial_low:u64 = bit.and(initial_offset,initial_low_mask)\n  initial_all:u64 = const() {\"value\":18446744073709551615}\n  initial_mask:u64 = int.shl.checked(initial_all,initial_low)\n  jump word(initial_bitmap,initial_size,initial_index,initial_invert,initial_mask)\nblock word(word_bitmap:readbuf,word_size:u64,word_index:u64,word_invert:u64,word_mask:u64)\n  word_byte_shift:u64 = const() {\"value\":3}\n  word_byte_offset:u64 = int.shl.checked(word_index,word_byte_shift)\n  word_at:usize = int.cast(word_byte_offset) {\"mode\":\"wrap\"}\n  word_value:u64 = call(word_bitmap,word_at) {\"function\":\"linux_find_read_word\"}\n  word_selected:u64 = bit.xor(word_value,word_invert)\n  word_candidate:u64 = bit.and(word_selected,word_mask)\n  word_zero:u64 = const() {\"value\":0}\n  word_found:bool = compare.ne(word_candidate,word_zero)\n  branch word_found found(word_size,word_index,word_candidate) advance(word_bitmap,word_size,word_index,word_invert)\nblock advance(advance_bitmap:readbuf,advance_size:u64,advance_index:u64,advance_invert:u64)\n  advance_one:u64 = const() {\"value\":1}\n  advance_next_index:u64 = int.add.wrap(advance_index,advance_one)\n  advance_word_shift:u64 = const() {\"value\":6}\n  advance_next_base:u64 = int.shl.checked(advance_next_index,advance_word_shift)\n  advance_finished:bool = compare.ge(advance_next_base,advance_size)\n  branch advance_finished absent(advance_size) next_word(advance_bitmap,advance_size,advance_next_index,advance_invert)\nblock next_word(next_bitmap:readbuf,next_size:u64,next_index:u64,next_mask_invert:u64)\n  next_all:u64 = const() {\"value\":18446744073709551615}\n  jump word(next_bitmap,next_size,next_index,next_mask_invert,next_all)\nblock found(found_size:u64,found_index:u64,found_candidate:u64)\n  found_low:u64 = call(found_candidate) {\"function\":\"linux_find_low_bit\"}\n  found_word_shift:u64 = const() {\"value\":6}\n  found_base:u64 = int.shl.checked(found_index,found_word_shift)\n  found_position:u64 = int.add.wrap(found_base,found_low)\n  found_inside:bool = compare.lt(found_position,found_size)\n  branch found_inside result(found_position) absent(found_size)\nblock result(result_position:u64)\n  ret(result_position)\nblock absent(absent_size:u64)\n  ret(absent_size)\nend\n",
+      "id": {
+        "bytes": 2749,
+        "sha256": "ee8167b2816aa3fc6e5159f5b8b9f8e48cac39f0460314359eb1f53874ee0d1d",
+        "git_blob": "0ff15327ac5ee01bcc84179580b44ab784057f47"
+      }
+    },
+    {
+      "name": "linux_find_low_bit",
+      "parameters": [
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "trap"
+      ],
+      "raw": "fn linux_find_low_bit(word:u64) -> (u64) effects(trap) entry(start)\nblock start(word:u64)\n  low_initial:u64 = const() {\"value\":0}\n  jump probe(word,low_initial)\nblock probe(probe_word:u64,probe_index:u64)\n  probe_one:u64 = const() {\"value\":1}\n  probe_low:u64 = bit.and(probe_word,probe_one)\n  probe_zero:u64 = const() {\"value\":0}\n  probe_found:bool = compare.ne(probe_low,probe_zero)\n  branch probe_found found_low(probe_index) shift_low(probe_word,probe_index)\nblock shift_low(shift_word:u64,shift_index:u64)\n  shift_one:u64 = const() {\"value\":1}\n  shift_next_word:u64 = int.shr.checked(shift_word,shift_one)\n  shift_next_index:u64 = int.add.wrap(shift_index,shift_one)\n  jump probe(shift_next_word,shift_next_index)\nblock found_low(found_bit:u64)\n  ret(found_bit)\nend\n",
+      "id": {
+        "bytes": 770,
+        "sha256": "c8bea29dffe40b9a48bee168e33f7a96cd9042c31ff4cfc1b699fb223e65355c",
+        "git_blob": "ad6dbbe6b15e01236c307e2f423c788b6f5daff7"
+      }
+    },
+    {
+      "name": "linux_find_read_word",
+      "parameters": [
+        "readbuf",
+        "usize"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "raw": "fn linux_find_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+      "id": {
+        "bytes": 1215,
+        "sha256": "739d2403b913df4b7384bbb8bda0ed96816ba43a90a64b4f38a789bc268f20f0",
+        "git_blob": "7fcd764383a19f6313185190a3c0342cb4701a29"
+      }
+    }
+  ],
+  "block_mapping": [
+    {
+      "blocks": [
+        "_find_first_bit.start",
+        "_find_first_zero_bit.start"
+      ],
+      "C": "FIND_FIRST_BIT equals the corresponding next operation from0; select invert0 orULONG_MAX"
+    },
+    {
+      "blocks": [
+        "_find_next_bit.start",
+        "_find_next_zero_bit.start"
+      ],
+      "C": "Original offset parameter retained; select invert0 orULONG_MAX"
+    },
+    {
+      "blocks": [
+        "linux_find_scan.start"
+      ],
+      "C": "if (__start >= sz) goto out"
+    },
+    {
+      "blocks": [
+        "linux_find_scan.initialize"
+      ],
+      "C": "mask=BITMAP_FIRST_WORD_MASK(start); idx=start/BITS_PER_LONG"
+    },
+    {
+      "blocks": [
+        "linux_find_scan.word"
+      ],
+      "C": "tmp=FETCH & mask for first word; subsequent mask allones"
+    },
+    {
+      "blocks": [
+        "linux_find_scan.advance",
+        "linux_find_scan.next_word"
+      ],
+      "C": "if ((idx+1)*BITS_PER_LONG >= sz) goto out; idx++; tmp=FETCH; unsigned modulo preserved"
+    },
+    {
+      "blocks": [
+        "linux_find_scan.found",
+        "linux_find_scan.result",
+        "linux_find_scan.absent"
+      ],
+      "C": "min(idx*BITS_PER_LONG+__ffs(tmp),sz); out:sz"
+    },
+    {
+      "blocks": [
+        "linux_find_low_bit"
+      ],
+      "C": "Same least-set-bit result as original generic___ffs for nonzero input; explicit loop induction"
+    },
+    {
+      "blocks": [
+        "linux_find_read_word"
+      ],
+      "C": "Exact little-endian eight-byte representation of *unsigned-long, with existing HIA view bounds"
+    }
+  ],
+  "original_reader_reuse": {
+    "source": {
+      "path": "src/linux_percpu_counter_read.hepta",
+      "bytes": 5192,
+      "sha256": "c9911c542dcaac1af41015eb19776cb5076763a7d671566c91b4a36aae8f6af7",
+      "git_blob": "194197f3b1a5be924c018c2ea7ea2894670f3e2c"
+    },
+    "original_segment": "fn data_rlimit_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+    "candidate_segment": "fn linux_find_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+    "only_change": "private function name",
+    "whole_inverse_restores_original_segment": true
+  },
+  "original_checked_shift_encoding": {
+    "source": {
+      "bytes": 86483,
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419"
+    },
+    "source_slice": "                            if op == @int.shl.checked@ or op == @int.shr.checked@:\n                                width = integer_width(t)\n                                emit(o, w, 72)\n                                emit(o, w, 131)\n                                emit(o, w, 249)\n                                emit(o, w, width)\n                                emit(o, w, 114)\n                                emit(o, w, 2)\n                                emit(o, w, 15)\n                                emit(o, w, 11)\n                                emit(o, w, 72)\n                                emit(o, w, 211)\n                                if op == @int.shl.checked@:\n                                    emit(o, w, 224)\n                                else:\n                                    if signed_type(t) == 1:\n                                        emit(o, w, 248)\n                                    else:\n                                        emit(o, w, 232)\n                            else:\n                                fail(w, 36)\n",
+    "slice_identity": {
+      "bytes": 1058,
+      "sha256": "2be46272ad4899568ffbf6754063f8b840b14886508342f43e270875aaf50105",
+      "git_blob": "406cda31cd5d8b1989179a133bd0608c7a723c2f"
+    },
+    "claim": "Only count>=integer_width traps. SHL discards high bits modulo width; no high-bit overflow branch."
+  },
+  "native_reference_assembly": {
+    "source": {
+      "path": "validation/linux-find-bit-source-8180/native/linux_reference.inc",
+      "bytes": 3287,
+      "sha256": "fcb800d0226ae625fb82359219cbc0a116eed8eb716365e4883514cfb4a257a0",
+      "git_blob": "6ac80dd902de9adb7f77847f41051857b3e3f313"
+    },
+    "prefix": "/* SPDX-License-Identifier: GPL-2.0-or-later\n * Exact selected Linux@7595a62d definitions; adapter declarations below are authored.\n * lib/find_bit.c retains its original Red Hat/IBM/Yury Norov notice in the full\n * frozen input. The generic___ffs slice is GPL-2.0.\n */\n#define BITS_PER_LONG 64\n#ifdef __always_inline\n#undef __always_inline\n#endif\n#ifdef __attribute_const__\n#undef __attribute_const__\n#endif\n#define __always_inline inline\n#define __attribute_const__ __attribute__((const))\n#define generic___ffs reference_generic_ffs\n#define __ffs(word) reference_generic_ffs(word)\n#define unlikely(x) (x)\nstatic inline unsigned long reference_min(unsigned long a, unsigned long b) {\n    return a < b ? a : b;\n}\n#define min(a,b) reference_min((a),(b))\n#define _find_first_bit reference_find_first_bit\n#define _find_first_zero_bit reference_find_first_zero_bit\n#define _find_next_bit reference_find_next_bit\n#define _find_next_zero_bit reference_find_next_zero_bit\n",
+    "mask": "#define BITMAP_FIRST_WORD_MASK(start) (~0UL << ((start) & (BITS_PER_LONG - 1)))\n",
+    "generic_ffs": "static __always_inline __attribute_const__ unsigned int generic___ffs(unsigned long word)\n{\n\tunsigned int num = 0;\n\n#if BITS_PER_LONG == 64\n\tif ((word & 0xffffffff) == 0) {\n\t\tnum += 32;\n\t\tword >>= 32;\n\t}\n#endif\n\tif ((word & 0xffff) == 0) {\n\t\tnum += 16;\n\t\tword >>= 16;\n\t}\n\tif ((word & 0xff) == 0) {\n\t\tnum += 8;\n\t\tword >>= 8;\n\t}\n\tif ((word & 0xf) == 0) {\n\t\tnum += 4;\n\t\tword >>= 4;\n\t}\n\tif ((word & 0x3) == 0) {\n\t\tnum += 2;\n\t\tword >>= 2;\n\t}\n\tif ((word & 0x1) == 0)\n\t\tnum += 1;\n\treturn num;\n}\n",
+    "macros": [
+      "#define FIND_FIRST_BIT(FETCH, MUNGE, size)\t\t\t\t\t\\\n({\t\t\t\t\t\t\t\t\t\t\\\n\tunsigned long idx, val, sz = (size);\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tfor (idx = 0; idx * BITS_PER_LONG < sz; idx++) {\t\t\t\\\n\t\tval = (FETCH);\t\t\t\t\t\t\t\\\n\t\tif (val) {\t\t\t\t\t\t\t\\\n\t\t\tsz = min(idx * BITS_PER_LONG + __ffs(MUNGE(val)), sz);\t\\\n\t\t\tbreak;\t\t\t\t\t\t\t\\\n\t\t}\t\t\t\t\t\t\t\t\\\n\t}\t\t\t\t\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tsz;\t\t\t\t\t\t\t\t\t\\\n})\n",
+      "#define FIND_NEXT_BIT(FETCH, MUNGE, size, start)\t\t\t\t\\\n({\t\t\t\t\t\t\t\t\t\t\\\n\tunsigned long mask, idx, tmp, sz = (size), __start = (start);\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tif (unlikely(__start >= sz))\t\t\t\t\t\t\\\n\t\tgoto out;\t\t\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tmask = MUNGE(BITMAP_FIRST_WORD_MASK(__start));\t\t\t\t\\\n\tidx = __start / BITS_PER_LONG;\t\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tfor (tmp = (FETCH) & mask; !tmp; tmp = (FETCH)) {\t\t\t\\\n\t\tif ((idx + 1) * BITS_PER_LONG >= sz)\t\t\t\t\\\n\t\t\tgoto out;\t\t\t\t\t\t\\\n\t\tidx++;\t\t\t\t\t\t\t\t\\\n\t}\t\t\t\t\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tsz = min(idx * BITS_PER_LONG + __ffs(MUNGE(tmp)), sz);\t\t\t\\\nout:\t\t\t\t\t\t\t\t\t\t\\\n\tsz;\t\t\t\t\t\t\t\t\t\\\n})\n"
+    ],
+    "functions": [
+      "unsigned long _find_first_bit(const unsigned long *addr, unsigned long size)\n{\n\treturn FIND_FIRST_BIT(addr[idx], /* nop */, size);\n}\n",
+      "unsigned long _find_first_zero_bit(const unsigned long *addr, unsigned long size)\n{\n\treturn FIND_FIRST_BIT(~addr[idx], /* nop */, size);\n}\n",
+      "unsigned long _find_next_bit(const unsigned long *addr, unsigned long nbits, unsigned long start)\n{\n\treturn FIND_NEXT_BIT(addr[idx], /* nop */, nbits, start);\n}\n",
+      "unsigned long _find_next_zero_bit(const unsigned long *addr, unsigned long nbits,\n\t\t\t\t\t unsigned long start)\n{\n\treturn FIND_NEXT_BIT(~addr[idx], /* nop */, nbits, start);\n}\n"
+    ],
+    "tail": "#undef _find_first_bit\n#undef _find_first_zero_bit\n#undef _find_next_bit\n#undef _find_next_zero_bit\n#undef __ffs\n#undef generic___ffs\n#undef min\n#undef unlikely\n#undef __always_inline\n#undef __attribute_const__\n",
+    "exact_complete_slices": true,
+    "no_reference_body_rewrite": true
+  },
+  "original_CAPI_adaptation": {
+    "original": {
+      "bytes": 2742,
+      "sha256": "a2c390fab41cc13323c3f68318660fe65c10e9d1584e359897444e6df03ac9f1",
+      "git_blob": "16ba6f29de00535627268f130fca3e580e74d4a6"
+    },
+    "candidate": {
+      "bytes": 2613,
+      "sha256": "65396090d34cf2a5732b3921f986a396276aaa6b2600294618333b042a5d4a93",
+      "git_blob": "e016581f81f1826540e8836c9e24017f66ec9e31"
+    },
+    "patches": [
+      {
+        "original": "SOURCES={'4de56cf2834882fa1c662506e954512d7c57e63d','ad37a440c8d1a8d4040c66a547dbe96657b8df3f','33bf7a7ac0e5d3038f0e8681dd6b0a585df6f9f0','d21a37902f8a39354c6d6210ace805392d57b1d1'}",
+        "replacement": "SOURCES={'01ea7c45e6c57e82e45579996564f6e96e6bd121'}"
+      }
+    ],
+    "complete_inverse_restores_original": true
+  },
+  "actual_data": {
+    "numeric_stdout": {
+      "bytes": 3836,
+      "sha256": "bc39c831df7dd6359709ed8300ffa92e1c7033c146c7aaa54274ece311fbf72d",
+      "git_blob": "2afe1eb06d6178a7558a70ebe4844d7fd64991fd"
+    },
+    "SMT_result": {
+      "bytes": 6457,
+      "sha256": "bffe6bca11ac4cabd81d62524da68c1b115cbb9228cf0d523c02236af6ccf4da",
+      "git_blob": "3de5564a95f289a0ee05397373b98b380aafecdb"
+    },
+    "SMT_stdout": {
+      "bytes": 1159,
+      "sha256": "67a7b7cf24e6ecc86029afacfda94dee6096f8d678305023fbb3ef7b8045031b",
+      "git_blob": "3fbf9ccdc30dd6b26577f5ca0a1dd75e9d343103"
+    },
+    "SMT_engine_metadata": {
+      "bytes": 1558,
+      "sha256": "dfa8b1044ebff5296ed39fc15fe341e0e975d2cf292d5a652621065c98304195",
+      "git_blob": "3eb323295a8bc257f0530638161f3108bae8bddf"
+    }
+  },
+  "future": {
+    "source_independent_review": null,
+    "original_HIA_compiler_report": null,
+    "actual_ELF": null,
+    "native_C_ABI_report": null,
+    "host_kernel_activation": false
+  }
+}

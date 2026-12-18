@@ -1,0 +1,280 @@
+{
+  "schema": "heptakernel.linux-find-bit-SMT-plan.v1",
+  "status": "FROZEN_QUERY_PLAN_NOT_A_RESULT",
+  "HIA_source": {
+    "path": "src/linux_find_bit.hepta.in",
+    "bytes": 6205,
+    "sha256": "1e6d28c33c3b5e7826b051529c14f6ca91a831bcd43948f513c8216a23d2d1c8",
+    "git_blob": "e23078d8cf68932002bdc6d9ebf8673129fa2f88"
+  },
+  "SMT_source": {
+    "path": "validation/linux-find-bit-source-8180/smt/counterexamples.smt2",
+    "bytes": 10357,
+    "sha256": "f27187dda4df3b688a480e14b8faa3f8027a37a280cf5654b552cca92f5163fd",
+    "git_blob": "01ea7c45e6c57e82e45579996564f6e96e6bd121"
+  },
+  "logic": "QF_BV",
+  "per_query_timeout_ms": 60000,
+  "outer_process_timeout_seconds": 600,
+  "queries": [
+    {
+      "name": "P01_offset_decomposition",
+      "expected": "unsat",
+      "assumptions": [],
+      "claim": "(= (bvadd (bvshl (bvlshr s (_ bv6 64)) (_ bv6 64)) (bvand s (_ bv63 64))) s)",
+      "explanation": "64-bit division/remainder and aligned base exactly reconstruct every unsigned offset."
+    },
+    {
+      "name": "P02_first_word_mask",
+      "expected": "unsat",
+      "assumptions": [
+        "(bvult s (_ bv64 64))",
+        "(bvult k (_ bv64 64))"
+      ],
+      "claim": "(= (bit-at (bvand w (mask s)) k) (ite (bvuge k s) (bit-at w k) (_ bv0 64)))",
+      "explanation": "First mask preserves precisely positions at or after offset modulo64."
+    },
+    {
+      "name": "P03_complement",
+      "expected": "unsat",
+      "assumptions": [],
+      "claim": "(= (bvxor w #xffffffffffffffff) (bvnot w))",
+      "explanation": "Zero search selects the complement without truncating high bits."
+    },
+    {
+      "name": "P04_little_endian_load",
+      "expected": "unsat",
+      "assumptions": [],
+      "claim": "(= (bvor (bvor (bvor (bvor (bvor (bvor (bvor ((_ zero_extend 56) b0) (bvshl ((_ zero_extend 56) b1) (_ bv8 64))) (bvshl ((_ zero_extend 56) b2) (_ bv16 64))) (bvshl ((_ zero_extend 56) b3) (_ bv24 64))) (bvshl ((_ zero_extend 56) b4) (_ bv32 64))) (bvshl ((_ zero_extend 56) b5) (_ bv40 64))) (bvshl ((_ zero_extend 56) b6) (_ bv48 64))) (bvshl ((_ zero_extend 56) b7) (_ bv56 64))) (concat (concat (concat (concat (concat (concat (concat b7 b6) b5) b4) b3) b2) b1) b0))",
+      "explanation": "Eight byte contributions equal an independent concatenation of b7..b0."
+    },
+    {
+      "name": "P05_word_address_range",
+      "expected": "unsat",
+      "assumptions": [
+        "(bvule i (_ bv288230376151711743 64))"
+      ],
+      "claim": "(and (bvule (bvshl i (_ bv3 64)) (_ bv2305843009213693944 64)) (bvugt (bvadd (bvshl i (_ bv3 64)) (_ bv7 64)) (bvshl i (_ bv3 64))))",
+      "explanation": "Valid initial word index has an eight-byte extent with no u64 wrap."
+    },
+    {
+      "name": "P06_low_bit_induction",
+      "expected": "unsat",
+      "assumptions": [
+        "(distinct w (_ bv0 64))",
+        "(bvult k (_ bv64 64))",
+        "(= (lower w k) (_ bv0 64))",
+        "(= (bit-at (bvlshr w k) (_ bv0 64)) (_ bv0 64))"
+      ],
+      "claim": "(and (bvult k (_ bv63 64)) (distinct (bvlshr (bvlshr w k) (_ bv1 64)) (_ bv0 64)) (= (bvlshr (bvlshr w k) (_ bv1 64)) (bvlshr w (bvadd k (_ bv1 64)))) (= (lower w (bvadd k (_ bv1 64))) (_ bv0 64)))",
+      "explanation": "A zero low bit advances the nonzero-word invariant and cannot overrun63."
+    },
+    {
+      "name": "P07_low_bit_exit",
+      "expected": "unsat",
+      "assumptions": [
+        "(distinct w (_ bv0 64))",
+        "(bvult k (_ bv64 64))",
+        "(= (lower w k) (_ bv0 64))",
+        "(= (bit-at (bvlshr w k) (_ bv0 64)) (_ bv1 64))"
+      ],
+      "claim": "(= (first w) k)",
+      "explanation": "On loop exit, the found position equals independently defined lowest set bit."
+    },
+    {
+      "name": "P08_no_wrapping_advance",
+      "expected": "unsat",
+      "assumptions": [
+        "(bvugt n (_ bv0 64))",
+        "(bvule n (_ bv18446744073709551552 64))",
+        "(bvule i (_ bv288230376151711743 64))",
+        "(bvult (bvshl i (_ bv6 64)) n)"
+      ],
+      "claim": "(and (bvule (bvadd i (_ bv1 64)) (_ bv288230376151711743 64)) (bvugt (bvshl (bvadd i (_ bv1 64)) (_ bv6 64)) (bvshl i (_ bv6 64))))",
+      "explanation": "When rounding to words fits unsigned long, advancing is strictly monotone."
+    },
+    {
+      "name": "P09_found_position_no_wrap",
+      "expected": "unsat",
+      "assumptions": [
+        "(bvule i (_ bv288230376151711743 64))",
+        "(bvult k (_ bv64 64))"
+      ],
+      "claim": "(= ((_ zero_extend 1) (bvadd (bvshl i (_ bv6 64)) k)) (bvadd ((_ zero_extend 1) (bvshl i (_ bv6 64))) ((_ zero_extend 1) k)))",
+      "explanation": "Aligned index plus a bit0..63 is exact through ULONG_MAX."
+    },
+    {
+      "name": "P10_result_respects_start",
+      "expected": "unsat",
+      "assumptions": [
+        "(bvult s n)",
+        "(bvule i (_ bv288230376151711743 64))",
+        "(bvuge i (bvlshr s (_ bv6 64)))",
+        "(bvult k (_ bv64 64))",
+        "(=> (= i (bvlshr s (_ bv6 64))) (bvuge k (bvand s (_ bv63 64))))"
+      ],
+      "claim": "(and (bvuge (min64 (bvadd (bvshl i (_ bv6 64)) k) n) s) (bvule (min64 (bvadd (bvshl i (_ bv6 64)) k) n) n))",
+      "explanation": "First-word mask and increasing words produce a result in the requested interval."
+    },
+    {
+      "name": "P11_inline_tail_mask_equivalence",
+      "expected": "unsat",
+      "assumptions": [
+        "(bvugt n (_ bv0 64))",
+        "(bvule n (_ bv64 64))",
+        "(bvult s n)"
+      ],
+      "claim": "(= (clipped w n s) (min64 (first (bvand (bvand w (mask s)) (bvlshr #xffffffffffffffff (bvsub (_ bv64 64) n)))) n))",
+      "explanation": "Out-of-line min clamp agrees with Linux's one-word inline tail mask."
+    },
+    {
+      "name": "P12_first_bit_summary",
+      "expected": "unsat",
+      "assumptions": [
+        "(distinct w (_ bv0 64))"
+      ],
+      "claim": "(and (bvult (first w) (_ bv64 64)) (= (bit-at w (first w)) (_ bv1 64)) (= (lower w (first w)) (_ bv0 64)))",
+      "explanation": "Independent first-bit definition identifies a set bit and excludes all earlier positions."
+    },
+    {
+      "name": "P13_empty_range",
+      "expected": "unsat",
+      "assumptions": [
+        "(bvuge s n)"
+      ],
+      "claim": "(= (clipped w n s) n)",
+      "explanation": "Offset at or past size returns the unchanged sentinel; source relation proves no load on this branch."
+    },
+    {
+      "name": "N01_missing_start_mask",
+      "expected": "sat",
+      "values": {
+        "w": "1",
+        "n": "64",
+        "s": "1"
+      },
+      "assumptions": [
+        "(= w (_ bv1 64))",
+        "(= n (_ bv64 64))",
+        "(= s (_ bv1 64))"
+      ],
+      "claim": "(distinct (clipped w n s) (min64 (first w) n))",
+      "explanation": "Omitting the first mask returns a bit before start."
+    },
+    {
+      "name": "N02_missing_tail_clamp",
+      "expected": "sat",
+      "values": {
+        "w": "9223372036854775808",
+        "n": "1",
+        "s": "0"
+      },
+      "assumptions": [
+        "(= w (_ bv9223372036854775808 64))",
+        "(= n (_ bv1 64))",
+        "(= s (_ bv0 64))"
+      ],
+      "claim": "(distinct (clipped w n s) (first (bvand w (mask s))))",
+      "explanation": "A padding-only match must return size."
+    },
+    {
+      "name": "N03_missing_zero_complement",
+      "expected": "sat",
+      "values": {
+        "w": "0",
+        "n": "64",
+        "s": "0"
+      },
+      "assumptions": [
+        "(= w (_ bv0 64))",
+        "(= n (_ bv64 64))",
+        "(= s (_ bv0 64))"
+      ],
+      "claim": "(distinct (clipped (bvnot w) n s) (clipped w n s))",
+      "explanation": "Zero and set search are different operations."
+    },
+    {
+      "name": "N04_skipped_next_word",
+      "expected": "sat",
+      "values": {
+        "w": "1",
+        "n": "65",
+        "s": "0"
+      },
+      "assumptions": [
+        "(= w (_ bv1 64))",
+        "(= n (_ bv65 64))",
+        "(= s (_ bv0 64))"
+      ],
+      "claim": "(distinct (bvadd (_ bv64 64) (first w)) n)",
+      "explanation": "A first match in the next word cannot be replaced by the not-found sentinel."
+    },
+    {
+      "name": "N05_u32_truncation",
+      "expected": "sat",
+      "values": {
+        "w": "9223372036854775808",
+        "n": "64",
+        "s": "0"
+      },
+      "assumptions": [
+        "(= w (_ bv9223372036854775808 64))",
+        "(= n (_ bv64 64))",
+        "(= s (_ bv0 64))"
+      ],
+      "claim": "(distinct (clipped w n s) (clipped (bvand w #x00000000ffffffff) n s))",
+      "explanation": "The full64-bit word is searched."
+    },
+    {
+      "name": "N06_big_endian_load",
+      "expected": "sat",
+      "values": {
+        "w": "1",
+        "n": "64",
+        "s": "0"
+      },
+      "assumptions": [
+        "(= w (_ bv1 64))",
+        "(= n (_ bv64 64))",
+        "(= s (_ bv0 64))"
+      ],
+      "claim": "(distinct (clipped w n s) (clipped (bvshl w (_ bv56 64)) n s))",
+      "explanation": "The native little-endian byte layout must not be reversed."
+    },
+    {
+      "name": "N07_exclusive_start",
+      "expected": "sat",
+      "values": {
+        "w": "32",
+        "n": "64",
+        "s": "5"
+      },
+      "assumptions": [
+        "(= w (_ bv32 64))",
+        "(= n (_ bv64 64))",
+        "(= s (_ bv5 64))"
+      ],
+      "claim": "(distinct (clipped w n s) (clipped w n (bvadd s (_ bv1 64))))",
+      "explanation": "Offset is inclusive."
+    },
+    {
+      "name": "N08_signed_guard",
+      "expected": "sat",
+      "values": {
+        "w": "0",
+        "n": "64",
+        "s": "9223372036854775808"
+      },
+      "assumptions": [
+        "(= w (_ bv0 64))",
+        "(= n (_ bv64 64))",
+        "(= s (_ bv9223372036854775808 64))"
+      ],
+      "claim": "(distinct (bvuge s n) (bvsge s n))",
+      "explanation": "The empty-range guard uses unsigned ordering."
+    }
+  ],
+  "positive_obligations": 13,
+  "negative_controls": 8,
+  "interpretation": "Each positive query asks for a counterexample to its recorded arithmetic claim. These local lemmas combine with the written induction and exact source mapping; they do not execute or formally verify compiler machine code."
+}
