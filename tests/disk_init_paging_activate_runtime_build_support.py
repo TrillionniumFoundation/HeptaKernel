@@ -197,6 +197,15 @@ def select_inventory(built,bootcall_inventory=None):
     authored=metadata_inventory(built)
     if bootcall_inventory is None:return authored
     kind=bootcall_inventory['kind']
+    if kind==bootcall_support.FIONBIO_KIND:
+        assert set(bootcall_inventory)=={'kind','object_paths','object_sha256','callers',
+            'tls_frame','tls_get_copyout','nonblock','fionbio'}
+        assert len(bootcall_inventory['object_paths'])==len(bootcall_inventory['object_sha256'])==106
+        assert len(set(bootcall_inventory['object_paths']))==106
+        assert bootcall_inventory['object_paths'][:96]==authored['object_paths']
+        assert bootcall_inventory['object_sha256'][:96]==authored['object_sha256']
+        assert bootcall_inventory['callers']==authored['callers']
+        return bootcall_inventory
     assert kind in (bootcall_support.BOOT_OBSERVE_KIND,bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND,bootcall_support.NONBLOCK_KIND)
     keys={'kind','object_paths','object_sha256','callers'}
     if kind in (bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND,bootcall_support.NONBLOCK_KIND):keys.add('tls_frame')

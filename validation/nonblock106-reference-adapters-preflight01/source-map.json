@@ -1,0 +1,214 @@
+{
+  "schema": "heptakernel.nonblock106-reference-source-map.v1",
+  "base": "5a65bec5e3940a3b60f0f99fc36cae65c8146cb2",
+  "originals": {
+    "host": "c36259431e9a9bee0b9d35ced176dfc67c297075",
+    "pinned": "7c537e9d25bd23cfdcad013c3bb0dd04934b8270"
+  },
+  "new_sources": {
+    "host": "bd03c2193c603508e7dbf2189bf0384d23aaa6e9",
+    "pinned": "d6a043d684b7fe9782b9f4c360c470fb3672b302"
+  },
+  "edits": {
+    "host": [
+      {
+        "label": "explicit frozen and additional sources",
+        "before": "import linux_ofd_nonblock_reference as baseline\nROOT=Path(__file__).resolve().parents[1]\n",
+        "after": "import linux_ofd_nonblock_reference as baseline\nimport linux_nonblock_runtime_reference as original\nimport linux_fionbio_runtime_reference as reference_bridge\nROOT=Path(original.__file__).resolve().parents[1]\nADDITIONAL_ROOT=Path(__file__).resolve().parents[1]\n",
+        "count": 1
+      },
+      {
+        "label": "independent schema",
+        "before": "heptakernel.linux-nonblock-runtime-reference.v1",
+        "after": "heptakernel.linux-nonblock106-runtime-reference.v1",
+        "count": 1
+      },
+      {
+        "label": "explicit three-root source contract",
+        "before": "sha,identity,save=baseline.sha,baseline.identity,baseline.save\n",
+        "after": "sha,identity,save=baseline.sha,baseline.identity,baseline.save\n\n\ndef verify_selected_reference(report):\n    \"\"\"Run the unchanged selected604 verifier at its recorded original root.\"\"\"\n    return reference_bridge.verify_selected_reference(report)\n\n\ndef source_roots(selected):\n    roots=dict(runtime=str(ROOT),additional_tests=str(ADDITIONAL_ROOT),\n        selected_reference=str(Path(selected['source_repository']).resolve()))\n    assert Path(original.__file__).resolve()==ROOT/'tests/linux_nonblock_runtime_reference.py'\n    assert Path(reference_bridge.__file__).resolve()==ROOT/'tests/linux_fionbio_runtime_reference.py'\n    assert SOURCE.resolve()==ROOT/'tests/linux_reference/nonblock_runtime_init.c'\n    return roots\n\n\ndef source_paths(selected):\n    roots=source_roots(selected)\n    paths={Path(__file__).resolve(),Path(original.__file__).resolve(),\n        Path(reference_bridge.__file__).resolve(),Path(baseline.__file__).resolve(),\n        SOURCE.resolve(),*map(Path,selected['source_inputs'])}\n    assert all(path.is_absolute() and path==path.resolve() and path.is_file()\n        and any(path.is_relative_to(Path(root)) for root in roots.values()) for path in paths)\n    assert __import__('hashlib').sha1(b'blob '+str(SOURCE.stat().st_size).encode()\n        +b'\\0'+SOURCE.read_bytes()).hexdigest()=='7c96fe549d3815682a88356c08352afe15380823'\n    return paths\n",
+        "count": 1
+      },
+      {
+        "label": "original-root selected verification",
+        "before": "checked=baseline.verify_saved(selected)",
+        "after": "checked=verify_selected_reference(selected)",
+        "count": 2
+      },
+      {
+        "label": "exact saved source contract",
+        "before": "    checked=verify_selected_reference(selected)\n    assert selected['status']=='PASS'",
+        "after": "    checked=verify_selected_reference(selected)\n    assert report['source_roots']==source_roots(selected)\n    assert set(report['source_inputs'])=={str(path) for path in source_paths(selected)}\n    assert report['observer_source']==identity(SOURCE)\n    for index,path in enumerate(sorted(source_paths(selected))):\n        item=report['source_inputs'][str(path)]\n        snapshot=Path(report['output'])/'sources'/('%04d-'%index+path.name)\n        assert item['snapshot']['path']==str(snapshot)\n        assert snapshot.read_bytes()==path.read_bytes()\n    assert selected['status']=='PASS'",
+        "count": 1
+      },
+      {
+        "label": "absolute indexed source snapshots",
+        "before": "        report.update(selected_reference=identity(reference_report),selected_reference_reverification=checked)\n        source_paths={Path(__file__).resolve(),SOURCE,*map(Path,selected['source_inputs'])}\n        sources={}\n        for path in sorted(source_paths):\n            item=identity(path);target=output/'sources'/path.relative_to(ROOT)\n",
+        "after": "        report.update(selected_reference=identity(reference_report),selected_reference_reverification=checked,\n            source_roots=source_roots(selected),observer_source=identity(SOURCE))\n        sources={}\n        for index,path in enumerate(sorted(source_paths(selected))):\n            item=identity(path);target=output/'sources'/('%04d-'%index+path.name)\n",
+        "count": 1
+      },
+      {
+        "label": "purpose docstring",
+        "before": "Execute fresh input-only NONBLOCK histories on the actual Linux host.",
+        "after": "Execute unchanged NONBLOCK histories with explicit106 source provenance.",
+        "count": 1
+      },
+      {
+        "label": "explicit hashlib import",
+        "before": "import argparse,json,shutil,struct,subprocess,sys,time",
+        "after": "import argparse,hashlib,json,shutil,struct,subprocess,sys,time",
+        "count": 1
+      },
+      {
+        "label": "ordinary imported SHA implementation",
+        "before": "__import__('hashlib').sha1",
+        "after": "hashlib.sha1",
+        "count": 1
+      }
+    ],
+    "pinned": [
+      {
+        "label": "separate host adapter",
+        "before": "import linux_nonblock_runtime_reference as history",
+        "after": "import linux_nonblock106_runtime_reference as history\nimport linux_nonblock_pinned_history_reference as original",
+        "count": 1
+      },
+      {
+        "label": "separate pinned schema",
+        "before": "heptakernel.linux-nonblock-pinned-history.v1",
+        "after": "heptakernel.linux-nonblock106-pinned-history.v1",
+        "count": 1
+      },
+      {
+        "label": "unchanged frozen supervisor",
+        "before": "SOURCE = ROOT / \"tests/linux_reference/nonblock_history_supervisor.c\"",
+        "after": "SOURCE = original.SOURCE",
+        "count": 1
+      },
+      {
+        "label": "source closure",
+        "before": "    return {Path(__file__).resolve(), SOURCE, Path(history.__file__).resolve(),\n            Path(pinned.__file__).resolve(), *map(Path, host[\"source_inputs\"])}",
+        "after": "    return {Path(__file__).resolve(), SOURCE.resolve(), Path(history.__file__).resolve(),\n            Path(original.__file__).resolve(), Path(pinned.__file__).resolve(),\n            *map(Path, host[\"source_inputs\"])}\n\n\ndef source_roots(host):\n    roots=dict(runtime=str(Path(original.__file__).resolve().parents[1]),\n        additional_tests=str(ROOT),selected_reference=host['source_roots']['selected_reference'])\n    assert SOURCE.resolve()==Path(roots['runtime'])/'tests/linux_reference/nonblock_history_supervisor.c'\n    assert all(path.is_file() and path==path.resolve() and\n        any(path.is_relative_to(Path(root)) for root in roots.values()) for path in source_paths(host))\n    raw=SOURCE.read_bytes()\n    assert __import__('hashlib').sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==\\\n        'bd25f7a1b0a6e24dc5f73cc01aa56df19d8bab4f'\n    return roots",
+        "count": 1
+      },
+      {
+        "label": "selected original-root verifier",
+        "before": "history.baseline.verify_saved(selected)",
+        "after": "history.verify_selected_reference(selected)",
+        "count": 2
+      },
+      {
+        "label": "saved roots admission",
+        "before": "    assert set(report[\"source_inputs\"]) == {str(p) for p in source_paths(host)}",
+        "after": "    assert report['source_roots']==source_roots(host)\n    assert set(report[\"source_inputs\"]) == {str(p) for p in source_paths(host)}",
+        "count": 1
+      },
+      {
+        "label": "record actual roots",
+        "before": "        report.update(source_inputs=sources, tools=tools,",
+        "after": "        report.update(source_inputs=sources, source_roots=source_roots(host), tools=tools,",
+        "count": 1
+      },
+      {
+        "label": "explicit hashlib import",
+        "before": "import argparse, copy, gzip, json, shutil, stat, struct, subprocess, sys, time",
+        "after": "import argparse, copy, gzip, hashlib, json, shutil, stat, struct, subprocess, sys, time",
+        "count": 1
+      },
+      {
+        "label": "ordinary imported SHA implementation",
+        "before": "__import__('hashlib').sha1",
+        "after": "hashlib.sha1",
+        "count": 1
+      }
+    ]
+  },
+  "every_source_byte_reconstructed_from_declared_edits": true,
+  "actual_preflight": {
+    "AST_and_compile_files": 2,
+    "actual_invalid_fd_errno": -9,
+    "actual_process_exit_status": 91,
+    "actual_python": {
+      "bytes": 8025024,
+      "path": "/usr/bin/python3.12",
+      "sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
+    },
+    "additional_source_root": "/data/heptakernel-284970-build/nonblock106-reference-adapters-preflight-01/source",
+    "full_guest_qualification_performed": false,
+    "full_linux_acceptance": "HOLD",
+    "heptakernel_guest_executions": 0,
+    "host_report": {
+      "bytes": 25115,
+      "path": "/data/heptakernel-284970-build/nonblock106-reference-adapters-preflight-01/output/linux/report.json",
+      "sha256": "bb894fe709ebb7d3232bba8e11ef01c42aff9b2e3fccd68625e5af2a068cfb6c"
+    },
+    "host_saved_readback": {
+      "actual_host_history_syscalls": 3,
+      "final_fd_queries": 24,
+      "full_buffer_observations": 3,
+      "host_kernel_identity_matches_selected_host_observation": true,
+      "new_pinned_kernel_executions": 0,
+      "selected_pinned_cases_reverified": 604,
+      "status": "VERIFIED"
+    },
+    "native_hia_kernel_calls": 0,
+    "new_host_histories": 1,
+    "new_host_syscalls": 3,
+    "new_original_root_selected_verifier_succeeded": true,
+    "new_pinned_linux_boots": 0,
+    "old_fixed_root_call_rejected": true,
+    "output": "/data/heptakernel-284970-build/nonblock106-reference-adapters-preflight-01/output",
+    "pinned_execution_performed": false,
+    "preserved_function_AST": {
+      "tests/linux_nonblock106_pinned_history_reference.py": [
+        "decode",
+        "compare_host",
+        "corruption_controls",
+        "initramfs_bytes",
+        "verify_command_bindings",
+        "command_binding_controls",
+        "main"
+      ],
+      "tests/linux_nonblock106_runtime_reference.py": [
+        "encoded_row",
+        "encode",
+        "signed",
+        "decode",
+        "corruption_controls"
+      ]
+    },
+    "runtime_qualified": false,
+    "runtime_root": "/data/heptakernel-284970-build/native106-5a65bec5e394/source",
+    "schema": "heptakernel.nonblock106-reference-adapter-preflight.v1",
+    "source_commit": "5a65bec5e3940a3b60f0f99fc36cae65c8146cb2",
+    "source_inputs": {
+      "tests/linux_nonblock106_pinned_history_reference.py": {
+        "bytes": 25778,
+        "path": "/data/heptakernel-284970-build/nonblock106-reference-adapters-preflight-01/source/tests/linux_nonblock106_pinned_history_reference.py",
+        "sha256": "8da6800f49df4809cb1b4c54f8e08de533d68f065bdf83bc79b88048e358a802"
+      },
+      "tests/linux_nonblock106_runtime_reference.py": {
+        "bytes": 14051,
+        "path": "/data/heptakernel-284970-build/nonblock106-reference-adapters-preflight-01/source/tests/linux_nonblock106_runtime_reference.py",
+        "sha256": "fec9d33750cf7463ccb8b5a769add366c0b4fbeee1c273f2ea60a9f29127094a"
+      }
+    },
+    "source_roots": {
+      "additional_tests": "/data/heptakernel-284970-build/nonblock106-reference-adapters-preflight-01/source",
+      "runtime": "/data/heptakernel-284970-build/native106-5a65bec5e394/source",
+      "selected_reference": "/data/heptakernel-284970-build/native105-8d254b2dcefd/source"
+    },
+    "status": "PASS",
+    "unchanged_observer_source": {
+      "bytes": 4375,
+      "path": "/data/heptakernel-284970-build/native106-5a65bec5e394/source/tests/linux_reference/nonblock_runtime_init.c",
+      "sha256": "cb6ee900327493e43960e8175b1f9c5749fa91beeeed71954df92840bdc2a60a"
+    },
+    "unchanged_supervisor_source": {
+      "bytes": 4366,
+      "path": "/data/heptakernel-284970-build/native106-5a65bec5e394/source/tests/linux_reference/nonblock_history_supervisor.c",
+      "sha256": "d4e8eb5b233f62f44bd0b5c5665c70a69378a3eef2294ba19ae8747770e9d7ef"
+    }
+  },
+  "qualification_scope": "AST/import and one actual3-call cross-root Linux history; no new pinned kernel boot or HIA guest"
+}

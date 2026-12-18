@@ -213,7 +213,8 @@ def stop_start_text_binding(built,final,*,bootcall_inventory=None):
         assert bootcall_inventory['callers'][0]['row']==row
         inventory_binding=bootcall_support.bind_inventory(final,bootcall_inventory)
         assert inventory_binding['kind'] in (bootcall_support.KIND,bootcall_support.PAGING_KIND,
-            bootcall_support.BOOT_OBSERVE_KIND,bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND,bootcall_support.NONBLOCK_KIND)
+            bootcall_support.BOOT_OBSERVE_KIND,bootcall_support.TLS_FRAME_KIND,bootcall_support.TLS_GET_KIND,
+            bootcall_support.NONBLOCK_KIND,bootcall_support.FIONBIO_KIND)
         assert inventory_binding['callers'][EXPORT]['metadata_offset']==0
         assert loaded['data'][:metadata['size']]==metadata['data']
     wanted=bytearray(text['data']);relocations=[]
@@ -256,7 +257,8 @@ def stop_start_text_binding(built,final,*,bootcall_inventory=None):
 def linked_binding(built,linked,image,*,bootcall_inventory=None):
     verify_build(built)
     userviews_inventory=bootcall_inventory if bootcall_inventory is not None and \
-        bootcall_inventory.get('kind') in (bootcall_support.TLS_GET_KIND,bootcall_support.NONBLOCK_KIND) else None
+        bootcall_inventory.get('kind') in (bootcall_support.TLS_GET_KIND,
+            bootcall_support.NONBLOCK_KIND,bootcall_support.FIONBIO_KIND) else None
     previous=base.linked_binding(read_preserved_runtime(built),linked,image,
         userviews_inventory=userviews_inventory)
     images=[];bindings=[]
