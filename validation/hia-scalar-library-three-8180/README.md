@@ -6,12 +6,13 @@ the complete original generic row, primary ten-entry manifest, Python builder
 and Make module. The two added rows bind existing HIA source, five typed
 exports, whole original object bytes, full text and full metadata.
 
-The next request selects exactly `bit-scan,reciprocal`. It requires at most
-four HIA compiler calls and expects two objects totaling 6,744 bytes, 3,429
-text bytes and 1,664 metadata bytes. It does not select generic or any primary
-component. The profile's `all` resolves to three entries only in the planned
-data fixture; no three-entry all-build is requested. The product bounds stay
-at ten resolved components and twenty compiler calls per invocation.
+The [actual selected build](actual/README.md) completed exactly four HIA
+compiler calls for `bit-scan,reciprocal`. Both complete objects equal their
+original qualified bytes and total 6,744 object bytes, 3,429 text bytes and
+1,664 metadata bytes. Generic and all primary components were unselected.
+The profile's `all` resolved to three entries in the data fixture; no
+three-entry all-build ran. Product bounds remain ten resolved components
+and twenty compiler calls per invocation.
 
 ## Existing qualification and contracts
 
@@ -38,15 +39,15 @@ separate published campaigns.
 
 ## Finite request
 
-The [new fixture](fixture_once.py) plans twelve data-only cases: eight
-acceptances and four rejections. It checks original generic-row preservation,
+The [new fixture](fixture_once.py) passed twelve data-only cases: eight
+acceptances and four rejections. It checked original generic-row preservation,
 three-entry resolution, two-entry selection, primary defaults and caps,
 both whole saved objects, one real CLI list and one intercepted build
-dispatch. It rejects cross-profile names, repeated selection and a changed
-reciprocal parameter type. A global `Popen` guard must remain untouched.
-GNU Make is checked as fixed source in the fixture; ROOT's separate Make
-request performs the four actual compiler calls. The old twenty-case generic
-fixture is not replayed.
+dispatch. It rejected cross-profile names, repeated selection and a changed
+reciprocal parameter type. The global `Popen` guard recorded zero attempts.
+GNU Make was checked as fixed source in the fixture; ROOT's separate Make
+request completed the four actual compiler calls. The old twenty-case
+generic fixture was not replayed.
 
 The [exact request](current-execution-request.json) fixes both commands, cwd,
 shell, compiler path, source pins and output directories. Each compiler keeps
@@ -65,14 +66,20 @@ fifteen source/evidence files and three HIA sources. The primary manifest is
 included for identity and in-memory checks; its ten HIA sources are not
 materialized or selected in this task.
 
-Only source preparation and saved-data checks are complete here. Full
-materialized AST/input/physical preflight, the new fixture and selected Make
-remain unobserved at this source checkpoint. ROOT owns candidate execution
-and Git ref updates. Started or unknown candidates are not replayed; first
-failure streams, reports and genuine terminals remain retained. No GCC,
-linker, native, guest or bootstrap execution is requested. Earlier source,
-failure and unknown observations remain preserved in their original records.
-Full Linux acceptance remains HOLD.
+The full [materialized preflight](preflight/READY.json) passed before ROOT
+executed the fixture once (`f51a8f`, exit 0) and Make once (`b611e5`, exit 0).
+The [actual custody record](actual/custody-report.json) preserves all 40 task
+files and twelve subdirectories in a 52-member USTAR/gzip archive. All 24
+original inputs and five complete tool identities remain unchanged. Four
+complete stdout streams equal their respective objects; all four stderr
+streams are empty. Both exact compiler stdin copies are retained.
+
+The [full actual READY](actual/READY.json) and complete original reports
+record these observations. Frozen source READY fields still describe their
+original pre-execution checkpoint. No GCC, linker, native, guest or bootstrap
+ran in this build campaign. Started or unknown candidates were not replayed;
+earlier source, failure and unknown records remain preserved. ROOT owns Git
+ref updates. Full Linux acceptance remains HOLD.
 
 See the [source review](source-review.json), [manifest relation](manifest-relation.json),
 [fixture relation](fixture-relation.json), [document relation](document-relation.json)

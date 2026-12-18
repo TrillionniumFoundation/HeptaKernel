@@ -89,10 +89,10 @@ make hia-library-list \
 To select entries from this profile, use the same explicit compiler and a
 fresh output directory with
 `HIA_LIBRARY_MANIFEST=compatibility/hia-scalar-library-components.json`.
-The next prepared request sets `HIA_LIBRARY_COMPONENTS=bit-scan,reciprocal`;
-it selects only those two new entries and requires at most four compiler
-calls. The current profile's `all` selection resolves to all three entries;
-that three-entry `all` build has not been executed.
+The selected `HIA_LIBRARY_COMPONENTS=bit-scan,reciprocal` request has now
+completed four compiler calls for exactly those two entries. The current
+profile's `all` selection resolves to all three entries; that three-entry
+`all` build has not been executed.
 
 The original one-entry profile's selected `generic-qualified` ordinary build
 completed two compiler calls, both with exit 0 and empty stderr. Both complete
@@ -129,12 +129,18 @@ It does not claim Linux C struct layout, arbitrary descriptors, a zero
 divisor or advanced reciprocal helpers. Both entries reuse complete
 previously qualified source, object, text and metadata identities.
 
-The [two-entry ordinary-build request](../validation/hia-scalar-library-three-8180/README.md)
-and its 12-case data fixture are source-prepared at this checkpoint; neither
-has yet run. The planned objects total 6,744 bytes, with 3,429 text bytes and
-1,664 metadata bytes. No new native result is claimed by adding the two
-manifest rows, and the next request does not recompile `generic-qualified`
-or run the primary inventory.
+The [two-entry ordinary build](../validation/hia-scalar-library-three-8180/actual/README.md)
+and its 12-case data fixture have now passed. The fixture recorded eight
+acceptances, four rejections and zero `Popen` attempts. All four compiler
+calls exited 0 with empty stderr, and both complete objects match their
+previously qualified bytes. They total 6,744 object bytes, 3,429 text bytes
+and 1,664 metadata bytes, with five exports and no imports or relocations.
+The complete 40-file archive preserves all 24 original inputs, 16 added
+files, both retained source-input copies and all eight compiler streams;
+all five tool identities match the preflight values. This selected campaign
+recompiled neither `generic-qualified` nor any primary component and added
+no GCC, linker, native, guest or bootstrap execution. Its ordinary build
+evidence remains separate from the prior component native qualifications.
 
 `compatibility/hia-library-components.json` locks complete source and compiler
 bytes, expected complete objects, typed export/import order, parameter and
