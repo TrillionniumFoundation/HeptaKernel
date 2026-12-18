@@ -1,0 +1,138 @@
+# INACTIVE TEMPLATE: source review and root activation are required before any attempt.
+name: Observe the new99 VM-account image once and retain complete disassembly
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths:
+      - tools/check_disk_init_vm_stat_account_inspector_ci.py
+      - .github/workflows/disk-init-vm-stat-account-inspector.yml
+permissions:
+  contents: read
+concurrency:
+  group: vm-account-new99-inspector-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  new99-inspection:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.repository == 'TrillionniumFoundation/HeptaKernel'
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DECLARED_CONTAINER: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+      EXECUTION_GATE: REVIEWED_VM_ACCOUNT_NEW99_INSPECTOR_ONLY
+    steps:
+      - name: Supply the exact previously observed package versions
+        run: |
+          set -euo pipefail
+          umask 077
+          hepta_inspector_setup="$RUNNER_TEMP/heptakernel-vm-account-new99-inspector-environment"
+          test ! -e "$hepta_inspector_setup"
+          test ! -L "$hepta_inspector_setup"
+          mkdir "$hepta_inspector_setup"
+          trap 'hepta_inspector_setup_status=$?; printf "%s\n" "$hepta_inspector_setup_status" > "$RUNNER_TEMP/heptakernel-vm-account-new99-inspector-environment/step.exit"' EXIT
+          printf '%s\n' 'apt-get update' > "$hepta_inspector_setup/update.argv.txt"
+          apt-get update > "$hepta_inspector_setup/update.stdout" 2> "$hepta_inspector_setup/update.stderr"
+          hepta_graph_packages=(
+            'binutils=2.44-3'
+            'binutils-common=2.44-3'
+            'binutils-x86-64-linux-gnu=2.44-3'
+            'ca-certificates=20250419+deb13u1'
+            'git=1:2.47.3-0+deb13u1'
+            'libbinutils=2.44-3'
+            'libc6=2.41-12+deb13u6'
+            'libctf-nobfd0=2.44-3'
+            'libctf0=2.44-3'
+            'libjansson4=2.14-2+b3'
+            'libsframe1=2.44-3'
+            'python3=3.13.5-1'
+          )
+          printf '%s\n' apt-get install -y --no-install-recommends "${hepta_graph_packages[@]}" > "$hepta_inspector_setup/install.argv.txt"
+          apt-get install -y --no-install-recommends "${hepta_graph_packages[@]}" > "$hepta_inspector_setup/install.stdout" 2> "$hepta_inspector_setup/install.stderr"
+
+      - name: Read exactly the fixed project sources and original byte transports
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/disk-init-combined-outline-graph.yml
+            /.github/workflows/disk-init-vm-stat-account-inspector.yml
+            /tools/check_disk_init_combined_outline_graph_ci.py
+            /tools/check_disk_init_vm_stat_account_inspector_ci.py
+            /tools/check_exact_original_linker_dependencies.py
+            /tools/inspect_disk_init_vm_stat_account_text.py.in
+            /tools/inspect_disk_init_vm_stat_account_text_bound.py.in
+            /validation/combined-outline-original98-inspector-bound-8180/original-tool/complete-data-custody.json
+            /validation/combined-outline-original98-inspector-bound-8180/original-tool/objdump
+            /validation/combined-outline-original98-inspector-bound-8180/original-tool/root-direct-binary-readback.json
+            /validation/combined-outline-original98-link-ci-50078267297/original-environment-observation.json
+            /validation/vm-stat-account-new99-inspector-bound-8180/actual-binding.json
+            /validation/vm-stat-account-new99-inspector-bound-8180/inputs/analysis.elf
+            /validation/vm-stat-account-new99-inspector-bound-8180/inputs/graph-independent-review.json
+            /validation/vm-stat-account-new99-inspector-bound-8180/inputs/graph-report.json
+            /validation/vm-stat-account-new99-inspector-bound-8180/inputs/graph-root-review.json
+            /validation/vm-stat-account-new99-inspector-bound-8180/root-source-review.json
+            /validation/vm-stat-account-new99-inspector-bound-8180/source-relation.json
+
+      - name: Require the exact clean tracked source commit
+        run: |
+          set -euo pipefail
+          test "$EXECUTION_GATE" = REVIEWED_VM_ACCOUNT_NEW99_INSPECTOR_ONLY
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --exit-code --
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --cached --exit-code --
+          test -z "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" status --porcelain --untracked-files=no)"
+
+      - name: Read exact tool and dependency bytes and invoke the original inspector once
+        run: |
+          set -euo pipefail
+          test "$EXECUTION_GATE" = REVIEWED_VM_ACCOUNT_NEW99_INSPECTOR_ONLY
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          export EXPECTED_ENTRY_GIT_BLOB="$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD:tools/check_disk_init_vm_stat_account_inspector_ci.py)"
+          export EXPECTED_WORKFLOW_GIT_BLOB="$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD:.github/workflows/disk-init-vm-stat-account-inspector.yml)"
+          /usr/bin/python3 -I -S -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import sys
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          path = root / "tools/check_disk_init_vm_stat_account_inspector_ci.py"
+          if path.is_symlink() or not path.is_file():
+              raise SystemExit("regular exact HEAD collector source required")
+          raw = path.read_bytes()
+          observed = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+          if observed != os.environ["EXPECTED_ENTRY_GIT_BLOB"]:
+              raise SystemExit("collector differs from its exact HEAD Git blob")
+          output = Path(os.environ["RUNNER_TEMP"]) / "heptakernel-vm-account-new99-inspector"
+          sys.argv = [str(path), "--output", str(output)]
+          namespace = {"__name__": "__main__", "__file__": str(path), "__package__": None}
+          exec(compile(raw, str(path), "exec", dont_inherit=True), namespace)
+          PY
+
+      - name: Recheck exact tracked source after the attempt
+        if: always()
+        run: |
+          set -euo pipefail
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --exit-code --
+          git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" diff --cached --exit-code --
+          test -z "$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" status --porcelain --untracked-files=no)"
+
+      - name: Retain the mandatory complete artifact and all original failure data
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vm-account-new99-inspector-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/heptakernel-vm-account-new99-inspector/
+            ${{ runner.temp }}/heptakernel-vm-account-new99-inspector-environment/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
