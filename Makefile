@@ -3480,3 +3480,4 @@ include tools/hia_tls_prelink.mk
 
 include tools/shared_usercopy.mk
 include tools/pmm_bitmap_find_bit.mk
+include tools/pmm_bitmap_weight.mk
