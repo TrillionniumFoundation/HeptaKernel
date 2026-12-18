@@ -1,0 +1,343 @@
+{
+  "schema": "heptakernel.vm-account-analysis-recovery-independent-observations.v1",
+  "status": "PASS",
+  "method_source": "from pathlib import Path,PurePosixPath\nimport gzip,hashlib,io,json,stat,tarfile\nP=Path(\"/tmp/heptakernel-8180-boot101-callers-50274393089-01/task/analysis-recovery-02\")\nCACHE={}\ndef ident(b):\n return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\ndef read(p):\n p=Path(p);a=p.lstat();assert stat.S_ISREG(a.st_mode) and not p.is_symlink()\n b=p.read_bytes();z=p.lstat()\n assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n assert len(b)==z.st_size and len(b)<=64*1024**2\n row={**ident(b),\"mode\":stat.S_IMODE(z.st_mode)};CACHE[str(p)]=row\n return b,row\ndef equal(row,want):\n return all(row[k]==want[k] for k in (\"bytes\",\"sha256\",\"git_blob\")) and (\"mode\" not in want or row[\"mode\"]==want[\"mode\"])\ndef fixed(relative,blob):\n b,row=read(P/relative);assert row[\"git_blob\"]==blob,(relative,row);return b,json.loads(b)\nreport_raw,r=fixed(\"analysis/report.json\",\"54a41968336cd0f49f1c95c51dfa1a08df730d8c\")\ncontext_raw,c=fixed(\"analysis/context-receipt.json\",\"096fa721ddaa682eb40dc869eab3143ae4c83820\")\nresult_raw,result=fixed(\"execution/result.json\",\"406285fb1b8db1461b1ee79faa7ab226ca31ec35\")\nmanifest_raw,m=fixed(\"archive-export/manifest.json\",\"b61627cb0d6195e6ff821f3289328d90a6e2964f\")\nplan_raw,plan=fixed(\"plan.json\",\"648f2e7a5d202f3caba3e1877a34a6f5e0c1cd0d\")\nassert r[\"status\"]==\"ORIGINAL_SAVED_CALLER_ANALYSIS_COMPLETE\"\nassert r[\"analysis_timeout_seconds\"]==600 and r[\"new_compiler_linker_objdump_or_guest_processes\"]==0\nassert r[\"all_original_inputs_rechecked\"] is True and r[\"full_linux_acceptance\"]==\"HOLD\" and r[\"runtime_activation\"] is False\nassert result[\"status\"]==\"PASS\" and result[\"exit_code\"]==0 and result[\"error\"] is None and result[\"cleanup_errors\"]==[]\nassert result[\"process_started\"] is True and result[\"worker_group_absent\"] is True and result[\"no_retry\"] is True\nassert result[\"source_and_environment_unchanged\"] is True and result[\"elapsed_seconds\"]<600 and result[\"whole_timeout_seconds\"]==600\nfor name in (\"stdout\",\"stderr\"):\n b,row=read(P/\"execution\"/name);assert equal(row,result[name])\nassert len(m[\"groups\"])==1 and m[\"member_count\"]==18\ng=m[\"groups\"][0];packed,prow=read(P/\"archive-export\"/g[\"path\"]);assert equal(prow,g[\"compressed\"])\nraw=gzip.decompress(packed);assert ident(raw)==g[\"uncompressed_TAR\"] and len(raw)<=64*1024**2\nwanted={x[\"name\"]:x for x in g[\"members\"]};assert len(wanted)==18\nseen={};member_total=0\nwith tarfile.open(fileobj=io.BytesIO(raw),mode=\"r:\") as a:\n for t in a:\n  q=PurePosixPath(t.name);assert t.isfile() and not q.is_absolute() and \"..\" not in q.parts and t.name not in seen and t.name in wanted\n  b=a.extractfile(t).read();w=wanted[t.name];row={**ident(b),\"mode\":t.mode}\n  assert equal(row,w) and t.size==len(b)\n  local,localrow=read(w[\"path\"]);assert local==b and equal(localrow,w)\n  seen[t.name]=row;member_total+=len(b)\nassert set(seen)==set(wanted) and member_total==m[\"member_bytes\"]==3644094\nassert m[\"original175_retained_in_place\"]==c[\"original_files\"]==plan[\"original175\"]\nassert len(c[\"original_files\"])==175 and c[\"original_raw_files\"]==175 and c[\"original_raw_bytes\"]==28590236\nfor name,w in plan[\"original175\"].items():\n _,got=read(Path(plan[\"roots\"][\"setup\"])/name);assert equal(got,w),(name,got,w)\nsources={x[\"path\"]:x for x in plan[\"checkout_sources\"]};assert len(sources)==44\nfor name,w in sources.items():\n _,got=read(Path(plan[\"roots\"][\"checkout\"])/name);assert equal(got,w)\n assert equal(got,m[\"all44_source_readback\"][name])\nassert len(m[\"all44_source_readback\"])==44\nfor name,w in r[\"complete_original_input_snapshot\"].items():\n _,got=read(name);assert equal(got,w)\nassert len(r[\"complete_original_input_snapshot\"])==220\nfor name,w in plan[\"system_files\"].items():\n _,got=read(name);assert equal(got,w) and equal(got,m[\"actual15_runtime_terminal_readback\"][name])\nassert len(plan[\"system_files\"])==15\npayload_bytes={}\nfor role,w in plan[\"observation_payloads\"].items():\n b,got=read(Path(plan[\"roots\"][\"task\"])/\"observation\"/w[\"path\"])\n assert equal(got,w) and equal(got,r[\"actual_observation\"][role]) and equal(got,m[\"original_four_payloads_reused_unchanged\"][role])\n payload_bytes[role]=b\nd=r[\"original_result\"]\nassert d[\"status\"]==\"SYNCHRONOUS_BOOT_FAULT_SYSCALL_RETURN_BOUNDS_PASS\"\nfor k in (\"runtime_activation\",\"runtime_qualified\",\"IRQ_stack_qualified\",\"SMP_qualified\",\"nested_fault_or_NMI_qualified\",\"ordinary_return_CPU_values_or_live_MM_qualified\",\"guest_acceptance\"):\n assert d[k] is False,k\nassert d[\"full_linux_acceptance\"]==\"HOLD\" and d[\"guest_entries\"]==d[\"native_entries\"]==d[\"compiler_invocations\"]==d[\"linker_invocations\"]==d[\"new_objdump_processes_in_analysis\"]==0\nassert d[\"actual_recorded_original_objdump_processes\"]==1\nassert d[\"original_instruction_rules_and_policies_unchanged\"] is True\nassert d[\"original_prove_function_bodies_unchanged\"] is True and d[\"original_exit_policy_or_result_flags_changed\"] is False\nassert ident(payload_bytes[\"stdout\"])==d[\"whole_original_saved_stdout\"]\nassert ident(payload_bytes[\"suffix\"])==d[\"whole_original_suffix\"]\nassert ident(payload_bytes[\"report\"])==d[\"actual_saved_observation\"]\nassert set(d[\"original_proof_results\"])=={\"boot\",\"first_IST1_fault\",\"syscall_terminal_and_fail_stop\"}\nexpected={\"boot\":(20320,65056,65536),\"first_IST1_fault\":(2784,12448,16384),\"syscall_terminal_and_fail_stop\":(48816,150544,262144)}\nbounds={}\nfor role,w in expected.items():\n q=d[\"original_proof_results\"][role]\n assert q[\"status\"]==\"PASS\" and q[\"minimum_capacity_multiple\"]==3 and q[\"additional_reserve_bytes\"]==4096\n assert (q[\"maximum_stack_bytes\"],q[\"required_stack_bytes\"],q[\"configured_stack_bytes\"])==w\n assert q[\"required_stack_bytes\"]==3*q[\"maximum_stack_bytes\"]+4096<=q[\"configured_stack_bytes\"]\n assert q[\"runtime_qualified\"] is False and q[\"full_linux_acceptance\"]==\"HOLD\"\n assert q[\"unknown_instructions\"]==q[\"unknown_stack_mutations\"]==q[\"recursive_calls\"]==q[\"inconsistent_stack_merges\"]==0\n policy=q[\"policy\"];_,pr=read(Path(plan[\"roots\"][\"checkout\"])/policy[\"path\"] if not Path(policy[\"path\"]).is_absolute() else policy[\"path\"])\n assert pr[\"bytes\"]==policy[\"bytes\"] and pr[\"sha256\"]==policy[\"sha256\"]\n bounds[role]={\"maximum\":w[0],\"required\":w[1],\"configured\":w[2],\"margin\":w[2]-w[1],\"policy\":policy}\nq=d[\"ordinary_return_additional_facts\"]\nassert q[\"maximum_stack_bytes\"]==48816 and q[\"required_stack_bytes\"]==150544 and q[\"configured_stack_bytes\"]==262144\nassert q[\"minimum_capacity_multiple\"]==3 and q[\"additional_reserve_bytes\"]==4096\nassert q[\"ordinary_return_stack_path_bound\"] is True and q[\"ordinary_return_CPU_values_or_live_MM_qualified\"] is False\nassert q[\"original_exit_policy_or_result_flags_modified\"] is False\nassert q[\"callback_return\"][\"maximum_debt\"]==224 and q[\"callback_return\"][\"after_RET_debt\"]==160\nassert q[\"capture_return\"][\"maximum_debt\"]==168 and q[\"capture_return\"][\"remaining_before_IRET\"]==40 and q[\"capture_return\"][\"after_IRET_kernel_frame_debt\"]==0\nassert q[\"capture_return\"][\"postcallback_frame_guard_count\"]==15\nfor role in (\"callback_return\",\"capture_return\"):\n f=q[role];cut=payload_bytes[\"suffix\"][f[\"start\"]-c[\"suffix\"][\"base\"]:f[\"end\"]-c[\"suffix\"][\"base\"]]\n assert len(cut)==f[\"bytes\"] and cut.hex()==f[\"hex\"] and hashlib.sha256(cut).hexdigest()==f[\"sha256\"]\nseven=plan[\"seven_inputs\"][\"files\"]\nfor outkey,inkey in ((\"original_parent\",\"parent_report\"),(\"whole_link_binding\",\"whole_link_binding\"),(\"runtime_bindings\",\"runtime_bindings\"),(\"object_admission\",\"object_admission\")):\n assert c[outkey]==seven[inkey]\nfor role,w in seven.items():\n assert any(equal(row,w) for row in c[\"original_files\"].values()),role\nassert c[\"native_objects\"]==100 and c[\"total_link_objects\"]==101 and c[\"native_exports\"]==112 and c[\"native_import_records\"]==96 and c[\"native_external_CALL_relocations\"]==136\nassert c[\"runtime_activation\"] is False and c[\"full_integrated_stack_proved\"] is False\nfor name in (\"actual_IRQ_or_NMI_stack\",\"actual_external_stack_review\",\"actual_guest_results\"):assert c[name] is None\ncore=r[\"source_loading\"][\"core\"][\"whole_source\"];assert core[\"git_blob\"]==\"e1ca70c40782e6165c36bc30f052de900b57b550\"\nassert r[\"source_loading\"][\"sources\"][\"tools/review_vm_account_external_stack_saved_ordinary_constants.py.in\"][\"git_blob\"]==core[\"git_blob\"]\nassert r[\"source_loading\"][\"context\"][\"whole_source\"][\"git_blob\"]==\"f1fa5a987a7c8e2ef4a067acaa8faca889d90aec\"\nassert r[\"actual_context_source\"]==plan[\"entry_sources\"][\"context\"]\nassert r[\"actual_observer_source\"]==plan[\"entry_sources\"][\"observer\"]\nassert c[\"original_parent_CI_export_success_reinferred\"] is False\nterminal_raw,terminal=read(P/\"execution/terminal-custody.json\");terminal=json.loads(terminal_raw)\nfor label,b in ((\"analysis_pre\",r[\"budget_before\"]),(\"terminal\",terminal)):\n assert b[\"maximum_total_bytes\"]==128*1024**2 and b[\"complete_hash_readback\"] is True\n assert len(b[\"inventory\"])==b[\"physical_files\"] and sum(v[\"bytes\"] for v in b[\"inventory\"].values())==b[\"physical_bytes\"]\n assert b[\"physical_bytes\"]+b[\"pending_output_bytes\"]==b[\"total_with_pending\"]<=128*1024**2\n for path,w in b[\"inventory\"].items():\n  _,got=read(path)\n  if label==\"analysis_pre\" and path==str(P/\"execution/stdout\"):\n   assert w=={**ident(b\"\"),\"mode\":0o600} and equal(got,result[\"stdout\"]) and got[\"bytes\"]==369\n  else:\n   assert equal(got,w),(label,path)\nassert terminal[\"physical_files\"]==329 and terminal[\"physical_bytes\"]==93685642\nassert m[\"budget_before_manifest\"][\"files\"]==332 and m[\"budget_before_manifest\"][\"bytes\"]==94298344\nassert m[\"budget_before_manifest\"][\"bytes\"]+len(manifest_raw)==94366418<128*1024**2\nout={\"schema\":\"heptakernel.vm-account-analysis-recovery-independent-saved-data-check.v1\",\"status\":\"PASS\",\"original_report\":ident(report_raw),\"context\":ident(context_raw),\"result\":ident(result_raw),\"plan\":ident(plan_raw),\"archive\":ident(packed),\"archive_manifest\":ident(manifest_raw),\"archive_members\":seen,\"archive_member_count\":18,\"archive_member_bytes\":member_total,\"original175_files_and_modes_checked\":175,\"original44_sources_and_modes_checked\":44,\"actual_runtime_files_checked\":15,\"complete_report_input_snapshot_checked\":220,\"seven_roles\":seven,\"four_original_observation_payloads\":r[\"actual_observation\"],\"bounds\":bounds,\"ordinary_return\":{\"maximum\":48816,\"required\":150544,\"configured\":262144,\"callback_maximum\":224,\"postcallback_maximum\":168,\"after_RET\":160,\"before_IRET\":40,\"after_IRET\":0,\"guard_count\":15},\"source_loading_result_is_preproof_namespace_receipt\":True,\"new_original_proof_Analyzer_objdump_or_subject_calls_in_this_review\":0,\"physical_pre_report\":r[\"budget_before\"][\"physical_bytes\"],\"physical_terminal\":terminal[\"physical_bytes\"],\"physical_after_archive_manifest\":94366418,\"limit\":128*1024**2,\"scope\":\"Independent complete saved-byte custody, exact identity and numerical/flag consistency review. Does not rerun original proofs or establish runtime, IRQ, NMI, SMP, guest or full-Linux qualification.\",\"blocking_findings\":[]}\nprint(json.dumps(out,sort_keys=True,indent=2))\n",
+  "method_identity": {
+    "bytes": 10990,
+    "sha256": "b9990c7bfeb33f744f0dff9232a9e7451d5f5e6a104b873fde63d419cbaff100",
+    "git_blob": "b4f2fcc258d9384e68893899e804015be4c18506"
+  },
+  "actual_final_execution": {
+    "chunk_id": "eed550",
+    "wall_time_seconds": 4.838457731,
+    "exit_code": 0,
+    "original_token_count": 2559,
+    "output": "{\n  \"actual_runtime_files_checked\": 15,\n  \"archive\": {\n    \"bytes\": 503135,\n    \"git_blob\": \"5d0812947ba4f96718352bae3946d1d29fdde148\",\n    \"sha256\": \"a85207dec03c896dcc33878ba1012b75fbe9b17dec0bd593876a1fbe40547c72\"\n  },\n  \"archive_manifest\": {\n    \"bytes\": 68074,\n    \"git_blob\": \"b61627cb0d6195e6ff821f3289328d90a6e2964f\",\n    \"sha256\": \"c4b8b63c013fde53ade66b5bfd56eca9b00a8a5e47e7469bc38018caeeee6dff\"\n  },\n  \"archive_member_bytes\": 3644094,\n  \"archive_member_count\": 18,\n  \"archive_members\": {\n    \"analysis-recovery-02/analysis/context-receipt.json\": {\n      \"bytes\": 50235,\n      \"git_blob\": \"096fa721ddaa682eb40dc869eab3143ae4c83820\",\n      \"mode\": 384,\n      \"sha256\": \"153512236d077c7e948247c71d6405965c94be9314c33212ca74d7da1bcd4ffc\"\n    },\n    \"analysis-recovery-02/analysis/report.json\": {\n      \"bytes\": 2592112,\n      \"git_blob\": \"54a41968336cd0f49f1c95c51dfa1a08df730d8c\",\n      \"mode\": 384,\n      \"sha256\": \"751dddc639d8e73c34cef24e91add371fb7bd3ec3a06822e05f1f7b79ae360e7\"\n    },\n    \"analysis-recovery-02/archive-method.py\": {\n      \"bytes\": 6647,\n      \"git_blob\": \"0b16bc3e5589f72a41ccb1fb0adef32706e7dcd6\",\n      \"mode\": 420,\n      \"sha256\": \"e9111530032ba8c893df7de15688a35370499d5db48bba4165d03264c09e17cf\"\n    },\n    \"analysis-recovery-02/checks/analysis-only-source-relation.json\": {\n      \"bytes\": 156589,\n      \"git_blob\": \"4aec7e20f8030f58bdb0f2f754842b6f753d5aa1\",\n      \"mode\": 384,\n      \"sha256\": \"b2772fe4f3274ef77984897caac18b6eb591aed9af290e10c312319f48facf22\"\n    },\n    \"analysis-recovery-02/checks/report.json\": {\n      \"bytes\": 6214,\n      \"git_blob\": \"8f5a1b2bc5a0892680bf9a79e357af3045844bf2\",\n      \"mode\": 384,\n      \"sha256\": \"b5d784cacb7dd41def97520a29ff47cd07b8818c96ebe3a1c3495a3ac01dc6d2\"\n    },\n    \"analysis-recovery-02/checks/source-relation.json\": {\n      \"bytes\": 2986,\n      \"git_blob\": \"827acfe37d56a26357b475de361965ab695646ea\",\n      \"mode\": 384,\n      \"sha256\": \"7624e797a1c196635e4526381031f51de062af3084cbc5d970a47337c4eab093\"\n    },\n    \"analysis-recovery-02/checks/stage-inputs.json\": {\n      \"bytes\": 539851,\n      \"git_blob\": \"cb9364afba27af408c219b1eb55fd4978f3ee7b1\",\n      \"mode\": 384,\n      \"sha256\": \"d8bfc4cef94f5d1c2609387fcb463c6892a7d656846bf2aefa859572c32bcc0d\"\n    },\n    \"analysis-recovery-02/checks/stage_and_check.py\": {\n      \"bytes\": 15159,\n      \"git_blob\": \"5824739c37ca61089ba0c4e618ddeb29deb2a448\",\n      \"mode\": 384,\n      \"sha256\": \"0ec86b3a45b6f8a9d4daa8d26bbdf0e8b6aad09221e52212f2728f9aa4888834\"\n    },\n    \"analysis-recovery-02/entry.py\": {\n      \"bytes\": 15692,\n      \"git_blob\": \"cba243448e37573eeee760066cca3a388597eb7e\",\n      \"mode\": 384,\n      \"sha256\": \"3edefb4d5f5fbd82b1b19ff0c10e88c3f22f7e3dd46a7a71e1e59272462d5739\"\n    },\n    \"analysis-recovery-02/execution/result.json\": {\n      \"bytes\": 760,\n      \"git_blob\": \"406285fb1b8db1461b1ee79faa7ab226ca31ec35\",\n      \"mode\": 384,\n      \"sha256\": \"f6d4eb1f07091d3523e9555639ef8f64ca8a3bd13777d783807439872f6555a2\"\n    },\n    \"analysis-recovery-02/execution/start.json\": {\n      \"bytes\": 1957,\n      \"git_blob\": \"7411e82709a743264169acdd73b633c360c64c4c\",\n      \"mode\": 384,\n      \"sha256\": \"e7cfb0b6ba89242ee271a3472fd6dae4f0bf922989043562dcb50b7320635ebc\"\n    },\n    \"analysis-recovery-02/execution/stderr\": {\n      \"bytes\": 0,\n      \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n      \"mode\": 384,\n      \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n    },\n    \"analysis-recovery-02/execution/stdout\": {\n      \"bytes\": 369,\n      \"git_blob\": \"1441158938d40870de42525b16df4338dc6c923f\",\n      \"mode\": 384,\n      \"sha256\": \"9bbc30ae1d43891c232581314b3eb95f44a0400b52f950fa480ea92f188be9cc\"\n    },\n    \"analysis-recovery-02/execution/terminal-custody.json\": {\n      \"bytes\": 102920,\n      \"git_blob\": \"8eab1e7675633ac54534f2715fb56a22653fcfcd\",\n      \"mode\": 384,\n      \"sha256\": \"45e1e953e3ab218b05335e70755ff35291b321807818e713673b852c162fcac2\"\n    },\n    \"analysis-recovery-02/plan.json\": {\n      \"bytes\": 65194,\n      \"git_blob\": \"648f2e7a5d202f3caba3e1877a34a6f5e0c1cd0d\",\n      \"mode\": 384,\n      \"sha256\": \"81206321c00dc41144f702b0695d7748a89e791683ffa5b6634e3641bcb5b991\"\n    },\n    \"sources/tools/review_vm_account_external_stack_saved_ordinary_constants.py.in\": {\n      \"bytes\": 26432,\n      \"git_blob\": \"e1ca70c40782e6165c36bc30f052de900b57b550\",\n      \"mode\": 384,\n      \"sha256\": \"291c1761f44073cbdabee3ba80ccded01f0c0152f4c775a3d7a6c7ba350de53d\"\n    },\n    \"sources/tools/review_vm_account_saved_callers_ordinary_constants.py.in\": {\n      \"bytes\": 28933,\n      \"git_blob\": \"b4c03e65e957c35f212c963ac3d57d30b3de3ffc\",\n      \"mode\": 384,\n      \"sha256\": \"512373e030670e798a379cc2b8bfb17dbd10f9f59ed2dea0ef86fa8c42df75e8\"\n    },\n    \"sources/tools/review_vm_account_saved_callers_ordinary_constants_bound.py.in\": {\n      \"bytes\": 32044,\n      \"git_blob\": \"36980809115238ed9b14f9f36eb13cb9db733b46\",\n      \"mode\": 384,\n      \"sha256\": \"898783cd547f53f2b29e2e9af8abaab976fdb3a43f92b419e2590dd142f4da07\"\n    }\n  },\n  \"blocking_findings\": [],\n  \"bounds\": {\n    \"boot\": {\n      \"configured\": 65536,\n      \"margin\": 480,\n      \"maximum\": 20320,\n      \"policy\": {\n        \"bytes\": 2251,\n        \"path\": \"/tmp/heptakernel-8180-boot101-callers-50274393089-01/sources/compatibility/disk-init-boot-stack-abi.json\",\n        \"sha256\": \"a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972\"\n      },\n      \"required\": 65056\n    },\n    \"first_IST1_fault\": {\n      \"configured\": 16384,\n      \"margin\": 3936,\n      \"maximum\": 2784,\n      \"policy\": {\n        \"bytes\": 4900,\n        \"path\": \"/tmp/heptakernel-8180-boot101-callers-50274393089-01/sources/compatibility/disk-init-fault-stack-abi.json\",\n        \"sha256\": \"0b8f04d57dfdc176ebddcfac5b4c19b7fe95cb2c9028026a905b9a3772367a70\"\n      },\n      \"required\": 12448\n    },\n    \"syscall_terminal_and_fail_stop\": {\n      \"configured\": 262144,\n      \"margin\": 111600,\n      \"maximum\": 48816,\n      \"policy\": {\n        \"bytes\": 4847,\n        \"path\": \"/tmp/heptakernel-8180-boot101-callers-50274393089-01/sources/compatibility/disk-init-syscall-exit-stack-abi.json\",\n        \"sha256\": \"016040970805096d1d1168999afd0610e3193a75969f95469bd7675a01eb4cba\"\n      },\n      \"required\": 150544\n    }\n  },\n  \"complete_report_input_snapshot_checked\": 220,\n  \"context\": {\n    \"bytes\": 50235,\n    \"git_blob\": \"096fa721ddaa682eb40dc869eab3143ae4c83820\",\n    \"sha256\": \"153512236d077c7e948247c71d6405965c94be9314c33212ca74d7da1bcd4ffc\"\n  },\n  \"four_original_observation_payloads\": {\n    \"report\": {\n      \"bytes\": 86052,\n      \"git_blob\": \"83a17669226a48a863b0fa4692e948b48499f34c\",\n      \"mode\": 384,\n      \"sha256\": \"3d305f1c44891d3a26bf85287230255acf6b67f4861c0baef46a48c445422e20\"\n    },\n    \"stderr\": {\n      \"bytes\": 0,\n      \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n      \"mode\": 384,\n      \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n    },\n    \"stdout\": {\n      \"bytes\": 36419364,\n      \"git_blob\": \"3550034dd08cd2c7a9090c42a08bf295d1742ec0\",\n      \"mode\": 384,\n      \"sha256\": \"811e8a9e89834d45e07d793205666e74519c9383415ead11d0fc56a0b8465852\"\n    },\n    \"suffix\": {\n      \"bytes\": 2687938,\n      \"git_blob\": \"91e5cac0dd6b6d38bb934e4a0f3aa20e01cf58d6\",\n      \"mode\": 384,\n      \"sha256\": \"dee675f863e7b007f2892de1c832bf803f1cbfcca0cff40ac1e233829d866ab5\"\n    }\n  },\n  \"limit\": 134217728,\n  \"new_original_proof_Analyzer_objdump_or_subject_calls_in_this_review\": 0,\n  \"ordinary_return\": {\n    \"after_IRET\": 0,\n    \"after_RET\": 160,\n    \"before_IRET\": 40,\n    \"callback_maximum\": 224,\n    \"configured\": 262144,\n    \"guard_count\": 15,\n    \"maximum\": 48816,\n    \"postcallback_maximum\": 168,\n    \"required\": 150544\n  },\n  \"original175_files_and_modes_checked\": 175,\n  \"original44_sources_and_modes_checked\": 44,\n  \"original_report\": {\n    \"bytes\": 2592112,\n    \"git_blob\": \"54a41968336cd0f49f1c95c51dfa1a08df730d8c\",\n    \"sha256\": \"751dddc639d8e73c34cef24e91add371fb7bd3ec3a06822e05f1f7b79ae360e7\"\n  },\n  \"physical_after_archive_manifest\": 94366418,\n  \"physical_pre_report\": 78152957,\n  \"physical_terminal\": 93685642,\n  \"plan\": {\n    \"bytes\": 65194,\n    \"git_blob\": \"648f2e7a5d202f3caba3e1877a34a6f5e0c1cd0d\",\n    \"sha256\": \"81206321c00dc41144f702b0695d7748a89e791683ffa5b6634e3641bcb5b991\"\n  },\n  \"result\": {\n    \"bytes\": 760,\n    \"git_blob\": \"406285fb1b8db1461b1ee79faa7ab226ca31ec35\",\n    \"sha256\": \"f6d4eb1f07091d3523e9555639ef8f64ca8a3bd13777d783807439872f6555a2\"\n  },\n  \"schema\": \"heptakernel.vm-account-analysis-recovery-independent-saved-data-check.v1\",\n  \"scope\": \"Independent complete saved-byte custody, exact identity and numerical/flag consistency review. Does not rerun original proofs or establish runtime, IRQ, NMI, SMP, guest or full-Linux qualification.\",\n  \"seven_roles\": {\n    \"ELF32\": {\n      \"bytes\": 2905668,\n      \"git_blob\": \"750b24c8416ca2116d97efe2a7638fe3a70af9a4\",\n      \"sha256\": \"6e26e75307d304adfb1fa1ccc77b311d82573c32cf9d82828d5aeb4efcb5d95f\"\n    },\n    \"ELF64\": {\n      \"bytes\": 2910880,\n      \"git_blob\": \"30413b97d09f5d18ca7a86bc55f5f3b8bbbd3ace\",\n      \"sha256\": \"815d3fed3527ac031437c5b3df120a5d5c00670a65b75fe8462b9c5fe5829b3f\"\n    },\n    \"assembly\": {\n      \"bytes\": 164624,\n      \"git_blob\": \"29658ecf631401e90487b731f48a8ed80841b5bb\",\n      \"sha256\": \"f0334ad2a07331ca5c47bf0589d3471ccf12f2e36f2974f526af79d04ce528e3\"\n    },\n    \"object_admission\": {\n      \"bytes\": 173761,\n      \"git_blob\": \"f43f0658a4411f504f8e0328029a22abb6b1f20f\",\n      \"sha256\": \"ec53e2fe41d49915ebfd041cc92e95f83d90366aa22384181b96570a35388a1a\"\n    },\n    \"parent_report\": {\n      \"bytes\": 341393,\n      \"git_blob\": \"2fe4681b87b2749418a30317de43c8cdb03d8f3d\",\n      \"sha256\": \"44c45ed0353c9d57b44c424ce60e4aa852355c0345d8d0c294a5a09b0c295126\"\n    },\n    \"runtime_bindings\": {\n      \"bytes\": 108023,\n      \"git_blob\": \"b8ce6777e2190a8a133c1dc4b018d85160ed4aac\",\n      \"sha256\": \"838d3b48fa407e988fa5049b62beb2587cb6eefa2446d8bf9c083d5028a6379b\"\n    },\n    \"whole_link_binding\": {\n      \"bytes\": 199381,\n      \"git_blob\": \"78eb3169b490212dabb6a874fbd29df63c2378c4\",\n      \"sha256\": \"0dfb6bbde91709b5d23cfceb2b60327fcf792192a27a6397fabe09c85e2a4f11\"\n    }\n  },\n  \"source_loading_result_is_preproof_namespace_receipt\": true,\n  \"status\": \"PASS\"\n}\n"
+  },
+  "complete_saved_data_result": {
+    "actual_runtime_files_checked": 15,
+    "archive": {
+      "bytes": 503135,
+      "git_blob": "5d0812947ba4f96718352bae3946d1d29fdde148",
+      "sha256": "a85207dec03c896dcc33878ba1012b75fbe9b17dec0bd593876a1fbe40547c72"
+    },
+    "archive_manifest": {
+      "bytes": 68074,
+      "git_blob": "b61627cb0d6195e6ff821f3289328d90a6e2964f",
+      "sha256": "c4b8b63c013fde53ade66b5bfd56eca9b00a8a5e47e7469bc38018caeeee6dff"
+    },
+    "archive_member_bytes": 3644094,
+    "archive_member_count": 18,
+    "archive_members": {
+      "analysis-recovery-02/analysis/context-receipt.json": {
+        "bytes": 50235,
+        "git_blob": "096fa721ddaa682eb40dc869eab3143ae4c83820",
+        "mode": 384,
+        "sha256": "153512236d077c7e948247c71d6405965c94be9314c33212ca74d7da1bcd4ffc"
+      },
+      "analysis-recovery-02/analysis/report.json": {
+        "bytes": 2592112,
+        "git_blob": "54a41968336cd0f49f1c95c51dfa1a08df730d8c",
+        "mode": 384,
+        "sha256": "751dddc639d8e73c34cef24e91add371fb7bd3ec3a06822e05f1f7b79ae360e7"
+      },
+      "analysis-recovery-02/archive-method.py": {
+        "bytes": 6647,
+        "git_blob": "0b16bc3e5589f72a41ccb1fb0adef32706e7dcd6",
+        "mode": 420,
+        "sha256": "e9111530032ba8c893df7de15688a35370499d5db48bba4165d03264c09e17cf"
+      },
+      "analysis-recovery-02/checks/analysis-only-source-relation.json": {
+        "bytes": 156589,
+        "git_blob": "4aec7e20f8030f58bdb0f2f754842b6f753d5aa1",
+        "mode": 384,
+        "sha256": "b2772fe4f3274ef77984897caac18b6eb591aed9af290e10c312319f48facf22"
+      },
+      "analysis-recovery-02/checks/report.json": {
+        "bytes": 6214,
+        "git_blob": "8f5a1b2bc5a0892680bf9a79e357af3045844bf2",
+        "mode": 384,
+        "sha256": "b5d784cacb7dd41def97520a29ff47cd07b8818c96ebe3a1c3495a3ac01dc6d2"
+      },
+      "analysis-recovery-02/checks/source-relation.json": {
+        "bytes": 2986,
+        "git_blob": "827acfe37d56a26357b475de361965ab695646ea",
+        "mode": 384,
+        "sha256": "7624e797a1c196635e4526381031f51de062af3084cbc5d970a47337c4eab093"
+      },
+      "analysis-recovery-02/checks/stage-inputs.json": {
+        "bytes": 539851,
+        "git_blob": "cb9364afba27af408c219b1eb55fd4978f3ee7b1",
+        "mode": 384,
+        "sha256": "d8bfc4cef94f5d1c2609387fcb463c6892a7d656846bf2aefa859572c32bcc0d"
+      },
+      "analysis-recovery-02/checks/stage_and_check.py": {
+        "bytes": 15159,
+        "git_blob": "5824739c37ca61089ba0c4e618ddeb29deb2a448",
+        "mode": 384,
+        "sha256": "0ec86b3a45b6f8a9d4daa8d26bbdf0e8b6aad09221e52212f2728f9aa4888834"
+      },
+      "analysis-recovery-02/entry.py": {
+        "bytes": 15692,
+        "git_blob": "cba243448e37573eeee760066cca3a388597eb7e",
+        "mode": 384,
+        "sha256": "3edefb4d5f5fbd82b1b19ff0c10e88c3f22f7e3dd46a7a71e1e59272462d5739"
+      },
+      "analysis-recovery-02/execution/result.json": {
+        "bytes": 760,
+        "git_blob": "406285fb1b8db1461b1ee79faa7ab226ca31ec35",
+        "mode": 384,
+        "sha256": "f6d4eb1f07091d3523e9555639ef8f64ca8a3bd13777d783807439872f6555a2"
+      },
+      "analysis-recovery-02/execution/start.json": {
+        "bytes": 1957,
+        "git_blob": "7411e82709a743264169acdd73b633c360c64c4c",
+        "mode": 384,
+        "sha256": "e7cfb0b6ba89242ee271a3472fd6dae4f0bf922989043562dcb50b7320635ebc"
+      },
+      "analysis-recovery-02/execution/stderr": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "mode": 384,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "analysis-recovery-02/execution/stdout": {
+        "bytes": 369,
+        "git_blob": "1441158938d40870de42525b16df4338dc6c923f",
+        "mode": 384,
+        "sha256": "9bbc30ae1d43891c232581314b3eb95f44a0400b52f950fa480ea92f188be9cc"
+      },
+      "analysis-recovery-02/execution/terminal-custody.json": {
+        "bytes": 102920,
+        "git_blob": "8eab1e7675633ac54534f2715fb56a22653fcfcd",
+        "mode": 384,
+        "sha256": "45e1e953e3ab218b05335e70755ff35291b321807818e713673b852c162fcac2"
+      },
+      "analysis-recovery-02/plan.json": {
+        "bytes": 65194,
+        "git_blob": "648f2e7a5d202f3caba3e1877a34a6f5e0c1cd0d",
+        "mode": 384,
+        "sha256": "81206321c00dc41144f702b0695d7748a89e791683ffa5b6634e3641bcb5b991"
+      },
+      "sources/tools/review_vm_account_external_stack_saved_ordinary_constants.py.in": {
+        "bytes": 26432,
+        "git_blob": "e1ca70c40782e6165c36bc30f052de900b57b550",
+        "mode": 384,
+        "sha256": "291c1761f44073cbdabee3ba80ccded01f0c0152f4c775a3d7a6c7ba350de53d"
+      },
+      "sources/tools/review_vm_account_saved_callers_ordinary_constants.py.in": {
+        "bytes": 28933,
+        "git_blob": "b4c03e65e957c35f212c963ac3d57d30b3de3ffc",
+        "mode": 384,
+        "sha256": "512373e030670e798a379cc2b8bfb17dbd10f9f59ed2dea0ef86fa8c42df75e8"
+      },
+      "sources/tools/review_vm_account_saved_callers_ordinary_constants_bound.py.in": {
+        "bytes": 32044,
+        "git_blob": "36980809115238ed9b14f9f36eb13cb9db733b46",
+        "mode": 384,
+        "sha256": "898783cd547f53f2b29e2e9af8abaab976fdb3a43f92b419e2590dd142f4da07"
+      }
+    },
+    "blocking_findings": [],
+    "bounds": {
+      "boot": {
+        "configured": 65536,
+        "margin": 480,
+        "maximum": 20320,
+        "policy": {
+          "bytes": 2251,
+          "path": "/tmp/heptakernel-8180-boot101-callers-50274393089-01/sources/compatibility/disk-init-boot-stack-abi.json",
+          "sha256": "a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972"
+        },
+        "required": 65056
+      },
+      "first_IST1_fault": {
+        "configured": 16384,
+        "margin": 3936,
+        "maximum": 2784,
+        "policy": {
+          "bytes": 4900,
+          "path": "/tmp/heptakernel-8180-boot101-callers-50274393089-01/sources/compatibility/disk-init-fault-stack-abi.json",
+          "sha256": "0b8f04d57dfdc176ebddcfac5b4c19b7fe95cb2c9028026a905b9a3772367a70"
+        },
+        "required": 12448
+      },
+      "syscall_terminal_and_fail_stop": {
+        "configured": 262144,
+        "margin": 111600,
+        "maximum": 48816,
+        "policy": {
+          "bytes": 4847,
+          "path": "/tmp/heptakernel-8180-boot101-callers-50274393089-01/sources/compatibility/disk-init-syscall-exit-stack-abi.json",
+          "sha256": "016040970805096d1d1168999afd0610e3193a75969f95469bd7675a01eb4cba"
+        },
+        "required": 150544
+      }
+    },
+    "complete_report_input_snapshot_checked": 220,
+    "context": {
+      "bytes": 50235,
+      "git_blob": "096fa721ddaa682eb40dc869eab3143ae4c83820",
+      "sha256": "153512236d077c7e948247c71d6405965c94be9314c33212ca74d7da1bcd4ffc"
+    },
+    "four_original_observation_payloads": {
+      "report": {
+        "bytes": 86052,
+        "git_blob": "83a17669226a48a863b0fa4692e948b48499f34c",
+        "mode": 384,
+        "sha256": "3d305f1c44891d3a26bf85287230255acf6b67f4861c0baef46a48c445422e20"
+      },
+      "stderr": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "mode": 384,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 36419364,
+        "git_blob": "3550034dd08cd2c7a9090c42a08bf295d1742ec0",
+        "mode": 384,
+        "sha256": "811e8a9e89834d45e07d793205666e74519c9383415ead11d0fc56a0b8465852"
+      },
+      "suffix": {
+        "bytes": 2687938,
+        "git_blob": "91e5cac0dd6b6d38bb934e4a0f3aa20e01cf58d6",
+        "mode": 384,
+        "sha256": "dee675f863e7b007f2892de1c832bf803f1cbfcca0cff40ac1e233829d866ab5"
+      }
+    },
+    "limit": 134217728,
+    "new_original_proof_Analyzer_objdump_or_subject_calls_in_this_review": 0,
+    "ordinary_return": {
+      "after_IRET": 0,
+      "after_RET": 160,
+      "before_IRET": 40,
+      "callback_maximum": 224,
+      "configured": 262144,
+      "guard_count": 15,
+      "maximum": 48816,
+      "postcallback_maximum": 168,
+      "required": 150544
+    },
+    "original175_files_and_modes_checked": 175,
+    "original44_sources_and_modes_checked": 44,
+    "original_report": {
+      "bytes": 2592112,
+      "git_blob": "54a41968336cd0f49f1c95c51dfa1a08df730d8c",
+      "sha256": "751dddc639d8e73c34cef24e91add371fb7bd3ec3a06822e05f1f7b79ae360e7"
+    },
+    "physical_after_archive_manifest": 94366418,
+    "physical_pre_report": 78152957,
+    "physical_terminal": 93685642,
+    "plan": {
+      "bytes": 65194,
+      "git_blob": "648f2e7a5d202f3caba3e1877a34a6f5e0c1cd0d",
+      "sha256": "81206321c00dc41144f702b0695d7748a89e791683ffa5b6634e3641bcb5b991"
+    },
+    "result": {
+      "bytes": 760,
+      "git_blob": "406285fb1b8db1461b1ee79faa7ab226ca31ec35",
+      "sha256": "f6d4eb1f07091d3523e9555639ef8f64ca8a3bd13777d783807439872f6555a2"
+    },
+    "schema": "heptakernel.vm-account-analysis-recovery-independent-saved-data-check.v1",
+    "scope": "Independent complete saved-byte custody, exact identity and numerical/flag consistency review. Does not rerun original proofs or establish runtime, IRQ, NMI, SMP, guest or full-Linux qualification.",
+    "seven_roles": {
+      "ELF32": {
+        "bytes": 2905668,
+        "git_blob": "750b24c8416ca2116d97efe2a7638fe3a70af9a4",
+        "sha256": "6e26e75307d304adfb1fa1ccc77b311d82573c32cf9d82828d5aeb4efcb5d95f"
+      },
+      "ELF64": {
+        "bytes": 2910880,
+        "git_blob": "30413b97d09f5d18ca7a86bc55f5f3b8bbbd3ace",
+        "sha256": "815d3fed3527ac031437c5b3df120a5d5c00670a65b75fe8462b9c5fe5829b3f"
+      },
+      "assembly": {
+        "bytes": 164624,
+        "git_blob": "29658ecf631401e90487b731f48a8ed80841b5bb",
+        "sha256": "f0334ad2a07331ca5c47bf0589d3471ccf12f2e36f2974f526af79d04ce528e3"
+      },
+      "object_admission": {
+        "bytes": 173761,
+        "git_blob": "f43f0658a4411f504f8e0328029a22abb6b1f20f",
+        "sha256": "ec53e2fe41d49915ebfd041cc92e95f83d90366aa22384181b96570a35388a1a"
+      },
+      "parent_report": {
+        "bytes": 341393,
+        "git_blob": "2fe4681b87b2749418a30317de43c8cdb03d8f3d",
+        "sha256": "44c45ed0353c9d57b44c424ce60e4aa852355c0345d8d0c294a5a09b0c295126"
+      },
+      "runtime_bindings": {
+        "bytes": 108023,
+        "git_blob": "b8ce6777e2190a8a133c1dc4b018d85160ed4aac",
+        "sha256": "838d3b48fa407e988fa5049b62beb2587cb6eefa2446d8bf9c083d5028a6379b"
+      },
+      "whole_link_binding": {
+        "bytes": 199381,
+        "git_blob": "78eb3169b490212dabb6a874fbd29df63c2378c4",
+        "sha256": "0dfb6bbde91709b5d23cfceb2b60327fcf792192a27a6397fabe09c85e2a4f11"
+      }
+    },
+    "source_loading_result_is_preproof_namespace_receipt": true,
+    "status": "PASS"
+  },
+  "review_method_history": {
+    "first_source": {
+      "bytes": 10662,
+      "sha256": "fc6b1af1f0ad5700f6f5133108354e316817e4ab7abda82142766dca4dd3001d",
+      "git_blob": "b29191db3eb4293be40fbabde0e8330d17a06698"
+    },
+    "first_execution": {
+      "chunk_id": "a856eb",
+      "wall_time_seconds": 1.001581018,
+      "session_id": 54550,
+      "original_token_count": 0,
+      "output": ""
+    },
+    "first_terminal": {
+      "chunk_id": "9c54cd",
+      "wall_time_seconds": 0.000036644,
+      "exit_code": 1,
+      "original_token_count": 23,
+      "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 109, in <module>\nAssertionError\n"
+    },
+    "bound_context_correction": {
+      "before": "assert r[\"actual_context_source\"][\"git_blob\"]==\"f1fa5a987a7c8e2ef4a067acaa8faca889d90aec\"",
+      "after": "assert r[\"source_loading\"][\"context\"][\"whole_source\"][\"git_blob\"]==\"f1fa5a987a7c8e2ef4a067acaa8faca889d90aec\"\nassert r[\"actual_context_source\"]==plan[\"entry_sources\"][\"context\"]\nassert r[\"actual_observer_source\"]==plan[\"entry_sources\"][\"observer\"]",
+      "reason": "The first review method incorrectly compared the actual bound context to the unbound loader template. The original report correctly records both distinct identities; require both exact identities against their respective fixed roles."
+    },
+    "bound_context_diagnostic": {
+      "chunk_id": "1cfc75",
+      "wall_time_seconds": 0.100818983,
+      "exit_code": 0,
+      "original_token_count": 289,
+      "output": "{\"actual_context\": {\"bytes\": 50695, \"git_blob\": \"e58c70555cc49b46f03056a708c6f4431f71da10\", \"path\": \"tools/build_disk_init_vm_account_caller_context_bound.py.in\", \"sha256\": \"adb4bf9b88e901f36bb89e5a2e58a607f0241ef5ce170be934cec21fad46087b\"}, \"actual_observer\": {\"bytes\": 44985, \"git_blob\": \"9a787e09c1479facd8a1ae54c2ead1bd22c96054\", \"path\": \"tools/observe_disk_init_vm_account_boot_suffix_symbols_bound.py.in\", \"sha256\": \"9ace4c50b8ed79d340174a2627b12a14607ab8754a074b2b411f19f5231c9e2b\"}, \"baseline_context\": {\"bytes\": 49224, \"git_blob\": \"f1fa5a987a7c8e2ef4a067acaa8faca889d90aec\", \"sha256\": \"b14e785bbde7c9fbe1b3b0b9c1d8327b73bed0bbce1b3ad289b8da4376544389\"}, \"planned_context\": {\"bytes\": 50695, \"git_blob\": \"e58c70555cc49b46f03056a708c6f4431f71da10\", \"path\": \"tools/build_disk_init_vm_account_caller_context_bound.py.in\", \"sha256\": \"adb4bf9b88e901f36bb89e5a2e58a607f0241ef5ce170be934cec21fad46087b\"}, \"planned_observer\": {\"bytes\": 44985, \"git_blob\": \"9a787e09c1479facd8a1ae54c2ead1bd22c96054\", \"path\": \"tools/observe_disk_init_vm_account_boot_suffix_symbols_bound.py.in\", \"sha256\": \"9ace4c50b8ed79d340174a2627b12a14607ab8754a074b2b411f19f5231c9e2b\"}}\n"
+    },
+    "second_source": {
+      "bytes": 10820,
+      "sha256": "c517b91cfe74bbeb007ff64f64aef6144d20b2d754879eedf5e7ceed806f5957",
+      "git_blob": "989ace67be9db301484857f937ba8a1ca1003b7d"
+    },
+    "second_execution": {
+      "chunk_id": "9e9b29",
+      "wall_time_seconds": 1.969144275,
+      "exit_code": 1,
+      "original_token_count": 52,
+      "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 119, in <module>\nAssertionError: ('analysis_pre', '/tmp/heptakernel-8180-boot101-callers-50274393089-01/task/analysis-recovery-02/execution/stdout')\n"
+    },
+    "timeline_correction": {
+      "before": "  _,got=read(path);assert equal(got,w),(label,path)",
+      "after": "  _,got=read(path)\n  if label==\"analysis_pre\" and path==str(P/\"execution/stdout\"):\n   assert w=={**ident(b\"\"),\"mode\":0o600} and equal(got,result[\"stdout\"]) and got[\"bytes\"]==369\n  else:\n   assert equal(got,w),(label,path)",
+      "reason": "The pre-analysis budget legitimately records empty live stdout before the worker's final 369-byte message. Admit only this exact phase/path transition, bind final bytes to the original terminal result, and retain exact equality for every other pre-budget and terminal file."
+    },
+    "timeline_diagnostic": {
+      "chunk_id": "d749a3",
+      "wall_time_seconds": 0.000021291,
+      "exit_code": 0,
+      "original_token_count": 119,
+      "output": "[{\"now\": {\"bytes\": 369, \"git_blob\": \"1441158938d40870de42525b16df4338dc6c923f\", \"mode\": 384, \"sha256\": \"9bbc30ae1d43891c232581314b3eb95f44a0400b52f950fa480ea92f188be9cc\"}, \"path\": \"/tmp/heptakernel-8180-boot101-callers-50274393089-01/task/analysis-recovery-02/execution/stdout\", \"phase\": \"analysis_pre\", \"then\": {\"bytes\": 0, \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\", \"mode\": 384, \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}]\n"
+    },
+    "scope": "Both failed attempts were errors in this new data-review method, not failed original proofs. Full originals are unchanged. Only the reviewer data method was corrected; no Analyzer, original proof, objdump, compiler, native or guest execution occurred."
+  },
+  "source_static_review_previously_frozen": "801711806a10b82da340a552347398f6398666c6"
+}
