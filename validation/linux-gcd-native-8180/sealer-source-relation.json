@@ -1,0 +1,100 @@
+{
+  "schema": "heptakernel.gcd-recovered-native-sealer-source-relation.v1",
+  "parent": {
+    "bytes": 14529,
+    "sha256": "c8d0fc9d9132eda86a5982200f23012eecc560b4393e75021506a203ec0a7fb1",
+    "git_blob": "b97430d0761504ad4eedf774bb7cbcec1f3b87d1"
+  },
+  "candidate": {
+    "bytes": 16124,
+    "sha256": "db26b440c7bb66e809f9b709546d755a8d6473a1f3a3154072f26f778d27d10d",
+    "git_blob": "44915a7cd2fb96053d493def518bf3afc0d1ef34"
+  },
+  "patch_count": 14,
+  "patches": [
+    {
+      "label": "recovered task roots",
+      "before": "TASK=Path(\"/tmp/heptakernel-bitreverse-8180-01\")\nQUAL=Path(\"/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored\")\nCOMPILE_SEAL=Path(\"/tmp/heptakernel-bitrev-seal-8180-01\")\nSEAL=Path(\"/tmp/heptakernel-bitrev-native-seal-8180-01\")",
+      "after": "TASK=Path(\"/tmp/heptakernel-gcd-8180-recovered-01\")\nQUAL=Path(\"/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored\")\nSEAL=Path(\"/tmp/heptakernel-gcd-recovered-native-seal-8180-01\")"
+    },
+    {
+      "label": "actual pins",
+      "before": "PINS=json.loads(r'''{\"preflight\":{\"bytes\":54437,\"sha256\":\"a971e2a4e9d5fb3efab09c7e0f566ac692fca1085d27f08a74fa3a50b95403d4\",\"git_blob\":\"5b7bee424e816aec3e6e427c645b88a51b54b708\"},\"compile_custody\":{\"bytes\":56959,\"sha256\":\"acceda25d989be926a2c7ee91efb3ad043d4c87104adf28e84f78ad4e60d06e8\",\"git_blob\":\"e84fb6b7f82f6942d3b1592e7045559d932265e6\"},\"report\":{\"bytes\":6620,\"sha256\":\"5cf1dd6d885ae55494379b0e443a0f02cdb1454f92b1f456c7722e5a2c3b3503\",\"git_blob\":\"18d8e7e5084dd1230a423947ad32cb7d6823f65a\"},\"execution\":{\"bytes\":6838,\"sha256\":\"e6bd9f7995dbc9ed537229f67a5d4dfc25f5475b3348551abe223c4fd21afb06\",\"git_blob\":\"478ca0afff94a3d2079c939774f38ea097c6666a\"},\"linked\":{\"bytes\":1077,\"sha256\":\"9884f9f318a51a5454a6c5b34f35d95f841a4f46cb541a38673699da5049201b\",\"git_blob\":\"a2133f025518f947031471bf26404c6f38570b7e\"},\"linked_execution\":{\"bytes\":2100,\"sha256\":\"3fd569738d48d661daf25eb82e9c459627dd5fc3653b54b0919c4dac8eaa7f5d\",\"git_blob\":\"519e82f3cf8563d6a4fcd896e10e6a1fb9f765a9\"}}''')",
+      "after": "PINS=json.loads(r'''{\"preflight\":{\"bytes\":87069,\"sha256\":\"2aa98204acd8c48a4fc39c8ae6bde877df2fb947673bc491a7b3e9e813e21b7b\",\"git_blob\":\"f373b988fa17ee35d065c2ef4f76d3f7d64b3253\"},\"recovery\":{\"bytes\":54787,\"sha256\":\"2e72d20bc51b9a6991ddfd91e4c3d6493d58c222e585bde77a97358ca04ce347\",\"git_blob\":\"e916f7f1534aac55797126651fb35058577cac07\"},\"report\":{\"bytes\":6438,\"sha256\":\"bcefc05bfd1604fc4bc0a289aaa4b2fa42886ff4231997b05d2757714f58f8d0\",\"git_blob\":\"64cb408abb3f2cdb0700bdcb14eb72a62401b862\"},\"execution\":{\"bytes\":5806,\"sha256\":\"f321d0b882d5b1da2b487ca07934df4a3294414b62a0d0d12bd2aac366d5794f\",\"git_blob\":\"eccbcd3a218e17496aa47715476222f2e5bab846\"},\"initial\":{\"bytes\":131,\"sha256\":\"294ef50f32704e6bfb9237379464143cf6513e6c6685d49dd7d131597d6570c3\",\"git_blob\":\"0fcaaa7c3f1534e04d5e25f1a44304eb886ed7c3\"},\"ROOT_review\":{\"bytes\":1752,\"sha256\":\"12e3194ebadffc037469ab801ca4898b0f529c4a8f02da4ea1722611d380f135\",\"git_blob\":\"7ae98783f2ac90d7cd15a560c9789d37a94de30d\"},\"linked\":{\"bytes\":999,\"sha256\":\"442d13b8d7356591a026cebd2a55daebdf6fa04a3844e2d70e9717300a4d96b6\",\"git_blob\":\"5b14b2b9a7b58869067f0ce63cfb3f41f0d9449b\"},\"linked_execution\":{\"bytes\":2156,\"sha256\":\"74e20447a03e50e015b0270a4de58c3a913820ebbd9f86c02ee3f7137624bc52\",\"git_blob\":\"464b7add66f85d02850f11bd992bb7b68b20056b\"}}''')"
+    },
+    {
+      "label": "inventory roots",
+      "before": " for root in (TASK,QUAL,COMPILE_SEAL,SEAL):",
+      "after": " for root in (TASK,QUAL,SEAL):"
+    },
+    {
+      "label": "ROOT original terminal interface",
+      "before": " old_raw,old=pinned_json(COMPILE_SEAL/\"custody.json\",PINS[\"compile_custody\"])\n report_raw,report=pinned_json(TASK/\"native-01/report.json\",PINS[\"report\"])\n execution_raw,execution=pinned_json(TASK/\"original-native-execution.json\",PINS[\"execution\"])",
+      "after": " recovery_raw,recovery=pinned_json(TASK/\"data-restoration.json\",PINS[\"recovery\"])\n report_raw,report=pinned_json(TASK/\"native-01/report.json\",PINS[\"report\"])\n execution_raw,execution=pinned_json(TASK/\"root-native-final-terminal.json\",PINS[\"execution\"])\n initial_raw,initial=pinned_json(TASK/\"root-native-initial-terminal.json\",PINS[\"initial\"])\n ROOT_review_raw,ROOT_review=pinned_json(TASK/\"root-native-plan-review.json\",PINS[\"ROOT_review\"])"
+    },
+    {
+      "label": "103 input files",
+      "before": "  need(path in before and projection(before[path])==projection(row),\"all 114 preflight input files unchanged\")\n need(len(pre[\"inventory_before_this_receipt\"])==114,\"fixed preflight inventory count\")",
+      "after": "  need(path in before and projection(before[path])==projection(row),\"all 103 preflight input files unchanged\")\n need(len(pre[\"inventory_before_this_receipt\"])==103,\"fixed preflight inventory count\")"
+    },
+    {
+      "label": "arithmetic report",
+      "before": " need(report[\"status\"]==\"NATIVE_BYTE_SEMANTICS_PASS\" and len(report[\"commands\"])==2,\"complete native report\")",
+      "after": " need(report[\"status\"]==\"NATIVE_ARITHMETIC_SEMANTICS_PASS\" and len(report[\"commands\"])==2,\"complete native report\")"
+    },
+    {
+      "label": "actual original session",
+      "before": " need(execution[\"original_tool_result\"][\"exit_code\"]==0 and json.loads(execution[\"original_tool_result\"][\"output\"])==report,\"original exact terminal output\")\n need(execution[\"original_tool_result\"][\"chunk_id\"]==\"6ec8c3\" and execution[\"no_replay\"] is True,\"single original terminal return without replay\")",
+      "after": " need(execution[\"exit_code\"]==0 and json.loads(execution[\"output\"])==report,\"original exact terminal output\")\n need(initial[\"chunk_id\"]==\"be9033\" and initial[\"session_id\"]==11038 and execution[\"chunk_id\"]==\"f8249a\",\"ROOT original initial session and terminal\")"
+    },
+    {
+      "label": "GCD executable",
+      "before": " image_raw=read(TASK/\"native-01/bitrev-native\")[0]",
+      "after": " image_raw=read(TASK/\"native-01/gcd-native\")[0]"
+    },
+    {
+      "label": "GCD whole extents",
+      "before": " need(linked[\"status\"]==\"COMPLETE_LINKED_TEXT_AND_METADATA_PASS\" and linked[\"whole_HIA_text\"][\"bytes\"]==2625 and linked[\"complete_metadata\"][\"bytes\"]==992 and linked[\"external_relocations\"]==0,\"reviewed linked-byte result\")",
+      "after": " need(linked[\"status\"]==\"COMPLETE_LINKED_TEXT_AND_METADATA_PASS\" and linked[\"whole_HIA_text\"][\"bytes\"]==2803 and linked[\"complete_metadata\"][\"bytes\"]==352 and linked[\"external_relocations\"]==0,\"reviewed linked-byte result\")"
+    },
+    {
+      "label": "frozen arithmetic counts",
+      "before": " expected={\"status\":\"PASS\",\"exports\":3,\"primary_cases\":395376,\"width8_cases\":2048,\"width16_cases\":327680,\"width32_cases\":65648,\"involution_calls\":395376,\"attempts\":790752,\"oracle_calls\":395394,\"oracle_bit_positions\":7360336,\"linux_reference_calls\":1054850,\"constant_cases\":18,\"generic32_calls\":0,\"new_guest_entries\":0}",
+      "after": " expected={\"status\":\"PASS\",\"pairs\":122294,\"attempts\":244588,\"returns\":244588,\"linux_checks\":244588,\"oracle_checks\":244588,\"small_checks\":65536,\"small_candidates\":11152000,\"zero_pairs\":891,\"both_zero_pairs\":2,\"coprime_pairs\":69690,\"max_euclid_steps\":92,\"groups\":[65536,36100,15445,1024,4096,93],\"fingerprint\":\"fb3719dfd470d474\"}"
+    },
+    {
+      "label": "recovered baseline and qualification",
+      "before": " for relative,row in old[\"task_inventory\"].items():\n  need(relative in task_inventory and projection(task_inventory[relative])==projection(row),\"45 original compilation task files unchanged\")\n need(len(old[\"task_inventory\"])==45 and inventory(QUAL)==old[\"qualification_inventory\"],\"whole original qualification unchanged\")\n delta={name:row for name,row in task_inventory.items() if name not in old[\"task_inventory\"]}",
+      "after": " baseline={Path(path).relative_to(TASK).as_posix():row for path,row in pre[\"inventory_before_this_receipt\"].items() if Path(path).is_relative_to(TASK)}\n baseline[\"native-preflight.json\"]=read(TASK/\"native-preflight.json\")[1]\n need(len(baseline)==47,\"47 recovered task and plan files before native\")\n for relative,row in baseline.items():\n  need(relative in task_inventory and projection(task_inventory[relative])==projection(row),\"all 47 baseline task files unchanged\")\n qualified={Path(path).relative_to(QUAL).as_posix():row for path,row in recovery[\"original_qualification_inventory\"].items()}\n need(len(qualified)==49 and inventory(QUAL)==qualified,\"whole original qualification unchanged\")\n need(recovery[\"restored_data_file_count\"]==35 and recovery[\"historical_original_archive_status\"]==\"NOT_COMPLETED\",\"recovery is not original-scene custody\")\n delta={name:row for name,row in task_inventory.items() if name not in baseline}\n need(set(delta)=={\"native-01/gcc-build.stdout\",\"native-01/gcc-build.stderr\",\"native-01/native.stdout\",\"native-01/native.stderr\",\"native-01/gcd-native\",\"native-01/report.json\",\"root-native-initial-terminal.json\",\"root-native-final-terminal.json\",\"root-native-plan-review.json\",\"native-saved-byte-review.json\",\"native-saved-byte-review-execution.json\"},\"complete exact eleven new task files\")"
+    },
+    {
+      "label": "GCD custody schema",
+      "before": " custody={\"schema\":\"heptakernel.bitrev-native-complete-custody.v1\",\"status\":\"COMPLETE_NEW_ORIGINAL_BYTES_PRESERVED\",",
+      "after": " custody={\"schema\":\"heptakernel.gcd-recovered-native-complete-custody.v1\",\"status\":\"COMPLETE_NEW_ORIGINAL_BYTES_PRESERVED\","
+    },
+    {
+      "label": "history boundary",
+      "before": "  \"prior_compile_custody\":identity(old_raw),\"prior_compile_archive\":old[\"archive\"],\"prior_compile_base64\":old[\"base64_transport\"],\n  \"prior_compile_files_not_duplicated\":45,\"prior_qualification_files_not_duplicated\":49,\"preflight_inventory_unchanged_files\":114,",
+      "after": "  \"original_initial_terminal\":identity(initial_raw),\"original_ROOT_plan_review\":identity(ROOT_review_raw),\n  \"prior_data_recovery\":identity(recovery_raw),\"prior_compile_checkpoint_git_blob\":\"a4d2681447e6f0008c88fd71b3dde9331fc7db43\",\n  \"historical_original_37_member_archive_status\":\"NOT_COMPLETED; no recovered copy is claimed to recreate the original physical scene.\",\n  \"prior_recovered_data_files_not_duplicated\":35,\"prior_task_baseline_files_not_duplicated\":47,\"prior_qualification_files_not_duplicated\":49,\"preflight_inventory_unchanged_files\":103,"
+    },
+    {
+      "label": "charged roots",
+      "before": "\"charged_roots\":[str(TASK),str(QUAL),str(COMPILE_SEAL),str(SEAL)],",
+      "after": "\"charged_roots\":[str(TASK),str(QUAL),str(SEAL)],"
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true,
+  "unchanged_functions": [
+    "need",
+    "identity",
+    "read",
+    "inventory",
+    "write",
+    "projection",
+    "pinned_json"
+  ],
+  "unchanged_transport": "Complete USTAR, zero-mtime gzip, full gzip/TAR/member/mode/identity/Base64 roundtrip and physical-cap algorithms preserved.",
+  "source_assembly_note": "An initial pure-controller exact-context lookup included an unmatched leading space before the charged_roots key. That lookup stopped before producing or executing a candidate; the exact existing key was then used.",
+  "new_subject_calls": 0
+}

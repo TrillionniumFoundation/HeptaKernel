@@ -219,10 +219,12 @@ Five known-wrong alternatives have fixed SAT witnesses: AND instead of OR on zer
 
 A future solver run must bind the exact input and measured tool identity, preserve all stdout/stderr/argv/status, and require all19 named responses in order. unknown, timeout, error, missing/reordered responses or a wrong expected status fail. No successful result is asserted by this source package.
 
-## 11. Future executable qualification
+## 11. Observed executable qualification and remaining limits
 
-A separate approved observer may invoke the unchanged43-file ordinary58c compiler twice, retaining its810457-byte identity and original120-second bound. It must preserve complete inputs/stdout/stderr/objects and compare the exact export,352-byte metadata, effect8, original wrapper and all machine text/relocations.
+The unchanged original 43-file ordinary 58c compiler completed two calls on this standalone source and produced identical 3,888-byte objects, with empty stderr. The retained canonical data review verifies the single export, complete 352-byte metadata, effect 8, contract 1, 2,803-byte text and absence of external relocations. The planned complete 37-member original-scene archive was interrupted and remains NOT_COMPLETED; its report, terminal, object/Base64 and canonical report are preserved separately.
 
-A later userspace native differential check should call the exact unsigned-long prototype, compare to an independent remainder-based Euclidean oracle, and also compile the original C numeric bodies in both documented branch configurations. Boundary pairs must include zero, equal words, bit63, MAX, ordered and swapped inputs, common powers of two, normalization-depth extremes and conditional-add transitions.
+The same object was later restored as data into a new execution directory without recompilation. ROOT completed one approved GCC build and one native run. All 244,588 returned results matched both the complete pinned numeric fallback and the independent remainder-based Euclidean oracle. The 65,536 small-domain pairs additionally passed exhaustive common-divisor enumeration. The Fibonacci cohort reached 92 Euclidean divisions. Complete stdout equality includes the fingerprint fb3719dfd470d474.
 
-Those finite observations would qualify only their observed C ABI/arithmetic behavior. They do not replace this all-input source proof, prove the original compiler, or establish a live kernel replacement. No process has run any of those proposed checks here.
+The frozen saved-byte method proves equality of the entire linked HIA text and metadata for that observed native image. All original baseline input files and tool/helper identities passed the post-run data check, and a complete delta archive retains the new outputs. The actual report, original terminal and linked review are under validation/linux-gcd-native-8180; the ABI specification binds their exact identities.
+
+The fixture selects CONFIG_CPU_NO_EFFICIENT_FFS and the pinned numeric fallback. The efficient-ffs/static-key branch remains unexecuted. No new SMT result, ILP32 result, actual kernel/IRQ-stack proof or live guest qualification is claimed. These finite observations do not replace the all-input mathematical argument in Sections 3–9 or prove the compiler. The recovered data copies do not repair the historical original-scene archive gap.

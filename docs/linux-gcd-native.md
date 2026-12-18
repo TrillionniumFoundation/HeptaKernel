@@ -1,6 +1,6 @@
 # Direct native qualification of the Linux GCD export
 
-Status: finite fixture and independent arithmetic preparation complete; the standalone GCD object and native result remain pending.
+Status: standalone double compilation and the finite native arithmetic/ABI run passed. The original compile scene's planned 37-member archive was not completed; that historical gap remains. The new recovered-input native run has complete preserved delta evidence.
 
 The unchanged [HIA source](../src/linux_gcd.hepta.in) exports `gcd(u64,u64)->u64` under the existing link-views profile. The source contract and all-input argument remain in [the GCD proof](linux-gcd-proof.md) and [ABI specification](../compatibility/linux-gcd-abi.json). The LCM component already used the same numeric body privately, but its results do not qualify this standalone exported symbol.
 
@@ -18,7 +18,7 @@ The unchanged [HIA source](../src/linux_gcd.hepta.in) exports `gcd(u64,u64)->u64
 | Consecutive Fibonacci pairs through the last representable pair | 93 |
 | Total | 122,294 |
 
-The planned total is 244,588 native calls and the same number of returns, Linux comparisons and Euclidean-result comparisons. Small-domain enumeration performs 11,152,000 divisor trials. The Fibonacci cohort reaches 92 Euclidean divisions, covering a longer division sequence than the LCM fixture. These are planned counts, not native observations.
+The observed run completed 244,588 native calls, returns, Linux comparisons and Euclidean-result comparisons across all 122,294 pairs and six cohorts. Small-domain enumeration completed 11,152,000 divisor trials. The Fibonacci cohort reached 92 Euclidean divisions. The complete 318-byte stdout matched the frozen expected bytes, including the ordered-result fingerprint `fb3719dfd470d474`.
 
 The arithmetic preparation was actually evaluated as plain JavaScript integer data. It independently reproduced all cohort counters, every small-domain divisor enumeration, the fixed random endpoint and the complete ordered result fingerprint `fb3719dfd470d474`. It neither parses nor executes HIA, C, or machine code.
 
@@ -28,8 +28,16 @@ The complete 190-value array and the diagnostic, remainder-oracle, fingerprint a
 
 The Fibonacci generator checks subtraction before each addition, so every generated sum fits unsigned long. Common-shift operands are checked against UINT64_MAX shifted right before any left shift. All input loops and counter totals fit LP64. The fixture is ordinary C11 and uses no unsigned-128 extension.
 
-## Completion conditions
+## Observed qualification and evidence
 
-Use the already-qualified original compiler and preserve two complete identical outputs, stderr, command status and every admitted input. Confirm the standalone object’s one [1,1] -> 1 export, effect 8, contract 1, complete 352-byte metadata, original canonical layout and absence of external relocations. The separate native step must compare the exact linked HIA text and metadata, retain bounded process ownership and original output, and match the entire frozen stdout.
+The unchanged original 58c compiler produced two complete identical 3,888-byte objects, with exit zero and empty stderr. The sole export is `gcd([1,1])->1`, effect 8 and contract 1. The canonical object has 2,803 bytes of HIA text, 352 bytes of complete metadata, no imports and no external relocations. Its 59-byte export wrapper begins at text offset 2,744.
 
-The prior source package’s unexecuted SMT and older compile proposals remain historical source evidence. This fixture does not claim they ran, does not reinterpret LCM tests as standalone GCD tests, and does not change whole-kernel acceptance.
+After the execution VM was replaced, those same object bytes and the frozen source/fixture/reference were restored from Git into a new data directory. No GCD compilation was repeated. ROOT then ran the reviewed method once: one GCC build and one native invocation, both exit zero. Both command cleanups and final cleanup reported closed ownership with no signals or reaped descendants.
+
+The frozen saved-byte checker compared every HIA text byte and every metadata byte in the 20,776-byte native ELF against the original object. The nonexecutable-stack header and zero external-relocation premise also passed. The post-run data pass rechecked all 103 preflight input paths, all 47 task/plan baseline files, the 49 shared qualification files and six host executables plus two helpers. The new 12-member delta archive preserves all new task outputs and the data-sealing method with original modes and complete gzip/TAR/Base64 round trips.
+
+The [original native report](../validation/linux-gcd-native-8180/report.json), [initial terminal](../validation/linux-gcd-native-8180/original-initial-terminal.json), [final terminal](../validation/linux-gcd-native-8180/original-final-terminal.json), [whole linked-byte review](../validation/linux-gcd-native-8180/linked-byte-review.json) and [custody record](../validation/linux-gcd-native-8180/custody.json) bind the actual result. The [complete delta transport](../validation/linux-gcd-native-8180/new-originals.tar.gz.b64) retains all new raw evidence.
+
+The original compile scene's 37-member archive remains `NOT_COMPLETED`. The preserved compile report, terminal, complete object/Base64 and canonical report establish the recorded double-compile result; the new recovered copies do not recreate the original physical scene. The original source, fixture and reference remain byte-identical.
+
+This observed native fixture selects the pinned Linux numeric fallback only. It does not execute efficient-ffs/static-key dispatch, an ILP32 ABI, kernel/IRQ stack validation, or a guest. The existing all-input source proof remains a mathematical argument; no SMT run or compiler-correctness proof is implied by these finite observations. Host executable identities were checked, but host libraries and SDK closure are not claimed hermetic.
