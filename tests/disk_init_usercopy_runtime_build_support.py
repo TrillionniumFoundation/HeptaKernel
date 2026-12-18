@@ -224,6 +224,52 @@ def _added_text_binding(built,final):
     assert len(rows)==13 and sum(len(row['relocations']) for row in rows)==44
     return rows
 
+def bind_fionbio_userviews_inventory(built,final,metadata,inventory):
+    """Bind the actual106 three-caller section without granting runtime admission.
+
+    The production entry runs verify_build before calling this helper. A
+    separate static replay may call it on actual saved objects and ELF bytes;
+    that replay does not replace component or complete-runtime verification.
+    """
+    import disk_init_tls_runtime_binding_support as inventory_support
+    assert built['schema']==SCHEMA and built['linked_object_count']==77
+    assert len(built['object_paths'])==len(built['object_sha256'])==77
+    assert inventory['kind']==inventory_support.FIONBIO_KIND
+    assert set(inventory)=={'kind','object_paths','object_sha256','callers',
+        'tls_frame','tls_get_copyout','nonblock','fionbio'}
+    paths,digests=inventory['object_paths'],inventory['object_sha256']
+    assert len(paths)==len(digests)==len(set(paths))==len(set(digests))==106
+    assert paths[:77]==built['object_paths'] and digests[:77]==built['object_sha256']
+    caller=built['usercopy_frame']['native']
+    assert caller['path']==paths[75] and caller['object_sha256']==digests[75]
+    raw=Path(caller['path']).read_bytes();assert sha(raw)==caller['object_sha256']
+    assert object_elf(raw)['sections'][user_contract.SECTION]['data']==metadata
+    assert type(metadata) is bytes and len(metadata)==6432
+    observed=inventory_support.bind_userviews_inventory(final,inventory)
+    assert observed['schema']=='heptakernel.disk-init-fionbio-userviews-inventory.v1'
+    assert observed['kind']==inventory_support.FIONBIO_KIND and observed['native_object_count']==106
+    assert observed['owner_object_indices']==[75,103,105]
+    assert observed['metadata_member_bytes']==[6432,1312,1632]
+    assert observed['metadata_offsets']==[0,6432,7744] and observed['metadata_bytes']==9376
+    assert observed['caller_count']==3 and observed['record_counts']==[20,4,5]
+    assert observed['caller_external_call_counts']==[35,3,2]
+    assert observed['explicit_three_caller_inventory'] is True
+    assert observed['retained_NONBLOCK_prefix_object_count']==105
+    assert observed['added_FIONBIO_caller_object_index']==105
+    assert observed['original_caller']['object_sha256']==digests[75]
+    assert observed['get_caller']['object_sha256']==digests[103]
+    assert observed['fionbio_caller']['object_sha256']==digests[105]
+    for key in ('original_caller','get_caller'):
+        assert observed[key]['explicit_two_caller_inventory'] is False
+        assert observed[key]['explicit_three_caller_inventory'] is True
+    assert observed['fionbio_caller']['explicit_three_caller_inventory'] is True
+    loaded=final['sections'][user_contract.SECTION]
+    assert (loaded['type'],loaded['flags'],loaded['alignment'])==(1,0,8)
+    assert loaded['size']==len(loaded['data'])==9376
+    assert loaded['data'][:len(metadata)]==metadata
+    return observed
+
+
 def linked_binding(built,linked,image,*,userviews_inventory=None):
     """Run the original 64-object proof unchanged, then bind every added byte."""
     verify_build(built)
@@ -232,9 +278,12 @@ def linked_binding(built,linked,image,*,userviews_inventory=None):
     observed=user_contract.inspect_object(caller,imports=frame_owner.IMPORTS,exports=frame_owner.EXPORTS)
     assert observed==built['usercopy_frame']['native']['contract']
     metadata=object_elf(caller)['sections'][user_contract.SECTION]['data'];images,added=[],[];inventories=[]
+    is_fionbio=False
     if userviews_inventory is not None:
         import disk_init_tls_runtime_binding_support as inventory_support
-        assert userviews_inventory['kind'] in (inventory_support.TLS_GET_KIND,inventory_support.NONBLOCK_KIND)
+        is_fionbio=userviews_inventory['kind']==inventory_support.FIONBIO_KIND
+        if not is_fionbio:
+            assert userviews_inventory['kind'] in (inventory_support.TLS_GET_KIND,inventory_support.NONBLOCK_KIND)
         assert userviews_inventory['object_paths'][:77]==built['object_paths']
         assert userviews_inventory['object_sha256'][:77]==built['object_sha256']
     for path,retained in zip((linked,image),previous['images'],strict=True):
@@ -242,9 +291,12 @@ def linked_binding(built,linked,image,*,userviews_inventory=None):
         if userviews_inventory is None:
             assert final['sections'][user_contract.SECTION]['data']==metadata
         else:
-            observed_inventory=inventory_support.bind_userviews_inventory(final,userviews_inventory)
-            assert observed_inventory['owner_object_indices']==[75,103]
-            assert observed_inventory['metadata_member_bytes']==[len(metadata),1312]
+            if is_fionbio:
+                observed_inventory=bind_fionbio_userviews_inventory(built,final,metadata,userviews_inventory)
+            else:
+                observed_inventory=inventory_support.bind_userviews_inventory(final,userviews_inventory)
+                assert observed_inventory['owner_object_indices']==[75,103]
+                assert observed_inventory['metadata_member_bytes']==[len(metadata),1312]
             assert final['sections'][user_contract.SECTION]['data'][:len(metadata)]==metadata
             inventories.append(observed_inventory)
         assert final['sections'][user_contract.SECTION]['flags']==0
@@ -268,7 +320,7 @@ def linked_binding(built,linked,image,*,userviews_inventory=None):
         base_native_object_count=64,new_native_object_count=13,total_native_object_count=77,
         original_64_native_objects_unchanged=True,complete_thirteen_new_native_texts_bound=True,
         usercopy_frame_single_whole_section_observer_executed=userviews_inventory is None,
-        usercopy_frame_explicit_two_caller_inventory=inventories[0] if inventories else None,
+        usercopy_frame_explicit_two_caller_inventory=inventories[0] if inventories and not is_fionbio else None,
         usercopy_frame_binding=caller_binding,usercopy_frame_metadata=dict(section=user_contract.SECTION,
             magic=user_contract.MAGIC.decode(),contract=user_contract.CONTRACT,
             bytes=len(metadata),sha256=sha(metadata),identical_in_both_images=True,ordinary_abi_not_substituted=True),
@@ -279,6 +331,9 @@ def linked_binding(built,linked,image,*,userviews_inventory=None):
         usercopy_caller_import_count=19,usercopy_caller_external_call_sites=35,
         separately_bound_privilege_objects=17,separately_bound_vm_callers=1,separately_bound_usercopy_callers=1,
         unified_mixed_profile_gate_claimed=False,mixed_profile_prelink_claimed=False)
+    if is_fionbio:
+        result.update(usercopy_frame_explicit_three_caller_inventory=inventories[0],
+            usercopy_frame_complete106_inventory_bound=True)
     return result
 
 def link_native(output,observer,linker,built):
