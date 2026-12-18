@@ -1,0 +1,29 @@
+{
+  "schema": "heptakernel.vm-account-caller-eight-static-method-correction.v1",
+  "before": {
+    "bytes": 10864,
+    "sha256": "d9aacf8a4df425f7e81a2f8c254e1177fa99e20e864e2e00c87022504782fc2d",
+    "git_blob": "e61685938eea2e787b55318067d735913b064f04"
+  },
+  "after": {
+    "bytes": 11276,
+    "sha256": "8129a3aa4881a6dea90b0058e85fc6fd1907d591294ccfa1959179455ef54161",
+    "git_blob": "a10c2aa242e6c667b7d4bc4cd89846326aa4ca4d"
+  },
+  "patches": [
+    {
+      "before": "def definitions(raw):",
+      "after": "def assignment_expression(raw, name):\n    nodes = [n for n in ast.parse(raw).body if isinstance(n, ast.Assign)\n             and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)\n             and n.targets[0].id == name]\n    need(len(nodes) == 1, \"one expression assignment: \" + name)\n    return ast.dump(nodes[0].value, include_attributes=False)\n\ndef definitions(raw):"
+    },
+    {
+      "before": "        need(literal(new_e, name) == literal(old_e, name), \"unchanged encloser constant \" + name)",
+      "after": "        need(assignment_expression(new_e, name) == assignment_expression(old_e, name), \"unchanged encloser constant \" + name)"
+    },
+    {
+      "before": "        need(literal(new_o, name) == literal(old_o, name), \"unchanged observer constant \" + name)",
+      "after": "        need(assignment_expression(new_o, name) == assignment_expression(old_o, name), \"unchanged observer constant \" + name)"
+    }
+  ],
+  "reason": "ast.literal_eval does not accept the original arithmetic cap expression. Compare unchanged assignment ASTs; no candidate source changed.",
+  "whole_candidate_sources_unchanged": true
+}
