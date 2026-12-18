@@ -1,0 +1,111 @@
+{
+  "schema": "heptakernel.linux-bitmap-weight-pair-source-proof.v1",
+  "status": "SOURCE_ARGUMENT_AND_FINITE_DATA_ORACLE_ONLY",
+  "source": {
+    "bytes": 8774,
+    "sha256": "d734d2e5b7577c337d65ff76011de47b8003e468e92b26c6f383b98f36afe9ea",
+    "git_blob": "07a84b3d14dd1a7de6a3e6171c73d6d074db9c41"
+  },
+  "abi": {
+    "bytes": 6870,
+    "sha256": "7ee1c01cd084f40276f0c6062a1531d017384d1e577d3a189ce522df694447a5",
+    "git_blob": "9cafb7364af53dda72b7784f573ba89f147ea430"
+  },
+  "domain": {
+    "architecture": "little-endian x86_64 LP64",
+    "N": "0 <= N <= 2^32-1; supplied as u32",
+    "buffers": "Two stable readbuf views; each extent >= 8*ceil(N/64); same or overlapping storage allowed.",
+    "raw_Linux_C_ABI": false
+  },
+  "claims": [
+    {
+      "claim": "Both generic result widths are u32; both public result widths are u64.",
+      "reason": "Pinned lib/bitmap.c declares unsigned int __bitmap_weight_and/__bitmap_weight_andnot. The pinned bitmap.h public inline functions return unsigned long. In LP64 that public return is 64 bits. HIA public wrappers cast the exact u32 generic result to u64."
+    },
+    {
+      "claim": "The full-word and tail split exactly partitions valid bit positions.",
+      "reason": "N = 64*q+r with 0<=r<64. The full loop visits i=0..q-1. If r=0 it returns without another load. Otherwise it reads index q once per view and masks to (1<<r)-1. Bits >=N do not contribute."
+    },
+    {
+      "claim": "The two selected word expressions match the pinned generic macro.",
+      "reason": "AND selects a&b. ANDNOT forms b XOR (2^64-1) before AND with a. On 64-bit words this equals a & ~b. The same low-r mask is applied after selection. The original macro evaluates the corresponding full words and masked tail in exactly this arithmetic domain."
+    },
+    {
+      "claim": "All addresses and shifts are bounded for every u32 N.",
+      "reason": "q<=67108863. For full i<q, 8*i+7 is within the required prefix. When r>0, 8*q<=536870904 and last checked byte<=536870911. The maximum separately required extent is 536870912=2^29. Reader lane0..7 yields shift0..56. Tail shift r is only evaluated for1..63. No arithmetic or address cast wraps."
+    },
+    {
+      "claim": "Every u32 accumulation is exact and both loops terminate.",
+      "reason": "At full-loop entry count equals selected bits in [0,64*i), so count<=64*i<=N. Adding a word contributes0..64; after full q, adding the masked tail contributes0..r. Every sum is<=N<=UINT32_MAX. i increases toward finite q. Kernighan uses x&(x-1) only for x!=0, clearing exactly one set bit per iteration, at most64 steps; the byte reader takes exactly8 finite steps."
+    },
+    {
+      "claim": "Each buffer retains its own extent and no byte is written.",
+      "reason": "Every left and right call separately passes its original readbuf through all block parameters into the complete old byte reader. That reader's sole buffer.load checks the extent attached to that view. The pair source has zero stores, allocations or retained references. Aliasing does not introduce a write dependency; stable bytes are an explicit precondition."
+    },
+    {
+      "claim": "N=0 permits inaccessible pointers without reads.",
+      "reason": "q=0 and r=0. The first full-loop condition fails, then the tail condition fails, and zero returns. Both public wrappers only invoke this generic path and zero-extend its result."
+    },
+    {
+      "claim": "Invalid short HIA views are outside upstream-C equivalence and have explicit trap tests.",
+      "reason": "The source does not add unchecked loads or hide a failed checked load. Independent left/right short lengths and physically inaccessible zero-length views are expected to take the original HIA UD2 trap. No deterministic upstream C invalid-pointer order or result is asserted."
+    },
+    {
+      "claim": "Small-constant public macro behavior agrees with generic behavior on valid inputs.",
+      "reason": "small_const_nbits admits only compile-time1..64. Its single hweight_long result applies the same AND/ANDNOT and BITMAP_LAST_WORD_MASK. N=0 takes generic. The native reference includes literal0..64 cases and the dynamic public/generic routes from complete original C definitions."
+    }
+  ],
+  "finite_data": {
+    "builder": {
+      "bytes": 5676,
+      "sha256": "b8b6a2d26781f0a3c9f1b2967f5a56b3d6a7910d6d03cce453d9ab139a16f1cb",
+      "git_blob": "af5955a64db0968c0995367035be2553d07180a3"
+    },
+    "oracle": {
+      "bytes": 8245,
+      "sha256": "301062cf59ed01572efcc23a7bccc64a27f884f5fb5ee1a5ac2eb4d4a60d3612",
+      "git_blob": "514d357fc0bc299a914aaa1663d79c390ec5edda"
+    },
+    "report": {
+      "bytes": 2162,
+      "sha256": "6689cabdfd69322a7a28f00bda37bd7a8c8894e507cb75211e731b31ca3c88c7",
+      "git_blob": "a0ca13593af4fdc3d813615f5562867cefe3dce0"
+    },
+    "records": 1680,
+    "valid_bits_checked": 5236296,
+    "payload_bits_checked": 5340672,
+    "independent_recipes": "Builder assigns bytes/set-bit positions and counts masked bytes with Python bit_count; oracle separately defines each intended bit, verifies every payload bit including padding, and counts only valid bit pairs.",
+    "negative_numerical_controls": 7,
+    "actual_data_execution": true,
+    "source_transport_correction": {
+      "bytes": 31683,
+      "sha256": "eb1655605a9f208fd2ae8d0f50c0ef5f7954038aaad1e91c14b8c3c3f766ccc8",
+      "git_blob": "0302ed34b381a0e23dbec081f45ddc23a1376ff4"
+    }
+  },
+  "finite_native_plan": {
+    "harness": {
+      "bytes": 24144,
+      "sha256": "8b32db863e5503c11d0c498ab1ce3072dfef63eb375a0a42416cd0e7e9b66d95",
+      "git_blob": "1fd3d2ed62bdbdc7ed7f2dc402ae352c544205ad"
+    },
+    "record_placements": 5040,
+    "positive_entries": 20160,
+    "zero_size_entries": 16,
+    "trap_entries": 32,
+    "total_entry_attempts": 20208,
+    "returned_entries": 20176,
+    "metadata_is_expected_only": true,
+    "ordinary_C_reference_result_comparisons": 10080,
+    "zero_C_reference_result_comparisons": 4
+  },
+  "limitations": [
+    "The finite records include63/64/65, all tail widths1..63, and full weights65536/65537; they do not execute all u32 lengths.",
+    "A source proof and ordinary data oracle are not original-compiler or native qualification.",
+    "Stable borrowed views are required. No concurrent mutation, Linux raw-pointer ABI, allocator, kernel or guest integration is claimed."
+  ],
+  "actual_compiler": null,
+  "actual_object": null,
+  "actual_native": null,
+  "source_independent_review": null
+}

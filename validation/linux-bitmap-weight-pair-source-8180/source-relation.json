@@ -1,0 +1,174 @@
+{
+  "schema": "heptakernel.linux-bitmap-weight-pair-source-relation.v1",
+  "baseline": {
+    "path": "validation/linux-bitmap-weight-pair-source-8180/inputs/weight-provider.hepta",
+    "bytes": 4426,
+    "sha256": "a5a5b9505d5a82b899ad3216a5324cca04a5dc3000be6e8fcd0ea99bfb23cbb2",
+    "git_blob": "e1d091e162c5632fcd1a60e2b2f229aaa608c0ee"
+  },
+  "candidate": {
+    "path": "src/linux_bitmap_weight_pair.hepta.in",
+    "bytes": 8774,
+    "sha256": "d734d2e5b7577c337d65ff76011de47b8003e468e92b26c6f383b98f36afe9ea",
+    "git_blob": "07a84b3d14dd1a7de6a3e6171c73d6d074db9c41"
+  },
+  "patches": [
+    {
+      "before": "exports(__bitmap_weight)\n",
+      "after": "exports(__bitmap_weight_and,__bitmap_weight_andnot,bitmap_weight_and,bitmap_weight_andnot)\n"
+    },
+    {
+      "before": "fn __bitmap_weight(bitmap:readbuf,nbits:u32) -> (u32) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,nbits:u32)\n  initial_bits:u64 = int.cast(nbits) {\"mode\":\"wrap\"}\n  word_shift:u64 = const() {\"value\":6}\n  full_words:u64 = int.shr.checked(initial_bits,word_shift)\n  low_mask:u64 = const() {\"value\":63}\n  tail_bits:u64 = bit.and(initial_bits,low_mask)\n  initial_index:u64 = const() {\"value\":0}\n  initial_weight:u32 = const() {\"value\":0}\n  jump scan(bitmap,full_words,tail_bits,initial_index,initial_weight)\nblock scan(scan_bitmap:readbuf,scan_limit:u64,scan_tail:u64,scan_index:u64,scan_weight:u32)\n  has_full:bool = compare.lt(scan_index,scan_limit)\n  branch has_full full(scan_bitmap,scan_limit,scan_tail,scan_index,scan_weight) tail(scan_bitmap,scan_tail,scan_index,scan_weight)\nblock full(full_bitmap:readbuf,full_limit:u64,full_tail:u64,full_index:u64,full_weight:u32)\n  byte_shift:u64 = const() {\"value\":3}\n  full_offset:u64 = int.shl.checked(full_index,byte_shift)\n  full_at:usize = int.cast(full_offset) {\"mode\":\"wrap\"}\n  full_value:u64 = call(full_bitmap,full_at) {\"function\":\"linux_bitmap_read_word\"}\n  full_count:u32 = call(full_value) {\"function\":\"linux_bitmap_word_weight\"}\n  full_sum:u32 = int.add.wrap(full_weight,full_count)\n  index_one:u64 = const() {\"value\":1}\n  full_next:u64 = int.add.wrap(full_index,index_one)\n  jump scan(full_bitmap,full_limit,full_tail,full_next,full_sum)\nblock tail(tail_bitmap:readbuf,tail_width:u64,tail_index:u64,tail_weight:u32)\n  tail_zero:u64 = const() {\"value\":0}\n  has_tail:bool = compare.ne(tail_width,tail_zero)\n  branch has_tail masked(tail_bitmap,tail_width,tail_index,tail_weight) done(tail_weight)\nblock masked(masked_bitmap:readbuf,masked_width:u64,masked_index:u64,masked_weight:u32)\n  tail_byte_shift:u64 = const() {\"value\":3}\n  tail_offset:u64 = int.shl.checked(masked_index,tail_byte_shift)\n  tail_at:usize = int.cast(tail_offset) {\"mode\":\"wrap\"}\n  tail_value:u64 = call(masked_bitmap,tail_at) {\"function\":\"linux_bitmap_read_word\"}\n  mask_one:u64 = const() {\"value\":1}\n  mask_limit:u64 = int.shl.checked(mask_one,masked_width)\n  valid_mask:u64 = int.sub.wrap(mask_limit,mask_one)\n  tail_selected:u64 = bit.and(tail_value,valid_mask)\n  tail_count:u32 = call(tail_selected) {\"function\":\"linux_bitmap_word_weight\"}\n  tail_sum:u32 = int.add.wrap(masked_weight,tail_count)\n  jump done(tail_sum)\nblock done(done_weight:u32)\n  ret(done_weight)\nend\n",
+      "after": "fn __bitmap_weight_and(left:readbuf,right:readbuf,nbits:u32) -> (u32) effects(read,trap) entry(start)\nblock start(left:readbuf,right:readbuf,nbits:u32)\n  initial_bits:u64 = int.cast(nbits) {\"mode\":\"wrap\"}\n  word_shift:u64 = const() {\"value\":6}\n  full_words:u64 = int.shr.checked(initial_bits,word_shift)\n  low_mask:u64 = const() {\"value\":63}\n  tail_bits:u64 = bit.and(initial_bits,low_mask)\n  initial_index:u64 = const() {\"value\":0}\n  initial_weight:u32 = const() {\"value\":0}\n  jump scan(left,right,full_words,tail_bits,initial_index,initial_weight)\nblock scan(scan_left:readbuf,scan_right:readbuf,scan_limit:u64,scan_tail:u64,scan_index:u64,scan_weight:u32)\n  has_full:bool = compare.lt(scan_index,scan_limit)\n  branch has_full full(scan_left,scan_right,scan_limit,scan_tail,scan_index,scan_weight) tail(scan_left,scan_right,scan_tail,scan_index,scan_weight)\nblock full(full_left:readbuf,full_right:readbuf,full_limit:u64,full_tail:u64,full_index:u64,full_weight:u32)\n  byte_shift:u64 = const() {\"value\":3}\n  full_offset:u64 = int.shl.checked(full_index,byte_shift)\n  full_at:usize = int.cast(full_offset) {\"mode\":\"wrap\"}\n  full_left_value:u64 = call(full_left,full_at) {\"function\":\"linux_bitmap_pair_read_word\"}\n  full_right_value:u64 = call(full_right,full_at) {\"function\":\"linux_bitmap_pair_read_word\"}\n  full_selected:u64 = bit.and(full_left_value,full_right_value)\n  full_count:u32 = call(full_selected) {\"function\":\"linux_bitmap_pair_word_weight\"}\n  full_sum:u32 = int.add.wrap(full_weight,full_count)\n  index_one:u64 = const() {\"value\":1}\n  full_next:u64 = int.add.wrap(full_index,index_one)\n  jump scan(full_left,full_right,full_limit,full_tail,full_next,full_sum)\nblock tail(tail_left:readbuf,tail_right:readbuf,tail_width:u64,tail_index:u64,tail_weight:u32)\n  tail_zero:u64 = const() {\"value\":0}\n  has_tail:bool = compare.ne(tail_width,tail_zero)\n  branch has_tail masked(tail_left,tail_right,tail_width,tail_index,tail_weight) done(tail_weight)\nblock masked(masked_left:readbuf,masked_right:readbuf,masked_width:u64,masked_index:u64,masked_weight:u32)\n  tail_byte_shift:u64 = const() {\"value\":3}\n  tail_offset:u64 = int.shl.checked(masked_index,tail_byte_shift)\n  tail_at:usize = int.cast(tail_offset) {\"mode\":\"wrap\"}\n  masked_left_value:u64 = call(masked_left,tail_at) {\"function\":\"linux_bitmap_pair_read_word\"}\n  masked_right_value:u64 = call(masked_right,tail_at) {\"function\":\"linux_bitmap_pair_read_word\"}\n  masked_selected:u64 = bit.and(masked_left_value,masked_right_value)\n  mask_one:u64 = const() {\"value\":1}\n  mask_limit:u64 = int.shl.checked(mask_one,masked_width)\n  valid_mask:u64 = int.sub.wrap(mask_limit,mask_one)\n  tail_selected:u64 = bit.and(masked_selected,valid_mask)\n  tail_count:u32 = call(tail_selected) {\"function\":\"linux_bitmap_pair_word_weight\"}\n  tail_sum:u32 = int.add.wrap(masked_weight,tail_count)\n  jump done(tail_sum)\nblock done(done_weight:u32)\n  ret(done_weight)\nend\nfn __bitmap_weight_andnot(left:readbuf,right:readbuf,nbits:u32) -> (u32) effects(read,trap) entry(start)\nblock start(left:readbuf,right:readbuf,nbits:u32)\n  initial_bits:u64 = int.cast(nbits) {\"mode\":\"wrap\"}\n  word_shift:u64 = const() {\"value\":6}\n  full_words:u64 = int.shr.checked(initial_bits,word_shift)\n  low_mask:u64 = const() {\"value\":63}\n  tail_bits:u64 = bit.and(initial_bits,low_mask)\n  initial_index:u64 = const() {\"value\":0}\n  initial_weight:u32 = const() {\"value\":0}\n  jump scan(left,right,full_words,tail_bits,initial_index,initial_weight)\nblock scan(scan_left:readbuf,scan_right:readbuf,scan_limit:u64,scan_tail:u64,scan_index:u64,scan_weight:u32)\n  has_full:bool = compare.lt(scan_index,scan_limit)\n  branch has_full full(scan_left,scan_right,scan_limit,scan_tail,scan_index,scan_weight) tail(scan_left,scan_right,scan_tail,scan_index,scan_weight)\nblock full(full_left:readbuf,full_right:readbuf,full_limit:u64,full_tail:u64,full_index:u64,full_weight:u32)\n  byte_shift:u64 = const() {\"value\":3}\n  full_offset:u64 = int.shl.checked(full_index,byte_shift)\n  full_at:usize = int.cast(full_offset) {\"mode\":\"wrap\"}\n  full_left_value:u64 = call(full_left,full_at) {\"function\":\"linux_bitmap_pair_read_word\"}\n  full_right_value:u64 = call(full_right,full_at) {\"function\":\"linux_bitmap_pair_read_word\"}\n  full_all_ones:u64 = const() {\"value\":18446744073709551615}\n  full_inverted:u64 = bit.xor(full_right_value,full_all_ones)\n  full_selected:u64 = bit.and(full_left_value,full_inverted)\n  full_count:u32 = call(full_selected) {\"function\":\"linux_bitmap_pair_word_weight\"}\n  full_sum:u32 = int.add.wrap(full_weight,full_count)\n  index_one:u64 = const() {\"value\":1}\n  full_next:u64 = int.add.wrap(full_index,index_one)\n  jump scan(full_left,full_right,full_limit,full_tail,full_next,full_sum)\nblock tail(tail_left:readbuf,tail_right:readbuf,tail_width:u64,tail_index:u64,tail_weight:u32)\n  tail_zero:u64 = const() {\"value\":0}\n  has_tail:bool = compare.ne(tail_width,tail_zero)\n  branch has_tail masked(tail_left,tail_right,tail_width,tail_index,tail_weight) done(tail_weight)\nblock masked(masked_left:readbuf,masked_right:readbuf,masked_width:u64,masked_index:u64,masked_weight:u32)\n  tail_byte_shift:u64 = const() {\"value\":3}\n  tail_offset:u64 = int.shl.checked(masked_index,tail_byte_shift)\n  tail_at:usize = int.cast(tail_offset) {\"mode\":\"wrap\"}\n  masked_left_value:u64 = call(masked_left,tail_at) {\"function\":\"linux_bitmap_pair_read_word\"}\n  masked_right_value:u64 = call(masked_right,tail_at) {\"function\":\"linux_bitmap_pair_read_word\"}\n  masked_all_ones:u64 = const() {\"value\":18446744073709551615}\n  masked_inverted:u64 = bit.xor(masked_right_value,masked_all_ones)\n  masked_selected:u64 = bit.and(masked_left_value,masked_inverted)\n  mask_one:u64 = const() {\"value\":1}\n  mask_limit:u64 = int.shl.checked(mask_one,masked_width)\n  valid_mask:u64 = int.sub.wrap(mask_limit,mask_one)\n  tail_selected:u64 = bit.and(masked_selected,valid_mask)\n  tail_count:u32 = call(tail_selected) {\"function\":\"linux_bitmap_pair_word_weight\"}\n  tail_sum:u32 = int.add.wrap(masked_weight,tail_count)\n  jump done(tail_sum)\nblock done(done_weight:u32)\n  ret(done_weight)\nend\nfn bitmap_weight_and(left:readbuf,right:readbuf,nbits:u32) -> (u64) effects(read,trap) entry(start)\nblock start(left:readbuf,right:readbuf,nbits:u32)\n  result:u32 = call(left,right,nbits) {\"function\":\"__bitmap_weight_and\"}\n  public_result:u64 = int.cast(result) {\"mode\":\"wrap\"}\n  ret(public_result)\nend\nfn bitmap_weight_andnot(left:readbuf,right:readbuf,nbits:u32) -> (u64) effects(read,trap) entry(start)\nblock start(left:readbuf,right:readbuf,nbits:u32)\n  result:u32 = call(left,right,nbits) {\"function\":\"__bitmap_weight_andnot\"}\n  public_result:u64 = int.cast(result) {\"mode\":\"wrap\"}\n  ret(public_result)\nend\n"
+    },
+    {
+      "before": "fn linux_bitmap_word_weight(word:u64) -> (u32) effects(trap) entry(start)\nblock start(word:u64)\n  first_count:u32 = const() {\"value\":0}\n  jump scan(word,first_count)\nblock scan(scan_word:u64,scan_count:u32)\n  zero_word:u64 = const() {\"value\":0}\n  has_bit:bool = compare.ne(scan_word,zero_word)\n  branch has_bit clear(scan_word,scan_count) done(scan_count)\nblock clear(clear_word:u64,clear_count:u32)\n  one_word:u64 = const() {\"value\":1}\n  prior_word:u64 = int.sub.wrap(clear_word,one_word)\n  next_word:u64 = bit.and(clear_word,prior_word)\n  one_count:u32 = const() {\"value\":1}\n  next_count:u32 = int.add.wrap(clear_count,one_count)\n  jump scan(next_word,next_count)\nblock done(done_count:u32)\n  ret(done_count)\nend\n",
+      "after": "fn linux_bitmap_pair_word_weight(word:u64) -> (u32) effects(trap) entry(start)\nblock start(word:u64)\n  first_count:u32 = const() {\"value\":0}\n  jump scan(word,first_count)\nblock scan(scan_word:u64,scan_count:u32)\n  zero_word:u64 = const() {\"value\":0}\n  has_bit:bool = compare.ne(scan_word,zero_word)\n  branch has_bit clear(scan_word,scan_count) done(scan_count)\nblock clear(clear_word:u64,clear_count:u32)\n  one_word:u64 = const() {\"value\":1}\n  prior_word:u64 = int.sub.wrap(clear_word,one_word)\n  next_word:u64 = bit.and(clear_word,prior_word)\n  one_count:u32 = const() {\"value\":1}\n  next_count:u32 = int.add.wrap(clear_count,one_count)\n  jump scan(next_word,next_count)\nblock done(done_count:u32)\n  ret(done_count)\nend\n"
+    },
+    {
+      "before": "fn linux_bitmap_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+      "after": "fn linux_bitmap_pair_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n"
+    }
+  ],
+  "complete_forward_verified": true,
+  "complete_inverse_verified": true,
+  "private_derivations": [
+    {
+      "old_name": "linux_bitmap_word_weight",
+      "new_name": "linux_bitmap_pair_word_weight",
+      "before": "fn linux_bitmap_word_weight(word:u64) -> (u32) effects(trap) entry(start)\nblock start(word:u64)\n  first_count:u32 = const() {\"value\":0}\n  jump scan(word,first_count)\nblock scan(scan_word:u64,scan_count:u32)\n  zero_word:u64 = const() {\"value\":0}\n  has_bit:bool = compare.ne(scan_word,zero_word)\n  branch has_bit clear(scan_word,scan_count) done(scan_count)\nblock clear(clear_word:u64,clear_count:u32)\n  one_word:u64 = const() {\"value\":1}\n  prior_word:u64 = int.sub.wrap(clear_word,one_word)\n  next_word:u64 = bit.and(clear_word,prior_word)\n  one_count:u32 = const() {\"value\":1}\n  next_count:u32 = int.add.wrap(clear_count,one_count)\n  jump scan(next_word,next_count)\nblock done(done_count:u32)\n  ret(done_count)\nend\n",
+      "after": "fn linux_bitmap_pair_word_weight(word:u64) -> (u32) effects(trap) entry(start)\nblock start(word:u64)\n  first_count:u32 = const() {\"value\":0}\n  jump scan(word,first_count)\nblock scan(scan_word:u64,scan_count:u32)\n  zero_word:u64 = const() {\"value\":0}\n  has_bit:bool = compare.ne(scan_word,zero_word)\n  branch has_bit clear(scan_word,scan_count) done(scan_count)\nblock clear(clear_word:u64,clear_count:u32)\n  one_word:u64 = const() {\"value\":1}\n  prior_word:u64 = int.sub.wrap(clear_word,one_word)\n  next_word:u64 = bit.and(clear_word,prior_word)\n  one_count:u32 = const() {\"value\":1}\n  next_count:u32 = int.add.wrap(clear_count,one_count)\n  jump scan(next_word,next_count)\nblock done(done_count:u32)\n  ret(done_count)\nend\n",
+      "body_bytes_identical_except_declaration": true
+    },
+    {
+      "old_name": "linux_bitmap_read_word",
+      "new_name": "linux_bitmap_pair_read_word",
+      "before": "fn linux_bitmap_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+      "after": "fn linux_bitmap_pair_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+      "body_bytes_identical_except_declaration": true
+    }
+  ],
+  "new_implementation": "The replaced public region is an explicitly new pair-of-inputs AND/ANDNOT implementation and u64 wrappers. The inverse records complete provenance; it does not claim that the old single-input function and new pair operators are the same API.",
+  "fixed_Linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "whole_sources": [
+      {
+        "path": "tests/linux_bitmap_weight_pair_native/reference/linux/lib/bitmap.c",
+        "bytes": 27989,
+        "sha256": "6d4ec405b29e5392f5bbbc5d2314f2dd4e9a68c7aede1d0cbd6e1ed60882fa56",
+        "git_blob": "ed685127a1073b175f8a15352b59749b790dd8d4"
+      },
+      {
+        "path": "tests/linux_bitmap_weight_pair_native/reference/linux/include/linux/bitmap.h",
+        "bytes": 31839,
+        "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+        "git_blob": "7df1573a409c3c4959d119c337672965e27d5102"
+      },
+      {
+        "path": "tests/linux_bitmap_weight_pair_native/reference/linux/include/linux/bitops.h",
+        "bytes": 10494,
+        "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+        "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86"
+      },
+      {
+        "path": "tests/linux_bitmap_weight_pair_native/reference/linux/include/asm-generic/bitsperlong.h",
+        "bytes": 1466,
+        "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+        "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0"
+      }
+    ],
+    "complete_selected_fragments": [
+      {
+        "source": "include/linux/bitmap.h",
+        "text": "#define BITMAP_LAST_WORD_MASK(nbits) (~0UL >> (-(nbits) & (BITS_PER_LONG - 1)))\n",
+        "identity": {
+          "bytes": 80,
+          "sha256": "e626f2369078bbd2075c42414af7e3925e1be418ff4aff85263dbf9348af061b",
+          "git_blob": "331c8bff7f150d0dec07fba7c76829e2357d4c57"
+        }
+      },
+      {
+        "source": "include/asm-generic/bitsperlong.h",
+        "text": "#define small_const_nbits(nbits) \\\n\t(__builtin_constant_p(nbits) && (nbits) <= BITS_PER_LONG && (nbits) > 0)\n",
+        "identity": {
+          "bytes": 109,
+          "sha256": "7a46d7baeb5b5baa6d6f24dc3ef2785c4514a609e71a95e1884b3c5a002b23ed",
+          "git_blob": "dfff1006c5ef8398a63eb43474c7dd742b6219ea"
+        }
+      },
+      {
+        "source": "include/linux/bitops.h",
+        "text": "static __always_inline unsigned long hweight_long(unsigned long w)\n{\n\treturn sizeof(w) == 4 ? hweight32(w) : hweight64((__u64)w);\n}\n",
+        "identity": {
+          "bytes": 132,
+          "sha256": "cfc9d07b50d9370ec8466d6a097f562575cf41dececdf0179cf05fcdc0cf4094",
+          "git_blob": "30c0ec4c40d94b63d52c24211b01996bf4b85f75"
+        }
+      },
+      {
+        "source": "lib/bitmap.c",
+        "text": "#define BITMAP_WEIGHT(FETCH, bits)\t\\\n({\t\t\t\t\t\t\t\t\t\t\\\n\tunsigned int __bits = (bits), idx, w = 0;\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tfor (idx = 0; idx < __bits / BITS_PER_LONG; idx++)\t\t\t\\\n\t\tw += hweight_long(FETCH);\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tif (__bits % BITS_PER_LONG)\t\t\t\t\t\t\\\n\t\tw += hweight_long((FETCH) & BITMAP_LAST_WORD_MASK(__bits));\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tw;\t\t\t\t\t\t\t\t\t\\\n})\n",
+        "identity": {
+          "bytes": 342,
+          "sha256": "824c79bc743e69c6e07a72f5ad75eac1c4a20dcefbf1fff26289fa11edde2432",
+          "git_blob": "39f48c6fd7fabb0d4ffb388fdbd098e7b2ed38ac"
+        }
+      },
+      {
+        "source": "lib/bitmap.c",
+        "text": "unsigned int __bitmap_weight_and(const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\treturn BITMAP_WEIGHT(bitmap1[idx] & bitmap2[idx], bits);\n}\n",
+        "identity": {
+          "bytes": 178,
+          "sha256": "7516ae293284eedfa5e87f0bc662db8cc727f0dcd4a1be85d53885b0164e66b9",
+          "git_blob": "cde7fcc708f1d002b32e77fa8e5ea83b673da13f"
+        }
+      },
+      {
+        "source": "lib/bitmap.c",
+        "text": "unsigned int __bitmap_weight_andnot(const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\treturn BITMAP_WEIGHT(bitmap1[idx] & ~bitmap2[idx], bits);\n}\n",
+        "identity": {
+          "bytes": 182,
+          "sha256": "72023cfc238ef3cabd0c2fb9f91a5c11101fcd8894242b4681027bb0b76b5e9c",
+          "git_blob": "2d7378ee0a01e53ba88afc40d2ca238efd2d52a5"
+        }
+      },
+      {
+        "source": "include/linux/bitmap.h",
+        "text": "static __always_inline\nunsigned long bitmap_weight_and(const unsigned long *src1,\n\t\t\t\tconst unsigned long *src2, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\treturn hweight_long(*src1 & *src2 & BITMAP_LAST_WORD_MASK(nbits));\n\treturn __bitmap_weight_and(src1, src2, nbits);\n}\n",
+        "identity": {
+          "bytes": 285,
+          "sha256": "4eaa814d76518d0577e423a54adfa3765212a21761a15605cd9d2bbf9fb518e1",
+          "git_blob": "b024a583807f45ebaeeed82df5fd237ca4407748"
+        }
+      },
+      {
+        "source": "include/linux/bitmap.h",
+        "text": "static __always_inline\nunsigned long bitmap_weight_andnot(const unsigned long *src1,\n\t\t\t\t   const unsigned long *src2, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\treturn hweight_long(*src1 & ~(*src2) & BITMAP_LAST_WORD_MASK(nbits));\n\treturn __bitmap_weight_andnot(src1, src2, nbits);\n}\n",
+        "identity": {
+          "bytes": 297,
+          "sha256": "f4a49c390215055175e1e8014728481ec16ea6cf0abecaf6ab067356c7a3d878",
+          "git_blob": "580713ce641f788548aaeef3cafbe773311bd090"
+        }
+      }
+    ],
+    "selected_header": {
+      "path": "tests/linux_bitmap_weight_pair_native/reference/selected-weight-pair.h",
+      "bytes": 1718,
+      "sha256": "caa07c6b7fade48d47ab4eb73cf9690896b2215f7dd5cf7122eb5ebd65bb0d66",
+      "git_blob": "e3821f4e9a74b19f3f024ef0f6c524d68dd43b24"
+    },
+    "selection_rule": "Eight complete original definitions concatenated after one explanatory comment. The native harness changes reference symbol spelling with preprocessor macros outside those definitions; arithmetic, word size and original hweight implementations remain fixed."
+  },
+  "source_counts": {
+    "functions": 6,
+    "blocks": 22,
+    "typed_instructions": 94,
+    "calls": 14,
+    "buffer_load_instructions": 1,
+    "buffer_stores": 0,
+    "imports": 0
+  },
+  "compiler_execution": false,
+  "native_execution": false
+}
