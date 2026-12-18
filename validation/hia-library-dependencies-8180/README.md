@@ -1,14 +1,17 @@
-# Ordinary HIA library dependency build: source checkpoint
+# Ordinary HIA library dependency build: source and actual records
 
 This change adds the already qualified Ethernet CRC component to the ordinary
-library manifest with explicit CRC32 and bitrev providers. It prepares a
-three-component object build; it does not add a native or guest campaign.
+library manifest with explicit CRC32 and bitrev providers. The selected
+three-component object build has now passed its complete fixture and six
+compiler invocations. The [actual record](actual/README.md) preserves the
+original terminal results, full reports, objects, streams and archive.
 
-Selecting `ether-crc` resolves to `crc32,bitrev,ether-crc`, in that order.
-The future build compiles each resolved source twice: at most six compiler
-calls, producing the fixed 13,712 object bytes, 7,780 text bytes and 3,296
-metadata bytes. The general product supports ten resolved components and
-twenty compiler calls, while this request selects only the three-node closure.
+Selecting `ether-crc` resolved to `crc32,bitrev,ether-crc`, in that order.
+Each resolved source was compiled twice, producing the fixed 13,712 object
+bytes, 7,780 text bytes and 3,296 metadata bytes. The general product still
+supports ten resolved components and twenty compiler calls. This observed
+request selected only the three-node closure and executed no linker, GCC,
+native or guest; no ten-component all-build was run.
 
 ## Source and compatibility
 
@@ -30,7 +33,7 @@ three PLT32 CALL records at offsets 100, 126 and 262, symbol indices 4, 5 and 4,
 and addend -4. E8 opcodes, four zero displacement bytes, in-bounds disjoint
 patch intervals and per-import totals 2/1 are checked independently.
 
-## Evidence available now
+## Frozen source evidence
 
 - [Complete source relations](source-relation.json): fourteen builder contexts,
   six build-document contexts and exact inverse reconstruction of all nine
@@ -43,19 +46,25 @@ patch intervals and per-import totals 2/1 are checked independently.
   [byte helper](data_bytes.js) and [three original objects](fixture-objects.json).
 - [Source inputs](source-inputs.json): seventeen required source/fixture files,
   including all ten HIA sources required by manifest path validation.
-- [Future exact requests](exact-execution-request.json): a fifty-three-case
+- [Frozen exact requests](exact-execution-request.json): a fifty-three-case
   in-memory fixture followed by the selected three-component ordinary build.
 
-The saved-object review is a data check. The candidate Python builder,
-fifty-three-case fixture and local AST parser have not been executed.
-The executor is offline; a fresh local task, current tool identities,
-physical inventory and free-space admission have not been observed.
-The source request does not claim those checks passed.
+The saved-object review remains a source-stage data check. At that frozen
+checkpoint, the candidate builder, fixture and local AST parser had not been
+executed, and the executor was offline. The subsequent
+[restored preflight](actual/restored-preflight-report.json) recorded fresh source
+copies, current tools, static AST checks and physical capacity; it did not
+claim the lost earlier temporary scene was restored intact.
 
-The first future fixture requires twelve expected acceptances and forty-one
-expected rejections, with zero attempted subprocesses. Its first failure report
-is retained. A genuine complete fixture PASS is required before the separately
-admitted six-call build. Started or unknown invocations are never replayed.
+The separately admitted fixture then passed all 53 cases: twelve expected
+acceptances and forty-one expected rejections, with zero attempted
+subprocesses. The selected ordinary build completed exactly six HIA compiler
+calls after that PASS. Both complete stdout copies for each component equal
+its original qualified object; all six stderr streams are empty. The
+[actual archive and custody record](actual/README.md) retains all 45 task
+files and eleven directories, all original 23 inputs unchanged, and five
+complete primary-tool identity checks. Started or unknown invocations and
+earlier campaigns were not replayed.
 
 Earlier five- and eight-component build records, the separately selected
 hweight result, and unexecuted nine-revision checks retain their original

@@ -157,12 +157,19 @@ selected only `sw-hweight` and completed two compiler calls for one fixed
 are separate observations. No nine-component all-build or new hweight native
 campaign was run.
 
-The dependency-aware ten-component inventory and its pure-data fixture are
-prepared separately; their new actual invocation has not yet been recorded.
-The intended first dependency build selects only `ether-crc`: three resolved
-components and six compiler calls, with no linker, GCC, native or guest.
-Ethernet CRC's existing 396,574-call native result keeps its own scope and
-does not stand in for a future build-entry result.
+The dependency-aware ten-component inventory now has an
+[actual selected dependency build](../validation/hia-library-dependencies-8180/actual/README.md).
+Its complete in-memory fixture passed all 53 cases: 12 acceptances and 41
+rejections, with zero attempted subprocesses. Selecting only `ether-crc`
+resolved to `crc32,bitrev,ether-crc`; all six compiler invocations exited 0
+with empty stderr. The three complete objects match their previous qualified
+bytes and total 13,712 object bytes, 7,780 text bytes and 3,296 metadata bytes,
+with eight exports, two imports and three PLT32 records. The original 23
+inputs, all retained stdin and output streams, five tool identities and the
+complete 45-file archive are preserved in that record. This selected build
+ran no linker, GCC, native or guest, and the ten-component all-build remains
+unexecuted. Ethernet CRC's existing 396,574-call native result retains its
+separate scope.
 
 The first complete ordinary entry run is retained in
 [the actual build record](../validation/hia-library-build-8180/actual/README.md).
