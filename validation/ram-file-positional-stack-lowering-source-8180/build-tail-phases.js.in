@@ -1,0 +1,29 @@
+/* Pure text transformation of the fixed original HIA source. No HIA execution or native code emission. */
+function buildRamPositionalPhases(raw){
+ const need=(c,m)=>{if(!c)throw Error(m);};
+ const profile="hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\n";
+ need(raw.startsWith("hia-asm.v1 hepta.hia.program.v8 selfhost_elf\n"),"original header");
+ const body=raw.slice(raw.indexOf("\n")+1),fm=[...body.matchAll(/^fn (\w+)\(([^)]*)\)[^\n]*entry\((\w+)\)\n[\s\S]*?^end\n?/gm)];
+ need(fm.length===5&&fm.map(m=>m[0]).join("")===body,"complete original five functions");
+ const main=fm[0][0],bs=[...main.matchAll(/^block (\w+)\(([^)]*)\)\n/gm)];
+ const blocks=new Map(bs.map((b,i)=>[b[1],{name:b[1],params:b[2],text:main.slice(b.index,i+1<bs.length?bs[i+1].index:main.lastIndexOf("\nend")+1)}]));
+ const cuts=new Map([["pwrite_shape","ram_phase_pwrite"],["pread_shape","ram_phase_pread"],["append_shape","ram_phase_append"],["truncate_wire","ram_phase_truncate"],["seek_wire","ram_phase_seek"],["wire","ram_phase_sequential"]]);
+ function closure(entry,stops=new Set()){
+  const seen=new Set(),queue=[entry];while(queue.length){const n=queue.pop();if(seen.has(n))continue;const b=blocks.get(n);need(b,"block exists "+n);seen.add(n);if(stops.has(n))continue;
+   for(const m of b.text.matchAll(/^  jump (\w+)\(/gm))queue.push(m[1]);
+   for(const m of b.text.matchAll(/^  branch \w+ (\w+)\([^)]*\) (\w+)\(/gm))queue.push(m[1],m[2]);
+  }return bs.map(b=>b[1]).filter(n=>seen.has(n));
+ }
+ const top=closure("start",new Set(cuts.keys()));
+ const shim='fn ram_file_positional(request:readbuf,user:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(request:readbuf,user:mutbuf,state:mutbuf)\n  result:u32 = call(request,user,state) {"function":"ram_file"}\n  ret(result)\nend\n';
+ const original=profile+"exports(ram_file_positional)\n"+shim+body;
+ let candidate=profile+"exports(ram_file_positional)\n"+main.slice(0,main.indexOf("\n")+1).replace("fn ram_file(","fn ram_file_positional(");
+ for(const n of top){const b=blocks.get(n);if(cuts.has(n)){const result="phase_result_"+cuts.get(n).replace("ram_phase_","");candidate+="block "+n+"("+b.params+")\n  "+result+":u32 = call("+b.params.split(",").map(p=>p.split(":")[0]).join(",")+') {"function":"'+cuts.get(n)+'"}\n  ret('+result+")\n";}else candidate+=b.text;}
+ candidate+="end\n";
+ const phases=[];
+ for(const [entry,name]of cuts){const b=blocks.get(entry),reach=[entry,...closure(entry).filter(n=>n!==entry)],params=b.params.split(",");need(params.length<=16,"parameter cap");candidate+="fn "+name+"("+b.params+") -> (u32) effects(read,write,trap) entry("+entry+")\n"+reach.map(n=>blocks.get(n).text).join("")+"end\n";phases.push({entry,name,parameters:params.length,blocks:reach});}
+ candidate+=fm.slice(1).map(m=>m[0]).join("");
+ const accounted=new Set([...top,...phases.flatMap(p=>p.blocks)]);need(accounted.size===blocks.size,"every original main block retained");
+ return {original,candidate,phases,top_blocks:top,original_block_count:blocks.size,original_shim:shim};
+}
+module.exports = buildRamPositionalPhases;

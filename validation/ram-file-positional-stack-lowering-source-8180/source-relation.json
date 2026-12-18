@@ -1,0 +1,1144 @@
+{
+  "schema": "heptakernel.ram-positional-tail-phase-relation.v1",
+  "status": "SOURCE_TRANSFORMATION_ONLY",
+  "baseline_raw": {
+    "path": "src/vfs_ram_file_pwrite.hepta",
+    "bytes": 30409,
+    "sha256": "679df623a78a213913a4d248fe994cc83daa2961ff2db42862224343dfda2f7b",
+    "git_blob": "46661795e341c56ef8890e9031bd2b5e298a1d3b"
+  },
+  "baseline_compiled_input": {
+    "bytes": 30697,
+    "sha256": "0bbb03a0592e65000eead07cb78ade6856a7bf2a3e3ee8040ded69ed6c29907e",
+    "git_blob": "d6dd867c3dfb8279cffca834400224fef62871ad"
+  },
+  "candidate": {
+    "bytes": 44266,
+    "sha256": "3ddbb1a8cafcd8360578bb429b134ad1dc85ed0d1c620c210083c0b05a070701",
+    "git_blob": "466d14d3de61a8eca002c9600aed6800d4d64702"
+  },
+  "provider_transform": {
+    "original_builder_git_blob": "b271bc5843a2db12a4d839f7f1352ed73429bfe3",
+    "symbol": "ram_file",
+    "suffix": "_positional",
+    "profile": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf",
+    "preserved_four_helpers": [
+      {
+        "name": "response",
+        "bytes": 612,
+        "sha256": "ea4f4f917321ea8e339c2b698222c362ee75a0a2424c1aa45a25b7570134a529",
+        "git_blob": "e5f99c4d65b26f03c256e05e89b062fa224157f9"
+      },
+      {
+        "name": "read_u64",
+        "bytes": 1651,
+        "sha256": "912beb67370c21a164d6a0b0267059e02749637eb5829dd5388242daa04f1f22",
+        "git_blob": "06c9f183ce48601feb137209b62a22b99744e0a0"
+      },
+      {
+        "name": "read_state",
+        "bytes": 1649,
+        "sha256": "b7831394dc32061337e376c62f6ae9f8642a61310bdd470882353d0a1b850b9d",
+        "git_blob": "e2a81c1e81acea2582b99bc190c80e56432776f4"
+      },
+      {
+        "name": "write_u64",
+        "bytes": 1560,
+        "sha256": "570ee58dde65fb5cd5e1efb3d994829e04c5ae7213818d12f366aa0195031c6b",
+        "git_blob": "5c063be388b4143629cb2dd453756b1230c8519e"
+      }
+    ]
+  },
+  "complete_patches": [
+    {
+      "name": "Replace transparent wrapper and monolithic body with public admission and six original CFG tail closures",
+      "before": "fn ram_file_positional(request:readbuf,user:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(request:readbuf,user:mutbuf,state:mutbuf)\n  result:u32 = call(request,user,state) {\"function\":\"ram_file\"}\n  ret(result)\nend\nfn ram_file(b0_q:readbuf,b0_r:mutbuf,b0_s:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(b0_q:readbuf,b0_r:mutbuf,b0_s:mutbuf)\n  b0_len:usize = buffer.len(b0_r)\n  b0_min:usize = const() {\"value\":32}\n  b0_ok:bool = compare.ge(b0_len,b0_min)\n  branch b0_ok shape(b0_q,b0_r,b0_s) short()\nblock short()\n  b1_code:u32 = const() {\"value\":1}\n  ret(b1_code)\nblock shape(b2_q:readbuf,b2_r:mutbuf,b2_s:mutbuf)\n  b2_ql:usize = buffer.len(b2_q)\n  b2_sl:usize = buffer.len(b2_s)\n  b2_h:usize = const() {\"value\":24}\n  b2_mx:usize = const() {\"value\":4120}\n  b2_a:bool = compare.ge(b2_ql,b2_h)\n  b2_b:bool = compare.ge(b2_sl,b2_h)\n  b2_c:bool = compare.le(b2_sl,b2_mx)\n  b2_d:bool = bool.and(b2_a,b2_b)\n  b2_ok:bool = bool.and(b2_d,b2_c)\n  branch b2_ok decode(b2_q,b2_r,b2_s,b2_ql,b2_sl) invalid(b2_r)\nblock invalid(b3_r:mutbuf)\n  b3_code:u32 = const() {\"value\":2}\n  jump reject(b3_r,b3_code)\nblock decode(b4_q:readbuf,b4_r:mutbuf,b4_s:mutbuf,b4_ql:usize,b4_sl:usize)\n  b4_z:usize = const() {\"value\":0}\n  b4_e:usize = const() {\"value\":8}\n  b4_f:usize = const() {\"value\":16}\n  b4_h:usize = const() {\"value\":24}\n  b4_op:u64 = call(b4_q,b4_z) {\"function\":\"read_u64\"}\n  b4_ex:u64 = call(b4_q,b4_e) {\"function\":\"read_u64\"}\n  b4_n:u64 = call(b4_q,b4_f) {\"function\":\"read_u64\"}\n  b4_g:u64 = call(b4_s,b4_z) {\"function\":\"read_state\"}\n  b4_sz:u64 = call(b4_s,b4_e) {\"function\":\"read_state\"}\n  b4_pos:u64 = call(b4_s,b4_f) {\"function\":\"read_state\"}\n  b4_cs:usize = int.sub.wrap(b4_sl,b4_h)\n  b4_cap:u64 = int.cast(b4_cs) {\"mode\":\"wrap\"}\n  b4_one:u64 = const() {\"value\":1}\n  b4_maxn:u64 = const() {\"value\":4096}\n  seek_max:u64 = const() {\"value\":8}\n  seek_op:bool = compare.gt(b4_op,b4_one)\n  b4_a:bool = compare.le(b4_op,seek_max)\n  seek_count:bool = compare.le(b4_n,b4_maxn)\n  b4_b:bool = bool.or(seek_op,seek_count)\n  b4_c:bool = compare.le(b4_sz,b4_cap)\n  b4_d:bool = compare.le(b4_pos,b4_cap)\n  b4_ab:bool = bool.and(b4_a,b4_b)\n  b4_cd:bool = bool.and(b4_c,b4_d)\n  b4_ok:bool = bool.and(b4_ab,b4_cd)\n  branch b4_ok split(b4_q,b4_r,b4_s,b4_ql,b4_op,b4_ex,b4_n,b4_g,b4_sz,b4_pos,b4_cap,seek_op) invalid(b4_r)\nblock split(sp_q:readbuf,sp_r:mutbuf,sp_s:mutbuf,sp_ql:usize,sp_op:u64,sp_ex:u64,sp_n:u64,sp_g:u64,sp_sz:u64,sp_pos:u64,sp_cap:u64,sp_seek:bool)\n  pw_eight:u64 = const() {\"value\":8}\n  pw_is:bool = compare.eq(sp_op,pw_eight)\n  branch pw_is pwrite_shape(sp_q,sp_r,sp_s,sp_ql,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap) split_pread(sp_q,sp_r,sp_s,sp_ql,sp_op,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap,sp_seek)\nblock split_pread(sp_q2:readbuf,sp_r2:mutbuf,sp_s2:mutbuf,sp_ql2:usize,sp_op2:u64,sp_ex2:u64,sp_n2:u64,sp_g2:u64,sp_sz2:u64,sp_pos2:u64,sp_cap2:u64,sp_seek2:bool)\n  pr_seven:u64 = const() {\"value\":7}\n  pr_is:bool = compare.eq(sp_op2,pr_seven)\n  branch pr_is pread_shape(sp_q2,sp_r2,sp_s2,sp_ql2,sp_ex2,sp_n2,sp_g2,sp_sz2,sp_pos2) split_append(sp_q2,sp_r2,sp_s2,sp_ql2,sp_op2,sp_ex2,sp_n2,sp_g2,sp_sz2,sp_pos2,sp_cap2,sp_seek2)\nblock pwrite_shape(ps_q:readbuf,ps_r:mutbuf,ps_s:mutbuf,ps_ql:usize,ps_ex:u64,ps_n:u64,ps_g:u64,ps_sz:u64,ps_pos:u64,ps_cap:u64)\n  ps_max:u64 = const() {\"value\":4096}\n  ps_ok:bool = compare.le(ps_n,ps_max)\n  branch ps_ok pwrite_wire(ps_q,ps_r,ps_s,ps_ql,ps_ex,ps_n,ps_g,ps_sz,ps_pos,ps_cap) invalid(ps_r)\nblock pwrite_wire(pw_q:readbuf,pw_r:mutbuf,pw_s:mutbuf,pw_ql:usize,pw_ex:u64,pw_n:u64,pw_g:u64,pw_sz:u64,pw_pos:u64,pw_cap:u64)\n  pw_h:usize = const() {\"value\":32}\n  pw_nu:usize = int.cast(pw_n) {\"mode\":\"wrap\"}\n  pw_need:usize = int.add.wrap(pw_h,pw_nu)\n  pw_ok:bool = compare.eq(pw_ql,pw_need)\n  branch pw_ok pwrite_offset(pw_q,pw_r,pw_s,pw_ex,pw_n,pw_g,pw_sz,pw_pos,pw_cap) invalid(pw_r)\nblock pwrite_offset(px_q:readbuf,px_r:mutbuf,px_s:mutbuf,px_ex:u64,px_n:u64,px_g:u64,px_sz:u64,px_pos:u64,px_cap:u64)\n  px_h:usize = const() {\"value\":24}\n  px_off:u64 = call(px_q,px_h) {\"function\":\"read_u64\"}\n  px_max:u64 = const() {\"value\":9223372036854775807}\n  px_ok:bool = compare.le(px_off,px_max)\n  branch px_ok pwrite_version(px_q,px_r,px_s,px_ex,px_n,px_g,px_sz,px_pos,px_cap,px_off) seek_range(px_r)\nblock pwrite_version(py_q:readbuf,py_r:mutbuf,py_s:mutbuf,py_ex:u64,py_n:u64,py_g:u64,py_sz:u64,py_pos:u64,py_cap:u64,py_off:u64)\n  py_ok:bool = compare.eq(py_ex,py_g)\n  branch py_ok pwrite_empty(py_q,py_r,py_s,py_n,py_g,py_sz,py_pos,py_cap,py_off) stale(py_r)\nblock pwrite_empty(pe_q:readbuf,pe_r:mutbuf,pe_s:mutbuf,pe_n:u64,pe_g:u64,pe_sz:u64,pe_pos:u64,pe_cap:u64,pe_off:u64)\n  pe_zero:u64 = const() {\"value\":0}\n  pe_empty:bool = compare.eq(pe_n,pe_zero)\n  branch pe_empty unchanged(pe_r,pe_g,pe_pos) pwrite_space(pe_q,pe_r,pe_s,pe_n,pe_g,pe_sz,pe_pos,pe_cap,pe_off)\nblock pwrite_space(pt_q:readbuf,pt_r:mutbuf,pt_s:mutbuf,pt_n:u64,pt_g:u64,pt_sz:u64,pt_pos:u64,pt_cap:u64,pt_off:u64)\n  pt_ok:bool = compare.lt(pt_off,pt_cap)\n  branch pt_ok pwrite_amount(pt_q,pt_r,pt_s,pt_n,pt_g,pt_sz,pt_pos,pt_cap,pt_off) no_space(pt_r)\nblock pwrite_amount(pu_q:readbuf,pu_r:mutbuf,pu_s:mutbuf,pu_n:u64,pu_g:u64,pu_sz:u64,pu_pos:u64,pu_cap:u64,pu_off:u64)\n  pu_space:u64 = int.sub.wrap(pu_cap,pu_off)\n  pu_fit:bool = compare.le(pu_n,pu_space)\n  pu_amount:u64 = select(pu_fit,pu_n,pu_space)\n  pu_max:u64 = const() {\"value\":18446744073709551615}\n  pu_ok:bool = compare.lt(pu_g,pu_max)\n  branch pu_ok pwrite_prepare(pu_q,pu_r,pu_s,pu_amount,pu_g,pu_sz,pu_pos,pu_off) exhausted(pu_r)\nblock pwrite_prepare(pp_q:readbuf,pp_r:mutbuf,pp_s:mutbuf,pp_n:u64,pp_g:u64,pp_sz:u64,pp_pos:u64,pp_off:u64)\n  pp_end:u64 = int.add.wrap(pp_off,pp_n)\n  pp_grow:bool = compare.gt(pp_end,pp_sz)\n  pp_newsize:u64 = select(pp_grow,pp_end,pp_sz)\n  pp_one:u64 = const() {\"value\":1}\n  pp_newgen:u64 = int.add.wrap(pp_g,pp_one)\n  jump pwrite_gap(pp_q,pp_r,pp_s,pp_n,pp_newgen,pp_newsize,pp_pos,pp_off,pp_sz)\nblock pwrite_gap(pg_q:readbuf,pg_r:mutbuf,pg_s:mutbuf,pg_n:u64,pg_g:u64,pg_sz:u64,pg_pos:u64,pg_off:u64,pg_i:u64)\n  pg_more:bool = compare.lt(pg_i,pg_off)\n  branch pg_more pwrite_fill(pg_q,pg_r,pg_s,pg_n,pg_g,pg_sz,pg_pos,pg_off,pg_i) pwrite_begin(pg_q,pg_r,pg_s,pg_n,pg_g,pg_sz,pg_pos,pg_off)\nblock pwrite_fill(pf_q:readbuf,pf_r:mutbuf,pf_s:mutbuf,pf_n:u64,pf_g:u64,pf_sz:u64,pf_pos:u64,pf_off:u64,pf_i:u64)\n  pf_h:u64 = const() {\"value\":24}\n  pf_a:u64 = int.add.wrap(pf_i,pf_h)\n  pf_addr:usize = int.cast(pf_a) {\"mode\":\"wrap\"}\n  pf_z:u8 = const() {\"value\":0}\n  _ = buffer.store(pf_s,pf_addr,pf_z)\n  pf_one:u64 = const() {\"value\":1}\n  pf_next:u64 = int.add.wrap(pf_i,pf_one)\n  jump pwrite_gap(pf_q,pf_r,pf_s,pf_n,pf_g,pf_sz,pf_pos,pf_off,pf_next)\nblock pwrite_begin(pi_q:readbuf,pi_r:mutbuf,pi_s:mutbuf,pi_n:u64,pi_g:u64,pi_sz:u64,pi_pos:u64,pi_off:u64)\n  pi_zero:u64 = const() {\"value\":0}\n  jump pwrite_loop(pi_q,pi_r,pi_s,pi_n,pi_g,pi_sz,pi_pos,pi_off,pi_zero)\nblock pwrite_loop(pj_q:readbuf,pj_r:mutbuf,pj_s:mutbuf,pj_n:u64,pj_g:u64,pj_sz:u64,pj_pos:u64,pj_off:u64,pj_i:u64)\n  pj_more:bool = compare.lt(pj_i,pj_n)\n  branch pj_more pwrite_byte(pj_q,pj_r,pj_s,pj_n,pj_g,pj_sz,pj_pos,pj_off,pj_i) commit(pj_r,pj_s,pj_g,pj_sz,pj_pos,pj_n)\nblock pwrite_byte(pk_q:readbuf,pk_r:mutbuf,pk_s:mutbuf,pk_n:u64,pk_g:u64,pk_sz:u64,pk_pos:u64,pk_off:u64,pk_i:u64)\n  pk_qh:u64 = const() {\"value\":32}\n  pk_sh:u64 = const() {\"value\":24}\n  pk_src:u64 = int.add.wrap(pk_i,pk_qh)\n  pk_ix:u64 = int.add.wrap(pk_off,pk_i)\n  pk_dst:u64 = int.add.wrap(pk_ix,pk_sh)\n  pk_so:usize = int.cast(pk_src) {\"mode\":\"wrap\"}\n  pk_do:usize = int.cast(pk_dst) {\"mode\":\"wrap\"}\n  pk_b:u8 = buffer.load(pk_q,pk_so)\n  _ = buffer.store(pk_s,pk_do,pk_b)\n  pk_one:u64 = const() {\"value\":1}\n  pk_next:u64 = int.add.wrap(pk_i,pk_one)\n  jump pwrite_loop(pk_q,pk_r,pk_s,pk_n,pk_g,pk_sz,pk_pos,pk_off,pk_next)\nblock split_append(sa_q:readbuf,sa_r:mutbuf,sa_s:mutbuf,sa_ql:usize,sa_op:u64,sa_ex:u64,sa_n:u64,sa_g:u64,sa_sz:u64,sa_pos:u64,sa_cap:u64,sa_seek:bool)\n  ap_six:u64 = const() {\"value\":6}\n  ap_append:bool = compare.eq(sa_op,ap_six)\n  branch ap_append append_shape(sa_q,sa_r,sa_s,sa_ql,sa_ex,sa_n,sa_g,sa_sz,sa_pos,sa_cap) split_legacy(sa_q,sa_r,sa_s,sa_ql,sa_op,sa_ex,sa_n,sa_g,sa_sz,sa_pos,sa_cap,sa_seek)\nblock pread_shape(pa_q:readbuf,pa_r:mutbuf,pa_s:mutbuf,pa_ql:usize,pa_ex:u64,pa_n:u64,pa_g:u64,pa_sz:u64,pa_pos:u64)\n  pa_h:usize = const() {\"value\":32}\n  pa_max:u64 = const() {\"value\":4096}\n  pa_a:bool = compare.eq(pa_ql,pa_h)\n  pa_b:bool = compare.le(pa_n,pa_max)\n  pa_ok:bool = bool.and(pa_a,pa_b)\n  branch pa_ok pread_offset(pa_q,pa_r,pa_s,pa_ex,pa_n,pa_g,pa_sz,pa_pos) invalid(pa_r)\nblock pread_offset(po_q:readbuf,po_r:mutbuf,po_s:mutbuf,po_ex:u64,po_n:u64,po_g:u64,po_sz:u64,po_pos:u64)\n  po_h:usize = const() {\"value\":24}\n  po_off:u64 = call(po_q,po_h) {\"function\":\"read_u64\"}\n  po_max:u64 = const() {\"value\":9223372036854775807}\n  po_ok:bool = compare.le(po_off,po_max)\n  branch po_ok pread_version(po_r,po_s,po_ex,po_n,po_g,po_sz,po_pos,po_off) seek_range(po_r)\nblock pread_version(pv_r:mutbuf,pv_s:mutbuf,pv_ex:u64,pv_n:u64,pv_g:u64,pv_sz:u64,pv_pos:u64,pv_off:u64)\n  pv_ok:bool = compare.eq(pv_ex,pv_g)\n  branch pv_ok pread_amount(pv_r,pv_s,pv_n,pv_g,pv_sz,pv_pos,pv_off) stale(pv_r)\nblock pread_amount(pm_r:mutbuf,pm_s:mutbuf,pm_n:u64,pm_g:u64,pm_sz:u64,pm_pos:u64,pm_off:u64)\n  pm_below:bool = compare.lt(pm_off,pm_sz)\n  pm_base:u64 = select(pm_below,pm_off,pm_sz)\n  pm_remaining:u64 = int.sub.wrap(pm_sz,pm_base)\n  pm_fits:bool = compare.le(pm_n,pm_remaining)\n  pm_amount:u64 = select(pm_fits,pm_n,pm_remaining)\n  pm_h:usize = const() {\"value\":32}\n  pm_nu:usize = int.cast(pm_amount) {\"mode\":\"wrap\"}\n  pm_need:usize = int.add.wrap(pm_h,pm_nu)\n  pm_len:usize = buffer.len(pm_r)\n  pm_ok:bool = compare.ge(pm_len,pm_need)\n  pm_zero:u64 = const() {\"value\":0}\n  branch pm_ok pread_loop(pm_r,pm_s,pm_g,pm_pos,pm_base,pm_amount,pm_zero) short()\nblock pread_loop(pl_r:mutbuf,pl_s:mutbuf,pl_g:u64,pl_pos:u64,pl_base:u64,pl_n:u64,pl_i:u64)\n  pl_more:bool = compare.lt(pl_i,pl_n)\n  branch pl_more pread_byte(pl_r,pl_s,pl_g,pl_pos,pl_base,pl_n,pl_i) pread_done(pl_r,pl_g,pl_pos,pl_n)\nblock pread_byte(pb_r:mutbuf,pb_s:mutbuf,pb_g:u64,pb_pos:u64,pb_base:u64,pb_n:u64,pb_i:u64)\n  pb_sh:u64 = const() {\"value\":24}\n  pb_rh:u64 = const() {\"value\":32}\n  pb_ix:u64 = int.add.wrap(pb_base,pb_i)\n  pb_src:u64 = int.add.wrap(pb_ix,pb_sh)\n  pb_dst:u64 = int.add.wrap(pb_i,pb_rh)\n  pb_so:usize = int.cast(pb_src) {\"mode\":\"wrap\"}\n  pb_do:usize = int.cast(pb_dst) {\"mode\":\"wrap\"}\n  pb_b:u8 = buffer.load(pb_s,pb_so)\n  _ = buffer.store(pb_r,pb_do,pb_b)\n  pb_one:u64 = const() {\"value\":1}\n  pb_next:u64 = int.add.wrap(pb_i,pb_one)\n  jump pread_loop(pb_r,pb_s,pb_g,pb_pos,pb_base,pb_n,pb_next)\nblock pread_done(pn_r:mutbuf,pn_g:u64,pn_pos:u64,pn_n:u64)\n  pn_ok:u32 = const() {\"value\":0}\n  pn_rc:u32 = call(pn_r,pn_ok,pn_n,pn_pos,pn_g) {\"function\":\"response\"}\n  ret(pn_rc)\nblock split_legacy(lg_q:readbuf,lg_r:mutbuf,lg_s:mutbuf,lg_ql:usize,lg_op:u64,lg_ex:u64,lg_n:u64,lg_g:u64,lg_sz:u64,lg_pos:u64,lg_cap:u64,lg_seek:bool)\n  branch lg_seek extended(lg_r,lg_s,lg_ql,lg_op,lg_ex,lg_n,lg_g,lg_sz,lg_pos,lg_cap) wire(lg_q,lg_r,lg_s,lg_ql,lg_op,lg_ex,lg_n,lg_g,lg_sz,lg_pos,lg_cap)\nblock append_shape(as_q:readbuf,as_r:mutbuf,as_s:mutbuf,as_ql:usize,as_ex:u64,as_n:u64,as_g:u64,as_sz:u64,as_pos:u64,as_cap:u64)\n  as_max:u64 = const() {\"value\":4096}\n  as_ok:bool = compare.le(as_n,as_max)\n  branch as_ok append_wire(as_q,as_r,as_s,as_ql,as_ex,as_n,as_g,as_sz,as_pos,as_cap) invalid(as_r)\nblock append_wire(aw_q:readbuf,aw_r:mutbuf,aw_s:mutbuf,aw_ql:usize,aw_ex:u64,aw_n:u64,aw_g:u64,aw_sz:u64,aw_pos:u64,aw_cap:u64)\n  aw_h:usize = const() {\"value\":24}\n  aw_nu:usize = int.cast(aw_n) {\"mode\":\"wrap\"}\n  aw_want:usize = int.add.wrap(aw_h,aw_nu)\n  aw_ok:bool = compare.eq(aw_ql,aw_want)\n  branch aw_ok append_version(aw_q,aw_r,aw_s,aw_ex,aw_n,aw_g,aw_sz,aw_pos,aw_cap) invalid(aw_r)\nblock append_version(av_q:readbuf,av_r:mutbuf,av_s:mutbuf,av_ex:u64,av_n:u64,av_g:u64,av_sz:u64,av_pos:u64,av_cap:u64)\n  av_ok:bool = compare.eq(av_ex,av_g)\n  branch av_ok append_empty(av_q,av_r,av_s,av_n,av_g,av_sz,av_pos,av_cap) stale(av_r)\nblock append_empty(ae_q:readbuf,ae_r:mutbuf,ae_s:mutbuf,ae_n:u64,ae_g:u64,ae_sz:u64,ae_pos:u64,ae_cap:u64)\n  ae_z:u64 = const() {\"value\":0}\n  ae_empty:bool = compare.eq(ae_n,ae_z)\n  branch ae_empty unchanged(ae_r,ae_g,ae_pos) append_write(ae_q,ae_r,ae_s,ae_n,ae_g,ae_sz,ae_pos,ae_cap)\nblock append_write(ax_q:readbuf,ax_r:mutbuf,ax_s:mutbuf,ax_n:u64,ax_g:u64,ax_sz:u64,ax_pos:u64,ax_cap:u64)\n  ax_zero:u64 = const() {\"value\":0}\n  ax_one:u64 = const() {\"value\":1}\n  ax_rd:bool = compare.eq(ax_zero,ax_one)\n  jump choose(ax_q,ax_r,ax_s,ax_rd,ax_n,ax_g,ax_sz,ax_sz,ax_cap)\nblock extended(ex_r:mutbuf,ex_s:mutbuf,ex_ql:usize,ex_op:u64,ex_ex:u64,ex_n:u64,ex_g:u64,ex_sz:u64,ex_pos:u64,ex_cap:u64)\n  ex_five:u64 = const() {\"value\":5}\n  ex_truncate:bool = compare.eq(ex_op,ex_five)\n  branch ex_truncate truncate_wire(ex_r,ex_s,ex_ql,ex_ex,ex_n,ex_g,ex_sz,ex_pos,ex_cap) seek_wire(ex_r,ex_s,ex_ql,ex_op,ex_ex,ex_n,ex_g,ex_sz,ex_pos,ex_cap)\nblock truncate_wire(tw_r:mutbuf,tw_s:mutbuf,tw_ql:usize,tw_ex:u64,tw_n:u64,tw_g:u64,tw_sz:u64,tw_pos:u64,tw_cap:u64)\n  tw_header:usize = const() {\"value\":24}\n  tw_ok:bool = compare.eq(tw_ql,tw_header)\n  branch tw_ok truncate_version(tw_r,tw_s,tw_ex,tw_n,tw_g,tw_sz,tw_pos,tw_cap) invalid(tw_r)\nblock truncate_version(tv_r:mutbuf,tv_s:mutbuf,tv_ex:u64,tv_n:u64,tv_g:u64,tv_sz:u64,tv_pos:u64,tv_cap:u64)\n  tv_ok:bool = compare.eq(tv_ex,tv_g)\n  branch tv_ok truncate_range(tv_r,tv_s,tv_n,tv_g,tv_sz,tv_pos,tv_cap) stale(tv_r)\nblock truncate_range(tc_r:mutbuf,tc_s:mutbuf,tc_n:u64,tc_g:u64,tc_sz:u64,tc_pos:u64,tc_cap:u64)\n  tc_ok:bool = compare.le(tc_n,tc_cap)\n  branch tc_ok truncate_change(tc_r,tc_s,tc_n,tc_g,tc_sz,tc_pos) seek_range(tc_r)\nblock truncate_change(th_r:mutbuf,th_s:mutbuf,th_n:u64,th_g:u64,th_sz:u64,th_pos:u64)\n  th_same:bool = compare.eq(th_n,th_sz)\n  branch th_same unchanged(th_r,th_g,th_pos) truncate_generation(th_r,th_s,th_n,th_g,th_sz,th_pos)\nblock truncate_generation(tg_r:mutbuf,tg_s:mutbuf,tg_n:u64,tg_g:u64,tg_sz:u64,tg_pos:u64)\n  tg_max:u64 = const() {\"value\":18446744073709551615}\n  tg_ok:bool = compare.lt(tg_g,tg_max)\n  branch tg_ok truncate_prepare(tg_r,tg_s,tg_n,tg_g,tg_sz,tg_pos) exhausted(tg_r)\nblock truncate_prepare(tp_r:mutbuf,tp_s:mutbuf,tp_n:u64,tp_g:u64,tp_sz:u64,tp_pos:u64)\n  tp_shrink:bool = compare.lt(tp_n,tp_sz)\n  tp_first:u64 = select(tp_shrink,tp_n,tp_sz)\n  tp_end:u64 = select(tp_shrink,tp_sz,tp_n)\n  tp_one:u64 = const() {\"value\":1}\n  tp_new:u64 = int.add.wrap(tp_g,tp_one)\n  jump truncate_loop(tp_r,tp_s,tp_n,tp_new,tp_pos,tp_first,tp_end)\nblock truncate_loop(tl_r:mutbuf,tl_s:mutbuf,tl_n:u64,tl_g:u64,tl_pos:u64,tl_i:u64,tl_end:u64)\n  tl_more:bool = compare.lt(tl_i,tl_end)\n  branch tl_more truncate_zero(tl_r,tl_s,tl_n,tl_g,tl_pos,tl_i,tl_end) truncate_commit(tl_r,tl_s,tl_n,tl_g,tl_pos)\nblock truncate_zero(tz_r:mutbuf,tz_s:mutbuf,tz_n:u64,tz_g:u64,tz_pos:u64,tz_i:u64,tz_end:u64)\n  tz_header:u64 = const() {\"value\":24}\n  tz_addr:u64 = int.add.wrap(tz_i,tz_header)\n  tz_off:usize = int.cast(tz_addr) {\"mode\":\"wrap\"}\n  tz_zero:u8 = const() {\"value\":0}\n  _ = buffer.store(tz_s,tz_off,tz_zero)\n  tz_one:u64 = const() {\"value\":1}\n  tz_next:u64 = int.add.wrap(tz_i,tz_one)\n  jump truncate_loop(tz_r,tz_s,tz_n,tz_g,tz_pos,tz_next,tz_end)\nblock truncate_commit(tk_r:mutbuf,tk_s:mutbuf,tk_n:u64,tk_g:u64,tk_pos:u64)\n  tk_zero:u64 = const() {\"value\":0}\n  jump commit(tk_r,tk_s,tk_g,tk_n,tk_pos,tk_zero)\nblock seek_wire(sw_r:mutbuf,sw_s:mutbuf,sw_ql:usize,sw_op:u64,sw_ex:u64,sw_n:u64,sw_g:u64,sw_sz:u64,sw_pos:u64,sw_cap:u64)\n  sw_header:usize = const() {\"value\":24}\n  sw_ok:bool = compare.eq(sw_ql,sw_header)\n  branch sw_ok seek_version(sw_r,sw_s,sw_op,sw_ex,sw_n,sw_g,sw_sz,sw_pos,sw_cap) invalid(sw_r)\nblock seek_version(sv_r:mutbuf,sv_s:mutbuf,sv_op:u64,sv_ex:u64,sv_n:u64,sv_g:u64,sv_sz:u64,sv_pos:u64,sv_cap:u64)\n  sv_ok:bool = compare.eq(sv_ex,sv_g)\n  branch sv_ok seek_base(sv_r,sv_s,sv_op,sv_n,sv_g,sv_sz,sv_pos,sv_cap) stale(sv_r)\nblock seek_base(sb_r:mutbuf,sb_s:mutbuf,sb_op:u64,sb_n:u64,sb_g:u64,sb_sz:u64,sb_pos:u64,sb_cap:u64)\n  sb_zero:u64 = const() {\"value\":0}\n  sb_cur:u64 = const() {\"value\":3}\n  sb_end:u64 = const() {\"value\":4}\n  sb_iscur:bool = compare.eq(sb_op,sb_cur)\n  sb_isend:bool = compare.eq(sb_op,sb_end)\n  sb_partial:u64 = select(sb_iscur,sb_pos,sb_zero)\n  sb_base:u64 = select(sb_isend,sb_sz,sb_partial)\n  sb_sign:u64 = const() {\"value\":9223372036854775808}\n  sb_neg:bool = compare.ge(sb_n,sb_sign)\n  branch sb_neg seek_neg(sb_r,sb_s,sb_n,sb_g,sb_sz,sb_pos,sb_base) seek_pos(sb_r,sb_s,sb_n,sb_g,sb_sz,sb_pos,sb_base,sb_cap)\nblock seek_neg(sn_r:mutbuf,sn_s:mutbuf,sn_n:u64,sn_g:u64,sn_sz:u64,sn_pos:u64,sn_base:u64)\n  sn_zero:u64 = const() {\"value\":0}\n  sn_mag:u64 = int.sub.wrap(sn_zero,sn_n)\n  sn_ok:bool = compare.le(sn_mag,sn_base)\n  sn_target:u64 = int.sub.wrap(sn_base,sn_mag)\n  branch sn_ok seek_change(sn_r,sn_s,sn_g,sn_sz,sn_pos,sn_target) seek_range(sn_r)\nblock seek_pos(sx_r:mutbuf,sx_s:mutbuf,sx_n:u64,sx_g:u64,sx_sz:u64,sx_pos:u64,sx_base:u64,sx_cap:u64)\n  sx_space:u64 = int.sub.wrap(sx_cap,sx_base)\n  sx_ok:bool = compare.le(sx_n,sx_space)\n  sx_target:u64 = int.add.wrap(sx_base,sx_n)\n  branch sx_ok seek_change(sx_r,sx_s,sx_g,sx_sz,sx_pos,sx_target) seek_range(sx_r)\nblock seek_range(sr_r:mutbuf)\n  sr_code:u32 = const() {\"value\":8}\n  jump reject(sr_r,sr_code)\nblock seek_change(sc_r:mutbuf,sc_s:mutbuf,sc_g:u64,sc_sz:u64,sc_pos:u64,sc_target:u64)\n  sc_same:bool = compare.eq(sc_pos,sc_target)\n  branch sc_same unchanged(sc_r,sc_g,sc_pos) seek_generation(sc_r,sc_s,sc_g,sc_sz,sc_target)\nblock seek_generation(sg_r:mutbuf,sg_s:mutbuf,sg_g:u64,sg_sz:u64,sg_target:u64)\n  sg_max:u64 = const() {\"value\":18446744073709551615}\n  sg_ok:bool = compare.lt(sg_g,sg_max)\n  branch sg_ok seek_commit(sg_r,sg_s,sg_g,sg_sz,sg_target) exhausted(sg_r)\nblock seek_commit(sk_r:mutbuf,sk_s:mutbuf,sk_g:u64,sk_sz:u64,sk_target:u64)\n  sk_one:u64 = const() {\"value\":1}\n  sk_zero:u64 = const() {\"value\":0}\n  sk_new:u64 = int.add.wrap(sk_g,sk_one)\n  jump commit(sk_r,sk_s,sk_new,sk_sz,sk_target,sk_zero)\nblock wire(b5_q:readbuf,b5_r:mutbuf,b5_s:mutbuf,b5_ql:usize,b5_op:u64,b5_ex:u64,b5_n:u64,b5_g:u64,b5_sz:u64,b5_pos:u64,b5_cap:u64)\n  b5_h:usize = const() {\"value\":24}\n  b5_nu:usize = int.cast(b5_n) {\"mode\":\"wrap\"}\n  b5_wl:usize = int.add.wrap(b5_h,b5_nu)\n  b5_z:u64 = const() {\"value\":0}\n  b5_rd:bool = compare.eq(b5_op,b5_z)\n  b5_want:usize = select(b5_rd,b5_h,b5_wl)\n  b5_ok:bool = compare.eq(b5_ql,b5_want)\n  branch b5_ok version(b5_q,b5_r,b5_s,b5_rd,b5_ex,b5_n,b5_g,b5_sz,b5_pos,b5_cap) invalid(b5_r)\nblock version(b6_q:readbuf,b6_r:mutbuf,b6_s:mutbuf,b6_rd:bool,b6_ex:u64,b6_n:u64,b6_g:u64,b6_sz:u64,b6_pos:u64,b6_cap:u64)\n  b6_ok:bool = compare.eq(b6_ex,b6_g)\n  branch b6_ok choose(b6_q,b6_r,b6_s,b6_rd,b6_n,b6_g,b6_sz,b6_pos,b6_cap) stale(b6_r)\nblock stale(b7_r:mutbuf)\n  b7_code:u32 = const() {\"value\":5}\n  jump reject(b7_r,b7_code)\nblock choose(b8_q:readbuf,b8_r:mutbuf,b8_s:mutbuf,b8_rd:bool,b8_n:u64,b8_g:u64,b8_sz:u64,b8_pos:u64,b8_cap:u64)\n  b8_z:u64 = const() {\"value\":0}\n  b8_below:bool = compare.lt(b8_pos,b8_sz)\n  b8_clamped:u64 = select(b8_below,b8_pos,b8_sz)\n  b8_remaining:u64 = int.sub.wrap(b8_sz,b8_clamped)\n  b8_space:u64 = int.sub.wrap(b8_cap,b8_pos)\n  b8_avail:u64 = select(b8_rd,b8_remaining,b8_space)\n  b8_fits:bool = compare.le(b8_n,b8_avail)\n  b8_amount:u64 = select(b8_fits,b8_n,b8_avail)\n  b8_empty:bool = compare.eq(b8_amount,b8_z)\n  branch b8_empty zero_result(b8_r,b8_rd,b8_n,b8_g,b8_pos) room(b8_q,b8_r,b8_s,b8_rd,b8_g,b8_sz,b8_pos,b8_amount)\nblock zero_result(b9_r:mutbuf,b9_rd:bool,b9_n:u64,b9_g:u64,b9_pos:u64)\n  b9_z:u64 = const() {\"value\":0}\n  b9_is_zero:bool = compare.eq(b9_n,b9_z)\n  b9_ok:bool = bool.or(b9_rd,b9_is_zero)\n  branch b9_ok unchanged(b9_r,b9_g,b9_pos) no_space(b9_r)\nblock unchanged(b10_r:mutbuf,b10_g:u64,b10_pos:u64)\n  b10_code:u32 = const() {\"value\":0}\n  b10_z:u64 = const() {\"value\":0}\n  b10_rc:u32 = call(b10_r,b10_code,b10_z,b10_pos,b10_g) {\"function\":\"response\"}\n  ret(b10_rc)\nblock no_space(b11_r:mutbuf)\n  b11_code:u32 = const() {\"value\":7}\n  jump reject(b11_r,b11_code)\nblock room(b12_q:readbuf,b12_r:mutbuf,b12_s:mutbuf,b12_rd:bool,b12_g:u64,b12_sz:u64,b12_pos:u64,b12_n:u64)\n  b12_h:usize = const() {\"value\":32}\n  b12_nu:usize = int.cast(b12_n) {\"mode\":\"wrap\"}\n  b12_rn:usize = int.add.wrap(b12_h,b12_nu)\n  b12_need:usize = select(b12_rd,b12_rn,b12_h)\n  b12_len:usize = buffer.len(b12_r)\n  b12_ok:bool = compare.ge(b12_len,b12_need)\n  branch b12_ok advance(b12_q,b12_r,b12_s,b12_rd,b12_g,b12_sz,b12_pos,b12_n) short()\nblock advance(b13_q:readbuf,b13_r:mutbuf,b13_s:mutbuf,b13_rd:bool,b13_g:u64,b13_sz:u64,b13_pos:u64,b13_n:u64)\n  b13_mx:u64 = const() {\"value\":18446744073709551615}\n  b13_ok:bool = compare.lt(b13_g,b13_mx)\n  branch b13_ok route(b13_q,b13_r,b13_s,b13_rd,b13_g,b13_sz,b13_pos,b13_n) exhausted(b13_r)\nblock exhausted(b14_r:mutbuf)\n  b14_code:u32 = const() {\"value\":6}\n  jump reject(b14_r,b14_code)\nblock route(b15_q:readbuf,b15_r:mutbuf,b15_s:mutbuf,b15_rd:bool,b15_g:u64,b15_sz:u64,b15_pos:u64,b15_n:u64)\n  b15_one:u64 = const() {\"value\":1}\n  b15_ng:u64 = int.add.wrap(b15_g,b15_one)\n  b15_np:u64 = int.add.wrap(b15_pos,b15_n)\n  b15_ext:bool = compare.gt(b15_np,b15_sz)\n  b15_grown:u64 = select(b15_ext,b15_np,b15_sz)\n  b15_ns:u64 = select(b15_rd,b15_sz,b15_grown)\n  b15_z:u64 = const() {\"value\":0}\n  branch b15_rd read_loop(b15_r,b15_s,b15_ng,b15_ns,b15_np,b15_pos,b15_n,b15_z) gap(b15_q,b15_r,b15_s,b15_ng,b15_ns,b15_np,b15_pos,b15_n,b15_sz)\nblock gap(b16_q:readbuf,b16_r:mutbuf,b16_s:mutbuf,b16_g:u64,b16_sz:u64,b16_pos:u64,b16_start:u64,b16_n:u64,b16_i:u64)\n  b16_more:bool = compare.lt(b16_i,b16_start)\n  branch b16_more fill(b16_q,b16_r,b16_s,b16_g,b16_sz,b16_pos,b16_start,b16_n,b16_i) begin_write(b16_q,b16_r,b16_s,b16_g,b16_sz,b16_pos,b16_start,b16_n)\nblock fill(b17_q:readbuf,b17_r:mutbuf,b17_s:mutbuf,b17_g:u64,b17_sz:u64,b17_pos:u64,b17_start:u64,b17_n:u64,b17_i:u64)\n  b17_h:u64 = const() {\"value\":24}\n  b17_addr:u64 = int.add.wrap(b17_i,b17_h)\n  b17_off:usize = int.cast(b17_addr) {\"mode\":\"wrap\"}\n  b17_z:u8 = const() {\"value\":0}\n  _ = buffer.store(b17_s,b17_off,b17_z)\n  b17_one:u64 = const() {\"value\":1}\n  b17_next:u64 = int.add.wrap(b17_i,b17_one)\n  jump gap(b17_q,b17_r,b17_s,b17_g,b17_sz,b17_pos,b17_start,b17_n,b17_next)\nblock begin_write(b18_q:readbuf,b18_r:mutbuf,b18_s:mutbuf,b18_g:u64,b18_sz:u64,b18_pos:u64,b18_start:u64,b18_n:u64)\n  b18_z:u64 = const() {\"value\":0}\n  jump write_loop(b18_q,b18_r,b18_s,b18_g,b18_sz,b18_pos,b18_start,b18_n,b18_z)\nblock write_loop(b19_q:readbuf,b19_r:mutbuf,b19_s:mutbuf,b19_g:u64,b19_sz:u64,b19_pos:u64,b19_start:u64,b19_n:u64,b19_i:u64)\n  b19_more:bool = compare.lt(b19_i,b19_n)\n  branch b19_more write_byte(b19_q,b19_r,b19_s,b19_g,b19_sz,b19_pos,b19_start,b19_n,b19_i) commit(b19_r,b19_s,b19_g,b19_sz,b19_pos,b19_n)\nblock write_byte(b20_q:readbuf,b20_r:mutbuf,b20_s:mutbuf,b20_g:u64,b20_sz:u64,b20_pos:u64,b20_start:u64,b20_n:u64,b20_i:u64)\n  b20_h:u64 = const() {\"value\":24}\n  b20_base:u64 = int.add.wrap(b20_i,b20_h)\n  b20_dst:u64 = int.add.wrap(b20_base,b20_start)\n  b20_src_off:usize = int.cast(b20_base) {\"mode\":\"wrap\"}\n  b20_dst_off:usize = int.cast(b20_dst) {\"mode\":\"wrap\"}\n  b20_b:u8 = buffer.load(b20_q,b20_src_off)\n  _ = buffer.store(b20_s,b20_dst_off,b20_b)\n  b20_one:u64 = const() {\"value\":1}\n  b20_next:u64 = int.add.wrap(b20_i,b20_one)\n  jump write_loop(b20_q,b20_r,b20_s,b20_g,b20_sz,b20_pos,b20_start,b20_n,b20_next)\nblock read_loop(b21_r:mutbuf,b21_s:mutbuf,b21_g:u64,b21_sz:u64,b21_pos:u64,b21_start:u64,b21_n:u64,b21_i:u64)\n  b21_more:bool = compare.lt(b21_i,b21_n)\n  branch b21_more read_byte(b21_r,b21_s,b21_g,b21_sz,b21_pos,b21_start,b21_n,b21_i) commit(b21_r,b21_s,b21_g,b21_sz,b21_pos,b21_n)\nblock read_byte(b22_r:mutbuf,b22_s:mutbuf,b22_g:u64,b22_sz:u64,b22_pos:u64,b22_start:u64,b22_n:u64,b22_i:u64)\n  b22_h:u64 = const() {\"value\":24}\n  b22_rh:u64 = const() {\"value\":32}\n  b22_base:u64 = int.add.wrap(b22_i,b22_h)\n  b22_src:u64 = int.add.wrap(b22_base,b22_start)\n  b22_dst:u64 = int.add.wrap(b22_i,b22_rh)\n  b22_src_off:usize = int.cast(b22_src) {\"mode\":\"wrap\"}\n  b22_dst_off:usize = int.cast(b22_dst) {\"mode\":\"wrap\"}\n  b22_b:u8 = buffer.load(b22_s,b22_src_off)\n  _ = buffer.store(b22_r,b22_dst_off,b22_b)\n  b22_one:u64 = const() {\"value\":1}\n  b22_next:u64 = int.add.wrap(b22_i,b22_one)\n  jump read_loop(b22_r,b22_s,b22_g,b22_sz,b22_pos,b22_start,b22_n,b22_next)\nblock commit(b23_r:mutbuf,b23_s:mutbuf,b23_g:u64,b23_sz:u64,b23_pos:u64,b23_n:u64)\n  b23_z:usize = const() {\"value\":0}\n  b23_e:usize = const() {\"value\":8}\n  b23_f:usize = const() {\"value\":16}\n  b23_a:u32 = call(b23_s,b23_e,b23_sz) {\"function\":\"write_u64\"}\n  b23_b:u32 = call(b23_s,b23_f,b23_pos) {\"function\":\"write_u64\"}\n  b23_c:u32 = call(b23_s,b23_z,b23_g) {\"function\":\"write_u64\"}\n  b23_code:u32 = const() {\"value\":0}\n  b23_rc:u32 = call(b23_r,b23_code,b23_n,b23_pos,b23_g) {\"function\":\"response\"}\n  ret(b23_rc)\nblock reject(b24_r:mutbuf,b24_code:u32)\n  b24_z:u64 = const() {\"value\":0}\n  b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {\"function\":\"response\"}\n  ret(b24_rc)\nend\n",
+      "after": "fn ram_file_positional(b0_q:readbuf,b0_r:mutbuf,b0_s:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(b0_q:readbuf,b0_r:mutbuf,b0_s:mutbuf)\n  b0_len:usize = buffer.len(b0_r)\n  b0_min:usize = const() {\"value\":32}\n  b0_ok:bool = compare.ge(b0_len,b0_min)\n  branch b0_ok shape(b0_q,b0_r,b0_s) short()\nblock short()\n  b1_code:u32 = const() {\"value\":1}\n  ret(b1_code)\nblock shape(b2_q:readbuf,b2_r:mutbuf,b2_s:mutbuf)\n  b2_ql:usize = buffer.len(b2_q)\n  b2_sl:usize = buffer.len(b2_s)\n  b2_h:usize = const() {\"value\":24}\n  b2_mx:usize = const() {\"value\":4120}\n  b2_a:bool = compare.ge(b2_ql,b2_h)\n  b2_b:bool = compare.ge(b2_sl,b2_h)\n  b2_c:bool = compare.le(b2_sl,b2_mx)\n  b2_d:bool = bool.and(b2_a,b2_b)\n  b2_ok:bool = bool.and(b2_d,b2_c)\n  branch b2_ok decode(b2_q,b2_r,b2_s,b2_ql,b2_sl) invalid(b2_r)\nblock invalid(b3_r:mutbuf)\n  b3_code:u32 = const() {\"value\":2}\n  jump reject(b3_r,b3_code)\nblock decode(b4_q:readbuf,b4_r:mutbuf,b4_s:mutbuf,b4_ql:usize,b4_sl:usize)\n  b4_z:usize = const() {\"value\":0}\n  b4_e:usize = const() {\"value\":8}\n  b4_f:usize = const() {\"value\":16}\n  b4_h:usize = const() {\"value\":24}\n  b4_op:u64 = call(b4_q,b4_z) {\"function\":\"read_u64\"}\n  b4_ex:u64 = call(b4_q,b4_e) {\"function\":\"read_u64\"}\n  b4_n:u64 = call(b4_q,b4_f) {\"function\":\"read_u64\"}\n  b4_g:u64 = call(b4_s,b4_z) {\"function\":\"read_state\"}\n  b4_sz:u64 = call(b4_s,b4_e) {\"function\":\"read_state\"}\n  b4_pos:u64 = call(b4_s,b4_f) {\"function\":\"read_state\"}\n  b4_cs:usize = int.sub.wrap(b4_sl,b4_h)\n  b4_cap:u64 = int.cast(b4_cs) {\"mode\":\"wrap\"}\n  b4_one:u64 = const() {\"value\":1}\n  b4_maxn:u64 = const() {\"value\":4096}\n  seek_max:u64 = const() {\"value\":8}\n  seek_op:bool = compare.gt(b4_op,b4_one)\n  b4_a:bool = compare.le(b4_op,seek_max)\n  seek_count:bool = compare.le(b4_n,b4_maxn)\n  b4_b:bool = bool.or(seek_op,seek_count)\n  b4_c:bool = compare.le(b4_sz,b4_cap)\n  b4_d:bool = compare.le(b4_pos,b4_cap)\n  b4_ab:bool = bool.and(b4_a,b4_b)\n  b4_cd:bool = bool.and(b4_c,b4_d)\n  b4_ok:bool = bool.and(b4_ab,b4_cd)\n  branch b4_ok split(b4_q,b4_r,b4_s,b4_ql,b4_op,b4_ex,b4_n,b4_g,b4_sz,b4_pos,b4_cap,seek_op) invalid(b4_r)\nblock split(sp_q:readbuf,sp_r:mutbuf,sp_s:mutbuf,sp_ql:usize,sp_op:u64,sp_ex:u64,sp_n:u64,sp_g:u64,sp_sz:u64,sp_pos:u64,sp_cap:u64,sp_seek:bool)\n  pw_eight:u64 = const() {\"value\":8}\n  pw_is:bool = compare.eq(sp_op,pw_eight)\n  branch pw_is pwrite_shape(sp_q,sp_r,sp_s,sp_ql,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap) split_pread(sp_q,sp_r,sp_s,sp_ql,sp_op,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap,sp_seek)\nblock split_pread(sp_q2:readbuf,sp_r2:mutbuf,sp_s2:mutbuf,sp_ql2:usize,sp_op2:u64,sp_ex2:u64,sp_n2:u64,sp_g2:u64,sp_sz2:u64,sp_pos2:u64,sp_cap2:u64,sp_seek2:bool)\n  pr_seven:u64 = const() {\"value\":7}\n  pr_is:bool = compare.eq(sp_op2,pr_seven)\n  branch pr_is pread_shape(sp_q2,sp_r2,sp_s2,sp_ql2,sp_ex2,sp_n2,sp_g2,sp_sz2,sp_pos2) split_append(sp_q2,sp_r2,sp_s2,sp_ql2,sp_op2,sp_ex2,sp_n2,sp_g2,sp_sz2,sp_pos2,sp_cap2,sp_seek2)\nblock pwrite_shape(ps_q:readbuf,ps_r:mutbuf,ps_s:mutbuf,ps_ql:usize,ps_ex:u64,ps_n:u64,ps_g:u64,ps_sz:u64,ps_pos:u64,ps_cap:u64)\n  phase_result_pwrite:u32 = call(ps_q,ps_r,ps_s,ps_ql,ps_ex,ps_n,ps_g,ps_sz,ps_pos,ps_cap) {\"function\":\"ram_phase_pwrite\"}\n  ret(phase_result_pwrite)\nblock split_append(sa_q:readbuf,sa_r:mutbuf,sa_s:mutbuf,sa_ql:usize,sa_op:u64,sa_ex:u64,sa_n:u64,sa_g:u64,sa_sz:u64,sa_pos:u64,sa_cap:u64,sa_seek:bool)\n  ap_six:u64 = const() {\"value\":6}\n  ap_append:bool = compare.eq(sa_op,ap_six)\n  branch ap_append append_shape(sa_q,sa_r,sa_s,sa_ql,sa_ex,sa_n,sa_g,sa_sz,sa_pos,sa_cap) split_legacy(sa_q,sa_r,sa_s,sa_ql,sa_op,sa_ex,sa_n,sa_g,sa_sz,sa_pos,sa_cap,sa_seek)\nblock pread_shape(pa_q:readbuf,pa_r:mutbuf,pa_s:mutbuf,pa_ql:usize,pa_ex:u64,pa_n:u64,pa_g:u64,pa_sz:u64,pa_pos:u64)\n  phase_result_pread:u32 = call(pa_q,pa_r,pa_s,pa_ql,pa_ex,pa_n,pa_g,pa_sz,pa_pos) {\"function\":\"ram_phase_pread\"}\n  ret(phase_result_pread)\nblock split_legacy(lg_q:readbuf,lg_r:mutbuf,lg_s:mutbuf,lg_ql:usize,lg_op:u64,lg_ex:u64,lg_n:u64,lg_g:u64,lg_sz:u64,lg_pos:u64,lg_cap:u64,lg_seek:bool)\n  branch lg_seek extended(lg_r,lg_s,lg_ql,lg_op,lg_ex,lg_n,lg_g,lg_sz,lg_pos,lg_cap) wire(lg_q,lg_r,lg_s,lg_ql,lg_op,lg_ex,lg_n,lg_g,lg_sz,lg_pos,lg_cap)\nblock append_shape(as_q:readbuf,as_r:mutbuf,as_s:mutbuf,as_ql:usize,as_ex:u64,as_n:u64,as_g:u64,as_sz:u64,as_pos:u64,as_cap:u64)\n  phase_result_append:u32 = call(as_q,as_r,as_s,as_ql,as_ex,as_n,as_g,as_sz,as_pos,as_cap) {\"function\":\"ram_phase_append\"}\n  ret(phase_result_append)\nblock extended(ex_r:mutbuf,ex_s:mutbuf,ex_ql:usize,ex_op:u64,ex_ex:u64,ex_n:u64,ex_g:u64,ex_sz:u64,ex_pos:u64,ex_cap:u64)\n  ex_five:u64 = const() {\"value\":5}\n  ex_truncate:bool = compare.eq(ex_op,ex_five)\n  branch ex_truncate truncate_wire(ex_r,ex_s,ex_ql,ex_ex,ex_n,ex_g,ex_sz,ex_pos,ex_cap) seek_wire(ex_r,ex_s,ex_ql,ex_op,ex_ex,ex_n,ex_g,ex_sz,ex_pos,ex_cap)\nblock truncate_wire(tw_r:mutbuf,tw_s:mutbuf,tw_ql:usize,tw_ex:u64,tw_n:u64,tw_g:u64,tw_sz:u64,tw_pos:u64,tw_cap:u64)\n  phase_result_truncate:u32 = call(tw_r,tw_s,tw_ql,tw_ex,tw_n,tw_g,tw_sz,tw_pos,tw_cap) {\"function\":\"ram_phase_truncate\"}\n  ret(phase_result_truncate)\nblock seek_wire(sw_r:mutbuf,sw_s:mutbuf,sw_ql:usize,sw_op:u64,sw_ex:u64,sw_n:u64,sw_g:u64,sw_sz:u64,sw_pos:u64,sw_cap:u64)\n  phase_result_seek:u32 = call(sw_r,sw_s,sw_ql,sw_op,sw_ex,sw_n,sw_g,sw_sz,sw_pos,sw_cap) {\"function\":\"ram_phase_seek\"}\n  ret(phase_result_seek)\nblock wire(b5_q:readbuf,b5_r:mutbuf,b5_s:mutbuf,b5_ql:usize,b5_op:u64,b5_ex:u64,b5_n:u64,b5_g:u64,b5_sz:u64,b5_pos:u64,b5_cap:u64)\n  phase_result_sequential:u32 = call(b5_q,b5_r,b5_s,b5_ql,b5_op,b5_ex,b5_n,b5_g,b5_sz,b5_pos,b5_cap) {\"function\":\"ram_phase_sequential\"}\n  ret(phase_result_sequential)\nblock reject(b24_r:mutbuf,b24_code:u32)\n  b24_z:u64 = const() {\"value\":0}\n  b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {\"function\":\"response\"}\n  ret(b24_rc)\nend\nfn ram_phase_pwrite(ps_q:readbuf,ps_r:mutbuf,ps_s:mutbuf,ps_ql:usize,ps_ex:u64,ps_n:u64,ps_g:u64,ps_sz:u64,ps_pos:u64,ps_cap:u64) -> (u32) effects(read,write,trap) entry(pwrite_shape)\nblock pwrite_shape(ps_q:readbuf,ps_r:mutbuf,ps_s:mutbuf,ps_ql:usize,ps_ex:u64,ps_n:u64,ps_g:u64,ps_sz:u64,ps_pos:u64,ps_cap:u64)\n  ps_max:u64 = const() {\"value\":4096}\n  ps_ok:bool = compare.le(ps_n,ps_max)\n  branch ps_ok pwrite_wire(ps_q,ps_r,ps_s,ps_ql,ps_ex,ps_n,ps_g,ps_sz,ps_pos,ps_cap) invalid(ps_r)\nblock invalid(b3_r:mutbuf)\n  b3_code:u32 = const() {\"value\":2}\n  jump reject(b3_r,b3_code)\nblock pwrite_wire(pw_q:readbuf,pw_r:mutbuf,pw_s:mutbuf,pw_ql:usize,pw_ex:u64,pw_n:u64,pw_g:u64,pw_sz:u64,pw_pos:u64,pw_cap:u64)\n  pw_h:usize = const() {\"value\":32}\n  pw_nu:usize = int.cast(pw_n) {\"mode\":\"wrap\"}\n  pw_need:usize = int.add.wrap(pw_h,pw_nu)\n  pw_ok:bool = compare.eq(pw_ql,pw_need)\n  branch pw_ok pwrite_offset(pw_q,pw_r,pw_s,pw_ex,pw_n,pw_g,pw_sz,pw_pos,pw_cap) invalid(pw_r)\nblock pwrite_offset(px_q:readbuf,px_r:mutbuf,px_s:mutbuf,px_ex:u64,px_n:u64,px_g:u64,px_sz:u64,px_pos:u64,px_cap:u64)\n  px_h:usize = const() {\"value\":24}\n  px_off:u64 = call(px_q,px_h) {\"function\":\"read_u64\"}\n  px_max:u64 = const() {\"value\":9223372036854775807}\n  px_ok:bool = compare.le(px_off,px_max)\n  branch px_ok pwrite_version(px_q,px_r,px_s,px_ex,px_n,px_g,px_sz,px_pos,px_cap,px_off) seek_range(px_r)\nblock pwrite_version(py_q:readbuf,py_r:mutbuf,py_s:mutbuf,py_ex:u64,py_n:u64,py_g:u64,py_sz:u64,py_pos:u64,py_cap:u64,py_off:u64)\n  py_ok:bool = compare.eq(py_ex,py_g)\n  branch py_ok pwrite_empty(py_q,py_r,py_s,py_n,py_g,py_sz,py_pos,py_cap,py_off) stale(py_r)\nblock pwrite_empty(pe_q:readbuf,pe_r:mutbuf,pe_s:mutbuf,pe_n:u64,pe_g:u64,pe_sz:u64,pe_pos:u64,pe_cap:u64,pe_off:u64)\n  pe_zero:u64 = const() {\"value\":0}\n  pe_empty:bool = compare.eq(pe_n,pe_zero)\n  branch pe_empty unchanged(pe_r,pe_g,pe_pos) pwrite_space(pe_q,pe_r,pe_s,pe_n,pe_g,pe_sz,pe_pos,pe_cap,pe_off)\nblock pwrite_space(pt_q:readbuf,pt_r:mutbuf,pt_s:mutbuf,pt_n:u64,pt_g:u64,pt_sz:u64,pt_pos:u64,pt_cap:u64,pt_off:u64)\n  pt_ok:bool = compare.lt(pt_off,pt_cap)\n  branch pt_ok pwrite_amount(pt_q,pt_r,pt_s,pt_n,pt_g,pt_sz,pt_pos,pt_cap,pt_off) no_space(pt_r)\nblock pwrite_amount(pu_q:readbuf,pu_r:mutbuf,pu_s:mutbuf,pu_n:u64,pu_g:u64,pu_sz:u64,pu_pos:u64,pu_cap:u64,pu_off:u64)\n  pu_space:u64 = int.sub.wrap(pu_cap,pu_off)\n  pu_fit:bool = compare.le(pu_n,pu_space)\n  pu_amount:u64 = select(pu_fit,pu_n,pu_space)\n  pu_max:u64 = const() {\"value\":18446744073709551615}\n  pu_ok:bool = compare.lt(pu_g,pu_max)\n  branch pu_ok pwrite_prepare(pu_q,pu_r,pu_s,pu_amount,pu_g,pu_sz,pu_pos,pu_off) exhausted(pu_r)\nblock pwrite_prepare(pp_q:readbuf,pp_r:mutbuf,pp_s:mutbuf,pp_n:u64,pp_g:u64,pp_sz:u64,pp_pos:u64,pp_off:u64)\n  pp_end:u64 = int.add.wrap(pp_off,pp_n)\n  pp_grow:bool = compare.gt(pp_end,pp_sz)\n  pp_newsize:u64 = select(pp_grow,pp_end,pp_sz)\n  pp_one:u64 = const() {\"value\":1}\n  pp_newgen:u64 = int.add.wrap(pp_g,pp_one)\n  jump pwrite_gap(pp_q,pp_r,pp_s,pp_n,pp_newgen,pp_newsize,pp_pos,pp_off,pp_sz)\nblock pwrite_gap(pg_q:readbuf,pg_r:mutbuf,pg_s:mutbuf,pg_n:u64,pg_g:u64,pg_sz:u64,pg_pos:u64,pg_off:u64,pg_i:u64)\n  pg_more:bool = compare.lt(pg_i,pg_off)\n  branch pg_more pwrite_fill(pg_q,pg_r,pg_s,pg_n,pg_g,pg_sz,pg_pos,pg_off,pg_i) pwrite_begin(pg_q,pg_r,pg_s,pg_n,pg_g,pg_sz,pg_pos,pg_off)\nblock pwrite_fill(pf_q:readbuf,pf_r:mutbuf,pf_s:mutbuf,pf_n:u64,pf_g:u64,pf_sz:u64,pf_pos:u64,pf_off:u64,pf_i:u64)\n  pf_h:u64 = const() {\"value\":24}\n  pf_a:u64 = int.add.wrap(pf_i,pf_h)\n  pf_addr:usize = int.cast(pf_a) {\"mode\":\"wrap\"}\n  pf_z:u8 = const() {\"value\":0}\n  _ = buffer.store(pf_s,pf_addr,pf_z)\n  pf_one:u64 = const() {\"value\":1}\n  pf_next:u64 = int.add.wrap(pf_i,pf_one)\n  jump pwrite_gap(pf_q,pf_r,pf_s,pf_n,pf_g,pf_sz,pf_pos,pf_off,pf_next)\nblock pwrite_begin(pi_q:readbuf,pi_r:mutbuf,pi_s:mutbuf,pi_n:u64,pi_g:u64,pi_sz:u64,pi_pos:u64,pi_off:u64)\n  pi_zero:u64 = const() {\"value\":0}\n  jump pwrite_loop(pi_q,pi_r,pi_s,pi_n,pi_g,pi_sz,pi_pos,pi_off,pi_zero)\nblock pwrite_loop(pj_q:readbuf,pj_r:mutbuf,pj_s:mutbuf,pj_n:u64,pj_g:u64,pj_sz:u64,pj_pos:u64,pj_off:u64,pj_i:u64)\n  pj_more:bool = compare.lt(pj_i,pj_n)\n  branch pj_more pwrite_byte(pj_q,pj_r,pj_s,pj_n,pj_g,pj_sz,pj_pos,pj_off,pj_i) commit(pj_r,pj_s,pj_g,pj_sz,pj_pos,pj_n)\nblock pwrite_byte(pk_q:readbuf,pk_r:mutbuf,pk_s:mutbuf,pk_n:u64,pk_g:u64,pk_sz:u64,pk_pos:u64,pk_off:u64,pk_i:u64)\n  pk_qh:u64 = const() {\"value\":32}\n  pk_sh:u64 = const() {\"value\":24}\n  pk_src:u64 = int.add.wrap(pk_i,pk_qh)\n  pk_ix:u64 = int.add.wrap(pk_off,pk_i)\n  pk_dst:u64 = int.add.wrap(pk_ix,pk_sh)\n  pk_so:usize = int.cast(pk_src) {\"mode\":\"wrap\"}\n  pk_do:usize = int.cast(pk_dst) {\"mode\":\"wrap\"}\n  pk_b:u8 = buffer.load(pk_q,pk_so)\n  _ = buffer.store(pk_s,pk_do,pk_b)\n  pk_one:u64 = const() {\"value\":1}\n  pk_next:u64 = int.add.wrap(pk_i,pk_one)\n  jump pwrite_loop(pk_q,pk_r,pk_s,pk_n,pk_g,pk_sz,pk_pos,pk_off,pk_next)\nblock seek_range(sr_r:mutbuf)\n  sr_code:u32 = const() {\"value\":8}\n  jump reject(sr_r,sr_code)\nblock stale(b7_r:mutbuf)\n  b7_code:u32 = const() {\"value\":5}\n  jump reject(b7_r,b7_code)\nblock unchanged(b10_r:mutbuf,b10_g:u64,b10_pos:u64)\n  b10_code:u32 = const() {\"value\":0}\n  b10_z:u64 = const() {\"value\":0}\n  b10_rc:u32 = call(b10_r,b10_code,b10_z,b10_pos,b10_g) {\"function\":\"response\"}\n  ret(b10_rc)\nblock no_space(b11_r:mutbuf)\n  b11_code:u32 = const() {\"value\":7}\n  jump reject(b11_r,b11_code)\nblock exhausted(b14_r:mutbuf)\n  b14_code:u32 = const() {\"value\":6}\n  jump reject(b14_r,b14_code)\nblock commit(b23_r:mutbuf,b23_s:mutbuf,b23_g:u64,b23_sz:u64,b23_pos:u64,b23_n:u64)\n  b23_z:usize = const() {\"value\":0}\n  b23_e:usize = const() {\"value\":8}\n  b23_f:usize = const() {\"value\":16}\n  b23_a:u32 = call(b23_s,b23_e,b23_sz) {\"function\":\"write_u64\"}\n  b23_b:u32 = call(b23_s,b23_f,b23_pos) {\"function\":\"write_u64\"}\n  b23_c:u32 = call(b23_s,b23_z,b23_g) {\"function\":\"write_u64\"}\n  b23_code:u32 = const() {\"value\":0}\n  b23_rc:u32 = call(b23_r,b23_code,b23_n,b23_pos,b23_g) {\"function\":\"response\"}\n  ret(b23_rc)\nblock reject(b24_r:mutbuf,b24_code:u32)\n  b24_z:u64 = const() {\"value\":0}\n  b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {\"function\":\"response\"}\n  ret(b24_rc)\nend\nfn ram_phase_pread(pa_q:readbuf,pa_r:mutbuf,pa_s:mutbuf,pa_ql:usize,pa_ex:u64,pa_n:u64,pa_g:u64,pa_sz:u64,pa_pos:u64) -> (u32) effects(read,write,trap) entry(pread_shape)\nblock pread_shape(pa_q:readbuf,pa_r:mutbuf,pa_s:mutbuf,pa_ql:usize,pa_ex:u64,pa_n:u64,pa_g:u64,pa_sz:u64,pa_pos:u64)\n  pa_h:usize = const() {\"value\":32}\n  pa_max:u64 = const() {\"value\":4096}\n  pa_a:bool = compare.eq(pa_ql,pa_h)\n  pa_b:bool = compare.le(pa_n,pa_max)\n  pa_ok:bool = bool.and(pa_a,pa_b)\n  branch pa_ok pread_offset(pa_q,pa_r,pa_s,pa_ex,pa_n,pa_g,pa_sz,pa_pos) invalid(pa_r)\nblock short()\n  b1_code:u32 = const() {\"value\":1}\n  ret(b1_code)\nblock invalid(b3_r:mutbuf)\n  b3_code:u32 = const() {\"value\":2}\n  jump reject(b3_r,b3_code)\nblock pread_offset(po_q:readbuf,po_r:mutbuf,po_s:mutbuf,po_ex:u64,po_n:u64,po_g:u64,po_sz:u64,po_pos:u64)\n  po_h:usize = const() {\"value\":24}\n  po_off:u64 = call(po_q,po_h) {\"function\":\"read_u64\"}\n  po_max:u64 = const() {\"value\":9223372036854775807}\n  po_ok:bool = compare.le(po_off,po_max)\n  branch po_ok pread_version(po_r,po_s,po_ex,po_n,po_g,po_sz,po_pos,po_off) seek_range(po_r)\nblock pread_version(pv_r:mutbuf,pv_s:mutbuf,pv_ex:u64,pv_n:u64,pv_g:u64,pv_sz:u64,pv_pos:u64,pv_off:u64)\n  pv_ok:bool = compare.eq(pv_ex,pv_g)\n  branch pv_ok pread_amount(pv_r,pv_s,pv_n,pv_g,pv_sz,pv_pos,pv_off) stale(pv_r)\nblock pread_amount(pm_r:mutbuf,pm_s:mutbuf,pm_n:u64,pm_g:u64,pm_sz:u64,pm_pos:u64,pm_off:u64)\n  pm_below:bool = compare.lt(pm_off,pm_sz)\n  pm_base:u64 = select(pm_below,pm_off,pm_sz)\n  pm_remaining:u64 = int.sub.wrap(pm_sz,pm_base)\n  pm_fits:bool = compare.le(pm_n,pm_remaining)\n  pm_amount:u64 = select(pm_fits,pm_n,pm_remaining)\n  pm_h:usize = const() {\"value\":32}\n  pm_nu:usize = int.cast(pm_amount) {\"mode\":\"wrap\"}\n  pm_need:usize = int.add.wrap(pm_h,pm_nu)\n  pm_len:usize = buffer.len(pm_r)\n  pm_ok:bool = compare.ge(pm_len,pm_need)\n  pm_zero:u64 = const() {\"value\":0}\n  branch pm_ok pread_loop(pm_r,pm_s,pm_g,pm_pos,pm_base,pm_amount,pm_zero) short()\nblock pread_loop(pl_r:mutbuf,pl_s:mutbuf,pl_g:u64,pl_pos:u64,pl_base:u64,pl_n:u64,pl_i:u64)\n  pl_more:bool = compare.lt(pl_i,pl_n)\n  branch pl_more pread_byte(pl_r,pl_s,pl_g,pl_pos,pl_base,pl_n,pl_i) pread_done(pl_r,pl_g,pl_pos,pl_n)\nblock pread_byte(pb_r:mutbuf,pb_s:mutbuf,pb_g:u64,pb_pos:u64,pb_base:u64,pb_n:u64,pb_i:u64)\n  pb_sh:u64 = const() {\"value\":24}\n  pb_rh:u64 = const() {\"value\":32}\n  pb_ix:u64 = int.add.wrap(pb_base,pb_i)\n  pb_src:u64 = int.add.wrap(pb_ix,pb_sh)\n  pb_dst:u64 = int.add.wrap(pb_i,pb_rh)\n  pb_so:usize = int.cast(pb_src) {\"mode\":\"wrap\"}\n  pb_do:usize = int.cast(pb_dst) {\"mode\":\"wrap\"}\n  pb_b:u8 = buffer.load(pb_s,pb_so)\n  _ = buffer.store(pb_r,pb_do,pb_b)\n  pb_one:u64 = const() {\"value\":1}\n  pb_next:u64 = int.add.wrap(pb_i,pb_one)\n  jump pread_loop(pb_r,pb_s,pb_g,pb_pos,pb_base,pb_n,pb_next)\nblock pread_done(pn_r:mutbuf,pn_g:u64,pn_pos:u64,pn_n:u64)\n  pn_ok:u32 = const() {\"value\":0}\n  pn_rc:u32 = call(pn_r,pn_ok,pn_n,pn_pos,pn_g) {\"function\":\"response\"}\n  ret(pn_rc)\nblock seek_range(sr_r:mutbuf)\n  sr_code:u32 = const() {\"value\":8}\n  jump reject(sr_r,sr_code)\nblock stale(b7_r:mutbuf)\n  b7_code:u32 = const() {\"value\":5}\n  jump reject(b7_r,b7_code)\nblock reject(b24_r:mutbuf,b24_code:u32)\n  b24_z:u64 = const() {\"value\":0}\n  b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {\"function\":\"response\"}\n  ret(b24_rc)\nend\nfn ram_phase_append(as_q:readbuf,as_r:mutbuf,as_s:mutbuf,as_ql:usize,as_ex:u64,as_n:u64,as_g:u64,as_sz:u64,as_pos:u64,as_cap:u64) -> (u32) effects(read,write,trap) entry(append_shape)\nblock append_shape(as_q:readbuf,as_r:mutbuf,as_s:mutbuf,as_ql:usize,as_ex:u64,as_n:u64,as_g:u64,as_sz:u64,as_pos:u64,as_cap:u64)\n  as_max:u64 = const() {\"value\":4096}\n  as_ok:bool = compare.le(as_n,as_max)\n  branch as_ok append_wire(as_q,as_r,as_s,as_ql,as_ex,as_n,as_g,as_sz,as_pos,as_cap) invalid(as_r)\nblock short()\n  b1_code:u32 = const() {\"value\":1}\n  ret(b1_code)\nblock invalid(b3_r:mutbuf)\n  b3_code:u32 = const() {\"value\":2}\n  jump reject(b3_r,b3_code)\nblock append_wire(aw_q:readbuf,aw_r:mutbuf,aw_s:mutbuf,aw_ql:usize,aw_ex:u64,aw_n:u64,aw_g:u64,aw_sz:u64,aw_pos:u64,aw_cap:u64)\n  aw_h:usize = const() {\"value\":24}\n  aw_nu:usize = int.cast(aw_n) {\"mode\":\"wrap\"}\n  aw_want:usize = int.add.wrap(aw_h,aw_nu)\n  aw_ok:bool = compare.eq(aw_ql,aw_want)\n  branch aw_ok append_version(aw_q,aw_r,aw_s,aw_ex,aw_n,aw_g,aw_sz,aw_pos,aw_cap) invalid(aw_r)\nblock append_version(av_q:readbuf,av_r:mutbuf,av_s:mutbuf,av_ex:u64,av_n:u64,av_g:u64,av_sz:u64,av_pos:u64,av_cap:u64)\n  av_ok:bool = compare.eq(av_ex,av_g)\n  branch av_ok append_empty(av_q,av_r,av_s,av_n,av_g,av_sz,av_pos,av_cap) stale(av_r)\nblock append_empty(ae_q:readbuf,ae_r:mutbuf,ae_s:mutbuf,ae_n:u64,ae_g:u64,ae_sz:u64,ae_pos:u64,ae_cap:u64)\n  ae_z:u64 = const() {\"value\":0}\n  ae_empty:bool = compare.eq(ae_n,ae_z)\n  branch ae_empty unchanged(ae_r,ae_g,ae_pos) append_write(ae_q,ae_r,ae_s,ae_n,ae_g,ae_sz,ae_pos,ae_cap)\nblock append_write(ax_q:readbuf,ax_r:mutbuf,ax_s:mutbuf,ax_n:u64,ax_g:u64,ax_sz:u64,ax_pos:u64,ax_cap:u64)\n  ax_zero:u64 = const() {\"value\":0}\n  ax_one:u64 = const() {\"value\":1}\n  ax_rd:bool = compare.eq(ax_zero,ax_one)\n  jump choose(ax_q,ax_r,ax_s,ax_rd,ax_n,ax_g,ax_sz,ax_sz,ax_cap)\nblock stale(b7_r:mutbuf)\n  b7_code:u32 = const() {\"value\":5}\n  jump reject(b7_r,b7_code)\nblock choose(b8_q:readbuf,b8_r:mutbuf,b8_s:mutbuf,b8_rd:bool,b8_n:u64,b8_g:u64,b8_sz:u64,b8_pos:u64,b8_cap:u64)\n  b8_z:u64 = const() {\"value\":0}\n  b8_below:bool = compare.lt(b8_pos,b8_sz)\n  b8_clamped:u64 = select(b8_below,b8_pos,b8_sz)\n  b8_remaining:u64 = int.sub.wrap(b8_sz,b8_clamped)\n  b8_space:u64 = int.sub.wrap(b8_cap,b8_pos)\n  b8_avail:u64 = select(b8_rd,b8_remaining,b8_space)\n  b8_fits:bool = compare.le(b8_n,b8_avail)\n  b8_amount:u64 = select(b8_fits,b8_n,b8_avail)\n  b8_empty:bool = compare.eq(b8_amount,b8_z)\n  branch b8_empty zero_result(b8_r,b8_rd,b8_n,b8_g,b8_pos) room(b8_q,b8_r,b8_s,b8_rd,b8_g,b8_sz,b8_pos,b8_amount)\nblock zero_result(b9_r:mutbuf,b9_rd:bool,b9_n:u64,b9_g:u64,b9_pos:u64)\n  b9_z:u64 = const() {\"value\":0}\n  b9_is_zero:bool = compare.eq(b9_n,b9_z)\n  b9_ok:bool = bool.or(b9_rd,b9_is_zero)\n  branch b9_ok unchanged(b9_r,b9_g,b9_pos) no_space(b9_r)\nblock unchanged(b10_r:mutbuf,b10_g:u64,b10_pos:u64)\n  b10_code:u32 = const() {\"value\":0}\n  b10_z:u64 = const() {\"value\":0}\n  b10_rc:u32 = call(b10_r,b10_code,b10_z,b10_pos,b10_g) {\"function\":\"response\"}\n  ret(b10_rc)\nblock no_space(b11_r:mutbuf)\n  b11_code:u32 = const() {\"value\":7}\n  jump reject(b11_r,b11_code)\nblock room(b12_q:readbuf,b12_r:mutbuf,b12_s:mutbuf,b12_rd:bool,b12_g:u64,b12_sz:u64,b12_pos:u64,b12_n:u64)\n  b12_h:usize = const() {\"value\":32}\n  b12_nu:usize = int.cast(b12_n) {\"mode\":\"wrap\"}\n  b12_rn:usize = int.add.wrap(b12_h,b12_nu)\n  b12_need:usize = select(b12_rd,b12_rn,b12_h)\n  b12_len:usize = buffer.len(b12_r)\n  b12_ok:bool = compare.ge(b12_len,b12_need)\n  branch b12_ok advance(b12_q,b12_r,b12_s,b12_rd,b12_g,b12_sz,b12_pos,b12_n) short()\nblock advance(b13_q:readbuf,b13_r:mutbuf,b13_s:mutbuf,b13_rd:bool,b13_g:u64,b13_sz:u64,b13_pos:u64,b13_n:u64)\n  b13_mx:u64 = const() {\"value\":18446744073709551615}\n  b13_ok:bool = compare.lt(b13_g,b13_mx)\n  branch b13_ok route(b13_q,b13_r,b13_s,b13_rd,b13_g,b13_sz,b13_pos,b13_n) exhausted(b13_r)\nblock exhausted(b14_r:mutbuf)\n  b14_code:u32 = const() {\"value\":6}\n  jump reject(b14_r,b14_code)\nblock route(b15_q:readbuf,b15_r:mutbuf,b15_s:mutbuf,b15_rd:bool,b15_g:u64,b15_sz:u64,b15_pos:u64,b15_n:u64)\n  b15_one:u64 = const() {\"value\":1}\n  b15_ng:u64 = int.add.wrap(b15_g,b15_one)\n  b15_np:u64 = int.add.wrap(b15_pos,b15_n)\n  b15_ext:bool = compare.gt(b15_np,b15_sz)\n  b15_grown:u64 = select(b15_ext,b15_np,b15_sz)\n  b15_ns:u64 = select(b15_rd,b15_sz,b15_grown)\n  b15_z:u64 = const() {\"value\":0}\n  branch b15_rd read_loop(b15_r,b15_s,b15_ng,b15_ns,b15_np,b15_pos,b15_n,b15_z) gap(b15_q,b15_r,b15_s,b15_ng,b15_ns,b15_np,b15_pos,b15_n,b15_sz)\nblock gap(b16_q:readbuf,b16_r:mutbuf,b16_s:mutbuf,b16_g:u64,b16_sz:u64,b16_pos:u64,b16_start:u64,b16_n:u64,b16_i:u64)\n  b16_more:bool = compare.lt(b16_i,b16_start)\n  branch b16_more fill(b16_q,b16_r,b16_s,b16_g,b16_sz,b16_pos,b16_start,b16_n,b16_i) begin_write(b16_q,b16_r,b16_s,b16_g,b16_sz,b16_pos,b16_start,b16_n)\nblock fill(b17_q:readbuf,b17_r:mutbuf,b17_s:mutbuf,b17_g:u64,b17_sz:u64,b17_pos:u64,b17_start:u64,b17_n:u64,b17_i:u64)\n  b17_h:u64 = const() {\"value\":24}\n  b17_addr:u64 = int.add.wrap(b17_i,b17_h)\n  b17_off:usize = int.cast(b17_addr) {\"mode\":\"wrap\"}\n  b17_z:u8 = const() {\"value\":0}\n  _ = buffer.store(b17_s,b17_off,b17_z)\n  b17_one:u64 = const() {\"value\":1}\n  b17_next:u64 = int.add.wrap(b17_i,b17_one)\n  jump gap(b17_q,b17_r,b17_s,b17_g,b17_sz,b17_pos,b17_start,b17_n,b17_next)\nblock begin_write(b18_q:readbuf,b18_r:mutbuf,b18_s:mutbuf,b18_g:u64,b18_sz:u64,b18_pos:u64,b18_start:u64,b18_n:u64)\n  b18_z:u64 = const() {\"value\":0}\n  jump write_loop(b18_q,b18_r,b18_s,b18_g,b18_sz,b18_pos,b18_start,b18_n,b18_z)\nblock write_loop(b19_q:readbuf,b19_r:mutbuf,b19_s:mutbuf,b19_g:u64,b19_sz:u64,b19_pos:u64,b19_start:u64,b19_n:u64,b19_i:u64)\n  b19_more:bool = compare.lt(b19_i,b19_n)\n  branch b19_more write_byte(b19_q,b19_r,b19_s,b19_g,b19_sz,b19_pos,b19_start,b19_n,b19_i) commit(b19_r,b19_s,b19_g,b19_sz,b19_pos,b19_n)\nblock write_byte(b20_q:readbuf,b20_r:mutbuf,b20_s:mutbuf,b20_g:u64,b20_sz:u64,b20_pos:u64,b20_start:u64,b20_n:u64,b20_i:u64)\n  b20_h:u64 = const() {\"value\":24}\n  b20_base:u64 = int.add.wrap(b20_i,b20_h)\n  b20_dst:u64 = int.add.wrap(b20_base,b20_start)\n  b20_src_off:usize = int.cast(b20_base) {\"mode\":\"wrap\"}\n  b20_dst_off:usize = int.cast(b20_dst) {\"mode\":\"wrap\"}\n  b20_b:u8 = buffer.load(b20_q,b20_src_off)\n  _ = buffer.store(b20_s,b20_dst_off,b20_b)\n  b20_one:u64 = const() {\"value\":1}\n  b20_next:u64 = int.add.wrap(b20_i,b20_one)\n  jump write_loop(b20_q,b20_r,b20_s,b20_g,b20_sz,b20_pos,b20_start,b20_n,b20_next)\nblock read_loop(b21_r:mutbuf,b21_s:mutbuf,b21_g:u64,b21_sz:u64,b21_pos:u64,b21_start:u64,b21_n:u64,b21_i:u64)\n  b21_more:bool = compare.lt(b21_i,b21_n)\n  branch b21_more read_byte(b21_r,b21_s,b21_g,b21_sz,b21_pos,b21_start,b21_n,b21_i) commit(b21_r,b21_s,b21_g,b21_sz,b21_pos,b21_n)\nblock read_byte(b22_r:mutbuf,b22_s:mutbuf,b22_g:u64,b22_sz:u64,b22_pos:u64,b22_start:u64,b22_n:u64,b22_i:u64)\n  b22_h:u64 = const() {\"value\":24}\n  b22_rh:u64 = const() {\"value\":32}\n  b22_base:u64 = int.add.wrap(b22_i,b22_h)\n  b22_src:u64 = int.add.wrap(b22_base,b22_start)\n  b22_dst:u64 = int.add.wrap(b22_i,b22_rh)\n  b22_src_off:usize = int.cast(b22_src) {\"mode\":\"wrap\"}\n  b22_dst_off:usize = int.cast(b22_dst) {\"mode\":\"wrap\"}\n  b22_b:u8 = buffer.load(b22_s,b22_src_off)\n  _ = buffer.store(b22_r,b22_dst_off,b22_b)\n  b22_one:u64 = const() {\"value\":1}\n  b22_next:u64 = int.add.wrap(b22_i,b22_one)\n  jump read_loop(b22_r,b22_s,b22_g,b22_sz,b22_pos,b22_start,b22_n,b22_next)\nblock commit(b23_r:mutbuf,b23_s:mutbuf,b23_g:u64,b23_sz:u64,b23_pos:u64,b23_n:u64)\n  b23_z:usize = const() {\"value\":0}\n  b23_e:usize = const() {\"value\":8}\n  b23_f:usize = const() {\"value\":16}\n  b23_a:u32 = call(b23_s,b23_e,b23_sz) {\"function\":\"write_u64\"}\n  b23_b:u32 = call(b23_s,b23_f,b23_pos) {\"function\":\"write_u64\"}\n  b23_c:u32 = call(b23_s,b23_z,b23_g) {\"function\":\"write_u64\"}\n  b23_code:u32 = const() {\"value\":0}\n  b23_rc:u32 = call(b23_r,b23_code,b23_n,b23_pos,b23_g) {\"function\":\"response\"}\n  ret(b23_rc)\nblock reject(b24_r:mutbuf,b24_code:u32)\n  b24_z:u64 = const() {\"value\":0}\n  b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {\"function\":\"response\"}\n  ret(b24_rc)\nend\nfn ram_phase_truncate(tw_r:mutbuf,tw_s:mutbuf,tw_ql:usize,tw_ex:u64,tw_n:u64,tw_g:u64,tw_sz:u64,tw_pos:u64,tw_cap:u64) -> (u32) effects(read,write,trap) entry(truncate_wire)\nblock truncate_wire(tw_r:mutbuf,tw_s:mutbuf,tw_ql:usize,tw_ex:u64,tw_n:u64,tw_g:u64,tw_sz:u64,tw_pos:u64,tw_cap:u64)\n  tw_header:usize = const() {\"value\":24}\n  tw_ok:bool = compare.eq(tw_ql,tw_header)\n  branch tw_ok truncate_version(tw_r,tw_s,tw_ex,tw_n,tw_g,tw_sz,tw_pos,tw_cap) invalid(tw_r)\nblock invalid(b3_r:mutbuf)\n  b3_code:u32 = const() {\"value\":2}\n  jump reject(b3_r,b3_code)\nblock truncate_version(tv_r:mutbuf,tv_s:mutbuf,tv_ex:u64,tv_n:u64,tv_g:u64,tv_sz:u64,tv_pos:u64,tv_cap:u64)\n  tv_ok:bool = compare.eq(tv_ex,tv_g)\n  branch tv_ok truncate_range(tv_r,tv_s,tv_n,tv_g,tv_sz,tv_pos,tv_cap) stale(tv_r)\nblock truncate_range(tc_r:mutbuf,tc_s:mutbuf,tc_n:u64,tc_g:u64,tc_sz:u64,tc_pos:u64,tc_cap:u64)\n  tc_ok:bool = compare.le(tc_n,tc_cap)\n  branch tc_ok truncate_change(tc_r,tc_s,tc_n,tc_g,tc_sz,tc_pos) seek_range(tc_r)\nblock truncate_change(th_r:mutbuf,th_s:mutbuf,th_n:u64,th_g:u64,th_sz:u64,th_pos:u64)\n  th_same:bool = compare.eq(th_n,th_sz)\n  branch th_same unchanged(th_r,th_g,th_pos) truncate_generation(th_r,th_s,th_n,th_g,th_sz,th_pos)\nblock truncate_generation(tg_r:mutbuf,tg_s:mutbuf,tg_n:u64,tg_g:u64,tg_sz:u64,tg_pos:u64)\n  tg_max:u64 = const() {\"value\":18446744073709551615}\n  tg_ok:bool = compare.lt(tg_g,tg_max)\n  branch tg_ok truncate_prepare(tg_r,tg_s,tg_n,tg_g,tg_sz,tg_pos) exhausted(tg_r)\nblock truncate_prepare(tp_r:mutbuf,tp_s:mutbuf,tp_n:u64,tp_g:u64,tp_sz:u64,tp_pos:u64)\n  tp_shrink:bool = compare.lt(tp_n,tp_sz)\n  tp_first:u64 = select(tp_shrink,tp_n,tp_sz)\n  tp_end:u64 = select(tp_shrink,tp_sz,tp_n)\n  tp_one:u64 = const() {\"value\":1}\n  tp_new:u64 = int.add.wrap(tp_g,tp_one)\n  jump truncate_loop(tp_r,tp_s,tp_n,tp_new,tp_pos,tp_first,tp_end)\nblock truncate_loop(tl_r:mutbuf,tl_s:mutbuf,tl_n:u64,tl_g:u64,tl_pos:u64,tl_i:u64,tl_end:u64)\n  tl_more:bool = compare.lt(tl_i,tl_end)\n  branch tl_more truncate_zero(tl_r,tl_s,tl_n,tl_g,tl_pos,tl_i,tl_end) truncate_commit(tl_r,tl_s,tl_n,tl_g,tl_pos)\nblock truncate_zero(tz_r:mutbuf,tz_s:mutbuf,tz_n:u64,tz_g:u64,tz_pos:u64,tz_i:u64,tz_end:u64)\n  tz_header:u64 = const() {\"value\":24}\n  tz_addr:u64 = int.add.wrap(tz_i,tz_header)\n  tz_off:usize = int.cast(tz_addr) {\"mode\":\"wrap\"}\n  tz_zero:u8 = const() {\"value\":0}\n  _ = buffer.store(tz_s,tz_off,tz_zero)\n  tz_one:u64 = const() {\"value\":1}\n  tz_next:u64 = int.add.wrap(tz_i,tz_one)\n  jump truncate_loop(tz_r,tz_s,tz_n,tz_g,tz_pos,tz_next,tz_end)\nblock truncate_commit(tk_r:mutbuf,tk_s:mutbuf,tk_n:u64,tk_g:u64,tk_pos:u64)\n  tk_zero:u64 = const() {\"value\":0}\n  jump commit(tk_r,tk_s,tk_g,tk_n,tk_pos,tk_zero)\nblock seek_range(sr_r:mutbuf)\n  sr_code:u32 = const() {\"value\":8}\n  jump reject(sr_r,sr_code)\nblock stale(b7_r:mutbuf)\n  b7_code:u32 = const() {\"value\":5}\n  jump reject(b7_r,b7_code)\nblock unchanged(b10_r:mutbuf,b10_g:u64,b10_pos:u64)\n  b10_code:u32 = const() {\"value\":0}\n  b10_z:u64 = const() {\"value\":0}\n  b10_rc:u32 = call(b10_r,b10_code,b10_z,b10_pos,b10_g) {\"function\":\"response\"}\n  ret(b10_rc)\nblock exhausted(b14_r:mutbuf)\n  b14_code:u32 = const() {\"value\":6}\n  jump reject(b14_r,b14_code)\nblock commit(b23_r:mutbuf,b23_s:mutbuf,b23_g:u64,b23_sz:u64,b23_pos:u64,b23_n:u64)\n  b23_z:usize = const() {\"value\":0}\n  b23_e:usize = const() {\"value\":8}\n  b23_f:usize = const() {\"value\":16}\n  b23_a:u32 = call(b23_s,b23_e,b23_sz) {\"function\":\"write_u64\"}\n  b23_b:u32 = call(b23_s,b23_f,b23_pos) {\"function\":\"write_u64\"}\n  b23_c:u32 = call(b23_s,b23_z,b23_g) {\"function\":\"write_u64\"}\n  b23_code:u32 = const() {\"value\":0}\n  b23_rc:u32 = call(b23_r,b23_code,b23_n,b23_pos,b23_g) {\"function\":\"response\"}\n  ret(b23_rc)\nblock reject(b24_r:mutbuf,b24_code:u32)\n  b24_z:u64 = const() {\"value\":0}\n  b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {\"function\":\"response\"}\n  ret(b24_rc)\nend\nfn ram_phase_seek(sw_r:mutbuf,sw_s:mutbuf,sw_ql:usize,sw_op:u64,sw_ex:u64,sw_n:u64,sw_g:u64,sw_sz:u64,sw_pos:u64,sw_cap:u64) -> (u32) effects(read,write,trap) entry(seek_wire)\nblock seek_wire(sw_r:mutbuf,sw_s:mutbuf,sw_ql:usize,sw_op:u64,sw_ex:u64,sw_n:u64,sw_g:u64,sw_sz:u64,sw_pos:u64,sw_cap:u64)\n  sw_header:usize = const() {\"value\":24}\n  sw_ok:bool = compare.eq(sw_ql,sw_header)\n  branch sw_ok seek_version(sw_r,sw_s,sw_op,sw_ex,sw_n,sw_g,sw_sz,sw_pos,sw_cap) invalid(sw_r)\nblock invalid(b3_r:mutbuf)\n  b3_code:u32 = const() {\"value\":2}\n  jump reject(b3_r,b3_code)\nblock seek_version(sv_r:mutbuf,sv_s:mutbuf,sv_op:u64,sv_ex:u64,sv_n:u64,sv_g:u64,sv_sz:u64,sv_pos:u64,sv_cap:u64)\n  sv_ok:bool = compare.eq(sv_ex,sv_g)\n  branch sv_ok seek_base(sv_r,sv_s,sv_op,sv_n,sv_g,sv_sz,sv_pos,sv_cap) stale(sv_r)\nblock seek_base(sb_r:mutbuf,sb_s:mutbuf,sb_op:u64,sb_n:u64,sb_g:u64,sb_sz:u64,sb_pos:u64,sb_cap:u64)\n  sb_zero:u64 = const() {\"value\":0}\n  sb_cur:u64 = const() {\"value\":3}\n  sb_end:u64 = const() {\"value\":4}\n  sb_iscur:bool = compare.eq(sb_op,sb_cur)\n  sb_isend:bool = compare.eq(sb_op,sb_end)\n  sb_partial:u64 = select(sb_iscur,sb_pos,sb_zero)\n  sb_base:u64 = select(sb_isend,sb_sz,sb_partial)\n  sb_sign:u64 = const() {\"value\":9223372036854775808}\n  sb_neg:bool = compare.ge(sb_n,sb_sign)\n  branch sb_neg seek_neg(sb_r,sb_s,sb_n,sb_g,sb_sz,sb_pos,sb_base) seek_pos(sb_r,sb_s,sb_n,sb_g,sb_sz,sb_pos,sb_base,sb_cap)\nblock seek_neg(sn_r:mutbuf,sn_s:mutbuf,sn_n:u64,sn_g:u64,sn_sz:u64,sn_pos:u64,sn_base:u64)\n  sn_zero:u64 = const() {\"value\":0}\n  sn_mag:u64 = int.sub.wrap(sn_zero,sn_n)\n  sn_ok:bool = compare.le(sn_mag,sn_base)\n  sn_target:u64 = int.sub.wrap(sn_base,sn_mag)\n  branch sn_ok seek_change(sn_r,sn_s,sn_g,sn_sz,sn_pos,sn_target) seek_range(sn_r)\nblock seek_pos(sx_r:mutbuf,sx_s:mutbuf,sx_n:u64,sx_g:u64,sx_sz:u64,sx_pos:u64,sx_base:u64,sx_cap:u64)\n  sx_space:u64 = int.sub.wrap(sx_cap,sx_base)\n  sx_ok:bool = compare.le(sx_n,sx_space)\n  sx_target:u64 = int.add.wrap(sx_base,sx_n)\n  branch sx_ok seek_change(sx_r,sx_s,sx_g,sx_sz,sx_pos,sx_target) seek_range(sx_r)\nblock seek_range(sr_r:mutbuf)\n  sr_code:u32 = const() {\"value\":8}\n  jump reject(sr_r,sr_code)\nblock seek_change(sc_r:mutbuf,sc_s:mutbuf,sc_g:u64,sc_sz:u64,sc_pos:u64,sc_target:u64)\n  sc_same:bool = compare.eq(sc_pos,sc_target)\n  branch sc_same unchanged(sc_r,sc_g,sc_pos) seek_generation(sc_r,sc_s,sc_g,sc_sz,sc_target)\nblock seek_generation(sg_r:mutbuf,sg_s:mutbuf,sg_g:u64,sg_sz:u64,sg_target:u64)\n  sg_max:u64 = const() {\"value\":18446744073709551615}\n  sg_ok:bool = compare.lt(sg_g,sg_max)\n  branch sg_ok seek_commit(sg_r,sg_s,sg_g,sg_sz,sg_target) exhausted(sg_r)\nblock seek_commit(sk_r:mutbuf,sk_s:mutbuf,sk_g:u64,sk_sz:u64,sk_target:u64)\n  sk_one:u64 = const() {\"value\":1}\n  sk_zero:u64 = const() {\"value\":0}\n  sk_new:u64 = int.add.wrap(sk_g,sk_one)\n  jump commit(sk_r,sk_s,sk_new,sk_sz,sk_target,sk_zero)\nblock stale(b7_r:mutbuf)\n  b7_code:u32 = const() {\"value\":5}\n  jump reject(b7_r,b7_code)\nblock unchanged(b10_r:mutbuf,b10_g:u64,b10_pos:u64)\n  b10_code:u32 = const() {\"value\":0}\n  b10_z:u64 = const() {\"value\":0}\n  b10_rc:u32 = call(b10_r,b10_code,b10_z,b10_pos,b10_g) {\"function\":\"response\"}\n  ret(b10_rc)\nblock exhausted(b14_r:mutbuf)\n  b14_code:u32 = const() {\"value\":6}\n  jump reject(b14_r,b14_code)\nblock commit(b23_r:mutbuf,b23_s:mutbuf,b23_g:u64,b23_sz:u64,b23_pos:u64,b23_n:u64)\n  b23_z:usize = const() {\"value\":0}\n  b23_e:usize = const() {\"value\":8}\n  b23_f:usize = const() {\"value\":16}\n  b23_a:u32 = call(b23_s,b23_e,b23_sz) {\"function\":\"write_u64\"}\n  b23_b:u32 = call(b23_s,b23_f,b23_pos) {\"function\":\"write_u64\"}\n  b23_c:u32 = call(b23_s,b23_z,b23_g) {\"function\":\"write_u64\"}\n  b23_code:u32 = const() {\"value\":0}\n  b23_rc:u32 = call(b23_r,b23_code,b23_n,b23_pos,b23_g) {\"function\":\"response\"}\n  ret(b23_rc)\nblock reject(b24_r:mutbuf,b24_code:u32)\n  b24_z:u64 = const() {\"value\":0}\n  b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {\"function\":\"response\"}\n  ret(b24_rc)\nend\nfn ram_phase_sequential(b5_q:readbuf,b5_r:mutbuf,b5_s:mutbuf,b5_ql:usize,b5_op:u64,b5_ex:u64,b5_n:u64,b5_g:u64,b5_sz:u64,b5_pos:u64,b5_cap:u64) -> (u32) effects(read,write,trap) entry(wire)\nblock wire(b5_q:readbuf,b5_r:mutbuf,b5_s:mutbuf,b5_ql:usize,b5_op:u64,b5_ex:u64,b5_n:u64,b5_g:u64,b5_sz:u64,b5_pos:u64,b5_cap:u64)\n  b5_h:usize = const() {\"value\":24}\n  b5_nu:usize = int.cast(b5_n) {\"mode\":\"wrap\"}\n  b5_wl:usize = int.add.wrap(b5_h,b5_nu)\n  b5_z:u64 = const() {\"value\":0}\n  b5_rd:bool = compare.eq(b5_op,b5_z)\n  b5_want:usize = select(b5_rd,b5_h,b5_wl)\n  b5_ok:bool = compare.eq(b5_ql,b5_want)\n  branch b5_ok version(b5_q,b5_r,b5_s,b5_rd,b5_ex,b5_n,b5_g,b5_sz,b5_pos,b5_cap) invalid(b5_r)\nblock short()\n  b1_code:u32 = const() {\"value\":1}\n  ret(b1_code)\nblock invalid(b3_r:mutbuf)\n  b3_code:u32 = const() {\"value\":2}\n  jump reject(b3_r,b3_code)\nblock version(b6_q:readbuf,b6_r:mutbuf,b6_s:mutbuf,b6_rd:bool,b6_ex:u64,b6_n:u64,b6_g:u64,b6_sz:u64,b6_pos:u64,b6_cap:u64)\n  b6_ok:bool = compare.eq(b6_ex,b6_g)\n  branch b6_ok choose(b6_q,b6_r,b6_s,b6_rd,b6_n,b6_g,b6_sz,b6_pos,b6_cap) stale(b6_r)\nblock stale(b7_r:mutbuf)\n  b7_code:u32 = const() {\"value\":5}\n  jump reject(b7_r,b7_code)\nblock choose(b8_q:readbuf,b8_r:mutbuf,b8_s:mutbuf,b8_rd:bool,b8_n:u64,b8_g:u64,b8_sz:u64,b8_pos:u64,b8_cap:u64)\n  b8_z:u64 = const() {\"value\":0}\n  b8_below:bool = compare.lt(b8_pos,b8_sz)\n  b8_clamped:u64 = select(b8_below,b8_pos,b8_sz)\n  b8_remaining:u64 = int.sub.wrap(b8_sz,b8_clamped)\n  b8_space:u64 = int.sub.wrap(b8_cap,b8_pos)\n  b8_avail:u64 = select(b8_rd,b8_remaining,b8_space)\n  b8_fits:bool = compare.le(b8_n,b8_avail)\n  b8_amount:u64 = select(b8_fits,b8_n,b8_avail)\n  b8_empty:bool = compare.eq(b8_amount,b8_z)\n  branch b8_empty zero_result(b8_r,b8_rd,b8_n,b8_g,b8_pos) room(b8_q,b8_r,b8_s,b8_rd,b8_g,b8_sz,b8_pos,b8_amount)\nblock zero_result(b9_r:mutbuf,b9_rd:bool,b9_n:u64,b9_g:u64,b9_pos:u64)\n  b9_z:u64 = const() {\"value\":0}\n  b9_is_zero:bool = compare.eq(b9_n,b9_z)\n  b9_ok:bool = bool.or(b9_rd,b9_is_zero)\n  branch b9_ok unchanged(b9_r,b9_g,b9_pos) no_space(b9_r)\nblock unchanged(b10_r:mutbuf,b10_g:u64,b10_pos:u64)\n  b10_code:u32 = const() {\"value\":0}\n  b10_z:u64 = const() {\"value\":0}\n  b10_rc:u32 = call(b10_r,b10_code,b10_z,b10_pos,b10_g) {\"function\":\"response\"}\n  ret(b10_rc)\nblock no_space(b11_r:mutbuf)\n  b11_code:u32 = const() {\"value\":7}\n  jump reject(b11_r,b11_code)\nblock room(b12_q:readbuf,b12_r:mutbuf,b12_s:mutbuf,b12_rd:bool,b12_g:u64,b12_sz:u64,b12_pos:u64,b12_n:u64)\n  b12_h:usize = const() {\"value\":32}\n  b12_nu:usize = int.cast(b12_n) {\"mode\":\"wrap\"}\n  b12_rn:usize = int.add.wrap(b12_h,b12_nu)\n  b12_need:usize = select(b12_rd,b12_rn,b12_h)\n  b12_len:usize = buffer.len(b12_r)\n  b12_ok:bool = compare.ge(b12_len,b12_need)\n  branch b12_ok advance(b12_q,b12_r,b12_s,b12_rd,b12_g,b12_sz,b12_pos,b12_n) short()\nblock advance(b13_q:readbuf,b13_r:mutbuf,b13_s:mutbuf,b13_rd:bool,b13_g:u64,b13_sz:u64,b13_pos:u64,b13_n:u64)\n  b13_mx:u64 = const() {\"value\":18446744073709551615}\n  b13_ok:bool = compare.lt(b13_g,b13_mx)\n  branch b13_ok route(b13_q,b13_r,b13_s,b13_rd,b13_g,b13_sz,b13_pos,b13_n) exhausted(b13_r)\nblock exhausted(b14_r:mutbuf)\n  b14_code:u32 = const() {\"value\":6}\n  jump reject(b14_r,b14_code)\nblock route(b15_q:readbuf,b15_r:mutbuf,b15_s:mutbuf,b15_rd:bool,b15_g:u64,b15_sz:u64,b15_pos:u64,b15_n:u64)\n  b15_one:u64 = const() {\"value\":1}\n  b15_ng:u64 = int.add.wrap(b15_g,b15_one)\n  b15_np:u64 = int.add.wrap(b15_pos,b15_n)\n  b15_ext:bool = compare.gt(b15_np,b15_sz)\n  b15_grown:u64 = select(b15_ext,b15_np,b15_sz)\n  b15_ns:u64 = select(b15_rd,b15_sz,b15_grown)\n  b15_z:u64 = const() {\"value\":0}\n  branch b15_rd read_loop(b15_r,b15_s,b15_ng,b15_ns,b15_np,b15_pos,b15_n,b15_z) gap(b15_q,b15_r,b15_s,b15_ng,b15_ns,b15_np,b15_pos,b15_n,b15_sz)\nblock gap(b16_q:readbuf,b16_r:mutbuf,b16_s:mutbuf,b16_g:u64,b16_sz:u64,b16_pos:u64,b16_start:u64,b16_n:u64,b16_i:u64)\n  b16_more:bool = compare.lt(b16_i,b16_start)\n  branch b16_more fill(b16_q,b16_r,b16_s,b16_g,b16_sz,b16_pos,b16_start,b16_n,b16_i) begin_write(b16_q,b16_r,b16_s,b16_g,b16_sz,b16_pos,b16_start,b16_n)\nblock fill(b17_q:readbuf,b17_r:mutbuf,b17_s:mutbuf,b17_g:u64,b17_sz:u64,b17_pos:u64,b17_start:u64,b17_n:u64,b17_i:u64)\n  b17_h:u64 = const() {\"value\":24}\n  b17_addr:u64 = int.add.wrap(b17_i,b17_h)\n  b17_off:usize = int.cast(b17_addr) {\"mode\":\"wrap\"}\n  b17_z:u8 = const() {\"value\":0}\n  _ = buffer.store(b17_s,b17_off,b17_z)\n  b17_one:u64 = const() {\"value\":1}\n  b17_next:u64 = int.add.wrap(b17_i,b17_one)\n  jump gap(b17_q,b17_r,b17_s,b17_g,b17_sz,b17_pos,b17_start,b17_n,b17_next)\nblock begin_write(b18_q:readbuf,b18_r:mutbuf,b18_s:mutbuf,b18_g:u64,b18_sz:u64,b18_pos:u64,b18_start:u64,b18_n:u64)\n  b18_z:u64 = const() {\"value\":0}\n  jump write_loop(b18_q,b18_r,b18_s,b18_g,b18_sz,b18_pos,b18_start,b18_n,b18_z)\nblock write_loop(b19_q:readbuf,b19_r:mutbuf,b19_s:mutbuf,b19_g:u64,b19_sz:u64,b19_pos:u64,b19_start:u64,b19_n:u64,b19_i:u64)\n  b19_more:bool = compare.lt(b19_i,b19_n)\n  branch b19_more write_byte(b19_q,b19_r,b19_s,b19_g,b19_sz,b19_pos,b19_start,b19_n,b19_i) commit(b19_r,b19_s,b19_g,b19_sz,b19_pos,b19_n)\nblock write_byte(b20_q:readbuf,b20_r:mutbuf,b20_s:mutbuf,b20_g:u64,b20_sz:u64,b20_pos:u64,b20_start:u64,b20_n:u64,b20_i:u64)\n  b20_h:u64 = const() {\"value\":24}\n  b20_base:u64 = int.add.wrap(b20_i,b20_h)\n  b20_dst:u64 = int.add.wrap(b20_base,b20_start)\n  b20_src_off:usize = int.cast(b20_base) {\"mode\":\"wrap\"}\n  b20_dst_off:usize = int.cast(b20_dst) {\"mode\":\"wrap\"}\n  b20_b:u8 = buffer.load(b20_q,b20_src_off)\n  _ = buffer.store(b20_s,b20_dst_off,b20_b)\n  b20_one:u64 = const() {\"value\":1}\n  b20_next:u64 = int.add.wrap(b20_i,b20_one)\n  jump write_loop(b20_q,b20_r,b20_s,b20_g,b20_sz,b20_pos,b20_start,b20_n,b20_next)\nblock read_loop(b21_r:mutbuf,b21_s:mutbuf,b21_g:u64,b21_sz:u64,b21_pos:u64,b21_start:u64,b21_n:u64,b21_i:u64)\n  b21_more:bool = compare.lt(b21_i,b21_n)\n  branch b21_more read_byte(b21_r,b21_s,b21_g,b21_sz,b21_pos,b21_start,b21_n,b21_i) commit(b21_r,b21_s,b21_g,b21_sz,b21_pos,b21_n)\nblock read_byte(b22_r:mutbuf,b22_s:mutbuf,b22_g:u64,b22_sz:u64,b22_pos:u64,b22_start:u64,b22_n:u64,b22_i:u64)\n  b22_h:u64 = const() {\"value\":24}\n  b22_rh:u64 = const() {\"value\":32}\n  b22_base:u64 = int.add.wrap(b22_i,b22_h)\n  b22_src:u64 = int.add.wrap(b22_base,b22_start)\n  b22_dst:u64 = int.add.wrap(b22_i,b22_rh)\n  b22_src_off:usize = int.cast(b22_src) {\"mode\":\"wrap\"}\n  b22_dst_off:usize = int.cast(b22_dst) {\"mode\":\"wrap\"}\n  b22_b:u8 = buffer.load(b22_s,b22_src_off)\n  _ = buffer.store(b22_r,b22_dst_off,b22_b)\n  b22_one:u64 = const() {\"value\":1}\n  b22_next:u64 = int.add.wrap(b22_i,b22_one)\n  jump read_loop(b22_r,b22_s,b22_g,b22_sz,b22_pos,b22_start,b22_n,b22_next)\nblock commit(b23_r:mutbuf,b23_s:mutbuf,b23_g:u64,b23_sz:u64,b23_pos:u64,b23_n:u64)\n  b23_z:usize = const() {\"value\":0}\n  b23_e:usize = const() {\"value\":8}\n  b23_f:usize = const() {\"value\":16}\n  b23_a:u32 = call(b23_s,b23_e,b23_sz) {\"function\":\"write_u64\"}\n  b23_b:u32 = call(b23_s,b23_f,b23_pos) {\"function\":\"write_u64\"}\n  b23_c:u32 = call(b23_s,b23_z,b23_g) {\"function\":\"write_u64\"}\n  b23_code:u32 = const() {\"value\":0}\n  b23_rc:u32 = call(b23_r,b23_code,b23_n,b23_pos,b23_g) {\"function\":\"response\"}\n  ret(b23_rc)\nblock reject(b24_r:mutbuf,b24_code:u32)\n  b24_z:u64 = const() {\"value\":0}\n  b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {\"function\":\"response\"}\n  ret(b24_rc)\nend\n"
+    }
+  ],
+  "whole_forward_exact": true,
+  "whole_inverse_exact": true,
+  "phase_tail_entries": [
+    {
+      "entry": "pwrite_shape",
+      "name": "ram_phase_pwrite",
+      "parameters": 10,
+      "blocks": [
+        "pwrite_shape",
+        "invalid",
+        "pwrite_wire",
+        "pwrite_offset",
+        "pwrite_version",
+        "pwrite_empty",
+        "pwrite_space",
+        "pwrite_amount",
+        "pwrite_prepare",
+        "pwrite_gap",
+        "pwrite_fill",
+        "pwrite_begin",
+        "pwrite_loop",
+        "pwrite_byte",
+        "seek_range",
+        "stale",
+        "unchanged",
+        "no_space",
+        "exhausted",
+        "commit",
+        "reject"
+      ]
+    },
+    {
+      "entry": "pread_shape",
+      "name": "ram_phase_pread",
+      "parameters": 9,
+      "blocks": [
+        "pread_shape",
+        "short",
+        "invalid",
+        "pread_offset",
+        "pread_version",
+        "pread_amount",
+        "pread_loop",
+        "pread_byte",
+        "pread_done",
+        "seek_range",
+        "stale",
+        "reject"
+      ]
+    },
+    {
+      "entry": "append_shape",
+      "name": "ram_phase_append",
+      "parameters": 10,
+      "blocks": [
+        "append_shape",
+        "short",
+        "invalid",
+        "append_wire",
+        "append_version",
+        "append_empty",
+        "append_write",
+        "stale",
+        "choose",
+        "zero_result",
+        "unchanged",
+        "no_space",
+        "room",
+        "advance",
+        "exhausted",
+        "route",
+        "gap",
+        "fill",
+        "begin_write",
+        "write_loop",
+        "write_byte",
+        "read_loop",
+        "read_byte",
+        "commit",
+        "reject"
+      ]
+    },
+    {
+      "entry": "truncate_wire",
+      "name": "ram_phase_truncate",
+      "parameters": 9,
+      "blocks": [
+        "truncate_wire",
+        "invalid",
+        "truncate_version",
+        "truncate_range",
+        "truncate_change",
+        "truncate_generation",
+        "truncate_prepare",
+        "truncate_loop",
+        "truncate_zero",
+        "truncate_commit",
+        "seek_range",
+        "stale",
+        "unchanged",
+        "exhausted",
+        "commit",
+        "reject"
+      ]
+    },
+    {
+      "entry": "seek_wire",
+      "name": "ram_phase_seek",
+      "parameters": 10,
+      "blocks": [
+        "seek_wire",
+        "invalid",
+        "seek_version",
+        "seek_base",
+        "seek_neg",
+        "seek_pos",
+        "seek_range",
+        "seek_change",
+        "seek_generation",
+        "seek_commit",
+        "stale",
+        "unchanged",
+        "exhausted",
+        "commit",
+        "reject"
+      ]
+    },
+    {
+      "entry": "wire",
+      "name": "ram_phase_sequential",
+      "parameters": 11,
+      "blocks": [
+        "wire",
+        "short",
+        "invalid",
+        "version",
+        "stale",
+        "choose",
+        "zero_result",
+        "unchanged",
+        "no_space",
+        "room",
+        "advance",
+        "exhausted",
+        "route",
+        "gap",
+        "fill",
+        "begin_write",
+        "write_loop",
+        "write_byte",
+        "read_loop",
+        "read_byte",
+        "commit",
+        "reject"
+      ]
+    }
+  ],
+  "top_blocks": [
+    "start",
+    "short",
+    "shape",
+    "invalid",
+    "decode",
+    "split",
+    "split_pread",
+    "pwrite_shape",
+    "split_append",
+    "pread_shape",
+    "split_legacy",
+    "append_shape",
+    "extended",
+    "truncate_wire",
+    "seek_wire",
+    "wire",
+    "reject"
+  ],
+  "complete_original_block_count": 73,
+  "complete_original_block_copy_count": 122,
+  "complete_original_block_copies": [
+    {
+      "function": "ram_file_positional",
+      "block": "start",
+      "bytes": 208,
+      "sha256": "7c71528ee9a0ab165d5609e75d6f94a847edd13c11c7b877a022a5b346f903ac",
+      "git_blob": "18c849fb5955a89750823ea5f60b72ac02e1c1b0"
+    },
+    {
+      "function": "ram_file_positional",
+      "block": "short",
+      "bytes": 65,
+      "sha256": "e4b226163a91d4ec75b3a812672bc67a6d51950fb5ac8f2e46daafb05439bc81",
+      "git_blob": "6f06addee1388079d688bb0837b56da75e622df0"
+    },
+    {
+      "function": "ram_file_positional",
+      "block": "shape",
+      "bytes": 436,
+      "sha256": "738b57c088c083e9646a854c4a6cb019b8f2b80fe2941320eb56008833b6860b",
+      "git_blob": "cc4e44ce5d63340427c1e017f0f915b4cc1a6b94"
+    },
+    {
+      "function": "ram_file_positional",
+      "block": "invalid",
+      "bytes": 91,
+      "sha256": "d45719c2d746046fac6daf64ec0a872314e23e1289b6a4f93da9d074741dc397",
+      "git_blob": "949797a517a3e63f8acf7a00bb056b050a14b6fa"
+    },
+    {
+      "function": "ram_file_positional",
+      "block": "decode",
+      "bytes": 1208,
+      "sha256": "89af903e2779eed670aa17b5ec9b5245c84680ce648e1a99fcff096f48ad2168",
+      "git_blob": "decf4bc4b87c66f6b5da85d8c3621534f191deff"
+    },
+    {
+      "function": "ram_file_positional",
+      "block": "split",
+      "bytes": 394,
+      "sha256": "999e23745990f46f429d352203c9ff403b454631a6b41c92f0721a7bfe8bd148",
+      "git_blob": "4aa100f13ca635f4220b8cd2a41cc80c712f4ebe"
+    },
+    {
+      "function": "ram_file_positional",
+      "block": "split_pread",
+      "bytes": 427,
+      "sha256": "9ebd73a03254cf313627e7bf8e22279cc07d1b06f3c47f0c6aa4cba39d0c8eb2",
+      "git_blob": "458393ca8032c86b99574f630a8cdea7384496dc"
+    },
+    {
+      "function": "ram_file_positional",
+      "block": "split_append",
+      "bytes": 406,
+      "sha256": "c5de2ee24ed7f7e30b668aba75c2aac0067c260e2ef597673fe758deed91dffa",
+      "git_blob": "5a831f31bb5ba96e6692e7754f0b410789540d46"
+    },
+    {
+      "function": "ram_file_positional",
+      "block": "split_legacy",
+      "bytes": 306,
+      "sha256": "4f84c0bfc95051a414ad0112845080448e758c47cc36a7a1177e66bff03b9f72",
+      "git_blob": "d2493537ea624f216ecc423575d4de9f057cf8a9"
+    },
+    {
+      "function": "ram_file_positional",
+      "block": "extended",
+      "bytes": 362,
+      "sha256": "0d3313155333e35ae54af935dffac04a73fafa6e1ff3f7f0168e4c606311c123",
+      "git_blob": "5ab995508006c234899aac9d1e5d204229c9af78"
+    },
+    {
+      "function": "ram_file_positional",
+      "block": "reject",
+      "bytes": 166,
+      "sha256": "93bbc1fa7182a6206f395937414a5b12edfda512a350bfb197c1e867c1b20c6f",
+      "git_blob": "57b69bebeed72d849eaf889e410d455a3cef379a"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_shape",
+      "bytes": 305,
+      "sha256": "63c39799c05aa4e656a959a2b343ec895af37ccb511fc66e0d4164dec4455529",
+      "git_blob": "f68796ef07c70ec73baf81018fd9a9e2aa93867b"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "invalid",
+      "bytes": 91,
+      "sha256": "d45719c2d746046fac6daf64ec0a872314e23e1289b6a4f93da9d074741dc397",
+      "git_blob": "949797a517a3e63f8acf7a00bb056b050a14b6fa"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_wire",
+      "bytes": 390,
+      "sha256": "b4a0cd0e1ab8729980e69fc20a20dd9748352acd5861032e089c691e6165740f",
+      "git_blob": "5d04f7ab869b34b6896a1886ee16a3f30f8a1e29"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_offset",
+      "bytes": 409,
+      "sha256": "b82992c75e707403d1c74a92479aa2e9c68ff1640c2ce46165585986c6b6a47a",
+      "git_blob": "aaacc399dc379526ecba0ce00b29397410571496"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_version",
+      "bytes": 261,
+      "sha256": "1b1d4297247bdaf7a77970476ea7487df4d39ff0ee9321f50240c2d5ae299954",
+      "git_blob": "a025911613cbd7ae70fd47bd2be4d5297275dbd5"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_empty",
+      "bytes": 309,
+      "sha256": "bf5fb9fdc5eef02cb9b82acfd2434160b79d1daf43c2f68b192366317436af07",
+      "git_blob": "6947909a523a63b71732348addef88ddaf2cd5d7"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_space",
+      "bytes": 256,
+      "sha256": "c142e82d7dca25ef73921e8ceb8c4b7a6be2f39b39dce5d86d1f81612e3b2b68",
+      "git_blob": "6a30c0a2b056aab257e28a564b145633f213651c"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_amount",
+      "bytes": 443,
+      "sha256": "9a26878366db6c080c5b48713d1d9c21b2ab80801e6ff5954e858690bde90413",
+      "git_blob": "2ede35458a48dc092682b1e1be81dec4d4b09018"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_prepare",
+      "bytes": 399,
+      "sha256": "d044bf1dd844a6358fb76dd2220101cd33e7b48dec9a97c8343c62919f1e5512",
+      "git_blob": "ea293ec3663c6344794b4a095d3df6b018bb5da7"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_gap",
+      "bytes": 294,
+      "sha256": "45bf1ca1b51881736fb5b06c6c09222c65ddb51904c2052f5b9f9646a2cb7277",
+      "git_blob": "464e9fec1b016bca3df92d6b624679dd7a7755d9"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_fill",
+      "bytes": 454,
+      "sha256": "bb17ebfd3df793b9c9dd8cf15d47d1de3c7f0c3a7c98252b1378e23e513fcb90",
+      "git_blob": "db1822be46d165ce61754e7a081173990c944a04"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_begin",
+      "bytes": 216,
+      "sha256": "42995c980e65fc646b02ef75903241c2dd41a7a24fd0142247a22b47a2302725",
+      "git_blob": "8c538096d44577d90d569084374f0ecf076aae2d"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_loop",
+      "bytes": 275,
+      "sha256": "f9e32d531e9a19f839216f172d7d4ac8e8872be93577063fd6053fa7ae2aa01d",
+      "git_blob": "e7130942b728195053b6df1970630704472db135"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "pwrite_byte",
+      "bytes": 626,
+      "sha256": "7cd0af80e6c2b04f4525e63bef692a7c99d7dc809677b5b7cc98b4ca7cdf952a",
+      "git_blob": "bc621b5b2645981deab79a266720dd2c6480acc9"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "seek_range",
+      "bytes": 94,
+      "sha256": "cb75ec38c13411be98530971f34fc098b52c615591c81ea8652ff479421ea155",
+      "git_blob": "5cdbd552feab6f1331df314a90eda25a579bf9df"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "stale",
+      "bytes": 89,
+      "sha256": "cf378fb1613a688baba99785baa4f10b971749dd93584d17386d9f847da7fe62",
+      "git_blob": "78039841b8044ad0d9323eba9ccb143bdff22d45"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "unchanged",
+      "bytes": 217,
+      "sha256": "3b1e2a9c1d3adbf7568e465c767dc5357b41afd041c369ddf5a23d01832245fe",
+      "git_blob": "9fcd9c1002ef69d345bf614772c9f76bf2049971"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "no_space",
+      "bytes": 96,
+      "sha256": "d6a637d46e6e47016e2e4e44c886fb88a56f4f2ba4a891af8c920088bd8f4a9c",
+      "git_blob": "4be98c38f385b1b1a961d0d25b9de9ea96ad6e16"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "exhausted",
+      "bytes": 97,
+      "sha256": "21422ff195ec2dd463b4df1c969570b2abece813d051ddc9c8fe2b17577d10b3",
+      "git_blob": "6c90954c17e7ce54032bcdaa05267271e5241b3b"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "commit",
+      "bytes": 515,
+      "sha256": "6cb30e85c4412417e4e2726b7960ec9358bc2f6ab508ec55afb4b1a07fb9986d",
+      "git_blob": "7908a251521fd5b7593d80b4b970c40498a5ab82"
+    },
+    {
+      "function": "ram_phase_pwrite",
+      "block": "reject",
+      "bytes": 166,
+      "sha256": "93bbc1fa7182a6206f395937414a5b12edfda512a350bfb197c1e867c1b20c6f",
+      "git_blob": "57b69bebeed72d849eaf889e410d455a3cef379a"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "pread_shape",
+      "bytes": 388,
+      "sha256": "29c63d74d3ad2da0c8ececded9f7cb41d0af7fb1834922856b368c65cfd37a95",
+      "git_blob": "ab3eea4bfd1d0dace01955bf2bd998f944794c9c"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "short",
+      "bytes": 65,
+      "sha256": "e4b226163a91d4ec75b3a812672bc67a6d51950fb5ac8f2e46daafb05439bc81",
+      "git_blob": "6f06addee1388079d688bb0837b56da75e622df0"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "invalid",
+      "bytes": 91,
+      "sha256": "d45719c2d746046fac6daf64ec0a872314e23e1289b6a4f93da9d074741dc397",
+      "git_blob": "949797a517a3e63f8acf7a00bb056b050a14b6fa"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "pread_offset",
+      "bytes": 384,
+      "sha256": "7dec423d59ba39557c0f0631e379d3d85cf131ed1dc0d41b4d61a6618e460a6f",
+      "git_blob": "34a8a5675b03d31b550f16856f50fa0061e682d9"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "pread_version",
+      "bytes": 224,
+      "sha256": "9456903ff8e72e0ce5b46e089636b133fd3f452a51aea7acfe0aa57a12a81fa0",
+      "git_blob": "d3cc851aec54b20edf8982a7389458f5916e9f11"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "pread_amount",
+      "bytes": 657,
+      "sha256": "aab2a72016418ecbcfc0ccfba4ecaa1f1612eca969fbbebe9c605f5c51b7eaa2",
+      "git_blob": "f20fcf6194e829481d289b897d87fbea8fe5a0aa"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "pread_loop",
+      "bytes": 234,
+      "sha256": "4c9074a8b18f85ecde73e4f908591251153dfe9975222f17d4a74f7e1e6dff2e",
+      "git_blob": "c528c1263e354f42d2e46d2dae80ef5234c79073"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "pread_byte",
+      "bytes": 593,
+      "sha256": "eb0153748dbd03b2ab03bca382c5e48cf9b209a7a542ff00180f38645741c951",
+      "git_blob": "752020e77cda3ca873fcd8044150465e7bfbfee6"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "pread_done",
+      "bytes": 178,
+      "sha256": "f4c360f2ffcd27664607470420e9ffe1f248d3e67a310b6fd44a693247912efe",
+      "git_blob": "f380d4cf175e99752aa0319b73b27001dfbcfd2b"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "seek_range",
+      "bytes": 94,
+      "sha256": "cb75ec38c13411be98530971f34fc098b52c615591c81ea8652ff479421ea155",
+      "git_blob": "5cdbd552feab6f1331df314a90eda25a579bf9df"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "stale",
+      "bytes": 89,
+      "sha256": "cf378fb1613a688baba99785baa4f10b971749dd93584d17386d9f847da7fe62",
+      "git_blob": "78039841b8044ad0d9323eba9ccb143bdff22d45"
+    },
+    {
+      "function": "ram_phase_pread",
+      "block": "reject",
+      "bytes": 166,
+      "sha256": "93bbc1fa7182a6206f395937414a5b12edfda512a350bfb197c1e867c1b20c6f",
+      "git_blob": "57b69bebeed72d849eaf889e410d455a3cef379a"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "append_shape",
+      "bytes": 305,
+      "sha256": "19b04f49e1ba0b3f4a9362309df9a845abd282cbe4b1bc1e77cf010570a79f07",
+      "git_blob": "97228c7e6cb598a62fcf039a13afa9437fab4670"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "short",
+      "bytes": 65,
+      "sha256": "e4b226163a91d4ec75b3a812672bc67a6d51950fb5ac8f2e46daafb05439bc81",
+      "git_blob": "6f06addee1388079d688bb0837b56da75e622df0"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "invalid",
+      "bytes": 91,
+      "sha256": "d45719c2d746046fac6daf64ec0a872314e23e1289b6a4f93da9d074741dc397",
+      "git_blob": "949797a517a3e63f8acf7a00bb056b050a14b6fa"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "append_wire",
+      "bytes": 391,
+      "sha256": "6d6931fe8837b4ecb028e56b2c1705a3b7085a3c594160c8a2837d667c04d95f",
+      "git_blob": "74ff580d2e722c78eff9fd4167ab1db5a9a60d82"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "append_version",
+      "bytes": 243,
+      "sha256": "b486b10f7cf18c8e24ea0d9c894795edf6160c9a35694b463b7ca5f299130d92",
+      "git_blob": "96904f3a8af125249216e176327611eacfbff281"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "append_empty",
+      "bytes": 285,
+      "sha256": "119b715a50cecf3c40865ebc6a30b94b4ac2ecab83cf145a8245bdc707e58c87",
+      "git_blob": "ccc215cf981ff613ecbca2e799bc6d753505eb7f"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "append_write",
+      "bytes": 285,
+      "sha256": "e1f4e2d0bb7d538854a2300e4c966e2d3048e3b88d2b065e11e77f82a1fcb8ba",
+      "git_blob": "7b8b072b6e180640942021bf4566d349e6328c5f"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "stale",
+      "bytes": 89,
+      "sha256": "cf378fb1613a688baba99785baa4f10b971749dd93584d17386d9f847da7fe62",
+      "git_blob": "78039841b8044ad0d9323eba9ccb143bdff22d45"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "choose",
+      "bytes": 637,
+      "sha256": "763519da525c0d9581e43f54e1bbe1fe3f0ee1680bc910865b7a90c773a50c49",
+      "git_blob": "e709c0c3a4e8de2077210505ba00515118ae9bb8"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "zero_result",
+      "bytes": 245,
+      "sha256": "778157ba6791c159480f284673b117dd94e008a6b356407807765894547c3fa0",
+      "git_blob": "69eefeac55303391baf25061381ecbc1c1692de6"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "unchanged",
+      "bytes": 217,
+      "sha256": "3b1e2a9c1d3adbf7568e465c767dc5357b41afd041c369ddf5a23d01832245fe",
+      "git_blob": "9fcd9c1002ef69d345bf614772c9f76bf2049971"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "no_space",
+      "bytes": 96,
+      "sha256": "d6a637d46e6e47016e2e4e44c886fb88a56f4f2ba4a891af8c920088bd8f4a9c",
+      "git_blob": "4be98c38f385b1b1a961d0d25b9de9ea96ad6e16"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "room",
+      "bytes": 450,
+      "sha256": "f01cf613656a62846d260aa0b7f4e58152694ca4395ff915cf60e3d4521457e0",
+      "git_blob": "6cdb65aed0b63d4f99864e6262488f6b22beabee"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "advance",
+      "bytes": 297,
+      "sha256": "d4fc39742ebd5ca66e652016ea423f9d0f7a023ed1bc212a228fcb83e7e49b5c",
+      "git_blob": "41833627ba2adc3bdba39528ac187f5770c31596"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "exhausted",
+      "bytes": 97,
+      "sha256": "21422ff195ec2dd463b4df1c969570b2abece813d051ddc9c8fe2b17577d10b3",
+      "git_blob": "6c90954c17e7ce54032bcdaa05267271e5241b3b"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "route",
+      "bytes": 547,
+      "sha256": "95ff5641828cf90710c4ce23e372d9b4ac6fef70ed6297f821d6724844eeefa1",
+      "git_blob": "fb4fb9b8a05834b787771debc08f5cf2dbf8e872"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "gap",
+      "bytes": 317,
+      "sha256": "b223b4509e80d5b9a3e7a01078d1073ff930451232aaa279f85dc81a5a15d45a",
+      "git_blob": "96f2ca4389f3a4c35e8eaba98490556d122bdbb5"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "fill",
+      "bytes": 480,
+      "sha256": "2e3c1bc169fb0509cbe7cd9befbc2cdb81e89adcab2195689bd8bd2f41517c14",
+      "git_blob": "db48b79796c9f0522340fe9b4942dc6d3cad9567"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "begin_write",
+      "bytes": 230,
+      "sha256": "c8aeed309354698f8c84fc17fc79fda77e34a09b24b1c1184ed8814713329d0b",
+      "git_blob": "8a01319cbd7a323014e24cf5ba5ae88ac26fb4b3"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "write_loop",
+      "bytes": 305,
+      "sha256": "04f4d39c4a69d2bedcfd15fbd43c095638663b1d943e563f60e0ce3627ef4c15",
+      "git_blob": "07fbd770083435f7e6a96bbd37653ad779a801ac"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "write_byte",
+      "bytes": 617,
+      "sha256": "2b6c9c04631c67bd6f656f64e13ba18fb925820a61c028b4647aa513d90d1c5b",
+      "git_blob": "e0fdf42eef7b3789ec6dfc93ab7fbcf82f59b4bd"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "read_loop",
+      "bytes": 283,
+      "sha256": "94e43cbc9d07f188192ca4d8d6cedb24a3310edbb8c93acccc147bc64ac8640e",
+      "git_blob": "6f23209cd23fa345a7b8165923dab8ec7aec2ef5"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "read_byte",
+      "bytes": 673,
+      "sha256": "18d1a3423c970747a23aec2907719bdbb6bf702e97efef2a6e3e9ab975ff99b8",
+      "git_blob": "00b2d4644ccdd8a2c3a71cf4d8e0c6fba4842e7a"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "commit",
+      "bytes": 515,
+      "sha256": "6cb30e85c4412417e4e2726b7960ec9358bc2f6ab508ec55afb4b1a07fb9986d",
+      "git_blob": "7908a251521fd5b7593d80b4b970c40498a5ab82"
+    },
+    {
+      "function": "ram_phase_append",
+      "block": "reject",
+      "bytes": 166,
+      "sha256": "93bbc1fa7182a6206f395937414a5b12edfda512a350bfb197c1e867c1b20c6f",
+      "git_blob": "57b69bebeed72d849eaf889e410d455a3cef379a"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "truncate_wire",
+      "bytes": 294,
+      "sha256": "a98b865238fe73057fe48fd64d58e389e69d4709e4e8cb8cbc9ca31e211ad122",
+      "git_blob": "0644da6f1f5d08c991f809279eeca63baf767d08"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "invalid",
+      "bytes": 91,
+      "sha256": "d45719c2d746046fac6daf64ec0a872314e23e1289b6a4f93da9d074741dc397",
+      "git_blob": "949797a517a3e63f8acf7a00bb056b050a14b6fa"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "truncate_version",
+      "bytes": 229,
+      "sha256": "00720c5fc9fbce6cc08fd801117e8324ff478ed9cb6dc09d2a3a29fd43b1457a",
+      "git_blob": "e4b0482e98bce84250f056fad07baa978b2de4e3"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "truncate_range",
+      "bytes": 217,
+      "sha256": "793f1b88d713a99c0575a532c9c2525ae3d3933f41ba6d9b5e1395270b9c8028",
+      "git_blob": "24c16d671e6019e3e5a8ce28a8026cf3d7f3f517"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "truncate_change",
+      "bytes": 225,
+      "sha256": "3e2d1624268fccc8a86a68388ce48a816da8eeeda5cce3391476e39f2297da4b",
+      "git_blob": "45baf593773e2ae6ced68c5f24235849810fd351"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "truncate_generation",
+      "bytes": 265,
+      "sha256": "d2f62dacfd695a7c42de98b019f1da0c9effb3c6447cfbffef6076b1a715d3de",
+      "git_blob": "f86e903cd95dd800e3897d335a6081e58a301add"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "truncate_prepare",
+      "bytes": 362,
+      "sha256": "8b5c2db9fe488a84c3b57c668bda8b129e19042e6037be5892eeb110c3635449",
+      "git_blob": "e45d841fbda850b1f75179b060dfda1813052b3f"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "truncate_loop",
+      "bytes": 250,
+      "sha256": "56bafbe64f39aeb9bdf535a04067aa63dbb72d382be7e9eb66a8ce931bb639f7",
+      "git_blob": "2a6e54c057a3eb725c0c10ff5087dbecdaef07a3"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "truncate_zero",
+      "bytes": 445,
+      "sha256": "70215153c4d7b15e0b960c8e846cf0092d4f8aae3d76f60dedac5a3bb8f9fa6d",
+      "git_blob": "2d4cb8882c980bfee3ea3e4cb5425502d15830fa"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "truncate_commit",
+      "bytes": 162,
+      "sha256": "a04cee1e1c3464e379cd9d450ddaea84986579cbbc6a98a5625147d6acd15987",
+      "git_blob": "457a9f0c711a77efe1593d2da588cdbb9164389e"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "seek_range",
+      "bytes": 94,
+      "sha256": "cb75ec38c13411be98530971f34fc098b52c615591c81ea8652ff479421ea155",
+      "git_blob": "5cdbd552feab6f1331df314a90eda25a579bf9df"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "stale",
+      "bytes": 89,
+      "sha256": "cf378fb1613a688baba99785baa4f10b971749dd93584d17386d9f847da7fe62",
+      "git_blob": "78039841b8044ad0d9323eba9ccb143bdff22d45"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "unchanged",
+      "bytes": 217,
+      "sha256": "3b1e2a9c1d3adbf7568e465c767dc5357b41afd041c369ddf5a23d01832245fe",
+      "git_blob": "9fcd9c1002ef69d345bf614772c9f76bf2049971"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "exhausted",
+      "bytes": 97,
+      "sha256": "21422ff195ec2dd463b4df1c969570b2abece813d051ddc9c8fe2b17577d10b3",
+      "git_blob": "6c90954c17e7ce54032bcdaa05267271e5241b3b"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "commit",
+      "bytes": 515,
+      "sha256": "6cb30e85c4412417e4e2726b7960ec9358bc2f6ab508ec55afb4b1a07fb9986d",
+      "git_blob": "7908a251521fd5b7593d80b4b970c40498a5ab82"
+    },
+    {
+      "function": "ram_phase_truncate",
+      "block": "reject",
+      "bytes": 166,
+      "sha256": "93bbc1fa7182a6206f395937414a5b12edfda512a350bfb197c1e867c1b20c6f",
+      "git_blob": "57b69bebeed72d849eaf889e410d455a3cef379a"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "seek_wire",
+      "bytes": 302,
+      "sha256": "0ba2bb640ae9e9ef7aa5a35dbb31f2963a2694919c1a70c02f54a711a8230638",
+      "git_blob": "feb080e62ba5dca1bccf3dfc64a0d0fa76e97058"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "invalid",
+      "bytes": 91,
+      "sha256": "d45719c2d746046fac6daf64ec0a872314e23e1289b6a4f93da9d074741dc397",
+      "git_blob": "949797a517a3e63f8acf7a00bb056b050a14b6fa"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "seek_version",
+      "bytes": 236,
+      "sha256": "e4922b0c6b4656dbc7754708e87cbe7fe1d3979e588e119d5a40b97c368d8f12",
+      "git_blob": "5ed4ea5a70f9c3663aaa7dbd2db76c3c7ad2ff0c"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "seek_base",
+      "bytes": 614,
+      "sha256": "545cb80ed898467ca7593932a5796b0da5de91958e29a552a680991084abc8cd",
+      "git_blob": "317d304cd1a7017b176a31c46c199693d78aef7a"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "seek_neg",
+      "bytes": 341,
+      "sha256": "5144c0ba812ea1b96315139c89396a08e7a0d8018d0bfc8081ad569fc5ae3a73",
+      "git_blob": "972312e423843e9a231ac0d1a43075ca89954b67"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "seek_pos",
+      "bytes": 317,
+      "sha256": "033c6342701ea7cf298e515e0f36de8eeb4c6179bbeffe2bd65f9362bcd5c6bc",
+      "git_blob": "03f23321afdcafbee038def608ae30dfa5bf2782"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "seek_range",
+      "bytes": 94,
+      "sha256": "cb75ec38c13411be98530971f34fc098b52c615591c81ea8652ff479421ea155",
+      "git_blob": "5cdbd552feab6f1331df314a90eda25a579bf9df"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "seek_change",
+      "bytes": 226,
+      "sha256": "2c82c4506c68e84b5908be172563f6dfc287699c398aa875604c74519b04ea05",
+      "git_blob": "8cdc708d12c9fa17ba0d9c152ab8d5675e12a7c2"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "seek_generation",
+      "bytes": 248,
+      "sha256": "3c9275a20ca9d81b51ee0c2a599857cf596fc5d7311495a7a46f2442e0880c2c",
+      "git_blob": "2a39de59da7db7ae2c1a3f07d9d5801322e5cf36"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "seek_commit",
+      "bytes": 244,
+      "sha256": "e4503551eafab69be7afe45baa8329a492ea3d5f2cff2edd0148333b44ff7083",
+      "git_blob": "ce8451e31538d58ec06020c8e9edb428331b48ec"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "stale",
+      "bytes": 89,
+      "sha256": "cf378fb1613a688baba99785baa4f10b971749dd93584d17386d9f847da7fe62",
+      "git_blob": "78039841b8044ad0d9323eba9ccb143bdff22d45"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "unchanged",
+      "bytes": 217,
+      "sha256": "3b1e2a9c1d3adbf7568e465c767dc5357b41afd041c369ddf5a23d01832245fe",
+      "git_blob": "9fcd9c1002ef69d345bf614772c9f76bf2049971"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "exhausted",
+      "bytes": 97,
+      "sha256": "21422ff195ec2dd463b4df1c969570b2abece813d051ddc9c8fe2b17577d10b3",
+      "git_blob": "6c90954c17e7ce54032bcdaa05267271e5241b3b"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "commit",
+      "bytes": 515,
+      "sha256": "6cb30e85c4412417e4e2726b7960ec9358bc2f6ab508ec55afb4b1a07fb9986d",
+      "git_blob": "7908a251521fd5b7593d80b4b970c40498a5ab82"
+    },
+    {
+      "function": "ram_phase_seek",
+      "block": "reject",
+      "bytes": 166,
+      "sha256": "93bbc1fa7182a6206f395937414a5b12edfda512a350bfb197c1e867c1b20c6f",
+      "git_blob": "57b69bebeed72d849eaf889e410d455a3cef379a"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "wire",
+      "bytes": 505,
+      "sha256": "e373214e2aa71042f05d1e30b7d9319cc4394a4a31d41e35bc7ecf90f28d4fb7",
+      "git_blob": "56b6b09a0cb8b75c7d2451820156c506e5465c20"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "short",
+      "bytes": 65,
+      "sha256": "e4b226163a91d4ec75b3a812672bc67a6d51950fb5ac8f2e46daafb05439bc81",
+      "git_blob": "6f06addee1388079d688bb0837b56da75e622df0"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "invalid",
+      "bytes": 91,
+      "sha256": "d45719c2d746046fac6daf64ec0a872314e23e1289b6a4f93da9d074741dc397",
+      "git_blob": "949797a517a3e63f8acf7a00bb056b050a14b6fa"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "version",
+      "bytes": 247,
+      "sha256": "62f55b8763b21691c0de83f92e432a440680470a15105c7ed0194ce4060b438b",
+      "git_blob": "903df25f3e7fbeca81f54befea429358bdfd332f"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "stale",
+      "bytes": 89,
+      "sha256": "cf378fb1613a688baba99785baa4f10b971749dd93584d17386d9f847da7fe62",
+      "git_blob": "78039841b8044ad0d9323eba9ccb143bdff22d45"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "choose",
+      "bytes": 637,
+      "sha256": "763519da525c0d9581e43f54e1bbe1fe3f0ee1680bc910865b7a90c773a50c49",
+      "git_blob": "e709c0c3a4e8de2077210505ba00515118ae9bb8"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "zero_result",
+      "bytes": 245,
+      "sha256": "778157ba6791c159480f284673b117dd94e008a6b356407807765894547c3fa0",
+      "git_blob": "69eefeac55303391baf25061381ecbc1c1692de6"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "unchanged",
+      "bytes": 217,
+      "sha256": "3b1e2a9c1d3adbf7568e465c767dc5357b41afd041c369ddf5a23d01832245fe",
+      "git_blob": "9fcd9c1002ef69d345bf614772c9f76bf2049971"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "no_space",
+      "bytes": 96,
+      "sha256": "d6a637d46e6e47016e2e4e44c886fb88a56f4f2ba4a891af8c920088bd8f4a9c",
+      "git_blob": "4be98c38f385b1b1a961d0d25b9de9ea96ad6e16"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "room",
+      "bytes": 450,
+      "sha256": "f01cf613656a62846d260aa0b7f4e58152694ca4395ff915cf60e3d4521457e0",
+      "git_blob": "6cdb65aed0b63d4f99864e6262488f6b22beabee"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "advance",
+      "bytes": 297,
+      "sha256": "d4fc39742ebd5ca66e652016ea423f9d0f7a023ed1bc212a228fcb83e7e49b5c",
+      "git_blob": "41833627ba2adc3bdba39528ac187f5770c31596"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "exhausted",
+      "bytes": 97,
+      "sha256": "21422ff195ec2dd463b4df1c969570b2abece813d051ddc9c8fe2b17577d10b3",
+      "git_blob": "6c90954c17e7ce54032bcdaa05267271e5241b3b"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "route",
+      "bytes": 547,
+      "sha256": "95ff5641828cf90710c4ce23e372d9b4ac6fef70ed6297f821d6724844eeefa1",
+      "git_blob": "fb4fb9b8a05834b787771debc08f5cf2dbf8e872"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "gap",
+      "bytes": 317,
+      "sha256": "b223b4509e80d5b9a3e7a01078d1073ff930451232aaa279f85dc81a5a15d45a",
+      "git_blob": "96f2ca4389f3a4c35e8eaba98490556d122bdbb5"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "fill",
+      "bytes": 480,
+      "sha256": "2e3c1bc169fb0509cbe7cd9befbc2cdb81e89adcab2195689bd8bd2f41517c14",
+      "git_blob": "db48b79796c9f0522340fe9b4942dc6d3cad9567"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "begin_write",
+      "bytes": 230,
+      "sha256": "c8aeed309354698f8c84fc17fc79fda77e34a09b24b1c1184ed8814713329d0b",
+      "git_blob": "8a01319cbd7a323014e24cf5ba5ae88ac26fb4b3"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "write_loop",
+      "bytes": 305,
+      "sha256": "04f4d39c4a69d2bedcfd15fbd43c095638663b1d943e563f60e0ce3627ef4c15",
+      "git_blob": "07fbd770083435f7e6a96bbd37653ad779a801ac"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "write_byte",
+      "bytes": 617,
+      "sha256": "2b6c9c04631c67bd6f656f64e13ba18fb925820a61c028b4647aa513d90d1c5b",
+      "git_blob": "e0fdf42eef7b3789ec6dfc93ab7fbcf82f59b4bd"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "read_loop",
+      "bytes": 283,
+      "sha256": "94e43cbc9d07f188192ca4d8d6cedb24a3310edbb8c93acccc147bc64ac8640e",
+      "git_blob": "6f23209cd23fa345a7b8165923dab8ec7aec2ef5"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "read_byte",
+      "bytes": 673,
+      "sha256": "18d1a3423c970747a23aec2907719bdbb6bf702e97efef2a6e3e9ab975ff99b8",
+      "git_blob": "00b2d4644ccdd8a2c3a71cf4d8e0c6fba4842e7a"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "commit",
+      "bytes": 515,
+      "sha256": "6cb30e85c4412417e4e2726b7960ec9358bc2f6ab508ec55afb4b1a07fb9986d",
+      "git_blob": "7908a251521fd5b7593d80b4b970c40498a5ab82"
+    },
+    {
+      "function": "ram_phase_sequential",
+      "block": "reject",
+      "bytes": 166,
+      "sha256": "93bbc1fa7182a6206f395937414a5b12edfda512a350bfb197c1e867c1b20c6f",
+      "git_blob": "57b69bebeed72d849eaf889e410d455a3cef379a"
+    }
+  ],
+  "new_tail_call_stubs": [
+    {
+      "entry": "pwrite_shape",
+      "helper": "ram_phase_pwrite",
+      "parameters": 10,
+      "stub": "block pwrite_shape(ps_q:readbuf,ps_r:mutbuf,ps_s:mutbuf,ps_ql:usize,ps_ex:u64,ps_n:u64,ps_g:u64,ps_sz:u64,ps_pos:u64,ps_cap:u64)\n  phase_result_pwrite:u32 = call(ps_q,ps_r,ps_s,ps_ql,ps_ex,ps_n,ps_g,ps_sz,ps_pos,ps_cap) {\"function\":\"ram_phase_pwrite\"}\n  ret(phase_result_pwrite)\n"
+    },
+    {
+      "entry": "pread_shape",
+      "helper": "ram_phase_pread",
+      "parameters": 9,
+      "stub": "block pread_shape(pa_q:readbuf,pa_r:mutbuf,pa_s:mutbuf,pa_ql:usize,pa_ex:u64,pa_n:u64,pa_g:u64,pa_sz:u64,pa_pos:u64)\n  phase_result_pread:u32 = call(pa_q,pa_r,pa_s,pa_ql,pa_ex,pa_n,pa_g,pa_sz,pa_pos) {\"function\":\"ram_phase_pread\"}\n  ret(phase_result_pread)\n"
+    },
+    {
+      "entry": "append_shape",
+      "helper": "ram_phase_append",
+      "parameters": 10,
+      "stub": "block append_shape(as_q:readbuf,as_r:mutbuf,as_s:mutbuf,as_ql:usize,as_ex:u64,as_n:u64,as_g:u64,as_sz:u64,as_pos:u64,as_cap:u64)\n  phase_result_append:u32 = call(as_q,as_r,as_s,as_ql,as_ex,as_n,as_g,as_sz,as_pos,as_cap) {\"function\":\"ram_phase_append\"}\n  ret(phase_result_append)\n"
+    },
+    {
+      "entry": "truncate_wire",
+      "helper": "ram_phase_truncate",
+      "parameters": 9,
+      "stub": "block truncate_wire(tw_r:mutbuf,tw_s:mutbuf,tw_ql:usize,tw_ex:u64,tw_n:u64,tw_g:u64,tw_sz:u64,tw_pos:u64,tw_cap:u64)\n  phase_result_truncate:u32 = call(tw_r,tw_s,tw_ql,tw_ex,tw_n,tw_g,tw_sz,tw_pos,tw_cap) {\"function\":\"ram_phase_truncate\"}\n  ret(phase_result_truncate)\n"
+    },
+    {
+      "entry": "seek_wire",
+      "helper": "ram_phase_seek",
+      "parameters": 10,
+      "stub": "block seek_wire(sw_r:mutbuf,sw_s:mutbuf,sw_ql:usize,sw_op:u64,sw_ex:u64,sw_n:u64,sw_g:u64,sw_sz:u64,sw_pos:u64,sw_cap:u64)\n  phase_result_seek:u32 = call(sw_r,sw_s,sw_ql,sw_op,sw_ex,sw_n,sw_g,sw_sz,sw_pos,sw_cap) {\"function\":\"ram_phase_seek\"}\n  ret(phase_result_seek)\n"
+    },
+    {
+      "entry": "wire",
+      "helper": "ram_phase_sequential",
+      "parameters": 11,
+      "stub": "block wire(b5_q:readbuf,b5_r:mutbuf,b5_s:mutbuf,b5_ql:usize,b5_op:u64,b5_ex:u64,b5_n:u64,b5_g:u64,b5_sz:u64,b5_pos:u64,b5_cap:u64)\n  phase_result_sequential:u32 = call(b5_q,b5_r,b5_s,b5_ql,b5_op,b5_ex,b5_n,b5_g,b5_sz,b5_pos,b5_cap) {\"function\":\"ram_phase_sequential\"}\n  ret(phase_result_sequential)\n"
+    }
+  ],
+  "proof": [
+    "A top original block executes the same operations, uses the same input values and chooses the same edge. At each of six cut entries, the new stub passes the entire original block parameter tuple by value to its private helper.",
+    "Each helper contains the transitive closure of every original branch and jump reachable from its entry. All block bytes, parameter lists, branch arguments, loop edges, calls, writes and terminal returns are identical to the original body. Common terminal/loop blocks duplicated between helpers are not executed additional times on any path.",
+    "For every original helper block transition there is the identical new block transition; entry/return add only one private call and return. On terminal u32 result, the stub immediately returns that same value. For a trap, the original instruction still traps with the same prior memory effects. No original memory operation is added, removed or reordered.",
+    "The old public shim only called ram_file and immediately returned its u32. The new public function has the same three view types and effects and starts at the same original body entry, removing only that transparent private call.",
+    "This relation preserves data/state behavior under the original HIA borrowing contract. Compiler admission, machine-level calling behavior and full linked stack acceptance still require the unchanged original tools."
+  ],
+  "execution": {
+    "candidate_HIA": 0,
+    "compiler": 0,
+    "Analyzer": 0,
+    "native": 0
+  }
+}
