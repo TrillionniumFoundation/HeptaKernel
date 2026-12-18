@@ -1,0 +1,86 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(__bitmap_weight)
+fn __bitmap_weight(bitmap:readbuf,nbits:u32) -> (u32) effects(read,trap) entry(start)
+block start(bitmap:readbuf,nbits:u32)
+  initial_bits:u64 = int.cast(nbits) {"mode":"wrap"}
+  word_shift:u64 = const() {"value":6}
+  full_words:u64 = int.shr.checked(initial_bits,word_shift)
+  low_mask:u64 = const() {"value":63}
+  tail_bits:u64 = bit.and(initial_bits,low_mask)
+  initial_index:u64 = const() {"value":0}
+  initial_weight:u32 = const() {"value":0}
+  jump scan(bitmap,full_words,tail_bits,initial_index,initial_weight)
+block scan(scan_bitmap:readbuf,scan_limit:u64,scan_tail:u64,scan_index:u64,scan_weight:u32)
+  has_full:bool = compare.lt(scan_index,scan_limit)
+  branch has_full full(scan_bitmap,scan_limit,scan_tail,scan_index,scan_weight) tail(scan_bitmap,scan_tail,scan_index,scan_weight)
+block full(full_bitmap:readbuf,full_limit:u64,full_tail:u64,full_index:u64,full_weight:u32)
+  byte_shift:u64 = const() {"value":3}
+  full_offset:u64 = int.shl.checked(full_index,byte_shift)
+  full_at:usize = int.cast(full_offset) {"mode":"wrap"}
+  full_value:u64 = call(full_bitmap,full_at) {"function":"linux_bitmap_read_word"}
+  full_count:u32 = call(full_value) {"function":"linux_bitmap_word_weight"}
+  full_sum:u32 = int.add.wrap(full_weight,full_count)
+  index_one:u64 = const() {"value":1}
+  full_next:u64 = int.add.wrap(full_index,index_one)
+  jump scan(full_bitmap,full_limit,full_tail,full_next,full_sum)
+block tail(tail_bitmap:readbuf,tail_width:u64,tail_index:u64,tail_weight:u32)
+  tail_zero:u64 = const() {"value":0}
+  has_tail:bool = compare.ne(tail_width,tail_zero)
+  branch has_tail masked(tail_bitmap,tail_width,tail_index,tail_weight) done(tail_weight)
+block masked(masked_bitmap:readbuf,masked_width:u64,masked_index:u64,masked_weight:u32)
+  tail_byte_shift:u64 = const() {"value":3}
+  tail_offset:u64 = int.shl.checked(masked_index,tail_byte_shift)
+  tail_at:usize = int.cast(tail_offset) {"mode":"wrap"}
+  tail_value:u64 = call(masked_bitmap,tail_at) {"function":"linux_bitmap_read_word"}
+  mask_one:u64 = const() {"value":1}
+  mask_limit:u64 = int.shl.checked(mask_one,masked_width)
+  valid_mask:u64 = int.sub.wrap(mask_limit,mask_one)
+  tail_selected:u64 = bit.and(tail_value,valid_mask)
+  tail_count:u32 = call(tail_selected) {"function":"linux_bitmap_word_weight"}
+  tail_sum:u32 = int.add.wrap(masked_weight,tail_count)
+  jump done(tail_sum)
+block done(done_weight:u32)
+  ret(done_weight)
+end
+fn linux_bitmap_word_weight(word:u64) -> (u32) effects(trap) entry(start)
+block start(word:u64)
+  first_count:u32 = const() {"value":0}
+  jump scan(word,first_count)
+block scan(scan_word:u64,scan_count:u32)
+  zero_word:u64 = const() {"value":0}
+  has_bit:bool = compare.ne(scan_word,zero_word)
+  branch has_bit clear(scan_word,scan_count) done(scan_count)
+block clear(clear_word:u64,clear_count:u32)
+  one_word:u64 = const() {"value":1}
+  prior_word:u64 = int.sub.wrap(clear_word,one_word)
+  next_word:u64 = bit.and(clear_word,prior_word)
+  one_count:u32 = const() {"value":1}
+  next_count:u32 = int.add.wrap(clear_count,one_count)
+  jump scan(next_word,next_count)
+block done(done_count:u32)
+  ret(done_count)
+end
+fn linux_bitmap_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
