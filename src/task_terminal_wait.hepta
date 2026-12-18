@@ -1,5 +1,5 @@
 hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
-exports(native_task_normal_terminal_publish,native_task_wait_plan,native_task_wait_plan_validate,native_task_wait_consume)
+exports(native_task_normal_terminal_publish,native_task_wait_plan,native_task_wait_plan_validate,native_task_wait_consume,native_task_wait_observe)
 fn native_task_normal_terminal_publish(start_q:readbuf,start_ledger:mutbuf,start_reply:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(start_q:readbuf,start_ledger:mutbuf,start_reply:mutbuf)
   v1:usize = buffer.len(start_q)
@@ -276,74 +276,11 @@ block exhausted()
 end
 fn tw_wait_check(start_q:readbuf,start_ledger:readbuf) -> (u64) effects(read,trap) entry(start)
 block start(start_q:readbuf,start_ledger:readbuf)
-  v1:u64 = const() {"value":0}
-  v2:u64 = call(start_q,v1) {"function":"tw_read"}
-  v3:u64 = const() {"value":1}
-  v4:bool = compare.eq(v2,v3)
-  v5:u64 = const() {"value":56}
-  v6:u64 = call(start_q,v5) {"function":"tw_read"}
-  v7:u64 = const() {"value":0}
-  v8:bool = compare.eq(v6,v7)
-  v9:bool = const() {"value":true}
-  v10:bool = bool.and(v9,v4)
-  v11:bool = bool.and(v10,v8)
-  branch v11 selector(start_q,start_ledger) format()
-block selector(selector_q:readbuf,selector_ledger:readbuf)
-  v12:u64 = const() {"value":32}
-  v13:u64 = call(selector_q,v12) {"function":"tw_read"}
-  v14:u64 = const() {"value":40}
-  v15:u64 = call(selector_q,v14) {"function":"tw_read"}
-  v16:u64 = const() {"value":0}
-  v17:bool = compare.eq(v13,v16)
-  v18:u64 = const() {"value":0}
-  v19:bool = compare.eq(v15,v18)
-  v20:bool = const() {"value":true}
-  v21:bool = bool.and(v20,v17)
-  v22:bool = bool.and(v21,v19)
-  v23:u64 = const() {"value":1}
-  v24:bool = compare.eq(v13,v23)
-  v25:u64 = const() {"value":0}
-  v26:bool = compare.gt(v15,v25)
-  v27:u64 = const() {"value":2147483647}
-  v28:bool = compare.le(v15,v27)
-  v29:bool = const() {"value":true}
-  v30:bool = bool.and(v29,v26)
-  v31:bool = bool.and(v30,v28)
-  v32:bool = const() {"value":true}
-  v33:bool = bool.and(v32,v24)
-  v34:bool = bool.and(v33,v31)
-  v35:bool = bool.or(v22,v34)
-  branch v35 options(selector_q,selector_ledger) format()
-block options(options_q:readbuf,options_ledger:readbuf)
-  v36:u64 = const() {"value":48}
-  v37:u64 = call(options_q,v36) {"function":"tw_read"}
-  v38:u64 = const() {"value":1}
-  v39:bool = compare.le(v37,v38)
-  branch v39 canonical(options_q,options_ledger) unsupported()
-block canonical(canonical_q:readbuf,canonical_ledger:readbuf)
-  v40:bool = call(canonical_ledger) {"function":"tw_ledger_valid"}
-  branch v40 handles(canonical_q,canonical_ledger) bad_ledger()
-block handles(handles_q:readbuf,handles_ledger:readbuf)
-  v41:u64 = const() {"value":8}
-  v42:u64 = call(handles_q,v41) {"function":"tw_read"}
-  v43:u64 = const() {"value":16}
-  v44:u64 = call(handles_ledger,v43) {"function":"tw_read"}
-  v45:bool = compare.eq(v42,v44)
-  v46:u64 = const() {"value":16}
-  v47:u64 = call(handles_q,v46) {"function":"tw_read"}
-  v48:u64 = const() {"value":24}
-  v49:u64 = call(handles_ledger,v48) {"function":"tw_read"}
-  v50:bool = compare.eq(v47,v49)
-  v51:u64 = const() {"value":24}
-  v52:u64 = call(handles_q,v51) {"function":"tw_read"}
-  v53:u64 = const() {"value":32}
-  v54:u64 = call(handles_ledger,v53) {"function":"tw_read"}
-  v55:bool = compare.eq(v52,v54)
-  v56:bool = const() {"value":true}
-  v57:bool = bool.and(v56,v45)
-  v58:bool = bool.and(v57,v50)
-  v59:bool = bool.and(v58,v55)
-  branch v59 headroom(handles_q,handles_ledger) stale()
+  wait_check_mode:u64 = const() {"value":0}
+  wait_check_status:u64 = call(start_q,start_ledger,wait_check_mode) {"function":"tw_wait_common_check"}
+  wait_check_zero:u64 = const() {"value":0}
+  wait_check_accepted:bool = compare.eq(wait_check_status,wait_check_zero)
+  branch wait_check_accepted headroom(start_q,start_ledger) refused(wait_check_status)
 block headroom(headroom_q:readbuf,headroom_ledger:readbuf)
   v60:u64 = call(headroom_q,headroom_ledger) {"function":"tw_wait_class"}
   v61:u64 = const() {"value":3}
@@ -357,18 +294,8 @@ block headroom(headroom_q:readbuf,headroom_ledger:readbuf)
 block okay()
   v68:u64 = const() {"value":0}
   ret(v68)
-block format()
-  v69:u64 = const() {"value":18446744073709551594}
-  ret(v69)
-block unsupported()
-  v70:u64 = const() {"value":18446744073709551521}
-  ret(v70)
-block bad_ledger()
-  v71:u64 = const() {"value":18446744073709551611}
-  ret(v71)
-block stale()
-  v72:u64 = const() {"value":18446744073709551605}
-  ret(v72)
+block refused(refused_status:u64)
+  ret(refused_status)
 block exhausted()
   v73:u64 = const() {"value":18446744073709551541}
   ret(v73)
@@ -405,7 +332,8 @@ block live(live_q:readbuf)
   v22:u64 = const() {"value":48}
   v23:u64 = call(live_q,v22) {"function":"tw_read"}
   v24:u64 = const() {"value":1}
-  v25:bool = compare.eq(v23,v24)
+  class_nohang_flags:u64 = bit.and(v23,v24)
+  v25:bool = compare.eq(class_nohang_flags,v24)
   v26:u64 = const() {"value":1}
   v27:u64 = const() {"value":0}
   v28:u64 = select(v25,v26,v27)
@@ -921,4 +849,153 @@ block yes()
 block no()
   v13:bool = const() {"value":false}
   ret(v13)
+end
+fn native_task_wait_observe(start_q:readbuf,start_ledger:readbuf,start_reply:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_q:readbuf,start_ledger:readbuf,start_reply:mutbuf)
+  observe_q_size:usize = buffer.len(start_q)
+  observe_q_wanted:usize = const() {"value":64}
+  observe_q_ok:bool = compare.eq(observe_q_size,observe_q_wanted)
+  observe_ledger_size:usize = buffer.len(start_ledger)
+  observe_ledger_wanted:usize = const() {"value":128}
+  observe_ledger_ok:bool = compare.eq(observe_ledger_size,observe_ledger_wanted)
+  observe_reply_size:usize = buffer.len(start_reply)
+  observe_reply_wanted:usize = const() {"value":32}
+  observe_reply_ok:bool = compare.eq(observe_reply_size,observe_reply_wanted)
+  observe_reads_ok:bool = bool.and(observe_q_ok,observe_ledger_ok)
+  observe_shapes_ok:bool = bool.and(observe_reads_ok,observe_reply_ok)
+  branch observe_shapes_ok check(start_q,start_ledger,start_reply) shape()
+block check(check_q:readbuf,check_ledger:readbuf,check_reply:mutbuf)
+  observe_mode:u64 = const() {"value":1}
+  observe_checked:u64 = call(check_q,check_ledger,observe_mode) {"function":"tw_wait_common_check"}
+  observe_success:u64 = const() {"value":0}
+  observe_accepted:bool = compare.eq(observe_checked,observe_success)
+  branch observe_accepted emit(check_q,check_ledger,check_reply) refused(observe_checked)
+block emit(emit_q:readbuf,emit_ledger:readbuf,emit_reply:mutbuf)
+  observe_disposition:u64 = call(emit_q,emit_ledger) {"function":"tw_wait_class"}
+  observe_normal:u64 = const() {"value":3}
+  observe_event:bool = compare.eq(observe_disposition,observe_normal)
+  observe_none:u64 = const() {"value":2}
+  observe_no_child:bool = compare.eq(observe_disposition,observe_none)
+  observe_zero:u64 = const() {"value":0}
+  observe_echild:u64 = const() {"value":18446744073709551606}
+  observe_no_event_result:u64 = select(observe_no_child,observe_echild,observe_zero)
+  observe_pid_at:u64 = const() {"value":48}
+  observe_pid:u64 = call(emit_ledger,observe_pid_at) {"function":"tw_read"}
+  observe_result:u64 = select(observe_event,observe_pid,observe_no_event_result)
+  observe_status_at:u64 = const() {"value":88}
+  observe_status:u64 = call(emit_ledger,observe_status_at) {"function":"tw_read"}
+  observe_wait_status:u64 = select(observe_event,observe_status,observe_zero)
+  observe_one:u64 = const() {"value":1}
+  observe_present:u64 = select(observe_event,observe_one,observe_zero)
+  observe_disposition_at:u64 = const() {"value":0}
+  observe_disposition_written:u32 = call(emit_reply,observe_disposition_at,observe_disposition) {"function":"tw_write"}
+  observe_result_at:u64 = const() {"value":8}
+  observe_result_written:u32 = call(emit_reply,observe_result_at,observe_result) {"function":"tw_write"}
+  observe_reply_status_at:u64 = const() {"value":16}
+  observe_status_written:u32 = call(emit_reply,observe_reply_status_at,observe_wait_status) {"function":"tw_write"}
+  observe_present_at:u64 = const() {"value":24}
+  observe_present_written:u32 = call(emit_reply,observe_present_at,observe_present) {"function":"tw_write"}
+  ret(observe_zero)
+block refused(refused_status:u64)
+  ret(refused_status)
+block shape()
+  observe_shape_error:u64 = const() {"value":18446744073709551594}
+  ret(observe_shape_error)
+end
+fn tw_wait_common_check(start_q:readbuf,start_ledger:readbuf,start_mode:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_q:readbuf,start_ledger:readbuf,start_mode:u64)
+  v1:u64 = const() {"value":0}
+  v2:u64 = call(start_q,v1) {"function":"tw_read"}
+  v3:u64 = const() {"value":1}
+  v4:bool = compare.eq(v2,v3)
+  v5:u64 = const() {"value":56}
+  v6:u64 = call(start_q,v5) {"function":"tw_read"}
+  v7:u64 = const() {"value":0}
+  v8:bool = compare.eq(v6,v7)
+  v9:bool = const() {"value":true}
+  v10:bool = bool.and(v9,v4)
+  v11:bool = bool.and(v10,v8)
+  branch v11 selector(start_q,start_ledger,start_mode) format()
+block selector(selector_q:readbuf,selector_ledger:readbuf,selector_mode:u64)
+  v12:u64 = const() {"value":32}
+  v13:u64 = call(selector_q,v12) {"function":"tw_read"}
+  v14:u64 = const() {"value":40}
+  v15:u64 = call(selector_q,v14) {"function":"tw_read"}
+  v16:u64 = const() {"value":0}
+  v17:bool = compare.eq(v13,v16)
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.eq(v15,v18)
+  v20:bool = const() {"value":true}
+  v21:bool = bool.and(v20,v17)
+  v22:bool = bool.and(v21,v19)
+  v23:u64 = const() {"value":1}
+  v24:bool = compare.eq(v13,v23)
+  v25:u64 = const() {"value":0}
+  v26:bool = compare.gt(v15,v25)
+  v27:u64 = const() {"value":2147483647}
+  v28:bool = compare.le(v15,v27)
+  v29:bool = const() {"value":true}
+  v30:bool = bool.and(v29,v26)
+  v31:bool = bool.and(v30,v28)
+  v32:bool = const() {"value":true}
+  v33:bool = bool.and(v32,v24)
+  v34:bool = bool.and(v33,v31)
+  v35:bool = bool.or(v22,v34)
+  branch v35 options(selector_q,selector_ledger,selector_mode) format()
+block options(options_q:readbuf,options_ledger:readbuf,options_mode:u64)
+  v36:u64 = const() {"value":48}
+  v37:u64 = call(options_q,v36) {"function":"tw_read"}
+  v38:u64 = const() {"value":1}
+  v39:bool = compare.le(v37,v38)
+  common_mode_zero:u64 = const() {"value":0}
+  common_legacy_mode:bool = compare.eq(options_mode,common_mode_zero)
+  common_observe_mode:bool = compare.eq(options_mode,v38)
+  common_nowait:u64 = const() {"value":16777216}
+  common_nowait_nohang:u64 = const() {"value":16777217}
+  common_observe_wait:bool = compare.eq(v37,common_nowait)
+  common_observe_nohang:bool = compare.eq(v37,common_nowait_nohang)
+  common_observe_options:bool = bool.or(common_observe_wait,common_observe_nohang)
+  common_legacy_ok:bool = bool.and(common_legacy_mode,v39)
+  common_observe_ok:bool = bool.and(common_observe_mode,common_observe_options)
+  common_options_ok:bool = bool.or(common_legacy_ok,common_observe_ok)
+  branch common_options_ok canonical(options_q,options_ledger) unsupported()
+block canonical(canonical_q:readbuf,canonical_ledger:readbuf)
+  v40:bool = call(canonical_ledger) {"function":"tw_ledger_valid"}
+  branch v40 handles(canonical_q,canonical_ledger) bad_ledger()
+block handles(handles_q:readbuf,handles_ledger:readbuf)
+  v41:u64 = const() {"value":8}
+  v42:u64 = call(handles_q,v41) {"function":"tw_read"}
+  v43:u64 = const() {"value":16}
+  v44:u64 = call(handles_ledger,v43) {"function":"tw_read"}
+  v45:bool = compare.eq(v42,v44)
+  v46:u64 = const() {"value":16}
+  v47:u64 = call(handles_q,v46) {"function":"tw_read"}
+  v48:u64 = const() {"value":24}
+  v49:u64 = call(handles_ledger,v48) {"function":"tw_read"}
+  v50:bool = compare.eq(v47,v49)
+  v51:u64 = const() {"value":24}
+  v52:u64 = call(handles_q,v51) {"function":"tw_read"}
+  v53:u64 = const() {"value":32}
+  v54:u64 = call(handles_ledger,v53) {"function":"tw_read"}
+  v55:bool = compare.eq(v52,v54)
+  v56:bool = const() {"value":true}
+  v57:bool = bool.and(v56,v45)
+  v58:bool = bool.and(v57,v50)
+  v59:bool = bool.and(v58,v55)
+  branch v59 okay() stale()
+block okay()
+  v68:u64 = const() {"value":0}
+  ret(v68)
+block format()
+  v69:u64 = const() {"value":18446744073709551594}
+  ret(v69)
+block unsupported()
+  v70:u64 = const() {"value":18446744073709551521}
+  ret(v70)
+block bad_ledger()
+  v71:u64 = const() {"value":18446744073709551611}
+  ret(v71)
+block stale()
+  v72:u64 = const() {"value":18446744073709551605}
+  ret(v72)
 end
