@@ -21,6 +21,8 @@ obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 | Word-rounded in-place bitmap AND/ANDNOT | 162,034 calls | [Masked tail, disjoint views and canonical Boolean result](../docs/linux-bitmap-and-inplace-words.md) |
 | Linux rational best approximation | 78,128 calls | [Linux continued fractions, zero-bound semantics and checked output](../docs/linux-rational-best-approximation.md) |
 | Linux CRC32 LE/BE and CRC32C | 49,065 calls | [Three raw CRC states, read-only views and streaming composition](../docs/linux-crc32.md) |
+| Linux lcm / lcm_not_zero | 244,402 calls | [LP64 unsigned overflow, zero cases and exact arithmetic](../docs/linux-lcm.md) |
+| Linux CRC16 | 222,310 calls | [All u16 initial states, narrowed carrier and streaming semantics](../docs/linux-crc16.md) |
 
 The rational fixture's original failed run remains preserved. Its correction
 retains every input tuple and the original HIA object, while distinguishing
