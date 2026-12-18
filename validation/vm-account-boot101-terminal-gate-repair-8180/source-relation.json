@@ -1,0 +1,246 @@
+{
+  "schema": "heptakernel.vm-account-boot101-terminal-gate-source-relation.v1",
+  "baseline": {
+    "path": "tools/check_disk_init_vm_account_boot_objects.py.in",
+    "bytes": 28523,
+    "sha256": "0d92ad26a02fc640d8866466945bc19dff8b02eefc767a3a243431c2b8f5dfa3",
+    "git_blob": "1fc2264de14a8145bd307debf9a09318de28ac68"
+  },
+  "candidate": {
+    "path": "tools/check_disk_init_vm_account_boot_objects_terminal.py.in",
+    "bytes": 36063,
+    "sha256": "32acfcb40538cf22ab67390e1275569805fe6584f0724b1bb482c02131412e90",
+    "git_blob": "54498df245da9d92e20b42e617ccdde9489fd9fe"
+  },
+  "scope": "One complete Python saved-object admission function; no ELF reader, machine code, compiler, linker, boot policy or guest change.",
+  "patches": [
+    {
+      "anchor": "def admit_objects(",
+      "before": "def admit_objects(graph_report, graph_raws, seed_raw, seed_report):\n    \"\"\"Re-read every original object and match the actual saved byte identities.\"\"\"\n    need(graph_report[\"schema\"] == \"heptakernel.vm-stat-account-linked-analysis-graph.v1\"\n         and graph_report[\"status\"] == \"PASS\", \"actual original99 child report\")\n    rows = graph_report[\"candidate_objects\"]\n    need(len(rows) == len(graph_raws) == 99\n         and graph_report[\"unique_exports\"] == 111\n         and graph_report[\"import_record_count\"] == 96\n         and graph_report[\"actual_external_CALL_relocations\"] == 136,\n         \"original99 exact typed graph counts\")\n    objects = []\n    for expected, raw in zip(rows, graph_raws):\n        row = object_record(raw, elf, expected[\"label\"], expected[\"origin\"], expected[\"original_path\"])\n        need(row == expected, \"whole original graph object, metadata, exports and text\")\n        objects.append((row, None, raw))\n    need(seed_report[\"schema\"] == \"heptakernel.disk-init-shared-vm-seed-compile.v1\"\n         and seed_report[\"status\"] == \"PASS\"\n         and seed_report[\"native_compilations\"] == 2\n         and type(seed_report[\"identical_empty_PATH_compiles\"]) is int\n         and seed_report[\"identical_empty_PATH_compiles\"] == 2,\n         \"original seed two-compiler receipt\")\n    seed_id = {k: seed_report[\"original_object\"][k] for k in (\"bytes\", \"sha256\", \"git_blob\")}\n    need(identity(seed_raw) == seed_id, \"whole original seed object\")\n    seed = object_record(seed_raw, elf, \"shared-vm-seed\", \"original-seed-compiler-output\", \"seed/original.o\")\n    expected_seed = {\"parameters\": [6, 7, 1], \"result\": 3, \"effects\": 14,\n                     \"calls\": 0, \"contract\": 1, \"symbol\": 2}\n    need(seed[\"metadata\"] == {\"section\": \".hia.abi\", \"imports\": {},\n         \"exports\": {\"native_disk_init_shared_vm_seed\": expected_seed}, \"relocations\": []},\n         \"exact original seed ABI without imports\")\n    sm = seed_report[\"metadata\"]\n    need(seed[\"text\"][\"bytes\"] == sm[\"text_bytes\"]\n         and seed[\"text\"][\"sha256\"] == sm[\"text_sha256\"]\n         and identity(elf(seed_raw)[\"sections\"][\".hia.abi\"][\"data\"])[\"sha256\"] == sm[\"metadata_sha256\"],\n         \"seed complete saved text and metadata\")\n    objects.append((seed, None, seed_raw))\n    providers, calls = {}, []\n    for row, _, raw in objects:\n        for name, entry in row[\"exports\"].items():\n            need(name not in providers, \"unique HIA native export\")\n            providers[name] = (row, entry)\n    for row, _, raw in objects:\n        for name, entry in row[\"metadata\"][\"imports\"].items():\n            need(name in providers, \"all HIA imports have a native provider\")\n            provider = providers[name][0]\n            need(name in provider[\"metadata\"][\"exports\"]\n                 and signature(entry) == signature(provider[\"metadata\"][\"exports\"][name]),\n                 \"unchanged exact typed import/export gate\")\n            calls.extend((row[\"label\"], item) for item in row[\"metadata\"][\"relocations\"]\n                         if item[\"name\"] == name)\n    need(len(objects) == 100 and len(providers) == 112 and len(calls) == 136\n         and sum(len(row[\"metadata\"][\"imports\"]) for row, _, _ in objects) == 96,\n         \"100 HIA objects, 112 exports, 96 import records and 136 CALLs\")\n    return objects\n\n",
+      "after": "def admit_objects(graph_report, graph_raws, seed_raw, seed_report):\n    \"\"\"Re-read every original object and match the actual saved byte identities.\"\"\"\n    need(graph_report[\"schema\"] == \"heptakernel.vm-stat-account-linked-analysis-graph.v1\"\n         and graph_report[\"status\"] == \"PASS\", \"actual original99 child report\")\n    rows = graph_report[\"candidate_objects\"]\n    need(len(rows) == len(graph_raws) == 99\n         and graph_report[\"unique_exports\"] == 111\n         and graph_report[\"import_record_count\"] == 96\n         and graph_report[\"actual_external_CALL_relocations\"] == 136,\n         \"original99 exact typed graph counts\")\n    objects = []\n    for expected, raw in zip(rows, graph_raws):\n        row = object_record(raw, elf, expected[\"label\"], expected[\"origin\"], expected[\"original_path\"])\n        need(row == expected, \"whole original graph object, metadata, exports and text\")\n        objects.append((row, None, raw))\n    need(seed_report[\"schema\"] == \"heptakernel.disk-init-shared-vm-seed-compile.v1\"\n         and seed_report[\"status\"] == \"PASS\"\n         and seed_report[\"native_compilations\"] == 2\n         and type(seed_report[\"identical_empty_PATH_compiles\"]) is int\n         and seed_report[\"identical_empty_PATH_compiles\"] == 2,\n         \"original seed two-compiler receipt\")\n    seed_id = {k: seed_report[\"original_object\"][k] for k in (\"bytes\", \"sha256\", \"git_blob\")}\n    need(identity(seed_raw) == seed_id, \"whole original seed object\")\n    seed = object_record(seed_raw, elf, \"shared-vm-seed\", \"original-seed-compiler-output\", \"seed/original.o\")\n    expected_seed = {\"parameters\": [6, 7, 1], \"result\": 3, \"effects\": 14,\n                     \"calls\": 0, \"contract\": 1, \"symbol\": 2}\n    need(seed[\"metadata\"] == {\"section\": \".hia.abi\", \"imports\": {},\n         \"exports\": {\"native_disk_init_shared_vm_seed\": expected_seed}, \"relocations\": []},\n         \"exact original seed ABI without imports\")\n    sm = seed_report[\"metadata\"]\n    need(seed[\"text\"][\"bytes\"] == sm[\"text_bytes\"]\n         and seed[\"text\"][\"sha256\"] == sm[\"text_sha256\"]\n         and identity(elf(seed_raw)[\"sections\"][\".hia.abi\"][\"data\"])[\"sha256\"] == sm[\"metadata_sha256\"],\n         \"seed complete saved text and metadata\")\n    objects.append((seed, None, seed_raw))\n    # These three existing terminal edges have no .hia export record.\n    # Their complete object, import, symbol and CALL identities are frozen\n    # from original99 c21a504dafc0774eb87059221eea8138f732f3ba.\n    fixed_terminals = {\n        \"native_disk_init_usercopy\": {\n            \"caller\": \"shared-user-frame\",\n            \"caller_identity\": {\n                \"bytes\": 120864,\n                \"git_blob\": \"5afd419583bc720cd5202812ba993143eb041694\",\n                \"sha256\": \"55e2b3ddac9bf6083f72c987a419c3c578f7a7384c9fc9478475947aeb6625e2\"\n            },\n            \"provider\": \"shared-transfer\",\n            \"provider_identity\": {\n                \"bytes\": 34176,\n                \"git_blob\": \"d8dc802c2798f3b2c206cc576f6a121846a12582\",\n                \"sha256\": \"e1e04797b41e6c4290eb9df9265c9df20139f70a3853be6af6896bfdf1a020db\"\n            },\n            \"provider_text\": {\n                \"bytes\": 33575,\n                \"git_blob\": \"b803b69e1ef261292e785808156fbf1ef5650c44\",\n                \"sha256\": \"6c81899045759a4b1e35cebce0f894284a2e7ea45a322d4f02908c0b810721e1\"\n            },\n            \"provider_symbol\": {\n                \"info\": 18,\n                \"name\": \"native_disk_init_usercopy\",\n                \"other\": 0,\n                \"section\": 1,\n                \"size\": 99,\n                \"value\": 33476\n            },\n            \"import_record\": {\n                \"calls\": 5,\n                \"contract\": 4,\n                \"effects\": 30,\n                \"parameters\": [\n                    6,\n                    6,\n                    7\n                ],\n                \"result\": 1,\n                \"symbol\": 22\n            },\n            \"CALL_relocations\": [\n                {\n                    \"addend\": -4,\n                    \"name\": \"native_disk_init_usercopy\",\n                    \"offset\": 24349\n                },\n                {\n                    \"addend\": -4,\n                    \"name\": \"native_disk_init_usercopy\",\n                    \"offset\": 36154\n                },\n                {\n                    \"addend\": -4,\n                    \"name\": \"native_disk_init_usercopy\",\n                    \"offset\": 46908\n                },\n                {\n                    \"addend\": -4,\n                    \"name\": \"native_disk_init_usercopy\",\n                    \"offset\": 58080\n                },\n                {\n                    \"addend\": -4,\n                    \"name\": \"native_disk_init_usercopy\",\n                    \"offset\": 88878\n                }\n            ]\n        },\n        \"native_disk_init_anon_publish\": {\n            \"caller\": \"brk-mlock-account-vm-frame\",\n            \"caller_identity\": {\n                \"bytes\": 205896,\n                \"git_blob\": \"211b0850ea552cc978fabf3ab05f35843bbd2c43\",\n                \"sha256\": \"07b797385ebf012b21af3bfb247e96d2f3bd98b930b6f1651ffe6648be209c29\"\n            },\n            \"provider\": \"shared-heap\",\n            \"provider_identity\": {\n                \"bytes\": 65872,\n                \"git_blob\": \"e11ef9b4ef5ec07464fdeb2dccc0ae32e9808628\",\n                \"sha256\": \"0370aca18fb25738a1566694a7a00b5f103a7426f1346623533165df16bd072c\"\n            },\n            \"provider_text\": {\n                \"bytes\": 65269,\n                \"git_blob\": \"b1cbc9db9b9911239aa2d94efeb4b42e8914eb31\",\n                \"sha256\": \"95107bd30da9c5da74e402de6366fcd914daf0194737226118e1e00af05927c5\"\n            },\n            \"provider_symbol\": {\n                \"info\": 18,\n                \"name\": \"native_disk_init_anon_publish\",\n                \"other\": 0,\n                \"section\": 1,\n                \"size\": 99,\n                \"value\": 65170\n            },\n            \"import_record\": {\n                \"calls\": 4,\n                \"contract\": 3,\n                \"effects\": 30,\n                \"parameters\": [\n                    6,\n                    7,\n                    6\n                ],\n                \"result\": 1,\n                \"symbol\": 17\n            },\n            \"CALL_relocations\": [\n                {\n                    \"addend\": -4,\n                    \"name\": \"native_disk_init_anon_publish\",\n                    \"offset\": 48647\n                },\n                {\n                    \"addend\": -4,\n                    \"name\": \"native_disk_init_anon_publish\",\n                    \"offset\": 49084\n                },\n                {\n                    \"addend\": -4,\n                    \"name\": \"native_disk_init_anon_publish\",\n                    \"offset\": 85807\n                },\n                {\n                    \"addend\": -4,\n                    \"name\": \"native_disk_init_anon_publish\",\n                    \"offset\": 86350\n                }\n            ]\n        },\n        \"native_disk_init_anon_zero\": {\n            \"caller\": \"brk-mlock-account-vm-frame\",\n            \"caller_identity\": {\n                \"bytes\": 205896,\n                \"git_blob\": \"211b0850ea552cc978fabf3ab05f35843bbd2c43\",\n                \"sha256\": \"07b797385ebf012b21af3bfb247e96d2f3bd98b930b6f1651ffe6648be209c29\"\n            },\n            \"provider\": \"original-62\",\n            \"provider_identity\": {\n                \"bytes\": 23256,\n                \"git_blob\": \"b0bd729198f5c02b3470a197908b4786e4eaa491\",\n                \"sha256\": \"ca37843779a7447775752e4b1a7c804b3c1cd02512edb069389bb887a921fd78\"\n            },\n            \"provider_text\": {\n                \"bytes\": 22652,\n                \"git_blob\": \"3026767b4fa1d1bdb5cced909a39fd09a91a9117\",\n                \"sha256\": \"8d6e9056deab9c8edeaa27420026b88cad5eff7bbc9a501df5ad7187c7aa0ecd\"\n            },\n            \"provider_symbol\": {\n                \"info\": 18,\n                \"name\": \"native_disk_init_anon_zero\",\n                \"other\": 0,\n                \"section\": 1,\n                \"size\": 99,\n                \"value\": 22553\n            },\n            \"import_record\": {\n                \"calls\": 1,\n                \"contract\": 3,\n                \"effects\": 30,\n                \"parameters\": [\n                    6,\n                    6,\n                    6\n                ],\n                \"result\": 1,\n                \"symbol\": 18\n            },\n            \"CALL_relocations\": [\n                {\n                    \"addend\": -4,\n                    \"name\": \"native_disk_init_anon_zero\",\n                    \"offset\": 36281\n                }\n            ]\n        }\n    }\n    terminal_seen = set()\n    providers, calls = {}, []\n    for row, _, raw in objects:\n        for name, entry in row[\"exports\"].items():\n            need(name not in providers, \"unique HIA native export\")\n            providers[name] = (row, entry)\n    for row, _, raw in objects:\n        for name, entry in row[\"metadata\"][\"imports\"].items():\n            need(name in providers, \"all HIA imports have a native provider\")\n            provider = providers[name][0]\n            if name in provider[\"metadata\"][\"exports\"]:\n                need(signature(entry) == signature(provider[\"metadata\"][\"exports\"][name]),\n                     \"unchanged exact typed import/export gate\")\n            else:\n                fixed = fixed_terminals.get(name)\n                sites = [item for item in row[\"metadata\"][\"relocations\"] if item[\"name\"] == name]\n                need(fixed is not None\n                     and row[\"label\"] == fixed[\"caller\"]\n                     and row[\"identity\"] == fixed[\"caller_identity\"]\n                     and provider[\"label\"] == fixed[\"provider\"]\n                     and provider[\"identity\"] == fixed[\"provider_identity\"]\n                     and provider[\"text\"] == fixed[\"provider_text\"]\n                     and provider[\"exports\"][name] == fixed[\"provider_symbol\"]\n                     and provider[\"metadata\"] == {\"section\": None, \"imports\": {}, \"exports\": {}, \"relocations\": []}\n                     and entry == fixed[\"import_record\"]\n                     and sites == fixed[\"CALL_relocations\"],\n                     \"exact fixed original terminal object/import/CALL binding: \" + name)\n                need(name not in terminal_seen, \"duplicate fixed terminal edge\")\n                terminal_seen.add(name)\n            calls.extend((row[\"label\"], item) for item in row[\"metadata\"][\"relocations\"]\n                         if item[\"name\"] == name)\n    need(terminal_seen == set(fixed_terminals), \"all three fixed terminal edges retained exactly\")\n    need(len(objects) == 100 and len(providers) == 112 and len(calls) == 136\n         and sum(len(row[\"metadata\"][\"imports\"]) for row, _, _ in objects) == 96,\n         \"100 HIA objects, 112 exports, 96 import records and 136 CALLs\")\n    return objects\n\n",
+      "before_identity": {
+        "bytes": 3299,
+        "sha256": "48f667e736bfee4dfc2dffb66f74e442a0bdfc24d5eb412ca5ad2e72c2d3a6d5",
+        "git_blob": "098c7e89b6bb67e6e3ae732cbf5f88b7f6744737"
+      },
+      "after_identity": {
+        "bytes": 10839,
+        "sha256": "8d3f0f23f6962089031c1bbe39d414183b0a971abe8fa8487a68483d26d191b1",
+        "git_blob": "2e3c87faa8a16eb894f3c0e1aa6f4661d96f95eb"
+      },
+      "forward": "Exactly one before substring replaced by after in the complete baseline source.",
+      "inverse": "Exactly one after substring replaced by before recovers every baseline byte."
+    }
+  ],
+  "original_function_count": 10,
+  "unchanged_function_count": 9,
+  "unchanged_functions": [
+    "need",
+    "identity",
+    "elf",
+    "metadata",
+    "object_record",
+    "signature",
+    "bind_boot_assembly",
+    "bind_image",
+    "bind_both_images"
+  ],
+  "original_93_typed_gate_retained": "            need(name in provider[\"metadata\"][\"exports\"]\n                 and signature(entry) == signature(provider[\"metadata\"][\"exports\"][name]),\n                 \"unchanged exact typed import/export gate\")\n",
+  "new_branch_text": "            if name in provider[\"metadata\"][\"exports\"]:\n                need(signature(entry) == signature(provider[\"metadata\"][\"exports\"][name]),\n                     \"unchanged exact typed import/export gate\")\n            else:\n                fixed = fixed_terminals.get(name)\n                sites = [item for item in row[\"metadata\"][\"relocations\"] if item[\"name\"] == name]\n                need(fixed is not None\n                     and row[\"label\"] == fixed[\"caller\"]\n                     and row[\"identity\"] == fixed[\"caller_identity\"]\n                     and provider[\"label\"] == fixed[\"provider\"]\n                     and provider[\"identity\"] == fixed[\"provider_identity\"]\n                     and provider[\"text\"] == fixed[\"provider_text\"]\n                     and provider[\"exports\"][name] == fixed[\"provider_symbol\"]\n                     and provider[\"metadata\"] == {\"section\": None, \"imports\": {}, \"exports\": {}, \"relocations\": []}\n                     and entry == fixed[\"import_record\"]\n                     and sites == fixed[\"CALL_relocations\"],\n                     \"exact fixed original terminal object/import/CALL binding: \" + name)\n                need(name not in terminal_seen, \"duplicate fixed terminal edge\")\n                terminal_seen.add(name)\n",
+  "frozen_terminal_edges": {
+    "native_disk_init_usercopy": {
+      "caller": "shared-user-frame",
+      "caller_identity": {
+        "bytes": 120864,
+        "git_blob": "5afd419583bc720cd5202812ba993143eb041694",
+        "sha256": "55e2b3ddac9bf6083f72c987a419c3c578f7a7384c9fc9478475947aeb6625e2"
+      },
+      "provider": "shared-transfer",
+      "provider_identity": {
+        "bytes": 34176,
+        "git_blob": "d8dc802c2798f3b2c206cc576f6a121846a12582",
+        "sha256": "e1e04797b41e6c4290eb9df9265c9df20139f70a3853be6af6896bfdf1a020db"
+      },
+      "provider_text": {
+        "bytes": 33575,
+        "git_blob": "b803b69e1ef261292e785808156fbf1ef5650c44",
+        "sha256": "6c81899045759a4b1e35cebce0f894284a2e7ea45a322d4f02908c0b810721e1"
+      },
+      "provider_symbol": {
+        "info": 18,
+        "name": "native_disk_init_usercopy",
+        "other": 0,
+        "section": 1,
+        "size": 99,
+        "value": 33476
+      },
+      "import_record": {
+        "calls": 5,
+        "contract": 4,
+        "effects": 30,
+        "parameters": [
+          6,
+          6,
+          7
+        ],
+        "result": 1,
+        "symbol": 22
+      },
+      "CALL_relocations": [
+        {
+          "addend": -4,
+          "name": "native_disk_init_usercopy",
+          "offset": 24349
+        },
+        {
+          "addend": -4,
+          "name": "native_disk_init_usercopy",
+          "offset": 36154
+        },
+        {
+          "addend": -4,
+          "name": "native_disk_init_usercopy",
+          "offset": 46908
+        },
+        {
+          "addend": -4,
+          "name": "native_disk_init_usercopy",
+          "offset": 58080
+        },
+        {
+          "addend": -4,
+          "name": "native_disk_init_usercopy",
+          "offset": 88878
+        }
+      ]
+    },
+    "native_disk_init_anon_publish": {
+      "caller": "brk-mlock-account-vm-frame",
+      "caller_identity": {
+        "bytes": 205896,
+        "git_blob": "211b0850ea552cc978fabf3ab05f35843bbd2c43",
+        "sha256": "07b797385ebf012b21af3bfb247e96d2f3bd98b930b6f1651ffe6648be209c29"
+      },
+      "provider": "shared-heap",
+      "provider_identity": {
+        "bytes": 65872,
+        "git_blob": "e11ef9b4ef5ec07464fdeb2dccc0ae32e9808628",
+        "sha256": "0370aca18fb25738a1566694a7a00b5f103a7426f1346623533165df16bd072c"
+      },
+      "provider_text": {
+        "bytes": 65269,
+        "git_blob": "b1cbc9db9b9911239aa2d94efeb4b42e8914eb31",
+        "sha256": "95107bd30da9c5da74e402de6366fcd914daf0194737226118e1e00af05927c5"
+      },
+      "provider_symbol": {
+        "info": 18,
+        "name": "native_disk_init_anon_publish",
+        "other": 0,
+        "section": 1,
+        "size": 99,
+        "value": 65170
+      },
+      "import_record": {
+        "calls": 4,
+        "contract": 3,
+        "effects": 30,
+        "parameters": [
+          6,
+          7,
+          6
+        ],
+        "result": 1,
+        "symbol": 17
+      },
+      "CALL_relocations": [
+        {
+          "addend": -4,
+          "name": "native_disk_init_anon_publish",
+          "offset": 48647
+        },
+        {
+          "addend": -4,
+          "name": "native_disk_init_anon_publish",
+          "offset": 49084
+        },
+        {
+          "addend": -4,
+          "name": "native_disk_init_anon_publish",
+          "offset": 85807
+        },
+        {
+          "addend": -4,
+          "name": "native_disk_init_anon_publish",
+          "offset": 86350
+        }
+      ]
+    },
+    "native_disk_init_anon_zero": {
+      "caller": "brk-mlock-account-vm-frame",
+      "caller_identity": {
+        "bytes": 205896,
+        "git_blob": "211b0850ea552cc978fabf3ab05f35843bbd2c43",
+        "sha256": "07b797385ebf012b21af3bfb247e96d2f3bd98b930b6f1651ffe6648be209c29"
+      },
+      "provider": "original-62",
+      "provider_identity": {
+        "bytes": 23256,
+        "git_blob": "b0bd729198f5c02b3470a197908b4786e4eaa491",
+        "sha256": "ca37843779a7447775752e4b1a7c804b3c1cd02512edb069389bb887a921fd78"
+      },
+      "provider_text": {
+        "bytes": 22652,
+        "git_blob": "3026767b4fa1d1bdb5cced909a39fd09a91a9117",
+        "sha256": "8d6e9056deab9c8edeaa27420026b88cad5eff7bbc9a501df5ad7187c7aa0ecd"
+      },
+      "provider_symbol": {
+        "info": 18,
+        "name": "native_disk_init_anon_zero",
+        "other": 0,
+        "section": 1,
+        "size": 99,
+        "value": 22553
+      },
+      "import_record": {
+        "calls": 1,
+        "contract": 3,
+        "effects": 30,
+        "parameters": [
+          6,
+          6,
+          6
+        ],
+        "result": 1,
+        "symbol": 18
+      },
+      "CALL_relocations": [
+        {
+          "addend": -4,
+          "name": "native_disk_init_anon_zero",
+          "offset": 36281
+        }
+      ]
+    }
+  },
+  "provenances": {
+    "historical_report": {
+      "bytes": 493941,
+      "sha256": "82c583c79741c2196fb92310921d5d94df767eef17fe3f02d05d570407f30566",
+      "git_blob": "c21a504dafc0774eb87059221eea8138f732f3ba"
+    },
+    "historical_graph_reader": {
+      "bytes": 19611,
+      "sha256": "20154e4d7fae1145cba643c66841f4fd75204919fcec68c9d61288046893cb8f",
+      "git_blob": "fdaff1b60ff138feb264bcb0cbd68e3f3998836c"
+    },
+    "current_component_driver": {
+      "bytes": 90420,
+      "sha256": "39affe954505320c752833f548a0de6f28a6750b418068e3abbcfc6aa36755d5",
+      "git_blob": "90327fae820965634232827bfe847c365d2fbb4f"
+    },
+    "distinction": "Both earlier source readers admitted only three declared terminal signatures plus exact original object identity; this repaired branch additionally fixes caller, full import record, text, symbol and complete CALL arrays."
+  },
+  "no_synthetic_typed_metadata_added": true,
+  "object_bytes_unchanged": true,
+  "subject_execution": false
+}
