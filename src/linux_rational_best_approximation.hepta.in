@@ -1,0 +1,94 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_rational_best_approximation)
+fn native_linux_rational_best_approximation(output:mutbuf,given_numerator:u64,given_denominator:u64,max_numerator:u64,max_denominator:u64) -> (u32) effects(write,trap) entry(shape)
+block shape(output:mutbuf,given_numerator:u64,given_denominator:u64,max_numerator:u64,max_denominator:u64)
+  output_size:usize = buffer.len(output)
+  required:usize = const() {"value":16}
+  enough:bool = compare.ge(output_size,required)
+  branch enough initialize(output,given_numerator,given_denominator,max_numerator,max_denominator) short_view()
+block initialize(i_out:mutbuf,i_n:u64,i_d:u64,i_maxn:u64,i_maxd:u64)
+  initial_zero:u64 = const() {"value":0}
+  initial_one:u64 = const() {"value":1}
+  jump iteration(i_out,i_n,i_d,initial_zero,initial_one,initial_one,initial_zero,i_maxn,i_maxd)
+block iteration(q_out:mutbuf,q_n:u64,q_d:u64,q_n0:u64,q_d0:u64,q_n1:u64,q_d1:u64,q_maxn:u64,q_maxd:u64)
+  divisor_zero:u64 = const() {"value":0}
+  finished:bool = compare.eq(q_d,divisor_zero)
+  branch finished output_start(q_out,q_n1,q_d1) convergent(q_out,q_n,q_d,q_n0,q_d0,q_n1,q_d1,q_maxn,q_maxd)
+block convergent(c_out:mutbuf,c_n:u64,c_dp:u64,c_n0:u64,c_d0:u64,c_n1:u64,c_d1:u64,c_maxn:u64,c_maxd:u64)
+  term:u64 = int.div.checked(c_n,c_dp)
+  remainder:u64 = int.rem.checked(c_n,c_dp)
+  numerator_product:u64 = int.mul.wrap(term,c_n1)
+  denominator_product:u64 = int.mul.wrap(term,c_d1)
+  next_numerator:u64 = int.add.wrap(c_n0,numerator_product)
+  next_denominator:u64 = int.add.wrap(c_d0,denominator_product)
+  numerator_exceeds:bool = compare.gt(next_numerator,c_maxn)
+  branch numerator_exceeds bound_start(c_out,c_n0,c_d0,c_n1,c_d1,c_maxn,c_maxd,term,c_dp,remainder) denominator_bound(c_out,c_dp,remainder,c_n0,c_d0,c_n1,c_d1,c_maxn,c_maxd,term,next_numerator,next_denominator)
+block denominator_bound(b_out:mutbuf,b_dp:u64,b_rem:u64,b_n0:u64,b_d0:u64,b_n1:u64,b_d1:u64,b_maxn:u64,b_maxd:u64,b_term:u64,b_n2:u64,b_d2:u64)
+  denominator_exceeds:bool = compare.gt(b_d2,b_maxd)
+  branch denominator_exceeds bound_start(b_out,b_n0,b_d0,b_n1,b_d1,b_maxn,b_maxd,b_term,b_dp,b_rem) iteration(b_out,b_dp,b_rem,b_n1,b_d1,b_n2,b_d2,b_maxn,b_maxd)
+block bound_start(s_out:mutbuf,s_n0:u64,s_d0:u64,s_n1:u64,s_d1:u64,s_maxn:u64,s_maxd:u64,s_term:u64,s_dp:u64,s_rem:u64)
+  bound_zero:u64 = const() {"value":0}
+  bound_one:u64 = const() {"value":1}
+  initial_bound:u64 = int.sub.wrap(bound_zero,bound_one)
+  prior_denominator_zero:bool = compare.eq(s_d1,bound_zero)
+  branch prior_denominator_zero numerator_bound(s_out,s_n0,s_d0,s_n1,s_d1,s_maxn,s_term,s_dp,s_rem,initial_bound) denominator_limit(s_out,s_n0,s_d0,s_n1,s_d1,s_maxn,s_maxd,s_term,s_dp,s_rem)
+block denominator_limit(d_out:mutbuf,d_n0:u64,d_d0:u64,d_n1:u64,d_d1:u64,d_maxn:u64,d_maxd:u64,d_term:u64,d_dp:u64,d_rem:u64)
+  denominator_room:u64 = int.sub.wrap(d_maxd,d_d0)
+  denominator_term:u64 = int.div.checked(denominator_room,d_d1)
+  jump numerator_bound(d_out,d_n0,d_d0,d_n1,d_d1,d_maxn,d_term,d_dp,d_rem,denominator_term)
+block numerator_bound(n_out:mutbuf,n_n0:u64,n_d0:u64,n_n1:u64,n_d1:u64,n_maxn:u64,n_term:u64,n_dp:u64,n_rem:u64,n_t:u64)
+  numerator_zero:u64 = const() {"value":0}
+  prior_numerator_zero:bool = compare.eq(n_n1,numerator_zero)
+  branch prior_numerator_zero choose(n_out,n_n0,n_d0,n_n1,n_d1,n_term,n_dp,n_rem,n_t) numerator_limit(n_out,n_n0,n_d0,n_n1,n_d1,n_maxn,n_term,n_dp,n_rem,n_t)
+block numerator_limit(l_out:mutbuf,l_n0:u64,l_d0:u64,l_n1:u64,l_d1:u64,l_maxn:u64,l_term:u64,l_dp:u64,l_rem:u64,l_t:u64)
+  numerator_room:u64 = int.sub.wrap(l_maxn,l_n0)
+  numerator_term:u64 = int.div.checked(numerator_room,l_n1)
+  tighter:bool = compare.lt(numerator_term,l_t)
+  branch tighter choose(l_out,l_n0,l_d0,l_n1,l_d1,l_term,l_dp,l_rem,numerator_term) choose(l_out,l_n0,l_d0,l_n1,l_d1,l_term,l_dp,l_rem,l_t)
+block choose(k_out:mutbuf,k_n0:u64,k_d0:u64,k_n1:u64,k_d1:u64,k_term:u64,k_dp:u64,k_rem:u64,k_t:u64)
+  choose_zero:u64 = const() {"value":0}
+  no_previous_denominator:bool = compare.eq(k_d1,choose_zero)
+  branch no_previous_denominator semiconvergent(k_out,k_n0,k_d0,k_n1,k_d1,k_t) compare_double(k_out,k_n0,k_d0,k_n1,k_d1,k_term,k_dp,k_rem,k_t)
+block compare_double(v_out:mutbuf,v_n0:u64,v_d0:u64,v_n1:u64,v_d1:u64,v_term:u64,v_dp:u64,v_rem:u64,v_t:u64)
+  twice_term:u64 = int.add.wrap(v_t,v_t)
+  above_half:bool = compare.gt(twice_term,v_term)
+  branch above_half semiconvergent(v_out,v_n0,v_d0,v_n1,v_d1,v_t) compare_equal(v_out,v_n0,v_d0,v_n1,v_d1,v_term,v_dp,v_rem,v_t,twice_term)
+block compare_equal(e_out:mutbuf,e_n0:u64,e_d0:u64,e_n1:u64,e_d1:u64,e_term:u64,e_dp:u64,e_rem:u64,e_t:u64,e_twice:u64)
+  exactly_half:bool = compare.eq(e_twice,e_term)
+  branch exactly_half tie_break(e_out,e_n0,e_d0,e_n1,e_d1,e_dp,e_rem,e_t) output_start(e_out,e_n1,e_d1)
+block tie_break(t_out:mutbuf,t_n0:u64,t_d0:u64,t_n1:u64,t_d1:u64,t_dp:u64,t_rem:u64,t_t:u64)
+  prior_product:u64 = int.mul.wrap(t_d0,t_dp)
+  remainder_product:u64 = int.mul.wrap(t_d1,t_rem)
+  closer_semiconvergent:bool = compare.gt(prior_product,remainder_product)
+  branch closer_semiconvergent semiconvergent(t_out,t_n0,t_d0,t_n1,t_d1,t_t) output_start(t_out,t_n1,t_d1)
+block semiconvergent(f_out:mutbuf,f_n0:u64,f_d0:u64,f_n1:u64,f_d1:u64,f_t:u64)
+  final_numerator_product:u64 = int.mul.wrap(f_t,f_n1)
+  final_denominator_product:u64 = int.mul.wrap(f_t,f_d1)
+  final_numerator:u64 = int.add.wrap(f_n0,final_numerator_product)
+  final_denominator:u64 = int.add.wrap(f_d0,final_denominator_product)
+  jump output_start(f_out,final_numerator,final_denominator)
+block output_start(o_out:mutbuf,o_n:u64,o_d:u64)
+  first_index:u64 = const() {"value":0}
+  jump output_byte(o_out,o_n,o_d,first_index)
+block output_byte(w_out:mutbuf,w_n:u64,w_d:u64,w_at:u64)
+  eight:u64 = const() {"value":8}
+  one:u64 = const() {"value":1}
+  numerator_index:usize = int.cast(w_at) {"mode":"wrap"}
+  denominator_offset:u64 = int.add.wrap(w_at,eight)
+  denominator_index:usize = int.cast(denominator_offset) {"mode":"wrap"}
+  numerator_byte:u8 = int.cast(w_n) {"mode":"wrap"}
+  denominator_byte:u8 = int.cast(w_d) {"mode":"wrap"}
+  _ = buffer.store(w_out,numerator_index,numerator_byte)
+  _ = buffer.store(w_out,denominator_index,denominator_byte)
+  next_n:u64 = int.shr.checked(w_n,eight)
+  next_d:u64 = int.shr.checked(w_d,eight)
+  next_at:u64 = int.add.wrap(w_at,one)
+  more_bytes:bool = compare.lt(next_at,eight)
+  branch more_bytes output_byte(w_out,next_n,next_d,next_at) success()
+block success()
+  success_status:u32 = const() {"value":0}
+  ret(success_status)
+block short_view()
+  short_status:u32 = const() {"value":2}
+  ret(short_status)
+end
