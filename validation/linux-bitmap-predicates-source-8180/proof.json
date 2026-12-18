@@ -1,0 +1,117 @@
+{
+  "schema": "heptakernel.linux-bitmap-predicates-source-proof.v1",
+  "status": "SOURCE_REASONING_AND_INDEPENDENT_FIXED_DATA_ONLY",
+  "source": {
+    "bytes": 11710,
+    "sha256": "ca1457018d60bb2d0a786f48d4181ecd7f7bb136aaeef80bb60ad7db3b1dbbed",
+    "git_blob": "2d94e4f80bdc8217232060374cb963930d467002"
+  },
+  "abi": {
+    "bytes": 7951,
+    "sha256": "090b38bed790ececac035d8fd261658b08a949f7262d8c83156e02b72621d3d5",
+    "git_blob": "cc598c24c2a0b5be4b20148a0783b052630a8577"
+  },
+  "source_relation": {
+    "bytes": 35906,
+    "sha256": "66cb5caf0a44f1fe46dd20111bedba3453e43353a8b4ae3f2f80fa8bcf8edb80",
+    "git_blob": "4661d55e3873256862424af1107d1f3510c821d8"
+  },
+  "invariant": {
+    "nbits": "0 <= n <= 2^32-1; q=floor(n/64), r=n mod64",
+    "word_index": "At scan, 0 <= index <= q. All earlier words have no decisive bit: XOR=0 for equal, AND=0 for intersects, left AND NOT right=0 for subset.",
+    "termination": "Each nondecisive full iteration increases index by exactly 1. A decisive word returns immediately. At index=q, at most one masked tail is read. No increment occurs after the last required word.",
+    "tail": "r=0 performs no final-word read. For 1<=r<=63, (1<<r)-1 exactly selects valid low bits. The shift is never 64.",
+    "conclusion": "Nonzero full/tail selection means false equal, true intersects, false subset. Exhaustion means true equal, false intersects, true subset."
+  },
+  "bounds": {
+    "nbits_max": 4294967295,
+    "q_max": 67108863,
+    "r_max": 63,
+    "tail_word_byte_offset_max": 536870904,
+    "last_byte_offset_max": 536870911,
+    "each_full_extent_max": 536870912,
+    "word_index_increment": "q+0 is at most 67,108,863, below both u32 and u64 overflow; all local arithmetic uses u64.",
+    "byte_reader": "The preserved original loop has 0<=index<8 before each checked load. at+index remains below 2^29 in the admitted complete domain. Eight byte loads avoid an alignment assumption."
+  },
+  "borrow": {
+    "types": [
+      "readbuf",
+      "readbuf",
+      "u32"
+    ],
+    "machine_words": 5,
+    "effect_bits": 10,
+    "writes": 0,
+    "retained_views": 0,
+    "independent_extents": true,
+    "alias": "Both read-only views may exactly or partially overlap. Each view retains its own length, and every reached byte uses the original buffer.load gate.",
+    "stable_memory": "No concurrent modification or atomic-snapshot claim."
+  },
+  "boolean_ABI": {
+    "Linux": "All six pinned declarations return bool, not int. The count is unsigned int.",
+    "original_HIA_type_code": 5,
+    "original_compiler_witness": {
+      "bytes": 35906,
+      "sha256": "66cb5caf0a44f1fe46dd20111bedba3453e43353a8b4ae3f2f80fa8bcf8edb80",
+      "git_blob": "4661d55e3873256862424af1107d1f3510c821d8"
+    },
+    "wrapper_normalization": "Original normalize(t=5) emits RAX &= 1 after result load. The HIA comparisons already produce canonical booleans.",
+    "admitted_source_helper_constant": "The original source_signatures definition is reused with its exact old TYPE_IDS plus only bool:5. This is a checked observer mapping, not a compiler change.",
+    "graph_reader": "One specialized record predicate requires the exact six names, parameters [6,6,3], bool result5, read/trap10, export kind2 and contract1."
+  },
+  "public_routing": {
+    "generic": "Each HIA public export calls its corresponding generic.",
+    "constant": "Pinned small_const_nbits selects only known n in1..64; low-word masked expressions have the same bit predicates.",
+    "equal_memcmp": "For little-endian LP64, BITMAP_MEM_ALIGNMENT is8. The pinned public memcmp path compares exactly n/8 bytes when n is an aligned compile-time count, equivalent to equality of those n valid bits. The HIA word-tail route reads a sufficient padded word but masks unused bits.",
+    "limitation": "Instruction ordering, optimized C pointer requirements, and behavior of invalid upstream C pointers are not claimed identical."
+  },
+  "fixtures": {
+    "builder": {
+      "bytes": 5579,
+      "sha256": "b0e5ba1149e1fc44c1f2979a21f377f51c3cd7b25a0f8208ef944d74cc5e0382",
+      "git_blob": "cf43fbbd4782022b9a22b35a7b67a819eab20325"
+    },
+    "independent_oracle": {
+      "bytes": 8863,
+      "sha256": "26a6cbab3ed61481a37bf96c748d1db566ab9320e4700f4850bec19c52d548f5",
+      "git_blob": "593cdddb72f274342b4e0592101056c29242bff9"
+    },
+    "fixture": {
+      "bytes": 728080,
+      "sha256": "b735cf5ed56e697517b4622a405deea7efa47be77700f6355f933444999eb7ed",
+      "git_blob": "6fe893870797d7fff6d7d127d31339eb1d33767c"
+    },
+    "plan": {
+      "bytes": 845922,
+      "sha256": "fb14095816f4014fd1545e807819cfd14f9598a0431f0440976b074947567576",
+      "git_blob": "cbc82200414cb1ae9259ff267082ef8a404c852c"
+    },
+    "expected_stdout": {
+      "bytes": 370569,
+      "sha256": "62417f619c9ff142b567a674956283e944673ea39682dbee138c1b77ef734cb1",
+      "git_blob": "cf60ff73f67e4afd8617064e98d11049ed58b04d"
+    },
+    "data_review": {
+      "bytes": 2951,
+      "sha256": "8a6f92260ddcb77b0c17abe6b847875cfb453c85656d10040f4b2d84fc4f2370",
+      "git_blob": "a10a2cf5f79e0c2e853541fb58b4c63378740072"
+    },
+    "records": 1680,
+    "valid_bits_checked": 5236296,
+    "payload_bits_checked": 5340672,
+    "independent_method": "Builder uses masked-byte boolean folds. Independent oracle reconstructs every payload bit from separate formulas and computes equality/intersection/subset of bit-position sets.",
+    "C_method": "Future C harness separately accumulates per-bit predicates and checks complete original generic/public/dynamic/76 literal routes before HIA comparisons.",
+    "native_expected": {
+      "returned": 30282,
+      "checked_SIGILL": 48,
+      "total_entry_attempts": 30330,
+      "zero_entries": 24,
+      "early_decisive_entries": 18
+    }
+  },
+  "short_extent_boundary": "No universal short-length trap claim: a decisive full word returns before either suffix. Early fixtures put exactly one complete word against a guard page for n=65,129,UINT32_MAX. The 48 trap controls use a nondecisive zero prefix so a reached missing byte must trap.",
+  "actual_compiler": null,
+  "actual_object": null,
+  "actual_native": null,
+  "boot_or_guest_activation": false
+}
