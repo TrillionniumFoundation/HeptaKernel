@@ -78,8 +78,8 @@ The `HIA_LIBRARY_MANIFEST` option selects a complete inventory for both
 `hia-libraries` and `hia-library-list`. Its default remains
 `compatibility/hia-library-components.json`, preserving the ten entries
 above. The separate `compatibility/hia-scalar-library-components.json`
-contains `generic-qualified`, `bit-scan` and `reciprocal`; it is not
-automatically merged with the primary inventory.
+contains `generic-qualified`, `bit-scan`, `reciprocal`, `swab` and
+`int-pow`; it is not automatically merged with the primary inventory.
 
 ```sh
 make hia-library-list \
@@ -90,9 +90,11 @@ To select entries from this profile, use the same explicit compiler and a
 fresh output directory with
 `HIA_LIBRARY_MANIFEST=compatibility/hia-scalar-library-components.json`.
 The selected `HIA_LIBRARY_COMPONENTS=bit-scan,reciprocal` request has now
-completed four compiler calls for exactly those two entries. The current
-profile's `all` selection resolves to all three entries; that three-entry
-`all` build has not been executed.
+completed four compiler calls for exactly those two entries. A later selected
+`HIA_LIBRARY_COMPONENTS=swab,int-pow` build completed four compiler calls
+for those two additions. The current profile's `all` selection resolves to
+five entries; neither the historical three-entry `all` nor the current
+five-entry `all` build has been executed.
 
 The original one-entry profile's selected `generic-qualified` ordinary build
 completed two compiler calls, both with exit 0 and empty stderr. Both complete
@@ -120,6 +122,8 @@ command, GCC, a linker, native code or a guest.
 | `generic-qualified` | 4,264 | 1 | 47,950 |
 | `bit-scan` | 3,424 | 3 | 699,840 |
 | `reciprocal` | 3,320 | 2 | 284,263 |
+| `swab` | 2,896 | 2 | 3,556 |
+| `int-pow` | 2,072 | 1 | 2,531 |
 
 The [bit-scan ABI](../compatibility/linux-bit-scan-abi.json) binds u32
 `ffs`/`fls` and u64 `fls64`, including zero. The
@@ -141,6 +145,22 @@ all five tool identities match the preflight values. This selected campaign
 recompiled neither `generic-qualified` nor any primary component and added
 no GCC, linker, native, guest or bootstrap execution. Its ordinary build
 evidence remains separate from the prior component native qualifications.
+
+The later [SWAB and integer-power selected build](../validation/hia-scalar-library-five-8180/README.md)
+also passed its twelve-case fixture: eight acceptances, four rejections and
+zero `Popen` attempts. Its four compiler calls all exited 0 with empty
+stderr. The two complete objects reproduce their historical qualified bytes:
+4,968 object bytes, 2,448 text bytes and 1,024 metadata bytes, containing
+three exports and no imports or relocations. This campaign selected only
+`swab,int-pow`; the three earlier scalar entries and the primary inventory
+were not recompiled. No new native execution was performed.
+
+The [SWAB ABI](../compatibility/linux-swab-abi.json) covers unsigned 32-bit
+and 64-bit byte reversal. The [integer-power ABI](../compatibility/linux-int-pow-abi.json)
+covers an unsigned 64-bit base and unsigned 32-bit exponent modulo 2^64,
+including `0^0 = 1`. Their separately retained finite native qualifications
+contain 3,556 and 2,531 returned results. These entries preserve the original
+three scalar rows and the common ten-component/twenty-call bound.
 
 The independent `compatibility/hia-bitmap-time-library-components.json`
 profile contains the seven bitmap/time targets below and their existing

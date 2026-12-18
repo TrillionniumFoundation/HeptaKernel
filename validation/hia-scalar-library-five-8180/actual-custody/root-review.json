@@ -1,0 +1,41 @@
+{
+  "schema": "heptakernel.scalar-five-full-custody-root-review.v1",
+  "status": "PASS",
+  "ready": "6265472806d29bef08a4e6b2b7c810a961d06f0e",
+  "complete_data_read": {
+    "request": {
+      "cmd": "/usr/bin/python3 -I -S -B - <<'ROOT_SCALAR_FIVE_CUSTODY'\nimport base64,hashlib,io,json,lzma,stat,tarfile\nfrom pathlib import Path\ndef ident(raw):\n return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git_blob=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest())\ndef read(p,want=None):\n p=Path(p);s=p.lstat();assert stat.S_ISREG(s.st_mode) and not p.is_symlink() and p.resolve()==p\n raw=p.read_bytes();a=p.lstat();assert all(getattr(s,k)==getattr(a,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\n if want:\n  assert all(ident(raw)[k]==want[k] for k in (\"bytes\",\"sha256\",\"git_blob\") if k in want),(str(p),\"identity\")\n  if \"mode\" in want:assert stat.S_IMODE(s.st_mode)==want[\"mode\"]\n return raw\nroot=Path(\"/tmp/heptakernel-hia-scalar-five-actual-8180-01/output\")\npost=json.loads(read(root/\"postcheck.json\",dict(git_blob=\"54ec87f65124ead74ff86bdeae057689ebad12e3\")))\nm=json.loads(read(root/\"archive-members.json\",dict(git_blob=\"1cb249a836cde1f69bfc8dbc523786f9ef186fed\")))\ncust=json.loads(read(root/\"custody.json\",dict(git_blob=\"e4d479fe5a77ce61bb064c2452a1b742d7e90a65\")))\narchive=read(root/\"original-scene.tar.xz\",cust[\"archive\"])\nparts=[]\nfor w in cust[\"archive_parts\"]:\n b=read(w[\"path\"],w);r=base64.b64decode(b[:-1],validate=True);assert base64.b64encode(r)+b\"\\n\"==b and len(r)==w[\"decoded_bytes\"];parts.append(r)\nassert b\"\".join(parts)==archive\ntar=lzma.decompress(archive)\nwith tarfile.open(fileobj=io.BytesIO(tar),mode=\"r:\") as a:\n ts=a.getmembers();assert len(ts)==63 and [t.name for t in ts]==[w[\"name\"] for w in m[\"members\"]]\n for t,w in zip(ts,m[\"members\"]):\n  assert t.size==w[\"bytes\"] and t.mode==w[\"mode\"] and t.uid==w[\"uid\"] and t.gid==w[\"gid\"] and t.mtime==w[\"mtime\"]\n  assert not t.issym() and not t.islnk()\n  if w[\"type\"]==\"directory\":assert t.isdir()\n  else:\n   assert t.isfile();r=a.extractfile(t).read();assert ident(r)=={k:w[k] for k in (\"bytes\",\"sha256\",\"git_blob\")}\n   assert r==read(w[\"source_path\"],w)\nfor k in (\"original_files\",\"shared49_post\",\"five_tools_post\"):\n for w in post[k]:read(w[\"path\"],w)\nread(post[\"recovery_receipt_post\"][\"path\"],post[\"recovery_receipt_post\"])\nassert len(post[\"original_files\"])==42 and len(post[\"shared49_post\"])==49 and len(post[\"five_tools_post\"])==5\nactual={str(p) for p in Path(cust[\"original_root\"]).rglob(\"*\") if p.is_file()}\nassert actual=={w[\"path\"] for w in post[\"original_files\"]}\nprint(json.dumps(dict(schema=\"heptakernel.root-scalar-five-complete-custody.v1\",status=\"PASS\",archive=ident(archive),members=63,files=49,original_files=42,qualification_files=49,host_tools=5,all_original_bytes_modes_unchanged=True,new_subject_calls=0),sort_keys=True))\n\nROOT_SCALAR_FIVE_CUSTODY",
+      "workdir": "/tmp",
+      "shell": "/bin/bash",
+      "login": false,
+      "yield_time_ms": 1000,
+      "max_output_tokens": 2200
+    },
+    "execution": {
+      "chunk_id": "fefd3f",
+      "wall_time_seconds": 0.348809744,
+      "exit_code": 0,
+      "original_token_count": 102,
+      "output": "{\"all_original_bytes_modes_unchanged\": true, \"archive\": {\"bytes\": 156764, \"git_blob\": \"23fbee8ddfdc091d978b1d40d78040ecb14664bb\", \"sha256\": \"17ab7d1bd88310a8b11ec0f286d13f0e0ca9a83b231b274c6d7745af7e14baa1\"}, \"files\": 49, \"host_tools\": 5, \"members\": 63, \"new_subject_calls\": 0, \"original_files\": 42, \"qualification_files\": 49, \"schema\": \"heptakernel.root-scalar-five-complete-custody.v1\", \"status\": \"PASS\"}\n"
+    }
+  },
+  "documentation": [
+    {
+      "relation": "e591100bb5fa38a01fa966682750de1bfff7894a",
+      "contexts": 2,
+      "whole_forward_inverse": true
+    },
+    {
+      "relation": "1dcd8f67212033caa00eb5914222cb953910f511",
+      "contexts": 4,
+      "whole_forward_inverse": true
+    }
+  ],
+  "original_subjects": {
+    "fixture_cases": 12,
+    "HIA_compiler_calls": 4,
+    "GCC": 0,
+    "native": 0
+  },
+  "new_subject_calls": 0
+}
