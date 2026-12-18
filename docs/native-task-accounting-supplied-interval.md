@@ -1,4 +1,4 @@
-> Current publication status: the retained model terminal reports 191 verified cases (55 successes and 136 refusals). Compilation and native qualification remain pending. See the [status and evidence](../validation/task-accounting-supplied-interval-277/README.md). The pre-model wording below is a frozen historical snapshot.
+> Current publication status: new model attempt03 verified 191 cases (55 successes and 136 refusals); an independent saved-data review recomputed every full owner and private output. See the [actual reports and complete evidence](../validation/task-accounting-supplied-interval-model03-280/README.md). Four-object compilation and native qualification remain pending. The pre-model wording below is a frozen historical snapshot.
 
 # Supplied nanosecond intervals for a fixed two-member owner
 
