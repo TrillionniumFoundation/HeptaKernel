@@ -18,6 +18,14 @@ obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 | Packed in-place left/right shift | 53,240 calls | [Both directions and refusal paths](../docs/linux-bitmap-shift-inplace-packed.md) |
 | Word-rounded in-place OR/XOR | 161,770 calls | [Full-word tail semantics and disjoint views](../docs/linux-bitmap-logic-inplace-words.md) |
 | Linux time ordering/ranges | 1,523,456 calls | [Eleven pure exports](../docs/linux-time-predicates.md) |
+| Word-rounded in-place bitmap AND/ANDNOT | 162,034 calls | [Masked tail, disjoint views and canonical Boolean result](../docs/linux-bitmap-and-inplace-words.md) |
+| Linux rational best approximation | 78,128 calls | [Linux continued fractions, zero-bound semantics and checked output](../docs/linux-rational-best-approximation.md) |
+| Linux CRC32 LE/BE and CRC32C | 49,065 calls | [Three raw CRC states, read-only views and streaming composition](../docs/linux-crc32.md) |
+
+The rational fixture's original failed run remains preserved. Its correction
+retains every input tuple and the original HIA object, while distinguishing
+positive-bound approximation from Linux's zero-bound behavior. CRC32's complete
+linked text and typed metadata match its original compiled object.
 
 OR/XOR also passed an [independent source and fixture review](../validation/linux-bitmap-logic-inplace-words-native-8180/independent-review/source-peer-review.md).
 The time predicates match both the fixed Linux macro bodies and an independent
