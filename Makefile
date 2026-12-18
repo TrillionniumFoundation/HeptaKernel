@@ -3484,3 +3484,5 @@ include tools/hia_tls_prelink.mk
 include tools/shared_usercopy.mk
 
 include tools/task_waitid_normal_step.mk
+
+include tools/task_waitid_normal_linux_reference.mk

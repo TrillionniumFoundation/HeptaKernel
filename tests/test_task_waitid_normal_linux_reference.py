@@ -88,8 +88,9 @@ def save_sources(output):
     verify_sources(rows);return rows
 
 def verify_sources(rows):
-    assert set(rows)==set(source_paths())
-    for name,path in source_paths().items():
+    current=source_paths()
+    assert set(rows)==set(current)
+    for name,path in current.items():
         row=rows[name];assert identity(path)==row['original']
         assert identity(row['preserved']['path'])==row['preserved']
         assert row['original']['sha256']==row['preserved']['sha256']
