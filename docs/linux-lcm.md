@@ -39,7 +39,8 @@ its lowest set-bit index is max(v2(a),v2(b)), at most63.
 | Fixed64-bit XOR/shift sequence |4096 |
 | Total |122201 |
 
-Each pair calls both exports, giving244402 planned native returns. The fixture
+Each pair calls both exports. The completed native run returned from all 244402
+calls. The fixture
 compares against the complete pinned Linux numeric bodies and an independent
 Euclidean-GCD oracle using an exact unsigned128 a*b before division. All65536
 small pairs additionally use an ascending-multiples oracle with no GCD formula.
@@ -51,22 +52,68 @@ A mismatch exits1 with the operation, inputs and differing values. The result
 fingerprint binds case order and actual return words; it is not described as a
 cryptographic custody digest.
 
-The author ran only an independent JavaScript BigInt data calculation and
-complete text/hash relations. It predicts21608 mathematical overflows,
-890 zero-operand pairs,2 both-zero pairs,69597 coprime pairs and a maximum54
+Before candidate execution, an independent JavaScript BigInt calculation and
+complete text/hash relations predicted 21608 mathematical overflows, 890
+zero-operand pairs, 2 both-zero pairs, 69597 coprime pairs and a maximum of 54
 Euclidean remainder steps. Seven explicit wrong formulas have distinguishing
-finite witnesses. The future expected stdout is clearly stored as a prediction.
+finite witnesses. The original fixture plan and expected stdout remain preserved
+as pre-execution predictions. The actual native output now matches every byte
+of that 336-byte expected line.
 
-## Current qualification
+## Actual qualification
 
-The HIA source, ABI, exact original relations and future C fixture are complete.
-Compiler/parser acceptance, object bytes, native C ABI behavior and runtime
-integration are still unobserved for this component. This package includes no
-compiler/native invocation method and starts none. Its C fixture requires
-GNU C11 on x86-64 LP64, including unsigned __int128 and the original GNU
-omitted-middle conditional.
+Two original compiler invocations both exited 0 with empty stderr and identical
+5248-byte objects. The complete canonical object check accepted both scalar
+exports, all 3811 machine-code bytes and all 672 metadata bytes. The metadata
+matches the pre-execution prediction byte for byte. Each public ABI wrapper is
+59 bytes; no import or external relocation is present.
 
-A subsequent concrete observation must bind the exact source/reference/object,
-preserve original command streams and terminal ownership, check the complete
-metadata and linked HIA bytes, and retain any actual failure. Existing kernel,
-MM, guest and other stopped workflows are outside this component.
+The unique native request subsequently completed in original tool chunk
+`053a98`, exit 0. It performed one GCC build (0.217426 seconds) and one native
+invocation (0.165971 seconds). Both stderr streams and GCC stdout were empty.
+All original command and final ownership closures were closed, with no signals
+or reaped children. There were no retries, new HIA compilations or guest calls
+during this native stage.
+
+| Actual observation | Count |
+| --- | ---: |
+| Ordered input pairs | 122201 |
+| HIA export attempts and successful returns | 244402 each |
+| Pinned Linux reference comparisons | 244402 |
+| Independent exact-arithmetic comparisons | 244402 |
+| Small minimum-multiple checks | 65536 |
+| Small-oracle additions | 3993154 |
+| Exact LCM values above the u64 range | 21608 |
+| Pairs with a zero operand | 890 |
+| Both-zero pairs | 2 |
+| Coprime pairs | 69597 |
+| Maximum Euclidean-oracle remainder steps | 54 |
+
+The actual 21208-byte executable contains every byte of the original 3811-byte
+HIA text and 672-byte metadata unchanged. The saved-byte check located the same
+whole object using both public symbols, verified absence of object relocations,
+and checked the nonexecutable GNU stack. Its controller only read saved bytes;
+it did not run the executable again.
+
+The post-run inventory check verified all 115 prior files with complete hashes
+and modes unchanged, including the original 49 qualification files and six
+host tools plus two helper sources. The original observer preserves a 60-second
+limit for each command and an internal 180-second alarm. This does not claim an
+independent external supervisor, realtime disk quota or hermetic host SDK.
+
+The complete records are in
+[actual-compile](../validation/linux-lcm-source-8180/actual-compile/README.md),
+[native-plan](../validation/linux-lcm-source-8180/native-plan/README.md), and
+[actual-native](../validation/linux-lcm-source-8180/actual-native/README.md).
+The original source-only ABI and documentation are retained in the actual-native
+package. The raw native image is recoverable from its complete canonical
+Base64 transport; its calculated binary Git identity is not presented as a
+separately created or directly reread binary blob.
+
+This qualifies the finite host fixture on x86-64 LP64. GNU C11 is required for
+the reference fixture, including unsigned __int128 and the original GNU
+omitted-middle conditional. The existing mathematical source proof and finite
+native checks have separate scopes. Running the private GCD copy through LCM
+does not retroactively create a standalone native qualification for the older
+GCD component. Kernel runtime integration, ILP32, other architectures and full
+Linux acceptance remain unqualified. No target-kernel call semantics changed.

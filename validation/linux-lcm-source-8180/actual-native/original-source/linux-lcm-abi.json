@@ -1,0 +1,227 @@
+{
+  "schema": "heptakernel.linux-lcm-abi.v1",
+  "status": "SOURCE_ABI_SPECIFICATION_NOT_COMPILED",
+  "source": {
+    "path": "src/linux_lcm.hepta.in",
+    "bytes": 5039,
+    "sha256": "3f45fa31bf11c277c1c39d67d811ab6b35689524c227b0299c4b2fcb87cfb8d2",
+    "git_blob": "d610dd8ee249b2b5f518012256dddf6c44e82e13"
+  },
+  "upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "implementation": {
+      "path": "lib/math/lcm.c",
+      "bytes": 482,
+      "sha256": "28e70a2845b53d2c693da9154b23cf7db3fde34de4d6fb743e45c1746aed178c",
+      "git_blob": "6e0b2e7367007db3a7a1edaa148f2b08bedcc1c6"
+    },
+    "declarations": {
+      "path": "include/linux/lcm.h",
+      "bytes": 275,
+      "sha256": "28fdc924017ba93184cac351ee25440ea56768d01c8c1982a57b233dbd3e24e2",
+      "git_blob": "0db3efd56efbbe478dff8d81b18ce655fb3a250a"
+    }
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "architecture": "x86_64",
+  "C_data_model": "LP64",
+  "unsigned_long_bits": 64,
+  "endianness": "little",
+  "exports": [
+    {
+      "name": "lcm",
+      "C_prototype": "unsigned long lcm(unsigned long a, unsigned long b);",
+      "parameters": [
+        {
+          "name": "left",
+          "type": "u64",
+          "type_code": 1
+        },
+        {
+          "name": "right",
+          "type": "u64",
+          "type_code": 1
+        }
+      ],
+      "result": {
+        "type": "u64",
+        "type_code": 1
+      },
+      "machine_argument_words": 2,
+      "result_words": 1,
+      "effects": [
+        "trap"
+      ],
+      "effect_mask": 8,
+      "contract": 1,
+      "metadata_external_calls": 0
+    },
+    {
+      "name": "lcm_not_zero",
+      "C_prototype": "unsigned long lcm_not_zero(unsigned long a, unsigned long b);",
+      "parameters": [
+        {
+          "name": "left",
+          "type": "u64",
+          "type_code": 1
+        },
+        {
+          "name": "right",
+          "type": "u64",
+          "type_code": 1
+        }
+      ],
+      "result": {
+        "type": "u64",
+        "type_code": 1
+      },
+      "machine_argument_words": 2,
+      "result_words": 1,
+      "effects": [
+        "trap"
+      ],
+      "effect_mask": 8,
+      "contract": 1,
+      "metadata_external_calls": 0
+    }
+  ],
+  "imports": [],
+  "private_functions": [
+    {
+      "name": "linux_lcm_gcd",
+      "source": "9836c7fd0bf6ccd48cb4071b5365da450f847d87",
+      "relation": "Only the whole gcd function declaration name changes; all body bytes are preserved.",
+      "qualification": "Existing mathematical source proof and static source review only; no native result is inferred."
+    }
+  ],
+  "source_shape": {
+    "functions": 3,
+    "blocks": 22,
+    "typed_instructions": 43,
+    "u64_instructions": 30,
+    "bool_instructions": 13,
+    "branches": 13,
+    "jumps": 5,
+    "returns": 4,
+    "source_calls": 2,
+    "memory_operations": 0,
+    "public_machine_argument_words": 2,
+    "maximum_block_parameter_words": 3,
+    "imports": 0,
+    "recursion": false
+  },
+  "semantics": {
+    "domain": "All ordered pairs of u64 values; no reduced range or refusal status.",
+    "lcm": "If either operand is zero return0. Otherwise divide left by its exact positive gcd with right, multiply by right with u64 wrap, matching unsigned-long arithmetic.",
+    "lcm_not_zero": "Call lcm; if its result is nonzero return it; otherwise return right when right is nonzero, else left. This is the exact original b ?: a fallback.",
+    "overflow": "Return the mathematical LCM modulo2^64. Do not saturate, reject, or multiply in u64 before division.",
+    "nonzero_lemma": "For a,b>0, v2(LCM)=max(v2(a),v2(b))<=63; the wrapped result is never0. Fallback is therefore reached exactly when an operand iszero.",
+    "termination": "Copied GCD fallback has a decreasing positive-sum proof and fixed checked shifts of1. New callers are acyclic and division's divisor is positive.",
+    "memory": "No memory operations, pointer arguments, borrowed views, allocation, aliasing or disjointness requirements.",
+    "configuration": "Only numeric results are reproduced; no original static-key/CPU dispatch or kernel export mechanism is reproduced."
+  },
+  "operations": [
+    "bit.and",
+    "bit.or",
+    "call",
+    "compare.eq",
+    "compare.lt",
+    "compare.ne",
+    "const",
+    "int.add.wrap",
+    "int.div.checked",
+    "int.mul.wrap",
+    "int.shr.checked",
+    "int.sub.wrap"
+  ],
+  "metadata": {
+    "prediction_only": true,
+    "magic": "HIALVW01",
+    "version": 1,
+    "header_bytes": 32,
+    "records": [
+      {
+        "name": "lcm",
+        "kind": 2,
+        "name_length": 3,
+        "arity": 2,
+        "parameter_type_codes": [
+          1,
+          1
+        ],
+        "result_type_code": 1,
+        "effect_mask": 8,
+        "symbol_index": 2,
+        "external_call_sites": 0,
+        "contract": 1
+      },
+      {
+        "name": "lcm_not_zero",
+        "kind": 2,
+        "name_length": 12,
+        "arity": 2,
+        "parameter_type_codes": [
+          1,
+          1
+        ],
+        "result_type_code": 1,
+        "effect_mask": 8,
+        "symbol_index": 3,
+        "external_call_sites": 0,
+        "contract": 1
+      }
+    ],
+    "record_count": 2,
+    "record_bytes": 320,
+    "complete_bytes": 672,
+    "expected_raw_bytes_identity": {
+      "bytes": 672,
+      "sha256": "535a7a302626e9fd3a070a204b4aaaed7e540909d517781a28ef0ab500e3b989",
+      "git_blob": "d41f352d92cd2dba7adcdbdf6feb1205deffb418"
+    },
+    "raw_blob_separately_stored": false,
+    "expected_hex_file": {
+      "path": "validation/linux-lcm-source-8180/expected-metadata.hex",
+      "bytes": 1345,
+      "sha256": "d26585326e09ee7c4d61b314067ffc1e91b1f063bf9796293be9fe5864606797",
+      "git_blob": "1c7abac92fa9754db1273a3746e6950b5771fd10"
+    },
+    "actual": null
+  },
+  "ELF_expectations": {
+    "class": "ELF64",
+    "data": "LSB",
+    "type": "ET_REL",
+    "machine": "EM_X86_64",
+    "global_function_symbols": [
+      "lcm",
+      "lcm_not_zero"
+    ],
+    "undefined_symbols": [],
+    "external_relocations": 0,
+    "source_internal_call_sites": 2,
+    "wrapper_internal_call_sites": 2,
+    "actual_object": null,
+    "actual_machine_text": null
+  },
+  "qualification_boundaries": {
+    "source_complete": true,
+    "source_proof_only": true,
+    "own_controller_arithmetic_executed": true,
+    "HIA_parser_or_validator_executed": false,
+    "source_interpreter_executed": false,
+    "original_compiler_executed": false,
+    "original_C_reference_executed": false,
+    "native_ABI_executed": false,
+    "SMT_executed": false,
+    "ILP32_qualified": false,
+    "kernel_runtime_qualified": false,
+    "compiler_or_effect_allowlist_changed": false
+  },
+  "actual": {
+    "original_compilation": null,
+    "native_differential": null,
+    "kernel_runtime": null
+  }
+}
