@@ -549,88 +549,107 @@ block stage(stage_request:readbuf,stage_owner:mutbuf,stage_work:mutbuf)
   v249:u32 = call(stage_work,v248,v215) {"function":"og_write64"}
   v250:u64 = const() {"value":640}
   v251:u32 = call(stage_work,v250,v217) {"function":"og_write64"}
-  v252:usize = const() {"value":512}
-  v253:usize = const() {"value":136}
-  v254:readbuf = borrow.read_range(stage_work,v252,v253)
-  v255:usize = int.cast(v177) {"mode":"wrap"}
-  v256:usize = const() {"value":160}
-  v257:mutbuf = borrow.mut_range(stage_work,v255,v256)
-  v258:u64 = call(v254,v257) {"function":"native_task_accounting_leaf_apply"}
-  _ = loan.end(v257)
-  _ = loan.end(v254)
-  v259:u64 = const() {"value":0}
-  v260:bool = compare.eq(v258,v259)
-  branch v260 commit(stage_request,stage_owner,stage_work) refused(v258)
-block commit(commit_request:readbuf,commit_owner:mutbuf,commit_work:mutbuf)
-  v261:u64 = const() {"value":40}
-  v262:u64 = call(commit_request,v261) {"function":"og_read64"}
+  v252:u64 = const() {"value":40}
+  v253:u64 = call(stage_request,v252) {"function":"og_read64"}
+  v254:u64 = const() {"value":0}
+  v255:bool = compare.eq(v253,v254)
+  branch v255 apply_leader(stage_request,stage_owner,stage_work) apply_worker(stage_request,stage_owner,stage_work)
+block apply_leader(apply_leader_request:readbuf,apply_leader_owner:mutbuf,apply_leader_work:mutbuf)
+  v256:usize = const() {"value":512}
+  v257:usize = const() {"value":136}
+  v258:readbuf = borrow.read_range(apply_leader_work,v256,v257)
+  v259:usize = const() {"value":192}
+  v260:usize = const() {"value":160}
+  v261:mutbuf = borrow.mut_range(apply_leader_work,v259,v260)
+  v262:u64 = call(v258,v261) {"function":"native_task_accounting_leaf_apply"}
+  _ = loan.end(v261)
+  _ = loan.end(v258)
   v263:u64 = const() {"value":0}
   v264:bool = compare.eq(v262,v263)
-  v265:u64 = const() {"value":192}
-  v266:u64 = const() {"value":352}
-  v267:u64 = select(v264,v265,v266)
-  v268:u64 = const() {"value":40}
-  v269:u64 = call(commit_request,v268) {"function":"og_read64"}
-  v270:u64 = const() {"value":0}
-  v271:bool = compare.eq(v269,v270)
-  v272:u64 = const() {"value":64}
-  v273:u64 = const() {"value":224}
-  v274:u64 = select(v271,v272,v273)
-  v275:u64 = const() {"value":80}
-  v276:u64 = int.add.wrap(v267,v275)
-  v277:u64 = const() {"value":80}
-  v278:u64 = int.add.wrap(v274,v277)
-  v279:usize = int.cast(v276) {"mode":"wrap"}
-  v280:usize = const() {"value":80}
-  v281:readbuf = borrow.read_range(commit_work,v279,v280)
-  v282:usize = int.cast(v278) {"mode":"wrap"}
-  v283:usize = const() {"value":80}
-  v284:mutbuf = borrow.mut_range(commit_owner,v282,v283)
-  v285:u32 = call(v281,v284) {"function":"og_copy"}
-  _ = loan.end(v284)
-  _ = loan.end(v281)
-  v286:u64 = const() {"value":8}
-  v287:u64 = int.add.wrap(v267,v286)
-  v288:u64 = const() {"value":8}
-  v289:u64 = int.add.wrap(v274,v288)
-  v290:usize = int.cast(v287) {"mode":"wrap"}
-  v291:usize = const() {"value":8}
-  v292:readbuf = borrow.read_range(commit_work,v290,v291)
-  v293:usize = int.cast(v289) {"mode":"wrap"}
-  v294:usize = const() {"value":8}
-  v295:mutbuf = borrow.mut_range(commit_owner,v293,v294)
-  v296:u32 = call(v292,v295) {"function":"og_copy"}
-  _ = loan.end(v295)
-  _ = loan.end(v292)
-  v297:u64 = const() {"value":48}
-  v298:u64 = int.add.wrap(v267,v297)
-  v299:u64 = const() {"value":48}
-  v300:u64 = int.add.wrap(v274,v299)
-  v301:usize = int.cast(v298) {"mode":"wrap"}
-  v302:usize = const() {"value":8}
-  v303:readbuf = borrow.read_range(commit_work,v301,v302)
-  v304:usize = int.cast(v300) {"mode":"wrap"}
-  v305:usize = const() {"value":8}
-  v306:mutbuf = borrow.mut_range(commit_owner,v304,v305)
-  v307:u32 = call(v303,v306) {"function":"og_copy"}
-  _ = loan.end(v306)
-  _ = loan.end(v303)
-  v308:u64 = const() {"value":0}
-  ret(v308)
+  branch v264 commit(apply_leader_request,apply_leader_owner,apply_leader_work) refused(v262)
+block apply_worker(apply_worker_request:readbuf,apply_worker_owner:mutbuf,apply_worker_work:mutbuf)
+  v265:usize = const() {"value":512}
+  v266:usize = const() {"value":136}
+  v267:readbuf = borrow.read_range(apply_worker_work,v265,v266)
+  v268:usize = const() {"value":352}
+  v269:usize = const() {"value":160}
+  v270:mutbuf = borrow.mut_range(apply_worker_work,v268,v269)
+  v271:u64 = call(v267,v270) {"function":"native_task_accounting_leaf_apply"}
+  _ = loan.end(v270)
+  _ = loan.end(v267)
+  v272:u64 = const() {"value":0}
+  v273:bool = compare.eq(v271,v272)
+  branch v273 commit(apply_worker_request,apply_worker_owner,apply_worker_work) refused(v271)
+block commit(commit_request:readbuf,commit_owner:mutbuf,commit_work:mutbuf)
+  v274:u64 = const() {"value":40}
+  v275:u64 = call(commit_request,v274) {"function":"og_read64"}
+  v276:u64 = const() {"value":0}
+  v277:bool = compare.eq(v275,v276)
+  v278:u64 = const() {"value":192}
+  v279:u64 = const() {"value":352}
+  v280:u64 = select(v277,v278,v279)
+  v281:u64 = const() {"value":40}
+  v282:u64 = call(commit_request,v281) {"function":"og_read64"}
+  v283:u64 = const() {"value":0}
+  v284:bool = compare.eq(v282,v283)
+  v285:u64 = const() {"value":64}
+  v286:u64 = const() {"value":224}
+  v287:u64 = select(v284,v285,v286)
+  v288:u64 = const() {"value":80}
+  v289:u64 = int.add.wrap(v280,v288)
+  v290:u64 = const() {"value":80}
+  v291:u64 = int.add.wrap(v287,v290)
+  v292:usize = int.cast(v289) {"mode":"wrap"}
+  v293:usize = const() {"value":80}
+  v294:readbuf = borrow.read_range(commit_work,v292,v293)
+  v295:usize = int.cast(v291) {"mode":"wrap"}
+  v296:usize = const() {"value":80}
+  v297:mutbuf = borrow.mut_range(commit_owner,v295,v296)
+  v298:u32 = call(v294,v297) {"function":"og_copy"}
+  _ = loan.end(v297)
+  _ = loan.end(v294)
+  v299:u64 = const() {"value":8}
+  v300:u64 = int.add.wrap(v280,v299)
+  v301:u64 = const() {"value":8}
+  v302:u64 = int.add.wrap(v287,v301)
+  v303:usize = int.cast(v300) {"mode":"wrap"}
+  v304:usize = const() {"value":8}
+  v305:readbuf = borrow.read_range(commit_work,v303,v304)
+  v306:usize = int.cast(v302) {"mode":"wrap"}
+  v307:usize = const() {"value":8}
+  v308:mutbuf = borrow.mut_range(commit_owner,v306,v307)
+  v309:u32 = call(v305,v308) {"function":"og_copy"}
+  _ = loan.end(v308)
+  _ = loan.end(v305)
+  v310:u64 = const() {"value":48}
+  v311:u64 = int.add.wrap(v280,v310)
+  v312:u64 = const() {"value":48}
+  v313:u64 = int.add.wrap(v287,v312)
+  v314:usize = int.cast(v311) {"mode":"wrap"}
+  v315:usize = const() {"value":8}
+  v316:readbuf = borrow.read_range(commit_work,v314,v315)
+  v317:usize = int.cast(v313) {"mode":"wrap"}
+  v318:usize = const() {"value":8}
+  v319:mutbuf = borrow.mut_range(commit_owner,v317,v318)
+  v320:u32 = call(v316,v319) {"function":"og_copy"}
+  _ = loan.end(v319)
+  _ = loan.end(v316)
+  v321:u64 = const() {"value":0}
+  ret(v321)
 block refused(refused_status:u64)
   ret(refused_status)
 block invalid()
-  v309:u64 = const() {"value":18446744073709551594}
-  ret(v309)
+  v322:u64 = const() {"value":18446744073709551594}
+  ret(v322)
 block stale()
-  v310:u64 = const() {"value":18446744073709551605}
-  ret(v310)
+  v323:u64 = const() {"value":18446744073709551605}
+  ret(v323)
 block closed()
-  v311:u64 = const() {"value":18446744073709551502}
-  ret(v311)
+  v324:u64 = const() {"value":18446744073709551502}
+  ret(v324)
 block exhausted()
-  v312:u64 = const() {"value":18446744073709551541}
-  ret(v312)
+  v325:u64 = const() {"value":18446744073709551541}
+  ret(v325)
 end
 fn native_task_accounting_owned_group_collect(start_query:readbuf,start_owner:readbuf,start_work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(start_query:readbuf,start_owner:readbuf,start_work:mutbuf)

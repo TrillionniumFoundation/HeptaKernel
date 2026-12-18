@@ -295,12 +295,19 @@ def apply():
     event.extend(f.read("stage_request", offset) for offset in range(80, 160, 8))
     for i, value in enumerate(event):
         f.write("stage_work", 512 + i * 8, value)
-    event_view = borrow(f, "stage_work", 512, 136, False)
-    target = borrow(f, "stage_work", base, 160, True)
-    status = f.call(IMPORTS[1], "u64", event_view, target)
-    end(f, target)
-    end(f, event_view)
-    accept(f, status, "commit", names(roots("stage")))
+    # The fixed disjoint backend proves sibling loan ranges from usize literals.
+    # Keep the event and selected leaf loans entirely inside each constant branch.
+    first = f.eq(f.read("stage_request", 40), f.const(0))
+    f.branch(first, "apply_leader", names(roots("stage")),
+             "apply_worker", names(roots("stage")))
+    for label, leaf_offset in (("apply_leader", 192), ("apply_worker", 352)):
+        f.block(label, roots(label))
+        event_view = borrow(f, label + "_work", 512, 136, False)
+        target = borrow(f, label + "_work", leaf_offset, 160, True)
+        status = f.call(IMPORTS[1], "u64", event_view, target)
+        end(f, target)
+        end(f, event_view)
+        accept(f, status, "commit", names(roots(label)))
 
     f.block("commit", roots("commit"))
     source = selected(f, "commit_request", True)
