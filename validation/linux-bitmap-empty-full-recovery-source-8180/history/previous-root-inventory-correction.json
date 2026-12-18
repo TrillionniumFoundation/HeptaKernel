@@ -1,0 +1,22 @@
+{
+  "schema": "heptakernel.linux-bitmap-empty-full-recovery-inventory-source-correction.v1",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "baseline": {
+    "bytes": 32940,
+    "sha256": "42214cd1a876b5a169697f489d576e50db785d4a6c0b9d29840d8cec03dfb773",
+    "git_blob": "97438db640855c5ea803b995b861ea70200a8dcc"
+  },
+  "candidate": {
+    "bytes": 33093,
+    "sha256": "8999e7a2a3f6b90d9a5ad2ef075eebd905918384166c53cf820229351ddcf4b9",
+    "git_blob": "ab8bcbabcfa850df33fada203c01fb2f1a199fec"
+  },
+  "patches": [
+    {
+      "before": "        for path in old_root.rglob(\"*\"):\n            h.need(not path.is_symlink(), \"preserved previous-root symlink\")\n            if path.is_file():\n                names.add(str(path.relative_to(old_root)))\n",
+      "after": "        for path in old_root.rglob(\"*\"):\n            h.need(not path.is_symlink(), \"preserved previous-root symlink\")\n            info = path.lstat()\n            if stat.S_ISDIR(info.st_mode):\n                continue\n            h.need(stat.S_ISREG(info.st_mode), \"preserved previous-root ordinary file\")\n            names.add(str(path.relative_to(old_root)))\n"
+    }
+  ],
+  "reason": "Reject non-regular existing files explicitly while admitting the preserved failed root; the fixed complete one-hundred-file inventory is unchanged.",
+  "candidate_calls": 0
+}
