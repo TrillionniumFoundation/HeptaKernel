@@ -67,11 +67,23 @@ archive members and complete 340,908-byte native transcript are retained.
 The scope is the stable borrowed readbuf/u32 API; raw Linux C ABI and active
 kernel call sites still require integration.
 
-The next HIA source implements both generic and public
-`bitmap_weight_and` / `bitmap_weight_andnot` routes. It preserves upstream
-u32 generic results and u64 public results, with independent extents for both
-read-only buffers. It is [source-only at this checkpoint](validation/linux-bitmap-weight-pair-source-8180/root-source-progress.json);
-original compilation and native results are still pending.
+The HIA `bitmap_weight_and` / `bitmap_weight_andnot` generic and public
+routes now pass **20,176 returning native entries and 32 expected checked
+traps**. Two original compiler calls produce the same 9,000-byte object;
+all four exports preserve their exact u32 generic and u64 public results.
+The complete 1,312 metadata bytes and 6,811 linked text bytes match, all 57
+metadata rejection controls pass, and the complete 347,552-byte output equals
+the independent fixture oracle. All 98 original files are retained with a
+separate complete archive, ELF and transcript review.
+[Pair implementation and actual evidence](validation/linux-bitmap-weight-pair-native-8180/README.md).
+
+A new exact-byte packed weight adapter and PMM integrity consumer have also
+completed **four original compiler calls**. The two pairs of complete objects
+are identical at 3,728 and 8,088 bytes; canonical layout and metadata checks
+pass. The consumer verifies the reserved prefix, derives the used-page count
+from bitmap populations, and preserves the original error precedence. Its
+six-object native graph and active PMM integration are the next qualifications.
+[PMM weight compilation and independent source review](validation/pmm-bitmap-weight-compile-8180/README.md).
 
 ## VM accounting: compiled objects and integration checks
 

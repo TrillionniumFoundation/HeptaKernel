@@ -1,0 +1,74 @@
+function reviewPairOriginals(){
+const H=Function(load("raw_8cdd750096410928facad2c5b9c70dba5d21f880")+"\nreturn {identityData,utf8Data,decode64Data,encode64Data,gunzipData,tarData};")();
+const need=(v,m)=>{if(!v)throw Error(m);};
+const same=(a,b)=>a.bytes===b.bytes&&a.git_blob===b.git_blob&&a.sha256===b.sha256;
+const ascii=b=>{need(b.every(x=>x<128),"ASCII complete text");let s="";for(let at=0;at<b.length;at+=16384)s+=String.fromCharCode(...b.slice(at,at+16384));return s;};
+const report=JSON.parse(load("raw_872bdfdc0f70bddadd22e4419ac4d9b778a7b185")),custody=JSON.parse(load("raw_b3576b85496859302baf06122d606d8ae450aec1")),ready=JSON.parse(load("raw_457af5194ab71fc00b9d5816d994bcdb3cfe966b"));
+const encoded=load("raw_eea64a3e9dd3eb15d50afb652e41e4cb7a9bf8a6"),b64=encoded.trimEnd();need(encoded===b64+"\n","One canonical LF");
+const parts=[];let size=0;for(let at=0;at<b64.length;at+=65536){const b=H.decode64Data(b64.slice(at,at+65536));parts.push(b);size+=b.length;}
+const zipped=new Uint8Array(size);let at=0;for(const b of parts){zipped.set(b,at);at+=b.length;}
+need(H.encode64Data(zipped)===b64&&same(H.identityData(zipped),custody.archive),"Full gzip transport identity");
+const gun=H.gunzipData(zipped),tar=gun.data;need(same(H.identityData(tar),custody.uncompressed_TAR),"Full decompressed TAR identity");
+const members=H.tarData(tar),prefix="validation/linux-bitmap-weight-pair-native-8180/original/",publication=ready.entries.filter(e=>e.path.startsWith(prefix)),pubmap=new Map(publication.map(e=>[e.path.slice(prefix.length),e]));
+need(members.size===98&&Object.keys(custody.members).length===98&&pubmap.size===98,"All 98 original names");
+const identities=[];let payloadBytes=0;
+for(const [path,row] of members){const id=H.identityData(row.bytes),w=custody.members[path],p=pubmap.get(path);need(w&&p&&same(id,w)&&same(id,p)&&row.mode===w.mode,"Complete original member "+path);payloadBytes+=row.bytes.length;identities.push({path,mode:row.mode,...id});if(row.bytes.every(x=>x<128))store("raw_"+id.git_blob,ascii(row.bytes));}
+const get=p=>{const r=members.get(p);need(r,"Missing original "+p);return r.bytes;};
+const parse=p=>JSON.parse(ascii(get(p)));
+need(ascii(get("output/report.json"))===load("raw_872bdfdc0f70bddadd22e4419ac4d9b778a7b185"),"Whole original report");
+const originalObject=get("output/compile/pair.o"),originalImage=get("output/native/guarded");
+need(same(H.identityData(originalObject),report.objects.pair),"Actual object");
+need(report.status==="LINUX_BITMAP_WEIGHT_PAIR_20176_RETURNED_32_TRAPS_PASS"&&report.commands.length===5&&report.actual_HIA_compiler_calls===2&&report.actual_GCC_builds===1&&report.actual_native_runs===1,"Exactly original campaign");
+const commandRows=[];
+for(const c of report.commands){
+ need(c.started===true&&c.exit_code===0&&c.stderr.bytes===0,"Successful complete command "+c.label);
+ const isCompiler=c.label.startsWith("pair-pair-compile-"),base=isCompiler?"output/compile/":"output/streams/";
+ const stdout=get(base+c.label+".stdout"),stderr=get(base+c.label+".stderr");
+ need(same(H.identityData(stdout),c.stdout)&&same(H.identityData(stderr),c.stderr)&&stderr.length===0,"Every whole command stream "+c.label);
+ const result=parse("output/commands/"+c.label+"-result.json");
+ need(JSON.stringify(result)===JSON.stringify(c),"Complete command result "+c.label);
+ if(isCompiler)need(same(H.identityData(stdout),report.objects.pair),"Both original compiler outputs identical");
+ commandRows.push({label:c.label,exit_code:c.exit_code,seconds:c.seconds,stdout:c.stdout,stderr:c.stderr});
+}
+const stdout=get("output/streams/native-guarded.stdout"),expected=get("output/source/expected-native-stdout.txt");
+need(same(H.identityData(stdout),H.identityData(expected))&&same(H.identityData(stdout),report.expected_native_stdout),"Whole expected native stdout");
+need(ascii(stdout)===load("raw_7b583f654df028353b22e0c5b1f27facae95be1a"),"Whole independently reviewed expected bytes");
+function elf(b){
+ const d=new DataView(b.buffer,b.byteOffset,b.byteLength),u16=o=>d.getUint16(o,true),u32=o=>d.getUint32(o,true),u64=o=>{const v=d.getBigUint64(o,true);need(v<=BigInt(Number.MAX_SAFE_INTEGER),"ELF safe integer");return Number(v);};
+ need(b[0]===127&&b[1]===69&&b[2]===76&&b[3]===70&&b[4]===2&&b[5]===1&&b[6]===1&&u16(18)===62&&u32(20)===1&&u16(52)===64,"ELF64 LE x86");
+ const shoff=u64(40),shnum=u16(60),shentsize=u16(58),shstr=u16(62);need(shentsize===64&&shnum>0&&shoff+shnum*64<=b.length&&shstr<shnum,"Whole section table");
+ const ss=[];for(let i=0;i<shnum;i++){const o=shoff+i*64;const s={index:i,nameAt:u32(o),type:u32(o+4),flags:u64(o+8),addr:u64(o+16),offset:u64(o+24),size:u64(o+32),link:u32(o+40),info:u32(o+44),align:u64(o+48),entsize:u64(o+56)};need(s.type===8||s.offset+s.size<=b.length,"Section bounds");s.data=s.type===8?new Uint8Array():b.slice(s.offset,s.offset+s.size);ss.push(s);}
+ const cstr=(a,o)=>{need(o<a.length,"String offset");let end=o;while(end<a.length&&a[end])end++;need(end<a.length,"Terminated string");return ascii(a.slice(o,end));};
+ const sections={};for(const s of ss){s.name=cstr(ss[shstr].data,s.nameAt);need(!(s.name in sections),"Unique section");sections[s.name]=s;}
+ const symbols=[];for(const s of ss)if(s.type===2){need(s.entsize===24&&s.size%24===0&&s.link<ss.length,"Whole symtab");const names=ss[s.link].data;for(let o=s.offset;o<s.offset+s.size;o+=24)symbols.push({index:(o-s.offset)/24,name:cstr(names,u32(o)),info:b[o+4],other:b[o+5],section:u16(o+6),value:u64(o+8),size:u64(o+16)});}
+ const phoff=u64(32),phnum=u16(56),phentsize=u16(54),programs=[];need(phnum===0||phentsize===56&&phoff+phnum*56<=b.length,"Whole program table");
+ for(let i=0;i<phnum;i++){const o=phoff+i*56;const p={type:u32(o),flags:u32(o+4),offset:u64(o+8),vaddr:u64(o+16),paddr:u64(o+24),filesz:u64(o+32),memsz:u64(o+40),align:u64(o+48)};need(p.filesz<=p.memsz&&p.offset+p.filesz<=b.length,"Whole segment bounds");programs.push(p);}
+ return {type:u16(16),sections,symbols,programs};
+}
+const obj=elf(originalObject),image=elf(originalImage),names=["__bitmap_weight_and","__bitmap_weight_andnot","bitmap_weight_and","bitmap_weight_andnot"];
+need(obj.type===1&&image.type===2&&Object.keys(obj.sections).length===8&&obj.programs.length===0,"Canonical object and executable forms");
+const text=obj.sections[".text"],meta=obj.sections[".hia.abi"];need(text&&meta&&text.flags===6&&meta.flags===2&&text.size===6811&&meta.size===1312,"Full text and metadata");
+need(same(H.identityData(text.data),report.canonical_objects.pair.text)&&same(H.identityData(meta.data),report.canonical_objects.pair.metadata),"Canonical sections identities");
+const hex=ascii(get("output/source/pair-metadata.hex")).trim();const authored=Uint8Array.from(hex.match(/../g).map(x=>parseInt(x,16)));need(same(H.identityData(meta.data),H.identityData(authored)),"All independently authored 1312 metadata bytes");
+const exports=obj.symbols.filter(s=>(s.info>>4)===1&&s.section!==0);need(exports.length===4&&exports.every((s,i)=>s.name===names[i]&&s.info===18&&s.other===0&&s.section===text.index&&s.value+s.size<=text.size),"Exact four global function exports");
+need(obj.symbols.filter(s=>s.section===0&&s.name).length===0,"No undefined imports");
+need(Object.values(obj.sections).filter(s=>s.type===4||s.type===9).every(s=>s.size===0),"No external relocations");
+const v=new DataView(meta.data.buffer,meta.data.byteOffset,meta.data.byteLength),q=o=>Number(v.getBigUint64(o,true));need(ascii(meta.data.slice(0,8))==="HIALVW01"&&q(8)===1&&q(16)===4&&q(24)===320,"Metadata header");
+for(let i=0;i<4;i++){const o=32+i*320,n=names[i];need(q(o)===2&&q(o+8)===n.length&&q(o+16)===3&&q(o+24)===(i<2?3:1)&&q(o+32)===10,"Metadata signature");need([q(o+40),q(o+48),q(o+56)].join()=== "6,6,3","Parameter sequence");for(let p=3;p<16;p++)need(q(o+40+p*8)===0,"Parameter padding");need(ascii(meta.data.slice(o+168,o+168+n.length))===n&&meta.data.slice(o+168+n.length,o+296).every(x=>x===0)&&q(o+296)===exports[i].index&&q(o+304)===0&&q(o+312)===1,"Whole name symbol call and contract");}
+const linked=image.symbols.filter(s=>names.includes(s.name));need(linked.length===4,"Four linked exports");
+const bases=exports.map(s=>{const t=linked.find(x=>x.name===s.name);need(t&&t.info===s.info&&t.other===s.other&&t.size===s.size,"Linked symbol fields");return t.value-s.value;});need(bases.every(x=>x===bases[0]),"One common whole text base");
+const segment=image.programs.filter(p=>p.type===1&&(p.flags&1)&&!(p.flags&2)&&bases[0]>=p.vaddr&&bases[0]+text.size<=p.vaddr+p.filesz);need(segment.length===1,"Single RX loaded text");
+const textAt=segment[0].offset+bases[0]-segment[0].vaddr;need(same(H.identityData(originalImage.slice(textAt,textAt+text.size)),H.identityData(text.data)),"Every linked text byte matches original");
+need(same(H.identityData(image.sections[".hia.abi"].data),H.identityData(meta.data)),"Every linked metadata byte matches original");
+need(image.programs.filter(p=>p.type===0x6474e551).length===1&&image.programs.find(p=>p.type===0x6474e551).flags===6,"RW nonexecutable GNU stack");
+const controls=report.metadata_negative_controls;need(controls.rejected===57&&controls.rejections.length===57&&controls.modified_objects_linked_or_executed===0,"All recorded rejection controls");
+let mutations=0;for(const row of controls.rejections){need(row.status==="REJECTED"&&same(row.object,H.identityData(originalObject)),"Rejection provenance");if(!row.mutated){need(row.case==="original-reader-u32","Original restricted reader");continue;}const changed=originalObject.slice(),d=new DataView(changed.buffer),o=row.absolute_offset;need(o>=meta.offset+32&&o+8<=meta.offset+meta.size,"Metadata mutation bounds");const before=d.getBigUint64(o,true),value=row.case.endsWith("unsupported-export-spelling")?0x454d414e5f444142n:BigInt(row.replacement_u64);need(before!==value,"Mutation changes one field");if(Number.isSafeInteger(row.original_u64))need(before===BigInt(row.original_u64),"Original exact numeric field");d.setBigUint64(o,value,true);need(same(H.identityData(changed),row.changed),"Complete reconstructed negative bytes");mutations++;}
+need(mutations===56,"Four records times fourteen mutations");
+const native=report.native[0];need(report.native.length===1&&native.successful_return_entries===20176&&native.expected_SIGILL_entries===32&&native.total_export_entry_attempts===20208&&report.actual_native_entries===20208&&report.actual_native_returned_entries===20176&&report.actual_native_trap_entries===32,"Separate exact call counts");
+const observer=parse("execution/observer-result.json");need(observer.exit_code===0&&observer.owned_group_absent&&observer.error===null&&observer.stderr.bytes===0,"Unique observer exit and group closure");
+need(custody.actual_external_tools.length===6,"All six measured host files");
+const actualPhysical=payloadBytes+custody.archive.bytes+H.utf8Data(load("raw_b3576b85496859302baf06122d606d8ae450aec1")).length+custody.actual_external_tools.reduce((s,x)=>s+x.bytes,0);
+need(actualPhysical===52923909&&actualPhysical<134217728&&custody.budget_before_receipt.physical_bytes+28470===actualPhysical,"Complete retained physical charge");
+const review={schema:"heptakernel.root-pair-original-byte-review.v1",status:"FULL_ARCHIVE_ELF_LINK_AND_TRANSCRIPT_PASS",archive:H.identityData(zipped),TAR:H.identityData(tar),original_members:identities,original_payload_bytes:payloadBytes,original_commands:commandRows,canonical_object:H.identityData(originalObject),native_image:H.identityData(originalImage),metadata:H.identityData(meta.data),text:H.identityData(text.data),exports,linked_exports:linked,common_loaded_text_base:bases[0],complete_text_and_metadata_embedding:true,all_negative_mutations_reconstructed:56,original_reader_rejection_record_preserved:true,original_reader_not_reexecuted:true,whole_native_stdout:H.identityData(stdout),successful_return_entries:20176,expected_SIGILL_entries:32,total_entry_attempts:20208,actual_physical_files:106,actual_physical_bytes:actualPhysical,unique_observer_result:observer,root_original_subject_calls:0,scope:"Reads and parses preserved original bytes only. No compiler, C, native fixture or guest repeated. Source fixture semantics are covered by the separate independent source review; actual returned and expected-trap observations remain distinct. Active kernel integration and complete Linux replacement remain open."};
+store("pair_native_root_original_review_source",JSON.stringify(review,null,2)+"\n");store("pair_native_root_original_pass",true);return {status:review.status,members:identities.length,physical_bytes:actualPhysical,metadata_bytes:meta.size,text_bytes:text.size,commands:commandRows.length,returned:20176,traps:32,root_subject_calls:0};
+}
