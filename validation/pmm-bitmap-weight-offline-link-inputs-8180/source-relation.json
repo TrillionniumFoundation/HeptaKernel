@@ -1,0 +1,361 @@
+{
+  "schema": "heptakernel.pmm-bitmap-weight-offline-link-source-relation.v1",
+  "status": "READ_ONLY_SOURCE_RELATION_PASS",
+  "checkpoint": "64d839bd18ce59a0a8d5e8e70ad21b60c6b4f3d3",
+  "historical_checkpoint": "6ae923a6a451fb4d2a150358d002448ee59facde",
+  "original_makefile": {
+    "bytes": 264034,
+    "sha256": "568882e676eee4f4cf5916373dce483ec1bf10f9d4bbb735cba9522e2ced6dbc",
+    "git_blob": "5c9bb88eda2c4e171287cb4446096305b855fbb5"
+  },
+  "current_makefile": {
+    "bytes": 265069,
+    "sha256": "23a1ea532fd1c6f8d0d7d8a6a46a75dab52d489958db9802c23ec6d90f524ba6",
+    "git_blob": "c9dadfad0bd04b9a2a4000b5c880216464786dff"
+  },
+  "complete_makefiles_equal": false,
+  "exact_selected_rules": {
+    "original": {
+      "build/kernel.o": "build/kernel.o: src/kernel.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.kernel.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/boot-cases.bin": "build/boot-cases.bin: tests/boot-cases.json tools/pack_boot_cases.py | build\n\t$(PYTHON) tools/pack_boot_cases.py \"$<\" \"$@\"\n",
+      "build/e820-boot.o": "build/e820-boot.o: build/e820-region.o\n\tobjcopy --redefine-sym f0=e820_f0 \"$<\" \"$@\"\n",
+      "build/arena-boot.o": "build/arena-boot.o: build/arena-router.o\n\tobjcopy --redefine-sym f0=arena_f0 \"$<\" \"$@\"\n",
+      "build/owner-binding.o": "build/owner-binding.o: src/owner_binding.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.owner-binding.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/owner-boot.o": "build/owner-boot.o: build/owner-binding.o\n\tobjcopy --redefine-sym f0=owner_f0 \"$<\" \"$@\"\n",
+      "build/reservation-boot.o": "build/reservation-boot.o: build/reservation-gate.o\n\tobjcopy --redefine-sym f0=reservation_f0 \"$<\" \"$@\"\n",
+      "build/x86-pt-commit.o": "build/x86-pt-commit.o: src/x86_pt_commit.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-pt-commit.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/pt-commit-boot.o": "build/pt-commit-boot.o: build/x86-pt-commit.o\n\tobjcopy --redefine-sym f0=pt_commit_f0 \"$<\" \"$@\"\n",
+      "build/x86-pf-gate.o": "build/x86-pf-gate.o: src/x86_pf_gate.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-pf-gate.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/pf-gate-boot.o": "build/pf-gate-boot.o: build/x86-pf-gate.o\n\tobjcopy --redefine-sym f0=pf_gate_f0 \"$<\" \"$@\"\n",
+      "build/x86-idt.o": "build/x86-idt.o: src/x86_idt_gate.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-idt.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/idt-gate-boot.o": "build/idt-gate-boot.o: build/x86-idt.o\n\tobjcopy --redefine-sym f0=idt_gate_f0 \"$<\" \"$@\"\n",
+      "build/x86-tss-gdt.o": "build/x86-tss-gdt.o: src/x86_tss_gdt.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-tss-gdt.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/tss-gdt-boot.o": "build/tss-gdt-boot.o: build/x86-tss-gdt.o\n\tobjcopy --redefine-sym f0=tss_gdt_f0 \"$<\" \"$@\"\n",
+      "build/x86-user-gdt.o": "build/x86-user-gdt.o: src/x86_user_gdt.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-user-gdt.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/user-gdt-boot.o": "build/user-gdt-boot.o: build/x86-user-gdt.o\n\tobjcopy --redefine-sym f0=user_gdt_f0 \"$<\" \"$@\"\n",
+      "build/pte-boot.o": "build/pte-boot.o: build/x86-pte.o\n\tobjcopy --redefine-sym f0=pte_f0 \"$<\" \"$@\"\n",
+      "build/e820-region.o": "build/e820-region.o: src/e820_region.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.e820-region.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/arena-router.o": "build/arena-router.o: src/arena_router.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.arena-router.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/reservation-gate.o": "build/reservation-gate.o: src/reservation_gate.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.reservation.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/x86-tss-state.o": "build/x86-tss-state.o: src/x86_tss_state.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-tss-state.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/tss-state-boot.o": "build/tss-state-boot.o: build/x86-tss-state.o\n\tobjcopy --redefine-sym f0=tss_state_f0 \"$<\" \"$@\"\n",
+      "build/x86-pte.o": "build/x86-pte.o: src/x86_pte_leaf.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-pte.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/cow-split.o": "build/cow-split.o: src/cow_split.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.cow-split.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/cow-split-boot.o": "build/cow-split-boot.o: build/cow-split.o\n\tobjcopy --redefine-sym f0=cow_split_f0 \"$<\" \"$@\"\n",
+      "build/cow-pte-swap.o": "build/cow-pte-swap.o: src/cow_pte_swap.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.cow-pte-swap.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\tenv -i PATH= \"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; nm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/cow-pte-boot.o": "build/cow-pte-boot.o: build/cow-pte-swap.o\n\tobjcopy --redefine-sym f0=cow_pte_f0 \"$<\" \"$@\"\n",
+      "build/cow-frame-binding.o": "build/cow-frame-binding.o: src/cow_frame_binding.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.cow-frame-binding.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\tenv -i PATH= \"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/cow-frame-binding-boot.o": "build/cow-frame-binding-boot.o: build/cow-frame-binding.o\n\tobjcopy --redefine-sym f0=cow_frame_binding_f0 \"$<\" \"$@\"\n",
+      "build/pmm-bitmap-unsafe.o": "build/pmm-bitmap-unsafe.o: tests/negative/pmm_bitmap_noop.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.pmm-bitmap-unsafe.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/pmm-bitmap-dishonest-boot.o": "build/pmm-bitmap-dishonest-boot.o: build/pmm-bitmap-unsafe.o\n\tobjcopy --redefine-sym f0=pmm_bitmap_integrity_f0 \"$<\" \"$@\"\n",
+      "PMM_BITMAP_HW_FLAGS ": "PMM_BITMAP_HW_FLAGS := -DHEPTAKERNEL_TEST_COW_PTE_HW=1 -DHEPTAKERNEL_TEST_COW_INTEGRATED=1 -DHEPTAKERNEL_TEST_COW_FRAME_BINDING_HW=1 -DHEPTAKERNEL_TEST_PMM_BITMAP_COW_HW=1",
+      "build/boot-pmm-bitmap-hw.o": "build/boot-pmm-bitmap-hw.o: arch/x86_64/boot.S build/boot-cases.bin\n\tcc $(PMM_BITMAP_HW_FLAGS) -c -m64 -nostdlib -fno-pie -o \"$@\" \"$<\"\n",
+      "build/boot-pmm-bitmap-free-stale.o": "build/boot-pmm-bitmap-free-stale.o: arch/x86_64/boot.S build/boot-cases.bin\n\tcc $(PMM_BITMAP_HW_FLAGS) -DHEPTAKERNEL_TEST_PMM_BITMAP_FREE_STALE=1 -c -m64 -nostdlib -fno-pie -o \"$@\" \"$<\"\n",
+      "build/boot-pmm-bitmap-reserved-missing.o": "build/boot-pmm-bitmap-reserved-missing.o: arch/x86_64/boot.S build/boot-cases.bin\n\tcc $(PMM_BITMAP_HW_FLAGS) -DHEPTAKERNEL_TEST_PMM_BITMAP_RESERVED_MISSING=1 -c -m64 -nostdlib -fno-pie -o \"$@\" \"$<\"\n",
+      "build/boot-pmm-bitmap-tail-dirty.o": "build/boot-pmm-bitmap-tail-dirty.o: arch/x86_64/boot.S build/boot-cases.bin\n\tcc $(PMM_BITMAP_HW_FLAGS) -DHEPTAKERNEL_TEST_PMM_BITMAP_TAIL_DIRTY=1 -c -m64 -nostdlib -fno-pie -o \"$@\" \"$<\"\n",
+      "build/boot-pmm-bitmap-noop.o": "build/boot-pmm-bitmap-noop.o: arch/x86_64/boot.S build/boot-cases.bin\n\tcc $(PMM_BITMAP_HW_FLAGS) -DHEPTAKERNEL_TEST_PMM_BITMAP_FREE_STALE=1 -DHEPTAKERNEL_TEST_PMM_BITMAP_NOOP=1 -c -m64 -nostdlib -fno-pie -o \"$@\" \"$<\"\n"
+    },
+    "current": {
+      "build/kernel.o": "build/kernel.o: src/kernel.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.kernel.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/boot-cases.bin": "build/boot-cases.bin: tests/boot-cases.json tools/pack_boot_cases.py | build\n\t$(PYTHON) tools/pack_boot_cases.py \"$<\" \"$@\"\n",
+      "build/e820-boot.o": "build/e820-boot.o: build/e820-region.o\n\tobjcopy --redefine-sym f0=e820_f0 \"$<\" \"$@\"\n",
+      "build/arena-boot.o": "build/arena-boot.o: build/arena-router.o\n\tobjcopy --redefine-sym f0=arena_f0 \"$<\" \"$@\"\n",
+      "build/owner-binding.o": "build/owner-binding.o: src/owner_binding.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.owner-binding.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/owner-boot.o": "build/owner-boot.o: build/owner-binding.o\n\tobjcopy --redefine-sym f0=owner_f0 \"$<\" \"$@\"\n",
+      "build/reservation-boot.o": "build/reservation-boot.o: build/reservation-gate.o\n\tobjcopy --redefine-sym f0=reservation_f0 \"$<\" \"$@\"\n",
+      "build/x86-pt-commit.o": "build/x86-pt-commit.o: src/x86_pt_commit.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-pt-commit.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/pt-commit-boot.o": "build/pt-commit-boot.o: build/x86-pt-commit.o\n\tobjcopy --redefine-sym f0=pt_commit_f0 \"$<\" \"$@\"\n",
+      "build/x86-pf-gate.o": "build/x86-pf-gate.o: src/x86_pf_gate.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-pf-gate.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/pf-gate-boot.o": "build/pf-gate-boot.o: build/x86-pf-gate.o\n\tobjcopy --redefine-sym f0=pf_gate_f0 \"$<\" \"$@\"\n",
+      "build/x86-idt.o": "build/x86-idt.o: src/x86_idt_gate.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-idt.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/idt-gate-boot.o": "build/idt-gate-boot.o: build/x86-idt.o\n\tobjcopy --redefine-sym f0=idt_gate_f0 \"$<\" \"$@\"\n",
+      "build/x86-tss-gdt.o": "build/x86-tss-gdt.o: src/x86_tss_gdt.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-tss-gdt.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/tss-gdt-boot.o": "build/tss-gdt-boot.o: build/x86-tss-gdt.o\n\tobjcopy --redefine-sym f0=tss_gdt_f0 \"$<\" \"$@\"\n",
+      "build/x86-user-gdt.o": "build/x86-user-gdt.o: src/x86_user_gdt.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-user-gdt.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/user-gdt-boot.o": "build/user-gdt-boot.o: build/x86-user-gdt.o\n\tobjcopy --redefine-sym f0=user_gdt_f0 \"$<\" \"$@\"\n",
+      "build/pte-boot.o": "build/pte-boot.o: build/x86-pte.o\n\tobjcopy --redefine-sym f0=pte_f0 \"$<\" \"$@\"\n",
+      "build/e820-region.o": "build/e820-region.o: src/e820_region.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.e820-region.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/arena-router.o": "build/arena-router.o: src/arena_router.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.arena-router.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/reservation-gate.o": "build/reservation-gate.o: src/reservation_gate.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.reservation.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/x86-tss-state.o": "build/x86-tss-state.o: src/x86_tss_state.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-tss-state.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/tss-state-boot.o": "build/tss-state-boot.o: build/x86-tss-state.o\n\tobjcopy --redefine-sym f0=tss_state_f0 \"$<\" \"$@\"\n",
+      "build/x86-pte.o": "build/x86-pte.o: src/x86_pte_leaf.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.x86-pte.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/cow-split.o": "build/cow-split.o: src/cow_split.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.cow-split.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/cow-split-boot.o": "build/cow-split-boot.o: build/cow-split.o\n\tobjcopy --redefine-sym f0=cow_split_f0 \"$<\" \"$@\"\n",
+      "build/cow-pte-swap.o": "build/cow-pte-swap.o: src/cow_pte_swap.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.cow-pte-swap.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\tenv -i PATH= \"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; nm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/cow-pte-boot.o": "build/cow-pte-boot.o: build/cow-pte-swap.o\n\tobjcopy --redefine-sym f0=cow_pte_f0 \"$<\" \"$@\"\n",
+      "build/cow-frame-binding.o": "build/cow-frame-binding.o: src/cow_frame_binding.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.cow-frame-binding.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\tenv -i PATH= \"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/cow-frame-binding-boot.o": "build/cow-frame-binding-boot.o: build/cow-frame-binding.o\n\tobjcopy --redefine-sym f0=cow_frame_binding_f0 \"$<\" \"$@\"\n",
+      "build/pmm-bitmap-unsafe.o": "build/pmm-bitmap-unsafe.o: tests/negative/pmm_bitmap_noop.hepta | build check-compiler\n\t@set -eu; tmp=$$(mktemp build/.pmm-bitmap-unsafe.XXXXXX); trap 'rm -f \"$$tmp\"' EXIT HUP INT TERM; \\\n\t\"$(HEPTA_COMPILER)\" < \"$<\" > \"$$tmp\"; test -s \"$$tmp\"; \\\n\tnm_undefined=$$(nm -u \"$$tmp\") && test -z \"$$nm_undefined\" || exit 1; mv \"$$tmp\" \"$@\"\n",
+      "build/pmm-bitmap-dishonest-boot.o": "build/pmm-bitmap-dishonest-boot.o: build/pmm-bitmap-unsafe.o\n\tobjcopy --redefine-sym f0=pmm_bitmap_integrity_f0 \"$<\" \"$@\"\n",
+      "PMM_BITMAP_HW_FLAGS ": "PMM_BITMAP_HW_FLAGS := -DHEPTAKERNEL_TEST_COW_PTE_HW=1 -DHEPTAKERNEL_TEST_COW_INTEGRATED=1 -DHEPTAKERNEL_TEST_COW_FRAME_BINDING_HW=1 -DHEPTAKERNEL_TEST_PMM_BITMAP_COW_HW=1",
+      "build/boot-pmm-bitmap-hw.o": "build/boot-pmm-bitmap-hw.o: arch/x86_64/boot.S build/boot-cases.bin\n\tcc $(PMM_BITMAP_HW_FLAGS) -c -m64 -nostdlib -fno-pie -o \"$@\" \"$<\"\n",
+      "build/boot-pmm-bitmap-free-stale.o": "build/boot-pmm-bitmap-free-stale.o: arch/x86_64/boot.S build/boot-cases.bin\n\tcc $(PMM_BITMAP_HW_FLAGS) -DHEPTAKERNEL_TEST_PMM_BITMAP_FREE_STALE=1 -c -m64 -nostdlib -fno-pie -o \"$@\" \"$<\"\n",
+      "build/boot-pmm-bitmap-reserved-missing.o": "build/boot-pmm-bitmap-reserved-missing.o: arch/x86_64/boot.S build/boot-cases.bin\n\tcc $(PMM_BITMAP_HW_FLAGS) -DHEPTAKERNEL_TEST_PMM_BITMAP_RESERVED_MISSING=1 -c -m64 -nostdlib -fno-pie -o \"$@\" \"$<\"\n",
+      "build/boot-pmm-bitmap-tail-dirty.o": "build/boot-pmm-bitmap-tail-dirty.o: arch/x86_64/boot.S build/boot-cases.bin\n\tcc $(PMM_BITMAP_HW_FLAGS) -DHEPTAKERNEL_TEST_PMM_BITMAP_TAIL_DIRTY=1 -c -m64 -nostdlib -fno-pie -o \"$@\" \"$<\"\n",
+      "build/boot-pmm-bitmap-noop.o": "build/boot-pmm-bitmap-noop.o: arch/x86_64/boot.S build/boot-cases.bin\n\tcc $(PMM_BITMAP_HW_FLAGS) -DHEPTAKERNEL_TEST_PMM_BITMAP_FREE_STALE=1 -DHEPTAKERNEL_TEST_PMM_BITMAP_NOOP=1 -c -m64 -nostdlib -fno-pie -o \"$@\" \"$<\"\n"
+    },
+    "differences": []
+  },
+  "original_sources_equal_current": [
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/kernel.hepta",
+      "identity": {
+        "bytes": 66673,
+        "git_blob": "14f8468d70a42cfcbc63001c87d0f38dcc66f0d4",
+        "sha256": "5096789c956e4ff00e7fcdf23a3f498be82cad04db9ee86e9f9d5882e5644c6c"
+      },
+      "path": "src/kernel.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/owner_binding.hepta",
+      "identity": {
+        "bytes": 15324,
+        "git_blob": "b82a48e41796be70aeffe5a8ad2957c3b681386b",
+        "sha256": "6c58467a5964e04968baba4a6575d5d704a53286ffa68b442894322bfab6d592"
+      },
+      "path": "src/owner_binding.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/x86_pt_commit.hepta",
+      "identity": {
+        "bytes": 12011,
+        "git_blob": "86bbc6fb7a2ff318a4ad49eb0a2ff4502cbb1563",
+        "sha256": "73e9e9c014e0b145e8408afcec1834afeaf0fd93c540e9e8af1ec4b1ad872148"
+      },
+      "path": "src/x86_pt_commit.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/x86_pf_gate.hepta",
+      "identity": {
+        "bytes": 9818,
+        "git_blob": "8318de9405ab36c3bdb15245453a7478a11c2963",
+        "sha256": "86eb9e0a9859e97de82256fffa9ae8b171f1cc77e2ec8525a9016c7411491d87"
+      },
+      "path": "src/x86_pf_gate.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/x86_idt_gate.hepta",
+      "identity": {
+        "bytes": 10942,
+        "git_blob": "8cd8509f402ac5203243382ac0c1289fcb53a3e3",
+        "sha256": "2a38f5e25f8e313227f96b0673fef44f4eedeb6376d66cf5cfc80528a783448a"
+      },
+      "path": "src/x86_idt_gate.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/x86_tss_gdt.hepta",
+      "identity": {
+        "bytes": 9848,
+        "git_blob": "0b0d9f6a09d87d1f9572bb83f69bc1e3be4ae1ae",
+        "sha256": "594a6bef768e1a62a921927b6c4d3de5b4d3efa1b6b45af33cb591474caa53d2"
+      },
+      "path": "src/x86_tss_gdt.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/x86_user_gdt.hepta",
+      "identity": {
+        "bytes": 7342,
+        "git_blob": "b209a68701e08bfeecfa639dae3b4eac4e250b85",
+        "sha256": "2e0028892cc610a2e95b527b2bdc44c4bd9af3c0f61288889ed38c701eec449c"
+      },
+      "path": "src/x86_user_gdt.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/e820_region.hepta",
+      "identity": {
+        "bytes": 19661,
+        "git_blob": "0a60062c6dd84c587050fcc25dd8d7bdd3cb7d6d",
+        "sha256": "1195866579b208a81c3387d8cf3e1a177c84c442b8c21994cfe9059ebfbe3b6b"
+      },
+      "path": "src/e820_region.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/arena_router.hepta",
+      "identity": {
+        "bytes": 21164,
+        "git_blob": "4ab75d59319f50243ea1a2e668d322b827d84b64",
+        "sha256": "9b7710f0eabbf1d8dedba53a6f64a138e1d3d32cddaf0444028faaf54c0274f4"
+      },
+      "path": "src/arena_router.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/reservation_gate.hepta",
+      "identity": {
+        "bytes": 11097,
+        "git_blob": "84f4833031b59f1ac41fdf09042daf6e4697d17f",
+        "sha256": "f5ef329e52660ec465e8e59e21063a128558edab971bc2f4f327043700d1def4"
+      },
+      "path": "src/reservation_gate.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/x86_tss_state.hepta",
+      "identity": {
+        "bytes": 9759,
+        "git_blob": "3eba61ffc29a0a0b79b631a4fa80a259551a18db",
+        "sha256": "e5a607008e7d14c2ea515ee0433b7030e55f072a9332b772172a7f618382e578"
+      },
+      "path": "src/x86_tss_state.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/x86_pte_leaf.hepta",
+      "identity": {
+        "bytes": 11502,
+        "git_blob": "9d81f03d07db9f087131eceac163bce32e062143",
+        "sha256": "53ff0cac30cede48bb458eb9c8d070e413b1fa7f045325617b3225573b8b515e"
+      },
+      "path": "src/x86_pte_leaf.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/cow_split.hepta",
+      "identity": {
+        "bytes": 5534,
+        "git_blob": "1680fe091e60f814125cb2f6ec4cede849c7971f",
+        "sha256": "50df7b3ddf5d102843e8a625608e5561d242ce2c810aa137517dd74dc055ff68"
+      },
+      "path": "src/cow_split.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/cow_pte_swap.hepta",
+      "identity": {
+        "bytes": 14384,
+        "git_blob": "34637c3330b4b01291e205fdff3b3147ac62857d",
+        "sha256": "c8e1a0ebb53d0c47b0376e11c1cc6b209a323ccca9d079ddef1e0c5425ec8f63"
+      },
+      "path": "src/cow_pte_swap.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/src/cow_frame_binding.hepta",
+      "identity": {
+        "bytes": 18171,
+        "git_blob": "c70ef3180a83e670a8c3623a3cb4434fb17810cd",
+        "sha256": "7aaa8b24db69dc5e39f668c9a8f3398fdc0369b18bb0d7802b9005b7881cad75"
+      },
+      "path": "src/cow_frame_binding.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/tests/negative/pmm_bitmap_noop.hepta",
+      "identity": {
+        "bytes": 257,
+        "git_blob": "349d154d719ead67f5c239484744de762e271d73",
+        "sha256": "ff9695c80e4ca3514fe458f9024a7eea06e67cf680c528442c75f3dcb8f4fb1a"
+      },
+      "path": "tests/negative/pmm_bitmap_noop.hepta"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/tests/boot-cases.json",
+      "identity": {
+        "bytes": 6148,
+        "git_blob": "8fa554173dcc1b6452df6dbf06a93ac92936dc3b",
+        "sha256": "90a88716ec664b812401ab616bd79332ae4423f01749b28e3ba047faf9e27612"
+      },
+      "path": "tests/boot-cases.json"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/tools/pack_boot_cases.py",
+      "identity": {
+        "bytes": 1197,
+        "git_blob": "89be3539ec56dc243e9f4ae66c89358a4c7dace4",
+        "sha256": "28624defbd39a28f4c8fb6e97a87ca69b0be149ddb36b23a53071862d5a5dd24"
+      },
+      "path": "tools/pack_boot_cases.py"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/compatibility/hia-toolchain-lock.json",
+      "identity": {
+        "bytes": 877,
+        "git_blob": "80031138e797f9dce282ca7e876012639cc6dbd7",
+        "sha256": "d1a2c7ca6c87b0159ffcc10216588f6b02dbfb4de7f5e364aff5b78793d6f420"
+      },
+      "path": "compatibility/hia-toolchain-lock.json"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/arch/x86_64/boot.S",
+      "identity": {
+        "bytes": 275877,
+        "git_blob": "910f86aa70d3a89a5488ed2653d2ebaa8769e0d8",
+        "sha256": "84338cd0d19bad6cd313b9eeefbf690609bef1f968017f1ee5a0b56573682284"
+      },
+      "path": "arch/x86_64/boot.S"
+    },
+    {
+      "exact_historical_match": true,
+      "historical": "starting-committed-sources/arch/x86_64/linker.ld",
+      "identity": {
+        "bytes": 1163,
+        "git_blob": "6d5dd4644ba471bc52717ecfb1e23da5898fd395",
+        "sha256": "a881f78d67d3f6802b69c5ed31cee6c657921503120ab4eb5fb27b6a645b04d9"
+      },
+      "path": "arch/x86_64/linker.ld"
+    }
+  ],
+  "current_link_rules": {
+    "raw": "# SPDX-License-Identifier: GPL-2.0-only\n# Opt-in kernel/COW integration of the measured five-object bitmap-weight chain.\n# The old PMM object, its nm -u gate, and all default disk-init targets stay intact.\nPMM_BITMAP_WEIGHT_KERNEL_OUTPUT ?= build/pmm-bitmap-weight-kernel\nPMM_BITMAP_WEIGHT_KERNEL_COMPILER_DIR ?= $(HEPTA_LINK_VIEWS_COMPILER_DIR)\nPMM_BITMAP_WEIGHT_KERNEL_PROVIDERS := \\\n\tvalidation/pmm-bitmap-integrity-find-bit-local-8180/original/compile/packed.o \\\n\tvalidation/pmm-bitmap-integrity-find-bit-local-8180/original/compile/provider.o \\\n\tvalidation/pmm-bitmap-weight-compile-8180/original/output/compile/packed.o \\\n\tvalidation/linux-bitmap-weight-native-8180/original/output/compile/provider.o\nPMM_BITMAP_WEIGHT_KERNEL_FIXED := \\\n\tsrc/pmm_bitmap_integrity_weight_kernel.hepta.in \\\n\tsrc/pmm_bitmap_integrity_weight.hepta.in \\\n\tvalidation/pmm-bitmap-weight-compile-8180/original/output/compile/consumer.o \\\n\tvalidation/pmm-bitmap-integrity-find-bit-local-8180/original/helpers/original-frame.py \\\n\tvalidation/pmm-bitmap-integrity-find-bit-local-8180/original/helpers/original-elf.py \\\n\ttools/check_pmm_weight_six_object_metadata.py.in \\\n\ttools/bootstrap_hia_link_views.py \\\n\tcompatibility/hia-link-views-toolchain-lock.json \\\n\tarch/x86_64/boot.S \\\n\tarch/x86_64/linker.ld \\\n\ttests/test_pmm_bitmap_qemu.py \\\n\ttests/test_pmm_bitmap_weight_qemu.py \\\n\tvalidation/pmm-bitmap-weight-compile-8180/original/output/report.json \\\n\tvalidation/pmm-bitmap-weight-native-8180/original/output/report.json \\\n\tvalidation/pmm-bitmap-integrity-find-bit-local-8180/original/compile/packed.o \\\n\tvalidation/pmm-bitmap-integrity-find-bit-local-8180/original/compile/provider.o \\\n\tvalidation/pmm-bitmap-weight-compile-8180/original/output/compile/packed.o \\\n\tvalidation/linux-bitmap-weight-native-8180/original/output/compile/provider.o\nPMM_BITMAP_WEIGHT_KERNEL_QUALIFICATION := $(addprefix $(PMM_BITMAP_WEIGHT_KERNEL_COMPILER_DIR)/,report.json compiler-seed compiler compiler-rebuilt-1 compiler-rebuilt-2 candidate/candidate-seed.hepta candidate/candidate-self.hepta)\nPMM_BITMAP_WEIGHT_KERNEL_OBJECTS := $(PMM_BITMAP_WEIGHT_KERNEL_OUTPUT)/consumer.o $(PMM_BITMAP_WEIGHT_KERNEL_PROVIDERS)\n\n.PHONY: build-pmm-bitmap-weight-kernel test-pmm-bitmap-weight-hw\nbuild-pmm-bitmap-weight-kernel: $(PMM_BITMAP_WEIGHT_KERNEL_OUTPUT)/consumer.o\n\n$(PMM_BITMAP_WEIGHT_KERNEL_OUTPUT)/consumer.o: tools/build_pmm_bitmap_weight_kernel.py tools/pmm_bitmap_weight_kernel.json $(PMM_BITMAP_WEIGHT_KERNEL_FIXED) $(PMM_BITMAP_WEIGHT_KERNEL_QUALIFICATION) | build\n\t$(PYTHON) -I -S -B tools/build_pmm_bitmap_weight_kernel.py --compiler-dir \"$(PMM_BITMAP_WEIGHT_KERNEL_COMPILER_DIR)\" --output \"$(PMM_BITMAP_WEIGHT_KERNEL_OUTPUT)\"\n\nbuild/pmm-bitmap-weight-hw.elf: build/boot-pmm-bitmap-hw.o $(PMM_BITMAP_HW_SUPPORT) $(PMM_BITMAP_WEIGHT_KERNEL_OBJECTS) arch/x86_64/linker.ld\n\tld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -Map \"$@.map\" -o \"$@\" build/boot-pmm-bitmap-hw.o $(PMM_BITMAP_HW_SUPPORT) $(PMM_BITMAP_WEIGHT_KERNEL_OBJECTS)\n\nbuild/pmm-bitmap-weight-free-stale.elf: build/boot-pmm-bitmap-free-stale.o $(PMM_BITMAP_HW_SUPPORT) $(PMM_BITMAP_WEIGHT_KERNEL_OBJECTS) arch/x86_64/linker.ld\n\tld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -Map \"$@.map\" -o \"$@\" build/boot-pmm-bitmap-free-stale.o $(PMM_BITMAP_HW_SUPPORT) $(PMM_BITMAP_WEIGHT_KERNEL_OBJECTS)\n\nbuild/pmm-bitmap-weight-reserved-missing.elf: build/boot-pmm-bitmap-reserved-missing.o $(PMM_BITMAP_HW_SUPPORT) $(PMM_BITMAP_WEIGHT_KERNEL_OBJECTS) arch/x86_64/linker.ld\n\tld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -Map \"$@.map\" -o \"$@\" build/boot-pmm-bitmap-reserved-missing.o $(PMM_BITMAP_HW_SUPPORT) $(PMM_BITMAP_WEIGHT_KERNEL_OBJECTS)\n\nbuild/pmm-bitmap-weight-tail-dirty.elf: build/boot-pmm-bitmap-tail-dirty.o $(PMM_BITMAP_HW_SUPPORT) $(PMM_BITMAP_WEIGHT_KERNEL_OBJECTS) arch/x86_64/linker.ld\n\tld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -Map \"$@.map\" -o \"$@\" build/boot-pmm-bitmap-tail-dirty.o $(PMM_BITMAP_HW_SUPPORT) $(PMM_BITMAP_WEIGHT_KERNEL_OBJECTS)\n\n# Preserve the original dishonest-PMM observation control. It intentionally\n# substitutes the original no-op object and must stop before COW publication.\nbuild/pmm-bitmap-weight-noop.elf: build/boot-pmm-bitmap-noop.o $(PMM_BITMAP_HW_SUPPORT) build/pmm-bitmap-dishonest-boot.o arch/x86_64/linker.ld\n\tld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -Map \"$@.map\" -o \"$@\" build/boot-pmm-bitmap-noop.o $(PMM_BITMAP_HW_SUPPORT) build/pmm-bitmap-dishonest-boot.o\n\nbuild/pmm-bitmap-weight-%-multiboot.elf: build/pmm-bitmap-weight-%.elf\n\tobjcopy -O elf32-i386 \"$<\" \"$@\"\n\ntest-pmm-bitmap-weight-hw: build/pmm-bitmap-weight-hw-multiboot.elf build/pmm-bitmap-weight-free-stale-multiboot.elf build/pmm-bitmap-weight-reserved-missing-multiboot.elf build/pmm-bitmap-weight-tail-dirty-multiboot.elf build/pmm-bitmap-weight-noop-multiboot.elf\n\ttimeout 180 $(PYTHON) tests/test_pmm_bitmap_weight_qemu.py --qemu \"$(QEMU)\"\n",
+    "id": {
+      "bytes": 5039,
+      "sha256": "def71c39ad50daa9edbdea2d80d3d91b6c8d34b291dbca885431cce00f89d192",
+      "git_blob": "38721d5dda0f1ca0f93b61a8045b421d4fa1a7d4"
+    },
+    "path": "tools/pmm_bitmap_weight_hw.mk"
+  },
+  "support_variable_closure": {
+    "PAGE_ZERO_HW_SUPPORT": [
+      "build/kernel.o",
+      "build/e820-boot.o",
+      "build/arena-boot.o",
+      "build/owner-boot.o",
+      "build/reservation-boot.o",
+      "build/pte-boot.o",
+      "build/pt-commit-boot.o",
+      "build/pf-gate-boot.o",
+      "build/idt-gate-boot.o",
+      "build/user-gdt-boot.o",
+      "build/tss-gdt-boot.o",
+      "build/tss-state-boot.o"
+    ],
+    "COW_PTE_HW_SUPPORT": "PAGE_ZERO_HW_SUPPORT",
+    "COW_INTEGRATED_SUPPORT": [
+      "COW_PTE_HW_SUPPORT",
+      "build/cow-pte-boot.o"
+    ],
+    "COW_BINDING_HW_SUPPORT": [
+      "COW_INTEGRATED_SUPPORT",
+      "build/cow-split-boot.o"
+    ],
+    "PMM_BITMAP_HW_SUPPORT": [
+      "COW_BINDING_HW_SUPPORT",
+      "build/cow-frame-binding-boot.o"
+    ]
+  },
+  "original_pmm_call_context": {
+    "line": 3928,
+    "text": "    jne fail64\n    cmpq $14, owner_b_state+32(%rip)\n    jne fail64\n    cmpb $7, owner_b_state+64(%rip)\n    jne fail64\n\n#ifdef HEPTAKERNEL_TEST_PMM_BITMAP_COW_HW\n    /* Actual HIA PMM bitmap, not a synthetic copy; NON-HIA observer only. */\n    movq $0x600000, pmm_bitmap_live_request(%rip)\n    movq $17, pmm_bitmap_live_request+8(%rip)\n    movq $1, pmm_bitmap_live_request+16(%rip)\n#ifdef HEPTAKERNEL_TEST_PMM_BITMAP_FREE_STALE\n    movq $13, owner_b_state+32(%rip) /* true free count remains 14 */\n#endif\n#ifdef HEPTAKERNEL_TEST_PMM_BITMAP_RESERVED_MISSING\n    xorb $1, owner_b_state+64(%rip) /* forbidden missing reserved page */\n#endif\n#ifdef HEPTAKERNEL_TEST_PMM_BITMAP_TAIL_DIRTY\n    orb $0x80, owner_b_state+66(%rip) /* bit 23 past page count 17 */\n#endif\n    /* Full-byte snapshot AFTER injection proves scanner never mutates PMM. */\n    leaq owner_b_state(%rip), %rsi\n    leaq cow_frame_binding_snapshot(%rip), %rdi\n    movl $(STATE_BYTES / 8), %ecx\n    rep movsq\n    movq page_table_4m(%rip), %r12\n    leaq pmm_bitmap_live_request(%rip), %rdi\n    movl $24, %esi\n    leaq owner_b_state(%rip), %rdx\n    movl $STATE_BYTES, %ecx\n    leaq pmm_bitmap_live_unused(%rip), %r8\n    movl $8, %r9d\n    call pmm_bitmap_integrity_f0 /* unchanged HIA selfhost native object */\n    movl %eax, %r14d\n    leaq owner_b_state(%rip), %rsi\n    leaq cow_frame_binding_snapshot(%rip), %rdi\n    movl $(STATE_BYTES / 8), %ecx\n    repe cmpsq\n    jne fail64\n    cmpq %r12, page_table_4m(%rip)\n    jne fail64\n    cmpq $0x600000, pmm_bitmap_live_request(%rip)\n    jne fail64\n    cmpq $17, pmm_bitmap_live_request+8(%rip)\n    jne fail64\n    cmpq $1, pmm_bitmap_live_request+16(%rip)\n    jne fail64\n#ifdef HEPTAKERNEL_TEST_PMM_BITMAP_NOOP\n    cmpl $0, %r14d\n    jne fail64\n    leaq message_pmm_bitmap_noop(%rip), %rsi\n    call puts64\n    jmp fail64\n#elif defined(HEPTAKERNEL_TEST_PMM_BITMAP_FREE_STALE)\n    cmpl $5, %r14d\n    jne fail64\n    leaq message_pmm_bitmap_free_stale(%rip), %rsi\n    call puts64\n    jmp fail64",
+    "source": {
+      "bytes": 275877,
+      "sha256": "84338cd0d19bad6cd313b9eeefbf690609bef1f968017f1ee5a0b56573682284",
+      "git_blob": "910f86aa70d3a89a5488ed2653d2ebaa8769e0d8"
+    }
+  },
+  "preserved_legacy_source_scope": "The starting committed sources are retained. Optional VFS harness changes were pending during this default target run; no claim is made that the full later candidate was frozen or qualified by this invocation.",
+  "whole_new_kernel_qualified": false
+}
