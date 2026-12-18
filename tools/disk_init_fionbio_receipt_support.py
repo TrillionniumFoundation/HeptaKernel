@@ -40,6 +40,49 @@ def bound(item):
     assert identity(path,resolve=False,git='git_blob_sha1' in item)==item
     return path
 
+def check_execution_python_records(build_execution,worker_commands,actual_make_python,
+                                   current_invocation,current_python,original_workflow_python):
+    """Keep the literal interpreter spelling pinned to the completed build."""
+    assert build_execution['status']=='BUILT_AND_INDEPENDENTLY_VERIFIED'
+    assert build_execution['exit_code']==0
+    assert original_workflow_python=='python3'
+    invocation=build_execution['argv'][0]
+    assert type(invocation) is str and Path(invocation).is_absolute()
+    assert build_execution['independent_verify_command'][0]==invocation
+    assert actual_make_python==current_invocation==invocation
+    assert set(current_python)=={'path','bytes','sha256','git_blob_sha1'}
+    assert current_python['path']==str(Path(invocation).resolve())
+    assert type(current_python['bytes']) is int and current_python['bytes']>0
+    assert re.fullmatch('[0-9a-f]{64}',current_python['sha256'])
+    assert re.fullmatch('[0-9a-f]{40}',current_python['git_blob_sha1'])
+    assert set(worker_commands)=={'original105','component'}
+    projected={key:current_python[key] for key in ('path','bytes','sha256')}
+    for command in worker_commands.values():
+        assert command['returncode']==0
+        assert command['argv'][0]==invocation
+        assert command['python']==projected
+    return invocation
+
+def execution_python_binding(build_summary,build_execution,native,
+                             actual_make_python,original_workflow_python):
+    """Bind a Make interpreter override to saved build and closure originals."""
+    assert load(bound(build_summary))==build_execution
+    receipt=native['fionbio_usercopy_closure_report']
+    closure=native['fionbio_usercopy_closure']
+    assert load(bound(receipt))==closure
+    assert closure['status']=='BOUND'
+    commands={}
+    for label in ('original105','component'):
+        command=closure['input_verifications'][label]['command']
+        assert load(Path(closure['output'])/('verify-'+label)/'command.json')==command
+        commands[label]=command
+    python=identity(sys.executable,git=True)
+    invocation=check_execution_python_records(build_execution,commands,actual_make_python,
+        sys.executable,python,original_workflow_python)
+    return dict(invocation=invocation,python=python,native_build_summary=build_summary,
+        closure_report=receipt,worker_argv0={label:command['argv'][0] for label,command in commands.items()},
+        original_workflow_python=original_workflow_python,actual_make_python=actual_make_python)
+
 class Context:
     def __init__(self,args):
         self.args=args;self.root=args.runtime_source_root.resolve()
@@ -205,7 +248,10 @@ class Context:
             'HEPTA_USER_VIEWS_COMPILER_DIR','HEPTA_ANONCALL_COMPILER_DIR','HEPTA_BOOTCALL_COMPILER_DIR',
             'HEPTA_TLS_SNAPSHOT_COMPILER','HEPTA_KERNEL_TLS_COMPILER_REPORT','HEPTA_TLSCALL_COMPILER_DIR'}
         assert len(producer_keys)==15 and producer_keys<=set(original)
-        allowed=producer_keys|{'QEMU','QEMU_BINARY','DISK_INIT_RUNTIME_ENSURER'}
+        python_binding=execution_python_binding(report['native_build_summary'],built_execution,built['native'],
+            variables['PYTHON'],original['PYTHON'])
+        assert report['execution_python_binding']==python_binding
+        allowed=producer_keys|{'QEMU','QEMU_BINARY','DISK_INIT_RUNTIME_ENSURER','PYTHON'}
         assert set(variables)==set(original)
         assert all(variables[key]==value for key,value in original.items() if key not in allowed)
         if report.get('execution_environment')=='github-actions':
@@ -313,6 +359,7 @@ class Context:
             cache_expanded_plan=cache_plan_id,matrix_expanded_plan=matrix_plan_id,
             additional_expanded_plan=extra_plan_id,all_original_make_assignments_bound=True,
             original_make_variables=original,actual_make_variables=variables,actual_extra_make_variables=extra_variables,
+            execution_python_binding=python_binding,
             current_runtime=current,cache=cache_readback,source_freeze=sources,
             native_build_execution=report['native_build_summary'],reference_execution=report['reference_summary'],
             reference_source_commit=reference_execution['source_commit'],new_native_executions=0,new_guest_executions=0)
@@ -507,6 +554,8 @@ def verify_history_execution(path,context,identities,reports,built):
     schema=report['schema'];commands=report['commands']
     if schema=='heptakernel.native106-original-nonblock-histories-execution.v1':
         assert report['status']=='ORIGINAL_NONBLOCK_HISTORIES_ON106_PASS'
+        assert report['execution_python_binding']==context.execution['execution_python_binding']
+        assert all(row['argv'][0]==report['execution_python_binding']['invocation'] for row in commands)
         assert report['additional_test_sources_unchanged'] is report['original105_histories_preserved'] is True
         assert report['original_runtime_reports_modified'] is report['full_runtime_qualification_claimed'] is False
         assert report['original_internal_timeouts_unchanged'] is True
