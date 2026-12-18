@@ -1,0 +1,96 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_bitmap_or_inplace_words,native_linux_bitmap_xor_inplace_words)
+fn native_linux_bitmap_or_inplace_words(dst:mutbuf,src:readbuf,bits:u32) -> (u32) effects(read,write,trap) entry(shape)
+block shape(dst:mutbuf,src:readbuf,bits:u32)
+  zero_bits:u32 = const() {"value":0}
+  empty:bool = compare.eq(bits,zero_bits)
+  branch empty done() extent(dst,src,bits)
+block extent(e_dst:mutbuf,e_src:readbuf,e_bits:u32)
+  wide_bits:u64 = int.cast(e_bits) {"mode":"wrap"}
+  sixty_three:u64 = const() {"value":63}
+  six:u64 = const() {"value":6}
+  three:u64 = const() {"value":3}
+  numerator:u64 = int.add.wrap(wide_bits,sixty_three)
+  words:u64 = int.shr.checked(numerator,six)
+  required:u64 = int.shl.checked(words,three)
+  dst_size:usize = buffer.len(e_dst)
+  dst_bytes:u64 = int.cast(dst_size) {"mode":"wrap"}
+  dst_ok:bool = compare.ge(dst_bytes,required)
+  branch dst_ok source_extent(e_dst,e_src,required) short_view()
+block source_extent(s_dst:mutbuf,s_src:readbuf,s_required:u64)
+  src_size:usize = buffer.len(s_src)
+  src_bytes:u64 = int.cast(src_size) {"mode":"wrap"}
+  src_ok:bool = compare.ge(src_bytes,s_required)
+  first:u64 = const() {"value":0}
+  branch src_ok scan(s_dst,s_src,first,s_required) short_view()
+block scan(q_dst:mutbuf,q_src:readbuf,q_at:u64,q_end:u64)
+  more:bool = compare.lt(q_at,q_end)
+  branch more update(q_dst,q_src,q_at,q_end) done()
+block update(w_dst:mutbuf,w_src:readbuf,w_at:u64,w_end:u64)
+  index:usize = int.cast(w_at) {"mode":"wrap"}
+  src_byte:u8 = buffer.load(w_src,index)
+  old_view:readbuf = borrow.read(w_dst)
+  dst_byte:u8 = buffer.load(old_view,index)
+  _ = loan.end(old_view)
+  src_wide:u64 = int.cast(src_byte) {"mode":"wrap"}
+  dst_wide:u64 = int.cast(dst_byte) {"mode":"wrap"}
+  value:u64 = bit.or(dst_wide,src_wide)
+  output:u8 = int.cast(value) {"mode":"wrap"}
+  _ = buffer.store(w_dst,index,output)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(w_at,one)
+  jump scan(w_dst,w_src,next,w_end)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+block short_view()
+  status:u32 = const() {"value":2}
+  ret(status)
+end
+fn native_linux_bitmap_xor_inplace_words(dst:mutbuf,src:readbuf,bits:u32) -> (u32) effects(read,write,trap) entry(shape)
+block shape(dst:mutbuf,src:readbuf,bits:u32)
+  zero_bits:u32 = const() {"value":0}
+  empty:bool = compare.eq(bits,zero_bits)
+  branch empty done() extent(dst,src,bits)
+block extent(e_dst:mutbuf,e_src:readbuf,e_bits:u32)
+  wide_bits:u64 = int.cast(e_bits) {"mode":"wrap"}
+  sixty_three:u64 = const() {"value":63}
+  six:u64 = const() {"value":6}
+  three:u64 = const() {"value":3}
+  numerator:u64 = int.add.wrap(wide_bits,sixty_three)
+  words:u64 = int.shr.checked(numerator,six)
+  required:u64 = int.shl.checked(words,three)
+  dst_size:usize = buffer.len(e_dst)
+  dst_bytes:u64 = int.cast(dst_size) {"mode":"wrap"}
+  dst_ok:bool = compare.ge(dst_bytes,required)
+  branch dst_ok source_extent(e_dst,e_src,required) short_view()
+block source_extent(s_dst:mutbuf,s_src:readbuf,s_required:u64)
+  src_size:usize = buffer.len(s_src)
+  src_bytes:u64 = int.cast(src_size) {"mode":"wrap"}
+  src_ok:bool = compare.ge(src_bytes,s_required)
+  first:u64 = const() {"value":0}
+  branch src_ok scan(s_dst,s_src,first,s_required) short_view()
+block scan(q_dst:mutbuf,q_src:readbuf,q_at:u64,q_end:u64)
+  more:bool = compare.lt(q_at,q_end)
+  branch more update(q_dst,q_src,q_at,q_end) done()
+block update(w_dst:mutbuf,w_src:readbuf,w_at:u64,w_end:u64)
+  index:usize = int.cast(w_at) {"mode":"wrap"}
+  src_byte:u8 = buffer.load(w_src,index)
+  old_view:readbuf = borrow.read(w_dst)
+  dst_byte:u8 = buffer.load(old_view,index)
+  _ = loan.end(old_view)
+  src_wide:u64 = int.cast(src_byte) {"mode":"wrap"}
+  dst_wide:u64 = int.cast(dst_byte) {"mode":"wrap"}
+  value:u64 = bit.xor(dst_wide,src_wide)
+  output:u8 = int.cast(value) {"mode":"wrap"}
+  _ = buffer.store(w_dst,index,output)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(w_at,one)
+  jump scan(w_dst,w_src,next,w_end)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+block short_view()
+  status:u32 = const() {"value":2}
+  ret(status)
+end

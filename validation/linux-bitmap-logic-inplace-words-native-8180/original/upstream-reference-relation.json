@@ -1,0 +1,26 @@
+{
+  "schema": "heptakernel.bitmap-logic-words-reference-source.v1",
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "bitmap_c_blob": "ed685127a1073b175f8a15352b59749b790dd8d4",
+  "function_relations": [
+    {
+      "original_name": "__bitmap_or",
+      "original": "void __bitmap_or(unsigned long *dst, const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\tunsigned int k;\n\tunsigned int nr = BITS_TO_LONGS(bits);\n\n\tfor (k = 0; k < nr; k++)\n\t\tdst[k] = bitmap1[k] | bitmap2[k];\n}",
+      "replacement": "static void reference_bitmap_or(unsigned long *dst, const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\tunsigned int k;\n\tunsigned int nr = BITS_TO_LONGS(bits);\n\n\tfor (k = 0; k < nr; k++)\n\t\tdst[k] = bitmap1[k] | bitmap2[k];\n}",
+      "only_storage_and_name_changed": true
+    },
+    {
+      "original_name": "__bitmap_xor",
+      "original": "void __bitmap_xor(unsigned long *dst, const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\tunsigned int k;\n\tunsigned int nr = BITS_TO_LONGS(bits);\n\n\tfor (k = 0; k < nr; k++)\n\t\tdst[k] = bitmap1[k] ^ bitmap2[k];\n}",
+      "replacement": "static void reference_bitmap_xor(unsigned long *dst, const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\tunsigned int k;\n\tunsigned int nr = BITS_TO_LONGS(bits);\n\n\tfor (k = 0; k < nr; k++)\n\t\tdst[k] = bitmap1[k] ^ bitmap2[k];\n}",
+      "only_storage_and_name_changed": true
+    }
+  ],
+  "exact_macros": [
+    "#define BITS_PER_BYTE\t\t8",
+    "#define BITS_PER_TYPE(type)\t(sizeof(type) * BITS_PER_BYTE)",
+    "#define __KERNEL_DIV_ROUND_UP(n, d) (((n) + (d) - 1) / (d))",
+    "#define BITS_TO_LONGS(nr)\t__KERNEL_DIV_ROUND_UP(nr, BITS_PER_TYPE(long))"
+  ],
+  "host_scope": "LP64; every u32 nbits is widened by sizeof(long) in the original BITS_TO_LONGS expression."
+}
