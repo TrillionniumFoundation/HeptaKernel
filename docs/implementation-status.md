@@ -2,7 +2,7 @@
 
 ## Current HIA component checkpoint
 
-The twenty currently qualified component scopes are listed below. Each result is tied to its
+This checkpoint indexes twenty qualified component scopes. Each result is tied to its
 original source, compiled object and retained native evidence. The project still
 has **17 whole-system gates** (12 in progress, five not implemented), **422 x86
 syscall-table rows** (39 in progress, 383 not implemented) and **347 source-family
@@ -69,11 +69,18 @@ retained.
 
 [Complete ten-component actual build](../validation/hia-library-all-ten-8180/actual/README.md).
 
-The separate scalar inventory is selected through `HIA_LIBRARY_MANIFEST`.
-Its `generic-qualified` entry passed **20 fixture cases** (11 acceptances,
-nine rejections) and **two actual compiler calls**, reproducing the original
-4,264-byte object. The default primary inventory and per-invocation bounds
-remain unchanged. [Selected scalar build](../validation/hia-scalar-library-build-8180/actual/READY.json).
+The separate scalar inventory selected through `HIA_LIBRARY_MANIFEST` now
+contains **generic-qualified, bit-scan and reciprocal**. The original generic
+entry passed **20 fixture cases** (11 acceptances, nine rejections) and two
+compiler calls, reproducing its 4,264-byte object. The later selected bit-scan
+and reciprocal build passed **12 new fixture cases** (eight acceptances, four
+rejections) and **four compiler calls**. Both complete objects match the
+qualified originals: **6,744 object bytes, 3,429 text bytes and 1,664 metadata
+bytes**, five exports and no imports or relocations. These are separate
+selected invocations; a combined three-entry invocation has not been run.
+The default primary inventory and per-invocation bounds remain unchanged.
+[Generic build](../validation/hia-scalar-library-build-8180/actual/READY.json),
+[bit-scan and reciprocal build](../validation/hia-scalar-library-three-8180/actual/README.md).
 
 The three additional scalar components have passing native results:
 **47,950 generic multiply-add-divide returns**, **699,840 bit-scan returns**,
@@ -85,6 +92,14 @@ and passed another **543,188 quotient-interval checks**.
 [Generic native evidence](../validation/linux-generic-mul-add-div-source-8180/actual-native/READY.json),
 [bit-scan native evidence](../validation/linux-bit-scan-source-8180/actual-native/READY.json),
 [reciprocal native evidence](../validation/linux-reciprocal-native-8180/actual/READY.json).
+
+The checked **jhash2** HIA source has produced identical **8,184-byte objects**
+in its two original compiler calls. Its frozen native fixture compares the
+fixed Linux reference and independent bit arithmetic across 2,520 vectors;
+actual native validation is pending. This component is not yet included in
+the qualified table above.
+[jhash2 compilation](../validation/linux-jhash2-checked-source-8180/actual-compile/original-execution.json),
+[finite fixture](../docs/linux-jhash2-checked-fixture.md).
 
 The separate sw-hweight selected build remains preserved with two compiler
 calls and its 4,720-byte object. The old nine-revision fourteen-case fixture
