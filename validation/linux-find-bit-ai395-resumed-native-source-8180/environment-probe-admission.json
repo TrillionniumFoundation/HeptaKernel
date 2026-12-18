@@ -1,0 +1,39 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,pathlib,platform,subprocess,sys\ndef identity(path):\n p=pathlib.Path(path).resolve(strict=True)\n b=p.read_bytes()\n return {\"path\":str(p),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\nresult={\"schema\":\"heptakernel.readonly-host-tool-discovery.v1\",\"uid\":os.geteuid(),\"python\":sys.version,\"machine\":platform.machine(),\"tools\":{},\"gcc_queries\":[],\"subject_compiler_calls\":0,\"native_subject_entries\":0}\nfor p in [\"/usr/bin/python3.14\",\"/usr/bin/gcc\",\"/usr/bin/as\",\"/usr/bin/ld\",\"/usr/bin/objdump\"]:\n try: result[\"tools\"][p]=identity(p)\n except Exception as e: result[\"tools\"][p]={\"error\":type(e).__name__,\"message\":str(e)}\nfor arg in [\"-print-prog-name=cc1\",\"-print-prog-name=collect2\",\"-dumpfullversion\"]:\n r=subprocess.run([\"/usr/bin/gcc\",arg],capture_output=True,timeout=5,env={\"PATH\":\"/usr/bin:/bin\",\"LC_ALL\":\"C\"})\n result[\"gcc_queries\"].append({\"argument\":arg,\"returncode\":r.returncode,\"stdout\":r.stdout.decode(),\"stderr\":r.stderr.decode()})\n if arg.startswith(\"-print-prog-name\") and r.returncode==0:\n  result[\"tools\"][r.stdout.decode().strip()]=identity(r.stdout.decode().strip())\nprint(json.dumps(result,sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797569765589,
+    "cwd": "/var/tmp",
+    "env_keys": [
+      "LC_ALL",
+      "PATH"
+    ],
+    "executable": "/usr/bin/python3.14",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a28781e0d5-774e-4435",
+    "idempotency_key": "heptakernel-8180-ai395-findbit-environment-01",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a28781e0d5-774e-4435",
+    "request_digest": "22d24c869823ad4d0e088524a4205a357a23ed35cefa5be7d1fde76ae7be4db5",
+    "request_fingerprint": 2509152083360591181,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a28781e0d5-774e-4435"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a28781e0d5-774e-4435"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
