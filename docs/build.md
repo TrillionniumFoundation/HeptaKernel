@@ -85,6 +85,17 @@ manifest. The separate component native receipts retain their own scopes.
 The build report always records zero native and guest entries, and full Linux
 acceptance remains HOLD.
 
+The first complete ordinary entry run is retained in
+[the actual build record](../validation/hia-library-build-8180/actual/README.md).
+The exact Make module invocation compiled all five sources twice: ten compiler
+exits were 0 with empty stderr, and the five complete outputs equal the previous
+qualified component objects byte for byte. The saved objects total 34,440 bytes,
+including 27,463 bytes of HIA text and 3,040 bytes of ABI metadata. Seven input
+rejection cases and four simulated process-failure cases also passed; the latter
+use in-process test doubles and contribute zero actual compiler calls.
+The top-level Makefile include is separately checked by the complete source
+relation; the executed build command used `-f tools/hia_libraries.mk`.
+
 ## Pinned inputs
 
 The machine-readable lock is `compatibility/hia-toolchain-lock.json`.
