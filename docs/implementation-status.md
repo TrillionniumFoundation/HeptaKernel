@@ -2,7 +2,7 @@
 
 ## Current HIA component checkpoint
 
-This checkpoint indexes twenty qualified component scopes. Each result is tied to its
+This checkpoint indexes twenty-three qualified component scopes. Each result is tied to its
 original source, compiled object and retained native evidence. The project still
 has **17 whole-system gates** (12 in progress, five not implemented), **422 x86
 syscall-table rows** (39 in progress, 383 not implemented) and **347 source-family
@@ -31,6 +31,9 @@ obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 | Linux generic multiply-add-divide | 47,950 returns | [Wide intermediate and saturation](../docs/linux-generic-mul-add-div.md) |
 | Linux ffs / fls / fls64 | 699,840 returns | [Zero behavior and exact bit positions](../docs/linux-bit-scan.md) |
 | Linux reciprocal descriptor / divide | 284,263 returns | [Packed descriptor and unsigned quotient](../docs/linux-reciprocal.md) |
+| Linux swab32 / swab64 | 3,556 returns in the retained original run | [Unsigned byte reversal](../docs/linux-swab.md) |
+| Linux unsigned integer power | 2,531 returns in the retained original run | [Wrapping u64 power](../docs/linux-int-pow.md) |
+| Checked Linux word-array jhash2 | 37,632 backed returns + 48 separate raw FFI probes | [Checked extent and full u64 return](../docs/linux-jhash2-checked.md) |
 
 Bit reversal passed three scalar exports with all **2,625 text bytes and 992
 metadata bytes** checked against the original object. Ethernet CRC reused the
@@ -70,17 +73,35 @@ retained.
 [Complete ten-component actual build](../validation/hia-library-all-ten-8180/actual/README.md).
 
 The separate scalar inventory selected through `HIA_LIBRARY_MANIFEST` now
-contains **generic-qualified, bit-scan and reciprocal**. The original generic
-entry passed **20 fixture cases** (11 acceptances, nine rejections) and two
-compiler calls, reproducing its 4,264-byte object. The later selected bit-scan
-and reciprocal build passed **12 new fixture cases** (eight acceptances, four
-rejections) and **four compiler calls**. Both complete objects match the
-qualified originals: **6,744 object bytes, 3,429 text bytes and 1,664 metadata
-bytes**, five exports and no imports or relocations. These are separate
-selected invocations; a combined three-entry invocation has not been run.
-The default primary inventory and per-invocation bounds remain unchanged.
+contains **generic-qualified, bit-scan, reciprocal, swab and int-pow**. The
+generic entry passed 20 fixture cases (11 acceptances, nine rejections) and two
+compiler calls. The selected bit-scan/reciprocal invocation passed 12 cases
+(eight acceptances, four rejections) and four compiler calls, reproducing
+6,744 object bytes, 3,429 text bytes and 1,664 metadata bytes.
+
+The later selected **swab/int-pow** invocation passed another **12 cases**
+(eight acceptances, four rejections) and **four compiler calls**. Its two
+objects reproduce **4,968 object bytes, 2,448 text bytes and 1,024 metadata
+bytes**, with three exports and no imports or relocations. The complete
+63-member archive contains 42 original task files, seven audit files and
+fourteen directories. These selected invocations add no native or guest runs;
+the current five-entry `all` invocation remains unexecuted.
 [Generic build](../validation/hia-scalar-library-build-8180/actual/READY.json),
-[bit-scan and reciprocal build](../validation/hia-scalar-library-three-8180/actual/README.md).
+[bit-scan/reciprocal build](../validation/hia-scalar-library-three-8180/actual/README.md),
+[SWAB/integer-power build](../validation/hia-scalar-library-five-8180/README.md).
+
+A third ordinary-library inventory now covers **eight bitmap/time components**.
+Its 51-case fixture passed **17 acceptances and 34 rejections** with zero
+subprocesses. Selecting seven targets introduced the `find-bit` provider
+exactly once; **16 HIA compiler calls** produced all eight expected objects.
+The totals are **50,016 object bytes, 32,945 text bytes, 9,856 metadata bytes,
+28 exports, two imports and two external CALL relocations**. This build
+exercises the new Boolean result and pure-effect admission while preserving
+strict integer type checks and the ten-component/twenty-call limit.
+The three inventories remain separate selections. Their union and the
+qualified-component table count different scopes.
+[Bitmap/time actual build](../validation/hia-bitmap-time-library-build-8180/actual/original-execution.json),
+[build selection and contracts](../docs/build.md).
 
 The three additional scalar components have passing native results:
 **47,950 generic multiply-add-divide returns**, **699,840 bit-scan returns**,
@@ -93,13 +114,28 @@ and passed another **543,188 quotient-interval checks**.
 [bit-scan native evidence](../validation/linux-bit-scan-source-8180/actual-native/READY.json),
 [reciprocal native evidence](../validation/linux-reciprocal-native-8180/actual/READY.json).
 
-The checked **jhash2** HIA source has produced identical **8,184-byte objects**
-in its two original compiler calls. Its frozen native fixture compares the
-fixed Linux reference and independent bit arithmetic across 2,520 vectors;
-actual native validation is pending. This component is not yet included in
-the qualified table above.
-[jhash2 compilation](../validation/linux-jhash2-checked-source-8180/actual-compile/original-execution.json),
-[finite fixture](../docs/linux-jhash2-checked-fixture.md).
+The checked **jhash2** adapter completed its original two HIA compilations
+and one GCC/native pair. Across **2,520 vectors**, all **37,680 complete u64
+returns** matched the frozen expectations. The 37,632 legally backed calls
+and 48 no-backing FFI probes retain separate scopes. All **7,073 linked text
+bytes and 352 metadata bytes** match the original object, and the complete
+23-member native delta is retained.
+[jhash2 native and linked-byte evidence](../validation/linux-jhash2-checked-source-8180/actual-native/complete-scene-README.md).
+
+The three **fixed-word jhash** exports have now produced identical
+**4,400-byte objects** in two original HIA compilations. Their frozen
+native fixture checks 18,944 vectors and 56,832 returns against the original
+Linux fixed-word functions, Linux `jhash2`, and an independent bit-level
+oracle. Two independent arithmetic calculations agree on the expected
+fingerprint `de309fa4c364322c`. Actual fixed-word native validation remains
+pending; these new exports are not included in the qualified table.
+[Fixed-word compilation](../validation/linux-jhash-words-source-8180/actual-compile/original-execution.json),
+[fixed-word fixture](../validation/linux-jhash-words-source-8180/fixture/READY.json).
+
+The **SWAB** and **integer-power** entries reuse their retained original
+native and fixed-bit-vector results. Current source and complete saved bytes
+were independently rebound without rerunning the old campaigns.
+[Retained qualifications](../validation/linux-swab-pow-qualification-supplement-8180/qualification-index.json).
 
 The separate sw-hweight selected build remains preserved with two compiler
 calls and its 4,720-byte object. The old nine-revision fourteen-case fixture
