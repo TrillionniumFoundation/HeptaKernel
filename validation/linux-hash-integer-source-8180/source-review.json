@@ -1,0 +1,85 @@
+{
+  "schema": "heptakernel.linux-hash-integer-source-review.v1",
+  "status": "SOURCE_ARGUMENT_ONLY_NO_COMPILER_OR_NATIVE",
+  "source": {
+    "bytes": 2127,
+    "sha256": "6c5e56918e28f7c6ab54a082f1a02f7a11e7cea9373e56ea01613f163e8c9b42",
+    "git_blob": "2de1565b62f4a73fddb6198f6d80e77289871ace"
+  },
+  "reference": {
+    "bytes": 2562,
+    "sha256": "fe3f9997a73c0352441e498cb06831b8e11dcb07cb6e2d87523e1235550adf43",
+    "git_blob": "1d15f2a417688076c7eb57236615ce861c73f7d9"
+  },
+  "upstream": {
+    "bytes": 2998,
+    "sha256": "3619d01cd90fdaa882cccd85e1dfefe200de0578f7e2f5ccccb8cda9add4629c",
+    "git_blob": "38edaa08f862938ec8418d7930457fc2e10ebba2"
+  },
+  "reference_relation": {
+    "bytes": 5811,
+    "sha256": "4904f4e16fcc18c0e27486440f2e19d48175524d8706e90b04f5e76747a06fb7",
+    "git_blob": "157aa426a1290b1025c479155bc26cdad04af90a"
+  },
+  "scope": "Pinned generic hash32 and generic LP64 hash64; no architecture override, ILP32, pointer or kernel integration credit.",
+  "proof_obligations": [
+    {
+      "id": 1,
+      "claim": "Raw32 multiplication is modulo 2^32.",
+      "argument": "u32 operands and result use int.mul.wrap; multiplier 1640531527 is exactly 0x61c88647, the retained Linux unsigned u32 multiplier."
+    },
+    {
+      "id": 2,
+      "claim": "Checked exports classify the whole u32 bits input.",
+      "argument": "compare.eq(bits,0) branches to status; remaining unsigned compare.le(bits,width) admits exactly 1..width and rejects all other u32 values."
+    },
+    {
+      "id": 3,
+      "claim": "No invalid shift is reached.",
+      "argument": "Only calculate has int.shr.checked. After admission width-bits is 0..31 or 0..63, so subtraction does not wrap and the shift is defined."
+    },
+    {
+      "id": 4,
+      "claim": "Checked32 equals the pinned generic C body on bits 1..32.",
+      "argument": "Wrapped u32 multiplication followed by unsigned right shift and u64 zero-extension preserves all u32 output bits."
+    },
+    {
+      "id": 5,
+      "claim": "Checked64 includes every defined bit width 1..64.",
+      "argument": "u64 multiplication wraps modulo 2^64, then shifts by 64-bits, then narrows to u32 to match the pinned u32 return type. Widths 33..64 are retained; no pre-shift narrowing occurs."
+    },
+    {
+      "id": 6,
+      "claim": "The status is disjoint from every successful return.",
+      "argument": "Every success is a u32 or a zero-extended u32, hence at most 4294967295; invalid status is exactly 4294967296."
+    },
+    {
+      "id": 7,
+      "claim": "There are no hidden memory or provider obligations.",
+      "argument": "Three functions, nine acyclic blocks and 26 typed operations use scalars only; no imports, external calls, memory operations, loops or mutable globals."
+    },
+    {
+      "id": 8,
+      "claim": "Expected metadata matches the canonical source contract.",
+      "argument": "Three 320-byte records and 32-byte header; name starts at record+168; independent sequential canonical reconstruction equals all 992 expected bytes.",
+      "expected_raw": {
+        "bytes": 992,
+        "sha256": "a44535e2d03ee7378e0d29f2f900d9e122ceea31fc060759582e849e3bcbad38",
+        "git_blob": "3697a870e2979c5131b7364c0d9777a4b6e6c8b4"
+      },
+      "independent_review": "d3efcb41a94f2b3a243e4151c9c20da30b62e13b"
+    }
+  ],
+  "actual": {
+    "HIA_compiler_calls": 0,
+    "GCC_calls": 0,
+    "native_calls": 0,
+    "guest_calls": 0
+  },
+  "unclosed": [
+    "Compiler-emitted object and text are not observed.",
+    "Finite fixture and corpus are being prepared.",
+    "No native ABI or runtime result is claimed.",
+    "Full Linux acceptance remains HOLD."
+  ]
+}

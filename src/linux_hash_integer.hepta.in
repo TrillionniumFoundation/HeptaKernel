@@ -1,0 +1,52 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_hash_32_mix,native_linux_hash_32_checked,native_linux_hash_64_generic_checked)
+fn native_linux_hash_32_mix(value:u32) -> (u32) effects() entry(start)
+block start(value:u32)
+  factor:u32 = const() {"value":1640531527}
+  product:u32 = int.mul.wrap(value,factor)
+  ret(product)
+end
+fn native_linux_hash_32_checked(value:u32,bits:u32) -> (u64) effects(trap) entry(start)
+block start(value:u32,bits:u32)
+  zero:u32 = const() {"value":0}
+  invalid_zero:bool = compare.eq(bits,zero)
+  branch invalid_zero invalid() limit(value,bits)
+block limit(l_value:u32,l_bits:u32)
+  maximum:u32 = const() {"value":32}
+  valid_width:bool = compare.le(l_bits,maximum)
+  branch valid_width calculate(l_value,l_bits) invalid()
+block calculate(c_value:u32,c_bits:u32)
+  factor:u32 = const() {"value":1640531527}
+  product:u32 = int.mul.wrap(c_value,factor)
+  width:u32 = const() {"value":32}
+  shift:u32 = int.sub.wrap(width,c_bits)
+  narrowed:u32 = int.shr.checked(product,shift)
+  result:u64 = int.cast(narrowed) {"mode":"wrap"}
+  ret(result)
+block invalid()
+  status:u64 = const() {"value":4294967296}
+  ret(status)
+end
+fn native_linux_hash_64_generic_checked(value:u64,bits:u32) -> (u64) effects(trap) entry(start)
+block start(value:u64,bits:u32)
+  zero:u32 = const() {"value":0}
+  invalid_zero:bool = compare.eq(bits,zero)
+  branch invalid_zero invalid() limit(value,bits)
+block limit(l_value:u64,l_bits:u32)
+  maximum:u32 = const() {"value":64}
+  valid_width:bool = compare.le(l_bits,maximum)
+  branch valid_width calculate(l_value,l_bits) invalid()
+block calculate(c_value:u64,c_bits:u32)
+  factor:u64 = const() {"value":7046029254386353131}
+  product:u64 = int.mul.wrap(c_value,factor)
+  wide_bits:u64 = int.cast(c_bits) {"mode":"wrap"}
+  width:u64 = const() {"value":64}
+  shift:u64 = int.sub.wrap(width,wide_bits)
+  high_product:u64 = int.shr.checked(product,shift)
+  narrowed:u32 = int.cast(high_product) {"mode":"wrap"}
+  result:u64 = int.cast(narrowed) {"mode":"wrap"}
+  ret(result)
+block invalid()
+  status:u64 = const() {"value":4294967296}
+  ret(status)
+end

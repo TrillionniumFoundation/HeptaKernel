@@ -1,0 +1,69 @@
+{
+  "schema": "hia-linux-hash-integer-reference-source-relation-v1",
+  "upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "include/linux/hash.h",
+    "bytes": 2998,
+    "sha256": "3619d01cd90fdaa882cccd85e1dfefe200de0578f7e2f5ccccb8cda9add4629c",
+    "git_blob": "38edaa08f862938ec8418d7930457fc2e10ebba2"
+  },
+  "reference": {
+    "path": "tests/linux_hash_integer_reference.h",
+    "bytes": 2562,
+    "sha256": "fe3f9997a73c0352441e498cb06831b8e11dcb07cb6e2d87523e1235550adf43",
+    "git_blob": "1d15f2a417688076c7eb57236615ce861c73f7d9"
+  },
+  "preserved_complete_bodies": [
+    {
+      "function": "__hash_32_generic",
+      "raw_body": "static inline u32 __hash_32_generic(u32 val)\n{\n\treturn val * GOLDEN_RATIO_32;\n}\n",
+      "bytes": 80,
+      "sha256": "de8130584d40c47df95bf2b1cc55c3ba38fe0258d79e932d78c530a623c30cc4",
+      "git_blob": "2fdff473e54b8a548dd3588ffa521b6a20b15b81",
+      "reference_occurrences": 1,
+      "upstream_occurrences": 1
+    },
+    {
+      "function": "hash_32",
+      "raw_body": "static inline u32 hash_32(u32 val, unsigned int bits)\n{\n\t/* High bits are more random, so use them. */\n\treturn __hash_32(val) >> (32 - bits);\n}\n",
+      "bytes": 144,
+      "sha256": "136db893b5cb3a1ee21a4d54ed833dc9b80445befbd3c8352938483590f1c896",
+      "git_blob": "a04798cdd77ee1d3d00fc6f8a56ba590b4165e95",
+      "reference_occurrences": 1,
+      "upstream_occurrences": 1
+    },
+    {
+      "function": "hash_64_generic",
+      "raw_body": "static __always_inline u32 hash_64_generic(u64 val, unsigned int bits)\n{\n#if BITS_PER_LONG == 64\n\t/* 64x64-bit multiply is efficient on all 64-bit processors */\n\treturn val * GOLDEN_RATIO_64 >> (64 - bits);\n#else\n\t/* Hash 64 bits using only 32x32-bit multiply. */\n\treturn hash_32((u32)val ^ __hash_32(val >> 32), bits);\n#endif\n}\n",
+      "bytes": 329,
+      "sha256": "48a0c4497a7ad37d64c34e65e878842beb78ac8e7e5819a252cb1245cd37ecb6",
+      "git_blob": "52b350454e5cf2330a32de3a92534e70eb30c9ec",
+      "reference_occurrences": 1,
+      "upstream_occurrences": 1
+    }
+  ],
+  "exact_body_join": "static inline u32 __hash_32_generic(u32 val)\n{\n\treturn val * GOLDEN_RATIO_32;\n}\n\nstatic inline u32 hash_32(u32 val, unsigned int bits)\n{\n\t/* High bits are more random, so use them. */\n\treturn __hash_32(val) >> (32 - bits);\n}\n\nstatic __always_inline u32 hash_64_generic(u64 val, unsigned int bits)\n{\n#if BITS_PER_LONG == 64\n\t/* 64x64-bit multiply is efficient on all 64-bit processors */\n\treturn val * GOLDEN_RATIO_64 >> (64 - bits);\n#else\n\t/* Hash 64 bits using only 32x32-bit multiply. */\n\treturn hash_32((u32)val ^ __hash_32(val >> 32), bits);\n#endif\n}\n",
+  "prefix": "/* SPDX-License-Identifier: GPL-2.0 */\n/* Complete selected Linux 7595a62d hash.h bodies; generic LP64 reference only. */\n#ifndef HEPTAKERNEL_LINUX_HASH_INTEGER_REFERENCE_H\n#define HEPTAKERNEL_LINUX_HASH_INTEGER_REFERENCE_H\n#include <limits.h>\n#include <stdint.h>\ntypedef uint32_t u32;\ntypedef uint64_t u64;\n_Static_assert(CHAR_BIT == 8, \"eight-bit bytes\");\n_Static_assert(sizeof(unsigned int) * CHAR_BIT == 32, \"unsigned int bits domain\");\n_Static_assert(sizeof(unsigned long) * CHAR_BIT == 64, \"LP64 generic branch\");\n_Static_assert(sizeof(unsigned long long) * CHAR_BIT == 64, \"GOLDEN_RATIO_64 type\");\n_Static_assert(sizeof(u32) * CHAR_BIT == 32 && sizeof(u64) * CHAR_BIT == 64, \"Linux fixed widths\");\n#define BITS_PER_LONG 64\n#define GOLDEN_RATIO_32 0x61C88647\n#define GOLDEN_RATIO_64 0x61C8864680B583EBull\n#ifndef __always_inline\n#define __always_inline inline __attribute__((always_inline))\n#define HEPTAKERNEL_HASH_DEFINED_ALWAYS_INLINE 1\n#endif\n#define __hash_32_generic linux_reference_hash_32_mix\n#define __hash_32 linux_reference_hash_32_mix\n#define hash_32 linux_reference_hash_32_generic\n#define hash_64_generic linux_reference_hash_64_generic\n\n",
+  "suffix": "\n#undef hash_64_generic\n#undef hash_32\n#undef __hash_32\n#undef __hash_32_generic\n#ifdef HEPTAKERNEL_HASH_DEFINED_ALWAYS_INLINE\n#undef __always_inline\n#undef HEPTAKERNEL_HASH_DEFINED_ALWAYS_INLINE\n#endif\n#undef GOLDEN_RATIO_64\n#undef GOLDEN_RATIO_32\n#undef BITS_PER_LONG\n\n/* Adapters define a status outside every successful u32 result.\n * No selected Linux body is called for an undefined shift count. */\nstatic inline uint64_t linux_reference_hash_32_checked(uint32_t value, uint32_t bits)\n{\n\tif (bits == 0 || bits > 32)\n\t\treturn UINT64_C(4294967296);\n\treturn (uint64_t)linux_reference_hash_32_generic(value, bits);\n}\n\nstatic inline uint64_t linux_reference_hash_64_generic_checked(uint64_t value, uint32_t bits)\n{\n\tif (bits == 0 || bits > 64)\n\t\treturn UINT64_C(4294967296);\n\treturn (uint64_t)linux_reference_hash_64_generic(value, bits);\n}\n#endif\n",
+  "identifier_macros": {
+    "__hash_32_generic": "linux_reference_hash_32_mix",
+    "__hash_32": "linux_reference_hash_32_mix",
+    "hash_32": "linux_reference_hash_32_generic",
+    "hash_64_generic": "linux_reference_hash_64_generic"
+  },
+  "constants_exact_upstream": [
+    "#define GOLDEN_RATIO_32 0x61C88647",
+    "#define GOLDEN_RATIO_64 0x61C8864680B583EBull"
+  ],
+  "configuration": "BITS_PER_LONG=64 and full LP64/fixed-width static assertions; no arch/hash.h included or arch override claimed.",
+  "added_checked_adapters": "Reject bits==0 or bits>width before invoking an original C body; invalid returns4294967296, valid u32 return widens to u64.",
+  "linux_hash64_return_type": "u32, including all defined shifts at bits33..64; narrowing occurs after the wrapped64 product and shift.",
+  "unimplemented": [
+    "architecture overrides",
+    "hash_ptr",
+    "hash32_ptr",
+    "ILP32 hash64 branch qualification"
+  ],
+  "candidate_executions": 0
+}
