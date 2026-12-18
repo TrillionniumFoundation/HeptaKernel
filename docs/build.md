@@ -9,10 +9,10 @@ and test fixtures. Full Linux acceptance remains a separate HOLD gate.
 
 ## Offline Linux library objects
 
-The ordinary library target builds eight source-pinned components with an
+The ordinary library target now lists nine source-pinned components with an
 already available standalone link-views compiler: CRC16, CRC32/CRC32C, LCM,
 rational approximation, word-rounded bitmap AND/ANDNOT, bit reversal, GCD,
-and integer square root. It produces separate ELF64 objects and a build report. It does not link those objects into
+integer square root and software population count. It produces separate ELF64 objects and a build report. It does not link those objects into
 the default kernel image or invoke their exported functions.
 
 List the fixed inventory:
@@ -33,8 +33,8 @@ make hia-libraries \
 ```
 
 Use `HIA_LIBRARY_COMPONENTS=crc16,lcm` for a subset. The default is `all`.
-Each invocation selects at most eight distinct components and compiles each
-selected source twice, for at most sixteen compiler calls. It stops at the first
+Each invocation selects at most nine distinct components and compiles each
+selected source twice, for at most eighteen compiler calls. It stops at the first
 failure, without retrying that compiler call or starting the remaining components. The output directory must
 be fresh; an existing run is never replaced. Reusing its name fails before a
 compiler launch. Choose a new output name for a separately authorized build.
@@ -49,6 +49,7 @@ compiler launch. Choose a new output name for a separately authorized build.
 | `bitrev` | `objects/bitrev.o` |
 | `gcd` | `objects/gcd.o` |
 | `int-sqrt` | `objects/int-sqrt.o` |
+| `sw-hweight` | `objects/sw-hweight.o` |
 
 `compatibility/hia-library-components.json` locks the complete source and
 compiler bytes, each expected complete object, and the typed export order,
@@ -88,16 +89,39 @@ manifest. The separate component native receipts retain their own scopes.
 The build report always records zero native and guest entries, and full Linux
 acceptance remains HOLD.
 
-The eight-component extension pins existing actual objects for bit reversal,
-GCD and integer square root. Bit reversal has a separate 790,752-entry native
-receipt. GCD and integer square root each have two successful original compiler
-outputs and complete canonical object checks; their expanded native fixtures
-remain pending at this source checkpoint. The new eight-component build has not
-yet been executed. Its fixed inventory predicts 14 exports and 45,632 object
-bytes, including 34,657 text bytes and 4,736 metadata bytes. The seven prelaunch
-and four simulated-failure fixtures are retained, with three selector-only
-boundary cases added for acceptance of eight and rejection of nine components.
-These new fixture cases are prepared source, not new execution evidence.
+The eight-component extension now has one complete ordinary-entry run,
+retained in [the eight-component actual record](../validation/hia-library-build-eight-8180/actual/README.md).
+The exact Make module invocation compiled all eight sources twice: all sixteen
+compiler calls exited 0 with empty stderr. Every complete object matches its
+previously qualified component object. The eight objects total 45,632 bytes,
+including 34,657 text bytes and 4,736 independently checked metadata bytes, with
+14 exports and zero external relocations. All 32 stdout/stderr files and all
+eight exact source-input copies are retained.
+
+The fourteen in-process fixture cases also passed: seven prelaunch rejections,
+four simulated-failure cases and three selector-only boundaries. Those
+boundaries accepted eight components and rejected nine via both selection
+forms. The four simulated failures retain their first-error reports and ten
+streams, including the timeout's partial output; their five test-double Popen
+objects are separate from the sixteen actual compiler processes. The fixture
+started zero real subprocesses.
+
+The separately completed component native campaigns remain distinct from this
+build: bit reversal retains 790,752 entries, [GCD](linux-gcd-native.md) has
+244,588 returned checks, and [integer square root](linux-int-sqrt-native.md)
+has 524,477 returned checks. GCD and integer square root each passed one GCC
+build and one native invocation using their existing objects. This ordinary
+build added no GCC, native or guest entries and grants no additional native
+qualification. The original source checkpoint's pending fields remain
+historical in its frozen evidence; the component documents carry the actual
+native results.
+
+The current nine-component inventory also includes
+[software population count](hia-library-hweight.md). Its later ordinary build
+selected only `sw-hweight` and completed two compiler calls for one fixed
+4,720-byte object. That selected run and the earlier eight-component all-build
+are separate observations. No nine-component all-build or new hweight native
+campaign was run.
 
 The first complete ordinary entry run is retained in
 [the actual build record](../validation/hia-library-build-8180/actual/README.md).
