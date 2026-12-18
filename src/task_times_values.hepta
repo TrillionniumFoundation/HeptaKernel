@@ -1,0 +1,101 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_times_snapshot_values)
+fn native_task_times_snapshot_values(start_record:readbuf,start_output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_record:readbuf,start_output:mutbuf)
+  v1:usize = buffer.len(start_record)
+  v2:usize = const() {"value":48}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(start_output)
+  v5:usize = const() {"value":32}
+  v6:bool = compare.eq(v4,v5)
+  v7:bool = const() {"value":true}
+  v8:bool = bool.and(v7,v3)
+  v9:bool = bool.and(v8,v6)
+  branch v9 valid(start_record,start_output) invalid()
+block valid(valid_record:readbuf,valid_output:mutbuf)
+  v10:u64 = const() {"value":0}
+  v11:u64 = call(valid_record,v10) {"function":"tt_read64"}
+  v12:u64 = const() {"value":8}
+  v13:u64 = call(valid_record,v12) {"function":"tt_read64"}
+  v14:u64 = const() {"value":1}
+  v15:bool = compare.eq(v11,v14)
+  v16:u64 = const() {"value":100}
+  v17:bool = compare.eq(v13,v16)
+  v18:bool = const() {"value":true}
+  v19:bool = bool.and(v18,v15)
+  v20:bool = bool.and(v19,v17)
+  branch v20 write(valid_record,valid_output) invalid()
+block write(write_record:readbuf,write_output:mutbuf)
+  v21:u64 = const() {"value":10000000}
+  v22:u64 = const() {"value":16}
+  v23:u64 = call(write_record,v22) {"function":"tt_read64"}
+  v24:u64 = int.div.checked(v23,v21)
+  v25:u64 = const() {"value":24}
+  v26:u64 = call(write_record,v25) {"function":"tt_read64"}
+  v27:u64 = int.div.checked(v26,v21)
+  v28:u64 = const() {"value":32}
+  v29:u64 = call(write_record,v28) {"function":"tt_read64"}
+  v30:u64 = int.div.checked(v29,v21)
+  v31:u64 = const() {"value":40}
+  v32:u64 = call(write_record,v31) {"function":"tt_read64"}
+  v33:u64 = int.div.checked(v32,v21)
+  v34:u64 = const() {"value":0}
+  v35:u32 = call(write_output,v34,v24) {"function":"tt_write64"}
+  v36:u64 = const() {"value":8}
+  v37:u32 = call(write_output,v36,v27) {"function":"tt_write64"}
+  v38:u64 = const() {"value":16}
+  v39:u32 = call(write_output,v38,v30) {"function":"tt_write64"}
+  v40:u64 = const() {"value":24}
+  v41:u32 = call(write_output,v40,v33) {"function":"tt_write64"}
+  v42:u64 = const() {"value":0}
+  ret(v42)
+block invalid()
+  v43:u64 = const() {"value":18446744073709551594}
+  ret(v43)
+end
+fn tt_read64(start_bytes:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_at:u64)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,start_zero,start_zero)
+block loop(loop_bytes:readbuf,loop_at:u64,loop_i:u64,loop_value:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more byte(loop_bytes,loop_at,loop_i,loop_value) done(loop_value)
+block byte(byte_bytes:readbuf,byte_at:u64,byte_i:u64,byte_value:u64)
+  byte_offset:u64 = int.add.wrap(byte_at,byte_i)
+  byte_index:usize = int.cast(byte_offset) {"mode":"wrap"}
+  byte_loaded:u8 = buffer.load(byte_bytes,byte_index)
+  byte_wide:u64 = int.cast(byte_loaded) {"mode":"wrap"}
+  byte_eight:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)
+  byte_part:u64 = int.shl.checked(byte_wide,byte_shift)
+  byte_combined:u64 = bit.or(byte_value,byte_part)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_bytes,byte_at,byte_next,byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn tt_write64(start_bytes:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_bytes:mutbuf,start_at:u64,start_value:u64)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,start_value,start_zero)
+block loop(loop_bytes:mutbuf,loop_at:u64,loop_value:u64,loop_i:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more byte(loop_bytes,loop_at,loop_value,loop_i) done()
+block byte(byte_bytes:mutbuf,byte_at:u64,byte_value:u64,byte_i:u64)
+  byte_offset:u64 = int.add.wrap(byte_at,byte_i)
+  byte_index:usize = int.cast(byte_offset) {"mode":"wrap"}
+  byte_eight:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)
+  byte_shifted:u64 = int.shr.checked(byte_value,byte_shift)
+  byte_narrow:u8 = int.cast(byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_bytes,byte_index,byte_narrow)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_bytes,byte_at,byte_value,byte_next)
+block done()
+  done_zero:u32 = const() {"value":0}
+  ret(done_zero)
+end
