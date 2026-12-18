@@ -295,9 +295,11 @@ fill_stage:
     mov 8(%rax),%eax
     mov $STAGE_BASE,%edi
     mov $4096,%ecx
-6:  stosb
+6:  mov %al,(%rdi)
+    inc %rdi
     add $37,%al
-    loop 6b
+    sub $1,%ecx
+    jne 6b
     ret
 .globl corrupt_word
 corrupt_word:
@@ -311,7 +313,10 @@ corrupt_word:
     ret
 .globl capture_and_emit
 capture_and_emit:
-    lea 8(%rsp),%rax
+    push %rbp
+    mov %rsp,%rbp
+    mov %rsp,%rax
+    add $16,%rax
     mov %rax,record_rsp(%rip)
     mov %cr3,%rax
     mov %rax,record_cr3(%rip)
@@ -319,26 +324,24 @@ capture_and_emit:
     pop %rax
     mov %rax,record_flags(%rip)
     mov %rbx,record_saved(%rip)
-    mov %rbp,record_saved+8(%rip)
+    mov 0(%rbp),%rax
+    mov %rax,record_saved+8(%rip)
     mov %r12,record_saved+16(%rip)
     mov %r13,record_saved+24(%rip)
     mov %r14,record_saved+32(%rip)
     mov %r15,record_saved+40(%rip)
-    push %r12
-    push %r13
     lea record(%rip),%rdi
     mov $160,%ecx
     call out_buffer
-    lea observed_roots(%rip),%r12
-    mov $ROOT_COUNT,%r13d
-7:  mov (%r12),%rdi
-    mov 8(%r12),%rcx
+    lea observed_roots(%rip),%r8
+    mov $ROOT_COUNT,%r9d
+7:  mov (%r8),%rdi
+    mov 8(%r8),%rcx
     call out_buffer
-    add $16,%r12
-    dec %r13d
+    add $16,%r8
+    sub $1,%r9d
     jnz 7b
-    pop %r13
-    pop %r12
+    leave
     ret
 .globl out_buffer
 out_buffer:
@@ -348,7 +351,7 @@ out_buffer:
     mov (%rdi),%al
     out %al,%dx
     inc %rdi
-    dec %rcx
+    sub $1,%rcx
     jmp 8b
 9:  ret
 measured_end:
