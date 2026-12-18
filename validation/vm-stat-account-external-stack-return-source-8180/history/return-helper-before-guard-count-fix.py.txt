@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Additional saved-byte proof of the fixed ordinary syscall return.
+
+The enclosing image checker supplies already bound ELF32/ELF64 images, the
+complete saved disassembly and the unchanged original syscall-exit utilities.
+This module has no process, import-loader, native or guest entry point. It
+does not change or promote the original exit policy's qualification flags.
+"""
+from __future__ import annotations
+
+import hashlib
+import struct
+
+ORIGINAL_EXIT_CHECKER_BLOB = "4bd6b995a65e885eb4e35f6afe9570f6731bad13"
+ORIGINAL_ANALYZER_BLOB = "21dc285a6edaff200e0207a59ad6c95a097646c6"
+CAPTURE_TEXT_SHA256 = "f6fc65e0b8d34c8e0919349adc879f4eb007f634aed8333b911f5307894685dd"
+SAVED = ("rbx", "rbp", "r12", "r13", "r14", "r15")
+GPRS = ("rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp",
+        "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15")
+REG64 = ("rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi",
+         "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15")
+
+
+def need(ok, detail):
+    if not ok:
+        raise ValueError(detail)
+
+
+def exact_text(images, address, size):
+    need(type(address) is int and type(size) is int and address >= 0 and size > 0,
+         "positive exact loaded text range required")
+    values = []
+    for image in images:
+        row = image["sections"][".text"]
+        offset = address - row["address"]
+        need(row["type"] != 8 and 0 <= offset <= offset + size <= len(row["data"]),
+             "return bytes are outside the complete loaded text")
+        values.append(row["data"][offset:offset + size])
+    need(len(values) == 2 and values[0] == values[1],
+         "ELF64 and ELF32 return bytes must be identical")
+    return values[0]
+
+
+def decoded_range(instructions, raw, address):
+    """Require contiguous recorded instruction bytes for a whole exact range."""
+    cursor, rows = address, []
+    while cursor < address + len(raw):
+        instruction = instructions.get(cursor)
+        need(instruction is not None and instruction.address == cursor
+             and 0 < len(instruction.raw) <= 15,
+             "missing or invalid saved return instruction")
+        offset = cursor - address
+        need(instruction.raw == raw[offset:offset + len(instruction.raw)],
+             "saved return instruction differs from original loaded bytes")
+        rows.append({"address": cursor, "raw_hex": instruction.raw.hex(),
+                     "operation": instruction.operation, "operands": instruction.operands})
+        cursor = instruction.following
+    need(cursor == address + len(raw), "instruction crosses the exact return boundary")
+    return rows
+
+
+def bind_callback_return(images, symbols, capture, callback, instructions, original):
+    need(tuple(original.SAVED) == SAVED and tuple(original.GPRS) == GPRS,
+         "original callback/capture register sets changed")
+    need(capture["captured_frame_bytes"] == 160
+         and capture["callback_entry_debt"] == 168
+         and callback["derived_before_native_call_bytes"] == 224
+         and callback["callback_local_bytes"] == 56,
+         "unchanged entry and callback debt must be established first")
+    refusal = instructions.get(callback["refusal_branch"]["address"])
+    need(refusal is not None and refusal.operation == "jne"
+         and original.stack.direct_target(refusal) == symbols["fatal_status"],
+         "the normal path must follow the exact bound bridge-refusal branch")
+    start = refusal.following
+    need(symbols["bridge_call_return"] < start < symbols["process_exit"],
+         "normal callback return is outside its fixed assembly range")
+
+    wanted, parts, emit, rip = original.sequence(start)
+    rip("phase13", bytes.fromhex("48 c7 05"), symbols["runtime_state"] + 16,
+        struct.pack("<I", 13))
+    rip("frame_for_result", bytes.fromhex("48 8b 05"), symbols["captured_frame"])
+    emit("load_return_rax", bytes.fromhex("48 8b 50 70"))
+    rip("publish_last_rax", bytes.fromhex("48 89 15"), symbols["runtime_state"] + 112)
+    rip("count_return", bytes.fromhex("48 ff 05"), symbols["runtime_state"] + 40)
+    rip("same_returned_frame", bytes.fromhex("48 8b 05"), symbols["captured_frame"])
+    rip("publish_returned_frame", bytes.fromhex("48 89 05"), symbols["runtime_state"] + 200)
+    rip("phase11", bytes.fromhex("48 c7 05"), symbols["runtime_state"] + 16,
+        struct.pack("<I", 11))
+    emit("drop_alignment", bytes.fromhex("48 83 c4 08"), stack_change=-8)
+    debt, maximum, unwind = 224 - 8, 224, []
+    unwind.append({"operation": "add rsp,8", "debt": debt})
+    for register in reversed(SAVED):
+        index = REG64.index(register)
+        raw = (b"\x41" if index >= 8 else b"") + bytes([0x58 + index % 8])
+        emit("restore_" + register, raw, stack_change=-8)
+        debt -= 8
+        unwind.append({"operation": "pop " + register, "debt": debt})
+    need(debt == capture["callback_entry_debt"] == 168,
+         "callee saves and callback alignment must fully unwind")
+    emit("return_to_capture", b"\xc3", stack_change=-8)
+    debt -= 8
+    unwind.append({"operation": "ret to capture", "debt": debt})
+    need(debt == capture["captured_frame_bytes"] == 160,
+         "ordinary RET must consume the sole callback return address")
+    need(start + len(wanted) == symbols["process_exit"],
+         "normal callback has omitted bytes before the separate terminal-exit branch")
+    raw = exact_text(images, start, len(wanted))
+    need(raw == wanted, "ordinary callback publication/restore/RET bytes changed")
+    decoded = decoded_range(instructions, raw, start)
+    need(decoded[-1]["operation"] == "ret" and decoded[-1]["raw_hex"] == "c3",
+         "ordinary callback must finish with the fixed near RET")
+    return {
+        "start": start, "end": start + len(raw), "bytes": len(raw), "hex": raw.hex(),
+        "sha256": hashlib.sha256(raw).hexdigest(), "parts": parts,
+        "instructions": decoded, "initial_debt": 224, "maximum_debt": maximum,
+        "after_RET_debt": debt, "unwind": unwind,
+        "returned_RAX_is_loaded_from_bound_captured_frame_slot": True,
+        "capture_return_site": capture["callback_return"],
+        "native_callee_memory_and_return_address_contracts_required": True,
+        "new_native_calls": 0,
+    }
+
+
+def bind_capture_return(images, symbols, capture, instructions, original, native_rows):
+    selected = [row for row in native_rows
+                if "native_syscall_capture" in row["exports"]]
+    need(len(selected) == 1, "exactly one complete original capture object required")
+    row = selected[0]
+    start, extent = row["text_base"], row["text_bytes"]
+    raw = exact_text(images, start, extent)
+    need(extent == 640
+         and row["exports"]["native_syscall_capture"] == symbols["native_syscall_capture"] == start + 24
+         and row["original_text_sha256"] == row["loaded_text_sha256"]
+             == CAPTURE_TEXT_SHA256
+         and hashlib.sha256(raw).hexdigest() == CAPTURE_TEXT_SHA256
+         and not row["relocations"],
+         "the entire original native capture release must be fixed and relocation-free")
+    need(start < capture["callback_call"] < capture["callback_return"] < start + extent,
+         "callback CALL and return are not inside the original capture text")
+    call = instructions.get(capture["callback_call"])
+    need(call is not None and call.raw == bytes.fromhex("ff d0")
+         and call.operation == "call" and call.operands == "rax"
+         and call.following == capture["callback_return"],
+         "only the already-resolved original callback CALL may return here")
+
+    cursor = original.EntryCursor(instructions, capture["callback_return"],
+                                  symbols["syscall_top"] % 16)
+    need(cursor.top_modulo == 0, "original syscall stack top must remain16-byte aligned")
+    cursor.debt = cursor.maximum = capture["captured_frame_bytes"]
+    need(cursor.debt == 160, "post-RET capture frame debt changed")
+    original.frame_guards(cursor)
+    need(len(cursor.guards) == 13 and cursor.debt == 160
+         and cursor.maximum == 168,
+         "complete original postcallback guards and scratch depth required")
+    cursor.take("mov", "rsp,rax", raw=bytes.fromhex("48 89 c4"),
+                label="restore_same_admitted_frame")
+    for register in reversed(GPRS):
+        index = REG64.index(register)
+        octets = (b"\x41" if index >= 8 else b"") + bytes([0x58 + index % 8])
+        cursor.take("pop", register, raw=octets, change=-8,
+                    label="restore_" + register)
+    need(cursor.debt == 40, "exactly the five-word IRET frame must remain")
+    cursor.take("swapgs", raw=bytes.fromhex("0f 01 f8"),
+                label="restore_user_gs")
+    iret = cursor.take("iretq", raw=bytes.fromhex("48 cf"), change=-40,
+                       label="consume_fixed_user_iret_frame")
+    need(cursor.debt == 0, "IRET must consume the complete synthesized frame")
+    trailing = cursor.take("ud2", raw=bytes.fromhex("0f 0b"),
+                           label="unreachable_release_trailer")
+    need(cursor.at == start + extent and trailing.following == start + extent,
+         "postcallback guards and IRET must cover the entire capture suffix")
+    suffix = raw[capture["callback_return"] - start:]
+    decoded_range(instructions, suffix, capture["callback_return"])
+    return {
+        "start": capture["callback_return"], "end": start + extent,
+        "bytes": len(suffix), "hex": suffix.hex(),
+        "sha256": hashlib.sha256(suffix).hexdigest(),
+        "complete_capture_text_sha256": CAPTURE_TEXT_SHA256,
+        "postcallback_frame_guard_count": len(cursor.guards),
+        "guards": cursor.guards, "steps": cursor.steps,
+        "initial_debt": 160, "maximum_debt": cursor.maximum,
+        "remaining_before_IRET": 40, "after_IRET_kernel_frame_debt": 0,
+        "iret_address": iret.address,
+        "user_RSP_restore_is_an_architectural_handoff_not_kernel_allocation": True,
+        "same_captured_frame_and_resident_disjoint_ownership_required": True,
+        "guard_UD2_stops_this_synchronous_scope_before_exception_entry": True,
+        "trailing_UD2_is_release_identity_only_not_an_ordinary_path": True,
+        "new_native_calls": 0,
+    }
+
+
+def bind_ordinary_return(images, symbols, capture, callback, instructions,
+                         original, native_rows, existing_bounds):
+    """Return additional facts; the outer checker owns whole-image acceptance."""
+    tail = bind_callback_return(images, symbols, capture, callback, instructions, original)
+    restore = bind_capture_return(images, symbols, capture, instructions, original, native_rows)
+    need(type(existing_bounds) is dict and existing_bounds
+         and all(type(value) is int and 0 <= value <= 262144
+                 for value in existing_bounds.values()),
+         "actual unchanged native Analyzer bounds are required")
+    need(existing_bounds.get("callback_prefix") == 224
+         and existing_bounds.get("capture_and_guard") == capture["maximum_before_callback"],
+         "existing synchronous bounds must refer to the same exact entry")
+    bounds = {**existing_bounds, "ordinary_callback_return": tail["maximum_debt"],
+              "postcallback_capture_guards_and_restore": restore["maximum_debt"]}
+    maximum = max(bounds.values())
+    required = 3 * maximum + 4096
+    need(required <= 262144, "ordinary return exceeds the unchanged syscall stack policy")
+    return {
+        "schema": "heptakernel.vm-account-ordinary-syscall-return-bound-facts.v1",
+        "scope": "conditional fixed one-BSP ordinary syscall return byte binding and stack debt",
+        "callback_return": tail, "capture_return": restore, "component_bounds": bounds,
+        "maximum_stack_bytes": maximum, "required_stack_bytes": required,
+        "configured_stack_bytes": 262144, "minimum_capacity_multiple": 3,
+        "additional_reserve_bytes": 4096, "new_native_calls": 0,
+        "original_exit_policy_or_result_flags_modified": False,
+        "ordinary_return_stack_path_bound": True,
+        "ordinary_return_CPU_values_or_live_MM_qualified": False,
+        "guest_executions": 0, "runtime_qualified": False, "full_linux_acceptance": "HOLD",
+        "preconditions": [
+            "Whole actual images, physical roots, all original native objects and entry/setup bindings are independently fixed by the enclosing checker.",
+            "Original HIA memory/loan/return-address contracts preserve the bound captured-frame slot and return pointer.",
+            "Legacy64 CPL3 SYSCALL on the one BSP, original GS descriptor, IF-clear kernel path, and supported user RFLAGS/selectors remain admitted entry conditions.",
+            "NMI, machine check, nested callback/IRQ, SMP, FRED and CET shadow stacks are outside this synchronous bound.",
+        ],
+    }
