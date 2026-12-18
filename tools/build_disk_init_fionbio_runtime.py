@@ -11,6 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
 import disk_init_fionbio_runtime_build_support as native
 import disk_init_fionbio_transport_binding as fionbio_transport
+import disk_init_fionbio_progress as progress_log
 import check_disk_init_boot_stack as boot_stack
 import check_disk_init_fault_stack as fault_stack
 import check_disk_init_fionbio_syscall_exit_stack as syscall_exit_stack
@@ -82,7 +83,7 @@ FIONBIO_QUALIFICATION_SOURCES=(
     "tests/linux_fionbio_pinned_reference.py",
     "tests/linux_reference/fionbio_runtime_init.c",
 )
-def runtime_source_paths():return {ROOT/name for name in FIONBIO_QUALIFICATION_SOURCES}|{Path(fionbio_transport.__file__).resolve(),ROOT/'docs/native-disk-init-fionbio-runtime.md',ROOT/'docs/native-disk-init-fionbio-transport.md',ROOT/'tests/test_disk_init_fionbio_transport.py'}|set(boot_stack.source_paths())|set(fault_stack.source_paths())|set(syscall_exit_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/build_disk_init_runtime.py',ROOT/'tools/disk_init_runtime.mk',ROOT/'tools/disk_init_nonblock_runtime.mk',ROOT/'tests/test_disk_init_nonblock_runtime_binding.py',ROOT/'tests/test_disk_init_nonblock_runtime.py',ROOT/'tests/disk_init_nonblock_runtime_support.py',ROOT/'tests/linux_nonblock_runtime_reference.py',ROOT/'tests/linux_reference/nonblock_runtime_init.c',ROOT/'tests/test_disk_init_nonblock_transport.py',ROOT/'docs/native-disk-init-nonblock-runtime.md',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_runtime_disassembly.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_context_start_runtime_binding.py',ROOT/'tests/test_disk_init_pages_start_runtime_binding.py',ROOT/'tests/test_disk_init_anon_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_start_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_transport.py',ROOT/'tests/test_disk_init_exit_publish_runtime_binding.py',ROOT/'tests/test_disk_init_exit_publish_transport.py',ROOT/'tests/test_disk_init_callback_observe_runtime_binding.py',ROOT/'tests/test_disk_init_callback_observe_transport.py',ROOT/'tests/test_disk_init_callback_finish_runtime_binding.py',ROOT/'tests/test_disk_init_storage_prepare_runtime_binding.py',ROOT/'tests/test_disk_init_boot_progress_runtime_binding.py',ROOT/'tests/test_disk_init_stop_start_runtime_binding.py',ROOT/'tests/test_disk_init_activation_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_activate_runtime_binding.py',ROOT/'tests/test_disk_init_boot_observe_runtime_binding.py',ROOT/'tests/test_disk_init_tls_frame_runtime_binding.py',ROOT/'tests/test_disk_init_tls_accept_user_snapshot.py',ROOT/'tests/test_disk_init_tls_set_runtime.py',ROOT/'tests/test_disk_init_tls_get_runtime.py',ROOT/'tests/disk_init_tls_get_runtime_support.py',ROOT/'tests/test_disk_init_tls_get_runtime_binding.py',ROOT/'tests/test_disk_init_tls_get_copyout.py',ROOT/'tests/fixtures/disk_init_tls_get_copyout_double.c',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
+def runtime_source_paths():return {Path(progress_log.__file__).resolve()}|{ROOT/name for name in FIONBIO_QUALIFICATION_SOURCES}|{Path(fionbio_transport.__file__).resolve(),ROOT/'docs/native-disk-init-fionbio-runtime.md',ROOT/'docs/native-disk-init-fionbio-transport.md',ROOT/'tests/test_disk_init_fionbio_transport.py'}|set(boot_stack.source_paths())|set(fault_stack.source_paths())|set(syscall_exit_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/build_disk_init_runtime.py',ROOT/'tools/disk_init_runtime.mk',ROOT/'tools/disk_init_nonblock_runtime.mk',ROOT/'tests/test_disk_init_nonblock_runtime_binding.py',ROOT/'tests/test_disk_init_nonblock_runtime.py',ROOT/'tests/disk_init_nonblock_runtime_support.py',ROOT/'tests/linux_nonblock_runtime_reference.py',ROOT/'tests/linux_reference/nonblock_runtime_init.c',ROOT/'tests/test_disk_init_nonblock_transport.py',ROOT/'docs/native-disk-init-nonblock-runtime.md',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_runtime_disassembly.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_context_start_runtime_binding.py',ROOT/'tests/test_disk_init_pages_start_runtime_binding.py',ROOT/'tests/test_disk_init_anon_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_start_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_transport.py',ROOT/'tests/test_disk_init_exit_publish_runtime_binding.py',ROOT/'tests/test_disk_init_exit_publish_transport.py',ROOT/'tests/test_disk_init_callback_observe_runtime_binding.py',ROOT/'tests/test_disk_init_callback_observe_transport.py',ROOT/'tests/test_disk_init_callback_finish_runtime_binding.py',ROOT/'tests/test_disk_init_storage_prepare_runtime_binding.py',ROOT/'tests/test_disk_init_boot_progress_runtime_binding.py',ROOT/'tests/test_disk_init_stop_start_runtime_binding.py',ROOT/'tests/test_disk_init_activation_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_activate_runtime_binding.py',ROOT/'tests/test_disk_init_boot_observe_runtime_binding.py',ROOT/'tests/test_disk_init_tls_frame_runtime_binding.py',ROOT/'tests/test_disk_init_tls_accept_user_snapshot.py',ROOT/'tests/test_disk_init_tls_set_runtime.py',ROOT/'tests/test_disk_init_tls_get_runtime.py',ROOT/'tests/disk_init_tls_get_runtime_support.py',ROOT/'tests/test_disk_init_tls_get_runtime_binding.py',ROOT/'tests/test_disk_init_tls_get_copyout.py',ROOT/'tests/fixtures/disk_init_tls_get_copyout_double.c',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
 def source_paths():return sorted(set(native.source_paths())|runtime_source_paths())
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('exec_fetch_context',512,'mutable'),
  ('startup',152,'mutable'),('system_context',122880,'system-context'),('pml4',24576,'page-tables'),
@@ -2256,7 +2257,7 @@ def verify_runtime(report_or_path):
     else:report=report_or_path
     assert report['schema']=='heptakernel.disk-init-fionbio-runtime-build.v1'
     assert report['status'] in ('BUILDING','BUILT') and report['runtime_qualified'] is False
-    native.verify_build(report['native'])
+    progress_log.call('verify.native_verify_build', native.verify_build, report['native'])
     assert report['native_fionbio_runtime_kind']==fionbio_transport.KIND
     assert report['native_fionbio_root_bytes']==[160,8192,122880]
     assert report['fionbio_legacy_range']==[0x600000,0x602000]
@@ -2267,7 +2268,7 @@ def verify_runtime(report_or_path):
     assert report['native_nonblock_original_owner_unchanged'] is True
     assert report['native_nonblock_original_fifteen_providers_unchanged'] is True
     assert report['nonblock_guest_qualified'] is False
-    assert report['resource_layout']==resource_layout.binding()
+    assert report['resource_layout']==progress_log.call('verify.resource_layout_binding', resource_layout.binding)
     assert report['tls_set_syscall_owned_by_hia'] is True and report['tls_set_syscall_number']==158
     assert report['tls_set_options']==[4097,4098] and report['tls_get_options']==[4099,4100]
     assert report['tls_get_syscall_owned_by_hia'] is True
@@ -2363,62 +2364,64 @@ def verify_runtime(report_or_path):
     # may import more observers than the build process; require this fixed
     # runtime/proof set without mistaking those later imports for build inputs.
     assert {str(path.relative_to(ROOT)) for path in runtime_source_paths()}<=set(report['source_inputs'])
-    for name,row in report['source_inputs'].items():
-        assert identity(ROOT/name)==row
-        assert sha((Path(report['output'])/'inputs'/name).read_bytes())==row['sha256']
-    for row in report['tools'].values():assert identity(row['path'])==row
-    for key in ('linked','image','observer','linker'):
-        row=report['executable'][key];assert identity(row['path'])==row
+    with progress_log.phase('verify.sources_tools_images'):
+        for name,row in report['source_inputs'].items():
+            assert identity(ROOT/name)==row
+            assert sha((Path(report['output'])/'inputs'/name).read_bytes())==row['sha256']
+        for row in report['tools'].values():assert identity(row['path'])==row
+        for key in ('linked','image','observer','linker'):
+            row=report['executable'][key];assert identity(row['path'])==row
     linked,image=report['executable']['linked']['path'],report['executable']['image']['path']
-    assert native.linked_binding(report['native'],linked,image)==report['executable']['executable_binding']
+    assert progress_log.call('verify.native_linked_binding', native.linked_binding, report['native'],linked,image)==report['executable']['executable_binding']
     inventory_input=report['executable']['fionbio_metadata_inventory']
     assert identity(inventory_input['path'])==inventory_input
-    assert native.read_metadata_inventory(inventory_input['path'])==native.metadata_inventory(report['native'])
-    assert physical_binding(linked)==report['physical_binding']
-    assert call_binding(linked,image,report['physical_binding']['symbols'])==report['native_call_binding']
-    assert fault_publish_binding(linked,image,report['physical_binding']['symbols'])==report['native_fault_publish_binding']
-    assert exit_publish_binding(linked,image,report['physical_binding']['symbols'])==report['native_exit_publish_binding']
-    assert callback_observe_binding(linked,image,report['physical_binding']['symbols'])==report['native_callback_observe_binding']
-    assert callback_finish_binding(linked,image,report['physical_binding']['symbols'])==report['native_callback_finish_binding']
-    assert storage_prepare_binding(linked,image,report['physical_binding']['symbols'])==report['native_storage_prepare_binding']
-    assert boot_progress_binding(linked,image,report['physical_binding']['symbols'])==report['native_boot_progress_binding']
-    assert exec_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_exec_start_binding']
-    assert paging_binding(linked,image,report['physical_binding']['symbols'])==report['native_paging_binding']
-    assert paging_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_paging_start_binding']
-    assert pic_binding(linked,image,report['physical_binding']['symbols'])==report['native_pic_mask_binding']
-    assert stop_report_binding(linked,image,report['physical_binding']['symbols'])==report['native_stop_report_binding']
-    assert stop_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_stop_start_binding']
-    assert activation_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_activation_start_binding']
-    assert paging_activate_binding(linked,image,report['physical_binding']['symbols'])==report['native_paging_activate_binding']
-    assert boot_observe_binding(linked,image,report['physical_binding']['symbols'])==report['native_boot_observe_binding']
-    assert tls_frame_binding(linked,image,report['physical_binding']['symbols'])==report['native_tls_frame_binding']
-    assert fionbio_callback_binding(linked,image,report['physical_binding']['symbols'])==report['native_fionbio_callback_binding']
-    assert boot_policy_binding(linked,image,report['physical_binding']['symbols'])==report['native_boot_policy_binding']
-    assert stack_binding(linked,image,report['physical_binding']['symbols'])==report['native_stack_binding']
-    assert context_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_context_start_binding']
-    assert pages_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_pages_start_binding']
-    assert pages_start_alias_binding(linked,image,report['physical_binding']['symbols'])==report['native_pages_start_alias_binding']
-    assert timer_binding(linked,image,report['physical_binding']['symbols'])==report['native_timer_binding']
-    assert memory_admit_binding(linked,image,report['physical_binding']['symbols'])==report['native_memory_admit_binding']
-    assert memory_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_memory_start_binding']
-    assert pmm_binding(linked,image,report['physical_binding']['symbols'])==report['native_pmm_binding']
-    assert user_memory_claim_binding(linked,image,report['physical_binding']['symbols'])==report['native_user_memory_claim_binding']
-    assert loader_alias_retire_binding(linked,image,report['physical_binding']['symbols'])==report['native_loader_alias_retire_binding']
-    assert anonymous_binding(linked,image,report['physical_binding']['symbols'])==report['native_anonymous_binding']
-    assert anon_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_anon_start_binding']
+    assert progress_log.call('verify.native_read_metadata_inventory', native.read_metadata_inventory, inventory_input['path'])==progress_log.call('verify.native_metadata_inventory', native.metadata_inventory, report['native'])
+    assert progress_log.call('verify.physical_binding', physical_binding, linked)==report['physical_binding']
+    assert progress_log.call('verify.call_binding', call_binding, linked,image,report['physical_binding']['symbols'])==report['native_call_binding']
+    assert progress_log.call('verify.fault_publish_binding', fault_publish_binding, linked,image,report['physical_binding']['symbols'])==report['native_fault_publish_binding']
+    assert progress_log.call('verify.exit_publish_binding', exit_publish_binding, linked,image,report['physical_binding']['symbols'])==report['native_exit_publish_binding']
+    assert progress_log.call('verify.callback_observe_binding', callback_observe_binding, linked,image,report['physical_binding']['symbols'])==report['native_callback_observe_binding']
+    assert progress_log.call('verify.callback_finish_binding', callback_finish_binding, linked,image,report['physical_binding']['symbols'])==report['native_callback_finish_binding']
+    assert progress_log.call('verify.storage_prepare_binding', storage_prepare_binding, linked,image,report['physical_binding']['symbols'])==report['native_storage_prepare_binding']
+    assert progress_log.call('verify.boot_progress_binding', boot_progress_binding, linked,image,report['physical_binding']['symbols'])==report['native_boot_progress_binding']
+    assert progress_log.call('verify.exec_start_binding', exec_start_binding, linked,image,report['physical_binding']['symbols'])==report['native_exec_start_binding']
+    assert progress_log.call('verify.paging_binding', paging_binding, linked,image,report['physical_binding']['symbols'])==report['native_paging_binding']
+    assert progress_log.call('verify.paging_start_binding', paging_start_binding, linked,image,report['physical_binding']['symbols'])==report['native_paging_start_binding']
+    assert progress_log.call('verify.pic_binding', pic_binding, linked,image,report['physical_binding']['symbols'])==report['native_pic_mask_binding']
+    assert progress_log.call('verify.stop_report_binding', stop_report_binding, linked,image,report['physical_binding']['symbols'])==report['native_stop_report_binding']
+    assert progress_log.call('verify.stop_start_binding', stop_start_binding, linked,image,report['physical_binding']['symbols'])==report['native_stop_start_binding']
+    assert progress_log.call('verify.activation_start_binding', activation_start_binding, linked,image,report['physical_binding']['symbols'])==report['native_activation_start_binding']
+    assert progress_log.call('verify.paging_activate_binding', paging_activate_binding, linked,image,report['physical_binding']['symbols'])==report['native_paging_activate_binding']
+    assert progress_log.call('verify.boot_observe_binding', boot_observe_binding, linked,image,report['physical_binding']['symbols'])==report['native_boot_observe_binding']
+    assert progress_log.call('verify.tls_frame_binding', tls_frame_binding, linked,image,report['physical_binding']['symbols'])==report['native_tls_frame_binding']
+    assert progress_log.call('verify.fionbio_callback_binding', fionbio_callback_binding, linked,image,report['physical_binding']['symbols'])==report['native_fionbio_callback_binding']
+    assert progress_log.call('verify.boot_policy_binding', boot_policy_binding, linked,image,report['physical_binding']['symbols'])==report['native_boot_policy_binding']
+    assert progress_log.call('verify.stack_binding', stack_binding, linked,image,report['physical_binding']['symbols'])==report['native_stack_binding']
+    assert progress_log.call('verify.context_start_binding', context_start_binding, linked,image,report['physical_binding']['symbols'])==report['native_context_start_binding']
+    assert progress_log.call('verify.pages_start_binding', pages_start_binding, linked,image,report['physical_binding']['symbols'])==report['native_pages_start_binding']
+    assert progress_log.call('verify.pages_start_alias_binding', pages_start_alias_binding, linked,image,report['physical_binding']['symbols'])==report['native_pages_start_alias_binding']
+    assert progress_log.call('verify.timer_binding', timer_binding, linked,image,report['physical_binding']['symbols'])==report['native_timer_binding']
+    assert progress_log.call('verify.memory_admit_binding', memory_admit_binding, linked,image,report['physical_binding']['symbols'])==report['native_memory_admit_binding']
+    assert progress_log.call('verify.memory_start_binding', memory_start_binding, linked,image,report['physical_binding']['symbols'])==report['native_memory_start_binding']
+    assert progress_log.call('verify.pmm_binding', pmm_binding, linked,image,report['physical_binding']['symbols'])==report['native_pmm_binding']
+    assert progress_log.call('verify.user_memory_claim_binding', user_memory_claim_binding, linked,image,report['physical_binding']['symbols'])==report['native_user_memory_claim_binding']
+    assert progress_log.call('verify.loader_alias_retire_binding', loader_alias_retire_binding, linked,image,report['physical_binding']['symbols'])==report['native_loader_alias_retire_binding']
+    assert progress_log.call('verify.anonymous_binding', anonymous_binding, linked,image,report['physical_binding']['symbols'])==report['native_anonymous_binding']
+    assert progress_log.call('verify.anon_start_binding', anon_start_binding, linked,image,report['physical_binding']['symbols'])==report['native_anon_start_binding']
     assert report['boot_stack_bytes']==65536 and report['boot_stack_synchronous_bound_required'] is True
-    assert boot_stack.prove(report['executable'],report['physical_binding']['symbols'],expected_stop_kind='hia-stop-start-v1')==report['boot_stack_proof']
+    assert progress_log.call('verify.boot_stack', boot_stack.prove, report['executable'],report['physical_binding']['symbols'],expected_stop_kind='hia-stop-start-v1')==report['boot_stack_proof']
     assert report['boot_stack_proof']['candidate_only'] is False
-    assert fault_stack.prove(report['executable'],report['physical_binding'],
+    assert progress_log.call('verify.fault_stack', fault_stack.prove, report['executable'],report['physical_binding'],
         expected_capture_kind='hia-fault-publish-v1',expected_stop_kind='hia-stop-start-v1')==report['fault_stack_proof']
-    assert syscall_exit_stack.prove(report['executable'],report['physical_binding'],
+    assert progress_log.call('verify.syscall_exit_stack', syscall_exit_stack.prove, report['executable'],report['physical_binding'],
         expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1',expected_finish_kind='hia-callback-finish-v1',expected_stop_kind='hia-stop-start-v1',expected_tls_kind='hia-tls-get-frame-v1')==report['syscall_exit_stack_proof']
     if 'artifact_manifest' in report:
-        manifest=Path(report['artifact_manifest']['path']);raw=manifest.read_bytes()
-        assert sha(raw)==report['artifact_manifest']['sha256']
-        rows=json.loads(raw);assert len(rows)==report['artifact_manifest']['files']
-        for name,row in rows.items():
-            data=(Path(report['output'])/name).read_bytes();assert row==dict(bytes=len(data),sha256=sha(data))
+        with progress_log.phase('verify.artifact_manifest'):
+            manifest=Path(report['artifact_manifest']['path']);raw=manifest.read_bytes()
+            assert sha(raw)==report['artifact_manifest']['sha256']
+            rows=json.loads(raw);assert len(rows)==report['artifact_manifest']['files']
+            for name,row in rows.items():
+                data=(Path(report['output'])/name).read_bytes();assert row==dict(bytes=len(data),sha256=sha(data))
     return report
 
 def build(output,args):
@@ -2528,70 +2531,72 @@ def build(output,args):
         'native Multiboot/E820/reservation admission must succeed before all fixed device or DMA writes'])
     def save():write_json(output/'report.json',report)
     try:
-        paths=source_paths();sources={str(p.relative_to(ROOT)):identity(p) for p in paths}
-        for name,row in sources.items():
-            target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
-            data=(ROOT/name).read_bytes();assert sha(data)==row['sha256'];target.write_bytes(data)
-        tools={name:identity(executable(name)) for name in ('cc','ld','nm','objcopy','objdump')}
-        tools['python']=identity(Path(sys.executable).resolve())
-        report.update(source_inputs=sources,tools=tools);save()
-        built=native.build(output/'native',args)
-        observer=output/'runtime.o';commands=[]
-        command(output,'assemble',['cc','-m64','-c','-nostdlib','-fno-pie',BOOT,'-o',observer],commands)
-        dis=command(output,'disassembly',['objdump','-dr',observer],commands).decode()
-        undefined=command(output,'undefined',['nm','-u',observer],commands)
-        wanted=set(CALLS.values())|{'native_syscall_capture','native_disk_init_irq_user','native_disk_init_timer_irq','__kernel_start','__kernel_end'}
-        assert {line.split()[-1].decode() for line in undefined.splitlines()}==wanted
-        check_assembly_disassembly(dis,observer)
-        for target,count in Counter(CALLS.values()).items():
-            assert len(re.findall(r'\bR_X86_64_PLT32\s+'+re.escape(target)+r'-',dis))==count,(target,count)
-        assert all(word not in BOOT.read_text() for word in ('SCENARIO','CALL_COUNT','isa-debug-exit','.incbin'))
-        linked=native.link_native(output,observer,LINKER,built)
-        physical=physical_binding(linked['linked']['path'])
-        calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
+        with progress_log.phase('build.sources_and_tools'):
+            paths=source_paths();sources={str(p.relative_to(ROOT)):identity(p) for p in paths}
+            for name,row in sources.items():
+                target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
+                data=(ROOT/name).read_bytes();assert sha(data)==row['sha256'];target.write_bytes(data)
+            tools={name:identity(executable(name)) for name in ('cc','ld','nm','objcopy','objdump')}
+            tools['python']=identity(Path(sys.executable).resolve())
+            report.update(source_inputs=sources,tools=tools);save()
+        built=progress_log.call('build.native_build', native.build, output/'native',args)
+        with progress_log.phase('build.assembly'):
+            observer=output/'runtime.o';commands=[]
+            command(output,'assemble',['cc','-m64','-c','-nostdlib','-fno-pie',BOOT,'-o',observer],commands)
+            dis=command(output,'disassembly',['objdump','-dr',observer],commands).decode()
+            undefined=command(output,'undefined',['nm','-u',observer],commands)
+            wanted=set(CALLS.values())|{'native_syscall_capture','native_disk_init_irq_user','native_disk_init_timer_irq','__kernel_start','__kernel_end'}
+            assert {line.split()[-1].decode() for line in undefined.splitlines()}==wanted
+            check_assembly_disassembly(dis,observer)
+            for target,count in Counter(CALLS.values()).items():
+                assert len(re.findall(r'\bR_X86_64_PLT32\s+'+re.escape(target)+r'-',dis))==count,(target,count)
+            assert all(word not in BOOT.read_text() for word in ('SCENARIO','CALL_COUNT','isa-debug-exit','.incbin'))
+        linked=progress_log.call('build.native_link_native', native.link_native, output,observer,LINKER,built)
+        physical=progress_log.call('build.physical_binding', physical_binding, linked['linked']['path'])
+        calls=progress_log.call('build.call_binding', call_binding, linked['linked']['path'],linked['image']['path'],physical['symbols'])
         assert len(built['object_paths'])==106 and len(calls)==44
         assert len({row['target_symbol'] for row in calls.values()})==34
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,closed_ordinary_graphs=list(built['ordinary_graph_sizes']),
                       executable=linked,physical_binding=physical,native_call_binding=calls,
-                      native_fault_publish_binding=fault_publish_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_exit_publish_binding=exit_publish_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_callback_observe_binding=callback_observe_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_callback_finish_binding=callback_finish_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_storage_prepare_binding=storage_prepare_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_boot_progress_binding=boot_progress_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_exec_start_binding=exec_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      resource_layout=resource_layout.binding(),
-                      native_stop_report_binding=stop_report_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_stop_start_binding=stop_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_activation_start_binding=activation_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                       native_paging_activate_binding=paging_activate_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_boot_observe_binding=boot_observe_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_tls_frame_binding=tls_frame_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_fionbio_callback_binding=fionbio_callback_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_pic_mask_binding=pic_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_paging_binding=paging_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_paging_start_binding=paging_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_boot_policy_binding=boot_policy_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_stack_binding=stack_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_context_start_binding=context_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_pages_start_binding=pages_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_pages_start_alias_binding=pages_start_alias_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_timer_binding=timer_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_memory_admit_binding=memory_admit_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_memory_start_binding=memory_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_pmm_binding=pmm_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_user_memory_claim_binding=user_memory_claim_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_loader_alias_retire_binding=loader_alias_retire_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_anonymous_binding=anonymous_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_anon_start_binding=anon_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      boot_stack_proof=boot_stack.prove(linked,physical['symbols'],expected_stop_kind='hia-stop-start-v1'),
-                      fault_stack_proof=fault_stack.prove(linked,physical,expected_capture_kind='hia-fault-publish-v1',expected_stop_kind='hia-stop-start-v1'),
-                      syscall_exit_stack_proof=syscall_exit_stack.prove(linked,physical,expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1',expected_finish_kind='hia-callback-finish-v1',expected_stop_kind='hia-stop-start-v1',expected_tls_kind='hia-tls-get-frame-v1'),
+                      native_fault_publish_binding=progress_log.call('build.fault_publish_binding', fault_publish_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_exit_publish_binding=progress_log.call('build.exit_publish_binding', exit_publish_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_callback_observe_binding=progress_log.call('build.callback_observe_binding', callback_observe_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_callback_finish_binding=progress_log.call('build.callback_finish_binding', callback_finish_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_storage_prepare_binding=progress_log.call('build.storage_prepare_binding', storage_prepare_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_boot_progress_binding=progress_log.call('build.boot_progress_binding', boot_progress_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_exec_start_binding=progress_log.call('build.exec_start_binding', exec_start_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      resource_layout=progress_log.call('build.resource_layout_binding', resource_layout.binding),
+                      native_stop_report_binding=progress_log.call('build.stop_report_binding', stop_report_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_stop_start_binding=progress_log.call('build.stop_start_binding', stop_start_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_activation_start_binding=progress_log.call('build.activation_start_binding', activation_start_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                       native_paging_activate_binding=progress_log.call('build.paging_activate_binding', paging_activate_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_boot_observe_binding=progress_log.call('build.boot_observe_binding', boot_observe_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_tls_frame_binding=progress_log.call('build.tls_frame_binding', tls_frame_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_fionbio_callback_binding=progress_log.call('build.fionbio_callback_binding', fionbio_callback_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_pic_mask_binding=progress_log.call('build.pic_binding', pic_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_paging_binding=progress_log.call('build.paging_binding', paging_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_paging_start_binding=progress_log.call('build.paging_start_binding', paging_start_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_boot_policy_binding=progress_log.call('build.boot_policy_binding', boot_policy_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_stack_binding=progress_log.call('build.stack_binding', stack_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_context_start_binding=progress_log.call('build.context_start_binding', context_start_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_pages_start_binding=progress_log.call('build.pages_start_binding', pages_start_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_pages_start_alias_binding=progress_log.call('build.pages_start_alias_binding', pages_start_alias_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_timer_binding=progress_log.call('build.timer_binding', timer_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_memory_admit_binding=progress_log.call('build.memory_admit_binding', memory_admit_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_memory_start_binding=progress_log.call('build.memory_start_binding', memory_start_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_pmm_binding=progress_log.call('build.pmm_binding', pmm_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_user_memory_claim_binding=progress_log.call('build.user_memory_claim_binding', user_memory_claim_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_loader_alias_retire_binding=progress_log.call('build.loader_alias_retire_binding', loader_alias_retire_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_anonymous_binding=progress_log.call('build.anonymous_binding', anonymous_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_anon_start_binding=progress_log.call('build.anon_start_binding', anon_start_binding, linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      boot_stack_proof=progress_log.call('build.boot_stack', boot_stack.prove, linked,physical['symbols'],expected_stop_kind='hia-stop-start-v1'),
+                      fault_stack_proof=progress_log.call('build.fault_stack', fault_stack.prove, linked,physical,expected_capture_kind='hia-fault-publish-v1',expected_stop_kind='hia-stop-start-v1'),
+                      syscall_exit_stack_proof=progress_log.call('build.syscall_exit_stack', syscall_exit_stack.prove, linked,physical,expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1',expected_finish_kind='hia-callback-finish-v1',expected_stop_kind='hia-stop-start-v1',expected_tls_kind='hia-tls-get-frame-v1'),
                       assembly_commands=commands,image_frozen_monotonic_ns=time.monotonic_ns())
-        verify_runtime(report)
-        report.update(status='BUILT',all_sources_and_tools_reread=True,artifact_manifest=artifact_manifest(output))
-        verify_runtime(report)
+        progress_log.call('build.verify_before_manifest', verify_runtime, report)
+        report.update(status='BUILT',all_sources_and_tools_reread=True,artifact_manifest=progress_log.call('build.artifact_manifest', artifact_manifest, output))
+        progress_log.call('build.verify_after_manifest', verify_runtime, report)
     except BaseException as error:
         report.update(status='FAIL',error=repr(error));raise
     finally:save()
@@ -2604,14 +2609,16 @@ def main():
     parser.add_argument('--verify-only',type=Path)
     args=parser.parse_args()
     if args.verify_only:
-        report=verify_runtime(args.verify_only.resolve())
+        with progress_log.observe(args.verify_only.resolve().parent):
+            report=progress_log.call('verify.entry',verify_runtime,args.verify_only.resolve())
         print(json.dumps(dict(status='VERIFIED',runtime_qualified=False,image=report['executable']['image'])))
         return
     if not args.output or any(getattr(args,n.replace('-','_')) is None for n in COMPILERS):
         parser.error('building requires --output and all fifteen compiler arguments; existing reports use --verify-only')
     for name,value in vars(args).items():
         if isinstance(value,Path):setattr(args,name,value.resolve())
-    report=build(args.output,args)
+    with progress_log.observe(args.output):
+        report=progress_log.call('build.entry',build,args.output,args)
     print(json.dumps(dict(status=report['status'],runtime_qualified=False,image=report['executable']['image'])))
 if __name__=='__main__':main()
 

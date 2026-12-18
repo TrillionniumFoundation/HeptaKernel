@@ -1,0 +1,166 @@
+{
+  "schema": "heptakernel.fionbio-progress-independent-source-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "reviewer": "/root/exec_vectors_review",
+  "baseline_commit": "6010701fcdd646f484066840c5e0c72306907e4c",
+  "source_kind": "Frozen standalone exact-source subset; not a full Git checkout",
+  "reviewed_root": "/tmp/heptakernel-284970-progress-6010701/review03",
+  "production_files": [
+    {
+      "path": "tools/disk_init_fionbio_progress.py",
+      "bytes": 9172,
+      "sha256": "fc88feb97248d022ae56cde3f2ef6fd4bb0907f3178d926a85040b56a4ae8d02",
+      "git_blob_sha1": "d6a4945ad70a26f3ed38fc5b739f9028bd59e8eb",
+      "baseline_blob": null
+    },
+    {
+      "path": "tools/build_disk_init_fionbio_runtime.py",
+      "bytes": 203738,
+      "sha256": "1697322768ce82a69ddd3d5e7a463860df717b59e292cb9a179ba371339f48d0",
+      "git_blob_sha1": "a7432091711cdcca38826f7fc1423fef519e8fe6",
+      "baseline_blob": "f4d3b333bc8cca927026c66613fe917950862715"
+    },
+    {
+      "path": "tools/ensure_disk_init_fionbio_runtime.py",
+      "bytes": 10399,
+      "sha256": "cc58b36154e8c05e800d359bfb3af05b33c5b035af8b4df182e3c848c73a1879",
+      "git_blob_sha1": "b53a7f96f2ac36f34d77576211477d701e673726",
+      "baseline_blob": "47b3a698d3e7d0e7eb1972228ee45b49f3ed4d56"
+    },
+    {
+      "path": "tests/disk_init_fionbio_usercopy_closure.py",
+      "bytes": 26302,
+      "sha256": "9ac01bcc524a75bfb797b8ae6497b4cb01ddda071deaffb903db1b191003478d",
+      "git_blob_sha1": "a17f4da69ae1d71bfe71908465d4659c88b0a9f4",
+      "baseline_blob": "c051eb6f6eefab6945aacef7d6e5fc4dd9a0c183"
+    }
+  ],
+  "file_identity_method": "Read complete local frozen bytes, recompute SHA256 and Git blob SHA1, compare original baseline files with exact Git API blobs. Four reviewed production files have mode0400.",
+  "findings": [
+    {
+      "id": "IMPORT-01",
+      "status": "CLOSED",
+      "found_in": "review01 closure72fc196e345aab0053bc1ef1986c63c86f2dc22e",
+      "problem": "The new progress import preceded the existing ROOT and sys.path setup, breaking direct closure CLI without an extra tools PYTHONPATH.",
+      "resolution": "review02/03 moves only the new import after the unchanged ROOT/sys.path initialization.",
+      "evidence": "review02/03 closurea17f4da69ae1d71bfe71908465d4659c88b0a9f4; exact one-line relocation independently read."
+    },
+    {
+      "id": "FD-01",
+      "status": "CLOSED",
+      "found_in": "review01/02 helper800858aa66c8a75f337945534bbf01464de7a64d",
+      "problem": "If command context entry was interrupted by KeyboardInterrupt/SystemExit, __exit__ was not called and the opened sink and potentially updated parent context lacked cleanup.",
+      "resolution": "_Phase.__enter__ restores the saved parent value before rethrow; _restore_parent consumes its token; command.__enter__ cleans parent and sink on entry failure and rethrows the original exception.",
+      "evidence": "review03 helperd6a4945ad70a26f3ed38fc5b739f9028bd59e8eb, _Phase.__enter__, _restore_parent, command.__enter__."
+    },
+    {
+      "id": "FD-02",
+      "status": "CLOSED",
+      "found_in": "review01/02 helper800858aa66c8a75f337945534bbf01464de7a64d",
+      "problem": "os.dup could occupy a caller's closed standard descriptor0/1/2 even when the admitted inherited descriptor was>=3. The normal ensure child already opens all three standard streams, so this was an explicit-channel helper boundary.",
+      "resolution": "_inherited_sink uses fcntl.F_DUPFD_CLOEXEC with minimum descriptor3 and retains the descriptor identity and close-on-exec checks.",
+      "evidence": "review03 helperd6a4945ad70a26f3ed38fc5b739f9028bd59e8eb, _inherited_sink."
+    }
+  ],
+  "original_code_preservation": {
+    "method": "Parse source as data only. Remove only the declared progress import, helper source-input union, progress.call wrappers, progress phase/observe/command context nodes, observed exit-code assignments, and explicit log-channel subprocess kwargs. Compare complete remaining AST with the exact original.",
+    "review01_entire_remaining_AST_equal_for_all_three_original_files": true,
+    "builder_original_assertions": 641,
+    "builder_reviewed_assertions": 641,
+    "closure_original_assertions": 111,
+    "closure_reviewed_assertions": 111,
+    "builder_wrapped_calls": 83,
+    "final_revision_binding": "Review03 builder and ensure are byte-identical to review01; final closure differs only by relocation of the added import, so the same normalized original AST is retained.",
+    "worker_VERIFY_SCRIPT_literal_unchanged": true,
+    "worker_argv_unchanged": true,
+    "worker_capture_output_true_unchanged": true,
+    "worker_timeout_seconds": 600,
+    "ensure_command_argv_unchanged": true,
+    "ensure_stdin_devnull_and_stdout_stderr_files_unchanged": true,
+    "ensure_timeout_seconds": 7200,
+    "ensure_check_false_unchanged": true,
+    "ensure_timeout_exit124_and_oserror_exit127_unchanged": true,
+    "original_exception_handlers_and_final_report_saves_retained": true,
+    "all_original_verification_and_manifest_assertions_retained": true,
+    "compiler_invocations_and_native_object_logic_unchanged": true
+  },
+  "logger_and_custody": {
+    "new_files_created_exclusively_with_mode0600": true,
+    "existing_progress_files_never_overwritten": true,
+    "destination_is_outer_attempt_directory_outside_immutable_build": true,
+    "inherited_sink_requires_canonical_regular_single_link_same_device_inode": true,
+    "inherited_sink_rejects_alias_of_standard_streams": true,
+    "inherited_sink_rejects_inside_immutable_output": true,
+    "original_process_environment_delta": "Only the reserved HEPTA_FIONBIO_PROGRESS channel token and explicitly passed log descriptor are added; a stale reserved value is removed. No claim that the full environment is unchanged.",
+    "compiler_and_original_worker_argv_unchanged": true,
+    "standard_compiler_and_verifier_subprocesses_do_not_inherit_usable_log_descriptor": true,
+    "normal_and_exceptional_context_exit_closes_owned_sink": true,
+    "interrupted_command_entry_closes_owned_sink_and_restores_parent": true,
+    "start_event_state": "incomplete",
+    "end_event_states": [
+      "returned",
+      "failed"
+    ],
+    "unmatched_or_partial_records_are_not_completion": true,
+    "returned_is_not_a_qualification_claim": true,
+    "logger_errors_do_not_replace_original_build_exceptions": true,
+    "ENOSPC_and_short_write_handling": "An append OSError or short write disables that sink. A partial final line remains unchanged. A later writer checks the shared file tail and does not append an END after a partial line.",
+    "append_semantics": "Single O_APPEND write per event; no retry that could disguise a partial event.",
+    "durability_boundary": "Best-effort diagnostic observations. No fsync-backed completeness, crash durability, performance improvement, or qualification receipt is claimed.",
+    "helper_source_is_explicitly_bound": true,
+    "cache_revision_and_old_artifact_publication_logic_unchanged": true
+  },
+  "source_inventory_review": {
+    "conclusion": "No concrete newly introduced original105 worker source-set mismatch was found in the inspected collector/verification paths; do not change the original worker or weaken validators on this basis.",
+    "original105_and104_and103_wrappers": "Union authenticated original/component/own reports rather than require the worker to import every parent-process module.",
+    "primary_sources": [
+      {
+        "path": "tests/disk_init_memory_build_support.py",
+        "blob": "4b322c08a730072ba81222060b28b2515a7eab1d",
+        "finding": "memory_source_paths collects sys.modules; verify_memory checks stored identities; verify_build uses fixed required subset and preserved reports."
+      },
+      {
+        "path": "tests/ext2_vfs_syscall_build_support.py",
+        "blob": "73f695b48eab0acc202dc8f131cef2dcd76d881e",
+        "finding": "Dynamic collection with stored-identity verification and fixed terminal-source subset."
+      },
+      {
+        "path": "tests/disk_init_stack_start_build_support.py",
+        "blob": "1e54548eaf5dd1c195de32fe06487b6c5698d18e",
+        "finding": "Dynamic collection; verify uses own_source_paths subset plus all stored source/snapshot identities."
+      },
+      {
+        "path": "tests/disk_init_rwf_providers_build_support.py",
+        "blob": "8c01c2ad6df2cda7180872750ef0675302041eed",
+        "finding": "sys.modules accesses identify named functions' modules; no global module enumeration."
+      },
+      {
+        "path": "tests/disk_init_fionbio_runtime_build_support.py",
+        "blob": "7928669df55d10a5584b7c106873581cb4c04c1f",
+        "finding": "New helper is included through the existing closure AST traversal as well as explicit outer runtime source inputs."
+      }
+    ]
+  },
+  "documentation_review": {
+    "path": "docs/native-disk-init-fionbio-progress.md",
+    "git_blob_sha1": "77afd698d939007d7bf09d161d37c6fbce0cf892",
+    "result": "Read full frozen document. It states inclusive timings, incomplete-record semantics, unchanged authoritative reports, new-source identity, and no native/runtime/guest qualification from focused stdlib tests. No unexecuted performance or runtime success claim found."
+  },
+  "validation_attribution": {
+    "reviewer_draft_module_imports": 0,
+    "reviewer_draft_executions": 0,
+    "reviewer_compiler_executions": 0,
+    "reviewer_native_entries": 0,
+    "reviewer_guest_executions": 0,
+    "reviewer_static_data_processing_only": true,
+    "author_reported_observations": "Author reported preserving the original CLI and two FD-boundary failures and passing19 focused stdlib tests in each of Python3.12 and3.13. These are author-attributed observations, not executions or complete artifact readbacks performed by this reviewer.",
+    "full_fresh_native_runtime_build_and_matrix": "Not established by this source review"
+  },
+  "task_boundary": {
+    "production_source_files_edited_by_reviewer": false,
+    "original_execution_artifacts_modified": false,
+    "old_exec102_work_resumed": false,
+    "old_shared_v2_guest_work_resumed": false,
+    "branch_or_tag_refs_updated": false
+  }
+}

@@ -20,6 +20,7 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('FIONBIO usercopy closure requires assertions')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
+import disk_init_fionbio_progress as progress_log
 SCHEMA='heptakernel.disk-init-fionbio-usercopy-closure.v1'
 ORIGINAL_SCHEMA='heptakernel.disk-init-nonblock-runtime-native-build.v1'
 COMPONENT_SCHEMA='heptakernel.disk-init-fionbio-native-build.v1'
@@ -133,7 +134,9 @@ def _context(value,label):
 
 def _verify_input(value,label,directory=None):
     context=_context(value,label);started=time.monotonic()
-    result=subprocess.run(context['argv'],capture_output=True,timeout=600)
+    with progress_log.phase('closure.worker.'+label) as worker_progress:
+        result=subprocess.run(context['argv'],capture_output=True,timeout=600)
+        worker_progress.exit_code=result.returncode
     observed=None
     try:observed=json.loads(result.stdout)
     except (UnicodeError,ValueError):pass
