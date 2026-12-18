@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import base64,gzip,hashlib,json,os,sys\nfrom pathlib import Path\nvalue=json.loads(sys.stdin.buffer.read())\ntask=Path(value['config']['task']);task.mkdir(parents=True,exist_ok=False);(task/'tmp').mkdir()\nfor name,row in value['files'].items():\n    path=task/name;assert path.parent==task\n    raw=row['content'].encode()\n    assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==row['git_blob_sha1']\n    path.write_bytes(raw)\n(task/'archive-config.json').write_text(json.dumps(value['config'],indent=2,sort_keys=True)+'\\n')\ncompressed=base64.b64decode(value['supplemental_gzip_base64'],validate=True)\nassert hashlib.sha256(compressed).hexdigest()==value['supplemental_gzip_sha256']\n(task/'supplemental-inputs.json.gz').write_bytes(compressed)\noriginals=json.loads(gzip.decompress(compressed));directory=task/'supplemental';directory.mkdir()\nassert len(originals['rows'])==len(originals['files'])==26\nfor row in originals['rows']:\n    name=Path(row['name']);assert not name.is_absolute() and '..' not in name.parts\n    raw=originals['files'][row['name']].encode()\n    assert len(raw)==row['size']\n    assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==row['sha']\n    path=directory/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw)\n(task/'supplemental-manifest.json').write_text(json.dumps(originals['rows'],indent=2,sort_keys=True)+'\\n')\npy='/data/heptakernel-284970-build/python312-original-release-001/root'\nargv=['/usr/bin/bwrap','--ro-bind','/','/','--bind',str(task/'tmp'),'/tmp','--dev','/dev',\n '--bind',str(task),str(task),'--ro-bind',py+'/usr/bin/python3.12','/usr/bin/python3.12',\n '--ro-bind',py+'/usr/lib/python3.12','/usr/lib/python3.12',\n '--unsetenv','LD_LIBRARY_PATH','--unsetenv','LD_PRELOAD',\n '--setenv','PATH','/usr/sbin:/usr/bin:/sbin:/bin','--setenv','LC_ALL','C',\n '--setenv','TMPDIR',str(task/'tmp'),'--chdir',str(task),'--',\n '/usr/bin/python3.12','-I','-S','-B',str(task/'archive-driver.py')]\n(task/'archive-bwrap-request.json').write_text(json.dumps(argv,indent=2)+'\\n')\nos.execv(argv[0],argv)\n"
+    ],
+    "created_unix_ms": 1797564220972,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2872d462c-774e-41e6",
+    "idempotency_key": "heptakernel-284970-native106-3d-successful-revision-complete-archive01",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2872d462c-774e-41e6",
+    "request_digest": "306141eb0930756343cf1fe543f9d0b895f9e4dae5f131ceb9b5ee8b7b2baf3c",
+    "request_fingerprint": 3486140064288765283,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2872d462c-774e-41e6"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2872d462c-774e-41e6"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
