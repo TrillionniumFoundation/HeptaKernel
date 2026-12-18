@@ -1,0 +1,22 @@
+{
+  "schema": "heptakernel.pmm-weight-six-object-metadata-reader-relation.v1",
+  "status": "SOURCE_ONLY",
+  "original": {
+    "bytes": 19611,
+    "sha256": "20154e4d7fae1145cba643c66841f4fd75204919fcec68c9d61288046893cb8f",
+    "git_blob": "fdaff1b60ff138feb264bcb0cbd68e3f3998836c"
+  },
+  "candidate": {
+    "bytes": 19920,
+    "sha256": "207f004b7e67470357396fe697a1e49401bc65d416e9d1d7843200a34365fe40",
+    "git_blob": "819b1ed82e3ff32bc83c6d49c7363f77e565c51b"
+  },
+  "patches": [
+    {
+      "before": "            need(params[arity:] == [0] * (16 - arity) and set(params[:arity]) <= {1, 6, 7}\n                 and result in (1, 3) and effects in (10, 14, 30), 'record type/effect')",
+      "after": "            weight_name = raw[at + 168:at + 168 + length] in (\n                b'native_linux_bitmap_weight_packed', b'__bitmap_weight')\n            need(params[arity:] == [0] * (16 - arity) and (\n                (weight_name and params[:arity] == [6, 3] and result == 3\n                 and effects == 10 and contract == 1) or\n                (not weight_name and set(params[:arity]) <= {1, 6, 7}\n                 and result in (1, 3) and effects in (10, 14, 30))), 'record type/effect')"
+    }
+  ],
+  "scope": "Only the two fixed weight symbol byte names admit (readbuf,u32)->u32/read+trap/contract1. All other names retain the original predicate. Every other byte and every full ELF/metadata/CALL/name/span gate remains original.",
+  "actual": null
+}
