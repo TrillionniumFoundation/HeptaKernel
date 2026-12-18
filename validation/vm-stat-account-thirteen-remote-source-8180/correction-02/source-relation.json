@@ -1,0 +1,26 @@
+{
+  "schema": "heptakernel.vm-stat-account-thirteen-remote-restoration-fix-relation.v1",
+  "before": {
+    "bytes": 46989,
+    "sha256": "dfb9d6be012eb526e7bf4bf210ea3ebc08d6a7b922379f512807d7213716bc64",
+    "git_blob": "749c8a9dc1c7e9a4841304123c040e29fe359be6"
+  },
+  "after": {
+    "bytes": 47323,
+    "sha256": "c34baed763241891038b55fd9534eb4af755455c1aefe9a802bdd6776fcd943d",
+    "git_blob": "814b3ec7e036fc173c15ce897d3e2d665010653e"
+  },
+  "patches": [
+    {
+      "before": "        need(not set(files) & set(groups[\"LINK_DIRECTORY\"]), \"disjoint graph groups\")\n        groups[\"LINK_DIRECTORY\"].update(files)\n",
+      "after": "        need(all(name.startswith(\"graph/\") and len(name) > len(\"graph/\") for name in files),\n             \"every original graph member has its one fixed transport prefix\")\n        relative_files = {name[len(\"graph/\"):]: raw for name, raw in files.items()}\n        need(len(relative_files) == len(files) and\n             not set(relative_files) & set(groups[\"LINK_DIRECTORY\"]), \"disjoint graph-relative groups\")\n        groups[\"LINK_DIRECTORY\"].update(relative_files)\n"
+    },
+    {
+      "before": "\"task_directory\": \"/home/qq/.cache/heptakernel-8180-actual13/attempt-01\"",
+      "after": "\"task_directory\": \"/home/qq/.cache/heptakernel-8180-actual13/attempt-02\""
+    }
+  ],
+  "scope": "Remove exactly the existing graph/ transport prefix when constructing graph-relative role mapping; use a fresh attempt directory. All original172 body/mode checks, original a156 and Analyzer, quota launcher,600s deadline and128MiB budget unchanged.",
+  "original_failed_attempt_preserved": true,
+  "actual_retry_performed": false
+}

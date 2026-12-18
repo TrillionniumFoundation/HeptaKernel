@@ -19,7 +19,7 @@ CONFIG = json.loads(r'''{
   "schema": "heptakernel.vm-stat-account-thirteen-remote-fixed-inputs.v1",
   "repository": "TrillionniumFoundation/HeptaKernel",
   "data_revision": "bf207f9fdcd1e4c9a032fef365e113c9814e4cd0",
-  "task_directory": "/home/qq/.cache/heptakernel-8180-actual13/attempt-01",
+  "task_directory": "/home/qq/.cache/heptakernel-8180-actual13/attempt-02",
   "recorded_inspector_directory": "/__w/_temp/heptakernel-vm-account-new99-inspector/run/inspection",
   "recipe": {
     "path": "validation/vm-stat-account-thirteen-stack-bound-8180/input-recipe.json",
@@ -499,8 +499,12 @@ def restore():
         need(len(files) == item["regular_member_count"]
              and sum(len(v) for v in files.values()) == item["regular_member_bytes"],
              "complete original graph transport count and bytes")
-        need(not set(files) & set(groups["LINK_DIRECTORY"]), "disjoint graph groups")
-        groups["LINK_DIRECTORY"].update(files)
+        need(all(name.startswith("graph/") and len(name) > len("graph/") for name in files),
+             "every original graph member has its one fixed transport prefix")
+        relative_files = {name[len("graph/"):]: raw for name, raw in files.items()}
+        need(len(relative_files) == len(files) and
+             not set(relative_files) & set(groups["LINK_DIRECTORY"]), "disjoint graph-relative groups")
+        groups["LINK_DIRECTORY"].update(relative_files)
     chunks = []
     offset = 0
     for item in CONFIG["inspector_parts"]:
