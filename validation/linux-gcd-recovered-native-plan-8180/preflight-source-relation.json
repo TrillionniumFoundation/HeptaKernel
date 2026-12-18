@@ -1,0 +1,77 @@
+{
+  "schema": "heptakernel.gcd-recovered-native-preflight-source-relation.v1",
+  "status": "EXACT_FORWARD_INVERSE_SOURCE_ONLY",
+  "parent": {
+    "bytes": 6792,
+    "sha256": "7d95faef172e95fb9f3d937191a46edd49110859421176ab9e94bed9b502821f",
+    "git_blob": "222945bd02d4700dc3a2975d70a49f28a68d4dcd"
+  },
+  "candidate": {
+    "bytes": 9231,
+    "sha256": "77076f1cc343a0a7d5f1ce9daa54bcf76f4fd36314c80f9bbeb95893e2bfc170",
+    "git_blob": "cae5cb1f4795a5c0bcb68582ea004dc87c3492df"
+  },
+  "patch_count": 10,
+  "patches": [
+    {
+      "label": "new canonical recovered root",
+      "before": "ROOT=Path(\"/tmp/heptakernel-lcm-8180-01\")",
+      "after": "ROOT=Path(\"/tmp/heptakernel-gcd-8180-recovered-01\")"
+    },
+    {
+      "label": "complete request identity",
+      "before": "REQUEST={\"bytes\":7263,\"sha256\":\"7bb7f34b380d51aea4b1054293e3d4a2553519ad92fe777514e74ac2099c5c32\",\"git_blob\":\"78132fcd9937dff352a66164ef2b745372ee4664\"}",
+      "after": "REQUEST={\"bytes\":9521,\"sha256\":\"09785cd09263d6c32f13ccb36ab40044e3f8ca6f3d806c0cb0660c2b48a4c572\",\"git_blob\":\"e77221149398f6c2233156942a20e85603fb9986\"}"
+    },
+    {
+      "label": "complete recovered data and original49 admission",
+      "before": "    assert not (ROOT/\"native-preflight.json\").exists()\n    bindings={}",
+      "after": "    assert not (ROOT/\"native-preflight.json\").exists()\n    restored_raw,restored_row=read(ROOT/\"data-restoration.json\")\n    assert identity(restored_raw)==req[\"restored_data_receipt\"]\n    restored=json.loads(restored_raw)\n    assert restored[\"schema\"]==\"heptakernel.gcd-recovered-data-receipt.v1\" and restored[\"status\"]==\"RESTORED_DATA_IDENTITIES_PASS_NO_SUBJECT\"\n    assert restored[\"root\"]==str(ROOT) and restored[\"restored_data_file_count\"]==req[\"restored_data_file_count\"]==35\n    assert restored[\"historical_original_archive_status\"]==\"NOT_COMPLETED\"\n    assert all(restored[key]==0 for key in (\"new_HIA_compiler_calls\",\"new_GCC_calls\",\"new_native_entries\",\"new_guest_entries\"))\n    recovery_raw,recovery_row=read(ROOT/\"restore-data-inputs.json\")\n    assert identity(recovery_raw)==req[\"restored_data_inputs\"]\n    recovery=json.loads(recovery_raw)\n    expected_recovered={str(ROOT/row[\"path\"]):{**fixed(row),\"mode\":row[\"mode\"]} for row in recovery[\"files\"]+recovery[\"derived_files\"]}\n    assert len(expected_recovered)==35\n    assert {path:{**fixed(row),\"mode\":row[\"mode\"]} for path,row in restored[\"restored_files\"].items()}==expected_recovered\n    recovered_rows={}\n    for path,expected in expected_recovered.items():\n        p=Path(path)\n        assert p.is_relative_to(ROOT)\n        raw,row=read(p)\n        assert fixed(row)==fixed(expected) and row[\"mode\"]==expected[\"mode\"]\n        recovered_rows[path]=row\n    qualification_raw,qualification_row=read(ROOT/\"qualification49.json\")\n    assert identity(qualification_raw)==req[\"qualification49_inputs\"]\n    qualification=json.loads(qualification_raw)\n    qroot=Path(qualification[\"qualification_root\"])\n    assert str(qroot)==req[\"charged_roots\"][\"original_qualification\"]\n    qualification_rows=inventory(qroot)\n    actual49={str(Path(path).relative_to(qroot)):{**fixed(row),\"mode\":row[\"mode\"]} for path,row in qualification_rows.items()}\n    assert actual49==qualification[\"files\"] and len(actual49)==req[\"shared_qualification_file_count\"]==49\n    assert req[\"charged_roots\"]=={\"task\":str(ROOT),\"original_qualification\":str(qroot)}\n    bindings={}"
+    },
+    {
+      "label": "fixed GCD input mapping",
+      "before": "    for name,path in [(\"harness\",\"source/tests/linux_lcm_native.c\"),(\"reference\",\"source/tests/linux_lcm_reference.h\"),(\"expected_stdout\",\"source/validation/linux-lcm-source-8180/expected-native-stdout.txt\"),(\"object\",\"compile-01/lcm.o\"),(\"method\",\"native_once.py\")]:",
+      "after": "    for name,path in [(\"harness\",\"source/tests/linux_gcd_native.c\"),(\"reference\",\"source/tests/linux_gcd_reference.h\"),(\"expected_stdout\",\"source/validation/linux-gcd-native-source-8180/expected-stdout.txt\"),(\"object\",\"compile-01/gcd.o\"),(\"method\",\"native_once.py\")]:"
+    },
+    {
+      "label": "saved GCD object",
+      "before": "    obj_raw=read(ROOT/\"compile-01/lcm.o\")[0]",
+      "after": "    obj_raw=read(ROOT/\"compile-01/gcd.o\")[0]"
+    },
+    {
+      "label": "single export",
+      "before": "    exports=[\"lcm\",\"lcm_not_zero\"]",
+      "after": "    exports=[\"gcd\"]"
+    },
+    {
+      "label": "single ABI record",
+      "before": "    profile={\"section\":\".hia.abi\",\"magic\":\"HIALVW01\",\"records\":2,\"external_calls\":0,\"contract\":1}",
+      "after": "    profile={\"section\":\".hia.abi\",\"magic\":\"HIALVW01\",\"records\":1,\"external_calls\":0,\"contract\":1}"
+    },
+    {
+      "label": "recovery preflight schema",
+      "before": "    result={\"schema\":\"heptakernel.lcm-native-preflight.v1\",\"status\":\"READONLY_PREFLIGHT_AND_CANONICAL_OBJECT_PASS\",",
+      "after": "    result={\"schema\":\"heptakernel.gcd-recovered-native-preflight.v1\",\"status\":\"READONLY_PREFLIGHT_AND_CANONICAL_OBJECT_PASS\","
+    },
+    {
+      "label": "explicit recovered provenance",
+      "before": "        \"canonical_object\":canonical,\"metadata\":metadata,\"profile\":profile,\"six_host_executables_and_two_helpers\":tools,",
+      "after": "        \"canonical_object\":canonical,\"metadata\":metadata,\"profile\":profile,\"six_host_executables_and_two_helpers\":tools,\n        \"recovered_data_receipt\":restored_row,\"recovery_inputs\":recovery_row,\"recovered35_current_inventory\":recovered_rows,\n        \"qualification49_inputs\":qualification_row,\"qualification49_current_inventory\":qualification_rows,\n        \"copy_provenance\":\"Verified recovered data copies; the original 37-member physical-scene archive remains NOT_COMPLETED.\","
+    },
+    {
+      "label": "actual budget scope",
+      "before": "        \"budget_scope\":\"Whole known physical paths and a conservative fixed-work allowance, not a realtime disk quota. All existing compile archives and qualification originals are included.\",",
+      "after": "        \"budget_scope\":\"Whole recovered task and existing qualification originals plus pinned tools/helpers, with a conservative fixed-work allowance; not a realtime disk quota. No completed original GCD archive is claimed.\","
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true,
+  "unchanged_functions": [
+    "identity",
+    "read",
+    "fixed",
+    "inventory"
+  ],
+  "execution_scope": "Read-only original-object data checks and complete file inventories; only its own fresh receipt is written. No GCC, compiler, native or guest invocation.",
+  "subject_calls": 0
+}
