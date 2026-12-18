@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "/usr/bin/python3.12",
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "\nimport hashlib,importlib,json,sys\nfrom pathlib import Path\nassert not sys.flags.optimize and __debug__\nlabel,module_name,function_name,report_name,module_name_path,module_sha=sys.argv[1:]\npath=Path(report_name).resolve();raw=path.read_bytes();report=json.loads(raw)\nmodule_path=Path(module_name_path).resolve();root=module_path.parents[1]\nassert module_path.parent==root/'tests'\nassert hashlib.sha256(module_path.read_bytes()).hexdigest()==module_sha\nsys.path[:0]=[str(root/'tools'),str(root/'tests')]\nmodule=importlib.import_module(module_name)\nassert Path(module.__file__).resolve()==module_path\ngetattr(module,function_name)(report)\nassert path.read_bytes()==raw\ncount=report['linked_object_count'] if label=='original105' else 1\nprint(json.dumps(dict(label=label,status='VERIFIED',schema=report['schema'],\n report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),\n module=dict(path=str(module_path),bytes=module_path.stat().st_size,sha256=module_sha),\n source_input_count=len(report['source_inputs']),native_object_count=count,\n privileged_entries=0),sort_keys=True))\n",
+    "component",
+    "disk_init_fionbio_build_support",
+    "verify",
+    "/data/heptakernel-284970-build/native106-3d282b5fc6ba/source/build/disk-init-runtime/revisions/20261218T005800Z-4fa2b167e9db/build/native/fionbio-component/report.json",
+    "/data/heptakernel-284970-build/native106-3d282b5fc6ba/source/tests/disk_init_fionbio_build_support.py",
+    "409aa0c70d92509c359fdfa43e41064c72d82bfdc2661228c89b77e88167dadd"
+  ],
+  "duration_seconds": 1.623297331854701,
+  "python": {
+    "bytes": 8025024,
+    "path": "/usr/bin/python3.12",
+    "sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
+  },
+  "returncode": 0,
+  "stderr": {
+    "bytes": 0,
+    "path": "/data/heptakernel-284970-build/native106-3d282b5fc6ba/source/build/disk-init-runtime/revisions/20261218T005800Z-4fa2b167e9db/build/native/fionbio-usercopy-closure/verify-component/stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 685,
+    "path": "/data/heptakernel-284970-build/native106-3d282b5fc6ba/source/build/disk-init-runtime/revisions/20261218T005800Z-4fa2b167e9db/build/native/fionbio-usercopy-closure/verify-component/stdout",
+    "sha256": "17c39576a5ea7bed90af51fe7a769ef00e18dd2b79d9a9fea502cc66fffb07d0"
+  },
+  "verifier_source_sha256": "20ee2b8ff66101f7c607714685794014d514a97b8da7ad10e63480a88ced3d0a"
+}
