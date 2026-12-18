@@ -1,0 +1,36 @@
+{
+  "schema": "heptakernel.native-wait4-nochild-independent-data-method-correction.v1",
+  "base": {
+    "bytes": 13171,
+    "sha256": "d11b9efb3794195cf5830e5b5645608682be5c6bb84d9089381b6ccf26aa479c",
+    "git_blob": "a5ba5227e93947223a93d451038beef8457689c0"
+  },
+  "candidate": {
+    "bytes": 13164,
+    "sha256": "14b70cf785b2d6293a35c8994a5f30587d309f9c1420c339fbcc0e5ca0c7b793",
+    "git_blob": "18817ed54e3b464297b80821ce9cd6c1be80d991"
+  },
+  "contexts": [
+    {
+      "old": "const codes = {u64:1, i64:2, u32:3, u8:4, bool:5, readbuf:6, mutbuf:7, usize:8};",
+      "new": "const codes = {u64:1, usize:2, u32:3, u8:4, bool:5, readbuf:6, mutbuf:7};"
+    },
+    {
+      "old": "[r.kind,r.params.length,r.result,r.effects,r.name.length].forEach((v,j)=>qword(at+8*j,v));",
+      "new": "[r.kind,r.name.length,r.params.length,r.result,r.effects].forEach((v,j)=>qword(at+8*j,v));"
+    }
+  ],
+  "whole_forward_inverse_exact": true,
+  "source_of_layout": {
+    "bytes": 24027,
+    "sha256": "fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5",
+    "git_blob": "9db079c9cea596c818119c425f3d9ce5ee15a585"
+  },
+  "actual_failed_observation": {
+    "bytes": 703,
+    "sha256": "a5822b424899e41486098a7bac4c14fd3878825567d24775b314766b54fb175a",
+    "git_blob": "7d5f0517a317792106f76ae21c7f31098b6e5ed8"
+  },
+  "cause": "Reviewer serialized five metadata header words in the wrong order; the canonical frame uses kind, name-length, arity, result, effects. Its unused usize type code was also corrected to the original code 2. Candidate source, fixture, ABI, predicted metadata and all supplied material are unchanged.",
+  "candidate_invocations": 0
+}
