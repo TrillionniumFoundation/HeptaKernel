@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Inspect two fixed original XZ archives and restore their qualified inputs as data."""
+import gc
+import hashlib
+import io
+import json
+import lzma
+import os
+from pathlib import Path
+import resource
+import stat
+import sys
+import tarfile
+
+MAX_ALL = 128 << 20
+MAX_TAR = 64 << 20
+MAX_FILE = 64 << 20
+MAX_REPORT = 1 << 20
+MAX_FILES = 96
+OUTPUT_ROOT = "/var/tmp/heptakernel-8180-original-profiles-data-01"
+SOURCE_PATH = "/var/tmp/heptakernel-8180-original-profile-recovery-01.py.data"
+PLAN_PATH = "/var/tmp/heptakernel-8180-original-profile-recovery-01.plan.json"
+ARCHIVE_PATHS = {
+    "subviews": "/var/tmp/heptakernel-8180-original-subviews-01.tar.xz",
+    "disjoint": "/var/tmp/heptakernel-8180-original-disjoint-01.tar.xz",
+}
+resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))
+resource.setrlimit(resource.RLIMIT_CPU, (120, 120))
+resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+os.umask(0o077)
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+def relative(name):
+    need(type(name) is str and name and len(name) <= 1024, "relative path shape")
+    need(all(32 <= ord(c) <= 126 for c in name) and "\\" not in name, "ASCII relative path")
+    need(not name.startswith("/") and all(p not in ("", ".", "..") for p in name.split("/")), "safe relative path")
+    return name
+
+def clean_parents(path):
+    path = Path(path)
+    need(path.is_absolute() and str(path) == os.path.normpath(str(path)), "canonical absolute path")
+    current = Path("/")
+    for part in path.parts[1:-1]:
+        current = current / part
+        info = os.lstat(current)
+        need(stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode), "real parent directory")
+    return path
+
+def read_file(path, limit=MAX_FILE):
+    path = clean_parents(path)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        before = os.fstat(fd)
+        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size <= limit, "bounded regular single-link input")
+        chunks, count = [], 0
+        while True:
+            data = os.read(fd, min(65536, limit + 1 - count))
+            if not data:
+                break
+            count += len(data)
+            need(count <= limit, "read cap")
+            chunks.append(data)
+        after = os.fstat(fd)
+        need((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) ==
+             (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns), "stable complete input")
+        raw = b"".join(chunks)
+        need(len(raw) == before.st_size, "complete input length")
+        return raw, stat.S_IMODE(before.st_mode)
+    finally:
+        os.close(fd)
+
+def equal_identity(raw, pin):
+    actual = identity(raw)
+    for key in ("bytes", "sha256", "git_blob"):
+        if key in pin:
+            need(actual[key] == pin[key], "identity " + key)
+    return actual
+
+def physical_budget(root, external, pending=0):
+    need(type(pending) is int and 0 <= pending <= MAX_ALL, "budget pending")
+    rows, paths = [], set()
+    for path in external:
+        path = clean_parents(path)
+        st = os.lstat(path)
+        need(stat.S_ISREG(st.st_mode) and st.st_nlink == 1, "external regular")
+        paths.add(str(path))
+        rows.append({"path": str(path), "bytes": st.st_size, "mode": stat.S_IMODE(st.st_mode)})
+    if root.exists():
+        need(stat.S_ISDIR(os.lstat(root).st_mode) and not root.is_symlink(), "real task root")
+        for directory, dirs, files in os.walk(root, followlinks=False):
+            for name in dirs:
+                st = os.lstat(Path(directory) / name)
+                need(stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode), "real task child")
+            for name in files:
+                path = clean_parents(Path(directory) / name)
+                st = os.lstat(path)
+                need(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_size <= MAX_FILE, "task regular")
+                need(str(path) not in paths, "unique physical path")
+                paths.add(str(path))
+                rows.append({"path": str(path), "bytes": st.st_size, "mode": stat.S_IMODE(st.st_mode)})
+    total = sum(row["bytes"] for row in rows)
+    need(len(rows) <= MAX_FILES and total + pending <= MAX_ALL, "whole task physical budget")
+    return {"file_count": len(rows), "physical_bytes": total, "pending_output_bytes": pending,
+            "total_with_pending": total + pending, "maximum_total_bytes": MAX_ALL, "files": rows}
+
+def save(root, name, raw, external):
+    name = relative(name)
+    need(len(raw) <= MAX_FILE, "saved member bound")
+    physical_budget(root, external, len(raw))
+    path = root / name
+    parent = root
+    for part in Path(name).parts[:-1]:
+        parent = parent / part
+        try:
+            os.mkdir(parent, 0o700)
+        except FileExistsError:
+            st = os.lstat(parent)
+            need(stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode), "existing private directory")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        view = memoryview(raw)
+        while view:
+            written = os.write(fd, view[:65536])
+            need(written > 0, "write progress")
+            view = view[written:]
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    observed, mode = read_file(path)
+    need(observed == raw and mode == 0o600, "durable complete data readback")
+    return {"path": str(path), "mode": mode, **identity(observed)}
+
+def unpack_one(root, spec, external):
+    label = spec["label"]
+    need(label in ARCHIVE_PATHS and spec["archive_path"] == ARCHIVE_PATHS[label], "fixed archive path")
+    archive, mode = read_file(spec["archive_path"], 1 << 20)
+    equal_identity(archive, spec["archive"])
+    need(mode == 0o600, "uploaded archive data mode")
+    dec = lzma.LZMADecompressor(format=lzma.FORMAT_XZ, memlimit=64 << 20)
+    tar_raw = dec.decompress(archive, max_length=MAX_TAR + 1)
+    need(len(tar_raw) <= MAX_TAR and dec.eof and not dec.unused_data, "single complete bounded XZ stream")
+    expected = spec["members"]
+    need(type(expected) is dict and len(expected) == spec["member_count"] <= 731, "fixed archive member count")
+    for name in expected:
+        relative(name)
+    need(sum(row["bytes"] for row in expected.values()) == spec["member_bytes"], "full original member byte sum")
+    prefix = spec["restore_prefix"]
+    need(prefix == ("compiler/" if label == "subviews" else "bootstrap/"), "fixed selected prefix")
+    original_rows, restored, seen = [], [], set()
+    with tarfile.open(fileobj=io.BytesIO(tar_raw), mode="r:") as tf:
+        for member in tf:
+            name = relative(member.name)
+            need(name in expected and name not in seen, "exact unique original TAR member")
+            need(member.isreg() and member.type in (tarfile.REGTYPE, tarfile.AREGTYPE) and member.sparse is None,
+                 "regular nonsparse TAR member only")
+            need(not member.linkname and 0 <= member.size <= MAX_FILE, "member extent/type")
+            pin = expected[name]
+            need(member.size == pin["bytes"], "member size")
+            if "mode" in pin:
+                need(member.mode == pin["mode"], "original member mode")
+            stream = tf.extractfile(member)
+            need(stream is not None, "regular member stream")
+            with stream:
+                raw = stream.read(MAX_FILE + 1)
+            ident = equal_identity(raw, pin)
+            need(len(raw) == member.size, "whole member")
+            seen.add(name)
+            row = {"path": name, "original_mode": member.mode, **ident}
+            original_rows.append(row)
+            if name.startswith(prefix):
+                destination = label + "/" + relative(name[len(prefix):])
+                result = save(root, destination, raw, external)
+                restored.append({"archive_member": name, "original_mode": member.mode, **result})
+    need(seen == set(expected), "complete original member set")
+    need(len(restored) == spec["restore_count"] and sum(x["bytes"] for x in restored) == spec["restore_bytes"], "complete original compiler directory")
+    # These are saved JSON/data predicates only; no original validator is imported.
+    directory = root / label
+    report_raw, _ = read_file(directory / "report.json")
+    report = json.loads(report_raw)
+    lock_path = directory / "inputs" / "compatibility" / ("hia-link-" + label + "-toolchain-lock.json")
+    lock_raw, _ = read_file(lock_path)
+    lock = json.loads(lock_raw)
+    need(report["schema"] == "heptakernel.hia-link-" + label + "-bootstrap.v1" and report["status"] == "PASS", "original bootstrap report")
+    need(type(report["native_successor_rebuilds"]) is int and report["native_successor_rebuilds"] == 3, "original rebuild count")
+    need(report["all_four_native_executables_byte_identical"] is True and report["source_and_producer_reread_unchanged"] is True, "original source/rebuild gates")
+    need(report["upstream"]["authoring_python_manifest_sha256"] == lock["authoring_python_manifest_sha256"], "authoring manifest")
+    need(report["producer_sha256"] == lock["native_producer_sha256"], "original producer")
+    for name, sha in report["source_inputs"].items():
+        raw, _ = read_file(directory / "inputs" / relative(name))
+        need(hashlib.sha256(raw).hexdigest() == sha, "original complete source input")
+    compiler_rows = []
+    for name in ("compiler-seed", "compiler", "compiler-rebuilt-1", "compiler-rebuilt-2"):
+        raw, mode = read_file(directory / name)
+        equal_identity(raw, spec["compiler"])
+        need(len(raw) == lock["compiler_bytes"] and hashlib.sha256(raw).hexdigest() == lock["compiler_sha256"] and mode == 0o600, "original compiler data bytes")
+        compiler_rows.append({"path": str(directory / name), "mode": mode, **identity(raw)})
+    seed, _ = read_file(directory / "candidate/candidate-seed.hepta")
+    successor, _ = read_file(directory / "candidate/candidate-self.hepta")
+    need(hashlib.sha256(seed).hexdigest() == lock["seed_source_sha256"], "original seed source")
+    need(hashlib.sha256(successor).hexdigest() == lock["compiler_source_sha256"], "original successor source")
+    need(seed.split(b"\n", 1)[1] == successor.split(b"\n", 1)[1], "same original compiler body")
+    need(seed.split(b"\n", 1)[0].decode() == lock["native_producer_input_header"], "original seed header")
+    need(successor.split(b"\n", 1)[0].decode() == lock["self_rebuild_input_header"], "original successor header")
+    for prefix_key in ("base_view_profile", "base_subview_profile"):
+        if prefix_key + "_lock" in lock:
+            raw, _ = read_file(directory / "inputs" / relative(lock[prefix_key + "_lock"]))
+            need(hashlib.sha256(raw).hexdigest() == lock[prefix_key + "_lock_sha256"], "original base lock")
+    need(read_file(spec["archive_path"], 1 << 20)[0] == archive, "archive unchanged after read")
+    result = {"label": label, "archive": {"path": spec["archive_path"], "mode": mode, **identity(archive)},
+              "tar": identity(tar_raw), "all_original_members": original_rows,
+              "member_count": len(original_rows), "member_bytes": sum(x["bytes"] for x in original_rows),
+              "restored": restored, "restored_count": len(restored), "restored_bytes": sum(x["bytes"] for x in restored),
+              "compiler_copies": compiler_rows, "original_report": identity(report_raw),
+              "saved_source_inputs_checked": len(report["source_inputs"]), "all_restored_data_mode": 0o600,
+              "compiler_executed": False}
+    del tar_raw, archive
+    gc.collect()
+    return result
+
+def main():
+    need(len(sys.argv) == 3 and sys.argv[1] == PLAN_PATH and len(sys.argv[2]) == 64, "fixed CLI")
+    need(str(Path(__file__).absolute()) == SOURCE_PATH, "fixed source path")
+    plan_raw, _ = read_file(PLAN_PATH, 1 << 20)
+    need(hashlib.sha256(plan_raw).hexdigest() == sys.argv[2], "frozen complete plan")
+    plan = json.loads(plan_raw)
+    need(plan["schema"] == "heptakernel.original-profile-data-recovery-plan.v1", "plan schema")
+    source_raw, source_mode = read_file(SOURCE_PATH, 1 << 20)
+    equal_identity(source_raw, plan["source"])
+    need(source_mode == 0o600 and plan["output_root"] == OUTPUT_ROOT, "inert source/root")
+    need([x["label"] for x in plan["archives"]] == ["subviews", "disjoint"], "fixed archive order")
+    root = clean_parents(OUTPUT_ROOT)
+    external = [SOURCE_PATH, PLAN_PATH, *ARCHIVE_PATHS.values()]
+    need(not os.path.lexists(root), "fresh independent output root")
+    physical_budget(root, external)
+    os.mkdir(root, 0o700)
+    try:
+        source_snapshot = save(root, "source/recovery.py.data", source_raw, external)
+        plan_snapshot = save(root, "source/plan.json", plan_raw, external)
+        results = [unpack_one(root, spec, external) for spec in plan["archives"]]
+        budget = physical_budget(root, external, MAX_REPORT)
+        report = {"schema": "heptakernel.original-profile-data-recovery-result.v1",
+                  "status": "PASS_SAVED_DATA_RESTORATION", "source": source_snapshot, "plan": plan_snapshot,
+                  "archives": results, "restored_file_count": sum(x["restored_count"] for x in results),
+                  "restored_bytes": sum(x["restored_bytes"] for x in results), "budget_with_report_reserve": budget,
+                  "compiler_calls": 0, "HIA_calls": 0, "native_calls": 0, "linker_calls": 0, "Analyzer_calls": 0,
+                  "original_reports_modified": False, "original_executable_modes_retained_in_custody_only": True}
+        report_raw = (json.dumps(report, separators=(",", ":"), sort_keys=True) + "\n").encode()
+        need(len(report_raw) <= MAX_REPORT, "bounded complete report")
+        report_id = save(root, "report.json", report_raw, external)
+        final = physical_budget(root, external)
+        print(json.dumps({"status": report["status"], "report": report_id,
+                          "restored_file_count": report["restored_file_count"],
+                          "restored_bytes": report["restored_bytes"],
+                          "final_physical_bytes": final["physical_bytes"],
+                          "final_physical_files": final["file_count"], "subject_calls": 0}), flush=True)
+    except Exception as exc:
+        failure = {"schema": "heptakernel.original-profile-data-recovery-failure.v1", "status": "FAIL",
+                   "exception_type": type(exc).__name__, "message": str(exc)[:2048],
+                   "partial_outputs_preserved": True, "subject_calls": 0}
+        try:
+            raw = (json.dumps(failure, sort_keys=True) + "\n").encode()
+            row = save(root, "failure.json", raw, external)
+            print(json.dumps({"failure": row}), flush=True)
+        except Exception as save_error:
+            print(json.dumps({"failure_preservation_error": str(save_error)[:2048], "original": failure}), file=sys.stderr, flush=True)
+        raise
+
+if __name__ == "__main__":
+    main()
