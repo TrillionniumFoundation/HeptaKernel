@@ -1,0 +1,212 @@
+{
+  "schema": "heptakernel.linux-find-bit-abi.v1",
+  "status": "SOURCE_ABI_SPECIFICATION_NOT_COMPILED",
+  "source": {
+    "path": "src/linux_find_bit.hepta.in",
+    "bytes": 6205,
+    "sha256": "1e6d28c33c3b5e7826b051529c14f6ca91a831bcd43948f513c8216a23d2d1c8",
+    "git_blob": "e23078d8cf68932002bdc6d9ebf8673129fa2f88"
+  },
+  "architecture": "x86_64",
+  "data_model": "LP64",
+  "endianness": "little",
+  "profile": "hepta.hia.program.link-views.v1",
+  "original_compiler": {
+    "path": "ordinary/compiler-rebuilt-2",
+    "bytes": 810457,
+    "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"
+  },
+  "exports": [
+    {
+      "name": "_find_first_bit",
+      "parameters": [
+        "readbuf",
+        "u64"
+      ],
+      "parameter_type_codes": [
+        6,
+        1
+      ],
+      "result": "u64",
+      "result_type_code": 1,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_mask": 10,
+      "contract": 1,
+      "machine_argument_words": 3,
+      "symbol_index": 2,
+      "metadata_calls": 0
+    },
+    {
+      "name": "_find_first_zero_bit",
+      "parameters": [
+        "readbuf",
+        "u64"
+      ],
+      "parameter_type_codes": [
+        6,
+        1
+      ],
+      "result": "u64",
+      "result_type_code": 1,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_mask": 10,
+      "contract": 1,
+      "machine_argument_words": 3,
+      "symbol_index": 3,
+      "metadata_calls": 0
+    },
+    {
+      "name": "_find_next_bit",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64"
+      ],
+      "parameter_type_codes": [
+        6,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_type_code": 1,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_mask": 10,
+      "contract": 1,
+      "machine_argument_words": 4,
+      "symbol_index": 4,
+      "metadata_calls": 0
+    },
+    {
+      "name": "_find_next_zero_bit",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64"
+      ],
+      "parameter_type_codes": [
+        6,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_type_code": 1,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_mask": 10,
+      "contract": 1,
+      "machine_argument_words": 4,
+      "symbol_index": 5,
+      "metadata_calls": 0
+    }
+  ],
+  "imports": [],
+  "source_counts": {
+    "functions": 7,
+    "blocks": 20,
+    "typed_instructions": 58,
+    "terminators": 20,
+    "returns": 8,
+    "calls": 6,
+    "imports": 0,
+    "buffer_load_instructions": 1,
+    "buffer_stores": 0
+  },
+  "C_ABI_mapping": {
+    "first": "uint64_t name(const unsigned char *bitmap, uint64_t byte_length, uint64_t size)",
+    "next": "uint64_t name(const unsigned char *bitmap, uint64_t byte_length, uint64_t size, uint64_t offset)",
+    "native_registers": {
+      "first": [
+        "RDI=bitmap",
+        "RSI=byte_length",
+        "RDX=size"
+      ],
+      "next": [
+        "RDI=bitmap",
+        "RSI=byte_length",
+        "RDX=size",
+        "RCX=offset"
+      ],
+      "result": "RAX=u64"
+    },
+    "original_C_uses_one_pointer_word": true,
+    "HIA_uses_pointer_plus_length": true,
+    "drop_in_original_C_ABI": false,
+    "adaptation": "A caller must supply the borrowed byte extent as the extra lane; symbols preserve the Linux public names. No kernel integration or interposition is enabled."
+  },
+  "contract": {
+    "valid_memory": "Each actually fetched unsigned-long word is represented by eight readable bytes in increasing little-endian addresses of the same live immutable borrowed view. The caller owns the lifetime and stable contents for the call. The view may alias other read-only views.",
+    "normal_bitmap": "A fully backed conventional bitmap supplies 8*ceil(size/64) bytes. Padding bits are unconstrained; size need not be a multiple of64.",
+    "empty_range": "When offset >= size (first functions use offset0), return size before any buffer.load. Zero-length or otherwise unaccessed views are not dereferenced.",
+    "result": "Exact Linux FIND_NEXT_BIT modulo-u64 cursor/mask/min arithmetic; first is this same search from0. In the nonwrapping bitmap-length domain, return the smallest matching position in [offset,size), otherwise size.",
+    "ordinary_termination_domain": "0 <= size <= 2^64-64, or any execution that returns before the reference cursor boundary. This is a proof precondition, not a new source admission gate.",
+    "extreme_size_behavior": "For size > 2^64-64 the original ((idx+1)*64) test can wrap after the final logical word. The HIA deliberately preserves this arithmetic rather than silently changing the upstream function. A subsequent unbacked access traps under the HIA view contract; the C reference then has an invalid dereference and has no defined result. No total intended-bitset claim covers that path.",
+    "malformed_views": "HIA buffer.load enforces its existing per-byte bound. No numeric sentinel is used to conceal a malformed active view. C pointer validity is a caller obligation and is not inferred from a returned index.",
+    "no_shared_mutation": true,
+    "no_atomic_or_SMP_snapshot_guarantee": true,
+    "no_allocation": true,
+    "no_retained_borrows": true
+  },
+  "metadata": {
+    "section": ".hia.abi",
+    "magic": "HIALVW01",
+    "version": 1,
+    "contract": 1,
+    "header_bytes": 32,
+    "record_bytes": 320,
+    "records": 4,
+    "expected_raw": {
+      "bytes": 1312,
+      "sha256": "54fc739e7fdb3776ccab8545180088d1cd72436ce7ca1961d6bb61f41b033373",
+      "git_blob": "6350889629dd73145c7eaaddb581a4c8adeec437"
+    },
+    "hex": {
+      "path": "validation/linux-find-bit-source-8180/expected-metadata.hex",
+      "bytes": 2625,
+      "sha256": "02f0c82e974c94185a1c35b319e594c687b07db4517cd5ce0ba7e157bab3a24d",
+      "git_blob": "17b558449bee28c99a637b232771bffd3e445935"
+    }
+  },
+  "ELF_expectations": {
+    "type": "ET_REL",
+    "machine": "EM_X86_64",
+    "sections": [
+      "",
+      ".text",
+      ".symtab",
+      ".strtab",
+      ".shstrtab",
+      ".note.GNU-stack",
+      ".rela.text",
+      ".hia.abi"
+    ],
+    "symbol_table_entries": 6,
+    "external_CALL_relocations": 0,
+    "undefined_symbols": 0,
+    "private_source_calls_resolved_internally": 6,
+    "public_wrapper_internal_calls": 4,
+    "text_bytes": null,
+    "object_identity": null
+  },
+  "qualification": {
+    "numeric_models_and_negative_controls_observed": true,
+    "SMT_local_C_API_observed": true,
+    "HIA_compiler_executed": false,
+    "native_C_ABI_executed": false,
+    "source_independent_review": null,
+    "host_kernel_activation": false,
+    "boot101_dependency": false,
+    "full_kernel_acceptance": "HOLD"
+  }
+}
