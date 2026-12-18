@@ -1,0 +1,781 @@
+name: Native HIA ordinary waitid normal siginfo composition
+'on':
+  push:
+    branches:
+    - codex/hia-task-wait-observe-284970-candidate97
+    paths:
+    - .github/workflows/native-hia-task-waitid-normal-siginfo-step.yml
+  workflow_dispatch: null
+permissions:
+  contents: read
+concurrency:
+  group: native-hia-task-waitid-normal-siginfo-step-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-hia-task-waitid-normal-siginfo-step:
+    if: >-
+      ${{ github.repository == 'TrillionniumFoundation/HeptaKernel' &&
+      github.ref == 'refs/heads/codex/hia-task-wait-observe-284970-candidate97' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Install Python 3.12 and ordinary native build tools
+      timeout-minutes: 8
+      run: |
+        apt-get update
+        apt-get install -y --no-install-recommends ca-certificates git build-essential binutils coreutils python3.12
+        python3.12 -I -S -B -c 'import sys; assert sys.version_info[:2] == (3, 12) and __debug__ and not sys.flags.optimize; print(sys.version)'
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+      timeout-minutes: 2
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: f33d8da316de8fdf27b504371f1a5310997ff548
+        path: .toolchain/hepta-core
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          *.py
+          /examples/hia_bootstrap/selfhost.hepta
+          /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      timeout-minutes: 2
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+        path: .toolchain/hepta-kernel
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          *.py
+          /examples/hia_bootstrap/selfhost.hepta
+          /docs/HIA_SELFHOST_CORE_SUPPORT.json
+          /tests/fixtures/hia_kernel_atomic64_observer.c
+      timeout-minutes: 2
+    - name: Trust checked out sources for exact Git receipts
+      timeout-minutes: 1
+      run: |
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+        git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+    - name: Materialize the original pinned bootstrap support files
+      timeout-minutes: 3
+      run: |
+        python3.12 -I -S -B - <<'PYCODE'
+        import ast, subprocess
+        from pathlib import Path
+        for root in (Path('.toolchain/hepta-core'), Path('.toolchain/hepta-kernel')):
+            tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+            entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                       and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+            assert len(entries) == 1
+            files = ast.literal_eval(entries[0])
+            assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+            subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                           input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+        PYCODE
+    - name: Bind published composition sources and actual dependency closure
+      timeout-minutes: 6
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B -' > build/task-waitid-normal-siginfo-step-commands/source.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/source.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B - <<'PYCODE' > build/task-waitid-normal-siginfo-step-commands/source.stdout 2> build/task-waitid-normal-siginfo-step-commands/source.stderr
+        import ast
+        import hashlib
+        import json
+        import os
+        from pathlib import Path
+        import shutil
+        import stat
+        import subprocess
+        import sys
+        
+        ROOT=Path.cwd().resolve()
+        STATE=ROOT/'build/task-waitid-normal-siginfo-step-source-state'
+        STATE.mkdir(parents=True,exist_ok=False)
+        EXPECTED={
+            'src/task_waitid_normal_siginfo_step.hepta':(16828,'7f1871c0871e00458e8bcf3cd2356d0d4531864a008b039c4348cb940abf0809','dc4b0d63c1e8316f8ca7abc92687acc5ba2981f9'),
+            'compatibility/task-waitid-normal-siginfo-step-abi.json':(15745,'a37ad9961f8426d9e9aa1ebdbc3ed3293f2795bd2d079d67e4e71f510e31464f','9e1207f11c4ad6406fd80d019844a1763c4fd3bd'),
+            'tools/author_task_waitid_normal_siginfo_step.py':(20194,'d7566f84252b20de0f84b6e877fcbe101fb88d36dea84767907527b13473d465','7aeb6a3f39aafc58419836187cad038139a10336'),
+            'docs/native-task-waitid-normal-siginfo-step.md':(7715,'e7373bc23b4cca9a56e129e0b4fb767f6641de5b824aaf7844fe89d903f410f3','388d62a453ad47d128071bc56f0cc197c2cac635'),
+            'tests/task_waitid_normal_siginfo_step_build_support.py':(32166,'1e02689bdb45d468aa3830ca724b35d33cd164de7e0451769b6046f5a6d4e02b','e4ddbac4d21ff3f1b39fd943004ac41ed08736c9'),
+            'tests/test_task_waitid_normal_siginfo_step.py':(63054,'b1c8267d609013045e7d24de9f0d540c288aa5e4872daee5e83285bf611530e9','24a9280ba760ed67047bfdde21bb43f9bdb0f616'),
+        }
+        ENTRYPOINTS=('Makefile','tools/task_waitid_normal_siginfo_step.mk',
+            '.github/workflows/native-hia-task-waitid-normal-siginfo-step.yml',
+            'docs/native-task-waitid-normal-siginfo-step-host.md')
+        LAUNCH_INPUTS=('tools/bootstrap_hia.py','tools/bootstrap_hia_kernel.py',
+            'tools/bootstrap_hia_link_disjoint.py','compatibility/hia-toolchain-lock.json',
+            'compatibility/hia-kernel-toolchain-lock.json','compatibility/hia-link-disjoint-toolchain-lock.json')
+        TOOLCHAIN_REFS={'.toolchain/hepta-core':'f33d8da316de8fdf27b504371f1a5310997ff548',
+            '.toolchain/hepta-kernel':'565ee9bb13c06e6aaf748611747617379b76c4c2'}
+        
+        def identity(path):
+            path=Path(path).resolve();details=path.stat()
+            assert stat.S_ISREG(details.st_mode),str(path)
+            raw=path.read_bytes()
+            return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest())
+        
+        report=dict(schema='heptakernel.task-waitid-normal-siginfo-step-ci-source.v1',status='FAIL',
+            frozen_component_source_origin='fe2fecd7295cb2f1583f2a9ea9f6cf9d5828dfab',
+            source_files={},dependency_names=[],toolchain_sources={},host_tools={},
+            compiler_executions=0,component_entries=0,Linux_wait_syscalls=0,guest_executions=0)
+        try:
+            assert sys.version_info[:2]==(3,12) and __debug__ and not sys.flags.optimize
+            assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+            report['python']=dict(version=sys.version,implementation=sys.implementation.name,
+                executable=identity(sys.executable),required_major_minor=[3,12])
+            assert report['python']['implementation']=='cpython'
+            report['execution_host_uname']=dict(zip(('sysname','nodename','release','version','machine'),os.uname()))
+            for name in ('python3.12','gcc','ld','objdump','make','timeout'):
+                executable=shutil.which(name);assert executable,name
+                report['host_tools'][name]=identity(executable)
+            assert report['host_tools']['python3.12']==report['python']['executable']
+            commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+            assert commit==os.environ['GITHUB_SHA']
+            subprocess.run(['git','diff','--exit-code'],check=True)
+            status=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'],text=True)
+            (STATE/'git-status-before.txt').write_text(status);assert status==''
+            (STATE/'source-commit.txt').write_text(commit+'\n')
+            for name,expected in EXPECTED.items():
+                row=identity(ROOT/name)
+                assert (row['bytes'],row['sha256'],row['git_blob'])==expected,name
+            sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tools')]
+            import task_waitid_normal_siginfo_step_build_support as native
+            assert Path(native.__file__).resolve()==ROOT/'tests/task_waitid_normal_siginfo_step_build_support.py'
+            binding=native.source_binding()
+            declared=[Path(path).resolve() for path in native.source_paths()]
+            assert len(declared)==len(set(declared)) and all(path.is_relative_to(ROOT) for path in declared)
+            names=sorted(str(path.relative_to(ROOT)) for path in declared)
+            assert set(EXPECTED)<=set(names)
+            report['dependency_names']=names
+            for name in sorted(set(names)|set(ENTRYPOINTS)|set(LAUNCH_INPUTS)):
+                path=ROOT/name;raw=path.read_bytes();row=identity(path)
+                assert subprocess.check_output(['git','rev-parse','HEAD:'+name],text=True).strip()==row['git_blob'],name
+                destination=STATE/'inputs'/name;destination.parent.mkdir(parents=True,exist_ok=True)
+                destination.write_bytes(raw);assert destination.read_bytes()==raw
+                report['source_files'][name]=row
+                if name in EXPECTED and name.endswith('.py'):ast.parse(raw,filename=name)
+            for name,expected in TOOLCHAIN_REFS.items():
+                path=ROOT/name
+                ref=subprocess.check_output(['git','-C',str(path),'rev-parse','HEAD'],text=True).strip()
+                assert ref==expected,name
+                subprocess.run(['git','-C',str(path),'diff','--exit-code'],check=True)
+                report['toolchain_sources'][name]=ref
+            report.update(status='SOURCE_BOUND',source_commit=commit,source_binding=binding,
+                actual_dependency_count=len(names),fixed_six_composition_sources_match=True,
+                actual_dependency_closure_is_not_a_fixed_superset_count=True)
+        finally:
+            (STATE/'report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+        print(json.dumps(report,sort_keys=True))
+        PYCODE
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/source.exit
+        cat build/task-waitid-normal-siginfo-step-commands/source.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/source.stderr >&2
+        exit "$step_status"
+    - name: Reproduce the frozen ordinary composition source
+      timeout-minutes: 2
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 60s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk check-task-waitid-normal-siginfo-step-source TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12' > build/task-waitid-normal-siginfo-step-commands/author.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/author.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 60s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk check-task-waitid-normal-siginfo-step-source TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12 > build/task-waitid-normal-siginfo-step-commands/author.stdout 2> build/task-waitid-normal-siginfo-step-commands/author.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/author.exit
+        cat build/task-waitid-normal-siginfo-step-commands/author.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/author.stderr >&2
+        exit "$step_status"
+    - name: Prepare independent owned-buffer histories and controls
+      timeout-minutes: 11
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 600s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk prepare-task-waitid-normal-siginfo-step TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12' > build/task-waitid-normal-siginfo-step-commands/prepare.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/prepare.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 600s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk prepare-task-waitid-normal-siginfo-step TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12 > build/task-waitid-normal-siginfo-step-commands/prepare.stdout 2> build/task-waitid-normal-siginfo-step-commands/prepare.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/prepare.exit
+        cat build/task-waitid-normal-siginfo-step-commands/prepare.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/prepare.stderr >&2
+        exit "$step_status"
+    - name: Reproduce the original Core producer lock
+      timeout-minutes: 16
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 900s python3.12 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler' > build/task-waitid-normal-siginfo-step-commands/core.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/core.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 900s python3.12 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler > build/task-waitid-normal-siginfo-step-commands/core.stdout 2> build/task-waitid-normal-siginfo-step-commands/core.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/core.exit
+        cat build/task-waitid-normal-siginfo-step-commands/core.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/core.stderr >&2
+        exit "$step_status"
+    - name: Reproduce the original kernel producer lock
+      timeout-minutes: 16
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 900s python3.12 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler' > build/task-waitid-normal-siginfo-step-commands/kernel.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/kernel.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 900s python3.12 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler > build/task-waitid-normal-siginfo-step-commands/kernel.stdout 2> build/task-waitid-normal-siginfo-step-commands/kernel.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/kernel.exit
+        cat build/task-waitid-normal-siginfo-step-commands/kernel.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/kernel.stderr >&2
+        exit "$step_status"
+    - name: Reproduce the original disjoint compiler lock
+      timeout-minutes: 31
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 1800s python3.12 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler' > build/task-waitid-normal-siginfo-step-commands/disjoint.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/disjoint.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 1800s python3.12 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler > build/task-waitid-normal-siginfo-step-commands/disjoint.stdout 2> build/task-waitid-normal-siginfo-step-commands/disjoint.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/disjoint.exit
+        cat build/task-waitid-normal-siginfo-step-commands/disjoint.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/disjoint.stderr >&2
+        exit "$step_status"
+    - name: Build and measure the complete five-object ordinary graph
+      timeout-minutes: 21
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 1200s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk build-task-waitid-normal-siginfo-step-native TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12' > build/task-waitid-normal-siginfo-step-commands/native.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/native.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 1200s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk build-task-waitid-normal-siginfo-step-native TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12 > build/task-waitid-normal-siginfo-step-commands/native.stdout 2> build/task-waitid-normal-siginfo-step-commands/native.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/native.exit
+        cat build/task-waitid-normal-siginfo-step-commands/native.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/native.stderr >&2
+        exit "$step_status"
+    - name: Verify complete original native texts metadata and all export stacks
+      timeout-minutes: 6
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 300s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk verify-task-waitid-normal-siginfo-step-native TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12' > build/task-waitid-normal-siginfo-step-commands/native-saved.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/native-saved.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 300s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk verify-task-waitid-normal-siginfo-step-native TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12 > build/task-waitid-normal-siginfo-step-commands/native-saved.stdout 2> build/task-waitid-normal-siginfo-step-commands/native-saved.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/native-saved.exit
+        cat build/task-waitid-normal-siginfo-step-commands/native-saved.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/native-saved.stderr >&2
+        exit "$step_status"
+    - name: Execute 1826 ordinary owned-buffer composition calls
+      timeout-minutes: 171
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 10200s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk test-task-waitid-normal-siginfo-step TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12' > build/task-waitid-normal-siginfo-step-commands/host.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/host.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 10200s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk test-task-waitid-normal-siginfo-step TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12 > build/task-waitid-normal-siginfo-step-commands/host.stdout 2> build/task-waitid-normal-siginfo-step-commands/host.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/host.exit
+        cat build/task-waitid-normal-siginfo-step-commands/host.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/host.stderr >&2
+        exit "$step_status"
+    - name: Verify all original guarded observations and complete journal
+      timeout-minutes: 31
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 1800s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk verify-task-waitid-normal-siginfo-step-saved TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12' > build/task-waitid-normal-siginfo-step-commands/saved.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/saved.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 1800s make --no-print-directory --silent -f tools/task_waitid_normal_siginfo_step.mk verify-task-waitid-normal-siginfo-step-saved TASK_WAITID_NORMAL_SIGINFO_STEP_PYTHON=python3.12 > build/task-waitid-normal-siginfo-step-commands/saved.stdout 2> build/task-waitid-normal-siginfo-step-commands/saved.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/saved.exit
+        cat build/task-waitid-normal-siginfo-step-commands/saved.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/saved.stderr >&2
+        exit "$step_status"
+    - name: Preserve last persisted counters and verify unchanged sources
+      if: always()
+      timeout-minutes: 4
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 180s python3.12 -I -S -B -' > build/task-waitid-normal-siginfo-step-commands/finalize.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/finalize.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 180s python3.12 -I -S -B - <<'PYCODE' > build/task-waitid-normal-siginfo-step-commands/finalize.stdout 2> build/task-waitid-normal-siginfo-step-commands/finalize.stderr
+        import hashlib
+        import json
+        import os
+        from pathlib import Path
+        import subprocess
+        import sys
+        import traceback
+        
+        ROOT=Path.cwd().resolve()
+        STATE=ROOT/'build/task-waitid-normal-siginfo-step-source-state'
+        COMMANDS=ROOT/'build/task-waitid-normal-siginfo-step-commands'
+        HOST=ROOT/'build/task-waitid-normal-siginfo-step-host'
+        STATE.mkdir(parents=True,exist_ok=True)
+        SNAPSHOT=STATE/'host-final-snapshot'
+        SNAPSHOT.mkdir(exist_ok=False)
+        MAPPING=dict(native_entry_attempts='attempts',native_entry_returns='returns',
+            raw_observation_records='raw_records',verified_entries='verified',
+            baseline_entries='baseline',provider_witness_entries='provider_witnesses',
+            rejected_caller_control_entries='caller_controls',entry_source_checks='source_checks')
+        COUNT_KEYS=set(MAPPING.values())
+        STATES={'SETUP','ATTEMPTED_NOT_RETURNED','RETURNED_RAW_NOT_SAVED','RAW_SAVED_NOT_CHECKED',
+            'ENTRY_VERIFIED','ALL_ENTRIES_VERIFIED','FAILED'}
+        
+        def raw_identity(path,raw):
+            return dict(path=str(Path(path).resolve()),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest())
+        
+        def identity(path):
+            path=Path(path).resolve()
+            return raw_identity(path,path.read_bytes())
+        
+        def capture(name):
+            path=HOST/name
+            if not path.is_file():return dict(status='MISSING',original_path=str(path)),None
+            raw=path.read_bytes();saved=SNAPSHOT/name
+            with saved.open('xb') as stream:
+                assert stream.write(raw)==len(raw);stream.flush();os.fsync(stream.fileno())
+            assert saved.read_bytes()==raw
+            receipt=dict(status='CAPTURED',original=raw_identity(path,raw),saved=raw_identity(saved,raw),
+                stable_after_copy=path.read_bytes()==raw)
+            return receipt,raw
+        
+        def valid_prefix(value):
+            assert type(value) is dict
+            assert set(value) in (COUNT_KEYS|{'state','last_case'},COUNT_KEYS|{'state','last_case','terminal_state_before_failure'})
+            assert all(type(value[key]) is int and value[key]>=0 for key in COUNT_KEYS)
+            assert 0<=value['verified']<=value['raw_records']<=value['returns']<=value['attempts']<=1826
+            assert value['baseline']<=1803 and value['provider_witnesses']<=12 and value['caller_controls']<=11
+            assert value['baseline']+value['provider_witnesses']+value['caller_controls']==value['verified']
+            assert 2*value['verified']<=value['source_checks']<=2*value['attempts']
+            assert value['state'] in STATES
+            assert (value['last_case'] is None and value['attempts']==0) or (
+                type(value['last_case']) is str and bool(value['last_case']) and value['attempts']>0)
+            if 'terminal_state_before_failure' in value:
+                assert value['state']=='FAILED' and value['terminal_state_before_failure'] in STATES
+            return value
+        
+        report=dict(schema='heptakernel.task-waitid-normal-siginfo-step-ci-final-observation.v2',
+            status='FAIL',source_files_after={},toolchain_sources_after={},command_receipts={},
+            errors=[],observation_errors=[],component_entries_added=0,Linux_wait_syscalls_added=0,
+            compiler_invocations_added=0)
+        observation=dict(status='UNOBSERVED',interpretation='LAST_PERSISTED_PREFIX_ONLY',
+            actual_execution_total_known=False,last_persisted_prefix=None,
+            host_report_projection=None,host_report_status=None,host_command_started=False,
+            counters_capture=None,report_capture=None,counters_report_relation='UNDETERMINED',
+            explanation='counters.json is atomically replaced before report.json. A timeout can leave either file behind later execution. Persisted counts are a prefix, never an inferred total or a replacement terminal result.')
+        # Capture counters first, before source checks or reading a possibly older report.
+        for name,field in (('counters.json','counters_capture'),('report.json','report_capture')):
+            try:
+                receipt,raw=capture(name);observation[field]=receipt
+                if raw is None:continue
+                assert receipt['stable_after_copy'],name+' changed during snapshot'
+                value=json.loads(raw)
+                if name=='counters.json':
+                    observation['last_persisted_prefix']=valid_prefix(value)
+                    observation['status']='PERSISTED_COUNTER_PREFIX'
+                else:
+                    assert value['schema']=='heptakernel.task-waitid-normal-siginfo-step-host.v1'
+                    assert value['output']==str(HOST)
+                    observation['host_report_status']=value['status']
+                    projected={key:value[field] for field,key in MAPPING.items()}
+                    assert all(type(v) is int and v>=0 for v in projected.values())
+                    observation['host_report_projection']=projected
+            except BaseException as error:
+                report['observation_errors'].append(dict(file=name,error=repr(error)))
+                if name=='counters.json':
+                    observation['status']='COUNTER_PREFIX_UNAVAILABLE'
+                    observation['last_persisted_prefix']=None
+        try:
+            marker=COMMANDS/'host.started'
+            observation['host_command_started']=marker.is_file() and marker.read_bytes()==b'STARTED\n'
+            if not observation['host_command_started'] and observation['counters_capture']==dict(status='MISSING',original_path=str(HOST/'counters.json')) and observation['report_capture']==dict(status='MISSING',original_path=str(HOST/'report.json')):
+                observation['status']='HOST_COMMAND_NOT_STARTED_NO_HOST_FILES'
+            counts=observation['last_persisted_prefix'];projected=observation['host_report_projection']
+            if counts is not None and projected is not None:
+                observation['counters_report_relation']=(
+                    'SAME_COUNTER_FIELDS' if all(counts[k]==projected[k] for k in COUNT_KEYS)
+                    else 'COUNTERS_AHEAD_OF_REPORT' if all(counts[k]>=projected[k] for k in COUNT_KEYS)
+                    else 'INCONSISTENT_COUNTER_FIELDS')
+        except BaseException as error:
+            report['observation_errors'].append(dict(file='host.started or counter relation',error=repr(error)))
+        report['host_observation']=observation
+        # Original snapshots survive even if later source verification fails.
+        (SNAPSHOT/'observation.json').write_text(json.dumps(observation,sort_keys=True,indent=2)+'\n')
+        try:
+            source=json.loads((STATE/'report.json').read_bytes())
+            assert source['status']=='SOURCE_BOUND'
+            for name,row in source['source_files'].items():
+                actual=identity(ROOT/name);report['source_files_after'][name]=actual
+                assert actual==row,name
+                assert (STATE/'inputs'/name).read_bytes()==(ROOT/name).read_bytes(),name
+                assert subprocess.check_output(['git','rev-parse','HEAD:'+name],text=True).strip()==row['git_blob'],name
+            assert identity(sys.executable)==source['python']['executable']
+            assert sys.version==source['python']['version'] and sys.version_info[:2]==(3,12)
+            assert __debug__ and not sys.flags.optimize and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+            assert dict(zip(('sysname','nodename','release','version','machine'),os.uname()))==source['execution_host_uname']
+            for name,row in source['host_tools'].items():assert identity(row['path'])==row,name
+            for name,expected in source['toolchain_sources'].items():
+                path=ROOT/name;actual=subprocess.check_output(['git','-C',str(path),'rev-parse','HEAD'],text=True).strip()
+                assert actual==expected,name
+                subprocess.run(['git','-C',str(path),'diff','--exit-code'],check=True)
+                report['toolchain_sources_after'][name]=actual
+            commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+            assert commit==os.environ['GITHUB_SHA']==source['source_commit']
+            subprocess.run(['git','diff','--exit-code'],check=True)
+            status=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'],text=True)
+            (STATE/'git-status-after.txt').write_text(status);assert status==''
+            report.update(status='SOURCE_UNCHANGED',source_commit=commit,python_unchanged=True,
+                execution_host_uname=source['execution_host_uname'],host_tools_unchanged=True,toolchain_sources_unchanged=True)
+        except BaseException as error:
+            report['errors'].append(repr(error));report['traceback']=traceback.format_exc()
+        for label in ('source','author','prepare','core','kernel','disjoint','native','native-saved','host','saved'):
+            row={}
+            for extension in ('started','command.txt','stdout','stderr','exit'):
+                path=COMMANDS/(label+'.'+extension)
+                if path.is_file():row[extension]=identity(path)
+            report['command_receipts'][label]=row
+        (STATE/'final-observation.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+        print(json.dumps(report,sort_keys=True))
+        raise SystemExit(0 if report['status']=='SOURCE_UNCHANGED' else 1)
+        PYCODE
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/finalize.exit
+        cat build/task-waitid-normal-siginfo-step-commands/finalize.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/finalize.stderr >&2
+        exit "$step_status"
+    - name: Accept only complete original graph host counters and saved evidence
+      timeout-minutes: 16
+      run: |
+        set -euo pipefail
+        set -o noclobber
+        mkdir -p build/task-waitid-normal-siginfo-step-commands
+        printf '%s\n' 'timeout --signal=TERM --kill-after=30s 900s python3.12 -I -S -B -' > build/task-waitid-normal-siginfo-step-commands/acceptance.command.txt
+        printf '%s\n' 'STARTED' > build/task-waitid-normal-siginfo-step-commands/acceptance.started
+        set +e
+        timeout --signal=TERM --kill-after=30s 900s python3.12 -I -S -B - <<'PYCODE' > build/task-waitid-normal-siginfo-step-commands/acceptance.stdout 2> build/task-waitid-normal-siginfo-step-commands/acceptance.stderr
+        import hashlib
+        import json
+        import os
+        from pathlib import Path
+        import subprocess
+        import sys
+        
+        ROOT=Path.cwd().resolve()
+        assert sys.version_info[:2]==(3,12) and __debug__ and not sys.flags.optimize
+        assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+        sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tools')]
+        import task_waitid_normal_siginfo_step_build_support as native
+        import test_task_waitid_normal_siginfo_step as host_module
+        STATE=ROOT/'build/task-waitid-normal-siginfo-step-source-state'
+        COMMANDS=ROOT/'build/task-waitid-normal-siginfo-step-commands'
+        HOST=ROOT/'build/task-waitid-normal-siginfo-step-host'
+        
+        def read(path,schema,status):
+            path=Path(path).resolve();report=json.loads(path.read_bytes())
+            assert report['schema']==schema and report['status']==status
+            return report,native.identity(path)
+        
+        def full_identity(path):
+            row=native.identity(path);raw=Path(path).read_bytes()
+            assert native.sha(raw)==row['sha256'] and len(raw)==row['bytes']
+            return dict(row,git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest())
+        
+        source,source_id=read(STATE/'report.json','heptakernel.task-waitid-normal-siginfo-step-ci-source.v1','SOURCE_BOUND')
+        final,final_id=read(STATE/'final-observation.json','heptakernel.task-waitid-normal-siginfo-step-ci-final-observation.v2','SOURCE_UNCHANGED')
+        prepared,prepared_id=read('build/task-waitid-normal-siginfo-step-prepared/report.json',host_module.PREPARED,'PREPARED')
+        built,built_id=read('build/task-waitid-normal-siginfo-step-native/report.json',native.SCHEMA,'COMPILED')
+        host,host_id=read(HOST/'report.json',host_module.SCHEMA,'PASS')
+        assert source['frozen_component_source_origin']=='fe2fecd7295cb2f1583f2a9ea9f6cf9d5828dfab'
+        assert source['fixed_six_composition_sources_match'] is True
+        assert source['source_binding']==prepared['source_binding']==built['binding']==host['source_binding']
+        assert native.verify(built)==built
+        assert host['host_qualified'] is True
+        replay=host_module.verify_saved(HOST)
+        assert replay==host['complete_readback']==host['observations'] and replay['status']=='PASS'
+        assert host['native_report']==built_id and host['original_graph']==built['graph']
+        assert host['original_stack']==built['stack'] and host['original_native_text_binding']==built['native_text_binding']
+        dependencies={str(path.relative_to(ROOT)) for path in native.source_paths()}
+        assert dependencies==set(source['dependency_names']) and len(dependencies)==source['actual_dependency_count']
+        for report in (prepared,built,host):
+            assert set(report['source_inputs'])==dependencies
+            for name,row in report['source_inputs'].items():
+                assert native.identity(ROOT/name)==row
+                original=source['source_files'][name]
+                assert row=={key:original[key] for key in ('path','bytes','sha256')}
+                current=(ROOT/name).read_bytes()
+                assert (Path(report['output'])/'inputs'/name).read_bytes()==current
+            assert report['runtime_qualified'] is report['default_waitid_qualified'] is report['default_x32_waitid_qualified'] is False
+            assert report['guest_executions']==report['actual_wait_syscalls']==report['actual_task_terminations']==0
+            assert report['full_linux_acceptance']=='HOLD'
+        for report in (prepared,host):
+            for name,value in host_module.scope().items():assert report[name]==value,name
+            assert host_module.verify_inputs(Path(report['output']),report['source_inputs'])==report['source_check']
+        assert prepared['model_only'] is True and prepared['host_qualified'] is False
+        assert prepared['native_entry_attempts']==prepared['native_entry_returns']==prepared['verified_entries']==0
+        assert prepared['compiler_executions']==prepared['native_entries']==0
+        assert prepared['artifacts']==host_module.artifact_manifest(Path(prepared['output']))
+        seed=hashlib.sha256(b'HeptaKernel normal waitid staged ledger and siginfo histories v1').digest()
+        rows=host_module.campaign(seed);inventory=host_module.inventory(rows);metrics=host_module.verify_plan(rows)
+        assert len(rows)==len(inventory)==1826
+        expected_plan=dict(planned_entries=1826,planned_baseline_entries=1803,
+            planned_provider_witness_entries=12,planned_negative_control_entries=11,
+            planned_control_graphs=14,planned_control_compiler_invocations=28,
+            planned_reused_roots=432,planned_request_refreshes=84,planned_unique_allocations=5046,
+            planned_payload_bytes=2571062,planned_guard_bytes=701184,public_bytes=256,private_bytes=832)
+        for name,value in expected_plan.items():assert metrics[name]==value,name
+        assert metrics['predicted_only'] is metrics['actual_execution_counts_from_journal_only'] is True
+        for report in (prepared,host):
+            output=Path(report['output'])
+            assert (output/'seed.bin').read_bytes()==seed
+            assert json.loads((output/'case-inventory.json').read_bytes())==inventory
+            assert report['metrics']==metrics
+            assert json.loads((output/'oracle-controls.json').read_bytes())==host_module.oracle_controls(rows)
+            assert report['oracle_control_rejections']==994
+        assert (host['native_entry_attempts'],host['native_entry_returns'],host['raw_observation_records'],host['verified_entries'])==(1826,)*4
+        assert (host['baseline_entries'],host['provider_witness_entries'],host['rejected_caller_control_entries'])==(1803,12,11)
+        assert host['compiled_control_graphs']==len(host['control_reports'])==14
+        assert host['completed_control_compiler_invocations']==28 and host['component_graphs_loaded']==15
+        assert host['entry_source_checks']==3652 and host['entry_current_source_ast_parses']==7304
+        assert host['entry_current_source_AST_reparse_required'] is True
+        assert host['complete_loaded_text_checked_before_and_after_each_entry'] is True
+        assert host['complete_current_source_checks_before_and_after_each_entry'] is True
+        expected_replay=dict(complete_records=1826,baseline_records=1803,provider_witness_records=12,
+            negative_caller_control_records=11,actual_retained_root_reuses=432,
+            actual_explicit_request_refreshes=84,actual_unique_allocations=5046,
+            complete_payload_bytes_archived=2571062,complete_before_and_after_payload_bytes_archived=5142124,
+            complete_before_and_after_private_bytes_archived=2*1826*832,guard_bytes_per_observation_side=701184,
+            saved_replay_compiler_invocations_added=0,saved_replay_component_entries_added=0)
+        for name,value in expected_replay.items():assert replay[name]==value,name
+        for name in ('complete_attempt_return_raw_verified_journal','complete_request_ledger_public_private_replay','private_scratch_is_not_public_ABI'):assert replay[name] is True
+        assert len(replay['provider_witnesses'])==12 and len(replay['rejected_caller_controls'])==11
+        
+        # Finalize captures counters first. Success requires exact agreement with the
+        # complete original journal replay, current counters, current PASS report, and
+        # both raw snapshots. An incomplete prefix alone never satisfies this gate.
+        counts_path=HOST/'counters.json';counts=json.loads(counts_path.read_bytes())
+        expected_counts=dict(attempts=1826,returns=1826,raw_records=1826,verified=1826,
+            baseline=1803,provider_witnesses=12,caller_controls=11,source_checks=3652,
+            state='ALL_ENTRIES_VERIFIED',last_case=rows[-1]['name'])
+        assert counts==expected_counts
+        mapping=dict(native_entry_attempts='attempts',native_entry_returns='returns',
+            raw_observation_records='raw_records',verified_entries='verified',
+            baseline_entries='baseline',provider_witness_entries='provider_witnesses',
+            rejected_caller_control_entries='caller_controls',entry_source_checks='source_checks')
+        for field,key in mapping.items():assert host[field]==counts[key]
+        observation=final['host_observation']
+        assert final['errors']==final['observation_errors']==[]
+        assert observation['status']=='PERSISTED_COUNTER_PREFIX'
+        assert observation['interpretation']=='LAST_PERSISTED_PREFIX_ONLY'
+        assert observation['actual_execution_total_known'] is False
+        assert observation['host_command_started'] is True
+        assert observation['last_persisted_prefix']==counts
+        assert observation['host_report_status']=='PASS'
+        assert observation['host_report_projection']=={key:counts[key] for key in mapping.values()}
+        assert observation['counters_report_relation']=='SAME_COUNTER_FIELDS'
+        for field,path in (('counters_capture',counts_path),('report_capture',HOST/'report.json')):
+            capture=observation[field]
+            assert capture['status']=='CAPTURED' and capture['stable_after_copy'] is True
+            assert capture['original']==full_identity(path)
+            snapshot=Path(capture['saved']['path'])
+            assert snapshot==STATE/'host-final-snapshot'/path.name
+            assert capture['saved']==full_identity(snapshot)
+            assert snapshot.read_bytes()==path.read_bytes()
+        assert json.loads((STATE/'host-final-snapshot/observation.json').read_bytes())==observation
+        
+        gate=built['graph']['prelink']
+        assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(5,15,6,24,0)
+        assert (built['native_object_count'],built['complete_provider_object_count'],built['new_caller_count'],built['ordinary_export_count'])==(5,4,1,9)
+        assert built['completed_component_source_pairs']==5 and built['completed_component_source_compiler_invocations']==10
+        assert built['native_graph_measured'] is built['fresh_provider_compilation'] is True
+        assert built['old_report_rebased'] is False
+        assert set(built['objects'])==set(native.ROLES)=={'caller','normal','admission','owner','formatter'}
+        for row in built['objects'].values():assert row['empty_PATH_identical_compiles']==2
+        text_binding=built['native_text_binding']
+        assert set(text_binding['objects'])==set(native.ROLES)
+        for name in ('nonoverlapping_whole_texts','complete_provider_texts_preserved','all_nine_exports_preserved','only_six_declared_rel32_changed'):assert text_binding[name] is True
+        assert sum(len(row['relocations']) for row in text_binding['objects'].values())==6
+        assert sum(len(row['exports']) for row in text_binding['objects'].values())==9
+        assert sum(len(row['abi_records']) for row in text_binding['objects'].values())==15
+        metadata=text_binding['metadata']
+        assert metadata['bytes']==4960 and metadata['record_counts']==[3,5,1,5,1]
+        assert metadata['explicit_link_order']==list(native.ROLES) and metadata['alignment']==8
+        assert metadata['complete_original_sections_concatenated'] is True and metadata['extra_padding_bytes']==0
+        assert text_binding['ordinary_contract']==1 and text_binding['mixed_privileged_prelink_claim'] is False
+        stack=built['stack']
+        assert set(stack['exports'])==set(native.EXPORTS) and len(stack['exports'])==9
+        for name,bound in stack['exports'].items():
+            assert bound['with_one_call_return_bytes']==bound['export_stack_bytes']+8,name
+            assert bound['required_stack_bytes']==3*bound['with_one_call_return_bytes']+4096,name
+            assert 0<bound['required_stack_bytes']<=stack['fixed_stack_bytes']==65536,name
+        assert stack['required_stack_bytes']==max(row['required_stack_bytes'] for row in stack['exports'].values())
+        assert stack['caller_required_stack_bytes']==stack['exports'][native.EXPORT]['required_stack_bytes']
+        assert stack['all_nine_complete_export_graphs_analyzed'] is stack['standalone_only'] is True
+        assert stack['full_runtime_stack_proof_required'] is stack['actual_syscall_stack_not_proved_here'] is True
+        assert native.identity(stack['decoder']['path'])==stack['decoder']
+        assert stack['decoder']['sha256']==source['host_tools']['objdump']['sha256']
+        
+        receipts={}
+        for label in ('source','author','prepare','core','kernel','disjoint','native','native-saved','host','saved','finalize'):
+            assert (COMMANDS/(label+'.started')).read_bytes()==b'STARTED\n',label
+            assert (COMMANDS/(label+'.exit')).read_bytes()==b'0\n',label
+            assert (COMMANDS/(label+'.command.txt')).read_bytes(),label
+            receipts[label]={ext:full_identity(COMMANDS/(label+'.'+ext)) for ext in ('started','command.txt','stdout','stderr','exit')}
+            if label!='finalize':assert receipts[label]==final['command_receipts'][label]
+        assert json.loads((COMMANDS/'source.stdout').read_bytes())==source
+        assert json.loads((COMMANDS/'finalize.stdout').read_bytes())==final
+        author=json.loads((COMMANDS/'author.stdout').read_bytes())
+        assert author['schema']=='heptakernel.task-waitid-normal-siginfo-step-author.v1'
+        assert author['status']=='SOURCE_REPRODUCTION_MATCH' and author['source_sha256']==native.SOURCE_SHA256
+        assert (author['bytes'],author['functions'],author['blocks'],author['exports'],author['imports'])==(16828,7,23,1,2)
+        assert author['compiler_executions']==author['native_entries']==author['Linux_wait_syscalls']==author['guest_executions']==0
+        native_saved=json.loads((COMMANDS/'native-saved.stdout').read_bytes())
+        assert native_saved==dict(status='NATIVE_REPORT_VERIFIED',objects=5,records=15,relocations=6,
+            exports=9,component_entries_added=0,compiler_invocations_added=0,full_linux_acceptance='HOLD')
+        saved=json.loads((COMMANDS/'saved.stdout').read_bytes())
+        assert saved==dict(status='SAVED_OBSERVATIONS_VERIFIED',records=1826,baseline_records=1803,
+            provider_witness_records=12,caller_controls=11,compiler_invocations_added=0,
+            component_entries_added=0,full_linux_acceptance='HOLD')
+        host_stdout=json.loads((COMMANDS/'host.stdout').read_bytes().splitlines()[-1])
+        assert host_stdout=={key:host[key] for key in ('schema','status','native_entry_attempts',
+            'native_entry_returns','verified_entries','runtime_qualified','full_linux_acceptance')}
+        native_stdout=json.loads((COMMANDS/'native.stdout').read_bytes())
+        assert native_stdout==dict(status='COMPILED',objects=5,records=15,relocations=6,exports=9,
+            metadata_bytes=4960,caller_required_stack_bytes=stack['caller_required_stack_bytes'],
+            required_stack_bytes=stack['required_stack_bytes'],component_entry_calls=0,
+            runtime_qualified=False,full_linux_acceptance='HOLD')
+        assert source['python']['executable']==full_identity(sys.executable)
+        assert sys.version==source['python']['version']
+        assert dict(zip(('sysname','nodename','release','version','machine'),os.uname()))==source['execution_host_uname']==final['execution_host_uname']
+        assert final['python_unchanged'] is final['host_tools_unchanged'] is final['toolchain_sources_unchanged'] is True
+        assert final['toolchain_sources_after']==source['toolchain_sources']
+        for name,expected in source['toolchain_sources'].items():
+            path=ROOT/name
+            assert subprocess.check_output(['git','-C',str(path),'rev-parse','HEAD'],text=True).strip()==expected,name
+            subprocess.run(['git','-C',str(path),'diff','--exit-code'],check=True)
+        for name,row in source['host_tools'].items():assert full_identity(row['path'])==row,name
+        for name,row in source['source_files'].items():
+            assert full_identity(ROOT/name)==row
+            assert (STATE/'inputs'/name).read_bytes()==(ROOT/name).read_bytes()
+            assert subprocess.check_output(['git','rev-parse','HEAD:'+name],text=True).strip()==row['git_blob'],name
+        assert source['source_files']==final['source_files_after']
+        commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+        assert commit==os.environ['GITHUB_SHA']==source['source_commit']==final['source_commit']
+        assert (STATE/'source-commit.txt').read_text()==commit+'\n'
+        subprocess.run(['git','diff','--exit-code'],check=True)
+        assert subprocess.check_output(['git','status','--porcelain','--untracked-files=all'],text=True)==''
+        for row in (source_id,final_id,prepared_id,built_id,host_id):assert native.identity(row['path'])==row
+        summary=dict(schema='heptakernel.task-waitid-normal-siginfo-step-ci.v2',status='PASS',
+            execution_origin='this workflow',source_commit=commit,
+            frozen_component_source_origin=source['frozen_component_source_origin'],
+            source_gate=source_id,source_final_observation=final_id,prepared_report=prepared_id,
+            native_report=built_id,host_report=host_id,counters=full_identity(counts_path),
+            counters_snapshot=observation['counters_capture'],host_report_snapshot=observation['report_capture'],
+            counters_totals_verified_against_complete_original_journal=True,
+            command_receipts=receipts,complete_readback=replay,actual_dependency_count=len(dependencies),
+            actual_component_attempts=1826,actual_component_returns=1826,raw_records=1826,verified_entries=1826,
+            baseline_entries=1803,provider_witness_entries=12,rejected_caller_control_entries=11,
+            control_graphs=14,control_compiler_invocations=28,loaded_graphs=15,
+            fresh_component_source_pairs=5,fresh_component_compiler_invocations=10,
+            compiler_counts_exclude_bootstrap_and_admission_tool_compilations=True,
+            native_objects=5,ABI_records=15,external_relocations=6,ordinary_exports=9,metadata_bytes=4960,
+            all_nine_export_stack_bounds=stack['exports'],actual_required_stack_bytes=stack['required_stack_bytes'],
+            actual_caller_required_stack_bytes=stack['caller_required_stack_bytes'],
+            complete_text_binding=text_binding,shared_library=built['shared_library'],
+            actual_retained_root_reuses=432,actual_explicit_request_refreshes=84,actual_unique_allocations=5046,
+            entry_source_checks=3652,entry_current_source_ast_parses=7304,
+            python=source['python'],host_tools=source['host_tools'],native_compilers=built['compilers'],
+            toolchain_sources=source['toolchain_sources'],toolchain_sources_unchanged=True,
+            execution_host_uname=source['execution_host_uname'],
+            internal_provider_call_count_measured=False,direct_provider_entry_calls=0,
+            Linux_wait_syscalls_added=0,actual_task_terminations=0,guest_executions=0,pinned_kernel_executed=False,
+            runtime_qualified=False,default_waitid_qualified=False,default_x32_waitid_qualified=False,
+            actual_user_copyout=False,actual_task_or_uid_authentication=False,concurrent_atomicity=False,
+            hard_fault_rollback=False,full_linux_acceptance='HOLD')
+        output=ROOT/'build/task-waitid-normal-siginfo-step-ci'
+        output.mkdir(parents=True,exist_ok=False)
+        (output/'report.json').write_text(json.dumps(summary,sort_keys=True,indent=2)+'\n')
+        print('HEPTAKERNEL_TASK_WAITID_NORMAL_SIGINFO_STEP_RECEIPT_BEGIN')
+        print(json.dumps(summary,sort_keys=True))
+        print('HEPTAKERNEL_TASK_WAITID_NORMAL_SIGINFO_STEP_RECEIPT_END')
+        PYCODE
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-siginfo-step-commands/acceptance.exit
+        cat build/task-waitid-normal-siginfo-step-commands/acceptance.stdout
+        cat build/task-waitid-normal-siginfo-step-commands/acceptance.stderr >&2
+        exit "$step_status"
+    - name: Retain original tools sources outputs and guarded evidence
+      if: always()
+      timeout-minutes: 10
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: native-hia-task-waitid-normal-siginfo-step-${{ github.sha }}
+        path: |
+          build/core-compiler/
+          build/kernel-compiler/
+          build/link-disjoint-compiler/
+          build/task-waitid-normal-siginfo-step-source-state/
+          build/task-waitid-normal-siginfo-step-commands/
+          build/task-waitid-normal-siginfo-step-prepared/
+          build/task-waitid-normal-siginfo-step-native/
+          build/task-waitid-normal-siginfo-step-host/
+          build/task-waitid-normal-siginfo-step-ci/
+          src/task_waitid_normal_siginfo_step.hepta
+          compatibility/task-waitid-normal-siginfo-step-abi.json
+          tools/author_task_waitid_normal_siginfo_step.py
+          docs/native-task-waitid-normal-siginfo-step.md
+          tests/task_waitid_normal_siginfo_step_build_support.py
+          tests/test_task_waitid_normal_siginfo_step.py
+          Makefile
+          tools/task_waitid_normal_siginfo_step.mk
+          .github/workflows/native-hia-task-waitid-normal-siginfo-step.yml
+          docs/native-task-waitid-normal-siginfo-step-host.md
+        include-hidden-files: true
+        if-no-files-found: error
+        retention-days: 7

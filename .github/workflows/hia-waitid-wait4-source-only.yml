@@ -1,0 +1,210 @@
+name: HIA waitid and wait4 source-only acceptance
+'on':
+  push:
+    branches:
+      - codex/hia-task-wait-observe-284970-candidate97
+    paths:
+      - .github/workflows/hia-waitid-wait4-source-only.yml
+      - ci/check_waitid_wait4_source_only.py
+      - src/task_waitid_normal_siginfo_step.hepta
+      - compatibility/task-waitid-normal-siginfo-step-abi.json
+      - tools/author_task_waitid_normal_siginfo_step.py
+      - docs/native-task-waitid-normal-siginfo-step.md
+      - tests/task_waitid_normal_siginfo_step_build_support.py
+      - tests/test_task_waitid_normal_siginfo_step.py
+      - src/task_wait4_normal_step.hepta
+      - compatibility/task-wait4-normal-step-abi.json
+      - tools/author_task_wait4_normal_step.py
+      - docs/native-task-wait4-normal-step.md
+      - tests/task_wait4_normal_step_build_support.py
+      - tests/test_task_wait4_normal_step.py
+permissions:
+  contents: read
+concurrency:
+  group: hia-waitid-wait4-source-only-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-only:
+    if: ${{ github.repository == 'TrillionniumFoundation/HeptaKernel' && github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-task-wait-observe-284970-candidate97' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      SOURCE_OUT: /tmp/heptakernel-source-only-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout the triggering source commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        timeout-minutes: 2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Record independent read-only Git metadata
+        timeout-minutes: 2
+        run: |
+          mkdir "$SOURCE_OUT"
+          set +e
+          python3.12 -I -S -B - <<'PYCODE' > "$SOURCE_OUT/metadata.stdout" 2> "$SOURCE_OUT/metadata.stderr"
+          import hashlib, json, os, shutil, subprocess, sys, time, traceback
+          from pathlib import Path
+          output = Path(os.environ["SOURCE_OUT"]).resolve()
+          directory = output / "git-metadata"
+          directory.mkdir(exist_ok=False)
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          assert sys.version_info[:2] == (3, 12) and __debug__ and not sys.flags.optimize
+          assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+          def identity(path):
+              path = Path(path).resolve()
+              raw = path.read_bytes()
+              return dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                          git_blob=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+          def write(value):
+              raw = (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
+              with (directory / "receipt.json").open("wb") as stream:
+                  stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+              assert (directory / "receipt.json").read_bytes() == raw
+          git_path = Path(shutil.which("git")).resolve()
+          report = dict(schema="heptakernel.source-only-git-metadata.v1", status="STARTED",
+                        python=identity(Path(sys.executable)), git_executable=identity(git_path),
+                        commands=[], read_only_Git_metadata_only=True,
+                        repository_module_imports=0, HIA_compiler_invocations=0,
+                        C_compiler_invocations=0, native_component_entries=0)
+          commands = (
+              ("git-version", ["git", "--no-pager", "--version"]),
+              ("object-format", ["git", "--no-pager", "rev-parse", "--show-object-format"]),
+              ("head", ["git", "--no-pager", "rev-parse", "--verify", "HEAD"]),
+              ("commit", ["git", "--no-pager", "cat-file", "commit", "HEAD"]),
+              ("tree", ["git", "--no-pager", "cat-file", "tree", "HEAD^{tree}"]),
+              ("tree-list", ["git", "--no-pager", "ls-tree", "-r", "-z", "--full-tree", "HEAD"]),
+          )
+          controlled_env = {
+              "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0",
+              "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
+              "GIT_NO_REPLACE_OBJECTS": "1", "LC_ALL": "C",
+          }
+          child_env = os.environ.copy(); child_env.update(controlled_env)
+          report["Git_environment_controls"] = controlled_env
+          write(report)
+          try:
+              for name, argv in commands:
+                  row = dict(name=name, argv=argv, resolved_argv=[str(git_path), *argv[1:]],
+                             stdout=name + ".stdout", stderr=name + ".stderr",
+                             status="STARTED", exit_code=None)
+                  report["commands"].append(row); write(report)
+                  wall = time.perf_counter()
+                  try:
+                      completed = subprocess.run(row["resolved_argv"], cwd=root, env=child_env,
+                                                 capture_output=True, timeout=15, check=False)
+                      stdout, stderr = completed.stdout, completed.stderr
+                      row.update(status="RETURNED", exit_code=completed.returncode)
+                  except subprocess.TimeoutExpired as error:
+                      stdout, stderr = error.stdout or b"", error.stderr or b""
+                      row.update(status="TIMEOUT", error=repr(error))
+                  row["wall_seconds"] = time.perf_counter() - wall
+                  for field, raw in (("stdout", stdout), ("stderr", stderr)):
+                      (directory / row[field]).write_bytes(raw)
+                      row[field + "_bytes"] = len(raw)
+                      row[field + "_sha256"] = hashlib.sha256(raw).hexdigest()
+                  write(report)
+                  assert row["status"] == "RETURNED" and row["exit_code"] == 0, name
+              assert identity(git_path) == report["git_executable"]
+              assert identity(Path(sys.executable)) == report["python"]
+              report["status"] = "PASS"; write(report)
+          except BaseException as error:
+              report.update(status="FAIL", error=repr(error), traceback=traceback.format_exc())
+              write(report)
+              raise
+          PYCODE
+          metadata_exit=$?
+          printf '%s\n' "$metadata_exit" > "$SOURCE_OUT/metadata.exit"
+          cat "$SOURCE_OUT/metadata.stdout"
+          cat "$SOURCE_OUT/metadata.stderr" >&2
+          exit "$metadata_exit"
+      - name: Run source-only preparation and fresh-byte measurements
+        timeout-minutes: 12
+        run: |
+          set +e
+          python3.12 -I -S -B ci/check_waitid_wait4_source_only.py \
+            --output "$SOURCE_OUT" --timeout-seconds 600 \
+            > "$SOURCE_OUT/controller.stdout" 2> "$SOURCE_OUT/controller.stderr"
+          controller_exit=$?
+          printf '%s\n' "$controller_exit" > "$SOURCE_OUT/controller.exit"
+          cat "$SOURCE_OUT/controller.stdout"
+          cat "$SOURCE_OUT/controller.stderr" >&2
+          exit "$controller_exit"
+      - name: Retain terminal receipts and complete artifact identities
+        if: ${{ always() }}
+        timeout-minutes: 1
+        run: |
+          python3.12 -I -S -B - <<'PYCODE'
+          import hashlib, json, os, stat, traceback
+          from pathlib import Path
+          output = Path(os.environ["SOURCE_OUT"]).resolve()
+          output.mkdir(parents=True, exist_ok=True)
+          receipt = dict(schema="heptakernel.source-only-ci-terminal-receipt.v1",
+                         status="UNCONFIRMED", controller_exit=None,
+                         controller_report_status="NOT_AVAILABLE",
+                         missing_output_is_not_evidence_of_completion=True,
+                         job_hard_timeout_may_prevent_finalization_or_upload=True)
+          try:
+              exit_path = output / "controller.exit"
+              if exit_path.is_file():
+                  text = exit_path.read_text("ascii")
+                  assert text.endswith("\n") and text[:-1].isdigit()
+                  receipt["controller_exit"] = int(text)
+              report_path = output / "report.json"
+              if report_path.is_file():
+                  report = json.loads(report_path.read_bytes())
+                  receipt["controller_report_status"] = report["status"]
+                  receipt["reported_components"] = {
+                      key: value["status"] for key, value in report.get("components", {}).items()}
+              if receipt["controller_exit"] == 0 and receipt["controller_report_status"] == "SOURCE_ONLY_PASS":
+                  receipt["status"] = "SOURCE_ONLY_PASS"
+              elif receipt["controller_exit"] is not None:
+                  receipt["status"] = "FAIL"
+              manifest = {}
+              exclusions = {"artifact-inventory.json", "terminal-receipt.json"}
+              for path in sorted(output.rglob("*")):
+                  assert not path.is_symlink(), str(path)
+                  if not path.is_file():
+                      continue
+                  name = str(path.relative_to(output))
+                  if name in exclusions:
+                      continue
+                  assert stat.S_ISREG(path.stat().st_mode)
+                  raw = path.read_bytes()
+                  manifest[name] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+              total = sum(row["bytes"] for row in manifest.values())
+              inventory = dict(schema="heptakernel.source-only-artifacts.v1", files=manifest,
+                               regular_files=len(manifest), bytes=total,
+                               excluded_self_and_receipt=sorted(exclusions))
+              inventory_path = output / "artifact-inventory.json"
+              inventory_path.write_text(json.dumps(inventory, indent=2, sort_keys=True) + "\n")
+              raw = inventory_path.read_bytes()
+              receipt["artifact_inventory"] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+              receipt["artifact_bytes_excluding_inventory_and_receipt"] = total
+              receipt["artifact_maximum_accepted_bytes"] = 128 * 1024 * 1024
+              assert total <= 128 * 1024 * 1024
+          except BaseException as error:
+              receipt.update(status="FAIL", error=repr(error), traceback=traceback.format_exc())
+          (output / "terminal-receipt.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(receipt, sort_keys=True))
+          if receipt["status"] != "SOURCE_ONLY_PASS":
+              raise SystemExit(1)
+          PYCODE
+      - name: Upload all retained source-only evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 2
+        with:
+          name: hia-waitid-wait4-source-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.SOURCE_OUT }}
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 7
+

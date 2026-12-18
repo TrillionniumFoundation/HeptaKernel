@@ -1,0 +1,136 @@
+{
+  "schema": "heptakernel.waitid-wait4-source-only-ci.independent-source-review.v1",
+  "status": "SOURCE_REVIEW_PASS",
+  "reviewer": "/root/waitid_composition107",
+  "candidate_revision": 2,
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "baseline": {
+    "owner_commit": "688d51e32aca375d6093041ca7911da77f8e39ad",
+    "owner_tree": "ad6f4bd3ad5ed94260ab6422fd00ce89bc612ca5"
+  },
+  "reviewed_sources": {
+    "ci/check_waitid_wait4_source_only.py": {
+      "bytes": 35996,
+      "sha256": "a0fced8ec02d41d0cb3a2b586ae18d754cbebc9793e0834d48f00c77434690ae",
+      "git_blob": "b3774cb6de7b7e0a91ac4e2b40ea5662012619f4"
+    },
+    ".github/workflows/hia-waitid-wait4-source-only.yml": {
+      "bytes": 11211,
+      "sha256": "aaa7834e151009e3351cc50e2141972c2fcedaf3f05a95dcc601bb7d29b21675",
+      "git_blob": "680b78fefeef0af06dd8975d02cc6d6754dec2ce"
+    }
+  },
+  "review_scope": {
+    "complete_revision1_controller_and_workflow_text_read": true,
+    "complete_revision2_diff_read": true,
+    "revision2_full_bytes_match_independent_review_copies": true,
+    "independent_source_mechanics": "PASS: Python parse and compile-to-code without execution; all 25 top-level function/class ASTs compared; only main differs, other 24 unchanged; platform import/calls absent; os.uname present; verify_saved calls absent.",
+    "candidate_files_modified_by_reviewer": false,
+    "no_remaining_source_blocker_found": true
+  },
+  "fixed_blocker": {
+    "id": "R1-HIDDEN-UNAME-PROCESS",
+    "original": "list(platform.uname()) before audit-hook installation can invoke subprocess.check_output(['uname', '-p']) through CPython 3.12 uname_result iteration and processor resolution.",
+    "evidence": "Read actual CPython platform.py implementation; did not invoke platform.uname or uname as a probe.",
+    "fix": "Remove platform import and use list(os.uname()).",
+    "disposition": "FIX_CONFIRMED_BY_EXACT_DIFF_AND_AST"
+  },
+  "assessments": [
+    {
+      "requirement": "No repository process or native loading during source-only work",
+      "result": "SOURCE_PASS",
+      "reason": "The ctypes standard-library bootstrap is explicit and precedes installation of the audit hook. Repository module import occurs after the hook. The hook rejects subprocess/exec/spawn/fork, ctypes loading/symbol/function access, executable-map creation and repository native-extension import paths. The review does not treat this as a general malicious-code sandbox or as absence of machine code in CPython or its standard library."
+    },
+    {
+      "requirement": "Correct PREPARED API",
+      "result": "SOURCE_PASS",
+      "reason": "The controller binds the actual prepare CLI branch to prepare(args.output), calls host.prepare directly, checks PREPARED model-only fields and zero native counters, and does not invoke verify_saved for PREPARED output. Both host and builder critical AST keys are required."
+    },
+    {
+      "requirement": "Three complete current/saved verification rounds",
+      "result": "SOURCE_PASS_EXECUTION_PENDING",
+      "reason": "Each component has three explicit verify_inputs rounds with independent complete current/saved bytes and source snapshot checks before and after, exact saved report preservation, and fresh critical host/builder AST checks outside the timed call. Actual attempt, return and verified counts advance only at their corresponding facts."
+    },
+    {
+      "requirement": "Actual dependency inventories",
+      "result": "SOURCE_PASS_EXECUTION_PENDING",
+      "reason": "Source paths are freshly enumerated and full returned lists retained per component and per round. Declared inputs and imported-module snapshot unions are distinct. The controller does not force historical 189/202 counts or trim actual returned paths to them; actual fresh-checkout dependency counts remain unknown until CI."
+    },
+    {
+      "requirement": "Wait4 source publication helper and lexical controls",
+      "result": "SOURCE_PASS_CURRENT_CANDIDATE_HELPER_EXECUTION_PENDING",
+      "reason": "The controller extracts the actual frozen helper and supplies frozen HIA bytes in an isolated namespace. It checks actual branch/jump syntax plus five lexical fixtures including identifier prefixes and READY ordering. Mutated source bytes are explicitly synthetic lexical fixtures, not compiled or executed HIA. Full helper fixture execution by this peer for this CI candidate remains pending; the author reported separate static fixtures, which this report does not relabel as independent execution."
+    },
+    {
+      "requirement": "Exact source and controller/workflow binding",
+      "result": "SOURCE_PASS_EXECUTION_PENDING",
+      "reason": "A separate metadata stage records six fixed Git read commands and raw command output. The controller verifies the SHA-1 HEAD commit, root tree and recursive source entries, twelve pinned source blobs, triggering commit/ref, controller and workflow bytes, all declared/imported sources and unchanged bytes before and after work. Git and Python executable identities are recorded before and after metadata collection."
+    },
+    {
+      "requirement": "Timing interpretation",
+      "result": "SOURCE_PASS_TIMINGS_PENDING",
+      "reason": "Measured intervals are source-only CI-platform samples. Full byte and fresh critical AST checks remain enabled. No local-runtime or native-runtime budget qualification is inferred; no measured prepare or verify_inputs timing exists in this peer report."
+    },
+    {
+      "requirement": "Failure facts and evidence retention",
+      "result": "SOURCE_PASS_FAILURE_EXECUTION_PENDING",
+      "reason": "The controller records attempts and returns separately, preserves completed SOURCE_ONLY_PASS component rows when later work fails, and retains incomplete phases as NOT_RUN/UNKNOWN rather than invented zero executions. Workflow finalization saves available originals, exit/report status and inventories. Missing output is explicitly not completion evidence."
+    },
+    {
+      "requirement": "Bounded workflow and finalization",
+      "result": "SOURCE_PASS_PLATFORM_EXECUTION_PENDING",
+      "reason": "Job limit is 20 minutes; five step limits are 2/2/12/1/2 minutes, totaling 19 minutes. The controller alarm bounds the working section to 600 seconds, while the source step bounds the full process to 12 minutes. Finalization and upload use always(); a hard GitHub timeout or cancellation may still prevent either. The 128 MiB evidence acceptance accounting excludes its own finalizer inventory/receipt, so it is not asserted as a strict cap on every final byte."
+    },
+    {
+      "requirement": "Owner-only trigger",
+      "result": "SOURCE_PASS",
+      "reason": "Only a push on refs/heads/codex/hia-task-wait-observe-284970-candidate97 with the explicit controller/workflow/twelve-source path filter can trigger this workflow. No integration-branch, workflow_dispatch, schedule or pull-request trigger is included. Contents permission is read-only, actions are pinned, checkout uses the triggering commit, credentials are not persisted, and concurrency does not cancel an existing run."
+    }
+  ],
+  "independent_actual_execution": {
+    "controller_main_calls": 0,
+    "repository_module_imports": 0,
+    "prepare_calls": 0,
+    "verify_inputs_calls": 0,
+    "verify_saved_calls": 0,
+    "HIA_or_C_compilations": 0,
+    "native_campaign_invocations": 0,
+    "CI_runs": 0,
+    "git_ref_or_tree_mutations": 0,
+    "Python_AST_syntax_check": "PASS",
+    "candidate_copy_equality_and_hash_check": "PASS",
+    "definition_AST_diff": "PASS",
+    "broad_proposed_checker": "NOT_EXECUTED: the earlier attempted creation left no checker/report/stdout/stderr; its planned checks are not counted."
+  },
+  "pending": [
+    "Independent current-controller helper fixtures and YAML/shell syntax execution beyond the author's reported checks.",
+    "Actual GitHub metadata command receipts and checkout provenance.",
+    "Actual prepare for each component, with actual dependency lists and counts.",
+    "Actual three current/saved verification rounds and CI timing samples per component.",
+    "Actual terminal artifacts, exit status, failure-path behavior and upload availability.",
+    "All native/build/runtime qualification; this source-only review grants none."
+  ],
+  "evidence": {
+    "mechanical_report": {
+      "path": "mechanical-source-review.json",
+      "bytes": 1356,
+      "sha256": "076da188a529f190b28132b81741ac8f6ea539563d513ae6b65b3cc73a6a2162",
+      "status": "SOURCE_IDENTITY_AND_AST_PASS"
+    },
+    "exact_diff_files": [
+      "check_waitid_wait4_source_only.py.diff",
+      "hia-waitid-wait4-source-only.yml.diff"
+    ],
+    "reviewed_identity_file": "reviewed-identities.json",
+    "official_documentation_read": [
+      "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+      "https://docs.github.com/en/actions/reference/workflows-and-actions/expressions"
+    ],
+    "action_metadata_read": {
+      "checkout": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803/action.yml",
+      "artifact_upload": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02/action.yml"
+    }
+  },
+  "qualification": "Source review permits the parent to consider the bounded source-only CI candidate for publication and one actual source-only run. It is not a native PASS, local execution recovery, full Linux completion, or authorization to change compiler/security policy. No production source was modified by this peer."
+}
+
