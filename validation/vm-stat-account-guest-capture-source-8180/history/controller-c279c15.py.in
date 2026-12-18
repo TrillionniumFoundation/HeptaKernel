@@ -1,0 +1,662 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Inactive finite capture entry for the actual VM-accounting boot101 image.
+
+Actual image, external-stack, measured-environment and independent source
+receipts must fill the single literal gate before any child starts. GNU as/ld
+build only the frozen ordinary user fixture. No runtime linker, HIA compiler,
+Analyzer or guest-result oracle is run here. Every prefix is one fresh QEMU;
+failed or unknown attempts are preserved and never retried by this source.
+"""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import secrets
+import signal
+import stat
+import sys
+import time
+from types import SimpleNamespace
+
+ACTUAL_BINDING = None
+# END_ACTUAL_BINDING
+
+RUNNER_PATH = "tools/capture_vm_account_guest_prefixes.py.in"
+SOURCE_PINS = {
+  "tests/virtio_blk_legacy_support.py": {
+    "bytes": 30195,
+    "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab",
+    "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e"
+  },
+  "tests/ext2_fixture_support.py": {
+    "bytes": 9541,
+    "sha256": "e01103bf392f55843b4c04422ffb60fbe1e8e85b67d2018b6e570267535e3d17",
+    "git_blob": "641bce925e8cb71094e518e0e0357667bfd96a04"
+  },
+  "tests/disk_init_runtime_support.py": {
+    "bytes": 74358,
+    "sha256": "9111b74f841232e112f9cfd5a475cb780634b4a95728ada0c6d06d2aab6dd571",
+    "git_blob": "4540d705d7ec0c66839d08c68a771f5398707770"
+  },
+  "tests/disk_init_activation_support.py": {
+    "bytes": 14045,
+    "sha256": "5f7039eedb99e10a37f47138edb92da19b3a0ba763e26aad5964b34e274bcd0e",
+    "git_blob": "8d66022db4936dcf34593b35d3394ac1df853cb5"
+  },
+  "tests/disk_init_pmm_observer.py": {
+    "bytes": 11554,
+    "sha256": "03b094e959ea1f7fe8fad7f316db3e895c5eb3dac46aebe34f359242e8bbcf81",
+    "git_blob": "c2c3312988ccf444835361dcfb91b5837a70acac"
+  },
+  "tests/test_disk_init_pmm_reference.py": {
+    "bytes": 18963,
+    "sha256": "d7f74a11482a3446ed950cd06a6c76e6a7bde03d13aea61fb0fd3e27ae29f358",
+    "git_blob": "3ed43d26d446e769ac5f2bd13044d2b519053bae"
+  },
+  "tests/test_disk_init_user_memory_claim_reference.py": {
+    "bytes": 12344,
+    "sha256": "b35e34bbf48fe1abc8481edfa42a583370833021ccdfb225aef74c598f5b2630",
+    "git_blob": "e85d6b794ea5794fe3414f6acdacc0a321ddac0a"
+  },
+  "tests/test_pmm_multi_arena.py": {
+    "bytes": 20936,
+    "sha256": "43a5fb679b3c887eb45c1530d66297e6a05b0d3b99c15ef79c687111daf6bb7b",
+    "git_blob": "7dbec41a3c0ccdebf724c862ea6bbe720835414c"
+  },
+  "tools/vm_account_guest_capture_custody.py.in": {
+    "bytes": 24357,
+    "sha256": "2350033eb54c14e2946f65b53bab5c1a28eefd381939a7d3ddd9981af167395f",
+    "git_blob": "6613ffe04cdf169c01c949f01fceabafec5610ef"
+  },
+  "tools/load_vm_account_guest_capture_helpers.py.in": {
+    "bytes": 12031,
+    "sha256": "e775f7004a8734d3a3185585c1ea1e48537595a47a1171362e7e727a729c1ea0",
+    "git_blob": "92b33d9ae4b00239c934887f6ccd1670afdd76b7"
+  },
+  "tools/build_vm_account_guest_prefix_fixture.py.in": {
+    "bytes": 13147,
+    "sha256": "dd83ee5ebb152e9ad970d99cfdd25448bd8c42d56ffe429beb2a31657cae4ceb",
+    "git_blob": "794736d1168ecfb33046cf9d6f991b254fda8bb9"
+  },
+  "tools/transport_vm_account_guest_prefix_budgeted.py.in": {
+    "bytes": 20221,
+    "sha256": "480d4dff78413b7d5674a7214383af0ba12240156d1193a9dfaab076f2ab3ffb",
+    "git_blob": "d2e2ae1dff549b1d1b5d8b3046eecb9bcaffde98"
+  },
+  "validation/vm-stat-account-boot-caller-source-8180/guest-prefix-plan.json": {
+    "bytes": 52566,
+    "sha256": "f6aede359716c67fc60387668598efe4853d3c9d48ebc20029e49685a9e62ca5",
+    "git_blob": "7fb28c26b0e6c636ab6ae2bfab6def579d70d344"
+  },
+  "arch/x86_64/disk_init_vm_account_boot.S.in": {
+    "bytes": 22904,
+    "sha256": "8c5629ece667fa76bef77fda2dd60f2155c52fe46ed7f162c5d203e78360c3ba",
+    "git_blob": "2e9d4d7d1483295ba721e3339e1435fe37b4e515"
+  },
+  "tests/fixtures/guest_vm_account_prefix.S.in": {
+    "bytes": 5860,
+    "sha256": "b29ad799fb878fe411c81059200f93a368a51c93718849eb42f3f03bc1f448fb",
+    "git_blob": "e3baac6b68c423642afadcfee86047102e09ec10"
+  }
+}
+MODULES = {
+  "custody": {
+    "path": "tools/vm_account_guest_capture_custody.py.in",
+    "bytes": 24357,
+    "sha256": "2350033eb54c14e2946f65b53bab5c1a28eefd381939a7d3ddd9981af167395f",
+    "git_blob": "6613ffe04cdf169c01c949f01fceabafec5610ef"
+  },
+  "loader": {
+    "path": "tools/load_vm_account_guest_capture_helpers.py.in",
+    "bytes": 12031,
+    "sha256": "e775f7004a8734d3a3185585c1ea1e48537595a47a1171362e7e727a729c1ea0",
+    "git_blob": "92b33d9ae4b00239c934887f6ccd1670afdd76b7"
+  },
+  "fixture": {
+    "path": "tools/build_vm_account_guest_prefix_fixture.py.in",
+    "bytes": 13147,
+    "sha256": "dd83ee5ebb152e9ad970d99cfdd25448bd8c42d56ffe429beb2a31657cae4ceb",
+    "git_blob": "794736d1168ecfb33046cf9d6f991b254fda8bb9"
+  },
+  "transport": {
+    "path": "tools/transport_vm_account_guest_prefix_budgeted.py.in",
+    "bytes": 20221,
+    "sha256": "480d4dff78413b7d5674a7214383af0ba12240156d1193a9dfaab076f2ab3ffb",
+    "git_blob": "d2e2ae1dff549b1d1b5d8b3046eecb9bcaffde98"
+  }
+}
+DATA_PINS = {
+  "plan": {
+    "path": "validation/vm-stat-account-boot-caller-source-8180/guest-prefix-plan.json",
+    "bytes": 52566,
+    "sha256": "f6aede359716c67fc60387668598efe4853d3c9d48ebc20029e49685a9e62ca5",
+    "git_blob": "7fb28c26b0e6c636ab6ae2bfab6def579d70d344"
+  },
+  "boot_source": {
+    "path": "arch/x86_64/disk_init_vm_account_boot.S.in",
+    "bytes": 22904,
+    "sha256": "8c5629ece667fa76bef77fda2dd60f2155c52fe46ed7f162c5d203e78360c3ba",
+    "git_blob": "2e9d4d7d1483295ba721e3339e1435fe37b4e515"
+  },
+  "fixture_source": {
+    "path": "tests/fixtures/guest_vm_account_prefix.S.in",
+    "bytes": 5860,
+    "sha256": "b29ad799fb878fe411c81059200f93a368a51c93718849eb42f3f03bc1f448fb",
+    "git_blob": "e3baac6b68c423642afadcfee86047102e09ec10"
+  }
+}
+QEMU_SHA256 = "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"
+MAX_FILE, MAX_ALL, MAX_MEMBERS = 64 * 1024 * 1024, 128 * 1024 * 1024, 96
+MAX_RECEIPT, FINISH_CAPACITY = 1024 * 1024, 2 * 1024 * 1024
+CAMPAIGN_SECONDS = 2400
+TOOL_ROLES = ("qemu", "as", "ld", "mke2fs", "debugfs", "e2fsck", "python")
+INPUT_ROLES = ("runtime_elf", "loader_elf", "assembly_object", "builder_report",
+               "whole_link_binding", "runtime_bindings", "runtime_image_review",
+               "external_stack_review", "environment_record", "source_review")
+ENVIRONMENT = {"PATH": "", "LC_ALL": "C", "LANG": "C", "MKE2FS_CONFIG": "/dev/null"}
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def identity(raw):
+    need(type(raw) is bytes, "whole immutable bytes")
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                git_blob=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+
+
+def exact_id(row):
+    need(type(row) is dict, "complete identity object")
+    result = {key: row[key] for key in ("bytes", "sha256", "git_blob")}
+    need(type(result["bytes"]) is int and 0 <= result["bytes"] <= MAX_FILE
+         and re.fullmatch("[0-9a-f]{64}", result["sha256"])
+         and re.fullmatch("[0-9a-f]{40}", result["git_blob"]), "bounded canonical identity")
+    return result
+
+
+def strict_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            need(key not in result, "duplicate JSON key")
+            result[key] = value
+        return result
+    def reject(value):
+        raise ValueError("nonfinite JSON " + value)
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=reject)
+
+
+def canonical_directory(path):
+    path = Path(path)
+    need(path.is_absolute() and path.resolve(strict=True) == path and path.is_dir()
+         and not path.is_symlink(), "canonical real directory")
+    return path
+
+
+def relative(name):
+    need(type(name) is str and name and name.isascii() and name.isprintable()
+         and "\\" not in name, "plain relative path")
+    value = PurePosixPath(name)
+    need(not value.is_absolute() and value.as_posix() == name
+         and all(part not in ("", ".", "..") for part in value.parts), "canonical relative path")
+    return value
+
+
+def stable(path):
+    path = Path(path)
+    need(path.is_absolute() and path.resolve(strict=True) == path and not path.is_symlink(),
+         "canonical inert original")
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_FILE
+         and not stat.S_IMODE(before.st_mode) & 0o7000, "bounded ordinary file")
+    with path.open("rb") as stream:
+        opened = os.fstat(stream.fileno())
+        raw = stream.read(MAX_FILE + 1)
+        after = os.fstat(stream.fileno())
+    stamp = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+    need(stamp(before) == stamp(opened) == stamp(after) == stamp(path.lstat())
+         and len(raw) == before.st_size, "whole stable original bytes")
+    return raw, dict(path=str(path), mode=stat.S_IMODE(before.st_mode), **identity(raw))
+
+
+def envelope(row):
+    need(type(row) is dict and type(row.get("raw")) is bytes and type(row.get("path")) is str,
+         "actual raw/path input envelope")
+    raw, observed = stable(row["path"])
+    need(raw == row["raw"], "whole envelope bytes actually read from this path")
+    return raw, observed
+
+
+def restored_template(raw):
+    prefix, suffix = b"\nACTUAL_BINDING = ", b"\n# END_ACTUAL_BINDING"
+    need(raw.count(prefix) == raw.count(suffix) == 1, "one complete actual literal slot")
+    start = raw.index(prefix) + len(prefix)
+    end = raw.index(suffix, start)
+    return raw[:start] + b"None" + raw[end:]
+
+
+def admit_inputs(sourcefiles, savedfiles, runner_file):
+    need(ACTUAL_BINDING is not None and type(ACTUAL_BINDING) is dict,
+         "actual101 image/external-stack/environment/source prerequisites are unbound")
+    need(not sys.flags.optimize and __debug__, "original assertion checks enabled")
+    need(set(sourcefiles) == set(SOURCE_PINS) and set(savedfiles) == set(INPUT_ROLES),
+         "exact original source and actual input roles")
+    sources, inputs, input_rows = {}, {}, {}
+    for name, expected in SOURCE_PINS.items():
+        sources[name], row = envelope(sourcefiles[name])
+        need(identity(sources[name]) == expected, "exact fixed source: " + name)
+    for role in INPUT_ROLES:
+        inputs[role], input_rows[role] = envelope(savedfiles[role])
+        need(identity(inputs[role]) == exact_id(ACTUAL_BINDING["input_identities"][role]),
+             "whole actual prerequisite: " + role)
+    self_raw, self_row = envelope(runner_file)
+    need(Path(runner_file["path"]) == Path(__file__).resolve(strict=True), "complete executing runner source")
+    peer = strict_json(inputs["source_review"])
+    need(peer["schema"] == "heptakernel.vm-account-guest-prefix-capture-independent-source-review.v1"
+         and peer["status"] == "STATIC_SOURCE_REVIEW_PASS" and peer["blocking_findings"] == [],
+         "actual independent source review")
+    need(identity(restored_template(self_raw)) == exact_id(peer["source"]),
+         "only actual binding literal differs from the independently reviewed template")
+    for role, field in (("fixture", "fixture"), ("loader", "helper_loader"),
+                        ("custody", "custody"), ("transport", "transport")):
+        need(exact_id(peer[field]) == exact_id(MODULES[role]), "review binds complete capture component")
+    checks = ACTUAL_BINDING["report_checks"]
+    need(type(checks) is list and len(checks) >= 8, "explicit actual original receipt predicates")
+    checked = {}
+    for check in checks:
+        role, keys = check["role"], check["keys"]
+        need(role in ("builder_report", "runtime_image_review", "external_stack_review", "environment_record")
+             and type(keys) is list and keys and all(type(k) in (str, int) for k in keys),
+             "actual original report field path")
+        value = strict_json(inputs[role])
+        for key in keys:
+            value = value[key]
+        need(value == check["value"], "actual original receipt predicate: " + role)
+        checked.setdefault(role, set()).add(tuple(keys))
+    for role in ("builder_report", "runtime_image_review", "external_stack_review", "environment_record"):
+        need({("schema",), ("status",)} <= checked.get(role, set()), "actual receipt schema/status required")
+    need(ACTUAL_BINDING["board"] == "pc" and ACTUAL_BINDING["ram_mib"] == 64
+         and ACTUAL_BINDING["prefix_count"] == 27 and ACTUAL_BINDING["QEMU_timeout_seconds"] == 180
+         and ACTUAL_BINDING["campaign_seconds"] == CAMPAIGN_SECONDS,
+         "fixed single-BSP finite campaign")
+    builder = strict_json(inputs["builder_report"])
+    need(builder["schema"] == "heptakernel.vm-account-boot101-build.v1"
+         and builder["status"] == "BOOT101_ASSEMBLY_LINK_AND_WHOLE_BYTES_PREPARED",
+         "original actual101 builder status")
+    for role, key in (("runtime_elf", "linked"), ("loader_elf", "image"), ("assembly_object", "assembly"),
+                      ("whole_link_binding", "whole_link_binding"), ("runtime_bindings", "runtime_byte_bindings")):
+        row = builder["build"][key]
+        need(all(identity(inputs[role])[k] == row[k] for k in ("bytes", "sha256")),
+             "complete actual builder product: " + role)
+    tools, tool_rows = {}, {}
+    need(set(ACTUAL_BINDING["tools"]) == set(TOOL_ROLES), "all seven actual process/interpreter tools")
+    for name in TOOL_ROLES:
+        row = ACTUAL_BINDING["tools"][name]
+        _, observed = stable(row["path"])
+        need(exact_id(observed) == exact_id(row) and observed["mode"] == row["mode"]
+             and observed["mode"] & 0o111, "whole actual tool before capture: " + name)
+        tools[name], tool_rows[name] = observed["path"], observed
+    need(tool_rows["qemu"]["sha256"] == QEMU_SHA256
+         and Path(sys.executable).resolve(strict=True) == Path(tools["python"]),
+         "original pinned QEMU and measured executing Python")
+    return dict(sources=sources, inputs=inputs, input_rows=input_rows, self_raw=self_raw,
+                self_row=self_row, tools=tools, tool_rows=tool_rows)
+
+
+def load_component(role, sourcefiles):
+    row = MODULES[role]
+    raw, original = envelope(sourcefiles[row["path"]])
+    need(identity(raw) == exact_id(row), "entire capture component source")
+    namespace = {"__name__": "frozen_capture_" + role, "__file__": original["path"]}
+    exec(compile(raw, original["path"], "exec"), namespace)
+    return SimpleNamespace(**namespace)
+
+
+def same_tools(rows):
+    for name, expected in rows.items():
+        _, observed = stable(expected["path"])
+        need(observed == expected, "whole original tool unchanged: " + name)
+
+
+def file_map(root, prefix, mandatory):
+    directory = canonical_directory(root.joinpath(*relative(prefix).parts))
+    paths = {}
+    for path in sorted(directory.rglob("*")):
+        need(not path.is_symlink(), "no symbolic raw capture entry")
+        if not path.is_dir():
+            raw, row = stable(path)
+            name = path.relative_to(root).as_posix()
+            paths[name] = dict(path=name, original_path=str(path), mode=row["mode"], **identity(raw))
+    need(1 <= len(paths) <= MAX_MEMBERS, "complete prefix member count")
+    need(sum(row["bytes"] for row in paths.values()) <= MAX_ALL, "complete raw prefix byte bound")
+    assigned, result = set(), {}
+    for role, path in mandatory.items():
+        name = Path(path).relative_to(root).as_posix()
+        need(name in paths and name not in assigned, "distinct mandatory original: " + role)
+        result[role] = paths[name]
+        assigned.add(name)
+    for name, row in paths.items():
+        if name not in assigned:
+            result["retained/" + name[len(prefix) + 1:]] = row
+    need(len(result) == len(paths), "no omitted command, payload, dump or failure file")
+    return result
+
+
+def plan_requests(raw):
+    plan = strict_json(raw)
+    need(len(plan["request_rows"]) == 26 and len(plan["literal_prefix_expectations"]) == 27,
+         "original 26 requests/27 expectations")
+    requests = []
+    for index, row in enumerate(plan["request_rows"], 1):
+        need(row["step"] == index and set(row["registers"]) == {"rax", "rdi", "rsi", "rdx", "r10", "r8", "r9"},
+             "literal original register row")
+        values = {("nr" if key == "rax" else key): int(value, 0) for key, value in row["registers"].items()}
+        values["reserved"] = int(row["reserved"], 0)
+        need(all(0 <= x < 1 << 64 for x in values.values()) and values["reserved"] == 0, "original u64 request")
+        requests.append(values)
+    need([row["stop_after"] for row in plan["literal_prefix_expectations"]] == list(range(27)),
+         "complete original prefix order")
+    return plan, requests
+
+
+def copy_common(root, admitted, sourcefiles, custody):
+    (root / "common").mkdir(mode=0o700)
+    rows = {}
+    def put(role, name, raw, copied_from):
+        target = root.joinpath(*relative(name).parts)
+        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        custody.write(target, raw, mode=0o600)
+        rows[role] = dict(path=name, original_path=str(target), mode=0o600,
+                          copied_from=copied_from, **identity(raw))
+    for role, pin in DATA_PINS.items():
+        put(role, "common/" + role + (".json" if role == "plan" else ".S.in"),
+            admitted["sources"][pin["path"]], sourcefiles[pin["path"]]["path"])
+    for role in INPUT_ROLES:
+        suffix = ".elf" if role in ("runtime_elf", "loader_elf") else ".o" if role == "assembly_object" else ".json"
+        put(role, "common/" + role + suffix, admitted["inputs"][role], admitted["input_rows"][role]["path"])
+    put("runner_source", "common/capture-runner.py.in", admitted["self_raw"], admitted["self_row"]["path"])
+    fixed_data = {row["path"] for row in DATA_PINS.values()}
+    for path, raw in admitted["sources"].items():
+        if path not in fixed_data:
+            put("source/" + path, "common/source/" + path, raw, sourcefiles[path]["path"])
+    need(len(rows) == 26 and len({row["path"] for row in rows.values()}) == 26,
+         "26 initial resident common originals; final QEMU measurement makes27")
+    return rows
+
+
+def capture_one(root, n, token, frozen, admitted, common_rows, sourcefiles, modules, requests, custody):
+    prefix = "prefix-" + str(n).zfill(2)
+    directory = root / prefix
+    directory.mkdir(mode=0o700)
+    session = secrets.token_hex(16)
+    failure, program, machine, processes = None, None, None, None
+    try:
+        processes = modules["custody"].ProcessAdapter(custody, directory, admitted["tools"], ENVIRONMENT)
+        helper = modules["loader"].original_helpers(sourcefiles, root, processes, custody, modules["custody"])
+        program = modules["fixture"].build_program(directory, n, token, frozen,
+            admitted["sources"][DATA_PINS["fixture_source"]["path"]], requests,
+            admitted["tools"], helper, custody, processes)
+        fixture = modules["fixture"].build_disk(directory, program, frozen,
+            admitted["tools"], helper, custody, processes)
+        machine_root = directory / "machine"
+        machine_root.mkdir(mode=0o700)
+        for name, maximum in (("machine.json", MAX_RECEIPT), ("cpu-registers.txt", 256 * 1024),
+                              ("pic-registers.txt", 256 * 1024)):
+            custody.reserve(machine_root / name, maximum)
+        runtime = strict_json(admitted["inputs"]["runtime_bindings"])
+        need(runtime["schema"] == "heptakernel.vm-account-boot-runtime-byte-bindings.v1"
+             and runtime["status"] == "STATIC_IMAGE_BYTES_BOUND", "original runtime binding")
+        linked = helper.elf.elf(admitted["inputs"]["runtime_elf"])
+        symbols = runtime["physical_binding"]["symbols"]
+        need(all(name in linked["symbols"] and linked["symbols"][name]["value"] == value
+                 for name, value in symbols.items()), "physical symbols from complete actual ELF")
+        need(symbols["__kernel_start"] == 0x100000 and symbols["__kernel_start"] < symbols["__kernel_end"] <= 0x5df000
+             and symbols["__kernel_end"] % 4096 == 0, "original admitted physical range")
+        loader = common_rows["loader_elf"]
+        built = {"physical_binding": runtime["physical_binding"],
+                 "executable": {"image": {"path": loader["original_path"], "bytes": loader["bytes"],
+                                         "sha256": loader["sha256"]}}}
+        machine = helper.runtime.run_machine(machine_root, "pc", 64, admitted["tools"]["qemu"],
+            built, fixture, module=None, timeout=180, readonly=False,
+            frame_dumper=modules["loader"].initial_frame_dumper(helper, custody))
+        need(machine["returncode"] == 0 and "error" not in machine
+             and machine["stopped_reason"] == "user-owned-pause-loop"
+             and machine["live_user_observed_at_cpl3"] is True, "original external user-owned completion")
+        need(identity(stable(fixture["image"])[0])["sha256"] == fixture["image_sha256"],
+             "whole disk unchanged after fixed VM-only requests")
+    except BaseException as error:
+        failure = repr(error)
+    finally:
+        if processes is not None:
+            try:
+                processes.finish()
+            except BaseException as error:
+                failure = failure or repr(error)
+        else:
+            # No process can have started if its adapter constructor failed.
+            for path in list(custody.reservations):
+                if Path(path).is_relative_to(directory):
+                    custody.unreserve(path)
+    need(not custody.reservations, "no live/unknown writer before prefix packing")
+    try:
+        same_tools(admitted["tool_rows"])
+    except BaseException as error:
+        failure = failure or repr(error)
+    meta = dict(stop_after=n, token=token, boot_session=session,
+        runtime_frozen_monotonic_ns=frozen,
+        input_created_monotonic_ns=None if program is None else program["created_monotonic_ns"],
+        board="pc", ram_mib=64, module_inputs=[],
+        original_QEMU_invocations=0 if processes is None else int(processes.qemu_launched))
+    custody.json(directory / "capture-receipt.json", dict(
+        schema="heptakernel.vm-account-guest-prefix-capture.v1",
+        status="CAPTURE_FAILED" if failure else "ORIGINAL_PREFIX_CAPTURE_COMPLETE",
+        prefix=meta, error=failure,
+        fixture_commands=0 if processes is None else sum(child.kind == "fixture" for child in processes.processes),
+        all_children_terminal=processes is None or all(child.poll() is not None for child in processes.processes),
+        actual_HIA_compiler_invocations=0, runtime_builds=0, Analyzer_invocations=0,
+        original_run_machine_control_flow_preserved=True, independent_saved_data_review=None))
+    mandatory = {}
+    if failure is None:
+        mandatory = {
+            "machine": directory / "machine/machine.json", "launch": directory / "machine/launch.json",
+            "program": directory / "program/program.json", "guest_source": directory / "program/guest.S",
+            "guest_object": directory / "program/guest.o", "guest_linked": directory / "program/guest.elf",
+            "init": directory / "program/init.elf", "disk": directory / "disk/ext2.img",
+            "prediction": directory / "machine/user-memory-prediction/prediction.json",
+            "cpu": directory / "machine/cpu-registers.txt", "pic": directory / "machine/pic-registers.txt",
+            "qmp": directory / "machine/qmp.jsonl", "debug": directory / "machine/debug.log",
+            "hardware": directory / "machine/hardware.log", "qemu_stdout": directory / "machine/qemu.stdout",
+            "qemu_stderr": directory / "machine/qemu.stderr",
+        }
+        for name in machine["dumps"]:
+            mandatory["dump-" + name] = directory / "machine" / (name + ".bin")
+    meta["files"] = file_map(root, prefix, mandatory)
+    return prefix, meta, failure
+
+
+def capture_campaign(sourcefiles, savedfiles, runner_file, campaign_root, *, global_budget):
+    admitted = admit_inputs(sourcefiles, savedfiles, runner_file)
+    root = canonical_directory(campaign_root)
+    need(not any(root.iterdir()) and callable(global_budget), "fresh output and mandatory whole budget")
+    modules = {name: load_component(name, sourcefiles) for name in MODULES}
+    terminal_phase = False
+    def complete_budget(*, pending_bytes=0):
+        observed = global_budget(pending_bytes=pending_bytes)
+        need(type(observed) is dict and observed["maximum_total_bytes"] == MAX_ALL, "unchanged whole physical cap")
+        reserve = 0 if terminal_phase else FINISH_CAPACITY
+        need(observed["total_with_pending"] + reserve <= MAX_ALL,
+             "retain two MiB of unused capacity for final/failure receipts")
+        return observed
+    originals = [row["path"] for row in sourcefiles.values()]
+    originals += [row["path"] for row in admitted["input_rows"].values()]
+    originals += [row["path"] for row in admitted["tool_rows"].values()] + [admitted["self_row"]["path"]]
+    custody = modules["custody"].Custody(root, originals, global_budget=complete_budget)
+    common_rows = copy_common(root, admitted, sourcefiles, custody)
+    _, requests = plan_requests(admitted["sources"][DATA_PINS["plan"]["path"]])
+    frozen = time.monotonic_ns()
+    qemu_before = {k: admitted["tool_rows"]["qemu"][k] for k in ("bytes", "sha256", "git_blob")}
+    results, bundles, tokens, failure = [], [], set(), None
+    def alarm(_signum, _frame):
+        raise TimeoutError("enclosing campaign2400s deadline")
+    need(signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0), "no competing process alarm")
+    old_handler = signal.signal(signal.SIGALRM, alarm)
+    signal.setitimer(signal.ITIMER_REAL, CAMPAIGN_SECONDS)
+    old_mask = os.umask(0o077)
+    started = time.monotonic_ns()
+    try:
+        for n in range(27):
+            token = secrets.randbits(64) | 1
+            while token in tokens:
+                token = secrets.randbits(64) | 1
+            tokens.add(token)
+            prefix, result, error = capture_one(root, n, token, frozen, admitted, common_rows,
+                                               sourcefiles, modules, requests, custody)
+            bundle = modules["transport"].archive_prefix(root, prefix,
+                "archives/" + prefix + ".tar.gz", "archives/" + prefix + ".manifest.json",
+                global_budget=custody.transport_budget)
+            expected = {row["path"]: {k: row[k] for k in ("mode", "bytes", "sha256", "git_blob")}
+                        for row in result["files"].values()}
+            manifest = strict_json(stable(root / bundle["manifest"]["path"])[0])
+            need(manifest["members"] == expected, "entire descriptor and persistent archive, without omissions")
+            result["capture_status"] = "CAPTURE_FAILED" if error else "ORIGINAL_PREFIX_CAPTURE_COMPLETE"
+            result["capture_error"] = error
+            results.append(result)
+            bundles.append(dict(stop_after=n, bundle=bundle))
+            modules["transport"].release_prefix(root, bundle, global_budget=custody.transport_budget)
+            custody.finish()
+            if error:
+                raise ValueError("original prefix " + str(n) + " failed: " + error)
+    except BaseException as error:
+        failure = repr(error)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old_handler)
+        os.umask(old_mask)
+    terminal_phase = True
+    need(not custody.reservations, "no unknown/live writer at terminal campaign boundary")
+    try:
+        same_tools(admitted["tool_rows"])
+    except BaseException as error:
+        failure = failure or repr(error)
+    _, qemu_row = stable(admitted["tools"]["qemu"])
+    qemu_after = {k: qemu_row[k] for k in ("bytes", "sha256", "git_blob")}
+    measurement = dict(schema="heptakernel.vm-account-guest-QEMU-measurement.v1",
+        path=admitted["tools"]["qemu"], before=qemu_before, after=qemu_after,
+        environment_record=identity(admitted["inputs"]["environment_record"]),
+        dynamic_loader_dependency_qualification="enclosing actual measured-environment receipt",
+        tool_hash_alone_claimed_as_dynamic_closure=False)
+    custody.json(root / "common/qemu-measurement.json", measurement)
+    qraw, qrow = stable(root / "common/qemu-measurement.json")
+    common_rows["qemu_measurement"] = dict(path="common/qemu-measurement.json",
+        original_path=qrow["path"], mode=qrow["mode"], **identity(qraw))
+    need(len(common_rows) == 27, "complete resident common input role count")
+    descriptor = dict(schema="heptakernel.vm-account-guest-prefix-captured-inputs.v1",
+        status="COMPLETE_ORIGINAL_27_PREFIX_CAPTURE" if failure is None and len(results) == 27 else "INCOMPLETE_ORIGINAL_PREFIX_CAPTURE",
+        actual_runtime_image_qualified=True, synthetic_data=False,
+        common_files=common_rows, prefixes=results,
+        original_capture_failures_preserved=failure is not None,
+        source_only_or_numeric_expected_arrays_used_as_actual=False)
+    if failure is None:
+        need(len(results) == 27 and len(bundles) == 27 and len(tokens) == 27,
+             "complete successful capture sequence, no inferred prefix")
+    drow = custody.json(root / "captured-inputs.json", descriptor)
+    descriptor_id = dict(path="captured-inputs.json", **{k: drow[k] for k in ("mode", "bytes", "sha256", "git_blob")})
+    index = dict(schema="heptakernel.vm-account-guest-prefix-archive-index.v1",
+                 descriptor=descriptor_id, bundles=bundles)
+    irow = custody.json(root / "archive-index.json", index)
+    report = dict(schema="heptakernel.vm-account-guest-prefix-campaign.v1",
+        status="ORIGINAL_27_PREFIX_CAPTURE_ARCHIVED" if failure is None else "ORIGINAL_CAPTURE_FAILED",
+        error=failure, completed_prefixes=len(results), started_monotonic_ns=started,
+        finished_monotonic_ns=time.monotonic_ns(), descriptor=descriptor_id,
+        archive_index={k: irow[k] for k in ("path", "mode", "bytes", "sha256", "git_blob")},
+        actual_QEMU_invocations=27 if failure is None else None,
+        indexed_QEMU_invocations=sum(row["original_QEMU_invocations"] for row in results),
+        partial_unindexed_originals_may_remain=failure is not None,
+        originals_retained_in_lossless_archives=True,
+        raw_release_after_complete_roundtrip_only=True,
+        HIA_compiler_invocations=0, Analyzer_invocations=0, runtime_linker_invocations=0,
+        independent_saved_data_review=None, no_guest_results_fabricated=True)
+    custody.json(root / "capture-report.json", report)
+    final = custody.finish()
+    if failure is None:
+        need(len(final) <= MAX_MEMBERS, "complete retained successful campaign at most96 files")
+    if failure is not None:
+        raise ValueError("original campaign failed; all available originals preserved: " + failure)
+    return report
+
+
+def workflow_budget(roots, external_tools):
+    roots = {name: canonical_directory(path) for name, path in roots.items()}
+    need(set(roots) == {"task", "checkout", "setup"}, "all three canonical workflow roots")
+    external_tools = tuple(Path(path) for path in external_tools)
+    def measure(*, pending_bytes=0):
+        need(type(pending_bytes) is int and pending_bytes >= 0, "exact pending output bytes")
+        paths = set()
+        for root in roots.values():
+            for path in root.rglob("*"):
+                need(not path.is_symlink(), "no symbolic physical workflow entry")
+                if not path.is_dir():
+                    paths.add(path)
+        paths.update(external_tools)
+        rows = {}
+        for path in sorted(paths):
+            need(path.is_absolute() and path.resolve(strict=True) == path, "canonical physical original")
+            s = path.lstat()
+            need(stat.S_ISREG(s.st_mode) and 0 <= s.st_size <= MAX_FILE
+                 and not stat.S_IMODE(s.st_mode) & 0o7000, "bounded ordinary physical file")
+            rows[str(path)] = {"bytes": s.st_size, "mode": stat.S_IMODE(s.st_mode)}
+        total = sum(row["bytes"] for row in rows.values())
+        need(total + pending_bytes <= MAX_ALL, "complete physical workflow cap")
+        return dict(roots={name: str(path) for name, path in roots.items()},
+            inventory=rows, physical_files=len(rows), physical_bytes=total,
+            pending_output_bytes=pending_bytes, total_with_pending=total + pending_bytes,
+            maximum_total_bytes=MAX_ALL)
+    return measure
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source-root", required=True)
+    parser.add_argument("--input-root", required=True)
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--task-root", required=True)
+    parser.add_argument("--checkout-root", required=True)
+    parser.add_argument("--setup-root", required=True)
+    args = parser.parse_args()
+    need(ACTUAL_BINDING is not None, "SOURCE_ONLY: no actual101/external-stack/environment binding")
+    source_root, input_root = canonical_directory(args.source_root), canonical_directory(args.input_root)
+    roots = dict(task=args.task_root, checkout=args.checkout_root, setup=args.setup_root)
+    output = Path(args.output)
+    need(output.is_absolute() and not output.exists() and output.parent.resolve(strict=True) == output.parent,
+         "one fresh campaign output")
+    need(output.is_relative_to(canonical_directory(roots["task"])), "output belongs to charged task")
+    need(any(source_root.is_relative_to(canonical_directory(path)) for path in roots.values())
+         and any(input_root.is_relative_to(canonical_directory(path)) for path in roots.values()),
+         "input roots belong to the complete charged workflow")
+    sourcefiles = {}
+    for name in SOURCE_PINS:
+        path = source_root.joinpath(*relative(name).parts)
+        raw, row = stable(path)
+        sourcefiles[name] = {"raw": raw, "path": row["path"]}
+    savedfiles = {}
+    for role in INPUT_ROLES:
+        path = input_root.joinpath(*relative(ACTUAL_BINDING["input_paths"][role]).parts)
+        raw, row = stable(path)
+        savedfiles[role] = {"raw": raw, "path": row["path"]}
+    own_raw, own = stable(Path(__file__).resolve(strict=True))
+    runner_file = {"raw": own_raw, "path": own["path"]}
+    output.mkdir(mode=0o700)
+    callback = workflow_budget(roots, [row["path"] for row in ACTUAL_BINDING["tools"].values()])
+    result = capture_campaign(sourcefiles, savedfiles, runner_file, output, global_budget=callback)
+    print(json.dumps({"schema": result["schema"], "status": result["status"],
+                      "completed_prefixes": result["completed_prefixes"]}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

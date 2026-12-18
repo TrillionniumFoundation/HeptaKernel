@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Explicit original Python helper selection for a bound guest capture.
+
+Only authenticated source functions/constants named below are loaded. This
+avoids importing the old 90-object builder, HIA interpreters, compiler launchers,
+unit-test main functions or runtime qualification entry points. Source loading
+does not call any selected function. Original byte/interval reference functions
+are used only to predict the six initial user frames from Multiboot input.
+"""
+from __future__ import annotations
+
+import ast
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import stat
+import struct
+import sys
+import time
+from types import SimpleNamespace
+
+SOURCE_PINS = {
+  "tests/virtio_blk_legacy_support.py": {
+    "bytes": 30195,
+    "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab",
+    "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e"
+  },
+  "tests/ext2_fixture_support.py": {
+    "bytes": 9541,
+    "sha256": "e01103bf392f55843b4c04422ffb60fbe1e8e85b67d2018b6e570267535e3d17",
+    "git_blob": "641bce925e8cb71094e518e0e0357667bfd96a04"
+  },
+  "tests/disk_init_runtime_support.py": {
+    "bytes": 74358,
+    "sha256": "9111b74f841232e112f9cfd5a475cb780634b4a95728ada0c6d06d2aab6dd571",
+    "git_blob": "4540d705d7ec0c66839d08c68a771f5398707770"
+  },
+  "tests/disk_init_activation_support.py": {
+    "bytes": 14045,
+    "sha256": "5f7039eedb99e10a37f47138edb92da19b3a0ba763e26aad5964b34e274bcd0e",
+    "git_blob": "8d66022db4936dcf34593b35d3394ac1df853cb5"
+  },
+  "tests/disk_init_pmm_observer.py": {
+    "bytes": 11554,
+    "sha256": "03b094e959ea1f7fe8fad7f316db3e895c5eb3dac46aebe34f359242e8bbcf81",
+    "git_blob": "c2c3312988ccf444835361dcfb91b5837a70acac"
+  },
+  "tests/test_disk_init_pmm_reference.py": {
+    "bytes": 18963,
+    "sha256": "d7f74a11482a3446ed950cd06a6c76e6a7bde03d13aea61fb0fd3e27ae29f358",
+    "git_blob": "3ed43d26d446e769ac5f2bd13044d2b519053bae"
+  },
+  "tests/test_disk_init_user_memory_claim_reference.py": {
+    "bytes": 12344,
+    "sha256": "b35e34bbf48fe1abc8481edfa42a583370833021ccdfb225aef74c598f5b2630",
+    "git_blob": "e85d6b794ea5794fe3414f6acdacc0a321ddac0a"
+  },
+  "tests/test_pmm_multi_arena.py": {
+    "bytes": 20936,
+    "sha256": "43a5fb679b3c887eb45c1530d66297e6a05b0d3b99c15ef79c687111daf6bb7b",
+    "git_blob": "7dbec41a3c0ccdebf724c862ea6bbe720835414c"
+  }
+}
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def identity(raw):
+    need(type(raw) is bytes, "whole immutable source bytes")
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                git_blob=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+
+
+def source_bytes(sourcefiles, name):
+    row = sourcefiles[name]
+    need(type(row) is dict and type(row.get("raw")) is bytes and type(row.get("path")) is str,
+         "complete inert source envelope")
+    path = Path(row["path"])
+    need(path.is_absolute() and path.resolve(strict=True) == path and not path.is_symlink()
+         and path.is_file(), "canonical original Python source")
+    raw = row["raw"]
+    need(path.read_bytes() == raw and identity(raw) == SOURCE_PINS[name], "whole frozen source and local original agree")
+    return raw.decode("utf-8"), str(path)
+
+
+def selected(sourcefiles, name, definitions, constants, injected, *, run_machine_adapter=False):
+    """Compile original Python declarations; never parse or interpret HIA."""
+    raw, path = source_bytes(sourcefiles, name)
+    tree = ast.parse(raw, filename=path)
+    definitions, constants = set(definitions), set(constants)
+    chosen, seen_definitions, seen_constants = [], set(), set()
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in definitions:
+            need(not node.decorator_list and node.name not in seen_definitions, "unique unadorned original declaration")
+            if run_machine_adapter and node.name == "run_machine":
+                # The sole text change in this original function redirects its
+                # local import to the explicitly injected bounded process API.
+                segment = ast.get_source_segment(raw, node)
+                old = "    import subprocess\n"
+                need(segment.count(old) == 1, "one complete local subprocess import")
+                replacement = "    # subprocess is the explicit bounded capture adapter.\n"
+                changed = segment.replace(old, replacement)
+                need(changed.replace(replacement, old) == segment, "whole function inverse")
+                node = ast.parse(changed, filename=path).body[0]
+            chosen.append(node)
+            seen_definitions.add(node.name)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names = {part.id for target in targets for part in ast.walk(target) if isinstance(part, ast.Name)}
+            if names & constants:
+                need(names <= constants and not names & seen_constants, "complete exact original constant assignment")
+                chosen.append(node)
+                seen_constants |= names
+    need(seen_definitions == definitions and seen_constants == constants,
+         "all and only requested frozen definitions/constants exist")
+    namespace = dict(injected)
+    namespace.update(__name__="frozen_guest_capture_helper", __file__=path)
+    module = ast.fix_missing_locations(ast.Module(body=chosen, type_ignores=[]))
+    exec(compile(module, path, "exec"), namespace)
+    return SimpleNamespace(**namespace)
+
+
+def original_helpers(sourcefiles, campaign_root, processes, custody, custody_module):
+    need(not sys.flags.optimize and __debug__, "original assertion gates remain enabled")
+    need(set(SOURCE_PINS) <= set(sourcefiles), "all fixed original source inputs")
+    common = dict(hashlib=hashlib, json=json, os=os, Path=Path, re=re, secrets=secrets,
+                  socket=socket, stat=stat, struct=struct, sys=sys, time=time)
+    elf = selected(sourcefiles, "tests/virtio_blk_legacy_support.py",
+                   ("sha", "identity", "elf"), (), common)
+    fixtures = selected(sourcefiles, "tests/ext2_fixture_support.py",
+        ("sha", "_quote", "command", "debugfs_metadata"), (),
+        {**common, "subprocess": processes})
+    activation = selected(sourcefiles, "tests/disk_init_activation_support.py",
+                          ("cpu_descriptor_state",), (), common)
+    allocator = selected(sourcefiles, "tests/test_pmm_multi_arena.py",
+        ("arena", "decode", "model"), ("MAGIC", "LAYOUT_MAGIC", "U64", "LIMIT", "PAGE"), common)
+    reference = selected(sourcefiles, "tests/test_disk_init_pmm_reference.py",
+        ("words", "Refusal", "require", "_union", "_subtract", "discover", "packed_state",
+         "_roots", "_refused", "_empty_roots", "_success", "reference"),
+        ("MASK", "PAGE", "BOOT_BYTES", "WORK_BYTES", "METADATA_BYTES", "RECEIPT_BYTES",
+         "WINDOW_LOW", "WINDOW_HIGH", "WINDOW_PAGES", "BOOT_MAGIC", "RECEIPT_MAGIC", "LAYOUT_MAGIC",
+         "ARENA_MAGIC", "REQUEST_AT", "INIT_REPLY_AT", "COUNT_REQUEST_AT", "COUNT_REPLY_AT", "STAGE_AT", "FIXED"),
+        common)
+    claim = selected(sourcefiles, "tests/test_disk_init_user_memory_claim_reference.py",
+        ("words", "reference"),
+        ("U64", "PAGE", "COUNT", "NAMES", "WORK_BYTES", "METADATA_BYTES", "RECEIPT_BYTES",
+         "REQUEST_AT", "REPLY_AT", "CURRENT_AT", "BEFORE_AT", "STAGED_RECEIPT_AT", "WINDOW_LOW",
+         "WINDOW_HIGH", "STACK_VA", "CODE_VA", "DATA_VA", "LOADER_ALIAS", "MAGIC"),
+        {**common, "pmm_reference": reference, "allocator": allocator})
+    pmm = selected(sourcefiles, "tests/disk_init_pmm_observer.py",
+        ("words", "sha", "compare", "parse_handoff", "expected_user_memory", "predict_user_pages"),
+        ("LOW", "HIGH", "PAGE", "BOOT_BYTES", "WORK_BYTES", "METADATA_BYTES", "FIXED", "U64"),
+        {**common, "reference": reference, "claim_reference": claim})
+    runtime = selected(sourcefiles, "tests/disk_init_runtime_support.py",
+        ("QMP", "data_word_address", "predict_live_user_pages", "cpu_registers", "run_machine"),
+        ("CODE", "STACK", "DATA", "USER_RSP", "COPY", "IMAGE", "DMA", "CTX",
+         "USER_FRAME_NAMES", "IMAGE_BYTES", "DATA_BYTES", "ELF_MAX",
+         "RESULT_OFFSET", "SCRATCH_OFFSET", "COUNTER_OFFSET", "DONE_OFFSET", "HASH_OFFSET"),
+        {**common, "ROOT": Path(campaign_root), "subprocess": processes,
+         "identity": elf.identity, "write_json": custody.json,
+         "pmm_observer": pmm, "activation_owner": activation},
+        run_machine_adapter=True)
+    original_qmp = runtime.QMP
+    guarded_qmp = custody_module.bounded_QMP(original_qmp, custody)
+    # All selected runtime functions share this one explicitly constructed
+    # namespace. No sys.modules or global stdlib object is replaced.
+    runtime.run_machine.__globals__["QMP"] = guarded_qmp
+    runtime.QMP = guarded_qmp
+    return SimpleNamespace(elf=elf, fixtures=fixtures, runtime=runtime, pmm=pmm,
+                           original_qmp=original_qmp, source_pins=dict(SOURCE_PINS))
+
+
+def initial_frame_dumper(helpers, custody):
+    """Use original loader/independent allocator prediction, never native PA.
+
+    The original default frame dumper calls observe_pmm, whose initial-six-state
+    equality is inappropriate after dynamic heap/anon allocation. This hook
+    reuses the actual four prediction inputs already captured by run_machine.
+    It does not compare the current native PMM state to its initial value.
+    """
+    def dump(monitor, machine, symbols, output):
+        output = Path(output)
+        directory = output / "user-memory-prediction"
+        need(directory.is_dir(), "successful user execution has original prediction inputs")
+        names = ("low-memory", "extra-metadata", "boot-request", "boot-work")
+        raws = []
+        for name in names:
+            raw, _ = custody_module_stable(custody, directory / (name + ".bin"))
+            raws.append(raw)
+        pages = helpers.pmm.predict_user_pages(*raws, symbols)
+        need(len(pages) == 6 and len(set(pages)) == 6, "six original first-fit predicted frames")
+        receipt = json.loads((directory / "prediction.json").read_bytes())
+        need(receipt["physical_pages"] == pages
+             and receipt["from_actual_loader_records_and_independent_allocator"] is True
+             and receipt["from_native_claim_receipt"] is False
+             and receipt["physical_frame_contents_used_for_prediction"] is False,
+             "original prediction agrees with the complete immutable input replay")
+        for name, pa in zip(helpers.runtime.USER_FRAME_NAMES, pages, strict=True):
+            label = "allocated-user-" + name
+            machine["dumps"][label] = monitor.dump(pa, 4096, output / (label + ".bin"))
+        machine["user_memory_dump_prediction"] = dict(
+            physical_pages=pages, bytes=24576,
+            from_actual_loader_records_and_independent_allocator=True,
+            from_native_claim_receipt=False, physical_frame_contents_used_for_prediction=False)
+        return dict(physical_pages=pages, current_native_PMM_used_for_prediction=False)
+    return dump
+
+
+def custody_module_stable(custody, path):
+    """A stable original read, using no unchecked address or descriptor field."""
+    path = custody.path(path)
+    before = path.stat()
+    need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= 64 * 1024 * 1024,
+         "bounded prediction original")
+    raw = path.read_bytes()
+    after = path.stat()
+    need((before.st_dev, before.st_ino, before.st_mode, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
+         == (after.st_dev, after.st_ino, after.st_mode, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+         and len(raw) == before.st_size, "whole stable original prediction input")
+    return raw, identity(raw)

@@ -1,0 +1,51 @@
+{
+  "schema": "heptakernel.exact-frozen-source-syntax-observation.v1",
+  "request": {
+    "cmd": "python3 -I -S -B - <<'PY'\nimport ast,hashlib,json,pathlib\nspecs=[('capture','/tmp/heptakernel-8180-final-capture-source.py',37824,'abbfe6ea2163e22659d7a4f8500fc20c9bb9fb18cc265a008ea3b6c8d71347b0'),('archived27','/tmp/heptakernel-8180-final-archived27-source.py',39690,'61a80c5ace2bc1710a133540b1f94e09eaec279af8e500a29322cb03d9d52c3a'),('remote13-controller02','/tmp/heptakernel-8180-remote13-controller-03.py',47323,'c34baed763241891038b55fd9534eb4af755455c1aefe9a802bdd6776fcd943d'),('remote13-bootstrap02','/tmp/heptakernel-8180-remote13-bootstrap-02.py',4212,'9c4112771737d6bff082d56d6fe8093625bd513109e1c5ddc58052f6560fe8c4')]\nrows=[]\nfor role,name,size,sha in specs:\n p=pathlib.Path(name);stored=p.read_bytes();raw=stored\n extra=False\n if len(raw)==size+1 and raw.endswith(b'\\n') and hashlib.sha256(raw[:-1]).hexdigest()==sha:\n  raw=raw[:-1];extra=True\n if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=sha:raise ValueError('not complete frozen source '+role)\n tree=ast.parse(raw,filename=str(p))\n rows.append({'role':role,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest(),'definitions':sum(isinstance(n,ast.FunctionDef) for n in tree.body),'local_materialization_extra_trailing_newline_removed_in_memory':extra,'local_file_unchanged':p.read_bytes()==stored})\nprint(json.dumps({'status':'FOUR_EXACT_WHOLE_GIT_SOURCES_PARSE','sources':rows,'candidate_imports':0,'candidate_function_calls':0,'fixture_QEMU_guest_calls':0},sort_keys=True))\nPY",
+    "yield_time_ms": 1000,
+    "max_output_tokens": 2400
+  },
+  "response": {
+    "chunk_id": "26f3af",
+    "wall_time_seconds": 0.000028764,
+    "exit_code": 0,
+    "original_token_count": 336,
+    "output": "{\"candidate_function_calls\": 0, \"candidate_imports\": 0, \"fixture_QEMU_guest_calls\": 0, \"sources\": [{\"bytes\": 37824, \"definitions\": 19, \"git_blob\": \"38a82ae5c3b049df97bff0cf21d42af12e94b5e3\", \"local_file_unchanged\": true, \"local_materialization_extra_trailing_newline_removed_in_memory\": true, \"role\": \"capture\", \"sha256\": \"abbfe6ea2163e22659d7a4f8500fc20c9bb9fb18cc265a008ea3b6c8d71347b0\"}, {\"bytes\": 39690, \"definitions\": 22, \"git_blob\": \"9c663abc7d969c86d09d7ec1f9dcbaea5ba889ce\", \"local_file_unchanged\": true, \"local_materialization_extra_trailing_newline_removed_in_memory\": true, \"role\": \"archived27\", \"sha256\": \"61a80c5ace2bc1710a133540b1f94e09eaec279af8e500a29322cb03d9d52c3a\"}, {\"bytes\": 47323, \"definitions\": 12, \"git_blob\": \"814b3ec7e036fc173c15ce897d3e2d665010653e\", \"local_file_unchanged\": true, \"local_materialization_extra_trailing_newline_removed_in_memory\": true, \"role\": \"remote13-controller02\", \"sha256\": \"c34baed763241891038b55fd9534eb4af755455c1aefe9a802bdd6776fcd943d\"}, {\"bytes\": 4212, \"definitions\": 3, \"git_blob\": \"350cb912e312853c4771ed9ee2f9f9967706181e\", \"local_file_unchanged\": true, \"local_materialization_extra_trailing_newline_removed_in_memory\": true, \"role\": \"remote13-bootstrap02\", \"sha256\": \"9c4112771737d6bff082d56d6fe8093625bd513109e1c5ddc58052f6560fe8c4\"}], \"status\": \"FOUR_EXACT_WHOLE_GIT_SOURCES_PARSE\"}\n"
+  },
+  "prior_local_materialization_note": "apply_patch added one final newline to local syntax-only copies. This invocation removes only that exact byte in memory after proving the full candidate SHA256 and size; no candidate file or published source is modified.",
+  "prior_guest_syntax_observation": {
+    "schema": "heptakernel.vm-account-final-guest-sources-syntax.v1",
+    "request": {
+      "cmd": "python3 -I -S -B - <<'PY'\nimport ast,hashlib,json,pathlib\nrows=[]\nfor name in ['capture','archived27']:\n p=pathlib.Path('/tmp/heptakernel-8180-final-'+name+'-source.py');b=p.read_bytes();t=ast.parse(b,filename=str(p));rows.append({'role':name,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),'definitions':sum(isinstance(n,ast.FunctionDef) for n in t.body)})\nprint(json.dumps({'status':'TWO_COMPLETE_FINAL_SOURCES_PARSE','sources':rows,'candidate_imports':0,'candidate_function_calls':0,'fixture_QEMU_guest_calls':0},sort_keys=True))\nPY",
+      "yield_time_ms": 1000,
+      "max_output_tokens": 1600
+    },
+    "response": {
+      "chunk_id": "aadc5a",
+      "wall_time_seconds": 0.05914403,
+      "exit_code": 0,
+      "original_token_count": 133,
+      "output": "{\"candidate_function_calls\": 0, \"candidate_imports\": 0, \"fixture_QEMU_guest_calls\": 0, \"sources\": [{\"bytes\": 37825, \"definitions\": 19, \"git_blob\": \"bac848fa393acb43e6dbb2dd536a3d55b5332c6b\", \"role\": \"capture\", \"sha256\": \"7aed6abda8f18338de31b3a8cdd4db92d4c8194767015100088fbc0c6b99c75e\"}, {\"bytes\": 39691, \"definitions\": 22, \"git_blob\": \"1bbf14439f44cf45d00605165c88770b293e146e\", \"role\": \"archived27\", \"sha256\": \"b953e45cb8246689ef7216f3dd59b506b617161c5cd671c8505ede2f8ac5e4ba\"}], \"status\": \"TWO_COMPLETE_FINAL_SOURCES_PARSE\"}\n"
+    },
+    "actual_calls": {
+      "candidate_imports": 0,
+      "candidate_functions": 0,
+      "fixture": 0,
+      "QEMU": 0,
+      "guest": 0
+    }
+  },
+  "prior_remote_syntax_request": {
+    "cmd": "python3 -I -S -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_bytes()) for p in [\"/tmp/heptakernel-8180-remote13-controller-03.py\",\"/tmp/heptakernel-8180-remote13-bootstrap-02.py\"]]; print(\"CORRECTION02_TWO_COMPLETE_SOURCES_PARSE; subject_execution=0\")'",
+    "max_output_tokens": 1000,
+    "yield_time_ms": 1000
+  },
+  "prior_remote_syntax_response": {
+    "chunk_id": "1616bf",
+    "wall_time_seconds": 0.000044528,
+    "exit_code": 0,
+    "original_token_count": 16,
+    "output": "CORRECTION02_TWO_COMPLETE_SOURCES_PARSE; subject_execution=0\n"
+  },
+  "candidate_functions_called": 0
+}

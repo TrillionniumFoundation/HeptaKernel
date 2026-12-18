@@ -1,0 +1,1071 @@
+{
+  "candidate_imports": 0,
+  "schema": "heptakernel.vm-account-guest-capture-original-helper-selection.v1",
+  "selected_function_calls": 0,
+  "selection": [
+    {
+      "constants": [],
+      "definitions": [
+        "elf",
+        "identity",
+        "sha"
+      ],
+      "fragments": [
+        {
+          "end_line": 47,
+          "identity": {
+            "bytes": 56,
+            "git_blob": "73845a23e707891575e4b81a3acf72fac91b9897",
+            "sha256": "166ad903d6d1b4f98706f40c535e6a84f4a6268f81640d32bb1d0f02c6857de1"
+          },
+          "kind": "FunctionDef",
+          "name": "sha",
+          "source": "def sha(raw):\n    return hashlib.sha256(raw).hexdigest()",
+          "start_line": 46
+        },
+        {
+          "end_line": 52,
+          "identity": {
+            "bytes": 141,
+            "git_blob": "5acf47ecea8be3a11ea60115432d94a9444bfa36",
+            "sha256": "6d735be6ed0011f26e33fdc40a88f05e1c12f7b768c6942b3f5359869c811562"
+          },
+          "kind": "FunctionDef",
+          "name": "identity",
+          "source": "def identity(path):\n    path = Path(path).resolve()\n    return dict(path=str(path), bytes=path.stat().st_size, sha256=sha(path.read_bytes()))",
+          "start_line": 50
+        },
+        {
+          "end_line": 168,
+          "identity": {
+            "bytes": 3366,
+            "git_blob": "6ec92b1a96897e78fc31c476d58f1d5bb2d754c6",
+            "sha256": "961674959215ece60a6441522c79768674841ba9f4ff2a5b9eb529aaa989062b"
+          },
+          "kind": "FunctionDef",
+          "name": "elf",
+          "source": "def elf(raw):\n    \"\"\"Read retained ELF32/64 artifacts without executing their contents.\"\"\"\n    assert raw[:4] == b'\\x7fELF' and raw[5:7] == b'\\x01\\x01'\n    bits = {1: 32, 2: 64}[raw[4]]\n    kind, machine = struct.unpack_from('<HH', raw, 16)\n    entry = struct.unpack_from('<Q' if bits == 64 else '<I', raw, 24)[0]\n    if bits == 64:\n        assert machine == 62\n        phoff, shoff = struct.unpack_from('<QQ', raw, 32)\n        phentsize, phnum, shentsize, shnum, shstr = struct.unpack_from('<5H', raw, 54)\n        assert shentsize == 64\n        format_sh, format_sym = '<IIQQQQIIQQ', '<IBBHQQ'\n    else:\n        assert machine == 3\n        phoff, shoff = struct.unpack_from('<II', raw, 28)\n        phentsize, phnum, shentsize, shnum, shstr = struct.unpack_from('<5H', raw, 42)\n        assert shentsize == 40\n        format_sh, format_sym = '<10I', '<IIIBBH'\n    assert shnum and shstr < shnum and shoff + shentsize * shnum <= len(raw)\n    rows = [struct.unpack_from(format_sh, raw, shoff + i * shentsize) for i in range(shnum)]\n    string_row = rows[shstr]\n    strings = raw[string_row[4]:string_row[4] + string_row[5]]\n    sections, indexed = {}, []\n    for index, row in enumerate(rows):\n        name = strings[row[0]:].split(b'\\0', 1)[0].decode()\n        assert name not in sections\n        if row[1] != 8:\n            assert row[4] + row[5] <= len(raw)\n        section = dict(name=name, index=index, type=row[1], flags=row[2], address=row[3],\n                       offset=row[4], size=row[5], link=row[6], info=row[7],\n                       alignment=row[8], stride=row[9],\n                       data=b'' if row[1] == 8 else raw[row[4]:row[4] + row[5]])\n        sections[name] = section\n        indexed.append(section)\n    symbols = {}\n    for section in indexed:\n        if section['type'] != 2:\n            continue\n        strings = indexed[section['link']]['data']\n        assert section['stride'] == struct.calcsize(format_sym)\n        for offset in range(0, section['size'], section['stride']):\n            row = struct.unpack_from(format_sym, section['data'], offset)\n            if bits == 64:\n                name_at, info, other, shndx, value, size = row\n            else:\n                name_at, value, size, info, other, shndx = row\n            name = strings[name_at:].split(b'\\0', 1)[0].decode()\n            if name:\n                assert name not in symbols, name\n                symbols[name] = dict(name=name, info=info, other=other, section=shndx,\n                                     value=value, size=size)\n    segments = []\n    for index in range(phnum):\n        assert phentsize == (56 if bits == 64 else 32)\n        row = struct.unpack_from('<IIQQQQQQ' if bits == 64 else '<8I',\n                                 raw, phoff + index * phentsize)\n        if bits == 64:\n            type_, flags, offset, virtual, physical, filesz, memsz, align = row\n        else:\n            type_, offset, virtual, physical, filesz, memsz, flags, align = row\n        assert filesz <= memsz and offset + filesz <= len(raw)\n        segments.append(dict(type=type_, flags=flags, offset=offset, address=virtual,\n                             physical=physical, file_bytes=filesz, memory_bytes=memsz, alignment=align))\n    return dict(bits=bits, kind=kind, machine=machine, entry=entry, sections=sections,\n                symbols=symbols, segments=segments)",
+          "start_line": 104
+        }
+      ],
+      "path": "tests/virtio_blk_legacy_support.py",
+      "source_identity": {
+        "bytes": 30195,
+        "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e",
+        "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab"
+      }
+    },
+    {
+      "constants": [],
+      "definitions": [
+        "_quote",
+        "command",
+        "debugfs_metadata",
+        "sha"
+      ],
+      "fragments": [
+        {
+          "end_line": 26,
+          "identity": {
+            "bytes": 72,
+            "git_blob": "74531b552d99ad0e0870307758a7e0f463486449",
+            "sha256": "c9f9ebf5fbc64a4a515a13fa7b506d9b6446b1c27fb2d1bf8769474693e8c881"
+          },
+          "kind": "FunctionDef",
+          "name": "sha",
+          "source": "def sha(data: bytes) -> str:\n    return hashlib.sha256(data).hexdigest()",
+          "start_line": 25
+        },
+        {
+          "end_line": 41,
+          "identity": {
+            "bytes": 259,
+            "git_blob": "f1e0bf5b3a1d8533c9c2aa6424f9490a010819b2",
+            "sha256": "de52015e05fe3ae054d611677b695aa723debf524a9a0b075af3b7712da63ef6"
+          },
+          "kind": "FunctionDef",
+          "name": "_quote",
+          "source": "def _quote(value: str | Path) -> str:\n    value = str(value)\n    if any(c in value for c in ('\\n', '\\r', '\\x00')):\n        raise ValueError(\"Unsupported control character in debugfs path\")\n    return '\"' + value.replace('\\\\', '\\\\\\\\').replace('\"', '\\\\\"') + '\"'",
+          "start_line": 37
+        },
+        {
+          "end_line": 61,
+          "identity": {
+            "bytes": 984,
+            "git_blob": "86947fbf1b6a3c7a8cb3e7bb39deacab8c5b06ec",
+            "sha256": "dcf55bb25e3dbc571f3a835430636ce9a31ed39e1167964abbd150010d3c0d79"
+          },
+          "kind": "FunctionDef",
+          "name": "command",
+          "source": "def command(output: Path, label: str, argv, records: list, *, env=None,\n            accepted=(0,), timeout=90) -> bytes:\n    argv = list(map(str, argv))\n    result = subprocess.run(argv, capture_output=True, env=env, timeout=timeout)\n    stdout, stderr = output / (label + '.stdout'), output / (label + '.stderr')\n    stdout.write_bytes(result.stdout)\n    stderr.write_bytes(result.stderr)\n    record = dict(argv=argv, exit=result.returncode,\n                  stdout=str(stdout), stdout_sha256=sha(result.stdout),\n                  stderr=str(stderr), stderr_sha256=sha(result.stderr))\n    if env is not None:\n        record['environment_overrides'] = {\n            key: env[key] for key in ('LC_ALL', 'MKE2FS_CONFIG') if key in env}\n    records.append(record)\n    (output / 'commands.json').write_text(json.dumps(records, indent=2) + '\\n')\n    if result.returncode not in accepted:\n        raise RuntimeError('Fixture command failed: ' + json.dumps(record))\n    return result.stdout",
+          "start_line": 44
+        },
+        {
+          "end_line": 78,
+          "identity": {
+            "bytes": 699,
+            "git_blob": "97d5d7afdec87d03cb80f69602880e63412557e8",
+            "sha256": "9c34352def187cab4b11cf8489a94a71c64671f6c53626217f279ee360395ba0"
+          },
+          "kind": "FunctionDef",
+          "name": "debugfs_metadata",
+          "source": "def debugfs_metadata(text: str, block_size: int) -> list[int]:\n    def field(pattern):\n        match = re.search(pattern, text)\n        if match is None:\n            raise AssertionError((pattern, text))\n        return match.group(1)\n    inode = int(field(r'\\bInode:\\s*(\\d+)'))\n    kind = field(r'\\bType:\\s*(\\S+)')\n    permissions = int(field(r'\\bMode:\\s*([0-7]+)'), 8)\n    type_bits = {'regular': stat.S_IFREG, 'directory': stat.S_IFDIR,\n                 'symlink': stat.S_IFLNK}[kind]\n    size = int(field(r'\\bSize:\\s*(\\d+)'))\n    blocks = int(field(r'\\bBlockcount:\\s*(\\d+)'))\n    links = int(field(r'\\bLinks:\\s*(\\d+)'))\n    return [inode, type_bits | permissions, size, block_size, blocks, links]",
+          "start_line": 64
+        }
+      ],
+      "path": "tests/ext2_fixture_support.py",
+      "source_identity": {
+        "bytes": 9541,
+        "git_blob": "641bce925e8cb71094e518e0e0357667bfd96a04",
+        "sha256": "e01103bf392f55843b4c04422ffb60fbe1e8e85b67d2018b6e570267535e3d17"
+      }
+    },
+    {
+      "constants": [],
+      "definitions": [
+        "cpu_descriptor_state"
+      ],
+      "fragments": [
+        {
+          "end_line": 220,
+          "identity": {
+            "bytes": 1365,
+            "git_blob": "32898d15f11875a072563de8984e23571dfa69ed",
+            "sha256": "af066ab021a4d4291bc98be2c35133078b0a251a72bd5984e42e6036d7fb6bcb"
+          },
+          "kind": "FunctionDef",
+          "name": "cpu_descriptor_state",
+          "source": "def cpu_descriptor_state(text):\n    \"\"\"Parse the actual HMP CPU snapshot without inferring state from memory.\"\"\"\n    # QMP returns CRLF in the HMP string. Path.read_text() normalizes those\n    # line endings, so a parser checked only on retained files can miss the\n    # actual wire representation. Match one logical line at a time and keep\n    # whitespace within a descriptor record strictly horizontal.\n    lines = text.splitlines()\n    values = {}\n    for name, prefix in (('IDT', 'idtr'), ('GDT', 'gdtr')):\n        pattern = re.compile(name + r'[ \\t]*=[ \\t]*([0-9a-f]+)[ \\t]+([0-9a-f]+)[ \\t]*', re.I)\n        matches = [match.groups() for line in lines if (match := pattern.fullmatch(line))]\n        assert len(matches) == 1, ('missing or ambiguous CPU descriptor table', name)\n        values[prefix + '_base'], values[prefix + '_limit'] = (int(value, 16) for value in matches[0])\n    pattern = re.compile(r'TR[ \\t]*=[ \\t]*([0-9a-f]+)[ \\t]+([0-9a-f]+)[ \\t]+'\n                         r'([0-9a-f]+)[ \\t]+([0-9a-f]+)(?:[ \\t]+[^\\r\\n]*)?', re.I)\n    matches = [match.groups() for line in lines if (match := pattern.fullmatch(line))]\n    assert len(matches) == 1, 'missing or ambiguous CPU task register'\n    for name, value in zip(('tr_selector', 'tr_base', 'tr_limit', 'tr_flags'), matches[0], strict=True):\n        values[name] = int(value, 16)\n    return values",
+          "start_line": 201
+        }
+      ],
+      "path": "tests/disk_init_activation_support.py",
+      "source_identity": {
+        "bytes": 14045,
+        "git_blob": "8d66022db4936dcf34593b35d3394ac1df853cb5",
+        "sha256": "5f7039eedb99e10a37f47138edb92da19b3a0ba763e26aad5964b34e274bcd0e"
+      }
+    },
+    {
+      "constants": [
+        "LAYOUT_MAGIC",
+        "LIMIT",
+        "MAGIC",
+        "PAGE",
+        "U64"
+      ],
+      "definitions": [
+        "arena",
+        "decode",
+        "model"
+      ],
+      "fragments": [
+        {
+          "end_line": 20,
+          "identity": {
+            "bytes": 27,
+            "git_blob": "9346bb2945d870cfd0408f9ca63964da08923c9a",
+            "sha256": "cc4dfbda9404ba8cec17c466df4590542b93c9e46c10042bedfc51f1d3424dfb"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "MAGIC = 3552580688320940353",
+          "start_line": 20
+        },
+        {
+          "end_line": 21,
+          "identity": {
+            "bytes": 52,
+            "git_blob": "4832d0200ca55d7e525cdc87b4b650d6748085a2",
+            "sha256": "a24e8a38d4b7a0c142e59b97109a2093d5833ab7f1d4160e9a0252a24229dd40"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "LAYOUT_MAGIC = int.from_bytes(b\"HKMA0001\", \"little\")",
+          "start_line": 21
+        },
+        {
+          "end_line": 22,
+          "identity": {
+            "bytes": 19,
+            "git_blob": "d5a9323d753d94163eab02c4d91e3e05bbb49b5a",
+            "sha256": "e0c3f4f7e6a53bd6e8cbd1cb0ad1e1bf8cf615bd8c27cd304b56371aa4ac3c35"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "U64 = (1 << 64) - 1",
+          "start_line": 22
+        },
+        {
+          "end_line": 23,
+          "identity": {
+            "bytes": 15,
+            "git_blob": "5a04fff6d574d98c31b1ce297d458adf8b4684b5",
+            "sha256": "0438755665974bdf80838125cfb333f6421ff04bb9bf25a7c0199b34c8ce761a"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "LIMIT = 1 << 52",
+          "start_line": 23
+        },
+        {
+          "end_line": 24,
+          "identity": {
+            "bytes": 11,
+            "git_blob": "091527036756fa6bd8e3666993b7ef97f362a6fa",
+            "sha256": "a42b412de62bad49a1f9ecc07fee7bb7cb87eedd0db8241beeee131a195e5b4d"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "PAGE = 4096",
+          "start_line": 24
+        },
+        {
+          "end_line": 44,
+          "identity": {
+            "bytes": 392,
+            "git_blob": "bbaad6af2bedfd5c1425ae3b9dfea0e250130a1a",
+            "sha256": "cad4acbcaab69f503d34273f23df63f086156a0a4595effaae9677a51e65063e"
+          },
+          "kind": "FunctionDef",
+          "name": "arena",
+          "source": "def arena(base, pages, reserved=0, used=()):\n    occupied = set(used) | set(range(reserved))\n    assert 1 <= pages <= 65536 and all(0 <= p < pages for p in occupied)\n    bitmap = bytearray((pages + 7) // 8)\n    for p in occupied:\n        bitmap[p // 8] |= 1 << (p % 8)\n    return struct.pack(\"<8Q\", MAGIC, pages, base, reserved,\n                       pages - len(occupied), 0, 0, 0) + bitmap",
+          "start_line": 37
+        },
+        {
+          "end_line": 99,
+          "identity": {
+            "bytes": 1834,
+            "git_blob": "eb95e7690085582f3b6877f3ded6ad6a23d80087",
+            "sha256": "b8d634b63ac67e9e35354ab4a062320803b7cf53c8aca93ed64371f57adeb903"
+          },
+          "kind": "FunctionDef",
+          "name": "decode",
+          "source": "def decode(data):\n    \"\"\"Decode to sets, then check the sorted physical interval partition.\"\"\"\n    if not 24 <= len(data) <= 264480:\n        return None\n    magic, version, count = struct.unpack_from(\"<3Q\", data)\n    if (magic, version) != (LAYOUT_MAGIC, 1) or not 1 <= count <= 32:\n        return None\n    header_end = 32 + count * 8\n    if len(data) < header_end:\n        return None\n    offsets = struct.unpack_from(\"<\" + \"Q\" * (count + 1), data, 24)\n    if offsets[0] != header_end or offsets[-1] != len(data):\n        return None\n    rows = []\n    for start, end in zip(offsets, offsets[1:]):\n        if not header_end <= start <= end <= len(data) or end - start < 64:\n            return None\n        magic, pages, base, reserved, free, p0, p1, p2 = struct.unpack_from(\n            \"<8Q\", data, start)\n        if not (magic == MAGIC and 1 <= pages <= 65536\n                and 0 <= reserved <= pages and 0 <= free <= pages - reserved\n                and base % PAGE == 0 and base < LIMIT\n                and base + pages * PAGE <= LIMIT and (p0, p1, p2) == (0, 0, 0)\n                and end - start == 64 + (pages + 7) // 8):\n            return None\n        used = {8 * i + bit for i, octet in enumerate(data[start + 64:end])\n                for bit in range(8) if octet & (1 << bit)}\n        if not set(range(reserved)).issubset(used) or any(i >= pages for i in used):\n            return None\n        available = set(range(pages)) - used\n        if len(available) != free:\n            return None\n        rows.append(dict(start=start, end=end, base=base, pages=pages,\n                         reserved=reserved, used=used, available=available))\n    intervals = sorted((r[\"base\"], r[\"base\"] + r[\"pages\"] * PAGE) for r in rows)\n    if any(a[1] > b[0] for a, b in zip(intervals, intervals[1:])):\n        return None\n    return rows",
+          "start_line": 62
+        },
+        {
+          "end_line": 145,
+          "identity": {
+            "bytes": 1715,
+            "git_blob": "361196a0d34fe2cf5b7f844637a219cecada44d6",
+            "sha256": "608afba34f290b5502529b9f31f0f7ea21e04b669bd803c2bd122843cd257bcc"
+          },
+          "kind": "FunctionDef",
+          "name": "model",
+          "source": "def model(req, rlen, before):\n    def fail(status):\n        return status, struct.pack(\"<3Q\", status, 0, U64), before\n\n    if rlen != 24:\n        return 1, None, before\n    if len(req) != 32:\n        return fail(2)\n    op, argument, b, c = struct.unpack(\"<4Q\", req)\n    if op not in (0, 1, 2):\n        return fail(3)\n    if b or c:\n        return fail(6)\n    if op == 0 and not (1 <= argument <= 1 << 40 and argument.bit_count() == 1):\n        return fail(6)\n    if op == 1 and (argument >= LIMIT or argument % PAGE):\n        return fail(7)\n    if op == 2 and argument:\n        return fail(6)\n    rows = decode(before)\n    if rows is None:\n        return fail(4)\n    if op == 2:\n        return 0, struct.pack(\"<3Q\", 0, sum(len(r[\"available\"]) for r in rows), U64), before\n    for index, row in enumerate(rows):\n        if op == 0:\n            candidates = sorted(p for p in row[\"available\"]\n                                if (row[\"base\"] // PAGE + p) % argument == 0)\n            if not candidates:\n                continue\n            page = candidates[0]\n            new_used = row[\"used\"] | {page}\n        else:\n            if not row[\"base\"] <= argument < row[\"base\"] + row[\"pages\"] * PAGE:\n                continue\n            page = (argument - row[\"base\"]) // PAGE\n            if page < row[\"reserved\"] or page not in row[\"used\"]:\n                return fail(7)\n            new_used = row[\"used\"] - {page}\n        replacement = arena(row[\"base\"], row[\"pages\"], row[\"reserved\"], new_used)\n        result = before[:row[\"start\"]] + replacement + before[row[\"end\"]:]\n        address = row[\"base\"] + page * PAGE\n        return 0, struct.pack(\"<3Q\", 0, address, index), result\n    return fail(5 if op == 0 else 7)",
+          "start_line": 102
+        }
+      ],
+      "path": "tests/test_pmm_multi_arena.py",
+      "source_identity": {
+        "bytes": 20936,
+        "git_blob": "7dbec41a3c0ccdebf724c862ea6bbe720835414c",
+        "sha256": "43a5fb679b3c887eb45c1530d66297e6a05b0d3b99c15ef79c687111daf6bb7b"
+      }
+    },
+    {
+      "constants": [
+        "ARENA_MAGIC",
+        "BOOT_BYTES",
+        "BOOT_MAGIC",
+        "COUNT_REPLY_AT",
+        "COUNT_REQUEST_AT",
+        "FIXED",
+        "INIT_REPLY_AT",
+        "LAYOUT_MAGIC",
+        "MASK",
+        "METADATA_BYTES",
+        "PAGE",
+        "RECEIPT_BYTES",
+        "RECEIPT_MAGIC",
+        "REQUEST_AT",
+        "STAGE_AT",
+        "WINDOW_HIGH",
+        "WINDOW_LOW",
+        "WINDOW_PAGES",
+        "WORK_BYTES"
+      ],
+      "definitions": [
+        "Refusal",
+        "_empty_roots",
+        "_refused",
+        "_roots",
+        "_subtract",
+        "_success",
+        "_union",
+        "discover",
+        "packed_state",
+        "reference",
+        "require",
+        "words"
+      ],
+      "fragments": [
+        {
+          "end_line": 25,
+          "identity": {
+            "bytes": 20,
+            "git_blob": "0a572e41b7e034bdca19da6fe7b7ddfadf50b97a",
+            "sha256": "2e5422e82f65a60fa158e288e404c4e398c9905073b150f5a60e7af9898c5011"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "MASK = (1 << 64) - 1",
+          "start_line": 25
+        },
+        {
+          "end_line": 26,
+          "identity": {
+            "bytes": 11,
+            "git_blob": "091527036756fa6bd8e3666993b7ef97f362a6fa",
+            "sha256": "a42b412de62bad49a1f9ecc07fee7bb7cb87eedd0db8241beeee131a195e5b4d"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "PAGE = 4096",
+          "start_line": 26
+        },
+        {
+          "end_line": 27,
+          "identity": {
+            "bytes": 79,
+            "git_blob": "206aee748c327ecd0e0263d063cc4bef3b623b2a",
+            "sha256": "60fe8722b4c21f057b39f2c42f893af64420d1faa13df6af3c7ae0bb41abfc96"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "BOOT_BYTES, WORK_BYTES, METADATA_BYTES, RECEIPT_BYTES = 16384, 12288, 4096, 128",
+          "start_line": 27
+        },
+        {
+          "end_line": 28,
+          "identity": {
+            "bytes": 45,
+            "git_blob": "0f08a26f297b1786019340df7801544bb24eeb56",
+            "sha256": "98f4e0598e1c9a46623be1e34510d360c46d017872774579ec75b6f0e492ea71"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "WINDOW_LOW, WINDOW_HIGH = 0xc01000, 0x4000000",
+          "start_line": 28
+        },
+        {
+          "end_line": 29,
+          "identity": {
+            "bytes": 49,
+            "git_blob": "869f35e40aaec78e07545f9b6e14da3284add173",
+            "sha256": "325c58bc057b160ce870524303de0072691983031f1df23be655a648317c1753"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "WINDOW_PAGES = (WINDOW_HIGH - WINDOW_LOW) // PAGE",
+          "start_line": 29
+        },
+        {
+          "end_line": 30,
+          "identity": {
+            "bytes": 50,
+            "git_blob": "60965c538b67593399027f1e8f09bcf0f87a6504",
+            "sha256": "68db021cf0207c97c3f95b460e2491ce023c6d61af37a690de14fa049ff02047"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "BOOT_MAGIC = int.from_bytes(b'HBMI0002', 'little')",
+          "start_line": 30
+        },
+        {
+          "end_line": 31,
+          "identity": {
+            "bytes": 53,
+            "git_blob": "b557bc521f19f6cd73fe436ecf9dbb807020de73",
+            "sha256": "1532ea2e28fcc57e743f88d0878bc17a57cd023c63733f83f9d7a8eaf59a90e8"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "RECEIPT_MAGIC = int.from_bytes(b'HKPMM001', 'little')",
+          "start_line": 31
+        },
+        {
+          "end_line": 32,
+          "identity": {
+            "bytes": 52,
+            "git_blob": "88c01f9fb5f1e85b2527770fc257947645647b9e",
+            "sha256": "e20d83202a7ee88e97c935b45dc37328c3bc011f7599ca2717fa3b2a10e05521"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "LAYOUT_MAGIC = int.from_bytes(b'HKMA0001', 'little')",
+          "start_line": 32
+        },
+        {
+          "end_line": 33,
+          "identity": {
+            "bytes": 33,
+            "git_blob": "1c77961c40adea898e1f8ae58b330f02e15dea88",
+            "sha256": "4840755e8cd843986a0a62cdec9ab384912a03abfa042947ea080c609c8f3d46"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "ARENA_MAGIC = 3552580688320940353",
+          "start_line": 33
+        },
+        {
+          "end_line": 34,
+          "identity": {
+            "bytes": 99,
+            "git_blob": "1abb48ba9be1e759da6a6f21f549e6b110867da2",
+            "sha256": "0b78ddbe7f4b4bb1431225e278cca4532706a3a68941a741e962b46d8beef621"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "REQUEST_AT, INIT_REPLY_AT, COUNT_REQUEST_AT, COUNT_REPLY_AT, STAGE_AT = 128, 4320, 4352, 4384, 4416",
+          "start_line": 34
+        },
+        {
+          "end_line": 35,
+          "identity": {
+            "bytes": 74,
+            "git_blob": "ca16a1af3e4a2f15f8a8708e01b7ff51e44917d6",
+            "sha256": "c256089cbbc6bef0b11144b3cbb9a0f5bf6d6653c9e422df4efde0040cafddc6"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "FIXED = ((0x5df000, 0x5ea000), (0x5ef000, 0x5f1000), (0x7ff000, 0xc01000))",
+          "start_line": 35
+        },
+        {
+          "end_line": 39,
+          "identity": {
+            "bytes": 76,
+            "git_blob": "b420fbe2fa5405e83ef9d827042b8553dd663d46",
+            "sha256": "326b1f0b7809dece32db3a6f2a9270654c72353e0ff8bb30644b3db50f277daf"
+          },
+          "kind": "FunctionDef",
+          "name": "words",
+          "source": "def words(*values):\n    return struct.pack('<' + 'Q' * len(values), *values)",
+          "start_line": 38
+        },
+        {
+          "end_line": 45,
+          "identity": {
+            "bytes": 119,
+            "git_blob": "9aeb13b293a47080a0f04235f5cf9f953afde46d",
+            "sha256": "62fc684e7ded5a1ed18e882f651a4699f8a730601feee4095271358892eea93a"
+          },
+          "kind": "ClassDef",
+          "name": "Refusal",
+          "source": "class Refusal(Exception):\n    def __init__(self, status):\n        self.status = status\n        super().__init__(status)",
+          "start_line": 42
+        },
+        {
+          "end_line": 50,
+          "identity": {
+            "bytes": 87,
+            "git_blob": "a815583e038b85453e852f5d2da2e7b9c69627ea",
+            "sha256": "881562a201843894f1842c558dbb589dbab70bffc4e0162e018f03990c8b951d"
+          },
+          "kind": "FunctionDef",
+          "name": "require",
+          "source": "def require(condition, status=-22):\n    if not condition:\n        raise Refusal(status)",
+          "start_line": 48
+        },
+        {
+          "end_line": 62,
+          "identity": {
+            "bytes": 303,
+            "git_blob": "dec9876e9aca5936e26c56be257e6a41ca6ad847",
+            "sha256": "840b50dc8fe50efe353373fa7944d672a2e250311adf5f9b13680bce2ca47d12"
+          },
+          "kind": "FunctionDef",
+          "name": "_union",
+          "source": "def _union(spans):\n    result = []\n    for left, right in sorted(spans):\n        if left >= right:\n            continue\n        if result and left <= result[-1][1]:\n            result[-1] = result[-1][0], max(result[-1][1], right)\n        else:\n            result.append((left, right))\n    return result",
+          "start_line": 53
+        },
+        {
+          "end_line": 79,
+          "identity": {
+            "bytes": 477,
+            "git_blob": "5a385d8990ea43afcfbb0b4151667a367431ad41",
+            "sha256": "2fff1a02d0c5f8d8cc914f4f469cf16ca4b5449fb0f530f675719128b026f690"
+          },
+          "kind": "FunctionDef",
+          "name": "_subtract",
+          "source": "def _subtract(available, excluded):\n    result = []\n    for left, right in available:\n        cursor = left\n        for first, last in excluded:\n            if last <= cursor or first >= right:\n                continue\n            if cursor < first:\n                result.append((cursor, first))\n            cursor = max(cursor, last)\n            if cursor >= right:\n                break\n        if cursor < right:\n            result.append((cursor, right))\n    return result",
+          "start_line": 65
+        },
+        {
+          "end_line": 111,
+          "identity": {
+            "bytes": 1381,
+            "git_blob": "cdb83bec0e00c8564424e7fe08405e8f74df76c4",
+            "sha256": "b4fcfdb66abf019be5ba203477597336686f3afa7b0912b5c1941f3d133a0d34"
+          },
+          "kind": "FunctionDef",
+          "name": "discover",
+          "source": "def discover(rows, modules):\n    \"\"\"Return admitted (base, pages) regions from independent source inputs.\n\n    ``rows`` contains (base, length, kind, attrs). ``modules`` contains\n    (start, end), preserving the original Multiboot endpoint convention.\n    Every input record is validated, including disabled/out-of-window rows.\n    \"\"\"\n    for base, size, kind, attrs in rows:\n        require(0 <= base <= MASK and 0 < size <= MASK and base + size <= MASK)\n        require(0 <= kind <= 0xffffffff and 0 <= attrs <= 0xffffffff)\n    for first, last in modules:\n        require(0 <= first < last <= MASK and last - first <= MASK)\n    green, red = [], [(0, WINDOW_LOW), *modules]\n    for base, size, kind, attrs in rows:\n        if not attrs & 1:\n            continue\n        (green if kind == 1 and not attrs & 2 else red).append((base, base + size))\n    clip = lambda spans: [(max(a, WINDOW_LOW), min(b, WINDOW_HIGH)) for a, b in spans]\n    free = _subtract(_union(clip(green)), _union(clip(red)))\n    regions = []\n    for first, last in free:\n        first = (first + PAGE - 1) // PAGE * PAGE\n        last = last // PAGE * PAGE\n        while first < last:\n            count = min(65536, (last - first) // PAGE)\n            regions.append((first, count))\n            require(len(regions) <= 32, -7)\n            first += count * PAGE\n    require(bool(regions), -12)\n    return regions",
+          "start_line": 82
+        },
+        {
+          "end_line": 121,
+          "identity": {
+            "bytes": 422,
+            "git_blob": "f33d6e1f8b4546c2e223a7897eecd5b49dc671de",
+            "sha256": "90e18cb3f8cf691a66a15e8eeb0fcb25fe740516cf6f836ef2f4ae8c224f889b"
+          },
+          "kind": "FunctionDef",
+          "name": "packed_state",
+          "source": "def packed_state(regions):\n    \"\"\"Construct every offset, arena header, and initially empty bitmap.\"\"\"\n    arenas = [words(ARENA_MAGIC, count, base, 0, count, 0, 0, 0)\n              + bytes((count + 7) // 8) for base, count in regions]\n    offsets = [32 + 8 * len(arenas)]\n    for arena in arenas:\n        offsets.append(offsets[-1] + len(arena))\n    return words(LAYOUT_MAGIC, 1, len(arenas), *offsets) + b''.join(arenas)",
+          "start_line": 114
+        },
+        {
+          "end_line": 127,
+          "identity": {
+            "bytes": 241,
+            "git_blob": "6af2951965e9b4125fbfd2bf51f08b88e42a81b4",
+            "sha256": "fe09e76e74eec9d2819bb0bea22792051d408c457d93c6b321bdd4a5de029c7c"
+          },
+          "kind": "FunctionDef",
+          "name": "_roots",
+          "source": "def _roots(initial_work, initial_metadata):\n    work = bytes(WORK_BYTES) if initial_work is None else bytes(initial_work)\n    metadata = bytes(METADATA_BYTES) if initial_metadata is None else bytes(initial_metadata)\n    return work, metadata",
+          "start_line": 124
+        },
+        {
+          "end_line": 135,
+          "identity": {
+            "bytes": 356,
+            "git_blob": "a2b9ad46c0028a4957e58fecd39a7f98bfcb451b",
+            "sha256": "a118722e9c2c72596afde66b75fa7e8c102de119672f5f0d0651dcb2209829e5"
+          },
+          "kind": "FunctionDef",
+          "name": "_refused",
+          "source": "def _refused(status, work, metadata, *, scratch_may_change=False):\n    return dict(status=status & MASK, signed_status=status,\n                work=None if scratch_may_change else work,\n                metadata=metadata, receipt=work[:RECEIPT_BYTES],\n                private_scratch_may_change=scratch_may_change,\n                publication_allowed=False)",
+          "start_line": 130
+        },
+        {
+          "end_line": 140,
+          "identity": {
+            "bytes": 176,
+            "git_blob": "d5386d6d7e17f73eb04b3079055b5bff6b8f5bb5",
+            "sha256": "57af86bf6ee54f2b64d22a60cb46a9e3c7c803cea68361da6f0a4c05cbff1051"
+          },
+          "kind": "FunctionDef",
+          "name": "_empty_roots",
+          "source": "def _empty_roots(work, metadata):\n    require(len(work) == WORK_BYTES and len(metadata) == METADATA_BYTES)\n    require(not any(work[:RECEIPT_BYTES]) and not any(metadata), -16)",
+          "start_line": 138
+        },
+        {
+          "end_line": 176,
+          "identity": {
+            "bytes": 2249,
+            "git_blob": "a6389da82dea6015dbad0c939dcc3f1db65a13cd",
+            "sha256": "532cbc889a5532e60f02836f69b2daabad23f459ef1eab42629a810f25d6a0f9"
+          },
+          "kind": "FunctionDef",
+          "name": "_success",
+          "source": "def _success(rows, modules, work, metadata):\n    regions = discover(rows, modules)\n    state = packed_state(regions)\n    count, total = len(regions), sum(pages for _, pages in regions)\n    # This bound follows from the whole fixed window, independent of discovery.\n    capacity_bound = max(32 + 72 * n + (WINDOW_PAGES + 7 * n) // 8 for n in range(1, 33))\n    require(105 <= len(state) <= capacity_bound <= METADATA_BYTES, -5)\n    reservations = [(0, WINDOW_LOW), *((first, last - first) for first, last in modules)]\n    packet = (words(1, 1, WINDOW_LOW, WINDOW_HIGH, len(rows), len(reservations), 0, 0)\n              + b''.join(struct.pack('<QQII', *row) for row in rows)\n              + b''.join(words(*span) for span in reservations))\n    init_reply = words(0, len(state), count, total)\n    count_request, count_reply = words(2, 0, 0, 0), words(0, total, MASK)\n    receipt = words(RECEIPT_MAGIC, 1, WINDOW_LOW, WINDOW_HIGH, len(state), count, total,\n                    len(rows), len(modules), len(modules) + 1, METADATA_BYTES, 2, 0, 0, 0, 0)\n    changed = bytearray(work)\n    for at, data in ((REQUEST_AT, packet), (INIT_REPLY_AT, init_reply),\n                     (COUNT_REQUEST_AT, count_request), (COUNT_REPLY_AT, count_reply),\n                     (STAGE_AT, state), (0, receipt)):\n        changed[at:at + len(data)] = data\n    for base, pages in regions:\n        end = base + pages * PAGE\n        assert WINDOW_LOW <= base < end <= WINDOW_HIGH\n        assert all(end <= first or last <= base for first, last in modules)\n    return dict(status=0, signed_status=0, work=bytes(changed),\n                metadata=state + metadata[len(state):], receipt=receipt,\n                request=packet, init_reply=init_reply, count_request=count_request,\n                count_reply=count_reply, packed_state=state, regions=regions,\n                free_pages=total, used_metadata_bytes=len(state), arena_count=count,\n                canonical_rows=len(rows), module_count=len(modules),\n                reservations=reservations, window=(WINDOW_LOW, WINDOW_HIGH),\n                metadata_capacity_bound=capacity_bound,\n                private_scratch_may_change=False, publication_allowed=True,\n                module_exclusions_absent_from_arenas=True)",
+          "start_line": 143
+        },
+        {
+          "end_line": 200,
+          "identity": {
+            "bytes": 1213,
+            "git_blob": "8a2b0a7c63d07fb80886baabec692d34870a6303",
+            "sha256": "6b91f900e42a699163715564005f69753331f59f69ecb9b9814dc91dab5e97fd"
+          },
+          "kind": "FunctionDef",
+          "name": "reference",
+          "source": "def reference(rows, modules=(), *, initial_work=None, initial_metadata=None,\n              kernel_start=0x100000, kernel_end=0x334000):\n    \"\"\"Expected publication from independently parsed firmware/module data.\n\n    Refusal dictionaries preserve metadata and receipt. ``work is None`` means\n    only private scratch is permitted to change; it is not a wildcard for the\n    receipt. No caller is authorized to treat an unvalidated boot receipt as\n    physical memory provenance by this function.\n    \"\"\"\n    work, metadata = _roots(initial_work, initial_metadata)\n    rows, modules = [tuple(row) for row in rows], [tuple(row) for row in modules]\n    try:\n        _empty_roots(work, metadata)\n        require(kernel_start == 0x100000 and kernel_start < kernel_end <= 0x5df000 and kernel_end % PAGE == 0)\n        require(1 <= len(rows) <= 128 and len(modules) <= 64)\n        require(all(len(row) == 4 for row in rows) and all(len(row) == 2 for row in modules))\n    except Refusal as error:\n        return _refused(error.status, work, metadata)\n    try:\n        return _success(rows, modules, work, metadata)\n    except Refusal as error:\n        return _refused(error.status, work, metadata, scratch_may_change=True)",
+          "start_line": 179
+        }
+      ],
+      "path": "tests/test_disk_init_pmm_reference.py",
+      "source_identity": {
+        "bytes": 18963,
+        "git_blob": "3ed43d26d446e769ac5f2bd13044d2b519053bae",
+        "sha256": "d7f74a11482a3446ed950cd06a6c76e6a7bde03d13aea61fb0fd3e27ae29f358"
+      }
+    },
+    {
+      "constants": [
+        "BEFORE_AT",
+        "CODE_VA",
+        "COUNT",
+        "CURRENT_AT",
+        "DATA_VA",
+        "LOADER_ALIAS",
+        "MAGIC",
+        "METADATA_BYTES",
+        "NAMES",
+        "PAGE",
+        "RECEIPT_BYTES",
+        "REPLY_AT",
+        "REQUEST_AT",
+        "STACK_VA",
+        "STAGED_RECEIPT_AT",
+        "U64",
+        "WINDOW_HIGH",
+        "WINDOW_LOW",
+        "WORK_BYTES"
+      ],
+      "definitions": [
+        "reference",
+        "words"
+      ],
+      "fragments": [
+        {
+          "end_line": 23,
+          "identity": {
+            "bytes": 19,
+            "git_blob": "d5a9323d753d94163eab02c4d91e3e05bbb49b5a",
+            "sha256": "e0c3f4f7e6a53bd6e8cbd1cb0ad1e1bf8cf615bd8c27cd304b56371aa4ac3c35"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "U64 = (1 << 64) - 1",
+          "start_line": 23
+        },
+        {
+          "end_line": 24,
+          "identity": {
+            "bytes": 21,
+            "git_blob": "e872580c23dfc6cb2c64c75359a6e1a2e8dfe843",
+            "sha256": "2e191547322d82e26fd8ea805dd3c83f9ad11f8151f8feda9f94da36f5b1fb25"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "PAGE, COUNT = 4096, 6",
+          "start_line": 24
+        },
+        {
+          "end_line": 25,
+          "identity": {
+            "bytes": 61,
+            "git_blob": "a17e30cd8821609b0ad2ecd8fb0a0b414ece9673",
+            "sha256": "9b604df579a7b77457377dceb9c4f776213b9ce14ae229f7dde37ec7733b34ba"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "NAMES = ('stack', 'code', 'data0', 'data1', 'data2', 'data3')",
+          "start_line": 25
+        },
+        {
+          "end_line": 26,
+          "identity": {
+            "bytes": 60,
+            "git_blob": "7932ffd4d71bcaa225a7d860ec2e549f45c21758",
+            "sha256": "f3106aa607079a395b149d2e76554b7f9c7234a384519ae99089d4a51f01a636"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "WORK_BYTES, METADATA_BYTES, RECEIPT_BYTES = 12288, 4096, 256",
+          "start_line": 26
+        },
+        {
+          "end_line": 27,
+          "identity": {
+            "bytes": 31,
+            "git_blob": "e635294fcbe037e3dd2ae9ef3968ad6065347357",
+            "sha256": "e8b1099461ccd30a4f055e97638cc3c3adc76343e821dbdc83739c39883916ff"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "REQUEST_AT, REPLY_AT = 256, 288",
+          "start_line": 27
+        },
+        {
+          "end_line": 28,
+          "identity": {
+            "bytes": 58,
+            "git_blob": "35f73dd79563bf160834f772f239d2be41d7d927",
+            "sha256": "bd501a9440bec51177f56d793472ae9166345b5e291bf552d4a22162cb3bb6d2"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "CURRENT_AT, BEFORE_AT, STAGED_RECEIPT_AT = 320, 4416, 8512",
+          "start_line": 28
+        },
+        {
+          "end_line": 29,
+          "identity": {
+            "bytes": 45,
+            "git_blob": "0f08a26f297b1786019340df7801544bb24eeb56",
+            "sha256": "98f4e0598e1c9a46623be1e34510d360c46d017872774579ec75b6f0e492ea71"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "WINDOW_LOW, WINDOW_HIGH = 0xc01000, 0x4000000",
+          "start_line": 29
+        },
+        {
+          "end_line": 30,
+          "identity": {
+            "bytes": 87,
+            "git_blob": "93f774433becd9eb15e63c7fdf0e730956eba3a5",
+            "sha256": "02353e234a5fb46449fd447cf163685a90a92c0cc25df361c44ed0e7dcd4190c"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "STACK_VA, CODE_VA, DATA_VA, LOADER_ALIAS = 0x40002000, 0x40000000, 0x40004000, 0x610000",
+          "start_line": 30
+        },
+        {
+          "end_line": 31,
+          "identity": {
+            "bytes": 45,
+            "git_blob": "e9623af28a23290c7c11f7efb9dd844f3d53516a",
+            "sha256": "3adaa16f19d6b3422dab05f36d7e08f1b8b3cbd473893e6cafd7dfa153789ea0"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "MAGIC = int.from_bytes(b'HKUSR001', 'little')",
+          "start_line": 31
+        },
+        {
+          "end_line": 35,
+          "identity": {
+            "bytes": 76,
+            "git_blob": "b420fbe2fa5405e83ef9d827042b8553dd663d46",
+            "sha256": "326b1f0b7809dece32db3a6f2a9270654c72353e0ff8bb30644b3db50f277daf"
+          },
+          "kind": "FunctionDef",
+          "name": "words",
+          "source": "def words(*values):\n    return struct.pack('<' + 'Q' * len(values), *values)",
+          "start_line": 34
+        },
+        {
+          "end_line": 144,
+          "identity": {
+            "bytes": 6744,
+            "git_blob": "94fb097fbd53f0ce7f52310633548a48d35060a4",
+            "sha256": "3fd9270f8fb8a59c3f60ec61bc0f7d237d3514c37904b5e2d4c20f59b14b7852"
+          },
+          "kind": "FunctionDef",
+          "name": "reference",
+          "source": "def reference(initial_pmm, *, initial_work=None, initial_metadata=None):\n    \"\"\"Return every final public and private byte for the bounded six claims.\n\n    The pool input must be a successful independent PMM result. Root shape,\n    nonzero receipt, and stale official metadata produce early refusals. An\n    admitted pool with fewer than six free pages refuses before scratch writes.\n    These cases preserve all roots; arbitrary native provider failures are not\n    modeled as complete-work preservation.\n    \"\"\"\n    assert initial_pmm['status'] == 0\n    official = bytes(initial_pmm['metadata'])\n    pool = bytes(initial_pmm['work'])\n    used = initial_pmm['used_metadata_bytes']\n    assert len(official) == METADATA_BYTES and len(pool) == 12288\n    assert 105 <= used <= METADATA_BYTES and not any(official[used:])\n    initial = official[:used]\n    assert initial == bytes(initial_pmm['packed_state']) == pool[4416:4416 + used]\n    assert pool[:128] == bytes(initial_pmm['receipt'])\n    work = bytes(WORK_BYTES) if initial_work is None else bytes(initial_work)\n    metadata = official if initial_metadata is None else bytes(initial_metadata)\n\n    def refused(status):\n        return dict(status=status & U64, signed_status=status, work=work,\n            metadata=metadata, receipt=work[:RECEIPT_BYTES], pmm_work=pool,\n            publication_allowed=False, private_scratch_may_change=False,\n            physical_pages=[], arena_indices=[], provider_calls=0,\n            allocations=0, frees=0, physical_page_contents_accessed=False)\n\n    if len(work) != WORK_BYTES or len(metadata) != METADATA_BYTES:\n        return refused(-22)\n    if any(work[:RECEIPT_BYTES]) or metadata != official:\n        return refused(-16)\n    rows = allocator.decode(initial)\n    assert rows is not None and len(rows) == initial_pmm['arena_count']\n    assert all(not row['used'] and row['reserved'] == 0 for row in rows)\n    assert all(WINDOW_LOW <= row['base'] < row['base'] + row['pages'] * PAGE <= WINDOW_HIGH for row in rows)\n    free_before = sum(len(row['available']) for row in rows)\n    assert free_before == initial_pmm['free_pages'] and 0 < free_before <= 13311\n    if free_before < COUNT:\n        return refused(-12)\n\n    query, allocate = words(2, 0, 0, 0), words(0, 1, 0, 0)\n    status, first_reply, unchanged = allocator.model(query, 24, initial)\n    assert status == 0 and first_reply == words(0, free_before, U64) and unchanged == initial\n    current = initial\n    transitions, physical_pages, arena_indices, before_states, after_states = [], [], [], [], []\n    allocation_replies = []\n    for name in NAMES:\n        previous = current\n        decoded = allocator.decode(previous)\n        assert decoded is not None\n        selected_index, row, page_index = next((i, row, min(row['available'])) for i, row in enumerate(decoded) if row['available'])\n        expected_pa = row['base'] + page_index * PAGE\n        status, reply, following = allocator.model(allocate, 24, previous)\n        assert status == 0 and reply == words(0, expected_pa, selected_index)\n        count_offset = row['start'] + 32\n        bitmap_offset = row['start'] + 64 + page_index // 8\n        bitmap_mask = 1 << (page_index % 8)\n        permitted = bytearray(previous)\n        struct.pack_into('<Q', permitted, count_offset, len(row['available']) - 1)\n        assert not permitted[bitmap_offset] & bitmap_mask\n        permitted[bitmap_offset] |= bitmap_mask\n        assert following == bytes(permitted)\n        changed_offsets = [at for at, (old, new) in enumerate(zip(previous, following)) if old != new]\n        assert set(changed_offsets) <= set(range(count_offset, count_offset + 8)) | {bitmap_offset}\n        assert previous[bitmap_offset] ^ following[bitmap_offset] == bitmap_mask\n        transitions.append(dict(name=name, physical_page=expected_pa, arena_index=selected_index,\n            page_index=page_index, arena_free_before=len(row['available']), arena_free_after=len(row['available']) - 1,\n            arena_free_count_offset=count_offset, bitmap_byte_offset=bitmap_offset,\n            bitmap_bit_mask=bitmap_mask, changed_metadata_offsets=changed_offsets))\n        before_states.append(previous); after_states.append(following)\n        allocation_replies.append(reply)\n        physical_pages.append(expected_pa); arena_indices.append(selected_index)\n        current = following\n    assert len(set(physical_pages)) == COUNT\n    final_rows = allocator.decode(current)\n    assert final_rows is not None\n    actual_occupied = {row['base'] + page * PAGE for row in final_rows for page in row['used']}\n    assert actual_occupied == set(physical_pages)\n    assert sum(len(row['available']) for row in final_rows) == free_before - COUNT\n    status, final_reply, unchanged = allocator.model(query, 24, current)\n    free_after = free_before - COUNT\n    assert status == 0 and final_reply == words(0, free_after, U64) and unchanged == current\n    receipt = words(MAGIC, 1, COUNT, PAGE, used, len(rows), free_before, free_after,\n        1, 2, WINDOW_LOW, WINDOW_HIGH, STACK_VA, CODE_VA, DATA_VA, LOADER_ALIAS,\n        *physical_pages, *arena_indices, 0, 0, 0, 0)\n    assert len(receipt) == RECEIPT_BYTES\n    changed = bytearray(work)\n    for offset, data in ((REQUEST_AT, query), (REPLY_AT, final_reply),\n            (CURRENT_AT, current), (BEFORE_AT, before_states[-1]),\n            (STAGED_RECEIPT_AT, receipt), (0, receipt)):\n        changed[offset:offset + len(data)] = data\n    changed_metadata_offsets = [at for at, (old, new) in enumerate(zip(initial, current)) if old != new]\n    return dict(status=0, signed_status=0, work=bytes(changed), metadata=current + official[used:],\n        receipt=receipt, staged_receipt=receipt, pmm_work=pool, packed_state=current,\n        before_last_allocation=before_states[-1], physical_pages=physical_pages, arena_indices=arena_indices,\n        page_names=list(NAMES), pages=dict(zip(NAMES, physical_pages)),\n        free_before=free_before, free_after=free_after, used_metadata_bytes=used, arena_count=len(rows),\n        request=query, reply=final_reply, count_before_reply=first_reply,\n        allocation_request=allocate, allocation_replies=allocation_replies,\n        transitions=transitions, changed_metadata_offsets=changed_metadata_offsets,\n        current_stage_after_six_allocations=True, before_stage_after_five_allocations=True,\n        provider_calls=8, allocations=COUNT, frees=0, publication_allowed=True,\n        private_scratch_may_change=False, initial_pmm_work_unchanged=True,\n        physical_contiguity_required=False, physical_page_contents_accessed=False,\n        loader_alias=LOADER_ALIAS, loader_alias_bytes=5 * PAGE,\n        user_virtual_pages=[STACK_VA, CODE_VA, *(DATA_VA + i * PAGE for i in range(4))])",
+          "start_line": 38
+        }
+      ],
+      "path": "tests/test_disk_init_user_memory_claim_reference.py",
+      "source_identity": {
+        "bytes": 12344,
+        "git_blob": "e85d6b794ea5794fe3414f6acdacc0a321ddac0a",
+        "sha256": "b35e34bbf48fe1abc8481edfa42a583370833021ccdfb225aef74c598f5b2630"
+      }
+    },
+    {
+      "constants": [
+        "BOOT_BYTES",
+        "FIXED",
+        "HIGH",
+        "LOW",
+        "METADATA_BYTES",
+        "PAGE",
+        "U64",
+        "WORK_BYTES"
+      ],
+      "definitions": [
+        "compare",
+        "expected_user_memory",
+        "parse_handoff",
+        "predict_user_pages",
+        "sha",
+        "words"
+      ],
+      "fragments": [
+        {
+          "end_line": 12,
+          "identity": {
+            "bytes": 37,
+            "git_blob": "7fbb8a30d9713d7946b4eba5179db11ff6f9ab8a",
+            "sha256": "0cea85ec4ee5fa0e61526056bacb2728a58aef806d78ccb148ce6ad02cdd7226"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "LOW,HIGH,PAGE=0xc01000,0x4000000,4096",
+          "start_line": 12
+        },
+        {
+          "end_line": 13,
+          "identity": {
+            "bytes": 53,
+            "git_blob": "e7c705b8b35bdf96f5f96f953b1c01da0b91b9cc",
+            "sha256": "047893acbdda0a1c396dfb320f457bb2a4fd00102d0d0129dd15fe1f09539754"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "BOOT_BYTES,WORK_BYTES,METADATA_BYTES=16384,12288,4096",
+          "start_line": 13
+        },
+        {
+          "end_line": 14,
+          "identity": {
+            "bytes": 67,
+            "git_blob": "4c83461707d10d8724f6c6c9fa909794ee67a4f0",
+            "sha256": "1148295122d8774605c6a57060f8db123efe2ea238b7013a700c5b7f9500a4a6"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "FIXED=((0x5df000,0x5ea000),(0x5ef000,0x5f1000),(0x7ff000,0xc01000))",
+          "start_line": 14
+        },
+        {
+          "end_line": 15,
+          "identity": {
+            "bytes": 13,
+            "git_blob": "f38d7b19d7fc11cf5fdaf8320997c4db9781a46e",
+            "sha256": "e39216dc5c3db9ce85e2b0b0ae7d95f98be6bef7bb8a8c821c767c6b0d313592"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "U64=(1<<64)-1",
+          "start_line": 15
+        },
+        {
+          "end_line": 17,
+          "identity": {
+            "bytes": 66,
+            "git_blob": "f0c8246e4043bcb89164203dc8d5b006f147d430",
+            "sha256": "294bd2823a69f546107384ed1d2912830be893608069ae8a4bc221edf38060b0"
+          },
+          "kind": "FunctionDef",
+          "name": "words",
+          "source": "def words(*values):return struct.pack('<'+'Q'*len(values),*values)",
+          "start_line": 17
+        },
+        {
+          "end_line": 18,
+          "identity": {
+            "bytes": 53,
+            "git_blob": "3be1c21d76bcd4c093581658ff43c02aa61b08d3",
+            "sha256": "04336e8acf0ce65ebefb7803065e43f41f0197564eccb0eb67081b72f981d132"
+          },
+          "kind": "FunctionDef",
+          "name": "sha",
+          "source": "def sha(data):return hashlib.sha256(data).hexdigest()",
+          "start_line": 18
+        },
+        {
+          "end_line": 20,
+          "identity": {
+            "bytes": 123,
+            "git_blob": "9f476b21adf09a7bb266a4050132860c15bb505e",
+            "sha256": "e5d17a77dff2a0758b34d0ae1aa311a2efef78673e278ecfe3ddeeec7481073f"
+          },
+          "kind": "FunctionDef",
+          "name": "compare",
+          "source": "def compare(actual,expected,label):\n    assert actual==expected,(label,len(actual),len(expected),sha(actual),sha(expected))",
+          "start_line": 19
+        },
+        {
+          "end_line": 83,
+          "identity": {
+            "bytes": 3894,
+            "git_blob": "0cb5c7980f869cd6f595c83c17725e3f32adc5bf",
+            "sha256": "ea4527c42f70c18a7344bc812d2bbe2fcf3fdf297da7dad236063ee2f042f00c"
+          },
+          "kind": "FunctionDef",
+          "name": "parse_handoff",
+          "source": "def parse_handoff(low,extra,request,boot_work,admitted):\n    \"\"\"Decode actual loader records without using native implementation helpers.\"\"\"\n    assert len(low)==1048576 and len(request)==32\n    assert len(boot_work)==BOOT_BYTES and type(admitted) is bool\n    compare(boot_work[:32],request,'unchanged actual boot request prefix')\n    magic,info,start,end=struct.unpack('<4Q',request)\n    assert magic==0x2badb002 and start==0x100000\n    assert start<end<=0x5df000 and end%PAGE==0 and len(extra)==0x5df000-end\n    assert 0x1000<=info and info+116<=0xa0000 and info%4==0\n    def read(address,size):\n        assert size>0\n        if 0x1000<=address and address+size<=0xa0000:return low[address:address+size]\n        assert end<=address and address+size<=0x5df000,('loader immutable windows',address,size)\n        return extra[address-end:address-end+size]\n    header=read(info,116);flags=struct.unpack_from('<I',header)[0]\n    assert flags&64 and not flags&~0x24f\n    map_bytes,map_address=struct.unpack_from('<II',header,44)\n    assert 0<map_bytes<=3584\n    raw_map=read(map_address,map_bytes);rows=[];cursor=0\n    while cursor<len(raw_map):\n        assert cursor+4<=len(raw_map)\n        width=struct.unpack_from('<I',raw_map,cursor)[0]\n        assert width in (20,24) and cursor+width+4<=len(raw_map)\n        base,length,kind=struct.unpack_from('<QQI',raw_map,cursor+4)\n        attributes=struct.unpack_from('<I',raw_map,cursor+24)[0] if width==24 else 1\n        assert length>0 and base+length<=U64\n        rows.append((base,length,kind,attributes));cursor+=width+4\n    assert cursor==len(raw_map) and 1<=len(rows)<=128\n    canonical=b''.join(struct.pack('<QQII',*row) for row in rows)\n    metadata=[dict(name='info',address=info,bytes=116,sha256=sha(header)),\n        dict(name='map',address=map_address,bytes=map_bytes,sha256=sha(raw_map))]\n    def string(address,name):\n        boundary=0xa0000 if 0x1000<=address<0xa0000 else 0x5df000\n        payload=read(address,min(4096,boundary-address));assert b'\\0' in payload\n        size=payload.index(0)+1\n        metadata.append(dict(name=name,address=address,bytes=size,sha256=sha(payload[:size])))\n    for bit,offset,name in ((4,16,'command-line'),(512,64,'bootloader-name')):\n        if flags&bit:string(struct.unpack_from('<I',header,offset)[0],name)\n    modules=[]\n    if flags&8:\n        count,table=struct.unpack_from('<II',header,20);assert count<=64\n        if count:\n            records=read(table,16*count)\n            metadata.append(dict(name='module-table',address=table,bytes=len(records),sha256=sha(records)))\n            for index in range(count):\n                first,last,text,reserved=struct.unpack_from('<4I',records,index*16)\n                assert first<last and reserved==0\n                modules.append((first,last))\n                if text:string(text,'module-string-'+str(index))\n    if admitted:\n        receipt=words(int.from_bytes(b'HBMI0002','little'),2,len(rows),len(modules),\n            info,map_address,map_bytes,flags,start,end,*(value for pair in FIXED for value in pair))\n        compare(boot_work[32:160],receipt,'complete boot receipt from actual loader data')\n        compare(boot_work[3800:3800+len(canonical)],canonical,'canonical rows equal actual firmware rows')\n        reservations=words(0,1048576)+b''.join(words(first,last-first) for first,last in modules)\n        compare(boot_work[10016:10016+len(reservations)],reservations,'retained low-memory and module reservations')\n        compare(boot_work[11088:11120],request,'retained boot request used by PMM admission')\n    else:compare(boot_work[32:160],bytes(128),'unpublished boot receipt before PMM')\n    return dict(rows=rows,modules=modules,metadata=metadata,flags=flags,info=info,\n        map_address=map_address,map_bytes=map_bytes,kernel_start=start,kernel_end=end,\n        canonical_sha256=sha(canonical),boot_work_sha256=sha(boot_work))",
+          "start_line": 23
+        },
+        {
+          "end_line": 94,
+          "identity": {
+            "bytes": 517,
+            "git_blob": "68f74e4a41547f80550d995fcb08ec7a47b1fa93",
+            "sha256": "1dda6b86a535600153586c603966e9e1f07364da97664e84e6f19224d1d521fc"
+          },
+          "kind": "FunctionDef",
+          "name": "expected_user_memory",
+          "source": "def expected_user_memory(loader,symbols):\n    \"\"\"Predict six page addresses without consulting any native claim byte.\"\"\"\n    assert (loader['kernel_start'],loader['kernel_end'])==(symbols['__kernel_start'],symbols['__kernel_end'])\n    initial=reference.reference(loader['rows'],loader['modules'],\n        kernel_start=symbols['__kernel_start'],kernel_end=symbols['__kernel_end'])\n    assert initial['status']==0\n    claimed=claim_reference.reference(initial)\n    assert claimed['status']==0\n    return initial,claimed",
+          "start_line": 86
+        },
+        {
+          "end_line": 100,
+          "identity": {
+            "bytes": 213,
+            "git_blob": "7624dba97315c8e12246bdafbdd7395518c0787a",
+            "sha256": "3fdb090c9ae2ee632d035e27febf5119dd3650c858e09972a8de60e44900a6c7"
+          },
+          "kind": "FunctionDef",
+          "name": "predict_user_pages",
+          "source": "def predict_user_pages(low,extra,request,boot_work,symbols):\n    loader=parse_handoff(low,extra,request,boot_work,True)\n    _,claimed=expected_user_memory(loader,symbols)\n    return list(claimed['physical_pages'])",
+          "start_line": 97
+        }
+      ],
+      "path": "tests/disk_init_pmm_observer.py",
+      "source_identity": {
+        "bytes": 11554,
+        "git_blob": "c2c3312988ccf444835361dcfb91b5837a70acac",
+        "sha256": "03b094e959ea1f7fe8fad7f316db3e895c5eb3dac46aebe34f359242e8bbcf81"
+      }
+    },
+    {
+      "constants": [
+        "CODE",
+        "COPY",
+        "COUNTER_OFFSET",
+        "CTX",
+        "DATA",
+        "DATA_BYTES",
+        "DMA",
+        "DONE_OFFSET",
+        "ELF_MAX",
+        "HASH_OFFSET",
+        "IMAGE",
+        "IMAGE_BYTES",
+        "RESULT_OFFSET",
+        "SCRATCH_OFFSET",
+        "STACK",
+        "USER_FRAME_NAMES",
+        "USER_RSP"
+      ],
+      "definitions": [
+        "QMP",
+        "cpu_registers",
+        "data_word_address",
+        "predict_live_user_pages",
+        "run_machine"
+      ],
+      "fragments": [
+        {
+          "end_line": 19,
+          "identity": {
+            "bytes": 68,
+            "git_blob": "9efac0f56e6b0e38449e9363e69c07b724cde644",
+            "sha256": "9078c378df410d7ff8a3ed2b91f4379ab47f31f3fd151e69c4fe82c6a35f58e4"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "CODE,STACK,DATA,USER_RSP=0x40000000,0x40002000,0x40004000,0x40002f40",
+          "start_line": 19
+        },
+        {
+          "end_line": 20,
+          "identity": {
+            "bytes": 54,
+            "git_blob": "06f89beff7d19b5a934dc63dde1c541b11c7e47c",
+            "sha256": "8e0c26d2e59d80bbefd8ed35e5ada8184ad5aa3d5fc13b63b986d7945801c3c1"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "COPY,IMAGE,DMA,CTX=0x600000,0x800000,0x5e0000,0x5f0000",
+          "start_line": 20
+        },
+        {
+          "end_line": 22,
+          "identity": {
+            "bytes": 65,
+            "git_blob": "e2ea1dd62295ebbbc526ad273026f902b3d68669",
+            "sha256": "1c3b63261f73e85c8f866503a3c15e3849776d820ff662634fa866faebba6b53"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "USER_FRAME_NAMES=('stack','code','data0','data1','data2','data3')",
+          "start_line": 22
+        },
+        {
+          "end_line": 23,
+          "identity": {
+            "bytes": 50,
+            "git_blob": "8d49a25afdc315171c058aeeb13f8aa529ee7242",
+            "sha256": "b3770cb0719ed1b40a2e90d6e671dae95547fad520ac8e1f022faa006cffb452"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "IMAGE_BYTES,DATA_BYTES,ELF_MAX=4194304,16384,65536",
+          "start_line": 23
+        },
+        {
+          "end_line": 24,
+          "identity": {
+            "bytes": 95,
+            "git_blob": "d9ac2fa4cd4122c32d26944bd07197593f542605",
+            "sha256": "c05875e06e6955c4624011d681306b900616bd5183956b35be4df779c989c965"
+          },
+          "kind": "Assign",
+          "name": null,
+          "source": "RESULT_OFFSET,SCRATCH_OFFSET,COUNTER_OFFSET,DONE_OFFSET,HASH_OFFSET=512,14976,15200,15208,15424",
+          "start_line": 24
+        },
+        {
+          "end_line": 259,
+          "identity": {
+            "bytes": 2082,
+            "git_blob": "3e528ca1f3624384b40a9ea7598baf581c3aaa1b",
+            "sha256": "ebf19943b191a33a74185665ff8e30bd6978ea21ad93a57c4fc632f19fe4d24f"
+          },
+          "kind": "ClassDef",
+          "name": "QMP",
+          "source": "class QMP:\n    \"\"\"Read-only machine observations plus explicit host stop/resume/quit.\"\"\"\n    def __init__(self,connection,output):\n        self.connection=connection;connection.settimeout(4)\n        self.stream=connection.makefile('rwb',buffering=0);self.sequence=0\n        self.log=Path(output).open('w');self.events=[]\n        greeting=json.loads(self.stream.readline());assert 'QMP' in greeting\n        self.record('greeting',greeting);self.command('qmp_capabilities')\n    def record(self,kind,value):\n        self.log.write(json.dumps(dict(kind=kind,monotonic_ns=time.monotonic_ns(),value=value))+'\\n');self.log.flush()\n    def command(self,execute,arguments=None):\n        self.sequence+=1;request=dict(execute=execute,id=self.sequence)\n        if arguments is not None:request['arguments']=arguments\n        self.record('request',request);self.stream.write(json.dumps(request).encode()+b'\\n')\n        while True:\n            line=self.stream.readline();assert line,'QMP connection ended'\n            response=json.loads(line);self.record('response',response)\n            if 'event' in response:self.events.append(response)\n            if response.get('id')==self.sequence:\n                assert 'return' in response,response\n                return response['return']\n    def human(self,text):return self.command('human-monitor-command',{'command-line':text})\n    def physical(self,address,count=1):\n        text=self.human(f'xp /{count}gx 0x{address:x}')\n        values=[int(x,16) for line in text.splitlines() for x in re.findall(r'0x([0-9a-f]+)',line.split(':',1)[-1],re.I)]\n        assert len(values)==count,(address,count,text);return values\n    def dump(self,address,size,path):\n        path=Path(path).resolve();assert not path.exists()\n        result=self.human(f'pmemsave 0x{address:x} {size} \"{path}\"')\n        assert path.is_file() and path.stat().st_size==size,(address,size,result)\n        return dict(address=address,bytes=size,file=identity(path),monitor_response=result)\n    def close(self):\n        self.stream.close();self.connection.close();self.log.close()",
+          "start_line": 227
+        },
+        {
+          "end_line": 273,
+          "identity": {
+            "bytes": 830,
+            "git_blob": "e751871cd1a8147efc3c173a1891aa8cc2b291fd",
+            "sha256": "402d3cab7ed2ad513ebfa8e7e1c146f8fa3fa8da836017176e0d4d7884807930"
+          },
+          "kind": "FunctionDef",
+          "name": "cpu_registers",
+          "source": "def cpu_registers(text):\n    registers={}\n    for name in ('rax','rbx','rcx','rdx','rsi','rdi','rbp','rsp','r8','r9','r10','r11','r12','r13','r14','r15','rip','cr0','cr2','cr3','cr4','efer','rfl'):\n        match=re.search(r'\\b'+name.upper()+r'\\s*=([0-9a-f]+)',text,re.I)\n        assert match,('CPU register missing',name,text);registers[name]=int(match.group(1),16)\n    for name in ('cs','ss','ds','es','fs','gs'):\n        match=re.search(r'\\b'+name.upper()+r'\\s*=([0-9a-f]+)',text,re.I)\n        assert match,('selector missing',name,text);registers[name]=int(match.group(1),16)\n    for name in ('cpl','hlt','smm'):\n        match=re.search(r'\\b'+name.upper()+r'=(\\d+)',text);assert match,(name,text)\n        registers[name]=int(match.group(1))\n    registers.update(activation_owner.cpu_descriptor_state(text))\n    return registers",
+          "start_line": 261
+        },
+        {
+          "adapted_identity": {
+            "bytes": 6757,
+            "git_blob": "71dad46ea2656d7e16e82c56e6177dfbf67bf1b3",
+            "sha256": "d3da8e9426ce6f2de73ef1fbe2cdfc5e26e9b36c47373f42fbc4174fc377edaa"
+          },
+          "adapted_source": "def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=180,readonly=False,frame_dumper=None):\n    \"\"\"Host-controlled stop/dump/quit; the kernel never sees observation goals.\"\"\"\n    # subprocess is the explicit bounded capture adapter.\n    output=Path(output);symbols=built['physical_binding']['symbols']\n    program=fixture['program'];parent,child=socket.socketpair()\n    debug,hardware=output/'debug.log',output/'hardware.log'\n    bus='pci.0' if board=='pc' else 'pcie.0'\n    argv=[str(qemu),'-machine',board,'-accel','tcg','-cpu','qemu64','-smp','1','-m',str(ram_mib)+'M',\n      '-nodefaults','-no-user-config','-display','none','-serial','none','-no-reboot',\n      '-kernel',built['executable']['image']['path'],\n      '-blockdev',json.dumps(dict(driver='file',filename=fixture['image'],**{'node-name':'ext2-file','read-only':readonly,'auto-read-only':False})),\n      '-blockdev',json.dumps(dict(driver='raw',file='ext2-file',**{'node-name':'ext2','read-only':readonly,'auto-read-only':False})),\n      '-device','virtio-blk-pci-transitional,drive=ext2,num-queues=1,queue-size=1024,vectors=0,bus='+bus+',addr=4',\n      '-chardev','file,id=debug,path='+str(debug),'-device','isa-debugcon,iobase=0xe9,chardev=debug',\n      '-chardev','socket,id=qmp,fd='+str(child.fileno()),'-mon','chardev=qmp,mode=control',\n      '-d','int','-D',str(hardware)]\n    if module is not None:argv+=['-initrd',str(module)]\n    record=dict(command=argv,readonly_media=readonly,image=built['executable']['image'],started_monotonic_ns=time.monotonic_ns(),\n                timeout_seconds=timeout,termination_method='external QMP stop, memory observation, then QMP quit',dumps={})\n    write_json(output/'launch.json',record)\n    stdout=(output/'qemu.stdout').open('wb');stderr=(output/'qemu.stderr').open('wb')\n    process=None;monitor=None\n    try:\n        process=subprocess.Popen(argv,cwd=ROOT,stdout=stdout,stderr=stderr,pass_fds=(child.fileno(),));child.close()\n        monitor=QMP(parent,output/'qmp.jsonl');deadline=time.monotonic()+timeout\n        stopped_reason=None;live_user_stop_retries=0;predicted_pages=None\n        while time.monotonic()<deadline:\n            assert process.poll() is None,('QEMU ended before external observation',process.returncode)\n            state=monitor.physical(symbols['runtime_state'],32)\n            if state[15]:stopped_reason='runtime-fail-stop'\n            elif state[2]==16:stopped_reason='process-exited'\n            elif state[13]:\n                if predicted_pages is None:predicted_pages=predict_live_user_pages(monitor,symbols,output)\n                if monitor.physical(data_word_address(predicted_pages,DONE_OFFSET))[0]==program['token']:\n                    assert monitor.physical(data_word_address(predicted_pages,COUNTER_OFFSET))[0]==program['actual_syscall_goal']\n                    stopped_reason='user-owned-pause-loop'\n            if stopped_reason:\n                monitor.command('stop');text=monitor.human('info registers')\n                # Preserve the exact QMP/HMP string before any parser can fail.\n                # write_bytes retains CRLF; the QMP log also retains the reply.\n                snapshot=output/'cpu-registers.txt';snapshot.write_bytes(text.encode('utf-8'))\n                record['cpu_registers_snapshot']=identity(snapshot)\n                registers=cpu_registers(text)\n                live_user_in_kernel=stopped_reason=='user-owned-pause-loop' and registers['cpl']!=3\n                if live_user_in_kernel:live_user_stop_retries+=1\n                if registers['smm'] or live_user_in_kernel or (stopped_reason in ('runtime-fail-stop','process-exited') and not registers['hlt']):\n                    monitor.command('cont');stopped_reason=None\n                else:break\n            time.sleep(0.05)\n        assert stopped_reason,'external observation timeout'\n        assert monitor.command('query-status')['running'] is False\n        pic_snapshot=output/'pic-registers.txt'\n        pic_snapshot.write_bytes(monitor.human('info pic').encode('utf-8'))\n        record['pic_registers_snapshot']=identity(pic_snapshot)\n        record.update(stopped_reason=stopped_reason,cpu=registers,stopped_monotonic_ns=time.monotonic_ns(),\n                      live_user_observed_at_cpl3=stopped_reason=='user-owned-pause-loop',\n                      live_user_stop_retries=live_user_stop_retries)\n        ranges=[('low-memory',0,1048576),('kernel-memory',symbols['__kernel_start'],symbols['__kernel_end']-symbols['__kernel_start']),\n                ('extra-metadata',symbols['__kernel_end'],0x5df000-symbols['__kernel_end']),\n                ('dma-reservation',0x5df000,0xb000),('context-reservation',0x5ef000,0x2000)]\n        if ram_mib*1048576>=0xc01000:ranges.append(('snapshot-reservation',0x7ff000,0x402000))\n        else:ranges.append(('snapshot-left-page',0x7ff000,4096))\n        for name,address,size in ranges:record['dumps'][name]=monitor.dump(address,size,output/(name+'.bin'))\n        (dump_allocated_user_memory if frame_dumper is None else frame_dumper)(monitor,record,symbols,output)\n        low=Path(record['dumps']['low-memory']['file']['path']).read_bytes()\n        info=struct.unpack_from('<Q',Path(record['dumps']['kernel-memory']['file']['path']).read_bytes(),symbols['boot_request']-symbols['__kernel_start']+8)[0]\n        flags=struct.unpack_from('<I',low,info)[0]\n        if flags&8:\n            count,table=struct.unpack_from('<II',low,info+20)\n            extra=Path(record['dumps']['extra-metadata']['file']['path']).read_bytes()\n            for index in range(count):\n                address=table+16*index\n                if address+16<=len(low):entry=low[address:address+16]\n                else:\n                    offset=address-symbols['__kernel_end'];assert 0<=offset and offset+16<=len(extra)\n                    entry=extra[offset:offset+16]\n                start,end=struct.unpack_from('<II',entry)\n                record['dumps']['module-'+str(index)]=monitor.dump(start,end-start,output/('module-'+str(index)+'.bin'))\n        monitor.command('quit');process.wait(timeout=10)\n        assert process.returncode==0\n        record.update(returncode=process.returncode,finished_monotonic_ns=time.monotonic_ns())\n    except BaseException as error:\n        record['error']=repr(error)\n        if process is not None and process.poll() is None:\n            try:\n                if monitor is not None:monitor.command('quit')\n                process.wait(timeout=5)\n            except BaseException:process.kill();process.wait(timeout=5)\n        raise\n    finally:\n        if monitor is not None:monitor.close()\n        else:parent.close();child.close()\n        stdout.close();stderr.close();write_json(output/'machine.json',record)\n    return record",
+          "end_line": 421,
+          "identity": {
+            "bytes": 6721,
+            "git_blob": "d67f87f011985fc5cec706cd29c05559adcde18b",
+            "sha256": "cd7739194e6f1b4953477e8f2cb9ede5d4b51fb8c577a5b8aaf93f5214f2015e"
+          },
+          "kind": "FunctionDef",
+          "literal_patch": {
+            "new": "    # subprocess is the explicit bounded capture adapter.\n",
+            "old": "    import subprocess\n"
+          },
+          "name": "run_machine",
+          "source": "def run_machine(output,board,ram_mib,qemu,built,fixture,*,module=None,timeout=180,readonly=False,frame_dumper=None):\n    \"\"\"Host-controlled stop/dump/quit; the kernel never sees observation goals.\"\"\"\n    import subprocess\n    output=Path(output);symbols=built['physical_binding']['symbols']\n    program=fixture['program'];parent,child=socket.socketpair()\n    debug,hardware=output/'debug.log',output/'hardware.log'\n    bus='pci.0' if board=='pc' else 'pcie.0'\n    argv=[str(qemu),'-machine',board,'-accel','tcg','-cpu','qemu64','-smp','1','-m',str(ram_mib)+'M',\n      '-nodefaults','-no-user-config','-display','none','-serial','none','-no-reboot',\n      '-kernel',built['executable']['image']['path'],\n      '-blockdev',json.dumps(dict(driver='file',filename=fixture['image'],**{'node-name':'ext2-file','read-only':readonly,'auto-read-only':False})),\n      '-blockdev',json.dumps(dict(driver='raw',file='ext2-file',**{'node-name':'ext2','read-only':readonly,'auto-read-only':False})),\n      '-device','virtio-blk-pci-transitional,drive=ext2,num-queues=1,queue-size=1024,vectors=0,bus='+bus+',addr=4',\n      '-chardev','file,id=debug,path='+str(debug),'-device','isa-debugcon,iobase=0xe9,chardev=debug',\n      '-chardev','socket,id=qmp,fd='+str(child.fileno()),'-mon','chardev=qmp,mode=control',\n      '-d','int','-D',str(hardware)]\n    if module is not None:argv+=['-initrd',str(module)]\n    record=dict(command=argv,readonly_media=readonly,image=built['executable']['image'],started_monotonic_ns=time.monotonic_ns(),\n                timeout_seconds=timeout,termination_method='external QMP stop, memory observation, then QMP quit',dumps={})\n    write_json(output/'launch.json',record)\n    stdout=(output/'qemu.stdout').open('wb');stderr=(output/'qemu.stderr').open('wb')\n    process=None;monitor=None\n    try:\n        process=subprocess.Popen(argv,cwd=ROOT,stdout=stdout,stderr=stderr,pass_fds=(child.fileno(),));child.close()\n        monitor=QMP(parent,output/'qmp.jsonl');deadline=time.monotonic()+timeout\n        stopped_reason=None;live_user_stop_retries=0;predicted_pages=None\n        while time.monotonic()<deadline:\n            assert process.poll() is None,('QEMU ended before external observation',process.returncode)\n            state=monitor.physical(symbols['runtime_state'],32)\n            if state[15]:stopped_reason='runtime-fail-stop'\n            elif state[2]==16:stopped_reason='process-exited'\n            elif state[13]:\n                if predicted_pages is None:predicted_pages=predict_live_user_pages(monitor,symbols,output)\n                if monitor.physical(data_word_address(predicted_pages,DONE_OFFSET))[0]==program['token']:\n                    assert monitor.physical(data_word_address(predicted_pages,COUNTER_OFFSET))[0]==program['actual_syscall_goal']\n                    stopped_reason='user-owned-pause-loop'\n            if stopped_reason:\n                monitor.command('stop');text=monitor.human('info registers')\n                # Preserve the exact QMP/HMP string before any parser can fail.\n                # write_bytes retains CRLF; the QMP log also retains the reply.\n                snapshot=output/'cpu-registers.txt';snapshot.write_bytes(text.encode('utf-8'))\n                record['cpu_registers_snapshot']=identity(snapshot)\n                registers=cpu_registers(text)\n                live_user_in_kernel=stopped_reason=='user-owned-pause-loop' and registers['cpl']!=3\n                if live_user_in_kernel:live_user_stop_retries+=1\n                if registers['smm'] or live_user_in_kernel or (stopped_reason in ('runtime-fail-stop','process-exited') and not registers['hlt']):\n                    monitor.command('cont');stopped_reason=None\n                else:break\n            time.sleep(0.05)\n        assert stopped_reason,'external observation timeout'\n        assert monitor.command('query-status')['running'] is False\n        pic_snapshot=output/'pic-registers.txt'\n        pic_snapshot.write_bytes(monitor.human('info pic').encode('utf-8'))\n        record['pic_registers_snapshot']=identity(pic_snapshot)\n        record.update(stopped_reason=stopped_reason,cpu=registers,stopped_monotonic_ns=time.monotonic_ns(),\n                      live_user_observed_at_cpl3=stopped_reason=='user-owned-pause-loop',\n                      live_user_stop_retries=live_user_stop_retries)\n        ranges=[('low-memory',0,1048576),('kernel-memory',symbols['__kernel_start'],symbols['__kernel_end']-symbols['__kernel_start']),\n                ('extra-metadata',symbols['__kernel_end'],0x5df000-symbols['__kernel_end']),\n                ('dma-reservation',0x5df000,0xb000),('context-reservation',0x5ef000,0x2000)]\n        if ram_mib*1048576>=0xc01000:ranges.append(('snapshot-reservation',0x7ff000,0x402000))\n        else:ranges.append(('snapshot-left-page',0x7ff000,4096))\n        for name,address,size in ranges:record['dumps'][name]=monitor.dump(address,size,output/(name+'.bin'))\n        (dump_allocated_user_memory if frame_dumper is None else frame_dumper)(monitor,record,symbols,output)\n        low=Path(record['dumps']['low-memory']['file']['path']).read_bytes()\n        info=struct.unpack_from('<Q',Path(record['dumps']['kernel-memory']['file']['path']).read_bytes(),symbols['boot_request']-symbols['__kernel_start']+8)[0]\n        flags=struct.unpack_from('<I',low,info)[0]\n        if flags&8:\n            count,table=struct.unpack_from('<II',low,info+20)\n            extra=Path(record['dumps']['extra-metadata']['file']['path']).read_bytes()\n            for index in range(count):\n                address=table+16*index\n                if address+16<=len(low):entry=low[address:address+16]\n                else:\n                    offset=address-symbols['__kernel_end'];assert 0<=offset and offset+16<=len(extra)\n                    entry=extra[offset:offset+16]\n                start,end=struct.unpack_from('<II',entry)\n                record['dumps']['module-'+str(index)]=monitor.dump(start,end-start,output/('module-'+str(index)+'.bin'))\n        monitor.command('quit');process.wait(timeout=10)\n        assert process.returncode==0\n        record.update(returncode=process.returncode,finished_monotonic_ns=time.monotonic_ns())\n    except BaseException as error:\n        record['error']=repr(error)\n        if process is not None and process.poll() is None:\n            try:\n                if monitor is not None:monitor.command('quit')\n                process.wait(timeout=5)\n            except BaseException:process.kill();process.wait(timeout=5)\n        raise\n    finally:\n        if monitor is not None:monitor.close()\n        else:parent.close();child.close()\n        stdout.close();stderr.close();write_json(output/'machine.json',record)\n    return record",
+          "start_line": 328
+        },
+        {
+          "end_line": 438,
+          "identity": {
+            "bytes": 998,
+            "git_blob": "3e321ce53c33e4a2b7215db6ec381499a1984ff6",
+            "sha256": "fc323bcf5833aad122a8abafaee6b077fe7157c4a34499229c200cd361d424c5"
+          },
+          "kind": "FunctionDef",
+          "name": "predict_live_user_pages",
+          "source": "def predict_live_user_pages(monitor,symbols,output):\n    \"\"\"Read immutable admitted boot inputs before polling dynamic user data.\"\"\"\n    directory=Path(output)/'user-memory-prediction';directory.mkdir()\n    roots={}\n    for name,address,size in (('low-memory',0,1048576),\n            ('extra-metadata',symbols['__kernel_end'],0x5df000-symbols['__kernel_end']),\n            ('boot-request',symbols['boot_request'],32),('boot-work',symbols['boot_work'],16384)):\n        roots[name]=monitor.dump(address,size,directory/(name+'.bin'))\n    read=lambda name:Path(roots[name]['file']['path']).read_bytes()\n    pages=pmm_observer.predict_user_pages(read('low-memory'),read('extra-metadata'),\n        read('boot-request'),read('boot-work'),symbols)\n    write_json(directory/'prediction.json',dict(physical_pages=pages,inputs=roots,\n        from_actual_loader_records_and_independent_allocator=True,from_native_claim_receipt=False,\n        physical_frame_contents_used_for_prediction=False))\n    return pages",
+          "start_line": 424
+        },
+        {
+          "end_line": 443,
+          "identity": {
+            "bytes": 183,
+            "git_blob": "207aa644788d5cfac7d575765abe2deddd5a1dce",
+            "sha256": "6c66a66eb8ea46b2c3c050251f17ff1afd1925757381b5bbca8338d28b93a380"
+          },
+          "kind": "FunctionDef",
+          "name": "data_word_address",
+          "source": "def data_word_address(physical_pages,offset):\n    assert len(physical_pages)==6 and 0<=offset<=DATA_BYTES-8 and offset%4096<=4088\n    return physical_pages[2+offset//4096]+offset%4096",
+          "start_line": 441
+        }
+      ],
+      "path": "tests/disk_init_runtime_support.py",
+      "source_identity": {
+        "bytes": 74358,
+        "git_blob": "4540d705d7ec0c66839d08c68a771f5398707770",
+        "sha256": "9111b74f841232e112f9cfd5a475cb780634b4a95728ada0c6d06d2aab6dd571"
+      }
+    }
+  ],
+  "syntax_and_literal_inspection_only": true
+}

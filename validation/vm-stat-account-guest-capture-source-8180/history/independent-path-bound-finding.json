@@ -1,0 +1,58 @@
+{
+  "schema": "heptakernel.vm-account-guest-prefix-capture-independent-path-bound-finding.v1",
+  "status": "SOURCE_LEVEL_BLOCKING_FINDING",
+  "candidate": {
+    "bytes": 37493,
+    "sha256": "a75dddf24877959e8a6287cd601921dab15574066ac7e50b038d305b3c4a4e24",
+    "git_blob": "e3c6d198773186538b052b577dbbac6f83d5ca02"
+  },
+  "source_path": "tools/capture_vm_account_guest_prefixes.py.in",
+  "source_manifest": {
+    "bytes": 7807,
+    "sha256": "867c433c6e955ae70e728b87c9238ca506c16a5485c25424f2456dba655c569d",
+    "git_blob": "7c2ae2c8302c76b01f510407737ab5ef68f97ba9"
+  },
+  "finding": "Admitted path character lengths do not bound Python JSON ensure_ascii encoding; original HMP pmemsave also embeds the path in double quotes without escaping.",
+  "source_evidence": {
+    "root_character_limit": 128,
+    "original_path_character_limit": 1024,
+    "root_ascii_gate": false,
+    "original_path_ascii_gate": false,
+    "descriptor_cap": 1048576,
+    "claimed_static_bound": 903614,
+    "complete_prefix_rows": 2025
+  },
+  "integer_counterexample": {
+    "path": "Canonical absolute root '/' followed by 127 U+00E9 characters",
+    "Python_characters": 128,
+    "component_UTF8_bytes": 254,
+    "JSON_escaped_root_bytes_excluding_quotes": 763,
+    "root_alone_repeated_in_2025_original_path_values": 1545075,
+    "interpretation": "The root alone exceeds one MiB before file suffixes, keys, identities or common rows. Pure integer source argument, not an executed fixture or capture."
+  },
+  "requested_correction": "Require whole canonical roots and original file paths to be printable ASCII excluding double quote and backslash before any child, retaining 128/1024 limits; or provide an equally strict escaped-length and HMP-encoding proof.",
+  "reviewer_execution": {
+    "candidate_AST": 0,
+    "candidate_imports": 0,
+    "candidate_functions": 0,
+    "fixture_generation": 0,
+    "processes": 0,
+    "guest": 0,
+    "refs": 0
+  },
+  "other_complete_checks": {
+    "package_entries": 22,
+    "package_bytes": 859043,
+    "reference_roles": 29,
+    "reference_bytes": 737895,
+    "revision_chains": 8,
+    "full_patch_contexts": 40,
+    "original_selected_nodes": 70,
+    "original_declarations": 36,
+    "constant_names": 68,
+    "prefix_files": 75,
+    "prefixes": 27,
+    "retained_files": 84
+  },
+  "actual_qualification": null
+}

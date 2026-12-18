@@ -1,0 +1,508 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Bounded file/process custody for the frozen ordinary guest capture.
+
+No HIA, linker, Analyzer or guest oracle is implemented here. The enclosing
+capture runner must admit actual image and external-stack receipts first.
+The explicit process adapter is injected only into selected frozen Python
+namespaces; no import hook or global subprocess replacement is installed.
+"""
+from __future__ import annotations
+import hashlib
+import json
+import os
+from pathlib import Path
+import resource
+import selectors
+import signal
+import stat
+import subprocess
+import threading
+import time
+
+MAX_FILE = 64 * 1024 * 1024
+MAX_ALL = 128 * 1024 * 1024
+MAX_PREFIX_FILES = 96
+MAX_STREAM = 1024 * 1024
+MAX_QMP_LOG = 2 * 1024 * 1024
+MAX_QMP_LINE = 256 * 1024
+MAX_QEMU_FILE = 8 * 1024 * 1024
+MAX_RECEIPT = 1024 * 1024
+CHUNK = 65536
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def identity(raw):
+    need(type(raw) is bytes, "whole immutable bytes")
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                git_blob=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+
+
+def stable(path):
+    path = Path(path)
+    need(path.is_absolute() and path.resolve(strict=True) == path and not path.is_symlink(),
+         "canonical regular original")
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_FILE
+         and not stat.S_IMODE(before.st_mode) & 0o7000, "bounded ordinary file")
+    with path.open("rb") as stream:
+        opened = os.fstat(stream.fileno())
+        raw = stream.read(MAX_FILE + 1)
+        after = os.fstat(stream.fileno())
+    stamp = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+    need(stamp(before) == stamp(opened) == stamp(after) == stamp(path.lstat())
+         and len(raw) == before.st_size, "whole stable original read")
+    return raw, {"path": str(path), "mode": stat.S_IMODE(before.st_mode), **identity(raw)}
+
+
+def canonical_directory(path):
+    path = Path(path)
+    need(path.is_absolute() and path.resolve(strict=True) == path and not path.is_symlink()
+         and path.is_dir(), "canonical existing directory")
+    return path
+
+
+class Custody:
+    """One whole-campaign callback with explicit live-write reservations.
+
+    QEMU debug/hardware files have an eight-MiB child RLIMIT_FSIZE. The two pipe
+    streams are each bounded to one MiB. Remaining maxima are charged before
+    launch until the child is reaped, so writes between stat scans are covered.
+    Every pmemsave has an exact-size reservation. Existing archives, common
+    inputs, setup, source and system tools remain in the callback inventory.
+    """
+    def __init__(self, campaign_root, immutable_paths, *, global_budget):
+        self.root = canonical_directory(campaign_root)
+        need(callable(global_budget), "mandatory whole-workflow budget")
+        self.callback = global_budget
+        self.lock = threading.RLock()
+        self.reservations = {}
+        self.immutable = {}
+        for name in immutable_paths:
+            _, row = stable(name)
+            self.immutable[row["path"]] = row
+        self.charge()
+
+    def path(self, path):
+        path = Path(path)
+        need(path.is_absolute() and path.is_relative_to(self.root) and len(str(path)) <= 1024, "bounded campaign output path")
+        at = self.root
+        for part in path.relative_to(self.root).parts:
+            need(part not in ("", ".", "..") and part.isascii() and part.isprintable(), "plain path")
+            at = at / part
+            if at.exists() or at.is_symlink():
+                need(not at.is_symlink(), "no symbolic output path")
+        need(path.parent.resolve(strict=True) == path.parent, "real output parent")
+        return path
+
+    def reserve(self, path, maximum):
+        with self.lock:
+            path = self.path(path)
+            need(type(maximum) is int and 0 <= maximum <= MAX_FILE, "bounded file reservation")
+            old = self.reservations.get(str(path))
+            need(old is None or old == maximum, "one fixed maximum per active file")
+            self.reservations[str(path)] = maximum
+            self.charge()
+
+    def unreserve(self, path):
+        with self.lock:
+            self.reservations.pop(str(path), None)
+            self.charge()
+
+    def charge(self, pending_bytes=0):
+        with self.lock:
+            need(type(pending_bytes) is int and pending_bytes >= 0, "exact pending bytes")
+            remainder = 0
+            for name, maximum in self.reservations.items():
+                p = self.path(name)
+                size = p.lstat().st_size if p.exists() else 0
+                need(size <= maximum and (not p.exists() or stat.S_ISREG(p.lstat().st_mode)),
+                     "external writer within reserved ordinary file")
+                remainder += maximum - size
+            total_pending = pending_bytes + remainder
+            row = self.callback(pending_bytes=total_pending)
+            need(type(row) is dict and set(row.get("roots", {})) == {"task", "checkout", "setup"},
+                 "complete canonical workflow roots")
+            roots = {k: canonical_directory(v) for k, v in row["roots"].items()}
+            need(self.root.is_relative_to(roots["task"]), "capture is inside charged task")
+            inventory = row.get("inventory")
+            need(type(inventory) is dict, "whole physical inventory")
+            for name, item in inventory.items():
+                need(type(name) is str and Path(name).is_absolute()
+                     and str(Path(name)) == name and Path(name).resolve(strict=True) == Path(name),
+                     "canonical physical inventory path")
+                need(type(item) is dict and type(item.get("bytes")) is int
+                     and 0 <= item["bytes"] <= MAX_FILE and type(item.get("mode")) is int
+                     and 0 <= item["mode"] <= 0o777, "ordinary bounded inventory row")
+            for name, original in self.immutable.items():
+                need(name in inventory and inventory[name]["bytes"] == original["bytes"]
+                     and inventory[name]["mode"] == original["mode"], "all source/input/tool bytes charged")
+            for p in self.root.rglob("*"):
+                need(not p.is_symlink(), "no symbolic campaign entry")
+                if not p.is_dir():
+                    st = p.lstat()
+                    need(stat.S_ISREG(st.st_mode) and str(p) in inventory,
+                         "every existing capture/archive file is charged")
+                    # A live file can grow after the callback scan. Its full
+                    # remaining maximum is included above. Nonreserved files
+                    # are quiescent and must match exactly.
+                    if str(p) not in self.reservations:
+                        need(inventory[str(p)]["bytes"] == st.st_size
+                             and inventory[str(p)]["mode"] == stat.S_IMODE(st.st_mode),
+                             "complete quiescent size/mode")
+            physical = sum(item["bytes"] for item in inventory.values())
+            need(row.get("maximum_total_bytes") == MAX_ALL
+                 and row.get("physical_files") == len(inventory)
+                 and row.get("physical_bytes") == physical
+                 and row.get("pending_output_bytes") == total_pending
+                 and row.get("total_with_pending") == physical + total_pending
+                 and physical + total_pending <= MAX_ALL, "one exact campaign-wide 128-MiB cap")
+            return row
+
+    def transport_budget(self, *, pending_bytes=0):
+        need(not self.reservations, "transport only after all capture writers are quiescent")
+        return self.charge(pending_bytes)
+
+    def write(self, path, raw, *, mode=0o600):
+        with self.lock:
+            path = self.path(path)
+            need(type(raw) is bytes and len(raw) <= MAX_FILE and type(mode) is int
+                 and 0 <= mode <= 0o777 and not path.exists(), "fresh bounded output")
+            held = str(path) in self.reservations
+            if held:
+                need(len(raw) <= self.reservations[str(path)], "write fits active reservation")
+                self.charge()
+            else:
+                self.reserve(path, len(raw))
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+            with os.fdopen(fd, "wb") as stream:
+                for start in range(0, len(raw), CHUNK):
+                    self.charge()
+                    stream.write(raw[start:start + CHUNK])
+                stream.flush()
+                os.fsync(stream.fileno())
+                os.fchmod(stream.fileno(), mode)
+            saved, row = stable(path)
+            need(saved == raw and row["mode"] == mode, "whole persistent original")
+            if not held:
+                self.unreserve(path)
+            return row
+
+    def json(self, path, value):
+        raw = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+        need(len(raw) <= MAX_RECEIPT, "bounded complete receipt")
+        return self.write(path, raw)
+
+    def append(self, path, value, maximum=MAX_RECEIPT):
+        with self.lock:
+            path = self.path(path)
+            raw = (json.dumps(value, sort_keys=True, allow_nan=False) + "\n").encode()
+            size = path.stat().st_size if path.exists() else 0
+            need(size + len(raw) <= maximum, "complete ledger/log bound")
+            held = str(path) in self.reservations
+            if held:
+                need(self.reservations[str(path)] == maximum, "same complete ledger reservation")
+                self.charge()
+            else:
+                self.reserve(path, maximum)
+            fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "ab") as stream:
+                self.charge()
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if not held:
+                self.unreserve(path)
+
+    def finish(self):
+        need(not self.reservations, "no unresolved external writer")
+        for name, original in self.immutable.items():
+            _, observed = stable(name)
+            need(observed == original, "all source/input/tool originals unchanged")
+        rows = {}
+        for path in sorted(self.root.rglob("*")):
+            if path.is_dir():
+                need(not path.is_symlink(), "real retained directory")
+            else:
+                _, rows[str(path)] = stable(path)
+        self.charge()
+        return rows
+
+
+class ManagedProcess:
+    """One actual child, bounded pipes, one owned session and terminal reap."""
+    def __init__(self, owner, argv, *, cwd, stdout=None, stderr=None, pass_fds=(),
+                 environment=None, timeout, file_limit, kind):
+        self.owner, self.argv, self.kind = owner, list(argv), kind
+        self.destinations = (stdout, stderr)
+        self.raw, self.seen, self.eof = [bytearray(), bytearray()], [0, 0], [False, False]
+        self.issue, self.finalized, self.process, self.thread = None, False, None, None
+        self.record = dict(kind=kind, argv=self.argv, cwd=str(cwd), environment=environment,
+            timeout_seconds=timeout, file_size_limit=file_limit, stream_limit=MAX_STREAM,
+            started_monotonic_ns=time.monotonic_ns(), pid=None, session=None, terminal=None,
+            full_stdout=False, full_stderr=False)
+        owner.custody.append(owner.ledger, {"event": "start", **self.record})
+        need(threading.active_count() == 1, "single-threaded parent before bounded child fork")
+        def limits():
+            resource.setrlimit(resource.RLIMIT_FSIZE, (file_limit, file_limit))
+        try:
+            self.process = subprocess.Popen(self.argv, cwd=str(cwd), env=environment,
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                shell=False, pass_fds=tuple(pass_fds), start_new_session=True, preexec_fn=limits)
+            owner.processes.append(self)
+            self.record.update(pid=self.process.pid, session=os.getpgid(self.process.pid))
+            need(self.record["session"] == self.process.pid, "owned new session")
+            owner.custody.append(owner.ledger, {"event": "spawn", **self.record})
+            self.deadline = time.monotonic() + timeout
+            self.thread = threading.Thread(target=self._drain, daemon=True)
+            self.thread.start()
+        except BaseException as error:
+            self.issue = repr(error)
+            self.record["issue"] = self.issue
+            if self.process is not None:
+                self.kill()
+                self.process.wait(timeout=10)
+                for pipe in (self.process.stdout, self.process.stderr):
+                    pipe.close()
+                self.record["terminal"] = self.process.returncode
+            owner.custody.append(owner.ledger, {"event": "launch-failed", **self.record})
+            raise
+
+    def kill(self):
+        p = self.process
+        if p is not None and p.poll() is None:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+    def _drain(self):
+        selector = selectors.DefaultSelector()
+        try:
+            for index, stream in enumerate((self.process.stdout, self.process.stderr)):
+                os.set_blocking(stream.fileno(), False)
+                selector.register(stream, selectors.EVENT_READ, index)
+            while selector.get_map() or self.process.poll() is None:
+                if time.monotonic() >= self.deadline and self.process.poll() is None:
+                    self.issue = self.issue or "original child timeout"
+                    self.kill()
+                for key, _ in selector.select(0.05):
+                    chunk = os.read(key.fileobj.fileno(), CHUNK)
+                    if not chunk:
+                        self.eof[key.data] = True
+                        selector.unregister(key.fileobj)
+                        key.fileobj.close()
+                        continue
+                    index = key.data
+                    self.seen[index] += len(chunk)
+                    room = MAX_STREAM - len(self.raw[index])
+                    kept = chunk[:room]
+                    if kept:
+                        with self.owner.custody.lock:
+                            self.owner.custody.charge()
+                            self.raw[index].extend(kept)
+                            destination = self.destinations[index]
+                            if destination is not None:
+                                destination.write(kept)
+                                destination.flush()
+                    if len(chunk) > room:
+                        self.issue = self.issue or "bounded retained pipe limit"
+                        self.kill()
+        except BaseException as error:
+            self.issue = self.issue or repr(error)
+            self.kill()
+        finally:
+            selector.close()
+            for stream in (self.process.stdout, self.process.stderr):
+                if not stream.closed:
+                    stream.close()
+
+    @property
+    def returncode(self):
+        return self.process.returncode
+
+    @property
+    def pid(self):
+        return self.process.pid
+
+    def poll(self):
+        return self.process.poll()
+
+    def wait(self, timeout=None):
+        result = self.process.wait(timeout=timeout)
+        if self.thread is not None:
+            self.thread.join(timeout=10)
+            need(not self.thread.is_alive(), "pipes reach EOF after child termination")
+        if not self.finalized:
+            self.finalized = True
+            for destination in self.destinations:
+                if destination is not None and not destination.closed:
+                    destination.flush()
+                    os.fsync(destination.fileno())
+            self.record.update(terminal=result, finished_monotonic_ns=time.monotonic_ns(),
+                full_stdout=self.eof[0] and self.seen[0] == len(self.raw[0]),
+                full_stderr=self.eof[1] and self.seen[1] == len(self.raw[1]),
+                observed_pipe_bytes=list(self.seen), stdout=identity(bytes(self.raw[0])),
+                stderr=identity(bytes(self.raw[1])), issue=self.issue,
+                child_reaped=True, timeout_retried=False)
+            self.owner.custody.append(self.owner.ledger, {"event": "terminal", **self.record})
+        return result
+
+
+class ProcessAdapter:
+    """Injected into selected original fixture/runtime namespaces only."""
+    def __init__(self, custody, prefix, tools, environment):
+        self.custody, self.prefix = custody, canonical_directory(prefix)
+        self.tools, self.environment = dict(tools), dict(environment)
+        need(self.environment == {"PATH": "", "LC_ALL": "C", "LANG": "C", "MKE2FS_CONFIG": "/dev/null"},
+             "fixed clean environment")
+        self.ledger = self.prefix / "processes.jsonl"
+        self.processes, self.active_command = [], None
+        self.qemu_launched = False
+        self.custody.reserve(self.ledger, MAX_RECEIPT)
+
+    def run(self, argv, *, capture_output, env, timeout):
+        need(self.active_command is not None and capture_output is True and timeout == 90
+             and env == self.environment, "original fixture subprocess.run contract")
+        output, label, writable_files = self.active_command
+        argv = list(argv)
+        need(len(argv) <= 40 and all(type(value) is str and len(value) <= 1024 and "\0" not in value for value in argv),
+             "bounded complete original command arguments")
+        need(len(writable_files) <= 1, "each fixed fixture command has at most one external writable file")
+        file_limit = 0 if not writable_files else writable_files[0][1]
+        for path, maximum in writable_files:
+            need(self.custody.reservations.get(str(path)) == maximum and 0 < maximum <= 4 * 1024 * 1024,
+                 "every writable fixture file has the exact enforced child bound")
+        need(argv and argv[0] in {self.tools[k] for k in ("as", "ld", "mke2fs", "debugfs", "e2fsck")},
+             "only five measured fixture tools")
+        paths = [output / (label + ".stdout"), output / (label + ".stderr")]
+        for path in paths:
+            self.custody.reserve(path, MAX_STREAM)
+        child = None
+        try:
+            child = ManagedProcess(self, argv, cwd=self.prefix, environment=self.environment,
+                                   timeout=90, file_limit=file_limit, kind="fixture")
+            child.wait(timeout=100)
+            code = child.returncode
+            if child.issue and code == 0:
+                raise ValueError("fixture custody failure: " + child.issue)
+            return subprocess.CompletedProcess(argv, code, bytes(child.raw[0]), bytes(child.raw[1]))
+        except BaseException:
+            if child is not None:
+                if child.poll() is None:
+                    child.kill()
+                child.wait(timeout=10)
+            for index, path in enumerate(paths):
+                if not path.exists():
+                    self.custody.write(path, b"" if child is None else bytes(child.raw[index]))
+            raise
+
+    def fixture_command(self, original_command, output, label, argv, records, *, writable_files=()):
+        need(self.active_command is None and type(label) is str and label.replace("-", "").isalnum(),
+             "one explicit fixture command")
+        output = canonical_directory(output)
+        self.active_command = (output, label, tuple(writable_files))
+        self.custody.reserve(output / "commands.json", MAX_RECEIPT)
+        try:
+            return original_command(output, label, argv, records, env=self.environment, timeout=90)
+        finally:
+            for suffix in (".stdout", ".stderr"):
+                self.custody.unreserve(output / (label + suffix))
+            self.custody.unreserve(output / "commands.json")
+            self.active_command = None
+
+    def Popen(self, argv, *, cwd, stdout, stderr, pass_fds):
+        need(not self.qemu_launched and argv[0] == self.tools["qemu"] and len(pass_fds) == 1
+             and type(pass_fds[0]) is int and pass_fds[0] > 2,
+             "one measured QEMU with original inherited QMP socket")
+        machine = self.prefix / "machine"
+        need(Path(stdout.name) == machine / "qemu.stdout" and Path(stderr.name) == machine / "qemu.stderr",
+             "original QEMU stream destinations")
+        for name, limit in (("debug.log", MAX_QEMU_FILE), ("hardware.log", MAX_QEMU_FILE),
+                            ("qemu.stdout", MAX_STREAM), ("qemu.stderr", MAX_STREAM)):
+            self.custody.reserve(machine / name, limit)
+        self.qemu_launched = True
+        child = ManagedProcess(self, argv, cwd=cwd, stdout=stdout, stderr=stderr, pass_fds=pass_fds,
+                               environment=self.environment, timeout=180, file_limit=MAX_QEMU_FILE, kind="qemu")
+        return child
+
+    def finish(self):
+        failure = None
+        for child in self.processes:
+            try:
+                if child.poll() is None:
+                    child.kill()
+                child.wait(timeout=10)
+                if child.issue:
+                    failure = failure or child.issue
+            except BaseException as error:
+                failure = failure or repr(error)
+        need(all(child.poll() is not None for child in self.processes), "all capture children are terminal")
+        need(all(child.thread is None or not child.thread.is_alive() for child in self.processes),
+             "all pipe writers are quiescent")
+        for path in list(self.custody.reservations):
+            if Path(path).is_relative_to(self.prefix):
+                self.custody.unreserve(path)
+        if failure is not None:
+            raise ValueError("capture child custody failure: " + failure)
+
+
+class LimitedStream:
+    def __init__(self, stream):
+        self.stream = stream
+    def readline(self):
+        raw = self.stream.readline(MAX_QMP_LINE + 1)
+        need(len(raw) <= MAX_QMP_LINE and (not raw or raw.endswith(b"\n")), "complete bounded QMP line")
+        return raw
+    def write(self, raw):
+        need(type(raw) is bytes and len(raw) <= MAX_QMP_LINE, "bounded original QMP request")
+        return self.stream.write(raw)
+    def close(self):
+        return self.stream.close()
+
+
+class LimitedConnection:
+    def __init__(self, connection):
+        self.connection = connection
+    def settimeout(self, timeout):
+        need(timeout == 4, "original QMP socket timeout")
+        return self.connection.settimeout(timeout)
+    def makefile(self, *args, **kwargs):
+        return LimitedStream(self.connection.makefile(*args, **kwargs))
+    def close(self):
+        return self.connection.close()
+
+
+def bounded_QMP(original, custody):
+    class CaptureQMP(original):
+        def __init__(self, connection, output):
+            self.capture_log = custody.path(output)
+            custody.reserve(self.capture_log, MAX_QMP_LOG)
+            super().__init__(LimitedConnection(connection), output)
+        def record(self, kind, value):
+            # Same original event fields, original complete HMP string and time.
+            raw = json.dumps(dict(kind=kind, monotonic_ns=time.monotonic_ns(), value=value)) + "\n"
+            need(self.capture_log.stat().st_size + len(raw.encode()) <= MAX_QMP_LOG,
+                 "complete bounded QMP transcript")
+            custody.charge()
+            self.log.write(raw)
+            self.log.flush()
+        def dump(self, address, size, path):
+            path = custody.path(path)
+            need(type(address) is int and type(size) is int and 0 <= address < 1 << 64
+                 and 0 < size <= MAX_QEMU_FILE and address + size <= 1 << 64, "bounded original physical dump")
+            custody.reserve(path, MAX_QEMU_FILE)
+            try:
+                result = super().dump(address, size, path)
+                raw, row = stable(path)
+                need(len(raw) == size and row["sha256"] == result["file"]["sha256"], "whole original pmemsave")
+                custody.unreserve(path)
+                return result
+            except BaseException:
+                # Failed writes remain reserved until all children are reaped.
+                raise
+    return CaptureQMP
