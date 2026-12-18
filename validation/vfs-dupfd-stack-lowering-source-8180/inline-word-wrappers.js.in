@@ -1,0 +1,36 @@
+function lowerScalarWords(source){
+ const need=(ok,message)=>{if(!ok)throw Error(message);};
+ const definitions=text=>new Map([...text.matchAll(/^fn (\w+)\(([^\n]*)\) -> \(([^\n]*)\) effects\(([^\n]*)\) entry\((\w+)\)\n[\s\S]*?^end\n?/gm)].map(m=>[m[1],m[0]]));
+ const original=definitions(source),relations=[];
+ const steps=[["vo_request_at","vo_read_request_u64"],["vo_state_at","vo_read_table_u64"],["vo_field","vo_state_at"],["vo_put","vo_write_u64"]];
+ let result=source;
+ for(let step=0;step<steps.length;step++){
+  const [caller,callee]=steps[step],defs=definitions(result),before=defs.get(caller),leaf=defs.get(callee);
+  need(before&&leaf,"defined caller and leaf");
+  const call=[...before.matchAll(/^  (\w+):(\w+) = call\(([^)]*)\) \{"function":"([^"]+)"\}\n  ret\((\w+)\)\nend\n?$/gm)];
+  need(call.length===1&&call[0][4]===callee&&call[0][1]===call[0][5],"exact sole tail call");
+  const header=leaf.match(/^fn \w+\(([^)]*)\)[^\n]*entry\((\w+)\)\n/),entry=leaf.slice(header[0].length).match(/^block (\w+)\(([^)]*)\)\n/);
+  need(entry&&entry[1]===header[2]&&entry[2]===header[1],"entry first exact parameters");
+  need(!new RegExp("\\b(?:jump|branch)\\s+"+entry[1]+"\\(").test(leaf),"no entry backedge");
+  const params=header[1].split(",").map(s=>s.split(":")[0]),args=call[0][3].split(",");
+  need(params.length===args.length,"exact argument count");
+  const map=Object.fromEntries(params.map((name,i)=>[name,args[i]]));
+  const typed=new Set([...leaf.matchAll(/\b([A-Za-z_]\w*):[A-Za-z_]\w*/g)].map(m=>m[1]));
+  for(const name of typed)if(!(name in map))map[name]="wordinline_"+step+"_"+name;
+  for(const m of leaf.matchAll(/^block (\w+)\(/gm))if(m[1]!==entry[1]){need(!(m[1] in map),"block and variable namespaces distinct");map[m[1]]="wordinline_"+step+"_"+m[1];}
+  const body=leaf.slice(header[0].length+entry[0].length).replace(/end\n?$/,"");
+  const inlined=body.replace(/\b[A-Za-z_]\w*\b/g,name=>map[name]??name);
+  const after=before.slice(0,call[0].index)+inlined+"end\n";
+  need(!after.includes('{"function":"'+callee+'"}'),"tail edge removed");
+  need(result.split(before).length===2,"one complete replacement");
+  result=result.replace(before,after);
+  relations.push({caller,callee,before,after,callee_definition:leaf,argument_substitution:Object.fromEntries(params.map((p,i)=>[p,args[i]])),alpha_renaming:map,removed_tail_call:call[0][0]});
+ }
+ let inverse=result;
+ for(const row of [...relations].reverse()){need(inverse.split(row.after).length===2,"unique inverse");inverse=inverse.replace(row.after,row.before);}
+ need(inverse===source,"full exact inverse");
+ const changed=new Set(steps.map(x=>x[0])),afterDefs=definitions(result);
+ const unchanged=[...original].filter(([name])=>!changed.has(name)).map(([name,text])=>{need(afterDefs.get(name)===text,"unchanged definition "+name);return name;});
+ need(afterDefs.size===original.size,"function count preserved");
+ return {source:result,relations,unchanged_functions:unchanged,original_functions:original.size,changed_functions:[...changed],inverse_exact:true};
+}

@@ -1,0 +1,11 @@
+# Positional RAM routing with one active phase
+
+This source extends the reviewed phase extraction 466d14d3de61a8eca002c9600aed6800d4d64702. The public six-word ABI is unchanged. The root preserves start, short, shape, invalid, decode and reject byte-for-byte, so reply-size checks, request/state shape checks, all six header reads, count/capacity checks and invalid outcomes still precede dispatch in the original order.
+
+The former route tree is replaced by six sequential private case calls. A private case accepts the same decoded facts plus an incoming u32 status. The opcode sets are disjoint and cover exactly the admitted range: pwrite {8}, pread {7}, append {6}, truncate {5}, seek {2,3,4}, sequential {0,1}. The root already rejects values above 8. Each inactive case performs scalar comparisons and returns the incoming status. It does not touch q/r/s, call a data helper, create a loan or examine mutated state. Hence calls before the selected phase have no observable effects and calls after it preserve its effects and exact result. If the active phase traps, control never proceeds to later cases, just as the original operation cannot proceed past that trap.
+
+For the unique active case, the guard jumps to the same original phase entry with the same values formerly passed by the route tree. All 111 original phase blocks are retained byte-for-byte, including error paths and loops that a particular opcode may not reach. The original response, read_u64, read_state and write_u64 helpers are also unchanged. No specialization removes data reads or failure paths.
+
+Each private guard interface has 13 HIA values and 16 machine words, within the fixed private-call parameter format; only the public entry uses the external six-word limit. The new entry is physically first and no loop jumps back to it. Source checks verify function/call/block arities and every original phase block. Seven complete inverse substitutions recover the exact prior 44,266-byte candidate. That parent's independently reviewed inverse recovers the fixed original production source.
+
+The accompanying combined source cost calculation is conditional, with zero compiler/Analyzer executions. Actual accepted objects and unchanged native stack policy are still required before boot.

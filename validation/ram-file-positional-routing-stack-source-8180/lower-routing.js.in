@@ -1,0 +1,41 @@
+function lowerRamRouting(source){
+ const need=(ok,message)=>{if(!ok)throw Error(message);};
+ const defs=text=>new Map([...text.matchAll(/^fn (\w+)\([^\n]*\n[\s\S]*?^end\n?/gm)].map(m=>[m[1],m[0]]));
+ const blocks=fn=>{const matches=[...fn.matchAll(/^block (\w+)\(([^\n]*)\)\n/gm)];return new Map(matches.map((m,i)=>[m[1],{name:m[1],params:m[2],text:fn.slice(m.index,matches[i+1]?.index??fn.lastIndexOf("end\n"))}]));};
+ const old=defs(source),main=old.get("ram_file_positional"),mb=blocks(main),relations=[];
+ const parameters="case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32";
+ const dispatchNames=["sp_q","sp_r","sp_s","sp_ql","sp_op","sp_ex","sp_n","sp_g","sp_sz","sp_pos","sp_cap","sp_seek"];
+ const phases=[
+ ["pwrite","pwrite_shape",["q","r","s","ql","ex","n","g","sz","pos","cap"],8],
+ ["pread","pread_shape",["q","r","s","ql","ex","n","g","sz","pos"],7],
+ ["append","append_shape",["q","r","s","ql","ex","n","g","sz","pos","cap"],6],
+ ["truncate","truncate_wire",["r","s","ql","ex","n","g","sz","pos","cap"],5],
+ ["seek","seek_wire",["r","s","ql","op","ex","n","g","sz","pos","cap"],null],
+ ["sequential","wire",["q","r","s","ql","op","ex","n","g","sz","pos","cap"],null]
+ ];
+ let dispatch="block split("+mb.get("split").params+")\n  route_status_0:u32 = const() {\"value\":0}\n";
+ for(let i=0;i<phases.length;i++)dispatch+="  route_status_"+(i+1)+":u32 = call("+[...dispatchNames,"route_status_"+i].join(",")+") {\"function\":\"ram_phase_"+phases[i][0]+"\"}\n";
+ dispatch+="  ret(route_status_6)\n";
+ const head=main.slice(0,main.indexOf("block "));
+ const mainAfter=head+["start","short","shape","invalid","decode"].map(name=>mb.get(name).text).join("")+dispatch+mb.get("reject").text+"end\n";
+ relations.push({name:"ram_file_positional",before:main,after:mainAfter});
+ let result=source.replace(main,mainAfter);
+ for(const [phase,entry,args,value] of phases){
+  const name="ram_phase_"+phase,before=old.get(name);
+  need(before&&blocks(before).has(entry),"phase original entry");
+  need(!before.includes("case_"),"fresh guard identifiers");
+  let guard="";
+  if(value!==null){guard='  case_expected:u64 = const() {"value":'+value+'}\n  case_active:bool = compare.eq(case_op,case_expected)\n';}
+  else if(phase==="seek"){guard='  case_low:u64 = const() {"value":2}\n  case_high:u64 = const() {"value":4}\n  case_ge:bool = compare.ge(case_op,case_low)\n  case_le:bool = compare.le(case_op,case_high)\n  case_active:bool = bool.and(case_ge,case_le)\n';}
+  else{guard='  case_high:u64 = const() {"value":1}\n  case_active:bool = compare.le(case_op,case_high)\n';}
+  const after="fn "+name+"("+parameters+") -> (u32) effects(read,write,trap) entry(case_guard)\nblock case_guard("+parameters+")\n"+guard+"  branch case_active "+entry+"("+args.map(x=>"case_"+x).join(",")+") case_inactive(case_code)\nblock case_inactive(case_previous:u32)\n  ret(case_previous)\n"+before.slice(before.indexOf("block "));
+  need(result.split(before).length===2,"unique full phase");result=result.replace(before,after);
+  relations.push({name,before,after,entry,entry_arguments:args.map(x=>"case_"+x),active_op:phase==="seek"?"2..4":phase==="sequential"?"0..1":value,original_blocks:blocks(before).size});
+ }
+ let inverse=result;for(const row of [...relations].reverse()){need(inverse.split(row.after).length===2,"unique inverse");inverse=inverse.replace(row.after,row.before);}need(inverse===source,"full inverse");
+ const after=defs(result);const changed=new Set(relations.map(r=>r.name));
+ const unchanged=[...old].filter(([name])=>!changed.has(name)).map(([name,text])=>{need(after.get(name)===text,"unchanged helper");return name;});
+ for(const row of relations.slice(1)){const before=blocks(row.before),next=blocks(row.after);for(const [name,b]of before)need(next.get(name)?.text===b.text,"exact phase block "+row.name+":"+name);}
+ for(let op=0;op<=8;op++){const selected=phases.filter(([phase,,,value])=>value!==null?op===value:phase==="seek"?op>=2&&op<=4:op<=1);need(selected.length===1,"one active phase for admitted opcode");}
+ return {source:result,relations,unchanged_helpers:unchanged,inverse_exact:true,phase_count:6,private_case_values:13,private_case_machine_words:16,public_machine_words:6};
+}
