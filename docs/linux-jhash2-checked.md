@@ -1,6 +1,6 @@
 # Checked Linux jhash2
 
-This source implements one checked, borrowed-buffer adapter for Linux `jhash2` at commit `7595a62d45ee1a2297eafa5f2ef5d0a45142d84d`. It does not implement the byte-oriented `jhash` or the fixed-word variants. The current artifact is source-only. Compiler acceptance, emitted object bytes, native tests and kernel integration have not been observed.
+This component implements one checked, borrowed-buffer adapter for Linux `jhash2` at commit `7595a62d45ee1a2297eafa5f2ef5d0a45142d84d`. It does not implement the byte-oriented `jhash` or the fixed-word variants. Two identical original HIA compilations and one finite native campaign have now passed, followed by complete saved linked-text and metadata verification. Kernel integration remains unmeasured. The earlier source-only ABI and document are preserved as immutable historical checkpoints.
 
 ## Interface and result encoding
 
@@ -42,6 +42,28 @@ The standalone C reference preserves the complete original `rol32`, `__jhash_mix
 
 The source inventory at HeptaKernel checkpoint `860376f523ce73b7db204e34d972fc78fd18c10b` records all492 source-file names and reads all31 ordinary `linux_*.hepta.in` bodies, totaling141182 bytes. It finds no Jenkins/jhash-family named implementation in that scope. It is not an equivalence search over unrelated private kernel code.
 
-The expected canonical .hia.abi is352 bytes: one export with parameters[6,3,3], result1, effects10, symbol2, call_sites0 and contract1. This is a prediction, not an observed object. Private HIA calls do not become external import metadata. The source has4 functions,18 blocks and20 private calls; no external import is introduced.
+The observed canonical `.hia.abi` is 352 bytes and matches the original prediction exactly: one export with parameters `[6,3,3]`, result `1`, effects `10`, symbol `2`, `call_sites=0`, and contract `1`. Private HIA calls do not become external import metadata. The unchanged source has 4 functions, 18 blocks and 20 private calls; no external import or relocation is introduced. The 8,184-byte canonical object contains 7,073 bytes of text, with the public export at offset 6,990 and size 83.
 
-A future finite fixture will compare full u64 results against both the complete Linux C reference and a separately expressed arithmetic oracle, cover zero and the3/4-word boundary, seeds and modular wrap, exact/extra/short extents, unaligned bytes, huge-length short views, and complete source preservation. No-backing FFI probes, if used, will be labeled outside the valid-view domain. These planned tests and a mathematical source argument do not replace actual compiler/native evidence or establish a kernel integration result.
+The executed fixture checked 2,520 vectors against the complete Linux C reference and an independent bit-level arithmetic oracle. Its 37,680 HIA returns comprise 15,120 ordinary calls, 22,176 short-view calls, 336 huge-length backed short-view calls, and 48 separate no-backing FFI probes. The 37,632 backed calls cover three buffer placements and compare all 8,192 source bytes after each call, for 308,281,344 bytes of source-preservation comparisons. Maximum fully backed test input was 1,023 words. Eight negative controls passed. Every result comparison includes the entire u64 return.
+
+The 48 no-backing probes consist of 24 zero-length and 24 huge-length short probes. They are outside the legal borrowed-view domain and observe no-access control flow; they are not evidence of valid backing for those invented views. The full 126,680-byte CASE-plus-summary stdout matched the frozen expected bytes before the final JSON summary was parsed. Its fingerprint is `421df80eeb91700c`.
+
+## Actual evidence and custody
+
+Two original compiler calls produced identical object bytes with empty stderr. ROOT then executed exactly one GCC build and one native test; both exited zero with empty stderr. Their owned-child cleanup receipts were closed with no signals or adopted children to reap. No subject was rerun during saved-data verification or archival.
+
+The saved linked-byte reader checked all 7,073 object text bytes and all 352 metadata bytes against the native ELF, including the export placement and non-executable stack. This is a complete saved-byte comparison for this object, not a stack proof or kernel integration result.
+
+The native delta archive has 23 members: 17 files from the native scene and 6 sealing/evidence files. Gzip CRC, TAR headers, every member's full bytes, modes and three identities, and canonical Base64 inversion were checked. All 130 preflight physical inputs, the original 42 compile-scene files, 13 prior compile-seal files, 59 recovered-qualification parent files, all 49 qualification copies, six host executables and two helper files were rechecked unchanged. The recovered qualification copies remain distinct from the missing historical workspace; the qualification tests were not rerun.
+
+The post-custody physical inventory was 61,925,630 bytes. With the 552,960-byte logical TAR and a 4 MiB control reserve, the accounted total was 66,672,894 bytes under the 128 MiB limit. These inventory checks are not a real-time filesystem quota or a dynamic host-library closure proof.
+
+Key immutable evidence:
+
+- Original double-compile report: `90c20b605547f799c8b4ce4c4f2b1e71fc822009`; complete compile scene READY: `0f16f0f8932042da1ee7623b2334b89c9685c28a`.
+- Canonical object: `fbd0aee0838c49837158940ef78b9dc39e60d362`; canonical data report: `67f20c73f066d2a8b6a03c49a4cb222299c8b843`.
+- Original native report: `f2431fab13843d04b8454d4bba6ea2f663c42ee4`; ROOT terminal/dispatch receipt: `f6733ba4fde5564dde5adc2358e957e0c84cb3d4`.
+- Full linked-byte report: `dcfcf22d0993e23ecd3d2398d7495c8e601ef82e`; native ELF: `089e5b677e40c611e9ac0eeeddb11946d1228ee2`.
+- Original native delta gzip: `9d08a8cd80a6f07b4a44eddcac1940467f500d72`; canonical Base64: `441190c5e824e51c766fd6c94e52dc85d274e011`; member manifest: `4f07c2526bd936663817282abf57db22aa69233e`; custody: `ab9e5fad4dc09003c7292b2e095dab81d51849b2`.
+
+An early data-controller byte-comparison loop was terminated because it redundantly re-encoded the expected stream for each byte; one follow-up lookup failed after that cell's stores were discarded. Both events are preserved in `99ced453cb927de68487dad08f3012d6342f01e9`. The corrected data-only read compared the original saved bytes; no GCC/native/compiler action was replayed. Finite native evidence and the source arithmetic argument do not establish full Linux, kernel, guest, or all-input empirical acceptance.
