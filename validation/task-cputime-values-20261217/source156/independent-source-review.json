@@ -1,0 +1,477 @@
+{
+  "backend_source": {
+    "bytes": 86483,
+    "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+    "path": "/workspace/scratch/284970d60e09/task-rusage-source145/references/hepta/tools/generate_hia_selfhost.py",
+    "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0"
+  },
+  "backend_support": {
+    "bytes": 171295,
+    "git_blob": "192421160a76b9848f153c0ebaf42cc072d69688",
+    "path": "/workspace/scratch/284970d60e09/task-rusage-source145/references/hepta/docs/HIA_SELFHOST_CORE_SUPPORT.json",
+    "sha256": "58d0323b0f5853ddc7f60bdb5e6df2a98f6ecc8961e82a669bdf7eb9d17ff75d"
+  },
+  "blockers": [],
+  "current_original_reports_not_rewritten": true,
+  "earlier_concept_review": {
+    "final_HIA_byte_identical_to_concept_reviewed_source": true,
+    "optimization_blocker_closed_in_frozen_author_and_oracle": true,
+    "pre_fix_blocker": {
+      "bytes": 2214,
+      "git_blob": "bf6360904dfc6d38bc3819b4e888aa9a8c2ad778",
+      "path": "/workspace/scratch/284970d60e09/cputime156-concept-peer-formatter107/cli-optimization-blocker.json",
+      "sha256": "f34d547dbe608f9108b63192d592da83bec06127b834d9fcdb8112ba0f8ff5f6"
+    },
+    "proof": {
+      "bytes": 6678,
+      "git_blob": "85da8818285e36dc5d1bed59fcb03092c4385d17",
+      "path": "/workspace/scratch/284970d60e09/cputime156-concept-peer-formatter107/concept-review.md",
+      "sha256": "d923e7be601e89062cf5e56baf1bffa8ff6262776657ac1f67f82fd381dc626b"
+    },
+    "report": {
+      "bytes": 2805,
+      "git_blob": "cc99f344748e297e44e9629422b6dc7ad6929b7b",
+      "path": "/workspace/scratch/284970d60e09/cputime156-concept-peer-formatter107/concept-review.json",
+      "sha256": "7872453bdadd78bdcf611ac9300a311fa2c54af9c97f063b0b0976ac2d78bf81"
+    }
+  },
+  "findings": [
+    {
+      "conclusion": "Both configuration-specific cputime_adjust bodies and the adjacent task/group wrappers were read at Linux 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d. Precise mode copies current user/system values; tick mode filters stale runtime before the ratio and applies system then user monotonic clamps. The component does not implement the wrappers or their locks.",
+      "topic": "Fixed Linux branches"
+    },
+    {
+      "conclusion": "The ABI and documentation explicitly reject tick previous-sum overflow and positive active current-sum overflow. Linux itself adds these u64 fields with wrapping semantics and its x86 wide divider can trap on zero or overflow. Therefore equivalence is correctly limited to the declared domain. Precise mode precedes both sum restrictions; a stale tick sample bypasses current-ratio validation. The local -22 encoding is explicitly not a Linux syscall errno claim.",
+      "topic": "Explicit numeric domain"
+    },
+    {
+      "conclusion": "The sole export is readbuf40/mutbuf24/mutbuf16 -> u64, requiring six SysV AMD64 integer words. Both version fields and mode are checked after all exact lengths and before payload use. All three roots must be valid, fully allocated, pairwise disjoint and appropriately serialized. The common previous-header requirement also applies in precise mode; this is an explicit component record contract.",
+      "topic": "Record and ownership contract"
+    },
+    {
+      "conclusion": "The frozen HIA checks precise mode, previous-sum overflow, stale runtime, zero system, zero user, then positive ratio, in that order. Both-zero current counters initially propose zero system time. Zero-user with positive system initially proposes the whole runtime. Both proposals still pass through the same monotonic clamps, matching the actual fixed Linux code rather than over-reading its loose adjacent comment.",
+      "topic": "Control flow and zero cases"
+    },
+    {
+      "conclusion": "On the only scale-helper call, a=system>0, b=runtime and d=user+system with user>0 and representable d, so 0<a<d<=2^64-1. For each consumed prefix p the state satisfies a*p=q*d+r and 0<=r<d. Reduction of 2*r contributes c1; reduction of the optional added a contributes c2. The next state is q'=2*q+c1+c2, with both carries retained separately. Their sum can be two. After 64 bits the returned q is floor(a*b/d), including full 128-bit mathematical products.",
+      "topic": "Exact wide quotient"
+    },
+    {
+      "conclusion": "Comparisons against d-r and d-a select representable reduced remainders. Unselected add/sub candidates may wrap, as explicitly permitted by the ABI and documentation. For every processed prefix the exact quotient is at most that prefix, so the nonnegative selected quotient partial sums fit u64. The loop index starts at zero, advances by one, stops at 64, and shifts only at indices 0..63. The source uses no division or remainder operation.",
+      "topic": "Wrapping temporaries and termination"
+    },
+    {
+      "conclusion": "On a fresh accepted tick sample R>old_user+old_system, each previous component is below R. The proposed system value is in [0,R], so raising it to old_system remains within R. If the derived user value falls below old_user, replacing user by old_user and system by R-old_user preserves the system lower bound as well. Updated pairs therefore retain both monotonic lower bounds and sum exactly to R. A stale result deliberately returns the old pair and can exceed the stale R.",
+      "topic": "Monotonic clamps"
+    },
+    {
+      "conclusion": "The eight source write sites are exactly two output writes in precise, two output writes in retained, and previous system at 16, previous user at 8, output user at 0 and output system at 8 in clamp. Previous version is never written. No write precedes a possible record refusal. The readonly and mutable byte-reader/writer bodies match the pinned source145 helpers, with only the declared reader name/type substitution. These are sequential byte writes, not atomic publication.",
+      "topic": "Exact mutable effects"
+    },
+    {
+      "conclusion": "The author still renders the same frozen HIA bytes reviewed in the mathematical concept proof. Its arithmetic authoring functions are AST-identical to the pre-optimization-fix version. The oracle independently uses Python exact integer multiplication/division for outcomes and uses a separate recurrence checker for the HIA arithmetic identity. Its evaluation, recurrence and fixture functions likewise retain their AST; only main changed during the optimization fix.",
+      "topic": "Author and oracle correspondence"
+    },
+    {
+      "conclusion": "Both Python files now have explicit top-level 'not __debug__ or sys.flags.optimize' RuntimeError guards before candidate definitions; the author guard also precedes dependency access/import. Its dependency mismatch and --check mismatch paths raise explicit exceptions. Six generated-but-unexecuted Python code objects at optimization 0/1/2 retain the rejection behavior. The original four -O/-OO command receipts independently read here show exit 1, empty stdout, the intended error, and absent requested outputs.",
+      "topic": "Optimization and identity gates"
+    },
+    {
+      "conclusion": "The frozen source has one export, five functions, 29 blocks and 148 instructions; all 18 used operations occur in the retained fixed Core generator vocabulary. Source size, function/block counts and at most seven logical block parameters fit the documented static bounds. The author has no project execution path beyond its pinned text-building dependency. This source review does not substitute for real disjoint compiler acceptance, emitted ABI inspection or measured stack bounds.",
+      "topic": "Language and backend boundary"
+    },
+    {
+      "conclusion": "The root's eight original commands, every stdout/stderr/exit/request, oracle.json, static.json and terminal tool receipt were re-read and their full hashes matched. They substantiate the root's 28 pure-data cases, 602 exact-quotient checks and 2048 sequence transitions. This reviewer did not rerun those models, the author, the project static validator, HIA, native code or any CI.",
+      "topic": "Original checks versus peer activity"
+    },
+    {
+      "conclusion": "The five-source freeze is internally consistent and requires no source correction. Real scheduler/tick/virtual accounting acquisition, actual configuration selection, previous-record task/group authority and locking, group aggregation, resource-producer binding, syscall routing and user-memory output remain separate obligations. Precise numeric passthrough does not authenticate a real precise producer. Full Linux acceptance remains HOLD.",
+      "topic": "Remaining integration scope"
+    }
+  ],
+  "fixed_references": {
+    "arch/x86/include/asm/div64.h": {
+      "bytes": 3113,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "8a2d343f977ec788f29104b1fa76c7f3b7576e47",
+      "path": "/workspace/scratch/284970d60e09/task-cputime-source156/references/x86div64.original.txt",
+      "sha256": "db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/asm/div64.h"
+    },
+    "include/linux/math64.h": {
+      "bytes": 11555,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "99189410d4bb73dd8ecaf63f998b87ca47d31506",
+      "path": "/workspace/scratch/284970d60e09/task-cputime-source156/references/math64.original.txt",
+      "sha256": "818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/math64.h"
+    },
+    "kernel/sched/cputime.c": {
+      "bytes": 33065,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "06bddaa738e5208d6244298b2c909109fbacdd0b",
+      "path": "/workspace/scratch/284970d60e09/task-cputime-source156/references/cputime.original.txt",
+      "sha256": "5c9a5f92d5b359c6051ea93860a2bbb286a6feea84568c2b6351fb826b022aaa",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/sched/cputime.c"
+    }
+  },
+  "freeze": {
+    "bytes": 1337,
+    "git_blob": "238c9924a1eaebe82cf11bdf9ee272d55b22e1c3",
+    "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-freeze01.json",
+    "sha256": "e7ba4b9c4cbd1ff61c61a5042d6351542b820f50329f73794f414549105b48b3"
+  },
+  "frozen_source_files": {
+    "compatibility/task-cputime-values-abi.json": {
+      "bytes": 6688,
+      "git_blob": "5a69233151ba6b0ed277865cd5d0666cb1f36e00",
+      "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source/compatibility/task-cputime-values-abi.json",
+      "sha256": "506a4d331d117343e09ae48677f665bbb544cc21501f6897c0308237ec2da036"
+    },
+    "docs/native-task-cputime-values.md": {
+      "bytes": 9411,
+      "git_blob": "e94b96235aaa3ba236eafc06529463b1815250fb",
+      "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source/docs/native-task-cputime-values.md",
+      "sha256": "404d52e896987d7cb8af8763dc53e4a171babea0cdb16e031a28eb1c481ce263"
+    },
+    "src/task_cputime_values.hepta": {
+      "bytes": 11615,
+      "git_blob": "f4a13749db8ef28aeeda8790bdefae8c86fc5a66",
+      "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source/src/task_cputime_values.hepta",
+      "sha256": "2c1401b333c2cfc294830c4270dc9f0c09ecd679a0462fc458d6ed68a090e06b"
+    },
+    "tests/task_cputime_values_oracle.py": {
+      "bytes": 7657,
+      "git_blob": "9a77542dc5ccfb2458f14db9c5c4ba2b11020620",
+      "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source/tests/task_cputime_values_oracle.py",
+      "sha256": "9cb447ab0a4b0bbb0f8c8deb7a9076abb1e15dff6a4ac6adec5b9778771d0632"
+    },
+    "tools/author_task_cputime_values.py": {
+      "bytes": 9595,
+      "git_blob": "24b58d883d95c3cea357b7ca2356a7e9dd9e4a9b",
+      "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source/tools/author_task_cputime_values.py",
+      "sha256": "676728e51bb9ac2c427059783464f6359d6509510fb2ae513fdfd860a1efd56a"
+    }
+  },
+  "immutable_dependency": {
+    "bytes": 13035,
+    "git_blob": "0abe2b5ea4e6db35c40ba4678ad271ed3dd23737",
+    "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source/tools/author_task_rusage_values.py",
+    "sha256": "ae82a7c5754fdae7a01473811598b603e562af39a88848e8d76454f1fca96ee3"
+  },
+  "independent_activity": {
+    "CI_starts": 0,
+    "C_compiler_calls": 0,
+    "Git_writes": 0,
+    "HIA_compiler_calls": 0,
+    "HIA_evaluator_calls": 0,
+    "Python_code_objects_generated_not_executed": 6,
+    "audit_denials": [],
+    "backend_AST_parses": 1,
+    "candidate_AST_parses": 2,
+    "native_component_calls": 0,
+    "oracle_model_executions": 0,
+    "pinned_dependency_AST_parses": 1,
+    "project_module_imports": 0
+  },
+  "independent_static_readback": {
+    "actual_exit_code": 0,
+    "checker": {
+      "bytes": 14214,
+      "git_blob": "c973aa462d51d00ae41bb9f31e90942c5185b9db",
+      "path": "/workspace/scratch/284970d60e09/cputime156-final-peer-archive107/check-attempt01/checker-original.py",
+      "sha256": "09703e32d6a599c972504f80584ef339cb5e0227ae37bd48167e5d73a191000f"
+    },
+    "checks": 78,
+    "exit": {
+      "bytes": 65,
+      "git_blob": "13e63259f5fd5c674b9ce5c4842b27afa6a04fda",
+      "path": "/workspace/scratch/284970d60e09/cputime156-final-peer-archive107/check-attempt01/exit.json",
+      "sha256": "edfd9f73984869f5003687e1fdff199376a2180f3f7bc4d9d1f32eb59e1df565"
+    },
+    "report": {
+      "bytes": 27751,
+      "git_blob": "c455b13d49737f04416893ff5584473b5aedc13b",
+      "path": "/workspace/scratch/284970d60e09/cputime156-final-peer-archive107/static-binding-report.json",
+      "sha256": "6ef98418720e6721ff9aea9d591312f6c16d1beec34c7319abfc01bc210f9c17"
+    },
+    "request": {
+      "bytes": 449,
+      "git_blob": "f39075c26b95b6f1e067eaa7094c41f0e368ca61",
+      "path": "/workspace/scratch/284970d60e09/cputime156-final-peer-archive107/check-attempt01/request.json",
+      "sha256": "fa8be3df20827d414df0596a1fd01da651ed28bcd443a0faeef3991521be8fc2"
+    },
+    "stderr": {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/workspace/scratch/284970d60e09/cputime156-final-peer-archive107/check-attempt01/stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 383,
+      "git_blob": "79be92e400e32d2a4d3747221d064a1f65430f42",
+      "path": "/workspace/scratch/284970d60e09/cputime156-final-peer-archive107/check-attempt01/stdout",
+      "sha256": "06f21bde5e65d025ddb53b147ab4a9402cedc4541177e8a72461e15adf26dad5"
+    }
+  },
+  "qualification": {
+    "compiler_acceptance": "PENDING",
+    "full_linux_acceptance": "HOLD",
+    "locks_implemented": false,
+    "native_build": "PENDING",
+    "older_UNKNOWN_jobs_resolved": false,
+    "ordinary_buffer_native_observation": "PENDING",
+    "real_accounting_sampled": false,
+    "source_review": true,
+    "syscall_complete": false
+  },
+  "reviewer": "archive_recovery107",
+  "root_original_evidence": {
+    "exact_quotient_checks": 602,
+    "oracle_cases": 28,
+    "original_commands": [
+      {
+        "exit": {
+          "bytes": 298,
+          "git_blob": "f2e7bc2c551c85ed3d166acd73a22b48991af80e",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-check/exit.json",
+          "sha256": "088fb06abecd691547954d14e2175b6f0533d48ebaa833cb55a9705485e147dc"
+        },
+        "label": "author-check",
+        "request": {
+          "bytes": 418,
+          "git_blob": "1c256311638a635e88ab3d552a5e06a0b1fdbfa5",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-check/request.json",
+          "sha256": "daf8dd2d5e64ea0fd180c213bb638a82d22cc11ee603fb83b1bf65d391db8cbd"
+        },
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-check/stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 225,
+          "git_blob": "2bebd29d2ec8f19aaf42fd876669f58f76868afc",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-check/stdout",
+          "sha256": "f00547803c7a055f15bda3528ebc4d3e873370072cf347102b0bc2defc58163a"
+        }
+      },
+      {
+        "exit": {
+          "bytes": 298,
+          "git_blob": "6a67a3bf20f52a8a11d9500e165d4fdf8418d234",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle/exit.json",
+          "sha256": "a04fd3aa4e60856553779a8c5dc3bb2a3fbaf72c0a6599ab29e3319136f7b5fa"
+        },
+        "label": "oracle",
+        "request": {
+          "bytes": 417,
+          "git_blob": "9a1fe9f063493da4839148d078546be6b08e8f6f",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle/request.json",
+          "sha256": "d4badcca819eba452554a89e5335384aad6eb4221482f45d371d0e3c38fabd4a"
+        },
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle/stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 198,
+          "git_blob": "ffb3f1cbd3a81525e084b5a135d5405595d7b452",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle/stdout",
+          "sha256": "d801e261b993e3a30daf4c72e717ab9bb8edc6dba2384369d83d4a119eb0819b"
+        }
+      },
+      {
+        "exit": {
+          "bytes": 298,
+          "git_blob": "eef22b5bc4f3e314f02eeebb592161d75a442359",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/static/exit.json",
+          "sha256": "4f1e6e71792d969afbdf5e0a6926bba98227b938eb7ebf26f9331d5efd687b88"
+        },
+        "label": "static",
+        "request": {
+          "bytes": 391,
+          "git_blob": "cf1f878d4a61d2a1baad2d9f76d3c8d295d05340",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/static/request.json",
+          "sha256": "29e82461e85e0920096ac6f1fe253cd7e4448104377e7a967b12a5cbb43e4a5a"
+        },
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/static/stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 131,
+          "git_blob": "a8b45619e7847cb3da287f26fbf803184356cd35",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/static/stdout",
+          "sha256": "f245bfad78545008d7acb625036059be69bd94d12219668d0eb3b93fdad81c03"
+        }
+      },
+      {
+        "exit": {
+          "bytes": 298,
+          "git_blob": "470b160655a2a2c288146b731b6b7d4b3355b6f4",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-O/exit.json",
+          "sha256": "ea8d39a0d508b63c302db30fd7a75236241d6aca2a330fe2b77834858997796c"
+        },
+        "label": "author-O",
+        "request": {
+          "bytes": 452,
+          "git_blob": "b7915d7e2505534384ceb2a37a6fbd70de8248d5",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-O/request.json",
+          "sha256": "2fdcda27ef00d418ca2073e9458abf617d62bcbd38f9db2dce6cb2980948b06d"
+        },
+        "returncode": 1,
+        "stderr": {
+          "bytes": 318,
+          "git_blob": "df4e0d5e6bd71fdb09bc6f0044fa914f9e80e1e0",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-O/stderr",
+          "sha256": "005dad3e4b731c1f4633f06c161103d32cdeaf15fe032b7b89d00bc6c2289661"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-O/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "exit": {
+          "bytes": 298,
+          "git_blob": "832d39d4cf1899bcea599d9ee03342611a50d2ff",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle-O/exit.json",
+          "sha256": "33a5fb732f56ae39ebdc14feec2f5ca98d58a358f79afae6470af386a0955742"
+        },
+        "label": "oracle-O",
+        "request": {
+          "bytes": 449,
+          "git_blob": "353f82e0b6e615085dc941bdfb68a184649ab947",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle-O/request.json",
+          "sha256": "7bea2ad06880d8380fb39d34592369b336ac5b9c8172686f50bc2ae9e9bc7561"
+        },
+        "returncode": 1,
+        "stderr": {
+          "bytes": 314,
+          "git_blob": "cd5313215d0b9253f0b7465398f0d5c26364e39b",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle-O/stderr",
+          "sha256": "25141e4fc146db77e6d6e3eb18d6cbd0bcf5cc3f375ed31ca8cd8d8e7d4a3b6b"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle-O/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "exit": {
+          "bytes": 298,
+          "git_blob": "9de95d4aa41a9035108554a61e9cc7825d8efb0a",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-OO/exit.json",
+          "sha256": "95f9bf4283c3e4c1daf43f3b802ecb79266b23a254e025d9551b5b58f1f9c4d2"
+        },
+        "label": "author-OO",
+        "request": {
+          "bytes": 454,
+          "git_blob": "ef75d90e1de5185dcb3924a654cec5c6bde8f4a0",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-OO/request.json",
+          "sha256": "3d3830e9dcd5fc85a6959f08d9c149aced322bf147dd0e8b565fdf819d0d3d4e"
+        },
+        "returncode": 1,
+        "stderr": {
+          "bytes": 318,
+          "git_blob": "df4e0d5e6bd71fdb09bc6f0044fa914f9e80e1e0",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-OO/stderr",
+          "sha256": "005dad3e4b731c1f4633f06c161103d32cdeaf15fe032b7b89d00bc6c2289661"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-OO/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "exit": {
+          "bytes": 297,
+          "git_blob": "9faf356e131652ecba15b65309baf83224a6810c",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle-OO/exit.json",
+          "sha256": "e2d88adc246101d0119849754a769518001e6976c3abe01a60f57b1f7b1e879d"
+        },
+        "label": "oracle-OO",
+        "request": {
+          "bytes": 451,
+          "git_blob": "1a3cf6fccd3b41fd05b081cc5892f07d7a08ba86",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle-OO/request.json",
+          "sha256": "4a84c6e25e1b319e388e55dfb67c39d03cd1c572ab9122ed73dbf836943dcfb4"
+        },
+        "returncode": 1,
+        "stderr": {
+          "bytes": 314,
+          "git_blob": "cd5313215d0b9253f0b7465398f0d5c26364e39b",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle-OO/stderr",
+          "sha256": "25141e4fc146db77e6d6e3eb18d6cbd0bcf5cc3f375ed31ca8cd8d8e7d4a3b6b"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/oracle-OO/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "exit": {
+          "bytes": 298,
+          "git_blob": "88e889ea078c5cc861cce12c295929050b9018dc",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-mismatch/exit.json",
+          "sha256": "22aca50f070d735e252defcc3e75df401dc9adae5d4d736aba119cb02414129d"
+        },
+        "label": "author-mismatch",
+        "request": {
+          "bytes": 425,
+          "git_blob": "2cb0b0b6102ec4c65b21349fe3328db0c3bc60d3",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-mismatch/request.json",
+          "sha256": "277bce9fe70752e0e6544021a1bdcf0e25d523d553c0d486a14fc16b6df97292"
+        },
+        "returncode": 1,
+        "stderr": {
+          "bytes": 811,
+          "git_blob": "5a6ff87abc4a4de253207eda36392aa72e1e6d3f",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-mismatch/stderr",
+          "sha256": "2bb84152c6948309b6fa11bb4bcede2df0bf69d3172b8d4570e1f738eb0a2296"
+        },
+        "stdout": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/author-mismatch/stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "report": {
+      "bytes": 11767,
+      "git_blob": "c1cf11ee2498eb5fddafb9d1a177214741e87cff",
+      "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/report.json",
+      "sha256": "482a5dbb601446878d95638d673ddb959119a917ab0be684494782b72b83bee5"
+    },
+    "rerun_by_this_peer": false,
+    "tool": {
+      "bytes": 385,
+      "git_blob": "aca1271b0636221eb5e7c6f8c68859022074289c",
+      "path": "/workspace/scratch/284970d60e09/task-cputime-source156/source-check-attempt03/tool-original.json",
+      "sha256": "c1c4b43d2631c893321a723ef0446e664e3220ff6d7f9803dd4f4f03a29f6dae"
+    },
+    "transitions": 2048
+  },
+  "schema": "heptakernel.cputime156-independent-final-source-review.v1",
+  "source_changes_requested": false,
+  "source_freeze_unchanged_at_end": true,
+  "status": "SOURCE_REVIEW_PASS"
+}
