@@ -1,0 +1,182 @@
+{
+  "schema": "heptakernel.linux-generic-mul-add-div-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "HIA": {
+    "path": "src/linux_generic_mul_u64_add_u64_div_u64.hepta.in",
+    "bytes": 4303,
+    "sha256": "e76ee12a4178c4ae71a00db8f0efb87e9ed5ed7acb2b1094bc4c8f765729e326",
+    "git_blob": "40d056270374ff1eadb3d8c08ffea7101d7bfa60"
+  },
+  "reference": {
+    "path": "tests/linux_generic_mul_add_div_reference.h",
+    "bytes": 3747,
+    "sha256": "161ccaf91ad23ff97e366122a7c80d34e7047c940247e15fc8e6f5596d2a47fb",
+    "git_blob": "56eb137e73e527d1a86746834560b1cbbdab1f71"
+  },
+  "fixture": {
+    "path": "tests/linux_generic_mul_add_div_native.c",
+    "bytes": 9354,
+    "sha256": "3d17f1d5eda6445c1ae4430f9885115c3f824e4d0cd146ecd1ce112817494361",
+    "git_blob": "92974da88dc3ba705fca7c8ca18f7878a1134cce"
+  },
+  "origin_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "HIA_relation": "Independent 32-bit-limb product plus binary long division implementing the proven generic numeric contract; not a mechanical C-to-HIA inverse or reuse of an existing component.",
+  "original_functions": [
+    {
+      "name": "div64_u64",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/math64.h",
+        "bytes": 11555,
+        "sha256": "818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4",
+        "git_blob": "99189410d4bb73dd8ecaf63f998b87ca47d31506"
+      },
+      "original_utf8_offset": 2203,
+      "reference_utf8_offset": 898,
+      "complete_function": "static inline u64 div64_u64(u64 dividend, u64 divisor)\n{\n\treturn dividend / divisor;\n}\n",
+      "identity": {
+        "bytes": 87,
+        "sha256": "d412b2d1463f04a5cc18bf8c5f3e0a6dc852f88f09f8f7ebf5f2ad18653e370f",
+        "git_blob": "9d97251fdbf1fe15a198a11bb3bef26aacf415f5"
+      }
+    },
+    {
+      "name": "add_u64_u32",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/math64.h",
+        "bytes": 11555,
+        "sha256": "818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4",
+        "git_blob": "99189410d4bb73dd8ecaf63f998b87ca47d31506"
+      },
+      "original_utf8_offset": 4449,
+      "reference_utf8_offset": 986,
+      "complete_function": "static inline u64 add_u64_u32(u64 a, u32 b)\n{\n\treturn a + b;\n}\n",
+      "identity": {
+        "bytes": 63,
+        "sha256": "fb7eb2ee3e81fd28443f5f8728ae13d8a9bf4e4439f80ee62ac1a0183f9125d9",
+        "git_blob": "779757d21e343539a69ac328538436b7a863a355"
+      }
+    },
+    {
+      "name": "mul_u64_u64_add_u64",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "lib/math/div64.c",
+        "bytes": 8383,
+        "sha256": "f27bd0c693458c929a770c48dd6020f504dd806e7e0295cb5f6150d518d6984b",
+        "git_blob": "0b10ded09a9bc1a571e4c699c788c06d3f88000d"
+      },
+      "original_utf8_offset": 4701,
+      "reference_utf8_offset": 1050,
+      "complete_function": "static inline u64 mul_u64_u64_add_u64(u64 *p_lo, u64 a, u64 b, u64 c)\n{\n\t/* native 64x64=128 bits multiplication */\n\tu128 prod = (u128)a * b + c;\n\n\t*p_lo = prod;\n\treturn prod >> 64;\n}\n",
+      "identity": {
+        "bytes": 184,
+        "sha256": "72ce5c8c517bccb6178b3cd7ff41aeb42ef3ac8afc2365f8669faa516cb77a83",
+        "git_blob": "497b6cddd7a879d06d018b021bcacdeab6db06a6"
+      }
+    },
+    {
+      "name": "mul_u64_add_u64_div_u64",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "lib/math/div64.c",
+        "bytes": 8383,
+        "sha256": "f27bd0c693458c929a770c48dd6020f504dd806e7e0295cb5f6150d518d6984b",
+        "git_blob": "0b10ded09a9bc1a571e4c699c788c06d3f88000d"
+      },
+      "original_utf8_offset": 5923,
+      "reference_utf8_offset": 1235,
+      "complete_function": "u64 mul_u64_add_u64_div_u64(u64 a, u64 b, u64 c, u64 d)\n{\n\tunsigned long d_msig, q_digit;\n\tunsigned int reps, d_z_hi;\n\tu64 quotient, n_lo, n_hi;\n\tu32 overflow;\n\n\tn_hi = mul_u64_u64_add_u64(&n_lo, a, b, c);\n\n\tif (!n_hi)\n\t\treturn div64_u64(n_lo, d);\n\n\tif (unlikely(n_hi >= d)) {\n\t\t/* trigger runtime exception if divisor is zero */\n\t\tif (d == 0) {\n\t\t\tunsigned long zero = 0;\n\n\t\t\tOPTIMIZER_HIDE_VAR(zero);\n\t\t\treturn ~0UL/zero;\n\t\t}\n\t\t/* overflow: result is unrepresentable in a u64 */\n\t\treturn ~0ULL;\n\t}\n\n\t/* Left align the divisor, shifting the dividend to match */\n\td_z_hi = __builtin_clzll(d);\n\tif (d_z_hi) {\n\t\td <<= d_z_hi;\n\t\tn_hi = n_hi << d_z_hi | n_lo >> (64 - d_z_hi);\n\t\tn_lo <<= d_z_hi;\n\t}\n\n\treps = 64 / BITS_PER_ITER;\n\t/* Optimise loop count for small dividends */\n\tif (!(u32)(n_hi >> 32)) {\n\t\treps -= 32 / BITS_PER_ITER;\n\t\tn_hi = n_hi << 32 | n_lo >> 32;\n\t\tn_lo <<= 32;\n\t}\n#if BITS_PER_ITER == 16\n\tif (!(u32)(n_hi >> 48)) {\n\t\treps--;\n\t\tn_hi = add_u64_u32(n_hi << 16, n_lo >> 48);\n\t\tn_lo <<= 16;\n\t}\n#endif\n\n\t/* Invert the dividend so we can use add instead of subtract. */\n\tn_lo = ~n_lo;\n\tn_hi = ~n_hi;\n\n\t/*\n\t * Get the most significant BITS_PER_ITER bits of the divisor.\n\t * This is used to get a low 'guestimate' of the quotient digit.\n\t */\n\td_msig = (d >> (64 - BITS_PER_ITER)) + 1;\n\n\t/*\n\t * Now do a 'long division' with BITS_PER_ITER bit 'digits'.\n\t * The 'guess' quotient digit can be low and BITS_PER_ITER+1 bits.\n\t * The worst case is dividing ~0 by 0x8000 which requires two subtracts.\n\t */\n\tquotient = 0;\n\twhile (reps--) {\n\t\tq_digit = (unsigned long)(~n_hi >> (64 - 2 * BITS_PER_ITER)) / d_msig;\n\t\t/* Shift 'n' left to align with the product q_digit * d */\n\t\toverflow = n_hi >> (64 - BITS_PER_ITER);\n\t\tn_hi = add_u64_u32(n_hi << BITS_PER_ITER, n_lo >> (64 - BITS_PER_ITER));\n\t\tn_lo <<= BITS_PER_ITER;\n\t\t/* Add product to negated divisor */\n\t\toverflow += mul_u64_long_add_u64(&n_hi, d, q_digit, n_hi);\n\t\t/* Adjust for the q_digit 'guestimate' being low */\n\t\twhile (overflow < 0xffffffff >> (32 - BITS_PER_ITER)) {\n\t\t\tq_digit++;\n\t\t\tn_hi += d;\n\t\t\toverflow += n_hi < d;\n\t\t}\n\t\tquotient = add_u64_long(quotient << BITS_PER_ITER, q_digit);\n\t}\n\n\t/*\n\t * The above only ensures the remainder doesn't overflow,\n\t * it can still be possible to add (aka subtract) another copy\n\t * of the divisor.\n\t */\n\tif ((n_hi + d) > n_hi)\n\t\tquotient++;\n\treturn quotient;\n}\n",
+      "identity": {
+        "bytes": 2363,
+        "sha256": "e592b7d7a6778a6e25301585d4515c144a81dbf9de8d1427c65b173c0e8db543",
+        "git_blob": "24c4e8a010d651df17c04ea74438403fc72195b5"
+      }
+    }
+  ],
+  "whole_reference_segments": [
+    {
+      "kind": "authored_wrapper",
+      "text": "/* SPDX-License-Identifier: GPL-2.0 */\n/* Exact Linux 7595a62d generic function bodies; host type and branch adapters below. */\n#ifndef HEPTAKERNEL_LINUX_GENERIC_MUL_ADD_DIV_REFERENCE_H\n#define HEPTAKERNEL_LINUX_GENERIC_MUL_ADD_DIV_REFERENCE_H\n#include <limits.h>\n#include <stdint.h>\ntypedef uint32_t u32;\ntypedef uint64_t u64;\ntypedef unsigned __int128 u128;\n_Static_assert(sizeof(unsigned long) * CHAR_BIT == 64, \"Linux generic LP64 reference\");\n_Static_assert(sizeof(unsigned long long) * CHAR_BIT == 64, \"clzll width\");\n_Static_assert(sizeof(u128) * CHAR_BIT == 128, \"independent wide arithmetic\");\n#define unlikely(x) (!!(x))\n#define OPTIMIZER_HIDE_VAR(var) __asm__(\"\" : \"+r\"(var))\n#define BITS_PER_ITER 32\n#define mul_u64_long_add_u64(p_lo, a, b, c) mul_u64_u64_add_u64(p_lo, a, b, c)\n#define add_u64_long(a, b) ((a) + (b))\n#define mul_u64_add_u64_div_u64 linux_generic_reference_mul_add_div\n"
+    },
+    {
+      "kind": "complete_original_function",
+      "name": "div64_u64",
+      "text": "static inline u64 div64_u64(u64 dividend, u64 divisor)\n{\n\treturn dividend / divisor;\n}\n"
+    },
+    {
+      "kind": "authored_wrapper",
+      "text": "\n"
+    },
+    {
+      "kind": "complete_original_function",
+      "name": "add_u64_u32",
+      "text": "static inline u64 add_u64_u32(u64 a, u32 b)\n{\n\treturn a + b;\n}\n"
+    },
+    {
+      "kind": "authored_wrapper",
+      "text": "\n"
+    },
+    {
+      "kind": "complete_original_function",
+      "name": "mul_u64_u64_add_u64",
+      "text": "static inline u64 mul_u64_u64_add_u64(u64 *p_lo, u64 a, u64 b, u64 c)\n{\n\t/* native 64x64=128 bits multiplication */\n\tu128 prod = (u128)a * b + c;\n\n\t*p_lo = prod;\n\treturn prod >> 64;\n}\n"
+    },
+    {
+      "kind": "authored_wrapper",
+      "text": "\n"
+    },
+    {
+      "kind": "complete_original_function",
+      "name": "mul_u64_add_u64_div_u64",
+      "text": "u64 mul_u64_add_u64_div_u64(u64 a, u64 b, u64 c, u64 d)\n{\n\tunsigned long d_msig, q_digit;\n\tunsigned int reps, d_z_hi;\n\tu64 quotient, n_lo, n_hi;\n\tu32 overflow;\n\n\tn_hi = mul_u64_u64_add_u64(&n_lo, a, b, c);\n\n\tif (!n_hi)\n\t\treturn div64_u64(n_lo, d);\n\n\tif (unlikely(n_hi >= d)) {\n\t\t/* trigger runtime exception if divisor is zero */\n\t\tif (d == 0) {\n\t\t\tunsigned long zero = 0;\n\n\t\t\tOPTIMIZER_HIDE_VAR(zero);\n\t\t\treturn ~0UL/zero;\n\t\t}\n\t\t/* overflow: result is unrepresentable in a u64 */\n\t\treturn ~0ULL;\n\t}\n\n\t/* Left align the divisor, shifting the dividend to match */\n\td_z_hi = __builtin_clzll(d);\n\tif (d_z_hi) {\n\t\td <<= d_z_hi;\n\t\tn_hi = n_hi << d_z_hi | n_lo >> (64 - d_z_hi);\n\t\tn_lo <<= d_z_hi;\n\t}\n\n\treps = 64 / BITS_PER_ITER;\n\t/* Optimise loop count for small dividends */\n\tif (!(u32)(n_hi >> 32)) {\n\t\treps -= 32 / BITS_PER_ITER;\n\t\tn_hi = n_hi << 32 | n_lo >> 32;\n\t\tn_lo <<= 32;\n\t}\n#if BITS_PER_ITER == 16\n\tif (!(u32)(n_hi >> 48)) {\n\t\treps--;\n\t\tn_hi = add_u64_u32(n_hi << 16, n_lo >> 48);\n\t\tn_lo <<= 16;\n\t}\n#endif\n\n\t/* Invert the dividend so we can use add instead of subtract. */\n\tn_lo = ~n_lo;\n\tn_hi = ~n_hi;\n\n\t/*\n\t * Get the most significant BITS_PER_ITER bits of the divisor.\n\t * This is used to get a low 'guestimate' of the quotient digit.\n\t */\n\td_msig = (d >> (64 - BITS_PER_ITER)) + 1;\n\n\t/*\n\t * Now do a 'long division' with BITS_PER_ITER bit 'digits'.\n\t * The 'guess' quotient digit can be low and BITS_PER_ITER+1 bits.\n\t * The worst case is dividing ~0 by 0x8000 which requires two subtracts.\n\t */\n\tquotient = 0;\n\twhile (reps--) {\n\t\tq_digit = (unsigned long)(~n_hi >> (64 - 2 * BITS_PER_ITER)) / d_msig;\n\t\t/* Shift 'n' left to align with the product q_digit * d */\n\t\toverflow = n_hi >> (64 - BITS_PER_ITER);\n\t\tn_hi = add_u64_u32(n_hi << BITS_PER_ITER, n_lo >> (64 - BITS_PER_ITER));\n\t\tn_lo <<= BITS_PER_ITER;\n\t\t/* Add product to negated divisor */\n\t\toverflow += mul_u64_long_add_u64(&n_hi, d, q_digit, n_hi);\n\t\t/* Adjust for the q_digit 'guestimate' being low */\n\t\twhile (overflow < 0xffffffff >> (32 - BITS_PER_ITER)) {\n\t\t\tq_digit++;\n\t\t\tn_hi += d;\n\t\t\toverflow += n_hi < d;\n\t\t}\n\t\tquotient = add_u64_long(quotient << BITS_PER_ITER, q_digit);\n\t}\n\n\t/*\n\t * The above only ensures the remainder doesn't overflow,\n\t * it can still be possible to add (aka subtract) another copy\n\t * of the divisor.\n\t */\n\tif ((n_hi + d) > n_hi)\n\t\tquotient++;\n\treturn quotient;\n}\n"
+    },
+    {
+      "kind": "authored_wrapper",
+      "text": "#undef mul_u64_add_u64_div_u64\n#undef add_u64_long\n#undef mul_u64_long_add_u64\n#undef BITS_PER_ITER\n#undef OPTIMIZER_HIDE_VAR\n#undef unlikely\n#endif\n"
+    }
+  ],
+  "whole_reference_reconstruction_equal": true,
+  "original_test_table": {
+    "source": {
+      "path": "lib/math/test_mul_u64_u64_div_u64.c",
+      "bytes": 6846,
+      "sha256": "438746d181bd4ce887f617e4a49fdafd5a04ced0352d1091b1c8003de58381c5",
+      "git_blob": "d12dc05938fb53202aeff6114c67e09a1dca8757"
+    },
+    "source_offset": 307,
+    "fixture_offset": 443,
+    "identity": {
+      "bytes": 2547,
+      "sha256": "48fd8bfd76552cd5815630185a0758b58ce8fbfa9ad9cf70e3d4e01b94c5fe1d",
+      "git_blob": "67dc480910d78fea6689fcef43660a4bf2239268"
+    },
+    "complete_table": "static test_params test_values[] = {\n/* this contains many edge values followed by a couple random values */\n{                0xb,                0x7,                0x3,               0x19, 1 },\n{         0xffff0000,         0xffff0000,                0xf, 0x1110eeef00000000, 0 },\n{         0xffffffff,         0xffffffff,                0x1, 0xfffffffe00000001, 0 },\n{         0xffffffff,         0xffffffff,                0x2, 0x7fffffff00000000, 1 },\n{        0x1ffffffff,         0xffffffff,                0x2, 0xfffffffe80000000, 1 },\n{        0x1ffffffff,         0xffffffff,                0x3, 0xaaaaaaa9aaaaaaab, 0 },\n{        0x1ffffffff,        0x1ffffffff,                0x4, 0xffffffff00000000, 1 },\n{ 0xffff000000000000, 0xffff000000000000, 0xffff000000000001, 0xfffeffffffffffff, 1 },\n{ 0x3333333333333333, 0x3333333333333333, 0x5555555555555555, 0x1eb851eb851eb851, 1 },\n{ 0x7fffffffffffffff,                0x2,                0x3, 0x5555555555555554, 1 },\n{ 0xffffffffffffffff,                0x2, 0x8000000000000000,                0x3, 1 },\n{ 0xffffffffffffffff,                0x2, 0xc000000000000000,                0x2, 1 },\n{ 0xffffffffffffffff, 0x4000000000000004, 0x8000000000000000, 0x8000000000000007, 1 },\n{ 0xffffffffffffffff, 0x4000000000000001, 0x8000000000000000, 0x8000000000000001, 1 },\n{ 0xffffffffffffffff, 0x8000000000000001, 0xffffffffffffffff, 0x8000000000000001, 0 },\n{ 0xfffffffffffffffe, 0x8000000000000001, 0xffffffffffffffff, 0x8000000000000000, 1 },\n{ 0xffffffffffffffff, 0x8000000000000001, 0xfffffffffffffffe, 0x8000000000000001, 1 },\n{ 0xffffffffffffffff, 0x8000000000000001, 0xfffffffffffffffd, 0x8000000000000002, 1 },\n{ 0x7fffffffffffffff, 0xffffffffffffffff, 0xc000000000000000, 0xaaaaaaaaaaaaaaa8, 1 },\n{ 0xffffffffffffffff, 0x7fffffffffffffff, 0xa000000000000000, 0xccccccccccccccca, 1 },\n{ 0xffffffffffffffff, 0x7fffffffffffffff, 0x9000000000000000, 0xe38e38e38e38e38b, 1 },\n{ 0x7fffffffffffffff, 0x7fffffffffffffff, 0x5000000000000000, 0xccccccccccccccc9, 1 },\n{ 0xffffffffffffffff, 0xfffffffffffffffe, 0xffffffffffffffff, 0xfffffffffffffffe, 0 },\n{ 0xe6102d256d7ea3ae, 0x70a77d0be4c31201, 0xd63ec35ab3220357, 0x78f8bf8cc86c6e18, 1 },\n{ 0xf53bae05cb86c6e1, 0x3847b32d2f8d32e0, 0xcfd4f55a647f403c, 0x42687f79d8998d35, 1 },\n{ 0x9951c5498f941092, 0x1f8c8bfdf287a251, 0xa3c8dc5f81ea3fe2, 0x1d887cb25900091f, 1 },\n{ 0x374fee9daa1bb2bb, 0x0d0bfbff7b8ae3ef, 0xc169337bd42d5179, 0x03bb2dbaffcbb961, 1 },\n{ 0xeac0d03ac10eeaf0, 0x89be05dfa162ed9b, 0x92bb1679a41f0e4b, 0xdc5f5cc9e270d216, 1 },\n};",
+    "rows": 28,
+    "planned_calls": 56
+  },
+  "authored_host_adapters": {
+    "u32": "uint32_t",
+    "u64": "uint64_t",
+    "u128": "unsigned __int128",
+    "unsigned_long_bits": 64,
+    "BITS_PER_ITER": 32,
+    "unlikely": "!!(x)",
+    "OPTIMIZER_HIDE_VAR": "__asm__(\"\" : \"+r\"(var))",
+    "function_name_macro": "mul_u64_add_u64_div_u64 -> linux_generic_reference_mul_add_div",
+    "zero_divisor": "not admitted or executed"
+  },
+  "source_proof": {
+    "path": "docs/linux-generic-mul-add-div-proof.md",
+    "bytes": 7057,
+    "sha256": "736ead9d33b57dc0eac7cf6e713649105a29cc1796df2ba9689e7dd09e3cb112",
+    "git_blob": "ed73aa8ff155987f56e912b6f27d61f3e18d0b52"
+  },
+  "source_compiler_execution": 0,
+  "C_execution": 0
+}

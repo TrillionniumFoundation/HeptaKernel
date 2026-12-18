@@ -1,0 +1,192 @@
+{
+  "schema": "heptakernel.linux-generic-mul-add-div-fixture-plan.v1",
+  "status": "FROZEN_EXPECTED_DATA_NOT_NATIVE_RESULT",
+  "source": {
+    "path": "src/linux_generic_mul_u64_add_u64_div_u64.hepta.in",
+    "bytes": 4303,
+    "sha256": "e76ee12a4178c4ae71a00db8f0efb87e9ed5ed7acb2b1094bc4c8f765729e326",
+    "git_blob": "40d056270374ff1eadb3d8c08ffea7101d7bfa60"
+  },
+  "fixture": {
+    "path": "tests/linux_generic_mul_add_div_native.c",
+    "bytes": 9354,
+    "sha256": "3d17f1d5eda6445c1ae4430f9885115c3f824e4d0cd146ecd1ce112817494361",
+    "git_blob": "92974da88dc3ba705fca7c8ca18f7878a1134cce"
+  },
+  "reference": {
+    "path": "tests/linux_generic_mul_add_div_reference.h",
+    "bytes": 3747,
+    "sha256": "161ccaf91ad23ff97e366122a7c80d34e7047c940247e15fc8e6f5596d2a47fb",
+    "git_blob": "56eb137e73e527d1a86746834560b1cbbdab1f71"
+  },
+  "generator": {
+    "path": "validation/linux-generic-mul-add-div-source-8180/fixture-arithmetic.js",
+    "bytes": 6464,
+    "sha256": "8cd49ad1ccb1078e47840dc3778b1e4d8a3b15f81a4fa9300697dbb5a8ec2e0c",
+    "git_blob": "e3b7df69bf58c5cfde4ebc141723e798a137906f"
+  },
+  "expected_stdout": {
+    "path": "validation/linux-generic-mul-add-div-source-8180/expected-native.stdout",
+    "bytes": 4688242,
+    "sha256": "d7fd65d7f0a2ca91ec02eafba993e2856e5d52188d5638093758d5a8fade259a",
+    "git_blob": "bfc54725bac6e22f0da737815fad5b96eee76b1c"
+  },
+  "expected_native_summary": {
+    "schema": "heptakernel.linux-generic-mul-add-div-native.v1",
+    "status": "NATIVE_NUMERIC_PASS",
+    "cases": 47950,
+    "hia_calls": 47950,
+    "linux_reference_calls": 47950,
+    "wide_oracle_calls": 47950,
+    "groups": [
+      4096,
+      9000,
+      30543,
+      159,
+      4096,
+      56
+    ],
+    "fingerprint": "22376f5678c982aa"
+  },
+  "groups": [
+    {
+      "name": "dense-small",
+      "count": 4096,
+      "domain": "a,b,c=0..7; d=1..8"
+    },
+    {
+      "name": "boundary-Cartesian",
+      "count": 9000,
+      "domain": "ten fixed boundary words for a,b,c; nine nonzero for d"
+    },
+    {
+      "name": "limb-carry-and-H-divisor-boundaries",
+      "count": 30543,
+      "domain": "6^4 limb tuples, five addends; d=1,M,H,H-1,H+1 when admitted; ordered duplicates retained"
+    },
+    {
+      "name": "near-M-quotients",
+      "count": 159,
+      "domain": "a=M,M-1,M-2; b=d; c=0,1,d-1,d,d+1,M where admitted"
+    },
+    {
+      "name": "deterministic-random",
+      "count": 4096,
+      "seed": "243f6a8885a308d3",
+      "generator": "xorshift64 shifts13,7,17; four advances per vector"
+    },
+    {
+      "name": "complete-original-Linux-table",
+      "count": 56,
+      "domain": "28 original rows; floor c=0 and roundup c=d-1"
+    }
+  ],
+  "coverage": {
+    "high_below_divisor": 26939,
+    "high_equal_divisor": 7438,
+    "high_above_divisor": 13573,
+    "high_divisor_minus_one": 9684,
+    "high_divisor_plus_one": 6631,
+    "add_carry": 11421,
+    "full_width_quotient": 23318,
+    "zero_quotient": 2967,
+    "division_carry_steps": 257295,
+    "division_subtract_steps": 634289,
+    "division_steps": 1093952
+  },
+  "branch_counts": {
+    "saturated": 21011,
+    "long_division": 17093,
+    "direct": 9846
+  },
+  "valid_result_M_without_saturation": 2307,
+  "negative_controls": [
+    {
+      "name": "low-product-only",
+      "a": "ffffffffffffffff",
+      "b": "ffffffffffffffff",
+      "c": "0000000000000000",
+      "d": "ffffffffffffffff",
+      "expected": "ffffffffffffffff",
+      "mutant": "0000000000000000"
+    },
+    {
+      "name": "omit-add-carry",
+      "a": "ffffffffffffffff",
+      "b": "0000000000000001",
+      "c": "0000000000000001",
+      "d": "0000000000000002",
+      "expected": "8000000000000000",
+      "mutant": "0000000000000000"
+    },
+    {
+      "name": "overflow-wrap",
+      "a": "ffffffffffffffff",
+      "b": "ffffffffffffffff",
+      "c": "ffffffffffffffff",
+      "d": "0000000000000001",
+      "expected": "ffffffffffffffff",
+      "mutant": "0000000000000000"
+    },
+    {
+      "name": "strict-overflow-test",
+      "a": "8000000000000000",
+      "b": "0000000000000002",
+      "c": "0000000000000000",
+      "d": "0000000000000001",
+      "expected": "ffffffffffffffff",
+      "mutant": "0000000000000000"
+    },
+    {
+      "name": "premature-high-plus-one-saturation",
+      "a": "ffffffffffffffff",
+      "b": "0000000000000001",
+      "c": "0000000000000000",
+      "d": "0000000000000002",
+      "expected": "7fffffffffffffff",
+      "mutant": "ffffffffffffffff"
+    },
+    {
+      "name": "round-up-instead-of-floor",
+      "a": "0000000000000003",
+      "b": "0000000000000003",
+      "c": "0000000000000001",
+      "d": "0000000000000003",
+      "expected": "0000000000000003",
+      "mutant": "0000000000000004"
+    },
+    {
+      "name": "wrong-cross-limb",
+      "a": "0000000100000000",
+      "b": "0000000100000000",
+      "c": "0000000000000000",
+      "d": "0000000100000000",
+      "expected": "0000000100000000",
+      "mutant": "0000000000000000"
+    },
+    {
+      "name": "drop-addend",
+      "a": "0000000000000000",
+      "b": "0000000000000000",
+      "c": "ffffffffffffffff",
+      "d": "0000000000000001",
+      "expected": "ffffffffffffffff",
+      "mutant": "0000000000000000"
+    }
+  ],
+  "negative_control_execution": "Only arithmetic data values; no mutated HIA/C execution.",
+  "zero_divisor_cases": 0,
+  "actual_calls": {
+    "compiler": 0,
+    "GCC": 0,
+    "native": 0,
+    "guest": 0
+  },
+  "future_requirements": [
+    "Use exact source and full original reference.",
+    "Check actual per-case stdout byte-for-byte against the frozen expected file.",
+    "Preserve complete original streams and tool receipts.",
+    "Verify all linked HIA text and metadata; numeric output alone is insufficient."
+  ],
+  "execution_request": null
+}

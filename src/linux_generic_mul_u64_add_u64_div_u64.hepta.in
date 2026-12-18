@@ -1,0 +1,80 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_generic_mul_u64_add_u64_div_u64)
+fn native_linux_generic_mul_u64_add_u64_div_u64(a:u64,b:u64,c:u64,d:u64) -> (u64) effects(trap) entry(multiply)
+block multiply(a:u64,b:u64,c:u64,d:u64)
+  limb_mask:u64 = const() {"value":4294967295}
+  limb_shift:u64 = const() {"value":32}
+  limb_base:u64 = const() {"value":4294967296}
+  a_low:u64 = bit.and(a,limb_mask)
+  a_high:u64 = int.shr.checked(a,limb_shift)
+  b_low:u64 = bit.and(b,limb_mask)
+  b_high:u64 = int.shr.checked(b,limb_shift)
+  low_product:u64 = int.mul.wrap(a_low,b_low)
+  low_carry:u64 = int.shr.checked(low_product,limb_shift)
+  cross_left:u64 = int.mul.wrap(a_high,b_low)
+  first_cross:u64 = int.add.wrap(cross_left,low_carry)
+  first_low:u64 = bit.and(first_cross,limb_mask)
+  first_high:u64 = int.shr.checked(first_cross,limb_shift)
+  cross_right:u64 = int.mul.wrap(a_low,b_high)
+  second_cross:u64 = int.add.wrap(first_low,cross_right)
+  second_high:u64 = int.shr.checked(second_cross,limb_shift)
+  high_product:u64 = int.mul.wrap(a_high,b_high)
+  high_partial:u64 = int.add.wrap(high_product,first_high)
+  product_high:u64 = int.add.wrap(high_partial,second_high)
+  low_bottom:u64 = bit.and(low_product,limb_mask)
+  low_upper:u64 = int.mul.wrap(second_cross,limb_base)
+  product_low:u64 = bit.or(low_upper,low_bottom)
+  sum_low:u64 = int.add.wrap(product_low,c)
+  add_carry:bool = compare.lt(sum_low,product_low)
+  branch add_carry carry(sum_low,product_high,d) classify(sum_low,product_high,d)
+block carry(c_low:u64,c_high:u64,c_divisor:u64)
+  carry_one:u64 = const() {"value":1}
+  sum_high:u64 = int.add.wrap(c_high,carry_one)
+  jump classify(c_low,sum_high,c_divisor)
+block classify(k_low:u64,k_high:u64,k_divisor:u64)
+  quotient_overflow:bool = compare.ge(k_high,k_divisor)
+  branch quotient_overflow saturated() high_check(k_low,k_high,k_divisor)
+block saturated()
+  maximum_zero:u64 = const() {"value":0}
+  maximum_one:u64 = const() {"value":1}
+  maximum:u64 = int.sub.wrap(maximum_zero,maximum_one)
+  ret(maximum)
+block high_check(h_low:u64,h_high:u64,h_divisor:u64)
+  high_zero:u64 = const() {"value":0}
+  single_word:bool = compare.eq(h_high,high_zero)
+  branch single_word direct(h_low,h_divisor) division_start(h_low,h_high,h_divisor)
+block direct(x_low:u64,x_divisor:u64)
+  direct_quotient:u64 = int.div.checked(x_low,x_divisor)
+  ret(direct_quotient)
+block division_start(s_low:u64,s_high:u64,s_divisor:u64)
+  quotient_zero:u64 = const() {"value":0}
+  round_count:u64 = const() {"value":64}
+  jump division_loop(s_low,s_high,s_divisor,quotient_zero,round_count)
+block division_loop(l_low:u64,l_rem:u64,l_divisor:u64,l_quotient:u64,l_left:u64)
+  done_zero:u64 = const() {"value":0}
+  done:bool = compare.eq(l_left,done_zero)
+  branch done finished(l_quotient) division_step(l_low,l_rem,l_divisor,l_quotient,l_left)
+block division_step(t_low:u64,t_rem:u64,t_divisor:u64,t_quotient:u64,t_left:u64)
+  top_shift:u64 = const() {"value":63}
+  step_zero:u64 = const() {"value":0}
+  step_one:u64 = const() {"value":1}
+  next_bit:u64 = int.shr.checked(t_low,top_shift)
+  remainder_carry:u64 = int.shr.checked(t_rem,top_shift)
+  twice_remainder:u64 = int.add.wrap(t_rem,t_rem)
+  shifted_remainder:u64 = bit.or(twice_remainder,next_bit)
+  shifted_low:u64 = int.add.wrap(t_low,t_low)
+  shifted_quotient:u64 = int.add.wrap(t_quotient,t_quotient)
+  rounds_left:u64 = int.sub.wrap(t_left,step_one)
+  has_high_bit:bool = compare.ne(remainder_carry,step_zero)
+  branch has_high_bit subtract(shifted_low,shifted_remainder,t_divisor,shifted_quotient,rounds_left) compare_low(shifted_low,shifted_remainder,t_divisor,shifted_quotient,rounds_left)
+block compare_low(v_low:u64,v_rem:u64,v_divisor:u64,v_quotient:u64,v_left:u64)
+  at_least_divisor:bool = compare.ge(v_rem,v_divisor)
+  branch at_least_divisor subtract(v_low,v_rem,v_divisor,v_quotient,v_left) division_loop(v_low,v_rem,v_divisor,v_quotient,v_left)
+block subtract(u_low:u64,u_rem:u64,u_divisor:u64,u_quotient:u64,u_left:u64)
+  quotient_one:u64 = const() {"value":1}
+  reduced_remainder:u64 = int.sub.wrap(u_rem,u_divisor)
+  next_quotient:u64 = int.add.wrap(u_quotient,quotient_one)
+  jump division_loop(u_low,reduced_remainder,u_divisor,next_quotient,u_left)
+block finished(f_quotient:u64)
+  ret(f_quotient)
+end

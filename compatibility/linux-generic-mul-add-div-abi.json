@@ -1,0 +1,166 @@
+{
+  "schema": "heptakernel.linux-generic-mul-add-div-abi.v1",
+  "status": "SOURCE_AND_AUTHORED_DATA_ONLY",
+  "source": {
+    "path": "src/linux_generic_mul_u64_add_u64_div_u64.hepta.in",
+    "bytes": 4303,
+    "sha256": "e76ee12a4178c4ae71a00db8f0efb87e9ed5ed7acb2b1094bc4c8f765729e326",
+    "git_blob": "40d056270374ff1eadb3d8c08ffea7101d7bfa60"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "architecture": "x86_64",
+  "calling_convention": "System V AMD64 scalar integer",
+  "C_data_model": "LP64",
+  "endianness": "little",
+  "export": {
+    "name": "native_linux_generic_mul_u64_add_u64_div_u64",
+    "parameters": [
+      "a:u64",
+      "b:u64",
+      "c:u64",
+      "d:u64"
+    ],
+    "parameter_type_codes": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "result": "u64",
+    "result_type_code": 1,
+    "machine_arguments": [
+      "RDI",
+      "RSI",
+      "RDX",
+      "RCX"
+    ],
+    "machine_result": "RAX",
+    "effects": [
+      "trap"
+    ],
+    "effect_mask": 8,
+    "contract": 1,
+    "source_calls": 0,
+    "metadata_call_sites": 0
+  },
+  "imports": [],
+  "memory_accesses": 0,
+  "borrowed_parameters": 0,
+  "domain": {
+    "a": [
+      "0",
+      "18446744073709551615"
+    ],
+    "b": [
+      "0",
+      "18446744073709551615"
+    ],
+    "c": [
+      "0",
+      "18446744073709551615"
+    ],
+    "d": [
+      "1",
+      "18446744073709551615"
+    ],
+    "zero_divisor": "Excluded. No result, trap, or Linux C undefined/exception-path equivalence is promised for d=0."
+  },
+  "result": "min(floor((a*b+c)/d), 18446744073709551615), with a*b+c evaluated as a mathematical integer before division",
+  "source_shape": {
+    "functions": 1,
+    "blocks": 12,
+    "typed_operations": 52,
+    "unique_typed_names": 91,
+    "branches": 6,
+    "jumps": 3,
+    "returns": 3,
+    "external_calls": 0,
+    "memory_operations": 0
+  },
+  "arithmetic": {
+    "limb_bits": 32,
+    "product_bits": 128,
+    "numerator_maximum": "340282366920938463444927863358058659840",
+    "maximum_division_rounds": 64,
+    "loop_only_when": "0 < numerator_high < d",
+    "saturation_test": "numerator_high >= d",
+    "right_shift_counts": [
+      32,
+      63
+    ],
+    "left_shift_implementation": "Wrapping doubling or multiplication by 2^32; no checked left shift with ambiguous value-overflow interpretation."
+  },
+  "reference": {
+    "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "variant": "lib/math/div64.c generic C, BITS_PER_ITER=32, unsigned-long width64",
+    "header": {
+      "path": "tests/linux_generic_mul_add_div_reference.h",
+      "bytes": 3747,
+      "sha256": "161ccaf91ad23ff97e366122a7c80d34e7047c940247e15fc8e6f5596d2a47fb",
+      "git_blob": "56eb137e73e527d1a86746834560b1cbbdab1f71"
+    },
+    "original_generic_function": "mul_u64_add_u64_div_u64",
+    "independent_oracle": "Host unsigned __int128 product-plus-addend and exact divide; no limb multiplication or bit division."
+  },
+  "architecture_boundary": "The Linux x86-64 asm override uses divq and can raise #DE when the quotient does not fit. This export explicitly implements generic C saturation. It is not an overflow-path replacement for that asm override.",
+  "metadata": {
+    "magic": "HIALVW01",
+    "version": 1,
+    "header_bytes": 32,
+    "record_bytes": 320,
+    "records": 1,
+    "bytes": 352,
+    "expected_raw": {
+      "bytes": 352,
+      "sha256": "858a557efb401bb23fb2cdce51bc0411968837b1cd1392cd74fb7749ceb47c21",
+      "git_blob": "9df426418b970040d3244c9728de418290c71827"
+    },
+    "expected_hex": {
+      "path": "validation/linux-generic-mul-add-div-source-8180/expected-metadata.hex",
+      "bytes": 705,
+      "sha256": "1f9ac046815a711654bb6ff2a21cf5f033d9a048da264102639c8746998426d1",
+      "git_blob": "780dea679969539900f90b284fdc92736975e5aa"
+    },
+    "kind": 2,
+    "name_length": 44,
+    "arity": 4,
+    "result": 1,
+    "effects": 8,
+    "parameter_slots": [
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "symbol_index": 2,
+    "calls": 0,
+    "contract": 1
+  },
+  "qualification": {
+    "source_data_check": {
+      "path": "validation/linux-generic-mul-add-div-source-8180/source-text-data-check.js",
+      "bytes": 3291,
+      "sha256": "62c2b8b2566bced754b2fb33b704fdf74edd80d5b88a6866d96c5ba653020d44",
+      "git_blob": "cd69c9e05889ada93eef2e1a36fe89ac8313b826"
+    },
+    "authored_arithmetic_vectors": 47950,
+    "authored_arithmetic_only": true,
+    "compiler_executed": false,
+    "native_executed": false,
+    "actual_object": null,
+    "actual_native": null,
+    "actual_kernel_or_guest": null
+  }
+}
