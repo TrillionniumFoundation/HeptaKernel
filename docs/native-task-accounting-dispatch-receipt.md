@@ -1,17 +1,18 @@
 # Native dispatch receipt accounting
 
-> Actual build295: the five-object graph, all 13 exports, 20 ABI records and 12 external relocations passed compile and original-report verification. The maximum measured policy stack requirement is 61,840 bytes within the fixed 65,536-byte capacity. See [complete build evidence](../validation/task-accounting-dispatch-receipt-build295/README.md). Functional native execution and real scheduler integration remain separate qualifications. The source snapshot below and its archived bytes are retained.
+> Actual qualification: build295 verified the five-object graph, all 13 exports, 20 ABI records, 12 external relocations and the 61,840-byte stack policy requirement within the fixed 65,536-byte capacity. Host296 then completed 164 actual entries: 51 successful and 113 expected nonzero returns, with all full records and continuous histories verified. Saved verification loaded no subject library and made no subject calls. See the [complete build evidence](../validation/task-accounting-dispatch-receipt-build295/README.md) and [complete native host evidence](../validation/task-accounting-dispatch-receipt-host296/README.md). Actual scheduler, clock, lifetime and syscall integration remain open.
 
 This HIA component keeps a captured accounting interval, a supplied scheduler
 decision, and its public accounting commit in one record. It supports exact
 replay without charging the same interval twice. A later supplied EOI result
 can enrich the receipt after accounting has already committed.
 
-At this source snapshot, deterministic author generation/checks and the
-independent 185-case pure-data reference campaign have completed. HIA semantic
-peer review, the new five-object build, and functional native execution have
-separate qualification records. The 185-case campaign used declared provider
-reply fixtures; its private scratch bytes are not the actual 245 baseline.
+Deterministic author generation, independent HIA semantic review, the
+185-case abstract reference campaign, the five-object native build and the
+164-entry ordinary native campaign have completed with separate original
+records. Native expectations use the later 164-record composed campaign with
+the unchanged 245 models. The earlier abstract campaign used declared provider
+reply fixtures; its private after-scratch is not used as a native expectation.
 Full Linux acceptance remains **HOLD**.
 
 ## Why capture and accounting are separate
@@ -149,11 +150,21 @@ complete raw records are retained. Ten synthetic provider-reply rows and their
 eleven dependent rows are explicitly marked; they do not qualify native provider
 behavior.
 
-The intended linked graph is five objects, 20 ABI records, 13 exports and 12
-external relocations, with 6560 metadata bytes. These are source expectations
-until the separate actual build verifies them. The stack requirement must be
-measured again over all 13 exports. The fixed 65536-byte policy and its
-three-times-capacity plus 4096-byte reserve remain unchanged.
+The actual linked graph contains five objects, 20 ABI records, 13 exports and
+12 external relocations, with 6560 metadata bytes. Build295 checked the complete
+linked text and all 13 export call graphs. The maximum policy requirement is
+61840 bytes within the unchanged 65536-byte capacity, using the fixed
+three-times-capacity plus 4096-byte reserve.
+
+Host296 compared all 164 actual native results against completed composed-model
+records. It retained 426 disjoint live allocations, 13 continuous histories
+with 46 entries, 656 journal rows and 328 fresh source checks. All 113 normal
+nonzero returns preserved public800; 11 changed private bytes as expected for
+this exact source baseline. The saved phase independently read the original
+records with zero subject calls and zero subject DSO loads. A separate passive
+review checked the complete original buffers, guards, source bindings and
+archives without rerunning the host or model. Whole-kernel stack paths and
+hardware event production still require separate integration evidence.
 
 Trusted time/calibration, task and CPU identity issuance, a real receipt producer
 at the raw scheduler-result boundary, IRQ/capture-point policy, mixed accounting,
