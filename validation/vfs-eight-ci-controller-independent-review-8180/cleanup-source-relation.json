@@ -1,0 +1,48 @@
+{
+  "schema": "heptakernel.vfs-eight-controller-cleanup-source-relation.v1",
+  "status": "SOURCE_ONLY_NOT_EXECUTED",
+  "original": {
+    "git_blob": "2995098af4a476cf963471ac882f59f08eff3e68",
+    "bytes": 20522,
+    "sha256": "297b671b854ae1ef5939c185d4e54a01b7dde3dca4b8e602fc6997c0b37dbe9b"
+  },
+  "candidate": {
+    "path": "validation/vfs-eight-ci-controller-independent-review-8180/proposed-controller-final.py.in",
+    "bytes": 22156,
+    "sha256": "b2791efe6ed6e533b7303353658080b7c01dd7c855558ace068fd240114ff2d4",
+    "git_blob": "cf884f84e3edc0e9756e1c56ab3c49c9cbbdf074"
+  },
+  "complete_unique_context_patch": {
+    "original": "def stop_group(process,reason,row):\n    row[\"termination_reason\"]=reason\n    try:\n        os.killpg(process.pid,signal.SIGTERM)\n    except ProcessLookupError:\n        pass\n    try:\n        process.wait(timeout=2)\n    except subprocess.TimeoutExpired:\n        try:\n            os.killpg(process.pid,signal.SIGKILL)\n        except ProcessLookupError:\n            pass\n        process.wait(timeout=5)\n    try:\n        os.killpg(process.pid,signal.SIGKILL)\n    except ProcessLookupError:\n        pass\n",
+    "replacement": "def stop_group(process,reason,row):\n    existing=row.get(\"termination_observation\")\n    if existing is not None:\n        need(existing.get(\"original_group_quiescent\") is True\n             and existing.get(\"leader_reaped\") is True,\n             \"earlier phase cleanup remains incomplete; no automatic retry\")\n        return\n    row[\"termination_reason\"]=reason\n    observation={\"pid\":process.pid,\"pgid\":process.pid,\"signals\":[],\n      \"leader_reaped\":False,\"original_group_quiescent\":False,\n      \"nested_session_custody_qualified\":False,\n      \"scope\":\"Only the recorded phase process group. The enclosing exporter must separately reject any remaining UID1000 process before full evidence custody.\"}\n    row[\"termination_observation\"]=observation\n    started=time.monotonic()\n    deadline=started+7.0\n    def send(sig):\n        try:\n            os.killpg(process.pid,sig)\n            observation[\"signals\"].append({\"signal\":int(sig),\"result\":\"sent\"})\n        except ProcessLookupError:\n            observation[\"signals\"].append({\"signal\":int(sig),\"result\":\"group absent\"})\n    send(signal.SIGTERM)\n    try:\n        process.wait(timeout=min(2.0,max(0.0,deadline-time.monotonic())))\n    except subprocess.TimeoutExpired:\n        pass\n    send(signal.SIGKILL)\n    try:\n        process.wait(timeout=max(0.0,deadline-time.monotonic()))\n        observation[\"leader_reaped\"]=True\n        observation[\"leader_exit_code\"]=process.returncode\n    except subprocess.TimeoutExpired:\n        observation[\"leader_exit_code\"]=process.poll()\n        observation[\"leader_reaped\"]=observation[\"leader_exit_code\"] is not None\n    while time.monotonic()<deadline:\n        try:\n            os.killpg(process.pid,0)\n        except ProcessLookupError:\n            observation[\"original_group_quiescent\"]=True\n            break\n        time.sleep(min(0.025,max(0.0,deadline-time.monotonic())))\n    observation[\"elapsed_cleanup_seconds\"]=round(time.monotonic()-started,6)\n    need(observation[\"leader_reaped\"] and observation[\"original_group_quiescent\"],\n         \"phase process termination remains unconfirmed; preserve failure and withhold full custody\")\n"
+  },
+  "whole_forward_and_inverse_equal": true,
+  "unchanged_top_level_definitions": [
+    "need",
+    "identity",
+    "serial",
+    "read",
+    "write_new",
+    "safe_relative",
+    "ordinary_ancestors",
+    "roots",
+    "budget",
+    "expand",
+    "child_limits",
+    "run_phase",
+    "stage_views_sources",
+    "bind_stack_plan",
+    "preserve_external_roots",
+    "main"
+  ],
+  "unchanged_all_other_bytes": true,
+  "cleanup_deadline_seconds": 7,
+  "old_cleanup_allowances_seconds": [
+    2,
+    5
+  ],
+  "original_group_confirmation_required": true,
+  "new_process_launches": 0,
+  "scope": "The original phase PGID only. Separately sessioned workers are covered by the mandatory enclosing UID1000 quiescence export gate, not by this function.",
+  "actual_process_cleanup_result": null
+}

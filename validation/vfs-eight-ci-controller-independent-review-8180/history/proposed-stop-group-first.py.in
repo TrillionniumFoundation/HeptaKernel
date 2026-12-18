@@ -1,0 +1,43 @@
+def stop_group(process,reason,row):
+    existing=row.get("termination_observation")
+    if existing is not None:
+        need(existing.get("original_group_quiescent") is True
+             and existing.get("leader_reaped") is True,
+             "earlier phase cleanup remains incomplete; no automatic retry")
+        return
+    row["termination_reason"]=reason
+    observation={"pid":process.pid,"pgid":process.pid,"signals":[],
+      "leader_reaped":False,"original_group_quiescent":False,
+      "nested_session_custody_qualified":False,
+      "scope":"Only the recorded phase process group. The enclosing exporter must separately reject any remaining UID1000 process before full evidence custody."}
+    row["termination_observation"]=observation
+    started=time.monotonic()
+    deadline=started+7.0
+    def send(sig):
+        try:
+            os.killpg(process.pid,sig)
+            observation["signals"].append({"signal":int(sig),"result":"sent"})
+        except ProcessLookupError:
+            observation["signals"].append({"signal":int(sig),"result":"group absent"})
+    send(signal.SIGTERM)
+    try:
+        process.wait(timeout=min(2.0,max(0.0,deadline-time.monotonic())))
+    except subprocess.TimeoutExpired:
+        pass
+    send(signal.SIGKILL)
+    try:
+        process.wait(timeout=max(0.0,deadline-time.monotonic()))
+        observation["leader_reaped"]=True
+        observation["leader_exit_code"]=process.returncode
+    except subprocess.TimeoutExpired:
+        observation["leader_exit_code"]=process.poll()
+    while time.monotonic()<deadline:
+        try:
+            os.killpg(process.pid,0)
+        except ProcessLookupError:
+            observation["original_group_quiescent"]=True
+            break
+        time.sleep(min(0.025,max(0.0,deadline-time.monotonic())))
+    observation["elapsed_cleanup_seconds"]=round(time.monotonic()-started,6)
+    need(observation["leader_reaped"] and observation["original_group_quiescent"],
+         "phase process termination remains unconfirmed; preserve failure and withhold full custody")
