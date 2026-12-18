@@ -1,3 +1,5 @@
+> Build update: the constant-range revision passed actual compile/link/report verification: 3 objects, 7 exports and a 51,616-byte requirement under the unchanged 65,536-byte stack policy. Functional native execution is pending. See the [build evidence](../validation/task-accounting-owned-group-build254-281/README.md). Earlier source-only statements below are historical.
+
 # Fixed two-member ordinary accounting owner
 
 This component owns two supplied accounting records through initialization, sequenced updates, one-time sealing and complete collection. It composes the existing leaf reducer and group collector. It establishes a record protocol for ordinary, exclusively owned buffers. Identity issuance, trusted kernel measurements, task death, reaping and resource reclamation remain outside this component.
