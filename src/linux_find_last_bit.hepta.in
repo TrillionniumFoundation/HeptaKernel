@@ -1,0 +1,92 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(_find_last_bit,find_last_bit)
+fn _find_last_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64)
+  last_zero:u64 = const() {"value":0}
+  last_empty:bool = compare.eq(size,last_zero)
+  branch last_empty absent(size) initialize(bitmap,size)
+block initialize(initial_bitmap:readbuf,initial_size:u64)
+  initial_one:u64 = const() {"value":1}
+  initial_last:u64 = int.sub.wrap(initial_size,initial_one)
+  initial_word_shift:u64 = const() {"value":6}
+  initial_index:u64 = int.shr.checked(initial_last,initial_word_shift)
+  initial_zero:u64 = const() {"value":0}
+  initial_negative:u64 = int.sub.wrap(initial_zero,initial_size)
+  initial_low_mask:u64 = const() {"value":63}
+  initial_shift:u64 = bit.and(initial_negative,initial_low_mask)
+  initial_all:u64 = const() {"value":18446744073709551615}
+  initial_mask:u64 = int.shr.checked(initial_all,initial_shift)
+  jump word(initial_bitmap,initial_size,initial_index,initial_mask)
+block word(word_bitmap:readbuf,word_size:u64,word_index:u64,word_mask:u64)
+  word_byte_shift:u64 = const() {"value":3}
+  word_byte_offset:u64 = int.shl.checked(word_index,word_byte_shift)
+  word_at:usize = int.cast(word_byte_offset) {"mode":"wrap"}
+  word_value:u64 = call(word_bitmap,word_at) {"function":"linux_last_read_word"}
+  word_candidate:u64 = bit.and(word_value,word_mask)
+  word_zero:u64 = const() {"value":0}
+  word_found:bool = compare.ne(word_candidate,word_zero)
+  branch word_found found(word_index,word_candidate) advance(word_bitmap,word_size,word_index)
+block advance(advance_bitmap:readbuf,advance_size:u64,advance_index:u64)
+  advance_zero:u64 = const() {"value":0}
+  advance_done:bool = compare.eq(advance_index,advance_zero)
+  branch advance_done absent(advance_size) previous(advance_bitmap,advance_size,advance_index)
+block previous(previous_bitmap:readbuf,previous_size:u64,previous_index:u64)
+  previous_one:u64 = const() {"value":1}
+  previous_index_value:u64 = int.sub.wrap(previous_index,previous_one)
+  previous_all:u64 = const() {"value":18446744073709551615}
+  jump word(previous_bitmap,previous_size,previous_index_value,previous_all)
+block found(found_index:u64,found_candidate:u64)
+  found_high:u64 = call(found_candidate) {"function":"linux_last_high_bit"}
+  found_word_shift:u64 = const() {"value":6}
+  found_base:u64 = int.shl.checked(found_index,found_word_shift)
+  found_position:u64 = int.add.wrap(found_base,found_high)
+  ret(found_position)
+block absent(absent_size:u64)
+  ret(absent_size)
+end
+fn find_last_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64)
+  public_last_result:u64 = call(bitmap,size) {"function":"_find_last_bit"}
+  ret(public_last_result)
+end
+fn linux_last_high_bit(word:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64)
+  high_initial:u64 = const() {"value":0}
+  jump probe(word,high_initial)
+block probe(probe_word:u64,probe_index:u64)
+  high_one:u64 = const() {"value":1}
+  high_next_word:u64 = int.shr.checked(probe_word,high_one)
+  high_zero:u64 = const() {"value":0}
+  high_finished:bool = compare.eq(high_next_word,high_zero)
+  branch high_finished found_high(probe_index) advance_high(high_next_word,probe_index)
+block advance_high(advance_word:u64,advance_index:u64)
+  high_increment:u64 = const() {"value":1}
+  high_next_index:u64 = int.add.wrap(advance_index,high_increment)
+  jump probe(advance_word,high_next_index)
+block found_high(found_bit:u64)
+  ret(found_bit)
+end
+fn linux_last_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end

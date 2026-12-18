@@ -1,0 +1,252 @@
+{
+  "schema": "heptakernel.linux-find-last-bit-abi.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "source": {
+    "path": "src/linux_find_last_bit.hepta.in",
+    "bytes": 4771,
+    "sha256": "5b672d58cf7b7add3341e706e1f2fdba2b69a53258324e37a119457bc7abdcd6",
+    "git_blob": "f8b6a45642d8570c4c0f329c7280612d522fe39c"
+  },
+  "architecture": "x86_64",
+  "data_model": "LP64",
+  "endianness": "little",
+  "profile": "hepta.hia.program.link-views.v1",
+  "original_compiler": {
+    "path": "ordinary/compiler-rebuilt-2",
+    "bytes": 810457,
+    "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"
+  },
+  "compiler_lock": {
+    "path": "compatibility/hia-link-views-toolchain-lock.json",
+    "bytes": 2823,
+    "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
+    "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e"
+  },
+  "upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "generic_provider": "unsigned long _find_last_bit(const unsigned long *addr, unsigned long size)",
+    "public_header": "static __always_inline unsigned long find_last_bit(const unsigned long *addr, unsigned long size)",
+    "generic_provider_export": "EXPORT_SYMBOL(_find_last_bit)",
+    "named_operation": "Largest set-bit index below size, or size when none."
+  },
+  "exports": [
+    {
+      "name": "_find_last_bit",
+      "parameters": [
+        "readbuf",
+        "u64"
+      ],
+      "parameter_type_codes": [
+        6,
+        1
+      ],
+      "result": "u64",
+      "result_type_code": 1,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_mask": 10,
+      "contract": 1,
+      "machine_argument_words": 3,
+      "symbol_index": 2,
+      "metadata_calls": 0
+    },
+    {
+      "name": "find_last_bit",
+      "parameters": [
+        "readbuf",
+        "u64"
+      ],
+      "parameter_type_codes": [
+        6,
+        1
+      ],
+      "result": "u64",
+      "result_type_code": 1,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_mask": 10,
+      "contract": 1,
+      "machine_argument_words": 3,
+      "symbol_index": 3,
+      "metadata_calls": 0
+    }
+  ],
+  "imports": [],
+  "machine_ABI": {
+    "C_declaration": "uint64_t name(const unsigned char *bitmap, uint64_t byte_length, uint64_t size)",
+    "registers": [
+      "RDI=bitmap pointer",
+      "RSI=borrowed byte length",
+      "RDX=unsigned bit size"
+    ],
+    "result": "RAX=u64",
+    "pointer_plus_length_readbuf": true,
+    "conventional_Linux_C_drop_in_ABI": false,
+    "callers": "Only explicit borrowed-view callers supplying all three machine words may call these exports."
+  },
+  "memory": {
+    "bit_numbering": "Byte position/8, low bit position%8; each Linux unsigned long is eight little-endian bytes.",
+    "normal_extent": "8 * (floor(size/64) + (size%64 != 0)); evaluate without size+63 overflow.",
+    "zero_size": "Return 0 before any buffer.load. Length zero with an inaccessible or null pointer is not dereferenced.",
+    "validity": "For nonzero size the caller provides at least normal_extent readable bytes in one live stable borrowed view. Padding bits are arbitrary. Alignment is unrestricted because the original byte reader performs eight buffer.load operations.",
+    "ownership": "Synchronous shared read-only borrow; other immutable aliases may exist. No mutation, allocation, retained view, ownership transfer or atomic/concurrent snapshot guarantee.",
+    "malformed_view": "Existing buffer.load bounds/trap behavior is retained. No new status return or complete pre-scan extent admission is added; the result theorem assumes a valid stable view."
+  },
+  "arithmetic": {
+    "domain": "All unsigned 64-bit sizes for which the required stable view exists; size0 requires no bytes. This is a source-level totality theorem, not a claim that huge extents are physically realizable or finish within a process deadline.",
+    "maximum_word_index": "2^58-1",
+    "maximum_word_offset": "2^61-8",
+    "maximum_byte_address_offset": "2^61-1",
+    "maximum_normal_extent": "2^61",
+    "initial_mask": "UINT64_MAX >> ((0-size mod 2^64) & 63)",
+    "mask_shift_range": [
+      0,
+      63
+    ],
+    "loop": "Descending word index; at zero return size before decrement. No post-zero index is used.",
+    "result": "Maximum i in [0,size) whose stored bit is 1, or size.",
+    "forward_provider_domain_unchanged": true
+  },
+  "implementation": {
+    "functions": [
+      {
+        "name": "_find_last_bit",
+        "parameters": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64",
+        "effects": [
+          "read",
+          "trap"
+        ],
+        "blocks": 7,
+        "declared_values": 45,
+        "instructions": 28,
+        "calls": 2,
+        "terminators": 7
+      },
+      {
+        "name": "find_last_bit",
+        "parameters": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64",
+        "effects": [
+          "read",
+          "trap"
+        ],
+        "blocks": 1,
+        "declared_values": 3,
+        "instructions": 1,
+        "calls": 1,
+        "terminators": 1
+      },
+      {
+        "name": "linux_last_high_bit",
+        "parameters": [
+          "u64"
+        ],
+        "result": "u64",
+        "effects": [
+          "trap"
+        ],
+        "blocks": 4,
+        "declared_values": 13,
+        "instructions": 7,
+        "calls": 0,
+        "terminators": 4
+      },
+      {
+        "name": "linux_last_read_word",
+        "parameters": [
+          "readbuf",
+          "usize"
+        ],
+        "result": "u64",
+        "effects": [
+          "read",
+          "trap"
+        ],
+        "blocks": 4,
+        "declared_values": 25,
+        "instructions": 14,
+        "calls": 0,
+        "terminators": 4
+      }
+    ],
+    "counts": {
+      "functions": 4,
+      "blocks": 16,
+      "typed_instructions": 50,
+      "terminators": 16,
+      "source_calls": 3,
+      "imports": 0,
+      "buffer_load_instructions": 1,
+      "buffer_store_instructions": 0
+    },
+    "private_word_reader": "Exact existing linux_find_read_word body; only function name changed to linux_last_read_word. It has no public export or import ABI.",
+    "private_high_bit": "Called only with a nonzero masked word; bounded right-shift loop returns its most significant set-bit index."
+  },
+  "metadata": {
+    "section": ".hia.abi",
+    "magic": "HIALVW01",
+    "version": 1,
+    "contract": 1,
+    "header_bytes": 32,
+    "record_bytes": 320,
+    "records": 2,
+    "expected_raw": {
+      "bytes": 672,
+      "sha256": "4066c4c4195d8cfaa5d54fdabdb1d7db2b490b5aa7c4c2774f0945b70fd06f0f",
+      "git_blob": "606f63e4266519cfc0fa5d7ac7879e4f47965fad"
+    },
+    "hex": {
+      "path": "validation/linux-find-last-bit-source-8180/expected-metadata.hex",
+      "bytes": 1345,
+      "sha256": "5cce72b2970648920c24a2bd4855699e9b67a32886521fe55cbd2a56eef9412b",
+      "git_blob": "6956354a95d069312f14c2cfafae11fd4942413a"
+    }
+  },
+  "ELF_expectations": {
+    "type": "ET_REL",
+    "machine": "EM_X86_64",
+    "sections": [
+      "",
+      ".text",
+      ".symtab",
+      ".strtab",
+      ".shstrtab",
+      ".note.GNU-stack",
+      ".rela.text",
+      ".hia.abi"
+    ],
+    "symbol_table_entries": 4,
+    "external_CALL_relocations": 0,
+    "undefined_symbols": 0,
+    "private_source_calls_resolved_internally": 3,
+    "text_bytes": null,
+    "object_identity": null,
+    "source_provider_local_calls": 2,
+    "source_public_wrapper_calls": 1,
+    "machine_internal_CALL_count": null
+  },
+  "actual": {
+    "source_independent_review": null,
+    "original_compiler_calls": null,
+    "original_object": null,
+    "guarded_native_O0": null,
+    "guarded_native_O2": null,
+    "full_runtime_stack": null,
+    "kernel_or_guest_activation": null
+  },
+  "actual_subject_calls": 0,
+  "ref_updates": 0
+}

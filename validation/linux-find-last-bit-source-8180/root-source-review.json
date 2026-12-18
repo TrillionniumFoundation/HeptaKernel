@@ -1,0 +1,71 @@
+{
+  "schema": "heptakernel.linux-find-last-bit-root-source-review.v1",
+  "status": "PASS",
+  "source": {
+    "bytes": 4771,
+    "sha256": "5b672d58cf7b7add3341e706e1f2fdba2b69a53258324e37a119457bc7abdcd6",
+    "git_blob": "f8b6a45642d8570c4c0f329c7280612d522fe39c"
+  },
+  "whole_private_reader_inverse": true,
+  "full_primary_sources_read": [
+    {
+      "path": "lib/find_bit.c",
+      "bytes": 8363,
+      "sha256": "791aa0c57790c6b75032b27fa6086080a3e85d80c2a1da01fbd45b5f45035da5",
+      "git_blob": "5ac52dfce73006660710a6fea5c761745b41ca49"
+    },
+    {
+      "path": "include/linux/find.h",
+      "bytes": 21149,
+      "sha256": "2cca3fbff1a9ab1492690f8b986f05e4f1209f40b0264c1894cbba35425e2571",
+      "git_blob": "a129f8205fb6c6698db29195b841f353462b73d3"
+    },
+    {
+      "path": "include/linux/bitmap.h",
+      "bytes": 31839,
+      "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+      "git_blob": "7df1573a409c3c4959d119c337672965e27d5102"
+    },
+    {
+      "path": "include/asm-generic/bitops/__fls.h",
+      "bytes": 1038,
+      "sha256": "47f63d0e7220ccc8fb9fe469f2abbb315ae199870271685475e8a55b3e67ac6e",
+      "git_blob": "35f33780ca6c37275b71db029b27b8c1d2f8968b"
+    },
+    {
+      "path": "arch/x86/include/asm/bitops.h",
+      "bytes": 11342,
+      "sha256": "90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008",
+      "git_blob": "c2ce213f2b9bf66960fe9ad9884b312875389db2"
+    }
+  ],
+  "finite_literal_oracle": {
+    "status": "PASS",
+    "rows": 153,
+    "planned_entries_per_optimization": 922,
+    "oracle": "Ascending individual stored bits, all seven UINT64_C fields parsed as arbitrary precision integers; no source code or target executed."
+  },
+  "arithmetic_domain": "All u64 bit counts whose 8*ceil(n/64) stable borrowed view exists; zero count performs no load.",
+  "arithmetic_bound": "Initial word index <=2^58-1; final readable byte offset <=2^61-1; descending cursor reaches zero without live underflow; initial mask shift 0..63; nonzero high-bit helper <=64 probes.",
+  "abi": "Two logical arguments readbuf,u64 become three machine words; neither export is the two-machine-word Linux C ABI.",
+  "scope": "Source review; native compilation, guard-page tests and full runtime stack qualification remain unexecuted for this new candidate.",
+  "full_linux_complete": false,
+  "metadata_reconstruction": {
+    "status": "PASS",
+    "independent_complete_metadata_reconstruction": {
+      "bytes": 672,
+      "sha256": "4066c4c4195d8cfaa5d54fdabdb1d7db2b490b5aa7c4c2774f0945b70fd06f0f",
+      "git_blob": "606f63e4266519cfc0fa5d7ac7879e4f47965fad"
+    },
+    "export_records": 2,
+    "imports": 0,
+    "call_sites": 0,
+    "record_bytes": 320
+  },
+  "abi_correction": {
+    "original_git_blob": "91e6ae3a99d15f40b19503edc00f8a8a8c093276",
+    "removed": "ELF_expectations.public_wrapper_internal_calls=2",
+    "reason": "Unmeasured machine prediction. The source contains two local provider calls and one public wrapper call; actual machine CALL count remains null until compiled.",
+    "author_acknowledged": true
+  }
+}
