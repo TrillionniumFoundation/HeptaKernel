@@ -1,0 +1,92 @@
+{
+  "schema": "heptakernel.source-fixture-document-relation.v1",
+  "HIA_unchanged": {
+    "bytes": 2127,
+    "sha256": "6c5e56918e28f7c6ab54a082f1a02f7a11e7cea9373e56ea01613f163e8c9b42",
+    "git_blob": "2de1565b62f4a73fddb6198f6d80e77289871ace"
+  },
+  "reference_unchanged": {
+    "bytes": 2562,
+    "sha256": "fe3f9997a73c0352441e498cb06831b8e11dcb07cb6e2d87523e1235550adf43",
+    "git_blob": "1d15f2a417688076c7eb57236615ce861c73f7d9"
+  },
+  "metadata_unchanged": {
+    "bytes": 992,
+    "sha256": "a44535e2d03ee7378e0d29f2f900d9e122ceea31fc060759582e849e3bcbad38",
+    "git_blob": "3697a870e2979c5131b7364c0d9777a4b6e6c8b4"
+  },
+  "abi": {
+    "parent": {
+      "bytes": 5039,
+      "sha256": "08cbffda6fc387b50985c4b8e38c7b6b603a78f7152a841c124e155306548e47",
+      "git_blob": "16f72ae8feb9f379af293c5f4947d0e1b4aa28ca"
+    },
+    "candidate": {
+      "bytes": 6203,
+      "sha256": "aac8cebdd061fe5701157a790099fdb5dce6234c069d9c94952904ac8d566d82",
+      "git_blob": "190f54865bbc6a78d7eb02b523e20357ed268ee3"
+    },
+    "operations": [
+      {
+        "path": "qualification.finite_fixture",
+        "before": "IN_PREPARATION",
+        "after": "SOURCE_FROZEN_NOT_COMPILED_OR_EXECUTED"
+      },
+      {
+        "path": "finite_fixture",
+        "before": "ABSENT",
+        "after": {
+          "path": "tests/linux_hash_integer_native.c",
+          "bytes": 14271,
+          "sha256": "91effe8dae2439355421c088331b6518ac7b10e7b949cadaa490ffad6e14139b",
+          "git_blob": "025e2a79e5e7206a37e5ebebf4ad12ccd36fd7b1",
+          "corpus": {
+            "path": "validation/linux-hash-integer-source-8180/finite-corpus.json",
+            "bytes": 4195,
+            "sha256": "38dfd18e203d9509f905ed68b9f201422c8397f07eaa0363e7298fa94e5e35a4",
+            "git_blob": "871bcddfb48a4541ef6830dd7961f30bc676c10b"
+          },
+          "planned_returns": 479625,
+          "expected_stdout": {
+            "path": "validation/linux-hash-integer-source-8180/fixture-expected-stdout.json",
+            "bytes": 360,
+            "sha256": "898358d1bec3d4a9546847a5d3927c7c5dde8d63107ae4424fb479f9a347c188",
+            "git_blob": "9f1c3b0747a0d241cf4ac784d81982957235835f"
+          },
+          "data_model_result": {
+            "bytes": 2551,
+            "sha256": "c3577ed0baf7cba0767948b54db5564308b4392c3c7f298e69976ca85a5feeee",
+            "git_blob": "358a6da07ea1f13bbdbbb270a263ecfabb7c7682"
+          },
+          "negative_controls": 5,
+          "negative_control_HIA_calls": 0,
+          "C_dialect": "GNU11",
+          "actual_HIA_returns": 0
+        }
+      }
+    ],
+    "whole_reverse_equal": true
+  },
+  "document": {
+    "parent": {
+      "bytes": 4477,
+      "sha256": "5b20152112ea51a20edd133b7a0fb4f8f458efb39f579921b1f6ea3b88c3bff7",
+      "git_blob": "898c9969ccefadd9836d3185d37965f764c4f839"
+    },
+    "candidate": {
+      "bytes": 6446,
+      "sha256": "6d8887e09253985878a277f3cb41c84930c7116758c30db2d5429d8cf90b1f6a",
+      "git_blob": "3ec78ee49819665582d041959cfb88890acdb804"
+    },
+    "contexts": [
+      {
+        "before": "A separate finite fixture is being prepared. It will compare the retained\nLinux bodies with independent base-65536 product limbs and bit-window\nselection, including every valid width, zero and excessive widths, 16-bit\ninput enumeration, single-bit neighbours and a fixed random sequence.\nNo candidate has run. The checked status convention, finite observations\nand original native scope will remain separate. Full Linux acceptance is\n**HOLD**.\n",
+        "after": "## Frozen finite fixture\n\nThe [C fixture](../tests/linux_hash_integer_native.c) now freezes 479,625\nplanned HIA returns: 196,728 raw32, 136,296 checked32 and 146,601 checked64.\nIts [corpus](../validation/linux-hash-integer-source-8180/finite-corpus.json)\nfixes all arrays, input order, random seed and fingerprint rule. Four groups\ncontain 3,081, 262,144, 15,744 and 198,656 calls: boundary values across all\nvalid widths and selected invalid widths, 16-bit input enumeration,\nsingle-bit neighbours and a deterministic 64-bit random sequence.\n\nFor each future HIA return the fixture compares the complete value with the\nretained Linux reference and an independent base-65536 product-limb oracle.\nThe oracle selects at most 32 individual result bits after the specified\nshift. It uses 16-by-16 multiplication and carries below 2^34, with no\n64-by-64 product. The 476,728 raw or valid-width cases are counted separately\nfrom 2,897 invalid-width adapter cases; an undefined upstream C shift is\nnever invoked.\n\nThere are 72,606 valid hash64 cases at widths above 32, including 70,232\nwhose u32 return discards nonzero high bits. The first mismatch records the\ngroup, ordinal, kind, full input, bit count and all three complete results.\nA fingerprint is accumulated from the actual HIA return for every future\ncase. All group fingerprints, counters and the random generator terminal\nstate are required before the 360-byte expected stdout is printed.\n\nFive fixed negative controls reject a wrong factor, using the bit count as\nthe shift, narrowing hash64 before shifting, omitting its final u32 return,\nand aliasing the invalid status with zero. They call no HIA entry and use\nonly defined C shifts. They are separate from the 479,625 planned HIA\nreturns. A source-data check also confirms all literal input arrays and\nthe complete expected stdout formatting without executing the C fixture.\n\nThe frozen limb model and ROOT's independent BigInt model have only run as\npure data calculations. They agree on all planned counts and four cumulative\nfingerprints, ending at `5436f0118631dc59`; the generator ends at\n`5e3e9dd33e9f3031`. Those values are mathematical expectations, not observed\nHIA or C returns. GNU11 compilation, native execution and actual object\nmetadata remain pending. The original source checkpoint and bounded\ntwo-compile request remain immutable historical inputs. Full Linux\nacceptance is **HOLD**.\n"
+      }
+    ],
+    "whole_forward_equal": true,
+    "whole_reverse_equal": true
+  },
+  "candidate_calls": 0,
+  "scope": "Adds frozen finite source and data arithmetic; existing source/compile-plan checkpoint copies remain unchanged."
+}

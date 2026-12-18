@@ -1,0 +1,143 @@
+{
+  "schema": "heptakernel.linux-hash-integer-finite-corpus.v1",
+  "status": "FROZEN_INPUT_ORDER_ONLY_NO_HIA_OR_C_EXECUTION",
+  "edge32": [
+    "0x00000000",
+    "0x00000001",
+    "0x00000002",
+    "0x00000003",
+    "0x00000007",
+    "0x0000000f",
+    "0x00000010",
+    "0x0000001f",
+    "0x00000020",
+    "0x0000003f",
+    "0x00000040",
+    "0x000000ff",
+    "0x00000100",
+    "0x0000ffff",
+    "0x00010000",
+    "0x7fffffff",
+    "0x80000000",
+    "0x80000001",
+    "0xfffffffe",
+    "0xffffffff",
+    "0x55555555",
+    "0xaaaaaaaa",
+    "0x61c88647",
+    "0x9e3779b9"
+  ],
+  "edge64": [
+    "0x0000000000000000",
+    "0x0000000000000001",
+    "0x0000000000000002",
+    "0x0000000000000003",
+    "0x0000000000000007",
+    "0x000000000000000f",
+    "0x0000000000000010",
+    "0x000000000000001f",
+    "0x0000000000000020",
+    "0x000000000000003f",
+    "0x0000000000000040",
+    "0x00000000000000ff",
+    "0x0000000000000100",
+    "0x000000000000ffff",
+    "0x0000000000010000",
+    "0x00000000ffffffff",
+    "0x0000000100000000",
+    "0x0000000100000001",
+    "0x7fffffffffffffff",
+    "0x8000000000000000",
+    "0x8000000000000001",
+    "0xfffffffffffffffe",
+    "0xffffffffffffffff",
+    "0x5555555555555555",
+    "0xaaaaaaaaaaaaaaaa",
+    "0x61c8864680b583eb",
+    "0x9e3779b97f4a7c15"
+  ],
+  "invalid32": [
+    0,
+    33,
+    34,
+    63,
+    64,
+    65,
+    255,
+    256,
+    2147483647,
+    2147483648,
+    4294967295
+  ],
+  "invalid64": [
+    0,
+    65,
+    66,
+    127,
+    128,
+    255,
+    256,
+    2147483647,
+    2147483648,
+    4294967294,
+    4294967295
+  ],
+  "rng": {
+    "seed": "0x686173682d763031",
+    "multiplier": "6364136223846793005",
+    "increment": "1442695040888963407",
+    "modulus": "2^64",
+    "iterations": 65536
+  },
+  "fingerprint": {
+    "initial": "0xcbf29ce484222325",
+    "multiplier": "1099511628211",
+    "word_order": [
+      "kind",
+      "value",
+      "bits",
+      "answer"
+    ],
+    "update": "For each u64 word w: state=((state XOR w)*multiplier) mod 2^64; kind 1=raw32, 2=checked32, 3=checked64. Raw uses bits=0."
+  },
+  "groups": [
+    {
+      "id": 0,
+      "name": "edges_all_widths",
+      "order": "Each edge32 in listed order: raw32; checked32 bits 1..32 increasing; checked32 invalid32 in listed order. Then each edge64 in listed order: checked64 bits 1..64 increasing; checked64 invalid64 in listed order.",
+      "planned_calls": 3081
+    },
+    {
+      "id": 1,
+      "name": "sixteen_bit_enumeration",
+      "order": "For i=0..65535: raw32(i); raw32(UINT32_MAX XOR i); checked32((i<<16)|i,1+(i%32)); checked64((u64(i)<<48)|(u64(i)<<32)|(u64(i)<<16)|i,1+(i%64)).",
+      "planned_calls": 262144
+    },
+    {
+      "id": 2,
+      "name": "bit_neighbours",
+      "order": "For bit=0..31, power=1u<<bit, values [power-1,power,power+1] modulo 2^32: each value raw32, checked32 all bits 1..32 increasing, checked32 invalid bits (bit odd ? 0 : 33). Then bit=0..63 and power=1ull<<bit, values [power-1,power,power+1] modulo 2^64: each value checked64 all bits 1..64 increasing then checked64 invalid bits (bit odd ? 0 : 65).",
+      "planned_calls": 15744
+    },
+    {
+      "id": 3,
+      "name": "fixed_random",
+      "order": "For i=0..65535 advance the LCG once; low=state mod 2^32; raw32(low); checked32(low,1+((state>>32)&31)); checked64(state,1+((state>>40)&63)); when i%64==0 additionally checked32(low,bad) then checked64(state,bad), bad=u32(state>>32)|0x80000000.",
+      "planned_calls": 198656
+    }
+  ],
+  "planned_counts": {
+    "returns": 479625,
+    "raw32": 196728,
+    "checked32": 136296,
+    "checked64": 146601,
+    "valid_checked32": 134912,
+    "invalid_checked32": 1384,
+    "valid_checked64": 145088,
+    "invalid_checked64": 1513,
+    "defined_Linux_comparisons": 476728,
+    "adapter_status_comparisons": 2897
+  },
+  "independent_oracle": "Base-65536 schoolbook convolution truncated to 2 or 4 limbs, then at most 32 individual output bits from the shifted limb window. No 64x64 product in the oracle; 16x16 products and carry fit within 2^34.",
+  "scope": "Finite source arithmetic and future fixture inputs only; not exhaustive all-u64 native validation, kernel integration or architecture override coverage."
+}

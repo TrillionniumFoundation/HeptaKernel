@@ -1,0 +1,216 @@
+{
+  "schema": "heptakernel.linux-integer-hash-abi.v1",
+  "status": "SOURCE_ONLY_NOT_COMPILED_OR_EXECUTED",
+  "source": {
+    "path": "src/linux_hash_integer.hepta.in",
+    "bytes": 2127,
+    "sha256": "6c5e56918e28f7c6ab54a082f1a02f7a11e7cea9373e56ea01613f163e8c9b42",
+    "git_blob": "2de1565b62f4a73fddb6198f6d80e77289871ace"
+  },
+  "reference": {
+    "path": "tests/linux_hash_integer_reference.h",
+    "bytes": 2562,
+    "sha256": "fe3f9997a73c0352441e498cb06831b8e11dcb07cb6e2d87523e1235550adf43",
+    "git_blob": "1d15f2a417688076c7eb57236615ce861c73f7d9"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "architecture": "x86_64",
+  "calling_convention": "System V AMD64 scalar integers",
+  "C_reference_data_model": "LP64",
+  "exports": [
+    {
+      "name": "native_linux_hash_32_mix",
+      "params": [
+        3
+      ],
+      "result": 3,
+      "effects": 0,
+      "symbol_index": 2,
+      "contract": 1,
+      "parameters": [
+        "value:u32"
+      ],
+      "result_type": "u32",
+      "source_calls": 0
+    },
+    {
+      "name": "native_linux_hash_32_checked",
+      "params": [
+        3,
+        3
+      ],
+      "result": 1,
+      "effects": 8,
+      "symbol_index": 3,
+      "contract": 1,
+      "parameters": [
+        "value:u32",
+        "bits:u32"
+      ],
+      "result_type": "u64",
+      "source_calls": 0
+    },
+    {
+      "name": "native_linux_hash_64_generic_checked",
+      "params": [
+        1,
+        3
+      ],
+      "result": 1,
+      "effects": 8,
+      "symbol_index": 4,
+      "contract": 1,
+      "parameters": [
+        "value:u64",
+        "bits:u32"
+      ],
+      "result_type": "u64",
+      "source_calls": 0
+    }
+  ],
+  "imports": [],
+  "memory_accesses": 0,
+  "borrowed_parameters": 0,
+  "domain": {
+    "value32": [
+      "0",
+      "4294967295"
+    ],
+    "value64": [
+      "0",
+      "18446744073709551615"
+    ],
+    "bits_input": [
+      "0",
+      "4294967295"
+    ],
+    "checked32_success_bits": [
+      1,
+      32
+    ],
+    "checked64_success_bits": [
+      1,
+      64
+    ],
+    "invalid_bits": "Zero or above the respective width returns 4294967296 before any shift."
+  },
+  "constants": {
+    "GOLDEN_RATIO_32": "0x61C88647",
+    "GOLDEN_RATIO_64": "0x61C8864680B583EB",
+    "GOLDEN_RATIO_64_decimal": "7046029254386353131"
+  },
+  "result_encoding": {
+    "success": "u32 for raw; zero-extended u32 in u64 for checked exports",
+    "successful_range": [
+      "0",
+      "4294967295"
+    ],
+    "invalid_status": "4294967296",
+    "status_never_aliases_success": true
+  },
+  "semantics": {
+    "mix32": "(value*C32) mod 2^32",
+    "checked32": "For 1<=bits<=32: ((value*C32) mod 2^32)>>(32-bits), widened to u64.",
+    "checked64": "For 1<=bits<=64: ((((value*C64) mod 2^64)>>(64-bits)) mod 2^32), widened to u64.",
+    "critical_order": "wrap64, shift, narrow to u32, widen to u64; includes bits 33..64",
+    "shift_counts": {
+      "checked32": [
+        0,
+        31
+      ],
+      "checked64": [
+        0,
+        63
+      ]
+    },
+    "guard_order": "reject zero; unsigned upper bound; calculate",
+    "effect_note": "Checked shifts require mask 8; source guards establish valid counts; emitted code is unobserved."
+  },
+  "source_shape": {
+    "functions": 3,
+    "blocks": 9,
+    "typed_operations": 26,
+    "loops": 0,
+    "external_calls": 0,
+    "source_profile_changes": 0
+  },
+  "upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "include/linux/hash.h",
+    "bytes": 2998,
+    "sha256": "3619d01cd90fdaa882cccd85e1dfefe200de0578f7e2f5ccccb8cda9add4629c",
+    "git_blob": "38edaa08f862938ec8418d7930457fc2e10ebba2",
+    "selected": [
+      "__hash_32_generic",
+      "hash_32 bound to generic __hash_32",
+      "hash_64_generic LP64 branch"
+    ],
+    "architecture_override_claim": false,
+    "pointer_helpers_implemented": false,
+    "ILP32_hash64_qualification": false
+  },
+  "metadata": {
+    "magic": "HIALVW01",
+    "version": 1,
+    "header_bytes": 32,
+    "record_bytes": 320,
+    "records": 3,
+    "bytes": 992,
+    "expectation_only": true,
+    "expected_raw": {
+      "bytes": 992,
+      "sha256": "a44535e2d03ee7378e0d29f2f900d9e122ceea31fc060759582e849e3bcbad38",
+      "git_blob": "3697a870e2979c5131b7364c0d9777a4b6e6c8b4"
+    },
+    "expected_hex": {
+      "path": "validation/linux-hash-integer-source-8180/expected-metadata.hex",
+      "bytes": 1985,
+      "sha256": "412608dfcbd8b740fa4d248a3859f0aa9bd41a44a0ac4e4ca15326c0fb23a78b",
+      "git_blob": "c49873298efea0ef1ada3acde70041ce91394975"
+    }
+  },
+  "qualification": {
+    "source_and_reference_prepared": true,
+    "metadata_source_expectation_prepared": true,
+    "finite_fixture": "SOURCE_FROZEN_NOT_COMPILED_OR_EXECUTED",
+    "compiler_executed": false,
+    "C_executed": false,
+    "native_executed": false,
+    "actual_HIA_compiler_calls": 0,
+    "actual_GCC_calls": 0,
+    "actual_native_entries": 0,
+    "actual_guest_entries": 0,
+    "actual_object": null,
+    "actual_text": null,
+    "full_linux_acceptance": "HOLD"
+  },
+  "finite_fixture": {
+    "path": "tests/linux_hash_integer_native.c",
+    "bytes": 14271,
+    "sha256": "91effe8dae2439355421c088331b6518ac7b10e7b949cadaa490ffad6e14139b",
+    "git_blob": "025e2a79e5e7206a37e5ebebf4ad12ccd36fd7b1",
+    "corpus": {
+      "path": "validation/linux-hash-integer-source-8180/finite-corpus.json",
+      "bytes": 4195,
+      "sha256": "38dfd18e203d9509f905ed68b9f201422c8397f07eaa0363e7298fa94e5e35a4",
+      "git_blob": "871bcddfb48a4541ef6830dd7961f30bc676c10b"
+    },
+    "planned_returns": 479625,
+    "expected_stdout": {
+      "path": "validation/linux-hash-integer-source-8180/fixture-expected-stdout.json",
+      "bytes": 360,
+      "sha256": "898358d1bec3d4a9546847a5d3927c7c5dde8d63107ae4424fb479f9a347c188",
+      "git_blob": "9f1c3b0747a0d241cf4ac784d81982957235835f"
+    },
+    "data_model_result": {
+      "bytes": 2551,
+      "sha256": "c3577ed0baf7cba0767948b54db5564308b4392c3c7f298e69976ca85a5feeee",
+      "git_blob": "358a6da07ea1f13bbdbbb270a263ecfabb7c7682"
+    },
+    "negative_controls": 5,
+    "negative_control_HIA_calls": 0,
+    "C_dialect": "GNU11",
+    "actual_HIA_returns": 0
+  }
+}

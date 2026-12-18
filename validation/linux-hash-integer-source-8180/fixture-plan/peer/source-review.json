@@ -1,0 +1,148 @@
+{
+  "schema": "heptakernel.hash-integer-independent-fixture-peer.v1",
+  "status": "CORRECTED_SOURCE_AND_DATA_PEER_PASS_NOT_NATIVE",
+  "reviewer": "/root/offline_link_review",
+  "original_ready": {
+    "bytes": 4969,
+    "sha256": "1e18636d123feb4039ffc6d3f7b0c2c82219b1d0f523a77ea05e36adf7b93491",
+    "git_blob": "2c0116f8001e6e5e91831e31a1d65773c5d60410"
+  },
+  "original_fixture": {
+    "bytes": 14271,
+    "sha256": "91effe8dae2439355421c088331b6518ac7b10e7b949cadaa490ffad6e14139b",
+    "git_blob": "025e2a79e5e7206a37e5ebebf4ad12ccd36fd7b1"
+  },
+  "corrected_fixture": {
+    "bytes": 14619,
+    "sha256": "fb54e2f10089d0571d999fae6fc808c433b5d74eb2069440ef0748180f9c57d8",
+    "git_blob": "cc30d8fbd47fd34a40f26b4b9ca1eee70ca8a5b6"
+  },
+  "whole_C_correction": {
+    "bytes": 3401,
+    "sha256": "c0abffee93b59dc1f5489619f03ea69276020bd7e0a82e69e0c5b2dcbd25ed6a",
+    "git_blob": "89a5c445cca3b1991f0f49b101a98aa20a0adf36"
+  },
+  "actual_source_data": {
+    "bytes": 6188,
+    "sha256": "4226f6529150c55a205684b6b9e3db0aa4b0667cce91ba618415991a78586582",
+    "git_blob": "de52b1de316c80ef1e97a5deee53ed5ceb928c54"
+  },
+  "method": {
+    "bytes": 6818,
+    "sha256": "4c11cce47bb5f2d1d25eca7b51433d12107e66c378b1b09502902d907fb7ffd5",
+    "git_blob": "f9cb98a6326a77775318700a3676b491d4bc35a9"
+  },
+  "finding_and_resolution": {
+    "finding": "The original raw32 uint32_t declaration allowed the C caller to discard upper RAX bits before widening the result. Its 196728 raw calls could not establish the requested complete-register observation.",
+    "resolution": "Keep the ordinary logical declaration and add observed_native_linux_hash_32_mix returning uint64_t with the exact GNU asm label native_linux_hash_32_mix. Only its declaration/comment and the one raw actual call change; both directions reconstruct complete files.",
+    "logical_ABI_changed": false,
+    "HIA_source_changed": false,
+    "reference_changed": false,
+    "expected_stdout_changed": false,
+    "before_native_execution": true,
+    "original_material_retained": true,
+    "limit": "The u64 observer is an additional fixture requirement for the fixed x86-64 machine symbol. It is not a claim that an abstract u32 C ABI defines high RAX bits."
+  },
+  "complete_review": [
+    {
+      "area": "Machine return observation",
+      "conclusion": "All three future actual results are assigned from uint64_t-declared observation calls into uint64_t actual. No intermediate u32 cast appears on these actual paths. The three-way equality, status check and four-word fingerprint consume that complete value."
+    },
+    {
+      "area": "Fixed original reference",
+      "conclusion": "All three selected function bodies match the complete pinned Linux hash.h, blob 38edaa08f862938ec8418d7930457fc2e10ebba2, byte for byte. LP64, 8-bit bytes, u32/u64 and unsigned-long-long assertions bind the arithmetic context."
+    },
+    {
+      "area": "64-bit narrowing order",
+      "conclusion": "For every accepted bits value 1..64 the Linux expression first multiplies modulo 2^64, then shifts by 64-bits, then narrows through the function's u32 return. HIA and the limb window use this same order. Cases above width 32 are retained; they are not treated as invalid."
+    },
+    {
+      "area": "Invalid widths",
+      "conclusion": "The checked reference wrappers reject zero or bits above the width before invoking any original body. The independent oracle is only called when its shift lies in 0..31 or 0..63. The status 2^32 is outside all valid u32 results. No invalid fixture width produces an undefined reference shift."
+    },
+    {
+      "area": "Limb oracle",
+      "conclusion": "The C oracle uses 2 or 4 base-65536 limbs. Column k adds at most k+1 unsigned 16x16 products and its prior carry; the total is strictly below (k+1)*2^32 and therefore below 2^34. Input shifts are at most 48, limb bit shifts at most 15, and output shifts at most 31. The discarded flag inspects only post-shift bits above the final 32-bit return window."
+    },
+    {
+      "area": "Corpus sequence and counts",
+      "conclusion": "All 24/27 edge values and 11/11 invalid-width literals match the corpus in order. The four loops preserve unsigned power-neighbour generation, four observations per 16-bit enumerated value, and the specified one-draw LCG order. Independent algebra derives groups 3081/262144/15744/198656 and total 479625, including 476728 defined-Linux and 2897 adapter-only comparisons."
+    },
+    {
+      "area": "Random and fingerprints",
+      "conclusion": "The source LCG multiplier, increment and seed match the corpus; independent affine exponentiation confirms terminal 5e3e9dd33e9f3031 without replaying the corpus. Both retained mathematical reports agree on every shared count and four cumulative fingerprints ending 5436f0118631dc59. Their original methods were fully read but not re-executed by this peer."
+    },
+    {
+      "area": "Wide hash64 cases",
+      "conclusion": "The retained limb result predicts 72606 valid cases at widths above 32 and 70232 with nonzero discarded high bits. The complete C window/discard logic and guards are consistent with those definitions. This peer has not independently rerun that numerical population."
+    },
+    {
+      "area": "Five negative controls",
+      "conclusion": "All five expected and mutant values differ under exact BigInt arithmetic. The controls make no HIA call. The narrow-before-shift mutant casts to uint64_t before shifting by 32, and the invalid-width control only calls the guarded adapter; all five control expressions have defined C arithmetic."
+    },
+    {
+      "area": "Output and failures",
+      "conclusion": "The complete final printf format and all 19 actual integer argument expressions reconstruct exactly the original 360-byte stdout 9f1c3b0747a0d241cf4ac784d81982957235835f. There are 17 top-level JSON keys. Per-tuple equality precedes counters and actual-value fingerprinting; errors terminate nonzero with tuple diagnostics."
+    }
+  ],
+  "preservation": {
+    "HIA": {
+      "bytes": 2127,
+      "sha256": "6c5e56918e28f7c6ab54a082f1a02f7a11e7cea9373e56ea01613f163e8c9b42",
+      "git_blob": "2de1565b62f4a73fddb6198f6d80e77289871ace"
+    },
+    "reference": {
+      "bytes": 2562,
+      "sha256": "fe3f9997a73c0352441e498cb06831b8e11dcb07cb6e2d87523e1235550adf43",
+      "git_blob": "1d15f2a417688076c7eb57236615ce861c73f7d9"
+    },
+    "corpus": {
+      "bytes": 4195,
+      "sha256": "38dfd18e203d9509f905ed68b9f201422c8397f07eaa0363e7298fa94e5e35a4",
+      "git_blob": "871bcddfb48a4541ef6830dd7961f30bc676c10b"
+    },
+    "expected_stdout": {
+      "bytes": 360,
+      "sha256": "898358d1bec3d4a9546847a5d3927c7c5dde8d63107ae4424fb479f9a347c188",
+      "git_blob": "9f1c3b0747a0d241cf4ac784d81982957235835f"
+    },
+    "original_author_model": {
+      "bytes": 4582,
+      "sha256": "62605d439623add4d4407821f5ee80605de8919564203cb05ec03fa464489ba3",
+      "git_blob": "387580f64b2c34545055b1f2fc646956bacb4b40"
+    },
+    "original_author_result": {
+      "bytes": 2551,
+      "sha256": "c3577ed0baf7cba0767948b54db5564308b4392c3c7f298e69976ca85a5feeee",
+      "git_blob": "358a6da07ea1f13bbdbbb270a263ecfabb7c7682"
+    },
+    "original_ROOT_model": {
+      "bytes": 3042,
+      "sha256": "0ff67a74d9b7f3b24a74e0182cba25ac81f45247957a120c7db93af5c4b7c093",
+      "git_blob": "a6597910f5dde97f04151296762998ca826a7d72"
+    },
+    "original_ROOT_result": {
+      "bytes": 1660,
+      "sha256": "81c23c3a8cd74d55ce5a39fc4617b1ce5acdb4b0f7530dcf3dea7231d87e6c4f",
+      "git_blob": "68c61f9a20f7a48fe3abe19cd4e6e667e28fdcbe"
+    },
+    "document_source_relation": {
+      "bytes": 7892,
+      "sha256": "525fce94adb7e0d6627536674ee3c960fcd4aa9de5cab83eead902e0662f6999",
+      "git_blob": "ed95a2a7a9990ed6f52a6af4ab107c47e44716e5"
+    },
+    "whole_ABI_forward_reverse": true,
+    "whole_doc_forward_reverse": true
+  },
+  "remaining_blocking_source_findings": [],
+  "execution": {
+    "new_compiler_calls": 0,
+    "new_GCC_calls": 0,
+    "new_native_calls": 0,
+    "new_guest_calls": 0,
+    "new_C_execution": 0,
+    "full_math_corpus_replays": 0,
+    "ref_changes": 0
+  },
+  "qualification_boundary": "This packet corrects and qualifies finite fixture source and saved/pure-data expectations. Actual compiler, emitted object, native, caller machine code and kernel integration are not observed here."
+}

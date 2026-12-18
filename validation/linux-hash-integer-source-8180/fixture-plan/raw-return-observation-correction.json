@@ -1,0 +1,71 @@
+{
+  "schema": "heptakernel.hash-integer-raw32-full-register-observation-correction.v1",
+  "original_ready": {
+    "bytes": 4969,
+    "sha256": "1e18636d123feb4039ffc6d3f7b0c2c82219b1d0f523a77ea05e36adf7b93491",
+    "git_blob": "2c0116f8001e6e5e91831e31a1d65773c5d60410"
+  },
+  "original_fixture": {
+    "bytes": 14271,
+    "sha256": "91effe8dae2439355421c088331b6518ac7b10e7b949cadaa490ffad6e14139b",
+    "git_blob": "025e2a79e5e7206a37e5ebebf4ad12ccd36fd7b1"
+  },
+  "corrected_fixture": {
+    "bytes": 14619,
+    "sha256": "fb54e2f10089d0571d999fae6fc808c433b5d74eb2069440ef0748180f9c57d8",
+    "git_blob": "cc30d8fbd47fd34a40f26b4b9ca1eee70ca8a5b6"
+  },
+  "finding": "The original uint32_t raw-mix declaration discards upper machine return bits according to C typing before assignment to uint64_t actual; it cannot observe all of RAX for the 196728 raw32 cases.",
+  "correction": "Retain the logical uint32_t declaration. Add a separate GNU asm-symbol alias declaring a uint64_t machine-return observer for the same symbol, and use it only for the raw actual call. Logical HIA source/ABI/metadata, original Linux reference, corpus and expected values remain unchanged.",
+  "complete_contexts": [
+    {
+      "before": "extern uint32_t native_linux_hash_32_mix(uint32_t value);",
+      "after": "extern uint32_t native_linux_hash_32_mix(uint32_t value);\n\n/* Machine-return observer for the fixed x86-64 object: capture all of RAX.\n * The logical HIA export remains u32 -> u32. This GNU asm alias widens only\n * the fixture's observation, so dirty upper return bits cannot be hidden. */\nextern uint64_t observed_native_linux_hash_32_mix(uint32_t value)\n    __asm__(\"native_linux_hash_32_mix\");",
+      "before_identity": {
+        "bytes": 57,
+        "sha256": "7476f8b001b814ff70d60eee8e7f7f0af3ac2b707a1f99570cae3545c699d966",
+        "git_blob": "db217c1f6829e9c5d1939764a4f8e892a9645f98"
+      },
+      "after_identity": {
+        "bytes": 396,
+        "sha256": "8ad87e00cb4f96da83f2c7163f49418cd4c6662be1bb6f7dfc894a365f0fe11d",
+        "git_blob": "4dbb5fe71495aefb7641a4f0368847842e588242"
+      }
+    },
+    {
+      "before": "        actual = native_linux_hash_32_mix((uint32_t)value);",
+      "after": "        actual = observed_native_linux_hash_32_mix((uint32_t)value);",
+      "before_identity": {
+        "bytes": 59,
+        "sha256": "bac3845ef133d1a54f73d8ab72efca781c3d63fe176da752a3c4fd7ca91530c0",
+        "git_blob": "b71e943e7734fc08667665e2e8dd90aa22485a63"
+      },
+      "after_identity": {
+        "bytes": 68,
+        "sha256": "7c5553b84d5ce32f77cff0db6d1632d6432b8811ce071795105bf4471b240095",
+        "git_blob": "9b72e8156aae426ed62df1322680c029d001cb56"
+      }
+    }
+  ],
+  "whole_forward": {
+    "bytes": 14619,
+    "sha256": "fb54e2f10089d0571d999fae6fc808c433b5d74eb2069440ef0748180f9c57d8",
+    "git_blob": "cc30d8fbd47fd34a40f26b4b9ca1eee70ca8a5b6"
+  },
+  "whole_inverse": {
+    "bytes": 14271,
+    "sha256": "91effe8dae2439355421c088331b6518ac7b10e7b949cadaa490ffad6e14139b",
+    "git_blob": "025e2a79e5e7206a37e5ebebf4ad12ccd36fd7b1"
+  },
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true,
+  "planned_raw32_returns": 196728,
+  "planned_all_returns": 479625,
+  "expected_stdout": {
+    "git_blob": "9f1c3b0747a0d241cf4ac784d81982957235835f",
+    "bytes": 360
+  },
+  "new_compiler_calls": 0,
+  "new_C_execution": 0,
+  "new_native_calls": 0
+}

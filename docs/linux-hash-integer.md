@@ -72,10 +72,53 @@ a 128-byte name and three u64 tail fields. Absolute name offsets are 200,
 the established canonical layout. It is data predicted from source, not a
 compiler-emitted section. No actual object or text hash is asserted.
 
-A separate finite fixture is being prepared. It will compare the retained
-Linux bodies with independent base-65536 product limbs and bit-window
-selection, including every valid width, zero and excessive widths, 16-bit
-input enumeration, single-bit neighbours and a fixed random sequence.
-No candidate has run. The checked status convention, finite observations
-and original native scope will remain separate. Full Linux acceptance is
-**HOLD**.
+## Frozen finite fixture
+
+The [C fixture](../tests/linux_hash_integer_native.c) now freezes 479,625
+planned HIA returns: 196,728 raw32, 136,296 checked32 and 146,601 checked64.
+Its [corpus](../validation/linux-hash-integer-source-8180/finite-corpus.json)
+fixes all arrays, input order, random seed and fingerprint rule. Four groups
+contain 3,081, 262,144, 15,744 and 198,656 calls: boundary values across all
+valid widths and selected invalid widths, 16-bit input enumeration,
+single-bit neighbours and a deterministic 64-bit random sequence.
+
+For each future HIA return the fixture compares the complete value with the
+retained Linux reference and an independent base-65536 product-limb oracle.
+The oracle selects at most 32 individual result bits after the specified
+shift. It uses 16-by-16 multiplication and carries below 2^34, with no
+64-by-64 product. The 476,728 raw or valid-width cases are counted separately
+from 2,897 invalid-width adapter cases; an undefined upstream C shift is
+never invoked.
+
+The raw HIA export retains its logical `u32 -> u32` ABI. For the fixed
+x86-64 fixture, a separate GNU asm-label observer declares a `uint64_t`
+machine return for the same symbol. It captures every RAX bit before the
+comparison and fingerprint; the ordinary u32 declaration remains present.
+This extra machine-register observation prevents C return narrowing from
+hiding dirty high bits. Both checked exports already use uint64_t returns.
+The original fixture declaration and the two exact changes are preserved
+in the fixture history and correction relation; no candidate was executed
+to make this correction.
+
+There are 72,606 valid hash64 cases at widths above 32, including 70,232
+whose u32 return discards nonzero high bits. The first mismatch records the
+group, ordinal, kind, full input, bit count and all three complete results.
+A fingerprint is accumulated from the actual HIA return for every future
+case. All group fingerprints, counters and the random generator terminal
+state are required before the 360-byte expected stdout is printed.
+
+Five fixed negative controls reject a wrong factor, using the bit count as
+the shift, narrowing hash64 before shifting, omitting its final u32 return,
+and aliasing the invalid status with zero. They call no HIA entry and use
+only defined C shifts. They are separate from the 479,625 planned HIA
+returns. A source-data check also confirms all literal input arrays and
+the complete expected stdout formatting without executing the C fixture.
+
+The frozen limb model and ROOT's independent BigInt model have only run as
+pure data calculations. They agree on all planned counts and four cumulative
+fingerprints, ending at `5436f0118631dc59`; the generator ends at
+`5e3e9dd33e9f3031`. Those values are mathematical expectations, not observed
+HIA or C returns. GNU11 compilation, native execution and actual object
+metadata remain pending. The original source checkpoint and bounded
+two-compile request remain immutable historical inputs. Full Linux
+acceptance is **HOLD**.
