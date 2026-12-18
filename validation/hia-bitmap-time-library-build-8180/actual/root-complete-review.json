@@ -1,0 +1,66 @@
+{
+  "schema": "heptakernel.bitmap-time-complete-root-review.v1",
+  "status": "PASS",
+  "ready": "0fe0423ba5c5bbca121064b2170307d99b824736",
+  "method_and_document_complete_relations": [
+    {
+      "relation": "b4e87874f5eebd33eb5f4b2ccbe5846160a3c01e",
+      "contexts": 18,
+      "complete_forward_inverse": true
+    },
+    {
+      "relation": "7b475d6c4441f0c98772645281945fbc685678f5",
+      "contexts": 17,
+      "complete_forward_inverse": true
+    },
+    {
+      "path": "docs/build.md",
+      "contexts": 3,
+      "complete_forward_inverse": true
+    },
+    {
+      "path": "validation/hia-bitmap-time-library-build-8180/README.md",
+      "contexts": 2,
+      "complete_forward_inverse": true
+    }
+  ],
+  "independent_python_archive_read": {
+    "request": {
+      "cmd": "/usr/bin/python3 -I -S -B - <<'ROOT_BITMAP_TIME_ARCHIVE_V2'\nfrom pathlib import Path\nimport base64,gzip,hashlib,io,json,stat,struct,tarfile,zlib\nS=Path(\"/tmp/heptakernel-hia-bitmap-time-library-actual-custody-8180-01\")\ndef ident(raw):\n return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git_blob=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest())\ndef read(path,w=None):\n p=Path(path);s=p.lstat();assert stat.S_ISREG(s.st_mode) and p.resolve()==p and not p.is_symlink() and s.st_nlink==1\n raw=p.read_bytes();a=p.lstat();assert all(getattr(s,k)==getattr(a,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\n if w:\n  assert all(ident(raw)[k]==w[k] for k in (\"bytes\",\"sha256\",\"git_blob\") if k in w)\n  if \"mode\" in w:assert stat.S_IMODE(s.st_mode)==w[\"mode\"]\n  if \"mtime_ns\" in w:assert s.st_mtime_ns==w[\"mtime_ns\"] and s.st_ctime_ns==w[\"ctime_ns\"]\n  if \"inode\" in w:assert s.st_ino==w[\"inode\"] and s.st_dev==w[\"device\"]\n return raw\nraw=read(S/\"report.json\",dict(git_blob=\"775c54391952a8d1a5a74a2fb9b8aed3e62f1f98\"));c=json.loads(raw);assert c[\"before\"]==c[\"after\"]\ngz=read(c[\"archive\"][\"gzip\"][\"path\"],c[\"archive\"][\"gzip\"]);b64=read(c[\"archive\"][\"base64\"][\"path\"],c[\"archive\"][\"base64\"])\nassert base64.b64encode(gz)+b\"\\n\"==b64 and base64.b64decode(b64[:-1],validate=True)==gz\ntar=gzip.decompress(gz);assert tar==read(c[\"archive\"][\"tar\"][\"path\"],c[\"archive\"][\"tar\"])\ncrc,size=struct.unpack(\"<II\",gz[-8:]);assert crc==zlib.crc32(tar)&0xffffffff and size==len(tar)\nfiles={w[\"relative_path\"]:w for w in c[\"before\"][\"files\"]};dirs={w[\"relative_path\"]:w for w in c[\"before\"][\"directories\"] if w[\"relative_path\"]!=\".\"}\nassert len(files)==88 and len(dirs)==18\nseen=set()\nwith tarfile.open(fileobj=io.BytesIO(tar),mode=\"r:\") as a:\n ts=a.getmembers();assert len(ts)==106\n for t in ts:\n  name=t.name.rstrip(\"/\");assert name not in seen;seen.add(name)\n  w=(files if t.isfile() else dirs)[name]\n  assert (t.isfile() and name in files) or (t.isdir() and name in dirs)\n  assert t.mode==w[\"mode\"] and t.mtime==w[\"mtime_ns\"]//1000000000 and t.uid==t.gid==0\n  assert not t.pax_headers and not t.issym() and not t.islnk()\n  h=tar[t.offset:t.offset+512];assert h[257:265]==b\"ustar\\0\"+b\"00\";assert sum(h[:148])+256+sum(h[156:])==int(h[148:156].rstrip(b\"\\0 \"),8)\n  if t.isfile():assert a.extractfile(t).read()==read(w[\"path\"],w)\n assert seen==set(files)|set(dirs)\n end=ts[-1].offset_data+((ts[-1].size+511)//512)*512\n assert len(tar)-end>=1024 and set(tar[end:])<={0}\nroot=Path(c[\"task_root\"]);actual_files={p.relative_to(root).as_posix() for p in root.rglob(\"*\") if p.is_file()}\nactual_dirs={p.relative_to(root).as_posix() for p in root.rglob(\"*\") if p.is_dir()}\nassert actual_files==set(files) and actual_dirs==set(dirs)\nfor w in c[\"tools_after\"]:\n read(w[\"path\"],w);assert str(Path(w[\"requested_path\"]).resolve())==w[\"path\"]\nqroot=Path(\"/tmp/heptakernel-qualification-recovered-8180-01\")\nqr=read(qroot/\"reference.json\",dict(git_blob=\"d8bca4e384197d3a846089f73918de9a10b160aa\"));q=json.loads(qr)\nfor w in q[\"files\"]:read(qroot/\"original49\"/w[\"path\"],w)\nreport=json.loads(read(root/\"ordinary-output-01/report.json\",dict(git_blob=\"517e8f597e9911f858b061ca0101f12bfc68867a\")))\ncomponents={x[\"id\"]:x for x in report[\"components\"]};assert len(components)==8 and report[\"compiler_calls\"]==16\nfor cmd in report[\"commands\"]:\n assert cmd[\"exit_code\"]==0 and cmd[\"stderr\"][\"bytes\"]==0\n assert read(cmd[\"stderr_path\"],cmd[\"stderr\"])==b\"\"\n o=components[cmd[\"component\"]];assert read(cmd[\"stdout_path\"],cmd[\"stdout\"])==read(o[\"object\"][\"path\"],o[\"object\"])\n assert cmd[\"stdin\"]=={k:o[\"source\"][k] for k in (\"bytes\",\"sha256\",\"git_blob\")}\nprint(json.dumps(dict(schema=\"heptakernel.root-bitmap-time-complete-archive.v1\",status=\"PASS\",gzip=ident(gz),tar=ident(tar),members=106,files=88,directories=18,original_inputs=36,new_outputs=52,complete_streams=32,objects=8,qualification_files=len(q[\"files\"]),tools=5,exact_integer_timestamps=True,all_member_current_bytes_modes_match=True,new_subject_calls=0),sort_keys=True))\n\nROOT_BITMAP_TIME_ARCHIVE_V2",
+      "workdir": "/tmp",
+      "shell": "/bin/bash",
+      "login": false,
+      "yield_time_ms": 1000,
+      "max_output_tokens": 2500
+    },
+    "execution": {
+      "chunk_id": "bc48ac",
+      "wall_time_seconds": 0.401157895,
+      "exit_code": 0,
+      "original_token_count": 169,
+      "output": "{\"all_member_current_bytes_modes_match\": true, \"complete_streams\": 32, \"directories\": 18, \"exact_integer_timestamps\": true, \"files\": 88, \"gzip\": {\"bytes\": 328827, \"git_blob\": \"d29f81f0bebe5a21c195dc7fa4cc2da8d1e63765\", \"sha256\": \"a41a8ca6233f614935bb4b9c7c87499dd87d34f0916944d7950303805cd0cf83\"}, \"members\": 106, \"new_outputs\": 52, \"new_subject_calls\": 0, \"objects\": 8, \"original_inputs\": 36, \"qualification_files\": 49, \"schema\": \"heptakernel.root-bitmap-time-complete-archive.v1\", \"status\": \"PASS\", \"tar\": {\"bytes\": 1720320, \"git_blob\": \"bf1cf664e5446d6ff3f568d89834bb0e9513c86e\", \"sha256\": \"9ba267ad2df18411ec1e29eb605dd890add9efeabdefe2346f1e5271dd26e301\"}, \"tools\": 5}\n"
+    }
+  },
+  "initial_read_path_failure": {
+    "request": {
+      "cmd": "/usr/bin/python3 -I -S -B - <<'ROOT_BITMAP_TIME_ARCHIVE'\nfrom pathlib import Path\nimport base64,gzip,hashlib,io,json,stat,struct,tarfile,zlib\nS=Path(\"/tmp/heptakernel-hia-bitmap-time-library-actual-custody-8180-01\")\ndef ident(raw):\n return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git_blob=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest())\ndef read(path,w=None):\n p=Path(path);s=p.lstat();assert stat.S_ISREG(s.st_mode) and p.resolve()==p and not p.is_symlink() and s.st_nlink==1\n raw=p.read_bytes();a=p.lstat();assert all(getattr(s,k)==getattr(a,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\n if w:\n  assert all(ident(raw)[k]==w[k] for k in (\"bytes\",\"sha256\",\"git_blob\") if k in w)\n  if \"mode\" in w:assert stat.S_IMODE(s.st_mode)==w[\"mode\"]\n  if \"mtime_ns\" in w:assert s.st_mtime_ns==w[\"mtime_ns\"] and s.st_ctime_ns==w[\"ctime_ns\"]\n  if \"inode\" in w:assert s.st_ino==w[\"inode\"] and s.st_dev==w[\"device\"]\n return raw\nraw=read(S/\"custody.json\",dict(git_blob=\"775c54391952a8d1a5a74a2fb9b8aed3e62f1f98\"));c=json.loads(raw);assert c[\"before\"]==c[\"after\"]\ngz=read(c[\"archive\"][\"gzip\"][\"path\"],c[\"archive\"][\"gzip\"]);b64=read(c[\"archive\"][\"base64\"][\"path\"],c[\"archive\"][\"base64\"])\nassert base64.b64encode(gz)+b\"\\n\"==b64 and base64.b64decode(b64[:-1],validate=True)==gz\ntar=gzip.decompress(gz);assert tar==read(c[\"archive\"][\"tar\"][\"path\"],c[\"archive\"][\"tar\"])\ncrc,size=struct.unpack(\"<II\",gz[-8:]);assert crc==zlib.crc32(tar)&0xffffffff and size==len(tar)\nfiles={w[\"relative_path\"]:w for w in c[\"before\"][\"files\"]};dirs={w[\"relative_path\"]:w for w in c[\"before\"][\"directories\"] if w[\"relative_path\"]!=\".\"}\nassert len(files)==88 and len(dirs)==18\nseen=set()\nwith tarfile.open(fileobj=io.BytesIO(tar),mode=\"r:\") as a:\n ts=a.getmembers();assert len(ts)==106\n for t in ts:\n  name=t.name.rstrip(\"/\");assert name not in seen;seen.add(name)\n  w=(files if t.isfile() else dirs)[name]\n  assert (t.isfile() and name in files) or (t.isdir() and name in dirs)\n  assert t.mode==w[\"mode\"] and t.mtime==w[\"mtime_ns\"]//1000000000 and t.uid==t.gid==0\n  assert not t.pax_headers and not t.issym() and not t.islnk()\n  h=tar[t.offset:t.offset+512];assert h[257:265]==b\"ustar\\0\"+b\"00\";assert sum(h[:148])+256+sum(h[156:])==int(h[148:156].rstrip(b\"\\0 \"),8)\n  if t.isfile():assert a.extractfile(t).read()==read(w[\"path\"],w)\n assert seen==set(files)|set(dirs)\n end=ts[-1].offset_data+((ts[-1].size+511)//512)*512\n assert len(tar)-end>=1024 and set(tar[end:])<={0}\nroot=Path(c[\"task_root\"]);actual_files={p.relative_to(root).as_posix() for p in root.rglob(\"*\") if p.is_file()}\nactual_dirs={p.relative_to(root).as_posix() for p in root.rglob(\"*\") if p.is_dir()}\nassert actual_files==set(files) and actual_dirs==set(dirs)\nfor w in c[\"tools_after\"]:\n read(w[\"path\"],w);assert str(Path(w[\"requested_path\"]).resolve())==w[\"path\"]\nqroot=Path(\"/tmp/heptakernel-qualification-recovered-8180-01\")\nqr=read(qroot/\"reference.json\",dict(git_blob=\"d8bca4e384197d3a846089f73918de9a10b160aa\"));q=json.loads(qr)\nfor w in q[\"files\"]:read(qroot/\"original49\"/w[\"path\"],w)\nreport=json.loads(read(root/\"ordinary-output-01/report.json\",dict(git_blob=\"517e8f597e9911f858b061ca0101f12bfc68867a\")))\ncomponents={x[\"id\"]:x for x in report[\"components\"]};assert len(components)==8 and report[\"compiler_calls\"]==16\nfor cmd in report[\"commands\"]:\n assert cmd[\"exit_code\"]==0 and cmd[\"stderr\"][\"bytes\"]==0\n assert read(cmd[\"stderr_path\"],cmd[\"stderr\"])==b\"\"\n o=components[cmd[\"component\"]];assert read(cmd[\"stdout_path\"],cmd[\"stdout\"])==read(o[\"object\"][\"path\"],o[\"object\"])\n assert cmd[\"stdin\"]=={k:o[\"source\"][k] for k in (\"bytes\",\"sha256\",\"git_blob\")}\nprint(json.dumps(dict(schema=\"heptakernel.root-bitmap-time-complete-archive.v1\",status=\"PASS\",gzip=ident(gz),tar=ident(tar),members=106,files=88,directories=18,original_inputs=36,new_outputs=52,complete_streams=32,objects=8,qualification_files=len(q[\"files\"]),tools=5,exact_integer_timestamps=True,all_member_current_bytes_modes_match=True,new_subject_calls=0),sort_keys=True))\n\nROOT_BITMAP_TIME_ARCHIVE",
+      "workdir": "/tmp",
+      "shell": "/bin/bash",
+      "login": false,
+      "yield_time_ms": 1000,
+      "max_output_tokens": 2500
+    },
+    "execution": {
+      "chunk_id": "ff41da",
+      "wall_time_seconds": 0.00004042,
+      "exit_code": 1,
+      "original_token_count": 145,
+      "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 15, in <module>\n  File \"<stdin>\", line 7, in read\n  File \"/usr/lib/python3.13/pathlib/_abc.py\", line 437, in lstat\n    return self.stat(follow_symlinks=False)\n           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/pathlib/_local.py\", line 517, in stat\n    return os.stat(self, follow_symlinks=follow_symlinks)\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/tmp/heptakernel-hia-bitmap-time-library-actual-custody-8180-01/custody.json'\n"
+    },
+    "correction": "The custody document is stored locally as report.json; only the data-reader filename was corrected. No original source, archive or subject was modified or replayed."
+  },
+  "original_execution": "c04d240c179a7d45e339d9e3d2a893041db7600a",
+  "all_subjects_reused_from_original_once": true,
+  "new_subject_calls": 0,
+  "full_linux_acceptance": "HOLD"
+}

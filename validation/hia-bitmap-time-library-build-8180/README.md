@@ -67,7 +67,30 @@ bounded future output and six complete archive-copy envelopes, with a
 10 MiB reserve. Execution caps and direct-child ownership are unchanged;
 this is not a disk quota or a hermetic SDK.
 
-## Frozen source checkpoint
+## Observed selected build and complete archive
+
+The [actual record](actual/README.md) now closes this finite product request.
+ROOT's original fixture `ee5766` exited 0: all 51 cases passed, with
+17 acceptances, 34 rejections and zero Popen attempts. Its original Make
+`d74a93` exited 0: all 16 compiler calls completed successfully with empty
+stderr. Requested seven targets resolved to eight components in the fixed
+provider-before-consumer order. Every full object matches its original
+qualified bytes; the totals remain those in the table above.
+
+The saved-data capture `acdcde`, exit 0, preserves all 88 original task
+files and 18 directories in a 106-member archive. The 36 admission files,
+52 added files, eight retained stdin copies, all 32 compiler streams and
+all five tool identities were checked completely. An independent data
+reader verifies every archive member, complete gzip/Base64 transport and
+all original object bytes. Full nanosecond observations are retained
+exactly; USTAR seconds are checked using exact integer division.
+
+This was the explicit seven-target selection, not an invocation of the
+profile's `all` selector. The ordinary build adds zero GCC, linker, native,
+guest or bootstrap executions. The complete source checkpoint below and
+all old component failures and recovery scopes remain historical evidence.
+
+## Frozen source checkpoint (historical)
 
 Read-only terminal `189047`, exit 0, confirmed the new root
 `/tmp/heptakernel-hia-bitmap-time-library-8180-01` absent and all five
@@ -76,9 +99,9 @@ the verified restored original, not a claim that a lost workspace survived.
 The [input map](source-inputs.json) names 28 required source/evidence files,
 including eight unchanged HIA sources and eight saved objects.
 
-Only source preparation and saved-data checks are complete here. Live
-materialized preflight, this fixture and this build remain unobserved at
-this source checkpoint. ROOT owns execution and refs. First failures,
+At that frozen source checkpoint, only source preparation and saved-data
+checks were complete. Live materialized preflight, the fixture and the build
+were then unobserved; their later actual results are recorded above. ROOT owns execution and refs. First failures,
 partial streams, exact stdin and genuine terminals are retained; started
 or unknown candidates are not replayed. No GCC, linker, native, guest,
 bootstrap or old qualification replay is requested. Linux acceptance is HOLD.

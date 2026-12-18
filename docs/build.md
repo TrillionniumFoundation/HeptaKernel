@@ -178,10 +178,11 @@ format without merging either of the other inventories.
 | `time-predicates` | 7,936 | 11 | 0 |
 | `find-bit` | 6,608 | 4 | 0 |
 
-The [prepared bitmap/time request](../validation/hia-bitmap-time-library-build-8180/README.md)
-selects the seven targets explicitly. Resolution inserts `find-bit` once,
-before `bitmap-empty-full`, giving eight objects and sixteen compiler calls.
-The expected totals are 50,016 object bytes, 32,945 text bytes, 9,856 metadata
+The [observed bitmap/time build](../validation/hia-bitmap-time-library-build-8180/actual/README.md)
+selected the seven targets explicitly. Resolution inserted `find-bit` once,
+before `bitmap-empty-full`; all sixteen compiler calls exited 0 with empty
+stderr and reproduced the eight complete previously qualified objects.
+The actual totals are 50,016 object bytes, 32,945 text bytes, 9,856 metadata
 bytes, 28 exports, two imports and two PLT32 records. Both consumer imports
 have one call site; their provider exports retain zero call sites. The
 fixed CALL displacement offsets are 109 and 282, with type 4 and addend -4.
@@ -194,14 +195,17 @@ comparison, typed provider matching, dependency bounds, process ownership
 and resource limits are unchanged. This changes two admission lines and
 does not change the binary metadata format.
 
-This new product request and its 51-case focused fixture are prepared as
-source; neither has run at this checkpoint. The fixture plans seventeen
-acceptances and thirty-four rejections, with zero attempted subprocesses.
-It covers all eight complete saved objects, provider resolution, actual CLI
-listing and an intercepted selected dispatch, boolean-value rejection,
-unknown type/effect rejection and exact pure/read/write metadata matching.
-The old scalar-three manifest is a named historical fixture input; it does
-not lock the later scalar product inventory.
+This selected request and its 51-case focused fixture have passed. The
+fixture recorded seventeen acceptances, thirty-four rejections and zero
+attempted subprocesses. It checked all eight complete saved objects,
+provider resolution, actual CLI listing and an intercepted selected
+dispatch, boolean-value rejection, unknown type/effect rejection and exact
+pure/read/write metadata matching. The complete 88-file archive retains
+all 36 original inputs and 52 added files, including all 32 compiler streams
+and eight exact stdin copies. All five tool identities remain unchanged.
+This campaign selected seven targets explicitly; the profile's `all`
+selector was not executed. The old scalar-three manifest remains a named
+historical fixture input and does not lock the later scalar product inventory.
 
 The existing component qualification reports retain their finite scopes.
 Packed bitmap adapters keep their explicit length, ownership, error and
@@ -209,7 +213,7 @@ tail-bit contracts; the find helpers use borrowed pointer/length views.
 Time predicates preserve LP64 modulo-u64 expressions, with chronological
 interpretation limited by their half-range contract. The old empty/full
 GCC fixture failure and later successful object reuse remain preserved.
-This addition requests no linker, GCC, native, guest or bootstrap work.
+This ordinary build executed no linker, GCC, native, guest or bootstrap work.
 
 `compatibility/hia-library-components.json` locks complete source and compiler
 bytes, expected complete objects, typed export/import order, parameter and
