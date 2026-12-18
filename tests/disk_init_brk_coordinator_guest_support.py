@@ -169,6 +169,13 @@ def loader_projection(native,path64,path32):
         if row["type"]!=8:bytes_equal(other["data"],row["data"],"ELF32:"+name)
         rows[name]={k:row[k] for k in ("type","flags","address","size","alignment")}
         rows[name]["sha256"]=sha(b"" if row["type"]==8 else row["data"])
+    metadata={}
+    for name in (".hia.abi",".hia.vabi"):
+        row=x["sections"][name];other=y["sections"][name]
+        assert row["type"]==other["type"]==1 and row["flags"]==other["flags"]==0
+        assert all(row[k]==other[k] for k in ("address","size","alignment"))
+        bytes_equal(other["data"],row["data"],"nonallocated-metadata:"+name)
+        metadata[name]=dict(address=row["address"],bytes=row["size"],sha256=sha(row["data"]))
     for name,row in x["symbols"].items():
         assert name in y["symbols"] and all(row[k]==y["symbols"][name][k] for k in ("value","size","info","other")),name
     # Every allocated byte must actually lie in a loadable program segment.
@@ -192,7 +199,7 @@ def loader_projection(native,path64,path32):
                 at=p[0]+section["address"]-p[1]
                 assert at==section["offset"] and at+section["size"]<=p[0]+p[3]
                 bytes_equal(raw[at:at+section["size"]],section["data"],"loaded-section")
-    return dict(elf64=identity(path64),elf32=identity(path32),entry=y["entry"],sections=rows,
+    return dict(elf64=identity(path64),elf32=identity(path32),entry=y["entry"],sections=rows,nonallocated_metadata=metadata,
         all_allocated_bytes_and_addresses_identical=True,all_allocated_sections_bound_to_load_segments=True)
 
 def architecture_binding(native,object_path,linked_path):
@@ -234,7 +241,9 @@ def architecture_binding(native,object_path,linked_path):
             bytes_equal(target["data"],bytes(expected),"architecture:"+name)
         result[name]=dict(address=target["address"],bytes=target["size"],type=target["type"],
             sha256=sha(b"" if target["type"]==8 else target["data"]),relocations=changes)
-    assert set(n for n,r in final["sections"].items() if r["flags"]&2 and r["size"])==allowed|{".text",".hia.abi",".hia.vabi"}
+    assert set(n for n,r in final["sections"].items() if r["flags"]&2 and r["size"])==allowed|{".text"}
+    assert {n for n in final["sections"] if n.startswith(".hia.")}=={".hia.abi",".hia.vabi"}
+    assert all(final["sections"][n]["type"]==1 and final["sections"][n]["flags"]==0 for n in (".hia.abi",".hia.vabi"))
     return dict(object=identity(object_path),all_architecture_sections=result,
         only_declared_architecture_relocations_changed=True,architecture_has_no_HIA_policy_exports=True)
 
