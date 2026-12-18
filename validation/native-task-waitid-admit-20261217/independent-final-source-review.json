@@ -1,0 +1,397 @@
+{
+  "schema": "heptakernel.waitid-scalar-admission-independent-source-review.v1",
+  "reviewer": "/root/exec_vectors_review",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "subject": "Standalone ordinary HIA waitid scalar admission",
+  "source_root": "/workspace/scratch/284970d60e09/root-waitid-admission-88",
+  "original_base_commit": "8ac13ee91a0d42db82e9dd9c44959a18caab3019",
+  "original_five_addition_tree": "cccb50b92c6a6cfef65a0fe749a4350f76ee4781",
+  "final_sources": [
+    {
+      "path": "src/task_waitid_admit.hepta",
+      "git_blob": "6b9e8c293654daf27a767f9a2f77aec839f91e31",
+      "sha256": "a4e93090823cbc9863747d485e7afd39c4b1be54722d28e8580f6d2ed4ace8f4",
+      "bytes": 6657
+    },
+    {
+      "path": "compatibility/task-waitid-admit-abi.json",
+      "git_blob": "1eb65f6d047931d4c911b1296c40e78f4a3b833c",
+      "sha256": "302fd7b4d4ee25df9377a4fcc20634820cb5031040acb077f57e376eafaca3ee",
+      "bytes": 2054
+    },
+    {
+      "path": "docs/native-task-waitid-admit.md",
+      "git_blob": "62651227c3570072d14562408ff869788342c502",
+      "sha256": "204fac57f8f837b0ef6d8caea437ea67bc7a56a1f352239d567cee719f605315",
+      "bytes": 4240
+    },
+    {
+      "path": "tests/task_waitid_admit_build_support.py",
+      "git_blob": "1b42eeebc5394a0d96cdf3540bd11ea9dd2c3ea5",
+      "sha256": "dda5468c99615e280fe716b97cf0808a65c51d401e9a12f496995a4bd76117aa",
+      "bytes": 13663
+    },
+    {
+      "path": "tests/test_task_waitid_admit.py",
+      "git_blob": "c17f5d251c5f1d6b6a5abcba9b47a739dd5e5869",
+      "sha256": "ffba4129559649d8d9eb77edc767ac69f0194cfe6d2277416410d998f596d43a",
+      "bytes": 16383
+    }
+  ],
+  "primary_linux_sources": [
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "kernel/exit.c",
+      "git_blob": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/uapi/linux/wait.h",
+      "git_blob": "85b809fc9f118414a33eb730c21b62c35a91dd12"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "Makefile",
+      "git_blob": "05c5b682ad50889915dcd3dd242e9eb00ae5d4a8"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "arch/x86/include/asm/syscall_wrapper.h",
+      "git_blob": "7e88705e907f411b416d25e533e06623997555ea"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/linux/syscalls.h",
+      "git_blob": "8413b624ad4782b5456d0eb7f6743377df078fcc"
+    }
+  ],
+  "method": {
+    "complete_source_abi_document_builder_host_read": true,
+    "original_git_source_get": true,
+    "local_final_source_identity_comparison": true,
+    "pinned_linux_source_read": true,
+    "analysis_method": "manual control-flow, ABI, byte-layout, dependency and artifact-evidence review; source treated as text",
+    "subject_modules_imported": 0,
+    "subject_tests_executed": 0,
+    "compiler_executions": 0,
+    "native_component_entry_calls": 0,
+    "host_linux_waitid_syscalls": 0,
+    "guest_executions": 0,
+    "project_source_mutations": 0,
+    "branch_ref_mutations": 0,
+    "historical_stopped_exec102_or_shared_v2_actions_resumed": false,
+    "syntax_validation_or_failure_controls_run_by_this_reviewer": false
+  },
+  "scalar_semantics": {
+    "linux_version_from_pinned_Makefile": "7.3.4",
+    "entry": "native_task_waitid_admit",
+    "profile": "hepta.hia.program.disjoint.v1",
+    "parameters": [
+      "readbuf[24]",
+      "mutbuf[32]"
+    ],
+    "abi_register_words": 4,
+    "result": "u64",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "effect_bits": 14,
+    "imports": [],
+    "raw_arguments": "three little-endian u64 words: which, upid, options",
+    "low32_basis": "kernel/exit.c SYSCALL_DEFINE5(waitid,int,which,pid_t,upid,...,int,options,...); x86 syscall wrapper __se_sys casts through __SC_CAST(t,a)",
+    "allowed_options_mask_hex": "0xe100000f",
+    "invalid_options_mask_hex": "0x1efffff0",
+    "required_event_mask_hex": "0x0000000e",
+    "check_order": [
+      "full usize exact root shapes",
+      "illegal low32 option bits",
+      "at least one event bit",
+      "known low32 selector",
+      "selector-specific signed32 PID"
+    ],
+    "selectors": [
+      {
+        "selector": 0,
+        "name": "P_ALL",
+        "predicate": "raw upid ignored",
+        "canonical_pid": "0"
+      },
+      {
+        "selector": 1,
+        "name": "P_PID",
+        "predicate": "signed low32 upid > 0",
+        "canonical_pid": "zero-extended low32 upid"
+      },
+      {
+        "selector": 2,
+        "name": "P_PGID",
+        "predicate": "signed low32 upid >= 0",
+        "canonical_pid": "zero-extended low32 upid"
+      },
+      {
+        "selector": 3,
+        "name": "P_PIDFD",
+        "predicate": "signed low32 upid >= 0",
+        "canonical_pid": "zero-extended low32 upid"
+      }
+    ],
+    "pinned_scalar_checks_match": true,
+    "pid_lookup_performed": false,
+    "pidfd_lookup_or_O_NONBLOCK_inference_performed": false,
+    "evidence_locations": [
+      "HIA lines 4-53",
+      "pinned kernel/exit.c kernel_waitid_prepare lines 1747-1805",
+      "pinned wait.h option and selector constants",
+      "pinned syscall_wrapper.h lines 223-235 and syscalls.h __SC_CAST"
+    ]
+  },
+  "memory_and_publication": {
+    "input_bytes": 24,
+    "output_bytes": 32,
+    "full_width_shape_check_before_payload_access": true,
+    "first_input_byte": 0,
+    "last_input_byte": 23,
+    "first_output_byte": 0,
+    "last_output_byte": 31,
+    "helper_loop_iterations": 8,
+    "helper_shift_min": 0,
+    "helper_shift_max": 56,
+    "normal_refusal_u64": "18446744073709551594",
+    "normal_refusal_errno": "EINVAL",
+    "all_normal_rejections_before_first_output_store": true,
+    "complete_output_preserved_on_normal_refusal": true,
+    "write_order": [
+      "which at 8",
+      "canonical ID at 16",
+      "explicit options at 24",
+      "version 1 at 0"
+    ],
+    "consumption_requires_current_return_zero": true,
+    "preconditions": [
+      "both complete roots allocated",
+      "roots physically disjoint"
+    ],
+    "hard_fault_rollback_proved": false,
+    "concurrent_atomic_publication_claimed": false,
+    "evidence_locations": [
+      "HIA lines 4-12",
+      "HIA lines 54-68",
+      "HIA helper functions lines 70-116",
+      "ABI failure/output words and scope",
+      "document Private output and refusal"
+    ]
+  },
+  "build_binding_static": {
+    "source_hash_pin": true,
+    "source_closure_and_saved_copies_reverified": true,
+    "compiler_inputs": [
+      "locked released core compiler",
+      "qualified released disjoint compiler-rebuilt-2"
+    ],
+    "compile_plan": "two complete-source invocations with empty PATH, retained stdout ELFs checked against object bytes and stderr checked empty",
+    "object_count": 1,
+    "external_provider_count": 0,
+    "ordinary_export_count": 1,
+    "abi_record_count": 1,
+    "expected_record": [
+      "native_task_waitid_admit",
+      2,
+      [
+        6,
+        7
+      ],
+      1,
+      14,
+      4,
+      0,
+      1
+    ],
+    "metadata_section": ".hia.abi",
+    "metadata_bytes": 352,
+    "metadata_alignment": 8,
+    "metadata_magic": "HIALVW01",
+    "relocations": 0,
+    "ordinary_gate_capacity": 24,
+    "immutable_link_input_seals": 15,
+    "complete_object_text_bound_to_linked_text": true,
+    "complete_metadata_bound_to_linked_metadata": true,
+    "stack_rule": "original analyzer over final complete text and complete reachable export graph; required = 3 * (export bound + 8) + 4096 <= 65536",
+    "actual_compilation_or_stack_result_claimed": false,
+    "default_runtime_callback_stack_qualification_claimed": false,
+    "evidence_locations": [
+      "builder source_binding lines 32-48",
+      "builder inspect_object/text_binding lines 50-92",
+      "builder measure_stack lines 94-115",
+      "builder build/verify lines 118-199"
+    ]
+  },
+  "host_campaign_static": {
+    "expected_native_cases": 1073,
+    "case_groups": {
+      "flag_combinations_and_high32_aliases": 512,
+      "individual_illegal_bits": 24,
+      "selector_pid_option_product": 256,
+      "seeded_cases": 256,
+      "allocated_root_shapes": 25
+    },
+    "expected_linux_reference_calls": 148,
+    "expected_linux_reference_errno_counts": {
+      "EINVAL": 136,
+      "ECHILD": 12
+    },
+    "counts_are_static_inventory_derivations_not_executed_results": true,
+    "oracle": "signed c_int32 selector/PID semantics and explicit option-bit sets, independently compared with primary Linux; not HIA interpretation",
+    "root_shape_values": {
+      "raw": [
+        0,
+        23,
+        24,
+        25,
+        48
+      ],
+      "output": [
+        0,
+        31,
+        32,
+        33,
+        48
+      ]
+    },
+    "fully_allocated_root_storage": true,
+    "guard_bytes_each_side": 64,
+    "complete_raw_and_output_storage_checked": true,
+    "some_output_version_words_preseeded": true,
+    "physical_full_buffer_interval_disjointness_checked_live_and_in_saved_replay": true,
+    "native_before_after_trace_precedes_semantic_assertions": true,
+    "native_return_count_increment_precedes_post_return_byte_reads": true,
+    "reference_return_count_increment_precedes_post_return_errno_and_byte_reads": true,
+    "partial_child_reference_returns_preserved_in_parent_finally": true,
+    "attempted_reference_without_readable_count_is_null_not_zero": true,
+    "reference_pass_count_must_equal_observations": true,
+    "linux_reference_separate_child_free_process": true,
+    "reference_positive_scalar_samples_use_WNOHANG": true,
+    "accepted_pidfd_lookup_not_qualified": true,
+    "reference_records_actual_kernel_release": true,
+    "pinned_kernel_execution_claimed": false,
+    "native_linked_file_and_loaded_text_checked_before_and_after": true,
+    "saved_case_trace_and_full_source_binding_replayed": true,
+    "saved_file_manifest_checks_exact_file_set_and_paths": true,
+    "shape_lengths_above_u32_in_native_case_inventory": false,
+    "revision_unchanged_function_bodies": [
+      "case",
+      "cases",
+      "expected",
+      "roots",
+      "expected_after",
+      "reference_cases",
+      "source_inputs",
+      "main"
+    ]
+  },
+  "findings": [
+    {
+      "id": "WAITID-REF-COUNT-01",
+      "status": "CLOSED_BY_SOURCE_REVIEW",
+      "category": "failure-evidence correctness",
+      "original_test_blob": "be6d9269e7e3e059811e0c203c98b7edf812b4e5",
+      "final_test_blob": "c17f5d251c5f1d6b6a5abcba9b47a739dd5e5869",
+      "original_locations": [
+        "linux_reference lines 109-127",
+        "run lines 233-243"
+      ],
+      "description": "Original reference return observations were saved before assertions but total count was assigned only on complete success; a normal returned call followed by errno/guard failure left the parent summary at initial zero.",
+      "correction": "Reference and native counts advance immediately after return. Parent finally retains the reference receipt count and status even when the child fails; an attempted reference with no readable count is marked unobserved/null. PASS replay requires count equal to observations.",
+      "targeted_revision_functions_reviewed": [
+        "linux_reference",
+        "replay",
+        "verify_saved",
+        "run"
+      ],
+      "failure_injection_or_runtime_verification_performed_by_this_reviewer": false,
+      "scalar_HIA_or_ABI_change_required": false
+    }
+  ],
+  "unresolved_source_findings": [],
+  "scope_limits": [
+    "Scalar admission precedes PID/PGID/pidfd resolution; success cannot authorize a task or descriptor.",
+    "No PID namespace/parent authority, event selection, WNOWAIT consumption, blocking/wakeup, signal/restart or siginfo/rusage copyout is implemented.",
+    "Default native syscall 247 and x32 syscall 529 routes remain unchanged.",
+    "Source review does not qualify compiler output, actual native entries, the pinned Linux image, guest runtime or full Linux compatibility.",
+    "Failure-output guarantees cover normal returns with fully allocated disjoint roots; no hard-fault rollback or concurrent publication is claimed.",
+    "Full Linux acceptance remains HOLD."
+  ],
+  "dependency_interfaces_read": [
+    {
+      "path": "tests/task_terminal_wait_build_support.py",
+      "git_blob": "ffd37ac0b9301f5a2041c63b80358b4a8b460eec",
+      "basis": "owner.source_paths uses its own explicit inputs plus deterministic AST import closure, rather than calling prior.source_paths; compile_source(output,compiler,source,*,name) forwards to strict.compile_twice"
+    },
+    {
+      "path": "tests/hia_link_views_support.py",
+      "git_blob": "877500b099b2c8a9e790ec6854316e0b62f18829",
+      "basis": "abi_records requires HIALVW01, version 1, 320-byte record; 32-byte header plus one record is 352 bytes; readbuf/mutbuf types 6/7 each consume two register words"
+    },
+    {
+      "path": "tests/disk_init_exec_start_build_support.py",
+      "git_blob": "6ed33fa00703c2d997cd050e77231d70fc859f71",
+      "basis": "provides inherited helpers. Its own dynamic sys.modules source_paths is not invoked by the current owner.source_paths path."
+    }
+  ],
+  "dependency_api_confirmation": {
+    "reviewer": "/root/toolchain_setup",
+    "method": "parallel source-only primary-source inspection reported directly to this reviewer; not executed",
+    "sources": [
+      {
+        "path": "tools/bootstrap_hia_link_disjoint.py",
+        "git_blob": "c35730ec8a805ae615cd7b1976f11d5c464548e2",
+        "locations": "input_paths lines 40-46",
+        "conclusion": "fixed source set plus compatibility/*toolchain-lock.json glob; no sys.modules collector"
+      },
+      {
+        "path": "tools/build_hia_linux_vfs_dispatch.py",
+        "git_blob": "025249d1cdd989bc003f0fa8448582ae1d417fb6",
+        "locations": "prelink_input_paths lines 57-63; admit_and_link line 66 onward",
+        "conclusion": "two gate sources/locks plus preserved_inputs fixed set; call signature matches; one object selects capacity-24 gate"
+      },
+      {
+        "path": "tools/build_hia_vfs_linked_io.py",
+        "git_blob": "b271bc5843a2db12a4d839f7f1352ed73429bfe3",
+        "locations": "compile_twice lines 53-69",
+        "conclusion": "retains exact .hepta, .compile-{0,1}.stdout/.stderr and .o names; 60-second limits, empty PATH and complete stdout byte equality"
+      },
+      {
+        "path": "tools/check_disk_init_boot_stack.py",
+        "git_blob": "b41dfd874958eb763d0dcfe1b45080534fabd930",
+        "locations": "source_paths lines 69-72",
+        "conclusion": "four fixed source/policy paths"
+      }
+    ],
+    "build_to_host_dynamic_import_set_drift_found": false
+  },
+  "conclusion": "The final five frozen source files pass this source-only review. One concrete reference-failure accounting defect was found and closed in final test blob c17f5d251c5f1d6b6a5abcba9b47a739dd5e5869. No native, compiler, host-reference or guest execution qualification is granted by this receipt.",
+  "parent_reported_final_publication": {
+    "root_commit": "9897b16752c9b4cd4f0d79e602548e51ae4a5d84",
+    "component_tree": "7ad7e34fd2989438b04c9480d5ae03c71594c9b1",
+    "basis": "parent reported ref and test readback; this reviewer independently fetched the five exact source blobs",
+    "native_campaign_started_at_review_close": false
+  },
+  "draft_history": {
+    "ssa_rename": "Parent made SSA value names unique before freezing source blob 6b9e8c293654daf27a767f9a2f77aec839f91e31",
+    "initial_draft_compiled": false,
+    "qualification_granted_to_initial_draft": false,
+    "reviewed_final_ssa_names_unique_within_each_function": true,
+    "basis": "parent reported the pre-compilation rename; reviewer read the final HIA source and checked its definitions",
+    "counter_corrections": [
+      "Reference returned-call count now advances immediately after libc.syscall returns, before errno capture and byte conversion.",
+      "Native completed-entry count now advances immediately after fn returns, before byte snapshots.",
+      "Parent finally retains partial reference receipts or marks missing attempted reference counts unobserved/null."
+    ]
+  }
+}
