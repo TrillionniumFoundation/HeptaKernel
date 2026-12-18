@@ -20,6 +20,14 @@ import disk_init_paging_activate_runtime_build_support as owner
 import disk_init_paging_activate_build_support as component
 
 
+def paging_activate_layer(current):
+    if current['schema']==owner.SCHEMA:return current
+    assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==95
+    layer=runtime.native.read_preserved_runtime(current)
+    assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==94
+    return layer
+
+
 def reject(name,action,controls):
     try:action()
     except (AssertionError,KeyError,ValueError) as error:
@@ -57,11 +65,11 @@ def transport_controls(paths,symbols,output):
     return controls
 
 
-def native_controls(layer,paths,output):
+def native_controls(layer,paths,output,*,bootcall_inputs=None):
     controls=[]
     for path in paths:
         raw=path.read_bytes();parsed=runtime.elf(raw);text=parsed['sections']['.text']
-        rows=owner.paging_activate_text_binding(layer,parsed);caller=rows[component.EXPORT]
+        rows=owner.paging_activate_text_binding(layer,parsed,bootcall_inputs=bootcall_inputs);caller=rows[component.EXPORT]
         metadata=parsed['sections'][caller['metadata_section']]
         assert (caller['metadata_offset'],caller['metadata_bytes'],metadata['size'])==(1664,992,2656)
         targets=[(name+'-text',text['offset']+rows[name]['text_base']-text['address'])
@@ -76,7 +84,7 @@ def native_controls(layer,paths,output):
             changed=bytearray(raw);changed[offset]^=1
             target=output/f'{parsed["bits"]}-{name}.elf';target.write_bytes(changed)
             reject(f'{parsed["bits"]}-{name}',
-                lambda:owner.paging_activate_text_binding(layer,runtime.elf(target.read_bytes())),controls)
+                lambda:owner.paging_activate_text_binding(layer,runtime.elf(target.read_bytes()),bootcall_inputs=bootcall_inputs),controls)
     assert len(controls)==16
     return controls
 
@@ -147,7 +155,7 @@ def run(runtime_report,output):
         runtime_report=owner.identity(runtime_report),native_executions=0,guest_executions=0,
         changed_image_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
-        built=runtime.verify_runtime(runtime_report);layer=built['native'];part=layer['paging_activate']
+        built=runtime.verify_runtime(runtime_report);layer=paging_activate_layer(built['native']);part=layer['paging_activate']
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==94
         previous=owner.read_preserved_runtime(layer);assert previous['linked_object_count']==93
         assert layer['object_paths'][:93]==previous['object_paths'] and layer['object_sha256'][:93]==previous['object_sha256']
@@ -186,7 +194,7 @@ def run(runtime_report,output):
             changed=dict(layer);changed[key]=dict(layer[key]);changed[key][field]=value
             reject(label,lambda:owner.read_preserved_runtime(changed),controls)
         controls.extend(transport_controls(paths,symbols,output))
-        controls.extend(native_controls(layer,paths,output))
+        controls.extend(native_controls(layer,paths,output,bootcall_inputs=runtime.native.bootcall_inputs(built['native'])))
         controls.extend(physical_controls(physical))
         controls.extend(order_controls(paths,symbols,output))
         assert len(controls)==98
@@ -194,7 +202,7 @@ def run(runtime_report,output):
         for name,path in zip(('linked','image'),paths,strict=True):assert owner.identity(path)==built['executable'][name]
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
-        report.update(status='PASS',native_object_count=94,preserved_predecessor_objects=93,
+        report.update(status='PASS',current_runtime_native_object_count=built['native_linked_object_count'],native_object_count=94,preserved_predecessor_objects=93,
             assembly_call_sites=24,rejected_controls=len(controls),controls=controls,transport=binding,physical=views,
             boot_stack={name:stack[name] for name in ('maximum_stack_bytes','required_stack_bytes','configured_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')},
             new_closed_ordinary_graphs=0,original_cr3_terminal_instances=1,original_pic_terminal_instances=1,

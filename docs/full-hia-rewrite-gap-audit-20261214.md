@@ -2,69 +2,125 @@
 
 ## Current source and progress update — 2026-12-18
 
-The runtime91 implementation was published on main as
-`d7bed0488b6cfd8acd5264cb907531c38127cf5c`.
-The runtime93 integration candidate was published as
-`d587079d7b23d7cb5756756c872e8c837f77171c` on
-`codex/hia-activation-start-runtime93-20261218-8fc1`.
-The latter is a candidate source publication with component evidence; its complete
-runtime build and guest campaign remain pending. Evidence below is attributed to
-its own source and must be requalified when a later candidate changes its inputs.
+Runtime93 source `d587079d7b23d7cb5756756c872e8c837f77171c` passed its
+unchanged 12-campaign descriptor-activation workflow. Main publication
+`bd4060f29d072f6f406da60d04550220a3ee96d5` preserves the original compressed
+qualification report and the completed runtime91 core archive. Runtime94 source
+`78e406b69b839ae5133cd40a5f8eed0489d45afe` has passed a fresh complete build, independent readback and all 17 focused
+campaigns, including 38 actual guest boots. This
+working runtime95 source adds the descriptor-start coordinator and its focused
+qualification gates.
 
-The source snapshot contains **410 HIA files under `src/`**. The historical
-318-file number below belongs to the 2026-12-10 closure record and is not the
-current source count. The current `compatibility/coverage.json` still records:
+Each result below belongs to its exact source, image and original execution.
+A later successful campaign does not reclassify an earlier failed attempt.
+
+The current snapshot contains **411 HIA files under `src/`**. The 318-file
+historical figure below belongs to the 2026-12-10 record. The whole-Linux
+`compatibility/coverage.json` ledger remains:
 
 | Obligation | Current ledger state |
 | --- | --- |
 | Whole-system gates | 17 total: 12 `IN_PROGRESS`, 5 `NOT_IMPLEMENTED` |
 | x86 syscall-table rows | 422 total: 39 `IN_PROGRESS`, 383 `NOT_IMPLEMENTED` |
-| Source-family obligations | 347: arch 21, drivers 144, fs 76, net 66, security 13, kernel 22, mm 5 |
+| Source-family obligations | 347: arch21, drivers144, fs76, net66, security13, kernel22, mm5 |
 | Complete source inventory | `inventory_complete=false` |
-| Complete Linux rewrite | `full_rewrite_complete=false`; full Linux acceptance `HOLD` |
+| Complete Linux rewrite | `full_rewrite_complete=false`; full Linux acceptance **HOLD** |
 
-These are overlapping obligations, not a completion percentage. The five gates
-marked `NOT_IMPLEMENTED` are scheduler/processes, concurrency/ordering, upstream
-test compatibility, whole-system workloads, and full HIA closure. Bounded
-scheduler or process fixtures do not by themselves close their whole-system gate.
+These overlap and must not be converted into a completion percentage. The five
+unimplemented whole-system gates cover scheduler/processes, concurrency/ordering,
+upstream test compatibility, whole-system workloads and full HIA closure.
+Bounded process, PIT and memory fixtures do not close those broader gates.
 
-### Implementation and evidence in the current continuation
+### Completed work and remaining qualification
 
-| Source | Change | Observed evidence | Remaining qualification |
+| Source or layer | Implementation | Observed result | Remaining obligation |
 | --- | --- | --- | --- |
-| `61b75bf7d07708f963ae549240e3a285bec57b9f` | Native HIA HMAC-SHA256 composed with unchanged original SHA-256 providers | 373 native calls, 294 oracle comparisons, seven RFC vectors, 57 provider-failure cases, native and host evidence retained in `validation/native-hmac-sha256-20261218/` | Kernel API integration and any constant-time claim need their own evidence |
-| `d7bed0488b6cfd8acd5264cb907531c38127cf5c` | Runtime91 moves normal syscall callback completion into HIA; assembly retains frame return transport | Complete native build and independent readback; 1,248 host calls, 96 transport returns, 62 binding controls, 19 callback-stack controls, 57 exit-stack controls; 12 readonly guest boots with 308 syscalls and 308 completed returns | Normal/process campaign final qualification; complete runtime matrix for this source |
-| `d587079d7b23d7cb5756756c872e8c837f77171c` | Runtime92/93 add HIA fatal-stop coordination and descriptor activation coordination with original shared privileged terminals | Stop component 3,459 calls and 768 transport entries; descriptor activation component 966 calls and 368 transport entries; both ELF formats checked for the ordered two-caller bootcall metadata aggregate | Complete 93-object build, whole-image bindings and stack proofs, all dedicated guest campaigns, complete runtime matrix |
+| HMAC source `61b75bf7` | Native HIA HMAC-SHA256 sharing unchanged original SHA-256 providers | 373 native calls,294 oracle comparisons,seven RFC vectors,57 provider-failure cases; original evidence retained | Kernel API integration and any constant-time claim |
+| Runtime91 source `d7bed048` | Normal syscall completion count/result/frame-scalar publication in HIA | Complete build/readback;1,248 host calls;96 transport returns;62 binding,19 callback-stack and57 exit-stack controls;12 readonly boots with308 syscalls/returns | Normal and process attempts remain unqualified after SIGKILL; full current-image matrix |
+| Runtime93 source `d587079d` | HIA fatal-stop and descriptor activation, with original privileged terminals shared | All12 workflow campaigns PASS;93 native objects;25 assembly CALL sites;34 guests,766 syscalls,760 returns; original3×+4096 stack margins | Complete current-image runtime matrix and the whole-Linux gates |
+| Runtime94 source `78e406b6` | HIA CR3/PIC sequencing and observation publication | All17 focused campaigns PASS;fresh94-object build/readback;1,154 host calls;368 transport entries;98 new binding controls;38 actual guest boots;24 assembly CALL sites | Complete current-image matrix |
+| Working runtime95 | Ordinary HIA descriptor invocation/count/result coordinator | Component graph2 objects/3 ABI records/1 rel32;892 original calls plus10 compiled controls;bounded ELF64/ELF32 layout proof with9 rejected controls;384 production-transport HIA calls,48 zero-status admissions and336 nonzero returns | Real95-object image, complete bindings and four stack proofs,21 focused campaigns, full current-image matrix |
 
-The normal runtime91 retry executed all twelve cases with individual `PASS`
-results, then received `SIGKILL` before the final custody verification completed.
-Its top-level report remains `FAIL`; it is not accepted as a completed campaign.
-The failed runtime92 build and earlier interrupted verification attempts are
-retained separately and receive no qualification credit. A verified readonly
-campaign does not substitute for the missing normal/process campaign or the full
-runtime matrix. The exact operating-system cause of the signal was not retained.
+Runtime93 requires65,056/65,536 bytes for boot,16,048/16,384 for fault and
+172,048/262,144 for syscall-exit and callback completion. Every result retains
+the factor of three plus4,096-byte reserve. The compatible-binutils retry
+changed the task-local inspection environment, not the checks, compiler locks
+or capacity policy. The earlier binutils2.46 attempt remains failed.
 
-The next integration step is paging activation: one native HIA coordinator calls
-the existing CR3 reload and PIC masking terminals in order. It must preserve all
-93 predecessor objects, the separate physical authority of the two adjacent
-16-byte observation roots, full-width refusal propagation, and the absence of
-subsequent device/snapshot execution after refusal. The proposed 94-object image
-requires three contiguous bootcall metadata blocks and fresh runtime evidence.
-Its source work does not close any whole-Linux obligation by declaration.
+Runtime91's normal retry completed twelve individually passing cases but was
+killed before final custody verification. Its report remains `FAIL`. The later
+allocator attempts also receive no qualification credit. The final91 core
+archive contains34,960 verified entries and is stored as49 ordered Git blobs;
+its reconstruction manifest binds the original77,026,296-byte XZ stream.
+Failed or running attempts are outside that archive's scope.
 
-### Dependency order for the remaining work
+The local runtime94 build at the earlier `75cadea2` source was killed with exit-9.
+Its temporary output was lost when the executor restarted before the archival
+command could run. The observed failure is retained as a diagnostic, with no
+build or guest credit. Separately, inspection found a stale build-entry93/25
+inventory assertion; `78e406b6` corrects it to94/24 and has since completed a
+fresh remote build. The signal is not attributed to that assertion.
 
-1. Complete the current runtime's native build, identity readback, physical-view
-   and stack proofs, positive guests and refusal guests on one frozen source.
-2. Replace remaining assembly-owned kernel decisions with native HIA while
-   preserving each existing platform and ABI boundary's observed behavior.
-3. Activate the existing memory, syscall and process components through actual
-   runtime ownership and lifecycle paths, including allocation failure, teardown,
-   restart, signals, concurrency and user-memory faults where applicable.
-4. Extend implementation and independent Linux differential evidence across every
-   inventoried architecture, driver, filesystem, network and security obligation.
-5. Complete source/behavior inventory, upstream tests and whole-system workloads
-   before changing the whole-kernel closure flags.
+### Descriptor-start ownership and scope
+
+The initial proposed155,752-byte GDT-to-TSS mutable view would also have covered
+live page tables and unrelated contexts. Runtime95 instead moves only
+`descriptor_state` from `0x4c14b0` to existing padding at `0x426068`.
+The original16-byte location stays reserved. The new4,216-byte view contains
+exactly IDT/TSS4200 plus observation16, while request2128 and GDT72 remain
+separate, pairwise-disjoint public views.
+
+The component checks all shapes before access, increments the counter at4200,
+borrows only the original4200 table bytes, invokes the unchanged descriptor
+provider once, then zero-extends its u32 result and publishes it at4208.
+A deliberately dirty upper half of RAX is covered by the host tests. Malformed
+public views refuse with full-u64 `-22` before access or import.
+
+The bounded linked-layout proof preserves all existing GDT/IDT/TSS, context
+and writable stack/context addresses, .data/.rodata contents and .bss size
+in that layout-only comparison. In the integrated image, readonly roots follow
+the growing native text and are rebound from final ELF symbols. Its unexecuted
+external stubs are explicitly scoped; they do not qualify the final runtime.
+The component's transitive native bound is5,496 bytes, or5,504 with an external
+CALL. The complete new image still needs its own global stack proof.
+
+The95-object integration must preserve all94 predecessor objects and12 compiler
+profiles, append one ordinary caller and one two-object closed graph, retain24
+assembly CALL sites, and preserve the separate bootcall aggregate at three
+blocks/2,656 bytes/eight records/five external calls.
+
+### Assembly decisions still needing migration
+
+| Remaining region | Work required |
+| --- | --- |
+| Pre-long-mode bootstrap | HIA-capable production of the32-bit entry path and initial mapping/permission decisions |
+| Phase2/3/4 transitions | Move remaining phase and observation words into HIA owners with the same admission order |
+| Device/snapshot/import startup | Migrate context clearing, fixed admission values and invocation publication |
+| Loader-alias retirement | Move its invocation count and full-result publication around the existing terminal |
+| Timer startup and user entry | Qualify a separately versioned timer-import caller profile, then move count/status/entry decisions |
+| Callback exit dispatch | Move the remaining interpretation of the bridge terminal-exit result |
+| Hardware trap entry | Separate vector policy from architectural register/stack capture and prove each produced boundary |
+
+The existing bootcall.v1 release admits five named privileged imports and does
+not admit `native_disk_init_timer_start`. Extending its allowlist in place would
+change the released qualification boundary. A new timer-import profile needs
+its own version, metadata admission, bootstrap reproducibility, object observer
+and final-image proofs while preserving the existing release byte for byte.
+Register/stack transport also remains an explicit full-HIA production obligation;
+calling it transport does not complete the source closure gate.
+
+### Dependency order for continued implementation
+
+1. Complete the current frozen runtime's native build/readback, physical and stack
+   proofs, positive guests and refusal guests, then its complete runtime matrix.
+2. Move the remaining assembly decisions into HIA with exact provider sharing,
+   full result-width handling and observed lifetime/order preservation.
+3. Connect existing memory, syscall and process components to actual ownership,
+   allocation failure, teardown, restart, signal, concurrency and user-fault paths.
+4. Extend implementation and Linux differential evidence across every architecture,
+   driver, filesystem, network and security family in the complete inventory.
+5. Complete upstream tests and whole-system workloads before changing whole-kernel
+   closure flags.
 
 ## Historical snapshot — 2026-12-14
 

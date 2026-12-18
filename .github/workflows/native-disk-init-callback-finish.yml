@@ -174,9 +174,9 @@ jobs:
           assert commit==os.environ['GITHUB_SHA']
           runtime_path=Path('build/callback-finish-runtime/report.json')
           built=json.loads(runtime_path.read_bytes())
-          assert built['status']=='BUILT' and built['native_linked_object_count']==94
+          assert built['status']=='BUILT' and built['native_linked_object_count']==95
           native=built['native']
-          assert native['linked_object_count']==94 and native['callback_finish_existing_objects_unchanged']==90
+          assert native['linked_object_count']==95 and native['callback_finish_existing_objects_unchanged']==90
           assert native['callback_completion_owned_by_hia'] is True
           assert native['assembly_callback_completion_publications'] is False
           proof=built['callback_finish_stack_proof']
@@ -200,12 +200,12 @@ jobs:
               assert reports[name]['report']['runtime_image']==built['executable']['image'],name
           receipt=dict(schema='heptakernel.disk-init-callback-finish-runtime-ci.v1',status='PASS',
               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-callback-finish.yml'),
-              runtime=identity(runtime_path),native_objects=94,preserved_predecessor_objects=90,
+              runtime=identity(runtime_path),native_objects=95,preserved_predecessor_objects=90,
               completion_source=native['callback_finish']['binding']['source'],
               stack=proof,reports=reports,full_linux_acceptance='HOLD')
           out=Path('build/callback-finish-ci');out.mkdir()
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=94,
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=95,
               report=identity(out/'report.json')),sort_keys=True))
           PYCODE
       - name: Retain complete original build and execution evidence
@@ -219,3 +219,4 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
+

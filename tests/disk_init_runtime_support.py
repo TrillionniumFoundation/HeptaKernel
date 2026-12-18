@@ -810,6 +810,9 @@ def observe_descriptors(get,symbols,entered):
                   symbols['irq_stack'],symbols['irq_top'],*targets)
     compare(get('descriptor_request',2128),request,'complete immutable native descriptor request')
     compare(get('descriptor_state',16),words(1,0),'native descriptor invocation and status')
+    assert symbols['descriptor_state']==symbols['idt']+4200
+    assert symbols['descriptor_state_reserved']==symbols['user_context']+1200
+    compare(get('descriptor_state_reserved',16),bytes(16),'preserved former descriptor observation slot')
     tss=bytearray(104);struct.pack_into('<Q',tss,4,symbols['irq_top']);struct.pack_into('<Q',tss,36,symbols['fault_top']);struct.pack_into('<H',tss,102,104)
     compare(get('tss',104),tss,'complete TSS')
     gdt=[0,0x00af9a000000ffff,0x00cf92000000ffff,0x00af9a000000ffff,0,0,0,0x00cff2000000ffff,0x00affa000000ffff]
@@ -827,7 +830,9 @@ def observe_descriptors(get,symbols,entered):
                 native_calls=1,native_status=0,request_bytes_compared=2128,
                 irq_vector=32,irq_gate_ist=0,irq_gate_direct_native_target=targets[32],
                 tss_rsp0=symbols['irq_top'],fault_gates_ist=1,tss_ist1=symbols['fault_top'],
-                request_sha256=sha(request),complete_table_bytes_compared=4272)
+                request_sha256=sha(request),complete_table_bytes_compared=4272,
+                descriptor_observation_bytes_compared=16,preserved_reserved_bytes_compared=16,
+                descriptor_observation_address_relocated=True)
 
 
 def observe_activation(get,symbols,cpu):

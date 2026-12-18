@@ -35,6 +35,9 @@ DISK_INIT_STOP_START_BINDING_TEST_OUTPUT ?= build/disk-init-stop-start-binding
 DISK_INIT_ACTIVATION_START_TEST_OUTPUT ?= build/disk-init-activation-start-host
 DISK_INIT_ACTIVATION_START_TRANSPORT_TEST_OUTPUT ?= build/disk-init-activation-start-transport
 DISK_INIT_ACTIVATION_START_BINDING_TEST_OUTPUT ?= build/disk-init-activation-start-binding
+DISK_INIT_DESCRIPTOR_START_TEST_OUTPUT ?= build/disk-init-descriptor-start-host
+DISK_INIT_DESCRIPTOR_START_TRANSPORT_TEST_OUTPUT ?= build/disk-init-descriptor-start-transport
+DISK_INIT_DESCRIPTOR_START_BINDING_TEST_OUTPUT ?= build/disk-init-descriptor-start-binding
 DISK_INIT_PAGING_ACTIVATE_TEST_OUTPUT ?= build/disk-init-paging-activate-host
 DISK_INIT_PAGING_ACTIVATE_TRANSPORT_TEST_OUTPUT ?= build/disk-init-paging-activate-transport
 DISK_INIT_PAGING_ACTIVATE_BINDING_TEST_OUTPUT ?= build/disk-init-paging-activate-binding
@@ -108,6 +111,22 @@ endef
 
 .PHONY: test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding
 .PHONY: test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack
+.PHONY: test-native-disk-init-descriptor-start test-disk-init-descriptor-start-transport test-disk-init-descriptor-start-binding
+test-native-disk-init-descriptor-start: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_descriptor_start.py \
+	  --native-report $(call disk_init_component_report,descriptor_start_report) \
+	  --output "$(DISK_INIT_DESCRIPTOR_START_TEST_OUTPUT)"
+
+test-disk-init-descriptor-start-transport: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_descriptor_start_transport.py \
+	  --native-report $(call disk_init_component_report,descriptor_start_report) \
+	  --output "$(DISK_INIT_DESCRIPTOR_START_TRANSPORT_TEST_OUTPUT)"
+
+test-disk-init-descriptor-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_descriptor_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_DESCRIPTOR_START_BINDING_TEST_OUTPUT)"
+
 .PHONY: test-native-disk-init-paging-activate test-disk-init-paging-activate-transport test-disk-init-paging-activate-binding
 test-native-disk-init-paging-activate: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_paging_activate.py \
@@ -758,3 +777,4 @@ test-disk-init-fault-stack: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --capture-kind hia-fault-publish-v1 \
 	  --output "$(DISK_INIT_FAULT_STACK_TEST_OUTPUT)"
+

@@ -14,45 +14,53 @@ remain unfinished.
 
 ## Current HIA integration work — 2026-12-18
 
+Runtime93's descriptor-activation source
+[`d587079d`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d587079d7b23d7cb5756756c872e8c837f77171c)
+has passed its unchanged **12-campaign workflow**, including **34 actual guest
+boots, 766 syscalls and 760 completed returns**. The verified result and original
+compressed report were published on main in
+[`bd4060f2`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/bd4060f29d072f6f406da60d04550220a3ee96d5).
+See the [source-bound qualification](validation/native-disk-init-runtime93-qualified-20261218/README.md).
+The full current-image runtime matrix remains a separate gate.
+
 The [runtime94 paging-activation source](https://github.com/TrillionniumFoundation/HeptaKernel/commit/78e406b69b839ae5133cd40a5f8eed0489d45afe)
-has passed its complete **17-campaign workflow** and final source-bound
-aggregation. The fresh image has **94 native objects and 24 assembly CALL
-sites**. HIA owns CR3/PIC sequencing and both observation records while sharing
-the unchanged privileged terminals.
+moves CR3/PIC sequencing into HIA. Its corrected build entry point requires
+94 objects and 24 assembly CALL sites. Its fresh complete build and all 17 focused campaigns passed, including
+1,154 host entries, 368 transport entries, 98 new binding controls and 38 actual
+guest boots. The full report is retained in the
+[runtime94 qualification](validation/native-disk-init-runtime94-qualified-20261218/README.md).
 
-The completed workflow includes **38 actual guest boots**: 12 normal, six
-process, 12 readonly, four fatal-stop and four CR3-refusal guests. The host
-coordinator campaign passed 1,154 calls; production transport passed 368 entries;
-the new runtime binding campaign rejected 98 altered inputs. All four stack
-proof campaigns passed under the unchanged capacities and the original
-threefold-plus-4,096-byte reserve rule. The original process completed with
-exit code 0 and durable complete logs.
-See the [runtime94 qualification and exact evidence](validation/native-disk-init-runtime94-qualified-20261218/README.md).
-The complete current-image runtime matrix remains a separate gate.
+This working runtime95 integration moves descriptor invocation counting and
+result publication into
+[one ordinary HIA coordinator](docs/native-disk-init-descriptor-start-runtime.md).
+Its six machine argument words describe a 2,128-byte request, a 4,216-byte
+tables/observation aggregate and a 72-byte GDT. Only the 16-byte observation moves into existing padding after TSS;
+GDT, IDT, TSS, every context and all four stacks keep their addresses. The old
+observation slot remains reserved padding. The existing descriptor constructor
+is shared unchanged, with its u32 result explicitly zero-extended to u64.
 
-The previous [runtime93 source](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d587079d7b23d7cb5756756c872e8c837f77171c)
-passed its 12-campaign workflow with 34 actual guest boots, 766 syscalls and
-760 completed returns. Its [original qualification](validation/native-disk-init-runtime93-qualified-20261218/README.md)
-remains attributed to that source.
-
-The standalone **descriptor-start HIA component** is published in
-[commit 86546fc9](https://github.com/TrillionniumFoundation/HeptaKernel/commit/86546fc9bf239362e588caa4e5eae39d0466fbec).
-Its six files move descriptor invocation counting and result publication into
-a bounded ordinary HIA owner that reuses the unchanged descriptor constructor.
-The two-object closed graph, 902-call host campaign and bounded ELF64/ELF32
-layout preflight have passed. The [component receipt and compressed reports](validation/native-disk-init-descriptor-start-component-20261218/README.md)
-record the exact scope. The subsequent integrated 95-object runtime is still
-being prepared and has its own build, binding, stack and guest obligations.
+The runtime95 build contract requires **95 native objects**, **94 preserved
+predecessors**, one added two-object ordinary graph and **24 assembly CALL
+sites**. The existing three bootcall metadata blocks stay 2,656 bytes with eight
+records and five external calls. Its independent component build and host suite
+passed **892 original coordinator calls plus 10 compiled controls**, and the
+bounded ELF64/ELF32 layout check rejected nine altered layouts. The exact
+production argument/call/guard fragment also passed 384 HIA calls with 48 zero-status
+admissions and 336 nonzero-status returns. The six component files and original
+reports are published in [commit86546fc9](https://github.com/TrillionniumFoundation/HeptaKernel/commit/86546fc9bf239362e588caa4e5eae39d0466fbec).
+These are component, transport and layout results; complete runtime95 image and guest qualification
+are still required. The dedicated workflow covers 21 focused campaigns,
+including the original descriptor provider and actual timer IRQ service.
 
 Native HIA [HMAC-SHA256](docs/hmac-sha256.md) remains qualified at its original
 source. The [runtime91 core evidence](validation/native-disk-init-callback-finish-20261218/README.md)
-retains its complete build and six PASS campaigns in a verified reconstructible
+preserves the complete build and six PASS campaigns in a verified, reconstructible
 archive. Its normal/process SIGKILL outcomes remain unqualified; later-source
 success does not rewrite those historical results.
 
-There are 411 HIA source files including the new standalone descriptor
-component. This publication preserves completed evidence and the source
-lineage. Full Linux compatibility and the complete HIA rewrite remain **HOLD**.
+The [current gap audit](docs/full-hia-rewrite-gap-audit-20261214.md) records
+411 HIA source files and the remaining whole-Linux obligations. The complete
+rewrite remains **HOLD**.
 
 ## Previously completed runtime qualification and component scope
 
