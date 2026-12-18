@@ -1,0 +1,70 @@
+{
+  "schema": "heptakernel.complete-context-source-relation.v1",
+  "role": "reciprocal native data preflight with explicit recovered qualification scene",
+  "parent": {
+    "bytes": 9534,
+    "sha256": "46d9b2f7a969f52aff4cf1c4e8baf7bf1f4d71a508ce506697ee81b908281497",
+    "git_blob": "51b9727c684daca92633cfe83d4480701d101bee"
+  },
+  "derived": {
+    "bytes": 11663,
+    "sha256": "24ed19647de0da8f7a45d7a2f515c14297847d255f42f4aa750499fe914d8a9a",
+    "git_blob": "a3f164ccc57809508042c2f99efeec5218299bf2"
+  },
+  "contexts": [
+    {
+      "name": "fixed_roots_and_frozen_request",
+      "before": "ROOT=Path(\"/tmp/heptakernel-mul-add-div-generic-native-8180-01\")\nCOMPILE_ROOT=Path(\"/tmp/heptakernel-mul-add-div-generic-8180-01\")\nREQUEST={\"bytes\":25008,\"sha256\":\"25e28af65d384017352f60f197630e1941513a1f239f89d11205c87e787d3cbc\",\"git_blob\":\"cb83813ec1425a8e3fb14677723b9da473fe323b\"}\n",
+      "after": "ROOT=Path(\"/tmp/heptakernel-reciprocal-native-8180-01\")\nCOMPILE_ROOT=Path(\"/tmp/heptakernel-reciprocal-8180-01\")\nREQUEST={\"bytes\":32647,\"sha256\":\"08664c253187cb733727ba2e804257c532fd670d96d129e4308a0250aa42f47b\",\"git_blob\":\"eb7909da56b4060edcf17a83d437683e0ebcb6f6\"}\n"
+    },
+    {
+      "name": "component_file_bindings",
+      "before": "    for name,path in [(\"harness\",COMPILE_ROOT/\"source/tests/linux_generic_mul_add_div_native.c\"),(\"reference\",COMPILE_ROOT/\"source/tests/linux_generic_mul_add_div_reference.h\"),(\"expected_stdout\",COMPILE_ROOT/\"source/validation/linux-generic-mul-add-div-source-8180/expected-native.stdout\"),(\"object\",COMPILE_ROOT/\"compile-01/generic-mul-add-div.o\"),(\"method\",ROOT/\"native_once.py\")]:",
+      "after": "    for name,path in [(\"harness\",COMPILE_ROOT/\"source/tests/linux_reciprocal_native.c\"),(\"reference\",COMPILE_ROOT/\"source/tests/linux_reciprocal_reference.h\"),(\"expected_stdout\",COMPILE_ROOT/\"source/validation/linux-reciprocal-source-8180/expected-native.stdout\"),(\"object\",COMPILE_ROOT/\"compile-01/reciprocal.o\"),(\"method\",ROOT/\"native_once.py\")]:"
+    },
+    {
+      "name": "actual_object_path",
+      "before": "    obj_raw=read(COMPILE_ROOT/\"compile-01/generic-mul-add-div.o\")[0]",
+      "after": "    obj_raw=read(COMPILE_ROOT/\"compile-01/reciprocal.o\")[0]"
+    },
+    {
+      "name": "exact_two_export_contract",
+      "before": "    exports=[\"native_linux_generic_mul_u64_add_u64_div_u64\"]\n    metadata={\"source_export_order\":exports,\"source_import_order\":[],\"imports\":{},\"exports\":{name:{\"parameters\":[1,1,1,1],\"result\":1,\"effects\":8,\"call_sites\":0} for name in exports}}\n    profile={\"section\":\".hia.abi\",\"magic\":\"HIALVW01\",\"records\":1,\"external_calls\":0,\"contract\":1}\n",
+      "after": "    exports=[\"native_linux_reciprocal_value_packed\",\"native_linux_reciprocal_divide_packed\"]\n    metadata={\"source_export_order\":exports,\"source_import_order\":[],\"imports\":{},\"exports\":{\n        exports[0]:{\"parameters\":[3],\"result\":1,\"effects\":8,\"call_sites\":0},\n        exports[1]:{\"parameters\":[3,1],\"result\":3,\"effects\":8,\"call_sites\":0}}}\n    profile={\"section\":\".hia.abi\",\"magic\":\"HIALVW01\",\"records\":2,\"external_calls\":0,\"contract\":1}\n"
+    },
+    {
+      "name": "retained_scene_counts",
+      "before": "    for label,key,count in ((\"original_compile\",\"original_compile_inventory\",45),(\"compile_seal\",\"sealed_compile_inventory\",7)):",
+      "after": "    for label,key,count in ((\"original_compile\",\"original_compile_inventory\",48),(\"compile_seal\",\"sealed_compile_inventory\",13)):"
+    },
+    {
+      "name": "explicit_new_recovery_scene",
+      "before": "    assert str(roots[\"original_qualification\"])==original49[\"root\"]\n    qualification=inventories[\"original_qualification\"]\n",
+      "after": "    recovery_raw,recovery_row=read(Path(req[\"qualification_recovery\"][\"receipt_path\"]))\n    assert identity(recovery_raw)==req[\"qualification_recovery\"][\"receipt\"]\n    recovery=json.loads(recovery_raw)\n    assert recovery[\"schema\"]==\"heptakernel.qualification-recovered-new-scene.v1\" and recovery[\"status\"]==\"PASS\"\n    assert recovery[\"reference\"]==req[\"original49_reference\"]\n    assert str(roots[\"original_qualification\"])==req[\"qualification_recovery\"][\"root\"]==recovery[\"new_root\"]\n    assert recovery[\"old_scene\"][\"root\"]==req[\"qualification_recovery\"][\"historical_root\"]==original49[\"root\"]\n    assert recovery[\"old_scene\"][\"exists\"] is False and recovery[\"old_scene\"][\"workspace_exists\"] is False\n    assert str(roots[\"original_qualification\"])!=original49[\"root\"]\n    assert all(recovery[key]==0 for key in (\"compiler_calls\",\"GCC_calls\",\"native_calls\",\"guest_calls\",\"historical_files_executed\"))\n    recovered49={item[\"path\"]:item for item in recovery[\"selected49\"]}\n    original_by_path={item[\"path\"]:item for item in original49[\"files\"]}\n    assert len(recovered49)==49 and set(recovered49)==set(original_by_path)\n    for path,item in recovered49.items():\n        assert fixed(item)==fixed(original_by_path[path]) and item[\"mode\"]==original_by_path[path][\"mode\"]\n    qualification=inventories[\"original_qualification\"]\n    recovery_parent=Path(req[\"qualification_recovery\"][\"receipt_path\"]).parent\n    recovery_paths=set()\n    for path in recovery_parent.rglob(\"*\"):\n        st=path.lstat();assert not path.is_symlink()\n        if stat.S_ISDIR(st.st_mode):continue\n        assert stat.S_ISREG(st.st_mode)\n        recovery_paths.add(str(path))\n    expected_recovery_paths=set(qualification)|{item[\"path\"] for item in req[\"additional_evidence_files\"] if recovery_parent in Path(item[\"path\"]).parents}\n    assert recovery_paths==expected_recovery_paths\n"
+    },
+    {
+      "name": "report_schema",
+      "before": "    result={\"schema\":\"heptakernel.generic-mul-add-div-native-preflight.v1\",\"status\":\"READONLY_PREFLIGHT_AND_CANONICAL_OBJECT_PASS\",",
+      "after": "    result={\"schema\":\"heptakernel.reciprocal-native-preflight.v1\",\"status\":\"READONLY_PREFLIGHT_AND_CANONICAL_OBJECT_PASS\","
+    },
+    {
+      "name": "truthful_scene_and_recovery_result_labels",
+      "before": "        \"all45_original_compile_bytes_and_modes_checked\":True,\"all7_original_seal_files_checked\":True,\n        \"all49_original_qualification_bytes_and_modes_checked\":True,\"all_native_plan_files_checked\":True,",
+      "after": "        \"all48_original_compile_bytes_and_modes_checked\":True,\"all13_original_seal_files_checked\":True,\n        \"all49_recovered_qualification_bytes_and_modes_checked\":True,\"all_native_plan_files_checked\":True,\n        \"qualification_recovery_receipt\":recovery_row,\"qualification_old_scene\":recovery[\"old_scene\"],\n        \"qualification_scope\":\"Exact49 original bytes checked in the new recovered directory; original workspace scene continuity is not claimed.\",\n        \"all_recovery_container_files_accounted\":True,"
+    },
+    {
+      "name": "budget_scope_description",
+      "before": "        \"budget_scope\":\"Whole known physical paths and a conservative fixed-work allowance, not a realtime disk quota. All existing compile archives and qualification originals are included.\",",
+      "after": "        \"budget_scope\":\"Whole known physical paths and a conservative fixed-work allowance, not a realtime disk quota. Complete retained compile archives, all exact49 recovered copies, and all extant recovery transport/receipt files are included.\","
+    }
+  ],
+  "full_forward_bytes_equal": true,
+  "full_inverse_bytes_equal": true,
+  "unchanged_functions": [
+    "identity",
+    "read",
+    "fixed",
+    "inventory"
+  ],
+  "scope": "No subject, compiler or native launch. Original complete canonical_object is selected only for saved object byte validation. New qualification paths are bound to the actual recovery receipt; historical root is not rewritten."
+}
