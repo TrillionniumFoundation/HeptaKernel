@@ -98,7 +98,7 @@ def linux_reference(path):
     result=dict(schema='heptakernel.waitid-scalar-host-linux-reference.v1',status='FAIL',
         kernel=dict(zip(('sysname','nodename','release','version','machine'),os.uname())),
         pinned_kernel_executed=False,pinned_source_commit='7595a62d45ee1a2297eafa5f2ef5d0a45142d84d',
-        observations=[],new_children_created=0)
+        observations=[],new_children_created=0,actual_waitid_syscalls=0)
     output=Path(path);output.parent.mkdir(parents=True,exist_ok=True)
     dump(output,result)
     try:
@@ -113,6 +113,7 @@ def linux_reference(path):
             ctypes.set_errno(0)
             returned=libc.syscall(ctypes.c_long(247),ctypes.c_uint64(which),ctypes.c_uint64(pid),
                 ctypes.c_void_p(address),ctypes.c_uint64(options),ctypes.c_void_p(0))
+            result['actual_waitid_syscalls']+=1
             observed_errno=ctypes.get_errno();after=bytes(region)
             result['observations'].append(dict(case=row,return_value=returned,errno=observed_errno,
                 before=original.hex(),after=after.hex()))
@@ -143,13 +144,16 @@ def replay(report):
         assert attempt['index']==complete['index']==i
         assert attempt['case']==row
         assert attempt['raw_before']==raw.hex() and attempt['output_before']==out.hex()
-        assert int(attempt['raw_address'])>0 and int(attempt['output_address'])>0
+        ra=int(attempt['raw_address']);oa=int(attempt['output_address'])
+        assert ra>=GUARD and oa>=GUARD
+        assert ra-GUARD+len(raw)<=oa-GUARD or oa-GUARD+len(out)<=ra-GUARD
         assert complete['raw_after']==raw.hex()
         expected_return,expected_out=expected_after(row,out)
         assert complete['return_u64_hex']==f'{expected_return:016x}'
         assert complete['output_after']==expected_out.hex()
     reference=json.loads((output/'linux-reference.json').read_text())
     assert reference['status']=='PASS' and reference['pinned_kernel_executed'] is False
+    assert reference['actual_waitid_syscalls']==len(reference['observations'])
     assert [r['case'] for r in reference['observations']]==reference_cases()
     for observed in reference['observations']:
         assert observed['return_value']==-1 and observed['errno']==observed['case']['expected_errno']
@@ -167,7 +171,10 @@ def verify_saved(path):
     sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tools')]
     import task_waitid_admit_build_support as build
     report=json.loads(Path(path).read_text())
-    for row in report['files'].values():assert identity(row['path'])==row
+    output=Path(report['output']).resolve()
+    assert set(report['files'])=={p.name for p in output.iterdir() if p.is_file() and p.name!='report.json'}
+    for name,row in report['files'].items():
+        assert Path(row['path'])==output/name and identity(row['path'])==row
     assert source_inputs(build)==report['source_inputs']
     native=json.loads(Path(report['native_report']['path']).read_text())
     assert identity(report['native_report']['path'])==report['native_report']
@@ -208,13 +215,14 @@ def run(native_report,output):
                 raw_region=ctypes.create_string_buffer(raw,len(raw));out_region=ctypes.create_string_buffer(out,len(out))
                 raw_address=ctypes.addressof(raw_region)+GUARD
                 out_address=ctypes.addressof(out_region)+GUARD
+                assert raw_address-GUARD+len(raw)<=out_address-GUARD or out_address-GUARD+len(out)<=raw_address-GUARD
                 trace.write(json.dumps(dict(kind='attempt',index=i,case=row,
                     raw_address=str(raw_address),output_address=str(out_address),
                     raw_before=raw.hex(),output_before=out.hex()),sort_keys=True)+'\n')
                 trace.flush();report['attempted_native_entries']+=1
                 returned=fn(raw_address,row['raw_size'],out_address,row['output_size'])
-                raw_after=bytes(raw_region);out_after=bytes(out_region)
                 report['completed_native_entries']+=1
+                raw_after=bytes(raw_region);out_after=bytes(out_region)
                 trace.write(json.dumps(dict(kind='complete',index=i,return_u64_hex=f'{returned:016x}',
                     raw_after=raw_after.hex(),output_after=out_after.hex()),sort_keys=True)+'\n')
                 trace.flush()
@@ -226,6 +234,7 @@ def run(native_report,output):
         command=[sys.executable,'-I','-S','-B',str(Path(__file__).resolve()),
             '--linux-reference-output',str(output/'linux-reference.json')]
         dump(output/'linux-reference-command.json',dict(argv=command,timeout_seconds=20))
+        report['host_reference_launch_attempted']=True
         with (output/'linux-reference.stdout').open('xb') as stdout,(output/'linux-reference.stderr').open('xb') as stderr:
             completed=subprocess.run(command,stdin=subprocess.DEVNULL,stdout=stdout,stderr=stderr,
                 timeout=20,check=False)
@@ -240,6 +249,18 @@ def run(native_report,output):
     except BaseException as error:
         report.update(status='FAIL',error=repr(error));raise
     finally:
+        if report.get('host_reference_launch_attempted'):
+            try:
+                last_reference=json.loads((output/'linux-reference.json').read_text())
+                recorded=last_reference['actual_waitid_syscalls']
+                assert type(recorded) is int and recorded>=len(last_reference['observations'])
+                report['host_linux_waitid_syscalls']=recorded
+                report['host_reference_status']=last_reference['status']
+                report['host_reference_count_state']='recorded_returns'
+            except Exception as observation_error:
+                report['host_linux_waitid_syscalls']=None
+                report['host_reference_count_state']='unobserved'
+                report['host_reference_observation_error']=repr(observation_error)
         dump(output/'report.json',report)
     verify_saved(output/'report.json')
     return report
