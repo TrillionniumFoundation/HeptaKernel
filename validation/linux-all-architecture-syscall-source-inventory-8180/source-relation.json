@@ -1,0 +1,163 @@
+{
+  "candidate": {
+    "bytes": 33743,
+    "git_blob": "e79a779852f3a8a5fb60e8c843580b5c89c92a00",
+    "sha256": "fd9414d79de9d734a8e7ccc8242bf4cbac21b46fe160f4902ab2b1c41130b8f8"
+  },
+  "compiler_or_subject_changed": false,
+  "implementation": "new separate data parser; existing inventory/projectors are unchanged",
+  "linux_sources_changed": false,
+  "oracle": {
+    "bytes": 26824,
+    "git_blob": "e495bc07aa45dfc6c59052ab43f34f68b95e6bb5",
+    "sha256": "3fee699071ade7fc8a66b2b66c784b375c5ecf1fd64299629c4357451adf3bc0"
+  },
+  "parser_history": [
+    {
+      "after": {
+        "bytes": 33653,
+        "git_blob": "bdacf14069014c9477c5c9948f4cb197ac0ef76b",
+        "sha256": "331a7fdd4ca1ca40deefbf626cc0b2b34fe2b81ca53faefd72b773de9a9dd8ad"
+      },
+      "before": {
+        "bytes": 33652,
+        "git_blob": "66a5c812ea13f1ea082e81d89761242875a62376",
+        "sha256": "72f0ec3e90a9275e5c0f903e0fcdd18d7b19e12905e3ab5ff868173729b4ae05"
+      },
+      "complete_contexts": [
+        {
+          "after": "def assignment_lines(raw):\n    \"\"\"Retain logical Make assignments without executing Make or substitutions.\"\"\"\n    rows, chunk, first, begin = [], b\"\", None, None\n    for line, offset, text in source_lines(raw):\n        if first is None:\n            first, begin = line, offset\n        continuation = text.endswith(b\"\\\\\")\n        chunk += text[:-1] + b\" \" if continuation else text\n        if continuation:\n            continue\n        statement = chunk.partition(b\"#\")[0].strip()\n        match = re.fullmatch(rb\"([A-Za-z0-9_\\-$()%/.,: ]+?)\\s*(:=|\\+=|\\?=|=)\\s*(.*?)\\s*\", statement)\n        if match:\n            rows.append({\"name\": match[1].decode(), \"operator\": match[2].decode(), \"value\": match[3].decode(),\n                         \"start_line\": first, \"end_line\": line, \"start_byte\": begin,\n                         \"end_byte\": offset + len(text), \"raw_b64\": encoded(raw[begin:offset + len(text)])})\n        chunk, first, begin = b\"\", None, None\n    need(not chunk, \"unterminated Make continuation\")\n    return rows\n",
+          "after_identity": {
+            "bytes": 1020,
+            "git_blob": "d2e6749a780fe576520e2f7909a9e69fc0bcae77",
+            "sha256": "6f2db77eb43769addaefa336064797deb03aac0163ea0ddb527935a7e6dfdaa2"
+          },
+          "before": "def assignment_lines(raw):\n    \"\"\"Retain logical Make assignments without executing Make or substitutions.\"\"\"\n    rows, chunk, first, begin = [], b\"\", None, None\n    for line, offset, text in source_lines(raw):\n        if first is None:\n            first, begin = line, offset\n        continuation = text.endswith(b\"\\\\\")\n        chunk += text[:-1] + b\" \" if continuation else text\n        if continuation:\n            continue\n        statement = chunk.partition(b\"#\")[0].strip()\n        match = re.fullmatch(rb\"([A-Za-z0-9_\\-$()%/., ]+?)\\s*(:=|\\+=|\\?=|=)\\s*(.*?)\\s*\", statement)\n        if match:\n            rows.append({\"name\": match[1].decode(), \"operator\": match[2].decode(), \"value\": match[3].decode(),\n                         \"start_line\": first, \"end_line\": line, \"start_byte\": begin,\n                         \"end_byte\": offset + len(text), \"raw_b64\": encoded(raw[begin:offset + len(text)])})\n        chunk, first, begin = b\"\", None, None\n    need(not chunk, \"unterminated Make continuation\")\n    return rows\n",
+          "before_identity": {
+            "bytes": 1019,
+            "git_blob": "820885870444444d17ba54eec39cf3a6e0cf4c39",
+            "sha256": "f6178910b8ec169b1253270087bbeb46c66e96ea5e4163a9af2eb0f7a6824ab4"
+          },
+          "name": "assignment_lines"
+        }
+      ],
+      "label": "admit original Make target-specific assignment colon",
+      "unchanged_definitions": [
+        "need",
+        "identity",
+        "serial",
+        "jsonl",
+        "encoded",
+        "read",
+        "read_gzip",
+        "old_tree",
+        "selected",
+        "source_bundle",
+        "parse_table",
+        "source_lines",
+        "witness",
+        "generated_unistd",
+        "target_abis",
+        "derive_profiles",
+        "project",
+        "c_logical",
+        "header_directives",
+        "gap_ranges",
+        "build",
+        "main"
+      ],
+      "whole_forward_and_inverse": true
+    },
+    {
+      "after": {
+        "bytes": 33743,
+        "git_blob": "e79a779852f3a8a5fb60e8c843580b5c89c92a00",
+        "sha256": "fd9414d79de9d734a8e7ccc8242bf4cbac21b46fe160f4902ab2b1c41130b8f8"
+      },
+      "before": {
+        "bytes": 33653,
+        "git_blob": "bdacf14069014c9477c5c9948f4cb197ac0ef76b",
+        "sha256": "331a7fdd4ca1ca40deefbf626cc0b2b34fe2b81ca53faefd72b773de9a9dd8ad"
+      },
+      "complete_contexts": [
+        {
+          "after": "def parse_table(raw, path, oid):\n    \"\"\"Every active physical line must be a recognized, lossless table row.\"\"\"\n    need(type(raw) is bytes and b\"\\0\" not in raw and b\"\\r\" not in raw, \"table uses NUL-free LF lines\")\n    out, seen, previous = [], set(), {}\n    position = 0\n    for line_number, line in enumerate(raw.split(b\"\\n\"), 1):\n        fields = line.partition(b\"#\")[0].split()\n        if fields:\n            need(3 <= len(fields) <= 6 and NUM.fullmatch(fields[0]) and TAG.fullmatch(fields[1]) and IDENT.fullmatch(fields[2]), \"recognized syscall table columns\")\n            need(len(fields) < 4 or IDENT.fullmatch(fields[3]), \"native handler identifier\")\n            need(len(fields) < 5 or fields[4] == b\"-\" or IDENT.fullmatch(fields[4]), \"compat handler identifier\")\n            need(len(fields) < 6 or fields[5] == b\"noreturn\", \"exact noreturn annotation\")\n            number = int(fields[0])\n            abi = fields[1].decode(\"ascii\")\n            need(number < 2 ** 31 and number >= previous.get(abi, -1) and (number, abi) not in seen, \"ordered unique number/tag pair\")\n            seen.add((number, abi)); previous[abi] = number\n            out.append({\"source_path\": path, \"source_blob\": oid, \"source_line\": line_number,\n                        \"start_byte\": position, \"end_byte\": position + len(line), \"raw_b64\": encoded(line),\n                        \"columns\": [v.decode(\"ascii\") for v in fields], \"number\": number,\n                        \"abi_tag\": abi, \"name\": fields[2].decode(\"ascii\"),\n                        \"native_entry\": fields[3].decode(\"ascii\") if len(fields) >= 4 else None,\n                        \"compat_entry\": fields[4].decode(\"ascii\") if len(fields) >= 5 and fields[4] != b\"-\" else None,\n                        \"noreturn\": len(fields) == 6})\n        position += len(line) + 1\n    need(out, \"nonempty syscall table\")\n    return out\n",
+          "after_identity": {
+            "bytes": 1865,
+            "git_blob": "140336253121c62704124078c108d459a8c86a47",
+            "sha256": "18911c2f0911caa45bd510473d0190f136b3c8854fd0070bea6d200544338606"
+          },
+          "before": "def parse_table(raw, path, oid):\n    \"\"\"Every active physical line must be a recognized, lossless table row.\"\"\"\n    need(type(raw) is bytes and b\"\\0\" not in raw and b\"\\r\" not in raw, \"table uses NUL-free LF lines\")\n    out, seen, previous = [], set(), -1\n    position = 0\n    for line_number, line in enumerate(raw.split(b\"\\n\"), 1):\n        fields = line.partition(b\"#\")[0].split()\n        if fields:\n            need(3 <= len(fields) <= 6 and NUM.fullmatch(fields[0]) and TAG.fullmatch(fields[1]) and IDENT.fullmatch(fields[2]), \"recognized syscall table columns\")\n            need(len(fields) < 4 or IDENT.fullmatch(fields[3]), \"native handler identifier\")\n            need(len(fields) < 5 or fields[4] == b\"-\" or IDENT.fullmatch(fields[4]), \"compat handler identifier\")\n            need(len(fields) < 6 or fields[5] == b\"noreturn\", \"exact noreturn annotation\")\n            number = int(fields[0])\n            abi = fields[1].decode(\"ascii\")\n            need(number < 2 ** 31 and number >= previous and (number, abi) not in seen, \"ordered unique number/tag pair\")\n            seen.add((number, abi)); previous = number\n            out.append({\"source_path\": path, \"source_blob\": oid, \"source_line\": line_number,\n                        \"start_byte\": position, \"end_byte\": position + len(line), \"raw_b64\": encoded(line),\n                        \"columns\": [v.decode(\"ascii\") for v in fields], \"number\": number,\n                        \"abi_tag\": abi, \"name\": fields[2].decode(\"ascii\"),\n                        \"native_entry\": fields[3].decode(\"ascii\") if len(fields) >= 4 else None,\n                        \"compat_entry\": fields[4].decode(\"ascii\") if len(fields) >= 5 and fields[4] != b\"-\" else None,\n                        \"noreturn\": len(fields) == 6})\n        position += len(line) + 1\n    need(out, \"nonempty syscall table\")\n    return out\n",
+          "before_identity": {
+            "bytes": 1847,
+            "git_blob": "6a24977561a7d691dfb6ac121788534920f8714e",
+            "sha256": "47605aca679a9bcebfc644b59dd7f700c3b8b8a042c52ab7328bfa67b9fc9d1d"
+          },
+          "name": "parse_table"
+        },
+        {
+          "after": "def project(rows, profile):\n    tags = profile[\"abi_tags\"]\n    selected_rows = [row for row in rows if tags is None or row[\"abi_tag\"] in tags]\n    need(selected_rows, \"nonempty effective profile\")\n    seen_numbers, seen_names, result = set(), set(), []\n    previous = -1\n    for row in selected_rows:\n        number = row[\"number\"]\n        mask = profile[\"number_or_mask\"]\n        need(not mask or number < mask, \"no x32 source-number/flag collision\")\n        encoded_number = (number + profile[\"number_addend\"]) | mask\n        need(number > previous and encoded_number < 2 ** 32 and encoded_number not in seen_numbers and row[\"name\"] not in seen_names, \"effective dispatch order/number/name collision\")\n        previous = number\n        seen_numbers.add(encoded_number); seen_names.add(row[\"name\"])\n        result.append({**row, \"profile\": profile[\"id\"], \"architecture\": profile[\"architecture\"],\n                       \"encoded_number\": encoded_number, \"dispatch_slot\": number,\n                       \"declared_compat_or_native\": row[\"compat_entry\"] or row[\"native_entry\"],\n                       \"missing_entry_placeholder\": \"sys_ni_syscall\" if row[\"native_entry\"] is None else None,\n                       \"implementation_status\": \"NOT_ASSESSED_BY_SOURCE_INVENTORY\"})\n    return result\n",
+          "after_identity": {
+            "bytes": 1289,
+            "git_blob": "fb84358b71d88f4033966d6a98ad9fd6a6a8910b",
+            "sha256": "9d2f96f746ed6f029d783f76d5e99c67ed05f60cd4fac651fb00ebb83633a8ab"
+          },
+          "before": "def project(rows, profile):\n    tags = profile[\"abi_tags\"]\n    selected_rows = [row for row in rows if tags is None or row[\"abi_tag\"] in tags]\n    need(selected_rows, \"nonempty effective profile\")\n    seen_numbers, seen_names, result = set(), set(), []\n    for row in selected_rows:\n        number = row[\"number\"]\n        mask = profile[\"number_or_mask\"]\n        need(not mask or number < mask, \"no x32 source-number/flag collision\")\n        encoded_number = (number + profile[\"number_addend\"]) | mask\n        need(encoded_number < 2 ** 32 and encoded_number not in seen_numbers and row[\"name\"] not in seen_names, \"effective dispatch number/name collision\")\n        seen_numbers.add(encoded_number); seen_names.add(row[\"name\"])\n        result.append({**row, \"profile\": profile[\"id\"], \"architecture\": profile[\"architecture\"],\n                       \"encoded_number\": encoded_number, \"dispatch_slot\": number,\n                       \"declared_compat_or_native\": row[\"compat_entry\"] or row[\"native_entry\"],\n                       \"missing_entry_placeholder\": \"sys_ni_syscall\" if row[\"native_entry\"] is None else None,\n                       \"implementation_status\": \"NOT_ASSESSED_BY_SOURCE_INVENTORY\"})\n    return result\n",
+          "before_identity": {
+            "bytes": 1217,
+            "git_blob": "c41fa9de7fe90000338e4bb2efed2686f088dc5c",
+            "sha256": "addce5eb8c576ef0c77630dc59e863bee5328692384386a86e538a05b49546c7"
+          },
+          "name": "project"
+        }
+      ],
+      "label": "check order per ABI tag, then strict order after profile selection",
+      "unchanged_definitions": [
+        "need",
+        "identity",
+        "serial",
+        "jsonl",
+        "encoded",
+        "read",
+        "read_gzip",
+        "old_tree",
+        "selected",
+        "source_bundle",
+        "source_lines",
+        "witness",
+        "assignment_lines",
+        "generated_unistd",
+        "target_abis",
+        "derive_profiles",
+        "c_logical",
+        "header_directives",
+        "gap_ranges",
+        "build",
+        "main"
+      ],
+      "whole_forward_and_inverse": true
+    }
+  ],
+  "resolver_materialization_correction": {
+    "after": {
+      "bytes": 5679,
+      "git_blob": "bed9c50ca41692958aafe12b395affdd3e455e97",
+      "sha256": "5321ff7fcac7061acf192e1461f9411cc4cfadc4b860fae2bcb1761abf7a2766"
+    },
+    "after_complete_text": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-only\n\"\"\"Resolve source paths inside one immutable Git tree, without filesystem I/O.\n\nGit mode120000 blobs contain link bytes. They are never host paths and are not\ndereferenced with pathlib/open/readlink. Only supplied immutable tree entries\nand SHA1-verified blobs participate in resolution. This is source provenance,\nnot syscall implementation or runtime filesystem behavior.\n\"\"\"\nfrom __future__ import annotations\n\nimport base64\nfrom collections import deque\nimport hashlib\nfrom typing import Callable, Mapping\n\n\ndef encoded_path(path: bytes) -> dict:\n    try:\n        decoded = path.decode('utf-8')\n    except UnicodeDecodeError:\n        decoded = None\n    return {'path': decoded, 'path_b64': base64.b64encode(path).decode('ascii')}\n\n\nclass GitBlobResolver:\n    \"\"\"One fixed tree namespace and a reader accepting immutable blob OIDs.\"\"\"\n\n    def __init__(self, entries: Mapping[bytes, dict], directories: Mapping[bytes, dict],\n                 read_blob: Callable[[str], bytes], *, max_symlinks: int = 128):\n        if not isinstance(max_symlinks, int) or max_symlinks < 1:\n            raise ValueError('symlink expansion bound must be positive')\n        self.nodes = {**directories, **entries}\n        if len(self.nodes) != len(entries) + len(directories):\n            raise ValueError('duplicate tree directory/leaf identity')\n        for path in self.nodes:\n            if (not isinstance(path, bytes) or not path or b'\\0' in path or\n                    any(part in (b'', b'.', b'..') for part in path.split(b'/'))):\n                raise ValueError('noncanonical immutable Git path')\n        self.read_blob = read_blob\n        self.max_symlinks = max_symlinks\n        self.cache: dict[str, bytes] = {}\n\n    def blob(self, record: dict) -> bytes:\n        if record['type'] != 'blob':\n            raise ValueError('non-blob object requested as content')\n        oid = record['oid']\n        if oid not in self.cache:\n            data = self.read_blob(oid)\n            if not isinstance(data, bytes):\n                raise ValueError('Git blob reader must return exact bytes')\n            header = b'blob ' + str(len(data)).encode('ascii') + b'\\0'\n            if hashlib.sha1(header + data).hexdigest() != oid:\n                raise ValueError('immutable Git blob hash mismatch')\n            self.cache[oid] = data\n        data = self.cache[oid]\n        if len(data) != record['size']:\n            raise ValueError('immutable Git blob size mismatch')\n        return data\n\n    def resolve(self, source_path: bytes) -> dict:\n        if source_path not in self.nodes:\n            raise ValueError('source path is absent from immutable Git tree')\n        source = dict(self.nodes[source_path])\n        result = {'source': source, 'hops': []}\n        # An end marker retires a link after its target components resolve.\n        # This distinguishes recursion from legal repeated traversal such as\n        # dirlink/../dirlink/table.tbl; a global visited-link set would not.\n        pending = deque(source_path.split(b'/'))\n        resolved: list[bytes] = []\n        active: set[bytes] = set()\n        expansions = 0\n\n        def finish(status: str, **details) -> dict:\n            return {**result, 'status': status, **details}\n\n        while pending:\n            component = pending.popleft()\n            if isinstance(component, tuple):\n                active.remove(component[0])\n                continue\n            parent = b'/'.join(resolved)\n            if parent and self.nodes[parent]['type'] != 'tree':\n                return finish('NOT_DIRECTORY', stopped_at=encoded_path(parent))\n            if component in (b'', b'.'):\n                continue\n            if component == b'..':\n                if not resolved:\n                    return finish('REPOSITORY_ESCAPE', reason='parent escapes root')\n                resolved.pop()\n                continue\n            candidate = b'/'.join([*resolved, component])\n            node = self.nodes.get(candidate)\n            if node is None:\n                return finish('MISSING_TARGET', missing=encoded_path(candidate))\n            if node['mode'] != '120000':\n                resolved.append(component)\n                continue\n            if candidate in active:\n                return finish('CYCLE', repeated_link=encoded_path(candidate))\n            if expansions >= self.max_symlinks:\n                return finish('RESOLUTION_LIMIT', max_symlinks=self.max_symlinks)\n            target = self.blob(node)\n            result['hops'].append({'link': dict(node),\n                                   'target_b64': base64.b64encode(target).decode('ascii')})\n            expansions += 1\n            if not target or b'\\0' in target:\n                return finish('INVALID_TARGET', reason='empty or NUL-containing link bytes')\n            if target.startswith(b'/'):\n                return finish('REPOSITORY_ESCAPE', reason='absolute link target')\n            active.add(candidate)\n            pending.appendleft((candidate,))\n            pending.extendleft(reversed(target.split(b'/')))\n\n        path = b'/'.join(resolved)\n        node = self.nodes.get(path)\n        if node is None or node['mode'] not in ('100644', '100755') or node['type'] != 'blob':\n            return finish('NOT_REGULAR_TARGET', target=encoded_path(path) if node is None else dict(node))\n        self.blob(node)\n        return finish('RESOLVED', target=dict(node))\n\n    def resolved_blob(self, resolution: dict) -> bytes:\n        if resolution['status'] != 'RESOLVED':\n            raise ValueError('unresolved Git path has no regular blob')\n        return self.blob(resolution['target'])\n",
+    "before": {
+      "bytes": 5680,
+      "git_blob": "da9d2f06b4bf1aeaf91c17d9540276fd93d530cd",
+      "sha256": "a75c18613fe0be345381830e15721aac8585e174e8c2b44bb97fa747d60ac595"
+    },
+    "before_complete_text": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-only\n\"\"\"Resolve source paths inside one immutable Git tree, without filesystem I/O.\n\nGit mode120000 blobs contain link bytes. They are never host paths and are not\ndereferenced with pathlib/open/readlink. Only supplied immutable tree entries\nand SHA1-verified blobs participate in resolution. This is source provenance,\nnot syscall implementation or runtime filesystem behavior.\n\"\"\"\nfrom __future__ import annotations\n\nimport base64\nfrom collections import deque\nimport hashlib\nfrom typing import Callable, Mapping\n\n\ndef encoded_path(path: bytes) -> dict:\n    try:\n        decoded = path.decode('utf-8')\n    except UnicodeDecodeError:\n        decoded = None\n    return {'path': decoded, 'path_b64': base64.b64encode(path).decode('ascii')}\n\n\nclass GitBlobResolver:\n    \"\"\"One fixed tree namespace and a reader accepting immutable blob OIDs.\"\"\"\n\n    def __init__(self, entries: Mapping[bytes, dict], directories: Mapping[bytes, dict],\n                 read_blob: Callable[[str], bytes], *, max_symlinks: int = 128):\n        if not isinstance(max_symlinks, int) or max_symlinks < 1:\n            raise ValueError('symlink expansion bound must be positive')\n        self.nodes = {**directories, **entries}\n        if len(self.nodes) != len(entries) + len(directories):\n            raise ValueError('duplicate tree directory/leaf identity')\n        for path in self.nodes:\n            if (not isinstance(path, bytes) or not path or b'\\0' in path or\n                    any(part in (b'', b'.', b'..') for part in path.split(b'/'))):\n                raise ValueError('noncanonical immutable Git path')\n        self.read_blob = read_blob\n        self.max_symlinks = max_symlinks\n        self.cache: dict[str, bytes] = {}\n\n    def blob(self, record: dict) -> bytes:\n        if record['type'] != 'blob':\n            raise ValueError('non-blob object requested as content')\n        oid = record['oid']\n        if oid not in self.cache:\n            data = self.read_blob(oid)\n            if not isinstance(data, bytes):\n                raise ValueError('Git blob reader must return exact bytes')\n            header = b'blob ' + str(len(data)).encode('ascii') + b'\\0'\n            if hashlib.sha1(header + data).hexdigest() != oid:\n                raise ValueError('immutable Git blob hash mismatch')\n            self.cache[oid] = data\n        data = self.cache[oid]\n        if len(data) != record['size']:\n            raise ValueError('immutable Git blob size mismatch')\n        return data\n\n    def resolve(self, source_path: bytes) -> dict:\n        if source_path not in self.nodes:\n            raise ValueError('source path is absent from immutable Git tree')\n        source = dict(self.nodes[source_path])\n        result = {'source': source, 'hops': []}\n        # An end marker retires a link after its target components resolve.\n        # This distinguishes recursion from legal repeated traversal such as\n        # dirlink/../dirlink/table.tbl; a global visited-link set would not.\n        pending = deque(source_path.split(b'/'))\n        resolved: list[bytes] = []\n        active: set[bytes] = set()\n        expansions = 0\n\n        def finish(status: str, **details) -> dict:\n            return {**result, 'status': status, **details}\n\n        while pending:\n            component = pending.popleft()\n            if isinstance(component, tuple):\n                active.remove(component[0])\n                continue\n            parent = b'/'.join(resolved)\n            if parent and self.nodes[parent]['type'] != 'tree':\n                return finish('NOT_DIRECTORY', stopped_at=encoded_path(parent))\n            if component in (b'', b'.'):\n                continue\n            if component == b'..':\n                if not resolved:\n                    return finish('REPOSITORY_ESCAPE', reason='parent escapes root')\n                resolved.pop()\n                continue\n            candidate = b'/'.join([*resolved, component])\n            node = self.nodes.get(candidate)\n            if node is None:\n                return finish('MISSING_TARGET', missing=encoded_path(candidate))\n            if node['mode'] != '120000':\n                resolved.append(component)\n                continue\n            if candidate in active:\n                return finish('CYCLE', repeated_link=encoded_path(candidate))\n            if expansions >= self.max_symlinks:\n                return finish('RESOLUTION_LIMIT', max_symlinks=self.max_symlinks)\n            target = self.blob(node)\n            result['hops'].append({'link': dict(node),\n                                   'target_b64': base64.b64encode(target).decode('ascii')})\n            expansions += 1\n            if not target or b'\\0' in target:\n                return finish('INVALID_TARGET', reason='empty or NUL-containing link bytes')\n            if target.startswith(b'/'):\n                return finish('REPOSITORY_ESCAPE', reason='absolute link target')\n            active.add(candidate)\n            pending.appendleft((candidate,))\n            pending.extendleft(reversed(target.split(b'/')))\n\n        path = b'/'.join(resolved)\n        node = self.nodes.get(path)\n        if node is None or node['mode'] not in ('100644', '100755') or node['type'] != 'blob':\n            return finish('NOT_REGULAR_TARGET', target=encoded_path(path) if node is None else dict(node))\n        self.blob(node)\n        return finish('RESOLVED', target=dict(node))\n\n    def resolved_blob(self, resolution: dict) -> bytes:\n        if resolution['status'] != 'RESOLVED':\n            raise ValueError('unresolved Git path has no regular blob')\n        return self.blob(resolution['target'])\n\n",
+    "difference": "remove exactly one trailing LF to recover the original helper bytes; no helper function changes"
+  },
+  "schema": "heptakernel.linux-syscall-abi-parser-source-relation.v1",
+  "unchanged_imported_resolver": {
+    "bytes": 5679,
+    "git_blob": "bed9c50ca41692958aafe12b395affdd3e455e97",
+    "path": "tools/linux_inventory_symlinks.py",
+    "sha256": "5321ff7fcac7061acf192e1461f9411cc4cfadc4b860fae2bcb1761abf7a2766"
+  }
+}
