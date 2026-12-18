@@ -1,0 +1,23 @@
+{
+  "schema": "heptakernel.crc32-compile-sealing-method-relation.v1",
+  "parent": {
+    "bytes": 7714,
+    "sha256": "c81c11d6863d5a208f73d2828b859a7cb93ef2378352fa2a301cf3799cf5c61c",
+    "git_blob": "fc626d9a8f40f00005f4f9664d8a903abce23194"
+  },
+  "candidate": {
+    "bytes": 9678,
+    "sha256": "b22294bd7ad47ce8d9cc3c85d68a4e4dd93b5a6b04510a77d497f89031835fee",
+    "git_blob": "a7ada581792cb6bf8fceec393a43fdf375725cd5"
+  },
+  "unchanged_complete_definitions": [
+    "need",
+    "identity",
+    "read",
+    "inventory",
+    "write"
+  ],
+  "unchanged_complete_text": "def need(ok,message):\n if not ok: raise ValueError(message)\ndef identity(b):\n return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+bytes([0])+b).hexdigest()}\ndef read(p):\n s=p.lstat();need(stat.S_ISREG(s.st_mode) and not p.is_symlink() and s.st_nlink==1 and s.st_size<=MAX,\"ordinary bounded input\")\n b=p.read_bytes();t=p.lstat()\n need((s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns,t.st_ctime_ns),\"changed input\")\n return b,{\"path\":str(p),\"mode\":stat.S_IMODE(s.st_mode),**identity(b)}\ndef inventory(root):\n need(root.resolve(strict=True)==root and not root.is_symlink(),\"canonical root\")\n out={}\n for p in sorted(root.rglob(\"*\")):\n  s=p.lstat();need(not p.is_symlink(),\"no symbolic entry\")\n  if stat.S_ISREG(s.st_mode):out[p.relative_to(root).as_posix()]=read(p)[1]\n  else:need(stat.S_ISDIR(s.st_mode),\"no special file\")\n return out\ndef write(p,b):\n need(len(b)<=MAX,\"file cap\")\n with p.open(\"xb\") as f:f.write(b)\n p.chmod(0o600);need(read(p)[0]==b,\"saved whole bytes\")\n return read(p)[1]\n",
+  "changes": "CRC-specific saved-output main; archives all27 CRC task originals plus this data method, references rather than duplicates the already preserved49 qualification/Python files.",
+  "new_subject_calls": 0
+}
