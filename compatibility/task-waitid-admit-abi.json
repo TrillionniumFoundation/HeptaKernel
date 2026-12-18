@@ -1,0 +1,81 @@
+{
+  "schema": "heptakernel.task-waitid-admission-abi.v1",
+  "version": 1,
+  "source": "src/task_waitid_admit.hepta",
+  "source_sha256": "a4e93090823cbc9863747d485e7afd39c4b1be54722d28e8580f6d2ed4ace8f4",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_task_waitid_admit",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        24,
+        32
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  ],
+  "imports": [],
+  "input_words": [
+    "raw_which",
+    "raw_upid",
+    "raw_options"
+  ],
+  "output_words": [
+    "version_1",
+    "which_low32",
+    "upid_low32_or_zero_for_P_ALL",
+    "options_low32"
+  ],
+  "linux": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "rule": "kernel/exit.c:kernel_waitid_prepare scalar checks before PID/PGID/pidfd lookup",
+    "constants": "include/uapi/linux/wait.h",
+    "allowed_options_mask_hex": "0xe100000f",
+    "invalid_options_mask_hex": "0x1efffff0",
+    "required_event_mask_hex": "0x0000000e",
+    "selector_values": {
+      "P_ALL": 0,
+      "P_PID": 1,
+      "P_PGID": 2,
+      "P_PIDFD": 3
+    }
+  },
+  "check_order": [
+    "exact_input_and_output_shapes",
+    "options_low32_illegal_bits",
+    "required_event_bits",
+    "which_low32_known_selector",
+    "selector_specific_signed32_upid"
+  ],
+  "status": {
+    "admitted": 0,
+    "refused_u64": "18446744073709551594",
+    "refused_errno": "EINVAL"
+  },
+  "failure_preserves_all_output_bytes": true,
+  "P_ALL_ignores_upid": true,
+  "pidfd_lookup_performed": false,
+  "implicit_pidfd_O_NONBLOCK_not_applied": true,
+  "scope": {
+    "scalar_admission_only": true,
+    "independent_host_native_component": true,
+    "pid_lookup": false,
+    "task_authority": false,
+    "event_selection": false,
+    "wait_consume": false,
+    "siginfo_copyout": false,
+    "rusage_copyout": false,
+    "default_syscall_247": false,
+    "default_x32_syscall_529": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}
