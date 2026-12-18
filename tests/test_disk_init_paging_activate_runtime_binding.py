@@ -16,14 +16,18 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_descriptor_start_runtime_build_support as describing
 import disk_init_paging_activate_runtime_build_support as owner
 import disk_init_paging_activate_build_support as component
 
 
 def paging_activate_layer(current):
     if current['schema']==owner.SCHEMA:return current
-    assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==95
-    layer=runtime.native.read_preserved_runtime(current)
+    if current['schema']==runtime.native.SCHEMA:
+        assert current['linked_object_count']==96
+        current=runtime.native.read_preserved_runtime(current)
+    assert current['schema']==describing.SCHEMA and current['linked_object_count']==95
+    layer=describing.read_preserved_runtime(current)
     assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==94
     return layer
 
@@ -129,10 +133,10 @@ def order_controls(paths,symbols,output):
     controls=[]
     targets=(('publication-status-width',symbols['paging_call_return'],runtime.paging_binding),
         ('publication-refusal-target',symbols['paging_call_return']+5,runtime.paging_binding),
-        ('device-context-base',symbols['device_context_initialize_site']+1,runtime.pic_binding),
-        ('device-context-count',symbols['device_context_initialize_site']+8,runtime.pic_binding),
-        ('device-context-clear',symbols['device_context_initialize_site']+12,runtime.pic_binding),
-        ('snapshot-handoff-phase',symbols['device_context_initialize_return']+11,runtime.pic_binding),
+        ('device-prepare-runtime',symbols['device_prepare_arguments_site']+3,runtime.pic_binding),
+        ('device-prepare-context',symbols['device_prepare_arguments_site']+13,runtime.pic_binding),
+        ('device-prepare-target',symbols['device_prepare_call_site']+1,runtime.pic_binding),
+        ('device-prepare-guard',symbols['device_prepare_call_return']+5,runtime.pic_binding),
         ('snapshot-target',symbols['snapshot_call_site']+1,runtime.pic_binding))
     for index,path in enumerate(paths):
         raw=path.read_bytes();parsed=runtime.elf(raw);text=parsed['sections']['.text']
@@ -183,7 +187,7 @@ def run(runtime_report,output):
         assert views==physical['native_paging_activate_containment'] and views['observation_root_bytes']==32
         assert views['joint_observation_authority'] and views['observation_roots_exactly_adjacent']
         assert views['all_four_active_stacks_excluded'] and views['new_resident_roots']==0 and views['no_overlapping_aggregate_root']
-        assert len(built['native_call_binding'])==24 and built['native_call_binding']['paging_activate']['target_symbol']==component.EXPORT
+        assert len(built['native_call_binding'])==25 and built['native_call_binding']['paging_activate']['target_symbol']==component.EXPORT
         assert not {'paging_reload','pic_mask'}&set(built['native_call_binding'])
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
@@ -203,7 +207,7 @@ def run(runtime_report,output):
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
         report.update(status='PASS',current_runtime_native_object_count=built['native_linked_object_count'],native_object_count=94,preserved_predecessor_objects=93,
-            assembly_call_sites=24,rejected_controls=len(controls),controls=controls,transport=binding,physical=views,
+            assembly_call_sites=25,rejected_controls=len(controls),controls=controls,transport=binding,physical=views,
             boot_stack={name:stack[name] for name in ('maximum_stack_bytes','required_stack_bytes','configured_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')},
             new_closed_ordinary_graphs=0,original_cr3_terminal_instances=1,original_pic_terminal_instances=1,
             original_terminal_paths=terminal_paths,original_provider_objects_unchanged=True,

@@ -1,0 +1,239 @@
+name: Native HIA device preparation runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-device-prepare-*"]
+    paths:
+      - .github/workflows/native-disk-init-device-prepare.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-device-prepare:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 180
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/device-prepare-environment
+          git rev-parse HEAD > build/device-prepare-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          sha256sum .github/workflows/native-disk-init-device-prepare.yml > build/device-prepare-environment/workflow-sha256.txt
+          qemu-system-x86_64 --version > build/device-prepare-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/device-prepare-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/device-prepare-environment/packages.txt
+      - name: Retain the exact qualified emulator for independent replay
+        run: python3 -B tools/archive_qualified_qemu.py --output build/qualified-qemu
+      - name: Publish the qualified emulator replay artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualified-qemu-device-prepare-${{ github.sha }}
+          path: |
+            build/qualified-qemu/qualified-qemu-runtime.tar.gz
+            build/qualified-qemu/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/device-prepare-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/device-prepare-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/device-prepare-kernel-compiler --output build/device-prepare-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/device-prepare-kernel-compiler --output build/device-prepare-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/device-prepare-kernel-compiler --output build/device-prepare-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/device-prepare-kernel-compiler --output build/device-prepare-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/device-prepare-kernel-compiler --output build/device-prepare-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/device-prepare-kernel-compiler --output build/device-prepare-irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/device-prepare-kernel-compiler \
+            --views-compiler-dir build/device-prepare-views-compiler \
+            --subviews-compiler-dir build/device-prepare-subviews-compiler \
+            --disjoint-compiler-dir build/device-prepare-disjoint-compiler \
+            --core-compiler build/device-prepare-core-compiler/native-compiler \
+            --output build/device-prepare-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/device-prepare-kernel-compiler \
+            --views-compiler-dir build/device-prepare-views-compiler \
+            --subviews-compiler-dir build/device-prepare-subviews-compiler \
+            --disjoint-compiler-dir build/device-prepare-disjoint-compiler \
+            --core-compiler build/device-prepare-core-compiler/native-compiler \
+            --output build/device-prepare-user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/device-prepare-kernel-compiler \
+            --views-compiler-dir build/device-prepare-views-compiler \
+            --subviews-compiler-dir build/device-prepare-subviews-compiler \
+            --disjoint-compiler-dir build/device-prepare-disjoint-compiler \
+            --vm-views-compiler-dir build/device-prepare-vm-views-compiler \
+            --user-views-compiler-dir build/device-prepare-user-views-compiler \
+            --core-compiler build/device-prepare-core-compiler/native-compiler \
+            --output build/device-prepare-anoncall-compiler
+      - name: Reproduce the released boot activation caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_bootcall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/device-prepare-kernel-compiler \
+            --views-compiler-dir build/device-prepare-views-compiler \
+            --subviews-compiler-dir build/device-prepare-subviews-compiler \
+            --disjoint-compiler-dir build/device-prepare-disjoint-compiler \
+            --vm-views-compiler-dir build/device-prepare-vm-views-compiler \
+            --user-views-compiler-dir build/device-prepare-user-views-compiler \
+            --anoncall-compiler-dir build/device-prepare-anoncall-compiler \
+            --core-compiler build/device-prepare-core-compiler/native-compiler \
+            --output build/device-prepare-bootcall-compiler
+      - name: Build runtime96 and qualify device preparation
+        run: |
+          make -j1 test-native-disk-init-device-prepare test-disk-init-device-prepare-transport test-disk-init-device-prepare-binding test-native-disk-init-descriptor-start test-disk-init-descriptor-start-transport test-disk-init-descriptor-start-binding test-disk-init-paging-activate-binding test-disk-init-activation-start-binding test-disk-init-stop-start-binding test-disk-init-paging-start-binding test-disk-init-pages-start-binding test-disk-init-cr3-refusal test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly test-disk-init-timer test-native-disk-init-descriptors \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/device-prepare-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/device-prepare-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/device-prepare-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/device-prepare-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/device-prepare-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/device-prepare-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/device-prepare-frame-compiler \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/device-prepare-irq-compiler \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/device-prepare-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/device-prepare-user-views-compiler \
+            HEPTA_ANONCALL_COMPILER_DIR=build/device-prepare-anoncall-compiler \
+            HEPTA_BOOTCALL_COMPILER_DIR=build/device-prepare-bootcall-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            DISK_INIT_RUNTIME_OUTPUT=build/device-prepare-runtime \
+            DISK_INIT_DEVICE_PREPARE_TEST_OUTPUT=build/device-prepare-host \
+            DISK_INIT_DEVICE_PREPARE_TRANSPORT_TEST_OUTPUT=build/device-prepare-transport \
+            DISK_INIT_DEVICE_PREPARE_BINDING_TEST_OUTPUT=build/device-prepare-binding \
+            DISK_INIT_DESCRIPTOR_START_TEST_OUTPUT=build/device-prepare-descriptor-host \
+            DISK_INIT_DESCRIPTOR_START_TRANSPORT_TEST_OUTPUT=build/device-prepare-descriptor-transport \
+            DISK_INIT_DESCRIPTOR_START_BINDING_TEST_OUTPUT=build/device-prepare-descriptor-binding \
+            DISK_INIT_PAGING_ACTIVATE_BINDING_TEST_OUTPUT=build/device-prepare-paging-activate-binding \
+            DISK_INIT_ACTIVATION_START_BINDING_TEST_OUTPUT=build/device-prepare-activation-binding \
+            DISK_INIT_STOP_START_BINDING_TEST_OUTPUT=build/device-prepare-stop-binding \
+            DISK_INIT_PAGING_START_BINDING_TEST_OUTPUT=build/device-prepare-paging-binding \
+            DISK_INIT_PAGES_START_BINDING_TEST_OUTPUT=build/device-prepare-pages-binding \
+            DISK_INIT_CR3_REFUSAL_TEST_OUTPUT=build/device-prepare-cr3-refusal \
+            DISK_INIT_BOOT_STACK_TEST_OUTPUT=build/device-prepare-boot-stack \
+            DISK_INIT_FAULT_STACK_TEST_OUTPUT=build/device-prepare-fault-stack \
+            DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/device-prepare-exit-stack \
+            DISK_INIT_CALLBACK_FINISH_STACK_TEST_OUTPUT=build/device-prepare-callback-stack \
+            DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/device-prepare-stop-paths \
+            DISK_INIT_RUNTIME_TEST_OUTPUT=build/device-prepare-normal \
+            DISK_INIT_PROCESS_TEST_OUTPUT=build/device-prepare-process \
+            DISK_INIT_RUNTIME_READONLY_OUTPUT=build/device-prepare-readonly \
+            DISK_INIT_TIMER_TEST_OUTPUT=build/device-prepare-timer \
+            DISK_INIT_DESCRIPTOR_TEST_OUTPUT=build/device-prepare-provider
+      - name: Preserve the existing bootcall aggregate admission boundary
+        run: |
+          python3 -B - <<'PYCODE'
+          import json, subprocess, sys
+          from pathlib import Path
+          native=json.loads(Path('build/device-prepare-runtime/report.json').read_bytes())['native']
+          subprocess.run([sys.executable,'-B','tests/test_disk_init_paging_activate_aggregate.py',
+              '--stop-report',native['stop_start_report']['path'],
+              '--activation-report',native['activation_start_report']['path'],
+              '--paging-report',native['paging_activate_report']['path'],
+              '--output','build/device-prepare-aggregate-controls'],check=True)
+          PYCODE
+      - name: Check the original CPU descriptor observation parser
+        run: |
+          python3 -B - <<'PYCODE'
+          import hashlib, importlib.util, json, sys, unittest
+          from pathlib import Path
+          def identity(path):
+              path=Path(path).resolve();raw=path.read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          source=Path('tests/test_disk_init_activation_observer.py').resolve()
+          before=identity(source)
+          spec=importlib.util.spec_from_file_location('descriptor_observer_controls',source)
+          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+          suite=unittest.defaultTestLoader.loadTestsFromModule(module)
+          assert suite.countTestCases()==6
+          out=Path('build/device-prepare-activation-observer');out.mkdir()
+          with (out/'unittest.log').open('w') as stream:
+              result=unittest.TextTestRunner(stream=stream,verbosity=2).run(suite)
+          assert result.wasSuccessful() and result.testsRun==6
+          assert identity(source)==before
+          receipt=dict(schema='heptakernel.device-prepare-activation-observer-ci.v1',status='PASS',
+              source=before,observer=identity(module.activation.__file__),
+              python=identity(sys.executable),log=identity(out/'unittest.log'),test_methods=6,
+              native_executions=0,guest_executions=0,full_linux_acceptance='HOLD')
+          (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(dict(status='PASS',test_methods=6,report=identity(out/'report.json')),sort_keys=True))
+          PYCODE
+      - name: Reverify the complete image and bind all campaign receipts
+        run: |
+          python3 -B tools/build_disk_init_runtime.py --verify-only build/device-prepare-runtime/report.json
+          git diff --exit-code
+          git diff --cached --exit-code
+          python3 -I -S -B tools/qualify_disk_init_device_prepare.py \
+            --runtime-report build/device-prepare-runtime/report.json \
+            --report-prefix build/device-prepare \
+            --expected-counts compatibility/disk-init-device-prepare-ci-counts.json \
+            --source-commit "$GITHUB_SHA" \
+            --output build/device-prepare-ci
+      - name: Retain complete original build and execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-device-prepare-runtime-${{ github.sha }}
+          path: |
+            build/device-prepare-*
+            .github/workflows/native-disk-init-device-prepare.yml
+            tools/qualify_disk_init_device_prepare.py
+            tools/qualify_disk_init_descriptor_start.py
+            compatibility/disk-init-descriptor-start-ci-counts.json
+            compatibility/disk-init-device-prepare-ci-counts.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
