@@ -1,0 +1,682 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Review 27 original guest prefixes from lossless saved bundles.
+
+No guest, QMP session, HIA object, compiler, solver or disassembler is executed.
+The complete fixed reader and transport remain unchanged modules. Only the
+reader's Files global is temporarily replaced by a subclass that changes
+materialization timing. Its read and finish algorithms remain the originals.
+
+Actual descriptor/index/common/report qualifications are deliberately None.
+The saved-review physical budget is independent of the original capture's
+reported per-prefix/aggregate fields, which are preserved without rewriting.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import stat
+import sys
+
+if sys.flags.optimize or not __debug__:
+    raise SystemExit("Saved archived review requires assertions enabled; -O is forbidden.")
+
+ACTUAL_BINDING = None
+MAX_FILES = 96
+MAX_FILE_BYTES = 64 * 1024 * 1024
+MAX_ALL_BYTES = 128 * 1024 * 1024
+MAX_REPORT_BYTES = 8 * 1024 * 1024
+CHUNK_BYTES = 65536
+EXPECTED_PREFIXES = 27
+IDENTITY_KEYS = ("bytes", "sha256", "git_blob")
+COMMON_ACTUAL = ("runtime_elf", "loader_elf", "assembly_object", "builder_report",
+                 "whole_link_binding", "runtime_bindings", "runtime_image_review",
+                 "qemu_measurement", "runner_source")
+IMPORTS = {
+    "reader": {"__future__", "argparse", "hashlib", "json", "os", "pathlib", "re", "stat", "struct"},
+    "transport": {"__future__", "gzip", "hashlib", "io", "json", "os", "pathlib", "re", "stat", "tarfile", "zlib"},
+}
+FIXED_SOURCES = {
+    "reader": {
+        "path": "tools/review_vm_account_guest_prefix_saved.py.in",
+        "bytes": 88834,
+        "sha256": "e08524fa85d32a30ce5dd1bc97eae547decb4dff0945730811382a90395b10b2",
+        "git_blob": "473178c11c78af0d791f978a5e92373610f0c76c"
+    },
+    "transport": {
+        "path": "tools/transport_vm_account_guest_prefix_budgeted.py.in",
+        "bytes": 20221,
+        "sha256": "480d4dff78413b7d5674a7214383af0ba12240156d1193a9dfaab076f2ab3ffb",
+        "git_blob": "d2e2ae1dff549b1d1b5d8b3046eecb9bcaffde98"
+    },
+    "reader_peer": {
+        "path": "validation/vm-stat-account-guest-prefix-reader-source-8180/independent-source-review.json",
+        "bytes": 16770,
+        "sha256": "a580820623e52d9d2d01bc10fb22cb191757c038d485c538bda3ba2513f2df81",
+        "git_blob": "70c36917b8442f0a924052b5db66fa593771d234"
+    },
+    "transport_peer": {
+        "path": "validation/vm-account-guest-prefix-transport-budget-source-8180/independent-source-review.json",
+        "bytes": 7900,
+        "sha256": "982ba5f1d5df7dab13784970eb5cf919a9874d7b9fd773c8654d4534ae855cf0",
+        "git_blob": "cb6baf9558def336fbd802b72c31da4ee1db893e"
+    }
+}
+
+
+def need(value, detail):
+    if not value:
+        raise ValueError(detail)
+
+def identity(raw):
+    need(type(raw) is bytes, "complete immutable byte string")
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()}
+
+def exact_identity(row):
+    need(type(row) is dict, "identity object")
+    value={key:row[key] for key in ("bytes","sha256","git_blob")}
+    need(type(value["bytes"]) is int and 0<=value["bytes"]<=MAX_FILE_BYTES,
+         "bounded identity bytes")
+    for key,length in (("sha256",64),("git_blob",40)):
+        need(type(value[key]) is str and len(value[key])==length
+             and all(c in "0123456789abcdef" for c in value[key]),"canonical digest "+key)
+    return value
+
+def exact_json(raw):
+    def pairs(items):
+        out={}
+        for key,value in items:
+            need(key not in out,"duplicate JSON key")
+            out[key]=value
+        return out
+    def invalid(value):
+        raise ValueError("nonfinite JSON "+value)
+    return json.loads(raw,object_pairs_hook=pairs,parse_constant=invalid)
+
+def relative_name(name):
+    need(type(name) is str and name and name.isascii() and name.isprintable()
+         and "\\" not in name,"plain relative path")
+    value=PurePosixPath(name)
+    need(not value.is_absolute() and value.as_posix()==name
+         and all(p not in ("",".","..") for p in value.parts),"canonical relative path")
+    return name
+
+def directory(path):
+    value=Path(path)
+    need(value.is_absolute() and value.resolve(strict=True)==value
+         and value.is_dir() and not value.is_symlink(),"canonical absolute directory")
+    return value
+
+def saved_file(path):
+    value=Path(path)
+    need(value.is_absolute() and value.resolve(strict=True)==value
+         and not value.is_symlink(),"canonical absolute saved file")
+    before=value.lstat()
+    need(stat.S_ISREG(before.st_mode) and 0<=before.st_size<=MAX_FILE_BYTES,
+         "bounded regular saved file")
+    raw=value.read_bytes()
+    after=value.lstat()
+    fields=("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns")
+    need(all(getattr(before,k)==getattr(after,k) for k in fields)
+         and len(raw)==before.st_size,"whole stable saved file")
+    return {"raw":raw,"path":str(value),"mode":stat.S_IMODE(after.st_mode)}
+
+def pin_file(source_root, pin):
+    path=source_root/relative_name(pin["path"])
+    item=saved_file(path)
+    need(identity(item["raw"])==exact_identity(pin),"whole fixed source "+pin["path"])
+    return item
+
+def full_source_module(raw, path, role):
+    """Compile the whole admitted source in its original order, without edits."""
+    need(role in IMPORTS,"explicit frozen loader role")
+    tree=ast.parse(raw,filename=str(path))
+    imports=[]
+    for node in ast.walk(tree):
+        if isinstance(node,ast.Import):
+            need(all(alias.name in IMPORTS[role] for alias in node.names),
+                 "only the fixed standard-library imports")
+            imports.extend(alias.name for alias in node.names)
+        elif isinstance(node,ast.ImportFrom):
+            need(node.level==0 and node.module in IMPORTS[role]
+                 and all(alias.name!="*" for alias in node.names),"explicit standard-library from import")
+            imports.append(node.module)
+    namespace={"__name__":"_hepta_saved_caller_"+role,
+               "__file__":str(path),"__package__":None}
+    exec(compile(raw,str(path),"exec",dont_inherit=True),namespace)
+    ordered=[]
+    text=raw.decode("utf-8")
+    for ordinal,node in enumerate(tree.body):
+        segment=ast.get_source_segment(text,node)
+        ordered.append({"ordinal":ordinal,"kind":type(node).__name__,
+            "name":getattr(node,"name",None),"line":node.lineno,"end_line":node.end_lineno,
+            "source_segment":identity(segment.encode())})
+    return namespace,{"whole_source":identity(raw),"role":role,"imports":imports,
+        "original_top_level_order":ordered,"source_bytes_rewritten":False,
+        "selected_or_reordered_top_level_nodes":False}
+
+def reread_snapshot(snapshot):
+    for path,expected in snapshot.items():
+        actual=saved_file(path)
+        need({**identity(actual["raw"]),"mode":actual["mode"]}==expected,
+             "whole original identity and mode unchanged: "+path)
+
+
+def file_pin(row, label):
+    need(type(row) is dict and {"path", "mode", *IDENTITY_KEYS} <= set(row), label + " whole file identity")
+    relative_name(row["path"])
+    exact_identity(row)
+    need(type(row["mode"]) is int and 0 <= row["mode"] <= 0o777, label + " ordinary original mode")
+    return {key: row[key] for key in ("path", "mode", *IDENTITY_KEYS)}
+
+
+def actual_binding():
+    need(type(ACTUAL_BINDING) is dict,
+         "actual original27 descriptor/index/common qualifications are None; no review may start")
+    value = ACTUAL_BINDING
+    need(set(value) == {"schema", "descriptor", "archive_index", "original_binding"}
+         and value["schema"] == "heptakernel.vm-account-guest-archived27-actual-inputs.v1",
+         "complete source-literal actual binding")
+    for role in ("descriptor", "archive_index"):
+        need(file_pin(value[role], role) == value[role], "exact actual file pin fields")
+    old = value["original_binding"]
+    need(type(old) is dict and set(old) == {"schema", "descriptor", "common_inputs",
+                                          "qemu_path", "original_report_checks"}
+         and old["schema"] == "heptakernel.vm-account-guest-prefix-reader-actual-binding.v1"
+         and old["descriptor"] == value["descriptor"],
+         "unchanged reader binding and exact same descriptor")
+    need(type(old["common_inputs"]) is dict and set(old["common_inputs"]) == set(COMMON_ACTUAL),
+         "all nine actual common qualifications")
+    for name in COMMON_ACTUAL:
+        need(exact_identity(old["common_inputs"][name]) == old["common_inputs"][name],
+             "complete literal actual common identity: " + name)
+    path = old["qemu_path"]
+    need(type(path) is str and PurePosixPath(path).is_absolute()
+         and str(PurePosixPath(path)) == path and ".." not in PurePosixPath(path).parts,
+         "explicit original measured QEMU path, not a local executable request")
+    checks = old["original_report_checks"]
+    need(type(checks) is list and len(checks) >= 4,
+         "original complete report qualification checks must be bound")
+    for row in checks:
+        need(type(row) is dict and set(row) == {"role", "keys", "value"}
+             and type(row["role"]) is str and type(row["keys"]) is list
+             and all(type(key) in (str, int) for key in row["keys"]),
+             "literal original report JSON-field check")
+    need({row["role"] for row in checks} >= {"builder_report", "runtime_image_review"},
+         "actual builder and image qualification fields are required")
+    return value
+
+
+def load_fixed_sources(source_root):
+    root = directory(source_root)
+    items = {role: pin_file(root, pin) for role, pin in FIXED_SOURCES.items()}
+    for item in items.values():
+        need(0 <= item["mode"] <= 0o777, "ordinary fixed source mode")
+    for role, schema in (
+        ("reader", "heptakernel.vm-account-guest-prefix-reader-independent-source-review.v1"),
+        ("transport", "heptakernel.vm-account-prefix-transport-budget-independent-source-review.v1"),
+    ):
+        peer = exact_json(items[role + "_peer"]["raw"])
+        need(peer["schema"] == schema and peer["status"] == "STATIC_SOURCE_REVIEW_PASS"
+             and peer["blocking_findings"] == []
+             and peer["candidate"] == exact_identity(FIXED_SOURCES[role])
+             and peer["source"] == exact_identity(FIXED_SOURCES[role]),
+             "actual fixed independent source review: " + role)
+    reader, reader_receipt = full_source_module(items["reader"]["raw"], items["reader"]["path"], "reader")
+    transport, transport_receipt = full_source_module(
+        items["transport"]["raw"], items["transport"]["path"], "transport")
+    need(reader["ACTUAL_BINDING"] is None and transport["ACTUAL_BINDING"] is None,
+         "unaltered original source-only modules; outer literal gate owns actual admission")
+    need(reader["MAX_FILE"] == transport["MAX_FILE_BYTES"] == MAX_FILE_BYTES
+         and reader["MAX_PREFIX_INPUT"] == transport["MAX_ALL_BYTES"] == MAX_ALL_BYTES
+         and reader["MAX_PREFIX_FILES"] == transport["MAX_FILES"] == MAX_FILES,
+         "all original file, byte and per-prefix limits are unchanged")
+    return {"reader": reader, "transport": transport, "items": items,
+            "receipt": {"reader": reader_receipt, "transport": transport_receipt,
+                        "original_source_bytes_edited": False,
+                        "original_main_invocations": 0}}
+
+
+def workflow_charge(roots, required_paths=(), pending_bytes=0, *, full_readback=False):
+    """Count every current physical path, with full hashes at the two checkpoints."""
+    need(type(roots) is dict and set(roots) == {"task", "checkout", "setup"},
+         "all three complete physical roots are mandatory")
+    need(type(pending_bytes) is int and pending_bytes >= 0 and type(full_readback) is bool,
+         "explicit nonnegative whole pending output")
+    resolved = {name: directory(path) for name, path in roots.items()}
+    inventory = {}
+    for root in resolved.values():
+        for path in sorted(root.rglob("*")):
+            need(not path.is_symlink(), "no symbolic workflow path")
+            before = path.lstat()
+            if stat.S_ISDIR(before.st_mode):
+                continue
+            need(path.is_absolute() and path.resolve(strict=True) == path
+                 and stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_FILE_BYTES
+                 and not stat.S_IMODE(before.st_mode) & 0o7000,
+                 "ordinary bounded canonical physical workflow file")
+            if full_readback:
+                item = saved_file(path)
+                row = {**identity(item["raw"]), "mode": item["mode"]}
+            else:
+                row = {"bytes": before.st_size, "mode": stat.S_IMODE(before.st_mode)}
+            after = path.lstat()
+            keys = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+            need(all(getattr(before, key) == getattr(after, key) for key in keys),
+                 "stable physical size/mode during budget check")
+            name = str(path)
+            need(name not in inventory or inventory[name] == row,
+                 "one canonical path has one current identity")
+            inventory[name] = row
+    own = str(Path(__file__).resolve(strict=True))
+    need(own in inventory and all(str(path) in inventory for path in required_paths),
+         "self, every original, archive, manifest and loaded source are physically charged")
+    total = sum(row["bytes"] for row in inventory.values())
+    need(total + pending_bytes <= MAX_ALL_BYTES,
+         "128 MiB includes all27 bundles, common, current raw, sources, checkout, setup and output")
+    return {"roots": {name: str(path) for name, path in resolved.items()},
+            "physical_files": len(inventory), "physical_bytes": total,
+            "pending_output_bytes": pending_bytes, "total_with_pending": total + pending_bytes,
+            "maximum_total_bytes": MAX_ALL_BYTES, "inventory": inventory,
+            "complete_hash_readback": full_readback, "live_file_size_and_mode_readback": True,
+            "deduplication": "same canonical pathname only; distinct physical copies each count"}
+
+
+def read_pinned(root, row, label):
+    pin = file_pin(row, label)
+    item = saved_file(root / pin["path"])
+    need(identity(item["raw"]) == exact_identity(pin) and item["mode"] == pin["mode"],
+         "whole actual identity and mode: " + label)
+    return item
+
+
+def role_projection(entries, label):
+    need(type(entries) is dict and 1 <= len(entries) <= MAX_FILES,
+         "bounded complete " + label + " file-role map")
+    rows = {}
+    for role, entry in entries.items():
+        need(type(role) is str and role, "original named file role")
+        pin = file_pin(entry, label + "/" + role)
+        need(pin["path"] not in rows, "unique physical path within original role map")
+        rows[pin["path"]] = {key: pin[key] for key in ("mode", *IDENTITY_KEYS)}
+    need(sum(row["bytes"] for row in rows.values()) <= MAX_ALL_BYTES,
+         "original complete per-group byte bound")
+    return rows
+
+
+def admit_campaign(root, binding, loaded):
+    descriptor_item = read_pinned(root, binding["descriptor"], "captured descriptor")
+    index_item = read_pinned(root, binding["archive_index"], "archive index")
+    descriptor, index = exact_json(descriptor_item["raw"]), exact_json(index_item["raw"])
+    need(type(descriptor) is dict
+         and descriptor.get("schema") == "heptakernel.vm-account-guest-prefix-captured-inputs.v1"
+         and descriptor.get("status") == "COMPLETE_ORIGINAL_27_PREFIX_CAPTURE"
+         and descriptor.get("actual_runtime_image_qualified") is True
+         and descriptor.get("synthetic_data") is False,
+         "literal-bound actual original capture, never synthetic unit evidence")
+    need(type(index) is dict and set(index) == {"schema", "descriptor", "bundles"}
+         and index["schema"] == "heptakernel.vm-account-guest-prefix-archive-index.v1"
+         and index["descriptor"] == binding["descriptor"],
+         "exact archive index and common descriptor identity")
+    prefixes, bundles = descriptor.get("prefixes"), index["bundles"]
+    need(type(prefixes) is list and type(bundles) is list
+         and len(prefixes) == len(bundles) == EXPECTED_PREFIXES,
+         "all27 original prefixes and all27 persistent bundles")
+    need(all(type(row) is dict and type(row.get("stop_after")) is int
+             and row["stop_after"] == number for number, row in enumerate(prefixes)),
+         "exact original ordered prefix sequence 0..26")
+    need(all(type(row) is dict and set(row) == {"stop_after", "bundle"}
+             and type(row["stop_after"]) is int and row["stop_after"] == number
+             for number, row in enumerate(bundles)), "exact bundle order 0..26")
+    common = role_projection(descriptor["common_files"], "common")
+    need({"plan", "boot_source", "fixture_source", *COMMON_ACTUAL}
+         <= set(descriptor["common_files"]), "all original common roles remain resident")
+    for name in COMMON_ACTUAL:
+        need(exact_identity(descriptor["common_files"][name]) ==
+             binding["original_binding"]["common_inputs"][name],
+             "descriptor common row matches source-literal qualification: " + name)
+    persistent = {}
+    def permanent(pin, label):
+        row = file_pin(pin, label)
+        need(row["path"] not in persistent, "all persistent evidence paths are distinct")
+        persistent[row["path"]] = {key: row[key] for key in ("mode", *IDENTITY_KEYS)}
+    permanent(binding["descriptor"], "descriptor")
+    permanent(binding["archive_index"], "index")
+    for role, row in descriptor["common_files"].items():
+        permanent(row, "common/" + role)
+    prefix_paths, projected = [], []
+    transport = loaded["transport"]
+    for number, item in enumerate(bundles):
+        bundle = item["bundle"]
+        need(type(bundle) is dict and set(bundle) == {"prefix", "archive", "manifest"},
+             "unchanged complete transport bundle return")
+        prefix = transport["checked_layout"](
+            bundle["prefix"], bundle["archive"]["path"], bundle["manifest"]["path"])
+        need(all(not prefix.is_relative_to(old) and not old.is_relative_to(prefix)
+                 for old in prefix_paths), "all27 materialized prefix roots are disjoint")
+        prefix_paths.append(prefix)
+        raw_path = root.joinpath(*prefix.parts)
+        need(not raw_path.exists() and not raw_path.is_symlink(),
+             "fresh archived review starts without any restored raw prefix")
+        for role in ("archive", "manifest"):
+            pin = file_pin(bundle[role], "bundle/" + str(number) + "/" + role)
+            need(pin == bundle[role] and pin["mode"] == 0o600,
+                 "complete original persistent transport file fields")
+            permanent(pin, "bundle/" + str(number) + "/" + role)
+        expected = role_projection(prefixes[number]["files"], "prefix/" + str(number))
+        need(all(PurePosixPath(name).is_relative_to(prefix) and PurePosixPath(name) != prefix
+                 for name in expected), "every descriptor raw file lies in its exact prefix root")
+        files, rows = transport["verify_bundle"](root, bundle)
+        need(rows == expected and set(files) == set(expected),
+             "every complete original bundle member equals descriptor identity/mode; no omitted fixture files")
+        del files
+        projected.append(expected)
+    for prefix in prefix_paths:
+        for name in persistent:
+            path = PurePosixPath(name)
+            need(not path.is_relative_to(prefix) and not prefix.is_relative_to(path),
+                 "common/descriptor/index/all archives remain outside every releasable raw prefix")
+    actual = set()
+    for path in root.rglob("*"):
+        need(not path.is_symlink(), "no symbolic evidence path")
+        if path.is_dir():
+            continue
+        need(stat.S_ISREG(path.lstat().st_mode), "ordinary original evidence member")
+        actual.add(path.relative_to(root).as_posix())
+    need(actual == set(persistent), "initial evidence tree has exactly all retained originals and bundles")
+    snapshot = {}
+    for name, expected in persistent.items():
+        item = saved_file(root / name)
+        need({**identity(item["raw"]), "mode": item["mode"]} == expected,
+             "whole permanent evidence identity/mode: " + name)
+        snapshot[str(root / name)] = expected
+    for item in loaded["items"].values():
+        value = {**identity(item["raw"]), "mode": item["mode"]}
+        need(item["path"] not in snapshot or snapshot[item["path"]] == value,
+             "same physical source/evidence role is identical")
+        snapshot[item["path"]] = value
+    own = saved_file(Path(__file__).resolve(strict=True))
+    snapshot[own["path"]] = {**identity(own["raw"]), "mode": own["mode"]}
+    return {"descriptor": descriptor, "index": index, "prefix_rows": projected,
+            "snapshot": snapshot, "descriptor_raw": descriptor_item["raw"],
+            "index_raw": index_item["raw"], "persistent_paths": set(persistent),
+            "original_json": json.dumps(descriptor, sort_keys=True, separators=(",", ":")),
+            "index_json": json.dumps(index, sort_keys=True, separators=(",", ":"))}
+
+
+def install_streaming_files(root, loaded, admitted, global_budget):
+    """Only this class slot changes; inherited read and original finish stay exact."""
+    reader, transport = loaded["reader"], loaded["transport"]
+    original = reader["Files"]
+    descriptor, index = admitted["descriptor"], admitted["index"]
+    state = {"next_prefix": 0, "active": None, "common_started": False,
+             "common_finished": False, "prefix_finished": [], "events": []}
+    def compact_receipt(receipt):
+        # Do not mutate the transport return. This additional summary omits
+        # its repeated live budget inventory; all saved originals stay intact.
+        return {key: value for key, value in receipt.items() if key != "budget_after"}
+    def release_finished():
+        active = state["active"]
+        need(active is not None and active["finished"] is True,
+             "release only after the unchanged original finish completed")
+        number = active["number"]
+        receipt = transport["release_prefix"](root, index["bundles"][number]["bundle"],
+                                               global_budget=global_budget)
+        need(receipt["original_archive_and_manifest_retained"] is True,
+             "every released raw member retains its whole persistent original")
+        state["events"].append({"stop_after": number, "phase": "release",
+                                "receipt": compact_receipt(receipt)})
+        state["active"] = None
+
+    class TransportFiles(original):
+        def __init__(self, supplied_root, entries):
+            need(directory(supplied_root) == root, "unchanged original evidence root")
+            self._archived_prefix = None
+            if entries is descriptor["common_files"]:
+                need(not state["common_started"] and state["next_prefix"] == 0,
+                     "one original resident common Files instance first")
+                state["common_started"] = True
+            else:
+                matches = [number for number, prefix in enumerate(descriptor["prefixes"])
+                           if entries is prefix["files"]]
+                need(len(matches) == 1 and state["common_started"] and not state["common_finished"],
+                     "only the original descriptor's current prefix Files instance")
+                number = matches[0]
+                need(number == state["next_prefix"], "construct all27 prefix Files in exact order")
+                if state["active"] is not None:
+                    release_finished()
+                bundle = index["bundles"][number]["bundle"]
+                files, rows = transport["verify_bundle"](root, bundle)
+                need(rows == admitted["prefix_rows"][number],
+                     "complete bundle still matches every original descriptor role")
+                del files
+                receipt = transport["materialize_prefix"](root, bundle, global_budget=global_budget)
+                need(transport["inventory"](root, bundle["prefix"]) == rows,
+                     "fresh materialization contains every original byte/mode and nothing else")
+                state["active"] = {"number": number, "finished": False}
+                state["next_prefix"] += 1
+                self._archived_prefix = number
+                state["events"].append({"stop_after": number, "phase": "materialize", "receipt": receipt})
+            original.__init__(self, supplied_root, entries)
+
+        def finish(self):
+            result = original.finish(self)
+            if self._archived_prefix is None:
+                need(state["next_prefix"] == EXPECTED_PREFIXES
+                     and len(state["prefix_finished"]) == EXPECTED_PREFIXES
+                     and not state["common_finished"],
+                     "common original finish follows all27 original prefix checks")
+                state["common_finished"] = True
+            else:
+                active = state["active"]
+                need(active is not None and active["number"] == self._archived_prefix
+                     and active["finished"] is False,
+                     "one complete original finish for the current prefix")
+                active["finished"] = True
+                state["prefix_finished"].append(self._archived_prefix)
+            return result
+
+    need(TransportFiles.read is original.read, "read algorithm is inherited byte-for-byte")
+    reader["Files"] = TransportFiles
+    need(reader["verify_campaign"].__globals__ is reader
+         and reader["review_prefix"].__globals__ is reader,
+         "same original module functions see the single Files substitution")
+    return state, release_finished, original, TransportFiles
+
+
+def evidence_paths(root):
+    paths = set()
+    for path in root.rglob("*"):
+        need(not path.is_symlink(), "no symbolic evidence path")
+        mode = path.lstat().st_mode
+        if stat.S_ISDIR(mode):
+            continue
+        need(stat.S_ISREG(mode), "only ordinary saved evidence files")
+        paths.add(path.relative_to(root).as_posix())
+    return paths
+
+
+def write_report(path, value, global_budget):
+    raw = (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+    need(len(raw) <= MAX_REPORT_BYTES, "unchanged eight-MiB complete report bound")
+    need(path.is_absolute() and path.parent.resolve(strict=True) == path.parent
+         and not path.exists() and not path.is_symlink(), "fresh canonical report file")
+    global_budget(pending_bytes=len(raw))
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "wb") as target:
+        os.fchmod(target.fileno(), 0o600)
+        for offset in range(0, len(raw), CHUNK_BYTES):
+            block = raw[offset:offset + CHUNK_BYTES]
+            global_budget(pending_bytes=len(block))
+            need(target.write(block) == len(block), "whole report chunk")
+            target.flush()
+        os.fsync(target.fileno())
+    item = saved_file(path)
+    need(item["raw"] == raw and item["mode"] == 0o600, "complete persistent report readback")
+    global_budget()
+    return {"path": str(path), "mode": item["mode"], **identity(raw)}
+
+
+def review_archived_campaign(source_root, evidence_root, output_directory, budget_roots):
+    """Future literal-bound saved-data entry. Do not call with unqualified data."""
+    binding = actual_binding()
+    binding_json = json.dumps(binding, sort_keys=True, separators=(",", ":"))
+    roots = {name: str(directory(path)) for name, path in budget_roots.items()}
+    need(set(roots) == {"task", "checkout", "setup"}, "three mandatory whole-task roots")
+    task, checkout = directory(roots["task"]), directory(roots["checkout"])
+    source_root, root = directory(source_root), directory(evidence_root)
+    need(source_root.is_relative_to(checkout), "all fixed sources live in the charged checkout root")
+    need(root != task and root.is_relative_to(task), "evidence is strictly inside the charged task root")
+    output = Path(output_directory)
+    need(output.is_absolute() and output.parent.resolve(strict=True) == output.parent
+         and output != task and output.is_relative_to(task)
+         and not output.is_relative_to(root) and not root.is_relative_to(output)
+         and not output.exists() and not output.is_symlink(),
+         "fresh task output is disjoint from every original evidence path")
+    workflow_charge(roots)
+    loaded = load_fixed_sources(source_root)
+    admitted = admit_campaign(root, binding, loaded)
+    snapshot = admitted["snapshot"]
+    initial_budget = workflow_charge(roots, snapshot, full_readback=True)
+    reread_snapshot(snapshot)
+    def global_budget(pending_bytes=0):
+        return workflow_charge(roots, snapshot, pending_bytes, full_readback=False)
+    global_budget.roots = roots
+    # d2e independently checks that every evidence/source path is charged.
+    loaded["transport"]["charge"](root, global_budget)
+    reader = loaded["reader"]
+    old_files = reader["Files"]
+    old_read, old_finish = old_files.read, old_files.finish
+    original_functions = {name: reader[name] for name in ("verify_campaign", "review_prefix")}
+    state, release_finished, adapter = None, None, None
+    output.mkdir(mode=0o700)
+    try:
+        state, release_finished, original, adapter = install_streaming_files(root, loaded, admitted, global_budget)
+        need(original is old_files, "exact original Files class before substitution")
+        inner = reader["verify_campaign"](root, admitted["descriptor"], binding["original_binding"])
+        need(inner["status"] == "COMPLETE_ORIGINAL_27_PREFIX_DATA_REVIEW_PASS"
+             and inner["blocking_findings"] == [] and inner["fresh_boots"] == EXPECTED_PREFIXES,
+             "unchanged original full campaign review completed")
+        need(state["next_prefix"] == EXPECTED_PREFIXES and state["common_finished"]
+             and state["prefix_finished"] == list(range(EXPECTED_PREFIXES))
+             and state["active"] == {"number": EXPECTED_PREFIXES - 1, "finished": True},
+             "all27 original finishes and common finish completed, final raw still retained")
+        need(reader["Files"] is adapter and adapter.read is old_read
+             and old_files.read is old_read and old_files.finish is old_finish
+             and all(reader[name] is function for name, function in original_functions.items())
+             and reader["ACTUAL_BINDING"] is None,
+             "the only temporary reader change is its Files class slot")
+        need(json.dumps(admitted["descriptor"], sort_keys=True, separators=(",", ":")) == admitted["original_json"]
+             and json.dumps(admitted["index"], sort_keys=True, separators=(",", ":")) == admitted["index_json"]
+             and json.dumps(binding, sort_keys=True, separators=(",", ":")) == binding_json,
+             "original descriptor/index/source literal were not rewritten")
+        expected = admitted["persistent_paths"] | set(admitted["prefix_rows"][-1])
+        need(evidence_paths(root) == expected, "only the completed final prefix is still materialized")
+        reread_snapshot(snapshot)
+        # Preserve every original aggregate/per-prefix field exactly. This file
+        # is the unchanged verify_campaign return; do not insert a new budget.
+        inner_pin = write_report(output / "original-reader-report.json", inner, global_budget)
+        release_finished()
+        need(state["active"] is None and evidence_paths(root) == admitted["persistent_paths"],
+             "successful final release leaves all persistent originals and no raw duplicates")
+        need(len(state["events"]) == 2 * EXPECTED_PREFIXES
+             and [row["stop_after"] for row in state["events"] if row["phase"] == "materialize"]
+                 == list(range(EXPECTED_PREFIXES))
+             and [row["stop_after"] for row in state["events"] if row["phase"] == "release"]
+                 == list(range(EXPECTED_PREFIXES)), "one materialize/release per original prefix")
+        reread_snapshot(snapshot)
+        before_report = workflow_charge(roots, snapshot, full_readback=True)
+        outer = {
+            "schema": "heptakernel.vm-account-guest-archived27-saved-review.v1",
+            "status": "COMPLETE_ORIGINAL_ARCHIVED27_SAVED_REVIEW_PASS",
+            "blocking_findings": [],
+            "original_reader": FIXED_SOURCES["reader"],
+            "original_transport": FIXED_SOURCES["transport"],
+            "original_reader_report": inner_pin,
+            "original_descriptor": binding["descriptor"],
+            "original_archive_index": binding["archive_index"],
+            "actual_binding": binding,
+            "source_loading": loaded["receipt"],
+            "all_original_report_fields_preserved": True,
+            "original_capture_budget_recomputed_or_replaced": False,
+            "saved_review_budget_before_outer_report": before_report,
+            "source_and_persistent_input_readback": snapshot,
+            "prefix_transport_events": state["events"],
+            "all27_persistent_archives_and_manifests_retained": True,
+            "current_materialized_prefixes": 0,
+            "original_reader_main_invocations": 0,
+            "original_reader_verify_campaign_invocations": 1,
+            "actual_guest_execution_by_this_reader": 0,
+            "actual_HIA_execution_by_this_reader": 0,
+            "subprocesses_started": 0,
+            "synthetic_unit_results_used_as_guest_evidence": False,
+            "not_claimed": ["same physical budget as original capture",
+                            "new guest or native execution",
+                            "authentication beyond the frozen original reports",
+                            "atomic deletion of redundant raw copies"],
+        }
+        # Its identity is recorded by the caller's final receipt, avoiding a
+        # self-referential digest in this complete outer report.
+        outer_pin = write_report(output / "report.json", outer, global_budget)
+        reread_snapshot(snapshot)
+        final_budget = workflow_charge(roots, snapshot, full_readback=True)
+        need(saved_file(outer_pin["path"])["raw"] == (
+            json.dumps(outer, sort_keys=True, indent=2) + "\n").encode(),
+            "whole final outer report is unchanged")
+        need(evidence_paths(root) == admitted["persistent_paths"], "all retained evidence remains exact")
+        return {"status": outer["status"], "original_reader_report": inner_pin,
+                "report": outer_pin, "physical_budget": final_budget,
+                "actual_guest_execution": 0, "actual_HIA_execution": 0}
+    except BaseException as error:
+        # Never release an uncompleted current prefix on failure. Earlier
+        # verified releases retain complete bundles. A release failure itself
+        # can leave a subset of redundant raw files; the original bundle stays.
+        failure = {
+            "schema": "heptakernel.vm-account-guest-archived27-saved-review-failure.v1",
+            "status": "SAVED_REVIEW_FAILED",
+            "error_type": type(error).__name__,
+            "error": str(error),
+            "streaming_state": state,
+            "actual_guest_execution": 0, "actual_HIA_execution": 0,
+            "cleanup_release_attempted": False,
+            "persistent_archives_deleted_by_this_controller": False,
+            "current_raw_cleanup_attempted": False,
+        }
+        try:
+            failure["budget_at_failure"] = global_budget()
+            write_report(output / "failure.json", failure, global_budget)
+        except BaseException as recording_error:
+            print(json.dumps({"failure_receipt_unavailable": str(recording_error),
+                              "original_error": str(error),
+                              "raw_and_archives_not_cleaned_up": True}, sort_keys=True), file=sys.stderr)
+        raise
+    finally:
+        reader["Files"] = old_files
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-root", required=True)
+    parser.add_argument("--evidence-root", required=True)
+    parser.add_argument("--output-directory", required=True)
+    parser.add_argument("--task-root", required=True)
+    parser.add_argument("--checkout-root", required=True)
+    parser.add_argument("--setup-root", required=True)
+    args = parser.parse_args()
+    result = review_archived_campaign(
+        args.source_root, args.evidence_root, args.output_directory,
+        {"task": args.task_root, "checkout": args.checkout_root, "setup": args.setup_root})
+    print(json.dumps({"status": result["status"], "report": result["report"],
+                      "physical_files": result["physical_budget"]["physical_files"],
+                      "physical_bytes": result["physical_budget"]["physical_bytes"],
+                      "maximum_total_bytes": result["physical_budget"]["maximum_total_bytes"],
+                      "guest_or_HIA_executions": 0}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

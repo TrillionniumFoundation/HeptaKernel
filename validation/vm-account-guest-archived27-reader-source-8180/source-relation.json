@@ -1,0 +1,385 @@
+{
+  "schema": "heptakernel.vm-account-guest-archived27-source-relation.v1",
+  "status": "FOUR_COMPLETE_CONTEXT_REPORT_MEMBERSHIP_AND_HISTORICAL_PATH_CORRECTION",
+  "baseline": {
+    "path": "validation/vm-account-guest-archived27-reader-source-8180/history/pre-report-membership/tools/review_vm_account_guest_archived27_saved.py.in",
+    "bytes": 37408,
+    "sha256": "a82028e02cc1cc2618ad68f1dd3dc13cf0933e428cebc1f64ce7e4f79a20f8ec",
+    "git_blob": "e22f76189163efecba434fcdb18d3d09175898ea"
+  },
+  "candidate": {
+    "path": "tools/review_vm_account_guest_archived27_saved.py.in",
+    "bytes": 39690,
+    "sha256": "61a80c5ace2bc1710a133540b1f94e09eaec279af8e500a29322cb03d9d52c3a",
+    "git_blob": "9c663abc7d969c86d09d7ec1f9dcbaea5ba889ce"
+  },
+  "baseline_complete_provenance": {
+    "git_blob": "1db40e594ff4c2305a55db33fc619c0c23945509",
+    "path": "validation/vm-account-guest-archived27-reader-source-8180/history/pre-report-membership/validation/vm-account-guest-archived27-reader-source-8180/source-relation.json"
+  },
+  "original_ready": {
+    "bytes": 12656,
+    "sha256": "9c52d2214a55dc3034873318be46ec1a8ce05be7858c9b94b4ca30970aa2fbbf",
+    "git_blob": "0bd0bce6de10eaef1d8b1df2b587050f9abeb055"
+  },
+  "independent_finding": {
+    "git_blob": "bbd55f38756eba8ec69bd1d57e4643bfcd43735f",
+    "bytes": 4254,
+    "sha256": "f574b808763f3ab3396af206dd0e0a2638b3b9e5bd551ed44df1b19d9b223e8b"
+  },
+  "patches": [
+    {
+      "label": "whole required report pin and explicit original absolute index-path admission",
+      "before": "    need(set(value) == {\"schema\", \"descriptor\", \"archive_index\", \"original_binding\"}\n         and value[\"schema\"] == \"heptakernel.vm-account-guest-archived27-actual-inputs.v1\",\n         \"complete source-literal actual binding\")\n    for role in (\"descriptor\", \"archive_index\"):\n        need(file_pin(value[role], role) == value[role], \"exact actual file pin fields\")\n    old = value[\"original_binding\"]\n",
+      "after": "    need(set(value) == {\"schema\", \"descriptor\", \"archive_index\", \"capture_report\",\n                        \"original_archive_index_path\", \"original_binding\"}\n         and value[\"schema\"] == \"heptakernel.vm-account-guest-archived27-actual-inputs.v1\",\n         \"complete source-literal actual binding\")\n    for role in (\"descriptor\", \"archive_index\", \"capture_report\"):\n        need(file_pin(value[role], role) == value[role], \"exact actual file pin fields\")\n    historic = value[\"original_archive_index_path\"]\n    need(type(historic) is str and historic.isascii() and historic.isprintable()\n         and \"\\\\\" not in historic and PurePosixPath(historic).is_absolute()\n         and str(PurePosixPath(historic)) == historic and \"..\" not in PurePosixPath(historic).parts\n         and historic != \"/\", \"explicit original absolute archive-index path, never opened locally\")\n    old = value[\"original_binding\"]\n"
+    },
+    {
+      "label": "read and admit the unchanged original capture report",
+      "before": "    descriptor, index = exact_json(descriptor_item[\"raw\"]), exact_json(index_item[\"raw\"])\n    need(type(descriptor) is dict\n",
+      "after": "    descriptor, index = exact_json(descriptor_item[\"raw\"]), exact_json(index_item[\"raw\"])\n    capture_item = read_pinned(root, binding[\"capture_report\"], \"original capture report\")\n    capture = exact_json(capture_item[\"raw\"])\n    need(type(capture) is dict\n         and capture.get(\"schema\") == \"heptakernel.vm-account-guest-prefix-campaign.v1\"\n         and capture.get(\"status\") == \"ORIGINAL_27_PREFIX_CAPTURE_ARCHIVED\"\n         and capture.get(\"error\") is None\n         and capture.get(\"descriptor\") == binding[\"descriptor\"]\n         and capture.get(\"archive_index\") == {\n             **binding[\"archive_index\"], \"path\": binding[\"original_archive_index_path\"]},\n         \"whole original successful capture report names this exact descriptor and index\")\n    need(all(type(capture.get(key)) is int and capture[key] == EXPECTED_PREFIXES\n             for key in (\"completed_prefixes\", \"actual_QEMU_invocations\",\n                         \"indexed_completed_QEMU_invocations\", \"indexed_QEMU_attempts\")),\n         \"all27 original captured and attempted prefixes; no inferred missing guest\")\n    need(capture.get(\"partial_unindexed_originals_may_remain\") is False\n         and all(capture.get(key) is True for key in (\n             \"all_indexed_prefixes_retained_in_lossless_archives\", \"all_available_originals_preserved\",\n             \"raw_release_after_complete_roundtrip_only\", \"no_guest_results_fabricated\"))\n         and all(type(capture.get(key)) is int and capture[key] == 0\n                 for key in (\"HIA_compiler_invocations\", \"Analyzer_invocations\", \"runtime_linker_invocations\"))\n         and capture.get(\"independent_saved_data_review\") is None,\n         \"unchanged original capture boundary and complete preserved originals\")\n    need(type(descriptor) is dict\n"
+    },
+    {
+      "label": "include report in complete persistent set and snapshot",
+      "before": "    permanent(binding[\"descriptor\"], \"descriptor\")\n    permanent(binding[\"archive_index\"], \"index\")\n    for role, row in descriptor[\"common_files\"].items():\n",
+      "after": "    permanent(binding[\"descriptor\"], \"descriptor\")\n    permanent(binding[\"archive_index\"], \"index\")\n    permanent(binding[\"capture_report\"], \"original capture report\")\n    for role, row in descriptor[\"common_files\"].items():\n"
+    },
+    {
+      "label": "record retained original report identity without reserialization",
+      "before": "            \"original_archive_index\": binding[\"archive_index\"],\n            \"actual_binding\": binding,\n",
+      "after": "            \"original_archive_index\": binding[\"archive_index\"],\n            \"original_capture_report\": binding[\"capture_report\"],\n            \"actual_binding\": binding,\n"
+    }
+  ],
+  "forward_complete_source_exact": true,
+  "inverse_complete_source_exact": true,
+  "unchanged_definitions": [
+    {
+      "name": "need",
+      "original": {
+        "bytes": 76,
+        "sha256": "83d0ae7ad43dcdbc86a0289905df71e55de7317509b79e50a9ec88659b51993d",
+        "git_blob": "c1ee9eb66c41252c9175b3c29489408dfe05bbd6"
+      },
+      "current": {
+        "bytes": 76,
+        "sha256": "83d0ae7ad43dcdbc86a0289905df71e55de7317509b79e50a9ec88659b51993d",
+        "git_blob": "c1ee9eb66c41252c9175b3c29489408dfe05bbd6"
+      }
+    },
+    {
+      "name": "identity",
+      "original": {
+        "bytes": 252,
+        "sha256": "8576f1f5d185dc7875c58e842f2fae5acd7a454211f45f1d6213fb57cd524d02",
+        "git_blob": "27838f47f6b655503b1e8cd17a6ae3a73e4a1535"
+      },
+      "current": {
+        "bytes": 252,
+        "sha256": "8576f1f5d185dc7875c58e842f2fae5acd7a454211f45f1d6213fb57cd524d02",
+        "git_blob": "27838f47f6b655503b1e8cd17a6ae3a73e4a1535"
+      }
+    },
+    {
+      "name": "exact_identity",
+      "original": {
+        "bytes": 477,
+        "sha256": "223bb6e518fde7f77cbe600b6b79489d0aae1cd7b1a647f428e9eb0965a7ddec",
+        "git_blob": "4f8c9855b1e84ecc94eca052fa79f31c6d419816"
+      },
+      "current": {
+        "bytes": 477,
+        "sha256": "223bb6e518fde7f77cbe600b6b79489d0aae1cd7b1a647f428e9eb0965a7ddec",
+        "git_blob": "4f8c9855b1e84ecc94eca052fa79f31c6d419816"
+      }
+    },
+    {
+      "name": "exact_json",
+      "original": {
+        "bytes": 338,
+        "sha256": "7f9313fc530cdcb0d0e5ed44003faf8cdb52322a3e18ccd0e96068b057fa7593",
+        "git_blob": "76c8e8c7e044edbf5313dc80f840910a9242abc7"
+      },
+      "current": {
+        "bytes": 338,
+        "sha256": "7f9313fc530cdcb0d0e5ed44003faf8cdb52322a3e18ccd0e96068b057fa7593",
+        "git_blob": "76c8e8c7e044edbf5313dc80f840910a9242abc7"
+      }
+    },
+    {
+      "name": "relative_name",
+      "original": {
+        "bytes": 351,
+        "sha256": "698a9c7ae2a026e7f106765c146e002ffe48a177461faa6e714784d3afd36707",
+        "git_blob": "da93d55209d4204f698c2fb9222f00775a8642c7"
+      },
+      "current": {
+        "bytes": 351,
+        "sha256": "698a9c7ae2a026e7f106765c146e002ffe48a177461faa6e714784d3afd36707",
+        "git_blob": "da93d55209d4204f698c2fb9222f00775a8642c7"
+      }
+    },
+    {
+      "name": "directory",
+      "original": {
+        "bytes": 213,
+        "sha256": "4a89b5789430bd6996051557354b20f656e2f02fa6f3770fdeb1c006c943f0fe",
+        "git_blob": "c6c8a075a1790e9fe27bfe791e16c29aa5e7c872"
+      },
+      "current": {
+        "bytes": 213,
+        "sha256": "4a89b5789430bd6996051557354b20f656e2f02fa6f3770fdeb1c006c943f0fe",
+        "git_blob": "c6c8a075a1790e9fe27bfe791e16c29aa5e7c872"
+      }
+    },
+    {
+      "name": "saved_file",
+      "original": {
+        "bytes": 657,
+        "sha256": "d46a2124b4e42403bb0bb9324e3875a8495862ea7f1fd1fdd705eafe9b354f62",
+        "git_blob": "6f50cbfcafef86f51b0853b02f186a9a0de0ab03"
+      },
+      "current": {
+        "bytes": 657,
+        "sha256": "d46a2124b4e42403bb0bb9324e3875a8495862ea7f1fd1fdd705eafe9b354f62",
+        "git_blob": "6f50cbfcafef86f51b0853b02f186a9a0de0ab03"
+      }
+    },
+    {
+      "name": "pin_file",
+      "original": {
+        "bytes": 209,
+        "sha256": "afac58d559dd805f85fca555d38b402c594da2379a85bfe26462b6e2da51b1d2",
+        "git_blob": "969eefbf0b8f04262d6a64b12679feff86b970a2"
+      },
+      "current": {
+        "bytes": 209,
+        "sha256": "afac58d559dd805f85fca555d38b402c594da2379a85bfe26462b6e2da51b1d2",
+        "git_blob": "969eefbf0b8f04262d6a64b12679feff86b970a2"
+      }
+    },
+    {
+      "name": "full_source_module",
+      "original": {
+        "bytes": 1515,
+        "sha256": "453d91af3f8c7e09a5d38afab36f530df13883362a523ba7a4df51a052bad68c",
+        "git_blob": "5a019545492cef7ff37dd94a89ae8003e5db85c1"
+      },
+      "current": {
+        "bytes": 1515,
+        "sha256": "453d91af3f8c7e09a5d38afab36f530df13883362a523ba7a4df51a052bad68c",
+        "git_blob": "5a019545492cef7ff37dd94a89ae8003e5db85c1"
+      }
+    },
+    {
+      "name": "reread_snapshot",
+      "original": {
+        "bytes": 246,
+        "sha256": "0bd028eef4eff593206d8be9cc9db72d74c6d447fb27b3db0a942b9d20ebf0d0",
+        "git_blob": "dc539d6e76b04587914ae0c8d7f4b869651435d0"
+      },
+      "current": {
+        "bytes": 246,
+        "sha256": "0bd028eef4eff593206d8be9cc9db72d74c6d447fb27b3db0a942b9d20ebf0d0",
+        "git_blob": "dc539d6e76b04587914ae0c8d7f4b869651435d0"
+      }
+    },
+    {
+      "name": "file_pin",
+      "original": {
+        "bytes": 361,
+        "sha256": "5779e33508b2e636718915d2ab9a919b204f7bc01e5d06adaeb87745739478e4",
+        "git_blob": "0ed47ebee314bf6624020564ad1bee1e4c4e9ba0"
+      },
+      "current": {
+        "bytes": 361,
+        "sha256": "5779e33508b2e636718915d2ab9a919b204f7bc01e5d06adaeb87745739478e4",
+        "git_blob": "0ed47ebee314bf6624020564ad1bee1e4c4e9ba0"
+      }
+    },
+    {
+      "name": "load_fixed_sources",
+      "original": {
+        "bytes": 1888,
+        "sha256": "a57b1d2b11a5df42009cbcee2174c859273de09f6c04d7dca013dbe8ea6ba1f6",
+        "git_blob": "b592ab99f6e95d03a9faf3217c9a6f5bf1d3d28d"
+      },
+      "current": {
+        "bytes": 1888,
+        "sha256": "a57b1d2b11a5df42009cbcee2174c859273de09f6c04d7dca013dbe8ea6ba1f6",
+        "git_blob": "b592ab99f6e95d03a9faf3217c9a6f5bf1d3d28d"
+      }
+    },
+    {
+      "name": "workflow_charge",
+      "original": {
+        "bytes": 2761,
+        "sha256": "c109ea65f667798cf1a9f1ec5f4f3b203ce3156e24187381119ed2c386f76bdb",
+        "git_blob": "9610496a5eb24fb94a387d4494a806245cc0ef44"
+      },
+      "current": {
+        "bytes": 2761,
+        "sha256": "c109ea65f667798cf1a9f1ec5f4f3b203ce3156e24187381119ed2c386f76bdb",
+        "git_blob": "9610496a5eb24fb94a387d4494a806245cc0ef44"
+      }
+    },
+    {
+      "name": "read_pinned",
+      "original": {
+        "bytes": 264,
+        "sha256": "26d65839f764d3cdcd6cf27089ea2fc6aa7e0b344194e72fef243d6ff80d7198",
+        "git_blob": "05b7dd6eaf9272fda967c2c4c7adb296f6e2e8d9"
+      },
+      "current": {
+        "bytes": 264,
+        "sha256": "26d65839f764d3cdcd6cf27089ea2fc6aa7e0b344194e72fef243d6ff80d7198",
+        "git_blob": "05b7dd6eaf9272fda967c2c4c7adb296f6e2e8d9"
+      }
+    },
+    {
+      "name": "role_projection",
+      "original": {
+        "bytes": 638,
+        "sha256": "8e8bcc78da1044495ca3239cb439456b5f37199e7895ba143716ec928d938d16",
+        "git_blob": "262d5541091ab3df883d6be96d6633e373698500"
+      },
+      "current": {
+        "bytes": 638,
+        "sha256": "8e8bcc78da1044495ca3239cb439456b5f37199e7895ba143716ec928d938d16",
+        "git_blob": "262d5541091ab3df883d6be96d6633e373698500"
+      }
+    },
+    {
+      "name": "install_streaming_files",
+      "original": {
+        "bytes": 4658,
+        "sha256": "49765a18df2e184a2e9cf9d44d276a0fd1d55d47654a13c427c865edbe81779e",
+        "git_blob": "3fe15cfba1b9e4afce8f24cf6769df4e2e29ef2b"
+      },
+      "current": {
+        "bytes": 4658,
+        "sha256": "49765a18df2e184a2e9cf9d44d276a0fd1d55d47654a13c427c865edbe81779e",
+        "git_blob": "3fe15cfba1b9e4afce8f24cf6769df4e2e29ef2b"
+      }
+    },
+    {
+      "name": "evidence_paths",
+      "original": {
+        "bytes": 371,
+        "sha256": "6b33c4d1653d22550fa67de4eadf8198b59963d1e4ce9caeb900bd31e1bfcda1",
+        "git_blob": "2bb75e6e9d49db6e9f2eb1575182129e9f61b700"
+      },
+      "current": {
+        "bytes": 371,
+        "sha256": "6b33c4d1653d22550fa67de4eadf8198b59963d1e4ce9caeb900bd31e1bfcda1",
+        "git_blob": "2bb75e6e9d49db6e9f2eb1575182129e9f61b700"
+      }
+    },
+    {
+      "name": "write_report",
+      "original": {
+        "bytes": 1086,
+        "sha256": "dced05b1c39105d49455b13c9bb3077e02c3925da93f3e17d00532ff9228a70e",
+        "git_blob": "1c5e2177ac80885d0883214c051768a84a1b103c"
+      },
+      "current": {
+        "bytes": 1086,
+        "sha256": "dced05b1c39105d49455b13c9bb3077e02c3925da93f3e17d00532ff9228a70e",
+        "git_blob": "1c5e2177ac80885d0883214c051768a84a1b103c"
+      }
+    },
+    {
+      "name": "main",
+      "original": {
+        "bytes": 1096,
+        "sha256": "f9054e5b8a71fdc31bf7fd8ab59e123f1802f1c7b8bc9e93b3b8960964c25dfc",
+        "git_blob": "de44a0f178040598d365ecadda1dd24ff0f4b039"
+      },
+      "current": {
+        "bytes": 1096,
+        "sha256": "f9054e5b8a71fdc31bf7fd8ab59e123f1802f1c7b8bc9e93b3b8960964c25dfc",
+        "git_blob": "de44a0f178040598d365ecadda1dd24ff0f4b039"
+      }
+    }
+  ],
+  "changed_definitions": [
+    {
+      "name": "actual_binding",
+      "original": {
+        "bytes": 2197,
+        "sha256": "d7fbf6abe853ffb06123b8993f299db6f269f6126eb5917d6b912cfa9bc4ea5d",
+        "git_blob": "8e48d8b2f5d0b38f9ddf6693c5457dafcb2fb282"
+      },
+      "current": {
+        "bytes": 2698,
+        "sha256": "2842c500288a14b6902f365502c4d89d04492563f86656b5b74f9649e685968a",
+        "git_blob": "e0a5f09d1449d4a9076d862296cdd0a4215a91b8"
+      }
+    },
+    {
+      "name": "admit_campaign",
+      "original": {
+        "bytes": 6181,
+        "sha256": "c3b212c9d97a0d653a341eb2bee7b53d7cb7c0f6e76e8b8d7f41bb1a176315bb",
+        "git_blob": "53d7bd3451692d8283c8ff197e9fa9b639ca6c06"
+      },
+      "current": {
+        "bytes": 7896,
+        "sha256": "337866cd7e53247d484ab79fbe8f8c5b276cc41ed81e65c8f5565d86e6553bde",
+        "git_blob": "144dfeb61530e3e2af0b89bc2d5db3bfeb915989"
+      }
+    },
+    {
+      "name": "review_archived_campaign",
+      "original": {
+        "bytes": 8707,
+        "sha256": "28c5326fb3bbf8d4d6743f3f5fd1db6105509042976d201b14fbc3dbe5bfd663",
+        "git_blob": "2d51b4128ac6ec48257b2296a43dcf77e8f656d5"
+      },
+      "current": {
+        "bytes": 8773,
+        "sha256": "f299fd1b4fc726a210f18567ecfe0ddeb11cc5b66351e2240b49e7adb2e579f7",
+        "git_blob": "f771015071461ac5beedac5dbac4bf3e35caa390"
+      }
+    }
+  ],
+  "fixed_runtime_sources_unchanged": true,
+  "original_reader473_and_transportd2e_unchanged": true,
+  "original_Files_subclass_and_read_finish_flow_unchanged": true,
+  "actual_binding_still_null": true,
+  "current_source_executions": 0,
+  "original_index_schema_keys_unchanged": [
+    "schema",
+    "descriptor",
+    "bundles"
+  ],
+  "report_bytes_rewritten": false,
+  "corrected_persistent_count_for_final_capture_source": 84,
+  "intermediate_source": {
+    "bytes": 39159,
+    "sha256": "f26f49d3794352d775d935005cfb21eed16fdb606249a3ec2704f42ecc887484",
+    "git_blob": "4fcbb7dd1254072def32bb55755b19afe10524f3",
+    "path": "validation/vm-account-guest-archived27-reader-source-8180/history/report-membership-first/tools/review_vm_account_guest_archived27_saved.py.in",
+    "executions": 0
+  },
+  "intermediate_to_final_patches": [
+    {
+      "label": "bind the original absolute archive-index path",
+      "before": "    need(set(value) == {\"schema\", \"descriptor\", \"archive_index\", \"capture_report\", \"original_binding\"}\n",
+      "after": "    need(set(value) == {\"schema\", \"descriptor\", \"archive_index\", \"capture_report\",\n                        \"original_archive_index_path\", \"original_binding\"}\n"
+    },
+    {
+      "label": "validate a source-bound historical path without opening it",
+      "before": "    old = value[\"original_binding\"]\n",
+      "after": "    historic = value[\"original_archive_index_path\"]\n    need(type(historic) is str and historic.isascii() and historic.isprintable()\n         and \"\\\\\" not in historic and PurePosixPath(historic).is_absolute()\n         and str(PurePosixPath(historic)) == historic and \"..\" not in PurePosixPath(historic).parts\n         and historic != \"/\", \"explicit original absolute archive-index path, never opened locally\")\n    old = value[\"original_binding\"]\n"
+    },
+    {
+      "label": "compare complete index bytes and mode while preserving the original absolute path",
+      "before": "         and capture.get(\"archive_index\") == binding[\"archive_index\"],\n",
+      "after": "         and capture.get(\"archive_index\") == {\n             **binding[\"archive_index\"], \"path\": binding[\"original_archive_index_path\"]},\n"
+    }
+  ],
+  "original_capture_index_row": {
+    "path": "absolute historical path from an exact future source literal, never opened locally",
+    "mode_and_three_identities": "exact same fields as the bound relative index file pin",
+    "original_report_unchanged": true
+  }
+}

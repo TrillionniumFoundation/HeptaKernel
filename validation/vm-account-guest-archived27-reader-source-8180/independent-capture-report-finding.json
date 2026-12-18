@@ -1,0 +1,51 @@
+{
+  "schema": "heptakernel.vm-account-guest-archived27-independent-source-finding.v1",
+  "status": "SOURCE_INTERFACE_BLOCKER",
+  "candidate": {
+    "path": "tools/review_vm_account_guest_archived27_saved.py.in",
+    "bytes": 37408,
+    "sha256": "a82028e02cc1cc2618ad68f1dd3dc13cf0933e428cebc1f64ce7e4f79a20f8ec",
+    "git_blob": "e22f76189163efecba434fcdb18d3d09175898ea"
+  },
+  "capture_source": {
+    "path": "tools/capture_vm_account_guest_prefixes.py.in",
+    "bytes": 37493,
+    "sha256": "a75dddf24877959e8a6287cd601921dab15574066ac7e50b038d305b3c4a4e24",
+    "git_blob": "e3c6d198773186538b052b577dbbac6f83d5ca02"
+  },
+  "capture_manifest": {
+    "path": "validation/vm-stat-account-guest-capture-source-8180/delivery-manifest.json",
+    "bytes": 7807,
+    "sha256": "867c433c6e955ae70e728b87c9238ca506c16a5485c25424f2456dba655c569d",
+    "git_blob": "7c2ae2c8302c76b01f510407737ab5ef68f97ba9"
+  },
+  "finding": "The exact archived evidence set excludes the producer's retained capture-report.json.",
+  "producer_facts": {
+    "common_files": 27,
+    "archive_manifest_files": 54,
+    "descriptor": 1,
+    "index": 1,
+    "capture_report": 1,
+    "total_retained": 84,
+    "original_report_path": "capture-report.json",
+    "original_report_schema": "heptakernel.vm-account-guest-prefix-campaign.v1",
+    "successful_status": "ORIGINAL_27_PREFIX_CAPTURE_ARCHIVED"
+  },
+  "consumer_facts": {
+    "explicit_persistent_fields": [
+      "descriptor",
+      "archive_index",
+      "common_files",
+      "all27 archive/manifest pairs"
+    ],
+    "count_for_complete_producer": 83,
+    "admission": "need(actual == set(persistent), \"initial evidence tree has exactly all retained originals and bundles\")"
+  },
+  "exact_producer_tail": "    index = dict(schema=\"heptakernel.vm-account-guest-prefix-archive-index.v1\",\n                 descriptor=descriptor_id, bundles=bundles)\n    irow = custody.json(root / \"archive-index.json\", index)\n    report = dict(schema=\"heptakernel.vm-account-guest-prefix-campaign.v1\",\n        status=\"ORIGINAL_27_PREFIX_CAPTURE_ARCHIVED\" if failure is None else \"ORIGINAL_CAPTURE_FAILED\",\n        error=failure, completed_prefixes=len(results), started_monotonic_ns=started,\n        finished_monotonic_ns=time.monotonic_ns(), descriptor=descriptor_id,\n        archive_index={k: irow[k] for k in (\"path\", \"mode\", \"bytes\", \"sha256\", \"git_blob\")},\n        actual_QEMU_invocations=27 if failure is None else None,\n        indexed_completed_QEMU_invocations=sum(row[\"capture_status\"] == \"ORIGINAL_PREFIX_CAPTURE_COMPLETE\" for row in results),\n        indexed_QEMU_attempts=sum(row[\"original_QEMU_attempted\"] for row in results),\n        partial_unindexed_originals_may_remain=failure is not None,\n        all_indexed_prefixes_retained_in_lossless_archives=True,\n        all_available_originals_preserved=True,\n        raw_release_after_complete_roundtrip_only=True,\n        HIA_compiler_invocations=0, Analyzer_invocations=0, runtime_linker_invocations=0,\n        independent_saved_data_review=None, no_guest_results_fabricated=True)\n    custody.json(root / \"capture-report.json\", report)\n    final = custody.finish()\n    if failure is None:\n        need(len(final) <= MAX_MEMBERS, \"complete retained successful campaign at most96 files\")\n    if failure is not None:\n        raise ValueError(\"original campaign failed; all available originals preserved: \" + failure)\n    return report\n",
+  "exact_consumer_gate": "    actual = set()\n    for path in root.rglob(\"*\"):\n        need(not path.is_symlink(), \"no symbolic evidence path\")\n        if path.is_dir():\n            continue\n        need(stat.S_ISREG(path.lstat().st_mode), \"ordinary original evidence member\")\n        actual.add(path.relative_to(root).as_posix())\n    need(actual == set(persistent), \"initial evidence tree has exactly all retained originals and bundles\")\n",
+  "requested_scope": "Explicitly bind, fully read, verify and retain the original capture report as persistent input; keep index schema and original descriptor bytes unchanged. Do not omit original files or weaken exact-tree admission.",
+  "source_only": true,
+  "candidate_calls": 0,
+  "archive_calls": 0,
+  "guest_calls": 0
+}
