@@ -1,0 +1,7 @@
+# Actual-data binding for the thirteen component stack roots
+
+This source package binds the original fce72 driver through exactly fifteen assignments and its approved docstring. All twelve functions, the complete instruction/analysis tail, the 600-second supervisor requirement and the 65,536-byte acceptance formula remain unchanged. The candidate is not executed by this package.
+
+The original new99 graph and Inspector outputs were read as data. All172 inputs are fixed at54,099,875 bytes, including the complete34,976,213-byte stdout at its exact recorded path. The full159 graph files retain their original modes, including both0500 compiler snapshots. All eight Inspector files are complete. The underlying graph CI packaging failure remains a failure; its actual link and separately qualified image are distinct evidence. Inspector run50198039402 succeeded and its entire58-file ZIP/56-file USTAR was independently verified; the raw job log was not readable and is not claimed here.
+
+The independent/root source reviews and the connected restorer/collector literal bindings are separate prerequisites. An actual thirteen-root Analyzer result remains null. The bound driver alone is not activation permission. The ordinary binding script initially had a syntax error before executing its body; the corrected data-only binding completed without importing, parsing or running the candidate source.
