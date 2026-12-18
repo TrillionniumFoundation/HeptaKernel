@@ -38,7 +38,7 @@ PREFIX = "validation/vm-account-boot101-eight-source-8180"
 BOOT_SOURCE = "arch/x86_64/disk_init_vm_account_boot.S.in"
 LINKER_SOURCE = "arch/x86_64/disk_init_boot.ld"
 BINDINGS = "tools/check_disk_init_vm_account_boot_bindings.py.in"
-OBJECT_BINDINGS = "tools/check_disk_init_vm_account_boot_objects.py.in"
+OBJECT_BINDINGS = "tools/check_disk_init_vm_account_boot_objects_terminal.py.in"
 SEALER = "tools/hia_object_snapshot.py"
 SEED_REPORT = "validation/shared-vm-seed-compilation-8180/report.json"
 SEED_B64 = "validation/shared-vm-seed-compilation-8180/original.o.base64.txt"
@@ -121,10 +121,10 @@ FIXED_INPUTS = {
     "sha256": "b4cc1359f2c73ef77020790701d346eeb409233aeb9b785c9be4e8fb08611af1",
     "git_blob": "e3c89ed7767fbe587157c38ac169e7585f174e7d"
   },
-  "tools/check_disk_init_vm_account_boot_objects.py.in": {
-    "bytes": 28523,
-    "sha256": "0d92ad26a02fc640d8866466945bc19dff8b02eefc767a3a243431c2b8f5dfa3",
-    "git_blob": "1fc2264de14a8145bd307debf9a09318de28ac68"
+  "tools/check_disk_init_vm_account_boot_objects_terminal.py.in": {
+    "bytes": 36063,
+    "sha256": "32acfcb40538cf22ab67390e1275569805fe6584f0724b1bb482c02131412e90",
+    "git_blob": "54498df245da9d92e20b42e617ccdde9489fd9fe"
   },
   "tools/hia_object_snapshot.py": {
     "bytes": 3068,
