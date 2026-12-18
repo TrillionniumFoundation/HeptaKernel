@@ -1,0 +1,118 @@
+{
+  "schema": "heptakernel.crc16-source-relation.v1",
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "upstream": {
+    "source": {
+      "bytes": 2768,
+      "sha256": "e2916771fef3d5a2bc6ae18740dffb2ded44e1e08e117a9c7d4b8bd27cd45fda",
+      "git_blob": "931660a8cbaaa2261987cd6a8ea32338ea034319"
+    },
+    "header": {
+      "bytes": 379,
+      "sha256": "2640c4c08fd1740522014dd862d56e5e88281c7a9225b69eb2eccc37f61cf5e6",
+      "git_blob": "b861d969b161c859f0d417b3d6d81dc3e489e5b8"
+    }
+  },
+  "reference": {
+    "bytes": 2617,
+    "sha256": "cbc593220d2d93416080f9d72ceaca7dcd120623fadf101365e9086990ebe6c6",
+    "git_blob": "3ca7023c2937daabb40961e9dc3a1ba829019035"
+  },
+  "reference_body": "Complete original crc16_table and crc16 declaration/body verbatim; typedefs and function-name macro isolate the host reference. No algorithmic edits.",
+  "HIA": {
+    "bytes": 2509,
+    "sha256": "64cb0525ace238d031a77b7ffda2900d8bd359d19ad4aa749f36d483452da6d2",
+    "git_blob": "43628d89bd87cff7e8ffb2952f02c82c25840e01"
+  },
+  "HIA_parent": "903b326501883a108d1eceaa1b0b2057e3a6cd65",
+  "HIA_relation": "Exactly unchanged complete linux_crc32_reflected private function except declaration rename. Public wrapper narrows seed with 0xffff and selects reflected0xa001; no MSB state or other CRC32 exports copied.",
+  "fixture": {
+    "bytes": 11498,
+    "sha256": "f6e46bb962432c7d097bf9a07ca497a61fbeb222e35c2a696c1fcbc71fdd312c",
+    "git_blob": "c09c221f488608e02460ec10b200c169acbca3f5"
+  },
+  "fixture_parent": "649a4cf92cf9201cd534e9d184a588d8c1c95a01",
+  "fixture_patches": [
+    {
+      "before": "#include \"linux_crc32_reference.h\"",
+      "after": "#include \"linux_crc16_reference.h\""
+    },
+    {
+      "before": "extern uint64_t native_linux_crc32_le(uint64_t, const void *, size_t);\nextern uint64_t native_linux_crc32_be(uint64_t, const void *, size_t);\nextern uint64_t native_linux_crc32c(uint64_t, const void *, size_t);\ntypedef uint64_t (*native_crc)(uint64_t, const void *, size_t);\nstatic native_crc const functions[3] = {\n    native_linux_crc32_le, native_linux_crc32_be, native_linux_crc32c\n};\nstatic const uint32_t seeds[7] = {\n    0, UINT32_MAX, 1, UINT32_C(0x80000000), UINT32_C(0x12345678),\n    UINT32_C(0x55555555), UINT32_C(0xaaaaaaaa)\n};",
+      "after": "extern uint64_t native_linux_crc16(uint64_t, const void *, size_t);\ntypedef uint64_t (*native_crc)(uint64_t, const void *, size_t);\nstatic native_crc const functions[1] = { native_linux_crc16 };\nstatic const uint32_t seeds[11] = {\n    0, UINT32_C(0xffff), 1, UINT32_C(0x8000), UINT32_C(0x1234),\n    UINT32_C(0x5555), UINT32_C(0xaaaa), UINT32_C(0x10000),\n    UINT32_C(0x80000000), UINT32_C(0xffff0000), UINT32_MAX\n};"
+    },
+    {
+      "before": "/* Independent polynomial long division of (state*x^8 + byte*x^32).\n * Dividend degree is at most 39. Every value fits uint64_t. Reflected\n * conventions are converted by reversing both the seed and each input byte. */\nstatic uint32_t polynomial_crc(unsigned variant, uint32_t seed,\n                               const unsigned char *data, size_t length)\n{\n    const int reflected = variant != 1;\n    const uint32_t normal = variant == 2 ? UINT32_C(0x1edc6f41)\n                                        : UINT32_C(0x04c11db7);\n    const uint64_t divisor = (UINT64_C(1) << 32) | normal;\n    uint32_t state = reflected ? reverse_bits(seed, 32) : seed;\n    for (size_t i = 0; i < length; ++i) {\n        uint32_t octet = reflected ? reverse_bits(data[i], 8) : data[i];\n        uint64_t remainder = ((uint64_t)state << 8) ^ ((uint64_t)octet << 32);\n        for (int bit = 39; bit >= 32; --bit)\n            if (remainder & (UINT64_C(1) << bit))\n                remainder ^= divisor << (bit - 32);\n        state = (uint32_t)remainder;\n    }\n    ++polynomial_calls;\n    return reflected ? reverse_bits(state, 32) : state;\n}\n\nstatic uint32_t reference_crc(unsigned variant, uint32_t seed,\n                              const unsigned char *data, size_t length)\n{\n    ++reference_calls;\n    switch (variant) {\n    case 0: return crc32_le_base(seed, data, length);\n    case 1: return crc32_be_base(seed, data, length);\n    case 2: return crc32c_base(seed, data, length);\n    default: fail(\"variant\", 2, variant); return 0;\n    }\n}\n\n",
+      "after": "/* Independent GF(2) polynomial long division in the normal bit order.\n * Seed first narrows to 16 bits, matching the original u16 entry contract.\n * Dividend degree is at most 23; divisor is x^16+x^15+x^2+1. */\nstatic uint32_t polynomial_crc(unsigned variant, uint32_t seed,\n                               const unsigned char *data, size_t length)\n{\n    if (variant != 0) fail(\"polynomial variant\", 0, variant);\n    const uint64_t divisor = (UINT64_C(1) << 16) | UINT64_C(0x8005);\n    uint32_t state = reverse_bits(seed & UINT32_C(0xffff), 16);\n    for (size_t i = 0; i < length; ++i) {\n        uint32_t octet = reverse_bits(data[i], 8);\n        uint64_t remainder = ((uint64_t)state << 8) ^ ((uint64_t)octet << 16);\n        for (int bit = 23; bit >= 16; --bit)\n            if (remainder & (UINT64_C(1) << bit))\n                remainder ^= divisor << (bit - 16);\n        state = (uint32_t)remainder;\n    }\n    ++polynomial_calls;\n    return reverse_bits(state, 16);\n}\n\nstatic uint32_t reference_crc(unsigned variant, uint32_t seed,\n                              const unsigned char *data, size_t length)\n{\n    if (variant != 0) fail(\"reference variant\", 0, variant);\n    ++reference_calls;\n    return linux_crc16_reference((uint16_t)seed, data, length);\n}\n\n"
+    },
+    {
+      "before": "    const uint32_t known_raw[3] = {\n        UINT32_C(0x340bc6d9), UINT32_C(0x0376e6e7), UINT32_C(0x1cf96d7c)\n    };",
+      "after": "    const uint32_t known_raw[2] = { UINT32_C(0xbb3d), UINT32_C(0x4b37) };"
+    },
+    {
+      "before": "        if (known && answers[v] != known_raw[v])\n            fail(\"123456789 raw result\", known_raw[v], answers[v]);",
+      "after": "        if (known && answers[v] != known_raw[(unsigned)known - 1])\n            fail(\"123456789 raw result\", known_raw[(unsigned)known - 1], answers[v]);"
+    },
+    {
+      "before": "    crc32init_le();\n    crc32init_be();\n    crc32cinit_le();\n",
+      "after": ""
+    },
+    {
+      "before": "    check_vector((const unsigned char *)\"123456789\", 9, UINT32_MAX, 1);",
+      "after": "    /* Every 16-bit initial state crosses the full native calling path. */\n    message[0] = UINT8_C(0xa5);\n    for (uint32_t seed = 0; seed <= UINT16_MAX; ++seed)\n        check_vector(message, 1, seed, 0);\n    check_vector((const unsigned char *)\"123456789\", 9, 0, 1);\n    check_vector((const unsigned char *)\"123456789\", 9, UINT16_MAX, 2);"
+    },
+    {
+      "before": "                if (got != seeds[s]) fail(\"zero-length seed\", seeds[s], got);",
+      "after": "                uint32_t narrowed = seeds[s] & UINT32_C(0xffff);\n                if (got != narrowed) fail(\"zero-length narrowed seed\", narrowed, got);"
+    },
+    {
+      "before": "answers[3]",
+      "after": "answers[1]",
+      "occurrences": 2
+    },
+    {
+      "before": "v < 3",
+      "after": "v < 1",
+      "occurrences": 5
+    },
+    {
+      "before": "s < 7",
+      "after": "s < 11",
+      "occurrences": 4
+    },
+    {
+      "before": "0x63726332",
+      "after": "0x63726316",
+      "occurrences": 1
+    },
+    {
+      "before": "    if (vector_cases != 3865 || ordinary_calls != 34785 || streaming_calls != 14238 ||\n        streaming_splits != 7119 || ffi_zero_calls != 42 || attempts != 49065 ||\n        reference_calls != 11847 || polynomial_calls != 18966 || input_bytes != 5607711 ||\n        whole_buffer_bytes_compared != UINT64_C(49023) * capacity)\n        fail(\"fixture accounting\", 49065, attempts);",
+      "after": "    if (vector_cases != 71610 || ordinary_calls != 214830 || streaming_calls != 7458 ||\n        streaming_splits != 3729 || ffi_zero_calls != 22 || attempts != 222310 ||\n        reference_calls != 71742 || polynomial_calls != 75471 || input_bytes != 3133992 ||\n        whole_buffer_bytes_compared != UINT64_C(222288) * capacity)\n        fail(\"fixture accounting\", 222310, attempts);"
+    },
+    {
+      "before": "    printf(\"{\\\"status\\\":\\\"PASS\\\",\\\"exports\\\":3,\\\"ordinary_lengths\\\":74,\"",
+      "after": "    printf(\"{\\\"status\\\":\\\"PASS\\\",\\\"exports\\\":1,\\\"ordinary_lengths\\\":74,\""
+    },
+    {
+      "before": "        \"\\\"patterns\\\":4,\\\"seeds\\\":7,\\\"placements\\\":3,\\\"single_byte_values\\\":256,\"",
+      "after": "        \"\\\"patterns\\\":4,\\\"seeds\\\":11,\\\"placements\\\":3,\\\"single_byte_values\\\":256,\"\n        \"\\\"exhaustive_initial_states\\\":65536,\""
+    },
+    {
+      "before": "        \",\\\"page_size\\\":%zu,\\\"capacity\\\":%zu,\\\"known_raw_answers\\\":3,\\\"guest_entries\\\":0}\\n\",",
+      "after": "        \",\\\"page_size\\\":%zu,\\\"capacity\\\":%zu,\\\"known_raw_answers\\\":2,\\\"guest_entries\\\":0}\\n\","
+    }
+  ],
+  "planned_counts": {
+    "vector_cases": 71610,
+    "ordinary_calls": 214830,
+    "streaming_calls": 7458,
+    "streaming_splits": 3729,
+    "ffi_zero_calls": 22,
+    "attempts": 222310,
+    "reference_calls": 71742,
+    "polynomial_calls": 75471,
+    "input_bytes": 3133992,
+    "whole_buffer_factor": 222288
+  },
+  "full_rewrite_complete": false
+}

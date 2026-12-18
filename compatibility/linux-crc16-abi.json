@@ -1,0 +1,80 @@
+{
+  "schema": "heptakernel.linux-crc16-abi.v1",
+  "status": "SOURCE_REVIEWED_NATIVE_VALIDATION_PENDING",
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "source": {
+    "bytes": 2509,
+    "sha256": "64cb0525ace238d031a77b7ffda2900d8bd359d19ad4aa749f36d483452da6d2",
+    "git_blob": "43628d89bd87cff7e8ffb2952f02c82c25840e01"
+  },
+  "fixture": {
+    "bytes": 11498,
+    "sha256": "f6e46bb962432c7d097bf9a07ca497a61fbeb222e35c2a696c1fcbc71fdd312c",
+    "git_blob": "c09c221f488608e02460ec10b200c169acbca3f5"
+  },
+  "reference": {
+    "bytes": 2617,
+    "sha256": "cbc593220d2d93416080f9d72ceaca7dcd120623fadf101365e9086990ebe6c6",
+    "git_blob": "3ca7023c2937daabb40961e9dc3a1ba829019035"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "target": "x86_64 little-endian LP64 checked borrowed-view ABI",
+  "exports": [
+    {
+      "name": "native_linux_crc16",
+      "parameters": [
+        "u32",
+        "readbuf"
+      ],
+      "parameter_encoding": [
+        3,
+        6
+      ],
+      "result": "u32",
+      "result_encoding": 3,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effects_encoding": 10,
+      "contract": 1,
+      "external_call_sites": 0
+    }
+  ],
+  "semantics": {
+    "seed": "u32 carrier is narrowed to low16 bits, matching explicit conversion to the Linux u16 parameter.",
+    "result": "Raw16-bit state zero-extended to the u32 return; no starting/final complement.",
+    "empty": "Return low16 bits of seed without loading the view.",
+    "buffer": "Read each byte exactly once in increasing index order; no writes, unaligned/shared stable readable views permitted.",
+    "valid_views": "Nonzero length requires readable backing covering the entire view for the call.",
+    "composition": "CRC(seed,A||B) = CRC(CRC(seed,A),B).",
+    "linux_scope": "Generic crc16 result contract for every original u16 seed and finite readable buffer; target kernel callers and architecture/whole-system acceptance remain separate."
+  },
+  "metadata": {
+    "exports": 1,
+    "imports": 0,
+    "external_calls": 0,
+    "expected_bytes": 352,
+    "magic": "HIALVW01"
+  },
+  "source_counts": {
+    "functions": 2,
+    "blocks": 8
+  },
+  "planned_fixture": {
+    "vector_cases": 71610,
+    "ordinary_calls": 214830,
+    "streaming_calls": 7458,
+    "streaming_splits": 3729,
+    "ffi_zero_calls": 22,
+    "attempts": 222310,
+    "reference_calls": 71742,
+    "polynomial_calls": 75471,
+    "input_bytes": 3133992,
+    "whole_buffer_factor": 222288
+  },
+  "actual_HIA_compilations": 0,
+  "actual_GCC_builds": 0,
+  "actual_native_runs": 0,
+  "full_rewrite_complete": false
+}
