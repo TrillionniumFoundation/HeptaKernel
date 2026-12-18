@@ -1,0 +1,36 @@
+--- revision1-host.py
++++ revision2-host.py
+@@ -778,8 +778,8 @@
+                 args=[]
+                 for root,length in zip(roots,case['lengths'],strict=True):args.extend((root.pointer,length))
+                 actual=int(function(*args))
++                counts.update(returns=counts['returns']+1,state='RETURNED_RAW_NOT_SAVED')
+                 emit_journal(journal,dict(stage='RETURN',index=index,name=case['name'],actual_u64=str(actual)))
+-                counts.update(returns=counts['returns']+1,state='RETURNED_RAW_NOT_SAVED')
+                 record_progress(output,result,counts)
+                 after=tuple(root.snapshot() for root in roots)
+                 record=dict(index=index,case=planned,normal_return=True,actual_u64=str(actual),
+@@ -790,20 +790,20 @@
+                     allocation_ranges=spans)
+                 raw_line=json.dumps(record,sort_keys=True,separators=(',',':'))+'\n'
+                 trace.write(raw_line);trace.flush();os.fsync(trace.fileno())
++                counts.update(raw_records=counts['raw_records']+1,state='RAW_SAVED_NOT_CHECKED')
+                 emit_journal(journal,dict(stage='RAW',index=index,name=case['name'],record_sha256=sha(raw_line.encode())))
+-                counts.update(raw_records=counts['raw_records']+1,state='RAW_SAVED_NOT_CHECKED')
+                 record_progress(output,result,counts)
+                 verify_continuity(case,record,history,before,after)
+                 payloads,proof=validate_observation(case,actual,before,after)
+                 reread();current_sources=verify_inputs(output,inputs);assert current_sources==source_check
+                 counts['source_checks']+=1
+-                emit_journal(journal,dict(stage='VERIFIED',index=index,name=case['name'],
+-                    proof=proof,source_check=current_sources))
+                 proofs.append(proof)
+                 if case['negative_control']:counts['caller_controls']+=1
+                 elif variant in PROVIDER_VARIANTS:counts['provider_witnesses']+=1
+                 else:counts['baseline']+=1
+                 counts.update(verified=counts['verified']+1,state='ENTRY_VERIFIED')
++                emit_journal(journal,dict(stage='VERIFIED',index=index,name=case['name'],
++                    proof=proof,source_check=current_sources))
+                 record_progress(output,result,counts)
+                 if index%100==0:
+                     print(json.dumps(dict(phase='composition-host',attempts=counts['attempts'],returns=counts['returns'],
