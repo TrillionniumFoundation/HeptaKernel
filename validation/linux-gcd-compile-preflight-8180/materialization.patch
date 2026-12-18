@@ -1,0 +1,2657 @@
+*** Begin Patch
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/tests/linux_gcd_native.c
++/* SPDX-License-Identifier: GPL-2.0-only */
++/* Finite fixture source. Predicted counters are not execution results. */
++#include <stdbool.h>
++#include <stdint.h>
++#include <limits.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include "linux_gcd_reference.h"
++
++#if !defined(__x86_64__)
++#error "x86-64 LP64 scalar ABI is required"
++#endif
++_Static_assert(sizeof(unsigned long) == 8 && ULONG_MAX == UINT64_MAX,
++               "64-bit unsigned-long ABI");
++extern unsigned long gcd(unsigned long left, unsigned long right);
++
++static const unsigned long edge_words[] = {
++    0x0000000000000000UL, 0x0000000000000001UL, 0x0000000000000002UL, 0x0000000000000003UL,
++    0x0000000000000004UL, 0x0000000000000005UL, 0x0000000000000007UL, 0x0000000000000008UL,
++    0x0000000000000009UL, 0x000000000000000fUL, 0x0000000000000010UL, 0x0000000000000011UL,
++    0x000000000000001fUL, 0x0000000000000020UL, 0x0000000000000021UL, 0x000000000000003fUL,
++    0x0000000000000040UL, 0x0000000000000041UL, 0x000000000000007fUL, 0x0000000000000080UL,
++    0x0000000000000081UL, 0x00000000000000ffUL, 0x0000000000000100UL, 0x0000000000000101UL,
++    0x00000000000001ffUL, 0x0000000000000200UL, 0x0000000000000201UL, 0x00000000000003ffUL,
++    0x0000000000000400UL, 0x0000000000000401UL, 0x00000000000007ffUL, 0x0000000000000800UL,
++    0x0000000000000801UL, 0x0000000000000fffUL, 0x0000000000001000UL, 0x0000000000001001UL,
++    0x0000000000001fffUL, 0x0000000000002000UL, 0x0000000000002001UL, 0x0000000000003fffUL,
++    0x0000000000004000UL, 0x0000000000004001UL, 0x0000000000007fffUL, 0x0000000000008000UL,
++    0x0000000000008001UL, 0x000000000000ffffUL, 0x0000000000010000UL, 0x0000000000010001UL,
++    0x000000000001ffffUL, 0x0000000000020000UL, 0x0000000000020001UL, 0x000000000003ffffUL,
++    0x0000000000040000UL, 0x0000000000040001UL, 0x000000000007ffffUL, 0x0000000000080000UL,
++    0x0000000000080001UL, 0x00000000000fffffUL, 0x0000000000100000UL, 0x0000000000100001UL,
++    0x00000000001fffffUL, 0x0000000000200000UL, 0x0000000000200001UL, 0x00000000003fffffUL,
++    0x0000000000400000UL, 0x0000000000400001UL, 0x00000000007fffffUL, 0x0000000000800000UL,
++    0x0000000000800001UL, 0x0000000000ffffffUL, 0x0000000001000000UL, 0x0000000001000001UL,
++    0x0000000001ffffffUL, 0x0000000002000000UL, 0x0000000002000001UL, 0x0000000003ffffffUL,
++    0x0000000004000000UL, 0x0000000004000001UL, 0x0000000007ffffffUL, 0x0000000008000000UL,
++    0x0000000008000001UL, 0x000000000fffffffUL, 0x0000000010000000UL, 0x0000000010000001UL,
++    0x000000001fffffffUL, 0x0000000020000000UL, 0x0000000020000001UL, 0x000000003fffffffUL,
++    0x0000000040000000UL, 0x0000000040000001UL, 0x000000007fffffffUL, 0x0000000080000000UL,
++    0x0000000080000001UL, 0x00000000ffffffffUL, 0x0000000100000000UL, 0x0000000100000001UL,
++    0x00000001ffffffffUL, 0x0000000200000000UL, 0x0000000200000001UL, 0x00000003ffffffffUL,
++    0x0000000400000000UL, 0x0000000400000001UL, 0x00000007ffffffffUL, 0x0000000800000000UL,
++    0x0000000800000001UL, 0x0000000fffffffffUL, 0x0000001000000000UL, 0x0000001000000001UL,
++    0x0000001fffffffffUL, 0x0000002000000000UL, 0x0000002000000001UL, 0x0000003fffffffffUL,
++    0x0000004000000000UL, 0x0000004000000001UL, 0x0000007fffffffffUL, 0x0000008000000000UL,
++    0x0000008000000001UL, 0x000000ffffffffffUL, 0x0000010000000000UL, 0x0000010000000001UL,
++    0x000001ffffffffffUL, 0x0000020000000000UL, 0x0000020000000001UL, 0x000003ffffffffffUL,
++    0x0000040000000000UL, 0x0000040000000001UL, 0x000007ffffffffffUL, 0x0000080000000000UL,
++    0x0000080000000001UL, 0x00000fffffffffffUL, 0x0000100000000000UL, 0x0000100000000001UL,
++    0x00001fffffffffffUL, 0x0000200000000000UL, 0x0000200000000001UL, 0x00003fffffffffffUL,
++    0x0000400000000000UL, 0x0000400000000001UL, 0x00007fffffffffffUL, 0x0000800000000000UL,
++    0x0000800000000001UL, 0x0000ffffffffffffUL, 0x0001000000000000UL, 0x0001000000000001UL,
++    0x0001ffffffffffffUL, 0x0002000000000000UL, 0x0002000000000001UL, 0x0003ffffffffffffUL,
++    0x0004000000000000UL, 0x0004000000000001UL, 0x0007ffffffffffffUL, 0x0008000000000000UL,
++    0x0008000000000001UL, 0x000fffffffffffffUL, 0x0010000000000000UL, 0x0010000000000001UL,
++    0x001fffffffffffffUL, 0x0020000000000000UL, 0x0020000000000001UL, 0x003fffffffffffffUL,
++    0x0040000000000000UL, 0x0040000000000001UL, 0x007fffffffffffffUL, 0x0080000000000000UL,
++    0x0080000000000001UL, 0x00ffffffffffffffUL, 0x0100000000000000UL, 0x0100000000000001UL,
++    0x01ffffffffffffffUL, 0x0200000000000000UL, 0x0200000000000001UL, 0x03ffffffffffffffUL,
++    0x0400000000000000UL, 0x0400000000000001UL, 0x07ffffffffffffffUL, 0x0800000000000000UL,
++    0x0800000000000001UL, 0x0fffffffffffffffUL, 0x1000000000000000UL, 0x1000000000000001UL,
++    0x1fffffffffffffffUL, 0x2000000000000000UL, 0x2000000000000001UL, 0x3fffffffffffffffUL,
++    0x4000000000000000UL, 0x4000000000000001UL, 0x7fffffffffffffffUL, 0x8000000000000000UL,
++    0x8000000000000001UL, 0xffffffffffffffffUL
++};
++struct counts {
++    unsigned long pairs, attempts, returns, linux_checks, oracle_checks;
++    unsigned long small_checks, small_candidates, zero_pairs, both_zero_pairs;
++    unsigned long coprime_pairs, max_euclid_steps, groups[6];
++};
++static struct counts count;
++static unsigned long fingerprint = 0x6a09e667f3bcc909UL;
++static unsigned long random_state = 0x9e3779b97f4a7c15UL;
++
++static void require(bool condition, const char *label)
++{
++    if (!condition) {
++        fprintf(stderr, "fixture invariant: %s\n", label);
++        exit(1);
++    }
++}
++
++static void equal_word(const char *label, unsigned long a, unsigned long b,
++                       unsigned long actual, unsigned long expected)
++{
++    if (actual != expected) {
++        fprintf(stderr, "%s left=%016lx right=%016lx got=%016lx expected=%016lx\n",
++                label, a, b, actual, expected);
++        exit(1);
++    }
++}
++
++static unsigned long euclidean_gcd(unsigned long a, unsigned long b,
++                                   unsigned long *steps)
++{
++    *steps = 0;
++    while (b) {
++        unsigned long remainder = a % b;
++        a = b;
++        b = remainder;
++        ++*steps;
++        require(*steps <= 128, "Euclidean step bound");
++    }
++    return a;
++}
++
++static void mix_word(unsigned long word)
++{
++    fingerprint = (fingerprint ^ word) * 0x100000001b3UL;
++}
++
++static unsigned long greatest_divisor_small(unsigned long a, unsigned long b)
++{
++    require(a < 256 && b < 256, "small divisor oracle domain");
++    unsigned long bound = a > b ? a : b;
++    unsigned long result = 0;
++    for (unsigned long divisor = 1; divisor <= bound; ++divisor) {
++        ++count.small_candidates;
++        if (a % divisor == 0 && b % divisor == 0)
++            result = divisor;
++    }
++    return result;
++}
++
++static void check_case(unsigned long a, unsigned long b, unsigned int group)
++{
++    require(group < 6, "case group");
++    unsigned long steps;
++    unsigned long expected = euclidean_gcd(a, b, &steps);
++    if (steps > count.max_euclid_steps)
++        count.max_euclid_steps = steps;
++    if (expected)
++        require(a % expected == 0 && b % expected == 0, "positive common divisor");
++    else
++        require(a == 0 && b == 0, "only double zero has zero gcd");
++    if (!a || !b) {
++        ++count.zero_pairs;
++        if (!a && !b)
++            ++count.both_zero_pairs;
++    }
++    if (expected == 1)
++        ++count.coprime_pairs;
++    if (group == 0) {
++        equal_word("complete-small-divisor-enumeration", a, b,
++                   greatest_divisor_small(a, b), expected);
++        ++count.small_checks;
++    }
++    unsigned long reference = linux_reference_gcd(a, b);
++    ++count.linux_checks;
++    equal_word("Linux-reference-vs-Euclidean", a, b, reference, expected);
++    unsigned long reverse_reference = linux_reference_gcd(b, a);
++    ++count.linux_checks;
++    equal_word("Linux-reverse-reference-vs-Euclidean", b, a, reverse_reference, expected);
++    ++count.attempts;
++    unsigned long actual = gcd(a, b);
++    ++count.returns;
++    equal_word("HIA-vs-Linux", a, b, actual, reference);
++    equal_word("HIA-vs-Euclidean", a, b, actual, expected);
++    ++count.oracle_checks;
++    ++count.attempts;
++    unsigned long reverse = gcd(b, a);
++    ++count.returns;
++    equal_word("HIA-reverse-vs-Linux", b, a, reverse, reverse_reference);
++    equal_word("HIA-symmetry-vs-Euclidean", b, a, reverse, expected);
++    ++count.oracle_checks;
++    mix_word(group);
++    mix_word(a);
++    mix_word(b);
++    mix_word(actual);
++    mix_word(reverse);
++    ++count.pairs;
++    ++count.groups[group];
++}
++
++static unsigned long next_word(void)
++{
++    random_state ^= random_state << 13;
++    random_state ^= random_state >> 7;
++    random_state ^= random_state << 17;
++    return random_state;
++}
++
++int main(void)
++{
++    require(sizeof(edge_words) / sizeof(edge_words[0]) == 190, "edge count");
++    for (unsigned long a = 0; a < 256; ++a)
++        for (unsigned long b = 0; b < 256; ++b)
++            check_case(a, b, 0);
++    for (unsigned long i = 0; i < 190; ++i)
++        for (unsigned long j = 0; j < 190; ++j)
++            check_case(edge_words[i], edge_words[j], 1);
++    for (unsigned int shift = 0; shift < 64; ++shift) {
++        unsigned long bound = ULONG_MAX >> shift;
++        for (unsigned long a = 1; a <= 31 && a <= bound; a += 2)
++            for (unsigned long b = 1; b <= 31 && b <= bound; b += 2)
++                check_case(a << shift, b << shift, 2);
++    }
++    for (unsigned long delta = 0; delta < 1024; ++delta)
++        check_case(ULONG_MAX - delta, ULONG_MAX - delta - 1UL, 3);
++    for (unsigned long i = 0; i < 4096; ++i) {
++        unsigned long a = next_word();
++        unsigned long b = next_word();
++        check_case(a, b, 4);
++    }
++    unsigned long fib_a = 0, fib_b = 1;
++    for (;;) {
++        check_case(fib_a, fib_b, 5);
++        if (fib_a > ULONG_MAX - fib_b)
++            break;
++        unsigned long sum = fib_a + fib_b;
++        fib_a = fib_b;
++        fib_b = sum;
++    }
++    require(count.groups[0] == 65536 && count.groups[1] == 36100 &&
++            count.groups[2] == 15445 && count.groups[3] == 1024 &&
++            count.groups[4] == 4096 && count.groups[5] == 93, "group totals");
++    require(count.pairs == 122294 && count.attempts == 244588 &&
++            count.returns == 244588 && count.linux_checks == 244588 &&
++            count.oracle_checks == 244588, "complete return totals");
++    require(count.small_checks == 65536 && count.small_candidates == 11152000,
++            "complete small divisor totals");
++    require(count.zero_pairs == 891 && count.both_zero_pairs == 2 &&
++            count.coprime_pairs == 69690 && count.max_euclid_steps == 92,
++            "wide arithmetic totals");
++    require(random_state == 0x7218c8081b68e083UL, "random sequence endpoint");
++    require(fib_a == 7540113804746346429UL && fib_b == 12200160415121876738UL,
++            "largest representable Fibonacci pair");
++    require(fingerprint == 0xfb3719dfd470d474UL, "ordered actual-result fingerprint");
++    printf("{\"status\":\"PASS\",\"pairs\":%lu,\"attempts\":%lu,\"returns\":%lu,"
++           "\"linux_checks\":%lu,\"oracle_checks\":%lu,\"small_checks\":%lu,"
++           "\"small_candidates\":%lu,\"zero_pairs\":%lu,\"both_zero_pairs\":%lu,"
++           "\"coprime_pairs\":%lu,\"max_euclid_steps\":%lu,"
++           "\"groups\":[%lu,%lu,%lu,%lu,%lu,%lu],\"fingerprint\":\"%016lx\"}\n",
++           count.pairs, count.attempts, count.returns, count.linux_checks,
++           count.oracle_checks, count.small_checks, count.small_candidates,
++           count.zero_pairs, count.both_zero_pairs, count.coprime_pairs,
++           count.max_euclid_steps, count.groups[0], count.groups[1], count.groups[2],
++           count.groups[3], count.groups[4], count.groups[5], fingerprint);
++    return 0;
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/tests/linux_gcd_reference.h
++/* SPDX-License-Identifier: GPL-2.0-only */
++/* Fixed Linux 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d numeric bodies.
++ * The entire upstream files and exact name/storage relations are retained.
++ */
++#ifndef HEPTAKERNEL_LINUX_GCD_REFERENCE_H
++#define HEPTAKERNEL_LINUX_GCD_REFERENCE_H
++#include <limits.h>
++#include <stdint.h>
++_Static_assert(CHAR_BIT == 8, "eight-bit bytes required");
++_Static_assert(sizeof(unsigned long) == 8, "LP64 unsigned long required");
++_Static_assert(ULONG_MAX == UINT64_MAX, "unsigned long must have 64 value bits");
++#if defined(CONFIG_CPU_NO_EFFICIENT_FFS) || defined(swap)
++#error "standalone fixed-reference macro environment required"
++#endif
++#define CONFIG_CPU_NO_EFFICIENT_FFS 1
++#define swap(a, b) do { unsigned long hepta_reference_swap_tmp = (a); (a) = (b); (b) = hepta_reference_swap_tmp; } while (0)
++
++static unsigned long linux_reference_gcd(unsigned long a, unsigned long b)
++{
++	unsigned long r = a | b;
++
++	if (!a || !b)
++		return r;
++
++#if !defined(CONFIG_CPU_NO_EFFICIENT_FFS)
++	if (static_branch_likely(&efficient_ffs_key))
++		return binary_gcd(a, b);
++#endif
++
++	/* Isolate lsbit of r */
++	r &= -r;
++
++	while (!(b & r))
++		b >>= 1;
++	if (b == r)
++		return r;
++
++	for (;;) {
++		while (!(a & r))
++			a >>= 1;
++		if (a == r)
++			return r;
++		if (a == b)
++			return a;
++
++		if (a < b)
++			swap(a, b);
++		a -= b;
++		a >>= 1;
++		if (a & r)
++			a += b;
++		a >>= 1;
++	}
++}
++
++#undef swap
++#undef CONFIG_CPU_NO_EFFICIENT_FFS
++#endif
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/docs/linux-gcd-native.md
++# Direct native qualification of the Linux GCD export
++
++Status: finite fixture and independent arithmetic preparation complete; the standalone GCD object and native result remain pending.
++
++The unchanged [HIA source](../src/linux_gcd.hepta.in) exports `gcd(u64,u64)->u64` under the existing link-views profile. The source contract and all-input argument remain in [the GCD proof](linux-gcd-proof.md) and [ABI specification](../compatibility/linux-gcd-abi.json). The LCM component already used the same numeric body privately, but its results do not qualify this standalone exported symbol.
++
++## Finite comparison
++
++[The C fixture](../tests/linux_gcd_native.c) calls the standalone export on each pair and its reversed pair. Every result must equal the complete pinned Linux fallback and an independent remainder-based Euclidean oracle. The small domain additionally enumerates every possible positive common divisor. Both-zero input has the explicit result zero.
++
++| Cohort | Input pairs |
++| --- | ---: |
++| All pairs in 0 through 255 | 65,536 |
++| Cartesian product of 190 full-width boundaries | 36,100 |
++| Bounded odd pairs shifted by every legal count | 15,445 |
++| Adjacent words near UINT64_MAX | 1,024 |
++| Fixed xorshift word pairs | 4,096 |
++| Consecutive Fibonacci pairs through the last representable pair | 93 |
++| Total | 122,294 |
++
++The planned total is 244,588 native calls and the same number of returns, Linux comparisons and Euclidean-result comparisons. Small-domain enumeration performs 11,152,000 divisor trials. The Fibonacci cohort reaches 92 Euclidean divisions, covering a longer division sequence than the LCM fixture. These are planned counts, not native observations.
++
++The arithmetic preparation was actually evaluated as plain JavaScript integer data. It independently reproduced all cohort counters, every small-domain divisor enumeration, the fixed random endpoint and the complete ordered result fingerprint `fb3719dfd470d474`. It neither parses nor executes HIA, C, or machine code.
++
++## Fixed reference and reuse
++
++The complete 190-value array and the diagnostic, remainder-oracle, fingerprint and random-generator routines are retained from the qualified LCM fixture. The GCD reference header retains the exact whole GCD body from the LCM reference. It selects the pinned Linux numeric fallback using the same fixed macro environment; it does not execute static-key or CPU dispatch.
++
++The Fibonacci generator checks subtraction before each addition, so every generated sum fits unsigned long. Common-shift operands are checked against UINT64_MAX shifted right before any left shift. All input loops and counter totals fit LP64. The fixture is ordinary C11 and uses no unsigned-128 extension.
++
++## Completion conditions
++
++Use the already-qualified original compiler and preserve two complete identical outputs, stderr, command status and every admitted input. Confirm the standalone object’s one [1,1] -> 1 export, effect 8, contract 1, complete 352-byte metadata, original canonical layout and absence of external relocations. The separate native step must compare the exact linked HIA text and metadata, retain bounded process ownership and original output, and match the entire frozen stdout.
++
++The prior source package’s unexecuted SMT and older compile proposals remain historical source evidence. This fixture does not claim they ran, does not reinterpret LCM tests as standalone GCD tests, and does not change whole-kernel acceptance.
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-native-source-8180/review_arithmetic.js
++/* SPDX-License-Identifier: GPL-2.0-only */
++/* Pure fixture arithmetic; no HIA parsing, compiler or native invocation. */
++function reviewGCDFixtureArithmetic(edgeDeclaration) {
++  const U64=(1n<<64n)-1n,edges=[...edgeDeclaration.matchAll(/0x([0-9a-f]{16})UL/g)].map(m=>BigInt("0x"+m[1]));
++  const need=(ok,m)=>{if(!ok)throw Error(m);};need(edges.length===190,"edge array");
++  const c={pairs:0,attempts:0,returns:0,linux_checks:0,oracle_checks:0,small_checks:0,
++    small_candidates:0,zero_pairs:0,both_zero_pairs:0,coprime_pairs:0,max_euclid_steps:0,
++    groups:[0,0,0,0,0,0]};
++  let fingerprint=0x6a09e667f3bcc909n,random=0x9e3779b97f4a7c15n;
++  const mix=x=>{fingerprint=((fingerprint^x)*0x100000001b3n)&U64;};
++  function check(a,b,group) {
++    let x=a,y=b,steps=0;
++    while(y){const r=x%y;x=y;y=r;++steps;need(steps<=128,"Euclidean bound");}
++    const g=x;c.max_euclid_steps=Math.max(c.max_euclid_steps,steps);
++    if(!a||!b){++c.zero_pairs;if(!a&&!b)++c.both_zero_pairs;}
++    if(g===1n)++c.coprime_pairs;
++    if(group===0) {
++      const aa=Number(a),bb=Number(b),bound=Math.max(aa,bb);let brute=0;
++      for(let d=1;d<=bound;++d){++c.small_candidates;if(aa%d===0&&bb%d===0)brute=d;}
++      need(BigInt(brute)===g,"complete small common-divisor enumeration");++c.small_checks;
++    }
++    if(g)need(a%g===0n&&b%g===0n,"divisor");
++    else need(!a&&!b,"only double zero");
++    mix(BigInt(group));mix(a);mix(b);mix(g);mix(g);
++    ++c.pairs;c.attempts+=2;c.returns+=2;c.linux_checks+=2;c.oracle_checks+=2;++c.groups[group];
++  }
++  for(let a=0n;a<256n;++a)for(let b=0n;b<256n;++b)check(a,b,0);
++  for(const a of edges)for(const b of edges)check(a,b,1);
++  for(let shift=0n;shift<64n;++shift) {
++    const bound=U64>>shift;
++    for(let a=1n;a<=31n&&a<=bound;a+=2n)for(let b=1n;b<=31n&&b<=bound;b+=2n)
++      check(a<<shift,b<<shift,2);
++  }
++  for(let delta=0n;delta<1024n;++delta)check(U64-delta,U64-delta-1n,3);
++  function next(){random^=(random<<13n)&U64;random^=random>>7n;random^=(random<<17n)&U64;return random;}
++  for(let i=0;i<4096;++i)check(next(),next(),4);
++  let a=0n,b=1n;
++  for(;;){check(a,b,5);if(a>U64-b)break;const next=a+b;a=b;b=next;}
++  return {schema:"heptakernel.gcd-native-fixture-source-arithmetic.v1",status:"PASS_SOURCE_ARITHMETIC_ONLY",
++    planned_counters:c,fingerprint:fingerprint.toString(16).padStart(16,"0"),
++    random_endpoint:random.toString(16).padStart(16,"0"),last_fibonacci_pair:[a.toString(),b.toString()],
++    HIA_compiler_calls:0,GCC_builds:0,native_calls:0,guest_calls:0,
++    scope:"Independent Euclidean arithmetic and complete small divisor enumeration over the future C cohorts. Predicted native counters are not execution results."};
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-native-source-8180/arithmetic-review.json
++{
++  "schema": "heptakernel.gcd-native-fixture-source-arithmetic.v1",
++  "status": "PASS_SOURCE_ARITHMETIC_ONLY",
++  "planned_counters": {
++    "pairs": 122294,
++    "attempts": 244588,
++    "returns": 244588,
++    "linux_checks": 244588,
++    "oracle_checks": 244588,
++    "small_checks": 65536,
++    "small_candidates": 11152000,
++    "zero_pairs": 891,
++    "both_zero_pairs": 2,
++    "coprime_pairs": 69690,
++    "max_euclid_steps": 92,
++    "groups": [
++      65536,
++      36100,
++      15445,
++      1024,
++      4096,
++      93
++    ]
++  },
++  "fingerprint": "fb3719dfd470d474",
++  "random_endpoint": "7218c8081b68e083",
++  "last_fibonacci_pair": [
++    "7540113804746346429",
++    "12200160415121876738"
++  ],
++  "HIA_compiler_calls": 0,
++  "GCC_builds": 0,
++  "native_calls": 0,
++  "guest_calls": 0,
++  "scope": "Independent Euclidean arithmetic and complete small divisor enumeration over the future C cohorts. Predicted native counters are not execution results."
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-native-source-8180/expected-stdout.txt
++{"status":"PASS","pairs":122294,"attempts":244588,"returns":244588,"linux_checks":244588,"oracle_checks":244588,"small_checks":65536,"small_candidates":11152000,"zero_pairs":891,"both_zero_pairs":2,"coprime_pairs":69690,"max_euclid_steps":92,"groups":[65536,36100,15445,1024,4096,93],"fingerprint":"fb3719dfd470d474"}
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-native-source-8180/source-relation.json
++{
++  "schema": "heptakernel.gcd-native-fixture-source-relation.v1",
++  "status": "SOURCE_AND_ARITHMETIC_COMPLETE_NATIVE_PENDING",
++  "unchanged_HIA": {
++    "path": "src/linux_gcd.hepta.in",
++    "bytes": 3669,
++    "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
++    "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
++  },
++  "parent_fixture": {
++    "git_blob": "d052bb37389d3cb6836e4fdc23a91804f89932a1"
++  },
++  "parent_reference": {
++    "git_blob": "3d91b035b0f1b05493bd301b23163395b716d480"
++  },
++  "fixture": {
++    "bytes": 11637,
++    "sha256": "1391c834bc32dac2ba084c1a837f15b32ae3cb1b3850698349a59232527b8b13",
++    "git_blob": "01849150085815af0a35197ddc0283579b4e3cec"
++  },
++  "reference": {
++    "bytes": 1418,
++    "sha256": "fff355ee00fdd56bff5a50ad2861239a4ab16215a5a1a5e47a8a71df02cea67b",
++    "git_blob": "c2b3305ffe50a28084cf48c12a319314ee981141"
++  },
++  "unchanged_complete_fragments": [
++    {
++      "name": "edge_declaration",
++      "bytes": 4417,
++      "sha256": "efcc9c8832bbbfeee52ebc3ee14305de3d7301185a46a3391830294a7192e815",
++      "git_blob": "49556e704e7953c5425be602c5124df119bcf160",
++      "text": "static const unsigned long edge_words[] = {\n    0x0000000000000000UL, 0x0000000000000001UL, 0x0000000000000002UL, 0x0000000000000003UL,\n    0x0000000000000004UL, 0x0000000000000005UL, 0x0000000000000007UL, 0x0000000000000008UL,\n    0x0000000000000009UL, 0x000000000000000fUL, 0x0000000000000010UL, 0x0000000000000011UL,\n    0x000000000000001fUL, 0x0000000000000020UL, 0x0000000000000021UL, 0x000000000000003fUL,\n    0x0000000000000040UL, 0x0000000000000041UL, 0x000000000000007fUL, 0x0000000000000080UL,\n    0x0000000000000081UL, 0x00000000000000ffUL, 0x0000000000000100UL, 0x0000000000000101UL,\n    0x00000000000001ffUL, 0x0000000000000200UL, 0x0000000000000201UL, 0x00000000000003ffUL,\n    0x0000000000000400UL, 0x0000000000000401UL, 0x00000000000007ffUL, 0x0000000000000800UL,\n    0x0000000000000801UL, 0x0000000000000fffUL, 0x0000000000001000UL, 0x0000000000001001UL,\n    0x0000000000001fffUL, 0x0000000000002000UL, 0x0000000000002001UL, 0x0000000000003fffUL,\n    0x0000000000004000UL, 0x0000000000004001UL, 0x0000000000007fffUL, 0x0000000000008000UL,\n    0x0000000000008001UL, 0x000000000000ffffUL, 0x0000000000010000UL, 0x0000000000010001UL,\n    0x000000000001ffffUL, 0x0000000000020000UL, 0x0000000000020001UL, 0x000000000003ffffUL,\n    0x0000000000040000UL, 0x0000000000040001UL, 0x000000000007ffffUL, 0x0000000000080000UL,\n    0x0000000000080001UL, 0x00000000000fffffUL, 0x0000000000100000UL, 0x0000000000100001UL,\n    0x00000000001fffffUL, 0x0000000000200000UL, 0x0000000000200001UL, 0x00000000003fffffUL,\n    0x0000000000400000UL, 0x0000000000400001UL, 0x00000000007fffffUL, 0x0000000000800000UL,\n    0x0000000000800001UL, 0x0000000000ffffffUL, 0x0000000001000000UL, 0x0000000001000001UL,\n    0x0000000001ffffffUL, 0x0000000002000000UL, 0x0000000002000001UL, 0x0000000003ffffffUL,\n    0x0000000004000000UL, 0x0000000004000001UL, 0x0000000007ffffffUL, 0x0000000008000000UL,\n    0x0000000008000001UL, 0x000000000fffffffUL, 0x0000000010000000UL, 0x0000000010000001UL,\n    0x000000001fffffffUL, 0x0000000020000000UL, 0x0000000020000001UL, 0x000000003fffffffUL,\n    0x0000000040000000UL, 0x0000000040000001UL, 0x000000007fffffffUL, 0x0000000080000000UL,\n    0x0000000080000001UL, 0x00000000ffffffffUL, 0x0000000100000000UL, 0x0000000100000001UL,\n    0x00000001ffffffffUL, 0x0000000200000000UL, 0x0000000200000001UL, 0x00000003ffffffffUL,\n    0x0000000400000000UL, 0x0000000400000001UL, 0x00000007ffffffffUL, 0x0000000800000000UL,\n    0x0000000800000001UL, 0x0000000fffffffffUL, 0x0000001000000000UL, 0x0000001000000001UL,\n    0x0000001fffffffffUL, 0x0000002000000000UL, 0x0000002000000001UL, 0x0000003fffffffffUL,\n    0x0000004000000000UL, 0x0000004000000001UL, 0x0000007fffffffffUL, 0x0000008000000000UL,\n    0x0000008000000001UL, 0x000000ffffffffffUL, 0x0000010000000000UL, 0x0000010000000001UL,\n    0x000001ffffffffffUL, 0x0000020000000000UL, 0x0000020000000001UL, 0x000003ffffffffffUL,\n    0x0000040000000000UL, 0x0000040000000001UL, 0x000007ffffffffffUL, 0x0000080000000000UL,\n    0x0000080000000001UL, 0x00000fffffffffffUL, 0x0000100000000000UL, 0x0000100000000001UL,\n    0x00001fffffffffffUL, 0x0000200000000000UL, 0x0000200000000001UL, 0x00003fffffffffffUL,\n    0x0000400000000000UL, 0x0000400000000001UL, 0x00007fffffffffffUL, 0x0000800000000000UL,\n    0x0000800000000001UL, 0x0000ffffffffffffUL, 0x0001000000000000UL, 0x0001000000000001UL,\n    0x0001ffffffffffffUL, 0x0002000000000000UL, 0x0002000000000001UL, 0x0003ffffffffffffUL,\n    0x0004000000000000UL, 0x0004000000000001UL, 0x0007ffffffffffffUL, 0x0008000000000000UL,\n    0x0008000000000001UL, 0x000fffffffffffffUL, 0x0010000000000000UL, 0x0010000000000001UL,\n    0x001fffffffffffffUL, 0x0020000000000000UL, 0x0020000000000001UL, 0x003fffffffffffffUL,\n    0x0040000000000000UL, 0x0040000000000001UL, 0x007fffffffffffffUL, 0x0080000000000000UL,\n    0x0080000000000001UL, 0x00ffffffffffffffUL, 0x0100000000000000UL, 0x0100000000000001UL,\n    0x01ffffffffffffffUL, 0x0200000000000000UL, 0x0200000000000001UL, 0x03ffffffffffffffUL,\n    0x0400000000000000UL, 0x0400000000000001UL, 0x07ffffffffffffffUL, 0x0800000000000000UL,\n    0x0800000000000001UL, 0x0fffffffffffffffUL, 0x1000000000000000UL, 0x1000000000000001UL,\n    0x1fffffffffffffffUL, 0x2000000000000000UL, 0x2000000000000001UL, 0x3fffffffffffffffUL,\n    0x4000000000000000UL, 0x4000000000000001UL, 0x7fffffffffffffffUL, 0x8000000000000000UL,\n    0x8000000000000001UL, 0xffffffffffffffffUL\n};"
++    },
++    {
++      "name": "require_equal_euclid",
++      "bytes": 835,
++      "sha256": "1f8661607d262483b0f9e7d81419c7d22f953aa5c0576b58954f6bfe56c609b4",
++      "git_blob": "ee27cd80eb6feb37e830b41b53ba2690f555f3f1",
++      "text": "static void require(bool condition, const char *label)\n{\n    if (!condition) {\n        fprintf(stderr, \"fixture invariant: %s\\n\", label);\n        exit(1);\n    }\n}\n\nstatic void equal_word(const char *label, unsigned long a, unsigned long b,\n                       unsigned long actual, unsigned long expected)\n{\n    if (actual != expected) {\n        fprintf(stderr, \"%s left=%016lx right=%016lx got=%016lx expected=%016lx\\n\",\n                label, a, b, actual, expected);\n        exit(1);\n    }\n}\n\nstatic unsigned long euclidean_gcd(unsigned long a, unsigned long b,\n                                   unsigned long *steps)\n{\n    *steps = 0;\n    while (b) {\n        unsigned long remainder = a % b;\n        a = b;\n        b = remainder;\n        ++*steps;\n        require(*steps <= 128, \"Euclidean step bound\");\n    }\n    return a;\n}\n\n"
++    },
++    {
++      "name": "mix",
++      "bytes": 104,
++      "sha256": "3095520af2cdcf64fef6ba20367578fe17cd71405dae99a82d5d8646e37d6ebd",
++      "git_blob": "22bb69b6f46c0aad514f5b6f9e720d8024c764c3",
++      "text": "static void mix_word(unsigned long word)\n{\n    fingerprint = (fingerprint ^ word) * 0x100000001b3UL;\n}\n\n"
++    },
++    {
++      "name": "next",
++      "bytes": 186,
++      "sha256": "244587b815e062983f72f4b30b4899affc31fbe243bb2d7eeb3d2d9751266c12",
++      "git_blob": "24034669576c66aa795755842f2feef0062ac580",
++      "text": "static unsigned long next_word(void)\n{\n    random_state ^= random_state << 13;\n    random_state ^= random_state >> 7;\n    random_state ^= random_state << 17;\n    return random_state;\n}\n\n"
++    }
++  ],
++  "reference_derivation": "Take complete prefix before static unsigned long linux_reference_lcm; replace only the two LCM header-guard tokens with GCD; append the original two undef lines and endif. The complete original GCD function body is unchanged.",
++  "arithmetic_method": {
++    "bytes": 2669,
++    "sha256": "79ced05ddfec1db0fba94de1d735794f60b987b7be08c33e2ecf9b005d347712",
++    "git_blob": "124dfce6fc1a1b2d046d0a7af800f12c374ff8df"
++  },
++  "arithmetic_result": {
++    "bytes": 944,
++    "sha256": "ad40850a0b528d0a39086ccbbcfc97f2f71dd775541801755594ecb7128d2bbf",
++    "git_blob": "51b72cfb72260d00a365f15200573b6f2a4e3b37"
++  },
++  "expected_native_stdout": {
++    "bytes": 318,
++    "sha256": "20a8b7ee6cf3c82aebe0e997f5b2305f00631115ce6c8b3c51194e1091c50b0b",
++    "git_blob": "b7cd395785c8db84e9e4b48df300d3149071cb73"
++  },
++  "actual_HIA_compiler_calls": 0,
++  "GCC_builds": 0,
++  "native_runs": 0,
++  "guest_entries": 0
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/src/linux_gcd.hepta.in
++hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
++exports(gcd)
++fn gcd(left:u64,right:u64) -> (u64) effects(trap) entry(start)
++block start(left:u64,right:u64)
++  combined:u64 = bit.or(left,right)
++  entry_zero:u64 = const() {"value":0}
++  left_is_zero:bool = compare.eq(left,entry_zero)
++  branch left_is_zero result(combined) check_right(left,right,combined)
++block check_right(right_left:u64,right_word:u64,right_combined:u64)
++  right_zero:u64 = const() {"value":0}
++  right_is_zero:bool = compare.eq(right_word,right_zero)
++  branch right_is_zero result(right_combined) isolate(right_left,right_word,right_combined)
++block isolate(isolate_left:u64,isolate_right:u64,isolate_combined:u64)
++  isolate_zero:u64 = const() {"value":0}
++  negated_combined:u64 = int.sub.wrap(isolate_zero,isolate_combined)
++  common_bit:u64 = bit.and(isolate_combined,negated_combined)
++  jump normalize_b(isolate_left,isolate_right,common_bit)
++block normalize_b(b_left:u64,b_word:u64,b_factor:u64)
++  b_low_bit:u64 = bit.and(b_word,b_factor)
++  b_zero:u64 = const() {"value":0}
++  b_needs_shift:bool = compare.eq(b_low_bit,b_zero)
++  branch b_needs_shift shift_b(b_left,b_word,b_factor) b_ready(b_left,b_word,b_factor)
++block shift_b(shift_b_left:u64,shift_b_word:u64,shift_b_factor:u64)
++  shift_b_count:u64 = const() {"value":1}
++  half_b:u64 = int.shr.checked(shift_b_word,shift_b_count)
++  jump normalize_b(shift_b_left,half_b,shift_b_factor)
++block b_ready(ready_b_left:u64,ready_b_word:u64,ready_b_factor:u64)
++  b_is_factor:bool = compare.eq(ready_b_word,ready_b_factor)
++  branch b_is_factor result(ready_b_factor) normalize_a(ready_b_left,ready_b_word,ready_b_factor)
++block normalize_a(a_word:u64,a_right:u64,a_factor:u64)
++  a_low_bit:u64 = bit.and(a_word,a_factor)
++  a_zero:u64 = const() {"value":0}
++  a_needs_shift:bool = compare.eq(a_low_bit,a_zero)
++  branch a_needs_shift shift_a(a_word,a_right,a_factor) a_ready(a_word,a_right,a_factor)
++block shift_a(shift_a_word:u64,shift_a_right:u64,shift_a_factor:u64)
++  shift_a_count:u64 = const() {"value":1}
++  half_a:u64 = int.shr.checked(shift_a_word,shift_a_count)
++  jump normalize_a(half_a,shift_a_right,shift_a_factor)
++block a_ready(ready_a_word:u64,ready_a_right:u64,ready_a_factor:u64)
++  a_is_factor:bool = compare.eq(ready_a_word,ready_a_factor)
++  branch a_is_factor result(ready_a_factor) equal_test(ready_a_word,ready_a_right,ready_a_factor)
++block equal_test(equal_left:u64,equal_right:u64,equal_factor:u64)
++  words_equal:bool = compare.eq(equal_left,equal_right)
++  branch words_equal result(equal_left) order(equal_left,equal_right,equal_factor)
++block order(order_left:u64,order_right:u64,order_factor:u64)
++  swap_needed:bool = compare.lt(order_left,order_right)
++  branch swap_needed difference(order_right,order_left,order_factor) difference(order_left,order_right,order_factor)
++block difference(high:u64,low:u64,factor:u64)
++  delta:u64 = int.sub.wrap(high,low)
++  difference_count:u64 = const() {"value":1}
++  half_delta:u64 = int.shr.checked(delta,difference_count)
++  half_low_bit:u64 = bit.and(half_delta,factor)
++  difference_zero:u64 = const() {"value":0}
++  half_is_even:bool = compare.eq(half_low_bit,difference_zero)
++  branch half_is_even shift_tail(half_delta,low,factor) adjust(half_delta,low,factor)
++block adjust(adjust_word:u64,adjust_low:u64,adjust_factor:u64)
++  adjusted_word:u64 = int.add.wrap(adjust_word,adjust_low)
++  jump shift_tail(adjusted_word,adjust_low,adjust_factor)
++block shift_tail(tail_word:u64,tail_low:u64,tail_factor:u64)
++  tail_count:u64 = const() {"value":1}
++  next_a:u64 = int.shr.checked(tail_word,tail_count)
++  jump normalize_a(next_a,tail_low,tail_factor)
++block result(result_word:u64)
++  ret(result_word)
++end
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/compatibility/linux-gcd-abi.json
++{
++  "schema": "heptakernel.linux-gcd-abi.v1",
++  "status": "SOURCE_ABI_SPECIFICATION_NOT_COMPILED",
++  "source": {
++    "path": "src/linux_gcd.hepta.in",
++    "bytes": 3669,
++    "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
++    "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
++  },
++  "original_C": {
++    "path": "validation/linux-gcd-source-8180/inputs/linux/lib/math/gcd.c",
++    "bytes": 1572,
++    "sha256": "5e2ccd0128e6bf31d76c9c7c3bcba61392aa22688a22badf8b5cd2d8dcea8f79",
++    "git_blob": "62efca6787aef244b769b82a28b36aa304db2104",
++    "provenance": {
++      "repository": "gregkh/linux",
++      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
++      "path": "lib/math/gcd.c"
++    },
++    "role": "complete original public fallback and efficient-ffs implementation"
++  },
++  "original_declaration": {
++    "path": "validation/linux-gcd-source-8180/inputs/linux/include/linux/gcd.h",
++    "bytes": 268,
++    "sha256": "ad6c13ab7fe1a1b7775903806108eec835ae6a49838b58574645058e7e026e93",
++    "git_blob": "616e81a7f7e31d94dd809419b718b0eea1902cb7",
++    "provenance": {
++      "repository": "gregkh/linux",
++      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
++      "path": "include/linux/gcd.h"
++    },
++    "role": "complete original unsigned-long declaration and static-key declaration"
++  },
++  "profile": "hepta.hia.program.link-views.v1",
++  "architecture": "x86_64",
++  "C_data_model": "LP64",
++  "unsigned_long_bits": 64,
++  "endianness": "little",
++  "exports": [
++    {
++      "name": "gcd",
++      "C_prototype": "unsigned long gcd(unsigned long a, unsigned long b);",
++      "parameters": [
++        {
++          "name": "left",
++          "type": "u64",
++          "type_code": 1,
++          "bits": 64
++        },
++        {
++          "name": "right",
++          "type": "u64",
++          "type_code": 1,
++          "bits": 64
++        }
++      ],
++      "result": {
++        "type": "u64",
++        "type_code": 1,
++        "bits": 64
++      },
++      "machine_argument_words": 2,
++      "result_words": 1,
++      "effects": [
++        "trap"
++      ],
++      "effect_mask": 8,
++      "contract": 1,
++      "kind": 2,
++      "symbol_index": 2,
++      "metadata_calls": 0
++    }
++  ],
++  "imports": [],
++  "source_shape": {
++    "functions": 1,
++    "blocks": 15,
++    "typed_instructions": 31,
++    "u64_instructions": 22,
++    "bool_instructions": 9,
++    "terminators": 15,
++    "branches": 9,
++    "jumps": 5,
++    "returns": 1,
++    "statement_lines": 46,
++    "source_calls": 0,
++    "memory_operations": 0,
++    "borrows": 0,
++    "recursion": false,
++    "maximum_block_parameter_words": 3
++  },
++  "semantics": {
++    "domain": "every pair of unsigned64 words",
++    "result": "mathematical gcd(left,right), with gcd(0,0)=0",
++    "zero_inputs": "return bitwise OR, preserving all bits of the other operand",
++    "algorithm": "exact numeric fallback from the original gcd public body; direct block mapping of original normalization/swap/subtract/shift/conditional-add/shift",
++    "original_efficient_ffs_path": "numerically equivalent by proof only; no static-key read or __ffs instruction is introduced",
++    "numeric_refusal": false,
++    "all_legal_inputs_terminate_without_trap": "source mathematical proof; not an execution observation"
++  },
++  "operations": [
++    "bit.or",
++    "const",
++    "compare.eq",
++    "int.sub.wrap",
++    "bit.and",
++    "int.shr.checked",
++    "compare.lt",
++    "int.add.wrap"
++  ],
++  "checked_shift_counts": [
++    1
++  ],
++  "metadata": {
++    "magic": "HIALVW01",
++    "version": 1,
++    "header_bytes": 32,
++    "record_count": 1,
++    "record_bytes": 320,
++    "bytes": 352,
++    "header_layout": [
++      [
++        "magic",
++        0,
++        8
++      ],
++      [
++        "version",
++        8,
++        8
++      ],
++      [
++        "record_count",
++        16,
++        8
++      ],
++      [
++        "record_bytes",
++        24,
++        8
++      ]
++    ],
++    "record_layout": [
++      [
++        "kind",
++        0,
++        8
++      ],
++      [
++        "name_length",
++        8,
++        8
++      ],
++      [
++        "arity",
++        16,
++        8
++      ],
++      [
++        "result_type",
++        24,
++        8
++      ],
++      [
++        "effect_mask",
++        32,
++        8
++      ],
++      [
++        "sixteen_param_type_slots",
++        40,
++        128
++      ],
++      [
++        "name_ascii_zero_padded",
++        168,
++        128
++      ],
++      [
++        "symbol_index",
++        296,
++        8
++      ],
++      [
++        "calls",
++        304,
++        8
++      ],
++      [
++        "contract",
++        312,
++        8
++      ]
++    ],
++    "expected_raw_bytes": {
++      "bytes": 352,
++      "sha256": "6762ef2ac6c3366e7ea604648b43f030be751780987e00cd71a4d4398d660e5f",
++      "git_blob": "c53e2ea708697209ec5bf09a8cbaf7cfca1f815a"
++    },
++    "expected_hex_file": {
++      "path": "validation/linux-gcd-source-8180/expected-metadata.hex",
++      "bytes": 705,
++      "sha256": "0e1174fcdbd30e989c67f9adc5c08338031dcdf22ad2aea007decf69e540e8ea",
++      "git_blob": "8c870e4932f69ad43fab4e1e3c2ab0d9f0bc862d"
++    },
++    "prediction_only": true,
++    "actual": null
++  },
++  "ELF_expectations": {
++    "class": "ELF64",
++    "data": "LSB",
++    "type": "ET_REL",
++    "machine": "EM_X86_64",
++    "global_function_symbols": [
++      "gcd"
++    ],
++    "undefined_symbols": [],
++    "symbol_table_entries": 3,
++    "sections": [
++      "",
++      ".text",
++      ".symtab",
++      ".strtab",
++      ".shstrtab",
++      ".note.GNU-stack",
++      ".rela.text",
++      ".hia.abi"
++    ],
++    "external_relocations": 0,
++    "source_calls": 0,
++    "wrapper_internal_calls": 1,
++    "text_size": null,
++    "object_size": null,
++    "object_identity": null
++  },
++  "original_toolchain": {
++    "lock": {
++      "path": "validation/linux-gcd-source-8180/inputs/original/hia-link-views-toolchain-lock.json",
++      "bytes": 2823,
++      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
++      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
++      "provenance": {
++        "repository": "TrillionniumFoundation/HeptaKernel",
++        "blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
++        "kind": "retained fixed original compiler input; no regeneration"
++      },
++      "role": "unchanged original43-file toolchain lock"
++    },
++    "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
++    "compiler_bytes": 810457,
++    "restored_toolchain_files": 43,
++    "future_original_compiler_calls": 2,
++    "original_timeout_seconds_per_call": 120,
++    "modified": false,
++    "executed": false
++  },
++  "qualification_boundaries": {
++    "source_complete": true,
++    "mathematical_proof_only": true,
++    "SMT_executed": false,
++    "original_HIA_parser_or_validator_executed": false,
++    "source_model_executed": false,
++    "original_compiler_executed": false,
++    "native_ABI_executed": false,
++    "actual_machine_stack_qualified": false,
++    "ILP32_qualified": false,
++    "live_kernel_replacement_qualified": false,
++    "static_key_or_CPU_dispatch_reproduced": false,
++    "existing_graph_effect_allowlist_changed": false,
++    "original_compiler_or_locks_changed": false
++  },
++  "actual": {
++    "independent_source_review": null,
++    "SMT": null,
++    "source_model": null,
++    "original_compilation": null,
++    "native_differential": null,
++    "kernel_runtime": null
++  }
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/docs/linux-gcd-proof.md
++# Linux gcd: unsigned LP64 source proof
++
++## Fixed statement and evidence boundary
++
++The candidate is src/linux_gcd.hepta.in, Git blob 9836c7fd0bf6ccd48cb4071b5365da450f847d87. It is a single closed export:
++
++`gcd(u64, u64) -> u64`
++
++The reference is the complete file gregkh/linux@7595a62d45ee1a2297eafa5f2ef5d0a45142d84d:lib/math/gcd.c, blob 62efca6787aef244b769b82a28b36aa304db2104. Its declaration is in include/linux/gcd.h, blob 616e81a7f7e31d94dd809419b718b0eea1902cb7. The selected native data model is x86-64 LP64, with a 64-bit unsigned long. The pinned x86 bitsperlong header explicitly chooses 64 only under __x86_64__ and not __ILP32__.
++
++For every A and B in [0, 2^64 - 1], the HIA source terminates and returns the mathematical greatest common divisor, with gcd(0,0) defined as 0. When exactly one input is zero, the result is the other input's complete 64-bit value.
++
++This document is a mathematical source argument. The separately frozen QF_BV file proposes 14 UNSAT obligations and five fixed-witness SAT controls. These are expected answers, not solver observations. No HIA parser, model, original compiler, SMT solver or native code was executed while preparing this package. The public metadata prediction is not an actual ELF or compilation receipt.
++
++## 1. Which original C branch is implemented
++
++The original public gcd first computes r = a | b and returns r if either argument is zero. When CONFIG_CPU_NO_EFFICIENT_FFS is absent and efficient_ffs_key is enabled, it invokes the private binary_gcd helper. Otherwise it executes an even/odd loop.
++
++The HIA preserves the complete numeric even/odd path, including its two shifts and conditional addition in every unequal round. It does not introduce a trailing-zero opcode, call __ffs, inspect a static key, or choose a CPU implementation at runtime. The argument in Section 9 shows that the original private binary_gcd path has the same result. Thus the numeric result is independent of that original dispatch choice. The package does not reproduce static-key patching, its memory observations, instruction selection, timing, compiler instrumentation, or kernel integration.
++
++No input is narrowed to a signed range, and there is no new numeric refusal. In particular, words with bit 63 set remain ordinary positive unsigned inputs.
++
++## 2. Zero entry and the common power of two
++
++If A = 0 or B = 0, A | B equals the other word. If both are zero, the OR is zero. The two HIA branch blocks preserve this exact short-circuit order and full-width result.
++
++For the remainder assume A > 0 and B > 0. Let v2(x) be the index of the least set bit of a positive integer x. Define
++
++```
++k = min(v2(A), v2(B)),       0 <= k <= 63,
++r = 2^k.
++```
++
++The least set bit of A | B is at k. For every nonzero 64-bit word R, the unsigned expression R & (0 - R mod 2^64) isolates exactly that bit. Bits below k are zero; two's-complement negation leaves bit k set and complements all higher relevant bits so the AND clears them. Therefore the HIA common_bit is exactly r.
++
++This statement includes r = 2^63. Unsigned negation of that word gives the same bit pattern; it is defined modulo 2^64. The source uses int.sub.wrap, not a checked unsigned negation that would trap on a nonzero input.
++
++Both original inputs are multiples of r, and at least one scaled input A/r or B/r is odd. The mathematical specification can be written
++
++```
++gcd(A, B) = r * gcd(A/r, B/r).
++```
++
++All divisions in this proof are mathematical integer divisions with the stated divisibility. They are not extra HIA operations.
++
++## 3. Initial normalization of b
++
++While b & r is zero, b is a positive multiple of 2r. A right shift by one is exactly b/2, which remains a positive multiple of r and is strictly smaller.
++
++If this initial b loop takes any iteration, B/r was even. The definition of k then forces A/r to be odd, and A does not change during this loop. For an odd positive u,
++
++```
++gcd(u, 2v) = gcd(u, v).
++```
++
++Every common divisor of u and 2v is odd, hence coprime to 2, and therefore also divides v. The converse is immediate. Each b shift therefore preserves the scaled GCD and the common factor r.
++
++When the loop finishes, b/r is odd. Termination follows because b is a strictly decreasing positive integer; more specifically, only v2(B) - k trailing zeroes can be removed, at most 63. A positive multiple of r cannot reach zero before its r bit is set.
++
++If b = r, its scaled value is one. All a values on this path are multiples of r, so the result is exactly r. The b_ready early return is therefore correct.
++
++## 4. Main-loop invariant and normalization of a
++
++At normalize_a, maintain:
++
++```
++a > 0, b > 0;
++a and b are multiples of r;
++b/r is odd;
++gcd(A, B) = r * gcd(a/r, b/r).
++```
++
++The invariant holds after the initial b loop. During the a loop, a & r equal to zero means a/r is even. Dividing a by two preserves the GCD because b/r is odd. The shifted a remains positive and a multiple of r, and decreases strictly. This loop also terminates before zero.
++
++After normalization both a/r and b/r are odd. If a = r, the scaled GCD is one and returning r is correct. If a = b, the GCD is exactly that common word and returning a is correct.
++
++The HIA checks a = r before a = b, as the reference C does. It preserves the full u64 return, including gcd(2^63, 2^63) = 2^63 and gcd(2^64 - 1, 2^64 - 1) = 2^64 - 1.
++
++## 5. Sorting and the exact two-shift round
++
++Assume neither early return applies. The normalized a and b are distinct. The unsigned comparison chooses
++
++```
++H = max(a, b),      L = min(a, b),      H > L > 0.
++```
++
++The branch arms pass either (b,a,r) or (a,b,r) directly into the difference block. This implements the C swap without modifying the exported ABI or introducing a helper. Both H/r and L/r remain odd.
++
++Let X = H/r and Y = L/r. Then X > Y > 0 and X,Y are odd. The first subtraction and shift produce
++
++```
++d = H - L = r(X - Y),
++t = d/2 = r q,       q = (X - Y)/2 >= 1.
++```
++
++The low-bit test t & r is nonzero exactly when q is odd.
++
++- If q is even, the source does not add L, and the second shift returns a' = r(q/2) = (H - L)/4.
++- If q is odd, it first adds L. Since Y is odd, q + Y is even, and the second shift returns a' = r((q + Y)/2) = (H + L)/4.
++
++The H + L in this mathematical formula is an unbounded integer, or a 65-bit sum in the independent SMT reference. It must not be evaluated as a prematurely wrapped 64-bit sum. The HIA computes (H - L)/2 + L first, which is safe as proved below.
++
++The new b is L in both paths. This is the complete original sequence:
++
++```
++a -= b;
++a >>= 1;
++if (a & r)
++    a += b;
++a >>= 1;
++```
++
++Omitting the conditional addition is wrong. For H = 5, L = 3, r = 1, the correct next a is 2; omission would produce zero and invalidate the normalization invariant. Moving or changing either shift also changes the algorithm.
++
++## 6. GCD preservation and arithmetic safety of the round
++
++Subtracting a multiple of one argument does not change a GCD. Because Y is odd, removing a factor of two from the other argument also preserves it. Hence
++
++```
++gcd(X, Y)
++  = gcd(X - Y, Y)
++  = gcd(q, Y)
++  = gcd(q + eY, Y)
++  = gcd((q + eY)/2, Y),
++```
++
++where e is 1 if q is odd and 0 otherwise. The last numerator is even by construction; the preceding odd-divisor argument applies. Multiplying the final equality by r proves the main invariant for (a',L).
++
++There is no machine underflow in H - L because sorting established H > L. Its result is a positive even multiple of r, so its first shift is exact and t > 0.
++
++The potential addition is also in range:
++
++```
++t + L = (H - L)/2 + L = (H + L)/2 < H <= 2^64 - 1.
++```
++
++The strict inequality follows from L < H. The integer H + L may require 65 bits, but the actual t + L does not. Thus the executed int.add.wrap agrees with ordinary unsigned integer addition without wrap on every reachable state.
++
++The value before the second shift is a positive even multiple of r. If q is even, q >= 2. If q is odd, q + Y >= 2. Therefore a' is positive and divisible by r. Since L/r is odd, the least set bit of a' | L remains r.
++
++This handles the high-bit domain with no signed-overflow condition and no -fwrapv assumption. All arithmetic operands in the original function are unsigned long. The only intentional modular operation is the initial unsigned negation used to isolate r.
++
++## 7. Termination of the complete function
++
++The two normalization loops terminate as described above. For each unequal main round, the new first word satisfies
++
++```
++0 < a' <= (H + L)/4 < H,
++```
++
++and the new second word is L. Consequently the natural-number measure a+b strictly decreases across every full unequal round, even when a and b were swapped first:
++
++```
++a' + L < H + L = a + b.
++```
++
++The measure is evaluated as a natural integer, not a wrapping u64 addition. It is initially below 2^65 and is always positive. There cannot be infinitely many unequal rounds. Any a normalization between rounds can only decrease the measure further.
++
++Eventually an early return is reached. Sections 3 and 4 prove every such return equals gcd(A,B). This proves total termination and correctness for every pair of 64-bit inputs. No runtime loop counter, reduced input range, new admission condition, or guessed iteration cutoff is added to the HIA.
++
++Every HIA right-shift count is the constant u64 one, strictly below 64. Thus the declared trap effect is required by the unchanged language, but no legal input takes a checked-shift trap. There are no calls, recursion, memory operations, aliases, allocation, or external helper dependencies.
++
++## 8. Source-level CFG and ABI
++
++The 15 blocks are start, check_right, isolate, normalize_b, shift_b, b_ready, normalize_a, shift_a, a_ready, equal_test, order, difference, adjust, shift_tail and result.
++
++There are 31 typed instructions (22 u64 and nine bool), nine conditional branches, five jumps and one return. The function has two u64 formal inputs, a single u64 result, no imports and no source calls. These are literal source observations and mathematical type accounting, not a parser or original-compiler receipt.
++
++Each block uses only its own parameters and instructions. All non-entry parameter names are distinct. Branch arms carry the complete (a,b,r) state where required, and the shared result block receives exactly one u64. No jump targets the entry block. The maximum block edge arity is three. The two public scalar arguments consume two of the original six allowed machine argument words.
++
++The original type encoding is u64=1. effects(trap) encodes as 8, from the retained effects/generator/metadata writer chain; it is not read's bit2. The link-views contract remains1. With scalar-only arguments this introduces no borrowed-view or disjointness premise.
++
++The predicted metadata is a 32-byte HIALVW01 header and one320-byte export record, 352 bytes total. The record has kind2, name gcd, arity2, result1, parameter codes[1,1], effect8, symbol index2, metadata calls0 and contract1. Remaining argument/name slots are zero.
++
++The original SysV exporter still adds one internal wrapper-to-body CALL. Zero HIA calls and zero external relocations do not imply zero CALL instructions in future machine text. Predicted metadata and ELF shape remain separate from actual original compilation and native ABI validation.
++
++No existing graph, effect allowlist, original compiler, backend, lock or validator is changed. A scalar component with effect8 is not silently inserted into an existing graph that accepts different effect masks.
++
++## 9. Equivalence to the original efficient-ffs branch
++
++For a positive word v, the pinned x86 __ffs and generic___ffs source identify v2(v), the zero-based least set-bit index. Both explicitly exclude zero. In the original binary_gcd, the caller's zero guard ensures positive initial arguments. After each unequal subtraction the larger normalized argument minus the smaller is positive, so a later __ffs still receives a nonzero word.
++
++Let r0 = 2^min(v2(A),v2(B)). After removing every factor of two from B, b is odd. Removing factors of two from a when b is odd preserves their odd GCD. The invariant is
++
++```
++gcd(A,B) = r0 * gcd(a,b),
++```
++
++where a may be even before its normalization and b is odd. It holds initially because the odd common factor of the original A,B is unchanged by removing their powers of two.
++
++If normalized b or a becomes one, the result is r0, exactly the original (A|B) & -(A|B). If normalized a=b, the result is a*r0, exactly a << __ffs(A|B). This product divides both original positive inputs and hence is at most their minimum, so the shift cannot discard a significant bit. Its count lies in0..63.
++
++Otherwise sorting and positive subtraction preserve the GCD and reduce the positive sum measure. Further normalization removes powers of two without changing the odd GCD. The same decreasing-measure reasoning proves termination and the same mathematical result.
++
++This proves a numeric equivalence of both original algorithms. It does not qualify the runtime static-key read, actual CPU bit-scan instruction, kernel configuration selection, ILP32 ABI or performance. The HIA deliberately implements the original loop-normalization path only.
++
++## 10. Proposed SMT obligations and their limits
++
++The QF_BV source contains 14 counterexample queries, each expected UNSAT:
++
++1. Isolating the low bit equals an independent64-position first-set-bit table, including zero.
++2. The isolated bit of two nonzero inputs has the common alignment and minimum-bit properties.
++3. Logical shift by one equals unsigned division by two.
++4. A required normalization shift preserves positivity/alignment and strictly decreases its word.
++5. That shift preserves the common factor when the other word is normalized.
++6. Unsigned sorting preserves the pair, normalization and the65-bit sum.
++7. The ordered subtraction is positive, even relative to r, and has no underflow.
++8. The first half is positive/aligned and exactly reconstructs its delta when doubled.
++9. The possible addition to L cannot overflow and stays below H.
++10. The adjusted word is positive, aligned and even relative to r.
++11. The second half is positive, preserves the common factor and strictly decreases the65-bit rank.
++12. The HIA word round equals an independently widened (H+L)/4 or (H-L)/4 formula.
++13. A positive aligned word is divisible by its power-of-two factor, covering the factor early return.
++14. The zero case returns the complete other word.
++
++The file does not encode a newly invented HIA interpreter and does not unroll an arbitrary number of iterations. GCD-preservation and well-founded termination are the integer arguments in Sections3–7; local SMT results, if later obtained, support their word-arithmetic premises rather than replacing the induction.
++
++Five known-wrong alternatives have fixed SAT witnesses: AND instead of OR on zero entry; omitted least-bit isolation; omitted conditional addition at(5,3); signed instead of unsigned ordering across bit63; and a second shift by two at(9,3). These controls never modify the frozen HIA or original compiler.
++
++A future solver run must bind the exact input and measured tool identity, preserve all stdout/stderr/argv/status, and require all19 named responses in order. unknown, timeout, error, missing/reordered responses or a wrong expected status fail. No successful result is asserted by this source package.
++
++## 11. Future executable qualification
++
++A separate approved observer may invoke the unchanged43-file ordinary58c compiler twice, retaining its810457-byte identity and original120-second bound. It must preserve complete inputs/stdout/stderr/objects and compare the exact export,352-byte metadata, effect8, original wrapper and all machine text/relocations.
++
++A later userspace native differential check should call the exact unsigned-long prototype, compare to an independent remainder-based Euclidean oracle, and also compile the original C numeric bodies in both documented branch configurations. Boundary pairs must include zero, equal words, bit63, MAX, ordered and swapped inputs, common powers of two, normalization-depth extremes and conditional-add transitions.
++
++Those finite observations would qualify only their observed C ABI/arithmetic behavior. They do not replace this all-input source proof, prove the original compiler, or establish a live kernel replacement. No process has run any of those proposed checks here.
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-native-source-8180/independent-source-review.json
++{
++  "schema": "heptakernel.gcd-native-independent-source-peer.v1",
++  "status": "PASS_SOURCE_AND_FINITE_ARITHMETIC_NATIVE_PENDING",
++  "reviewer": "integer_ratio_component",
++  "source_ready": "9a5c0981227fee26199d88b5a1f602c51e68ff28",
++  "full_read_inputs": [
++    {
++      "path": "tests/linux_gcd_native.c",
++      "bytes": 11637,
++      "sha256": "1391c834bc32dac2ba084c1a837f15b32ae3cb1b3850698349a59232527b8b13",
++      "git_blob": "01849150085815af0a35197ddc0283579b4e3cec"
++    },
++    {
++      "path": "tests/linux_gcd_reference.h",
++      "bytes": 1418,
++      "sha256": "fff355ee00fdd56bff5a50ad2861239a4ab16215a5a1a5e47a8a71df02cea67b",
++      "git_blob": "c2b3305ffe50a28084cf48c12a319314ee981141"
++    },
++    {
++      "path": "docs/linux-gcd-native.md",
++      "bytes": 3462,
++      "sha256": "9280ba69ddf9e0c6645ccd97ae6753c587e2245d250dbc81389a67bb9d30e01d",
++      "git_blob": "431bd9479008a137fa0486b83e964f3564b5c7d8"
++    },
++    {
++      "path": "validation/linux-gcd-native-source-8180/review_arithmetic.js",
++      "bytes": 2669,
++      "sha256": "79ced05ddfec1db0fba94de1d735794f60b987b7be08c33e2ecf9b005d347712",
++      "git_blob": "124dfce6fc1a1b2d046d0a7af800f12c374ff8df"
++    },
++    {
++      "path": "validation/linux-gcd-native-source-8180/arithmetic-review.json",
++      "bytes": 944,
++      "sha256": "ad40850a0b528d0a39086ccbbcfc97f2f71dd775541801755594ecb7128d2bbf",
++      "git_blob": "51b72cfb72260d00a365f15200573b6f2a4e3b37"
++    },
++    {
++      "path": "validation/linux-gcd-native-source-8180/expected-stdout.txt",
++      "bytes": 318,
++      "sha256": "20a8b7ee6cf3c82aebe0e997f5b2305f00631115ce6c8b3c51194e1091c50b0b",
++      "git_blob": "b7cd395785c8db84e9e4b48df300d3149071cb73"
++    },
++    {
++      "path": "validation/linux-gcd-native-source-8180/source-relation.json",
++      "bytes": 8397,
++      "sha256": "c86cba0eaed3bb72cd2b7fca1bc14eb9acf8979dd4e5baa500d1924c756effcd",
++      "git_blob": "a415281082ce4634a1aba86b597ffcc14b443da8"
++    },
++    {
++      "path": "src/linux_gcd.hepta.in",
++      "bytes": 3669,
++      "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
++      "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
++    },
++    {
++      "path": "compatibility/linux-gcd-abi.json",
++      "bytes": 7262,
++      "sha256": "aa7b6788dfa9d8779182cd64b9357cc42bc806855a4fb926a1b4615d37eea850",
++      "git_blob": "4d47af0bb05cdb29cd30286d8bdd9d973395a061"
++    },
++    {
++      "path": "docs/linux-gcd-proof.md",
++      "bytes": 16330,
++      "sha256": "b7efc8413692e5912203d3a600fa8fad6f1b5e88136985f825bcea380f91932d",
++      "git_blob": "3b1eb32ee7537014a15ac82b046c0780009047b0"
++    }
++  ],
++  "full_read_dependencies": [
++    {
++      "name": "LCM_fixture",
++      "bytes": 12298,
++      "sha256": "59755e677e764014b560cc83d7eb848c999044976862d820a0a95f2a5497efc3",
++      "git_blob": "d052bb37389d3cb6836e4fdc23a91804f89932a1"
++    },
++    {
++      "name": "LCM_reference",
++      "bytes": 1751,
++      "sha256": "f13809f047359e2a2f634c40a7ce6fd250cdfe03567168aaa500f2af2abfebd4",
++      "git_blob": "3d91b035b0f1b05493bd301b23163395b716d480"
++    },
++    {
++      "name": "Linux_gcd_c",
++      "bytes": 1572,
++      "sha256": "5e2ccd0128e6bf31d76c9c7c3bcba61392aa22688a22badf8b5cd2d8dcea8f79",
++      "git_blob": "62efca6787aef244b769b82a28b36aa304db2104"
++    },
++    {
++      "name": "Linux_gcd_h",
++      "bytes": 268,
++      "sha256": "ad6c13ab7fe1a1b7775903806108eec835ae6a49838b58574645058e7e026e93",
++      "git_blob": "616e81a7f7e31d94dd809419b718b0eea1902cb7"
++    },
++    {
++      "name": "LCM_HIA",
++      "bytes": 5039,
++      "sha256": "3f45fa31bf11c277c1c39d67d811ab6b35689524c227b0299c4b2fcb87cfb8d2",
++      "git_blob": "d610dd8ee249b2b5f518012256dddf6c44e82e13"
++    }
++  ],
++  "data_checks": {
++    "schema": "heptakernel.gcd-independent-source-data-review.v1",
++    "status": "FULL_SOURCE_RELATIONS_AND_FINITE_ARITHMETIC_PASS",
++    "unchanged_fragments": [
++      {
++        "name": "edge_declaration",
++        "bytes": 4417,
++        "sha256": "efcc9c8832bbbfeee52ebc3ee14305de3d7301185a46a3391830294a7192e815",
++        "git_blob": "49556e704e7953c5425be602c5124df119bcf160"
++      },
++      {
++        "name": "require_equal_euclid",
++        "bytes": 835,
++        "sha256": "1f8661607d262483b0f9e7d81419c7d22f953aa5c0576b58954f6bfe56c609b4",
++        "git_blob": "ee27cd80eb6feb37e830b41b53ba2690f555f3f1"
++      },
++      {
++        "name": "mix",
++        "bytes": 104,
++        "sha256": "3095520af2cdcf64fef6ba20367578fe17cd71405dae99a82d5d8646e37d6ebd",
++        "git_blob": "22bb69b6f46c0aad514f5b6f9e720d8024c764c3"
++      },
++      {
++        "name": "next",
++        "bytes": 186,
++        "sha256": "244587b815e062983f72f4b30b4899affc31fbe243bb2d7eeb3d2d9751266c12",
++        "git_blob": "24034669576c66aa795755842f2feef0062ac580"
++      }
++    ],
++    "HIA_body": {
++      "standalone": {
++        "bytes": 3600,
++        "sha256": "3f11cee82c70da9283ec23370b6831ba6b854d9c69d8137a28eb5fff9b1946f2",
++        "git_blob": "a085f0e311b548e1555e127dd8128a949a6fe2e3"
++      },
++      "LCM_private": {
++        "bytes": 3610,
++        "sha256": "a2a1960cf2ca8f191b7392da7e636cde51144e00bb3c8380084bd2712d685e1a",
++        "git_blob": "d4eeade0826dfd1124d23b0288dced21d0cdea23"
++      },
++      "one_function_name_change_entire_equal": true
++    },
++    "reference": {
++      "complete_parent_derivation_equal": true,
++      "complete_original_public_body": {
++        "bytes": 512,
++        "sha256": "7e4cb89857aa2ab894fb091f64a28c24898ac7c694840104034a57eaeee78448",
++        "git_blob": "4fd1f8c0bde878362db1016b074453b9f832ad8e"
++      },
++      "complete_renamed_body": {
++        "bytes": 535,
++        "sha256": "0d75cdae817e27f58f64536b935b24bf6dd1cbda56b6a24840fbdb7165061392",
++        "git_blob": "4193dc222e6d30673083414825a2234647fde2d1"
++      },
++      "one_storage_and_name_change_only": true
++    },
++    "pure_method": {
++      "bytes": 2669,
++      "sha256": "79ced05ddfec1db0fba94de1d735794f60b987b7be08c33e2ecf9b005d347712",
++      "git_blob": "124dfce6fc1a1b2d046d0a7af800f12c374ff8df"
++    },
++    "complete_arithmetic_result": {
++      "schema": "heptakernel.gcd-native-fixture-source-arithmetic.v1",
++      "status": "PASS_SOURCE_ARITHMETIC_ONLY",
++      "planned_counters": {
++        "pairs": 122294,
++        "attempts": 244588,
++        "returns": 244588,
++        "linux_checks": 244588,
++        "oracle_checks": 244588,
++        "small_checks": 65536,
++        "small_candidates": 11152000,
++        "zero_pairs": 891,
++        "both_zero_pairs": 2,
++        "coprime_pairs": 69690,
++        "max_euclid_steps": 92,
++        "groups": [
++          65536,
++          36100,
++          15445,
++          1024,
++          4096,
++          93
++        ]
++      },
++      "fingerprint": "fb3719dfd470d474",
++      "random_endpoint": "7218c8081b68e083",
++      "last_fibonacci_pair": [
++        "7540113804746346429",
++        "12200160415121876738"
++      ],
++      "HIA_compiler_calls": 0,
++      "GCC_builds": 0,
++      "native_calls": 0,
++      "guest_calls": 0,
++      "scope": "Independent Euclidean arithmetic and complete small divisor enumeration over the future C cohorts. Predicted native counters are not execution results."
++    },
++    "expected_stdout": {
++      "bytes": 318,
++      "sha256": "20a8b7ee6cf3c82aebe0e997f5b2305f00631115ce6c8b3c51194e1091c50b0b",
++      "git_blob": "b7cd395785c8db84e9e4b48df300d3149071cb73"
++    },
++    "independent_closed_form_counts": {
++      "pairs": 122294,
++      "calls": 244588,
++      "common_shift_pairs": 15445,
++      "small_candidates": 11152000,
++      "zero_pairs": 891,
++      "both_zero_pairs": 2
++    },
++    "actual_HIA_compiler_calls": 0,
++    "actual_GCC_builds": 0,
++    "actual_native_calls": 0,
++    "actual_guest_calls": 0
++  },
++  "reasoning": {
++    "HIA_equivalence": "The entire 3,600-byte standalone gcd function equals the qualified LCM private function after the sole declaration-name change linux_lcm_gcd to gcd. Header/export naming still changes the standalone ABI; prior private-helper native observations do not qualify this new exported object.",
++    "HIA_full_domain": "The OR zero return covers every unsigned64 input, including (0,0). For positive inputs r is the least power of two in a|b. Normalization removes only factors of two irrelevant to the odd partner's GCD. Once sorted H>L, the conditional-add two-shift round preserves GCD. Its actual optional addition (H-L)/2+L is strictly below H, so no reachable addition wrap occurs. The natural-number sum decreases, normalization remains positive, and every checked shift count is the constant one. This is source reasoning, not a machine execution claim.",
++    "reference": "The complete original public gcd body is retained with only static storage and the linux_reference_gcd name. The fixed CONFIG_CPU_NO_EFFICIENT_FFS definition selects the exact numeric fallback; standard unsigned-long swap is valid for these two local scalar variables. The header rejects preexisting conflicting macro definitions and undefines both macros afterward.",
++    "fallback_scope": "The pinned Linux public API uses either this fallback or the efficient-ffs branch. The source proof supplies their common mathematical result. This fixture directly exercises the fallback only: it does not qualify static-key selection, __ffs instructions, architecture dispatch or ILP32. Historical source-proof proposals to run both configurations and SMT remain unexecuted; this new fixture does not claim those gates passed.",
++    "independent_oracles": "The reference uses the original subtract/shift algorithm, while the primary oracle uses remainder-based Euclid. Every ordered and reversed HIA return is checked against both. Small inputs additionally enumerate every positive divisor through max(a,b), so zero/nonzero pairs and explicit (0,0)=0 are covered independently. No division by zero occurs: Euclid guards b and the enumeration starts at one.",
++    "finite_width": "The fixture requires x86-64, eight-bit bytes, 64-bit unsigned long and ULONG_MAX==UINT64_MAX. Counter totals, array indices and lengths fit. Xorshift updates and fingerprint multiplication use defined unsigned wrap, with explicit sequencing of the two generated arguments. No unsigned128 extension is needed.",
++    "shift_domain": "Every common-shift count is 0..63; operands are restricted by a,b<=ULONG_MAX>>shift before left shifting. The cohort has 60*16^2+8^2+4^2+2^2+1=15,445 pairs, preserving the exact expected values without lost high bits.",
++    "Fibonacci": "Every pair is checked before the overflow guard. The guard fib_a>ULONG_MAX-fib_b prevents the next addition from overflowing. It includes 93 pairs, ending at (7540113804746346429,12200160415121876738), and then stops before F94 exceeds UINT64_MAX. The observed source-data maximum is 92 Euclidean divisions, below the oracle's 128-step assertion.",
++    "counts_and_actual_results": "Six cohort totals sum to 122,294 pairs; each executes two explicit export calls, two Linux references and two oracle comparisons, yielding 244,588 of each. Small enumeration has sum(m*(2m+1),m=1..255)=11,152,000 divisor trials. Zero pairs total 511+379+1=891 with two double-zero pairs. Complete data recomputation also matches coprime count 69,690, random endpoint 7218c8081b68e083 and ordered fingerprint fb3719dfd470d474. Predicted returns become observations only when the compiled fixture completes.",
++    "diagnostics": "Attempt counts advance before each candidate call and return counts after it. Every mismatch reports both input words, actual value and expected value. Each individual result is checked before the fingerprint is mixed, so a fingerprint collision alone cannot conceal a wrong GCD result."
++  },
++  "findings": {
++    "blocking_source_defects": [],
++    "standalone_compiler_and_native_still_required": true,
++    "expected_export": {
++      "name": "gcd",
++      "parameters": [
++        1,
++        1
++      ],
++      "result": 1,
++      "effects": 8,
++      "contract": 1,
++      "metadata_bytes": 352,
++      "external_relocations": 0
++    },
++    "whole_linux_acceptance": "HOLD"
++  },
++  "actual": {
++    "C_executions": 0,
++    "HIA_executions": 0,
++    "HIA_compiler_calls": 0,
++    "GCC_builds": 0,
++    "native_runs": 0,
++    "guest_entries": 0,
++    "pure_data": "The already-read frozen JavaScript arithmetic function was evaluated over the complete declared cohorts; additional closed-form counts and complete source-byte relationships were independently checked."
++  }
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-source-8180/inputs/linux/lib/math/gcd.c
++// SPDX-License-Identifier: GPL-2.0-only
++#include <linux/kernel.h>
++#include <linux/gcd.h>
++#include <linux/export.h>
++
++/*
++ * This implements the binary GCD algorithm. (Often attributed to Stein,
++ * but as Knuth has noted, appears in a first-century Chinese math text.)
++ *
++ * This is faster than the division-based algorithm even on x86, which
++ * has decent hardware division.
++ */
++
++DEFINE_STATIC_KEY_TRUE(efficient_ffs_key);
++
++#if !defined(CONFIG_CPU_NO_EFFICIENT_FFS)
++
++/* If __ffs is available, the even/odd algorithm benchmarks slower. */
++
++static unsigned long binary_gcd(unsigned long a, unsigned long b)
++{
++	unsigned long r = a | b;
++
++	b >>= __ffs(b);
++	if (b == 1)
++		return r & -r;
++
++	for (;;) {
++		a >>= __ffs(a);
++		if (a == 1)
++			return r & -r;
++		if (a == b)
++			return a << __ffs(r);
++
++		if (a < b)
++			swap(a, b);
++		a -= b;
++	}
++}
++
++#endif
++
++/* If normalization is done by loops, the even/odd algorithm is a win. */
++
++/**
++ * gcd - calculate and return the greatest common divisor of 2 unsigned longs
++ * @a: first value
++ * @b: second value
++ */
++unsigned long gcd(unsigned long a, unsigned long b)
++{
++	unsigned long r = a | b;
++
++	if (!a || !b)
++		return r;
++
++#if !defined(CONFIG_CPU_NO_EFFICIENT_FFS)
++	if (static_branch_likely(&efficient_ffs_key))
++		return binary_gcd(a, b);
++#endif
++
++	/* Isolate lsbit of r */
++	r &= -r;
++
++	while (!(b & r))
++		b >>= 1;
++	if (b == r)
++		return r;
++
++	for (;;) {
++		while (!(a & r))
++			a >>= 1;
++		if (a == r)
++			return r;
++		if (a == b)
++			return a;
++
++		if (a < b)
++			swap(a, b);
++		a -= b;
++		a >>= 1;
++		if (a & r)
++			a += b;
++		a >>= 1;
++	}
++}
++
++EXPORT_SYMBOL_GPL(gcd);
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-source-8180/inputs/linux/include/linux/gcd.h
++/* SPDX-License-Identifier: GPL-2.0 */
++#ifndef _GCD_H
++#define _GCD_H
++
++#include <linux/compiler.h>
++#include <linux/jump_label.h>
++
++DECLARE_STATIC_KEY_TRUE(efficient_ffs_key);
++
++unsigned long gcd(unsigned long a, unsigned long b) __attribute_const__;
++
++#endif /* _GCD_H */
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-source-8180/expected-metadata.hex
++4849414c565730310100000000000000010000000000000040010000000000000200000000000000030000000000000002000000000000000100000000000000080000000000000001000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006763640000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000100000000000000
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-source-8180/inputs/original/hia-link-views-toolchain-lock.json
++{
++  "schema": "heptakernel.hia-link-views-toolchain-lock.v1",
++  "repository": "TrillionniumFoundation/Hepta",
++  "core_authoring_commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
++  "core_authoring_source_sha256": "388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627",
++  "native_producer_lock": "compatibility/hia-kernel-toolchain-lock.json",
++  "native_producer_sha256": "b19fe9a9388a8f1fee38dda4549a7728ec88265d6cc51a571737afeb7e190a78",
++  "native_producer_input_header": "hia-asm.v1 hepta.hia.program.v8 selfhost_exec",
++  "seed_source_sha256": "23cc3584d7a5b56f02bb512e22d9d5b6782881b7256749e227a4cc42bdd44519",
++  "self_rebuild_input_header": "hia-asm.v1 hepta.hia.view-link-compiler.v1 selfhost_exec",
++  "compiler_source": "candidate/candidate-self.hepta",
++  "compiler_source_sha256": "10e7bc6d9161741693042eb51a287a14b193930222e504554bc30eba85e4c05e",
++  "compiler": "compiler-rebuilt-2",
++  "compiler_sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
++  "compiler_bytes": 810457,
++  "native_successor_rebuilds": 3,
++  "profile": "hepta.hia.program.link-views.v1",
++  "compiler_source_profile": "hepta.hia.view-link-compiler.v1",
++  "object_target": "ELF64 x86-64 ET_REL with SysV scalar and pointer/length borrowed-view wrappers",
++  "metadata_section": ".hia.abi HIALVW01 version 1",
++  "metadata_contract": 1,
++  "contract": "synchronous borrowed inputs; shared reads may alias; every mutable view is disjoint from all other live arguments; no returned or retained view",
++  "relocations": "R_X86_64_PLT32 E8 operand with addend -4 only",
++  "public_parameters": "0..6 scalar/readbuf/mutbuf values; each scalar consumes one register word and each view two; total at most six",
++  "public_results": "zero or one scalar/unit result; no borrowed or owned result",
++  "public_imports": 64,
++  "public_exports": 128,
++  "public_view_runtime_alias_check": false,
++  "tracked_root_mutable_alias_refusal": true,
++  "valid_disjoint_external_buffer_transport_required": true,
++  "alloc_allowed_in_link_profile": false,
++  "c_runtime_dependencies_allowed_in_link_profile": false,
++  "ordinary_core_limits": {"functions": 128, "blocks": 1536, "instructions": 8192},
++  "link_payload_limits": {"functions": 128, "blocks": 1536, "instructions": 8192},
++  "closed_compiler_source_limits": {"functions": 192, "blocks": 2048, "instructions": 10000},
++  "private_compiler_workspace_bytes": 2097152,
++  "prelink_source": "src/hia_view_prelink.hepta",
++  "prelink_source_sha256": "7e12a3e15d5b51e30d8d6a61f6e65dd1429739ff5237a06422ba6919aa6619b5",
++  "prelink_compiler_lock": "compatibility/hia-toolchain-lock.json",
++  "new_python_machine_codegen": false,
++  "old_profile_locks_replaced": false,
++  "formal_compiler_or_object_provenance_proof": false,
++  "general_ownership_proof": false,
++  "full_linux_acceptance": "HOLD"
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-native-source-8180/ready.json
++{
++  "schema": "heptakernel.gcd-native-source-ready.v1",
++  "status": "SOURCE_FIXTURE_READY_INDEPENDENT_REVIEW_AND_COMPILATION_PENDING",
++  "entries": [
++    {
++      "path": "tests/linux_gcd_native.c",
++      "mode": "100644",
++      "bytes": 11637,
++      "sha256": "1391c834bc32dac2ba084c1a837f15b32ae3cb1b3850698349a59232527b8b13",
++      "git_blob": "01849150085815af0a35197ddc0283579b4e3cec"
++    },
++    {
++      "path": "tests/linux_gcd_reference.h",
++      "mode": "100644",
++      "bytes": 1418,
++      "sha256": "fff355ee00fdd56bff5a50ad2861239a4ab16215a5a1a5e47a8a71df02cea67b",
++      "git_blob": "c2b3305ffe50a28084cf48c12a319314ee981141"
++    },
++    {
++      "path": "docs/linux-gcd-native.md",
++      "mode": "100644",
++      "bytes": 3462,
++      "sha256": "9280ba69ddf9e0c6645ccd97ae6753c587e2245d250dbc81389a67bb9d30e01d",
++      "git_blob": "431bd9479008a137fa0486b83e964f3564b5c7d8"
++    },
++    {
++      "path": "validation/linux-gcd-native-source-8180/review_arithmetic.js",
++      "mode": "100644",
++      "bytes": 2669,
++      "sha256": "79ced05ddfec1db0fba94de1d735794f60b987b7be08c33e2ecf9b005d347712",
++      "git_blob": "124dfce6fc1a1b2d046d0a7af800f12c374ff8df"
++    },
++    {
++      "path": "validation/linux-gcd-native-source-8180/arithmetic-review.json",
++      "mode": "100644",
++      "bytes": 944,
++      "sha256": "ad40850a0b528d0a39086ccbbcfc97f2f71dd775541801755594ecb7128d2bbf",
++      "git_blob": "51b72cfb72260d00a365f15200573b6f2a4e3b37"
++    },
++    {
++      "path": "validation/linux-gcd-native-source-8180/expected-stdout.txt",
++      "mode": "100644",
++      "bytes": 318,
++      "sha256": "20a8b7ee6cf3c82aebe0e997f5b2305f00631115ce6c8b3c51194e1091c50b0b",
++      "git_blob": "b7cd395785c8db84e9e4b48df300d3149071cb73"
++    },
++    {
++      "path": "validation/linux-gcd-native-source-8180/source-relation.json",
++      "mode": "100644",
++      "bytes": 8397,
++      "sha256": "c86cba0eaed3bb72cd2b7fca1bc14eb9acf8979dd4e5baa500d1924c756effcd",
++      "git_blob": "a415281082ce4634a1aba86b597ffcc14b443da8"
++    }
++  ],
++  "source": {
++    "path": "src/linux_gcd.hepta.in",
++    "bytes": 3669,
++    "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
++    "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
++  },
++  "existing_source_ABI": "4d47af0bb05cdb29cd30286d8bdd9d973395a061",
++  "existing_source_proof": "3b1eb32ee7537014a15ac82b046c0780009047b0",
++  "whole_GCD_HIA_body_equal_qualified_LCM_private_body_after_one_name_change": true,
++  "qualified_LCM_commit": "14088a2884cdb91abedbcf3aab90adcda4c357cd",
++  "planned_native_counters": {
++    "pairs": 122294,
++    "attempts": 244588,
++    "returns": 244588,
++    "linux_checks": 244588,
++    "oracle_checks": 244588,
++    "small_checks": 65536,
++    "small_candidates": 11152000,
++    "zero_pairs": 891,
++    "both_zero_pairs": 2,
++    "coprime_pairs": 69690,
++    "max_euclid_steps": 92,
++    "groups": [
++      65536,
++      36100,
++      15445,
++      1024,
++      4096,
++      93
++    ]
++  },
++  "actual_HIA_compiler_calls": 0,
++  "GCC_builds": 0,
++  "native_runs": 0,
++  "guest_entries": 0,
++  "scope": "Standalone exported GCD qualification pending; no private-helper result is counted as that qualification."
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-compile-preflight-8180/inputs/original-bitrev-compile-once.py
++from pathlib import Path
++import hashlib
++import json
++import os
++import resource
++import stat
++import subprocess
++import time
++
++ROOT = Path(__file__).resolve().parent
++SOURCE = ROOT / "source/src/linux_bitrev.hepta.in"
++ORIGINAL = Path("/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored/ordinary/compiler")
++OUT = ROOT / "compile-01"
++
++def identity(data):
++    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
++            "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()}
++
++def read_regular(path):
++    before = path.lstat()
++    if not stat.S_ISREG(before.st_mode) or path.is_symlink():
++        raise ValueError("Expected regular input: " + str(path))
++    data = path.read_bytes()
++    after = path.lstat()
++    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
++        raise ValueError("Input changed: " + str(path))
++    return data
++
++def limits():
++    resource.setrlimit(resource.RLIMIT_CPU, (120, 120))
++    resource.setrlimit(resource.RLIMIT_AS, (2 * 1024 ** 3, 2 * 1024 ** 3))
++    resource.setrlimit(resource.RLIMIT_FSIZE, (1024 ** 2, 1024 ** 2))
++    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
++
++def main():
++    source = read_regular(SOURCE)
++    compiler = read_regular(ORIGINAL)
++    if identity(source)["git_blob"] != "8a0fc3ca2e3424d8fa436c41dce4eac5625d166e":
++        raise ValueError("Unexpected HIA source")
++    if identity(compiler) != {"bytes": 810457, "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4", "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"}:
++        raise ValueError("Unexpected qualified compiler")
++    OUT.mkdir(mode=0o700)
++    executable = OUT / "compiler"
++    executable.write_bytes(compiler)
++    executable.chmod(0o500)
++    report = {"schema": "heptakernel.bitrev-double-compile.v1", "status": "STARTED",
++              "source": identity(source), "compiler": identity(compiler), "commands": [],
++              "new_bootstrap_runs": 0, "new_native_entries": 0, "new_guest_entries": 0}
++    outputs = []
++    try:
++        for number in (1, 2):
++            stdout = OUT / ("compile-" + str(number) + ".stdout")
++            stderr = OUT / ("compile-" + str(number) + ".stderr")
++            row = {"label": "compile-" + str(number), "argv": [str(executable)],
++                   "cwd": str(OUT), "environment": {"PATH": "", "LC_ALL": "C"}, "timeout_seconds": 120}
++            report["commands"].append(row)
++            started = time.monotonic()
++            with stdout.open("xb") as out, stderr.open("xb") as err:
++                process = subprocess.Popen([str(executable)], cwd=OUT, env=row["environment"],
++                                           stdin=subprocess.PIPE, stdout=out, stderr=err,
++                                           close_fds=True, preexec_fn=limits)
++                try:
++                    process.communicate(source, timeout=120)
++                except BaseException:
++                    process.kill()
++                    process.wait()
++                    raise
++                finally:
++                    row["elapsed_seconds"] = time.monotonic() - started
++                    row["exit_code"] = process.returncode
++            stdout.chmod(0o600)
++            stderr.chmod(0o600)
++            raw = stdout.read_bytes()
++            row["stdout"] = identity(raw)
++            row["stderr"] = identity(stderr.read_bytes())
++            if process.returncode != 0 or stderr.stat().st_size != 0:
++                raise ValueError("Compiler failed: " + row["label"])
++            outputs.append(raw)
++        if outputs[0] != outputs[1] or not outputs[0].startswith(b"\x7fELF"):
++            raise ValueError("Compiler outputs differ or are not ELF")
++        target = OUT / "bitrev.o"
++        target.write_bytes(outputs[0])
++        target.chmod(0o600)
++        if read_regular(SOURCE) != source or read_regular(ORIGINAL) != compiler:
++            raise ValueError("Original input changed")
++        report.update(status="DOUBLE_COMPILE_IDENTICAL", object=identity(outputs[0]), full_source_and_compiler_unchanged=True)
++    except BaseException as exc:
++        report.update(status="FAIL", error=type(exc).__name__ + ": " + str(exc))
++        raise
++    finally:
++        (OUT / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
++        print(json.dumps(report, sort_keys=True))
++
++if __name__ == "__main__":
++    main()
+*** Add File: /tmp/heptakernel-gcd-8180-01/source/validation/linux-gcd-compile-preflight-8180/inputs/original-bitrev-preflight.py
++from pathlib import Path, PurePosixPath
++import hashlib,json,os,stat,sys
++ROOT=Path(__file__).resolve().parent
++PAYLOAD_ID={"bytes":11620,"sha256":"5a4cd95600bd61c019a7eb5b811170571c8957e55e5fe8ae87c5dfb69633e629","git_blob":"26185dea25fdc46f136dbcf1a1aa5869acb435fb"}
++CAP=128*1024*1024
++FILE_CAP=64*1024*1024
++OUTPUT_RESERVE=10*1024*1024
++RECEIPT_RESERVE=1024*1024
++def need(ok,message):
++ if not ok: raise ValueError(message)
++def identity(raw):
++ return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+bytes([0])+raw).hexdigest()}
++def fixed_row(row):
++ return {k:row[k] for k in ("bytes","sha256","git_blob")}
++def read(path):
++ before=path.lstat()
++ need(stat.S_ISREG(before.st_mode) and not path.is_symlink() and before.st_nlink==1,"regular single-link file: "+str(path))
++ need(before.st_size<=FILE_CAP,"file cap: "+str(path))
++ raw=path.read_bytes();after=path.lstat()
++ need((before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),"changed during full read: "+str(path))
++ return raw,{"path":str(path),"canonical_path":str(path.resolve(strict=True)),"mode":stat.S_IMODE(before.st_mode),"device":before.st_dev,"inode":before.st_ino,**identity(raw)}
++def inventory(root):
++ need(root.resolve(strict=True)==root and root.is_dir() and not root.is_symlink(),"canonical directory: "+str(root))
++ rows={}
++ for path in sorted(root.rglob("*")):
++  st=path.lstat()
++  need(not path.is_symlink(),"symlink in input tree")
++  if stat.S_ISREG(st.st_mode):
++   raw,row=read(path);rows[path.relative_to(root).as_posix()]=row
++  else: need(stat.S_ISDIR(st.st_mode),"special input file")
++ return rows
++def main():
++ os.umask(0o077)
++ need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,"isolated data-only invocation")
++ need(ROOT.resolve(strict=True)==ROOT and not ROOT.is_symlink(),"canonical task root")
++ payload_raw,payload_row=read(ROOT/"compile-preflight-inputs.json")
++ need(identity(payload_raw)==PAYLOAD_ID,"whole frozen preflight input descriptor")
++ p=json.loads(payload_raw);need(p["root"]==str(ROOT),"fixed root")
++ need(not (ROOT/"compile-01").exists() and not (ROOT/"compile-01").is_symlink(),"fresh compile output absent")
++ need(not (ROOT/"bitrev-compile-preflight.json").exists() and not (ROOT/"bitrev-compile-preflight.json").is_symlink(),"fresh preflight receipt absent")
++ task_before=inventory(ROOT)
++ expected={item["path"]:item for item in p["files"]}
++ need(len(expected)==len(p["files"])==32,"28 source packet files plus four fixed root admission files")
++ need(set(task_before)==set(expected)|{"preflight_compile.py","compile-preflight-inputs.json"},"complete initial task tree")
++ for name,item in expected.items():
++  relative=PurePosixPath(name)
++  need(not relative.is_absolute() and relative.as_posix()==name and ".." not in relative.parts and "." not in relative.parts,"safe material path")
++  need(fixed_row(task_before[name])==item["id"] and task_before[name]["mode"]==item["mode"],"complete fixed task bytes and mode: "+name)
++ need(fixed_row(task_before["source/src/linux_bitrev.hepta.in"])==fixed_row(p["source"]),"exact HIA source")
++ need(fixed_row(task_before["compile_once.py"])==fixed_row(p["method"]),"exact compile method")
++ need(fixed_row(task_before["compile-request.json"])==p["request"],"exact request")
++ qualification_root=Path(p["qualification_root"])
++ original=inventory(qualification_root);need(len(original)==49,"complete 49 restored original files")
++ report_raw,report_row=read(qualification_root/"original-views-report.json")
++ need(identity(report_raw)==fixed_row(p["qualification"]),"full original qualification report")
++ report=json.loads(report_raw)
++ need(report["schema"]=="heptakernel.disk-init-task-owner-compile.v1" and report["status"]=="PASS","original qualification schema/status")
++ need(report["compiler_profile"]=="hepta.hia.program.link-views.v1","original profile")
++ need(type(report["identical_empty_PATH_compiles"]) is int and report["identical_empty_PATH_compiles"]==2,"original double compile evidence")
++ need(report["complete_compiler_inventory_rechecked"] is True,"original whole compiler inventory")
++ ordinary={k[len("ordinary/"):]:r for k,r in original.items() if k.startswith("ordinary/")}
++ need(len(ordinary)==43 and set(ordinary)==set(report["compiler_inputs"])==set(report["compiler_snapshots"]),"exact 43 original files")
++ checks={}
++ for name,row in ordinary.items():
++  need(fixed_row(row)==fixed_row(report["compiler_inputs"][name])==fixed_row(report["compiler_snapshots"][name]),"full original compiler input: "+name)
++  need(row["mode"]==0o600,"original restored data-copy mode")
++  checks[name]={"actual":row,"original_mode":report["compiler_inputs"][name]["mode"],"snapshot_mode":report["compiler_snapshots"][name]["mode"]}
++ compiler_raw,compiler_row=read(Path(p["compiler"]["path"]))
++ need(identity(compiler_raw)==fixed_row(p["compiler"]),"fixed original compiler bytes")
++ for name in ("compiler","compiler-rebuilt-1","compiler-rebuilt-2","compiler-seed"):
++  need(fixed_row(ordinary[name])==identity(compiler_raw)==fixed_row(report["compiler_qualification"]["compiler_binaries"][name]),"four identical qualified compiler copies")
++ need(fixed_row(ordinary["report.json"])==fixed_row(report["compiler_qualification"]["qualification_report"]),"complete original qualification provenance")
++ python=Path("/usr/bin/python3").resolve(strict=True);python_raw,python_row=read(python)
++ need(str(python)==p["python"]["path"] and identity(python_raw)==fixed_row(p["python"]),"fixed interpreter whole bytes")
++ physical=sum(row["bytes"] for row in task_before.values())+sum(row["bytes"] for row in original.values())+python_row["bytes"]
++ need(physical+OUTPUT_RESERVE+RECEIPT_RESERVE<=CAP,"whole original/task/Python budget with output and receipt reserves")
++ need(inventory(ROOT)==task_before and inventory(qualification_root)==original and read(python)[0]==python_raw,"all admitted inputs unchanged")
++ result={"schema":"heptakernel.bitrev-double-compile-local-preflight.v1","status":"READONLY_PREFLIGHT_PASS_SUBJECT_NOT_STARTED",
++  "root":str(ROOT),"source_input_catalog":p["source_input_catalog"],"method_source":read(Path(__file__))[1],"input_descriptor":payload_row,
++  "source":p["source"],"compile_method":p["method"],"exact_request":p["request"],"compiler":compiler_row,"python":python_row,
++  "original_qualification_report":report_row,"original_43_checks":checks,"qualification_inventory":original,"task_inventory_before_receipt":task_before,
++  "fresh_compile_output_absent":True,"existing_source_files_preserved":28,"original_qualification_files":49,
++  "charged_roots":{"task":str(ROOT),"qualification":str(qualification_root)},"external_charged_files":[str(python)],
++  "budget":{"maximum_total_bytes":CAP,"maximum_member_bytes":FILE_CAP,"physical_before_receipt":physical,
++   "physical_files_before_receipt":len(task_before)+len(original)+1,"compile_output_reserve_bytes":OUTPUT_RESERVE,"receipt_reserve_bytes":RECEIPT_RESERVE,
++   "total_with_reserves":physical+OUTPUT_RESERVE+RECEIPT_RESERVE,"scope":"Complete known physical files and admission allowances, not a realtime filesystem quota or full dynamic SDK closure."},
++  "exact_inner_argv":["/usr/bin/python3","-I","-S","-B",str(ROOT/"compile_once.py")],"cwd":str(ROOT),
++  "new_compiler_calls":0,"new_GCC_calls":0,"new_native_calls":0,"new_guest_calls":0,
++  "subject_status":"NOT_STARTED_AWAITING_ROOT_EXACT_LAUNCH_CONFIRMATION",
++  "process_scope":"Future original compiler method has direct-child120s timeout/kill/wait only; no nested-child or enclosing total-wall proof is introduced."}
++ raw=(json.dumps(result,indent=2,sort_keys=True)+"\n").encode();need(len(raw)<=RECEIPT_RESERVE,"receipt bound")
++ receipt=ROOT/"bitrev-compile-preflight.json"
++ with receipt.open("xb") as f:f.write(raw)
++ receipt.chmod(0o600);need(read(receipt)[0]==raw,"full preflight receipt readback")
++ final=inventory(ROOT)
++ need(set(final)==set(task_before)|{"bitrev-compile-preflight.json"},"complete final tree")
++ need(sum(x["bytes"] for x in final.values())+sum(x["bytes"] for x in original.values())+python_row["bytes"]==physical+len(raw),"full final physical arithmetic")
++ need(physical+len(raw)+OUTPUT_RESERVE<=CAP,"complete final physical plus output reserve")
++ need(not (ROOT/"compile-01").exists(),"no compiler output created")
++ print(json.dumps({"status":result["status"],"report":read(receipt)[1],"physical_files":len(final)+len(original)+1,
++  "physical_bytes":physical+len(raw),"output_reserve_bytes":OUTPUT_RESERVE,"total_with_output_reserve":physical+len(raw)+OUTPUT_RESERVE,"compiler_calls":0},sort_keys=True))
++if __name__=="__main__":main()
+*** Add File: /tmp/heptakernel-gcd-8180-01/compile_once.py
++from pathlib import Path
++import hashlib
++import json
++import os
++import resource
++import stat
++import subprocess
++import time
++
++ROOT = Path(__file__).resolve().parent
++SOURCE = ROOT / "source/src/linux_gcd.hepta.in"
++ORIGINAL = Path("/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored/ordinary/compiler")
++OUT = ROOT / "compile-01"
++
++def identity(data):
++    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
++            "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()}
++
++def read_regular(path):
++    before = path.lstat()
++    if not stat.S_ISREG(before.st_mode) or path.is_symlink():
++        raise ValueError("Expected regular input: " + str(path))
++    data = path.read_bytes()
++    after = path.lstat()
++    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
++        raise ValueError("Input changed: " + str(path))
++    return data
++
++def limits():
++    resource.setrlimit(resource.RLIMIT_CPU, (120, 120))
++    resource.setrlimit(resource.RLIMIT_AS, (2 * 1024 ** 3, 2 * 1024 ** 3))
++    resource.setrlimit(resource.RLIMIT_FSIZE, (1024 ** 2, 1024 ** 2))
++    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
++
++def main():
++    source = read_regular(SOURCE)
++    compiler = read_regular(ORIGINAL)
++    if identity(source)["git_blob"] != "9836c7fd0bf6ccd48cb4071b5365da450f847d87":
++        raise ValueError("Unexpected HIA source")
++    if identity(compiler) != {"bytes": 810457, "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4", "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"}:
++        raise ValueError("Unexpected qualified compiler")
++    OUT.mkdir(mode=0o700)
++    executable = OUT / "compiler"
++    executable.write_bytes(compiler)
++    executable.chmod(0o500)
++    report = {"schema": "heptakernel.gcd-double-compile.v1", "status": "STARTED",
++              "source": identity(source), "compiler": identity(compiler), "commands": [],
++              "new_bootstrap_runs": 0, "new_native_entries": 0, "new_guest_entries": 0}
++    outputs = []
++    try:
++        for number in (1, 2):
++            stdout = OUT / ("compile-" + str(number) + ".stdout")
++            stderr = OUT / ("compile-" + str(number) + ".stderr")
++            row = {"label": "compile-" + str(number), "argv": [str(executable)],
++                   "cwd": str(OUT), "environment": {"PATH": "", "LC_ALL": "C"}, "timeout_seconds": 120}
++            report["commands"].append(row)
++            started = time.monotonic()
++            with stdout.open("xb") as out, stderr.open("xb") as err:
++                process = subprocess.Popen([str(executable)], cwd=OUT, env=row["environment"],
++                                           stdin=subprocess.PIPE, stdout=out, stderr=err,
++                                           close_fds=True, preexec_fn=limits)
++                try:
++                    process.communicate(source, timeout=120)
++                except BaseException:
++                    process.kill()
++                    process.wait()
++                    raise
++                finally:
++                    row["elapsed_seconds"] = time.monotonic() - started
++                    row["exit_code"] = process.returncode
++            stdout.chmod(0o600)
++            stderr.chmod(0o600)
++            raw = stdout.read_bytes()
++            row["stdout"] = identity(raw)
++            row["stderr"] = identity(stderr.read_bytes())
++            if process.returncode != 0 or stderr.stat().st_size != 0:
++                raise ValueError("Compiler failed: " + row["label"])
++            outputs.append(raw)
++        if outputs[0] != outputs[1] or not outputs[0].startswith(b"\x7fELF"):
++            raise ValueError("Compiler outputs differ or are not ELF")
++        target = OUT / "gcd.o"
++        target.write_bytes(outputs[0])
++        target.chmod(0o600)
++        if read_regular(SOURCE) != source or read_regular(ORIGINAL) != compiler:
++            raise ValueError("Original input changed")
++        report.update(status="DOUBLE_COMPILE_IDENTICAL", object=identity(outputs[0]), full_source_and_compiler_unchanged=True)
++    except BaseException as exc:
++        report.update(status="FAIL", error=type(exc).__name__ + ": " + str(exc))
++        raise
++    finally:
++        (OUT / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
++        print(json.dumps(report, sort_keys=True))
++
++if __name__ == "__main__":
++    main()
+*** Add File: /tmp/heptakernel-gcd-8180-01/compile-method-relation.json
++{
++  "schema": "heptakernel.gcd-double-compile-method-relation.v1",
++  "parent": {
++    "path": "validation/linux-bitrev-source-8180/compile_once.py",
++    "bytes": 4523,
++    "sha256": "f87e2af5a60f99078883b697d8c68050323d538a375c23ebc95276b46a074e5b",
++    "git_blob": "9e132312cab2aaa910543a05bec14d7005c98bb1"
++  },
++  "candidate": {
++    "bytes": 4514,
++    "sha256": "f014573410659b97f30f50cc6df085e6de2b38436154b09a6013a48091a35163",
++    "git_blob": "c3a4482729fd42d3aafd30602a3382c7915e50ff"
++  },
++  "contexts": [
++    {
++      "original": "SOURCE = ROOT / \"source/src/linux_bitrev.hepta.in\"\n",
++      "replacement": "SOURCE = ROOT / \"source/src/linux_gcd.hepta.in\"\n"
++    },
++    {
++      "original": "    if identity(source)[\"git_blob\"] != \"8a0fc3ca2e3424d8fa436c41dce4eac5625d166e\":\n",
++      "replacement": "    if identity(source)[\"git_blob\"] != \"9836c7fd0bf6ccd48cb4071b5365da450f847d87\":\n"
++    },
++    {
++      "original": "    report = {\"schema\": \"heptakernel.bitrev-double-compile.v1\", \"status\": \"STARTED\",\n",
++      "replacement": "    report = {\"schema\": \"heptakernel.gcd-double-compile.v1\", \"status\": \"STARTED\",\n"
++    },
++    {
++      "original": "        target = OUT / \"bitrev.o\"\n",
++      "replacement": "        target = OUT / \"gcd.o\"\n"
++    }
++  ],
++  "whole_forward_and_inverse": true,
++  "unchanged_complete_functions": [
++    "identity",
++    "read_regular",
++    "limits"
++  ],
++  "unchanged_process_and_resource_control": true,
++  "actual_new_compiler_calls": 0,
++  "actual_GCC_calls": 0,
++  "actual_native_calls": 0,
++  "actual_guest_calls": 0
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/compile-request.json
++{
++  "schema": "heptakernel.gcd-double-compile-request.v1",
++  "status": "FROZEN_NOT_STARTED_AWAITING_ROOT_REVIEW_AND_PREFLIGHT",
++  "root": "/tmp/heptakernel-gcd-8180-01",
++  "method": {
++    "path": "/tmp/heptakernel-gcd-8180-01/compile_once.py",
++    "bytes": 4514,
++    "sha256": "f014573410659b97f30f50cc6df085e6de2b38436154b09a6013a48091a35163",
++    "git_blob": "c3a4482729fd42d3aafd30602a3382c7915e50ff"
++  },
++  "source": {
++    "path": "/tmp/heptakernel-gcd-8180-01/source/src/linux_gcd.hepta.in",
++    "bytes": 3669,
++    "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
++    "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
++  },
++  "source_independent_review": {
++    "path": "validation/linux-gcd-native-source-8180/independent-source-review.json",
++    "bytes": 12377,
++    "sha256": "48b3ebb2fa9c7fa4c2f457c86ac80a95ff8019f430a5e589c8ab881a496ab47f",
++    "git_blob": "c03e66d13958e161a43bf7c86f2e5476bbc7a706"
++  },
++  "qualification_root": "/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored",
++  "qualification_report": {
++    "path": "/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored/original-views-report.json",
++    "bytes": 109944,
++    "sha256": "98b8062e34f950e832d4a70c9a0dbed9cf3afd4b88162957221f89e2a2a5c494",
++    "git_blob": "d14416ff0c043df0a1601db5f5aefe31740ab074"
++  },
++  "compiler": {
++    "path": "/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored/ordinary/compiler",
++    "bytes": 810457,
++    "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
++    "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"
++  },
++  "interpreter": {
++    "requested": "/usr/bin/python3",
++    "path": "/usr/bin/python3.13",
++    "mode": 493,
++    "bytes": 6832784,
++    "sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
++    "git_blob": "ee8afb83ea219b70c13b3ac69c4df11498b05fea"
++  },
++  "exact_argv": [
++    "/usr/bin/python3",
++    "-I",
++    "-S",
++    "-B",
++    "/tmp/heptakernel-gcd-8180-01/compile_once.py"
++  ],
++  "cwd": "/tmp/heptakernel-gcd-8180-01",
++  "tool_parameters": {
++    "shell": "bash",
++    "login": false,
++    "yield_time_ms": 1000,
++    "max_output_tokens": 10000
++  },
++  "required_absent": "/tmp/heptakernel-gcd-8180-01/compile-01",
++  "maximum_compiler_calls": 2,
++  "per_compiler_timeout_seconds": 120,
++  "per_compiler_limits": {
++    "cpu_seconds": 120,
++    "address_space_bytes": 2147483648,
++    "file_size_bytes": 1048576,
++    "core_bytes": 0
++  },
++  "compiler_environment": {
++    "PATH": "",
++    "LC_ALL": "C"
++  },
++  "output_files": [
++    "compile-01/compiler",
++    "compile-01/compile-1.stdout",
++    "compile-01/compile-1.stderr",
++    "compile-01/compile-2.stdout",
++    "compile-01/compile-2.stderr",
++    "compile-01/gcd.o",
++    "compile-01/report.json"
++  ],
++  "physical_budget_maximum": 134217728,
++  "compile_output_reserve_bytes": 10485760,
++  "preflight_receipt_reserve_bytes": 1048576,
++  "qualification_inventory_files": 49,
++  "ordinary_qualification_files": 43,
++  "preconditions": [
++    "Review the complete source, source relation and fixed method.",
++    "Complete a fresh read-only physical preflight of all task inputs, all 49 original qualification files and the current exact interpreter. Confirm complete identities and no symlinks except the separately recorded system interpreter alias.",
++    "compile-01 must be absent. Include all actual physical copies, transports and proposed output/receipt reserves in the 128 MiB ledger.",
++    "ROOT must explicitly authorize this exact one-time request after that preflight; this source packet does not launch it."
++  ],
++  "failure_policy": "Stop on the first refusal, timeout, differing output or changed input. Preserve all original files/streams/report/terminal. Never replay a started or unknown invocation.",
++  "scope": "Only the original direct-child timeout/kill/wait and declared limits are evidenced. No enclosing total-wall or nested-process proof is added.",
++  "new_compiler_calls": 0,
++  "new_GCC_calls": 0,
++  "new_native_calls": 0,
++  "new_guest_calls": 0,
++  "refs_moved": 0,
++  "fixed_source_ready": {
++    "path": "validation/linux-gcd-native-source-8180/ready.json",
++    "bytes": 3165,
++    "sha256": "55260230ec00a121d8b6778b16cb0e4a78010766e6171fa3a3c1203c51107830",
++    "git_blob": "9a5c0981227fee26199d88b5a1f602c51e68ff28"
++  },
++  "expected_canonical_object": {
++    "exports": {
++      "gcd": {
++        "parameters": [
++          1,
++          1
++        ],
++        "result": 1,
++        "effects": 8,
++        "call_sites": 0
++      }
++    },
++    "source_export_order": [
++      "gcd"
++    ],
++    "source_import_order": [],
++    "imports": {},
++    "profile": {
++      "section": ".hia.abi",
++      "magic": "HIALVW01",
++      "records": 1,
++      "external_calls": 0,
++      "contract": 1
++    },
++    "complete_metadata_bytes": 352,
++    "expected_metadata_raw": {
++      "bytes": 352,
++      "sha256": "6762ef2ac6c3366e7ea604648b43f030be751780987e00cd71a4d4398d660e5f",
++      "git_blob": "c53e2ea708697209ec5bf09a8cbaf7cfca1f815a"
++    },
++    "qualification": "Prediction only until the two real original compiler outputs are available and read by the original canonical_object helper."
++  }
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/source-input-catalog.json
++{
++  "schema": "heptakernel.gcd-double-compile-fixed-input-catalog.v1",
++  "status": "SOURCE_AND_METHOD_FROZEN_SUBJECT_NOT_STARTED",
++  "root": "/tmp/heptakernel-gcd-8180-01",
++  "source_ready": {
++    "path": "validation/linux-gcd-native-source-8180/ready.json",
++    "bytes": 3165,
++    "sha256": "55260230ec00a121d8b6778b16cb0e4a78010766e6171fa3a3c1203c51107830",
++    "git_blob": "9a5c0981227fee26199d88b5a1f602c51e68ff28"
++  },
++  "original_source_peer": {
++    "path": "validation/linux-gcd-native-source-8180/independent-source-review.json",
++    "bytes": 12377,
++    "sha256": "48b3ebb2fa9c7fa4c2f457c86ac80a95ff8019f430a5e589c8ab881a496ab47f",
++    "git_blob": "c03e66d13958e161a43bf7c86f2e5476bbc7a706"
++  },
++  "materials": [
++    {
++      "repository_or_assigned_role_path": "tests/linux_gcd_native.c",
++      "staged_relative_path": "source/tests/linux_gcd_native.c",
++      "staged_mode": 384,
++      "bytes": 11637,
++      "sha256": "1391c834bc32dac2ba084c1a837f15b32ae3cb1b3850698349a59232527b8b13",
++      "git_blob": "01849150085815af0a35197ddc0283579b4e3cec"
++    },
++    {
++      "repository_or_assigned_role_path": "tests/linux_gcd_reference.h",
++      "staged_relative_path": "source/tests/linux_gcd_reference.h",
++      "staged_mode": 384,
++      "bytes": 1418,
++      "sha256": "fff355ee00fdd56bff5a50ad2861239a4ab16215a5a1a5e47a8a71df02cea67b",
++      "git_blob": "c2b3305ffe50a28084cf48c12a319314ee981141"
++    },
++    {
++      "repository_or_assigned_role_path": "docs/linux-gcd-native.md",
++      "staged_relative_path": "source/docs/linux-gcd-native.md",
++      "staged_mode": 384,
++      "bytes": 3462,
++      "sha256": "9280ba69ddf9e0c6645ccd97ae6753c587e2245d250dbc81389a67bb9d30e01d",
++      "git_blob": "431bd9479008a137fa0486b83e964f3564b5c7d8"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-native-source-8180/review_arithmetic.js",
++      "staged_relative_path": "source/validation/linux-gcd-native-source-8180/review_arithmetic.js",
++      "staged_mode": 384,
++      "bytes": 2669,
++      "sha256": "79ced05ddfec1db0fba94de1d735794f60b987b7be08c33e2ecf9b005d347712",
++      "git_blob": "124dfce6fc1a1b2d046d0a7af800f12c374ff8df"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-native-source-8180/arithmetic-review.json",
++      "staged_relative_path": "source/validation/linux-gcd-native-source-8180/arithmetic-review.json",
++      "staged_mode": 384,
++      "bytes": 944,
++      "sha256": "ad40850a0b528d0a39086ccbbcfc97f2f71dd775541801755594ecb7128d2bbf",
++      "git_blob": "51b72cfb72260d00a365f15200573b6f2a4e3b37"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-native-source-8180/expected-stdout.txt",
++      "staged_relative_path": "source/validation/linux-gcd-native-source-8180/expected-stdout.txt",
++      "staged_mode": 384,
++      "bytes": 318,
++      "sha256": "20a8b7ee6cf3c82aebe0e997f5b2305f00631115ce6c8b3c51194e1091c50b0b",
++      "git_blob": "b7cd395785c8db84e9e4b48df300d3149071cb73"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-native-source-8180/source-relation.json",
++      "staged_relative_path": "source/validation/linux-gcd-native-source-8180/source-relation.json",
++      "staged_mode": 384,
++      "bytes": 8397,
++      "sha256": "c86cba0eaed3bb72cd2b7fca1bc14eb9acf8979dd4e5baa500d1924c756effcd",
++      "git_blob": "a415281082ce4634a1aba86b597ffcc14b443da8"
++    },
++    {
++      "repository_or_assigned_role_path": "src/linux_gcd.hepta.in",
++      "staged_relative_path": "source/src/linux_gcd.hepta.in",
++      "staged_mode": 384,
++      "bytes": 3669,
++      "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
++      "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
++    },
++    {
++      "repository_or_assigned_role_path": "compatibility/linux-gcd-abi.json",
++      "staged_relative_path": "source/compatibility/linux-gcd-abi.json",
++      "staged_mode": 384,
++      "bytes": 7262,
++      "sha256": "aa7b6788dfa9d8779182cd64b9357cc42bc806855a4fb926a1b4615d37eea850",
++      "git_blob": "4d47af0bb05cdb29cd30286d8bdd9d973395a061"
++    },
++    {
++      "repository_or_assigned_role_path": "docs/linux-gcd-proof.md",
++      "staged_relative_path": "source/docs/linux-gcd-proof.md",
++      "staged_mode": 384,
++      "bytes": 16330,
++      "sha256": "b7efc8413692e5912203d3a600fa8fad6f1b5e88136985f825bcea380f91932d",
++      "git_blob": "3b1eb32ee7537014a15ac82b046c0780009047b0"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-native-source-8180/independent-source-review.json",
++      "staged_relative_path": "source/validation/linux-gcd-native-source-8180/independent-source-review.json",
++      "staged_mode": 384,
++      "bytes": 12377,
++      "sha256": "48b3ebb2fa9c7fa4c2f457c86ac80a95ff8019f430a5e589c8ab881a496ab47f",
++      "git_blob": "c03e66d13958e161a43bf7c86f2e5476bbc7a706"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-source-8180/inputs/linux/lib/math/gcd.c",
++      "staged_relative_path": "source/validation/linux-gcd-source-8180/inputs/linux/lib/math/gcd.c",
++      "staged_mode": 384,
++      "bytes": 1572,
++      "sha256": "5e2ccd0128e6bf31d76c9c7c3bcba61392aa22688a22badf8b5cd2d8dcea8f79",
++      "git_blob": "62efca6787aef244b769b82a28b36aa304db2104"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-source-8180/inputs/linux/include/linux/gcd.h",
++      "staged_relative_path": "source/validation/linux-gcd-source-8180/inputs/linux/include/linux/gcd.h",
++      "staged_mode": 384,
++      "bytes": 268,
++      "sha256": "ad6c13ab7fe1a1b7775903806108eec835ae6a49838b58574645058e7e026e93",
++      "git_blob": "616e81a7f7e31d94dd809419b718b0eea1902cb7"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-source-8180/expected-metadata.hex",
++      "staged_relative_path": "source/validation/linux-gcd-source-8180/expected-metadata.hex",
++      "staged_mode": 384,
++      "bytes": 705,
++      "sha256": "0e1174fcdbd30e989c67f9adc5c08338031dcdf22ad2aea007decf69e540e8ea",
++      "git_blob": "8c870e4932f69ad43fab4e1e3c2ab0d9f0bc862d"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-source-8180/inputs/original/hia-link-views-toolchain-lock.json",
++      "staged_relative_path": "source/validation/linux-gcd-source-8180/inputs/original/hia-link-views-toolchain-lock.json",
++      "staged_mode": 384,
++      "bytes": 2823,
++      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
++      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-native-source-8180/ready.json",
++      "staged_relative_path": "source/validation/linux-gcd-native-source-8180/ready.json",
++      "staged_mode": 384,
++      "bytes": 3165,
++      "sha256": "55260230ec00a121d8b6778b16cb0e4a78010766e6171fa3a3c1203c51107830",
++      "git_blob": "9a5c0981227fee26199d88b5a1f602c51e68ff28"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-compile-preflight-8180/inputs/original-bitrev-compile-once.py",
++      "staged_relative_path": "source/validation/linux-gcd-compile-preflight-8180/inputs/original-bitrev-compile-once.py",
++      "staged_mode": 384,
++      "bytes": 4523,
++      "sha256": "f87e2af5a60f99078883b697d8c68050323d538a375c23ebc95276b46a074e5b",
++      "git_blob": "9e132312cab2aaa910543a05bec14d7005c98bb1"
++    },
++    {
++      "repository_or_assigned_role_path": "validation/linux-gcd-compile-preflight-8180/inputs/original-bitrev-preflight.py",
++      "staged_relative_path": "source/validation/linux-gcd-compile-preflight-8180/inputs/original-bitrev-preflight.py",
++      "staged_mode": 384,
++      "bytes": 8713,
++      "sha256": "0371cbbe2d00324c52ec429c2af6c702d259d2cb3d3c188bc293ec083feaa77d",
++      "git_blob": "c232e972822c8bad6c37de6fba628afd53373745"
++    }
++  ],
++  "material_count": 18,
++  "material_bytes": 90252,
++  "unchanged_HIA": {
++    "bytes": 3669,
++    "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
++    "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
++  },
++  "unchanged_fixture": {
++    "bytes": 11637,
++    "sha256": "1391c834bc32dac2ba084c1a837f15b32ae3cb1b3850698349a59232527b8b13",
++    "git_blob": "01849150085815af0a35197ddc0283579b4e3cec"
++  },
++  "unchanged_reference": {
++    "bytes": 1418,
++    "sha256": "fff355ee00fdd56bff5a50ad2861239a4ab16215a5a1a5e47a8a71df02cea67b",
++    "git_blob": "c2b3305ffe50a28084cf48c12a319314ee981141"
++  },
++  "compile_method": {
++    "bytes": 4514,
++    "sha256": "f014573410659b97f30f50cc6df085e6de2b38436154b09a6013a48091a35163",
++    "git_blob": "c3a4482729fd42d3aafd30602a3382c7915e50ff"
++  },
++  "method_relation": {
++    "bytes": 1580,
++    "sha256": "cc68829abdef594ece54926004042efc1d48ea9b6dc1494d5b14580ecd16e30c",
++    "git_blob": "20fbc66560b8e25ecb9d7c7dcf151fe0ff51c347"
++  },
++  "request": {
++    "bytes": 5220,
++    "sha256": "fc0696b1da371db12d904df19bf4b7c84939894e03fab9381d8ed6521f57ffe9",
++    "git_blob": "f27994c3a106aa73852d39c7b674d0170d433937"
++  },
++  "original_qualification_root": "/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored",
++  "original_compiler": {
++    "path": "/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored/ordinary/compiler",
++    "bytes": 810457,
++    "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
++    "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"
++  },
++  "original_qualification_report": {
++    "path": "/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored/original-views-report.json",
++    "bytes": 109944,
++    "sha256": "98b8062e34f950e832d4a70c9a0dbed9cf3afd4b88162957221f89e2a2a5c494",
++    "git_blob": "d14416ff0c043df0a1601db5f5aefe31740ab074"
++  },
++  "original_interpreter": {
++    "requested": "/usr/bin/python3",
++    "path": "/usr/bin/python3.13",
++    "mode": 493,
++    "bytes": 6832784,
++    "sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
++    "git_blob": "ee8afb83ea219b70c13b3ac69c4df11498b05fea"
++  },
++  "original49_baseline": {
++    "path": "validation/linux-bitrev-compile-preflight-8180/report.json",
++    "bytes": 80616,
++    "sha256": "019308ad7d7e8d3a842dcd215bd971d89a02f4de28da3edc373e7b789adae2d5",
++    "git_blob": "f6323174c63c49b650080a74ee4a3cb5cf968b6c"
++  },
++  "expected_canonical_object": {
++    "exports": {
++      "gcd": {
++        "parameters": [
++          1,
++          1
++        ],
++        "result": 1,
++        "effects": 8,
++        "call_sites": 0
++      }
++    },
++    "source_export_order": [
++      "gcd"
++    ],
++    "source_import_order": [],
++    "imports": {},
++    "profile": {
++      "section": ".hia.abi",
++      "magic": "HIALVW01",
++      "records": 1,
++      "external_calls": 0,
++      "contract": 1
++    },
++    "complete_metadata_bytes": 352,
++    "expected_metadata_raw": {
++      "bytes": 352,
++      "sha256": "6762ef2ac6c3366e7ea604648b43f030be751780987e00cd71a4d4398d660e5f",
++      "git_blob": "c53e2ea708697209ec5bf09a8cbaf7cfca1f815a"
++    },
++    "qualification": "Prediction only until the two real original compiler outputs are available and read by the original canonical_object helper."
++  },
++  "actual_new_compiler_calls": 0,
++  "actual_native_calls": 0,
++  "actual_guest_calls": 0
++}
+*** Add File: /tmp/heptakernel-gcd-8180-01/preflight_compile.py
++from pathlib import Path, PurePosixPath
++import hashlib,json,os,stat,sys
++ROOT=Path(__file__).resolve().parent
++PAYLOAD_ID={"bytes":8495,"sha256":"716cfd6aac378ae5ec08982238e335e782d5d3364df4ff4800fce47bf79e6563","git_blob":"5cf62c42c9483fafef8d770ce9b3e60a270787e9"}
++CAP=128*1024*1024
++FILE_CAP=64*1024*1024
++OUTPUT_RESERVE=10*1024*1024
++RECEIPT_RESERVE=1024*1024
++def need(ok,message):
++ if not ok: raise ValueError(message)
++def identity(raw):
++ return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+bytes([0])+raw).hexdigest()}
++def fixed_row(row):
++ return {k:row[k] for k in ("bytes","sha256","git_blob")}
++def read(path):
++ before=path.lstat()
++ need(stat.S_ISREG(before.st_mode) and not path.is_symlink() and before.st_nlink==1,"regular single-link file: "+str(path))
++ need(before.st_size<=FILE_CAP,"file cap: "+str(path))
++ raw=path.read_bytes();after=path.lstat()
++ need((before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),"changed during full read: "+str(path))
++ return raw,{"path":str(path),"canonical_path":str(path.resolve(strict=True)),"mode":stat.S_IMODE(before.st_mode),"device":before.st_dev,"inode":before.st_ino,**identity(raw)}
++def inventory(root):
++ need(root.resolve(strict=True)==root and root.is_dir() and not root.is_symlink(),"canonical directory: "+str(root))
++ rows={}
++ for path in sorted(root.rglob("*")):
++  st=path.lstat()
++  need(not path.is_symlink(),"symlink in input tree")
++  if stat.S_ISREG(st.st_mode):
++   raw,row=read(path);rows[path.relative_to(root).as_posix()]=row
++  else: need(stat.S_ISDIR(st.st_mode),"special input file")
++ return rows
++def main():
++ os.umask(0o077)
++ need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,"isolated data-only invocation")
++ need(ROOT.resolve(strict=True)==ROOT and not ROOT.is_symlink(),"canonical task root")
++ payload_raw,payload_row=read(ROOT/"compile-preflight-inputs.json")
++ need(identity(payload_raw)==PAYLOAD_ID,"whole frozen preflight input descriptor")
++ p=json.loads(payload_raw);need(p["root"]==str(ROOT),"fixed root")
++ need(not (ROOT/"compile-01").exists() and not (ROOT/"compile-01").is_symlink(),"fresh compile output absent")
++ need(not (ROOT/"gcd-compile-preflight.json").exists() and not (ROOT/"gcd-compile-preflight.json").is_symlink(),"fresh preflight receipt absent")
++ task_before=inventory(ROOT)
++ expected={item["path"]:item for item in p["files"]}
++ need(len(expected)==len(p["files"])==22,"18 frozen source/reference roles plus four fixed root admission files")
++ need(set(task_before)==set(expected)|{"preflight_compile.py","compile-preflight-inputs.json"},"complete initial task tree")
++ for name,item in expected.items():
++  relative=PurePosixPath(name)
++  need(not relative.is_absolute() and relative.as_posix()==name and ".." not in relative.parts and "." not in relative.parts,"safe material path")
++  need(fixed_row(task_before[name])==item["id"] and task_before[name]["mode"]==item["mode"],"complete fixed task bytes and mode: "+name)
++ need(fixed_row(task_before["source/src/linux_gcd.hepta.in"])==fixed_row(p["source"]),"exact HIA source")
++ need(fixed_row(task_before["compile_once.py"])==fixed_row(p["method"]),"exact compile method")
++ need(fixed_row(task_before["compile-request.json"])==p["request"],"exact request")
++ qualification_root=Path(p["qualification_root"])
++ original=inventory(qualification_root);need(len(original)==49,"complete 49 restored original files")
++ report_raw,report_row=read(qualification_root/"original-views-report.json")
++ need(identity(report_raw)==fixed_row(p["qualification"]),"full original qualification report")
++ report=json.loads(report_raw)
++ need(report["schema"]=="heptakernel.disk-init-task-owner-compile.v1" and report["status"]=="PASS","original qualification schema/status")
++ need(report["compiler_profile"]=="hepta.hia.program.link-views.v1","original profile")
++ need(type(report["identical_empty_PATH_compiles"]) is int and report["identical_empty_PATH_compiles"]==2,"original double compile evidence")
++ need(report["complete_compiler_inventory_rechecked"] is True,"original whole compiler inventory")
++ ordinary={k[len("ordinary/"):]:r for k,r in original.items() if k.startswith("ordinary/")}
++ need(len(ordinary)==43 and set(ordinary)==set(report["compiler_inputs"])==set(report["compiler_snapshots"]),"exact 43 original files")
++ checks={}
++ for name,row in ordinary.items():
++  need(fixed_row(row)==fixed_row(report["compiler_inputs"][name])==fixed_row(report["compiler_snapshots"][name]),"full original compiler input: "+name)
++  need(row["mode"]==0o600,"original restored data-copy mode")
++  checks[name]={"actual":row,"original_mode":report["compiler_inputs"][name]["mode"],"snapshot_mode":report["compiler_snapshots"][name]["mode"]}
++ compiler_raw,compiler_row=read(Path(p["compiler"]["path"]))
++ need(identity(compiler_raw)==fixed_row(p["compiler"]),"fixed original compiler bytes")
++ for name in ("compiler","compiler-rebuilt-1","compiler-rebuilt-2","compiler-seed"):
++  need(fixed_row(ordinary[name])==identity(compiler_raw)==fixed_row(report["compiler_qualification"]["compiler_binaries"][name]),"four identical qualified compiler copies")
++ need(fixed_row(ordinary["report.json"])==fixed_row(report["compiler_qualification"]["qualification_report"]),"complete original qualification provenance")
++ python=Path("/usr/bin/python3").resolve(strict=True);python_raw,python_row=read(python)
++ need(str(python)==p["python"]["path"] and identity(python_raw)==fixed_row(p["python"]),"fixed interpreter whole bytes")
++ physical=sum(row["bytes"] for row in task_before.values())+sum(row["bytes"] for row in original.values())+python_row["bytes"]
++ need(physical+OUTPUT_RESERVE+RECEIPT_RESERVE<=CAP,"whole original/task/Python budget with output and receipt reserves")
++ need(inventory(ROOT)==task_before and inventory(qualification_root)==original and read(python)[0]==python_raw,"all admitted inputs unchanged")
++ result={"schema":"heptakernel.gcd-double-compile-local-preflight.v1","status":"READONLY_PREFLIGHT_PASS_SUBJECT_NOT_STARTED",
++  "root":str(ROOT),"source_input_catalog":p["source_input_catalog"],"method_source":read(Path(__file__))[1],"input_descriptor":payload_row,
++  "source":p["source"],"compile_method":p["method"],"exact_request":p["request"],"compiler":compiler_row,"python":python_row,
++  "original_qualification_report":report_row,"original_43_checks":checks,"qualification_inventory":original,"task_inventory_before_receipt":task_before,
++  "fresh_compile_output_absent":True,"existing_source_files_preserved":18,"original_qualification_files":49,
++  "charged_roots":{"task":str(ROOT),"qualification":str(qualification_root)},"external_charged_files":[str(python)],
++  "budget":{"maximum_total_bytes":CAP,"maximum_member_bytes":FILE_CAP,"physical_before_receipt":physical,
++   "physical_files_before_receipt":len(task_before)+len(original)+1,"compile_output_reserve_bytes":OUTPUT_RESERVE,"receipt_reserve_bytes":RECEIPT_RESERVE,
++   "total_with_reserves":physical+OUTPUT_RESERVE+RECEIPT_RESERVE,"scope":"Complete known physical files and admission allowances, not a realtime filesystem quota or full dynamic SDK closure."},
++  "exact_inner_argv":["/usr/bin/python3","-I","-S","-B",str(ROOT/"compile_once.py")],"cwd":str(ROOT),
++  "new_compiler_calls":0,"new_GCC_calls":0,"new_native_calls":0,"new_guest_calls":0,
++  "subject_status":"NOT_STARTED_AWAITING_ROOT_EXACT_LAUNCH_CONFIRMATION",
++  "process_scope":"Future original compiler method has direct-child120s timeout/kill/wait only; no nested-child or enclosing total-wall proof is introduced."}
++ raw=(json.dumps(result,indent=2,sort_keys=True)+"\n").encode();need(len(raw)<=RECEIPT_RESERVE,"receipt bound")
++ receipt=ROOT/"gcd-compile-preflight.json"
++ with receipt.open("xb") as f:f.write(raw)
++ receipt.chmod(0o600);need(read(receipt)[0]==raw,"full preflight receipt readback")
++ final=inventory(ROOT)
++ need(set(final)==set(task_before)|{"gcd-compile-preflight.json"},"complete final tree")
++ need(sum(x["bytes"] for x in final.values())+sum(x["bytes"] for x in original.values())+python_row["bytes"]==physical+len(raw),"full final physical arithmetic")
++ need(physical+len(raw)+OUTPUT_RESERVE<=CAP,"complete final physical plus output reserve")
++ need(not (ROOT/"compile-01").exists(),"no compiler output created")
++ print(json.dumps({"status":result["status"],"report":read(receipt)[1],"physical_files":len(final)+len(original)+1,
++  "physical_bytes":physical+len(raw),"output_reserve_bytes":OUTPUT_RESERVE,"total_with_output_reserve":physical+len(raw)+OUTPUT_RESERVE,"compiler_calls":0},sort_keys=True))
++if __name__=="__main__":main()
+*** Add File: /tmp/heptakernel-gcd-8180-01/compile-preflight-inputs.json
++{
++  "schema": "heptakernel.gcd-compile-preflight-inputs.v1",
++  "root": "/tmp/heptakernel-gcd-8180-01",
++  "source_input_catalog": {
++    "bytes": 11266,
++    "sha256": "e15bec791145cb12455f24c710727788d796ed8bcb37718bfeea548681edcba8",
++    "git_blob": "46541ee3bd1fbfdec8c5e2042bf98abe449c3cca"
++  },
++  "source": {
++    "path": "/tmp/heptakernel-gcd-8180-01/source/src/linux_gcd.hepta.in",
++    "bytes": 3669,
++    "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
++    "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
++  },
++  "method": {
++    "path": "/tmp/heptakernel-gcd-8180-01/compile_once.py",
++    "bytes": 4514,
++    "sha256": "f014573410659b97f30f50cc6df085e6de2b38436154b09a6013a48091a35163",
++    "git_blob": "c3a4482729fd42d3aafd30602a3382c7915e50ff"
++  },
++  "request": {
++    "bytes": 5220,
++    "sha256": "fc0696b1da371db12d904df19bf4b7c84939894e03fab9381d8ed6521f57ffe9",
++    "git_blob": "f27994c3a106aa73852d39c7b674d0170d433937"
++  },
++  "qualification_root": "/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored",
++  "qualification": {
++    "path": "/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored/original-views-report.json",
++    "bytes": 109944,
++    "sha256": "98b8062e34f950e832d4a70c9a0dbed9cf3afd4b88162957221f89e2a2a5c494",
++    "git_blob": "d14416ff0c043df0a1601db5f5aefe31740ab074"
++  },
++  "compiler": {
++    "path": "/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored/ordinary/compiler",
++    "bytes": 810457,
++    "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
++    "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"
++  },
++  "python": {
++    "requested": "/usr/bin/python3",
++    "path": "/usr/bin/python3.13",
++    "mode": 493,
++    "bytes": 6832784,
++    "sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
++    "git_blob": "ee8afb83ea219b70c13b3ac69c4df11498b05fea"
++  },
++  "files": [
++    {
++      "path": "source/tests/linux_gcd_native.c",
++      "id": {
++        "bytes": 11637,
++        "sha256": "1391c834bc32dac2ba084c1a837f15b32ae3cb1b3850698349a59232527b8b13",
++        "git_blob": "01849150085815af0a35197ddc0283579b4e3cec"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/tests/linux_gcd_reference.h",
++      "id": {
++        "bytes": 1418,
++        "sha256": "fff355ee00fdd56bff5a50ad2861239a4ab16215a5a1a5e47a8a71df02cea67b",
++        "git_blob": "c2b3305ffe50a28084cf48c12a319314ee981141"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/docs/linux-gcd-native.md",
++      "id": {
++        "bytes": 3462,
++        "sha256": "9280ba69ddf9e0c6645ccd97ae6753c587e2245d250dbc81389a67bb9d30e01d",
++        "git_blob": "431bd9479008a137fa0486b83e964f3564b5c7d8"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-native-source-8180/review_arithmetic.js",
++      "id": {
++        "bytes": 2669,
++        "sha256": "79ced05ddfec1db0fba94de1d735794f60b987b7be08c33e2ecf9b005d347712",
++        "git_blob": "124dfce6fc1a1b2d046d0a7af800f12c374ff8df"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-native-source-8180/arithmetic-review.json",
++      "id": {
++        "bytes": 944,
++        "sha256": "ad40850a0b528d0a39086ccbbcfc97f2f71dd775541801755594ecb7128d2bbf",
++        "git_blob": "51b72cfb72260d00a365f15200573b6f2a4e3b37"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-native-source-8180/expected-stdout.txt",
++      "id": {
++        "bytes": 318,
++        "sha256": "20a8b7ee6cf3c82aebe0e997f5b2305f00631115ce6c8b3c51194e1091c50b0b",
++        "git_blob": "b7cd395785c8db84e9e4b48df300d3149071cb73"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-native-source-8180/source-relation.json",
++      "id": {
++        "bytes": 8397,
++        "sha256": "c86cba0eaed3bb72cd2b7fca1bc14eb9acf8979dd4e5baa500d1924c756effcd",
++        "git_blob": "a415281082ce4634a1aba86b597ffcc14b443da8"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/src/linux_gcd.hepta.in",
++      "id": {
++        "bytes": 3669,
++        "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c",
++        "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/compatibility/linux-gcd-abi.json",
++      "id": {
++        "bytes": 7262,
++        "sha256": "aa7b6788dfa9d8779182cd64b9357cc42bc806855a4fb926a1b4615d37eea850",
++        "git_blob": "4d47af0bb05cdb29cd30286d8bdd9d973395a061"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/docs/linux-gcd-proof.md",
++      "id": {
++        "bytes": 16330,
++        "sha256": "b7efc8413692e5912203d3a600fa8fad6f1b5e88136985f825bcea380f91932d",
++        "git_blob": "3b1eb32ee7537014a15ac82b046c0780009047b0"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-native-source-8180/independent-source-review.json",
++      "id": {
++        "bytes": 12377,
++        "sha256": "48b3ebb2fa9c7fa4c2f457c86ac80a95ff8019f430a5e589c8ab881a496ab47f",
++        "git_blob": "c03e66d13958e161a43bf7c86f2e5476bbc7a706"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-source-8180/inputs/linux/lib/math/gcd.c",
++      "id": {
++        "bytes": 1572,
++        "sha256": "5e2ccd0128e6bf31d76c9c7c3bcba61392aa22688a22badf8b5cd2d8dcea8f79",
++        "git_blob": "62efca6787aef244b769b82a28b36aa304db2104"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-source-8180/inputs/linux/include/linux/gcd.h",
++      "id": {
++        "bytes": 268,
++        "sha256": "ad6c13ab7fe1a1b7775903806108eec835ae6a49838b58574645058e7e026e93",
++        "git_blob": "616e81a7f7e31d94dd809419b718b0eea1902cb7"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-source-8180/expected-metadata.hex",
++      "id": {
++        "bytes": 705,
++        "sha256": "0e1174fcdbd30e989c67f9adc5c08338031dcdf22ad2aea007decf69e540e8ea",
++        "git_blob": "8c870e4932f69ad43fab4e1e3c2ab0d9f0bc862d"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-source-8180/inputs/original/hia-link-views-toolchain-lock.json",
++      "id": {
++        "bytes": 2823,
++        "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
++        "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-native-source-8180/ready.json",
++      "id": {
++        "bytes": 3165,
++        "sha256": "55260230ec00a121d8b6778b16cb0e4a78010766e6171fa3a3c1203c51107830",
++        "git_blob": "9a5c0981227fee26199d88b5a1f602c51e68ff28"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-compile-preflight-8180/inputs/original-bitrev-compile-once.py",
++      "id": {
++        "bytes": 4523,
++        "sha256": "f87e2af5a60f99078883b697d8c68050323d538a375c23ebc95276b46a074e5b",
++        "git_blob": "9e132312cab2aaa910543a05bec14d7005c98bb1"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source/validation/linux-gcd-compile-preflight-8180/inputs/original-bitrev-preflight.py",
++      "id": {
++        "bytes": 8713,
++        "sha256": "0371cbbe2d00324c52ec429c2af6c702d259d2cb3d3c188bc293ec083feaa77d",
++        "git_blob": "c232e972822c8bad6c37de6fba628afd53373745"
++      },
++      "mode": 384
++    },
++    {
++      "path": "compile_once.py",
++      "id": {
++        "bytes": 4514,
++        "sha256": "f014573410659b97f30f50cc6df085e6de2b38436154b09a6013a48091a35163",
++        "git_blob": "c3a4482729fd42d3aafd30602a3382c7915e50ff"
++      },
++      "mode": 384
++    },
++    {
++      "path": "compile-method-relation.json",
++      "id": {
++        "bytes": 1580,
++        "sha256": "cc68829abdef594ece54926004042efc1d48ea9b6dc1494d5b14580ecd16e30c",
++        "git_blob": "20fbc66560b8e25ecb9d7c7dcf151fe0ff51c347"
++      },
++      "mode": 384
++    },
++    {
++      "path": "compile-request.json",
++      "id": {
++        "bytes": 5220,
++        "sha256": "fc0696b1da371db12d904df19bf4b7c84939894e03fab9381d8ed6521f57ffe9",
++        "git_blob": "f27994c3a106aa73852d39c7b674d0170d433937"
++      },
++      "mode": 384
++    },
++    {
++      "path": "source-input-catalog.json",
++      "id": {
++        "bytes": 11266,
++        "sha256": "e15bec791145cb12455f24c710727788d796ed8bcb37718bfeea548681edcba8",
++        "git_blob": "46541ee3bd1fbfdec8c5e2042bf98abe449c3cca"
++      },
++      "mode": 384
++    }
++  ]
++}
+*** End Patch
