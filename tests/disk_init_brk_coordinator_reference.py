@@ -51,7 +51,7 @@ def legacy_config(context):
 def legacy_state(pool,claim,context):
     row=struct.unpack_from("<16Q",context,256)
     generation,active,used,arenas,live,free,result,kind,first,pages,transitions=row[2:13]
-    book_generation,frames=ownership.decode_book(context[8192:8736])
+    book_generation=get(context,8208);frames=struct.unpack_from("<64Q",context,8224)
     if (row[0],row[1],row[13],row[14],row[15])!=(MAGIC("HKVMR001"),1,0,0,0):return False
     if not generation or active>1 or generation!=book_generation:return False
     if used!=get(pool,32) or used!=get(claim,32) or arenas!=get(pool,40) or arenas!=get(claim,40):return False
@@ -63,7 +63,7 @@ def legacy_state(pool,claim,context):
             (kind==10 and result in (0,(-12)&MASK)) or (kind==11 and result==0))
 
 def active_valid(context):
-    _,frames=ownership.decode_book(context[8192:8736])
+    frames=struct.unpack_from("<64Q",context,8224)
     active=get(context,280)
     table=struct.unpack_from("<512Q",context,32768+active*PAGE)
     for i,value in enumerate(table):
