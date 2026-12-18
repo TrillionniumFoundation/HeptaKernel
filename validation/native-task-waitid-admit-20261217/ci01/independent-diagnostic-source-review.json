@@ -1,0 +1,52 @@
+{
+  "schema": "heptakernel.waitid-diagnostic-independent-source-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_COMPLETE",
+  "basis_commit": "e082484886c47ff2e752924eb46ff7da55657675",
+  "subjects": {
+    "helper": "16d6c22d75007e83028e3af1a9f540a59e875714",
+    "workflow": "ed3cb1ec8bb928f4072a908126ef18e117a5dde8",
+    "document": "9b5c0280224b6b210714c12895a5ee55063c2838"
+  },
+  "executed": {
+    "component_imports": 0,
+    "syntax_checks": 0,
+    "compiler_invocations": 0,
+    "diagnostic_entries": 0,
+    "native_component_entries": 0,
+    "linux_syscalls": 0,
+    "guests": 0
+  },
+  "findings": [
+    {
+      "severity": "verified-source-property",
+      "finding": "The diagnostic runs only after native_phase failure. The original step has no continue-on-error; later host/receipt steps retain normal success conditions. Original native failure cannot become a PASS through diagnostic success."
+    },
+    {
+      "severity": "verified-source-property",
+      "finding": "45-minute job budget and 8-minute diagnostic step budget remain. Compiler subprocess timeout is 300 seconds and linker timeout is 60 seconds; in-process f0 is bounded by the surrounding CI step, not an internal Python timeout."
+    },
+    {
+      "severity": "verified-source-property",
+      "finding": "Source, original compiler binary, and original compiler source are compared to existing ABI/toolchain locks. Only the selfhost_exec to selfhost_elf header changes; compiler source body bytes remain equal. Original compiler/source paths are read-only to helper logic."
+    },
+    {
+      "severity": "verified-source-property",
+      "finding": "Three separate fully allocated roots have 64-byte guards; source is copied into its private allocation. Before/after checks retain readonly source and guards. No emitted waitid output is loaded or executed."
+    },
+    {
+      "severity": "diagnostic-retention-limit",
+      "finding": "TimeoutExpired from the capture_output compiler call does not write partial stdout/stderr into compiler.stdout/compiler.stderr. Only exception traceback is retained if finally succeeds. A logging-only revision should preserve partial streams and timeout outcome."
+    },
+    {
+      "severity": "diagnostic-retention-limit",
+      "finding": "The final input identity reread/assert may replace an earlier diagnostic exception if files disappear/change or report saving fails. Original Make failure streams remain independent. Preserve the original diagnostic exception and record finalization failure separately."
+    }
+  ],
+  "qualification_claims": {
+    "replacement_compiler_qualified": false,
+    "component_qualified": false,
+    "default_syscall_qualified": false,
+    "full_linux_acceptance": "HOLD"
+  },
+  "changed_refs": false
+}

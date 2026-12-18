@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,shutil,stat,subprocess,sys,time\nfrom pathlib import Path\npacket=json.load(sys.stdin)\nW=Path('/data/heptakernel-284970-build/waitid-admission-fba42e-96')\nBASE=Path('/data/heptakernel-284970-build/native106-3d282b5fc6ba/source')\nW.mkdir(exist_ok=False)\n(W/'tmp').mkdir();(W/'source').mkdir()\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\ndef save(path,obj):path.write_text(json.dumps(obj,sort_keys=True,indent=2)+'\\n')\nsave(W/'inputs.json',packet)\nbefore={}\nfor here,dirs,files in os.walk(BASE,followlinks=False):\n rel=Path(here).relative_to(BASE)\n dirs[:]=[d for d in dirs if d!='__pycache__' and not (rel==Path('.') and d in ('build','.git'))]\n for d in dirs:assert not (Path(here)/d).is_symlink()\n for name in sorted(files):\n  p=Path(here)/name;st=p.lstat();assert stat.S_ISREG(st.st_mode)\n  key=str(p.relative_to(BASE));raw=p.read_bytes();before[key]=sha(raw)\n  out=W/'source'/key;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(raw);out.chmod(stat.S_IMODE(st.st_mode))\nassert len(before)==3037,len(before)\nfor item in packet['files']:\n rel=Path(item['path']);assert not rel.is_absolute() and '..' not in rel.parts\n out=W/'source'/rel;assert not out.exists()\n raw=item['content'].encode();assert len(raw)==item['bytes'] and sha(raw)==item['sha256']\n assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==item['git_blob']\n out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(raw)\nafter={key:sha((BASE/key).read_bytes()) for key in before}\nassert before==after\n(W/'driver.py').write_text(packet['driver'])\nsave(W/'staging.json',dict(status='STAGED',base_source_count=len(before),new_source_count=len(packet['files']),\n original_sources_unchanged=True,base_source_commit=packet['base_source_commit'],\n published_component_commit=packet['component_commit'],published_component_tree=packet['component_tree'],\n full_git_checkout=False,driver_sha256=sha((W/'driver.py').read_bytes()),kernel_execution=0))\nprefix=['/usr/bin/bwrap','--ro-bind','/','/','--dev','/dev',\n '--bind',str(W),str(W),'--bind',str(W/'tmp'),'/tmp',\n '--ro-bind','/data/heptakernel-284970-build/python312-original-release-001/root/usr/bin/python3.12','/usr/bin/python3.12',\n '--ro-bind','/data/heptakernel-284970-build/python312-original-release-001/root/usr/lib/python3.12','/usr/lib/python3.12',\n '--unsetenv','LD_PRELOAD','--unsetenv','LD_LIBRARY_PATH',\n '--setenv','PATH','/usr/sbin:/usr/bin:/sbin:/bin','--setenv','LC_ALL','C',\n '--setenv','PYTHONDONTWRITEBYTECODE','1','--setenv','TMPDIR',str(W/'tmp'),\n '--chdir',str(W/'source'),'--','/usr/bin/python3.12','-I','-S','-B',str(W/'driver.py')]\nsave(W/'isolated-command.json',dict(argv=prefix,timeout_seconds=1200))\ncompleted=subprocess.run(prefix,stdin=subprocess.DEVNULL,timeout=1200,check=False)\nsave(W/'isolated-status.json',dict(exit_code=completed.returncode))\nraise SystemExit(completed.returncode)\n"
+    ],
+    "created_unix_ms": 1797568622425,
+    "cwd": "/data/heptakernel-284970-build",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a287706f59-774e-437a",
+    "idempotency_key": "heptakernel-284970-waitid-admission02-canonical-source-native-and-host",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a287706f59-774e-437a",
+    "request_digest": "51de1ab603131cb0b5511874f5512245bca7330aa96eeb404062dcc5cc3c7ddb",
+    "request_fingerprint": 5899181930939882672,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a287706f59-774e-437a"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a287706f59-774e-437a"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
