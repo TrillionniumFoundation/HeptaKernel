@@ -1,0 +1,11 @@
+# AND / ANDNOT original double compilation
+
+The unchanged qualified views compiler was invoked exactly twice by method c1a28fda151434ca31bacb68d233109bdbec7140. Both calls exited0 with empty stderr. Both complete stdout files equal the 10064-byte object b134611afbdef31a04b9aa28b1d51a4a6585399e. The original report is 67e840afbd88c0bcd620c69f3094cac9c59ea8f4. Original outer execution chunkcd3dc7 exited0; there was no ongoing session and no replay.
+
+All original inputs, original tool snapshots, streams, object and raw report are preserved. The 93-member zero-time USTAR/gzip contains task/43 files, qualification/49 files, and tools/python3.13. Modes are original file modes; qualification data copies remain0600 and the invoked compiler copy remains0500. Gzip CRC, whole TAR bytes, every member header and every member's three identities were fully checked. All original task/qualification/Python bytes and modes were reread unchanged.
+
+The complete original gzip is 4966698 bytes, SHA256 f9520fb23c0c1e814e02f5d113ef37f83e89a76c75e036a5f89f4fb044df7bcd. Thirteen Git-persisted, fully reread parts reconstruct its canonical6622265-byte base64+LF exactly. Follow originals/transport-manifest.json in index order. The standalone gzip identity is measured; this packet uses parts for durable Git transport and does not claim that the standalone gzip Git blob was created.
+
+The current data roots are /tmp/heptakernel-bitmap-and-andnot-words-8180-01 and /tmp/heptakernel-bitmap-and-andnot-words-8180-seal-01, plus the unchanged original qualification root /workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored. Physical files at custody finalization occupy29981854 bytes; charging the complete18380800-byte inflated TAR as well gives48362654 bytes, below134217728. The per-file bound remains64MiB. No old evidence was removed.
+
+This proves the two original compiler outputs are identical. The method provides direct-child communicate timeouts and direct kill/wait behavior; it does not provide a nested-process or outer-total-wall proof, and this packet adds no such claim. New GCC/native/guest calls remain0. Object metadata and future native physical binding will be checked as saved data before and after the separately reviewed native phase. No refs were moved.
