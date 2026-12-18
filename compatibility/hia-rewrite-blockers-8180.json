@@ -1,6 +1,6 @@
 {
-  "schema": "heptakernel.rewrite-blockers-snapshot.v3",
-  "source_commit": "b208aade22294b2757688829fbd882ab08ac8e97",
+  "schema": "heptakernel.rewrite-blockers-snapshot.v4",
+  "source_commit": "2597ec8b3de86063c7773fe4efdae387e03a744a",
   "original_coverage_blob": "011658c764cc095afa1b47c08817ebd75a8c5842",
   "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
   "baseline": {
@@ -532,6 +532,75 @@
         "post_input_files": 34,
         "scope": "One selected component only. This is separate from the eight-component all build and adds no replay of that build or historical native/SMT validation."
       }
+    },
+    {
+      "id": "linux-generic-mul-add-div",
+      "name": "Linux generic saturating unsigned multiply-add-divide",
+      "doc": "docs/linux-generic-mul-add-div.md",
+      "abi": "compatibility/linux-generic-mul-add-div-abi.json",
+      "status": "FINITE_NATIVE_COMPONENT_AND_COMPLETE_LINKED_BYTES_PASS",
+      "commit": "94d719dba73b37be82497b25768a20a60dbead90",
+      "calls": 47950,
+      "returns": 47950,
+      "linux_reference_checks": 47950,
+      "independent_oracle_checks": 47950,
+      "whole_text_bytes": 3137,
+      "whole_metadata_bytes": 352,
+      "fingerprint": "22376f5678c982aa",
+      "evidence": "validation/linux-generic-mul-add-div-source-8180/actual-native/report.json",
+      "complete_ready": "66de46a8c875dee73d598b0a7db8eebf220760c0",
+      "scope": "All u64 operands a,b,c with d>0: min(floor((a*b+c)/d),U64_MAX) using a mathematical wide intermediate. Pinned Linux generic C saturation; native x86 divq overflow exception behavior is outside this export. One GCC and one native invocation, complete original object text/metadata checked in the linked image. Kernel callers and whole-system gates remain open."
+    },
+    {
+      "id": "linux-bit-scan",
+      "name": "Linux ffs/fls/fls64",
+      "doc": "docs/linux-bit-scan.md",
+      "abi": "compatibility/linux-bit-scan-abi.json",
+      "status": "FINITE_NATIVE_COMPONENT_AND_COMPLETE_LINKED_BYTES_PASS",
+      "calls": 699840,
+      "returns": 699840,
+      "linux_reference_checks": 699840,
+      "independent_oracle_checks": 699840,
+      "u32_cases": 213616,
+      "u64_cases": 272608,
+      "fingerprint": "37dbcd9a437710f5",
+      "whole_text_bytes": 1607,
+      "whole_metadata_bytes": 992,
+      "original_native_terminal": "bee046",
+      "native_report": "7ac0a8155fb76b0a567d5a9b0952f1654f859400",
+      "linked_report": "ba598da475bf4e16369e86a031b6406e14a544dd",
+      "evidence": "validation/linux-bit-scan-source-8180/actual-native/report.json",
+      "scope": "Three pure scalar exports. Zero returns zero; nonzero results use one-based bit positions. The finite native corpus, complete object text and metadata are checked. Kernel callers and whole-system acceptance remain separate.",
+      "commit": "860376f523ce73b7db204e34d972fc78fd18c10b",
+      "first_result_commit": "05631b512fc775828449d2744e98a42b4f9efe58",
+      "complete_ready": "54a0fd9e61006c50b60f7450d444a3f2e4ee59c1",
+      "complete_archive_members": 15,
+      "original_inputs_postchecked": 132
+    },
+    {
+      "id": "linux-reciprocal",
+      "name": "Linux reciprocal descriptor and unsigned divide",
+      "doc": "docs/linux-reciprocal.md",
+      "abi": "compatibility/linux-reciprocal-abi.json",
+      "status": "FINITE_NATIVE_COMPONENT_AND_COMPLETE_LINKED_BYTES_PASS",
+      "calls": 284263,
+      "returns": 284263,
+      "constructor_calls": 12669,
+      "divide_calls": 271594,
+      "interval_checks": 543188,
+      "fingerprint": "20d05087fc26698a",
+      "whole_text_bytes": 1822,
+      "whole_metadata_bytes": 672,
+      "original_native_terminal": "b12503",
+      "native_report": "38fa85d019ee6908bbaa507a0a8d343cf5cbf362",
+      "linked_report": "8a9120467c05f13ce105c49a8ceff31978851b25",
+      "evidence": "validation/linux-reciprocal-native-8180/actual/original-native-report.json",
+      "scope": "Unsigned 32-bit operands and nonzero divisor. HIA constructs a canonical packed descriptor; the fast divide uses that descriptor. Packing is an explicit HIA ABI, not the memory layout of the Linux C struct. Native finite checks and all linked text/metadata pass; invalid descriptors and full kernel integration remain outside this result.",
+      "commit": "2597ec8b3de86063c7773fe4efdae387e03a744a",
+      "first_result_commit": "ecf5f2c6e8e3489dd3d646eaa382b69e5d851e4c",
+      "complete_ready": "e291e2ac26190e2f12fc0ebcb454efb852fdda99",
+      "complete_archive_members": 25,
+      "original_inputs_postchecked": 137
     }
   ],
   "named_pmm_consumer": {
@@ -658,14 +727,14 @@
   "completion_percentage": null,
   "why_no_percentage": "Inventory is still incomplete; finite component tests do not establish whole-Linux behavior.",
   "active_work": [
-    "The eight-component all build and separate sw-hweight selected build have actual passing records. A single nine-component all invocation and the nine-revision fourteen-case fixture remain unexecuted.",
-    "Expanded GCD/int_sqrt native fixtures and the historical hweight native/SMT results are qualified in their finite stated scopes. Kernel caller adoption and exact-candidate whole-kernel qualification remain separate; historical native/SMT runs are not replayed.",
-    "Evaluate Kconfig semantics and configuration activation; resolve generated aliases/native-compat dispatch, all-architecture ABI layouts, generated UAPI semantics and driver/config/hardware IDs.",
-    "All 17 whole-system gates, 422 syscall-table rows and 347 source-family obligations retain their original statuses. Live platform, driver, filesystem, networking, concurrency and workload requirements remain open.",
-    "Preserve the permanent old GCD archive gap and all original failures/unknown dispatches. Previously platform-stopped workflows remain stopped."
+    "Adopt the newly qualified bit-scan and reciprocal objects into the supplemental ordinary-library inventory; the generic component already has an actual selected build.",
+    "Adopt verified HIA library components into actual kernel callers and validate a coherent whole-kernel candidate.",
+    "Complete evaluated Kconfig/configuration activation, generated native/compat dispatch, architecture ABI layouts, generated UAPI and resolved driver/config/hardware IDs.",
+    "Implement and verify remaining scheduling, memory, filesystem, driver, networking, isolation and concurrency obligations, followed by upstream suites and unmodified userspace workloads.",
+    "Retain every original failure, unknown dispatch, missing old GCD archive and platform-stopped workflow boundary."
   ],
   "new_guest_calls": 0,
-  "previous_coverage_blob": "54dffc5a4eecf2d34af52bf97d6bae81a6982c73",
+  "previous_coverage_blob": "c3a71158104df00fed8d72c12a414f1b05cc86ef",
   "all_architecture_syscall_source_inventory": {
     "commit": "07ac1947d62c2f50844734b12d3bb5cd03383ec8",
     "status": "COMPLETE_SELECTED_TABLE_SOURCES_AND_DECLARED_PROFILE_PROJECTIONS",
@@ -754,41 +823,62 @@
   },
   "pending_component_campaigns": [],
   "execution_environment": {
-    "status": "OBSERVED_ORDINARY_LIBRARY_EXECUTION_AVAILABLE_FOR_THE_RECORDED_CAMPAIGNS",
-    "observed_context": "New isolated recovered directories completed GCD/int_sqrt native validation and the eight-component library build with pinned inputs and genuine terminal records. These exact observations supersede the prior source-only readiness state; they do not restore lost old task directories or qualify unrelated workflows.",
+    "status": "RECOVERED_DATA_COPIES_USED_IN_ACTUAL_NATIVE_AND_SELECTED_LIBRARY_RUNS",
+    "old_workspace_present": false,
+    "new_qualification_root": "/tmp/heptakernel-qualification-recovered-8180-01/original49",
+    "recovery_report": "df3d58593a744f9540797ac64f995ad1ac1dd88c",
+    "recovery_commit": "ff95476704bd08b146bfe90045d07a5d64b7644f",
+    "recovered_files": 49,
+    "recovered_bytes": 9995714,
+    "source_archive_members_checked": 77,
+    "recovery_subject_calls": 0,
+    "actual_native_terminals": [
+      "bee046",
+      "b12503"
+    ],
+    "actual_selected_build_terminal": "bd3eb9",
+    "evidence": "validation/qualification-data-recovery-new-scene-8180/recovery-report.json",
+    "scope": "New exact saved-byte copies; the original /workspace scene remains missing. Original failures, unknown operations and permanently missing old artifacts remain unchanged.",
     "historical_observations": [
       {
-        "status": "READ_ONLY_HOST_REACHED_PRIOR_TASK_DIRECTORIES_ABSENT",
-        "observed_context": "The source/request package was published while the executor was offline. A later ROOT read-only command succeeded, but the old GCD/sqrt task directories are absent; compiler/input restoration and candidate execution readiness have no successful observation.",
+        "status": "OBSERVED_ORDINARY_LIBRARY_EXECUTION_AVAILABLE_FOR_THE_RECORDED_CAMPAIGNS",
+        "observed_context": "New isolated recovered directories completed GCD/int_sqrt native validation and the eight-component library build with pinned inputs and genuine terminal records. These exact observations supersede the prior source-only readiness state; they do not restore lost old task directories or qualify unrelated workflows.",
+        "historical_observations": [
+          {
+            "status": "READ_ONLY_HOST_REACHED_PRIOR_TASK_DIRECTORIES_ABSENT",
+            "observed_context": "The source/request package was published while the executor was offline. A later ROOT read-only command succeeded, but the old GCD/sqrt task directories are absent; compiler/input restoration and candidate execution readiness have no successful observation.",
+            "new_local_commands_for_this_status_update": 0,
+            "new_HIA_compiler_calls_for_this_status_update": 0,
+            "new_native_calls_for_this_status_update": 0,
+            "new_guest_calls_for_this_status_update": 0,
+            "stopped_workflows_restarted": false,
+            "latest_ROOT_read_only_observation": {
+              "reported_by": "ROOT",
+              "receipt_chunk": "b38587",
+              "exit_code": 0,
+              "read_only_host_command_succeeded": true,
+              "old_GCD_task_directory_present": false,
+              "old_sqrt_task_directory_present": false,
+              "compiler_binding_verified": false,
+              "qualification_inputs_restored": false,
+              "live_candidate_preflight_observed": false,
+              "candidate_execution_readiness_recovered": false,
+              "scope": "ROOT's latest read-only host observation only. Old task directories are absent. No candidate compiler/native execution or restored toolchain/input availability is inferred."
+            }
+          }
+        ],
         "new_local_commands_for_this_status_update": 0,
         "new_HIA_compiler_calls_for_this_status_update": 0,
         "new_native_calls_for_this_status_update": 0,
         "new_guest_calls_for_this_status_update": 0,
         "stopped_workflows_restarted": false,
-        "latest_ROOT_read_only_observation": {
-          "reported_by": "ROOT",
-          "receipt_chunk": "b38587",
-          "exit_code": 0,
-          "read_only_host_command_succeeded": true,
-          "old_GCD_task_directory_present": false,
-          "old_sqrt_task_directory_present": false,
-          "compiler_binding_verified": false,
-          "qualification_inputs_restored": false,
-          "live_candidate_preflight_observed": false,
-          "candidate_execution_readiness_recovered": false,
-          "scope": "ROOT's latest read-only host observation only. Old task directories are absent. No candidate compiler/native execution or restored toolchain/input availability is inferred."
-        }
+        "observed_GCD_native_terminal": "f8249a",
+        "observed_int_sqrt_native_terminal": "a40438",
+        "eight_component_build_evidence": "validation/hia-library-build-eight-8180/actual/README.md",
+        "selected_hweight_build_evidence": "validation/hia-library-hweight-8180/actual/root-result-review.json"
       }
     ],
-    "new_local_commands_for_this_status_update": 0,
-    "new_HIA_compiler_calls_for_this_status_update": 0,
-    "new_native_calls_for_this_status_update": 0,
-    "new_guest_calls_for_this_status_update": 0,
-    "stopped_workflows_restarted": false,
-    "observed_GCD_native_terminal": "f8249a",
-    "observed_int_sqrt_native_terminal": "a40438",
-    "eight_component_build_evidence": "validation/hia-library-build-eight-8180/actual/README.md",
-    "selected_hweight_build_evidence": "validation/hia-library-hweight-8180/actual/root-result-review.json"
+    "stopped_workflows_restarted": false
   },
   "ordinary_library_build_history": [
     {
@@ -874,25 +964,25 @@
     "scope": "One selected component only. This is separate from the eight-component all build and adds no replay of that build or historical native/SMT validation."
   },
   "ordinary_library_manifest": {
-    "source_commit": "940297196404e00e7b3cd745a6de4e9b86ecc7b9",
-    "component_count": 9,
-    "all_nine_single_invocation_observed": false,
-    "nine_revision_fixture_executed": false,
-    "eight_revision_fixture_actual_cases": 14,
-    "scope": "An eight-component all build and a separate sw-hweight selected build are observed. No nine-component all build or revised fourteen-case fixture is credited."
+    "source_commit": "6c9e8b9a32c9a453b3e763b3ccfb9a5c02094454",
+    "manifest": "6a12c5ef9abc3d19320e778c2a0409b688589f17",
+    "component_count": 10,
+    "all_ten_single_invocation_observed": false,
+    "dependency_fixture_actual_cases": 53,
+    "selected_dependency_closure": [
+      "crc32",
+      "bitrev",
+      "ether-crc"
+    ]
   },
   "pending_product_validation": [
     {
-      "id": "nine-component-all-invocation",
-      "status": "NOT_EXECUTED",
-      "scope": "Nine manifest rows are available, but actual build evidence is split between the eight-component all invocation and the separately selected hweight invocation."
+      "id": "ten-component-all-invocation",
+      "status": "NOT_EXECUTED"
     },
     {
-      "id": "nine-revision-fourteen-case-fixture",
-      "status": "SOURCE_PREPARED_NOT_EXECUTED",
-      "planned_cases": 14,
-      "actual_executions": 0,
-      "prior_eight_revision_cases_passed": 14
+      "id": "bit-scan-reciprocal-supplemental-build-adoption",
+      "status": "NOT_YET_IN_PRODUCT_INVENTORY"
     }
   ],
   "component_campaign_history": [
@@ -1016,6 +1106,33 @@
       "old_unknown_preflight_preserved": true,
       "actual_guest_entries": 0,
       "next_obligation": "Finite LP64 int_sqrt validation is complete. Native ILP32, int_sqrt64 and kernel callers remain separate."
+    },
+    {
+      "id": "linux-generic-mul-add-div",
+      "status": "FINITE_NATIVE_COMPONENT_AND_COMPLETE_LINKED_BYTES_PASS",
+      "evidence": "validation/linux-generic-mul-add-div-source-8180/actual-native/report.json",
+      "original_native_terminal": "87e526",
+      "whole_text_bytes": 3137,
+      "whole_metadata_bytes": 352,
+      "returns": 47950
+    },
+    {
+      "id": "linux-bit-scan",
+      "status": "FINITE_NATIVE_COMPONENT_AND_COMPLETE_LINKED_BYTES_PASS",
+      "evidence": "validation/linux-bit-scan-source-8180/actual-native/report.json",
+      "original_native_terminal": "bee046",
+      "whole_text_bytes": 1607,
+      "whole_metadata_bytes": 992,
+      "returns": 699840
+    },
+    {
+      "id": "linux-reciprocal",
+      "status": "FINITE_NATIVE_COMPONENT_AND_COMPLETE_LINKED_BYTES_PASS",
+      "evidence": "validation/linux-reciprocal-native-8180/actual/original-native-report.json",
+      "original_native_terminal": "b12503",
+      "whole_text_bytes": 1822,
+      "whole_metadata_bytes": 672,
+      "returns": 284263
     }
   ],
   "artifact_custody_gaps": [
@@ -1030,6 +1147,93 @@
       "new_native_delta_members": 12,
       "new_native_validation_passed": true,
       "scope": "The saved original reports/object and new native delta remain valid in their own scopes; restored copies do not reconstruct the lost original 37-member scene."
+    }
+  ],
+  "ordinary_library_manifest_history": [
+    {
+      "source_commit": "940297196404e00e7b3cd745a6de4e9b86ecc7b9",
+      "component_count": 9,
+      "all_nine_single_invocation_observed": false,
+      "nine_revision_fixture_executed": false,
+      "eight_revision_fixture_actual_cases": 14,
+      "scope": "An eight-component all build and a separate sw-hweight selected build are observed. No nine-component all build or revised fourteen-case fixture is credited."
+    }
+  ],
+  "ordinary_library_dependency_selected_build": {
+    "commit": "6c9e8b9a32c9a453b3e763b3ccfb9a5c02094454",
+    "status": "ACTUAL_DEPENDENCY_CLOSURE_BUILD_PASS",
+    "requested": [
+      "ether-crc"
+    ],
+    "resolved": [
+      "crc32",
+      "bitrev",
+      "ether-crc"
+    ],
+    "actual_HIA_compiler_calls": 6,
+    "compiler_exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "object_bytes": 13712,
+    "text_bytes": 7780,
+    "metadata_bytes": 3296,
+    "exports": 8,
+    "imports": 2,
+    "external_CALL_relocations": 3,
+    "fixture_cases": 53,
+    "fixture_acceptances": 12,
+    "fixture_rejections": 41,
+    "fixture_subprocess_calls": 0,
+    "report": "de3f1dabf7a1a7ea0e96f1879b004b7288582c49",
+    "fixture_report": "cf05f17ce4fede3b791b0bf4697494770b00637f",
+    "complete_ready": "3a41152cf33ff073d50726acc10aed1afcccbd33",
+    "evidence": "validation/hia-library-dependencies-8180/actual/root-complete-review.json",
+    "new_GCC_calls": 0,
+    "new_native_calls": 0,
+    "new_guest_calls": 0
+  },
+  "supplemental_scalar_inventory": {
+    "source_commit": "a9e62730f389dcdd599ca8df2c20df47e0e156eb",
+    "manifest": "63eb73eda9482971dfdf41d4fbb8ce8306006430",
+    "path": "compatibility/hia-scalar-library-components.json",
+    "components": [
+      "generic-qualified"
+    ],
+    "automatic_merge_with_primary": false,
+    "ordinary_build_status": "ACTUAL_SELECTED_BUILD_PASS",
+    "fixture_cases": 20,
+    "fixture_acceptances": 11,
+    "fixture_rejections": 9,
+    "fixture_Popen_attempts": 0,
+    "actual_HIA_compiler_calls": 2,
+    "object_bytes": 4264,
+    "text_bytes": 3137,
+    "metadata_bytes": 352,
+    "original_terminals": [
+      "c6ee93",
+      "bd3eb9"
+    ],
+    "original_execution": "5053567b9fe6c2471088e656725607e250a6f76c",
+    "complete_custody_pending": true,
+    "commit": "0aa968684cffa7af6217311e03bd9f856d517f48"
+  },
+  "historical_unexecuted_product_checks": [
+    {
+      "id": "nine-component-all-invocation",
+      "status": "NOT_EXECUTED",
+      "scope": "Nine manifest rows are available, but actual build evidence is split between the eight-component all invocation and the separately selected hweight invocation."
+    },
+    {
+      "id": "nine-revision-fourteen-case-fixture",
+      "status": "SOURCE_PREPARED_NOT_EXECUTED",
+      "planned_cases": 14,
+      "actual_executions": 0,
+      "prior_eight_revision_cases_passed": 14
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 ## Current HIA component checkpoint
 
-The latest qualified components are listed below. Each result is tied to its
+The twenty currently qualified component scopes are listed below. Each result is tied to its
 original source, compiled object and retained native evidence. The project still
 has **17 whole-system gates** (12 in progress, five not implemented), **422 x86
 syscall-table rows** (39 in progress, 383 not implemented) and **347 source-family
@@ -28,6 +28,9 @@ obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 | Linux standalone GCD | 244,588 calls | [LP64 Euclid, independent oracle and complete linked bytes](../docs/linux-gcd-native.md) |
 | Linux integer square root | 524,477 calls | [LP64 floor square root and boundary checks](../docs/linux-int-sqrt-native.md) |
 | Linux software hweight8/16/32/64 | 1,945,808 calls in the retained original run | [Existing LP64 native and fixed bit-vector results](../docs/linux-sw-hweight-validation.md) |
+| Linux generic multiply-add-divide | 47,950 returns | [Wide intermediate and saturation](../docs/linux-generic-mul-add-div.md) |
+| Linux ffs / fls / fls64 | 699,840 returns | [Zero behavior and exact bit positions](../docs/linux-bit-scan.md) |
+| Linux reciprocal descriptor / divide | 284,263 returns | [Packed descriptor and unsigned quotient](../docs/linux-reciprocal.md) |
 
 Bit reversal passed three scalar exports with all **2,625 text bytes and 992
 metadata bytes** checked against the original object. Ethernet CRC reused the
@@ -36,7 +39,7 @@ passes all **7,780 HIA text bytes, 3,296 metadata bytes and three external CALL
 relocations**, including the complete write extents of fourteen dynamic
 relocations. [Ethernet CRC actual evidence](../validation/linux-ether-crc-native-8180/native-01/README.md).
 
-The latest complete ordinary-library validation passed an **eight-component,
+The retained ordinary-library all validation passed an **eight-component,
 fourteen-export build with sixteen HIA compiler calls**. Bitmap AND/ANDNOT,
 CRC16, CRC32, LCM, rational, bitrev, GCD and integer square root reproduce their
 qualified original objects. The eight objects total **45,632 object bytes,
@@ -51,14 +54,36 @@ original compiler calls and 34,440 object bytes. The new expanded invocation
 has its own original streams and report.
 [Earlier five-component evidence](../validation/hia-library-build-8180/actual/README.md).
 
-The manifest now lists **nine components**. A separate **sw-hweight-only
-selection completed two compiler calls** and reproduced its original
-4,720-byte object, including 2,545 text bytes and 1,312 metadata bytes.
-The previous eight components were not recompiled by that invocation.
-No single nine-component all build has been executed. The fourteen passing
-controls above belong to the eight-component revision; the nine-component
-revision's fourteen fixture cases remain source-only and unexecuted.
-[Selected hweight build evidence](../validation/hia-library-hweight-8180/actual/root-result-review.json).
+The primary ordinary-library manifest now lists **ten components** and resolves
+explicit provider dependencies. Selecting `ether-crc` built `crc32`, `bitrev`
+and `ether-crc` with **six actual HIA compiler calls**. All three objects match
+their qualified originals: **13,712 object bytes, 7,780 text bytes, 3,296
+metadata bytes, two imports and three external CALL relocations**. Its
+**53-case fixture passed 12 acceptances and 41 rejections** with zero fixture
+subprocesses. A single all-ten invocation remains unexecuted.
+[Dependency-aware selected build](../validation/hia-library-dependencies-8180/actual/root-complete-review.json).
+
+The separate scalar inventory is selected through `HIA_LIBRARY_MANIFEST`.
+Its `generic-qualified` entry passed **20 fixture cases** (11 acceptances,
+nine rejections) and **two actual compiler calls**, reproducing the original
+4,264-byte object. The default primary inventory and per-invocation bounds
+remain unchanged. [Selected scalar build](../validation/hia-scalar-library-build-8180/actual/READY.json).
+
+The three additional scalar components have passing native results:
+**47,950 generic multiply-add-divide returns**, **699,840 bit-scan returns**,
+and **284,263 reciprocal construction/division returns**. All linked HIA text
+and metadata match the compiled objects. Generic arithmetic implements the
+pinned Linux generic C saturating contract for a nonzero divisor. Bit-scan zero
+cases return zero. Reciprocal division uses a canonical packed HIA descriptor
+and passed another **543,188 quotient-interval checks**.
+[Generic native evidence](../validation/linux-generic-mul-add-div-source-8180/actual-native/READY.json),
+[bit-scan native evidence](../validation/linux-bit-scan-source-8180/actual-native/READY.json),
+[reciprocal native evidence](../validation/linux-reciprocal-native-8180/actual/READY.json).
+
+The separate sw-hweight selected build remains preserved with two compiler
+calls and its 4,720-byte object. The old nine-revision fourteen-case fixture
+and single all-nine invocation remain unexecuted historical checkpoints.
+[Selected hweight evidence](../validation/hia-library-hweight-8180/actual/root-result-review.json).
 
 The expanded **GCD** fixture passed all 122,294 pairs and 244,588 returns;
 its complete 2,803 linked text bytes and 352 metadata bytes match the original
@@ -83,10 +108,12 @@ checksum 9ddbe7f64e74b026. This reconciliation adds no compiler, solver, GCC
 or native execution. The earlier P64 UNKNOWN failure remains preserved.
 [Current hweight result index](../compatibility/linux-sw-hweight-observed-validation.json).
 
-The recovered execution environment has now produced the recorded ordinary
-library and scalar-native results in fresh isolated directories. Earlier
-outage/readiness observations retain their historical scope. No result
-restores a missing old task directory or restarts a platform-stopped workflow.
+After the original shared workspace disappeared, **49 saved qualification files
+(9,995,714 bytes)** were recovered as exact new data copies. All 77 source
+archive members were checked. Subsequent bit-scan, reciprocal and selected
+scalar builds used current checks of those recovered inputs. The missing
+original scene, prior data-sealing failures and unknown operations remain
+recorded. [Recovery evidence](../validation/qualification-data-recovery-new-scene-8180/recovery-report.json).
 
 Remaining work includes kernel caller adoption, evaluated Kconfig and
 configuration activation, final generated aliases/dispatch, architecture ABI
