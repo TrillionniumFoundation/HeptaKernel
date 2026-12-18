@@ -1,0 +1,164 @@
+{
+  "schema": "heptakernel.vfs-frame-bridge-stack-lowering-contract.v1",
+  "status": "SOURCE_ONLY_STACK_HOLD",
+  "baseline": {
+    "path": "src/x86_vfs_frame_bridge.hepta",
+    "bytes": 154519,
+    "sha256": "3e0c611cdab56650e32be10057f87fa53d790e419a4952299675e36f8f6b5778",
+    "git_blob": "708348358e4854bbc9d9db8bd04e4dc107337e72"
+  },
+  "candidate": {
+    "path": "src/x86_vfs_frame_bridge_stack_lowered.hepta.in",
+    "bytes": 159066,
+    "sha256": "ae34d74f2e612934c6f9e8151f8559d2d644fbae32801482812b15ca0fe68c1a",
+    "git_blob": "d0c001989d8547d0023390718560ceda0d022b94"
+  },
+  "source_relation": {
+    "path": "validation/vfs-frame-bridge-stack-lowering-source-8180/source-relation.json",
+    "bytes": 67305,
+    "sha256": "433eb9aa159c5fa40e082908722ec525c7f765fcc517c9aa1e18ea0558810299",
+    "git_blob": "edee128b54f94c116791e13a48a7a2ed7652734d"
+  },
+  "original_profile": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+  "public_exports": [
+    {
+      "name": "native_vfs_resident_bridge",
+      "arguments": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_words": 6
+    },
+    {
+      "name": "native_vfs_frame_bridge",
+      "arguments": [
+        "mutbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "machine_words": 6
+    }
+  ],
+  "imported_signatures": "The complete four import lines and exports/header are byte-identical to baseline.",
+  "entry_shapes": {
+    "resident": {
+      "saved": 128,
+      "user": 4096,
+      "context": 13536
+    },
+    "frame": {
+      "raw": 160,
+      "user": 4096,
+      "context": 13712
+    }
+  },
+  "private_result_domains": {
+    "resident_prepare": {
+      "ready": "0",
+      "invalid": "18446744073709551594",
+      "packet_or_stage_failure": "18446744073709551611"
+    },
+    "frame_prepare_route": {
+      "terminal": {
+        "range": "[0,2^32)",
+        "meaning": "zero extension of the exact original u32 status after completing that original path"
+      },
+      "ordinary": {
+        "value": "4294967296",
+        "meaning": "original capture/routing complete; execute the original resident bridge and publication"
+      },
+      "exit": {
+        "expression": "8589934592 | (number << 8) | status",
+        "number_values": [
+          60,
+          231
+        ],
+        "status_range": [
+          0,
+          255
+        ],
+        "meaning": "original close-range packet prepared; execute exact original exit_cleanup"
+      }
+    }
+  },
+  "invariants": [
+    "No new storage, scratch offsets, imports, public exports, buffer sizes, external operations or policy limits.",
+    "Each preparation phase returns only after all original loans end. No borrowed child view crosses a new helper boundary.",
+    "Ordinary dispatch preserves borrow, call, loan-end sequence before original result publication.",
+    "Each original u32 completion is exactly representable in u64 and below both private continuation domains.",
+    "Exit number is only60 or231; status is masked to255; checked shift by8 is in range and exact.",
+    "Exit decoding recovers exact number/status;2^33 marker is removed by byte masks and cannot overlap ordinary or terminal returns.",
+    "Original exit_cleanup is exact and keeps status, number, result, terminal-state write order and original16/18 return.",
+    "Metadata/identity/error paths remain in preparation; each path publishes its result once."
+  ],
+  "limits": {
+    "function_capacity_unchanged": 128,
+    "candidate_functions": 77,
+    "original_functions": 72,
+    "original_unchanged_definitions": 70,
+    "new_private_helpers": 5,
+    "maximum_new_helper_machine_words": 6,
+    "original_imports": 4,
+    "new_imports": 0,
+    "boot_stack_limit": 65536,
+    "original_formula": "3 * incoming +4096 <=65536"
+  },
+  "actual_failure": {
+    "checkpoint_commit": "9792e3df1829701cc20a61912cdfddd29e84b206",
+    "report": {
+      "bytes": 6010976,
+      "sha256": "f02470bd412942277da0948be2e7d20fff8bedd115ddf71c23dd589ec07ed22a",
+      "git_blob": "b5907c1ab4a2fd80183fc22f80bb5e80de094b58"
+    },
+    "original_run": "local exact44ee / originala156 / Python3.13.5",
+    "child_exit_code": 1,
+    "runtime_seconds": 8.706873,
+    "failing_root": "native_disk_init_vm_frame",
+    "incoming": 36640,
+    "required": 114016,
+    "margin": -48480,
+    "other_roots_passed": 12,
+    "evidence_scope": "Whole saved report and decoded JSONL independently read locally before offline. Report Git identity is computed; later cloud fetch404 means no fresh remote full-report readback claimed."
+  },
+  "static_cost_only": {
+    "method": "Conditional600+16*N own-debt; N distinct typed SSA declarations including block params. Matches old measured debts, not candidate object/Analyzer evidence.",
+    "original_frame_own": 4568,
+    "candidate_frame_own": 1096,
+    "original_resident_own": 1576,
+    "candidate_resident_own": 968,
+    "exit_helper_own": 1064,
+    "prepare_route_own": 4200,
+    "old_providers_retained": {
+      "ordinary_incoming": 32560,
+      "exit_incoming": 32656,
+      "identified_maximum": 32656,
+      "original_maximum": 36640,
+      "saving": 3984,
+      "still_exceeds20480": true
+    },
+    "required_maximum": 20480,
+    "warning": "Other revisions, actual prologues and complete final13-root graph still need compiled-byte and original Analyzer checks."
+  },
+  "execution": {
+    "candidate_AST": false,
+    "candidate_compile": null,
+    "candidate_object": null,
+    "candidate_stack": null,
+    "original_Analyzer_rerun": false,
+    "runtime_qualified": false,
+    "stack_qualified": false
+  }
+}
