@@ -1,0 +1,259 @@
+{
+  "actual_review_scope": {
+    "C_compiler": 0,
+    "Git_API": 0,
+    "HIA_compiler": 0,
+    "HIA_interpreter": 0,
+    "Linux_wait": 0,
+    "author_execution": 0,
+    "compile_source": 0,
+    "final_mechanical_author_AST": 1,
+    "guest": 0,
+    "h": 0,
+    "native_entries": 0,
+    "preliminary_author_AST": 1,
+    "prepare": 0,
+    "project_imports": 0,
+    "ref_mutations": 0,
+    "total_author_AST": 2,
+    "workflow": 0
+  },
+  "author_evidence": {
+    "author_original_lost_report_not_restored": true,
+    "original_recovery_report": {
+      "bytes": 24042,
+      "git_blob_computed_only": "fa72d410a90a62242be93a1890fe4d922124fe00",
+      "path": "/workspace/scratch/284970d60e09/waitid-composition-peer108/author-source-check-recovery108-original.json",
+      "sha256": "7ce3cf61449495f90ed7ab3c1719504f7192828013ec2ef073f78aaa28b30142"
+    },
+    "reexecuted_by_this_reviewer": false
+  },
+  "blocking_findings": [],
+  "default_syscall_qualified": false,
+  "files": [
+    {
+      "bytes": 15745,
+      "git_blob": "9e1207f11c4ad6406fd80d019844a1763c4fd3bd",
+      "path": "compatibility/task-waitid-normal-siginfo-step-abi.json",
+      "sha256": "a37ad9961f8426d9e9aa1ebdbc3ed3293f2795bd2d079d67e4e71f510e31464f",
+      "snapshot_path": "/workspace/scratch/284970d60e09/waitid-composition-peer108/source-original/compatibility/task-waitid-normal-siginfo-step-abi.json",
+      "source_path": "/workspace/scratch/284970d60e09/waitid-composition107/source/compatibility/task-waitid-normal-siginfo-step-abi.json"
+    },
+    {
+      "bytes": 7715,
+      "git_blob": "388d62a453ad47d128071bc56f0cc197c2cac635",
+      "path": "docs/native-task-waitid-normal-siginfo-step.md",
+      "sha256": "e7373bc23b4cca9a56e129e0b4fb767f6641de5b824aaf7844fe89d903f410f3",
+      "snapshot_path": "/workspace/scratch/284970d60e09/waitid-composition-peer108/source-original/docs/native-task-waitid-normal-siginfo-step.md",
+      "source_path": "/workspace/scratch/284970d60e09/waitid-composition107/source/docs/native-task-waitid-normal-siginfo-step.md"
+    },
+    {
+      "bytes": 16828,
+      "git_blob": "dc4b0d63c1e8316f8ca7abc92687acc5ba2981f9",
+      "path": "src/task_waitid_normal_siginfo_step.hepta",
+      "sha256": "7f1871c0871e00458e8bcf3cd2356d0d4531864a008b039c4348cb940abf0809",
+      "snapshot_path": "/workspace/scratch/284970d60e09/waitid-composition-peer108/source-original/src/task_waitid_normal_siginfo_step.hepta",
+      "source_path": "/workspace/scratch/284970d60e09/waitid-composition107/source/src/task_waitid_normal_siginfo_step.hepta"
+    },
+    {
+      "bytes": 20194,
+      "git_blob": "7aeb6a3f39aafc58419836187cad038139a10336",
+      "path": "tools/author_task_waitid_normal_siginfo_step.py",
+      "sha256": "d7566f84252b20de0f84b6e877fcbe101fb88d36dea84767907527b13473d465",
+      "snapshot_path": "/workspace/scratch/284970d60e09/waitid-composition-peer108/source-original/tools/author_task_waitid_normal_siginfo_step.py",
+      "source_path": "/workspace/scratch/284970d60e09/waitid-composition107/source/tools/author_task_waitid_normal_siginfo_step.py"
+    }
+  ],
+  "findings": [
+    {
+      "area": "Shapes and complete request words",
+      "conclusion": "PASS",
+      "detail": "Exact full-width lengths96/128/1088 precede any dereference. Tail offsets64/72/80/88 implement composition version1, full-u64 UID<=UINT32_MAX, two zero reserved words. Invalid shape/tail has no store. First64 request bytes, including raw selectors/options, expected epoch and parent incarnation, are loaned unchanged to the pinned normal-step. The caller supplies no producer-status word.",
+      "functions": [
+        "native_task_waitid_normal_siginfo_step",
+        "wic_request_valid"
+      ]
+    },
+    {
+      "area": "Private ledger and actual status",
+      "conclusion": "PASS",
+      "detail": "Live ledger128 is copied into work[256,384); the normal provider receives this private mutbuf and work[384,928), never the live ledger root. After its three loans end, the actual full-u64 return is stored at work936 and compared directly with u64 zero. Every nonzero value is returned unchanged without invoking the formatter or examining retained result bytes. This includes high-bit nonzero statuses; no low32 conversion is present.",
+      "functions": [
+        "wic_stage",
+        "native_task_waitid_normal_siginfo_step"
+      ]
+    },
+    {
+      "area": "Formatter dataflow and failure boundary",
+      "conclusion": "PASS",
+      "detail": "Only current normal return0 reaches the formatter. Its read roots are freshly initialized context[928,960) and current normal result[384,512), with private mutbuf siginfo[960,1088). Actual formatter status is checked after all loans end. Only its exact zero reaches commit. A formatter refusal after private event consumption leaves live ledger and public256 unchanged because live publication has not begun.",
+      "functions": [
+        "native_task_waitid_normal_siginfo_step"
+      ]
+    },
+    {
+      "area": "Complete publication and retained siginfo bytes",
+      "conclusion": "PASS",
+      "detail": "Private siginfo is initialized from all128 entry public bytes. The fixed publisher copies normal bytes8..127, six4-byte fields at siginfo offsets0/4/8/16/20/24, staged ledger128, and READY8 last. Independent extraction finds9 copies with equal source/destination lengths and17 fully ended publisher loans. Only152 public bytes are destinations: normal128 plus siginfo24. The other104 siginfo bytes are untouched. No normal-refusal branch follows a public or live-ledger write.",
+      "functions": [
+        "wic_stage",
+        "wic_publish",
+        "wic_copy"
+      ]
+    },
+    {
+      "area": "Every normal nonzero return preserves live/public state",
+      "conclusion": "PASS",
+      "detail": "All nonzero returns are either preflight -22, the actual normal-provider status, or the actual formatter status. Neither provider can write the live ledger or public prefix through its passed views. The only writer of those roots is reached behind both zero gates and returns0 after fixed-bound copying. Thus under the declared owned-buffer and provider contracts, nonzero normal return preserves live128/public256; request96 remains read-only. Scratch832 may change. This is deferred publication, not rollback.",
+      "functions": [
+        "native_task_waitid_normal_siginfo_step",
+        "wic_publish"
+      ]
+    },
+    {
+      "area": "Epoch and exclusive ownership",
+      "conclusion": "PASS_WITH_DECLARED_EXTERNAL_OWNERSHIP_PRECONDITION",
+      "detail": "The complete original ledger is staged and the original expected epoch/parent fields are passed unchanged. The pinned normal provider performs its own epoch checks on that snapshot. Continuous exclusive serialized ownership is explicitly required from snapshot through commit, preventing an intervening owner write from being overwritten. UID provenance, current-task authority, concurrent readers, atomic multiword publication, interruption and hard-fault rollback are not supplied or claimed.",
+      "functions": [
+        "native_task_waitid_normal_siginfo_step",
+        "wic_stage"
+      ]
+    },
+    {
+      "area": "Loan lifetimes, fixed bounds and register capacity",
+      "conclusion": "PASS_SOURCE_INSPECTION_NATIVE_VERIFIER_PENDING",
+      "detail": "All27 created loans have an explicit matching end; manual block review confirms no loan crosses a control-flow terminal. Normal views[256,384)/[384,928), formatter reads[928,960)/[384,512) and mutable[960,1088), and all publisher pairs are disjoint as required. Each copy has fixed equal lengths4/8/120/128; the loop accesses0..length-1 with maximum increment128. Read/write64 helpers are byte-identical to original normal helpers apart from definition names and use shifts0..56. Independent counting finds7 functions/23 blocks and maximum6 register words across all30 interfaces.",
+      "functions": [
+        "native_task_waitid_normal_siginfo_step",
+        "wic_stage",
+        "wic_publish",
+        "wic_read64",
+        "wic_write64",
+        "wic_copy"
+      ]
+    },
+    {
+      "area": "Separate component and Linux outcomes",
+      "conclusion": "PASS",
+      "detail": "Composition0 does not overwrite the original normal result word40. ECHILD remains Linux result-10 while successful formatting publishes six zero fields. A valid BLOCK placeholder causes formatter-11, preserves live/public state and grants no completed Linux result. Future scheduler integration is explicitly required; old READY after any refusal is not a new result.",
+      "functions": [
+        "native_task_waitid_normal_siginfo_step"
+      ]
+    },
+    {
+      "area": "Graph expectations and qualification boundary",
+      "conclusion": "PASS_SOURCE_EXPECTATIONS_ONLY",
+      "detail": "The unchanged normal3-object/11-record/4-relocation/7-export/3616B graph plus new caller3 records/992B and formatter1 record/352B gives source expectations5 objects,15 records,6 relocations,9 exports,4960 metadata bytes. Whole objects/text/metadata and all complete exports must be freshly bound; complete exported stack requires a new3*(bound+8)+4096<=65536 measurement. No old normal or standalone formatter receipt qualifies the new composition.",
+      "functions": [
+        "native_task_waitid_normal_siginfo_step"
+      ]
+    },
+    {
+      "area": "Deterministic author and source scope",
+      "conclusion": "PASS",
+      "detail": "The author literal equals all16828 HIA bytes and the embedded source hash matches. Source definitions/imports/blocks and direct provider calls are deterministic; optimized Python is explicitly refused. The complete ABI and document agree on ownership, no stores before preflight, private scratch, actual-status gating, retained104 bytes, zero-only publication and separate native qualification. Existing frozen normal/formatter sources and defaults are unchanged.",
+      "functions": [
+        "render",
+        "main"
+      ]
+    }
+  ],
+  "full_linux_acceptance": "HOLD",
+  "independent_evidence": {
+    "mechanical_driver": {
+      "bytes": 11499,
+      "git_blob_computed_only": "abedbd4a4928dae89e26f0b8b61d1f570dd65dbe",
+      "path": "/workspace/scratch/284970d60e09/waitid-composition-peer108/review-source.py",
+      "sha256": "7c03f1d5c086d3ca4498c30425771ca724f5f86b1011351edeeac19f9eb10821"
+    },
+    "mechanical_original": {
+      "bytes": 18592,
+      "git_blob_computed_only": "924e03237f44bfbe62dbe82ae12721a0d8c9cdf4",
+      "path": "/workspace/scratch/284970d60e09/waitid-composition-peer108/source-mechanical-check-original.json",
+      "sha256": "dee304ae333981ad287ebf2cddd4c41f8a808ddf07136efa1ee8271cf23d0625"
+    },
+    "snapshot": {
+      "bytes": 2492,
+      "git_blob_computed_only": "9d17176cb58d791339d0e475ce908df88ab5b931",
+      "path": "/workspace/scratch/284970d60e09/waitid-composition-peer108/snapshot-receipt.json",
+      "sha256": "3c115c68d2677ea0038f23a7b98376435feee422914bf6b1990ac16b6e93a175"
+    }
+  },
+  "method": "Complete composition HIA, ABI and document read; all executable author statements read with AST literal equality to the complete HIA; original normal and formatter contracts/pins compared; independent byte/range/metadata checks. No author analysis functions imported or reused.",
+  "native_compilation_qualified": false,
+  "native_execution_qualified": false,
+  "path_partition_is_execution_evidence": false,
+  "production_source_modified": false,
+  "provider_review_scope": {
+    "contracts_read_and_compared": true,
+    "normal_and_formatter_source_bytes_and_ABIs_fully_hashed": true,
+    "transitive_owner_admission_full_source_reread": false,
+    "transitive_source_identity_basis": "Original normal-native119244B input manifest and immutable published tree4b; no new transitive native qualification."
+  },
+  "remaining_execution_gates": [
+    "Compile with unchanged released disjoint compiler and verify whole empty-PATH two-generation outputs.",
+    "Bind five complete objects, all nine exports, fifteen ABI records, six external relocations, complete linked text and4960 metadata bytes.",
+    "Measure the complete exported stack graph under the unchanged65536-byte reservation.",
+    "Run actual owned-buffer cases with raw guards/tails, all refusal paths, source-provider controls, current-status gates, full-u64 and epoch cases, reuse histories and preserved104 siginfo bytes.",
+    "Independently replay all saved evidence. Actual host-Linux comparison, default routes, usercopy, scheduler and whole-kernel acceptance remain separate."
+  ],
+  "reviewer": "/root/formatter_execution107",
+  "schema": "heptakernel.waitid-normal-siginfo-step-independent-source-review.v1",
+  "source_derived_path_partition": [
+    {
+      "condition": "shape or composition tail invalid",
+      "formatter_calls": 0,
+      "live_ledger_unchanged_bytes": 128,
+      "normal_calls": 0,
+      "public_unchanged_bytes": 256,
+      "returned_component_status": "u64(-22)",
+      "scratch_changes": false
+    },
+    {
+      "condition": "actual normal status nonzero",
+      "formatter_calls": 0,
+      "live_ledger_unchanged_bytes": 128,
+      "normal_calls": 1,
+      "public_unchanged_bytes": 256,
+      "returned_component_status": "exact actual full-u64 normal status",
+      "scratch_changes": true
+    },
+    {
+      "condition": "normal0 and actual formatter status nonzero",
+      "formatter_calls": 1,
+      "live_ledger_unchanged_bytes": 128,
+      "normal_calls": 1,
+      "public_unchanged_bytes": 256,
+      "returned_component_status": "exact actual full-u64 formatter status",
+      "scratch_changes": true
+    },
+    {
+      "condition": "normal0 and formatter0",
+      "formatter_calls": 1,
+      "live_ledger": "equals private normal-step ledger",
+      "normal_calls": 1,
+      "public_normal128": "equals complete current normal result",
+      "public_siginfo128": "equals current formatter result;104 entry bytes preserved",
+      "returned_component_status": 0
+    }
+  ],
+  "source_packet": {
+    "bytes": 67054,
+    "git_blob_computed_only": "b58f12ce98b726a8b68cf26e228d6a8e3da6806f",
+    "path": "/workspace/scratch/284970d60e09/waitid-composition-peer108/source-packet-original.json",
+    "sha256": "af7bf9f2deb746b23823c9314668b531e46d208c11043035391ac9d910680424"
+  },
+  "source_recovery": {
+    "author_recovery_check_report_is_a_separate_new_run": true,
+    "environment_file_view_rebuilt_after_initial_review": true,
+    "final_all_source_bytes_equal_author_candidate": true,
+    "first_attempt_failure": "FileNotFoundError opening source-packet-original.json after workspace reconstruction",
+    "first_mechanical_attempt_failed_before_checking_any_source": true,
+    "initial_exact_snapshot_was_successfully_written_and_read_back": true,
+    "no_old_lost_check_report_hash_fabricated": true,
+    "old_author_check_report_historical_bytes_lost": true,
+    "original_four_source_and_packet_hashes_matched_after_restoration": true
+  },
+  "source_revision": 1,
+  "status": "SOURCE_REVIEW_PASS"
+}

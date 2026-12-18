@@ -1,0 +1,17 @@
+{
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import json\nimport os\nfrom pathlib import Path\nimport shutil\nimport stat\nimport sys\n\ndef path_observation(value):\n    path = Path(value)\n    try:\n        details = path.stat()\n    except FileNotFoundError:\n        return {'path': str(path), 'exists': False}\n    except OSError as error:\n        return {'path': str(path), 'exists': None, 'error_type': type(error).__name__, 'errno': error.errno}\n    kind = 'directory' if stat.S_ISDIR(details.st_mode) else 'regular_file' if stat.S_ISREG(details.st_mode) else 'other'\n    return {'path': str(path), 'exists': True, 'kind': kind}\n\ndef filesystem_observation(value):\n    path = Path(value)\n    try:\n        details = os.statvfs(path)\n    except OSError as error:\n        return {'path': str(path), 'read_succeeded': False, 'error_type': type(error).__name__, 'errno': error.errno}\n    return {\n        'path': str(path), 'read_succeeded': True,\n        'total_bytes': details.f_blocks * details.f_frsize,\n        'free_bytes': details.f_bfree * details.f_frsize,\n        'available_bytes': details.f_bavail * details.f_frsize,\n    }\n\noperator_home_path = Path.home()\nmachine_uname = os.uname()\ntool_names = ('git', 'gcc', 'bwrap', 'objdump', 'python3.12', 'dpkg-deb')\nknown_paths = {\n    'previously_known_build_root': '/data/heptakernel-284970-build',\n    'fixed_core_compiler': '/home/qian-qi/heptakernel-284970-build/toolchains/core-compiler/native-compiler',\n    'fixed_disjoint_compiler_directory': '/home/qian-qi/heptakernel-284970-build/toolchains/link-disjoint-compiler',\n    'fixed_disjoint_compiler_binary': '/home/qian-qi/heptakernel-284970-build/toolchains/link-disjoint-compiler/compiler-rebuilt-2',\n}\nreport = {\n    'schema': 'heptakernel.ai395-readonly-environment-preflight.v1',\n    'status': 'OBSERVATIONS_COLLECTED',\n    'uname': {name: getattr(machine_uname, name) for name in ('sysname', 'nodename', 'release', 'version', 'machine')},\n    'sys_version': sys.version,\n    'uid': os.getuid(), 'effective_uid': os.geteuid(),\n    'cwd': os.getcwd(), 'operator_home_path': str(operator_home_path),\n    'tools': {name: shutil.which(name) for name in tool_names},\n    'filesystems': {\n        'data': filesystem_observation('/data'),\n        'operator_home': filesystem_observation(operator_home_path),\n    },\n    'known_paths': {name: path_observation(value) for name, value in known_paths.items()},\n    'build_environment_qualified': False,\n    'project_source_content_read': False,\n    'project_compilers_invoked': 0,\n    'installation_or_clone_performed': False,\n    'system_files_opened_for_writing': 0,\n    'other_jobs_started_or_stopped': 0,\n}\nprint(json.dumps(report, sort_keys=True, indent=2))\n"
+  ],
+  "cpu_quota_percent": 100,
+  "cwd": "/",
+  "executable": "/usr/bin/python3",
+  "host": "ai395",
+  "idempotency_key": "heptakernel-284970-ai395-readonly-preflight01",
+  "memory_max_bytes": 268435456,
+  "nice": 15,
+  "timeout_seconds": 120
+}
