@@ -78,23 +78,28 @@ The `HIA_LIBRARY_MANIFEST` option selects a complete inventory for both
 `hia-libraries` and `hia-library-list`. Its default remains
 `compatibility/hia-library-components.json`, preserving the ten entries
 above. The separate `compatibility/hia-scalar-library-components.json`
-currently contains only `generic-qualified`; it is not automatically merged
-with the primary inventory.
+contains `generic-qualified`, `bit-scan` and `reciprocal`; it is not
+automatically merged with the primary inventory.
 
 ```sh
 make hia-library-list \
   HIA_LIBRARY_MANIFEST=compatibility/hia-scalar-library-components.json
 ```
 
-To build that profile, use the same explicit compiler and a fresh output
-directory with
-`HIA_LIBRARY_MANIFEST=compatibility/hia-scalar-library-components.json` and
-`HIA_LIBRARY_COMPONENTS=generic-qualified`. The profile's `all` selection
-also resolves to that one component. Its observed selected ordinary build
+To select entries from this profile, use the same explicit compiler and a
+fresh output directory with
+`HIA_LIBRARY_MANIFEST=compatibility/hia-scalar-library-components.json`.
+The next prepared request sets `HIA_LIBRARY_COMPONENTS=bit-scan,reciprocal`;
+it selects only those two new entries and requires at most four compiler
+calls. The current profile's `all` selection resolves to all three entries;
+that three-entry `all` build has not been executed.
+
+The original one-entry profile's selected `generic-qualified` ordinary build
 completed two compiler calls, both with exit 0 and empty stderr. Both complete
 outputs equal the original 4,264-byte object, containing 3,137 text bytes and
-352 metadata bytes. The per-invocation ten-component/twenty-call bound is
-unchanged; a profile's complete `all` closure must fit it.
+352 metadata bytes. Its manifest row remains unchanged in the expanded
+profile. The per-invocation ten-component/twenty-call bound is unchanged;
+a profile's complete `all` closure must fit it.
 
 The [generic arithmetic ABI](../compatibility/linux-generic-mul-add-div-abi.json)
 has a separate observed 47,950-return native result. Its contract implements
@@ -108,8 +113,28 @@ The complete 38-file task archive preserves all four compiler streams,
 retained stdin, both original reports and all 28 admission inputs; the five
 tool identities match their preflight values after execution. This campaign
 selected only `generic-qualified`; it did not run either inventory's `all`
-command, GCC, a linker, native code or a guest. Reciprocal and bit-scan entries
-are not included in this inventory.
+command, GCC, a linker, native code or a guest.
+
+| Supplemental component | Complete object bytes | Typed exports | Existing native returns |
+| --- | ---: | ---: | ---: |
+| `generic-qualified` | 4,264 | 1 | 47,950 |
+| `bit-scan` | 3,424 | 3 | 699,840 |
+| `reciprocal` | 3,320 | 2 | 284,263 |
+
+The [bit-scan ABI](../compatibility/linux-bit-scan-abi.json) binds u32
+`ffs`/`fls` and u64 `fls64`, including zero. The
+[reciprocal ABI](../compatibility/linux-reciprocal-abi.json) binds the basic
+positive-divisor helper and a canonical packed constructor descriptor.
+It does not claim Linux C struct layout, arbitrary descriptors, a zero
+divisor or advanced reciprocal helpers. Both entries reuse complete
+previously qualified source, object, text and metadata identities.
+
+The [two-entry ordinary-build request](../validation/hia-scalar-library-three-8180/README.md)
+and its 12-case data fixture are source-prepared at this checkpoint; neither
+has yet run. The planned objects total 6,744 bytes, with 3,429 text bytes and
+1,664 metadata bytes. No new native result is claimed by adding the two
+manifest rows, and the next request does not recompile `generic-qualified`
+or run the primary inventory.
 
 `compatibility/hia-library-components.json` locks complete source and compiler
 bytes, expected complete objects, typed export/import order, parameter and
