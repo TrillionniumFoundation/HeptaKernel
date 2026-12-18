@@ -1,0 +1,142 @@
+{
+  "schema": "heptakernel.linux-bitrev-finite-validation-plan.v1",
+  "status": "SOURCE_ONLY_NO_SUBJECT_STARTED",
+  "source": {
+    "bytes": 4089,
+    "sha256": "74eb78bf9c5b007357608e3d8815212ff6f5c52fc54e9a2a88227522fb472e38",
+    "git_blob": "8a0fc3ca2e3424d8fa436c41dce4eac5625d166e"
+  },
+  "fixture": {
+    "bytes": 7351,
+    "sha256": "c3b5782b983aa69f65ead8ef307484245945cabb1df4aa84726d048fd35b37b1",
+    "git_blob": "1443cad7bdd7fb63e65029c878a9affb837b12ca"
+  },
+  "reference": {
+    "bytes": 4191,
+    "sha256": "274ab46ff08bbfd93d48b499108349f1bc11642072181bfafe03779274b181ac",
+    "git_blob": "ca86a896a8ffd71bf9438673cd7f562fdc144aea"
+  },
+  "abi": {
+    "bytes": 6219,
+    "sha256": "f5326a4e3b404c2ee5e37128c8c13ff51ffad64af286200f32a533c87d5a1477",
+    "git_blob": "959521c53d65cdc5b38dc5becdc15531b18416cf"
+  },
+  "compile_request": {
+    "bytes": 3922,
+    "sha256": "244fd9d30c48ef0d8871d6deeb68d007f4085e06c710314d3112345005cbd167",
+    "git_blob": "1f074423c046e04fa8e8ba1caef6de01afccfbda"
+  },
+  "fixture_families": [
+    {
+      "name": "exhaustive8",
+      "width": 8,
+      "primary_cases": 256,
+      "inputs": "0..255"
+    },
+    {
+      "name": "exhaustive16",
+      "width": 16,
+      "primary_cases": 65536,
+      "inputs": "0..65535"
+    },
+    {
+      "name": "u32_to_u8_narrowing",
+      "width": 8,
+      "primary_cases": 1792,
+      "high_patterns": [
+        256,
+        65536,
+        16777216,
+        2147483648,
+        4294901760,
+        4294967040,
+        2779096320
+      ],
+      "low_values": 256
+    },
+    {
+      "name": "u32_to_u16_narrowing",
+      "width": 16,
+      "primary_cases": 262144,
+      "high_patterns": [
+        65536,
+        2147483648,
+        4294901760,
+        2779054080
+      ],
+      "low_values": 65536
+    },
+    {
+      "name": "u32_boundaries",
+      "width": 32,
+      "primary_cases": 112,
+      "explicit_values": 16,
+      "per_bit_values": "onehot, complement, onehot-1 at all 32 positions"
+    },
+    {
+      "name": "u32_deterministic_random",
+      "width": 32,
+      "primary_cases": 65536,
+      "seed": 1831565813,
+      "steps": "x ^= x << 13; x ^= x >> 17; x ^= x << 5; all u32"
+    },
+    {
+      "name": "literal_original_macros",
+      "reference_only": true,
+      "cases": 18,
+      "widths": [
+        8,
+        16,
+        32
+      ]
+    }
+  ],
+  "counts": {
+    "primary_cases": 395376,
+    "width8_cases": 2048,
+    "width16_cases": 327680,
+    "width32_cases": 65648,
+    "involution_calls": 395376,
+    "attempts": 790752,
+    "oracle_calls": 395394,
+    "oracle_bit_positions": 7360336,
+    "linux_reference_calls": 1054850,
+    "constant_cases": 18,
+    "generic32_calls": 0,
+    "new_guest_entries": 0
+  },
+  "expected_native_stdout": {
+    "path": "validation/linux-bitrev-source-8180/expected-native-stdout.txt",
+    "bytes": 309,
+    "sha256": "006878d20879c99ab3371fbf2234184db58b52f0d89821342a07b8732f503bbf",
+    "git_blob": "12828f7dc377334c2026f8a9848ffb243834268e"
+  },
+  "independently_checked_arithmetic": {
+    "bytes": 2001,
+    "sha256": "5c64b42c4ddf08764b8c6c475f1547fa036abd92f5baeb2875003821a07f622c",
+    "git_blob": "10fb146990eca843a77e6dd63cc99fd25f7ee9ad"
+  },
+  "native_stage": {
+    "status": "NOT_FROZEN_UNTIL_REAL_OBJECT_IDENTITY_AND_HOST_PREFLIGHT",
+    "minimum_commands": [
+      "One GCC build from the exact C/reference and the original twice-identical HIA object.",
+      "One run of that linked native image."
+    ],
+    "proposed_parent_method": {
+      "path": "validation/linux-crc32-native-8180/source-plan/native_once.py",
+      "bytes": 8915,
+      "sha256": "de5554a63e1a292819ba2cf3eca92de21d518e0569abe82c2727156542e75fb0",
+      "git_blob": "32987af83fe4269cd7b5d4e0af2f8cf1b3bf0c72"
+    },
+    "retained_limits_intent": "Preserve the already reviewed parent ownership/canonical/limits; one GCC and one native, each timeout 60 seconds, internal total alarm 180 seconds. Freeze exact method and real object/tool identities only after successful original compilation.",
+    "required_byte_checks": "Compare every original HIA .text byte in the linked native image, the complete 992-byte predicted .hia.abi when confirmed, all three export offsets, no external relocations, and non-executable stack; stdout alone does not qualify the image.",
+    "no_view_controls": "These scalar exports have no borrowed views. No invalid-backing probes are used.",
+    "no_claims": [
+      "No actual native result",
+      "No kernel caller stack proof",
+      "No guest or host-kernel activation",
+      "No complete dynamic host library closure"
+    ]
+  },
+  "actual_subject_calls": 0
+}

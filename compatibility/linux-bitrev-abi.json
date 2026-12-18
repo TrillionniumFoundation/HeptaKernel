@@ -1,0 +1,174 @@
+{
+  "schema": "heptakernel.linux-bitrev-abi.v1",
+  "status": "SOURCE_ONLY_NATIVE_VALIDATION_PENDING",
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "source": {
+    "path": "src/linux_bitrev.hepta.in",
+    "bytes": 4089,
+    "sha256": "74eb78bf9c5b007357608e3d8815212ff6f5c52fc54e9a2a88227522fb472e38",
+    "git_blob": "8a0fc3ca2e3424d8fa436c41dce4eac5625d166e"
+  },
+  "fixture": {
+    "path": "tests/linux_bitrev_native.c",
+    "bytes": 7351,
+    "sha256": "c3b5782b983aa69f65ead8ef307484245945cabb1df4aa84726d048fd35b37b1",
+    "git_blob": "1443cad7bdd7fb63e65029c878a9affb837b12ca"
+  },
+  "reference": {
+    "path": "tests/linux_bitrev_reference.h",
+    "bytes": 4191,
+    "sha256": "274ab46ff08bbfd93d48b499108349f1bc11642072181bfafe03779274b181ac",
+    "git_blob": "ca86a896a8ffd71bf9438673cd7f562fdc144aea"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "target": "x86-64 SysV LP64 scalar ABI",
+  "exports": [
+    {
+      "name": "native_linux_bitrev8",
+      "width": 8,
+      "parameters": [
+        "u32"
+      ],
+      "parameter_encoding": [
+        3
+      ],
+      "result": "u32",
+      "result_encoding": 3,
+      "effects": [
+        "trap"
+      ],
+      "effects_encoding": 8,
+      "contract": 1,
+      "imports": 0,
+      "external_call_sites": 0,
+      "input": "All u32 values; take the low 8 bits.",
+      "output": "Reverse those 8 bit positions and zero-extend to u32."
+    },
+    {
+      "name": "native_linux_bitrev16",
+      "width": 16,
+      "parameters": [
+        "u32"
+      ],
+      "parameter_encoding": [
+        3
+      ],
+      "result": "u32",
+      "result_encoding": 3,
+      "effects": [
+        "trap"
+      ],
+      "effects_encoding": 8,
+      "contract": 1,
+      "imports": 0,
+      "external_call_sites": 0,
+      "input": "All u32 values; take the low 16 bits.",
+      "output": "Reverse those 16 bit positions and zero-extend to u32."
+    },
+    {
+      "name": "native_linux_bitrev32",
+      "width": 32,
+      "parameters": [
+        "u32"
+      ],
+      "parameter_encoding": [
+        3
+      ],
+      "result": "u32",
+      "result_encoding": 3,
+      "effects": [
+        "trap"
+      ],
+      "effects_encoding": 8,
+      "contract": 1,
+      "imports": 0,
+      "external_call_sites": 0,
+      "input": "All u32 values; take the low 32 bits.",
+      "output": "Reverse those 32 bit positions and zero-extend to u32."
+    }
+  ],
+  "calling_convention": {
+    "HIA": "One u32 input and one u32 result. The widened 8/16 adapters correspond to the initial Linux macro narrowing to u8/u16.",
+    "machine": "One SysV integer argument; low 32 input bits are the HIA value. Return low 32 result bits with the whole 64-bit return carrier zero-extended.",
+    "fixture_prototypes": "uint64_t native_linux_bitrev8/16/32(uint32_t input); the u64 declaration is an observational check of the native return carrier.",
+    "compatibility_limit": "The widened adapters are not aliases for Linux's original u8/u16 C calling signatures.",
+    "memory": "No buffers, memory reads, memory writes, tables, aliases, alignment or endianness dependencies in the HIA algorithm."
+  },
+  "semantics": {
+    "formula": "result = sum(((input >> i) & 1) * 2^(width - 1 - i), i=0..width-1).",
+    "zero": "Return zero.",
+    "narrowing": "bitrev8 ignores input bits 8..31; bitrev16 ignores input bits 16..31.",
+    "involution": "R_width(R_width(input)) = input & (2^width - 1).",
+    "trapping": "Declared trap effect is required by checked shifts. Every fixed shift count and masked left operand is valid for every u32 input.",
+    "public_scope": "bitrev8, bitrev16, bitrev32 result contracts at the pinned Linux revision. bitrev8x4, architecture overrides and new network callers are separate.",
+    "bitrev64": "No public bitrev64 interface in the complete fixed include/linux/bitrev.h; no new 64-bit export is invented."
+  },
+  "reference_semantics": {
+    "exact_fragments": 10,
+    "original_table_entries": 256,
+    "original_generic_functions_executed_if_native_runs": [
+      "generic___bitrev8",
+      "generic___bitrev16"
+    ],
+    "original_constant_macros_executed_if_native_runs": [
+      "__constant_bitrev8",
+      "__constant_bitrev16",
+      "__constant_bitrev32"
+    ],
+    "original_public_macros_executed_if_native_runs": [
+      "bitrev8",
+      "bitrev16"
+    ],
+    "generic32": "The complete upstream generic32 body is preserved only as source data. It is not compiled into the fixture reference or called, because u16 promotes to signed int before its << 16.",
+    "thirty_two_bit_reference": "The complete original __constant_bitrev32 macro uses u32 throughout and is evaluated for every runtime u32 fixture input. The name 'constant' does not restrict its arithmetic domain.",
+    "C_dialect": "GNU statement-expression macros with fixed-width stdint aliases; CHAR_BIT=8, unsigned int=32 bits, unsigned long=64 bits checked in C."
+  },
+  "metadata": {
+    "expected_bytes": 992,
+    "exports": 3,
+    "imports": 0,
+    "external_calls": 0,
+    "magic": "HIALVW01",
+    "status": "PREDICTED_UNTIL_ORIGINAL_COMPILER_RESULT"
+  },
+  "source_counts": {
+    "functions": 3,
+    "blocks": 3,
+    "operations": 90,
+    "typed_block_parameters_and_lhs": 93,
+    "per_function_typed_names": [
+      24,
+      31,
+      38
+    ]
+  },
+  "planned_fixture": {
+    "primary_cases": 395376,
+    "width8_cases": 2048,
+    "width16_cases": 327680,
+    "width32_cases": 65648,
+    "involution_calls": 395376,
+    "attempts": 790752,
+    "oracle_calls": 395394,
+    "oracle_bit_positions": 7360336,
+    "linux_reference_calls": 1054850,
+    "constant_cases": 18,
+    "generic32_calls": 0,
+    "new_guest_entries": 0
+  },
+  "arithmetic_evidence": {
+    "path": "validation/linux-bitrev-source-8180/arithmetic-review.json",
+    "bytes": 2001,
+    "sha256": "5c64b42c4ddf08764b8c6c475f1547fa036abd92f5baeb2875003821a07f622c",
+    "git_blob": "10fb146990eca843a77e6dd63cc99fd25f7ee9ad"
+  },
+  "actual_compilation": null,
+  "actual_native": null,
+  "actual_object": null,
+  "actual_linked_byte_review": null,
+  "actual_HIA_compilations": 0,
+  "actual_GCC_builds": 0,
+  "actual_native_runs": 0,
+  "guest_entries": 0,
+  "full_kernel_integration_proved": false
+}
