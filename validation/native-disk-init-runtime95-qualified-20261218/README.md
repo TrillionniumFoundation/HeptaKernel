@@ -33,14 +33,21 @@ The external checker wrapper explicitly binds `ROOT`, `SOURCE` and `WORKFLOW`
 to the frozen runtime95 checkout. The checker's own `__file__` identity remains
 the external published checker. The runner, wrapper, exact checker source and transaction records are retained
 with this result. The completed remote input inventory reread 1,117 distinct
-files, including 483 source inputs and 95 native objects. Its 502,088-byte
-manifest remains at the recorded remote path; the complete local body could
-not be transferred after all documented host routes became unreachable. Only
-262,144 temporary bytes had arrived, and those incomplete chunks are excluded
-from publication. `input-manifest-reference.json` retains the full original
-identity and the observed transfer failure. This affects export of that
-manifest, not the already completed independent aggregation or the complete
-canonical compressed report.
+files, including 483 source inputs and 95 native objects. Its complete
+502,088-byte manifest is now published as `input-manifest.json.xz`. Direct
+transfer stopped after 262,144 bytes when the documented host routes became
+unreachable. The retained prefix and original canonical report contain enough
+original identity records to reconstruct every byte. The recovered body matches
+the full SHA-256 recorded by the original remote transaction exactly.
+
+`input-manifest-reconstruction.json` records that recovery: 483 independently
+matching source receipts, four agreeing ordered inventories of all 95 native
+objects and the exact complete transferred prefix. This recovery executed zero
+native programs or guests and did not reread the remote source files. The
+original `input-manifest-reference.json`, `root-readback.json` and upstream
+package inventory remain unchanged as records of the earlier export state.
+The compressed prefix and portable recovery script are included so the exact
+byte reconstruction can be repeated from the published evidence alone.
 
 ## What changed in the kernel
 
@@ -115,6 +122,7 @@ All four proofs apply the original required-capacity rule:
 | Original complete build report | 36,450,986 | `0ee790651d999e9f636afada779904d55ea166c7cc36eb768b19f794d6af3252` |
 | Corrected checker source | 24,348 | `6f26c1e032b36c66f95b9599111419de1852f9bf477ac03f426770fc7c5139ab` |
 | Independent input manifest | 502,088 | `9c90780a45b45e63bf93d2991cf7a86b411d68a9058876e3e9dfc95a6eb9ca4c` |
+| Recovered input manifest XZ | 46,672 | `989f9e3214c64819d03a64673bbaccdd8e704db22ce2da2a71f5331e7d709eae` |
 | Independent transaction | 6,754 | `2adfc9838518452a68bde303bdc42bab865372c0cea9da6b63d5638989cbf3f3` |
 
 The source tree is `dcf8a067118c95dd556921281337c8db63bc392f`; the corrected
@@ -129,8 +137,20 @@ reports, compiler identities, image and stack proofs. The canonical compressed
 JSON is the complete aggregation record. `root-readback.json` records the
 independent local inspection. `publication-manifest.json` binds the published
 evidence files and their modes, lengths and hashes; `upstream-package-manifest.json`
-retains the original package inventory and its explicit remote-only manifest
-limitation.
+retains the original package inventory and the export limitation observed at
+that time. The updated publication inventory records the completed recovery.
+
+From the repository root, use a fresh output directory to reproduce the
+original manifest without a remote host or compiler:
+
+```sh
+python3 -B validation/native-disk-init-runtime95-qualified-20261218/reconstruct_input_manifest.py --output build/runtime95-manifest-recovery
+```
+
+The script verifies the retained canonical report, diagnostic and prefix,
+reconstructs the original ordering and accepts the result only if all 502,088
+bytes match the original complete SHA-256. Its local output paths may differ;
+the reconstructed manifest and its compressed bytes are identical.
 
 ## Remaining gates
 
