@@ -1,0 +1,278 @@
+{
+  "schema": "heptakernel.linux-bitmap-empty-full-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "baseline_public": {
+    "path": "src/linux_find_bit_public.hepta.in",
+    "bytes": 1355,
+    "sha256": "08bbf47eea88f7d2510bf5fd76af047c14fdf3b6d5985d31eab2fbe6d84080ae",
+    "git_blob": "f57b667cca2a529da3c00f8a4a6fce01197a7248"
+  },
+  "candidate": {
+    "bytes": 878,
+    "sha256": "5c811282da53a49a9a9b53fe44a84a7b058e6fbaca842118166a8e9d0e3565a4",
+    "git_blob": "c1025f294f7a5a8fe338b0d8a59ebd3982d9288a"
+  },
+  "patches": [
+    {
+      "index": 0,
+      "before_offset": 0,
+      "after_offset": 0,
+      "before": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(find_first_bit,find_first_zero_bit,find_next_bit,find_next_zero_bit)\nimport _find_first_bit(readbuf,u64) -> (u64) effects(read,trap)\nimport _find_first_zero_bit(readbuf,u64) -> (u64) effects(read,trap)\nimport _find_next_bit(readbuf,u64,u64) -> (u64) effects(read,trap)\nimport _find_next_zero_bit(readbuf,u64,u64) -> (u64) effects(read,trap)\n",
+      "after": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(bitmap_empty,bitmap_full)\nimport _find_first_bit(readbuf,u64) -> (u64) effects(read,trap)\nimport _find_first_zero_bit(readbuf,u64) -> (u64) effects(read,trap)\n"
+    },
+    {
+      "index": 1,
+      "before_offset": 223,
+      "after_offset": 223,
+      "before": "fn find_first_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64)\n  first_result:u64 = call(bitmap,size) {\"function\":\"_find_first_bit\"}\n  ret(first_result)\nend\nfn find_first_zero_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64)\n  first_zero_result:u64 = call(bitmap,size) {\"function\":\"_find_first_zero_bit\"}\n  ret(first_zero_result)\nend\n",
+      "after": "fn bitmap_empty(bitmap:readbuf,nbits:u32) -> (bool) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,nbits:u32)\n  empty_size:u64 = int.cast(nbits) {\"mode\":\"wrap\"}\n  empty_first:u64 = call(bitmap,empty_size) {\"function\":\"_find_first_bit\"}\n  empty_result:bool = compare.eq(empty_first,empty_size)\n  ret(empty_result)\nend\nfn bitmap_full(bitmap:readbuf,nbits:u32) -> (bool) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,nbits:u32)\n  full_size:u64 = int.cast(nbits) {\"mode\":\"wrap\"}\n  full_first:u64 = call(bitmap,full_size) {\"function\":\"_find_first_zero_bit\"}\n  full_result:bool = compare.eq(full_first,full_size)\n  ret(full_result)\nend\n"
+    },
+    {
+      "index": 2,
+      "before_offset": 878,
+      "after_offset": 878,
+      "before": "fn find_next_bit(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64)\n  next_result:u64 = call(bitmap,size,offset) {\"function\":\"_find_next_bit\"}\n  ret(next_result)\nend\nfn find_next_zero_bit(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64)\n  next_zero_result:u64 = call(bitmap,size,offset) {\"function\":\"_find_next_zero_bit\"}\n  ret(next_zero_result)\nend\n",
+      "after": ""
+    }
+  ],
+  "patch_method": "Sequential exact byte offsets and full before/after strings, inverse in reverse order; the final zero-length replacement is reinserted at its frozen offset.",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true,
+  "unchanged_provider": {
+    "source": {
+      "bytes": 6205,
+      "sha256": "1e6d28c33c3b5e7826b051529c14f6ca91a831bcd43948f513c8216a23d2d1c8",
+      "git_blob": "e23078d8cf68932002bdc6d9ebf8673129fa2f88"
+    },
+    "object": {
+      "bytes": 6608,
+      "sha256": "6f34813e65f7002f91fd87c899dd52721cd36c22776e31e8b8188c98b08315de",
+      "git_blob": "ff34ebe1b23e01ae9e699aa2371f497449efd5f3"
+    }
+  },
+  "Linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "whole_fragments": [
+      {
+        "path": "reference/include/linux/bitmap.h",
+        "source": {
+          "bytes": 31839,
+          "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+          "git_blob": "7df1573a409c3c4959d119c337672965e27d5102"
+        },
+        "name": "BITMAP_LAST_WORD_MASK",
+        "kind": "complete_macro",
+        "text": "#define BITMAP_LAST_WORD_MASK(nbits) (~0UL >> (-(nbits) & (BITS_PER_LONG - 1)))\n",
+        "identity": {
+          "bytes": 80,
+          "sha256": "e626f2369078bbd2075c42414af7e3925e1be418ff4aff85263dbf9348af061b",
+          "git_blob": "331c8bff7f150d0dec07fba7c76829e2357d4c57"
+        }
+      },
+      {
+        "path": "reference/include/asm-generic/bitsperlong.h",
+        "source": {
+          "bytes": 1466,
+          "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+          "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0"
+        },
+        "name": "small_const_nbits",
+        "kind": "complete_macro",
+        "text": "#define small_const_nbits(nbits) \\\n\t(__builtin_constant_p(nbits) && (nbits) <= BITS_PER_LONG && (nbits) > 0)\n",
+        "identity": {
+          "bytes": 109,
+          "sha256": "7a46d7baeb5b5baa6d6f24dc3ef2785c4514a609e71a95e1884b3c5a002b23ed",
+          "git_blob": "dfff1006c5ef8398a63eb43474c7dd742b6219ea"
+        }
+      },
+      {
+        "path": "reference/include/uapi/linux/bits.h",
+        "source": {
+          "bytes": 459,
+          "sha256": "384a342b436c974782d101b5ba6e43d35c23d93de0f6530b22b513d46ff094e8",
+          "git_blob": "a04afef9efca42f062e142fcb33f5d267512b1e5"
+        },
+        "name": "__GENMASK",
+        "kind": "complete_macro",
+        "text": "#define __GENMASK(h, l) (((~_UL(0)) << (l)) & (~_UL(0) >> (__BITS_PER_LONG - 1 - (h))))\n",
+        "identity": {
+          "bytes": 88,
+          "sha256": "25c4551011aca1658866de55d7484e4abd1dda2681bbd75ba65e02bbb8d7672f",
+          "git_blob": "e31d38b1d45a4c6679fe1a6b731c1c1732182c36"
+        }
+      },
+      {
+        "path": "reference/include/asm-generic/bitops/__ffs.h",
+        "source": {
+          "bytes": 895,
+          "sha256": "1e7c8db53caf177033f9832966fd2eac8c9a834cc46ac717646359d6140b7939",
+          "git_blob": "3a899c626fdc35d98a0aa3026a5196e87fdef6f6"
+        },
+        "name": "static __always_inline __attribute_const__ unsigned int generic___ffs",
+        "kind": "complete_function",
+        "text": "static __always_inline __attribute_const__ unsigned int generic___ffs(unsigned long word)\n{\n\tunsigned int num = 0;\n\n#if BITS_PER_LONG == 64\n\tif ((word & 0xffffffff) == 0) {\n\t\tnum += 32;\n\t\tword >>= 32;\n\t}\n#endif\n\tif ((word & 0xffff) == 0) {\n\t\tnum += 16;\n\t\tword >>= 16;\n\t}\n\tif ((word & 0xff) == 0) {\n\t\tnum += 8;\n\t\tword >>= 8;\n\t}\n\tif ((word & 0xf) == 0) {\n\t\tnum += 4;\n\t\tword >>= 4;\n\t}\n\tif ((word & 0x3) == 0) {\n\t\tnum += 2;\n\t\tword >>= 2;\n\t}\n\tif ((word & 0x1) == 0)\n\t\tnum += 1;\n\treturn num;\n}\n",
+        "identity": {
+          "bytes": 488,
+          "sha256": "8fb0dab445c69dfe20e9d1b02cf55cb1bf8bbb4ee6aa1e7640b0524941aa5016",
+          "git_blob": "0d81598562cfa287735c40b25c2d7083b49252ad"
+        }
+      },
+      {
+        "path": "reference/include/asm-generic/bitops/__ffs.h",
+        "source": {
+          "bytes": 895,
+          "sha256": "1e7c8db53caf177033f9832966fd2eac8c9a834cc46ac717646359d6140b7939",
+          "git_blob": "3a899c626fdc35d98a0aa3026a5196e87fdef6f6"
+        },
+        "name": "__ffs",
+        "kind": "complete_macro",
+        "text": "#define __ffs(word) generic___ffs(word)\n",
+        "identity": {
+          "bytes": 40,
+          "sha256": "ee9bb0a4d32c01703aca6cbb8516f27360071cdba0759d4971fc5ffe01fe1a9e",
+          "git_blob": "51ae060e6ac2ae39691feba64f2cef20c36c071b"
+        }
+      },
+      {
+        "path": "reference/include/asm-generic/bitops/ffz.h",
+        "source": {
+          "bytes": 325,
+          "sha256": "2670e993fa25298639d89f63921d0ae7e8bcb1094a4e2ffb7460187f648cc839",
+          "git_blob": "0d010085fdecf824398353aa3116a6cf9556e921"
+        },
+        "name": "ffz",
+        "kind": "complete_macro",
+        "text": "#define ffz(x)  __ffs(~(x))\n",
+        "identity": {
+          "bytes": 28,
+          "sha256": "e61ee4d410a73226cb04988fd4c5eca0b1cf675d2c9d254f8e69fc289b4dcda0",
+          "git_blob": "7ab1dfa22a823dd27dcfac1d88cabdf421601458"
+        }
+      },
+      {
+        "path": "reference/lib/find_bit.c",
+        "source": {
+          "bytes": 8363,
+          "sha256": "791aa0c57790c6b75032b27fa6086080a3e85d80c2a1da01fbd45b5f45035da5",
+          "git_blob": "5ac52dfce73006660710a6fea5c761745b41ca49"
+        },
+        "name": "FIND_FIRST_BIT",
+        "kind": "complete_macro",
+        "text": "#define FIND_FIRST_BIT(FETCH, MUNGE, size)\t\t\t\t\t\\\n({\t\t\t\t\t\t\t\t\t\t\\\n\tunsigned long idx, val, sz = (size);\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tfor (idx = 0; idx * BITS_PER_LONG < sz; idx++) {\t\t\t\\\n\t\tval = (FETCH);\t\t\t\t\t\t\t\\\n\t\tif (val) {\t\t\t\t\t\t\t\\\n\t\t\tsz = min(idx * BITS_PER_LONG + __ffs(MUNGE(val)), sz);\t\\\n\t\t\tbreak;\t\t\t\t\t\t\t\\\n\t\t}\t\t\t\t\t\t\t\t\\\n\t}\t\t\t\t\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tsz;\t\t\t\t\t\t\t\t\t\\\n})\n",
+        "identity": {
+          "bytes": 353,
+          "sha256": "793b837e44eef933ffd8962652c4f22449736b2ecb5aad4f3b902c9f9a8afe4b",
+          "git_blob": "14ca1a29c9501b747eaf7c71ae199edb42cc78dd"
+        }
+      },
+      {
+        "path": "reference/lib/find_bit.c",
+        "source": {
+          "bytes": 8363,
+          "sha256": "791aa0c57790c6b75032b27fa6086080a3e85d80c2a1da01fbd45b5f45035da5",
+          "git_blob": "5ac52dfce73006660710a6fea5c761745b41ca49"
+        },
+        "name": "unsigned long _find_first_bit(",
+        "kind": "complete_function",
+        "text": "unsigned long _find_first_bit(const unsigned long *addr, unsigned long size)\n{\n\treturn FIND_FIRST_BIT(addr[idx], /* nop */, size);\n}\n",
+        "identity": {
+          "bytes": 133,
+          "sha256": "eaf0f0c906afc3a62127c3d3d2149435caa922ee564f79a27af2e50d60935561",
+          "git_blob": "910b95aacd016cd15a3b31886dc51ac3602e0f5c"
+        }
+      },
+      {
+        "path": "reference/lib/find_bit.c",
+        "source": {
+          "bytes": 8363,
+          "sha256": "791aa0c57790c6b75032b27fa6086080a3e85d80c2a1da01fbd45b5f45035da5",
+          "git_blob": "5ac52dfce73006660710a6fea5c761745b41ca49"
+        },
+        "name": "unsigned long _find_first_zero_bit(",
+        "kind": "complete_function",
+        "text": "unsigned long _find_first_zero_bit(const unsigned long *addr, unsigned long size)\n{\n\treturn FIND_FIRST_BIT(~addr[idx], /* nop */, size);\n}\n",
+        "identity": {
+          "bytes": 139,
+          "sha256": "40a231299e7345910af61e098dff2905a87288dc3608d5725f211e773f2d45fb",
+          "git_blob": "363c36cd4ecd0b0382ee6a5ae93c8f749ee54a53"
+        }
+      },
+      {
+        "path": "reference/include/linux/find.h",
+        "source": {
+          "bytes": 21149,
+          "sha256": "2cca3fbff1a9ab1492690f8b986f05e4f1209f40b0264c1894cbba35425e2571",
+          "git_blob": "a129f8205fb6c6698db29195b841f353462b73d3"
+        },
+        "name": "static __always_inline\nunsigned long find_first_bit(",
+        "kind": "complete_function",
+        "text": "static __always_inline\nunsigned long find_first_bit(const unsigned long *addr, unsigned long size)\n{\n\tif (small_const_nbits(size)) {\n\t\tunsigned long val = *addr & GENMASK(size - 1, 0);\n\n\t\treturn val ? __ffs(val) : size;\n\t}\n\n\treturn _find_first_bit(addr, size);\n}\n",
+        "identity": {
+          "bytes": 263,
+          "sha256": "3c034708af86aa0c20bccfc4deb3bd48cca45f9ccbc4abfe3207b785d0789f99",
+          "git_blob": "0ef50e5722e1685b5522d88f77861b200a0342b4"
+        }
+      },
+      {
+        "path": "reference/include/linux/find.h",
+        "source": {
+          "bytes": 21149,
+          "sha256": "2cca3fbff1a9ab1492690f8b986f05e4f1209f40b0264c1894cbba35425e2571",
+          "git_blob": "a129f8205fb6c6698db29195b841f353462b73d3"
+        },
+        "name": "static __always_inline\nunsigned long find_first_zero_bit(",
+        "kind": "complete_function",
+        "text": "static __always_inline\nunsigned long find_first_zero_bit(const unsigned long *addr, unsigned long size)\n{\n\tif (small_const_nbits(size)) {\n\t\tunsigned long val = *addr | ~GENMASK(size - 1, 0);\n\n\t\treturn val == ~0UL ? size : ffz(val);\n\t}\n\n\treturn _find_first_zero_bit(addr, size);\n}\n",
+        "identity": {
+          "bytes": 280,
+          "sha256": "02e5c63a96d49c3384efac46c03fcfa050c0cd0d9a28328c81e743ac2399b76c",
+          "git_blob": "ce64a578c1515d5d028a41d54592f8a1c44ce991"
+        }
+      },
+      {
+        "path": "reference/include/linux/bitmap.h",
+        "source": {
+          "bytes": 31839,
+          "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+          "git_blob": "7df1573a409c3c4959d119c337672965e27d5102"
+        },
+        "name": "static __always_inline\nbool bitmap_empty(",
+        "kind": "complete_function",
+        "text": "static __always_inline\nbool bitmap_empty(const unsigned long *src, unsigned nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\treturn ! (*src & BITMAP_LAST_WORD_MASK(nbits));\n\n\treturn find_first_bit(src, nbits) == nbits;\n}\n",
+        "identity": {
+          "bytes": 214,
+          "sha256": "a1533a2c084ae0e3761ff646087f8920338fec75574cc5753bd4ba449749338d",
+          "git_blob": "d18e4cc897bab98d47c51ecacbc9f289f94bed79"
+        }
+      },
+      {
+        "path": "reference/include/linux/bitmap.h",
+        "source": {
+          "bytes": 31839,
+          "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+          "git_blob": "7df1573a409c3c4959d119c337672965e27d5102"
+        },
+        "name": "static __always_inline\nbool bitmap_full(",
+        "kind": "complete_function",
+        "text": "static __always_inline\nbool bitmap_full(const unsigned long *src, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\treturn ! (~(*src) & BITMAP_LAST_WORD_MASK(nbits));\n\n\treturn find_first_zero_bit(src, nbits) == nbits;\n}\n",
+        "identity": {
+          "bytes": 225,
+          "sha256": "42cdb6e92d46788cc18e9d8832e0ea9dd10696a1bd37717e1536204d322c7242",
+          "git_blob": "d16c9e1db114ebfdb31370bffa88b3d862f2225f"
+        }
+      }
+    ],
+    "public_empty_full_names_only": true,
+    "source_search": {
+      "generic_empty_full_definitions_in_bitmap_c_or_h": 0
+    }
+  },
+  "selected_reference": {
+    "bytes": 2549,
+    "sha256": "b07528d6d278f8ee8b07d3b2685803f575cca00c6bf13d6b891ae3e01d45031d",
+    "git_blob": "b7f2b92d1418940925fd159544e547fa7805321f"
+  },
+  "reference_harness_bindings": "Macro aliases only rename six exported/static names. BITS_PER_LONG=64, __BITS_PER_LONG=64, _UL, GENMASK->__GENMASK and min are explicit LP64 harness bindings; this is selected original C, not a compiled complete Linux tree.",
+  "new_subject_calls": 0
+}

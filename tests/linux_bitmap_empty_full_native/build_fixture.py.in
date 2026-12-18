@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Author unary bitmap bytes and bytewise empty/full answers; no HIA or C calls."""
+from pathlib import Path
+import hashlib
+import json
+import struct
+import sys
+
+LENGTHS = list(range(131)) + [255, 256, 257, 4095, 4096, 4097, 65535, 65536, 65537]
+PATTERNS = ["zero", "full", "alternating", "sparse", "first", "last",
+            "padding", "valid-full", "one-clear", "shared-sequence"]
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+def fnv(raw):
+    result = 14695981039346656037
+    for byte in raw:
+        result = ((result ^ byte) * 1099511628211) & 0xffffffffffffffff
+    return format(result, "016x")
+
+def set_bit(data, bit):
+    data[bit // 8] |= 1 << (bit % 8)
+
+def recipe(nbits, pattern):
+    extent = 8 * ((nbits + 63) // 64)
+    data = bytearray(extent)
+    if pattern == "zero":
+        pass
+    elif pattern == "full":
+        data[:] = b"\xff" * extent
+    elif pattern == "alternating":
+        for byte in range(extent):
+            data[byte] = (0x55, 0xaa)[byte % 2]
+    elif pattern == "sparse":
+        for bit in range(nbits):
+            if bit % 61 == 0 or bit % 97 == 3:
+                set_bit(data, bit)
+    elif pattern == "first":
+        if nbits:
+            set_bit(data, 0)
+    elif pattern == "last":
+        if nbits:
+            set_bit(data, nbits - 1)
+    elif pattern == "padding":
+        for bit in range(nbits, extent * 8):
+            set_bit(data, bit)
+    elif pattern == "valid-full":
+        for bit in range(nbits):
+            set_bit(data, bit)
+    elif pattern == "one-clear":
+        for bit in range(nbits):
+            if bit != nbits // 2:
+                set_bit(data, bit)
+    elif pattern == "shared-sequence":
+        for byte in range(extent):
+            data[byte] = (byte * 73 + 19) & 255
+    else:
+        raise ValueError("unknown unary byte recipe")
+    empty = full = 1
+    for byte in range(extent):
+        remaining = min(8, max(0, nbits - 8 * byte))
+        mask = (1 << remaining) - 1
+        empty &= int((data[byte] & mask) == 0)
+        full &= int((data[byte] & mask) == mask)
+    return bytes(data), empty, full
+
+def build():
+    raw = bytearray(b"BEMPTY01" + struct.pack("<II", 1400, 8200))
+    rows = []
+    for nbits in LENGTHS:
+        for pattern in PATTERNS:
+            row = len(rows)
+            data, empty, full = recipe(nbits, pattern)
+            extra = (0, 1, 7)[row % 3]
+            raw += struct.pack("<6I", row, nbits, len(data), extra, empty, full)
+            raw += data
+            rows.append({"row": row, "nbits": nbits, "pattern": pattern,
+                         "extent": len(data), "extra": extra,
+                         "empty": empty, "full": full,
+                         "payload": identity(data), "fnv": fnv(data)})
+    assert len(rows) == 1400
+    fixture = bytes(raw)
+    plan = {"schema": "heptakernel.linux-bitmap-empty-full-fixed-fixture.v1",
+            "fixture": identity(fixture), "records": len(rows),
+            "lengths": LENGTHS, "patterns": PATTERNS, "maximum_extent": 8200,
+            "rows": rows, "positive_placements": 3,
+            "direct_positive_export_entries": 8400,
+            "zero_size_export_entries": 4, "short_circuit_export_entries": 6,
+            "short_circuit_nbits": [65, 129, 4294967295],
+            "short_view_trap_entries": 8, "successful_return_entries": 8410,
+            "total_export_entry_attempts": 8418,
+            "alias_scope": "Both unary exports share exactly the same stable read-only pointer and extent in each placement; no two-input alias API is invented.",
+            "scope": "Authored finite byte recipes; no compiled HIA or C reference executed."}
+    return fixture, plan
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit("one fresh output directory")
+    output = Path(sys.argv[1])
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    fixture, plan = build()
+    (output / "fixture.bin").write_bytes(fixture)
+    (output / "fixture-plan.json").write_text(json.dumps(plan, sort_keys=True, separators=(",", ":")) + "\n",
+                                            encoding="utf-8")
+    print(json.dumps({"schema": "heptakernel.linux-bitmap-empty-full-fixture-generation.v1",
+                      "fixture": identity(fixture), "records": plan["records"],
+                      "candidate_calls": 0, "compiler_calls": 0}, sort_keys=True))
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,231 @@
+{
+  "schema": "heptakernel.linux-bitmap-empty-full-abi.v1",
+  "status": "SOURCE_ABI_SPECIFICATION_NOT_COMPILED",
+  "source": {
+    "path": "src/linux_bitmap_empty_full.hepta.in",
+    "bytes": 878,
+    "sha256": "5c811282da53a49a9a9b53fe44a84a7b058e6fbaca842118166a8e9d0e3565a4",
+    "git_blob": "c1025f294f7a5a8fe338b0d8a59ebd3982d9288a"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "architecture": "x86_64",
+  "data_model": "LP64",
+  "endianness": "little",
+  "Linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "public_names": [
+      "bitmap_empty",
+      "bitmap_full"
+    ],
+    "generic_empty_full_names": [],
+    "return_type": "bool",
+    "count_type": "unsigned / unsigned int",
+    "count_width": 32,
+    "underlying_generic_find_result": "unsigned long / u64"
+  },
+  "exports": [
+    {
+      "name": "bitmap_empty",
+      "parameters": [
+        "readbuf",
+        "u32"
+      ],
+      "parameter_type_codes": [
+        6,
+        3
+      ],
+      "result": "bool",
+      "result_type_code": 5,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_bits": 10,
+      "effect_mask": 10,
+      "contract": 1,
+      "machine_argument_words": 3,
+      "symbol_index": 2,
+      "calls": 0
+    },
+    {
+      "name": "bitmap_full",
+      "parameters": [
+        "readbuf",
+        "u32"
+      ],
+      "parameter_type_codes": [
+        6,
+        3
+      ],
+      "result": "bool",
+      "result_type_code": 5,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_bits": 10,
+      "effect_mask": 10,
+      "contract": 1,
+      "machine_argument_words": 3,
+      "symbol_index": 3,
+      "calls": 0
+    }
+  ],
+  "imports": [
+    {
+      "name": "_find_first_bit",
+      "parameters": [
+        "readbuf",
+        "u64"
+      ],
+      "parameter_type_codes": [
+        6,
+        1
+      ],
+      "result": "u64",
+      "result_type_code": 1,
+      "effect_bits": 10,
+      "contract": 1,
+      "machine_argument_words": 3,
+      "symbol_index": 4,
+      "calls": 1
+    },
+    {
+      "name": "_find_first_zero_bit",
+      "parameters": [
+        "readbuf",
+        "u64"
+      ],
+      "parameter_type_codes": [
+        6,
+        1
+      ],
+      "result": "u64",
+      "result_type_code": 1,
+      "effect_bits": 10,
+      "contract": 1,
+      "machine_argument_words": 3,
+      "symbol_index": 5,
+      "calls": 1
+    }
+  ],
+  "static_counts": {
+    "functions": 2,
+    "blocks": 2,
+    "typed_instructions": 6,
+    "calls": 2,
+    "local_calls": 0,
+    "imports": 2,
+    "direct_loads": 0,
+    "stores": 0
+  },
+  "original_compiler": {
+    "bytes": 810457,
+    "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"
+  },
+  "provider_source": {
+    "path": "src/linux_find_bit.hepta.in",
+    "bytes": 6205,
+    "sha256": "1e6d28c33c3b5e7826b051529c14f6ca91a831bcd43948f513c8216a23d2d1c8",
+    "git_blob": "e23078d8cf68932002bdc6d9ebf8673129fa2f88"
+  },
+  "provider_object": {
+    "bytes": 6608,
+    "sha256": "6f34813e65f7002f91fd87c899dd52721cd36c22776e31e8b8188c98b08315de",
+    "git_blob": "ff34ebe1b23e01ae9e699aa2371f497449efd5f3"
+  },
+  "C_ABI": {
+    "prototype": "_Bool function(const unsigned char *bitmap, uint64_t byte_length, uint32_t nbits)",
+    "machine_arguments": [
+      "RDI=borrowed pointer",
+      "RSI=byte extent",
+      "EDX=nbits"
+    ],
+    "result": "AL is C bool; original HIA normalization yields RAX exactly0 or1.",
+    "raw_Linux_C_ABI": false,
+    "reason": "Upstream public inline takes a raw unsigned-long pointer plus unsigned-int count. The HIA borrowed ABI adds the explicit length lane."
+  },
+  "memory_contract": {
+    "sufficient_bytes": "8*ceil(nbits/64)",
+    "count_range": [
+      0,
+      4294967295
+    ],
+    "maximum_required_bytes": 536870912,
+    "maximum_read_byte_offset": 536870911,
+    "zero_length": "Both return true before any provider byte load; null/PROT_NONE with zero extent are not dereferenced.",
+    "padding": "Provider min(candidate,size) excludes arbitrary high padding bits; extra bytes beyond the last needed word are ignored.",
+    "early_return": "A valid set bit makes empty false; a valid clear bit makes full false. A decisive reached word returns before all later words, including an unbacked suffix.",
+    "malformed_extent": "An actually reached byte outside the HIA readbuf traps. No blanket claim that every shorter-than-complete view traps: an early decisive word may return.",
+    "alignment": "Original provider assembles each word from checked little-endian byte loads; HIA does not require word alignment.",
+    "borrow": "One live stable read-only borrowed view. Shared read-only aliases are allowed. No stores, ownership transfer, returned/retained borrow, atomic snapshot or concurrent writer semantics."
+  },
+  "result_contract": {
+    "bitmap_empty": "True iff all i in [0,nbits) are clear.",
+    "bitmap_full": "True iff all i in [0,nbits) are set.",
+    "boolean_range": [
+      0,
+      1
+    ],
+    "routing": "Exact u32-to-u64 extension, corresponding existing provider search, equality to size. The admitted count range lies below the provider's u64 cursor-wrap boundary.",
+    "constant_paths": "The pinned public small-constant mask branches agree on admitted valid stable views; no equivalence of optimized instruction count or undefined C malformed reads is claimed."
+  },
+  "metadata": {
+    "section": ".hia.abi",
+    "magic": "HIALVW01",
+    "version": 1,
+    "contract": 1,
+    "header_bytes": 32,
+    "record_bytes": 320,
+    "records": 4,
+    "expected_raw": {
+      "bytes": 1312,
+      "sha256": "b252e6220a71ac22adf0822f9f2b37b59bf8c8d05252aabfd5c1a4bbff35433a",
+      "git_blob": "72f9c9c0b56d53321dae0c4bbd4d79d3c7f7063d"
+    },
+    "hex": {
+      "path": "validation/linux-bitmap-empty-full-source-8180/expected-metadata.hex",
+      "bytes": 2625,
+      "sha256": "938864c3e620451a3d0d77b70e65ceb392717eb81359128807d7bfb55a12b037",
+      "git_blob": "a59b751277f00a904b7af7bbebc811100a6edf15"
+    }
+  },
+  "ELF_expectations": {
+    "type": "ET_REL",
+    "machine": "EM_X86_64",
+    "section_count": 8,
+    "symbol_table_entries": 6,
+    "external_CALL_relocations": 2,
+    "undefined_symbols": 2,
+    "text_bytes": null,
+    "object_identity": null
+  },
+  "typed_graph": {
+    "objects": 2,
+    "exports": 6,
+    "imports": 2,
+    "external_CALL_relocations": 2,
+    "provider_recompiled": false,
+    "bindings": [
+      [
+        "bitmap_empty",
+        "_find_first_bit"
+      ],
+      [
+        "bitmap_full",
+        "_find_first_zero_bit"
+      ]
+    ]
+  },
+  "qualification": {
+    "new_original_HIA_compiler": false,
+    "new_typed_link": false,
+    "new_native": false,
+    "actual_object": null,
+    "source_independent_review": null,
+    "kernel_activation": false,
+    "full_linux_complete": false
+  }
+}

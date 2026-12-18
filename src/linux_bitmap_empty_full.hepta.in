@@ -1,0 +1,18 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(bitmap_empty,bitmap_full)
+import _find_first_bit(readbuf,u64) -> (u64) effects(read,trap)
+import _find_first_zero_bit(readbuf,u64) -> (u64) effects(read,trap)
+fn bitmap_empty(bitmap:readbuf,nbits:u32) -> (bool) effects(read,trap) entry(start)
+block start(bitmap:readbuf,nbits:u32)
+  empty_size:u64 = int.cast(nbits) {"mode":"wrap"}
+  empty_first:u64 = call(bitmap,empty_size) {"function":"_find_first_bit"}
+  empty_result:bool = compare.eq(empty_first,empty_size)
+  ret(empty_result)
+end
+fn bitmap_full(bitmap:readbuf,nbits:u32) -> (bool) effects(read,trap) entry(start)
+block start(bitmap:readbuf,nbits:u32)
+  full_size:u64 = int.cast(nbits) {"mode":"wrap"}
+  full_first:u64 = call(bitmap,full_size) {"function":"_find_first_zero_bit"}
+  full_result:bool = compare.eq(full_first,full_size)
+  ret(full_result)
+end

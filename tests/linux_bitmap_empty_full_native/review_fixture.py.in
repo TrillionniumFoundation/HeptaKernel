@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Independent per-bit membership oracle; no HIA, C reference or compiler calls."""
+from pathlib import Path
+import hashlib
+import json
+import struct
+import sys
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+def fnv1a64(raw):
+    value = 14695981039346656037
+    for byte in raw:
+        value = ((value ^ byte) * 1099511628211) & ((1 << 64) - 1)
+    return format(value, "016x")
+
+def intended_bit(pattern, bit, nbits):
+    byte, lane = divmod(bit, 8)
+    if pattern == "zero":
+        return 0
+    if pattern == "full":
+        return 1
+    if pattern == "alternating":
+        return ((85 if byte % 2 == 0 else 170) >> lane) & 1
+    if pattern == "sparse":
+        return int(bit < nbits and (bit % 61 == 0 or bit % 97 == 3))
+    if pattern == "first":
+        return int(bit == 0 and nbits != 0)
+    if pattern == "last":
+        return int(nbits != 0 and bit == nbits - 1)
+    if pattern == "padding":
+        return int(bit >= nbits)
+    if pattern == "valid-full":
+        return int(bit < nbits)
+    if pattern == "one-clear":
+        return int(bit < nbits and bit != nbits // 2)
+    if pattern == "shared-sequence":
+        return (((byte * 73 + 19) % 256) >> lane) & 1
+    raise ValueError("unknown independent unary recipe")
+
+def review_fixture(raw, plan):
+    lengths = list(range(131)) + [255, 256, 257, 4095, 4096, 4097, 65535, 65536, 65537]
+    patterns = ["zero", "full", "alternating", "sparse", "first", "last",
+                "padding", "valid-full", "one-clear", "shared-sequence"]
+    need(len(raw) >= 16 and raw[:8] == b"BEMPTY01", "whole fixed header")
+    count, maximum = struct.unpack_from("<II", raw, 8)
+    need(count == 1400 == plan["records"] == len(plan["rows"]) and maximum == 8200,
+         "fixed row and size counts")
+    need(plan["lengths"] == lengths and plan["patterns"] == patterns, "exact independent domain")
+    need(identity(raw) == plan["fixture"], "complete fixture identity")
+    cursor = 16
+    output = ["BITMAP_EMPTY_FULL_GUARDED_V1"]
+    total_valid_bits = total_payload_bits = 0
+    cases = {}
+    for index, row in enumerate(plan["rows"]):
+        need(cursor + 24 <= len(raw), "whole row header")
+        fields = struct.unpack_from("<6I", raw, cursor)
+        cursor += 24
+        nbits, pattern = lengths[index // 10], patterns[index % 10]
+        extent, extra = ((nbits + 63) // 64) * 8, (0, 1, 7)[index % 3]
+        need(fields[:4] == (index, nbits, extent, extra), "fixed row order and extent")
+        need(row["row"] == index and row["nbits"] == nbits and row["pattern"] == pattern
+             and row["extent"] == extent and row["extra"] == extra, "plan literal agreement")
+        need(cursor + extent <= len(raw), "whole unary payload")
+        data = raw[cursor:cursor + extent]
+        cursor += extent
+        need(identity(data) == row["payload"] and fnv1a64(data) == row["fnv"], "whole payload identity")
+        members = set()
+        for bit in range(8 * extent):
+            actual = (data[bit // 8] >> (bit % 8)) & 1
+            need(actual == intended_bit(pattern, bit, nbits), "independent recipe including all tail bits")
+            if actual and bit < nbits:
+                members.add(bit)
+        empty, full = int(not members), int(len(members) == nbits)
+        need(fields[4:] == (empty, full) == (row["empty"], row["full"]), "bit-membership empty/full")
+        cases[(nbits, pattern)] = (empty, full)
+        total_valid_bits += nbits
+        total_payload_bits += 8 * extent
+        for placement in range(3):
+            output.append(",".join(map(str, ("ROW", index, placement, nbits, extent + extra,
+                                            empty, full, empty, full, row["fnv"]))))
+    need(cursor == len(raw), "entire fixture EOF")
+    for pointers in range(2):
+        output.append("ZERO," + str(pointers) + ",1,1")
+    early = 0
+    for nbits in (65, 129, 4294967295):
+        for function in range(2):
+            output.append(",".join(map(str, ("EARLY", early, nbits, function, 0))))
+            early += 1
+    short = 0
+    for nbits in (1, 64, 65):
+        for function in range(2):
+            output.append(",".join(map(str, ("SHORT", short, nbits, function, 0, "SIGILL"))))
+            short += 1
+    for function in range(2):
+        output.append(",".join(map(str, ("SHORT", short, 1, function, 1, "SIGILL"))))
+        short += 1
+    output.append("DONE,1400,3,2,4,6,8,8410,8418")
+    controls = []
+    for name, nbits, pattern, operation, wrong in (
+            ("empty_unmasked_padding", 1, "padding", 0, 0),
+            ("full_unmasked_padding", 1, "valid-full", 1, 0),
+            ("empty_omit_last_bit", 65, "last", 0, 1),
+            ("full_omit_last_clear", 1, "one-clear", 1, 1),
+            ("truncate_nbits_u16_empty", 65536, "full", 0, 1),
+            ("truncate_nbits_u16_full", 65536, "zero", 1, 1),
+            ("zero_empty_false", 0, "zero", 0, 0),
+            ("zero_full_false", 0, "zero", 1, 0),
+            ("swap_predicates", 64, "zero", 0, 0),
+            ("noncanonical_boolean", 1, "full", 1, 2)):
+        correct = cases[(nbits, pattern)][operation]
+        need(correct != wrong, "fixed wrong numerical control rejected")
+        controls.append({"name": name, "nbits": nbits, "pattern": pattern,
+                         "operation": operation, "expected": correct, "wrong": wrong, "rejected": True})
+    result = ("\n".join(output) + "\n").encode("ascii")
+    need(len(result) < 1024 * 1024, "original complete stdout allowance")
+    return {"schema": "heptakernel.linux-bitmap-empty-full-fixed-data-review.v1",
+            "status": "FIXED_DATA_ORACLE_PASS", "fixture": identity(raw), "records": 1400,
+            "valid_bits_checked": total_valid_bits, "payload_bits_checked": total_payload_bits,
+            "expected_stdout": identity(result), "expected_stdout_lines": len(output),
+            "successful_return_entries": 8410, "expected_trap_entries": 8,
+            "short_circuit_entries": 6, "total_export_entry_attempts": 8418,
+            "negative_numerical_controls": controls, "candidate_calls": 0,
+            "C_reference_calls": 0, "compiler_calls": 0, "native_calls": 0, "guest_calls": 0}, result
+
+def main():
+    need(len(sys.argv) == 4, "fixture, plan, fresh expected-output path")
+    report, output = review_fixture(Path(sys.argv[1]).read_bytes(),
+                                   json.loads(Path(sys.argv[2]).read_text(encoding="utf-8")))
+    with Path(sys.argv[3]).open("xb") as stream:
+        stream.write(output)
+    print(json.dumps(report, sort_keys=True, indent=2))
+
+if __name__ == "__main__":
+    main()
