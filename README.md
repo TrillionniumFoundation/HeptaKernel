@@ -11,16 +11,29 @@ independent official-ZIP byte review are retained. See
 [the current component qualification](docs/vfs-eight-component-stack-qualification.md)
 for all thirteen bounds and exact evidence.
 
-The first 101-object boot build failed at its missing historical-terminal
-admission path; [all original failed-attempt bytes](validation/vm-account-boot101-ci-50253946205/README.md)
-remain preserved. The narrow terminal-admission repair is now active. The second
-[build at source `b1161076e2717739daf7df8b403bcd9b95598b23`](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50261991063)
-completed all twelve original tool commands, including assembly, the ELF64 link
-and ELF32 conversion, then failed the named-symbol whole-value comparison.
-The [complete original failure recovered from its official job log](validation/vm-account-boot101-ci-50261991063/README.md)
-is retained. Full artifact-byte inspection and exact symbol diagnosis remain
-separate requirements. External-caller, interrupt and guest acceptance remain
-open, and full Linux acceptance remains **HOLD**.
+The first 101-object boot build failed at its historical-terminal admission
+path. The second build completed all twelve original commands, including
+assembly, the ELF64 link and ELF32 conversion, then failed its symbol-view
+comparison. Both original failures remain preserved. The second build's
+[complete official ZIP](validation/vm-account-boot101-original-zip-custody-8180/README.md)
+now retains all 172 members and 22,160,622 uncompressed bytes.
+
+Two narrow source repairs are active: the exact local absolute `HIGH_ALIAS`
+symbol has its required ELF64/ELF32 representation checked explicitly, and the
+paging checker embeds the complete pinned ABI instead of referencing an
+undefined ambient `ROOT`. All other symbol and full-image checks remain exact.
+A saved-byte regression passes all 100 HIA object admissions, whole linked
+texts, runtime bindings and 28 rejection controls on the original failed-build
+bytes. This is recorded as a saved-data result. The
+[downstream caller tools](validation/vm-account-boot101-elf32-closure-8180/README.md)
+now carry both repairs; their 62 original function bodies and CLI suffixes are
+unchanged, and all four actual-result bindings remain unset.
+
+The next original build is [run 50274393089](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50274393089)
+at source `4939a0371fe7395458fe2385d8fee8f73277adbd`. At the latest observed
+checkpoint it is queued for an Ubuntu 24.04 runner, with no steps or artifacts.
+Its complete build result, external-caller stack analysis, interrupt paths and
+guest acceptance remain open. Full Linux acceptance remains **HOLD**.
 
 ## PMM bitmap consumer: original native qualification
 
@@ -44,10 +57,21 @@ and zero-size inaccessible pointers. Independent review covers all 54 archived
 files, both compiler outputs, both linked images and complete output streams.
 [Implementation and evidence](docs/linux-find-last-bit.md).
 
-The HIA `__bitmap_weight` provider and `bitmap_weight` wrapper are published
-with the upstream unsigned-32-bit size/result contract and an explicit borrowed
-buffer extent. Their compiler, typed-link and native qualification remain
-pending. [Current source review](validation/linux-bitmap-weight-source-8180/root-source-progress.json).
+The HIA `__bitmap_weight` provider and `bitmap_weight` wrapper passed
+**8,488 native entries** in one original campaign. Each complete HIA object
+matches both original-compiler outputs; two exports, one import and one
+external CALL resolve with all 1,024 metadata bytes and complete linked texts
+checked. All 32 metadata negative controls are rejected. The 113 original
+archive members and complete 340,908-byte native transcript are retained.
+[Native implementation and evidence](docs/linux-bitmap-weight-native.md).
+The scope is the stable borrowed readbuf/u32 API; raw Linux C ABI and active
+kernel call sites still require integration.
+
+The next HIA source implements both generic and public
+`bitmap_weight_and` / `bitmap_weight_andnot` routes. It preserves upstream
+u32 generic results and u64 public results, with independent extents for both
+read-only buffers. It is [source-only at this checkpoint](validation/linux-bitmap-weight-pair-source-8180/root-source-progress.json);
+original compilation and native results are still pending.
 
 ## VM accounting: compiled objects and integration checks
 
