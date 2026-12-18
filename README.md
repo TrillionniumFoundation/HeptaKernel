@@ -30,7 +30,7 @@ moves CR3/PIC sequencing into HIA. Its corrected build entry point requires
 guest boots. The full report is retained in the
 [runtime94 qualification](validation/native-disk-init-runtime94-qualified-20261218/README.md).
 
-This working runtime95 integration moves descriptor invocation counting and
+Runtime95 source [`d420f7ae`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d420f7ae9447ef69dd580af6b6b69ca96d3f6b32) moves descriptor invocation counting and
 result publication into
 [one ordinary HIA coordinator](docs/native-disk-init-descriptor-start-runtime.md).
 Its six machine argument words describe a 2,128-byte request, a 4,216-byte
@@ -43,14 +43,39 @@ The runtime95 build contract requires **95 native objects**, **94 preserved
 predecessors**, one added two-object ordinary graph and **24 assembly CALL
 sites**. The existing three bootcall metadata blocks stay 2,656 bytes with eight
 records and five external calls. Its independent component build and host suite
-passed **892 original coordinator calls plus 10 compiled controls**, and the
-bounded ELF64/ELF32 layout check rejected nine altered layouts. The exact
+passed **892 calls to the unchanged coordinator plus 10 compiled controls**.
+Those 892 comprise 732 original-provider graph calls, 120 controlled-provider
+calls and 40 protected-memory calls. The bounded ELF64/ELF32 layout check rejected nine altered layouts. The exact
 production argument/call/guard fragment also passed 384 HIA calls with 48 zero-status
 admissions and 336 nonzero-status returns. The six component files and original
 reports are published in [commit86546fc9](https://github.com/TrillionniumFoundation/HeptaKernel/commit/86546fc9bf239362e588caa4e5eae39d0466fbec).
-These are component, transport and layout results; complete runtime95 image and guest qualification
-are still required. The dedicated workflow covers 21 focused campaigns,
-including the original descriptor provider and actual timer IRQ service.
+The fresh complete runtime95 build and all **21 individual campaigns passed**,
+including **42 actual guest boots, 1,074 syscalls and 1,068 completed returns**.
+The original final aggregation failed on an incorrect compiler-inventory
+assertion. [Checker correction `b21d94a3`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/b21d94a3eaeec9e20b593fd56f4cd1ab9d78d585)
+verifies the exact 11 top-level identities plus the separate timer IRQ profile,
+its release lock and qualification report. An independent corrected aggregation
+has passed against the unchanged `d420f7ae` source and all original reports.
+It performed no additional native or guest executions; the original failed
+aggregation remains retained. See the [complete source-bound result](validation/native-disk-init-runtime95-qualified-20261218/README.md).
+
+The four stack proofs retain the original 3× maximum plus 4,096-byte reserve:
+boot requires 65,056/65,536 bytes, fault 16,048/16,384, and syscall-exit and
+callback completion each 172,048/262,144. The 6 process guests qualify a bounded
+single-init exit path; general process ownership, wait/reaping and signals
+remain separate obligations. The full current-image 82-target matrix is also
+separate from these focused campaigns.
+
+The independent device-preparation component is published in
+[`fe122bf8`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/fe122bf879acd57be911ab58950244c770e6f5b7),
+with 429 component calls. Its runtime96 integration candidate
+[`f0665c86`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/f0665c86b066403a75f33e584107eb8c087aa03b)
+moves device clearing, readiness, phase 3 and the snapshot count into HIA.
+Its copied production transport passed 256 native calls and 128 actual-root
+reuses; independent saved-data readback passed. A fresh 96-object build and its
+24-campaign qualification were launched from that separate, frozen source.
+The last authoritative observation records the original job as running;
+subsequent terminal readback is pending while its host routes are unavailable.
 
 Native HIA [HMAC-SHA256](docs/hmac-sha256.md) remains qualified at its original
 source. The [runtime91 core evidence](validation/native-disk-init-callback-finish-20261218/README.md)
@@ -59,7 +84,7 @@ archive. Its normal/process SIGKILL outcomes remain unqualified; later-source
 success does not rewrite those historical results.
 
 The [current gap audit](docs/full-hia-rewrite-gap-audit-20261214.md) records
-411 HIA source files and the remaining whole-Linux obligations. The complete
+412 HIA source files and the remaining whole-Linux obligations. The complete
 rewrite remains **HOLD**.
 
 ## Previously completed runtime qualification and component scope
