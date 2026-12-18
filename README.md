@@ -45,7 +45,9 @@ The parent CI fails at its final unchanged 128 MiB file-budget gate after
 packing duplicate raw group files. Its original failure, log and official run
 records remain preserved. All 805 uploaded ZIP members have since been read in
 full, including CRCs, whole hashes and the exact original 159 graph files.
-Independent ELF image qualification remains pending. A new Inspector
+Independent ELF image qualification now passes for all 159 files and the
+complete 2,529,793-byte text, both symbol tables, four metadata sections and all
+136 CALL operands. A new Inspector
 source package has future image identities unbound. Its early-failure setup
 budget correction now passes [independent source review](validation/vm-stat-account-new99-inspector-ci-source-8180/independent-source-review.json):
 only one budget function changes, and the original process code and limits remain
@@ -56,12 +58,24 @@ ordinary native result is qualified below.
 The [new99 whole-byte image reader](docs/disk-init-vm-stat-account-linked-image-byte-review.md)
 and [13-root stack collector](docs/vm-stat-account-thirteen-stack-ci-source.md)
 now pass independent source review and local syntax checks. Their complete
-original-source inverses and unchanged limits are retained. The stack plan
+original-source inverses and unchanged limits are retained. The actual image
+reader passes with every function unchanged and only its two raw identities
+bound; its saved-data process exits successfully in 4.075 seconds. The stack plan
 uses one 172-file raw input set and five direct archive groups; its 271 physical
 roles remain subject to actual measurement. All future execution bindings stay
 unbound. [The original failed link CI](validation/vm-stat-account-linked99-ci-50187173430/original-export-failure.json)
 and [complete ZIP custody](validation/vm-stat-account-linked99-ci-50187173430/complete-zip-custody.json)
 are preserved without repeating either original HIA compilation or the linker.
+
+The [complete original packet](validation/vm-stat-account-linked99-ci-50187173430/complete-packet-custody.json)
+contains 18 nested archive occurrences and 53 outer members, all checked in full.
+Its original 13,329,486-byte gzip is retained as 13 complete Git transport parts.
+The 356 duplicate packing files total 40,336,190 bytes. The original parent CI
+failure remains separate from the successful linked-image review; the archived
+pre-export parent receipt does not turn that failed run into a successful run.
+[The actual whole-image review](validation/vm-stat-account-linked99-ci-50187173430/independent-image-review.json)
+and [root completion record](validation/vm-stat-account-linked99-ci-50187173430/root-completion-review.json)
+bind all original files without running their machine code.
 
 The previously successful power module's [complete original archive](validation/completed-ci-observation-8180/pow/root-complete-archive-review.json)
 is now independently recovered and checked: nine archive nodes preserve 213
