@@ -23,6 +23,77 @@ obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 | Linux CRC32 LE/BE and CRC32C | 49,065 calls | [Three raw CRC states, read-only views and streaming composition](../docs/linux-crc32.md) |
 | Linux lcm / lcm_not_zero | 244,402 calls | [LP64 unsigned overflow, zero cases and exact arithmetic](../docs/linux-lcm.md) |
 | Linux CRC16 | 222,310 calls | [All u16 initial states, narrowed carrier and streaming semantics](../docs/linux-crc16.md) |
+| Linux bitrev8 / bitrev16 / bitrev32 | 790,752 calls | [Exact low-width reversal, u32 carriers and involution checks](../docs/linux-bitrev.md) |
+| Linux Ethernet CRC / CRC LE | 396,574 calls | [Typed CRC32 and bitrev composition with unchanged provider objects](../docs/linux-ether-crc.md) |
+| Linux standalone GCD | 244,588 calls | [LP64 Euclid, independent oracle and complete linked bytes](../docs/linux-gcd-native.md) |
+| Linux integer square root | 524,477 calls | [LP64 floor square root and boundary checks](../docs/linux-int-sqrt-native.md) |
+| Linux software hweight8/16/32/64 | 1,945,808 calls in the retained original run | [Existing LP64 native and fixed bit-vector results](../docs/linux-sw-hweight-validation.md) |
+
+Bit reversal passed three scalar exports with all **2,625 text bytes and 992
+metadata bytes** checked against the original object. Ethernet CRC reused the
+qualified CRC32 and bitrev objects without recompilation. Its saved native image
+passes all **7,780 HIA text bytes, 3,296 metadata bytes and three external CALL
+relocations**, including the complete write extents of fourteen dynamic
+relocations. [Ethernet CRC actual evidence](../validation/linux-ether-crc-native-8180/native-01/README.md).
+
+The latest complete ordinary-library validation passed an **eight-component,
+fourteen-export build with sixteen HIA compiler calls**. Bitmap AND/ANDNOT,
+CRC16, CRC32, LCM, rational, bitrev, GCD and integer square root reproduce their
+qualified original objects. The eight objects total **45,632 object bytes,
+34,657 text bytes and 4,736 metadata bytes**. This build adds zero GCC, native
+or guest calls. Fourteen build-entry controls pass: seven prelaunch refusals,
+four simulated failures and three selector boundaries. The five Popen test
+doubles create zero real subprocesses.
+[Eight-component actual build evidence](../validation/hia-library-build-eight-8180/actual/README.md).
+
+The earlier five-component, nine-export build remains preserved with its ten
+original compiler calls and 34,440 object bytes. The new expanded invocation
+has its own original streams and report.
+[Earlier five-component evidence](../validation/hia-library-build-8180/actual/README.md).
+
+The manifest now lists **nine components**. A separate **sw-hweight-only
+selection completed two compiler calls** and reproduced its original
+4,720-byte object, including 2,545 text bytes and 1,312 metadata bytes.
+The previous eight components were not recompiled by that invocation.
+No single nine-component all build has been executed. The fourteen passing
+controls above belong to the eight-component revision; the nine-component
+revision's fourteen fixture cases remain source-only and unexecuted.
+[Selected hweight build evidence](../validation/hia-library-hweight-8180/actual/root-result-review.json).
+
+The expanded **GCD** fixture passed all 122,294 pairs and 244,588 returns;
+its complete 2,803 linked text bytes and 352 metadata bytes match the original
+object. The old 37-member compile-scene archive was not completed before the
+executor reset and remains a permanent historical gap. Saved original reports
+and object bytes remain retained; the complete new 12-member native delta
+does not recreate the lost scene. Native validation has completed and does not
+wait for that unavailable archive.
+[GCD actual native evidence](../validation/linux-gcd-native-8180/report.json).
+
+The expanded **integer-square-root** fixture passed 524,477 returns,
+1,048,954 interval checks and 393,215 square-neighbor checks. All 1,766 linked
+text bytes and 352 metadata bytes match the original object. Its 40-file
+compile archive and separate 22-file native delta are retained. The earlier
+unknown preflight dispatch remains historical and was not replayed.
+[Integer-square-root actual evidence](../validation/linux-int-sqrt-native-source-8180/actual-native/summary.json).
+
+**Software hweight** reuses successful run 50141089579: 14 UNSAT fixed
+bit-vector checks, four SAT controls and 1,945,808 finite LP64 native calls.
+The new index binds 13 unchanged source files and independently recomputes
+checksum 9ddbe7f64e74b026. This reconciliation adds no compiler, solver, GCC
+or native execution. The earlier P64 UNKNOWN failure remains preserved.
+[Current hweight result index](../compatibility/linux-sw-hweight-observed-validation.json).
+
+The recovered execution environment has now produced the recorded ordinary
+library and scalar-native results in fresh isolated directories. Earlier
+outage/readiness observations retain their historical scope. No result
+restores a missing old task directory or restarts a platform-stopped workflow.
+
+Remaining work includes kernel caller adoption, evaluated Kconfig and
+configuration activation, final generated aliases/dispatch, architecture ABI
+layouts, generated UAPI semantics and resolved driver/config/hardware IDs.
+The architecture, driver, filesystem, networking, concurrency and workload
+obligations remain open. All seventeen whole-system gates retain their existing
+states; component results do not supply a whole-rewrite completion percentage.
 
 The rational fixture's original failed run remains preserved. Its correction
 retains every input tuple and the original HIA object, while distinguishing
