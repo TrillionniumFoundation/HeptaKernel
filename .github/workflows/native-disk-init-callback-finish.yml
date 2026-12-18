@@ -120,7 +120,20 @@ jobs:
             --user-views-compiler-dir build/callback-finish-user-views-compiler \
             --core-compiler build/callback-finish-core-compiler/native-compiler \
             --output build/callback-finish-anoncall-compiler
-      - name: Build runtime91 and qualify completion, stacks and guest execution
+      - name: Reproduce the released boot activation caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_bootcall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/callback-finish-kernel-compiler \
+            --views-compiler-dir build/callback-finish-views-compiler \
+            --subviews-compiler-dir build/callback-finish-subviews-compiler \
+            --disjoint-compiler-dir build/callback-finish-disjoint-compiler \
+            --vm-views-compiler-dir build/callback-finish-vm-views-compiler \
+            --user-views-compiler-dir build/callback-finish-user-views-compiler \
+            --anoncall-compiler-dir build/callback-finish-anoncall-compiler \
+            --core-compiler build/callback-finish-core-compiler/native-compiler \
+            --output build/callback-finish-bootcall-compiler
+      - name: Build runtime93 and qualify completion, stacks and guest execution
         run: |
           make test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack test-disk-init-syscall-exit-stack test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
             PYTHON=python3 \
@@ -135,6 +148,7 @@ jobs:
             HEPTA_VM_VIEWS_COMPILER_DIR=build/callback-finish-vm-views-compiler \
             HEPTA_USER_VIEWS_COMPILER_DIR=build/callback-finish-user-views-compiler \
             HEPTA_ANONCALL_COMPILER_DIR=build/callback-finish-anoncall-compiler \
+            HEPTA_BOOTCALL_COMPILER_DIR=build/callback-finish-bootcall-compiler \
             QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             DISK_INIT_RUNTIME_OUTPUT=build/callback-finish-runtime \
             DISK_INIT_CALLBACK_FINISH_TEST_OUTPUT=build/callback-finish-host \
@@ -160,9 +174,9 @@ jobs:
           assert commit==os.environ['GITHUB_SHA']
           runtime_path=Path('build/callback-finish-runtime/report.json')
           built=json.loads(runtime_path.read_bytes())
-          assert built['status']=='BUILT' and built['native_linked_object_count']==91
+          assert built['status']=='BUILT' and built['native_linked_object_count']==93
           native=built['native']
-          assert native['linked_object_count']==91 and native['callback_finish_existing_objects_unchanged']==90
+          assert native['linked_object_count']==93 and native['callback_finish_existing_objects_unchanged']==90
           assert native['callback_completion_owned_by_hia'] is True
           assert native['assembly_callback_completion_publications'] is False
           proof=built['callback_finish_stack_proof']
@@ -186,12 +200,12 @@ jobs:
               assert reports[name]['report']['runtime_image']==built['executable']['image'],name
           receipt=dict(schema='heptakernel.disk-init-callback-finish-runtime-ci.v1',status='PASS',
               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-callback-finish.yml'),
-              runtime=identity(runtime_path),native_objects=91,preserved_predecessor_objects=90,
+              runtime=identity(runtime_path),native_objects=93,preserved_predecessor_objects=90,
               completion_source=native['callback_finish']['binding']['source'],
               stack=proof,reports=reports,full_linux_acceptance='HOLD')
           out=Path('build/callback-finish-ci');out.mkdir()
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=91,
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=93,
               report=identity(out/'report.json')),sort_keys=True))
           PYCODE
       - name: Retain complete original build and execution evidence

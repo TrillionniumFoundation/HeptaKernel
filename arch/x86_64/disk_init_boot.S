@@ -96,25 +96,17 @@ descriptors_call_return:
     testl %eax,%eax
     jne fatal_status
 descriptor_activate_site:
-    incq activation_state(%rip)
-idt_activate_arguments_site:
-    leaq idt_ptr(%rip),%rdi
-idt_activate_call_site:
-    call native_disk_init_idt_activate
-idt_activate_call_return:
-    movq %rax,activation_state+8(%rip)
+activation_start_arguments_site:
+    leaq activation_state(%rip),%rdi
+    movl $32,%esi
+    leaq idt_ptr(%rip),%rdx
+    movl $0x20,%ecx
+activation_start_call_site:
+    call native_disk_init_activation_start
+activation_start_call_return:
     testq %rax,%rax
     jne fatal_status
-idt_activate_guard_return:
-    incq activation_state+16(%rip)
-tss_activate_arguments_site:
-    movl $0x20,%edi
-tss_activate_call_site:
-    call native_disk_init_tss_activate
-tss_activate_call_return:
-    movq %rax,activation_state+24(%rip)
-    testq %rax,%rax
-    jne fatal_status
+activation_start_guard_return:
 descriptor_activate_return:
 
 /* Fixed device/DMA resources remain untouched until admission returns zero.
@@ -500,20 +492,19 @@ fault_publish_call_return:
 fault_publish_restore_return:
 fatal_status:
     cli
-    movq %rax,runtime_state+3*8(%rip)
-    movq $1,runtime_state+15*8(%rip)
-stop_report_count_site:
-    incq stop_report_state(%rip)
 stop_report_arguments_site:
     pushq %r12
     movq %rsp,%r12
     andq $-16,%rsp
-    movq runtime_state+2*8(%rip),%rdi
-    movq runtime_state+3*8(%rip),%rsi
+    /* Native HIA publishes the original status and observes its reporter. */
+    movq %rax,%r8
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    leaq stop_report_state(%rip),%rdx
+    movl $16,%ecx
 stop_report_call_site:
-    call native_disk_init_stop_report
+    call native_disk_init_stop_start
 stop_report_call_return:
-    movq %rax,stop_report_state+8(%rip)
     movq %r12,%rsp
     popq %r12
 stop_report_restore_return:

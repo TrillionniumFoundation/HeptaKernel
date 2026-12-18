@@ -15,7 +15,10 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_stop_start_runtime_build_support as stopping
 import disk_init_exit_publish_runtime_build_support as owner
+import disk_init_callback_finish_runtime_build_support as completion
+import disk_init_callback_observe_runtime_build_support as observation
 
 ABI = ROOT / 'compatibility/disk-init-exit-publish-runtime-abi.json'
 
@@ -24,13 +27,17 @@ def exit_publish_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==91
+        assert current['linked_object_count']==93
         current=runtime.native.read_preserved_runtime(current)
-    assert current['schema']==runtime.native.base.SCHEMA
-    assert current['linked_object_count']==90
-    # Each owner checks its exact predecessor path, length and digest before
-    # parsing. Do not skip the runtime90 custody link by following a copy.
-    layer=runtime.native.base.read_preserved_runtime(current)
+    if current['schema']==stopping.SCHEMA:
+        assert current['linked_object_count']==92
+        current=stopping.read_preserved_runtime(current)
+    if current['schema']==completion.SCHEMA:
+        assert current['linked_object_count']==91
+        current=completion.read_preserved_runtime(current)
+    assert current['schema']==observation.SCHEMA and current['linked_object_count']==90
+    # Each predecessor is checked before parsing; never follow a propagated copy.
+    layer=observation.read_preserved_runtime(current)
     assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==89
     return layer
 

@@ -13,17 +13,23 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_stop_start_runtime_build_support as stopping
 import disk_init_callback_observe_runtime_build_support as owner
+import disk_init_callback_finish_runtime_build_support as completion
 
 
 def callback_observe_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
-    # The runtime91 owner pins the predecessor to its expected output path and
-    # verifies the complete receipt identity before parsing those JSON bytes.
-    assert current['schema']==runtime.native.SCHEMA
-    assert current['linked_object_count']==91
-    layer=runtime.native.read_preserved_runtime(current)
+    if current['schema']==runtime.native.SCHEMA:
+        assert current['linked_object_count']==93
+        current=runtime.native.read_preserved_runtime(current)
+    if current['schema']==stopping.SCHEMA:
+        assert current['linked_object_count']==92
+        current=stopping.read_preserved_runtime(current)
+    assert current['schema']==completion.SCHEMA and current['linked_object_count']==91
+    # Both newer owners authenticate path, byte length and digest before parse.
+    layer=completion.read_preserved_runtime(current)
     assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==90
     return layer
 

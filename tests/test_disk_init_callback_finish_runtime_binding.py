@@ -13,7 +13,21 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_stop_start_runtime_build_support as stopping
 import disk_init_callback_finish_runtime_build_support as owner
+
+
+def callback_finish_layer(current):
+    if current['schema']==owner.SCHEMA:
+        return current
+    if current['schema']==runtime.native.SCHEMA:
+        assert current['linked_object_count']==93
+        current=runtime.native.read_preserved_runtime(current)
+    assert current['schema']==stopping.SCHEMA and current['linked_object_count']==92
+    # Authenticate every predecessor before parsing its JSON fields.
+    layer=stopping.read_preserved_runtime(current)
+    assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==91
+    return layer
 
 
 def reject(name, action, controls):
@@ -34,7 +48,7 @@ def run(runtime_report, output):
         full_linux_acceptance='HOLD')
     try:
         built = runtime.verify_runtime(runtime_report)
-        layer = built['native']
+        layer = callback_finish_layer(built['native'])
         owner.verify_build(layer)
         assert layer['schema'] == owner.SCHEMA and layer['linked_object_count'] == 91
         previous = owner.read_preserved_runtime(layer)
@@ -140,7 +154,7 @@ def run(runtime_report, output):
             assert owner.sha(Path(path).read_bytes()) == digest
         for name, receipt in built['source_inputs'].items():
             assert owner.identity(runtime.ROOT / name) == receipt
-        report.update(status='PASS', native_object_count=91, preserved_predecessor_objects=90,
+        report.update(status='PASS', current_runtime_native_object_count=built['native_linked_object_count'], native_object_count=91, preserved_predecessor_objects=90,
             rejected_controls=len(controls), controls=controls, transport=binding, physical=views,
             syscall_stack={name: stack[name] for name in ('maximum_stack_bytes', 'required_stack_bytes', 'configured_stack_bytes')},
             native_completion_source=part['binding']['source'], original_provider_objects_unchanged=True)

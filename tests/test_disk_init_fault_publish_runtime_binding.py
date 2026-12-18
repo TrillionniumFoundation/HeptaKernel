@@ -16,7 +16,11 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_stop_start_runtime_build_support as stopping
 import disk_init_fault_publish_runtime_build_support as owner
+import disk_init_callback_finish_runtime_build_support as completion
+import disk_init_callback_observe_runtime_build_support as observation
+import disk_init_exit_publish_runtime_build_support as terminal_exit
 
 ABI = ROOT / 'compatibility/disk-init-fault-publish-runtime-abi.json'
 
@@ -25,16 +29,20 @@ def fault_publish_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==91
+        assert current['linked_object_count']==93
         current=runtime.native.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.SCHEMA:
+    if current['schema']==stopping.SCHEMA:
+        assert current['linked_object_count']==92
+        current=stopping.read_preserved_runtime(current)
+    if current['schema']==completion.SCHEMA:
+        assert current['linked_object_count']==91
+        current=completion.read_preserved_runtime(current)
+    if current['schema']==observation.SCHEMA:
         assert current['linked_object_count']==90
-        current=runtime.native.base.read_preserved_runtime(current)
-    assert current['schema']==runtime.native.base.base.SCHEMA
-    assert current['linked_object_count']==89
-    # Follow the authenticated predecessor chain instead of a propagated copy
-    # of an older receipt in a newer runtime report.
-    layer=runtime.native.base.base.read_preserved_runtime(current)
+        current=observation.read_preserved_runtime(current)
+    assert current['schema']==terminal_exit.SCHEMA and current['linked_object_count']==89
+    # Authenticate every predecessor in order before reading its JSON fields.
+    layer=terminal_exit.read_preserved_runtime(current)
     assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==88
     return layer
 

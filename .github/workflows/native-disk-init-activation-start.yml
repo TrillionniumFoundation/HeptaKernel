@@ -1,0 +1,332 @@
+name: Native HIA descriptor activation runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-activation-start-*"]
+    paths:
+      - .github/workflows/native-disk-init-activation-start.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-activation-start:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 180
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/activation-start-environment
+          git rev-parse HEAD > build/activation-start-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          sha256sum .github/workflows/native-disk-init-activation-start.yml > build/activation-start-environment/workflow-sha256.txt
+          qemu-system-x86_64 --version > build/activation-start-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/activation-start-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/activation-start-environment/packages.txt
+      - name: Retain the exact qualified emulator for independent replay
+        run: python3 -B tools/archive_qualified_qemu.py --output build/qualified-qemu
+      - name: Publish the qualified emulator replay artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualified-qemu-activation-start-${{ github.sha }}
+          path: |
+            build/qualified-qemu/qualified-qemu-runtime.tar.gz
+            build/qualified-qemu/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/activation-start-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/activation-start-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/activation-start-kernel-compiler --output build/activation-start-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/activation-start-kernel-compiler --output build/activation-start-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/activation-start-kernel-compiler --output build/activation-start-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/activation-start-kernel-compiler --output build/activation-start-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/activation-start-kernel-compiler --output build/activation-start-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/activation-start-kernel-compiler --output build/activation-start-irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/activation-start-kernel-compiler \
+            --views-compiler-dir build/activation-start-views-compiler \
+            --subviews-compiler-dir build/activation-start-subviews-compiler \
+            --disjoint-compiler-dir build/activation-start-disjoint-compiler \
+            --core-compiler build/activation-start-core-compiler/native-compiler \
+            --output build/activation-start-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/activation-start-kernel-compiler \
+            --views-compiler-dir build/activation-start-views-compiler \
+            --subviews-compiler-dir build/activation-start-subviews-compiler \
+            --disjoint-compiler-dir build/activation-start-disjoint-compiler \
+            --core-compiler build/activation-start-core-compiler/native-compiler \
+            --output build/activation-start-user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/activation-start-kernel-compiler \
+            --views-compiler-dir build/activation-start-views-compiler \
+            --subviews-compiler-dir build/activation-start-subviews-compiler \
+            --disjoint-compiler-dir build/activation-start-disjoint-compiler \
+            --vm-views-compiler-dir build/activation-start-vm-views-compiler \
+            --user-views-compiler-dir build/activation-start-user-views-compiler \
+            --core-compiler build/activation-start-core-compiler/native-compiler \
+            --output build/activation-start-anoncall-compiler
+      - name: Reproduce the released boot activation caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_bootcall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/activation-start-kernel-compiler \
+            --views-compiler-dir build/activation-start-views-compiler \
+            --subviews-compiler-dir build/activation-start-subviews-compiler \
+            --disjoint-compiler-dir build/activation-start-disjoint-compiler \
+            --vm-views-compiler-dir build/activation-start-vm-views-compiler \
+            --user-views-compiler-dir build/activation-start-user-views-compiler \
+            --anoncall-compiler-dir build/activation-start-anoncall-compiler \
+            --core-compiler build/activation-start-core-compiler/native-compiler \
+            --output build/activation-start-bootcall-compiler
+      - name: Build runtime93 and qualify descriptor activation
+        run: |
+          make test-native-disk-init-activation-start test-disk-init-activation-start-transport test-disk-init-activation-start-binding test-disk-init-stop-start-binding test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/activation-start-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/activation-start-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/activation-start-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/activation-start-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/activation-start-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/activation-start-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/activation-start-frame-compiler \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/activation-start-irq-compiler \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/activation-start-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/activation-start-user-views-compiler \
+            HEPTA_ANONCALL_COMPILER_DIR=build/activation-start-anoncall-compiler \
+            HEPTA_BOOTCALL_COMPILER_DIR=build/activation-start-bootcall-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            DISK_INIT_RUNTIME_OUTPUT=build/activation-start-runtime \
+            DISK_INIT_ACTIVATION_START_TEST_OUTPUT=build/activation-start-host \
+            DISK_INIT_ACTIVATION_START_TRANSPORT_TEST_OUTPUT=build/activation-start-transport \
+            DISK_INIT_ACTIVATION_START_BINDING_TEST_OUTPUT=build/activation-start-binding \
+            DISK_INIT_STOP_START_BINDING_TEST_OUTPUT=build/activation-start-stop-binding \
+            DISK_INIT_BOOT_STACK_TEST_OUTPUT=build/activation-start-boot-stack \
+            DISK_INIT_FAULT_STACK_TEST_OUTPUT=build/activation-start-fault-stack \
+            DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/activation-start-exit-stack \
+            DISK_INIT_CALLBACK_FINISH_STACK_TEST_OUTPUT=build/activation-start-callback-stack \
+            DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/activation-start-stop-paths \
+            DISK_INIT_RUNTIME_TEST_OUTPUT=build/activation-start-normal \
+            DISK_INIT_PROCESS_TEST_OUTPUT=build/activation-start-process \
+            DISK_INIT_RUNTIME_READONLY_OUTPUT=build/activation-start-readonly
+      - name: Bind every campaign to the exact source and runtime
+        run: |
+          python3 -B tools/build_disk_init_runtime.py --verify-only build/activation-start-runtime/report.json
+          git diff --exit-code
+          git diff --cached --exit-code
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          def identity(path):
+              path=Path(path).resolve();raw=path.read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          def authenticated_report(receipt):
+              assert identity(receipt['path'])==receipt
+              return json.loads(Path(receipt['path']).read_bytes())
+          commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert commit==os.environ['GITHUB_SHA']
+          runtime_path=Path('build/activation-start-runtime/report.json')
+          runtime_identity=identity(runtime_path)
+          built=authenticated_report(runtime_identity);native=built['native']
+          assert built['status']=='BUILT' and built['native_linked_object_count']==93
+          assert native['linked_object_count']==93 and native['activation_start_existing_objects_unchanged']==92
+          assert native['activation_start_added_object_count']==1 and len(built['native_call_binding'])==25
+          assert built['descriptor_activation_coordination_owned_by_hia'] is True
+          assert built['assembly_activation_observation_publications'] is False
+          assert built['assembly_direct_activation_terminal_calls']==0
+          assert built['activation_coordinator_profile']=='hepta.hia.program.bootcall.v1'
+          assert native['activation_start_compiler_profile']=='hepta.hia.program.bootcall.v1'
+          for key in ('activation_observations_owned_by_hia','activation_sequence_owned_by_hia',
+                      'activation_start_original_terminals_shared','activation_start_ordinary_gate_groups_unchanged'):
+              assert native[key] is True,key
+          for key in ('assembly_activation_observations','assembly_activation_sequence',
+                      'activation_start_new_closed_ordinary_graph','activation_start_mixed_native_prelink_gate_claimed'):
+              assert native[key] is False,key
+          previous_receipt=native['preserved_stop_start_runtime_report']
+          previous=authenticated_report(previous_receipt)
+          assert previous['linked_object_count']==92
+          assert native['object_paths'][:92]==previous['object_paths']
+          assert native['object_sha256'][:92]==previous['object_sha256']
+          assert native['ordinary_graph_sizes']==previous['ordinary_graph_sizes']==built['closed_ordinary_graphs']
+          assert native['object_paths'][92:]==[native['activation_start']['caller']['path']]
+          assert native['stop_start_report']==previous['stop_start_report']
+          for key in ('activation_start_report','stop_start_report'):
+              assert authenticated_report(native[key])==native[key.removesuffix('_report')],key
+          assert identity('src/disk_init_activation_start.hepta')==native['activation_start']['binding']['source']
+          assert built['native_call_binding']['activation_start']['target_symbol']=='native_disk_init_activation_start'
+          assert built['native_activation_start_binding']['assembly_direct_terminal_calls']==0
+          assert built['native_activation_start_binding']['memory_rsp_capture_only_after_zero'] is True
+          assert built['physical_binding']['native_activation_start_containment']['all_four_active_stacks_excluded'] is True
+          executable=built['executable']['executable_binding']
+          assert executable['total_native_object_count']==93 and executable['base_native_object_count']==92
+          assert executable['new_native_object_count']==1
+          assert [row['bits'] for row in executable['images']]==[64,32]
+          assert all(len(row['native'])==93 for row in executable['images'])
+          for key in ('activation_start_complete_added_native_text_bound','activation_start_complete_added_metadata_bound',
+                      'activation_start_whole_provider_objects_preserved','activation_start_original_terminals_shared'):
+              assert executable[key] is True,key
+          aggregate=executable['bootcall_aggregate']
+          assert aggregate['schema']=='heptakernel.disk-init-bootcall-runtime-aggregate.v1'
+          assert aggregate['metadata_section']=='.hia.babi' and aggregate['metadata_magic']=='HIABCW01'
+          assert aggregate['contract']==6
+          assert (aggregate['metadata_bytes'],aggregate['metadata_records'],aggregate['external_call_sites'],
+                  aggregate['contributing_objects'],aggregate['object_inventory_count'])==(1664,5,3,2,93)
+          blocks=aggregate['metadata_blocks']
+          assert [(row['object_index'],row['offset'],row['end'],row['bytes'],row['records'],row['external_call_sites'])
+                  for row in blocks]==[(91,0,672,672,2,1),(92,672,1664,992,3,2)]
+          for row in blocks:
+              assert row['path']==native['object_paths'][row['object_index']]
+              assert row['object_sha256']==native['object_sha256'][row['object_index']]
+              assert row['magic']=='HIABCW01' and row['version']==1 and row['record_bytes']==320 and row['contract']==6
+          for key in ('exact_input_inventory_order_bound','metadata_contributor_link_order_bound',
+                      'complete_metadata_section_bound','all_metadata_ranges_contiguous','no_unaccounted_metadata_bytes',
+                      'complete_caller_texts_bound','only_declared_calls_relocated','original_metadata_headers_preserved',
+                      'every_original_object_reread','ordinary_abi_not_substituted'):
+              assert aggregate[key] is True,key
+          assert aggregate['mixed_profile_native_prelink_gate_claimed'] is False
+          assert aggregate['runtime_qualified'] is False
+          assert aggregate['guest_executions']==aggregate['privileged_host_executions']==0
+          assert built['fault_path_kind']==built['fault_stack_proof']['fatal_path_kind']=='hia-stop-start-v1'
+          capacities=dict(boot=65536,fault=16384,syscall_exit=262144,callback_finish=262144)
+          for name,capacity in capacities.items():
+              proof=built[name+'_stack_proof']
+              assert proof['status']=='PASS'
+              assert proof['minimum_capacity_multiple']==3 and proof['additional_reserve_bytes']==4096
+              assert proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096<=capacity
+              assert proof['configured_stack_bytes']==capacity
+          assert built['boot_stack_proof']['candidate_only'] is False
+          reports={}
+          names=('host','transport','binding','stop-binding','boot-stack','fault-stack','exit-stack',
+                 'callback-stack','stop-paths','normal','process','readonly')
+          for name in names:
+              receipt=identity('build/activation-start-'+name+'/report.json')
+              value=authenticated_report(receipt)
+              assert value['status']=='PASS' and value['full_linux_acceptance']=='HOLD',name
+              reports[name]=dict(receipt=receipt,report=value)
+          for name in names[2:]:
+              assert reports[name]['report']['runtime_report']==runtime_identity,name
+          for name in ('host','transport','binding'):
+              assert reports[name]['report']['native_report']==native['activation_start_report'],name
+          assert reports['stop-binding']['report']['native_report']==native['stop_start_report']
+          for name,proof_name in (('boot-stack','boot'),('fault-stack','fault'),
+                                  ('exit-stack','syscall_exit'),('callback-stack','callback_finish')):
+              checked=authenticated_report(reports[name]['report']['proof'])
+              if name=='boot-stack':
+                  assert checked['candidate_only'] is True and checked['evaluated_stack_bytes']==65536
+                  assert {**checked,'candidate_only':False}==built['boot_stack_proof']
+              else:
+                  assert checked==built[proof_name+'_stack_proof'],name
+          host=reports['host']['report'];transport=reports['transport']['report']
+          assert host['actual_coordinator_calls']==932 and host['compiled_normal_return_controls']==34
+          assert host['total_native_coordinator_calls']==966 and host['controlled_terminal_calls']==1400
+          assert (transport['native_entries'],transport['controlled_terminal_calls'],
+                  transport['memory_capture_entries'],transport['refusal_entries'])==(368,560,16,352)
+          activation=reports['binding']['report'];stop_binding=reports['stop-binding']['report']
+          assert activation['native_object_count']==93 and activation['preserved_predecessor_objects']==92
+          assert activation['assembly_call_sites']==25 and activation['rejected_controls']==81
+          assert activation['aggregate_bootcall_metadata_bound'] is True
+          assert activation['original_idt_terminal_instances']==activation['original_tss_terminal_instances']==1
+          assert stop_binding['native_object_count']==92 and stop_binding['current_runtime_native_object_count']==93
+          assert stop_binding['preserved_predecessor_objects']==91
+          assert stop_binding['assembly_call_sites']==25 and stop_binding['rejected_controls']==68
+          for name in ('stop-paths','normal','process','readonly'):
+              assert reports[name]['report']['runtime_image']==built['executable']['image'],name
+          stop=reports['stop-paths']['report']
+          assert stop['actual_guest_executions']==stop['delivered_exceptions']==stop['native_stop_report_calls']==4
+          assert len(stop['results'])==4 and all(row['status']=='PASS' for row in stop['results'])
+          assert stop['bounded_cpl3_fail_stop_qualified'] is True
+          assert stop['unchanged_native_object_count']==93 and stop['exact_debug_bytes_compared']==264
+          for name,count,qualification in (('normal',12,'runtime_qualified'),
+                                          ('process',6,'process_runtime_qualified'),('readonly',12,'runtime_qualified')):
+              guest=reports[name]['report']
+              assert guest['boots']==len(guest['results'])==count and guest[qualification] is True,name
+              assert all(row['status']=='PASS' for row in guest['results']),name
+          assert reports['normal']['report']['readonly_media'] is False
+          assert reports['readonly']['report']['readonly_media'] is True
+          assert built['runtime_qualified'] is False and built['full_linux_acceptance']=='HOLD'
+          for key in ('linked','image'):
+              assert identity(built['executable'][key]['path'])==built['executable'][key]
+          for relative,receipt in built['source_inputs'].items():
+              assert identity(relative)==receipt
+              captured=(Path(built['output'])/'inputs'/relative).read_bytes()
+              assert len(captured)==receipt['bytes'] and hashlib.sha256(captured).hexdigest()==receipt['sha256']
+          assert identity(runtime_path)==runtime_identity
+          for name,row in reports.items():
+              assert identity(row['receipt']['path'])==row['receipt'],name
+          out=Path('build/activation-start-ci');out.mkdir()
+          receipt=dict(schema='heptakernel.disk-init-activation-start-runtime-ci.v1',status='PASS',
+              source_commit=commit,workflow=identity('.github/workflows/native-disk-init-activation-start.yml'),
+              runtime=runtime_identity,native_objects=93,preserved_predecessor_objects=92,
+              preserved_stop_start_runtime_report=previous_receipt,assembly_call_sites=25,
+              source=identity('src/disk_init_activation_start.hepta'),bootcall_aggregate=aggregate,
+              stacks={name:built[name+'_stack_proof'] for name in capacities},reports=reports,
+              complete_runtime_matrix_qualified=False,full_hia_rewrite_complete=False,full_linux_acceptance='HOLD')
+          (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=93,
+              report=identity(out/'report.json')),sort_keys=True))
+          PYCODE
+      - name: Retain complete original build and execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-activation-start-runtime-${{ github.sha }}
+          path: |
+            build/activation-start-*
+            .github/workflows/native-disk-init-activation-start.yml
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

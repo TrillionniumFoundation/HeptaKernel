@@ -1,0 +1,239 @@
+name: Native HIA fatal-stop ownership runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-stop-start-*"]
+    paths:
+      - .github/workflows/native-disk-init-stop-start.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-stop-start:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 180
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/stop-start-environment
+          git rev-parse HEAD > build/stop-start-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          sha256sum .github/workflows/native-disk-init-stop-start.yml > build/stop-start-environment/workflow-sha256.txt
+          qemu-system-x86_64 --version > build/stop-start-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/stop-start-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/stop-start-environment/packages.txt
+      - name: Retain the exact qualified emulator for independent replay
+        run: python3 -B tools/archive_qualified_qemu.py --output build/qualified-qemu
+      - name: Publish the qualified emulator replay artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualified-qemu-stop-start-${{ github.sha }}
+          path: |
+            build/qualified-qemu/qualified-qemu-runtime.tar.gz
+            build/qualified-qemu/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/stop-start-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/stop-start-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/stop-start-kernel-compiler --output build/stop-start-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/stop-start-kernel-compiler --output build/stop-start-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/stop-start-kernel-compiler --output build/stop-start-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/stop-start-kernel-compiler --output build/stop-start-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/stop-start-kernel-compiler --output build/stop-start-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/stop-start-kernel-compiler --output build/stop-start-irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/stop-start-kernel-compiler \
+            --views-compiler-dir build/stop-start-views-compiler \
+            --subviews-compiler-dir build/stop-start-subviews-compiler \
+            --disjoint-compiler-dir build/stop-start-disjoint-compiler \
+            --core-compiler build/stop-start-core-compiler/native-compiler \
+            --output build/stop-start-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/stop-start-kernel-compiler \
+            --views-compiler-dir build/stop-start-views-compiler \
+            --subviews-compiler-dir build/stop-start-subviews-compiler \
+            --disjoint-compiler-dir build/stop-start-disjoint-compiler \
+            --core-compiler build/stop-start-core-compiler/native-compiler \
+            --output build/stop-start-user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/stop-start-kernel-compiler \
+            --views-compiler-dir build/stop-start-views-compiler \
+            --subviews-compiler-dir build/stop-start-subviews-compiler \
+            --disjoint-compiler-dir build/stop-start-disjoint-compiler \
+            --vm-views-compiler-dir build/stop-start-vm-views-compiler \
+            --user-views-compiler-dir build/stop-start-user-views-compiler \
+            --core-compiler build/stop-start-core-compiler/native-compiler \
+            --output build/stop-start-anoncall-compiler
+      - name: Reproduce the released boot activation caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_bootcall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/stop-start-kernel-compiler \
+            --views-compiler-dir build/stop-start-views-compiler \
+            --subviews-compiler-dir build/stop-start-subviews-compiler \
+            --disjoint-compiler-dir build/stop-start-disjoint-compiler \
+            --vm-views-compiler-dir build/stop-start-vm-views-compiler \
+            --user-views-compiler-dir build/stop-start-user-views-compiler \
+            --anoncall-compiler-dir build/stop-start-anoncall-compiler \
+            --core-compiler build/stop-start-core-compiler/native-compiler \
+            --output build/stop-start-bootcall-compiler
+      - name: Build runtime93 and qualify fatal-stop ownership
+        run: |
+          make test-native-disk-init-stop-start test-disk-init-stop-start-transport test-disk-init-stop-start-binding test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/stop-start-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/stop-start-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/stop-start-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/stop-start-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/stop-start-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/stop-start-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/stop-start-frame-compiler \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/stop-start-irq-compiler \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/stop-start-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/stop-start-user-views-compiler \
+            HEPTA_ANONCALL_COMPILER_DIR=build/stop-start-anoncall-compiler \
+            HEPTA_BOOTCALL_COMPILER_DIR=build/stop-start-bootcall-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            DISK_INIT_RUNTIME_OUTPUT=build/stop-start-runtime \
+            DISK_INIT_STOP_START_TEST_OUTPUT=build/stop-start-host \
+            DISK_INIT_STOP_START_TRANSPORT_TEST_OUTPUT=build/stop-start-transport \
+            DISK_INIT_STOP_START_BINDING_TEST_OUTPUT=build/stop-start-binding \
+            DISK_INIT_BOOT_STACK_TEST_OUTPUT=build/stop-start-boot-stack \
+            DISK_INIT_FAULT_STACK_TEST_OUTPUT=build/stop-start-fault-stack \
+            DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/stop-start-exit-stack \
+            DISK_INIT_CALLBACK_FINISH_STACK_TEST_OUTPUT=build/stop-start-callback-stack \
+            DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/stop-start-stop-paths \
+            DISK_INIT_RUNTIME_TEST_OUTPUT=build/stop-start-normal \
+            DISK_INIT_PROCESS_TEST_OUTPUT=build/stop-start-process \
+            DISK_INIT_RUNTIME_READONLY_OUTPUT=build/stop-start-readonly
+      - name: Bind every campaign to the exact source and runtime
+        run: |
+          python3 -B tools/build_disk_init_runtime.py --verify-only build/stop-start-runtime/report.json
+          git diff --exit-code
+          git diff --cached --exit-code
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          def identity(path):
+              path=Path(path).resolve();raw=path.read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert commit==os.environ['GITHUB_SHA']
+          runtime_path=Path('build/stop-start-runtime/report.json')
+          built=json.loads(runtime_path.read_bytes());native=built['native']
+          assert built['status']=='BUILT' and built['native_linked_object_count']==93
+          assert native['linked_object_count']==93 and native['stop_start_existing_objects_unchanged']==91
+          assert native['stop_start_added_object_count']==1 and native['stop_start_original_reporter_shared'] is True
+          assert native['fatal_publication_owned_by_hia'] is True
+          assert native['stop_report_observations_owned_by_hia'] is True
+          assert native['assembly_fatal_publications'] is False
+          assert native['assembly_stop_report_observations'] is False
+          assert native['stop_start_ordinary_gate_groups_unchanged'] is True
+          assert built['fault_path_kind']=='hia-stop-start-v1'
+          assert built['fault_stack_proof']['fatal_path_kind']=='hia-stop-start-v1'
+          capacities=dict(boot=65536,fault=16384,syscall_exit=262144,callback_finish=262144)
+          for name,capacity in capacities.items():
+              proof=built[name+'_stack_proof']
+              assert proof['status']=='PASS'
+              assert proof['minimum_capacity_multiple']==3 and proof['additional_reserve_bytes']==4096
+              assert proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096<=capacity
+              assert proof['configured_stack_bytes']==capacity
+          reports={}
+          names=('host','transport','binding','boot-stack','fault-stack','exit-stack','callback-stack','stop-paths','normal','process','readonly')
+          for name in names:
+              path=Path('build/stop-start-'+name+'/report.json');value=json.loads(path.read_bytes())
+              assert value['status']=='PASS',name
+              reports[name]=dict(receipt=identity(path),report=value)
+          runtime_identity=identity(runtime_path)
+          for name in names[2:]:
+              assert reports[name]['report']['runtime_report']==runtime_identity,name
+          for name in ('host','transport'):
+              assert reports[name]['report']['native_report']==native['stop_start_report'],name
+          for name in ('stop-paths','normal','process','readonly'):
+              assert reports[name]['report']['runtime_image']==built['executable']['image'],name
+          assert reports['host']['report']['total_native_coordinator_calls']==3459
+          assert reports['transport']['report']['native_entries']==768
+          assert reports['transport']['report']['controlled_terminal_calls']==768
+          assert reports['binding']['report']['native_object_count']==92
+          assert reports['binding']['report']['current_runtime_native_object_count']==93
+          assert reports['binding']['report']['preserved_predecessor_objects']==91
+          assert reports['binding']['report']['rejected_controls']==68
+          stop=reports['stop-paths']['report']
+          assert stop['actual_guest_executions']==stop['delivered_exceptions']==stop['native_stop_report_calls']==4
+          assert stop['unchanged_native_object_count']==93
+          assert stop['exact_debug_bytes_compared']==264
+          out=Path('build/stop-start-ci');out.mkdir()
+          receipt=dict(schema='heptakernel.disk-init-stop-start-runtime-ci.v1',status='PASS',
+              source_commit=commit,workflow=identity('.github/workflows/native-disk-init-stop-start.yml'),
+              runtime=runtime_identity,native_objects=93,preserved_predecessor_objects=91,
+              source=identity('src/disk_init_stop_start.hepta'),reports=reports,full_linux_acceptance='HOLD')
+          (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=93,report=identity(out/'report.json')),sort_keys=True))
+          PYCODE
+      - name: Retain complete original build and execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-stop-start-runtime-${{ github.sha }}
+          path: |
+            build/stop-start-*
+            .github/workflows/native-disk-init-stop-start.yml
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

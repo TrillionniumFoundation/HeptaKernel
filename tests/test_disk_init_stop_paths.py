@@ -282,7 +282,8 @@ def main():
     built = support.runtime.verify_runtime(args.runtime_report)
     assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
     assert built['stop_report_owned_by_hia'] and not built['stop_formatting_in_assembly']
-    assert built['native_call_binding']['stop_report']['target_symbol'] == 'native_disk_init_stop_report'
+    assert built['native_call_binding']['stop_report']['target_symbol'] == 'native_disk_init_stop_start'
+    assert built['fault_path_kind'] == built['fault_stack_proof']['fatal_path_kind'] == 'hia-stop-start-v1'
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema='heptakernel.disk-init-stop-paths-qualification.v1', status='FAIL',
