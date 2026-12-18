@@ -11,9 +11,15 @@ independent official-ZIP byte review are retained. See
 [the current component qualification](docs/vfs-eight-component-stack-qualification.md)
 for all thirteen bounds and exact evidence.
 
-The next integration is the reviewed 101-object boot build, followed by actual
-external-caller, interrupt and guest acceptance. Full Linux acceptance remains
-**HOLD**; the historical results below retain their original source scopes.
+The first 101-object boot build at `863678969b4a7ed4f390fd8a9141b26cf5ce65cd`
+was rejected by object admission before assembly or linking. Six tool metadata
+commands completed successfully; no boot image or guest was produced. The
+[complete original failed attempt](validation/vm-account-boot101-ci-50253946205/README.md)
+retains all 156 official artifact members. The missing admission path concerns
+three historical terminal providers already bound by complete original bytes;
+the remaining 93 import records have matching typed exports. Repair and a new
+exact-source build are pending. External-caller, interrupt and guest acceptance
+remain open, and full Linux acceptance remains **HOLD**.
 
 ## VM accounting: compiled objects and integration checks
 
