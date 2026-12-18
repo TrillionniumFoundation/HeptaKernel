@@ -1,0 +1,621 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""INACTIVE: construct original caller-checker inputs from complete saved bytes.
+
+This module does not load Python source, decode instructions, call any prove
+function or Analyzer, or start a process. The caller supplies namespaces loaded
+from the exact helper sources by a separately reviewed loader. Hashing the
+source is not authentication of an arbitrary callable supplied alongside it.
+The original pure byte binders are deliberately repeated; the resulting
+context is not an external-caller, IRQ, runtime or guest qualification.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import stat
+import struct
+import sys
+
+if sys.flags.optimize or not __debug__:
+    raise SystemExit("Saved caller context requires enabled assertions")
+
+ACTUAL_BINDING = None
+
+ACTUAL_ROLES = {
+    "parent_report": "run/report.json",
+    "whole_link_binding": "run/observations/whole-link-binding.json",
+    "runtime_bindings": "run/observations/runtime-bindings.json",
+    "object_admission": "run/observations/object-admission.json",
+    "ELF64": "run/products/guest.elf",
+    "ELF32": "run/products/guest32.elf",
+    "assembly": "run/products/runtime.o",
+}
+MAX_FILE_BYTES = 64 * 1024 * 1024
+MAX_ALL_BYTES = 128 * 1024 * 1024
+RAW_FILE_COUNT = 167
+OUTPUT_CONTRACT = {
+    "path": "validation/vm-stat-account-boot-build-source-8180/output-contract.json",
+    "bytes": 63757,
+    "sha256": "bfa55eb1121491336972d7bc34290cc32633b876408d240e76a8c909662bf441",
+    "git_blob": "ac43a434237d835313715908294ef71582746431"
+}
+HELPER_SOURCES = {
+    "elf": {
+        "path": "tests/virtio_blk_legacy_support.py",
+        "bytes": 30195,
+        "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab",
+        "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e"
+    },
+    "boot": {
+        "path": "tools/check_disk_init_boot_stack.py",
+        "bytes": 32251,
+        "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+        "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6"
+    },
+    "fault": {
+        "path": "tools/check_disk_init_fault_stack.py",
+        "bytes": 39261,
+        "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c",
+        "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5"
+    },
+    "exit": {
+        "path": "tools/check_disk_init_syscall_exit_stack.py",
+        "bytes": 50736,
+        "sha256": "5c9aeace4abf13fc37d364c2c64c897445dcfd9fdcd8d78b86ebcf4848ae0b53",
+        "git_blob": "4bd6b995a65e885eb4e35f6afe9570f6731bad13"
+    },
+    "native": {
+        "path": "tools/check_disk_init_vm_account_boot_objects.py.in",
+        "bytes": 28523,
+        "sha256": "0d92ad26a02fc640d8866466945bc19dff8b02eefc767a3a243431c2b8f5dfa3",
+        "git_blob": "1fc2264de14a8145bd307debf9a09318de28ac68"
+    },
+    "runtime": {
+        "path": "tools/check_disk_init_vm_account_boot_bindings.py.in",
+        "bytes": 116609,
+        "sha256": "b4cc1359f2c73ef77020790701d346eeb409233aeb9b785c9be4e8fb08611af1",
+        "git_blob": "e3c89ed7767fbe587157c38ac169e7585f174e7d"
+    }
+}
+ORIGIN_INPUTS = {
+    "validation/vm-stat-account-boot-build-source-8180/inputs/original99-report.json": {
+        "bytes": 493941,
+        "sha256": "82c583c79741c2196fb92310921d5d94df767eef17fe3f02d05d570407f30566",
+        "git_blob": "c21a504dafc0774eb87059221eea8138f732f3ba"
+    },
+    "validation/vm-stat-account-boot-build-source-8180/inputs/original99-independent-review.json": {
+        "bytes": 344162,
+        "sha256": "effa22eada4351465bc56611af2815b34927b7cccc738245dffcc28d33695370",
+        "git_blob": "848e9286df4741ac91cd542c54d05c15b9d6a598"
+    },
+    "validation/shared-vm-seed-compilation-8180/report.json": {
+        "bytes": 97144,
+        "sha256": "e8077a409b3412e7642a5c89f4a8abdb2cdd1587828c1d97755b0ed33bf3f7bc",
+        "git_blob": "a5c5b8da15f241dc1630867ca167406e8121072a"
+    }
+}
+
+GRAPH_REPORT = "validation/vm-stat-account-boot-build-source-8180/inputs/original99-report.json"
+GRAPH_REVIEW = "validation/vm-stat-account-boot-build-source-8180/inputs/original99-independent-review.json"
+SEED_REPORT = "validation/shared-vm-seed-compilation-8180/report.json"
+
+REQUIRED_FUNCTIONS = {
+    "elf": ("elf",),
+    "boot": ("bootstrap_prefix",),
+    "fault": ("bind_images", "bind_native", "section_bytes"),
+    "exit": ("bind_original_objects",),
+    "native": ("admit_objects", "bind_both_images"),
+    "runtime": ("bind_runtime",),
+}
+
+DEFERRED_FUNCTIONS = {
+    "boot": ("prove", "load_policy", "source_paths", "Instruction", "Analyzer"),
+    "fault": ("prove", "load_policy", "source_paths", "bind_symbols", "bind_physical",
+              "bind_stubs", "native_fatal_prefix"),
+    "exit": ("prove", "load_policy", "source_paths", "bind_capture_lock", "bind_setup",
+             "capture_entry", "bind_callback", "bind_exit", "bind_relevant_symbols",
+             "bind_physical"),
+}
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def identity(raw):
+    need(type(raw) is bytes, "complete immutable bytes required")
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+
+def exact_id(row):
+    need(type(row) is dict, "identity must be an object")
+    value = {key: row[key] for key in ("bytes", "sha256", "git_blob")}
+    need(type(value["bytes"]) is int and 0 <= value["bytes"] <= MAX_FILE_BYTES,
+         "bounded nonnegative identity size")
+    for key, size in (("sha256", 64), ("git_blob", 40)):
+        need(type(value[key]) is str and len(value[key]) == size
+             and all(c in "0123456789abcdef" for c in value[key]), "canonical digest: " + key)
+    return value
+
+
+def relative_name(name):
+    need(type(name) is str and name and name.isascii() and name.isprintable()
+         and "\\" not in name, "plain relative file name")
+    path = PurePosixPath(name)
+    need(not path.is_absolute() and path.as_posix() == name
+         and all(part not in ("", ".", "..") for part in path.parts),
+         "canonical safe relative file name")
+    return name
+
+
+def read_saved(savedfiles, name):
+    relative_name(name)
+    item = savedfiles[name]
+    need(type(item) is dict and set(item) == {"raw", "path"},
+         "saved file has only complete raw bytes and its actual local path")
+    raw, path_text = item["raw"], item["path"]
+    need(type(raw) is bytes and len(raw) <= MAX_FILE_BYTES, "bounded immutable saved bytes")
+    need(type(path_text) is str and "\0" not in path_text, "literal local path")
+    path = Path(path_text)
+    need(path.is_absolute() and str(path) == path_text
+         and path.resolve(strict=True) == path, "absolute canonical path without symbolic ancestors")
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and before.st_size == len(raw),
+         "exact regular saved file, no special file or symbolic link")
+    observed = path.read_bytes()
+    after = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    need(all(getattr(before, key) == getattr(after, key) for key in fields)
+         and observed == raw, "whole local path still equals supplied saved bytes")
+    return raw, path, stat.S_IMODE(after.st_mode)
+
+
+def load_helper_contract(originalhelpers):
+    need(type(originalhelpers) is dict
+         and set(originalhelpers) == set(HELPER_SOURCES) | {"output_contract"},
+         "six exact original helper namespaces and one output contract")
+    raw_contract = originalhelpers["output_contract"]
+    need(identity(raw_contract) == exact_id(OUTPUT_CONTRACT), "complete final ac43 output contract")
+    contract = json.loads(raw_contract)
+    need(contract["schema"] == "heptakernel.vm-account-boot101-output-contract.v1"
+         and contract["status"] == "SOURCE_ONLY", "fixed output-contract schema")
+    namespaces = {}
+    for name, expected in HELPER_SOURCES.items():
+        helper = originalhelpers[name]
+        need(type(helper) is dict and set(helper) == {"source", "namespace"},
+             "helper source and separately admitted namespace: " + name)
+        need(identity(helper["source"]) == exact_id(expected), "whole original helper source: " + name)
+        namespace = helper["namespace"]
+        need(type(namespace) is dict and all(callable(namespace.get(key))
+             for key in REQUIRED_FUNCTIONS[name]), "required original pure-data functions: " + name)
+        namespaces[name] = namespace
+    return contract, namespaces
+
+
+def admit_saved_files(savedfiles):
+    need(type(ACTUAL_BINDING) is dict
+         and ACTUAL_BINDING.get("schema") == "heptakernel.vm-account-boot101-caller-context-actual-inputs.v1"
+         and set(ACTUAL_BINDING) == {"schema", "files"}
+         and type(ACTUAL_BINDING["files"]) is dict
+         and set(ACTUAL_BINDING["files"]) == set(ACTUAL_ROLES),
+         "actual seven-file binding is absent or has not been independently frozen")
+    need(type(savedfiles) is dict and len(savedfiles) == RAW_FILE_COUNT,
+         "complete167-file saved run, with parent and no substituted checkout tree")
+    for name, item in savedfiles.items():
+        relative_name(name)
+        need(type(item) is dict and type(item.get("raw")) is bytes,
+             "each saved entry contains original complete bytes")
+    total = sum(len(item["raw"]) for item in savedfiles.values())
+    need(total <= MAX_ALL_BYTES, "one complete saved-byte input cap, not a per-group cap")
+    for role, name in ACTUAL_ROLES.items():
+        raw, _, _ = read_saved(savedfiles, name)
+        need(identity(raw) == exact_id(ACTUAL_BINDING["files"][role]),
+             "actual full original bytes: " + role)
+    report = json.loads(savedfiles[ACTUAL_ROLES["parent_report"]]["raw"])
+    need(type(report) is dict
+         and report["schema"] == "heptakernel.vm-account-boot101-build.v1"
+         and report["status"] == "BOOT101_ASSEMBLY_LINK_AND_WHOLE_BYTES_PREPARED",
+         "original successful prepared build report, not a source or export receipt")
+    expected = report["original_files_excluding_parent"]
+    need(type(expected) is dict and len(expected) == RAW_FILE_COUNT - 1,
+         "all166 original pre-parent file identities")
+    wanted = {"run/" + relative_name(name) for name in expected} | {"run/report.json"}
+    need(set(savedfiles) == wanted, "exact original167-file logical saved run")
+    raws, paths, inventory, actual_paths = {}, {}, {}, set()
+    for name in sorted(savedfiles):
+        raw, path, mode = read_saved(savedfiles, name)
+        need(str(path) not in actual_paths, "each logical run file has one distinct local path")
+        actual_paths.add(str(path))
+        value = identity(raw)
+        if name == "run/report.json":
+            need(mode == 0o600, "original parent mode0600")
+        else:
+            original = expected[name[len("run/"):]]
+            need(set(original) == {"bytes", "sha256", "git_blob", "mode"}
+                 and type(original["mode"]) is int
+                 and mode == original["mode"] and value == exact_id(original),
+                 "full original file identity and mode: " + name)
+        raws[name], paths[name] = raw, path
+        inventory[name] = {**value, "mode": mode}
+    source_inputs = report["source_inputs"]
+    need(type(source_inputs) is dict and len(source_inputs) == 23,
+         "original23 source-input roles")
+    for name, value in source_inputs.items():
+        name = relative_name(name)
+        need(identity(raws["run/inputs/" + name]) == exact_id(value),
+             "original source-input snapshot: " + name)
+    for name, value in ORIGIN_INPUTS.items():
+        need(identity(raws["run/inputs/" + name]) == exact_id(value),
+             "original frozen99 or seed evidence: " + name)
+    for role in ("runtime", "native"):
+        pin = HELPER_SOURCES[role]
+        need(identity(raws["run/inputs/" + pin["path"]]) == exact_id(pin),
+             "saved exact runtime/native byte helper")
+    build = report["build"]
+    for role, key in (("ELF64", "linked"), ("ELF32", "image"), ("assembly", "assembly"),
+                      ("whole_link_binding", "whole_link_binding"),
+                      ("runtime_bindings", "runtime_byte_bindings")):
+        need(identity(raws[ACTUAL_ROLES[role]]) == exact_id(build[key]),
+             "original build report binds actual product: " + role)
+    need(report["runtime_activation"] is False
+         and report["full_integrated_stack_proved"] is False
+         and report["actual_external_caller_stack"] is None
+         and report["actual_IRQ_or_NMI_stack"] is None
+         and report["actual_guest_prefix_results"] is None
+         and report["guest_entries"] == report["native_subject_entries"]
+             == report["original_HIA_compiler_calls"] == 0,
+         "prepared builder is not external-stack, native-subject or guest qualification")
+    need(report["original_parent_CI_conclusion"] == "failure"
+         and report["successful_original99_ld_rerun"] is False,
+         "original99 parent failure and successful child are not relabeled")
+    need(raws["run/environment/before.json"] == raws["run/environment/after.json"]
+         and identity(raws["run/environment/before.json"]) == exact_id(report["whole_environment_before"])
+         and identity(raws["run/environment/after.json"]) == exact_id(report["whole_environment_after"])
+         and report["all_environment_bytes_equal"] is True, "original environment byte equality")
+    return report, raws, paths, inventory, total
+
+
+def check_original_commands(report, raws):
+    labels = ("gcc-version", "gcc-target", "ld-version", "nm-version", "objcopy-version",
+              "objdump-version", "assemble", "assembly-disassembly", "assembly-undefined",
+              "boot-link", "boot-undefined", "boot-convert")
+    commands = report["tool_commands"]
+    need(type(commands) is list and len(commands) == len(labels)
+         and [r["command"]["label"] for r in commands] == list(labels),
+         "twelve original builder commands in their actual fixed order")
+    ledger_raw = raws["run/invocations.jsonl"]
+    need(identity(ledger_raw) == exact_id(report["invocation_ledger"])
+         and report["invocation_ledger_rows"] == 24, "whole original24-row ledger")
+    ledger = [json.loads(line) for line in ledger_raw.splitlines()]
+    need(len(ledger) == 24, "twenty-four complete saved ledger rows")
+    indexed = {}
+    for ordinal, (label, receipt) in enumerate(zip(labels, commands)):
+        command = receipt["command"]
+        need(command["ordinal"] == ordinal and receipt["spawn_attempts"] == 1
+             and receipt["process_starts"] == 1 and receipt["exit_code"] == 0
+             and receipt["cleanup_errors"] == [] and "error" not in receipt,
+             "one completed original process without retry: " + label)
+        start = {"event": "start", **command, "process_start_not_yet_observed": True}
+        result = {"event": "result", **receipt}
+        need(ledger[2 * ordinal] == start and ledger[2 * ordinal + 1] == result,
+             "original ordered start/result receipts: " + label)
+        for stream in ("stdout", "stderr"):
+            need(identity(raws["run/streams/" + label + "." + stream]) == exact_id(receipt[stream]),
+                 "complete original stream identity: " + label + "." + stream)
+        indexed[label] = receipt
+    link, convert, assemble = (indexed[name]["command"] for name in ("boot-link", "boot-convert", "assemble"))
+    argv = link["argv"]
+    need(type(argv) is list and argv.count("-o") == 1 and argv.index("-o") + 1 < len(argv),
+         "original static link has one output argument")
+    linked_path = argv[argv.index("-o") + 1]
+    need(type(linked_path) is str and PurePosixPath(linked_path).is_absolute()
+         and PurePosixPath(linked_path).name == "guest.elf", "original absolute ELF64 output")
+    conv = convert["argv"]
+    need(type(conv) is list and len(conv) == 5 and conv[1:3] == ["-O", "elf32-i386"]
+         and conv[3] == linked_path and PurePosixPath(conv[4]).is_absolute()
+         and PurePosixPath(conv[4]).name == "guest32.elf", "original exact ELF32 transport output")
+    need(link["cwd"] == convert["cwd"] == assemble["cwd"]
+         and str(PurePosixPath(linked_path).parent) == link["cwd"]
+         and str(PurePosixPath(conv[4]).parent) == link["cwd"],
+         "original two ELF outputs share the actual product directory")
+    return indexed, {"ELF64": linked_path, "ELF32": conv[4]}
+
+
+def json_value(value):
+    """Convert a fresh helper result to the same JSON value form the builder saved."""
+    return json.loads(json.dumps(value, sort_keys=True, separators=(",", ":")))
+
+
+def repeat_original_byte_bindings(contract, helpers, report, raws, paths, original_output_paths):
+    planned = contract["native_object_paths"]
+    need(type(planned) is list and len(planned) == 100
+         and [row["index"] for row in planned] == list(range(100))
+         and len({row["label"] for row in planned}) == 100
+         and len({row["path"] for row in planned}) == 100,
+         "exact frozen100 original native object roles")
+    graph = json.loads(raws["run/inputs/" + GRAPH_REPORT])
+    graph_review = json.loads(raws["run/inputs/" + GRAPH_REVIEW])
+    seed_report = json.loads(raws["run/inputs/" + SEED_REPORT])
+    objects_raw = []
+    for expected in planned:
+        name = relative_name(expected["path"])
+        need(identity(raws[name]) == exact_id(expected["identity"]),
+             "complete fixed original native object: " + expected["label"])
+        need(stat.S_IMODE(paths[name].stat().st_mode) == expected["mode"],
+             "original native object mode: " + expected["label"])
+        objects_raw.append(raws[name])
+    admitted = helpers["native"]["admit_objects"](graph, objects_raw[:-1], objects_raw[-1], seed_report)
+    records = [row for row, _, _ in admitted]
+    need(len(records) == 100 and [row["label"] for row in records]
+         == [row["label"] for row in planned], "same original candidate order")
+    admission = json.loads(raws[ACTUAL_ROLES["object_admission"]])
+    need(admission == report["build"]["original_input_objects"]
+         and admission["schema"] == "heptakernel.vm-account-boot101-original-object-admission.v1"
+         and admission["status"] == "EXACT_ORIGINAL_OBJECTS_ADMITTED"
+         and admission["objects"] == records,
+         "complete saved admission equals original byte-reader reconstruction")
+    need(exact_id(admission["original_graph_report"]) == identity(raws["run/inputs/" + GRAPH_REPORT])
+         and exact_id(admission["original_graph_independent_review"]) == identity(raws["run/inputs/" + GRAPH_REVIEW])
+         and exact_id(admission["original_seed_report"]) == identity(raws["run/inputs/" + SEED_REPORT])
+         and admission["historical_parent_CI_conclusion"] == "failure"
+         and admission["new_HIA_compiler_calls"] == admission["guest_or_provider_entries"] == 0,
+         "original evidence provenance, not newly executed native code")
+    linked_raw, boot32_raw, assembly_raw = (raws[ACTUAL_ROLES[key]] for key in ("ELF64", "ELF32", "assembly"))
+    whole = helpers["native"]["bind_both_images"](
+        linked_raw, boot32_raw, assembly_raw, admitted, helpers["elf"]["elf"])
+    saved_whole = json.loads(raws[ACTUAL_ROLES["whole_link_binding"]])
+    need(json_value(whole) == saved_whole, "whole original1fc ELF, text, metadata and relocation result")
+    need(whole["native_objects"] == 100 and whole["total_link_objects"] == 101
+         and whole["native_exports"] == 112 and whole["native_import_records"] == 96
+         and len(whole["bound_CALL_relocations"]) == 136
+         and len(whole["bound_object_texts"]) == 101,
+         "complete100-native plus boot inventory with unchanged136 HIA CALLs")
+    runtime = helpers["runtime"]["bind_runtime"](paths[ACTUAL_ROLES["ELF64"]], paths[ACTUAL_ROLES["ELF32"]])
+    runtime.update({"schema": "heptakernel.vm-account-boot-runtime-byte-bindings.v1",
+        "status": "STATIC_IMAGE_BYTES_BOUND", "linked_ELF64": identity(linked_raw),
+        "boot_ELF32": identity(boot32_raw), "assembly": identity(assembly_raw)})
+    saved_runtime = json.loads(raws[ACTUAL_ROLES["runtime_bindings"]])
+    saved_copy = json_value(saved_runtime)
+    old_images = saved_copy["bindings"]["anonymous"]["images"]
+    expected_old, expected_local, path_moves = [], [], []
+    for role in ("ELF64", "ELF32"):
+        value = identity(raws[ACTUAL_ROLES[role]])
+        old = {"path": original_output_paths[role], "bytes": value["bytes"], "sha256": value["sha256"]}
+        local = {**old, "path": str(paths[ACTUAL_ROLES[role]])}
+        expected_old.append(old)
+        expected_local.append(local)
+        path_moves.append({"field": "bindings.anonymous.images[" + str(len(path_moves)) + "].path",
+                           "original_command_output": old["path"], "saved_local_path": local["path"],
+                           "complete_file_identity": value})
+    need(old_images == expected_old, "only two exact original command-output path receipts may relocate")
+    need(runtime["bindings"]["anonymous"]["images"] == expected_local,
+         "repeated original runtime binder used the exact admitted local ELF paths")
+    saved_copy["bindings"]["anonymous"]["images"] = expected_local
+    need(json_value(runtime) == saved_copy,
+         "all original runtime predicates, with only the explicitly recorded two path relocations")
+    physical = runtime["physical_binding"]
+    parsed = [helpers["elf"]["elf"](raw) for raw in (linked_raw, boot32_raw)]
+    symbols = {name: row["value"] for name, row in parsed[0]["symbols"].items()}
+    need(symbols == physical["symbols"], "whole ELF64 symbol table equals original physical binder")
+    for image in parsed:
+        need(all(name in image["symbols"] and image["symbols"][name]["value"] == address
+                 for name, address in symbols.items()), "all named linked symbol values in both images")
+    return admitted, planned, whole, runtime, parsed, symbols, path_moves
+
+
+def original_checker_shapes(admitted, planned, whole, images, symbols, raws, paths, helpers):
+    spans_by_label = {row["label"]: row for row in whole["bound_object_texts"]}
+    need(len(spans_by_label) == 101 and "boot-assembly" in spans_by_label,
+         "unique original whole-text roles")
+    native_rows, raw_objects = [], {}
+    for (record, _, raw), planned_row in zip(admitted, planned):
+        label = record["label"]
+        span = spans_by_label[label]
+        base, size = span["base"], span["end"] - span["base"]
+        need(size == record["text"]["bytes"] > 0
+             and exact_id(span["original_text"]) == exact_id(record["text"]),
+             "whole original native text span: " + label)
+        exports = {name: base + row["value"] for name, row in record["exports"].items()}
+        need(all(symbols[name] == address for name, address in exports.items()),
+             "all native public offsets resolve to exact linked symbols")
+        relocations = [{"offset": row["offset"], "target": row["name"], "address": symbols[row["name"]]}
+                       for row in record["metadata"]["relocations"]]
+        native_rows.append({
+            "path": str(paths[planned_row["path"]]),
+            "object_sha256": identity(raw)["sha256"],
+            "text_base": base, "text_bytes": size,
+            "original_text_sha256": span["original_text"]["sha256"],
+            "loaded_text_sha256": span["linked_text"]["sha256"],
+            "exports": exports, "relocations": relocations})
+        raw_objects[label] = raw
+    need(len(native_rows) == 100 and sum(len(row["exports"]) for row in native_rows) == 112
+         and sum(len(row["relocations"]) for row in native_rows) == 136, "complete original checker rows")
+    executable = {"executable_binding": {"images": [
+        {"bits": 64, "native": native_rows}, {"bits": 32, "native": native_rows}]}}
+    for name, role in (("linked", "ELF64"), ("image", "ELF32")):
+        value = identity(raws[ACTUAL_ROLES[role]])
+        executable[name] = {"path": str(paths[ACTUAL_ROLES[role]]),
+                            "bytes": value["bytes"], "sha256": value["sha256"]}
+    rebound_images, rebound_raws, rebound_rows = helpers["fault"]["bind_images"](executable, symbols)
+    need(rebound_images == images and rebound_rows == native_rows
+         and rebound_raws == [raws[ACTUAL_ROLES["ELF64"]], raws[ACTUAL_ROLES["ELF32"]]],
+         "unchanged original35a6 dual-executable input interface")
+    spans, names, bound_text = helpers["fault"]["bind_native"](images, native_rows, symbols)
+    original_objects = helpers["exit"]["bind_original_objects"](images, native_rows, symbols)
+    need(len(spans) == len(bound_text) == len(original_objects) == 100 and len(names) == 112,
+         "unchanged original fault and syscall raw-object byte binders")
+    for row, actual in zip(native_rows, original_objects):
+        need(actual["object"] == {"path": row["path"], "bytes": paths_by_size(row["path"], paths, raws),
+                                "sha256": row["object_sha256"]}
+             and all(actual[key] == row[key] for key in
+                 ("text_base", "text_bytes", "original_text_sha256", "loaded_text_sha256", "exports", "relocations")),
+             "original4bd6 whole raw-object result equals exact derived compatibility row")
+    return executable, native_rows, spans, names, bound_text, original_objects, raw_objects
+
+
+def paths_by_size(path, paths, raws):
+    matches = [name for name, actual in paths.items() if str(actual) == path]
+    need(len(matches) == 1, "one exact saved path per native object")
+    return len(raws[matches[0]])
+
+
+def boot_decode_inputs(images, symbols, native_rows, helpers):
+    text = images[0]["sections"][".text"]
+    need(text["data"] == images[1]["sections"][".text"]["data"]
+         and text["address"] == images[1]["sections"][".text"]["address"],
+         "one complete loaded text in both original executable transports")
+    base, end = text["address"], text["address"] + text["size"]
+    take = helpers["fault"]["section_bytes"]
+    prefix = helpers["boot"]["bootstrap_prefix"](symbols)
+    need(symbols["_start"] + len(prefix) == symbols["long64"],
+         "exact original32-bit bootstrap ends at long64")
+    long_prefix = bytes.fromhex("66 b8 10 00 8e d8 8e c0 8e d0 48 8d 25")
+    long_prefix += struct.pack("<i", symbols["boot_top"] -
+                               (symbols["long64"] + len(long_prefix) + 4))
+    for image in images:
+        need(take(image, symbols["_start"], len(prefix)) == prefix,
+             "original bootstrap32 complete literal binding, no64-bit decode of that region")
+        need(take(image, symbols["long64"], len(long_prefix)) == long_prefix,
+             "original long64 segment and initial RSP setup bytes")
+        need(take(image, symbols["halt_forever"], 4) == bytes.fromhex("fa f4 eb fc"),
+             "original fail-stop terminal bytes")
+    need("invoke_parser" not in symbols and symbols["boot_flow_end"] == symbols["syscall_callback"],
+         "new native-fetch assembly boundary, no legacy parser-shim ambiguity")
+    configured = {"boot": 65536, "fault": 16384, "syscall": 262144, "irq": 262144}
+    for name, extent in configured.items():
+        need(symbols[name + "_top"] - symbols[name + "_stack"] == extent
+             and symbols[name + "_top"] % 16 == symbols[name + "_stack"] % 16 == 0,
+             "unchanged aligned stack reservation: " + name)
+    entries = [row for row in native_rows if "native_enter_user" in row["exports"]]
+    need(len(entries) == 1, "one original native user-entry object")
+    enter = entries[0]
+    enter_base, enter_bytes = enter["text_base"], enter["text_bytes"]
+    enter_hash, enter_tail = (helpers["boot"][key] for key in ("ENTER_TEXT_SHA256", "ENTER_TAIL"))
+    need(enter_bytes == 334 and enter["exports"]["native_enter_user"] == enter_base + 290
+         and enter["original_text_sha256"] == enter["loaded_text_sha256"] == enter_hash
+         and enter["relocations"] == [], "original complete334-byte released user handoff")
+    terminal = enter_base + 260
+    need(take(images[0], terminal, len(enter_tail)) == enter_tail,
+         "whole original ENTER_TAIL bytes")
+    frame = symbols["initial_frame"]
+    need(frame == symbols["user_context"] + 32
+         and symbols["__kernel_start"] <= frame < frame + 160 <= symbols["__kernel_end"]
+         and (frame + 160 <= symbols["boot_stack"] or frame >= symbols["boot_top"]),
+         "complete resident external user frame disjoint from the boot stack")
+    argument_site = symbols["enter_call_site"] - 7
+    argument = bytes.fromhex("48 8d 3d") + struct.pack("<i", frame - symbols["enter_call_site"])
+    need(take(images[0], argument_site, len(argument)) == argument,
+         "original exact user-frame argument instruction")
+    start = symbols["long64"]
+    need(base <= symbols["_start"] < start < end, "whole original64-bit suffix boundary")
+    suffix = take(images[0], start, end - start)
+    requests = {}
+    for role, address in (("boot", start), ("fault", symbols["fatal_status"]),
+                          ("exit", symbols["syscall_callback"])):
+        need(start <= address < end, "original prove decode request is inside one full64-bit suffix")
+        raw = take(images[0], address, end - address)
+        need(raw == suffix[address - start:], "whole requested suffix byte equivalence: " + role)
+        requests[role] = {"base": address, "end": end, "raw": raw, "identity": identity(raw),
+                          "offset_in_full_suffix": address - start}
+    return {
+        "fulltext_raw": text["data"], "fulltext_base": base, "fulltext_end": end,
+        "suffix_start": start, "suffix_end": end, "suffix_raw": suffix,
+        "original_decode_requests": requests,
+        "bootstrap_original_bound": {"source": HELPER_SOURCES["boot"], "helper": "bootstrap_prefix",
+            "start": symbols["_start"], "end": start, "raw": prefix, "identity": identity(prefix),
+            "stack_accesses": 0, "handled_by_exact_bytes_only": True},
+        "long64_initial_rsp_prefix": {"start": start, "end": start + len(long_prefix),
+            "raw": long_prefix, "identity": identity(long_prefix)},
+        "boot_analyzer_entry": start + len(long_prefix),
+        "enter_handoff": {"terminal": terminal, "enter_region": (enter_base, enter_base + enter_bytes),
+            "enter_export": enter["exports"]["native_enter_user"], "external_frame_address": frame,
+            "external_frame_bytes": 160, "argument_site": argument_site, "argument_raw": argument,
+            "tail_raw": enter_tail, "whole_text_sha256": enter_hash,
+            "single_reachable_external_call_checked": False, "argument_bypass_checked": False},
+        "configured_stack_bytes": configured}
+
+
+def build_checker_context(savedfiles, originalhelpers):
+    """Prepare the original checker dictionaries, without invoking a proof.
+
+    The full saved-file inventory is the167 raw run files, not the packet/TAR
+    export or checkout. Every local path is canonical and byte-equal before and
+    after the repeated original byte bindings. Namespaces are trusted only after
+    the enclosing caller has safely loaded the frozen helper definitions.
+    """
+    contract, helpers = load_helper_contract(originalhelpers)
+    report, raws, paths, inventory, total = admit_saved_files(savedfiles)
+    binding_before = json_value(ACTUAL_BINDING)
+    commands, original_paths = check_original_commands(report, raws)
+    admitted, planned, whole, runtime, images, symbols, relocations = repeat_original_byte_bindings(
+        contract, helpers, report, raws, paths, original_paths)
+    executable, native_rows, spans, names, bound_text, objects, object_raws = original_checker_shapes(
+        admitted, planned, whole, images, symbols, raws, paths, helpers)
+    decoder = boot_decode_inputs(images, symbols, native_rows, helpers)
+    assembly_raw = raws[ACTUAL_ROLES["assembly"]]
+    assembly = helpers["elf"]["elf"](assembly_raw)
+    for name in sorted(raws):
+        raw, path, mode = read_saved(savedfiles, name)
+        need(raw == raws[name] and path == paths[name] and
+             {**identity(raw), "mode": mode} == inventory[name], "final complete saved-input reread: " + name)
+    for name, expected in HELPER_SOURCES.items():
+        need(identity(originalhelpers[name]["source"]) == exact_id(expected), "helper source unchanged")
+    need(identity(originalhelpers["output_contract"]) == exact_id(OUTPUT_CONTRACT)
+         and json_value(ACTUAL_BINDING) == binding_before, "contract and actual binding unchanged")
+    receipt = {
+        "schema": "heptakernel.vm-account-boot101-caller-context.v1",
+        "status": "SAVED_BYTES_CONTEXT_PREPARED",
+        "original_parent": identity(raws[ACTUAL_ROLES["parent_report"]]),
+        "whole_link_binding": identity(raws[ACTUAL_ROLES["whole_link_binding"]]),
+        "runtime_bindings": identity(raws[ACTUAL_ROLES["runtime_bindings"]]),
+        "object_admission": identity(raws[ACTUAL_ROLES["object_admission"]]),
+        "output_contract": OUTPUT_CONTRACT, "original_helper_sources": HELPER_SOURCES,
+        "original_files": inventory, "original_raw_files": RAW_FILE_COUNT,
+        "original_raw_bytes": total, "native_objects": 100, "total_link_objects": 101,
+        "native_exports": 112, "native_import_records": 96, "native_external_CALL_relocations": 136,
+        "repeated_original_byte_functions": {
+            "native": ["admit_objects", "bind_both_images"],
+            "runtime": ["bind_runtime"],
+            "fault": ["bind_images", "bind_native"],
+            "exit": ["bind_original_objects"],
+            "boot": ["bootstrap_prefix"],
+            "elf": ["elf"]},
+        "original_report_path_relocations": relocations,
+        "fulltext": {"base": decoder["fulltext_base"], "end": decoder["fulltext_end"],
+                     **identity(decoder["fulltext_raw"])},
+        "suffix": {"base": decoder["suffix_start"], "end": decoder["suffix_end"],
+                   **identity(decoder["suffix_raw"])},
+        "original_decode_requests": {
+            role: {key: value for key, value in row.items() if key != "raw"}
+            for role, row in decoder["original_decode_requests"].items()},
+        "bootstrap32": {"start": symbols["_start"], "end": symbols["long64"],
+                        **identity(decoder["bootstrap_original_bound"]["raw"])},
+        "boot_analyzer_entry": decoder["boot_analyzer_entry"],
+        "configured_stack_bytes": decoder["configured_stack_bytes"],
+        "whole_saved_input_map_rechecked": True,
+        "namespace_source_correspondence_is_enclosing_loader_obligation": True,
+        "original_parent_CI_export_success_reinferred": False,
+        "instruction_decoder_calls": 0, "Analyzer_calls": 0, "original_prove_calls": 0,
+        "new_compiler_calls": 0, "new_linker_calls": 0, "subprocess_starts": 0,
+        "object_or_ELF_entries": 0, "guest_entries": 0, "runtime_activation": False,
+        "full_integrated_stack_proved": False, "actual_external_stack_review": None,
+        "actual_IRQ_or_NMI_stack": None, "actual_guest_results": None}
+    return {
+        "receipt": receipt,
+        "executable": executable, "physical_binding": runtime["physical_binding"],
+        "ELF64_raw": raws[ACTUAL_ROLES["ELF64"]], "ELF32_raw": raws[ACTUAL_ROLES["ELF32"]],
+        "ELF64": images[0], "ELF32": images[1], "images": images, "symbols": symbols,
+        "native_rows": native_rows, "native_bound_ranges": spans, "native_names_by_address": names,
+        "native_object_raws": object_raws, "native_original_records": [row for row, _, _ in admitted],
+        "original_bound_objects": objects, "original_bound_native_text": bound_text,
+        "assembly_raw": assembly_raw, "assembly": assembly, "assembly_sections": assembly["sections"],
+        "whole_link_binding": whole, "runtime_bindings": runtime, "original_report": report,
+        "original_report_raw": raws[ACTUAL_ROLES["parent_report"]], "original_commands": commands,
+        "original_helper_namespaces": helpers, "deferred_original_functions": DEFERRED_FUNCTIONS,
+        **decoder}
+
+

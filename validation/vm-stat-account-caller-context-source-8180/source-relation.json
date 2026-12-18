@@ -1,0 +1,348 @@
+{
+  "schema": "heptakernel.vm-account-caller-context-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "source": {
+    "path": "tools/build_disk_init_vm_account_caller_context.py.in",
+    "bytes": 36291,
+    "sha256": "983b1cc065d53523a409e9b22d59dd545ab7621be813c35e361607ef4b9feb9d",
+    "git_blob": "67d0195f5ec1d0e177c15fd653f1662df615352e"
+  },
+  "derivation_kind": "new pure-data interface composition; no original prove/Analyzer/helper source replacement",
+  "original_algorithms_modified": false,
+  "no_whole_predecessor_inverse_claimed": "There is no previous caller-context module to invert. Every reused algorithm is invoked from a pinned original namespace, and its complete original definition is recorded below.",
+  "frozen_original_sources": {
+    "elf": {
+      "path": "tests/virtio_blk_legacy_support.py",
+      "bytes": 30195,
+      "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab",
+      "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e"
+    },
+    "boot": {
+      "path": "tools/check_disk_init_boot_stack.py",
+      "bytes": 32251,
+      "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+      "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6"
+    },
+    "fault": {
+      "path": "tools/check_disk_init_fault_stack.py",
+      "bytes": 39261,
+      "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c",
+      "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5"
+    },
+    "exit": {
+      "path": "tools/check_disk_init_syscall_exit_stack.py",
+      "bytes": 50736,
+      "sha256": "5c9aeace4abf13fc37d364c2c64c897445dcfd9fdcd8d78b86ebcf4848ae0b53",
+      "git_blob": "4bd6b995a65e885eb4e35f6afe9570f6731bad13"
+    },
+    "native": {
+      "path": "tools/check_disk_init_vm_account_boot_objects.py.in",
+      "bytes": 28523,
+      "sha256": "0d92ad26a02fc640d8866466945bc19dff8b02eefc767a3a243431c2b8f5dfa3",
+      "git_blob": "1fc2264de14a8145bd307debf9a09318de28ac68"
+    },
+    "runtime": {
+      "path": "tools/check_disk_init_vm_account_boot_bindings.py.in",
+      "bytes": 116609,
+      "sha256": "b4cc1359f2c73ef77020790701d346eeb409233aeb9b785c9be4e8fb08611af1",
+      "git_blob": "e3c89ed7767fbe587157c38ac169e7585f174e7d"
+    }
+  },
+  "exact_definition_witnesses": {
+    "elf.elf": {
+      "source": {
+        "path": "tests/virtio_blk_legacy_support.py",
+        "bytes": 30195,
+        "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab",
+        "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e"
+      },
+      "complete_original_definition": "def elf(raw):\n    \"\"\"Read retained ELF32/64 artifacts without executing their contents.\"\"\"\n    assert raw[:4] == b'\\x7fELF' and raw[5:7] == b'\\x01\\x01'\n    bits = {1: 32, 2: 64}[raw[4]]\n    kind, machine = struct.unpack_from('<HH', raw, 16)\n    entry = struct.unpack_from('<Q' if bits == 64 else '<I', raw, 24)[0]\n    if bits == 64:\n        assert machine == 62\n        phoff, shoff = struct.unpack_from('<QQ', raw, 32)\n        phentsize, phnum, shentsize, shnum, shstr = struct.unpack_from('<5H', raw, 54)\n        assert shentsize == 64\n        format_sh, format_sym = '<IIQQQQIIQQ', '<IBBHQQ'\n    else:\n        assert machine == 3\n        phoff, shoff = struct.unpack_from('<II', raw, 28)\n        phentsize, phnum, shentsize, shnum, shstr = struct.unpack_from('<5H', raw, 42)\n        assert shentsize == 40\n        format_sh, format_sym = '<10I', '<IIIBBH'\n    assert shnum and shstr < shnum and shoff + shentsize * shnum <= len(raw)\n    rows = [struct.unpack_from(format_sh, raw, shoff + i * shentsize) for i in range(shnum)]\n    string_row = rows[shstr]\n    strings = raw[string_row[4]:string_row[4] + string_row[5]]\n    sections, indexed = {}, []\n    for index, row in enumerate(rows):\n        name = strings[row[0]:].split(b'\\0', 1)[0].decode()\n        assert name not in sections\n        if row[1] != 8:\n            assert row[4] + row[5] <= len(raw)\n        section = dict(name=name, index=index, type=row[1], flags=row[2], address=row[3],\n                       offset=row[4], size=row[5], link=row[6], info=row[7],\n                       alignment=row[8], stride=row[9],\n                       data=b'' if row[1] == 8 else raw[row[4]:row[4] + row[5]])\n        sections[name] = section\n        indexed.append(section)\n    symbols = {}\n    for section in indexed:\n        if section['type'] != 2:\n            continue\n        strings = indexed[section['link']]['data']\n        assert section['stride'] == struct.calcsize(format_sym)\n        for offset in range(0, section['size'], section['stride']):\n            row = struct.unpack_from(format_sym, section['data'], offset)\n            if bits == 64:\n                name_at, info, other, shndx, value, size = row\n            else:\n                name_at, value, size, info, other, shndx = row\n            name = strings[name_at:].split(b'\\0', 1)[0].decode()\n            if name:\n                assert name not in symbols, name\n                symbols[name] = dict(name=name, info=info, other=other, section=shndx,\n                                     value=value, size=size)\n    segments = []\n    for index in range(phnum):\n        assert phentsize == (56 if bits == 64 else 32)\n        row = struct.unpack_from('<IIQQQQQQ' if bits == 64 else '<8I',\n                                 raw, phoff + index * phentsize)\n        if bits == 64:\n            type_, flags, offset, virtual, physical, filesz, memsz, align = row\n        else:\n            type_, offset, virtual, physical, filesz, memsz, flags, align = row\n        assert filesz <= memsz and offset + filesz <= len(raw)\n        segments.append(dict(type=type_, flags=flags, offset=offset, address=virtual,\n                             physical=physical, file_bytes=filesz, memory_bytes=memsz, alignment=align))\n    return dict(bits=bits, kind=kind, machine=machine, entry=entry, sections=sections,\n                symbols=symbols, segments=segments)\n\n",
+      "definition_or_segment_identity": {
+        "bytes": 3368,
+        "sha256": "5d31b6ecba5f7ffa0297b2ea5ca73454af13bf85efec98ad4e618f09705372cd",
+        "git_blob": "0604748a2508164e31e3eb545911fbdb82f78bb3"
+      }
+    },
+    "native.admit_objects": {
+      "source": {
+        "path": "tools/check_disk_init_vm_account_boot_objects.py.in",
+        "bytes": 28523,
+        "sha256": "0d92ad26a02fc640d8866466945bc19dff8b02eefc767a3a243431c2b8f5dfa3",
+        "git_blob": "1fc2264de14a8145bd307debf9a09318de28ac68"
+      },
+      "complete_original_definition": "def admit_objects(graph_report, graph_raws, seed_raw, seed_report):\n    \"\"\"Re-read every original object and match the actual saved byte identities.\"\"\"\n    need(graph_report[\"schema\"] == \"heptakernel.vm-stat-account-linked-analysis-graph.v1\"\n         and graph_report[\"status\"] == \"PASS\", \"actual original99 child report\")\n    rows = graph_report[\"candidate_objects\"]\n    need(len(rows) == len(graph_raws) == 99\n         and graph_report[\"unique_exports\"] == 111\n         and graph_report[\"import_record_count\"] == 96\n         and graph_report[\"actual_external_CALL_relocations\"] == 136,\n         \"original99 exact typed graph counts\")\n    objects = []\n    for expected, raw in zip(rows, graph_raws):\n        row = object_record(raw, elf, expected[\"label\"], expected[\"origin\"], expected[\"original_path\"])\n        need(row == expected, \"whole original graph object, metadata, exports and text\")\n        objects.append((row, None, raw))\n    need(seed_report[\"schema\"] == \"heptakernel.disk-init-shared-vm-seed-compile.v1\"\n         and seed_report[\"status\"] == \"PASS\"\n         and seed_report[\"native_compilations\"] == 2\n         and type(seed_report[\"identical_empty_PATH_compiles\"]) is int\n         and seed_report[\"identical_empty_PATH_compiles\"] == 2,\n         \"original seed two-compiler receipt\")\n    seed_id = {k: seed_report[\"original_object\"][k] for k in (\"bytes\", \"sha256\", \"git_blob\")}\n    need(identity(seed_raw) == seed_id, \"whole original seed object\")\n    seed = object_record(seed_raw, elf, \"shared-vm-seed\", \"original-seed-compiler-output\", \"seed/original.o\")\n    expected_seed = {\"parameters\": [6, 7, 1], \"result\": 3, \"effects\": 14,\n                     \"calls\": 0, \"contract\": 1, \"symbol\": 2}\n    need(seed[\"metadata\"] == {\"section\": \".hia.abi\", \"imports\": {},\n         \"exports\": {\"native_disk_init_shared_vm_seed\": expected_seed}, \"relocations\": []},\n         \"exact original seed ABI without imports\")\n    sm = seed_report[\"metadata\"]\n    need(seed[\"text\"][\"bytes\"] == sm[\"text_bytes\"]\n         and seed[\"text\"][\"sha256\"] == sm[\"text_sha256\"]\n         and identity(elf(seed_raw)[\"sections\"][\".hia.abi\"][\"data\"])[\"sha256\"] == sm[\"metadata_sha256\"],\n         \"seed complete saved text and metadata\")\n    objects.append((seed, None, seed_raw))\n    providers, calls = {}, []\n    for row, _, raw in objects:\n        for name, entry in row[\"exports\"].items():\n            need(name not in providers, \"unique HIA native export\")\n            providers[name] = (row, entry)\n    for row, _, raw in objects:\n        for name, entry in row[\"metadata\"][\"imports\"].items():\n            need(name in providers, \"all HIA imports have a native provider\")\n            provider = providers[name][0]\n            need(name in provider[\"metadata\"][\"exports\"]\n                 and signature(entry) == signature(provider[\"metadata\"][\"exports\"][name]),\n                 \"unchanged exact typed import/export gate\")\n            calls.extend((row[\"label\"], item) for item in row[\"metadata\"][\"relocations\"]\n                         if item[\"name\"] == name)\n    need(len(objects) == 100 and len(providers) == 112 and len(calls) == 136\n         and sum(len(row[\"metadata\"][\"imports\"]) for row, _, _ in objects) == 96,\n         \"100 HIA objects, 112 exports, 96 import records and 136 CALLs\")\n    return objects\n\n",
+      "definition_or_segment_identity": {
+        "bytes": 3299,
+        "sha256": "48f667e736bfee4dfc2dffb66f74e442a0bdfc24d5eb412ca5ad2e72c2d3a6d5",
+        "git_blob": "098c7e89b6bb67e6e3ae732cbf5f88b7f6744737"
+      }
+    },
+    "native.bind_both_images": {
+      "source": {
+        "path": "tools/check_disk_init_vm_account_boot_objects.py.in",
+        "bytes": 28523,
+        "sha256": "0d92ad26a02fc640d8866466945bc19dff8b02eefc767a3a243431c2b8f5dfa3",
+        "git_blob": "1fc2264de14a8145bd307debf9a09318de28ac68"
+      },
+      "complete_original_definition": "def bind_both_images(linked_raw, boot32_raw, boot_object_raw, objects, image_reader):\n    assembly = bind_boot_assembly(boot_object_raw, linked_raw)\n    result = bind_image(linked_raw, objects, {\"elf\": elf, \"PROFILE\": PROFILE}, assembly)\n    image64, image32 = image_reader(linked_raw), image_reader(boot32_raw)\n    need(image64[\"bits\"] == 64 and image32[\"bits\"] == 32, \"exact ELF64 and ELF32 views\")\n    for name, section in image64[\"sections\"].items():\n        if section[\"flags\"] & 2 or name.startswith(\".hia.\"):\n            need(name in image32[\"sections\"], \"same allocated/metadata section in ELF32 view\")\n            other = image32[\"sections\"][name]\n            need(all(section[k] == other[k] for k in (\"type\", \"flags\", \"address\", \"size\")),\n                 \"same ELF32 allocated/metadata shape\")\n            if section[\"type\"] != 8:\n                need(section[\"data\"] == other[\"data\"], \"whole ELF32 allocated/metadata bytes\")\n    need({n for n, s in image32[\"sections\"].items() if s[\"flags\"] & 2 or n.startswith(\".hia.\")}\n         == {n for n, s in image64[\"sections\"].items() if s[\"flags\"] & 2 or n.startswith(\".hia.\")},\n         \"no added ELF32 allocated or metadata section\")\n    for name, symbol in image64[\"symbols\"].items():\n        need(name in image32[\"symbols\"] and\n             all(symbol[k] == image32[\"symbols\"][name][k] for k in (\"value\", \"size\", \"info\", \"other\")),\n             \"all named final ELF32 symbols preserve whole values\")\n    # The original executable transport predicates are independent of section equality.\n    transport_images = []\n    load_shape, load_payloads = None, None\n    for image, image_raw in ((image64, linked_raw), (image32, boot32_raw)):\n        need(image[\"kind\"] == 2 and image[\"entry\"] == image[\"symbols\"][\"_start\"][\"value\"],\n             \"both complete images are ET_EXEC at the original boot entry\")\n        sections, symbols = image[\"sections\"], image[\"symbols\"]\n        start, end = symbols[\"__kernel_start\"][\"value\"], symbols[\"__kernel_end\"][\"value\"]\n        need(start == 0x100000 and end % 4096 == 0 and start < end < 0x5df000,\n             \"unchanged admitted kernel physical interval\")\n        loads = [row for row in image[\"segments\"] if row[\"type\"] == 1]\n        need(loads and all(row[\"address\"] == row[\"physical\"] for row in loads),\n             \"identity physical/virtual PT_LOAD addresses\")\n        need(all(start <= row[\"address\"] < row[\"address\"] + row[\"memory_bytes\"] <= end\n                 and row[\"flags\"] in (5, 6) for row in loads),\n             \"original admitted load ranges and permissions\")\n        ordered = sorted(loads, key=lambda row: row[\"address\"])\n        need(all(left[\"address\"] + left[\"memory_bytes\"] <= right[\"address\"]\n                 for left, right in zip(ordered, ordered[1:])), \"nonoverlapping load ranges\")\n        shape = [{k: row[k] for k in (\"address\", \"physical\", \"file_bytes\", \"memory_bytes\", \"flags\")}\n                 for row in ordered]\n        payloads = [image_raw[row[\"offset\"]:row[\"offset\"] + row[\"file_bytes\"]] for row in ordered]\n        if load_shape is not None:\n            need(shape == load_shape and payloads == load_payloads,\n                 \"whole ELF32 PT_LOAD memory layout and original file payloads equal ELF64\")\n        load_shape, load_payloads = shape, payloads\n        loaded_sections = []\n        for name, section in sections.items():\n            if not section[\"flags\"] & 2 or not section[\"size\"]:\n                continue\n            address, size = section[\"address\"], section[\"size\"]\n            owners = [row for row in loads if row[\"address\"] <= address\n                      and address + size <= row[\"address\"] + row[\"memory_bytes\"]]\n            need(len(owners) == 1, \"one load owner for allocated section: \" + name)\n            owner = owners[0]\n            need(bool(section[\"flags\"] & 1) == bool(owner[\"flags\"] & 2)\n                 and (not section[\"flags\"] & 4 or owner[\"flags\"] & 1)\n                 and section[\"type\"] in (1, 8), \"original section/load permissions: \" + name)\n            file_backed = section[\"type\"] == 1\n            if file_backed:\n                loaded_offset = owner[\"offset\"] + address - owner[\"address\"]\n                need(address + size <= owner[\"address\"] + owner[\"file_bytes\"]\n                     and section[\"offset\"] == loaded_offset\n                     and image_raw[loaded_offset:loaded_offset + size] == section[\"data\"],\n                     \"whole file-backed section equals actual load bytes: \" + name)\n            else:\n                need(owner[\"flags\"] == 6 and section[\"flags\"] & 1\n                     and address >= owner[\"address\"] + owner[\"file_bytes\"],\n                     \"original writable NOBITS load placement: \" + name)\n            loaded_sections.append(dict(section=name, address=address, bytes=size,\n                section_file_offset=section[\"offset\"], segment_file_offset=owner[\"offset\"],\n                segment_address=owner[\"address\"], segment_flags=owner[\"flags\"], file_backed=file_backed))\n        mb = sections[\".multiboot\"]\n        need(mb[\"offset\"] + mb[\"size\"] <= 8192 and len(mb[\"data\"]) >= 12,\n             \"whole Multiboot header in the original loader scan interval\")\n        magic, flags, checksum = struct.unpack_from(\"<3I\", mb[\"data\"])\n        need(magic == 0x1BADB002 and flags == 3 and (magic + flags + checksum) & 0xFFFFFFFF == 0,\n             \"original Multiboot magic, flags and checksum\")\n        transport_images.append(dict(bits=image[\"bits\"], image=identity(image_raw), entry=image[\"entry\"],\n            load_segments=loads, loaded_section_bindings=loaded_sections))\n    result[\"executable_transport\"] = dict(images=transport_images,\n        whole_ELF32_load_payloads_and_memory_layout_equal=True,\n        section_bytes_equal_loaded_segment_bytes=True)\n    need(len(result[\"bound_object_texts\"]) == 101, \"one assembly and 100 native text spans\")\n    result.update({\"schema\": \"heptakernel.vm-account-boot-whole-link-byte-binding.v1\",\n                   \"status\": \"WHOLE_ORIGINAL_BYTES_BOUND\",\n                   \"boot_assembly\": assembly, \"ELF32_image\": identity(boot32_raw),\n                   \"ELF32_allocated_and_metadata_bytes_equal\": True,\n                   \"native_objects\": 100, \"total_link_objects\": 101,\n                   \"native_exports\": 112, \"native_import_records\": 96,\n                   \"runtime_activation\": False, \"full_integrated_stack_proved\": False,\n                   \"guest_entries\": 0, \"external_caller_stack_result\": None})\n    return result\n",
+      "definition_or_segment_identity": {
+        "bytes": 6502,
+        "sha256": "1d5b18b0b60e4a00a89e36c899b70ac699a8e50159baa6548f9b34948d33004d",
+        "git_blob": "472b0b2447e9eeff583e96d2ecb6b3328394bb42"
+      }
+    },
+    "runtime.bind_runtime": {
+      "source": {
+        "path": "tools/check_disk_init_vm_account_boot_bindings.py.in",
+        "bytes": 116609,
+        "sha256": "b4cc1359f2c73ef77020790701d346eeb409233aeb9b785c9be4e8fb08611af1",
+        "git_blob": "e3c89ed7767fbe587157c38ac169e7585f174e7d"
+      },
+      "complete_original_definition": "def bind_runtime(linked,boot):\n    \"\"\"Read both complete ELF images and preserve every original byte predicate.\"\"\"\n    physical=physical_binding(linked);symbols=physical['symbols']\n    assert elf(Path(boot).read_bytes())['bits']==32\n    calls=call_binding(linked,boot,symbols)\n    assert len(calls)==26 and calls['vm_seed']['target_symbol']=='native_disk_init_shared_vm_seed'\n    bindings={}\n    functions=(\n        ('fault_publish',fault_publish_binding),('exit_publish',exit_publish_binding),\n        ('callback_observe',callback_observe_binding),('exec_start',exec_start_binding),\n        ('paging',paging_binding),('paging_start',paging_start_binding),\n        ('stop_report',stop_report_binding),('pic_mask',pic_binding),\n        ('boot_policy',boot_policy_binding),('stack',stack_binding),\n        ('context_start',context_start_binding),('pages_start',pages_start_binding),\n        ('pages_start_alias',pages_start_alias_binding),('timer',timer_binding),\n        ('memory_admit',memory_admit_binding),('memory_start',memory_start_binding),\n        ('pmm',pmm_binding),('user_memory_claim',user_memory_claim_binding),\n        ('loader_alias_retire',loader_alias_retire_binding),('anonymous',anonymous_binding),\n        ('anon_start',anon_start_binding),('vm_seed',vm_seed_binding))\n    for name,function in functions:\n        bindings[name]=function(linked,boot,symbols)\n    return dict(physical_binding=physical,native_call_binding=calls,bindings=bindings,\n        new_native_compiler_calls=0,new_source_models=0,new_guest_executions=0,\n        actual_external_stack_review=None,actual_guest_results=None,\n        runtime_qualified=False,full_linux_acceptance='HOLD')\n",
+      "definition_or_segment_identity": {
+        "bytes": 1675,
+        "sha256": "25dbb8acd3c7377904888a7989601796ea4b51a32f82dc724d73764c6842cfef",
+        "git_blob": "6572f6a594e60970a1533cde0570f4c1245f996a"
+      }
+    },
+    "runtime.identity": {
+      "source": {
+        "path": "tools/check_disk_init_vm_account_boot_bindings.py.in",
+        "bytes": 116609,
+        "sha256": "b4cc1359f2c73ef77020790701d346eeb409233aeb9b785c9be4e8fb08611af1",
+        "git_blob": "e3c89ed7767fbe587157c38ac169e7585f174e7d"
+      },
+      "complete_original_definition": "def identity(path):\n    path = Path(path).resolve()\n    raw = path.read_bytes()\n    return dict(path=str(path), bytes=len(raw), sha256=sha(raw))\n\n",
+      "definition_or_segment_identity": {
+        "bytes": 146,
+        "sha256": "375e3d19931b19299cd5748255d2c73ca13a7a99081601d2426a562805e0e65e",
+        "git_blob": "a93da51e407c3a0a5cf51edaf7b2320c1d34f3f5"
+      }
+    },
+    "boot.bootstrap_prefix": {
+      "source": {
+        "path": "tools/check_disk_init_boot_stack.py",
+        "bytes": 32251,
+        "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+        "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6"
+      },
+      "complete_original_definition": "def bootstrap_prefix(symbols):\n    \"\"\"Exact 32-bit bootstrap: no stack accesses; CLI precedes its far jumps.\"\"\"\n    u32 = lambda value: struct.pack('<I', value)\n    value = bytearray.fromhex('fa fc a3')\n    value += u32(symbols['boot_request']) + bytes.fromhex('89 1d') + u32(symbols['boot_request'] + 8)\n    value += bytes.fromhex('0f 01 15') + u32(symbols['gdt_ptr'])\n    value += b'\\xea' + u32(symbols['protected32']) + bytes.fromhex('08 00')\n    require(symbols['_start'] + len(value) == symbols['protected32'], 'protected32 entry moved')\n    value += bytes.fromhex('66 b8 10 00 8e d8 8e c0 8e d0 bc') + u32(symbols['boot_top'])\n    value += b'\\xb8' + u32(symbols['pdpt']) + bytes.fromhex('83 c8 07 a3') + u32(symbols['pml4'])\n    value += bytes.fromhex('83 e0 fb a3') + u32(symbols['pml4'] + 256 * 8)\n    value += b'\\xb8' + u32(symbols['kernel_pd']) + bytes.fromhex('83 c8 07 a3') + u32(symbols['pdpt'])\n    value += b'\\xbf' + u32(symbols['kernel_pd'])\n    value += bytes.fromhex('b8 83 00 00 00 b9 00 02 00 00 89 07 05 00 00 20 00 83 c7 08 e2 f4')\n    value += bytes.fromhex('0f 20 e0 25 ff ef de ff 83 c8 20 0f 22 e0 b8') + u32(symbols['pml4'])\n    value += bytes.fromhex('0f 22 d8 b9 80 00 00 c0 0f 32 0d 00 09 00 00 0f 30 0f 20 c0 0d 00 00 01 80 0f 22 c0 ea')\n    value += u32(symbols['long64']) + bytes.fromhex('18 00')\n    require(symbols['_start'] + len(value) == symbols['long64'], 'long64 entry moved')\n    return bytes(value)\n\n",
+      "definition_or_segment_identity": {
+        "bytes": 1442,
+        "sha256": "e60c4d6b9e20c6bfe5ba11cea9a65e7cf7968e5fe58eb9d0f11faa11a9e6d733",
+        "git_blob": "2c81b78ae2f32b1e9757b123da1be9ef53c7bd8d"
+      }
+    },
+    "fault.bind_images": {
+      "source": {
+        "path": "tools/check_disk_init_fault_stack.py",
+        "bytes": 39261,
+        "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c",
+        "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5"
+      },
+      "complete_original_definition": "def bind_images(executable, symbols):\n    bindings = executable['executable_binding']['images']\n    require([row['bits'] for row in bindings] == [64, 32], 'missing fault ELF64/ELF32 bindings')\n    require(bindings[0]['native'] == bindings[1]['native'], 'fault image native rows differ')\n    images, raw_images, allocated, load_maps = [], [], [], []\n    for key, bits in (('linked', 64), ('image', 32)):\n        receipt = executable[key]\n        raw = Path(receipt['path']).read_bytes()\n        require(identity(receipt['path']) == receipt, 'fault image identity changed')\n        parsed = elf(raw)\n        require(parsed['bits'] == bits and parsed['kind'] == 2, 'fault proof requires both fixed ET_EXEC images')\n        require(parsed['entry'] == symbols['_start'], 'fault image loader entry changed')\n        loads = [row for row in parsed['segments'] if row['type'] == 1]\n        require(len(loads) == 2 and sorted(row['flags'] for row in loads) == [5, 6],\n                'fault image must retain separate RX and RW/NX loads')\n        require(all(row['address'] == row['physical'] and\n                    symbols['__kernel_start'] <= row['physical'] <\n                    row['physical'] + row['memory_bytes'] <= symbols['__kernel_end'] for row in loads),\n                'fault image physical load ownership changed')\n        intervals = sorted((row['address'], row['address'] + row['memory_bytes']) for row in loads)\n        require(all(left[1] <= right[0] for left, right in zip(intervals, intervals[1:])),\n                'fault image load segments overlap')\n        sections = {name: (row['address'], row['size'], row['flags'], row['type'], row['data'])\n                    for name, row in parsed['sections'].items() if row['flags'] & 2}\n        for name, row in parsed['sections'].items():\n            if not row['flags'] & 2 or not row['size']:\n                continue\n            owners = [load for load in loads if load['address'] <= row['address'] and\n                      row['address'] + row['size'] <= load['address'] + load['memory_bytes']]\n            require(len(owners) == 1, 'allocated section has no unique physical owner: ' + name)\n            owner = owners[0]\n            require(bool(row['flags'] & 1) == bool(owner['flags'] & 2) and\n                    (not row['flags'] & 4 or owner['flags'] & 1),\n                    'allocated section permissions disagree with PT_LOAD: ' + name)\n            if row['type'] != 8:\n                offset = owner['offset'] + row['address'] - owner['address']\n                require(offset >= owner['offset'] and offset + row['size'] <= owner['offset'] + owner['file_bytes'],\n                        'allocated section is not completely file-backed: ' + name)\n                require(raw[offset:offset + row['size']] == row['data'],\n                        'section bytes differ from actual PT_LOAD bytes: ' + name)\n        images.append(parsed)\n        raw_images.append(raw)\n        allocated.append(sections)\n        load_maps.append([{k: row[k] for k in ('type', 'flags', 'address', 'physical',\n                                              'file_bytes', 'memory_bytes', 'alignment')} for row in loads])\n    require(allocated[0] == allocated[1], 'fault ELF32 and ELF64 loaded sections differ')\n    require(load_maps[0] == load_maps[1], 'fault ELF32 and ELF64 physical loads differ')\n    return images, raw_images, bindings[0]['native']\n\n",
+      "definition_or_segment_identity": {
+        "bytes": 3405,
+        "sha256": "f089f6e44ba2280a83bfae92c2e90c4f1a685f9305f97af87ae93fa94ebe1670",
+        "git_blob": "338be665a4be6c3a0712fc2b504aa9f3cebb42cc"
+      }
+    },
+    "fault.bind_native": {
+      "source": {
+        "path": "tools/check_disk_init_fault_stack.py",
+        "bytes": 39261,
+        "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c",
+        "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5"
+      },
+      "complete_original_definition": "def bind_native(images, rows, symbols):\n    require(rows, 'fault proof has no bound native objects')\n    spans, exports, named_addresses, bound = [], {}, {}, []\n    for row in rows:\n        base, size = row['text_base'], row['text_bytes']\n        require(size > 0 and base >= symbols['halt_forever'] + 4, 'native text overlaps fault assembly or is empty')\n        raw = section_bytes(images[0], base, size)\n        require(sha(raw) == row['loaded_text_sha256'], 'bound native text changed')\n        require(section_bytes(images[1], base, size) == raw, 'fault native text differs across images')\n        require(row['exports'], 'bound native object has no public anchor')\n        for name, address in row['exports'].items():\n            require(name in symbols and symbols[name] == address and name not in exports and\n                    address not in named_addresses and base <= address < base + size,\n                    'fault native export is duplicated, aliased or outside its object')\n            for image in images:\n                require(name in image['symbols'], 'fault native export missing from image')\n                symbol = image['symbols'][name]\n                require(symbol['value'] == address and symbol['section'] == image['sections']['.text']['index']\n                        and symbol['info'] == 18 and symbol['other'] == 0,\n                        'fault native export metadata differs from image')\n            exports[name], named_addresses[address] = address, name\n        spans.append((base, base + size))\n        bound.append(dict(text_base=base, text_bytes=size, loaded_text_sha256=sha(raw), exports=row['exports']))\n    spans.sort()\n    require(all(left[1] <= right[0] for left, right in zip(spans, spans[1:])),\n            'fault native text regions overlap')\n    for image in images:\n        actual = {name: row['value'] for name, row in image['symbols'].items()\n                  if row['info'] == 18 and row['section'] == image['sections']['.text']['index']\n                  and row['value'] >= symbols['halt_forever'] + 4}\n        require(actual == exports, 'fault native export inventory is incomplete or changed')\n    require(exports.get('native_disk_init_stop_report') == symbols['native_disk_init_stop_report'],\n            'original stop reporter missing from complete native inventory')\n    return spans, named_addresses, bound\n\n",
+      "definition_or_segment_identity": {
+        "bytes": 2374,
+        "sha256": "adb6a08e3f9324c793a60bd14696424282b1b850be60a6df4d63942cd9e168f5",
+        "git_blob": "7145df5eb0e9bcdd0c851c82eee6e4da4d9a454b"
+      }
+    },
+    "exit.bind_original_objects": {
+      "source": {
+        "path": "tools/check_disk_init_syscall_exit_stack.py",
+        "bytes": 50736,
+        "sha256": "5c9aeace4abf13fc37d364c2c64c897445dcfd9fdcd8d78b86ebcf4848ae0b53",
+        "git_blob": "4bd6b995a65e885eb4e35f6afe9570f6731bad13"
+      },
+      "complete_original_definition": "def bind_original_objects(images,rows,symbols):\n    \"\"\"Reread every raw object and resolve only its original direct rel32 calls.\"\"\"\n    bound=[]\n    require(len({row['path'] for row in rows})==len(rows), 'duplicate native object path')\n    for row in rows:\n        path=Path(row['path']);raw=path.read_bytes()\n        require(sha(raw)==row['object_sha256'], 'native raw object changed')\n        header=elf(raw);original=header\n        require(header['bits']==64 and header['kind']==1 and header['machine']==62,\n                'syscall proof requires original ELF64 relocatable objects')\n        text=original['sections']['.text'];wanted=bytearray(text['data'])\n        require(row['text_bytes']==len(wanted)>0 and\n                row['original_text_sha256']==sha(wanted), 'native original text receipt changed')\n        exports={name:value for name,value in original['symbols'].items()\n                 if value['info']==18 and value['section']==text['index']}\n        require(set(exports)==set(row['exports']), 'native raw export set changed')\n        require(all(symbols[name]-value['value']==row['text_base'] for name,value in exports.items()),\n                'native raw-to-final anchor changed')\n        relocation=original['sections'].get('.rela.text',dict(size=0,data=b''))\n        require(relocation['size']%24==0 and\n                all(not value['size'] or name=='.rela.text'\n                    for name,value in original['sections'].items() if value['type'] in (4,9)),\n                'unexpected native relocation section')\n        relocations=[]\n        for at in range(0,relocation['size'],24):\n            offset,info,addend=struct.unpack_from('<QQq',relocation['data'],at)\n            require(info&0xffffffff==4 and addend==-4 and 1<=offset and offset+4<=len(wanted),\n                    'unsupported native relocation')\n            require(wanted[offset-1]==0xe8 and wanted[offset:offset+4]==bytes(4),\n                    'native relocation is not an unresolved CALL')\n            indexed={section['index']:section for section in original['sections'].values()}\n            symbol_table=indexed[relocation['link']]\n            require(symbol_table['type']==2 and symbol_table['stride']==24, 'native relocation symbol table changed')\n            symbols_raw=symbol_table['data'];index=info>>32\n            require(index*24+24<=len(symbols_raw), 'native relocation symbol index is out of range')\n            name_at=struct.unpack_from('<I',symbols_raw,index*24)[0]\n            strings=indexed[symbol_table['link']]['data']\n            require(name_at<len(strings) and b'\\x00' in strings[name_at:], 'native relocation symbol name is invalid')\n            name=strings[name_at:].split(b'\\x00',1)[0].decode()\n            require(name in symbols, 'native relocation target absent from image')\n            displacement=symbols[name]+addend-row['text_base']-offset\n            require(-(1<<31)<=displacement<(1<<31), 'native CALL displacement overflow')\n            struct.pack_into('<i',wanted,offset,displacement)\n            relocations.append(dict(offset=offset,target=name,address=symbols[name]))\n        require(len(relocations)==len(row['relocations']), 'native relocation count differs')\n        for image in images:\n            require(image_binding.section_bytes(image,row['text_base'],len(wanted))==wanted,\n                    'whole native text differs from reread original object')\n        bound.append(dict(object=identity(path),text_base=row['text_base'],text_bytes=len(wanted),\n            original_text_sha256=sha(text['data']),loaded_text_sha256=sha(wanted),\n            exports=row['exports'],relocations=relocations))\n    return bound\n\n",
+      "definition_or_segment_identity": {
+        "bytes": 3667,
+        "sha256": "fca45b9ca0c9c3bb63d944950af6c11cea125f66da6be5c293a39d83be3904f4",
+        "git_blob": "90cc3b2e88f91a004a165a53e5851f5401019262"
+      }
+    },
+    "boot.prove.prefix-and-decoder-domain": {
+      "source": {
+        "path": "tools/check_disk_init_boot_stack.py",
+        "bytes": 32251,
+        "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+        "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6"
+      },
+      "complete_bounded_original_segment": "    prefix = bootstrap_prefix(symbols)\n    require(take(symbols['_start'], len(prefix)) == prefix, 'unmodeled 32-bit bootstrap')\n    long_prefix = bytes.fromhex('66 b8 10 00 8e d8 8e c0 8e d0 48 8d 25')\n    long_prefix += struct.pack('<i', symbols['boot_top'] - (symbols['long64'] + len(long_prefix) + 4))\n    require(take(symbols['long64'], len(long_prefix)) == long_prefix, 'unmodeled initial RSP setup')\n    require(take(symbols['halt_forever'], 4) == bytes.fromhex('fa f4 eb fc'), 'fail-stop terminal changed')\n    rows = image_rows[0]['native']\n    require(rows == image_rows[1]['native'], 'image native regions differ')\n    spans, names, terminal, enter_region, enter_export = [], {}, None, None, None\n    for row in rows:\n        base, size = row['text_base'], row['text_bytes']\n        raw = take(base, size)\n        require(sha(raw) == row['loaded_text_sha256'], 'bound native text changed')\n        require(size > 0, 'empty native text region')\n        spans.append((base, base + size))\n        for name, address in row['exports'].items():\n            require(base <= address < base + size and address not in names, 'invalid or aliased native export')\n            names[address] = name\n        if 'native_enter_user' in row['exports']:\n            require(terminal is None and size == 334 and row['exports']['native_enter_user'] == base + 290,\n                    'enter-user object layout changed')\n            require(sha(raw) == ENTER_TEXT_SHA256 and not row['relocations'], 'unreviewed enter-user implementation')\n            terminal = base + 260\n            enter_region, enter_export = (base, base + size), row['exports']['native_enter_user']\n            require(take(terminal, len(ENTER_TAIL)) == ENTER_TAIL, 'unreviewed stack handoff tail')\n    require(terminal is not None, 'missing bound user entry')\n    require(symbols['initial_frame'] == symbols['user_context'] + 32 and\n            symbols['__kernel_start'] <= symbols['initial_frame'] and\n            symbols['initial_frame'] + 160 <= symbols['__kernel_end'],\n            'user handoff frame is not the fixed complete resident root')\n    require(symbols['initial_frame'] + 160 <= symbols['boot_stack'] or\n            symbols['initial_frame'] >= symbols['boot_top'], 'user handoff frame overlaps boot stack')\n    enter_arguments = symbols['enter_call_site'] - 7\n    enter_lea = bytes.fromhex('48 8d 3d') + struct.pack('<i', symbols['initial_frame'] - symbols['enter_call_site'])\n    require(take(enter_arguments, 7) == enter_lea, 'unbound boot user-frame argument')\n    spans.sort()\n    require(all(left[1] <= right[0] for left, right in zip(spans, spans[1:])), 'overlapping native code spans')\n    require(spans[0][0] >= symbols['halt_forever'] + 4, 'native spans overlap boot assembly')\n    objdump = Path(shutil.which('objdump') or '').resolve()\n    require(objdump.is_file(), 'objdump unavailable')\n    tool_before = identity(objdump)\n    # Decode one complete 64-bit suffix; branch reachability selects the proof\n    # domain. 32-bit bytes are handled only by the exact prefix binding above.\n    start = symbols['long64']\n    instructions = decode(take(start, text_base + len(text) - start), start, objdump)\n",
+      "start_anchor": "    prefix = bootstrap_prefix(symbols)\n",
+      "end_anchor_excluded": "    analyzer = Analyzer(",
+      "definition_or_segment_identity": {
+        "bytes": 3188,
+        "sha256": "750662040aa8b469ea17fd68aadb2b8e7a58f77cad20c9d083cdfb1d72607827",
+        "git_blob": "244fbee4b37e6a2126fc80da7aa523caa9fd55b9"
+      }
+    }
+  },
+  "runtime_elf_reader_relation": {
+    "original18c": "elf",
+    "runtimee3": "elf",
+    "whole_original_definition_identical": true,
+    "definition_identity": {
+      "bytes": 3368,
+      "sha256": "5d31b6ecba5f7ffa0297b2ea5ca73454af13bf85efec98ad4e618f09705372cd",
+      "git_blob": "0604748a2508164e31e3eb545911fbdb82f78bb3"
+    }
+  },
+  "new_source_functions": [
+    "need",
+    "identity",
+    "exact_id",
+    "relative_name",
+    "read_saved",
+    "load_helper_contract",
+    "admit_saved_files",
+    "check_original_commands",
+    "json_value",
+    "repeat_original_byte_bindings",
+    "original_checker_shapes",
+    "paths_by_size",
+    "boot_decode_inputs",
+    "build_checker_context"
+  ],
+  "original_prove_call_sites_in_new_source": [],
+  "original_Analyzer_call_sites_in_new_source": [],
+  "subprocess_call_sites_in_new_source": [],
+  "original_checker_interface_adaptation": {
+    "native_row_fields": [
+      "path",
+      "object_sha256",
+      "text_base",
+      "text_bytes",
+      "original_text_sha256",
+      "loaded_text_sha256",
+      "exports",
+      "relocations"
+    ],
+    "native_count": 100,
+    "linked_object_count": 101,
+    "export_count": 112,
+    "import_record_count": 96,
+    "external_CALL_count": 136,
+    "mode_identity_source": "final ac43 native_object_paths plus each original166-file parent inventory row",
+    "executable_shape": {
+      "linked": "actual canonical local ELF64 path/bytes/SHA256",
+      "image": "actual canonical local ELF32 path/bytes/SHA256",
+      "executable_binding": {
+        "images": [
+          {
+            "bits": 64,
+            "native": "same100 original native_rows"
+          },
+          {
+            "bits": 32,
+            "native": "same100 original native_rows"
+          }
+        ]
+      }
+    },
+    "original_physical_result_reused": "complete originale3 physical_binding",
+    "whole_result_rechecked": "complete original1fc bind_both_images",
+    "only_report_path_relocations": [
+      "bindings.anonymous.images[0].path",
+      "bindings.anonymous.images[1].path"
+    ]
+  },
+  "original_prove_dependency_paths": {
+    "boot": [
+      "compatibility/disk-init-boot-stack-abi.json",
+      "tests/test_disk_init_boot_stack.py",
+      "tests/virtio_blk_legacy_support.py",
+      "tools/check_disk_init_boot_stack.py"
+    ],
+    "fault": [
+      "arch/x86_64/disk_init_boot.S",
+      "arch/x86_64/disk_init_boot.ld",
+      "compatibility/disk-init-boot-stack-abi.json",
+      "compatibility/disk-init-fault-publish-runtime-abi.json",
+      "compatibility/disk-init-fault-stack-abi.json",
+      "docs/native-disk-init-fault-stack.md",
+      "src/disk_init_fault_publish.hepta",
+      "tests/test_disk_init_boot_stack.py",
+      "tests/test_disk_init_fault_stack.py",
+      "tests/virtio_blk_legacy_support.py",
+      "tools/build_disk_init_runtime.py",
+      "tools/check_disk_init_boot_stack.py",
+      "tools/check_disk_init_fault_stack.py"
+    ],
+    "exit": [
+      "arch/x86_64/disk_init_boot.S",
+      "arch/x86_64/disk_init_boot.ld",
+      "compatibility/disk-init-boot-stack-abi.json",
+      "compatibility/disk-init-callback-observe-abi.json",
+      "compatibility/disk-init-exit-publish-abi.json",
+      "compatibility/disk-init-fault-publish-runtime-abi.json",
+      "compatibility/disk-init-fault-stack-abi.json",
+      "compatibility/disk-init-syscall-exit-stack-abi.json",
+      "compatibility/hia-syscall-capture-toolchain-lock.json",
+      "docs/native-disk-init-fault-stack.md",
+      "docs/native-disk-init-syscall-exit-stack.md",
+      "src/disk_init_callback_observe.hepta",
+      "src/disk_init_exit_publish.hepta",
+      "src/disk_init_fault_publish.hepta",
+      "src/disk_init_syscall_gs.hepta",
+      "src/disk_init_syscall_setup.hepta",
+      "src/x86_native_syscall_dispatch.hepta",
+      "tests/disk_init_callback_observe_build_support.py",
+      "tests/disk_init_exit_publish_build_support.py",
+      "tests/test_disk_init_boot_stack.py",
+      "tests/test_disk_init_fault_stack.py",
+      "tests/test_disk_init_syscall_exit_stack.py",
+      "tests/virtio_blk_legacy_support.py",
+      "tools/bootstrap_hia_syscall_capture.py",
+      "tools/build_disk_init_runtime.py",
+      "tools/check_disk_init_boot_stack.py",
+      "tools/check_disk_init_fault_stack.py",
+      "tools/check_disk_init_syscall_exit_stack.py",
+      "tools/hia_syscall_capture_overlay.py"
+    ]
+  },
+  "original_dependency_definitions": {
+    "boot_source_paths": "def source_paths():\n    return {Path(__file__).resolve(), POLICY,\n            ROOT / 'tests/test_disk_init_boot_stack.py',\n            ROOT / 'tests/virtio_blk_legacy_support.py'}\n\n",
+    "fault_source_paths": "def source_paths():\n    return boot_stack.source_paths() | {\n        Path(__file__).resolve(), POLICY, BOOT, LINKER,\n        ROOT / 'tools/build_disk_init_runtime.py',\n        ROOT / 'tests/test_disk_init_fault_stack.py',\n        ROOT / 'src/disk_init_fault_publish.hepta',\n        ROOT / 'compatibility/disk-init-fault-publish-runtime-abi.json',\n        ROOT / 'docs/native-disk-init-fault-stack.md'}\n\n",
+    "exit_source_paths": "def source_paths():\n    return set(image_binding.source_paths()) | {\n        Path(__file__).resolve(), POLICY, CAPTURE_LOCK, CAPTURE_OVERLAY,\n        PUBLISHER_SOURCE, PUBLISHER_ABI, ROOT / 'tests/disk_init_exit_publish_build_support.py',\n        OBSERVER_SOURCE, OBSERVER_ABI, ROOT / 'tests/disk_init_callback_observe_build_support.py',\n        ROOT / 'tools/bootstrap_hia_syscall_capture.py',\n        ROOT / 'tests/test_disk_init_syscall_exit_stack.py',\n        ROOT / 'docs/native-disk-init-syscall-exit-stack.md',\n        *(ROOT / path for path in SOURCE_HASHES)}\n\n",
+    "boot_load_policy": "def load_policy():\n    policy = json.loads(POLICY.read_bytes())\n    require(policy['schema'] == 'heptakernel.disk-init-boot-stack-abi.v1', 'unknown stack policy')\n    require(policy['minimum_capacity_multiple'] == 3 and policy['additional_reserve_bytes'] == 4096,\n            'stack margin policy changed')\n    require(policy['separate_stack_bytes'] == dict(fault=16384, syscall=262144, irq=262144),\n            'separate stack policy changed')\n    require(policy['synchronous_only'] is True and policy['full_linux_acceptance'] == 'HOLD',\n            'stack proof scope changed')\n    require(len(policy['preconditions']) == 6 and len(policy['limitations']) == 4,\n            'stack proof entry assumptions or limitations changed')\n    return policy\n\n\n@dataclass(frozen=True)\nclass Instruction:\n    address: int\n    raw: bytes\n    operation: str\n    operands: str\n\n    @property\n    def following(self):\n        return self.address + len(self.raw)\n\n",
+    "fault_load_policy": "def load_policy():\n    policy = json.loads(POLICY.read_bytes())\n    require(policy['schema'] == 'heptakernel.disk-init-fault-stack-abi.v1', 'unknown fault-stack policy')\n    require(policy['scope'] == 'first non-reentrant nonrecovering exception on already activated IST1',\n            'fault-stack scope changed')\n    require(policy['fault_stack_bytes'] == 16384 and policy['stack_alignment'] == 16,\n            'fixed fault-stack extent or alignment changed')\n    require(policy['minimum_capacity_multiple'] == 3 and policy['additional_reserve_bytes'] == 4096,\n            'fault-stack margin policy changed')\n    require(policy['hardware_frame'] == dict(word_bytes=8, pushed_words=['SS', 'RSP', 'RFLAGS', 'CS', 'RIP'],\n            bytes=40, alignment_before_frame=16), 'hardware frame model changed')\n    require(policy['stub_error_code_vectors'] == sorted(ERROR_VECTORS), 'stub error-code vector set changed')\n    require(policy['intel_error_code_vectors'] == [8, 10, 11, 12, 13, 14, 17, 21] and\n            policy['platform_extension_vectors_unqualified'] == [29, 30],\n            'platform error-code scope changed')\n    require((policy['normalized_error_bytes'], policy['vector_bytes'], policy['normalized_entry_bytes']) ==\n            (8, 8, 56), 'normalized exception frame changed')\n    require(policy['gpr_push_order'] == list(GPRS) and policy['gpr_bytes'] == 120 and\n            policy['initial_stack_bytes'] == INITIAL_BYTES, 'saved-register frame changed')\n    require((policy['fault_record_bytes'], policy['snapshot_words'], policy['snapshot_bytes']) ==\n            (256, 22, 176), 'fault capture extent changed')\n    require(policy['control_register_offsets'] == dict(cr2=176, cr3=184, cr0=192, cr4=200) and\n            policy['diagnostic_fields'] == dict(vector=120, error=128, vector_shift=32, phase=15),\n            'fault diagnostics layout changed')\n    require((policy['descriptor_request_bytes'], policy['descriptor_request_version'],\n             policy['fault_ist_index'], policy['irq_ist_index'], policy['irq_vector']) ==\n            (2128, 2, 1, 2, 32), 'descriptor entry contract changed')\n    for key in ('first_entry_only', 'requires_successful_idt_and_tr_activation',\n                'hardware_error_shape_required', 'further_exception_during_handling_excluded'):\n        require(policy[key] is True, 'fault entry precondition changed: ' + key)\n    for key in ('recovery_qualified', 'nested_entry_qualified', 'nmi_or_machine_check_qualified',\n                'software_int_error_vector_qualified', 'fred_or_shadow_stack_qualified',\n                'irq_stack_qualified', 'preactivation_entry_qualified',\n                'privileged_host_execution', 'runtime_qualified'):\n        require(policy[key] is False, 'fault proof acquired unsupported execution credit: ' + key)\n    require(policy['guest_executions'] == 0 and policy['full_linux_acceptance'] == 'HOLD',\n            'fault proof execution scope changed')\n    require(policy['reference'] == dict(publisher='Intel',\n        manual=\"Intel 64 and IA-32 Architectures Software Developer's Manual, revision 090, Volume 3A\",\n        sections=['7.13', '7.14.2', '7.14.5'], url=SDM_URL, pages=[3354, 3355, 3357]),\n        'hardware model reference changed')\n    require(len(policy['preconditions']) == 7 and len(policy['limitations']) == 6,\n            'fault entry assumptions or limitations changed')\n    old = boot_stack.load_policy()\n    require(old['separate_stack_bytes'] == dict(fault=16384, syscall=262144, irq=262144),\n            'original independent stack policy changed')\n    return policy\n\n",
+    "exit_load_policy": "def load_policy():\n    policy = json.loads(POLICY.read_bytes())\n    require(policy['required_fault_capture_kind']==FAULT_CAPTURE_KIND, 'required native fault capture kind changed')\n    require(policy['schema']=='heptakernel.disk-init-syscall-exit-stack-abi.v2', 'unknown syscall-exit stack policy')\n    require(policy['scope']==\"single-BSP legacy CPL3 64-bit SYSCALL through the current callback's terminal-exit or fail-stop branch\",\n            'syscall-exit scope changed')\n    require((policy['syscall_stack_bytes'],policy['stack_alignment'],\n             policy['minimum_capacity_multiple'],policy['additional_reserve_bytes'])==(262144,16,3,4096),\n            'syscall-stack extent or margin changed')\n    require(policy['hardware_entry_stack_bytes']==0, 'SYSCALL hardware stack model changed')\n    require(policy['capture_synthesized_push_order']==['SS','RSP','RFLAGS','CS','RIP'] and\n            policy['capture_gpr_push_order']==list(GPRS) and policy['callback_gpr_push_order']==list(SAVED),\n            'captured or callback register order changed')\n    require(policy['callback_alignment_bytes']==8 and policy['expected_derived_callback_debt']==224,\n            'callback stack checkpoint changed')\n    require(policy['descriptor_fields']==dict(callback=0,stack_exchange=8) and\n            (policy['descriptor_bytes'],policy['process_bytes'],policy['runtime_bytes'])==(32,32,512),\n            'entry or publication root contract changed')\n    require(policy['bridge_root_bytes']==[160,4096,122880] and\n            policy['terminal_bridge_status']==policy['terminal_phase']==16, 'bridge/exit contract changed')\n    require(policy['accepted_exit_kinds']==list(KINDS) and policy['default_expected_exit_kind']==KINDS[1],\n            'legacy baseline must not silently qualify the new HIA exit path')\n    require(policy['accepted_callback_kinds']==list(CALLBACK_KINDS) and\n            policy['default_expected_callback_kind']==CALLBACK_KINDS[1],\n            'legacy callback observation must not qualify the HIA observer')\n    require(policy['observer_root_bytes']==[512,8] and policy['observer_machine_argument_words']==6,\n            'callback observer root or scalar transport changed')\n    require(policy['source_sha256']==SOURCE_HASHES, 'privileged entry source pin changed')\n    for path,digest in SOURCE_HASHES.items():\n        require(sha((ROOT/path).read_bytes())==digest, 'privileged entry source changed: '+path)\n    require(policy['msr_setup']==dict(kernel_code_selector=8,kernel_data_selector=16,\n        saved_user_code_selector=67,saved_user_data_selector=59,fmask=292608,lstar_alias=str(HIGH_ALIAS)),\n        'SYSCALL MSR initialization contract changed')\n    for name in ('entry_stack_switch_bound','all_native_text_and_objects_bound',\n                 'all_reachable_native_calls_analyzed','old_boot_and_fault_policies_unchanged'):\n        require(policy[name] is True, 'missing syscall-exit proof obligation: '+name)\n    for name in ('ordinary_user_return_qualified','irq_or_nested_entry_qualified',\n                 'fred_or_shadow_stack_qualified','privileged_host_execution','runtime_qualified'):\n        require(policy[name] is False, 'unsupported syscall-exit proof credit: '+name)\n    require(policy['guest_executions']==0 and policy['full_linux_acceptance']=='HOLD', 'unexpected execution credit')\n    require(len(policy['preconditions'])==7 and len(policy['limitations'])==6, 'entry assumptions changed')\n    require(policy['reference']==dict(publisher='Intel',\n        manual=\"Intel 64 and IA-32 Architectures Software Developer's Manual, revision 090, Volume 2B\",\n        instructions=['SWAPGS','SYSCALL'],\n        url='https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf',\n        pages=[1981,1983]), 'architecture reference changed')\n    publisher=json.loads(PUBLISHER_ABI.read_bytes())\n    require(publisher['schema']=='heptakernel.disk-init-exit-publish-abi.v1' and\n            publisher['source_sha256']==sha(PUBLISHER_SOURCE.read_bytes())==\n            policy['publisher_source_sha256'], 'reviewed exit publisher source changed')\n    require(publisher['export']==PUBLISHER_EXPORT and publisher['parameters']==['readbuf','mutbuf'] and\n            publisher['exact_root_bytes']==[32,512], 'exit publisher ABI changed')\n    observer=json.loads(OBSERVER_ABI.read_bytes())\n    require(observer['schema']=='heptakernel.disk-init-callback-observe-abi.v1' and\n            observer['source_sha256']==sha(OBSERVER_SOURCE.read_bytes())==\n            policy['observer_source_sha256'], 'reviewed callback observer source changed')\n    require(observer['export']==OBSERVER_EXPORT and\n            observer['parameters']==['mutbuf','mutbuf','u64','u64'] and\n            observer['exact_root_bytes']==[512,8] and observer['machine_argument_words']==6,\n            'callback observer ABI changed')\n    old=stack.load_policy()\n    require(old['separate_stack_bytes']['syscall']==262144, 'original syscall reservation changed')\n    require(old['minimum_capacity_multiple']==3 and old['additional_reserve_bytes']==4096, 'original stack policy changed')\n    return policy\n\n",
+    "exit_bind_capture_lock": "def bind_capture_lock(rows,policy):\n    lock=json.loads(CAPTURE_LOCK.read_bytes())\n    require(lock['schema']=='heptakernel.hia-syscall-capture-toolchain-lock.v1',\n            'capture lock schema changed')\n    require(lock['terminal_text_sha256']==policy['capture_terminal_text_sha256'] and\n            lock['compiler_sha256']==policy['capture_compiler_sha256'], 'capture native release changed')\n    require(lock['overlay_sha256']==sha(CAPTURE_OVERLAY.read_bytes()) and\n            lock['base_lock_sha256']==sha((ROOT/lock['base_lock']).read_bytes()),\n            'capture overlay or original kernel lock changed')\n    require(lock['first_instruction']=='swapgs' and lock['first_memory_operation']=='xchg rsp,gs:8',\n            'capture lock entry boundary changed')\n    matches=[row for row in rows if CAPTURE_EXPORT in row['exports']]\n    require(len(matches)==1, 'native syscall capture object is not unique')\n    row=matches[0]\n    require(not row['relocations'] and\n            row['original_text_sha256']==row['loaded_text_sha256']==lock['terminal_text_sha256'],\n            'native syscall capture is not the unchanged complete released text')\n    return dict(lock=identity(CAPTURE_LOCK),overlay=identity(CAPTURE_OVERLAY),\n        original_text_sha256=row['original_text_sha256'],object_path=row['path'],\n        object_sha256=row['object_sha256'],text_base=row['text_base'],text_bytes=row['text_bytes'],\n        compiler_sha256=lock['compiler_sha256'],baseline_native_compiler_validation_required=True)\n\n"
+  },
+  "dynamic_additional_dependency": {
+    "reader": "original4bd6 bind_capture_lock",
+    "path": "ROOT / original CAPTURE_LOCK JSON's base_lock field",
+    "obligation": "The enclosing proof wrapper must freeze and re-read this original base lock as well as the explicit29 source_paths entries. This adapter neither loads nor relaxes that gate."
+  },
+  "new_value_checks_are_not_algorithm_substitutions": [
+    "actual seven-file full-identity admission",
+    "complete167 raw files and original mode/read closure",
+    "original twelve-command24-row saved ledger correspondence",
+    "fixed100 original paths from entire ac43 contract",
+    "original whole byte results equal saved JSON values, with only2 exact original/local ELF path migrations",
+    "original decode-domain slices and original complete32-bit/long64 prefixes"
+  ],
+  "source_only_boundaries": {
+    "actual_binding": null,
+    "actual101_image": null,
+    "original_prove_called": false,
+    "Analyzer_called": false,
+    "instruction_decoder_called": false,
+    "guest_called": false
+  }
+}
