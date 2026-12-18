@@ -125,12 +125,12 @@ jobs:
               subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
                              input=''.join('/' + name + '\n' for name in files), text=True, check=True)
           PYCODE
-      - name: Check the existing component CLI syntax
+      - name: Check component and diagnostic CLI syntax
         run: |
           python3 -I -S -B - <<'PYCODE'
           import ast
           from pathlib import Path
-          for name in ('tests/task_waitid_admit_build_support.py','tests/test_task_waitid_admit.py'):
+          for name in ('tests/task_waitid_admit_build_support.py','tests/test_task_waitid_admit.py','tools/diagnose_task_waitid_compiler.py'):
               ast.parse(Path(name).read_bytes(),filename=name)
           PYCODE
       - name: Reproduce the released Core and required kernel producer locks
@@ -159,6 +159,7 @@ jobs:
           raise SystemExit(result.returncode)
           PYCODE
       - name: Run 02-native with original Make arguments and saved streams
+        id: native_phase
         run: |
           python3 -I -S -B - <<'PYCODE'
           import json,subprocess,sys
@@ -176,6 +177,11 @@ jobs:
           sys.stderr.buffer.write((output/(phase+'.stderr')).read_bytes())
           raise SystemExit(result.returncode)
           PYCODE
+      - name: Preserve the released compiler refusal diagnostics
+        if: ${{ failure() && steps.native_phase.outcome == 'failure' }}
+        timeout-minutes: 8
+        run: |
+          python3 -I -S -B tools/diagnose_task_waitid_compiler.py --compiler-dir build/link-disjoint-compiler --output build/task-waitid-admit-diagnostic
       - name: Run 03-host with original Make arguments and saved streams
         run: |
           python3 -I -S -B - <<'PYCODE'
@@ -311,7 +317,8 @@ jobs:
           entry_paths=('Makefile','tools/task_waitid_admit.mk','.github/workflows/native-hia-task-waitid-admit.yml',
               'src/task_waitid_admit.hepta','compatibility/task-waitid-admit-abi.json',
               'tests/task_waitid_admit_build_support.py','tests/test_task_waitid_admit.py',
-              'docs/native-task-waitid-admit.md','docs/native-task-waitid-admit-ci.md')
+              'docs/native-task-waitid-admit.md','docs/native-task-waitid-admit-ci.md',
+              'tools/diagnose_task_waitid_compiler.py')
           summary=dict(schema='heptakernel.task-waitid-admit-ci.v1',status='COMPONENT_RECEIPTS_VERIFIED',
               source_commit=os.environ['GITHUB_SHA'],source_tree=after['source_tree'],
               entry_sources={p:native.identity(p) for p in entry_paths},commands=commands,
@@ -344,8 +351,10 @@ jobs:
             build/task-waitid-admit-execution/
             build/task-waitid-admit-source-state/
             build/task-waitid-admit-ci/
+            build/task-waitid-admit-diagnostic/
             Makefile
             tools/task_waitid_admit.mk
+            tools/diagnose_task_waitid_compiler.py
             .github/workflows/native-hia-task-waitid-admit.yml
             src/task_waitid_admit.hepta
             compatibility/task-waitid-admit-abi.json

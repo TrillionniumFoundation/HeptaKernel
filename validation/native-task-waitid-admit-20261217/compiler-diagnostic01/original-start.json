@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,subprocess,sys\nfrom pathlib import Path\np=json.load(sys.stdin)\nW=Path('/data/heptakernel-284970-build/waitid-compiler-diagnostic01-94')\nW.mkdir(exist_ok=False);(W/'tmp').mkdir()\nraw=p['driver'].encode();assert hashlib.sha256(raw).hexdigest()==p['driver_sha256']\n(W/'driver.py').write_bytes(raw)\nargv=['/usr/bin/bwrap','--ro-bind','/','/','--dev','/dev','--bind',str(W),str(W),'--bind',str(W/'tmp'),'/tmp',\n '--ro-bind','/data/heptakernel-284970-build/python312-original-release-001/root/usr/bin/python3.12','/usr/bin/python3.12',\n '--ro-bind','/data/heptakernel-284970-build/python312-original-release-001/root/usr/lib/python3.12','/usr/lib/python3.12',\n '--unsetenv','LD_PRELOAD','--unsetenv','LD_LIBRARY_PATH','--setenv','PATH','/usr/bin:/bin',\n '--setenv','PYTHONDONTWRITEBYTECODE','1','--setenv','LC_ALL','C','--chdir',str(W),\n '--','/usr/bin/python3.12','-I','-S','-B',str(W/'driver.py')]\n(W/'command.json').write_text(json.dumps(argv,indent=2)+'\\n')\nr=subprocess.run(argv,stdin=subprocess.DEVNULL,timeout=480,check=False)\n(W/'status.json').write_text(json.dumps({'exit_code':r.returncode})+'\\n')\nraise SystemExit(r.returncode)\n"
+    ],
+    "created_unix_ms": 1797567183558,
+    "cwd": "/data/heptakernel-284970-build",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2875a7ac6-774e-4301",
+    "idempotency_key": "heptakernel-284970-waitid-compiler-diagnostic01",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2875a7ac6-774e-4301",
+    "request_digest": "f6a3888ed90c86d70d7a584e2b93c6c571d165dbe7f3e3cf37589dd584fc083c",
+    "request_fingerprint": 17772198701642319575,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2875a7ac6-774e-4301"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2875a7ac6-774e-4301"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

@@ -58,3 +58,9 @@ does not claim execution of the pinned Linux image. Scalar acceptance is not a
 successful Linux waitid operation. PID and namespace authority, task/event
 selection, WNOWAIT consumption, blocking and wakeup, signal/restart handling,
 siginfo/rusage copyout, and default syscall routing remain separate work.
+
+## Compiler refusal diagnostics
+
+If the native build step fails, the workflow keeps that failure and runs the bounded compiler diagnostic helper. The released compiler and its source are checked against the existing disjoint lock. Only the diagnostic compiler output container changes from `selfhost_exec` to `selfhost_elf`; its full compiler body is unchanged. The helper records the return value, original private reason/cursor fields, source and tool identities, complete build/link streams, disjoint allocated roots and guard checks. It never executes the waitid output and cannot turn the failing build into a PASS. The diagnostic has an eight-minute step limit within the unchanged 45-minute job budget. Its complete directory is retained by the existing always-upload step.
+
+The diagnostic library is a fresh diagnostic artifact. It is not substituted for the released compiler, and its observations do not qualify a replacement compiler, the waitid component, a default syscall route or full Linux compatibility.
