@@ -1,0 +1,45 @@
+{
+  "schema": "heptakernel.analysis-recovery-archive-method-relation.v1",
+  "baseline": {
+    "bytes": 5481,
+    "sha256": "1364d958cf8a9aa0c4506cd7be4bf9585e391a93321c58d0e4ef5bfaa09f0c43",
+    "git_blob": "57839566cb38017bf985a0194c1c9c4a5ad209d1"
+  },
+  "candidate": {
+    "bytes": 6647,
+    "sha256": "e9111530032ba8c893df7de15688a35370499d5db48bba4165d03264c09e17cf",
+    "git_blob": "0b16bc3e5589f72a41ccb1fb0adef32706e7dcd6"
+  },
+  "patches": [
+    {
+      "before": "\"\"\"Preserve this one completed saved-caller attempt; no subject or proof call.\"\"\"",
+      "after": "\"\"\"Preserve the completed analysis-only recovery; no subject or proof call.\"\"\""
+    },
+    {
+      "before": "OUT=TASK/\"archive-export\"",
+      "after": "RECOVERY=TASK/\"analysis-recovery-02\"\nOUT=RECOVERY/\"archive-export\""
+    },
+    {
+      "before": "plan_raw=(TASK/\"plan.json\").read_bytes()\nassert identity(plan_raw)[\"git_blob\"]==\"197a6c4e67fc31af69d2a6efc9916fe91c274a44\"\nassert identity((TASK/\"controller.py\").read_bytes())[\"git_blob\"]==\"b64f23de9707635c1241c80dbaa09f5c2b09b036\"",
+      "after": "plan_raw=(RECOVERY/\"plan.json\").read_bytes()\nassert identity(plan_raw)[\"git_blob\"]==\"648f2e7a5d202f3caba3e1877a34a6f5e0c1cd0d\"\nassert identity((RECOVERY/\"entry.py\").read_bytes())[\"git_blob\"]==\"cba243448e37573eeee760066cca3a388597eb7e\""
+    },
+    {
+      "before": "result=json.loads((TASK/\"execution/result.json\").read_bytes())",
+      "after": "result=json.loads((RECOVERY/\"execution/result.json\").read_bytes())"
+    },
+    {
+      "before": "entries=[]\nfor label,r in ((\"task\",TASK),(\"sources\",SOURCES)):\n for path in sorted(r.rglob(\"*\")):\n  assert not path.is_symlink()\n  if not path.is_file() or path.is_relative_to(OUT):continue\n  raw,mode=read(path)\n  entries.append({\"name\":label+\"/\"+path.relative_to(r).as_posix(),\"path\":str(path),\"mode\":mode,**identity(raw)})\nassert len(entries)<=256 and len({v[\"name\"] for v in entries})==len(entries)",
+      "after": "entries=[]\nfor path in sorted(RECOVERY.rglob(\"*\")):\n assert not path.is_symlink()\n if not path.is_file() or path.is_relative_to(OUT):continue\n raw,mode=read(path)\n entries.append({\"name\":\"analysis-recovery-02/\"+path.relative_to(RECOVERY).as_posix(),\"path\":str(path),\"mode\":mode,**identity(raw)})\nsource_readback={}\nnew_source_ids={\"e1ca70c40782e6165c36bc30f052de900b57b550\",\"b4c03e65e957c35f212c963ac3d57d30b3de3ffc\",\"36980809115238ed9b14f9f36eb13cb9db733b46\"}\nfor row in p[\"checkout_sources\"]:\n path=SOURCES/row[\"path\"];raw,mode=read(path)\n assert {**identity(raw),\"mode\":mode}=={k:row[k] for k in (\"bytes\",\"sha256\",\"git_blob\",\"mode\")}\n source_readback[row[\"path\"]]={**identity(raw),\"mode\":mode}\n if row[\"git_blob\"] in new_source_ids:\n  entries.append({\"name\":\"sources/\"+row[\"path\"],\"path\":str(path),\"mode\":mode,**identity(raw)})\nassert len(source_readback)==44 and sum(row[\"git_blob\"] in new_source_ids for row in entries)==3\nassert len(entries)<=256 and len({v[\"name\"] for v in entries})==len(entries)\nobservation_readback={}\nfor name,row in p[\"observation_payloads\"].items():\n raw,mode=read(TASK/\"observation\"/row[\"path\"])\n assert {**identity(raw),\"mode\":mode}=={k:row[k] for k in (\"bytes\",\"sha256\",\"git_blob\",\"mode\")}\n observation_readback[name]={**identity(raw),\"mode\":mode}"
+    },
+    {
+      "before": "\"schema\":\"heptakernel.boot101-formal-callers-complete-output-archive.v1\"",
+      "after": "\"schema\":\"heptakernel.boot101-callers-analysis-recovery-complete-output-archive.v1\""
+    },
+    {
+      "before": "\"terminal_readback_scope\":\"Separate saved-data custody after the failed parent; original parent FAIL is never rewritten.\",",
+      "after": "\"terminal_readback_scope\":\"Separate saved-data custody after completed analysis-only recovery; the earlier parent FAIL and successful original observation remain unchanged.\",\n \"prior_failed_attempt_ready\":\"710616874898bafbdf8220d830001a7f5653cd95\",\n \"all44_source_readback\":source_readback,\"original_four_payloads_reused_unchanged\":observation_readback,"
+    }
+  ],
+  "whole_inverse": true,
+  "no_subject_or_proof_calls": true
+}
