@@ -1,0 +1,13 @@
+# Four original-profile compiler results and complete saved bytes
+
+The immutable 6fd3 observer ran once on ai395 as job 1a287adefbe-774e-4639. The complete original report records eight original compiler calls, all exit 0 and all empty stderr. Each source was compiled twice by its original profile compiler with the unchanged 120-second per-call limit. The original metadata and canonical object checks passed. No native subject or Analyzer was run by that observer.
+
+The complete 35 original output files are preserved in original-output.tar.gz and its canonical base64 companion. The archive contains 3,682,762 payload bytes in a 3,717,120-byte USTAR, compressed to 678,644 bytes. Every original path, byte identity and mode was independently checked after version-bound retrieval. Each of the four candidate objects exactly equals both corresponding original stdout files. Four individual original object binaries and recoverable base64 companions are also included.
+
+The original task accounted 94 inputs plus 35 outputs, totaling 30,355,723 bytes under its unchanged 128 MiB cap. The frozen 807fe4 data-only reader reread all 94 inputs and all 35 outputs before and after packing; it called no original validator, compiler, linker, objdump, Analyzer or native subject. This extra recovery ran once as job 1a287bce8cc-774e-46a1 and has a complete authoritative exit-0 status plus both original streams.
+
+The first recovery-source upload and the subsequent file-info request returned MCP timeouts. A frozen 1fc7 bootstrap later supplied the complete fixed source, accepted only an identical existing file or created a missing file, and invoked that same source once. These transport uncertainties are preserved. The later instruction to stop new SSH dispatch arrived after the successful recovery; all archive pages had also completed by the time the local wait was closed. No more SSH was dispatched.
+
+The earlier successful terminal status of the compiler job was observed but that raw response was not retained by this reviewer. This packet preserves the complete original stdout/report/output bytes rather than fabricating a replacement supervisor record. The data-recovery status, launch and streams are retained verbatim in tool-result envelopes.
+
+Binary Git objects were created and each complete canonical base64 transport was fetched and verified. Exact-commit/path raw-binary readback is a publication check for ROOT. The original report's Python 3.14.4 environment remains separate from a future Debian/Python CI environment. These compiler results do not qualify a new linked graph, integrated stack, boot path, guest or complete Linux runtime. The original 65,536-byte stack policy and Analyzer are unchanged.

@@ -1,0 +1,7 @@
+# Original99 data recovery checkpoint
+
+The two original gzip streams contain all99 objects (2,672,656 bytes;504,235 compressed bytes). Whole GZIP/TAR identities, CRCs, safe member names, original modes and every object identity match the complete original graph report. The third original graph gzip was fully checked (60members/12,092,850 bytes); its fixed original linker was selected. Original objdump was fully read from immutable779a2839fb8173100d16010a172addb7a65ae4d2. Both tools have canonical base64 transports with complete Git readback; raw linker was also created, with no separate bare-raw readback claim.
+
+The frozen host reader restores only mode0600 data at /var/tmp/heptakernel-8180-original99-data-01. Its114 explicit physical roles fit the new128-file/128MiB task limit; the earlier profile recovery keeps its96-file limit. Eight original IO definitions are unchanged. No original compiler, HIA object, ld, objdump, Analyzer, native fixture or guest is executed.
+
+Host transfer is incomplete. The failed objdump write was followed by a confirmed absent file. The objects-b write timed out and its exact stat failedSSH255; the write remains unknown. No recovery job started. ROOT has now selected a fresh-container CI route. These original host attempts and all failures remain preserved and will not be inferred successful or erased. Dynamic tool dependencies and actual execution qualifications remain separate.
