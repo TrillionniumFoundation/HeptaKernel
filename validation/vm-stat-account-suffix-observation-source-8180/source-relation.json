@@ -1,0 +1,357 @@
+{
+  "schema": "heptakernel.vm-account-suffix-observer-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "source": {
+    "path": "tools/observe_disk_init_vm_account_boot_suffix.py.in",
+    "bytes": 43030,
+    "sha256": "4a550182ccfaca3889557cf7b094e138a7e06b4b9d1cbb7553a7b6e7a779acb6",
+    "git_blob": "93b04a06ce45bc9766578795935d6aa3e233324c"
+  },
+  "relation_kind": "New bounded observation wrapper around the exact original command and reviewed saved-byte context. This is not a replacement decoder or Analyzer. No whole-file inverse is claimed for the newly composed module.",
+  "unchanged_external_algorithms": {
+    "context": {
+      "path": "tools/build_disk_init_vm_account_caller_context.py.in",
+      "bytes": 36291,
+      "sha256": "983b1cc065d53523a409e9b22d59dd545ab7621be813c35e361607ef4b9feb9d",
+      "git_blob": "67d0195f5ec1d0e177c15fd653f1662df615352e"
+    },
+    "six_helpers": {
+      "elf": {
+        "path": "tests/virtio_blk_legacy_support.py",
+        "bytes": 30195,
+        "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab",
+        "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e"
+      },
+      "boot": {
+        "path": "tools/check_disk_init_boot_stack.py",
+        "bytes": 32251,
+        "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+        "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6"
+      },
+      "fault": {
+        "path": "tools/check_disk_init_fault_stack.py",
+        "bytes": 39261,
+        "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c",
+        "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5"
+      },
+      "exit": {
+        "path": "tools/check_disk_init_syscall_exit_stack.py",
+        "bytes": 50736,
+        "sha256": "5c9aeace4abf13fc37d364c2c64c897445dcfd9fdcd8d78b86ebcf4848ae0b53",
+        "git_blob": "4bd6b995a65e885eb4e35f6afe9570f6731bad13"
+      },
+      "native": {
+        "path": "tools/check_disk_init_vm_account_boot_objects.py.in",
+        "bytes": 28523,
+        "sha256": "0d92ad26a02fc640d8866466945bc19dff8b02eefc767a3a243431c2b8f5dfa3",
+        "git_blob": "1fc2264de14a8145bd307debf9a09318de28ac68"
+      },
+      "runtime": {
+        "path": "tools/check_disk_init_vm_account_boot_bindings.py.in",
+        "bytes": 116609,
+        "sha256": "b4cc1359f2c73ef77020790701d346eeb409233aeb9b785c9be4e8fb08611af1",
+        "git_blob": "e3c89ed7767fbe587157c38ac169e7585f174e7d"
+      }
+    },
+    "consumer_core": {
+      "path": "validation/vm-stat-account-suffix-observation-source-8180/inputs/original-consumer-core.py.txt",
+      "bytes": 26328,
+      "sha256": "8c5f4405dba1d8a3a6d47028929d26632085813a15914bed387b937de6a024e8",
+      "git_blob": "6d996fdacb015ceda2867cac9093d6db8f472d68"
+    }
+  },
+  "original_decoder": {
+    "source": {
+      "path": "tools/check_disk_init_boot_stack.py",
+      "bytes": 32251,
+      "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+      "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6"
+    },
+    "complete_definition": "def decode(raw, base, objdump):\n    \"\"\"Decode an immutable snapshot and require byte-for-byte total coverage.\n\n    GNU objdump is part of the recorded trusted toolchain, not an oracle for\n    stack effects. An explicit instruction/operand subset below determines\n    effects. Direct control targets are also decoded independently from bytes.\n    \"\"\"\n    with tempfile.TemporaryDirectory(prefix='hepta-boot-stack-') as directory:\n        path = Path(directory) / 'text.bin'\n        path.write_bytes(raw)\n        run = subprocess.run([str(objdump), '-D', '-z', '-w', '-b', 'binary',\n            '-m', 'i386:x86-64', '-M', 'intel', '--insn-width=16',\n            '--adjust-vma=' + str(base), str(path)], capture_output=True,\n            text=True, check=True, timeout=60)\n        require(not run.stderr.strip(), 'decoder emitted diagnostics')\n        require(path.read_bytes() == raw, 'decoder input changed')\n    cursor, result = base, {}\n    for line in run.stdout.splitlines():\n        match = re.match(r'^\\s*([0-9a-f]+):\\s+((?:[0-9a-f]{2}[ \\t]+)+)(.*)$', line)\n        if not match:\n            continue\n        address, octets = int(match[1], 16), bytes.fromhex(match[2])\n        rendered = match[3].split('#', 1)[0].strip()\n        require(address == cursor and octets and len(octets) <= 15,\n                'decoder skipped, duplicated or oversized instruction')\n        require(raw[address-base:address-base+len(octets)] == octets,\n                'decoder bytes differ from immutable image')\n        parts = rendered.split(None, 1)\n        require(parts, 'empty decoded instruction')\n        result[address] = Instruction(address, octets, parts[0],\n                                      parts[1] if len(parts) == 2 else '')\n        cursor += len(octets)\n    require(cursor == base + len(raw), 'decoder did not cover the complete text')\n    return result\n\n",
+    "identity": {
+      "bytes": 1861,
+      "sha256": "3df01c0a7cdafa79c26a16c25d46430ec4f96f809f4449ba363d66e6bb5a60af",
+      "git_blob": "2e1681ff0fa05dfef333b840d5119128eea90d0b"
+    },
+    "reuse": "Exact13 original argv/64-bit domain/60s bound. Original decode parser and stack rules are not executed here."
+  },
+  "consumer_interface": {
+    "current": {
+      "path": "validation/vm-stat-account-suffix-observation-source-8180/inputs/original-consumer-core.py.txt",
+      "bytes": 26328,
+      "sha256": "8c5f4405dba1d8a3a6d47028929d26632085813a15914bed387b937de6a024e8",
+      "git_blob": "6d996fdacb015ceda2867cac9093d6db8f472d68"
+    },
+    "previous": {
+      "path": "validation/vm-stat-account-suffix-observation-source-8180/inputs/original-consumer-core.prior.py.txt",
+      "bytes": 26208,
+      "sha256": "c5644dffcdfd5fe4eaed0fc6f06308f3d156d8a0988984576f41ef0b07d864b9",
+      "git_blob": "2fcf7e62e9e602e24684c2c0c8a3de3f9ce79878"
+    },
+    "complete_verify_observation": "def verify_observation(observation, executable, physical, elf, tool_path):\n    \"\"\"Admit the complete one-process observation supplied by the enclosing CI.\"\"\"\n    need(type(observation) is dict and set(observation)=={\"report\",\"stdout\",\"stderr\",\"suffix\"},\n         \"four complete original observation payloads\")\n    need(all(type(v) is bytes for v in observation.values()),\"original observation bytes only\")\n    report=exact_json(observation[\"report\"])\n    need(report[\"schema\"]==OBSERVER_SCHEMA and report[\"status\"]==\"PASS\",\n         \"one actual boot101 suffix observation\")\n    for key in (\"compiler_invocations\",\"linker_invocations\",\"Analyzer_invocations\",\n                \"native_entries\",\"guest_entries\"):\n        need(type(report[key]) is int and report[key]==0,\"original observation scope: \"+key)\n    need(type(report[\"readonly_objdump_process_starts\"]) is int and\n         report[\"readonly_objdump_process_starts\"]==1,\"one original read-only objdump process\")\n    raw=read_stable(Path(executable[\"linked\"][\"path\"]));parsed=elf(raw)\n    section=parsed[\"sections\"][\".text\"];symbols=physical[\"symbols\"]\n    need(parsed[\"bits\"]==64 and parsed[\"kind\"]==2 and parsed[\"entry\"]==symbols[\"_start\"],\n         \"actual linked ELF64 executable\")\n    start,end=symbols[\"long64\"],section[\"address\"]+section[\"size\"]\n    need(section[\"address\"]<=start<end and\n         parsed[\"symbols\"][\"long64\"][\"value\"]==start,\"exact64-bit suffix boundary\")\n    suffix=section[\"data\"][start-section[\"address\"]:]\n    need(report[\"image\"]==identity(raw) and report[\"text\"]==identity(section[\"data\"]) and\n         report[\"start_address\"]==start and report[\"end_address\"]==end,\n         \"whole actual image/text/suffix identity\")\n    need(report[\"suffix\"]==identity(suffix)==identity(observation[\"suffix\"])\n         and suffix==observation[\"suffix\"],\"exact whole binary suffix snapshot\")\n    need(report[\"tool\"]==TOOL_ID==identity(read_stable(Path(tool_path))),\"entire recorded tool bytes\")\n    need(report[\"stdout\"]==identity(observation[\"stdout\"]) and\n         report[\"stderr\"]==identity(observation[\"stderr\"]) and observation[\"stderr\"]==b\"\",\n         \"whole original disassembly streams\")\n    command=report[\"command\"]\n    need(set(command)=={\"argv\",\"environment\",\"timeout_seconds\",\"exit_code\"} and\n         command[\"environment\"]=={\"PATH\":\"\",\"LC_ALL\":\"C\"} and\n         command[\"timeout_seconds\"]==60 and command[\"exit_code\"]==0,\"unchanged original decoder limits\")\n    argv=command[\"argv\"]\n    need(type(argv) is list and argv[:12]==[\n        \"/usr/bin/x86_64-linux-gnu-objdump\",\"-D\",\"-z\",\"-w\",\"-b\",\"binary\",\"-m\",\"i386:x86-64\",\n        \"-M\",\"intel\",\"--insn-width=16\",\"--adjust-vma=\"+str(start)]\n        and len(argv)==13 and type(argv[-1]) is str and argv[-1].startswith(\"/\"),\n        \"one exact original binary64 suffix disassembly command\")\n    need(report[\"suffix_input_path\"]==argv[-1],\"original suffix path and invocation agree\")\n    return report,suffix,start\n",
+    "identity": {
+      "bytes": 2941,
+      "sha256": "d12e98a5bc622a74b6d72cd2f1fb50a8240f2ceb2526bdb81cc69fc035cff178",
+      "git_blob": "c9c969f757f222f49c5189ab7827e362519d8ba9"
+    },
+    "current_and_previous_complete_definition_equal": true
+  },
+  "process_reference": {
+    "source": {
+      "path": "validation/vm-stat-account-suffix-observation-source-8180/inputs/original-inspector.py.txt",
+      "bytes": 10293,
+      "sha256": "e7abb987833dd2060b58f187dea535895becee41d867d1f745c760b7f7e5df97",
+      "git_blob": "c27f10b68af7be06a289e373d2fc58a4c00becf6"
+    },
+    "whole_source_in_package": true,
+    "original60second_wait_and_full_tool_identity": true,
+    "intentional_new_logic": [
+      "binary64 thirteen-argument command from21dc replaces originalc27 ELF-section command",
+      "one Popen with owned session and actual terminal wait",
+      "bounded full raw pipes and failure preservation",
+      "entire actual167-file context qualification before spawn",
+      "required whole workflow budget before every write",
+      "complete source/tool snapshots and original real process receipt"
+    ]
+  },
+  "final_definition_regions": [
+    {
+      "name": "need",
+      "source_region_identity": {
+        "bytes": 79,
+        "sha256": "1ad0331b7b504f34ad5676cbe1babc9701d0be886d46cec79fd3e5394b2e4cb9",
+        "git_blob": "f92eb438fd7b490d5cbcf2247f84d818c779d506"
+      }
+    },
+    {
+      "name": "identity",
+      "source_region_identity": {
+        "bytes": 257,
+        "sha256": "feabecaf0495b89e9bc2ed0c8513fd071c9e9af8d9e8fd40d5535eeb3ce01207",
+        "git_blob": "1281b975f0a08cc475e78f250dcb58632839122b"
+      }
+    },
+    {
+      "name": "exact_id",
+      "source_region_identity": {
+        "bytes": 508,
+        "sha256": "c02cfc1b209551ec9379e47748975c296fe4fecb4c28f34433de7910caf524b7",
+        "git_blob": "4e9734d63e50b4f39e370c17c5e66f83974d9de1"
+      }
+    },
+    {
+      "name": "serial",
+      "source_region_identity": {
+        "bytes": 191,
+        "sha256": "c6a4ec65bc1cf86457a63171339ba640db2b8cbe58483c7a4c6622ff0ea6f7bd",
+        "git_blob": "2fd13093d2961950353e6a06a99045ca9ab3c35c"
+      }
+    },
+    {
+      "name": "relative",
+      "source_region_identity": {
+        "bytes": 362,
+        "sha256": "6db8336459969d2f7e966a4b519a164b655ac81964e8a9838ef00a123d7082c4",
+        "git_blob": "6dd703ce783817adc43ffda96410023c20dc0b79"
+      }
+    },
+    {
+      "name": "read_regular",
+      "source_region_identity": {
+        "bytes": 659,
+        "sha256": "7096d1ded7c4938242b95edaf91a2408cce08cded6065a2cf751a87890d7a5a5",
+        "git_blob": "c7f02be264fffe48c3eb9ee2734b1d8c2b7fa6e5"
+      }
+    },
+    {
+      "name": "add_external",
+      "source_region_identity": {
+        "bytes": 337,
+        "sha256": "93d2ca61c0e7712b5aa0ad9406e82d9a9688ee6036821d5795b9a82eed9abc24",
+        "git_blob": "5505e1041e94a73407227b09eafb7a80ade1acdf"
+      }
+    },
+    {
+      "name": "admit_envelopes",
+      "source_region_identity": {
+        "bytes": 4428,
+        "sha256": "5e8fb1ed46111e2dd9dcd73cd8a315e39ad38e847f687f4266febfc09897e652",
+        "git_blob": "8288bb0730f7a541474cda4722b2499faf36d2ed"
+      }
+    },
+    {
+      "name": "tree_inventory",
+      "source_region_identity": {
+        "bytes": 641,
+        "sha256": "dcbdbd1cc07eab0beb20aec5dec17174bc4e13bd68a24b478166e0e0c81932bf",
+        "git_blob": "a68f7ee16f9a710c7a7a31b71f3155a6dbe43c36"
+      }
+    },
+    {
+      "name": "budget",
+      "source_region_identity": {
+        "bytes": 3608,
+        "sha256": "c1747015106932ddea0956292b84cf91f7c1c78a4fada4e03903fca2396e659d",
+        "git_blob": "266c26dde5d0bd5cb034666472a84fea4135135b"
+      }
+    },
+    {
+      "name": "retain",
+      "source_region_identity": {
+        "bytes": 909,
+        "sha256": "2dcd13912de56cfb0b96981ec5cb7e528b2c2886d20c7cfae31f03367a113110",
+        "git_blob": "322f841ff61b3a769b9587489364a3c1c79d5bc3"
+      }
+    },
+    {
+      "name": "capture_once",
+      "source_region_identity": {
+        "bytes": 12203,
+        "sha256": "cf2bf8e0d97304fdf9ffc89e8578bb842d13974ffd952efd8a6de8ae341d3eeb",
+        "git_blob": "7a8588d698ae4a8d25c9fbf627e2570747ad8103"
+      }
+    },
+    {
+      "name": "reread_externals",
+      "source_region_identity": {
+        "bytes": 242,
+        "sha256": "fdeed87226d7d2f565151f00725e957e2a7d4767a00129dc4a3d63ae00576ff6",
+        "git_blob": "e57e3025b5e3a6e6572df14dd25bcb1ef8e846fc"
+      }
+    },
+    {
+      "name": "output_identities",
+      "source_region_identity": {
+        "bytes": 332,
+        "sha256": "c523718f27c3fab8c34d2dbc924528fff8cd18d00cc032cb97fb2b69d2c1a122",
+        "git_blob": "2bfd7df891d1ca36722af21c16ce9edcba48c9d2"
+      }
+    },
+    {
+      "name": "observe_saved_suffix",
+      "source_region_identity": {
+        "bytes": 13627,
+        "sha256": "582fcfcab277430d2378c75b081010268f96b6050adc5ecb2f0fd53fdf797e40",
+        "git_blob": "29543fd81a66ad37db69381a06e88f550e587413"
+      }
+    }
+  ],
+  "unchanged_original_paths": [
+    "tests/virtio_blk_legacy_support.py",
+    "tools/check_disk_init_boot_stack.py",
+    "tools/check_disk_init_fault_stack.py",
+    "tools/check_disk_init_syscall_exit_stack.py",
+    "tools/check_disk_init_vm_account_boot_objects.py.in",
+    "tools/check_disk_init_vm_account_boot_bindings.py.in"
+  ],
+  "source_only_boundary": {
+    "actual_binding": null,
+    "actual_observation": null,
+    "actual_external_stack": null,
+    "actual_guest": null
+  },
+  "provenance_inputs": [
+    {
+      "path": "tests/virtio_blk_legacy_support.py",
+      "bytes": 30195,
+      "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab",
+      "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e"
+    },
+    {
+      "path": "tools/check_disk_init_boot_stack.py",
+      "bytes": 32251,
+      "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+      "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6"
+    },
+    {
+      "path": "tools/check_disk_init_fault_stack.py",
+      "bytes": 39261,
+      "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c",
+      "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5"
+    },
+    {
+      "path": "tools/check_disk_init_syscall_exit_stack.py",
+      "bytes": 50736,
+      "sha256": "5c9aeace4abf13fc37d364c2c64c897445dcfd9fdcd8d78b86ebcf4848ae0b53",
+      "git_blob": "4bd6b995a65e885eb4e35f6afe9570f6731bad13"
+    },
+    {
+      "path": "tools/check_disk_init_vm_account_boot_objects.py.in",
+      "bytes": 28523,
+      "sha256": "0d92ad26a02fc640d8866466945bc19dff8b02eefc767a3a243431c2b8f5dfa3",
+      "git_blob": "1fc2264de14a8145bd307debf9a09318de28ac68"
+    },
+    {
+      "path": "tools/check_disk_init_vm_account_boot_bindings.py.in",
+      "bytes": 116609,
+      "sha256": "b4cc1359f2c73ef77020790701d346eeb409233aeb9b785c9be4e8fb08611af1",
+      "git_blob": "e3c89ed7767fbe587157c38ac169e7585f174e7d"
+    },
+    {
+      "path": "validation/vm-stat-account-boot-build-source-8180/output-contract.json",
+      "bytes": 63757,
+      "sha256": "bfa55eb1121491336972d7bc34290cc32633b876408d240e76a8c909662bf441",
+      "git_blob": "ac43a434237d835313715908294ef71582746431"
+    },
+    {
+      "path": "tools/build_disk_init_vm_account_caller_context.py.in",
+      "bytes": 36291,
+      "sha256": "983b1cc065d53523a409e9b22d59dd545ab7621be813c35e361607ef4b9feb9d",
+      "git_blob": "67d0195f5ec1d0e177c15fd653f1662df615352e"
+    },
+    {
+      "path": "compatibility/disk-init-vm-account-caller-context-contract.json",
+      "bytes": 10974,
+      "sha256": "c1beaf9f3058cc71d819af0dd48aebd347f965180525eb030f31a66edac8080a",
+      "git_blob": "b2b347bb2bc9e052d377c194018aed5ff98f314e"
+    },
+    {
+      "path": "validation/vm-stat-account-caller-context-source-8180/delivery-manifest.json",
+      "bytes": 4601,
+      "sha256": "0d78d249ba8975715c78e2a65a9eebefcbc14c82d4a5817aac7fe98cd69de376",
+      "git_blob": "9d0c29b97bba418212beba2ba36a447c59ab73f3"
+    },
+    {
+      "path": "validation/vm-stat-account-suffix-observation-source-8180/inputs/original-consumer-core.py.txt",
+      "bytes": 26328,
+      "sha256": "8c5f4405dba1d8a3a6d47028929d26632085813a15914bed387b937de6a024e8",
+      "git_blob": "6d996fdacb015ceda2867cac9093d6db8f472d68"
+    },
+    {
+      "path": "validation/vm-stat-account-suffix-observation-source-8180/inputs/original-consumer-core.prior.py.txt",
+      "bytes": 26208,
+      "sha256": "c5644dffcdfd5fe4eaed0fc6f06308f3d156d8a0988984576f41ef0b07d864b9",
+      "git_blob": "2fcf7e62e9e602e24684c2c0c8a3de3f9ce79878"
+    },
+    {
+      "path": "validation/vm-stat-account-caller-context-source-8180/independent-source-review.json",
+      "bytes": 17845,
+      "sha256": "aef1b4bd7eb833a1b7acc47acd43adaace2268d2cd6b06789877d20b9a674c33",
+      "git_blob": "946204cf3352d3f3e880be1352469af5333cbec3"
+    },
+    {
+      "path": "validation/vm-stat-account-suffix-observation-source-8180/inputs/original-inspector.py.txt",
+      "bytes": 10293,
+      "sha256": "e7abb987833dd2060b58f187dea535895becee41d867d1f745c760b7f7e5df97",
+      "git_blob": "c27f10b68af7be06a289e373d2fc58a4c00becf6"
+    }
+  ],
+  "revision": {
+    "baseline": {
+      "path": "tools/observe_disk_init_vm_account_boot_suffix.py.in",
+      "bytes": 40527,
+      "sha256": "09c50317ebd9020efdf3bd87b306a1fb1a9210872a5c3d83cbac823ad3852db5",
+      "git_blob": "3fa5e13bb34bfaad595bc53c7a024c334a4a282e"
+    },
+    "whole_context_patches": [
+      {
+        "original_segment": "def budget(output, external, global_budget, additional=0, reserve=0):\n    rows = tree_inventory(output)\n    inputs = sum(row[\"identity\"][\"bytes\"] for row in external.values())\n    total = inputs + sum(rows.values())\n    need(type(additional) is int and additional >= 0 and type(reserve) is int and reserve >= 0\n         and total + additional + reserve <= MAX_ALL_BYTES, \"all declared originals and physical output copies fit128MiB\")\n    need(callable(global_budget), \"required enclosing whole-workflow budget checker\")\n    enclosing = global_budget(pending_bytes=additional + reserve, external_files=(str(TOOL),))\n    need(type(enclosing) is dict, \"original whole-workflow budget receipt\")\n    return {\"input_physical_files\": len(external), \"input_physical_bytes\": inputs,\n            \"enclosing_whole_workflow\": enclosing,\n            \"output_files\": len(rows), \"output_bytes\": sum(rows.values()), \"charged_bytes\": total,\n            \"limit\": MAX_ALL_BYTES, \"source_aliases_charged_once_only_for_same_path_and_bytes_mode\": True,\n            \"log_export_bytes\": 0, \"log_export_limit\": MAX_EXPORT_BYTES}\n\n",
+        "replacement_segment": "def budget(output, external, global_budget, additional=0, reserve=0):\n    rows = tree_inventory(output)\n    inputs = sum(row[\"identity\"][\"bytes\"] for row in external.values())\n    total = inputs + sum(rows.values())\n    need(type(additional) is int and additional >= 0 and type(reserve) is int and reserve >= 0\n         and total + additional + reserve <= MAX_ALL_BYTES, \"all declared originals and physical output copies fit128MiB\")\n    need(callable(global_budget), \"required enclosing whole-workflow budget checker\")\n    enclosing = global_budget(pending_bytes=additional + reserve, external_files=(str(TOOL),))\n    need(type(enclosing) is dict and type(enclosing.get(\"roots\")) is dict\n         and set(enclosing[\"roots\"]) == {\"task\", \"checkout\", \"setup\"},\n         \"original whole-workflow roots and budget receipt\")\n    for root in enclosing[\"roots\"].values():\n        need(type(root) is str and Path(root).is_absolute()\n             and str(Path(root)) == root and Path(root).resolve(strict=True) == Path(root)\n             and Path(root).is_dir(), \"canonical original workflow root\")\n    task = Path(enclosing[\"roots\"][\"task\"])\n    need(output.resolve(strict=True) == output and output != task and output.is_relative_to(task),\n         \"all observation output is underneath the actually charged task root\")\n    inventory = enclosing.get(\"inventory\")\n    need(type(inventory) is dict, \"complete actual global physical path inventory\")\n    for path, row in inventory.items():\n        need(type(path) is str and Path(path).is_absolute() and str(Path(path)) == path\n             and type(row) is dict and type(row.get(\"bytes\")) is int\n             and 0 <= row[\"bytes\"] <= MAX_MEMBER_BYTES\n             and type(row.get(\"mode\")) is int and 0 <= row[\"mode\"] <= 0o7777,\n             \"canonical bounded physical inventory row\")\n    for name, size in rows.items():\n        full = str(output / name)\n        need(full in inventory and inventory[full][\"bytes\"] == size\n             and inventory[full][\"mode\"] == 0o600,\n             \"every existing output copy is in the same complete global inventory\")\n    for path, row in external.items():\n        need(path in inventory and inventory[path][\"bytes\"] == row[\"identity\"][\"bytes\"]\n             and inventory[path][\"mode\"] == row[\"identity\"][\"mode\"],\n             \"every original observer input is in the same complete global inventory\")\n    fields = (\"physical_files\", \"physical_bytes\", \"pending_output_bytes\",\n              \"total_with_pending\", \"maximum_total_bytes\")\n    need(all(type(enclosing.get(key)) is int for key in fields)\n         and enclosing[\"physical_files\"] == len(inventory)\n         and enclosing[\"physical_bytes\"] == sum(row[\"bytes\"] for row in inventory.values())\n         and enclosing[\"pending_output_bytes\"] == additional + reserve\n         and enclosing[\"total_with_pending\"] == enclosing[\"physical_bytes\"] + additional + reserve\n         and enclosing[\"maximum_total_bytes\"] == MAX_ALL_BYTES\n         and enclosing[\"total_with_pending\"] <= MAX_ALL_BYTES,\n         \"one complete global128MiB sum including exact pending bytes and reserve\")\n    return {\"input_physical_files\": len(external), \"input_physical_bytes\": inputs,\n            \"enclosing_whole_workflow\": enclosing,\n            \"output_files\": len(rows), \"output_bytes\": sum(rows.values()), \"charged_bytes\": total,\n            \"limit\": MAX_ALL_BYTES, \"source_aliases_charged_once_only_for_same_path_and_bytes_mode\": True,\n            \"all_local_input_and_output_paths_present_in_global_inventory\": True,\n            \"log_export_bytes\": 0, \"log_export_limit\": MAX_EXPORT_BYTES}\n\n"
+      }
+    ],
+    "whole_inverse_restores_baseline": true,
+    "other14_function_regions_identical": true,
+    "all_process_code_and_main_identical": true,
+    "reason": "Output and all observer inputs must be included in the enclosing global inventory; two disjoint partial budget passes are insufficient."
+  }
+}

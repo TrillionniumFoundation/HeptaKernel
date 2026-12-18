@@ -1,0 +1,40 @@
+{
+  "schema": "heptakernel.vm-account-suffix-observation-global-budget-correction.v1",
+  "status": "SOURCE_ONLY",
+  "baseline": {
+    "path": "tools/observe_disk_init_vm_account_boot_suffix.py.in",
+    "bytes": 40527,
+    "sha256": "09c50317ebd9020efdf3bd87b306a1fb1a9210872a5c3d83cbac823ad3852db5",
+    "git_blob": "3fa5e13bb34bfaad595bc53c7a024c334a4a282e"
+  },
+  "corrected": {
+    "path": "tools/observe_disk_init_vm_account_boot_suffix.py.in",
+    "bytes": 43030,
+    "sha256": "4a550182ccfaca3889557cf7b094e138a7e06b4b9d1cbb7553a7b6e7a779acb6",
+    "git_blob": "93b04a06ce45bc9766578795935d6aa3e233324c"
+  },
+  "original_ready": {
+    "bytes": 2186,
+    "sha256": "d0f5eb47eb8ed21b65ccc2b1a93f9c853090047420ed2632978837d597f2699e",
+    "git_blob": "124ddbc3377c46925f9609293c8104bc30b14071"
+  },
+  "original_manifest": {
+    "path": "validation/vm-stat-account-suffix-observation-source-8180/delivery-manifest.json",
+    "bytes": 6725,
+    "sha256": "f82b089988c2bce76d32c512edaa280ccbd787a4f4df021f1ffd4080d460b67d",
+    "git_blob": "bf842f6cc24b09140291fbef75a33066cd147a20"
+  },
+  "finding": "Local known-input/output budget and enclosing setup/checkout/task budget must cover one shared physical set; output must not be outside the task tree.",
+  "literal_patches": [
+    {
+      "old": "def budget(output, external, global_budget, additional=0, reserve=0):\n    rows = tree_inventory(output)\n    inputs = sum(row[\"identity\"][\"bytes\"] for row in external.values())\n    total = inputs + sum(rows.values())\n    need(type(additional) is int and additional >= 0 and type(reserve) is int and reserve >= 0\n         and total + additional + reserve <= MAX_ALL_BYTES, \"all declared originals and physical output copies fit128MiB\")\n    need(callable(global_budget), \"required enclosing whole-workflow budget checker\")\n    enclosing = global_budget(pending_bytes=additional + reserve, external_files=(str(TOOL),))\n    need(type(enclosing) is dict, \"original whole-workflow budget receipt\")\n    return {\"input_physical_files\": len(external), \"input_physical_bytes\": inputs,\n            \"enclosing_whole_workflow\": enclosing,\n            \"output_files\": len(rows), \"output_bytes\": sum(rows.values()), \"charged_bytes\": total,\n            \"limit\": MAX_ALL_BYTES, \"source_aliases_charged_once_only_for_same_path_and_bytes_mode\": True,\n            \"log_export_bytes\": 0, \"log_export_limit\": MAX_EXPORT_BYTES}\n\n",
+      "new": "def budget(output, external, global_budget, additional=0, reserve=0):\n    rows = tree_inventory(output)\n    inputs = sum(row[\"identity\"][\"bytes\"] for row in external.values())\n    total = inputs + sum(rows.values())\n    need(type(additional) is int and additional >= 0 and type(reserve) is int and reserve >= 0\n         and total + additional + reserve <= MAX_ALL_BYTES, \"all declared originals and physical output copies fit128MiB\")\n    need(callable(global_budget), \"required enclosing whole-workflow budget checker\")\n    enclosing = global_budget(pending_bytes=additional + reserve, external_files=(str(TOOL),))\n    need(type(enclosing) is dict and type(enclosing.get(\"roots\")) is dict\n         and set(enclosing[\"roots\"]) == {\"task\", \"checkout\", \"setup\"},\n         \"original whole-workflow roots and budget receipt\")\n    for root in enclosing[\"roots\"].values():\n        need(type(root) is str and Path(root).is_absolute()\n             and str(Path(root)) == root and Path(root).resolve(strict=True) == Path(root)\n             and Path(root).is_dir(), \"canonical original workflow root\")\n    task = Path(enclosing[\"roots\"][\"task\"])\n    need(output.resolve(strict=True) == output and output != task and output.is_relative_to(task),\n         \"all observation output is underneath the actually charged task root\")\n    inventory = enclosing.get(\"inventory\")\n    need(type(inventory) is dict, \"complete actual global physical path inventory\")\n    for path, row in inventory.items():\n        need(type(path) is str and Path(path).is_absolute() and str(Path(path)) == path\n             and type(row) is dict and type(row.get(\"bytes\")) is int\n             and 0 <= row[\"bytes\"] <= MAX_MEMBER_BYTES\n             and type(row.get(\"mode\")) is int and 0 <= row[\"mode\"] <= 0o7777,\n             \"canonical bounded physical inventory row\")\n    for name, size in rows.items():\n        full = str(output / name)\n        need(full in inventory and inventory[full][\"bytes\"] == size\n             and inventory[full][\"mode\"] == 0o600,\n             \"every existing output copy is in the same complete global inventory\")\n    for path, row in external.items():\n        need(path in inventory and inventory[path][\"bytes\"] == row[\"identity\"][\"bytes\"]\n             and inventory[path][\"mode\"] == row[\"identity\"][\"mode\"],\n             \"every original observer input is in the same complete global inventory\")\n    fields = (\"physical_files\", \"physical_bytes\", \"pending_output_bytes\",\n              \"total_with_pending\", \"maximum_total_bytes\")\n    need(all(type(enclosing.get(key)) is int for key in fields)\n         and enclosing[\"physical_files\"] == len(inventory)\n         and enclosing[\"physical_bytes\"] == sum(row[\"bytes\"] for row in inventory.values())\n         and enclosing[\"pending_output_bytes\"] == additional + reserve\n         and enclosing[\"total_with_pending\"] == enclosing[\"physical_bytes\"] + additional + reserve\n         and enclosing[\"maximum_total_bytes\"] == MAX_ALL_BYTES\n         and enclosing[\"total_with_pending\"] <= MAX_ALL_BYTES,\n         \"one complete global128MiB sum including exact pending bytes and reserve\")\n    return {\"input_physical_files\": len(external), \"input_physical_bytes\": inputs,\n            \"enclosing_whole_workflow\": enclosing,\n            \"output_files\": len(rows), \"output_bytes\": sum(rows.values()), \"charged_bytes\": total,\n            \"limit\": MAX_ALL_BYTES, \"source_aliases_charged_once_only_for_same_path_and_bytes_mode\": True,\n            \"all_local_input_and_output_paths_present_in_global_inventory\": True,\n            \"log_export_bytes\": 0, \"log_export_limit\": MAX_EXPORT_BYTES}\n\n"
+    }
+  ],
+  "whole_forward_and_inverse_checked": true,
+  "unchanged_function_count": 14,
+  "unchanged_caps": true,
+  "unchanged_command": true,
+  "ACTUAL_BINDING": null,
+  "execution_count": 0
+}
