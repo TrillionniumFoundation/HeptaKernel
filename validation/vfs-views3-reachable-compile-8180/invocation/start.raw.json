@@ -1,0 +1,39 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,gzip,hashlib,io,json,os,pathlib,stat,sys,tarfile\ndef need(ok,message):\n if not ok: raise ValueError(message)\ndef ident(raw):\n return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\ndef match(raw,row):\n got=ident(raw)\n need(all(got[k]==row[k] for k in got),\"whole input identity\")\n return got\ndef read(path):\n s=path.lstat()\n need(stat.S_ISREG(s.st_mode) and not path.is_symlink() and s.st_nlink==1,\"regular exclusive source\")\n raw=path.read_bytes()\n t=path.lstat()\n need((s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns,t.st_ctime_ns),\"stable complete source\")\n return raw\nneed(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,\"isolated Python\")\nneed(os.geteuid()==1000,\"original probe account\")\nos.umask(0o077)\nraw_input=sys.stdin.buffer.read(1048577)\nneed(len(raw_input)<=1048576,\"bounded input\")\np=json.loads(raw_input)\nroot=pathlib.Path(p[\"root\"])\nneed(str(root)==\"/var/tmp/heptakernel-8180-views3-stack-02\" and not root.exists(),\"fresh exact destination\")\narchive=pathlib.Path(p[\"archive\"][\"path\"])\narchive_raw=read(archive)\nneed(len(archive_raw)==p[\"archive\"][\"size\"] and hashlib.sha256(archive_raw).hexdigest()==p[\"archive\"][\"sha256\"],\"original archive\")\ntar_raw=gzip.decompress(archive_raw)\nneed(len(tar_raw)<=32*1024*1024,\"bounded original tar\")\npending=[]\nwith tarfile.open(fileobj=io.BytesIO(tar_raw),mode=\"r:\") as tf:\n members=tf.getmembers()\n byname={m.name:m for m in members}\n need(len(members)==49 and len(byname)==49,\"complete original archive members\")\n for m in members:\n  need(m.isfile() and not pathlib.PurePosixPath(m.name).is_absolute() and \"..\" not in pathlib.PurePosixPath(m.name).parts,\"regular bounded archive member\")\n for row in p[\"original_files\"]:\n  m=byname[\"ordinary/\"+row[\"path\"]]\n  need(m.mode==row[\"mode\"],\"original mode\")\n  raw=tf.extractfile(m).read()\n  match(raw,row)\n  pending.append((\"restored/ordinary/\"+row[\"path\"],raw,row[\"mode\"]))\n q=p[\"qualification\"];m=byname[q[\"path\"]];raw=tf.extractfile(m).read();match(raw,q)\n need(m.mode==q[\"mode\"],\"qualification mode\")\n pending.append((\"restored/original-views-report.json\",raw,q[\"mode\"]))\nneed(len(p[\"original_files\"])==43,\"original43\")\nfor row in p[\"files\"]:\n relative=pathlib.PurePosixPath(row[\"path\"])\n need(not relative.is_absolute() and \"..\" not in relative.parts,\"safe payload path\")\n raw=row[\"text\"].encode();match(raw,row)\n if row[\"path\"].endswith(\".py\"):ast.parse(raw)\n pending.append((row[\"path\"],raw,row[\"mode\"]))\nneed(len({name for name,_,_ in pending})==len(pending),\"unique outputs\")\nneed(sum(len(raw) for _,raw,_ in pending)<16*1024*1024,\"materialization byte budget\")\nroot.mkdir(mode=0o700)\nrows=[]\nfor name,raw,mode in pending:\n path=root/name;path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)\n with path.open(\"xb\") as f:f.write(raw);f.flush();os.fsync(f.fileno())\n path.chmod(mode)\n need(read(path)==raw and stat.S_IMODE(path.stat().st_mode)==mode,\"whole written file\")\n rows.append({\"path\":name,**ident(raw),\"mode\":mode})\nneed(read(archive)==archive_raw,\"unchanged uploaded original archive\")\nreport={\"schema\":\"heptakernel.views3-stack-materialization.v1\",\"status\":\"PASS_MATERIALIZATION_ONLY\",\"root\":str(root),\"archive\":ident(archive_raw),\"payload\":ident(raw_input),\"files\":rows,\"original_toolchain_files\":43,\"candidate_compilations\":0,\"native_subject_entries\":0}\nreport_raw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode()\nwith (root/\"materialization.json\").open(\"xb\") as f:f.write(report_raw);f.flush();os.fsync(f.fileno())\nprint(json.dumps({\"status\":report[\"status\"],\"root\":str(root),\"files\":len(rows),\"report\":ident(report_raw),\"candidate_compilations\":0,\"native_subject_entries\":0},sort_keys=True))\n\nsys.stdout.flush()\nos.execve(\"/usr/bin/python3.14\",[\"/usr/bin/python3.14\",\"-I\",\"-S\",\"-B\",str(root/\"observe_compile.py\")],{\"PATH\":\"/usr/bin:/bin\",\"LC_ALL\":\"C\",\"HEPTAKERNEL_OBSERVER_GIT_BLOB\":\"0cff87d1155243d328ea9c95cc3da8c406649600\"})\n"
+    ],
+    "created_unix_ms": 1797572792543,
+    "cwd": "/var/tmp",
+    "env_keys": [
+      "LC_ALL",
+      "PATH"
+    ],
+    "executable": "/usr/bin/python3.14",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a287b010df-774e-4654",
+    "idempotency_key": "heptakernel-8180-ai395-views3-reachable-compile-02",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a287b010df-774e-4654",
+    "request_digest": "a3a97033d71c92e29de54782a64c8dd8f0d631446f1bc0d5906bd05b3f5b8cd9",
+    "request_fingerprint": 11793080467200971490,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a287b010df-774e-4654"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a287b010df-774e-4654"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
