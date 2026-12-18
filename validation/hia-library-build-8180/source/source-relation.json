@@ -1,0 +1,228 @@
+{
+  "schema": "heptakernel.hia-library-build-source-relation.v1",
+  "status": "SOURCE_ONLY_STATIC_BINDING_PASS",
+  "products": [
+    {
+      "path": "tools/build_hia_libraries.py",
+      "bytes": 24778,
+      "sha256": "f60ccddaa6ffc785cce883bef0e52f3551da98ce31752d3bb6a29053228f8286",
+      "git_blob": "a5c25cd613967a07a54a0edc2a4aba641857f7b9"
+    },
+    {
+      "path": "tools/hia_libraries.mk",
+      "bytes": 868,
+      "sha256": "08bce92724757a4d33957533f49191ed37601a2547e5656ec7f427cff7c58580",
+      "git_blob": "e32278b6006bb5805ef80b2fb36bc47e80df30c9"
+    },
+    {
+      "path": "compatibility/hia-library-components.json",
+      "bytes": 7174,
+      "sha256": "780821469961bc7417c2c919fedf5a2ab7b5a179f16dcb1952745c55d80efd5d",
+      "git_blob": "c73b89fe0d2c8a8b8106e6a23b39fadf6cc03824"
+    },
+    {
+      "path": "Makefile",
+      "bytes": 265100,
+      "sha256": "2fdc6096fe4e41cfd7fed55119c4fb022da13dc16ee481151a03c193e96ad3e8",
+      "git_blob": "05349c79d4d167445b855e759a61b7eef65b7248"
+    },
+    {
+      "path": "docs/build.md",
+      "bytes": 57263,
+      "sha256": "9e845aa4449f06c8994b18550804d08980272e7cffb77e68ee08895b00e50aa6",
+      "git_blob": "b8f3d9fada2320dd6415b42702bc54b283178e21"
+    }
+  ],
+  "base_commit": "fd2a090ad174f3fc2be94fdbf403ff8a2f8d2e28",
+  "whole_file_context_relations": [
+    {
+      "path": "Makefile",
+      "original": {
+        "bytes": 265069,
+        "sha256": "23a1ea532fd1c6f8d0d7d8a6a46a75dab52d489958db9802c23ec6d90f524ba6",
+        "git_blob": "c9dadfad0bd04b9a2a4000b5c880216464786dff"
+      },
+      "changed": {
+        "bytes": 265100,
+        "sha256": "2fdc6096fe4e41cfd7fed55119c4fb022da13dc16ee481151a03c193e96ad3e8",
+        "git_blob": "05349c79d4d167445b855e759a61b7eef65b7248"
+      },
+      "before": "include tools/vm_views.mk\n",
+      "after": "include tools/vm_views.mk\ninclude tools/hia_libraries.mk\n",
+      "forward_and_reverse_full_file_equal": true
+    },
+    {
+      "path": "docs/build.md",
+      "original": {
+        "bytes": 53340,
+        "sha256": "78d7095c916ea00b7710f017b77dd23229a5d2e1e54f8dbc100ddf45b0b5324b",
+        "git_blob": "aa8106462967f9f0a2f7a18de381dde9fcb2a03b"
+      },
+      "changed": {
+        "bytes": 57263,
+        "sha256": "9e845aa4449f06c8994b18550804d08980272e7cffb77e68ee08895b00e50aa6",
+        "git_blob": "b8f3d9fada2320dd6415b42702bc54b283178e21"
+      },
+      "before": "## Pinned inputs\n",
+      "after": "## Offline Linux library objects\n\nThe ordinary library target builds five source-pinned components with an\nalready available standalone link-views compiler: CRC16, CRC32/CRC32C, LCM,\nrational approximation, and word-rounded bitmap AND/ANDNOT. It produces\nseparate ELF64 objects and a build report. It does not link those objects into\nthe default kernel image or invoke their exported functions.\n\nList the fixed inventory:\n\n```sh\nmake hia-library-list\n```\n\nSupply the existing compiler explicitly. Its complete file must be 810457 bytes\nwith SHA-256\n`58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4`.\n\n```sh\nmake hia-libraries \\\n  HIA_LIBRARY_COMPILER=/absolute/path/to/qualified-link-views-compiler \\\n  HIA_LIBRARY_COMPILER_SHA256=58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4 \\\n  HIA_LIBRARY_OUTPUT=build/hia-libraries-01\n```\n\nUse `HIA_LIBRARY_COMPONENTS=crc16,lcm` for a subset. The default is `all`.\nEach invocation selects at most five distinct components and compiles each\nselected source twice. It stops at the first failure, without retrying that\ncompiler call or starting the remaining components. The output directory must\nbe fresh; an existing run is never replaced. Reusing its name fails before a\ncompiler launch. Choose a new output name for a separately authorized build.\n\n| Component identifier | Output under the fresh directory |\n| --- | --- |\n| `bitmap-and` | `objects/bitmap-and.o` |\n| `crc16` | `objects/crc16.o` |\n| `crc32` | `objects/crc32.o` |\n| `lcm` | `objects/lcm.o` |\n| `rational` | `objects/rational.o` |\n\n`compatibility/hia-library-components.json` locks the complete source and\ncompiler bytes, each expected complete object, and the typed export order,\nparameter/result codes, effect masks, full text and metadata. Documentary ABI\nprogress fields are not build inputs. The builder checks the canonical ELF\nheader, all section descriptors, complete symbol/string tables, padding,\nmetadata records and export spans. These entries have zero imports and zero\nexternal relocations. Both full compiler outputs must match each other and the\nmanifest's expected object.\n\nEach component directory retains the exact compiler stdin and both stdout and\nstderr streams. The common compiler copy, manifest copy, per-call argv, elapsed\ntime, exit status, hashes and complete canonical results are retained with\n`report.json`. The report distinguishes launch attempts, obtained compiler\nprocesses and completed direct children. A launch error has no invented exit\ncode. Compiler errors, nonempty stderr, timeouts, byte mismatches, changed\ninputs or failed validation produce a nonzero command exit. Interrupted or\nincomplete reports do not qualify a build. Use an object set only when the\ncommand exits 0 and the top-level report says `PASS`.\n\nThe implementation passes exact source bytes on stdin, uses an empty PATH and\nLC_ALL=C, and gives each compiler a 120-second communicate timeout. The\npreserved child limits are CPU 120 seconds, address space 2 GiB, individual\nregular file size 1 MiB, and zero core files. Stdout and stderr are regular files.\nThe parent kills and waits for its direct compiler child on a caught error or\ntimeout. This is not an independent outer supervisor, a descendant sandbox,\na realtime filesystem quota or a hermetic host SDK. The bounded parser reads\nat most 64 KiB per source and 1 MiB per compiler/manifest/output stream.\n\nThe entry requires Linux x86-64, Python 3 and GNU make. A C compiler, linker,\nnative fixture or guest is not invoked. It performs no compiler bootstrap,\ndownload or lookup through PATH. The existing kernel/compiler targets keep\ntheir own locks and dependencies.\n\nA successful build establishes deterministic object reproduction for this\nmanifest. The separate component native receipts retain their own scopes.\nThe build report always records zero native and guest entries, and full Linux\nacceptance remains HOLD.\n\n## Pinned inputs\n",
+      "forward_and_reverse_full_file_equal": true
+    }
+  ],
+  "compile_parent": {
+    "identity": {
+      "bytes": 4514,
+      "sha256": "4c247e7fc2145d69e6b79b63373089f234d63a1575ee0f8319740bd9248b25e9",
+      "git_blob": "ae809f5fb39acbcc6535fa794b7612295687bd58"
+    },
+    "complete_source": "from pathlib import Path\nimport hashlib\nimport json\nimport os\nimport resource\nimport stat\nimport subprocess\nimport time\n\nROOT = Path(__file__).resolve().parent\nSOURCE = ROOT / \"source/src/linux_lcm.hepta.in\"\nORIGINAL = Path(\"/workspace/scratch/8180d1087e74/views3-local-original-02/complete-inputs/restored/ordinary/compiler\")\nOUT = ROOT / \"compile-01\"\n\ndef identity(data):\n    return {\"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()}\n\ndef read_regular(path):\n    before = path.lstat()\n    if not stat.S_ISREG(before.st_mode) or path.is_symlink():\n        raise ValueError(\"Expected regular input: \" + str(path))\n    data = path.read_bytes()\n    after = path.lstat()\n    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):\n        raise ValueError(\"Input changed: \" + str(path))\n    return data\n\ndef limits():\n    resource.setrlimit(resource.RLIMIT_CPU, (120, 120))\n    resource.setrlimit(resource.RLIMIT_AS, (2 * 1024 ** 3, 2 * 1024 ** 3))\n    resource.setrlimit(resource.RLIMIT_FSIZE, (1024 ** 2, 1024 ** 2))\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n\ndef main():\n    source = read_regular(SOURCE)\n    compiler = read_regular(ORIGINAL)\n    if identity(source)[\"git_blob\"] != \"d610dd8ee249b2b5f518012256dddf6c44e82e13\":\n        raise ValueError(\"Unexpected HIA source\")\n    if identity(compiler) != {\"bytes\": 810457, \"sha256\": \"58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4\", \"git_blob\": \"56a78bd57f33313b8ecbec3a87cf10794940956f\"}:\n        raise ValueError(\"Unexpected qualified compiler\")\n    OUT.mkdir(mode=0o700)\n    executable = OUT / \"compiler\"\n    executable.write_bytes(compiler)\n    executable.chmod(0o500)\n    report = {\"schema\": \"heptakernel.lcm-double-compile.v1\", \"status\": \"STARTED\",\n              \"source\": identity(source), \"compiler\": identity(compiler), \"commands\": [],\n              \"new_bootstrap_runs\": 0, \"new_native_entries\": 0, \"new_guest_entries\": 0}\n    outputs = []\n    try:\n        for number in (1, 2):\n            stdout = OUT / (\"compile-\" + str(number) + \".stdout\")\n            stderr = OUT / (\"compile-\" + str(number) + \".stderr\")\n            row = {\"label\": \"compile-\" + str(number), \"argv\": [str(executable)],\n                   \"cwd\": str(OUT), \"environment\": {\"PATH\": \"\", \"LC_ALL\": \"C\"}, \"timeout_seconds\": 120}\n            report[\"commands\"].append(row)\n            started = time.monotonic()\n            with stdout.open(\"xb\") as out, stderr.open(\"xb\") as err:\n                process = subprocess.Popen([str(executable)], cwd=OUT, env=row[\"environment\"],\n                                           stdin=subprocess.PIPE, stdout=out, stderr=err,\n                                           close_fds=True, preexec_fn=limits)\n                try:\n                    process.communicate(source, timeout=120)\n                except BaseException:\n                    process.kill()\n                    process.wait()\n                    raise\n                finally:\n                    row[\"elapsed_seconds\"] = time.monotonic() - started\n                    row[\"exit_code\"] = process.returncode\n            stdout.chmod(0o600)\n            stderr.chmod(0o600)\n            raw = stdout.read_bytes()\n            row[\"stdout\"] = identity(raw)\n            row[\"stderr\"] = identity(stderr.read_bytes())\n            if process.returncode != 0 or stderr.stat().st_size != 0:\n                raise ValueError(\"Compiler failed: \" + row[\"label\"])\n            outputs.append(raw)\n        if outputs[0] != outputs[1] or not outputs[0].startswith(b\"\\x7fELF\"):\n            raise ValueError(\"Compiler outputs differ or are not ELF\")\n        target = OUT / \"lcm.o\"\n        target.write_bytes(outputs[0])\n        target.chmod(0o600)\n        if read_regular(SOURCE) != source or read_regular(ORIGINAL) != compiler:\n            raise ValueError(\"Original input changed\")\n        report.update(status=\"DOUBLE_COMPILE_IDENTICAL\", object=identity(outputs[0]), full_source_and_compiler_unchanged=True)\n    except BaseException as exc:\n        report.update(status=\"FAIL\", error=type(exc).__name__ + \": \" + str(exc))\n        raise\n    finally:\n        (OUT / \"report.json\").write_text(json.dumps(report, indent=2) + \"\\n\", encoding=\"utf-8\")\n        print(json.dumps(report, sort_keys=True))\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "canonical_parent": {
+    "identity": {
+      "bytes": 24027,
+      "sha256": "fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5",
+      "git_blob": "9db079c9cea596c818119c425f3d9ce5ee15a585"
+    },
+    "selected_complete_functions": [
+      "need",
+      "identity",
+      "canonical_object"
+    ],
+    "other_parent_execution_code_copied": false,
+    "shared_struct_formats": [
+      "<16sHHIQQQIHHHHHH",
+      "<IIQQQQIIQQ",
+      "<IBBHQQ"
+    ]
+  },
+  "retained_complete_functions": [
+    {
+      "name": "need",
+      "origin": "9db079c9cea596c818119c425f3d9ce5ee15a585",
+      "identity": {
+        "bytes": 80,
+        "sha256": "6268a81365e2d425db92782ba2b55485c932f72845b39fecdacfe3d5fa21eec8",
+        "git_blob": "a426e98fca3be3288935f829f31c5647a0de5ac5"
+      },
+      "complete_body": "def need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\n"
+    },
+    {
+      "name": "identity",
+      "origin": "9db079c9cea596c818119c425f3d9ce5ee15a585",
+      "identity": {
+        "bytes": 194,
+        "sha256": "c715a12fc2e07425768caf7480c5431064093521fad408dfde18b5f1108f7de0",
+        "git_blob": "77bf7ce00109463fd17b3e1d768b7d6aafac3486"
+      },
+      "complete_body": "def identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\n\n"
+    },
+    {
+      "name": "canonical_object",
+      "origin": "9db079c9cea596c818119c425f3d9ce5ee15a585",
+      "identity": {
+        "bytes": 4048,
+        "sha256": "74d1d964186ab69ae554cb16dc4ff49294957836b8aed42c66f2c77842e7f98a",
+        "git_blob": "0e601f081e95fcd51cae042a7abd0beb5355fcf5"
+      },
+      "complete_body": "def canonical_object(raw, metadata, config):\n    \"\"\"Check complete producer layout independently of metadata observation.\"\"\"\n    need(len(raw) >= 64 + 8 * 64, \"short ELF object\")\n    header = ELF_HEADER.unpack_from(raw)\n    headers_at = header[6]\n    need(headers_at <= len(raw) and len(raw) - headers_at == 8 * 64, \"section table extent\")\n    rows = [SECTION.unpack_from(raw, headers_at + i * 64) for i in range(8)]\n    text_bytes = rows[1][5]\n    need(0 < text_bytes <= len(raw) - 64, \"text size\")\n    symbols_at = (64 + text_bytes + 7) & ~7\n    order = metadata[\"source_export_order\"] + metadata[\"source_import_order\"]\n    names = (b\"\\0.text\\0.symtab\\0.strtab\\0.shstrtab\\0.note.GNU-stack\\0.rela.text\\0\"\n             + config[\"section\"].encode() + b\"\\0\")\n    strings = b\"\\0\" + b\"\".join(name.encode(\"ascii\") + b\"\\0\" for name in order)\n    symbol_bytes = (2 + len(order)) * 24\n    strings_at = symbols_at + symbol_bytes\n    names_at = strings_at + len(strings)\n    reloc_at = (names_at + len(names) + 7) & ~7\n    reloc_bytes = config[\"external_calls\"] * 24\n    metadata_at = reloc_at + reloc_bytes\n    metadata_bytes = 32 + config[\"records\"] * 320\n    expected_end = metadata_at + metadata_bytes\n    expected_header = ELF_HEADER.pack(b\"\\x7fELF\\x02\\x01\\x01\" + bytes(9),\n        1, 62, 1, 0, 0, expected_end, 0, 64, 0, 0, 64, 8, 4)\n    need(raw[:64] == expected_header and len(raw) == expected_end + 512, \"canonical header and EOF\")\n    expected_rows = [\n        (0,) * 10,\n        (1, 1, 6, 0, 64, text_bytes, 0, 0, 16, 0),\n        (7, 2, 0, 0, symbols_at, symbol_bytes, 3, 2, 8, 24),\n        (15, 3, 0, 0, strings_at, len(strings), 0, 0, 1, 0),\n        (23, 3, 0, 0, names_at, len(names), 0, 0, 1, 0),\n        (33, 1, 0, 0, names_at + len(names), 0, 0, 0, 1, 0),\n        (49, 4, 0, 0, reloc_at, reloc_bytes, 2, 1, 8, 24),\n        (60, 1, 0, 0, metadata_at, metadata_bytes, 0, 0, 8, 0),\n    ]\n    need(rows == expected_rows, \"canonical sections\")\n    need(raw[64 + text_bytes:symbols_at] == bytes(symbols_at - 64 - text_bytes)\n         and raw[names_at + len(names):reloc_at] == bytes(reloc_at - names_at - len(names)), \"padding\")\n    need(raw[strings_at:names_at] == strings and raw[names_at:names_at + len(names)] == names,\n         \"complete string tables\")\n    need(raw[symbols_at:symbols_at + 48] == bytes(24) + SYMBOL.pack(0, 3, 0, 1, 0, 0),\n         \"null and local section symbols\")\n    expected_metadata = bytearray(config[\"magic\"].encode() + struct.pack(\"<3Q\", 1, len(order), 320))\n    offset, spans = 1, []\n    for index, name in enumerate(order):\n        symbol = SYMBOL.unpack_from(raw, symbols_at + (index + 2) * 24)\n        exported = name in metadata[\"exports\"]\n        row = metadata[\"exports\" if exported else \"imports\"][name]\n        need(symbol[:4] == (offset, 18, 0, 1 if exported else 0), \"canonical symbol identity\")\n        if exported:\n            value, size = symbol[4:]\n            need(size > 0 and value <= text_bytes and size <= text_bytes - value, \"export span\")\n            spans.append((value, value + size, name))\n        else:\n            need(symbol[4:] == (0, 0), \"undefined import value\")\n        params = row[\"parameters\"]\n        expected_metadata += struct.pack(\"<5Q\", 2 if exported else 1, len(name), len(params), row[\"result\"], row[\"effects\"])\n        expected_metadata += struct.pack(\"<16Q\", *(params + [0] * (16 - len(params))))\n        expected_metadata += name.encode().ljust(128, b\"\\0\")\n        expected_metadata += struct.pack(\"<3Q\", index + 2, row[\"call_sites\"], config[\"contract\"])\n        offset += len(name) + 1\n    spans.sort()\n    need(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])), \"export spans overlap\")\n    need(raw[metadata_at:expected_end] == expected_metadata, \"complete canonical metadata\")\n    return {\"complete_canonical_layout_checked\": True, \"complete_metadata_checked\": True,\n            \"metadata\": identity(bytes(expected_metadata)), \"text\": identity(raw[64:64 + text_bytes]),\n            \"export_spans\": [{\"name\": n, \"offset\": a, \"bytes\": b - a} for a, b, n in spans]}\n\n\n"
+    },
+    {
+      "name": "limits",
+      "origin": "ae809f5fb39acbcc6535fa794b7612295687bd58",
+      "identity": {
+        "bytes": 269,
+        "sha256": "cb9d9085a5ca7280b07c7484ad7c70f28cd4a13805cdd7e822b54628ea058c9e",
+        "git_blob": "c2c51726bef60fea9266a15ffa317531caf920eb"
+      },
+      "complete_body": "def limits():\n    resource.setrlimit(resource.RLIMIT_CPU, (120, 120))\n    resource.setrlimit(resource.RLIMIT_AS, (2 * 1024 ** 3, 2 * 1024 ** 3))\n    resource.setrlimit(resource.RLIMIT_FSIZE, (1024 ** 2, 1024 ** 2))\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n\n"
+    }
+  ],
+  "execution_relation": {
+    "inherited": "Two invocations per component; exact source stdin; regular stdout/stderr; explicit copied compiler; empty PATH and LC_ALL=C; unchanged CPU/AS/FSIZE/CORE limits; 120-second communicate timeout; direct-child kill and wait on caught failure.",
+    "new": "CLI and fixed five-component manifest, strict bounded input parsing, source snapshots, fresh output, per-call launch journal, error counters, signal conversion, canonical whole-object validation and final full-byte input/output rechecks are new code. The direct-child try now also encloses Popen-to-communicate bookkeeping.",
+    "whole_execution_function_unchanged": false,
+    "subreaper_or_independent_outer_supervisor_claimed": false,
+    "descendant_sandbox_or_realtime_quota_claimed": false,
+    "existing_kernel_recipe_dependencies_changed": false,
+    "existing_default_goal_changed": false,
+    "source_functions_or_target_kernel_calls_changed": false
+  },
+  "final_static_original_tool": {
+    "chunk_id": "78e36c",
+    "wall_time_seconds": 0.00953865,
+    "exit_code": 0,
+    "original_token_count": 375,
+    "output": "{\"GCC_calls\": 0, \"HIA_compiler_calls\": 0, \"builder\": {\"bytes\": 24778, \"git_blob\": \"a5c25cd613967a07a54a0edc2a4aba641857f7b9\", \"sha256\": \"f60ccddaa6ffc785cce883bef0e52f3551da98ce31752d3bb6a29053228f8286\"}, \"candidate_builder_executed\": false, \"complete_materialized_files\": 12, \"complete_preserved_functions\": [\"need\", \"identity\", \"canonical_object\", \"limits\"], \"fresh_symlink_guard_precedes_resolve\": true, \"full_manifest_metadata\": [{\"id\": \"bitmap-and\", \"metadata\": {\"bytes\": 672, \"git_blob\": \"482cc1554fdeb4aea92b6b5a4abf71df56462386\", \"sha256\": \"afc771ccfc3a45b13e48404123b461905e2719e267b1592520a6d49fba477845\"}}, {\"id\": \"crc16\", \"metadata\": {\"bytes\": 352, \"git_blob\": \"e5e4355bc43a8ef2c88b994f90fd4688ac755fee\", \"sha256\": \"010dd54d852d6146be949ac8439e4ba2c6728490e967922b1e3e180f0746ae8d\"}}, {\"id\": \"crc32\", \"metadata\": {\"bytes\": 992, \"git_blob\": \"56ecbe706fc7176fabca27f10f10a6a6721e4bf4\", \"sha256\": \"0aee707b5d085f4545a6838d9153edfb5bf45d7b1bfc6943e3d642caa85961d4\"}}, {\"id\": \"lcm\", \"metadata\": {\"bytes\": 672, \"git_blob\": \"d41f352d92cd2dba7adcdbdf6feb1205deffb418\", \"sha256\": \"535a7a302626e9fd3a070a204b4aaaed7e540909d517781a28ef0ab500e3b989\"}}, {\"id\": \"rational\", \"metadata\": {\"bytes\": 352, \"git_blob\": \"5ba242e4d6fdde3a77749ecb2b278e6cc189ed9f\", \"sha256\": \"7a1b735629d174b5b813b69e80179771e788aa9371e41a930cca04e56d1f56f3\"}}], \"guest_entries\": 0, \"native_entries\": 0, \"status\": \"FINAL_STATIC_SOURCE_BINDING_PASS\", \"whole_Makefile_inverse_equal\": true, \"whole_build_doc_inverse_equal\": true}\n"
+  },
+  "static_method": "from pathlib import Path\nimport ast, hashlib, json, struct\nrows=json.loads(r'''[{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/repo/Makefile\",\"bytes\":265100,\"sha256\":\"2fdc6096fe4e41cfd7fed55119c4fb022da13dc16ee481151a03c193e96ad3e8\",\"git_blob\":\"05349c79d4d167445b855e759a61b7eef65b7248\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/repo/docs/build.md\",\"bytes\":57263,\"sha256\":\"9e845aa4449f06c8994b18550804d08980272e7cffb77e68ee08895b00e50aa6\",\"git_blob\":\"b8f3d9fada2320dd6415b42702bc54b283178e21\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/repo/tools/build_hia_libraries.py\",\"bytes\":24778,\"sha256\":\"f60ccddaa6ffc785cce883bef0e52f3551da98ce31752d3bb6a29053228f8286\",\"git_blob\":\"a5c25cd613967a07a54a0edc2a4aba641857f7b9\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/repo/tools/hia_libraries.mk\",\"bytes\":868,\"sha256\":\"08bce92724757a4d33957533f49191ed37601a2547e5656ec7f427cff7c58580\",\"git_blob\":\"e32278b6006bb5805ef80b2fb36bc47e80df30c9\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/repo/compatibility/hia-library-components.json\",\"bytes\":7174,\"sha256\":\"780821469961bc7417c2c919fedf5a2ab7b5a179f16dcb1952745c55d80efd5d\",\"git_blob\":\"c73b89fe0d2c8a8b8106e6a23b39fadf6cc03824\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/original/lcm_compile_once.py\",\"bytes\":4514,\"sha256\":\"4c247e7fc2145d69e6b79b63373089f234d63a1575ee0f8319740bd9248b25e9\",\"git_blob\":\"ae809f5fb39acbcc6535fa794b7612295687bd58\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/original/canonical-frame.py\",\"bytes\":24027,\"sha256\":\"fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5\",\"git_blob\":\"9db079c9cea596c818119c425f3d9ce5ee15a585\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/repo/src/linux_crc16.hepta.in\",\"bytes\":2509,\"sha256\":\"64cb0525ace238d031a77b7ffda2900d8bd359d19ad4aa749f36d483452da6d2\",\"git_blob\":\"43628d89bd87cff7e8ffb2952f02c82c25840e01\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/repo/src/linux_crc32.hepta.in\",\"bytes\":5377,\"sha256\":\"3443d5c27a9be9cc9849014817e30c4b67a2f444fcdf210f0df612209a710879\",\"git_blob\":\"903b326501883a108d1eceaa1b0b2057e3a6cd65\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/repo/src/linux_lcm.hepta.in\",\"bytes\":5039,\"sha256\":\"3f45fa31bf11c277c1c39d67d811ab6b35689524c227b0299c4b2fcb87cfb8d2\",\"git_blob\":\"d610dd8ee249b2b5f518012256dddf6c44e82e13\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/repo/src/linux_rational_best_approximation.hepta.in\",\"bytes\":6658,\"sha256\":\"54d853cbf0d334c9647e181126ba62e9f6e2857c3a0808753837fe08cdd9ab07\",\"git_blob\":\"86e4e0be560bbb6692822db58837d0d1b20593d2\"},{\"path\":\"/tmp/heptakernel-hia-library-build-8180-01/repo/src/linux_bitmap_and_inplace_words.hepta.in\",\"bytes\":7942,\"sha256\":\"404ab526651838d5350e7ec1a7bc42299d4d5f766a03b7e4e56d98eac5d266ad\",\"git_blob\":\"e462609f2e8eadbbfe43dd5d2a59b08f13d60e8e\"}]''')\ndef ident(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\nfor row in rows:\n    actual=ident(Path(row[\"path\"]).read_bytes())\n    assert all(actual[k]==row[k] for k in (\"bytes\",\"sha256\",\"git_blob\")), row[\"path\"]\nroot=Path(\"/tmp/heptakernel-hia-library-build-8180-01\")\nsource=(root/\"repo/tools/build_hia_libraries.py\").read_text()\ntree=ast.parse(source)\ndef functions(text):\n    return {n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,ast.FunctionDef)}\ngot=functions(source)\noriginal_compile=functions((root/\"original/lcm_compile_once.py\").read_text())\noriginal_frame=functions((root/\"original/canonical-frame.py\").read_text())\nfor name in (\"need\",\"identity\",\"canonical_object\"):\n    assert got[name]==original_frame[name], name\nassert got[\"limits\"]==original_compile[\"limits\"]\nassert sum(isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and isinstance(n.func.value,ast.Name) and n.func.value.id==\"subprocess\" and n.func.attr==\"Popen\" for n in ast.walk(tree))==1\nassert not any(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id in (\"eval\",\"exec\") for n in ast.walk(tree))\nassert 'need(not requested_output.exists() and not requested_output.is_symlink(),' in got[\"build\"]\nassert got[\"build\"].index('requested_output.is_symlink()') < got[\"build\"].index('output = requested_output.resolve(strict=False)')\nold_make=(root/\"original/Makefile\").read_bytes()\nnew_make=(root/\"repo/Makefile\").read_bytes()\nassert old_make.count(b\"include tools/vm_views.mk\\n\")==1\nassert new_make==old_make.replace(b\"include tools/vm_views.mk\\n\",b\"include tools/vm_views.mk\\ninclude tools/hia_libraries.mk\\n\")\nold_doc=(root/\"original/build.md\").read_bytes()\nnew_doc=(root/\"repo/docs/build.md\").read_bytes()\nsection=\"## Offline Linux library objects\\n\\nThe ordinary library target builds five source-pinned components with an\\nalready available standalone link-views compiler: CRC16, CRC32/CRC32C, LCM,\\nrational approximation, and word-rounded bitmap AND/ANDNOT. It produces\\nseparate ELF64 objects and a build report. It does not link those objects into\\nthe default kernel image or invoke their exported functions.\\n\\nList the fixed inventory:\\n\\n```sh\\nmake hia-library-list\\n```\\n\\nSupply the existing compiler explicitly. Its complete file must be 810457 bytes\\nwith SHA-256\\n`58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4`.\\n\\n```sh\\nmake hia-libraries \\\\\\n  HIA_LIBRARY_COMPILER=/absolute/path/to/qualified-link-views-compiler \\\\\\n  HIA_LIBRARY_COMPILER_SHA256=58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4 \\\\\\n  HIA_LIBRARY_OUTPUT=build/hia-libraries-01\\n```\\n\\nUse `HIA_LIBRARY_COMPONENTS=crc16,lcm` for a subset. The default is `all`.\\nEach invocation selects at most five distinct components and compiles each\\nselected source twice. It stops at the first failure, without retrying that\\ncompiler call or starting the remaining components. The output directory must\\nbe fresh; an existing run is never replaced. Reusing its name fails before a\\ncompiler launch. Choose a new output name for a separately authorized build.\\n\\n| Component identifier | Output under the fresh directory |\\n| --- | --- |\\n| `bitmap-and` | `objects/bitmap-and.o` |\\n| `crc16` | `objects/crc16.o` |\\n| `crc32` | `objects/crc32.o` |\\n| `lcm` | `objects/lcm.o` |\\n| `rational` | `objects/rational.o` |\\n\\n`compatibility/hia-library-components.json` locks the complete source and\\ncompiler bytes, each expected complete object, and the typed export order,\\nparameter/result codes, effect masks, full text and metadata. Documentary ABI\\nprogress fields are not build inputs. The builder checks the canonical ELF\\nheader, all section descriptors, complete symbol/string tables, padding,\\nmetadata records and export spans. These entries have zero imports and zero\\nexternal relocations. Both full compiler outputs must match each other and the\\nmanifest's expected object.\\n\\nEach component directory retains the exact compiler stdin and both stdout and\\nstderr streams. The common compiler copy, manifest copy, per-call argv, elapsed\\ntime, exit status, hashes and complete canonical results are retained with\\n`report.json`. The report distinguishes launch attempts, obtained compiler\\nprocesses and completed direct children. A launch error has no invented exit\\ncode. Compiler errors, nonempty stderr, timeouts, byte mismatches, changed\\ninputs or failed validation produce a nonzero command exit. Interrupted or\\nincomplete reports do not qualify a build. Use an object set only when the\\ncommand exits 0 and the top-level report says `PASS`.\\n\\nThe implementation passes exact source bytes on stdin, uses an empty PATH and\\nLC_ALL=C, and gives each compiler a 120-second communicate timeout. The\\npreserved child limits are CPU 120 seconds, address space 2 GiB, individual\\nregular file size 1 MiB, and zero core files. Stdout and stderr are regular files.\\nThe parent kills and waits for its direct compiler child on a caught error or\\ntimeout. This is not an independent outer supervisor, a descendant sandbox,\\na realtime filesystem quota or a hermetic host SDK. The bounded parser reads\\nat most 64 KiB per source and 1 MiB per compiler/manifest/output stream.\\n\\nThe entry requires Linux x86-64, Python 3 and GNU make. A C compiler, linker,\\nnative fixture or guest is not invoked. It performs no compiler bootstrap,\\ndownload or lookup through PATH. The existing kernel/compiler targets keep\\ntheir own locks and dependencies.\\n\\nA successful build establishes deterministic object reproduction for this\\nmanifest. The separate component native receipts retain their own scopes.\\nThe build report always records zero native and guest entries, and full Linux\\nacceptance remains HOLD.\\n\\n\".encode()\nassert new_doc==old_doc.replace(b\"## Pinned inputs\\n\",section+b\"## Pinned inputs\\n\")\nmanifest=json.loads((root/\"repo/compatibility/hia-library-components.json\").read_bytes())\nmetadata=[]\nfor row in manifest[\"components\"]:\n    src=(root/\"repo\"/row[\"source\"][\"path\"]).read_bytes()\n    assert all(ident(src)[k]==row[\"source\"][k] for k in (\"bytes\",\"sha256\"))\n    assert src.splitlines()[:2]==[manifest[\"source_profile\"].encode(),(\"exports(\"+\",\".join(x[\"name\"] for x in row[\"exports\"])+\")\").encode()]\n    data=b\"HIALVW01\"+struct.pack(\"<3Q\",1,len(row[\"exports\"]),320)\n    for index,item in enumerate(row[\"exports\"]):\n        params=item[\"parameters\"]\n        data+=struct.pack(\"<5Q\",2,len(item[\"name\"]),len(params),item[\"result\"],item[\"effects\"])\n        data+=struct.pack(\"<16Q\",*(params+[0]*(16-len(params))))\n        data+=item[\"name\"].encode().ljust(128,b\"\\0\")+struct.pack(\"<3Q\",index+2,0,1)\n    actual=ident(data)\n    assert all(actual[k]==row[\"expected_metadata\"][k] for k in (\"bytes\",\"sha256\"))\n    metadata.append({\"id\":row[\"id\"],\"metadata\":actual})\nresult={\"status\":\"FINAL_STATIC_SOURCE_BINDING_PASS\",\"candidate_builder_executed\":False,\"HIA_compiler_calls\":0,\"GCC_calls\":0,\"native_entries\":0,\"guest_entries\":0,\"complete_materialized_files\":len(rows),\"builder\":ident(source.encode()),\"whole_Makefile_inverse_equal\":True,\"whole_build_doc_inverse_equal\":True,\"complete_preserved_functions\":[\"need\",\"identity\",\"canonical_object\",\"limits\"],\"full_manifest_metadata\":metadata,\"fresh_symlink_guard_precedes_resolve\":True}\nprint(json.dumps(result,sort_keys=True))\n",
+  "static_result": {
+    "GCC_calls": 0,
+    "HIA_compiler_calls": 0,
+    "builder": {
+      "bytes": 24778,
+      "git_blob": "a5c25cd613967a07a54a0edc2a4aba641857f7b9",
+      "sha256": "f60ccddaa6ffc785cce883bef0e52f3551da98ce31752d3bb6a29053228f8286"
+    },
+    "candidate_builder_executed": false,
+    "complete_materialized_files": 12,
+    "complete_preserved_functions": [
+      "need",
+      "identity",
+      "canonical_object",
+      "limits"
+    ],
+    "fresh_symlink_guard_precedes_resolve": true,
+    "full_manifest_metadata": [
+      {
+        "id": "bitmap-and",
+        "metadata": {
+          "bytes": 672,
+          "git_blob": "482cc1554fdeb4aea92b6b5a4abf71df56462386",
+          "sha256": "afc771ccfc3a45b13e48404123b461905e2719e267b1592520a6d49fba477845"
+        }
+      },
+      {
+        "id": "crc16",
+        "metadata": {
+          "bytes": 352,
+          "git_blob": "e5e4355bc43a8ef2c88b994f90fd4688ac755fee",
+          "sha256": "010dd54d852d6146be949ac8439e4ba2c6728490e967922b1e3e180f0746ae8d"
+        }
+      },
+      {
+        "id": "crc32",
+        "metadata": {
+          "bytes": 992,
+          "git_blob": "56ecbe706fc7176fabca27f10f10a6a6721e4bf4",
+          "sha256": "0aee707b5d085f4545a6838d9153edfb5bf45d7b1bfc6943e3d642caa85961d4"
+        }
+      },
+      {
+        "id": "lcm",
+        "metadata": {
+          "bytes": 672,
+          "git_blob": "d41f352d92cd2dba7adcdbdf6feb1205deffb418",
+          "sha256": "535a7a302626e9fd3a070a204b4aaaed7e540909d517781a28ef0ab500e3b989"
+        }
+      },
+      {
+        "id": "rational",
+        "metadata": {
+          "bytes": 352,
+          "git_blob": "5ba242e4d6fdde3a77749ecb2b278e6cc189ed9f",
+          "sha256": "7a1b735629d174b5b813b69e80179771e788aa9371e41a930cca04e56d1f56f3"
+        }
+      }
+    ],
+    "guest_entries": 0,
+    "native_entries": 0,
+    "status": "FINAL_STATIC_SOURCE_BINDING_PASS",
+    "whole_Makefile_inverse_equal": true,
+    "whole_build_doc_inverse_equal": true
+  },
+  "actual_new_HIA_compiler_calls": 0,
+  "actual_new_GCC_calls": 0,
+  "actual_new_native_entries": 0,
+  "actual_new_guest_entries": 0,
+  "actual_builder_executions": 0,
+  "full_linux_acceptance": "HOLD"
+}

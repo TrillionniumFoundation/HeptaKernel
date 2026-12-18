@@ -7,6 +7,84 @@ later targets exercise the integrated components described below. Temporary
 GNU assembly bootstrap/transport/observation code remains in `arch/x86_64/`
 and test fixtures. Full Linux acceptance remains a separate HOLD gate.
 
+## Offline Linux library objects
+
+The ordinary library target builds five source-pinned components with an
+already available standalone link-views compiler: CRC16, CRC32/CRC32C, LCM,
+rational approximation, and word-rounded bitmap AND/ANDNOT. It produces
+separate ELF64 objects and a build report. It does not link those objects into
+the default kernel image or invoke their exported functions.
+
+List the fixed inventory:
+
+```sh
+make hia-library-list
+```
+
+Supply the existing compiler explicitly. Its complete file must be 810457 bytes
+with SHA-256
+`58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4`.
+
+```sh
+make hia-libraries \
+  HIA_LIBRARY_COMPILER=/absolute/path/to/qualified-link-views-compiler \
+  HIA_LIBRARY_COMPILER_SHA256=58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4 \
+  HIA_LIBRARY_OUTPUT=build/hia-libraries-01
+```
+
+Use `HIA_LIBRARY_COMPONENTS=crc16,lcm` for a subset. The default is `all`.
+Each invocation selects at most five distinct components and compiles each
+selected source twice. It stops at the first failure, without retrying that
+compiler call or starting the remaining components. The output directory must
+be fresh; an existing run is never replaced. Reusing its name fails before a
+compiler launch. Choose a new output name for a separately authorized build.
+
+| Component identifier | Output under the fresh directory |
+| --- | --- |
+| `bitmap-and` | `objects/bitmap-and.o` |
+| `crc16` | `objects/crc16.o` |
+| `crc32` | `objects/crc32.o` |
+| `lcm` | `objects/lcm.o` |
+| `rational` | `objects/rational.o` |
+
+`compatibility/hia-library-components.json` locks the complete source and
+compiler bytes, each expected complete object, and the typed export order,
+parameter/result codes, effect masks, full text and metadata. Documentary ABI
+progress fields are not build inputs. The builder checks the canonical ELF
+header, all section descriptors, complete symbol/string tables, padding,
+metadata records and export spans. These entries have zero imports and zero
+external relocations. Both full compiler outputs must match each other and the
+manifest's expected object.
+
+Each component directory retains the exact compiler stdin and both stdout and
+stderr streams. The common compiler copy, manifest copy, per-call argv, elapsed
+time, exit status, hashes and complete canonical results are retained with
+`report.json`. The report distinguishes launch attempts, obtained compiler
+processes and completed direct children. A launch error has no invented exit
+code. Compiler errors, nonempty stderr, timeouts, byte mismatches, changed
+inputs or failed validation produce a nonzero command exit. Interrupted or
+incomplete reports do not qualify a build. Use an object set only when the
+command exits 0 and the top-level report says `PASS`.
+
+The implementation passes exact source bytes on stdin, uses an empty PATH and
+LC_ALL=C, and gives each compiler a 120-second communicate timeout. The
+preserved child limits are CPU 120 seconds, address space 2 GiB, individual
+regular file size 1 MiB, and zero core files. Stdout and stderr are regular files.
+The parent kills and waits for its direct compiler child on a caught error or
+timeout. This is not an independent outer supervisor, a descendant sandbox,
+a realtime filesystem quota or a hermetic host SDK. The bounded parser reads
+at most 64 KiB per source and 1 MiB per compiler/manifest/output stream.
+
+The entry requires Linux x86-64, Python 3 and GNU make. A C compiler, linker,
+native fixture or guest is not invoked. It performs no compiler bootstrap,
+download or lookup through PATH. The existing kernel/compiler targets keep
+their own locks and dependencies.
+
+A successful build establishes deterministic object reproduction for this
+manifest. The separate component native receipts retain their own scopes.
+The build report always records zero native and guest entries, and full Linux
+acceptance remains HOLD.
+
 ## Pinned inputs
 
 The machine-readable lock is `compatibility/hia-toolchain-lock.json`.
