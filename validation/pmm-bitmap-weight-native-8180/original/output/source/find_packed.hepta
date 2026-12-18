@@ -1,0 +1,132 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_find_first_bit_packed,native_linux_find_first_zero_bit_packed,native_linux_find_next_bit_packed,native_linux_find_next_zero_bit_packed)
+import _find_next_bit(readbuf,u64,u64) -> (u64) effects(read,trap)
+import _find_next_zero_bit(readbuf,u64,u64) -> (u64) effects(read,trap)
+fn native_linux_find_first_bit_packed(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64)
+  first_offset:u64 = const() {"value":0}
+  first_invert:u64 = const() {"value":0}
+  first_result:u64 = call(bitmap,size,first_offset,first_invert) {"function":"packed_find_scan"}
+  ret(first_result)
+end
+fn native_linux_find_first_zero_bit_packed(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64)
+  first_zero_offset:u64 = const() {"value":0}
+  first_zero_invert:u64 = const() {"value":255}
+  first_zero_result:u64 = call(bitmap,size,first_zero_offset,first_zero_invert) {"function":"packed_find_scan"}
+  ret(first_zero_result)
+end
+fn native_linux_find_next_bit_packed(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64,offset:u64)
+  next_invert:u64 = const() {"value":0}
+  next_result:u64 = call(bitmap,size,offset,next_invert) {"function":"packed_find_scan"}
+  ret(next_result)
+end
+fn native_linux_find_next_zero_bit_packed(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64,offset:u64)
+  next_zero_invert:u64 = const() {"value":255}
+  next_zero_result:u64 = call(bitmap,size,offset,next_zero_invert) {"function":"packed_find_scan"}
+  ret(next_zero_result)
+end
+fn packed_find_scan(bitmap:readbuf,size:u64,offset:u64,invert:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64,offset:u64,invert:u64)
+  empty:bool = compare.ge(offset,size)
+  branch empty absent(size) initialize(bitmap,size,offset,invert)
+block initialize(init_bitmap:readbuf,init_size:u64,init_offset:u64,init_invert:u64)
+  low_mask:u64 = const() {"value":63}
+  word_mask:u64 = const() {"value":18446744073709551552}
+  zero:u64 = const() {"value":0}
+  last_short:u64 = const() {"value":56}
+  tail_bits:u64 = bit.and(init_size,low_mask)
+  full_bits:u64 = bit.and(init_size,word_mask)
+  tail_nonempty:bool = compare.gt(tail_bits,zero)
+  tail_short:bool = compare.le(tail_bits,last_short)
+  byte_tail:bool = bool.and(tail_nonempty,tail_short)
+  prefix_limit:u64 = select(byte_tail,full_bits,init_size)
+  in_prefix:bool = compare.lt(init_offset,prefix_limit)
+  branch in_prefix prefix(init_bitmap,init_size,init_offset,init_invert,prefix_limit) tail(init_bitmap,init_size,init_offset,init_invert)
+block prefix(prefix_bitmap:readbuf,prefix_size:u64,prefix_offset:u64,prefix_invert:u64,prefix_end:u64)
+  prefix_result:u64 = call(prefix_bitmap,prefix_end,prefix_offset,prefix_invert) {"function":"packed_find_provider"}
+  prefix_found:bool = compare.lt(prefix_result,prefix_end)
+  branch prefix_found result(prefix_result) exhausted(prefix_bitmap,prefix_size,prefix_invert,prefix_end)
+block exhausted(exhausted_bitmap:readbuf,exhausted_size:u64,exhausted_invert:u64,exhausted_end:u64)
+  whole_input:bool = compare.eq(exhausted_end,exhausted_size)
+  branch whole_input absent(exhausted_size) tail(exhausted_bitmap,exhausted_size,exhausted_end,exhausted_invert)
+block tail(tail_bitmap:readbuf,tail_size:u64,tail_offset:u64,tail_invert:u64)
+  tail_result:u64 = call(tail_bitmap,tail_size,tail_offset,tail_invert) {"function":"packed_find_tail"}
+  ret(tail_result)
+block result(found_position:u64)
+  ret(found_position)
+block absent(absent_size:u64)
+  ret(absent_size)
+end
+fn packed_find_provider(bitmap:readbuf,size:u64,offset:u64,invert:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64,offset:u64,invert:u64)
+  provider_zero:u64 = const() {"value":0}
+  clear_search:bool = compare.ne(invert,provider_zero)
+  branch clear_search clear(bitmap,size,offset) set(bitmap,size,offset)
+block clear(clear_bitmap:readbuf,clear_size:u64,clear_offset:u64)
+  clear_result:u64 = call(clear_bitmap,clear_size,clear_offset) {"function":"_find_next_zero_bit"}
+  ret(clear_result)
+block set(set_bitmap:readbuf,set_size:u64,set_offset:u64)
+  set_result:u64 = call(set_bitmap,set_size,set_offset) {"function":"_find_next_bit"}
+  ret(set_result)
+end
+fn packed_find_tail(bitmap:readbuf,size:u64,offset:u64,invert:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64,offset:u64,invert:u64)
+  byte_shift:u64 = const() {"value":3}
+  bit_mask:u64 = const() {"value":7}
+  byte_all:u64 = const() {"value":255}
+  first_byte:u64 = int.shr.checked(offset,byte_shift)
+  first_low:u64 = bit.and(offset,bit_mask)
+  first_mask:u64 = int.shl.checked(byte_all,first_low)
+  jump byte(bitmap,size,first_byte,invert,first_mask)
+block byte(byte_bitmap:readbuf,byte_size:u64,byte_index:u64,byte_invert:u64,byte_mask:u64)
+  byte_at:usize = int.cast(byte_index) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_bitmap,byte_at)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  selected:u64 = bit.xor(wide,byte_invert)
+  candidate:u64 = bit.and(selected,byte_mask)
+  no_bits:u64 = const() {"value":0}
+  any_bit:bool = compare.ne(candidate,no_bits)
+  branch any_bit found(byte_size,byte_index,candidate) advance(byte_bitmap,byte_size,byte_index,byte_invert)
+block found(found_size:u64,found_byte:u64,found_candidate:u64)
+  found_low:u64 = call(found_candidate) {"function":"packed_find_low_bit"}
+  found_shift:u64 = const() {"value":3}
+  found_base:u64 = int.shl.checked(found_byte,found_shift)
+  found_position:u64 = int.add.wrap(found_base,found_low)
+  found_inside:bool = compare.lt(found_position,found_size)
+  branch found_inside result(found_position) absent(found_size)
+block advance(advance_bitmap:readbuf,advance_size:u64,advance_byte:u64,advance_invert:u64)
+  advance_one:u64 = const() {"value":1}
+  next_byte:u64 = int.add.wrap(advance_byte,advance_one)
+  advance_shift:u64 = const() {"value":3}
+  next_base:u64 = int.shl.checked(next_byte,advance_shift)
+  next_inside:bool = compare.lt(next_base,advance_size)
+  branch next_inside next(advance_bitmap,advance_size,next_byte,advance_invert) absent(advance_size)
+block next(next_bitmap:readbuf,next_size:u64,next_index:u64,next_invert:u64)
+  next_mask:u64 = const() {"value":255}
+  jump byte(next_bitmap,next_size,next_index,next_invert,next_mask)
+block result(result_position:u64)
+  ret(result_position)
+block absent(absent_size:u64)
+  ret(absent_size)
+end
+fn packed_find_low_bit(word:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64)
+  low_initial:u64 = const() {"value":0}
+  jump probe(word,low_initial)
+block probe(probe_word:u64,probe_index:u64)
+  probe_one:u64 = const() {"value":1}
+  probe_low:u64 = bit.and(probe_word,probe_one)
+  probe_zero:u64 = const() {"value":0}
+  probe_found:bool = compare.ne(probe_low,probe_zero)
+  branch probe_found found_low(probe_index) shift_low(probe_word,probe_index)
+block shift_low(shift_word:u64,shift_index:u64)
+  shift_one:u64 = const() {"value":1}
+  shift_next_word:u64 = int.shr.checked(shift_word,shift_one)
+  shift_next_index:u64 = int.add.wrap(shift_index,shift_one)
+  jump probe(shift_next_word,shift_next_index)
+block found_low(found_bit:u64)
+  ret(found_bit)
+end
