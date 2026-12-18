@@ -1,0 +1,13 @@
+# CRC16: observed finite native and linked-byte pass
+
+The unique frozen request started in tool chunk 23b936 with session 97296 and completed in terminal fe5b12, exit 0. It performed exactly one GCC build and one native invocation, each exiting zero with empty stderr. There was no new HIA compilation, guest entry or automatic retry. The original native stdout is the complete 471-byte PASS record.
+
+Observed counts are 222,310 HIA entries: 214,830 ordinary, 7,458 streaming and 22 explicit zero-length FFI controls. The matrix covers 71,610 vectors, all 65,536 original u16 states with byte 0xa5 at all three placements, eleven carrier seeds, 256 individual byte values, four patterns and 74 ordinary lengths. Streaming covers 3,729 splits with independent prefix checks. There are 71,742 Linux reference calls, 75,471 independent polynomial checks and 3,133,992 consumed input bytes. Complete read-only backing comparisons total 1,820,983,296 bytes at page size 4,096 and capacity 8,192.
+
+The actual native image is 21,944 bytes, SHA-256 6172ea63db3cf582c2ffd0933a69f5fcb313f03daf6a3a427aa24dfa681e8dbc. The already-reviewed 9f0dc82e836f7d77f84ceeb0c752b070bd734dec pure-data helper confirms every one of the original 2,217 HIA text bytes and all 352 metadata bytes is physically identical in this image, beyond the 73-byte export wrapper. Export binding, zero object relocations and a non-executable stack pass.
+
+The complete archive retains all 68 originals, including the previously sealed full compilation evidence, frozen HIA/C/reference, original methods and data helpers, real object and compiler copy, both phase plans/preflights, all actual native streams/report/image, exact initial and terminal tool receipts, full linked-byte result, post-run custody and updated ABI/doc. Complete bytes and modes of every member are roundtrip-verified. The actual image is separately supplied as canonical Base64; its computed raw Git identity does not assert raw binary Git creation.
+
+All 75 native-preflight files and the six actual host executables are fully reread unchanged in bytes and modes. Every original compilation member and complete archive is unchanged. Both command closures and the final closure are closed with empty signal/reap lists. Their original direct-child/subreaper scope is retained without stronger ownership claims.
+
+Total component history is two HIA compiler calls, one GCC build and one native invocation. This finite LP64 helper pass does not enumerate every message or wider seed carrier and does not establish a complete host SDK, other-architecture ABI, kernel callers, guest/SMP behavior or full Linux completion.
