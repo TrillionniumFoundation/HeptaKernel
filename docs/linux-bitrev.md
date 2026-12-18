@@ -24,11 +24,11 @@ Linux's fixed `include/linux/crc32.h` expresses ether_crc using bitrev32 and crc
 
 The reference header contains ten exact upstream fragments: the complete 256-byte reversal table, the complete generic 8/16 functions, their two aliases, three constant macros and two public 8/16 macros. Every fragment, including declaration, whitespace and body, is tied to its complete original file in the source relation.
 
-The original generic 32-bit function is preserved as source data, but is absent from the executable reference header. Its u16 result is promoted to signed int before a left shift by 16, which is not a sound portable C11 all-input oracle. The fixture instead calls the original complete `__constant_bitrev32` macro for every dynamic 32-bit value; that macro uses u32 throughout. It is not altered and does not require its argument to be compile-time constant. No generic32 native reference evaluation is planned.
+The original generic 32-bit function is preserved as source data, but is absent from the executable reference header. Its u16 result is promoted to signed int before a left shift by 16, which is not a sound portable C11 all-input oracle. The fixture instead calls the original complete `__constant_bitrev32` macro for every dynamic 32-bit value; that macro uses u32 throughout. It is not altered and does not require its argument to be compile-time constant. No generic32 native reference evaluation was performed.
 
 GNU statement-expression syntax is required by the original macros. Fixed-width aliases and C static assertions establish 8-bit bytes, 32-bit unsigned int and LP64. The HIA permutation is scalar and independent of byte order.
 
-## Planned finite validation
+## Actual finite validation
 
 The C fixture compares each primary result with an independent bit-position oracle and exact original Linux reference arithmetic, then calls the HIA entry again to check involution. The entire return carrier is compared on both calls.
 
@@ -37,14 +37,18 @@ The C fixture compares each primary result with an independent bit-position orac
 - The 32-bit suite has 112 explicit/per-bit boundary cases and 65,536 fixed xorshift values.
 - Eighteen literal macro cases check the selected original constant/public paths without another HIA invocation.
 
-This gives 395,376 primary cases and 790,752 planned HIA entries. It also gives 395,394 bit-position oracle evaluations over 7,360,336 bit positions and 1,054,850 original-reference evaluations. Repeated boundary values are intentional; these are invocation counts, not a claim of that many distinct inputs.
+This gives 395,376 primary cases and 790,752 actual HIA entries. It also gives 395,394 bit-position oracle evaluations over 7,360,336 bit positions and 1,054,850 original-reference evaluations. Repeated boundary values are intentional; these are invocation counts, not a claim of that many distinct inputs.
 
 The authored arithmetic data check has actually compared the grouped permutation and original table data over those finite primary inputs, checked 99 zero/single-bit linear basis cases and distinguished four deliberately wrong equations. It did not compile or execute the HIA or the C fixture.
 
-## Current evidence and next stages
+## Actual evidence and qualification boundary
 
-The HIA, fixture, reference, ABI, arithmetic method/result, complete upstream inputs and compile method are immutable source material. Actual compiler, object, linked-image and native result fields remain null.
+The fixed HIA source compiled twice with the unchanged qualified original compiler. Both invocations returned exit 0 and empty stderr; their complete 4,456-byte objects are identical. The compiler result is preserved in [the original compile report](../validation/linux-bitrev-original-compile-8180/report.json) and its complete 47-member archive, with the unchanged original qualification inputs explicitly referenced.
 
-The frozen compile request permits at most two invocations of the unchanged qualified original compiler only after ROOT reviews the source and a fresh full input/physical-budget preflight. The existing method retains its direct-child 120-second timeout and kill/wait behavior. It does not add a nested-process or enclosing total-wall claim.
+The authorized GNU11 native method then performed exactly one GCC build and one native invocation. Both returned exit 0 and empty stderr. The [original native report](../validation/linux-bitrev-native-8180/report.json) records all 790,752 HIA entries, 395,394 independent position-oracle evaluations and 1,054,850 original-reference evaluations. The exact full stdout equals the previously frozen expected 309 bytes. Original owned-child cleanup reports are closed with no signals or adopted children reaped on the successful path. The original terminal is retained without replay.
 
-A future native method must bind the real twice-identical object, confirm all three typed exports and the complete expected 992-byte metadata, and retain the existing ownership/limits for one GCC build and one native execution. Qualification also requires a complete linked .text and .hia.abi byte comparison and unchanged tool/source identities. No native result, kernel stack bound, architecture override, host-library closure or guest execution is asserted by this source package.
+The [saved-byte result](../validation/linux-bitrev-native-8180/linked-byte-review.json) compares every one of the original 2,625 HIA text bytes and all 992 metadata bytes to their actual native ELF placement. All three export spans share that placement, the object has no relocations, and the linked image has a nonexecutable stack. No post-link compiler or ELF instruction was invoked for this check.
+
+The [complete delta custody](../validation/linux-bitrev-native-8180/custody.json) preserves all 19 new members with original modes, CRC/TAR headers and complete byte identities. It rechecks the complete 114-file preflight inventory, all 45 prior task originals, all 49 original qualification files and the six host executables plus two helpers. The old compile and qualification archives are referenced rather than copied. Final recorded physical storage is 58,518,731 bytes; including the 256,000-byte inflated TAR charge gives 58,774,731 bytes under the unchanged 128 MiB cap.
+
+These results qualify this finite scalar component and its exact saved linked bytes. They do not establish an arbitrary caller's stack bound, architecture override, full host-library closure, guest execution or whole-kernel Linux acceptance. The three HIA exports and their public narrowing contracts are unchanged by these documentation updates.
