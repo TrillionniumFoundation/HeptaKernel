@@ -1,0 +1,114 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(_find_first_bit,_find_first_zero_bit,_find_next_bit,_find_next_zero_bit)
+fn _find_first_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64)
+  first_offset:u64 = const() {"value":0}
+  first_invert:u64 = const() {"value":0}
+  first_result:u64 = call(bitmap,size,first_offset,first_invert) {"function":"linux_find_scan"}
+  ret(first_result)
+end
+fn _find_first_zero_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64)
+  first_zero_offset:u64 = const() {"value":0}
+  first_zero_invert:u64 = const() {"value":18446744073709551615}
+  first_zero_result:u64 = call(bitmap,size,first_zero_offset,first_zero_invert) {"function":"linux_find_scan"}
+  ret(first_zero_result)
+end
+fn _find_next_bit(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64,offset:u64)
+  next_invert:u64 = const() {"value":0}
+  next_result:u64 = call(bitmap,size,offset,next_invert) {"function":"linux_find_scan"}
+  ret(next_result)
+end
+fn _find_next_zero_bit(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64,offset:u64)
+  next_zero_invert:u64 = const() {"value":18446744073709551615}
+  next_zero_result:u64 = call(bitmap,size,offset,next_zero_invert) {"function":"linux_find_scan"}
+  ret(next_zero_result)
+end
+fn linux_find_scan(bitmap:readbuf,size:u64,offset:u64,invert:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64,offset:u64,invert:u64)
+  empty_range:bool = compare.ge(offset,size)
+  branch empty_range absent(size) initialize(bitmap,size,offset,invert)
+block initialize(initial_bitmap:readbuf,initial_size:u64,initial_offset:u64,initial_invert:u64)
+  initial_word_shift:u64 = const() {"value":6}
+  initial_index:u64 = int.shr.checked(initial_offset,initial_word_shift)
+  initial_low_mask:u64 = const() {"value":63}
+  initial_low:u64 = bit.and(initial_offset,initial_low_mask)
+  initial_all:u64 = const() {"value":18446744073709551615}
+  initial_mask:u64 = int.shl.checked(initial_all,initial_low)
+  jump word(initial_bitmap,initial_size,initial_index,initial_invert,initial_mask)
+block word(word_bitmap:readbuf,word_size:u64,word_index:u64,word_invert:u64,word_mask:u64)
+  word_byte_shift:u64 = const() {"value":3}
+  word_byte_offset:u64 = int.shl.checked(word_index,word_byte_shift)
+  word_at:usize = int.cast(word_byte_offset) {"mode":"wrap"}
+  word_value:u64 = call(word_bitmap,word_at) {"function":"linux_find_read_word"}
+  word_selected:u64 = bit.xor(word_value,word_invert)
+  word_candidate:u64 = bit.and(word_selected,word_mask)
+  word_zero:u64 = const() {"value":0}
+  word_found:bool = compare.ne(word_candidate,word_zero)
+  branch word_found found(word_size,word_index,word_candidate) advance(word_bitmap,word_size,word_index,word_invert)
+block advance(advance_bitmap:readbuf,advance_size:u64,advance_index:u64,advance_invert:u64)
+  advance_one:u64 = const() {"value":1}
+  advance_next_index:u64 = int.add.wrap(advance_index,advance_one)
+  advance_word_shift:u64 = const() {"value":6}
+  advance_next_base:u64 = int.shl.checked(advance_next_index,advance_word_shift)
+  advance_finished:bool = compare.ge(advance_next_base,advance_size)
+  branch advance_finished absent(advance_size) next_word(advance_bitmap,advance_size,advance_next_index,advance_invert)
+block next_word(next_bitmap:readbuf,next_size:u64,next_index:u64,next_mask_invert:u64)
+  next_all:u64 = const() {"value":18446744073709551615}
+  jump word(next_bitmap,next_size,next_index,next_mask_invert,next_all)
+block found(found_size:u64,found_index:u64,found_candidate:u64)
+  found_low:u64 = call(found_candidate) {"function":"linux_find_low_bit"}
+  found_word_shift:u64 = const() {"value":6}
+  found_base:u64 = int.shl.checked(found_index,found_word_shift)
+  found_position:u64 = int.add.wrap(found_base,found_low)
+  found_inside:bool = compare.lt(found_position,found_size)
+  branch found_inside result(found_position) absent(found_size)
+block result(result_position:u64)
+  ret(result_position)
+block absent(absent_size:u64)
+  ret(absent_size)
+end
+fn linux_find_low_bit(word:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64)
+  low_initial:u64 = const() {"value":0}
+  jump probe(word,low_initial)
+block probe(probe_word:u64,probe_index:u64)
+  probe_one:u64 = const() {"value":1}
+  probe_low:u64 = bit.and(probe_word,probe_one)
+  probe_zero:u64 = const() {"value":0}
+  probe_found:bool = compare.ne(probe_low,probe_zero)
+  branch probe_found found_low(probe_index) shift_low(probe_word,probe_index)
+block shift_low(shift_word:u64,shift_index:u64)
+  shift_one:u64 = const() {"value":1}
+  shift_next_word:u64 = int.shr.checked(shift_word,shift_one)
+  shift_next_index:u64 = int.add.wrap(shift_index,shift_one)
+  jump probe(shift_next_word,shift_next_index)
+block found_low(found_bit:u64)
+  ret(found_bit)
+end
+fn linux_find_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end

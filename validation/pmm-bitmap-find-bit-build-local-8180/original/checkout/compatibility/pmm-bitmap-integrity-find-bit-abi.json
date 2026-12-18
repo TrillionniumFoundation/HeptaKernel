@@ -1,0 +1,199 @@
+{
+  "schema": "heptakernel.pmm-bitmap-integrity-find-bit-abi.v1",
+  "status": "SOURCE_ONLY_PENDING_ORIGINAL_COMPILER_AND_NATIVE",
+  "original": {
+    "path": "src/pmm_bitmap_integrity.hepta",
+    "bytes": 9911,
+    "sha256": "f6efe83b0d292d5404a0d8f19dc9ce8473644441b753304ffb7c60aad43a9db7",
+    "git_blob": "a267c12141c98f511052dc8b5568ed4a800fe7e9"
+  },
+  "source": {
+    "path": "src/pmm_bitmap_integrity_find_bit.hepta.in",
+    "bytes": 8641,
+    "sha256": "74042388dd204663e6315e85b18efcbdbb3efa9dd37319560a50304b3642b0fe",
+    "git_blob": "d6415ccc5bff5073c095cc8bd4aa72559d1ac51d"
+  },
+  "baseline": {
+    "path": "validation/pmm-bitmap-integrity-find-bit-source-8180/baseline-views.hepta.in",
+    "bytes": 9956,
+    "sha256": "fcb371e383543d0dd810df918a170962cf9cd877673a9b2022a5ecaf051a2998",
+    "git_blob": "eafb204d33ed6425d2802e02a54e6407ce80146e"
+  },
+  "original_native_interface_evidence": {
+    "path": "tests/test_pmm_bitmap_integrity.py",
+    "bytes": 5809,
+    "sha256": "01c8324b79d4de2025f4f01dfb269eb586bf9c7c685f284d8be1b6d6aa95e33b",
+    "git_blob": "cae70ac8e293143e5f58a666354afa89e24b97bf",
+    "function": "native"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "exports": [
+    {
+      "name": "f0",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "machine_words": 6,
+      "result": "u32",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_bits": 10
+    }
+  ],
+  "imports": [
+    {
+      "name": "native_linux_find_next_zero_bit_packed",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64"
+      ],
+      "machine_words": 4,
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_bits": 10,
+      "calls": 1
+    },
+    {
+      "name": "native_linux_find_next_bit_packed",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64"
+      ],
+      "machine_words": 4,
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_bits": 10,
+      "calls": 1
+    }
+  ],
+  "request": {
+    "exact_bytes": 24,
+    "encoding": "little-endian u64",
+    "words": [
+      "base",
+      "pages",
+      "reserved_prefix"
+    ]
+  },
+  "state": {
+    "header_bytes": 64,
+    "minimum_length": "64 + ceil(pages/8)",
+    "extra_capacity": "ignored and unchanged",
+    "words_at_offsets": {
+      "0": "magic 0x314D4D504B484941",
+      "8": "pages",
+      "16": "base",
+      "24": "reserved_prefix",
+      "32": "free_pages",
+      "40": "zero",
+      "48": "zero",
+      "56": "zero"
+    },
+    "bitmap_offset": 64,
+    "bit_order": "least significant bit first within each byte",
+    "allocated_bit": 1,
+    "free_bit": 0,
+    "reserved_prefix_bits": "must all be one",
+    "unused_last_byte_bits": "must all be zero"
+  },
+  "bounds": {
+    "pages_min": 1,
+    "pages_max": 65536,
+    "reserved_prefix_max": "pages",
+    "page_bytes": 4096,
+    "physical_limit_exclusive": "4503599627370496",
+    "base_alignment": 4096,
+    "span_fit": "base + 4096*pages <= 2^52",
+    "free_max": "pages - reserved_prefix",
+    "header_bit_offset": 512,
+    "largest_search_limit": 66048,
+    "largest_minimum_state_bytes": 8256
+  },
+  "status_order": [
+    {
+      "code": 1,
+      "condition": "request length is not 24 or state length is below 64"
+    },
+    {
+      "code": 2,
+      "condition": "magic or frozen base/pages/reserved identity mismatch"
+    },
+    {
+      "code": 3,
+      "condition": "invalid geometry, impossible declared free count, or insufficient complete bitmap length"
+    },
+    {
+      "code": 4,
+      "condition": "header padding, missing reserved allocation, or nonzero bitmap tail padding"
+    },
+    {
+      "code": 5,
+      "condition": "all bitmap invariants hold but measured free count differs from header"
+    },
+    {
+      "code": 0,
+      "condition": "all checks pass"
+    }
+  ],
+  "caller_preconditions": [
+    "All declared roots are live and pairwise disjoint; the read-only request and state remain stable during this single-owner component check.",
+    "State is only borrowed read-only. The unused mutbuf is never read or written.",
+    "Lengths describe actual readable storage. No memory ownership, firmware or pointer authentication is created by this checker."
+  ],
+  "unchanged": {
+    "request_and_header_layout": true,
+    "all_admission_blocks": true,
+    "read_word": true,
+    "entry_borrow_and_loan_end": true,
+    "all_return_values": true,
+    "all_writes_absent": true,
+    "active_source": true,
+    "boot101_campaign_sources": true,
+    "allocator_layout_and_policy": true
+  },
+  "scope": {
+    "linux_raw_pointer_find_bit_ABI": false,
+    "live_allocator_integration": false,
+    "scheduler_integration": false,
+    "boot101_modified": false,
+    "whole_linux_acceptance": false
+  },
+  "actual": {
+    "original_compiler_qualification": null,
+    "typed_link": null,
+    "physical_link": null,
+    "native_result": null
+  },
+  "static_counts": {
+    "functions": 3,
+    "blocks": 23,
+    "imports": 2,
+    "external_call_sites": 2,
+    "typed_instructions": 107,
+    "calls": 14,
+    "branch_or_jump_edges": 26
+  },
+  "baseline_static_counts": {
+    "functions": 3,
+    "blocks": 27,
+    "imports": 0,
+    "external_call_sites": 0,
+    "typed_instructions": 116,
+    "calls": 12,
+    "branch_or_jump_edges": 33
+  },
+  "expected_metadata_bytes": 992,
+  "baseline_expected_metadata_bytes": 352
+}
