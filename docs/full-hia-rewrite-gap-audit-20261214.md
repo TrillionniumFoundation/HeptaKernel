@@ -1,4 +1,72 @@
-# Full HIA Linux Kernel Rewrite: Gap Audit (2026-12-14)
+# Full HIA Linux Kernel Rewrite: Gap Audit
+
+## Current source and progress update — 2026-12-18
+
+The runtime91 implementation was published on main as
+`d7bed0488b6cfd8acd5264cb907531c38127cf5c`.
+The runtime93 integration candidate was published as
+`d587079d7b23d7cb5756756c872e8c837f77171c` on
+`codex/hia-activation-start-runtime93-20261218-8fc1`.
+The latter is a candidate source publication with component evidence; its complete
+runtime build and guest campaign remain pending. Evidence below is attributed to
+its own source and must be requalified when a later candidate changes its inputs.
+
+The source snapshot contains **410 HIA files under `src/`**. The historical
+318-file number below belongs to the 2026-12-10 closure record and is not the
+current source count. The current `compatibility/coverage.json` still records:
+
+| Obligation | Current ledger state |
+| --- | --- |
+| Whole-system gates | 17 total: 12 `IN_PROGRESS`, 5 `NOT_IMPLEMENTED` |
+| x86 syscall-table rows | 422 total: 39 `IN_PROGRESS`, 383 `NOT_IMPLEMENTED` |
+| Source-family obligations | 347: arch 21, drivers 144, fs 76, net 66, security 13, kernel 22, mm 5 |
+| Complete source inventory | `inventory_complete=false` |
+| Complete Linux rewrite | `full_rewrite_complete=false`; full Linux acceptance `HOLD` |
+
+These are overlapping obligations, not a completion percentage. The five gates
+marked `NOT_IMPLEMENTED` are scheduler/processes, concurrency/ordering, upstream
+test compatibility, whole-system workloads, and full HIA closure. Bounded
+scheduler or process fixtures do not by themselves close their whole-system gate.
+
+### Implementation and evidence in the current continuation
+
+| Source | Change | Observed evidence | Remaining qualification |
+| --- | --- | --- | --- |
+| `61b75bf7d07708f963ae549240e3a285bec57b9f` | Native HIA HMAC-SHA256 composed with unchanged original SHA-256 providers | 373 native calls, 294 oracle comparisons, seven RFC vectors, 57 provider-failure cases, native and host evidence retained in `validation/native-hmac-sha256-20261218/` | Kernel API integration and any constant-time claim need their own evidence |
+| `d7bed0488b6cfd8acd5264cb907531c38127cf5c` | Runtime91 moves normal syscall callback completion into HIA; assembly retains frame return transport | Complete native build and independent readback; 1,248 host calls, 96 transport returns, 62 binding controls, 19 callback-stack controls, 57 exit-stack controls; 12 readonly guest boots with 308 syscalls and 308 completed returns | Normal/process campaign final qualification; complete runtime matrix for this source |
+| `d587079d7b23d7cb5756756c872e8c837f77171c` | Runtime92/93 add HIA fatal-stop coordination and descriptor activation coordination with original shared privileged terminals | Stop component 3,459 calls and 768 transport entries; descriptor activation component 966 calls and 368 transport entries; both ELF formats checked for the ordered two-caller bootcall metadata aggregate | Complete 93-object build, whole-image bindings and stack proofs, all dedicated guest campaigns, complete runtime matrix |
+
+The normal runtime91 retry executed all twelve cases with individual `PASS`
+results, then received `SIGKILL` before the final custody verification completed.
+Its top-level report remains `FAIL`; it is not accepted as a completed campaign.
+The failed runtime92 build and earlier interrupted verification attempts are
+retained separately and receive no qualification credit. A verified readonly
+campaign does not substitute for the missing normal/process campaign or the full
+runtime matrix. The exact operating-system cause of the signal was not retained.
+
+The next integration step is paging activation: one native HIA coordinator calls
+the existing CR3 reload and PIC masking terminals in order. It must preserve all
+93 predecessor objects, the separate physical authority of the two adjacent
+16-byte observation roots, full-width refusal propagation, and the absence of
+subsequent device/snapshot execution after refusal. The proposed 94-object image
+requires three contiguous bootcall metadata blocks and fresh runtime evidence.
+Its source work does not close any whole-Linux obligation by declaration.
+
+### Dependency order for the remaining work
+
+1. Complete the current runtime's native build, identity readback, physical-view
+   and stack proofs, positive guests and refusal guests on one frozen source.
+2. Replace remaining assembly-owned kernel decisions with native HIA while
+   preserving each existing platform and ABI boundary's observed behavior.
+3. Activate the existing memory, syscall and process components through actual
+   runtime ownership and lifecycle paths, including allocation failure, teardown,
+   restart, signals, concurrency and user-memory faults where applicable.
+4. Extend implementation and independent Linux differential evidence across every
+   inventoried architecture, driver, filesystem, network and security obligation.
+5. Complete source/behavior inventory, upstream tests and whole-system workloads
+   before changing the whole-kernel closure flags.
+
+## Historical snapshot — 2026-12-14
 
 ## Snapshot and conclusion
 

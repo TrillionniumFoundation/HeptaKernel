@@ -218,18 +218,26 @@ def verify_build(built):
     return built
 
 
-def activation_start_text_binding(built, final):
-    """Bind both metadata blocks and the new caller's complete original terminals."""
+def _resolved_bootcall_inputs(built, supplied):
+    original = bootcall_inputs(built)
+    return original if supplied is None else bootcall.require_extension(original, supplied)
+
+
+def activation_start_text_binding(built, final, *, bootcall_inputs=None):
+    """Bind the original activation block within the complete authenticated aggregate."""
     part = built['activation_start']
     caller = part['caller']
     raw = Path(caller['path']).read_bytes()
     observed = component.contract.inspect_object(raw, imports=component.IMPORTS, exports=component.EXPORTS)
     assert sha(raw) == caller['object_sha256'] and observed == caller['contract']
     assert len(observed['records']) == 3 and len(observed['relocations']) == 2
-    aggregate = bootcall.bind_image(bootcall_inputs(built), final)
-    assert (aggregate['contributing_objects'], aggregate['metadata_bytes'],
-            aggregate['metadata_records'], aggregate['external_call_sites']) == (2, 1664, 5, 3)
-    assert [(row['offset'], row['bytes']) for row in aggregate['metadata_blocks']] == [(0, 672), (672, 992)]
+    inputs = _resolved_bootcall_inputs(built, bootcall_inputs)
+    aggregate = bootcall.bind_image(inputs, final)
+    assert [(row['offset'], row['bytes'], row['records'], row['external_call_sites'])
+            for row in aggregate['metadata_blocks'][:2]] == [(0, 672, 2, 1), (672, 992, 3, 2)]
+    if bootcall_inputs is None:
+        assert (aggregate['contributing_objects'], aggregate['metadata_bytes'],
+                aggregate['metadata_records'], aggregate['external_call_sites']) == (2, 1664, 5, 3)
     caller_binding = bootcall.caller_binding(aggregate, EXPORT)
     assert caller_binding['metadata_offset'] == 672 and caller_binding['metadata_bytes'] == 992
     result = {EXPORT: caller_binding}
@@ -258,15 +266,15 @@ def activation_start_text_binding(built, final):
 activation_start_graph_text_binding = activation_start_text_binding
 
 
-def linked_binding(built, linked, image):
+def linked_binding(built, linked, image, *, bootcall_inputs=None):
     verify_build(built)
-    inputs = bootcall_inputs(built)
+    inputs = _resolved_bootcall_inputs(built, bootcall_inputs)
     previous = base.linked_binding(read_preserved_runtime(built), linked, image, bootcall_inputs=inputs)
     images, bindings, aggregates = [], [], []
     for path, retained in zip((linked, image), previous['images'], strict=True):
         final = image_elf(Path(path).read_bytes())
         assert final['bits'] == retained['bits'] and len(retained['native']) == 92
-        binding = activation_start_text_binding(built, final)
+        binding = activation_start_text_binding(built, final, bootcall_inputs=inputs)
         aggregate = bootcall.bind_image(inputs, final)
         assert aggregate == previous['bootcall_aggregate']
         caller = binding[EXPORT]
@@ -281,7 +289,7 @@ def linked_binding(built, linked, image):
     assert [row['bits'] for row in images] == [64, 32]
     assert bindings[0] == bindings[1] and aggregates[0] == aggregates[1]
     assert all(len(row['native']) == 93 for row in images)
-    assert [row['object_index'] for row in aggregates[0]['metadata_blocks']] == [91, 92]
+    assert [row['object_index'] for row in aggregates[0]['metadata_blocks'][:2]] == [91, 92]
     return dict(previous, images=images, base_native_object_count=92, new_native_object_count=1,
         total_native_object_count=93, activation_start_existing_objects_unchanged=92,
         activation_start_complete_added_native_text_bound=True, activation_start_complete_added_metadata_bound=True,

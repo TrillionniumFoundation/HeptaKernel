@@ -24,11 +24,13 @@ import ext2_fixture_support as base_fixture
 from test_x86_virtio_blk_legacy import QEMU_SHA256, artifact_manifest, command, executable
 
 ROOT, sha, identity, words = support.ROOT, support.sha, support.identity, support.words
-ARGUMENTS = (b'paging_reload_arguments_site:\n'
-             b'    leaq pml4(%rip),%rdi\n'
-             b'    leaq pml4(%rip),%rsi\n'
-             b'    movl $32,%edx\n'
-             b'paging_reload_call_site:\n')
+ARGUMENTS = (b'paging_activate_arguments_site:\n'
+             b'    leaq paging_reload_state(%rip),%rdi\n'
+             b'    movl $32,%esi\n'
+             b'    leaq pml4(%rip),%rdx\n'
+             b'    leaq pml4(%rip),%rcx\n'
+             b'    movl $32,%r8d\n'
+             b'paging_activate_call_site:\n')
 CASES = {
     'stale-expected-root': dict(expected_delta=4096, physical_bits=32, status=9),
     'invalid-physical-width': dict(expected_delta=0, physical_bits=31, status=6),
@@ -47,20 +49,22 @@ def source_paths():
 
 
 def argument_bytes(symbols, expected_delta, physical_bits):
-    site, root = symbols['paging_reload_arguments_site'], symbols['pml4']
-    return (b'\x48\x8d\x3d' + struct.pack('<i', root + expected_delta - (site + 7))
-            + b'\x48\x8d\x35' + struct.pack('<i', root - (site + 14))
-            + b'\xba' + struct.pack('<I', physical_bits))
+    site, root = symbols['paging_activate_arguments_site'], symbols['pml4']
+    return (b'\x48\x8d\x3d' + struct.pack('<i', symbols['paging_reload_state'] - (site + 7))
+            + b'\xbe' + struct.pack('<I', 32)
+            + b'\x48\x8d\x15' + struct.pack('<i', root + expected_delta - (site + 19))
+            + b'\x48\x8d\x0d' + struct.pack('<i', root - (site + 26))
+            + b'\x41\xb8' + struct.pack('<I', physical_bits))
 
 
 def bind_variant(original, linked, physical, case):
     symbols = physical['symbols']
     assert symbols == original['physical_binding']['symbols'], 'caller operand changes must not move any symbol'
-    site = symbols['paging_reload_arguments_site']
+    site = symbols['paging_activate_arguments_site']
     before = argument_bytes(symbols, 0, 32)
     after = argument_bytes(symbols, case['expected_delta'], case['physical_bits'])
-    assert len(before) == len(after) == 19 and before != after
-    assert symbols['paging_reload_call_site'] == site + 19
+    assert len(before) == len(after) == 32 and before != after
+    assert symbols['paging_activate_call_site'] == site + 32
     bindings = []
     for key in ('linked', 'image'):
         original_image = support.elf(Path(original['executable'][key]['path']).read_bytes())
@@ -79,13 +83,14 @@ def bind_variant(original, linked, physical, case):
             expected = bytearray(section['data'])
             if name == '.text':
                 at = site - section['address']
-                assert expected[at:at + 19] == before
-                expected[at:at + 19] = after
+                assert expected[at:at + 32] == before
+                expected[at:at + 32] = after
             assert other['data'] == expected, ('only the declared caller operand may differ', key, name)
             compared += len(expected)
             altered.extend(dict(section=name, address=section['address'] + offset, old=a, new=b)
                            for offset, (a, b) in enumerate(zip(section['data'], other['data'], strict=True)) if a != b)
-        assert altered and all(site <= row['address'] < site + 19 for row in altered)
+        allowed = range(site + 15, site + 19) if case['expected_delta'] else range(site + 28, site + 32)
+        assert altered and all(row['address'] in allowed for row in altered)
         bindings.append(dict(image=key, compared_allocated_bytes=compared, changed_bytes=altered))
     assert bindings[0]['changed_bytes'] == bindings[1]['changed_bytes']
     calls = support.runtime.call_binding(linked['linked']['path'], linked['image']['path'], symbols)
@@ -95,6 +100,9 @@ def bind_variant(original, linked, physical, case):
     return dict(standard_caller_binding_claimed=False, test_only_caller_variant=True,
                 native_objects_unchanged=True, all_other_allocated_bytes_identical=True,
                 expected_root=symbols['pml4'] + case['expected_delta'], candidate_root=symbols['pml4'],
+                coordinator_export='native_disk_init_paging_activate',
+                observation_address=symbols['paging_reload_state'],observation_bytes=32,
+                coordinator_observation_and_candidate_scalars_unchanged=True,
                 physical_bits=case['physical_bits'], before_hex=before.hex(), after_hex=after.hex(),
                 operand_address=site, images=bindings, native_call_binding=calls,
                 native_boot_policy_binding=policy)
@@ -106,9 +114,9 @@ def build_variant(output, name, case, original):
     assert source.count(ARGUMENTS) == 1, 'exact current CR3 caller argument block'
     replacement = ARGUMENTS
     if case['expected_delta']:
-        replacement = replacement.replace(b'leaq pml4(%rip),%rdi', b'leaq pml4+4096(%rip),%rdi')
+        replacement = replacement.replace(b'leaq pml4(%rip),%rdx', b'leaq pml4+4096(%rip),%rdx')
     else:
-        replacement = replacement.replace(b'movl $32,%edx', b'movl $31,%edx')
+        replacement = replacement.replace(b'movl $32,%r8d', b'movl $31,%r8d')
     variant = source.replace(ARGUMENTS, replacement)
     assert variant != source and variant.replace(replacement, ARGUMENTS) == source
     source_path, observer = output / 'caller.S', output / 'caller.o'
@@ -173,11 +181,10 @@ def observe(output, candidate, fixture, machine, case):
         data = get(name, size)
         support.compare(data, bytes(size), 'unpublished root at native CR3 refusal: ' + name)
         unchanged.append(dict(name=name, bytes=size, sha256=sha(data)))
-    # Later PIC adoption follows the CR3 guard. Its optional diagnostics must
-    # still be empty in a candidate containing that additional terminal.
-    if 'pic_mask_state' in symbols:
-        support.compare(get('pic_mask_state', 16), bytes(16), 'PIC terminal never invoked after CR3 refusal')
-        unchanged.append(dict(name='pic_mask_state', bytes=16, sha256=sha(bytes(16))))
+    # The coordinator must return before either PIC observation is published.
+    assert symbols['pic_mask_state']==symbols['paging_reload_state']+16
+    support.compare(get('pic_mask_state', 16), bytes(16), 'PIC terminal never invoked after CR3 refusal')
+    unchanged.append(dict(name='pic_mask_state', bytes=16, sha256=sha(bytes(16))))
     vfs = support.host.namespace() + bytes(13712 - 96)
     support.compare(get('frame_bridge_context', 13712), vfs, 'whole initial frame/VFS/process context')
     untouched_resources = []

@@ -15,6 +15,7 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_activation_start_runtime_build_support as activating
 import disk_init_stop_start_runtime_build_support as stopping
 import disk_init_exit_publish_runtime_build_support as owner
 import disk_init_callback_finish_runtime_build_support as completion
@@ -27,8 +28,11 @@ def exit_publish_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==93
+        assert current['linked_object_count']==94
         current=runtime.native.read_preserved_runtime(current)
+    if current['schema']==activating.SCHEMA:
+        assert current['linked_object_count']==93
+        current=activating.read_preserved_runtime(current)
     if current['schema']==stopping.SCHEMA:
         assert current['linked_object_count']==92
         current=stopping.read_preserved_runtime(current)

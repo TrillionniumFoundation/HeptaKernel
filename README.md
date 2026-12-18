@@ -12,7 +12,33 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Current runtime qualification and component scope
+## Current HIA integration work — 2026-12-18
+
+Native HIA HMAC-SHA256 is on main in
+[`61b75bf7`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/61b75bf7d07708f963ae549240e3a285bec57b9f),
+with unchanged original SHA-256 providers and retained native/host evidence.
+Runtime91 callback completion is on main in
+[`d7bed048`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d7bed0488b6cfd8acd5264cb907531c38127cf5c).
+Its build and independent readback, host/transport/binding checks, stack controls,
+and readonly PC/Q35 campaign have passed locally; its normal/process campaign
+completion and complete runtime matrix remain separate obligations.
+
+The [runtime93 candidate](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d587079d7b23d7cb5756756c872e8c837f77171c)
+adds HIA fatal-stop and descriptor-activation coordination. This candidate adds
+[paging activation coordination](docs/native-disk-init-paging-activate-runtime.md),
+where the original CR3 reload precedes PIC masking and either failure suppresses
+subsequent device initialization. Its build contract requires **94 objects**, with
+**93 unchanged predecessor objects** and **24 assembly call sites**. Three
+ordered bootcall metadata blocks bind the shared original terminal objects.
+Component and static binding evidence does not stand in for a complete image
+build or actual guest qualification. The dedicated paging workflow performs all
+17 required focused campaigns against one frozen source and image.
+
+The [current gap audit](docs/full-hia-rewrite-gap-audit-20261214.md) records the
+410 HIA source files, the remaining whole-Linux obligations, and the source-bound
+status of each integration. The complete rewrite remains `HOLD`.
+
+## Previously completed runtime qualification and component scope
 
 Runtime source `255dbe3992576596bbbf57732f1fc01cb13714db` passed the complete
 **82-target runtime matrix** in [run 49768412257](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49768412257).
