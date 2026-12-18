@@ -1,0 +1,170 @@
+{
+  "schema": "heptakernel.task-producer-audit221-findings.v1",
+  "status": "SOURCE_AUDIT_COMPLETE_TRUSTED_PRODUCER_NOT_ESTABLISHED",
+  "commit": "e6f925e0efab844084e819a9f818eaf02622f811",
+  "tree": "b843fe0bffaaa67ef8768c40bb0c96a64dc1918d",
+  "scope": "Selected exact integration214 task/lifecycle/scheduler/accounting sources and retained evidence; not a whole-Linux reinventory.",
+  "existing_implementation_hooks": [
+    {
+      "path": "src/x86_task_lifecycle.hepta",
+      "functions": [
+        "f0/commit_spawn",
+        "f0/commit_exit"
+      ],
+      "storage": "Two32-byte (TID,TGID,PPID,active) rows; no incarnation/seq/counter fields",
+      "future_use": "Bind a separately designed lifetime/accounting owner before publication or immediate retirement clear.",
+      "source_identity": {
+        "path": "src/x86_task_lifecycle.hepta",
+        "bytes": 14586,
+        "sha256": "fe1cc61dd7a4bf92f2b9bbdb3a53b7ba075b001552046895eafa0e0357aaabfd",
+        "git_blob": "c114a011362f346945d28af9047864da520dcacf",
+        "git_mode": "100644",
+        "exact_commit_path_chain_verified": true
+      }
+    },
+    {
+      "path": "src/x86_native_three_task_owner.hepta",
+      "functions": [
+        "f0/publish"
+      ],
+      "storage": "One u64 owner: low2 slot, high62 switch generation",
+      "future_use": "Successful source-bound owner transition, not lifetime identity.",
+      "source_identity": {
+        "path": "src/x86_native_three_task_owner.hepta",
+        "bytes": 4763,
+        "sha256": "38872935d941ca25e0caf79cba0d565e5c6c26d964c40304dc652d82257c6839",
+        "git_blob": "ceca2a787c5cca5fe289eab97fb20acdc4a3068d",
+        "git_mode": "100644",
+        "exact_commit_path_chain_verified": true
+      }
+    },
+    {
+      "path": "src/x86_native_bounded_owner.hepta",
+      "functions": [
+        "f0/resolve",
+        "f0/publish"
+      ],
+      "storage": "8-byte frame-pointer slots; low5 owner slot/high59 switch generation",
+      "future_use": "Bind actual slot/frame to a separate issued task lifetime.",
+      "source_identity": {
+        "path": "src/x86_native_bounded_owner.hepta",
+        "bytes": 5123,
+        "sha256": "1e10f82ecdc3a898f00d44cd6b85d1a4bd6b95a75769f2fd0f7a85302330eb85",
+        "git_blob": "ade890a45c93fcdde6c3db53afe404cab7477877",
+        "git_mode": "100644",
+        "exact_commit_path_chain_verified": true
+      }
+    },
+    {
+      "path": "src/x86_native_dispatch_compose.hepta",
+      "functions": [
+        "f0/forward",
+        "f0/committed"
+      ],
+      "storage": "Owner/frame/ready transition across separate words",
+      "future_use": "Candidate location for explicit committed-switch receipt; no clock or task-incarnation mapping exists here.",
+      "source_identity": {
+        "path": "src/x86_native_dispatch_compose.hepta",
+        "bytes": 73857,
+        "sha256": "6c62a8aa747ad2b27bb7ad393e00ee4abb65e3eae6f740bc0dfcac8cb7ce6bff",
+        "git_blob": "5eeed88857c92f6ecb9b7b3bf18334543bd77c1d",
+        "git_mode": "100644",
+        "exact_commit_path_chain_verified": true
+      }
+    },
+    {
+      "path": "src/x86_native_terminal_dispatch.hepta",
+      "functions": [
+        "f32",
+        "f0/acknowledge"
+      ],
+      "storage": "Prior dispatch state followed by EOI",
+      "future_use": "Preserve post-commit EOI failure71; do not infer no side effect from a nonzero result.",
+      "source_identity": {
+        "path": "src/x86_native_terminal_dispatch.hepta",
+        "bytes": 76994,
+        "sha256": "dd2b0fced36e2eacff9ca838793acec412c658d150ab54e616f39a8b40e5b4f4",
+        "git_blob": "3f2d12698793483d2d8065544e9dd895e0d000de",
+        "git_mode": "100644",
+        "exact_commit_path_chain_verified": true
+      }
+    },
+    {
+      "path": "tests/fixtures/x86_native_three_task_preemption.S",
+      "functions": [
+        "irq_dispatch",
+        "choose",
+        "owner_valid",
+        "slot_loop"
+      ],
+      "storage": "NON-HIA fixture owner_word, ready_word, slots[3], departures[3], actual_switches",
+      "future_use": "Historical observation boundary only; no trusted kernel producer claim.",
+      "source_identity": {
+        "path": "tests/fixtures/x86_native_three_task_preemption.S",
+        "bytes": 19586,
+        "sha256": "157a35171618d5cc1f8eb297ab6aede07a3998bc07b21035e2addac9cc24ee8b",
+        "git_blob": "48fd17753d8eca8f889ed05addb840f24254e364",
+        "git_mode": "100644",
+        "exact_commit_path_chain_verified": true
+      }
+    }
+  ],
+  "counter_distinctions": {
+    "progress": "busy-loop iterations, not ns",
+    "interrupt_count": "13 expected delivered IRQs in the positive fixture",
+    "departures": "5+5+3=13 including final non-switch supervisor return",
+    "actual_switches": "12 expected in fixture, incremented only after successful transition and slot checks",
+    "ready_changes": "parked task block/wake, not automatically outgoing-task nvcsw"
+  },
+  "missing_contracts": [
+    "Authoritative TID/TGID task/group incarnation issuer and current-slot/frame binding",
+    "Producer-owned exact event sequence/replay identity distinct from numerical payload equality",
+    "Clock identity, integer-ns conversion, monotonicity/wrap and per-CPU sampling points",
+    "Actual user/system, IRQ/NMI/idle and migration attribution",
+    "Committed outgoing-switch classification and no duplicate count after compensation/stay/failure",
+    "MM/group high-water RSS source and actual page units",
+    "Classified minor/major fault acquisition; no experiments performed",
+    "Per-task accounted block-I/O byte attribution and fixed enable configuration",
+    "Complete coherent membership collection independent of runnable bitmap",
+    "Final capture, sealed/dead retention, one-time group/child transfer and eventual reclamation",
+    "CPU previous24 bound to exact group lifetime and mode",
+    "Qualified native ABI/tool/stack bridge between historical kernel-tlb/Core-v8 sources and disjoint providers"
+  ],
+  "minimum_next_patch": {
+    "name": "task_accounting_owned_group",
+    "status": "PROPOSED_ORDINARY_RECORD_COORDINATOR_NOT_IMPLEMENTED",
+    "new_paths": [
+      "src/task_accounting_owned_group.hepta",
+      "compatibility/task-accounting-owned-group-abi.json",
+      "tools/author_task_accounting_owned_group.py",
+      "tests/task_accounting_owned_group_oracle.py",
+      "docs/native-task-accounting-owned-group.md"
+    ],
+    "profile": "One fixed two-member leader/worker group; exclusive fully allocated ordinary disjoint roots",
+    "operations": [
+      "initialize from explicit external identity/config seed",
+      "resolve member handle and expected sequence, construct188 event from owned identity, stage/apply/commit",
+      "collect both registered leaves including SEALED through unchanged198"
+    ],
+    "bytes_ABI_frozen": false,
+    "identity_issuer_external": true,
+    "observations_external": true,
+    "trusted_kernel_producer_claimed": false,
+    "slot_reuse_or_reap_in_first_slice": false,
+    "acceptance_criteria_document": "producer-audit.md#acceptance-criteria-for-that-candidate"
+  },
+  "qualification": {
+    "new_HIA_compilation": 0,
+    "new_C_compilation": 0,
+    "new_subject_entries": 0,
+    "new_project_module_imports": 0,
+    "new_project_CLI_or_model_calls": 0,
+    "new_QEMU": 0,
+    "new_CI": 0,
+    "Git_mutations": 0,
+    "full_linux_acceptance": "HOLD",
+    "trusted_producer": "NOT_ESTABLISHED",
+    "ordinary_next_patch": "PROPOSAL_ONLY"
+  },
+  "evidence_credit": "Retained reports/documentation are source-bound read evidence only. This audit does not rerun or revalidate their complete object/guest closures."
+}
