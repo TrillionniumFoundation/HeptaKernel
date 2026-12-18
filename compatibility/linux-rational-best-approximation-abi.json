@@ -1,6 +1,6 @@
 {
   "schema": "heptakernel.linux-rational-best-approximation-abi.v1",
-  "status": "FROZEN_SOURCE_CANDIDATE_NOT_COMPILED_OR_NATIVE_QUALIFIED",
+  "status": "DOUBLE_COMPILED_FIRST_NATIVE_FAILED_CORRECTED_ORACLE_PENDING",
   "linux_baseline": {
     "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
     "path": "lib/math/rational.c",
@@ -145,17 +145,17 @@
     }
   ],
   "mathematical_qualification": {
-    "status": "PLANNED_ONLY",
-    "finite_domain": "n <= 65535, 1 <= d <= 65535, 0 <= maxn <= 31, 1 <= maxd <= 32; fixture's explicitly selected 12784 tuples",
+    "status": "CORRECTED_FIXTURE_NOT_NATIVE_PASSED",
+    "finite_domain": "n <= 65535, 1 <= d <= 65535, 1 <= maxn <= 31, 1 <= maxd <= 32; fixture's selected 12754 positive-bound tuples",
     "oracle": "Enumerate every allowed numerator and positive denominator, compare exact absolute rational errors via unsigned 128-bit cross-products. Ties accepted; original Linux body independently fixes exact output selection.",
-    "expected_cases": 12784,
-    "expected_candidate_fractions": 517638,
+    "expected_cases": 12754,
+    "expected_candidate_fractions": 517173,
     "universal_best_fraction_theorem_claim": false
   },
   "fixture": {
-    "bytes": 10115,
-    "sha256": "76fc577961d642bef7c7902fea0e5e55b37569aa080af55a65b4a00a7a5f8c3b",
-    "git_blob": "c99361fab7bd3066ee51c45b05c689f2ffd3bf3a"
+    "bytes": 13074,
+    "sha256": "b5f1dc9591326b96548fd31116373a82c12986cecb202a49d65bdc1b4bef8466",
+    "git_blob": "5bdfe2ce55efe49c254793aa0f706fd2c156accb"
   },
   "reference_header": {
     "bytes": 3719,
@@ -168,25 +168,88 @@
     "successes": 77616,
     "short_view_no_write": 512,
     "linux_reference_calls": 25872,
-    "mathematical_cases": 12784,
-    "mathematical_candidates": 517638,
+    "mathematical_cases": 12754,
+    "mathematical_candidates": 517173,
     "kunit_vectors": 8,
     "placements": 3,
     "ffi_short_controls": 128,
     "directed_compatibility_controls": 3,
-    "whole_buffer_bytes_factor": 78000
+    "whole_buffer_bytes_factor": 78000,
+    "zero_numerator_bound_cases": 1031,
+    "zero_denominator_bound_cases": 1002,
+    "both_zero_bound_cases": 101,
+    "zero_bound_oracle_cases": 1932,
+    "zero_bound_math_reclassified_cases": 30,
+    "zero_bound_math_nonzero_results": 9
   },
   "actual": {
-    "compiler_calls": 0,
-    "host_compiler_calls": 0,
-    "native_entries": 0,
+    "compiler_calls": 2,
+    "host_compiler_calls": 1,
+    "native_runs": 1,
+    "native_entries": null,
+    "native_final_fixture_counts_reported": false,
     "guest_entries": 0,
-    "status": "NOT_EXECUTED_EXECUTOR_OFFLINE"
+    "status": "FIRST_NATIVE_FAIL_PRESERVED_CORRECTED_FIXTURE_NOT_EXECUTED"
   },
   "limitations": [
     "One LP64/little-endian borrowed-output adapter, not the original two-pointer C ABI or all-architecture ABI qualification.",
     "No aliasing raw-output pointers, concurrent output observer, kernel caller, clock/PLL or guest/SMP qualification.",
     "The fixed Linux algorithm can be mathematically non-optimal at extreme unsigned wrap boundaries; compatibility preserves that behavior explicitly.",
-    "Source/static accounting is not evidence of successful HIA parsing, lowering or execution."
-  ]
+    "Two compilations and complete linked physical-byte checks are observed. The first native run failed the independent oracle's zero-bound domain assumption; the corrected fixture remains unexecuted."
+  ],
+  "zero_upper_bound_qualification": {
+    "status": "CORRECTED_FIXTURE_SOURCE_ONLY",
+    "domain": "All original fixture tuples with maxn == 0 or maxd == 0; all scalar inputs remain u64.",
+    "oracle": "Independent closed form: d==0 gives 1/0; otherwise maxd==0 gives maxn/1; otherwise maxn==0 and n==0 or n>=d gives 0/1; for 0<n<d choose 1/maxd iff u64(2*maxd)>floor(d/n), else 0/1. The doubled bound wraps as upstream unsigned long does.",
+    "expected_cases": 1932,
+    "zero_numerator_bound_cases": 1031,
+    "zero_denominator_bound_cases": 1002,
+    "both_zero_bound_cases": 101,
+    "old_math_cohort_reclassified": 30,
+    "old_math_cohort_nonzero_results": 9,
+    "all_original_inputs_and_HIA_calls_retained": true,
+    "zero_bound_optimality_claim": false
+  },
+  "observed_double_compile": {
+    "ready": "7a8033da09c1b08f0c98514d4e497f15fb1d6a4b",
+    "object": {
+      "bytes": 9248,
+      "sha256": "c60f70801fd202a9d4acb99c5918923b9cf20bc8f119694cdfd489a57cc591b2",
+      "git_content_identity": "4444eff9dc81bc2269cfb68ad4d94cb774d404b8"
+    },
+    "complete_streams_identical": true,
+    "stderr_bytes": [
+      0,
+      0
+    ]
+  },
+  "first_native_failure": {
+    "ready": "400e238301e5675718affd32115f3bdbae8c7547",
+    "fixture": {
+      "bytes": 10115,
+      "sha256": "76fc577961d642bef7c7902fea0e5e55b37569aa080af55a65b4a00a7a5f8c3b",
+      "git_blob": "c99361fab7bd3066ee51c45b05c689f2ffd3bf3a"
+    },
+    "report_git_blob": "7bc0dc067dd78a200f971e7c3e8e98ccb141343f",
+    "native_exit_code": 1,
+    "native_stderr": "rational fixture: bounded mathematical answer\n",
+    "runtime_tuple_captured": false,
+    "linked_byte_review_git_blob": "78bdd70a6299caaf028301d12443ee5d26560a03",
+    "complete_HIA_text_bytes_equal": 8133,
+    "complete_metadata_bytes_equal": 352,
+    "semantic_status": "FAIL"
+  },
+  "source_math_review": {
+    "method": {
+      "bytes": 6633,
+      "sha256": "fa1b6069fd34f8d9b7ba95f33573f3cf9b8f04b80dd34c7824959e77bf986dcd",
+      "git_blob": "6166cd9686b69e8978d32f00f4dbf89b0a1f7c3b"
+    },
+    "result": {
+      "bytes": 9113,
+      "sha256": "c45cb6d2faff2678d44997f715a07a0e41746ac685a65c61157f01ad07c34132",
+      "git_blob": "bd23d2b46a653d3f17083155167930a98ae52194"
+    },
+    "scope": "Pure data and independent fraction enumeration; not a corrected native pass."
+  }
 }

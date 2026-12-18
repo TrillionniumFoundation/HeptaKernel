@@ -1,97 +1,135 @@
-# HIA rational approximation: frozen LP64 source
+# HIA rational approximation: LP64 implementation and validation
 
-The HIA candidate translates the complete control flow of pinned Linux
+The HIA source translates the complete control flow of pinned Linux
 `7595a62d45ee1a2297eafa5f2ef5d0a45142d84d`,
-`lib/math/rational.c:rational_best_approximation`. **This checkpoint contains
-frozen source and a finite validation plan; it has not been compiled or executed.**
-The execution environment reported offline before either subject stage began.
+`lib/math/rational.c:rational_best_approximation`. The two actual HIA compilations
+produced identical 9,248-byte objects. The first native validation failed an
+incorrect zero-bound assumption in the independent mathematical oracle.
+**The first failure is retained. The corrected fixture has not been executed.**
 
 ## Interface and exact scope
 
 `native_linux_rational_best_approximation(output:mutbuf, n:u64, d:u64,
 max_n:u64, max_d:u64) -> u32` uses six LP64 machine argument words. A successful
-call writes a little-endian numerator at bytes 0–7 and denominator at bytes 8–15,
-then returns 0. Extra view capacity remains unchanged. A view shorter than
+call writes a little-endian numerator at bytes 0–7 and denominator at bytes 8–15
+and returns 0. Extra view capacity remains unchanged. A view shorter than
 16 bytes returns 2 before backing access or arithmetic division. Success requires
 an exclusive writable view with valid backing.
 
 All four scalar inputs retain their complete u64 domains. Input denominator zero
-returns the original initialized pair 1/0. Zero bounds keep the original
-algorithm's behavior. The checked division/remainder sites are dominated by
-nonzero-divisor branches. Products, additions, bound subtractions, twice-term
-selection and tie products use explicit modulo-`2^64` arithmetic, as in the
-original LP64 unsigned-long implementation. The Euclidean remainder decreases
-until zero unless the bound selection terminates sooner.
+returns the original initialized pair 1/0. Zero bounds retain the original
+algorithm's behavior. Products, sums, bound subtractions, twice-term selection
+and tie products explicitly wrap modulo `2^64`, matching LP64 unsigned long.
+Checked division/remainder sites have nonzero-divisor branches. The Euclidean
+remainder decreases until zero unless the bound selection terminates sooner.
 
-This adapter has one contiguous borrowed output, while the original C interface
-has two output pointers. Its output layout, ownership and extra refusal result
-are explicit; it is not claimed to be the original raw C ABI or to support
-overlapping output pointer behavior.
+The adapter has one contiguous borrowed output; the original C interface has two
+output pointers. The layout, ownership and extra refusal status are explicit.
+Original raw C ABI and overlapping-output-pointer equivalence are not claimed.
 
-## Unsigned compatibility and mathematical optimality
+## Zero upper bounds and mathematical optimality
 
-The complete u64 scalar translation and finite mathematical checks are separate
-claims. The fixed Linux function itself does not establish a global
-unbounded-arithmetic best-fraction theorem.
+The full scalar compatibility contract and finite mathematical checks are separate.
+The first fixture erroneously admitted `max_n=0` into its bounded-optimality
+domain. Pinned Linux can return a positive numerator there. For example,
+`(n,d,max_n,max_d)=(1,2,0,2)` produces 1/2. Its numerator exceeds the zero bound.
 
-For example, with `n=1`, `d=ULONG_MAX`, `max_n=1` and
-`max_d=ULONG_MAX-1`, the source reaches `t=ULONG_MAX-1`. Its
-`2u*t` wraps to `ULONG_MAX-3`, selecting 0/1. The exact real-number error
-of 1/(ULONG_MAX-1) is smaller. The HIA source deliberately preserves the fixed
-unsigned behavior. The fixture names this as a wrap-compatibility control.
-Likewise, (0, 5, ULONG_MAX, 0) follows the original result ULONG_MAX/1, and
-(0, 0, 0, 0) follows 1/0. These are source-derived expectations; they are not
-native results at this checkpoint.
+The first actual native run stopped at the fixture's reference-answer bound
+assertion, with exactly `rational fixture: bounded mathematical answer\n` on
+stderr. It did not print a failing tuple or final counters. Independent source
+analysis of the unchanged sequenced RNG predicts the first such failure at RNG
+index 392: `(37148,40767,0,12)` yields 1/12. This tuple is a source-derived
+prediction, not a runtime-captured diagnostic.
 
-The independent mathematical oracle enumerates all bounded fractions for
-12,784 selected inputs with `n <= 65535`, `1 <= d <= 65535`,
-`max_n <= 31` and `1 <= max_d <= 32`. Exact unsigned 128-bit cross-products
-compare absolute rational errors without reimplementing continued fractions.
-It admits all equal-error ties. The fixed Linux reference separately requires
-the exact output pair. There are 517,638 planned candidate-fraction comparisons.
-No mathematical optimum assertion is made for the wide-input compatibility
-matrix or degenerate denominator/bound cases.
+The correction changes the oracle classification and adds diagnostics. It retains
+every original input, all three output placements, all HIA calls, the original
+Linux reference, the HIA source and the previously compiled object. All 1,932
+ordinary tuples with a zero upper bound still undergo exact Linux/HIA comparison
+and an independent closed-form compatibility check:
 
-## Finite fixture
+| Condition, in order | Fixed-Linux output |
+| --- | --- |
+| Input denominator `d=0` | 1/0 |
+| `d>0` and `max_d=0` | `max_n`/1 |
+| Otherwise `max_n=0`, and `n=0` or `n>=d` | 0/1 |
+| Otherwise `0<n<d`, and wrapped `2*max_d > floor(d/n)` | 1/`max_d` |
+| Remaining zero-bound case | 0/1 |
 
-The planned fixture contains 25,872 scalar tuples, each tested at three output
-placements: immediately after a leading guard, immediately before a trailing
-guard, and an unaligned offset. It retains all eight original Linux KUnit
-parameter records unchanged and checks their expected pairs.
+The last two rows follow from the first two convergents: the second numerator is
+1, its permitted final coefficient is `max_d`, and the tie product is zero.
+Doubling `max_d` retains unsigned 64-bit wrap. This includes results outside
+zero bounds and makes no mathematical-optimality assertion about them.
+
+The original mathematical cohort contains 30 zero-bound tuples; nine produce
+nonzero numerators. They remain present and are counted as compatibility controls.
+Strict mathematical optimality now covers 12,754 selected tuples with
+`n <= 65535`, `1 <= d <= 65535`, `1 <= max_n <= 31` and
+`1 <= max_d <= 32`. Enumeration compares every allowed fraction using exact
+unsigned 128-bit cross-products: 517,173 candidate fractions. Equal-error ties
+are accepted; the original Linux body separately fixes the exact pair.
+
+No universal real-arithmetic best-fraction theorem is claimed. For example,
+`(1,ULONG_MAX,1,ULONG_MAX-1)` retains the source's twice-term wrap result 0/1,
+although 1/(ULONG_MAX-1) has smaller real error. The existing zero-denominator-bound
+and zero-input-denominator directed controls also remain unchanged.
+
+## Finite fixture and unchanged inputs
+
+The fixture retains all 25,872 original scalar tuples:
 
 | Matrix | Scalar tuples |
 | --- | ---: |
 | Pinned KUnit records | 8 |
 | n=0..15, d=1..15, both caps=1..7 | 11,760 |
-| Ten full-width/zero edges in each input position | 10,000 |
+| Ten full-width/zero edges in every input position | 10,000 |
 | Fixed-seed, explicitly sequenced unsigned random inputs | 4,096 |
 | Long Euclidean/Fibonacci and named compatibility inputs | 8 |
 | Total | 25,872 |
 
-This gives 77,616 successful candidate calls. There are 384 valid-backing short
-views and 128 explicit NULL/PROT_NONE short-view refusal probes, for 78,128 total
-candidate calls. The invalid-backing probes are low-level FFI refusal checks;
-they are not evidence of legal positive borrowed views. The fixture compares
-the entire writable backing after every valid-view call: 78,000 page lengths,
-or 319,488,000 cumulative bytes for a 4,096-byte page.
+The complete original ordinary-input sequence is 827,904 bytes when each tuple
+is four little-endian u64 words. Its SHA-256 is
+`8d5f7650db0436fb127342995aa6e5b96f0dee689b866df548456158b11111ef`.
+The main input-generation block and the HIA/reference/placement part of
+`check_case` remain byte-identical in the correction.
 
-The standalone C reference retains the complete original function body and only
-changes its name and storage class. Its unsigned-long `min` binding evaluates
-both arguments once and uses the original comparison/tie semantics. All fixed
-upstream files, original KUnit records and the complete reference relation are
-retained. No Linux generator or live device operation is part of this test.
+Planned candidate counts remain 77,616 successful calls, 384 valid-backing short
+views and 128 NULL/PROT_NONE short-view refusal probes: 78,128 total. Invalid-backing
+probes are low-level FFI refusals, not successful legal borrowed-view claims.
+Whole writable backing comparison remains 78,000 page lengths, or 319,488,000
+bytes at a 4,096-byte page. These are planned full-run counts; the failed run did
+not print completed counts.
 
-## Compilation and execution status
+New explicit compatibility counters are 1,031 zero numerator bounds, 1,002 zero
+denominator bounds and 101 cases with both bounds zero. Their union is 1,932
+independently checked zero-bound cases. The 30 reclassified mathematical-cohort
+cases and their nine nonzero results are also counted explicitly.
 
-The two-compile method changes four exact contexts in the already retained
-OR/XOR method: source path, source identity, report schema and output basename.
-The original compiler pin, read/stability checks, environment, time/resource
-limits, stream custody, equality check and failure handling are unchanged.
-Both complete forward and inverse relations are saved.
+The C reference retains the complete original Linux body, changing only storage
+class and name. Its unsigned-long `min` evaluates arguments once and preserves
+comparison/tie semantics. The eight original KUnit records and complete upstream
+source relation are retained.
 
-Before actual compilation, ROOT must read the frozen source/method and a fresh
-physical preflight must establish the current executor, compiler and task bytes.
-A native invocation method can only be frozen after the compiled object's full
-identity exists. The current counts are **planned fixture counts**, not observed
-passes. HIA parse/lowering, actual object metadata, linked text, native execution
-and any kernel caller remain unqualified.
+## Observed execution and retained failure
+
+The frozen compiler produced the same complete ELF object twice:
+`4444eff9dc81bc2269cfb68ad4d94cb774d404b8`. Both compiler exits were zero,
+both stderr files were empty, and original source/compiler bytes were unchanged.
+
+The first authorized native campaign performed one GCC build (exit 0) and one
+native invocation (exit 1). Its failed image is 29,728 bytes with SHA-256
+`44164ec5387369e17203a3dad31adc9afc88f3ae27c7c3dcd581d3085b627c99`.
+The full report, command streams, tool-terminal receipts, source, methods,
+object and failed image remain in `native-failure-01`; none is overwritten.
+
+The reviewed pure linked-byte check confirmed that the failed image physically
+contains all 8,133 original HIA text bytes and all 352 ABI metadata bytes
+unchanged, including internal implementation beyond the 101-byte export wrapper.
+It also checked export binding, zero object relocations and a non-executable
+stack. Both command closures and the final ownership closure were complete with
+empty signal/reap lists. Six host executables were fully reread unchanged.
+These structural observations do not change the semantic FAIL.
+
+A corrected native campaign requires a separately reviewed new fixture/method
+and fresh output directory. No new HIA compilation is needed because the HIA
+source and actual object are unchanged. No corrected native pass, complete
+host SDK, kernel caller, guest, SMP or full Linux completion is claimed.

@@ -22,11 +22,24 @@ static size_t page_size;
 static uint64_t attempts, successes, short_views, ordinary_cases;
 static uint64_t reference_calls, mathematical_cases, mathematical_candidates;
 static uint64_t whole_buffer_bytes_compared, ffi_short_controls;
+static uint64_t zero_numerator_bound_cases, zero_denominator_bound_cases, both_zero_bound_cases;
+static uint64_t zero_bound_oracle_cases, zero_bound_math_reclassified_cases;
+static uint64_t zero_bound_math_nonzero_results;
 
 static void fail(const char *what)
 {
     fprintf(stderr, "rational fixture: %s\n", what);
     exit(1);
+}
+
+static void fail_case(const char *what, struct input x, struct pair answer)
+{
+    fprintf(stderr,
+        "rational tuple: n=%" PRIu64 " d=%" PRIu64
+        " maxn=%" PRIu64 " maxd=%" PRIu64
+        " answer_n=%" PRIu64 " answer_d=%" PRIu64 "\n",
+        x.n, x.d, x.maxn, x.maxd, answer.n, answer.d);
+    fail(what);
 }
 
 static uint64_t load64(const unsigned char *p)
@@ -67,25 +80,53 @@ static __uint128_t absolute_error_numerator(struct input x, uint64_t n, uint64_t
 }
 
 /* Full fraction enumeration, independent of continued fractions. This is called
- * only with n <= 65535, 1 <= d <= 65535, maxn <= 31 and 1 <= maxd <= 32.
+ * only with n <= 65535, 1 <= d <= 65535, 1 <= maxn <= 31 and 1 <= maxd <= 32.
  * The exact cross-products fit comfortably in unsigned 128 bits.
  * Every tie is accepted here; the original Linux body separately fixes ties. */
 static void check_mathematical_optimum(struct input x, struct pair answer)
 {
-    if (x.n > 65535 || !x.d || x.d > 65535 || x.maxn > 31 ||
-        !x.maxd || x.maxd > 32) fail("independent oracle domain");
+    if (x.n > 65535 || !x.d || x.d > 65535 || !x.maxn || x.maxn > 31 ||
+        !x.maxd || x.maxd > 32) fail_case("independent oracle domain", x, answer);
     if (!answer.d || answer.n > x.maxn || answer.d > x.maxd)
-        fail("bounded mathematical answer");
+        fail_case("bounded mathematical answer", x, answer);
     __uint128_t answer_error = absolute_error_numerator(x, answer.n, answer.d);
     for (uint64_t den = 1; den <= x.maxd; ++den) {
         for (uint64_t num = 0; num <= x.maxn; ++num) {
             __uint128_t error = absolute_error_numerator(x, num, den);
             if (error * answer.d < answer_error * den)
-                fail("a closer enumerated fraction exists");
+                fail_case("a closer enumerated fraction exists", x, answer);
             ++mathematical_candidates;
         }
     }
     ++mathematical_cases;
+}
+
+/* Independent closed form for every zero-upper-bound input in this fixture.
+ * With d == 0 the fixed Linux body returns its initial 1/0. With maxd == 0
+ * and positive d, the first semiconvergent is maxn/1. Otherwise maxn == 0:
+ * n == 0 or n >= d gives 0/1; for 0 < n < d, the second convergent exceeds
+ * maxn and chooses 1/maxd exactly when twice maxd exceeds floor(d/n).
+ * The tie term is zero. Twice maxd deliberately wraps in unsigned 64 bits.
+ * These are compatibility results, including outputs outside zero bounds. */
+static void check_zero_bound_compatibility(struct input x, struct pair answer)
+{
+    if (x.maxn && x.maxd) fail_case("zero-bound oracle domain", x, answer);
+    struct pair want = {0, 1};
+    if (!x.d) {
+        want.n = 1;
+        want.d = 0;
+    } else if (!x.maxd) {
+        want.n = x.maxn;
+    } else if (x.n && x.n < x.d) {
+        uint64_t twice = UINT64_C(2) * x.maxd;
+        if (twice > x.d / x.n) {
+            want.n = 1;
+            want.d = x.maxd;
+        }
+    }
+    if (answer.n != want.n || answer.d != want.d)
+        fail_case("zero-bound Linux compatibility", x, answer);
+    ++zero_bound_oracle_cases;
 }
 
 static struct pair check_case(struct input x, int mathematical)
@@ -110,7 +151,18 @@ static struct pair check_case(struct input x, int mathematical)
         whole_buffer_bytes_compared += page_size;
         ++successes;
     }
-    if (mathematical) check_mathematical_optimum(x, answer);
+    if (!x.maxn) ++zero_numerator_bound_cases;
+    if (!x.maxd) ++zero_denominator_bound_cases;
+    if (!x.maxn && !x.maxd) ++both_zero_bound_cases;
+    if (!x.maxn || !x.maxd) check_zero_bound_compatibility(x, answer);
+    if (mathematical) {
+        if (x.maxn && x.maxd) {
+            check_mathematical_optimum(x, answer);
+        } else {
+            ++zero_bound_math_reclassified_cases;
+            if (answer.n) ++zero_bound_math_nonzero_results;
+        }
+    }
     ++ordinary_cases;
     return answer;
 }
@@ -235,8 +287,11 @@ int main(void)
     }
 
     if (ordinary_cases != 25872 || attempts != 78128 || successes != 77616 ||
-        short_views != 512 || reference_calls != 25872 || mathematical_cases != 12784 ||
-        ffi_short_controls != 128 || mathematical_candidates != 517638 ||
+        short_views != 512 || reference_calls != 25872 || mathematical_cases != 12754 ||
+        ffi_short_controls != 128 || mathematical_candidates != 517173 ||
+        zero_numerator_bound_cases != 1031 || zero_denominator_bound_cases != 1002 ||
+        both_zero_bound_cases != 101 || zero_bound_oracle_cases != 1932 ||
+        zero_bound_math_reclassified_cases != 30 || zero_bound_math_nonzero_results != 9 ||
         whole_buffer_bytes_compared != UINT64_C(78000) * page_size)
         fail("fixture accounting");
 
@@ -246,10 +301,18 @@ int main(void)
            ",\"mathematical_cases\":%" PRIu64 ",\"mathematical_candidates\":%" PRIu64
            ",\"whole_buffer_bytes_compared\":%" PRIu64 ",\"page_size\":%zu"
            ",\"kunit_vectors\":8,\"placements\":3,\"ffi_short_controls\":%" PRIu64
-           ",\"directed_compatibility_controls\":3,\"guest_entries\":0}\n",
+           ",\"directed_compatibility_controls\":3"
+           ",\"zero_numerator_bound_cases\":%" PRIu64
+           ",\"zero_denominator_bound_cases\":%" PRIu64
+           ",\"both_zero_bound_cases\":%" PRIu64
+           ",\"zero_bound_oracle_cases\":%" PRIu64
+           ",\"zero_bound_math_reclassified_cases\":%" PRIu64
+           ",\"zero_bound_math_nonzero_results\":%" PRIu64 ",\"guest_entries\":0}\n",
            ordinary_cases, attempts, successes, short_views, reference_calls,
            mathematical_cases, mathematical_candidates, whole_buffer_bytes_compared,
-           page_size, ffi_short_controls);
+           page_size, ffi_short_controls, zero_numerator_bound_cases,
+           zero_denominator_bound_cases, both_zero_bound_cases, zero_bound_oracle_cases,
+           zero_bound_math_reclassified_cases, zero_bound_math_nonzero_results);
     free(expected);
     if (munmap(mapping, 3 * page_size)) fail("munmap");
     return 0;

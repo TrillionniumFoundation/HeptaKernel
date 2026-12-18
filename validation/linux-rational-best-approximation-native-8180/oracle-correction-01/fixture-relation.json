@@ -1,0 +1,112 @@
+{
+  "schema": "heptakernel.rational-zero-bound-fixture-correction.v1",
+  "original_fixture": {
+    "bytes": 10115,
+    "sha256": "76fc577961d642bef7c7902fea0e5e55b37569aa080af55a65b4a00a7a5f8c3b",
+    "git_blob": "c99361fab7bd3066ee51c45b05c689f2ffd3bf3a"
+  },
+  "candidate_fixture": {
+    "bytes": 13074,
+    "sha256": "b5f1dc9591326b96548fd31116373a82c12986cecb202a49d65bdc1b4bef8466",
+    "git_blob": "5bdfe2ce55efe49c254793aa0f706fd2c156accb"
+  },
+  "contexts": [
+    {
+      "before": "static uint64_t whole_buffer_bytes_compared, ffi_short_controls;\n",
+      "after": "static uint64_t whole_buffer_bytes_compared, ffi_short_controls;\nstatic uint64_t zero_numerator_bound_cases, zero_denominator_bound_cases, both_zero_bound_cases;\nstatic uint64_t zero_bound_oracle_cases, zero_bound_math_reclassified_cases;\nstatic uint64_t zero_bound_math_nonzero_results;\n",
+      "occurrences": 1
+    },
+    {
+      "before": "static uint64_t load64(const unsigned char *p)\n",
+      "after": "static void fail_case(const char *what, struct input x, struct pair answer)\n{\n    fprintf(stderr,\n        \"rational tuple: n=%\" PRIu64 \" d=%\" PRIu64\n        \" maxn=%\" PRIu64 \" maxd=%\" PRIu64\n        \" answer_n=%\" PRIu64 \" answer_d=%\" PRIu64 \"\\n\",\n        x.n, x.d, x.maxn, x.maxd, answer.n, answer.d);\n    fail(what);\n}\n\nstatic uint64_t load64(const unsigned char *p)\n",
+      "occurrences": 1
+    },
+    {
+      "before": " * only with n <= 65535, 1 <= d <= 65535, maxn <= 31 and 1 <= maxd <= 32.\n",
+      "after": " * only with n <= 65535, 1 <= d <= 65535, 1 <= maxn <= 31 and 1 <= maxd <= 32.\n",
+      "occurrences": 1
+    },
+    {
+      "before": "    if (x.n > 65535 || !x.d || x.d > 65535 || x.maxn > 31 ||\n        !x.maxd || x.maxd > 32) fail(\"independent oracle domain\");\n",
+      "after": "    if (x.n > 65535 || !x.d || x.d > 65535 || !x.maxn || x.maxn > 31 ||\n        !x.maxd || x.maxd > 32) fail_case(\"independent oracle domain\", x, answer);\n",
+      "occurrences": 1
+    },
+    {
+      "before": "        fail(\"bounded mathematical answer\");",
+      "after": "        fail_case(\"bounded mathematical answer\", x, answer);",
+      "occurrences": 1
+    },
+    {
+      "before": "                fail(\"a closer enumerated fraction exists\");",
+      "after": "                fail_case(\"a closer enumerated fraction exists\", x, answer);",
+      "occurrences": 1
+    },
+    {
+      "before": "static struct pair check_case(struct input x, int mathematical)\n",
+      "after": "/* Independent closed form for every zero-upper-bound input in this fixture.\n * With d == 0 the fixed Linux body returns its initial 1/0. With maxd == 0\n * and positive d, the first semiconvergent is maxn/1. Otherwise maxn == 0:\n * n == 0 or n >= d gives 0/1; for 0 < n < d, the second convergent exceeds\n * maxn and chooses 1/maxd exactly when twice maxd exceeds floor(d/n).\n * The tie term is zero. Twice maxd deliberately wraps in unsigned 64 bits.\n * These are compatibility results, including outputs outside zero bounds. */\nstatic void check_zero_bound_compatibility(struct input x, struct pair answer)\n{\n    if (x.maxn && x.maxd) fail_case(\"zero-bound oracle domain\", x, answer);\n    struct pair want = {0, 1};\n    if (!x.d) {\n        want.n = 1;\n        want.d = 0;\n    } else if (!x.maxd) {\n        want.n = x.maxn;\n    } else if (x.n && x.n < x.d) {\n        uint64_t twice = UINT64_C(2) * x.maxd;\n        if (twice > x.d / x.n) {\n            want.n = 1;\n            want.d = x.maxd;\n        }\n    }\n    if (answer.n != want.n || answer.d != want.d)\n        fail_case(\"zero-bound Linux compatibility\", x, answer);\n    ++zero_bound_oracle_cases;\n}\n\nstatic struct pair check_case(struct input x, int mathematical)\n",
+      "occurrences": 1
+    },
+    {
+      "before": "    if (mathematical) check_mathematical_optimum(x, answer);\n",
+      "after": "    if (!x.maxn) ++zero_numerator_bound_cases;\n    if (!x.maxd) ++zero_denominator_bound_cases;\n    if (!x.maxn && !x.maxd) ++both_zero_bound_cases;\n    if (!x.maxn || !x.maxd) check_zero_bound_compatibility(x, answer);\n    if (mathematical) {\n        if (x.maxn && x.maxd) {\n            check_mathematical_optimum(x, answer);\n        } else {\n            ++zero_bound_math_reclassified_cases;\n            if (answer.n) ++zero_bound_math_nonzero_results;\n        }\n    }\n",
+      "occurrences": 1
+    },
+    {
+      "before": "        short_views != 512 || reference_calls != 25872 || mathematical_cases != 12784 ||\n        ffi_short_controls != 128 || mathematical_candidates != 517638 ||\n",
+      "after": "        short_views != 512 || reference_calls != 25872 || mathematical_cases != 12754 ||\n        ffi_short_controls != 128 || mathematical_candidates != 517173 ||\n        zero_numerator_bound_cases != 1031 || zero_denominator_bound_cases != 1002 ||\n        both_zero_bound_cases != 101 || zero_bound_oracle_cases != 1932 ||\n        zero_bound_math_reclassified_cases != 30 || zero_bound_math_nonzero_results != 9 ||\n",
+      "occurrences": 1
+    },
+    {
+      "before": "           \",\\\"directed_compatibility_controls\\\":3,\\\"guest_entries\\\":0}\\n\",",
+      "after": "           \",\\\"directed_compatibility_controls\\\":3\"\n           \",\\\"zero_numerator_bound_cases\\\":%\" PRIu64\n           \",\\\"zero_denominator_bound_cases\\\":%\" PRIu64\n           \",\\\"both_zero_bound_cases\\\":%\" PRIu64\n           \",\\\"zero_bound_oracle_cases\\\":%\" PRIu64\n           \",\\\"zero_bound_math_reclassified_cases\\\":%\" PRIu64\n           \",\\\"zero_bound_math_nonzero_results\\\":%\" PRIu64 \",\\\"guest_entries\\\":0}\\n\",",
+      "occurrences": 1
+    },
+    {
+      "before": "           page_size, ffi_short_controls);\n",
+      "after": "           page_size, ffi_short_controls, zero_numerator_bound_cases,\n           zero_denominator_bound_cases, both_zero_bound_cases, zero_bound_oracle_cases,\n           zero_bound_math_reclassified_cases, zero_bound_math_nonzero_results);\n",
+      "occurrences": 1
+    }
+  ],
+  "complete_forward_and_inverse": true,
+  "unchanged_inputs": "All KUnit, exhaustive small, edge-product, fixed sequenced RNG and directed input generation, all three placements, HIA calls and short-view controls remain byte-identical. HIA source, Linux reference, compiled object and first FAIL campaign are unchanged.",
+  "changed_scope": "Restrict strict mathematical optimality to positive maxn/maxd; independently classify and check all zero-upper-bound compatibility cases with the exact unsigned-width closed form; add tuple/answer failure diagnostics and corresponding counters.",
+  "expected": {
+    "ordinary_cases": 25872,
+    "mathematical_cases": 12754,
+    "mathematical_candidates": 517173,
+    "zero_numerator_bound_cases": 1031,
+    "zero_denominator_bound_cases": 1002,
+    "both_zero_bound_cases": 101,
+    "zero_bound_oracle_cases": 1932,
+    "zero_bound_math_reclassified_cases": 30,
+    "zero_bound_math_nonzero_results": 9,
+    "attempts": 78128,
+    "successes": 77616,
+    "short_view_no_write": 512,
+    "whole_buffer_page_factor": 78000
+  },
+  "first_failure_ready": "400e238301e5675718affd32115f3bdbae8c7547",
+  "pure_data_review_method": {
+    "bytes": 6633,
+    "sha256": "fa1b6069fd34f8d9b7ba95f33573f3cf9b8f04b80dd34c7824959e77bf986dcd",
+    "git_blob": "6166cd9686b69e8978d32f00f4dbf89b0a1f7c3b"
+  },
+  "pure_data_review_result": {
+    "bytes": 9113,
+    "sha256": "c45cb6d2faff2678d44997f715a07a0e41746ac685a65c61157f01ad07c34132",
+    "git_blob": "bd23d2b46a653d3f17083155167930a98ae52194"
+  },
+  "actual_new_GCC_queries_or_builds": 0,
+  "actual_new_native_runs": 0,
+  "automatic_retry": false,
+  "unchanged_main_generation_block": {
+    "bytes": 4187,
+    "sha256": "d0fe2fc3f4637fa8a5484ffa933345a0bb2e645334d800a047fa60978ed80ffa",
+    "git_blob": "7c3bbaecabb59a9dabb7bcd5124fa858510204c6"
+  },
+  "unchanged_check_case_HIA_reference_and_placement_prefix": {
+    "bytes": 1119,
+    "sha256": "b66806dffefc66359227332f434b0b9acffa326b9d3ff634f65df0937f1a913e",
+    "git_blob": "2bf0f56fc9fc6fbd0446df06371f325a516c83d5"
+  }
+}
