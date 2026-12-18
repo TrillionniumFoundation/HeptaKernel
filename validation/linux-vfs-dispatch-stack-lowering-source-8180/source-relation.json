@@ -1,0 +1,548 @@
+{
+  "schema": "heptakernel.linux-vfs-dispatch-stack-lowering-source-relation.v1",
+  "status": "COMPLETE_TEXT_INVERSE_SOURCE_ONLY",
+  "baseline": {
+    "path": "src/x86_linux_vfs_dispatch.hepta",
+    "bytes": 24999,
+    "sha256": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc",
+    "git_blob": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2"
+  },
+  "candidate": {
+    "path": "src/x86_linux_vfs_dispatch_stack_lowered.hepta.in",
+    "bytes": 39275,
+    "sha256": "4a57518915126fdce5c2a7e4df46bb5943d0b39330a7bbc5095f3e76f81045fd",
+    "git_blob": "b2fc66e40c3cf6b6fdf773c9a0ea9bf68dd6d03c"
+  },
+  "complete_patches": [
+    {
+      "name": "outline_monolithic_dispatcher_into_prepare_groups_and_exact_leaves",
+      "before": "fn native_linux_vfs_dispatch(request:mutbuf,arena:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:mutbuf,arena:mutbuf,state:mutbuf)\n  request_length:usize = buffer.len(request)\n  arena_length:usize = buffer.len(arena)\n  state_length:usize = buffer.len(state)\n  request_size:usize = const() {\"value\":224}\n  arena_size:usize = const() {\"value\":4192}\n  vector_arena_size:usize = const() {\"value\":33264}\n  positional_vector_arena_size:usize = const() {\"value\":33272}\n  positional_vector2_arena_size:usize = const() {\"value\":33288}\n  state_size:usize = const() {\"value\":9024}\n  request_exact:bool = compare.eq(request_length,request_size)\n  arena_exact:bool = compare.eq(arena_length,arena_size)\n  vector_arena_exact:bool = compare.eq(arena_length,vector_arena_size)\n  positional_vector_arena_exact:bool = compare.eq(arena_length,positional_vector_arena_size)\n  positional_vector2_arena_exact:bool = compare.eq(arena_length,positional_vector2_arena_size)\n  original_arena_accepted:bool = bool.or(arena_exact,vector_arena_exact)\n  previous_arena_accepted:bool = bool.or(original_arena_accepted,positional_vector_arena_exact)\n  arena_accepted:bool = bool.or(previous_arena_accepted,positional_vector2_arena_exact)\n  state_exact:bool = compare.eq(state_length,state_size)\n  request_arena_exact:bool = bool.and(request_exact,arena_accepted)\n  all_exact:bool = bool.and(request_arena_exact,state_exact)\n  branch all_exact normalize(request,arena,state) malformed()\nblock normalize(normalize_q:mutbuf,normalize_a:mutbuf,normalize_s:mutbuf)\n  sign_at:usize = const() {\"value\":3}\n  sign_byte:u8 = buffer.load(normalize_q,sign_at)\n  sign_mask:u8 = const() {\"value\":128}\n  sign_bits:u8 = bit.and(sign_byte,sign_mask)\n  zero_byte:u8 = const() {\"value\":0}\n  ones_byte:u8 = const() {\"value\":255}\n  negative:bool = compare.ne(sign_bits,zero_byte)\n  extension:u8 = select(negative,ones_byte,zero_byte)\n  first_high:usize = const() {\"value\":4}\n  jump normalize_loop(normalize_q,normalize_a,normalize_s,first_high,extension)\nblock normalize_loop(loop_q:mutbuf,loop_a:mutbuf,loop_s:mutbuf,loop_i:usize,loop_byte:u8)\n  number_width:usize = const() {\"value\":8}\n  more_high:bool = compare.lt(loop_i,number_width)\n  branch more_high normalize_byte(loop_q,loop_a,loop_s,loop_i,loop_byte) number(loop_q,loop_a,loop_s)\nblock normalize_byte(byte_q:mutbuf,byte_a:mutbuf,byte_s:mutbuf,byte_i:usize,byte_value:u8)\n  _ = buffer.store(byte_q,byte_i,byte_value)\n  increment:usize = const() {\"value\":1}\n  next_high:usize = int.add.wrap(byte_i,increment)\n  jump normalize_loop(byte_q,byte_a,byte_s,next_high,byte_value)\nblock number(number_q:mutbuf,number_a:mutbuf,number_s:mutbuf)\n  number_at:usize = const() {\"value\":0}\n  nr:u64 = call(number_q,number_at) {\"function\":\"unified_read_u64\"}\n  one:u64 = const() {\"value\":1}\n  pread:u64 = const() {\"value\":17}\n  pwrite:u64 = const() {\"value\":18}\n  sequential:bool = compare.le(nr,one)\n  positional_read:bool = compare.eq(nr,pread)\n  positional_write:bool = compare.eq(nr,pwrite)\n  positional:bool = bool.or(positional_read,positional_write)\n  io_allowed:bool = bool.or(sequential,positional)\n  branch io_allowed io(number_q,number_a,number_s) ioctl_number(number_q,number_a,number_s,nr)\nblock ioctl_number(ioctl_q:mutbuf,ioctl_a:mutbuf,ioctl_s:mutbuf,ioctl_nr:u64)\n  ioctl_value:u64 = const() {\"value\":16}\n  is_ioctl:bool = compare.eq(ioctl_nr,ioctl_value)\n  branch is_ioctl fionread(ioctl_q,ioctl_a,ioctl_s) vector_number(ioctl_q,ioctl_a,ioctl_s,ioctl_nr)\nblock vector_number(vector_q:mutbuf,vector_a:mutbuf,vector_s:mutbuf,vector_nr:u64)\n  readv:u64 = const() {\"value\":19}\n  writev:u64 = const() {\"value\":20}\n  is_readv:bool = compare.eq(vector_nr,readv)\n  is_writev:bool = compare.eq(vector_nr,writev)\n  is_vector:bool = bool.or(is_readv,is_writev)\n  branch is_vector vectored_shape(vector_q,vector_a,vector_s) positional_vector_number(vector_q,vector_a,vector_s,vector_nr)\nblock positional_vector_number(pvector_q:mutbuf,pvector_a:mutbuf,pvector_s:mutbuf,pvector_nr:u64)\n  preadv:u64 = const() {\"value\":295}\n  pwritev:u64 = const() {\"value\":296}\n  is_preadv:bool = compare.eq(pvector_nr,preadv)\n  is_pwritev:bool = compare.eq(pvector_nr,pwritev)\n  is_positional_vector:bool = bool.or(is_preadv,is_pwritev)\n  branch is_positional_vector positional_vectored_shape(pvector_q,pvector_a,pvector_s) positional_vector2_number(pvector_q,pvector_a,pvector_s,pvector_nr)\nblock positional_vector2_number(pvector2_q:mutbuf,pvector2_a:mutbuf,pvector2_s:mutbuf,pvector2_nr:u64)\n  preadv2:u64 = const() {\"value\":327}\n  pwritev2:u64 = const() {\"value\":328}\n  is_preadv2:bool = compare.eq(pvector2_nr,preadv2)\n  is_pwritev2:bool = compare.eq(pvector2_nr,pwritev2)\n  is_positional_vector2:bool = bool.or(is_preadv2,is_pwritev2)\n  branch is_positional_vector2 positional_vectored2_shape(pvector2_q,pvector2_a,pvector2_s) open_number(pvector2_q,pvector2_a,pvector2_s,pvector2_nr)\nblock open_number(open_q:mutbuf,open_a:mutbuf,open_s:mutbuf,open_nr:u64)\n  openat:u64 = const() {\"value\":257}\n  is_open:bool = compare.eq(open_nr,openat)\n  branch is_open opening(open_q,open_a,open_s) legacy_open_number(open_q,open_a,open_s,open_nr)\nblock legacy_open_number(legacy_q:mutbuf,legacy_a:mutbuf,legacy_s:mutbuf,legacy_nr:u64)\n  legacy_open:u64 = const() {\"value\":2}\n  is_legacy_open:bool = compare.eq(legacy_nr,legacy_open)\n  branch is_legacy_open legacy_opening(legacy_q,legacy_a,legacy_s) scalar_number(legacy_q,legacy_a,legacy_s,legacy_nr)\nblock scalar_number(scalar_q:mutbuf,scalar_a:mutbuf,scalar_s:mutbuf,scalar_nr:u64)\n  lseek:u64 = const() {\"value\":8}\n  is_seek:bool = compare.eq(scalar_nr,lseek)\n  branch is_seek seeking(scalar_q,scalar_a,scalar_s) fcntl_number(scalar_q,scalar_a,scalar_s,scalar_nr)\nblock fcntl_number(fcntl_q:mutbuf,fcntl_a:mutbuf,fcntl_s:mutbuf,fcntl_nr:u64)\n  fcntl:u64 = const() {\"value\":72}\n  is_fcntl:bool = compare.eq(fcntl_nr,fcntl)\n  branch is_fcntl fcntl_command(fcntl_q,fcntl_a,fcntl_s) lifecycle_number(fcntl_q,fcntl_a,fcntl_s,fcntl_nr)\nblock fcntl_command(command_q:mutbuf,command_a:mutbuf,command_s:mutbuf)\n  command_at:usize = const() {\"value\":32}\n  command_raw:u64 = call(command_q,command_at) {\"function\":\"unified_read_u64\"}\n  command_mask:u64 = const() {\"value\":4294967295}\n  command_low:u64 = bit.and(command_raw,command_mask)\n  command_get:u64 = const() {\"value\":3}\n  command_set:u64 = const() {\"value\":4}\n  command_is_get:bool = compare.eq(command_low,command_get)\n  command_is_set:bool = compare.eq(command_low,command_set)\n  command_is_status:bool = bool.or(command_is_get,command_is_set)\n  branch command_is_status status_flags(command_q,command_a,command_s) query_command(command_q,command_a,command_s,command_low)\nblock query_command(query_q:mutbuf,query_a:mutbuf,query_s:mutbuf,query_value:u64)\n  query_command_value:u64 = const() {\"value\":1027}\n  query_selected:bool = compare.eq(query_value,query_command_value)\n  branch query_selected querying(query_q,query_a,query_s) scalar(query_q,query_a,query_s)\nblock lifecycle_number(lifecycle_q:mutbuf,lifecycle_a:mutbuf,lifecycle_s:mutbuf,lifecycle_nr:u64)\n  close:u64 = const() {\"value\":3}\n  dup:u64 = const() {\"value\":32}\n  is_close:bool = compare.eq(lifecycle_nr,close)\n  is_dup:bool = compare.eq(lifecycle_nr,dup)\n  is_lifecycle:bool = bool.or(is_close,is_dup)\n  branch is_lifecycle lifecycle(lifecycle_q,lifecycle_a,lifecycle_s) truncate_number(lifecycle_q,lifecycle_a,lifecycle_s,lifecycle_nr)\nblock truncate_number(truncate_q:mutbuf,truncate_a:mutbuf,truncate_s:mutbuf,truncate_nr:u64)\n  ftruncate:u64 = const() {\"value\":77}\n  is_truncate:bool = compare.eq(truncate_nr,ftruncate)\n  branch is_truncate truncating(truncate_q,truncate_a,truncate_s) replace_number(truncate_q,truncate_a,truncate_s,truncate_nr)\nblock replace_number(replace_q:mutbuf,replace_a:mutbuf,replace_s:mutbuf,replace_nr:u64)\n  dup2:u64 = const() {\"value\":33}\n  dup3:u64 = const() {\"value\":292}\n  is_dup2:bool = compare.eq(replace_nr,dup2)\n  is_dup3:bool = compare.eq(replace_nr,dup3)\n  is_replace:bool = bool.or(is_dup2,is_dup3)\n  branch is_replace replacing(replace_q,replace_a,replace_s) close_range_number(replace_q,replace_a,replace_s,replace_nr)\nblock close_range_number(range_q:mutbuf,range_a:mutbuf,range_s:mutbuf,range_nr:u64)\n  close_range:u64 = const() {\"value\":436}\n  is_close_range:bool = compare.eq(range_nr,close_range)\n  branch is_close_range closing(range_q,range_a,range_s) unsupported()\nblock io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)\n  io_zero:usize = const() {\"value\":0}\n  io_request_size:usize = const() {\"value\":128}\n  io_user_size:usize = const() {\"value\":4096}\n  io_request:readbuf = borrow.read_range(io_q,io_zero,io_request_size)\n  io_user:mutbuf = borrow.mut_range(io_a,io_zero,io_user_size)\n  io_code:u32 = call(io_request,io_user,io_s) {\"function\":\"native_vfs_linked_io_dispatch\"}\n  _ = loan.end(io_user)\n  _ = loan.end(io_request)\n  io_result:u64 = call(io_code) {\"function\":\"unified_signed_u32\"}\n  ret(io_result)\nblock fionread(fionread_q:mutbuf,fionread_a:mutbuf,fionread_s:mutbuf)\n  fionread_zero:usize = const() {\"value\":0}\n  fionread_request_size:usize = const() {\"value\":128}\n  fionread_user_size:usize = const() {\"value\":4096}\n  fionread_state_size:usize = const() {\"value\":8992}\n  fionread_request:readbuf = borrow.read_range(fionread_q,fionread_zero,fionread_request_size)\n  fionread_user:mutbuf = borrow.mut_range(fionread_a,fionread_zero,fionread_user_size)\n  fionread_state:mutbuf = borrow.mut_range(fionread_s,fionread_zero,fionread_state_size)\n  fionread_code:u32 = call(fionread_request,fionread_user,fionread_state) {\"function\":\"vfs_fionread_syscalls\"}\n  _ = loan.end(fionread_state)\n  _ = loan.end(fionread_user)\n  _ = loan.end(fionread_request)\n  fionread_result:u64 = call(fionread_code) {\"function\":\"unified_signed_u32\"}\n  ret(fionread_result)\nblock vectored_shape(vector_shape_q:mutbuf,vector_shape_a:mutbuf,vector_shape_s:mutbuf)\n  vector_shape_length:usize = buffer.len(vector_shape_a)\n  vector_shape_minimum:usize = const() {\"value\":33264}\n  vector_shape_ok:bool = compare.ge(vector_shape_length,vector_shape_minimum)\n  branch vector_shape_ok vectored(vector_shape_q,vector_shape_a,vector_shape_s) malformed()\nblock vectored(vectored_q:mutbuf,vectored_a:mutbuf,vectored_s:mutbuf)\n  vectored_zero:usize = const() {\"value\":0}\n  vectored_request_size:usize = const() {\"value\":224}\n  vectored_arena_size:usize = const() {\"value\":33264}\n  vectored_request:readbuf = borrow.read_range(vectored_q,vectored_zero,vectored_request_size)\n  vectored_arena:mutbuf = borrow.mut_range(vectored_a,vectored_zero,vectored_arena_size)\n  vectored_code:u32 = call(vectored_request,vectored_arena,vectored_s) {\"function\":\"native_vfs_iovec_syscalls\"}\n  _ = loan.end(vectored_arena)\n  _ = loan.end(vectored_request)\n  vectored_result:u64 = call(vectored_code) {\"function\":\"unified_signed_u32\"}\n  ret(vectored_result)\nblock positional_vectored_shape(pvector_shape_q:mutbuf,pvector_shape_a:mutbuf,pvector_shape_s:mutbuf)\n  pvector_shape_length:usize = buffer.len(pvector_shape_a)\n  pvector_shape_required:usize = const() {\"value\":33272}\n  pvector_shape_ok:bool = compare.ge(pvector_shape_length,pvector_shape_required)\n  branch pvector_shape_ok positional_vectored(pvector_shape_q,pvector_shape_a,pvector_shape_s) malformed()\nblock positional_vectored(pvectored_q:mutbuf,pvectored_a:mutbuf,pvectored_s:mutbuf)\n  pvectored_zero:usize = const() {\"value\":0}\n  pvectored_request_size:usize = const() {\"value\":224}\n  pvectored_arena_size:usize = const() {\"value\":33272}\n  pvectored_request:readbuf = borrow.read_range(pvectored_q,pvectored_zero,pvectored_request_size)\n  pvectored_arena:mutbuf = borrow.mut_range(pvectored_a,pvectored_zero,pvectored_arena_size)\n  pvectored_code:u32 = call(pvectored_request,pvectored_arena,pvectored_s) {\"function\":\"native_vfs_preadv_syscalls\"}\n  _ = loan.end(pvectored_arena)\n  _ = loan.end(pvectored_request)\n  pvectored_result:u64 = call(pvectored_code) {\"function\":\"unified_signed_u32\"}\n  ret(pvectored_result)\nblock positional_vectored2_shape(pvector2_shape_q:mutbuf,pvector2_shape_a:mutbuf,pvector2_shape_s:mutbuf)\n  pvector2_shape_length:usize = buffer.len(pvector2_shape_a)\n  pvector2_shape_required:usize = const() {\"value\":33288}\n  pvector2_shape_ok:bool = compare.eq(pvector2_shape_length,pvector2_shape_required)\n  branch pvector2_shape_ok positional_vectored2(pvector2_shape_q,pvector2_shape_a,pvector2_shape_s) malformed()\nblock positional_vectored2(pvectored2_q:mutbuf,pvectored2_a:mutbuf,pvectored2_s:mutbuf)\n  pvectored2_zero:usize = const() {\"value\":0}\n  pvectored2_request_size:usize = const() {\"value\":224}\n  pvectored2_request:readbuf = borrow.read_range(pvectored2_q,pvectored2_zero,pvectored2_request_size)\n  pvectored2_code:u32 = call(pvectored2_request,pvectored2_a,pvectored2_s) {\"function\":\"native_vfs_preadv2_syscalls\"}\n  _ = loan.end(pvectored2_request)\n  pvectored2_result:u64 = call(pvectored2_code) {\"function\":\"unified_signed_u32\"}\n  ret(pvectored2_result)\nblock opening(opening_q:mutbuf,opening_a:mutbuf,opening_s:mutbuf)\n  opening_zero:usize = const() {\"value\":0}\n  opening_request_size:usize = const() {\"value\":224}\n  opening_user_size:usize = const() {\"value\":4096}\n  opening_request:readbuf = borrow.read_range(opening_q,opening_zero,opening_request_size)\n  opening_user:mutbuf = borrow.mut_range(opening_a,opening_zero,opening_user_size)\n  opening_code:u32 = call(opening_request,opening_user,opening_s) {\"function\":\"vfs_open_syscalls\"}\n  _ = loan.end(opening_user)\n  _ = loan.end(opening_request)\n  opening_result:u64 = call(opening_code) {\"function\":\"unified_signed_u32\"}\n  ret(opening_result)\nblock legacy_opening(legacy_open_q:mutbuf,legacy_open_a:mutbuf,legacy_open_s:mutbuf)\n  legacy_zero:usize = const() {\"value\":0}\n  legacy_user_size:usize = const() {\"value\":4096}\n  legacy_user:mutbuf = borrow.mut_range(legacy_open_a,legacy_zero,legacy_user_size)\n  legacy_code:u32 = call(legacy_open_q,legacy_user,legacy_open_s) {\"function\":\"native_vfs_legacy_open\"}\n  _ = loan.end(legacy_user)\n  legacy_result:u64 = call(legacy_code) {\"function\":\"unified_signed_u32\"}\n  ret(legacy_result)\nblock scalar(route_q:mutbuf,route_a:mutbuf,route_s:mutbuf)\n  scalar_zero:usize = const() {\"value\":0}\n  scalar_request_size:usize = const() {\"value\":128}\n  scalar_reply_at:usize = const() {\"value\":4096}\n  scalar_reply_size:usize = const() {\"value\":96}\n  scalar_state_size:usize = const() {\"value\":8992}\n  scalar_request:readbuf = borrow.read_range(route_q,scalar_zero,scalar_request_size)\n  scalar_reply:mutbuf = borrow.mut_range(route_a,scalar_reply_at,scalar_reply_size)\n  scalar_state:mutbuf = borrow.mut_range(route_s,scalar_zero,scalar_state_size)\n  scalar_code:u32 = call(scalar_request,scalar_reply,scalar_state) {\"function\":\"vfs_dupfd_syscalls\"}\n  _ = loan.end(scalar_state)\n  _ = loan.end(scalar_reply)\n  _ = loan.end(scalar_request)\n  scalar_success:u32 = const() {\"value\":0}\n  scalar_okay:bool = compare.eq(scalar_code,scalar_success)\n  branch scalar_okay result(route_a) malformed()\nblock seeking(seek_route_q:mutbuf,seek_route_a:mutbuf,seek_route_s:mutbuf)\n  seeking_zero:usize = const() {\"value\":0}\n  seeking_request_size:usize = const() {\"value\":128}\n  seeking_reply_at:usize = const() {\"value\":4096}\n  seeking_reply_size:usize = const() {\"value\":96}\n  seeking_state_size:usize = const() {\"value\":8992}\n  seeking_request:readbuf = borrow.read_range(seek_route_q,seeking_zero,seeking_request_size)\n  seeking_reply:mutbuf = borrow.mut_range(seek_route_a,seeking_reply_at,seeking_reply_size)\n  seeking_state:mutbuf = borrow.mut_range(seek_route_s,seeking_zero,seeking_state_size)\n  seeking_code:u32 = call(seeking_request,seeking_reply,seeking_state) {\"function\":\"vfs_dense_seek_syscalls\"}\n  _ = loan.end(seeking_state)\n  _ = loan.end(seeking_reply)\n  _ = loan.end(seeking_request)\n  seeking_success:u32 = const() {\"value\":0}\n  seeking_okay:bool = compare.eq(seeking_code,seeking_success)\n  branch seeking_okay result(seek_route_a) malformed()\nblock status_flags(status_route_q:mutbuf,status_route_a:mutbuf,status_route_s:mutbuf)\n  status_zero:usize = const() {\"value\":0}\n  status_request_size:usize = const() {\"value\":128}\n  status_reply_at:usize = const() {\"value\":4096}\n  status_reply_size:usize = const() {\"value\":96}\n  status_state_size:usize = const() {\"value\":8992}\n  status_request:readbuf = borrow.read_range(status_route_q,status_zero,status_request_size)\n  status_reply:mutbuf = borrow.mut_range(status_route_a,status_reply_at,status_reply_size)\n  status_state:mutbuf = borrow.mut_range(status_route_s,status_zero,status_state_size)\n  status_code:u32 = call(status_request,status_reply,status_state) {\"function\":\"vfs_status_flags_syscalls\"}\n  _ = loan.end(status_state)\n  _ = loan.end(status_reply)\n  _ = loan.end(status_request)\n  status_success:u32 = const() {\"value\":0}\n  status_okay:bool = compare.eq(status_code,status_success)\n  branch status_okay result(status_route_a) malformed()\nblock querying(query_route_q:mutbuf,query_route_a:mutbuf,query_route_s:mutbuf)\n  querying_zero:usize = const() {\"value\":0}\n  querying_request_size:usize = const() {\"value\":128}\n  querying_reply_at:usize = const() {\"value\":4096}\n  querying_reply_size:usize = const() {\"value\":96}\n  querying_state_size:usize = const() {\"value\":8992}\n  querying_request:readbuf = borrow.read_range(query_route_q,querying_zero,querying_request_size)\n  querying_reply:mutbuf = borrow.mut_range(query_route_a,querying_reply_at,querying_reply_size)\n  querying_state:mutbuf = borrow.mut_range(query_route_s,querying_zero,querying_state_size)\n  querying_code:u32 = call(querying_request,querying_reply,querying_state) {\"function\":\"vfs_dupfd_query_syscalls\"}\n  _ = loan.end(querying_state)\n  _ = loan.end(querying_reply)\n  _ = loan.end(querying_request)\n  querying_success:u32 = const() {\"value\":0}\n  querying_okay:bool = compare.eq(querying_code,querying_success)\n  branch querying_okay result(query_route_a) malformed()\nblock lifecycle(life_q:mutbuf,life_a:mutbuf,life_s:mutbuf)\n  lifecycle_zero:usize = const() {\"value\":0}\n  lifecycle_request_size:usize = const() {\"value\":128}\n  lifecycle_reply_at:usize = const() {\"value\":4096}\n  lifecycle_reply_size:usize = const() {\"value\":96}\n  lifecycle_state_size:usize = const() {\"value\":8992}\n  lifecycle_request:readbuf = borrow.read_range(life_q,lifecycle_zero,lifecycle_request_size)\n  lifecycle_reply:mutbuf = borrow.mut_range(life_a,lifecycle_reply_at,lifecycle_reply_size)\n  lifecycle_state:mutbuf = borrow.mut_range(life_s,lifecycle_zero,lifecycle_state_size)\n  lifecycle_code:u32 = call(lifecycle_request,lifecycle_reply,lifecycle_state) {\"function\":\"vfs_lifecycle_syscalls\"}\n  _ = loan.end(lifecycle_state)\n  _ = loan.end(lifecycle_reply)\n  _ = loan.end(lifecycle_request)\n  lifecycle_success:u32 = const() {\"value\":0}\n  lifecycle_okay:bool = compare.eq(lifecycle_code,lifecycle_success)\n  branch lifecycle_okay result(life_a) malformed()\nblock truncating(truncating_q:mutbuf,truncating_a:mutbuf,truncating_s:mutbuf)\n  truncating_zero:usize = const() {\"value\":0}\n  truncating_request_size:usize = const() {\"value\":128}\n  truncating_reply_at:usize = const() {\"value\":4096}\n  truncating_reply_size:usize = const() {\"value\":96}\n  truncating_request:readbuf = borrow.read_range(truncating_q,truncating_zero,truncating_request_size)\n  truncating_reply:mutbuf = borrow.mut_range(truncating_a,truncating_reply_at,truncating_reply_size)\n  truncating_code:u32 = call(truncating_request,truncating_reply,truncating_s) {\"function\":\"vfs_truncate_syscalls\"}\n  _ = loan.end(truncating_reply)\n  _ = loan.end(truncating_request)\n  truncating_success:u32 = const() {\"value\":0}\n  truncating_okay:bool = compare.eq(truncating_code,truncating_success)\n  branch truncating_okay result(truncating_a) malformed()\nblock replacing(replacing_q:mutbuf,replacing_a:mutbuf,replacing_s:mutbuf)\n  replacing_zero:usize = const() {\"value\":0}\n  replacing_request_size:usize = const() {\"value\":128}\n  replacing_reply_at:usize = const() {\"value\":4096}\n  replacing_reply_size:usize = const() {\"value\":96}\n  replacing_state_size:usize = const() {\"value\":8992}\n  replacing_request:readbuf = borrow.read_range(replacing_q,replacing_zero,replacing_request_size)\n  replacing_reply:mutbuf = borrow.mut_range(replacing_a,replacing_reply_at,replacing_reply_size)\n  replacing_state:mutbuf = borrow.mut_range(replacing_s,replacing_zero,replacing_state_size)\n  replacing_code:u32 = call(replacing_request,replacing_reply,replacing_state) {\"function\":\"vfs_replace_syscalls\"}\n  _ = loan.end(replacing_state)\n  _ = loan.end(replacing_reply)\n  _ = loan.end(replacing_request)\n  replacing_success:u32 = const() {\"value\":0}\n  replacing_okay:bool = compare.eq(replacing_code,replacing_success)\n  branch replacing_okay result(replacing_a) malformed()\nblock closing(close_route_q:mutbuf,close_route_a:mutbuf,close_route_s:mutbuf)\n  closing_zero:usize = const() {\"value\":0}\n  closing_request_size:usize = const() {\"value\":128}\n  closing_reply_at:usize = const() {\"value\":4096}\n  closing_reply_size:usize = const() {\"value\":96}\n  closing_state_size:usize = const() {\"value\":8992}\n  closing_request:readbuf = borrow.read_range(close_route_q,closing_zero,closing_request_size)\n  closing_reply:mutbuf = borrow.mut_range(close_route_a,closing_reply_at,closing_reply_size)\n  closing_state:mutbuf = borrow.mut_range(close_route_s,closing_zero,closing_state_size)\n  closing_code:u32 = call(closing_request,closing_reply,closing_state) {\"function\":\"vfs_close_range_syscalls\"}\n  _ = loan.end(closing_state)\n  _ = loan.end(closing_reply)\n  _ = loan.end(closing_request)\n  closing_success:u32 = const() {\"value\":0}\n  closing_okay:bool = compare.eq(closing_code,closing_success)\n  branch closing_okay result(close_route_a) malformed()\nblock result(result_arena:mutbuf)\n  result_at:usize = const() {\"value\":4096}\n  result_value:u64 = call(result_arena,result_at) {\"function\":\"unified_read_u64\"}\n  ret(result_value)\nblock malformed()\n  malformed_result:u64 = const() {\"value\":18446744073709551611}\n  ret(malformed_result)\nblock unsupported()\n  unsupported_result:u64 = const() {\"value\":18446744073709551578}\n  ret(unsupported_result)\nend\n",
+      "after": "fn native_linux_vfs_dispatch(request:mutbuf,arena:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:mutbuf,arena:mutbuf,state:mutbuf)\n  dispatch_route:u64 = call(request,arena,state) {\"function\":\"unified_prepare_dispatch\"}\n  dispatch_four:u64 = const() {\"value\":4}\n  dispatch_first:bool = compare.le(dispatch_route,dispatch_four)\n  branch dispatch_first first_group(request,arena,state,dispatch_route) second_range(request,arena,state,dispatch_route)\nblock second_range(second_q:mutbuf,second_a:mutbuf,second_s:mutbuf,second_route:u64)\n  dispatch_nine:u64 = const() {\"value\":9}\n  dispatch_second:bool = compare.le(second_route,dispatch_nine)\n  branch dispatch_second second_group(second_q,second_a,second_s,second_route) third_range(second_q,second_a,second_s,second_route)\nblock third_range(third_q:mutbuf,third_a:mutbuf,third_s:mutbuf,third_route:u64)\n  dispatch_fourteen:u64 = const() {\"value\":14}\n  dispatch_third:bool = compare.le(third_route,dispatch_fourteen)\n  branch dispatch_third third_group(third_q,third_a,third_s,third_route) failure_result(third_route)\nblock first_group(first_q:mutbuf,first_a:mutbuf,first_s:mutbuf,first_route:u64)\n  first_result:u64 = call(first_q,first_a,first_s,first_route) {\"function\":\"unified_dispatch_group_0\"}\n  ret(first_result)\nblock second_group(middle_q:mutbuf,middle_a:mutbuf,middle_s:mutbuf,middle_route:u64)\n  middle_result:u64 = call(middle_q,middle_a,middle_s,middle_route) {\"function\":\"unified_dispatch_group_1\"}\n  ret(middle_result)\nblock third_group(last_q:mutbuf,last_a:mutbuf,last_s:mutbuf,last_route:u64)\n  last_result:u64 = call(last_q,last_a,last_s,last_route) {\"function\":\"unified_dispatch_group_2\"}\n  ret(last_result)\nblock failure_result(failure_value:u64)\n  ret(failure_value)\nend\nfn unified_prepare_dispatch(request:mutbuf,arena:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:mutbuf,arena:mutbuf,state:mutbuf)\n  request_length:usize = buffer.len(request)\n  arena_length:usize = buffer.len(arena)\n  state_length:usize = buffer.len(state)\n  request_size:usize = const() {\"value\":224}\n  arena_size:usize = const() {\"value\":4192}\n  vector_arena_size:usize = const() {\"value\":33264}\n  positional_vector_arena_size:usize = const() {\"value\":33272}\n  positional_vector2_arena_size:usize = const() {\"value\":33288}\n  state_size:usize = const() {\"value\":9024}\n  request_exact:bool = compare.eq(request_length,request_size)\n  arena_exact:bool = compare.eq(arena_length,arena_size)\n  vector_arena_exact:bool = compare.eq(arena_length,vector_arena_size)\n  positional_vector_arena_exact:bool = compare.eq(arena_length,positional_vector_arena_size)\n  positional_vector2_arena_exact:bool = compare.eq(arena_length,positional_vector2_arena_size)\n  original_arena_accepted:bool = bool.or(arena_exact,vector_arena_exact)\n  previous_arena_accepted:bool = bool.or(original_arena_accepted,positional_vector_arena_exact)\n  arena_accepted:bool = bool.or(previous_arena_accepted,positional_vector2_arena_exact)\n  state_exact:bool = compare.eq(state_length,state_size)\n  request_arena_exact:bool = bool.and(request_exact,arena_accepted)\n  all_exact:bool = bool.and(request_arena_exact,state_exact)\n  branch all_exact normalize(request,arena,state) malformed()\nblock normalize(normalize_q:mutbuf,normalize_a:mutbuf,normalize_s:mutbuf)\n  sign_at:usize = const() {\"value\":3}\n  sign_byte:u8 = buffer.load(normalize_q,sign_at)\n  sign_mask:u8 = const() {\"value\":128}\n  sign_bits:u8 = bit.and(sign_byte,sign_mask)\n  zero_byte:u8 = const() {\"value\":0}\n  ones_byte:u8 = const() {\"value\":255}\n  negative:bool = compare.ne(sign_bits,zero_byte)\n  extension:u8 = select(negative,ones_byte,zero_byte)\n  first_high:usize = const() {\"value\":4}\n  jump normalize_loop(normalize_q,normalize_a,normalize_s,first_high,extension)\nblock normalize_loop(loop_q:mutbuf,loop_a:mutbuf,loop_s:mutbuf,loop_i:usize,loop_byte:u8)\n  number_width:usize = const() {\"value\":8}\n  more_high:bool = compare.lt(loop_i,number_width)\n  branch more_high normalize_byte(loop_q,loop_a,loop_s,loop_i,loop_byte) number(loop_q,loop_a,loop_s)\nblock normalize_byte(byte_q:mutbuf,byte_a:mutbuf,byte_s:mutbuf,byte_i:usize,byte_value:u8)\n  _ = buffer.store(byte_q,byte_i,byte_value)\n  increment:usize = const() {\"value\":1}\n  next_high:usize = int.add.wrap(byte_i,increment)\n  jump normalize_loop(byte_q,byte_a,byte_s,next_high,byte_value)\nblock number(number_q:mutbuf,number_a:mutbuf,number_s:mutbuf)\n  number_at:usize = const() {\"value\":0}\n  nr:u64 = call(number_q,number_at) {\"function\":\"unified_read_u64\"}\n  one:u64 = const() {\"value\":1}\n  pread:u64 = const() {\"value\":17}\n  pwrite:u64 = const() {\"value\":18}\n  sequential:bool = compare.le(nr,one)\n  positional_read:bool = compare.eq(nr,pread)\n  positional_write:bool = compare.eq(nr,pwrite)\n  positional:bool = bool.or(positional_read,positional_write)\n  io_allowed:bool = bool.or(sequential,positional)\n  branch io_allowed io(number_q,number_a,number_s) ioctl_number(number_q,number_a,number_s,nr)\nblock ioctl_number(ioctl_q:mutbuf,ioctl_a:mutbuf,ioctl_s:mutbuf,ioctl_nr:u64)\n  ioctl_value:u64 = const() {\"value\":16}\n  is_ioctl:bool = compare.eq(ioctl_nr,ioctl_value)\n  branch is_ioctl fionread(ioctl_q,ioctl_a,ioctl_s) vector_number(ioctl_q,ioctl_a,ioctl_s,ioctl_nr)\nblock vector_number(vector_q:mutbuf,vector_a:mutbuf,vector_s:mutbuf,vector_nr:u64)\n  readv:u64 = const() {\"value\":19}\n  writev:u64 = const() {\"value\":20}\n  is_readv:bool = compare.eq(vector_nr,readv)\n  is_writev:bool = compare.eq(vector_nr,writev)\n  is_vector:bool = bool.or(is_readv,is_writev)\n  branch is_vector vectored_shape(vector_q,vector_a,vector_s) positional_vector_number(vector_q,vector_a,vector_s,vector_nr)\nblock positional_vector_number(pvector_q:mutbuf,pvector_a:mutbuf,pvector_s:mutbuf,pvector_nr:u64)\n  preadv:u64 = const() {\"value\":295}\n  pwritev:u64 = const() {\"value\":296}\n  is_preadv:bool = compare.eq(pvector_nr,preadv)\n  is_pwritev:bool = compare.eq(pvector_nr,pwritev)\n  is_positional_vector:bool = bool.or(is_preadv,is_pwritev)\n  branch is_positional_vector positional_vectored_shape(pvector_q,pvector_a,pvector_s) positional_vector2_number(pvector_q,pvector_a,pvector_s,pvector_nr)\nblock positional_vector2_number(pvector2_q:mutbuf,pvector2_a:mutbuf,pvector2_s:mutbuf,pvector2_nr:u64)\n  preadv2:u64 = const() {\"value\":327}\n  pwritev2:u64 = const() {\"value\":328}\n  is_preadv2:bool = compare.eq(pvector2_nr,preadv2)\n  is_pwritev2:bool = compare.eq(pvector2_nr,pwritev2)\n  is_positional_vector2:bool = bool.or(is_preadv2,is_pwritev2)\n  branch is_positional_vector2 positional_vectored2_shape(pvector2_q,pvector2_a,pvector2_s) open_number(pvector2_q,pvector2_a,pvector2_s,pvector2_nr)\nblock open_number(open_q:mutbuf,open_a:mutbuf,open_s:mutbuf,open_nr:u64)\n  openat:u64 = const() {\"value\":257}\n  is_open:bool = compare.eq(open_nr,openat)\n  branch is_open opening(open_q,open_a,open_s) legacy_open_number(open_q,open_a,open_s,open_nr)\nblock legacy_open_number(legacy_q:mutbuf,legacy_a:mutbuf,legacy_s:mutbuf,legacy_nr:u64)\n  legacy_open:u64 = const() {\"value\":2}\n  is_legacy_open:bool = compare.eq(legacy_nr,legacy_open)\n  branch is_legacy_open legacy_opening(legacy_q,legacy_a,legacy_s) scalar_number(legacy_q,legacy_a,legacy_s,legacy_nr)\nblock scalar_number(scalar_q:mutbuf,scalar_a:mutbuf,scalar_s:mutbuf,scalar_nr:u64)\n  lseek:u64 = const() {\"value\":8}\n  is_seek:bool = compare.eq(scalar_nr,lseek)\n  branch is_seek seeking(scalar_q,scalar_a,scalar_s) fcntl_number(scalar_q,scalar_a,scalar_s,scalar_nr)\nblock fcntl_number(fcntl_q:mutbuf,fcntl_a:mutbuf,fcntl_s:mutbuf,fcntl_nr:u64)\n  fcntl:u64 = const() {\"value\":72}\n  is_fcntl:bool = compare.eq(fcntl_nr,fcntl)\n  branch is_fcntl fcntl_command(fcntl_q,fcntl_a,fcntl_s) lifecycle_number(fcntl_q,fcntl_a,fcntl_s,fcntl_nr)\nblock fcntl_command(command_q:mutbuf,command_a:mutbuf,command_s:mutbuf)\n  command_at:usize = const() {\"value\":32}\n  command_raw:u64 = call(command_q,command_at) {\"function\":\"unified_read_u64\"}\n  command_mask:u64 = const() {\"value\":4294967295}\n  command_low:u64 = bit.and(command_raw,command_mask)\n  command_get:u64 = const() {\"value\":3}\n  command_set:u64 = const() {\"value\":4}\n  command_is_get:bool = compare.eq(command_low,command_get)\n  command_is_set:bool = compare.eq(command_low,command_set)\n  command_is_status:bool = bool.or(command_is_get,command_is_set)\n  branch command_is_status status_flags(command_q,command_a,command_s) query_command(command_q,command_a,command_s,command_low)\nblock query_command(query_q:mutbuf,query_a:mutbuf,query_s:mutbuf,query_value:u64)\n  query_command_value:u64 = const() {\"value\":1027}\n  query_selected:bool = compare.eq(query_value,query_command_value)\n  branch query_selected querying(query_q,query_a,query_s) scalar(query_q,query_a,query_s)\nblock lifecycle_number(lifecycle_q:mutbuf,lifecycle_a:mutbuf,lifecycle_s:mutbuf,lifecycle_nr:u64)\n  close:u64 = const() {\"value\":3}\n  dup:u64 = const() {\"value\":32}\n  is_close:bool = compare.eq(lifecycle_nr,close)\n  is_dup:bool = compare.eq(lifecycle_nr,dup)\n  is_lifecycle:bool = bool.or(is_close,is_dup)\n  branch is_lifecycle lifecycle(lifecycle_q,lifecycle_a,lifecycle_s) truncate_number(lifecycle_q,lifecycle_a,lifecycle_s,lifecycle_nr)\nblock truncate_number(truncate_q:mutbuf,truncate_a:mutbuf,truncate_s:mutbuf,truncate_nr:u64)\n  ftruncate:u64 = const() {\"value\":77}\n  is_truncate:bool = compare.eq(truncate_nr,ftruncate)\n  branch is_truncate truncating(truncate_q,truncate_a,truncate_s) replace_number(truncate_q,truncate_a,truncate_s,truncate_nr)\nblock replace_number(replace_q:mutbuf,replace_a:mutbuf,replace_s:mutbuf,replace_nr:u64)\n  dup2:u64 = const() {\"value\":33}\n  dup3:u64 = const() {\"value\":292}\n  is_dup2:bool = compare.eq(replace_nr,dup2)\n  is_dup3:bool = compare.eq(replace_nr,dup3)\n  is_replace:bool = bool.or(is_dup2,is_dup3)\n  branch is_replace replacing(replace_q,replace_a,replace_s) close_range_number(replace_q,replace_a,replace_s,replace_nr)\nblock close_range_number(range_q:mutbuf,range_a:mutbuf,range_s:mutbuf,range_nr:u64)\n  close_range:u64 = const() {\"value\":436}\n  is_close_range:bool = compare.eq(range_nr,close_range)\n  branch is_close_range closing(range_q,range_a,range_s) unsupported()\nblock io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)\n  dispatch_tag_0:u64 = const() {\"value\":0}\n  ret(dispatch_tag_0)\nblock fionread(fionread_q:mutbuf,fionread_a:mutbuf,fionread_s:mutbuf)\n  dispatch_tag_1:u64 = const() {\"value\":1}\n  ret(dispatch_tag_1)\nblock vectored_shape(vector_shape_q:mutbuf,vector_shape_a:mutbuf,vector_shape_s:mutbuf)\n  vector_shape_length:usize = buffer.len(vector_shape_a)\n  vector_shape_minimum:usize = const() {\"value\":33264}\n  vector_shape_ok:bool = compare.ge(vector_shape_length,vector_shape_minimum)\n  branch vector_shape_ok vectored(vector_shape_q,vector_shape_a,vector_shape_s) malformed()\nblock vectored(vectored_q:mutbuf,vectored_a:mutbuf,vectored_s:mutbuf)\n  dispatch_tag_2:u64 = const() {\"value\":2}\n  ret(dispatch_tag_2)\nblock positional_vectored_shape(pvector_shape_q:mutbuf,pvector_shape_a:mutbuf,pvector_shape_s:mutbuf)\n  pvector_shape_length:usize = buffer.len(pvector_shape_a)\n  pvector_shape_required:usize = const() {\"value\":33272}\n  pvector_shape_ok:bool = compare.ge(pvector_shape_length,pvector_shape_required)\n  branch pvector_shape_ok positional_vectored(pvector_shape_q,pvector_shape_a,pvector_shape_s) malformed()\nblock positional_vectored(pvectored_q:mutbuf,pvectored_a:mutbuf,pvectored_s:mutbuf)\n  dispatch_tag_3:u64 = const() {\"value\":3}\n  ret(dispatch_tag_3)\nblock positional_vectored2_shape(pvector2_shape_q:mutbuf,pvector2_shape_a:mutbuf,pvector2_shape_s:mutbuf)\n  pvector2_shape_length:usize = buffer.len(pvector2_shape_a)\n  pvector2_shape_required:usize = const() {\"value\":33288}\n  pvector2_shape_ok:bool = compare.eq(pvector2_shape_length,pvector2_shape_required)\n  branch pvector2_shape_ok positional_vectored2(pvector2_shape_q,pvector2_shape_a,pvector2_shape_s) malformed()\nblock positional_vectored2(pvectored2_q:mutbuf,pvectored2_a:mutbuf,pvectored2_s:mutbuf)\n  dispatch_tag_4:u64 = const() {\"value\":4}\n  ret(dispatch_tag_4)\nblock opening(opening_q:mutbuf,opening_a:mutbuf,opening_s:mutbuf)\n  dispatch_tag_5:u64 = const() {\"value\":5}\n  ret(dispatch_tag_5)\nblock legacy_opening(legacy_open_q:mutbuf,legacy_open_a:mutbuf,legacy_open_s:mutbuf)\n  dispatch_tag_6:u64 = const() {\"value\":6}\n  ret(dispatch_tag_6)\nblock scalar(route_q:mutbuf,route_a:mutbuf,route_s:mutbuf)\n  dispatch_tag_7:u64 = const() {\"value\":7}\n  ret(dispatch_tag_7)\nblock seeking(seek_route_q:mutbuf,seek_route_a:mutbuf,seek_route_s:mutbuf)\n  dispatch_tag_8:u64 = const() {\"value\":8}\n  ret(dispatch_tag_8)\nblock status_flags(status_route_q:mutbuf,status_route_a:mutbuf,status_route_s:mutbuf)\n  dispatch_tag_9:u64 = const() {\"value\":9}\n  ret(dispatch_tag_9)\nblock querying(query_route_q:mutbuf,query_route_a:mutbuf,query_route_s:mutbuf)\n  dispatch_tag_10:u64 = const() {\"value\":10}\n  ret(dispatch_tag_10)\nblock lifecycle(life_q:mutbuf,life_a:mutbuf,life_s:mutbuf)\n  dispatch_tag_11:u64 = const() {\"value\":11}\n  ret(dispatch_tag_11)\nblock truncating(truncating_q:mutbuf,truncating_a:mutbuf,truncating_s:mutbuf)\n  dispatch_tag_12:u64 = const() {\"value\":12}\n  ret(dispatch_tag_12)\nblock replacing(replacing_q:mutbuf,replacing_a:mutbuf,replacing_s:mutbuf)\n  dispatch_tag_13:u64 = const() {\"value\":13}\n  ret(dispatch_tag_13)\nblock closing(close_route_q:mutbuf,close_route_a:mutbuf,close_route_s:mutbuf)\n  dispatch_tag_14:u64 = const() {\"value\":14}\n  ret(dispatch_tag_14)\nblock malformed()\n  malformed_result:u64 = const() {\"value\":18446744073709551611}\n  ret(malformed_result)\nblock unsupported()\n  unsupported_result:u64 = const() {\"value\":18446744073709551578}\n  ret(unsupported_result)\nend\nfn unified_dispatch_group_0(request:mutbuf,arena:mutbuf,state:mutbuf,route:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:mutbuf,arena:mutbuf,state:mutbuf,route:u64)\n  group_tag_0:u64 = const() {\"value\":0}\n  group_match_0:bool = compare.eq(route,group_tag_0)\n  branch group_match_0 invoke_0(request,arena,state) test_1(request,arena,state,route)\nblock test_1(q_1:mutbuf,a_1:mutbuf,s_1:mutbuf,route_1:u64)\n  group_tag_1:u64 = const() {\"value\":1}\n  group_match_1:bool = compare.eq(route_1,group_tag_1)\n  branch group_match_1 invoke_1(q_1,a_1,s_1) test_2(q_1,a_1,s_1,route_1)\nblock test_2(q_2:mutbuf,a_2:mutbuf,s_2:mutbuf,route_2:u64)\n  group_tag_2:u64 = const() {\"value\":2}\n  group_match_2:bool = compare.eq(route_2,group_tag_2)\n  branch group_match_2 invoke_2(q_2,a_2,s_2) test_3(q_2,a_2,s_2,route_2)\nblock test_3(q_3:mutbuf,a_3:mutbuf,s_3:mutbuf,route_3:u64)\n  group_tag_3:u64 = const() {\"value\":3}\n  group_match_3:bool = compare.eq(route_3,group_tag_3)\n  branch group_match_3 invoke_3(q_3,a_3,s_3) invoke_4(q_3,a_3,s_3)\nblock invoke_0(invoke_q_0:mutbuf,invoke_a_0:mutbuf,invoke_s_0:mutbuf)\n  invoked_result_0:u64 = call(invoke_q_0,invoke_a_0,invoke_s_0) {\"function\":\"unified_dispatch_io\"}\n  ret(invoked_result_0)\nblock invoke_1(invoke_q_1:mutbuf,invoke_a_1:mutbuf,invoke_s_1:mutbuf)\n  invoked_result_1:u64 = call(invoke_q_1,invoke_a_1,invoke_s_1) {\"function\":\"unified_dispatch_fionread\"}\n  ret(invoked_result_1)\nblock invoke_2(invoke_q_2:mutbuf,invoke_a_2:mutbuf,invoke_s_2:mutbuf)\n  invoked_result_2:u64 = call(invoke_q_2,invoke_a_2,invoke_s_2) {\"function\":\"unified_dispatch_vectored\"}\n  ret(invoked_result_2)\nblock invoke_3(invoke_q_3:mutbuf,invoke_a_3:mutbuf,invoke_s_3:mutbuf)\n  invoked_result_3:u64 = call(invoke_q_3,invoke_a_3,invoke_s_3) {\"function\":\"unified_dispatch_positional_vectored\"}\n  ret(invoked_result_3)\nblock invoke_4(invoke_q_4:mutbuf,invoke_a_4:mutbuf,invoke_s_4:mutbuf)\n  invoked_result_4:u64 = call(invoke_q_4,invoke_a_4,invoke_s_4) {\"function\":\"unified_dispatch_positional_vectored2\"}\n  ret(invoked_result_4)\nend\nfn unified_dispatch_group_1(request:mutbuf,arena:mutbuf,state:mutbuf,route:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:mutbuf,arena:mutbuf,state:mutbuf,route:u64)\n  group_tag_0:u64 = const() {\"value\":5}\n  group_match_0:bool = compare.eq(route,group_tag_0)\n  branch group_match_0 invoke_0(request,arena,state) test_1(request,arena,state,route)\nblock test_1(q_1:mutbuf,a_1:mutbuf,s_1:mutbuf,route_1:u64)\n  group_tag_1:u64 = const() {\"value\":6}\n  group_match_1:bool = compare.eq(route_1,group_tag_1)\n  branch group_match_1 invoke_1(q_1,a_1,s_1) test_2(q_1,a_1,s_1,route_1)\nblock test_2(q_2:mutbuf,a_2:mutbuf,s_2:mutbuf,route_2:u64)\n  group_tag_2:u64 = const() {\"value\":7}\n  group_match_2:bool = compare.eq(route_2,group_tag_2)\n  branch group_match_2 invoke_2(q_2,a_2,s_2) test_3(q_2,a_2,s_2,route_2)\nblock test_3(q_3:mutbuf,a_3:mutbuf,s_3:mutbuf,route_3:u64)\n  group_tag_3:u64 = const() {\"value\":8}\n  group_match_3:bool = compare.eq(route_3,group_tag_3)\n  branch group_match_3 invoke_3(q_3,a_3,s_3) invoke_4(q_3,a_3,s_3)\nblock invoke_0(invoke_q_0:mutbuf,invoke_a_0:mutbuf,invoke_s_0:mutbuf)\n  invoked_result_0:u64 = call(invoke_q_0,invoke_a_0,invoke_s_0) {\"function\":\"unified_dispatch_opening\"}\n  ret(invoked_result_0)\nblock invoke_1(invoke_q_1:mutbuf,invoke_a_1:mutbuf,invoke_s_1:mutbuf)\n  invoked_result_1:u64 = call(invoke_q_1,invoke_a_1,invoke_s_1) {\"function\":\"unified_dispatch_legacy_opening\"}\n  ret(invoked_result_1)\nblock invoke_2(invoke_q_2:mutbuf,invoke_a_2:mutbuf,invoke_s_2:mutbuf)\n  invoked_result_2:u64 = call(invoke_q_2,invoke_a_2,invoke_s_2) {\"function\":\"unified_dispatch_scalar\"}\n  ret(invoked_result_2)\nblock invoke_3(invoke_q_3:mutbuf,invoke_a_3:mutbuf,invoke_s_3:mutbuf)\n  invoked_result_3:u64 = call(invoke_q_3,invoke_a_3,invoke_s_3) {\"function\":\"unified_dispatch_seeking\"}\n  ret(invoked_result_3)\nblock invoke_4(invoke_q_4:mutbuf,invoke_a_4:mutbuf,invoke_s_4:mutbuf)\n  invoked_result_4:u64 = call(invoke_q_4,invoke_a_4,invoke_s_4) {\"function\":\"unified_dispatch_status_flags\"}\n  ret(invoked_result_4)\nend\nfn unified_dispatch_group_2(request:mutbuf,arena:mutbuf,state:mutbuf,route:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:mutbuf,arena:mutbuf,state:mutbuf,route:u64)\n  group_tag_0:u64 = const() {\"value\":10}\n  group_match_0:bool = compare.eq(route,group_tag_0)\n  branch group_match_0 invoke_0(request,arena,state) test_1(request,arena,state,route)\nblock test_1(q_1:mutbuf,a_1:mutbuf,s_1:mutbuf,route_1:u64)\n  group_tag_1:u64 = const() {\"value\":11}\n  group_match_1:bool = compare.eq(route_1,group_tag_1)\n  branch group_match_1 invoke_1(q_1,a_1,s_1) test_2(q_1,a_1,s_1,route_1)\nblock test_2(q_2:mutbuf,a_2:mutbuf,s_2:mutbuf,route_2:u64)\n  group_tag_2:u64 = const() {\"value\":12}\n  group_match_2:bool = compare.eq(route_2,group_tag_2)\n  branch group_match_2 invoke_2(q_2,a_2,s_2) test_3(q_2,a_2,s_2,route_2)\nblock test_3(q_3:mutbuf,a_3:mutbuf,s_3:mutbuf,route_3:u64)\n  group_tag_3:u64 = const() {\"value\":13}\n  group_match_3:bool = compare.eq(route_3,group_tag_3)\n  branch group_match_3 invoke_3(q_3,a_3,s_3) invoke_4(q_3,a_3,s_3)\nblock invoke_0(invoke_q_0:mutbuf,invoke_a_0:mutbuf,invoke_s_0:mutbuf)\n  invoked_result_0:u64 = call(invoke_q_0,invoke_a_0,invoke_s_0) {\"function\":\"unified_dispatch_querying\"}\n  ret(invoked_result_0)\nblock invoke_1(invoke_q_1:mutbuf,invoke_a_1:mutbuf,invoke_s_1:mutbuf)\n  invoked_result_1:u64 = call(invoke_q_1,invoke_a_1,invoke_s_1) {\"function\":\"unified_dispatch_lifecycle\"}\n  ret(invoked_result_1)\nblock invoke_2(invoke_q_2:mutbuf,invoke_a_2:mutbuf,invoke_s_2:mutbuf)\n  invoked_result_2:u64 = call(invoke_q_2,invoke_a_2,invoke_s_2) {\"function\":\"unified_dispatch_truncating\"}\n  ret(invoked_result_2)\nblock invoke_3(invoke_q_3:mutbuf,invoke_a_3:mutbuf,invoke_s_3:mutbuf)\n  invoked_result_3:u64 = call(invoke_q_3,invoke_a_3,invoke_s_3) {\"function\":\"unified_dispatch_replacing\"}\n  ret(invoked_result_3)\nblock invoke_4(invoke_q_4:mutbuf,invoke_a_4:mutbuf,invoke_s_4:mutbuf)\n  invoked_result_4:u64 = call(invoke_q_4,invoke_a_4,invoke_s_4) {\"function\":\"unified_dispatch_closing\"}\n  ret(invoked_result_4)\nend\nfn unified_dispatch_io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf) -> (u64) effects(read,write,trap) entry(io)\nblock io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)\n  io_zero:usize = const() {\"value\":0}\n  io_request_size:usize = const() {\"value\":128}\n  io_user_size:usize = const() {\"value\":4096}\n  io_request:readbuf = borrow.read_range(io_q,io_zero,io_request_size)\n  io_user:mutbuf = borrow.mut_range(io_a,io_zero,io_user_size)\n  io_code:u32 = call(io_request,io_user,io_s) {\"function\":\"native_vfs_linked_io_dispatch\"}\n  _ = loan.end(io_user)\n  _ = loan.end(io_request)\n  io_result:u64 = call(io_code) {\"function\":\"unified_signed_u32\"}\n  ret(io_result)\nend\nfn unified_dispatch_fionread(fionread_q:mutbuf,fionread_a:mutbuf,fionread_s:mutbuf) -> (u64) effects(read,write,trap) entry(fionread)\nblock fionread(fionread_q:mutbuf,fionread_a:mutbuf,fionread_s:mutbuf)\n  fionread_zero:usize = const() {\"value\":0}\n  fionread_request_size:usize = const() {\"value\":128}\n  fionread_user_size:usize = const() {\"value\":4096}\n  fionread_state_size:usize = const() {\"value\":8992}\n  fionread_request:readbuf = borrow.read_range(fionread_q,fionread_zero,fionread_request_size)\n  fionread_user:mutbuf = borrow.mut_range(fionread_a,fionread_zero,fionread_user_size)\n  fionread_state:mutbuf = borrow.mut_range(fionread_s,fionread_zero,fionread_state_size)\n  fionread_code:u32 = call(fionread_request,fionread_user,fionread_state) {\"function\":\"vfs_fionread_syscalls\"}\n  _ = loan.end(fionread_state)\n  _ = loan.end(fionread_user)\n  _ = loan.end(fionread_request)\n  fionread_result:u64 = call(fionread_code) {\"function\":\"unified_signed_u32\"}\n  ret(fionread_result)\nend\nfn unified_dispatch_vectored(vectored_q:mutbuf,vectored_a:mutbuf,vectored_s:mutbuf) -> (u64) effects(read,write,trap) entry(vectored)\nblock vectored(vectored_q:mutbuf,vectored_a:mutbuf,vectored_s:mutbuf)\n  vectored_zero:usize = const() {\"value\":0}\n  vectored_request_size:usize = const() {\"value\":224}\n  vectored_arena_size:usize = const() {\"value\":33264}\n  vectored_request:readbuf = borrow.read_range(vectored_q,vectored_zero,vectored_request_size)\n  vectored_arena:mutbuf = borrow.mut_range(vectored_a,vectored_zero,vectored_arena_size)\n  vectored_code:u32 = call(vectored_request,vectored_arena,vectored_s) {\"function\":\"native_vfs_iovec_syscalls\"}\n  _ = loan.end(vectored_arena)\n  _ = loan.end(vectored_request)\n  vectored_result:u64 = call(vectored_code) {\"function\":\"unified_signed_u32\"}\n  ret(vectored_result)\nend\nfn unified_dispatch_positional_vectored(pvectored_q:mutbuf,pvectored_a:mutbuf,pvectored_s:mutbuf) -> (u64) effects(read,write,trap) entry(positional_vectored)\nblock positional_vectored(pvectored_q:mutbuf,pvectored_a:mutbuf,pvectored_s:mutbuf)\n  pvectored_zero:usize = const() {\"value\":0}\n  pvectored_request_size:usize = const() {\"value\":224}\n  pvectored_arena_size:usize = const() {\"value\":33272}\n  pvectored_request:readbuf = borrow.read_range(pvectored_q,pvectored_zero,pvectored_request_size)\n  pvectored_arena:mutbuf = borrow.mut_range(pvectored_a,pvectored_zero,pvectored_arena_size)\n  pvectored_code:u32 = call(pvectored_request,pvectored_arena,pvectored_s) {\"function\":\"native_vfs_preadv_syscalls\"}\n  _ = loan.end(pvectored_arena)\n  _ = loan.end(pvectored_request)\n  pvectored_result:u64 = call(pvectored_code) {\"function\":\"unified_signed_u32\"}\n  ret(pvectored_result)\nend\nfn unified_dispatch_positional_vectored2(pvectored2_q:mutbuf,pvectored2_a:mutbuf,pvectored2_s:mutbuf) -> (u64) effects(read,write,trap) entry(positional_vectored2)\nblock positional_vectored2(pvectored2_q:mutbuf,pvectored2_a:mutbuf,pvectored2_s:mutbuf)\n  pvectored2_zero:usize = const() {\"value\":0}\n  pvectored2_request_size:usize = const() {\"value\":224}\n  pvectored2_request:readbuf = borrow.read_range(pvectored2_q,pvectored2_zero,pvectored2_request_size)\n  pvectored2_code:u32 = call(pvectored2_request,pvectored2_a,pvectored2_s) {\"function\":\"native_vfs_preadv2_syscalls\"}\n  _ = loan.end(pvectored2_request)\n  pvectored2_result:u64 = call(pvectored2_code) {\"function\":\"unified_signed_u32\"}\n  ret(pvectored2_result)\nend\nfn unified_dispatch_opening(opening_q:mutbuf,opening_a:mutbuf,opening_s:mutbuf) -> (u64) effects(read,write,trap) entry(opening)\nblock opening(opening_q:mutbuf,opening_a:mutbuf,opening_s:mutbuf)\n  opening_zero:usize = const() {\"value\":0}\n  opening_request_size:usize = const() {\"value\":224}\n  opening_user_size:usize = const() {\"value\":4096}\n  opening_request:readbuf = borrow.read_range(opening_q,opening_zero,opening_request_size)\n  opening_user:mutbuf = borrow.mut_range(opening_a,opening_zero,opening_user_size)\n  opening_code:u32 = call(opening_request,opening_user,opening_s) {\"function\":\"vfs_open_syscalls\"}\n  _ = loan.end(opening_user)\n  _ = loan.end(opening_request)\n  opening_result:u64 = call(opening_code) {\"function\":\"unified_signed_u32\"}\n  ret(opening_result)\nend\nfn unified_dispatch_legacy_opening(legacy_open_q:mutbuf,legacy_open_a:mutbuf,legacy_open_s:mutbuf) -> (u64) effects(read,write,trap) entry(legacy_opening)\nblock legacy_opening(legacy_open_q:mutbuf,legacy_open_a:mutbuf,legacy_open_s:mutbuf)\n  legacy_zero:usize = const() {\"value\":0}\n  legacy_user_size:usize = const() {\"value\":4096}\n  legacy_user:mutbuf = borrow.mut_range(legacy_open_a,legacy_zero,legacy_user_size)\n  legacy_code:u32 = call(legacy_open_q,legacy_user,legacy_open_s) {\"function\":\"native_vfs_legacy_open\"}\n  _ = loan.end(legacy_user)\n  legacy_result:u64 = call(legacy_code) {\"function\":\"unified_signed_u32\"}\n  ret(legacy_result)\nend\nfn unified_dispatch_scalar(route_q:mutbuf,route_a:mutbuf,route_s:mutbuf) -> (u64) effects(read,write,trap) entry(scalar)\nblock scalar(route_q:mutbuf,route_a:mutbuf,route_s:mutbuf)\n  scalar_zero:usize = const() {\"value\":0}\n  scalar_request_size:usize = const() {\"value\":128}\n  scalar_reply_at:usize = const() {\"value\":4096}\n  scalar_reply_size:usize = const() {\"value\":96}\n  scalar_state_size:usize = const() {\"value\":8992}\n  scalar_request:readbuf = borrow.read_range(route_q,scalar_zero,scalar_request_size)\n  scalar_reply:mutbuf = borrow.mut_range(route_a,scalar_reply_at,scalar_reply_size)\n  scalar_state:mutbuf = borrow.mut_range(route_s,scalar_zero,scalar_state_size)\n  scalar_code:u32 = call(scalar_request,scalar_reply,scalar_state) {\"function\":\"vfs_dupfd_syscalls\"}\n  _ = loan.end(scalar_state)\n  _ = loan.end(scalar_reply)\n  _ = loan.end(scalar_request)\n  scalar_success:u32 = const() {\"value\":0}\n  scalar_okay:bool = compare.eq(scalar_code,scalar_success)\n  branch scalar_okay result(route_a) malformed()\nblock result(result_arena:mutbuf)\n  result_at:usize = const() {\"value\":4096}\n  result_value:u64 = call(result_arena,result_at) {\"function\":\"unified_read_u64\"}\n  ret(result_value)\nblock malformed()\n  malformed_result:u64 = const() {\"value\":18446744073709551611}\n  ret(malformed_result)\nend\nfn unified_dispatch_seeking(seek_route_q:mutbuf,seek_route_a:mutbuf,seek_route_s:mutbuf) -> (u64) effects(read,write,trap) entry(seeking)\nblock seeking(seek_route_q:mutbuf,seek_route_a:mutbuf,seek_route_s:mutbuf)\n  seeking_zero:usize = const() {\"value\":0}\n  seeking_request_size:usize = const() {\"value\":128}\n  seeking_reply_at:usize = const() {\"value\":4096}\n  seeking_reply_size:usize = const() {\"value\":96}\n  seeking_state_size:usize = const() {\"value\":8992}\n  seeking_request:readbuf = borrow.read_range(seek_route_q,seeking_zero,seeking_request_size)\n  seeking_reply:mutbuf = borrow.mut_range(seek_route_a,seeking_reply_at,seeking_reply_size)\n  seeking_state:mutbuf = borrow.mut_range(seek_route_s,seeking_zero,seeking_state_size)\n  seeking_code:u32 = call(seeking_request,seeking_reply,seeking_state) {\"function\":\"vfs_dense_seek_syscalls\"}\n  _ = loan.end(seeking_state)\n  _ = loan.end(seeking_reply)\n  _ = loan.end(seeking_request)\n  seeking_success:u32 = const() {\"value\":0}\n  seeking_okay:bool = compare.eq(seeking_code,seeking_success)\n  branch seeking_okay result(seek_route_a) malformed()\nblock result(result_arena:mutbuf)\n  result_at:usize = const() {\"value\":4096}\n  result_value:u64 = call(result_arena,result_at) {\"function\":\"unified_read_u64\"}\n  ret(result_value)\nblock malformed()\n  malformed_result:u64 = const() {\"value\":18446744073709551611}\n  ret(malformed_result)\nend\nfn unified_dispatch_status_flags(status_route_q:mutbuf,status_route_a:mutbuf,status_route_s:mutbuf) -> (u64) effects(read,write,trap) entry(status_flags)\nblock status_flags(status_route_q:mutbuf,status_route_a:mutbuf,status_route_s:mutbuf)\n  status_zero:usize = const() {\"value\":0}\n  status_request_size:usize = const() {\"value\":128}\n  status_reply_at:usize = const() {\"value\":4096}\n  status_reply_size:usize = const() {\"value\":96}\n  status_state_size:usize = const() {\"value\":8992}\n  status_request:readbuf = borrow.read_range(status_route_q,status_zero,status_request_size)\n  status_reply:mutbuf = borrow.mut_range(status_route_a,status_reply_at,status_reply_size)\n  status_state:mutbuf = borrow.mut_range(status_route_s,status_zero,status_state_size)\n  status_code:u32 = call(status_request,status_reply,status_state) {\"function\":\"vfs_status_flags_syscalls\"}\n  _ = loan.end(status_state)\n  _ = loan.end(status_reply)\n  _ = loan.end(status_request)\n  status_success:u32 = const() {\"value\":0}\n  status_okay:bool = compare.eq(status_code,status_success)\n  branch status_okay result(status_route_a) malformed()\nblock result(result_arena:mutbuf)\n  result_at:usize = const() {\"value\":4096}\n  result_value:u64 = call(result_arena,result_at) {\"function\":\"unified_read_u64\"}\n  ret(result_value)\nblock malformed()\n  malformed_result:u64 = const() {\"value\":18446744073709551611}\n  ret(malformed_result)\nend\nfn unified_dispatch_querying(query_route_q:mutbuf,query_route_a:mutbuf,query_route_s:mutbuf) -> (u64) effects(read,write,trap) entry(querying)\nblock querying(query_route_q:mutbuf,query_route_a:mutbuf,query_route_s:mutbuf)\n  querying_zero:usize = const() {\"value\":0}\n  querying_request_size:usize = const() {\"value\":128}\n  querying_reply_at:usize = const() {\"value\":4096}\n  querying_reply_size:usize = const() {\"value\":96}\n  querying_state_size:usize = const() {\"value\":8992}\n  querying_request:readbuf = borrow.read_range(query_route_q,querying_zero,querying_request_size)\n  querying_reply:mutbuf = borrow.mut_range(query_route_a,querying_reply_at,querying_reply_size)\n  querying_state:mutbuf = borrow.mut_range(query_route_s,querying_zero,querying_state_size)\n  querying_code:u32 = call(querying_request,querying_reply,querying_state) {\"function\":\"vfs_dupfd_query_syscalls\"}\n  _ = loan.end(querying_state)\n  _ = loan.end(querying_reply)\n  _ = loan.end(querying_request)\n  querying_success:u32 = const() {\"value\":0}\n  querying_okay:bool = compare.eq(querying_code,querying_success)\n  branch querying_okay result(query_route_a) malformed()\nblock result(result_arena:mutbuf)\n  result_at:usize = const() {\"value\":4096}\n  result_value:u64 = call(result_arena,result_at) {\"function\":\"unified_read_u64\"}\n  ret(result_value)\nblock malformed()\n  malformed_result:u64 = const() {\"value\":18446744073709551611}\n  ret(malformed_result)\nend\nfn unified_dispatch_lifecycle(life_q:mutbuf,life_a:mutbuf,life_s:mutbuf) -> (u64) effects(read,write,trap) entry(lifecycle)\nblock lifecycle(life_q:mutbuf,life_a:mutbuf,life_s:mutbuf)\n  lifecycle_zero:usize = const() {\"value\":0}\n  lifecycle_request_size:usize = const() {\"value\":128}\n  lifecycle_reply_at:usize = const() {\"value\":4096}\n  lifecycle_reply_size:usize = const() {\"value\":96}\n  lifecycle_state_size:usize = const() {\"value\":8992}\n  lifecycle_request:readbuf = borrow.read_range(life_q,lifecycle_zero,lifecycle_request_size)\n  lifecycle_reply:mutbuf = borrow.mut_range(life_a,lifecycle_reply_at,lifecycle_reply_size)\n  lifecycle_state:mutbuf = borrow.mut_range(life_s,lifecycle_zero,lifecycle_state_size)\n  lifecycle_code:u32 = call(lifecycle_request,lifecycle_reply,lifecycle_state) {\"function\":\"vfs_lifecycle_syscalls\"}\n  _ = loan.end(lifecycle_state)\n  _ = loan.end(lifecycle_reply)\n  _ = loan.end(lifecycle_request)\n  lifecycle_success:u32 = const() {\"value\":0}\n  lifecycle_okay:bool = compare.eq(lifecycle_code,lifecycle_success)\n  branch lifecycle_okay result(life_a) malformed()\nblock result(result_arena:mutbuf)\n  result_at:usize = const() {\"value\":4096}\n  result_value:u64 = call(result_arena,result_at) {\"function\":\"unified_read_u64\"}\n  ret(result_value)\nblock malformed()\n  malformed_result:u64 = const() {\"value\":18446744073709551611}\n  ret(malformed_result)\nend\nfn unified_dispatch_truncating(truncating_q:mutbuf,truncating_a:mutbuf,truncating_s:mutbuf) -> (u64) effects(read,write,trap) entry(truncating)\nblock truncating(truncating_q:mutbuf,truncating_a:mutbuf,truncating_s:mutbuf)\n  truncating_zero:usize = const() {\"value\":0}\n  truncating_request_size:usize = const() {\"value\":128}\n  truncating_reply_at:usize = const() {\"value\":4096}\n  truncating_reply_size:usize = const() {\"value\":96}\n  truncating_request:readbuf = borrow.read_range(truncating_q,truncating_zero,truncating_request_size)\n  truncating_reply:mutbuf = borrow.mut_range(truncating_a,truncating_reply_at,truncating_reply_size)\n  truncating_code:u32 = call(truncating_request,truncating_reply,truncating_s) {\"function\":\"vfs_truncate_syscalls\"}\n  _ = loan.end(truncating_reply)\n  _ = loan.end(truncating_request)\n  truncating_success:u32 = const() {\"value\":0}\n  truncating_okay:bool = compare.eq(truncating_code,truncating_success)\n  branch truncating_okay result(truncating_a) malformed()\nblock result(result_arena:mutbuf)\n  result_at:usize = const() {\"value\":4096}\n  result_value:u64 = call(result_arena,result_at) {\"function\":\"unified_read_u64\"}\n  ret(result_value)\nblock malformed()\n  malformed_result:u64 = const() {\"value\":18446744073709551611}\n  ret(malformed_result)\nend\nfn unified_dispatch_replacing(replacing_q:mutbuf,replacing_a:mutbuf,replacing_s:mutbuf) -> (u64) effects(read,write,trap) entry(replacing)\nblock replacing(replacing_q:mutbuf,replacing_a:mutbuf,replacing_s:mutbuf)\n  replacing_zero:usize = const() {\"value\":0}\n  replacing_request_size:usize = const() {\"value\":128}\n  replacing_reply_at:usize = const() {\"value\":4096}\n  replacing_reply_size:usize = const() {\"value\":96}\n  replacing_state_size:usize = const() {\"value\":8992}\n  replacing_request:readbuf = borrow.read_range(replacing_q,replacing_zero,replacing_request_size)\n  replacing_reply:mutbuf = borrow.mut_range(replacing_a,replacing_reply_at,replacing_reply_size)\n  replacing_state:mutbuf = borrow.mut_range(replacing_s,replacing_zero,replacing_state_size)\n  replacing_code:u32 = call(replacing_request,replacing_reply,replacing_state) {\"function\":\"vfs_replace_syscalls\"}\n  _ = loan.end(replacing_state)\n  _ = loan.end(replacing_reply)\n  _ = loan.end(replacing_request)\n  replacing_success:u32 = const() {\"value\":0}\n  replacing_okay:bool = compare.eq(replacing_code,replacing_success)\n  branch replacing_okay result(replacing_a) malformed()\nblock result(result_arena:mutbuf)\n  result_at:usize = const() {\"value\":4096}\n  result_value:u64 = call(result_arena,result_at) {\"function\":\"unified_read_u64\"}\n  ret(result_value)\nblock malformed()\n  malformed_result:u64 = const() {\"value\":18446744073709551611}\n  ret(malformed_result)\nend\nfn unified_dispatch_closing(close_route_q:mutbuf,close_route_a:mutbuf,close_route_s:mutbuf) -> (u64) effects(read,write,trap) entry(closing)\nblock closing(close_route_q:mutbuf,close_route_a:mutbuf,close_route_s:mutbuf)\n  closing_zero:usize = const() {\"value\":0}\n  closing_request_size:usize = const() {\"value\":128}\n  closing_reply_at:usize = const() {\"value\":4096}\n  closing_reply_size:usize = const() {\"value\":96}\n  closing_state_size:usize = const() {\"value\":8992}\n  closing_request:readbuf = borrow.read_range(close_route_q,closing_zero,closing_request_size)\n  closing_reply:mutbuf = borrow.mut_range(close_route_a,closing_reply_at,closing_reply_size)\n  closing_state:mutbuf = borrow.mut_range(close_route_s,closing_zero,closing_state_size)\n  closing_code:u32 = call(closing_request,closing_reply,closing_state) {\"function\":\"vfs_close_range_syscalls\"}\n  _ = loan.end(closing_state)\n  _ = loan.end(closing_reply)\n  _ = loan.end(closing_request)\n  closing_success:u32 = const() {\"value\":0}\n  closing_okay:bool = compare.eq(closing_code,closing_success)\n  branch closing_okay result(close_route_a) malformed()\nblock result(result_arena:mutbuf)\n  result_at:usize = const() {\"value\":4096}\n  result_value:u64 = call(result_arena,result_at) {\"function\":\"unified_read_u64\"}\n  ret(result_value)\nblock malformed()\n  malformed_result:u64 = const() {\"value\":18446744073709551611}\n  ret(malformed_result)\nend\n"
+    }
+  ],
+  "whole_forward_exact": true,
+  "whole_reverse_exact": true,
+  "complete_original_block_copies": [
+    {
+      "original_block": "start",
+      "complete_block_identity": {
+        "bytes": 1377,
+        "sha256": "31a2d7225bc591ac3b342ab1e47d431db4cff0de148fc47e2c618b0600418699",
+        "git_blob": "2059134820d45a76fa4b9fe6cac27d46d829438d"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "normalize",
+      "complete_block_identity": {
+        "bytes": 548,
+        "sha256": "16e6417b385deb8573321fa4903ad8674a3b07c1888ee24d0712e807e6255f92",
+        "git_blob": "095277320ee5e0c4c439af11cd15103d6f77c168"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "normalize_loop",
+      "complete_block_identity": {
+        "bytes": 286,
+        "sha256": "3fe83c930cb57fb918ba3e5136bae1f47631bd2ea970f38b4b6bc245cd9d6ddc",
+        "git_blob": "a8d2c0d7cf24d5d232bab10280f5cc5153a587ac"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "normalize_byte",
+      "complete_block_identity": {
+        "bytes": 292,
+        "sha256": "e0d593c5d0d49206f96deacfd44552f569ba57e7ff766cb51fc173cd9ff2b8e5",
+        "git_blob": "bb67bcb8758a6c5e3d73997b54e4910bfb626d37"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "number",
+      "complete_block_identity": {
+        "bytes": 614,
+        "sha256": "db99838007d6cc4b14aba4b4378b8e3a69fba8c03b2647d4cd68b3857f147086",
+        "git_blob": "6f54a5bbcc29ffd3ec208b6fcad44acd01ec3b3f"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "ioctl_number",
+      "complete_block_identity": {
+        "bytes": 270,
+        "sha256": "f583b70cfd96a092b54781664c8124e3d307d9ed51fed9227210b1edab0f68e0",
+        "git_blob": "cc9329b37642de3fc2b7795f086bd0b9bc1ed76a"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "vector_number",
+      "complete_block_identity": {
+        "bytes": 420,
+        "sha256": "03c299897afeb51589efc3b9e916225160a2a615097dfa443ef7ef5efced747d",
+        "git_blob": "26a868c153c59e6e0c4749fd97622cf6972fb5a6"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "positional_vector_number",
+      "complete_block_identity": {
+        "bytes": 488,
+        "sha256": "311fffcc33cee5aa4a52aa27e6a3c47df105791cc00546f561204d96421b7682",
+        "git_blob": "a8677d49d7289c025a84cd90e8ccbe1401a112d9"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "positional_vector2_number",
+      "complete_block_identity": {
+        "bytes": 499,
+        "sha256": "f51dd6a5ff83c9fbef387ca9b59cc5cf394bb322db8f71616f85c9029ac4d460",
+        "git_blob": "2b3b19434481639a7aa8d95391f7e8095781ec80"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "open_number",
+      "complete_block_identity": {
+        "bytes": 250,
+        "sha256": "70c0dd14d4c218c0624268df663917b039904546ac5a014c70cea23faf871205",
+        "git_blob": "cb43d0e614b7cb35678963c4c3879b397b07afcb"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "legacy_open_number",
+      "complete_block_identity": {
+        "bytes": 305,
+        "sha256": "d3bdafa7f6f749ba066fbf27cb016a7eb98918dbc2048e911304ac1a9fbd2d81",
+        "git_blob": "0efa9ec686463cd4510b4d3e3d4ef51210647edb"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "scalar_number",
+      "complete_block_identity": {
+        "bytes": 266,
+        "sha256": "af12e2b5a18d6608e3674af5be1e219898f9b4beb3f0524d202bbb6962b4c302",
+        "git_blob": "43f9e1c69ea445b5e5e252ec45ec099938ace575"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "fcntl_number",
+      "complete_block_identity": {
+        "bytes": 266,
+        "sha256": "7590cdb1c4701572f1ca3592d48ff55a0bf76297794aa143dfce0869c1ab5a4f",
+        "git_blob": "57fbf9c109cf890a2a5d5c2e770d8c9f9623a5a8"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "fcntl_command",
+      "complete_block_identity": {
+        "bytes": 691,
+        "sha256": "3b2faf5eaca791cf0165a28a409603db2886b56a8f7b6c26d18f95f050004482",
+        "git_blob": "f463283853abc3017bfad4eb2f8b377bf8c66df4"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "query_command",
+      "complete_block_identity": {
+        "bytes": 291,
+        "sha256": "d8b3d6edbe756b11e11e485f04f5d531954cfefed7f5066be215cdf73be2204d",
+        "git_blob": "3cb07d5634524d092a45ca31ada4ea0d86c8e048"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "lifecycle_number",
+      "complete_block_identity": {
+        "bytes": 441,
+        "sha256": "d5abc5989611b54391092fa012276b995d8a4f5cb620540a86eae394b1e12df7",
+        "git_blob": "38a548251c93ddf40fcbeb4b09f214903eaa33df"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "truncate_number",
+      "complete_block_identity": {
+        "bytes": 314,
+        "sha256": "f191a02fe624925d023b3599555e8094976ed4fb4e1346c5fb004db3a53877cf",
+        "git_blob": "0c1f4b7e803c6a4877cc7740386486d3425399ff"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "replace_number",
+      "complete_block_identity": {
+        "bytes": 414,
+        "sha256": "c0b2991107320af7f8a0d275a8244adc65dc2caa322361149a49522128ba8488",
+        "git_blob": "e4d67c4ceccdf0e1664c9f6ed134fa9226fb9443"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "close_range_number",
+      "complete_block_identity": {
+        "bytes": 254,
+        "sha256": "b455771cd1c4858e1bd9cfdde20f36ba3e1e2e25edc6a1683243b1d14a705239",
+        "git_blob": "c73a9fc45c90642b9bca7f62df0d7302266de10c"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "io",
+      "complete_block_identity": {
+        "bytes": 537,
+        "sha256": "4d9925e5dd04e736531cec662f074a9e974dbab7f9e2cc311d08af44cbe51e67",
+        "git_blob": "40ab43e9854da8f97401907e11ab4286a631abe9"
+      },
+      "destination_functions": [
+        "unified_dispatch_io"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "fionread",
+      "complete_block_identity": {
+        "bytes": 850,
+        "sha256": "41fb7db41bf78b5b02be55753704d4a96645be912c30b80bb274aefd22098536",
+        "git_blob": "42b160f101041bb10bd5b003f400ba39c14d700e"
+      },
+      "destination_functions": [
+        "unified_dispatch_fionread"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "vectored_shape",
+      "complete_block_identity": {
+        "bytes": 370,
+        "sha256": "ac1f43c291cb464b491031d7c294b25376fad2ec5de71d1d22f6ca776e34f289",
+        "git_blob": "7c40276e11d401aaf9c1dfb3e503efc60b830126"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "vectored",
+      "complete_block_identity": {
+        "bytes": 683,
+        "sha256": "05a6958b29259b084fe6ecd880aff9e1f59addf1143c4dd6e0c85af21bdd9252",
+        "git_blob": "4c496b13add8add3c0aafacac2fedd73bb29bff3"
+      },
+      "destination_functions": [
+        "unified_dispatch_vectored"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "positional_vectored_shape",
+      "complete_block_identity": {
+        "bytes": 407,
+        "sha256": "c2b1afcf838a096c9086bbc97dc32ed631dd2069040df2f644797109d1589edd",
+        "git_blob": "bd58b5d14af14bf9015614cb8bc51162b6aabc0a"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "positional_vectored",
+      "complete_block_identity": {
+        "bytes": 718,
+        "sha256": "80770993e147b7785d65f29a586aae8078ffe6b87fe32581dbdb1382ef16d955",
+        "git_blob": "9e3c41e10d1d8b15c9f88700a0fa07112a7a9db6"
+      },
+      "destination_functions": [
+        "unified_dispatch_positional_vectored"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "positional_vectored2_shape",
+      "complete_block_identity": {
+        "bytes": 422,
+        "sha256": "32a7c6f4c41a3c70714fa2927ef9ae48d6d5334eeb960020777bf787397b59c3",
+        "git_blob": "3192e5169218637e421e33c3e1d631431952a325"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "positional_vectored2",
+      "complete_block_identity": {
+        "bytes": 553,
+        "sha256": "1957fcd33e04006cd4687efddd720f1852b698e06a0411bce1926e796039e39c",
+        "git_blob": "1f10aba205c2779bca44f7bfb234c10b6337df62"
+      },
+      "destination_functions": [
+        "unified_dispatch_positional_vectored2"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "opening",
+      "complete_block_identity": {
+        "bytes": 645,
+        "sha256": "c40c9cac93efe1901562bb7b2027729980eb54ef209f66c5ed6caa5b45128ad8",
+        "git_blob": "9b5b511751625daca60593492faf5d2fed85dd17"
+      },
+      "destination_functions": [
+        "unified_dispatch_opening"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "legacy_opening",
+      "complete_block_identity": {
+        "bytes": 488,
+        "sha256": "294754bc96f450d95a17b48b8847257f2f5d1daa250b22afe858febab5b90f91",
+        "git_blob": "6ff2594b736775e80ad0486dab63a7cf8429913f"
+      },
+      "destination_functions": [
+        "unified_dispatch_legacy_opening"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "scalar",
+      "complete_block_identity": {
+        "bytes": 894,
+        "sha256": "39fe1bb8b869610d9191ac6c7025dcdd510131fa64786ff8ec3556a311bb0c98",
+        "git_blob": "1cf3c04f300edc9134979a22f6470655d6c98841"
+      },
+      "destination_functions": [
+        "unified_dispatch_scalar"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "seeking",
+      "complete_block_identity": {
+        "bytes": 961,
+        "sha256": "f9274c43e9a56e6d48f615ce854290c486769b990a7dfa97bebe79bb7fffbeb4",
+        "git_blob": "713f7cd419658262e3a9e536aab74337b7f18181"
+      },
+      "destination_functions": [
+        "unified_dispatch_seeking"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "status_flags",
+      "complete_block_identity": {
+        "bytes": 956,
+        "sha256": "a4f25c0c5a5321e8a6f8c16f5a91b0d882d9ccfe59fa71778d3fd4f03b893bef",
+        "git_blob": "3fc1688f8020d8421f7064920064614356439b4d"
+      },
+      "destination_functions": [
+        "unified_dispatch_status_flags"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "querying",
+      "complete_block_identity": {
+        "bytes": 996,
+        "sha256": "11481402066cea4ef1219b5b06a3c7fd9a72c861c94d98463f3693181d7f9de7",
+        "git_blob": "dfa2a617b61f211a1ed2eccb3cfee9eab518d317"
+      },
+      "destination_functions": [
+        "unified_dispatch_querying"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "lifecycle",
+      "complete_block_identity": {
+        "bytes": 972,
+        "sha256": "2f91c20ae5b10322b751d4f86e84d8f29d4289b89bd35eceb30c6499cc43f715",
+        "git_blob": "a078a9926c4272f011ebc89942c197535e1c454e"
+      },
+      "destination_functions": [
+        "unified_dispatch_lifecycle"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "truncating",
+      "complete_block_identity": {
+        "bytes": 851,
+        "sha256": "08d2993cdcb2d146ce341ed503d5b51e02ca6ab54d30df782355964a28fdb8a0",
+        "git_blob": "ba4180ff417ea0fc01d13e67c67df328ac00be04"
+      },
+      "destination_functions": [
+        "unified_dispatch_truncating"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "replacing",
+      "complete_block_identity": {
+        "bytes": 1005,
+        "sha256": "19f65b69dc909d3fd6740df0f6822c58bea51642ba0c5267a3c0fd2db34dd8cb",
+        "git_blob": "17af053e6e48ed145f261140de8f2ba9d3b197bc"
+      },
+      "destination_functions": [
+        "unified_dispatch_replacing"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "closing",
+      "complete_block_identity": {
+        "bytes": 969,
+        "sha256": "5467286f8cb498b8fd3119eb44ccc967c496f733ee387e650e4f5a45d0114803",
+        "git_blob": "96a43709db1cf958d5cecab8c226716d48315945"
+      },
+      "destination_functions": [
+        "unified_dispatch_closing"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "result",
+      "complete_block_identity": {
+        "bytes": 179,
+        "sha256": "b0873d5711d29e3fbfab560c5a8165fc661c7913084aa5a595f17cf9deec3afc",
+        "git_blob": "b1a3d0625ba832bdf4ed20b47a0f19e52769e02f"
+      },
+      "destination_functions": [
+        "unified_dispatch_scalar",
+        "unified_dispatch_seeking",
+        "unified_dispatch_status_flags",
+        "unified_dispatch_querying",
+        "unified_dispatch_lifecycle",
+        "unified_dispatch_truncating",
+        "unified_dispatch_replacing",
+        "unified_dispatch_closing"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "malformed",
+      "complete_block_identity": {
+        "bytes": 106,
+        "sha256": "ef5dead1f1ba39cae4ae9f24f61ac5fe54415df560d8bfd5724c026e56f0c094",
+        "git_blob": "b18bce527f2e686ab9970a74ed5b82e7910771fc"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch",
+        "unified_dispatch_scalar",
+        "unified_dispatch_seeking",
+        "unified_dispatch_status_flags",
+        "unified_dispatch_querying",
+        "unified_dispatch_lifecycle",
+        "unified_dispatch_truncating",
+        "unified_dispatch_replacing",
+        "unified_dispatch_closing"
+      ],
+      "complete_original_bytes_unchanged": true
+    },
+    {
+      "original_block": "unsupported",
+      "complete_block_identity": {
+        "bytes": 112,
+        "sha256": "f3c517ecb8d7969843b6f701d97eec5385b88a4490bfa717d39fa6620202ced6",
+        "git_blob": "4b126e770793da0f4ee924789bea98218de9bade"
+      },
+      "destination_functions": [
+        "unified_prepare_dispatch"
+      ],
+      "complete_original_bytes_unchanged": true
+    }
+  ],
+  "unchanged_complete_functions": [
+    {
+      "name": "unified_signed_u32",
+      "bytes": 453,
+      "sha256": "71d532ca0661cf178a7e794def6ac4d3651e740654e7cf57cb74fdc54e55e171",
+      "git_blob": "2ed635c2e811b43d49cc8ddd2720fc144b4d8b47"
+    },
+    {
+      "name": "unified_read_u64",
+      "bytes": 1057,
+      "sha256": "b1a87786d13565d41d020455d1cb82d82e1c56f435f9e62606a75bb80d1c47cd",
+      "git_blob": "0cb02ae086b54ad80f686f0b942e6dbe06da801c"
+    }
+  ],
+  "unchanged_header_and15_imports": {
+    "bytes": 1407,
+    "sha256": "06f338c429300d0aab51acaf6a3ca29d389e5c87049f4968a612468aae83c50d",
+    "git_blob": "5d4d902a0f35d52d2611918c08ef33dad5f2ccaa"
+  },
+  "function_count_before": 3,
+  "function_count_after": 22,
+  "blocks_before": 45,
+  "blocks_after": 109,
+  "all_static_call_arities_match": true,
+  "every_original_provider_call_exactly_once": true,
+  "AST_or_candidate_execution": 0
+}
