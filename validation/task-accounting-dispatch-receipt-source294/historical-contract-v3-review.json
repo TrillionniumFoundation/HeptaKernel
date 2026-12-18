@@ -1,0 +1,364 @@
+{
+  "all_input_bytes_unchanged": true,
+  "blocking_findings": [
+    {
+      "avoid_overcorrection": "Do not narrow initial config, outer owner, or every ACCOUNTED poststate. A valid SWITCH with before=MAX-33 (slot30), nextslot31 produces after=MAX. Accounted state/replay of this last switch must remain representable.",
+      "contract_location": "section5 line102 and section11 line207",
+      "coordination": "Root independently confirmed the source contradiction and requested revision4. This report is about revision3 and does not grant revision4/source294 acceptance.",
+      "correction": "Apply before<MAX-31 to both accepted decision types; same-slot MAX becomes INVALID. Preserve revision3 and failed boundary history.",
+      "counterexample": {
+        "after_u64": "18446744073709551615",
+        "before_u64": "18446744073709551615",
+        "claimed_raw_status": 64,
+        "count": 32,
+        "fixed_slots": [
+          30,
+          31
+        ],
+        "next_slot": 31,
+        "old_slot": 31,
+        "owner_guard": false,
+        "source_rejection": 65
+      },
+      "finding": "Revision3 permits raw64 STAY with packed owner MAX. Pinned f32 first calls f30; f30 unconditionally requires prior<18446744073709551584 (MAX-31), for both routes. Failure returns65 before raw64 can be reached.",
+      "id": "R3-B1",
+      "source": "terminal blob3f2d12698793483d2d8065544e9dd895e0d000de: f32 entry 1803..1813, f30 1639/1655/1676/1691..1693/1738..1740"
+    }
+  ],
+  "checker": {
+    "bytes": 3659,
+    "git_blob": "e3fd88e99e12bc391212cebb86fea7e7614abfd9",
+    "path": "/workspace/scratch/284970d60e09/receipt-revision3-independent-contract-review/review-contract.py",
+    "sha256": "5ed5ac66f574aa16f6534cb05761f6497bc3ee2cd6f61004b04745c36fd499ef"
+  },
+  "contract": {
+    "bytes": 19582,
+    "git_blob": "3e14a2764a2325066b23eeb970afcd78b0d46d51",
+    "path": "capture-accounting-protocol-design/revision3/phase-contract.md",
+    "sha256": "4b2de35006b7c8d14beec1d06695b2e23a718ca784a9685eff44809e3ad20909"
+  },
+  "eoi_formula_examples": [
+    {
+      "raw_eoi": 0,
+      "raw_scheduler": 0,
+      "terminal": 0
+    },
+    {
+      "raw_eoi": 6,
+      "raw_scheduler": 0,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 9,
+      "raw_scheduler": 0,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 8,
+      "raw_scheduler": 0,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 11,
+      "raw_scheduler": 0,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 13,
+      "raw_scheduler": 0,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 4294967296,
+      "raw_scheduler": 0,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 18446744073709551615,
+      "raw_scheduler": 0,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 0,
+      "raw_scheduler": 64,
+      "terminal": 64
+    },
+    {
+      "raw_eoi": 6,
+      "raw_scheduler": 64,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 9,
+      "raw_scheduler": 64,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 8,
+      "raw_scheduler": 64,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 11,
+      "raw_scheduler": 64,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 13,
+      "raw_scheduler": 64,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 4294967296,
+      "raw_scheduler": 64,
+      "terminal": 71
+    },
+    {
+      "raw_eoi": 18446744073709551615,
+      "raw_scheduler": 64,
+      "terminal": 71
+    }
+  ],
+  "execution_counts": {
+    "compilers": 0,
+    "decoders": 0,
+    "donor_models_or_oracles": 0,
+    "dso_loads": 0,
+    "git_writes": 0,
+    "native_subject_calls": 0,
+    "privileged_tests": 0,
+    "project_functions": 0,
+    "project_imports": 0,
+    "stack_analyzers": 0
+  },
+  "limitations": [
+    "No revision4/source294/build295 acceptance in this report.",
+    "No complete protocol model, donor oracle or project function executed.",
+    "No compiler/decoder/stack/DSO/native/scheduler/EOI/syscall/Linux completion.",
+    "New HIA ownership, ABI/graph/wholetext/stack require separate reviewed source and execution evidence."
+  ],
+  "other_reviewed_parts": [
+    {
+      "basis": "245 si_stage_advance charges old O6 and old class; si_finish_advance changes O6 afterward. Retained R6 maps the OLD leaf for identities and R18+1, not current post-switch O6.",
+      "result": "No additional blocker",
+      "topic": "OLD leaf after switch"
+    },
+    {
+      "basis": "229 ADD headroom is oldseq<MAX-1. MAX-2 may advance toMAX-1; the retained presequence and ACCOUNTED strict successor match.",
+      "result": "Consistent",
+      "topic": "R18 reservation"
+    },
+    {
+      "basis": "IDLE O10=0 plus nonoverflowing unsigned leaf sum implies both sequences0. ACCOUNTED uses O10=R4+1 and OLD sequence=R18+1. No first-slice non-CPU entry exists. This is not a full historical reachability/authentication proof.",
+      "result": "Consistent within local representation",
+      "topic": "IDLE and ACCOUNTED"
+    },
+    {
+      "basis": "Capture uses last>0 && prev==last-1 with retained H7 and exact160 bytes; no prev+1. Exact replay precedes fresh checks. Fresh C/P BUSY precedes exhaustion; quiescent MAX precedes live-cursor mismatch. Account replay uses retained before-token, not post-token. No public/private/provider writes allowed on exact replay.",
+      "result": "Contract coherent; implementation pending",
+      "topic": "Replay and precedence"
+    },
+    {
+      "basis": "f0 accepts f32 raw0/64; f33 zero preserves raw, nonzero gives71. Unseen metadata0; enrichment only104/112/120/128. Supplied u64 rawEOI is numerical and does not prove an observed f33 return or real EOI.",
+      "result": "Matches f0 collapse formula",
+      "topic": "EOI enrichment"
+    },
+    {
+      "basis": "Public800=160header+160request+480owner. Work2216=800stage+1416provider. Literal sibling slices160:320,320:800,800:2216 are disjoint; end loans before return gate/publication.",
+      "result": "Offsets consistent; compile pending",
+      "topic": "Root layout"
+    },
+    {
+      "basis": "Full229 validation occurs only at reached provider. Ordinary nonzero preserves all public800; staged private data may differ. No fault/concurrency/crash rollback qualification.",
+      "result": "Consistent stated boundary",
+      "topic": "Refusal"
+    }
+  ],
+  "pre_dispatch_history": [
+    {
+      "operation": "extra source read",
+      "result": "aborted before dispatch; later completed read3fedf4 used"
+    },
+    {
+      "operation": "first long checker write",
+      "result": "aborted before dispatch; no file created"
+    },
+    {
+      "operation": "second long checker write",
+      "result": "aborted before dispatch; no file created"
+    }
+  ],
+  "pure_integer_offset_calculations": [
+    {
+      "actual": 18446744073709551584,
+      "expected": 18446744073709551584,
+      "label": "owner threshold"
+    },
+    {
+      "actual": 31,
+      "expected": 31,
+      "label": "MAX same-slot low5"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "label": "MAX stay source guard"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "label": "threshold stay source guard"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "label": "last before source guard"
+    },
+    {
+      "actual": 30,
+      "expected": 30,
+      "label": "last switch before oldslot"
+    },
+    {
+      "actual": 18446744073709551615,
+      "expected": 18446744073709551615,
+      "label": "last switch can produce after MAX"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "label": "ready switch final admitted generation"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "label": "ready switch reserved generation"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "label": "ready stay exception only"
+    },
+    {
+      "actual": true,
+      "expected": true,
+      "label": "ADD final admitted presequence"
+    },
+    {
+      "actual": 18446744073709551614,
+      "expected": 18446744073709551614,
+      "label": "ADD final admitted successor"
+    },
+    {
+      "actual": false,
+      "expected": false,
+      "label": "ADD reserved presequence rejected"
+    },
+    {
+      "actual": 18446744073709551614,
+      "expected": 18446744073709551614,
+      "label": "ordinal MAX predecessor"
+    },
+    {
+      "actual": [
+        320,
+        800,
+        2216
+      ],
+      "expected": [
+        320,
+        800,
+        2216
+      ],
+      "label": "private literal ends"
+    },
+    {
+      "actual": [
+        168,
+        328
+      ],
+      "expected": [
+        168,
+        328
+      ],
+      "label": "leaf phase offsets"
+    },
+    {
+      "actual": [
+        208,
+        368
+      ],
+      "expected": [
+        208,
+        368
+      ],
+      "label": "leaf sequence offsets"
+    }
+  ],
+  "reviewer": "archive_recovery107",
+  "schema": "heptakernel.receipt-revision3.independent-contract-review.v1",
+  "scope": "Read the entire revision3 contract and source245 HIA/ABI; inspect unchanged229 ADD reservation and leaf ABI; read complete terminal functions f0/f15/f16/f30/f31/f32/f33 and separate three-task-owner source. Static source and direct integer/offset calculations only.",
+  "source_dependencies": [
+    {
+      "field_distinction": "ready_before_word is terminal f32's sixth argument, not owner prior/R7. Current receipt has no ready-word, ready-bitset or reason.",
+      "id": "D1",
+      "implication": "Owner/slot arithmetic supplies necessary consistency, not sufficient proof of terminal admission, selection, frame transfer or actual EOI. Matching scheduler plan and raw receipt emission remain OPEN under contract section10.",
+      "predicate": "For SWITCH, (ready_before_word >> 32) < 4294967294. STAY bypasses this ready-generation predicate, never the separate f30 owner bound.",
+      "requested_change": "Keep this provenance limitation explicit. No privileged tests, pointer probes or donor-source changes requested.",
+      "source": "terminal f32 calls f31 before routing; f31 comparepick1786..1795",
+      "status": "OPEN_NOT_AUTHENTICATED"
+    }
+  ],
+  "source_identities": [
+    {
+      "bytes": 31395,
+      "git_blob": "3236e7c20ecb2c4921feb5dabcaa4bcb0b84260a",
+      "key": "source245_hia",
+      "path": "/tmp/heptakernel-284970-supplied-interval-build245-preparation/source-root/src/task_accounting_supplied_interval.hepta",
+      "sha256": "60b3636f552ec037be96c8c69a0b6f7230b25e407ba4c7c50438d14225eb2af1"
+    },
+    {
+      "bytes": 18513,
+      "git_blob": "ce54783ba468db7fc3384b60688177d9c4c507dd",
+      "key": "source245_abi",
+      "path": "/tmp/heptakernel-284970-supplied-interval-build245-preparation/source-root/compatibility/task-accounting-supplied-interval-abi.json",
+      "sha256": "f7c984d9cf0dc8b967d9a9b2c873cf82256d1bb6e4fb1654766997953497c246"
+    },
+    {
+      "bytes": 42783,
+      "git_blob": "6cf91e0c5bc2873c7d3d223483cdc2fb86dba296",
+      "key": "owned229_hia",
+      "path": "/tmp/heptakernel-284970-supplied-interval-build245-preparation/source-root/src/task_accounting_owned_group.hepta",
+      "sha256": "88f7fbdcce324709b34658d22cdea29404189e05becfe6050fe70f3c86b7c305"
+    },
+    {
+      "bytes": 34637,
+      "git_blob": "d5c66412a7287a714e87027f830826e60b455ff9",
+      "key": "owned229_abi",
+      "path": "/tmp/heptakernel-284970-supplied-interval-build245-preparation/source-root/compatibility/task-accounting-owned-group-abi.json",
+      "sha256": "4a8765178bf59a05d0e9bc0340361a573117b7871b60c0b4d8fbccfa0e90d819"
+    },
+    {
+      "bytes": 23050,
+      "git_blob": "eeaecf3c171b26cf1d4576eb1ccba945483a2f4c",
+      "key": "leaf188_abi",
+      "path": "/tmp/heptakernel-284970-supplied-interval-build245-preparation/source-root/compatibility/task-accounting-leaf-abi.json",
+      "sha256": "0f9b9c3b5aaf874fb1a104350fb56b2a7beef4b78c4dd90891e56e731e5cd99b"
+    },
+    {
+      "bytes": 76994,
+      "git_blob": "3f2d12698793483d2d8065544e9dd895e0d000de",
+      "key": "terminal_hia",
+      "path": "/workspace/scratch/284970d60e09/receipt-revision3-independent-contract-review/originals/terminal.hepta",
+      "sha256": "dd2b0fced36e2eacff9ca838793acec412c658d150ab54e616f39a8b40e5b4f4"
+    },
+    {
+      "bytes": 4763,
+      "git_blob": "ceca2a787c5cca5fe289eab97fb20acdc4a3068d",
+      "key": "three_task_owner_hia",
+      "path": "/workspace/scratch/284970d60e09/receipt-revision3-independent-contract-review/originals/three_task_owner.hepta",
+      "sha256": "38872935d941ca25e0caf79cba0d565e5c6c26d964c40304dc652d82257c6839"
+    }
+  ],
+  "status": "REVISION3_SOURCE_CONTRACT_BLOCKER_FOUND"
+}
