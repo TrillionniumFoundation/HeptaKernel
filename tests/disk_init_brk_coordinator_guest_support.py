@@ -398,7 +398,7 @@ def initial_paging(reference,owner):
         put64(raw,at,value)
     for i in range(512):put64(raw,8192+i*8,i*0x200000|0x83)
     frames=struct.unpack_from("<6Q",owner,CLAIM_OFFSET+128)
-    put64(raw,20480,frames[0]|5);put64(raw,20480+16,frames[1]|NX|7)
+    put64(raw,20480,frames[1]|5);put64(raw,20480+16,frames[0]|NX|7)
     for i in range(4):put64(raw,20480+(4+i)*8,frames[2+i]|NX|7)
     return raw
 
@@ -441,7 +441,7 @@ def observe_bytes(native,reference,program,raw):
     symbols,user=symbol_rows(native,Path(program["output"])/"guest64.elf")
     pool=bytearray(b"\xa5"*POOL_BYTES);frames=struct.unpack_from("<6Q",owner,CLAIM_OFFSET+128)
     for frame in frames:pool[frame-POOL_BASE:frame-POOL_BASE+PAGE]=bytes(PAGE)
-    pool[frames[0]-POOL_BASE:frames[0]-POOL_BASE+len(user)]=user
+    pool[frames[1]-POOL_BASE:frames[1]-POOL_BASE+len(user)]=user
     plan=encoded_plan(rows);pool[frames[2]-POOL_BASE:frames[2]-POOL_BASE+len(plan)]=plan
     records=parse_records(raw);cursor=0;fault=(0,0,0);physical=[];syscalls=[];faults=[];observations=[]
     stack_max=program["stack"]["maximum_with_entry_return_bytes"]
@@ -497,8 +497,8 @@ def observe_bytes(native,reference,program,raw):
             owner[:CONTEXT_BYTES]=predicted["context"]
             if predicted["physical_transition"]:
                 fragment=predicted["expected_heap_pte_fragment"]
-                assert len(fragment)==PAGE and fragment[512:]==bytes(PAGE-512)
-                paging[20480+8*8:20480+72*8]=fragment[:512]
+                assert len(fragment)==PAGE and fragment[:8*8]==bytes(8*8) and fragment[72*8:]==bytes(PAGE-72*8)
+                paging[20480+8*8:20480+72*8]=fragment[8*8:72*8]
                 physical.append(dict(step=step,requested=a,zero_frames=predicted["zero_frames"],
                     released_frames=predicted["released_frames"],allocator_operations=predicted["allocator_operations"],
                     old_and_new_heap_book_and_full_physical_bytes_observed=True))

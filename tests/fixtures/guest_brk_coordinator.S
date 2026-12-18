@@ -47,10 +47,10 @@ _start:
     add $0x200000,%ebx
     add $8,%edi
     loop 3b
-    mov OWNER_BASE+CLAIM_OFFSET+128,%eax
+    mov OWNER_BASE+CLAIM_OFFSET+136,%eax
     or $5,%eax
     mov %eax,PAGING_BASE+20480
-    mov OWNER_BASE+CLAIM_OFFSET+136,%eax
+    mov OWNER_BASE+CLAIM_OFFSET+128,%eax
     or $7,%eax
     mov %eax,PAGING_BASE+20496
     movl $0x80000000,PAGING_BASE+20500
@@ -111,7 +111,7 @@ long_mode:
     dec %r9d
     jnz 5b
     lea user_code_start(%rip),%rsi
-    mov OWNER_BASE+CLAIM_OFFSET+128,%rdi
+    mov OWNER_BASE+CLAIM_OFFSET+136,%rdi
     mov $(user_code_end-user_code_start),%ecx
     rep movsb
     lea user_plan_start(%rip),%rsi

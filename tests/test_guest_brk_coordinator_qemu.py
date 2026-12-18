@@ -36,7 +36,7 @@ def qemu_identity(qemu):
 def arguments(qemu,board,image,trace):
     assert board in ("pc","q35")
     return [str(qemu),"-machine",board+",accel=tcg","-cpu","max","-m","128M","-smp","1",
-        "-nodefaults","-display","none","-serial","none","-monitor","none","-no-reboot","-no-shutdown",
+        "-nodefaults","-display","none","-serial","none","-monitor","none","-no-reboot",
         "-kernel",str(image),"-device","isa-debug-exit,iobase=0xf4,iosize=0x04",
         "-debugcon","file:"+str(trace),"-global","isa-debugcon.iobase=0xe9"]
 
