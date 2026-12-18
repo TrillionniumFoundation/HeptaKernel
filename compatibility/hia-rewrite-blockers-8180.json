@@ -1,6 +1,6 @@
 {
-  "schema": "heptakernel.rewrite-blockers-snapshot.v2",
-  "source_commit": "7076b1f908fcde59fe0425285069057be3ccd3c6",
+  "schema": "heptakernel.rewrite-blockers-snapshot.v3",
+  "source_commit": "07ac1947d62c2f50844734b12d3bb5cd03383ec8",
   "original_coverage_blob": "011658c764cc095afa1b47c08817ebd75a8c5842",
   "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
   "baseline": {
@@ -250,6 +250,20 @@
       "calls": 1523456,
       "exports": 11,
       "scope": "Pure u64 predicates match pinned Linux macros and independent ordered-difference arithmetic; generic forms assume LP64. Chronological interpretation requires distance and observation gap below 2^63. No live clock/IRQ/scheduler adoption."
+    },
+    {
+      "id": "bitmap-logic-inplace-words",
+      "name": "Word-rounded in-place bitmap OR/XOR",
+      "commit": "73f9d8b6c1fe5b931010fcbbf9f9286cfc866866",
+      "doc": "docs/linux-bitmap-logic-inplace-words.md",
+      "abi": "compatibility/linux-bitmap-logic-inplace-words-abi.json",
+      "status": "FINITE_NATIVE_COMPONENT_PASS",
+      "calls": 161770,
+      "successes": 146522,
+      "short_views": 15248,
+      "linux_reference_calls": 146300,
+      "scope": "Two checked disjoint borrowed-view exports; exact 8*ceil(nbits/64) extent and generic Linux dirty-tail semantics. No kernel caller or raw C ABI qualification.",
+      "peer_review_commit": "ad7fca2b8884b063c0f7f7c6d4e30fc61c92793e"
     }
   ],
   "named_pmm_consumer": {
@@ -262,27 +276,81 @@
     "metadata_bytes": 5600
   },
   "pmm_offline_link": {
-    "commit": "f25ddbe352a3a60b94ca5b2e22f90369a48b2f23",
-    "status": "ORIGINAL_FIRST_LD_PASS_OBSERVER_FAIL_REMAINING_FOUR_UNSTARTED",
+    "commit": "a3d32c57afa8b316fa7e36fd4f7d4df9692d1bb8",
+    "status": "FOUR_REMAINING_LINKS_AND_REUSED_FIRST_IMAGE_BYTES_PASS",
     "original_ld_calls": 1,
     "original_ld_exit": 0,
     "original_observer_exit": 1,
     "first_image": "90a28f52d58f9b6ca2801d1e43943230702b5c24",
-    "remaining_variants": [
-      "free-stale",
-      "reserved-missing",
-      "tail-dirty",
-      "noop"
-    ],
+    "remaining_variants": [],
     "original_failure_preserved": true,
     "first_link_replayed": false,
     "recovery_source_commit": "7076b1f908fcde59fe0425285069057be3ccd3c6",
     "recovery_source": "712bc54b169727c330cdcf7433de50b28529a0e5",
-    "recovery_request": "9bbc959bdf9fefc43c06de669f1257d6d306c837"
+    "recovery_request": "9bbc959bdf9fefc43c06de669f1257d6d306c837",
+    "actual_report": "65fb19f2834303bced6d75d7db58d0fae4242e03",
+    "actual_terminal": "743a9a2cfb1fa835dfb242392bc37d7b57454869",
+    "new_ld_calls": 4,
+    "total_ld_calls": 5,
+    "linker_returncodes": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "images": [
+      {
+        "variant": "hw",
+        "git_blob": "90a28f52d58f9b6ca2801d1e43943230702b5c24",
+        "bytes": 271624,
+        "relocations": 499,
+        "metadata_bytes": 5600,
+        "reused_original": true
+      },
+      {
+        "variant": "free-stale",
+        "git_blob": "c6da9a68f5e6cd4d18bb920c0ea049948d9737c1",
+        "bytes": 271664,
+        "relocations": 500,
+        "metadata_bytes": 5600,
+        "reused_original": false
+      },
+      {
+        "variant": "reserved-missing",
+        "git_blob": "d4c5744613bd852bc0dd7d04c6b2a5f54f94efcb",
+        "bytes": 271656,
+        "relocations": 500,
+        "metadata_bytes": 5600,
+        "reused_original": false
+      },
+      {
+        "variant": "tail-dirty",
+        "git_blob": "884020262dcb6a3cee2ed82a66c659ff2600f2a6",
+        "bytes": 271648,
+        "relocations": 500,
+        "metadata_bytes": 5600,
+        "reused_original": false
+      },
+      {
+        "variant": "noop",
+        "git_blob": "fc91caaa9a0874fd81b77971659cd7be4cf96905",
+        "bytes": 244608,
+        "relocations": 493,
+        "metadata_bytes": 0,
+        "reused_original": false
+      }
+    ],
+    "complete_relocation_equations": 2492,
+    "runtime_qualified": false,
+    "negative_control_images_entered": false,
+    "actual_publication_commit": "a3d32c57afa8b316fa7e36fd4f7d4df9692d1bb8",
+    "original_failure_commit": "f25ddbe352a3a60b94ca5b2e22f90369a48b2f23"
   },
   "inventory_remaining": [
     "Evaluated Kconfig semantics beyond the existing 1938-blob lexical replay",
-    "Complete all-architecture syscall/ABI generator projections and layout/calling conventions",
+    "Configuration activation, generated aliases and final native/compat dispatch",
+    "All-architecture parameter/structure layouts, calling conventions and syscall behavior",
     "Generated/exported UAPI semantics",
     "Resolved driver/config/hardware IDs"
   ],
@@ -307,6 +375,14 @@
       "status": "PLATFORM_EXECUTION_PATH_STOPPED",
       "execution_qualification": false,
       "replay_or_reroute": false
+    },
+    {
+      "component": "new focused MM/PMM improvement review",
+      "status": "PLATFORM_REVIEW_STOPPED",
+      "reason": "Agent turn was flagged for possible cybersecurity risk.",
+      "verifiable_result": false,
+      "execution_qualification": false,
+      "replay_or_reroute": false
     }
   ],
   "new_whole_system_gates_closed": 0,
@@ -314,8 +390,29 @@
   "completion_percentage": null,
   "why_no_percentage": "Inventory is still incomplete; finite component tests do not establish whole-Linux behavior.",
   "active_work": [
-    "Four never-started PMM offline links under the exact separately reviewed recovery request",
-    "All-architecture syscall table and generator-source inventory"
+    "HIA word-rounded in-place AND/ANDNOT source, reference oracle and finite execution qualification"
   ],
-  "new_guest_calls": 0
+  "new_guest_calls": 0,
+  "previous_coverage_blob": "a43ef6f94681f1ba8236322e91b3c8daaf6c4209",
+  "all_architecture_syscall_source_inventory": {
+    "commit": "07ac1947d62c2f50844734b12d3bb5cd03383ec8",
+    "status": "COMPLETE_SELECTED_TABLE_SOURCES_AND_DECLARED_PROFILE_PROJECTIONS",
+    "source_paths": 252,
+    "unique_blobs": 228,
+    "table_paths": 32,
+    "kernel_table_paths": 18,
+    "tools_table_paths": 14,
+    "table_rows": 14053,
+    "source_profiles": 34,
+    "effective_rows_including_inherited": 13453,
+    "header_declarations": 2299,
+    "build_rules": 245,
+    "finite_controls": 46,
+    "negative_controls": 34,
+    "positive_controls": 12,
+    "source_mirrors_differ": 3,
+    "inventory_complete": false,
+    "active_abi_qualified": false,
+    "evidence": "validation/linux-all-architecture-syscall-source-inventory-8180/root-result-review.json"
+  }
 }

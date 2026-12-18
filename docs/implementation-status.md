@@ -16,26 +16,39 @@ obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 | Packed bitmap set/clear | 23,424 calls | [Exact bit ranges](../docs/linux-bitmap-range-packed.md) |
 | Packed copy/complement | 40,703 calls | [Three checked exports](../docs/linux-bitmap-copy-complement-packed.md) |
 | Packed in-place left/right shift | 53,240 calls | [Both directions and refusal paths](../docs/linux-bitmap-shift-inplace-packed.md) |
+| Word-rounded in-place OR/XOR | 161,770 calls | [Full-word tail semantics and disjoint views](../docs/linux-bitmap-logic-inplace-words.md) |
 | Linux time ordering/ranges | 1,523,456 calls | [Eleven pure exports](../docs/linux-time-predicates.md) |
 
+OR/XOR also passed an [independent source and fixture review](../validation/linux-bitmap-logic-inplace-words-native-8180/independent-review/source-peer-review.md).
 The time predicates match both the fixed Linux macro bodies and an independent
 ordered-difference oracle. Generic forms use LP64; modular chronological ordering
 requires a distance and observation gap strictly below half a cycle. Existing
 nonwrapping timers and rollback checks retain their contracts.
 [Caller adoption review](../docs/scheduler-timer-time-predicate-adoption.md).
 
-The named PMM consumer also passed two identical HIA compiles and exact typed
-binding. Its first original offline linker call completed successfully, after
-which the observer rejected one additional linker-generated FILE symbol. The
-original failure and all 105 original archive members are retained; the four
-remaining linker commands have a separately reviewed continuation and are not
-credited here before their actual completion.
-[Original link and diagnosis](../validation/pmm-bitmap-weight-offline-link-first-failure-8180/README.md).
+The named PMM consumer passed two identical HIA compiles and exact typed binding.
+All five fixed offline links now have passing saved-image byte checks: four
+previously unstarted linker commands completed once each, and the first original
+hw image was reused. Independent review checked all **2,492 relocation equations**,
+55 fixed input roles, complete metadata and the original 66 / recovery 92-file
+inventories. The first observer failure and all its 105 archive members remain
+preserved. These linked images have not acquired guest, IRQ, SMP or runtime
+acceptance from the offline result.
+[Actual links and complete originals](../validation/pmm-bitmap-weight-offline-link-recovery-8180/README.md).
 
-All-architecture syscall-table and generator-source inventory is in progress.
-The already reconstructed 96,081 tracked leaves, 6,285 tree positions and 1,938
-hashed Kconfig source files are retained. Evaluated Kconfig, ABI layout and runtime
-semantics, generated UAPI and resolved driver IDs still require closure.
+The all-architecture syscall source inventory now retains **252 paths / 228
+blobs, 32 tables, 14,053 original table rows and 34 declared source profiles**.
+Their 13,453 effective rows include inherited common rows. A separate data
+oracle passed 46 controls; three divergent perf mirrors remain explicit.
+These counts describe source records and do not change syscall implementation
+statuses. The existing 96,081 tracked leaves, 6,285 tree positions and 1,938
+hashed Kconfig sources were reused.
+[Full table sources and numbering profiles](../validation/linux-all-architecture-syscall-source-inventory-8180/README.md).
+
+Evaluated configuration activation, final generated aliases/dispatch, ABI
+layouts and behavior, generated UAPI semantics and resolved driver IDs remain
+open. The machine-readable blocker ledger records the platform-stopped work
+without crediting unverified execution.
 
 ## Current boot image: successful 101-object build
 
