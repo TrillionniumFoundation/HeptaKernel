@@ -1,0 +1,107 @@
+{
+  "schema": "heptakernel.pmm-bitmap-find-bit-root-final-source-review.v1",
+  "status": "PASS",
+  "baseline": "411b74ef9ca0c6d9dbee585b8999cbc076f9216a",
+  "candidate": {
+    "path": "tools/build_pmm_bitmap_find_bit.py",
+    "bytes": 16552,
+    "sha256": "5a0cbd3a20552f7239002cd0ff1819ba819c42bfaa4b9382a3f111a1d9e1a707",
+    "git_blob": "0f01156e51ba12dca7a7c4e3252679c213bc0130"
+  },
+  "configuration": {
+    "path": "tools/pmm_bitmap_find_bit.json",
+    "bytes": 7789,
+    "sha256": "cd76c3c816aa93533525c8f3651e0dc0d4fe244a8a929732cb06b32c1edf3db4",
+    "git_blob": "be60cc7b8bfabb03ec415a1e0fd08906682bacb9"
+  },
+  "make_include": {
+    "path": "tools/pmm_bitmap_find_bit.mk",
+    "bytes": 1050,
+    "sha256": "cc2dbac13086c7cc79f56e8e1b636ebede5c5ebd89f2a5a773193fa50d92fb69",
+    "git_blob": "f061191b24e5868d38375e2cd4d9f0418ab397b0"
+  },
+  "whole_three_context_inverse": {
+    "before": {
+      "bytes": 15752,
+      "sha256": "d5f6e17bfe37f2e79176706b20cfeea280269fb9bab4f442bd58b34ef2dca72a",
+      "git_blob": "411b74ef9ca0c6d9dbee585b8999cbc076f9216a"
+    },
+    "after": {
+      "bytes": 16552,
+      "sha256": "d45b81a804ec9df60e0192020733388f9eec37887d2eae221bbb8e331d6a21cf",
+      "git_blob": "c324c2c808f68f3e0496d6f5e3a544111bc49944"
+    },
+    "contexts": [
+      {
+        "before": "CONFIGURATION = {\"bytes\":7501,\"sha256\":\"1f3c3ce017f7a8b5b30adc064afd176a98e142e7406d4f2a968c29e71bbbd745\",\"git_blob\":\"1c997e545dfccc29e318c6fd0487e90972603f12\"}",
+        "after": "CONFIGURATION = {\"bytes\":7788,\"sha256\":\"7158c3cb6257d5aa7fffe97a932e49c7c41ad89e95180cb8971610a1ce3e0ff8\",\"git_blob\":\"6a6cfc82c89e4e202543d6290a456677b90e591e\"}"
+      },
+      {
+        "before": "    tool_paths = {\n        \"python\": Path(sys.executable), \"gcc\": gcc_path,",
+        "after": "    requested_make = shutil.which(options.make)\n    h.need(requested_make is not None, \"actual Make executable\")\n    makefiles = {}\n    for name in options.makefile:\n        path = Path(name).resolve(strict=True)\n        h.need(path.is_relative_to(repository), \"repository-local Make input\")\n        canonical, _ = admit(path, role=\"makefile\")\n        makefiles[str(canonical)] = h.INPUTS[str(canonical)]\n    h.need(str((repository / config[\"inputs\"][\"make_include\"][\"path\"]).resolve(strict=True)) in makefiles,\n           \"actual target include appears in MAKEFILE_LIST\")\n    h.REPORT[\"makefiles\"] = makefiles\n    tool_paths = {\n        \"python\": Path(sys.executable), \"make\": Path(requested_make), \"make_shell\": Path(\"/bin/sh\"),\n        \"gcc\": gcc_path,"
+      },
+      {
+        "before": "    parser.add_argument(\"--cc\", default=\"gcc-14\")",
+        "after": "    parser.add_argument(\"--cc\", default=\"gcc-14\")\n    parser.add_argument(\"--make\", default=\"make\")\n    parser.add_argument(\"--makefile\", action=\"append\", required=True)"
+      }
+    ],
+    "configuration_addition": {
+      "path": "tools/pmm_bitmap_find_bit.mk",
+      "bytes": 918,
+      "sha256": "daa2ee73ecf6d61bac6c4b9089c924704154187927078ff8ff95cdea7eda4001",
+      "git_blob": "a5515c9ceca59e8b7ba623db2ec5a4c1d6b001cb",
+      "saved_path": "control/build-target.mk"
+    },
+    "include_occurrences": 2
+  },
+  "final_change_from_c324": "Only configuration identity; configuration changes only its fixed make_include identity.",
+  "make_dry_run": {
+    "schema": "heptakernel.pmm-find-bit-build-static-check-correction.v1",
+    "status": "CORRECTED_SYNTAX_AND_INERT_MAKE_DRY_RUN_PASS",
+    "original_method_failure": {
+      "stage": "constant AST checker",
+      "reason": "The checker attempted ast.literal_eval on MAX_FILE's BinOp. Python syntax parse itself completed; filter to the CONFIGURATION literal.",
+      "response": {
+        "chunk_id": "ff86b4",
+        "wall_time_seconds": 0.070707901,
+        "exit_code": 1,
+        "original_token_count": 262,
+        "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 8, in <module>\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/ast.py\", line 112, in literal_eval\n    return _convert(node_or_string)\n           ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/ast.py\", line 111, in _convert\n    return _convert_signed_num(node)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/ast.py\", line 85, in _convert_signed_num\n    return _convert_num(node)\n           ^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/ast.py\", line 76, in _convert_num\n    _raise_malformed_node(node)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/ast.py\", line 73, in _raise_malformed_node\n    raise ValueError(msg + f': {node!r}')\nValueError: malformed node or string on line 9: <ast.BinOp object at 0x7fca38fdf190>\n"
+      }
+    },
+    "original_make_dry_run_failure": {
+      "reason": "The recipe directly mentioned $(MAKE), so GNU Make executed that line even under -n. The new coordinator entered bootstrap_read and failed on the unstaged helper. No helper module was loaded, no output directory was created, and zero HIA/GCC/native calls occurred.",
+      "response": {
+        "chunk_id": "d58ae9",
+        "wall_time_seconds": 0.011533024,
+        "exit_code": 2,
+        "original_token_count": 392,
+        "output": "python3 -I -S -B tools/build_pmm_bitmap_find_bit.py \\\n  --compiler \".toolchain/link-views-compiler/compiler-rebuilt-2\" --cc \"gcc-14\" --make \"make\" \\\n  --makefile \"tools/pmm_bitmap_find_bit.mk\" \\\n  --output \"build/pmm-bitmap-find-bit\" --mode build\nTraceback (most recent call last):\n  File \"/workspace/scratch/8180d1087e74/pmm-build-integration-review/tools/build_pmm_bitmap_find_bit.py\", line 282, in <module>\n    raise SystemExit(main())\n                     ^^^^^^\n  File \"/workspace/scratch/8180d1087e74/pmm-build-integration-review/tools/build_pmm_bitmap_find_bit.py\", line 241, in main\n    helper_raw = bootstrap_read(helper_path, runner)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/8180d1087e74/pmm-build-integration-review/tools/build_pmm_bitmap_find_bit.py\", line 12, in bootstrap_read\n    before = path.lstat()\n             ^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 847, in lstat\n    return self.stat(follow_symlinks=False)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 840, in stat\n    return os.stat(self, follow_symlinks=follow_symlinks)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/8180d1087e74/pmm-build-integration-review/tools/observe_pmm_bitmap_integrity_find_bit_once.py.in'\nmake: *** [tools/pmm_bitmap_find_bit.mk:9: pmm-bitmap-find-bit] Error 1\n"
+      }
+    },
+    "minimal_correction": "Use PMM_FIND_BIT_MAKE ?= $(MAKE) outside the recipe and reference that indirect variable in both recipes; update only dependent configuration and coordinator config pin.",
+    "candidate_subject_invocations": 0,
+    "corrected_syntax": {
+      "chunk_id": "f05c24",
+      "wall_time_seconds": 0.359782864,
+      "exit_code": 0,
+      "original_token_count": 124,
+      "output": "{\"status\": \"PASS\", \"syntax\": \"PASS\", \"source\": {\"bytes\": 16552, \"sha256\": \"5a0cbd3a20552f7239002cd0ff1819ba819c42bfaa4b9382a3f111a1d9e1a707\", \"git_blob\": \"0f01156e51ba12dca7a7c4e3252679c213bc0130\"}, \"config\": {\"bytes\": 7789, \"sha256\": \"cd76c3c816aa93533525c8f3651e0dc0d4fe244a8a929732cb06b32c1edf3db4\", \"git_blob\": \"be60cc7b8bfabb03ec415a1e0fd08906682bacb9\"}, \"definitions\": [\"bootstrap_read\", \"build\", \"main\"], \"fixed_inputs\": 16, \"full_config_and_include_binding\": true, \"candidate_calls\": 0}\n"
+    },
+    "corrected_make_dry_run": {
+      "chunk_id": "b850fe",
+      "wall_time_seconds": 0.131809402,
+      "exit_code": 0,
+      "original_token_count": 125,
+      "output": "python3 -I -S -B tools/build_pmm_bitmap_find_bit.py \\\n  --compiler \".toolchain/link-views-compiler/compiler-rebuilt-2\" --cc \"gcc-14\" --make \"make\" \\\n  --makefile \"tools/pmm_bitmap_find_bit.mk\" \\\n  --output \"build/pmm-bitmap-find-bit\" --mode build\npython3 -I -S -B tools/build_pmm_bitmap_find_bit.py \\\n  --compiler \".toolchain/link-views-compiler/compiler-rebuilt-2\" --cc \"gcc-14\" --make \"make\" \\\n  --makefile \"tools/pmm_bitmap_find_bit.mk\" \\\n  --output \"build/test-pmm-bitmap-find-bit\" --mode test\n"
+    }
+  },
+  "execution_scope": "The new make target has not yet run. Prior 608-case original component campaign remains separate.",
+  "claim_all_linux_complete": false,
+  "make_include_whole_inverse": {
+    "status": "PASS",
+    "one_variable_declaration": true,
+    "two_recipe_references": true,
+    "all_other_bytes_unchanged": true
+  }
+}

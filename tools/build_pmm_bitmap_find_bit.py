@@ -5,7 +5,7 @@ from pathlib import Path
 import argparse, hashlib, json, os, platform, re, resource, shutil, signal, stat
 import sys, traceback, types
 
-CONFIGURATION = {"bytes":7501,"sha256":"1f3c3ce017f7a8b5b30adc064afd176a98e142e7406d4f2a968c29e71bbbd745","git_blob":"1c997e545dfccc29e318c6fd0487e90972603f12"}
+CONFIGURATION = {"bytes":7789,"sha256":"cd76c3c816aa93533525c8f3651e0dc0d4fe244a8a929732cb06b32c1edf3db4","git_blob":"be60cc7b8bfabb03ec415a1e0fd08906682bacb9"}
 MAX_FILE = 64 * 1024 * 1024
 
 def bootstrap_read(path, expected):
@@ -82,8 +82,20 @@ def build(h, options, repository, config, config_path, config_raw, helper_raw):
     compiler_components = [p for p in component_roots
                            if (p / "cc1").is_file() and (p / "collect2").is_file()]
     h.need(len(compiler_components) == 1, "one complete GCC 14 component directory")
+    requested_make = shutil.which(options.make)
+    h.need(requested_make is not None, "actual Make executable")
+    makefiles = {}
+    for name in options.makefile:
+        path = Path(name).resolve(strict=True)
+        h.need(path.is_relative_to(repository), "repository-local Make input")
+        canonical, _ = admit(path, role="makefile")
+        makefiles[str(canonical)] = h.INPUTS[str(canonical)]
+    h.need(str((repository / config["inputs"]["make_include"]["path"]).resolve(strict=True)) in makefiles,
+           "actual target include appears in MAKEFILE_LIST")
+    h.REPORT["makefiles"] = makefiles
     tool_paths = {
-        "python": Path(sys.executable), "gcc": gcc_path,
+        "python": Path(sys.executable), "make": Path(requested_make), "make_shell": Path("/bin/sh"),
+        "gcc": gcc_path,
         "cc1": compiler_components[0] / "cc1",
         "collect2": compiler_components[0] / "collect2",
         "assembler": Path("/usr/bin/as"), "linker": Path("/usr/bin/ld")}
@@ -215,6 +227,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", required=True)
     parser.add_argument("--cc", default="gcc-14")
+    parser.add_argument("--make", default="make")
+    parser.add_argument("--makefile", action="append", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--mode", required=True, choices=("build", "test"))
     options = parser.parse_args()
