@@ -1,0 +1,215 @@
+{
+  "schema": "heptakernel.linux-bitmap-weight-complete-source-relation.v1",
+  "status": "SOURCE_ONLY_NEW_IMPLEMENTATION_WITH_EXACT_ORIGINAL_FRAGMENTS",
+  "Linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "path": "lib/bitmap.c",
+        "saved_path": "tests/linux_bitmap_weight_native/reference/linux/lib/bitmap.c",
+        "bytes": 27989,
+        "sha256": "6d4ec405b29e5392f5bbbc5d2314f2dd4e9a68c7aede1d0cbd6e1ed60882fa56",
+        "git_blob": "ed685127a1073b175f8a15352b59749b790dd8d4"
+      },
+      {
+        "path": "include/linux/bitmap.h",
+        "saved_path": "tests/linux_bitmap_weight_native/reference/linux/include/linux/bitmap.h",
+        "bytes": 31839,
+        "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+        "git_blob": "7df1573a409c3c4959d119c337672965e27d5102"
+      },
+      {
+        "path": "include/linux/bitops.h",
+        "saved_path": "tests/linux_bitmap_weight_native/reference/linux/include/linux/bitops.h",
+        "bytes": 10494,
+        "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+        "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86"
+      },
+      {
+        "path": "include/asm-generic/bitsperlong.h",
+        "saved_path": "tests/linux_bitmap_weight_native/reference/linux/include/asm-generic/bitsperlong.h",
+        "bytes": 1466,
+        "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+        "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0"
+      },
+      {
+        "path": "lib/hweight.c",
+        "saved_path": "tests/linux_bitmap_weight_native/reference/linux/lib/hweight.c",
+        "bytes": 1971,
+        "sha256": "303e5b1657a56768bd1b640a068d8f028d5a7f35dbc469a2b279bcea6872a445",
+        "git_blob": "0dfcafc3fd393dc0f929fdaeb730bdf765b1ad15"
+      },
+      {
+        "path": "include/asm-generic/bitops/hweight.h",
+        "saved_path": "tests/linux_bitmap_weight_native/reference/linux/include/asm-generic/bitops/hweight.h",
+        "bytes": 254,
+        "sha256": "68be7f56214439269a08215058fa7d718c5b6a5a4ba3ad3b97589f7e8c397e33",
+        "git_blob": "6bf1bba83589686c1e628be659bebbace97a77e3"
+      },
+      {
+        "path": "include/asm-generic/bitops/const_hweight.h",
+        "saved_path": "tests/linux_bitmap_weight_native/reference/linux/include/asm-generic/bitops/const_hweight.h",
+        "bytes": 1711,
+        "sha256": "9bbc94bc89ae521e00be3fea4c2bc1e33fc7b4bf9b8cfd87df2c46236efe84c4",
+        "git_blob": "149faeeeeaf2cca1dbc62891c8314bf5ab07e416"
+      },
+      {
+        "path": "arch/x86/include/uapi/asm/bitsperlong.h",
+        "saved_path": "tests/linux_bitmap_weight_native/reference/linux/arch/x86/include/uapi/asm/bitsperlong.h",
+        "bytes": 321,
+        "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+        "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6"
+      },
+      {
+        "path": "include/asm-generic/bitops/arch_hweight.h",
+        "saved_path": "tests/linux_bitmap_weight_native/reference/linux/include/asm-generic/bitops/arch_hweight.h",
+        "bytes": 555,
+        "sha256": "409a1e3a13097682ec788a0d708394a9fcdada6ac5fb264ff5c2eb0ec4d13be5",
+        "git_blob": "c2705e1d220d1567186ecfc219c075fbe1aa0ba4"
+      }
+    ]
+  },
+  "sources": {
+    "provider": {
+      "path": "src/linux_bitmap_weight.hepta.in",
+      "bytes": 4426,
+      "sha256": "a5a5b9505d5a82b899ad3216a5324cca04a5dc3000be6e8fcd0ea99bfb23cbb2",
+      "git_blob": "e1d091e162c5632fcd1a60e2b2f229aaa608c0ee",
+      "complete_source": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(__bitmap_weight)\nfn __bitmap_weight(bitmap:readbuf,nbits:u32) -> (u32) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,nbits:u32)\n  initial_bits:u64 = int.cast(nbits) {\"mode\":\"wrap\"}\n  word_shift:u64 = const() {\"value\":6}\n  full_words:u64 = int.shr.checked(initial_bits,word_shift)\n  low_mask:u64 = const() {\"value\":63}\n  tail_bits:u64 = bit.and(initial_bits,low_mask)\n  initial_index:u64 = const() {\"value\":0}\n  initial_weight:u32 = const() {\"value\":0}\n  jump scan(bitmap,full_words,tail_bits,initial_index,initial_weight)\nblock scan(scan_bitmap:readbuf,scan_limit:u64,scan_tail:u64,scan_index:u64,scan_weight:u32)\n  has_full:bool = compare.lt(scan_index,scan_limit)\n  branch has_full full(scan_bitmap,scan_limit,scan_tail,scan_index,scan_weight) tail(scan_bitmap,scan_tail,scan_index,scan_weight)\nblock full(full_bitmap:readbuf,full_limit:u64,full_tail:u64,full_index:u64,full_weight:u32)\n  byte_shift:u64 = const() {\"value\":3}\n  full_offset:u64 = int.shl.checked(full_index,byte_shift)\n  full_at:usize = int.cast(full_offset) {\"mode\":\"wrap\"}\n  full_value:u64 = call(full_bitmap,full_at) {\"function\":\"linux_bitmap_read_word\"}\n  full_count:u32 = call(full_value) {\"function\":\"linux_bitmap_word_weight\"}\n  full_sum:u32 = int.add.wrap(full_weight,full_count)\n  index_one:u64 = const() {\"value\":1}\n  full_next:u64 = int.add.wrap(full_index,index_one)\n  jump scan(full_bitmap,full_limit,full_tail,full_next,full_sum)\nblock tail(tail_bitmap:readbuf,tail_width:u64,tail_index:u64,tail_weight:u32)\n  tail_zero:u64 = const() {\"value\":0}\n  has_tail:bool = compare.ne(tail_width,tail_zero)\n  branch has_tail masked(tail_bitmap,tail_width,tail_index,tail_weight) done(tail_weight)\nblock masked(masked_bitmap:readbuf,masked_width:u64,masked_index:u64,masked_weight:u32)\n  tail_byte_shift:u64 = const() {\"value\":3}\n  tail_offset:u64 = int.shl.checked(masked_index,tail_byte_shift)\n  tail_at:usize = int.cast(tail_offset) {\"mode\":\"wrap\"}\n  tail_value:u64 = call(masked_bitmap,tail_at) {\"function\":\"linux_bitmap_read_word\"}\n  mask_one:u64 = const() {\"value\":1}\n  mask_limit:u64 = int.shl.checked(mask_one,masked_width)\n  valid_mask:u64 = int.sub.wrap(mask_limit,mask_one)\n  tail_selected:u64 = bit.and(tail_value,valid_mask)\n  tail_count:u32 = call(tail_selected) {\"function\":\"linux_bitmap_word_weight\"}\n  tail_sum:u32 = int.add.wrap(masked_weight,tail_count)\n  jump done(tail_sum)\nblock done(done_weight:u32)\n  ret(done_weight)\nend\nfn linux_bitmap_word_weight(word:u64) -> (u32) effects(trap) entry(start)\nblock start(word:u64)\n  first_count:u32 = const() {\"value\":0}\n  jump scan(word,first_count)\nblock scan(scan_word:u64,scan_count:u32)\n  zero_word:u64 = const() {\"value\":0}\n  has_bit:bool = compare.ne(scan_word,zero_word)\n  branch has_bit clear(scan_word,scan_count) done(scan_count)\nblock clear(clear_word:u64,clear_count:u32)\n  one_word:u64 = const() {\"value\":1}\n  prior_word:u64 = int.sub.wrap(clear_word,one_word)\n  next_word:u64 = bit.and(clear_word,prior_word)\n  one_count:u32 = const() {\"value\":1}\n  next_count:u32 = int.add.wrap(clear_count,one_count)\n  jump scan(next_word,next_count)\nblock done(done_count:u32)\n  ret(done_count)\nend\nfn linux_bitmap_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n"
+    },
+    "public": {
+      "path": "src/linux_bitmap_weight_public.hepta.in",
+      "bytes": 348,
+      "sha256": "a4b65d51e3a2e88c0bc0c2a2b0f9045857717ec30cd1f3e6f929616f726cf1f3",
+      "git_blob": "7bf8ecd76502681d1f081f425acddddf934ad884",
+      "complete_source": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(bitmap_weight)\nimport __bitmap_weight(readbuf,u32) -> (u32) effects(read,trap)\nfn bitmap_weight(bitmap:readbuf,nbits:u32) -> (u32) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,nbits:u32)\n  result:u32 = call(bitmap,nbits) {\"function\":\"__bitmap_weight\"}\n  ret(result)\nend\n"
+    }
+  },
+  "complete_C_fragments": {
+    "macro": {
+      "bytes": 342,
+      "sha256": "824c79bc743e69c6e07a72f5ad75eac1c4a20dcefbf1fff26289fa11edde2432",
+      "git_blob": "39f48c6fd7fabb0d4ffb388fdbd098e7b2ed38ac",
+      "raw": "#define BITMAP_WEIGHT(FETCH, bits)\t\\\n({\t\t\t\t\t\t\t\t\t\t\\\n\tunsigned int __bits = (bits), idx, w = 0;\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tfor (idx = 0; idx < __bits / BITS_PER_LONG; idx++)\t\t\t\\\n\t\tw += hweight_long(FETCH);\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tif (__bits % BITS_PER_LONG)\t\t\t\t\t\t\\\n\t\tw += hweight_long((FETCH) & BITMAP_LAST_WORD_MASK(__bits));\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tw;\t\t\t\t\t\t\t\t\t\\\n})\n"
+    },
+    "provider": {
+      "bytes": 123,
+      "sha256": "d110cfa1b038e7236cdec1802ecc35ee5e535215feb6e4ebf2e75b26586e15ac",
+      "git_blob": "783e58390b6a1f439908f54c72575e50b92d603b",
+      "raw": "unsigned int __bitmap_weight(const unsigned long *bitmap, unsigned int bits)\n{\n\treturn BITMAP_WEIGHT(bitmap[idx], bits);\n}\n"
+    },
+    "wrapper": {
+      "bytes": 228,
+      "sha256": "c540fd1f0d3bc86e82ff03264e8ec9104d165f2b03724a107357a15b396f5bd2",
+      "git_blob": "a1a627ca5c89676a240efd2c03094660dd70ee57",
+      "raw": "static __always_inline\nunsigned int bitmap_weight(const unsigned long *src, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\treturn hweight_long(*src & BITMAP_LAST_WORD_MASK(nbits));\n\treturn __bitmap_weight(src, nbits);\n}\n"
+    },
+    "hw": {
+      "bytes": 132,
+      "sha256": "cfc9d07b50d9370ec8466d6a097f562575cf41dececdf0179cf05fcdc0cf4094",
+      "git_blob": "30c0ec4c40d94b63d52c24211b01996bf4b85f75",
+      "raw": "static __always_inline unsigned long hweight_long(unsigned long w)\n{\n\treturn sizeof(w) == 4 ? hweight32(w) : hweight64((__u64)w);\n}\n"
+    },
+    "mask": {
+      "bytes": 80,
+      "sha256": "e626f2369078bbd2075c42414af7e3925e1be418ff4aff85263dbf9348af061b",
+      "git_blob": "331c8bff7f150d0dec07fba7c76829e2357d4c57",
+      "raw": "#define BITMAP_LAST_WORD_MASK(nbits) (~0UL >> (-(nbits) & (BITS_PER_LONG - 1)))\n"
+    },
+    "small": {
+      "bytes": 109,
+      "sha256": "7a46d7baeb5b5baa6d6f24dc3ef2785c4514a609e71a95e1884b3c5a002b23ed",
+      "git_blob": "dfff1006c5ef8398a63eb43474c7dd742b6219ea",
+      "raw": "#define small_const_nbits(nbits) \\\n\t(__builtin_constant_p(nbits) && (nbits) <= BITS_PER_LONG && (nbits) > 0)\n"
+    }
+  },
+  "C_selected_header": {
+    "path": "tests/linux_bitmap_weight_native/reference/selected-weight.h",
+    "bytes": 1127,
+    "sha256": "7accc698af0bca976b691c567083cfa7c4797dc2fc3dd778c55adcc875ce3158",
+    "git_blob": "e1df9df03a9ac32845df3a9695b3a1ef9c1194c9",
+    "assembly_order": [
+      "preamble",
+      "mask",
+      "small",
+      "hw",
+      "macro",
+      "provider",
+      "wrapper"
+    ],
+    "complete_source": "/* Exact selected definitions from the fixed Linux sources; names are remapped only by the including harness. */\n#define BITMAP_LAST_WORD_MASK(nbits) (~0UL >> (-(nbits) & (BITS_PER_LONG - 1)))\n#define small_const_nbits(nbits) \\\n\t(__builtin_constant_p(nbits) && (nbits) <= BITS_PER_LONG && (nbits) > 0)\nstatic __always_inline unsigned long hweight_long(unsigned long w)\n{\n\treturn sizeof(w) == 4 ? hweight32(w) : hweight64((__u64)w);\n}\n#define BITMAP_WEIGHT(FETCH, bits)\t\\\n({\t\t\t\t\t\t\t\t\t\t\\\n\tunsigned int __bits = (bits), idx, w = 0;\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tfor (idx = 0; idx < __bits / BITS_PER_LONG; idx++)\t\t\t\\\n\t\tw += hweight_long(FETCH);\t\t\t\t\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tif (__bits % BITS_PER_LONG)\t\t\t\t\t\t\\\n\t\tw += hweight_long((FETCH) & BITMAP_LAST_WORD_MASK(__bits));\t\\\n\t\t\t\t\t\t\t\t\t\t\\\n\tw;\t\t\t\t\t\t\t\t\t\\\n})\nunsigned int __bitmap_weight(const unsigned long *bitmap, unsigned int bits)\n{\n\treturn BITMAP_WEIGHT(bitmap[idx], bits);\n}\nstatic __always_inline\nunsigned int bitmap_weight(const unsigned long *src, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\treturn hweight_long(*src & BITMAP_LAST_WORD_MASK(nbits));\n\treturn __bitmap_weight(src, nbits);\n}\n"
+  },
+  "reader_one_identifier_inverse": {
+    "original_source": {
+      "bytes": 6205,
+      "sha256": "1e6d28c33c3b5e7826b051529c14f6ca91a831bcd43948f513c8216a23d2d1c8",
+      "git_blob": "e23078d8cf68932002bdc6d9ebf8673129fa2f88"
+    },
+    "before": "fn linux_find_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+    "after": "fn linux_bitmap_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+    "change": {
+      "before": "fn linux_find_read_word(",
+      "after": "fn linux_bitmap_read_word("
+    },
+    "inverse_is_exact": true
+  },
+  "HIA_mapping": [
+    {
+      "C": "unsigned int __bits=bits; idx=0; w=0",
+      "HIA": "__bitmap_weight.start",
+      "reason": "u32 zero-extension, full/tail decomposition, exact zero initial count"
+    },
+    {
+      "C": "for idx<__bits/64; w+=hweight_long(bitmap[idx])",
+      "HIA": "scan/full",
+      "reason": "exact word-address order and bounded prefix sum"
+    },
+    {
+      "C": "if __bits%64; masked final hweight",
+      "HIA": "tail/masked",
+      "reason": "low-r mask equivalence under 1<=r<=63"
+    },
+    {
+      "C": "hweight_long value",
+      "HIA": "linux_bitmap_word_weight",
+      "reason": "new Kernighan proof; no textual inverse claimed"
+    },
+    {
+      "C": "return w",
+      "HIA": "done",
+      "reason": "u32 bounded total"
+    },
+    {
+      "C": "bitmap_weight small_const_nbits or generic",
+      "HIA": "public bitmap_weight",
+      "reason": "one runtime provider call; original constant and generic values equivalent"
+    }
+  ],
+  "native": {
+    "harness": {
+      "path": "tests/linux_bitmap_weight_native/guarded.c.in",
+      "bytes": 10784,
+      "sha256": "c652326a25b49f98aa00c7369f267d84cd26fc4c6f79e907c4895c5ed3e84dc4",
+      "git_blob": "29f2656598e81188846580b4f07bb80c63e12a06"
+    },
+    "reference_macro_renames": {
+      "__bitmap_weight": "linux_reference___bitmap_weight",
+      "bitmap_weight": "linux_reference_bitmap_weight"
+    },
+    "whole_unmodified_hweight_file": "lib/hweight.c",
+    "declaration_only_shims": [
+      "asm/types.h",
+      "linux/bitops.h",
+      "linux/export.h"
+    ],
+    "machine_contract": "LP64 little-endian; generic hweight; no privileged or kernel state"
+  },
+  "claims": {
+    "whole_file_inverse_from_C_to_HIA": false,
+    "all_named_original_fragments_complete": true,
+    "original_byte_reader_inverse_exact": true,
+    "source_compiled": false,
+    "native_executed": false
+  }
+}

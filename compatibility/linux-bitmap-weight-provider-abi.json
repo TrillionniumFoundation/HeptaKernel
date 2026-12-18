@@ -1,0 +1,137 @@
+{
+  "schema": "heptakernel.linux-bitmap-weight-provider-abi.v1",
+  "status": "SOURCE_ABI_SPECIFICATION_NOT_COMPILED",
+  "source": {
+    "path": "src/linux_bitmap_weight.hepta.in",
+    "bytes": 4426,
+    "sha256": "a5a5b9505d5a82b899ad3216a5324cca04a5dc3000be6e8fcd0ea99bfb23cbb2",
+    "git_blob": "e1d091e162c5632fcd1a60e2b2f229aaa608c0ee"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "architecture": "x86_64",
+  "data_model": "LP64",
+  "endianness": "little",
+  "Linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "generic_name": "__bitmap_weight",
+    "public_name": "bitmap_weight",
+    "nbits_type": "unsigned int",
+    "result_type": "unsigned int",
+    "unsigned_int_bits": 32,
+    "unsigned_long_bits": 64
+  },
+  "exports": [
+    {
+      "name": "__bitmap_weight",
+      "parameters": [
+        "readbuf",
+        "u32"
+      ],
+      "parameter_type_codes": [
+        6,
+        3
+      ],
+      "result": "u32",
+      "result_type_code": 3,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_bits": 10,
+      "effect_mask": 10,
+      "contract": 1,
+      "machine_argument_words": 3,
+      "calls": 0
+    }
+  ],
+  "imports": [],
+  "static_counts": {
+    "functions": 3,
+    "blocks": 14,
+    "typed_instructions": 50,
+    "calls": 4,
+    "buffer_load_instructions": 1,
+    "buffer_stores": 0,
+    "imports": 0
+  },
+  "source_counts": {
+    "functions": 3,
+    "blocks": 14,
+    "typed_instructions": 50,
+    "calls": 4,
+    "buffer_load_instructions": 1,
+    "buffer_stores": 0,
+    "imports": 0
+  },
+  "original_compiler": {
+    "bytes": 810457,
+    "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"
+  },
+  "C_ABI": {
+    "prototype": "uint32_t __bitmap_weight(const unsigned char *bitmap, uint64_t byte_length, uint32_t nbits)",
+    "machine_arguments": [
+      "RDI=borrowed bitmap pointer",
+      "RSI=borrowed byte length",
+      "EDX=nbits"
+    ],
+    "result": "EAX=u32",
+    "raw_Linux_C_ABI": false,
+    "reason": "The HIA readbuf adds the byte-extent lane; upstream C takes a pointer and unsigned int only."
+  },
+  "memory_contract": {
+    "required_bytes": "8*ceil(nbits/64)",
+    "unsigned_nbits_range": [
+      0,
+      4294967295
+    ],
+    "maximum_required_bytes": 536870912,
+    "maximum_read_byte_offset": 536870911,
+    "zero_length": "nbits=0 returns 0 before every buffer.load, including null or inaccessible pointer with length0",
+    "padding": "Bits >= nbits in the final word do not contribute; trailing bytes after the last required word are ignored.",
+    "lifetime": "Caller supplies a live immutable borrowed view for the whole call; no retained pointer, no store, no allocation, no atomic snapshot claim.",
+    "malformed_extent": "An actually reached out-of-range byte uses the original HIA load trap; no sentinel suppresses it.",
+    "unaligned": "Eight checked byte loads preserve little-endian word value without a natural-alignment precondition."
+  },
+  "result_contract": "Sum of the bits at positions [0,nbits); 0 <= result <= nbits <= UINT_MAX, so every u32 accumulation is exact.",
+  "metadata": {
+    "section": ".hia.abi",
+    "magic": "HIALVW01",
+    "version": 1,
+    "contract": 1,
+    "header_bytes": 32,
+    "record_bytes": 320,
+    "records": 1,
+    "expected_raw": {
+      "bytes": 352,
+      "sha256": "f6c19ee3d5a3af87046c9724aae7ca8d2ae8e83beb9c7a2fc78e7f9a5f1976b6",
+      "git_blob": "3d67cc2b416a393b93ae3cfd9e2d4b2d7eae6381"
+    },
+    "hex": {
+      "path": "validation/linux-bitmap-weight-source-8180/provider-metadata.hex",
+      "bytes": 705,
+      "sha256": "4e1386867053653eeb5a3ea51206defd2eace1eee0e4519e6528f65063a7afa4",
+      "git_blob": "c6fed98584db94a4d07f899f5bd9ea3765b9682a"
+    }
+  },
+  "ELF_expectations": {
+    "type": "ET_REL",
+    "machine": "EM_X86_64",
+    "section_count": 8,
+    "symbol_table_entries": 3,
+    "external_CALL_relocations": 0,
+    "undefined_symbols": 0,
+    "text_bytes": null,
+    "object_identity": null
+  },
+  "qualification": {
+    "original_HIA_compiler_executed": false,
+    "typed_link_executed": false,
+    "native_executed": false,
+    "source_independent_review": null,
+    "actual_object": null,
+    "kernel_activation": false,
+    "full_linux_complete": false
+  }
+}
