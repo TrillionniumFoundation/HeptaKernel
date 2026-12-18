@@ -1,0 +1,419 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Read one fixed failed artifact as data; never execute its ELF or build tools."""
+from pathlib import Path, PurePosixPath
+import argparse, ast, base64, copy, hashlib, io, json, os, resource, signal, stat, struct, sys, time
+import urllib.error, urllib.parse, urllib.request, zipfile
+if sys.flags.optimize or not __debug__:
+    raise SystemExit("Saved byte review requires assertions")
+MAX_FILE, MAX_TOTAL, MAX_MEMORY = 64 << 20, 128 << 20, 2 << 30
+MAX_JSON, MAX_EXPORT = 2 << 20, 4 << 20
+REPO = "TrillionniumFoundation/HeptaKernel"
+RUN, JOB, ARTIFACT = 50261991063, 155022684873, 17212472425
+HEAD = "b1161076e2717739daf7df8b403bcd9b95598b23"
+ZIP_BYTES = 6052767
+ZIP_SHA = "6ce31dd16521dbee493201c53a98a40221391105ca3de599b076f546d0b4f1bc"
+FAILURE = {"bytes":70542,"sha256":"9d3192c06277230dac578d536c8fe0e87e437fadd6f04fcb6fc8a99a118f39c3","git_blob":"e748cca61d43eb230e7468868ebb566cbf715b1a"}
+BASELINE = {"bytes":36063,"sha256":"32acfcb40538cf22ab67390e1275569805fe6584f0724b1bb482c02131412e90","git_blob":"54498df245da9d92e20b42e617ccdde9489fd9fe"}
+CANDIDATE = {"bytes":36769,"sha256":"681a90133aaf1ed11515a5db488146c90a2ebf12eda360a0079cb2ff735ce44e","git_blob":"30ec7f3bdeb947bdd6b79f585a17cf241b2c88d5"}
+RUNTIME = {"bytes":116609,"sha256":"b4cc1359f2c73ef77020790701d346eeb409233aeb9b785c9be4e8fb08611af1","git_blob":"e3c89ed7767fbe587157c38ac169e7585f174e7d"}
+BOOT = {"bytes":22904,"sha256":"8c5629ece667fa76bef77fda2dd60f2155c52fe46ed7f162c5d203e78360c3ba","git_blob":"2e9d4d7d1483295ba721e3339e1435fe37b4e515"}
+CANDIDATE_PATH = "tools/check_disk_init_vm_account_boot_objects_terminal_elf32.py.in"
+ERROR = "all named final ELF32 symbols preserve whole values"
+LABELS = ["gcc-version","gcc-target","ld-version","nm-version","objcopy-version","objdump-version",
+          "assemble","assembly-disassembly","assembly-undefined","boot-link","boot-undefined","boot-convert"]
+SCOPE = {"new_compiler_calls":0,"new_linker_calls":0,"new_objcopy_calls":0,"new_objdump_calls":0,
+         "ELF_entry_calls":0,"Analyzer_calls":0,"native_calls":0,"guest_calls":0,
+         "original_CI_status":"FAILED","actual_new_build_result":None}
+ROOTS, OUT, PEAK, PHASE = [], None, 0, "admission"
+
+def need(ok, message):
+    if not ok: raise ValueError(message)
+
+def ident(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+
+def read(path):
+    before=path.lstat()
+    need(stat.S_ISREG(before.st_mode) and not path.is_symlink() and before.st_size<=MAX_FILE,"ordinary bounded input")
+    raw=path.read_bytes();after=path.lstat()
+    keys=("st_dev","st_ino","st_size","st_mtime_ns","st_ctime_ns","st_mode")
+    need(len(raw)==before.st_size and all(getattr(before,k)==getattr(after,k) for k in keys),"stable whole read")
+    return raw,stat.S_IMODE(before.st_mode)
+
+def budget(pending=0):
+    global PEAK
+    need(type(pending) is int and pending>=0,"nonnegative reservation")
+    files={}
+    for root in ROOTS:
+        need(root.exists() and not root.is_symlink(),"charged root exists")
+        paths=[root] if root.is_file() else sorted(root.rglob("*"))
+        for path in paths:
+            s=path.lstat();need(not stat.S_ISLNK(s.st_mode),"no charged symlink")
+            if stat.S_ISDIR(s.st_mode):continue
+            need(stat.S_ISREG(s.st_mode) and s.st_size<=MAX_FILE,"ordinary bounded charged file")
+            key=str(path.resolve(strict=True));need(key not in files,"no physical root overlap")
+            files[key]={"bytes":s.st_size,"mode":stat.S_IMODE(s.st_mode)}
+    total=sum(x["bytes"] for x in files.values())
+    need(total+pending<=MAX_TOTAL,"whole saved-reader physical128MiB")
+    PEAK=max(PEAK,total+pending)
+    return {"files":files,"physical_bytes":total,"pending_bytes":pending,
+            "total_with_pending":total+pending,"maximum_total_bytes":MAX_TOTAL}
+
+def save(name,raw):
+    need(type(raw) is bytes and len(raw)<=MAX_FILE,"bounded output")
+    rel=PurePosixPath(name)
+    need(not rel.is_absolute() and rel.parts and all(p not in ("",".","..") for p in rel.parts)
+         and "\\" not in name,"safe output path")
+    path=OUT.joinpath(*rel.parts);need(not path.exists(),"fresh output")
+    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True);budget(len(raw)+(1<<20))
+    with path.open("xb") as stream:
+        stream.write(raw);stream.flush();os.fsync(stream.fileno())
+    os.chmod(path,0o600);got,mode=read(path);need(got==raw and mode==0o600,"whole output reread")
+    return {"path":name,**ident(raw),"mode":mode}
+
+def save_json(name,value):
+    return save(name,(json.dumps(value,indent=2,sort_keys=True)+"\n").encode())
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):return None
+
+def fetch_fixed_archive():
+    global PHASE
+    token=os.environ.pop("GITHUB_TOKEN",None)
+    need(isinstance(token,str) and token and "\n" not in token,"one ephemeral API token")
+    opener=urllib.request.build_opener(NoRedirect())
+    base="https://api.github.com/repos/"+REPO+"/actions/"
+    paths={"artifact":"artifacts/"+str(ARTIFACT),"run":"runs/"+str(RUN),"job":"jobs/"+str(JOB)}
+    headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json",
+             "X-GitHub-Api-Version":"2022-11-28","User-Agent":"heptakernel-saved-data-reader"}
+    metadata={}
+    for label,path in paths.items():
+        PHASE="original_API_"+label
+        with opener.open(urllib.request.Request(base+path,headers=headers),timeout=30) as response:
+            need(response.status==200,"original API status")
+            raw=response.read(MAX_JSON+1);need(len(raw)<=MAX_JSON,"bounded API metadata")
+        data=json.loads(raw);metadata[label]=data;save("api/"+label+".json",raw)
+    artifact,run,job=(metadata[n] for n in ("artifact","run","job"))
+    need(artifact["id"]==ARTIFACT and artifact["size_in_bytes"]==ZIP_BYTES and not artifact["expired"]
+         and artifact["digest"]=="sha256:"+ZIP_SHA and artifact["workflow_run"]["id"]==RUN
+         and artifact["workflow_run"]["head_sha"]==HEAD,"fixed original artifact identity")
+    need(run["id"]==RUN and run["head_sha"]==HEAD and run["status"]=="completed"
+         and run["conclusion"]=="failure","fixed failed original run")
+    need(job["id"]==JOB and job["run_id"]==RUN and job["head_sha"]==HEAD
+         and job["status"]=="completed" and job["conclusion"]=="failure","fixed original job")
+    PHASE="original_API_archive_redirect"
+    request=urllib.request.Request(base+"artifacts/"+str(ARTIFACT)+"/zip",headers=headers)
+    location=None
+    try:response=opener.open(request,timeout=30)
+    except urllib.error.HTTPError as error:
+        try:
+            need(error.code==302,"single original archive redirect")
+            location=error.headers.get("Location")
+        finally:error.close()
+    else:
+        response.close();raise ValueError("expected original archive redirect")
+    need(type(location) is str,"storage redirect present")
+    u=urllib.parse.urlsplit(location)
+    need(u.scheme=="https" and u.hostname and u.port in (None,443) and not u.username and not u.password
+         and not u.fragment and (u.hostname.endswith(".blob.core.windows.net")
+         or u.hostname.endswith(".actions.githubusercontent.com")),"safe tokenless storage")
+    del token,headers,request,metadata
+    PHASE="tokenless_original_storage"
+    storage=urllib.request.build_opener(NoRedirect())
+    with storage.open(urllib.request.Request(location,headers={"User-Agent":"heptakernel-saved-data-reader"}),timeout=30) as response:
+        need(response.status==200,"one tokenless storage response")
+        raw=response.read(ZIP_BYTES+1)
+    del location,u
+    need(len(raw)==ZIP_BYTES and hashlib.sha256(raw).hexdigest()==ZIP_SHA,"whole exact original ZIP")
+    save("original-artifact.zip",raw)
+    return OUT/"original-artifact.zip"
+
+def read_archive(path):
+    global PHASE
+    PHASE="whole_saved_ZIP"
+    raw,mode=read(path)
+    need(len(raw)==ZIP_BYTES and hashlib.sha256(raw).hexdigest()==ZIP_SHA,"fixed complete original ZIP")
+    files,observed={},{}
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        infos=archive.infolist()
+        need(len(infos)==172 and len({i.filename for i in infos})==172,"172 unique original ZIP files")
+        choices=[i.filename for i in infos if i.filename=="failure.json" or i.filename.endswith("/failure.json")]
+        need(len(choices)==1,"one exact failure prefix")
+        prefix=choices[0][:-len("failure.json")]
+        failure_raw=archive.read(choices[0]);need(ident(failure_raw)==FAILURE,"complete original failure")
+        failure=json.loads(failure_raw);inventory=failure["partial_output_inventory"]
+        need(failure["status"]=="FAILED" and failure["error"]=={"type":"ValueError","message":ERROR,"notes":[]}
+             and len(inventory)==171,"preserved exact original failure")
+        need(all(i.filename.startswith(prefix) for i in infos)
+             and {i.filename[len(prefix):] for i in infos}==set(inventory)|{"failure.json"},
+             "exact171 original paths plus failure")
+        need(sum(i.file_size for i in infos)<=MAX_TOTAL,"whole ZIP payload bound")
+        for info in infos:
+            rel=info.filename[len(prefix):];parts=PurePosixPath(info.filename).parts
+            need(not info.is_dir() and not PurePosixPath(info.filename).is_absolute()
+                 and all(p not in ("",".","..") for p in parts) and "\\" not in info.filename
+                 and not info.flag_bits&1 and info.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)
+                 and 0<=info.file_size<=MAX_FILE,"safe bounded original ZIP path")
+            full_mode=(info.external_attr>>16)&0xffff
+            need(stat.S_IFMT(full_mode) in (0,stat.S_IFREG),"no original ZIP special file")
+            value=archive.read(info)
+            need(len(value)==info.file_size,"complete original file and CRC")
+            row={**ident(value),"mode":stat.S_IMODE(full_mode)}
+            need(rel=="failure.json" or row==inventory[rel],"full original member identity/mode: "+rel)
+            files[rel]=value;observed[rel]=row
+    again,after_mode=read(path);need(again==raw and after_mode==mode,"original ZIP unchanged")
+    save("original-failure.json",failure_raw)
+    receipt={"path":str(path),**ident(raw),"mode":mode,"prefix":prefix,"members":observed,
+             "member_count":172,"whole_uncompressed_bytes":sum(x["bytes"] for x in observed.values()),
+             "all_member_CRC":True,"all171_original_identity_and_modes":True}
+    save_json("original-ZIP-readback.json",receipt)
+    return files,failure,receipt
+
+def load_module(raw,name,pin):
+    need(ident(raw)==pin,"whole pinned pure-data source")
+    tree=ast.parse(raw,filename=name)
+    need(all(isinstance(n,(ast.Expr,ast.Import,ast.ImportFrom,ast.Assign,ast.If,ast.FunctionDef))
+             for n in tree.body),"reviewed original top-level forms")
+    namespace={"__name__":name,"__file__":name}
+    exec(compile(raw,name,"exec"),namespace)
+    return namespace
+
+def shown(row):
+    return {**row,"value":hex(row["value"]),"size":hex(row["size"])}
+
+def all_symbols(image):
+    rows=[];indexed={s["index"]:s for s in image["sections"].values()}
+    for section in sorted(image["sections"].values(),key=lambda r:r["index"]):
+        if section["type"]!=2:continue
+        strings=indexed[section["link"]]["data"]
+        form="<IBBHQQ" if image["bits"]==64 else "<IIIBBH"
+        need(section["stride"]==struct.calcsize(form),"original complete symbol stride")
+        for at in range(0,section["size"],section["stride"]):
+            fields=struct.unpack_from(form,section["data"],at)
+            if image["bits"]==64:name_at,info,other,shndx,value,size=fields
+            else:name_at,value,size,info,other,shndx=fields
+            name=strings[name_at:].split(b"\0",1)[0].decode()
+            row=dict(name=name,info=info,other=other,section=shndx,value=value,size=size)
+            need(not name or row==image["symbols"][name],"full symbol records agree with original parser")
+            rows.append({"table":section["name"],"table_index":at//section["stride"],
+                         "file_offset":section["offset"]+at,"name_offset":name_at,**shown(row)})
+    need(rows,"complete symbols retained including unnamed records")
+    return rows
+
+def negative_cases(raw64,raw32,parse,gate):
+    originals=(raw64,raw32);images=(parse(raw64),parse(raw32))
+    full=[all_symbols(x) for x in images];specifications=[];cases=[]
+    for side in (0,1):
+        need("_start" in images[side]["symbols"],"actual mapped control symbol")
+        for name in ("HIGH_ALIAS","_start"):
+            for field in ("value","size","info","other","section"):
+                specifications.append((side,name,field,"xor1"))
+            specifications.append((side,name,"name_offset","omit"))
+        specifications.append((side,"HIGH_ALIAS","name_character","rename"))
+    specifications += [(0,"_start","value","add_high_word"),(0,"HIGH_ALIAS","value","add_high_word")]
+    need(len(specifications)==28,"fixed28 actual-byte negative controls")
+    for ordinal,(side,name,field,change) in enumerate(specifications):
+        mutated=bytearray(originals[side])
+        matches=[r for r in full[side] if r["name"]==name]
+        need(len(matches)==1,"one actual mutation symbol")
+        row=matches[0];bits=images[side]["bits"]
+        offsets=({"value":(8,"<Q"),"size":(16,"<Q"),"info":(4,"<B"),"other":(5,"<B"),
+                  "section":(6,"<H"),"name_offset":(0,"<I")} if bits==64 else
+                 {"value":(4,"<I"),"size":(8,"<I"),"info":(12,"<B"),"other":(13,"<B"),
+                  "section":(14,"<H"),"name_offset":(0,"<I")})
+        if field=="name_character":
+            table=images[side]["sections"][row["table"]]
+            strings=next(s for s in images[side]["sections"].values() if s["index"]==table["link"])
+            offset=strings["offset"]+row["name_offset"]
+            need(mutated[offset:offset+len(name)]==name.encode(),"actual original symbol-name bytes")
+            mutated[offset]=ord("J")
+        else:
+            delta,form=offsets[field];offset=row["file_offset"]+delta
+            old=struct.unpack_from(form,mutated,offset)[0]
+            new=0 if change=="omit" else old+(1<<32) if change=="add_high_word" else old^1
+            struct.pack_into(form,mutated,offset,new)
+        raw=bytes(mutated);pair=[raw64,raw32];pair[side]=raw;stage="original_ELF_parser"
+        try:
+            left,right=parse(pair[0]),parse(pair[1]);stage="exact_symbol_gate";gate(left,right)
+        except (AssertionError,ValueError,KeyError) as error:
+            cases.append({"ordinal":ordinal,"side":bits,"symbol":name,"field":field,"change":change,
+                "original":ident(originals[side]),"mutated":ident(raw),"rejected_at":stage,
+                "exception_type":type(error).__name__,"message":str(error)})
+        else:raise ValueError("actual-byte negative control accepted")
+    return cases
+
+def review(source,candidate_raw,archive):
+    global PHASE
+    files,failure,custody=read_archive(archive)
+    PHASE="pure_saved_byte_analysis"
+    commands=failure["commands_attempted"]
+    need([r["command"]["label"] for r in commands]==LABELS and len(commands)==12
+         and all(r["exit_code"]==0 and r["process_starts"]==r["spawn_attempts"]==1
+                 and r["stderr"]==ident(b"") and r["cleanup_errors"]==[] for r in commands),
+         "all12 original invocations exited0 once")
+    save_json("original-command-receipts.json",commands)
+    baseline_raw=files["run/inputs/tools/check_disk_init_vm_account_boot_objects_terminal.py.in"]
+    runtime_raw=files["run/inputs/tools/check_disk_init_vm_account_boot_bindings.py.in"]
+    boot_raw=files["run/inputs/arch/x86_64/disk_init_vm_account_boot.S.in"]
+    need(ident(boot_raw)==BOOT and boot_raw.count(b".set HIGH_ALIAS,0xffff800000000000")==1,
+         "exact original source-defined HIGH_ALIAS")
+    baseline=load_module(baseline_raw,"_baseline_saved",BASELINE)
+    candidate=load_module(candidate_raw,"_candidate_saved",CANDIDATE)
+    runtime=load_module(runtime_raw,"_runtime_saved",RUNTIME);parse=runtime["elf"]
+    linked,boot32,assembly=(files["run/products/"+n] for n in ("guest.elf","guest32.elf","runtime.o"))
+    image64,image32=parse(linked),parse(boot32)
+    symbol_outputs=[]
+    for image,name,raw in ((image64,"ELF64",linked),(image32,"ELF32",boot32)):
+        rows=all_symbols(image)
+        symbol_outputs.append(save_json(name+"-complete-symbol-table.json",
+            {"image":ident(raw),"bits":image["bits"],"all_records":rows,"record_count":len(rows),
+             "named_count":len(image["symbols"]),
+             "integer_representation":"value/size hexadecimal strings; all other fields exact integers"}))
+    left,right=image64["symbols"],image32["symbols"];mismatches=[]
+    for name in sorted(set(left)|set(right)):
+        a,b=left.get(name),right.get(name)
+        if a!=b:
+            mismatches.append({"name":name,"ELF64":None if a is None else shown(a),
+                "ELF32":None if b is None else shown(b),
+                "different_fields":["presence"] if a is None or b is None else
+                    [k for k in sorted(set(a)|set(b)) if a.get(k)!=b.get(k)]})
+    mismatch_output=save_json("all-named-symbol-mismatches.json",mismatches)
+    need(len(mismatches)==1 and mismatches[0]["name"]=="HIGH_ALIAS"
+         and mismatches[0]["different_fields"]==["value"],"actual sole mismatch HIGH_ALIAS value")
+    candidate["bind_symbol_views"](image64,image32)
+    admission=json.loads(files["run/observations/object-admission.json"])
+    need(admission["schema"]=="heptakernel.vm-account-boot101-original-object-admission.v1"
+         and admission["status"]=="EXACT_ORIGINAL_OBJECTS_ADMITTED"
+         and len(admission["objects"])==100,"actual complete100 admission")
+    # Transient helper argument reconstructed from the original admission, not a
+    # new historical graph receipt and never published as an original report.
+    graph={"schema":"heptakernel.vm-stat-account-linked-analysis-graph.v1","status":"PASS",
+           "candidate_objects":admission["objects"][:99],"unique_exports":111,
+           "import_record_count":96,"actual_external_CALL_relocations":136}
+    raws=[files["run/original-graph/objects/"+r["label"]+".o"] for r in graph["candidate_objects"]]
+    seed=json.loads(files["run/inputs/validation/shared-vm-seed-compilation-8180/report.json"])
+    admitted=baseline["admit_objects"](graph,raws,files["run/seed/original.o"],seed)
+    need([r for r,_,_ in admitted]==admission["objects"],"all100 independently reread objects match original")
+    baseline_rejection=None
+    try:baseline["bind_both_images"](linked,boot32,assembly,admitted,parse)
+    except ValueError as error:
+        need(str(error)==ERROR,"exact original old symbol-gate rejection")
+        baseline_rejection={"exception_type":"ValueError","message":str(error)}
+    need(baseline_rejection is not None,"baseline rejects same whole original bytes")
+    binding=candidate["bind_both_images"](linked,boot32,assembly,admitted,parse)
+    binding_output=save_json("candidate-whole-image-byte-binding.json",binding)
+    cases=negative_cases(linked,boot32,parse,candidate["bind_symbol_views"])
+    controls_output=save_json("actual-byte-negative-controls.json",cases)
+    result={"schema":"heptakernel.vm-account-boot101-ELF32-saved-diagnosis.v1",
+        "status":"SAVED_BYTES_NARROW_SYMBOL_REPAIR_PASS","scope":SCOPE,
+        "original_run":RUN,"original_job":JOB,"original_head":HEAD,"artifact":ARTIFACT,
+        "original_failure":FAILURE,"baseline_helper":BASELINE,"candidate_helper":CANDIDATE,
+        "runtime_helper":RUNTIME,"boot_source":BOOT,"original_ZIP":{k:custody[k] for k in ("bytes","sha256","git_blob")},
+        "actual_images":{"ELF64":ident(linked),"ELF32":ident(boot32),"assembly":ident(assembly)},
+        "all172_members_CRC_hash_mode":True,"all12_original_commands_once_exit0":True,
+        "all100_object_readmission":True,"typed_edges":93,"exact_terminal_edges":3,
+        "complete_symbol_tables":symbol_outputs,"named_symbol_count":len(left),
+        "mismatch_output":mismatch_output,"actual_mismatches":mismatches,
+        "baseline_rejection":baseline_rejection,"candidate_binding":binding_output,
+        "negative_controls":controls_output,"actual_byte_negative_cases":len(cases),
+        "original_runtime_byte_checks":None,"new_real_build_result":None,
+        "external_stack_result":None,"guest_result":None}
+    save_json("diagnosis-before-original-runtime.json",result)
+    save("data-copies/guest.elf",linked);save("data-copies/guest32.elf",boot32)
+    # The original follow-on binding also reads bytes only, no image entry.
+    runtime_result=runtime["bind_runtime"](OUT/"data-copies/guest.elf",OUT/"data-copies/guest32.elf")
+    result["original_runtime_byte_checks"]=save_json("original-runtime-saved-byte-binding.json",runtime_result)
+    need(read(source/CANDIDATE_PATH)[0]==candidate_raw,"candidate full bytes unchanged")
+    need(ident(read(archive)[0])=={k:custody[k] for k in ("bytes","sha256","git_blob")},"whole ZIP final identity")
+    result["physical_budget_before_report"]=budget()
+    result["peak_reserved_bytes"]=PEAK
+    return result
+
+def export_saved():
+    names=["original-ZIP-readback.json","ELF64-complete-symbol-table.json",
+           "ELF32-complete-symbol-table.json","all-named-symbol-mismatches.json",
+           "candidate-whole-image-byte-binding.json","actual-byte-negative-controls.json",
+           "diagnosis-before-original-runtime.json","original-runtime-saved-byte-binding.json",
+           "report.json","failure.json"]
+    plan=[];total=0
+    for name in names:
+        path=OUT/name
+        if not path.exists():continue
+        raw,_=read(path);encoded=base64.b64encode(raw).decode("ascii")
+        parts=[encoded[i:i+4096] for i in range(0,len(encoded),4096)]
+        row={"schema":"heptakernel.saved-data-FILE-PART.v1","name":name,**ident(raw),
+             "parts":len(parts),"part_chars":4096}
+        header="FILE "+json.dumps(row,sort_keys=True)
+        lines=["PART "+name+" "+str(i)+" "+part for i,part in enumerate(parts)]
+        cost=len((header+"\n"+"\n".join(lines)+"\n").encode())
+        total+=cost;plan.append((header,lines))
+    need(total<=MAX_EXPORT,"complete aggregate FILE/PART4MiB before publishing")
+    budget(total)  # Reserve the complete captured stdout growth before printing.
+    for header,lines in plan:
+        print(header,flush=True)
+        for line in lines:print(line,flush=True)
+
+def main():
+    global ROOTS,OUT,PHASE
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-root",type=Path,required=True)
+    parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--zip",type=Path)
+    args=parser.parse_args();os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_AS,(MAX_MEMORY,MAX_MEMORY))
+    resource.setrlimit(resource.RLIMIT_FSIZE,(MAX_FILE,MAX_FILE))
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    source=args.source_root.resolve(strict=True)
+    need(args.output.is_absolute() and not args.output.exists() and not args.output.is_symlink(),"fresh exact output")
+    args.output.mkdir(mode=0o700,parents=True);OUT=args.output.resolve(strict=True)
+    method=Path(__file__).resolve(strict=True);own,ownmode=read(method)
+    pin={"bytes":int(os.environ["HEPTAKERNEL_REVIEW_SOURCE_BYTES"]),
+         "sha256":os.environ["HEPTAKERNEL_REVIEW_SOURCE_SHA256"],
+         "git_blob":os.environ["HEPTAKERNEL_REVIEW_SOURCE_GIT_BLOB"]}
+    need(ident(own)==pin and method.is_relative_to(source),"whole frozen method and source root")
+    candidate_path=source/CANDIDATE_PATH;candidate_raw,candidate_mode=read(candidate_path)
+    need(ident(candidate_raw)==CANDIDATE,"whole fixed candidate source")
+    ROOTS=[source,OUT,Path(sys.executable).resolve(strict=True)]
+    if args.zip is not None:
+        args.zip=args.zip.resolve(strict=True);ROOTS.append(args.zip)
+        os.environ.pop("GITHUB_TOKEN",None)
+    need(all(not a.is_relative_to(b) and not b.is_relative_to(a)
+             for i,a in enumerate(ROOTS) for b in ROOTS[i+1:]),"nonoverlapping whole physical roots")
+    def deadline(_signum,_frame):raise TimeoutError("240-second saved-data-only deadline")
+    signal.signal(signal.SIGALRM,deadline);signal.alarm(240)
+    status=1
+    try:
+        budget(1<<20)
+        archive=args.zip if args.zip is not None else fetch_fixed_archive()
+        result=review(source,candidate_raw,archive)
+        need(read(method)==(own,ownmode) and read(candidate_path)==(candidate_raw,candidate_mode),
+             "whole original source files/modes unchanged")
+        result["method"]=pin;save_json("report.json",result)
+        print(json.dumps({"status":result["status"],"report":ident(read(OUT/"report.json")[0]),
+                          "physical_bytes":budget()["physical_bytes"],"scope":SCOPE},sort_keys=True),flush=True)
+        status=0
+    except Exception as error:
+        signal.alarm(0)
+        # HTTP error strings/tracebacks can contain a signed storage URL. Never
+        # emit them; pure-byte rejection text is safe after networking is over.
+        failure={"schema":"heptakernel.vm-account-boot101-ELF32-saved-diagnosis.v1",
+                 "status":"SAVED_DATA_REVIEW_FAILED","phase":PHASE,
+                 "exception_type":type(error).__name__,"scope":SCOPE,
+                 "message":str(error) if PHASE=="pure_saved_byte_analysis" else None,
+                 "partial_outputs":sorted(str(p.relative_to(OUT)) for p in OUT.rglob("*") if p.is_file())}
+        try:save_json("failure.json",failure)
+        except Exception as save_error:failure["failure_receipt_error_type"]=type(save_error).__name__
+        print(json.dumps(failure,sort_keys=True),flush=True)
+    finally:
+        signal.alarm(0)
+    try:export_saved()
+    except Exception as error:
+        print(json.dumps({"status":"COMPLETE_ORIGINALS_RETAINED_EXPORT_FAILED",
+                          "exception_type":type(error).__name__,"scope":SCOPE},sort_keys=True),flush=True)
+        status=1
+    return status
+
+if __name__=="__main__":
+    sys.exit(main())

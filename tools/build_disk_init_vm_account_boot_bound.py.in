@@ -37,8 +37,8 @@ SETUP_NAME = "heptakernel-vm-account-boot101-environment"
 PREFIX = "validation/vm-account-boot101-eight-source-8180"
 BOOT_SOURCE = "arch/x86_64/disk_init_vm_account_boot.S.in"
 LINKER_SOURCE = "arch/x86_64/disk_init_boot.ld"
-BINDINGS = "tools/check_disk_init_vm_account_boot_bindings.py.in"
-OBJECT_BINDINGS = "tools/check_disk_init_vm_account_boot_objects_terminal.py.in"
+BINDINGS = "tools/check_disk_init_vm_account_boot_bindings_pinned_paging.py.in"
+OBJECT_BINDINGS = "tools/check_disk_init_vm_account_boot_objects_terminal_elf32.py.in"
 SEALER = "tools/hia_object_snapshot.py"
 SEED_REPORT = "validation/shared-vm-seed-compilation-8180/report.json"
 SEED_B64 = "validation/shared-vm-seed-compilation-8180/original.o.base64.txt"
@@ -116,15 +116,15 @@ FIXED_INPUTS = {
     "sha256": "3e985812a4df4983706843a5b4f21566025ba3ca3b77e3aa392eb26bb2aeccaf",
     "git_blob": "8a90a4e4c3e85fb276b1ceeadb2f83df8425ab60"
   },
-  "tools/check_disk_init_vm_account_boot_bindings.py.in": {
-    "bytes": 116609,
-    "sha256": "b4cc1359f2c73ef77020790701d346eeb409233aeb9b785c9be4e8fb08611af1",
-    "git_blob": "e3c89ed7767fbe587157c38ac169e7585f174e7d"
+  "tools/check_disk_init_vm_account_boot_bindings_pinned_paging.py.in": {
+    "bytes": 124915,
+    "sha256": "6f5d751d0fd48623fd091c8804065f1aae3115ebeb9f259a4f69d3f54912ee6b",
+    "git_blob": "b347cd852b272bbd3873d92eabc8d8f9897a9fd9"
   },
-  "tools/check_disk_init_vm_account_boot_objects_terminal.py.in": {
-    "bytes": 36063,
-    "sha256": "32acfcb40538cf22ab67390e1275569805fe6584f0724b1bb482c02131412e90",
-    "git_blob": "54498df245da9d92e20b42e617ccdde9489fd9fe"
+  "tools/check_disk_init_vm_account_boot_objects_terminal_elf32.py.in": {
+    "bytes": 36769,
+    "sha256": "681a90133aaf1ed11515a5db488146c90a2ebf12eda360a0079cb2ff735ce44e",
+    "git_blob": "30ec7f3bdeb947bdd6b79f585a17cf241b2c88d5"
   },
   "tools/hia_object_snapshot.py": {
     "bytes": 3068,
