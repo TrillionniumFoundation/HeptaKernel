@@ -1,0 +1,289 @@
+{
+  "schema": "heptakernel.linux-jhash2-checked-abi.v1",
+  "status": "SOURCE_ONLY",
+  "component": "linux-jhash2-checked",
+  "source": {
+    "path": "src/linux_jhash2_checked.hepta.in",
+    "bytes": 9927,
+    "sha256": "016f2e7ea3890e58fd08f58a9bbe08afb85ceb8ea3a43a35241889bc7f13ed8c",
+    "git_blob": "918bfba6cf275f1f9785bc67973f7da17f8afb33"
+  },
+  "reference": {
+    "path": "tests/linux_jhash2_reference.h",
+    "bytes": 3364,
+    "sha256": "5cb01a4a3c69211048acef41944d7acf17b691f64bb61fedc6475fe971ae47dc",
+    "git_blob": "bfb91299ead0a351daff040b3a6156d94bad2573"
+  },
+  "implemented_interfaces": [
+    "native_linux_jhash2_checked"
+  ],
+  "not_implemented": [
+    "jhash(byte key)",
+    "jhash_1word",
+    "jhash_2words",
+    "jhash_3words"
+  ],
+  "target": {
+    "architecture": "x86-64",
+    "data_model": "LP64",
+    "byte_order": "little-endian",
+    "char_bits": 8,
+    "unsigned_int_bits": 32,
+    "usize_bits": 64
+  },
+  "HIA": {
+    "profile": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf",
+    "logical_signature": "(readbuf,u32,u32)->u64",
+    "effects": [
+      "read",
+      "trap"
+    ],
+    "functions": 4,
+    "blocks": 18,
+    "typed_operations": 135,
+    "private_calls": 20,
+    "imports": 0
+  },
+  "export": {
+    "name": "native_linux_jhash2_checked",
+    "parameters": [
+      {
+        "name": "words",
+        "type": "readbuf",
+        "metadata_type": 6
+      },
+      {
+        "name": "length",
+        "type": "u32",
+        "metadata_type": 3
+      },
+      {
+        "name": "seed",
+        "type": "u32",
+        "metadata_type": 3
+      }
+    ],
+    "result": {
+      "type": "u64",
+      "metadata_type": 1
+    },
+    "effect_mask": 10,
+    "contract": 1,
+    "record_kind": 2,
+    "symbol_index": 2,
+    "call_sites": 0,
+    "metadata": {
+      "bytes": 352,
+      "sha256": "6b5e489a6dc23a54d95f76b42d67e9c46dbdc707689b04579ba0b57b8a87db5a",
+      "git_blob": "814fa6c0c32c71cf11aeec2a35a4469045754fff"
+    }
+  },
+  "machine_abi": {
+    "calling_convention": "System V AMD64 HIA link-views",
+    "arguments": [
+      {
+        "register": "RDI",
+        "meaning": "readbuf base pointer"
+      },
+      {
+        "register": "RSI",
+        "meaning": "readbuf byte extent (u64 usize)"
+      },
+      {
+        "register": "EDX",
+        "meaning": "word count, u32"
+      },
+      {
+        "register": "ECX",
+        "meaning": "initial value, u32"
+      }
+    ],
+    "result_register": "RAX",
+    "resource_ownership": "immutable borrowed readbuf; no returned resource, store, or ownership transfer",
+    "compatibility": "The checked four-machine-word ABI is not the Linux three-argument pointer ABI."
+  },
+  "result_encoding": {
+    "success_min": "0",
+    "success_max": "4294967295",
+    "success": "zero extension of the complete Linux jhash2 u32 value",
+    "short_view": "4294967296",
+    "all_other_u64_values": "not produced on the defined source contract",
+    "no_u32_error_sentinel": "Every u32 can be a valid zero-length hash because seed ranges over all u32 values."
+  },
+  "input_domain": {
+    "length": "all u32 values",
+    "seed": "all u32 values",
+    "valid_readbuf": "Its claimed byte extent has stable readable backing for the call; the resource is immutable. Empty views require no data access.",
+    "required_extent": "4 * zero_extend_u64(length)",
+    "maximum_required_extent": "17179869180",
+    "alignment": "No input alignment requirement; bytes are assembled individually into little-endian words.",
+    "additional_extent": "Bytes beyond required_extent are ignored.",
+    "zero": "For length=0, return zero_extend_u64(wrap_u32(0xdeadbeef + seed)) before buffer.len or any buffer.load, irrespective of the view extent.",
+    "short": "For length>0 and extent<required_extent, return 1<<32 before every buffer.load. No partial result or buffer mutation occurs."
+  },
+  "Linux_equivalence": {
+    "source_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "upstream_function": "jhash2(const u32 *k,u32 length,u32 initval)",
+    "comparison": "For a valid admitted byte view, word[i]=sum(byte[4*i+j]*2^(8*j),j=0..3). The low 32 bits equal Linux jhash2 on a separate typed/aligned u32 array with those numeric words. High 32 bits are zero.",
+    "initialization": "wrap_u32(0xdeadbeef + wrap_u32(length*4) + seed)",
+    "zero_no_final": true,
+    "positive_prefix_groups": "floor((length-1)/3)",
+    "positive_tail_words": "((length-1)%3)+1",
+    "final_invocations_for_positive_length": 1
+  },
+  "arithmetic": {
+    "lane_width": 32,
+    "all_adds_and_subtracts": "modulo 2^32 at each operation, before every rotation",
+    "rotation_literals": [
+      4,
+      6,
+      8,
+      11,
+      14,
+      16,
+      19,
+      24,
+      25
+    ],
+    "rotate_implementation": "widen u32 to u64, left shift by k<=25, narrow modulo2^32, OR with u32 right shift by32-k",
+    "shift_limit": "largest widened word <<25 is below2^57; no value overflow in widened checked shift",
+    "address_bound": "maximum accessed relative byte =4*length-1 <=17179869179 <2^64"
+  },
+  "reference_adapter": {
+    "standard": "GNU11",
+    "u32_declarations": "The complete fixed generic declarations typedef unsigned int __u32; typedef __u32 u32; are preserved. Compile-time width checks bind their meaning.",
+    "original_complete_fragments": [
+      {
+        "name": "copyright_notice",
+        "upstream": "include/linux/jhash.h",
+        "offset": 47,
+        "bytes": 784,
+        "sha256": "c129834cb384f94a660f921113a7bd6b4711f2e4f74cd5aca865ac1ce86908fb",
+        "git_blob": "b2086b738a3850b56bbe7734d7568e4533e1872e"
+      },
+      {
+        "name": "rol32_complete",
+        "upstream": "include/linux/bitops.h",
+        "offset": 4037,
+        "bytes": 123,
+        "sha256": "6c5fa226c290f33c3952220c8a41b324e1faf1eccd383e2939e8cc8fdfa00596",
+        "git_blob": "a878c6a72e6d5f6df441ba49f9b2299bed5c1e75"
+      },
+      {
+        "name": "__jhash_mix_complete",
+        "upstream": "include/linux/jhash.h",
+        "offset": 1088,
+        "bytes": 331,
+        "sha256": "9f05c5424d7934fc568c00c495ca33e91e5c617a08a39b8c8768154dd689190c",
+        "git_blob": "23afb2e9ed5a71948854e5eacaf760aa371db272"
+      },
+      {
+        "name": "__jhash_final_complete",
+        "upstream": "include/linux/jhash.h",
+        "offset": 1419,
+        "bytes": 332,
+        "sha256": "06a93a838612e4642b30a252cfbbb40fcb471b9e8bb266bd52a1494155c4ce0c",
+        "git_blob": "04998301254e2b08ab35c7bf779499757f416353"
+      },
+      {
+        "name": "JHASH_INITVAL_complete",
+        "upstream": "include/linux/jhash.h",
+        "offset": 1751,
+        "bytes": 72,
+        "sha256": "fa34e3498cdcb319c4d1a6e0efddca388890d0ba77c2138c6b9c6355219e7136",
+        "git_blob": "186a01c81e11e0f0560a45f65f93e96e76fc7462"
+      },
+      {
+        "name": "jhash2_complete",
+        "upstream": "include/linux/jhash.h",
+        "offset": 3260,
+        "bytes": 769,
+        "sha256": "a8f8e347fd25189db634eeeb079a3aa928aa2d939148fe971a1b60ab12f392c6",
+        "git_blob": "43a296f9e13ec6c3278c6898a6c9e48b8843a08a"
+      }
+    ],
+    "adapter_changes": "Standalone includes, type-width assertions, a local GNU fallthrough definition and include guard; no edit to original rol32, mix, final or jhash2 bodies.",
+    "typed_alignment_rule": "The future fixture creates an aligned unsigned-int array. It never casts unaligned byte views to u32 pointers."
+  },
+  "tests": {
+    "fixture_source": null,
+    "fixture_expected": null,
+    "finite_cases": null,
+    "no_backing_probes": "Any future FFI probe with an inaccessible pointer or invented extent will be separately labeled outside the legal borrowed-view domain; it can observe a no-access branch but cannot establish a legal-view result.",
+    "full_return_check": "Future successful calls must compare the complete u64 return, including its high 32 bits.",
+    "future_qualification": "SOURCE_ONLY: compilation, object/text identity, emitted metadata, native/guard execution and kernel integration are all pending."
+  },
+  "evidence": {
+    "source_inventory": {
+      "bytes": 13493,
+      "sha256": "cce5ae88b77b4c6cb1b6ea08bc8cf4772d6e9d8b2ac76c035de239ab2570532c",
+      "git_blob": "b85c06555e50e9e0d1090f1d9774f311a9590675"
+    },
+    "upstream_files": [
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/jhash.h",
+        "bytes": 4661,
+        "sha256": "573b1cf1b1035fffbb978a4733ef862928f18db483504f52ac04d2f29dd95a47",
+        "git_blob": "7c1c1821c694f377ea40adaf6464cf4221ac4d4c"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/bitops.h",
+        "bytes": 10494,
+        "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+        "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/types.h",
+        "bytes": 7039,
+        "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+        "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/linux/types.h",
+        "bytes": 2035,
+        "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+        "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/asm-generic/int-ll64.h",
+        "bytes": 879,
+        "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+        "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/int-ll64.h",
+        "bytes": 863,
+        "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+        "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807"
+      }
+    ],
+    "expected_metadata": {
+      "bytes": 352,
+      "sha256": "6b5e489a6dc23a54d95f76b42d67e9c46dbdc707689b04579ba0b57b8a87db5a",
+      "git_blob": "814fa6c0c32c71cf11aeec2a35a4469045754fff"
+    },
+    "actual_compiler": null,
+    "actual_object": null,
+    "actual_native": null,
+    "actual_kernel_integration": null
+  },
+  "no_execution": {
+    "candidate_compiler_calls": 0,
+    "GCC_calls": 0,
+    "native_calls": 0,
+    "guest_calls": 0,
+    "refs_moved": false
+  }
+}

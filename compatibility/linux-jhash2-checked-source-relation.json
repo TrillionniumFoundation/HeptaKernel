@@ -1,0 +1,170 @@
+{
+  "schema": "heptakernel.linux-jhash2-checked-source-relation.v1",
+  "status": "EXACT_SOURCE_RELATIONS_ONLY",
+  "source": {
+    "path": "src/linux_jhash2_checked.hepta.in",
+    "bytes": 9927,
+    "sha256": "016f2e7ea3890e58fd08f58a9bbe08afb85ceb8ea3a43a35241889bc7f13ed8c",
+    "git_blob": "918bfba6cf275f1f9785bc67973f7da17f8afb33"
+  },
+  "reference": {
+    "path": "tests/linux_jhash2_reference.h",
+    "bytes": 3364,
+    "sha256": "5cb01a4a3c69211048acef41944d7acf17b691f64bb61fedc6475fe971ae47dc",
+    "git_blob": "bfb91299ead0a351daff040b3a6156d94bad2573"
+  },
+  "reference_complete_reconstruction": {
+    "prefix": "/* Standalone GNU11 reference adapter for Linux 7595a62d jhash2.\n * Original fragments below are byte-preserved; this adapter is not a kernel header.\n */\n#ifndef HEPTAKERNEL_LINUX_JHASH2_REFERENCE_H\n#define HEPTAKERNEL_LINUX_JHASH2_REFERENCE_H\n#include <stdint.h>\n#include <limits.h>\n_Static_assert(CHAR_BIT == 8, \"eight-bit bytes required\");\n_Static_assert(sizeof(unsigned int) == 4 && UINT_MAX == UINT32_MAX, \"Linux u32 is unsigned int32\");\n_Static_assert(sizeof(unsigned long) == 8 && sizeof(void *) == 8, \"x86-64 LP64 borrowed ABI\");\n/* The two typedef declarations are unchanged from the fixed generic type headers. */\ntypedef unsigned int __u32;\ntypedef __u32 u32;\n#ifndef fallthrough\n#define fallthrough __attribute__((__fallthrough__))\n#define HEPTAKERNEL_OWN_JHASH_FALLTHROUGH 1\n#endif\n",
+    "fragments": [
+      {
+        "name": "copyright_notice",
+        "upstream": {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/linux/jhash.h",
+          "bytes": 4661,
+          "sha256": "573b1cf1b1035fffbb978a4733ef862928f18db483504f52ac04d2f29dd95a47",
+          "git_blob": "7c1c1821c694f377ea40adaf6464cf4221ac4d4c"
+        },
+        "source_offset": 47,
+        "complete_text": "/* jhash.h: Jenkins hash support.\n *\n * Copyright (C) 2006. Bob Jenkins (bob_jenkins@burtleburtle.net)\n *\n * https://burtleburtle.net/bob/hash/\n *\n * These are the credits from Bob's sources:\n *\n * lookup3.c, by Bob Jenkins, May 2006, Public Domain.\n *\n * These are functions for producing 32-bit hashes for hash table lookup.\n * hashword(), hashlittle(), hashlittle2(), hashbig(), mix(), and final()\n * are externally useful functions.  Routines to test the hash are included\n * if SELF_TEST is defined.  You can use this free for any purpose.  It's in\n * the public domain.  It has no warranty.\n *\n * Copyright (C) 2009-2010 Jozsef Kadlecsik (kadlec@netfilter.org)\n *\n * I've modified Bob's hash to be useful in the Linux kernel, and\n * any bugs present are my fault.\n * Jozsef\n */\n",
+        "bytes": 784,
+        "sha256": "c129834cb384f94a660f921113a7bd6b4711f2e4f74cd5aca865ac1ce86908fb",
+        "git_blob": "b2086b738a3850b56bbe7734d7568e4533e1872e"
+      },
+      {
+        "name": "rol32_complete",
+        "upstream": {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/linux/bitops.h",
+          "bytes": 10494,
+          "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+          "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86"
+        },
+        "source_offset": 4037,
+        "complete_text": "static inline __u32 rol32(__u32 word, unsigned int shift)\n{\n\treturn (word << (shift & 31)) | (word >> ((-shift) & 31));\n}\n\n",
+        "bytes": 123,
+        "sha256": "6c5fa226c290f33c3952220c8a41b324e1faf1eccd383e2939e8cc8fdfa00596",
+        "git_blob": "a878c6a72e6d5f6df441ba49f9b2299bed5c1e75"
+      },
+      {
+        "name": "__jhash_mix_complete",
+        "upstream": {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/linux/jhash.h",
+          "bytes": 4661,
+          "sha256": "573b1cf1b1035fffbb978a4733ef862928f18db483504f52ac04d2f29dd95a47",
+          "git_blob": "7c1c1821c694f377ea40adaf6464cf4221ac4d4c"
+        },
+        "source_offset": 1088,
+        "complete_text": "/* __jhash_mix - mix 3 32-bit values reversibly. */\n#define __jhash_mix(a, b, c)\t\t\t\\\n{\t\t\t\t\t\t\\\n\ta -= c;  a ^= rol32(c, 4);  c += b;\t\\\n\tb -= a;  b ^= rol32(a, 6);  a += c;\t\\\n\tc -= b;  c ^= rol32(b, 8);  b += a;\t\\\n\ta -= c;  a ^= rol32(c, 16); c += b;\t\\\n\tb -= a;  b ^= rol32(a, 19); a += c;\t\\\n\tc -= b;  c ^= rol32(b, 4);  b += a;\t\\\n}\n\n",
+        "bytes": 331,
+        "sha256": "9f05c5424d7934fc568c00c495ca33e91e5c617a08a39b8c8768154dd689190c",
+        "git_blob": "23afb2e9ed5a71948854e5eacaf760aa371db272"
+      },
+      {
+        "name": "__jhash_final_complete",
+        "upstream": {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/linux/jhash.h",
+          "bytes": 4661,
+          "sha256": "573b1cf1b1035fffbb978a4733ef862928f18db483504f52ac04d2f29dd95a47",
+          "git_blob": "7c1c1821c694f377ea40adaf6464cf4221ac4d4c"
+        },
+        "source_offset": 1419,
+        "complete_text": "/* __jhash_final - final mixing of 3 32-bit values (a,b,c) into c */\n#define __jhash_final(a, b, c)\t\t\t\\\n{\t\t\t\t\t\t\\\n\tc ^= b; c -= rol32(b, 14);\t\t\\\n\ta ^= c; a -= rol32(c, 11);\t\t\\\n\tb ^= a; b -= rol32(a, 25);\t\t\\\n\tc ^= b; c -= rol32(b, 16);\t\t\\\n\ta ^= c; a -= rol32(c, 4);\t\t\\\n\tb ^= a; b -= rol32(a, 14);\t\t\\\n\tc ^= b; c -= rol32(b, 24);\t\t\\\n}\n\n",
+        "bytes": 332,
+        "sha256": "06a93a838612e4642b30a252cfbbb40fcb471b9e8bb266bd52a1494155c4ce0c",
+        "git_blob": "04998301254e2b08ab35c7bf779499757f416353"
+      },
+      {
+        "name": "JHASH_INITVAL_complete",
+        "upstream": {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/linux/jhash.h",
+          "bytes": 4661,
+          "sha256": "573b1cf1b1035fffbb978a4733ef862928f18db483504f52ac04d2f29dd95a47",
+          "git_blob": "7c1c1821c694f377ea40adaf6464cf4221ac4d4c"
+        },
+        "source_offset": 1751,
+        "complete_text": "/* An arbitrary initial parameter */\n#define JHASH_INITVAL\t\t0xdeadbeef\n\n",
+        "bytes": 72,
+        "sha256": "fa34e3498cdcb319c4d1a6e0efddca388890d0ba77c2138c6b9c6355219e7136",
+        "git_blob": "186a01c81e11e0f0560a45f65f93e96e76fc7462"
+      },
+      {
+        "name": "jhash2_complete",
+        "upstream": {
+          "repository": "gregkh/linux",
+          "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+          "path": "include/linux/jhash.h",
+          "bytes": 4661,
+          "sha256": "573b1cf1b1035fffbb978a4733ef862928f18db483504f52ac04d2f29dd95a47",
+          "git_blob": "7c1c1821c694f377ea40adaf6464cf4221ac4d4c"
+        },
+        "source_offset": 3260,
+        "complete_text": "/* jhash2 - hash an array of u32's\n * @k: the key which must be an array of u32's\n * @length: the number of u32's in the key\n * @initval: the previous hash, or an arbitrary value\n *\n * Returns the hash value of the key.\n */\nstatic inline u32 jhash2(const u32 *k, u32 length, u32 initval)\n{\n\tu32 a, b, c;\n\n\t/* Set up the internal state */\n\ta = b = c = JHASH_INITVAL + (length<<2) + initval;\n\n\t/* Handle most of the key */\n\twhile (length > 3) {\n\t\ta += k[0];\n\t\tb += k[1];\n\t\tc += k[2];\n\t\t__jhash_mix(a, b, c);\n\t\tlength -= 3;\n\t\tk += 3;\n\t}\n\n\t/* Handle the last 3 u32's */\n\tswitch (length) {\n\tcase 3: c += k[2];\tfallthrough;\n\tcase 2: b += k[1];\tfallthrough;\n\tcase 1: a += k[0];\n\t\t__jhash_final(a, b, c);\n\t\tbreak;\n\tcase 0:\t/* Nothing left to add */\n\t\tbreak;\n\t}\n\n\treturn c;\n}\n\n\n",
+        "bytes": 769,
+        "sha256": "a8f8e347fd25189db634eeeb079a3aa928aa2d939148fe971a1b60ab12f392c6",
+        "git_blob": "43a296f9e13ec6c3278c6898a6c9e48b8843a08a"
+      }
+    ],
+    "suffix": "#ifdef HEPTAKERNEL_OWN_JHASH_FALLTHROUGH\n#undef fallthrough\n#undef HEPTAKERNEL_OWN_JHASH_FALLTHROUGH\n#endif\n#endif /* HEPTAKERNEL_LINUX_JHASH2_REFERENCE_H */\n"
+  },
+  "original_typedefs": [
+    {
+      "source": {
+        "bytes": 879,
+        "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+        "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232"
+      },
+      "text": "typedef unsigned int __u32;\n"
+    },
+    {
+      "source": {
+        "bytes": 863,
+        "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+        "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807"
+      },
+      "text": "typedef __u32 u32;\n"
+    }
+  ],
+  "byte_reader": {
+    "old": "fn linux_bitmap_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":8}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+    "new": "fn linux_jhash2_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)\nblock start(buffer:readbuf,at:usize)\n  read_first:usize = const() {\"value\":0}\n  read_zero:u64 = const() {\"value\":0}\n  jump loop(buffer,at,read_first,read_zero)\nblock loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)\n  read_bytes:usize = const() {\"value\":4}\n  read_more:bool = compare.lt(loop_index,read_bytes)\n  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)\nblock byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)\n  read_pos:usize = int.add.wrap(byte_at,byte_index)\n  read_byte_bits:usize = const() {\"value\":8}\n  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)\n  read_shift:u64 = int.cast(read_shift_size) {\"mode\":\"wrap\"}\n  read_byte:u8 = buffer.load(byte_buffer,read_pos)\n  read_wide:u64 = int.cast(read_byte) {\"mode\":\"wrap\"}\n  read_moved:u64 = int.shl.checked(read_wide,read_shift)\n  read_value:u64 = bit.or(byte_value,read_moved)\n  read_one:usize = const() {\"value\":1}\n  read_next:usize = int.add.wrap(byte_index,read_one)\n  jump loop(byte_buffer,byte_at,read_next,read_value)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+    "base": {
+      "bytes": 4426,
+      "sha256": "a5a5b9505d5a82b899ad3216a5324cca04a5dc3000be6e8fcd0ea99bfb23cbb2",
+      "git_blob": "e1d091e162c5632fcd1a60e2b2f229aaa608c0ee"
+    },
+    "contexts": [
+      {
+        "old": "fn linux_bitmap_read_word(",
+        "new": "fn linux_jhash2_read_word("
+      },
+      {
+        "old": "read_bytes:usize = const() {\"value\":8}",
+        "new": "read_bytes:usize = const() {\"value\":4}"
+      }
+    ],
+    "whole_forward_reverse_required": true
+  },
+  "non_reader_HIA": "New source; semantics are compared to the complete fixed Linux mix/final/jhash2/rol32 fragments. No textual equivalence to C is asserted.",
+  "source_inventory": {
+    "bytes": 13493,
+    "sha256": "cce5ae88b77b4c6cb1b6ea08bc8cf4772d6e9d8b2ac76c035de239ab2570532c",
+    "git_blob": "b85c06555e50e9e0d1090f1d9774f311a9590675"
+  },
+  "expected_metadata": {
+    "bytes": 352,
+    "sha256": "6b5e489a6dc23a54d95f76b42d67e9c46dbdc707689b04579ba0b57b8a87db5a",
+    "git_blob": "814fa6c0c32c71cf11aeec2a35a4469045754fff"
+  },
+  "actual_object": null,
+  "actual_native": null,
+  "subject_calls": 0
+}
