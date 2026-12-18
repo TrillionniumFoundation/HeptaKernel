@@ -1,0 +1,474 @@
+{
+  "schema": "heptakernel.default-task-callback-wiring-review.v1",
+  "status": "READ_ONLY_INTEGRATION_DESIGN",
+  "source_commit": "3d70dfd59ad4ea0de20dc4e98c65f26bd525a01a",
+  "compiled_evidence_commit": "7b5c46536c90e1ef8e8b7360ede46994aabf6a6b",
+  "original_default_source_commit": "4ae54efdf34ccb95401f1f1810d31331fe3efb00",
+  "earlier_boundary_review": "8ae2fc74f8138face518570ae5cb8c7f44c49454",
+  "execution": {
+    "repository_scripts": 0,
+    "python_or_native_decoders": 0,
+    "compiler_processes": 0,
+    "subject_calls": 0,
+    "guest_boots": 0,
+    "implementation_files_written": 0,
+    "refs_moved": 0
+  },
+  "prior_measured_component": {
+    "scope": "COMPILED only, read from retained root review; not rerun",
+    "run": 49445192540,
+    "job": 152204420191,
+    "new_exports": 7,
+    "complete_provider_exports": 5,
+    "objects": 3,
+    "records": 16,
+    "external_relocations": 4,
+    "capacity": 24,
+    "maximum_export": "native_default_task_dispatch",
+    "maximum_transitive_bytes": 16584,
+    "maximum_required_bytes": 53872,
+    "standalone_reservation": 65536,
+    "whole_image_bound_inferred": false
+  },
+  "symbols": {
+    "A": "protected authority1408",
+    "H": "protected current-entry hardware112",
+    "Q": "immutable boot config256",
+    "F": "two original initial frames320",
+    "C0": "parent context122880",
+    "C1": "child context122880",
+    "Csrc": "context latched from captured source slot, never recomputed after dispatch",
+    "P": "supervisor alias of the parent's complete status data page4096",
+    "R": "original runtime512",
+    "raw": "syscall_top -160",
+    "selected": "A+320 or A+480 only",
+    "copy": "legacy user virtual window 0x600000 with separately bound selected-root backing",
+    "U0": "original parent user-context output192: GS descriptor32 plus initial frame160",
+    "U1": "separate cleared child user-context output192 with actual request/startup provenance"
+  },
+  "authority_resource_offsets": {
+    "authority": 1280,
+    "parent_context": 1288,
+    "child_context": 1296,
+    "kernel_gs_descriptor": 1304,
+    "syscall_low": 1312,
+    "syscall_top": 1320,
+    "irq_low": 1328,
+    "irq_top": 1336,
+    "fault_low": 1344,
+    "fault_top": 1352,
+    "tss": 1360,
+    "tr": 1368,
+    "parent_status_alias": 1376,
+    "parent_status_physical": 1384,
+    "binding_version": 1392,
+    "reserved": 1400
+  },
+  "callsites": [
+    {
+      "id": "boot-init",
+      "export": "native_default_task_init",
+      "location": "after both actual original initial frame/resource productions, before first user entry",
+      "abi_words": [
+        "Q",
+        "256",
+        "F",
+        "320",
+        "A",
+        "1408"
+      ],
+      "success": "full u64 zero",
+      "new_transport": true
+    },
+    {
+      "id": "entry-capture",
+      "export": "native_default_task_capture",
+      "location": "after original callback_observe guard and trusted H capture; before any NONBLOCK projection or provider call",
+      "abi_words": [
+        "raw",
+        "160",
+        "H",
+        "112",
+        "A",
+        "1408"
+      ],
+      "success": "full u64 zero, action6",
+      "new_transport": true
+    },
+    {
+      "id": "route",
+      "export": "native_default_task_dispatch",
+      "location": "before existing nonblock_begin_arguments_site; source context already latched",
+      "abi_words": [
+        "A",
+        "1408",
+        "P",
+        "4096"
+      ],
+      "success": "full u64 zero; branch on protected A56 action, not on returned Linux value",
+      "new_transport": true
+    },
+    {
+      "id": "nonblock-begin",
+      "export": "native_disk_init_nonblock_begin",
+      "location": "existing nonblock_begin_arguments_site, only delegate8 or cleanup3 branch",
+      "abi_words": [
+        "raw",
+        "160",
+        "Csrc",
+        "122880"
+      ],
+      "success": "full u64 zero",
+      "preserve_complete_provider": true
+    },
+    {
+      "id": "legacy-bridge",
+      "export": "native_disk_init_usercopy_frame",
+      "location": "existing bridge_arguments_site",
+      "abi_words": [
+        "raw",
+        "160",
+        "0x600000",
+        "4096",
+        "Csrc",
+        "122880"
+      ],
+      "result": "u32 saved independently before end",
+      "preserve_complete_provider": true
+    },
+    {
+      "id": "nonblock-end",
+      "export": "native_disk_init_nonblock_end",
+      "location": "existing nonblock_end_arguments_site; before any authority completion/wake/context switch",
+      "abi_words": [
+        "raw",
+        "160",
+        "Csrc",
+        "122880",
+        "original_bridge_u32"
+      ],
+      "result": "full u64; must equal the zero-extended admitted original bridge result; do not truncate -5",
+      "preserve_complete_provider": true
+    },
+    {
+      "id": "delegate-finish",
+      "export": "native_default_task_legacy_finish",
+      "location": "after successful full NONBLOCK end for delegate8",
+      "abi_words": [
+        "raw",
+        "160",
+        "A",
+        "1408",
+        "original_bridge_u32"
+      ],
+      "success": "only original bridge0 settles; all 152 non-RAX bytes must match",
+      "new_transport": true
+    },
+    {
+      "id": "cleanup-finish",
+      "export": "native_default_task_cleanup_finish",
+      "location": "after successful full NONBLOCK end for cleanup3; before wake or destination selection",
+      "abi_words": [
+        "Csrc+79280",
+        "32",
+        "A",
+        "1408",
+        "original_bridge_u32"
+      ],
+      "success": "bridge16 AND process(1,exit_arg_low8,exit_number_low32,0)",
+      "new_transport": true
+    },
+    {
+      "id": "wake",
+      "export": "native_default_task_wake",
+      "location": "only child terminal publication action4; after source-context cleanup/restoration",
+      "abi_words": [
+        "A",
+        "1408",
+        "P",
+        "4096"
+      ],
+      "success": "full u64 zero; parent selected",
+      "new_transport": true
+    },
+    {
+      "id": "select-return",
+      "export": "native_default_task_selected_frame",
+      "location": "only settled action0/1, before architectural destination handoff",
+      "abi_words": [
+        "A",
+        "1408"
+      ],
+      "success": "exact full-width A+320 or A+480 agreeing with selected record; a nonzero result alone is not success",
+      "new_transport": true
+    },
+    {
+      "id": "finish-observation",
+      "export": "native_disk_init_callback_finish",
+      "location": "versioned callback_finish_arguments_site after actual destination hardware and mapping admission",
+      "abi_words": [
+        "selected",
+        "160",
+        "R",
+        "512",
+        "selected"
+      ],
+      "success": "full u64 zero, then restore selected into architectural RAX",
+      "preserve_complete_provider": true
+    },
+    {
+      "id": "final-parent-exit",
+      "export": "native_disk_init_exit_publish",
+      "location": "versioned process_exit only after parent stopped action2 and successful parent cleanup",
+      "abi_words": [
+        "C0+79280",
+        "32",
+        "R",
+        "512"
+      ],
+      "success": "full u64 zero then original CLI/HLT; child exit must not enter this global halt",
+      "preserve_complete_provider": true
+    }
+  ],
+  "context_intervals": [
+    {
+      "name": "anonymous context",
+      "offset": 0,
+      "bytes": 40960
+    },
+    {
+      "name": "PMM retained original work",
+      "offset": 40960,
+      "bytes": 12288
+    },
+    {
+      "name": "paging header",
+      "offset": 53248,
+      "bytes": 64
+    },
+    {
+      "name": "initial six-frame claim work",
+      "offset": 53312,
+      "bytes": 12288
+    },
+    {
+      "name": "namespace",
+      "offset": 65600,
+      "bytes": 96
+    },
+    {
+      "name": "VFS packet",
+      "offset": 65696,
+      "bytes": 224
+    },
+    {
+      "name": "VFS arena",
+      "offset": 65920,
+      "bytes": 4192
+    },
+    {
+      "name": "canonical VFS state including extension",
+      "offset": 70112,
+      "bytes": 9024
+    },
+    {
+      "name": "saved frame-adapter snapshot",
+      "offset": 79136,
+      "bytes": 128
+    },
+    {
+      "name": "adapter request/result",
+      "offset": 79264,
+      "bytes": 16
+    },
+    {
+      "name": "process cleanup publication",
+      "offset": 79280,
+      "bytes": 32
+    },
+    {
+      "name": "owned-open request",
+      "offset": 79312,
+      "bytes": 136
+    },
+    {
+      "name": "NONBLOCK persistent flags",
+      "offset": 119040,
+      "bytes": 64
+    },
+    {
+      "name": "NONBLOCK in-flight transaction",
+      "offset": 119104,
+      "bytes": 96
+    },
+    {
+      "name": "TLS103 single-init owner, not a task registry",
+      "offset": 119200,
+      "bytes": 1024
+    }
+  ],
+  "exact_original_context_constraints": {
+    "current_C0": "0x401000 (original runtime binding); sibling address not assigned by this review",
+    "context_lengths": 122880,
+    "context_alignment": 4096,
+    "original_source_header": {
+      "magic": "HKVMC001",
+      "version": 1,
+      "kernel_start": "0x100000",
+      "kernel_end_max": "0x5df000",
+      "pml4_at": 32,
+      "pdpt_at": 40,
+      "kernel_pd_at": 48,
+      "user_pd_at": 56,
+      "self_at": 64,
+      "anon_bytes_at": 72,
+      "anon_pt_a_at": 80,
+      "anon_pt_b_at": 88,
+      "pool_pointer_at": 128,
+      "claim_pointer_at": 144
+    },
+    "required_relations": [
+      "PDPT=T+4096",
+      "kernelPD=T+8192",
+      "copyPT=T+12288",
+      "userPD=T+16384",
+      "userPT=T+20480",
+      "T+24576<=kernel_end",
+      "anon_pt_a=C+32768",
+      "anon_pt_b=C+36864",
+      "pool_ptr=C+40960",
+      "claim_ptr=C+53312",
+      "C+65600<=kernel_end"
+    ],
+    "stronger_new_requirement": "Both complete C122880 roots plus all private task/callback roots must have actual distinct supervisor mappings and complete resident ownership; ordinary config's <64MiB arithmetic does not establish it.",
+    "paging_request": "C+53248 contains old320B combined request (64B header followed by first256B claim), with kernel bounds, T and separate copy backing",
+    "copy_root": "Each original paging request owns two contiguous physical legacy-copy pages; both CR3 roots map VA0x600000/0x601000 to that task's corresponding pages. The bridge still borrows only first4096.",
+    "status_page": "P must map the parent's data0 page at offset256 in both address spaces, even while the child's CR3 is active. A same-named child user VA is not a substitute.",
+    "no_context_memcpy_as_ownership": true
+  },
+  "source_findings": [
+    {
+      "id": "raw-layout-is-original-capture",
+      "kind": "source_fact",
+      "path": "tools/hia_syscall_capture_overlay.py",
+      "detail": "Original register push order yields RDI72/RSI80/RDX88/RCX96/RAX112/R11=32. Original callback return validates an RAX-selected frame and restores from it; there is no equality check against incoming raw."
+    },
+    {
+      "id": "original-callback-forces-captured",
+      "kind": "source_fact",
+      "path": "arch/x86_64/disk_init_boot.S",
+      "detail": "After original finisher zero status, callback_finish_guard_return reloads captured_frame into RAX. Versioned return transport must preserve checks/unwind but select the protected destination frame."
+    },
+    {
+      "id": "initial-frames-can-reuse-original-constructor",
+      "kind": "source_fact",
+      "path": "src/disk_init_user_context.hepta",
+      "detail": "The existing native provider already constructs GS32+frame160 from request80/startup88 in a cleared192-byte root. Its actual frame slice can supply each init input only after separate original startup and physical-root provenance; two numerical frame arrays alone are not that provenance."
+    },
+    {
+      "id": "completed-cleanup-precedes-event",
+      "kind": "source_fact",
+      "path": "src/x86_vfs_frame_bridge.hepta",
+      "detail": "exit_cleanup calls unchanged native_linux_vfs_dispatch close_range before writing process32, with u32 16/18 and state1/2 based on full cleanup result. A raw exit number is insufficient."
+    },
+    {
+      "id": "nonblock-end-before-owner",
+      "kind": "source_fact",
+      "path": "src/disk_init_nonblock.hepta",
+      "detail": "nb_finish restores projection, reconciles the eight OFD flags, publishes any admitted flag/result, clears all96 transaction bytes, and then returns zero-extended original bridge. Its -5 integrity result must remain distinguishable."
+    },
+    {
+      "id": "single-pool-owner-set-is-exact",
+      "kind": "source_fact",
+      "path": "compatibility/disk-init-anon-ownership-abi.json",
+      "detail": "The original guard permits exactly six initial frames plus that context's anonymous ledger. The original claim stage starts from pristine pool metadata. Duplicating a pool/claim into a second context does not establish two disjoint allocations; adding other-task bits violates this exact existing contract."
+    },
+    {
+      "id": "two-pool-provenance-required",
+      "kind": "integration_inference",
+      "detail": "Preserving the old per-context guard requires two genuinely disjoint admitted pool/claim domains, or a separately versioned global owner contract. A possible bounded construction partitions real admitted arenas with authenticated bootstrap exclusions, then invokes old initialization/claim per domain. This review neither implements nor executes such a constructor and does not relabel pages as anonymous owners."
+    },
+    {
+      "id": "existing-cr3-terminal-reusable-source",
+      "kind": "source_fact",
+      "path": "src/x86_cr3_switch.hepta",
+      "detail": "The unchanged terminal accepts expected current root, candidate root and width32, checks IF0/current root, then writes CR3. Its old runtime qualification is same-root reload; different-root handoff and post-write hardware observation need new exact binding and normal runtime evidence."
+    },
+    {
+      "id": "shared-kernel-entry-resources",
+      "kind": "proposed_contract",
+      "detail": "One BSP/cooperative switching may retain the common GS descriptor, syscall/IRQ/fault stacks and active TSS only if both roots map every resource identically. TSS activation is one-time; a busy active TSS must not be reactivated on each switch."
+    },
+    {
+      "id": "tls103-not-general-task-authority",
+      "kind": "source_boundary",
+      "detail": "The existing TLS103 context/owner is fixed to one init slot/incarnation/image epoch. The new authority allows only zero user bases and zero FS/GS selectors. It cannot be wrapped around nonzero TLS SET or the fixed TLS103 timer and called a two-task implementation."
+    }
+  ],
+  "route_order": {
+    "direct": "observe -> authenticated witness -> capture -> latch source context -> dispatch -> settled return or selected child; no NONBLOCK transaction was started",
+    "delegate": "capture/dispatch(action8) -> begin(Csrc) -> original bridge(Csrc) -> end(Csrc) -> legacy_finish -> settled return",
+    "child_exit": "capture/dispatch(action3, EXITING) -> begin(Csrc) -> original bridge close_range/process32 -> end(Csrc) -> cleanup_finish -> action4 -> wake(parent page) -> selected parent return",
+    "parent_exit": "only child reaped -> original cleanup/end -> cleanup_finish(action2) -> original exit_publish(parent process) -> original halt",
+    "switching": "full authority admission -> exact selected frame/record -> actual source/destination CR3/TSS/GS checks and immutable mapping -> destination CR3 transfer/readback -> finisher(selected) -> selected RAX -> unchanged pop/RET and original capture validation/restore",
+    "error": "Any intermediate authority, bridge, NONBLOCK integrity, cleanup, wake or handoff refusal takes the bounded fail-stop route; no retry, task resume, resource release or slot reuse is inferred."
+  },
+  "mandatory_new_whole_image_bindings": [
+    "Complete original objects and the exact additional ordinary owner/wait objects, native metadata/relocations, all loaded text in both ELF images and sealed source provenance.",
+    "Exact trusted init Q/F/A resource production, new H112 capture origin, selected source slot, latched Csrc, raw/syscall register mapping and all result widths.",
+    "All old callback status guards, actual begin/bridge/end ordering, process32 source, child wake versus parent halt branches, selected-frame data provenance, destination handoff and original 56-byte callback unwind.",
+    "Every complete C0/C1 root, page-table/copy roots, authority/witness/config/initial frames, status alias and 12 initial user physical pages; actual page permissions and cross-task physical disjointness.",
+    "Both anonymous/usercopy ownership contexts remain independently valid under their exact original pool/claim/ledger contracts; no fabricated projection of other task pages.",
+    "Destination CR3 maps currently executing text, stack, GDT/TSS/GS, authority, both contexts and needed status alias before switching, with unchanged no-PCID assumptions.",
+    "A source-bound full graph proof that no maskable IRQ exposes an intermediate handoff; actual CPL3 return and ordinary timer preservation remain independent normal runtime obligations.",
+    "Complete boot/fault/syscall/IRQ fixed budgets and stack-return/alternative selected-frame root rules; standalone dispatch16584 is not a full-image bound.",
+    "Existing normal/provider/guest regression scope must be retained explicitly; a narrow zero-TLS two-task campaign cannot stand in for combined TLS103, VM, fork, reclamation or general Linux lifecycle semantics."
+  ],
+  "budgets": {
+    "boot": 65536,
+    "fault": 16384,
+    "syscall": 262144,
+    "irq": 262144,
+    "minimum_multiple": 3,
+    "reserve": 4096,
+    "syscall_capture_debt": 168,
+    "current_callback_prefix_bytes": 56,
+    "current_before_native_debt": 224,
+    "new_extra_callback_bytes": "must be measured from actual versioned transport; not assumed zero",
+    "sequential_peak": "max of (actual callback debt + 8 + each complete reachable callee C), plus separately modeled architecture paths",
+    "ordinary_object_gate_capacity": 24,
+    "capacity_or_policy_changes": false
+  },
+  "result_scope": {
+    "new_wiring_implemented": false,
+    "hardware_witness_authenticated": false,
+    "two_context_resources_constructed": false,
+    "whole_image_stack_qualified": false,
+    "default_wait4_qualified": false,
+    "default_exit_wake_qualified": false,
+    "tls_task_switch_qualified": false,
+    "pit_switch_qualified": false,
+    "full_linux_acceptance": "HOLD"
+  },
+  "initial_frame_production": {
+    "source": "src/disk_init_user_context.hepta",
+    "export": "native_disk_init_user_context",
+    "abi_words": [
+      "actual_request",
+      "80",
+      "actual_startup",
+      "88",
+      "cleared_U",
+      "192"
+    ],
+    "startup_admission": "Original entry/code range and exact ELF/stack receipt fields, including user RSP1073753920 (0x40002f40) and192 published bytes.",
+    "frame_slice": [
+      32,
+      160
+    ],
+    "publication": "Original producer writes a zeroed120-byte general-register portion followed by entry,CS67,flags514,RSP,SS59; independently produce U0 and U1 before init. A new exact full-byte transport assembles F320 from their frame slices; no private fabricated initial frames.",
+    "shared_gs": "The two outputs do not imply two live kernel GS authorities. Only the separately bound resident common descriptor is installed; copied numerical callback/top values do not create page ownership.",
+    "original_coordinator": "native_disk_init_context_start(request80,late1280) borrows startup at464/88 and output0/192, counts1264 and stores full provider status1272. Recalling it on an already nonzero output is refused; a child needs genuinely separate cleared output/storage.",
+    "execution": false
+  }
+}

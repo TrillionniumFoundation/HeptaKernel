@@ -1,0 +1,250 @@
+{
+  "findings": [
+    {
+      "id": "callback_observer_existing_deliberate_host_faults",
+      "workflow": ".github/workflows/native-hia-callback-observe.yml",
+      "scope": "existing deliberate host-fault execution",
+      "description": "The workflow directly invokes the existing callback observer and its receipt requires eight deliberate host faults. The host unconditionally invokes publication_probe and checks SIGSEGV. These are prior tests; this audit did not execute them or establish a blanket approval rejection.",
+      "evidence": [
+        {
+          "path": ".github/workflows/native-hia-callback-observe.yml",
+          "git_blob_sha": "724a38b6b4ee508bd88d1b0b20064412f037f82a",
+          "line": 98,
+          "text": "python3 -I -S -B tests/test_disk_init_callback_observe.py \\"
+        },
+        {
+          "path": ".github/workflows/native-hia-callback-observe.yml",
+          "git_blob_sha": "724a38b6b4ee508bd88d1b0b20064412f037f82a",
+          "line": 134,
+          "text": "total_native_coordinator_entries=1370,total_normal_returns=1362,total_deliberate_host_faults=8,"
+        },
+        {
+          "path": "tests/test_disk_init_callback_observe.py",
+          "git_blob_sha": "82303f88b4ebea95824dc2f646a346973cacf1f2",
+          "line": 705,
+          "text": "assert os.waitstatus_to_exitcode(status) == -signal.SIGSEGV and raw == b'', (name, status, raw)"
+        },
+        {
+          "path": "tests/test_disk_init_callback_observe.py",
+          "git_blob_sha": "82303f88b4ebea95824dc2f646a346973cacf1f2",
+          "line": 903,
+          "text": "report['publication_probes'].append(publication_probe("
+        }
+      ]
+    },
+    {
+      "id": "compress_existing_protected_shapes",
+      "workflow": ".github/workflows/native-hia-sha256.yml",
+      "scope": "existing protected-memory probes",
+      "description": "This is the completed single-block compression component, not the stopped streaming-SHA work. Its invoked host unconditionally calls protected_shapes, which protects all three pages with mprotect(...,0).",
+      "evidence": [
+        {
+          "path": ".github/workflows/native-hia-sha256.yml",
+          "git_blob_sha": "57fedf5b26736b2cf0c577a07bd2156f37920f1e",
+          "line": 98,
+          "text": "python3 -I -S -B tests/test_sha256_compress.py \\"
+        },
+        {
+          "path": "tests/test_sha256_compress.py",
+          "git_blob_sha": "a97443bab6ebbf32add49c119eded8b3652f15cb",
+          "line": 663,
+          "text": "report['protected_shapes'] = protected_shapes(original_function, output)"
+        },
+        {
+          "path": "tests/test_sha256_compress.py",
+          "git_blob_sha": "a97443bab6ebbf32add49c119eded8b3652f15cb",
+          "line": 486,
+          "text": "assert libc.mprotect(base, 3 * page, 0) == 0"
+        }
+      ]
+    },
+    {
+      "id": "digest_existing_protected_shapes",
+      "workflow": ".github/workflows/native-hia-sha256-digest.yml",
+      "scope": "existing protected-memory probes",
+      "description": "This is the completed one-shot digest component, not stopped streaming-SHA. It invokes protected_shapes for both original and controlled graphs.",
+      "evidence": [
+        {
+          "path": ".github/workflows/native-hia-sha256-digest.yml",
+          "git_blob_sha": "29e6e77f8f9ed75e65015fbccdb14306915d48a3",
+          "line": 98,
+          "text": "python3 -I -S -B tests/test_sha256_digest.py \\"
+        },
+        {
+          "path": "tests/test_sha256_digest.py",
+          "git_blob_sha": "bf4cb6db3f7182e2fe621534b6c9b9e9c4428fab",
+          "line": 768,
+          "text": "protected_original, original_files = protected_shapes(original_function, output, 'original')"
+        },
+        {
+          "path": "tests/test_sha256_digest.py",
+          "git_blob_sha": "bf4cb6db3f7182e2fe621534b6c9b9e9c4428fab",
+          "line": 551,
+          "text": "assert libc.mprotect(base, 3 * page, 0) == 0"
+        }
+      ]
+    },
+    {
+      "id": "foundation_existing_guard_pages",
+      "workflow": ".github/workflows/verify.yml",
+      "scope": "existing protected-memory probes",
+      "description": "Foundation has no push path filter and directly runs make test-guard-pages. The unchanged Makefile invokes test_guard_pages.py with PROT_NONE boundaries.",
+      "evidence": [
+        {
+          "path": ".github/workflows/verify.yml",
+          "git_blob_sha": "d7c0438b43d7972403040a374c9c40c45bab7a25",
+          "line": 96,
+          "text": "make test-guard-pages HEPTA_COMPILER=\"$GITHUB_WORKSPACE/.toolchain/compiler/native-compiler\""
+        },
+        {
+          "path": "Makefile",
+          "git_blob_sha": "e5aa2cc209f5b67a9e27e9479d9f581d72715f03",
+          "line": 506,
+          "text": "timeout 30 $(PYTHON) tests/test_guard_pages.py build/kernel-host.so"
+        },
+        {
+          "path": "tests/test_guard_pages.py",
+          "git_blob_sha": "2edf89c6c715369e7e27be74df14d37c815092db",
+          "line": 43,
+          "text": "assert oslib.mprotect(self.base + offset, page, 0) == 0, ctypes.get_errno()"
+        }
+      ]
+    },
+    {
+      "id": "runtime87_existing_mprotect_fault_campaign",
+      "workflow": ".github/workflows/native-ext2-vfs-syscall.yml",
+      "scope": "existing deliberate guest page-fault execution",
+      "description": "The retained default-87 full runtime workflow includes test-disk-init-mprotect-faults. The Makefile fragment invokes the current host; its source requires four delivered page faults and four guest executions. This source statement is not a new observed runtime result.",
+      "evidence": [
+        {
+          "path": ".github/workflows/native-ext2-vfs-syscall.yml",
+          "git_blob_sha": "eb21f03ed512f62afdcd392b5cd7269986a81841",
+          "line": 244,
+          "contained_make_target": "test-disk-init-mprotect-faults"
+        },
+        {
+          "path": "tools/disk_init_runtime.mk",
+          "git_blob_sha": "fbdbbd415449068e8796bd3a9ba25255adcc53bb",
+          "line": 134,
+          "text": "test-disk-init-mprotect-faults: disk-init-runtime"
+        },
+        {
+          "path": "tools/disk_init_runtime.mk",
+          "git_blob_sha": "fbdbbd415449068e8796bd3a9ba25255adcc53bb",
+          "line": 135,
+          "text": "$(PYTHON) -B tests/test_disk_init_mprotect_faults.py \\"
+        },
+        {
+          "path": "tests/test_disk_init_mprotect_faults.py",
+          "git_blob_sha": "cca52662d31df69abe3555ca027f731bbfbfaa81",
+          "line": 798,
+          "text": "assert totals['delivered_page_faults'] == totals['native_stop_report_calls'] == 4"
+        }
+      ]
+    },
+    {
+      "id": "iovec_existing_protected_campaign",
+      "workflow": ".github/workflows/vfs-iovec.yml",
+      "scope": "existing protected-memory probes",
+      "description": "The workflow directly executes test_vfs_iovec_native.py; the host calls its protected campaign and uses PROT_NONE guard pages.",
+      "evidence": [
+        {
+          "path": ".github/workflows/vfs-iovec.yml",
+          "git_blob_sha": "3c13d26f4781a1e5f4c1d6622773425777f32715",
+          "line": 118,
+          "text": "python3 -I -S -B tests/test_vfs_iovec_native.py \\"
+        },
+        {
+          "path": "tests/test_vfs_iovec_native.py",
+          "git_blob_sha": "4bdeb5ecda737bc05eb386d76e41879fb5b78288",
+          "line": 295,
+          "text": "report['protected_processes'] = protected_campaign(funcs['iov'])"
+        },
+        {
+          "path": "tests/test_vfs_iovec_native.py",
+          "git_blob_sha": "4bdeb5ecda737bc05eb386d76e41879fb5b78288",
+          "line": 215,
+          "text": "assert libc.mprotect(raw, PAGE, 0) == 0"
+        }
+      ]
+    },
+    {
+      "id": "boot_coordinators_existing_protected_shapes",
+      "workflow": ".github/workflows/native-hia-privileged-coordinators.yml",
+      "scope": "existing protected-memory probes",
+      "description": "The workflow iterates the activation_start, paging_activate and stop_start component hosts. All three invoked hosts unconditionally enter their protected-shape campaigns. Original privileged providers remain static-only in these hosts; this finding concerns protected host buffers.",
+      "evidence": [
+        {
+          "path": ".github/workflows/native-hia-privileged-coordinators.yml",
+          "git_blob_sha": "f5b1d6ab62d6d11e83a02e7455e24203b05d586f",
+          "line": 146,
+          "text": "('activation-start', 'activation_start'),"
+        },
+        {
+          "path": ".github/workflows/native-hia-privileged-coordinators.yml",
+          "git_blob_sha": "f5b1d6ab62d6d11e83a02e7455e24203b05d586f",
+          "line": 168,
+          "text": "'tests/test_disk_init_' + module + '.py',"
+        },
+        {
+          "path": "tests/test_disk_init_activation_start.py",
+          "git_blob_sha": "6c2885b238ff5db57542b0d30dd36af0efac7d32",
+          "line": 535,
+          "text": "report['protected_shapes'] = protected_shapes(function, library, output)"
+        },
+        {
+          "path": "tests/test_disk_init_paging_activate.py",
+          "git_blob_sha": "205cb456db5298701ad50b62d26288b9a7795912",
+          "line": 568,
+          "text": "report['protected_shapes'] = protected_shapes(function, library, output)"
+        },
+        {
+          "path": "tests/test_disk_init_stop_start.py",
+          "git_blob_sha": "8ff1685ae5e1180449647f4c50f39dabeb151cfa",
+          "line": 627,
+          "text": "report['protected_shapes'] = protected_shapes(function, library, output)"
+        }
+      ]
+    },
+    {
+      "id": "usercopy_existing_supervisor_fault_guests",
+      "workflow": ".github/workflows/native-usercopy.yml",
+      "scope": "existing deliberate guest-fault execution",
+      "description": "The workflow explicitly runs supervisor-copy fault guests and their observation controls. The controls state that no binary is patched; this finding must not be relabeled as a demonstrated modified-machine-code execution.",
+      "evidence": [
+        {
+          "path": ".github/workflows/native-usercopy.yml",
+          "git_blob_sha": "89cad48530f5ffe750332c9fd7302d4f57ed452b",
+          "line": 75,
+          "text": "- name: Execute real supervisor copy faults on PC and Q35"
+        },
+        {
+          "path": "tools/usercopy.mk",
+          "git_blob_sha": "dcf24099ebbbe7aeaf8503babaf08c8dd561b3cc",
+          "line": 17,
+          "text": "$(PYTHON) -B tests/test_x86_usercopy.py \\"
+        },
+        {
+          "path": "tools/usercopy.mk",
+          "git_blob_sha": "dcf24099ebbbe7aeaf8503babaf08c8dd561b3cc",
+          "line": 23,
+          "text": "$(PYTHON) -B tests/test_x86_usercopy_controls.py \\"
+        },
+        {
+          "path": "tests/test_x86_usercopy.py",
+          "git_blob_sha": "d55bc233e25768f03f32158440d8eef6d36ce6df",
+          "line": 230,
+          "text": "wanted_vectors = ([14] if fault is not None else []) + ([6] if case.get('refusal') else [])"
+        },
+        {
+          "path": "tests/test_x86_usercopy_controls.py",
+          "git_blob_sha": "500c9372410a9ff2b4f9ce578114981004932ea6",
+          "line": 9,
+          "text": "admission condition is modified and no binary is patched."
+        }
+      ]
+    }
+  ],
+  "not_a_blanket_approval_rejection": true,
+  "transitive_nonfault_claim": false
+}
