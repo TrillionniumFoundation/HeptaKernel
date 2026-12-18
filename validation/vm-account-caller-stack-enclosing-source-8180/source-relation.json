@@ -1,0 +1,335 @@
+{
+  "schema": "heptakernel.vm-account-saved-caller-enclosing-source-relation.v1",
+  "status": "SOURCE_ONLY_WHOLE_INVERSES_CHECKED",
+  "baseline": {
+    "bytes": 26053,
+    "sha256": "31c25cfcb6dd9910920ec1a55d7cfe4d0e4100e5a26025e8437c2a1dcedc8918",
+    "git_blob": "ccf62de46dbf46db2197e081a7ffb5b03241528c"
+  },
+  "candidate": {
+    "bytes": 28846,
+    "sha256": "2859b5cc740d9a8acced353e4038fcb76549862f7677eb2b2175dcbec6a28a65",
+    "git_blob": "7de1581dddb084cae90b9d66889e33b5a64acbdb"
+  },
+  "patches": [
+    {
+      "label": "fixed system tool path",
+      "before": "ANALYSIS_TIMEOUT_SECONDS = 600\n",
+      "after": "ANALYSIS_TIMEOUT_SECONDS = 600\nSYSTEM_TOOL_PATH = \"/usr/bin/x86_64-linux-gnu-objdump\"\n"
+    },
+    {
+      "label": "input snapshot includes actual system tool",
+      "before": "    all_items=list(loaded[\"items\"].values())+[loaded[\"tool\"]]\n",
+      "after": "    all_items=list(loaded[\"items\"].values())+[loaded[\"tool\"]]\n    if \"system_tool\" in loaded:\n        all_items.append(loaded[\"system_tool\"])\n"
+    },
+    {
+      "label": "whole task live-write budget and full-byte checkpoints",
+      "before": "\ndef workflow_charge(roots, required_paths=(), pending_bytes=0):\n    \"\"\"Count all regular paths across task, checkout and setup, never per group.\"\"\"\n    need(type(roots) is dict and set(roots)=={\"task\",\"checkout\",\"setup\"},\n         \"all three actual physical workflow roots are required\")\n    need(type(pending_bytes) is int and pending_bytes>=0,\"pending complete output bytes\")\n    resolved={name:directory(path) for name,path in roots.items()}\n    inventory={}\n    for name,root in resolved.items():\n        for path in sorted(root.rglob(\"*\")):\n            need(not path.is_symlink(),\"no symbolic workflow path\")\n            if path.is_dir():\n                continue\n            item=saved_file(path)\n            value={**identity(item[\"raw\"]),\"mode\":item[\"mode\"]}\n            absolute=item[\"path\"]\n            if absolute in inventory:\n                need(inventory[absolute]==value,\"overlapping root path is identical\")\n            else:\n                inventory[absolute]=value\n    for path in required_paths:\n        need(str(path) in inventory,\"every input/tool/source is charged: \"+str(path))\n    own=str(Path(__file__).resolve(strict=True))\n    need(own in inventory,\"enclosing source itself is physically charged\")\n    total=sum(row[\"bytes\"] for row in inventory.values())\n    need(total+pending_bytes<=MAX_ALL_BYTES,\n         \"128 MiB includes original167, all decoded data, sources, tools, checkout, setup and output\")\n    return {\"roots\":{k:str(v) for k,v in resolved.items()},\"physical_files\":len(inventory),\n        \"physical_bytes\":total,\"pending_output_bytes\":pending_bytes,\n        \"total_with_pending\":total+pending_bytes,\"maximum_total_bytes\":MAX_ALL_BYTES,\n        \"inventory\":inventory,\"deduplication\":\"only the identical canonical file path; distinct copies each count\"}\n",
+      "after": "\ndef workflow_charge(roots, required_paths=(), pending_bytes=0, *, external_files=(), full_readback=True):\n    \"\"\"Count the whole task. Pipe writes use live lstat; checkpoints hash all bytes.\"\"\"\n    need(type(roots) is dict and set(roots)=={\"task\",\"checkout\",\"setup\"},\n         \"all three actual physical workflow roots are required\")\n    need(type(pending_bytes) is int and pending_bytes>=0,\"pending complete output bytes\")\n    need(type(full_readback) is bool,\"explicit full-byte or live-size budget mode\")\n    need(type(external_files) in (tuple,list) and\n         all(str(path)==SYSTEM_TOOL_PATH for path in external_files),\n         \"only the fixed system tool may be outside the three complete roots\")\n    resolved={name:directory(path) for name,path in roots.items()}\n    inventory={}\n    def include(path):\n        path=Path(path)\n        need(path.is_absolute() and path.resolve(strict=True)==path and not path.is_symlink(),\n             \"canonical charged regular path\")\n        before=path.lstat()\n        need(stat.S_ISREG(before.st_mode) and 0<=before.st_size<=MAX_FILE_BYTES,\n             \"bounded regular charged file\")\n        if full_readback:\n            item=saved_file(path)\n            value={**identity(item[\"raw\"]),\"mode\":item[\"mode\"]}\n        else:\n            value={\"bytes\":before.st_size,\"mode\":stat.S_IMODE(before.st_mode)}\n        after=path.lstat()\n        fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n        need(all(getattr(before,k)==getattr(after,k) for k in fields),\n             \"stable actual file size/mode during budget check\")\n        absolute=str(path)\n        if absolute in inventory:\n            need(inventory[absolute]==value,\"overlapping physical path is identical\")\n        else:\n            inventory[absolute]=value\n    for root in resolved.values():\n        for path in sorted(root.rglob(\"*\")):\n            need(not path.is_symlink(),\"no symbolic workflow path\")\n            if not path.is_dir():\n                include(path)\n    include(Path(SYSTEM_TOOL_PATH))\n    tool=inventory[SYSTEM_TOOL_PATH]\n    need(tool[\"bytes\"]==TOOL_ID[\"bytes\"],\"original system tool length in every live budget\")\n    if full_readback:\n        need({k:tool[k] for k in (\"bytes\",\"sha256\",\"git_blob\")}==TOOL_ID,\n             \"complete original system tool identity at checkpoint\")\n    for path in required_paths:\n        need(str(path) in inventory,\"every input/tool/source is charged: \"+str(path))\n    own=str(Path(__file__).resolve(strict=True))\n    need(own in inventory,\"enclosing source itself is physically charged\")\n    total=sum(row[\"bytes\"] for row in inventory.values())\n    need(total+pending_bytes<=MAX_ALL_BYTES,\n         \"128 MiB includes original167, all decoded data, sources, tools, checkout, setup and output\")\n    return {\"roots\":{k:str(v) for k,v in resolved.items()},\"physical_files\":len(inventory),\n        \"physical_bytes\":total,\"pending_output_bytes\":pending_bytes,\n        \"total_with_pending\":total+pending_bytes,\"maximum_total_bytes\":MAX_ALL_BYTES,\n        \"inventory\":inventory,\"complete_hash_readback\":full_readback,\n        \"live_file_size_and_mode_readback\":True,\n        \"deduplication\":\"only the identical canonical file path; distinct copies each count\"}\n\n"
+    },
+    {
+      "label": "new own JSON records use explicit private mode",
+      "before": "\ndef write_json_output(path,value,roots,required_paths):\n    raw=(json.dumps(value,sort_keys=True,indent=2)+\"\\n\").encode()\n    need(len(raw)<=MAX_FILE_BYTES,\"complete output report file bound\")\n    workflow_charge(roots,required_paths,len(raw))\n    with Path(path).open(\"xb\") as stream:\n        stream.write(raw);stream.flush();os.fsync(stream.fileno())\n    return {**identity(raw),\"path\":str(path),\"mode\":stat.S_IMODE(Path(path).stat().st_mode)}\n",
+      "after": "\ndef write_json_output(path,value,roots,required_paths):\n    raw=(json.dumps(value,sort_keys=True,indent=2)+\"\\n\").encode()\n    need(len(raw)<=MAX_FILE_BYTES,\"complete output report file bound\")\n    workflow_charge(roots,required_paths,len(raw))\n    descriptor=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)\n    with os.fdopen(descriptor,\"wb\") as stream:\n        stream.write(raw);stream.flush();os.fsync(stream.fileno())\n    return {**identity(raw),\"path\":str(path),\"mode\":stat.S_IMODE(Path(path).stat().st_mode)}\n\n"
+    },
+    {
+      "label": "observer mandatory whole-task callback and twelve reserved slots",
+      "before": "\ndef prepare_observer_inputs(source_root,saved_root,tool_snapshot,budget_roots):\n    \"\"\"Load exact arguments for the separate observer; do not start it.\n\n    Its first step calls bound build_checker_context, before its unique objdump.\n    This function does not duplicate that call or execute a proof.\n    \"\"\"\n    binding=actual_binding()\n    source_root=directory(source_root)\n    loaded=load_sources(source_root,tool_snapshot)\n    context_module=load_bound_context(source_root,loaded,binding)\n    saved=load_original_run(saved_root)\n    observer=pin_file(source_root,binding[\"observer\"][\"source\"])\n    roles={\"observer\":observer,\"context\":loaded[\"bound_context_item\"],\n           \"output-contract\":loaded[\"items\"][OUTPUT_CONTRACT[\"path\"]]}\n    for role,pin in loaded[\"context_template\"][\"HELPER_SOURCES\"].items():\n        roles[\"helper-\"+role]=loaded[\"items\"][pin[\"path\"]]\n    need(len(roles)==9,\"exact nine mandatory observer source roles\")\n    for name,item in loaded[\"items\"].items():\n        roles[\"enclosing-source/\"+name]=item\n    roles[\"enclosing-controller\"]=saved_file(Path(__file__).resolve(strict=True))\n    need(len(roles)==46 and len(roles)+11<=96,\"whole source snapshot closure plus fixed observer outputs\")\n    sources={name:plain_saved(item) for name,item in roles.items()}\n    before=input_snapshot(loaded,saved,roles.values())\n    charge=workflow_charge(budget_roots,before)\n    reread_snapshot(before)\n    return {\"savedfiles\":saved,\"originalhelpers\":loaded[\"helpers\"],\n            \"context_module\":context_module,\"sourcefiles\":sources,\n            \"loaded\":loaded,\"input_snapshot\":before,\"budget_before\":charge,\n            \"source_loading_receipt\":loaded[\"receipt\"],\n            \"context_not_yet_constructed\":True,\"observer_or_proof_not_invoked\":True}\n",
+      "after": "\ndef prepare_observer_inputs(source_root,saved_root,tool_snapshot,budget_roots):\n    \"\"\"Load exact arguments for the separate observer; do not start it.\n\n    Its first step calls bound build_checker_context, before its unique objdump.\n    This function does not duplicate that call or execute a proof. Pass the\n    returned global_budget as the observer's required keyword argument. Its\n    every persistent write charges current task/checkout/setup bytes plus the\n    whole additional write and reserved receipts; it cannot skip the callback.\n    \"\"\"\n    binding=actual_binding()\n    source_root=directory(source_root)\n    loaded=load_sources(source_root,tool_snapshot)\n    loaded[\"system_tool\"]=saved_file(Path(SYSTEM_TOOL_PATH))\n    need(identity(loaded[\"system_tool\"][\"raw\"])==TOOL_ID,\"whole actual system tool before observer\")\n    context_module=load_bound_context(source_root,loaded,binding)\n    saved=load_original_run(saved_root)\n    observer=pin_file(source_root,binding[\"observer\"][\"source\"])\n    roles={\"observer\":observer,\"context\":loaded[\"bound_context_item\"],\n           \"output-contract\":loaded[\"items\"][OUTPUT_CONTRACT[\"path\"]]}\n    for role,pin in loaded[\"context_template\"][\"HELPER_SOURCES\"].items():\n        roles[\"helper-\"+role]=loaded[\"items\"][pin[\"path\"]]\n    need(len(roles)==9,\"exact nine mandatory observer source roles\")\n    for name,item in loaded[\"items\"].items():\n        roles[\"enclosing-source/\"+name]=item\n    roles[\"enclosing-controller\"]=saved_file(Path(__file__).resolve(strict=True))\n    need(len(roles)==46 and len(roles)+12<=96,\"whole source snapshot closure plus fixed observer outputs and failure slot\")\n    sources={name:plain_saved(item) for name,item in roles.items()}\n    before=input_snapshot(loaded,saved,roles.values())\n    charge=workflow_charge(budget_roots,before)\n    reread_snapshot(before)\n    def global_budget(pending_bytes=0,external_files=()):\n        return workflow_charge(budget_roots,before,pending_bytes,\n                               external_files=external_files,full_readback=False)\n    return {\"savedfiles\":saved,\"originalhelpers\":loaded[\"helpers\"],\n            \"context_module\":context_module,\"sourcefiles\":sources,\n            \"loaded\":loaded,\"input_snapshot\":before,\"budget_before\":charge,\n            \"source_loading_receipt\":loaded[\"receipt\"],\"global_budget\":global_budget,\n            \"context_not_yet_constructed\":True,\"observer_or_proof_not_invoked\":True}\n",
+      "internal_contexts": [
+        {
+          "before": "    loaded=load_sources(source_root,tool_snapshot)\n",
+          "after": "    loaded=load_sources(source_root,tool_snapshot)\n    loaded[\"system_tool\"]=saved_file(Path(SYSTEM_TOOL_PATH))\n    need(identity(loaded[\"system_tool\"][\"raw\"])==TOOL_ID,\"whole actual system tool before observer\")\n"
+        },
+        {
+          "before": "    need(len(roles)==46 and len(roles)+11<=96,\"whole source snapshot closure plus fixed observer outputs\")",
+          "after": "    need(len(roles)==46 and len(roles)+12<=96,\"whole source snapshot closure plus fixed observer outputs and failure slot\")"
+        },
+        {
+          "before": "    reread_snapshot(before)\n    return {",
+          "after": "    reread_snapshot(before)\n    def global_budget(pending_bytes=0,external_files=()):\n        return workflow_charge(budget_roots,before,pending_bytes,\n                               external_files=external_files,full_readback=False)\n    return {"
+        },
+        {
+          "before": "            \"source_loading_receipt\":loaded[\"receipt\"],",
+          "after": "            \"source_loading_receipt\":loaded[\"receipt\"],\"global_budget\":global_budget,"
+        },
+        {
+          "before": "    This function does not duplicate that call or execute a proof.\n",
+          "after": "    This function does not duplicate that call or execute a proof. Pass the\n    returned global_budget as the observer's required keyword argument. Its\n    every persistent write charges current task/checkout/setup bytes plus the\n    whole additional write and reserved receipts; it cannot skip the callback.\n"
+        }
+      ]
+    },
+    {
+      "label": "state exact local timer scope without changing original limits",
+      "before": "\ndef analyze_saved(source_root,saved_root,tool_snapshot,observation_directory,output_directory,budget_roots):\n    \"\"\"Future bound entry: repeat saved bytes, then invoke the unchanged core once.\"\"\"\n    binding=actual_binding(require_observation=True)\n    binding_before=json.dumps(binding,sort_keys=True)\n    prepared=prepare_observer_inputs(source_root,saved_root,tool_snapshot,budget_roots)\n    loaded=prepared[\"loaded\"]\n    observation,observed_items=load_observation(observation_directory,binding)\n    before=input_snapshot(loaded,prepared[\"savedfiles\"],\n                          [*observed_items,*prepared[\"sourcefiles\"].values()])\n    output=output_path(budget_roots,output_directory)\n    initial_budget=workflow_charge(budget_roots,before)\n    output.mkdir(mode=0o700)\n    started=time.monotonic()\n    need(signal.getitimer(signal.ITIMER_REAL)==(0.0,0.0),\"no existing analysis timer to override\")\n    old_handler=signal.getsignal(signal.SIGALRM)\n    def timeout(signum,frame):\n        raise TimeoutError(\"original saved analysis exceeded 600 seconds\")\n    signal.signal(signal.SIGALRM,timeout)\n    signal.setitimer(signal.ITIMER_REAL,ANALYSIS_TIMEOUT_SECONDS)\n    try:\n        context=prepared[\"context_module\"][\"namespace\"][\"build_checker_context\"](\n            prepared[\"savedfiles\"],prepared[\"originalhelpers\"])\n        need(context[\"receipt\"][\"original_raw_files\"]==167\n             and context[\"receipt\"][\"original_prove_calls\"]==0\n             and context[\"receipt\"][\"Analyzer_calls\"]==0,\"prepared context has no proof execution credit\")\n        context_identity=write_json_output(output/\"context-receipt.json\",context[\"receipt\"],budget_roots,before)\n        result=loaded[\"core\"][\"review_external_stacks\"](\n            context,loaded[\"root\"],Path(loaded[\"tool\"][\"path\"]),observation)\n        need(result[\"status\"]==\"SYNCHRONOUS_BOOT_FAULT_SYSCALL_RETURN_BOUNDS_PASS\",\n             \"original complete proof core result\")\n        reread_snapshot(before)\n        need(json.dumps(ACTUAL_BINDING,sort_keys=True)==binding_before,\"actual binding did not change\")\n        report={\n            \"schema\":\"heptakernel.vm-account-saved-caller-analysis.v1\",\n            \"status\":\"ORIGINAL_SAVED_CALLER_ANALYSIS_COMPLETE\",\n            \"context_receipt\":context_identity,\n            \"source_loading\":loaded[\"receipt\"],\n            \"actual_context_source\":binding[\"context_source\"],\n            \"actual_observer_source\":binding[\"observer\"][\"source\"],\n            \"actual_observation\":binding[\"observer\"][\"payloads\"],\n            \"complete_original_input_snapshot\":before,\n            \"original_result\":result,\n            \"all_original_inputs_rechecked\":True,\n            \"elapsed_seconds\":time.monotonic()-started,\n            \"analysis_timeout_seconds\":ANALYSIS_TIMEOUT_SECONDS,\n            \"budget_before\":initial_budget,\n            \"new_compiler_linker_objdump_or_guest_processes\":0,\n            \"runtime_activation\":False,\"full_linux_acceptance\":\"HOLD\"}\n        report_id=write_json_output(output/\"report.json\",report,budget_roots,before)\n        final_budget=workflow_charge(budget_roots,before)\n        reread_snapshot(before)\n        return {\"report\":report,\"report_identity\":report_id,\"final_budget\":final_budget,\n                \"context\":context,\"observation\":observation}\n    except BaseException as error:\n        failure={\"schema\":\"heptakernel.vm-account-saved-caller-analysis-failure.v1\",\n            \"status\":\"FAIL\",\"type\":type(error).__name__,\"message\":str(error),\n            \"elapsed_seconds\":time.monotonic()-started,\"original_inputs_retained\":True,\n            \"no_success_promotion\":True}\n        try:\n            write_json_output(output/\"failure.json\",failure,budget_roots,before)\n        except BaseException:\n            pass\n        raise\n    finally:\n        signal.setitimer(signal.ITIMER_REAL,0)\n        signal.signal(signal.SIGALRM,old_handler)\n",
+      "after": "\ndef analyze_saved(source_root,saved_root,tool_snapshot,observation_directory,output_directory,budget_roots):\n    \"\"\"Future bound entry: repeat saved bytes, then invoke the unchanged core once.\n\n    The local 600-second timer covers context reconstruction, original proofs\n    and analysis output. Source loading and earlier observer execution precede\n    it. The future enclosing CI must retain its separate 600-second supervisor\n    for the whole sequence; no whole-workflow execution is claimed here.\n    \"\"\"\n    binding=actual_binding(require_observation=True)\n    binding_before=json.dumps(binding,sort_keys=True)\n    prepared=prepare_observer_inputs(source_root,saved_root,tool_snapshot,budget_roots)\n    loaded=prepared[\"loaded\"]\n    observation,observed_items=load_observation(observation_directory,binding)\n    before=input_snapshot(loaded,prepared[\"savedfiles\"],\n                          [*observed_items,*prepared[\"sourcefiles\"].values()])\n    output=output_path(budget_roots,output_directory)\n    initial_budget=workflow_charge(budget_roots,before)\n    output.mkdir(mode=0o700)\n    started=time.monotonic()\n    need(signal.getitimer(signal.ITIMER_REAL)==(0.0,0.0),\"no existing analysis timer to override\")\n    old_handler=signal.getsignal(signal.SIGALRM)\n    def timeout(signum,frame):\n        raise TimeoutError(\"original saved analysis exceeded 600 seconds\")\n    signal.signal(signal.SIGALRM,timeout)\n    signal.setitimer(signal.ITIMER_REAL,ANALYSIS_TIMEOUT_SECONDS)\n    try:\n        context=prepared[\"context_module\"][\"namespace\"][\"build_checker_context\"](\n            prepared[\"savedfiles\"],prepared[\"originalhelpers\"])\n        need(context[\"receipt\"][\"original_raw_files\"]==167\n             and context[\"receipt\"][\"original_prove_calls\"]==0\n             and context[\"receipt\"][\"Analyzer_calls\"]==0,\"prepared context has no proof execution credit\")\n        context_identity=write_json_output(output/\"context-receipt.json\",context[\"receipt\"],budget_roots,before)\n        result=loaded[\"core\"][\"review_external_stacks\"](\n            context,loaded[\"root\"],Path(loaded[\"tool\"][\"path\"]),observation)\n        need(result[\"status\"]==\"SYNCHRONOUS_BOOT_FAULT_SYSCALL_RETURN_BOUNDS_PASS\",\n             \"original complete proof core result\")\n        reread_snapshot(before)\n        need(json.dumps(ACTUAL_BINDING,sort_keys=True)==binding_before,\"actual binding did not change\")\n        report={\n            \"schema\":\"heptakernel.vm-account-saved-caller-analysis.v1\",\n            \"status\":\"ORIGINAL_SAVED_CALLER_ANALYSIS_COMPLETE\",\n            \"context_receipt\":context_identity,\n            \"source_loading\":loaded[\"receipt\"],\n            \"actual_context_source\":binding[\"context_source\"],\n            \"actual_observer_source\":binding[\"observer\"][\"source\"],\n            \"actual_observation\":binding[\"observer\"][\"payloads\"],\n            \"complete_original_input_snapshot\":before,\n            \"original_result\":result,\n            \"all_original_inputs_rechecked\":True,\n            \"elapsed_seconds\":time.monotonic()-started,\n            \"analysis_timeout_seconds\":ANALYSIS_TIMEOUT_SECONDS,\n            \"analysis_timer_scope\":\"context reconstruction, original proofs and analysis output\",\n            \"whole_workflow_supervisor_required_seconds\":600,\n            \"budget_before\":initial_budget,\n            \"new_compiler_linker_objdump_or_guest_processes\":0,\n            \"runtime_activation\":False,\"full_linux_acceptance\":\"HOLD\"}\n        report_id=write_json_output(output/\"report.json\",report,budget_roots,before)\n        final_budget=workflow_charge(budget_roots,before)\n        reread_snapshot(before)\n        return {\"report\":report,\"report_identity\":report_id,\"final_budget\":final_budget,\n                \"context\":context,\"observation\":observation}\n    except BaseException as error:\n        failure={\"schema\":\"heptakernel.vm-account-saved-caller-analysis-failure.v1\",\n            \"status\":\"FAIL\",\"type\":type(error).__name__,\"message\":str(error),\n            \"elapsed_seconds\":time.monotonic()-started,\"original_inputs_retained\":True,\n            \"no_success_promotion\":True}\n        try:\n            write_json_output(output/\"failure.json\",failure,budget_roots,before)\n        except BaseException:\n            pass\n        raise\n    finally:\n        signal.setitimer(signal.ITIMER_REAL,0)\n        signal.signal(signal.SIGALRM,old_handler)\n"
+    }
+  ],
+  "forward_equal": true,
+  "inverse_equal": true,
+  "definition_boundary": "Each complete top-level def through the next top-level def or main guard; original bytes, including intervening whitespace.",
+  "baseline_definitions": {
+    "need": {
+      "bytes": 77,
+      "sha256": "4b89b98bd2287caf4499d5f35d7a0433b29adc9d08fb274722a5eb7980a4e5a8",
+      "git_blob": "6c76c61ca9033f0cdcd18a26b4ce81d6f9259df0"
+    },
+    "identity": {
+      "bytes": 253,
+      "sha256": "f91f38a78a866f295c0c530c71bd7acef2aa7d2b419b6f10ff1250305a15d6f6",
+      "git_blob": "59bd769b5d8b59922b74c14a3f4ed5de704e4248"
+    },
+    "exact_identity": {
+      "bytes": 478,
+      "sha256": "7a09720cefd9d2b80743fc41444b6f943600bc027899ca96aae690588ab6bb70",
+      "git_blob": "78d5b3557857ce6fa7acfa83eb7f38ca1f440dbc"
+    },
+    "exact_json": {
+      "bytes": 339,
+      "sha256": "03e0728c7c3a4d84363984bf6a803421b28170015fb5eb6e03b9a0f4e8ffd6c2",
+      "git_blob": "43d9be8a561d078c093d139928f7645550458486"
+    },
+    "relative_name": {
+      "bytes": 352,
+      "sha256": "7d9b1709497de263b35150a7c62f18b2c57380e57c4cf1ddc64e051026e728c4",
+      "git_blob": "793084d782e147f199770456464714841d157e7f"
+    },
+    "directory": {
+      "bytes": 214,
+      "sha256": "6e7ecfeeac39faf480d3b54fc412f2b88d4db3b59198f83b8f8cbc9cc37cf0c2",
+      "git_blob": "8f343233eccccc252b953f5578461e0db27fbe8d"
+    },
+    "saved_file": {
+      "bytes": 658,
+      "sha256": "686d86d3d1a6460235e0252bbd954f42af92c93676a1ddfabd69e298a269551e",
+      "git_blob": "8925fad1c7a4592cc5f035a5e44057bab356792b"
+    },
+    "pin_file": {
+      "bytes": 210,
+      "sha256": "208d1877b2f28b2246055971d8dd4c3c5edc6e2dd2da425fe93364e3aa426e92",
+      "git_blob": "58f8d5a2fd9e49fa2f6c6a15686927e93b4b2911"
+    },
+    "plain_saved": {
+      "bytes": 75,
+      "sha256": "b780205893d9719dad23d9a4b98e0b8e974ca7d54ef4df0d8142068079560c64",
+      "git_blob": "b4c8fdbbabee3f88f03b8137c0f6f425d6d37b7b"
+    },
+    "full_source_module": {
+      "bytes": 1516,
+      "sha256": "5f372f0938a1d86e061ec996338996e3b15ad98bb84128c68876daf879515a19",
+      "git_blob": "3651b6072d11a874d4cf92ee14128606d01a2d36"
+    },
+    "load_sources": {
+      "bytes": 3910,
+      "sha256": "bda5a17dd946e1f1ef549d7725c63a1e013f58c31075fe708fc82dca7f7d4287",
+      "git_blob": "aa98418f77a6f9644f775a61436ba50cf12a33a8"
+    },
+    "actual_binding": {
+      "bytes": 2162,
+      "sha256": "125be9050ac9903f13f915f4bee738844f5ad9729da65208640e6adaef7c62e7",
+      "git_blob": "1ccddc63549bf623f23b7b362613d730fea8e1c4"
+    },
+    "load_bound_context": {
+      "bytes": 1214,
+      "sha256": "4c0b6c4087b01f7440b184143efe60e21f44e4796aa856498b4f2e9dfb655337",
+      "git_blob": "02e0dad33336efc456829b1fc4e65df0636c488f"
+    },
+    "load_original_run": {
+      "bytes": 570,
+      "sha256": "d580ec4d64f3674f5b5d28b2ffb0e298cd30eb9cb8a02cea8f85a38bf02560fa",
+      "git_blob": "16aa1c2115792a006bc6b65585b64acc53c78471"
+    },
+    "input_snapshot": {
+      "bytes": 671,
+      "sha256": "d4484c1c0c0ac18d08c49ec8c37fa6562259f0fc7cb5368de77e445c2b5a871b",
+      "git_blob": "bbd08086f8c61e8406db5fd3b58146cdd090b8aa"
+    },
+    "reread_snapshot": {
+      "bytes": 247,
+      "sha256": "2a77277fe19076712ce25946d951ecc6b82f7ea8afb00217057262ebfe5feb97",
+      "git_blob": "001fdde83d42b751ed64afe723e0639f8399ad2f"
+    },
+    "workflow_charge": {
+      "bytes": 1797,
+      "sha256": "b313ea9e679fa4f0e49ffa8725c3a3466100f3b80cf296d958ffbf9b0603cdc3",
+      "git_blob": "bce970cde5369303f9f383e515f6a3bb14a318b4"
+    },
+    "output_path": {
+      "bytes": 389,
+      "sha256": "a50c00571a3dd956de99b7cc75ef324f6f59b54f7f51f8f3c0b59278d801486e",
+      "git_blob": "27f26137bde6ace01467e2c3a90a9ec67457b275"
+    },
+    "write_json_output": {
+      "bytes": 447,
+      "sha256": "9237b9602fbc0907327c6966639953cf0e5d9ec1b1ceddba3feead7b88bcf282",
+      "git_blob": "9bb90a78a0dec3ef8888eaa386fea5173fd76c97"
+    },
+    "prepare_observer_inputs": {
+      "bytes": 1775,
+      "sha256": "19e47b9f1129d0e4eabccdd108e8c375bb07bb7a913d54c81b936caea85ef050",
+      "git_blob": "33fb97d422c57cef1614557b8b751b1f7299f99d"
+    },
+    "load_observation": {
+      "bytes": 705,
+      "sha256": "ea31e5990b6fd3f7888ecefafbee2782ee0aff49f42dca861515996909630f0d",
+      "git_blob": "edb1021ac1114c358445e25da713cc24165effe0"
+    },
+    "analyze_saved": {
+      "bytes": 3876,
+      "sha256": "9cb69910fab0b93aaf1c9576c2997dee8b4485eb7412a7bef0b1e8e4ef463c27",
+      "git_blob": "c220da7e8fc5d49e679927973b7760a6a5dfa8b2"
+    },
+    "main": {
+      "bytes": 1034,
+      "sha256": "4d67be5e962ef2a2396debfbfaf100e5d88894f069a85d3460f7baa7e4e2772d",
+      "git_blob": "3a471a8707489bce327e702c91dba8b7a9a6d520"
+    }
+  },
+  "candidate_definitions": {
+    "need": {
+      "bytes": 77,
+      "sha256": "4b89b98bd2287caf4499d5f35d7a0433b29adc9d08fb274722a5eb7980a4e5a8",
+      "git_blob": "6c76c61ca9033f0cdcd18a26b4ce81d6f9259df0"
+    },
+    "identity": {
+      "bytes": 253,
+      "sha256": "f91f38a78a866f295c0c530c71bd7acef2aa7d2b419b6f10ff1250305a15d6f6",
+      "git_blob": "59bd769b5d8b59922b74c14a3f4ed5de704e4248"
+    },
+    "exact_identity": {
+      "bytes": 478,
+      "sha256": "7a09720cefd9d2b80743fc41444b6f943600bc027899ca96aae690588ab6bb70",
+      "git_blob": "78d5b3557857ce6fa7acfa83eb7f38ca1f440dbc"
+    },
+    "exact_json": {
+      "bytes": 339,
+      "sha256": "03e0728c7c3a4d84363984bf6a803421b28170015fb5eb6e03b9a0f4e8ffd6c2",
+      "git_blob": "43d9be8a561d078c093d139928f7645550458486"
+    },
+    "relative_name": {
+      "bytes": 352,
+      "sha256": "7d9b1709497de263b35150a7c62f18b2c57380e57c4cf1ddc64e051026e728c4",
+      "git_blob": "793084d782e147f199770456464714841d157e7f"
+    },
+    "directory": {
+      "bytes": 214,
+      "sha256": "6e7ecfeeac39faf480d3b54fc412f2b88d4db3b59198f83b8f8cbc9cc37cf0c2",
+      "git_blob": "8f343233eccccc252b953f5578461e0db27fbe8d"
+    },
+    "saved_file": {
+      "bytes": 658,
+      "sha256": "686d86d3d1a6460235e0252bbd954f42af92c93676a1ddfabd69e298a269551e",
+      "git_blob": "8925fad1c7a4592cc5f035a5e44057bab356792b"
+    },
+    "pin_file": {
+      "bytes": 210,
+      "sha256": "208d1877b2f28b2246055971d8dd4c3c5edc6e2dd2da425fe93364e3aa426e92",
+      "git_blob": "58f8d5a2fd9e49fa2f6c6a15686927e93b4b2911"
+    },
+    "plain_saved": {
+      "bytes": 75,
+      "sha256": "b780205893d9719dad23d9a4b98e0b8e974ca7d54ef4df0d8142068079560c64",
+      "git_blob": "b4c8fdbbabee3f88f03b8137c0f6f425d6d37b7b"
+    },
+    "full_source_module": {
+      "bytes": 1516,
+      "sha256": "5f372f0938a1d86e061ec996338996e3b15ad98bb84128c68876daf879515a19",
+      "git_blob": "3651b6072d11a874d4cf92ee14128606d01a2d36"
+    },
+    "load_sources": {
+      "bytes": 3910,
+      "sha256": "bda5a17dd946e1f1ef549d7725c63a1e013f58c31075fe708fc82dca7f7d4287",
+      "git_blob": "aa98418f77a6f9644f775a61436ba50cf12a33a8"
+    },
+    "actual_binding": {
+      "bytes": 2162,
+      "sha256": "125be9050ac9903f13f915f4bee738844f5ad9729da65208640e6adaef7c62e7",
+      "git_blob": "1ccddc63549bf623f23b7b362613d730fea8e1c4"
+    },
+    "load_bound_context": {
+      "bytes": 1214,
+      "sha256": "4c0b6c4087b01f7440b184143efe60e21f44e4796aa856498b4f2e9dfb655337",
+      "git_blob": "02e0dad33336efc456829b1fc4e65df0636c488f"
+    },
+    "load_original_run": {
+      "bytes": 570,
+      "sha256": "d580ec4d64f3674f5b5d28b2ffb0e298cd30eb9cb8a02cea8f85a38bf02560fa",
+      "git_blob": "16aa1c2115792a006bc6b65585b64acc53c78471"
+    },
+    "input_snapshot": {
+      "bytes": 751,
+      "sha256": "4cf9aabe20b2e3db855c06607421e3defc51b266a8f38baf5641b1c9380646a2",
+      "git_blob": "afa5a57d2fc954f2d6cd0afd746e1153ce06d6b2"
+    },
+    "reread_snapshot": {
+      "bytes": 247,
+      "sha256": "2a77277fe19076712ce25946d951ecc6b82f7ea8afb00217057262ebfe5feb97",
+      "git_blob": "001fdde83d42b751ed64afe723e0639f8399ad2f"
+    },
+    "workflow_charge": {
+      "bytes": 3249,
+      "sha256": "05103795f488b98f60075bde18c32a4b825bb35bed43d78a6fc7a8a48318a7b8",
+      "git_blob": "f24b240a39350680c01a51788639cdb957d47269"
+    },
+    "output_path": {
+      "bytes": 389,
+      "sha256": "a50c00571a3dd956de99b7cc75ef324f6f59b54f7f51f8f3c0b59278d801486e",
+      "git_blob": "27f26137bde6ace01467e2c3a90a9ec67457b275"
+    },
+    "write_json_output": {
+      "bytes": 521,
+      "sha256": "0ab52aeb5db06fbe56b29d8a350b38a49ee19cfc47f1c9801cfdfa5ecc0c798d",
+      "git_blob": "d49e8370b5a5df404f27dc2267babd4a53de8e63"
+    },
+    "prepare_observer_inputs": {
+      "bytes": 2432,
+      "sha256": "144def7320c18a386b185ad27595130a8d994d20fc55ceed65528d65e0dae345",
+      "git_blob": "68fe4eaafb24c8a585100f28d187aa15ccadae42"
+    },
+    "load_observation": {
+      "bytes": 705,
+      "sha256": "ea31e5990b6fd3f7888ecefafbee2782ee0aff49f42dca861515996909630f0d",
+      "git_blob": "edb1021ac1114c358445e25da713cc24165effe0"
+    },
+    "analyze_saved": {
+      "bytes": 4351,
+      "sha256": "9333059fa47fc5ce921209911285b3e51a76dee9e4efb79b640c294d5da93b6a",
+      "git_blob": "3a86c4e3fe4b6f423b784e32f9e878a22242a550"
+    },
+    "main": {
+      "bytes": 1034,
+      "sha256": "4d67be5e962ef2a2396debfbfaf100e5d88894f069a85d3460f7baa7e4e2772d",
+      "git_blob": "3a471a8707489bce327e702c91dba8b7a9a6d520"
+    }
+  },
+  "unchanged_complete_definitions": [
+    "need",
+    "identity",
+    "exact_identity",
+    "exact_json",
+    "relative_name",
+    "directory",
+    "saved_file",
+    "pin_file",
+    "plain_saved",
+    "full_source_module",
+    "load_sources",
+    "actual_binding",
+    "load_bound_context",
+    "load_original_run",
+    "reread_snapshot",
+    "output_path",
+    "load_observation",
+    "main"
+  ],
+  "changed_definitions": [
+    "input_snapshot",
+    "workflow_charge",
+    "write_json_output",
+    "prepare_observer_inputs",
+    "analyze_saved"
+  ],
+  "original_36_sources_not_edited": true,
+  "composition": "New enclosing orchestration; original bodies are loaded from whole pins and the original guarded-core selected-loader, not pasted or rewritten.",
+  "actual_analysis_or_observer_execution": false
+}
