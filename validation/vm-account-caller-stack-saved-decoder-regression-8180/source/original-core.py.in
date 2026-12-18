@@ -1,0 +1,501 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""SOURCE_ONLY: apply unchanged original stack proofs to saved boot101 bytes.
+
+The enclosing driver first builds the complete admitted original image context.
+This module loads the exact original three prove bodies and supplies a strict
+decoder adapter for ONE previously captured complete64-bit suffix. Original
+policies, capacity, native instruction rules, physical checks and result flags
+remain unchanged. Ordinary-return facts are reported separately. IRQ/NMI, SMP,
+live MM and guest qualification are separate obligations.
+"""
+import ast
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import struct
+import sys
+from types import SimpleNamespace
+
+FIXED_SOURCES = [
+  {
+    "path": "tools/check_disk_init_boot_stack.py",
+    "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6",
+    "bytes": 32251,
+    "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37"
+  },
+  {
+    "path": "compatibility/disk-init-boot-stack-abi.json",
+    "git_blob": "69d99ca24efd3b8eae23675a713657bfe5342869",
+    "bytes": 2251,
+    "sha256": "a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972"
+  },
+  {
+    "path": "tests/test_disk_init_boot_stack.py",
+    "git_blob": "10a5a071fdb0247b7edb8c72c264127f1def4f66",
+    "bytes": 17006,
+    "sha256": "84ead6c52edc48ccfa2c3457051d811ce39f3d8a0ad54efbf8285827109bab6b"
+  },
+  {
+    "path": "tests/virtio_blk_legacy_support.py",
+    "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e",
+    "bytes": 30195,
+    "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab"
+  },
+  {
+    "path": "tools/check_disk_init_fault_stack.py",
+    "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5",
+    "bytes": 39261,
+    "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c"
+  },
+  {
+    "path": "compatibility/disk-init-fault-stack-abi.json",
+    "git_blob": "b1f02f353109e1036d33ddf9321c6deac6ba0570",
+    "bytes": 4900,
+    "sha256": "0b8f04d57dfdc176ebddcfac5b4c19b7fe95cb2c9028026a905b9a3772367a70"
+  },
+  {
+    "path": "arch/x86_64/disk_init_boot.S",
+    "git_blob": "1d47d0f3d0ad61a241a55cf111b840a7236d21a5",
+    "bytes": 22101,
+    "sha256": "6f7a99506b8b09f75a577c0a24078073077e515ff686ba341ab2f99e5a71ea0f"
+  },
+  {
+    "path": "arch/x86_64/disk_init_boot.ld",
+    "git_blob": "8a90a4e4c3e85fb276b1ceeadb2f83df8425ab60",
+    "bytes": 1116,
+    "sha256": "3e985812a4df4983706843a5b4f21566025ba3ca3b77e3aa392eb26bb2aeccaf"
+  },
+  {
+    "path": "tools/build_disk_init_runtime.py",
+    "git_blob": "24d28b92b8632e2453de290613e2b689262e2bad",
+    "bytes": 132238,
+    "sha256": "e9e556c9c5028faa12814b818227d9de5391484802adf27ca9c97d59e4cb9032"
+  },
+  {
+    "path": "tests/test_disk_init_fault_stack.py",
+    "git_blob": "8af2801558c2004158fbd059aa6477adaf0bcec9",
+    "bytes": 21681,
+    "sha256": "8fd04da196f9fbbfc4fd921bb09abe046a090aec32294203c3bce0acf973fc33"
+  },
+  {
+    "path": "src/disk_init_fault_publish.hepta",
+    "git_blob": "59039112cbc996d08aa44ee3c02641919c02fa73",
+    "bytes": 7394,
+    "sha256": "b8c099fd510fde33218c5dba184433af61a3a3b4043d53e83a663f4253ab7d79"
+  },
+  {
+    "path": "compatibility/disk-init-fault-publish-runtime-abi.json",
+    "git_blob": "742f42a8df62f62d18e020cb304e9cad4777a258",
+    "bytes": 3016,
+    "sha256": "4976171097906c6ecfcdcf4db55e84b42598c2ed62e73c49a5ba8195a1f221d2"
+  },
+  {
+    "path": "docs/native-disk-init-fault-stack.md",
+    "git_blob": "a448ea8150c6c5b8ab8877e4076d984321e7b88e",
+    "bytes": 11965,
+    "sha256": "900a324d19076a4cfcc560d8ff3932bbe7fb7c2913b5122f1ad9a7dd48e59ee5"
+  },
+  {
+    "path": "tools/check_disk_init_syscall_exit_stack.py",
+    "git_blob": "4bd6b995a65e885eb4e35f6afe9570f6731bad13",
+    "bytes": 50736,
+    "sha256": "5c9aeace4abf13fc37d364c2c64c897445dcfd9fdcd8d78b86ebcf4848ae0b53"
+  },
+  {
+    "path": "compatibility/disk-init-syscall-exit-stack-abi.json",
+    "git_blob": "ac2e478d764a890f7819ddeb0fea4247da84f36f",
+    "bytes": 4847,
+    "sha256": "016040970805096d1d1168999afd0610e3193a75969f95469bd7675a01eb4cba"
+  },
+  {
+    "path": "compatibility/hia-syscall-capture-toolchain-lock.json",
+    "git_blob": "d8968ac4c3a84a5e319c63b88deb988087332b00",
+    "bytes": 1656,
+    "sha256": "bf83fb9cf3c4a88495beed6d4e2d9216e3814eef49272d400baba9707193809a"
+  },
+  {
+    "path": "tools/hia_syscall_capture_overlay.py",
+    "git_blob": "01ca84cb1d785294e7f78d435027123f602ff846",
+    "bytes": 12790,
+    "sha256": "3780de59cb27b99124c6fcf11e2c033706db9e805e9dfb6a48d5dca34505af8b"
+  },
+  {
+    "path": "src/disk_init_exit_publish.hepta",
+    "git_blob": "d2e30e80b77701ea20003e8d70c958c9db76eac3",
+    "bytes": 4949,
+    "sha256": "7a1e17eec4015544fb00465dda09c5227d4798acbd3151f55d769859623b876a"
+  },
+  {
+    "path": "compatibility/disk-init-exit-publish-abi.json",
+    "git_blob": "53846bd15d75648c3eaea9d0e3de4e8abd656353",
+    "bytes": 2040,
+    "sha256": "478f19f11d7f58839c66dae26e2e47c1c95928b0ea20fc17ae1ea8b7faf71121"
+  },
+  {
+    "path": "tests/disk_init_exit_publish_build_support.py",
+    "git_blob": "de498b963d86530af1b891383fb34b0b26a172e8",
+    "bytes": 13651,
+    "sha256": "81f426ac257f03a5e6fede307b20a68cd3c6f8e1216981b9f191af75f744a313"
+  },
+  {
+    "path": "src/disk_init_callback_observe.hepta",
+    "git_blob": "da12aaf08afc353e030d48fc2fdebb13d1dd4b9b",
+    "bytes": 5660,
+    "sha256": "492c14df8e9f25c7ef1e2d173a10608c4d95d28720902b7a7ce8607ed2a9b287"
+  },
+  {
+    "path": "compatibility/disk-init-callback-observe-abi.json",
+    "git_blob": "3bdfb0cced9e5ea0268ae9d312409208fda64da8",
+    "bytes": 2398,
+    "sha256": "5038c0aeae0eced90cafd81b15b9ff823a0eb46b70e75febab99248a347713cf"
+  },
+  {
+    "path": "tests/disk_init_callback_observe_build_support.py",
+    "git_blob": "ce2c2f01f55543869298160066edce472bc6a80d",
+    "bytes": 14494,
+    "sha256": "e60dcd920ec3e7d0becaaadc55448c34a67203287e4744995d969c8877ea99c3"
+  },
+  {
+    "path": "tools/bootstrap_hia_syscall_capture.py",
+    "git_blob": "b2bb5fca341142178f97817598e530b66deba7d2",
+    "bytes": 16705,
+    "sha256": "f2171d8fd93309ca72c1e041de604c93d01f16c42077d0ab10c3eef8d6d20c4b"
+  },
+  {
+    "path": "tests/test_disk_init_syscall_exit_stack.py",
+    "git_blob": "42a9599461df47c6f1188da042c23c850ce86d67",
+    "bytes": 28721,
+    "sha256": "9cecaacaaf49445f07c198ad8de3b16cd1e6cd0839ee3672ac7f25eef5333823"
+  },
+  {
+    "path": "docs/native-disk-init-syscall-exit-stack.md",
+    "git_blob": "18bd38d6317df75f8e12bf520e06570a421d7f49",
+    "bytes": 10538,
+    "sha256": "10d188430ab51759cdf076a3d72a5c54971bde84c744b698ccf6bcc54cb2c81f"
+  },
+  {
+    "path": "src/x86_native_syscall_dispatch.hepta",
+    "git_blob": "a62a67bf9072f37bc14091be8f47615e89a0d97c",
+    "bytes": 192,
+    "sha256": "1d86f69c360e01992e40c207aa85255c8190736fb65f030b6109fd5b2b962ac6"
+  },
+  {
+    "path": "src/disk_init_syscall_gs.hepta",
+    "git_blob": "44d1dc8181d558765b3111ae25dfe9a994fb6e34",
+    "bytes": 3383,
+    "sha256": "15de0aadb1620f36a45c3e4802af4ad2fb5d129ee936ccef39629302659d2d8f"
+  },
+  {
+    "path": "src/disk_init_syscall_setup.hepta",
+    "git_blob": "e2585e67a337aadc19ab883e9f3deaf903cf62ed",
+    "bytes": 5573,
+    "sha256": "a8f9e20ee37983bbad734ea7dc8ef68f37716ab48c29b4de1dcd84348d7595a9"
+  },
+  {
+    "path": "compatibility/hia-kernel-toolchain-lock.json",
+    "git_blob": "6006df26ed5fa12b6c6373a0c3aaf6d01dc74710",
+    "bytes": 1063,
+    "sha256": "a83d1048f5bbb374e7f8b4bcafee60af8b366dbda4a13df8e30150a5e259beba"
+  },
+  {
+    "path": "tools/check_disk_init_vm_account_syscall_return_bytes.py.in",
+    "bytes": 12811,
+    "sha256": "e317e63467d1051456110e84d44d27438d9fec4c6a400d4265fb9fe58684ff1c",
+    "git_blob": "173c0e8ca3758c2d34a1b1f638205979d30d5797"
+  }
+]
+TOOL_ID = {"bytes":396336,
+    "sha256":"96afb8521834982d0e711b5d6e9785252bf82129fb0106b93a6bd54d83fae11f",
+    "git_blob":"adf9d6cfa9d6d590a505ed5f842327a0b0a90209"}
+BOOT_PATH = "tools/check_disk_init_boot_stack.py"
+FAULT_PATH = "tools/check_disk_init_fault_stack.py"
+EXIT_PATH = "tools/check_disk_init_syscall_exit_stack.py"
+ELF_PATH = "tests/virtio_blk_legacy_support.py"
+RETURN_PATH = "tools/check_disk_init_vm_account_syscall_return_bytes.py.in"
+OBSERVER_SCHEMA = "heptakernel.vm-account-boot101-suffix-observation.v1"
+ACTUAL_BINDING = None
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+
+def exact_json(raw):
+    def pairs(items):
+        out={}
+        for k,v in items:
+            need(k not in out,"duplicate JSON key")
+            out[k]=v
+        return out
+    def invalid(value):
+        raise ValueError("nonfinite JSON: "+value)
+    return json.loads(raw,object_pairs_hook=pairs,parse_constant=invalid)
+
+def read_stable(path):
+    path=Path(path)
+    need(path.is_absolute() and not path.is_symlink() and path.is_file(),"regular absolute saved file")
+    before=path.stat()
+    need(stat.S_ISREG(before.st_mode) and 0<=before.st_size<=64*1024*1024,"bounded saved original file")
+    raw=path.read_bytes();after=path.stat()
+    key=lambda s:(s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+    need(key(before)==key(after) and len(raw)==before.st_size,"complete stable original saved bytes")
+    return raw
+
+def fixed_inputs(root):
+    root=Path(root)
+    need(root.is_absolute() and root.is_dir() and not root.is_symlink(),"fixed original source root")
+    root=root.resolve(strict=True)
+    out={}
+    for row in FIXED_SOURCES:
+        relative=PurePosixPath(row["path"])
+        need(not relative.is_absolute() and str(relative)==row["path"] and
+             all(x not in ("",".","..") for x in relative.parts),"fixed relative source")
+        p=root
+        for part in relative.parts:
+            p=p/part
+            need(not p.is_symlink(),"no symlink in original source path")
+        raw=read_stable(p)
+        need(identity(raw)=={k:row[k] for k in ("bytes","sha256","git_blob")},"whole original source identity: "+row["path"])
+        out[row["path"]]=raw
+    need(len(out)==31,"complete original30 plus reviewed ordinary-return helper")
+    return root,out
+
+def selected_module(raw, relative, root, globals_, constants, excluded):
+    """Select original definitions and explicit data assignments, no imports/main."""
+    tree=ast.parse(raw,filename=str(root/relative))
+    definitions=[n for n in tree.body if isinstance(n,(ast.FunctionDef,ast.ClassDef)) and n.name not in excluded]
+    selected_constants=[]
+    for n in tree.body:
+        if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id in constants:
+            selected_constants.append(n)
+    need({n.targets[0].id for n in selected_constants}==set(constants),"complete explicit original constant selection")
+    need(not any(isinstance(n,(ast.Import,ast.ImportFrom)) for n in definitions+selected_constants),"no original imports")
+    namespace={"__name__":"_hepta_saved_"+Path(relative).stem,"__file__":str(root/relative),
+               "__package__":None,"ROOT":root,"Path":Path,"json":json,"re":re,"struct":struct,
+               "hashlib":hashlib,"dataclass":dataclass,
+               "sys":SimpleNamespace(executable=sys.executable),**globals_}
+    code=compile(ast.Module(body=selected_constants+definitions,type_ignores=[]),
+                 str(root/relative),"exec",dont_inherit=True)
+    exec(code,namespace)
+    return SimpleNamespace(**namespace), {
+        "source":identity(raw),"definitions":[n.name for n in definitions],
+        "constant_assignments":sorted(constants),"original_imports_selected":0,
+        "original_top_level_main_or_qualification_driver_executed":False,
+    }
+
+class SavedDecoder:
+    """Strictly replay original saved instruction rendering, never run objdump."""
+    def __init__(self, stdout, suffix, base, tool_path, instruction_type):
+        need(type(stdout) is bytes and type(suffix) is bytes and
+             type(base) is int and base>=0 and suffix,"saved complete suffix")
+        self.stdout=stdout;self.suffix=suffix;self.base=base
+        self.end=base+len(suffix);self.tool_path=Path(tool_path)
+        need(identity(read_stable(self.tool_path))==TOOL_ID,"saved original decoder identity")
+        self.instructions={}
+        cursor=base
+        for line in stdout.decode("utf-8").splitlines():
+            match=re.match(r'^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2}[ \t]+)+)(.*)$',line)
+            if not match:
+                need(not re.match(r'^\s*[0-9a-f]+:',line),"unparsed instruction byte line")
+                continue
+            address,octets=int(match[1],16),bytes.fromhex(match[2])
+            rendered=match[3].split('#',1)[0].strip()
+            need(address==cursor and octets and len(octets)<=15,
+                 "decoder skipped, duplicated or oversized instruction")
+            need(suffix[address-base:address-base+len(octets)]==octets,
+                 "decoder bytes differ from immutable suffix")
+            parts=rendered.split(None,1)
+            need(parts,"empty decoded instruction")
+            self.instructions[address]=instruction_type(address,octets,parts[0],parts[1] if len(parts)==2 else "")
+            cursor+=len(octets)
+        need(cursor==self.end,"decoder did not cover the complete suffix")
+        self.requests=[]
+
+    def __call__(self, raw, base, objdump):
+        need(Path(objdump).resolve(strict=True)==self.tool_path.resolve(strict=True),
+             "original proof requested a different decoder")
+        need(identity(read_stable(self.tool_path))==TOOL_ID,"saved decoder bytes changed")
+        need(type(raw) is bytes and type(base) is int and self.base<=base<self.end,
+             "bounded saved suffix request")
+        need(base in self.instructions and base+len(raw)==self.end and
+             raw==self.suffix[base-self.base:],"whole exact original requested suffix")
+        result={address:instruction for address,instruction in self.instructions.items() if address>=base}
+        need(result and next(iter(result))==base,"request begins at original instruction boundary")
+        self.requests.append({"base":base,"raw":identity(raw),"instructions":len(result),
+                              "original_objdump_invocations":0})
+        return result
+
+def load_original_modules(root, raws, tool_path):
+    """Build original namespaces with only saved decoder transport substituted."""
+    calls=[]
+    def which(name):
+        need(name=="objdump","only explicit recorded decoder resolution")
+        calls.append(name)
+        return str(tool_path)
+    shim=SimpleNamespace(which=which)
+    elf_tree=ast.parse(raws[ELF_PATH],filename=str(root/ELF_PATH))
+    elf_nodes=[n for n in elf_tree.body if isinstance(n,ast.FunctionDef) and n.name=="elf"]
+    need(len(elf_nodes)==1,"one complete original ELF reader")
+    ens={"struct":struct}
+    exec(compile(ast.Module(body=elf_nodes,type_ignores=[]),str(root/ELF_PATH),"exec",dont_inherit=True),ens)
+    def missing_decoder(*args,**kwargs):
+        raise ValueError("saved decoder not bound")
+    bc={"ENTER_TEXT_SHA256","ENTER_TAIL","CONDITIONAL","ORDINARY","READ_ONLY","SP_NAMES","BP_NAMES","R12_NAMES","REG64"}
+    boot,br=selected_module(raws[BOOT_PATH],BOOT_PATH,root,
+        {"elf":ens["elf"],"POLICY":root/"compatibility/disk-init-boot-stack-abi.json",
+         "shutil":shim,"decode":missing_decoder},bc,{"decode","main"})
+    fc={"ERROR_VECTORS","GPRS","STACKS","INITIAL_BYTES","CAPTURE_KINDS","PUBLISH_EXPORT","PUBLISH_LABELS","CONTROL_BYTES","SDM_URL"}
+    fault,fr=selected_module(raws[FAULT_PATH],FAULT_PATH,root,
+        {"boot_stack":boot,"ProofError":boot.ProofError,"require":boot.require,"sha":boot.sha,
+         "identity":boot.identity,"elf":boot.elf,"POLICY":root/"compatibility/disk-init-fault-stack-abi.json",
+         "BOOT":root/"arch/x86_64/disk_init_boot.S","LINKER":root/"arch/x86_64/disk_init_boot.ld","shutil":shim},
+        fc,{"main","qualify"})
+    ec={"CAPTURE_EXPORT","BRIDGE_EXPORT","PUBLISHER_EXPORT","OBSERVER_EXPORT","KINDS","CALLBACK_KINDS",
+        "FAULT_CAPTURE_KIND","GPRS","SAVED","HIGH_ALIAS","SOURCE_HASHES"}
+    exit_,er=selected_module(raws[EXIT_PATH],EXIT_PATH,root,
+        {"stack":boot,"image_binding":fault,"sha":boot.sha,"identity":boot.identity,"elf":boot.elf,
+         "require":boot.require,"shutil":shim,"POLICY":root/"compatibility/disk-init-syscall-exit-stack-abi.json",
+         "CAPTURE_LOCK":root/"compatibility/hia-syscall-capture-toolchain-lock.json",
+         "CAPTURE_OVERLAY":root/"tools/hia_syscall_capture_overlay.py",
+         "OBSERVER_SOURCE":root/"src/disk_init_callback_observe.hepta",
+         "OBSERVER_ABI":root/"compatibility/disk-init-callback-observe-abi.json",
+         "PUBLISHER_SOURCE":root/"src/disk_init_exit_publish.hepta",
+         "PUBLISHER_ABI":root/"compatibility/disk-init-exit-publish-abi.json"},
+        ec,{"main","qualify"})
+    ordinary,orr=selected_module(raws[RETURN_PATH],RETURN_PATH,root,{},set(),set())
+    return boot,fault,exit_,ordinary,{"boot":br,"fault":fr,"syscall":er,"ordinary_return":orr,
+        "ELF_reader":identity(raws[ELF_PATH]),"recorded_decoder_path_queries":calls}
+
+def verify_observation(observation, executable, physical, elf, tool_path):
+    """Admit the complete one-process observation supplied by the enclosing CI."""
+    need(type(observation) is dict and set(observation)=={"report","stdout","stderr","suffix"},
+         "four complete original observation payloads")
+    need(all(type(v) is bytes for v in observation.values()),"original observation bytes only")
+    report=exact_json(observation["report"])
+    need(report["schema"]==OBSERVER_SCHEMA and report["status"]=="PASS",
+         "one actual boot101 suffix observation")
+    for key in ("compiler_invocations","linker_invocations","Analyzer_invocations",
+                "native_entries","guest_entries"):
+        need(type(report[key]) is int and report[key]==0,"original observation scope: "+key)
+    need(type(report["readonly_objdump_process_starts"]) is int and
+         report["readonly_objdump_process_starts"]==1,"one original read-only objdump process")
+    raw=read_stable(Path(executable["linked"]["path"]));parsed=elf(raw)
+    section=parsed["sections"][".text"];symbols=physical["symbols"]
+    need(parsed["bits"]==64 and parsed["kind"]==2 and parsed["entry"]==symbols["_start"],
+         "actual linked ELF64 executable")
+    start,end=symbols["long64"],section["address"]+section["size"]
+    need(section["address"]<=start<end and
+         parsed["symbols"]["long64"]["value"]==start,"exact64-bit suffix boundary")
+    suffix=section["data"][start-section["address"]:]
+    need(report["image"]==identity(raw) and report["text"]==identity(section["data"]) and
+         report["start_address"]==start and report["end_address"]==end,
+         "whole actual image/text/suffix identity")
+    need(report["suffix"]==identity(suffix)==identity(observation["suffix"])
+         and suffix==observation["suffix"],"exact whole binary suffix snapshot")
+    need(report["tool"]==TOOL_ID==identity(read_stable(Path(tool_path))),"entire recorded tool bytes")
+    need(report["stdout"]==identity(observation["stdout"]) and
+         report["stderr"]==identity(observation["stderr"]) and observation["stderr"]==b"",
+         "whole original disassembly streams")
+    command=report["command"]
+    need(set(command)=={"argv","environment","timeout_seconds","exit_code"} and
+         command["environment"]=={"PATH":"","LC_ALL":"C"} and
+         command["timeout_seconds"]==60 and command["exit_code"]==0,"unchanged original decoder limits")
+    argv=command["argv"]
+    need(type(argv) is list and argv[:12]==[
+        "/usr/bin/x86_64-linux-gnu-objdump","-D","-z","-w","-b","binary","-m","i386:x86-64",
+        "-M","intel","--insn-width=16","--adjust-vma="+str(start)]
+        and len(argv)==13 and type(argv[-1]) is str and argv[-1].startswith("/"),
+        "one exact original binary64 suffix disassembly command")
+    need(report["suffix_input_path"]==argv[-1],"original suffix path and invocation agree")
+    return report,suffix,start
+
+def review_external_stacks(context, source_root, tool_snapshot, observation):
+    """Consume the separately byte-qualified build_checker_context result.
+
+    The enclosing caller retains the complete101 context receipt and actual
+    artifact custody alongside these conditional bounds. Component or synthetic
+    evidence cannot substitute for that admission.
+    """
+    need(type(context) is dict and "executable" in context and "physical_binding" in context,
+         "complete separately admitted actual image context")
+    executable=context["executable"];physical=context["physical_binding"]
+    root,raws=fixed_inputs(source_root)
+    original_sources={name:identity(raw) for name,raw in raws.items()}
+    tool_snapshot=Path(tool_snapshot)
+    need(identity(read_stable(tool_snapshot))==TOOL_ID,"whole original decoder snapshot")
+    boot,fault,exit_,ordinary,selection=load_original_modules(root,raws,tool_snapshot)
+    report,suffix,start=verify_observation(observation,executable,physical,boot.elf,tool_snapshot)
+    decoder=SavedDecoder(observation["stdout"],suffix,start,tool_snapshot,boot.Instruction)
+    # Original functions retain their original definition dictionaries. Set
+    # both the module attribute used by fault/exit and boot.prove's globals.
+    boot.decode=decoder
+    boot.prove.__globals__["decode"]=decoder
+    need(fault.prove.__globals__["boot_stack"].decode is decoder and
+         exit_.prove.__globals__["stack"].decode is decoder and
+         boot.prove.__globals__["decode"] is decoder,"one shared saved decoder in all three originals")
+    s=physical["symbols"]
+    need(s["boot_top"]-s["boot_stack"]==65536,"fixed current boot stack capacity")
+    rows=executable["executable_binding"]["images"][0]["native"]
+    need(len(rows)==100 and len({r["path"] for r in rows})==100,"complete current100 native object set")
+    before_images={name:read_stable(Path(executable[name]["path"])) for name in ("linked","image")}
+    boot_result=boot.prove(executable,s)
+    fault_result=fault.prove(executable,physical,expected_capture_kind="hia-fault-publish-v1")
+    exit_result=exit_.prove(executable,physical,expected_exit_kind="hia-exit-publish-v1",
+                            expected_callback_kind="hia-callback-observe-v1")
+    need([r["base"] for r in decoder.requests]==[s["long64"],s["fatal_status"],s["syscall_callback"]],
+         "exact original three suffix requests, no new decoder process")
+    images=[boot.elf(before_images[name]) for name in ("linked","image")]
+    ordinary_result=ordinary.bind_ordinary_return(images,s,exit_result["entry"],exit_result["callback"],
+        decoder.instructions,exit_,rows,exit_result["component_bounds"])
+    for result,capacity in ((boot_result,65536),(fault_result,16384),(exit_result,262144)):
+        need(result["status"]=="PASS" and result["configured_stack_bytes"]==capacity
+             and result["minimum_capacity_multiple"]==3 and result["additional_reserve_bytes"]==4096
+             and result["required_stack_bytes"]==3*result["maximum_stack_bytes"]+4096<=capacity,
+             "original unchanged full transitive bound and reserve")
+        need(result["runtime_qualified"] is False and result["full_linux_acceptance"]=="HOLD",
+             "original proof scope unchanged")
+    need(exit_result["ordinary_user_return_qualified"] is False
+         and exit_result["irq_or_nested_entry_qualified"] is False,
+         "original syscall-exit flags preserved, separate new facts only")
+    _,after=fixed_inputs(root)
+    need(after==raws,"every complete original source and policy stable after analysis")
+    for name,raw in before_images.items():
+        need(read_stable(Path(executable[name]["path"]))==raw,"whole actual image unchanged")
+    need(identity(read_stable(tool_snapshot))==TOOL_ID,"whole recorded decoder unchanged")
+    return {
+        "schema":"heptakernel.vm-account-boot101-saved-external-stack-bounds.v1",
+        "status":"SYNCHRONOUS_BOOT_FAULT_SYSCALL_RETURN_BOUNDS_PASS",
+        "scope":"Conditional one-BSP static stack bounds in a separately fully admitted actual101 image.",
+        "original_proof_results":{"boot":boot_result,"first_IST1_fault":fault_result,
+                                 "syscall_terminal_and_fail_stop":exit_result},
+        "ordinary_return_additional_facts":ordinary_result,
+        "original_prove_function_bodies_unchanged":True,"original_instruction_rules_and_policies_unchanged":True,
+        "original_sources":original_sources,"selected_original_definitions":selection,
+        "actual_saved_observation":identity(observation["report"]),
+        "whole_original_saved_stdout":identity(observation["stdout"]),
+        "whole_original_suffix":identity(suffix),"recorded_decoder":TOOL_ID,
+        "recorded_decode_requests":decoder.requests,
+        "original_decoder_transport_replaced_by_whole_byte_saved_data":True,
+        "actual_recorded_original_objdump_processes":1,"new_objdump_processes_in_analysis":0,
+        "original_Analyzer_function_calls_occurred":True,
+        "complete_build_context_and_artifact_custody_required":True,
+        "boot101_native_objects":100,"assembly_object_byte_admission_required":True,
+        "original_exit_policy_or_result_flags_changed":False,
+        "whole_raw_object_reread_per_original_exit_proof":True,
+        "all_original_sources_and_image_bytes_reread":True,
+        "compiler_invocations":0,"linker_invocations":0,"native_entries":0,"guest_entries":0,
+        "IRQ_stack_qualified":False,"nested_fault_or_NMI_qualified":False,"SMP_qualified":False,
+        "ordinary_return_CPU_values_or_live_MM_qualified":False,
+        "guest_acceptance":False,"runtime_activation":False,"runtime_qualified":False,
+        "full_linux_acceptance":"HOLD",
+    }
+
+if __name__=="__main__":
+    raise SystemExit("Source-only saved-data module; actual101 context and one recorded suffix observation are required by the separately reviewed enclosing driver.")

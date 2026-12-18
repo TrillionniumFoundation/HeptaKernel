@@ -1,0 +1,780 @@
+{
+  "Analyzer_constructed": false,
+  "ordinary_return_helper_loaded_not_called": true,
+  "policies": {
+    "boot": {
+      "identity": {
+        "bytes": 2251,
+        "git_blob": "69d99ca24efd3b8eae23675a713657bfe5342869",
+        "sha256": "a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972"
+      },
+      "original_load_policy_definition": {
+        "bytes": 749,
+        "git_blob": "4ed2389cc1f95febe56e9174ee4f9e6ccff448dc",
+        "sha256": "952f80a3ef8dad2a4ce1595c05e571d84a834863320f8fdd2d7eb82e47819a5d"
+      },
+      "policy": {
+        "additional_reserve_bytes": 4096,
+        "full_linux_acceptance": "HOLD",
+        "limitations": [
+          "This proves synchronous boot allocation and stack-pointer depth in the exact loaded images, not arbitrary memory safety or compiler correctness.",
+          "Admitted HIA memory/loan contracts continue to govern local-root contents and pointer uses; object/source/relocation admission is reverified by the runtime builder.",
+          "Early bootstrap exception recovery is not qualified. Before complete successful IDT/TR activation, a UD2 or other exception violates the admitted-input/no-exception entry precondition; it is not claimed to use IST1. No nested fault, NMI, SMI, machine-check, SMP, arbitrary bootloader-entry, scheduling or general Linux qualification is claimed.",
+          "Fault-stack reporter capacity and post-handoff IRQ/syscall stack capacity are separate obligations; their extents are unchanged."
+        ],
+        "minimum_capacity_multiple": 3,
+        "preconditions": [
+          "The bootloader enters the exact 32-bit _start on one BSP after loading and exclusively owning the complete fixed ET_EXEC image.",
+          "Initial control/segment state, admitted input roots and readable loader metadata satisfy the existing fixed disk-init entry contract. No UD2, other exception, NMI or observer occurs before complete successful GDT/IDT/TSS publication and IDT/TR activation; IF=0 alone does not establish this condition.",
+          "The exact CLI entry and admitted synchronous instruction subset keep IF clear until the separately byte-bound native IRET user handoff.",
+          "After successful descriptor activation, synchronous traps leave the boot stack through unchanged IST1 on the distinct 16384-byte fault stack; the existing fail-stop/no-nesting contract remains required.",
+          "The native handoff changes RSP to the admitted immutable 160-byte user frame; subsequent syscall/IRQ use belongs to the unchanged separate stacks.",
+          "All admitted native source/ABI/loan contracts, stable disjoint root ownership, code integrity and exclusive fixed stack ownership continue to hold."
+        ],
+        "schema": "heptakernel.disk-init-boot-stack-abi.v1",
+        "separate_stack_bytes": {
+          "fault": 16384,
+          "irq": 262144,
+          "syscall": 262144
+        },
+        "synchronous_only": true
+      },
+      "policy_path": "compatibility/disk-init-boot-stack-abi.json"
+    },
+    "fault": {
+      "identity": {
+        "bytes": 4900,
+        "git_blob": "b1f02f353109e1036d33ddf9321c6deac6ba0570",
+        "sha256": "0b8f04d57dfdc176ebddcfac5b4c19b7fe95cb2c9028026a905b9a3772367a70"
+      },
+      "original_load_policy_definition": {
+        "bytes": 3582,
+        "git_blob": "dc28b1e49816bf059350afcfd83e535e3326e02c",
+        "sha256": "14dbbe022151d99600db965876c99de9ef6272b5b93951a0b9a12d63a497c0db"
+      },
+      "policy": {
+        "additional_reserve_bytes": 4096,
+        "control_register_offsets": {
+          "cr0": 192,
+          "cr2": 176,
+          "cr3": 184,
+          "cr4": 200
+        },
+        "descriptor_request_bytes": 2128,
+        "descriptor_request_version": 2,
+        "diagnostic_fields": {
+          "error": 128,
+          "phase": 15,
+          "vector": 120,
+          "vector_shift": 32
+        },
+        "fault_ist_index": 1,
+        "fault_record_bytes": 256,
+        "fault_stack_bytes": 16384,
+        "first_entry_only": true,
+        "fred_or_shadow_stack_qualified": false,
+        "full_linux_acceptance": "HOLD",
+        "further_exception_during_handling_excluded": true,
+        "gpr_bytes": 120,
+        "gpr_push_order": [
+          "rax",
+          "rbx",
+          "rcx",
+          "rdx",
+          "rsi",
+          "rdi",
+          "rbp",
+          "r8",
+          "r9",
+          "r10",
+          "r11",
+          "r12",
+          "r13",
+          "r14",
+          "r15"
+        ],
+        "guest_executions": 0,
+        "hardware_error_shape_required": true,
+        "hardware_frame": {
+          "alignment_before_frame": 16,
+          "bytes": 40,
+          "pushed_words": [
+            "SS",
+            "RSP",
+            "RFLAGS",
+            "CS",
+            "RIP"
+          ],
+          "word_bytes": 8
+        },
+        "initial_stack_bytes": 176,
+        "intel_error_code_vectors": [
+          8,
+          10,
+          11,
+          12,
+          13,
+          14,
+          17,
+          21
+        ],
+        "irq_ist_index": 2,
+        "irq_stack_qualified": false,
+        "irq_vector": 32,
+        "limitations": [
+          "This is a static stack-allocation and RSP-depth proof for the exact two loaded images; it is not a proof of arbitrary memory safety, compiler correctness or exception-free execution.",
+          "All 256 trap stubs are byte-bound. IRQ32 installs the separate original IRQ entry, and binding its unused trap stub gives no IRQ execution credit.",
+          "The preserved stub table includes platform-specific error-code expectations for vectors29/30. Those entries receive no Intel architectural or guest-execution qualification here.",
+          "NMI, machine-check, software-injected error-vector, FRED, shadow-stack, nested/reentrant and preactivation deliveries remain outside this proof.",
+          "Fault-record capture uses an independent 256-byte mutable root disjoint from every fixed stack. The separate boot65536, IRQ262144 and syscall262144 capacities are unchanged.",
+          "All mutated images in static rejection controls remain data only. The proof and controls execute zero guest kernels and zero privileged host terminals."
+        ],
+        "minimum_capacity_multiple": 3,
+        "nested_entry_qualified": false,
+        "nmi_or_machine_check_qualified": false,
+        "normalized_entry_bytes": 56,
+        "normalized_error_bytes": 8,
+        "platform_extension_vectors_unqualified": [
+          29,
+          30
+        ],
+        "preactivation_entry_qualified": false,
+        "preconditions": [
+          "The complete current runtime passes its original source/object/compiler/relocation, physical-root, descriptor and two-image verification before this additional static proof.",
+          "One BSP has completed successful GDT/IDT/TSS publication, IDT/TR activation and retained exclusive ownership of the fixed resident roots; IST1 equals the exact 16-byte-aligned fault_top.",
+          "Delivery uses the existing 64-bit IDT interrupt gates with FRED and CET/shadow stacks disabled. This proof does not establish those CPU state preconditions itself.",
+          "The first admitted exception supplies the architectural hardware frame, including an eight-byte hardware error code exactly when its preserved stub omits the placeholder. Software INT n or externally injected error-code vectors are excluded.",
+          "No nested exception, NMI, SMI, machine check, second IST1 entry, SMP mutation or asynchronous observer occurs during capture and reporting; all addressed code, roots and device access remain valid.",
+          "The separately verified HIA source/loan contracts hold. Any reachable UD2 or other exception during handling violates this entry contract and receives no nested-fault credit.",
+          "The fail-stop path preserves its original interrupt-disable, native-call alignment, saved RSP/r12 restoration and unconditional halt contract. No exception recovery or return to the interrupted task is claimed."
+        ],
+        "privileged_host_execution": false,
+        "recovery_qualified": false,
+        "reference": {
+          "manual": "Intel 64 and IA-32 Architectures Software Developer's Manual, revision 090, Volume 3A",
+          "pages": [
+            3354,
+            3355,
+            3357
+          ],
+          "publisher": "Intel",
+          "sections": [
+            "7.13",
+            "7.14.2",
+            "7.14.5"
+          ],
+          "url": "https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf"
+        },
+        "requires_successful_idt_and_tr_activation": true,
+        "runtime_qualified": false,
+        "schema": "heptakernel.disk-init-fault-stack-abi.v1",
+        "scope": "first non-reentrant nonrecovering exception on already activated IST1",
+        "snapshot_bytes": 176,
+        "snapshot_words": 22,
+        "software_int_error_vector_qualified": false,
+        "stack_alignment": 16,
+        "stub_error_code_vectors": [
+          8,
+          10,
+          11,
+          12,
+          13,
+          14,
+          17,
+          21,
+          29,
+          30
+        ],
+        "vector_bytes": 8
+      },
+      "policy_path": "compatibility/disk-init-fault-stack-abi.json"
+    },
+    "syscall": {
+      "identity": {
+        "bytes": 4847,
+        "git_blob": "ac2e478d764a890f7819ddeb0fea4247da84f36f",
+        "sha256": "016040970805096d1d1168999afd0610e3193a75969f95469bd7675a01eb4cba"
+      },
+      "original_load_policy_definition": {
+        "bytes": 5115,
+        "git_blob": "8b1d439b84219b89ffd901358b13c29d292ffd39",
+        "sha256": "dc679afa2a770fa27b73fb10b7799c4f728c8327f0a02cdff3b83dd131bcc55d"
+      },
+      "policy": {
+        "accepted_callback_kinds": [
+          "original-assembly-observation-v1",
+          "hia-callback-observe-v1"
+        ],
+        "accepted_exit_kinds": [
+          "original-assembly-publication-v1",
+          "hia-exit-publish-v1"
+        ],
+        "additional_reserve_bytes": 4096,
+        "all_native_text_and_objects_bound": true,
+        "all_reachable_native_calls_analyzed": true,
+        "bridge_root_bytes": [
+          160,
+          4096,
+          122880
+        ],
+        "callback_alignment_bytes": 8,
+        "callback_gpr_push_order": [
+          "rbx",
+          "rbp",
+          "r12",
+          "r13",
+          "r14",
+          "r15"
+        ],
+        "capture_compiler_sha256": "117f55eb36f0dacf39b236a518f2e462821ef6f579d5a28bdc30888c50b71c07",
+        "capture_gpr_push_order": [
+          "rax",
+          "rbx",
+          "rcx",
+          "rdx",
+          "rsi",
+          "rdi",
+          "rbp",
+          "r8",
+          "r9",
+          "r10",
+          "r11",
+          "r12",
+          "r13",
+          "r14",
+          "r15"
+        ],
+        "capture_synthesized_push_order": [
+          "SS",
+          "RSP",
+          "RFLAGS",
+          "CS",
+          "RIP"
+        ],
+        "capture_terminal_text_sha256": "f6fc65e0b8d34c8e0919349adc879f4eb007f634aed8333b911f5307894685dd",
+        "default_expected_callback_kind": "hia-callback-observe-v1",
+        "default_expected_exit_kind": "hia-exit-publish-v1",
+        "descriptor_bytes": 32,
+        "descriptor_fields": {
+          "callback": 0,
+          "stack_exchange": 8
+        },
+        "entry_stack_switch_bound": true,
+        "expected_derived_callback_debt": 224,
+        "fred_or_shadow_stack_qualified": false,
+        "full_linux_acceptance": "HOLD",
+        "guest_executions": 0,
+        "hardware_entry_stack_bytes": 0,
+        "irq_or_nested_entry_qualified": false,
+        "limitations": [
+          "This bounds actual stack allocation and stack-pointer depth; it is not a proof of the compiler or arbitrary memory safety.",
+          "No IRQ, NMI, exception, nested callback, SMP scheduling or reentrant stack ownership is qualified.",
+          "The ordinary user-return path and post-callback native IRET validation are outside this proof's exit scope.",
+          "FRED, CET shadow stacks and speculative-execution safety are not qualified.",
+          "Raw caller values or static MSR initialization bytes are not observations of a running CPU.",
+          "No general Linux process exit, signals, wait/reaping or guest execution credit is granted."
+        ],
+        "minimum_capacity_multiple": 3,
+        "msr_setup": {
+          "fmask": 292608,
+          "kernel_code_selector": 8,
+          "kernel_data_selector": 16,
+          "lstar_alias": "18446603336221196288",
+          "saved_user_code_selector": 67,
+          "saved_user_data_selector": 59
+        },
+        "observer_machine_argument_words": 6,
+        "observer_root_bytes": [
+          512,
+          8
+        ],
+        "observer_source_sha256": "492c14df8e9f25c7ef1e2d173a10608c4d95d28720902b7a7ce8607ed2a9b287",
+        "old_boot_and_fault_policies_unchanged": true,
+        "ordinary_user_return_qualified": false,
+        "preconditions": [
+          "The complete original runtime and all compiler/source/native-object custody must verify before this additional proof.",
+          "The current single BSP exclusively owns the resident descriptor, roots and syscall stack for the synchronous invocation.",
+          "Successful native context construction, GS installation, syscall MSR setup and user-frame entry establish the supplied descriptor and stack.",
+          "Entry is an architectural CPL3 64-bit legacy SYSCALL with FRED and CET shadow-stack transitions disabled.",
+          "IA32_FMASK clears live IF before entry; NMI, machine check, nested entry and further exceptions are excluded.",
+          "Admitted HIA roots, mappings, loans and callee memory safety remain obligations of their unchanged contracts.",
+          "The current u32 status-16 branch selects process exit; only its publication and fail-stop alternatives are qualified here."
+        ],
+        "privileged_host_execution": false,
+        "process_bytes": 32,
+        "publisher_source_sha256": "7a1e17eec4015544fb00465dda09c5227d4798acbd3151f55d769859623b876a",
+        "reference": {
+          "instructions": [
+            "SWAPGS",
+            "SYSCALL"
+          ],
+          "manual": "Intel 64 and IA-32 Architectures Software Developer's Manual, revision 090, Volume 2B",
+          "pages": [
+            1981,
+            1983
+          ],
+          "publisher": "Intel",
+          "url": "https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf"
+        },
+        "required_fault_capture_kind": "hia-fault-publish-v1",
+        "runtime_bytes": 512,
+        "runtime_qualified": false,
+        "schema": "heptakernel.disk-init-syscall-exit-stack-abi.v2",
+        "scope": "single-BSP legacy CPL3 64-bit SYSCALL through the current callback's terminal-exit or fail-stop branch",
+        "source_sha256": {
+          "src/disk_init_syscall_gs.hepta": "15de0aadb1620f36a45c3e4802af4ad2fb5d129ee936ccef39629302659d2d8f",
+          "src/disk_init_syscall_setup.hepta": "a8f9e20ee37983bbad734ea7dc8ef68f37716ab48c29b4de1dcd84348d7595a9",
+          "src/x86_native_syscall_dispatch.hepta": "1d86f69c360e01992e40c207aa85255c8190736fb65f030b6109fd5b2b962ac6"
+        },
+        "stack_alignment": 16,
+        "syscall_stack_bytes": 262144,
+        "terminal_bridge_status": 16,
+        "terminal_phase": 16
+      },
+      "policy_path": "compatibility/disk-init-syscall-exit-stack-abi.json"
+    }
+  },
+  "proof_functions_called": false,
+  "selected_modules": {
+    "ELF_reader": {
+      "bytes": 30195,
+      "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e",
+      "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab"
+    },
+    "boot": {
+      "constant_assignments": [
+        "BP_NAMES",
+        "CONDITIONAL",
+        "ENTER_TAIL",
+        "ENTER_TEXT_SHA256",
+        "ORDINARY",
+        "R12_NAMES",
+        "READ_ONLY",
+        "REG64",
+        "SP_NAMES"
+      ],
+      "definitions": [
+        "ProofError",
+        "require",
+        "sha",
+        "identity",
+        "source_paths",
+        "load_policy",
+        "Instruction",
+        "direct_target",
+        "push_pop_register",
+        "immediate",
+        "_frame_access",
+        "Analyzer",
+        "bootstrap_prefix",
+        "prove"
+      ],
+      "original_imports_selected": 0,
+      "original_top_level_main_or_qualification_driver_executed": false,
+      "source": {
+        "bytes": 32251,
+        "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6",
+        "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37"
+      }
+    },
+    "fault": {
+      "constant_assignments": [
+        "CAPTURE_KINDS",
+        "CONTROL_BYTES",
+        "ERROR_VECTORS",
+        "GPRS",
+        "INITIAL_BYTES",
+        "PUBLISH_EXPORT",
+        "PUBLISH_LABELS",
+        "SDM_URL",
+        "STACKS"
+      ],
+      "definitions": [
+        "source_paths",
+        "load_policy",
+        "section_bytes",
+        "fatal_prefix",
+        "native_fatal_prefix",
+        "bind_stubs",
+        "bind_images",
+        "bind_symbols",
+        "bind_physical",
+        "bind_native",
+        "prove"
+      ],
+      "original_imports_selected": 0,
+      "original_top_level_main_or_qualification_driver_executed": false,
+      "source": {
+        "bytes": 39261,
+        "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5",
+        "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c"
+      }
+    },
+    "ordinary_return": {
+      "constant_assignments": [],
+      "definitions": [
+        "need",
+        "exact_text",
+        "decoded_range",
+        "bind_callback_return",
+        "bind_capture_return",
+        "bind_ordinary_return"
+      ],
+      "original_imports_selected": 0,
+      "original_top_level_main_or_qualification_driver_executed": false,
+      "source": {
+        "bytes": 12811,
+        "git_blob": "173c0e8ca3758c2d34a1b1f638205979d30d5797",
+        "sha256": "e317e63467d1051456110e84d44d27438d9fec4c6a400d4265fb9fe58684ff1c"
+      }
+    },
+    "recorded_decoder_path_queries": [],
+    "syscall": {
+      "constant_assignments": [
+        "BRIDGE_EXPORT",
+        "CALLBACK_KINDS",
+        "CAPTURE_EXPORT",
+        "FAULT_CAPTURE_KIND",
+        "GPRS",
+        "HIGH_ALIAS",
+        "KINDS",
+        "OBSERVER_EXPORT",
+        "PUBLISHER_EXPORT",
+        "SAVED",
+        "SOURCE_HASHES"
+      ],
+      "definitions": [
+        "source_paths",
+        "load_policy",
+        "compact",
+        "EntryCursor",
+        "frame_guards",
+        "capture_entry",
+        "bind_original_objects",
+        "bind_capture_lock",
+        "bind_physical",
+        "sequence",
+        "bind_setup",
+        "bind_callback",
+        "bind_exit",
+        "bind_relevant_symbols",
+        "prove"
+      ],
+      "original_imports_selected": 0,
+      "original_top_level_main_or_qualification_driver_executed": false,
+      "source": {
+        "bytes": 50736,
+        "git_blob": "4bd6b995a65e885eb4e35f6afe9570f6731bad13",
+        "sha256": "5c9aeace4abf13fc37d364c2c64c897445dcfd9fdcd8d78b86ebcf4848ae0b53"
+      }
+    }
+  },
+  "source_paths": {
+    "boot": {
+      "count": 4,
+      "original_source_paths_definition": {
+        "bytes": 180,
+        "git_blob": "bcd9eb61fc8c2a43b58a8758782f1e09f7391e62",
+        "sha256": "af9f2af75600b34b36201799cd6c7ecc08b362de303deb94913f262e3aa2fa96"
+      },
+      "rows": [
+        {
+          "bytes": 2251,
+          "git_blob": "69d99ca24efd3b8eae23675a713657bfe5342869",
+          "path": "compatibility/disk-init-boot-stack-abi.json",
+          "sha256": "a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972"
+        },
+        {
+          "bytes": 17006,
+          "git_blob": "10a5a071fdb0247b7edb8c72c264127f1def4f66",
+          "path": "tests/test_disk_init_boot_stack.py",
+          "sha256": "84ead6c52edc48ccfa2c3457051d811ce39f3d8a0ad54efbf8285827109bab6b"
+        },
+        {
+          "bytes": 30195,
+          "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e",
+          "path": "tests/virtio_blk_legacy_support.py",
+          "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab"
+        },
+        {
+          "bytes": 32251,
+          "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6",
+          "path": "tools/check_disk_init_boot_stack.py",
+          "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37"
+        }
+      ]
+    },
+    "fault": {
+      "count": 13,
+      "original_source_paths_definition": {
+        "bytes": 402,
+        "git_blob": "551b8b92a83d4dbbc2e3d424f3a20b1956b06202",
+        "sha256": "97d22524fef8be264333d90b2e554b02d7f083ea884a89d8406ae6278f81d7dd"
+      },
+      "rows": [
+        {
+          "bytes": 22101,
+          "git_blob": "1d47d0f3d0ad61a241a55cf111b840a7236d21a5",
+          "path": "arch/x86_64/disk_init_boot.S",
+          "sha256": "6f7a99506b8b09f75a577c0a24078073077e515ff686ba341ab2f99e5a71ea0f"
+        },
+        {
+          "bytes": 1116,
+          "git_blob": "8a90a4e4c3e85fb276b1ceeadb2f83df8425ab60",
+          "path": "arch/x86_64/disk_init_boot.ld",
+          "sha256": "3e985812a4df4983706843a5b4f21566025ba3ca3b77e3aa392eb26bb2aeccaf"
+        },
+        {
+          "bytes": 2251,
+          "git_blob": "69d99ca24efd3b8eae23675a713657bfe5342869",
+          "path": "compatibility/disk-init-boot-stack-abi.json",
+          "sha256": "a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972"
+        },
+        {
+          "bytes": 3016,
+          "git_blob": "742f42a8df62f62d18e020cb304e9cad4777a258",
+          "path": "compatibility/disk-init-fault-publish-runtime-abi.json",
+          "sha256": "4976171097906c6ecfcdcf4db55e84b42598c2ed62e73c49a5ba8195a1f221d2"
+        },
+        {
+          "bytes": 4900,
+          "git_blob": "b1f02f353109e1036d33ddf9321c6deac6ba0570",
+          "path": "compatibility/disk-init-fault-stack-abi.json",
+          "sha256": "0b8f04d57dfdc176ebddcfac5b4c19b7fe95cb2c9028026a905b9a3772367a70"
+        },
+        {
+          "bytes": 11965,
+          "git_blob": "a448ea8150c6c5b8ab8877e4076d984321e7b88e",
+          "path": "docs/native-disk-init-fault-stack.md",
+          "sha256": "900a324d19076a4cfcc560d8ff3932bbe7fb7c2913b5122f1ad9a7dd48e59ee5"
+        },
+        {
+          "bytes": 7394,
+          "git_blob": "59039112cbc996d08aa44ee3c02641919c02fa73",
+          "path": "src/disk_init_fault_publish.hepta",
+          "sha256": "b8c099fd510fde33218c5dba184433af61a3a3b4043d53e83a663f4253ab7d79"
+        },
+        {
+          "bytes": 17006,
+          "git_blob": "10a5a071fdb0247b7edb8c72c264127f1def4f66",
+          "path": "tests/test_disk_init_boot_stack.py",
+          "sha256": "84ead6c52edc48ccfa2c3457051d811ce39f3d8a0ad54efbf8285827109bab6b"
+        },
+        {
+          "bytes": 21681,
+          "git_blob": "8af2801558c2004158fbd059aa6477adaf0bcec9",
+          "path": "tests/test_disk_init_fault_stack.py",
+          "sha256": "8fd04da196f9fbbfc4fd921bb09abe046a090aec32294203c3bce0acf973fc33"
+        },
+        {
+          "bytes": 30195,
+          "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e",
+          "path": "tests/virtio_blk_legacy_support.py",
+          "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab"
+        },
+        {
+          "bytes": 132238,
+          "git_blob": "24d28b92b8632e2453de290613e2b689262e2bad",
+          "path": "tools/build_disk_init_runtime.py",
+          "sha256": "e9e556c9c5028faa12814b818227d9de5391484802adf27ca9c97d59e4cb9032"
+        },
+        {
+          "bytes": 32251,
+          "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6",
+          "path": "tools/check_disk_init_boot_stack.py",
+          "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37"
+        },
+        {
+          "bytes": 39261,
+          "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5",
+          "path": "tools/check_disk_init_fault_stack.py",
+          "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c"
+        }
+      ]
+    },
+    "syscall": {
+      "count": 29,
+      "original_source_paths_definition": {
+        "bytes": 568,
+        "git_blob": "352e86eeb4a9fc951458c480e026f4479dc2bcb7",
+        "sha256": "91614db59503a55fabf49dd293de70f18ec996b29a84441b4a9cb6dd0d698512"
+      },
+      "rows": [
+        {
+          "bytes": 22101,
+          "git_blob": "1d47d0f3d0ad61a241a55cf111b840a7236d21a5",
+          "path": "arch/x86_64/disk_init_boot.S",
+          "sha256": "6f7a99506b8b09f75a577c0a24078073077e515ff686ba341ab2f99e5a71ea0f"
+        },
+        {
+          "bytes": 1116,
+          "git_blob": "8a90a4e4c3e85fb276b1ceeadb2f83df8425ab60",
+          "path": "arch/x86_64/disk_init_boot.ld",
+          "sha256": "3e985812a4df4983706843a5b4f21566025ba3ca3b77e3aa392eb26bb2aeccaf"
+        },
+        {
+          "bytes": 2251,
+          "git_blob": "69d99ca24efd3b8eae23675a713657bfe5342869",
+          "path": "compatibility/disk-init-boot-stack-abi.json",
+          "sha256": "a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972"
+        },
+        {
+          "bytes": 2398,
+          "git_blob": "3bdfb0cced9e5ea0268ae9d312409208fda64da8",
+          "path": "compatibility/disk-init-callback-observe-abi.json",
+          "sha256": "5038c0aeae0eced90cafd81b15b9ff823a0eb46b70e75febab99248a347713cf"
+        },
+        {
+          "bytes": 2040,
+          "git_blob": "53846bd15d75648c3eaea9d0e3de4e8abd656353",
+          "path": "compatibility/disk-init-exit-publish-abi.json",
+          "sha256": "478f19f11d7f58839c66dae26e2e47c1c95928b0ea20fc17ae1ea8b7faf71121"
+        },
+        {
+          "bytes": 3016,
+          "git_blob": "742f42a8df62f62d18e020cb304e9cad4777a258",
+          "path": "compatibility/disk-init-fault-publish-runtime-abi.json",
+          "sha256": "4976171097906c6ecfcdcf4db55e84b42598c2ed62e73c49a5ba8195a1f221d2"
+        },
+        {
+          "bytes": 4900,
+          "git_blob": "b1f02f353109e1036d33ddf9321c6deac6ba0570",
+          "path": "compatibility/disk-init-fault-stack-abi.json",
+          "sha256": "0b8f04d57dfdc176ebddcfac5b4c19b7fe95cb2c9028026a905b9a3772367a70"
+        },
+        {
+          "bytes": 4847,
+          "git_blob": "ac2e478d764a890f7819ddeb0fea4247da84f36f",
+          "path": "compatibility/disk-init-syscall-exit-stack-abi.json",
+          "sha256": "016040970805096d1d1168999afd0610e3193a75969f95469bd7675a01eb4cba"
+        },
+        {
+          "bytes": 1656,
+          "git_blob": "d8968ac4c3a84a5e319c63b88deb988087332b00",
+          "path": "compatibility/hia-syscall-capture-toolchain-lock.json",
+          "sha256": "bf83fb9cf3c4a88495beed6d4e2d9216e3814eef49272d400baba9707193809a"
+        },
+        {
+          "bytes": 11965,
+          "git_blob": "a448ea8150c6c5b8ab8877e4076d984321e7b88e",
+          "path": "docs/native-disk-init-fault-stack.md",
+          "sha256": "900a324d19076a4cfcc560d8ff3932bbe7fb7c2913b5122f1ad9a7dd48e59ee5"
+        },
+        {
+          "bytes": 10538,
+          "git_blob": "18bd38d6317df75f8e12bf520e06570a421d7f49",
+          "path": "docs/native-disk-init-syscall-exit-stack.md",
+          "sha256": "10d188430ab51759cdf076a3d72a5c54971bde84c744b698ccf6bcc54cb2c81f"
+        },
+        {
+          "bytes": 5660,
+          "git_blob": "da12aaf08afc353e030d48fc2fdebb13d1dd4b9b",
+          "path": "src/disk_init_callback_observe.hepta",
+          "sha256": "492c14df8e9f25c7ef1e2d173a10608c4d95d28720902b7a7ce8607ed2a9b287"
+        },
+        {
+          "bytes": 4949,
+          "git_blob": "d2e30e80b77701ea20003e8d70c958c9db76eac3",
+          "path": "src/disk_init_exit_publish.hepta",
+          "sha256": "7a1e17eec4015544fb00465dda09c5227d4798acbd3151f55d769859623b876a"
+        },
+        {
+          "bytes": 7394,
+          "git_blob": "59039112cbc996d08aa44ee3c02641919c02fa73",
+          "path": "src/disk_init_fault_publish.hepta",
+          "sha256": "b8c099fd510fde33218c5dba184433af61a3a3b4043d53e83a663f4253ab7d79"
+        },
+        {
+          "bytes": 3383,
+          "git_blob": "44d1dc8181d558765b3111ae25dfe9a994fb6e34",
+          "path": "src/disk_init_syscall_gs.hepta",
+          "sha256": "15de0aadb1620f36a45c3e4802af4ad2fb5d129ee936ccef39629302659d2d8f"
+        },
+        {
+          "bytes": 5573,
+          "git_blob": "e2585e67a337aadc19ab883e9f3deaf903cf62ed",
+          "path": "src/disk_init_syscall_setup.hepta",
+          "sha256": "a8f9e20ee37983bbad734ea7dc8ef68f37716ab48c29b4de1dcd84348d7595a9"
+        },
+        {
+          "bytes": 192,
+          "git_blob": "a62a67bf9072f37bc14091be8f47615e89a0d97c",
+          "path": "src/x86_native_syscall_dispatch.hepta",
+          "sha256": "1d86f69c360e01992e40c207aa85255c8190736fb65f030b6109fd5b2b962ac6"
+        },
+        {
+          "bytes": 14494,
+          "git_blob": "ce2c2f01f55543869298160066edce472bc6a80d",
+          "path": "tests/disk_init_callback_observe_build_support.py",
+          "sha256": "e60dcd920ec3e7d0becaaadc55448c34a67203287e4744995d969c8877ea99c3"
+        },
+        {
+          "bytes": 13651,
+          "git_blob": "de498b963d86530af1b891383fb34b0b26a172e8",
+          "path": "tests/disk_init_exit_publish_build_support.py",
+          "sha256": "81f426ac257f03a5e6fede307b20a68cd3c6f8e1216981b9f191af75f744a313"
+        },
+        {
+          "bytes": 17006,
+          "git_blob": "10a5a071fdb0247b7edb8c72c264127f1def4f66",
+          "path": "tests/test_disk_init_boot_stack.py",
+          "sha256": "84ead6c52edc48ccfa2c3457051d811ce39f3d8a0ad54efbf8285827109bab6b"
+        },
+        {
+          "bytes": 21681,
+          "git_blob": "8af2801558c2004158fbd059aa6477adaf0bcec9",
+          "path": "tests/test_disk_init_fault_stack.py",
+          "sha256": "8fd04da196f9fbbfc4fd921bb09abe046a090aec32294203c3bce0acf973fc33"
+        },
+        {
+          "bytes": 28721,
+          "git_blob": "42a9599461df47c6f1188da042c23c850ce86d67",
+          "path": "tests/test_disk_init_syscall_exit_stack.py",
+          "sha256": "9cecaacaaf49445f07c198ad8de3b16cd1e6cd0839ee3672ac7f25eef5333823"
+        },
+        {
+          "bytes": 30195,
+          "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e",
+          "path": "tests/virtio_blk_legacy_support.py",
+          "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab"
+        },
+        {
+          "bytes": 16705,
+          "git_blob": "b2bb5fca341142178f97817598e530b66deba7d2",
+          "path": "tools/bootstrap_hia_syscall_capture.py",
+          "sha256": "f2171d8fd93309ca72c1e041de604c93d01f16c42077d0ab10c3eef8d6d20c4b"
+        },
+        {
+          "bytes": 132238,
+          "git_blob": "24d28b92b8632e2453de290613e2b689262e2bad",
+          "path": "tools/build_disk_init_runtime.py",
+          "sha256": "e9e556c9c5028faa12814b818227d9de5391484802adf27ca9c97d59e4cb9032"
+        },
+        {
+          "bytes": 32251,
+          "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6",
+          "path": "tools/check_disk_init_boot_stack.py",
+          "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37"
+        },
+        {
+          "bytes": 39261,
+          "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5",
+          "path": "tools/check_disk_init_fault_stack.py",
+          "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c"
+        },
+        {
+          "bytes": 50736,
+          "git_blob": "4bd6b995a65e885eb4e35f6afe9570f6731bad13",
+          "path": "tools/check_disk_init_syscall_exit_stack.py",
+          "sha256": "5c9aeace4abf13fc37d364c2c64c897445dcfd9fdcd8d78b86ebcf4848ae0b53"
+        },
+        {
+          "bytes": 12790,
+          "git_blob": "01ca84cb1d785294e7f78d435027123f602ff846",
+          "path": "tools/hia_syscall_capture_overlay.py",
+          "sha256": "3780de59cb27b99124c6fcf11e2c033706db9e805e9dfb6a48d5dca34505af8b"
+        }
+      ]
+    }
+  }
+}
