@@ -1,5 +1,5 @@
 {
-  "schema": "heptakernel.hia-library-components.v1",
+  "schema": "heptakernel.hia-library-components.v2",
   "source_profile": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf",
   "compiler": {
     "bytes": 810457,
@@ -438,13 +438,105 @@
         "historical_native_entries": 1945808,
         "new_ordinary_consumer_status": "NOT_EXECUTED"
       }
+    },
+    {
+      "id": "ether-crc",
+      "source": {
+        "path": "src/linux_ether_crc.hepta.in",
+        "bytes": 773,
+        "sha256": "d761527356891974b4b438f43e0b0139f8a154263b89ba964211003b10eb6c4b"
+      },
+      "exports": [
+        {
+          "name": "native_linux_ether_crc",
+          "parameters": [
+            6
+          ],
+          "result": 3,
+          "effects": 10,
+          "call_sites": 0
+        },
+        {
+          "name": "native_linux_ether_crc_le",
+          "parameters": [
+            6
+          ],
+          "result": 3,
+          "effects": 10,
+          "call_sites": 0
+        }
+      ],
+      "imports": [
+        {
+          "name": "native_linux_crc32_le",
+          "provider": "crc32",
+          "parameters": [
+            3,
+            6
+          ],
+          "result": 3,
+          "effects": 10,
+          "call_sites": 2,
+          "contract": 1
+        },
+        {
+          "name": "native_linux_bitrev32",
+          "provider": "bitrev",
+          "parameters": [
+            3
+          ],
+          "result": 3,
+          "effects": 8,
+          "call_sites": 1,
+          "contract": 1
+        }
+      ],
+      "expected_relocations": [
+        {
+          "offset": 100,
+          "import": "native_linux_crc32_le",
+          "type": 4,
+          "addend": -4
+        },
+        {
+          "offset": 126,
+          "import": "native_linux_bitrev32",
+          "type": 4,
+          "addend": -4
+        },
+        {
+          "offset": 262,
+          "import": "native_linux_crc32_le",
+          "type": 4,
+          "addend": -4
+        }
+      ],
+      "expected_object": {
+        "bytes": 2696,
+        "sha256": "61fa8904a952b2541eb609ef9aac619eed5b16c9b4a32e38f75c02ca5abe886e"
+      },
+      "expected_text": {
+        "bytes": 420,
+        "sha256": "81ee00f92c6f58b3130a40af8374e51ffc9339bd09a3856955fcbdd5928cc9f9"
+      },
+      "expected_metadata": {
+        "bytes": 1312,
+        "sha256": "07ea22072429b38a4b8ee6c535e97741b7543147f537d5e011877b4aa2f60a52"
+      },
+      "evidence": {
+        "abi_document": "compatibility/linux-ether-crc-abi.json",
+        "compile_report_git_blob": "2094c0d583b2ee67a00111a07f6c799a5ade1ae7",
+        "canonical_record_git_blob": "ad36dda7aec1c215ee0d96972d18a51ff6fe0ec0",
+        "finite_native_record_git_blob": "c494f8029beee07681604a657d516b261eb2c68b",
+        "finite_native_commit": "f5c632addf44532a024005dc911754fb47be6d7c",
+        "scope": "The separate three-object native campaign passed 396574 calls. This manifest adds only the ordinary dependency-closure object build; its own new invocation remains unexecuted until recorded."
+      }
     }
   ],
-  "scope": "Offline deterministic object builds only. Evidence paths and progress documents are documentary; executable inputs are the explicit compiler, fixed sources and structural metadata/object expectations.",
+  "scope": "Fixed ordinary Linux library objects and explicit typed dependency closures for the pinned standalone compiler. Every source, complete object, complete text and complete metadata is locked. A build performs two compiler calls per resolved component; it does not link or execute the objects and adds no whole-kernel qualification.",
   "metadata_profile": {
     "section": ".hia.abi",
     "magic": "HIALVW01",
-    "contract": 1,
-    "external_calls": 0
+    "contract": 1
   }
 }

@@ -1,0 +1,346 @@
+{
+  "schema": "heptakernel.hia-library-dependency-source-relation.v1",
+  "status": "COMPLETE_SOURCE_RELATION_ONLY",
+  "product_base_commit": "b208aade22294b2757688829fbd882ab08ac8e97",
+  "latest_root_observed_commit": "cca9e7a5a005d7d2d9f05d59b0f037daf3250d51",
+  "context_relations": [
+    {
+      "path": "tools/build_hia_libraries.py",
+      "base": {
+        "bytes": 24778,
+        "sha256": "0b06f2952b028d0b9c0a02f311ea81cca36602d1416019eb0c683aa4e9707625",
+        "git_blob": "334ea3285d3f64f60fa8adf210802b86e8ccd0de"
+      },
+      "candidate": {
+        "bytes": 33005,
+        "sha256": "1c1354ff1be04e17d2b07b18ac40249f0b8b4cd23765c60fa7d5c92ba63a34c3",
+        "git_blob": "f05bf5a2bccbce061ad0dbe4134c93f652534123"
+      },
+      "contexts": [
+        {
+          "before": "MAX_COMPONENTS = 9\n",
+          "after": "METADATA_PROFILE_V2 = {\"section\": \".hia.abi\", \"magic\": \"HIALVW01\", \"contract\": 1}\nMAX_COMPONENTS = 10\n"
+        },
+        {
+          "before": "SYMBOL = struct.Struct(\"<IBBHQQ\")\n",
+          "after": "SYMBOL = struct.Struct(\"<IBBHQQ\")\nRELA = struct.Struct(\"<QQq\")\n"
+        },
+        {
+          "before": "def canonical_object(raw, metadata, config):\n",
+          "after": "def canonical_object(raw, metadata, config, expected_relocations=()):\n"
+        },
+        {
+          "before": "    expected_metadata = bytearray(config[\"magic\"].encode() + struct.pack(\"<3Q\", 1, len(order), 320))\n",
+          "after": "    need(config[\"records\"] == len(order)\n         and config[\"external_calls\"] == len(expected_relocations), \"Canonical record counts\")\n    need(len(order) == len(set(order)), \"Canonical ABI names must be unique\")\n    import_indices = {name: index + 2 for index, name in enumerate(order)\n                      if name in metadata[\"imports\"]}\n    counts = {name: 0 for name in metadata[\"source_import_order\"]}\n    encoded_relocations = bytearray()\n    relocation_records, previous_end = [], 0\n    for relocation in expected_relocations:\n        name, target = relocation[\"import\"], relocation[\"offset\"]\n        need(name in import_indices and relocation[\"type\"] == 4 and relocation[\"addend\"] == -4,\n             \"Canonical PLT32 import binding\")\n        need(type(target) is int and 0 < target <= text_bytes - 4 and target >= previous_end,\n             \"Canonical disjoint patch interval\")\n        previous_end = target + 4\n        need(raw[64 + target - 1:64 + target + 4] == b\"\\xe8\\0\\0\\0\\0\",\n             \"Canonical CALL opcode and zero displacement\")\n        symbol_index = import_indices[name]\n        encoded_relocations += RELA.pack(target, (symbol_index << 32) | 4, -4)\n        counts[name] += 1\n        relocation_records.append({\"offset\": target, \"import\": name, \"symbol_index\": symbol_index,\n                                   \"type\": 4, \"addend\": -4, \"patch_bytes\": 4})\n    need(all(counts[name] == metadata[\"imports\"][name][\"call_sites\"] for name in counts),\n         \"Canonical per-import relocation tally\")\n    need(raw[reloc_at:metadata_at] == encoded_relocations, \"Complete canonical relocations\")\n    expected_metadata = bytearray(config[\"magic\"].encode() + struct.pack(\"<3Q\", 1, len(order), 320))\n"
+        },
+        {
+          "before": "    return {\"complete_canonical_layout_checked\": True, \"complete_metadata_checked\": True,\n",
+          "after": "    return {\"complete_canonical_layout_checked\": True, \"complete_metadata_checked\": True,\n            \"complete_relocations_checked\": True, \"relocations\": relocation_records,\n            \"import_call_counts\": counts,\n"
+        },
+        {
+          "before": "def source_path(relative):\n",
+          "after": "def source_parts(relative):\n"
+        },
+        {
+          "before": "    path = REPO.joinpath(*pure.parts)\n",
+          "after": "    return pure\n\n\ndef source_path(relative):\n    pure = source_parts(relative)\n    path = REPO.joinpath(*pure.parts)\n"
+        },
+        {
+          "before": "def load_manifest(path):\n    raw, record = read_bounded(path, MAX_FILE)\n    data = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)\n    need(type(data) is dict and set(data) == {\n        \"schema\", \"source_profile\", \"compiler\", \"components\", \"scope\", \"metadata_profile\"},\n        \"Manifest fields\")\n    need(data[\"schema\"] == \"heptakernel.hia-library-components.v1\", \"Manifest schema\")\n    need(type(data[\"scope\"]) is str, \"Documentary scope\")\n    need(data[\"source_profile\"] == SOURCE_PROFILE\n         and type(data[\"metadata_profile\"]) is dict\n         and data[\"metadata_profile\"] == METADATA_PROFILE\n         and type(data[\"metadata_profile\"][\"contract\"]) is int\n         and type(data[\"metadata_profile\"][\"external_calls\"]) is int, \"Ordinary library profile\")\n    digest_shape(data[\"compiler\"], MAX_FILE, \"Compiler\")\n    rows = data[\"components\"]\n    need(type(rows) is list and 1 <= len(rows) <= MAX_MANIFEST_COMPONENTS, \"Component inventory size\")\n    identifiers, sources = set(), set()\n    for row in rows:\n        need(type(row) is dict and set(row) == {\n            \"id\", \"source\", \"exports\", \"expected_object\", \"expected_text\",\n            \"expected_metadata\", \"evidence\"}, \"Component fields\")\n        name = row[\"id\"]\n        need(type(name) is str and re.fullmatch(r\"[a-z0-9][a-z0-9-]{0,47}\", name)\n             and name not in identifiers, \"Unique component identifier\")\n        identifiers.add(name)\n        src = row[\"source\"]\n        need(type(src) is dict and set(src) == {\"path\", \"bytes\", \"sha256\"}, \"Source fields\")\n        digest_shape({key: src[key] for key in (\"bytes\", \"sha256\")}, MAX_SOURCE, \"Source\")\n        source_path(src[\"path\"])\n        need(src[\"path\"] not in sources, \"Duplicate source path\")\n        sources.add(src[\"path\"])\n        for key in (\"expected_object\", \"expected_text\", \"expected_metadata\"):\n            digest_shape(row[key], MAX_FILE, key)\n        exports = row[\"exports\"]\n        need(type(exports) is list and 1 <= len(exports) <= 16, \"Export count\")\n        names = set()\n        for export in exports:\n            need(type(export) is dict and set(export) == {\n                \"name\", \"parameters\", \"result\", \"effects\", \"call_sites\"}, \"Export fields\")\n            symbol = export[\"name\"]\n            need(type(symbol) is str and re.fullmatch(r\"[A-Za-z_][A-Za-z0-9_]{0,127}\", symbol)\n                 and symbol not in names, \"Unique ASCII export name\")\n            names.add(symbol)\n            params = export[\"parameters\"]\n            need(type(params) is list and len(params) <= 16\n                 and all(type(x) is int and x in (1, 3, 6, 7) for x in params), \"Parameter type codes\")\n            need(type(export[\"result\"]) is int and export[\"result\"] in (1, 3), \"Result type code\")\n            need(type(export[\"effects\"]) is int and export[\"effects\"] in (8, 10, 12, 14),\n                 \"Ordinary effect mask\")\n            need(type(export[\"call_sites\"]) is int and export[\"call_sites\"] == 0,\n                 \"No external calls\")\n        need(row[\"expected_metadata\"][\"bytes\"] == 32 + 320 * len(exports), \"Metadata extent\")\n        need(type(row[\"evidence\"]) is dict, \"Documentary evidence mapping\")\n    return data, raw, record\n\n\ndef select_components(manifest, requested):\n    need(type(requested) is str and requested != \"\", \"Select all or comma-separated component identifiers\")\n    available = {row[\"id\"]: row for row in manifest[\"components\"]}\n    names = list(available) if requested == \"all\" else [x.strip() for x in requested.split(\",\")]\n    need(len(names) == len(set(names)) and 1 <= len(names) <= MAX_COMPONENTS,\n         \"Select at most nine distinct components per invocation\")\n    need(all(name in available for name in names), \"Unknown component identifier\")\n    return [available[name] for name in names]\n\n\n",
+          "after": "def abi_signature(row, contract):\n    \"\"\"Consumer call counts are not part of the provider's typed signature.\"\"\"\n    return (row[\"name\"], tuple(row[\"parameters\"]), row[\"result\"],\n            row[\"effects\"], contract)\n\n\ndef validate_abi_row(row, imported=False):\n    fields = {\"name\", \"parameters\", \"result\", \"effects\", \"call_sites\"}\n    if imported:\n        fields |= {\"provider\", \"contract\"}\n    need(type(row) is dict and set(row) == fields, \"Import fields\" if imported else \"Export fields\")\n    need(type(row[\"name\"]) is str\n         and re.fullmatch(r\"[A-Za-z_][A-Za-z0-9_]{0,127}\", row[\"name\"]) is not None,\n         \"ASCII ABI symbol name\")\n    params = row[\"parameters\"]\n    need(type(params) is list and len(params) <= 16\n         and all(type(x) is int and x in (1, 3, 6, 7) for x in params), \"Parameter type codes\")\n    need(type(row[\"result\"]) is int and row[\"result\"] in (1, 3), \"Result type code\")\n    need(type(row[\"effects\"]) is int and row[\"effects\"] in (8, 10, 12, 14), \"Ordinary effect mask\")\n    if imported:\n        need(type(row[\"provider\"]) is str\n             and re.fullmatch(r\"[a-z0-9][a-z0-9-]{0,47}\", row[\"provider\"]) is not None,\n             \"Import provider identifier\")\n        need(type(row[\"contract\"]) is int and row[\"contract\"] == 1, \"Import contract\")\n        need(type(row[\"call_sites\"]) is int and 1 <= row[\"call_sites\"] <= MAX_FILE // RELA.size,\n             \"Positive bounded import call count\")\n    else:\n        need(type(row[\"call_sites\"]) is int and row[\"call_sites\"] == 0, \"Export call count must be zero\")\n\n\ndef dependency_graph(manifest):\n    \"\"\"Check the entire declared graph, including currently unselected components.\"\"\"\n    available = {row[\"id\"]: row for row in manifest[\"components\"]}\n    owners, dependencies = {}, {}\n    for component in manifest[\"components\"]:\n        for export in component[\"exports\"]:\n            need(export[\"name\"] not in owners, \"Duplicate exported symbol: \" + export[\"name\"])\n            owners[export[\"name\"]] = (component[\"id\"], export)\n    for component in manifest[\"components\"]:\n        providers = []\n        for imported in component.get(\"imports\", []):\n            provider = imported[\"provider\"]\n            need(provider in available, \"Missing dependency provider: \" + provider)\n            owner = owners.get(imported[\"name\"])\n            need(owner is not None and owner[0] == provider,\n                 \"Provider does not export the requested symbol: \" + imported[\"name\"])\n            need(abi_signature(imported, imported[\"contract\"]) ==\n                 abi_signature(owner[1], manifest[\"metadata_profile\"][\"contract\"]),\n                 \"Import/provider typed signature mismatch: \" + imported[\"name\"])\n            if provider not in providers:\n                providers.append(provider)\n        dependencies[component[\"id\"]] = providers\n    state = {}\n    def visit(name):\n        need(state.get(name) != 1, \"Dependency cycle: \" + name)\n        if state.get(name) == 2:\n            return\n        state[name] = 1\n        for provider in dependencies[name]:\n            visit(provider)\n        state[name] = 2\n    for name in available:\n        visit(name)\n    return dependencies\n\n\ndef validate_manifest(data):\n    \"\"\"Validate bounded metadata and the complete graph without filesystem access.\"\"\"\n    need(type(data) is dict and set(data) == {\n        \"schema\", \"source_profile\", \"compiler\", \"components\", \"scope\", \"metadata_profile\"},\n        \"Manifest fields\")\n    need(data[\"schema\"] in (\"heptakernel.hia-library-components.v1\",\n                            \"heptakernel.hia-library-components.v2\"), \"Manifest schema\")\n    version2 = data[\"schema\"] == \"heptakernel.hia-library-components.v2\"\n    expected_profile = METADATA_PROFILE_V2 if version2 else METADATA_PROFILE\n    need(type(data[\"scope\"]) is str, \"Documentary scope\")\n    need(data[\"source_profile\"] == SOURCE_PROFILE\n         and type(data[\"metadata_profile\"]) is dict\n         and data[\"metadata_profile\"] == expected_profile\n         and type(data[\"metadata_profile\"][\"contract\"]) is int\n         and (version2 or type(data[\"metadata_profile\"][\"external_calls\"]) is int),\n         \"Ordinary library profile\")\n    digest_shape(data[\"compiler\"], MAX_FILE, \"Compiler\")\n    rows = data[\"components\"]\n    need(type(rows) is list and 1 <= len(rows) <= MAX_MANIFEST_COMPONENTS, \"Component inventory size\")\n    identifiers, sources = set(), set()\n    base_fields = {\"id\", \"source\", \"exports\", \"expected_object\", \"expected_text\",\n                   \"expected_metadata\", \"evidence\"}\n    for row in rows:\n        need(type(row) is dict and (set(row) == base_fields or\n             (version2 and set(row) == base_fields | {\"imports\", \"expected_relocations\"})),\n             \"Component fields\")\n        name = row[\"id\"]\n        need(type(name) is str and re.fullmatch(r\"[a-z0-9][a-z0-9-]{0,47}\", name)\n             and name not in identifiers, \"Unique component identifier\")\n        identifiers.add(name)\n        src = row[\"source\"]\n        need(type(src) is dict and set(src) == {\"path\", \"bytes\", \"sha256\"}, \"Source fields\")\n        digest_shape({key: src[key] for key in (\"bytes\", \"sha256\")}, MAX_SOURCE, \"Source\")\n        source_parts(src[\"path\"])\n        need(src[\"path\"] not in sources, \"Duplicate source path\")\n        sources.add(src[\"path\"])\n        for key in (\"expected_object\", \"expected_text\", \"expected_metadata\"):\n            digest_shape(row[key], MAX_FILE, key)\n        exports, imports = row[\"exports\"], row.get(\"imports\", [])\n        need(type(exports) is list and 1 <= len(exports) <= 16, \"Export count\")\n        need(type(imports) is list and len(imports) <= 16, \"Import count\")\n        names = set()\n        for imported, signatures in ((False, exports), (True, imports)):\n            for signature in signatures:\n                validate_abi_row(signature, imported)\n                need(signature[\"name\"] not in names, \"Duplicate component ABI symbol\")\n                names.add(signature[\"name\"])\n        relocations = row.get(\"expected_relocations\", [])\n        need(type(relocations) is list and len(relocations) <= MAX_FILE // RELA.size,\n             \"Relocation count\")\n        tally = {imported[\"name\"]: 0 for imported in imports}\n        previous_end = 0\n        for relocation in relocations:\n            need(type(relocation) is dict and set(relocation) == {\"offset\", \"import\", \"type\", \"addend\"},\n                 \"Relocation fields\")\n            offset = relocation[\"offset\"]\n            need(type(offset) is int and 0 < offset <= row[\"expected_text\"][\"bytes\"] - 4\n                 and offset >= previous_end, \"Ordered disjoint relocation patches\")\n            previous_end = offset + 4\n            need(type(relocation[\"import\"]) is str and relocation[\"import\"] in tally,\n                 \"Relocation must target a declared import\")\n            need(type(relocation[\"type\"]) is int and relocation[\"type\"] == 4\n                 and type(relocation[\"addend\"]) is int and relocation[\"addend\"] == -4,\n                 \"Only PLT32 CALL relocations with addend -4\")\n            tally[relocation[\"import\"]] += 1\n        need(all(tally[imported[\"name\"]] == imported[\"call_sites\"] for imported in imports),\n             \"Import relocation count differs from consumer call_sites\")\n        need(row[\"expected_metadata\"][\"bytes\"] == 32 + 320 * (len(exports) + len(imports)),\n             \"Metadata extent\")\n        need(type(row[\"evidence\"]) is dict, \"Documentary evidence mapping\")\n    dependency_graph(data)\n    return data\n\n\ndef load_manifest(path):\n    raw, record = read_bounded(path, MAX_FILE)\n    data = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)\n    validate_manifest(data)\n    for row in data[\"components\"]:\n        source_path(row[\"source\"][\"path\"])\n    return data, raw, record\n\n\ndef requested_component_names(manifest, requested):\n    need(type(requested) is str and requested != \"\", \"Select all or comma-separated component identifiers\")\n    available = {row[\"id\"]: row for row in manifest[\"components\"]}\n    names = list(available) if requested == \"all\" else [x.strip() for x in requested.split(\",\")]\n    need(names and len(names) == len(set(names)), \"Select distinct explicit component identifiers\")\n    need(all(name in available for name in names), \"Unknown component identifier\")\n    return names\n\n\ndef resolve_components(manifest, requested):\n    names = requested_component_names(manifest, requested)\n    dependencies = dependency_graph(manifest)\n    resolved, visited = [], set()\n    def visit(name):\n        if name in visited:\n            return\n        visited.add(name)\n        for provider in dependencies[name]:\n            visit(provider)\n        resolved.append(name)\n    for name in names:\n        visit(name)\n    need(1 <= len(resolved) <= MAX_COMPONENTS,\n         \"Resolved dependency closure exceeds ten components\")\n    return {\"requested\": names, \"resolved\": resolved,\n            \"dependencies\": {name: dependencies[name] for name in resolved}}\n\n\ndef select_components(manifest, requested):\n    available = {row[\"id\"]: row for row in manifest[\"components\"]}\n    return [available[name] for name in resolve_components(manifest, requested)[\"resolved\"]]\n\n\n"
+        },
+        {
+          "before": "def build(args, manifest, manifest_raw, manifest_record, selected):\n",
+          "after": "def build(args, manifest, manifest_raw, manifest_record, selected):\n    selection = resolve_components(manifest, args.components)\n    need([item[\"id\"] for item in selected] == selection[\"resolved\"], \"Resolved selection mismatch\")\n"
+        },
+        {
+          "before": "    report = {\"schema\": \"heptakernel.hia-library-build.v1\", \"status\": \"STARTED\",\n",
+          "after": "    report = {\"schema\": \"heptakernel.hia-library-build.v2\", \"status\": \"STARTED\",\n              \"requested_components\": selection[\"requested\"],\n              \"resolved_components\": selection[\"resolved\"],\n              \"dependency_providers\": selection[\"dependencies\"],\n"
+        },
+        {
+          "before": "              \"bounds\": {\"maximum_selected_components\": MAX_COMPONENTS,\n",
+          "after": "              \"bounds\": {\"maximum_selected_components\": MAX_COMPONENTS,\n                         \"maximum_resolved_components\": MAX_COMPONENTS,\n"
+        },
+        {
+          "before": "            exports = item[\"exports\"]\n            metadata = {\"source_export_order\": [x[\"name\"] for x in exports],\n                        \"source_import_order\": [], \"imports\": {},\n                        \"exports\": {x[\"name\"]: {key: x[key] for key in (\n                            \"parameters\", \"result\", \"effects\", \"call_sites\")} for x in exports}}\n            profile = {**METADATA_PROFILE, \"records\": len(exports)}\n            canonical = canonical_object(outputs[0], metadata, profile)\n",
+          "after": "            exports, imports = item[\"exports\"], item.get(\"imports\", [])\n            metadata = {\"source_export_order\": [x[\"name\"] for x in exports],\n                        \"source_import_order\": [x[\"name\"] for x in imports],\n                        \"imports\": {x[\"name\"]: {key: x[key] for key in (\n                            \"parameters\", \"result\", \"effects\", \"call_sites\")} for x in imports},\n                        \"exports\": {x[\"name\"]: {key: x[key] for key in (\n                            \"parameters\", \"result\", \"effects\", \"call_sites\")} for x in exports}}\n            profile = {**METADATA_PROFILE, \"records\": len(exports) + len(imports),\n                       \"external_calls\": sum(x[\"call_sites\"] for x in imports)}\n            canonical = canonical_object(outputs[0], metadata, profile,\n                                         item.get(\"expected_relocations\", []))\n"
+        },
+        {
+          "before": "parser.add_argument(\"--components\", default=\"all\", help=\"all or comma-separated identifiers; at most nine per build\")",
+          "after": "parser.add_argument(\"--components\", default=\"all\", help=\"all or comma-separated roots; dependency closure at most ten\")"
+        },
+        {
+          "before": "                                          \"exports\": [x[\"name\"] for x in row[\"exports\"]]}\n",
+          "after": "                                          \"exports\": [x[\"name\"] for x in row[\"exports\"]],\n                                          \"imports\": row.get(\"imports\", [])}\n"
+        }
+      ],
+      "complete_forward_and_inverse_equal": true
+    },
+    {
+      "path": "docs/build.md",
+      "base": {
+        "bytes": 60375,
+        "sha256": "b7a94f46fdf56ce8599e67b4f7b98e76ae9df2d092d0103b6fd11df9fdeda1b5",
+        "git_blob": "b9a60aa56661f48821fceced0ca66d396f9e540f"
+      },
+      "candidate": {
+        "bytes": 62812,
+        "sha256": "254f8e15558512c285a93da34fe0f483e68dcd60f8edf43ad6bd2d86b2be6891",
+        "git_blob": "66295a0124293f5ad0a51fdea4bc2e369f636b9d"
+      },
+      "contexts": [
+        {
+          "before": "The ordinary library target now lists nine source-pinned components with an\nalready available standalone link-views compiler: CRC16, CRC32/CRC32C, LCM,\nrational approximation, word-rounded bitmap AND/ANDNOT, bit reversal, GCD,\ninteger square root and software population count. It produces separate ELF64 objects and a build report. It does not link those objects into\nthe default kernel image or invoke their exported functions.\n\n",
+          "after": "The ordinary library target lists ten source-pinned components with an\nalready available standalone link-views compiler: CRC16, CRC32/CRC32C, LCM,\nrational approximation, word-rounded bitmap AND/ANDNOT, bit reversal, GCD,\ninteger square root, software population count and Ethernet CRC. Selecting a\ncomponent also selects its declared providers. The target produces separate\nELF64 objects and a build report. It does not link those objects into the\ndefault kernel image or invoke their exported functions.\n\n"
+        },
+        {
+          "before": "Use `HIA_LIBRARY_COMPONENTS=crc16,lcm` for a subset. The default is `all`.\nEach invocation selects at most nine distinct components and compiles each\nselected source twice, for at most eighteen compiler calls. It stops at the first\nfailure, without retrying that compiler call or starting the remaining components. The output directory must\nbe fresh; an existing run is never replaced. Reusing its name fails before a\ncompiler launch. Choose a new output name for a separately authorized build.\n\n",
+          "after": "Use `HIA_LIBRARY_COMPONENTS=crc16,lcm` for a subset. The default is `all`.\nRequested roots are resolved into their complete dependency closure. Shared\nproviders are compiled once, before their consumers. Root order and declared\nprovider order determine a stable topological order. Explicitly repeating a\nroot is an error; sharing one provider through several roots is allowed.\n\nThe final closure contains at most ten distinct components. Every resolved\nsource is compiled twice, for at most twenty compiler calls. Selecting only\n`ether-crc` resolves to `crc32,bitrev,ether-crc` and requires six compiler\ncalls. The report records requested and resolved identifiers separately.\nMissing providers, duplicate exported names, incompatible typed signatures,\ncycles and an excessive closure fail before any compiler launch.\n\nThe build stops at the first failure without retrying that call or starting\nremaining components. The output directory must be fresh; an existing run is\nnever replaced. Reusing its name fails before a compiler launch.\n\n"
+        },
+        {
+          "before": "| `sw-hweight` | `objects/sw-hweight.o` |\n",
+          "after": "| `sw-hweight` | `objects/sw-hweight.o` |\n| `ether-crc` | `objects/ether-crc.o`, with `objects/crc32.o` and `objects/bitrev.o` |\n"
+        },
+        {
+          "before": "`compatibility/hia-library-components.json` locks the complete source and\ncompiler bytes, each expected complete object, and the typed export order,\nparameter/result codes, effect masks, full text and metadata. Documentary ABI\nprogress fields are not build inputs. The builder checks the canonical ELF\nheader, all section descriptors, complete symbol/string tables, padding,\nmetadata records and export spans. These entries have zero imports and zero\nexternal relocations. Both full compiler outputs must match each other and the\nmanifest's expected object.\n\n",
+          "after": "`compatibility/hia-library-components.json` locks complete source and compiler\nbytes, expected complete objects, typed export/import order, parameter and\nresult codes, effect masks, full text and metadata. Documentary ABI progress\nfields are not build inputs. Version 1 retains its zero-import contract.\nVersion 2 keeps the previous nine component rows unchanged. A component with\ndependencies supplies both `imports` and `expected_relocations`; omitting\nboth means no imports or relocations. The common metadata profile specifies\nsection, magic and contract. Each component's external-call count is the sum\nof its consumer import counts.\n\n| Consumer import | Provider | Parameter codes | Result | Effects | Contract | Consumer calls |\n| --- | --- | --- | ---: | ---: | ---: | ---: |\n| `native_linux_crc32_le` | `crc32` | `[3,6]` | 3 | 10 | 1 | 2 |\n| `native_linux_bitrev32` | `bitrev` | `[3]` | 3 | 8 | 1 | 1 |\n\nProvider matching compares name, parameter codes, result, effects and contract.\nThe consumer call count describes that consumer's relocations and is separate\nfrom the provider export's zero call count.\n\nThe builder checks the canonical ELF header, all section descriptors, complete\nsymbol/string tables, padding, typed records and export spans. Relocations\nmust exactly match the manifest's ordered PLT32 CALL records. Ethernet CRC\nhas displacement offsets 100, 126 and 262, all type 4 with addend -4. Symbol\nindices follow the full export/import order. Each patch has an E8 opcode,\nfour original zero displacement bytes and a disjoint in-bounds interval.\nEvery import's relocation total must equal its declared consumer call count.\nThe earlier nine components still require empty relocation tables. Both full\ncompiler outputs must match each other and the expected complete object.\nThis entry checks unresolved object records and performs no link.\n\n"
+        },
+        {
+          "before": "The current nine-component inventory also includes\n",
+          "after": "The earlier nine-component inventory also included\n"
+        },
+        {
+          "before": "The first complete ordinary entry run is retained in\n",
+          "after": "The dependency-aware ten-component inventory and its pure-data fixture are\nprepared separately; their new actual invocation has not yet been recorded.\nThe intended first dependency build selects only `ether-crc`: three resolved\ncomponents and six compiler calls, with no linker, GCC, native or guest.\nEthernet CRC's existing 396,574-call native result keeps its own scope and\ndoes not stand in for a future build-entry result.\n\nThe first complete ordinary entry run is retained in\n"
+        }
+      ],
+      "complete_forward_and_inverse_equal": true
+    }
+  ],
+  "manifest_relation": {
+    "base": {
+      "bytes": 13321,
+      "sha256": "662ec5f3fc8a9ce381331ce5c000a04b7985c2fe34e4891b2b060e45d448c59d",
+      "git_blob": "a69a294c10793c59bdd63e6cbf0e22ba8abe9053"
+    },
+    "candidate": {
+      "bytes": 16096,
+      "sha256": "453469ab1d41a9ab29f3fb90d6ceabc82275de6e4dee36a6c51369de1e66da36",
+      "git_blob": "6a12c5ef9abc3d19320e778c2a0409b688589f17"
+    },
+    "original_nine_rows_exact": true,
+    "original_schema": "heptakernel.hia-library-components.v1",
+    "candidate_schema": "heptakernel.hia-library-components.v2",
+    "original_metadata_profile": {
+      "section": ".hia.abi",
+      "magic": "HIALVW01",
+      "contract": 1,
+      "external_calls": 0
+    },
+    "candidate_metadata_profile": {
+      "section": ".hia.abi",
+      "magic": "HIALVW01",
+      "contract": 1
+    },
+    "original_scope": "Offline deterministic object builds only. Evidence paths and progress documents are documentary; executable inputs are the explicit compiler, fixed sources and structural metadata/object expectations.",
+    "candidate_scope": "Fixed ordinary Linux library objects and explicit typed dependency closures for the pinned standalone compiler. Every source, complete object, complete text and complete metadata is locked. A build performs two compiler calls per resolved component; it does not link or execute the objects and adds no whole-kernel qualification.",
+    "appended_row": {
+      "id": "ether-crc",
+      "source": {
+        "path": "src/linux_ether_crc.hepta.in",
+        "bytes": 773,
+        "sha256": "d761527356891974b4b438f43e0b0139f8a154263b89ba964211003b10eb6c4b"
+      },
+      "exports": [
+        {
+          "name": "native_linux_ether_crc",
+          "parameters": [
+            6
+          ],
+          "result": 3,
+          "effects": 10,
+          "call_sites": 0
+        },
+        {
+          "name": "native_linux_ether_crc_le",
+          "parameters": [
+            6
+          ],
+          "result": 3,
+          "effects": 10,
+          "call_sites": 0
+        }
+      ],
+      "imports": [
+        {
+          "name": "native_linux_crc32_le",
+          "provider": "crc32",
+          "parameters": [
+            3,
+            6
+          ],
+          "result": 3,
+          "effects": 10,
+          "call_sites": 2,
+          "contract": 1
+        },
+        {
+          "name": "native_linux_bitrev32",
+          "provider": "bitrev",
+          "parameters": [
+            3
+          ],
+          "result": 3,
+          "effects": 8,
+          "call_sites": 1,
+          "contract": 1
+        }
+      ],
+      "expected_relocations": [
+        {
+          "offset": 100,
+          "import": "native_linux_crc32_le",
+          "type": 4,
+          "addend": -4
+        },
+        {
+          "offset": 126,
+          "import": "native_linux_bitrev32",
+          "type": 4,
+          "addend": -4
+        },
+        {
+          "offset": 262,
+          "import": "native_linux_crc32_le",
+          "type": 4,
+          "addend": -4
+        }
+      ],
+      "expected_object": {
+        "bytes": 2696,
+        "sha256": "61fa8904a952b2541eb609ef9aac619eed5b16c9b4a32e38f75c02ca5abe886e"
+      },
+      "expected_text": {
+        "bytes": 420,
+        "sha256": "81ee00f92c6f58b3130a40af8374e51ffc9339bd09a3856955fcbdd5928cc9f9"
+      },
+      "expected_metadata": {
+        "bytes": 1312,
+        "sha256": "07ea22072429b38a4b8ee6c535e97741b7543147f537d5e011877b4aa2f60a52"
+      },
+      "evidence": {
+        "abi_document": "compatibility/linux-ether-crc-abi.json",
+        "compile_report_git_blob": "2094c0d583b2ee67a00111a07f6c799a5ade1ae7",
+        "canonical_record_git_blob": "ad36dda7aec1c215ee0d96972d18a51ff6fe0ec0",
+        "finite_native_record_git_blob": "c494f8029beee07681604a657d516b261eb2c68b",
+        "finite_native_commit": "f5c632addf44532a024005dc911754fb47be6d7c",
+        "scope": "The separate three-object native campaign passed 396574 calls. This manifest adds only the ordinary dependency-closure object build; its own new invocation remains unexecuted until recorded."
+      }
+    },
+    "complete_original_inverse_equal": true,
+    "all_other_top_level_fields_equal": true,
+    "all_nine_source_API_object_text_metadata_and_evidence_rows_equal": true
+  },
+  "unchanged_functions": [
+    {
+      "name": "need",
+      "bytes": 80,
+      "sha256": "6268a81365e2d425db92782ba2b55485c932f72845b39fecdacfe3d5fa21eec8",
+      "git_blob": "a426e98fca3be3288935f829f31c5647a0de5ac5",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "identity",
+      "bytes": 194,
+      "sha256": "c715a12fc2e07425768caf7480c5431064093521fad408dfde18b5f1108f7de0",
+      "git_blob": "77bf7ce00109463fd17b3e1d768b7d6aafac3486",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "limits",
+      "bytes": 270,
+      "sha256": "f5e27d215a6071e85d1cae37073b5bf7a2dfe41a83d275d248b35a3abeb7b646",
+      "git_blob": "ca2e7ef48679bc8e8a68c9423ac4368a5b8895be",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "read_bounded",
+      "bytes": 870,
+      "sha256": "21a31ff90bdc75972808f777783b83a60f971acd3be6560ab09426766145d047",
+      "git_blob": "4ebfa8673b034b494bd80a83160c2e91a564b97e",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "reject_constant",
+      "bytes": 89,
+      "sha256": "a3da1b39f4c54dfb087b91103aad8bca299c65e58518e380527edccd0f2479e9",
+      "git_blob": "8c08d8c9d03030b0c7ccfb4e175201b71cd24d41",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "unique_object",
+      "bytes": 181,
+      "sha256": "4d45569fece53cae55c798571c3b286459a39473f1b2ef86ea99747d53dbac1d",
+      "git_blob": "393584512286f4ae64b851041245a17fd98671a0",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "digest_shape",
+      "bytes": 358,
+      "sha256": "ce20f260293439ebc8be2ae7bde0acade56532ceab9489f25a7e75e01e31a040",
+      "git_blob": "a0391b626bac21eef25888ada68e472b0b0b61b4",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "require_identity",
+      "bytes": 218,
+      "sha256": "985763fe3465cce492e91cdf859a19d24c094e7a495ccb2813c1d78de56ab636",
+      "git_blob": "71f077bd008e4e817188e1cbbc23a108820236e7",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "write_new",
+      "bytes": 217,
+      "sha256": "1e4cce55bbd8497e91b8f2449a2de3e226301c4a9513db81708464a67e4431d3",
+      "git_blob": "dc7f056012242eca4123652f17d5a239a4982945",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "write_report",
+      "bytes": 278,
+      "sha256": "3ed40e97a74b68454e713153c2ef470287ed18db2a70415ac6c44835f2bc951c",
+      "git_blob": "8bf9ce34f1ac5165ba53ad2b3f8109090d4456d3",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "stop_signal",
+      "bytes": 103,
+      "sha256": "417966ca8cdffe0c4e30a1956a2249586236381510d3649a191d8d1264a5b514",
+      "git_blob": "3850ed608a212468a0d65e13ce5d7d4f0ec0381a",
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "run_compiler",
+      "bytes": 2063,
+      "sha256": "8b67b4949e8c9b5f4eb918b1b1b62064d504344c7aa2c81b03121c6fd99d38e8",
+      "git_blob": "f2e78f22a7de7ed2bab3eb9614aea72d929bb2f2",
+      "complete_bytes_equal": true
+    }
+  ],
+  "unchanged_make_module": {
+    "bytes": 868,
+    "sha256": "08bce92724757a4d33957533f49191ed37601a2547e5656ec7f427cff7c58580",
+    "git_blob": "e32278b6006bb5805ef80b2fb36bc47e80df30c9"
+  },
+  "new_dependencies_of_builder_Python": false,
+  "new_compiler_bootstrap": false,
+  "candidate_Python_executed": false,
+  "candidate_fixture_executed": false,
+  "local_AST_parse_started": false,
+  "HIA_compiler_calls": 0,
+  "GCC_calls": 0,
+  "linker_calls": 0,
+  "native_entries": 0,
+  "guest_entries": 0,
+  "ref_updates": 0
+}

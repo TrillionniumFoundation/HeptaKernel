@@ -9,11 +9,13 @@ and test fixtures. Full Linux acceptance remains a separate HOLD gate.
 
 ## Offline Linux library objects
 
-The ordinary library target now lists nine source-pinned components with an
+The ordinary library target lists ten source-pinned components with an
 already available standalone link-views compiler: CRC16, CRC32/CRC32C, LCM,
 rational approximation, word-rounded bitmap AND/ANDNOT, bit reversal, GCD,
-integer square root and software population count. It produces separate ELF64 objects and a build report. It does not link those objects into
-the default kernel image or invoke their exported functions.
+integer square root, software population count and Ethernet CRC. Selecting a
+component also selects its declared providers. The target produces separate
+ELF64 objects and a build report. It does not link those objects into the
+default kernel image or invoke their exported functions.
 
 List the fixed inventory:
 
@@ -33,11 +35,21 @@ make hia-libraries \
 ```
 
 Use `HIA_LIBRARY_COMPONENTS=crc16,lcm` for a subset. The default is `all`.
-Each invocation selects at most nine distinct components and compiles each
-selected source twice, for at most eighteen compiler calls. It stops at the first
-failure, without retrying that compiler call or starting the remaining components. The output directory must
-be fresh; an existing run is never replaced. Reusing its name fails before a
-compiler launch. Choose a new output name for a separately authorized build.
+Requested roots are resolved into their complete dependency closure. Shared
+providers are compiled once, before their consumers. Root order and declared
+provider order determine a stable topological order. Explicitly repeating a
+root is an error; sharing one provider through several roots is allowed.
+
+The final closure contains at most ten distinct components. Every resolved
+source is compiled twice, for at most twenty compiler calls. Selecting only
+`ether-crc` resolves to `crc32,bitrev,ether-crc` and requires six compiler
+calls. The report records requested and resolved identifiers separately.
+Missing providers, duplicate exported names, incompatible typed signatures,
+cycles and an excessive closure fail before any compiler launch.
+
+The build stops at the first failure without retrying that call or starting
+remaining components. The output directory must be fresh; an existing run is
+never replaced. Reusing its name fails before a compiler launch.
 
 | Component identifier | Output under the fresh directory |
 | --- | --- |
@@ -50,15 +62,37 @@ compiler launch. Choose a new output name for a separately authorized build.
 | `gcd` | `objects/gcd.o` |
 | `int-sqrt` | `objects/int-sqrt.o` |
 | `sw-hweight` | `objects/sw-hweight.o` |
+| `ether-crc` | `objects/ether-crc.o`, with `objects/crc32.o` and `objects/bitrev.o` |
 
-`compatibility/hia-library-components.json` locks the complete source and
-compiler bytes, each expected complete object, and the typed export order,
-parameter/result codes, effect masks, full text and metadata. Documentary ABI
-progress fields are not build inputs. The builder checks the canonical ELF
-header, all section descriptors, complete symbol/string tables, padding,
-metadata records and export spans. These entries have zero imports and zero
-external relocations. Both full compiler outputs must match each other and the
-manifest's expected object.
+`compatibility/hia-library-components.json` locks complete source and compiler
+bytes, expected complete objects, typed export/import order, parameter and
+result codes, effect masks, full text and metadata. Documentary ABI progress
+fields are not build inputs. Version 1 retains its zero-import contract.
+Version 2 keeps the previous nine component rows unchanged. A component with
+dependencies supplies both `imports` and `expected_relocations`; omitting
+both means no imports or relocations. The common metadata profile specifies
+section, magic and contract. Each component's external-call count is the sum
+of its consumer import counts.
+
+| Consumer import | Provider | Parameter codes | Result | Effects | Contract | Consumer calls |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| `native_linux_crc32_le` | `crc32` | `[3,6]` | 3 | 10 | 1 | 2 |
+| `native_linux_bitrev32` | `bitrev` | `[3]` | 3 | 8 | 1 | 1 |
+
+Provider matching compares name, parameter codes, result, effects and contract.
+The consumer call count describes that consumer's relocations and is separate
+from the provider export's zero call count.
+
+The builder checks the canonical ELF header, all section descriptors, complete
+symbol/string tables, padding, typed records and export spans. Relocations
+must exactly match the manifest's ordered PLT32 CALL records. Ethernet CRC
+has displacement offsets 100, 126 and 262, all type 4 with addend -4. Symbol
+indices follow the full export/import order. Each patch has an E8 opcode,
+four original zero displacement bytes and a disjoint in-bounds interval.
+Every import's relocation total must equal its declared consumer call count.
+The earlier nine components still require empty relocation tables. Both full
+compiler outputs must match each other and the expected complete object.
+This entry checks unresolved object records and performs no link.
 
 Each component directory retains the exact compiler stdin and both stdout and
 stderr streams. The common compiler copy, manifest copy, per-call argv, elapsed
@@ -116,12 +150,19 @@ qualification. The original source checkpoint's pending fields remain
 historical in its frozen evidence; the component documents carry the actual
 native results.
 
-The current nine-component inventory also includes
+The earlier nine-component inventory also included
 [software population count](hia-library-hweight.md). Its later ordinary build
 selected only `sw-hweight` and completed two compiler calls for one fixed
 4,720-byte object. That selected run and the earlier eight-component all-build
 are separate observations. No nine-component all-build or new hweight native
 campaign was run.
+
+The dependency-aware ten-component inventory and its pure-data fixture are
+prepared separately; their new actual invocation has not yet been recorded.
+The intended first dependency build selects only `ether-crc`: three resolved
+components and six compiler calls, with no linker, GCC, native or guest.
+Ethernet CRC's existing 396,574-call native result keeps its own scope and
+does not stand in for a future build-entry result.
 
 The first complete ordinary entry run is retained in
 [the actual build record](../validation/hia-library-build-8180/actual/README.md).

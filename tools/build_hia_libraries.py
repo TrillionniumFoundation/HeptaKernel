@@ -20,7 +20,8 @@ DEFAULT_MANIFEST = REPO / "compatibility/hia-library-components.json"
 SOURCE_PROFILE = "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf"
 METADATA_PROFILE = {"section": ".hia.abi", "magic": "HIALVW01",
                     "contract": 1, "external_calls": 0}
-MAX_COMPONENTS = 9
+METADATA_PROFILE_V2 = {"section": ".hia.abi", "magic": "HIALVW01", "contract": 1}
+MAX_COMPONENTS = 10
 MAX_MANIFEST_COMPONENTS = 64
 MAX_SOURCE = 65536
 MAX_FILE = 1024 ** 2
@@ -29,6 +30,7 @@ TIMEOUT = 120
 ELF_HEADER = struct.Struct("<16sHHIQQQIHHHHHH")
 SECTION = struct.Struct("<IIQQQQIIQQ")
 SYMBOL = struct.Struct("<IBBHQQ")
+RELA = struct.Struct("<QQq")
 
 
 def need(value, message):
@@ -41,7 +43,7 @@ def identity(raw):
             "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
 
 
-def canonical_object(raw, metadata, config):
+def canonical_object(raw, metadata, config, expected_relocations=()):
     """Check complete producer layout independently of metadata observation."""
     need(len(raw) >= 64 + 8 * 64, "short ELF object")
     header = ELF_HEADER.unpack_from(raw)
@@ -83,6 +85,31 @@ def canonical_object(raw, metadata, config):
          "complete string tables")
     need(raw[symbols_at:symbols_at + 48] == bytes(24) + SYMBOL.pack(0, 3, 0, 1, 0, 0),
          "null and local section symbols")
+    need(config["records"] == len(order)
+         and config["external_calls"] == len(expected_relocations), "Canonical record counts")
+    need(len(order) == len(set(order)), "Canonical ABI names must be unique")
+    import_indices = {name: index + 2 for index, name in enumerate(order)
+                      if name in metadata["imports"]}
+    counts = {name: 0 for name in metadata["source_import_order"]}
+    encoded_relocations = bytearray()
+    relocation_records, previous_end = [], 0
+    for relocation in expected_relocations:
+        name, target = relocation["import"], relocation["offset"]
+        need(name in import_indices and relocation["type"] == 4 and relocation["addend"] == -4,
+             "Canonical PLT32 import binding")
+        need(type(target) is int and 0 < target <= text_bytes - 4 and target >= previous_end,
+             "Canonical disjoint patch interval")
+        previous_end = target + 4
+        need(raw[64 + target - 1:64 + target + 4] == b"\xe8\0\0\0\0",
+             "Canonical CALL opcode and zero displacement")
+        symbol_index = import_indices[name]
+        encoded_relocations += RELA.pack(target, (symbol_index << 32) | 4, -4)
+        counts[name] += 1
+        relocation_records.append({"offset": target, "import": name, "symbol_index": symbol_index,
+                                   "type": 4, "addend": -4, "patch_bytes": 4})
+    need(all(counts[name] == metadata["imports"][name]["call_sites"] for name in counts),
+         "Canonical per-import relocation tally")
+    need(raw[reloc_at:metadata_at] == encoded_relocations, "Complete canonical relocations")
     expected_metadata = bytearray(config["magic"].encode() + struct.pack("<3Q", 1, len(order), 320))
     offset, spans = 1, []
     for index, name in enumerate(order):
@@ -106,6 +133,8 @@ def canonical_object(raw, metadata, config):
     need(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])), "export spans overlap")
     need(raw[metadata_at:expected_end] == expected_metadata, "complete canonical metadata")
     return {"complete_canonical_layout_checked": True, "complete_metadata_checked": True,
+            "complete_relocations_checked": True, "relocations": relocation_records,
+            "import_call_counts": counts,
             "metadata": identity(bytes(expected_metadata)), "text": identity(raw[64:64 + text_bytes]),
             "export_spans": [{"name": n, "offset": a, "bytes": b - a} for a, b, n in spans]}
 
@@ -154,39 +183,115 @@ def digest_shape(value, maximum, label):
          and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) is not None, label + " SHA256")
 
 
-def source_path(relative):
+def source_parts(relative):
     need(type(relative) is str and "\\" not in relative, "POSIX source path")
     pure = PurePosixPath(relative)
     need(not pure.is_absolute() and pure.parts and pure.parts[0] == "src"
          and len(pure.parts) >= 2 and not any(x in ("", ".", "..") for x in relative.split("/")),
          "Source must be a contained src/ path")
     need(relative.endswith((".hepta", ".hepta.in")), "HIA source suffix")
+    return pure
+
+
+def source_path(relative):
+    pure = source_parts(relative)
     path = REPO.joinpath(*pure.parts)
     need(path.resolve(strict=True) == path, "Source path contains a symlink")
     return path
 
 
-def load_manifest(path):
-    raw, record = read_bounded(path, MAX_FILE)
-    data = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)
+def abi_signature(row, contract):
+    """Consumer call counts are not part of the provider's typed signature."""
+    return (row["name"], tuple(row["parameters"]), row["result"],
+            row["effects"], contract)
+
+
+def validate_abi_row(row, imported=False):
+    fields = {"name", "parameters", "result", "effects", "call_sites"}
+    if imported:
+        fields |= {"provider", "contract"}
+    need(type(row) is dict and set(row) == fields, "Import fields" if imported else "Export fields")
+    need(type(row["name"]) is str
+         and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", row["name"]) is not None,
+         "ASCII ABI symbol name")
+    params = row["parameters"]
+    need(type(params) is list and len(params) <= 16
+         and all(type(x) is int and x in (1, 3, 6, 7) for x in params), "Parameter type codes")
+    need(type(row["result"]) is int and row["result"] in (1, 3), "Result type code")
+    need(type(row["effects"]) is int and row["effects"] in (8, 10, 12, 14), "Ordinary effect mask")
+    if imported:
+        need(type(row["provider"]) is str
+             and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,47}", row["provider"]) is not None,
+             "Import provider identifier")
+        need(type(row["contract"]) is int and row["contract"] == 1, "Import contract")
+        need(type(row["call_sites"]) is int and 1 <= row["call_sites"] <= MAX_FILE // RELA.size,
+             "Positive bounded import call count")
+    else:
+        need(type(row["call_sites"]) is int and row["call_sites"] == 0, "Export call count must be zero")
+
+
+def dependency_graph(manifest):
+    """Check the entire declared graph, including currently unselected components."""
+    available = {row["id"]: row for row in manifest["components"]}
+    owners, dependencies = {}, {}
+    for component in manifest["components"]:
+        for export in component["exports"]:
+            need(export["name"] not in owners, "Duplicate exported symbol: " + export["name"])
+            owners[export["name"]] = (component["id"], export)
+    for component in manifest["components"]:
+        providers = []
+        for imported in component.get("imports", []):
+            provider = imported["provider"]
+            need(provider in available, "Missing dependency provider: " + provider)
+            owner = owners.get(imported["name"])
+            need(owner is not None and owner[0] == provider,
+                 "Provider does not export the requested symbol: " + imported["name"])
+            need(abi_signature(imported, imported["contract"]) ==
+                 abi_signature(owner[1], manifest["metadata_profile"]["contract"]),
+                 "Import/provider typed signature mismatch: " + imported["name"])
+            if provider not in providers:
+                providers.append(provider)
+        dependencies[component["id"]] = providers
+    state = {}
+    def visit(name):
+        need(state.get(name) != 1, "Dependency cycle: " + name)
+        if state.get(name) == 2:
+            return
+        state[name] = 1
+        for provider in dependencies[name]:
+            visit(provider)
+        state[name] = 2
+    for name in available:
+        visit(name)
+    return dependencies
+
+
+def validate_manifest(data):
+    """Validate bounded metadata and the complete graph without filesystem access."""
     need(type(data) is dict and set(data) == {
         "schema", "source_profile", "compiler", "components", "scope", "metadata_profile"},
         "Manifest fields")
-    need(data["schema"] == "heptakernel.hia-library-components.v1", "Manifest schema")
+    need(data["schema"] in ("heptakernel.hia-library-components.v1",
+                            "heptakernel.hia-library-components.v2"), "Manifest schema")
+    version2 = data["schema"] == "heptakernel.hia-library-components.v2"
+    expected_profile = METADATA_PROFILE_V2 if version2 else METADATA_PROFILE
     need(type(data["scope"]) is str, "Documentary scope")
     need(data["source_profile"] == SOURCE_PROFILE
          and type(data["metadata_profile"]) is dict
-         and data["metadata_profile"] == METADATA_PROFILE
+         and data["metadata_profile"] == expected_profile
          and type(data["metadata_profile"]["contract"]) is int
-         and type(data["metadata_profile"]["external_calls"]) is int, "Ordinary library profile")
+         and (version2 or type(data["metadata_profile"]["external_calls"]) is int),
+         "Ordinary library profile")
     digest_shape(data["compiler"], MAX_FILE, "Compiler")
     rows = data["components"]
     need(type(rows) is list and 1 <= len(rows) <= MAX_MANIFEST_COMPONENTS, "Component inventory size")
     identifiers, sources = set(), set()
+    base_fields = {"id", "source", "exports", "expected_object", "expected_text",
+                   "expected_metadata", "evidence"}
     for row in rows:
-        need(type(row) is dict and set(row) == {
-            "id", "source", "exports", "expected_object", "expected_text",
-            "expected_metadata", "evidence"}, "Component fields")
+        need(type(row) is dict and (set(row) == base_fields or
+             (version2 and set(row) == base_fields | {"imports", "expected_relocations"})),
+             "Component fields")
         name = row["id"]
         need(type(name) is str and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,47}", name)
              and name not in identifiers, "Unique component identifier")
@@ -194,42 +299,87 @@ def load_manifest(path):
         src = row["source"]
         need(type(src) is dict and set(src) == {"path", "bytes", "sha256"}, "Source fields")
         digest_shape({key: src[key] for key in ("bytes", "sha256")}, MAX_SOURCE, "Source")
-        source_path(src["path"])
+        source_parts(src["path"])
         need(src["path"] not in sources, "Duplicate source path")
         sources.add(src["path"])
         for key in ("expected_object", "expected_text", "expected_metadata"):
             digest_shape(row[key], MAX_FILE, key)
-        exports = row["exports"]
+        exports, imports = row["exports"], row.get("imports", [])
         need(type(exports) is list and 1 <= len(exports) <= 16, "Export count")
+        need(type(imports) is list and len(imports) <= 16, "Import count")
         names = set()
-        for export in exports:
-            need(type(export) is dict and set(export) == {
-                "name", "parameters", "result", "effects", "call_sites"}, "Export fields")
-            symbol = export["name"]
-            need(type(symbol) is str and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", symbol)
-                 and symbol not in names, "Unique ASCII export name")
-            names.add(symbol)
-            params = export["parameters"]
-            need(type(params) is list and len(params) <= 16
-                 and all(type(x) is int and x in (1, 3, 6, 7) for x in params), "Parameter type codes")
-            need(type(export["result"]) is int and export["result"] in (1, 3), "Result type code")
-            need(type(export["effects"]) is int and export["effects"] in (8, 10, 12, 14),
-                 "Ordinary effect mask")
-            need(type(export["call_sites"]) is int and export["call_sites"] == 0,
-                 "No external calls")
-        need(row["expected_metadata"]["bytes"] == 32 + 320 * len(exports), "Metadata extent")
+        for imported, signatures in ((False, exports), (True, imports)):
+            for signature in signatures:
+                validate_abi_row(signature, imported)
+                need(signature["name"] not in names, "Duplicate component ABI symbol")
+                names.add(signature["name"])
+        relocations = row.get("expected_relocations", [])
+        need(type(relocations) is list and len(relocations) <= MAX_FILE // RELA.size,
+             "Relocation count")
+        tally = {imported["name"]: 0 for imported in imports}
+        previous_end = 0
+        for relocation in relocations:
+            need(type(relocation) is dict and set(relocation) == {"offset", "import", "type", "addend"},
+                 "Relocation fields")
+            offset = relocation["offset"]
+            need(type(offset) is int and 0 < offset <= row["expected_text"]["bytes"] - 4
+                 and offset >= previous_end, "Ordered disjoint relocation patches")
+            previous_end = offset + 4
+            need(type(relocation["import"]) is str and relocation["import"] in tally,
+                 "Relocation must target a declared import")
+            need(type(relocation["type"]) is int and relocation["type"] == 4
+                 and type(relocation["addend"]) is int and relocation["addend"] == -4,
+                 "Only PLT32 CALL relocations with addend -4")
+            tally[relocation["import"]] += 1
+        need(all(tally[imported["name"]] == imported["call_sites"] for imported in imports),
+             "Import relocation count differs from consumer call_sites")
+        need(row["expected_metadata"]["bytes"] == 32 + 320 * (len(exports) + len(imports)),
+             "Metadata extent")
         need(type(row["evidence"]) is dict, "Documentary evidence mapping")
+    dependency_graph(data)
+    return data
+
+
+def load_manifest(path):
+    raw, record = read_bounded(path, MAX_FILE)
+    data = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant)
+    validate_manifest(data)
+    for row in data["components"]:
+        source_path(row["source"]["path"])
     return data, raw, record
 
 
-def select_components(manifest, requested):
+def requested_component_names(manifest, requested):
     need(type(requested) is str and requested != "", "Select all or comma-separated component identifiers")
     available = {row["id"]: row for row in manifest["components"]}
     names = list(available) if requested == "all" else [x.strip() for x in requested.split(",")]
-    need(len(names) == len(set(names)) and 1 <= len(names) <= MAX_COMPONENTS,
-         "Select at most nine distinct components per invocation")
+    need(names and len(names) == len(set(names)), "Select distinct explicit component identifiers")
     need(all(name in available for name in names), "Unknown component identifier")
-    return [available[name] for name in names]
+    return names
+
+
+def resolve_components(manifest, requested):
+    names = requested_component_names(manifest, requested)
+    dependencies = dependency_graph(manifest)
+    resolved, visited = [], set()
+    def visit(name):
+        if name in visited:
+            return
+        visited.add(name)
+        for provider in dependencies[name]:
+            visit(provider)
+        resolved.append(name)
+    for name in names:
+        visit(name)
+    need(1 <= len(resolved) <= MAX_COMPONENTS,
+         "Resolved dependency closure exceeds ten components")
+    return {"requested": names, "resolved": resolved,
+            "dependencies": {name: dependencies[name] for name in resolved}}
+
+
+def select_components(manifest, requested):
+    available = {row["id"]: row for row in manifest["components"]}
+    return [available[name] for name in resolve_components(manifest, requested)["resolved"]]
 
 
 def require_identity(raw, expected, label):
@@ -301,6 +451,8 @@ def run_compiler(executable, source, work, number, report, report_path):
 
 
 def build(args, manifest, manifest_raw, manifest_record, selected):
+    selection = resolve_components(manifest, args.components)
+    need([item["id"] for item in selected] == selection["resolved"], "Resolved selection mismatch")
     need(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 host required")
     need(args.compiler and args.compiler_sha256 and args.output,
          "Build requires --compiler, --compiler-sha256 and --output")
@@ -333,7 +485,10 @@ def build(args, manifest, manifest_raw, manifest_record, selected):
     need(output.parent.resolve(strict=True) == output.parent, "Output parent changed")
     output.mkdir(mode=0o700)
     report_path = output / "report.json"
-    report = {"schema": "heptakernel.hia-library-build.v1", "status": "STARTED",
+    report = {"schema": "heptakernel.hia-library-build.v2", "status": "STARTED",
+              "requested_components": selection["requested"],
+              "resolved_components": selection["resolved"],
+              "dependency_providers": selection["dependencies"],
               "manifest": manifest_record, "builder": builder_record,
               "compiler": compiler_record, "compiler_requested": str(requested_compiler),
               "output": str(output), "source_profile": SOURCE_PROFILE,
@@ -341,6 +496,7 @@ def build(args, manifest, manifest_raw, manifest_record, selected):
               "components": [{"id": item["id"], "source": record, "status": "PENDING"}
                              for item, path, raw, record in frozen_sources],
               "bounds": {"maximum_selected_components": MAX_COMPONENTS,
+                         "maximum_resolved_components": MAX_COMPONENTS,
                          "compiles_per_component": 2, "timeout_seconds_per_compiler": TIMEOUT,
                          "CPU_seconds_per_child": 120, "AS_bytes_per_child": 2 * 1024 ** 3,
                          "FSIZE_bytes_per_child": MAX_FILE, "CORE_bytes": 0,
@@ -371,13 +527,17 @@ def build(args, manifest, manifest_raw, manifest_record, selected):
                 outputs.append(run_compiler(executable, source, work, number, report, report_path))
             need(outputs[0] == outputs[1], "Two complete compiler outputs differ: " + item["id"])
             object_identity = require_identity(outputs[0], item["expected_object"], "Object " + item["id"])
-            exports = item["exports"]
+            exports, imports = item["exports"], item.get("imports", [])
             metadata = {"source_export_order": [x["name"] for x in exports],
-                        "source_import_order": [], "imports": {},
+                        "source_import_order": [x["name"] for x in imports],
+                        "imports": {x["name"]: {key: x[key] for key in (
+                            "parameters", "result", "effects", "call_sites")} for x in imports},
                         "exports": {x["name"]: {key: x[key] for key in (
                             "parameters", "result", "effects", "call_sites")} for x in exports}}
-            profile = {**METADATA_PROFILE, "records": len(exports)}
-            canonical = canonical_object(outputs[0], metadata, profile)
+            profile = {**METADATA_PROFILE, "records": len(exports) + len(imports),
+                       "external_calls": sum(x["call_sites"] for x in imports)}
+            canonical = canonical_object(outputs[0], metadata, profile,
+                                         item.get("expected_relocations", []))
             for key in ("text", "metadata"):
                 need(all(canonical[key][field] == item["expected_" + key][field]
                          for field in ("bytes", "sha256")), "Complete expected " + key)
@@ -435,7 +595,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
     parser.add_argument("--list", action="store_true", help="List the fixed component inventory; do not execute a compiler")
-    parser.add_argument("--components", default="all", help="all or comma-separated identifiers; at most nine per build")
+    parser.add_argument("--components", default="all", help="all or comma-separated roots; dependency closure at most ten")
     parser.add_argument("--compiler", help="Existing standalone compiler file; no PATH search or bootstrap")
     parser.add_argument("--compiler-sha256", help="Explicit SHA256 matching the manifest compiler")
     parser.add_argument("--output", help="Fresh output directory, retained on every outcome")
@@ -444,7 +604,8 @@ def main(argv=None):
     if args.list:
         print(json.dumps({"schema": manifest["schema"], "compiler": manifest["compiler"],
                           "components": [{"id": row["id"], "source": row["source"]["path"],
-                                          "exports": [x["name"] for x in row["exports"]]}
+                                          "exports": [x["name"] for x in row["exports"]],
+                                          "imports": row.get("imports", [])}
                                          for row in manifest["components"]]}, indent=2))
         return 0
     return build(args, manifest, raw, record, select_components(manifest, args.components))
