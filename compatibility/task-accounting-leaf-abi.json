@@ -1,0 +1,674 @@
+{
+  "config": {
+    "bytes": 64,
+    "words": [
+      {
+        "bytes": 8,
+        "meaning": "Exact full-width value 1.",
+        "name": "version",
+        "offset": 0,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied TID in 1..2147483647, checked as a complete u64.",
+        "name": "tid",
+        "offset": 8,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Nonzero complete u64 tag for the supplied task record; no namespace or registry authority.",
+        "name": "task_incarnation",
+        "offset": 16,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied TGID in 1..2147483647, checked as a complete u64.",
+        "name": "tgid",
+        "offset": 24,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Nonzero complete u64 group tag, a separate domain from task_incarnation.",
+        "name": "group_incarnation",
+        "offset": 32,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Metadata exponent in 10..63, matching the existing numeric rusage format; this does not configure hardware pages.",
+        "name": "page_shift",
+        "offset": 40,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Exact 0 or 1. Fixed at initialization. 0 suppresses both accumulated I/O byte counters.",
+        "name": "io_accounting_enabled",
+        "offset": 48,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Exact 0 (tick-based adjustment input) or 1 (precise CPU input), matching task_cputime_values. Fixed at initialization.",
+        "name": "cpu_mode",
+        "offset": 56,
+        "type": "u64-le"
+      }
+    ]
+  },
+  "current": {
+    "bytes": 40,
+    "compatible_with": "task-cputime-values-abi.json/current",
+    "not_adjusted": "Counters retain nanosecond precision and are not scaled, divided or adjusted here.",
+    "words": [
+      {
+        "bytes": 8,
+        "meaning": "Exact full-width value 1.",
+        "name": "version",
+        "offset": 0,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Exact 0 (tick-based adjustment input) or 1 (precise CPU input), matching task_cputime_values. Fixed at initialization.",
+        "name": "cpu_mode",
+        "offset": 8,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Per-task supplied user CPU duration, accumulated modulo 2^64; integer nanoseconds, before adjustment.",
+        "name": "utime_ns",
+        "offset": 16,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Per-task supplied system CPU duration, accumulated modulo 2^64; integer nanoseconds, before adjustment.",
+        "name": "stime_ns",
+        "offset": 24,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied sum_exec_runtime-like duration, accumulated modulo 2^64; integer nanoseconds. No clock is read.",
+        "name": "runtime_ns",
+        "offset": 32,
+        "type": "u64-le"
+      }
+    ]
+  },
+  "event": {
+    "bytes": 136,
+    "identity_comparison": "All four complete u64 fields must exactly match the state.",
+    "identity_comparison_offsets": [
+      16,
+      24,
+      32,
+      40
+    ],
+    "no_configuration_override": "Events contain no mode/page/config override; configuration remains fixed in the initialized state.",
+    "numeric_payload_kind": "Nine modulo-u64 deltas and one unsigned maximum observation.",
+    "words": [
+      {
+        "bytes": 8,
+        "meaning": "Exact full-width value 1.",
+        "name": "version",
+        "offset": 0,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Exact 0 ADD or 1 ADD_AND_SEAL. Both add the numeric payload; kind 1 then permanently seals this record.",
+        "name": "kind",
+        "offset": 8,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied TID in 1..2147483647, checked as a complete u64.",
+        "name": "tid",
+        "offset": 16,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Nonzero complete u64 tag for the supplied task record; no namespace or registry authority.",
+        "name": "task_incarnation",
+        "offset": 24,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied TGID in 1..2147483647, checked as a complete u64.",
+        "name": "tgid",
+        "offset": 32,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Nonzero complete u64 group tag, a separate domain from task_incarnation.",
+        "name": "group_incarnation",
+        "offset": 40,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Must equal old last_sequence + 1 as an exact u64, with no sequence wrap.",
+        "name": "next_sequence",
+        "offset": 48,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Delta for utime_ns. Per-task supplied user CPU duration, accumulated modulo 2^64; integer nanoseconds, before adjustment.",
+        "name": "utime_ns",
+        "offset": 56,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Delta for stime_ns. Per-task supplied system CPU duration, accumulated modulo 2^64; integer nanoseconds, before adjustment.",
+        "name": "stime_ns",
+        "offset": 64,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Delta for runtime_ns. Supplied sum_exec_runtime-like duration, accumulated modulo 2^64; integer nanoseconds. No clock is read.",
+        "name": "runtime_ns",
+        "offset": 72,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Absolute high-water observation; take unsigned max with the prior value, never add it.",
+        "name": "maxrss_pages",
+        "offset": 80,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Delta for minflt. Supplied minor-fault event count, accumulated modulo 2^64.",
+        "name": "minflt",
+        "offset": 88,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Delta for majflt. Supplied major-fault event count, accumulated modulo 2^64.",
+        "name": "majflt",
+        "offset": 96,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Delta for read_bytes. Supplied per-task block-I/O byte count, accumulated modulo 2^64 before any per-task division by 512.",
+        "name": "read_bytes",
+        "offset": 104,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Delta for write_bytes. Supplied per-task block-I/O byte count, accumulated modulo 2^64 before any per-task division by 512.",
+        "name": "write_bytes",
+        "offset": 112,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Delta for nvcsw. Supplied voluntary context-switch count, accumulated modulo 2^64.",
+        "name": "nvcsw",
+        "offset": 120,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Delta for nivcsw. Supplied involuntary context-switch count, accumulated modulo 2^64.",
+        "name": "nivcsw",
+        "offset": 128,
+        "type": "u64-le"
+      }
+    ]
+  },
+  "existing_author_dependency": {
+    "bytes": 13035,
+    "git_blob": "0abe2b5ea4e6db35c40ba4678ad271ed3dd23737",
+    "path": "tools/author_task_rusage_values.py",
+    "reuse": "Unchanged deterministic text writer and byte helpers; no provider execution.",
+    "sha256": "ae82a7c5754fdae7a01473811598b603e562af39a88848e8d76454f1fca96ee3"
+  },
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_accounting_leaf_init",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        64,
+        160
+      ],
+      "sysv_argument_words": 4
+    },
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_accounting_leaf_apply",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        136,
+        160
+      ],
+      "sysv_argument_words": 4
+    },
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_accounting_leaf_snapshot",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        160,
+        40,
+        96
+      ],
+      "sysv_argument_words": 6
+    }
+  ],
+  "fixed_linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "fixed_owner_review_commit": "9e8704d480e217f8c1d24b369d7eefb0165e02b3",
+  "imports": [],
+  "integration_boundaries": [
+    "No scheduler, clock, PMU, MM, block-device, fault or context-switch event acquisition.",
+    "Tags and coherent event membership are supplied externally; no live current-task lookup, PID namespace or permission authority.",
+    "No global identity allocation, incarnation advancement, record recycling or group-membership proof.",
+    "No live/dead-thread group aggregate, child/reap transfer or duplicate transfer prevention across owners.",
+    "SEALED is an event-stream lifecycle state, not an exit/zombie/waitable state.",
+    "No previous CPU-adjustment state in this record. A later owner must bind that state to the exact task/group lifetime.",
+    "Projection omits identity tags; the synchronous caller must retain the source-record binding when using either output.",
+    "No actual Linux getrusage/times/wait4/waitid route, usercopy, default router change, locks or SMP guarantees."
+  ],
+  "numeric_rules": {
+    "arithmetic": "All nine numeric sums use complete-u64 modulo arithmetic. Sequence headroom is separately checked and never wraps.",
+    "cpu_units": "Full nanoseconds; no jiffy/tick conversion, rounding, clamp or previous-time update in this reducer.",
+    "io_order": "Within one task, add supplied bytes modulo 2^64 before normalize_sample performs >>9. Across tasks, normalize each leaf before merging block counts.",
+    "max_field": "maxrss_pages",
+    "state_not_cpu_adjusted": "task_cputime_values or task_rusage_adjusted_snapshot must apply their own existing numeric domain checks. A valid reducer state need not be accepted by later tick adjustment.",
+    "summed_fields": [
+      "utime_ns",
+      "stime_ns",
+      "runtime_ns",
+      "minflt",
+      "majflt",
+      "read_bytes",
+      "write_bytes",
+      "nvcsw",
+      "nivcsw"
+    ]
+  },
+  "operations": {
+    "apply": {
+      "all_payload_calculations_before_first_store": true,
+      "commit": "Store ten new numeric fields, then phase=kind+1, then event.next_sequence last.",
+      "compute": "Nine complete-u64 additions modulo 2^64; maxrss takes unsigned max. With I/O disabled, both byte counters remain zero.",
+      "sequence_policy": "First event is 1. UINT64_MAX-1 to UINT64_MAX is allowed. No later event is accepted. Reserve the final event if sealing at exhaustion is required.",
+      "stores": 12,
+      "validation_order": [
+        "Exact event136/state160 shapes",
+        "Complete event version/kind and canonical state",
+        "State is LIVE",
+        "All four identity words match",
+        "last_sequence < UINT64_MAX",
+        "event.next_sequence == last_sequence + 1"
+      ]
+    },
+    "init": {
+      "commit": "Write phase, tags, zero sequence, fixed configuration and zero counters, then store version 1 last.",
+      "may_reinitialize_nonzero_record": false,
+      "stores": 20,
+      "validation_order": [
+        "Exact config64/state160 shapes",
+        "Complete config header/ranges",
+        "All 160 state bytes are zero"
+      ]
+    },
+    "snapshot": {
+      "all_input_reads_before_first_store": true,
+      "commit": "Write complete current40 followed by complete sample96.",
+      "compute": "Prepare all five current words and twelve sample words without any unit conversion.",
+      "state_unchanged": true,
+      "stores": 17,
+      "validation_order": [
+        "Exact state160/current40/sample96 shapes",
+        "Canonical state including LIVE or SEALED"
+      ]
+    }
+  },
+  "ownership": {
+    "all_roots": "Live, stable, fully allocated ordinary buffers with the exact listed lengths, pairwise disjoint for the whole call.",
+    "history": "Caller must not rewrite/reinitialize/zero a live or sealed record behind this protocol; a zeroed replacement is a new external lifetime.",
+    "mutable_roots": "Exclusively owned for the entire call and lifecycle; no concurrent reader/writer, interrupt or other observer.",
+    "no_address_validation": "The component validates record bytes and shapes, not pointer accessibility or physical ownership.",
+    "no_allocations": true,
+    "no_pointer_retention": true,
+    "normal_refusal": "Every nonzero normal return preserves every mutable byte and all read-only roots.",
+    "publication": "Bytewise ordinary stores after all checks/calculations; no atomic multiword publication, fence, exception rollback or concurrency guarantee.",
+    "read_roots": "Immutable for the entire synchronous call."
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "purpose": "Externally supplied ordinary per-task event reduction and value projection; no actual task/group accounting producer or syscall implementation.",
+  "returns": [
+    {
+      "meaning": "Completed ordinary record operation.",
+      "name": "OK",
+      "signed": 0,
+      "u64": 0
+    },
+    {
+      "meaning": "Wrong root shape, config, state representation or event version/kind.",
+      "name": "INVALID",
+      "signed": -22,
+      "u64": 18446744073709551594
+    },
+    {
+      "meaning": "Apply identity mismatch or not the exact next sequence.",
+      "name": "STALE",
+      "signed": -11,
+      "u64": 18446744073709551605
+    },
+    {
+      "meaning": "Init found a nonzero state, or apply found a valid SEALED state.",
+      "name": "CLOSED",
+      "signed": -114,
+      "u64": 18446744073709551502
+    },
+    {
+      "meaning": "Apply found a matching LIVE state whose sequence already equals UINT64_MAX.",
+      "name": "EXHAUSTED",
+      "signed": -75,
+      "u64": 18446744073709551541
+    }
+  ],
+  "sample": {
+    "bytes": 96,
+    "compatible_with": "task-rusage-values-abi.json/sample",
+    "per_task_normalization": "Pass each task's accumulated byte counters separately through normalize_sample before aggregating raw88 inblock/oublock.",
+    "words": [
+      {
+        "bytes": 8,
+        "meaning": "Exact full-width value 1.",
+        "name": "version",
+        "offset": 0,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Metadata exponent in 10..63, matching the existing numeric rusage format; this does not configure hardware pages.",
+        "name": "page_shift",
+        "offset": 8,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Exact 0 or 1. Fixed at initialization. 0 suppresses both accumulated I/O byte counters.",
+        "name": "io_accounting_enabled",
+        "offset": 16,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Per-task supplied user CPU duration, accumulated modulo 2^64; integer nanoseconds, before adjustment.",
+        "name": "utime_ns",
+        "offset": 24,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Per-task supplied system CPU duration, accumulated modulo 2^64; integer nanoseconds, before adjustment.",
+        "name": "stime_ns",
+        "offset": 32,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Maximum supplied high-water observation in the fixed page_shift units. Caller must supply coherent MM/group provenance.",
+        "name": "maxrss_pages",
+        "offset": 40,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied minor-fault event count, accumulated modulo 2^64.",
+        "name": "minflt",
+        "offset": 48,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied major-fault event count, accumulated modulo 2^64.",
+        "name": "majflt",
+        "offset": 56,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied per-task block-I/O byte count, accumulated modulo 2^64 before any per-task division by 512.",
+        "name": "read_bytes",
+        "offset": 64,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied per-task block-I/O byte count, accumulated modulo 2^64 before any per-task division by 512.",
+        "name": "write_bytes",
+        "offset": 72,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied voluntary context-switch count, accumulated modulo 2^64.",
+        "name": "nvcsw",
+        "offset": 80,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied involuntary context-switch count, accumulated modulo 2^64.",
+        "name": "nivcsw",
+        "offset": 88,
+        "type": "u64-le"
+      }
+    ]
+  },
+  "schema": "heptakernel.task-accounting-leaf-abi.v1",
+  "source": "src/task_accounting_leaf.hepta",
+  "source_header": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+  "source_identity": {
+    "bytes": 33633,
+    "git_blob": "2e06dc2f8b96d625e17c10c7f227e71d55aea170",
+    "sha256": "8aa6bc85a822640f607ece18affe4f2504374f6545cf4f33891697f020917ba9"
+  },
+  "source_only_state": "Source/oracle validation is separately retained. No compiler acceptance or native result is asserted by this ABI.",
+  "state": {
+    "bytes": 160,
+    "canonical": "Valid header/config; phase 1 or 2; sequence 0 implies LIVE and all ten numeric counters zero; disabled I/O requires both byte counters zero.",
+    "initial": "Version 1, phase LIVE, supplied configuration/tags, sequence 0, ten counters zero.",
+    "sealed": "Can be snapshotted, but apply always refuses. No operation unseals, clears or recycles the record.",
+    "tag_relation": "A task leader may have TID==TGID. task_incarnation and group_incarnation are independent supplied nonzero tags; equality is neither required nor a grant of authority.",
+    "words": [
+      {
+        "bytes": 8,
+        "meaning": "Exact full-width value 1.",
+        "name": "version",
+        "offset": 0,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "1 LIVE or 2 SEALED. This describes the supplied event stream, not a kernel task exit state.",
+        "name": "phase",
+        "offset": 8,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied TID in 1..2147483647, checked as a complete u64.",
+        "name": "tid",
+        "offset": 16,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Nonzero complete u64 tag for the supplied task record; no namespace or registry authority.",
+        "name": "task_incarnation",
+        "offset": 24,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied TGID in 1..2147483647, checked as a complete u64.",
+        "name": "tgid",
+        "offset": 32,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Nonzero complete u64 group tag, a separate domain from task_incarnation.",
+        "name": "group_incarnation",
+        "offset": 40,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "0 at initialization. Every accepted event advances exactly by one; UINT64_MAX is readable but has no successor.",
+        "name": "last_sequence",
+        "offset": 48,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Metadata exponent in 10..63, matching the existing numeric rusage format; this does not configure hardware pages.",
+        "name": "page_shift",
+        "offset": 56,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Exact 0 or 1. Fixed at initialization. 0 suppresses both accumulated I/O byte counters.",
+        "name": "io_accounting_enabled",
+        "offset": 64,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Exact 0 (tick-based adjustment input) or 1 (precise CPU input), matching task_cputime_values. Fixed at initialization.",
+        "name": "cpu_mode",
+        "offset": 72,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Per-task supplied user CPU duration, accumulated modulo 2^64; integer nanoseconds, before adjustment.",
+        "name": "utime_ns",
+        "offset": 80,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Per-task supplied system CPU duration, accumulated modulo 2^64; integer nanoseconds, before adjustment.",
+        "name": "stime_ns",
+        "offset": 88,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied sum_exec_runtime-like duration, accumulated modulo 2^64; integer nanoseconds. No clock is read.",
+        "name": "runtime_ns",
+        "offset": 96,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Maximum supplied high-water observation in the fixed page_shift units. Caller must supply coherent MM/group provenance.",
+        "name": "maxrss_pages",
+        "offset": 104,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied minor-fault event count, accumulated modulo 2^64.",
+        "name": "minflt",
+        "offset": 112,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied major-fault event count, accumulated modulo 2^64.",
+        "name": "majflt",
+        "offset": 120,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied per-task block-I/O byte count, accumulated modulo 2^64 before any per-task division by 512.",
+        "name": "read_bytes",
+        "offset": 128,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied per-task block-I/O byte count, accumulated modulo 2^64 before any per-task division by 512.",
+        "name": "write_bytes",
+        "offset": 136,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied voluntary context-switch count, accumulated modulo 2^64.",
+        "name": "nvcsw",
+        "offset": 144,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Supplied involuntary context-switch count, accumulated modulo 2^64.",
+        "name": "nivcsw",
+        "offset": 152,
+        "type": "u64-le"
+      }
+    ]
+  },
+  "target": {
+    "architecture": "x86-64",
+    "buffer_abi": "address,length",
+    "byte_order": "little",
+    "external_records_only": true,
+    "native_qualification": "PENDING",
+    "word_bits": 64
+  }
+}
