@@ -133,7 +133,7 @@ jobs:
             --anoncall-compiler-dir build/paging-activate-anoncall-compiler \
             --core-compiler build/paging-activate-core-compiler/native-compiler \
             --output build/paging-activate-bootcall-compiler
-      - name: Build runtime94 and qualify paging activation
+      - name: Build runtime96 and qualify paging activation
         run: |
           make -j1 test-native-disk-init-paging-activate test-disk-init-paging-activate-transport test-disk-init-paging-activate-binding test-disk-init-activation-start-binding test-disk-init-stop-start-binding test-disk-init-paging-start-binding test-disk-init-pages-start-binding test-disk-init-cr3-refusal test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
             PYTHON=python3 \
@@ -199,9 +199,9 @@ jobs:
           runtime_path=Path('build/paging-activate-runtime/report.json')
           runtime_identity=identity(runtime_path)
           built=authenticated_report(runtime_identity);native=built['native']
-          assert built['status']=='BUILT' and built['native_linked_object_count']==95
-          assert native['linked_object_count']==95 and native['paging_activate_existing_objects_unchanged']==93
-          assert native['paging_activate_added_object_count']==1 and len(built['native_call_binding'])==24
+          assert built['status']=='BUILT' and built['native_linked_object_count']==96
+          assert native['linked_object_count']==96 and native['paging_activate_existing_objects_unchanged']==93
+          assert native['paging_activate_added_object_count']==1 and len(built['native_call_binding'])==25
           assert built['paging_activation_coordination_owned_by_hia'] is True
           assert built['assembly_paging_activation_observation_publications'] is False
           assert built['assembly_direct_paging_activation_terminal_calls']==0
@@ -218,7 +218,7 @@ jobs:
           assert previous['linked_object_count']==93
           assert native['object_paths'][:93]==previous['object_paths']
           assert native['object_sha256'][:93]==previous['object_sha256']
-          assert native['ordinary_graph_sizes']==previous['ordinary_graph_sizes']+[2]==built['closed_ordinary_graphs']
+          assert native['ordinary_graph_sizes']==previous['ordinary_graph_sizes']+[2,1]==built['closed_ordinary_graphs']
           assert native['object_paths'][93:94]==[native['paging_activate']['caller']['path']]
           assert native['stop_start_report']==previous['stop_start_report']
           for key in ('paging_activate_report','activation_start_report','stop_start_report'):
@@ -239,10 +239,10 @@ jobs:
           assert [row['bytes'] for row in paging_physical['observation_resident_roots']]==[16,16]
           assert built['physical_binding']['native_paging_activate_containment']['all_four_active_stacks_excluded'] is True
           executable=built['executable']['executable_binding']
-          assert executable['total_native_object_count']==95 and executable['base_native_object_count']==94
+          assert executable['total_native_object_count']==96 and executable['base_native_object_count']==95
           assert executable['new_native_object_count']==1
           assert [row['bits'] for row in executable['images']]==[64,32]
-          assert all(len(row['native'])==95 for row in executable['images'])
+          assert all(len(row['native'])==96 for row in executable['images'])
           for key in ('paging_activate_complete_added_native_text_bound','paging_activate_complete_added_metadata_bound',
                       'paging_activate_whole_provider_objects_preserved','paging_activate_original_terminals_shared'):
               assert executable[key] is True,key
@@ -251,7 +251,7 @@ jobs:
           assert aggregate['metadata_section']=='.hia.babi' and aggregate['metadata_magic']=='HIABCW01'
           assert aggregate['contract']==6
           assert (aggregate['metadata_bytes'],aggregate['metadata_records'],aggregate['external_call_sites'],
-                  aggregate['contributing_objects'],aggregate['object_inventory_count'])==(2656,8,5,3,95)
+                  aggregate['contributing_objects'],aggregate['object_inventory_count'])==(2656,8,5,3,96)
           blocks=aggregate['metadata_blocks']
           assert [(row['object_index'],row['offset'],row['end'],row['bytes'],row['records'],row['external_call_sites'])
                   for row in blocks]==[(91,0,672,672,2,1),(92,672,1664,992,3,2),(93,1664,2656,992,3,2)]
@@ -321,8 +321,8 @@ jobs:
           paging=reports['binding']['report'];activation=reports['activation-binding']['report']
           stop_binding=reports['stop-binding']['report']
           assert paging['native_object_count']==94 and paging['preserved_predecessor_objects']==93
-          assert paging['current_runtime_native_object_count']==95
-          assert paging['assembly_call_sites']==24 and paging['rejected_controls']==98
+          assert paging['current_runtime_native_object_count']==96
+          assert paging['assembly_call_sites']==25 and paging['rejected_controls']==98
           assert len(paging['controls'])==98 and all(row['status']=='REJECT' and row['executed'] is False for row in paging['controls'])
           assert paging['original_cr3_terminal_instances']==paging['original_pic_terminal_instances']==1
           assert (paging['bootcall_metadata_blocks'],paging['bootcall_metadata_bytes'])==(3,2656)
@@ -331,13 +331,13 @@ jobs:
                       'device_and_snapshot_only_after_coordinator_zero','original_loader_alias_lifetime_binding_preserved'):
               assert paging[key] is True,key
           assert activation['native_object_count']==93 and activation['preserved_predecessor_objects']==92
-          assert activation['current_runtime_native_object_count']==95
-          assert activation['assembly_call_sites']==24 and activation['rejected_controls']==81
+          assert activation['current_runtime_native_object_count']==96
+          assert activation['assembly_call_sites']==25 and activation['rejected_controls']==81
           assert activation['aggregate_bootcall_metadata_bound'] is True
           assert activation['original_idt_terminal_instances']==activation['original_tss_terminal_instances']==1
-          assert stop_binding['native_object_count']==92 and stop_binding['current_runtime_native_object_count']==95
+          assert stop_binding['native_object_count']==92 and stop_binding['current_runtime_native_object_count']==96
           assert stop_binding['preserved_predecessor_objects']==91
-          assert stop_binding['assembly_call_sites']==24 and stop_binding['rejected_controls']==68
+          assert stop_binding['assembly_call_sites']==25 and stop_binding['rejected_controls']==68
           assert (transport['controlled_cr3_calls'],transport['controlled_pic_calls'],transport['repeated_root_calls'])==(368,192,184)
           for name,old_objects,old_preserved in (('paging-binding',87,86),('pages-binding',85,84)):
               value=reports[name]['report']
@@ -345,12 +345,12 @@ jobs:
               assert value['rejected_controls']==62 and value['qemu_boots']==0,name
               assert value['original_images_and_sources_preserved'] is True,name
               assert value['boot_stack_proof']==built['boot_stack_proof'],name
-          assert reports['paging-binding']['report']['current_runtime_native_object_count']==95
+          assert reports['paging-binding']['report']['current_runtime_native_object_count']==96
           cr3=reports['cr3-refusal']['report']
           assert cr3['original_image']==built['executable']['image']
           assert cr3['actual_guest_executions']==cr3['native_cr3_refusals']==len(cr3['results'])==4
           assert all(row['status']=='PASS' for row in cr3['results'])
-          assert cr3['unchanged_native_object_count']==95 and cr3['actual_syscalls']==cr3['device_initialization_calls']==0
+          assert cr3['unchanged_native_object_count']==96 and cr3['actual_syscalls']==cr3['device_initialization_calls']==0
           assert cr3['original_runtime_reverified'] is True and cr3['all_sources_tools_and_images_reread'] is True
           for name in ('stop-paths','normal','process','readonly'):
               assert reports[name]['report']['runtime_image']==built['executable']['image'],name
@@ -358,7 +358,7 @@ jobs:
           assert stop['actual_guest_executions']==stop['delivered_exceptions']==stop['native_stop_report_calls']==4
           assert len(stop['results'])==4 and all(row['status']=='PASS' for row in stop['results'])
           assert stop['bounded_cpl3_fail_stop_qualified'] is True
-          assert stop['unchanged_native_object_count']==95 and stop['exact_debug_bytes_compared']==264
+          assert stop['unchanged_native_object_count']==96 and stop['exact_debug_bytes_compared']==264
           for name,count,qualification in (('normal',12,'runtime_qualified'),
                                           ('process',6,'process_runtime_qualified'),('readonly',12,'runtime_qualified')):
               guest=reports[name]['report']
@@ -379,13 +379,13 @@ jobs:
           out=Path('build/paging-activate-ci');out.mkdir()
           receipt=dict(schema='heptakernel.disk-init-paging-activate-runtime-ci.v1',status='PASS',
               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-paging-activate.yml'),
-              runtime=runtime_identity,native_objects=95,preserved_predecessor_objects=93,
-              preserved_activation_start_runtime_report=previous_receipt,assembly_call_sites=24,
+              runtime=runtime_identity,native_objects=96,preserved_predecessor_objects=93,
+              preserved_activation_start_runtime_report=previous_receipt,assembly_call_sites=25,
               source=identity('src/disk_init_paging_activate.hepta'),bootcall_aggregate=aggregate,
               stacks={name:built[name+'_stack_proof'] for name in capacities},reports=reports,
               complete_runtime_matrix_qualified=False,full_hia_rewrite_complete=False,full_linux_acceptance='HOLD')
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=95,
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=96,
               report=identity(out/'report.json')),sort_keys=True))
           PYCODE
       - name: Retain complete original build and execution evidence
@@ -399,4 +399,3 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
-

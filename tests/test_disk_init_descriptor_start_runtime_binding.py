@@ -17,6 +17,14 @@ import disk_init_descriptor_start_build_support as component
 import disk_init_bootcall_runtime_binding as bootcall
 
 
+def descriptor_start_layer(current):
+    if current['schema']==owner.SCHEMA:return current
+    assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==96
+    layer=runtime.native.read_preserved_runtime(current)
+    assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==95
+    return layer
+
+
 def reject(name,action,controls):
     try:
         action()
@@ -179,7 +187,7 @@ def run(runtime_report,output):
         runtime_report=owner.identity(runtime_report),native_executions=0,guest_executions=0,
         changed_image_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
-        built=runtime.verify_runtime(runtime_report);layer=built['native'];part=layer['descriptor_start']
+        built=runtime.verify_runtime(runtime_report);layer=descriptor_start_layer(built['native']);part=layer['descriptor_start']
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==95
         previous=owner.read_preserved_runtime(layer);assert previous['linked_object_count']==94
         assert layer['object_paths'][:94]==previous['object_paths']
@@ -199,7 +207,7 @@ def run(runtime_report,output):
         assert transport['coordinator_status_bits']==64 and transport['provider_status_bits']==32
         assert transport['activation_only_after_full_width_zero']
         assert transport['assembly_count_or_status_publications'] is False
-        assert len(built['native_call_binding'])==24
+        assert len(built['native_call_binding'])==25
         assert built['native_call_binding']['descriptors']['target_symbol']==component.EXPORT
         views=runtime.descriptor_start_physical_views(symbols,physical['allocated_load_segments'],physical['resident_roots'])
         assert views==physical['native_descriptor_start_containment']
@@ -221,20 +229,22 @@ def run(runtime_report,output):
         assert cross['exec']['reserved_preserved_gap']==cross['pages']['reserved_preserved_gap']==[736,16]
         assert cross['paging']['descriptor_observation_preserved_region']==[155672,16]
         assert cross['paging']['former_observation_slot_outside_startup_aggregate']
-        inputs=owner.bootcall_inputs(layer);graphs=[];aggregates=[]
+        inputs=runtime.native.bootcall_inputs(built['native']);graphs=[];aggregates=[]
+        bootcall.require_extension(owner.bootcall_inputs(layer),inputs)
         for path in paths:
             parsed=runtime.elf(path.read_bytes())
             graphs.append(owner.descriptor_start_graph_text_binding(layer,parsed))
             aggregate=bootcall.bind_image(inputs,parsed)
             assert (aggregate['object_inventory_count'],aggregate['contributing_objects'],aggregate['metadata_bytes'],
-                aggregate['metadata_records'],aggregate['external_call_sites'])==(95,3,2656,8,5)
+                aggregate['metadata_records'],aggregate['external_call_sites'])==(96,3,2656,8,5)
             assert [row['object_index'] for row in aggregate['metadata_blocks']]==[91,92,93]
             aggregates.append(aggregate)
         assert graphs[0]==graphs[1] and aggregates[0]==aggregates[1]
         executable=built['executable']['executable_binding']
         assert graphs[0]==executable['descriptor_start_graph_native_text']
         assert aggregates[0]==executable['bootcall_aggregate']
-        assert executable['base_native_object_count']==94 and executable['total_native_object_count']==95
+        assert executable['base_native_object_count']==95 and executable['total_native_object_count']==96
+        assert executable['descriptor_start_existing_objects_unchanged']==94
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
         assert stack['minimum_capacity_multiple']==3 and stack['additional_reserve_bytes']==4096
@@ -250,8 +260,8 @@ def run(runtime_report,output):
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):
             assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
-        report.update(status='PASS',native_object_count=95,current_runtime_native_object_count=95,
-            preserved_predecessor_objects=94,assembly_call_sites=24,rejected_controls=len(controls),
+        report.update(status='PASS',native_object_count=95,current_runtime_native_object_count=built['native_linked_object_count'],
+            preserved_predecessor_objects=94,assembly_call_sites=25,rejected_controls=len(controls),
             controls=controls,control_groups={name:len(rows) for name,rows in groups.items()},
             native_report=layer['descriptor_start_report'],transport=transport,physical=views,
             preceding_coordinator_physical_proofs=cross,native_graph=graphs[0],

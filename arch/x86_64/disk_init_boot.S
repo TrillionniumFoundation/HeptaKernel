@@ -178,15 +178,20 @@ paging_activate_call_return:
 paging_activate_guard_return:
 paging_cr3_reload_return:
 device_context_initialize_site:
-    /* Only the admitted boot owns these aliases and fixed device resources. */
-    movl $CTX,%edi
-    xorl %eax,%eax
-    movl $32,%ecx
-    rep stosq
+device_prepare_arguments_site:
+    /* Existing admitted RAM only; HIA owns device zeroing and the handoff. */
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $CTX,%edx
+    movl $256,%ecx
+device_prepare_call_site:
+    call native_disk_init_device_prepare
+device_prepare_call_return:
+    testq %rax,%rax
+    jne fatal_status
+device_prepare_guard_return:
 device_context_initialize_return:
-    movq $1,runtime_state+18*8(%rip)
-    PHASE 3
-    incq runtime_state+6*8(%rip)
+snapshot_arguments_site:
     movl $DISK,%edi
     movl $DISK_BYTES,%esi
     xorl %edx,%edx

@@ -576,6 +576,11 @@ def page_tables(data,symbols,binding,admitted,*,physical_pages=None,loader_alias
         for address in range(region['start'],region['end'],4096):
             value=translate(address);assert value and value['physical']==address and not value['user']
             private_pages.append(value)
+    device_endpoints={}
+    for name,address in (('first',CTX),('last',CTX+255)):
+        value=translate(address)
+        assert value and value['physical']==address and not value['user'] and value['writable']
+        device_endpoints[name]=value
     loader_mappings=[];high_loader_mappings=[];retired_aliases=[];user_identity=[]
     if admitted:
         for index,physical in enumerate(physical_pages[1:]):
@@ -611,6 +616,8 @@ def page_tables(data,symbols,binding,admitted,*,physical_pages=None,loader_alias
         absent_entry_bits_compared_exactly=True,nonleaf_dirty_bits_rejected=True,
         all_user_tables_unpublished_on_memory_refusal=not admitted,
         private_identity_pages=private_pages,high_capture_alias=high,distinct_user_backings=True,
+        device_context_identity_endpoints=device_endpoints,
+        device_context_ram_authority_requires_native_admission=True,
         allocated_user_supervisor_identity_aliases=user_identity,supervisor_loader_mappings=loader_mappings,
         high_supervisor_loader_mappings=high_loader_mappings,retired_loader_aliases=retired_aliases,
         loader_aliases_retired=loader_alias_retired,retired_loader_leaf_words=5 if loader_alias_retired else 0,

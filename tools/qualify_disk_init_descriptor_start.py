@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind the descriptor-start campaign to one unchanged source and runtime."""
+"""Bind descriptor or device preparation campaigns to one unchanged runtime96."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -11,9 +11,8 @@ import subprocess
 import sys
 
 if sys.flags.optimize or not __debug__:
-    raise SystemExit('Descriptor-start campaign qualification requires assertions')
+    raise SystemExit('Native runtime campaign qualification requires assertions')
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT / '.github/workflows/native-disk-init-descriptor-start.yml'
 SOURCE = ROOT / 'src/disk_init_descriptor_start.hepta'
 NAMES = ('host', 'transport', 'binding', 'paging-activate-binding',
          'activation-binding', 'stop-binding', 'paging-binding', 'pages-binding',
@@ -43,8 +42,8 @@ def authenticated(receipt):
     return json.loads(raw)
 
 
-def check_count_inventory(expected, reports):
-    assert expected['schema'] == 'heptakernel.descriptor-start-ci-counts.v1'
+def check_count_inventory(expected, reports, scope='descriptor-start'):
+    assert expected['schema'] == 'heptakernel.' + scope + '-ci-counts.v1'
     assert set(expected['campaigns']) == {'host', 'transport', 'binding'}
     for name, fields in expected['campaigns'].items():
         assert isinstance(fields, dict) and fields, name
@@ -90,7 +89,514 @@ def check_compiler_profiles(native, previous):
                 supporting_identities=[irq_lock_identity, irq_report_identity])
 
 
-def main():
+def check_device_component(built):
+    native = built['native']
+    assert native['device_prepare_predecessor_storage'] == 'sha256-bound-json-report'
+    previous_receipt = native['preserved_descriptor_start_runtime_report']
+    previous = authenticated(previous_receipt)
+    assert previous['linked_object_count'] == 95
+    assert native['object_paths'][:95] == previous['object_paths']
+    assert native['object_sha256'][:95] == previous['object_sha256']
+    assert native['compiler_identities'] == previous['compiler_identities']
+    assert native['toolchains'] == previous['toolchains']
+    check_compiler_profiles(native, previous)
+    assert native['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [1]
+    assert native['device_prepare_existing_objects_unchanged'] == 95
+    assert native['device_prepare_added_object_count'] == 1
+    assert native['device_prepare_compiler_profile'] == 'hepta.hia.program.disjoint.v1'
+    for key in ('device_preparation_owned_by_hia', 'device_prepare_new_closed_ordinary_graph',
+                'device_prepare_bootcall_metadata_unchanged'):
+        assert native[key] is True, key
+    for key in ('assembly_device_context_zeroing', 'assembly_device_prepare_publications',
+                'device_prepare_mixed_native_prelink_gate_claimed'):
+        assert native[key] is False, key
+    assert (native['device_prepare_closed_graph_objects'], native['device_prepare_closed_graph_abi_records'],
+            native['device_prepare_closed_graph_relocations'], native['device_prepare_gate_capacity'],
+            native['device_prepare_external_provider_count']) == (1, 1, 0, 24, 0)
+    assert (native['device_prepare_bootcall_metadata_blocks'],
+            native['device_prepare_bootcall_metadata_bytes']) == (3, 2656)
+    part = authenticated(native['device_prepare_report'])
+    assert part == native['device_prepare'] and part['status'] == 'COMPILED'
+    assert (part['native_object_count'], part['external_provider_count']) == (1, 0)
+    assert part['providers'] == {}
+    assert part['binding']['source'] == identity(ROOT / 'src/disk_init_device_prepare.hepta')
+    contract = authenticated(part['binding']['abi'])
+    assert part['binding']['contract'] == contract
+    assert contract['exact_root_bytes'] == [512, 256] and contract['machine_argument_words'] == 4
+    assert contract['runtime_fields'] == dict(phase=16, snapshot_count=48, device_admitted=144)
+    assert contract['device_admitted_value'] == 1 and contract['device_phase'] == 3
+    assert contract['device_bytes_zeroed'] == 256 and contract['preserved_runtime_bytes'] == 488
+    assert contract['status_bits'] == contract['counter_bits'] == 64
+    assert contract['imports'] == [] and contract['counter_wrap'] is True
+    assert contract['source_sha256'] == part['binding']['source']['sha256']
+    assert native['object_paths'][95:] == [part['caller']['path']]
+    assert native['object_sha256'][95:] == [part['caller']['object_sha256']]
+    assert identity(part['caller']['path'])['sha256'] == part['caller']['object_sha256']
+    gate = part['graph']['prelink']
+    assert (gate['objects'], gate['records'], gate['relocations'],
+            gate['object_capacity'], gate['code']) == (1, 1, 0, 24, 0)
+    assert gate['admitted_object_sha256'] == [part['caller']['object_sha256']]
+    assert part['graph']['object_paths'] == [part['caller']['path']]
+    assert part['graph']['object_sha256'] == [part['caller']['object_sha256']]
+    assert part['privileged_operations'] == part['guest_executions'] == 0
+    assert part['runtime_qualified'] is False and part['host_physical_authority_claimed'] is False
+    assert native['descriptor_start_report'] == previous['descriptor_start_report']
+    assert native['descriptor_start'] == previous['descriptor_start']
+    executable = built['executable']['executable_binding']
+    assert executable['device_prepare_complete_added_native_text_bound'] is True
+    assert executable['device_prepare_existing_objects_unchanged'] == 95
+    assert executable['device_prepare_external_provider_count'] == 0
+    assert executable['device_prepare_bootcall_metadata_unchanged'] is True
+    assert executable['device_prepare_mixed_native_prelink_gate_claimed'] is False
+    text = executable['device_prepare_native_text']
+    assert text['path'] == part['caller']['path']
+    assert text['object_sha256'] == part['caller']['object_sha256']
+    assert text['original_text_sha256'] == text['loaded_text_sha256']
+    assert text['text_bytes'] > 0 and text['relocations'] == []
+    assert all(row['native'][95] == text for row in executable['images'])
+    physical = built['physical_binding']
+    symbols = physical['symbols']
+    device = physical['native_device_prepare_containment']
+    runtime_address = symbols['runtime_state']
+    assert runtime_address == symbols['exec_fetch_context']
+    assert symbols['exec_fetch_context_end'] == runtime_address + 512
+    assert symbols['CTX'] == 0x5f0000
+    views = [
+        dict(name='runtime', address=runtime_address, bytes=512, readonly=False, external_reservation=False),
+        dict(name='device', address=0x5f0000, bytes=256, readonly=False, external_reservation=True)]
+    assert physical['native_device_prepare_views'] == device['views'] == views
+    assert device['root_bytes'] == [512, 256]
+    assert device['runtime_resident_root'] == dict(name='exec_fetch_context', start=runtime_address,
+        end=runtime_address + 512, bytes=512, kind='mutable')
+    assert device['device_external_reservation'] == dict(name='device-context', start=0x5ef000, end=0x5f1000)
+    assert (device['device_address'], device['device_bytes']) == (0x5f0000, 256)
+    assert device['runtime_fields'] == contract['runtime_fields']
+    assert device['runtime_preserved_regions'] == contract['runtime_preserved_regions']
+    assert device['preserved_runtime_bytes'] == 488
+    for key in ('pairwise_disjoint', 'all_four_active_stacks_excluded', 'existing_external_reservation_reused',
+                'device_view_outside_every_elf_load', 'device_view_outside_every_elf_resident_root',
+                'device_is_ordinary_ram', 'device_zeroing_is_not_elf_zero_fill',
+                'requires_actual_native_memory_admission', 'actual_mapping_requires_guest_observation',
+                'no_device_or_dma_io_in_component'):
+        assert device[key] is True, key
+    assert device['new_allocations'] == device['new_elf_resident_roots'] == 0
+    assert device['compiler_proves_physical_authority'] is False
+    assert device['atomic_multiword_publication_claimed'] is False
+    assert device['memory_admission_contract'] == identity(ROOT / 'compatibility/disk-boot-memory-abi.json')
+    assert device['memory_receipt_context_offsets'] == [96, 104]
+    assert device['mapping'] == dict(identity=True, supervisor=True, writable=True,
+        identity_pde_index=2, global_table_word_index=1026, expected_entry_without_hardware_ad=0x400083,
+        hardware_ad_mask=0x60, unchanged_by_page_publication=True,
+        unaffected_identity_exclusive_maximum=0x600000)
+    transport = built['native_device_prepare_binding']
+    assert transport['native_export'] == 'native_disk_init_device_prepare'
+    assert transport['root_bytes'] == [512, 256] and transport['machine_argument_words'] == 4
+    assert transport['status_bits'] == 64
+    assert [len(bytes.fromhex(transport[key])) for key in
+            ('argument_bytes_hex', 'call_bytes_hex', 'status_guard_bytes_hex')] == [22, 5, 9]
+    assert len(bytes.fromhex(transport['snapshot_argument_bytes_hex'])) == 23
+    assert len(bytes.fromhex(transport['snapshot_call_bytes_hex'])) == 5
+    assert transport['runtime_fields'] == contract['runtime_fields']
+    assert transport['publication_order'] == contract['publication_order']
+    assert transport['device_context_address'] == 0x5f0000 and transport['device_context_bytes'] == 256
+    assert transport['device_prepare_arguments_site'] == symbols['paging_activate_guard_return']
+    assert transport['device_prepare_call_site'] == transport['device_prepare_arguments_site'] + 22
+    assert transport['device_prepare_call_return'] == transport['device_prepare_call_site'] + 5
+    assert transport['device_prepare_guard_return'] == transport['device_prepare_call_return'] + 9
+    assert transport['snapshot_arguments_site'] == transport['device_prepare_guard_return']
+    for key in ('only_after_paging_activate_zero', 'snapshot_only_after_device_prepare_zero',
+                'device_preparation_owned_by_hia', 'original_snapshot_arguments_preserved',
+                'original_snapshot_provider_unchanged', 'no_privileged_or_device_operations_in_component'):
+        assert transport[key] is True, key
+    assert transport['assembly_device_context_zeroing'] is False
+    assert transport['assembly_device_prepare_publications'] is False
+    assert transport['external_component_imports'] == 0
+    assert identity(previous_receipt['path']) == previous_receipt
+    return part, previous_receipt
+
+
+def verify_device_transport_artifacts(root, transport, component):
+    """Authenticate and replay saved data; never launch a native process.
+
+    The caller separately binds the returned source/native/transport invariants
+    to its full runtime image and rereads every returned identity at the end of
+    qualification.  This function grants no kernel, privileged, or physical
+    memory execution credit.  In particular it does not call native.verify(),
+    measure_stack(), the transport main(), or any recorded command.
+    """
+    import gzip
+    import hashlib
+    import json
+    import runpy
+    import sys
+    from pathlib import Path
+
+    if sys.flags.optimize or not __debug__:
+        raise RuntimeError('Saved transport readback requires assertions')
+    root = Path(root).resolve()
+    assert root.is_dir()
+    identities = {}
+
+    def digest(raw):
+        return hashlib.sha256(raw).hexdigest()
+
+    def file_identity(path):
+        path = Path(path).resolve()
+        total = 0
+        hasher = hashlib.sha256()
+        with path.open('rb') as stream:
+            while chunk := stream.read(1024 * 1024):
+                total += len(chunk)
+                hasher.update(chunk)
+        return dict(path=str(path), bytes=total, sha256=hasher.hexdigest())
+
+    def retain(expected):
+        assert isinstance(expected, dict)
+        assert {'path', 'bytes', 'sha256'} <= set(expected)
+        wanted = {key: expected[key] for key in ('path', 'bytes', 'sha256')}
+        path = Path(wanted['path'])
+        assert path.is_absolute() and str(path.resolve()) == wanted['path']
+        assert type(wanted['bytes']) is int and wanted['bytes'] >= 0
+        assert isinstance(wanted['sha256'], str) and len(wanted['sha256']) == 64
+        if wanted['path'] in identities:
+            assert identities[wanted['path']] == wanted
+        else:
+            assert file_identity(path) == wanted, wanted['path']
+            identities[wanted['path']] = wanted
+        return wanted
+
+    def collect_receipts(value):
+        if isinstance(value, dict):
+            if {'path', 'bytes', 'sha256'} <= set(value):
+                retain(value)
+            for nested in value.values():
+                collect_receipts(nested)
+        elif isinstance(value, list):
+            for nested in value:
+                collect_receipts(nested)
+
+    def read_receipt(expected):
+        wanted = retain(expected)
+        raw = Path(wanted['path']).read_bytes()
+        assert len(raw) == wanted['bytes'] and digest(raw) == wanted['sha256']
+        return raw
+
+    def relative_name(name):
+        assert isinstance(name, str)
+        path = Path(name)
+        assert not path.is_absolute() and path.parts
+        assert all(part not in ('.', '..') for part in path.parts)
+        assert path.as_posix() == name
+        return path
+
+    assert transport['schema'] == 'heptakernel.disk-init-device-prepare-transport.v1'
+    assert transport['status'] == 'PASS'
+    assert component['schema'] == 'heptakernel.disk-init-device-prepare-native.v1'
+    assert component['status'] == 'COMPILED'
+    output = Path(transport['output']).resolve()
+    component_output = Path(component['output']).resolve()
+    assert output.is_relative_to(root) and component_output.is_relative_to(root)
+    report_receipt = file_identity(output / 'report.json')
+    assert json.loads(read_receipt(report_receipt)) == transport
+    component_raw = read_receipt(transport['native_report'])
+    assert json.loads(component_raw) == component
+    assert Path(transport['native_report']['path']) == component_output / 'report.json'
+    assert read_receipt(transport['native_report_snapshot']) == component_raw
+    assert transport['native_object'] == component['caller']
+
+    # Authenticate original source files and both independently retained copies
+    # before importing any project readback helpers.
+    source_inputs = transport['source_inputs']
+    assert isinstance(source_inputs, dict) and source_inputs
+    assert set(component['source_inputs']) <= set(source_inputs)
+    for report, capture_output in ((component, component_output), (transport, output)):
+        for name, expected in sorted(report['source_inputs'].items()):
+            relative = relative_name(name)
+            assert Path(expected['path']) == root / relative
+            assert source_inputs[name] == expected
+            original = read_receipt(expected)
+            capture_path = capture_output / 'inputs' / relative
+            captured = file_identity(capture_path)
+            assert (captured['bytes'], captured['sha256']) == (expected['bytes'], expected['sha256'])
+            assert read_receipt(captured) == original
+
+    # Every exact receipt in the reports is reread, including tools, sealed-link
+    # source objects, compile logs, the executable and all saved data products.
+    collect_receipts(component)
+    collect_receipts(transport)
+    manifest = json.loads(read_receipt(transport['artifact_manifest']))
+    assert isinstance(manifest, dict) and manifest
+    for name, expected in sorted(manifest.items()):
+        relative = relative_name(name)
+        assert Path(expected['path']) == output / relative
+        retain(expected)
+    manifest_name = Path(transport['artifact_manifest']['path']).relative_to(output).as_posix()
+    assert manifest_name == 'artifacts.json'
+    actual_artifacts = {path.relative_to(output).as_posix()
+                        for path in output.rglob('*') if path.is_file()}
+    assert actual_artifacts == set(manifest) | {'report.json', manifest_name}
+    assert 'report.json' not in manifest and manifest_name not in manifest
+
+    test_relative = 'tests/test_disk_init_device_prepare_transport.py'
+    test_path = root / test_relative
+    assert test_relative in source_inputs
+    assert file_identity(test_path) == source_inputs[test_relative]
+    old_path = sys.path[:]
+    old_bytecode = sys.dont_write_bytecode
+    try:
+        # run_name deliberately differs from __main__; importing only defines
+        # the producer's pure ELF/source/input/observation readback routines.
+        sys.dont_write_bytecode = True
+        module = runpy.run_path(str(test_path), run_name='heptakernel_device_transport_saved_readback')
+    finally:
+        sys.path[:] = old_path
+        sys.dont_write_bytecode = old_bytecode
+    assert module['ROOT'] == root
+    native = module['native']
+    assert Path(native.__file__).resolve() == root / 'tests/disk_init_device_prepare_build_support.py'
+    assert {str(path.relative_to(root)) for path in module['source_paths']()} == set(source_inputs)
+    export = native.EXPORT
+    assert export == 'native_disk_init_device_prepare'
+
+    assembly = read_receipt(source_inputs['arch/x86_64/disk_init_boot.S'])
+    fragment = module['production_fragment'](assembly)
+    assert read_receipt(transport['production_fragment']) == fragment.encode('utf-8')
+    assert read_receipt(transport['host_wrapper_assembly']) == module['assembly_fixture'](fragment).encode('utf-8')
+
+    host_binding = transport['production_transport_binding']
+    executable_path = Path(host_binding['executable']['path'])
+    retain(host_binding['executable'])
+    assert module['bind_transport'](executable_path) == host_binding
+    assert (host_binding['native_export'], host_binding['root_bytes'],
+            host_binding['machine_argument_words'], host_binding['status_bits']) == (export, [512, 256], 4, 64)
+    assert host_binding['device_address'] == 0x5f0000
+    assert host_binding['call_site'] - host_binding['site'] == 22
+    assert host_binding['call_return'] - host_binding['call_site'] == 5
+    assert host_binding['successor'] - host_binding['call_return'] == 9
+    expected_transport = bytes.fromhex(host_binding['transport_bytes_hex'])
+    assert len(expected_transport) == host_binding['transport_bytes'] == 36
+    assert expected_transport == b''.join(bytes.fromhex(host_binding[key]) for key in
+        ('argument_bytes_hex', 'call_bytes_hex', 'status_guard_bytes_hex'))
+    assert host_binding['pie'] is True
+    assert host_binding['production_snapshot_invoked'] is False
+    assert host_binding['snapshot_successor_returns_before_argument_setup'] is True
+
+    caller = component['caller']
+    caller_receipt = file_identity(caller['path'])
+    assert caller_receipt['sha256'] == caller['object_sha256']
+    caller_raw = read_receipt(caller_receipt)
+    object_image = module['elf'](caller_raw)
+    native_text = object_image['sections']['.text']['data']
+    export_offset = object_image['symbols'][export]['value']
+    assert len(native_text) == caller['text_bytes'] == transport['native_text_binding'][export]['text_bytes']
+    assert digest(native_text) == caller['text_sha256']
+    assert 0 <= export_offset < len(native_text)
+    host_text = native.text_bindings({export: caller}, executable_path)
+    assert host_text == transport['native_text_binding']
+    assert native.text_bindings({export: caller}, component['shared_library']['path']) == component['native_text_binding']
+    host_row = host_text[export]
+    component_row = component['native_text_binding'][export]
+    for key in ('object_sha256', 'original_text_sha256', 'loaded_text_sha256', 'text_bytes', 'relocations'):
+        assert host_row[key] == component_row[key]
+    assert host_row['object_sha256'] == caller['object_sha256']
+    assert host_row['original_text_sha256'] == host_row['loaded_text_sha256'] == digest(native_text)
+    assert host_row['relocations'] == []
+    assert host_binding['native_address'] == host_row['text_base'] + export_offset
+
+    sealed = transport['immutable_link_inputs']
+    assert len(sealed['object_identities']) == len(sealed['sha256']) == 3
+    assert sealed['sha256'] == [row['sha256'] for row in sealed['object_identities']]
+    assert sealed['object_identities'][-1] == caller_receipt
+    assert len(transport['commands']) == 4
+    assert all(row['returncode'] == 0 for row in transport['commands'])
+    invocation = transport['commands'][-1]
+    assert invocation['argv'] == [str(executable_path)]
+    assert invocation['stdin'] == transport['input']
+    assert invocation['stdout'] == transport['observations']
+
+    seed = read_receipt(transport['seed'])
+    assert len(seed) == 32
+    cases = module['planned_cases'](seed)
+    saved_input = module['parse_input'](read_receipt(transport['input']), native_text, export_offset, expected_transport)
+    assert saved_input == [{key: row[key] for key in ('reuse', 'runtime', 'reservation')} for row in cases]
+    saved_output = module['parse_output'](read_receipt(transport['observations']))
+    assert len(cases) == len(saved_input) == len(saved_output) == 256
+    inventory = [dict(name=row['name'], counter=row['counter'], dirty_seed=row['dirty_seed'], reuse=row['reuse'],
+                      runtime_sha256=digest(row['runtime']), reservation_sha256=digest(row['reservation']))
+                 for row in cases]
+    assert json.loads(read_receipt(transport['case_inventory'])) == inventory
+
+    counts = dict(native_entries=0, snapshot_admissions=0, refusal_calls=0, repeated_root_calls=0)
+    summaries = []
+    previous = None
+    trace_path = Path(transport['trace']['path'])
+    retain(transport['trace'])
+    with gzip.open(trace_path, 'rt', encoding='utf-8') as trace:
+        for index, (case, before, after) in enumerate(zip(cases, saved_input, saved_output, strict=True)):
+            module['validate_observation'](before, after, previous)
+            previous = after
+            expected_trace = {name: after[name] for name in module['SCALARS']}
+            expected_trace.update(index=index, name=case['name'], counter=case['counter'], dirty_seed=case['dirty_seed'],
+                runtime_before_hex=before['runtime'].hex(), reservation_before_hex=before['reservation'].hex(),
+                runtime_after_guarded_hex=after['runtime_guarded'].hex(), reservation_after_hex=after['reservation'].hex())
+            line = trace.readline()
+            assert line and json.loads(line) == expected_trace
+            summaries.append(dict(index=index, name=case['name'], reuse=after['reuse'], result=after['result'],
+                snapshot_admitted=after['snapshot_admitted'], fatal_calls=after['fatal_calls'],
+                entry_rsp=after['entry_rsp'], call_rsp=after['call_rsp'], return_rsp=after['return_rsp'], exit_rsp=after['exit_rsp'],
+                runtime_sha256=digest(after['runtime_guarded'][32:-32]), reservation_sha256=digest(after['reservation'])))
+            counts['native_entries'] += 1
+            counts['snapshot_admissions'] += after['snapshot_admitted']
+            counts['refusal_calls'] += after['fatal_calls']
+            counts['repeated_root_calls'] += before['reuse']
+        assert trace.readline() == ''
+    assert summaries == transport['cases']
+    expected_counts = dict(native_entries=256, snapshot_admissions=256, refusal_calls=0, repeated_root_calls=128)
+    assert counts == module['replay_trace'](trace_path) == transport['independent_trace_readback'] == expected_counts
+    assert all(transport[key] == value for key, value in counts.items())
+    assert transport['actual_coordinator_calls'] == transport['total_native_coordinator_calls'] == transport['successful_calls'] == 256
+    assert transport['counter_boundary_values'] == 16 and transport['dirty_seeds_per_counter'] == 8
+    assert transport['complete_root_bytes_compared'] == 8704 * 256
+    assert transport['runtime_guard_bytes_compared'] == 64 * 256
+    assert transport['call_rsp_alignment'] == 16 and transport['actual_rsp_restored'] is True
+    assert transport['reservation'] == dict(base=0x5ef000, bytes=8192)
+    assert transport['device_view'] == dict(base=0x5f0000, bytes=256)
+    assert transport['fixed_mapping_mode'] == 'MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE'
+    assert transport['snapshot_admission_is_host_successor_marker'] is True
+    for key in ('compiled_control_calls', 'synthetic_coordinator_calls', 'controlled_import_calls',
+                'production_snapshot_calls', 'privileged_operations', 'device_io_operations', 'guest_executions'):
+        assert transport[key] == 0
+    for key in ('runtime_qualified', 'physical_memory_access', 'host_physical_authority_claimed',
+                'nonzero_status_execution_tested', 'intermediate_publication_order_observed'):
+        assert transport[key] is False
+
+    # No observed artifact may change during readback.  Return the complete
+    # identity set so the integrating qualifier can repeat this at its end.
+    receipts = [identities[path] for path in sorted(identities)]
+    assert all(file_identity(row['path']) == row for row in receipts)
+    return dict(status='PASS', native_entries=256, native_executions=0,
+        snapshot_admissions=256, refusal_calls=0, repeated_root_calls=128,
+        source_inputs_checked=len(source_inputs), artifact_files_checked=len(manifest),
+        retained_identities=len(receipts), identities=receipts,
+        complete_root_bytes_compared=8704 * 256, runtime_guard_bytes_compared=64 * 256,
+        loaded_production_transport_bytes=36, native_text_bytes=len(native_text),
+        saved_input_output_trace_bound=True, native_report_snapshot_exact=True,
+        production_fragment_and_host_elf_rederived=True,
+        runtime_qualified=False, full_image_binding_claimed=False,
+        privileged_operations=0, guest_executions=0, physical_memory_access=False)
+
+
+def check_device_reports(built, component, reports, runtime_identity):
+    native = built['native']
+    for name in ('host', 'transport', 'binding'):
+        assert reports[name]['report']['native_report'] == native['device_prepare_report'], name
+    host = reports['host']['report']
+    assert host['schema'] == 'heptakernel.disk-init-device-prepare-host.v1'
+    assert host['total_native_coordinator_calls'] == host['actual_coordinator_calls'] == 429
+    assert host['successful_calls'] + host['shape_refusal_calls'] == 429
+    assert host['device_byte_calls'] == host['device_bytes_zeroed_per_success'] == 256
+    assert host['complete_root_bytes_compared'] == host['actual_coordinator_calls'] * 768
+    assert host['guard_bytes_compared'] == host['actual_coordinator_calls'] * 128
+    assert host['status_bits'] == host['counter_bits'] == 64
+    assert host['all_sources_objects_loaded_text_and_saved_roots_reread'] is True
+    assert host['original_component_only'] is True
+    assert host['intermediate_publication_order_observed'] is False
+    assert host['host_physical_authority_claimed'] is False
+    assert host['runtime_qualified'] is False
+    assert host['compiled_control_calls'] == host['deliberate_host_faults'] == 0
+    assert host['privileged_operations'] == host['device_io_operations'] == host['guest_executions'] == 0
+    transport = reports['transport']['report']
+    assert transport['schema'] == 'heptakernel.disk-init-device-prepare-transport.v1'
+    assert transport['native_object'] == component['caller']
+    assert transport['native_entries'] == transport['actual_coordinator_calls'] == 256
+    assert transport['total_native_coordinator_calls'] == transport['snapshot_admissions'] == 256
+    assert transport['successful_calls'] == 256
+    assert transport['refusal_calls'] == 0 and transport['repeated_root_calls'] == 128
+    assert transport['counter_boundary_values'] == 16 and transport['dirty_seeds_per_counter'] == 8
+    assert transport['complete_root_bytes_per_call'] == 512 + 8192
+    assert transport['complete_root_bytes_compared'] == 256 * (512 + 8192)
+    assert transport['runtime_guard_bytes_per_call'] == 64
+    assert transport['runtime_guard_bytes_compared'] == 256 * 64
+    assert transport['preserved_runtime_bytes_per_call'] == 488
+    assert transport['preserved_reservation_bytes_per_call'] == 8192 - 256
+    assert transport['loaded_production_transport_bytes'] == 36
+    for key in ('loaded_native_text_unchanged', 'production_fragment_copied_verbatim',
+                'loaded_production_transport_checked_before_and_after_every_call',
+                'complete_runtime_root_compared', 'complete_reservation_compared', 'runtime_guards_unchanged',
+                'roots_reused_without_reset', 'previous_actual_roots_matched_next_input',
+                'user_space_only_fixed_mapping', 'fresh_anonymous_userspace_reservation',
+                'mapping_does_not_replace_existing_regions', 'ordinary_pie_process',
+                'original_loaded_native_text_checked_before_and_after_every_call',
+                'all_sources_tools_objects_loaded_text_and_saved_roots_reread',
+                'full_runtime_and_reservation_compared', 'actual_rsp_restored',
+                'snapshot_admission_is_host_successor_marker'):
+        assert transport[key] is True, key
+    for key in ('runtime_qualified', 'physical_memory_access', 'host_physical_authority_claimed',
+                'nonzero_status_execution_tested', 'intermediate_publication_order_observed'):
+        assert transport[key] is False, key
+    assert transport['privileged_operations'] == transport['device_io_operations'] == transport['guest_executions'] == 0
+    assert transport['synthetic_coordinator_calls'] == transport['compiled_control_calls'] == 0
+    assert transport['controlled_import_calls'] == transport['production_snapshot_calls'] == 0
+    assert transport['call_rsp_alignment'] == 16
+    assert transport['fixed_mapping_mode'] == 'MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE'
+    assert transport['reservation'] == dict(base=0x5ef000, bytes=8192)
+    assert transport['device_view'] == dict(base=0x5f0000, bytes=256)
+    host_binding = transport['production_transport_binding']
+    image_binding = built['native_device_prepare_binding']
+    for key in ('native_export', 'root_bytes', 'machine_argument_words', 'status_bits'):
+        assert host_binding[key] == image_binding[key], key
+    assert host_binding['device_address'] == image_binding['device_context_address'] == 0x5f0000
+    assert host_binding['transport_bytes'] == 36
+    assert [len(bytes.fromhex(host_binding[key])) for key in
+            ('argument_bytes_hex', 'call_bytes_hex', 'status_guard_bytes_hex')] == [22, 5, 9]
+    assert host_binding['transport_bytes_hex'] == ''.join(host_binding[key] for key in
+        ('argument_bytes_hex', 'call_bytes_hex', 'status_guard_bytes_hex'))
+    assert host_binding['call_site'] == host_binding['site'] + 22
+    assert host_binding['call_return'] == host_binding['call_site'] + 5
+    assert host_binding['successor'] == host_binding['call_return'] + 9
+    assert host_binding['host_outer_stack_adjustment_bytes'] == 8
+    assert host_binding['pie'] is True
+    assert host_binding['production_snapshot_invoked'] is False
+    assert host_binding['snapshot_successor_returns_before_argument_setup'] is True
+    host_text = transport['native_text_binding']['native_disk_init_device_prepare']
+    image_text = built['executable']['executable_binding']['device_prepare_native_text']
+    for key in ('object_sha256', 'original_text_sha256', 'loaded_text_sha256', 'text_bytes', 'relocations'):
+        assert host_text[key] == image_text[key], key
+    for relative in ('arch/x86_64/disk_init_boot.S', 'src/disk_init_device_prepare.hepta',
+                     'compatibility/disk-init-device-prepare-abi.json',
+                     'tests/disk_init_device_prepare_build_support.py'):
+        assert transport['source_inputs'][relative] == built['source_inputs'][relative], relative
+    for relative in set(transport['source_inputs']) & set(built['source_inputs']):
+        assert transport['source_inputs'][relative] == built['source_inputs'][relative], relative
+    readback = verify_device_transport_artifacts(ROOT, transport, component)
+    binding = reports['binding']['report']
+    assert binding['schema'] == 'heptakernel.disk-init-device-prepare-runtime-binding.v1'
+    assert binding['runtime_report'] == runtime_identity
+    assert binding['native_object_count'] == binding['current_runtime_native_object_count'] == 96
+    assert binding['preserved_predecessor_objects'] == 95 and binding['assembly_call_sites'] == 25
+    assert binding['native_executions'] == binding['guest_executions'] == 0
+    assert binding['changed_images_created'] == binding['changed_image_executions'] == 0
+    assert binding['control_groups'] == dict(custody=6, physical=12)
+    assert binding['transport'] == built['native_device_prepare_binding']
+    assert binding['physical'] == built['physical_binding']['native_device_prepare_containment']
+    assert binding['native_text'] == built['executable']['executable_binding']['device_prepare_native_text']
+    assert binding['bootcall_aggregate'] == built['executable']['executable_binding']['bootcall_aggregate']
+    assert binding['image_consistency_checks'] == len(binding['image_checks']) == 2
+    assert [row['bits'] for row in binding['image_checks']] == [64, 32]
+    for key, row in zip(('linked', 'image'), binding['image_checks'], strict=True):
+        assert row['image'] == built['executable'][key]
+        assert row['complete_added_text_bound'] is True and row['complete_metadata_bound'] is True
+        assert row['executed'] is False
+    assert binding['original_images_and_sources_preserved'] is True
+    assert binding['all_twelve_compiler_identities_preserved'] is True
+    assert binding['top_level_compiler_identity_count'] == 11
+    assert binding['compiler_profile_count'] == 12
+    assert len(binding['controls']) == len({row['name'] for row in binding['controls']}) == binding['rejected_controls'] > 0
+    assert all(row['status'] == 'REJECT' and row['executed'] is False for row in binding['controls'])
+    return readback
+
+
+def main(*, device_prepare=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime-report', type=Path, required=True)
     parser.add_argument('--report-prefix', type=Path, required=True)
@@ -98,6 +604,8 @@ def main():
     parser.add_argument('--source-commit', required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
+    scope = 'device-prepare' if device_prepare else 'descriptor-start'
+    workflow = ROOT / ('.github/workflows/native-disk-init-' + scope + '.yml')
     assert Path.cwd().resolve() == ROOT
     assert re.fullmatch('[0-9a-f]{40}', args.source_commit)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
@@ -108,8 +616,8 @@ def main():
     built = authenticated(runtime_identity)
     native = built['native']
     assert built['status'] == 'BUILT'
-    assert built['native_linked_object_count'] == native['linked_object_count'] == 95
-    assert len(built['native_call_binding']) == 24
+    assert built['native_linked_object_count'] == native['linked_object_count'] == 96
+    assert len(built['native_call_binding']) == 25
     assert native['descriptor_start_existing_objects_unchanged'] == 94
     assert native['descriptor_start_added_object_count'] == 1
     assert native['descriptor_start_compiler_profile'] == 'hepta.hia.program.disjoint.v1'
@@ -126,8 +634,9 @@ def main():
     assert native['compiler_identities'] == previous['compiler_identities']
     assert native['toolchains'] == previous['toolchains']
     compiler_profiles = check_compiler_profiles(native, previous)
-    assert native['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [2]
+    assert native['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [2, 1]
     assert built['closed_ordinary_graphs'] == native['ordinary_graph_sizes']
+    device_component, device_predecessor_receipt = check_device_component(built)
     component = authenticated(native['descriptor_start_report'])
     assert component == native['descriptor_start']
     for key in ('paging_activate_report', 'activation_start_report', 'stop_start_report'):
@@ -169,18 +678,18 @@ def main():
         assert all(end <= first or last <= start for start, end in intervals)
     assert built['native_call_binding']['descriptors']['target_symbol'] == 'native_disk_init_descriptor_start'
     executable = built['executable']['executable_binding']
-    assert executable['total_native_object_count'] == 95
-    assert executable['base_native_object_count'] == 94
+    assert executable['total_native_object_count'] == 96
+    assert executable['base_native_object_count'] == 95
     assert executable['new_native_object_count'] == 1
     assert [row['bits'] for row in executable['images']] == [64, 32]
-    assert all(len(row['native']) == 95 for row in executable['images'])
+    assert all(len(row['native']) == 96 for row in executable['images'])
     aggregate = executable['bootcall_aggregate']
     assert aggregate['schema'] == 'heptakernel.disk-init-bootcall-runtime-aggregate.v1'
     assert aggregate['metadata_section'] == '.hia.babi'
     assert aggregate['metadata_magic'] == 'HIABCW01' and aggregate['contract'] == 6
     assert (aggregate['metadata_bytes'], aggregate['metadata_records'],
             aggregate['external_call_sites'], aggregate['contributing_objects'],
-            aggregate['object_inventory_count']) == (2656, 8, 5, 3, 95)
+            aggregate['object_inventory_count']) == (2656, 8, 5, 3, 96)
     blocks = aggregate['metadata_blocks']
     assert [(r['object_index'], r['offset'], r['end'], r['bytes'],
              r['records'], r['external_call_sites']) for r in blocks] == [
@@ -208,19 +717,35 @@ def main():
         assert proof['required_stack_bytes'] == 3 * proof['maximum_stack_bytes'] + 4096 <= capacity
         assert proof['configured_stack_bytes'] == capacity
     assert built['boot_stack_proof']['candidate_only'] is False
-    reports = {}
+    reports, all_reports, device_reports = {}, {}, {}
     for name in NAMES:
-        receipt = identity(str(args.report_prefix) + '-' + name + '/report.json')
+        stored_name = 'descriptor-' + name if device_prepare and name in ('host', 'transport', 'binding') else name
+        receipt = identity(str(args.report_prefix) + '-' + stored_name + '/report.json')
         value = authenticated(receipt)
-        assert value['status'] == 'PASS' and value['full_linux_acceptance'] == 'HOLD', name
-        reports[name] = dict(receipt=receipt, report=value)
+        assert value['status'] == 'PASS' and value['full_linux_acceptance'] == 'HOLD', stored_name
+        reports[name] = all_reports[stored_name] = dict(receipt=receipt, report=value)
+    if device_prepare:
+        for name in ('host', 'transport', 'binding'):
+            receipt = identity(str(args.report_prefix) + '-' + name + '/report.json')
+            value = authenticated(receipt)
+            assert value['status'] == 'PASS' and value['full_linux_acceptance'] == 'HOLD', name
+            device_reports[name] = all_reports[name] = dict(receipt=receipt, report=value)
     for name in set(NAMES) - {'host', 'transport', 'aggregate-controls', 'activation-observer'}:
         assert reports[name]['report']['runtime_report'] == runtime_identity, name
     for name in ('host', 'transport', 'binding'):
         assert reports[name]['report']['native_report'] == native['descriptor_start_report'], name
     counts_identity = identity(args.expected_counts)
     expected_counts = authenticated(counts_identity)
-    check_count_inventory(expected_counts, reports)
+    device_transport_readback = None
+    if device_prepare:
+        descriptor_counts_identity = identity(ROOT / 'compatibility/disk-init-descriptor-start-ci-counts.json')
+        descriptor_counts = authenticated(descriptor_counts_identity)
+        check_count_inventory(descriptor_counts, reports)
+        check_count_inventory(expected_counts, device_reports, scope='device-prepare')
+        device_transport_readback = check_device_reports(built, device_component, device_reports, runtime_identity)
+    else:
+        descriptor_counts_identity = counts_identity
+        check_count_inventory(expected_counts, reports)
     transport = reports['transport']['report']
     assert transport['native_object'] == component['caller']
     assert transport['provider_status_bits'] == 32 and transport['coordinator_status_bits'] == 64
@@ -238,7 +763,8 @@ def main():
         assert transport['production_transport_binding'][name] == transport_binding[name], name
     binding = reports['binding']['report']
     assert binding['native_object_count'] == 95 and binding['preserved_predecessor_objects'] == 94
-    assert binding['assembly_call_sites'] == 24
+    assert binding['current_runtime_native_object_count'] == 96
+    assert binding['assembly_call_sites'] == 25
     assert len(binding['controls']) == binding['rejected_controls']
     assert len({row['name'] for row in binding['controls']}) == len(binding['controls'])
     assert all(row['status'] == 'REJECT' and row['executed'] is False for row in binding['controls'])
@@ -249,8 +775,8 @@ def main():
         value = reports[name]['report']
         assert value['native_object_count'] == objects
         assert value['preserved_predecessor_objects'] == preserved
-        assert value['current_runtime_native_object_count'] == 95
-        assert value['assembly_call_sites'] == 24 and value['rejected_controls'] == rejected
+        assert value['current_runtime_native_object_count'] == 96
+        assert value['assembly_call_sites'] == 25 and value['rejected_controls'] == rejected
         assert value['native_report'] == native[component_key]
     for name, objects, preserved in (('paging-binding', 87, 86), ('pages-binding', 85, 84)):
         value = reports[name]['report']
@@ -258,7 +784,7 @@ def main():
         assert value['rejected_controls'] == 62 and value['qemu_boots'] == 0
         assert value['original_images_and_sources_preserved'] is True
         assert value['boot_stack_proof'] == built['boot_stack_proof']
-    assert reports['paging-binding']['report']['current_runtime_native_object_count'] == 95
+    assert reports['paging-binding']['report']['current_runtime_native_object_count'] == 96
     for name, proof_name in (('boot-stack', 'boot'), ('fault-stack', 'fault'),
                              ('exit-stack', 'syscall_exit'), ('callback-stack', 'callback_finish')):
         checked = authenticated(reports[name]['report']['proof'])
@@ -286,7 +812,7 @@ def main():
     assert cr3['original_image'] == built['executable']['image']
     assert cr3['actual_guest_executions'] == cr3['native_cr3_refusals'] == len(cr3['results']) == 4
     assert all(row['status'] == 'PASS' for row in cr3['results'])
-    assert cr3['unchanged_native_object_count'] == 95
+    assert cr3['unchanged_native_object_count'] == 96
     assert cr3['actual_syscalls'] == cr3['device_initialization_calls'] == 0
     assert cr3['original_runtime_reverified'] is True and cr3['all_sources_tools_and_images_reread'] is True
     for name in ('stop-paths', 'normal', 'process', 'readonly', 'timer'):
@@ -295,7 +821,7 @@ def main():
     assert stop['actual_guest_executions'] == stop['delivered_exceptions'] == stop['native_stop_report_calls'] == 4
     assert len(stop['results']) == 4 and all(row['status'] == 'PASS' for row in stop['results'])
     assert stop['bounded_cpl3_fail_stop_qualified'] is True
-    assert stop['unchanged_native_object_count'] == 95 and stop['exact_debug_bytes_compared'] == 264
+    assert stop['unchanged_native_object_count'] == 96 and stop['exact_debug_bytes_compared'] == 264
     assert stop['actual_syscalls'] == 0
     for name, count, qualification in (('normal', 12, 'runtime_qualified'),
                                        ('process', 6, 'process_runtime_qualified'),
@@ -341,30 +867,49 @@ def main():
         assert len(captured) == receipt['bytes'] and hashlib.sha256(captured).hexdigest() == receipt['sha256']
     assert identity(args.runtime_report) == runtime_identity
     assert identity(args.expected_counts) == counts_identity
-    for name, row in reports.items():
+    assert identity(descriptor_counts_identity['path']) == descriptor_counts_identity
+    for name, row in all_reports.items():
         assert identity(row['receipt']['path']) == row['receipt'], name
-    for receipt in list(compiler_profiles['compiler_identities'].values()) + compiler_profiles['supporting_identities']:
+    if device_transport_readback is not None:
+        for receipt in device_transport_readback['identities']:
+            assert identity(receipt['path']) == receipt
+    for receipt in compiler_profiles['compiler_identities'].values():
         assert identity(receipt['path']) == receipt
+    for receipt in compiler_profiles['supporting_identities']:
+        assert identity(receipt['path']) == receipt
+    assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == commit
+    subprocess.run(['git', 'diff', '--exit-code'], check=True)
+    subprocess.run(['git', 'diff', '--cached', '--exit-code'], check=True)
     guest_boots = sum(reports[name]['report']['boots'] for name in ('normal', 'process', 'readonly', 'timer'))
     guest_boots += cr3['actual_guest_executions'] + stop['actual_guest_executions']
     assert guest_boots == 42
-    result = dict(schema='heptakernel.disk-init-descriptor-start-runtime-ci.v1', status='PASS',
-        source_commit=commit, workflow=identity(WORKFLOW), checker=identity(__file__),
-        expected_counts=counts_identity, runtime=runtime_identity, native_objects=95,
+    result = dict(schema='heptakernel.disk-init-' + scope + '-runtime-ci.v1', status='PASS',
+        source_commit=commit, workflow=identity(workflow), checker=identity(__file__),
+        entrypoint=identity(ROOT / ('tools/qualify_disk_init_' + scope.replace('-', '_') + '.py')),
+        expected_counts=counts_identity, descriptor_expected_counts=descriptor_counts_identity,
+        runtime=runtime_identity, native_objects=96,
         compiler_profile_inventory=compiler_profiles,
-        preserved_predecessor_objects=94, preserved_paging_activate_runtime_report=previous_receipt,
-        assembly_call_sites=24, source=source_identity, bootcall_aggregate=aggregate,
+        preserved_predecessor_objects=95 if device_prepare else 94,
+        preserved_descriptor_start_runtime_report=device_predecessor_receipt,
+        preserved_paging_activate_runtime_report=previous_receipt,
+        assembly_call_sites=25, source=device_component['binding']['source'] if device_prepare else source_identity,
+        descriptor_source=source_identity, bootcall_aggregate=aggregate,
         descriptor_binding=transport_binding,
         descriptor_physical=physical['native_descriptor_start_containment'],
+        device_prepare_component=native['device_prepare_report'],
+        device_transport_readback=device_transport_readback,
+        device_prepare_binding=built['native_device_prepare_binding'],
+        device_prepare_physical=physical['native_device_prepare_containment'],
         stacks={name: built[name + '_stack_proof'] for name in capacities},
-        reports=reports, campaign_count=len(NAMES), actual_guest_boots=guest_boots,
-        descriptor_start_runtime_qualified=True, complete_runtime_matrix_qualified=False,
+        reports=all_reports, campaign_count=len(all_reports), actual_guest_boots=guest_boots,
+        descriptor_start_runtime_qualified=True, device_prepare_runtime_qualified=device_prepare,
+        complete_runtime_matrix_qualified=False,
         full_hia_rewrite_complete=False, full_linux_acceptance='HOLD')
     args.output.mkdir(parents=True, exist_ok=False)
     report_path = args.output / 'report.json'
     report_path.write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')
-    print(json.dumps(dict(status='PASS', source_commit=commit, native_objects=95,
-        campaigns=len(NAMES), actual_guest_boots=guest_boots, report=identity(report_path)), sort_keys=True))
+    print(json.dumps(dict(status='PASS', source_commit=commit, native_objects=96,
+        campaigns=len(all_reports), actual_guest_boots=guest_boots, report=identity(report_path)), sort_keys=True))
 
 
 if __name__ == '__main__':
