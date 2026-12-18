@@ -1,0 +1,238 @@
+{
+  "schema": "heptakernel.vfs-preadv2-stack-lowering-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "baseline": {
+    "path": "src/x86_vfs_preadv2_syscalls.hepta",
+    "bytes": 38103,
+    "sha256": "87d025a21afee051b381fcfac2582dd2bde5d7216b5a97092e91415d498228b5",
+    "git_blob": "487651d4ea60867d5d1453a0808e9cdd28542a6c"
+  },
+  "candidate": {
+    "path": "src/x86_vfs_preadv2_syscalls_stack_lowered.hepta.in",
+    "bytes": 40359,
+    "sha256": "c69d8d3faa674cdb50f1e155ea884a5bc646cfa175b48d0c199d7037c481abff",
+    "git_blob": "53dfdf1fe44cc81cb8020530fe2ad24a6f65bd37"
+  },
+  "patches": [
+    {
+      "name": "replace public orchestration and inline literal-view commit",
+      "before": "fn native_vfs_preadv2_syscalls(request:readbuf,arena:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(request:readbuf,arena:mutbuf,state:mutbuf)\n  qn:usize = buffer.len(request)\n  an:usize = buffer.len(arena)\n  sn:usize = buffer.len(state)\n  qw:usize = const() {\"value\":224}\n  aw:usize = const() {\"value\":33288}\n  sw:usize = const() {\"value\":9024}\n  request_shape:bool = compare.eq(qn,qw)\n  arena_shape:bool = compare.eq(an,aw)\n  state_shape:bool = compare.eq(sn,sw)\n  inputs_shape:bool = bool.and(request_shape,arena_shape)\n  shape_ok:bool = bool.and(inputs_shape,state_shape)\n  branch shape_ok number(request,arena,state) internal()\nblock number(nq:readbuf,na:mutbuf,ns:mutbuf)\n  nr_at:usize = const() {\"value\":0}\n  nr:u64 = call(nq,nr_at) {\"function\":\"pvec2_request_word\"}\n  readv:u64 = const() {\"value\":327}\n  writev:u64 = const() {\"value\":328}\n  is_read:bool = compare.eq(nr,readv)\n  is_write:bool = compare.eq(nr,writev)\n  known:bool = bool.or(is_read,is_write)\n  op:u64 = int.sub.wrap(nr,readv)\n  branch known position(nq,na,ns,op) unsupported()\nblock position(pxq:readbuf,pxa:mutbuf,pxs:mutbuf,pxo:u64)\n  offset_at:usize = const() {\"value\":64}\n  offset:u64 = call(pxq,offset_at) {\"function\":\"pvec2_request_word\"}\n  signed_max:u64 = const() {\"value\":9223372036854775807}\n  nonnegative:bool = compare.le(offset,signed_max)\n  minus_one:u64 = const() {\"value\":18446744073709551615}\n  current:bool = compare.eq(offset,minus_one)\n  legal:bool = bool.or(nonnegative,current)\n  branch legal guard(pxq,pxa,pxs,pxo,offset) negative()\nblock guard(gq:readbuf,ga:mutbuf,gs:mutbuf,go:u64,gp:u64)\n  guard_rc:u32 = call(gq,ga,gs,go) {\"function\":\"pvec2_guard\"}\n  guard_zero:u32 = const() {\"value\":0}\n  guard_ok:bool = compare.eq(guard_rc,guard_zero)\n  branch guard_ok admission(gq,ga,gs,go,gp) returned(guard_rc)\nblock admission(aq:readbuf,aa:mutbuf,as:mutbuf,ao:u64,ap:u64)\n  fd_at:usize = const() {\"value\":24}\n  fd:u64 = call(aq,fd_at) {\"function\":\"pvec2_request_word\"}\n  count_zero:u64 = const() {\"value\":0}\n  admission_rc:u32 = call(aa,as,ao,fd,count_zero,ap,count_zero) {\"function\":\"pvec2_prepare\"}\n  admission_zero:u32 = const() {\"value\":0}\n  admission_ok:bool = compare.eq(admission_rc,admission_zero)\n  branch admission_ok importing(aq,aa,as,ao,fd,ap) returned(admission_rc)\nblock importing(iq:readbuf,ia:mutbuf,is:mutbuf,io:u64,ifd:u64,ip:u64)\n  header_rc:u32 = call(iq,ia,io,ip) {\"function\":\"pvec2_header\"}\n  import_rc:u32 = call(ia) {\"function\":\"pvec2_admit\"}\n  import_zero:u32 = const() {\"value\":0}\n  import_ok:bool = compare.eq(import_rc,import_zero)\n  branch import_ok total(iq,ia,is,io,ifd,ip) returned(import_rc)\nblock total(tq:readbuf,ta:mutbuf,ts:mutbuf,to:u64,tfd:u64,tp:u64)\n  total_at:usize = const() {\"value\":12600}\n  logical_total:u64 = call(ta,total_at) {\"function\":\"pvec2_arena_word\"}\n  total_zero:u64 = const() {\"value\":0}\n  no_io:bool = compare.eq(logical_total,total_zero)\n  branch no_io empty() flags(tq,ta,ts,to,tfd,tp)\nblock flags(fq:readbuf,fa:mutbuf,fs:mutbuf,fo:u64,ffd:u64,fp:u64)\n  flags_at:usize = const() {\"value\":56}\n  raw_flags:u64 = call(fq,flags_at) {\"function\":\"pvec2_request_word\"}\n  flags_mask:u64 = const() {\"value\":4294967295}\n  rwf:u64 = bit.and(raw_flags,flags_mask)\n  flags_rc:u32 = call(rwf) {\"function\":\"pvec2_flags\"}\n  flags_zero:u32 = const() {\"value\":0}\n  flags_valid:bool = compare.eq(flags_rc,flags_zero)\n  branch flags_valid selected(fq,fa,fs,fo,ffd,fp,rwf) returned(flags_rc)\nblock selected(sq:readbuf,selected_arena:mutbuf,ss:mutbuf,so:u64,sfd:u64,sp:u64,sf:u64)\n  selected_zero:u64 = const() {\"value\":0}\n  selected_rc:u32 = call(selected_arena,ss,so,sfd,selected_zero,sp,sf) {\"function\":\"pvec2_prepare\"}\n  selected_ok:u32 = const() {\"value\":0}\n  selection:bool = compare.eq(selected_rc,selected_ok)\n  branch selection planning(sq,selected_arena,ss,so,sfd,sp,sf) returned(selected_rc)\nblock planning(plq:readbuf,pla:mutbuf,pls:mutbuf,plo:u64,plfd:u64,plp:u64,plf:u64)\n  planned_header:u32 = call(plq,pla,plo,plp) {\"function\":\"pvec2_header\"}\n  planned_rc:u32 = call(pla) {\"function\":\"pvec2_plan\"}\n  planned_zero:u32 = const() {\"value\":0}\n  planned_ok:bool = compare.eq(planned_rc,planned_zero)\n  branch planned_ok amount(pla,pls,plo,plfd,plp,plf) returned(planned_rc)\nblock amount(ma:mutbuf,ms:mutbuf,mo:u64,mfd:u64,mp:u64,mf:u64)\n  amount_at:usize = const() {\"value\":12608}\n  amount_value:u64 = call(ma,amount_at) {\"function\":\"pvec2_arena_word\"}\n  amount_zero:u64 = const() {\"value\":0}\n  amount_empty:bool = compare.eq(amount_value,amount_zero)\n  branch amount_empty empty() bounded(ma,ms,mo,mfd,amount_value,mp,mf)\nblock bounded(ba:mutbuf,bs:mutbuf,bo:u64,bfd:u64,bn:u64,bp:u64,bf:u64)\n  bound:u64 = const() {\"value\":4096}\n  fits:bool = compare.le(bn,bound)\n  branch fits preparing(ba,bs,bo,bfd,bn,bp,bf) internal()\nblock preparing(pa:mutbuf,ps:mutbuf,po:u64,pfd:u64,pn:u64,pp:u64,pf:u64)\n  prepare_rc:u32 = call(pa,ps,po,pfd,pn,pp,pf) {\"function\":\"pvec2_prepare\"}\n  prepare_zero:u32 = const() {\"value\":0}\n  prepare_ok:bool = compare.eq(prepare_rc,prepare_zero)\n  branch prepare_ok ram(pa,ps,po,pn) returned(prepare_rc)\nblock ram(ra:mutbuf,rs:mutbuf,ro:u64,rn:u64)\n  ram_rc:u32 = call(ra,ro,rn) {\"function\":\"pvec2_ram\"}\n  ram_zero:u32 = const() {\"value\":0}\n  ram_ok:bool = compare.eq(ram_rc,ram_zero)\n  branch ram_ok verify(ra,rs,ro,rn) internal()\nblock verify(va:mutbuf,vs:mutbuf,vo:u64,vn:u64)\n  verify_rc:u32 = call(va) {\"function\":\"pvec2_verify\"}\n  verify_zero:u32 = const() {\"value\":0}\n  verify_ok:bool = compare.eq(verify_rc,verify_zero)\n  branch verify_ok commit(va,vs,vo,vn) returned(verify_rc)\nblock commit(ca:mutbuf,cs:mutbuf,co:u64,cn:u64)\n  commit_rc:u32 = call(ca,cs,cn) {\"function\":\"pvec2_commit\"}\n  expected:u32 = int.cast(cn) {\"mode\":\"wrap\"}\n  committed:bool = compare.eq(commit_rc,expected)\n  branch committed publish(ca,co,commit_rc) returned(commit_rc)\nblock publish(ua:mutbuf,uo:u64,ur:u32)\n  read_op:u64 = const() {\"value\":0}\n  scatter:bool = compare.eq(uo,read_op)\n  branch scatter scatter_user(ua,ur) returned(ur)\nblock scatter_user(sa:mutbuf,sr:u32)\n  user_at:usize = const() {\"value\":0}\n  preview_at:usize = const() {\"value\":29192}\n  page_size:usize = const() {\"value\":4096}\n  _ = buffer.move_within(sa,user_at,preview_at,page_size)\n  ret(sr)\nblock empty()\n  empty_rc:u32 = const() {\"value\":0}\n  ret(empty_rc)\nblock returned(value:u32)\n  ret(value)\nblock internal()\n  internal_rc:u32 = const() {\"value\":4294967291}\n  ret(internal_rc)\nblock negative()\n  negative_rc:u32 = const() {\"value\":4294967274}\n  ret(negative_rc)\nblock unsupported()\n  unsupported_rc:u32 = const() {\"value\":4294967258}\n  ret(unsupported_rc)\nend\n",
+      "after": "fn native_vfs_preadv2_syscalls(request:readbuf,arena:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(request:readbuf,arena:mutbuf,state:mutbuf)\n  parameter_result:u32 = call(request,arena,state) {\"function\":\"pvec2_parameters\"}\n  last_operation:u32 = const() {\"value\":1}\n  parameters_ok:bool = compare.le(parameter_result,last_operation)\n  operation:u64 = int.cast(parameter_result) {\"mode\":\"wrap\"}\n  branch parameters_ok position(request,arena,state,operation) returned(parameter_result)\nblock position(pxq:readbuf,pxa:mutbuf,pxs:mutbuf,pxo:u64)\n  offset_at:usize = const() {\"value\":64}\n  offset:u64 = call(pxq,offset_at) {\"function\":\"pvec2_request_word\"}\n  signed_max:u64 = const() {\"value\":9223372036854775807}\n  nonnegative:bool = compare.le(offset,signed_max)\n  minus_one:u64 = const() {\"value\":18446744073709551615}\n  current:bool = compare.eq(offset,minus_one)\n  legal:bool = bool.or(nonnegative,current)\n  branch legal guard(pxq,pxa,pxs,pxo,offset) negative()\nblock guard(gq:readbuf,ga:mutbuf,gs:mutbuf,go:u64,gp:u64)\n  guard_rc:u32 = call(gq,ga,gs,go) {\"function\":\"pvec2_guard\"}\n  guard_zero:u32 = const() {\"value\":0}\n  guard_ok:bool = compare.eq(guard_rc,guard_zero)\n  branch guard_ok admission(gq,ga,gs,go,gp) returned(guard_rc)\nblock admission(aq:readbuf,aa:mutbuf,as:mutbuf,ao:u64,ap:u64)\n  fd_at:usize = const() {\"value\":24}\n  fd:u64 = call(aq,fd_at) {\"function\":\"pvec2_request_word\"}\n  count_zero:u64 = const() {\"value\":0}\n  admission_rc:u32 = call(aa,as,ao,fd,count_zero,ap,count_zero) {\"function\":\"pvec2_prepare\"}\n  admission_zero:u32 = const() {\"value\":0}\n  admission_ok:bool = compare.eq(admission_rc,admission_zero)\n  branch admission_ok importing(aq,aa,as,ao,fd,ap) returned(admission_rc)\nblock importing(iq:readbuf,ia:mutbuf,is:mutbuf,io:u64,ifd:u64,ip:u64)\n  imported:u64 = call(iq,ia,io,ip) {\"function\":\"pvec2_import_phase\"}\n  import_marker:u64 = const() {\"value\":9223372036854775808}\n  import_ready:bool = compare.le(import_marker,imported)\n  branch import_ready selected(iq,ia,is,io,ifd,ip,imported) returned_wide(imported)\nblock selected(sq:readbuf,selected_arena:mutbuf,ss:mutbuf,so:u64,sfd:u64,sp:u64,selected_tag:u64)\n  selected_mask:u64 = const() {\"value\":4294967295}\n  sf:u64 = bit.and(selected_tag,selected_mask)\n  selected_zero:u64 = const() {\"value\":0}\n  selected_rc:u32 = call(selected_arena,ss,so,sfd,selected_zero,sp,sf) {\"function\":\"pvec2_prepare\"}\n  selected_ok:u32 = const() {\"value\":0}\n  selection:bool = compare.eq(selected_rc,selected_ok)\n  branch selection planning(sq,selected_arena,ss,so,sfd,sp,sf) returned(selected_rc)\nblock planning(plq:readbuf,pla:mutbuf,pls:mutbuf,plo:u64,plfd:u64,plp:u64,plf:u64)\n  planned:u64 = call(plq,pla,plo,plp) {\"function\":\"pvec2_plan_phase\"}\n  plan_marker:u64 = const() {\"value\":9223372036854775808}\n  plan_ready:bool = compare.le(plan_marker,planned)\n  branch plan_ready preparing(pla,pls,plo,plfd,planned,plp,plf) returned_wide(planned)\nblock preparing(pa:mutbuf,ps:mutbuf,po:u64,pfd:u64,amount_tag:u64,pp:u64,pf:u64)\n  amount_mask:u64 = const() {\"value\":9223372036854775807}\n  pn:u64 = bit.and(amount_tag,amount_mask)\n  prepare_rc:u32 = call(pa,ps,po,pfd,pn,pp,pf) {\"function\":\"pvec2_prepare\"}\n  prepare_zero:u32 = const() {\"value\":0}\n  prepare_ok:bool = compare.eq(prepare_rc,prepare_zero)\n  branch prepare_ok ram(pa,ps,po,pn) returned(prepare_rc)\nblock ram(ra:mutbuf,rs:mutbuf,ro:u64,rn:u64)\n  ram_rc:u32 = call(ra,ro,rn) {\"function\":\"pvec2_ram\"}\n  ram_zero:u32 = const() {\"value\":0}\n  ram_ok:bool = compare.eq(ram_rc,ram_zero)\n  branch ram_ok verify(ra,rs,ro,rn) internal()\nblock verify(va:mutbuf,vs:mutbuf,vo:u64,vn:u64)\n  verify_rc:u32 = call(va) {\"function\":\"pvec2_verify\"}\n  verify_zero:u32 = const() {\"value\":0}\n  verify_ok:bool = compare.eq(verify_rc,verify_zero)\n  branch verify_ok commit(va,vs,vo,vn) returned(verify_rc)\nblock commit(ca:mutbuf,cs:mutbuf,co:u64,cn:u64)\n  commit_tx_at:usize = const() {\"value\":4192}\n  commit_phase_two:u64 = const() {\"value\":2}\n  commit_phase_put:u32 = call(ca,commit_tx_at,commit_phase_two) {\"function\":\"pvec2_put_word\"}\n  commit_tx_size:usize = const() {\"value\":8408}\n  commit_flat_at:usize = const() {\"value\":25096}\n  commit_flat_size:usize = const() {\"value\":4096}\n  commit_canonical_at:usize = const() {\"value\":0}\n  commit_canonical_size:usize = const() {\"value\":8992}\n  commit_amount_size:usize = int.cast(cn) {\"mode\":\"wrap\"}\n  commit_transaction:readbuf = borrow.read_range(ca,commit_tx_at,commit_tx_size)\n  commit_flat:mutbuf = borrow.mut_range(ca,commit_flat_at,commit_flat_size)\n  commit_canonical:mutbuf = borrow.mut_range(cs,commit_canonical_at,commit_canonical_size)\n  commit_rc:u32 = call(commit_transaction,commit_flat,commit_canonical,commit_amount_size) {\"function\":\"pvec2_commit_exact\"}\n  _ = loan.end(commit_canonical)\n  _ = loan.end(commit_flat)\n  _ = loan.end(commit_transaction)\n  expected:u32 = int.cast(cn) {\"mode\":\"wrap\"}\n  committed:bool = compare.eq(commit_rc,expected)\n  branch committed publish(ca,co,commit_rc) returned(commit_rc)\nblock publish(ua:mutbuf,uo:u64,ur:u32)\n  read_op:u64 = const() {\"value\":0}\n  scatter:bool = compare.eq(uo,read_op)\n  branch scatter scatter_user(ua,ur) returned(ur)\nblock scatter_user(sa:mutbuf,sr:u32)\n  user_at:usize = const() {\"value\":0}\n  preview_at:usize = const() {\"value\":29192}\n  page_size:usize = const() {\"value\":4096}\n  _ = buffer.move_within(sa,user_at,preview_at,page_size)\n  ret(sr)\nblock returned(value:u32)\n  ret(value)\nblock returned_wide(wide_value:u64)\n  narrowed_value:u32 = int.cast(wide_value) {\"mode\":\"wrap\"}\n  ret(narrowed_value)\nblock internal()\n  internal_rc:u32 = const() {\"value\":4294967291}\n  ret(internal_rc)\nblock negative()\n  negative_rc:u32 = const() {\"value\":4294967274}\n  ret(negative_rc)\nend\n"
+    },
+    {
+      "name": "remove now-unreferenced private constant-view wrapper",
+      "before": "fn pvec2_commit(arena:mutbuf,state:mutbuf,amount:u64) -> (u32) effects(read,write,trap) entry(start)\nblock start(arena:mutbuf,state:mutbuf,amount:u64)\n  tx_at:usize = const() {\"value\":4192}\n  phase_two:u64 = const() {\"value\":2}\n  phase_put:u32 = call(arena,tx_at,phase_two) {\"function\":\"pvec2_put_word\"}\n  tx_size:usize = const() {\"value\":8408}\n  flat_at:usize = const() {\"value\":25096}\n  flat_size:usize = const() {\"value\":4096}\n  canonical_at:usize = const() {\"value\":0}\n  canonical_size:usize = const() {\"value\":8992}\n  amount_size:usize = int.cast(amount) {\"mode\":\"wrap\"}\n  transaction:readbuf = borrow.read_range(arena,tx_at,tx_size)\n  flat:mutbuf = borrow.mut_range(arena,flat_at,flat_size)\n  canonical:mutbuf = borrow.mut_range(state,canonical_at,canonical_size)\n  result:u32 = call(transaction,flat,canonical,amount_size) {\"function\":\"pvec2_commit_exact\"}\n  _ = loan.end(canonical)\n  _ = loan.end(flat)\n  _ = loan.end(transaction)\n  ret(result)\nend\nfn pvec2_commit_exact(transaction:readbuf,flat:mutbuf,state:mutbuf,amount:usize) -> (u32) effects(read,write,trap) entry(start)\nblock start(transaction:readbuf,flat:mutbuf,state:mutbuf,amount:usize)\n  zero:usize = const() {\"value\":0}\n  exact:mutbuf = borrow.mut_range(flat,zero,amount)\n  result:u32 = call(transaction,exact,state) {\"function\":\"open_owner_rwf\"}\n  _ = loan.end(exact)\n  ret(result)\nend\n",
+      "after": "fn pvec2_commit_exact(transaction:readbuf,flat:mutbuf,state:mutbuf,amount:usize) -> (u32) effects(read,write,trap) entry(start)\nblock start(transaction:readbuf,flat:mutbuf,state:mutbuf,amount:usize)\n  zero:usize = const() {\"value\":0}\n  exact:mutbuf = borrow.mut_range(flat,zero,amount)\n  result:u32 = call(transaction,exact,state) {\"function\":\"open_owner_rwf\"}\n  _ = loan.end(exact)\n  ret(result)\nend\n"
+    },
+    {
+      "name": "append three private preparation phases",
+      "before": "fn pvec2_import_mword(start_bytes:mutbuf,start_offset:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_bytes:mutbuf,start_offset:u64)\n  start_first:u64 = const() {\"value\":0}\n  start_initial:u64 = const() {\"value\":0}\n  start_converted:usize = int.cast(start_offset) {\"mode\":\"wrap\"}\n  jump loop(start_bytes,start_converted,start_first,start_initial)\nblock loop(loop_input:mutbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)\n  loop_width:u64 = const() {\"value\":8}\n  loop_more:bool = compare.lt(loop_index,loop_width)\n  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)\nblock read_byte(read_byte_byte_input:mutbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)\n  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {\"mode\":\"wrap\"}\n  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)\n  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)\n  read_byte_widened:u64 = int.cast(read_byte_octet) {\"mode\":\"wrap\"}\n  read_byte_eight:u64 = const() {\"value\":8}\n  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)\n  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)\n  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)\n  read_byte_one:u64 = const() {\"value\":1}\n  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)\n  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+      "after": "fn pvec2_import_mword(start_bytes:mutbuf,start_offset:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_bytes:mutbuf,start_offset:u64)\n  start_first:u64 = const() {\"value\":0}\n  start_initial:u64 = const() {\"value\":0}\n  start_converted:usize = int.cast(start_offset) {\"mode\":\"wrap\"}\n  jump loop(start_bytes,start_converted,start_first,start_initial)\nblock loop(loop_input:mutbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)\n  loop_width:u64 = const() {\"value\":8}\n  loop_more:bool = compare.lt(loop_index,loop_width)\n  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)\nblock read_byte(read_byte_byte_input:mutbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)\n  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {\"mode\":\"wrap\"}\n  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)\n  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)\n  read_byte_widened:u64 = int.cast(read_byte_octet) {\"mode\":\"wrap\"}\n  read_byte_eight:u64 = const() {\"value\":8}\n  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)\n  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)\n  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)\n  read_byte_one:u64 = const() {\"value\":1}\n  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)\n  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)\nblock done(done_value:u64)\n  ret(done_value)\nend\nfn pvec2_parameters(request:readbuf,arena:mutbuf,state:mutbuf) -> (u32) effects(read,trap) entry(start)\nblock start(request:readbuf,arena:mutbuf,state:mutbuf)\n  qn:usize = buffer.len(request)\n  an:usize = buffer.len(arena)\n  sn:usize = buffer.len(state)\n  qw:usize = const() {\"value\":224}\n  aw:usize = const() {\"value\":33288}\n  sw:usize = const() {\"value\":9024}\n  request_shape:bool = compare.eq(qn,qw)\n  arena_shape:bool = compare.eq(an,aw)\n  state_shape:bool = compare.eq(sn,sw)\n  inputs_shape:bool = bool.and(request_shape,arena_shape)\n  shape_ok:bool = bool.and(inputs_shape,state_shape)\n  branch shape_ok number(request,arena,state) internal()\nblock number(nq:readbuf,na:mutbuf,ns:mutbuf)\n  nr_at:usize = const() {\"value\":0}\n  nr:u64 = call(nq,nr_at) {\"function\":\"pvec2_request_word\"}\n  readv:u64 = const() {\"value\":327}\n  writev:u64 = const() {\"value\":328}\n  is_read:bool = compare.eq(nr,readv)\n  is_write:bool = compare.eq(nr,writev)\n  known:bool = bool.or(is_read,is_write)\n  op:u64 = int.sub.wrap(nr,readv)\n  branch known ready(op) unsupported()\nblock ready(ready_operation:u64)\n  operation_code:u32 = int.cast(ready_operation) {\"mode\":\"wrap\"}\n  ret(operation_code)\nblock internal()\n  internal_rc:u32 = const() {\"value\":4294967291}\n  ret(internal_rc)\nblock unsupported()\n  unsupported_rc:u32 = const() {\"value\":4294967258}\n  ret(unsupported_rc)\nend\nfn pvec2_import_phase(iq:readbuf,ia:mutbuf,io:u64,ip:u64) -> (u64) effects(read,write,trap) entry(importing)\nblock importing(iq:readbuf,ia:mutbuf,io:u64,ip:u64)\n  header_rc:u32 = call(iq,ia,io,ip) {\"function\":\"pvec2_header\"}\n  import_rc:u32 = call(ia) {\"function\":\"pvec2_admit\"}\n  import_zero:u32 = const() {\"value\":0}\n  import_ok:bool = compare.eq(import_rc,import_zero)\n  branch import_ok total(iq,ia,io,ip) returned(import_rc)\nblock total(tq:readbuf,ta:mutbuf,to:u64,tp:u64)\n  total_at:usize = const() {\"value\":12600}\n  logical_total:u64 = call(ta,total_at) {\"function\":\"pvec2_arena_word\"}\n  total_zero:u64 = const() {\"value\":0}\n  no_io:bool = compare.eq(logical_total,total_zero)\n  branch no_io empty() flags(tq)\nblock flags(fq:readbuf)\n  flags_at:usize = const() {\"value\":56}\n  raw_flags:u64 = call(fq,flags_at) {\"function\":\"pvec2_request_word\"}\n  flags_mask:u64 = const() {\"value\":4294967295}\n  rwf:u64 = bit.and(raw_flags,flags_mask)\n  flags_rc:u32 = call(rwf) {\"function\":\"pvec2_flags\"}\n  flags_zero:u32 = const() {\"value\":0}\n  flags_valid:bool = compare.eq(flags_rc,flags_zero)\n  branch flags_valid ready(rwf) returned(flags_rc)\nblock ready(ready_flags:u64)\n  marker:u64 = const() {\"value\":9223372036854775808}\n  ready_result:u64 = bit.or(marker,ready_flags)\n  ret(ready_result)\nblock returned(code:u32)\n  wide_code:u64 = int.cast(code) {\"mode\":\"wrap\"}\n  ret(wide_code)\nblock empty()\n  empty_result:u64 = const() {\"value\":0}\n  ret(empty_result)\nend\nfn pvec2_plan_phase(plq:readbuf,pla:mutbuf,plo:u64,plp:u64) -> (u64) effects(read,write,trap) entry(planning)\nblock planning(plq:readbuf,pla:mutbuf,plo:u64,plp:u64)\n  planned_header:u32 = call(plq,pla,plo,plp) {\"function\":\"pvec2_header\"}\n  planned_rc:u32 = call(pla) {\"function\":\"pvec2_plan\"}\n  planned_zero:u32 = const() {\"value\":0}\n  planned_ok:bool = compare.eq(planned_rc,planned_zero)\n  branch planned_ok amount(pla) returned(planned_rc)\nblock amount(ma:mutbuf)\n  amount_at:usize = const() {\"value\":12608}\n  amount_value:u64 = call(ma,amount_at) {\"function\":\"pvec2_arena_word\"}\n  amount_zero:u64 = const() {\"value\":0}\n  amount_empty:bool = compare.eq(amount_value,amount_zero)\n  branch amount_empty empty() bounded(amount_value)\nblock bounded(bn:u64)\n  bound:u64 = const() {\"value\":4096}\n  fits:bool = compare.le(bn,bound)\n  branch fits ready(bn) internal()\nblock ready(ready_amount:u64)\n  marker:u64 = const() {\"value\":9223372036854775808}\n  ready_result:u64 = bit.or(marker,ready_amount)\n  ret(ready_result)\nblock returned(code:u32)\n  wide_code:u64 = int.cast(code) {\"mode\":\"wrap\"}\n  ret(wide_code)\nblock empty()\n  empty_result:u64 = const() {\"value\":0}\n  ret(empty_result)\nblock internal()\n  internal_result:u64 = const() {\"value\":4294967291}\n  ret(internal_result)\nend\n"
+    }
+  ],
+  "checks": {
+    "whole_forward_equal": true,
+    "whole_reverse_equal": true,
+    "original_definitions": 25,
+    "candidate_definitions": 27,
+    "unchanged_original_definitions": 23,
+    "removed_private_definitions": [
+      "pvec2_commit"
+    ],
+    "added_private_definitions": [
+      "pvec2_parameters",
+      "pvec2_import_phase",
+      "pvec2_plan_phase"
+    ],
+    "header_imports_exports_byte_identical": true
+  },
+  "unchanged_definitions": [
+    {
+      "name": "pvec2_guard",
+      "bytes": 1108,
+      "sha256": "6beb3f693a7d9c2bf3d3cbca3d8c01986cb3251ea2810303a94618ddcbc5387a",
+      "git_blob": "a2457a0be4a8b1b476cbc84cddfcb3e80d01084f"
+    },
+    {
+      "name": "pvec2_prepare",
+      "bytes": 1922,
+      "sha256": "f2354d93bdad3f88a5ff4a087302a7a7a5f9b022fa26582258aabc4794a4eb0d",
+      "git_blob": "705f11b5994f144cd0dc20e5e63ee20acc928c53"
+    },
+    {
+      "name": "pvec2_header",
+      "bytes": 2715,
+      "sha256": "34013bf99e1a4b6df2252dd222aa24f39e0446f9733c74a2ba39a9eaf164b9ce",
+      "git_blob": "f4036602338cfe088a8477884e262129fda58820"
+    },
+    {
+      "name": "pvec2_plan",
+      "bytes": 681,
+      "sha256": "979c792f4e72d1b643c42ace2d49ae2bdb79aa571c63f37f0715323dd6d3fd66",
+      "git_blob": "860f8d987ccf0de7ce75cf656e300ca9372f5921"
+    },
+    {
+      "name": "pvec2_ram",
+      "bytes": 1976,
+      "sha256": "74e25cc6afbcdd15bc336adc392b76c0c22a796f1a6cdce3fc529ae03bfa2506",
+      "git_blob": "72b45fb2784457d2ac4169395aa7189e23981340"
+    },
+    {
+      "name": "pvec2_ram_exact",
+      "bytes": 387,
+      "sha256": "7fa95d02fd72822bca5d0b26e48940a4851d2be9295cbbffc9950b830d613854",
+      "git_blob": "f63ec3a1ef4cd2b3ab13c4b7aad3d0529cc67d5c"
+    },
+    {
+      "name": "pvec2_verify",
+      "bytes": 1762,
+      "sha256": "9003b7e607c77b8bda41ccc1ac03932e5cfd73b9135ec42902bf1fb1574cc9e0",
+      "git_blob": "6356c55e782e421dd2c33ceec458e697d3a4908e"
+    },
+    {
+      "name": "pvec2_commit_exact",
+      "bytes": 401,
+      "sha256": "3846f7e205c8ecea311e69f235dfc222569fa62731ebc28b4c545e1d5a89d3e5",
+      "git_blob": "62c0e53cc9f8f7366726beb680b9f3704e2eae27"
+    },
+    {
+      "name": "pvec2_request_word",
+      "bytes": 894,
+      "sha256": "cb9c80612cbd3687b56eed7ebfdc6e8837c7d2e1ef05a67a2b9bdc8565425774",
+      "git_blob": "dca898b1faaacebffdf4c20b7179a86c2005d76a"
+    },
+    {
+      "name": "pvec2_arena_word",
+      "bytes": 888,
+      "sha256": "ed03d3c252311e3951a77a75b495b6963d6f324f5d99091c650c868e48b9cc6f",
+      "git_blob": "75a33e9d790917869ffa06dcdc5aaddc3e8eab7f"
+    },
+    {
+      "name": "pvec2_put_word",
+      "bytes": 850,
+      "sha256": "2896fc713e5cca23b81af377a25ffa9eef8fde481330a86e7269d429271801cb",
+      "git_blob": "dbb3573ee6a3d687a00d726b808a7fab87f1085d"
+    },
+    {
+      "name": "pvec2_flags",
+      "bytes": 947,
+      "sha256": "52ec577742a4be2c8c7b135be6781c8e12ea4d7faa35b62e318539fd66febcd4",
+      "git_blob": "be4670c0ac3479f5bf1bdd1a190c91e2be9a09dc"
+    },
+    {
+      "name": "pvec2_effective_flags",
+      "bytes": 634,
+      "sha256": "fbfcb4642b1e5cfcfe0fc78728b9b8e733439be210cb406bbc7dfa3bda47b0f1",
+      "git_blob": "0023907f93b07be3d7eff164c3525ba3a2bbb169"
+    },
+    {
+      "name": "pvec2_admit",
+      "bytes": 691,
+      "sha256": "d22bdbc289f7bf6e0f78defb12fc15d86a21d93b4cc3e100bf96eadfacdb23ef",
+      "git_blob": "a1cbc72e13f0c75507ab22e6f048d02fe6b09402"
+    },
+    {
+      "name": "pvec2_admit_views",
+      "bytes": 1359,
+      "sha256": "515966ed9b5cfbd85cd8fd5dac1442b538e5f52fa3cf79062d5786c3f2dbf5bf",
+      "git_blob": "112cfbc659f2699223c9311ac44669c48734e32b"
+    },
+    {
+      "name": "pvec2_import_vectors",
+      "bytes": 4499,
+      "sha256": "0c7323fa9875006babb9e99bd023e7f64baf99aae9c462ae492afb70b5e9e849",
+      "git_blob": "9c1c4b5df0c0a8cf5b24902ef45c2690febdd03f"
+    },
+    {
+      "name": "pvec2_import_vector_ranges",
+      "bytes": 2073,
+      "sha256": "b4ab4d4537a44ff2a4daef3634674a000f6566152ba9df67ee693f002a36d9b6",
+      "git_blob": "c659a7c366d89e024b29c6b1dde213e728413b2f"
+    },
+    {
+      "name": "pvec2_import_address_range",
+      "bytes": 436,
+      "sha256": "9e07adbc8b7e09b50b533117d237c5bd243f2c088dc3b0a5f758408b3c1b0a8c",
+      "git_blob": "40af0462e7fd2b0921131665f96c78ad7750c455"
+    },
+    {
+      "name": "pvec2_import_window_range",
+      "bytes": 607,
+      "sha256": "7ba767e6691098eed442efe62db604bd60174f2ec80ad8b4aeb055e21773327c",
+      "git_blob": "35ea6be280512a419ab73f35ac630f94685d53cc"
+    },
+    {
+      "name": "pvec2_import_emit_byte",
+      "bytes": 760,
+      "sha256": "5cc21c38d63cba4d16c3e312e5615db62e04fc6bfc09e2f43f86be96bd62ae12",
+      "git_blob": "bad5ccc096d6d12c3066a219abe30bdb9794ef38"
+    },
+    {
+      "name": "pvec2_import_emit_word",
+      "bytes": 1313,
+      "sha256": "c21548b41d582a0fa9dc87bc49d6ad04be1e0fb666bf47c415856a912b2cc1f4",
+      "git_blob": "d19f13fab913b71d1cb634dfa75f5bc2b69d68ce"
+    },
+    {
+      "name": "pvec2_import_qword",
+      "bytes": 1605,
+      "sha256": "cf8da99fb4aca70d6964fb2c154db0df3bf85d26706b84760e4cbd8f037cbf4c",
+      "git_blob": "7084255f011bad10d721d18450b33e0771b3b4bd"
+    },
+    {
+      "name": "pvec2_import_mword",
+      "bytes": 1601,
+      "sha256": "448d8d4f3f5beff47e025121faac7dcae2722103582966e9b5570bcf4398031c",
+      "git_blob": "d0f9b37092f4ef84482e5cab6f3c7e1d77bf9309"
+    }
+  ],
+  "commit_inlining": {
+    "original_complete_function": "fn pvec2_commit(arena:mutbuf,state:mutbuf,amount:u64) -> (u32) effects(read,write,trap) entry(start)\nblock start(arena:mutbuf,state:mutbuf,amount:u64)\n  tx_at:usize = const() {\"value\":4192}\n  phase_two:u64 = const() {\"value\":2}\n  phase_put:u32 = call(arena,tx_at,phase_two) {\"function\":\"pvec2_put_word\"}\n  tx_size:usize = const() {\"value\":8408}\n  flat_at:usize = const() {\"value\":25096}\n  flat_size:usize = const() {\"value\":4096}\n  canonical_at:usize = const() {\"value\":0}\n  canonical_size:usize = const() {\"value\":8992}\n  amount_size:usize = int.cast(amount) {\"mode\":\"wrap\"}\n  transaction:readbuf = borrow.read_range(arena,tx_at,tx_size)\n  flat:mutbuf = borrow.mut_range(arena,flat_at,flat_size)\n  canonical:mutbuf = borrow.mut_range(state,canonical_at,canonical_size)\n  result:u32 = call(transaction,flat,canonical,amount_size) {\"function\":\"pvec2_commit_exact\"}\n  _ = loan.end(canonical)\n  _ = loan.end(flat)\n  _ = loan.end(transaction)\n  ret(result)\nend\n",
+    "identifier_mapping": {
+      "arena": "ca",
+      "state": "cs",
+      "amount": "cn",
+      "result": "commit_rc",
+      "tx_at": "commit_tx_at",
+      "phase_two": "commit_phase_two",
+      "phase_put": "commit_phase_put",
+      "tx_size": "commit_tx_size",
+      "flat_at": "commit_flat_at",
+      "flat_size": "commit_flat_size",
+      "canonical_at": "commit_canonical_at",
+      "canonical_size": "commit_canonical_size",
+      "amount_size": "commit_amount_size",
+      "transaction": "commit_transaction",
+      "flat": "commit_flat",
+      "canonical": "commit_canonical"
+    },
+    "new_complete_block": "block commit(ca:mutbuf,cs:mutbuf,co:u64,cn:u64)\n  commit_tx_at:usize = const() {\"value\":4192}\n  commit_phase_two:u64 = const() {\"value\":2}\n  commit_phase_put:u32 = call(ca,commit_tx_at,commit_phase_two) {\"function\":\"pvec2_put_word\"}\n  commit_tx_size:usize = const() {\"value\":8408}\n  commit_flat_at:usize = const() {\"value\":25096}\n  commit_flat_size:usize = const() {\"value\":4096}\n  commit_canonical_at:usize = const() {\"value\":0}\n  commit_canonical_size:usize = const() {\"value\":8992}\n  commit_amount_size:usize = int.cast(cn) {\"mode\":\"wrap\"}\n  commit_transaction:readbuf = borrow.read_range(ca,commit_tx_at,commit_tx_size)\n  commit_flat:mutbuf = borrow.mut_range(ca,commit_flat_at,commit_flat_size)\n  commit_canonical:mutbuf = borrow.mut_range(cs,commit_canonical_at,commit_canonical_size)\n  commit_rc:u32 = call(commit_transaction,commit_flat,commit_canonical,commit_amount_size) {\"function\":\"pvec2_commit_exact\"}\n  _ = loan.end(commit_canonical)\n  _ = loan.end(commit_flat)\n  _ = loan.end(commit_transaction)\n  expected:u32 = int.cast(cn) {\"mode\":\"wrap\"}\n  committed:bool = compare.eq(commit_rc,expected)\n  branch committed publish(ca,co,commit_rc) returned(commit_rc)\n",
+    "original_exact_function_unchanged": true,
+    "additional_dynamic_range_siblings": false
+  },
+  "external_call_counts": {
+    "before": {
+      "vfs_exec_io_syscalls": 1,
+      "open_owner_rwf": 2,
+      "iovec_io": 2,
+      "ram_file_positional": 1
+    },
+    "after": {
+      "vfs_exec_io_syscalls": 1,
+      "open_owner_rwf": 2,
+      "iovec_io": 2,
+      "ram_file_positional": 1
+    }
+  },
+  "new_private_result_domains": {
+    "parameters": "0/1 or original u32 errors; errors all>1",
+    "import_phase": "bit63 OR admitted masked u32 flags, or zero-extended original u32 return",
+    "plan_phase": "bit63 OR amount1..4096, or zero-extended original u32 return"
+  },
+  "execution": {
+    "candidate_AST": false,
+    "candidate_compile": false,
+    "candidate_native": false,
+    "original_Analyzer": false
+  }
+}
