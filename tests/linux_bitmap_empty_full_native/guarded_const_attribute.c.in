@@ -1,0 +1,432 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+#define _GNU_SOURCE
+#include <errno.h>
+#include <inttypes.h>
+#include <signal.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
+_Static_assert(sizeof(unsigned long) == 8 && sizeof(unsigned int) == 4 && sizeof(bool) == 1,
+               "LP64 Linux bool and unsigned-int bitmap reference");
+_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "little-endian borrowed ABI");
+#define BITS_PER_LONG 64
+#define __BITS_PER_LONG 64
+#ifndef __always_inline
+#define __always_inline inline __attribute__((always_inline))
+#endif
+#ifndef __attribute_const__
+#define __attribute_const__ __attribute__((const))
+#endif
+/* Explicit selected-reference bindings. All GENMASK calls have0<=l<=h<64;
+ * min arguments here are pure word/index expressions. No full kernel build is claimed. */
+#define _UL(x) x##UL
+#define GENMASK(h, l) __GENMASK(h, l)
+#define min(x, y) ((x) < (y) ? (x) : (y))
+#define _find_first_bit linux_reference__find_first_bit
+#define _find_first_zero_bit linux_reference__find_first_zero_bit
+#define find_first_bit linux_reference_find_first_bit
+#define find_first_zero_bit linux_reference_find_first_zero_bit
+#define bitmap_empty linux_reference_bitmap_empty
+#define bitmap_full linux_reference_bitmap_full
+#include "reference/selected-empty-full.h"
+#undef bitmap_full
+#undef bitmap_empty
+#undef find_first_zero_bit
+#undef find_first_bit
+#undef _find_first_zero_bit
+#undef _find_first_bit
+_Static_assert(__builtin_types_compatible_p(__typeof__(linux_reference_bitmap_empty(NULL, 0)), bool), "bitmap_empty returns bool");
+_Static_assert(__builtin_types_compatible_p(__typeof__(linux_reference_bitmap_full(NULL, 0)), bool), "bitmap_full returns bool");
+extern bool bitmap_empty(const unsigned char *, uint64_t, uint32_t);
+extern bool bitmap_full(const unsigned char *, uint64_t, uint32_t);
+enum { BP_CASES = 1400, BP_MAX_BITS = 65537, BP_MAX_EXTENT = 8200, BP_MAX_WORDS = 1025 };
+
+static void fail(const char *message)
+{
+    fprintf(stderr, "BITMAP_EMPTY_FULL_FAILURE %s\n", message);
+    exit(1);
+}
+static void read_exact(FILE *stream, unsigned char *out, size_t count)
+{
+    if (fread(out, 1, count, stream) != count)
+        fail("incomplete fixed fixture");
+}
+static uint32_t read_u32(const unsigned char *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+static uint64_t bytes_hash(const unsigned char *p, size_t count)
+{
+    uint64_t value = UINT64_C(14695981039346656037);
+    for (size_t i = 0; i < count; ++i)
+        value = (value ^ p[i]) * UINT64_C(1099511628211);
+    return value;
+}
+static uint64_t call_export(unsigned which, const unsigned char *bitmap, uint64_t extent,
+                            uint32_t nbits)
+{
+    switch (which) {
+    case 0: return bitmap_empty(bitmap, extent, nbits);
+    case 1: return bitmap_full(bitmap, extent, nbits);
+    default: fail("two exact bool exports");
+    }
+    return UINT64_MAX;
+}
+static bool reference_constant(const unsigned long *bitmap, unsigned int nbits, unsigned operation)
+{
+    switch (nbits) {
+    case 0: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 0) : linux_reference_bitmap_full(bitmap, 0);
+    case 1: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 1) : linux_reference_bitmap_full(bitmap, 1);
+    case 2: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 2) : linux_reference_bitmap_full(bitmap, 2);
+    case 3: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 3) : linux_reference_bitmap_full(bitmap, 3);
+    case 4: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 4) : linux_reference_bitmap_full(bitmap, 4);
+    case 5: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 5) : linux_reference_bitmap_full(bitmap, 5);
+    case 6: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 6) : linux_reference_bitmap_full(bitmap, 6);
+    case 7: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 7) : linux_reference_bitmap_full(bitmap, 7);
+    case 8: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 8) : linux_reference_bitmap_full(bitmap, 8);
+    case 9: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 9) : linux_reference_bitmap_full(bitmap, 9);
+    case 10: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 10) : linux_reference_bitmap_full(bitmap, 10);
+    case 11: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 11) : linux_reference_bitmap_full(bitmap, 11);
+    case 12: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 12) : linux_reference_bitmap_full(bitmap, 12);
+    case 13: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 13) : linux_reference_bitmap_full(bitmap, 13);
+    case 14: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 14) : linux_reference_bitmap_full(bitmap, 14);
+    case 15: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 15) : linux_reference_bitmap_full(bitmap, 15);
+    case 16: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 16) : linux_reference_bitmap_full(bitmap, 16);
+    case 17: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 17) : linux_reference_bitmap_full(bitmap, 17);
+    case 18: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 18) : linux_reference_bitmap_full(bitmap, 18);
+    case 19: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 19) : linux_reference_bitmap_full(bitmap, 19);
+    case 20: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 20) : linux_reference_bitmap_full(bitmap, 20);
+    case 21: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 21) : linux_reference_bitmap_full(bitmap, 21);
+    case 22: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 22) : linux_reference_bitmap_full(bitmap, 22);
+    case 23: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 23) : linux_reference_bitmap_full(bitmap, 23);
+    case 24: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 24) : linux_reference_bitmap_full(bitmap, 24);
+    case 25: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 25) : linux_reference_bitmap_full(bitmap, 25);
+    case 26: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 26) : linux_reference_bitmap_full(bitmap, 26);
+    case 27: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 27) : linux_reference_bitmap_full(bitmap, 27);
+    case 28: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 28) : linux_reference_bitmap_full(bitmap, 28);
+    case 29: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 29) : linux_reference_bitmap_full(bitmap, 29);
+    case 30: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 30) : linux_reference_bitmap_full(bitmap, 30);
+    case 31: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 31) : linux_reference_bitmap_full(bitmap, 31);
+    case 32: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 32) : linux_reference_bitmap_full(bitmap, 32);
+    case 33: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 33) : linux_reference_bitmap_full(bitmap, 33);
+    case 34: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 34) : linux_reference_bitmap_full(bitmap, 34);
+    case 35: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 35) : linux_reference_bitmap_full(bitmap, 35);
+    case 36: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 36) : linux_reference_bitmap_full(bitmap, 36);
+    case 37: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 37) : linux_reference_bitmap_full(bitmap, 37);
+    case 38: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 38) : linux_reference_bitmap_full(bitmap, 38);
+    case 39: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 39) : linux_reference_bitmap_full(bitmap, 39);
+    case 40: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 40) : linux_reference_bitmap_full(bitmap, 40);
+    case 41: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 41) : linux_reference_bitmap_full(bitmap, 41);
+    case 42: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 42) : linux_reference_bitmap_full(bitmap, 42);
+    case 43: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 43) : linux_reference_bitmap_full(bitmap, 43);
+    case 44: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 44) : linux_reference_bitmap_full(bitmap, 44);
+    case 45: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 45) : linux_reference_bitmap_full(bitmap, 45);
+    case 46: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 46) : linux_reference_bitmap_full(bitmap, 46);
+    case 47: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 47) : linux_reference_bitmap_full(bitmap, 47);
+    case 48: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 48) : linux_reference_bitmap_full(bitmap, 48);
+    case 49: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 49) : linux_reference_bitmap_full(bitmap, 49);
+    case 50: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 50) : linux_reference_bitmap_full(bitmap, 50);
+    case 51: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 51) : linux_reference_bitmap_full(bitmap, 51);
+    case 52: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 52) : linux_reference_bitmap_full(bitmap, 52);
+    case 53: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 53) : linux_reference_bitmap_full(bitmap, 53);
+    case 54: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 54) : linux_reference_bitmap_full(bitmap, 54);
+    case 55: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 55) : linux_reference_bitmap_full(bitmap, 55);
+    case 56: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 56) : linux_reference_bitmap_full(bitmap, 56);
+    case 57: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 57) : linux_reference_bitmap_full(bitmap, 57);
+    case 58: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 58) : linux_reference_bitmap_full(bitmap, 58);
+    case 59: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 59) : linux_reference_bitmap_full(bitmap, 59);
+    case 60: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 60) : linux_reference_bitmap_full(bitmap, 60);
+    case 61: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 61) : linux_reference_bitmap_full(bitmap, 61);
+    case 62: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 62) : linux_reference_bitmap_full(bitmap, 62);
+    case 63: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 63) : linux_reference_bitmap_full(bitmap, 63);
+    case 64: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 64) : linux_reference_bitmap_full(bitmap, 64);
+    case 65: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 65) : linux_reference_bitmap_full(bitmap, 65);
+    case 66: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 66) : linux_reference_bitmap_full(bitmap, 66);
+    case 67: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 67) : linux_reference_bitmap_full(bitmap, 67);
+    case 68: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 68) : linux_reference_bitmap_full(bitmap, 68);
+    case 69: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 69) : linux_reference_bitmap_full(bitmap, 69);
+    case 70: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 70) : linux_reference_bitmap_full(bitmap, 70);
+    case 71: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 71) : linux_reference_bitmap_full(bitmap, 71);
+    case 72: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 72) : linux_reference_bitmap_full(bitmap, 72);
+    case 73: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 73) : linux_reference_bitmap_full(bitmap, 73);
+    case 74: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 74) : linux_reference_bitmap_full(bitmap, 74);
+    case 75: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 75) : linux_reference_bitmap_full(bitmap, 75);
+    case 76: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 76) : linux_reference_bitmap_full(bitmap, 76);
+    case 77: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 77) : linux_reference_bitmap_full(bitmap, 77);
+    case 78: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 78) : linux_reference_bitmap_full(bitmap, 78);
+    case 79: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 79) : linux_reference_bitmap_full(bitmap, 79);
+    case 80: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 80) : linux_reference_bitmap_full(bitmap, 80);
+    case 81: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 81) : linux_reference_bitmap_full(bitmap, 81);
+    case 82: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 82) : linux_reference_bitmap_full(bitmap, 82);
+    case 83: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 83) : linux_reference_bitmap_full(bitmap, 83);
+    case 84: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 84) : linux_reference_bitmap_full(bitmap, 84);
+    case 85: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 85) : linux_reference_bitmap_full(bitmap, 85);
+    case 86: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 86) : linux_reference_bitmap_full(bitmap, 86);
+    case 87: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 87) : linux_reference_bitmap_full(bitmap, 87);
+    case 88: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 88) : linux_reference_bitmap_full(bitmap, 88);
+    case 89: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 89) : linux_reference_bitmap_full(bitmap, 89);
+    case 90: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 90) : linux_reference_bitmap_full(bitmap, 90);
+    case 91: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 91) : linux_reference_bitmap_full(bitmap, 91);
+    case 92: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 92) : linux_reference_bitmap_full(bitmap, 92);
+    case 93: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 93) : linux_reference_bitmap_full(bitmap, 93);
+    case 94: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 94) : linux_reference_bitmap_full(bitmap, 94);
+    case 95: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 95) : linux_reference_bitmap_full(bitmap, 95);
+    case 96: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 96) : linux_reference_bitmap_full(bitmap, 96);
+    case 97: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 97) : linux_reference_bitmap_full(bitmap, 97);
+    case 98: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 98) : linux_reference_bitmap_full(bitmap, 98);
+    case 99: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 99) : linux_reference_bitmap_full(bitmap, 99);
+    case 100: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 100) : linux_reference_bitmap_full(bitmap, 100);
+    case 101: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 101) : linux_reference_bitmap_full(bitmap, 101);
+    case 102: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 102) : linux_reference_bitmap_full(bitmap, 102);
+    case 103: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 103) : linux_reference_bitmap_full(bitmap, 103);
+    case 104: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 104) : linux_reference_bitmap_full(bitmap, 104);
+    case 105: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 105) : linux_reference_bitmap_full(bitmap, 105);
+    case 106: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 106) : linux_reference_bitmap_full(bitmap, 106);
+    case 107: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 107) : linux_reference_bitmap_full(bitmap, 107);
+    case 108: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 108) : linux_reference_bitmap_full(bitmap, 108);
+    case 109: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 109) : linux_reference_bitmap_full(bitmap, 109);
+    case 110: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 110) : linux_reference_bitmap_full(bitmap, 110);
+    case 111: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 111) : linux_reference_bitmap_full(bitmap, 111);
+    case 112: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 112) : linux_reference_bitmap_full(bitmap, 112);
+    case 113: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 113) : linux_reference_bitmap_full(bitmap, 113);
+    case 114: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 114) : linux_reference_bitmap_full(bitmap, 114);
+    case 115: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 115) : linux_reference_bitmap_full(bitmap, 115);
+    case 116: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 116) : linux_reference_bitmap_full(bitmap, 116);
+    case 117: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 117) : linux_reference_bitmap_full(bitmap, 117);
+    case 118: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 118) : linux_reference_bitmap_full(bitmap, 118);
+    case 119: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 119) : linux_reference_bitmap_full(bitmap, 119);
+    case 120: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 120) : linux_reference_bitmap_full(bitmap, 120);
+    case 121: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 121) : linux_reference_bitmap_full(bitmap, 121);
+    case 122: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 122) : linux_reference_bitmap_full(bitmap, 122);
+    case 123: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 123) : linux_reference_bitmap_full(bitmap, 123);
+    case 124: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 124) : linux_reference_bitmap_full(bitmap, 124);
+    case 125: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 125) : linux_reference_bitmap_full(bitmap, 125);
+    case 126: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 126) : linux_reference_bitmap_full(bitmap, 126);
+    case 127: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 127) : linux_reference_bitmap_full(bitmap, 127);
+    case 128: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 128) : linux_reference_bitmap_full(bitmap, 128);
+    case 129: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 129) : linux_reference_bitmap_full(bitmap, 129);
+    case 130: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 130) : linux_reference_bitmap_full(bitmap, 130);
+    case 255: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 255) : linux_reference_bitmap_full(bitmap, 255);
+    case 256: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 256) : linux_reference_bitmap_full(bitmap, 256);
+    case 257: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 257) : linux_reference_bitmap_full(bitmap, 257);
+    case 4095: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 4095) : linux_reference_bitmap_full(bitmap, 4095);
+    case 4096: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 4096) : linux_reference_bitmap_full(bitmap, 4096);
+    case 4097: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 4097) : linux_reference_bitmap_full(bitmap, 4097);
+    case 65535: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 65535) : linux_reference_bitmap_full(bitmap, 65535);
+    case 65536: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 65536) : linux_reference_bitmap_full(bitmap, 65536);
+    case 65537: return operation == 0 ? linux_reference_bitmap_empty(bitmap, 65537) : linux_reference_bitmap_full(bitmap, 65537);
+    default: fail("fixed constant reference size");
+    }
+    return false;
+}
+struct guarded {
+    unsigned char *mapping;
+    unsigned char *data;
+    unsigned char *snapshot;
+    size_t capacity;
+    size_t total;
+};
+static struct guarded make_guarded(size_t page)
+{
+    struct guarded g;
+    g.capacity = ((BP_MAX_EXTENT + 32 + page - 1) / page) * page;
+    g.total = g.capacity + 2 * page;
+    g.mapping = mmap(NULL, g.total, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (g.mapping == MAP_FAILED)
+        fail("guard mapping");
+    g.data = g.mapping + page;
+    g.snapshot = malloc(g.capacity);
+    if (g.snapshot == NULL)
+        fail("whole mapping snapshot");
+    return g;
+}
+static void writable(struct guarded *g)
+{
+    if (mprotect(g->data, g->capacity, PROT_READ | PROT_WRITE) != 0)
+        fail("writable placement");
+    memset(g->data, 0xa5, g->capacity);
+}
+static void readonly(struct guarded *g)
+{
+    memcpy(g->snapshot, g->data, g->capacity);
+    if (mprotect(g->data, g->capacity, PROT_READ) != 0)
+        fail("read-only placement");
+}
+static unsigned char *placement(struct guarded *g, size_t span, unsigned where, size_t misalignment)
+{
+    if (span + misalignment > g->capacity)
+        fail("bounded mapping extent");
+    if (where == 0)
+        return g->data;
+    if (where == 1)
+        return g->data + g->capacity - span;
+    return g->data + misalignment;
+}
+static void unchanged(struct guarded *g)
+{
+    if (memcmp(g->snapshot, g->data, g->capacity) != 0)
+        fail("all accessible bytes unchanged");
+}
+static void expect_short_trap(unsigned row, uint32_t nbits, unsigned which,
+                              unsigned kind, const unsigned char *bitmap, uint64_t extent)
+{
+    if (fflush(stdout) != 0)
+        fail("pre-fork output flush");
+    pid_t child = fork();
+    if (child < 0)
+        fail("bounded trap-control fork");
+    if (child == 0) {
+        (void)call_export(which, bitmap, extent, nbits);
+        _exit(97);
+    }
+    int status = 0;
+    pid_t waited;
+    do {
+        waited = waitpid(child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    if (waited != child || !WIFSIGNALED(status) || WTERMSIG(status) != SIGILL)
+        fail("short view must take checked HIA UD2, not return or SIGSEGV");
+    printf("SHORT,%u,%" PRIu32 ",%u,%u,SIGILL\n", row, nbits, which, kind);
+}
+int main(int argc, char **argv)
+{
+    if (argc != 2)
+        fail("one fixed fixture path");
+    FILE *fixture = fopen(argv[1], "rb");
+    if (fixture == NULL)
+        fail("fixture open");
+    unsigned char header[16];
+    read_exact(fixture, header, sizeof(header));
+    if (memcmp(header, "BEMPTY01", 8) != 0 ||
+        read_u32(header + 8) != BP_CASES || read_u32(header + 12) != BP_MAX_EXTENT)
+        fail("fixed fixture header");
+    long page_long = sysconf(_SC_PAGESIZE);
+    if (page_long <= 0 || ((unsigned long)page_long % 8) != 0)
+        fail("page geometry");
+    size_t page = (size_t)page_long;
+    struct guarded a = make_guarded(page);
+    unsigned char payload[BP_MAX_EXTENT];
+    unsigned long words[BP_MAX_WORDS];
+    uint64_t returned = 0;
+    printf("BITMAP_EMPTY_FULL_GUARDED_V1\n");
+    for (uint32_t index = 0; index < BP_CASES; ++index) {
+        unsigned char record[24];
+        read_exact(fixture, record, sizeof(record));
+        uint32_t row = read_u32(record), nbits = read_u32(record + 4);
+        uint32_t extent = read_u32(record + 8), extra = read_u32(record + 12);
+        uint32_t expected[2] = {read_u32(record + 16), read_u32(record + 20)};
+        uint64_t needed = 8 * (((uint64_t)nbits + 63) / 64);
+        const uint32_t extras[3] = {0, 1, 7};
+        if (row != index || nbits > BP_MAX_BITS || extent != needed || extent > BP_MAX_EXTENT ||
+            extra != extras[index % 3] || expected[0] > 1 || expected[1] > 1)
+            fail("fixed row fields and word-backed extent");
+        read_exact(fixture, payload, extent);
+        uint32_t actual_empty = 1, actual_full = 1;
+        for (uint32_t bit = 0; bit < nbits; ++bit) {
+            unsigned member = (payload[bit / 8] >> (bit % 8)) & 1u;
+            actual_empty &= member == 0;
+            actual_full &= member != 0;
+        }
+        if (actual_empty != expected[0] || actual_full != expected[1])
+            fail("independent per-bit empty/full predicates");
+        memset(words, 0, sizeof(words));
+        memcpy(words, payload, extent);
+        volatile unsigned int dynamic_bits = nbits;
+        if ((linux_reference__find_first_bit(words, nbits) == nbits) != expected[0] ||
+            (linux_reference__find_first_zero_bit(words, nbits) == nbits) != expected[1] ||
+            linux_reference_bitmap_empty(words, dynamic_bits) != expected[0] ||
+            linux_reference_bitmap_full(words, dynamic_bits) != expected[1] ||
+            reference_constant(words, nbits, 0) != expected[0] ||
+            reference_constant(words, nbits, 1) != expected[1])
+            fail("complete original generic-find and public dynamic/constant reference");
+        uint64_t hash = bytes_hash(payload, extent), byte_length = extent + extra;
+        for (unsigned where = 0; where < 3; ++where) {
+            writable(&a);
+            unsigned char *bitmap = placement(&a, (size_t)byte_length, where, 1);
+            memcpy(bitmap, payload, extent);
+            readonly(&a);
+            uint64_t values[2];
+            for (unsigned which = 0; which < 2; ++which) {
+                values[which] = call_export(which, bitmap, byte_length, nbits);
+                ++returned;
+                if (values[which] != expected[which])
+                    fail("HIA bool result on same shared read-only view");
+                unchanged(&a);
+            }
+            printf("ROW,%" PRIu32 ",%u,%" PRIu32 ",%" PRIu64 ",%" PRIu32 ",%" PRIu32
+                   ",%" PRIu64 ",%" PRIu64 ",%016" PRIx64 "\n",
+                   index, where, nbits, byte_length, expected[0], expected[1],
+                   values[0], values[1], hash);
+        }
+    }
+    if (fgetc(fixture) != EOF || ferror(fixture) || fclose(fixture) != 0)
+        fail("complete fixture EOF");
+    for (unsigned pointer = 0; pointer < 2; ++pointer) {
+        const unsigned char *bitmap = pointer ? a.mapping : NULL;
+        uint64_t values[2];
+        for (unsigned which = 0; which < 2; ++which) {
+            values[which] = call_export(which, bitmap, 0, 0);
+            ++returned;
+            if (values[which] != 1)
+                fail("zero-size no-read on null and PROT_NONE");
+        }
+        printf("ZERO,%u,%" PRIu64 ",%" PRIu64 "\n", pointer, values[0], values[1]);
+    }
+    if (!reference_constant(NULL, 0, 0) || !reference_constant(NULL, 0, 1))
+        fail("original zero-size references");
+    unsigned early_count = 0;
+    const uint32_t early_bits[3] = {65, 129, UINT32_MAX};
+    for (unsigned n = 0; n < 3; ++n) {
+        for (unsigned which = 0; which < 2; ++which) {
+            writable(&a);
+            unsigned char *bitmap = a.data + a.capacity - 8;
+            memset(bitmap, 0, 8);
+            if (which == 0)
+                bitmap[0] = 1;
+            readonly(&a);
+            uint64_t value = call_export(which, bitmap, 8, early_bits[n]);
+            ++returned;
+            if (value != 0)
+                fail("decisive first word must not touch unavailable suffix");
+            unchanged(&a);
+            volatile unsigned int dynamic_bits = early_bits[n];
+            bool original = which == 0 ?
+                linux_reference_bitmap_empty((const unsigned long *)bitmap, dynamic_bits) :
+                linux_reference_bitmap_full((const unsigned long *)bitmap, dynamic_bits);
+            if (original)
+                fail("original first-word short circuit");
+            printf("EARLY,%u,%" PRIu32 ",%u,%" PRIu64 "\n",
+                   early_count++, early_bits[n], which, value);
+        }
+    }
+    unsigned short_count = 0;
+    const uint32_t short_bits[3] = {1, 64, 65};
+    for (unsigned n = 0; n < 3; ++n) {
+        uint32_t nbits = short_bits[n];
+        uint64_t extent = 8 * (((uint64_t)nbits + 63) / 64);
+        for (unsigned which = 0; which < 2; ++which) {
+            writable(&a);
+            memset(a.data, which == 0 ? 0 : 255, 16);
+            readonly(&a);
+            expect_short_trap(short_count++, nbits, which, 0, a.data, extent - 1);
+            unchanged(&a);
+        }
+    }
+    for (unsigned which = 0; which < 2; ++which) {
+        expect_short_trap(short_count++, 1, which, 1, a.mapping, 0);
+        unchanged(&a);
+    }
+    if (returned != UINT64_C(8410) || early_count != 6 || short_count != 8)
+        fail("separate returned/early/trapped entry counts");
+    printf("DONE,1400,3,2,4,6,8,%" PRIu64 ",%" PRIu64 "\n", returned, returned + short_count);
+    free(a.snapshot);
+    if (munmap(a.mapping, a.total) != 0 || fflush(stdout) != 0)
+        fail("final release");
+    return 0;
+}
