@@ -1,0 +1,63 @@
+{
+  "schema": "heptakernel.pmm-wrapper-controlled-observation-correction.v1",
+  "parent": {
+    "bytes": 8814,
+    "sha256": "a601913bf320c86d1e62aa7343d77025bb809e947daeb95478caeae87e85d0d1",
+    "git_blob": "dc849a7fa94b1ea1b24f7e3b7fd364302ec96fb4"
+  },
+  "candidate": {
+    "bytes": 9824,
+    "sha256": "4e24fd2dc54b7d592db9f6dd71cae8f32e929cb8e28d5081e3ad77ff596eb947",
+    "git_blob": "9e5ffd5a00b6ba5baef4d7f7864500fa765a94ea"
+  },
+  "unchanged_wrapper": {
+    "bytes": 16708,
+    "sha256": "6a8f5e0759d7098efe27655774de137cf5e19d333c7227b9b009b61fd5b3de52",
+    "git_blob": "1aae37b2018f7bb33bad9aeefd252db679dd11db"
+  },
+  "original_support": {
+    "bytes": 42103,
+    "sha256": "1320d642e5e8582a158260f31e3f52cb0979bc97e6dc60c91b46954676654cbf",
+    "git_blob": "e0a8d753d66c4ca8737cff0a16a65a3722fa5f49"
+  },
+  "complete_failed_attempt": {
+    "bytes": 74924,
+    "sha256": "1978aa65f81c3f8ba18e0af658fe3b8e0d52572ee87636caa86751854fdaf8a7",
+    "git_blob": "a310ba307e336bcfe7034c17c642f1c7987af754"
+  },
+  "literal_patches": [
+    {
+      "label": "finite orphan safety interval",
+      "old": "signal.alarm(4)",
+      "new": "signal.alarm(12)"
+    },
+    {
+      "label": "finite fixture leader interval",
+      "old": "else \"time.sleep(4)\\n\"",
+      "new": "else \"time.sleep(12)\\n\""
+    },
+    {
+      "label": "monotonic original invocation timing",
+      "old": "    try:\n        h.invoke(\"controlled-python\"",
+      "new": "    invoke_started=time.monotonic()\n    try:\n        h.invoke(\"controlled-python\""
+    },
+    {
+      "label": "persist direct ownership and cleanup before assertions",
+      "old": "        old_flag=h.QUIESCENT\n        before=c.owned_child_pids(os.getpid())\n        closure=c.close_owned_descendants(owner)\n    need(closure[\"closed\"] is True and not c.owned_child_pids(os.getpid()),\"all descendants terminated and reaped\")",
+      "new": "        old_flag=h.QUIESCENT\n        before=c.owned_child_pids(os.getpid())\n        observed_at=time.monotonic()\n        before_marker=identity(read(marker)) if marker.exists() else None\n        closure=c.close_owned_descendants(owner)\n        after=c.owned_child_pids(os.getpid())\n        observation={\"schema\":\"heptakernel.pmm-wrapper-controlled-cleanup-observation.v1\",\n          \"case\":a.case,\"owner\":owner,\"candidate\":CANDIDATE,\"original_helper\":HELPER,\n          \"legacy_quiescent\":old_flag,\"actual_owned_children_before_cleanup\":before,\n          \"actual_owned_children_after_cleanup\":after,\"closure\":closure,\n          \"elapsed_before_cleanup\":round(observed_at-invoke_started,6),\n          \"elapsed_after_cleanup\":round(time.monotonic()-invoke_started,6),\n          \"marker_before_cleanup\":before_marker,\"original_exception\":error,\n          \"original_command_receipts\":h.REPORT[\"commands\"],\n          \"fixture_self_exit_seconds\":12,\"original_subject_calls\":0}\n        write(a.output/\"cleanup-observation.json\",serial(observation))\n    need(closure[\"closed\"] is True and not after,\"all descendants terminated and reaped\")"
+    },
+    {
+      "label": "actual adoption predicate independent of legacy group flag",
+      "old": "        need(old_flag is True and before,\"legacy PGID flag missed actual owned orphan\")",
+      "new": "        need(before,\"actual owned orphan must be observed before cleanup\")"
+    },
+    {
+      "label": "persist controller closure before assertions",
+      "old": "        need(closed[\"closed\"] and not closed[\"signals\"] and not closed[\"reaped\"],\"worker itself left no children\")\n        executions.append({\"case\":case,\"argv\":argv,\"exit_code\":code,\n          \"seconds\":round(time.monotonic()-started,6),\"stdout\":identity(read(out)),\n          \"stderr\":identity(read(err)),\"parent_closure\":closed})\n        need(code==0,\"controlled child regression failed\")",
+      "new": "        execution={\"case\":case,\"argv\":argv,\"exit_code\":code,\n          \"seconds\":round(time.monotonic()-started,6),\"stdout\":identity(read(out)),\n          \"stderr\":identity(read(err)),\"parent_closure\":closed}\n        write(a.output/(case+\".execution.json\"),serial(execution))\n        executions.append(execution)\n        need(closed[\"closed\"] and not closed[\"signals\"] and not closed[\"reaped\"],\"worker itself left no children\")\n        need(code==0,\"controlled child regression failed\")"
+    }
+  ],
+  "whole_forward_and_inverse_equal": true,
+  "reason": "Record all original values before assertions; require actual adoption and pidfd/wait facts without assuming legacy QUIESCENT. The bounded synthetic child lasts 12 seconds so result-file preservation does not silently consume the prior 4-second observation window.",
+  "actual_candidate_subject_execution": null
+}

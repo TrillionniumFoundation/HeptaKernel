@@ -1,0 +1,34 @@
+{
+  "schema": "heptakernel.pmm-wrapper-owned-ppid-inventory-correction.v1",
+  "parent": {
+    "bytes": 16708,
+    "sha256": "6a8f5e0759d7098efe27655774de137cf5e19d333c7227b9b009b61fd5b3de52",
+    "git_blob": "1aae37b2018f7bb33bad9aeefd252db679dd11db"
+  },
+  "candidate": {
+    "bytes": 18313,
+    "sha256": "5f999916efa1a710c293dd2a064b3f5b5867a45266ab5b2791d0aa178a69f49d",
+    "git_blob": "3a33f41f815cafc1950df46d5d1755093145ecba"
+  },
+  "failed_observation": {
+    "bytes": 27872,
+    "sha256": "eb4f96a4c8fa66df25d945062835c564c88f7368d9507bfd1cffe967f5a7a48c",
+    "git_blob": "05cd59e8edbb867e79355692fa1c483b18747973"
+  },
+  "literal_patches": [
+    {
+      "label": "complete owned inventory helper",
+      "old": "def owned_child_pids(owner_pid):\n    if os.getpid() != owner_pid:\n        raise RuntimeError(\"child ownership belongs to the original wrapper process\")\n    pids = set()\n    for task in sorted(Path(\"/proc/self/task\").iterdir()):\n        if not task.name.isdecimal():\n            raise RuntimeError(\"unexpected task identifier\")\n        try:\n            words = (task / \"children\").read_text(encoding=\"ascii\").split()\n        except FileNotFoundError:\n            continue\n        if any(not word.isdecimal() or int(word) <= 0 for word in words):\n            raise RuntimeError(\"malformed direct-child inventory\")\n        pids.update(map(int, words))\n    return sorted(pids)\n\n",
+      "new": "def owned_child_pids(owner_pid, deadline=None):\n    if os.getpid() != owner_pid:\n        raise RuntimeError(\"child ownership belongs to the original wrapper process\")\n    self_stat = Path(\"/proc/self/stat\").read_text(encoding=\"ascii\")\n    if int(self_stat.split(\" \", 1)[0]) != owner_pid:\n        raise RuntimeError(\"procfs PID namespace agrees with the wrapper\")\n    scan_deadline = time.monotonic() + 1\n    if deadline is not None:\n        scan_deadline = min(scan_deadline, deadline)\n    pids = set()\n    tasks = sorted(Path(\"/proc/self/task\").iterdir())\n    if len(tasks) > 256:\n        raise RuntimeError(\"bounded task inventory\")\n    for task in tasks:\n        if time.monotonic() >= scan_deadline:\n            raise TimeoutError(\"bounded direct-child inventory\")\n        if not task.name.isdecimal():\n            raise RuntimeError(\"unexpected task identifier\")\n        try:\n            words = (task / \"children\").read_text(encoding=\"ascii\").split()\n        except FileNotFoundError:\n            continue\n        if any(not word.isdecimal() or int(word) <= 0 for word in words):\n            raise RuntimeError(\"malformed direct-child inventory\")\n        pids.update(map(int, words))\n    # Some procfs implementations omit adopted children from task/children.\n    # Read only numeric PID identity/PPID records. Signalling still requires\n    # the separate pidfd and two stable PPID/start-time checks below.\n    processes = sorted(path for path in Path(\"/proc\").iterdir() if path.name.isdecimal())\n    if len(processes) > 4096:\n        raise RuntimeError(\"bounded numeric process inventory\")\n    for process in processes:\n        if time.monotonic() >= scan_deadline:\n            raise TimeoutError(\"bounded direct-child inventory\")\n        try:\n            raw = (process / \"stat\").read_text(encoding=\"ascii\")\n        except (FileNotFoundError, ProcessLookupError):\n            continue\n        fields = raw[raw.rfind(\")\") + 2:].split()\n        if raw.split(\" \", 1)[0] != process.name or len(fields) < 20:\n            raise RuntimeError(\"complete numeric process identity\")\n        if int(fields[1]) == owner_pid:\n            pids.add(int(process.name))\n    if len(pids) > 256:\n        raise RuntimeError(\"bounded owned-child inventory\")\n    return sorted(pids)\n\n"
+    },
+    {
+      "label": "share original cleanup deadline",
+      "old": "            pids = owned_child_pids(owner)\n",
+      "new": "            pids = owned_child_pids(owner, deadline)\n"
+    }
+  ],
+  "whole_forward_and_inverse_equal": true,
+  "original_invoke_and_stage_main_unchanged": true,
+  "scope": "Enumerate only numeric PID PPID identities and union own children. Every signal continues to require the original pidfd plus before/after direct-parent and start-ticks checks. No name-based or unrelated-process signal.",
+  "actual": null
+}

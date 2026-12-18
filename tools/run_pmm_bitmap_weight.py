@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Stage the exact PMM weight inputs and run the frozen six-object observer."""
 from pathlib import Path
-import argparse, hashlib, json, os, resource, signal, stat, sys, traceback, types
+import argparse, ctypes, hashlib, json, os, resource, signal, stat, sys, time, traceback, types
 CONFIGURATION = {"bytes":29210,"sha256":"1711a3115a1e1b27b449eedf8392a27485643ad60dfdf196505c7f3f04e4e0f9","git_blob":"bc4c5fd40bc3f46e30ccb711b67c1d8dbee2381a"}
 OBSERVER = {"bytes":27056,"sha256":"b18815869c333292ae5ebc01d5243236fe7b4a26c1ca51e674c85cf7089ce97e","git_blob":"d95ff58a1ed8abe5eca13d5ea549eea3fa5fdda2"}
 CONFIG_PATH = "tools/pmm_bitmap_integrity_weight_native.json"
@@ -26,6 +26,166 @@ def bootstrap_read(path, expected):
         identity != {key: expected[key] for key in identity}):
         raise ValueError("whole stable fixed source: " + str(path))
     return raw
+
+
+def owned_child_pids(owner_pid, deadline=None):
+    if os.getpid() != owner_pid:
+        raise RuntimeError("child ownership belongs to the original wrapper process")
+    self_stat = Path("/proc/self/stat").read_text(encoding="ascii")
+    if int(self_stat.split(" ", 1)[0]) != owner_pid:
+        raise RuntimeError("procfs PID namespace agrees with the wrapper")
+    scan_deadline = time.monotonic() + 1
+    if deadline is not None:
+        scan_deadline = min(scan_deadline, deadline)
+    pids = set()
+    tasks = sorted(Path("/proc/self/task").iterdir())
+    if len(tasks) > 256:
+        raise RuntimeError("bounded task inventory")
+    for task in tasks:
+        if time.monotonic() >= scan_deadline:
+            raise TimeoutError("bounded direct-child inventory")
+        if not task.name.isdecimal():
+            raise RuntimeError("unexpected task identifier")
+        try:
+            words = (task / "children").read_text(encoding="ascii").split()
+        except FileNotFoundError:
+            continue
+        if any(not word.isdecimal() or int(word) <= 0 for word in words):
+            raise RuntimeError("malformed direct-child inventory")
+        pids.update(map(int, words))
+    # Some procfs implementations omit adopted children from task/children.
+    # Read only numeric PID identity/PPID records. Signalling still requires
+    # the separate pidfd and two stable PPID/start-time checks below.
+    processes = sorted(path for path in Path("/proc").iterdir() if path.name.isdecimal())
+    if len(processes) > 4096:
+        raise RuntimeError("bounded numeric process inventory")
+    for process in processes:
+        if time.monotonic() >= scan_deadline:
+            raise TimeoutError("bounded direct-child inventory")
+        try:
+            raw = (process / "stat").read_text(encoding="ascii")
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        fields = raw[raw.rfind(")") + 2:].split()
+        if raw.split(" ", 1)[0] != process.name or len(fields) < 20:
+            raise RuntimeError("complete numeric process identity")
+        if int(fields[1]) == owner_pid:
+            pids.add(int(process.name))
+    if len(pids) > 256:
+        raise RuntimeError("bounded owned-child inventory")
+    return sorted(pids)
+
+
+def begin_child_ownership():
+    owner = os.getpid()
+    if not sys.platform.startswith("linux") or not hasattr(os, "pidfd_open") or not hasattr(signal, "pidfd_send_signal"):
+        raise RuntimeError("Linux subreaper and pidfd ownership are required")
+    if owned_child_pids(owner):
+        raise RuntimeError("the dedicated wrapper must start without existing children")
+    libc = ctypes.CDLL(None, use_errno=True)
+    prctl = libc.prctl
+    prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+    prctl.restype = ctypes.c_int
+    previous = ctypes.c_int()
+    if prctl(37, ctypes.addressof(previous), 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "PR_GET_CHILD_SUBREAPER")
+    if previous.value != 0:
+        raise RuntimeError("fresh dedicated wrapper subreaper state")
+    if prctl(36, 1, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "PR_SET_CHILD_SUBREAPER")
+    current = ctypes.c_int()
+    if prctl(37, ctypes.addressof(current), 0, 0, 0) != 0 or current.value != 1:
+        raise RuntimeError("subreaper enablement was not confirmed")
+    return {"owner_pid": owner, "previous_subreaper": previous.value,
+            "subreaper_enabled": True, "initial_children": []}
+
+
+def close_owned_descendants(ownership, timeout_seconds=10):
+    result = {"closed": False, "status": "CLOSURE_UNKNOWN", "scope": "only direct children of this dedicated subreaper",
+              "deadline_seconds": timeout_seconds, "signals": [], "reaped": [],
+              "system_wide_process_name_matching": False}
+    if not isinstance(ownership, dict) or ownership.get("subreaper_enabled") is not True:
+        result["error"] = "no confirmed child ownership"
+        return result
+    owner = ownership.get("owner_pid")
+    if type(owner) is not int or owner != os.getpid():
+        result["error"] = "ownership is not this wrapper process"
+        return result
+    result["owner_pid"] = owner
+    started = time.monotonic()
+    deadline = started + timeout_seconds
+    observed = set()
+    empty_rounds = 0
+    try:
+        if not (0 < timeout_seconds <= 10):
+            raise RuntimeError("bounded cleanup deadline")
+        while time.monotonic() < deadline:
+            no_waitable_children = False
+            while True:
+                try:
+                    pid, status = os.waitpid(-1, os.WNOHANG)
+                except ChildProcessError:
+                    no_waitable_children = True
+                    break
+                if pid == 0:
+                    break
+                result["reaped"].append({"pid": pid, "wait_status": status,
+                                         "exit_code": os.waitstatus_to_exitcode(status)})
+                if len(result["reaped"]) > 256:
+                    raise RuntimeError("bounded owned-child receipt")
+            pids = owned_child_pids(owner, deadline)
+            if not pids and no_waitable_children:
+                empty_rounds += 1
+                if empty_rounds == 2:
+                    result["closed"] = True
+                    result["status"] = "ALL_OWNED_CHILDREN_TERMINATED_AND_REAPED"
+                    break
+                time.sleep(0.01)
+                continue
+            empty_rounds = 0
+            for pid in pids:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("owned descendant cleanup deadline")
+                fd = None
+                try:
+                    stat_path = Path("/proc") / str(pid) / "stat"
+                    before = stat_path.read_text(encoding="ascii")
+                    tail = before[before.rfind(")") + 2:].split()
+                    if len(tail) < 20 or int(tail[1]) != owner:
+                        raise RuntimeError("child is not owned by this wrapper")
+                    start_ticks = int(tail[19])
+                    key = (pid, start_ticks)
+                    observed.add(key)
+                    if len(observed) > 256:
+                        raise RuntimeError("bounded owned-child identity set")
+                    fd = os.pidfd_open(pid, 0)
+                    after = stat_path.read_text(encoding="ascii")
+                    after_tail = after[after.rfind(")") + 2:].split()
+                    if len(after_tail) < 20 or int(after_tail[1]) != owner or int(after_tail[19]) != start_ticks:
+                        raise RuntimeError("stable direct-child identity around pidfd open")
+                    if not any(row["pid"] == pid and row["start_ticks"] == start_ticks
+                               for row in result["signals"]):
+                        signal.pidfd_send_signal(fd, signal.SIGKILL, None, 0)
+                        result["signals"].append({"pid": pid, "start_ticks": start_ticks,
+                                                  "signal": int(signal.SIGKILL),
+                                                  "pidfd_and_parent_verified": True})
+                except (FileNotFoundError, ProcessLookupError):
+                    pass
+                finally:
+                    if fd is not None:
+                        os.close(fd)
+            time.sleep(0.01)
+        if not result["closed"]:
+            raise TimeoutError("owned descendants did not all terminate and reap")
+    except BaseException as error:
+        result["error"] = {"type": type(error).__name__, "message": str(error)}
+        result["status"] = "CLOSURE_UNKNOWN"
+    result["seconds"] = round(time.monotonic() - started, 6)
+    return result
+
+
+def wrapper_stop_signal(signum, _frame):
+    raise InterruptedError("wrapper interrupted by signal " + str(signum))
 
 
 def stage_and_run(h, args, repo, cfg, config_raw, helper_raw):
@@ -130,9 +290,13 @@ def main():
     resource.setrlimit(resource.RLIMIT_AS,(2*1024**3,2*1024**3))
     resource.setrlimit(resource.RLIMIT_CPU,(150,150))
     resource.setrlimit(resource.RLIMIT_FSIZE,(64*1024**2,64*1024**2))
-    signal.signal(signal.SIGALRM,h.alarm_handler); signal.alarm(750)
-    status = 1
+    signal.signal(signal.SIGALRM,h.alarm_handler)
+    signal.signal(signal.SIGTERM,wrapper_stop_signal)
+    signal.signal(signal.SIGHUP,wrapper_stop_signal)
+    signal.alarm(750)
+    status = 1; ownership = None
     try:
+        ownership = begin_child_ownership()
         stage_and_run(h,args,repo,cfg,config_raw,helper_raw)
         status = 0
     except BaseException as error:
@@ -140,17 +304,31 @@ def main():
             "message":str(error),"traceback":traceback.format_exc()})
     finally:
         signal.alarm(0)
+        closure = close_owned_descendants(ownership)
+        h.REPORT["nested_process_closure"] = closure
+        h.QUIESCENT = closure["closed"] is True
+        if not h.QUIESCENT:
+            h.REPORT["status"] = "FAIL_CLOSURE_UNKNOWN"
+            status = 1
+        elif status == 0 and (closure["signals"] or closure["reaped"]):
+            h.REPORT["status"] = "FAIL_UNEXPECTED_OWNED_DESCENDANTS"
+            status = 1
     final_budget = None
-    if h.OWN_ROOT:
+    if h.OWN_ROOT and h.QUIESCENT:
         try:
             h.REPORT["inputs"] = h.INPUTS
             h.REPORT["budget_before_report"] = h.budget(h.MIB)
             h.save("report.json",h.serial(h.REPORT)); final_budget = h.budget()
         except BaseException as error:
             print("PMM_WEIGHT_BUILD_REPORT_FAILURE "+repr(error),file=sys.stderr); status = 1
+    elif h.OWN_ROOT:
+        print("PMM_WEIGHT_BUILD_CUSTODY_INCOMPLETE: owned descendants not proven closed",
+              file=sys.stderr)
     print("PMM_WEIGHT_BUILD_RESULT "+json.dumps({"status":h.REPORT["status"],
         "output":str(h.ROOT),"prepare_only":args.prepare_only,"original_compiler_calls":0,
         "original_native_runs":h.REPORT["original_native_runs"],"final_budget":final_budget,
+        "owned_descendants_closed":h.QUIESCENT is True,
+        "complete_failure_custody":h.OWN_ROOT and h.QUIESCENT is True,
         "automatic_retry":False},sort_keys=True),flush=True)
     return status
 
