@@ -1,0 +1,11 @@
+# Rational helper: first native failure retained
+
+The sole authorized observer invocation built the C fixture once with GCC and ran the resulting native image once. GCC exited 0 with empty stdout/stderr. Native exited 1, emitted no stdout, and emitted exactly `rational fixture: bounded mathematical answer\n` (46 bytes). The observer and its terminal tool exit are failures. No retry occurred.
+
+The failing string is at line 78 of frozen fixture `c99361fab7bd3066ee51c45b05c689f2ffd3bf3a`, guarded by `!answer.d || answer.n > x.maxn || answer.d > x.maxd`. The fixture did not print its failing tuple or final counters. Source-derived counterexamples and prospective corrected counts in `native-failure-source-math-review.json` are explicitly source/mathematical analysis, not runtime-captured values.
+
+All original sources, observer/helper methods, objects, compiled image, command streams, native report, original exec/session-terminal objects, combined tool output, preflight, and post-failure custody checks are retained in the complete archive. The prior successful double-compile packet is included unchanged. The archive manifest identifies all files, including the compiler copy and actual 29,728-byte native image. The six measured host executables were fully reread and unchanged; no complete shared-library or SDK custody is claimed.
+
+The already-reviewed pure linked-byte helper checked the actual failed image as data. Its entire 8,133-byte HIA text and 352-byte metadata equal the complete original object sections; export binding, absence of object relocations and non-executable stack checks passed. This structural result does not change the native semantic FAIL. Both command cleanup records and final ownership cleanup are closed with empty signal/reap lists.
+
+A source-level issue is that the independent optimality oracle admitted a zero numerator upper bound. Fixed Linux can return an out-of-bound fraction there, for example `(1,2,0,2)` yields `1/2`. Zero-bound inputs must remain in Linux/HIA compatibility comparisons, separately classified and independently checked. Strict bounded mathematical optimality belongs to the positive-upper-bound subdomain. Original fixture, methods, object, failed image and FAIL records remain unchanged while any proposed correction awaits separate review.
