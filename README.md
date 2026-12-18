@@ -14,29 +14,45 @@ remain unfinished.
 
 ## Current HIA integration work — 2026-12-18
 
-Native HIA HMAC-SHA256 is on main in
-[`61b75bf7`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/61b75bf7d07708f963ae549240e3a285bec57b9f),
-with unchanged original SHA-256 providers and retained native/host evidence.
-Runtime91 callback completion is on main in
-[`d7bed048`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d7bed0488b6cfd8acd5264cb907531c38127cf5c).
-Its build and independent readback, host/transport/binding checks, stack controls,
-and readonly PC/Q35 campaign have passed locally; its normal/process campaign
-completion and complete runtime matrix remain separate obligations.
+The [runtime94 paging-activation source](https://github.com/TrillionniumFoundation/HeptaKernel/commit/78e406b69b839ae5133cd40a5f8eed0489d45afe)
+has passed its complete **17-campaign workflow** and final source-bound
+aggregation. The fresh image has **94 native objects and 24 assembly CALL
+sites**. HIA owns CR3/PIC sequencing and both observation records while sharing
+the unchanged privileged terminals.
 
-The [runtime93 candidate](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d587079d7b23d7cb5756756c872e8c837f77171c)
-adds HIA fatal-stop and descriptor-activation coordination. This candidate adds
-[paging activation coordination](docs/native-disk-init-paging-activate-runtime.md),
-where the original CR3 reload precedes PIC masking and either failure suppresses
-subsequent device initialization. Its build contract requires **94 objects**, with
-**93 unchanged predecessor objects** and **24 assembly call sites**. Three
-ordered bootcall metadata blocks bind the shared original terminal objects.
-Component and static binding evidence does not stand in for a complete image
-build or actual guest qualification. The dedicated paging workflow performs all
-17 required focused campaigns against one frozen source and image.
+The completed workflow includes **38 actual guest boots**: 12 normal, six
+process, 12 readonly, four fatal-stop and four CR3-refusal guests. The host
+coordinator campaign passed 1,154 calls; production transport passed 368 entries;
+the new runtime binding campaign rejected 98 altered inputs. All four stack
+proof campaigns passed under the unchanged capacities and the original
+threefold-plus-4,096-byte reserve rule. The original process completed with
+exit code 0 and durable complete logs.
+See the [runtime94 qualification and exact evidence](validation/native-disk-init-runtime94-qualified-20261218/README.md).
+The complete current-image runtime matrix remains a separate gate.
 
-The [current gap audit](docs/full-hia-rewrite-gap-audit-20261214.md) records the
-410 HIA source files, the remaining whole-Linux obligations, and the source-bound
-status of each integration. The complete rewrite remains `HOLD`.
+The previous [runtime93 source](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d587079d7b23d7cb5756756c872e8c837f77171c)
+passed its 12-campaign workflow with 34 actual guest boots, 766 syscalls and
+760 completed returns. Its [original qualification](validation/native-disk-init-runtime93-qualified-20261218/README.md)
+remains attributed to that source.
+
+The standalone **descriptor-start HIA component** is published in
+[commit 86546fc9](https://github.com/TrillionniumFoundation/HeptaKernel/commit/86546fc9bf239362e588caa4e5eae39d0466fbec).
+Its six files move descriptor invocation counting and result publication into
+a bounded ordinary HIA owner that reuses the unchanged descriptor constructor.
+The two-object closed graph, 902-call host campaign and bounded ELF64/ELF32
+layout preflight have passed. The [component receipt and compressed reports](validation/native-disk-init-descriptor-start-component-20261218/README.md)
+record the exact scope. The subsequent integrated 95-object runtime is still
+being prepared and has its own build, binding, stack and guest obligations.
+
+Native HIA [HMAC-SHA256](docs/hmac-sha256.md) remains qualified at its original
+source. The [runtime91 core evidence](validation/native-disk-init-callback-finish-20261218/README.md)
+retains its complete build and six PASS campaigns in a verified reconstructible
+archive. Its normal/process SIGKILL outcomes remain unqualified; later-source
+success does not rewrite those historical results.
+
+There are 411 HIA source files including the new standalone descriptor
+component. This publication preserves completed evidence and the source
+lineage. Full Linux compatibility and the complete HIA rewrite remain **HOLD**.
 
 ## Previously completed runtime qualification and component scope
 
