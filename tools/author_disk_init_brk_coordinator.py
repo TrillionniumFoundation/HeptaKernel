@@ -429,12 +429,34 @@ def syscall_body():
     t.block("unsupported");t.ret(t.c(MAX-37));t.done();return t.text()
 
 def transaction_body():
+    # Provider admission is reached after phase-local temporary SSA frames have
+    # returned. The original 64 KiB and reserve policy are unchanged.
     t=Text();t.function("bc_transact","pool:readbuf,claim:readbuf,context:mutbuf",effects="privilege,read,write,trap")
+    ready=t.call("bool","bc_prepare_change","context")
+    t.line("  branch "+ready+" owner(pool,claim,context) refused(context)")
+    t.block("owner","pool:readbuf,claim:readbuf,context:mutbuf")
+    status=t.call("u64","bc_owner_stage","pool","claim","context")
+    t.line("  branch "+t.eq(status,t.c(0))+" finish(claim,context) refused(context)")
+    t.block("finish","claim:readbuf,context:mutbuf")
+    ready=t.call("bool","bc_finish_stage","context")
+    t.line("  branch "+ready+" publish(claim,context) refused(context)")
+    t.block("publish","claim:readbuf,context:mutbuf")
+    t.call("u64","bc_publish_packet","claim","context")
+    actual=t.call("u64","bc_publish","context")
+    t.line("  branch "+t.eq(actual,t.c(0))+" commit(context) refused(context)")
+    t.block("commit","context:mutbuf")
+    # The successful final count is preserved in allocator_reply. Neither the
+    # publisher's read roots nor its active-table mutbuf can alias that reply.
+    free=t.read("context",520,True)
+    t.ret(t.call("u64","bc_commit","context",free))
+    t.block("refused","context:mutbuf");t.ret(t.read("context",784,True));t.done()
+
+    t.function("bc_prepare_change","context:mutbuf",result="bool",effects="privilege,read,write,trap")
     global_epoch=t.read("context",360,True);heap_epoch=t.read("context",8752,True)
     safe=t.all([t.op("bool","compare.lt",global_epoch,t.c(MAX)),
         t.op("bool","compare.lt",heap_epoch,t.c(MAX))])
-    t.line("  branch "+safe+" geometry(pool,claim,context) refused(context)")
-    t.block("geometry","pool:readbuf,claim:readbuf,context:mutbuf")
+    t.line("  branch "+safe+" geometry(context) refused()")
+    t.block("geometry","context:mutbuf")
     decision=t.read("context",840,True);start=t.read("context",872,True)
     first=t.op("u64","int.shr.checked",t.op("u64","int.sub.wrap",start,t.c(HEAP)),t.c(12))
     pages=t.read("context",888,True);free=t.read("context",312,True)
@@ -445,38 +467,34 @@ def transaction_body():
         t.op("bool","compare.lt",first,t.c(64)),
         t.op("bool","compare.le",t.op("u64","int.add.wrap",first,pages),t.c(64)),
         t.op("bool","bool.or",t.op("bool","bool.not",grow),t.op("bool","compare.ge",free,pages))]
-    t.line("  branch "+t.all(checks)+" staged(pool,claim,context,"+decision+","+first+","+pages+","+free+","+grow+") refused(context)")
-    t.block("staged","pool:readbuf,claim:readbuf,context:mutbuf,decision:u64,first:u64,pages:u64,free:u64,grow:bool")
+    t.line("  branch "+t.all(checks)+" staged(context,"+decision+","+first+","+pages+","+free+") refused()")
+    t.block("staged","context:mutbuf,decision:u64,first:u64,pages:u64,free:u64")
     t.copy("context",4096,12288,5184)
     counted=t.call("u64","bc_count","context")
-    decreased=t.op("u64","int.sub.wrap","free","pages");increased=t.op("u64","int.add.wrap","free","pages")
-    expected=t.op("u64","select","grow",decreased,increased)
-    t.line("  branch "+t.eq(counted,"free")+" change(pool,claim,context,decision,first,pages,"+expected+") refused(context)")
-    t.block("change","pool:readbuf,claim:readbuf,context:mutbuf,decision:u64,first:u64,pages:u64,expected:u64")
-    changed=t.call("bool","bc_change","context","decision","first","pages")
-    t.line("  branch "+changed+" owner(pool,claim,context,first,pages,expected) refused(context)")
-    t.block("owner","pool:readbuf,claim:readbuf,context:mutbuf,first:u64,pages:u64,expected:u64")
-    status=t.call("u64","bc_owner_stage","pool","claim","context")
-    t.line("  branch "+t.eq(status,t.c(0))+" count(claim,context,first,pages,expected) refused(context)")
-    t.block("count","claim:readbuf,context:mutbuf,first:u64,pages:u64,expected:u64")
+    t.line("  branch "+t.eq(counted,"free")+" change(context,decision,first,pages) refused()")
+    t.block("change","context:mutbuf,decision:u64,first:u64,pages:u64")
+    t.ret(t.call("bool","bc_change","context","decision","first","pages"))
+    t.block("refused");t.ret(t.c(False,"bool"));t.done()
+
+    t.function("bc_finish_stage","context:mutbuf",result="bool")
+    decision=t.read("context",840,True);pages=t.read("context",888,True);free=t.read("context",312,True)
+    grow=t.eq(decision,t.c(2))
+    expected=t.op("u64","select",grow,t.op("u64","int.sub.wrap",free,pages),
+        t.op("u64","int.add.wrap",free,pages))
     actual=t.call("u64","bc_count","context")
-    t.line("  branch "+t.eq(actual,"expected")+" finish(claim,context,first,pages,expected) refused(context)")
-    t.block("finish","claim:readbuf,context:mutbuf,first:u64,pages:u64,expected:u64")
+    t.line("  branch "+t.eq(actual,expected)+" finish(context) refused()")
+    t.block("finish","context:mutbuf")
     valid=t.call("bool","bc_prepare_finish","context")
-    t.line("  branch "+valid+" shadow(claim,context,first,pages,expected) refused(context)")
-    t.block("shadow","claim:readbuf,context:mutbuf,first:u64,pages:u64,expected:u64")
+    t.line("  branch "+valid+" shadow(context) refused()")
+    t.block("shadow","context:mutbuf")
     result=t.call("u64","bc_shadow","context")
+    start=t.read("context",872,True)
+    first=t.op("u64","int.shr.checked",t.op("u64","int.sub.wrap",start,t.c(HEAP)),t.c(12))
     checks=[t.eq(result,t.c(0)),t.field("context",944,0,True),
         t.eq(t.read("context",952,True),t.read("context",848,True)),
-        t.eq(t.read("context",960,True),"first"),t.eq(t.read("context",968,True),"pages")]
-    t.line("  branch "+t.all(checks)+" publish(claim,context,expected) refused(context)")
-    t.block("publish","claim:readbuf,context:mutbuf,expected:u64")
-    t.call("u64","bc_publish_packet","claim","context")
-    actual=t.call("u64","bc_publish","context")
-    t.line("  branch "+t.eq(actual,t.c(0))+" commit(context,expected) refused(context)")
-    t.block("commit","context:mutbuf,expected:u64")
-    t.ret(t.call("u64","bc_commit","context","expected"))
-    t.block("refused","context:mutbuf");t.ret(t.read("context",784,True));t.done();return t.text()
+        t.eq(t.read("context",960,True),first),t.eq(t.read("context",968,True),t.read("context",888,True))]
+    t.ret(t.all(checks))
+    t.block("refused");t.ret(t.c(False,"bool"));t.done();return t.text()
 
 def compose():
     shared=SHARED.read_bytes()
@@ -499,7 +517,9 @@ def compose():
     assert sum(counts.values())==9
     assert all(token not in raw for token in (b"x86.",b"buffer.address",b"borrow.address",b"ptr.from"))
     transaction=function(raw,"bc_transact")
-    assert transaction.index(b'"function":"bc_prepare_finish"')<transaction.index(b'"function":"bc_publish"')<transaction.index(b'"function":"bc_commit"')
+    assert transaction.index(b'"function":"bc_finish_stage"')<transaction.index(b'"function":"bc_publish"')<transaction.index(b'"function":"bc_commit"')
+    final_stage=function(raw,"bc_finish_stage")
+    assert final_stage.index(b'"function":"bc_prepare_finish"')<final_stage.index(b'"function":"bc_shadow"')
     commit=function(raw,"bc_commit")
     assert set(re.findall(rb'"function":"([^"]+)"',commit))<={b"bc_work_read",b"bc_write",b"bc_copy"}
     parameters={"readbuf":6,"mutbuf":7,"u64":1,"u32":3}

@@ -30,8 +30,8 @@ SOURCE=ROOT/"src/disk_init_brk_coordinator.hepta"
 ABI=ROOT/"compatibility/disk-init-brk-coordinator-abi.json"
 ZERO=ROOT/"src/disk_init_arena_anon_zero.hepta"
 SCHEMA="heptakernel.disk-init-brk-coordinator-native-build.v1"
-SOURCE_SHA256="75df8c3bd232684c93a02c2ef42282ac9d929cdbb30ef2ee6451c8cb99b43f96"
-ABI_SHA256="7d2e455338a70335b4c0173f740237299842db798ae1de873389c9d5165e16c5"
+SOURCE_SHA256="bef36698a269c825f2dbf709b18ef0b2f00ceb00a0eb99e95f91e6441ca37134"
+ABI_SHA256="f3eb9a682a11fe07ee6392dfbc20a0eb9dc7fd49e2dfa759a107029206828425"
 IMPORTS={
  "native_disk_init_combined_ownership":([6,6,6],1,10,2),
  "native_disk_init_brk_init":([6,7,1],1,14,1),
@@ -49,6 +49,7 @@ COMPONENTS={"pmm":pmm,"combined":combined,"initial":initial,"plan":plan,"shadow"
 
 def source_paths():
     paths={SOURCE,ABI,ZERO,Path(__file__).resolve(),Path(author.__file__).resolve(),author.LEGACY,author.SHARED}
+    paths.update(ROOT/"tests"/name for name in ("disk_init_brk_coordinator_reference.py","test_disk_init_brk_coordinator.py"))
     paths.update(ROOT/"compatibility"/name for name in ("hia-toolchain-lock.json","linux-source-lock.json"))
     for module in (*COMPONENTS.values(),privileged,caller_support):
         paths.update(module.source_paths())
