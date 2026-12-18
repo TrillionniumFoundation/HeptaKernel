@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""One bounded analysis-only invocation over the already captured original suffix.
+
+This descendant keeps the original context and three proof bodies. It reuses
+all four original observation payloads and starts no objdump, compiler, linker,
+native entry or guest. Earlier failures and their source files remain intact.
+"""
+from __future__ import annotations
+import hashlib
+import json
+import os
+from pathlib import Path
+import resource
+import signal
+import stat
+import subprocess
+import sys
+import time
+if sys.flags.optimize or not __debug__:
+    raise SystemExit("Assertions must remain enabled")
+ROOT = Path("/tmp/heptakernel-8180-boot101-callers-50274393089-01")
+TASK = ROOT / "task"
+SOURCES = ROOT / "sources"
+RECOVERY = TASK / "analysis-recovery-02"
+PLAN = RECOVERY / "plan.json"
+PYTHON = Path("/usr/bin/python3")
+MAX_FILE = 64 * 1024 * 1024
+MAX_ALL = 128 * 1024 * 1024
+MAX_MEMORY = 2 * 1024 * 1024 * 1024
+WHOLE_SECONDS = 600
+CLEANUP_SECONDS = 10
+ENV = {"PATH": "", "LC_ALL": "C", "PYTHONHASHSEED": "0"}
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+def read(path):
+    path = Path(path)
+    need(path.is_absolute() and path.resolve(strict=True) == path and not path.is_symlink(), "canonical input")
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_FILE, "bounded ordinary file")
+    raw = path.read_bytes()
+    after = path.lstat()
+    need(len(raw) == before.st_size and all(getattr(before, name) == getattr(after, name)
+         for name in ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")), "stable whole input")
+    return raw, stat.S_IMODE(after.st_mode)
+
+def exact(raw, pin):
+    need(identity(raw) == {key: pin[key] for key in ("bytes", "sha256", "git_blob")}, "complete frozen identity")
+
+def plan():
+    need(Path(__file__).resolve(strict=True) == RECOVERY / "entry.py", "exact entry path")
+    own, mode = read(Path(__file__).resolve(strict=True))
+    need(identity(own)["git_blob"] == os.environ["HEPTAKERNEL_CALLER_SOURCE_GIT_BLOB"] and mode == 0o600, "frozen entry")
+    raw, mode = read(PLAN)
+    need(identity(raw)["git_blob"] == os.environ["HEPTAKERNEL_CALLER_PLAN_GIT_BLOB"] and mode == 0o600, "frozen whole plan")
+    value = json.loads(raw)
+    need(value["schema"] == "heptakernel.boot101-callers-analysis-only-plan.v1", "plan schema")
+    need(value["original_run"] == 50274393089 and value["source_commit"] == "4939a0371fe7395458fe2385d8fee8f73277adbd", "successful original run")
+    roots = value["roots"]
+    need(set(roots) == {"task", "checkout", "setup"} and roots["task"] == str(TASK) and roots["checkout"] == str(SOURCES), "three roots")
+    resolved = [Path(name) for name in roots.values()]
+    need(all(p.is_absolute() and p.resolve(strict=True) == p and p.is_dir() for p in resolved), "canonical roots")
+    need(all(a != b and not a.is_relative_to(b) and not b.is_relative_to(a)
+             for n, a in enumerate(resolved) for b in resolved[n+1:]), "nonoverlapping roots")
+    need(sys.version_info[:3] == (3, 13, 5) and PYTHON.resolve(strict=True) == Path("/usr/bin/python3.13"), "actual Python")
+    need(not Path("/etc/ld.so.preload").exists(), "no preload file")
+    return value
+
+def environment(p):
+    out = {}
+    for name, pin in p["system_files"].items():
+        raw, mode = read(Path(name))
+        exact(raw, pin)
+        need(mode == pin["mode"], "actual environment mode")
+        out[name] = {**identity(raw), "mode": mode}
+    profile_raw, _ = read(TASK / "environment-profile.json")
+    exact(profile_raw, p["environment_profile"])
+    profile = json.loads(profile_raw)
+    for row in profile["nodes"].values():
+        need(str(Path(row["supplied_path"]).resolve(strict=True)) == row["canonical_path"], "actual library alias")
+        if "actual_interpreter_path" in row:
+            interpreter = row["actual_interpreter_path"]
+            need(str(Path(interpreter["supplied_path"]).resolve(strict=True)) == interpreter["canonical_path"], "actual interpreter alias")
+    need(not Path("/etc/ld.so.preload").exists(), "preload remains absent")
+    return out
+
+def charge(p, pending=0, full=False, concurrent_writer=False):
+    need(type(pending) is int and pending >= 0, "pending bytes")
+    paths = set()
+    for value in p["roots"].values():
+        root = Path(value)
+        for path in root.rglob("*"):
+            need(not path.is_symlink(), "no task symlinks")
+            if not path.is_dir():
+                paths.add(str(path))
+    paths.update(p["system_files"])
+    rows = {}
+    for name in sorted(paths):
+        path = Path(name)
+        need(path.resolve(strict=True) == path, "canonical charged path")
+        before = path.lstat()
+        need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_FILE, "charged regular file")
+        row = {"bytes": before.st_size, "mode": stat.S_IMODE(before.st_mode)}
+        if full:
+            raw, mode = read(path)
+            row = {**identity(raw), "mode": mode}
+        after = path.lstat()
+        if concurrent_writer:
+            need(not full and stat.S_ISREG(after.st_mode) and before.st_dev == after.st_dev
+                 and before.st_ino == after.st_ino and before.st_mode == after.st_mode
+                 and before.st_size <= after.st_size <= MAX_FILE, "one monotonic owned output writer")
+            row["bytes"] = after.st_size
+        else:
+            need(all(getattr(before, k) == getattr(after, k) for k in
+                     ("st_dev", "st_ino", "st_size", "st_mode", "st_mtime_ns", "st_ctime_ns")), "stable charged file")
+        rows[name] = row
+    total = sum(row["bytes"] for row in rows.values())
+    need(total + pending <= MAX_ALL, "whole128MiB including all task roots and15 actual system files")
+    return {"roots": p["roots"], "physical_files": len(rows), "physical_bytes": total,
+            "pending_output_bytes": pending, "total_with_pending": total + pending,
+            "maximum_total_bytes": MAX_ALL, "inventory": rows, "complete_hash_readback": full}
+
+def save(p, path, raw):
+    path = Path(path)
+    need(type(raw) is bytes and len(raw) <= MAX_FILE and path.is_relative_to(TASK), "whole bounded task output")
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    need(path.parent.resolve(strict=True) == path.parent and not path.exists(), "fresh canonical output")
+    charge(p, len(raw))
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        need(stream.write(raw) == len(raw), "complete output write")
+        stream.flush()
+        os.fsync(stream.fileno())
+    actual, mode = read(path)
+    need(actual == raw and mode == 0o600, "complete output readback")
+    charge(p)
+    return {**identity(raw), "mode": mode, "path": str(path)}
+
+def save_json(p, path, value):
+    return save(p, path, (json.dumps(value, sort_keys=True, indent=2) + "\n").encode())
+
+def source(p, role):
+    pin = p["entry_sources"][role]
+    raw, mode = read(SOURCES / pin["path"])
+    exact(raw, pin)
+    need(mode == 0o600, "source data mode")
+    return raw
+
+def load(raw, path, name):
+    ns = {"__name__": name, "__file__": str(path), "__package__": None}
+    exec(compile(raw, str(path), "exec", dont_inherit=True), ns)
+    return ns
+
+def inputs(p):
+    out = {}
+    for pin in p["checkout_sources"]:
+        name = str(SOURCES / pin["path"])
+        raw, mode = read(Path(name))
+        exact(raw, pin)
+        need(mode == 0o600, "checkout exact data mode")
+        out[name] = {**identity(raw), "mode": mode}
+    actual_names = {str(path.relative_to(SOURCES)) for path in SOURCES.rglob("*") if path.is_file()}
+    need(actual_names == {pin["path"] for pin in p["checkout_sources"]}, "whole checkout exact set")
+    saved = Path(p["roots"]["setup"])
+    actual_names = set()
+    for path in saved.rglob("*"):
+        need(not path.is_symlink(), "original saved set has no symlinks")
+        if path.is_file():
+            actual_names.add(path.relative_to(saved).as_posix())
+    need(actual_names == set(p["original175"]), "whole original175 set")
+    for name, pin in p["original175"].items():
+        path = saved / name
+        raw, mode = read(path)
+        exact(raw, pin)
+        need(mode == pin["mode"], "original175 exact mode")
+        out[str(path)] = {**identity(raw), "mode": mode}
+    review_raw, _ = read(TASK / "prerequisites/saved-review.json")
+    exact(review_raw, p["saved_review"])
+    review = json.loads(review_raw)
+    need(review["schema"] == "heptakernel.vm-account-boot101-independent-saved-review.v1"
+         and review["status"] == "PASS" and review["blocking_findings"] == []
+         and review["actual_context_inputs"] == p["seven_inputs"]
+         and review["original_raw_files"] == 175, "actual complete saved review")
+    return out
+
+def reread(snapshot):
+    for name, pin in snapshot.items():
+        raw, mode = read(Path(name))
+        need({**identity(raw), "mode": mode} == pin, "unchanged full original input " + name)
+
+def admit_saved_observation(p):
+    out = {}
+    for name, row in p["observation_payloads"].items():
+        path = TASK / "observation" / row["path"]
+        raw, mode = read(path)
+        exact(raw, row)
+        need(mode == row["mode"] == 0o600, "original four payload bytes and mode")
+        out[str(path)] = {**identity(raw), "mode": mode}
+    receipt = json.loads(read(TASK / "observation/report.json")[0])
+    need(receipt["status"] == "PASS" and receipt["readonly_objdump_process_starts"] == 1
+         and receipt["complete_captured_streams"] and receipt["command"]["exit_code"] == 0,
+         "same single successful original observation")
+    need(receipt["actual_context_inputs"] == p["seven_inputs"], "same actual seven build roles")
+    return out
+
+def limits():
+    resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY, MAX_MEMORY))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+    resource.setrlimit(resource.RLIMIT_CPU, (WHOLE_SECONDS, WHOLE_SECONDS))
+
+def parent(p):
+    started = time.monotonic()
+    deadline = started + WHOLE_SECONDS
+    before_inputs = inputs(p)
+    before_observation = admit_saved_observation(p)
+    environment(p)
+    session = RECOVERY / "execution"
+    session.mkdir(mode=0o700)
+    argv = [str(PYTHON), "-I", "-S", "-B", str(SOURCES / p["entry_sources"]["encloser"]["path"]),
+            "--source-root", str(SOURCES), "--saved-root", p["roots"]["setup"],
+            "--tool-snapshot", str(TASK / "tool.snapshot"),
+            "--observation-directory", str(TASK / "observation"),
+            "--output-directory", str(RECOVERY / "analysis"),
+            "--task-root", p["roots"]["task"], "--checkout-root", p["roots"]["checkout"],
+            "--setup-root", p["roots"]["setup"]]
+    child_env = dict(ENV)
+    for name in ("HEPTAKERNEL_CALLER_SOURCE_GIT_BLOB", "HEPTAKERNEL_CALLER_PLAN_GIT_BLOB"):
+        child_env[name] = os.environ[name]
+    save_json(p, session / "start.json", {
+        "schema": "heptakernel.boot101-formal-callers-session-start.v1", "argv": argv,
+        "environment": child_env, "timeout_seconds": WHOLE_SECONDS,
+        "cleanup_seconds": CLEANUP_SECONDS, "address_space_bytes": MAX_MEMORY,
+        "per_file_bytes": MAX_FILE, "whole_physical_bytes": MAX_ALL,
+        "plan": identity(read(PLAN)[0]), "source": identity(read(RECOVERY / "entry.py")[0]),
+        "single_worker": True, "analysis_only_three_original_proofs_no_objdump": True,
+        "start_wall_ns": time.time_ns()})
+    stdout = (session / "stdout").open("xb")
+    stderr = (session / "stderr").open("xb")
+    process = None
+    problem = None
+    cleanup_errors = []
+    try:
+        need(time.monotonic() < deadline, "whole deadline remains before worker")
+        charge(p, 1024 * 1024)
+        process = subprocess.Popen(argv, cwd=str(TASK), env=child_env, stdin=subprocess.DEVNULL,
+            stdout=stdout, stderr=stderr, shell=False, start_new_session=True, preexec_fn=limits)
+        while process.poll() is None:
+            need(time.monotonic() < deadline, "whole saved observation-and-analysis600-second deadline")
+            charge(p, 1024 * 1024, concurrent_writer=True)
+            time.sleep(0.1)
+        need(process.returncode == 0, "formal worker nonzero exit")
+    except BaseException as error:
+        problem = error
+        if process is not None:
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                process.wait(timeout=CLEANUP_SECONDS)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                try:
+                    process.wait(timeout=CLEANUP_SECONDS)
+                except BaseException as cleanup_error:
+                    cleanup_errors.append({"type": type(cleanup_error).__name__, "message": str(cleanup_error)})
+    finally:
+        stdout.flush(); os.fsync(stdout.fileno()); stdout.close()
+        stderr.flush(); os.fsync(stderr.fileno()); stderr.close()
+    closed = False
+    if process is not None and process.poll() is not None:
+        try:
+            os.killpg(process.pid, 0)
+        except ProcessLookupError:
+            closed = True
+        except PermissionError:
+            closed = False
+    if not closed and problem is None:
+        problem = RuntimeError("owned worker session closure not confirmed")
+    if process is not None and process.returncode == 0:
+        need(time.monotonic() < deadline, "whole600-second deadline includes terminal readback")
+        environment(p)
+        need(inputs(p) == before_inputs and admit_saved_observation(p) == before_observation,
+             "all exact inputs and original observations unchanged")
+        reread(before_inputs); reread(before_observation)
+    record = {
+        "schema": "heptakernel.boot101-formal-callers-session-result.v1",
+        "status": "PASS" if problem is None else "FAIL",
+        "process_started": process is not None, "pid": None if process is None else process.pid,
+        "exit_code": None if process is None else process.returncode,
+        "worker_group_absent": closed, "cleanup_errors": cleanup_errors,
+        "stdout": identity(read(session / "stdout")[0]),
+        "stderr": identity(read(session / "stderr")[0]),
+        "elapsed_seconds": time.monotonic() - started,
+        "whole_timeout_seconds": WHOLE_SECONDS, "source_and_environment_unchanged": problem is None,
+        "error": None if problem is None else {"type": type(problem).__name__, "message": str(problem)},
+        "no_retry": True, "full_custody_withheld_on_any_failure": problem is not None}
+    save_json(p, session / "result.json", record)
+    final = charge(p, full=True)
+    save_json(p, session / "terminal-custody.json", final)
+    charge(p, full=True)
+    need(problem is not None or time.monotonic() < deadline, "complete successful terminal custody within600seconds")
+    print(json.dumps({"status": record["status"], "exit_code": record["exit_code"],
+                      "elapsed_seconds": record["elapsed_seconds"],
+                      "all_originals_retained": True}, sort_keys=True), flush=True)
+    if problem is not None:
+        raise problem
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    p = plan()
+    need(sys.argv[1:] == [], "one exact analysis-only entry")
+    parent(p)
