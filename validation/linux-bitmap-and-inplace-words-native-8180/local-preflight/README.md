@@ -1,0 +1,13 @@
+# AND / ANDNOT original-compiler preflight
+
+This packet records actual data-only restoration and admission after the execution environment returned. It does not contain a compiler or native result. The new task directory is /tmp/heptakernel-bitmap-and-andnot-words-8180-01. The previous directory was observed absent after the environment change; this preparation deleted and overwrote no prior material.
+
+The frozen 28-entry source package was materialized in full, together with unchanged executable-method and request aliases. Final C fixture 7d36af9ddded8c01734eaa93e588a2fd46a12f9f is now present. Both earlier C drafts are retained in the source-package history. The original compiler method c1a28fda151434ca31bacb68d233109bdbec7140 and HIA e462609f2e8eadbbfe43dd5d2a59b08f13d60e8e were not changed.
+
+All 49 original files in the existing workspace restoration directory were fully hashed before and after preparation. The 43 ordinary compiler files match both complete maps in the unchanged d14416ff0c043df0a1601db5f5aefe31740ab074 report; original modes and actual 0600 data-copy modes are recorded separately. All four original compiler binaries are the complete 810457-byte 58c/56a78 image. The actual interpreter is the unchanged 6832784-byte /usr/bin/python3.13 executable. No archive member, compiler, GCC, native image, Analyzer or guest was executed by preparation.
+
+The exact future inner invocation remains /usr/bin/python3 -I -S -B /tmp/heptakernel-bitmap-and-andnot-words-8180-01/compile_once.py with that task root as cwd. Original request 3ba556790cf737a648f3934e8044c9bcae6e8426 limits it to two original-compiler invocations, 120 seconds each, under a 600-second outer wall limit. compile-01 was absent before and after the data-only preparation. Dispatch requires ROOT's confirmation of this preflight; this packet does not dispatch it.
+
+Measured physical scope is the complete new task directory, the complete 49-file original restoration directory, and the actual interpreter executable. It contains 85 regular physical files and 17458532 bytes, including the complete 83453-byte report. With the original 10485760-byte output allowance, the total is 27944292 bytes under the unchanged 134217728-byte cap. Equal bytes at different paths count separately. This is a measured preparation budget; future execution and its final artifacts still require their own observation and complete readback. The Python executable and compiler qualification are bound, without claiming a hermetic dynamic host environment.
+
+The actual preflight execution exited0, chunk6f074e. All original tool output is retained in execution.json. Full report readback was separately hashed. New compiler/native/guest calls are all zero. No refs were moved.
