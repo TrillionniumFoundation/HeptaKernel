@@ -1,0 +1,204 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(__bitmap_equal,__bitmap_intersects,__bitmap_subset,bitmap_equal,bitmap_intersects,bitmap_subset)
+fn __bitmap_equal(left:readbuf,right:readbuf,nbits:u32) -> (bool) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,nbits:u32)
+  initial_bits:u64 = int.cast(nbits) {"mode":"wrap"}
+  word_shift:u64 = const() {"value":6}
+  full_words:u64 = int.shr.checked(initial_bits,word_shift)
+  low_mask:u64 = const() {"value":63}
+  tail_bits:u64 = bit.and(initial_bits,low_mask)
+  initial_index:u64 = const() {"value":0}
+  jump scan(left,right,full_words,tail_bits,initial_index)
+block scan(scan_left:readbuf,scan_right:readbuf,scan_limit:u64,scan_tail:u64,scan_index:u64)
+  has_full:bool = compare.lt(scan_index,scan_limit)
+  branch has_full full(scan_left,scan_right,scan_limit,scan_tail,scan_index) tail(scan_left,scan_right,scan_tail,scan_index)
+block full(full_left:readbuf,full_right:readbuf,full_limit:u64,full_tail:u64,full_index:u64)
+  byte_shift:u64 = const() {"value":3}
+  full_offset:u64 = int.shl.checked(full_index,byte_shift)
+  full_at:usize = int.cast(full_offset) {"mode":"wrap"}
+  full_left_value:u64 = call(full_left,full_at) {"function":"linux_bitmap_predicate_read_word"}
+  full_right_value:u64 = call(full_right,full_at) {"function":"linux_bitmap_predicate_read_word"}
+  full_selected:u64 = bit.xor(full_left_value,full_right_value)
+  full_zero:u64 = const() {"value":0}
+  full_decisive:bool = compare.ne(full_selected,full_zero)
+  branch full_decisive found() advance(full_left,full_right,full_limit,full_tail,full_index)
+block advance(advance_left:readbuf,advance_right:readbuf,advance_limit:u64,advance_tail:u64,advance_index:u64)
+  index_one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(advance_index,index_one)
+  jump scan(advance_left,advance_right,advance_limit,advance_tail,next_index)
+block tail(tail_left:readbuf,tail_right:readbuf,tail_width:u64,tail_index:u64)
+  tail_zero:u64 = const() {"value":0}
+  has_tail:bool = compare.ne(tail_width,tail_zero)
+  branch has_tail masked(tail_left,tail_right,tail_width,tail_index) exhausted()
+block masked(masked_left:readbuf,masked_right:readbuf,masked_width:u64,masked_index:u64)
+  tail_byte_shift:u64 = const() {"value":3}
+  tail_offset:u64 = int.shl.checked(masked_index,tail_byte_shift)
+  tail_at:usize = int.cast(tail_offset) {"mode":"wrap"}
+  masked_left_value:u64 = call(masked_left,tail_at) {"function":"linux_bitmap_predicate_read_word"}
+  masked_right_value:u64 = call(masked_right,tail_at) {"function":"linux_bitmap_predicate_read_word"}
+  masked_selected:u64 = bit.xor(masked_left_value,masked_right_value)
+  mask_one:u64 = const() {"value":1}
+  mask_limit:u64 = int.shl.checked(mask_one,masked_width)
+  valid_mask:u64 = int.sub.wrap(mask_limit,mask_one)
+  tail_selected:u64 = bit.and(masked_selected,valid_mask)
+  masked_zero:u64 = const() {"value":0}
+  masked_result:bool = compare.eq(tail_selected,masked_zero)
+  ret(masked_result)
+block found()
+  found_zero:u64 = const() {"value":0}
+  found_result:bool = compare.ne(found_zero,found_zero)
+  ret(found_result)
+block exhausted()
+  exhausted_zero:u64 = const() {"value":0}
+  exhausted_result:bool = compare.eq(exhausted_zero,exhausted_zero)
+  ret(exhausted_result)
+end
+fn __bitmap_intersects(left:readbuf,right:readbuf,nbits:u32) -> (bool) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,nbits:u32)
+  initial_bits:u64 = int.cast(nbits) {"mode":"wrap"}
+  word_shift:u64 = const() {"value":6}
+  full_words:u64 = int.shr.checked(initial_bits,word_shift)
+  low_mask:u64 = const() {"value":63}
+  tail_bits:u64 = bit.and(initial_bits,low_mask)
+  initial_index:u64 = const() {"value":0}
+  jump scan(left,right,full_words,tail_bits,initial_index)
+block scan(scan_left:readbuf,scan_right:readbuf,scan_limit:u64,scan_tail:u64,scan_index:u64)
+  has_full:bool = compare.lt(scan_index,scan_limit)
+  branch has_full full(scan_left,scan_right,scan_limit,scan_tail,scan_index) tail(scan_left,scan_right,scan_tail,scan_index)
+block full(full_left:readbuf,full_right:readbuf,full_limit:u64,full_tail:u64,full_index:u64)
+  byte_shift:u64 = const() {"value":3}
+  full_offset:u64 = int.shl.checked(full_index,byte_shift)
+  full_at:usize = int.cast(full_offset) {"mode":"wrap"}
+  full_left_value:u64 = call(full_left,full_at) {"function":"linux_bitmap_predicate_read_word"}
+  full_right_value:u64 = call(full_right,full_at) {"function":"linux_bitmap_predicate_read_word"}
+  full_selected:u64 = bit.and(full_left_value,full_right_value)
+  full_zero:u64 = const() {"value":0}
+  full_decisive:bool = compare.ne(full_selected,full_zero)
+  branch full_decisive found() advance(full_left,full_right,full_limit,full_tail,full_index)
+block advance(advance_left:readbuf,advance_right:readbuf,advance_limit:u64,advance_tail:u64,advance_index:u64)
+  index_one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(advance_index,index_one)
+  jump scan(advance_left,advance_right,advance_limit,advance_tail,next_index)
+block tail(tail_left:readbuf,tail_right:readbuf,tail_width:u64,tail_index:u64)
+  tail_zero:u64 = const() {"value":0}
+  has_tail:bool = compare.ne(tail_width,tail_zero)
+  branch has_tail masked(tail_left,tail_right,tail_width,tail_index) exhausted()
+block masked(masked_left:readbuf,masked_right:readbuf,masked_width:u64,masked_index:u64)
+  tail_byte_shift:u64 = const() {"value":3}
+  tail_offset:u64 = int.shl.checked(masked_index,tail_byte_shift)
+  tail_at:usize = int.cast(tail_offset) {"mode":"wrap"}
+  masked_left_value:u64 = call(masked_left,tail_at) {"function":"linux_bitmap_predicate_read_word"}
+  masked_right_value:u64 = call(masked_right,tail_at) {"function":"linux_bitmap_predicate_read_word"}
+  masked_selected:u64 = bit.and(masked_left_value,masked_right_value)
+  mask_one:u64 = const() {"value":1}
+  mask_limit:u64 = int.shl.checked(mask_one,masked_width)
+  valid_mask:u64 = int.sub.wrap(mask_limit,mask_one)
+  tail_selected:u64 = bit.and(masked_selected,valid_mask)
+  masked_zero:u64 = const() {"value":0}
+  masked_result:bool = compare.ne(tail_selected,masked_zero)
+  ret(masked_result)
+block found()
+  found_zero:u64 = const() {"value":0}
+  found_result:bool = compare.eq(found_zero,found_zero)
+  ret(found_result)
+block exhausted()
+  exhausted_zero:u64 = const() {"value":0}
+  exhausted_result:bool = compare.ne(exhausted_zero,exhausted_zero)
+  ret(exhausted_result)
+end
+fn __bitmap_subset(left:readbuf,right:readbuf,nbits:u32) -> (bool) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,nbits:u32)
+  initial_bits:u64 = int.cast(nbits) {"mode":"wrap"}
+  word_shift:u64 = const() {"value":6}
+  full_words:u64 = int.shr.checked(initial_bits,word_shift)
+  low_mask:u64 = const() {"value":63}
+  tail_bits:u64 = bit.and(initial_bits,low_mask)
+  initial_index:u64 = const() {"value":0}
+  jump scan(left,right,full_words,tail_bits,initial_index)
+block scan(scan_left:readbuf,scan_right:readbuf,scan_limit:u64,scan_tail:u64,scan_index:u64)
+  has_full:bool = compare.lt(scan_index,scan_limit)
+  branch has_full full(scan_left,scan_right,scan_limit,scan_tail,scan_index) tail(scan_left,scan_right,scan_tail,scan_index)
+block full(full_left:readbuf,full_right:readbuf,full_limit:u64,full_tail:u64,full_index:u64)
+  byte_shift:u64 = const() {"value":3}
+  full_offset:u64 = int.shl.checked(full_index,byte_shift)
+  full_at:usize = int.cast(full_offset) {"mode":"wrap"}
+  full_left_value:u64 = call(full_left,full_at) {"function":"linux_bitmap_predicate_read_word"}
+  full_right_value:u64 = call(full_right,full_at) {"function":"linux_bitmap_predicate_read_word"}
+  full_all:u64 = const() {"value":18446744073709551615}
+  full_inverse:u64 = bit.xor(full_right_value,full_all)
+  full_selected:u64 = bit.and(full_left_value,full_inverse)
+  full_zero:u64 = const() {"value":0}
+  full_decisive:bool = compare.ne(full_selected,full_zero)
+  branch full_decisive found() advance(full_left,full_right,full_limit,full_tail,full_index)
+block advance(advance_left:readbuf,advance_right:readbuf,advance_limit:u64,advance_tail:u64,advance_index:u64)
+  index_one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(advance_index,index_one)
+  jump scan(advance_left,advance_right,advance_limit,advance_tail,next_index)
+block tail(tail_left:readbuf,tail_right:readbuf,tail_width:u64,tail_index:u64)
+  tail_zero:u64 = const() {"value":0}
+  has_tail:bool = compare.ne(tail_width,tail_zero)
+  branch has_tail masked(tail_left,tail_right,tail_width,tail_index) exhausted()
+block masked(masked_left:readbuf,masked_right:readbuf,masked_width:u64,masked_index:u64)
+  tail_byte_shift:u64 = const() {"value":3}
+  tail_offset:u64 = int.shl.checked(masked_index,tail_byte_shift)
+  tail_at:usize = int.cast(tail_offset) {"mode":"wrap"}
+  masked_left_value:u64 = call(masked_left,tail_at) {"function":"linux_bitmap_predicate_read_word"}
+  masked_right_value:u64 = call(masked_right,tail_at) {"function":"linux_bitmap_predicate_read_word"}
+  masked_all:u64 = const() {"value":18446744073709551615}
+  masked_inverse:u64 = bit.xor(masked_right_value,masked_all)
+  masked_selected:u64 = bit.and(masked_left_value,masked_inverse)
+  mask_one:u64 = const() {"value":1}
+  mask_limit:u64 = int.shl.checked(mask_one,masked_width)
+  valid_mask:u64 = int.sub.wrap(mask_limit,mask_one)
+  tail_selected:u64 = bit.and(masked_selected,valid_mask)
+  masked_zero:u64 = const() {"value":0}
+  masked_result:bool = compare.eq(tail_selected,masked_zero)
+  ret(masked_result)
+block found()
+  found_zero:u64 = const() {"value":0}
+  found_result:bool = compare.ne(found_zero,found_zero)
+  ret(found_result)
+block exhausted()
+  exhausted_zero:u64 = const() {"value":0}
+  exhausted_result:bool = compare.eq(exhausted_zero,exhausted_zero)
+  ret(exhausted_result)
+end
+fn bitmap_equal(left:readbuf,right:readbuf,nbits:u32) -> (bool) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,nbits:u32)
+  result:bool = call(left,right,nbits) {"function":"__bitmap_equal"}
+  ret(result)
+end
+fn bitmap_intersects(left:readbuf,right:readbuf,nbits:u32) -> (bool) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,nbits:u32)
+  result:bool = call(left,right,nbits) {"function":"__bitmap_intersects"}
+  ret(result)
+end
+fn bitmap_subset(left:readbuf,right:readbuf,nbits:u32) -> (bool) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,nbits:u32)
+  result:bool = call(left,right,nbits) {"function":"__bitmap_subset"}
+  ret(result)
+end
+fn linux_bitmap_predicate_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":8}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end
