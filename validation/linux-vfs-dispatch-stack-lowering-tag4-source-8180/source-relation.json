@@ -1,0 +1,186 @@
+{
+  "schema": "heptakernel.linux-vfs-dispatch-tag4-direct-source-relation.v1",
+  "status": "COMPLETE_TEXT_RELATION_SOURCE_ONLY",
+  "baseline": {
+    "path": "src/x86_linux_vfs_dispatch_stack_lowered.hepta.in",
+    "bytes": 39275,
+    "sha256": "4a57518915126fdce5c2a7e4df46bb5943d0b39330a7bbc5095f3e76f81045fd",
+    "git_blob": "b2fc66e40c3cf6b6fdf773c9a0ea9bf68dd6d03c"
+  },
+  "candidate": {
+    "path": "src/x86_linux_vfs_dispatch_stack_lowered_tag4.hepta.in",
+    "bytes": 39412,
+    "sha256": "bd2136e2fc3736e9d5a6090631b1a7920e349b14125b983af5c2dd307a24b221",
+    "git_blob": "907569b3f2c5ed91f60ce1bf5c69d3726e21da6e"
+  },
+  "original_monolithic_source": {
+    "path": "src/x86_linux_vfs_dispatch.hepta",
+    "bytes": 24999,
+    "sha256": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc",
+    "git_blob": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2"
+  },
+  "parent_source_relation": {
+    "path": "validation/linux-vfs-dispatch-stack-lowering-source-8180/source-relation.json",
+    "bytes": 78381,
+    "sha256": "df91923d98092ec410589e5ad038c758334e5baf3a6e231ce980a0a6c14887e8",
+    "git_blob": "af017627e61d76b5302c51a7609f6834d419b6f3"
+  },
+  "complete_patches": [
+    {
+      "name": "select tag4 directly before grouped selectors",
+      "before": "fn native_linux_vfs_dispatch(request:mutbuf,arena:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:mutbuf,arena:mutbuf,state:mutbuf)\n  dispatch_route:u64 = call(request,arena,state) {\"function\":\"unified_prepare_dispatch\"}\n  dispatch_four:u64 = const() {\"value\":4}\n  dispatch_first:bool = compare.le(dispatch_route,dispatch_four)\n  branch dispatch_first first_group(request,arena,state,dispatch_route) second_range(request,arena,state,dispatch_route)\nblock second_range(second_q:mutbuf,second_a:mutbuf,second_s:mutbuf,second_route:u64)\n  dispatch_nine:u64 = const() {\"value\":9}\n  dispatch_second:bool = compare.le(second_route,dispatch_nine)\n  branch dispatch_second second_group(second_q,second_a,second_s,second_route) third_range(second_q,second_a,second_s,second_route)\nblock third_range(third_q:mutbuf,third_a:mutbuf,third_s:mutbuf,third_route:u64)\n  dispatch_fourteen:u64 = const() {\"value\":14}\n  dispatch_third:bool = compare.le(third_route,dispatch_fourteen)\n  branch dispatch_third third_group(third_q,third_a,third_s,third_route) failure_result(third_route)\nblock first_group(first_q:mutbuf,first_a:mutbuf,first_s:mutbuf,first_route:u64)\n  first_result:u64 = call(first_q,first_a,first_s,first_route) {\"function\":\"unified_dispatch_group_0\"}\n  ret(first_result)\nblock second_group(middle_q:mutbuf,middle_a:mutbuf,middle_s:mutbuf,middle_route:u64)\n  middle_result:u64 = call(middle_q,middle_a,middle_s,middle_route) {\"function\":\"unified_dispatch_group_1\"}\n  ret(middle_result)\nblock third_group(last_q:mutbuf,last_a:mutbuf,last_s:mutbuf,last_route:u64)\n  last_result:u64 = call(last_q,last_a,last_s,last_route) {\"function\":\"unified_dispatch_group_2\"}\n  ret(last_result)\nblock failure_result(failure_value:u64)\n  ret(failure_value)\nend\n",
+      "after": "fn native_linux_vfs_dispatch(request:mutbuf,arena:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:mutbuf,arena:mutbuf,state:mutbuf)\n  dispatch_route:u64 = call(request,arena,state) {\"function\":\"unified_prepare_dispatch\"}\n  dispatch_four:u64 = const() {\"value\":4}\n  dispatch_direct:bool = compare.eq(dispatch_route,dispatch_four)\n  branch dispatch_direct preadv2_direct(request,arena,state) first_range(request,arena,state,dispatch_route)\nblock first_range(first_range_q:mutbuf,first_range_a:mutbuf,first_range_s:mutbuf,first_range_route:u64)\n  dispatch_three:u64 = const() {\"value\":3}\n  dispatch_first:bool = compare.le(first_range_route,dispatch_three)\n  branch dispatch_first first_group(first_range_q,first_range_a,first_range_s,first_range_route) second_range(first_range_q,first_range_a,first_range_s,first_range_route)\nblock preadv2_direct(direct_q:mutbuf,direct_a:mutbuf,direct_s:mutbuf)\n  direct_result:u64 = call(direct_q,direct_a,direct_s) {\"function\":\"unified_dispatch_positional_vectored2\"}\n  ret(direct_result)\nblock second_range(second_q:mutbuf,second_a:mutbuf,second_s:mutbuf,second_route:u64)\n  dispatch_nine:u64 = const() {\"value\":9}\n  dispatch_second:bool = compare.le(second_route,dispatch_nine)\n  branch dispatch_second second_group(second_q,second_a,second_s,second_route) third_range(second_q,second_a,second_s,second_route)\nblock third_range(third_q:mutbuf,third_a:mutbuf,third_s:mutbuf,third_route:u64)\n  dispatch_fourteen:u64 = const() {\"value\":14}\n  dispatch_third:bool = compare.le(third_route,dispatch_fourteen)\n  branch dispatch_third third_group(third_q,third_a,third_s,third_route) failure_result(third_route)\nblock first_group(first_q:mutbuf,first_a:mutbuf,first_s:mutbuf,first_route:u64)\n  first_result:u64 = call(first_q,first_a,first_s,first_route) {\"function\":\"unified_dispatch_group_0\"}\n  ret(first_result)\nblock second_group(middle_q:mutbuf,middle_a:mutbuf,middle_s:mutbuf,middle_route:u64)\n  middle_result:u64 = call(middle_q,middle_a,middle_s,middle_route) {\"function\":\"unified_dispatch_group_1\"}\n  ret(middle_result)\nblock third_group(last_q:mutbuf,last_a:mutbuf,last_s:mutbuf,last_route:u64)\n  last_result:u64 = call(last_q,last_a,last_s,last_route) {\"function\":\"unified_dispatch_group_2\"}\n  ret(last_result)\nblock failure_result(failure_value:u64)\n  ret(failure_value)\nend\n"
+    },
+    {
+      "name": "remove tag4 call edge from group0 and admit only0..3",
+      "before": "fn unified_dispatch_group_0(request:mutbuf,arena:mutbuf,state:mutbuf,route:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:mutbuf,arena:mutbuf,state:mutbuf,route:u64)\n  group_tag_0:u64 = const() {\"value\":0}\n  group_match_0:bool = compare.eq(route,group_tag_0)\n  branch group_match_0 invoke_0(request,arena,state) test_1(request,arena,state,route)\nblock test_1(q_1:mutbuf,a_1:mutbuf,s_1:mutbuf,route_1:u64)\n  group_tag_1:u64 = const() {\"value\":1}\n  group_match_1:bool = compare.eq(route_1,group_tag_1)\n  branch group_match_1 invoke_1(q_1,a_1,s_1) test_2(q_1,a_1,s_1,route_1)\nblock test_2(q_2:mutbuf,a_2:mutbuf,s_2:mutbuf,route_2:u64)\n  group_tag_2:u64 = const() {\"value\":2}\n  group_match_2:bool = compare.eq(route_2,group_tag_2)\n  branch group_match_2 invoke_2(q_2,a_2,s_2) test_3(q_2,a_2,s_2,route_2)\nblock test_3(q_3:mutbuf,a_3:mutbuf,s_3:mutbuf,route_3:u64)\n  group_tag_3:u64 = const() {\"value\":3}\n  group_match_3:bool = compare.eq(route_3,group_tag_3)\n  branch group_match_3 invoke_3(q_3,a_3,s_3) invoke_4(q_3,a_3,s_3)\nblock invoke_0(invoke_q_0:mutbuf,invoke_a_0:mutbuf,invoke_s_0:mutbuf)\n  invoked_result_0:u64 = call(invoke_q_0,invoke_a_0,invoke_s_0) {\"function\":\"unified_dispatch_io\"}\n  ret(invoked_result_0)\nblock invoke_1(invoke_q_1:mutbuf,invoke_a_1:mutbuf,invoke_s_1:mutbuf)\n  invoked_result_1:u64 = call(invoke_q_1,invoke_a_1,invoke_s_1) {\"function\":\"unified_dispatch_fionread\"}\n  ret(invoked_result_1)\nblock invoke_2(invoke_q_2:mutbuf,invoke_a_2:mutbuf,invoke_s_2:mutbuf)\n  invoked_result_2:u64 = call(invoke_q_2,invoke_a_2,invoke_s_2) {\"function\":\"unified_dispatch_vectored\"}\n  ret(invoked_result_2)\nblock invoke_3(invoke_q_3:mutbuf,invoke_a_3:mutbuf,invoke_s_3:mutbuf)\n  invoked_result_3:u64 = call(invoke_q_3,invoke_a_3,invoke_s_3) {\"function\":\"unified_dispatch_positional_vectored\"}\n  ret(invoked_result_3)\nblock invoke_4(invoke_q_4:mutbuf,invoke_a_4:mutbuf,invoke_s_4:mutbuf)\n  invoked_result_4:u64 = call(invoke_q_4,invoke_a_4,invoke_s_4) {\"function\":\"unified_dispatch_positional_vectored2\"}\n  ret(invoked_result_4)\nend\n",
+      "after": "fn unified_dispatch_group_0(request:mutbuf,arena:mutbuf,state:mutbuf,route:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(request:mutbuf,arena:mutbuf,state:mutbuf,route:u64)\n  group_tag_0:u64 = const() {\"value\":0}\n  group_match_0:bool = compare.eq(route,group_tag_0)\n  branch group_match_0 invoke_0(request,arena,state) test_1(request,arena,state,route)\nblock test_1(q_1:mutbuf,a_1:mutbuf,s_1:mutbuf,route_1:u64)\n  group_tag_1:u64 = const() {\"value\":1}\n  group_match_1:bool = compare.eq(route_1,group_tag_1)\n  branch group_match_1 invoke_1(q_1,a_1,s_1) test_2(q_1,a_1,s_1,route_1)\nblock test_2(q_2:mutbuf,a_2:mutbuf,s_2:mutbuf,route_2:u64)\n  group_tag_2:u64 = const() {\"value\":2}\n  group_match_2:bool = compare.eq(route_2,group_tag_2)\n  branch group_match_2 invoke_2(q_2,a_2,s_2) invoke_3(q_2,a_2,s_2)\nblock invoke_0(invoke_q_0:mutbuf,invoke_a_0:mutbuf,invoke_s_0:mutbuf)\n  invoked_result_0:u64 = call(invoke_q_0,invoke_a_0,invoke_s_0) {\"function\":\"unified_dispatch_io\"}\n  ret(invoked_result_0)\nblock invoke_1(invoke_q_1:mutbuf,invoke_a_1:mutbuf,invoke_s_1:mutbuf)\n  invoked_result_1:u64 = call(invoke_q_1,invoke_a_1,invoke_s_1) {\"function\":\"unified_dispatch_fionread\"}\n  ret(invoked_result_1)\nblock invoke_2(invoke_q_2:mutbuf,invoke_a_2:mutbuf,invoke_s_2:mutbuf)\n  invoked_result_2:u64 = call(invoke_q_2,invoke_a_2,invoke_s_2) {\"function\":\"unified_dispatch_vectored\"}\n  ret(invoked_result_2)\nblock invoke_3(invoke_q_3:mutbuf,invoke_a_3:mutbuf,invoke_s_3:mutbuf)\n  invoked_result_3:u64 = call(invoke_q_3,invoke_a_3,invoke_s_3) {\"function\":\"unified_dispatch_positional_vectored\"}\n  ret(invoked_result_3)\nend\n"
+    }
+  ],
+  "whole_forward_exact": true,
+  "whole_reverse_exact": true,
+  "composed_reverse_to_original_exact": true,
+  "unchanged_header_and15_imports": true,
+  "unchanged_complete_functions": [
+    {
+      "function": "unified_prepare_dispatch",
+      "bytes": 11911,
+      "sha256": "c5d55bb33a391db39bec8b9855665957fb089f9e7d47816ea8fef3273c992218",
+      "git_blob": "b6d63e50051d285852d27f0b2a39c56d6de3e163"
+    },
+    {
+      "function": "unified_dispatch_group_1",
+      "bytes": 2051,
+      "sha256": "afe614356d020b20be2b3227dfa9b18b4ef12deeba8881c4fcd7caa775c57c26",
+      "git_blob": "d3666199fa1ed95a11da4ad9f00c1fd50f9ae0dd"
+    },
+    {
+      "function": "unified_dispatch_group_2",
+      "bytes": 2052,
+      "sha256": "111c35c90393797afbfd84949acb9f9615997daec27c30b1b09ea587516d5171",
+      "git_blob": "cbbefaa204a9368c33de483416ca834c059c36bf"
+    },
+    {
+      "function": "unified_dispatch_io",
+      "bytes": 645,
+      "sha256": "01c9180fa2896d290a0054e4abd902c41df93f03df799e8806dd9ac93de1011f",
+      "git_blob": "3b24b8a198c92d295c7f74bc917caf4553373a3e"
+    },
+    {
+      "function": "unified_dispatch_fionread",
+      "bytes": 988,
+      "sha256": "5381679aea09e0ae740b1465f08406ca6cd5d4a4f05b3d8ee3a0e85780e1f358",
+      "git_blob": "071845b089bde44df5af780e3d1b6b361a8b5c8a"
+    },
+    {
+      "function": "unified_dispatch_vectored",
+      "bytes": 821,
+      "sha256": "78ff3085437b463d807fab900c8a02fc46eed23f0c49bc69445991f6d66defc6",
+      "git_blob": "a3aa1bdf9943dae0bdb7d14fc3ad931a6d8f9ecd"
+    },
+    {
+      "function": "unified_dispatch_positional_vectored",
+      "bytes": 881,
+      "sha256": "48c5b33be06dcd17c9de379746aec65527a9a667f666144e7b636d32bd9d389f",
+      "git_blob": "8b303828e7f9b1146119e5a03d14420bab11eb65"
+    },
+    {
+      "function": "unified_dispatch_positional_vectored2",
+      "bytes": 721,
+      "sha256": "cf47025f1665bb8425a93d02f49b4bcc8a152fc53b1ac89e7fbe54f27a74c947",
+      "git_blob": "1a9f66444780a796d6424aec990b63f0e1dee955"
+    },
+    {
+      "function": "unified_dispatch_opening",
+      "bytes": 778,
+      "sha256": "d9d9970d1d1969b34ffbfe37d444ce8238320232c526347150aec7343f888ea2",
+      "git_blob": "49d872ac0f2787e211f0c065223bff6fadcb9d20"
+    },
+    {
+      "function": "unified_dispatch_legacy_opening",
+      "bytes": 647,
+      "sha256": "55cb16b5cd90c321af0658ba7e5462f984151519c44e9f027c017cb9aca077f5",
+      "git_blob": "d96aa25f16da2870c92cf76e9c68156967072683"
+    },
+    {
+      "function": "unified_dispatch_scalar",
+      "bytes": 1304,
+      "sha256": "1670249c4fe3f691376a113da3a128623752824439d5c053f4475d2e95c3c276",
+      "git_blob": "63ee62afedc7355f1372ce7f84ab2b912fd011b7"
+    },
+    {
+      "function": "unified_dispatch_seeking",
+      "bytes": 1388,
+      "sha256": "37cf153b7927fdcd3167524a4774cf789ccafce5e581c32fe796d5e98b667e40",
+      "git_blob": "a6f9c78ee3335346806b335e3070c2b08a30970a"
+    },
+    {
+      "function": "unified_dispatch_status_flags",
+      "bytes": 1399,
+      "sha256": "8b44e4ec65f843225aa6e6008f1167bbe51f5c2f88d4220b76794781a95bb5a7",
+      "git_blob": "42df4575043b5d12fb42064ed083fd7e4bf0d47d"
+    },
+    {
+      "function": "unified_dispatch_querying",
+      "bytes": 1428,
+      "sha256": "4802ddef54ffb5375221db542d4133af9c888c434f5d948118b4ac9a863b9f63",
+      "git_blob": "b82dece6171a6035e9e1080e7d7d66e387845c10"
+    },
+    {
+      "function": "unified_dispatch_lifecycle",
+      "bytes": 1385,
+      "sha256": "8fa3b663294fc7442a0e996101f6ab30aaa4872b39435934a1a2031a2ea40b03",
+      "git_blob": "bde593f79ca4025db3e70e6063ec9b7375e1f46b"
+    },
+    {
+      "function": "unified_dispatch_truncating",
+      "bytes": 1284,
+      "sha256": "98f3d9b5bfd031936f2662ed24d2151c9d608875a57f588d018d7de6093e1e43",
+      "git_blob": "ea25c1095f7554d8461a2fc68c5fbdd2db0cc949"
+    },
+    {
+      "function": "unified_dispatch_replacing",
+      "bytes": 1433,
+      "sha256": "e5141535d498efacbdd4df654511e02334cd8c8e56511a8da3a62ac223b88f75",
+      "git_blob": "245c304334e5e8d692c9d1add31b8fcece2d29c7"
+    },
+    {
+      "function": "unified_dispatch_closing",
+      "bytes": 1399,
+      "sha256": "e2457cb864fd81f33af91049ef3f2a0a1d29b8529d7cd99117594721b580e74b",
+      "git_blob": "e8415cc28309cc7aecb240e1ac9afdb4ffb79c7a"
+    },
+    {
+      "function": "unified_signed_u32",
+      "bytes": 453,
+      "sha256": "71d532ca0661cf178a7e794def6ac4d3651e740654e7cf57cb74fdc54e55e171",
+      "git_blob": "2ed635c2e811b43d49cc8ddd2720fc144b4d8b47"
+    },
+    {
+      "function": "unified_read_u64",
+      "bytes": 1057,
+      "sha256": "b1a87786d13565d41d020455d1cb82d82e1c56f435f9e62606a75bb80d1c47cd",
+      "git_blob": "0cb02ae086b54ad80f686f0b942e6dbe06da801c"
+    }
+  ],
+  "changed_complete_functions": [
+    "native_linux_vfs_dispatch",
+    "unified_dispatch_group_0"
+  ],
+  "function_count_before": 22,
+  "function_count_after": 22,
+  "blocks_before": 109,
+  "blocks_after": 109,
+  "call_arity_count": 51,
+  "original_provider_calls_each_once": 15,
+  "unique_tag4_private_leaf_call": {
+    "caller": "native_linux_vfs_dispatch",
+    "callee": "unified_dispatch_positional_vectored2",
+    "arguments": 3
+  },
+  "preserved_other_routes": "tag0..3 -> group0; tag5..9 -> group1; tag10..14 -> group2; original error bit patterns pass through without a provider call",
+  "private_group0_admission": "Only public caller; admitted u64 route <=3 after tag4 exclusion. Its third false equality can only mean route3. No external export or new accepted route.",
+  "AST_or_candidate_execution": false,
+  "new_original_compiler_invocations": 0,
+  "new_Analyzer_runs": 0
+}
