@@ -1,0 +1,185 @@
+{
+  "abi": {
+    "effects": 0,
+    "explicit_u64_exports": 5,
+    "exports": 11,
+    "generic_lp64_exports": 6,
+    "host_fixture_return": "uint64_t observes the HIA wrapper's full canonical 0/1 machine-word result; this is not an assertion of a C _Bool return prototype.",
+    "imports": 0,
+    "maximum_machine_words": 3,
+    "pair_signatures": 8,
+    "parameter_types": "two or three u64 scalar arguments",
+    "platform_boundary": "unsigned-long macro agreement is for x86-64 LP64. The fixture checks unsigned long width, explicit 64-bit widths and the pinned two's-complement signed conversion. No 32-bit unsigned-long variant is claimed.",
+    "range_signatures": 3,
+    "result": "bool",
+    "source_calls": 0,
+    "typed_parameter_code": 1,
+    "typed_result_code": 5
+  },
+  "blocking_findings": [],
+  "checks": {
+    "fixture_counts": {
+      "pair": {
+        "fixed_grid": 1024,
+        "offsets": 224,
+        "random": 32768,
+        "total": 165088,
+        "two_byte_grids": 131072
+      },
+      "range": {
+        "boundary_spans": 2048,
+        "fixed_grid": 32768,
+        "random": 32768,
+        "total": 67584
+      },
+      "total_native_calls": 1523456
+    },
+    "macros": [
+      {
+        "bytes": 124,
+        "exact_verbatim": true,
+        "name": "time_after"
+      },
+      {
+        "bytes": 41,
+        "exact_verbatim": true,
+        "name": "time_before"
+      },
+      {
+        "bytes": 127,
+        "exact_verbatim": true,
+        "name": "time_after_eq"
+      },
+      {
+        "bytes": 47,
+        "exact_verbatim": true,
+        "name": "time_before_eq"
+      },
+      {
+        "bytes": 80,
+        "exact_verbatim": true,
+        "name": "time_in_range"
+      },
+      {
+        "bytes": 82,
+        "exact_verbatim": true,
+        "name": "time_in_range_open"
+      },
+      {
+        "bytes": 110,
+        "exact_verbatim": true,
+        "name": "time_after64"
+      },
+      {
+        "bytes": 45,
+        "exact_verbatim": true,
+        "name": "time_before64"
+      },
+      {
+        "bytes": 114,
+        "exact_verbatim": true,
+        "name": "time_after_eq64"
+      },
+      {
+        "bytes": 51,
+        "exact_verbatim": true,
+        "name": "time_before_eq64"
+      },
+      {
+        "bytes": 90,
+        "exact_verbatim": true,
+        "name": "time_in_range64"
+      }
+    ],
+    "source_counts": {
+      "blocks": 11,
+      "calls": 0,
+      "functions": 11,
+      "typed_instructions": 67
+    },
+    "typecheck_whole_equal": true
+  },
+  "fixture_review": {
+    "actual_native_attempts": null,
+    "checks_each_call": "Observed word is <=1 and equals both the independent arithmetic oracle and the verbatim upstream macro result.",
+    "coverage": "equality, neighboring values, zero and maximum, signed boundary, exact half cycle and its neighbors, counter wrap, degenerate ranges, and fixed deterministic pseudo-random values.",
+    "exact_macro_definitions": 11,
+    "full_typecheck_header_preserved": true,
+    "independent_oracle": "ordered a-b or b-a only after the corresponding order comparison; neither modular subtraction nor high-bit extraction is used by the oracle.",
+    "pair_matrix": "32x32 fixed points + two 256x256 high-byte grids + 32x7 wrap/half-cycle offsets + 32768 deterministic pseudorandom pairs.",
+    "planned_only": true,
+    "range_matrix": "32x32x32 fixed points + 32x8x8 endpoint/wrap/half-cycle neighborhoods + 32768 deterministic pseudorandom triples.",
+    "reference_argument_types": "const unsigned long or const __u64 temporaries, matching the corresponding actual typecheck macro; no argument has side effects."
+  },
+  "full_u64_argument": {
+    "arithmetic_safety": "Only constants, modular u64 subtraction, bit.and, canonical bool comparisons and bool.and occur. No shifts, division, pointer operations, borrows, memory access, import, local call or privileged operation exists.",
+    "half_cycle": "At distance H, both strict directions are true and both inclusive directions are false. This is exact Linux modular behavior, not an ordinary total ordering. Chronological use requires the appropriate separations to be strictly below H.",
+    "inclusive_after": "The sign bit of (a-b) mod M is clear exactly when a>=b and a-b<H, or a<b and b-a>H. Equal arguments return true. This matches mathematical_after_eq.",
+    "inclusive_ranges": "The two closed-range exports are conjunctions of after_eq(point,lower) and before_eq(point,upper); the HIA upper subtraction is upper-point. Pure scalar evaluation has no memory or side effects, so eager bool.and agrees with the macro's short-circuit result.",
+    "notation": "M=2^64, H=2^63; all subtraction in HIA is int.sub.wrap on u64.",
+    "open_range": "The open-range upper condition is before(point,upper), using the sign of point-upper. Its lower condition remains inclusive.",
+    "strict_after": "The sign bit of (b-a) mod M is set exactly when a>b and a-b<=H, or a<b and b-a>=H. Equal arguments return false. The C oracle uses these two ordered, nonunderflowing differences.",
+    "swapped_before": "Both before variants swap a and b in the corresponding after predicate, exactly as the original macros do."
+  },
+  "inputs": {
+    "harness": {
+      "bytes": 7169,
+      "git_blob": "e24339e2ebc242e6d910d25392ed9f641086cc96",
+      "path": "tests/linux_time_predicates_native.c",
+      "sha256": "dd8e4538ebe0f5a815dd130e92d314fa2c1a070da332b8dd86538081ebe90330"
+    },
+    "macro_header": {
+      "bytes": 1319,
+      "git_blob": "9ebde9107c583e8bf46b27caab2d01af900acf7a",
+      "path": "tests/linux_time_reference.h",
+      "sha256": "95c02f72eca4b34e66346c3fbd0110208af06595c93d247fc4ed26a74ce86317"
+    },
+    "source": {
+      "bytes": 4788,
+      "git_blob": "19fa2ecba1161d327b310280e9103b04ff422fdf",
+      "path": "src/linux_time_predicates.hepta.in",
+      "sha256": "f3e974cb000bd0840f3dd8162e77f3a7c46274654888855250422b8e6ea301d4"
+    },
+    "typecheck_header": {
+      "bytes": 782,
+      "git_blob": "46b15e2aaefb4e7a4d21c8797ec4d1578998981c",
+      "path": "tests/linux_typecheck_reference.h",
+      "sha256": "a456610ba55e62234f7c830d6017d3bd17b3c97397b9e5eb009b758da13aa878"
+    },
+    "upstream": {
+      "bytes": 21834,
+      "git_blob": "bbd57061802cd090ee65a1458cda4dbf82058c90",
+      "path": "reference/jiffies.h",
+      "sha256": "71daf643d8911ef1e9eddd08deef497055a75699905336c59d59c77e2f27a650"
+    },
+    "upstream_typecheck": {
+      "bytes": 782,
+      "git_blob": "46b15e2aaefb4e7a4d21c8797ec4d1578998981c",
+      "path": "reference/typecheck.h",
+      "sha256": "a456610ba55e62234f7c830d6017d3bd17b3c97397b9e5eb009b758da13aa878"
+    }
+  },
+  "limits_of_review": {
+    "candidate_module_or_function_execution": 0,
+    "compiler_invocations": 0,
+    "fixture_calls": 0,
+    "full_linux_abi_or_kernel_integration_qualification": false,
+    "guest_entries": 0,
+    "metadata_bytes_or_machine_code_qualification": false,
+    "native_invocations": 0,
+    "planned_count_arithmetic_only": true,
+    "source_text_and_hash_checks": true,
+    "timer_io_or_jiffies_read_qualification": false,
+    "upstream_hz_and_conversion_functions_out_of_scope": true
+  },
+  "reviewer": "/root/hia_toolchain_audit",
+  "schema": "heptakernel.linux-time-predicates-independent-source-observations.v1",
+  "scope": "Complete frozen HIA, C fixture, macro header, whole typecheck header and pinned upstream header; source and arithmetic review only.",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "upstream_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "upstream_paths": {
+    "upstream": "include/linux/jiffies.h",
+    "upstream_typecheck": "include/linux/typecheck.h"
+  },
+  "upstream_repository": "gregkh/linux"
+}
