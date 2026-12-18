@@ -1,0 +1,121 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_group_rusage_adjusted_snapshot)
+import native_task_group_accounting_snapshot(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_task_cputime_adjust_values(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_task_rusage_snapshot(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_task_group_rusage_adjusted_snapshot(start_descriptor:readbuf,start_leaves:readbuf,start_work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_descriptor:readbuf,start_leaves:readbuf,start_work:mutbuf)
+  v1:usize = buffer.len(start_descriptor)
+  v2:usize = const() {"value":64}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(start_work)
+  v5:usize = const() {"value":480}
+  v6:bool = compare.eq(v4,v5)
+  v7:bool = const() {"value":true}
+  v8:bool = bool.and(v7,v3)
+  v9:bool = bool.and(v8,v6)
+  branch v9 valid(start_descriptor,start_leaves,start_work) invalid()
+block valid(valid_descriptor:readbuf,valid_leaves:readbuf,valid_work:mutbuf)
+  v10:usize = const() {"value":144}
+  v11:usize = const() {"value":24}
+  v12:readbuf = borrow.read_range(valid_work,v10,v11)
+  v13:usize = const() {"value":168}
+  v14:usize = const() {"value":24}
+  v15:mutbuf = borrow.mut_range(valid_work,v13,v14)
+  v16:u32 = call(v12,v15) {"function":"grc_copy"}
+  _ = loan.end(v15)
+  _ = loan.end(v12)
+  v17:usize = const() {"value":192}
+  v18:usize = const() {"value":128}
+  v19:mutbuf = borrow.mut_range(valid_work,v17,v18)
+  v20:u64 = call(valid_descriptor,valid_leaves,v19) {"function":"native_task_group_accounting_snapshot"}
+  _ = loan.end(v19)
+  v21:u64 = const() {"value":0}
+  v22:bool = compare.eq(v20,v21)
+  branch v22 adjust(valid_work) refused(v20)
+block adjust(adjust_work:mutbuf)
+  v23:usize = const() {"value":192}
+  v24:usize = const() {"value":40}
+  v25:readbuf = borrow.read_range(adjust_work,v23,v24)
+  v26:usize = const() {"value":168}
+  v27:usize = const() {"value":24}
+  v28:mutbuf = borrow.mut_range(adjust_work,v26,v27)
+  v29:usize = const() {"value":320}
+  v30:usize = const() {"value":16}
+  v31:mutbuf = borrow.mut_range(adjust_work,v29,v30)
+  v32:u64 = call(v25,v28,v31) {"function":"native_task_cputime_adjust_values"}
+  _ = loan.end(v31)
+  _ = loan.end(v28)
+  _ = loan.end(v25)
+  v33:u64 = const() {"value":0}
+  v34:bool = compare.eq(v32,v33)
+  branch v34 snapshot(adjust_work) refused(v32)
+block snapshot(snapshot_work:mutbuf)
+  v35:usize = const() {"value":320}
+  v36:usize = const() {"value":16}
+  v37:readbuf = borrow.read_range(snapshot_work,v35,v36)
+  v38:usize = const() {"value":248}
+  v39:usize = const() {"value":16}
+  v40:mutbuf = borrow.mut_range(snapshot_work,v38,v39)
+  v41:u32 = call(v37,v40) {"function":"grc_copy"}
+  _ = loan.end(v40)
+  _ = loan.end(v37)
+  v42:usize = const() {"value":232}
+  v43:usize = const() {"value":88}
+  v44:readbuf = borrow.read_range(snapshot_work,v42,v43)
+  v45:usize = const() {"value":336}
+  v46:usize = const() {"value":144}
+  v47:mutbuf = borrow.mut_range(snapshot_work,v45,v46)
+  v48:u64 = call(v44,v47) {"function":"native_task_rusage_snapshot"}
+  _ = loan.end(v47)
+  _ = loan.end(v44)
+  v49:u64 = const() {"value":0}
+  v50:bool = compare.eq(v48,v49)
+  branch v50 commit(snapshot_work) refused(v48)
+block commit(commit_work:mutbuf)
+  v51:usize = const() {"value":336}
+  v52:usize = const() {"value":144}
+  v53:readbuf = borrow.read_range(commit_work,v51,v52)
+  v54:usize = const() {"value":0}
+  v55:usize = const() {"value":144}
+  v56:mutbuf = borrow.mut_range(commit_work,v54,v55)
+  v57:u32 = call(v53,v56) {"function":"grc_copy"}
+  _ = loan.end(v56)
+  _ = loan.end(v53)
+  v58:usize = const() {"value":168}
+  v59:usize = const() {"value":24}
+  v60:readbuf = borrow.read_range(commit_work,v58,v59)
+  v61:usize = const() {"value":144}
+  v62:usize = const() {"value":24}
+  v63:mutbuf = borrow.mut_range(commit_work,v61,v62)
+  v64:u32 = call(v60,v63) {"function":"grc_copy"}
+  _ = loan.end(v63)
+  _ = loan.end(v60)
+  v65:u64 = const() {"value":0}
+  ret(v65)
+block refused(refused_status:u64)
+  ret(refused_status)
+block invalid()
+  v66:u64 = const() {"value":18446744073709551594}
+  ret(v66)
+end
+fn grc_copy(start_source:readbuf,start_destination:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_source:readbuf,start_destination:mutbuf)
+  start_length_usize:usize = buffer.len(start_source)
+  start_length:u64 = int.cast(start_length_usize) {"mode":"wrap"}
+  start_index:u64 = const() {"value":0}
+  jump loop(start_source,start_destination,start_length,start_index)
+block loop(loop_source:readbuf,loop_destination:mutbuf,loop_length:u64,loop_index:u64)
+  loop_more:bool = compare.lt(loop_index,loop_length)
+  branch loop_more byte(loop_source,loop_destination,loop_length,loop_index) done()
+block byte(byte_source:readbuf,byte_destination:mutbuf,byte_length:u64,byte_index:u64)
+  byte_at:usize = int.cast(byte_index) {"mode":"wrap"}
+  byte_value:u8 = buffer.load(byte_source,byte_at)
+  _ = buffer.store(byte_destination,byte_at,byte_value)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_index,byte_one)
+  jump loop(byte_source,byte_destination,byte_length,byte_next)
+block done()
+  done_status:u32 = const() {"value":0}
+  ret(done_status)
+end

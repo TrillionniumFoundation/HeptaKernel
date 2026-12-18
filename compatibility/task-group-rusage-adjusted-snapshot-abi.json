@@ -1,0 +1,1394 @@
+{
+  "author": "tools/author_task_group_rusage_adjusted_snapshot.py",
+  "author_identity": {
+    "bytes": 5982,
+    "git_blob": "1469a65a1d434740ead9b0e2827e170602007daf",
+    "sha256": "f193c9db60abadd838d8e1cb8e191e3141169453422e2a8bf74c7e023eb1b812"
+  },
+  "caller_obligations": [
+    "Supply live ordinary fully allocated records with exactly the declared lengths; descriptor, leaves and the whole work allocation are pairwise disjoint.",
+    "Keep both read roots stable and serialize all access to the whole work root for the complete call, including publication copies.",
+    "Provide a coherent, complete, correctly selected collection and bind task/group identities, incarnation tags, membership and contribution ownership externally.",
+    "Bind page_shift, I/O configuration and CPU mode to the intended producer configuration; their numeric validation alone grants no authority.",
+    "Bind public previous24 to the same group lifetime and compatible mode across calls. Its three words contain no group identity, incarnation or mode.",
+    "Reinitialize or separately associate previous state when group lifetime or accounting mode changes; the composition cannot detect incorrect association.",
+    "Supply proper process/MM high-water provenance for maxrss; choosing the maximum among supplied leaf values does not acquire or reconstruct an MM high-water mark.",
+    "Do not interpret normal-return preservation as a promise for trap, interruption, hardware fault, concurrent access, or user-memory copyout."
+  ],
+  "copy_helper": {
+    "name": "grc_copy",
+    "operation": "Forward byte copy over equal-length disjoint bounded views.",
+    "original_author": "tools/author_task_rusage_adjusted_snapshot.py",
+    "original_author_identity": {
+      "bytes": 5879,
+      "git_blob": "f931d64c89b2551cefee21d1c199092ef266ee5e",
+      "sha256": "cce7eebd1bf38a4e5f8bf9ddbb217145b62b3385de14c61d156a8fd02f4fce73"
+    },
+    "original_name": "rac_copy",
+    "original_source": "src/task_rusage_adjusted_snapshot.hepta",
+    "original_source_identity": {
+      "bytes": 5680,
+      "git_blob": "0621053845aad760f1a923496c514a00b653f686",
+      "sha256": "32da057b7c7595e78fbc59ec59289b838f89da60470d1313a76b49fa77c60961"
+    },
+    "returned_zero_is_not_a_checked_provider_status": true,
+    "source_fragment_identity": {
+      "bytes": 1097,
+      "git_blob": "9c73909c93646d686e3376aaf80698b18513df57",
+      "sha256": "f88446affafcfb321beb74f5c24b45dae07d1fb5aa1adfb84867ec43df1be624"
+    },
+    "symbol_rename_only": true
+  },
+  "descriptor": {
+    "bytes": 64,
+    "complete_u64_comparisons": true,
+    "max_leaf_count": 115292150460684697,
+    "words": [
+      {
+        "bytes": 8,
+        "meaning": "Exactly1",
+        "name": "version",
+        "offset": 0,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Completeu64 in1..2147483647",
+        "name": "tgid",
+        "offset": 8,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Nonzero completeu64 externally supplied lifetime tag",
+        "name": "group_incarnation",
+        "offset": 16,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "10..63; numeric page metadata",
+        "name": "page_shift",
+        "offset": 24,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Exactly0 or1",
+        "name": "io_enabled",
+        "offset": 32,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Exactly0 or1; current40 numeric mode",
+        "name": "cpu_mode",
+        "offset": 40,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "0..floor(UINT64_MAX/160), checked before multiplication",
+        "name": "leaf_count",
+        "offset": 48,
+        "type": "u64-le"
+      },
+      {
+        "bytes": 8,
+        "meaning": "Exactly0",
+        "name": "reserved",
+        "offset": 56,
+        "type": "u64-le"
+      }
+    ]
+  },
+  "documentation": "docs/native-task-group-rusage-adjusted-snapshot.md",
+  "execution": {
+    "adjusted_CPU_replacement": {
+      "bytes": 16,
+      "destination_offset": 248,
+      "raw_relative_offsets": [
+        16,
+        24
+      ],
+      "source_offset": 320
+    },
+    "all_simultaneously_live_mutable_views_disjoint": true,
+    "borrow_views": 14,
+    "concurrent_or_fault_atomic_commit": false,
+    "copies": [
+      {
+        "block": "valid",
+        "bytes": 24,
+        "destination_offset": 168,
+        "purpose": "Stage the public previous record before provider validation.",
+        "source_offset": 144
+      },
+      {
+        "block": "snapshot",
+        "bytes": 16,
+        "destination_offset": 248,
+        "purpose": "Replace only raw utime_ns and stime_ns with adjusted nanoseconds.",
+        "source_offset": 320
+      },
+      {
+        "block": "commit",
+        "bytes": 144,
+        "destination_offset": 0,
+        "purpose": "Publish the complete rusage result after all three provider successes.",
+        "source_offset": 336
+      },
+      {
+        "block": "commit",
+        "bytes": 24,
+        "destination_offset": 144,
+        "purpose": "Publish previous24 after the rusage copy.",
+        "source_offset": 168
+      }
+    ],
+    "copy_call_count_on_success": 4,
+    "every_provider_view_ended_before_status_branch": true,
+    "fixed_shape_checks_before_any_write": [
+      "descriptor == 64 bytes",
+      "work == 480 bytes"
+    ],
+    "initial_fixed_shape_refusal_preserves_whole_work": true,
+    "leaf_shape_checked_by": "native_task_group_accounting_snapshot after public previous has been copied to private scratch",
+    "leaf_shape_refusal_preserves_whole_work": false,
+    "loan_ends": 14,
+    "main_blocks": [
+      "start",
+      "valid",
+      "adjust",
+      "snapshot",
+      "commit",
+      "refused",
+      "invalid"
+    ],
+    "no_claim_about_intermediate_store_observation": true,
+    "no_explicit_private_rollback": true,
+    "normal_nonzero_preserves_public168": true,
+    "normalize_sample_imported_or_called": false,
+    "private_scratch_may_change_on_normal_nonzero": true,
+    "provider_call_count_on_success": 3,
+    "provider_order": [
+      {
+        "block": "valid",
+        "function": "native_task_group_accounting_snapshot",
+        "read_roots": [
+          "descriptor",
+          "leaves"
+        ],
+        "result": "v20:u64",
+        "work_views": [
+          {
+            "access": "mut",
+            "bytes": 128,
+            "offset": 192
+          }
+        ]
+      },
+      {
+        "block": "adjust",
+        "function": "native_task_cputime_adjust_values",
+        "read_roots": [],
+        "result": "v32:u64",
+        "work_views": [
+          {
+            "access": "read",
+            "bytes": 40,
+            "offset": 192
+          },
+          {
+            "access": "mut",
+            "bytes": 24,
+            "offset": 168
+          },
+          {
+            "access": "mut",
+            "bytes": 16,
+            "offset": 320
+          }
+        ]
+      },
+      {
+        "block": "snapshot",
+        "function": "native_task_rusage_snapshot",
+        "read_roots": [],
+        "result": "v48:u64",
+        "work_views": [
+          {
+            "access": "read",
+            "bytes": 88,
+            "offset": 232
+          },
+          {
+            "access": "mut",
+            "bytes": 144,
+            "offset": 336
+          }
+        ]
+      }
+    ],
+    "provider_status_type": "complete u64",
+    "provider_zero_gates": 3,
+    "public_commit_block": "commit",
+    "public_commit_condition": "All three provider calls have returned the complete value zero.",
+    "public_commit_order": [
+      "rusage bytes [336,480) -> [0,144)",
+      "previous bytes [168,192) -> [144,168)"
+    ],
+    "raw88_is_not_sample96": true,
+    "read_roots_unchanged": true,
+    "success_gate": "Each provider result is compared directly with u64 zero; a normal nonzero result is returned unchanged."
+  },
+  "expected_unverified_native_metadata": {
+    "compiler_or_linker_acceptance_established": false,
+    "complete_four_object_graph": {
+      "ABI_records": 9,
+      "exported_symbols": 6,
+      "external_rel32": 3,
+      "imported_symbols": 3,
+      "metadata_bytes": 3008,
+      "objects": 4
+    },
+    "composition_object": {
+      "ABI_records": 4,
+      "exported_symbols": 1,
+      "external_rel32": 3,
+      "imported_symbols": 3,
+      "metadata_bytes": 1312,
+      "objects": 1
+    },
+    "maximum_direct_call_argument_words": 6,
+    "measured_stack_bytes": null,
+    "provider_object_export_counts": [
+      1,
+      1,
+      3
+    ],
+    "status": "SOURCE_EXPECTATION_ONLY_COMPILATION_LINK_STACK_AND_ABI_GATES_PENDING"
+  },
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "effects_bitmask": 14,
+      "name": "native_task_group_rusage_adjusted_snapshot",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        64,
+        "160 * descriptor.leaf_count",
+        480
+      ],
+      "sysv_argument_words": 6
+    }
+  ],
+  "functions": [
+    "native_task_group_rusage_adjusted_snapshot",
+    "grc_copy"
+  ],
+  "imports": [
+    {
+      "ABI": "compatibility/task-group-accounting-abi.json",
+      "ABI_identity": {
+        "bytes": 16129,
+        "git_blob": "49129f3c80e9456da07fbfcd5fd64ad9e0543cc6",
+        "sha256": "13b9c60d9bbe9ce5cedacaa5688abad4208ce6c9cbe6b6acc219206edb3d56ce"
+      },
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_group_accounting_snapshot",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "role": "Reduce the supplied canonical collection once into private current40 plus already-normalized raw88.",
+      "root_bytes": [
+        64,
+        "160 * leaf_count",
+        128
+      ],
+      "source": "src/task_group_accounting.hepta",
+      "source_identity": {
+        "bytes": 22430,
+        "git_blob": "a8d8fe743ea609624f15b062b5819e9e0ae76670",
+        "sha256": "21c66d159f24e7bb4c200ae3cba0a45960cba6714999daf1204796a96ed0f78b"
+      },
+      "sysv_argument_words": 6
+    },
+    {
+      "ABI": "compatibility/task-cputime-values-abi.json",
+      "ABI_identity": {
+        "bytes": 6688,
+        "git_blob": "5a69233151ba6b0ed277865cd5d0666cb1f36e00",
+        "sha256": "506a4d331d117343e09ae48677f665bbb544cc21501f6897c0308237ec2da036"
+      },
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_cputime_adjust_values",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "role": "Adjust the aggregated CPU pair once, using the private previous24 copy.",
+      "root_bytes": [
+        40,
+        24,
+        16
+      ],
+      "source": "src/task_cputime_values.hepta",
+      "source_identity": {
+        "bytes": 11615,
+        "git_blob": "f4a13749db8ef28aeeda8790bdefae8c86fc5a66",
+        "sha256": "2c1401b333c2cfc294830c4270dc9f0c09ecd679a0462fc458d6ed68a090e06b"
+      },
+      "sysv_argument_words": 6
+    },
+    {
+      "ABI": "compatibility/task-rusage-values-abi.json",
+      "ABI_identity": {
+        "bytes": 19056,
+        "git_blob": "7801f513d7709c6ea9c340582b54f4b48264b52b",
+        "sha256": "9a7d2726b0a7f862f17f2d8db13fd82cfca2e7fdd7a00b5bd6ea76a6df84627a"
+      },
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_rusage_snapshot",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "role": "Project private raw88 directly into private x86-64 rusage144; no second I/O normalization.",
+      "root_bytes": [
+        88,
+        144
+      ],
+      "source": "src/task_rusage_values.hepta",
+      "source_identity": {
+        "bytes": 17056,
+        "git_blob": "7a2894abf2e442e0c97c69596260bd6586f5494b",
+        "sha256": "037eba66890910ecf296688865dc14f69cbcdb2330ae73d28189d72e11ebf27f"
+      },
+      "sysv_argument_words": 4
+    }
+  ],
+  "leaves": {
+    "allowed_phases": [
+      1,
+      2
+    ],
+    "canonical_state": {
+      "bytes": 160,
+      "canonical": "Valid header/config; phase 1 or 2; sequence 0 implies LIVE and all ten numeric counters zero; disabled I/O requires both byte counters zero.",
+      "initial": "Version 1, phase LIVE, supplied configuration/tags, sequence 0, ten counters zero.",
+      "sealed": "Can be snapshotted, but apply always refuses. No operation unseals, clears or recycles the record.",
+      "tag_relation": "A task leader may have TID==TGID. task_incarnation and group_incarnation are independent supplied nonzero tags; equality is neither required nor a grant of authority.",
+      "words": [
+        {
+          "bytes": 8,
+          "meaning": "Exact full-width value 1.",
+          "name": "version",
+          "offset": 0,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "1 LIVE or 2 SEALED. This describes the supplied event stream, not a kernel task exit state.",
+          "name": "phase",
+          "offset": 8,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Supplied TID in 1..2147483647, checked as a complete u64.",
+          "name": "tid",
+          "offset": 16,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Nonzero complete u64 tag for the supplied task record; no namespace or registry authority.",
+          "name": "task_incarnation",
+          "offset": 24,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Supplied TGID in 1..2147483647, checked as a complete u64.",
+          "name": "tgid",
+          "offset": 32,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Nonzero complete u64 group tag, a separate domain from task_incarnation.",
+          "name": "group_incarnation",
+          "offset": 40,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "0 at initialization. Every accepted event advances exactly by one; UINT64_MAX is readable but has no successor.",
+          "name": "last_sequence",
+          "offset": 48,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Metadata exponent in 10..63, matching the existing numeric rusage format; this does not configure hardware pages.",
+          "name": "page_shift",
+          "offset": 56,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Exact 0 or 1. Fixed at initialization. 0 suppresses both accumulated I/O byte counters.",
+          "name": "io_accounting_enabled",
+          "offset": 64,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Exact 0 (tick-based adjustment input) or 1 (precise CPU input), matching task_cputime_values. Fixed at initialization.",
+          "name": "cpu_mode",
+          "offset": 72,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Per-task supplied user CPU duration, accumulated modulo 2^64; integer nanoseconds, before adjustment.",
+          "name": "utime_ns",
+          "offset": 80,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Per-task supplied system CPU duration, accumulated modulo 2^64; integer nanoseconds, before adjustment.",
+          "name": "stime_ns",
+          "offset": 88,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Supplied sum_exec_runtime-like duration, accumulated modulo 2^64; integer nanoseconds. No clock is read.",
+          "name": "runtime_ns",
+          "offset": 96,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Maximum supplied high-water observation in the fixed page_shift units. Caller must supply coherent MM/group provenance.",
+          "name": "maxrss_pages",
+          "offset": 104,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Supplied minor-fault event count, accumulated modulo 2^64.",
+          "name": "minflt",
+          "offset": 112,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Supplied major-fault event count, accumulated modulo 2^64.",
+          "name": "majflt",
+          "offset": 120,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Supplied per-task block-I/O byte count, accumulated modulo 2^64 before any per-task division by 512.",
+          "name": "read_bytes",
+          "offset": 128,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Supplied per-task block-I/O byte count, accumulated modulo 2^64 before any per-task division by 512.",
+          "name": "write_bytes",
+          "offset": 136,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Supplied voluntary context-switch count, accumulated modulo 2^64.",
+          "name": "nvcsw",
+          "offset": 144,
+          "type": "u64-le"
+        },
+        {
+          "bytes": 8,
+          "meaning": "Supplied involuntary context-switch count, accumulated modulo 2^64.",
+          "name": "nivcsw",
+          "offset": 152,
+          "type": "u64-le"
+        }
+      ]
+    },
+    "complete_canonical_checks": true,
+    "complete_identity_offsets": [
+      16,
+      24
+    ],
+    "descriptor_equality_offsets": {
+      "cpu_mode": [
+        72,
+        40
+      ],
+      "group_incarnation": [
+        40,
+        16
+      ],
+      "io_enabled": [
+        64,
+        32
+      ],
+      "page_shift": [
+        56,
+        24
+      ],
+      "tgid": [
+        32,
+        8
+      ]
+    },
+    "disabled_IO_requires_both_byte_totals_zero": true,
+    "duplicate_complete_pair_refused": true,
+    "element_bytes": 160,
+    "empty_collection_accepted_with_valid_descriptor": true,
+    "exact_total_bytes": "160 * descriptor.leaf_count",
+    "extra_tail_allowed": false,
+    "independent_sequence_numbers_need_not_match": true,
+    "layout": "task-accounting-leaf-abi.json/state",
+    "same_incarnation_different_tid_allowed": true,
+    "same_tid_different_incarnation_allowed": true,
+    "sequence0_requires_live_and_all_ten_counters_zero": true,
+    "state_ABI": "compatibility/task-accounting-leaf-abi.json",
+    "state_ABI_identity": {
+      "bytes": 23050,
+      "git_blob": "eeaecf3c171b26cf1d4576eb1ccba945483a2f4c",
+      "sha256": "0f9b9c3b5aaf874fb1a104350fb56b2a7beef4b78c4dd90891e56e731e5cd99b"
+    }
+  },
+  "not_implemented": [
+    "Scheduler/MM/I/O sampling or an actual kernel accounting event producer.",
+    "Group membership acquisition, coherent snapshots, task or group locks, RCU and identity authority.",
+    "Transfer of exited threads, descendants or waited children; exactly-once reap ownership.",
+    "RUSAGE_SELF/THREAD/CHILDREN selection, times/getrusage/wait4 syscall routing or usercopy.",
+    "Concurrent atomic publication, hardware-fault rollback, protected or invalid-pointer handling.",
+    "Compatibility/x32 ABI or complete Linux kernel behavior.",
+    "Native compilation, stack qualification or execution of this new four-object graph."
+  ],
+  "numeric_rules": {
+    "CPU_adjustment_after_group_reduction": true,
+    "CPU_adjustment_per_leaf": false,
+    "CPU_effects": {
+      "all_output_bytes_written_on_success": true,
+      "atomic_publication": false,
+      "current_unchanged": true,
+      "precise_preserves_previous": true,
+      "previous_header_unchanged": true,
+      "refusal_preserves_previous_and_output": true,
+      "retained_preserves_previous": true,
+      "updated_previous_write_order": [
+        "stime_ns at 16",
+        "utime_ns at 8"
+      ]
+    },
+    "CPU_invariants": {
+      "precise": "output equals current pair; no previous-value clamp",
+      "quotient": "a*prefix = q*d+r; 0 <= r < d; 0 <= q <= prefix",
+      "quotient_carry_maximum": 2,
+      "quotient_iterations": 64,
+      "retained": "output equals previous pair; its sum may exceed a stale runtime",
+      "unselected_wrapping_temporaries_allowed": true,
+      "updated": "utime >= previous_utime; stime >= previous_stime; utime+stime == runtime"
+    },
+    "CPU_numeric_domain": {
+      "precise_sum_restriction": false,
+      "tick_positive_ratio_sum": "mathematical sum <= 2^64-1 only when reached",
+      "tick_previous_sum": "mathematical sum <= 2^64-1",
+      "time_unit": "nanoseconds",
+      "word_bits": 64,
+      "wrapping_sum_Linux_behavior_covered": false
+    },
+    "CPU_validation_order": [
+      "Exact current/previous/output lengths 40/24/16",
+      "Both record versions equal 1; mode in {0,1}",
+      "Precise mode returns current user/system unchanged, ignoring runtime and previous sums",
+      "Tick mode previous user+system must fit u64",
+      "Tick previous total >= runtime retains previous pair, ignores current ratio",
+      "Tick zero system proposes zero; else zero user proposes whole runtime",
+      "Positive current counters require nonwrapping sum and exact wide-product quotient",
+      "Clamp system then user; update previous and output"
+    ],
+    "I_O_conversion": "Each canonical leaf already contains its task byte totals; shift each total right by 9 in the group reducer, then sum the block counts modulo 2^64. Never convert group raw88 again.",
+    "group_reduction": {
+      "do_not_normalize_group_raw88_again": true,
+      "inblock": "sum(each leaf read_bytes >> 9) modulo2^64",
+      "max_fields": [
+        "maxrss_pages"
+      ],
+      "nanoseconds_not_rounded_or_adjusted": true,
+      "oublock": "sum(each leaf write_bytes >> 9) modulo2^64",
+      "raw88_is_not_sample96": true,
+      "sum_fields": [
+        "utime_ns",
+        "stime_ns",
+        "runtime_ns",
+        "minflt",
+        "majflt",
+        "inblock",
+        "oublock",
+        "nvcsw",
+        "nivcsw"
+      ],
+      "sum_policy": "low64 bits of exact unsigned integer sum"
+    },
+    "group_validation_order": [
+      "Exact descriptor64/public128 shapes",
+      "Descriptor fullu64 domains, count nonwrapping bound and reserved0",
+      "Exact leaf root160*N bytes",
+      "For every row: complete canonical leaf and group/config equality",
+      "For every row: no equal(TID,task_incarnation) among all earlier rows",
+      "Compute full nine wrapped sums and one RSS maximum in scalar SSA values",
+      "Publish all128 bytes, raw-version40 then current-version0 last"
+    ],
+    "nanoseconds_retained_until_final_projection": true,
+    "previous_can_be_reused_after_normal_refusal": true,
+    "previous_is_for_the_same_group_lifetime": true,
+    "previous_lifetime_or_mode_change_detected_by_record": false,
+    "projection": {
+      "rss_kib": "low64(maxrss_pages * (1 << (page_shift - 10)))",
+      "submicrosecond_precision": "Discarded only after all raw nanosecond contributions are added",
+      "time": "Interpret low64(ns) as signed s64, floor-divide by 1000000000 into normalized seconds and nonnegative nanosecond remainder, then floor-divide remainder by 1000.",
+      "time_normalization": "0 <= tv_usec < 1000000, including negative signed inputs",
+      "wrap_policy": "Explicit low64 wrap; no saturation and no invented overflow errno",
+      "zero_fields": "The seven rusage fields left zero by memset and not written by the pinned getrusage implementation"
+    },
+    "wrapping_CPU_sum_Linux_equivalence_claim": false
+  },
+  "oracle": "tests/task_group_rusage_adjusted_snapshot_oracle.py",
+  "oracle_identity": {
+    "bytes": 12359,
+    "git_blob": "6d935e317ffd07ac6968a7fd8d15d5aa52c518a8",
+    "sha256": "47680b77fcc47baa303b803157fec6aa9e59fe93ce5297763203850e80f41c98"
+  },
+  "primary_source_references": [
+    {
+      "bytes": 3113,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "8a2d343f977ec788f29104b1fa76c7f3b7576e47",
+      "path": "arch/x86/include/asm/div64.h",
+      "repository": "gregkh/linux",
+      "sha256": "db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/asm/div64.h"
+    },
+    {
+      "bytes": 2007,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "3e0801a0f7823b971a535efe56663d4bfef99f20",
+      "path": "arch/x86/include/asm/page_types.h",
+      "repository": "gregkh/linux",
+      "sha256": "7bec65914fd4050a4d8b76bab92026ef1bd8d7debdb200d486ef6ea601229c89",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/asm/page_types.h"
+    },
+    {
+      "bytes": 321,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "path": "arch/x86/include/uapi/asm/bitsperlong.h",
+      "repository": "gregkh/linux",
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/uapi/asm/bitsperlong.h"
+    },
+    {
+      "bytes": 609,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "515afb8059ce359f9deef21dba95003fc11e2781",
+      "path": "arch/x86/include/uapi/asm/posix_types_64.h",
+      "repository": "gregkh/linux",
+      "sha256": "5cdabc01dac0a3e9731ac16353210a615ca44e85b6ec9eafd2e79206e0b26c76",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/uapi/asm/posix_types_64.h"
+    },
+    {
+      "bytes": 11555,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "99189410d4bb73dd8ecaf63f998b87ca47d31506",
+      "path": "include/linux/math64.h",
+      "repository": "gregkh/linux",
+      "sha256": "818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/math64.h"
+    },
+    {
+      "bytes": 2610,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "bb5498bcdd961d2a998dd302b03074adc5ce29ef",
+      "path": "include/linux/task_io_accounting_ops.h",
+      "repository": "gregkh/linux",
+      "sha256": "74b323a2c49899d7c1a50355909cb1178671a53854272f72ed9641ec77464f01",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/task_io_accounting_ops.h"
+    },
+    {
+      "bytes": 2446,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "0a90ad92dbf3a29df42901afeb643feeddbe87ae",
+      "path": "include/uapi/asm-generic/posix_types.h",
+      "repository": "gregkh/linux",
+      "sha256": "7f53b56be32916547aca34f8cede9eb1018adea3d223b9f01ba30b1ff0e7ef3a",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/posix_types.h"
+    },
+    {
+      "bytes": 2610,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "4fc22908bc0901ea401a1a99899de9b2d1be9ed6",
+      "path": "include/uapi/linux/resource.h",
+      "repository": "gregkh/linux",
+      "sha256": "42f158b8dbdb7ad125a7d8c294e58a7f1a0a14107522fbaa2bb7fd92f1ba1922",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/resource.h"
+    },
+    {
+      "bytes": 1292,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "03a0d8aaadca59152e84f4b461759846423b898a",
+      "path": "include/uapi/linux/time_types.h",
+      "repository": "gregkh/linux",
+      "sha256": "45f5bd4a2412fe6c1f1415a1e00e8521ad45f37117ab7dd1e9fafd7f922b224a",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/time_types.h"
+    },
+    {
+      "bytes": 814,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "bc47186c07fc9c97c6a8286256dd7e4b3b923c8f",
+      "path": "include/vdso/page.h",
+      "repository": "gregkh/linux",
+      "sha256": "fa583d2a3e6097cc91c569552d971e5320f775feeeda99fb11bb9a664a014596",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/vdso/page.h"
+    },
+    {
+      "bytes": 51385,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399",
+      "path": "kernel/exit.c",
+      "repository": "gregkh/linux",
+      "sha256": "f544201997253c81d5446dec93eba74aa588efacacb05d3415ddf736d2642a68",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/exit.c"
+    },
+    {
+      "bytes": 33065,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "06bddaa738e5208d6244298b2c909109fbacdd0b",
+      "path": "kernel/sched/cputime.c",
+      "repository": "gregkh/linux",
+      "sha256": "5c9a5f92d5b359c6051ea93860a2bbb286a6feea84568c2b6351fb826b022aaa",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/sched/cputime.c"
+    },
+    {
+      "bytes": 74599,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "755bfa5ccd92c632298a84954e79e662cef0e442",
+      "path": "kernel/sys.c",
+      "repository": "gregkh/linux",
+      "sha256": "bfe454bcaac293a9ffc64947bde56916624b573caafe0e90f7ae45269c55122e",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/sys.c"
+    },
+    {
+      "bytes": 27895,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "079ab34f61db66f9c71eb1ac59c7ee54f40d2839",
+      "path": "kernel/time/time.c",
+      "repository": "gregkh/linux",
+      "sha256": "ebeaf97b1314be4bcc8c9f8e1f6755e5992317e74139d5f7c14d94313ea41b3e",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/time/time.c"
+    }
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "purpose": "Numerical composition over a caller-supplied coherent group collection and caller-bound previous state.",
+  "qualification": {
+    "ABI_gate_executed": false,
+    "HIA_compiled": false,
+    "HIA_executed": false,
+    "full_linux_qualification": false,
+    "native_executed": false,
+    "pure_data_oracle_is_native_evidence": false,
+    "source_candidate": true,
+    "stack_measured": false,
+    "syscall_complete": false
+  },
+  "schema": "heptakernel.task-group-rusage-adjusted-snapshot-abi.v1",
+  "source": "src/task_group_rusage_adjusted_snapshot.hepta",
+  "source_dependencies": [
+    {
+      "bytes": 13035,
+      "git_blob": "0abe2b5ea4e6db35c40ba4678ad271ed3dd23737",
+      "path": "tools/author_task_rusage_values.py",
+      "sha256": "ae82a7c5754fdae7a01473811598b603e562af39a88848e8d76454f1fca96ee3"
+    },
+    {
+      "bytes": 16760,
+      "git_blob": "b1f31d719e22fc8adab279ea1c8b09f9b7d2f53c",
+      "path": "tests/task_group_accounting_oracle.py",
+      "sha256": "2ec58b74bcc6c245c1d407e46b9d2a80c757a15652fefa7c80468d282eb5a4bc"
+    },
+    {
+      "bytes": 7657,
+      "git_blob": "9a77542dc5ccfb2458f14db9c5c4ba2b11020620",
+      "path": "tests/task_cputime_values_oracle.py",
+      "sha256": "9cb447ab0a4b0bbb0f8c8deb7a9076abb1e15dff6a4ac6adec5b9778771d0632"
+    },
+    {
+      "bytes": 13713,
+      "git_blob": "82dbc9b7bcd32928186f778e51eb4870881fc33a",
+      "path": "tests/task_rusage_values_oracle.py",
+      "sha256": "4484745731d9eca668d96055649b8e77cbeb4e81855a0bde2fe8386346560908"
+    }
+  ],
+  "source_header": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+  "source_identity": {
+    "bytes": 5277,
+    "git_blob": "74909fc4ed9faf8dc5748bcb71a4d80004ea47c8",
+    "sha256": "09c3d01a5d6447695f878d8ee910cab2d3096a3437c2789fc9cbb70518255882"
+  },
+  "status": {
+    "Linux_syscall_errno_claim": false,
+    "all_other_provider_nonzero_values_forwarded_without_narrowing": true,
+    "invalid_outer_fixed_shape_signed": -22,
+    "invalid_outer_fixed_shape_u64": 18446744073709551594,
+    "pinned_provider_record_refusal_u64": 18446744073709551594,
+    "success": 0
+  },
+  "target": {
+    "architecture": "x86-64",
+    "buffer_argument_words": [
+      "address",
+      "length"
+    ],
+    "byte_order": "little",
+    "calling_convention": "SysV AMD64",
+    "compat_or_x32": false,
+    "kernel_long_bits": 64,
+    "u64_bits": 64,
+    "usize_bits": 64
+  },
+  "version": 1,
+  "work": {
+    "adjusted_times": {
+      "bytes": 16,
+      "encoding": "little-endian u64",
+      "offset": 320,
+      "words": [
+        {
+          "bytes": 8,
+          "name": "adjusted_utime_ns",
+          "offset": 0
+        },
+        {
+          "bytes": 8,
+          "name": "adjusted_stime_ns",
+          "offset": 8
+        }
+      ]
+    },
+    "bytes": 480,
+    "current": {
+      "bytes": 40,
+      "encoding": "little-endian u64",
+      "offset": 192,
+      "words": [
+        {
+          "bytes": 8,
+          "name": "version_1",
+          "offset": 0
+        },
+        {
+          "bytes": 8,
+          "name": "precise_accounting_mode",
+          "offset": 8
+        },
+        {
+          "bytes": 8,
+          "name": "utime_ns",
+          "offset": 16
+        },
+        {
+          "bytes": 8,
+          "name": "stime_ns",
+          "offset": 24
+        },
+        {
+          "bytes": 8,
+          "name": "sum_exec_runtime_ns",
+          "offset": 32
+        }
+      ]
+    },
+    "initial_previous_version": 1,
+    "previous": {
+      "bytes": 24,
+      "encoding": "little-endian u64",
+      "offset": 144,
+      "words": [
+        {
+          "bytes": 8,
+          "name": "version_1",
+          "offset": 0
+        },
+        {
+          "bytes": 8,
+          "name": "previous_utime_ns",
+          "offset": 8
+        },
+        {
+          "bytes": 8,
+          "name": "previous_stime_ns",
+          "offset": 16
+        }
+      ]
+    },
+    "previous_identity_metadata_present": false,
+    "previous_initialization": "Caller initializes public previous24 to version 1 and the intended starting CPU pair for the same group lifetime.",
+    "private_final_contents_part_of_public_ABI": false,
+    "private_initial_contents": "Arbitrary initialized bytes in a fully allocated scratch region.",
+    "private_previous": {
+      "bytes": 24,
+      "encoding": "little-endian u64",
+      "offset": 168,
+      "words": [
+        {
+          "bytes": 8,
+          "name": "version_1",
+          "offset": 0
+        },
+        {
+          "bytes": 8,
+          "name": "previous_utime_ns",
+          "offset": 8
+        },
+        {
+          "bytes": 8,
+          "name": "previous_stime_ns",
+          "offset": 16
+        }
+      ]
+    },
+    "private_rusage": {
+      "alignment": 8,
+      "bytes": 144,
+      "offset": 336,
+      "signed_fields": "All 18 native __kernel_long_t slots are signed 64-bit ABI fields; raw output stores their exact low-64-bit representations.",
+      "words": [
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_utime.tv_sec",
+          "offset": 0
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_utime.tv_usec",
+          "offset": 8
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_stime.tv_sec",
+          "offset": 16
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_stime.tv_usec",
+          "offset": 24
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_maxrss",
+          "offset": 32
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_ixrss",
+          "offset": 40
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_idrss",
+          "offset": 48
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_isrss",
+          "offset": 56
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_minflt",
+          "offset": 64
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_majflt",
+          "offset": 72
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_nswap",
+          "offset": 80
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_inblock",
+          "offset": 88
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_oublock",
+          "offset": 96
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_msgsnd",
+          "offset": 104
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_msgrcv",
+          "offset": 112
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_nsignals",
+          "offset": 120
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_nvcsw",
+          "offset": 128
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_nivcsw",
+          "offset": 136
+        }
+      ],
+      "zero_names": [
+        "ru_ixrss",
+        "ru_idrss",
+        "ru_isrss",
+        "ru_nswap",
+        "ru_msgsnd",
+        "ru_msgrcv",
+        "ru_nsignals"
+      ],
+      "zero_words": [
+        5,
+        6,
+        7,
+        10,
+        13,
+        14,
+        15
+      ]
+    },
+    "private_scratch_bytes": 312,
+    "public_bytes": 168,
+    "public_rusage_initial_contents": "Arbitrary prior bytes; preserved on every normal nonzero return.",
+    "raw": {
+      "bytes": 88,
+      "counter_unit": "events, except inblock_512/oublock_512 are already per-contributor converted 512-byte blocks",
+      "cpu_unit": "nanoseconds retained until final snapshot",
+      "offset": 232,
+      "rss_unit": "base pages of the explicitly supplied page_shift",
+      "validity": [
+        "Exact 88 bytes",
+        "version == 1",
+        "10 <= page_shift < 64"
+      ],
+      "words": [
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "version_1",
+          "offset": 0
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "page_shift",
+          "offset": 8
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "utime_ns",
+          "offset": 16
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "stime_ns",
+          "offset": 24
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "maxrss_pages",
+          "offset": 32
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "minflt",
+          "offset": 40
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "majflt",
+          "offset": 48
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "inblock_512",
+          "offset": 56
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "oublock_512",
+          "offset": 64
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "nvcsw",
+          "offset": 72
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "nivcsw",
+          "offset": 80
+        }
+      ]
+    },
+    "regions": [
+      {
+        "bytes": 144,
+        "name": "public_rusage",
+        "offset": 0,
+        "visibility": "public"
+      },
+      {
+        "bytes": 24,
+        "name": "public_previous",
+        "offset": 144,
+        "visibility": "public"
+      },
+      {
+        "bytes": 24,
+        "name": "private_previous",
+        "offset": 168,
+        "visibility": "private scratch"
+      },
+      {
+        "bytes": 40,
+        "name": "group_current",
+        "offset": 192,
+        "visibility": "private scratch"
+      },
+      {
+        "bytes": 88,
+        "name": "group_raw",
+        "offset": 232,
+        "visibility": "private scratch"
+      },
+      {
+        "bytes": 16,
+        "name": "adjusted_times",
+        "offset": 320,
+        "visibility": "private scratch"
+      },
+      {
+        "bytes": 144,
+        "name": "private_rusage",
+        "offset": 336,
+        "visibility": "private scratch"
+      }
+    ],
+    "rusage": {
+      "alignment": 8,
+      "bytes": 144,
+      "offset": 0,
+      "signed_fields": "All 18 native __kernel_long_t slots are signed 64-bit ABI fields; raw output stores their exact low-64-bit representations.",
+      "words": [
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_utime.tv_sec",
+          "offset": 0
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_utime.tv_usec",
+          "offset": 8
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_stime.tv_sec",
+          "offset": 16
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_stime.tv_usec",
+          "offset": 24
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_maxrss",
+          "offset": 32
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_ixrss",
+          "offset": 40
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_idrss",
+          "offset": 48
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_isrss",
+          "offset": 56
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_minflt",
+          "offset": 64
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_majflt",
+          "offset": 72
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_nswap",
+          "offset": 80
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_inblock",
+          "offset": 88
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_oublock",
+          "offset": 96
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_msgsnd",
+          "offset": 104
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_msgrcv",
+          "offset": 112
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_nsignals",
+          "offset": 120
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_nvcsw",
+          "offset": 128
+        },
+        {
+          "bytes": 8,
+          "encoding": "little-endian u64 bit pattern",
+          "name": "ru_nivcsw",
+          "offset": 136
+        }
+      ],
+      "zero_names": [
+        "ru_ixrss",
+        "ru_idrss",
+        "ru_isrss",
+        "ru_nswap",
+        "ru_msgsnd",
+        "ru_msgrcv",
+        "ru_nsignals"
+      ],
+      "zero_words": [
+        5,
+        6,
+        7,
+        10,
+        13,
+        14,
+        15
+      ]
+    }
+  }
+}
