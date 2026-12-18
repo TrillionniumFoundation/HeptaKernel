@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,subprocess,sys,time,traceback\nfrom pathlib import Path\nraw=sys.stdin.buffer.read();request=json.loads(raw)\nD=Path(request['root']);R=D/'source';EV=D/'evidence';M=D/'matrix-build'\nBASE=Path('/data/heptakernel-284970-build/native106-94056ce96251')\nOLD105=Path('/data/heptakernel-284970-build/native105-4b95e1d0c83c')\ndef ident(path):\n p=Path(path);value=p.read_bytes()\n return dict(path=str(p),bytes=len(value),sha256=hashlib.sha256(value).hexdigest(),\n  git_blob_sha1=hashlib.sha1(b'blob '+str(len(value)).encode()+b'\\0'+value).hexdigest(),\n  mode='100755' if p.stat().st_mode&0o111 else '100644')\ndef save(path,value):\n with Path(path).open('x') as f:json.dump(value,f,indent=2,sort_keys=True);f.write('\\n')\nassert D.resolve()==D and not D.exists()\nD.mkdir(mode=0o700);R.mkdir();EV.mkdir();(D/'tmp').mkdir()\n(EV/'pipeline-parameters.json').write_bytes(raw)\nrecord=dict(schema='heptakernel.native106-fresh-source-build-pipeline.v2',\n candidate_commit=request['candidate_commit'],candidate_tree=request['candidate_tree'],\n source_kind='exact-Git-API-bound-native-subset',full_git_checkout=False,status='RUNNING',\n stages=[],guest_executions=0,native_objects_reused_from_old_attempts=False,\n earlier_failed_build_relabelled=False)\nbegin=time.time()\ntry:\n frozen_path=BASE/'evidence/source-freeze-before.json';frozen_raw=frozen_path.read_bytes()\n assert hashlib.sha256(frozen_raw).hexdigest()=='d1d0a43e496ee1788fb29fd4f559115a3264ca713e66420c8fba824976f6cc55'\n frozen=json.loads(frozen_raw)\n assert frozen['source_commit']=='94056ce962519c1dafe978e1f77e684b0e3e4241'\n assert frozen['source_tree']=='bb52dc937f59fd9bf8e051a4a99339f7775bcaf0'\n assert len(frozen['all_files'])==3023 and not frozen['problems']\n all_git={name:dict(path=name,mode=mode,bytes=size,git_blob_sha1=sha)\n  for name,mode,size,sha in request['candidate_git_tuples']}\n assert len(all_git)==len(request['candidate_git_tuples'])==request['candidate_blob_count']\n assert all(len(row['git_blob_sha1'])==40 and row['mode'] in ('100644','100755') for row in all_git.values())\n overrides=request['source_overrides'];assert overrides and len(overrides)==len(set(overrides))\n expected_names=set(frozen['all_files'])|set(overrides)\n assert len(expected_names)==request['expected_staged_files']\n before={}\n for name,row in frozen['all_files'].items():\n  path=BASE/'source'/name\n  assert path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(BASE/'source')\n  observed=ident(path)\n  assert all(observed[k]==row[k] for k in ('bytes','sha256','git_blob_sha1','mode')),name\n  before[str(path)]=observed\n source_inputs={}\n for name,path in overrides.items():\n  relative=Path(name);assert not relative.is_absolute() and '..' not in relative.parts\n  p=Path(path);assert p.is_absolute() and p.is_file() and not p.is_symlink() and p.resolve()==p\n  value=ident(p);wanted=all_git[name]\n  assert all(value[k]==wanted[k] for k in ('bytes','git_blob_sha1')),name\n  source_inputs[name]=value;before[str(p)]=value\n staged=[]\n for name in sorted(expected_names):\n  relative=Path(name);assert not relative.is_absolute() and '..' not in relative.parts\n  wanted=all_git[name];target=R/relative;target.parent.mkdir(parents=True,exist_ok=True)\n  source=Path(overrides[name]) if name in overrides else BASE/'source'/name\n  value=source.read_bytes()\n  assert hashlib.sha1(b'blob '+str(len(value)).encode()+b'\\0'+value).hexdigest()==wanted['git_blob_sha1'],name\n  target.write_bytes(value);target.chmod(0o755 if wanted['mode']=='100755' else 0o644)\n  observed=ident(target)\n  assert all(observed[k]==wanted[k] for k in ('bytes','git_blob_sha1','mode')),name\n  staged.append(wanted)\n assert frozen_path.read_bytes()==frozen_raw\n for path,item in before.items():assert ident(path)==item\n save(EV/'candidate-git-source-manifest.json',staged)\n save(EV/'original-copy-inputs.json',before)\n old_tools=OLD105/'evidence/stage-init-report.json';old_tools_raw=old_tools.read_bytes()\n (EV/'stage-init-report.json').write_bytes(old_tools_raw)\n save(EV/'stage-files-report.json',dict(status='EXACT_CANDIDATE_BLOBS_INSTALLED',\n  candidate_commit=request['candidate_commit'],candidate_tree=request['candidate_tree'],\n  staged_files=len(staged),source_base_manifest=ident(frozen_path),\n  original_tools_manifest=ident(old_tools),overridden_source_inputs=source_inputs,\n  original_sources_unchanged=True,old105_or_failed106_source_or_output_written=False))\n M.mkdir();(M/'disk-init-runtime').mkdir();(R/'build').mkdir()\n (D/'output').mkdir();(D/'output/runtime').mkdir()\n save(EV/'namespace-layout.json',request['layout'])\n for name,source in (('freeze-source.py',request['freeze_source']),('fresh-build.py',request['build_source'])):\n  compile(source,name,'exec');(EV/name).write_text(source)\n for name,script,timeout in (('freeze','freeze-source.py',300),('fresh-build','fresh-build.py',15300)):\n  argv=request['prefix']+['/usr/bin/python3.12','-I','-S','-B',str(EV/script)]\n  print(json.dumps(dict(phase=name,argv=argv),sort_keys=True),flush=True);started=time.time()\n  with (EV/(name+'.stdout')).open('xb') as out,(EV/(name+'.stderr')).open('xb') as err:\n   completed=subprocess.run(argv,stdout=out,stderr=err,timeout=timeout,check=False)\n  stage=dict(phase=name,argv=argv,exit_code=completed.returncode,duration_seconds=time.time()-started)\n  save(EV/(name+'.status.json'),stage);record['stages'].append(stage)\n  print(json.dumps(stage,sort_keys=True),flush=True)\n  if completed.returncode:record['status']='STAGE_FAILED';break\n else:record['status']='BUILT_AND_INDEPENDENTLY_VERIFIED'\n for path,item in before.items():assert ident(path)==item\n record['all_original_copy_inputs_unchanged_after_build']=True\nexcept BaseException as error:\n record.update(status='CONTROLLER_ERROR',error=repr(error),traceback=traceback.format_exc());traceback.print_exc()\nfinally:\n record['duration_seconds']=time.time()-begin;save(EV/'fresh-build-pipeline-summary.json',record)\n print(json.dumps(dict(status=record['status'],duration_seconds=record['duration_seconds']),sort_keys=True),flush=True)\nsys.exit(0 if record['status']=='BUILT_AND_INDEPENDENTLY_VERIFIED' else 1)\n"
+    ],
+    "created_unix_ms": 1797551599211,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2866cae6b-774e-387f",
+    "idempotency_key": "heptakernel-284970-native106-5a65bec5e394-fresh-source-build36",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2866cae6b-774e-387f",
+    "request_digest": "8f15752ad57d83d8749c951091456600ecf92bd28a4cdc25d1e7b2e6be338e31",
+    "request_fingerprint": 10310275748765467608,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2866cae6b-774e-387f"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2866cae6b-774e-387f"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

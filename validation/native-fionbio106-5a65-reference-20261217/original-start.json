@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import json,subprocess,sys,time,traceback\nfrom pathlib import Path\nraw=sys.stdin.buffer.read();request=json.loads(raw);root=Path(request['root']);ev=root/'evidence'\nassert (ev/'source-freeze-before.json').is_file()\nwith (ev/'linux-reference-request.json').open('xb') as h:h.write(raw)\nwith (ev/'linux-reference.py').open('x') as h:h.write(request['source'])\nbegin=time.time()\nwith (ev/'linux-reference.stdout').open('xb') as out,(ev/'linux-reference.stderr').open('xb') as err:\n result=subprocess.run(request['argv'],stdout=out,stderr=err,timeout=1100,check=False)\nsummary=dict(exit_code=result.returncode,duration_seconds=time.time()-begin,argv=request['argv'],native_hia_compilations=0,heptakernel_guest_executions=0)\nwith (ev/'linux-reference.status.json').open('x') as h:json.dump(summary,h,indent=2,sort_keys=True);h.write('\\n')\nprint(json.dumps(summary,sort_keys=True),flush=True)\nsys.exit(result.returncode)\n"
+    ],
+    "created_unix_ms": 1797551857541,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a286709f85-774e-38c3",
+    "idempotency_key": "heptakernel-284970-native106-5a65bec5e394-required-linux-references38",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a286709f85-774e-38c3",
+    "request_digest": "05daeaf1d4169dbc406fd496294cbbfd5ad3c048bb64d390d878aa00dea411fb",
+    "request_fingerprint": 421907839478832572,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a286709f85-774e-38c3"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a286709f85-774e-38c3"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
