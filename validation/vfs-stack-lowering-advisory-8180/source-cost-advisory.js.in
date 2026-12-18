@@ -1,0 +1,44 @@
+"use strict";
+// Pure source-cost advisory, not the original machine-code Analyzer.
+module.exports = function predictVfsStack(args){
+ const report=args.report,rawSources=args.sources;
+ const need=(x,m)=>{if(!x)throw Error(m);};
+ const original=new Map(report.stack.functions.map(f=>[f.start,f]));
+ const external=new Map();
+ for(const r of report.independent_link_readback.bound_CALL_relocations){need(!external.has(r.name)||external.get(r.name)===r.target,"consistent import symbol");external.set(r.name,r.target);}
+ const parsed=new Map(),overrides=new Map();
+ for(const [label,source]of Object.entries(rawSources)){
+  const functions=new Map([...source.matchAll(/^fn (\w+)\(([^)]*)\)[^\n]*entry\((\w+)\)\n[\s\S]*?^end\n?/gm)].map(m=>{
+   const names=new Set([...m[0].matchAll(/\b([A-Za-z_]\w*):[A-Za-z_]\w*/g)].map(x=>x[1]));
+   need(names.size>0,"nonempty scalar name set");const body=m[0],starts=[...body.matchAll(/^block (\w+)\([^\n]*\n/gm)],blocks=new Map(starts.map((b,i)=>[b[1],body.slice(b.index,i+1<starts.length?starts[i+1].index:body.lastIndexOf("\nend")+1)]));
+   const reached=new Set(),queue=[m[3]],calls=[];
+   while(queue.length){const b=queue.pop();if(reached.has(b))continue;reached.add(b);const block=blocks.get(b);need(block,"defined block "+b);
+    for(const c of block.matchAll(/\bcall\([^)]*\) \{"function":"([^"]+)"\}/g))calls.push(c[1]);
+    for(const edge of block.matchAll(/^  jump (\w+)\(/gm))queue.push(edge[1]);
+    for(const edge of block.matchAll(/^  branch \w+ (\w+)\([^)]*\) (\w+)\(/gm))queue.push(edge[1],edge[2]);
+   }
+   return [m[1],{name:m[1],names:names.size,debt:600+16*names.size,calls,blocks:blocks.size,reachable_blocks:reached.size}];
+  }));
+  need(functions.size>0,"complete functions");parsed.set(label,functions);
+  const header=source.match(/^exports\(([^)]*)\)/m),exports=header?header[1].split(","):[functions.keys().next().value];
+  for(const name of exports)if(external.has(name)){const addr=external.get(name),actual=original.get(addr);need(actual&&actual.calls.length===1,"original external wrapper one call "+name);overrides.set(addr,{label,name,debt:actual.calls[0].caller_debt});}
+ }
+ const cache=new Map(),active=new Set();
+ function follow(key,local,children){
+  if(cache.has(key))return cache.get(key);need(!active.has(key),"acyclic "+key);active.add(key);
+  let best={bytes:local,chain:[{node:key,debt:local}]};
+  for(const child of children()){const bound=local+8+child.bytes;if(bound>best.bytes)best={bytes:bound,chain:[{node:key,debt:local},...child.chain]};}
+  active.delete(key);cache.set(key,best);return best;
+ }
+ function fn(label,name){const f=parsed.get(label).get(name);need(f,"defined private function");return follow(label+":"+name,f.debt,function*(){for(const target of f.calls){if(parsed.get(label).has(target))yield fn(label,target);else{need(external.has(target),"known import "+target);yield native(external.get(target));}}});}
+ function native(address){
+  const changed=overrides.get(address);if(changed)return follow("wrapper:"+changed.name,changed.debt,function*(){yield fn(changed.label,changed.name);});
+  const f=original.get(address);need(f,"original function "+address);
+  if(!f.calls.length)return follow("original:"+address,f.bytes,function*(){});
+  const local=f.calls[0].caller_debt;need(f.calls.every(c=>c.caller_debt===local),"uniform original debt");
+  return follow("original:"+address,local,function*(){for(const call of f.calls)yield native(call.target);});
+ }
+ const roots=report.stack.roots.map(r=>{const p=native(r.entry_address);return {export:r.export,incoming:p.bytes+8,required:3*(p.bytes+8)+4096,capacity:65536,conditional_fits:3*(p.bytes+8)+4096<=65536,chain:p.chain};});
+ const moduleExports=[...overrides].map(([addr,v])=>({label:v.label,export:v.name,address:addr,original_bound:original.get(addr).bytes,conditional_bound:native(addr).bytes}));
+ return {schema:"heptakernel.VFS.source-cost-advisory.v1",status:"CONDITIONAL_SOURCE_MODEL_NOT_COMPILED_OR_ANALYZER_ACCEPTANCE",assumptions:["Each admitted private function keeps the same 600 + 16 * unique typed name frame allocation observed on the original compiler family.","Only reachable source CFG blocks contribute call edges; every imported name binds to the same saved original public provider.","Original public wrapper caller debt and all unchanged native caller-debt values remain valid."],new_compiler_calls:0,new_Analyzer_calls:0,actual_acceptance:null,moduleExports,roots,source_function_counts:Object.fromEntries([...parsed].map(([k,m])=>[k,m.size])),memoized_nodes:cache.size};
+};
