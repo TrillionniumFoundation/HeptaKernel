@@ -1,0 +1,33 @@
+{
+  "schema": "heptakernel.jhash2-checked-root-fixture-source-review.v1",
+  "status": "ROOT_C_SOURCE_AND_FINITE_GEOMETRY_REVIEW_PASS",
+  "fixture_ready": "3c88ec62ffacc303d3416c81e65b97ca415dbfa9",
+  "C": "e3593eb1653485f6e216c9e24c454d4adfe9bc3e",
+  "reference": "bfb91299ead0a351daff040b3a6156d94bad2573",
+  "plan": "18d9399aeac1697e233848d48b7fe3b9110b59d9",
+  "reviewed_complete_C_bytes": 17094,
+  "counts": {
+    "vectors": 2520,
+    "ordinary_returns": 15120,
+    "short_returns": 22176,
+    "huge_short_returns": 336,
+    "ffi_zero_returns": 24,
+    "ffi_short_returns": 24,
+    "reference_words": 292040,
+    "HIA_returns": 37680,
+    "source_bytes_compared": 308281344
+  },
+  "findings": [
+    "The independent C oracle implements bit add/subtract, xor and rotate as 32 one-bit steps, then the fixed mix/final data dependencies. Unsigned carriers and shift counts 0..31 avoid undefined shifts and signed overflow.",
+    "The numeric source uses an aligned uint32_t array. Borrowed HIA bytes are explicitly little-endian; there is no unaligned typed C pointer conversion.",
+    "The largest successful view is 4*1023+17=4109 bytes; the unaligned offset13 layout stays inside the8192-byte backing. All three layouts are completely initialized before each call.",
+    "Both guard pages remain inaccessible. The middle8192 bytes are read-only during the actual HIA call and compared in full after each backed call. Exact and extra-capacity views share the same expected hash.",
+    "The observer compares complete u64 returns, so the high-half error sentinel1<<32 cannot be accepted as valid hash0. All u32 hashes remain valid successful results.",
+    "Eight huge lengths use genuine small readable backing and must take short-view return before reads. Separate48 raw FFI probes are outside the valid readbuf domain; they confer only observed no-access behavior.",
+    "The 2520 CASE lines and final JSON summary must be preserved and compared byte-for-byte against the frozen126680-byte expectation. JSON parsing applies only to the final line.",
+    "The frozen negative controls distinguish final-on-zero, mix-on-three, wrong initialization length/seed, opposite byte order, omitted final, upper-return truncation and narrowed byte-extent arithmetic."
+  ],
+  "native_execution_observed": false,
+  "new_subject_calls": 0,
+  "remaining": "Independent full numeric peer, saved compiled-object canonical binding, and a fresh bounded original GCC/native execution request remain separate."
+}
