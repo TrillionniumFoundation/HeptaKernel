@@ -961,162 +961,177 @@ block start(bc_commit__start__context:mutbuf,bc_commit__start__free:u64)
 end
 fn bc_transact(bc_transact__start__pool:readbuf,bc_transact__start__claim:readbuf,bc_transact__start__context:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
 block start(bc_transact__start__pool:readbuf,bc_transact__start__claim:readbuf,bc_transact__start__context:mutbuf)
-  bc_transact__v1:bool = call(bc_transact__start__context) {"function":"bc_prepare_change"}
-  branch bc_transact__v1 owner(bc_transact__start__pool,bc_transact__start__claim,bc_transact__start__context) refused(bc_transact__start__context)
+  bc_transact__v1:bool = call(bc_transact__start__context) {"function":"bc_prepare_stage"}
+  branch bc_transact__v1 change(bc_transact__start__pool,bc_transact__start__claim,bc_transact__start__context) refused(bc_transact__start__context)
+block change(bc_transact__change__pool:readbuf,bc_transact__change__claim:readbuf,bc_transact__change__context:mutbuf)
+  bc_transact__v2:bool = call(bc_transact__change__context) {"function":"bc_apply_change"}
+  branch bc_transact__v2 owner(bc_transact__change__pool,bc_transact__change__claim,bc_transact__change__context) refused(bc_transact__change__context)
 block owner(bc_transact__owner__pool:readbuf,bc_transact__owner__claim:readbuf,bc_transact__owner__context:mutbuf)
-  bc_transact__v2:u64 = call(bc_transact__owner__pool,bc_transact__owner__claim,bc_transact__owner__context) {"function":"bc_owner_stage"}
-  bc_transact__v3:u64 = const() {"value":0}
-  bc_transact__v4:bool = compare.eq(bc_transact__v2,bc_transact__v3)
-  branch bc_transact__v4 finish(bc_transact__owner__claim,bc_transact__owner__context) refused(bc_transact__owner__context)
+  bc_transact__v3:u64 = call(bc_transact__owner__pool,bc_transact__owner__claim,bc_transact__owner__context) {"function":"bc_owner_stage"}
+  bc_transact__v4:u64 = const() {"value":0}
+  bc_transact__v5:bool = compare.eq(bc_transact__v3,bc_transact__v4)
+  branch bc_transact__v5 finish(bc_transact__owner__claim,bc_transact__owner__context) refused(bc_transact__owner__context)
 block finish(bc_transact__finish__claim:readbuf,bc_transact__finish__context:mutbuf)
-  bc_transact__v5:bool = call(bc_transact__finish__context) {"function":"bc_finish_stage"}
-  branch bc_transact__v5 publish(bc_transact__finish__claim,bc_transact__finish__context) refused(bc_transact__finish__context)
+  bc_transact__v6:bool = call(bc_transact__finish__context) {"function":"bc_finish_stage"}
+  branch bc_transact__v6 publish(bc_transact__finish__claim,bc_transact__finish__context) refused(bc_transact__finish__context)
 block publish(bc_transact__publish__claim:readbuf,bc_transact__publish__context:mutbuf)
-  bc_transact__v6:u64 = call(bc_transact__publish__claim,bc_transact__publish__context) {"function":"bc_publish_packet"}
-  bc_transact__v7:u64 = call(bc_transact__publish__context) {"function":"bc_publish"}
-  bc_transact__v8:u64 = const() {"value":0}
-  bc_transact__v9:bool = compare.eq(bc_transact__v7,bc_transact__v8)
-  branch bc_transact__v9 commit(bc_transact__publish__context) refused(bc_transact__publish__context)
+  bc_transact__v7:u64 = call(bc_transact__publish__claim,bc_transact__publish__context) {"function":"bc_publish_packet"}
+  bc_transact__v8:u64 = call(bc_transact__publish__context) {"function":"bc_publish"}
+  bc_transact__v9:u64 = const() {"value":0}
+  bc_transact__v10:bool = compare.eq(bc_transact__v8,bc_transact__v9)
+  branch bc_transact__v10 commit(bc_transact__publish__context) refused(bc_transact__publish__context)
 block commit(bc_transact__commit__context:mutbuf)
-  bc_transact__v10:u64 = const() {"value":520}
-  bc_transact__v11:u64 = call(bc_transact__commit__context,bc_transact__v10) {"function":"bc_work_read"}
-  bc_transact__v12:u64 = call(bc_transact__commit__context,bc_transact__v11) {"function":"bc_commit"}
-  ret(bc_transact__v12)
+  bc_transact__v11:u64 = const() {"value":520}
+  bc_transact__v12:u64 = call(bc_transact__commit__context,bc_transact__v11) {"function":"bc_work_read"}
+  bc_transact__v13:u64 = call(bc_transact__commit__context,bc_transact__v12) {"function":"bc_commit"}
+  ret(bc_transact__v13)
 block refused(bc_transact__refused__context:mutbuf)
-  bc_transact__v13:u64 = const() {"value":784}
-  bc_transact__v14:u64 = call(bc_transact__refused__context,bc_transact__v13) {"function":"bc_work_read"}
-  ret(bc_transact__v14)
+  bc_transact__v14:u64 = const() {"value":784}
+  bc_transact__v15:u64 = call(bc_transact__refused__context,bc_transact__v14) {"function":"bc_work_read"}
+  ret(bc_transact__v15)
 end
-fn bc_prepare_change(bc_prepare_change__start__context:mutbuf) -> (bool) effects(privilege,read,write,trap) entry(start)
-block start(bc_prepare_change__start__context:mutbuf)
-  bc_prepare_change__v15:u64 = const() {"value":360}
-  bc_prepare_change__v16:u64 = call(bc_prepare_change__start__context,bc_prepare_change__v15) {"function":"bc_work_read"}
-  bc_prepare_change__v17:u64 = const() {"value":8752}
-  bc_prepare_change__v18:u64 = call(bc_prepare_change__start__context,bc_prepare_change__v17) {"function":"bc_work_read"}
-  bc_prepare_change__v19:u64 = const() {"value":18446744073709551615}
-  bc_prepare_change__v20:bool = compare.lt(bc_prepare_change__v16,bc_prepare_change__v19)
-  bc_prepare_change__v21:u64 = const() {"value":18446744073709551615}
-  bc_prepare_change__v22:bool = compare.lt(bc_prepare_change__v18,bc_prepare_change__v21)
-  bc_prepare_change__v23:bool = bool.and(bc_prepare_change__v20,bc_prepare_change__v22)
-  branch bc_prepare_change__v23 geometry(bc_prepare_change__start__context) refused()
-block geometry(bc_prepare_change__geometry__context:mutbuf)
-  bc_prepare_change__v24:u64 = const() {"value":840}
-  bc_prepare_change__v25:u64 = call(bc_prepare_change__geometry__context,bc_prepare_change__v24) {"function":"bc_work_read"}
-  bc_prepare_change__v26:u64 = const() {"value":872}
-  bc_prepare_change__v27:u64 = call(bc_prepare_change__geometry__context,bc_prepare_change__v26) {"function":"bc_work_read"}
-  bc_prepare_change__v28:u64 = const() {"value":1073774592}
-  bc_prepare_change__v29:u64 = int.sub.wrap(bc_prepare_change__v27,bc_prepare_change__v28)
-  bc_prepare_change__v30:u64 = const() {"value":12}
-  bc_prepare_change__v31:u64 = int.shr.checked(bc_prepare_change__v29,bc_prepare_change__v30)
-  bc_prepare_change__v32:u64 = const() {"value":888}
-  bc_prepare_change__v33:u64 = call(bc_prepare_change__geometry__context,bc_prepare_change__v32) {"function":"bc_work_read"}
-  bc_prepare_change__v34:u64 = const() {"value":312}
-  bc_prepare_change__v35:u64 = call(bc_prepare_change__geometry__context,bc_prepare_change__v34) {"function":"bc_work_read"}
-  bc_prepare_change__v36:u64 = const() {"value":2}
-  bc_prepare_change__v37:bool = compare.eq(bc_prepare_change__v25,bc_prepare_change__v36)
-  bc_prepare_change__v38:u64 = const() {"value":3}
-  bc_prepare_change__v39:bool = compare.eq(bc_prepare_change__v25,bc_prepare_change__v38)
-  bc_prepare_change__v40:bool = bool.or(bc_prepare_change__v37,bc_prepare_change__v39)
-  bc_prepare_change__v41:u64 = const() {"value":1073774592}
-  bc_prepare_change__v42:bool = compare.ge(bc_prepare_change__v27,bc_prepare_change__v41)
-  bc_prepare_change__v43:u64 = const() {"value":4095}
-  bc_prepare_change__v44:u64 = bit.and(bc_prepare_change__v27,bc_prepare_change__v43)
-  bc_prepare_change__v45:u64 = const() {"value":0}
-  bc_prepare_change__v46:bool = compare.eq(bc_prepare_change__v44,bc_prepare_change__v45)
-  bc_prepare_change__v47:u64 = const() {"value":1}
-  bc_prepare_change__v48:bool = compare.ge(bc_prepare_change__v33,bc_prepare_change__v47)
-  bc_prepare_change__v49:u64 = const() {"value":64}
-  bc_prepare_change__v50:bool = compare.le(bc_prepare_change__v33,bc_prepare_change__v49)
-  bc_prepare_change__v51:u64 = const() {"value":64}
-  bc_prepare_change__v52:bool = compare.lt(bc_prepare_change__v31,bc_prepare_change__v51)
-  bc_prepare_change__v53:u64 = int.add.wrap(bc_prepare_change__v31,bc_prepare_change__v33)
-  bc_prepare_change__v54:u64 = const() {"value":64}
-  bc_prepare_change__v55:bool = compare.le(bc_prepare_change__v53,bc_prepare_change__v54)
-  bc_prepare_change__v56:bool = bool.not(bc_prepare_change__v37)
-  bc_prepare_change__v57:bool = compare.ge(bc_prepare_change__v35,bc_prepare_change__v33)
-  bc_prepare_change__v58:bool = bool.or(bc_prepare_change__v56,bc_prepare_change__v57)
-  bc_prepare_change__v59:bool = bool.and(bc_prepare_change__v40,bc_prepare_change__v42)
-  bc_prepare_change__v60:bool = bool.and(bc_prepare_change__v59,bc_prepare_change__v46)
-  bc_prepare_change__v61:bool = bool.and(bc_prepare_change__v60,bc_prepare_change__v48)
-  bc_prepare_change__v62:bool = bool.and(bc_prepare_change__v61,bc_prepare_change__v50)
-  bc_prepare_change__v63:bool = bool.and(bc_prepare_change__v62,bc_prepare_change__v52)
-  bc_prepare_change__v64:bool = bool.and(bc_prepare_change__v63,bc_prepare_change__v55)
-  bc_prepare_change__v65:bool = bool.and(bc_prepare_change__v64,bc_prepare_change__v58)
-  branch bc_prepare_change__v65 staged(bc_prepare_change__geometry__context,bc_prepare_change__v25,bc_prepare_change__v31,bc_prepare_change__v33,bc_prepare_change__v35) refused()
-block staged(bc_prepare_change__staged__context:mutbuf,bc_prepare_change__staged__decision:u64,bc_prepare_change__staged__first:u64,bc_prepare_change__staged__pages:u64,bc_prepare_change__staged__free:u64)
-  bc_prepare_change__v66:usize = const() {"value":4096}
-  bc_prepare_change__v67:usize = const() {"value":5184}
-  bc_prepare_change__v68:readbuf = borrow.read_range(bc_prepare_change__staged__context,bc_prepare_change__v66,bc_prepare_change__v67)
-  bc_prepare_change__v69:usize = const() {"value":12288}
-  bc_prepare_change__v70:usize = const() {"value":5184}
-  bc_prepare_change__v71:mutbuf = borrow.mut_range(bc_prepare_change__staged__context,bc_prepare_change__v69,bc_prepare_change__v70)
-  bc_prepare_change__v72:u64 = call(bc_prepare_change__v68,bc_prepare_change__v71) {"function":"bc_copy"}
-  _ = loan.end(bc_prepare_change__v71)
-  _ = loan.end(bc_prepare_change__v68)
-  bc_prepare_change__v73:u64 = call(bc_prepare_change__staged__context) {"function":"bc_count"}
-  bc_prepare_change__v74:bool = compare.eq(bc_prepare_change__v73,bc_prepare_change__staged__free)
-  branch bc_prepare_change__v74 change(bc_prepare_change__staged__context,bc_prepare_change__staged__decision,bc_prepare_change__staged__first,bc_prepare_change__staged__pages) refused()
-block change(bc_prepare_change__change__context:mutbuf,bc_prepare_change__change__decision:u64,bc_prepare_change__change__first:u64,bc_prepare_change__change__pages:u64)
-  bc_prepare_change__v75:bool = call(bc_prepare_change__change__context,bc_prepare_change__change__decision,bc_prepare_change__change__first,bc_prepare_change__change__pages) {"function":"bc_change"}
-  ret(bc_prepare_change__v75)
+fn bc_prepare_stage(bc_prepare_stage__start__context:mutbuf) -> (bool) effects(read,write,trap) entry(start)
+block start(bc_prepare_stage__start__context:mutbuf)
+  bc_prepare_stage__v16:u64 = const() {"value":360}
+  bc_prepare_stage__v17:u64 = call(bc_prepare_stage__start__context,bc_prepare_stage__v16) {"function":"bc_work_read"}
+  bc_prepare_stage__v18:u64 = const() {"value":8752}
+  bc_prepare_stage__v19:u64 = call(bc_prepare_stage__start__context,bc_prepare_stage__v18) {"function":"bc_work_read"}
+  bc_prepare_stage__v20:u64 = const() {"value":18446744073709551615}
+  bc_prepare_stage__v21:bool = compare.lt(bc_prepare_stage__v17,bc_prepare_stage__v20)
+  bc_prepare_stage__v22:u64 = const() {"value":18446744073709551615}
+  bc_prepare_stage__v23:bool = compare.lt(bc_prepare_stage__v19,bc_prepare_stage__v22)
+  bc_prepare_stage__v24:bool = bool.and(bc_prepare_stage__v21,bc_prepare_stage__v23)
+  branch bc_prepare_stage__v24 geometry(bc_prepare_stage__start__context) refused()
+block geometry(bc_prepare_stage__geometry__context:mutbuf)
+  bc_prepare_stage__v25:u64 = const() {"value":840}
+  bc_prepare_stage__v26:u64 = call(bc_prepare_stage__geometry__context,bc_prepare_stage__v25) {"function":"bc_work_read"}
+  bc_prepare_stage__v27:u64 = const() {"value":872}
+  bc_prepare_stage__v28:u64 = call(bc_prepare_stage__geometry__context,bc_prepare_stage__v27) {"function":"bc_work_read"}
+  bc_prepare_stage__v29:u64 = const() {"value":1073774592}
+  bc_prepare_stage__v30:u64 = int.sub.wrap(bc_prepare_stage__v28,bc_prepare_stage__v29)
+  bc_prepare_stage__v31:u64 = const() {"value":12}
+  bc_prepare_stage__v32:u64 = int.shr.checked(bc_prepare_stage__v30,bc_prepare_stage__v31)
+  bc_prepare_stage__v33:u64 = const() {"value":888}
+  bc_prepare_stage__v34:u64 = call(bc_prepare_stage__geometry__context,bc_prepare_stage__v33) {"function":"bc_work_read"}
+  bc_prepare_stage__v35:u64 = const() {"value":312}
+  bc_prepare_stage__v36:u64 = call(bc_prepare_stage__geometry__context,bc_prepare_stage__v35) {"function":"bc_work_read"}
+  bc_prepare_stage__v37:u64 = const() {"value":2}
+  bc_prepare_stage__v38:bool = compare.eq(bc_prepare_stage__v26,bc_prepare_stage__v37)
+  bc_prepare_stage__v39:u64 = const() {"value":3}
+  bc_prepare_stage__v40:bool = compare.eq(bc_prepare_stage__v26,bc_prepare_stage__v39)
+  bc_prepare_stage__v41:bool = bool.or(bc_prepare_stage__v38,bc_prepare_stage__v40)
+  bc_prepare_stage__v42:u64 = const() {"value":1073774592}
+  bc_prepare_stage__v43:bool = compare.ge(bc_prepare_stage__v28,bc_prepare_stage__v42)
+  bc_prepare_stage__v44:u64 = const() {"value":4095}
+  bc_prepare_stage__v45:u64 = bit.and(bc_prepare_stage__v28,bc_prepare_stage__v44)
+  bc_prepare_stage__v46:u64 = const() {"value":0}
+  bc_prepare_stage__v47:bool = compare.eq(bc_prepare_stage__v45,bc_prepare_stage__v46)
+  bc_prepare_stage__v48:u64 = const() {"value":1}
+  bc_prepare_stage__v49:bool = compare.ge(bc_prepare_stage__v34,bc_prepare_stage__v48)
+  bc_prepare_stage__v50:u64 = const() {"value":64}
+  bc_prepare_stage__v51:bool = compare.le(bc_prepare_stage__v34,bc_prepare_stage__v50)
+  bc_prepare_stage__v52:u64 = const() {"value":64}
+  bc_prepare_stage__v53:bool = compare.lt(bc_prepare_stage__v32,bc_prepare_stage__v52)
+  bc_prepare_stage__v54:u64 = int.add.wrap(bc_prepare_stage__v32,bc_prepare_stage__v34)
+  bc_prepare_stage__v55:u64 = const() {"value":64}
+  bc_prepare_stage__v56:bool = compare.le(bc_prepare_stage__v54,bc_prepare_stage__v55)
+  bc_prepare_stage__v57:bool = bool.not(bc_prepare_stage__v38)
+  bc_prepare_stage__v58:bool = compare.ge(bc_prepare_stage__v36,bc_prepare_stage__v34)
+  bc_prepare_stage__v59:bool = bool.or(bc_prepare_stage__v57,bc_prepare_stage__v58)
+  bc_prepare_stage__v60:bool = bool.and(bc_prepare_stage__v41,bc_prepare_stage__v43)
+  bc_prepare_stage__v61:bool = bool.and(bc_prepare_stage__v60,bc_prepare_stage__v47)
+  bc_prepare_stage__v62:bool = bool.and(bc_prepare_stage__v61,bc_prepare_stage__v49)
+  bc_prepare_stage__v63:bool = bool.and(bc_prepare_stage__v62,bc_prepare_stage__v51)
+  bc_prepare_stage__v64:bool = bool.and(bc_prepare_stage__v63,bc_prepare_stage__v53)
+  bc_prepare_stage__v65:bool = bool.and(bc_prepare_stage__v64,bc_prepare_stage__v56)
+  bc_prepare_stage__v66:bool = bool.and(bc_prepare_stage__v65,bc_prepare_stage__v59)
+  branch bc_prepare_stage__v66 staged(bc_prepare_stage__geometry__context,bc_prepare_stage__v26,bc_prepare_stage__v32,bc_prepare_stage__v34,bc_prepare_stage__v36) refused()
+block staged(bc_prepare_stage__staged__context:mutbuf,bc_prepare_stage__staged__decision:u64,bc_prepare_stage__staged__first:u64,bc_prepare_stage__staged__pages:u64,bc_prepare_stage__staged__free:u64)
+  bc_prepare_stage__v67:usize = const() {"value":4096}
+  bc_prepare_stage__v68:usize = const() {"value":5184}
+  bc_prepare_stage__v69:readbuf = borrow.read_range(bc_prepare_stage__staged__context,bc_prepare_stage__v67,bc_prepare_stage__v68)
+  bc_prepare_stage__v70:usize = const() {"value":12288}
+  bc_prepare_stage__v71:usize = const() {"value":5184}
+  bc_prepare_stage__v72:mutbuf = borrow.mut_range(bc_prepare_stage__staged__context,bc_prepare_stage__v70,bc_prepare_stage__v71)
+  bc_prepare_stage__v73:u64 = call(bc_prepare_stage__v69,bc_prepare_stage__v72) {"function":"bc_copy"}
+  _ = loan.end(bc_prepare_stage__v72)
+  _ = loan.end(bc_prepare_stage__v69)
+  bc_prepare_stage__v74:u64 = call(bc_prepare_stage__staged__context) {"function":"bc_count"}
+  bc_prepare_stage__v75:bool = compare.eq(bc_prepare_stage__v74,bc_prepare_stage__staged__free)
+  ret(bc_prepare_stage__v75)
 block refused()
-  bc_prepare_change__v76:bool = const() {"value":false}
-  ret(bc_prepare_change__v76)
+  bc_prepare_stage__v76:bool = const() {"value":false}
+  ret(bc_prepare_stage__v76)
+end
+fn bc_apply_change(bc_apply_change__start__context:mutbuf) -> (bool) effects(privilege,read,write,trap) entry(start)
+block start(bc_apply_change__start__context:mutbuf)
+  bc_apply_change__v77:u64 = const() {"value":840}
+  bc_apply_change__v78:u64 = call(bc_apply_change__start__context,bc_apply_change__v77) {"function":"bc_work_read"}
+  bc_apply_change__v79:u64 = const() {"value":872}
+  bc_apply_change__v80:u64 = call(bc_apply_change__start__context,bc_apply_change__v79) {"function":"bc_work_read"}
+  bc_apply_change__v81:u64 = const() {"value":1073774592}
+  bc_apply_change__v82:u64 = int.sub.wrap(bc_apply_change__v80,bc_apply_change__v81)
+  bc_apply_change__v83:u64 = const() {"value":12}
+  bc_apply_change__v84:u64 = int.shr.checked(bc_apply_change__v82,bc_apply_change__v83)
+  bc_apply_change__v85:u64 = const() {"value":888}
+  bc_apply_change__v86:u64 = call(bc_apply_change__start__context,bc_apply_change__v85) {"function":"bc_work_read"}
+  bc_apply_change__v87:bool = call(bc_apply_change__start__context,bc_apply_change__v78,bc_apply_change__v84,bc_apply_change__v86) {"function":"bc_change"}
+  ret(bc_apply_change__v87)
 end
 fn bc_finish_stage(bc_finish_stage__start__context:mutbuf) -> (bool) effects(read,write,trap) entry(start)
 block start(bc_finish_stage__start__context:mutbuf)
-  bc_finish_stage__v77:u64 = const() {"value":840}
-  bc_finish_stage__v78:u64 = call(bc_finish_stage__start__context,bc_finish_stage__v77) {"function":"bc_work_read"}
-  bc_finish_stage__v79:u64 = const() {"value":888}
-  bc_finish_stage__v80:u64 = call(bc_finish_stage__start__context,bc_finish_stage__v79) {"function":"bc_work_read"}
-  bc_finish_stage__v81:u64 = const() {"value":312}
-  bc_finish_stage__v82:u64 = call(bc_finish_stage__start__context,bc_finish_stage__v81) {"function":"bc_work_read"}
-  bc_finish_stage__v83:u64 = const() {"value":2}
-  bc_finish_stage__v84:bool = compare.eq(bc_finish_stage__v78,bc_finish_stage__v83)
-  bc_finish_stage__v85:u64 = int.sub.wrap(bc_finish_stage__v82,bc_finish_stage__v80)
-  bc_finish_stage__v86:u64 = int.add.wrap(bc_finish_stage__v82,bc_finish_stage__v80)
-  bc_finish_stage__v87:u64 = select(bc_finish_stage__v84,bc_finish_stage__v85,bc_finish_stage__v86)
-  bc_finish_stage__v88:u64 = call(bc_finish_stage__start__context) {"function":"bc_count"}
-  bc_finish_stage__v89:bool = compare.eq(bc_finish_stage__v88,bc_finish_stage__v87)
-  branch bc_finish_stage__v89 finish(bc_finish_stage__start__context) refused()
+  bc_finish_stage__v88:u64 = const() {"value":840}
+  bc_finish_stage__v89:u64 = call(bc_finish_stage__start__context,bc_finish_stage__v88) {"function":"bc_work_read"}
+  bc_finish_stage__v90:u64 = const() {"value":888}
+  bc_finish_stage__v91:u64 = call(bc_finish_stage__start__context,bc_finish_stage__v90) {"function":"bc_work_read"}
+  bc_finish_stage__v92:u64 = const() {"value":312}
+  bc_finish_stage__v93:u64 = call(bc_finish_stage__start__context,bc_finish_stage__v92) {"function":"bc_work_read"}
+  bc_finish_stage__v94:u64 = const() {"value":2}
+  bc_finish_stage__v95:bool = compare.eq(bc_finish_stage__v89,bc_finish_stage__v94)
+  bc_finish_stage__v96:u64 = int.sub.wrap(bc_finish_stage__v93,bc_finish_stage__v91)
+  bc_finish_stage__v97:u64 = int.add.wrap(bc_finish_stage__v93,bc_finish_stage__v91)
+  bc_finish_stage__v98:u64 = select(bc_finish_stage__v95,bc_finish_stage__v96,bc_finish_stage__v97)
+  bc_finish_stage__v99:u64 = call(bc_finish_stage__start__context) {"function":"bc_count"}
+  bc_finish_stage__v100:bool = compare.eq(bc_finish_stage__v99,bc_finish_stage__v98)
+  branch bc_finish_stage__v100 finish(bc_finish_stage__start__context) refused()
 block finish(bc_finish_stage__finish__context:mutbuf)
-  bc_finish_stage__v90:bool = call(bc_finish_stage__finish__context) {"function":"bc_prepare_finish"}
-  branch bc_finish_stage__v90 shadow(bc_finish_stage__finish__context) refused()
+  bc_finish_stage__v101:bool = call(bc_finish_stage__finish__context) {"function":"bc_prepare_finish"}
+  branch bc_finish_stage__v101 shadow(bc_finish_stage__finish__context) refused()
 block shadow(bc_finish_stage__shadow__context:mutbuf)
-  bc_finish_stage__v91:u64 = call(bc_finish_stage__shadow__context) {"function":"bc_shadow"}
-  bc_finish_stage__v92:u64 = const() {"value":872}
-  bc_finish_stage__v93:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v92) {"function":"bc_work_read"}
-  bc_finish_stage__v94:u64 = const() {"value":1073774592}
-  bc_finish_stage__v95:u64 = int.sub.wrap(bc_finish_stage__v93,bc_finish_stage__v94)
-  bc_finish_stage__v96:u64 = const() {"value":12}
-  bc_finish_stage__v97:u64 = int.shr.checked(bc_finish_stage__v95,bc_finish_stage__v96)
-  bc_finish_stage__v98:u64 = const() {"value":0}
-  bc_finish_stage__v99:bool = compare.eq(bc_finish_stage__v91,bc_finish_stage__v98)
-  bc_finish_stage__v100:u64 = const() {"value":944}
-  bc_finish_stage__v101:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v100) {"function":"bc_work_read"}
-  bc_finish_stage__v102:u64 = const() {"value":0}
-  bc_finish_stage__v103:bool = compare.eq(bc_finish_stage__v101,bc_finish_stage__v102)
-  bc_finish_stage__v104:u64 = const() {"value":952}
-  bc_finish_stage__v105:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v104) {"function":"bc_work_read"}
-  bc_finish_stage__v106:u64 = const() {"value":848}
-  bc_finish_stage__v107:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v106) {"function":"bc_work_read"}
-  bc_finish_stage__v108:bool = compare.eq(bc_finish_stage__v105,bc_finish_stage__v107)
-  bc_finish_stage__v109:u64 = const() {"value":960}
-  bc_finish_stage__v110:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v109) {"function":"bc_work_read"}
-  bc_finish_stage__v111:bool = compare.eq(bc_finish_stage__v110,bc_finish_stage__v97)
-  bc_finish_stage__v112:u64 = const() {"value":968}
-  bc_finish_stage__v113:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v112) {"function":"bc_work_read"}
-  bc_finish_stage__v114:u64 = const() {"value":888}
-  bc_finish_stage__v115:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v114) {"function":"bc_work_read"}
-  bc_finish_stage__v116:bool = compare.eq(bc_finish_stage__v113,bc_finish_stage__v115)
-  bc_finish_stage__v117:bool = bool.and(bc_finish_stage__v99,bc_finish_stage__v103)
-  bc_finish_stage__v118:bool = bool.and(bc_finish_stage__v117,bc_finish_stage__v108)
-  bc_finish_stage__v119:bool = bool.and(bc_finish_stage__v118,bc_finish_stage__v111)
-  bc_finish_stage__v120:bool = bool.and(bc_finish_stage__v119,bc_finish_stage__v116)
-  ret(bc_finish_stage__v120)
+  bc_finish_stage__v102:u64 = call(bc_finish_stage__shadow__context) {"function":"bc_shadow"}
+  bc_finish_stage__v103:u64 = const() {"value":872}
+  bc_finish_stage__v104:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v103) {"function":"bc_work_read"}
+  bc_finish_stage__v105:u64 = const() {"value":1073774592}
+  bc_finish_stage__v106:u64 = int.sub.wrap(bc_finish_stage__v104,bc_finish_stage__v105)
+  bc_finish_stage__v107:u64 = const() {"value":12}
+  bc_finish_stage__v108:u64 = int.shr.checked(bc_finish_stage__v106,bc_finish_stage__v107)
+  bc_finish_stage__v109:u64 = const() {"value":0}
+  bc_finish_stage__v110:bool = compare.eq(bc_finish_stage__v102,bc_finish_stage__v109)
+  bc_finish_stage__v111:u64 = const() {"value":944}
+  bc_finish_stage__v112:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v111) {"function":"bc_work_read"}
+  bc_finish_stage__v113:u64 = const() {"value":0}
+  bc_finish_stage__v114:bool = compare.eq(bc_finish_stage__v112,bc_finish_stage__v113)
+  bc_finish_stage__v115:u64 = const() {"value":952}
+  bc_finish_stage__v116:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v115) {"function":"bc_work_read"}
+  bc_finish_stage__v117:u64 = const() {"value":848}
+  bc_finish_stage__v118:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v117) {"function":"bc_work_read"}
+  bc_finish_stage__v119:bool = compare.eq(bc_finish_stage__v116,bc_finish_stage__v118)
+  bc_finish_stage__v120:u64 = const() {"value":960}
+  bc_finish_stage__v121:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v120) {"function":"bc_work_read"}
+  bc_finish_stage__v122:bool = compare.eq(bc_finish_stage__v121,bc_finish_stage__v108)
+  bc_finish_stage__v123:u64 = const() {"value":968}
+  bc_finish_stage__v124:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v123) {"function":"bc_work_read"}
+  bc_finish_stage__v125:u64 = const() {"value":888}
+  bc_finish_stage__v126:u64 = call(bc_finish_stage__shadow__context,bc_finish_stage__v125) {"function":"bc_work_read"}
+  bc_finish_stage__v127:bool = compare.eq(bc_finish_stage__v124,bc_finish_stage__v126)
+  bc_finish_stage__v128:bool = bool.and(bc_finish_stage__v110,bc_finish_stage__v114)
+  bc_finish_stage__v129:bool = bool.and(bc_finish_stage__v128,bc_finish_stage__v119)
+  bc_finish_stage__v130:bool = bool.and(bc_finish_stage__v129,bc_finish_stage__v122)
+  bc_finish_stage__v131:bool = bool.and(bc_finish_stage__v130,bc_finish_stage__v127)
+  ret(bc_finish_stage__v131)
 block refused()
-  bc_finish_stage__v121:bool = const() {"value":false}
-  ret(bc_finish_stage__v121)
+  bc_finish_stage__v132:bool = const() {"value":false}
+  ret(bc_finish_stage__v132)
 end
 fn bc_numeric(base:u64,size:u64,mask:u64) -> (bool) effects() entry(start)
 block start(base:u64,size:u64,mask:u64)

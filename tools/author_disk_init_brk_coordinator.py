@@ -432,8 +432,11 @@ def transaction_body():
     # Provider admission is reached after phase-local temporary SSA frames have
     # returned. The original 64 KiB and reserve policy are unchanged.
     t=Text();t.function("bc_transact","pool:readbuf,claim:readbuf,context:mutbuf",effects="privilege,read,write,trap")
-    ready=t.call("bool","bc_prepare_change","context")
-    t.line("  branch "+ready+" owner(pool,claim,context) refused(context)")
+    ready=t.call("bool","bc_prepare_stage","context")
+    t.line("  branch "+ready+" change(pool,claim,context) refused(context)")
+    t.block("change","pool:readbuf,claim:readbuf,context:mutbuf")
+    changed=t.call("bool","bc_apply_change","context")
+    t.line("  branch "+changed+" owner(pool,claim,context) refused(context)")
     t.block("owner","pool:readbuf,claim:readbuf,context:mutbuf")
     status=t.call("u64","bc_owner_stage","pool","claim","context")
     t.line("  branch "+t.eq(status,t.c(0))+" finish(claim,context) refused(context)")
@@ -451,7 +454,7 @@ def transaction_body():
     t.ret(t.call("u64","bc_commit","context",free))
     t.block("refused","context:mutbuf");t.ret(t.read("context",784,True));t.done()
 
-    t.function("bc_prepare_change","context:mutbuf",result="bool",effects="privilege,read,write,trap")
+    t.function("bc_prepare_stage","context:mutbuf",result="bool")
     global_epoch=t.read("context",360,True);heap_epoch=t.read("context",8752,True)
     safe=t.all([t.op("bool","compare.lt",global_epoch,t.c(MAX)),
         t.op("bool","compare.lt",heap_epoch,t.c(MAX))])
@@ -471,10 +474,14 @@ def transaction_body():
     t.block("staged","context:mutbuf,decision:u64,first:u64,pages:u64,free:u64")
     t.copy("context",4096,12288,5184)
     counted=t.call("u64","bc_count","context")
-    t.line("  branch "+t.eq(counted,"free")+" change(context,decision,first,pages) refused()")
-    t.block("change","context:mutbuf,decision:u64,first:u64,pages:u64")
-    t.ret(t.call("bool","bc_change","context","decision","first","pages"))
+    t.ret(t.eq(counted,"free"))
     t.block("refused");t.ret(t.c(False,"bool"));t.done()
+
+    t.function("bc_apply_change","context:mutbuf",result="bool",effects="privilege,read,write,trap")
+    decision=t.read("context",840,True);start=t.read("context",872,True)
+    first=t.op("u64","int.shr.checked",t.op("u64","int.sub.wrap",start,t.c(HEAP)),t.c(12))
+    pages=t.read("context",888,True)
+    t.ret(t.call("bool","bc_change","context",decision,first,pages));t.done()
 
     t.function("bc_finish_stage","context:mutbuf",result="bool")
     decision=t.read("context",840,True);pages=t.read("context",888,True);free=t.read("context",312,True)

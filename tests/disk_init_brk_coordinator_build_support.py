@@ -30,8 +30,8 @@ SOURCE=ROOT/"src/disk_init_brk_coordinator.hepta"
 ABI=ROOT/"compatibility/disk-init-brk-coordinator-abi.json"
 ZERO=ROOT/"src/disk_init_arena_anon_zero.hepta"
 SCHEMA="heptakernel.disk-init-brk-coordinator-native-build.v1"
-SOURCE_SHA256="bef36698a269c825f2dbf709b18ef0b2f00ceb00a0eb99e95f91e6441ca37134"
-ABI_SHA256="f3eb9a682a11fe07ee6392dfbc20a0eb9dc7fd49e2dfa759a107029206828425"
+SOURCE_SHA256="35b1ad30536dd8546b2f47360d8e21e2d64fd2693d53871383031abf7263e5d8"
+ABI_SHA256="07a9a6afd1e7d7a88d50123ac62a0eb4f0d730423924f070f105c41331932be4"
 IMPORTS={
  "native_disk_init_combined_ownership":([6,6,6],1,10,2),
  "native_disk_init_brk_init":([6,7,1],1,14,1),
