@@ -1,0 +1,96 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_crc32_le,native_linux_crc32_be,native_linux_crc32c)
+fn native_linux_crc32_le(seed:u32,data:readbuf) -> (u32) effects(read,trap) entry(start)
+block start(seed:u32,data:readbuf)
+  polynomial:u32 = const() {"value":3988292384}
+  result:u32 = call(seed,data,polynomial) {"function":"linux_crc32_reflected"}
+  ret(result)
+end
+fn native_linux_crc32_be(seed:u32,data:readbuf) -> (u32) effects(read,trap) entry(start)
+block start(seed:u32,data:readbuf)
+  polynomial:u32 = const() {"value":79764919}
+  result:u32 = call(seed,data,polynomial) {"function":"linux_crc32_msb"}
+  ret(result)
+end
+fn native_linux_crc32c(seed:u32,data:readbuf) -> (u32) effects(read,trap) entry(start)
+block start(seed:u32,data:readbuf)
+  polynomial:u32 = const() {"value":2197175160}
+  result:u32 = call(seed,data,polynomial) {"function":"linux_crc32_reflected"}
+  ret(result)
+end
+fn linux_crc32_reflected(seed:u32,data:readbuf,polynomial:u32) -> (u32) effects(read,trap) entry(start)
+block start(seed:u32,data:readbuf,polynomial:u32)
+  length:usize = buffer.len(data)
+  index:usize = const() {"value":0}
+  jump next_byte(seed,data,polynomial,index,length)
+block next_byte(next_crc:u32,next_data:readbuf,next_poly:u32,next_index:usize,next_length:usize)
+  available:bool = compare.lt(next_index,next_length)
+  branch available read_byte(next_crc,next_data,next_poly,next_index,next_length) done(next_crc)
+block read_byte(read_crc:u32,read_data:readbuf,read_poly:u32,read_index:usize,read_length:usize)
+  octet:u8 = buffer.load(read_data,read_index)
+  octet_wide:u32 = int.cast(octet) {"mode":"wrap"}
+  mixed:u32 = bit.xor(read_crc,octet_wide)
+  eight:u32 = const() {"value":8}
+  jump reduce(mixed,read_data,read_poly,read_index,read_length,eight)
+block reduce(reduce_crc:u32,reduce_data:readbuf,reduce_poly:u32,reduce_index:usize,reduce_length:usize,remaining:u32)
+  zero_steps:u32 = const() {"value":0}
+  more:bool = compare.ne(remaining,zero_steps)
+  branch more step(reduce_crc,reduce_data,reduce_poly,reduce_index,reduce_length,remaining) advance(reduce_crc,reduce_data,reduce_poly,reduce_index,reduce_length)
+block step(step_crc:u32,step_data:readbuf,step_poly:u32,step_index:usize,step_length:usize,steps:u32)
+  one_bit:u32 = const() {"value":1}
+  feedback_bit:u32 = bit.and(step_crc,one_bit)
+  shifted:u32 = int.shr.checked(step_crc,one_bit)
+  zero_mask:u32 = const() {"value":0}
+  mask:u32 = int.sub.wrap(zero_mask,feedback_bit)
+  feedback:u32 = bit.and(step_poly,mask)
+  reduced:u32 = bit.xor(shifted,feedback)
+  fewer:u32 = int.sub.wrap(steps,one_bit)
+  jump reduce(reduced,step_data,step_poly,step_index,step_length,fewer)
+block advance(advance_crc:u32,advance_data:readbuf,advance_poly:u32,advance_index:usize,advance_length:usize)
+  one_byte:usize = const() {"value":1}
+  later:usize = int.add.wrap(advance_index,one_byte)
+  jump next_byte(advance_crc,advance_data,advance_poly,later,advance_length)
+block done(done_crc:u32)
+  ret(done_crc)
+end
+fn linux_crc32_msb(seed:u32,data:readbuf,polynomial:u32) -> (u32) effects(read,trap) entry(start)
+block start(seed:u32,data:readbuf,polynomial:u32)
+  length:usize = buffer.len(data)
+  index:usize = const() {"value":0}
+  jump next_byte(seed,data,polynomial,index,length)
+block next_byte(next_crc:u32,next_data:readbuf,next_poly:u32,next_index:usize,next_length:usize)
+  available:bool = compare.lt(next_index,next_length)
+  branch available read_byte(next_crc,next_data,next_poly,next_index,next_length) done(next_crc)
+block read_byte(read_crc:u32,read_data:readbuf,read_poly:u32,read_index:usize,read_length:usize)
+  octet:u8 = buffer.load(read_data,read_index)
+  octet_wide:u32 = int.cast(octet) {"mode":"wrap"}
+  twenty_four:u32 = const() {"value":24}
+  positioned:u32 = int.shl.checked(octet_wide,twenty_four)
+  mixed:u32 = bit.xor(read_crc,positioned)
+  eight:u32 = const() {"value":8}
+  jump reduce(mixed,read_data,read_poly,read_index,read_length,eight)
+block reduce(reduce_crc:u32,reduce_data:readbuf,reduce_poly:u32,reduce_index:usize,reduce_length:usize,remaining:u32)
+  zero_steps:u32 = const() {"value":0}
+  more:bool = compare.ne(remaining,zero_steps)
+  branch more step(reduce_crc,reduce_data,reduce_poly,reduce_index,reduce_length,remaining) advance(reduce_crc,reduce_data,reduce_poly,reduce_index,reduce_length)
+block step(step_crc:u32,step_data:readbuf,step_poly:u32,step_index:usize,step_length:usize,steps:u32)
+  one_bit:u32 = const() {"value":1}
+  thirty_one:u32 = const() {"value":31}
+  feedback_bit:u32 = int.shr.checked(step_crc,thirty_one)
+  wide_crc:u64 = int.cast(step_crc) {"mode":"wrap"}
+  one_shift:u64 = const() {"value":1}
+  wide_shifted:u64 = int.shl.checked(wide_crc,one_shift)
+  shifted:u32 = int.cast(wide_shifted) {"mode":"wrap"}
+  zero_mask:u32 = const() {"value":0}
+  mask:u32 = int.sub.wrap(zero_mask,feedback_bit)
+  feedback:u32 = bit.and(step_poly,mask)
+  reduced:u32 = bit.xor(shifted,feedback)
+  fewer:u32 = int.sub.wrap(steps,one_bit)
+  jump reduce(reduced,step_data,step_poly,step_index,step_length,fewer)
+block advance(advance_crc:u32,advance_data:readbuf,advance_poly:u32,advance_index:usize,advance_length:usize)
+  one_byte:usize = const() {"value":1}
+  later:usize = int.add.wrap(advance_index,one_byte)
+  jump next_byte(advance_crc,advance_data,advance_poly,later,advance_length)
+block done(done_crc:u32)
+  ret(done_crc)
+end
