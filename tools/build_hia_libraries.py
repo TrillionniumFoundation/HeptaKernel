@@ -217,8 +217,8 @@ def validate_abi_row(row, imported=False):
     params = row["parameters"]
     need(type(params) is list and len(params) <= 16
          and all(type(x) is int and x in (1, 3, 6, 7) for x in params), "Parameter type codes")
-    need(type(row["result"]) is int and row["result"] in (1, 3), "Result type code")
-    need(type(row["effects"]) is int and row["effects"] in (8, 10, 12, 14), "Ordinary effect mask")
+    need(type(row["result"]) is int and row["result"] in (1, 3, 5), "Result type code")
+    need(type(row["effects"]) is int and row["effects"] in (0, 8, 10, 12, 14), "Ordinary effect mask")
     if imported:
         need(type(row["provider"]) is str
              and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,47}", row["provider"]) is not None,
