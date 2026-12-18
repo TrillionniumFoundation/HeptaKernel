@@ -64,6 +64,16 @@ never replaced. Reusing its name fails before a compiler launch.
 | `sw-hweight` | `objects/sw-hweight.o` |
 | `ether-crc` | `objects/ether-crc.o`, with `objects/crc32.o` and `objects/bitrev.o` |
 
+A separate [primary ten-component `all` result](../validation/hia-library-all-ten-8180/actual/report.json)
+is now observed. Its [original execution receipt](../validation/hia-library-all-ten-8180/actual/original-execution.json)
+records one Make invocation, exit 0, with twenty successful compiler calls
+and empty stderr. The ten complete objects match their frozen expectations:
+53,048 object bytes, 37,622 text bytes and 7,360 metadata bytes, containing
+twenty exports, two imports and three CALL relocations. This build performed
+no GCC, linker, native or guest execution. The earlier nine-entry `all`
+and nine-entry fixture remain unobserved historical campaigns; this separate
+ten-entry result does not retroactively execute them.
+
 The `HIA_LIBRARY_MANIFEST` option selects a complete inventory for both
 `hia-libraries` and `hia-library-list`. Its default remains
 `compatibility/hia-library-components.json`, preserving the ten entries
@@ -80,8 +90,9 @@ To build that profile, use the same explicit compiler and a fresh output
 directory with
 `HIA_LIBRARY_MANIFEST=compatibility/hia-scalar-library-components.json` and
 `HIA_LIBRARY_COMPONENTS=generic-qualified`. The profile's `all` selection
-also resolves to that one component. Its planned ordinary build has two
-compiler calls and one 4,264-byte object, containing 3,137 text bytes and
+also resolves to that one component. Its observed selected ordinary build
+completed two compiler calls, both with exit 0 and empty stderr. Both complete
+outputs equal the original 4,264-byte object, containing 3,137 text bytes and
 352 metadata bytes. The per-invocation ten-component/twenty-call bound is
 unchanged; a profile's complete `all` closure must fit it.
 
@@ -89,10 +100,16 @@ The [generic arithmetic ABI](../compatibility/linux-generic-mul-add-div-abi.json
 has a separate observed 47,950-return native result. Its contract implements
 the pinned Linux generic C saturating result for nonzero divisors; it does not
 claim the x86-64 asm override's overflowing-quotient behavior or a result for
-division by zero. The new supplemental ordinary-build entry and its
-[fixture/request](../validation/hia-scalar-library-build-8180/README.md)
-are source-prepared and have not yet been executed at this checkpoint.
-Reciprocal and bit-scan entries are not included in this inventory.
+division by zero. The supplemental ordinary-build entry now has an
+[observed selected result](../validation/hia-scalar-library-build-8180/actual/README.md):
+the 20-case fixture passed with 11 acceptances, nine rejections and zero
+`Popen` attempts, followed by the two successful compiler calls above.
+The complete 38-file task archive preserves all four compiler streams,
+retained stdin, both original reports and all 28 admission inputs; the five
+tool identities match their preflight values after execution. This campaign
+selected only `generic-qualified`; it did not run either inventory's `all`
+command, GCC, a linker, native code or a guest. Reciprocal and bit-scan entries
+are not included in this inventory.
 
 `compatibility/hia-library-components.json` locks complete source and compiler
 bytes, expected complete objects, typed export/import order, parameter and
@@ -197,9 +214,10 @@ bytes and total 13,712 object bytes, 7,780 text bytes and 3,296 metadata bytes,
 with eight exports, two imports and three PLT32 records. The original 23
 inputs, all retained stdin and output streams, five tool identities and the
 complete 45-file archive are preserved in that record. This selected build
-ran no linker, GCC, native or guest, and the ten-component all-build remains
-unexecuted. Ethernet CRC's existing 396,574-call native result retains its
-separate scope.
+ran no linker, GCC, native or guest and did not execute the ten-component
+`all` selector. The later independent ten-component `all` result is linked
+above. Ethernet CRC's existing 396,574-call native result retains its separate
+scope.
 
 The first complete ordinary entry run is retained in
 [the actual build record](../validation/hia-library-build-8180/actual/README.md).
