@@ -1,0 +1,455 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""INACTIVE SOURCE: bind 100 saved HIA objects and one boot assembly object.
+Pure bytes only. The original HIA ELF/typed-metadata readers are retained.
+No source parser, model, compiler, object entry or guest instruction is invoked.
+"""
+from pathlib import Path
+import hashlib
+import struct
+import re
+import sys
+if sys.flags.optimize or not __debug__:
+    raise SystemExit("Whole boot object binding requires enabled assertions")
+PROFILE = {'.hia.abi': (b'HIALVW01', 1), '.hia.vabi': (b'HIAVMW01', 3),
+           '.hia.uabi': (b'HIAUVW01', 4), '.hia.aabi': (b'HIAACW01', 5)}
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+def identity(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()}
+
+def elf(raw):
+    assert raw[:6] == b"\x7fELF\x02\x01"
+    at = struct.unpack_from("<Q", raw, 40)[0]
+    stride, count, names = struct.unpack_from("<HHH", raw, 58)
+    assert stride == 64
+    rows = [struct.unpack_from("<IIQQQQIIQQ", raw, at + i * stride) for i in range(count)]
+    strings = raw[rows[names][4]:rows[names][4] + rows[names][5]]
+    sections = {}
+    for index, row in enumerate(rows):
+        name = strings[row[0]:].split(b"\0", 1)[0].decode()
+        sections[name] = dict(index=index, name=name, type=row[1], flags=row[2], address=row[3], offset=row[4],
+                              size=row[5], link=row[6], info=row[7], alignment=row[8], stride=row[9],
+                              data=raw[row[4]:row[4] + row[5]])
+    symbols = {}
+    records = []
+    if ".symtab" in sections:
+        table = sections[".symtab"]
+        string_row = rows[table["link"]]
+        strings = raw[string_row[4]:string_row[4] + string_row[5]]
+        for at in range(0, table["size"], 24):
+            name, info, other, section, value, size = struct.unpack_from("<IBBHQQ", table["data"], at)
+            name = strings[name:].split(b"\0", 1)[0].decode()
+            record = dict(name=name, info=info, other=other, section=section, value=value, size=size)
+            records.append(record)
+            if name:
+                symbols[name] = record
+    return dict(sections=sections, symbols=symbols, records=records)
+
+def metadata(obj):
+    sections, symbols = obj['sections'], obj['symbols']
+    names = [name for name in sections if name.startswith('.hia.')]
+    need(len(names) <= 1 and all(name in PROFILE for name in names), 'metadata profile')
+    imports, exports = {}, {}
+    relocations = []
+    text = sections['.text']['data']
+    for name, section in sections.items():
+        if section['type'] not in (4, 9):
+            continue
+        need(name == '.rela.text' and section['type'] == 4 and section['stride'] == 24
+             and section['info'] == sections['.text']['index']
+             and section['link'] == sections['.symtab']['index']
+             and section['size'] % 24 == 0, 'relocation section')
+        for at in range(0, section['size'], 24):
+            offset, info, addend = struct.unpack_from('<QQq', section['data'], at)
+            symbol_index, kind = info >> 32, info & 0xffffffff
+            need(kind == 4 and addend == -4 and 0 < symbol_index < len(obj['records']), 'relocation identity')
+            symbol = obj['records'][symbol_index]
+            need(symbol['section'] == 0 and symbol['info'] == 18 and symbol['value'] == symbol['size'] == 0,
+                 'relocation import symbol')
+            need(1 <= offset <= len(text) - 4 and text[offset - 1] == 0xe8 and text[offset:offset + 4] == bytes(4),
+                 'complete direct CALL relocation operand')
+            relocations.append({'offset': offset, 'name': symbol['name'], 'addend': addend})
+    need(len({row['offset'] for row in relocations}) == len(relocations), 'duplicate relocation')
+    if names:
+        name = names[0]
+        raw = sections[name]['data']
+        magic, contract = PROFILE[name]
+        need(len(raw) >= 32 and raw[:8] == magic, 'metadata magic')
+        version, count, stride = struct.unpack_from('<3Q', raw, 8)
+        need(version == 1 and stride == 320 and len(raw) == 32 + count * 320, 'whole metadata extent')
+        for i in range(count):
+            at = 32 + i * 320
+            kind, length, arity, result, effects = struct.unpack_from('<5Q', raw, at)
+            params = list(struct.unpack_from('<16Q', raw, at + 40))
+            symbol_index, calls, tag = struct.unpack_from('<3Q', raw, at + 296)
+            need(kind in (1, 2) and 0 < length <= 127 and arity <= 16 and tag == contract, 'record header')
+            need(params[arity:] == [0] * (16 - arity) and set(params[:arity]) <= {1, 6, 7}
+                 and result in (1, 3) and effects in (10, 14, 30), 'record type/effect')
+            need(sum(2 if p in (6, 7) else 1 for p in params[:arity]) <= 6, 'register word count')
+            symbol_name = raw[at + 168:at + 168 + length].decode('ascii')
+            need(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', symbol_name)
+                 and raw[at + 168 + length:at + 296] == bytes(128 - length), 'record name')
+            need(2 <= symbol_index < len(obj['records']), 'record symbol index')
+            symbol = obj['records'][symbol_index]
+            need(symbol['name'] == symbol_name and symbol['info'] == 18 and symbol['other'] == 0, 'symbol binding')
+            target = imports if kind == 1 else exports
+            need(symbol_name not in imports and symbol_name not in exports, 'duplicate metadata name')
+            if kind == 1:
+                need(symbol['section'] == 0 and symbol['value'] == symbol['size'] == 0
+                     and calls == sum(row['name'] == symbol_name for row in relocations), 'import CALL count')
+            else:
+                need(symbol['section'] == sections['.text']['index'] and calls == 0
+                     and 0 < symbol['size'] <= len(text) - symbol['value'], 'export extent')
+            target[symbol_name] = {'parameters': params[:arity], 'result': result, 'effects': effects,
+                                   'calls': calls, 'contract': tag, 'symbol': symbol_index}
+        need(set(imports) == {name for name, symbol in symbols.items() if symbol['section'] == 0}, 'all import metadata')
+        need(set(exports) == {name for name, symbol in symbols.items() if symbol['section'] != 0 and symbol['info'] >> 4 == 1},
+             'all export metadata')
+    else:
+        need(not relocations and not any(symbol['section'] == 0 for symbol in symbols.values()), 'untyped import')
+    return {'section': names[0] if names else None, 'imports': imports, 'exports': exports, 'relocations': relocations}
+
+def object_record(raw, elf, label, origin, path):
+    header = struct.unpack_from('<16sHHIQQQIHHHHHH', raw)
+    need(header[0] == b'\x7fELF\x02\x01\x01' + bytes(9) and header[1:4] == (1, 62, 1)
+         and header[4:6] == (0, 0) and header[7:11] == (0, 64, 0, 0)
+         and header[11] == 64 and header[12] in (6, 8)
+         and header[6] + header[12] * 64 == len(raw), 'original ELF layout')
+    obj = elf(raw)
+    need(obj['sections']['.text']['flags'] == 6, 'text flags')
+    need(all(section['offset'] <= len(raw) and section['size'] <= len(raw) - section['offset']
+             for section in obj['sections'].values()), 'section extent')
+    exports = {name: symbol for name, symbol in obj['symbols'].items() if symbol['section'] != 0 and symbol['info'] >> 4 == 1}
+    need(exports and all(symbol['section'] == 1 and symbol['info'] == 18 for symbol in exports.values()), 'global definitions')
+    return {'label': label, 'origin': origin, 'original_path': str(path), 'identity': identity(raw),
+            'text': identity(obj['sections']['.text']['data']), 'exports': exports, 'metadata': metadata(obj)}
+
+def signature(row):
+    return row['parameters'], row['result'], row['effects']
+
+
+def admit_objects(graph_report, graph_raws, seed_raw, seed_report):
+    """Re-read every original object and match the actual saved byte identities."""
+    need(graph_report["schema"] == "heptakernel.vm-stat-account-linked-analysis-graph.v1"
+         and graph_report["status"] == "PASS", "actual original99 child report")
+    rows = graph_report["candidate_objects"]
+    need(len(rows) == len(graph_raws) == 99
+         and graph_report["unique_exports"] == 111
+         and graph_report["import_record_count"] == 96
+         and graph_report["actual_external_CALL_relocations"] == 136,
+         "original99 exact typed graph counts")
+    objects = []
+    for expected, raw in zip(rows, graph_raws):
+        row = object_record(raw, elf, expected["label"], expected["origin"], expected["original_path"])
+        need(row == expected, "whole original graph object, metadata, exports and text")
+        objects.append((row, None, raw))
+    need(seed_report["schema"] == "heptakernel.disk-init-shared-vm-seed-compile.v1"
+         and seed_report["status"] == "PASS"
+         and seed_report["native_compilations"] == 2
+         and type(seed_report["identical_empty_PATH_compiles"]) is int
+         and seed_report["identical_empty_PATH_compiles"] == 2,
+         "original seed two-compiler receipt")
+    seed_id = {k: seed_report["original_object"][k] for k in ("bytes", "sha256", "git_blob")}
+    need(identity(seed_raw) == seed_id, "whole original seed object")
+    seed = object_record(seed_raw, elf, "shared-vm-seed", "original-seed-compiler-output", "seed/original.o")
+    expected_seed = {"parameters": [6, 7, 1], "result": 3, "effects": 14,
+                     "calls": 0, "contract": 1, "symbol": 2}
+    need(seed["metadata"] == {"section": ".hia.abi", "imports": {},
+         "exports": {"native_disk_init_shared_vm_seed": expected_seed}, "relocations": []},
+         "exact original seed ABI without imports")
+    sm = seed_report["metadata"]
+    need(seed["text"]["bytes"] == sm["text_bytes"]
+         and seed["text"]["sha256"] == sm["text_sha256"]
+         and identity(elf(seed_raw)["sections"][".hia.abi"]["data"])["sha256"] == sm["metadata_sha256"],
+         "seed complete saved text and metadata")
+    objects.append((seed, None, seed_raw))
+    providers, calls = {}, []
+    for row, _, raw in objects:
+        for name, entry in row["exports"].items():
+            need(name not in providers, "unique HIA native export")
+            providers[name] = (row, entry)
+    for row, _, raw in objects:
+        for name, entry in row["metadata"]["imports"].items():
+            need(name in providers, "all HIA imports have a native provider")
+            provider = providers[name][0]
+            need(name in provider["metadata"]["exports"]
+                 and signature(entry) == signature(provider["metadata"]["exports"][name]),
+                 "unchanged exact typed import/export gate")
+            calls.extend((row["label"], item) for item in row["metadata"]["relocations"]
+                         if item["name"] == name)
+    need(len(objects) == 100 and len(providers) == 112 and len(calls) == 136
+         and sum(len(row["metadata"]["imports"]) for row, _, _ in objects) == 96,
+         "100 HIA objects, 112 exports, 96 import records and 136 CALLs")
+    return objects
+
+
+def bind_boot_assembly(raw, linked):
+    """Apply only the original ELF RELA formula to complete assembly sections."""
+    obj = elf(raw)
+    image = elf(linked)
+    need(struct.unpack_from("<HH", raw, 16) == (1, 62), "x86-64 assembly ET_REL")
+    names = {".multiboot": ".multiboot", ".text.boot": ".text", ".rodata": ".rodata",
+             ".data": ".data", ".bss": ".bss"}
+    allocated = {name: row for name, row in obj["sections"].items()
+                 if row["flags"] & 2 and row["size"]}
+    need(set(allocated) == set(names), "exact original boot allocated sections")
+    need(not any(name.startswith(".hia.") for name in obj["sections"]), "assembly adds no HIA metadata")
+    bases = {section["index"]: image["sections"][names[name]]["address"]
+             for name, section in allocated.items()}
+    definitions = {name: row for name, row in image["symbols"].items() if row["section"]}
+    records = obj["records"]
+    bound, relocations = {}, []
+    for name, section in allocated.items():
+        target = image["sections"][names[name]]
+        need(section["flags"] == target["flags"] and section["type"] == target["type"],
+             "original boot section type and flags")
+        need(section["size"] <= target["size"], "complete original boot section extent")
+        base = bases[section["index"]]
+        if section["type"] == 8:
+            need(name == ".bss" and target["size"] - section["size"] < 4096,
+                 "original BSS plus linker-script final page alignment only")
+            bound[name] = {"base": base, "bytes": section["size"], "type": "NOBITS",
+                           "linked_size": target["size"], "initial_zero_is_loader_obligation": True}
+            continue
+        need(section["type"] == 1, "ordinary boot PROGBITS")
+        before = section["data"]
+        need(len(before) == section["size"], "complete boot section bytes")
+        expected = bytearray(before)
+        used = set()
+        for relname, rel in obj["sections"].items():
+            if rel["type"] not in (4, 9):
+                continue
+            need(rel["type"] == 4 and rel["stride"] == 24 and rel["size"] % 24 == 0
+                 and rel["link"] == obj["sections"][".symtab"]["index"],
+                 "complete assembly RELA records")
+            if rel["info"] != section["index"]:
+                continue
+            for at in range(0, rel["size"], 24):
+                offset, info, addend = struct.unpack_from("<QQq", rel["data"], at)
+                kind, symbol_index = info & 0xffffffff, info >> 32
+                need(kind in (1, 2, 4, 10, 11) and 0 < symbol_index < len(records),
+                     "fixed x86-64 boot relocation kinds")
+                width = 8 if kind == 1 else 4
+                need(0 <= offset <= len(before) - width
+                     and not used.intersection(range(offset, offset + width)),
+                     "nonoverlapping bounded boot relocation")
+                used.update(range(offset, offset + width))
+                symbol = records[symbol_index]
+                if symbol["section"] == 0:
+                    need(symbol["name"] in definitions, "all boot externals resolved")
+                    value = definitions[symbol["name"]]["value"]
+                elif symbol["section"] == 0xfff1:
+                    value = symbol["value"]
+                else:
+                    need(symbol["section"] in bases, "boot definition in known section")
+                    value = bases[symbol["section"]] + symbol["value"]
+                    if symbol["name"]:
+                        need(symbol["name"] in definitions
+                             and definitions[symbol["name"]]["value"] == value,
+                             "whole boot local/global symbol value")
+                patched = value + addend
+                if kind in (2, 4):
+                    patched -= base + offset
+                signed = kind in (2, 4, 11)
+                limit = 1 << (width * 8)
+                need((-limit // 2 <= patched < limit // 2) if signed else (0 <= patched < limit),
+                     "boot relocation cannot truncate")
+                after = patched.to_bytes(width, "little", signed=signed)
+                expected[offset:offset + width] = after
+                relocations.append({"section": name, "offset": offset, "kind": kind,
+                    "symbol": symbol["name"], "addend": addend, "resolved": value,
+                    "before_hex": before[offset:offset + width].hex(), "after_hex": after.hex()})
+        need(bytes(expected) == target["data"][:len(expected)], "whole boot assembly section after declared relocations")
+        if name != ".text.boot":
+            need(len(expected) == target["size"], "no undeclared boot nontext payload")
+        bound[name] = {"base": base, "bytes": len(expected), "original": identity(before),
+                       "linked": identity(bytes(expected))}
+    for relname, rel in obj["sections"].items():
+        if rel["type"] in (4, 9):
+            need(rel["info"] in bases and rel["info"] != obj["sections"][".bss"]["index"],
+                 "no ignored relocation target")
+    need(len(relocations) == sum(s["size"] // 24 for s in obj["sections"].values()
+                                 if s["type"] == 4), "all assembly relocations bound")
+    need(image["symbols"]["_start"]["value"] == bases[obj["sections"][".text.boot"]["index"]]
+         + obj["symbols"]["_start"]["value"], "original entry byte position")
+    return {"sections": bound, "relocations": relocations, "object": identity(raw),
+            "whole_assembly_bytes_bound": True, "new_guest_instructions_executed": 0}
+
+def bind_image(raw, objects, readers, boot):
+    elf = readers['elf']
+    image = elf(raw)
+    need(struct.unpack_from('<HH', raw, 16) == (2, 62) and
+         struct.unpack_from('<Q', raw, 24)[0] == image['symbols']['_start']['value'],
+         'fixed boot ET_EXEC and exact original entry symbol')
+    phoff = struct.unpack_from('<Q', raw, 32)[0]
+    phsize, phcount = struct.unpack_from('<HH', raw, 54)
+    need(phsize == 56 and phoff + phsize * phcount <= len(raw), 'complete program header range')
+    ph = [struct.unpack_from('<IIQQQQQQ', raw, phoff + i * phsize) for i in range(phcount)]
+    stacks = [r for r in ph if r[0] == 0x6474e551]
+    need(not any(row[1] & 1 for row in stacks), 'no executable GNU-stack declaration')
+    need(not any(s['section'] == 0 for s in image['symbols'].values()), 'undefined linked symbol')
+    need(not any(s['type'] in (4, 9) and s['size'] for s in image['sections'].values()),
+         'remaining dynamic relocations')
+    text = image['sections']['.text']
+    definitions = {name: row['value'] for name, row in image['symbols'].items() if row['section'] != 0}
+    expected_exports = {name for row, _, _ in objects for name in row['exports']}
+    need({name for name, row in image['symbols'].items() if row['info'] == 18} == expected_exports,
+         'complete linked global-function set')
+    spans = [{'label': 'boot-assembly', 'base': boot['sections']['.text.boot']['base'],
+              'end': boot['sections']['.text.boot']['base'] + boot['sections']['.text.boot']['bytes'],
+              'original_text': boot['sections']['.text.boot']['original'],
+              'linked_text': boot['sections']['.text.boot']['linked']}]
+    calls = []
+    metadata = {name: b'' for name in readers['PROFILE']}
+    for row, _, original in objects:
+        parsed = elf(original)
+        for name in metadata:
+            if name in parsed['sections']:
+                metadata[name] += parsed['sections'][name]['data']
+        bases = {definitions[name] - symbol['value'] for name, symbol in row['exports'].items()}
+        need(len(bases) == 1, 'all public entry offsets agree')
+        base = bases.pop()
+        before = parsed['sections']['.text']['data']
+        expected = bytearray(before)
+        for relocation in row['metadata']['relocations']:
+            offset, name = relocation['offset'], relocation['name']
+            target = definitions[name]
+            displacement = target + relocation['addend'] - (base + offset)
+            need(-(1 << 31) <= displacement < 1 << 31, 'CALL displacement')
+            expected[offset:offset + 4] = struct.pack('<i', displacement)
+            calls.append({'caller': row['label'], 'name': name, 'operand_address': base + offset,
+                          'target': target, 'before_hex': before[offset:offset + 4].hex(),
+                          'after_hex': expected[offset:offset + 4].hex()})
+        at = base - text['address']
+        need(at >= 0 and bytes(expected) == text['data'][at:at + len(expected)],
+             'whole object text differs beyond declared CALL operands')
+        for name, symbol in row['exports'].items():
+            current = image['symbols'][name]
+            need(current['value'] == base + symbol['value'] and current['size'] == symbol['size'],
+                 'complete linked export extent')
+        spans.append({'label': row['label'], 'base': base, 'end': base + len(expected),
+                      'original_text': identity(before), 'linked_text': identity(bytes(expected))})
+    spans.sort(key=lambda r: r['base'])
+    need(spans[0]['base'] == text['address'] and spans[-1]['end'] == text['address'] + text['size'],
+         'complete linked text span')
+    need(all(a['end'] <= b['base'] and b['base'] - a['end'] < 16 for a, b in zip(spans, spans[1:])),
+         'nonoverlapping object text and alignment')
+    gaps = [{'start': a['end'], 'end': b['base'],
+             'hex': text['data'][a['end'] - text['address']:b['base'] - text['address']].hex()}
+            for a, b in zip(spans, spans[1:]) if a['end'] != b['base']]
+    need(len(calls) == 136 and len(objects) == 100, 'complete native HIA external CALL count')
+    observed_metadata = {}
+    for name, content in metadata.items():
+        if content:
+            need(name in image['sections'] and image['sections'][name]['data'] == content,
+                 'whole metadata concatenation: ' + name)
+            observed_metadata[name] = identity(content)
+        else:
+            need(name not in image['sections'], 'unexpected metadata section')
+    return {'image': identity(raw), 'text': identity(text['data']), 'text_virtual_address': text['address'],
+            'bound_object_texts': spans, 'bound_CALL_relocations': calls,
+            'bound_metadata_sections': observed_metadata, 'linker_alignment_gaps': gaps,
+            'linker_padding_instruction_semantics_checked': False, 'no_executable_GNU_stack_declared': True,
+            'actual_stack_permissions_require_guest_page_table_review': True,
+            'whole_original_text_bound_except_declared_CALL_operands': True,
+            'whole_metadata_concatenation_preserved': True}
+
+
+def bind_both_images(linked_raw, boot32_raw, boot_object_raw, objects, image_reader):
+    assembly = bind_boot_assembly(boot_object_raw, linked_raw)
+    result = bind_image(linked_raw, objects, {"elf": elf, "PROFILE": PROFILE}, assembly)
+    image64, image32 = image_reader(linked_raw), image_reader(boot32_raw)
+    need(image64["bits"] == 64 and image32["bits"] == 32, "exact ELF64 and ELF32 views")
+    for name, section in image64["sections"].items():
+        if section["flags"] & 2 or name.startswith(".hia."):
+            need(name in image32["sections"], "same allocated/metadata section in ELF32 view")
+            other = image32["sections"][name]
+            need(all(section[k] == other[k] for k in ("type", "flags", "address", "size")),
+                 "same ELF32 allocated/metadata shape")
+            if section["type"] != 8:
+                need(section["data"] == other["data"], "whole ELF32 allocated/metadata bytes")
+    need({n for n, s in image32["sections"].items() if s["flags"] & 2 or n.startswith(".hia.")}
+         == {n for n, s in image64["sections"].items() if s["flags"] & 2 or n.startswith(".hia.")},
+         "no added ELF32 allocated or metadata section")
+    for name, symbol in image64["symbols"].items():
+        need(name in image32["symbols"] and
+             all(symbol[k] == image32["symbols"][name][k] for k in ("value", "size", "info", "other")),
+             "all named final ELF32 symbols preserve whole values")
+    # The original executable transport predicates are independent of section equality.
+    transport_images = []
+    load_shape, load_payloads = None, None
+    for image, image_raw in ((image64, linked_raw), (image32, boot32_raw)):
+        need(image["kind"] == 2 and image["entry"] == image["symbols"]["_start"]["value"],
+             "both complete images are ET_EXEC at the original boot entry")
+        sections, symbols = image["sections"], image["symbols"]
+        start, end = symbols["__kernel_start"]["value"], symbols["__kernel_end"]["value"]
+        need(start == 0x100000 and end % 4096 == 0 and start < end < 0x5df000,
+             "unchanged admitted kernel physical interval")
+        loads = [row for row in image["segments"] if row["type"] == 1]
+        need(loads and all(row["address"] == row["physical"] for row in loads),
+             "identity physical/virtual PT_LOAD addresses")
+        need(all(start <= row["address"] < row["address"] + row["memory_bytes"] <= end
+                 and row["flags"] in (5, 6) for row in loads),
+             "original admitted load ranges and permissions")
+        ordered = sorted(loads, key=lambda row: row["address"])
+        need(all(left["address"] + left["memory_bytes"] <= right["address"]
+                 for left, right in zip(ordered, ordered[1:])), "nonoverlapping load ranges")
+        shape = [{k: row[k] for k in ("address", "physical", "file_bytes", "memory_bytes", "flags")}
+                 for row in ordered]
+        payloads = [image_raw[row["offset"]:row["offset"] + row["file_bytes"]] for row in ordered]
+        if load_shape is not None:
+            need(shape == load_shape and payloads == load_payloads,
+                 "whole ELF32 PT_LOAD memory layout and original file payloads equal ELF64")
+        load_shape, load_payloads = shape, payloads
+        loaded_sections = []
+        for name, section in sections.items():
+            if not section["flags"] & 2 or not section["size"]:
+                continue
+            address, size = section["address"], section["size"]
+            owners = [row for row in loads if row["address"] <= address
+                      and address + size <= row["address"] + row["memory_bytes"]]
+            need(len(owners) == 1, "one load owner for allocated section: " + name)
+            owner = owners[0]
+            need(bool(section["flags"] & 1) == bool(owner["flags"] & 2)
+                 and (not section["flags"] & 4 or owner["flags"] & 1)
+                 and section["type"] in (1, 8), "original section/load permissions: " + name)
+            file_backed = section["type"] == 1
+            if file_backed:
+                loaded_offset = owner["offset"] + address - owner["address"]
+                need(address + size <= owner["address"] + owner["file_bytes"]
+                     and section["offset"] == loaded_offset
+                     and image_raw[loaded_offset:loaded_offset + size] == section["data"],
+                     "whole file-backed section equals actual load bytes: " + name)
+            else:
+                need(owner["flags"] == 6 and section["flags"] & 1
+                     and address >= owner["address"] + owner["file_bytes"],
+                     "original writable NOBITS load placement: " + name)
+            loaded_sections.append(dict(section=name, address=address, bytes=size,
+                section_file_offset=section["offset"], segment_file_offset=owner["offset"],
+                segment_address=owner["address"], segment_flags=owner["flags"], file_backed=file_backed))
+        mb = sections[".multiboot"]
+        need(mb["offset"] + mb["size"] <= 8192 and len(mb["data"]) >= 12,
+             "whole Multiboot header in the original loader scan interval")
+        magic, flags, checksum = struct.unpack_from("<3I", mb["data"])
+        need(magic == 0x1BADB002 and flags == 3 and (magic + flags + checksum) & 0xFFFFFFFF == 0,
+             "original Multiboot magic, flags and checksum")
+        transport_images.append(dict(bits=image["bits"], image=identity(image_raw), entry=image["entry"],
+            load_segments=loads, loaded_section_bindings=loaded_sections))
+    result["executable_transport"] = dict(images=transport_images,
+        whole_ELF32_load_payloads_and_memory_layout_equal=True,
+        section_bytes_equal_loaded_segment_bytes=True)
+    need(len(result["bound_object_texts"]) == 101, "one assembly and 100 native text spans")
+    result.update({"schema": "heptakernel.vm-account-boot-whole-link-byte-binding.v1",
+                   "status": "WHOLE_ORIGINAL_BYTES_BOUND",
+                   "boot_assembly": assembly, "ELF32_image": identity(boot32_raw),
+                   "ELF32_allocated_and_metadata_bytes_equal": True,
+                   "native_objects": 100, "total_link_objects": 101,
+                   "native_exports": 112, "native_import_records": 96,
+                   "runtime_activation": False, "full_integrated_stack_proved": False,
+                   "guest_entries": 0, "external_caller_stack_result": None})
+    return result
