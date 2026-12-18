@@ -115,7 +115,7 @@ jobs:
           python3 -I -S -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
           python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
           python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
-      - name: Build the unchanged ordinary object and remeasure its four stack bounds
+      - name: Build the qualified five-export owner and remeasure all stack bounds
         run: |
           python3 -I -S -B tests/task_terminal_wait_build_support.py \
             --core-compiler build/core-compiler/native-compiler \
@@ -214,10 +214,10 @@ jobs:
               assert set(artifacts)==actual and len(artifacts)==value['artifact_files_reread']
               for name,row in artifacts.items():assert native.identity(root/name)==row
           assert built['caller']['object_sha256']==comparison.OBJECT_SHA256
-          assert built['caller']['text_sha256']==comparison.TEXT_SHA256 and built['caller']['text_bytes']==34309
-          assert built['shared_library']['sha256']==comparison.LIBRARY_SHA256
+          assert built['caller']['text_sha256']==comparison.TEXT_SHA256 and built['caller']['text_bytes']==37143
+          assert built['shared_library']['sha256']==comparison.LIBRARY_SHA256 and built['shared_library']['bytes']==51960
           gate=built['graph']['prelink']
-          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(1,4,0,24,0)
+          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(1,5,0,24,0)
           assert gate['linux_memfd_seals']==15 and gate['immutable_link_inputs'] is True
           assert gate['complete_readonly_input_unchanged'] is True
           assert built['caller']['empty_PATH_identical_compiles']==2
@@ -225,25 +225,25 @@ jobs:
           assert observed['native_graph']==built['graph'] and observed['standalone_stack']==built['stack']
           binding=observed['native_text_binding']
           assert binding['original_text_sha256']==binding['loaded_text_sha256']==comparison.TEXT_SHA256
-          assert binding['all_four_exports_bound_to_same_complete_object'] is True
+          assert binding['all_five_exports_bound_to_same_complete_object'] is True
           assert set(binding['exports'])==set(native.EXPORTS)
-          assert binding['metadata']==dict(bytes=1312,
-              sha256='f93be9ee5b7f08604f81dce262d2e8d8a1ffad2290d7e89984d57f3950edfedc',
+          assert binding['metadata']==dict(bytes=1632,
+              sha256='69f7987b8bd331e1165384bd33f02bd1ea3e5db70a3f08911cc21a772598f197',
               alignment=8,exact_complete_section=True)
           assert binding['relocations']==[] and binding['original_provider_count']==0
           stack=observed['standalone_stack']
           assert (stack['fixed_stack_bytes'],stack['minimum_capacity_multiple'],stack['additional_reserve_bytes'])==(65536,3,4096)
-          assert stack['required_stack_bytes']==32752
-          assert tuple(stack['exports'][name]['required_stack_bytes'] for name in native.EXPORTS)==(27232,26272,28384,32752)
-          assert stack['standalone_only'] is stack['all_four_complete_export_graphs_analyzed'] is True
+          assert stack['required_stack_bytes']==35632
+          assert tuple(stack['exports'][name]['required_stack_bytes'] for name in native.EXPORTS)==(27232,29152,31264,35632,27472)
+          assert stack['standalone_only'] is stack['all_five_complete_export_graphs_analyzed'] is True
           assert stack['full_runtime_callback_stack_proof_required'] is stack['actual_syscall_stack_not_proved_here'] is True
-          for name in ('all_four_exports_same_complete_object','complete_loaded_text_unchanged',
+          for name in ('all_five_exports_same_complete_object','complete_loaded_text_unchanged',
                   'all_source_compiler_native_and_reference_inputs_reread','all_declared_roots_fully_allocated',
-                  'component_status_and_linux_result_kept_separate','original_owner_source_and_abi_unchanged',
+                  'component_status_and_linux_result_kept_separate','qualified_owner_source_and_abi_unchanged',
                   'same_allocation_no_host_reset_histories','real_task_incarnations_not_observed'):
               assert observed[name] is True
           assert observed['logical_event_publications']==observed['logical_event_consumptions']==128
-          assert observed['new_validation_export_calls']==observed['pure_replay_added_owner_calls']==0
+          assert observed['new_validation_export_calls']==observed['new_observe_export_calls']==observed['pure_replay_added_owner_calls']==0
           replay=comparison.verify_saved(observed['output'])
           assert replay==observed['full_payload_and_guard_replay']
           assert replay['actual_recorded_normal_returns']==896 and replay['entry_counts']==entries
@@ -268,8 +268,8 @@ jobs:
               fixed_reference_commit=comparison.REFERENCE_COMMIT,fixed_linux_commit=comparison.PIN,
               original_object_sha256=comparison.OBJECT_SHA256,original_text_sha256=comparison.TEXT_SHA256,
               original_library_sha256=comparison.LIBRARY_SHA256,
-              native_graph=dict(objects=1,records=4,relocations=0,object_capacity=24),
-              actual_new_owner_entries=896,entry_counts=entries,pinned_cases=128,
+              native_graph=dict(objects=1,records=5,relocations=0,object_capacity=24),
+              actual_new_owner_entries=896,entry_counts=entries,pinned_cases=128,new_observe_export_calls=0,
               historical_linux_wait4_calls=384,historical_linux_fork_calls=128,
               retained_but_excluded_host_wait4_calls=192,new_linux_syscalls=0,new_linux_boots=0,
               logical_event_publications=128,logical_event_consumptions=128,

@@ -1,4 +1,4 @@
-name: Native HIA normal terminal-event and wait plan
+name: Native HIA normal terminal-event, wait plan and observation
 on:
   workflow_dispatch:
   push:
@@ -86,11 +86,14 @@ jobs:
           python3 -I -S -B - <<'PYCODE'
           import ast
           from pathlib import Path
-          for name in ('tests/task_terminal_wait_build_support.py', 'tests/test_task_terminal_wait.py'):
+          for name in ('tests/task_terminal_wait_build_support.py', 'tests/test_task_terminal_wait.py',
+                       'tests/test_task_wait_observe.py', 'tools/author_task_terminal_wait.py'):
               ast.parse(Path(name).read_bytes(), filename=name)
           PYCODE
           python3 -I -S -B tests/test_task_terminal_wait.py --prepare-only \
             --output build/task-terminal-wait-prepared
+          python3 -I -S -B tests/test_task_wait_observe.py --prepare-only \
+            --output build/task-wait-observe-prepared
       - name: Reproduce the original Core and kernel producer locks
         run: |
           python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
@@ -100,7 +103,7 @@ jobs:
           python3 -I -S -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
           python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
           python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
-      - name: Build the complete ordinary object and all four stack bounds
+      - name: Build the complete ordinary object and all five stack bounds
         run: |
           python3 -I -S -B tests/task_terminal_wait_build_support.py \
             --core-compiler build/core-compiler/native-compiler \
@@ -111,6 +114,11 @@ jobs:
           python3 -I -S -B tests/test_task_terminal_wait.py \
             --native-report build/task-terminal-wait-native/report.json \
             --output build/task-terminal-wait-host
+      - name: Observe WNOWAIT and epoch exhaustion on the same complete owner
+        run: |
+          python3 -I -S -B tests/test_task_wait_observe.py \
+            --native-report build/task-terminal-wait-native/report.json \
+            --output build/task-wait-observe-host
       - name: Require unchanged tracked and untracked repository state
         run: |
           mkdir -p build/task-terminal-wait-source-state
@@ -128,6 +136,7 @@ jobs:
           sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
           import task_terminal_wait_build_support as native
           import test_task_terminal_wait as host_test
+          import test_task_wait_observe as observe_test
           def read(path,schema,status):
               path=Path(path).resolve();value=json.loads(path.read_bytes())
               assert value['schema']==schema and value['status']==status
@@ -138,6 +147,10 @@ jobs:
               'heptakernel.task-terminal-wait-native.v1','COMPILED')
           host,host_id=read('build/task-terminal-wait-host/report.json',
               'heptakernel.task-terminal-wait-host.v1','PASS')
+          observe_prepared,observe_prepared_id=read('build/task-wait-observe-prepared/report.json',
+              'heptakernel.task-wait-observe-prepared.v1','PREPARED')
+          observe_host,observe_host_id=read('build/task-wait-observe-host/report.json',
+              'heptakernel.task-wait-observe-host.v1','PASS')
           native.verify(built)
           kinds={'original':5614,'original-witness':32,'compiled-control':32}
           entries={'publish':1469,'prepare':1124,'validate':1670,'consume':1415}
@@ -153,29 +166,31 @@ jobs:
               assert prepared[name] is False
           assert prepared['preparation_is_not_native_execution'] is True
           assert host['native_report']==built_id and host['host_qualified'] is True
+          assert host['observe_entry_calls']==0
+          assert host['original_export_names']==list(native.ORIGINAL_EXPORTS)
           expected={'actual_owner_entry_calls':5678,'original_owner_entry_calls':5646,
               'compiled_control_entry_calls':32,'normal_return_calls':5678,'attempted_calls':5678,
               'actual_calls':5678,'original_shape_refusals':64,'actual_roots_reused_without_host_reset':1924}
           for name,value in expected.items():assert host[name]==value,(name,host.get(name),value)
           gate=built['graph']['prelink']
-          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(1,4,0,24,0)
-          assert (built['native_object_count'],built['ordinary_export_count'],built['external_provider_count'])==(1,4,0)
+          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(1,5,0,24,0)
+          assert (built['native_object_count'],built['ordinary_export_count'],built['external_provider_count'])==(1,5,0)
           assert gate['admitted_object_sha256']==[built['caller']['object_sha256']]
           assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
           assert gate['linux_memfd_seals']==15
           assert built['caller']['empty_PATH_identical_compiles']==2
           assert built['component_entry_calls']==built['privileged_operations_executed']==built['guest_executions']==0
           binding=built['native_text_binding']
-          assert binding['all_four_exports_bound_to_same_complete_object'] is True
+          assert binding['all_five_exports_bound_to_same_complete_object'] is True
           assert set(binding['exports'])==set(native.EXPORTS)
           assert binding['original_text_sha256']==binding['loaded_text_sha256']==built['caller']['text_sha256']
-          assert binding['metadata']['bytes']==1312 and binding['metadata']['alignment']==8
+          assert binding['metadata']['bytes']==1632 and binding['metadata']['alignment']==8
           assert binding['metadata']['exact_complete_section'] is True
           assert binding['relocations']==[] and binding['original_provider_count']==0
           assert binding['mixed_privileged_prelink_claim'] is False
           stack=built['stack']
           assert (stack['fixed_stack_bytes'],stack['minimum_capacity_multiple'],stack['additional_reserve_bytes'])==(65536,3,4096)
-          assert stack['standalone_only'] is stack['all_four_complete_export_graphs_analyzed'] is True
+          assert stack['standalone_only'] is stack['all_five_complete_export_graphs_analyzed'] is True
           assert stack['full_runtime_callback_stack_proof_required'] is stack['actual_syscall_stack_not_proved_here'] is True
           assert set(stack['exports'])==set(native.EXPORTS)
           for name,row in stack['exports'].items():
@@ -183,7 +198,7 @@ jobs:
               assert row['with_one_call_return_bytes']==row['export_stack_bytes']+8
               assert row['required_stack_bytes']==3*row['with_one_call_return_bytes']+4096<=65536
           assert stack['required_stack_bytes']==max(row['required_stack_bytes'] for row in stack['exports'].values())
-          assert host['original_graph']==dict(objects=1,records=4,relocations=0,object_capacity=24,
+          assert host['original_graph']==dict(objects=1,records=5,relocations=0,object_capacity=24,
               original_object_sha256=built['caller']['object_sha256'])
           for name in ('all_allocations_and_guards_compared','all_declared_extents_fully_allocated',
                   'all_sources_tools_and_native_inputs_reread','every_control_uses_original_profile_and_gate',
@@ -208,7 +223,7 @@ jobs:
               assert row['observation']['normal_return'] is row['observation']['difference_observed'] is True
               assert row['observation']['all_readonly_roots_preserved'] is True
               graph=row['linked']['graph']['prelink']
-              assert (graph['objects'],graph['records'],graph['relocations'],graph['object_capacity'],graph['code'])==(1,4,0,24,0)
+              assert (graph['objects'],graph['records'],graph['relocations'],graph['object_capacity'],graph['code'])==(1,5,0,24,0)
               assert graph['immutable_link_inputs'] is graph['complete_readonly_input_unchanged'] is True
               assert graph['linux_memfd_seals']==15
               compiled=row['compiled'];assert compiled['empty_PATH_identical_compiles']==2
@@ -225,6 +240,44 @@ jobs:
               for name,field in (('bundle.bin','input_sha256'),('gate-output.bin','output_sha256'),('gate-workspace.bin','workspace_sha256')):
                   item=row['linked']['gate_files'][name]
                   assert native.identity(item['path'])==item and item['sha256']==graph[field]
+          observe_entries={'observe':1054,'prepare':16,'validate':8,'consume':24}
+          assert observe_prepared['source_binding']==built['binding']==observe_host['source_binding']
+          assert observe_prepared['source_inputs']==observe_host['source_inputs']
+          assert observe_prepared['planned_entries']==observe_host['planned_entries']==1102
+          assert observe_prepared['planned_entry_counts']==observe_host['planned_entry_counts']==observe_entries
+          assert observe_prepared['native_entry_attempts']==observe_prepared['native_entry_returns']==0
+          assert observe_prepared['preparation_is_not_native_execution'] is True
+          assert observe_prepared['all_declared_extents_fully_allocated_by_design'] is True
+          assert observe_host['native_report']==built_id and observe_host['host_qualified'] is True
+          assert observe_host['native_entry_attempts']==observe_host['native_entry_returns']==1102
+          assert observe_host['attempted_entry_counts']==observe_host['returned_entry_counts']==observe_entries
+          assert observe_host['observe_entry_calls']==1054 and observe_host['auxiliary_original_export_entries']==48
+          assert observe_host['same_allocation_histories']==observe_host['epoch_max_histories']==8
+          assert observe_host['original_graph']==built['graph']
+          assert observe_host['original_native_text_binding']==binding
+          assert observe_host['original_native_stack']==stack
+          for value in (observe_prepared,observe_host):
+              for name,wanted in observe_test.scope().items():assert value[name]==wanted,(name,value[name],wanted)
+              observe_test.verify_inputs(Path(value['output']),value['source_inputs'])
+              for key in ('seed','case_inventory'):assert native.identity(value[key]['path'])==value[key]
+          for name in ('epoch_max_observation_does_not_reserve_consumption_epoch',
+                  'original_consuming_epoch_max_refusals_preserved','all_native_and_source_inputs_reread'):
+              assert observe_host[name] is True
+          observe_replay=observe_test.verify_saved(observe_host['output'])
+          assert observe_replay==observe_host['complete_readback']
+          assert observe_replay['status']=='PASS' and observe_replay['complete_records']==1102
+          assert observe_replay['entry_counts']==observe_entries
+          assert observe_replay['actual_root_reuses_without_host_reset']==240
+          assert observe_replay['complete_payload_bytes']>0
+          assert observe_replay['complete_before_and_after_payload_bytes']==2*observe_replay['complete_payload_bytes']
+          assert observe_replay['complete_guard_bytes']==1102*6*64
+          for name in ('observe_request_and_entire_ledger_unchanged',
+                  'complete_attempt_return_journal_replayed','every_case_byte_and_guard_replayed'):
+              assert observe_replay[name] is True
+          assert observe_replay['native_entries_added']==observe_replay['guest_executions']==0
+          for key in ('trace','attempt_journal'):assert native.identity(observe_host[key]['path'])==observe_host[key]
+          assert host['actual_owner_entry_calls']+observe_host['native_entry_returns']==6780
+          assert host['original_owner_entry_calls']+observe_host['native_entry_returns']==6748
           for name in ('actual_task_terminations','actual_wait_syscalls','actual_child_creations',
                   'actual_resource_reclamations','actual_user_copyouts','actual_scheduler_blocks_or_wakes',
                   'guest_executions','privileged_host_executions','deliberate_memory_faults',
@@ -244,14 +297,18 @@ jobs:
           for row in host['tools'].values():assert native.identity(row['path'])==row
           for key in ('seed','case_inventory','trace','attempt_journal'):
               assert native.identity(host[key]['path'])==host[key]
-          for row in (prepared_id,built_id,host_id):assert native.identity(row['path'])==row
+          for row in (prepared_id,built_id,host_id,observe_prepared_id,observe_host_id):assert native.identity(row['path'])==row
           summary=dict(schema='heptakernel.task-terminal-wait-ci.v1',status='PASS',
-              scope='serialized normal terminal-event and complete private wait-plan ownership only',
+              scope='serialized normal terminal-event, private wait-plan and WNOWAIT observation ownership only',
               source_commit=os.environ['GITHUB_SHA'],source=native.identity(native.SOURCE),abi=native.identity(native.ABI),
               prepared_report=prepared_id,native_report=built_id,host_report=host_id,
               native_graph={key:gate[key] for key in ('objects','records','relocations','object_capacity','code')},
               complete_text_binding=binding,standalone_stack=stack,entry_calls=entries,call_kinds=kinds,**expected,
               complete_readback=replay,source_controls_are_normal_compiled_programs=True,
+              observe_prepared_report=observe_prepared_id,observe_host_report=observe_host_id,
+              observe_campaign_entries=1102,observe_entry_calls=1054,observe_campaign_entry_counts=observe_entries,
+              complete_observe_readback=observe_replay,total_original_object_calls=6748,
+              total_calls_including_source_controls=6780,legacy_campaign_observe_calls=0,
               logical_event_publications_observed=host['observed_logical_event_publications'],
               logical_event_consumptions_observed=host['observed_logical_event_consumptions'],
               actual_task_terminations=0,actual_child_creations=0,actual_wait_syscalls=0,
@@ -281,6 +338,8 @@ jobs:
             build/task-terminal-wait-prepared/
             build/task-terminal-wait-native/
             build/task-terminal-wait-host/
+            build/task-wait-observe-prepared/
+            build/task-wait-observe-host/
             build/task-terminal-wait-ci/
             build/task-terminal-wait-source-state/
             .github/workflows/native-hia-task-terminal-wait.yml
@@ -288,6 +347,8 @@ jobs:
             compatibility/task-terminal-wait-abi.json
             tests/task_terminal_wait_build_support.py
             tests/test_task_terminal_wait.py
+            tests/test_task_wait_observe.py
+            tools/author_task_terminal_wait.py
             docs/native-task-terminal-wait.md
             docs/native-task-terminal-wait-host.md
           include-hidden-files: true

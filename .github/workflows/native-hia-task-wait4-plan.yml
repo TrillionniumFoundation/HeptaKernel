@@ -114,7 +114,7 @@ jobs:
           python3 -I -S -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
           python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
           python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
-      - name: Build the exact two-object graph and all five complete stack bounds
+      - name: Build the exact two-object graph and all six complete stack bounds
         run: |
           python3 -I -S -B tests/task_wait4_plan_build_support.py \
             --core-compiler build/core-compiler/native-compiler \
@@ -170,25 +170,25 @@ jobs:
           host_test.reread_inputs(Path(prepared['output']),prepared['source_inputs'])
           host_test.reread_inventory(Path(prepared['output']),prepared['artifact_files'])
           gate=built['graph']['prelink']
-          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(2,6,1,24,0)
+          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(2,7,1,24,0)
           assert gate['admitted_object_sha256']==[built['caller']['object_sha256'],built['provider']['object_sha256']]
           assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
           assert gate['linux_memfd_seals']==15
           assert built['caller']['empty_PATH_identical_compiles']==built['provider']['empty_PATH_identical_compiles']==2
           assert built['provider']['object_sha256']==native.PROVIDER_OBJECT_SHA256
           assert built['provider']['text_sha256']==native.PROVIDER_TEXT_SHA256
-          assert (built['native_object_count'],built['ordinary_export_count'],built['original_provider_exports'])==(2,5,4)
+          assert (built['native_object_count'],built['ordinary_export_count'],built['original_provider_exports'])==(2,6,5)
           binding=built['native_text_binding']
           assert binding['nonoverlapping_whole_texts'] is binding['original_owner_whole_bytes_preserved'] is True
-          assert binding['all_four_original_exports_preserved'] is binding['only_declared_rel32_changed'] is True
+          assert binding['all_five_provider_exports_preserved'] is binding['only_declared_rel32_changed'] is True
           assert binding['metadata']['explicit_link_order']==['caller','original_owner']
-          assert binding['metadata']['record_counts']==[2,4]
+          assert binding['metadata']['record_counts']==[2,5]
           assert binding['metadata']['complete_original_sections_concatenated'] is True
-          assert (binding['metadata']['bytes'],binding['metadata']['alignment'],binding['metadata']['extra_padding_bytes'])==(1984,8,0)
+          assert (binding['metadata']['bytes'],binding['metadata']['alignment'],binding['metadata']['extra_padding_bytes'])==(2304,8,0)
           assert binding['mixed_privileged_prelink_claim'] is False
           bounds=built['stack']
           assert (bounds['fixed_stack_bytes'],bounds['minimum_capacity_multiple'],bounds['additional_reserve_bytes'])==(65536,3,4096)
-          assert bounds['all_five_complete_export_graphs_analyzed'] is bounds['standalone_only'] is True
+          assert bounds['all_six_complete_export_graphs_analyzed'] is bounds['standalone_only'] is True
           assert bounds['full_runtime_stack_proof_required'] is bounds['actual_syscall_stack_not_proved_here'] is True
           assert set(bounds['exports'])==set(native.EXPORTS)
           for row in bounds['exports'].values():
@@ -261,7 +261,7 @@ jobs:
               fixed_linux_reference=reference,
               admitted_original_wait_plan_calls=host['admitted_original_wait_plan_calls'],
               admitted_original_wait_plan_calls_are_not_import_observer_counts=True,
-              original_four_export_object_unchanged=True,source_controls_are_bounded_normal_HIA=True,
+              qualified_five_export_provider_preserved=True,source_controls_are_bounded_normal_HIA=True,
               controlled_C_import_is_production_provider=False,
               native_raw_to_canonical_and_plan_qualified=True,
               actual_task_terminations=0,actual_wait_syscalls=0,guest_executions=0,privileged_executions=0,
