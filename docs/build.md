@@ -142,6 +142,55 @@ recompiled neither `generic-qualified` nor any primary component and added
 no GCC, linker, native, guest or bootstrap execution. Its ordinary build
 evidence remains separate from the prior component native qualifications.
 
+The independent `compatibility/hia-bitmap-time-library-components.json`
+profile contains the seven bitmap/time targets below and their existing
+`find-bit` provider. It uses the same pinned compiler and v2 manifest
+format without merging either of the other inventories.
+
+| Bitmap/time entry | Complete object bytes | Typed exports | Imports |
+| --- | ---: | ---: | ---: |
+| `bitmap-initialize` | 3,200 | 2 | 0 |
+| `bitmap-empty-full` | 2,712 | 2 | 2 |
+| `bitmap-range-packed` | 5,160 | 2 | 0 |
+| `bitmap-copy-complement-packed` | 8,248 | 3 | 0 |
+| `bitmap-shift-inplace-packed` | 11,056 | 2 | 0 |
+| `bitmap-logic-inplace-words` | 5,096 | 2 | 0 |
+| `time-predicates` | 7,936 | 11 | 0 |
+| `find-bit` | 6,608 | 4 | 0 |
+
+The [prepared bitmap/time request](../validation/hia-bitmap-time-library-build-8180/README.md)
+selects the seven targets explicitly. Resolution inserts `find-bit` once,
+before `bitmap-empty-full`, giving eight objects and sixteen compiler calls.
+The expected totals are 50,016 object bytes, 32,945 text bytes, 9,856 metadata
+bytes, 28 exports, two imports and two PLT32 records. Both consumer imports
+have one call site; their provider exports retain zero call sites. The
+fixed CALL displacement offsets are 109 and 282, with type 4 and addend -4.
+
+The builder's type admission now also recognizes result code 5 (bool) and
+effect mask 0 (no declared effects), as used by the complete original
+empty/full and time-predicate metadata. Parameter codes remain 1, 3, 6 and
+7. Exact integer checks, all other code/mask restrictions, full metadata
+comparison, typed provider matching, dependency bounds, process ownership
+and resource limits are unchanged. This changes two admission lines and
+does not change the binary metadata format.
+
+This new product request and its 51-case focused fixture are prepared as
+source; neither has run at this checkpoint. The fixture plans seventeen
+acceptances and thirty-four rejections, with zero attempted subprocesses.
+It covers all eight complete saved objects, provider resolution, actual CLI
+listing and an intercepted selected dispatch, boolean-value rejection,
+unknown type/effect rejection and exact pure/read/write metadata matching.
+The old scalar-three manifest is a named historical fixture input; it does
+not lock the later scalar product inventory.
+
+The existing component qualification reports retain their finite scopes.
+Packed bitmap adapters keep their explicit length, ownership, error and
+tail-bit contracts; the find helpers use borrowed pointer/length views.
+Time predicates preserve LP64 modulo-u64 expressions, with chronological
+interpretation limited by their half-range contract. The old empty/full
+GCC fixture failure and later successful object reuse remain preserved.
+This addition requests no linker, GCC, native, guest or bootstrap work.
+
 `compatibility/hia-library-components.json` locks complete source and compiler
 bytes, expected complete objects, typed export/import order, parameter and
 result codes, effect masks, full text and metadata. Documentary ABI progress
