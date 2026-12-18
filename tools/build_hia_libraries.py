@@ -20,7 +20,7 @@ DEFAULT_MANIFEST = REPO / "compatibility/hia-library-components.json"
 SOURCE_PROFILE = "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf"
 METADATA_PROFILE = {"section": ".hia.abi", "magic": "HIALVW01",
                     "contract": 1, "external_calls": 0}
-MAX_COMPONENTS = 5
+MAX_COMPONENTS = 8
 MAX_MANIFEST_COMPONENTS = 64
 MAX_SOURCE = 65536
 MAX_FILE = 1024 ** 2
@@ -227,7 +227,7 @@ def select_components(manifest, requested):
     available = {row["id"]: row for row in manifest["components"]}
     names = list(available) if requested == "all" else [x.strip() for x in requested.split(",")]
     need(len(names) == len(set(names)) and 1 <= len(names) <= MAX_COMPONENTS,
-         "Select at most five distinct components per invocation")
+         "Select at most eight distinct components per invocation")
     need(all(name in available for name in names), "Unknown component identifier")
     return [available[name] for name in names]
 
@@ -435,7 +435,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
     parser.add_argument("--list", action="store_true", help="List the fixed component inventory; do not execute a compiler")
-    parser.add_argument("--components", default="all", help="all or comma-separated identifiers; at most five per build")
+    parser.add_argument("--components", default="all", help="all or comma-separated identifiers; at most eight per build")
     parser.add_argument("--compiler", help="Existing standalone compiler file; no PATH search or bootstrap")
     parser.add_argument("--compiler-sha256", help="Explicit SHA256 matching the manifest compiler")
     parser.add_argument("--output", help="Fresh output directory, retained on every outcome")

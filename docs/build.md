@@ -9,10 +9,10 @@ and test fixtures. Full Linux acceptance remains a separate HOLD gate.
 
 ## Offline Linux library objects
 
-The ordinary library target builds five source-pinned components with an
+The ordinary library target builds eight source-pinned components with an
 already available standalone link-views compiler: CRC16, CRC32/CRC32C, LCM,
-rational approximation, and word-rounded bitmap AND/ANDNOT. It produces
-separate ELF64 objects and a build report. It does not link those objects into
+rational approximation, word-rounded bitmap AND/ANDNOT, bit reversal, GCD,
+and integer square root. It produces separate ELF64 objects and a build report. It does not link those objects into
 the default kernel image or invoke their exported functions.
 
 List the fixed inventory:
@@ -33,9 +33,9 @@ make hia-libraries \
 ```
 
 Use `HIA_LIBRARY_COMPONENTS=crc16,lcm` for a subset. The default is `all`.
-Each invocation selects at most five distinct components and compiles each
-selected source twice. It stops at the first failure, without retrying that
-compiler call or starting the remaining components. The output directory must
+Each invocation selects at most eight distinct components and compiles each
+selected source twice, for at most sixteen compiler calls. It stops at the first
+failure, without retrying that compiler call or starting the remaining components. The output directory must
 be fresh; an existing run is never replaced. Reusing its name fails before a
 compiler launch. Choose a new output name for a separately authorized build.
 
@@ -46,6 +46,9 @@ compiler launch. Choose a new output name for a separately authorized build.
 | `crc32` | `objects/crc32.o` |
 | `lcm` | `objects/lcm.o` |
 | `rational` | `objects/rational.o` |
+| `bitrev` | `objects/bitrev.o` |
+| `gcd` | `objects/gcd.o` |
+| `int-sqrt` | `objects/int-sqrt.o` |
 
 `compatibility/hia-library-components.json` locks the complete source and
 compiler bytes, each expected complete object, and the typed export order,
@@ -84,6 +87,17 @@ A successful build establishes deterministic object reproduction for this
 manifest. The separate component native receipts retain their own scopes.
 The build report always records zero native and guest entries, and full Linux
 acceptance remains HOLD.
+
+The eight-component extension pins existing actual objects for bit reversal,
+GCD and integer square root. Bit reversal has a separate 790,752-entry native
+receipt. GCD and integer square root each have two successful original compiler
+outputs and complete canonical object checks; their expanded native fixtures
+remain pending at this source checkpoint. The new eight-component build has not
+yet been executed. Its fixed inventory predicts 14 exports and 45,632 object
+bytes, including 34,657 text bytes and 4,736 metadata bytes. The seven prelaunch
+and four simulated-failure fixtures are retained, with three selector-only
+boundary cases added for acceptance of eight and rejection of nine components.
+These new fixture cases are prepared source, not new execution evidence.
 
 The first complete ordinary entry run is retained in
 [the actual build record](../validation/hia-library-build-8180/actual/README.md).

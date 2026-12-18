@@ -1,0 +1,351 @@
+{
+  "schema": "heptakernel.hia-library-eight-source-relation.v1",
+  "status": "COMPLETE_FORWARD_AND_REVERSE_SOURCE_RELATIONS_PASS",
+  "base_tree_for_documentation": "9392930151ec6f8a1683ba99babd8d2060b9fffb",
+  "original_actual_five_component_commit": "68b19799eb8d92937ea0c83b5083b2ae2a4e8ba1",
+  "changes": [
+    {
+      "kind": "builder",
+      "path": "tools/build_hia_libraries.py",
+      "parent": {
+        "bytes": 24778,
+        "sha256": "f60ccddaa6ffc785cce883bef0e52f3551da98ce31752d3bb6a29053228f8286",
+        "git_blob": "a5c25cd613967a07a54a0edc2a4aba641857f7b9"
+      },
+      "candidate": {
+        "bytes": 24780,
+        "sha256": "ba965c124abc18eb5292848613e32a464040ee16090881ae3bcff83d89c8a02a",
+        "git_blob": "a63ac5340d46805cd2a7b7a0c3101b84445a20fd"
+      },
+      "context_count": 3,
+      "contexts": [
+        {
+          "before": "MAX_COMPONENTS = 5\n",
+          "after": "MAX_COMPONENTS = 8\n"
+        },
+        {
+          "before": "Select at most five distinct components per invocation",
+          "after": "Select at most eight distinct components per invocation"
+        },
+        {
+          "before": "all or comma-separated identifiers; at most five per build",
+          "after": "all or comma-separated identifiers; at most eight per build"
+        }
+      ],
+      "complete_forward_equal": true,
+      "complete_reverse_equal": true
+    },
+    {
+      "kind": "fixture",
+      "path": "validation/hia-library-build-eight-8180/fixture_once.py",
+      "parent": {
+        "bytes": 14575,
+        "sha256": "77ab34fa7310e05feae75268a6be2b394c10e68105445e585b076d06e41036df",
+        "git_blob": "ad491ba4c50169d708c0c5fbe9ab7a7d02b1f519"
+      },
+      "candidate": {
+        "bytes": 17426,
+        "sha256": "1a9c299bfc12272e60c3251a975d8a92a53e565617e8ccb86dc107f9fb2d8edb",
+        "git_blob": "7f6b2fbe2863cfef5197776dbf4acc4c130b8463"
+      },
+      "context_count": 9,
+      "contexts": [
+        {
+          "before": "\"\"\"Eleven fixed, in-process failure fixtures for the ordinary library builder.\"\"\"",
+          "after": "\"\"\"Fourteen in-process fixtures: eleven retained failures and three selection boundaries.\"\"\""
+        },
+        {
+          "before": "(\"duplicate-selection\", \"Select at most five distinct components\")",
+          "after": "(\"duplicate-selection\", \"Select at most eight distinct components\")"
+        },
+        {
+          "before": "def reject_cases(module, manifest_raw, source_bytes, compiler_raw, report):\n",
+          "after": "def selection_boundary_cases(module, manifest, report):\n    \"\"\"Exercise only the selector; the ninth row is synthetic identifier data.\"\"\"\n    baseline = json.dumps(manifest, sort_keys=True)\n    attempted = []\n    def forbidden(*args, **kwargs):\n        attempted.append(True)\n        raise AssertionError(\"No Popen is permitted in a selector-only fixture\")\n    module.subprocess = SimpleNamespace(Popen=forbidden, PIPE=process_types.PIPE)\n    selected = module.select_components(manifest, \"all\")\n    expected = [\"bitmap-and\", \"crc16\", \"crc32\", \"lcm\", \"rational\",\n                \"bitrev\", \"gcd\", \"int-sqrt\"]\n    need([row[\"id\"] for row in selected] == expected and len(selected) == 8,\n         \"The complete eight-component selection was not admitted\")\n    need(not attempted and json.dumps(manifest, sort_keys=True) == baseline,\n         \"Eight-component selector changed data or attempted a child\")\n    report[\"selection_boundaries\"].append({\"name\": \"accept-eight-all\",\n        \"result\": \"EXPECTED_SELECTION\", \"selected\": expected,\n        \"planned_compiler_calls\": 16, \"actual_compiler_calls\": 0, \"Popen_attempts\": 0})\n    save_report(report)\n    extended = {\"components\": manifest[\"components\"] + [{\"id\": \"selector-only-ninth\"}]}\n    extended_before = json.dumps(extended, sort_keys=True)\n    for name, requested in (\n            (\"reject-nine-all\", \"all\"),\n            (\"reject-nine-explicit\", \",\".join(expected + [\"selector-only-ninth\"]))):\n        error = None\n        try:\n            module.select_components(extended, requested)\n        except ValueError as exc:\n            error = str(exc)\n        need(error is not None and\n             \"Select at most eight distinct components per invocation\" in error,\n             \"Nine-component selector did not reject at the selection bound\")\n        need(not attempted and json.dumps(extended, sort_keys=True) == extended_before\n             and json.dumps(manifest, sort_keys=True) == baseline,\n             \"Nine-component selector changed data or attempted a child\")\n        report[\"selection_boundaries\"].append({\"name\": name,\n            \"result\": \"EXPECTED_REJECTION\", \"error\": error,\n            \"selector_only_synthetic_ninth_row\": True,\n            \"actual_compiler_calls\": 0, \"Popen_attempts\": 0})\n        save_report(report)\n\n\ndef reject_cases(module, manifest_raw, source_bytes, compiler_raw, report):\n"
+        },
+        {
+          "before": "[\"bitmap-and\", \"crc16\", \"crc32\", \"lcm\", \"rational\"], \"Fixed five components\")",
+          "after": "[\"bitmap-and\", \"crc16\", \"crc32\", \"lcm\", \"rational\",\n          \"bitrev\", \"gcd\", \"int-sqrt\"], \"Fixed eight components\")"
+        },
+        {
+          "before": "\"status\": \"STARTED\", \"inputs\": identity(inputs_raw), \"prelaunch\": [], \"recorded_failures\": [],",
+          "after": "\"status\": \"STARTED\", \"inputs\": identity(inputs_raw), \"prelaunch\": [], \"recorded_failures\": [],\n        \"selection_boundaries\": [],"
+        },
+        {
+          "before": "        spec.loader.exec_module(module)\n        reject_cases(module, manifest_raw, source_bytes, raw[\"compiler\"], report)",
+          "after": "        spec.loader.exec_module(module)\n        selection_boundary_cases(module, manifest, report)\n        reject_cases(module, manifest_raw, source_bytes, raw[\"compiler\"], report)"
+        },
+        {
+          "before": "        need(len(report[\"prelaunch\"]) == 7 and len(report[\"recorded_failures\"]) == 4, \"Case count\")",
+          "after": "        need(len(report[\"prelaunch\"]) == 7 and len(report[\"recorded_failures\"]) == 4, \"Case count\")\n        need(len(report[\"selection_boundaries\"]) == 3 and\n             sum(x[\"result\"] == \"EXPECTED_SELECTION\" for x in report[\"selection_boundaries\"]) == 1 and\n             sum(x[\"result\"] == \"EXPECTED_REJECTION\" for x in report[\"selection_boundaries\"]) == 2,\n             \"Selection boundary case count\")"
+        },
+        {
+          "before": "                      actual_cases=11, simulated_Popen_calls=5,",
+          "after": "                      actual_cases=14, selection_boundary_cases=3, simulated_Popen_calls=5,"
+        },
+        {
+          "before": "            \"prelaunch_cases\": len(report[\"prelaunch\"]), \"recorded_failure_cases\": len(report[\"recorded_failures\"]),",
+          "after": "            \"prelaunch_cases\": len(report[\"prelaunch\"]), \"recorded_failure_cases\": len(report[\"recorded_failures\"]),\n            \"selection_boundary_cases\": len(report[\"selection_boundaries\"]),"
+        }
+      ],
+      "complete_forward_equal": true,
+      "complete_reverse_equal": true
+    },
+    {
+      "kind": "documentation",
+      "path": "docs/build.md",
+      "parent": {
+        "bytes": 58019,
+        "sha256": "fa725475efe18019513c175423979c6cf858c2f1fc3320d8632e71fdbab32bba",
+        "git_blob": "f5a4de302131fce6514240f5cf22ec76ba4abe07"
+      },
+      "candidate": {
+        "bytes": 58975,
+        "sha256": "b92204ea9921bc38da0a8437f844b274983b466eefcb27ff0503a0e14c20d20c",
+        "git_blob": "acc79440639e8a2263a63c44778e4360d8fa9d54"
+      },
+      "context_count": 4,
+      "contexts": [
+        {
+          "before": "The ordinary library target builds five source-pinned components with an\nalready available standalone link-views compiler: CRC16, CRC32/CRC32C, LCM,\nrational approximation, and word-rounded bitmap AND/ANDNOT. It produces\nseparate ELF64 objects and a build report.",
+          "after": "The ordinary library target builds eight source-pinned components with an\nalready available standalone link-views compiler: CRC16, CRC32/CRC32C, LCM,\nrational approximation, word-rounded bitmap AND/ANDNOT, bit reversal, GCD,\nand integer square root. It produces separate ELF64 objects and a build report."
+        },
+        {
+          "before": "Each invocation selects at most five distinct components and compiles each\nselected source twice. It stops at the first failure, without retrying that\ncompiler call or starting the remaining components.",
+          "after": "Each invocation selects at most eight distinct components and compiles each\nselected source twice, for at most sixteen compiler calls. It stops at the first\nfailure, without retrying that compiler call or starting the remaining components."
+        },
+        {
+          "before": "| `rational` | `objects/rational.o` |\n",
+          "after": "| `rational` | `objects/rational.o` |\n| `bitrev` | `objects/bitrev.o` |\n| `gcd` | `objects/gcd.o` |\n| `int-sqrt` | `objects/int-sqrt.o` |\n"
+        },
+        {
+          "before": "The first complete ordinary entry run is retained in\n",
+          "after": "The eight-component extension pins existing actual objects for bit reversal,\nGCD and integer square root. Bit reversal has a separate 790,752-entry native\nreceipt. GCD and integer square root each have two successful original compiler\noutputs and complete canonical object checks; their expanded native fixtures\nremain pending at this source checkpoint. The new eight-component build has not\nyet been executed. Its fixed inventory predicts 14 exports and 45,632 object\nbytes, including 34,657 text bytes and 4,736 metadata bytes. The seven prelaunch\nand four simulated-failure fixtures are retained, with three selector-only\nboundary cases added for acceptance of eight and rejection of nine components.\nThese new fixture cases are prepared source, not new execution evidence.\n\nThe first complete ordinary entry run is retained in\n"
+        }
+      ],
+      "complete_forward_equal": true,
+      "complete_reverse_equal": true
+    }
+  ],
+  "manifest": {
+    "path": "compatibility/hia-library-components.json",
+    "parent": {
+      "bytes": 7174,
+      "sha256": "780821469961bc7417c2c919fedf5a2ab7b5a179f16dcb1952745c55d80efd5d",
+      "git_blob": "c73b89fe0d2c8a8b8106e6a23b39fadf6cc03824"
+    },
+    "candidate": {
+      "bytes": 11162,
+      "sha256": "274e9702f16ba807112a7dbcd32cf7d07e9ed2779179eed9ea095eb6f803bc6d",
+      "git_blob": "955180da60eafad1d62cc175be9579cfdedc0144"
+    },
+    "method": "Parse the original canonical two-space JSON; preserve all top-level fields and original five component objects in place; append bitrev, gcd and int-sqrt in that order. Removing only those appended three objects and serializing identically restores the complete original manifest.",
+    "new_rows": [
+      {
+        "id": "bitrev",
+        "source": {
+          "path": "src/linux_bitrev.hepta.in",
+          "bytes": 4089,
+          "sha256": "74eb78bf9c5b007357608e3d8815212ff6f5c52fc54e9a2a88227522fb472e38"
+        },
+        "exports": [
+          {
+            "name": "native_linux_bitrev8",
+            "parameters": [
+              3
+            ],
+            "result": 3,
+            "effects": 8,
+            "call_sites": 0
+          },
+          {
+            "name": "native_linux_bitrev16",
+            "parameters": [
+              3
+            ],
+            "result": 3,
+            "effects": 8,
+            "call_sites": 0
+          },
+          {
+            "name": "native_linux_bitrev32",
+            "parameters": [
+              3
+            ],
+            "result": 3,
+            "effects": 8,
+            "call_sites": 0
+          }
+        ],
+        "expected_object": {
+          "bytes": 4456,
+          "sha256": "91a96084eb7ba4c85d85566344b44632f5567190421cc0725ec803603d26ba7f"
+        },
+        "expected_text": {
+          "bytes": 2625,
+          "sha256": "40790f2336e6f5e217a501b76988c210961eda172583a86ed4ef3bd24b513b33"
+        },
+        "expected_metadata": {
+          "bytes": 992,
+          "sha256": "8a13283313fa0a7db2381a6543c3392236e6e98846976b4cc537b7320dcb3e63"
+        },
+        "evidence": {
+          "abi_document": "compatibility/linux-bitrev-abi.json",
+          "canonical_record_git_blob": "18d8e7e5084dd1230a423947ad32cb7d6823f65a",
+          "native_report_git_blob": "18d8e7e5084dd1230a423947ad32cb7d6823f65a",
+          "native_status": "FINITE_NATIVE_PASS",
+          "native_entries": 790752
+        }
+      },
+      {
+        "id": "gcd",
+        "source": {
+          "path": "src/linux_gcd.hepta.in",
+          "bytes": 3669,
+          "sha256": "c0b059d785cfc1add296372b3e4ea7bf28b380e701576074171e82559e2e547c"
+        },
+        "exports": [
+          {
+            "name": "gcd",
+            "parameters": [
+              1,
+              1
+            ],
+            "result": 1,
+            "effects": 8,
+            "call_sites": 0
+          }
+        ],
+        "expected_object": {
+          "bytes": 3888,
+          "sha256": "c4040edc4ce18de3ab2380dadddbd1815cb9f5c15d670e42634c0b65b0a975d2"
+        },
+        "expected_text": {
+          "bytes": 2803,
+          "sha256": "59cae2a159b01021f5d066b416dcfbf48bb3970b851fd96f49eceea9bde8f057"
+        },
+        "expected_metadata": {
+          "bytes": 352,
+          "sha256": "6762ef2ac6c3366e7ea604648b43f030be751780987e00cd71a4d4398d660e5f"
+        },
+        "evidence": {
+          "abi_document": "compatibility/linux-gcd-abi.json",
+          "compile_report_git_blob": "e929292384e22c01d9e41eca0fa34d48dd236661",
+          "canonical_record_git_blob": "e84978d5a05ab3043572517131310b57e82c8f31",
+          "checkpoint_ready_git_blob": "a4d2681447e6f0008c88fd71b3dde9331fc7db43",
+          "native_status": "EXPANDED_NATIVE_FIXTURE_NOT_STARTED"
+        }
+      },
+      {
+        "id": "int-sqrt",
+        "source": {
+          "path": "src/linux_int_sqrt.hepta.in",
+          "bytes": 2877,
+          "sha256": "fc43747fd637802644ba1d558110195a57a8bc4801dc27dce0d0cc7f554af14b"
+        },
+        "exports": [
+          {
+            "name": "int_sqrt",
+            "parameters": [
+              1
+            ],
+            "result": 1,
+            "effects": 8,
+            "call_sites": 0
+          }
+        ],
+        "expected_object": {
+          "bytes": 2848,
+          "sha256": "bf1ce4540cbf0161ec9962820f0ffb3e59a5a88b0f01f1b275596b344112ca0a"
+        },
+        "expected_text": {
+          "bytes": 1766,
+          "sha256": "fde4af16908d52f69fe25df2a94a8ecbfe775b67b48dd95e97717af89b12f749"
+        },
+        "expected_metadata": {
+          "bytes": 352,
+          "sha256": "5821f4c60b0114f82b6a7329b07626f8275aeaaa951626be12bdd09b807afe16"
+        },
+        "evidence": {
+          "abi_document": "compatibility/linux-int-sqrt-abi.json",
+          "compile_report_git_blob": "6b1c3e7bf57817010f588cc39e9cdbbac8131c7b",
+          "canonical_record_git_blob": "db2339d975325bf008dcbac7d3d38fcdf132e68a",
+          "native_status": "EXPANDED_NATIVE_FIXTURE_NOT_STARTED"
+        }
+      }
+    ],
+    "original_five_component_blocks_byte_identical": true,
+    "complete_inverse_equal": true
+  },
+  "unchanged_make_module": {
+    "path": "tools/hia_libraries.mk",
+    "bytes": 868,
+    "sha256": "08bce92724757a4d33957533f49191ed37601a2547e5656ec7f427cff7c58580",
+    "git_blob": "e32278b6006bb5805ef80b2fb36bc47e80df30c9",
+    "changed": false
+  },
+  "preserved_builder_functions": [
+    {
+      "function": "canonical_object",
+      "bytes_and_source_unchanged": true,
+      "bytes": 4047,
+      "sha256": "b3f0aa0e83d56e4f0a266a2130226037bc1f431d41e7d24e5d1c597d33c846e5",
+      "git_blob": "4cefb204d78aba0c3d09ef8331f133af5a163a3c"
+    },
+    {
+      "function": "limits",
+      "bytes_and_source_unchanged": true,
+      "bytes": 269,
+      "sha256": "cb9d9085a5ca7280b07c7484ad7c70f28cd4a13805cdd7e822b54628ea058c9e",
+      "git_blob": "c2c51726bef60fea9266a15ffa317531caf920eb"
+    },
+    {
+      "function": "load_manifest",
+      "bytes_and_source_unchanged": true,
+      "bytes": 3222,
+      "sha256": "714e0b3eda94bbc673b6ef930b5f403bca9d126d19de06e63437c61337c9db2e",
+      "git_blob": "8bb4d4258d6b7e9b659e8b0d17e6f76ad9f99cfa"
+    },
+    {
+      "function": "run_compiler",
+      "bytes_and_source_unchanged": true,
+      "bytes": 2062,
+      "sha256": "c8be062e0ad664c021ca5893873ad6b9ec7e715d2e5aace4e2faef77e2a408a9",
+      "git_blob": "c29a0f06c3dabbe7635bc75b3e0519f2913b0916"
+    },
+    {
+      "function": "build",
+      "bytes_and_source_unchanged": true,
+      "bytes": 8815,
+      "sha256": "79d8ad8e15e6efe75562969ea03baa024d5a09a4bc8a74279ae0d65d491eb8b7",
+      "git_blob": "fba2537bdc50bcb9c251fa3971fd970cc810fa49"
+    },
+    {
+      "function": "read_bounded",
+      "bytes_and_source_unchanged": true,
+      "bytes": 869,
+      "sha256": "1db6f596201bddd874870bd59d0926b36d22bbabff8bcbfd6c508eb778657118",
+      "git_blob": "50a23d60f2ef60d8c9f956e35a585dfd84acf3e3"
+    },
+    {
+      "function": "write_new",
+      "bytes_and_source_unchanged": true,
+      "bytes": 216,
+      "sha256": "028f29fd2c2dda87ca8a5b67b970967f90d4e34683d98e5891e552245d463b65",
+      "git_blob": "e166951bdbcddaa2fe63bf902d1c8e6979c5961f"
+    },
+    {
+      "function": "write_report",
+      "bytes_and_source_unchanged": true,
+      "bytes": 277,
+      "sha256": "121283d9a1f9264c235ceb716d6baa081730fbc601c3f0912b362a283eabfc67",
+      "git_blob": "419ea75c87cc60eb1bd8a975f0a539971d45c440"
+    }
+  ],
+  "original_four_simulated_failure_branches_whole_source_unchanged": true,
+  "builder_or_fixture_executions": 0,
+  "HIA_compiler_calls": 0,
+  "GCC_calls": 0,
+  "native_entries": 0,
+  "guest_entries": 0,
+  "refs_moved": 0
+}
