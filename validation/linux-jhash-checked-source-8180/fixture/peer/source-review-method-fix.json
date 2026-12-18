@@ -1,0 +1,42 @@
+{
+  "schema": "heptakernel.byte-jhash-peer-source-method-occurrence-fix.v1",
+  "original_method": {
+    "bytes": 5865,
+    "sha256": "54de1bbf9566be8f6fb4025504cd792cb97358042d207ae1fc8f0d94ddf23167",
+    "git_blob": "7a126a01b54e6113cf85669a7076e0a5d8d2ffa4"
+  },
+  "corrected_method": {
+    "bytes": 5973,
+    "sha256": "f322f783dce4aa3a749096020ca606680b834e90daed62522c7ae4ee52585d8e",
+    "git_blob": "17e05fbd959aa40e25433724afecf0c827a7ae07"
+  },
+  "complete_contexts": [
+    {
+      "before": " for(const x of relation.contexts){need(forward.split(x.before).length===2,\"one forward context\");forward=forward.replace(x.before,x.after);}",
+      "after": " for(const x of relation.contexts){need(Number.isSafeInteger(x.occurrences)&&x.occurrences>0&&forward.split(x.before).length===x.occurrences+1,\"declared forward occurrences\");forward=forward.split(x.before).join(x.after);}"
+    },
+    {
+      "before": " for(const x of [...relation.contexts].reverse()){need(back.split(x.after).length===2,\"one inverse context\");back=back.replace(x.after,x.before);}",
+      "after": " for(const x of [...relation.contexts].reverse()){need(back.split(x.after).length===x.occurrences+1,\"declared inverse occurrences\");back=back.split(x.after).join(x.before);}"
+    }
+  ],
+  "whole_forward": {
+    "bytes": 5973,
+    "sha256": "f322f783dce4aa3a749096020ca606680b834e90daed62522c7ae4ee52585d8e",
+    "git_blob": "17e05fbd959aa40e25433724afecf0c827a7ae07"
+  },
+  "whole_inverse": {
+    "bytes": 5865,
+    "sha256": "54de1bbf9566be8f6fb4025504cd792cb97358042d207ae1fc8f0d94ddf23167",
+    "git_blob": "7a126a01b54e6113cf85669a7076e0a5d8d2ffa4"
+  },
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true,
+  "original_actual_failure": {
+    "bytes": 347,
+    "sha256": "a20a8ca4112e7b2600298ee8f4381b5272a4dc2d0bae3306a9b23d59b9811087",
+    "git_blob": "bde8ba7e623b6c842f835f7078b3450cd4fda65a"
+  },
+  "reason": "The candidate relation correctly declares three occurrences for the public symbol rename. The first reviewer helper incorrectly required every context to occur once. The corrected helper verifies each recorded positive occurrence count and replaces exactly those occurrences. Candidate fixture/reference/plan/expectations remain unchanged.",
+  "candidate_calls": 0
+}

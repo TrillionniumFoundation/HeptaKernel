@@ -1,0 +1,159 @@
+{
+  "schema": "heptakernel.byte-jhash-independent-complete-fixture-peer.v1",
+  "status": "SOURCE_AND_INDEPENDENT_MATH_PEER_PASS_NOT_NATIVE",
+  "reviewer": "/root/offline_link_review",
+  "fixture_ready": {
+    "bytes": 7886,
+    "sha256": "5c431c171d140a067cbf8d0a06dbc9eddc686f927bdb6da6a2939ef7966f8a35",
+    "git_blob": "de645d09f9bbfac469fe29aef7f50a22740ac5a2"
+  },
+  "C": {
+    "bytes": 18749,
+    "sha256": "858501532ba4d6677de9d3bdd7ae3e15ee5574844a30364a6630e10dfff20845",
+    "git_blob": "ceb80122f0adc0f3b1458d1329ba149915623568"
+  },
+  "source_reference_ABI": {
+    "source": {
+      "bytes": 10400,
+      "sha256": "87a8d5d743f208a1c9ece17cada18f7ed820d4da7ae083cf4c426fa346646914",
+      "git_blob": "53404e8993042bb9eaf05e4eaf5ba8e9aef03329"
+    },
+    "ABI": {
+      "bytes": 17776,
+      "sha256": "a996ce7cc575378d73d4a6ea3cacb2e29e12e3ee78dfa0ac565fa6ddecb4800c",
+      "git_blob": "f46218ecd41a4470d7ef75d623846e4683d67ab7"
+    },
+    "reference": {
+      "bytes": 3669,
+      "sha256": "2728025b20c960c429f9cc7cd1a9f65ae55cc72ce0757ca39494fdef9fbc100c",
+      "git_blob": "631a782aadbb3d46c8e82dc7c46846d6086c04ab"
+    }
+  },
+  "corrected_metadata": {
+    "bytes": 352,
+    "git_blob": "91dbf609bb9013768676a9c8de0f540c5da3b1ec"
+  },
+  "corrected_core_peer": {
+    "git_blob": "d6d133ea88d99713f5da03bb11bb91b3ead79078",
+    "status": "Prior independent corrected-core source/reference/metadata PASS; no original failure erased."
+  },
+  "independent_oracle": {
+    "method": {
+      "bytes": 2066,
+      "sha256": "b66565d3c6f54aabc04c53a06a42e46be9148d583f329b3769fae97842e86ae2",
+      "git_blob": "1e0e6684d5215a1090b11516de18bccab6f5fea5"
+    },
+    "freeze_origin": {
+      "bytes": 1243,
+      "sha256": "f70f44474a4b05c9e9b0b64cb3f99a140047699389562ab6a93bdd9a5fbb7a04",
+      "git_blob": "759698875c9946ff7c1190e7e5705c40db9a10af"
+    },
+    "driver": {
+      "bytes": 6059,
+      "sha256": "a2df6e00ece7b1bd854d1fbe9b2336d6f07478c9d5b815da61d57c626495eec9",
+      "git_blob": "94fe8c5989d138fde45fa5a51a4a510ce54735ad"
+    },
+    "actual_result": {
+      "bytes": 5147,
+      "sha256": "8856b3f1305b0209e966d949813d89e69bc232b21c93e9ac2b9df0d0c856f4c0",
+      "git_blob": "e1a1d0251d7e458d29e433b0e57311d2a1af5c18"
+    },
+    "independent_of_author_method": "Algorithm frozen before reading the author's C fixture. Author numeric method 0040bd6c076b3d3e48f047d418728872805a4bfe was neither fetched nor executed.",
+    "arithmetic": "BigInt residues modulo 2^32, multiplication/division rotations, fixed mix/final row tables and ascending byte-polynomial block accumulation. No C/HIA source interpretation."
+  },
+  "source_relation_review": {
+    "method": {
+      "bytes": 5973,
+      "sha256": "f322f783dce4aa3a749096020ca606680b834e90daed62522c7ae4ee52585d8e",
+      "git_blob": "17e05fbd959aa40e25433724afecf0c827a7ae07"
+    },
+    "actual_result": {
+      "bytes": 5539,
+      "sha256": "bf32953433b7295d78ab2e45022ec74b6e86826011f110691c6a3ef18ac7f339",
+      "git_blob": "6d179b960471e20c7b212a1f55864ce366367b57"
+    },
+    "contexts": 15,
+    "complete_retained_functions": 9,
+    "details": "All declared occurrence counts are honored, including three public-symbol substitutions. Whole candidate and parent files reconstruct in both directions. All nine retained complete helper bodies match their individual identities."
+  },
+  "findings": [
+    {
+      "area": "Separate original reference backing",
+      "conclusion": "The normal corpus writes bytes through an unsigned-char view of a separate declared uint32_t[1024], retaining 4-byte alignment for all original Linux prefix reads. HIA layouts are independently aligned, offset by 13, or placed against the end guard. The original reference never receives candidate unaligned or invalid-backing views."
+    },
+    {
+      "area": "Defined C arithmetic",
+      "conclusion": "Ripple sum and borrow remain one-bit states; their output shifts are 0..31. Bit rotation maps each source bit through (i+count)&31. The byte reader selects unsigned byte bits and packs them into u32 positions 0..31. Prefix groups are floor((n-1)/12) only after n=0 is rejected, and the final packed tail has 1..12 bytes."
+    },
+    {
+      "area": "Finite input recipe",
+      "conclusion": "All frozen arrays match the plan. Seven patterns retain byte truncation, alternating/walking bits, wrapped golden products and exact 32-bit xorshift order. The independent numerical driver regenerates every byte recipe before hashing; it does not trust supplied case answers or input fingerprints."
+    },
+    {
+      "area": "Every expected row and control",
+      "conclusion": "All 4032 numeric rows, their input fingerprints and 8 fixed negative controls were independently recomputed. The entire 604671-byte rows JSON and 1058-byte control JSON match. Controls distinguish zero finalization, a wrong 12-byte boundary, wrong length scaling, ignored seed, opposite prefix endianness, omitted final, hidden high return bits and a wrong extent unit."
+    },
+    {
+      "area": "Whole expected output",
+      "conclusion": "The independent model produces exactly the full 203120-byte expected stdout, including 4032 CASE lines and final predicted summary. Separately, the exact C format literals and all 6 CASE/13 summary argument expressions reconstruct the same complete stdout. The prediction's embedded NATIVE_REFERENCE_ORACLE_PASS string does not establish an actual run."
+    },
+    {
+      "area": "Return observation",
+      "conclusion": "The machine declaration returns uint64_t. Both backed and raw-FFI paths retain full u64 equality before record(got), and record feeds all eight result bytes. The high-half control has equal low32 bits but different u64 values, ensuring the observation contract cannot be satisfied by truncating to u32."
+    },
+    {
+      "area": "Backed geometry",
+      "conclusion": "All 1071 length/extent/layout combinations fit the actual 8192-byte source region. Maximum normal n is 4095, maximum extent is 4112, and offset13 ends at 4125. Copy length is min(n,extent) and never exceeds the separate 4096-byte original reference array. Input pages are read-only during each candidate call and all 8192 bytes are compared afterwards."
+    },
+    {
+      "area": "Zero and short geometry qualification",
+      "conclusion": "The exact zero-extent end-layout ternary uses the start of real backing rather than the guard. Nonempty end views meet the guard. Legal backed short tests remain distinct from the 48 explicitly invalid-backing FFI no-access probes; the latter do not expand the logical readbuf domain."
+    },
+    {
+      "area": "Counts and ordering",
+      "conclusion": "72 lengths x 8 seeds x 7 patterns give 4032 vectors. Six ordinary calls give 24192; 3976 positive vectors x 9 cuts give 35784; 8 huge lengths x 2 seeds x 3 layouts x 7 extents give 336; zero/short FFI groups add 24 each, totaling 60360. Backed calls account for all 494075904 compared bytes. There are 4040 original Linux calls including 8 controls and 4032 bit-oracle checks."
+    },
+    {
+      "area": "Mix/final partition and fingerprints",
+      "conclusion": "The independent model derives 87584 prefix mix groups, 3976 positive finals and 1077104 original input bytes. It feeds every planned result in exact C campaign order and obtains fingerprint 299bdae3f639413c."
+    },
+    {
+      "area": "Source binding",
+      "conclusion": "Core HIA 53404e89, reference 631a782a, corrected ABI f46218ec and corrected metadata 91dbf609 remain unchanged. This increment does not reopen or erase the earlier metadata offset defect; that source prediction was corrected and independently checked before this fixture."
+    }
+  ],
+  "preserved_reviewer_failure": {
+    "original_method": {
+      "bytes": 5865,
+      "sha256": "54de1bbf9566be8f6fb4025504cd792cb97358042d207ae1fc8f0d94ddf23167",
+      "git_blob": "7a126a01b54e6113cf85669a7076e0a5d8d2ffa4"
+    },
+    "original_actual_failure": {
+      "bytes": 347,
+      "sha256": "a20a8ca4112e7b2600298ee8f4381b5272a4dc2d0bae3306a9b23d59b9811087",
+      "git_blob": "bde8ba7e623b6c842f835f7078b3450cd4fda65a"
+    },
+    "fix": {
+      "bytes": 2284,
+      "sha256": "eec318570a72cf5bc38599cacff7d2014fe3ed8ec63172a7cfdd78a33d9055ca",
+      "git_blob": "84d126f2eefc9e6b2e6f01b0557dbe0dee5ffb65"
+    },
+    "reason": "The first source-review helper incorrectly assumed every relation context occurred once. The frozen relation correctly declared three public-symbol occurrences. The helper was corrected to honor and verify declared multiplicities; candidate files were untouched.",
+    "candidate_failure": false
+  },
+  "remaining_blocking_source_findings": [],
+  "limits": {
+    "finite_corpus_not_all_u32_inputs": true,
+    "original_reference_target": "Pinned generic Linux on x86-64 little-endian LP64, GNU11, 4096-byte pages.",
+    "original_architecture_overrides_qualified": false,
+    "raw_FFI_outside_valid_view_domain": true,
+    "current_native_result": false,
+    "future_native_observer_requirement": "Compare all stdout bytes before parsing only the last JSON line.",
+    "new_compiler_calls": 0,
+    "new_GCC_calls": 0,
+    "new_C_calls": 0,
+    "new_native_calls": 0,
+    "new_guest_calls": 0,
+    "ref_changes": 0
+  }
+}
