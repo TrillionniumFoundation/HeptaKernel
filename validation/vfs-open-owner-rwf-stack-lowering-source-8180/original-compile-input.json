@@ -1,0 +1,115 @@
+{
+  "schema": "heptakernel.vfs-open-owner-rwf-stack-lowering-original-compile-input.v1",
+  "status": "SOURCE_ONLY_NO_COMPILER_RUN",
+  "authoring_source": {
+    "path": "src/vfs_open_owner_rwf_stack_lowered.hepta.in",
+    "bytes": 201077,
+    "sha256": "b42bb0256598198e8f6874179e183b2cbaf16d7c33eb6a6c114b2dfcbaa9cb44",
+    "git_blob": "48f56365ee31f73f90fc58a657d90ffb31c0a132"
+  },
+  "compiler_input": {
+    "path": "src/vfs_open_owner_rwf_stack_lowered_views.hepta.in",
+    "bytes": 201112,
+    "sha256": "bb3afa0f1a6c8959d771731bf2ede61d35f20b57d4566c05a2642fdc4d7d530d",
+    "git_blob": "72a17b38ccc03d72c786d57ee137d68c6560f74a"
+  },
+  "original_authoring_source": {
+    "path": "src/vfs_open_owner_rwf.hepta",
+    "bytes": 184135,
+    "sha256": "916787e6f95146c47398235a1d14dcba490a684b0ac89d8a28693b6b6eba7f2d",
+    "git_blob": "785daa40333d30d09d7ede14659821d11bce5a0a"
+  },
+  "original_compiler_input": {
+    "path": "validation/vfs-open-owner-rwf-stack-lowering-source-8180/inputs/original-owner-views.hepta.in",
+    "bytes": 184170,
+    "sha256": "29aaa11182609e7c21841aee134d1441632fe139d2658157569b110a301ddc72",
+    "git_blob": "456122f7e23d71709042b66f2d56afbcef202bee"
+  },
+  "original_provider_source": {
+    "path": "tools/build_hia_vfs_linked_io.py",
+    "bytes": 12668,
+    "sha256": "e481b700b5e407919d2c9899659d318f63bfefd54459698857643215bc032a05",
+    "git_blob": "b271bc5843a2db12a4d839f7f1352ed73429bfe3"
+  },
+  "original_provider_function": {
+    "bytes": 1004,
+    "sha256": "ad2d6e326988484bd90ddb7b3412521a877f7eb66c83e7ecd750b9321c29239e",
+    "git_blob": "772ba7d82c0be0f2ae5492a92c6a104c9b7c60f2",
+    "text": "def provider_source(source: bytes, symbol: str, suffix: str = \"\") -> bytes:\n    \"\"\"Only the profile/export declaration changes for a production provider.\"\"\"\n    header, body = source.split(b\"\\n\", 1)\n    assert header == b\"hia-asm.v1 hepta.hia.program.v8 selfhost_elf\"\n    assert body.startswith((\"fn \" + symbol + \"(\").encode())\n    public = symbol + suffix\n    wrapper = b\"\"\n    if suffix:\n        # A native wrapper lets guest control objects coexist with production.\n        wrapper = (f\"fn {public}(request:readbuf,user:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)\\n\"\n                   \"block start(request:readbuf,user:mutbuf,state:mutbuf)\\n\"\n                   f'  result:u32 = call(request,user,state) {{\"function\":\"{symbol}\"}}\\n'\n                   \"  ret(result)\\nend\\n\").encode()\n    result = PROFILE + (\"exports(\" + public + \")\\n\").encode() + wrapper + body\n    assert result.endswith(body)\n    if not suffix: assert result.split(b\"\\n\", 2)[2] == body\n    return result\n\n"
+  },
+  "arguments": {
+    "symbol": "open_owner_rwf",
+    "suffix": ""
+  },
+  "transformation": {
+    "old_prefix": "hia-asm.v1 hepta.hia.program.v8 selfhost_elf\n",
+    "new_prefix": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(open_owner_rwf)\n",
+    "whole_body_unchanged": true,
+    "additional_authored_wrapper": false
+  },
+  "binding_checks": {
+    "candidate_views_back_to_v8_exact": true,
+    "original_views_back_to_v8_exact": true
+  },
+  "original_tool": {
+    "path": "ordinary/compiler-rebuilt-2",
+    "bytes": 810457,
+    "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f",
+    "toolchain": "Existing complete original 43-file ordinary views58c; ROOT has independently recovered and hashed it.",
+    "shared_source_mutation": false
+  },
+  "future_process": {
+    "compiler_invocations": 2,
+    "argv": [
+      "<isolated exact original compiler snapshot>"
+    ],
+    "stdin": "Whole frozen compiler_input above",
+    "environment": {
+      "PATH": ""
+    },
+    "original_strict_compile_twice_timeout_seconds": 60,
+    "required_stdout": "Both complete successful original ELF outputs must match byte-for-byte.",
+    "required_stderr": "Preserve complete original stderr for both calls, including failure.",
+    "execute_here": false,
+    "activate_CI": false,
+    "update_ref": false
+  },
+  "expected_object_semantics": {
+    "export": "open_owner_rwf",
+    "parameters": [
+      "readbuf",
+      "mutbuf",
+      "mutbuf"
+    ],
+    "result": "u32",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "imports": [],
+    "no_extra_wrapper_from_provider_source": true,
+    "metadata": "Original borrowed-view profile/contract; must be checked against complete actual output, not inferred as PASS from this source."
+  },
+  "future_native_validation": {
+    "original_qualification_source": {
+      "path": "tests/test_x86_vfs_preadv2_syscalls.py",
+      "bytes": 37759,
+      "sha256": "90c4b9811e8857e540eb28beccc07ca009c7f52bf6ced464d314d6a23b6e04a2",
+      "git_blob": "56cc286352cf2a1de2ff1b2578d82f4760bab06f"
+    },
+    "original_builder": {
+      "path": "tools/build_hia_vfs_preadv2.py",
+      "bytes": 13905,
+      "sha256": "794f0ebd26c9c4508f52c73a9f95dd09753f0c565577100831040b0c15999af6",
+      "git_blob": "6c364e64fb1f4dd7020ff5c7c19b2db20af74a06"
+    },
+    "specific_existing_hook": "build_objects(provider_sources={'owner': exact candidate v8 bytes}); owner_receipts retains actual full native before/after bytes.",
+    "scope": "The new source is an explicit provider override, so original_body_unchanged must be false for the lowered owner. Do not edit the original source/hash gate or silently call a replacement a production-original body.",
+    "actual_calls": null
+  },
+  "actual_object": null,
+  "actual_native_result": null,
+  "actual_stack_result": null
+}

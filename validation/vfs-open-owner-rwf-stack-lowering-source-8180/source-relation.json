@@ -1,0 +1,549 @@
+{
+  "schema": "heptakernel.vfs-open-owner-rwf-stack-lowering-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "original": {
+    "path": "src/vfs_open_owner_rwf.hepta",
+    "bytes": 184135,
+    "sha256": "916787e6f95146c47398235a1d14dcba490a684b0ac89d8a28693b6b6eba7f2d",
+    "git_blob": "785daa40333d30d09d7ede14659821d11bce5a0a"
+  },
+  "candidate": {
+    "path": "src/vfs_open_owner_rwf_stack_lowered.hepta.in",
+    "bytes": 201077,
+    "sha256": "b42bb0256598198e8f6874179e183b2cbaf16d7c33eb6a6c114b2dfcbaa9cb44",
+    "git_blob": "48f56365ee31f73f90fc58a657d90ffb31c0a132"
+  },
+  "history": [
+    {
+      "path": "src/vfs_open_owner_rwf_stack_leafs.hepta.in",
+      "bytes": 189223,
+      "sha256": "f8ce7f4eb15d7048750ed9205aaf2bdbee4e6b258a9e6257b1085b7f50a219a1",
+      "git_blob": "79a9550a39906e1cebb973e72fd47bf513a0d17e"
+    }
+  ],
+  "whole_forward_exact": true,
+  "whole_inverse_exact": true,
+  "literal_patch_count": 6,
+  "literal_patches": [
+    {
+      "ordinal": 1,
+      "purpose": "Keep exact public guard decision via rwf_admit, specialize admitted phase/op routes, sequence prepare headers and finish.",
+      "name": "open_owner_rwf",
+      "old": "fn open_owner_rwf(q:readbuf,r:mutbuf,s:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(q:readbuf,r:mutbuf,s:mutbuf)\n  qn:usize = buffer.len(q)\n  sn:usize = buffer.len(s)\n  prep:usize = const() {\"value\":48}\n  commit:usize = const() {\"value\":8408}\n  state:usize = const() {\"value\":8992}\n  is_prep:bool = compare.eq(qn,prep)\n  is_commit:bool = compare.eq(qn,commit)\n  q_shape:bool = bool.or(is_prep,is_commit)\n  s_shape:bool = compare.eq(sn,state)\n  shape:bool = bool.and(q_shape,s_shape)\n  branch shape decode(q,r,s,is_prep) bad()\nblock decode(dq:readbuf,dr:mutbuf,ds:mutbuf,preparing:bool)\n  zero:u64 = const() {\"value\":0}\n  two:u64 = const() {\"value\":2}\n  eight:u64 = const() {\"value\":8}\n  five:u64 = const() {\"value\":5}\n  six:u64 = const() {\"value\":6}\n  phase:u64 = call(dq,zero) {\"function\":\"request_at\"}\n  op:u64 = call(dq,eight) {\"function\":\"request_at\"}\n  expected:u64 = select(preparing,zero,two)\n  phase_okay:bool = compare.eq(phase,expected)\n  lower:bool = compare.ge(op,five)\n  upper:bool = compare.le(op,six)\n  known:bool = bool.and(lower,upper)\n  valid:bool = bool.and(phase_okay,known)\n  branch valid dispatch(dq,dr,ds,preparing) bad()\nblock dispatch(eq:readbuf,er:mutbuf,es:mutbuf,prep_mode:bool)\n  branch prep_mode prepare(eq,er,es) commit(eq,er,es)\nblock prepare(pq:readbuf,pr:mutbuf,ps:mutbuf)\n  actual:usize = buffer.len(pr)\n  wanted:usize = const() {\"value\":4232}\n  room:bool = compare.eq(actual,wanted)\n  branch room plan(pq,pr,ps) bad()\nblock plan(iq:readbuf,ir:mutbuf,is:mutbuf)\n  code:u32 = call(iq,ir,is) {\"function\":\"open_owner\"}\n  none:u32 = const() {\"value\":0}\n  okay:bool = compare.eq(code,none)\n  branch okay status(iq,ir,code) returned(code)\nblock status(bq:readbuf,br:mutbuf,rc:u32)\n  error_at:u64 = const() {\"value\":8}\n  error:u64 = call(br,error_at) {\"function\":\"state_at\"}\n  no_error:u64 = const() {\"value\":0}\n  ready:bool = compare.eq(error,no_error)\n  branch ready bind(bq,br,rc) returned(rc)\nblock bind(tq:readbuf,tr:mutbuf,trc:u32)\n  flags_at:u64 = const() {\"value\":40}\n  offset_at:u64 = const() {\"value\":32}\n  bind_flags_at:u64 = const() {\"value\":4216}\n  bind_offset_at:u64 = const() {\"value\":4224}\n  flags:u64 = call(tq,flags_at) {\"function\":\"request_at\"}\n  offset:u64 = call(tq,offset_at) {\"function\":\"request_at\"}\n  bound_flags:u32 = call(tr,bind_flags_at,flags) {\"function\":\"put\"}\n  bound_offset:u32 = call(tr,bind_offset_at,offset) {\"function\":\"put\"}\n  ret(trc)\nblock commit(cq:readbuf,cr:mutbuf,cs:mutbuf)\n  committed:u32 = call(cq,cr,cs) {\"function\":\"open_owner\"}\n  ret(committed)\nblock returned(result:u32)\n  ret(result)\nblock bad()\n  error_code:u32 = const() {\"value\":4294967291}\n  ret(error_code)\nend\n",
+      "new": "fn open_owner_rwf(q:readbuf,r:mutbuf,s:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(q:readbuf,r:mutbuf,s:mutbuf)\n  mode:u32 = call(q,r,s) {\"function\":\"rwf_admit\"}\n  zero:u32 = const() {\"value\":0}\n  preparing:bool = compare.eq(mode,zero)\n  branch preparing prepare(q,r,s) choose_commit(q,r,s,mode)\nblock prepare(pq:readbuf,pr:mutbuf,ps:mutbuf)\n  code:u32 = call(pq,pr,ps) {\"function\":\"rwf_plan_headers\"}\n  no_error:u32 = const() {\"value\":0}\n  okay:bool = compare.eq(code,no_error)\n  branch okay finish(pq,pr,ps) returned(code)\nblock finish(fq:readbuf,fr:mutbuf,fs:mutbuf)\n  result:u32 = call(fq,fr,fs) {\"function\":\"rwf_finish_prepare\"}\n  ret(result)\nblock choose_commit(cq:readbuf,cr:mutbuf,cs:mutbuf,cmode:u32)\n  one:u32 = const() {\"value\":1}\n  committing:bool = compare.eq(cmode,one)\n  branch committing commit(cq,cr,cs) bad()\nblock commit(kq:readbuf,kr:mutbuf,ks:mutbuf)\n  committed:u32 = call(kq,kr,ks) {\"function\":\"pio_commit\"}\n  ret(committed)\nblock returned(rc:u32)\n  ret(rc)\nblock bad()\n  invalid:u32 = const() {\"value\":4294967291}\n  ret(invalid)\nend\n",
+      "old_identity": {
+        "bytes": 2668,
+        "sha256": "7fff0838f6b781ad25a7739bfbafec84a7834726f7b332dc8a0501b410ed7ab3",
+        "git_blob": "c8a80cb0f5b0cbfd48e6a4064f5f1d7a07e29831"
+      },
+      "new_identity": {
+        "bytes": 1080,
+        "sha256": "51c076497bc496b6b26fa710e8685d493919ceb44be0afd3a5916681cbe90c64",
+        "git_blob": "11d0a212914ec50100524ef7b33deaaa5ec24dde"
+      }
+    },
+    {
+      "ordinal": 2,
+      "purpose": "Inline the unchanged original eight-byte loop after the exact original u64 offset calculation.",
+      "name": "request_at",
+      "old": "fn request_at(start_q:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_q:readbuf,start_at:u64)\n  start_offset:usize = int.cast(start_at) {\"mode\":\"wrap\"}\n  start_result:u64 = call(start_q,start_offset) {\"function\":\"read_request_u64\"}\n  ret(start_result)\nend\n",
+      "new": "fn request_at(start_q:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_q:readbuf,start_at:u64)\n  start_offset:usize = int.cast(start_at) {\"mode\":\"wrap\"}\n  start_first:u64 = const() {\"value\":0}\n  start_initial:u64 = const() {\"value\":0}\n  jump loop(start_q,start_offset,start_first,start_initial)\nblock loop(loop_input:readbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)\n  loop_width:u64 = const() {\"value\":8}\n  loop_more:bool = compare.lt(loop_index,loop_width)\n  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)\nblock read_byte(read_byte_byte_input:readbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)\n  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {\"mode\":\"wrap\"}\n  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)\n  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)\n  read_byte_widened:u64 = int.cast(read_byte_octet) {\"mode\":\"wrap\"}\n  read_byte_eight:u64 = const() {\"value\":8}\n  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)\n  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)\n  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)\n  read_byte_one:u64 = const() {\"value\":1}\n  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)\n  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+      "old_identity": {
+        "bytes": 289,
+        "sha256": "3fc8ca2ef38e821e9ba5e685c43e808836f5dce66150f2b113a9de8e4925cf72",
+        "git_blob": "04b780a26fa9fe57413cf285f40b4f3ad51a7711"
+      },
+      "new_identity": {
+        "bytes": 1567,
+        "sha256": "73d99d454fcfeef6e797618046ddc12ce49098c13a93076eed41921ac83989c4",
+        "git_blob": "e5300ed504307baa566c67e963e32bd67c090f68"
+      }
+    },
+    {
+      "ordinal": 3,
+      "purpose": "Inline the unchanged original eight-byte loop after the exact original u64 offset calculation.",
+      "name": "state_at",
+      "old": "fn state_at(start_s:mutbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_s:mutbuf,start_at:u64)\n  start_offset:usize = int.cast(start_at) {\"mode\":\"wrap\"}\n  start_result:u64 = call(start_s,start_offset) {\"function\":\"read_table_u64\"}\n  ret(start_result)\nend\n",
+      "new": "fn state_at(start_s:mutbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_s:mutbuf,start_at:u64)\n  start_offset:usize = int.cast(start_at) {\"mode\":\"wrap\"}\n  start_first:u64 = const() {\"value\":0}\n  start_initial:u64 = const() {\"value\":0}\n  jump loop(start_s,start_offset,start_first,start_initial)\nblock loop(loop_input:mutbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)\n  loop_width:u64 = const() {\"value\":8}\n  loop_more:bool = compare.lt(loop_index,loop_width)\n  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)\nblock read_byte(read_byte_byte_input:mutbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)\n  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {\"mode\":\"wrap\"}\n  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)\n  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)\n  read_byte_widened:u64 = int.cast(read_byte_octet) {\"mode\":\"wrap\"}\n  read_byte_eight:u64 = const() {\"value\":8}\n  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)\n  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)\n  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)\n  read_byte_one:u64 = const() {\"value\":1}\n  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)\n  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+      "old_identity": {
+        "bytes": 283,
+        "sha256": "de2cb05c0b159858b2ef669c7f109a9512384eb34021fadc140c9f2014a3638c",
+        "git_blob": "f6ecf9c4707e8945c51f9e012ca9f0a5eda4d252"
+      },
+      "new_identity": {
+        "bytes": 1561,
+        "sha256": "a0e36c998d8eb8502e7d2a55dd013379d2feb0bf415ca7405f5c5789526e2575",
+        "git_blob": "7007a276d94c9b76bdb52c062ef5af16e8936963"
+      }
+    },
+    {
+      "ordinal": 4,
+      "purpose": "Inline the unchanged original eight-byte loop after the exact original u64 offset calculation.",
+      "name": "field",
+      "old": "fn field(start_s:mutbuf,start_base:u64,start_field:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_s:mutbuf,start_base:u64,start_field:u64)\n  start_at:u64 = int.add.wrap(start_base,start_field)\n  start_result:u64 = call(start_s,start_at) {\"function\":\"state_at\"}\n  ret(start_result)\nend\n",
+      "new": "fn field(start_s:mutbuf,start_base:u64,start_field:u64) -> (u64) effects(read,trap) entry(start)\nblock start(start_s:mutbuf,start_base:u64,start_field:u64)\n  start_at:u64 = int.add.wrap(start_base,start_field)\n  start_offset:usize = int.cast(start_at) {\"mode\":\"wrap\"}\n  start_first:u64 = const() {\"value\":0}\n  start_initial:u64 = const() {\"value\":0}\n  jump loop(start_s,start_offset,start_first,start_initial)\nblock loop(loop_input:mutbuf,loop_base_offset:usize,loop_index:u64,loop_accumulator:u64)\n  loop_width:u64 = const() {\"value\":8}\n  loop_more:bool = compare.lt(loop_index,loop_width)\n  branch loop_more read_byte(loop_input,loop_base_offset,loop_index,loop_accumulator) done(loop_accumulator)\nblock read_byte(read_byte_byte_input:mutbuf,read_byte_word_offset:usize,read_byte_byte_index:u64,read_byte_current:u64)\n  read_byte_index_usize:usize = int.cast(read_byte_byte_index) {\"mode\":\"wrap\"}\n  read_byte_address:usize = int.add.wrap(read_byte_word_offset,read_byte_index_usize)\n  read_byte_octet:u8 = buffer.load(read_byte_byte_input,read_byte_address)\n  read_byte_widened:u64 = int.cast(read_byte_octet) {\"mode\":\"wrap\"}\n  read_byte_eight:u64 = const() {\"value\":8}\n  read_byte_shift:u64 = int.mul.wrap(read_byte_byte_index,read_byte_eight)\n  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)\n  read_byte_combined:u64 = bit.or(read_byte_current,read_byte_shifted)\n  read_byte_one:u64 = const() {\"value\":1}\n  read_byte_next:u64 = int.add.wrap(read_byte_byte_index,read_byte_one)\n  jump loop(read_byte_byte_input,read_byte_word_offset,read_byte_next,read_byte_combined)\nblock done(done_value:u64)\n  ret(done_value)\nend\n",
+      "old_identity": {
+        "bytes": 302,
+        "sha256": "fd04a0796bc629dd3e73877bd9f5e99e79df22b528d3a16b29694cd4c5db0570",
+        "git_blob": "098a89d2923d438a94fbd6fe8a85a49c6c25b0f4"
+      },
+      "new_identity": {
+        "bytes": 1648,
+        "sha256": "d5a2dcd57e8caf7e946e6e5034fd75ca0c27e942b0886fd682960f332c94f1dc",
+        "git_blob": "48dbb92c8bd40cb30b566047782d2061955730b9"
+      }
+    },
+    {
+      "ordinal": 5,
+      "purpose": "Inline the unchanged original eight-byte loop after the exact original u64 offset calculation.",
+      "name": "put",
+      "old": "fn put(start_s:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)\nblock start(start_s:mutbuf,start_at:u64,start_value:u64)\n  start_offset:usize = int.cast(start_at) {\"mode\":\"wrap\"}\n  start_result:u32 = call(start_s,start_offset,start_value) {\"function\":\"write_u64\"}\n  ret(start_result)\nend\n",
+      "new": "fn put(start_s:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)\nblock start(start_s:mutbuf,start_at:u64,start_value:u64)\n  start_offset:usize = int.cast(start_at) {\"mode\":\"wrap\"}\n  start_first:u64 = const() {\"value\":0}\n  jump loop(start_s,start_offset,start_value,start_first)\nblock loop(loop_output:mutbuf,loop_base_offset:usize,loop_word:u64,loop_index:u64)\n  loop_width:u64 = const() {\"value\":8}\n  loop_more:bool = compare.lt(loop_index,loop_width)\n  branch loop_more write_byte(loop_output,loop_base_offset,loop_word,loop_index) done()\nblock write_byte(write_byte_byte_output:mutbuf,write_byte_word_offset:usize,write_byte_source:u64,write_byte_byte_index:u64)\n  write_byte_index_usize:usize = int.cast(write_byte_byte_index) {\"mode\":\"wrap\"}\n  write_byte_address:usize = int.add.wrap(write_byte_word_offset,write_byte_index_usize)\n  write_byte_eight:u64 = const() {\"value\":8}\n  write_byte_shift:u64 = int.mul.wrap(write_byte_byte_index,write_byte_eight)\n  write_byte_shifted:u64 = int.shr.checked(write_byte_source,write_byte_shift)\n  write_byte_octet:u8 = int.cast(write_byte_shifted) {\"mode\":\"wrap\"}\n  _ = buffer.store(write_byte_byte_output,write_byte_address,write_byte_octet)\n  write_byte_one:u64 = const() {\"value\":1}\n  write_byte_next:u64 = int.add.wrap(write_byte_byte_index,write_byte_one)\n  jump loop(write_byte_byte_output,write_byte_word_offset,write_byte_source,write_byte_next)\nblock done()\n  done_success:u32 = const() {\"value\":0}\n  ret(done_success)\nend\n",
+      "old_identity": {
+        "bytes": 318,
+        "sha256": "269092c4f3227b1b073589701e958796bfcc9efbf52b968a24792bc136c9f53f",
+        "git_blob": "a0502a7624bea542c84b8a82e7238c0ea572a6b5"
+      },
+      "new_identity": {
+        "bytes": 1504,
+        "sha256": "1f57c013f7b4aa486fbad070a4a09f8f70151cdb9c0bba06bf0fd751de9df60b",
+        "git_blob": "8510aa3a101cdee27e7592bb0ca0f9bfbfe5930f"
+      }
+    },
+    {
+      "ordinal": 6,
+      "purpose": "Append five private helpers after the complete unchanged final original definition.",
+      "name": "after_rwf_effective",
+      "old": "fn rwf_effective(op:u64,flags:u64,offset:u64,size:u64,cursor:u64,rwf:u64) -> (u64) effects() entry(start)\nblock start(op:u64,flags:u64,offset:u64,size:u64,cursor:u64,rwf:u64)\n  current:u64 = const() {\"value\":18446744073709551615}\n  sequential:bool = compare.eq(offset,current)\n  position:u64 = select(sequential,cursor,offset)\n  append_mask:u64 = const() {\"value\":16}\n  noappend_mask:u64 = const() {\"value\":32}\n  zero:u64 = const() {\"value\":0}\n  force_bit:u64 = bit.and(rwf,append_mask)\n  suppress_bit:u64 = bit.and(rwf,noappend_mask)\n  force:bool = compare.ne(force_bit,zero)\n  keep:bool = compare.eq(suppress_bit,zero)\n  original:bool = compare.ne(flags,zero)\n  retained:bool = bool.and(original,keep)\n  append:bool = bool.or(force,retained)\n  write_op:u64 = const() {\"value\":6}\n  writing:bool = compare.eq(op,write_op)\n  appending:bool = bool.and(writing,append)\n  effective:u64 = select(appending,size,position)\n  ret(effective)\nend\n",
+      "new": "fn rwf_effective(op:u64,flags:u64,offset:u64,size:u64,cursor:u64,rwf:u64) -> (u64) effects() entry(start)\nblock start(op:u64,flags:u64,offset:u64,size:u64,cursor:u64,rwf:u64)\n  current:u64 = const() {\"value\":18446744073709551615}\n  sequential:bool = compare.eq(offset,current)\n  position:u64 = select(sequential,cursor,offset)\n  append_mask:u64 = const() {\"value\":16}\n  noappend_mask:u64 = const() {\"value\":32}\n  zero:u64 = const() {\"value\":0}\n  force_bit:u64 = bit.and(rwf,append_mask)\n  suppress_bit:u64 = bit.and(rwf,noappend_mask)\n  force:bool = compare.ne(force_bit,zero)\n  keep:bool = compare.eq(suppress_bit,zero)\n  original:bool = compare.ne(flags,zero)\n  retained:bool = bool.and(original,keep)\n  append:bool = bool.or(force,retained)\n  write_op:u64 = const() {\"value\":6}\n  writing:bool = compare.eq(op,write_op)\n  appending:bool = bool.and(writing,append)\n  effective:u64 = select(appending,size,position)\n  ret(effective)\nend\n\nfn rwf_admit(q:readbuf,r:mutbuf,s:mutbuf) -> (u32) effects(read,trap) entry(start)\nblock start(q:readbuf,r:mutbuf,s:mutbuf)\n  qn:usize = buffer.len(q)\n  sn:usize = buffer.len(s)\n  prep:usize = const() {\"value\":48}\n  commit:usize = const() {\"value\":8408}\n  state:usize = const() {\"value\":8992}\n  is_prep:bool = compare.eq(qn,prep)\n  is_commit:bool = compare.eq(qn,commit)\n  q_shape:bool = bool.or(is_prep,is_commit)\n  s_shape:bool = compare.eq(sn,state)\n  shape:bool = bool.and(q_shape,s_shape)\n  branch shape decode(q,r,s,is_prep) bad()\nblock decode(dq:readbuf,dr:mutbuf,ds:mutbuf,preparing:bool)\n  zero:u64 = const() {\"value\":0}\n  two:u64 = const() {\"value\":2}\n  eight:u64 = const() {\"value\":8}\n  five:u64 = const() {\"value\":5}\n  six:u64 = const() {\"value\":6}\n  phase:u64 = call(dq,zero) {\"function\":\"request_at\"}\n  op:u64 = call(dq,eight) {\"function\":\"request_at\"}\n  expected:u64 = select(preparing,zero,two)\n  phase_okay:bool = compare.eq(phase,expected)\n  lower:bool = compare.ge(op,five)\n  upper:bool = compare.le(op,six)\n  known:bool = bool.and(lower,upper)\n  valid:bool = bool.and(phase_okay,known)\n  branch valid dispatch(dq,dr,ds,preparing) bad()\nblock dispatch(eq:readbuf,er:mutbuf,es:mutbuf,prep_mode:bool)\n  branch prep_mode prepare(eq,er,es) accepted_commit()\nblock prepare(pq:readbuf,pr:mutbuf,ps:mutbuf)\n  actual:usize = buffer.len(pr)\n  wanted:usize = const() {\"value\":4232}\n  room:bool = compare.eq(actual,wanted)\n  branch room accepted_prepare() bad()\nblock accepted_prepare()\n  prepare_mode:u32 = const() {\"value\":0}\n  ret(prepare_mode)\nblock accepted_commit()\n  commit_mode:u32 = const() {\"value\":1}\n  ret(commit_mode)\nblock bad()\n  bad_mode:u32 = const() {\"value\":2}\n  ret(bad_mode)\nend\n\nfn rwf_plan_headers(start_q:readbuf,start_r:mutbuf,start_s:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(start_q:readbuf,start_r:mutbuf,start_s:mutbuf)\n  start_clear:u32 = call(start_r) {\"function\":\"clear_reply\"}\n  start_valid:bool = call(start_s) {\"function\":\"state_valid\"}\n  branch start_valid decode(start_q,start_r,start_s) malformed(start_r)\nblock decode(decode_q:readbuf,decode_r:mutbuf,decode_s:mutbuf)\n  decode_o8:u64 = const() {\"value\":8}\n  decode_o16:u64 = const() {\"value\":16}\n  decode_o24:u64 = const() {\"value\":24}\n  decode_o32:u64 = const() {\"value\":32}\n  decode_o40:u64 = const() {\"value\":40}\n  decode_op:u64 = call(decode_q,decode_o8) {\"function\":\"request_at\"}\n  decode_arg:u64 = call(decode_q,decode_o16) {\"function\":\"request_at\"}\n  decode_extra:u64 = call(decode_q,decode_o24) {\"function\":\"request_at\"}\n  decode_flags:u64 = call(decode_q,decode_o32) {\"function\":\"request_at\"}\n  decode_clo:u64 = call(decode_q,decode_o40) {\"function\":\"request_at\"}\n  jump reserved(decode_r,decode_s,decode_op,decode_arg,decode_extra,decode_flags,decode_clo)\nblock reserved(reserved_r:mutbuf,reserved_s:mutbuf,reserved_op:u64,reserved_arg:u64,reserved_extra:u64,reserved_flags:u64,reserved_clo:u64)\n  reserved_zero:u64 = const() {\"value\":0}\n  reserved_two:u64 = const() {\"value\":2}\n  reserved_io:bool = compare.gt(reserved_op,reserved_two)\n  reserved_a:bool = call(reserved_op,reserved_flags,reserved_extra) {\"function\":\"positional_request\"}\n  reserved_b:bool = call(reserved_clo) {\"function\":\"rwf_valid\"}\n  reserved_c:bool = compare.eq(reserved_extra,reserved_zero)\n  reserved_d:bool = bool.or(reserved_c,reserved_io)\n  reserved_ab:bool = bool.and(reserved_a,reserved_b)\n  reserved_okay:bool = bool.and(reserved_ab,reserved_d)\n  reserved_mask:u64 = const() {\"value\":4294967295}\n  reserved_fd:u64 = bit.and(reserved_arg,reserved_mask)\n  branch reserved_okay run(reserved_r,reserved_s,reserved_op,reserved_fd,reserved_extra,reserved_flags,reserved_clo) invalid(reserved_r)\nblock run(run_r:mutbuf,run_s:mutbuf,run_op:u64,run_fd:u64,run_n:u64,run_offset:u64,run_rwf:u64)\n  run_result:u32 = call(run_r,run_s,run_op,run_fd,run_n) {\"function\":\"rwf_plan_existing_headers\"}\n  ret(run_result)\nblock malformed(malformed_r:mutbuf)\n  malformed_error:u64 = const() {\"value\":18446744073709551611}\n  malformed_status:u32 = const() {\"value\":2}\n  malformed_result:u32 = call(malformed_r,malformed_error,malformed_status) {\"function\":\"reply_error\"}\n  ret(malformed_result)\nblock invalid(invalid_r:mutbuf)\n  invalid_error:u64 = const() {\"value\":18446744073709551594}\n  invalid_status:u32 = const() {\"value\":0}\n  invalid_result:u32 = call(invalid_r,invalid_error,invalid_status) {\"function\":\"reply_error\"}\n  ret(invalid_result)\nend\n\nfn rwf_plan_existing_headers(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_fd:u64,start_n:u64) -> (u32) effects(read,write,trap) entry(start)\nblock start(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_fd:u64,start_n:u64)\n  start_eight:u64 = const() {\"value\":8}\n  start_okay:bool = compare.lt(start_fd,start_eight)\n  branch start_okay source(start_r,start_s,start_op,start_fd,start_n) badfd(start_r)\nblock source(source_r:mutbuf,source_s:mutbuf,source_op:u64,source_fd:u64,source_n:u64)\n  source_width:u64 = const() {\"value\":32}\n  source_eight:u64 = const() {\"value\":8}\n  source_base:u64 = int.mul.wrap(source_fd,source_width)\n  source_obj:u64 = call(source_s,source_base,source_eight) {\"function\":\"field\"}\n  source_fg:u64 = call(source_s,source_base) {\"function\":\"state_at\"}\n  source_zero:u64 = const() {\"value\":0}\n  source_alive:bool = compare.ne(source_obj,source_zero)\n  branch source_alive record(source_r,source_s,source_op,source_fd,source_n,source_fg,source_obj) badfd(source_r)\nblock record(record_r:mutbuf,record_s:mutbuf,record_op:u64,record_fd:u64,record_n:u64,record_fg:u64,record_obj:u64)\n  record_base:u64 = call(record_obj) {\"function\":\"ofd_base\"}\n  record_zero:u64 = const() {\"value\":0}\n  record_o8:u64 = const() {\"value\":8}\n  record_o24:u64 = const() {\"value\":24}\n  record_o32:u64 = const() {\"value\":32}\n  record_o40:u64 = const() {\"value\":40}\n  record_og:u64 = call(record_s,record_base,record_zero) {\"function\":\"field\"}\n  record_inode:u64 = call(record_s,record_base,record_o8) {\"function\":\"field\"}\n  record_mode:u64 = call(record_s,record_base,record_o24) {\"function\":\"field\"}\n  record_flags:u64 = call(record_s,record_base,record_o32) {\"function\":\"field\"}\n  record_refs:u64 = call(record_s,record_base,record_o40) {\"function\":\"field\"}\n  record_two:u64 = const() {\"value\":2}\n  record_io:bool = compare.gt(record_op,record_two)\n  jump io_plan(record_r,record_s,record_op,record_fd,record_n,record_fg,record_obj,record_og,record_inode,record_mode,record_flags)\nblock io_plan(io_plan_r:mutbuf,io_plan_s:mutbuf,io_plan_op:u64,io_plan_fd:u64,io_plan_n:u64,io_plan_fg:u64,io_plan_obj:u64,io_plan_og:u64,io_plan_inode:u64,io_plan_mode:u64,io_plan_flags:u64)\n  io_plan_result:u32 = call(io_plan_r,io_plan_s,io_plan_op,io_plan_fd,io_plan_n,io_plan_fg,io_plan_obj,io_plan_og,io_plan_inode,io_plan_mode,io_plan_flags) {\"function\":\"rwf_plan_io_headers\"}\n  ret(io_plan_result)\nblock badfd(badfd_r:mutbuf)\n  badfd_error:u64 = const() {\"value\":18446744073709551607}\n  badfd_status:u32 = const() {\"value\":0}\n  badfd_result:u32 = call(badfd_r,badfd_error,badfd_status) {\"function\":\"reply_error\"}\n  ret(badfd_result)\nend\n\nfn rwf_plan_io_headers(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_fd:u64,start_n:u64,start_fg:u64,start_obj:u64,start_og:u64,start_inode:u64,start_mode:u64,start_flags:u64) -> (u32) effects(read,write,trap) entry(start)\nblock start(start_r:mutbuf,start_s:mutbuf,start_op:u64,start_fd:u64,start_n:u64,start_fg:u64,start_obj:u64,start_og:u64,start_inode:u64,start_mode:u64,start_flags:u64)\n  start_want:u64 = call(start_op) {\"function\":\"io_permission\"}\n  start_access:u64 = bit.and(start_mode,start_want)\n  start_zero:u64 = const() {\"value\":0}\n  start_okay:bool = compare.ne(start_access,start_zero)\n  branch start_okay count(start_r,start_s,start_op,start_fd,start_n,start_fg,start_obj,start_og,start_inode,start_mode,start_flags) badfd(start_r)\nblock count(count_r:mutbuf,count_s:mutbuf,count_op:u64,count_fd:u64,count_n:u64,count_fg:u64,count_obj:u64,count_og:u64,count_inode:u64,count_mode:u64,count_flags:u64)\n  count_cap:u64 = const() {\"value\":4096}\n  count_okay:bool = compare.le(count_n,count_cap)\n  branch count_okay range(count_r,count_s,count_op,count_fd,count_n,count_fg,count_obj,count_og,count_inode,count_mode,count_flags) invalid(count_r)\nblock range(range_r:mutbuf,range_s:mutbuf,range_op:u64,range_fd:u64,range_n:u64,range_fg:u64,range_obj:u64,range_og:u64,range_inode:u64,range_mode:u64,range_flags:u64)\n  range_base:u64 = call(range_obj) {\"function\":\"ofd_base\"}\n  range_o16:u64 = const() {\"value\":16}\n  range_position:u64 = call(range_s,range_base,range_o16) {\"function\":\"field\"}\n  range_max:u64 = const() {\"value\":9223372036854775807}\n  range_remaining:u64 = int.sub.wrap(range_max,range_position)\n  range_fits:bool = compare.le(range_n,range_remaining)\n  range_four:u64 = const() {\"value\":4}\n  range_positional:bool = compare.gt(range_op,range_four)\n  range_okay:bool = bool.or(range_positional,range_fits)\n  branch range_okay room(range_r,range_s,range_op,range_fd,range_fg,range_obj,range_og,range_inode,range_mode,range_flags) invalid(range_r)\nblock room(room_r:mutbuf,room_s:mutbuf,room_op:u64,room_fd:u64,room_fg:u64,room_obj:u64,room_og:u64,room_inode:u64,room_mode:u64,room_flags:u64)\n  room_actual:usize = buffer.len(room_r)\n  room_want:usize = const() {\"value\":4216}\n  room_enough:bool = compare.ge(room_actual,room_want)\n  branch room_enough ready(room_r,room_s,room_op,room_fd,room_fg,room_obj,room_og,room_inode,room_mode,room_flags) malformed(room_r)\nblock ready(ready_r:mutbuf,ready_s:mutbuf,ready_op:u64,ready_fd:u64,ready_fg:u64,ready_obj:u64,ready_og:u64,ready_inode:u64,ready_mode:u64,ready_flags:u64)\n  ready_ob:u64 = call(ready_obj) {\"function\":\"ofd_base\"}\n  ready_ib:u64 = call(ready_inode) {\"function\":\"inode_base\"}\n  ready_sixteen:u64 = const() {\"value\":16}\n  ready_cursor:u64 = call(ready_s,ready_ob,ready_sixteen) {\"function\":\"field\"}\n  ready_igen:u64 = call(ready_s,ready_ib) {\"function\":\"state_at\"}\n  ready_zero:u64 = const() {\"value\":0}\n  ready_planned:u32 = call(ready_r,ready_zero,ready_fd,ready_fg,ready_obj,ready_og,ready_inode,ready_mode,ready_flags,ready_cursor,ready_igen) {\"function\":\"store_plan\"}\n  ret(ready_planned)\nblock badfd(badfd_r:mutbuf)\n  badfd_error:u64 = const() {\"value\":18446744073709551607}\n  badfd_status:u32 = const() {\"value\":0}\n  badfd_result:u32 = call(badfd_r,badfd_error,badfd_status) {\"function\":\"reply_error\"}\n  ret(badfd_result)\nblock invalid(invalid_r:mutbuf)\n  invalid_error:u64 = const() {\"value\":18446744073709551594}\n  invalid_status:u32 = const() {\"value\":0}\n  invalid_result:u32 = call(invalid_r,invalid_error,invalid_status) {\"function\":\"reply_error\"}\n  ret(invalid_result)\nblock malformed(malformed_r:mutbuf)\n  malformed_error:u64 = const() {\"value\":18446744073709551611}\n  malformed_status:u32 = const() {\"value\":2}\n  malformed_result:u32 = call(malformed_r,malformed_error,malformed_status) {\"function\":\"reply_error\"}\n  ret(malformed_result)\nend\n\nfn rwf_finish_prepare(q:readbuf,r:mutbuf,s:mutbuf) -> (u32) effects(read,write,trap) entry(start)\nblock start(q:readbuf,r:mutbuf,s:mutbuf)\n  error_at:u64 = const() {\"value\":8}\n  error:u64 = call(r,error_at) {\"function\":\"state_at\"}\n  zero:u64 = const() {\"value\":0}\n  ready:bool = compare.eq(error,zero)\n  branch ready work(q,r,s) okay()\nblock work(wq:readbuf,wr:mutbuf,ws:mutbuf)\n  op_at:u64 = const() {\"value\":8}\n  object_at:u64 = const() {\"value\":40}\n  inode_at:u64 = const() {\"value\":56}\n  op:u64 = call(wq,op_at) {\"function\":\"request_at\"}\n  object:u64 = call(wr,object_at) {\"function\":\"state_at\"}\n  inode:u64 = call(wr,inode_at) {\"function\":\"state_at\"}\n  filled:u32 = call(wr,ws,op,object,inode) {\"function\":\"fill_work\"}\n  none:u32 = const() {\"value\":0}\n  filled_okay:bool = compare.eq(filled,none)\n  branch filled_okay position(wq,wr,ws,op) returned(filled)\nblock position(pq:readbuf,pr:mutbuf,ps:mutbuf,pop:u64)\n  offset_at:u64 = const() {\"value\":32}\n  flags_at:u64 = const() {\"value\":40}\n  count_at:u64 = const() {\"value\":24}\n  offset:u64 = call(pq,offset_at) {\"function\":\"request_at\"}\n  flags:u64 = call(pq,flags_at) {\"function\":\"request_at\"}\n  count:u64 = call(pq,count_at) {\"function\":\"request_at\"}\n  positioned:u32 = call(pr,ps,pop,offset,flags,count) {\"function\":\"plan_position\"}\n  position_none:u32 = const() {\"value\":0}\n  position_okay:bool = compare.eq(positioned,position_none)\n  branch position_okay status(pq,pr,positioned) returned(positioned)\nblock status(bq:readbuf,br:mutbuf,rc:u32)\n  status_error_at:u64 = const() {\"value\":8}\n  status_error:u64 = call(br,status_error_at) {\"function\":\"state_at\"}\n  status_zero:u64 = const() {\"value\":0}\n  no_error:bool = compare.eq(status_error,status_zero)\n  branch no_error bind(bq,br,rc) returned(rc)\nblock bind(binding_tq:readbuf,binding_tr:mutbuf,binding_trc:u32)\n  binding_flags_at:u64 = const() {\"value\":40}\n  binding_offset_at:u64 = const() {\"value\":32}\n  binding_bind_flags_at:u64 = const() {\"value\":4216}\n  binding_bind_offset_at:u64 = const() {\"value\":4224}\n  binding_flags:u64 = call(binding_tq,binding_flags_at) {\"function\":\"request_at\"}\n  binding_offset:u64 = call(binding_tq,binding_offset_at) {\"function\":\"request_at\"}\n  binding_bound_flags:u32 = call(binding_tr,binding_bind_flags_at,binding_flags) {\"function\":\"put\"}\n  binding_bound_offset:u32 = call(binding_tr,binding_bind_offset_at,binding_offset) {\"function\":\"put\"}\n  ret(binding_trc)\nblock returned(result:u32)\n  ret(result)\nblock okay()\n  okay_code:u32 = const() {\"value\":0}\n  ret(okay_code)\nend\n",
+      "old_identity": {
+        "bytes": 937,
+        "sha256": "c6400f2a17d6a76b62e1cb82aea013fd9fe6aec0eaee1fccac915285e849c1a4",
+        "git_blob": "db9822becb4d8a3f94811877fd9226f55e985bda"
+      },
+      "new_identity": {
+        "bytes": 14379,
+        "sha256": "34e837ddb72755f8548ebe825b4b905a607e2944dcee9ec008f35ea50ef9fa3f",
+        "git_blob": "90edfb18c4c216b6b5f19a4abe1634d0068b065b"
+      }
+    }
+  ],
+  "unchanged_original_functions": [
+    {
+      "name": "open_owner",
+      "bytes": 8333,
+      "sha256": "3002a83ff271e84e266bbf0fcc1bb031b183fa99b5d57aa8cdb980799f90ada2",
+      "git_blob": "891bd85056ee9ef93a3ff419b04cc20a0af6e10d"
+    },
+    {
+      "name": "state_valid",
+      "bytes": 1601,
+      "sha256": "01613ca0e9bb2061ea899d8486c2a9a6134957ee862b57b04ff2c3cb3a0512b0",
+      "git_blob": "38974599e3f38dd1db87661683cd467c11f04e8f"
+    },
+    {
+      "name": "fd_valid",
+      "bytes": 2948,
+      "sha256": "d6b91596c15cc1b41842914a4b5737c7a23ee3fa19489d7c497b6afbd44813c3",
+      "git_blob": "8b835e606f4701a5a7ba2b06155d9891fe5782a2"
+    },
+    {
+      "name": "ofd_valid",
+      "bytes": 2941,
+      "sha256": "1bb541f42bbbcb121c885e70b186907c71e28d18e35e03a5e67409064d8fba8e",
+      "git_blob": "72e33a19e1e67125624f2c039ca96896f83c9178"
+    },
+    {
+      "name": "count_refs",
+      "bytes": 1023,
+      "sha256": "817a3f72ec5307d95da2b1d4907b4c9363431545d110071c40e35f510d4271dd",
+      "git_blob": "633170151214a3e3d552806a14c974bf634dff40"
+    },
+    {
+      "name": "find_free",
+      "bytes": 1283,
+      "sha256": "f62ad177cb22c6c42f47a3a2349a7ee908d4dbb76a554d3445cd96f40d5b4941",
+      "git_blob": "af1c1b44f97ba92099fee840876e290d7bc81346"
+    },
+    {
+      "name": "plan",
+      "bytes": 8897,
+      "sha256": "230bdc13a05cb056e1e02064185e2091a2857fd655b982b44110597418572ba9",
+      "git_blob": "06be9f0276405df9455fa955b88e096b152aca7f"
+    },
+    {
+      "name": "plan_open",
+      "bytes": 3976,
+      "sha256": "d3f0967032eb25d01e6369ffa5030df74d22c22a8c3a45c23fe5eab6887de859",
+      "git_blob": "e77e715da209a164379b17d12f71d3bd95fa5f00"
+    },
+    {
+      "name": "plan_existing",
+      "bytes": 7028,
+      "sha256": "075e33256eb528c587a057d2cebfed591d1f36b332e59ac0a870ef96da1c3cc1",
+      "git_blob": "834b45bd46efb2bc7acbe0bd13b83248a3d8b87d"
+    },
+    {
+      "name": "plan_io",
+      "bytes": 3930,
+      "sha256": "cc5982d5913b2aba84c09f072b9fa4a6f0c1871ae733bb9554d560a149fedd48",
+      "git_blob": "879b886da8ad3130f38971464daeeec9e8262482"
+    },
+    {
+      "name": "store_plan",
+      "bytes": 1538,
+      "sha256": "29381e71374be6bb54ee60b02c2f0322fd8f97a4b763d68d3e2b598c238a1d5a",
+      "git_blob": "a536d57eac0822f4f0af4d5640b2d024f146d0aa"
+    },
+    {
+      "name": "fill_work",
+      "bytes": 2700,
+      "sha256": "77ca7be706c94885ef27611678011946693e2f35d2c183ff7a52847452b865d0",
+      "git_blob": "31a2f0fe86c1b36676055cc6f90528859d0cd04b"
+    },
+    {
+      "name": "stage_valid",
+      "bytes": 4020,
+      "sha256": "f28c308d547382d022b56517b91d5499acdd7cbca73c50321d9e42028cf0064f",
+      "git_blob": "431ead9dd967c76761c92edc74989da85b06c7e1"
+    },
+    {
+      "name": "publish_owner",
+      "bytes": 4092,
+      "sha256": "2cf5e7fe6bfd37e024db4e80d05c9966bc8dc0bb513088da9dd5e68e6fc5a31b",
+      "git_blob": "c88e4ce4b64fe818dac5c38dbda590a9b6009987"
+    },
+    {
+      "name": "put_ofd",
+      "bytes": 1323,
+      "sha256": "259bb73604b93af17acf8e6d21ead525808abe6d5ac3dc4961aa5ab39cd75275",
+      "git_blob": "0973a638cca63d7bf21b176f33322be6da540b17"
+    },
+    {
+      "name": "clear_reply",
+      "bytes": 649,
+      "sha256": "9a011b88baa39e7e113344a28ce08b9786f4e0ee82d8c0bbfefaefe9c15d4907",
+      "git_blob": "88559884b1ec97b19d00759434d6d13740a17152"
+    },
+    {
+      "name": "reply_error",
+      "bytes": 533,
+      "sha256": "ae717bdb1b9b3e11d4e03fe066ea074010fdc575e85e59c99090830ea73fa72a",
+      "git_blob": "b6a18d6ef4a273172f4df6c1e822ba6c753dea14"
+    },
+    {
+      "name": "ofd_base",
+      "bytes": 402,
+      "sha256": "da9589ba80396fcb01ef4048b0f500b5ca9787fdbd0f55cdfb5315d671370ecc",
+      "git_blob": "c6267dc07cb6abf188035e88368ae0fa6e3f719a"
+    },
+    {
+      "name": "inode_base",
+      "bytes": 412,
+      "sha256": "ae9b3da3e7e4ee3994e78023a5c29af69f67bdcd4cc26491d3ba3c36b1c4054a",
+      "git_blob": "d0c53a8168b53403dfc4bbdc8516f713d450ed35"
+    },
+    {
+      "name": "io_commit",
+      "bytes": 2251,
+      "sha256": "438c47c364f7a8c79c2c5e77663365dd2e1c61f699952da1ae71e6a7c5c084bd",
+      "git_blob": "079bbf5424a9b776bb78be4a58f8b53887ed2b04"
+    },
+    {
+      "name": "io_headers",
+      "bytes": 7770,
+      "sha256": "dd4f3344fee701ed75012d959d0adcd9e1abda60dca1cbb042cb9cceba3e0ce9",
+      "git_blob": "d85bf4a5cacae4a1cc8101d957f5134526bc35ff"
+    },
+    {
+      "name": "io_identity",
+      "bytes": 4425,
+      "sha256": "8d8599a5a06c51a4aca7d408adf5107b42b769469d5a8a1dba1b0e83c3e098bd",
+      "git_blob": "e214a25a357d789c12bff90b7d1da22e1cd4e4a5"
+    },
+    {
+      "name": "io_matches",
+      "bytes": 1708,
+      "sha256": "6c39be4249640938c0707a476448cba01452b3c8f954e6db44df9c47bee7473c",
+      "git_blob": "df652c160d3aa38faa7d6e612cc893ed451a1673"
+    },
+    {
+      "name": "io_payload",
+      "bytes": 7714,
+      "sha256": "e930d71dc1eea7ddd736a1088e7b1e8c7190620c930393a6ab45a1feb417de1c",
+      "git_blob": "8ee35b73a09d47f6ac5d950e3b09351290409bcc"
+    },
+    {
+      "name": "io_publish",
+      "bytes": 6691,
+      "sha256": "e070309e3734e1744d39b29a3be95b15ffc877e262012be29bd3ac8cdb3b17f6",
+      "git_blob": "0c86cfcba45f9ec11109bee0cc4cb3b2b3a9eddb"
+    },
+    {
+      "name": "io_writing",
+      "bytes": 368,
+      "sha256": "afc119cac954192e6d61b2444d3320658535ee2b59dc57a73a8b90561948fa3a",
+      "git_blob": "400fcba192764d8229eecbc1f80a91cb87f19a45"
+    },
+    {
+      "name": "io_permission",
+      "bytes": 312,
+      "sha256": "03062f6d0d42f5a774424984e31e3785b8b6086907851dd27c640b410554db9c",
+      "git_blob": "eae7ae5911689cffd2fcc3ca619987eee94f4fe1"
+    },
+    {
+      "name": "positional_request",
+      "bytes": 1199,
+      "sha256": "83a0c3b122696afe8c25b4b5735581bed640be6ab41aaa80cc673fad46c64854",
+      "git_blob": "e4fd74d67ee8a7c0b0191c011fe189d074588972"
+    },
+    {
+      "name": "effective_position",
+      "bytes": 529,
+      "sha256": "fc63070667c7f483b432845136e81d0e567aca361e334db9354a2882be9ae40e",
+      "git_blob": "fa2b60aa8943c7473ef0c26bb9a2a0c152c50011"
+    },
+    {
+      "name": "plan_position",
+      "bytes": 3889,
+      "sha256": "bea57c3f4719790f7ccc5f1638defe37c0da34d1308b3038cb097634b3e7a565",
+      "git_blob": "2bfa95370a5b0283224b375a3c8db062c23a3bf4"
+    },
+    {
+      "name": "pio_commit",
+      "bytes": 2239,
+      "sha256": "4fb47324ac29fbf328fb44d44bb4a3b1dd025df532bf05141e3c29ba0d1c68fb",
+      "git_blob": "071760cfefbadc3e3d1c9fdf0c0d50565e239320"
+    },
+    {
+      "name": "pio_headers",
+      "bytes": 9292,
+      "sha256": "688d83d331491fc0ece24c5bfc23144c8dc6cd1f0166f9205de852b24b5e23e2",
+      "git_blob": "c98265dc18411a0ed44ecc1b73cb2408a6521896"
+    },
+    {
+      "name": "read_request_u64",
+      "bytes": 1539,
+      "sha256": "0e4d8dd8dacd480af453b77c7a92afefd766cc73b236f8762230fd9dbfcf16d6",
+      "git_blob": "6b06216439bd2e2087fbab8cb735655dcda9799b"
+    },
+    {
+      "name": "read_table_u64",
+      "bytes": 1533,
+      "sha256": "61079ecc814b0ce947b469a2211663d3c3bf1d599567472a53c32baa22c4d2a3",
+      "git_blob": "78c024b51d2de1d154ab41fbbf65c6e93641db49"
+    },
+    {
+      "name": "write_u64",
+      "bytes": 1476,
+      "sha256": "24f6551b4263664d33a7f712df25b39ae08fb080fd6ff77ef439bfcb192e393a",
+      "git_blob": "e770d7ac9b22cc95ca32491e1d8d6e93ce98cbb4"
+    },
+    {
+      "name": "seek_owner",
+      "bytes": 8393,
+      "sha256": "7e7a5500aa71586c9c2df8263865c0ee0902a0baf1ec7afb5684b45209ebfad0",
+      "git_blob": "d1e3f13132f8ea62c11ac0f5ce4280ccec0614c6"
+    },
+    {
+      "name": "plan_truncate",
+      "bytes": 6626,
+      "sha256": "c0e00e8643a618eb0009347a639b40503474d0398fb1d9b0c242186ff0afca21",
+      "git_blob": "e121d09ad53a0e781020d002d13a959c2a582854"
+    },
+    {
+      "name": "truncate_commit",
+      "bytes": 2079,
+      "sha256": "de5c0b844a9a53759a2b7c892eeab027ced62bd935e4a925a9345cd8e49052ba",
+      "git_blob": "58729654ab8d89abd08d58d59738c118556c0680"
+    },
+    {
+      "name": "truncate_headers",
+      "bytes": 4240,
+      "sha256": "20b2c8ac4f7c8856e84dfd5e60c638b4bd92f4d9f2c8ca758d198a9a42c7faa0",
+      "git_blob": "30dc03e4bcc066ecb1684879c461dca16fa1765a"
+    },
+    {
+      "name": "truncate_payload",
+      "bytes": 2278,
+      "sha256": "e84397f1bb2b3cf99a7a7690a5e3c7029edada5169f80e1aa1514e9fbd55e703",
+      "git_blob": "89457038ad985b96210b7a6ae72c420b6be7c487"
+    },
+    {
+      "name": "truncate_publish",
+      "bytes": 2558,
+      "sha256": "bb708d913b3925903ac1eee90b8b9c70d1ba21fb133a42045f7123e074226981",
+      "git_blob": "d44d9bb30dabbdfbc496e8d3e162f588640e4fe1"
+    },
+    {
+      "name": "plan_replace",
+      "bytes": 7470,
+      "sha256": "c330ddeabd1feaa19efcde20e9651aad38ae84bda2cd682e5101d0e310a643ae",
+      "git_blob": "09a2ddd33f9b494f4aca3386124565185ae200ff"
+    },
+    {
+      "name": "replace_object_version",
+      "bytes": 567,
+      "sha256": "5b8bc922758590ffabf023af3aa36ae418feda596a8ceb4e24632a7d43cbc8ef",
+      "git_blob": "05043d2363f1103610df656deaff4e36b90f2205"
+    },
+    {
+      "name": "replace_commit",
+      "bytes": 2781,
+      "sha256": "f3ca09d1d2da008f40e43269effdf904b8471f7a9cbdd2e8d5055585e2cc4a14",
+      "git_blob": "336410dcbd8de6b3a80ef34f9d6b3e271a4d93ca"
+    },
+    {
+      "name": "replace_plan_same",
+      "bytes": 1024,
+      "sha256": "2430da4877fe4dbe359ed554ef89637384fff605ffc18bbd159cf03b432b7320",
+      "git_blob": "0bf4905a1565d97ab519f1b683eb8709a2f55049"
+    },
+    {
+      "name": "replace_stage",
+      "bytes": 4314,
+      "sha256": "55c64aabdcf53bde51feb104d0a53c60a6a5a369fb238a945994da25b380d62b",
+      "git_blob": "6934d74dd7373f60a0c336698596cfcbbb925ba1"
+    },
+    {
+      "name": "replace_publish",
+      "bytes": 2287,
+      "sha256": "d088c3e6e5008c931fd8ae7afcd738b031ae2247e99e4d10d5ab1bdd4ba79ead",
+      "git_blob": "a2b5116503680ad0c4ae07c5c5b684204805b484"
+    },
+    {
+      "name": "replace_copy",
+      "bytes": 1166,
+      "sha256": "01f80c82a6dcd5ce3fc8fa4a6328bc1e39244889d55f4848a066ac19d7fd97fe",
+      "git_blob": "36e72afc89c1ee82cd22dc808b33a1dc8a290de7"
+    },
+    {
+      "name": "replace_reference",
+      "bytes": 1735,
+      "sha256": "12dc1012d5080eb1ff8fd31908677692fbe46279a4b636e2beeea3c4d06b0c77",
+      "git_blob": "c994e592b8042ebb1465cdd55c80e1c8372e9aae"
+    },
+    {
+      "name": "plan_open_capacity",
+      "bytes": 1518,
+      "sha256": "f586f5b180b1a6057fa3a2bd0901fb60ce282b4b4260e3c6fb0787e7cb7a51cd",
+      "git_blob": "2412b15923a4cafc582a1420cb81b1d5e126b9f5"
+    },
+    {
+      "name": "plan_open_name_admission",
+      "bytes": 2073,
+      "sha256": "651c0d6d53e47fa27f1a1361bfa088253e4f77a3fa9b6818dd3f4c80a5278014",
+      "git_blob": "35cb6ff1cbd945cd177086860792345f5ba666e3"
+    },
+    {
+      "name": "open_capacity_result",
+      "bytes": 2238,
+      "sha256": "a20d445a0ba7b55b406fd64b9ba53ac93e0636b37a7bdb4d564ded80b3d587f4",
+      "git_blob": "2afbdc88d699e2a92844beeb1939f62a94c2b158"
+    },
+    {
+      "name": "plan_open_truncate",
+      "bytes": 4151,
+      "sha256": "f628ecbc249994d9244d49f60f4e17bafb3a44d5d7810d0d006212eb449d8479",
+      "git_blob": "e34e12111d9270efd3ea50370bc17aee7dc5d786"
+    },
+    {
+      "name": "open_trunc_commit",
+      "bytes": 3369,
+      "sha256": "fe6ecbcb239c9321fc32fd55135d2591b9f19a4104fef4819fb5fd0ec25bf430",
+      "git_blob": "42afee099866dbec15d0d765ce246884eca4e8be"
+    },
+    {
+      "name": "open_trunc_plan_same",
+      "bytes": 1028,
+      "sha256": "38d231aef30fabae8c92e9011b876dd275a0b60bc739b96ad89b4fe38e1adcb0",
+      "git_blob": "1ff6233cfe97dee71a236d1d8a0e0653bd840537"
+    },
+    {
+      "name": "open_trunc_headers",
+      "bytes": 2497,
+      "sha256": "32ead084aa2e53c3a571cf07ad88f196f6629daef77fc9f44b6020dcb08064bc",
+      "git_blob": "115097c2e85ae016ff5c660e20d87fffd1534f6c"
+    },
+    {
+      "name": "open_trunc_data",
+      "bytes": 1805,
+      "sha256": "8d22d8ef652569dfa9eb76ad8e04f07943bff2e2ff89fb66ba051fe2ab6cd3a4",
+      "git_blob": "dfb7ab2dc1d0ee481d3b0bd94564da782533e5ad"
+    },
+    {
+      "name": "open_trunc_inode",
+      "bytes": 2115,
+      "sha256": "1c26f46a924828ed522040958c71956f0a82134e9affd9bc072b8a443eba4e4e",
+      "git_blob": "a38ec5506f4573beb46d5ef8777fe319db4f1384"
+    },
+    {
+      "name": "rwf_valid",
+      "bytes": 417,
+      "sha256": "eda4ab943c2ab5c7577972b51d3f96e24c98010ceeeac1620ef107f425e28d4e",
+      "git_blob": "ba069d25c3b512355d3f1b3bc44bd11088b2c60a"
+    },
+    {
+      "name": "rwf_effective",
+      "bytes": 937,
+      "sha256": "c6400f2a17d6a76b62e1cb82aea013fd9fe6aec0eaee1fccac915285e849c1a4",
+      "git_blob": "db9822becb4d8a3f94811877fd9226f55e985bda"
+    }
+  ],
+  "changed_original_functions": [
+    "open_owner_rwf",
+    "request_at",
+    "state_at",
+    "field",
+    "put"
+  ],
+  "appended_private_functions": [
+    {
+      "name": "rwf_admit",
+      "bytes": 1708,
+      "sha256": "06da3ae38e4a122ee135083ea209e9a3e0356a15a97ee4afdf86b0f63b62d375",
+      "git_blob": "f88ad06e479eb587eb7d28af2806c757fa928367"
+    },
+    {
+      "name": "rwf_plan_headers",
+      "bytes": 2732,
+      "sha256": "07ab7144898a7c6f99f0166abfbe34337bf63e01fa1a5be813617e68892255b8",
+      "git_blob": "ede524846cb57948cfede48f1add09229b954194"
+    },
+    {
+      "name": "rwf_plan_existing_headers",
+      "bytes": 2628,
+      "sha256": "e6669a7b29262735c1d154e0cb824312896b8718110653669869351583744c20",
+      "git_blob": "d6032b19f7ccbd980a080fa289a985ab5b77402d"
+    },
+    {
+      "name": "rwf_plan_io_headers",
+      "bytes": 3844,
+      "sha256": "ff0fd2d49d8f1a85578ddceb0fbf52a1caead00ee74cfc20cd0a3bb52302634a",
+      "git_blob": "d3ee9ed8a98cba2954ef6820752cf447a7e50214"
+    },
+    {
+      "name": "rwf_finish_prepare",
+      "bytes": 2525,
+      "sha256": "9b31dbaf96e579e2a43ddb60b322ad94a14becba362adfdc9893dae39b337368",
+      "git_blob": "88c26ab5281f3d54c7e7eac0f96f485ee977a9ae"
+    }
+  ],
+  "header_unchanged": "hia-asm.v1 hepta.hia.program.v8 selfhost_elf",
+  "public_function_order_preserved": true,
+  "original_private_pipeline_preserved": [
+    "open_owner",
+    "plan",
+    "plan_existing",
+    "plan_io",
+    "fill_work",
+    "plan_position",
+    "pio_commit"
+  ],
+  "original_function_count": 65,
+  "candidate_function_count": 70,
+  "unchanged_original_function_count": 60,
+  "candidate_execution": null,
+  "compiler_result": null,
+  "stack_result": null
+}
