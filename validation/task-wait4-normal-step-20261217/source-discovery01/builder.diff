@@ -1,0 +1,73 @@
+--- original/tests/task_wait4_normal_step_build_support.py
++++ candidate/tests/task_wait4_normal_step_build_support.py
+@@ -2,7 +2,8 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Fresh three-object qualification of the owned-buffer wait4 staged-consumption step."""
+ from __future__ import annotations
+-import argparse, hashlib, json, re, shutil, struct, sys
++import argparse, ast, hashlib, json, re, shutil, struct, sys
++from functools import lru_cache
+ from collections import Counter
+ from pathlib import Path
+ if sys.flags.optimize or not __debug__:
+@@ -40,11 +41,57 @@
+     'tests/task_wait4_plan_build_support.py':'fef9558e29b5b08f7e7b60b0d3e52691cc50d6344ff381d50292b51b4283b50e',
+     'tests/task_terminal_wait_build_support.py':'2d5143c2513e737b1e3e730c598613805c03d168a29181b19ba3972f82064b3e'}
+ 
++@lru_cache(maxsize=256)
++def _dependency_import_names(raw):
++    """Cache only a pure immutable parse of complete newly read Python bytes."""
++    assert type(raw) is bytes
++    names=[]
++    for node in ast.walk(ast.parse(raw)):
++        if isinstance(node,ast.Import):
++            names.extend(alias.name for alias in node.names)
++        elif isinstance(node,ast.ImportFrom) and node.module:
++            names.extend((node.module,*(node.module+'.'+alias.name for alias in node.names)))
++    return tuple(names)
++
++def _fresh_owner_source_paths():
++    """Recompute all path membership; caller freshly guards the original AST."""
++    paths=owner.own_source_paths()|set(owner.disjoint.input_paths())|set(owner.unified.prelink_input_paths())
++    pending=[Path(owner.__file__).resolve()];seen=set()
++    while pending:
++        path=pending.pop().resolve()
++        if path in seen:continue
++        assert path.is_relative_to(ROOT) and path.is_file()
++        seen.add(path)
++        raw=path.read_bytes()
++        for name in _dependency_import_names(raw):
++            suffix=Path(*name.split('.')).with_suffix('.py')
++            for candidate in (ROOT/suffix,ROOT/'tools'/suffix,ROOT/'tests'/suffix):
++                if candidate.is_file():pending.append(candidate)
++    return sorted(paths|seen)
++
+ def source_paths():
+-    """Recompute the actual deterministic source closure; supplied supersets are not counts."""
++    """Fresh paths and byte checks; only immutable import parsing can be reused."""
+     assert planner.ROOT==owner.ROOT==ROOT
+-    return sorted(set(planner.source_paths())|{
+-        SOURCE,ABI,AUTHOR,DOC,Path(__file__).resolve(),ROOT/'tests/test_task_wait4_normal_step.py'})
++    assert planner.owner is owner
++    providers=(
++        (planner,'tests/task_wait4_plan_build_support.py','7ba0eed7b43055b00c26922626976f80ad0f335314f638a23ef65af14878e4a0'),
++        (owner,'tests/task_terminal_wait_build_support.py','7d84c2af3ac156f79ceeb25eea05997ce348fd874c17dc44fc946b283228635c'))
++    # Re-read and parse these functions every time. A provider dependency edit
++    # requires an explicit review of this union too.
++    for module,relative,expected_ast in providers:
++        path=Path(module.__file__).resolve();assert path==ROOT/relative
++        parsed=ast.parse(path.read_bytes(),filename=str(path))
++        definitions=[node for node in parsed.body if
++            isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name=='source_paths']
++        if len(definitions)!=1 or not isinstance(definitions[0],ast.FunctionDef):
++            raise AssertionError('provider source_paths AST shape changed: '+relative)
++        if sha(ast.dump(definitions[0],include_attributes=False).encode())!=expected_ast:
++            raise AssertionError('provider source_paths AST shape changed: '+relative)
++    paths=set(_fresh_owner_source_paths())
++    paths.update({planner.SOURCE,planner.ABI,planner.DOC,Path(planner.__file__).resolve()})
++    paths.update({SOURCE,ABI,AUTHOR,DOC,Path(__file__).resolve(),
++        ROOT/'tests/test_task_wait4_normal_step.py'})
++    return sorted(paths)
+ 
+ def source_binding():
+     assert planner.ROOT==owner.ROOT==ROOT

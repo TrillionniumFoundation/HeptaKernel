@@ -49,7 +49,11 @@ PINS = {
     "compatibility/task-wait4-normal-step-abi.json": "ed7e76e2a61f8e724544d2ab2739f863a2fe76db",
     "tools/author_task_wait4_normal_step.py": "a7e67da6694c70564386dbb8d22173f6cbfd2f7a",
     "docs/native-task-wait4-normal-step.md": "484eeedb05263e39e58aaa9c48d81814bcdb80f7",
-    "tests/task_wait4_normal_step_build_support.py": "dd7ca26d5b78bcaaa63e79c2041c216d4961f7b1",
+    # Historical WAIT4_SUPPORT_BASE/TREE describe the original dd7 support baseline.
+    # This independently selected source-discovery130 builder is 30008 bytes,
+    # SHA256 88ed480263515c72a4d95107ebdfc8280e3b80679d4276b0b6a56fc3e9fb70da.
+    # No published candidate commit is claimed; current checkout/snapshot receipts bind it.
+    "tests/task_wait4_normal_step_build_support.py": "7c4e4e9e19366f1786f60b4e34ed766f53564476",
     "tests/test_task_wait4_normal_step.py": "c1f43a0f33f8740e16d540b031f28118cd943f9c",
 }
 COMPONENTS = (
