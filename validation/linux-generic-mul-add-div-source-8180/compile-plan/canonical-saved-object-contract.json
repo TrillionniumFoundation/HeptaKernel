@@ -1,0 +1,82 @@
+{
+  "schema": "heptakernel.generic-mul-add-div-saved-canonical-contract.v1",
+  "status": "PENDING_ACTUAL_OBJECT_DATA_ONLY_PLAN",
+  "complete_original_frame": {
+    "path": "validation/linux-generic-mul-add-div-source-8180/compile-plan/inputs/original-frame.py",
+    "bytes": 24027,
+    "sha256": "fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5",
+    "git_blob": "9db079c9cea596c818119c425f3d9ce5ee15a585"
+  },
+  "selected_original_functions": [
+    {
+      "name": "need",
+      "complete_original_body": "def need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\n",
+      "identity": {
+        "bytes": 80,
+        "sha256": "6268a81365e2d425db92782ba2b55485c932f72845b39fecdacfe3d5fa21eec8",
+        "git_blob": "a426e98fca3be3288935f829f31c5647a0de5ac5"
+      }
+    },
+    {
+      "name": "identity",
+      "complete_original_body": "def identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\n\n",
+      "identity": {
+        "bytes": 194,
+        "sha256": "c715a12fc2e07425768caf7480c5431064093521fad408dfde18b5f1108f7de0",
+        "git_blob": "77bf7ce00109463fd17b3e1d768b7d6aafac3486"
+      }
+    },
+    {
+      "name": "canonical_object",
+      "complete_original_body": "def canonical_object(raw, metadata, config):\n    \"\"\"Check complete producer layout independently of metadata observation.\"\"\"\n    need(len(raw) >= 64 + 8 * 64, \"short ELF object\")\n    header = ELF_HEADER.unpack_from(raw)\n    headers_at = header[6]\n    need(headers_at <= len(raw) and len(raw) - headers_at == 8 * 64, \"section table extent\")\n    rows = [SECTION.unpack_from(raw, headers_at + i * 64) for i in range(8)]\n    text_bytes = rows[1][5]\n    need(0 < text_bytes <= len(raw) - 64, \"text size\")\n    symbols_at = (64 + text_bytes + 7) & ~7\n    order = metadata[\"source_export_order\"] + metadata[\"source_import_order\"]\n    names = (b\"\\0.text\\0.symtab\\0.strtab\\0.shstrtab\\0.note.GNU-stack\\0.rela.text\\0\"\n             + config[\"section\"].encode() + b\"\\0\")\n    strings = b\"\\0\" + b\"\".join(name.encode(\"ascii\") + b\"\\0\" for name in order)\n    symbol_bytes = (2 + len(order)) * 24\n    strings_at = symbols_at + symbol_bytes\n    names_at = strings_at + len(strings)\n    reloc_at = (names_at + len(names) + 7) & ~7\n    reloc_bytes = config[\"external_calls\"] * 24\n    metadata_at = reloc_at + reloc_bytes\n    metadata_bytes = 32 + config[\"records\"] * 320\n    expected_end = metadata_at + metadata_bytes\n    expected_header = ELF_HEADER.pack(b\"\\x7fELF\\x02\\x01\\x01\" + bytes(9),\n        1, 62, 1, 0, 0, expected_end, 0, 64, 0, 0, 64, 8, 4)\n    need(raw[:64] == expected_header and len(raw) == expected_end + 512, \"canonical header and EOF\")\n    expected_rows = [\n        (0,) * 10,\n        (1, 1, 6, 0, 64, text_bytes, 0, 0, 16, 0),\n        (7, 2, 0, 0, symbols_at, symbol_bytes, 3, 2, 8, 24),\n        (15, 3, 0, 0, strings_at, len(strings), 0, 0, 1, 0),\n        (23, 3, 0, 0, names_at, len(names), 0, 0, 1, 0),\n        (33, 1, 0, 0, names_at + len(names), 0, 0, 0, 1, 0),\n        (49, 4, 0, 0, reloc_at, reloc_bytes, 2, 1, 8, 24),\n        (60, 1, 0, 0, metadata_at, metadata_bytes, 0, 0, 8, 0),\n    ]\n    need(rows == expected_rows, \"canonical sections\")\n    need(raw[64 + text_bytes:symbols_at] == bytes(symbols_at - 64 - text_bytes)\n         and raw[names_at + len(names):reloc_at] == bytes(reloc_at - names_at - len(names)), \"padding\")\n    need(raw[strings_at:names_at] == strings and raw[names_at:names_at + len(names)] == names,\n         \"complete string tables\")\n    need(raw[symbols_at:symbols_at + 48] == bytes(24) + SYMBOL.pack(0, 3, 0, 1, 0, 0),\n         \"null and local section symbols\")\n    expected_metadata = bytearray(config[\"magic\"].encode() + struct.pack(\"<3Q\", 1, len(order), 320))\n    offset, spans = 1, []\n    for index, name in enumerate(order):\n        symbol = SYMBOL.unpack_from(raw, symbols_at + (index + 2) * 24)\n        exported = name in metadata[\"exports\"]\n        row = metadata[\"exports\" if exported else \"imports\"][name]\n        need(symbol[:4] == (offset, 18, 0, 1 if exported else 0), \"canonical symbol identity\")\n        if exported:\n            value, size = symbol[4:]\n            need(size > 0 and value <= text_bytes and size <= text_bytes - value, \"export span\")\n            spans.append((value, value + size, name))\n        else:\n            need(symbol[4:] == (0, 0), \"undefined import value\")\n        params = row[\"parameters\"]\n        expected_metadata += struct.pack(\"<5Q\", 2 if exported else 1, len(name), len(params), row[\"result\"], row[\"effects\"])\n        expected_metadata += struct.pack(\"<16Q\", *(params + [0] * (16 - len(params))))\n        expected_metadata += name.encode().ljust(128, b\"\\0\")\n        expected_metadata += struct.pack(\"<3Q\", index + 2, row[\"call_sites\"], config[\"contract\"])\n        offset += len(name) + 1\n    spans.sort()\n    need(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])), \"export spans overlap\")\n    need(raw[metadata_at:expected_end] == expected_metadata, \"complete canonical metadata\")\n    return {\"complete_canonical_layout_checked\": True, \"complete_metadata_checked\": True,\n            \"metadata\": identity(bytes(expected_metadata)), \"text\": identity(raw[64:64 + text_bytes]),\n            \"export_spans\": [{\"name\": n, \"offset\": a, \"bytes\": b - a} for a, b, n in spans]}\n\n\n",
+      "identity": {
+        "bytes": 4048,
+        "sha256": "74d1d964186ab69ae554cb16dc4ff49294957836b8aed42c66f2c77842e7f98a",
+        "git_blob": "0e601f081e95fcd51cae042a7abd0beb5355fcf5"
+      }
+    }
+  ],
+  "original_saved_object_method_reference": {
+    "path": "validation/linux-generic-mul-add-div-source-8180/compile-plan/inputs/original-lcm-canonical.py",
+    "bytes": 4600,
+    "sha256": "050e795f13bb69353745c842123754b2ac1e836fae4b70d7ddcb00580093d5d4",
+    "git_blob": "eff39f0f4c85c08c7c181a13e4ec802dcf933fbb"
+  },
+  "original_method_reference_is_inert": true,
+  "expected": {
+    "name": "native_linux_generic_mul_u64_add_u64_div_u64",
+    "parameters": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "result": 1,
+    "effects": 8,
+    "contract": 1,
+    "exports": 1,
+    "imports": 0,
+    "external_calls": 0,
+    "complete_metadata": {
+      "bytes": 352,
+      "sha256": "858a557efb401bb23fb2cdce51bc0411968837b1cd1392cd74fb7749ceb47c21",
+      "git_blob": "9df426418b970040d3244c9728de418290c71827"
+    },
+    "metadata_hex": "4849414c5657303101000000000000000100000000000000400100000000000002000000000000002c0000000000000004000000000000000100000000000000080000000000000001000000000000000100000000000000010000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006e61746976655f6c696e75785f67656e657269635f6d756c5f7536345f6164645f7536345f6469765f753634000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000100000000000000\n"
+  },
+  "actual_object": null,
+  "actual_text": null,
+  "actual_export_span": null,
+  "actual_report": null,
+  "source_export_order": [
+    "native_linux_generic_mul_u64_add_u64_div_u64"
+  ],
+  "source_import_order": [],
+  "post_compile_admission": [
+    "Read and preserve actual original report and two full stdout/stderr streams; require DOUBLE_COMPILE_IDENTICAL, both exit0, both stderr empty, all object bytes identical.",
+    "Bind actual source and qualified compiler to this frozen request; recheck current full49 and task inputs as unchanged.",
+    "Select only unchanged need/identity/canonical_object definitions from full original frame source by their exact full text identity, with original ELF_HEADER/SECTION/SYMBOL constants. Do not execute original main or any subject.",
+    "Compare complete canonical ELF header, eight section headers, full strings/padding/symbols, export extent and entire352-byte metadata. Save object/text/metadata identities and canonical B64 only after actual bytes exist."
+  ],
+  "scope": "No metadata prediction is claimed as a real object. Original LCM wrapper is stored for method provenance and must not be invoked unchanged against this component."
+}
