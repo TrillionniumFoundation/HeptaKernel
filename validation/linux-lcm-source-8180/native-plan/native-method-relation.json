@@ -1,0 +1,82 @@
+{
+  "schema": "heptakernel.lcm-native-method-relation.v1",
+  "parent": {
+    "bytes": 9589,
+    "sha256": "db7007d911539b5fd903a33a0df8baa395d31916ebe33cffbfa933daa2ecf2a1",
+    "git_blob": "ce889ab5463fa2c034de78f3b2a2987a18a1c023"
+  },
+  "candidate": {
+    "bytes": 8351,
+    "sha256": "13778f0f890f4ec1f7b5ec60d4cf470d032d21ffec9c016a2ca6a1edc8177cf7",
+    "git_blob": "a7a5535098303e097e32b85a21ac9bacadf4e82f"
+  },
+  "contexts": [
+    {
+      "original": "HARNESS = ROOT / \"source/tests/linux_bitmap_and_inplace_words_native.c\"\nOBJECT = ROOT / \"compile-01/bitmap-and-inplace-words.o\"",
+      "replacement": "HARNESS = ROOT / \"source/tests/linux_lcm_native.c\"\nOBJECT = ROOT / \"compile-01/lcm.o\""
+    },
+    {
+      "original": "REFERENCE = ROOT / \"source/tests/linux_bitmap_and_reference.h\"",
+      "replacement": "REFERENCE = ROOT / \"source/tests/linux_lcm_reference.h\"\nEXPECTED = ROOT / \"source/validation/linux-lcm-source-8180/expected-native-stdout.txt\""
+    },
+    {
+      "original": "    reference = regular(REFERENCE)\n    if identity(reference)[\"git_blob\"] != \"1c4661062ebe2665adb441892088705335b69be5\":\n        raise ValueError(\"Frozen Linux reference header\")\n    if identity(source)[\"git_blob\"] != \"7d36af9ddded8c01734eaa93e588a2fd46a12f9f\" or identity(raw_object)[\"git_blob\"] != \"b134611afbdef31a04b9aa28b1d51a4a6585399e\":\n        raise ValueError(\"Frozen native inputs\")",
+      "replacement": "    reference = regular(REFERENCE)\n    expected_stdout = regular(EXPECTED)\n    if identity(reference)[\"git_blob\"] != \"3d91b035b0f1b05493bd301b23163395b716d480\":\n        raise ValueError(\"Frozen Linux reference header\")\n    if identity(expected_stdout)[\"git_blob\"] != \"1e1f45c985014401fb88cbec36b669820c96bd8c\":\n        raise ValueError(\"Frozen exact arithmetic result\")\n    if identity(source)[\"git_blob\"] != \"d052bb37389d3cb6836e4fdc23a91804f89932a1\" or identity(raw_object)[\"git_blob\"] != \"e5c62bf20820596f019067dbf1d59099d666643a\":\n        raise ValueError(\"Frozen native inputs\")"
+    },
+    {
+      "original": "    names = [\"native_linux_bitmap_and_inplace_words\", \"native_linux_bitmap_andnot_inplace_words\"]\n    metadata = {\"source_export_order\": names, \"source_import_order\": [], \"imports\": {},\n                \"exports\": {name: {\"parameters\": [7, 6, 3], \"result\": 3, \"effects\": 14, \"call_sites\": 0} for name in names}}",
+      "replacement": "    names = [\"lcm\", \"lcm_not_zero\"]\n    metadata = {\"source_export_order\": names, \"source_import_order\": [], \"imports\": {},\n                \"exports\": {name: {\"parameters\": [1, 1], \"result\": 1, \"effects\": 8, \"call_sites\": 0} for name in names}}"
+    },
+    {
+      "original": "\"schema\": \"heptakernel.bitmap-and-inplace-words-native.v1\"",
+      "replacement": "\"schema\": \"heptakernel.lcm-native.v1\""
+    },
+    {
+      "original": "              \"harness\": identity(source), \"object\": identity(raw_object), \"gcc\": identity(gcc_raw),",
+      "replacement": "              \"harness\": identity(source), \"object\": identity(raw_object), \"gcc\": identity(gcc_raw),\n              \"reference\": identity(reference), \"expected_stdout\": identity(expected_stdout),"
+    },
+    {
+      "original": "        native = OUT / \"bitmap-and-inplace-words-native\"\n        invoke(\"gcc-build\", [str(gcc), \"-std=c11\",",
+      "replacement": "        native = OUT / \"lcm-native\"\n        invoke(\"gcc-build\", [str(gcc), \"-std=gnu11\","
+    },
+    {
+      "original": "        observed = json.loads(invoke(\"native\", [str(native)], 60))\n        values = list(range(130)) + [191,192,193,255,256,257,4095,4096,4097,65535,65536,65537]\n        page = observed.get(\"page_size\")\n        if type(page) is not int or page <= 0 or page > 1048576:\n            raise ValueError(\"Recorded page size\")\n        compared = 16777216 + 32512\n        for bits in values:\n            required = 8 * ((bits + 63) // 64)\n            capacity = ((required + 32 + page - 1) // page) * page\n            compared += 432 * capacity\n        expected = {\"status\": \"PASS\", \"operations\": 2, \"ordinary_bit_counts\": 142,\n                    \"patterns\": 3, \"placements\": 3, \"exhaustive_byte_pairs\": 65536,\n                    \"padding_only_calls\": 254, \"attempts\": 162034,\n                    \"valid_successes\": 146770, \"valid_short_view_no_write\": 15228,\n                    \"no_access_ffi_probes\": 36, \"probe_short\": 30, \"probe_zero\": 6,\n                    \"linux_reference_checks\": 293108, \"linux_constant_zero_checks\": 4,\n                    \"oracle_bits\": 32494592,\n                    \"whole_buffer_bytes_compared\": compared, \"page_size\": page, \"guest_entries\": 0}\n        if any(observed.get(key) != value for key, value in expected.items()) or observed.get(\"whole_buffer_bytes_compared\", 0) <= 0:\n            raise ValueError(\"Unexpected native result: \" + repr(observed))\n        if (type(observed.get(\"empty_results\")) is not int or type(observed.get(\"nonempty_results\")) is not int\n                or observed[\"empty_results\"] <= 0 or observed[\"nonempty_results\"] <= 0\n                or observed[\"empty_results\"] + observed[\"nonempty_results\"] != expected[\"valid_successes\"]):\n            raise ValueError(\"Expected both legal boolean results\")\n",
+      "replacement": "        observed_stdout = invoke(\"native\", [str(native)], 60)\n        if observed_stdout != expected_stdout:\n            raise ValueError(\"Exact frozen arithmetic result mismatch: \" + repr(observed_stdout))\n        observed = json.loads(observed_stdout)\n"
+    },
+    {
+      "original": "        if regular(HARNESS) != source or regular(REFERENCE) != reference or regular(OBJECT) != raw_object or regular(gcc) != gcc_raw or regular(native) != native_raw:",
+      "replacement": "        if regular(HARNESS) != source or regular(REFERENCE) != reference or regular(EXPECTED) != expected_stdout or regular(OBJECT) != raw_object or regular(gcc) != gcc_raw or regular(native) != native_raw:"
+    },
+    {
+      "original": "report.update(status=\"NATIVE_BYTE_SEMANTICS_PASS\",",
+      "replacement": "report.update(status=\"NATIVE_ARITHMETIC_SEMANTICS_PASS\","
+    }
+  ],
+  "whole_forward_and_inverse": true,
+  "unchanged_execution_functions": [
+    "identity",
+    "regular",
+    "select",
+    "child_limits",
+    "invoke"
+  ],
+  "unchanged_selected_original_ownership_functions": [
+    "owned_child_pids",
+    "begin_child_ownership",
+    "close_owned_descendants",
+    "wrapper_stop_signal"
+  ],
+  "unchanged_source_parser_functions": [
+    "need",
+    "identity",
+    "canonical_object"
+  ],
+  "execution_limits_unchanged": {
+    "maximum_GCC_calls": 1,
+    "maximum_native_calls": 1,
+    "per_command_seconds": 60,
+    "internal_alarm_seconds": 180
+  },
+  "scope": "Only frozen LCM paths/identities, scalar ABI, GNU C dialect, exact arithmetic stdout gate and report labels change. No ownership, invocation, failure-cleanup or timer code changes.",
+  "subject_calls": 0
+}
