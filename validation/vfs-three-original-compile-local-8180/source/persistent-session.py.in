@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Data restoration, one original observer, and full persistent custody in one session."""
+from pathlib import Path
+import gzip,hashlib,io,json,os,signal,stat,subprocess,sys,tarfile,time,traceback
+W=Path("/workspace/scratch/8180d1087e74/views3-local-original-02")
+R=Path("/var/tmp/heptakernel-8180-views3-stack-02")
+FIXED={"restorer":{"bytes":8959,"sha256":"3706a9e3d1fd9d14eb2edf0a6c47aac0d98e42b504c808d9a121354f9207421a","git_blob":"50f420c7e8a522e69677732670ba17d1159a4257"},"plan":{"bytes":14720,"sha256":"8fd8f933134283498e6b6372e03966039680cb48e622036847c9374637550667","git_blob":"5705877dd56e291c2cb4675efd5e50902a55e4af"},"supervisor":{"bytes":7185,"sha256":"06ef5ba0dd403f9a7c59d2d316078d9d44be8ae4f08909bf38adccd495c99dd7","git_blob":"83896dce76d80ba7bf9248490931178a60f937df"}}
+MAX=128*1024*1024
+def need(ok,msg):
+    if not ok:raise ValueError(msg)
+def identity(raw):
+    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+      git_blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+def read(path):
+    st=path.lstat();need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and not path.is_symlink(),"ordinary file")
+    need(st.st_size<=64*1024*1024,"64MiB member")
+    raw=path.read_bytes();after=path.lstat()
+    need((st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)==
+         (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),"stable bytes")
+    return raw,dict(mode=stat.S_IMODE(st.st_mode),**identity(raw))
+def budget(pending=0):
+    total=0;count=0
+    for root in (W,R):
+        if not root.exists():continue
+        for p in root.rglob("*"):
+            need(not p.is_symlink(),"no symlink")
+            s=p.lstat()
+            if stat.S_ISDIR(s.st_mode):continue
+            need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_size<=64*1024*1024,"regular bounded member")
+            total+=s.st_size;count+=1
+    total+=Path(sys.executable).resolve().stat().st_size;count+=1
+    need(total+pending<=MAX and count<=256,"whole persistent plus temporary budget")
+    return dict(bytes=total,files=count,pending=pending,maximum=MAX)
+def save(path,raw):
+    budget(len(raw));path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,"wb") as f:f.write(raw);f.flush();os.fsync(f.fileno())
+    need(read(path)[0]==raw,"complete persistence readback")
+    return identity(raw)
+def jsonsave(path,obj):return save(path,(json.dumps(obj,sort_keys=True,indent=2)+"\n").encode())
+def phase(name,argv,timeout):
+    start=time.monotonic()
+    with (W/(name+".stdout")).open("xb") as out,(W/(name+".stderr")).open("xb") as err:
+        os.chmod(out.name,0o600);os.chmod(err.name,0o600)
+        p=subprocess.Popen(argv,cwd=W,env={"PATH":"","LC_ALL":"C"},stdin=subprocess.DEVNULL,
+             stdout=out,stderr=err,close_fds=True,start_new_session=True)
+        jsonsave(W/(name+"-launch.json"),dict(pid=p.pid,argv=argv,timeout=timeout))
+        try:p.wait(timeout=timeout)
+        except BaseException:
+            try:os.killpg(p.pid,signal.SIGKILL)
+            except ProcessLookupError:pass
+            p.wait(timeout=10)
+            raise
+        out.flush();err.flush();os.fsync(out.fileno());os.fsync(err.fileno())
+    row=dict(argv=argv,pid=p.pid,exit_code=p.returncode,seconds=round(time.monotonic()-start,6),
+       stdout=read(W/(name+".stdout"))[1],stderr=read(W/(name+".stderr"))[1])
+    jsonsave(W/(name+"-result.json"),row)
+    return row
+def archive_original_tree():
+    if not R.exists():return None
+    if (W/"observer-launched.json").exists():
+        launched=json.loads(read(W/"observer-launched.json")[0])
+        need((W/"observer-terminal.json").is_file(),"terminal before custody")
+        terminal=json.loads(read(W/"observer-terminal.json")[0])
+        need(not terminal.get("cleanup_unconfirmed"),"confirmed child termination")
+        try:os.killpg(launched["pgid"],0)
+        except ProcessLookupError:pass
+        else:raise ValueError("no archive with live original process group")
+    files=[]
+    for p in sorted(R.rglob("*")):
+        need(not p.is_symlink(),"no source symlink")
+        if p.is_dir():continue
+        raw,row=read(p);files.append((p.relative_to(R).as_posix(),raw,row))
+    need(0<len(files)<=96,"bounded complete original member set")
+    stream=io.BytesIO()
+    with tarfile.open(fileobj=stream,mode="w",format=tarfile.USTAR_FORMAT) as tf:
+        for name,raw,row in files:
+            info=tarfile.TarInfo(name);info.size=len(raw);info.mode=row["mode"]
+            info.mtime=0;info.uid=info.gid=0;info.uname=info.gname=""
+            tf.addfile(info,io.BytesIO(raw))
+    tar=stream.getvalue();need(len(tar)<=64*1024*1024,"64MiB TAR")
+    compressed=gzip.compress(tar,compresslevel=9,mtime=0)
+    need(len(compressed)<=32*1024*1024 and gzip.decompress(compressed)==tar,"whole gzip round trip")
+    with tarfile.open(fileobj=io.BytesIO(tar),mode="r:") as tf:
+        members=tf.getmembers();need(len(members)==len(files),"full inverse member set")
+        for member,(name,raw,row) in zip(members,files):
+            need(member.name==name and member.mode==row["mode"] and member.isreg()
+              and tf.extractfile(member).read()==raw,"whole per-member inverse")
+    budget(len(compressed)+1024*1024)
+    archive=save(W/"original-local-root.tar.gz",compressed)
+    manifest=dict(schema="heptakernel.local-views3-whole-original-root-custody.v1",
+      original_root=str(R),archive=archive,tar=identity(tar),members={name:row for name,raw,row in files},
+      full_member_inverse=True,gzip_crc_and_whole_identity=True,member_count=len(files))
+    manifest_id=jsonsave(W/"original-local-root-manifest.json",manifest)
+    if (R/"output/report.json").exists():save(W/"original-observer-report.json",read(R/"output/report.json")[0])
+    for label in ("original15","original19","original21"):
+        candidate=R/"output"/label/"candidate.o"
+        if candidate.exists():save(W/(label+".o"),read(candidate)[0])
+    return dict(archive=archive,manifest=manifest_id,member_count=len(files))
+def main():
+    need(os.geteuid()==1000 and sys.version_info[:2]==(3,13),"unprivileged fixed Python")
+    need(not R.exists() and not R.is_symlink(),"fresh exact subject root")
+    need(not (W/"session-start.json").exists(),"one session only")
+    for role,path in (("restorer","restore-data.py.in"),("plan","restore-plan.json"),("supervisor","run-original-observer.py.in")):
+        need(identity(read(W/path)[0])==FIXED[role],"fixed session source "+role)
+    result=dict(schema="heptakernel.local-views3-persistent-session.v1",status="STARTED",
+      source=identity(read(Path(__file__).resolve())[0]),phase_results=[],CI_result_claim=False,
+      automatic_retry=False,original_observer_maximum_invocations=1,original_compiler_maximum_invocations=6)
+    jsonsave(W/"session-start.json",result)
+    try:
+        row=phase("data-restoration",["/usr/bin/python3","-I","-S","-B",str(W/"restore-data.py.in"),
+          "--plan-sha256",FIXED["plan"]["sha256"]],150)
+        result["phase_results"].append(row);need(row["exit_code"]==0,"data restoration failed")
+        restoration=read(W/"restoration-report.json")[0]
+        row=phase("original-observer",["/usr/bin/python3","-I","-S","-B",str(W/"run-original-observer.py.in"),
+          "--source-sha256",FIXED["supervisor"]["sha256"],"--restoration-git-blob",identity(restoration)["git_blob"]],900)
+        result["phase_results"].append(row);need(row["exit_code"]==0,"original observer phase failed")
+        result["status"]="LOCAL_ORIGINAL_VIEWS3_SIX_COMPILES_AND_PERSISTENT_CUSTODY_PASS"
+    except BaseException as e:
+        result.update(status="FAIL",error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))
+    finally:
+        try:result["original_custody"]=archive_original_tree()
+        except BaseException as e:result.update(status="FAIL",custody_error=dict(type=type(e).__name__,message=str(e)))
+        result["final_budget"]=budget()
+        final=jsonsave(W/"session-result.json",result)
+        print(json.dumps(dict(status=result["status"],result=final,custody=result.get("original_custody")),sort_keys=True))
+    return 0 if result["status"]=="LOCAL_ORIGINAL_VIEWS3_SIX_COMPILES_AND_PERSISTENT_CUSTODY_PASS" else 1
+if __name__=="__main__":raise SystemExit(main())

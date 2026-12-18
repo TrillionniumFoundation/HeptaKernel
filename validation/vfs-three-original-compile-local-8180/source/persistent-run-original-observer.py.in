@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""One local original observer invocation; no automatic retry."""
+from pathlib import Path
+import argparse,hashlib,json,os,signal,stat,subprocess,sys,time,traceback
+R=Path("/var/tmp/heptakernel-8180-views3-stack-02")
+P=Path("/workspace/scratch/8180d1087e74/views3-local-original-02")
+OBSERVER="9b5edda29c87b30b7830cce6f7c01bcc10eec29e"
+RESTORER="50f420c7e8a522e69677732670ba17d1159a4257"
+RESTORATION_PLAN="5705877dd56e291c2cb4675efd5e50902a55e4af"
+def need(ok,msg):
+    if not ok:raise ValueError(msg)
+def ident(raw):
+    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+      git_blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+def read(path):
+    s=path.lstat()
+    need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and not path.is_symlink() and s.st_size<=67108864,"ordinary member")
+    raw=path.read_bytes();t=path.lstat()
+    need((s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns,t.st_ctime_ns),"stable")
+    return raw,{**ident(raw),"mode":stat.S_IMODE(s.st_mode)}
+def budget(pending=0):
+    rows=[]
+    for root in (R,P):
+        for path in root.rglob("*"):
+            need(not path.is_symlink(),"no charged symlink")
+            s=path.lstat()
+            if stat.S_ISDIR(s.st_mode):continue
+            need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_size<=67108864,"bounded charged member")
+            rows.append(s.st_size)
+    rows.append(Path(sys.executable).resolve().stat().st_size)
+    need(len(rows)<=256 and sum(rows)+pending<=134217728,"whole local128MiB")
+    return dict(files=len(rows),bytes=sum(rows),pending=pending,maximum=134217728)
+def save(name,obj):
+    raw=(json.dumps(obj,sort_keys=True,indent=2)+"\n").encode();budget(len(raw))
+    fd=os.open(P/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,"wb") as f:f.write(raw);f.flush();os.fsync(f.fileno())
+    need(read(P/name)[0]==raw,"saved whole bytes")
+    return ident(raw)
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument("--source-sha256",required=True);parser.add_argument("--restoration-git-blob",required=True);a=parser.parse_args()
+    need(os.geteuid()==1000 and os.getegid()==1000 and sys.version_info[:2]==(3,13),"UID1000 Python3.13")
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,"-I-S-B")
+    own=read(Path(__file__).resolve())[0];need(ident(own)["sha256"]==a.source_sha256,"supervisor identity")
+    raw=read(P/"restoration-report.json")[0];need(ident(raw)["git_blob"]==a.restoration_git_blob,"actual restored input report")
+    restoration=json.loads(raw)
+    need(restoration["source"]["git_blob"]==RESTORER and restoration["plan"]["git_blob"]==RESTORATION_PLAN,"exact data restoration source and plan")
+    need(restoration["status"]=="RESTORED_AND_STAGED_ORIGINAL_VIEWS3_INPUTS" and len(restoration["files"])==54,"data prerequisites")
+    for name,row in restoration["files"].items():need(read(R/name)[1]==row,"original input "+name)
+    observer=R/"observe_compile.py";need(ident(read(observer)[0])["git_blob"]==OBSERVER,"original observer")
+    need(not (R/"output").exists(),"no original subject replay")
+    names=["observer-start.json","observer-launched.json","observer.stdout","observer.stderr","observer-terminal.json"]
+    need(all(not (P/name).exists() and not (P/name).is_symlink() for name in names),"fresh start and output receipts")
+    argv=["/usr/bin/python3","-I","-S","-B",str(observer)]
+    env={"PATH":"","LC_ALL":"C","HEPTAKERNEL_OBSERVER_GIT_BLOB":OBSERVER}
+    result=dict(schema="heptakernel.views3-local-observer-supervisor.v1",status="STARTED",
+      argv=argv,environment=env,cwd=str(R),wall_seconds=850,source=ident(own),observer=ident(read(observer)[0]),
+      restoration=ident(raw),python_version=sys.version,uid=os.geteuid(),gid=os.getegid(),
+      started=False,exit_code=None,automatic_retry=False,CI_result_claim=False,budget_before=budget())
+    save("observer-start.json",result)
+    process=None;start=time.monotonic()
+    try:
+        with (P/"observer.stdout").open("xb") as out,(P/"observer.stderr").open("xb") as err:
+            os.chmod(out.name,0o600);os.chmod(err.name,0o600)
+            process=subprocess.Popen(argv,cwd=R,env=env,stdin=subprocess.DEVNULL,stdout=out,stderr=err,
+                close_fds=True,start_new_session=True)
+            result.update(started=True,pid=process.pid)
+            save("observer-launched.json",dict(started=True,pid=process.pid,pgid=process.pid,argv=argv,source=ident(own)))
+            while process.poll() is None:
+                need(time.monotonic()-start<=850,"outer finite wall limit");budget();time.sleep(0.1)
+            result["exit_code"]=process.wait()
+            try:os.killpg(process.pid,0)
+            except ProcessLookupError:result["original_process_group_absent"]=True
+            else:raise ValueError("remaining original group")
+            out.flush();err.flush();os.fsync(out.fileno());os.fsync(err.fileno())
+        report_raw=read(R/"output/report.json")[0];report=json.loads(report_raw)
+        result.update(original_report=ident(report_raw),original_report_status=report["status"],
+          actual_HIA_compiler_calls=report["actual_HIA_compiler_calls"])
+        need(result["exit_code"]==0 and report["status"]=="THREE_ORIGINAL_VIEWS_DOUBLE_COMPILE_CANONICAL_OBJECT_PASS"
+          and report["actual_HIA_compiler_calls"]==6 and len(report["commands"])==6
+          and all(c["started"] and c["exit_code"]==0 for c in report["commands"]),"exact six-call success")
+        for name,row in restoration["files"].items():need(read(R/name)[1]==row,"unchanged original input")
+        result["status"]="LOCAL_ORIGINAL_OBSERVER_AND_SIX_COMPILER_CALLS_PASS"
+    except BaseException as e:
+        result.update(status="FAIL",error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))
+        if process is not None:
+            try:os.killpg(process.pid,signal.SIGKILL)
+            except ProcessLookupError:pass
+            try:process.wait(timeout=10)
+            except subprocess.TimeoutExpired:result["cleanup_unconfirmed"]=True
+            result["exit_code"]=process.poll()
+    finally:
+        for key in ("stdout","stderr"):
+            path=P/("observer."+key)
+            if path.is_file():result[key]=read(path)[1]
+        if (R/"output/report.json").is_file():
+            raw_report=read(R/"output/report.json")[0];report=json.loads(raw_report)
+            result.update(original_report=ident(raw_report),original_report_status=report["status"],
+              actual_HIA_compiler_calls=report["actual_HIA_compiler_calls"])
+        result["elapsed_seconds"]=round(time.monotonic()-start,6)
+        result["budget_after"]=budget()
+        terminal=save("observer-terminal.json",result)
+        print(json.dumps(dict(status=result["status"],terminal=terminal,exit_code=result["exit_code"],
+          actual_HIA_compiler_calls=result.get("actual_HIA_compiler_calls")),sort_keys=True))
+    return 0 if result["status"]=="LOCAL_ORIGINAL_OBSERVER_AND_SIX_COMPILER_CALLS_PASS" else 1
+if __name__=="__main__":raise SystemExit(main())

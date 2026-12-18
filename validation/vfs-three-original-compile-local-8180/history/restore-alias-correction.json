@@ -1,0 +1,41 @@
+{
+  "schema": "heptakernel.local-views3-data-restoration-alias-correction.v1",
+  "original": {
+    "bytes": 7908,
+    "sha256": "9b8008a306d1b6015f5fe336f4fe4cb0179ac68d07df637148a5baaeb503b6d2",
+    "git_blob": "ef449176b5877c44dbd77598d706b31a2f278805"
+  },
+  "source": {
+    "bytes": 8841,
+    "sha256": "1a5780a024ae850dd12761f6da1247239ae8617964fe6c46f994c347a05ff1fc",
+    "git_blob": "b63b9e0d578caa8a36520cadf6424526e4bcd97e"
+  },
+  "patches": [
+    {
+      "old": "    ancestor=path.parent\n    while ancestor!=Path(\"/\"):\n        need(ancestor.is_dir() and not ancestor.is_symlink(),\"ordinary parent\")\n        ancestor=ancestor.parent\n",
+      "replacement": "    boundary=ROOT if path.is_relative_to(ROOT) else PREP\n    need(path.is_relative_to(boundary),\"fixed output boundary\")\n    ancestor=path.parent\n    while ancestor!=boundary.parent:\n        need(ancestor.is_dir() and not ancestor.is_symlink(),\"ordinary parent within admitted root\")\n        ancestor=ancestor.parent\n"
+    },
+    {
+      "old": "    need(not ROOT.exists() and not ROOT.is_symlink(),\"fresh exact root; no replay\")\n",
+      "replacement": "    need(Path(\"/var/tmp\").is_symlink() and os.readlink(\"/var/tmp\")==\"/tmp\"\\\n         and ROOT.resolve(strict=True)==Path(\"/tmp/heptakernel-8180-views3-stack-02\"),\\\n         \"exact observed system temporary-directory alias\")\n    fixed={\".\":(39,290761,0o700),\"restored\":(39,290772,0o755),\"restored/inputs\":(39,290773,0o700)}\n    existing={\".\":ROOT,**{str(p.relative_to(ROOT)):p for p in ROOT.rglob(\"*\")}}\n    need(set(existing)==set(fixed),\"only the three recorded empty directories; no subject replay\")\n    for name,path in existing.items():\n        st=path.lstat()\n        need(stat.S_ISDIR(st.st_mode) and not path.is_symlink() and st.st_uid==1000 and st.st_gid==1000\\\n             and (st.st_dev,st.st_ino,stat.S_IMODE(st.st_mode))==fixed[name],\\\n             \"exact empty-directory custody \"+name)\n"
+    },
+    {
+      "old": "    raw_plan,plan_id=read(PREP/\"restore-plan.json\")\n",
+      "replacement": "    raw_plan,plan_id=read(PREP/\"restore-plan-resume.json\")\n"
+    },
+    {
+      "old": "    ROOT.mkdir(mode=0o700)\n",
+      "replacement": "    # The exact empty root was created by the preserved first data-only attempt.\n"
+    },
+    {
+      "old": "    need(read(Path(__file__).resolve())[0]==own and read(PREP/\"restore-plan.json\")[0]==raw_plan,\n",
+      "replacement": "    need(read(Path(__file__).resolve())[0]==own and read(PREP/\"restore-plan-resume.json\")[0]==raw_plan,\n"
+    }
+  ],
+  "whole_forward_and_inverse": true,
+  "subject_source_modified": false,
+  "compiler_modified": false,
+  "original_failed_data_attempt_retained": true,
+  "original_compiler_calls": 0,
+  "meaning": "Complete this exact empty owned input tree without deleting it. No subject or original archived source is replayed."
+}

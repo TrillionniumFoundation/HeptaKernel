@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Bounded data restoration only; no archived file is executed."""
+from pathlib import Path, PurePosixPath
+import argparse, hashlib, io, json, os, resource, signal, stat, sys, tarfile, zlib
+
+ROOT=Path("/var/tmp/heptakernel-8180-views3-stack-02")
+PREP=Path("/tmp/heptakernel-8180-local-views3-preparation-01")
+MAX_ALL=128*1024*1024
+MAX_FILE=64*1024*1024
+
+def need(ok, message):
+    if not ok: raise ValueError(message)
+
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+      "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+
+def read(path, expected=None):
+    st=path.lstat()
+    need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and not path.is_symlink(), "ordinary input")
+    need(0<=st.st_size<=MAX_FILE, "member cap")
+    raw=path.read_bytes();after=path.lstat()
+    need((st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)==
+         (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns), "stable read")
+    got=identity(raw)
+    if expected is not None: need(got=={k:expected[k] for k in got}, "whole identity "+str(path))
+    return raw, {**got,"mode":stat.S_IMODE(st.st_mode)}
+
+def budget(pending=0, tar_charge=0):
+    rows={}
+    for root in (PREP,ROOT):
+        if not root.exists():
+            need(not root.is_symlink(), "absent ordinary root")
+            continue
+        need(root.is_dir() and not root.is_symlink(), "ordinary root")
+        for path in root.rglob("*"):
+            need(not path.is_symlink(), "no symlink")
+            st=path.lstat()
+            if stat.S_ISDIR(st.st_mode): continue
+            need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_size<=MAX_FILE,"ordinary bounded member")
+            rows[str(path)]=st.st_size
+    executable=Path(sys.executable).resolve(strict=True)
+    if str(executable) not in rows: rows[str(executable)]=executable.stat().st_size
+    total=sum(rows.values())
+    need(len(rows)<=256 and total+pending+tar_charge<=MAX_ALL, "whole local128MiB budget")
+    return {"physical_files":len(rows),"physical_bytes":total,"pending_bytes":pending,
+      "decompressed_TAR_charge":tar_charge,"total_with_pending_and_TAR":total+pending+tar_charge,
+      "maximum_total_bytes":MAX_ALL,"roots":[str(PREP),str(ROOT)],"python":str(executable)}
+
+def save(path, raw, tar_charge=0):
+    budget(len(raw),tar_charge)
+    need(len(raw)<=MAX_FILE, "written member bound")
+    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    boundary=ROOT if path.is_relative_to(ROOT) else PREP
+    need(path.is_relative_to(boundary),"fixed output boundary")
+    ancestor=path.parent
+    while ancestor!=boundary.parent:
+        need(ancestor.is_dir() and not ancestor.is_symlink(),"ordinary parent within admitted root")
+        ancestor=ancestor.parent
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,"wb") as stream:
+        stream.write(raw);stream.flush();os.fsync(stream.fileno())
+    need(read(path)[0]==raw,"complete written bytes")
+    return read(path)[1]
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--plan-sha256",required=True)
+    args=parser.parse_args()
+    need(os.geteuid()==1000 and os.getegid()==1000,"UID/GID1000")
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and tuple(sys.version_info[:2])==(3,13),"fixed isolated Python3.13")
+    need(Path("/var/tmp").is_symlink() and os.readlink("/var/tmp")=="/tmp"\
+         and ROOT.resolve(strict=True)==Path("/tmp/heptakernel-8180-views3-stack-02"),\
+         "exact observed system temporary-directory alias")
+    fixed={".":(39,290761,0o700),"restored":(39,290772,0o755),"restored/inputs":(39,290773,0o700)}
+    existing={".":ROOT,**{str(p.relative_to(ROOT)):p for p in ROOT.rglob("*")}}
+    need(set(existing)==set(fixed),"only the three recorded empty directories; no subject replay")
+    for name,path in existing.items():
+        st=path.lstat()
+        need(stat.S_ISDIR(st.st_mode) and not path.is_symlink() and st.st_uid==1000 and st.st_gid==1000\
+             and (st.st_dev,st.st_ino,stat.S_IMODE(st.st_mode))==fixed[name],\
+             "exact empty-directory custody "+name)
+    need(not (PREP/"restoration-report.json").exists(),"fresh data receipt")
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    resource.setrlimit(resource.RLIMIT_AS,(512*1024*1024,512*1024*1024))
+    resource.setrlimit(resource.RLIMIT_FSIZE,(MAX_FILE,MAX_FILE))
+    resource.setrlimit(resource.RLIMIT_CPU,(120,120))
+    signal.alarm(120)
+    raw_plan,plan_id=read(PREP/"restore-plan-resume.json")
+    need(plan_id["sha256"]==args.plan_sha256,"fixed restoration plan")
+    plan=json.loads(raw_plan)
+    own,_=read(Path(__file__).resolve(),plan["restorer"])
+    recipe=plan["archive"]
+    compressed,_=read(PREP/"transport/original-toolchain.tar.gz",recipe["compressed"])
+    decoder=zlib.decompressobj(16+zlib.MAX_WBITS)
+    tar=decoder.decompress(compressed,recipe["tar"]["bytes"]+1)
+    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,
+         "one complete gzip CRC-checked stream")
+    need(identity(tar)==recipe["tar"],"whole original TAR identity")
+    allowed=recipe["members"];need(len(allowed)==49,"exact49 catalog")
+    members={}
+    with tarfile.open(fileobj=io.BytesIO(tar),mode="r:") as archive:
+        listed=archive.getmembers()
+        need(len(listed)==49 and len({x.name for x in listed})==49,"exact49 distinct members")
+        for member in listed:
+            name=member.name;parts=PurePosixPath(name)
+            need(name in allowed and not parts.is_absolute() and parts.as_posix()==name
+                 and ".." not in parts.parts and "." not in parts.parts,"fixed safe member")
+            need(member.isreg() and not member.linkname and member.sparse is None,"only plain regular data")
+            need(member.mode==allowed[name]["mode"]==0o600 and member.size==allowed[name]["bytes"],
+                 "original size and mode")
+            raw=archive.extractfile(member).read(MAX_FILE+1)
+            need(identity(raw)=={k:allowed[name][k] for k in identity(raw)},"whole member "+name)
+            members[name]=raw
+    need(set(members)==set(allowed),"complete member set")
+    staged={}
+    for name,row in plan["staged"].items():
+        staged[name]=read(PREP/"staging"/name,row)[0]
+    prior=json.loads(members["original-views-report.json"])
+    release=json.loads(members["ordinary/report.json"])
+    need(prior["status"]=="PASS" and len(prior["compiler_inputs"])==43,"original43 qualification")
+    need({name[9:] for name in members if name.startswith("ordinary/")}==set(prior["compiler_inputs"]),
+         "exact ordinary43 set")
+    for name,wanted in prior["compiler_inputs"].items():
+        need(identity(members["ordinary/"+name])=={k:wanted[k] for k in identity(members["ordinary/"+name])},
+             "original43 full identity")
+    need(release["status"]=="PASS" and release["native_successor_rebuilds"]==3
+         and release["all_four_native_executables_byte_identical"] is True,"original fixed point")
+    # The exact empty root was created by the preserved first data-only attempt.
+    written={}
+    for name,raw in members.items():
+        written["restored/"+name]=save(ROOT/"restored"/name,raw,len(tar))
+    for name,raw in staged.items():
+        destination=plan["staged_destinations"][name]
+        need(destination in ("observe_compile.py","source/original15.hepta","source/original19.hepta",
+             "source/original21.hepta","helpers/original-frame-helpers.py"),"exact staging destination")
+        written[destination]=save(ROOT/destination,raw,len(tar))
+    need(len(written)==54,"whole54 restored and staged files")
+    for name,row in written.items():
+        need(read(ROOT/name)[1]==row and row["mode"]==0o600,"final complete readback")
+    need(read(Path(__file__).resolve())[0]==own and read(PREP/"restore-plan-resume.json")[0]==raw_plan,
+         "source and plan unchanged")
+    report={"schema":"heptakernel.local-views3-data-restoration.v1",
+      "status":"RESTORED_AND_STAGED_ORIGINAL_VIEWS3_INPUTS","root":str(ROOT),"source":identity(own),
+      "plan":identity(raw_plan),"archive":recipe["compressed"],"tar":recipe["tar"],
+      "original_member_count":49,"original_qualification_files":43,
+      "files":written,"all54_full_readbacks":True,"all_original_members_mode":0o600,
+      "budget":budget(1024*1024,len(tar)),"original_compiler_calls":0,"archived_code_entries":0}
+    raw=(json.dumps(report,sort_keys=True,indent=2)+"\n").encode()
+    save(PREP/"restoration-report.json",raw,len(tar))
+    signal.alarm(0)
+    print(json.dumps({"status":report["status"],"report":identity(raw),"files":len(written)},sort_keys=True))
+
+if __name__=="__main__":
+    main()
