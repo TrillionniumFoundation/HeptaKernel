@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,sys\nfrom pathlib import Path\ndata=json.load(sys.stdin)\nD=Path(data['campaign_root'])\nA=D/'evidence'/'qualification-preparation60'\nassert D==Path('/data/heptakernel-284970-build/native106-3d282b5fc6ba')\nrows=[]\nfor item in data['files']:\n assert item['name'] in ('matrix.py','original-nonblock-histories.py')\n raw=item['content'].encode()\n assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==item['sha']\n ast.parse(item['content'])\n rows.append((item,raw))\nA.mkdir()\nfor item,raw in rows:\n path=A/item['name']\n with path.open('xb') as stream:stream.write(raw)\n path.chmod(0o444)\n assert path.read_bytes()==raw\nreport=dict(schema='heptakernel.native106-qualification-driver-preparation.v1',status='SOURCE_STAGED_ONLY',\n source_commit='3d282b5fc6bad2127f00188ec6ce27c4be43793a',\n source_tree='6a8c729a4330614982f5e426e0e82cc92aabe204',\n frozen_source_modified=False,native_builds_started=0,guest_executions=0,\n scripts=[dict(path=str(A/item['name']),bytes=len(raw),git_blob_sha1=item['sha'],sha256=hashlib.sha256(raw).hexdigest()) for item,raw in rows],\n runtime_prerequisite='build01/summary.json must be BUILT_AND_INDEPENDENTLY_VERIFIED')\nwith (A/'report.json').open('x') as stream:json.dump(report,stream,indent=2,sort_keys=True);stream.write('\\n')\nprint(json.dumps(report,sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797556856041,
+    "cwd": "/data/heptakernel-284970-build",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a286bce4e9-774e-3cf5",
+    "idempotency_key": "heptakernel-284970-native106-3d-qualification-preparation60-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a286bce4e9-774e-3cf5",
+    "request_digest": "65cdd21eea3d6225c66032aa702054f170be12d2e28a067ff5c7e20840b4dcd1",
+    "request_fingerprint": 7335750398277149221,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a286bce4e9-774e-3cf5"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a286bce4e9-774e-3cf5"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

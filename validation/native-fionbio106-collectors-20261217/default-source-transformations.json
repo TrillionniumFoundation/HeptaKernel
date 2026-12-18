@@ -1,0 +1,898 @@
+{
+  "base_git_blob": "a14a5560303f23aa9168c156b29108ca29f6fdc9",
+  "edits": [
+    {
+      "label": "block:imports",
+      "count": 1,
+      "before": "    from collections import Counter\n    import sys\n    _nb_root = Path(__file__).resolve().parents[1]\n    assert Path.cwd().resolve() == _nb_root, 'run the receipt checker from the exact repository root'\n    sys.path[:0] = [str(_nb_root / 'tools'), str(_nb_root / 'tests')]\n    import build_disk_init_runtime as _nb_facade\n    import build_disk_init_nonblock_runtime as _nb_runtime\n",
+      "after": "    from collections import Counter\n    import argparse\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in ('runtime-report','matrix-output-root','runtime-source-root','freeze-manifest','execution-report','output'):\n        parser.add_argument('--'+name,type=Path,required=True)\n    parser.add_argument('--source-commit',required=True)\n    args = parser.parse_args()\n    _nb_root = args.runtime_source_root.resolve()\n    _fi_tool_root = Path(__file__).resolve().parents[1]\n    sys.path[:0] = [str(_fi_tool_root/'tools'),str(_fi_tool_root/'tests'),str(_nb_root/'tools'),str(_nb_root/'tests')]\n    import build_disk_init_runtime as _nb_facade\n    import build_disk_init_fionbio_runtime as _nb_runtime\n    import disk_init_fionbio_receipt_support as _fi_support\n    _fi_context = _fi_support.Context(args)\n    def _fi_output_path(value):\n        candidate=Path(value)\n        if candidate.is_absolute(): return candidate\n        parts=candidate.parts\n        assert parts and parts[0]=='build' and '..' not in parts\n        return args.matrix_output_root.resolve().joinpath(*parts[1:])\n",
+      "after_positions": [
+        726
+      ]
+    },
+    {
+      "label": "description",
+      "count": 1,
+      "before": "Validate the complete original102 matrix on the exact NONBLOCK105 image.",
+      "after": "Validate every original102 constraint on an explicitly authenticated106 image.",
+      "after_positions": [
+        66
+      ]
+    },
+    {
+      "label": "description-scope",
+      "count": 1,
+      "before": "The original1432 step30 assertions remain, with44 explicit current/prefix\nmappings and1388 unchanged predicates. Additional NONBLOCK behavior gates\nare deliberately reported as still required; this receipt alone does not\ngrant default105 qualification or full Linux acceptance.",
+      "after": "The original1432 step30 assertions remain in their original order. Every\ncurrent106 or historical-prefix mapping is recorded by an independent AST\ncomparison. Additional NONBLOCK and FIONBIO histories remain required;\nthis receipt alone does not grant default106 or full Linux qualification.",
+      "after_positions": [
+        146
+      ]
+    },
+    {
+      "label": "output-resolution",
+      "count": 1,
+      "before": "    def passed_report(path):\n        path = Path(path).resolve()",
+      "after": "    def passed_report(path):\n        path = _fi_output_path(path).resolve()",
+      "after_positions": [
+        2075
+      ]
+    },
+    {
+      "label": "runtime-path",
+      "count": 1,
+      "before": "path = Path('build/disk-init-runtime/report.json')",
+      "after": "path = args.runtime_report.resolve()",
+      "after_positions": [
+        2362
+      ]
+    },
+    {
+      "label": "direct-output-anon-start-host",
+      "count": 1,
+      "before": "Path('build/disk-init-anon-start-host/report.json')",
+      "after": "_fi_output_path('build/disk-init-anon-start-host/report.json')",
+      "after_positions": [
+        29615
+      ]
+    },
+    {
+      "label": "direct-output-anon-start-binding",
+      "count": 1,
+      "before": "Path('build/disk-init-anon-start-binding/report.json')",
+      "after": "_fi_output_path('build/disk-init-anon-start-binding/report.json')",
+      "after_positions": [
+        29717
+      ]
+    },
+    {
+      "label": "direct-output-paging-start-host",
+      "count": 1,
+      "before": "Path('build/disk-init-paging-start-host/report.json')",
+      "after": "_fi_output_path('build/disk-init-paging-start-host/report.json')",
+      "after_positions": [
+        29883
+      ]
+    },
+    {
+      "label": "direct-output-paging-start-binding",
+      "count": 1,
+      "before": "Path('build/disk-init-paging-start-binding/report.json')",
+      "after": "_fi_output_path('build/disk-init-paging-start-binding/report.json')",
+      "after_positions": [
+        29994
+      ]
+    },
+    {
+      "label": "build-schema",
+      "count": 1,
+      "before": "built['schema'] == 'heptakernel.disk-init-nonblock-runtime-build.v1'",
+      "after": "built['schema'] == 'heptakernel.disk-init-fionbio-runtime-build.v1'",
+      "after_positions": [
+        3078
+      ]
+    },
+    {
+      "label": "native-schema",
+      "count": 1,
+      "before": "native['schema'] == 'heptakernel.disk-init-nonblock-runtime-native-build.v1'",
+      "after": "native['schema'] == 'heptakernel.disk-init-fionbio-runtime-native-build.v1'",
+      "after_positions": [
+        15688
+      ]
+    },
+    {
+      "label": "full-source-and-prefix",
+      "count": 1,
+      "before": "    assert _nb_runtime.verify_runtime(_nb_runtime_path) == built\n",
+      "after": "    assert _nb_runtime.verify_runtime(_nb_runtime_path) == built\n    _fi_frozen_sources = _fi_context.verify_sources(built)\n    _fi_prefix105_receipt = native['preserved_fionbio_runtime_report']\n    assert identity(_fi_prefix105_receipt['path']) == _fi_prefix105_receipt\n    _fi_prefix105 = _nb_runtime.native.read_preserved_runtime(native)\n    assert json.loads(Path(_fi_prefix105_receipt['path']).read_bytes()) == _fi_prefix105\n    _fi_component = native['fionbio']\n    _fi_caller = _fi_component['native']\n",
+      "after_positions": [
+        3248
+      ]
+    },
+    {
+      "label": "104-reader",
+      "count": 1,
+      "before": "get_prefix104 == _nb_runtime.native.read_preserved_runtime(native)",
+      "after": "get_prefix104 == _nb_runtime.native.base.read_preserved_runtime(_fi_prefix105)",
+      "after_positions": [
+        4510
+      ]
+    },
+    {
+      "label": "preserved105-object-chain:object_paths'] == get_prefix104['object_paths'] + [_nb_caller['path']]",
+      "count": 1,
+      "before": "native['object_paths'] == get_prefix104['object_paths'] + [_nb_caller['path']]",
+      "after": "_fi_prefix105['object_paths'] == get_prefix104['object_paths'] + [_nb_caller['path']]",
+      "after_positions": [
+        5449
+      ]
+    },
+    {
+      "label": "preserved105-object-chain:object_sha256'] == get_prefix104['object_sha256'] + [_nb_caller['object_sha256']]",
+      "count": 1,
+      "before": "native['object_sha256'] == get_prefix104['object_sha256'] + [_nb_caller['object_sha256']]",
+      "after": "_fi_prefix105['object_sha256'] == get_prefix104['object_sha256'] + [_nb_caller['object_sha256']]",
+      "after_positions": [
+        5546
+      ]
+    },
+    {
+      "label": "native-base-count",
+      "count": 1,
+      "before": "(native['base_native_object_count'],native['new_native_object_count']) == (104,1)",
+      "after": "(native['base_native_object_count'],native['new_native_object_count']) == (105,1)",
+      "after_positions": [
+        5902
+      ]
+    },
+    {
+      "label": "new-path",
+      "count": 1,
+      "before": "native['new_object_paths'] == [_nb_caller['path']]",
+      "after": "native['new_object_paths'] == [_fi_caller['path']]",
+      "after_positions": [
+        5995
+      ]
+    },
+    {
+      "label": "new-hash",
+      "count": 1,
+      "before": "native['new_object_sha256'] == [_nb_caller['object_sha256']]",
+      "after": "native['new_object_sha256'] == [_fi_caller['object_sha256']]",
+      "after_positions": [
+        6057
+      ]
+    },
+    {
+      "label": "exec-count",
+      "count": 1,
+      "before": "(_nb_exec['base_native_object_count'],_nb_exec['new_native_object_count'],_nb_exec['total_native_object_count']) == (104,1,105)",
+      "after": "(_nb_exec['base_native_object_count'],_nb_exec['new_native_object_count'],_nb_exec['total_native_object_count']) == (105,1,106)",
+      "after_positions": [
+        9589
+      ]
+    },
+    {
+      "label": "inventory-input",
+      "count": 1,
+      "before": "built['executable']['nonblock_metadata_inventory']",
+      "after": "built['executable']['fionbio_metadata_inventory']",
+      "after_positions": [
+        10497
+      ]
+    },
+    {
+      "label": "full-inventory",
+      "count": 1,
+      "before": "_nb_exec['nonblock_complete_metadata_inventory']",
+      "after": "_nb_exec['fionbio_complete_metadata_inventory']",
+      "after_positions": [
+        10775
+      ]
+    },
+    {
+      "label": "complete-kind",
+      "count": 2,
+      "before": "disk-init-stop-activation-paging-boot-observe-tls-get-nonblock-v1",
+      "after": "disk-init-stop-activation-paging-boot-observe-tls-get-nonblock-fionbio-v1",
+      "after_positions": [
+        10959,
+        108719
+      ]
+    },
+    {
+      "label": "current172-transport",
+      "count": 1,
+      "before": "    _nb_transport = built['native_nonblock_callback_binding']\n    assert _nb_transport['kind'] == 'hia-nonblock-frame-v1' and _nb_transport['native_exports'] == _nb_exports\n    assert _nb_transport['original_provider_export'] == _nb_calls['bridge']['target_symbol']\n    assert _nb_transport['root_bytes'] == [160,122880]\n    assert (_nb_transport['begin_machine_words'],_nb_transport['end_machine_words'],_nb_transport['bridge_status_bits']) == (4,5,32)\n    assert _nb_transport['begin_status_bits'] == _nb_transport['end_status_bits'] == 64\n    assert (_nb_transport['terminal_status'],_nb_transport['normal_status'],_nb_transport['extra_stack_saves']) == (16,0,0)\n    assert [len(bytes.fromhex(row['bytes_hex'])) for row in _nb_transport['parts']] == [24,5,9,35,5,27,5,15]\n    assert _nb_transport['parts'][0]['address'] == _nb_symbols['nonblock_begin_arguments_site']\n    assert _nb_symbols['nonblock_begin_guard_return'] == _nb_symbols['bridge_arguments_site']\n    assert _nb_symbols['bridge_call_return'] == _nb_symbols['nonblock_end_arguments_site']\n    assert _nb_symbols['nonblock_end_call_return']+15 == _nb_symbols['callback_finish_arguments_site']\n    for _nb_key in ('raw_frame_reloaded_before_each_owner','context_reloaded_before_each_owner',\n            'one_original_provider_interval','end_before_all_provider_return_selection',\n            'other_full_u64_status_is_fatal','flags_and_lifetime_owned_by_original_hia','independent_stack_proof_required'):\n        assert _nb_transport[_nb_key] is True\n    assert _nb_transport['assembly_flag_or_descriptor_policy'] is False\n",
+      "after": "    _nb_transport = built['native_fionbio_callback_binding']\n    assert _nb_transport['kind'] == 'hia-fionbio-nonblock-frame-v2'\n    assert _nb_transport['begin_root_bytes'] == [160,122880]\n    assert _nb_transport['provider_roots'] == [160,8192,122880]\n    assert _nb_transport['original_provider_roots'] == [160,4096,122880]\n    assert (_nb_transport['begin_machine_words'],_nb_transport['end_machine_words']) == (4,5)\n    assert (_nb_transport['begin_status_bits'],_nb_transport['provider_status_bits'],_nb_transport['end_status_bits']) == (64,32,64)\n    assert _nb_transport['bytes'] == 172 and _nb_transport['private_decline_u32'] == 0xffffffa1\n    assert _nb_transport['added_stack_saves'] == 0\n    assert [len(bytes.fromhex(row['bytes_hex'])) for row in _nb_transport['parts']] == [24,5,9,37,5,5,35,5,27,5,15]\n    assert _nb_transport['parts'][0]['address'] == _nb_symbols['nonblock_begin_arguments_site']\n    assert _nb_symbols['nonblock_begin_guard_return'] == _nb_symbols['fionbio_arguments_site']\n    assert _nb_symbols['fionbio_decline_return'] == _nb_symbols['bridge_arguments_site']\n    assert _nb_symbols['bridge_call_return'] == _nb_symbols['nonblock_end_arguments_site']\n    assert _nb_symbols['nonblock_end_call_return']+15 == _nb_symbols['callback_finish_arguments_site']\n    for _nb_key in ('all_provider_returns_reconciled_before_selection',\n            'original_provider_only_after_private_decline','request_decisions_in_hia'):\n        assert _nb_transport[_nb_key] is True\n",
+      "after_positions": [
+        13004
+      ]
+    },
+    {
+      "label": "new-native-closed-proof",
+      "count": 1,
+      "before": "    # NONBLOCK105 ADDITION END complete_current_native",
+      "after": "    _fi_native = _fi_support.verify_fionbio_native(built,_fi_prefix105,_nb_root)\n    # NONBLOCK105 ADDITION END complete_current_native",
+      "after_positions": [
+        16007
+      ]
+    },
+    {
+      "label": "complete106:_nb_runtime.NATIVE_OBJECT_COUNT == 105",
+      "count": 1,
+      "before": "_nb_runtime.NATIVE_OBJECT_COUNT == 105",
+      "after": "_nb_runtime.NATIVE_OBJECT_COUNT == 106",
+      "after_positions": [
+        3209
+      ]
+    },
+    {
+      "label": "complete106:len(native['object_paths']) == len(set(native['object_paths'])) == 105",
+      "count": 1,
+      "before": "len(native['object_paths']) == len(set(native['object_paths'])) == 105",
+      "after": "len(native['object_paths']) == len(set(native['object_paths'])) == 106",
+      "after_positions": [
+        5654
+      ]
+    },
+    {
+      "label": "complete106:len(_nb_image_binding['native']) == 105",
+      "count": 1,
+      "before": "len(_nb_image_binding['native']) == 105",
+      "after": "len(_nb_image_binding['native']) == 106",
+      "after_positions": [
+        10143
+      ]
+    },
+    {
+      "label": "complete106:_nb_full_metadata['native_object_count'] == 105",
+      "count": 1,
+      "before": "_nb_full_metadata['native_object_count'] == 105",
+      "after": "_nb_full_metadata['native_object_count'] == 106",
+      "after_positions": [
+        11045
+      ]
+    },
+    {
+      "label": "complete106:built['native_linked_object_count'] == native['linked_object_count'] == 105",
+      "count": 1,
+      "before": "built['native_linked_object_count'] == native['linked_object_count'] == 105",
+      "after": "built['native_linked_object_count'] == native['linked_object_count'] == 106",
+      "after_positions": [
+        16241
+      ]
+    },
+    {
+      "label": "complete106:syscall_proof['native_regions'] == 105",
+      "count": 1,
+      "before": "syscall_proof['native_regions'] == 105",
+      "after": "syscall_proof['native_regions'] == 106",
+      "after_positions": [
+        37432
+      ]
+    },
+    {
+      "label": "complete106:len(_nb_raw_bindings) == 105",
+      "count": 1,
+      "before": "len(_nb_raw_bindings) == 105",
+      "after": "len(_nb_raw_bindings) == 106",
+      "after_positions": [
+        37768
+      ]
+    },
+    {
+      "label": "complete106:exit_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "exit_binding['current_native_object_count'] == 105",
+      "after": "exit_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        32744
+      ]
+    },
+    {
+      "label": "complete106:progress_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "progress_binding['current_native_object_count'] == 105",
+      "after": "progress_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        51025
+      ]
+    },
+    {
+      "label": "complete106:progress_stack['native_regions'] == 105",
+      "count": 1,
+      "before": "progress_stack['native_regions'] == 105",
+      "after": "progress_stack['native_regions'] == 106",
+      "after_positions": [
+        53311
+      ]
+    },
+    {
+      "label": "complete106:storage_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "storage_binding['current_native_object_count'] == 105",
+      "after": "storage_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        60683
+      ]
+    },
+    {
+      "label": "complete106:fault_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "fault_binding['current_native_object_count'] == 105",
+      "after": "fault_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        73486
+      ]
+    },
+    {
+      "label": "complete106:observer_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "observer_binding['current_native_object_count'] == 105",
+      "after": "observer_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        70911
+      ]
+    },
+    {
+      "label": "complete106:stop_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "stop_binding['current_native_object_count'] == 105",
+      "after": "stop_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        80369
+      ]
+    },
+    {
+      "label": "complete106:proof['native_regions'] == 105",
+      "count": 1,
+      "before": "proof['native_regions'] == 105",
+      "after": "proof['native_regions'] == 106",
+      "after_positions": [
+        85288
+      ]
+    },
+    {
+      "label": "complete106:stop_paths['unchanged_native_object_count'] == 105",
+      "count": 1,
+      "before": "stop_paths['unchanged_native_object_count'] == 105",
+      "after": "stop_paths['unchanged_native_object_count'] == 106",
+      "after_positions": [
+        89375
+      ]
+    },
+    {
+      "label": "complete106:bootcall_inventory['native_object_count'] == 105",
+      "count": 1,
+      "before": "bootcall_inventory['native_object_count'] == 105",
+      "after": "bootcall_inventory['native_object_count'] == 106",
+      "after_positions": [
+        109020
+      ]
+    },
+    {
+      "label": "complete106:executable_binding['total_native_object_count'] == 105",
+      "count": 1,
+      "before": "executable_binding['total_native_object_count'] == 105",
+      "after": "executable_binding['total_native_object_count'] == 106",
+      "after_positions": [
+        114935
+      ]
+    },
+    {
+      "label": "complete106:activation_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "activation_binding['current_native_object_count'] == 105",
+      "after": "activation_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        123641
+      ]
+    },
+    {
+      "label": "complete106:stack['native_regions'] == 105",
+      "count": 2,
+      "before": "stack['native_regions'] == 105",
+      "after": "stack['native_regions'] == 106",
+      "after_positions": [
+        62905,
+        131014
+      ]
+    },
+    {
+      "label": "complete106:paging_activate_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "paging_activate_binding['current_native_object_count'] == 105",
+      "after": "paging_activate_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        131845
+      ]
+    },
+    {
+      "label": "complete106:boot_observe_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "boot_observe_binding['current_native_object_count'] == 105",
+      "after": "boot_observe_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        140644
+      ]
+    },
+    {
+      "label": "complete106:len(image_binding['native']) == 105",
+      "count": 1,
+      "before": "len(image_binding['native']) == 105",
+      "after": "len(image_binding['native']) == 106",
+      "after_positions": [
+        145576
+      ]
+    },
+    {
+      "label": "complete106:tls_inventory['native_object_count'] == 105",
+      "count": 1,
+      "before": "tls_inventory['native_object_count'] == 105",
+      "after": "tls_inventory['native_object_count'] == 106",
+      "after_positions": [
+        154605
+      ]
+    },
+    {
+      "label": "complete106:tls_metadata['native_object_count'] == 105",
+      "count": 1,
+      "before": "tls_metadata['native_object_count'] == 105",
+      "after": "tls_metadata['native_object_count'] == 106",
+      "after_positions": [
+        156028
+      ]
+    },
+    {
+      "label": "complete106:tls_runtime_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "tls_runtime_binding['current_native_object_count'] == 105",
+      "after": "tls_runtime_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        162478
+      ]
+    },
+    {
+      "label": "complete106:get_userviews['native_object_count'] == 105",
+      "count": 1,
+      "before": "get_userviews['native_object_count'] == 105",
+      "after": "get_userviews['native_object_count'] == 106",
+      "after_positions": [
+        170465
+      ]
+    },
+    {
+      "label": "complete106:get_binding['current_native_object_count'] == 105",
+      "count": 1,
+      "before": "get_binding['current_native_object_count'] == 105",
+      "after": "get_binding['current_native_object_count'] == 106",
+      "after_positions": [
+        177033
+      ]
+    },
+    {
+      "label": "complete106:cr3_refusal['unchanged_native_object_count'] == 105",
+      "count": 1,
+      "before": "cr3_refusal['unchanged_native_object_count'] == 105",
+      "after": "cr3_refusal['unchanged_native_object_count'] == 106",
+      "after_positions": [
+        183563
+      ]
+    },
+    {
+      "label": "complete-call-ledger:len(_nb_calls) == 43",
+      "count": 1,
+      "before": "len(_nb_calls) == 43",
+      "after": "len(_nb_calls) == 44",
+      "after_positions": [
+        8664
+      ]
+    },
+    {
+      "label": "complete-call-ledger:len(_nb_call_counts) == 33",
+      "count": 1,
+      "before": "len(_nb_call_counts) == 33",
+      "after": "len(_nb_call_counts) == 34",
+      "after_positions": [
+        8845
+      ]
+    },
+    {
+      "label": "complete-call-ledger:progress_binding['actual_all_native_call_sites'] == 43",
+      "count": 1,
+      "before": "progress_binding['actual_all_native_call_sites'] == 43",
+      "after": "progress_binding['actual_all_native_call_sites'] == 44",
+      "after_positions": [
+        53106
+      ]
+    },
+    {
+      "label": "complete-call-ledger:stop_binding['actual_all_native_call_sites'] == 43",
+      "count": 1,
+      "before": "stop_binding['actual_all_native_call_sites'] == 43",
+      "after": "stop_binding['actual_all_native_call_sites'] == 44",
+      "after_positions": [
+        84965
+      ]
+    },
+    {
+      "label": "complete-call-ledger:activation_binding['actual_all_native_call_sites'] == 43",
+      "count": 1,
+      "before": "activation_binding['actual_all_native_call_sites'] == 43",
+      "after": "activation_binding['actual_all_native_call_sites'] == 44",
+      "after_positions": [
+        126310
+      ]
+    },
+    {
+      "label": "complete-call-ledger:paging_activate_binding['actual_all_native_call_sites'] == len(built['native_call_binding']) == 43",
+      "count": 1,
+      "before": "paging_activate_binding['actual_all_native_call_sites'] == len(built['native_call_binding']) == 43",
+      "after": "paging_activate_binding['actual_all_native_call_sites'] == len(built['native_call_binding']) == 44",
+      "after_positions": [
+        134244
+      ]
+    },
+    {
+      "label": "complete-call-ledger:boot_observe_binding['actual_all_native_call_sites'] == len(built['native_call_binding']) == 43",
+      "count": 1,
+      "before": "boot_observe_binding['actual_all_native_call_sites'] == len(built['native_call_binding']) == 43",
+      "after": "boot_observe_binding['actual_all_native_call_sites'] == len(built['native_call_binding']) == 44",
+      "after_positions": [
+        145757
+      ]
+    },
+    {
+      "label": "complete-call-ledger:tls_runtime_binding['actual_all_native_call_sites'] == 43",
+      "count": 1,
+      "before": "tls_runtime_binding['actual_all_native_call_sites'] == 43",
+      "after": "tls_runtime_binding['actual_all_native_call_sites'] == 44",
+      "after_positions": [
+        163919
+      ]
+    },
+    {
+      "label": "get-call-ledger",
+      "count": 1,
+      "before": "(get_binding['actual_all_native_call_sites'],get_binding['actual_get_copyout_call_sites']) == (43,2)",
+      "after": "(get_binding['actual_all_native_call_sites'],get_binding['actual_get_copyout_call_sites']) == (44,2)",
+      "after_positions": [
+        179143
+      ]
+    },
+    {
+      "label": "binding-schema",
+      "count": 1,
+      "before": "heptakernel.disk-init-nonblock-runtime-binding-controls.v1",
+      "after": "heptakernel.disk-init-fionbio-runtime-binding-controls.v1",
+      "after_positions": [
+        31350
+      ]
+    },
+    {
+      "label": "proof-schema",
+      "count": 1,
+      "before": "heptakernel.disk-init-nonblock-syscall-exit-stack-proof.v1",
+      "after": "heptakernel.disk-init-fionbio-syscall-exit-stack-proof.v1",
+      "after_positions": [
+        34204
+      ]
+    },
+    {
+      "label": "binding-controls",
+      "count": 1,
+      "before": "syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 223",
+      "after": "syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 278",
+      "after_positions": [
+        32856
+      ]
+    },
+    {
+      "label": "distinct-controls",
+      "count": 1,
+      "before": "len({row['name'] for row in syscall_controls['controls']}) == 223",
+      "after": "len({row['name'] for row in syscall_controls['controls']}) == 278",
+      "after_positions": [
+        43163
+      ]
+    },
+    {
+      "label": "binding-current-counts",
+      "count": 1,
+      "before": "(syscall_controls['native_object_count'],syscall_controls['native_call_count'],syscall_controls['native_export_count']) == (105,43,33)",
+      "after": "(syscall_controls['native_object_count'],syscall_controls['native_call_count'],syscall_controls['native_export_count']) == (106,44,34)",
+      "after_positions": [
+        43017
+      ]
+    },
+    {
+      "label": "proof-inventory",
+      "count": 1,
+      "before": "syscall_proof['nonblock_complete_inventory_binding']",
+      "after": "syscall_proof['fionbio_complete_inventory_binding']",
+      "after_positions": [
+        38111
+      ]
+    },
+    {
+      "label": "preserved-owner",
+      "count": 1,
+      "before": "_nb_stack_inventory['added_owner']",
+      "after": "_nb_stack_inventory['original_nonblock_owner']",
+      "after_positions": [
+        38310
+      ]
+    },
+    {
+      "label": "full-stack-prefix",
+      "count": 1,
+      "before": "('all105_objects_bound','all104_prefix_objects_preserved_in_order','full_section_tails_bound')",
+      "after": "('all106_objects_bound','all105_prefix_objects_preserved_in_order','full_section_tails_bound')",
+      "after_positions": [
+        38397
+      ]
+    },
+    {
+      "label": "checker-source",
+      "count": 1,
+      "before": "syscall_proof['checker'] == identity(_nb_root / 'tools/check_disk_init_nonblock_syscall_exit_stack.py')",
+      "after": "syscall_proof['checker'] == identity(_nb_root / 'tools/check_disk_init_fionbio_syscall_exit_stack.py')",
+      "after_positions": [
+        41542
+      ]
+    },
+    {
+      "label": "saved-control-proof",
+      "count": 1,
+      "before": "    # NONBLOCK105 ADDITION END full105_proof_and_controls",
+      "after": "    _fi_binding_readback = _fi_support.verify_syscall_controls(syscall_controls,built,_nb_root)\n    # NONBLOCK105 ADDITION END full105_proof_and_controls",
+      "after_positions": [
+        44143
+      ]
+    },
+    {
+      "label": "tls-near-branch",
+      "count": 1,
+      "before": "== [5,34,5,9,24,5,31]",
+      "after": "== [5,34,5,9,24,5,35]",
+      "after_positions": [
+        158289
+      ]
+    },
+    {
+      "label": "both-get-near-branches",
+      "count": 1,
+      "before": "== [37,5,14 if mode == 'legacy' else 11]",
+      "after": "== [37,5,14]",
+      "after_positions": [
+        172659
+      ]
+    },
+    {
+      "label": "tls258",
+      "count": 1,
+      "before": "len({row['name'] for row in tls_runtime_binding['controls']}) == 243",
+      "after": "len({row['name'] for row in tls_runtime_binding['controls']}) == 258",
+      "after_positions": [
+        162896
+      ]
+    },
+    {
+      "label": "tls258",
+      "count": 1,
+      "before": "sum(tls_runtime_binding['controls_by_stage'].values()) == 243",
+      "after": "sum(tls_runtime_binding['controls_by_stage'].values()) == 258",
+      "after_positions": [
+        163059
+      ]
+    },
+    {
+      "label": "userview-schema",
+      "count": 1,
+      "before": "get_userviews['schema'] == 'heptakernel.disk-init-tls-get-userviews-inventory.v1'",
+      "after": "get_userviews['schema'] == 'heptakernel.disk-init-fionbio-userviews-inventory.v1'",
+      "after_positions": [
+        170413
+      ]
+    },
+    {
+      "label": "third-caller:get_userviews['owner_object_indices'] == [75,103]",
+      "count": 1,
+      "before": "get_userviews['owner_object_indices'] == [75,103]",
+      "after": "get_userviews['owner_object_indices'] == [75,103,105]",
+      "after_positions": [
+        170624
+      ]
+    },
+    {
+      "label": "third-caller:get_userviews['metadata_bytes'] == 7744",
+      "count": 1,
+      "before": "get_userviews['metadata_bytes'] == 7744",
+      "after": "get_userviews['metadata_bytes'] == 9376",
+      "after_positions": [
+        170689
+      ]
+    },
+    {
+      "label": "third-caller:get_userviews['metadata_offsets'] == [0,6432]",
+      "count": 1,
+      "before": "get_userviews['metadata_offsets'] == [0,6432]",
+      "after": "get_userviews['metadata_offsets'] == [0,6432,7744]",
+      "after_positions": [
+        170740
+      ]
+    },
+    {
+      "label": "third-caller:get_userviews['metadata_member_bytes'] == [6432,1312]",
+      "count": 1,
+      "before": "get_userviews['metadata_member_bytes'] == [6432,1312]",
+      "after": "get_userviews['metadata_member_bytes'] == [6432,1312,1632]",
+      "after_positions": [
+        170802
+      ]
+    },
+    {
+      "label": "third-caller:get_userviews['caller_count'] == 2 and get_userviews['record_counts'] == [20,4]",
+      "count": 1,
+      "before": "get_userviews['caller_count'] == 2 and get_userviews['record_counts'] == [20,4]",
+      "after": "get_userviews['caller_count'] == 3 and get_userviews['record_counts'] == [20,4,5]",
+      "after_positions": [
+        170872
+      ]
+    },
+    {
+      "label": "third-caller:get_userviews['caller_external_call_counts'] == [35,3]",
+      "count": 1,
+      "before": "get_userviews['caller_external_call_counts'] == [35,3]",
+      "after": "get_userviews['caller_external_call_counts'] == [35,3,2]",
+      "after_positions": [
+        170965
+      ]
+    },
+    {
+      "label": "third-caller:[row['object_index'] for row in tls_metadata['sections']['.hia.uabi']['members']] == [75,103]",
+      "count": 1,
+      "before": "[row['object_index'] for row in tls_metadata['sections']['.hia.uabi']['members']] == [75,103]",
+      "after": "[row['object_index'] for row in tls_metadata['sections']['.hia.uabi']['members']] == [75,103,105]",
+      "after_positions": [
+        171144
+      ]
+    },
+    {
+      "label": "third-caller:(get_binding['metadata_userviews_bytes'],get_binding['metadata_bootcall_bytes']) == (7744,2656)",
+      "count": 1,
+      "before": "(get_binding['metadata_userviews_bytes'],get_binding['metadata_bootcall_bytes']) == (7744,2656)",
+      "after": "(get_binding['metadata_userviews_bytes'],get_binding['metadata_bootcall_bytes']) == (9376,2656)",
+      "after_positions": [
+        179586
+      ]
+    },
+    {
+      "label": "get202",
+      "count": 1,
+      "before": "len({row['name'] for row in get_binding['controls']}) == 171",
+      "after": "len({row['name'] for row in get_binding['controls']}) == 202",
+      "after_positions": [
+        177765
+      ]
+    },
+    {
+      "label": "get202",
+      "count": 1,
+      "before": "sum(get_binding['controls_by_stage'].values()) == 171",
+      "after": "sum(get_binding['controls_by_stage'].values()) == 202",
+      "after_positions": [
+        177912
+      ]
+    },
+    {
+      "label": "exact202-stages",
+      "count": 1,
+      "before": "'independently-authored-get-raw-contract':18}",
+      "after": "'independently-authored-get-raw-contract':18,'complete-third-caller-metadata':16,'authenticated106-to105-prefix':4,'strict106-complete-inventory':9,'strict105-default-remains-strict':2}",
+      "after_positions": [
+        178386
+      ]
+    },
+    {
+      "label": "source-commit",
+      "count": 1,
+      "before": "source_commit=os.environ['GITHUB_SHA']",
+      "after": "source_commit=args.source_commit",
+      "after_positions": [
+        193512
+      ]
+    },
+    {
+      "label": "summary-schema",
+      "count": 1,
+      "before": "schema='heptakernel.nonblock105-original102-runtime-ci-receipt.v1'",
+      "after": "schema='heptakernel.fionbio106-original102-runtime-ci-receipt.v1'",
+      "after_positions": [
+        215325
+      ]
+    },
+    {
+      "label": "summary-scope",
+      "count": 1,
+      "before": "qualification_scope='original102_matrix_on_exact105_with_complete_static_NONBLOCK_binding'",
+      "after": "qualification_scope='original102_matrix_on_exact106_with_complete_saved_FIONBIO_binding'",
+      "after_positions": [
+        215481
+      ]
+    },
+    {
+      "label": "assertion-accounting",
+      "count": 1,
+      "before": "exactly_mapped_original_assertions=44,unchanged_original_assertions=1388,",
+      "after": "exactly_mapped_original_assertions=_fi_assertions['mapped_assertions'],unchanged_original_assertions=_fi_assertions['unchanged_assertions'],\n        assertion_conservation=_fi_assertions,historical105_mapped_assertions=44,historical105_unchanged_assertions=1388,",
+      "after_positions": [
+        215661
+      ]
+    },
+    {
+      "label": "summary-counts",
+      "count": 1,
+      "before": "actual_current_native_objects=105,actual_current_native_call_sites=43,actual_current_native_export_targets=33,",
+      "after": "actual_current_native_objects=106,actual_current_native_call_sites=44,actual_current_native_export_targets=34,",
+      "after_positions": [
+        216243
+      ]
+    },
+    {
+      "label": "summary-controls",
+      "count": 1,
+      "before": "complete_current_syscall_controls=223,preserved_full_TLS_GET_syscall_controls=179,",
+      "after": "complete_current_syscall_controls=278,preserved_full_TLS_GET_syscall_controls=179,\n        preserved_full_NONBLOCK_syscall_controls=223,fionbio_syscall_controls=55,",
+      "after_positions": [
+        216804
+      ]
+    },
+    {
+      "label": "summary-new-scope",
+      "count": 1,
+      "before": "default105_qualified=False,additional_nonblock_gates_included=False,",
+      "after": "default106_qualified=False,additional_nonblock_gates_included=False,additional_fionbio_gates_included=False,\n        retained_current105_prefix_report=_fi_prefix105_receipt,complete_fionbio_native=_fi_native,\n        saved_syscall_controls_readback=_fi_binding_readback,source_freeze=_fi_frozen_sources,\n        matrix_execution=_fi_execution,runtime_source_root=str(_nb_root),additional_tools_root=str(_fi_tool_root),",
+      "after_positions": [
+        216977
+      ]
+    },
+    {
+      "label": "summary-extra-gates",
+      "count": 1,
+      "before": "'same_current_image2_dupfd_guest_boots','exact2_dupfd_pinned_history_replays'],",
+      "after": "'same_current_image2_dupfd_guest_boots','exact2_dupfd_pinned_history_replays'],\n        additional_fionbio_gates_required=['same_current_image588_transport','complete106_stack',\n            'same_current_image8_FIONBIO_guest_boots','exact8_pinned_history_replays'],",
+      "after_positions": [
+        217616
+      ]
+    },
+    {
+      "label": "assertion-and-execution-recheck",
+      "count": 1,
+      "before": "    report.update(schema='heptakernel.fionbio106-original102-runtime-ci-receipt.v1',",
+      "after": "    _fi_assertions = _fi_support.assertion_conservation(_nb_baseline_python,Path(__file__))\n    _fi_execution = _fi_context.verify_execution(report,built)\n    report.update(schema='heptakernel.fionbio106-original102-runtime-ci-receipt.v1',",
+      "after_positions": [
+        215307
+      ]
+    },
+    {
+      "label": "output-dir",
+      "count": 1,
+      "before": "output = Path('build/disk-init-coordination-summary')",
+      "after": "output = args.output.resolve()",
+      "after_positions": [
+        218431
+      ]
+    },
+    {
+      "label": "output-parent",
+      "count": 1,
+      "before": "    output.mkdir()",
+      "after": "    output.mkdir(parents=True,exist_ok=False)",
+      "after_positions": [
+        218462
+      ]
+    }
+  ]
+}
