@@ -1,0 +1,234 @@
+/* Independent, inert saved-data and source-text review. No HIA/C/compiler/native invocation. */
+function reviewPair(D, materials, fixture, audit) {
+  "use strict";
+  const entries=Object.values(materials);
+  const get=id=>{const x=entries.find(v=>v.git_blob===id||v.path===id);if(!x)throw Error("missing input "+id);return x;};
+  const need=(x,m)=>{if(!x)throw Error(m);};
+  const identity=s=>D.identity(typeof s==="string"?D.utf8(s):s);
+  const eqid=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+  const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  const source=get("07a84b3d14dd1a7de6a3e6171c73d6d074db9c41");
+  const relation=JSON.parse(get("f1f5f62ccde97bab68a0f6ae784615b938b448e2").raw);
+  const baseline=get(relation.baseline.git_blob);
+  let forward=baseline.raw, inverse=source.raw;
+  const patches=[];
+  for(const [index,p] of relation.patches.entries()){
+    need(forward.split(p.before).length===2,"unique whole forward context "+index);
+    forward=forward.replace(p.before,p.after);
+    patches.push({index,before:identity(p.before),after:identity(p.after)});
+  }
+  for(const [index,p] of relation.patches.map((p,i)=>[i,p]).reverse()){
+    need(inverse.split(p.after).length===2,"unique whole inverse context "+index);
+    inverse=inverse.replace(p.after,p.before);
+  }
+  need(forward===source.raw&&inverse===baseline.raw,"exact source forward and inverse");
+  const helpers=relation.private_derivations.map(p=>{
+    need(baseline.raw.includes(p.before)&&source.raw.includes(p.after),"complete helper containment");
+    need(p.before.replace("fn "+p.old_name+"(","fn "+p.new_name+"(")===p.after,"helper declaration-only change");
+    return {old_name:p.old_name,new_name:p.new_name,before:identity(p.before),after:identity(p.after),only_declaration_name:true};
+  });
+  const fragments=relation.fixed_Linux.complete_selected_fragments.map(f=>{
+    const original=get("tests/linux_bitmap_weight_pair_native/reference/linux/"+f.source);
+    need(eqid(identity(f.text),f.identity),"complete C fragment identity");
+    need(original.raw.split(f.text).length===2,"original complete unique C fragment");
+    return {source:original.path,source_identity:original.id,fragment:f.identity,first_line:f.text.split("\n")[0]};
+  });
+  const selected="/* Exact selected definitions from the fixed Linux sources; names are remapped only by the including harness. */\n"+
+    relation.fixed_Linux.complete_selected_fragments.map(f=>f.text).join("");
+  need(selected===get("e3821f4e9a74b19f3f024ef0f6c524d68dd43b24").raw,"eight complete original C definitions");
+  const gr=JSON.parse(get("975b71682ece9d4862f93f5e000d07f2ae7f843a").raw);
+  const oldGraph=get(gr.baseline.git_blob).raw,newGraph=get(gr.candidate.git_blob).raw;
+  let gf=oldGraph,gi=newGraph;
+  for(const p of gr.patches){need(gf.split(p.before).length===2,"unique graph forward");gf=gf.replace(p.before,p.after);}
+  for(const p of [...gr.patches].reverse()){need(gi.split(p.after).length===2,"unique graph inverse");gi=gi.replace(p.after,p.before);}
+  need(gf===newGraph&&gi===oldGraph,"complete graph reader inverse");
+  function defs(raw) {
+    const names=[...raw.matchAll(/^def ([A-Za-z_]\w*)\(/gm)];
+    return Object.fromEntries(names.map((n,i)=>[n[1],raw.slice(n.index,i+1<names.length?names[i+1].index:raw.length)]));
+  }
+  const od=defs(oldGraph),nd=defs(newGraph);
+  const graphDefinitions=gr.unchanged_definitions.map(name=>{
+    need(od[name]===nd[name],"unchanged graph definition "+name);
+    return {name,identity:identity(od[name])};
+  });
+  need(graphDefinitions.length===8&&gr.patches.length===1,"narrow graph specialization");
+  const correction=JSON.parse(get("0302ed34b381a0e23dbec081f45ddc23a1376ff4").raw);
+  const sourceCorrections=correction.corrections.map(c=>{
+    const before=get(c.requested_source.git_blob).raw,after=get(c.actual_executed_source.git_blob).raw;
+    need(before===c.complete_source_relation.before&&after===c.complete_source_relation.after,"whole authored data source correction");
+    need(after===before+"\n","exact single extra terminal LF");
+    need(eqid(identity(before),c.requested_source)&&eqid(identity(after),c.actual_executed_source),"corrected script identities");
+    return {role:c.role,before:c.requested_source,after:c.actual_executed_source,sole_extra_final_LF:true};
+  });
+  const typed=audit(source.raw);
+  need(same(typed.counts,{functions:6,blocks:22,typed_or_void_instructions:94,calls:14,
+    external_CALL_source_sites:0,CFG_edges:22,buffer_load_source_sites:1,stores:0}),"independent source counts");
+  need(typed.interfunction_blank_lines===0,"original scanner separator boundary");
+  const abi=JSON.parse(get("9cafb7364af53dda72b7784f573ba89f147ea430").raw);
+  const names=["__bitmap_weight_and","__bitmap_weight_andnot","bitmap_weight_and","bitmap_weight_andnot"];
+  need(same(typed.exports,names),"exact four export names");
+  const expected=new Uint8Array(32+4*320);
+  expected.set(D.utf8("HIALVW01"));
+  function write64(at,v) {let x=BigInt(v);for(let b=0;b<8;b++){expected[at+b]=Number(x&255n);x>>=8n;}need(x===0n,"metadata literal width");}
+  write64(8,1);write64(16,4);write64(24,320);
+  const metaRows=[];
+  for(let i=0;i<4;i++){
+    const at=32+i*320,result=i<2?3:1;
+    [2,names[i].length,3,result,10].forEach((x,j)=>write64(at+8*j,x));
+    [6,6,3].forEach((x,j)=>write64(at+40+8*j,x));
+    expected.set(D.utf8(names[i]),at+168);
+    write64(at+296,i+2);write64(at+304,0);write64(at+312,1);
+    const a=abi.exports[i];
+    need(a.name===names[i]&&same(a.parameter_type_codes,[6,6,3])&&a.result_type_code===result&&
+      a.effect_bits===10&&a.effect_mask===10&&a.contract===1&&a.machine_argument_words===5&&a.calls===0,
+      "ABI and independently reconstructed metadata "+i);
+    metaRows.push({name:names[i],kind:2,parameters:[6,6,3],result,effects:10,symbol:i+2,calls:0,contract:1});
+  }
+  const hex=[...expected].map(x=>x.toString(16).padStart(2,"0")).join("")+"\n";
+  need(hex===get("d3f3696d9ed7d8ced43ce421cf2bd3a518f6a15b").raw,"whole 1312-byte metadata reconstruction");
+  need(eqid(identity(expected),abi.metadata.expected_raw),"expected metadata whole identity");
+  const c=get("1fd3d2ed62bdbdc7ed7f2dc402ae352c544205ad").raw;
+  const literals=[...c.matchAll(/case (\d+): return linux_reference_bitmap_weight_(and|andnot)\(left, right, (\d+)\);/g)];
+  need(literals.length===130,"all 130 constant C routes");
+  for(let i=0;i<literals.length;i++){
+    const [whole,n,op,arg]=literals[i];
+    need(Number(n)===i%65&&Number(arg)===i%65&&op===(i<65?"and":"andnot"),"literal reference case "+i);
+  }
+  const cGates=[
+    "waitpid(child, &status, 0)","while (waited < 0 && errno == EINTR)",
+    "!WIFSIGNALED(status) || WTERMSIG(status) != SIGILL",
+    "fflush(stdout)","_exit(97)","memcmp(g->snapshot, g->data, g->capacity)",
+    "mprotect(g->data, g->capacity, PROT_READ)",
+    "volatile unsigned int dynamic_bits = nbits;",
+    "uint32_t bit_counts[2] = {0, 0};",
+    "mode == 2 ? 1 : 0","side == 0 ? extent - 1 : extent","side == 1 ? extent - 1 : extent",
+    "side == 0 ? a.mapping : a.data","side == 1 ? a.mapping : a.data",
+    "const uint32_t short_bits[3] = {1, 64, 65};",
+    "returned != UINT64_C(20176) || short_count != 32",
+    "fgetc(fixture) != EOF || ferror(fixture) || fclose(fixture) != 0"
+  ];
+  for(const literal of cGates)need(c.includes(literal),"C review obligation "+literal);
+  const plan=JSON.parse(get("d8c393fb5e7d66fa27534bae69e3d5033d86b22d").raw);
+  need(eqid(identity(fixture),plan.fixture)&&fixture.length===721360,"full saved binary fixture");
+  const view=new DataView(fixture.buffer,fixture.byteOffset,fixture.byteLength);
+  const u32=at=>view.getUint32(at,true);
+  need([...fixture.slice(0,8)].map(x=>String.fromCharCode(x)).join("")==="BWPAIR01"&&
+    u32(8)===1680&&u32(12)===8200,"exact whole fixture header");
+  const lengths=[...Array(131).keys(),255,256,257,4095,4096,4097,65535,65536,65537];
+  const patterns=["zero-zero","full-full","full-zero","zero-full","alternating-complement",
+    "same-sparse","tail-and","tail-andnot","different-sparse","edge-bits","exact-alias","overlap-one"];
+  need(same(plan.lengths,lengths)&&same(plan.patterns,patterns)&&plan.records===1680&&plan.rows.length===1680,
+    "entire fixed finite domain");
+  function intended(pattern,side,bit,n) {
+    const valid=bit<n,byte=Math.floor(bit/8),lane=bit%8;
+    switch(pattern) {
+      case "zero-zero":return 0;
+      case "full-full":return 1;
+      case "full-zero":return side===0?1:0;
+      case "zero-full":return side===1?1:0;
+      case "alternating-complement":return (((byte%2?170:85)^(side?255:0))>>lane)&1;
+      case "same-sparse":return Number(valid&&(bit%61===0||bit%97===3));
+      case "tail-and":return Number(!valid);
+      case "tail-andnot":return Number(!valid&&side===0);
+      case "different-sparse":return Number(valid&&(side===0?(bit%61===0||bit%97===3):(bit%7===0||bit%31===17)));
+      case "edge-bits":return Number(valid&&(side===0?[0,31,32,63,64,n-1]:[0,32,64,n-2]).includes(bit));
+      case "exact-alias":return (((73*byte+19)%256)>>lane)&1;
+      case "overlap-one":return (((29*(byte+side)+83)%256)>>lane)&1;
+      default:throw Error("finite independent bit recipe");
+    }
+  }
+  function fnv(raw) {let h=14695981039346656037n;for(const b of raw)h=((h^BigInt(b))*1099511628211n)&18446744073709551615n;return h.toString(16).padStart(16,"0");}
+  let at=16,validBits=0,payloadBits=0;
+  const rows=[],cases={},output=["BITMAP_WEIGHT_PAIR_GUARDED_V1"];
+  for(let index=0;index<1680;index++){
+    const n=lengths[Math.floor(index/12)],pattern=patterns[index%12],extent=8*Math.ceil(n/64),
+      mode=index%12===10?1:index%12===11?2:0,le=[0,1,7][index%3],re=[0,3,0,11][index%4];
+    need(at+32+2*extent<=fixture.length,"complete record extent "+index);
+    const fields=Array.from({length:8},(_,i)=>u32(at+4*i));at+=32;
+    need(same(fields.slice(0,6),[index,n,extent,mode,le,re]),"whole row header "+index);
+    const left=fixture.slice(at,at+extent),right=fixture.slice(at+extent,at+2*extent);at+=2*extent;
+    const row=plan.rows[index];
+    for(const [key,value] of Object.entries({row:index,nbits:n,pattern,extent,alias_mode:mode,extra_left:le,extra_right:re}))
+      need(row[key]===value,"plan literal "+index+" "+key);
+    const li=identity(left),ri=identity(right),lh=fnv(left),rh=fnv(right);
+    need(eqid(li,row.left)&&eqid(ri,row.right)&&row.fnv_left===lh&&row.fnv_right===rh,"whole paired payload identities "+index);
+    const count=[0,0];
+    for(let bit=0;bit<8*extent;bit++){
+      const a=(left[Math.floor(bit/8)]>>(bit%8))&1,b=(right[Math.floor(bit/8)]>>(bit%8))&1;
+      need(a===intended(pattern,0,bit,n)&&b===intended(pattern,1,bit,n),"all payload recipe bits "+index+":"+bit);
+      if(bit<n){count[0]+=Number(a===1&&b===1);count[1]+=Number(a===1&&b===0);}
+    }
+    need(same(count,fields.slice(6))&&count[0]===row.and&&count[1]===row.andnot&&
+      count.every(v=>0<=v&&v<=n),"two exact valid-bit counts "+index);
+    if(mode===1)need(left.every((b,i)=>b===right[i]),"exact alias row");
+    if(mode===2)need(left.slice(1).every((b,i)=>b===right[i]),"one-byte partial alias row");
+    need(extent+le<=8232&&extent+re+1<=8232,"all alias union spans under harness base capacity");
+    rows.push({row:index,nbits:n,pattern,extent,alias_mode:mode,left:li,right:ri,
+      fnv_left:lh,fnv_right:rh,and:count[0],andnot:count[1],complete_payload_bits_match:true,
+      independent_extents:[extent+le,extent+re]});
+    cases[n+"/"+pattern]=count;
+    validBits+=2*n;payloadBits+=16*extent;
+    for(let placement=0;placement<3;placement++)output.push(["ROW",index,placement,mode,n,extent+le,extent+re,
+      count[0],count[1],count[0],count[1],count[0],count[1],lh,rh].join(","));
+  }
+  need(at===fixture.length,"all fixture bytes consumed exactly");
+  for(let p=0;p<4;p++)output.push("ZERO,"+p+",0,0,0,0");
+  let short=0;
+  for(const n of [1,64,65])for(let side=0;side<2;side++)for(let fn=0;fn<4;fn++)
+    output.push(["SHORT",short++,n,side,fn,0,"SIGILL"].join(","));
+  for(let side=0;side<2;side++)for(let fn=0;fn<4;fn++)
+    output.push(["SHORT",short++,1,side,fn,1,"SIGILL"].join(","));
+  output.push("DONE,1680,3,4,16,32,20176,20208");
+  need(short===32,"32 distinct left/right/trap recipe cases");
+  const stdout=output.join("\n")+"\n";
+  need(stdout===get("7b583f654df028353b22e0c5b1f27facae95be1a").raw,"whole expected C/harness stdout from independent saved-data review");
+  need(output.length===5078&&identity(stdout).bytes===347552&&identity(stdout).bytes<1048576,"complete original 1MiB stdout bound");
+  const controls=[
+    ["unmasked_and_tail",1,"full-full",0,64],["unmasked_andnot_tail",1,"full-zero",1,64],
+    ["complement_after_and",65,"zero-zero",1,65],["complement_left_operand",1,"full-zero",1,0],
+    ["omit_full_prefix",65,"full-full",0,1],["truncate_and_u16",65536,"full-full",0,0],
+    ["truncate_andnot_u16",65536,"full-zero",1,0]
+  ].map(([name,n,pattern,op,wrong])=>{
+    const correct=cases[n+"/"+pattern][op];need(correct!==wrong,"distinguishing integer control "+name);
+    return {name,nbits:n,pattern,operation:op,expected:correct,wrong,rejected:true};
+  });
+  const originalData=JSON.parse(get("a0ca13593af4fdc3d813615f5562867cefe3dce0").raw);
+  need(eqid(identity(stdout),originalData.expected_stdout)&&originalData.records===1680&&
+    originalData.valid_bits_checked===validBits&&originalData.payload_bits_checked===payloadBits&&
+    same(controls,originalData.negative_numerical_controls),"full original ordinary-data report comparison");
+  for(const key of ["candidate_calls","C_reference_calls","compiler_calls","native_calls","guest_calls"])
+    need(originalData[key]===0,"authored ordinary-data scope "+key);
+  need(plan.successful_return_entries===20176&&plan.total_export_entry_attempts===20208&&
+    plan.direct_positive_export_entries===20160&&plan.zero_size_export_entries===16&&plan.short_view_trap_entries===32,
+    "literal native counts are plans only");
+  const bounds=[];
+  for(let r=0n;r<64n;r++){
+    const maxN=4294967295n-((4294967295n-r)%64n),q=(maxN-r)/64n,required=8n*(q+(r?1n:0n));
+    need(maxN<=4294967295n&&64n*q+r===maxN&&required<=536870912n,"all 64 residue endpoint bounds");
+    need(64n*q+r<=4294967295n&&(!r||(1n<<r)-1n<=18446744073709551615n),"count/tail arithmetic");
+    const largestByte=required?required-1n:null;
+    need(largestByte===null||largestByte<=536870911n,"largest independent offset");
+    bounds.push({r:Number(r),largest_nbits:Number(maxN),q:Number(q),required_each:Number(required),largest_read_offset:Number(largestByte)});
+  }
+  const wholeMaterials=entries.map(e=>({path:e.path,...(e.id||identity(e.raw))}));
+  return {schema:"heptakernel.linux-bitmap-weight-pair-independent-source-data-observations.v1",
+    status:"SOURCE_AND_SAVED_DATA_CHECKS_PASS",source:source.id,baseline:baseline.id,whole_materials:wholeMaterials,
+    source_relation:{patches,full_forward:true,full_inverse:true,helper_derivations:helpers},
+    fixed_C_fragments:fragments,selected_C_header:identity(selected),
+    graph_reader:{baseline:gr.baseline,candidate:gr.candidate,whole_forward:true,whole_inverse:true,
+      exact_specialized_predicate:true,unchanged_definitions:graphDefinitions},
+    data_source_transport_correction:{actual_sources:sourceCorrections,original_tool_results:correction.actual_tool_results,
+      no_reexecution_to_hide_final_LF_difference:true},
+    typed_source:typed,expected_metadata:{identity:identity(expected),rows:metaRows},
+    C_source_obligations:{harness:get("1fd3d2ed62bdbdc7ed7f2dc402ae352c544205ad").id,
+      literal_0_to_64_cases:literals.length,reviewed_markers:cGates,whole_C_source_read:true,
+      native_execution:false,planned_successful_returns:20176,planned_SIGILL_controls:32},
+    saved_fixture:{identity:identity(fixture),records:1680,valid_bits_checked:validBits,payload_bits_checked:payloadBits,
+      all_recipe_padding_checked:true,rows,expected_stdout:identity(stdout),expected_stdout_lines:output.length,
+      negative_integer_controls:controls,original_oracle_report:get("a0ca13593af4fdc3d813615f5562867cefe3dce0").id},
+    unsigned_32_residue_endpoint_checks:bounds,
+    execution_scope:{HIA_or_C_candidate_calls:0,original_compiler_calls:0,native_calls:0,solver_calls:0,
+      kernel_or_guest_calls:0,source_text_and_saved_fixture_data_only:true}};
+}
+return {reviewPair};
