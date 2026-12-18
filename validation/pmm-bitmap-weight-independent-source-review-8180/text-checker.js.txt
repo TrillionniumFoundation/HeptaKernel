@@ -1,0 +1,85 @@
+// Inert V8 Function-body factory. Function(text)().audit receives HIA only as text.
+// No HIA evaluation, machine execution, file access, process or network operations.
+
+function fail(m){throw Error(m)}
+function params(s){return s===""?[]:s.split(",").map(v=>{const m=/^([A-Za-z_]\w*):(readbuf|mutbuf|u8|u32|u64|usize|bool)$/.exec(v);if(!m)fail("parameter "+v);return {name:m[1],type:m[2]};});}
+function types(s){return s===""?[]:s.split(",");}
+function args(s){return s===""?[]:s.split(",");}
+function audit(raw){
+ const lines=raw.split("\n"),functions=[],imports={},header=lines[0],exports=/^exports\(([^)]*)\)$/.exec(lines[1])?.[1].split(",");
+ if(header!=="hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf"||!exports)fail("header");
+ let fn=null,block=null;
+ for(let i=2;i<lines.length;i++){
+  const line=lines[i];if(line===""&&i===lines.length-1)continue;
+  let m;
+  if(m=/^import (\w+)\(([^)]*)\) -> \(([^)]*)\) effects\(([^)]*)\)$/.exec(line)){
+   if(fn||imports[m[1]])fail("import location");imports[m[1]]={name:m[1],types:types(m[2]),result:types(m[3]),effects:types(m[4]),external:true};continue;
+  }
+  if(m=/^fn (\w+)\(([^)]*)\) -> \(([^)]*)\) effects\(([^)]*)\) entry\((\w+)\)$/.exec(line)){
+   if(fn)fail("nested fn");fn={name:m[1],params:params(m[2]),types:params(m[2]).map(x=>x.type),result:types(m[3]),effects:types(m[4]),entry:m[5],blocks:[],start_line:i+1};functions.push(fn);continue;
+  }
+  if(line==="end"){if(!fn||!block)fail("end");fn=null;block=null;continue;}
+  if(m=/^block (\w+)\(([^)]*)\)$/.exec(line)){if(!fn)fail("block");block={name:m[1],params:params(m[2]),lines:[],line:i+1};fn.blocks.push(block);continue;}
+  if(!fn||!block||!line.startsWith("  "))fail("source separator/line "+(i+1));
+  block.lines.push({line:i+1,text:line.slice(2)});
+ }
+ if(fn)fail("unterminated");
+ const map={...imports};for(const f of functions){if(map[f.name])fail("duplicate fn/import");map[f.name]=f;}
+ for(const e of exports)if(!functions.some(f=>f.name===e))fail("export");
+ const results=[];
+ let opcount=0,callcount=0,extcount=0,edges=0,loads=0,stores=0;
+ const integers=new Set(["u8","u32","u64","usize"]);
+ for(const f of functions){
+  const names=new Set(),bm={};for(const b of f.blocks){if(bm[b.name])fail("block duplicate");bm[b.name]=b;}
+  const ent=bm[f.entry];if(!ent||ent.params.map(x=>x.type).join(",")!==f.types.join(","))fail("entry "+f.name);
+  const next={},calls=[],decl=[];
+  for(const b of f.blocks){
+   const locals={};next[b.name]=[];
+   function define(v){if(names.has(v.name))fail("duplicate SSA "+f.name+"."+v.name);names.add(v.name);locals[v.name]=v.type;decl.push(v);}
+   b.params.forEach(define);
+   const tv=a=>{if(!(a in locals))fail("undefined local "+f.name+"."+b.name+":"+a);return locals[a];};
+   const same=(a,bv,msg)=>{if(a!==bv)fail(msg+" "+a+" != "+bv);};
+   function target(n,as){const q=bm[n];if(!q)fail("missing target "+n);if(q.params.length!==as.length)fail("edge arity");q.params.forEach((p,i)=>same(p.type,tv(as[i]),"edge type"));next[b.name].push(n);edges++;}
+   let ended=false;
+   for(const row of b.lines){
+    const s=row.text;if(ended)fail("after terminator");let m;
+    if(m=/^jump (\w+)\(([^)]*)\)$/.exec(s)){target(m[1],args(m[2]));ended=true;continue;}
+    if(m=/^branch (\w+) (\w+)\(([^)]*)\) (\w+)\(([^)]*)\)$/.exec(s)){same(tv(m[1]),"bool","branch condition");target(m[2],args(m[3]));target(m[4],args(m[5]));ended=true;continue;}
+    if(m=/^ret\(([^)]*)\)$/.exec(s)){const a=args(m[1]);if(a.length!==f.result.length)fail("ret arity");a.forEach((x,i)=>same(tv(x),f.result[i],"ret type"));ended=true;continue;}
+    m=/^(?:([A-Za-z_]\w*):(readbuf|mutbuf|u8|u32|u64|usize|bool)|(_)) = ([\w.]+)\(([^)]*)\)(?: (.+))?$/.exec(s);
+    if(!m)fail("instruction "+row.line+" "+s);
+    const name=m[1],ty=m[2]||"_",op=m[4],a=args(m[5]),meta=m[6]||"";
+    const at=a.map(tv);opcount++;
+    if(op==="const"){
+     if(a.length||!integers.has(ty)&&ty!=="bool")fail("const type");
+     const v=/"value":(\d+)/.exec(meta);if(!v)fail("const literal");const n=BigInt(v[1]),w=ty==="u8"?8n:ty==="u32"?32n:ty==="bool"?1n:64n;
+     if(n<0n||n>=(1n<<w))fail("const range");
+    }else if(op==="call"){
+     const n=/"function":"(\w+)"/.exec(meta)?.[1],g=map[n];if(!g)fail("call target");
+     if(g.types.length!==a.length||g.result.length!==1)fail("call arity");
+     at.forEach((x,i)=>same(x,g.types[i],"call type"));same(ty,g.result[0],"call result");
+     for(const e of g.effects)if(!f.effects.includes(e))fail("call effects");
+     callcount++;if(g.external)extcount++;calls.push({line:row.line,target:n,external:!!g.external,arguments:a});
+    }else if(op==="buffer.len"){if(a.length!==1||!["readbuf","mutbuf"].includes(at[0]))fail("len");same(ty,"usize","len result");}
+    else if(op==="buffer.load"){if(a.length!==2||!["readbuf","mutbuf"].includes(at[0]))fail("load");same(at[1],"usize","load index");same(ty,"u8","load result");loads++;}
+    else if(op==="borrow.read"){if(a.length!==1)fail("borrow");same(at[0],"mutbuf","borrow root");same(ty,"readbuf","borrow result");}
+    else if(op==="loan.end"){if(a.length!==1||!["readbuf","mutbuf"].includes(at[0])||ty!=="_")fail("loan.end");}
+    else if(op==="int.cast"){if(a.length!==1||!integers.has(at[0])||!integers.has(ty)||meta!=='{"mode":"wrap"}')fail("cast");}
+    else if(/^int\.(?:add|sub|mul)\.wrap$/.test(op)||/^int\.(?:shl|shr)\.checked$/.test(op)||/^bit\.(?:and|or|xor)$/.test(op)){
+     if(a.length!==2||!integers.has(ty))fail("integer");same(at[0],ty,"integer lhs");same(at[1],ty,"integer rhs");
+    }else if(/^compare\.(?:eq|ne|lt|le|gt|ge)$/.test(op)){if(a.length!==2)fail("compare");same(at[0],at[1],"compare types");same(ty,"bool","compare result");}
+    else if(/^bool\.(?:and|or)$/.test(op)){if(a.length!==2||at.some(x=>x!=="bool")||ty!=="bool")fail("boolean");}
+    else fail("unhandled "+op);
+    if(name)define({name,type:ty,line:row.line});
+   }
+   if(!ended)fail("missing terminator "+f.name+"."+b.name);
+  }
+  const reachable=new Set(),todo=[f.entry];while(todo.length){const n=todo.pop();if(reachable.has(n))continue;reachable.add(n);todo.push(...next[n]);}
+  if(reachable.size!==f.blocks.length)fail("unreachable blocks "+f.name);
+  const words=f.types.reduce((n,t)=>n+(t==="readbuf"||t==="mutbuf"?2:1),0);if(words>6)fail("machine words");
+  results.push({name:f.name,block_count:f.blocks.length,all_blocks_reachable:true,declarations:names.size,all_SSA_names_unique:true,all_operands_defined_in_own_block:true,typed_calls_and_edges_match:true,machine_words:words,calls});
+ }
+ const active=new Set(),seen=new Set();function dag(n){if(active.has(n))fail("call cycle");if(seen.has(n))return;active.add(n);const f=results.find(x=>x.name===n);for(const c of f.calls)if(!c.external)dag(c.target);active.delete(n);seen.add(n);}for(const f of functions)dag(f.name);
+ return {header,exports,imports:Object.values(imports),functions:results,counts:{functions:functions.length,blocks:functions.reduce((n,f)=>n+f.blocks.length,0),typed_or_void_instructions:opcount,calls:callcount,external_CALL_source_sites:extcount,CFG_edges:edges,buffer_load_source_sites:loads,stores},interfunction_blank_lines:(raw.match(/end\n\nfn /g)||[]).length,call_graph_acyclic:true};
+}
+return {audit};
