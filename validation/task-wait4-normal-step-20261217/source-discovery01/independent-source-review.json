@@ -1,0 +1,187 @@
+{
+  "schema": "heptakernel.wait4-source-discovery130.independent-source-review.v1",
+  "status": "SOURCE_REVIEW_PASS",
+  "reviewer": "/root/waitid_composition107",
+  "candidate": {
+    "path": "tests/task_wait4_normal_step_build_support.py",
+    "bytes": 30008,
+    "sha256": "88ed480263515c72a4d95107ebdfc8280e3b80679d4276b0b6a56fc3e9fb70da",
+    "git_blob": "7c4e4e9e19366f1786f60b4e34ed766f53564476"
+  },
+  "original_builder": {
+    "bytes": 27450,
+    "sha256": "0ad493ade4f120d076a324a480a7ea6bf536cf18cd1f625b7d5534c786ee9cb0",
+    "git_blob": "dd7ca26d5b78bcaaa63e79c2041c216d4961f7b1"
+  },
+  "unchanged_host": {
+    "bytes": 63826,
+    "sha256": "06cc7245f731fde3720b02281bea130021795d8c8a77829fbf3d3208cb9fc535",
+    "git_blob": "c1f43a0f33f8740e16d540b031f28118cd943f9c"
+  },
+  "published_helper_reference": "e4ddbac4d21ff3f1b39fd943004ac41ed08736c9",
+  "reviewed_scope": {
+    "candidate_builder_full_text": true,
+    "complete_builder_diff": true,
+    "author_checker_full_text": true,
+    "original_owner_planner_source_discovery_functions": true,
+    "actual_lock_glob_preserved_input_and_stack_discovery_functions": true,
+    "original_host_source_paths_and_verify_inputs": true,
+    "author_report_identity_fixture_inventory_extraction_records_and_measurements": true,
+    "author_fixture_campaign_repeated": false,
+    "new_behavioral_or_mirror_tests_added": false,
+    "remaining_source_blockers_found": 0
+  },
+  "independent_mechanical_checks": {
+    "actual_exit_code": 0,
+    "original_function_count": 12,
+    "changed_existing_functions": [
+      "source_paths"
+    ],
+    "unchanged_existing_functions": 11,
+    "added_functions": [
+      "_dependency_import_names",
+      "_fresh_owner_source_paths"
+    ],
+    "all_other_module_statements_and_policy_AST_equal": true,
+    "exact_diff_reproduces_complete_original_and_candidate_bytes": true,
+    "host_complete_bytes_unchanged": true,
+    "two_helpers_AST_equal_to_published_composition": true,
+    "provider_guard_literal_hashes_equal_original_AST": true,
+    "candidate_root_builder_equal_candidate": true,
+    "author_checker_and_report_bound_by_complete_file_hash": true,
+    "author_report_46_distinct_PASS_records_counted_not_rerun": true,
+    "all_ten_identity_tracked_review_inputs_unchanged_after_review": true
+  },
+  "invariant_assessments": [
+    {
+      "invariant": "Only immutable import-name parsing is cached",
+      "result": "SOURCE_PASS",
+      "reasoning": "The sole added cache is lru_cache(maxsize=256) on _dependency_import_names(raw). Its input is complete bytes freshly obtained by path.read_bytes(), and its output is a tuple of strings derived from ast.walk(ast.parse(raw)). It stores neither mutable ASTs, filesystem paths, mtimes, file identities nor verify_inputs results. Identical bytes at different roots can reuse import names while path resolution and existence checks remain local to the current call. This is an entry-count bound of 256, not a claimed independent byte-size limit."
+    },
+    {
+      "invariant": "Complete dependency membership is recomputed",
+      "result": "SOURCE_PASS",
+      "reasoning": "Each _fresh_owner_source_paths invocation calls owner.own_source_paths(), owner.disjoint.input_paths() and owner.unified.prelink_input_paths() anew. The actual disjoint function performs the toolchain-lock glob anew, and the actual prelink function rereads both lock JSON files to enumerate preserved_inputs. pending and seen are new local collections. Every visited Python file is resolved, checked to remain under ROOT and to exist, and read completely before cache lookup. All three root/tools/tests candidate locations are tested with is_file for every parsed import name. Newly created modules, removed files and changed locks therefore affect discovery on the next call."
+    },
+    {
+      "invariant": "Original planner and owner dependency contracts remain bound",
+      "result": "SOURCE_PASS",
+      "reasoning": "source_paths checks planner.ROOT == owner.ROOT == ROOT and planner.owner is owner, verifies both exact module paths, freshly reads and parses both provider files, requires exactly one synchronous top-level source_paths definition, and checks the complete definition AST hash before entering the cached import walk. The two guard literals independently match the actual pinned provider function ASTs. The caller then adds the same planner source/ABI/doc/module set and its own six source paths that the original nested unions supplied. Existing full provider-file SHA pins in source_binding remain unchanged."
+    },
+    {
+      "invariant": "All current and saved input bytes remain freshly verified",
+      "result": "SOURCE_PASS_WITH_AUTHOR_EXECUTION_EVIDENCE",
+      "reasoning": "The complete host bytes and verify_inputs AST are unchanged. verify_inputs obtains a fresh source_paths set and requires exact equality with the input-key set. For every input it calls the unchanged full-read identity helper, then separately reads all saved bytes and all current bytes, requires byte equality, length equality and the saved SHA. There is no memoized success result. The cache optimizes discovery parsing; discovery alone is not presented as reading every non-Python input. The complete current/saved guarantee comes from this unchanged verification loop.",
+      "author_instrumented_evidence": {
+        "actual_fixture_declared_files": 189,
+        "available_fixture_files": 214,
+        "actual_fixture_tools": 56,
+        "baseline_current_open_total": 530,
+        "candidate_cold_and_warm_current_open_total": 532,
+        "each_round_current_distinct_files": 189,
+        "each_current_file_minimum_opens": 2,
+        "each_round_saved_distinct_files": 189,
+        "each_saved_file_opens": 1,
+        "evidence_interpretation": "Open events and source inspection jointly support complete reads. The audit trace counts opens and compile events; it is not a byte-by-byte read tracer. These are author observations in the finite isolated fixture, not a new count for every future checkout."
+      }
+    },
+    {
+      "invariant": "Host and builder ASTs still parse fresh on every complete verification",
+      "result": "SOURCE_PASS_WITH_AUTHOR_EXECUTION_EVIDENCE",
+      "reasoning": "The unchanged host reparse set is derived from its own resolved file and native.__file__. Both names are explicit members of the discovered source set. The current bytes already read in the per-input loop are passed directly to ast.parse, and the function asserts both AST results are present. Author cold and warm traces each show one actual host parse, one actual builder parse and one fresh parse for each provider guard. Warm discovery removes repeated import-graph parses while retaining all four of those parses.",
+      "host_verify_inputs_AST_sha256": "3f1dd607e599dc777b879e332bcb41755e0dd6c12d6f23ea5b2454c66a1ca7e8",
+      "author_compile_event_counts": {
+        "baseline": 152,
+        "candidate_cold": 154,
+        "candidate_warm": 4
+      }
+    },
+    {
+      "invariant": "Remaining compiler, object, stack, source-binding and native semantics are unchanged",
+      "result": "SOURCE_PASS",
+      "reasoning": "Independent full AST comparison found exactly one changed function among the original twelve and two added helpers. The other eleven functions, all module constants/policy statements, and the complete host are unchanged. No HIA source, ABI, provider, compiler policy, default route, native entry campaign or evidence acceptance logic is modified by this candidate."
+    }
+  ],
+  "author_evidence": {
+    "checker": {
+      "path": "../wait4-source-discovery130/check-candidate.py",
+      "bytes": 29259,
+      "sha256": "2bd7ea6a7a82bc4143ff0a6038f0bc9642e3348f05f797189f0239278a247623",
+      "git_blob": "cfa23d7f900b319206fd6a36590c81fcd2d6d3af"
+    },
+    "report": {
+      "path": "../wait4-source-discovery130/check-attempt02/results/report.json",
+      "bytes": 173144,
+      "sha256": "3a9b303a53ca22f8956326adfad688203e7ef7887e85ddc425d30fc7b50181ae",
+      "git_blob": "869b1537a8a01e892e3d72043f32a115f9fe19d0"
+    },
+    "execution_interpretation": "The author executed exact AST-selected source-path, identity and host verify_inputs functions in explicitly constructed namespaces. The author did not import the full project modules, run full prepare, compile HIA/C, execute native entries or start CI. Selected function/assignment AST hashes and complete source identities are retained. The 46 fixtures are source-only path/cache/guard/current-and-saved-data observations and must not be relabeled as full-module integration or native qualification.",
+    "fixture_categories": {
+      "path_equivalence": 12,
+      "syntax_rejections": 8,
+      "cache_properties": 5,
+      "provider_guards_and_comments": 14,
+      "current_saved_and_actual_dependency_changes": 7
+    },
+    "finite_timing": {
+      "baseline_samples": 2,
+      "candidate_cold_samples": 1,
+      "candidate_warm_samples": 2,
+      "baseline_median_seconds": 1.1596702904998892,
+      "candidate_cold_seconds": 1.501580971000294,
+      "candidate_warm_median_seconds": 0.5116130345013516,
+      "finite_median_ratio": 2.266694185440706,
+      "instrumentation": "Safety audit remained installed; active open/compile counters were disabled for these timing samples.",
+      "scope": "AST-extracted complete source verification on the author's isolated local fixture only.",
+      "whole_CI_budget_qualification": false,
+      "native_budget_qualification": false,
+      "independent_remeasurement_performed": false
+    }
+  },
+  "peer_execution": {
+    "project_module_imports": 0,
+    "AST_extracted_project_function_executions": 0,
+    "author_campaign_reruns": 0,
+    "new_behavioral_fixtures": 0,
+    "prepare_calls": 0,
+    "verify_inputs_calls": 0,
+    "HIA_or_C_compiles": 0,
+    "native_entries": 0,
+    "CI_starts": 0,
+    "Git_writes": 0,
+    "actual_work": "Read complete candidate/diff/checker and relevant original functions, parse source ASTs, compare exact bytes and ASTs, verify guard/helper identities and recalculate internal report counts and finite timing arithmetic."
+  },
+  "evidence_files": {
+    "mechanical_review": {
+      "path": "mechanical-byte-review.json",
+      "bytes": 8685,
+      "sha256": "2025570d14b325f459da2e5d1db5b56974457550e4c6d015dadb6306296f89f8",
+      "git_blob": "b35cf745159daaefc333c88d32b46aa4d88e32e4"
+    },
+    "review_script": {
+      "path": "review_bytes.py",
+      "bytes": 8638,
+      "sha256": "0ef55befeb9e128b5bbb76d890e16da6c2c5002b06d37324328fe1300d675f95",
+      "git_blob": "87243cda5cd725b0cd421a966365e647991a5c11"
+    },
+    "stdout": {
+      "path": "review-bytes.stdout",
+      "bytes": 442,
+      "sha256": "bf5c80520bb330f86ff44ed3c12b5be1ce4d0d31aafbb056d36107d01be6527d"
+    },
+    "stderr": {
+      "path": "review-bytes.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "qualification": {
+    "native_qualified": false,
+    "full_module_import_or_prepare_qualified": false,
+    "actual_CI_budget_qualified": false,
+    "full_linux_acceptance": "HOLD",
+    "existing_CI_pins_modified": false,
+    "old_builder_results_transferred_to_this_builder": false,
+    "next_evidence_boundary": "Any later full-module/prepare or CI measurement intended to cover this candidate must bind blob 7c4e4e9e19366f1786f60b4e34ed766f53564476 explicitly and preserve its own actual execution evidence. No old-builder or formatter result is promoted to this candidate."
+  }
+}
