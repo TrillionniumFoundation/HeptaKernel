@@ -1,0 +1,112 @@
+{
+  "schema": "heptakernel.hmac-sha256-abi.v1",
+  "source": "src/hmac_sha256.hepta",
+  "source_sha256": "8c241ea42a0bda6bff5be846d700a898d60de8a48533f15003ea3dd0167eac3e",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "export": "native_hmac_sha256",
+  "parameters": [
+    "readbuf",
+    "readbuf",
+    "mutbuf"
+  ],
+  "parameter_names": [
+    "key",
+    "message",
+    "workspace"
+  ],
+  "register_words": 6,
+  "result": "u64",
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "workspace_bytes": 608,
+  "workspace_regions": {
+    "tag": [
+      0,
+      32
+    ],
+    "context": [
+      32,
+      384
+    ],
+    "normalized_key": [
+      416,
+      64
+    ],
+    "pad": [
+      480,
+      64
+    ],
+    "inner_digest": [
+      544,
+      32
+    ],
+    "staged_tag": [
+      576,
+      32
+    ]
+  },
+  "tag_bytes": 32,
+  "tag_encoding": "complete SHA-256 HMAC, big-endian digest words",
+  "maximum_key_bytes": "2305843009213693951",
+  "maximum_message_bytes": "2305843009213693887",
+  "status": {
+    "success": 0,
+    "shape_refusal": -22,
+    "length_overflow": -75
+  },
+  "external_imports": [
+    "native_sha256_stream_init",
+    "native_sha256_stream_update",
+    "native_sha256_stream_final"
+  ],
+  "provider_source_sha256": {
+    "src/sha256_stream.hepta": "b951a261e77ae0c27fb5b88be24380e96626c51075a502ca4082fcdfa7c92630",
+    "src/sha256_compress.hepta": "8a66298c99a8e9293c98e15997b8776af773a26dc7b2ffa4edb9794bc02fc929"
+  },
+  "closed_graph": {
+    "objects": 3,
+    "abi_records": 9,
+    "rel32_calls": 8,
+    "native_gate_capacity": 24
+  },
+  "short_key": "zero-pad keys of at most 64 bytes to one SHA-256 block",
+  "long_key": "hash keys longer than 64 bytes, then zero-pad the 32-byte digest",
+  "computation": "SHA256((normalized_key xor 0x5c) || SHA256((normalized_key xor 0x36) || message))",
+  "publication": "copy the complete staged tag to [0,32) only after all providers return zero",
+  "scratch": "clear workspace[32:608] before work and before every accepted-call return",
+  "provider_failure": "stop at the first nonzero full-u64 provider result, preserve tag, clear scratch, return unchanged status",
+  "outer_refusal": "shape precedes lengths; reject before root reads, writes or imports; preserve complete workspace",
+  "key_and_message_unchanged": true,
+  "arbitrary_key_bytes_supported": true,
+  "full_tag_only": true,
+  "scratch_cleared_on_success_and_provider_failure": true,
+  "stack_and_register_secret_erasure_claimed": false,
+  "concurrent_atomic_tag_publication_claimed": false,
+  "physical_disjointness_is_caller_precondition": true,
+  "caller_owned_workspace_serialization_required": true,
+  "provider_bodies_unchanged": true,
+  "borrowed_views_end_in_same_block": true,
+  "specification": {
+    "definition": "https://www.rfc-editor.org/rfc/rfc2104.txt",
+    "definition_section": "2",
+    "vectors": "https://www.rfc-editor.org/rfc/rfc4231.txt",
+    "vector_sections": [
+      "4.2",
+      "4.3",
+      "4.4",
+      "4.5",
+      "4.6",
+      "4.7",
+      "4.8"
+    ]
+  },
+  "privileged_operations": false,
+  "runtime_qualified": false,
+  "guest_executions": 0,
+  "full_linux_acceptance": "HOLD",
+  "security_certification_claimed": false,
+  "constant_time_verified": false
+}

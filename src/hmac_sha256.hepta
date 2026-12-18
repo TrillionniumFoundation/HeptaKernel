@@ -1,0 +1,280 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hmac_sha256)
+import native_sha256_stream_init(mutbuf) -> (u64) effects(read,write,trap)
+import native_sha256_stream_update(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_sha256_stream_final(mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_hmac_sha256(key:readbuf,message:readbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(key:readbuf,message:readbuf,workspace:mutbuf)
+  size:usize = buffer.len(workspace)
+  wanted:usize = const() {"value":608}
+  shape_ok:bool = compare.eq(size,wanted)
+  branch shape_ok lengths(key,message,workspace) invalid()
+block lengths(length_key:readbuf,length_message:readbuf,length_work:mutbuf)
+  key_size:usize = buffer.len(length_key)
+  message_size:usize = buffer.len(length_message)
+  key_limit:usize = const() {"value":2305843009213693951}
+  message_limit:usize = const() {"value":2305843009213693887}
+  key_fits:bool = compare.le(key_size,key_limit)
+  message_fits:bool = compare.le(message_size,message_limit)
+  lengths_ok:bool = bool.and(key_fits,message_fits)
+  branch lengths_ok prepare(length_key,length_message,length_work) overflow()
+block prepare(prepare_key:readbuf,prepare_message:readbuf,prepare_work:mutbuf)
+  cleared:u32 = call(prepare_work) {"function":"hmac_sha256_clear_scratch"}
+  key_status:u64 = call(prepare_key,prepare_work) {"function":"hmac_sha256_normalize_key"}
+  prepare_zero:u64 = const() {"value":0}
+  key_ok:bool = compare.eq(key_status,prepare_zero)
+  branch key_ok inner(prepare_message,prepare_work) failed(prepare_work,key_status)
+block inner(inner_message:readbuf,inner_work:mutbuf)
+  inner_status:u64 = call(inner_message,inner_work) {"function":"hmac_sha256_inner"}
+  inner_zero:u64 = const() {"value":0}
+  inner_ok:bool = compare.eq(inner_status,inner_zero)
+  branch inner_ok outer(inner_work) failed(inner_work,inner_status)
+block outer(outer_work:mutbuf)
+  outer_status:u64 = call(outer_work) {"function":"hmac_sha256_outer"}
+  outer_zero:u64 = const() {"value":0}
+  outer_ok:bool = compare.eq(outer_status,outer_zero)
+  branch outer_ok publish(outer_work) failed(outer_work,outer_status)
+block publish(publish_work:mutbuf)
+  copied:u32 = call(publish_work) {"function":"hmac_sha256_publish"}
+  publish_erased:u32 = call(publish_work) {"function":"hmac_sha256_clear_scratch"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block failed(failed_work:mutbuf,provider_status:u64)
+  failed_erased:u32 = call(failed_work) {"function":"hmac_sha256_clear_scratch"}
+  ret(provider_status)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+block overflow()
+  overflow_status:u64 = const() {"value":18446744073709551541}
+  ret(overflow_status)
+end
+fn hmac_sha256_clear_scratch(work:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf)
+  first:usize = const() {"value":32}
+  jump loop(work,first)
+block loop(loop_work:mutbuf,index:usize)
+  end:usize = const() {"value":608}
+  more:bool = compare.lt(index,end)
+  branch more byte(loop_work,index) done()
+block byte(byte_work:mutbuf,byte_index:usize)
+  byte_zero:u8 = const() {"value":0}
+  _ = buffer.store(byte_work,byte_index,byte_zero)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_work,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn hmac_sha256_normalize_key(key:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(key:readbuf,work:mutbuf)
+  size:usize = buffer.len(key)
+  block_size:usize = const() {"value":64}
+  short_key:bool = compare.le(size,block_size)
+  first:usize = const() {"value":0}
+  branch short_key copy(key,work,size,first) initialize(key,work)
+block copy(copy_key:readbuf,copy_work:mutbuf,copy_size:usize,index:usize)
+  more:bool = compare.lt(index,copy_size)
+  branch more byte(copy_key,copy_work,copy_size,index) success()
+block byte(byte_key:readbuf,byte_work:mutbuf,byte_size:usize,byte_index:usize)
+  key_at:usize = const() {"value":416}
+  target:usize = int.add.wrap(key_at,byte_index)
+  value:u8 = buffer.load(byte_key,byte_index)
+  _ = buffer.store(byte_work,target,value)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump copy(byte_key,byte_work,byte_size,next)
+block initialize(init_key:readbuf,init_work:mutbuf)
+  init_status:u64 = call(init_work) {"function":"hmac_sha256_stream_init"}
+  initialize_zero:u64 = const() {"value":0}
+  init_ok:bool = compare.eq(init_status,initialize_zero)
+  branch init_ok update(init_key,init_work) refused(init_status)
+block update(update_key:readbuf,update_work:mutbuf)
+  update_status:u64 = call(update_key,update_work) {"function":"hmac_sha256_stream_update_external"}
+  update_zero:u64 = const() {"value":0}
+  update_ok:bool = compare.eq(update_status,update_zero)
+  branch update_ok finish(update_work) refused(update_status)
+block finish(finish_work:mutbuf)
+  final_status:u64 = call(finish_work) {"function":"hmac_sha256_stream_final_key"}
+  ret(final_status)
+block success()
+  success:u64 = const() {"value":0}
+  ret(success)
+block refused(status:u64)
+  ret(status)
+end
+fn hmac_sha256_inner(message:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(message:readbuf,work:mutbuf)
+  init_status:u64 = call(work) {"function":"hmac_sha256_stream_init"}
+  start_zero:u64 = const() {"value":0}
+  init_ok:bool = compare.eq(init_status,start_zero)
+  branch init_ok pad(message,work) refused(init_status)
+block pad(pad_message:readbuf,pad_work:mutbuf)
+  mask:u8 = const() {"value":54}
+  padded:u32 = call(pad_work,mask) {"function":"hmac_sha256_pad"}
+  pad_status:u64 = call(pad_work) {"function":"hmac_sha256_stream_update_pad"}
+  pad_zero:u64 = const() {"value":0}
+  pad_ok:bool = compare.eq(pad_status,pad_zero)
+  branch pad_ok update(pad_message,pad_work) refused(pad_status)
+block update(update_message:readbuf,update_work:mutbuf)
+  update_status:u64 = call(update_message,update_work) {"function":"hmac_sha256_stream_update_external"}
+  update_zero:u64 = const() {"value":0}
+  update_ok:bool = compare.eq(update_status,update_zero)
+  branch update_ok finish(update_work) refused(update_status)
+block finish(finish_work:mutbuf)
+  final_status:u64 = call(finish_work) {"function":"hmac_sha256_stream_final_inner"}
+  ret(final_status)
+block refused(status:u64)
+  ret(status)
+end
+fn hmac_sha256_outer(work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  init_status:u64 = call(work) {"function":"hmac_sha256_stream_init"}
+  start_zero:u64 = const() {"value":0}
+  init_ok:bool = compare.eq(init_status,start_zero)
+  branch init_ok pad(work) refused(init_status)
+block pad(pad_work:mutbuf)
+  mask:u8 = const() {"value":92}
+  padded:u32 = call(pad_work,mask) {"function":"hmac_sha256_pad"}
+  pad_status:u64 = call(pad_work) {"function":"hmac_sha256_stream_update_pad"}
+  pad_zero:u64 = const() {"value":0}
+  pad_ok:bool = compare.eq(pad_status,pad_zero)
+  branch pad_ok update(pad_work) refused(pad_status)
+block update(update_work:mutbuf)
+  update_status:u64 = call(update_work) {"function":"hmac_sha256_stream_update_inner"}
+  update_zero:u64 = const() {"value":0}
+  update_ok:bool = compare.eq(update_status,update_zero)
+  branch update_ok finish(update_work) refused(update_status)
+block finish(finish_work:mutbuf)
+  final_status:u64 = call(finish_work) {"function":"hmac_sha256_stream_final_tag"}
+  ret(final_status)
+block refused(status:u64)
+  ret(status)
+end
+fn hmac_sha256_pad(work:mutbuf,mask:u8) -> (u32) effects(read,write,trap) entry(start)
+block start(work:mutbuf,mask:u8)
+  first:usize = const() {"value":0}
+  jump loop(work,mask,first)
+block loop(loop_work:mutbuf,loop_mask:u8,index:usize)
+  size:usize = const() {"value":64}
+  more:bool = compare.lt(index,size)
+  branch more byte(loop_work,loop_mask,index) done()
+block byte(byte_work:mutbuf,byte_mask:u8,byte_index:usize)
+  key_at:usize = const() {"value":416}
+  pad_at:usize = const() {"value":480}
+  source:usize = int.add.wrap(key_at,byte_index)
+  target:usize = int.add.wrap(pad_at,byte_index)
+  value:u8 = buffer.load(byte_work,source)
+  padded:u8 = bit.xor(value,byte_mask)
+  _ = buffer.store(byte_work,target,padded)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_work,byte_mask,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn hmac_sha256_publish(work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  first:usize = const() {"value":0}
+  jump loop(work,first)
+block loop(loop_work:mutbuf,index:usize)
+  size:usize = const() {"value":32}
+  more:bool = compare.lt(index,size)
+  branch more byte(loop_work,index) done()
+block byte(byte_work:mutbuf,byte_index:usize)
+  stage_at:usize = const() {"value":576}
+  source:usize = int.add.wrap(stage_at,byte_index)
+  value:u8 = buffer.load(byte_work,source)
+  _ = buffer.store(byte_work,byte_index,value)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(byte_index,one)
+  jump loop(byte_work,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn hmac_sha256_stream_init(work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  context_at:usize = const() {"value":32}
+  context_size:usize = const() {"value":384}
+  context:mutbuf = borrow.mut_range(work,context_at,context_size)
+  status:u64 = call(context) {"function":"native_sha256_stream_init"}
+  _ = loan.end(context)
+  ret(status)
+end
+fn hmac_sha256_stream_update_external(message:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(message:readbuf,work:mutbuf)
+  context_at:usize = const() {"value":32}
+  context_size:usize = const() {"value":384}
+  context:mutbuf = borrow.mut_range(work,context_at,context_size)
+  status:u64 = call(message,context) {"function":"native_sha256_stream_update"}
+  _ = loan.end(context)
+  ret(status)
+end
+fn hmac_sha256_stream_update_pad(work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  context_at:usize = const() {"value":32}
+  context_size:usize = const() {"value":384}
+  pad_at:usize = const() {"value":480}
+  pad_size:usize = const() {"value":64}
+  pad:readbuf = borrow.read_range(work,pad_at,pad_size)
+  context:mutbuf = borrow.mut_range(work,context_at,context_size)
+  status:u64 = call(pad,context) {"function":"native_sha256_stream_update"}
+  _ = loan.end(context)
+  _ = loan.end(pad)
+  ret(status)
+end
+fn hmac_sha256_stream_update_inner(work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  context_at:usize = const() {"value":32}
+  context_size:usize = const() {"value":384}
+  digest_at:usize = const() {"value":544}
+  digest_size:usize = const() {"value":32}
+  digest:readbuf = borrow.read_range(work,digest_at,digest_size)
+  context:mutbuf = borrow.mut_range(work,context_at,context_size)
+  status:u64 = call(digest,context) {"function":"native_sha256_stream_update"}
+  _ = loan.end(context)
+  _ = loan.end(digest)
+  ret(status)
+end
+fn hmac_sha256_stream_final_key(work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  context_at:usize = const() {"value":32}
+  context_size:usize = const() {"value":384}
+  digest_at:usize = const() {"value":416}
+  digest_size:usize = const() {"value":32}
+  digest:mutbuf = borrow.mut_range(work,digest_at,digest_size)
+  context:mutbuf = borrow.mut_range(work,context_at,context_size)
+  status:u64 = call(digest,context) {"function":"native_sha256_stream_final"}
+  _ = loan.end(context)
+  _ = loan.end(digest)
+  ret(status)
+end
+fn hmac_sha256_stream_final_inner(work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  context_at:usize = const() {"value":32}
+  context_size:usize = const() {"value":384}
+  digest_at:usize = const() {"value":544}
+  digest_size:usize = const() {"value":32}
+  digest:mutbuf = borrow.mut_range(work,digest_at,digest_size)
+  context:mutbuf = borrow.mut_range(work,context_at,context_size)
+  status:u64 = call(digest,context) {"function":"native_sha256_stream_final"}
+  _ = loan.end(context)
+  _ = loan.end(digest)
+  ret(status)
+end
+fn hmac_sha256_stream_final_tag(work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf)
+  context_at:usize = const() {"value":32}
+  context_size:usize = const() {"value":384}
+  digest_at:usize = const() {"value":576}
+  digest_size:usize = const() {"value":32}
+  digest:mutbuf = borrow.mut_range(work,digest_at,digest_size)
+  context:mutbuf = borrow.mut_range(work,context_at,context_size)
+  status:u64 = call(digest,context) {"function":"native_sha256_stream_final"}
+  _ = loan.end(context)
+  _ = loan.end(digest)
+  ret(status)
+end
