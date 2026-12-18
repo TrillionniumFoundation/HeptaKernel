@@ -1,0 +1,57 @@
+{
+  "schema": "heptakernel.bitmap-and-inplace-words-source-proof.v1",
+  "status": "SOURCE_ARGUMENT_NOT_NATIVE_RESULT",
+  "source": {
+    "bytes": 7942,
+    "sha256": "404ab526651838d5350e7ec1a7bc42299d4d5f766a03b7e4e56d98eac5d266ad",
+    "git_blob": "e462609f2e8eadbbfe43dd5d2a59b08f13d60e8e"
+  },
+  "all_u32_extent": {
+    "n": "0 <= n <= 2^32-1",
+    "maximum_n_plus_63": 4294967358,
+    "maximum_words": 67108864,
+    "maximum_bytes": 536870912,
+    "argument": "Widen to u64 first. n+63 <2^33<2^64, floor((n+63)/64)<=2^26, shifted byte count<=2^29; no value or shift-count overflow. All byte indices stay below required and fit 64-bit usize."
+  },
+  "mask": {
+    "decomposition": "n=64q+r, 0<=r<64; full_bytes=8q+floor(r/8), tail_bits=r mod8.",
+    "byte_mask": "0xff before full_bytes; (1<<tail_bits)-1 at full_bytes; zero after it.",
+    "aligned": "When r=0, required=full_bytes, so the scan never enters the byte-mask/padding path; the last complete word remains fully valid.",
+    "partial": "For 1<=r<64 these eight masks form exactly (1<<r)-1 in little-endian order, which equals Linux ~0UL >> ((-n)&63). When tail_bits=0, the first padding byte mask is0.",
+    "target": "x86-64 LP64 little-endian; not a big-endian claim."
+  },
+  "operation": {
+    "and": "Each byte result is the eight independent truth values a && b.",
+    "andnot": "Source u8 cast lies in0..255; xor255 yields its exact byte complement; dst & complement is the low-byte projection of the original unsigned-long ~src expression.",
+    "trace_scope": "Stable disjoint source and exclusively owned dst permit byte updates to replace aligned word updates for final bytes/result. Concurrent or per-store trace equivalence is not claimed."
+  },
+  "loop": {
+    "invariant": "At scan entry, offsets below q_at have exactly their masked Linux result, later bytes retain the input, and q_any is the OR of the already written masked bytes.",
+    "base": "q_at=0 and q_any=0.",
+    "step": "Source and current dst bytes are loaded; dst readloan ends; value is masked; exactly this byte is stored; accumulator ORs only that value; q_at increases by1.",
+    "termination": "q_at rises from0 to required<=2^29. The final nonzero test is true iff at least one valid output bit is1.",
+    "accumulator_bound": "Every accumulated value is in0..255, and OR preserves that bound."
+  },
+  "admission": {
+    "zero": "shape branches to empty before buffer.len, any checked extent computation, readloan, load or store.",
+    "short": "Both lengths must cover required before entering scan. Destination rejection and source rejection return2 before all data loads/stores.",
+    "ownership": "Caller supplies nonoverlapping complete views and stable backing. Internal readloan ends before store; source is never written."
+  },
+  "returns": {
+    "empty": 0,
+    "nonempty": 1,
+    "short": 2
+  },
+  "Linux_public_relation": "small_const_nbits requires compile-time knowledge and1<=n<=64. Its inline masked word expression is value-equivalent to generic. n0 uses generic and returnsfalse without pointer access.",
+  "finite_plan": {
+    "bytes": 3827,
+    "sha256": "96cf0de784750f94d33f4bc5c75d10eef847c9ff3936cd379a9238fd8317e8ce",
+    "git_blob": "4f1051fdc5d8e4abb3122b505fd932f0ef6e3274"
+  },
+  "missing_actual_evidence": [
+    "No new compiler invocation",
+    "No native run",
+    "No successful512MiB backing case",
+    "No kernel caller/stack/IRQ/SMP/guest activation"
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "schema": "heptakernel.linux-bitmap-and-inplace-words-abi.v1",
+  "status": "SOURCE_ONLY_COMPILER_AND_NATIVE_NOT_EXECUTED",
+  "target": {
+    "architecture": "x86-64",
+    "data_model": "LP64",
+    "endian": "little",
+    "word_bits": 64,
+    "unsigned_int_bits": 32,
+    "pointer_bits": 64,
+    "byte_bits": 8
+  },
+  "linux": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "generic_source": {
+      "bytes": 27989,
+      "sha256": "6d4ec405b29e5392f5bbbc5d2314f2dd4e9a68c7aede1d0cbd6e1ed60882fa56",
+      "git_blob": "ed685127a1073b175f8a15352b59749b790dd8d4"
+    },
+    "header": {
+      "bytes": 31839,
+      "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+      "git_blob": "7df1573a409c3c4959d119c337672965e27d5102"
+    },
+    "bitsperlong": {
+      "bytes": 1466,
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0"
+    },
+    "generic_functions": [
+      "__bitmap_and",
+      "__bitmap_andnot"
+    ],
+    "public_functions": [
+      "bitmap_and",
+      "bitmap_andnot"
+    ],
+    "specialization": "dst is bitmap1/src1, src is disjoint bitmap2/src2"
+  },
+  "source": {
+    "bytes": 7942,
+    "sha256": "404ab526651838d5350e7ec1a7bc42299d4d5f766a03b7e4e56d98eac5d266ad",
+    "git_blob": "e462609f2e8eadbbfe43dd5d2a59b08f13d60e8e"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "exports": [
+    {
+      "name": "native_linux_bitmap_and_inplace_words",
+      "parameters": [
+        "mutbuf",
+        "readbuf",
+        "u32"
+      ],
+      "physical_words": 5,
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "typed_parameters": [
+        7,
+        6,
+        3
+      ],
+      "typed_result": 3,
+      "effect_mask": 14,
+      "contract": 1
+    },
+    {
+      "name": "native_linux_bitmap_andnot_inplace_words",
+      "parameters": [
+        "mutbuf",
+        "readbuf",
+        "u32"
+      ],
+      "physical_words": 5,
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "typed_parameters": [
+        7,
+        6,
+        3
+      ],
+      "typed_result": 3,
+      "effect_mask": 14,
+      "contract": 1
+    }
+  ],
+  "expected_object": {
+    "exports": 2,
+    "imports": 0,
+    "external_CALLs": 0,
+    "metadata_section": ".hia.abi",
+    "magic": "HIALVW01",
+    "records": 2,
+    "metadata_bytes": 672,
+    "scope": "source-derived, no actual object"
+  },
+  "extent": {
+    "formula": "8 * ceil(nbits / 64)",
+    "min": 0,
+    "max_u32": 4294967295,
+    "maximum_required_bytes": 536870912,
+    "maximum_u64_numerator": 4294967358,
+    "widening": "Cast u32 to u64 before adding63; shifts and all extent values are exact."
+  },
+  "returns": {
+    "0": "Successful empty result; nbits0 returns before buffer.len, borrow or any data access.",
+    "1": "Successful nonempty result over valid bits only.",
+    "2": "Nonzero request has a short destination or source; no data reads or writes."
+  },
+  "memory": {
+    "and": "dst_old & src",
+    "andnot": "dst_old & ~src",
+    "tail": "Mask complete last word with BITMAP_LAST_WORD_MASK(nbits); all rounded padding bits are zero.",
+    "aligned_word": "nbits%64==0 retains the complete valid last word and accesses no extra word.",
+    "aggregate": "Only masked output bytes contribute to nonempty.",
+    "capacity": "Exactly rounded extent is written; all extra destination capacity and the complete source remain unchanged.",
+    "loans": "The destination readloan ends before each store."
+  },
+  "caller_requirements": [
+    "Exclusive mutable destination.",
+    "Backing covers each complete declared view, and both lengths cover the rounded extent for nonempty legal success.",
+    "The complete declared views are disjoint; no runtime alias detection is implemented.",
+    "No concurrent access violates mutable ownership or source stability."
+  ],
+  "reference_scope": "In-place value and final-byte equivalence for valid x86-64 little-endian LP64 buffers; not raw Linux C ABI or concurrent per-store trace equivalence.",
+  "low_level_probes": {
+    "description": "Deliberately unbacked FFI descriptors are separately labelled no-access controls, not legal successful views.",
+    "through_UINT32_MAX": true,
+    "successful_512MiB_test": false
+  },
+  "harness": {
+    "bytes": 11005,
+    "sha256": "17c33f6f133291f1dd4961b735c5be52de5a11b3f83289e43c76e35322663f73",
+    "git_blob": "7d36af9ddded8c01734eaa93e588a2fd46a12f9f"
+  },
+  "reference_header": {
+    "bytes": 1966,
+    "sha256": "b5178d1747948a60ff0c7a345a0eb3dfcc61572a1d54a78835bc5afd8eba9563",
+    "git_blob": "1c4661062ebe2665adb441892088705335b69be5"
+  },
+  "actual": {
+    "compiler": null,
+    "object": null,
+    "native": null,
+    "kernel_caller": null,
+    "kernel_stack": null,
+    "runtime_activation": false,
+    "IRQ": false,
+    "SMP": false,
+    "guest": false
+  }
+}
