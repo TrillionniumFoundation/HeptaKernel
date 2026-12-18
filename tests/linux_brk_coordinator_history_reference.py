@@ -119,6 +119,10 @@ def qemu_arguments(qemu,board,kernel,cpio,records):
             "-device","isa-debugcon,iobase=0xe8,chardev=records","-kernel",str(kernel),"-initrd",str(cpio),
             "-append","console=ttyS0 panic=-1 rdinit=/init no5lvl"]
 
+def collection_marker(raw):
+    lines=raw.splitlines();marker=b"HEPTAKERNEL_BRK_PINNED_HISTORY COLLECTION_COMPLETE"
+    assert lines and lines[-1]==marker and lines.count(marker)==1
+
 def decode_pinned(raw):
     assert len(raw)>=80
     magic,version,child,waited,status,count,a,b,c=struct.unpack_from("<8s8Q",raw)
@@ -312,7 +316,7 @@ def run(output,hia_path,selected_path,qemu):
                 row=command(output,"linux-"+variant+"-"+board,
                     qemu_arguments(qemu,board,report["reference_kernel"]["path"],cpio,records),timeout=120,expected=33)
                 report["commands"].append(row)
-                assert b"HEPTAKERNEL_BRK_PINNED_HISTORY COLLECTION_COMPLETE\n" in Path(row["stdout"]["path"]).read_bytes()
+                collection_marker(Path(row["stdout"]["path"]).read_bytes())
                 envelope,observed=decode_pinned(records.read_bytes())
                 extracted=directory/("observation-"+board+".bin");extracted.write_bytes(observed)
                 decoded,semantics=decode_linux(observed,plan,observer,native)
@@ -392,7 +396,7 @@ def verify_saved(path):
         if label.endswith("-undefined"):assert stdout==b""
         if label.endswith("-headers"):assert b"INTERP" not in stdout
         if label=="qemu-version":assert b"QEMU emulator version 10.0.13" in stdout
-        if label.startswith("linux-"):assert b"HEPTAKERNEL_BRK_PINNED_HISTORY COLLECTION_COMPLETE\n" in stdout
+        if label.startswith("linux-"):collection_marker(stdout)
     assert set(report["histories"])==set(guest.support.plans())
     totals=dict(host_processes=0,host_target_brk_calls=0,host_setup_brk_queries=0,pinned_linux_boots=0,
         pinned_target_brk_calls=0,pinned_setup_brk_queries=0,pinned_real_SIGSEGV_observations=0,
