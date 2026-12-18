@@ -202,8 +202,18 @@ snapshot_call_site:
 snapshot_call_return:
     testq %rax,%rax
     jne fatal_status
-    PHASE 4
-    incq runtime_state+7*8(%rip)
+snapshot_guard_return:
+import_prepare_arguments_site:
+    /* Only snapshot success reaches the ordinary HIA import handoff. */
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+import_prepare_call_site:
+    call native_disk_init_import_prepare
+import_prepare_call_return:
+    testq %rax,%rax
+    jne fatal_status
+import_prepare_guard_return:
+import_arguments_site:
     movl $DISK,%edi
     movl $DISK_BYTES,%esi
     leaq import_request(%rip),%rdx
@@ -215,6 +225,7 @@ import_call_site:
 import_call_return:
     testq %rax,%rax
     jne fatal_status
+import_guard_return:
     /* One ordinary HIA owner sequences fetch and ELF preparation. It keeps
      * the existing providers, observations and full-width fatal diagnostic. */
 exec_start_arguments_site:

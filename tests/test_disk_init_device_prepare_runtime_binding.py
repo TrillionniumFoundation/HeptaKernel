@@ -14,6 +14,14 @@ import disk_init_device_prepare_build_support as component
 import disk_init_bootcall_runtime_binding as bootcall
 
 
+def device_prepare_layer(current):
+    if current['schema']==owner.SCHEMA:return current
+    assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==97
+    layer=runtime.native.read_preserved_runtime(current)
+    assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==96
+    return layer
+
+
 def reject(name,action,controls):
     try:action()
     except (AssertionError,KeyError,ValueError) as error:
@@ -99,7 +107,7 @@ def run(runtime_report,output):
         runtime_report=owner.identity(runtime_report),native_executions=0,guest_executions=0,
         changed_image_executions=0,changed_images_created=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
-        built=runtime.verify_runtime(runtime_report);layer=built['native'];part=layer['device_prepare']
+        built=runtime.verify_runtime(runtime_report);layer=device_prepare_layer(built['native']);part=layer['device_prepare']
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==96
         previous=owner.read_preserved_runtime(layer)
         assert previous['linked_object_count']==95
@@ -150,7 +158,7 @@ def run(runtime_report,output):
         assert transport['original_snapshot_arguments_preserved'] and transport['original_snapshot_provider_unchanged']
         assert transport['device_preparation_owned_by_hia']
         assert transport['assembly_device_context_zeroing'] is False and transport['assembly_device_prepare_publications'] is False
-        assert len(built['native_call_binding'])==25
+        assert len(built['native_call_binding'])==26
         assert built['native_call_binding']['device_prepare']['target_symbol']==component.EXPORT
         pic=runtime.pic_binding(*paths,symbols)
         assert pic==built['native_pic_mask_binding'] and pic['device_prepare_binding']==transport
@@ -163,18 +171,19 @@ def run(runtime_report,output):
         assert views['device_view_outside_every_elf_load'] and views['device_view_outside_every_elf_resident_root']
         assert views['mapping']['identity_pde_index']==2 and views['mapping']['global_table_word_index']==1026
         assert views['new_allocations']==views['new_elf_resident_roots']==0
-        inputs=owner.bootcall_inputs(layer)
+        inputs=runtime.native.bootcall_inputs(built['native'])
+        bootcall.require_extension(owner.bootcall_inputs(layer),inputs)
         prior_inputs=owner.base.bootcall_inputs(previous)
         bootcall.require_extension(prior_inputs,inputs)
-        assert inputs['callers']==prior_inputs['callers'] and len(inputs['object_paths'])==96
+        assert inputs['callers']==prior_inputs['callers'] and len(inputs['object_paths'])==97
         text,aggregate,checks=image_consistency(layer,paths,inputs)
         assert [row['object_index'] for row in aggregate['metadata_blocks']]==[91,92,93]
         executable=built['executable']['executable_binding']
         assert (executable['base_native_object_count'],executable['new_native_object_count'],
-            executable['total_native_object_count'])==(95,1,96)
+            executable['total_native_object_count'])==(96,1,97)
         assert text==executable['device_prepare_native_text'] and aggregate==executable['bootcall_aggregate']
         for image in executable['images']:
-            assert len(image['native'])==96 and image['native'][-1]==text
+            assert len(image['native'])==97 and image['native'][95]==text
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
         assert stack['minimum_capacity_multiple']==3 and stack['additional_reserve_bytes']==4096
@@ -188,8 +197,8 @@ def run(runtime_report,output):
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):
             assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
-        report.update(status='PASS',native_object_count=96,current_runtime_native_object_count=96,
-            preserved_predecessor_objects=95,assembly_call_sites=25,native_report=layer['device_prepare_report'],
+        report.update(status='PASS',native_object_count=96,current_runtime_native_object_count=97,
+            preserved_predecessor_objects=95,assembly_call_sites=26,native_report=layer['device_prepare_report'],
             preserved_predecessor_report=layer['preserved_descriptor_start_runtime_report'],
             rejected_controls=len(controls),controls=controls,
             control_groups={name:len(rows) for name,rows in groups.items()},

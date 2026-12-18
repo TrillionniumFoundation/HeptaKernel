@@ -274,7 +274,7 @@ def main():
             parser.error('runtime qualification requires candidate tests installed into the repository source set')
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
-    assert built['native']['linked_object_count']==96
+    assert built['native']['linked_object_count']==97
     assert built['native']['preserved_vm_runtime_native']['linked_object_count']==64
     records=built['native']['usercopy_frame']['native']['contract']['records']
     fstat_imports=[row for row in records if row['kind']==1 and row['name']=='native_vfs_fstat']

@@ -30,7 +30,7 @@ moves CR3/PIC sequencing into HIA. Its corrected build entry point requires
 guest boots. The full report is retained in the
 [runtime94 qualification](validation/native-disk-init-runtime94-qualified-20261218/README.md).
 
-The runtime95 source `d420f7ae` moves descriptor invocation counting and
+Runtime95 source [`d420f7ae`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d420f7ae9447ef69dd580af6b6b69ca96d3f6b32) moves descriptor invocation counting and
 result publication into
 [one ordinary HIA coordinator](docs/native-disk-init-descriptor-start-runtime.md).
 Its six machine argument words describe a 2,128-byte request, a 4,216-byte
@@ -43,52 +43,63 @@ The runtime95 build contract requires **95 native objects**, **94 preserved
 predecessors**, one added two-object ordinary graph and **24 assembly CALL
 sites**. The existing three bootcall metadata blocks stay 2,656 bytes with eight
 records and five external calls. Its independent component build and host suite
-passed **892 original coordinator calls plus 10 compiled controls**, and the
-bounded ELF64/ELF32 layout check rejected nine altered layouts. The exact
+passed **892 calls to the unchanged coordinator plus 10 compiled controls**.
+Those 892 comprise 732 original-provider graph calls, 120 controlled-provider
+calls and 40 protected-memory calls. The bounded ELF64/ELF32 layout check rejected nine altered layouts. The exact
 production argument/call/guard fragment also passed 384 HIA calls with 48 zero-status
 admissions and 336 nonzero-status returns. The six component files and original
 reports are published in [commit86546fc9](https://github.com/TrillionniumFoundation/HeptaKernel/commit/86546fc9bf239362e588caa4e5eae39d0466fbec).
-A fresh complete runtime95 build and all 21 individual campaigns have passed,
-including 119 final-image binding checks and 42 actual guest boots. The original
-final aggregation failed on an incorrect compiler-inventory assertion: 11
-top-level compiler identities plus the separately qualified timer IRQ profile
-were incorrectly counted as 12 top-level entries. The strict correction is
-published in [commit `b21d94a3`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/b21d94a3eaeec9e20b593fd56f4cd1ab9d78d585).
-It preserves the original failed result and checks both identity locations
-against the predecessor and released IRQ lock. Corrected aggregation is pending.
+The fresh complete runtime95 build and all **21 individual campaigns passed**,
+including **42 actual guest boots, 1,074 syscalls and 1,068 completed returns**.
+The original final aggregation failed on an incorrect compiler-inventory
+assertion. [Checker correction `b21d94a3`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/b21d94a3eaeec9e20b593fd56f4cd1ab9d78d585)
+verifies the exact 11 top-level identities plus the separate timer IRQ profile,
+its release lock and qualification report. An independent corrected aggregation
+has passed against the unchanged `d420f7ae` source and all original reports.
+It performed no additional native or guest executions; the original failed
+aggregation remains retained. See the [complete source-bound result](validation/native-disk-init-runtime95-qualified-20261218/README.md). The
+complete 502,088-byte input manifest is now also published in
+[recovery commit `f8ce0c57`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/f8ce0c5735ae205ab2dbed322b23fd831409a915),
+with its original complete SHA-256 and reproducible recovery source.
 
-The runtime96 candidate moves the complete 256-byte device-context clear,
-readiness publication, phase 3 and the wrapping snapshot count into
-[one ordinary HIA owner](docs/native-disk-init-device-prepare-runtime.md).
-The original 512-byte runtime root preserves its other 488 bytes. The device
-view is exactly `[0x5f0000,0x5f0100)`, inside the existing
-`[0x5ef000,0x5f1000)` reservation. Both lengths are checked before access;
-the unchanged snapshot call follows a full-width zero-status guard.
+The four stack proofs retain the original 3× maximum plus 4,096-byte reserve:
+boot requires 65,056/65,536 bytes, fault 16,048/16,384, and syscall-exit and
+callback completion each 172,048/262,144. The 6 process guests qualify a bounded
+single-init exit path; general process ownership, wait/reaping and signals
+remain separate obligations. The full current-image 82-target matrix is also
+separate from these focused campaigns.
 
-The four component files and original reports are published in
-[commit `fe122bf8`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/fe122bf879acd57be911ab58950244c770e6f5b7).
-That checkpoint passed 429 native calls: 418 successful preparations and 11
-length refusals, including all 256 device byte positions and repeated roots.
-It uses the released disjoint compiler, one object, one ABI record and no
-external relocations. The standalone native stack is 2,312 bytes, or 2,320
-including the caller return; the unchanged 3×+4,096 rule requires 11,056 bytes.
+The independent device-preparation component is published in
+[`fe122bf8`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/fe122bf879acd57be911ab58950244c770e6f5b7),
+with 429 component calls. Its runtime96 integration candidate
+[`f0665c86`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/f0665c86b066403a75f33e584107eb8c087aa03b)
+moves device clearing, readiness, phase 3 and the snapshot count into HIA.
+Its copied production transport passed 256 native calls and 128 actual-root
+reuses; independent saved-data readback passed. The original fresh build and 24-campaign workflow at this frozen source have
+completed with an authoritative process exit 0 and complete, durable output.
+The final canonical report is being independently read back for publication;
+no previous-source executions are counted as a fresh runtime96 run.
 
-The copied production transport passed 256 actual native calls, including 128
-reuses of the previous actual roots. Each call checks the complete 512-byte
-runtime, 8 KiB userspace reservation, 64 guard bytes, original native text and
-36-byte argument/call/guard fragment. Independent saved-data replay checks the
-170 source inputs, 188 retained artifacts, all binary inputs/outputs and every
-trace row. The successor is a host marker before snapshot arguments; this
-userspace campaign performs no snapshot, privileged, device or guest operation.
-
-Runtime96 preserves all 95 predecessor objects and 12 compiler profiles, adds
-one ordinary graph of one object, and requires 96 native objects with 25 assembly
-CALL sites. Its separate physical binding excludes every ELF load, resident
-root, stack, DMA region and snapshot region from the device view. All three
-bootcall metadata blocks remain unchanged. The 24-campaign workflow retains
-the 21 descriptor campaigns and adds device host, transport and image binding.
-Complete runtime96 build, physical, stack, guest and final qualification are
-pending.
+The import-preparation component is published in
+[`f1aee20b`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/f1aee20bebcd18a359fb4d17822a8b9f1fd98ed9).
+It moves phase 4 and the wrapping import count into one ordinary HIA owner,
+checking the full 64-bit length before access and preserving the other 496
+runtime bytes. Its original component build and **616 host calls** passed:
+608 successes and 8 shape refusals, including 3 high-word lengths. The
+[component evidence](validation/native-disk-init-import-prepare-component-20261218/README.md)
+retains the original reports and both failed setup attempts. Its production
+snapshot-guard transport has separately passed 576 attempts: 128 actual HIA
+entries and 448 upstream refusals. Pure saved-artifact readback checked 545
+identities, 170 source inputs and 188 artifacts with zero additional native
+or guest executions. The integrated runtime97 source now carries this owner
+through the production builder, image binding, shared qualification reader and
+12 workflow profiles. Its bounded static fixture passed two ELF encodings,
+26 assembly CALL sites and 18 rejected custody/physical controls while retaining
+the original native objects. That fixture contains 10 objects and executes no
+native or guest code. The fresh full 97-object image, its four stack proofs,
+27 focused campaigns and the current-image 82-target matrix remain to run.
+The [integration source and evidence](validation/native-disk-init-import-prepare-integration-20261218/README.md)
+keep component, transport, static and full-runtime results separate.
 
 Native HIA [HMAC-SHA256](docs/hmac-sha256.md) remains qualified at its original
 source. The [runtime91 core evidence](validation/native-disk-init-callback-finish-20261218/README.md)
@@ -97,8 +108,15 @@ archive. Its normal/process SIGKILL outcomes remain unqualified; later-source
 success does not rewrite those historical results.
 
 The [current gap audit](docs/full-hia-rewrite-gap-audit-20261214.md) records
-412 HIA source files and the remaining whole-Linux obligations. The complete
+413 HIA source files, including the separate import-preparation component, and the remaining whole-Linux obligations. The complete
 rewrite remains **HOLD**.
+
+The [cross-branch audit](docs/hia-branch-integration-audit-20261218.md) also
+identifies existing task authority/pool and wait4/waitid implementations that
+have not entered this main line. The two exact branch-tree comparisons retain
+39 conflict-free task/pool source additions and 42 overlapping source paths
+on the wider runtime branch. Their original implementations and evidence are
+being reviewed for integration before further process work is written.
 
 ## Previously completed runtime qualification and component scope
 
