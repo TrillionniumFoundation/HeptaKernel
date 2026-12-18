@@ -1,0 +1,445 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Run the reviewed finite VFS qualification phases and retain every original byte."""
+from pathlib import Path
+import argparse,hashlib,json,os,platform,resource,signal,stat,subprocess,sys,time,traceback
+
+REPOSITORY="TrillionniumFoundation/HeptaKernel"
+BRANCH="refs/heads/codex/hia-shared-vm-8180"
+TASK=Path("/var/tmp/heptakernel-8180-vfs-eight-ci-01")
+ARTIFACTS=TASK/"artifacts"
+CONTROL=ARTIFACTS/"controller"
+CHECKOUT=Path("/var/tmp/heptakernel-8180-vfs-eight-checkout-01")
+EXTERNAL={
+ "checkout":CHECKOUT,
+ "parent":Path("/var/tmp/heptakernel-8180-original99-data-01"),
+ "views3":Path("/var/tmp/heptakernel-8180-views3-stack-02"),
+ "saved":Path("/var/tmp/heptakernel-8180-saved-compile-inputs-01"),
+ "preparation":Path("/var/tmp/heptakernel-8180-ci-data-preparation-01")}
+MAX_ALL=128*1024*1024
+MAX_FILE=64*1024*1024
+MAX_FILES=1024
+MAX_MEMORY=2*1024**3
+ENV_KEYS={
+ "prepare":set(),
+ "compile-views3":{"HEPTAKERNEL_OBSERVER_GIT_BLOB"},
+ "link-stack13":{"HEPTAKERNEL_DRIVER_BYTES","HEPTAKERNEL_DRIVER_SHA256",
+   "HEPTAKERNEL_DRIVER_GIT_BLOB","HEPTAKERNEL_PLAN_BYTES",
+   "HEPTAKERNEL_PLAN_SHA256","HEPTAKERNEL_PLAN_GIT_BLOB"}}
+OWNED_CONTROL=False
+RUNTIME_PLAN=None
+DYNAMIC_PLAN_ROLES={"views3_report"} | {f"compiled/{label}/{part}" for label in ("original15","original19","original21") for part in ("candidate","stdout1","stderr1","stdout2","stderr2")}
+REPORT={"schema":"heptakernel.vfs-eight-ci-controller.v1","status":"STARTED",
+ "phases":[],"relocations":[],"worker_uid":1000,"worker_gid":1000,
+ "automatic_retry":False,"provider_or_guest_entries":0,"ref_updates":0}
+
+def need(ok,message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+     "git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+
+def serial(value):
+    return (json.dumps(value,sort_keys=True,indent=2)+"\n").encode()
+
+def read(path,expected=None):
+    before=path.lstat()
+    need(stat.S_ISREG(before.st_mode) and not path.is_symlink() and before.st_nlink==1,
+         "ordinary single-link input "+str(path))
+    need(0<=before.st_size<=MAX_FILE,"64MiB member cap")
+    with path.open("rb") as stream:
+        raw=stream.read(MAX_FILE+1)
+    after=path.lstat()
+    need(len(raw)<=MAX_FILE and len(raw)==after.st_size,"bounded complete input")
+    need((before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)==
+         (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),"stable input")
+    got=identity(raw)
+    if expected is not None:
+        need(got=={k:expected[k] for k in got},"fixed full bytes "+str(path))
+    return raw,{**got,"mode":stat.S_IMODE(after.st_mode)}
+
+def write_new(path,raw,mode=0o644):
+    need(len(raw)<=MAX_FILE,"bounded written member")
+    budget(len(raw))
+    path.parent.mkdir(mode=0o755,parents=True,exist_ok=True)
+    need(not path.parent.is_symlink(),"ordinary output parent")
+    with path.open("xb") as stream:
+        stream.write(raw);stream.flush();os.fsync(stream.fileno())
+    path.chmod(mode)
+    need(read(path)[0]==raw,"complete retained output")
+    return identity(raw)
+
+def safe_relative(text):
+    path=Path(text)
+    need(text and not path.is_absolute() and path.as_posix()==text
+         and ".." not in path.parts and "." not in path.parts and "\\" not in text,
+         "canonical relative source")
+    return path
+
+def ordinary_ancestors(root,path):
+    need(root.is_dir() and not root.is_symlink(),"ordinary source root")
+    relative=path.relative_to(root)
+    parent=root
+    for part in relative.parts[:-1]:
+        parent=parent/part
+        need(parent.is_dir() and not parent.is_symlink(),"ordinary source ancestor")
+
+def roots():
+    return {"task":TASK,**EXTERNAL}
+
+def budget(pending=0):
+    files={}
+    for label,root in roots().items():
+        if not root.exists():
+            need(not root.is_symlink(),"missing root is not a symlink")
+            continue
+        need(root.is_dir() and not root.is_symlink(),"ordinary charged root "+label)
+        for path in root.rglob("*"):
+            need(not path.is_symlink(),"charged symlink")
+            info=path.lstat()
+            if stat.S_ISDIR(info.st_mode):
+                continue
+            need(stat.S_ISREG(info.st_mode) and info.st_nlink==1,"ordinary charged file")
+            need(info.st_size<=MAX_FILE,"charged 64MiB member cap")
+            name=str(path)
+            need(name not in files,"nonoverlapping charged roots")
+            files[name]=info.st_size
+    python=Path(sys.executable).resolve(strict=True)
+    if not any(python.is_relative_to(root) for root in roots().values()):
+        info=python.lstat()
+        need(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=MAX_FILE,
+             "ordinary charged Python executable")
+        files[str(python)]=info.st_size
+    need(len(files)<=MAX_FILES,"bounded complete charged file set")
+    total=sum(files.values())
+    need(total+pending<=MAX_ALL,"128MiB complete input/output budget")
+    return {"files":len(files),"bytes":total,"pending":pending,"maximum":MAX_ALL,
+      "member_maximum":MAX_FILE,"roots":{k:str(v) for k,v in roots().items()},
+      "additional_runtime_file":str(python),
+      "scope":"All files in the six isolated worker roots plus the actual Python executable; original Git object storage and installed OS packages are outside this project-file envelope."}
+
+def expand(value):
+    need(isinstance(value,str),"string command field")
+    result=value.replace("{checkout}",str(CHECKOUT)).replace("{task}",str(TASK))
+    if "{runtime_plan}" in result:
+        need(RUNTIME_PLAN is not None,"actual plan is bound after compilation")
+        result=result.replace("{runtime_plan}",RUNTIME_PLAN["path"])
+    need("{" not in result and "}" not in result and "\0" not in result,"resolved literal argument")
+    return result
+
+def child_limits(cpu):
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    resource.setrlimit(resource.RLIMIT_AS,(MAX_MEMORY,MAX_MEMORY))
+    resource.setrlimit(resource.RLIMIT_FSIZE,(MAX_FILE,MAX_FILE))
+    resource.setrlimit(resource.RLIMIT_CPU,(cpu,cpu))
+    resource.setrlimit(resource.RLIMIT_NOFILE,(256,256))
+    os.nice(10)
+
+def stop_group(process,reason,row):
+    existing=row.get("termination_observation")
+    if existing is not None:
+        need(existing.get("original_group_quiescent") is True
+             and existing.get("leader_reaped") is True,
+             "earlier phase cleanup remains incomplete; no automatic retry")
+        return
+    row["termination_reason"]=reason
+    observation={"pid":process.pid,"pgid":process.pid,"signals":[],
+      "leader_reaped":False,"original_group_quiescent":False,
+      "nested_session_custody_qualified":False,
+      "scope":"Only the recorded phase process group. The enclosing exporter must separately reject any remaining UID1000 process before full evidence custody."}
+    row["termination_observation"]=observation
+    started=time.monotonic()
+    deadline=started+7.0
+    def send(sig):
+        try:
+            os.killpg(process.pid,sig)
+            observation["signals"].append({"signal":int(sig),"result":"sent"})
+        except ProcessLookupError:
+            observation["signals"].append({"signal":int(sig),"result":"group absent"})
+    send(signal.SIGTERM)
+    try:
+        process.wait(timeout=min(2.0,max(0.0,deadline-time.monotonic())))
+    except subprocess.TimeoutExpired:
+        pass
+    send(signal.SIGKILL)
+    try:
+        process.wait(timeout=max(0.0,deadline-time.monotonic()))
+        observation["leader_reaped"]=True
+        observation["leader_exit_code"]=process.returncode
+    except subprocess.TimeoutExpired:
+        observation["leader_exit_code"]=process.poll()
+        observation["leader_reaped"]=observation["leader_exit_code"] is not None
+    while time.monotonic()<deadline:
+        try:
+            os.killpg(process.pid,0)
+        except ProcessLookupError:
+            observation["original_group_quiescent"]=True
+            break
+        time.sleep(min(0.025,max(0.0,deadline-time.monotonic())))
+    observation["elapsed_cleanup_seconds"]=round(time.monotonic()-started,6)
+    need(observation["leader_reaped"] and observation["original_group_quiescent"],
+         "phase process termination remains unconfirmed; preserve failure and withhold full custody")
+
+def run_phase(phase,source_files):
+    name=phase["name"]
+    need(name in ENV_KEYS,"fixed finite phase")
+    argv=[expand(v) for v in phase["argv"]]
+    need(len(argv)>=5 and argv[:4]==["/usr/bin/python3","-I","-S","-B"],
+         "isolated Python phase command")
+    script=Path(argv[4])
+    relative=script.relative_to(CHECKOUT).as_posix()
+    need(relative in source_files,"reviewed phase source")
+    read(script,source_files[relative])
+    timeout=phase["timeout_seconds"]
+    cpu=phase["cpu_seconds"]
+    need(type(timeout) is int and 1<=timeout<=900 and type(cpu) is int and 1<=cpu<=900,
+         "finite phase limits")
+    configured=phase.get("environment",{})
+    need(set(configured)==ENV_KEYS[name],"exact phase environment keys")
+    environment={"PATH":"","LC_ALL":"C"}
+    for key,value in configured.items():
+        if value in ("@RUNTIME_PLAN_BYTES@","@RUNTIME_PLAN_SHA256@","@RUNTIME_PLAN_GIT_BLOB@"):
+            need(RUNTIME_PLAN is not None and key.startswith("HEPTAKERNEL_PLAN_"),"actual plan environment binding")
+            field={"@RUNTIME_PLAN_BYTES@":"bytes","@RUNTIME_PLAN_SHA256@":"sha256","@RUNTIME_PLAN_GIT_BLOB@":"git_blob"}[value]
+            value=str(RUNTIME_PLAN["identity"][field])
+        need(isinstance(value,str) and value and "\0" not in value and len(value)<=128,
+             "bounded pinned environment value")
+        environment[key]=value
+    directory=CONTROL/name
+    directory.mkdir(mode=0o755)
+    stdout_path=directory/"stdout"
+    stderr_path=directory/"stderr"
+    row={"name":name,"argv":argv,"environment":environment,"timeout_seconds":timeout,
+      "cpu_seconds":cpu,"uid":1000,"gid":1000,"started":False,"exit_code":None,
+      "source":source_files[relative],"budget_before":budget()}
+    REPORT["phases"].append(row)
+    started=time.monotonic()
+    process=None
+    try:
+        with stdout_path.open("xb") as stdout,stderr_path.open("xb") as stderr:
+            stdout_path.chmod(0o644);stderr_path.chmod(0o644)
+            process=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=stdout,stderr=stderr,
+                cwd=str(CHECKOUT),env=environment,user=1000,group=1000,extra_groups=[],
+                start_new_session=True,close_fds=True,preexec_fn=lambda:child_limits(cpu))
+            row.update(started=True,pid=process.pid)
+            while process.poll() is None:
+                if time.monotonic()-started>timeout:
+                    stop_group(process,"wall_clock_timeout",row)
+                    raise TimeoutError("finite phase wall clock")
+                try:
+                    budget()
+                except BaseException:
+                    stop_group(process,"project_file_budget_failure",row)
+                    raise
+                time.sleep(0.25)
+            row["exit_code"]=process.wait()
+            try:
+                os.killpg(process.pid,0)
+            except ProcessLookupError:
+                pass
+            else:
+                stop_group(process,"descendant_group_survived_parent",row)
+                raise ValueError("phase descendants must finish")
+            stdout.flush();stderr.flush()
+            os.fsync(stdout.fileno());os.fsync(stderr.fileno())
+        row["stdout"]=read(stdout_path)[1]
+        row["stderr"]=read(stderr_path)[1]
+        row["budget_after"]=budget()
+        need(row["exit_code"]==0,"phase failed: "+name)
+    except BaseException as error:
+        row["error"]={"type":type(error).__name__,"message":str(error)}
+        if process is not None and process.poll() is None:
+            stop_group(process,"controller_exception",row)
+        if process is not None:
+            row["exit_code"]=process.poll()
+        for field,path in (("stdout",stdout_path),("stderr",stderr_path)):
+            if path.is_file() and not path.is_symlink():
+                row[field]=read(path)[1]
+        raise
+    finally:
+        row["elapsed_seconds"]=round(time.monotonic()-started,6)
+        write_new(directory/"record.json",serial(row))
+
+def stage_views_sources(plan,source_files):
+    expected={
+      "owner":"source/original15.hepta",
+      "RAM":"source/original19.hepta",
+      "RWF":"source/original21.hepta",
+      "helper":"helpers/original-frame-helpers.py"}
+    rows=plan["staged_views_sources"]
+    need(set(rows)==set(expected),"four exact views source roles")
+    retained={}
+    for role,relative_output in expected.items():
+        relative_input=rows[role]
+        safe_relative(relative_input)
+        need(relative_input in source_files,"frozen staging source")
+        raw,_=read(CHECKOUT/relative_input,source_files[relative_input])
+        output=EXTERNAL["views3"]/relative_output
+        if role=="helper":
+            existing,observed=read(output,source_files[relative_input])
+            need(existing==raw and observed["mode"]==0o600 and output.lstat().st_uid==1000
+                 and output.lstat().st_gid==1000,"exact already-prepared original helper")
+            got=identity(existing)
+            operation="verified existing prepared helper"
+        else:
+            got=write_new(output,raw,0o600)
+            os.chown(output,1000,1000)
+            operation="fresh fixed source materialization"
+        retained[role]={"path":str(output),**got,"mode":0o600,"operation":operation}
+    REPORT["staged_views_sources"]=retained
+    REPORT["budget_after_views_staging"]=budget()
+
+def bind_stack_plan(plan,source_files):
+    global RUNTIME_PLAN
+    relative=plan["stack_plan_template"]
+    safe_relative(relative)
+    need(relative in source_files,"frozen stack plan template")
+    raw,template_id=read(CHECKOUT/relative,source_files[relative])
+    template=json.loads(raw)
+    need(set(template)=={"schema","source_checkpoint","files","budget_roots","output","library_directory"},
+         "exact stack plan fields")
+    need(template["schema"]=="heptakernel.original99-eight-replacement-thirteen-plan.v1",
+         "original stack plan schema")
+    need(template["source_checkpoint"] is None,"explicit unobserved checkpoint slot")
+    records=template["files"]
+    unresolved={name for name,row in records.items()
+       if any(row.get(field) is None for field in ("bytes","sha256","git_blob"))}
+    need(unresolved==DYNAMIC_PLAN_ROLES,"exact sixteen post-compile identities")
+    observations={}
+    for name,row in records.items():
+        need(set(row)=={"path","mode","bytes","sha256","git_blob"} and row["mode"]==0o600,
+             "exact fixed input row")
+        path=Path(row["path"])
+        need(path.is_absolute() and ".." not in path.parts and
+             any(path.is_relative_to(root) for root in roots().values()),"fixed input within charged roots")
+        if name in DYNAMIC_PLAN_ROLES:
+            need(all(row[field] is None for field in ("bytes","sha256","git_blob")),
+                 "entire identity filled from actual bytes")
+            data,actual=read(path)
+            need(actual["mode"]==row["mode"],"actual prescribed mode")
+            row.update(identity(data))
+            observations[name]={"path":str(path),**identity(data),"mode":actual["mode"]}
+    source_commit=os.environ["GITHUB_SHA"]
+    need(len(source_commit)==40 and all(ch in "0123456789abcdef" for ch in source_commit),
+         "actual source commit identity")
+    template["source_checkpoint"]=source_commit
+    destination=EXTERNAL["preparation"]/"actual-stack13-plan.json"
+    result=write_new(destination,serial(template),0o600)
+    os.chown(destination,1000,1000)
+    RUNTIME_PLAN={"path":str(destination),"identity":result}
+    REPORT["actual_stack_plan"]={"template":template_id,"plan":RUNTIME_PLAN,
+        "identity_observations":observations,
+        "scope":"Only the sixteen identities and the explicit current-commit slot were filled. The driver separately validates original compiler results, contracts and all fixed sources."}
+    REPORT["budget_after_stack_plan_binding"]=budget()
+
+def preserve_external_roots():
+    complete=ARTIFACTS/"complete"
+    complete.mkdir(mode=0o755)
+    for label,source in EXTERNAL.items():
+        if not source.exists():
+            need(not source.is_symlink(),"missing external ordinary root")
+            continue
+        need(source.is_dir() and not source.is_symlink(),"external data root")
+        destination=complete/label
+        need(not destination.exists() and not destination.is_symlink(),"fresh preservation destination")
+        before=source.lstat()
+        os.rename(source,destination)
+        after=destination.lstat()
+        need((before.st_dev,before.st_ino)==(after.st_dev,after.st_ino),"rename preserves original directory")
+        REPORT["relocations"].append({"label":label,"original":str(source),"retained":str(destination),
+            "operation":"rename","copied_bytes":0,"original_file_bytes_modified":False})
+    REPORT["budget_after_retention"]=budget()
+
+def main():
+    global OWNED_CONTROL
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--checkout",required=True)
+    parser.add_argument("--plan",required=True)
+    parser.add_argument("--plan-git-blob",required=True)
+    args=parser.parse_args()
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and not sys.flags.optimize,"Python -I -S -B")
+    need(os.geteuid()==0 and tuple(sys.version_info[:2])==(3,13),"fixed CI root controller and Python3.13")
+    need(os.environ["GITHUB_REPOSITORY"]==REPOSITORY and os.environ["GITHUB_REF"]==BRANCH,
+         "fixed project and branch")
+    source_root=Path(args.checkout).resolve(strict=True)
+    need(source_root==Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True),
+         "exact CI source checkout")
+    need(all(not p.exists() and not p.is_symlink() for p in EXTERNAL.values()),
+         "fresh isolated worker roots; no replay")
+    need(TASK.is_dir() and not TASK.is_symlink() and ARTIFACTS.is_dir()
+         and not ARTIFACTS.is_symlink() and not CONTROL.exists(),"fresh controller under setup root")
+    os.umask(0o022)
+    TASK.chmod(0o755)
+    os.chown(ARTIFACTS,0,1000);ARTIFACTS.chmod(0o1775)
+    CONTROL.mkdir(mode=0o755)
+    OWNED_CONTROL=True
+    plan_path=Path(args.plan)
+    ordinary_ancestors(source_root,plan_path)
+    raw_plan,plan_id=read(plan_path)
+    need(plan_id["git_blob"]==args.plan_git_blob,"exact HEAD controller plan")
+    plan=json.loads(raw_plan)
+    need(plan["schema"]=="heptakernel.vfs-eight-finite-ci-control-plan.v1"
+         and plan["execution_gate"]=="REVIEWED_FINITE_VFS_EIGHT_COMPILE_LINK_STACK13",
+         "reviewed finite control plan")
+    need([row["name"] for row in plan["phases"]]==["prepare","compile-views3","link-stack13"],
+         "three ordered finite phases")
+    source_files=plan["source_files"]
+    need(isinstance(source_files,dict) and 0<len(source_files)<=256,"bounded fixed source inventory")
+    need(sum(row["bytes"] for row in source_files.values())<=64*1024*1024,"bounded checkout payload")
+    REPORT.update(source_commit=os.environ["GITHUB_SHA"],workflow_run_id=os.environ["GITHUB_RUN_ID"],
+       workflow_attempt=os.environ["GITHUB_RUN_ATTEMPT"],controller=read(Path(__file__))[1],
+       control_plan=plan_id,source_checkpoint=plan["source_checkpoint"],python_version=sys.version,
+       python=read(Path(sys.executable).resolve(strict=True))[1],platform=platform.platform(),
+       source_files=source_files)
+    write_new(CONTROL/"control-plan.json",raw_plan)
+    CHECKOUT.mkdir(mode=0o755)
+    for relative,expected in sorted(source_files.items()):
+        suffix=safe_relative(relative)
+        original=source_root/suffix
+        ordinary_ancestors(source_root,original)
+        raw,_=read(original,expected)
+        budget(len(raw))
+        write_new(CHECKOUT/suffix,raw,0o600)
+        os.chown(CHECKOUT/suffix,1000,1000)
+    actual={p.relative_to(CHECKOUT).as_posix() for p in CHECKOUT.rglob("*") if p.is_file()}
+    need(actual==set(source_files),"exact complete white-list checkout")
+    REPORT["budget_after_source_preparation"]=budget()
+    for phase in plan["phases"]:
+        run_phase(phase,source_files)
+        if phase["name"]=="prepare":
+            stage_views_sources(plan,source_files)
+        if phase["name"]=="compile-views3":
+            bind_stack_plan(plan,source_files)
+    for relative,expected in source_files.items():
+        read(CHECKOUT/relative,expected)
+        read(source_root/relative,expected)
+    REPORT["all_fixed_source_bytes_unchanged"]=True
+    REPORT["status"]="THREE_REVIEWED_PHASES_COMPLETED"
+    REPORT["qualification_scope"]="See each original phase report; controller success alone does not qualify Linux."
+
+try:
+    main()
+except BaseException as error:
+    REPORT.update(status="FAIL",error={"type":type(error).__name__,"message":str(error),
+       "traceback":traceback.format_exc()})
+finally:
+    if OWNED_CONTROL and CONTROL.is_dir() and not CONTROL.is_symlink():
+        try:
+            preserve_external_roots()
+        except BaseException as error:
+            REPORT["status"]="FAIL"
+            REPORT["preservation_error"]={"type":type(error).__name__,"message":str(error),
+                                         "traceback":traceback.format_exc()}
+        try:
+            write_new(CONTROL/"report.json",serial(REPORT))
+        except BaseException as error:
+            REPORT["status"]="FAIL"
+            REPORT["report_write_error"]={"type":type(error).__name__,"message":str(error)}
+    print("HEPTAKERNEL_VFS_EIGHT_CONTROLLER "+json.dumps({
+      "status":REPORT["status"],"phases_started":sum(p["started"] for p in REPORT["phases"]),
+      "phase_exit_codes":[p["exit_code"] for p in REPORT["phases"]],
+      "automatic_retry":False,"ref_updates":0},sort_keys=True),flush=True)
+raise SystemExit(0 if REPORT["status"]=="THREE_REVIEWED_PHASES_COMPLETED" else 1)

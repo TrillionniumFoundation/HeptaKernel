@@ -1,0 +1,1680 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""One bounded original99 link, original objdump and unchanged thirteen-root analysis.
+
+This observer consumes original compiler evidence; it never compiles or enters
+HIA objects. The original Analyzer and 65536-byte component policy are unchanged.
+A failed original campaign may supply only its explicitly verified original04
+pair. Every future views3 result must first satisfy its complete six-call gate.
+"""
+from __future__ import annotations
+import argparse
+import ast
+from bisect import bisect_right
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import resource
+import selectors
+import signal
+import stat
+import struct
+import subprocess
+import sys
+import time
+import traceback
+import types
+import zlib
+
+if not sys.flags.isolated or not sys.flags.no_site or not sys.flags.dont_write_bytecode or sys.flags.optimize or not __debug__:
+    raise SystemExit("require Python -I -S -B without optimization")
+sys.dont_write_bytecode = True
+
+MAX_FILE = 64 * 1024 * 1024
+MAX_TOTAL = 128 * 1024 * 1024
+MAX_RAM = 2 * 1024 * 1024 * 1024
+MAX_FILES = 4096
+FAILURE_RESERVE = 1024 * 1024
+TOTAL_SECONDS = 600
+TOOL_SECONDS = 60
+PLAN_SCHEMA = "heptakernel.original99-eight-replacement-thirteen-plan.v1"
+OWNER_SOURCE_ID = {"bytes":256853,"sha256":"a4af9952c7d4465a307f9d353153805634c9678d677dc35d5f3b219b632898c9","git_blob":"f303efcc03894bd48ee6207d51e2c3af37f1acfb"}
+FIXED = json.loads(r'''{
+  "stack_original": {
+    "bytes": 73723,
+    "sha256": "a07467b06b5fe0360d950bc4b77696e3aa45120259fe54e76af70f4da682e7d7",
+    "git_blob": "a156c07fe865fea96803ff46f4df52911153115d"
+  },
+  "views_stack_helper": {
+    "bytes": 43635,
+    "sha256": "f462d99ca20f42ec04ebc25ac215df024a8d4fbd81b54ff6aba0cc1444586d07",
+    "git_blob": "6e9e75f1a4e3293e481e36c28636c350fd8a39bc"
+  },
+  "analyzer": {
+    "bytes": 32251,
+    "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+    "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6"
+  },
+  "policy": {
+    "bytes": 2251,
+    "sha256": "a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972",
+    "git_blob": "69d99ca24efd3b8eae23675a713657bfe5342869"
+  },
+  "graph_helper": {
+    "bytes": 19611,
+    "sha256": "20154e4d7fae1145cba643c66841f4fd75204919fcec68c9d61288046893cb8f",
+    "git_blob": "fdaff1b60ff138feb264bcb0cbd68e3f3998836c"
+  },
+  "elf_helper": {
+    "bytes": 10416,
+    "sha256": "a2f723e13d85bb2bcde1e259cfce0cbbaa7e81c785eae24c1e6f73b0e6ee02c7",
+    "git_blob": "def4050e08d9a2b64489d4c39e3739a8f0f7853e"
+  },
+  "tool_environment": {
+    "bytes": 139323,
+    "sha256": "33487a161180604bc50e2bb2d204104437eb64820de0ac7386b03f8508fca43d",
+    "git_blob": "4274b586af0d6694b959f18c149476296b5cb14a"
+  },
+  "graph_parent_report": {
+    "bytes": 493941,
+    "sha256": "82c583c79741c2196fb92310921d5d94df767eef17fe3f02d05d570407f30566",
+    "git_blob": "c21a504dafc0774eb87059221eea8138f732f3ba"
+  },
+  "views4_report": {
+    "bytes": 23094,
+    "sha256": "c2416852e56c9f5cfd2d0b6e6df0676a51129c22a5312b32da920c8c372f322f",
+    "git_blob": "cb143df231579c261e5e6a6ffe496667a3b260fa"
+  },
+  "profiles4_report": {
+    "bytes": 81094,
+    "sha256": "3321082b6cdc09dd7724457d344bf212ae569950d7299fc0214ec9f19dbf93d4",
+    "git_blob": "11155d506a1e53f6e93c6875960ad49f43f99774"
+  }
+}''')
+SOURCE_IDS = json.loads(r'''{
+  "original04": {
+    "bytes": 113757,
+    "git_blob": "5c9693c9093125b8d28cca4d6400505b3cc2da6f",
+    "sha256": "c5464513f41fb5c05596f357dfe86efd26e96cc9fe0e2e41c4508885e8c7bc04"
+  },
+  "original19": {
+    "bytes": 45182,
+    "sha256": "fa2dcd4536ae5b45f1a2cd5093d1f40b2e52ea486e7d52ebba0d283f0145cb6d",
+    "git_blob": "e614c437791bdf994099308a4d5610e255460174"
+  },
+  "original21": {
+    "bytes": 201107,
+    "sha256": "ec4b03ddefa10a13486b93648edb3d2a0da32ec37c6df4aa1d4c9fda9cc436a6",
+    "git_blob": "dcd41badf439f24d0174a825032960c18f24b495"
+  },
+  "original18": {
+    "bytes": 20904,
+    "git_blob": "af4d0bcfb00a8f49cfe675e2dc4fe849d319a0de",
+    "sha256": "e8b4ec0305aced37902ce4f4242b6e8654eabc5495e6960076e746ca5c3968e9"
+  },
+  "original20": {
+    "bytes": 40359,
+    "git_blob": "53dfdf1fe44cc81cb8020530fe2ad24a6f65bd37",
+    "sha256": "c69d8d3faa674cdb50f1e155ea884a5bc646cfa175b48d0c199d7037c481abff"
+  },
+  "original22": {
+    "bytes": 39412,
+    "git_blob": "907569b3f2c5ed91f60ce1bf5c69d3726e21da6e",
+    "sha256": "bd2136e2fc3736e9d5a6090631b1a7920e349b14125b983af5c2dd307a24b221"
+  },
+  "original26": {
+    "bytes": 159066,
+    "git_blob": "d0c001989d8547d0023390718560ceda0d022b94",
+    "sha256": "ae34d74f2e612934c6f9e8151f8559d2d644fbae32801482812b15ca0fe68c1a"
+  }
+}''')
+COMPILER_IDS = json.loads(r'''{
+  "views": {
+    "bytes": 810457,
+    "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4",
+    "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f"
+  },
+  "disjoint": {
+    "bytes": 853923,
+    "git_blob": "ba872036605284890441fa4c2861a06f7cb3e912",
+    "sha256": "f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07"
+  },
+  "subviews": {
+    "bytes": 835071,
+    "git_blob": "760947da1b7059e9d9edac717d2cb7b939779b27",
+    "sha256": "dd609e758f62423ca3484b534f10776fd358c9c5c24ef25a1b05ea145717fd4e"
+  }
+}''')
+TOOL_IDS = json.loads(r'''{
+  "ld": {
+    "bytes": 1861256,
+    "git_blob": "6d18c4bf72892c9c4b92ffa368da1353b696878a",
+    "sha256": "d2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b"
+  },
+  "objdump": {
+    "bytes": 396336,
+    "git_blob": "adf9d6cfa9d6d590a505ed5f842327a0b0a90209",
+    "sha256": "96afb8521834982d0e711b5d6e9785252bf82129fb0106b93a6bd54d83fae11f"
+  }
+}''')
+LIBRARY_IDS = json.loads(r'''{
+  "ld-linux-x86-64.so.2": {
+    "bytes": 225672,
+    "git_blob": "8b10d8108ed84788df6ce67a381b3eee5393a475",
+    "sha256": "b2df024c2ba0a5885e975534a53531a4af5294a1427deb5518ceea2280e8fdd5"
+  },
+  "libbfd-2.44-system.so": {
+    "bytes": 1463360,
+    "git_blob": "e67933f38d9d0cca51bca0925b067241c55eafce",
+    "sha256": "7a27acdd82e38dbddd8568d54de0df4358e71a3c387d5c1d999d369450c1bf6a"
+  },
+  "libc.so.6": {
+    "bytes": 1995216,
+    "git_blob": "04213618e313965e0c5c1fad5020226e409e6492",
+    "sha256": "c66a84daaeb6dc9e981282f22685037ba36914860f749c45dff6ab4273f4ffde"
+  },
+  "libctf.so.0": {
+    "bytes": 220288,
+    "git_blob": "a0c1563e860ed387ad78e676e9e76e86acc1ee97",
+    "sha256": "bdcd09af9314ef2a40dd137882523e7cb5944189220980257c5ebcc1fe0c9b5b"
+  },
+  "libopcodes-2.44-system.so": {
+    "bytes": 968912,
+    "git_blob": "38227a2e2cd4c3804d008a736bd300cecd6c866f",
+    "sha256": "cb1058299d816464aef357aaf0d6b7a0dcf1b071c84ab4495c2b00f7bb9246f1"
+  },
+  "libsframe.so.1": {
+    "bytes": 30976,
+    "git_blob": "d4474dd5ba92bf98f7ed4fcf63b605112af48730",
+    "sha256": "adb0b9a33909e7264ad724e138eb97995832e535b22b192c1a898c349c918a9f"
+  },
+  "libz.so.1": {
+    "bytes": 125376,
+    "git_blob": "37886a34a6853db242409bfa73c8915c1a749e69",
+    "sha256": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd"
+  },
+  "libzstd.so.1": {
+    "bytes": 825336,
+    "git_blob": "7e407a351a6f233aac5e3ee7e76eee7d99d4fb5b",
+    "sha256": "27f07c9a49c2c956bcfb64cd4712976586a66facbf15fc7f09bc37413b5f2b21"
+  },
+  "libjansson.so.4": {
+    "bytes": 59752,
+    "git_blob": "43cd6458a15ecc1ec91142ebffb58b92f15e096a",
+    "sha256": "424135d01f0f2f957bd61d6a56f5f0cf7afa146a677a216173f1a20e8cd1ad8e"
+  }
+}''')
+REPLACEMENTS = ("original04", "original15", "original18", "original19", "original20", "original21", "original22", "original26")
+HELPER_BLOB = '6e9e75f1a4e3293e481e36c28636c350fd8a39bc'
+HELPER_SHA = 'f462d99ca20f42ec04ebc25ac215df024a8d4fbd81b54ff6aba0cc1444586d07'
+ANALYZER_BLOB = '21dc285a6edaff200e0207a59ad6c95a097646c6'
+POLICY_BLOB = '69d99ca24efd3b8eae23675a713657bfe5342869'
+
+ROOTS = (
+    'native_disk_init_brk_mlock_admission',
+    'native_disk_init_brk_mlock_syscall',
+    'native_linux_may_expand_vm',
+    'native_linux_vm_stat_account_shadow_disabled',
+    'native_linux_vm_stat_account_shadow_enabled',
+    'native_disk_init_shared_anon_init',
+    'native_disk_init_shared_anon_syscall',
+    'native_disk_init_brk_syscall',
+    'native_disk_init_vm_frame',
+    'native_disk_init_anon_init',
+    'native_disk_init_brk_data_syscall',
+    'native_disk_init_vm_account_stage',
+    'native_disk_init_vm_account_commit',
+)
+
+PROFILE = {'.hia.abi': (b'HIALVW01', 1), '.hia.vabi': (b'HIAVMW01', 3),
+           '.hia.uabi': (b'HIAUVW01', 4), '.hia.aabi': (b'HIAACW01', 5)}
+
+TERMINALS = {
+    'native_disk_init_anon_publish': ([6, 7, 6], 1, 30),
+    'native_disk_init_anon_zero': ([6, 6, 6], 1, 30),
+    'native_disk_init_usercopy': ([6, 6, 7], 1, 30),
+}
+
+PLAN = None
+OUTPUT = None
+BUDGET_ROOTS = ()
+EXTERNAL_FILES = ()
+INPUTS = {}
+LEDGER = {}
+COMMANDS = []
+REPORT = {"schema": "heptakernel.original99-eight-replacement-thirteen-observation.v1",
+          "status": "STARTED", "commands": COMMANDS,
+          "actual_HIA_compiler_calls": 0, "actual_native_entries": 0,
+          "provider_entries": 0, "guest_executions": 0,
+          "host_kernel_activation": False, "whole_runtime_stack_qualified": False,
+          "full_linux_acceptance": "HOLD"}
+DEADLINE = None
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def serial(value):
+    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+
+
+def json_value(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            need(key not in result, "duplicate JSON key")
+            result[key] = value
+        return result
+    def nonfinite(value):
+        raise ValueError("nonfinite JSON number " + value)
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=nonfinite)
+
+
+def file_id(row):
+    need(isinstance(row, dict) and all(key in row for key in ("bytes", "sha256", "git_blob")), "identity fields")
+    result = {key: row[key] for key in ("bytes", "sha256", "git_blob")}
+    need(type(result["bytes"]) is int and 0 <= result["bytes"] <= MAX_FILE
+         and isinstance(result["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", result["sha256"])
+         and isinstance(result["git_blob"], str) and re.fullmatch(r"[0-9a-f]{40}", result["git_blob"]),
+         "complete bounded three-part identity")
+    return result
+
+
+def canonical(path, existing=True):
+    path = Path(path)
+    need(path.is_absolute() and str(path) == os.path.normpath(str(path)), "canonical absolute path")
+    need(path.resolve(strict=existing) == path, "no symlink or alias path")
+    for parent in (path, *path.parents):
+        if parent.exists():
+            need(not parent.is_symlink(), "no symlink ancestor")
+    return path
+
+
+def stable_read(path):
+    path = canonical(path)
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and 0 <= before.st_size <= MAX_FILE,
+         "single-link bounded ordinary file: " + str(path))
+    raw = path.read_bytes()
+    after = path.lstat()
+    stamp = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns, stat.S_IMODE(s.st_mode), s.st_nlink)
+    need(stamp(before) == stamp(after) and len(raw) == after.st_size, "stable complete read: " + str(path))
+    return raw, {**identity(raw), "mode": stat.S_IMODE(after.st_mode)}
+
+
+def read(path, ledger, sha=None, blob=None):
+    raw, record = stable_read(path)
+    row = {"path": str(Path(path).resolve()), **identity(raw)}
+    if sha is not None:
+        need(row["sha256"] == sha, "fixed SHA256 " + str(path))
+    if blob is not None:
+        need(row["git_blob"] == blob, "fixed Git blob " + str(path))
+    need(row["path"] not in ledger or ledger[row["path"]] == row, "unchanged repeated whole read")
+    ledger[row["path"]] = row
+    return raw
+
+
+def take(role):
+    need(PLAN is not None and role in PLAN["files"], "required plan role: " + role)
+    pin = PLAN["files"][role]
+    need(set(pin) == {"path", "mode", "bytes", "sha256", "git_blob"}, "exact file pin fields")
+    path = canonical(pin["path"])
+    need(any(path.is_relative_to(root) for root in BUDGET_ROOTS)
+         or path in EXTERNAL_FILES, "all inputs inside charged physical roots")
+    raw, row = stable_read(path)
+    need(row == {**file_id(pin), "mode": pin["mode"]}, "complete pinned bytes and mode: " + role)
+    previous = INPUTS.get(str(path))
+    need(previous is None or previous == row, "physical aliases agree in bytes and mode")
+    INPUTS[str(path)] = row
+    LEDGER[str(path)] = {"path": str(path), **identity(raw)}
+    return raw
+
+
+def scan_sizes(full=False):
+    rows = {}
+    inodes = {}
+    def add(path):
+        # Roots and every traversed directory are checked below; per-write
+        # accounting uses fresh lstat sizes rather than full file hashing.
+        path = Path(path)
+        need(path.is_absolute() and str(path) == os.path.normpath(str(path)), "canonical budget path")
+        if str(path) in rows:
+            return
+        s = path.lstat()
+        need(stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and 0 <= s.st_size <= MAX_FILE,
+             "bounded regular physical file: " + str(path))
+        inode = (s.st_dev, s.st_ino)
+        need(inode not in inodes, "no hard-link physical alias")
+        inodes[inode] = str(path)
+        if full:
+            _, row = stable_read(path)
+        else:
+            row = {"bytes": s.st_size, "mode": stat.S_IMODE(s.st_mode)}
+        rows[str(path)] = row
+    for root in BUDGET_ROOTS:
+        need(canonical(root).is_dir(), "physical root remains directory")
+        for directory, directories, files in os.walk(root, followlinks=False):
+            for name in directories:
+                p = Path(directory) / name
+                need(not p.is_symlink() and stat.S_ISDIR(p.lstat().st_mode), "ordinary physical directory")
+            for name in files:
+                add(Path(directory) / name)
+    for path in EXTERNAL_FILES:
+        add(path)
+    need(len(rows) <= MAX_FILES, "global physical path count bound")
+    return rows
+
+
+def charge(pending=0, reserve=FAILURE_RESERVE, full=False):
+    need(type(pending) is int and pending >= 0 and type(reserve) is int and reserve >= 0, "budget additions")
+    rows = scan_sizes(full)
+    total = sum(row["bytes"] for row in rows.values())
+    need(total + pending + reserve <= MAX_TOTAL, "whole task, checkout, setup, tools, originals and outputs128MiB cap")
+    result = {"physical_files": len(rows), "physical_bytes": total,
+              "pending_bytes": pending, "failure_reserve": reserve,
+              "total_with_pending": total + pending + reserve,
+              "maximum_file_bytes": MAX_FILE, "maximum_total_bytes": MAX_TOTAL}
+    if full:
+        result["inventory"] = rows
+    REPORT["latest_physical_budget"] = {key: value for key, value in result.items() if key != "inventory"}
+    return result
+
+
+def write_new(path, raw, failure=False):
+    path = canonical(path, existing=False)
+    need(OUTPUT is not None and path.is_relative_to(OUTPUT) and path != OUTPUT, "output containment")
+    need(len(raw) <= MAX_FILE, "bounded output file")
+    charge(len(raw), reserve=0 if failure else FAILURE_RESERVE)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with path.open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    path.chmod(0o600)
+    actual, row = stable_read(path)
+    need(actual == raw, "complete saved output readback")
+    charge(0, reserve=0 if failure else FAILURE_RESERVE)
+    return row
+
+
+def final_inputs():
+    for path, wanted in INPUTS.items():
+        need(stable_read(Path(path))[1] == wanted, "all original inputs unchanged after observation: " + path)
+
+
+def timeout_signal(signum, frame):
+    raise TimeoutError("whole observer original600-second deadline")
+
+
+def child_limits():
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_AS, (MAX_RAM, MAX_RAM))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+    resource.setrlimit(resource.RLIMIT_CPU, (TOOL_SECONDS, TOOL_SECONDS))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (128, 128))
+
+
+def run_command(label, argv, direct_output=None):
+    need(label in ("ld-list", "objdump-list", "link", "objdump"), "only four admitted tool commands")
+    need(label not in {row["label"] for row in COMMANDS}, "one call per command, no automatic retry")
+    need(DEADLINE is not None and time.monotonic() < DEADLINE, "remaining whole deadline")
+    reserve = MAX_FILE if direct_output is not None else 0
+    charge(reserve)
+    def active_charge(pending=0):
+        remaining = 0
+        if direct_output is not None:
+            actual_size = direct_output.lstat().st_size if direct_output.exists() else 0
+            need(0 <= actual_size <= MAX_FILE, "bounded direct linker output")
+            remaining = MAX_FILE - actual_size
+        return charge(pending + remaining)
+    command = {"label": label, "argv": argv, "cwd": str(OUTPUT), "environment": {"PATH": "", "LC_ALL": "C"},
+               "timeout_seconds": TOOL_SECONDS, "started": False, "exit_code": None,
+               "timed_out": False, "streams_complete": False}
+    COMMANDS.append(command)
+    write_new(OUTPUT / "commands" / (label + ".start.json"), serial(command))
+    paths = {kind: OUTPUT / "commands" / (label + "." + kind) for kind in ("stdout", "stderr")}
+    streams = {}
+    process = None
+    selector = selectors.DefaultSelector()
+    start = time.monotonic()
+    failure = None
+    eof_streams = set()
+    def group_absent():
+        if process is None:
+            return True
+        try:
+            os.killpg(process.pid, 0)
+        except ProcessLookupError:
+            return True
+        return False
+    def capture_pipe(key):
+        raw = os.read(key.fileobj.fileno(), 65536)
+        if not raw:
+            eof_streams.add(key.data)
+            selector.unregister(key.fileobj)
+            key.fileobj.close()
+            return
+        stream = streams[key.data]
+        need(stream.tell() + len(raw) <= MAX_FILE, "complete bounded command stream")
+        active_charge(len(raw))
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    try:
+        for kind, path in paths.items():
+            streams[kind] = path.open("xb")
+            path.chmod(0o600)
+        active_charge()
+        process = subprocess.Popen(argv, cwd=OUTPUT, env={"PATH": "", "LC_ALL": "C"},
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            start_new_session=True, close_fds=True, preexec_fn=child_limits)
+        command.update(started=True, pid=process.pid, session=process.pid)
+        for kind, pipe in (("stdout", process.stdout), ("stderr", process.stderr)):
+            os.set_blocking(pipe.fileno(), False)
+            selector.register(pipe, selectors.EVENT_READ, kind)
+        while selector.get_map():
+            if time.monotonic() - start >= TOOL_SECONDS or time.monotonic() >= DEADLINE:
+                command["timed_out"] = True
+                raise TimeoutError(label + " original60-second deadline")
+            for key, _ in selector.select(timeout=0.05):
+                capture_pipe(key)
+            active_charge()
+        process.wait(timeout=max(0.001, min(TOOL_SECONDS - (time.monotonic() - start), DEADLINE - time.monotonic())))
+        command["process_group_absent"] = group_absent()
+        need(command["process_group_absent"] and eof_streams == {"stdout", "stderr"},
+             "owned process group absent and both pipe EOFs after leader wait")
+        command["streams_complete"] = True
+    except BaseException as error:
+        failure = error
+        command["timed_out"] = command["timed_out"] or isinstance(error, (TimeoutError, subprocess.TimeoutExpired))
+        if process is not None:
+            cleanup_start = time.monotonic()
+            command["owned_group_cleanup_requested"] = True
+            try:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                # The original ten-second failure wait now covers the whole
+                # killed group and both pipes, including an already-exited leader.
+                cleanup_deadline = cleanup_start + 10
+                while True:
+                    leader_done = process.poll() is not None
+                    absent = group_absent()
+                    if leader_done and absent and not selector.get_map():
+                        command["streams_complete"] = eof_streams == {"stdout", "stderr"}
+                        break
+                    need(time.monotonic() < cleanup_deadline, "bounded owned-group and pipe cleanup")
+                    for key, _ in selector.select(timeout=0.02):
+                        capture_pipe(key)
+                    if not selector.get_map() and (not leader_done or not absent):
+                        time.sleep(0.01)
+            except BaseException as cleanup_error:
+                command["cleanup_error"] = {"type": type(cleanup_error).__name__, "message": str(cleanup_error)}
+                command["streams_complete"] = False
+            command["termination_cleanup_seconds"] = time.monotonic() - cleanup_start
+            try:
+                command["process_group_absent"] = group_absent()
+            except BaseException as closure_error:
+                command["process_group_absent"] = False
+                command["group_closure_error"] = {"type": type(closure_error).__name__, "message": str(closure_error)}
+    finally:
+        for key in list(selector.get_map().values()):
+            selector.unregister(key.fileobj)
+            key.fileobj.close()
+        selector.close()
+        if process is not None:
+            for pipe in (process.stdout, process.stderr):
+                if pipe is not None and not pipe.closed:
+                    pipe.close()
+        command["parent_pipe_handles_closed"] = process is None or (
+            process.stdout.closed and process.stderr.closed)
+        command.setdefault("process_group_absent", process is None)
+        for stream in streams.values():
+            stream.flush()
+            os.fsync(stream.fileno())
+            stream.close()
+        command["seconds"] = time.monotonic() - start
+        if process is not None:
+            command["exit_code"] = process.returncode
+        closure = command["process_group_absent"] and command["parent_pipe_handles_closed"]
+        command["output_readback_after_group_and_pipe_closure"] = closure
+        if closure:
+            for kind, path in paths.items():
+                if path.exists():
+                    command[kind] = stable_read(path)[1]
+            if direct_output is not None and direct_output.exists():
+                direct_output.chmod(0o600)
+                command["direct_output"] = stable_read(direct_output)[1]
+        else:
+            command["output_readback_withheld"] = "owned group or pipe closure not confirmed; originals retained"
+        if failure is not None:
+            command["error"] = {"type": type(failure).__name__, "message": str(failure)}
+        write_new(OUTPUT / "commands" / (label + ".result.json"), serial(command), failure=True)
+    if failure is not None:
+        raise failure
+    need(command["started"] and command["exit_code"] == 0 and not command["timed_out"]
+         and command["streams_complete"] and command["process_group_absent"]
+         and command["parent_pipe_handles_closed"] and command["stderr"]["bytes"] == 0,
+         "successful complete original tool command: " + label)
+    charge()
+    return stable_read(paths["stdout"])[0]
+
+def elf(raw):
+    assert raw[:6] == b"\x7fELF\x02\x01"
+    at = struct.unpack_from("<Q", raw, 40)[0]
+    stride, count, names = struct.unpack_from("<HHH", raw, 58)
+    assert stride == 64
+    rows = [struct.unpack_from("<IIQQQQIIQQ", raw, at + i * stride) for i in range(count)]
+    strings = raw[rows[names][4]:rows[names][4] + rows[names][5]]
+    sections = {}
+    for index, row in enumerate(rows):
+        name = strings[row[0]:].split(b"\0", 1)[0].decode()
+        sections[name] = dict(index=index, name=name, type=row[1], flags=row[2], address=row[3], offset=row[4],
+                              size=row[5], link=row[6], info=row[7], alignment=row[8], stride=row[9],
+                              data=raw[row[4]:row[4] + row[5]])
+    symbols = {}
+    records = []
+    if ".symtab" in sections:
+        table = sections[".symtab"]
+        string_row = rows[table["link"]]
+        strings = raw[string_row[4]:string_row[4] + string_row[5]]
+        for at in range(0, table["size"], 24):
+            name, info, other, section, value, size = struct.unpack_from("<IBBHQQ", table["data"], at)
+            name = strings[name:].split(b"\0", 1)[0].decode()
+            record = dict(name=name, info=info, other=other, section=section, value=value, size=size)
+            records.append(record)
+            if name:
+                symbols[name] = record
+    return dict(sections=sections, symbols=symbols, records=records)
+
+
+
+def metadata(obj):
+    sections, symbols = obj['sections'], obj['symbols']
+    names = [name for name in sections if name.startswith('.hia.')]
+    need(len(names) <= 1 and all(name in PROFILE for name in names), 'metadata profile')
+    imports, exports = {}, {}
+    relocations = []
+    text = sections['.text']['data']
+    for name, section in sections.items():
+        if section['type'] not in (4, 9):
+            continue
+        need(name == '.rela.text' and section['type'] == 4 and section['stride'] == 24
+             and section['info'] == sections['.text']['index']
+             and section['link'] == sections['.symtab']['index']
+             and section['size'] % 24 == 0, 'relocation section')
+        for at in range(0, section['size'], 24):
+            offset, info, addend = struct.unpack_from('<QQq', section['data'], at)
+            symbol_index, kind = info >> 32, info & 0xffffffff
+            need(kind == 4 and addend == -4 and 0 < symbol_index < len(obj['records']), 'relocation identity')
+            symbol = obj['records'][symbol_index]
+            need(symbol['section'] == 0 and symbol['info'] == 18 and symbol['value'] == symbol['size'] == 0,
+                 'relocation import symbol')
+            need(1 <= offset <= len(text) - 4 and text[offset - 1] == 0xe8 and text[offset:offset + 4] == bytes(4),
+                 'complete direct CALL relocation operand')
+            relocations.append({'offset': offset, 'name': symbol['name'], 'addend': addend})
+    need(len({row['offset'] for row in relocations}) == len(relocations), 'duplicate relocation')
+    if names:
+        name = names[0]
+        raw = sections[name]['data']
+        magic, contract = PROFILE[name]
+        need(len(raw) >= 32 and raw[:8] == magic, 'metadata magic')
+        version, count, stride = struct.unpack_from('<3Q', raw, 8)
+        need(version == 1 and stride == 320 and len(raw) == 32 + count * 320, 'whole metadata extent')
+        for i in range(count):
+            at = 32 + i * 320
+            kind, length, arity, result, effects = struct.unpack_from('<5Q', raw, at)
+            params = list(struct.unpack_from('<16Q', raw, at + 40))
+            symbol_index, calls, tag = struct.unpack_from('<3Q', raw, at + 296)
+            need(kind in (1, 2) and 0 < length <= 127 and arity <= 16 and tag == contract, 'record header')
+            need(params[arity:] == [0] * (16 - arity) and set(params[:arity]) <= {1, 6, 7}
+                 and result in (1, 3) and effects in (10, 14, 30), 'record type/effect')
+            need(sum(2 if p in (6, 7) else 1 for p in params[:arity]) <= 6, 'register word count')
+            symbol_name = raw[at + 168:at + 168 + length].decode('ascii')
+            need(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', symbol_name)
+                 and raw[at + 168 + length:at + 296] == bytes(128 - length), 'record name')
+            need(2 <= symbol_index < len(obj['records']), 'record symbol index')
+            symbol = obj['records'][symbol_index]
+            need(symbol['name'] == symbol_name and symbol['info'] == 18 and symbol['other'] == 0, 'symbol binding')
+            target = imports if kind == 1 else exports
+            need(symbol_name not in imports and symbol_name not in exports, 'duplicate metadata name')
+            if kind == 1:
+                need(symbol['section'] == 0 and symbol['value'] == symbol['size'] == 0
+                     and calls == sum(row['name'] == symbol_name for row in relocations), 'import CALL count')
+            else:
+                need(symbol['section'] == sections['.text']['index'] and calls == 0
+                     and 0 < symbol['size'] <= len(text) - symbol['value'], 'export extent')
+            target[symbol_name] = {'parameters': params[:arity], 'result': result, 'effects': effects,
+                                   'calls': calls, 'contract': tag, 'symbol': symbol_index}
+        need(set(imports) == {name for name, symbol in symbols.items() if symbol['section'] == 0}, 'all import metadata')
+        need(set(exports) == {name for name, symbol in symbols.items() if symbol['section'] != 0 and symbol['info'] >> 4 == 1},
+             'all export metadata')
+    else:
+        need(not relocations and not any(symbol['section'] == 0 for symbol in symbols.values()), 'untyped import')
+    return {'section': names[0] if names else None, 'imports': imports, 'exports': exports, 'relocations': relocations}
+
+
+
+def object_record(raw, elf, label, origin, path):
+    header = struct.unpack_from('<16sHHIQQQIHHHHHH', raw)
+    need(header[0] == b'\x7fELF\x02\x01\x01' + bytes(9) and header[1:4] == (1, 62, 1)
+         and header[4:6] == (0, 0) and header[7:11] == (0, 64, 0, 0)
+         and header[11] == 64 and header[12] in (6, 8)
+         and header[6] + header[12] * 64 == len(raw), 'original ELF layout')
+    obj = elf(raw)
+    need(obj['sections']['.text']['flags'] == 6, 'text flags')
+    need(all(section['offset'] <= len(raw) and section['size'] <= len(raw) - section['offset']
+             for section in obj['sections'].values()), 'section extent')
+    exports = {name: symbol for name, symbol in obj['symbols'].items() if symbol['section'] != 0 and symbol['info'] >> 4 == 1}
+    need(exports and all(symbol['section'] == 1 and symbol['info'] == 18 for symbol in exports.values()), 'global definitions')
+    return {'label': label, 'origin': origin, 'original_path': str(path), 'identity': identity(raw),
+            'text': identity(obj['sections']['.text']['data']), 'exports': exports, 'metadata': metadata(obj)}
+
+
+
+def signature(row):
+    return row['parameters'], row['result'], row['effects']
+
+
+
+def parse_elf(raw):
+    """Independent bounded ELF64 byte reader; no image mapping or project import."""
+    need(len(raw) >= 64, 'short ELF')
+    header = struct.unpack_from('<16sHHIQQQIHHHHHH', raw)
+    need(header[0][:7] == b'\x7fELF\x02\x01\x01' and header[2] == 62
+         and header[3] == 1 and header[8] == 64 and header[11] == 64,
+         'ELF64 little-endian x86_64 header')
+    count, at = header[12], header[6]
+    need(count > 0 and at <= len(raw) and count <= (len(raw)-at)//64
+         and header[13] < count, 'section table bounds')
+    rows = [struct.unpack_from('<IIQQQQIIQQ', raw, at+64*i) for i in range(count)]
+    def data(row):
+        start, size = row[4:6]
+        need(start <= len(raw) and (row[1] == 8 or size <= len(raw)-start), 'section file bounds')
+        return b'' if row[1] == 8 else raw[start:start+size]
+    strings = data(rows[header[13]])
+    def string(table, offset):
+        need(offset < len(table), 'string offset')
+        end = table.find(b'\0', offset)
+        need(end >= 0, 'unterminated string')
+        return table[offset:end].decode('ascii')
+    sections = {}
+    for index, row in enumerate(rows):
+        name = string(strings, row[0])
+        need(name not in sections, 'duplicate section name')
+        sections[name] = dict(index=index, row=row, data=data(row), address=row[3], size=row[5])
+    symbols = {}
+    for name, section in sections.items():
+        row = section['row']
+        if row[1] not in (2, 11):
+            continue
+        need(row[9] == 24 and row[5] % 24 == 0 and row[6] < count, 'symbol table fields')
+        names = data(rows[row[6]])
+        items = []
+        for off in range(0, row[5], 24):
+            n, info, other, index, value, size = struct.unpack_from('<IBBHQQ', section['data'], off)
+            items.append(dict(name=string(names,n), info=info, other=other,
+                              section=index, value=value, size=size))
+        symbols[name] = items
+    return dict(header=header, sections=sections, symbols=symbols)
+
+
+
+def actual_relocations(obj):
+    rows = []
+    for section in obj['sections'].values():
+        row = section['row']
+        if row[1] not in (4, 9) or row[5] == 0:
+            continue
+        need(row[1] == 4 and row[9] == 24 and row[5] % 24 == 0,
+             'only explicit RELA records admitted')
+        symtab = next((s for s in obj['sections'].values() if s['index'] == row[6]), None)
+        target = next((s for s in obj['sections'].values() if s['index'] == row[7]), None)
+        need(symtab is not None and target is obj['sections']['.text'], 'text relocation table binding')
+        table_name = next(n for n,s in obj['sections'].items() if s is symtab)
+        syms = obj['symbols'][table_name]
+        for off in range(0, row[5], 24):
+            offset, info, addend = struct.unpack_from('<QQq', section['data'], off)
+            index, kind = info >> 32, info & 0xffffffff
+            need(kind == 4 and index < len(syms) and syms[index]['section'] == 0
+                 and addend == -4, 'original direct PLT32 import relocation')
+            text = target['data']
+            need(1 <= offset and offset+4 <= len(text) and text[offset-1] == 0xe8
+                 and text[offset:offset+4] == b'\0'*4, 'original external CALL operand')
+            rows.append(dict(offset=offset, name=syms[index]['name'], addend=addend))
+    return rows
+
+
+
+def load_original_model(args, ledger):
+    raw=read(args.views_helper,ledger,sha=HELPER_SHA,blob=HELPER_BLOB)
+    module_name='_shared_frame_verified_views_stack_helper'
+    need(module_name not in sys.modules,'fixed helper module namespace unused')
+    module=types.ModuleType(module_name);module.__file__=str(args.views_helper.resolve())
+    sys.modules[module_name]=module
+    try:
+        # The exact already-reviewed helper imports standard-library tooling only.
+        # Its main and subprocess-using functions are never called here.
+        exec(compile(raw,str(args.views_helper), 'exec',dont_inherit=True,optimize=0),module.__dict__)
+        need(module.ANALYZER_BLOB==ANALYZER_BLOB and module.POLICY_BLOB==POLICY_BLOB,
+             'original Analyzer and policy pins')
+        model,provenance=module.load_analyzer(args.analyzer,ledger)
+    finally:
+        del sys.modules[module_name]
+    need(read(args.views_helper,ledger)==raw,'same executed helper Python source bytes')
+    policy_raw=read(args.policy,ledger,blob=POLICY_BLOB);policy=json.loads(policy_raw)
+    need(policy['schema']=='heptakernel.disk-init-boot-stack-abi.v1'
+         and policy['minimum_capacity_multiple']==3 and policy['additional_reserve_bytes']==4096
+         and policy['separate_stack_bytes']==dict(fault=16384,irq=262144,syscall=262144)
+         and policy['synchronous_only'] is True and policy['full_linux_acceptance']=='HOLD',
+         'unchanged original synchronous policy')
+    provenance.update(helper_source=ledger[str(args.views_helper.resolve())],
+        helper_loaded_from_same_verified_raw_bytes=True,helper_main_invoked=False,
+        helper_decode_function_invoked=False,helper_analysis_AST_compilations=1,
+        instruction_allowlist_changed=False,analyzer_source_changed=False,
+        policy_source=ledger[str(args.policy.resolve())])
+    return model,provenance,policy
+
+
+
+def analyze_roots(decoded,binding,model,policy):
+    object_spans=binding['bound_object_texts'];spans=[(r['base'],r['end']) for r in object_spans]
+    starts=[r['base'] for r in object_spans]
+    def object_at(address):
+        index=bisect_right(starts,address)-1
+        return object_spans[index] if index>=0 and address<object_spans[index]['end'] else None
+    direct_calls={};branches=[];padding=[];outside_controls=[]
+    for address,instruction in sorted(decoded.items()):
+        owner=object_at(address)
+        if owner is None:
+            padding.append(address)
+            need(instruction.operation in ('nop','cs','xchg','data16'), 'non-padding decoded linker gap')
+            continue
+        need(instruction.following<=owner['end'],'instruction crosses original object text end')
+        if instruction.operation in ('call','jmp',*model['CONDITIONAL']):
+            try:
+                target=model['direct_target'](instruction)
+            except model['ProofError'] as error:
+                # The complete retained graph contains the independent syscall
+                # capture/architectural route. It is decoded and byte-bound, but
+                # not one of these three requested entry closures. Do not model
+                # its indirect transfer: the unchanged Analyzer will refuse if
+                # any requested root reaches it; the postcheck also enforces
+                # that every such recorded address is outside those closures.
+                outside_controls.append(dict(address=address,operation=instruction.operation,
+                    operands=instruction.operands,raw_hex=instruction.raw.hex(),
+                    object=owner['label'],unmodified_model_refusal=str(error)))
+                continue
+            need(target in decoded and object_at(target) is not None,'direct target in bound text at instruction boundary')
+            row=dict(address=address,target=target,object=owner['label'],operation=instruction.operation,
+                     raw_hex=instruction.raw.hex())
+            if instruction.operation=='call':
+                direct_calls[address]=row
+            else:
+                need(object_at(target)['label']==owner['label'],'branch leaves original object')
+                branches.append(row)
+        elif instruction.operation.startswith('j') or instruction.operation in ('loop','loope','loopne','callq'):
+            outside_controls.append(dict(address=address,operation=instruction.operation,object=owner['label']))
+    relocations=binding['bound_CALL_relocations']
+    for row in relocations:
+        actual=direct_calls.get(row['operand_address']-1)
+        need(actual is not None and actual['target']==row['target'] and actual['object']==row['caller'],
+             'all 130 linked external CALL encodings independently decoded')
+    analyzer=model['Analyzer'](decoded,spans,{},None,262144)
+    roots={}
+    for name,address in binding['entry_addresses'].items():
+        roots[name]=analyzer.function(address)
+    need(not analyzer.handoff_sites and not analyzer.active,'no handoff or active recursion after all roots')
+    functions={key[0]:row for key,row in analyzer.functions.items()}
+    need(all(mode=='native' for _,mode in analyzer.functions),'only native conditional entry mode')
+    # Reconstruct instruction ownership from direct CFG edges, without changing
+    # or substituting any original Analyzer stack-state rule.
+    footprints={};ownership={}
+    for start,row in functions.items():
+        todo=[start];seen=set();calls=[];return_sites=0;traps=[]
+        while todo:
+            address=todo.pop()
+            if address in seen:
+                continue
+            need(address in decoded and object_at(address)==object_at(start),'function CFG remains in its original object')
+            instruction=decoded[address];seen.add(address)
+            need(address not in ownership or ownership[address]==start,'reachable function instruction overlap')
+            ownership[address]=start
+            op=instruction.operation
+            if op=='ret':
+                need(instruction.raw==b'\xc3','plain return opcode');return_sites+=1;continue
+            if op=='ud2':
+                need(instruction.raw==b'\x0f\x0b','trap opcode');traps.append(address);continue
+            if op in ('call','jmp',*model['CONDITIONAL']):
+                target=model['direct_target'](instruction)
+                if op=='call':
+                    need(target in functions,'original Analyzer analyzed every reached call target')
+                    calls.append((address,target))
+                else:
+                    todo.append(target)
+                    if op=='jmp':
+                        continue
+            todo.append(instruction.following)
+        need(len(seen)==row['instructions'] and return_sites==row['return_sites'], 'full original function CFG count')
+        need(sorted(calls)==sorted((c['address'],c['target']) for c in row['calls']), 'all reached callsites accounted')
+        for call in row['calls']:
+            child=functions[call['target']]
+            need(call['bound']==call['caller_debt']+8+child['bytes'],'caller debt + CALL8 + original child bound')
+        footprints[start]=seen
+    need(set(ownership)==analyzer.decoded_reachable,'independent reachable CFG union equals original Analyzer')
+    for row in outside_controls:
+        need(row['address'] not in ownership,'unsupported reachable branch cannot be qualified')
+    def label(address):
+        exported=[name for name,at in binding['entry_addresses'].items() if at==address]
+        owner=object_at(address)
+        return dict(address=address,object=owner['label'],object_offset=address-owner['base'],
+                    requested_export_names=exported)
+    root_reports=[]
+    for name,root in roots.items():
+        todo=[root['start']];closure=set()
+        while todo:
+            start=todo.pop()
+            if start in closure:
+                continue
+            closure.add(start);todo.extend(c['target'] for c in functions[start]['calls'])
+        reached=set().union(*(footprints[start] for start in closure))
+        inclusive=root['bytes']+8
+        required=inclusive*policy['minimum_capacity_multiple']+policy['additional_reserve_bytes']
+        root_reports.append(dict(export=name,entry_address=root['start'],component_bound_bytes=root['bytes'],
+            incoming_call_return_address_bytes=8,incoming_call_inclusive_bytes=inclusive,
+            required_standalone_capacity_bytes=required,minimum_capacity_multiple=3,additional_reserve_bytes=4096,
+            reachable_functions=len(closure),reachable_instructions=len(reached),
+            direct_call_sites=sum(len(functions[start]['calls']) for start in closure),
+            trap_boundaries=sorted(reached & analyzer.trap_sites),function_entries=sorted(closure),
+            longest_chain=[label(address) for address in root['chain']],
+            capacities=[dict(name=kind,bytes=capacity,component_only_policy_fits=required<=capacity,
+                             component_only_margin_bytes=capacity-required,full_runtime_qualified=False)
+                        for kind,capacity in [('boot',65536),('syscall',262144)]],
+            actual_external_caller_debt_included=False,exceptions_and_interrupts_included=False))
+    annotated=[]
+    for start,row in sorted(functions.items()):
+        annotated.append(dict(**row,**{k:v for k,v in label(start).items() if k!='address'},
+            cfg_addresses=sorted(footprints[start]),
+            instruction_bytes=sum(len(decoded[a].raw) for a in footprints[start])))
+    return dict(roots=root_reports,functions=annotated,
+        decoded_instruction_count=len(decoded),analyzed_reachable_instructions=len(ownership),
+        analyzed_reachable_functions=len(functions),analyzed_direct_call_sites=sum(len(f['calls']) for f in functions.values()),
+        decoded_all_text_direct_call_sites=len(direct_calls),decoded_all_text_direct_branches=len(branches),
+        linked_external_CALL_operands_bound=130,decoded_linker_padding_instructions=len(padding),
+        decoded_but_unanalyzed_instructions=len(decoded)-len(ownership),
+        decoded_other_control_operations_outside_analyzed_closure=outside_controls,
+        trap_boundaries=[dict(address=a,raw_hex=decoded[a].raw.hex(),function=ownership[a],executed=False,
+                             boundary='UD2 terminates synchronous analysis before exception entry')
+                         for a in sorted(analyzer.trap_sites)],
+        handoff_sites=[],analyzer_symbols={},analyzer_terminal=None,analyzer_limit=262144,
+        original_instruction_subset_changed=False,original_stack_merge_rules_changed=False,
+        component_stack_analysis_only=True,all_96_objects_byte_bound=True,
+        all_image_instructions_decoded=True,all_image_instructions_stack_analyzed=(len(ownership)==len(decoded)),
+        recursive_calls=0,unknown_reachable_stack_effects=0,inconsistent_stack_merges=0,
+        assembly_caller_included=False,interrupt_nesting_included=False,
+        broad_architectural_safety_qualified=False,whole_runtime_stack_qualified=False)
+
+
+
+
+def admit_plan(path):
+    global PLAN, OUTPUT, BUDGET_ROOTS, EXTERNAL_FILES
+    raw, row = stable_read(path)
+    expected = {"bytes": int(os.environ["HEPTAKERNEL_PLAN_BYTES"]),
+                "sha256": os.environ["HEPTAKERNEL_PLAN_SHA256"],
+                "git_blob": os.environ["HEPTAKERNEL_PLAN_GIT_BLOB"]}
+    need(identity(raw) == expected, "exact runtime plan admitted by parent")
+    plan = json_value(raw)
+    need(set(plan) == {"schema", "source_checkpoint", "files", "budget_roots", "output", "library_directory"},
+         "exact input-plan fields")
+    need(plan["schema"] == PLAN_SCHEMA and isinstance(plan["source_checkpoint"], str)
+         and re.fullmatch(r"[0-9a-f]{40}", plan["source_checkpoint"]), "fixed source checkpoint")
+    need(isinstance(plan["budget_roots"], dict)
+         and {"task", "checkout", "parent", "views3", "saved", "preparation"} <= set(plan["budget_roots"])
+         and len(plan["budget_roots"]) <= 16, "complete named task and physical input roots")
+    roots = tuple(canonical(plan["budget_roots"][key]) for key in sorted(plan["budget_roots"]))
+    need(all(root.is_dir() for root in roots) and all(
+         a != b and not a.is_relative_to(b) and not b.is_relative_to(a)
+         for index, a in enumerate(roots) for b in roots[index + 1:]), "separate nonoverlapping physical roots")
+    BUDGET_ROOTS = roots
+    task = canonical(plan["budget_roots"]["task"])
+    output = canonical(plan["output"], existing=False)
+    need(output.is_relative_to(task) and output != task and not output.exists(), "fresh task output only")
+    python = Path(sys.executable).resolve(strict=True)
+    EXTERNAL_FILES = () if any(python.is_relative_to(root) for root in roots) else (python,)
+    need(any(canonical(path).is_relative_to(root) for root in roots), "plan itself is charged")
+    INPUTS[str(canonical(path))] = row
+    python_raw, python_row = stable_read(python)
+    INPUTS[str(python)] = python_row
+    need(isinstance(plan["files"], dict) and plan["files"] and len(plan["files"]) <= 1024, "bounded declared input roles")
+    need(all(isinstance(role, str) and re.fullmatch(r"[A-Za-z0-9_.:/-]+", role)
+             and ".." not in role.split("/") for role in plan["files"]), "safe role names")
+    PLAN = plan
+    need(OWNER_SOURCE_ID is not None, "PENDING exact repaired original15 source; no tool may start")
+    file_id(OWNER_SOURCE_ID)
+    need(set(OWNER_SOURCE_ID) == {"bytes", "sha256", "git_blob"}, "exact repaired source identity")
+    SOURCE_IDS["original15"] = OWNER_SOURCE_ID
+    base_roles = set(FIXED) | {"driver", "views3_report", "views3_observer"}
+    compiled_roles = {"compiled/" + name + "/" + suffix for name in REPLACEMENTS
+                      for suffix in ("candidate", "stdout1", "stderr1", "stdout2", "stderr2")}
+    required = (base_roles | {"source/" + name for name in REPLACEMENTS} | compiled_roles |
+                {"compiler/" + name for name in COMPILER_IDS} | {"tool/ld", "tool/objdump"} |
+                {"library/" + name for name in LIBRARY_IDS})
+    need(required <= set(plan["files"]), "complete source/report/compiler/stream/tool input closure")
+    for role in sorted(plan["files"]):
+        pin = plan["files"][role]
+        p = canonical(pin["path"])
+        need(not p.is_relative_to(output) and not output.is_relative_to(p), "outputs separate from original files")
+        take(role)
+    for role, fixed in FIXED.items():
+        need(identity(take(role)) == fixed, "fixed complete original source or receipt: " + role)
+    for name, wanted in SOURCE_IDS.items():
+        need(identity(take("source/" + name)) == wanted, "exact eight replacement sources")
+    for name, wanted in COMPILER_IDS.items():
+        need(identity(take("compiler/" + name)) == wanted, "original compiler bytes retained inert")
+    for name, wanted in TOOL_IDS.items():
+        need(identity(take("tool/" + name)) == wanted, "exact original ld or objdump")
+    library = canonical(plan["library_directory"])
+    need(any(library.is_relative_to(root) for root in roots) and library.is_dir(), "charged original-library directory")
+    need({p.name for p in library.iterdir()} == set(LIBRARY_IDS), "only the exact nine library filenames")
+    for name, wanted in LIBRARY_IDS.items():
+        pin = plan["files"]["library/" + name]
+        need(canonical(pin["path"]) == library / name and identity(take("library/" + name)) == wanted,
+             "exact original library basename, bytes and location")
+    own = take("driver")
+    need(canonical(plan["files"]["driver"]["path"]) == Path(__file__).resolve(strict=True)
+         and identity(own) == {"bytes": int(os.environ["HEPTAKERNEL_DRIVER_BYTES"]),
+                              "sha256": os.environ["HEPTAKERNEL_DRIVER_SHA256"],
+                              "git_blob": os.environ["HEPTAKERNEL_DRIVER_GIT_BLOB"]},
+         "exact frozen driver bytes")
+    need(not Path("/etc/ld.so.preload").exists(), "no system loader preload file")
+    charge()
+    output.mkdir(mode=0o700)
+    OUTPUT = output
+    REPORT.update(plan=identity(raw), source_checkpoint=plan["source_checkpoint"],
+                  observer=identity(own), python={"path": str(python), **identity(python_raw), "version": sys.version},
+                  original_13_roots=list(ROOTS), unchanged_600_second_deadline=True,
+                  unchanged_65536_byte_boot_capacity=True,
+                  python_and_host_system_libraries_not_archived_as_original_tool_dependencies=True)
+    return plan
+
+
+def original_object(raw, label, path):
+    checked = parse_elf(raw)
+    observed = object_record(raw, elf, label, "current-fully-bound-object", path)
+    need(actual_relocations(checked) == observed["metadata"]["relocations"], "two original relocation readers agree")
+    return observed, checked
+
+
+def compare_record(got, wanted):
+    need(all(got[key] == wanted[key] for key in ("identity", "text", "exports", "metadata")),
+         "complete original object matches fixed parent report")
+
+
+def validate_canonical_summary(raw, observed, summary):
+    sections = elf(raw)["sections"]
+    meta = observed["metadata"]["section"]
+    need(isinstance(summary, dict) and summary["complete_canonical_layout_checked"] is True
+         and summary["complete_metadata_checked"] is True
+         and summary["text"] == observed["text"]
+         and summary["metadata"] == identity(sections[meta]["data"]),
+         "full canonical compiler receipt matches original object bytes")
+    spans = [{"name": name, "offset": row["value"], "bytes": row["size"]}
+             for name, row in sorted(observed["exports"].items(), key=lambda item: item[1]["value"])]
+    need(summary["export_spans"] == spans, "all original export wrappers and extents")
+
+
+def check_pair(report, name, expected_compiler, report_kind):
+    source_raw = take("source/" + name)
+    pair_roles = ["compiled/" + name + "/" + suffix for suffix in ("candidate", "stdout1", "stderr1", "stdout2", "stderr2")]
+    need(len({PLAN["files"][role]["path"] for role in pair_roles}) == 5, "retain all five distinct original candidate/stream paths")
+    raw = take("compiled/" + name + "/candidate")
+    obj = report["objects"][name]
+    need(obj["source"] == identity(source_raw) == SOURCE_IDS[name]
+         and obj["object"] == identity(raw), "source and full object bound to original compile report")
+    calls = [row for row in report["commands"] if row.get("label") in
+             (name + "-compile-1", name + "-compile-2")]
+    need(len(calls) == 2 and [row["label"] for row in calls] ==
+         [name + "-compile-1", name + "-compile-2"], "two original calls in recorded order")
+    for index, call in enumerate(calls, 1):
+        stdout = take("compiled/" + name + "/stdout" + str(index))
+        stderr = take("compiled/" + name + "/stderr" + str(index))
+        need(call.get("started") is True and call.get("exit_code") == 0
+             and call.get("timeout_seconds") == 120
+             and type(call.get("seconds")) in (int, float) and 0 <= call["seconds"] <= 120
+             and call.get("environment") == {"PATH": "", "LC_ALL": "C"}
+             and call.get("stdin") == identity(source_raw)
+             and call.get("stdout") == identity(stdout) == identity(raw)
+             and stdout == raw and call.get("stderr") == identity(stderr) and not stderr,
+             "complete two successful original120-second calls and unchanged streams")
+        need(isinstance(call.get("argv"), list) and len(call["argv"]) == 1
+             and isinstance(call["argv"][0], str) and call["argv"][0].startswith("/")
+             and isinstance(call.get("cwd"), str) and call["cwd"].endswith("/" + name),
+             "original compiler argv and working-directory record")
+        if report_kind == "profiles4":
+            need(call["argv"][0].endswith("/inputs/original-" + obj["profile"] + "-compiler"),
+                 "original exact profile compiler command")
+        else:
+            need(call["argv"][0].endswith("/inputs/original-compiler"), "original views compiler command")
+    compiler_id = obj["original_compiler"] if report_kind == "profiles4" else report["original_compiler"]
+    need(compiler_id == expected_compiler, "matching original compiler family")
+    observed, parsed = original_object(raw, "original-" + name[-2:], PLAN["files"]["compiled/" + name + "/candidate"]["path"])
+    validate_canonical_summary(raw, observed, obj["canonical_object"])
+    if report_kind == "profiles4":
+        compare_record(observed, obj["complete_original_object_reader"])
+    return raw, observed, parsed
+
+
+def admit_compilations():
+    views4 = json_value(take("views4_report"))
+    profiles4 = json_value(take("profiles4_report"))
+    views3 = json_value(take("views3_report"))
+    need(views4["schema"] == "heptakernel.vfs-four-original-views-double-compile.v1"
+         and views4["status"] == "FAIL" and set(views4["objects"]) == {"original04"}
+         and len(views4["commands"]) == 3 and views4["actual_HIA_compiler_calls"] == 3
+         and views4["commands"][2]["label"] == "original15-compile-1"
+         and views4["commands"][2]["started"] is True and views4["commands"][2]["exit_code"] == 2,
+         "fixed historical failed campaign; only its fully verified original04 pair is admitted")
+    need(profiles4["schema"] == "heptakernel.vfs-four-original-profile-double-compile.v1"
+         and profiles4["status"] == "FOUR_ORIGINAL_PROFILE_DOUBLE_COMPILE_CANONICAL_OBJECT_PASS"
+         and profiles4["actual_HIA_compiler_calls"] == 8 and len(profiles4["commands"]) == 8
+         and set(profiles4["objects"]) == {"original18", "original20", "original22", "original26"}
+         and profiles4["all_fixed_inputs_and_81_toolchain_files_reread"] is True,
+         "complete original four-profile8-call qualification")
+    need(views3["schema"] == "heptakernel.vfs-three-original-views-double-compile.v1"
+         and views3["status"] == "THREE_ORIGINAL_VIEWS_DOUBLE_COMPILE_CANONICAL_OBJECT_PASS"
+         and views3["actual_HIA_compiler_calls"] == 6 and len(views3["commands"]) == 6
+         and set(views3["objects"]) == {"original15", "original19", "original21"}
+         and views3["all_fixed_inputs_and_43_toolchain_files_reread"] is True
+         and views3["original_toolchain_files"] == 43
+         and views3["observer"] == identity(take("views3_observer")),
+         "complete new six-call report; old failed or unknown attempt cannot qualify")
+    need([row["label"] for row in profiles4["commands"]] ==
+         [name + "-compile-" + str(i) for name in ("original18", "original20", "original22", "original26") for i in (1, 2)]
+         and [row["label"] for row in views3["commands"]] ==
+         [name + "-compile-" + str(i) for name in ("original15", "original19", "original21") for i in (1, 2)],
+         "all original compiler calls retain the complete campaign order")
+    for report in (views4, profiles4, views3):
+        need(report["actual_native_entries"] == 0 and report["actual_Analyzer_calls"] == 0
+             and report["guest_executions"] == 0 and report["host_kernel_activation"] is False
+             and report["actual_stack"] is None, "compiler-only historical evidence")
+    results = {}
+    for name in REPLACEMENTS:
+        if name == "original04":
+            report, kind, family = views4, "views4", "views"
+        elif name in ("original15", "original19", "original21"):
+            report, kind, family = views3, "views3", "views"
+        else:
+            report, kind = profiles4, "profiles4"
+            family = "subviews" if name == "original22" else "disjoint"
+        results["original-" + name[-2:]] = check_pair(report, name, COMPILER_IDS[family], kind)
+    REPORT["original_compile_evidence"] = {
+        "original04": {"report": identity(take("views4_report")), "whole_campaign_status": "FAIL",
+                       "admitted_successful_calls_only": ["original04-compile-1", "original04-compile-2"]},
+        "profiles4": {"report": identity(take("profiles4_report")), "complete_successful_calls": 8},
+        "views3": {"report": identity(take("views3_report")), "complete_successful_calls": 6},
+        "new_HIA_compiler_calls_in_this_observer": 0}
+    return results
+
+
+def admit_graph(replacements):
+    parent = json_value(take("graph_parent_report"))
+    need(parent["schema"] == "heptakernel.vm-stat-account-linked-analysis-graph.v1"
+         and parent["status"] == "PASS"
+         and parent["candidate_object_count"] == 99 and parent["unique_exports"] == 111
+         and parent["import_record_count"] == 96 and parent["actual_external_CALL_relocations"] == 136,
+         "exact original99 graph identity and counts")
+    old = parent["candidate_objects"]
+    need(len(old) == 99 and len({row["label"] for row in old}) == 99, "complete ordered original99 role set")
+    need({"parent/" + row["label"] for row in old} <= set(PLAN["files"]), "all original99 byte inputs")
+    rows, raws, parsed = [], {}, {}
+    for wanted in old:
+        label = wanted["label"]
+        original_raw = take("parent/" + label)
+        original, original_parsed = original_object(original_raw, label, PLAN["files"]["parent/" + label]["path"])
+        compare_record(original, wanted)
+        if label in replacements:
+            raw, current, current_parsed = replacements[label]
+            old_meta = original["metadata"]["section"]
+            need(current["metadata"]["section"] == old_meta
+                 and elf(raw)["sections"][old_meta]["data"] == elf(original_raw)["sections"][old_meta]["data"],
+                 "whole public metadata section preserved for replacement " + label)
+            need(current["metadata"]["imports"] == original["metadata"]["imports"]
+                 and current["metadata"]["exports"] == original["metadata"]["exports"]
+                 and set(current["exports"]) == set(original["exports"])
+                 and Counter(r["name"] for r in current["metadata"]["relocations"]) ==
+                     Counter(r["name"] for r in original["metadata"]["relocations"]),
+                 "unchanged public declarations, import calls and export ownership")
+        else:
+            raw, current, current_parsed = original_raw, original, original_parsed
+        rows.append(current)
+        raws[label] = raw
+        parsed[label] = current_parsed
+    need(len(replacements) == 8 and len(rows) - len(replacements) == 91, "exact91 retained and8 replacements")
+    definitions = {}
+    for row in rows:
+        for name in row["exports"]:
+            need(name not in definitions, "duplicate public export")
+            definitions[name] = row
+    bindings = []
+    for caller in rows:
+        for name, declaration in caller["metadata"]["imports"].items():
+            need(name in definitions, "undefined original typed import")
+            provider = definitions[name]
+            if name in provider["metadata"]["exports"]:
+                need(signature(declaration) == signature(provider["metadata"]["exports"][name]),
+                     "complete metadata signature match")
+                kind = "exact-metadata-signature"
+            else:
+                terminal = parent["terminal_byte_bindings"].get(name)
+                need(name in TERMINALS and terminal is not None and signature(declaration) == TERMINALS[name]
+                     and terminal["identity"] == provider["identity"]
+                     and provider["label"] not in replacements, "unchanged exact original terminal provider")
+                kind = "exact-original-terminal-object"
+            sites = [r for r in caller["metadata"]["relocations"] if r["name"] == name]
+            bindings.append({"caller": caller["label"], "name": name, "provider": provider["label"],
+                             "signature": declaration, "binding": kind, "actual_CALL_relocations": sites})
+    need(len(definitions) == 111 and len(bindings) == 96
+         and sum(len(row["actual_CALL_relocations"]) for row in bindings) == 136,
+         "exact99/111/96/136 replacement interface")
+    need({(row["caller"], row["name"], row["provider"], tuple(row["signature"]["parameters"]),
+           row["signature"]["result"], row["signature"]["effects"], row["signature"]["calls"])
+          for row in bindings} ==
+         {(row["caller"], row["name"], row["provider"], tuple(row["signature"]["parameters"]),
+           row["signature"]["result"], row["signature"]["effects"], row["signature"]["calls"])
+          for row in parent["import_bindings"]}, "unchanged complete public typed import graph")
+    required_roles = {"parent/" + row["label"] for row in old}
+    need({role for role in PLAN["files"] if role.startswith("parent/")} == required_roles,
+         "no omitted or extra parent object role")
+    REPORT["input_graph"] = {"parent_report": identity(take("graph_parent_report")),
+        "ordered_objects": rows, "original_objects": [{key: row[key] for key in ("label", "identity")} for row in old],
+        "retained": 91, "replaced": sorted(replacements), "exports": 111,
+        "import_records": 96, "external_CALL_relocations": 136,
+        "import_bindings": bindings, "native_entry_calls": 0,
+        "old_graph_campaign_failure_reclassified": False}
+    return rows, raws, parsed, definitions
+
+
+def dynamic_dependencies(raw):
+    image = parse_elf(raw)
+    need(image["header"][1] == 3, "original dynamic tool/library ELF")
+    sections = image["sections"]
+    section = sections.get(".dynamic")
+    need(section is not None and section["row"][5] % 16 == 0, "complete tool dynamic section")
+    strings = sections[".dynstr"]["data"]
+    def string(at):
+        need(0 <= at < len(strings), "dynamic string bounds")
+        end = strings.find(b"\0", at)
+        need(end >= 0, "complete dynamic string")
+        return strings[at:end].decode("ascii")
+    needed, sonames = [], []
+    terminated = False
+    for at in range(0, len(section["data"]), 16):
+        tag, value = struct.unpack_from("<qQ", section["data"], at)
+        if tag == 0:
+            terminated = True
+            continue
+        need(not terminated, "no hidden dynamic tags after terminator")
+        need(tag not in (15, 29), "no RPATH/RUNPATH outside the private library directory")
+        if tag == 1:
+            name = string(value)
+            need(re.fullmatch(r"[A-Za-z0-9_.+-]+", name) and name in LIBRARY_IDS, "admitted DT_NEEDED filename")
+            needed.append(name)
+        elif tag == 14:
+            sonames.append(string(value))
+    need(terminated and len(set(needed)) == len(needed) and len(sonames) <= 1, "complete dynamic dependency list")
+    return {"needed": needed, "soname": sonames[0] if sonames else None}
+
+
+def prepare_tools():
+    tools = {}
+    for name, role in (("ld.bfd", "tool/ld"), ("objdump", "tool/objdump"),
+                       ("ld-linux-x86-64.so.2", "library/ld-linux-x86-64.so.2")):
+        raw = take(role)
+        path = OUTPUT / "tools" / name
+        write_new(path, raw)
+        path.chmod(0o500)
+        need(stable_read(path)[1] == {**identity(raw), "mode": 0o500}, "private original executable snapshot")
+        tools[name] = path
+    dependencies = {}
+    for name in LIBRARY_IDS:
+        dependencies[name] = dynamic_dependencies(take("library/" + name))
+        need(dependencies[name]["soname"] == name, "full original SONAME matches filename")
+    for name, role in (("ld.bfd", "tool/ld"), ("objdump", "tool/objdump")):
+        dependencies[name] = dynamic_dependencies(take(role))
+        need(dependencies[name]["soname"] is None, "original executable has no library SONAME")
+    REPORT["tool_dependencies"] = {"static_original_bytes": dependencies,
+        "all_nine_library_bytes": LIBRARY_IDS, "original_tools": TOOL_IDS,
+        "actual_loader_lists": {}, "system_tools_replaced": False}
+    return tools, dependencies
+
+
+def loader_prefix(tools):
+    return [str(tools["ld-linux-x86-64.so.2"]), "--inhibit-cache",
+            "--glibc-hwcaps-mask", "", "--library-path", PLAN["library_directory"]]
+
+
+def check_loader_list(name, raw, tools, dependencies):
+    expected = set()
+    todo = list(dependencies[name]["needed"])
+    while todo:
+        library = todo.pop()
+        if library in expected:
+            continue
+        expected.add(library)
+        todo.extend(dependencies[library]["needed"])
+    seen = {}
+    vdso = 0
+    for line in raw.decode("ascii").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if re.fullmatch(r"linux-vdso\.so\.1 \(0x[0-9a-f]+\)", line):
+            vdso += 1
+            continue
+        match = re.fullmatch(r"(\S+) => (\S+) \(0x[0-9a-f]+\)", line)
+        if match:
+            label, location = match.groups()
+            library = "ld-linux-x86-64.so.2" if label in (
+                "/lib64/ld-linux-x86-64.so.2", "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2") else label
+        else:
+            match = re.fullmatch(r"(\S+) \(0x[0-9a-f]+\)", line)
+            need(match is not None and match.group(1) == str(tools["ld-linux-x86-64.so.2"]),
+                 "every loader row is a fully bound original dependency")
+            library, location = "ld-linux-x86-64.so.2", match.group(1)
+        need(library in expected and library not in seen, "exact unique transitive loader entry")
+        wanted_path = tools["ld-linux-x86-64.so.2"] if library == "ld-linux-x86-64.so.2" else Path(PLAN["library_directory"]) / library
+        need(location == str(wanted_path) and canonical(location) == wanted_path,
+             "observed loader chooses exact private whole-byte library")
+        actual, mode_row = stable_read(wanted_path)
+        need(identity(actual) == LIBRARY_IDS[library], "live-selected dependency full bytes")
+        seen[library] = {"path": str(wanted_path), **mode_row}
+    need(vdso == 1 and set(seen) == expected, "all and only original transitive libraries resolved")
+    return {"stdout": identity(raw), "resolved": seen, "linux_vdso_rows": vdso,
+            "loader_cache_disabled": True, "glibc_hwcaps_mask": "",
+            "system_libraries_selected": False, "tool_entry_executed_by_list": False}
+
+
+def observe_loader_lists(tools, dependencies):
+    for name, label in (("ld.bfd", "ld-list"), ("objdump", "objdump-list")):
+        final_inputs()
+        raw = run_command(label, loader_prefix(tools) + ["--list", str(tools[name])])
+        REPORT["tool_dependencies"]["actual_loader_lists"][name] = check_loader_list(name, raw, tools, dependencies)
+        final_inputs()
+
+
+def link_once(rows, tools):
+    paths = []
+    for row in rows:
+        label = row["label"]
+        role = ("compiled/original" + label[-2:] + "/candidate") if (
+            label.startswith("original-") and "original" + label[-2:] in REPLACEMENTS) else "parent/" + label
+        path = canonical(PLAN["files"][role]["path"])
+        need(identity(take(role)) == row["identity"], "exact current object in original link order")
+        paths.append(str(path))
+    need(len(paths) == 99 and len(set(paths)) == 99, "all99 distinct original physical object paths")
+    image = OUTPUT / "analysis.elf"
+    flags = ["-shared", "--no-undefined", "-Bsymbolic", "-z", "noexecstack", "-e", "0", "-o", str(image)]
+    final_inputs()
+    stdout = run_command("link", loader_prefix(tools) + [str(tools["ld.bfd"])] + flags + paths, image)
+    need(not stdout and image.is_file(), "one original static link, no diagnostic output")
+    raw, image_row = stable_read(image)
+    need(image_row["mode"] == 0o600, "inert linked image mode")
+    final_inputs()
+    REPORT["actual_static_linker_calls"] = 1
+    REPORT["original_ld_argument_suffix"] = flags + paths
+    REPORT["linked_image"] = image_row
+    return raw
+
+
+def verify_linked_image(image_raw, rows, raws, originals):
+    image = parse_elf(image_raw)
+    header, sections = image["header"], image["sections"]
+    need(header[1] == 3 and header[4] == 0 and ".text" in sections, "ET_DYN zero-entry analysis image")
+    need(set(image["symbols"]) == {".dynsym", ".symtab"}, "both linked symbol tables")
+    for name, section in sections.items():
+        row = section["row"]
+        need(not row[2] & 4 or name == ".text", "only completely bound text executable")
+        need(row[1] not in (4, 9) or row[5] == 0, "no unresolved runtime relocation")
+        if row[1] == 6:
+            need(row[5] % 16 == 0, "dynamic-table stride")
+            for at in range(0, row[5], 16):
+                tag, _ = struct.unpack_from("<qQ", section["data"], at)
+                need(tag not in (1, 12, 13, 25, 26, 32), "no dynamic dependency or entry hook")
+    need(header[9] == 56 and header[10] > 0 and header[5] <= len(image_raw)
+         and header[10] <= (len(image_raw) - header[5]) // 56, "program-header bounds")
+    stacks = []
+    for index in range(header[10]):
+        ph = struct.unpack_from("<IIQQQQQQ", image_raw, header[5] + index * 56)
+        need(ph[2] <= len(image_raw) and ph[5] <= len(image_raw) - ph[2] and ph[5] <= ph[6], "segment extent")
+        if ph[0] == 0x6474e551:
+            need(not ph[1] & 1, "nonexecutable GNU stack")
+            stacks.append(ph)
+    need(len(stacks) == 1, "one nonexecutable stack declaration")
+    tables = {}
+    for name, symbols in image["symbols"].items():
+        public = {}
+        for index, symbol in enumerate(symbols):
+            need(index == 0 or symbol["section"] != 0, "no undefined linked symbol")
+            if symbol["info"] >> 4:
+                need(symbol["info"] == 18 and symbol["other"] == 0
+                     and symbol["section"] == sections[".text"]["index"] and symbol["name"] not in public,
+                     "exact nonweak visible function definitions")
+                public[symbol["name"]] = symbol
+        tables[name] = public
+    need(tables[".dynsym"] == tables[".symtab"], "two complete public symbol tables agree")
+    definitions = tables[".symtab"]
+    text, text_base = sections[".text"]["data"], sections[".text"]["address"]
+    spans, rewrites, metadata_raw, all_exports = [], [], {}, set()
+    for row in rows:
+        label = row["label"]
+        original = originals[label]
+        exports = {s["name"]: s for s in original["symbols"][".symtab"] if s["info"] == 18 and s["section"] != 0}
+        need(exports == row["exports"] and exports and not set(exports) & all_exports, "exact distinct object exports")
+        all_exports.update(exports)
+        need(set(exports) <= set(definitions), "all original exports present in image")
+        bases = {definitions[name]["value"] - value["value"] for name, value in exports.items()}
+        need(len(bases) == 1, "every public symbol agrees on complete object text base")
+        base = bases.pop()
+        original_text = original["sections"][".text"]["data"]
+        need(identity(raws[label]) == row["identity"] and identity(original_text) == row["text"], "whole original object/text")
+        relocations = actual_relocations(original)
+        need(relocations == row["metadata"]["relocations"], "complete declared RELA list")
+        patched = bytearray(original_text)
+        offsets = set()
+        for relocation in relocations:
+            offset, name = relocation["offset"], relocation["name"]
+            need(name in definitions and not set(range(offset, offset + 4)) & offsets, "unique complete E8 operand")
+            offsets.update(range(offset, offset + 4))
+            target = definitions[name]["value"]
+            displacement = target - (base + offset + 4)
+            need(-(1 << 31) <= displacement < (1 << 31), "signed rel32 displacement")
+            patched[offset:offset + 4] = struct.pack("<i", displacement)
+            rewrites.append({"caller": label, "name": name, "operand_address": base + offset, "target": target,
+                             "before_hex": original_text[offset:offset + 4].hex(),
+                             "after_hex": patched[offset:offset + 4].hex()})
+        at = base - text_base
+        need(0 <= at and at + len(patched) <= len(text) and text[at:at + len(patched)] == bytes(patched),
+             "entire object text equals linked text except declared E8 rel32 operands")
+        for name, symbol in exports.items():
+            need(definitions[name]["value"] == base + symbol["value"]
+                 and definitions[name]["size"] == symbol["size"], "all actual public symbol offsets and sizes")
+        for name, section in original["sections"].items():
+            if name.startswith(".hia."):
+                metadata_raw.setdefault(name, bytearray()).extend(section["data"])
+        spans.append({"label": label, "base": base, "end": base + len(patched),
+                      "original_text": identity(original_text), "linked_text": identity(bytes(patched))})
+    need(all_exports == set(definitions) and len(definitions) == 111 and len(rewrites) == 136, "all111 exports and136 CALLs")
+    need([r["label"] for r in sorted(spans, key=lambda r: r["base"])] == [r["label"] for r in rows],
+         "full original99 object ordering retained")
+    spans.sort(key=lambda row: row["base"])
+    need(spans[0]["base"] == text_base and spans[-1]["end"] == text_base + len(text)
+         and all(a["end"] <= b["base"] and b["base"] - a["end"] < 16 for a, b in zip(spans, spans[1:])),
+         "whole disjoint99 text coverage including bounded linker gaps")
+    gaps = [{"start": a["end"], "end": b["base"],
+             "hex": text[a["end"] - text_base:b["base"] - text_base].hex()}
+            for a, b in zip(spans, spans[1:]) if a["end"] != b["base"]]
+    need(set(metadata_raw) == set(PROFILE) == {name for name in sections if name.startswith(".hia.")},
+         "all four linked metadata sections and no additional profile")
+    bound_metadata = {}
+    for name, raw in metadata_raw.items():
+        need(sections[name]["data"] == bytes(raw), "complete ordered public metadata concatenation")
+        bound_metadata[name] = identity(bytes(raw))
+    need(len(ROOTS) == 13 and set(ROOTS) <= set(definitions), "all original13 requested roots")
+    binding = {"status": "PASS", "whole_image": identity(image_raw), "whole_text": identity(text),
+        "object_count": 99, "public_exports": 111, "import_record_count": 96,
+        "actual_CALL_relocations": 136, "bound_object_texts": spans, "bound_CALL_relocations": rewrites,
+        "bound_metadata_sections": bound_metadata, "linker_gaps": gaps,
+        "entry_addresses": {name: definitions[name]["value"] for name in ROOTS},
+        "retained_original_objects": 91, "replaced_original_objects": 8,
+        "image_or_HIA_entry_invocations": 0}
+    REPORT["independent_whole_image_binding"] = binding
+    write_new(OUTPUT / "whole-image-binding.json", serial(binding))
+    return image, binding
+
+
+def decode_whole_image(image, model, tools):
+    raw = run_command("objdump", loader_prefix(tools) + [str(tools["objdump"]),
+        "-d", "-z", "-w", "-M", "intel", "--insn-width=16", "--section=.text", str(OUTPUT / "analysis.elf")])
+    need(stable_read(OUTPUT / "analysis.elf")[1] == REPORT["linked_image"], "same whole linked image after objdump")
+    section = image["sections"][".text"]
+    text, base = section["data"], section["address"]
+    cursor = base
+    decoded = {}
+    mnemonics = Counter()
+    record_hash = hashlib.sha256()
+    record_crc = 0
+    destination = OUTPUT / "decoded-instructions.jsonl.gz"
+    buffer = bytearray()
+    written = 0
+    compressed_written = 0
+    compressor = zlib.compressobj(9, zlib.DEFLATED, -15)
+    with destination.open("xb") as stream:
+        destination.chmod(0o600)
+        def write_compressed(block):
+            nonlocal compressed_written
+            if not block:
+                return
+            need(compressed_written + len(block) <= MAX_FILE, "complete compressed decoded transcript64MiB cap")
+            charge(len(block))
+            stream.write(block)
+            stream.flush()
+            os.fsync(stream.fileno())
+            compressed_written += len(block)
+        def flush():
+            nonlocal written, record_crc
+            if not buffer:
+                return
+            need(written + len(buffer) <= MAX_FILE, "complete decoded transcript64MiB cap")
+            record_hash.update(buffer)
+            record_crc = zlib.crc32(buffer, record_crc)
+            written += len(buffer)
+            write_compressed(compressor.compress(buffer))
+            buffer.clear()
+        # One RFC1952 member, no filename, mtime=0, level9, OS unspecified.
+        write_compressed(b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\xff")
+        try:
+            for line in raw.decode("ascii").splitlines():
+                match = re.match(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2}[ \t]+)+)(.*)$", line)
+                if not match:
+                    need(not re.match(r"^\s*[0-9a-f]+:", line), "no unparsed hex instruction line")
+                    continue
+                address, octets = int(match[1], 16), bytes.fromhex(match[2])
+                rendered = match[3].split("#", 1)[0].strip()
+                parts = rendered.split(None, 1)
+                need(address == cursor and 0 < len(octets) <= 15 and parts
+                     and text[address - base:address - base + len(octets)] == octets,
+                     "all original objdump instruction bytes and boundaries cover whole image")
+                operation, operands = parts[0], parts[1] if len(parts) == 2 else ""
+                decoded[address] = model["Instruction"](address, octets, operation, operands)
+                mnemonics[operation] += 1
+                cursor += len(octets)
+                buffer.extend(json.dumps({"address": address, "raw_hex": octets.hex(),
+                    "operation": operation, "operands": operands}, sort_keys=True, separators=(",", ":")).encode() + b"\n")
+                if len(buffer) >= 65536:
+                    flush()
+        finally:
+            flush()
+            write_compressed(compressor.flush(zlib.Z_FINISH))
+            write_compressed(struct.pack("<II", record_crc & 0xffffffff, written & 0xffffffff))
+    need(cursor == base + len(text), "all complete original text decoded, no omitted tail")
+    compressed, compressed_record = stable_read(destination)
+    need(len(compressed) == compressed_written and compressed[:10] == b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\xff",
+         "complete deterministic gzip byte readback")
+    decompressor = zlib.decompressobj(31)
+    restored = decompressor.decompress(compressed, MAX_FILE + 1)
+    need(decompressor.eof and not decompressor.unused_data and not decompressor.unconsumed_tail,
+         "one complete gzip member, verified EOF/CRC/trailer and no extra data")
+    need(len(restored) == written and written <= MAX_FILE
+         and hashlib.sha256(restored).hexdigest() == record_hash.hexdigest()
+         and zlib.crc32(restored) & 0xffffffff == record_crc & 0xffffffff,
+         "lossless full decoded transcript after immediate gzip readback")
+    decoded_record = identity(restored)
+    need(decoded_record["bytes"] == written, "uncompressed transcript complete three identities")
+    del restored
+    REPORT["disassembly"] = {"original_tool": TOOL_IDS["objdump"], "readonly_objdump_invocations": 1,
+        "complete_stdout": identity(raw), "complete_text_bytes": len(text), "text_base": base,
+        "decoded_instruction_count": len(decoded), "decoded_mnemonics": dict(sorted(mnemonics.items())),
+        "complete_text_covered": True, "decoded_transcript": {
+            "path": str(destination), "representation": "single-member-gzip", "mtime": 0,
+            "compressed": compressed_record, "uncompressed": decoded_record,
+            "complete_immediate_EOF_CRC_and_byte_hash_readback": True,
+            "uncompressed_disk_copy_created": False},
+        "ordinary_mnemonics_and_operands_trust_original_objdump": True,
+        "independent_full_machine_value_semantics_proved": False}
+    final_inputs()
+    return decoded
+
+
+def original_model():
+    args = types.SimpleNamespace(
+        views_helper=Path(PLAN["files"]["views_stack_helper"]["path"]),
+        analyzer=Path(PLAN["files"]["analyzer"]["path"]),
+        policy=Path(PLAN["files"]["policy"]["path"]))
+    model, provenance, policy = load_original_model(args, LEDGER)
+    REPORT["original_analyzer"] = provenance
+    need(policy["minimum_capacity_multiple"] == 3 and policy["additional_reserve_bytes"] == 4096,
+         "unchanged original component policy")
+    return model, policy
+
+
+def apply_original_analysis(decoded, binding, model, policy):
+    REPORT["original_analyze_roots_calls"] = 1
+    result = analyze_roots(decoded, binding, model, policy)
+    need(result["linked_external_CALL_operands_bound"] == 130 and result["all_96_objects_byte_bound"] is True,
+         "preserve and explicitly identify legacy reporting labels")
+    result["legacy_reporting_literals"] = {
+        "linked_external_CALL_operands_bound": result["linked_external_CALL_operands_bound"],
+        "all_96_objects_byte_bound": result["all_96_objects_byte_bound"]}
+    result["linked_external_CALL_operands_bound"] = binding["actual_CALL_relocations"]
+    result.pop("all_96_objects_byte_bound")
+    result["all_99_objects_byte_bound"] = True
+    need(binding["actual_CALL_relocations"] == 136 and binding["object_count"] == 99
+         and len(result["roots"]) == 13 and {r["export"] for r in result["roots"]} == set(ROOTS),
+         "exact all13 roots in unchanged99 interface")
+    acceptance = []
+    for root in result["roots"]:
+        required = root["incoming_call_inclusive_bytes"] * 3 + 4096
+        need(root["incoming_call_return_address_bytes"] == 8
+             and root["minimum_capacity_multiple"] == 3 and root["additional_reserve_bytes"] == 4096
+             and root["required_standalone_capacity_bytes"] == required,
+             "original incoming CALL8 and3x+4096 arithmetic")
+        boot = [row for row in root["capacities"] if row["name"] == "boot"]
+        need(len(boot) == 1 and boot[0]["bytes"] == 65536
+             and boot[0]["component_only_policy_fits"] is (required <= 65536)
+             and boot[0]["component_only_margin_bytes"] == 65536 - required,
+             "original65536 capacity and truthful margin for every root")
+        acceptance.append({"export": root["export"], "incoming": root["incoming_call_inclusive_bytes"],
+                           "required": required, "capacity": 65536, "margin": 65536 - required,
+                           "fits": required <= 65536})
+    result.update(original_analyze_roots_function_unchanged=True,
+                  original_Analyzer_262144_limit_unchanged=True,
+                  original65536_boot_capacity_unchanged=True,
+                  component_only=True, actual_external_caller_debt_included=False,
+                  fault_or_IRQ_stack_qualified=False, whole_runtime_stack_qualified=False)
+    REPORT["thirteen_root_acceptance"] = acceptance
+    analysis = {"schema": "heptakernel.original99-eight-replacement-thirteen-analysis.v1",
+                "status": "PASS" if all(r["fits"] for r in acceptance) else "FAIL",
+                "stack": result, "acceptance": acceptance,
+                "analyzer": FIXED["analyzer"], "helper": FIXED["views_stack_helper"],
+                "policy": FIXED["policy"], "original_driver": FIXED["stack_original"],
+                "full_linux_acceptance": "HOLD"}
+    REPORT["complete_analysis_report"] = write_new(OUTPUT / "analysis-report.json", serial(analysis))
+    need(all(row["fits"] for row in acceptance), "all13 component roots must fit unchanged65536-byte capacity")
+
+
+def verify_private_tool_copies(tools):
+    for name, wanted in (("ld.bfd", TOOL_IDS["ld"]), ("objdump", TOOL_IDS["objdump"]),
+                         ("ld-linux-x86-64.so.2", LIBRARY_IDS["ld-linux-x86-64.so.2"])):
+        need(stable_read(tools[name])[1] == {**wanted, "mode": 0o500}, "unchanged original executable snapshot")
+    return {name: stable_read(path)[1] for name, path in tools.items()}
+
+
+def main():
+    global DEADLINE
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plan", type=Path, required=True)
+    args = parser.parse_args()
+    need(os.geteuid() == 1000 and os.getegid() == 1000, "unprivileged original account")
+    os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_AS, (MAX_RAM, MAX_RAM))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+    resource.setrlimit(resource.RLIMIT_CPU, (TOTAL_SECONDS, TOTAL_SECONDS))
+    DEADLINE = time.monotonic() + TOTAL_SECONDS
+    signal.signal(signal.SIGALRM, timeout_signal)
+    signal.setitimer(signal.ITIMER_REAL, TOTAL_SECONDS)
+    tool_copies = None
+    try:
+        REPORT["phase"] = "input-admission"
+        admit_plan(args.plan)
+        replacements = admit_compilations()
+        rows, raws, originals, definitions = admit_graph(replacements)
+        REPORT["phase"] = "original-tool-dependencies"
+        tool_copies, dependencies = prepare_tools()
+        observe_loader_lists(tool_copies, dependencies)
+        verify_private_tool_copies(tool_copies)
+        REPORT["phase"] = "single-original-static-link"
+        image_raw = link_once(rows, tool_copies)
+        image, binding = verify_linked_image(image_raw, rows, raws, originals)
+        REPORT["phase"] = "single-original-readonly-objdump"
+        model, policy = original_model()
+        decoded = decode_whole_image(image, model, tool_copies)
+        REPORT["phase"] = "unchanged-thirteen-root-Analyzer"
+        apply_original_analysis(decoded, binding, model, policy)
+        REPORT["phase"] = "complete-final-readback"
+        final_inputs()
+        REPORT["tool_copy_final_readback"] = verify_private_tool_copies(tool_copies)
+        REPORT["complete_input_identities_and_modes"] = dict(INPUTS)
+        REPORT["whole_physical_budget_before_report"] = charge(full=True)
+        need([row["label"] for row in COMMANDS] == ["ld-list", "objdump-list", "link", "objdump"],
+             "two dependency observations, one original link, one readonly disassembly")
+        REPORT.update(status="PASS", phase="complete", all_original_inputs_final_reread=True)
+    except BaseException as error:
+        REPORT.update(status="FAIL", error={"type": type(error).__name__, "message": str(error),
+                                           "traceback": traceback.format_exc()},
+                      original_outputs_preserved=True, automatic_retry=False,
+                      complete_input_identities_and_modes=dict(INPUTS))
+        if OUTPUT is not None and OUTPUT.is_dir():
+            try:
+                final_inputs()
+                if tool_copies is not None:
+                    REPORT["tool_copy_failure_readback"] = verify_private_tool_copies(tool_copies)
+                REPORT["whole_physical_budget_on_failure"] = charge(reserve=0, full=True)
+            except BaseException as secondary:
+                REPORT["failure_readback_error"] = {"type": type(secondary).__name__, "message": str(secondary)}
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+    receipt = None
+    if OUTPUT is not None and OUTPUT.is_dir():
+        try:
+            receipt = write_new(OUTPUT / "report.json", serial(REPORT), failure=True)
+        except BaseException as error:
+            REPORT["status"] = "FAIL"
+            REPORT["final_receipt_error"] = {"type": type(error).__name__, "message": str(error)}
+    summary = {"status": REPORT["status"], "report": receipt,
+               "actual_HIA_compiler_calls": 0, "actual_native_entries": 0, "guest_executions": 0,
+               "tool_commands_started": sum(row["started"] is True for row in COMMANDS),
+               "static_linker_calls": sum(row["label"] == "link" and row["started"] is True for row in COMMANDS),
+               "readonly_objdump_calls": sum(row["label"] == "objdump" and row["started"] is True for row in COMMANDS),
+               "automatic_retry": False}
+    for key in ("error", "final_receipt_error", "thirteen_root_acceptance"):
+        if key in REPORT:
+            summary[key] = REPORT[key]
+    print(json.dumps(summary, sort_keys=True))
+    return 0 if REPORT["status"] == "PASS" and receipt is not None else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

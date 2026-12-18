@@ -1,0 +1,226 @@
+name: Qualify eight VFS replacements with original tools
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths: ["validation/vfs-eight-ci-8180/trigger.json"]
+permissions:
+  contents: write
+concurrency:
+  group: vfs-eight-original-tools-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  original-qualification:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.repository == 'TrillionniumFoundation/HeptaKernel'
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DECLARED_CONTAINER: debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+      EXECUTION_GATE: REVIEWED_FINITE_VFS_EIGHT_COMPILE_LINK_STACK13
+    steps:
+      - name: Supply the fixed CI package environment
+        run: |
+          set -euo pipefail
+          umask 022
+          hepta_vfs_task=/var/tmp/heptakernel-8180-vfs-eight-ci-01
+          test ! -e "$hepta_vfs_task"
+          test ! -L "$hepta_vfs_task"
+          mkdir -m 755 "$hepta_vfs_task"
+          mkdir -m 755 "$hepta_vfs_task/artifacts"
+          mkdir -m 755 "$hepta_vfs_task/artifacts/setup"
+          hepta_vfs_setup="$hepta_vfs_task/artifacts/setup"
+          trap 'hepta_vfs_setup_status=$?; printf "%s\n" "$hepta_vfs_setup_status" > /var/tmp/heptakernel-8180-vfs-eight-ci-01/artifacts/setup/step.exit' EXIT
+          printf '%s\n' "$DECLARED_CONTAINER" > "$hepta_vfs_setup/declared-container.txt"
+          printf '%s\n' 'apt-get update' > "$hepta_vfs_setup/update.argv.txt"
+          apt-get update > "$hepta_vfs_setup/update.stdout" 2> "$hepta_vfs_setup/update.stderr"
+          hepta_vfs_packages=(
+            'binutils=2.44-3'
+            'binutils-common=2.44-3'
+            'binutils-x86-64-linux-gnu=2.44-3'
+            'ca-certificates=20250419+deb13u1'
+            'git=1:2.47.3-0+deb13u1'
+            'libbinutils=2.44-3'
+            'libc6=2.41-12+deb13u6'
+            'libctf-nobfd0=2.44-3'
+            'libctf0=2.44-3'
+            'libjansson4=2.14-2+b3'
+            'libsframe1=2.44-3'
+            'python3=3.13.5-1'
+          )
+          printf '%s\n' apt-get install -y --no-install-recommends "${hepta_vfs_packages[@]}" > "$hepta_vfs_setup/install.argv.txt"
+          apt-get install -y --no-install-recommends "${hepta_vfs_packages[@]}" > "$hepta_vfs_setup/install.stdout" 2> "$hepta_vfs_setup/install.stderr"
+          dpkg-query -W -f='${binary:Package}\t${Version}\n' > "$hepta_vfs_setup/installed-packages.txt" 2> "$hepta_vfs_setup/installed-packages.stderr"
+
+      - name: Read the exact source commit and fixed byte transports
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/vfs-eight-original-tools.yml
+            /tools/check_disk_init_shared_frame_objects.py
+            /tools/export_vfs_eight_ci_originals.py.in
+            /tools/observe_vfs_eight_replacement_stack.py.in
+            /tools/observe_vfs_three_original_views_lexical_compile.py.in
+            /tools/prepare_vfs_eight_ci_data.py.in
+            /tools/run_vfs_eight_ci.py.in
+            /validation/original-views-toolchain-recovery-8180/toolchains-original.tar.gz
+            /validation/original99-object-data-recovery-8180/inputs/objects-a.tar.gz.b64
+            /validation/original99-object-data-recovery-8180/inputs/objects-b.tar.gz.b64
+            /validation/original99-object-data-recovery-8180/inputs/original-graph-report.json
+            /validation/original99-object-data-recovery-8180/inputs/original-linker.bin.b64
+            /validation/original99-object-data-recovery-8180/inputs/original-objdump.bin.b64
+            /validation/original99-object-data-recovery-8180/inputs/original-transports.json
+            /validation/vfs-eight-ci-8180/control-plan.json
+            /validation/vfs-eight-ci-8180/inputs/vfs-owner.hepta.in
+            /validation/vfs-eight-ci-8180/inputs/vfs-ram.hepta.in
+            /validation/vfs-eight-ci-8180/inputs/vfs-rwf.hepta.in
+            /validation/vfs-eight-ci-8180/trigger.json
+            /validation/vfs-eight-ci-data-preparation-source-8180/inputs/original-tool-environment.json
+            /validation/vfs-eight-ci-data-preparation-source-8180/original-libraries/ld-linux-x86-64.so.2.b64
+            /validation/vfs-eight-ci-data-preparation-source-8180/original-libraries/libbfd-2.44-system.so.b64
+            /validation/vfs-eight-ci-data-preparation-source-8180/original-libraries/libc.so.6.b64
+            /validation/vfs-eight-ci-data-preparation-source-8180/original-libraries/libctf.so.0.b64
+            /validation/vfs-eight-ci-data-preparation-source-8180/original-libraries/libjansson.so.4.b64
+            /validation/vfs-eight-ci-data-preparation-source-8180/original-libraries/libopcodes-2.44-system.so.b64
+            /validation/vfs-eight-ci-data-preparation-source-8180/original-libraries/libsframe.so.1.b64
+            /validation/vfs-eight-ci-data-preparation-source-8180/original-libraries/libz.so.1.b64
+            /validation/vfs-eight-ci-data-preparation-source-8180/original-libraries/libzstd.so.1.b64
+            /validation/vfs-eight-ci-data-preparation-source-8180/plan.json
+            /validation/vfs-eight-stack-observer-source-8180/input-plan.template.json
+            /validation/vfs-eight-stack-observer-source-8180/inputs/elf-byte-reader.py
+            /validation/vfs-eight-stack-observer-source-8180/inputs/graph-byte-reader.py
+            /validation/vfs-eight-stack-observer-source-8180/inputs/original-Analyzer.py
+            /validation/vfs-eight-stack-observer-source-8180/inputs/original-tool-environment.json
+            /validation/vfs-eight-stack-observer-source-8180/inputs/original13-driver.py
+            /validation/vfs-eight-stack-observer-source-8180/inputs/stack-policy.json
+            /validation/vfs-eight-stack-observer-source-8180/inputs/views-stack-helper.py
+            /validation/vfs-profiles4-original-compile-ai395-4639/original-output.tar.gz.b64
+            /validation/views4-stack-ai395-original-compile-4555/original-output.tar.gz.b64
+
+
+      - name: Verify complete fixed sources and Python syntax
+        run: |
+          set -euo pipefail
+          umask 022
+          hepta_vfs_setup=/var/tmp/heptakernel-8180-vfs-eight-ci-01/artifacts/setup
+          hepta_vfs_git=(git -c "safe.directory=$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE")
+          test "$("${hepta_vfs_git[@]}" rev-parse HEAD)" = "$GITHUB_SHA"
+          "${hepta_vfs_git[@]}" status --porcelain=v1 --untracked-files=all > "$hepta_vfs_setup/initial-git-status.txt"
+          test ! -s "$hepta_vfs_setup/initial-git-status.txt"
+          /usr/bin/python3 -I -S -B - <<'PY' > "$hepta_vfs_setup/source-admission.stdout" 2> "$hepta_vfs_setup/source-admission.stderr"
+          import ast, hashlib, json, os, pathlib, stat, sys
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          fixed = {
+            "tools/run_vfs_eight_ci.py.in": "cf884f84e3edc0e9756e1c56ab3c49c9cbbdf074",
+            "tools/export_vfs_eight_ci_originals.py.in": "9e741a4a8dd67995dd6fada31f131aed497188c8",
+            "validation/vfs-eight-ci-8180/control-plan.json": "f6191e7c451adf99955530a0e8a1885d73fc8155",
+          }
+          def read(relative):
+              path = root / relative
+              info = path.lstat()
+              if not stat.S_ISREG(info.st_mode) or path.is_symlink() or info.st_nlink != 1:
+                  raise ValueError("ordinary fixed source: " + relative)
+              raw = path.read_bytes()
+              if len(raw) != info.st_size:
+                  raise ValueError("complete fixed source: " + relative)
+              result = {"bytes":len(raw), "sha256":hashlib.sha256(raw).hexdigest(),
+                        "git_blob":hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+              return raw, result
+          for relative, blob in fixed.items():
+              raw, observed = read(relative)
+              if observed["git_blob"] != blob:
+                  raise ValueError("exact root source identity: " + relative)
+          plan = json.loads(read("validation/vfs-eight-ci-8180/control-plan.json")[0])
+          if tuple(sys.version_info[:2]) != (3, 13) or not sys.flags.isolated or not sys.flags.no_site or not sys.flags.dont_write_bytecode:
+              raise ValueError("Python 3.13 -I -S -B")
+          parsed = []
+          for relative, expected in sorted(plan["source_files"].items()):
+              raw, observed = read(relative)
+              if observed != {field:expected[field] for field in observed}:
+                  raise ValueError("complete source identity: " + relative)
+              if relative.endswith((".py", ".py.in")):
+                  ast.parse(raw, filename=relative)
+                  parsed.append(relative)
+          for relative in ("tools/run_vfs_eight_ci.py.in", "tools/export_vfs_eight_ci_originals.py.in"):
+              ast.parse(read(relative)[0], filename=relative)
+              parsed.append(relative)
+          print(json.dumps({"status":"COMPLETE_FIXED_SOURCE_AND_PYTHON_SYNTAX_PASS",
+                            "source_files":len(plan["source_files"]), "parsed_python_sources":parsed,
+                            "python":sys.version, "source_commit":os.environ["GITHUB_SHA"]}, sort_keys=True))
+          PY
+
+      - name: Prepare originals, compile three sources twice, and qualify thirteen roots
+        run: |
+          set -euo pipefail
+          umask 022
+          /usr/bin/python3 -I -S -B "$GITHUB_WORKSPACE/tools/run_vfs_eight_ci.py.in" \
+            --checkout "$GITHUB_WORKSPACE" \
+            --plan "$GITHUB_WORKSPACE/validation/vfs-eight-ci-8180/control-plan.json" \
+            --plan-git-blob "f6191e7c451adf99955530a0e8a1885d73fc8155"
+
+      - name: Retain the final tracked-source comparison
+        if: always()
+        run: |
+          set -euo pipefail
+          hepta_vfs_setup=/var/tmp/heptakernel-8180-vfs-eight-ci-01/artifacts/setup
+          test -d "$hepta_vfs_setup"
+          git -c "safe.directory=$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" \
+            status --porcelain=v1 --untracked-files=all > "$hepta_vfs_setup/final-git-status.txt"
+          test ! -s "$hepta_vfs_setup/final-git-status.txt"
+
+      - name: Export all retained original bytes to finite Git blob parts
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_EXPORTER_GIT_BLOB: 9e741a4a8dd67995dd6fada31f131aed497188c8
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B - <<'PY'
+          import hashlib, os, pathlib, stat, sys
+          source = pathlib.Path(os.environ["GITHUB_WORKSPACE"]) / "tools/export_vfs_eight_ci_originals.py.in"
+          info = source.lstat()
+          if not stat.S_ISREG(info.st_mode) or source.is_symlink() or info.st_nlink != 1:
+              raise ValueError("ordinary exporter source")
+          raw = source.read_bytes()
+          observed = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+          if len(raw) != info.st_size or observed != os.environ["EXPECTED_EXPORTER_GIT_BLOB"]:
+              raise ValueError("complete exact exporter source")
+          remaining = []
+          for status in pathlib.Path("/proc").glob("[0-9]*/status"):
+              try:
+                  lines = status.read_text().splitlines()
+              except FileNotFoundError:
+                  continue
+              fields = {line.split(":",1)[0]:line.split(":",1)[1].strip() for line in lines if ":" in line}
+              if "1000" in fields.get("Uid","").split():
+                  remaining.append(status.parent.name)
+          if remaining:
+              raise ValueError("export requires every isolated UID1000 worker to finish: " + ",".join(remaining))
+          sys.argv = [str(source)]
+          namespace = {"__name__":"__main__", "__file__":str(source), "__builtins__":__builtins__}
+          exec(compile(raw,str(source),"exec"),namespace)
+          PY
+
+      - name: Keep the complete original files as a downloadable artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vfs-eight-original-tools-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          include-hidden-files: true
+          if-no-files-found: error
+          path: |
+            /var/tmp/heptakernel-8180-vfs-eight-ci-01/
+            /var/tmp/heptakernel-8180-vfs-eight-checkout-01/
+            /var/tmp/heptakernel-8180-original99-data-01/
+            /var/tmp/heptakernel-8180-views3-stack-02/
+            /var/tmp/heptakernel-8180-saved-compile-inputs-01/
+            /var/tmp/heptakernel-8180-ci-data-preparation-01/
