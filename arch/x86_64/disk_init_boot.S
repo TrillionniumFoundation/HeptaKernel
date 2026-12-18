@@ -80,21 +80,22 @@ long64:
     leaq boot_top(%rip),%rsp
     /* HIA validates and constructs all late descriptor-table bytes. The
      * already loaded bootstrap GDT remains usable throughout publication. */
-    incq descriptor_state(%rip)
+descriptor_start_arguments_site:
 descriptor_arguments_site:
     leaq descriptor_request(%rip),%rdi
     movl $2128,%esi
     leaq idt(%rip),%rdx
-    movl $4200,%ecx
+    movl $4216,%ecx
     leaq gdt(%rip),%r8
     movl $72,%r9d
+descriptor_start_call_site:
 descriptors_call_site:
-    call native_disk_init_descriptor_tables
+    call native_disk_init_descriptor_start
+descriptor_start_call_return:
 descriptors_call_return:
-    movl %eax,%eax
-    movq %rax,descriptor_state+8(%rip)
-    testl %eax,%eax
+    testq %rax,%rax
     jne fatal_status
+descriptor_start_guard_return:
 descriptor_activate_site:
 activation_start_arguments_site:
     leaq activation_state(%rip),%rdi
@@ -677,6 +678,14 @@ user_pd: .skip 4096
 user_pt: .skip 4096
 idt: .skip 4096
 tss: .skip 104
+descriptor_state: .skip 16
+descriptor_tables_observation_end:
+.if descriptor_state-idt != 4200
+.error "descriptor observations must follow the original IDT/TSS root"
+.endif
+.if descriptor_tables_observation_end-idt != 4216
+.error "descriptor table and observation authority must remain 4216 bytes"
+.endif
 .balign 4096
 user_first: .skip 4096
 user_second: .skip 4096
@@ -733,7 +742,8 @@ paging_receipt: .skip 32
 paging_reload_state: .skip 16
 pic_mask_state: .skip 16
 stop_report_state: .skip 16
-descriptor_state: .skip 16
+/* Keep the former observation slot and every subsequent address. */
+descriptor_state_reserved: .skip 16
 elf_pages_state: .skip 16
 activation_state: .skip 32
 user_context_state: .skip 16

@@ -17,13 +17,17 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_activation_start_runtime_build_support as owner
+import disk_init_paging_activate_runtime_build_support as paging
 import disk_init_activation_start_build_support as component
 
 
 def activation_start_layer(current):
     if current['schema']==owner.SCHEMA:return current
-    assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==94
-    layer=runtime.native.read_preserved_runtime(current)
+    if current['schema']==runtime.native.SCHEMA:
+        assert current['linked_object_count']==95
+        current=runtime.native.read_preserved_runtime(current)
+    assert current['schema']==paging.SCHEMA and current['linked_object_count']==94
+    layer=paging.read_preserved_runtime(current)
     assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==93
     return layer
 
@@ -112,7 +116,7 @@ def constructor_controls(paths,symbols,output):
     controls=[]
     for index,path in enumerate(paths):
         raw=path.read_bytes();parsed=runtime.elf(raw);text=parsed['sections']['.text']
-        for name,delta in (('constructor-observation',3),('constructor-refusal-target',13)):
+        for name,delta in (('constructor-status-width',0),('constructor-refusal-target',5)):
             changed=bytearray(raw);offset=text['offset']+symbols['descriptors_call_return']+delta-text['address']
             changed[offset]^=1;target=output/f'{parsed["bits"]}-{name}.elf';target.write_bytes(changed)
             pair=list(paths);pair[index]=target

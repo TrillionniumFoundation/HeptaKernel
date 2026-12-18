@@ -8,7 +8,7 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Native runtime verification requires Python assertions; disable -O and PYTHONOPTIMIZE')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
-import disk_init_paging_activate_runtime_build_support as native
+import disk_init_descriptor_start_runtime_build_support as native
 import check_disk_init_boot_stack as boot_stack
 import check_disk_init_fault_stack as fault_stack
 import check_disk_init_syscall_exit_stack as syscall_exit_stack
@@ -21,6 +21,7 @@ WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
 COMPILERS=('core-compiler','kernel-compiler-dir','views-compiler-dir','subviews-compiler-dir','disjoint-compiler-dir','capture-compiler-dir','user-frame-compiler-dir','irq-compiler-dir','vm-views-compiler-dir','user-views-compiler-dir','anoncall-compiler-dir','bootcall-compiler-dir')
 CALLS={name:symbol for name,symbol in native.EXPORTS.items() if name in ('descriptors','memory','memory_start','paging','loader_alias_retire','anon_init','stop_report','snapshot','exec_start','pages','stack','user_context','timer_start','gs','setup','enter','bridge')}
+CALLS['descriptors']=native.EXPORTS['descriptor_start']
 CALLS['memory']=native.EXPORTS['memory_admit']
 CALLS['stack']=native.EXPORTS['stack_start']
 CALLS['user_context']=native.EXPORTS['context_start']
@@ -49,7 +50,7 @@ def check_assembly_disassembly(dis,observer):
     assert not re.search(r'\bint\s+\$0x80|\bout\s+[^\n]*\$0xf4',dis)
     assert not re.search(r'\bout\w*\s+[^\n]*\$0x(?:21|a1|e9)\b',dis)
 
-def runtime_source_paths():return set(boot_stack.source_paths())|set(fault_stack.source_paths())|set(syscall_exit_stack.source_paths())|set(callback_finish_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_runtime_disassembly.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_context_start_runtime_binding.py',ROOT/'tests/test_disk_init_pages_start_runtime_binding.py',ROOT/'tests/test_disk_init_anon_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_start_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_transport.py',ROOT/'tests/test_disk_init_exit_publish_runtime_binding.py',ROOT/'tests/test_disk_init_exit_publish_transport.py',ROOT/'tests/test_disk_init_callback_observe_runtime_binding.py',ROOT/'tests/test_disk_init_callback_observe_transport.py',ROOT/'tests/test_disk_init_callback_finish_runtime_binding.py',ROOT/'tests/test_disk_init_callback_finish_transport.py',ROOT/'tests/test_disk_init_stop_start_runtime_binding.py',ROOT/'tests/test_disk_init_stop_start_transport.py',ROOT/'tests/test_disk_init_activation_start_runtime_binding.py',ROOT/'tests/test_disk_init_activation_start_transport.py',ROOT/'tests/test_disk_init_paging_activate_runtime_binding.py',ROOT/'tests/test_disk_init_paging_activate_transport.py',ROOT/'tests/test_disk_init_cr3_refusal.py',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py'}
+def runtime_source_paths():return set(boot_stack.source_paths())|set(fault_stack.source_paths())|set(syscall_exit_stack.source_paths())|set(callback_finish_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_runtime_disassembly.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_context_start_runtime_binding.py',ROOT/'tests/test_disk_init_pages_start_runtime_binding.py',ROOT/'tests/test_disk_init_anon_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_start_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_transport.py',ROOT/'tests/test_disk_init_exit_publish_runtime_binding.py',ROOT/'tests/test_disk_init_exit_publish_transport.py',ROOT/'tests/test_disk_init_callback_observe_runtime_binding.py',ROOT/'tests/test_disk_init_callback_observe_transport.py',ROOT/'tests/test_disk_init_callback_finish_runtime_binding.py',ROOT/'tests/test_disk_init_callback_finish_transport.py',ROOT/'tests/test_disk_init_stop_start_runtime_binding.py',ROOT/'tests/test_disk_init_stop_start_transport.py',ROOT/'tests/test_disk_init_activation_start_runtime_binding.py',ROOT/'tests/test_disk_init_activation_start_transport.py',ROOT/'tests/test_disk_init_paging_activate_runtime_binding.py',ROOT/'tests/test_disk_init_paging_activate_transport.py',ROOT/'tests/test_disk_init_descriptor_start_runtime_binding.py',ROOT/'tests/test_disk_init_descriptor_start_transport.py',ROOT/'tests/test_disk_init_cr3_refusal.py',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py',ROOT/'tests/disk_init_runtime_support.py'}
 def source_paths():return sorted(set(native.source_paths())|runtime_source_paths())
 ROOTS=(('gdt',72,'mutable'),('boot_request',32,'request'),('exec_fetch_context',512,'mutable'),
  ('startup',152,'mutable'),('system_context',122880,'system-context'),('pml4',24576,'page-tables'),
@@ -109,9 +110,16 @@ def exec_start_physical_views(symbols,loads,resident_roots):
             contained.append(dict(name=root['name'],offset=root['start']-late,bytes=root['bytes']))
     assert {'startup','elf_page_work','elf_envelope'}<=set(row['name'] for row in contained)
     assert not any(root['name']=='exec_start_late' for root in resident_roots)
+    reserved=symbols['descriptor_state_reserved'];observation=symbols['descriptor_state']
+    assert reserved==late+736 and reserved+16==symbols['elf_pages_state']
+    assert observation==symbols['idt']+4200 and observation+16<=late
+    assert not any(root['start']<reserved+16 and reserved<root['end'] for root in resident_roots)
     return dict(views=views,late_regions=dict(startup=[0,152],preserved_gap=[152,1104],image=[1256,65536]),
         contained_resident_roots=contained,three_views_pairwise_disjoint=True,
         all_four_active_stacks_excluded=True,existing_resident_inventory_unchanged=True,
+        resident_inventory_unchanged_scope='ROOTS names and declared byte sizes only',
+        descriptor_observation_relocation=dict(old_address=reserved,new_address=observation,bytes=16),
+        reserved_preserved_gap=[736,16],
         late_pt_load_flags=6,runtime_pt_load_flags=6,request_relocation=False,
         readonly_disk_borrow_is_not_hardware_write_protection=True)
 
@@ -124,7 +132,7 @@ def context_start_physical_views(symbols,loads,resident_roots):
         stack_request=496,stack_receipt=536,startup_end=552,load_scratch=552,
         exec_prepare_startup_end=616,elf_page_work=624,elf_page_work_end=1112,
         paging_receipt=1120,paging_reload_state=1152,pic_mask_state=1168,
-        stop_report_state=1184,descriptor_state=1200,elf_pages_state=1216,
+        stop_report_state=1184,descriptor_state_reserved=1200,elf_pages_state=1216,
         activation_state=1232,user_context_state=1264,irq_state=1280)
     assert all(symbols[name]==base+offset for name,offset in offsets.items())
     views=[dict(name='request',address=symbols['user_context_request'],bytes=80,readonly=True),
@@ -145,12 +153,20 @@ def context_start_physical_views(symbols,loads,resident_roots):
             contained.append(dict(name=root['name'],offset=root['start']-base,bytes=root['bytes']))
     assert {row['name'] for row in contained}=={'user_context','captured_frame','fault_record','startup',
         'elf_page_work','paging_receipt','paging_reload_state','pic_mask_state','stop_report_state',
-        'descriptor_state','elf_pages_state','activation_state','user_context_state'}
+        'elf_pages_state','activation_state','user_context_state'}
     assert not any(row['name']=='context_start_late' for row in resident_roots)
+    reserved=symbols['descriptor_state_reserved'];observation=symbols['descriptor_state']
+    assert reserved==base+1200 and reserved+16==symbols['elf_pages_state']
+    assert observation==symbols['idt']+4200 and observation+16<=base
+    assert not any(row['start']<reserved+16 and reserved<row['end'] for row in resident_roots)
     return dict(views=views,late_base=base,late_bytes=1280,region_offsets=offsets,
         provider_regions=dict(startup=[464,88],context=[0,192]),counter_fields=dict(calls=1264,status=1272),
         contained_resident_roots=contained,all_four_active_stacks_excluded=True,
-        existing_resident_inventory_unchanged=True,request_relocation=False,
+        existing_resident_inventory_unchanged=True,
+        resident_inventory_unchanged_scope='ROOTS names and declared byte sizes only',
+        descriptor_observation_relocation=dict(old_address=reserved,new_address=observation,bytes=16),
+        reserved_preserved_gap=[1200,16],relocated_observation_outside_context_aggregate=True,
+        request_relocation=False,
         aggregate_starts_at_irq_stack_exclusive_end=True,pt_load_permissions_unchanged=True)
 
 def pages_start_physical_views(symbols,loads,resident_roots):
@@ -186,6 +202,9 @@ def pages_start_physical_views(symbols,loads,resident_roots):
         literal_provider_regions_pairwise_disjoint=True,
         contained_resident_roots=retained['contained_resident_roots'],
         existing_resident_inventory_unchanged=True,all_four_active_stacks_excluded=True,
+        resident_inventory_unchanged_scope='ROOTS names and declared byte sizes only',
+        descriptor_observation_relocation=retained['descriptor_observation_relocation'],
+        reserved_preserved_gap=retained['reserved_preserved_gap'],
         runtime_pt_load_flags=6,late_pt_load_flags=6,
         loader_alias=dict(virtual=0x610000,bytes=20480,writable=True,executable=False,user_accessible=False,
             claim_receipt_address=symbols['user_memory_work'],claim_receipt_bytes=256,
@@ -243,8 +262,15 @@ def paging_start_physical_views(symbols,loads,resident_roots):
     offsets=dict(boot_request=0,exec_fetch_context=32,runtime_state=32,
         system_context=4016,anon_context=4016,paging_request=57264,
         user_memory_work=57328,pml4=126896,pdpt=130992,kernel_pd=135088,
-        copy_pt=139184,user_pd=143280,user_pt=147376,idt=151472,boot_work=167856,boot_stack=184240)
+        copy_pt=139184,user_pd=143280,user_pt=147376,idt=151472,descriptor_state=155672,boot_work=167856,boot_stack=184240)
     assert all(symbols[name]==startup+offset for name,offset in offsets.items())
+    reserved=symbols['descriptor_state_reserved'];observation=symbols['descriptor_state']
+    assert observation==symbols['idt']+4200
+    assert reserved==symbols['user_context']+1200 and reserved>=end
+    assert reserved+16==symbols['elf_pages_state']
+    assert not any(r['start']<reserved+16 and reserved<r['end'] for r in resident_roots)
+    assert [r for r in resident_roots if r['name']=='descriptor_state']==[
+        dict(name='descriptor_state',start=observation,end=observation+16,bytes=16,kind='mutable')]
     assert symbols['runtime_state']+30*8==startup+272
     assert symbols['runtime_state']+31*8==startup+280
     assert symbols['paging_request']+320==symbols['user_memory_work']+256
@@ -264,7 +290,7 @@ def paging_start_physical_views(symbols,loads,resident_roots):
         if root['start']<end and startup<root['end']:
             assert startup<=root['start']<root['end']<=end and root['kind']!='stack'
             contained.append(dict(name=root['name'],offset=root['start']-startup,bytes=root['bytes']))
-    assert {r['name'] for r in contained}=={'boot_request','exec_fetch_context','system_context','pml4','idt','user_first','boot_work'}
+    assert {r['name'] for r in contained}=={'boot_request','exec_fetch_context','system_context','pml4','idt','descriptor_state','user_first','boot_work'}
     receipt=symbols['paging_receipt']
     receipt_roots=[r for r in resident_roots if r['start']<receipt+32 and receipt<r['end']]
     assert receipt_roots==[dict(name='paging_receipt',start=receipt,end=receipt+32,bytes=32,kind='mutable')]
@@ -279,7 +305,12 @@ def paging_start_physical_views(symbols,loads,resident_roots):
         counter_fields=dict(calls=272,status=280),
         startup_preserved_regions=[[0,272],[288,126608],[151472,32768]],
         contained_resident_roots=contained,receipt_root=receipt_roots[0],
-        existing_resident_inventory_unchanged=True,two_public_roots_pairwise_disjoint=True,
+        existing_resident_inventory_unchanged=True,
+        resident_inventory_unchanged_scope='ROOTS names and declared byte sizes only',
+        descriptor_observation_relocation=dict(old_address=symbols['descriptor_state_reserved'],
+            new_address=symbols['descriptor_state'],bytes=16),
+        descriptor_observation_preserved_region=[155672,16],
+        former_observation_slot_outside_startup_aggregate=True,two_public_roots_pairwise_disjoint=True,
         provider_regions_pairwise_disjoint=True,all_four_active_stacks_excluded=True,
         startup_ends_at_boot_stack_exclusive_start=True,pt_load_permissions_unchanged=True,
         phase2_kept_before_memory_start=True,phase_offset_in_preserved_region=48,
@@ -410,6 +441,67 @@ def paging_activate_physical_views(symbols,loads,resident_roots):
         no_overlapping_aggregate_root=True,pt_load_permissions_unchanged=True,
         live_cr3_and_interrupt_state_require_original_terminal=True,
         compiler_proves_physical_authority=False)
+
+def descriptor_start_physical_views(symbols,loads,resident_roots):
+    """Borrow only the adjacent table/observation roots and the original GDT."""
+    table=symbols['idt'];observation=symbols['descriptor_state']
+    reserved=symbols['descriptor_state_reserved']
+    assert table%4096==0 and symbols['gdt']%16==0 and observation%8==0
+    assert symbols['tss']==table+4096 and observation==table+4200
+    assert symbols['descriptor_tables_observation_end']==table+4216
+    assert reserved==symbols['user_context']+1200 and reserved+16==symbols['elf_pages_state']
+    assert symbols['stop_report_state']+16==reserved
+    roots={row['name']:row for row in resident_roots}
+    assert len(roots)==len(resident_roots)
+    expected=[dict(name='idt',start=table,end=table+4200,bytes=4200,kind='descriptor-table'),
+        dict(name='descriptor_state',start=observation,end=observation+16,bytes=16,kind='mutable')]
+    assert sorted((r for r in resident_roots if r['start']<table+4216 and table<r['end']),
+        key=lambda r:r['start'])==expected
+    assert roots['descriptor_request']==dict(name='descriptor_request',start=symbols['descriptor_request'],
+        end=symbols['descriptor_request']+2128,bytes=2128,kind='readonly')
+    assert roots['gdt']==dict(name='gdt',start=symbols['gdt'],end=symbols['gdt']+72,bytes=72,kind='mutable')
+    assert not any(r['start']<reserved+16 and reserved<r['end'] for r in resident_roots)
+    views=[dict(name='request',address=symbols['descriptor_request'],bytes=2128,readonly=True),
+        dict(name='tables_and_observation',address=table,bytes=4216,readonly=False),
+        dict(name='gdt',address=symbols['gdt'],bytes=72,readonly=False)]
+    intervals=sorted((v['address'],v['address']+v['bytes']) for v in views)
+    assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
+    for view in views:
+        first,last=view['address'],view['address']+view['bytes']
+        owners=[p for p in loads if p['physical']<=first<last<=p['physical']+p['memory_bytes']]
+        assert len(owners)==1 and owners[0]['flags']==(5 if view['readonly'] else 6)
+    for stem,size in (('boot',65536),('fault',16384),('syscall',262144),('irq',262144)):
+        first,last=symbols[stem+'_stack'],symbols[stem+'_top']
+        assert last-first==size
+        assert all(stop<=first or last<=start for start,stop in intervals)
+    paging=roots['pml4']
+    assert paging==dict(name='pml4',start=symbols['pml4'],end=symbols['pml4']+24576,
+        bytes=24576,kind='page-tables')
+    assert all(stop<=paging['start'] or paging['end']<=start for start,stop in intervals)
+    zero_regions=[]
+    for name,first,size in (('tables_and_observation',table,4216),('descriptor_state_reserved',reserved,16)):
+        owners=[p for p in loads if p['physical']<=first<first+size<=p['physical']+p['memory_bytes']]
+        assert len(owners)==1 and owners[0]['flags']==6
+        assert owners[0]['physical']+owners[0]['file_bytes']<=first
+        zero_regions.append(dict(name=name,address=first,bytes=size,initial_value=0,
+            authority='ELF PT_LOAD zero-filled memory tail'))
+    assert observation-symbols['boot_request']==155672
+    assert 151472<=155672 and 155672+16<=184240
+    assert 552<=1200 and 1200+16<=1264
+    return dict(views=views,root_bytes=[2128,4216,72],provider_root_bytes=[2128,4200,72],
+        provider_regions=dict(request=[0,2128],tables=[0,4200],gdt=[0,72]),
+        counter_fields=dict(calls=4200,status=4208),observation_resident_roots=expected,
+        joint_table_observation_authority=True,table_and_observation_exactly_adjacent=True,
+        no_overlapping_aggregate_root=True,all_four_active_stacks_excluded=True,
+        live_page_tables_excluded=True,request_and_mutable_roots_pairwise_disjoint=True,
+        initial_zero_regions=zero_regions,descriptor_observation_relocation=dict(
+            old_address=reserved,new_address=observation,bytes=16,
+            old_context_offset=1200,new_paging_startup_offset=155672),
+        old_context_slot_reserved_without_resident_authority=True,
+        old_slot_outside_context_provider_writes=True,new_observation_inside_paging_preserved_region=True,
+        new_resident_roots=0,resident_root_names_and_declared_sizes_unchanged=True,
+        descriptor_observation_address_unchanged=False,compiler_proves_physical_authority=False,
+        atomic_live_descriptor_update_claimed=False)
 
 def physical_binding(path):
     image=elf(Path(path).read_bytes());symbols={n:r['value'] for n,r in image['symbols'].items()}
@@ -549,6 +641,7 @@ def physical_binding(path):
     stop_start_views=stop_start_physical_views(symbols,loads,roots)
     activation_start_views=activation_start_physical_views(symbols,loads,roots)
     paging_activate_views=paging_activate_physical_views(symbols,loads,roots)
+    descriptor_start_views=descriptor_start_physical_views(symbols,loads,roots)
     return dict(symbols=symbols,ownership_reservations=ranges,resident_roots=roots,
       native_exec_start_views=exec_start_views['views'],native_exec_start_containment=exec_start_views,
       native_context_start_views=context_start_views['views'],native_context_start_containment=context_start_views,
@@ -560,6 +653,7 @@ def physical_binding(path):
       native_stop_start_views=stop_start_views['views'],native_stop_start_containment=stop_start_views,
       native_activation_start_views=activation_start_views['views'],native_activation_start_containment=activation_start_views,
       native_paging_activate_views=paging_activate_views['views'],native_paging_activate_containment=paging_activate_views,
+      native_descriptor_start_views=descriptor_start_views['views'],native_descriptor_start_containment=descriptor_start_views,
       allocated_load_segments=[{k:v for k,v in s.items() if k!='data'} for s in loads],
       all_resource_intervals_disjoint=True,all_resident_roots_disjoint=True,
       composite_system_context=dict(address=symbols['system_context'],bytes=122880,
@@ -1189,23 +1283,59 @@ def activation_start_binding(linked,boot,symbols):
         constructor_order_requires_boot_policy_binding=True)
 
 
+def descriptor_start_binding(linked,boot,symbols):
+    """Bind all six arguments, the one owner call, and its full-width refusal guard."""
+    site=symbols['descriptor_start_arguments_site']
+    assert site==symbols['descriptor_arguments_site']==symbols['long64']+17
+    args=bytearray()
+    for opcode,target,immediate in (
+            (b'\x48\x8d\x3d','descriptor_request',b'\xbe'+struct.pack('<I',2128)),
+            (b'\x48\x8d\x15','idt',b'\xb9'+struct.pack('<I',4216)),
+            (b'\x4c\x8d\x05','gdt',b'\x41\xb9'+struct.pack('<I',72))):
+        args.extend(opcode+struct.pack('<i',symbols[target]-(site+len(args)+7)))
+        args.extend(immediate)
+    called=symbols['descriptor_start_call_site'];returned=symbols['descriptor_start_call_return']
+    assert called==symbols['descriptors_call_site']==site+len(args)
+    assert returned==symbols['descriptors_call_return']==called+5
+    call=b'\xe8'+struct.pack('<i',symbols[native.EXPORTS['descriptor_start']]-returned)
+    guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+9))
+    assert returned+len(guard)==symbols['descriptor_start_guard_return']==symbols['descriptor_activate_site']==symbols['activation_start_arguments_site']
+    assert not {'descriptor_count_site','descriptor_status_site','descriptor_start_count_site',
+        'descriptor_start_status_site'}&set(symbols)
+    names=('descriptor_start_arguments_site','descriptor_arguments_site','long64',
+        'descriptor_start_call_site','descriptors_call_site','descriptor_start_call_return',
+        'descriptors_call_return','descriptor_start_guard_return','descriptor_activate_site',
+        'activation_start_arguments_site','descriptor_request','idt','gdt','fatal_status',
+        native.EXPORTS['descriptor_start'])
+    for path in (linked,boot):
+        parsed=elf(Path(path).read_bytes());section=parsed['sections']['.text']
+        assert all(parsed['symbols'][name]['value']==symbols[name] for name in names)
+        for address,wanted in ((site,bytes(args)),(called,call),(returned,guard)):
+            offset=address-section['address']
+            assert 0<=offset and offset+len(wanted)<=section['size']
+            assert section['data'][offset:offset+len(wanted)]==wanted
+    return dict(native_export=native.EXPORTS['descriptor_start'],argument_bytes_hex=args.hex(),
+        call_bytes_hex=call.hex(),status_guard_bytes_hex=guard.hex(),
+        root_bytes=[2128,4216,72],provider_root_bytes=[2128,4200,72],
+        coordinator_status_bits=64,provider_status_bits=32,counter_offset=4200,status_offset=4208,
+        provider_result_zero_extended=True,one_coordinator_call_site=True,
+        initial_rsp_setup_immediately_before_arguments=True,
+        activation_only_after_full_width_zero=True,assembly_count_or_status_publications=False,
+        original_descriptor_provider_called_by_hia=True,original_provider_body_unchanged=True,
+        counter_increment_wraps_before_provider=True,previous_status_preserved_until_return=True,
+        no_descriptor_activation_inside_coordinator=True)
+
 def boot_policy_binding(linked,boot,symbols):
     """Bind actual descriptor activation and the one-call ELF page boundary."""
     descriptor_request=struct.pack('<266Q',2,symbols['__kernel_start'],symbols['__kernel_end'],
         symbols['gdt'],symbols['idt'],symbols['tss'],symbols['fault_stack'],symbols['fault_top'],
         symbols['irq_stack'],symbols['irq_top'],
         *(symbols['native_disk_init_irq_user'] if i==32 else symbols['trap_'+str(i)] for i in range(256)))
-    descriptor_site=symbols['descriptor_arguments_site'];descriptor_args=bytearray()
-    for prefix,target,immediate in (
-            (b'\x48\x8d\x3d','descriptor_request',b'\xbe'+struct.pack('<I',2128)),
-            (b'\x48\x8d\x15','idt',b'\xb9'+struct.pack('<I',4200)),
-            (b'\x4c\x8d\x05','gdt',b'\x41\xb9'+struct.pack('<I',72))):
-        descriptor_args.extend(prefix+struct.pack('<i',symbols[target]-(descriptor_site+len(descriptor_args)+7)))
-        descriptor_args.extend(immediate)
-    assert descriptor_site+len(descriptor_args)==symbols['descriptors_call_site']
+    descriptor=descriptor_start_binding(linked,boot,symbols)
+    descriptor_site=symbols['descriptor_arguments_site']
+    descriptor_args=bytes.fromhex(descriptor['argument_bytes_hex'])
     returned=symbols['descriptors_call_return']
-    descriptor_guard=(b'\x89\xc0\x48\x89\x05'+struct.pack('<i',symbols['descriptor_state']+8-(returned+9))+
-        b'\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+17)))
+    descriptor_guard=bytes.fromhex(descriptor['status_guard_bytes_hex'])
     activation_site=symbols['descriptor_activate_site']
     assert returned+len(descriptor_guard)==activation_site
     activation=activation_start_binding(linked,boot,symbols)
@@ -1253,7 +1383,11 @@ def boot_policy_binding(linked,boot,symbols):
             assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,section_name,address)
     return dict(descriptors=dict(request_sha256=sha(descriptor_request),request_bytes=2128,
         all256_targets_bound_to_executable_labels=True,argument_bytes_hex=descriptor_args.hex(),
-        status_guard_bytes_hex=descriptor_guard.hex(),
+        status_guard_bytes_hex=descriptor_guard.hex(),descriptor_coordinator=descriptor,
+        descriptor_coordinator_export=native.EXPORTS['descriptor_start'],
+        descriptor_root_bytes=[2128,4216,72],descriptor_provider_root_bytes=[2128,4200,72],
+        descriptor_observations_owned_by_hia=True,assembly_descriptor_observation_publications=False,
+        descriptor_result_bits=64,descriptor_provider_result_bits=32,
         activation_only_after_success=True,activation_owned_by_native_hia=True,
         activation_coordinator=activation,activation_coordinator_export=native.EXPORTS['activation_start'],
         observation_count_and_status_owned_by_hia=True,assembly_direct_activation_terminal_calls=0,
@@ -1666,7 +1800,7 @@ def verify_runtime(report_or_path):
     native.verify_build(report['native'])
     assert report['resource_layout']==resource_layout.binding()
     assert report['native']['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
-    assert report['native_linked_object_count']==report['native']['linked_object_count']==94
+    assert report['native_linked_object_count']==report['native']['linked_object_count']==95
     assert report['closed_ordinary_graphs']==report['native']['ordinary_graph_sizes'], \
         'ordinary closed-graph inventory differs from verified native closures'
     assert report['init_fetch_and_elf_preparation_coordination_owned_by_hia'] is True and report['assembly_direct_fetch_prepare_calls']==0
@@ -1686,6 +1820,10 @@ def verify_runtime(report_or_path):
     assert report['callback_completion_owned_by_hia'] is True
     assert report['assembly_callback_completion_publications'] is False
     assert report['assembly_callback_observation_publications'] is False
+    assert report['descriptor_observations_owned_by_hia'] is True
+    assert report['assembly_descriptor_observation_publications'] is False
+    assert report['assembly_descriptor_provider_calls']==0
+    assert report['descriptor_start_compiler_profile']=='hepta.hia.program.disjoint.v1'
     assert report['descriptor_activation_coordination_owned_by_hia'] is True
     assert report['assembly_activation_observation_publications'] is False
     assert report['assembly_direct_activation_terminal_calls']==0
@@ -1783,6 +1921,7 @@ def verify_runtime(report_or_path):
     assert stop_report_binding(linked,image,report['physical_binding']['symbols'])==report['native_stop_report_binding']
     assert activation_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_activation_start_binding']
     assert paging_activate_binding(linked,image,report['physical_binding']['symbols'])==report['native_paging_activate_binding']
+    assert descriptor_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_descriptor_start_binding']
     assert boot_policy_binding(linked,image,report['physical_binding']['symbols'])==report['native_boot_policy_binding']
     assert stack_binding(linked,image,report['physical_binding']['symbols'])==report['native_stack_binding']
     assert context_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_context_start_binding']
@@ -1837,6 +1976,8 @@ def build(output,args):
       elf_preparation_owned_by_hia=True,assembly_load_layout_calls=0,
       fixed_page_placement_in_assembly=False,elf_layout_policy_owned_by_hia=True,
       descriptor_table_construction_owned_by_hia=True,descriptor_activation_in_assembly=False,
+      descriptor_observations_owned_by_hia=True,assembly_descriptor_observation_publications=False,
+      assembly_descriptor_provider_calls=0,descriptor_start_compiler_profile='hepta.hia.program.disjoint.v1',
       descriptor_activation_owned_by_hia=True,user_context_owned_by_hia=True,
       descriptor_activation_coordination_owned_by_hia=True,assembly_activation_observation_publications=False,
       assembly_direct_activation_terminal_calls=0,activation_coordinator_profile='hepta.hia.program.bootcall.v1',
@@ -1866,7 +2007,7 @@ def build(output,args):
       user_memory_claim_owned_by_hia=True,static_user_stack_backing=False,static_user_code_or_data_backings=False,
       supervisor_elf_loader_alias=0x610000,physical_user_pages_may_be_noncontiguous=True,
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=94,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=95,
       owned_usercopy_syscalls=[0,1,2,4,5,6,16,17,18,19,20,257,262,295,296,327,328],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
       owned_usercopy_vectored_syscalls=[19,20,295,296,327,328],
       owned_usercopy_sequential_vectored_syscalls=[19,20],owned_usercopy_positional_vectored_syscalls=[295,296],
@@ -1936,7 +2077,7 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==94 and len(calls)==24
+        assert len(built['object_paths'])==95 and len(calls)==24
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,closed_ordinary_graphs=list(built['ordinary_graph_sizes']),
                       executable=linked,physical_binding=physical,native_call_binding=calls,
@@ -1949,6 +2090,7 @@ def build(output,args):
                       native_stop_report_binding=stop_report_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_activation_start_binding=activation_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_paging_activate_binding=paging_activate_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_descriptor_start_binding=descriptor_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_pic_mask_binding=pic_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_paging_binding=paging_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_paging_start_binding=paging_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),

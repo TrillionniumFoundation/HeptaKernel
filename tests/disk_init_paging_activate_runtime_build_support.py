@@ -217,7 +217,12 @@ def verify_build(built):
     return built
 
 
-def paging_activate_text_binding(built, final):
+def _resolved_bootcall_inputs(built, supplied):
+    original = bootcall_inputs(built)
+    return original if supplied is None else bootcall.require_extension(original, supplied)
+
+
+def paging_activate_text_binding(built, final, *, bootcall_inputs=None):
     """Bind all three metadata blocks and the caller's complete original terminals."""
     part = built['paging_activate']
     caller = part['caller']
@@ -225,7 +230,7 @@ def paging_activate_text_binding(built, final):
     observed = component.contract.inspect_object(raw, imports=component.IMPORTS, exports=component.EXPORTS)
     assert sha(raw) == caller['object_sha256'] and observed == caller['contract']
     assert len(observed['records']) == 3 and len(observed['relocations']) == 2
-    aggregate = bootcall.bind_image(bootcall_inputs(built), final)
+    aggregate = bootcall.bind_image(_resolved_bootcall_inputs(built, bootcall_inputs), final)
     assert (aggregate['contributing_objects'], aggregate['metadata_bytes'],
             aggregate['metadata_records'], aggregate['external_call_sites']) == (3, 2656, 8, 5)
     assert [(row['offset'], row['bytes']) for row in aggregate['metadata_blocks']] == [(0, 672), (672, 992), (1664, 992)]
@@ -257,15 +262,15 @@ def paging_activate_text_binding(built, final):
 paging_activate_graph_text_binding = paging_activate_text_binding
 
 
-def linked_binding(built, linked, image):
+def linked_binding(built, linked, image, *, bootcall_inputs=None):
     verify_build(built)
-    inputs = bootcall_inputs(built)
+    inputs = _resolved_bootcall_inputs(built, bootcall_inputs)
     previous = base.linked_binding(read_preserved_runtime(built), linked, image, bootcall_inputs=inputs)
     images, bindings, aggregates = [], [], []
     for path, retained in zip((linked, image), previous['images'], strict=True):
         final = image_elf(Path(path).read_bytes())
         assert final['bits'] == retained['bits'] and len(retained['native']) == 93
-        binding = paging_activate_text_binding(built, final)
+        binding = paging_activate_text_binding(built, final, bootcall_inputs=inputs)
         aggregate = bootcall.bind_image(inputs, final)
         assert aggregate == previous['bootcall_aggregate']
         caller = binding[EXPORT]
