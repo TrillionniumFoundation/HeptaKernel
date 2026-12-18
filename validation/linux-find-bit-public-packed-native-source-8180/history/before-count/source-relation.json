@@ -1,0 +1,211 @@
+{
+  "schema": "heptakernel.linux-find-bit-public-packed-observer-source-relation.v1",
+  "status": "NEW_NARROW_OBSERVER_WITH_ORIGINAL_FUNCTIONS",
+  "candidate": {
+    "bytes": 38401,
+    "sha256": "f3eda8ea70f1a2172ef57f4dfb44474752aada0332fdc59250627399db6afffc",
+    "git_blob": "3f7ef2688321e5d834a04ef5a1cb0687ddafd66e"
+  },
+  "whole_file_predecessor": null,
+  "scope": "New data restoration/finite orchestration code, not a claimed whole-file inverse of the historical observer. The original compiler, HIA sources/provider and selected original functions are unchanged.",
+  "original_findbit02_observer": {
+    "bytes": 15651,
+    "sha256": "d007be12a37f2b118ade6063d03232633de52b0889fdcd81a5d5c2aa157e5526",
+    "git_blob": "864fcfd6471b5ca23c81c1798cd0ac1e32b8c65f"
+  },
+  "groups": [
+    {
+      "path": "helpers/original-frame.py",
+      "source": {
+        "bytes": 24027,
+        "sha256": "fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5",
+        "git_blob": "9db079c9cea596c818119c425f3d9ce5ee15a585"
+      },
+      "selected_constants": [
+        "ELF_HEADER",
+        "SECTION",
+        "SYMBOL",
+        "TYPE_IDS",
+        "EFFECT_BITS"
+      ],
+      "complete_functions": [
+        {
+          "name": "need",
+          "first_line": 68,
+          "complete_source": "def need(value, message):\n    if not value:\n        raise ValueError(message)\n\n",
+          "identity": {
+            "bytes": 79,
+            "sha256": "1ad0331b7b504f34ad5676cbe1babc9701d0be886d46cec79fd3e5394b2e4cb9",
+            "git_blob": "f92eb438fd7b490d5cbcf2247f84d818c779d506"
+          }
+        },
+        {
+          "name": "identity",
+          "first_line": 73,
+          "complete_source": "def identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\n",
+          "identity": {
+            "bytes": 193,
+            "sha256": "07557cb7fb4ea3d7cba269ce7c40bd427bcba7eccc5be6bff7a34372f435b6bf",
+            "git_blob": "daeb099d3214f2f24cac7bd4932b5cddb2549b8f"
+          }
+        },
+        {
+          "name": "write_new",
+          "first_line": 89,
+          "complete_source": "def write_new(path, raw, mode=0o600):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    path.chmod(mode)\n    need(path.read_bytes() == raw, \"written bytes differ: \" + str(path))\n\n",
+          "identity": {
+            "bytes": 246,
+            "sha256": "8c084eee5521de6806c00af1d400c827f3324c833e086d7d24a440c621048b93",
+            "git_blob": "06e2de35c9ecf67f61c14d9d488113143b8395f5"
+          }
+        },
+        {
+          "name": "source_signatures",
+          "first_line": 174,
+          "complete_source": "def source_signatures(raw, abi, config):\n    text = raw.decode(\"utf-8\")\n    lines = text.splitlines()\n    need(raw.endswith(b\"\\n\") and b\"\\r\" not in raw and all(line for line in lines), \"source text\")\n    need(lines[0] == \"hia-asm.v1 \" + config[\"source_profile\"] + \" selfhost_elf\", \"source profile\")\n    metadata = abi[\"metadata\"]\n    need(lines[1] == \"exports(\" + \",\".join(metadata[\"source_export_order\"]) + \")\", \"export order\")\n    need(abi[\"source_sha256\"] == identity(raw)[\"sha256\"], \"ABI source identity\")\n    need((metadata[\"contract\"], metadata[\"magic\"], metadata[\"section\"], metadata[\"records\"],\n          metadata[\"external_calls\"], metadata[\"expected_metadata_bytes\"])\n         == (config[\"contract\"], config[\"magic\"], config[\"section\"], config[\"records\"],\n             config[\"external_calls\"], 32 + 320 * config[\"records\"]), \"authored metadata shape\")\n    imports, functions = {}, {}\n    import_order = []\n    for line in lines:\n        match = re.fullmatch(r\"import (\\w+)\\(([^)]*)\\) -> \\((\\w+)\\) effects\\(([^)]*)\\)\", line)\n        if match:\n            name, params, result, effects = match.groups()\n            need(name not in imports, \"duplicate source import\")\n            imports[name] = (params.split(\",\") if params else [], result, effects.split(\",\"))\n            import_order.append(name)\n        match = re.fullmatch(r\"fn (\\w+)\\(([^)]*)\\) -> \\((\\w+)\\) effects\\(([^)]*)\\) entry\\(\\w+\\)\", line)\n        if match:\n            name, params, result, effects = match.groups()\n            need(name not in functions, \"duplicate source function\")\n            functions[name] = ([arg.split(\":\")[1] for arg in params.split(\",\")] if params else [],\n                               result, effects.split(\",\"))\n    need(import_order == metadata[\"source_import_order\"], \"import order\")\n    need(set(imports) == set(metadata[\"imports\"]), \"source import set\")\n    need(len(metadata[\"exports\"]) == config[\"exports\"], \"export count\")\n    calls = re.findall(r'\\bcall\\([^)]*\\) \\{\"function\":\"(\\w+)\"\\}', text)\n    need(len(calls) == abi[\"source_counts\"][\"calls\"]\n         and len(functions) == abi[\"source_counts\"][\"functions\"], \"source counts\")\n    expected = {}\n    for kind, signatures in ((\"imports\", imports), (\"exports\", functions)):\n        expected[kind] = {}\n        for name, row in metadata[kind].items():\n            params, result, effects = signatures[name]\n            need(len(set(effects)) == len(effects), \"duplicate effects\")\n            declared = ([TYPE_IDS[p] for p in params], TYPE_IDS[result],\n                        sum(EFFECT_BITS[e] for e in effects), calls.count(name) if kind == \"imports\" else 0)\n            authored = (row[\"parameters\"], row[\"result\"], row[\"effects\"], row[\"call_sites\"])\n            need(declared == authored, \"source signature mismatch: \" + name)\n            need(sum(2 if p in (6, 7) else 1 for p in declared[0]) <= 6, \"public ABI word count\")\n            expected[kind][name] = authored\n    need(sum(row[3] for row in expected[\"imports\"].values()) == config[\"external_calls\"], \"call count\")\n    return expected\n\n",
+          "identity": {
+            "bytes": 3061,
+            "sha256": "e547d78a7b9d3f36b622bb60e9bfd7cfa2fd23d4c2abdd4ff0b1bf979a8e6414",
+            "git_blob": "e63a237caab917981fd1058761213a4b05e6bf07"
+          }
+        },
+        {
+          "name": "canonical_object",
+          "first_line": 223,
+          "complete_source": "def canonical_object(raw, metadata, config):\n    \"\"\"Check complete producer layout independently of metadata observation.\"\"\"\n    need(len(raw) >= 64 + 8 * 64, \"short ELF object\")\n    header = ELF_HEADER.unpack_from(raw)\n    headers_at = header[6]\n    need(headers_at <= len(raw) and len(raw) - headers_at == 8 * 64, \"section table extent\")\n    rows = [SECTION.unpack_from(raw, headers_at + i * 64) for i in range(8)]\n    text_bytes = rows[1][5]\n    need(0 < text_bytes <= len(raw) - 64, \"text size\")\n    symbols_at = (64 + text_bytes + 7) & ~7\n    order = metadata[\"source_export_order\"] + metadata[\"source_import_order\"]\n    names = (b\"\\0.text\\0.symtab\\0.strtab\\0.shstrtab\\0.note.GNU-stack\\0.rela.text\\0\"\n             + config[\"section\"].encode() + b\"\\0\")\n    strings = b\"\\0\" + b\"\".join(name.encode(\"ascii\") + b\"\\0\" for name in order)\n    symbol_bytes = (2 + len(order)) * 24\n    strings_at = symbols_at + symbol_bytes\n    names_at = strings_at + len(strings)\n    reloc_at = (names_at + len(names) + 7) & ~7\n    reloc_bytes = config[\"external_calls\"] * 24\n    metadata_at = reloc_at + reloc_bytes\n    metadata_bytes = 32 + config[\"records\"] * 320\n    expected_end = metadata_at + metadata_bytes\n    expected_header = ELF_HEADER.pack(b\"\\x7fELF\\x02\\x01\\x01\" + bytes(9),\n        1, 62, 1, 0, 0, expected_end, 0, 64, 0, 0, 64, 8, 4)\n    need(raw[:64] == expected_header and len(raw) == expected_end + 512, \"canonical header and EOF\")\n    expected_rows = [\n        (0,) * 10,\n        (1, 1, 6, 0, 64, text_bytes, 0, 0, 16, 0),\n        (7, 2, 0, 0, symbols_at, symbol_bytes, 3, 2, 8, 24),\n        (15, 3, 0, 0, strings_at, len(strings), 0, 0, 1, 0),\n        (23, 3, 0, 0, names_at, len(names), 0, 0, 1, 0),\n        (33, 1, 0, 0, names_at + len(names), 0, 0, 0, 1, 0),\n        (49, 4, 0, 0, reloc_at, reloc_bytes, 2, 1, 8, 24),\n        (60, 1, 0, 0, metadata_at, metadata_bytes, 0, 0, 8, 0),\n    ]\n    need(rows == expected_rows, \"canonical sections\")\n    need(raw[64 + text_bytes:symbols_at] == bytes(symbols_at - 64 - text_bytes)\n         and raw[names_at + len(names):reloc_at] == bytes(reloc_at - names_at - len(names)), \"padding\")\n    need(raw[strings_at:names_at] == strings and raw[names_at:names_at + len(names)] == names,\n         \"complete string tables\")\n    need(raw[symbols_at:symbols_at + 48] == bytes(24) + SYMBOL.pack(0, 3, 0, 1, 0, 0),\n         \"null and local section symbols\")\n    expected_metadata = bytearray(config[\"magic\"].encode() + struct.pack(\"<3Q\", 1, len(order), 320))\n    offset, spans = 1, []\n    for index, name in enumerate(order):\n        symbol = SYMBOL.unpack_from(raw, symbols_at + (index + 2) * 24)\n        exported = name in metadata[\"exports\"]\n        row = metadata[\"exports\" if exported else \"imports\"][name]\n        need(symbol[:4] == (offset, 18, 0, 1 if exported else 0), \"canonical symbol identity\")\n        if exported:\n            value, size = symbol[4:]\n            need(size > 0 and value <= text_bytes and size <= text_bytes - value, \"export span\")\n            spans.append((value, value + size, name))\n        else:\n            need(symbol[4:] == (0, 0), \"undefined import value\")\n        params = row[\"parameters\"]\n        expected_metadata += struct.pack(\"<5Q\", 2 if exported else 1, len(name), len(params), row[\"result\"], row[\"effects\"])\n        expected_metadata += struct.pack(\"<16Q\", *(params + [0] * (16 - len(params))))\n        expected_metadata += name.encode().ljust(128, b\"\\0\")\n        expected_metadata += struct.pack(\"<3Q\", index + 2, row[\"call_sites\"], config[\"contract\"])\n        offset += len(name) + 1\n    spans.sort()\n    need(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])), \"export spans overlap\")\n    need(raw[metadata_at:expected_end] == expected_metadata, \"complete canonical metadata\")\n    return {\"complete_canonical_layout_checked\": True, \"complete_metadata_checked\": True,\n            \"metadata\": identity(bytes(expected_metadata)), \"text\": identity(raw[64:64 + text_bytes]),\n            \"export_spans\": [{\"name\": n, \"offset\": a, \"bytes\": b - a} for a, b, n in spans]}\n\n",
+          "identity": {
+            "bytes": 4047,
+            "sha256": "b3f0aa0e83d56e4f0a266a2130226037bc1f431d41e7d24e5d1c597d33c846e5",
+            "git_blob": "4cefb204d78aba0c3d09ef8331f133af5a163a3c"
+          }
+        },
+        {
+          "name": "compiler_call",
+          "first_line": 292,
+          "complete_source": "def compiler_call(binary, source, output, label, report):\n    stdout, stderr = output / (label + \".stdout\"), output / (label + \".stderr\")\n    row = {\"label\": label, \"argv\": [str(binary)], \"cwd\": str(output),\n           \"environment\": {\"PATH\": \"\", \"LC_ALL\": \"C\"}, \"stdin\": identity(source),\n           \"started\": False, \"timeout_seconds\": 120}\n    report[\"commands\"].append(row)\n    started = time.monotonic()\n    with stdout.open(\"xb\") as out, stderr.open(\"xb\") as err:\n        process = subprocess.Popen([str(binary)], cwd=output, env=row[\"environment\"],\n                                   stdin=subprocess.PIPE, stdout=out, stderr=err, close_fds=True)\n        row[\"started\"] = True\n        try:\n            process.communicate(source, timeout=120)\n        except BaseException:\n            process.kill()\n            process.wait()\n            row[\"exit_code\"] = process.returncode\n            raise\n        finally:\n            row[\"seconds\"] = round(time.monotonic() - started, 6)\n    row[\"exit_code\"] = process.returncode\n    row[\"stdout\"], row[\"stderr\"] = identity(stdout.read_bytes()), identity(stderr.read_bytes())\n    stdout.chmod(0o600)\n    stderr.chmod(0o600)\n    need(row[\"exit_code\"] == 0, \"compiler refused: \" + label)\n    need(row[\"stderr\"][\"bytes\"] == 0, \"compiler stderr: \" + label)\n    return stdout.read_bytes()\n\n",
+          "identity": {
+            "bytes": 1332,
+            "sha256": "f9c89e39ca9580ae6f65bd633e92d4904f195d958e1a1f848e90a86ab6942c88",
+            "git_blob": "f60da36f654605e74311d71d798eee3780fe4b81"
+          }
+        }
+      ]
+    },
+    {
+      "path": "helpers/original-graph.py",
+      "source": {
+        "bytes": 19611,
+        "sha256": "20154e4d7fae1145cba643c66841f4fd75204919fcec68c9d61288046893cb8f",
+        "git_blob": "fdaff1b60ff138feb264bcb0cbd68e3f3998836c"
+      },
+      "selected_constants": [
+        "PROFILE"
+      ],
+      "complete_functions": [
+        {
+          "name": "need",
+          "first_line": 45,
+          "complete_source": "def need(value, message):\n    if not value:\n        raise ValueError(message)\n\n",
+          "identity": {
+            "bytes": 79,
+            "sha256": "1ad0331b7b504f34ad5676cbe1babc9701d0be886d46cec79fd3e5394b2e4cb9",
+            "git_blob": "f92eb438fd7b490d5cbcf2247f84d818c779d506"
+          }
+        },
+        {
+          "name": "identity",
+          "first_line": 50,
+          "complete_source": "def identity(raw):\n    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),\n            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\\0' + raw).hexdigest()}\n\n",
+          "identity": {
+            "bytes": 193,
+            "sha256": "9bf6cba49a053f9c88677acadeb1219222dee83b2d64fed5197ac44c554277d6",
+            "git_blob": "95abe4e6127ecc34c8d363d8ba40bfcd036b2d68"
+          }
+        },
+        {
+          "name": "metadata",
+          "first_line": 76,
+          "complete_source": "def metadata(obj):\n    sections, symbols = obj['sections'], obj['symbols']\n    names = [name for name in sections if name.startswith('.hia.')]\n    need(len(names) <= 1 and all(name in PROFILE for name in names), 'metadata profile')\n    imports, exports = {}, {}\n    relocations = []\n    text = sections['.text']['data']\n    for name, section in sections.items():\n        if section['type'] not in (4, 9):\n            continue\n        need(name == '.rela.text' and section['type'] == 4 and section['stride'] == 24\n             and section['info'] == sections['.text']['index']\n             and section['link'] == sections['.symtab']['index']\n             and section['size'] % 24 == 0, 'relocation section')\n        for at in range(0, section['size'], 24):\n            offset, info, addend = struct.unpack_from('<QQq', section['data'], at)\n            symbol_index, kind = info >> 32, info & 0xffffffff\n            need(kind == 4 and addend == -4 and 0 < symbol_index < len(obj['records']), 'relocation identity')\n            symbol = obj['records'][symbol_index]\n            need(symbol['section'] == 0 and symbol['info'] == 18 and symbol['value'] == symbol['size'] == 0,\n                 'relocation import symbol')\n            need(1 <= offset <= len(text) - 4 and text[offset - 1] == 0xe8 and text[offset:offset + 4] == bytes(4),\n                 'complete direct CALL relocation operand')\n            relocations.append({'offset': offset, 'name': symbol['name'], 'addend': addend})\n    need(len({row['offset'] for row in relocations}) == len(relocations), 'duplicate relocation')\n    if names:\n        name = names[0]\n        raw = sections[name]['data']\n        magic, contract = PROFILE[name]\n        need(len(raw) >= 32 and raw[:8] == magic, 'metadata magic')\n        version, count, stride = struct.unpack_from('<3Q', raw, 8)\n        need(version == 1 and stride == 320 and len(raw) == 32 + count * 320, 'whole metadata extent')\n        for i in range(count):\n            at = 32 + i * 320\n            kind, length, arity, result, effects = struct.unpack_from('<5Q', raw, at)\n            params = list(struct.unpack_from('<16Q', raw, at + 40))\n            symbol_index, calls, tag = struct.unpack_from('<3Q', raw, at + 296)\n            need(kind in (1, 2) and 0 < length <= 127 and arity <= 16 and tag == contract, 'record header')\n            need(params[arity:] == [0] * (16 - arity) and set(params[:arity]) <= {1, 6, 7}\n                 and result in (1, 3) and effects in (10, 14, 30), 'record type/effect')\n            need(sum(2 if p in (6, 7) else 1 for p in params[:arity]) <= 6, 'register word count')\n            symbol_name = raw[at + 168:at + 168 + length].decode('ascii')\n            need(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', symbol_name)\n                 and raw[at + 168 + length:at + 296] == bytes(128 - length), 'record name')\n            need(2 <= symbol_index < len(obj['records']), 'record symbol index')\n            symbol = obj['records'][symbol_index]\n            need(symbol['name'] == symbol_name and symbol['info'] == 18 and symbol['other'] == 0, 'symbol binding')\n            target = imports if kind == 1 else exports\n            need(symbol_name not in imports and symbol_name not in exports, 'duplicate metadata name')\n            if kind == 1:\n                need(symbol['section'] == 0 and symbol['value'] == symbol['size'] == 0\n                     and calls == sum(row['name'] == symbol_name for row in relocations), 'import CALL count')\n            else:\n                need(symbol['section'] == sections['.text']['index'] and calls == 0\n                     and 0 < symbol['size'] <= len(text) - symbol['value'], 'export extent')\n            target[symbol_name] = {'parameters': params[:arity], 'result': result, 'effects': effects,\n                                   'calls': calls, 'contract': tag, 'symbol': symbol_index}\n        need(set(imports) == {name for name, symbol in symbols.items() if symbol['section'] == 0}, 'all import metadata')\n        need(set(exports) == {name for name, symbol in symbols.items() if symbol['section'] != 0 and symbol['info'] >> 4 == 1},\n             'all export metadata')\n    else:\n        need(not relocations and not any(symbol['section'] == 0 for symbol in symbols.values()), 'untyped import')\n    return {'section': names[0] if names else None, 'imports': imports, 'exports': exports, 'relocations': relocations}\n\n",
+          "identity": {
+            "bytes": 4406,
+            "sha256": "bf58034083d5c6a41dfb5b5f01be32390c499406d7356182a8f566106cd5eb68",
+            "git_blob": "a69c11e84dca002babfcb6c1bbff5334b761d272"
+          }
+        },
+        {
+          "name": "object_record",
+          "first_line": 141,
+          "complete_source": "def object_record(raw, elf, label, origin, path):\n    header = struct.unpack_from('<16sHHIQQQIHHHHHH', raw)\n    need(header[0] == b'\\x7fELF\\x02\\x01\\x01' + bytes(9) and header[1:4] == (1, 62, 1)\n         and header[4:6] == (0, 0) and header[7:11] == (0, 64, 0, 0)\n         and header[11] == 64 and header[12] in (6, 8)\n         and header[6] + header[12] * 64 == len(raw), 'original ELF layout')\n    obj = elf(raw)\n    need(obj['sections']['.text']['flags'] == 6, 'text flags')\n    need(all(section['offset'] <= len(raw) and section['size'] <= len(raw) - section['offset']\n             for section in obj['sections'].values()), 'section extent')\n    exports = {name: symbol for name, symbol in obj['symbols'].items() if symbol['section'] != 0 and symbol['info'] >> 4 == 1}\n    need(exports and all(symbol['section'] == 1 and symbol['info'] == 18 for symbol in exports.values()), 'global definitions')\n    return {'label': label, 'origin': origin, 'original_path': str(path), 'identity': identity(raw),\n            'text': identity(obj['sections']['.text']['data']), 'exports': exports, 'metadata': metadata(obj)}\n\n",
+          "identity": {
+            "bytes": 1113,
+            "sha256": "73ea95eb1a107c2f3e959af1a240855e94b1eb0147e0b0a7a0b3cbf89908ef48",
+            "git_blob": "70002bf444a743b18331473e28e6f4313ad85ab4"
+          }
+        },
+        {
+          "name": "signature",
+          "first_line": 157,
+          "complete_source": "def signature(row):\n    return row['parameters'], row['result'], row['effects']\n\n",
+          "identity": {
+            "bytes": 81,
+            "sha256": "baa90d337df25ff4ef6f3e506a788b6c334723bb875feeee74fb0d0d65b10669",
+            "git_blob": "4ac9d1112fbad0dec15a4b699a9147aa8b83c531"
+          }
+        }
+      ]
+    },
+    {
+      "path": "helpers/original-elf.py",
+      "source": {
+        "bytes": 10416,
+        "sha256": "a2f723e13d85bb2bcde1e259cfce0cbbaa7e81c785eae24c1e6f73b0e6ee02c7",
+        "git_blob": "def4050e08d9a2b64489d4c39e3739a8f0f7853e"
+      },
+      "selected_constants": [],
+      "complete_functions": [
+        {
+          "name": "sha",
+          "first_line": 76,
+          "complete_source": "def sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\n",
+          "identity": {
+            "bytes": 58,
+            "sha256": "cd3c8cfc66055850200a221aa85c87316a720df83acd24c761183a97206b3ead",
+            "git_blob": "26e721e70984b544bcf6274cdbbc8c7610b8ab0c"
+          }
+        },
+        {
+          "name": "elf",
+          "first_line": 80,
+          "complete_source": "def elf(raw):\n    assert raw[:6] == b\"\\x7fELF\\x02\\x01\"\n    at = struct.unpack_from(\"<Q\", raw, 40)[0]\n    stride, count, names = struct.unpack_from(\"<HHH\", raw, 58)\n    assert stride == 64\n    rows = [struct.unpack_from(\"<IIQQQQIIQQ\", raw, at + i * stride) for i in range(count)]\n    strings = raw[rows[names][4]:rows[names][4] + rows[names][5]]\n    sections = {}\n    for index, row in enumerate(rows):\n        name = strings[row[0]:].split(b\"\\0\", 1)[0].decode()\n        sections[name] = dict(index=index, name=name, type=row[1], flags=row[2], address=row[3], offset=row[4],\n                              size=row[5], link=row[6], info=row[7], alignment=row[8], stride=row[9],\n                              data=raw[row[4]:row[4] + row[5]])\n    symbols = {}\n    records = []\n    if \".symtab\" in sections:\n        table = sections[\".symtab\"]\n        string_row = rows[table[\"link\"]]\n        strings = raw[string_row[4]:string_row[4] + string_row[5]]\n        for at in range(0, table[\"size\"], 24):\n            name, info, other, section, value, size = struct.unpack_from(\"<IBBHQQ\", table[\"data\"], at)\n            name = strings[name:].split(b\"\\0\", 1)[0].decode()\n            record = dict(name=name, info=info, other=other, section=section, value=value, size=size)\n            records.append(record)\n            if name:\n                symbols[name] = record\n    return dict(sections=sections, symbols=symbols, records=records)\n\n",
+          "identity": {
+            "bytes": 1427,
+            "sha256": "97d1898fe4139e9ca65501b75c77e8dd0b3795b2390e8570659b085b33ad73ee",
+            "git_blob": "4ca7886ae43b514b531b223238c2fb3f5a19aaae"
+          }
+        }
+      ]
+    }
+  ],
+  "metadata_counts": {
+    "public": {
+      "export": 4,
+      "import": 4,
+      "external_calls": 4,
+      "raw_bytes": 2592
+    },
+    "packed": {
+      "export": 4,
+      "import": 2,
+      "external_calls": 2,
+      "raw_bytes": 1952
+    },
+    "unchanged_provider": {
+      "export": 4,
+      "import": 0,
+      "raw_bytes": 1312
+    }
+  },
+  "target_link_check": "The original graph signature comparison is applied to exactly three objects; every .rela.text field is checked by unchanged original metadata(). New physical byte check reproduces the original def405 complete object relocation binding arithmetic against the actual linked C executable, without calling original load_gate/link_and_observe or loading an ELF in the observer.",
+  "actual_subject_calls": 0,
+  "source_only": true
+}

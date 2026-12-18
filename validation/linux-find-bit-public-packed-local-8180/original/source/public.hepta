@@ -1,0 +1,26 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(find_first_bit,find_first_zero_bit,find_next_bit,find_next_zero_bit)
+import _find_first_bit(readbuf,u64) -> (u64) effects(read,trap)
+import _find_first_zero_bit(readbuf,u64) -> (u64) effects(read,trap)
+import _find_next_bit(readbuf,u64,u64) -> (u64) effects(read,trap)
+import _find_next_zero_bit(readbuf,u64,u64) -> (u64) effects(read,trap)
+fn find_first_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64)
+  first_result:u64 = call(bitmap,size) {"function":"_find_first_bit"}
+  ret(first_result)
+end
+fn find_first_zero_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64)
+  first_zero_result:u64 = call(bitmap,size) {"function":"_find_first_zero_bit"}
+  ret(first_zero_result)
+end
+fn find_next_bit(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64,offset:u64)
+  next_result:u64 = call(bitmap,size,offset) {"function":"_find_next_bit"}
+  ret(next_result)
+end
+fn find_next_zero_bit(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(bitmap:readbuf,size:u64,offset:u64)
+  next_zero_result:u64 = call(bitmap,size,offset) {"function":"_find_next_zero_bit"}
+  ret(next_zero_result)
+end
