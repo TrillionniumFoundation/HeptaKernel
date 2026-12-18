@@ -1,0 +1,52 @@
+{
+  "schema": "heptakernel.original-root-build295-tool-replies.v1",
+  "records": [
+    {
+      "name": "root-launch-review",
+      "request": {
+        "cmd": "python -I -S -B - <<'PY'\nimport hashlib,json,os,pathlib\nb=pathlib.Path('/workspace/scratch/284970d60e09');d=b/'local-dispatch-receipt-build295-preparation/controller-source'\ndef identity(p):\n p=pathlib.Path(p).resolve();raw=p.read_bytes();return dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\nplan=json.loads((d/'plan.json').read_bytes());assert identity(d/'plan.json')['sha256']=='30018ad2a5462da38ccb13ca64ed1337295e3222aeb7883e2302b10b9f086abf'\npeer=b/'dispatch295-controller-independent-peer/final-binding-review-attempt01/report.json';assert identity(peer)['sha256']=='2d0a468f0359b2f403298d0fd80debd629d42b0a0cda6de8f9533cb417e0366f';review=json.loads(peer.read_bytes());assert review['status']=='PASS_DECLARED_FINAL_INPUTS_AND_PHASES_NOT_LAUNCH_AUTHORIZATION'\nfor key in ('driver','validator','input_manifest','source_freeze'):\n assert identity(plan[key]['path'])==plan[key]\nassert review['plan']==identity(d/'plan.json') and review['manifest']==plan['input_manifest'] and review['freeze']==plan['source_freeze']\nrow=dict(schema='heptakernel.dispatch-receipt295.root-launch-review.v1',status='SOURCE_REVIEW_PASS_EXECUTION_AUTHORIZED',reviewer='/root',driver=plan['driver'],plan=identity(d/'plan.json'),execution_key=plan['execution_key'],validator=plan['validator'],input_manifest=plan['input_manifest'],source_freeze=plan['source_freeze'],authorized_phases=['build','native-verify'],maximum_subject_entries=0,source_and_validator_reviewed=True,independent_final_binding_review=identity(peer),scope='One bounded compile/link/metadata/text/stack analysis plus saved original report verification; native admission tool only; no receipt/provider subject execution.',full_linux_acceptance='HOLD',user_repository_work_already_authorized=True)\np=d/'launch-review.json';raw=(json.dumps(row,sort_keys=True,indent=2)+'\\n').encode()\nwith p.open('xb')as f:f.write(raw);f.flush();os.fsync(f.fileno())\nassert p.read_bytes()==raw\nprint(json.dumps(identity(p)))\nPY",
+        "max_output_tokens": 1500
+      },
+      "result": {
+        "chunk_id": "21aec4",
+        "wall_time_seconds": 0.000040862,
+        "exit_code": 0,
+        "original_token_count": 69,
+        "output": "{\"path\": \"/workspace/scratch/284970d60e09/local-dispatch-receipt-build295-preparation/controller-source/launch-review.json\", \"bytes\": 2570, \"sha256\": \"79b69f3b45235a468fa41cb43387a2b0b633260ede2df90bdee423c752156eec\", \"git_blob\": \"4f653b7de338e22c00d48d8595368622f93bc545\"}\n"
+      }
+    },
+    {
+      "name": "unique-launch",
+      "request": {
+        "cmd": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12 -I -S -B controller-source/driver.py",
+        "workdir": "/workspace/scratch/284970d60e09/local-dispatch-receipt-build295-preparation",
+        "yield_time_ms": 1000,
+        "max_output_tokens": 3000
+      },
+      "result": {
+        "chunk_id": "dfb37b",
+        "wall_time_seconds": 1.000624387,
+        "session_id": 92857,
+        "original_token_count": 0,
+        "output": ""
+      }
+    },
+    {
+      "name": "terminal-poll",
+      "request": {
+        "session_id": 92857,
+        "chars": "",
+        "yield_time_ms": 1000,
+        "max_output_tokens": 3000
+      },
+      "result": {
+        "chunk_id": "790b71",
+        "wall_time_seconds": 0.000026861,
+        "exit_code": 0,
+        "original_token_count": 69,
+        "output": "{\"elapsed_seconds\": 11.22247673899983, \"full_linux_acceptance\": \"HOLD\", \"report\": \"/workspace/scratch/284970d60e09/local-dispatch-receipt-build295-preparation/controller-execution01/report.json\", \"status\": \"BUILD_AND_ORIGINAL_NATIVE_REPORT_VERIFIED\", \"subject_entries\": 0}\n"
+      }
+    }
+  ]
+}
+

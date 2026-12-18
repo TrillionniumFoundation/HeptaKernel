@@ -1,5 +1,7 @@
 # Native dispatch receipt accounting
 
+> Actual build295: the five-object graph, all 13 exports, 20 ABI records and 12 external relocations passed compile and original-report verification. The maximum measured policy stack requirement is 61,840 bytes within the fixed 65,536-byte capacity. See [complete build evidence](../validation/task-accounting-dispatch-receipt-build295/README.md). Functional native execution and real scheduler integration remain separate qualifications. The source snapshot below and its archived bytes are retained.
+
 This HIA component keeps a captured accounting interval, a supplied scheduler
 decision, and its public accounting commit in one record. It supports exact
 replay without charging the same interval twice. A later supplied EOI result
