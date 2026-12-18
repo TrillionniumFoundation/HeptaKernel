@@ -1,0 +1,17 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,io,json,tarfile\nfrom pathlib import Path\nA=Path('/data/heptakernel-284970-build/brk-entry-preflight68')\nOUT=A/'preservation69'\ndef identity(path):\n raw=Path(path).read_bytes()\n return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n  git_blob_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\nrows={}\nfor path in sorted(A.rglob('*')):\n if not path.is_file():continue\n relative=path.relative_to(A)\n if relative.parts[0] in ('source','tmp','preservation69'):continue\n assert not path.is_symlink()\n rows[relative.as_posix()]=identity(path)\nassert json.loads((A/'execution.json').read_bytes())['status']=='PASS'\nassert json.loads((A/'report.json').read_bytes())['status']=='PASS'\nOUT.mkdir()\narchive=OUT/'original-preflight.tar.xz'\nwith tarfile.open(archive,'w:xz') as tar:\n for name,row in rows.items():\n  raw=(A/name).read_bytes();assert identity(A/name)==row\n  member=tarfile.TarInfo(name);member.size=len(raw);member.mode=0o644;member.mtime=0\n  tar.addfile(member,io.BytesIO(raw))\nwith tarfile.open(archive,'r:xz') as tar:\n assert tar.getnames()==list(rows)\n for member in tar.getmembers():\n  assert member.isfile();raw=tar.extractfile(member).read();row=rows[member.name]\n  assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']\nassert {name:identity(A/name) for name in rows}==rows\nmanifest=dict(schema='heptakernel.brk-entry-source-preflight-preservation.v1',status='PASS',\n files=rows,file_count=len(rows),original_bytes=sum(x['bytes'] for x in rows.values()),\n archive=identity(archive),complete_archive_readback=True,originals_unchanged=True,\n frozen_source_copies_included=False,source_copies_available_by_original_Git_and_manifest=True,\n new_native_executions=0,new_guest_executions=0)\nwith (OUT/'index.json').open('x') as out:json.dump(manifest,out,indent=2,sort_keys=True);out.write('\\n')\nprint(json.dumps({k:manifest[k] for k in ('status','file_count','original_bytes','archive','complete_archive_readback')},sort_keys=True))\n"
+  ],
+  "cwd": "/data/heptakernel-284970-build",
+  "idempotency_key": "heptakernel-284970-brk-entry-preflight-original-preservation69-v1",
+  "timeout_seconds": 120,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 536870912,
+  "nice": 15
+}

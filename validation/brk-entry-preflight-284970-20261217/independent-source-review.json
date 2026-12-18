@@ -1,0 +1,209 @@
+{
+  "schema": "heptakernel.brk-entry-readonly-review.v1",
+  "status": "READ_ONLY_SOURCE_REVIEW_COMPLETE",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "reviewed_git_blobs": {
+    "Makefile": "54d5c48a5e527e129dc7e995afbaf70bde13fc80",
+    "tools/brk_coordinator.mk": "342504657c1b38f765c16baa4ba8c30ddb407e81",
+    ".github/workflows/native-hia-brk-coordinator.yml": "549724c1c079e07faed90b3e71430f6f97352920",
+    "tests/record_brk_coordinator_ci.py": "295cdccda0e7d021070fcd6be519ff6fb175aacc",
+    "tests/test_guest_brk_coordinator_qemu.py": "6d0863b17afe6c2409f3e0274d079f5088f8995b"
+  },
+  "inspected_dependency_git_blobs": {
+    "tests/disk_init_brk_coordinator_build_support.py": "f5ec646acd346e6b156f8ffa2cf29deab9606f53",
+    "tests/disk_init_brk_coordinator_reference.py": "bb7ce844a40934b6ddee6490774e2199967c5c4e",
+    "tests/test_disk_init_brk_coordinator.py": "fd007114052aafe255a15f0efc8e4b15d3c695db",
+    "tests/test_guest_brk_coordinator_qemu.py@original": "40685ffaf098b991e256b432c5ccdae3ace9ba92",
+    "tests/disk_init_brk_coordinator_guest_support.py": "0d611bc080dd68bff72daf194bf9759dc0c316b6",
+    ".gitignore": "b62c3baf769538fc6eedfa2654cb279a5753809c",
+    "tools/bootstrap_hia_vm_views.py": "dfb93d6f068f21a9df5c40b512bfcca8596a2dbf",
+    "tools/bootstrap_hia_link_disjoint.py": "c35730ec8a805ae615cd7b1976f11d5c464548e2",
+    "tools/bootstrap_hia_link_subviews.py": "2e930fa473762d031dd8999deb029d1e0ca51978",
+    "tools/bootstrap_hia_link_views.py": "d1ff192c44aea76f14f6cd563109c5f4d3919457"
+  },
+  "method": "Read exact Git blob text and compare interfaces, import/source closure code, source identity checks, and artifact paths. No repository Python module imports or repository entry point executions were used for this review.",
+  "executions": {
+    "make": 0,
+    "compiler": 0,
+    "subject_native": 0,
+    "qemu": 0,
+    "guest": 0
+  },
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    {
+      "id": "artifact-integration-file-coverage",
+      "source": ".github/workflows/native-hia-brk-coordinator.yml",
+      "lines": [
+        131,
+        145
+      ],
+      "detail": {
+        "makefile_archived_explicitly": false,
+        "makefile_git_bound": true,
+        "blocking": false,
+        "reason": "Recorder integration_sources contains Makefile identity and strict Git commit binding, but artifact explicit path list omits the complete Makefile bytes; adding Makefile would make all four integration files directly available in the artifact."
+      },
+      "suggestion": "Optionally add Makefile to the explicit upload-artifact path list so all four recorder INTEGRATION files are directly preserved. This is not a source identity failure; recorder already hashes Makefile and binds the exact Git commit."
+    }
+  ],
+  "evidence": [
+    {
+      "id": "make-single-graph",
+      "source": "tools/brk_coordinator.mk",
+      "lines": [
+        11,
+        31
+      ],
+      "finding": "Both campaign targets share the same build-native-brk-coordinator prerequisite in one aggregate Make invocation. Native, host and guest outputs are separate. This source structure does not request a second native build for the two parallel campaigns."
+    },
+    {
+      "id": "builder-cli",
+      "sources": [
+        "tools/brk_coordinator.mk",
+        "tests/disk_init_brk_coordinator_build_support.py"
+      ],
+      "lines": [
+        [
+          13,
+          19
+        ],
+        [
+          376,
+          381
+        ]
+      ],
+      "finding": "The Make recipe supplies exactly all six required builder flags: output, core-compiler, kernel-compiler-dir, views-compiler-dir, disjoint-compiler-dir and vm-views-compiler-dir."
+    },
+    {
+      "id": "bootstrap-order",
+      "sources": [
+        ".github/workflows/native-hia-brk-coordinator.yml",
+        "tools/bootstrap_hia_vm_views.py"
+      ],
+      "lines": [
+        [
+          92,
+          110
+        ],
+        [
+          188,
+          198
+        ]
+      ],
+      "finding": "Core and kernel precede views/subviews/disjoint, which all precede VM-views. VM-views receives all seven required CLI inputs, including the subviews producer that is not a direct brk builder argument. No --candidate profile relaxation is requested."
+    },
+    {
+      "id": "saved-cli",
+      "sources": [
+        "tools/brk_coordinator.mk",
+        "tests/test_disk_init_brk_coordinator.py",
+        "tests/test_guest_brk_coordinator_qemu.py"
+      ],
+      "lines": [
+        [
+          33,
+          39
+        ],
+        [
+          305,
+          311
+        ],
+        [
+          191,
+          199
+        ]
+      ],
+      "finding": "The ordinary reader uses the original boolean --verify-saved with --output; the physical reader uses its original report-path --verify-saved. The saved-verification Make target does not depend on the build target."
+    },
+    {
+      "id": "recorder-provenance",
+      "source": "tests/record_brk_coordinator_ci.py",
+      "lines": [
+        19,
+        79
+      ],
+      "finding": "Recorder requires clean Git HEAD equal to GITHUB_SHA, resolves the tree, invokes both original saved readers, and binds their native-report identities to the supplied native report. It checks the current source root and rereads report/integration identities and Git cleanliness before and after writing the fresh report."
+    },
+    {
+      "id": "saved-reader-depth",
+      "sources": [
+        "tests/test_disk_init_brk_coordinator.py",
+        "tests/disk_init_brk_coordinator_build_support.py",
+        "tests/test_guest_brk_coordinator_qemu.py"
+      ],
+      "finding": "Inspected original saved readers revalidate source snapshots, original native graph and text/metadata/stack bindings, host input-plan/full-byte traces and artifacts, and saved physical programs/traces/counts. These saved entry points do not launch new subject native calls or QEMU boots."
+    },
+    {
+      "id": "source-collector",
+      "source": "tests/disk_init_brk_coordinator_build_support.py",
+      "lines": [
+        50,
+        72
+      ],
+      "finding": "Native closure uses explicit provider/source sets and a recursive source AST import walk rooted in the repository. The shown collector does not derive this closure from the mutable sys.modules population."
+    },
+    {
+      "id": "clean-git-output-layout",
+      "sources": [
+        ".gitignore",
+        "tests/record_brk_coordinator_ci.py",
+        ".github/workflows/native-hia-brk-coordinator.yml"
+      ],
+      "finding": "All named generated CI outputs are under ignored /build/ and the two nested compiler source checkouts are under ignored /.toolchain/. These planned paths do not inherently conflict with strict_source's untracked-file check."
+    },
+    {
+      "id": "qemu-identity-only",
+      "sources": [
+        "tests/test_guest_brk_coordinator_qemu.py",
+        "tests/test_guest_brk_coordinator_qemu.py@original"
+      ],
+      "finding": "Text prefix and suffix outside qemu_identity are exactly equal. New function accepts the exact pinned binary directly or the original pinned wrapper, and still requires binary SHA256 d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067. No guest arguments or observation algorithm changed.",
+      "comparison": {
+        "only_qemu_identity_changed": true,
+        "current_function": "def qemu_identity(qemu):\n    path=Path(qemu).resolve();launcher=identity(path)\n    if launcher[\"sha256\"]==QEMU_BINARY_SHA256:\n        binary=path\n    else:\n        assert launcher[\"sha256\"]==QEMU_WRAPPER_SHA256\n        binary=path.parent/\"usr/bin/qemu-system-x86_64\"\n    built=identity(binary)\n    assert built[\"sha256\"]==QEMU_BINARY_SHA256\n    return dict(launcher=launcher,binary=built)\n",
+        "original_function": "def qemu_identity(qemu):\n    path=Path(qemu).resolve();binary=path.parent/\"usr/bin/qemu-system-x86_64\"\n    wrapper,built=identity(path),identity(binary)\n    assert wrapper[\"sha256\"]==QEMU_WRAPPER_SHA256 and built[\"sha256\"]==QEMU_BINARY_SHA256\n    return dict(launcher=wrapper,binary=built)\n"
+      }
+    },
+    {
+      "id": "scope",
+      "source": "tests/record_brk_coordinator_ci.py",
+      "lines": [
+        45,
+        72
+      ],
+      "finding": "Recorder retains 191 ordinary calls/6 histories and four physical boots with 94 ring3 syscalls, 8 page faults, 28 transactions, 20 zeroed pages and 16 releases. Its PASS is explicitly physical-component scope: default syscall12 false, full default-runtime stack false, all anonymous consumers v2 false, usercopy v2 false, full HIA rewrite false, and full Linux acceptance HOLD."
+    }
+  ],
+  "limits": [
+    "This review does not execute or qualify the new CI workflow.",
+    "Root's reported preflight68 exit0 was not repeated or counted as reviewer execution.",
+    "The five supplied blobs do not by themselves prove a future integrated Git tree contains every transitive input; clean-checkout CI remains required.",
+    "No whole Linux completion or default syscall12 integration is inferred from this component CI."
+  ],
+  "stopped_separate_task": {
+    "reason": "Root reports automatic safety check: possible cybersecurity risk",
+    "blocked_scope": "new shared-v2 guest development; no retries or rewritten equivalent requests",
+    "native_job_already_completed": "1a286cba33b-774e-3db8",
+    "native_status": "succeeded",
+    "native_exit_code": 0,
+    "new_guest_starts": 0,
+    "unlaunched_draft_request": "2a64722a7b8a38a998c8d686417b76b742cc6cb3",
+    "source_checkpoint": "497363eeff1d4d23c17566a3d1be97b2bb50f0dd",
+    "remaining_known_static_blocker": "fill_stage/corrupt_word/out_buffer lack required canonical frame; left unchanged",
+    "new_work": "independent read-only brk CI / Make / recorder review"
+  },
+  "previous_actual_job": {
+    "job_id": "1a286cba33b-774e-3db8",
+    "status": "succeeded",
+    "exit_code": 0,
+    "duration_seconds": 45.07891827914864,
+    "scope": "Previously completed independent two-object component compile and original eight-object verification",
+    "guest_executions": 0
+  },
+  "previous_unlaunched_guest_request": {
+    "git_blob": "2a64722a7b8a38a998c8d686417b76b742cc6cb3",
+    "process_start_dispatched": false,
+    "new_guest_job_id": null
+  }
+}

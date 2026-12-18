@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,shutil,subprocess,sys,time,traceback\nfrom pathlib import Path,PurePosixPath\ndata=json.load(sys.stdin)\nA=Path('/data/heptakernel-284970-build/brk-entry-preflight68')\nD=Path('/data/heptakernel-284970-build/native106-3d282b5fc6ba')\nBASE=D/'source';F=D/'evidence/source-freeze-before.json'\nROOT=A/'source'\ndef ident(path):\n path=Path(path);raw=path.read_bytes()\n return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n  git_blob_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\ndef save(path,value):\n with Path(path).open('x') as out:json.dump(value,out,indent=2,sort_keys=True);out.write('\\n')\nfid=ident(F)\nassert fid['sha256']=='05b09d51290d92527055b5420eeff6b7cdf507bcdd81bdfa9dcc8b7bcb98edff'\nfrozen=json.loads(F.read_bytes())\nassert frozen['source_commit']=='3d282b5fc6bad2127f00188ec6ce27c4be43793a'\nassert len(frozen['all_files'])==3037 and not frozen['problems']\ndef verify_original():\n assert ident(F)==fid\n for name,row in frozen['all_files'].items():\n  path=BASE/name;actual=ident(path)\n  assert path.is_file() and not path.is_symlink()\n  assert all(actual[key]==row[key] for key in ('bytes','sha256','git_blob_sha1')),name\n  assert ('100755' if path.stat().st_mode&0o111 else '100644')==row['mode'],name\n return 3037\nassert verify_original()==3037\nneeded=sum(row['bytes'] for row in frozen['all_files'].values())\nassert shutil.disk_usage(D).free>2*needed+1024**3\nA.mkdir();ROOT.mkdir();(A/'tmp').mkdir()\nsave(A/'input-payload.json',data)\nfor name,row in frozen['all_files'].items():\n source=BASE/name;target=ROOT/name\n target.parent.mkdir(parents=True,exist_ok=True)\n with target.open('xb') as out:out.write(source.read_bytes())\n target.chmod(0o755 if row['mode']=='100755' else 0o644)\n assert all(ident(target)[key]==row[key] for key in ('bytes','sha256','git_blob_sha1'))\nproposed={}\nfor row in data['sources']:\n name=row['path'];relative=PurePosixPath(name)\n assert relative.as_posix()==name and not relative.is_absolute() and '..' not in relative.parts\n raw=row['content'].encode();sha=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()\n assert sha==row['sha'] and row['mode']=='100644'\n target=ROOT/name\n if target.exists():assert name=='Makefile'\n target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw);target.chmod(0o644)\n proposed[name]=ident(target)\nassert len(proposed)==14\n(A/'original-guest.py').write_text(data['original_guest'])\nassert ident(A/'original-guest.py')['git_blob_sha1']=='40685ffaf098b991e256b432c5ccdae3ace9ba92'\n(A/'workload.py').write_text(data['workload'])\nsave(A/'proposed-source-identities.json',proposed)\nprefix=['/usr/bin/bwrap','--ro-bind','/','/','--dev','/dev','--bind',str(A),str(A),\n '--ro-bind','/data/heptakernel-284970-build/python312-original-release-001/root/usr/bin/python3.12','/usr/bin/python3.12',\n '--ro-bind','/data/heptakernel-284970-build/python312-original-release-001/root/usr/lib/python3.12','/usr/lib/python3.12',\n '--unsetenv','LD_LIBRARY_PATH','--unsetenv','LD_PRELOAD','--unsetenv','GITHUB_SHA',\n '--setenv','PATH','/usr/sbin:/usr/bin:/sbin:/bin','--setenv','LC_ALL','C',\n '--setenv','PYTHONDONTWRITEBYTECODE','1','--setenv','TMPDIR',str(A/'tmp'),\n '--chdir',str(ROOT),'--','/usr/bin/python3.12','-I','-S','-B',str(A/'workload.py')]\nsummary=dict(schema='heptakernel.brk-entry-preflight-execution.v1',status='RUNNING',\n frozen_source_commit=frozen['source_commit'],component_source_checkpoint='23d7cc386a4e68c3764e057e0a5c3f048875eece',\n original_source_freeze=fid,source_kind='Git-API-bound-composite-source-preflight',\n proposed_sources=proposed,argv=prefix,native_builds=0,native_calls=0,guest_executions=0)\nsave(A/'command.json',summary);start=time.monotonic()\ntry:\n with (A/'workload.stdout').open('xb') as out,(A/'workload.stderr').open('xb') as err:\n  result=subprocess.run(prefix,stdin=subprocess.DEVNULL,stdout=out,stderr=err,check=False,timeout=240)\n summary['exit_code']=result.returncode\n summary['original_frozen_files_unchanged']=verify_original()\n assert {name:ident(ROOT/name) for name in proposed}==proposed\n assert result.returncode==0\n report=json.loads((A/'report.json').read_bytes())\n assert report['status']=='PASS' and report['native_executions']==report['guest_executions']==report['compiler_executions']==0\n summary.update(status='PASS',report=ident(A/'report.json'),proposed_sources_unchanged=True)\nexcept BaseException as error:\n summary.update(status='FAIL',error=repr(error),traceback=traceback.format_exc());traceback.print_exc()\nfinally:\n summary.update(duration_seconds=time.monotonic()-start,stdout=ident(A/'workload.stdout'),stderr=ident(A/'workload.stderr'))\n save(A/'execution.json',summary)\n print(json.dumps({key:summary[key] for key in ('status','exit_code','error','duration_seconds','report','original_frozen_files_unchanged') if key in summary},sort_keys=True),flush=True)\nsys.exit(0 if summary['status']=='PASS' else 1)\n"
+    ],
+    "created_unix_ms": 1797558261008,
+    "cwd": "/data/heptakernel-284970-build",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a286d2550f-774e-3e08",
+    "idempotency_key": "heptakernel-284970-brk-entry-source-and-cli-preflight68-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a286d2550f-774e-3e08",
+    "request_digest": "06de9011dd0673c541263ccb4717f887b5cc2bce13654bc26eac653cbacf5f38",
+    "request_fingerprint": 494991415454364613,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a286d2550f-774e-3e08"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a286d2550f-774e-3e08"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

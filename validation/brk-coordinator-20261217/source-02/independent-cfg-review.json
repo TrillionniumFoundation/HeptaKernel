@@ -1,0 +1,372 @@
+{
+  "schema": "heptakernel.brk-native-refusal-readonly-source-diagnosis.v1",
+  "status": "DETERMINISTIC_SOURCE_BLOCKER_IDENTIFIED_NOT_RECOMPILED",
+  "scope": {
+    "native_compiler_invocations": 0,
+    "native_entrypoint_executions": 0,
+    "guest_executions": 0,
+    "source_modifications": 0,
+    "producer_modifications": 0,
+    "original_failure_status_unchanged": "FAIL",
+    "full_linux_acceptance": "HOLD"
+  },
+  "original_failure": {
+    "job_id": "1a286662cf1-774e-3813",
+    "report_git_blob_sha1": "74adbcf5b918c0d06645e1bf65ffc06b99775d5e",
+    "source_git_blob_sha1": "5a71b64cdc1c1d6434f6e21cb2a2376db9afa958",
+    "source_sha256": "f8bdb3b45261a510caaeac185275fe56247a5a45a2162f45f46561fa84dd0c3d",
+    "source_bytes": 158694,
+    "return_code": 2,
+    "stdout_bytes": 0,
+    "stderr_bytes": 0
+  },
+  "original_released_native_author": {
+    "path": "/home/qian-qi/heptakernel-284970-build/toolchains/vm-views-compiler/candidate/authoring-source.txt",
+    "git_blob_sha1": "6a4551289d98fddbfc9268a2e0e9773177109b11",
+    "sha256": "c240d1e0f26662cf66963d729e3594d7d607836833e3484ab070f98e3f943c6a",
+    "bytes": 120904,
+    "authoring_report_sha256_field": "c240d1e0f26662cf66963d729e3594d7d607836833e3484ab070f98e3f943c6a",
+    "compiler_sha256": "e8f98924d8bef0afab70db03a9dc8db6f729724b64da0606b76dc55f2742290b"
+  },
+  "finding": {
+    "function": "bc_anon_history",
+    "source_function_line": 2263,
+    "entry": "history",
+    "blocks": [
+      "history",
+      "initial",
+      "recent",
+      "no"
+    ],
+    "edges": [
+      [
+        "history",
+        "initial"
+      ],
+      [
+        "history",
+        "recent"
+      ]
+    ],
+    "reachable": [
+      "history",
+      "initial",
+      "recent"
+    ],
+    "unreachable": [
+      {
+        "block": "no",
+        "line": 2346,
+        "lines": [
+          "block no()",
+          "  ac_state__v186:bool = const() {\"value\":false}",
+          "  ret(ac_state__v186)"
+        ]
+      }
+    ],
+    "source_generation": {
+      "author_git_blob_sha1": "5ff56a97c69e5d795bccc87b8b026866a4efd1da",
+      "lines151_155": [
+        "    history=function(original,\"ac_state\");history=history[history.index(b\"block history(hx:readbuf)\"):]",
+        "    history=b\"fn bc_anon_history(hx:readbuf) -> (bool) effects(read,trap) entry(history)\\n\"+history",
+        "    history=rename(history);emitted.append(history)",
+        "    lineage[\"bc_anon_history\"]=dict(original=\"ac_state\",source_sha256=sha(original),",
+        "        function_sha256=sha(history),adaptation=\"retained history/initial/recent/no blocks with renamed private reader calls\")"
+      ],
+      "cause": "New author slices original ac_state starting at block history and keeps the old no block, although all branches to no existed before the slice."
+    },
+    "native_refusal": {
+      "function": "check_graph",
+      "lines838_842": [
+        "    i = 0",
+        "    while i < count:",
+        "        if get(w, BBASE + (start + i) * BSTRIDE + 24) != 1:",
+        "            return fail(w, 43)",
+        "        i = i + 1"
+      ],
+      "rule": "Every parsed block must have reachable/check flag 1. Unreachable no has no incoming discovery and fails code43 in this original compiler.",
+      "separate_cli_exit": "Observed original CLI returned2; no internal-error-code trace was emitted. Static rule identifies a sufficient rejection cause, not an instrumented first-error trace."
+    },
+    "proposed_author_fix": "Generate only reachable history/initial/recent blocks for the new helper; preserve original provider source and native compiler. Fresh source/ABI and actual compilation must be validated separately by owning agent."
+  },
+  "other_readonly_checks": {
+    "call_signatures": {
+      "scope": "Read-only authored-call signature/effect analysis, not compiler execution or admission",
+      "source_git_blob_sha1": "5a71b64cdc1c1d6434f6e21cb2a2376db9afa958",
+      "functions": 42,
+      "imports": 8,
+      "calls": 342,
+      "problems": []
+    },
+    "local_loan_scan": {
+      "scope": "Read-only local-block loan analysis against original native loan rules; entry resources treated independent, not a complete compiler proof",
+      "source_git_blob_sha1": "5a71b64cdc1c1d6434f6e21cb2a2376db9afa958",
+      "original_author_sha256": "c240d1e0f26662cf66963d729e3594d7d607836833e3484ab070f98e3f943c6a",
+      "counts": {
+        "borrows": 80,
+        "ends": 80,
+        "call_resource_arguments": 381,
+        "accesses": 467
+      },
+      "issues": []
+    },
+    "cfg": {
+      "source_git_blob_sha1": "5a71b64cdc1c1d6434f6e21cb2a2376db9afa958",
+      "scope": "Read-only SSA uniqueness, CFG edge shape and entry-target rule scan; not compiler execution",
+      "issues": [],
+      "edges": 134,
+      "functions": [
+        {
+          "fn": "native_disk_init_brk_attach",
+          "blocks": 7,
+          "values": 119
+        },
+        {
+          "fn": "bc_attach_validate",
+          "blocks": 1,
+          "values": 48
+        },
+        {
+          "fn": "bc_attach_owner",
+          "blocks": 1,
+          "values": 11
+        },
+        {
+          "fn": "native_disk_init_brk_syscall",
+          "blocks": 13,
+          "values": 72
+        },
+        {
+          "fn": "bc_clear",
+          "blocks": 4,
+          "values": 14
+        },
+        {
+          "fn": "bc_owner_live",
+          "blocks": 1,
+          "values": 7
+        },
+        {
+          "fn": "bc_owner_stage",
+          "blocks": 1,
+          "values": 7
+        },
+        {
+          "fn": "bc_config",
+          "blocks": 1,
+          "values": 26
+        },
+        {
+          "fn": "bc_state",
+          "blocks": 6,
+          "values": 212
+        },
+        {
+          "fn": "bc_plan",
+          "blocks": 1,
+          "values": 10
+        },
+        {
+          "fn": "bc_prepare_finish",
+          "blocks": 1,
+          "values": 19
+        },
+        {
+          "fn": "bc_logical_finish",
+          "blocks": 3,
+          "values": 15
+        },
+        {
+          "fn": "bc_heap_transition",
+          "blocks": 6,
+          "values": 49
+        },
+        {
+          "fn": "bc_change",
+          "blocks": 6,
+          "values": 32
+        },
+        {
+          "fn": "bc_shadow",
+          "blocks": 3,
+          "values": 55
+        },
+        {
+          "fn": "bc_shadow_exact",
+          "blocks": 1,
+          "values": 4
+        },
+        {
+          "fn": "bc_publish_packet",
+          "blocks": 1,
+          "values": 98
+        },
+        {
+          "fn": "bc_publish",
+          "blocks": 3,
+          "values": 27
+        },
+        {
+          "fn": "bc_publish_exact",
+          "blocks": 1,
+          "values": 4
+        },
+        {
+          "fn": "bc_commit",
+          "blocks": 1,
+          "values": 34
+        },
+        {
+          "fn": "bc_transact",
+          "blocks": 11,
+          "values": 147
+        },
+        {
+          "fn": "bc_numeric",
+          "blocks": 1,
+          "values": 16
+        },
+        {
+          "fn": "bc_disjoint",
+          "blocks": 1,
+          "values": 9
+        },
+        {
+          "fn": "bc_read",
+          "blocks": 4,
+          "values": 27
+        },
+        {
+          "fn": "bc_write",
+          "blocks": 4,
+          "values": 23
+        },
+        {
+          "fn": "bc_work_read",
+          "blocks": 1,
+          "values": 5
+        },
+        {
+          "fn": "bc_empty",
+          "blocks": 5,
+          "values": 15
+        },
+        {
+          "fn": "bc_copy",
+          "blocks": 4,
+          "values": 15
+        },
+        {
+          "fn": "bc_pmm_request",
+          "blocks": 1,
+          "values": 14
+        },
+        {
+          "fn": "bc_pmm",
+          "blocks": 1,
+          "values": 11
+        },
+        {
+          "fn": "bc_pmm_exact",
+          "blocks": 4,
+          "values": 33
+        },
+        {
+          "fn": "bc_count",
+          "blocks": 1,
+          "values": 21
+        },
+        {
+          "fn": "bc_zero",
+          "blocks": 1,
+          "values": 11
+        },
+        {
+          "fn": "bc_zero_exact",
+          "blocks": 3,
+          "values": 21
+        },
+        {
+          "fn": "bc_allocate",
+          "blocks": 7,
+          "values": 74
+        },
+        {
+          "fn": "bc_live_table",
+          "blocks": 3,
+          "values": 21
+        },
+        {
+          "fn": "bc_table_matches",
+          "blocks": 7,
+          "values": 53
+        },
+        {
+          "fn": "bc_config_v1",
+          "blocks": 1,
+          "values": 248
+        },
+        {
+          "fn": "bc_state_v1",
+          "blocks": 8,
+          "values": 210
+        },
+        {
+          "fn": "bc_release",
+          "blocks": 6,
+          "values": 58
+        },
+        {
+          "fn": "bc_config_v2",
+          "blocks": 1,
+          "values": 248
+        },
+        {
+          "fn": "bc_anon_history",
+          "blocks": 4,
+          "values": 80
+        }
+      ]
+    },
+    "reachability": {
+      "issues": [
+        {
+          "fn": "bc_anon_history",
+          "line": 2263,
+          "entry": "history",
+          "unreachable": [
+            {
+              "block": "no",
+              "line": 2346
+            }
+          ]
+        }
+      ],
+      "functions": 42
+    },
+    "call_cycles": [],
+    "bool_compare": {
+      "native_author_lines656_658": [
+        "    if op >= @compare.eq@ and op <= @compare.ge@:",
+        "        if (integer_type(at) != 1 and (at != 5 or (op != @compare.eq@ and op != @compare.ne@))) or at != bt or t != 5:",
+        "            fail(w, 33)"
+      ],
+      "bool_equal_permitted": true
+    },
+    "capacities": {
+      "functions_limit": 128,
+      "blocks_limit": 1536,
+      "instructions_limit": 8192,
+      "relocations_limit": 12000,
+      "ssa_names_per_function": 2048,
+      "actual_max_ssa": 248,
+      "core_nodes_limit": 262144,
+      "note": "12000 is relocation capacity, not the SSA-variable limit."
+    }
+  },
+  "limitations": [
+    "Read-only source analysis is not a successful compilation or runtime qualification.",
+    "Local-block loan scan treats incoming root arguments as distinct; original native compiler remains authoritative.",
+    "Other blockers may remain after the identified unreachable-block author fix."
+  ]
+}

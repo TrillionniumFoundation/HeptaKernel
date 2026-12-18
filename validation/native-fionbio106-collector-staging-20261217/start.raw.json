@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import base64,gzip,hashlib,json,os,sys\nfrom pathlib import Path\npayload=json.loads(sys.stdin.buffer.read());config=payload['config'];task=Path(config['task'])\ntask.mkdir(parents=True,exist_ok=False);(task/'tmp').mkdir();source=task/'source';source.mkdir()\nfor relative,row in payload['published'].items():\n    path=source/relative;path.parent.mkdir(parents=True,exist_ok=True);raw=row['content'].encode()\n    assert hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest()==config['published'][relative]['blob']\n    path.write_bytes(raw);path.chmod(0o755 if config['published'][relative]['mode']=='100755' else 0o644)\ntree=base64.b64decode(payload['git_tree_base64'],validate=True)\nassert hashlib.sha256(tree).hexdigest()==config['git_tree_gzip_sha256']\n(task/'runtime-git-tree.json.gz').write_bytes(tree)\nfor name in ('stage.py','collect.py','launch.py'):(task/name).write_text(payload[name])\n(task/'config.json').write_text(json.dumps(config,indent=2,sort_keys=True)+'\\n')\n(task/'collect-request.json').write_text(json.dumps(payload['collect_request'],indent=2,sort_keys=True)+'\\n')\npython_root='/data/heptakernel-284970-build/python312-original-release-001/root'\nargv=['/usr/bin/bwrap','--ro-bind','/','/','--dev','/dev','--bind',str(task),str(task),\n    '--ro-bind',python_root+'/usr/bin/python3.12','/usr/bin/python3.12',\n    '--ro-bind',python_root+'/usr/lib/python3.12','/usr/lib/python3.12',\n    '--unsetenv','LD_LIBRARY_PATH','--unsetenv','LD_PRELOAD',\n    '--setenv','PATH','/usr/sbin:/usr/bin:/sbin:/bin','--setenv','LC_ALL','C',\n    '--setenv','TMPDIR',str(task/'tmp'),'--chdir',str(task),\n    '--','/usr/bin/python3.12','-I','-S','-B',str(task/'stage.py')]\n(task/'stage-bwrap-request.json').write_text(json.dumps(argv,indent=2)+'\\n')\nos.execv(argv[0],argv)\n"
+    ],
+    "created_unix_ms": 1797557474028,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a286c652ec-774e-3d81",
+    "idempotency_key": "heptakernel-284970-fionbio106-external-collector-stage02",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a286c652ec-774e-3d81",
+    "request_digest": "6a17d0658f714adc0538829c3d4243d6130fb40649411d9e728f34b38b75dc03",
+    "request_fingerprint": 7644808027101547228,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a286c652ec-774e-3d81"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a286c652ec-774e-3d81"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
