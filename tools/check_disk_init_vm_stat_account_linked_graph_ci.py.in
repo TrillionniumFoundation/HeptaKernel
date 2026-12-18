@@ -14,6 +14,13 @@ Seven <=96-member archives preserve all 173 restored and 159 graph files plus
 the exact environment. Complete artifacts are mandatory. A prepared local link
 receipt is separate from remote custody, independent image review and 13-root
 stack acceptance; none of those future qualifications is invented here.
+
+The packaging-only correction archives each selected group directly from
+its preserved run paths, with complete byte and mode readback. It creates
+no duplicate raw group tree. The original 356 packing copies are removed
+from this future layout, while every original payload and archive remains.
+The historical run50187173430 final-budget failure remains a failure; this
+source revision does not rerun or qualify that already successful link.
 """
 from __future__ import annotations
 import argparse
@@ -400,9 +407,9 @@ FIXED_INPUT_COUNT = 28
 SOURCE_INPUT_COUNT = 30
 RAW_PRE_PARENT_COUNT = 394
 RAW_WITH_PARENT_COUNT = 395
-PACKING_COPY_COUNT = 356
+PACKING_COPY_COUNT = 0
 OUTER_MEMBER_COUNT = 53
-PHYSICAL_TASK_FILE_COUNT = 807
+PHYSICAL_TASK_FILE_COUNT = 451
 
 
 def need(ok, message):
@@ -1093,6 +1100,70 @@ def run_phase(phase, run, saved, report):
             phase + ".stdout": stdout_raw, phase + ".stderr": stderr_raw}
 
 
+def archive_original_group(run, output, original_members):
+    """Pack exact original paths directly; create no duplicate raw group tree."""
+    need(run.is_dir() and not run.is_symlink(), "regular original run root")
+    need(type(original_members) is dict
+         and 0 < len(original_members) <= MAX_ARCHIVE_FILES,
+         "bounded nonempty exact original group")
+    selected = {}
+    for name, row in sorted(original_members.items()):
+        checked_name(name)
+        need(type(row) is dict and set(row) == {"bytes", "sha256", "git_blob", "mode"}
+             and row["mode"] in (0o500, 0o600),
+             "complete original group identity and inert data mode")
+        selected[name] = {**exact_id(row), "mode": row["mode"]}
+    need(sum(row["bytes"] for row in selected.values()) <= MAX_ARCHIVE_BYTES,
+         "unchanged original group payload cap")
+
+    def selected_inventory():
+        current = {}
+        for name, wanted in selected.items():
+            path = safe_path(run, name)
+            raw = read(path)
+            row = {**identity(raw), "mode": stat.S_IMODE(path.lstat().st_mode)}
+            need(row == wanted, "same complete original group bytes and mode")
+            current[name] = row
+        return current
+
+    before = selected_inventory()
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as target:
+        for name, row in sorted(before.items()):
+            path = safe_path(run, name)
+            raw = read(path)
+            need(identity(raw) == exact_id(row)
+                 and stat.S_IMODE(path.lstat().st_mode) == row["mode"],
+                 "original group member stable before archive")
+            info = tarfile.TarInfo(name)
+            info.size, info.mode, info.mtime = len(raw), row["mode"], 0
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            target.addfile(info, io.BytesIO(raw))
+    packed = gzip.compress(buffer.getvalue(), mtime=0)
+    need(len(packed) <= MAX_MEMBER_BYTES, "bounded compressed original evidence")
+    need(selected_inventory() == before, "original group stable through archive creation")
+    recovered = {}
+    with tarfile.open(fileobj=io.BytesIO(packed), mode="r:gz") as source:
+        for member in source.getmembers():
+            need(member.isfile() and member.name in before and member.name not in recovered,
+                 "exact regular original archive members")
+            handle = source.extractfile(member)
+            need(handle is not None, "member byte stream")
+            raw = handle.read(MAX_MEMBER_BYTES + 1)
+            need(raw == read(safe_path(run, member.name)), "whole archive member bytes")
+            recovered[member.name] = {**identity(raw), "mode": member.mode}
+    need(recovered == before and selected_inventory() == before,
+         "complete original archive names, bytes and modes")
+    save(output / "evidence.tar.gz", packed)
+    manifest = {"schema": "heptakernel.vm-stat-account-linked99-ci-archive.v1",
+                "archive": identity(packed), "members": before,
+                "all_regular_members_whole_byte_readback": True}
+    manifest_raw = serialized(manifest)
+    save(output / "archive-manifest.json", manifest_raw)
+    return packed, manifest, manifest_raw
+
+
 def make_groups(run, saved, descriptor, planned):
     parent = ["restored/" + name for name in sorted(planned) if name.startswith("parent-graph/")]
     rest_other = ["restored/" + name for name in sorted(planned) if not name.startswith("parent-graph/")]
@@ -1420,7 +1491,7 @@ def checked_payload_budget(files, environment_state, saved):
 
 
 def output_tree_readback(output, expected, environment_state, saved):
-    """Close every actual task file, including the inert group-packing copies."""
+    """Close every retained task file and the unchanged global physical budget."""
     need(output.is_dir() and not output.is_symlink(), "regular task output root")
     need(len(expected) <= PHYSICAL_TASK_FILE_COUNT, "fixed complete successful task-file universe")
     directories, observed = set(), set()
@@ -1626,9 +1697,8 @@ def main():
                      "direct envelope bytes equal their original identity and mode")
                 save(packet / name, raw)
                 packet_baseline[name] = dict(row)
-        # These are inert copies solely for the unchanged <=96-member archive
-        # function. The complete run retains its original paths and modes.
-        # Every packing copy is also preserved and included in final custody.
+        # Pack the preserved original paths directly. No raw group-copy tree
+        # is materialized; every original remains in run with its original mode.
         for label, names in groups.items():
             if label in ("source-inputs", "invocations"):
                 continue
@@ -1636,21 +1706,13 @@ def main():
                               if name in original_baseline}
             if not group_baseline:
                 continue
-            group_root = output / "groups" / label
-            group_root.mkdir(parents=True, mode=0o700)
-            for name, row in group_baseline.items():
-                raw = read(run / name)
-                need(identity(raw) == exact_id(row), "same initial original group bytes")
-                save_original_mode(group_root / name, raw, row["mode"])
-                packing_baseline["groups/" + label + "/" + name] = dict(row)
-            need(inventory(group_root) == group_baseline
-                 and len(group_baseline) <= len(names) <= MAX_ARCHIVE_FILES,
-                 "complete declared group copies before the original archive function")
+            need(len(group_baseline) <= len(names) <= MAX_ARCHIVE_FILES,
+                 "bounded exact declared original group")
             if report["status"] == "LOCAL_STATIC_LINK_CHECKS_PASS":
                 need(len(group_baseline) == len(names), "every successful group complete")
-            compressed, group_manifest, group_manifest_raw = archive(group_root, packet / label)
-            need(group_manifest["members"] == group_baseline
-                 and inventory(group_root) == group_baseline,
+            compressed, group_manifest, group_manifest_raw = archive_original_group(
+                run, packet / label, group_baseline)
+            need(group_manifest["members"] == group_baseline,
                  "every nested member matches the same original bytes and modes")
             packet_baseline[label + "/evidence.tar.gz"] = {**identity(compressed), "mode": 0o600}
             packet_baseline[label + "/archive-manifest.json"] = {
@@ -1662,7 +1724,7 @@ def main():
                 "members": group_baseline, "all_original_payloads_full_byte_readback": True}
         need(raw_run_inventory(run, groups) == original_baseline
              and inventory(packet) == packet_baseline,
-             "same raw payloads, retained packing copies and outer packet originals")
+             "same preserved raw payloads and outer packet originals")
         if report["status"] == "LOCAL_STATIC_LINK_CHECKS_PASS":
             need(len(original_baseline) == RAW_PRE_PARENT_COUNT and len(packet_baseline) == OUTER_MEMBER_COUNT - 1
                  and len(packing_baseline) == PACKING_COPY_COUNT and len(nested) == 7
@@ -1751,9 +1813,9 @@ def main():
             "archive-manifest.json": {**identity(manifest_raw), "mode": 0o600},
             "transport.json": {**identity(transport_raw), "mode": 0o600}})
         if report["status"] == "LOCAL_STATIC_LINK_CHECKS_PASS":
-            need(len(task_expected) == PHYSICAL_TASK_FILE_COUNT, "exact complete task including all packaging data copies")
-        # The physical output directory is also capped globally, including the
-        # packing copies and both archive layers; this is stricter than merely
+            need(len(task_expected) == PHYSICAL_TASK_FILE_COUNT, "exact complete task without duplicate raw group copies")
+        # The physical output directory is also capped globally, including all
+        # original payloads and both archive layers; this is stricter than merely
         # checking each <=96-member group independently.
         output_tree_readback(output, task_expected, environment_state, saved)
         planned = export_plan(named)
