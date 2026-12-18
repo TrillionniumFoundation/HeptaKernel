@@ -19,10 +19,11 @@ import disk_init_callback_observe_runtime_build_support as owner
 def callback_observe_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
-    receipt=current['preserved_callback_observe_runtime_report']
-    raw=Path(receipt['path']).read_bytes()
-    assert len(raw)==receipt['bytes'] and owner.sha(raw)==receipt['sha256']
-    layer=json.loads(raw)
+    # The runtime91 owner pins the predecessor to its expected output path and
+    # verifies the complete receipt identity before parsing those JSON bytes.
+    assert current['schema']==runtime.native.SCHEMA
+    assert current['linked_object_count']==91
+    layer=runtime.native.read_preserved_runtime(current)
     assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==90
     return layer
 

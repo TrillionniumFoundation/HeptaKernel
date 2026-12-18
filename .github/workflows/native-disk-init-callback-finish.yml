@@ -1,0 +1,207 @@
+name: Native HIA callback completion runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-callback-finish-*"]
+    paths:
+      - .github/workflows/native-disk-init-callback-finish.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-callback-finish:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 180
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/callback-finish-environment
+          git rev-parse HEAD > build/callback-finish-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          sha256sum .github/workflows/native-disk-init-callback-finish.yml > build/callback-finish-environment/workflow-sha256.txt
+          qemu-system-x86_64 --version > build/callback-finish-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/callback-finish-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/callback-finish-environment/packages.txt
+      - name: Retain the exact qualified emulator for independent replay
+        run: python3 -B tools/archive_qualified_qemu.py --output build/qualified-qemu
+      - name: Publish the qualified emulator replay artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualified-qemu-callback-finish-${{ github.sha }}
+          path: |
+            build/qualified-qemu/qualified-qemu-runtime.tar.gz
+            build/qualified-qemu/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/callback-finish-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/callback-finish-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/callback-finish-kernel-compiler --output build/callback-finish-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/callback-finish-kernel-compiler --output build/callback-finish-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/callback-finish-kernel-compiler --output build/callback-finish-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/callback-finish-kernel-compiler --output build/callback-finish-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/callback-finish-kernel-compiler --output build/callback-finish-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/callback-finish-kernel-compiler --output build/callback-finish-irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/callback-finish-kernel-compiler \
+            --views-compiler-dir build/callback-finish-views-compiler \
+            --subviews-compiler-dir build/callback-finish-subviews-compiler \
+            --disjoint-compiler-dir build/callback-finish-disjoint-compiler \
+            --core-compiler build/callback-finish-core-compiler/native-compiler \
+            --output build/callback-finish-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/callback-finish-kernel-compiler \
+            --views-compiler-dir build/callback-finish-views-compiler \
+            --subviews-compiler-dir build/callback-finish-subviews-compiler \
+            --disjoint-compiler-dir build/callback-finish-disjoint-compiler \
+            --core-compiler build/callback-finish-core-compiler/native-compiler \
+            --output build/callback-finish-user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/callback-finish-kernel-compiler \
+            --views-compiler-dir build/callback-finish-views-compiler \
+            --subviews-compiler-dir build/callback-finish-subviews-compiler \
+            --disjoint-compiler-dir build/callback-finish-disjoint-compiler \
+            --vm-views-compiler-dir build/callback-finish-vm-views-compiler \
+            --user-views-compiler-dir build/callback-finish-user-views-compiler \
+            --core-compiler build/callback-finish-core-compiler/native-compiler \
+            --output build/callback-finish-anoncall-compiler
+      - name: Build runtime91 and qualify completion, stacks and guest execution
+        run: |
+          make test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack test-disk-init-syscall-exit-stack test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+            PYTHON=python3 \
+            HEPTA_COMPILER=build/callback-finish-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/callback-finish-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/callback-finish-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/callback-finish-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/callback-finish-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/callback-finish-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/callback-finish-frame-compiler \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/callback-finish-irq-compiler \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/callback-finish-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/callback-finish-user-views-compiler \
+            HEPTA_ANONCALL_COMPILER_DIR=build/callback-finish-anoncall-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            DISK_INIT_RUNTIME_OUTPUT=build/callback-finish-runtime \
+            DISK_INIT_CALLBACK_FINISH_TEST_OUTPUT=build/callback-finish-host \
+            DISK_INIT_CALLBACK_FINISH_TRANSPORT_TEST_OUTPUT=build/callback-finish-transport \
+            DISK_INIT_CALLBACK_FINISH_BINDING_TEST_OUTPUT=build/callback-finish-binding \
+            DISK_INIT_CALLBACK_FINISH_STACK_TEST_OUTPUT=build/callback-finish-stack \
+            DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/callback-finish-exit-stack \
+            DISK_INIT_RUNTIME_TEST_OUTPUT=build/callback-finish-normal \
+            DISK_INIT_PROCESS_TEST_OUTPUT=build/callback-finish-process \
+            DISK_INIT_RUNTIME_READONLY_OUTPUT=build/callback-finish-readonly
+      - name: Bind all observed results to the exact source and runtime
+        run: |
+          python3 -B tools/build_disk_init_runtime.py --verify-only build/callback-finish-runtime/report.json
+          git diff --exit-code
+          git diff --cached --exit-code
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          def identity(path):
+              path=Path(path).resolve(); raw=path.read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert commit==os.environ['GITHUB_SHA']
+          runtime_path=Path('build/callback-finish-runtime/report.json')
+          built=json.loads(runtime_path.read_bytes())
+          assert built['status']=='BUILT' and built['native_linked_object_count']==91
+          native=built['native']
+          assert native['linked_object_count']==91 and native['callback_finish_existing_objects_unchanged']==90
+          assert native['callback_completion_owned_by_hia'] is True
+          assert native['assembly_callback_completion_publications'] is False
+          proof=built['callback_finish_stack_proof']
+          assert proof['status']=='PASS' and proof['captured_frame_return_restored'] is True
+          assert proof['required_stack_bytes']<=proof['configured_stack_bytes']==262144
+          assert proof['ordinary_user_return_qualified'] is False
+          reports={}
+          for name in ('host','transport','binding','stack','exit-stack','normal','process','readonly'):
+              path=Path('build/callback-finish-'+name+'/report.json')
+              value=json.loads(path.read_bytes()); assert value['status']=='PASS',name
+              reports[name]=dict(receipt=identity(path),report=value)
+          assert reports['transport']['report']['native_entries']==96
+          assert reports['binding']['report']['rejected_controls']==62
+          assert reports['stack']['report']['rejection_controls']==19
+          runtime_identity=identity(runtime_path)
+          for name in ('binding','stack','exit-stack','normal','process','readonly'):
+              assert reports[name]['report']['runtime_report']==runtime_identity,name
+          for name in ('host','transport'):
+              assert reports[name]['report']['native_report']==native['callback_finish_report'],name
+          for name in ('normal','process','readonly'):
+              assert reports[name]['report']['runtime_image']==built['executable']['image'],name
+          receipt=dict(schema='heptakernel.disk-init-callback-finish-runtime-ci.v1',status='PASS',
+              source_commit=commit,workflow=identity('.github/workflows/native-disk-init-callback-finish.yml'),
+              runtime=identity(runtime_path),native_objects=91,preserved_predecessor_objects=90,
+              completion_source=native['callback_finish']['binding']['source'],
+              stack=proof,reports=reports,full_linux_acceptance='HOLD')
+          out=Path('build/callback-finish-ci');out.mkdir()
+          (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=91,
+              report=identity(out/'report.json')),sort_keys=True))
+          PYCODE
+      - name: Retain complete original build and execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-callback-finish-runtime-${{ github.sha }}
+          path: |
+            build/callback-finish-*
+            .github/workflows/native-disk-init-callback-finish.yml
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

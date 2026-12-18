@@ -24,6 +24,10 @@ DISK_INIT_PAGING_START_BINDING_TEST_OUTPUT ?= build/disk-init-paging-start-bindi
 DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT ?= build/disk-init-callback-observe-host
 DISK_INIT_CALLBACK_OBSERVE_TRANSPORT_TEST_OUTPUT ?= build/disk-init-callback-observe-transport
 DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT ?= build/disk-init-callback-observe-binding
+DISK_INIT_CALLBACK_FINISH_TEST_OUTPUT ?= build/disk-init-callback-finish-host
+DISK_INIT_CALLBACK_FINISH_TRANSPORT_TEST_OUTPUT ?= build/disk-init-callback-finish-transport
+DISK_INIT_CALLBACK_FINISH_BINDING_TEST_OUTPUT ?= build/disk-init-callback-finish-binding
+DISK_INIT_CALLBACK_FINISH_STACK_TEST_OUTPUT ?= build/disk-init-callback-finish-stack
 DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT ?= build/disk-init-exit-publish-host
 DISK_INIT_EXIT_PUBLISH_TRANSPORT_TEST_OUTPUT ?= build/disk-init-exit-publish-transport
 DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT ?= build/disk-init-exit-publish-binding
@@ -93,6 +97,27 @@ define disk_init_component_report
 endef
 
 .PHONY: test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding
+.PHONY: test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack
+test-native-disk-init-callback-finish: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_finish.py \
+	  --native-report $(call disk_init_component_report,callback_finish_report) \
+	  --output "$(DISK_INIT_CALLBACK_FINISH_TEST_OUTPUT)"
+
+test-disk-init-callback-finish-transport: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_finish_transport.py \
+	  --native-report $(call disk_init_component_report,callback_finish_report) \
+	  --output "$(DISK_INIT_CALLBACK_FINISH_TRANSPORT_TEST_OUTPUT)"
+
+test-disk-init-callback-finish-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_finish_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_CALLBACK_FINISH_BINDING_TEST_OUTPUT)"
+
+test-disk-init-callback-finish-stack: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_finish_stack.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_CALLBACK_FINISH_STACK_TEST_OUTPUT)"
+
 test-native-disk-init-callback-observe: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_callback_observe.py \
 	  --native-report $(call disk_init_component_report,callback_observe_report) \

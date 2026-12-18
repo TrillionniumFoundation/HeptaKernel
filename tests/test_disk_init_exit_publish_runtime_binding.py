@@ -23,10 +23,14 @@ ABI = ROOT / 'compatibility/disk-init-exit-publish-runtime-abi.json'
 def exit_publish_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
-    receipt=current['preserved_exit_publish_runtime_report']
-    raw=Path(receipt['path']).read_bytes()
-    assert len(raw)==receipt['bytes'] and owner.sha(raw)==receipt['sha256']
-    layer=json.loads(raw)
+    if current['schema']==runtime.native.SCHEMA:
+        assert current['linked_object_count']==91
+        current=runtime.native.read_preserved_runtime(current)
+    assert current['schema']==runtime.native.base.SCHEMA
+    assert current['linked_object_count']==90
+    # Each owner checks its exact predecessor path, length and digest before
+    # parsing. Do not skip the runtime90 custody link by following a copy.
+    layer=runtime.native.base.read_preserved_runtime(current)
     assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==89
     return layer
 
