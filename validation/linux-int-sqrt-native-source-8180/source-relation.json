@@ -1,0 +1,161 @@
+{
+  "schema": "heptakernel.int-sqrt-native-source-relation.v1",
+  "status": "SOURCE_AND_FINITE_ARITHMETIC_ONLY",
+  "HIA": {
+    "path": "src/linux_int_sqrt.hepta.in",
+    "bytes": 2877,
+    "sha256": "fc43747fd637802644ba1d558110195a57a8bc4801dc27dce0d0cc7f554af14b",
+    "git_blob": "83a2b8935219c06c846d42b9895727f15c524522",
+    "unchanged": true
+  },
+  "fixture": {
+    "path": "tests/linux_int_sqrt_native.c",
+    "bytes": 11127,
+    "sha256": "71d9a93da7b7b7a91b709508ba2f09b8d1f54468c7157d9a765be8ad7645e82e",
+    "git_blob": "ae7f432c4a8b9bbaca1272bf49868661a3bf7cf2"
+  },
+  "reference": {
+    "path": "tests/linux_int_sqrt_reference.h",
+    "bytes": 930,
+    "sha256": "b09cda2fcb2a2052d4569e47b1b95307a4b52721158600e79f382434477e20c9",
+    "git_blob": "7c2cda46675a9428412171d5fc6066d8eb724491"
+  },
+  "fixed_original_C": {
+    "path": "tests/linux_scalar_math_native/reference/int_sqrt.c",
+    "bytes": 1179,
+    "sha256": "a51e271e78ec485015762a62838c2919a050b1fceb9cf6d0e306558ab97ff846",
+    "git_blob": "a8170bb9142f396263a4164db4d83ba56665bdef"
+  },
+  "complete_original_public_body": "unsigned long int_sqrt(unsigned long x)\n{\n\tunsigned long b, m, y = 0;\n\n\tif (x <= 1)\n\t\treturn x;\n\n\tm = 1UL << (__fls(x) & ~1UL);\n\twhile (m != 0) {\n\t\tb = y + m;\n\t\ty >>= 1;\n\n\t\tif (x >= b) {\n\t\t\tx -= b;\n\t\t\ty += m;\n\t\t}\n\t\tm >>= 2;\n\t}\n\n\treturn y;\n}\n",
+  "complete_renamed_public_body": "static unsigned long linux_reference_int_sqrt(unsigned long x)\n{\n\tunsigned long b, m, y = 0;\n\n\tif (x <= 1)\n\t\treturn x;\n\n\tm = 1UL << (__fls(x) & ~1UL);\n\twhile (m != 0) {\n\t\tb = y + m;\n\t\ty >>= 1;\n\n\t\tif (x >= b) {\n\t\t\tx -= b;\n\t\t\ty += m;\n\t\t}\n\t\tm >>= 2;\n\t}\n\n\treturn y;\n}\n",
+  "only_C_body_change": {
+    "before": "unsigned long int_sqrt(unsigned long x)",
+    "after": "static unsigned long linux_reference_int_sqrt(unsigned long x)"
+  },
+  "helper": "Explicit LP64 zero-based highest-bit helper uses 63UL - (unsigned long)__builtin_clzl(word). Original int_sqrt returns on zero/one before calling it. This qualifies the numeric reference recurrence, not all architecture-specific __fls implementations.",
+  "retained_fragments": [
+    {
+      "name": "edge_declaration",
+      "origin": "tests/linux_lcm_native.c",
+      "origin_blob": "d052bb37389d3cb6836e4fdc23a91804f89932a1",
+      "complete_text": "static const unsigned long edge_words[] = {\n    0x0000000000000000UL, 0x0000000000000001UL, 0x0000000000000002UL, 0x0000000000000003UL,\n    0x0000000000000004UL, 0x0000000000000005UL, 0x0000000000000007UL, 0x0000000000000008UL,\n    0x0000000000000009UL, 0x000000000000000fUL, 0x0000000000000010UL, 0x0000000000000011UL,\n    0x000000000000001fUL, 0x0000000000000020UL, 0x0000000000000021UL, 0x000000000000003fUL,\n    0x0000000000000040UL, 0x0000000000000041UL, 0x000000000000007fUL, 0x0000000000000080UL,\n    0x0000000000000081UL, 0x00000000000000ffUL, 0x0000000000000100UL, 0x0000000000000101UL,\n    0x00000000000001ffUL, 0x0000000000000200UL, 0x0000000000000201UL, 0x00000000000003ffUL,\n    0x0000000000000400UL, 0x0000000000000401UL, 0x00000000000007ffUL, 0x0000000000000800UL,\n    0x0000000000000801UL, 0x0000000000000fffUL, 0x0000000000001000UL, 0x0000000000001001UL,\n    0x0000000000001fffUL, 0x0000000000002000UL, 0x0000000000002001UL, 0x0000000000003fffUL,\n    0x0000000000004000UL, 0x0000000000004001UL, 0x0000000000007fffUL, 0x0000000000008000UL,\n    0x0000000000008001UL, 0x000000000000ffffUL, 0x0000000000010000UL, 0x0000000000010001UL,\n    0x000000000001ffffUL, 0x0000000000020000UL, 0x0000000000020001UL, 0x000000000003ffffUL,\n    0x0000000000040000UL, 0x0000000000040001UL, 0x000000000007ffffUL, 0x0000000000080000UL,\n    0x0000000000080001UL, 0x00000000000fffffUL, 0x0000000000100000UL, 0x0000000000100001UL,\n    0x00000000001fffffUL, 0x0000000000200000UL, 0x0000000000200001UL, 0x00000000003fffffUL,\n    0x0000000000400000UL, 0x0000000000400001UL, 0x00000000007fffffUL, 0x0000000000800000UL,\n    0x0000000000800001UL, 0x0000000000ffffffUL, 0x0000000001000000UL, 0x0000000001000001UL,\n    0x0000000001ffffffUL, 0x0000000002000000UL, 0x0000000002000001UL, 0x0000000003ffffffUL,\n    0x0000000004000000UL, 0x0000000004000001UL, 0x0000000007ffffffUL, 0x0000000008000000UL,\n    0x0000000008000001UL, 0x000000000fffffffUL, 0x0000000010000000UL, 0x0000000010000001UL,\n    0x000000001fffffffUL, 0x0000000020000000UL, 0x0000000020000001UL, 0x000000003fffffffUL,\n    0x0000000040000000UL, 0x0000000040000001UL, 0x000000007fffffffUL, 0x0000000080000000UL,\n    0x0000000080000001UL, 0x00000000ffffffffUL, 0x0000000100000000UL, 0x0000000100000001UL,\n    0x00000001ffffffffUL, 0x0000000200000000UL, 0x0000000200000001UL, 0x00000003ffffffffUL,\n    0x0000000400000000UL, 0x0000000400000001UL, 0x00000007ffffffffUL, 0x0000000800000000UL,\n    0x0000000800000001UL, 0x0000000fffffffffUL, 0x0000001000000000UL, 0x0000001000000001UL,\n    0x0000001fffffffffUL, 0x0000002000000000UL, 0x0000002000000001UL, 0x0000003fffffffffUL,\n    0x0000004000000000UL, 0x0000004000000001UL, 0x0000007fffffffffUL, 0x0000008000000000UL,\n    0x0000008000000001UL, 0x000000ffffffffffUL, 0x0000010000000000UL, 0x0000010000000001UL,\n    0x000001ffffffffffUL, 0x0000020000000000UL, 0x0000020000000001UL, 0x000003ffffffffffUL,\n    0x0000040000000000UL, 0x0000040000000001UL, 0x000007ffffffffffUL, 0x0000080000000000UL,\n    0x0000080000000001UL, 0x00000fffffffffffUL, 0x0000100000000000UL, 0x0000100000000001UL,\n    0x00001fffffffffffUL, 0x0000200000000000UL, 0x0000200000000001UL, 0x00003fffffffffffUL,\n    0x0000400000000000UL, 0x0000400000000001UL, 0x00007fffffffffffUL, 0x0000800000000000UL,\n    0x0000800000000001UL, 0x0000ffffffffffffUL, 0x0001000000000000UL, 0x0001000000000001UL,\n    0x0001ffffffffffffUL, 0x0002000000000000UL, 0x0002000000000001UL, 0x0003ffffffffffffUL,\n    0x0004000000000000UL, 0x0004000000000001UL, 0x0007ffffffffffffUL, 0x0008000000000000UL,\n    0x0008000000000001UL, 0x000fffffffffffffUL, 0x0010000000000000UL, 0x0010000000000001UL,\n    0x001fffffffffffffUL, 0x0020000000000000UL, 0x0020000000000001UL, 0x003fffffffffffffUL,\n    0x0040000000000000UL, 0x0040000000000001UL, 0x007fffffffffffffUL, 0x0080000000000000UL,\n    0x0080000000000001UL, 0x00ffffffffffffffUL, 0x0100000000000000UL, 0x0100000000000001UL,\n    0x01ffffffffffffffUL, 0x0200000000000000UL, 0x0200000000000001UL, 0x03ffffffffffffffUL,\n    0x0400000000000000UL, 0x0400000000000001UL, 0x07ffffffffffffffUL, 0x0800000000000000UL,\n    0x0800000000000001UL, 0x0fffffffffffffffUL, 0x1000000000000000UL, 0x1000000000000001UL,\n    0x1fffffffffffffffUL, 0x2000000000000000UL, 0x2000000000000001UL, 0x3fffffffffffffffUL,\n    0x4000000000000000UL, 0x4000000000000001UL, 0x7fffffffffffffffUL, 0x8000000000000000UL,\n    0x8000000000000001UL, 0xffffffffffffffffUL\n};",
+      "identity": {
+        "bytes": 4417,
+        "sha256": "efcc9c8832bbbfeee52ebc3ee14305de3d7301185a46a3391830294a7192e815",
+        "git_blob": "49556e704e7953c5425be602c5124df119bcf160"
+      }
+    },
+    {
+      "name": "mix",
+      "origin": "tests/linux_lcm_native.c",
+      "origin_blob": "d052bb37389d3cb6836e4fdc23a91804f89932a1",
+      "complete_text": "static void mix_word(unsigned long word)\n{\n    fingerprint = (fingerprint ^ word) * 0x100000001b3UL;\n}\n\n",
+      "identity": {
+        "bytes": 104,
+        "sha256": "3095520af2cdcf64fef6ba20367578fe17cd71405dae99a82d5d8646e37d6ebd",
+        "git_blob": "22bb69b6f46c0aad514f5b6f9e720d8024c764c3"
+      }
+    },
+    {
+      "name": "next",
+      "origin": "tests/linux_lcm_native.c",
+      "origin_blob": "d052bb37389d3cb6836e4fdc23a91804f89932a1",
+      "complete_text": "static unsigned long next_word(void)\n{\n    random_state ^= random_state << 13;\n    random_state ^= random_state >> 7;\n    random_state ^= random_state << 17;\n    return random_state;\n}\n\n",
+      "identity": {
+        "bytes": 186,
+        "sha256": "244587b815e062983f72f4b30b4899affc31fbe243bb2d7eeb3d2d9751266c12",
+        "git_blob": "24034669576c66aa795755842f2feef0062ac580"
+      }
+    }
+  ],
+  "expected_metadata": {
+    "bytes": 352,
+    "sha256": "5821f4c60b0114f82b6a7329b07626f8275aeaaa951626be12bdd09b807afe16",
+    "git_blob": "0c4b522a389782d8ff2b78abb71202947c571ec7"
+  },
+  "expected_export": {
+    "name": "int_sqrt",
+    "parameters": [
+      1
+    ],
+    "result": 1,
+    "effects": 8,
+    "contract": 1,
+    "imports": 0,
+    "external_calls": 0
+  },
+  "C_dialect": "c11",
+  "groups": [
+    {
+      "id": 0,
+      "inputs": "every input 0..65535",
+      "count": 65536
+    },
+    {
+      "id": 1,
+      "inputs": "q, q-1 when root>0, q+1 for every root 0..65535; q=root^2",
+      "count": 196607
+    },
+    {
+      "id": 2,
+      "inputs": "q, q-1, q+1 for every root 0xffff0000..0xffffffff; exact unsigned64 products",
+      "count": 196608
+    },
+    {
+      "id": 3,
+      "inputs": "complete retained 190-word edge vector",
+      "count": 190
+    },
+    {
+      "id": 4,
+      "inputs": "65536 sequential fixed xorshift64 values",
+      "count": 65536
+    }
+  ],
+  "planned_counters": {
+    "cases": 524477,
+    "attempts": 524477,
+    "returns": 524477,
+    "linux_checks": 524477,
+    "oracle_checks": 524477,
+    "interval_checks": 1048954,
+    "small_checks": 65536,
+    "small_candidates": 11217536,
+    "square_checks": 393215,
+    "max_binary_steps": 32,
+    "groups": [
+      65536,
+      196607,
+      196608,
+      190,
+      65536
+    ]
+  },
+  "fingerprint": "ea821ca3ec7a3ef8",
+  "random_endpoint": "d63028b03dfd593c",
+  "independent_arithmetic_method": {
+    "bytes": 3087,
+    "sha256": "fad7cc8720272a2997952f17dc6333a43b0e7aaa63a4d5d76bb74664f6c8729a",
+    "git_blob": "ccdbb99005ea708d1c15cb167ae09d8dcfa2ba69"
+  },
+  "independent_arithmetic_result": {
+    "bytes": 988,
+    "sha256": "d3e5ef31e6f126b31f4cd352dbd4fe7e2efffc91f22c9d5468d8fdff8394be98",
+    "git_blob": "16c054af27667208e16855627dfdd4419cf40d9a"
+  },
+  "expected_complete_stdout": {
+    "bytes": 307,
+    "sha256": "043f31fdf0790e39f13c04697a158ca9992b35ebcc0a1d5a246641166f883d4d",
+    "git_blob": "614d198c7d5490b51aa4cd1a555b1bb9e29f6b05"
+  },
+  "all_input_source_proof": {
+    "path": "docs/linux-int-sqrt-proof.md",
+    "git_blob": "2e239ba3cf2940a5b4550c16a383ee4b77cf5db1",
+    "SMT_executed": false
+  },
+  "actual_HIA_compiler_calls": 0,
+  "actual_GCC_builds": 0,
+  "actual_native_calls": 0,
+  "actual_guest_calls": 0,
+  "qualification": "The current full-domain source proof, pure arithmetic checks and future finite native coverage are separate. ILP32/int_sqrt64, original CPU dispatch, guest and whole Linux qualification remain outside this fixture."
+}
