@@ -1,0 +1,39 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib\nimport json\nimport os\nimport sys\nfrom pathlib import Path\n\nraw = sys.stdin.buffer.read()\nvalue = json.loads(raw)\ntask = Path(\"/data/heptakernel-284970-build/waitid-admission-fba42e-96-archive01\")\nassert value[\"task\"] == str(task)\nassert set(value[\"files\"]) == {\n    \"archive_engine.py\", \"archive-driver.py\", \"archive-config.json\", \"archive-launcher.py\"}\ntask.mkdir(mode=0o700, exist_ok=False)\n(task / \"tmp\").mkdir(mode=0o700)\nfor name, row in value[\"files\"].items():\n    path = task / name\n    assert path.parent == task\n    data = row[\"content\"].encode(\"utf-8\")\n    assert len(data) == row[\"bytes\"]\n    assert hashlib.sha256(data).hexdigest() == row[\"sha256\"]\n    assert hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest() == row[\"git_blob_sha1\"]\n    with path.open(\"xb\") as stream:\n        stream.write(data)\nwith (task / \"archive-launch-inputs.json\").open(\"xb\") as stream:\n    stream.write(raw)\npython = \"/data/heptakernel-284970-build/python312-original-release-001/root\"\nargv = [\n    \"/usr/bin/bwrap\", \"--ro-bind\", \"/\", \"/\", \"--bind\", str(task / \"tmp\"), \"/tmp\",\n    \"--dev\", \"/dev\", \"--bind\", str(task), str(task),\n    \"--ro-bind\", python + \"/usr/bin/python3.12\", \"/usr/bin/python3.12\",\n    \"--ro-bind\", python + \"/usr/lib/python3.12\", \"/usr/lib/python3.12\",\n    \"--unsetenv\", \"LD_LIBRARY_PATH\", \"--unsetenv\", \"LD_PRELOAD\",\n    \"--setenv\", \"PATH\", \"/usr/sbin:/usr/bin:/sbin:/bin\",\n    \"--setenv\", \"LC_ALL\", \"C\", \"--setenv\", \"TMPDIR\", str(task / \"tmp\"),\n    \"--chdir\", str(task), \"--\", \"/usr/bin/python3.12\", \"-I\", \"-S\", \"-B\",\n    str(task / \"archive-driver.py\")]\nwith (task / \"archive-bwrap-request.json\").open(\"x\") as stream:\n    json.dump(argv, stream, indent=2)\n    stream.write(\"\\n\")\nos.execv(argv[0], argv)\n"
+    ],
+    "created_unix_ms": 1797572601092,
+    "cwd": null,
+    "env_keys": [
+      "LC_ALL",
+      "PATH"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a287ad2504-774e-462f",
+    "idempotency_key": "heptakernel-284970-waitid-fba42e-original-archive01",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a287ad2504-774e-462f",
+    "request_digest": "fe6b33b958187b0c3fde0fe0becfb4c27051df67fa056149d4dd9e13676f5963",
+    "request_fingerprint": 18332803579281701644,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a287ad2504-774e-462f"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a287ad2504-774e-462f"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
