@@ -19,7 +19,7 @@ DOC=ROOT/'docs/native-task-waitid-admit.md'
 EXPORT='native_task_waitid_admit'
 EXPORTS=(EXPORT,)
 SCHEMA='heptakernel.task-waitid-admission-native.v1'
-SOURCE_SHA256='a4e93090823cbc9863747d485e7afd39c4b1be54722d28e8580f6d2ed4ace8f4'
+SOURCE_SHA256='167b7ecd6947926a0de50e2c55d3462fd6dac10bb6a23115f7c1d78bf63a10c8'
 RECORDS=[[EXPORT,2,[6,7],1,14,4,0,1]]
 
 def write_json(path,value):
