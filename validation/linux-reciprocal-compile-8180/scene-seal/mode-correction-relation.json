@@ -1,0 +1,54 @@
+{
+  "schema": "heptakernel.reciprocal-sealer-permission-field-correction.v1",
+  "original_method": {
+    "bytes": 17614,
+    "sha256": "38391deaf3aa4a797b0f8c8759a8b8aa547fe9cf36d78d2388d9a20e4dd246de",
+    "git_blob": "2dbb83821450b942562720e93deefbfcb76a0d46"
+  },
+  "corrected_method": {
+    "bytes": 18081,
+    "sha256": "3a1dca01160b247b23952f4dc8cd6e896bf17d19b15acfb971838565c6951bfc",
+    "git_blob": "29203ee29968a0559b86761d6f0b1c6d26b70f80"
+  },
+  "original_failure": {
+    "bytes": 893,
+    "sha256": "b3d47d5d8ddc3fd11f782faf3a37a98e02aa98d90500f5dd6333126d1f79aae0",
+    "git_blob": "6bb136f69215e187e7f26f6d0e0b33ad9ab97eb4"
+  },
+  "diagnostic": {
+    "original_read_only_call": "f112cd",
+    "directory_TarInfo_mode": 16832,
+    "directory_permissions": 448,
+    "file_TarInfo_mode": 33152,
+    "file_permissions": 384
+  },
+  "after_V8_reset_read": {
+    "chunk_id": "d2f84f",
+    "wall_time_seconds": 0.074434074,
+    "exit_code": 0,
+    "original_token_count": 204,
+    "output": "{\"paths\": [{\"exists\": true, \"files\": 48, \"path\": \"/tmp/heptakernel-reciprocal-8180-01\", \"symlink\": false}, {\"exists\": false, \"files\": null, \"path\": \"/tmp/heptakernel-reciprocal-compile-seal-8180-01\", \"symlink\": false}, {\"exists\": false, \"files\": null, \"path\": \"/tmp/heptakernel-reciprocal-compile-seal-8180-02\", \"symlink\": false}, {\"exists\": false, \"files\": null, \"path\": \"/tmp/heptakernel-qualification-recovered-8180-01/original49\", \"symlink\": false}, {\"exists\": false, \"files\": null, \"path\": \"/tmp/heptakernel-qualification-recovered-8180-01/recovery-report.json\", \"symlink\": false}], \"python\": {\"bytes\": 6832784, \"git_blob\": \"ee8afb83ea219b70c13b3ac69c4df11498b05fea\", \"mode\": 493, \"path\": \"/usr/bin/python3.13\", \"sha256\": \"889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9\"}, \"subject_calls\": 0}\n"
+  },
+  "complete_contexts": [
+    {
+      "before": "SEAL=Path(\"/tmp/heptakernel-reciprocal-compile-seal-8180-01\")",
+      "after": "SEAL=Path(\"/tmp/heptakernel-reciprocal-compile-seal-8180-02\")"
+    },
+    {
+      "before": "  info=tar.gettarinfo(str(path),arcname=row[\"path\"]);assert info.isdir() and info.mode==row[\"mode\"]",
+      "after": "  info=tar.gettarinfo(str(path),arcname=row[\"path\"]);info.mode=stat.S_IMODE(info.mode)\n  assert info.isdir() and info.mode==row[\"mode\"]"
+    },
+    {
+      "before": "  info=tar.gettarinfo(str(ROOT/name),arcname=name);assert info.isfile() and info.mode==row[\"mode\"] and info.size==len(raw)",
+      "after": "  info=tar.gettarinfo(str(ROOT/name),arcname=name);info.mode=stat.S_IMODE(info.mode)\n  assert info.isfile() and info.mode==row[\"mode\"] and info.size==len(raw)"
+    },
+    {
+      "before": " \"root\":str(ROOT),\"seal_root\":str(SEAL),\"files\":48,\"directories\":len(dirs),\"members\":members,\"member_count\":len(members),",
+      "after": " \"root\":str(ROOT),\"seal_root\":str(SEAL),\"files\":48,\"directories\":len(dirs),\"members\":members,\"member_count\":len(members),\n \"preserved_prior_data_failure\":{\"bytes\":893,\"sha256\":\"b3d47d5d8ddc3fd11f782faf3a37a98e02aa98d90500f5dd6333126d1f79aae0\",\"git_blob\":\"6bb136f69215e187e7f26f6d0e0b33ad9ab97eb4\"},\n \"mode_adapter_correction\":\"TarInfo.mode from gettarinfo includes file type bits. S_IMODE selects the actual TAR permission field before comparing/serializing; original file bytes and permission modes are unchanged.\","
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true,
+  "new_root": "/tmp/heptakernel-reciprocal-compile-seal-8180-02",
+  "scope": "New pure-data seal after known terminal data failure. No compiler/native replay; original task bytes and actual permission modes are unchanged."
+}
