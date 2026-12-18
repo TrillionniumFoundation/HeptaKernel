@@ -12,6 +12,12 @@ The planned C fixture includes 74 lengths through 4,097, four byte patterns, ele
 
 Planned totals: 222,310 native attempts, 214,830 ordinary calls, 7,458 streaming calls, 71,742 Linux reference calls and 75,471 polynomial checks. The input byte count is 3,133,992; full backing comparisons cover 222,288 allocations (1820983296 bytes at 8,192-byte capacity). These are planned counts until the original compiler and native campaign actually finish.
 
+## Observed double compilation
+
+The separately reviewed frozen compiler ran twice in terminal `99b740` (observer exit 0). Both compiler exits were zero and both stderr files were empty. The complete stdout objects are identical: 3,320 bytes, SHA-256 `3a51d3dcf18c74b654b8ec8948793dcce7851749c4c3327696bb2a24f462aae8`. The original source and compiler bytes were fully reread unchanged.
+
+Pure data inspection checked the complete canonical ELF layout, string/symbol tables, zero external relocations and all 352 metadata bytes. The single export is `native_linux_crc16` with parameter encodings `[3,6]`, result 3, effects 10 and contract 1. The complete HIA text is 2,217 bytes; the exported wrapper is at offset 2,144 with length 73. The object was parsed as data only; no native image was linked, loaded or called in this phase.
+
 ## Current qualification boundary
 
-The HIA implementation, original reference, source arithmetic, fixture and ABI are present. HIA compilation, native execution, linked-image inspection and kernel-call-site integration remain pending. This component does not close the whole-kernel rewrite gates.
+The HIA implementation, original reference, source arithmetic, fixture, ABI, two actual compilations and complete canonical object inspection are present. Native execution, physical linked-image inspection and kernel-call-site integration remain pending. Planned fixture counts above are not represented as observed native results. This component does not close the whole-kernel rewrite gates.
