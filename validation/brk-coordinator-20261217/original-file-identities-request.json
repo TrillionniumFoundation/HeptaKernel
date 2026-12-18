@@ -1,0 +1,15 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-u",
+    "-"
+  ],
+  "cwd": "/data/heptakernel-284970-build",
+  "stdin": "import hashlib,json,time\nfrom pathlib import Path\ntask=Path(\"/data/heptakernel-284970-build/brk-coordinator-archive-identities-01\");task.mkdir()\npaths=[\n\"/data/heptakernel-284970-build/brk-coordinator-evidence-01/artifacts.tar.gz\",\n\"/data/heptakernel-284970-build/brk-coordinator-evidence-01/index.json\",\n\"/data/heptakernel-284970-build/brk-coordinator-linux-evidence-01/artifacts.tar.gz\",\n\"/data/heptakernel-284970-build/brk-coordinator-linux-evidence-01/index.json\",\n\"/data/heptakernel-284970-build/brk-coordinator-linux-02/output/report.json\"]\nrows=[]\nfor name in paths:\n p=Path(name);before=p.stat();raw=p.read_bytes();after=p.stat()\n assert (before.st_size,before.st_mtime_ns)==(after.st_size,after.st_mtime_ns)\n rows.append(dict(path=name,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git_sha=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()))\nreport=dict(status=\"PASS\",native_or_guest_or_linux_execution=False,original_files_read_only=True,files=rows)\n(task/\"report.json\").write_text(json.dumps(report,indent=2,sort_keys=True)+\"\\n\")\nprint(json.dumps(report,sort_keys=True),flush=True)\n",
+  "timeout_seconds": 120,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 268435456,
+  "nice": 15,
+  "idempotency_key": "heptakernel-brk-coordinator-archive-identities-01"
+}
