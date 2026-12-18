@@ -1,0 +1,257 @@
+{
+  "schema": "heptakernel.linux-bit-scan-independent-source-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "blocking_findings": [],
+  "source": {
+    "path": "src/linux_bit_scan.hepta.in",
+    "bytes": 2118,
+    "sha256": "f4dfc6a84885d6e0862f3ac44f03eb75f28966d808ddf7448fc60c579aa5f44e",
+    "git_blob": "e14280f013433cae97b001e80c2accbfbb2a4f32"
+  },
+  "candidate": {
+    "bytes": 2118,
+    "sha256": "f4dfc6a84885d6e0862f3ac44f03eb75f28966d808ddf7448fc60c579aa5f44e",
+    "git_blob": "e14280f013433cae97b001e80c2accbfbb2a4f32"
+  },
+  "fixture": {
+    "path": "tests/linux_bit_scan_native.c",
+    "bytes": 6765,
+    "sha256": "d3989c3a39f50ccd4edc5ed1176388d3c2bac578ba3c908f699eb58fae402eee",
+    "git_blob": "5e1ca0f7d87b865fbdc9f34984fa7e931499c6f3"
+  },
+  "reference": {
+    "path": "tests/linux_bit_scan_reference.h",
+    "bytes": 3619,
+    "sha256": "70bcbd5817cd5b190fa90b73d81787bb8611b84dc96e2a92a121508da49131e8",
+    "git_blob": "2f08ed314d75ac088f61ea339b9475b36e32964f"
+  },
+  "ABI": {
+    "path": "compatibility/linux-bit-scan-abi.json",
+    "bytes": 7292,
+    "sha256": "6c640e1b4dcb6dd5fe9eb7bacfdb89771c40e5e9713e589510eec686d90946fa",
+    "git_blob": "da1e67cb8dc4340832a10d5ba9d8a72b359094f5"
+  },
+  "proof_and_documentation": {
+    "path": "docs/linux-bit-scan.md",
+    "bytes": 9886,
+    "sha256": "6e5c1fdb7e99817ba4f1ce98db5ae1a30adb1d78e575d091c1face4d15382c22",
+    "git_blob": "21924946b7adae422f5ae5b90b4f594999ce99bd"
+  },
+  "source_relation": {
+    "path": "compatibility/linux-bit-scan-source-relation.json",
+    "bytes": 14189,
+    "sha256": "0d8fc6ea3d1bf80bd59ffef4ae833c26d528bb748bda68fe5c4e045846c849e6",
+    "git_blob": "7fde547b1c1865d68b2fc54ee884b79cfdf73cc1"
+  },
+  "source_ready": {
+    "bytes": 12197,
+    "sha256": "6386f8ed9755e8530fa637507f5adc28d2ab10a5b43b2b0f63edeadb2898d3d6",
+    "git_blob": "b48e0eaf965f44f01d9b3c21d4cfc075b11690b3"
+  },
+  "packet": {
+    "full_leaves": 14,
+    "full_bytes": 60932,
+    "all_three_identities_verified": true,
+    "all_texts_read_in_full": true
+  },
+  "source_proof": [
+    {
+      "export": "native_linux_ffs",
+      "domain": "all u32",
+      "zero": "returns 0 before scan",
+      "invariant": "At scan after k advances, remaining=floor(x/2^k), position=k+1, and the k discarded bits are zero. The first odd remaining identifies the least set bit.",
+      "termination": "For nonzero x, at most 31 advances; position stays within 1..32. All shifts are u32 logical shifts by 1."
+    },
+    {
+      "export": "native_linux_fls",
+      "domain": "all u32",
+      "invariant": "At scan, remaining=floor(x/2^count). Returning on the first zero gives the exact bit length; zero enters with count 0.",
+      "termination": "At most 32 advances. A u32 counter never wraps; every shift count is 1."
+    },
+    {
+      "export": "native_linux_fls64",
+      "domain": "all u64",
+      "invariant": "The same remaining/count equation uses a u64 remaining value and u32 result counter.",
+      "termination": "At most 64 advances. Zero returns 0; nonzero results are 1..64. Counter addition never wraps."
+    }
+  ],
+  "source_shape": {
+    "functions": 3,
+    "blocks": 12,
+    "typed_operations": 23,
+    "imports": 0,
+    "memory_accesses": 0,
+    "calls": 0,
+    "effects": "trap only from checked shifts; fixed shift amount 1 is admitted for both operand widths"
+  },
+  "complete_upstream": [
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/asm-generic/bitops/ffs.h",
+      "bytes": 742,
+      "sha256": "afb0fff0581ffb490643319cf2d186a111da0ab20242a5e5a600dd9daee1221f",
+      "git_blob": "5ff2b7fbda6d8c129223811bdcf7ab1a330516d5",
+      "actual_full_upstream_fetch": true
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/asm-generic/bitops/fls.h",
+      "bytes": 781,
+      "sha256": "2a71e4c1b26cf8f4e186cea28779625b42d7ecf425a521ee974ef61c30fdd5ba",
+      "git_blob": "8eed3437edb95c1c4b2427efdec726e60847175f",
+      "actual_full_upstream_fetch": true
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/asm-generic/bitops/__fls.h",
+      "bytes": 1038,
+      "sha256": "47f63d0e7220ccc8fb9fe469f2abbb315ae199870271685475e8a55b3e67ac6e",
+      "git_blob": "35f33780ca6c37275b71db029b27b8c1d2f8968b",
+      "actual_full_upstream_fetch": true
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/asm-generic/bitops/fls64.h",
+      "bytes": 900,
+      "sha256": "d6d7e4f1c5de8625766f3ca9c1a15e6bbf846c9ef97084f647f5df92fc827033",
+      "git_blob": "b5f58dd261a3707df3a69a04fb6d1b5c8e04a43c",
+      "actual_full_upstream_fetch": true
+    }
+  ],
+  "reference_review": {
+    "complete_function_count": 4,
+    "complete_header_reconstructed": true,
+    "original_functions": [
+      "generic_ffs",
+      "generic_fls",
+      "generic___fls",
+      "BITS_PER_LONG==64 fls64"
+    ],
+    "LP64": "The reference statically checks eight-bit bytes, int32 two's-complement, arithmetic signed right shift, unsigned int32 and unsigned long64.",
+    "ffs": "memcpy preserves every uint32_t bit pattern in the fixed int32 representation before the unchanged signed generic_ffs call; no out-of-range unsigned-to-signed value conversion is used.",
+    "unsigned_shifts": "generic_fls and generic___fls left shifts operate on unsigned operands. The selected widths make every shift amount valid.",
+    "zero_helper_boundary": "The complete upstream fls64 returns zero before __fls; the undefined-zero generic___fls helper is not exposed as a public export.",
+    "macro_boundary": "Conflicting BITS_PER_LONG or __fls bindings fail closed. Only locally introduced macros are undefined.",
+    "endian_scope": "The scalar integer mathematics is endian-independent; the published native calling convention remains x86-64 LP64."
+  },
+  "independent_data": {
+    "method": {
+      "bytes": 11838,
+      "sha256": "a47ca2c4f3ecd58eafa94372c4bf8277b467f13d7f4b3e87e80b8f1c91f192a2",
+      "git_blob": "c0706597a5e5052d1acace3f9d6de65d02200acd"
+    },
+    "result": {
+      "bytes": 10043,
+      "sha256": "d31a3b73108a159a527d7183e90b9d337d47f047d83425bfe222601b0c9eb227",
+      "git_blob": "39a2c39f2690f677e927de4db39dc6583344f9f2"
+    },
+    "execution": {
+      "bytes": 740,
+      "sha256": "785a0e464659456397443dbc90d89b32cf83a8a3b01134bdb5488999761d5cec",
+      "git_blob": "7ea24cf741de0ebd61a9bf99430b84769236ad0a"
+    },
+    "oracle": "All eight bit positions are enumerated for each possible byte, then fixed-width base-256 word decomposition selects first/last set positions. This does not call the HIA, Linux C, author JS, or the C division-by-two oracle.",
+    "u32_cases": 213616,
+    "u64_cases": 272608,
+    "input_cases": 486224,
+    "expected_return_checks": 699840,
+    "u32_groups": [
+      196608,
+      96,
+      528,
+      16384
+    ],
+    "u64_groups": [
+      262144,
+      192,
+      2080,
+      8192
+    ],
+    "zero_u32_cases": 3,
+    "zero_u64_cases": 5,
+    "random_final": "ba114be8d6d145c5",
+    "fingerprint": "37dbcd9a437710f5",
+    "all_334_expected_stdout_bytes_match": true,
+    "controls": {
+      "count": 8,
+      "scope": "The independent numeric oracle rejects each deliberately wrong answer in the frozen C array; no mutant HIA is executed.",
+      "excluded_from_return_check_count": true
+    },
+    "metadata": {
+      "bytes": 992,
+      "identity": {
+        "bytes": 992,
+        "sha256": "5ff6ae282cc7e4ec0b0cd1ea99a26ffbbccaf208cd70e960ecae5c9a1adf1bce",
+        "git_blob": "07de068b40fa6ae477efb805a9fc3ca6f0c0488c"
+      },
+      "records": 3,
+      "symbol_indices": [
+        2,
+        3,
+        4
+      ],
+      "parameters": [
+        [
+          3
+        ],
+        [
+          3
+        ],
+        [
+          1
+        ]
+      ],
+      "results": [
+        3,
+        3,
+        3
+      ],
+      "effects": [
+        8,
+        8,
+        8
+      ],
+      "calls": [
+        0,
+        0,
+        0
+      ],
+      "contracts": [
+        1,
+        1,
+        1
+      ],
+      "all_bytes_reconstructed": true
+    }
+  },
+  "fixture_review": {
+    "dense": "65536 values times three u32 forms and four u64 placements, in the exact interleaved C order. The uint32_t loop reaches 65536 only for its terminating comparison, without wrapping.",
+    "bit_edges": "Each 32-bit or 64-bit position supplies p, p-1 and p+1; the largest p+1 still fits. No shift reaches the operand width.",
+    "pairs": "The triangular loops include i==j intentionally: 32*33/2=528 and 64*65/2=2080.",
+    "random": "8192 fixed-seed xorshift64 samples provide low32, high32 and full64. Independent arithmetic uses multiply/divide updates with exact modular masks.",
+    "FNV": "The complete interleaved sequence, all expected outputs and low-byte-first folding reproduce the frozen fingerprint.",
+    "printf": "The full C formatting and argument order were read; the independent summary serializes to exactly the frozen 334-byte stdout."
+  },
+  "qualification_boundary": {
+    "subject_calls_in_this_review": 0,
+    "compiler_calls": 0,
+    "GCC_calls": 0,
+    "HIA_execution": 0,
+    "C_execution": 0,
+    "native_entries": 0,
+    "guest_entries": 0,
+    "author_arithmetic_method_called": false,
+    "independent_JS_data_runs": 1,
+    "actual_object_reviewed": null,
+    "actual_native_reviewed": null,
+    "later_compilation": "ROOT has separately reported a later successful bitscan double compile. This source peer neither reruns it nor imports that later qualification.",
+    "full_linux_acceptance": "not claimed",
+    "kernel_stack_or_guest": "not tested",
+    "source_edits": 0,
+    "refs_moved": 0
+  }
+}
