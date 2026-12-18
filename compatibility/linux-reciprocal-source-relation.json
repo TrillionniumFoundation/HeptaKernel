@@ -1,0 +1,445 @@
+{
+  "schema": "heptakernel.linux-basic-reciprocal-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "HIA": {
+    "path": "src/linux_reciprocal.hepta.in",
+    "bytes": 3094,
+    "sha256": "315a6fd7aec1c5eb3f60984f8d0781c9dd133c2fddce21282016bdb4de4788ef",
+    "git_blob": "43aa0429f075ca68dba7953ecfd77115db1875a3"
+  },
+  "fixture": {
+    "path": "tests/linux_reciprocal_native.c",
+    "bytes": 7874,
+    "sha256": "a84753f89400f0647e6132b79192722d10c0bbdaec6ac08b338681b27538d5c3",
+    "git_blob": "e4bac98b65d6498d89c965e3e24fdc514139238f"
+  },
+  "reference": {
+    "path": "tests/linux_reciprocal_reference.h",
+    "bytes": 2029,
+    "sha256": "4b568803e14080b934ad3e3c210b8f51dbd9a647446de4093d04b430f2e44ea0",
+    "git_blob": "d4005f13fa943b89b18a1d009743d774e943fd62"
+  },
+  "original_definitions": [
+    {
+      "name": "struct reciprocal_value",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/reciprocal_div.h",
+        "bytes": 3356,
+        "sha256": "617d09a170e68e5d427da8ae30860cd9f2f2504ab5265ac5050bea7f61aa6961",
+        "git_blob": "585ce89c0f336d0d5ab6895be6ccf9fe1b0a1c02"
+      },
+      "original_utf8_offset": 737,
+      "reference_utf8_offset": 789,
+      "complete_definition": "struct reciprocal_value {\n\tu32 m;\n\tu8 sh1, sh2;\n};\n",
+      "identity": {
+        "bytes": 51,
+        "sha256": "b5adc9dc604eea13d28737e92af5e2c0d79dcea461292b821b9d93de84409752",
+        "git_blob": "f412f21f2271b11cf5eb3e1798eb0de0d2d092e3"
+      }
+    },
+    {
+      "name": "generic_fls",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/bitops/fls.h",
+        "bytes": 781,
+        "sha256": "2a71e4c1b26cf8f4e186cea28779625b42d7ecf425a521ee974ef61c30fdd5ba",
+        "git_blob": "8eed3437edb95c1c4b2427efdec726e60847175f"
+      },
+      "original_utf8_offset": 296,
+      "reference_utf8_offset": 841,
+      "complete_definition": "static __always_inline __attribute_const__ int generic_fls(unsigned int x)\n{\n\tint r = 32;\n\n\tif (!x)\n\t\treturn 0;\n\tif (!(x & 0xffff0000u)) {\n\t\tx <<= 16;\n\t\tr -= 16;\n\t}\n\tif (!(x & 0xff000000u)) {\n\t\tx <<= 8;\n\t\tr -= 8;\n\t}\n\tif (!(x & 0xf0000000u)) {\n\t\tx <<= 4;\n\t\tr -= 4;\n\t}\n\tif (!(x & 0xc0000000u)) {\n\t\tx <<= 2;\n\t\tr -= 2;\n\t}\n\tif (!(x & 0x80000000u)) {\n\t\tx <<= 1;\n\t\tr -= 1;\n\t}\n\treturn r;\n}\n",
+      "identity": {
+        "bytes": 382,
+        "sha256": "e5880adeff64b150174d8651984a05e1060e01641503aca1c740c307b27c3a73",
+        "git_blob": "737bd1019ab9637b9dafa63744d251fa32d10f58"
+      }
+    },
+    {
+      "name": "reciprocal_value",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "lib/math/reciprocal_div.c",
+        "bytes": 1513,
+        "sha256": "a0e97e0360905b87dc3d7e7d50fe3c4194404724f34ad45abaa29f62ebfb7e4a",
+        "git_blob": "6cb4adbb81d27b497d91e538c46cf1359fdbb051"
+      },
+      "original_utf8_offset": 350,
+      "reference_utf8_offset": 1522,
+      "complete_definition": "struct reciprocal_value reciprocal_value(u32 d)\n{\n\tstruct reciprocal_value R;\n\tu64 m;\n\tint l;\n\n\tl = fls(d - 1);\n\tm = ((1ULL << 32) * ((1ULL << l) - d));\n\tdo_div(m, d);\n\t++m;\n\tR.m = (u32)m;\n\tR.sh1 = min(l, 1);\n\tR.sh2 = max(l - 1, 0);\n\n\treturn R;\n}\n",
+      "identity": {
+        "bytes": 247,
+        "sha256": "5223374bd00f27c1840cd098c834de47f8152d7cb36edcab69ca174acd28084b",
+        "git_blob": "18bc20bf7816772bb09a9a476cdffbe55c6cb215"
+      }
+    },
+    {
+      "name": "reciprocal_divide",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/reciprocal_div.h",
+        "bytes": 3356,
+        "sha256": "617d09a170e68e5d427da8ae30860cd9f2f2504ab5265ac5050bea7f61aa6961",
+        "git_blob": "585ce89c0f336d0d5ab6895be6ccf9fe1b0a1c02"
+      },
+      "original_utf8_offset": 984,
+      "reference_utf8_offset": 1770,
+      "complete_definition": "static inline u32 reciprocal_divide(u32 a, struct reciprocal_value R)\n{\n\tu32 t = (u32)(((u64)a * R.m) >> 32);\n\treturn (t + ((a - t) >> R.sh1)) >> R.sh2;\n}\n",
+      "identity": {
+        "bytes": 155,
+        "sha256": "2415258e8bd66c652b8f127e8f3ddd4a9f55ffda320399bdcc4aa0cc671257d8",
+        "git_blob": "a2e8bbcd5461a5db23f17bb997a09d687b55b4df"
+      }
+    },
+    {
+      "name": "do_div LP64 macro",
+      "original": {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/div64.h",
+        "bytes": 6173,
+        "sha256": "288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9",
+        "git_blob": "25e7b4b58dcf55a395b9db72e01f2cd220da58a0"
+      },
+      "original_utf8_offset": 1149,
+      "reference_utf8_offset": 1224,
+      "complete_definition": "# define do_div(n,base) ({\t\t\t\t\t\\\n\tuint32_t __base = (base);\t\t\t\t\\\n\tuint32_t __rem;\t\t\t\t\t\t\\\n\t__rem = ((uint64_t)(n)) % __base;\t\t\t\\\n\t(n) = ((uint64_t)(n)) / __base;\t\t\t\t\\\n\t__rem;\t\t\t\t\t\t\t\\\n })\n",
+      "identity": {
+        "bytes": 186,
+        "sha256": "b5a538563b907a83a892f3a95e93c374adbecc8f824b675a943bf22f1a5ef95f",
+        "git_blob": "0943c7506f7b66c2c057dc9ddf9d125df680a2dc"
+      }
+    }
+  ],
+  "whole_reference_segments": [
+    {
+      "kind": "host_adapter",
+      "name": "host type adapters",
+      "text": "/* SPDX-License-Identifier: GPL-2.0 */\n/* Complete Linux 7595a62d basic reciprocal bodies and LP64 helper adapters. */\n#ifndef HEPTAKERNEL_LINUX_RECIPROCAL_REFERENCE_H\n#define HEPTAKERNEL_LINUX_RECIPROCAL_REFERENCE_H\n#include <limits.h>\n#include <stdint.h>\ntypedef uint32_t u32;\ntypedef uint64_t u64;\ntypedef uint8_t u8;\n_Static_assert(sizeof(unsigned int) * CHAR_BIT == 32, \"Linux generic fls width\");\n_Static_assert(sizeof(unsigned long) * CHAR_BIT == 64, \"LP64 do_div branch\");\n_Static_assert(sizeof(unsigned long long) * CHAR_BIT == 64, \"Linux 1ULL width\");\n#ifdef __always_inline\n#undef __always_inline\n#endif\n#define __always_inline inline __attribute__((always_inline))\n#ifdef __attribute_const__\n#undef __attribute_const__\n#endif\n#define __attribute_const__ __attribute__((const))\n"
+    },
+    {
+      "kind": "complete_original_definition",
+      "name": "struct reciprocal_value",
+      "text": "struct reciprocal_value {\n\tu32 m;\n\tu8 sh1, sh2;\n};\n"
+    },
+    {
+      "kind": "host_adapter",
+      "name": "separator",
+      "text": "\n"
+    },
+    {
+      "kind": "complete_original_definition",
+      "name": "generic_fls",
+      "text": "static __always_inline __attribute_const__ int generic_fls(unsigned int x)\n{\n\tint r = 32;\n\n\tif (!x)\n\t\treturn 0;\n\tif (!(x & 0xffff0000u)) {\n\t\tx <<= 16;\n\t\tr -= 16;\n\t}\n\tif (!(x & 0xff000000u)) {\n\t\tx <<= 8;\n\t\tr -= 8;\n\t}\n\tif (!(x & 0xf0000000u)) {\n\t\tx <<= 4;\n\t\tr -= 4;\n\t}\n\tif (!(x & 0xc0000000u)) {\n\t\tx <<= 2;\n\t\tr -= 2;\n\t}\n\tif (!(x & 0x80000000u)) {\n\t\tx <<= 1;\n\t\tr -= 1;\n\t}\n\treturn r;\n}\n"
+    },
+    {
+      "kind": "host_adapter",
+      "name": "separator",
+      "text": "\n"
+    },
+    {
+      "kind": "complete_original_definition",
+      "name": "do_div LP64 macro",
+      "text": "# define do_div(n,base) ({\t\t\t\t\t\\\n\tuint32_t __base = (base);\t\t\t\t\\\n\tuint32_t __rem;\t\t\t\t\t\t\\\n\t__rem = ((uint64_t)(n)) % __base;\t\t\t\\\n\t(n) = ((uint64_t)(n)) / __base;\t\t\t\t\\\n\t__rem;\t\t\t\t\t\t\t\\\n })\n"
+    },
+    {
+      "kind": "host_adapter",
+      "name": "generic name and minmax adapters",
+      "text": "#define fls(x) generic_fls(x)\n#define min(a,b) ((a) < (b) ? (a) : (b))\n#define max(a,b) ((a) > (b) ? (a) : (b))\n"
+    },
+    {
+      "kind": "complete_original_definition",
+      "name": "reciprocal_value",
+      "text": "struct reciprocal_value reciprocal_value(u32 d)\n{\n\tstruct reciprocal_value R;\n\tu64 m;\n\tint l;\n\n\tl = fls(d - 1);\n\tm = ((1ULL << 32) * ((1ULL << l) - d));\n\tdo_div(m, d);\n\t++m;\n\tR.m = (u32)m;\n\tR.sh1 = min(l, 1);\n\tR.sh2 = max(l - 1, 0);\n\n\treturn R;\n}\n"
+    },
+    {
+      "kind": "host_adapter",
+      "name": "separator",
+      "text": "\n"
+    },
+    {
+      "kind": "complete_original_definition",
+      "name": "reciprocal_divide",
+      "text": "static inline u32 reciprocal_divide(u32 a, struct reciprocal_value R)\n{\n\tu32 t = (u32)(((u64)a * R.m) >> 32);\n\treturn (t + ((a - t) >> R.sh1)) >> R.sh2;\n}\n"
+    },
+    {
+      "kind": "host_adapter",
+      "name": "host macro cleanup",
+      "text": "#undef max\n#undef min\n#undef fls\n#undef do_div\n#undef __attribute_const__\n#undef __always_inline\n#endif\n"
+    }
+  ],
+  "whole_reference_reconstruction_equal": true,
+  "HIA_relation": "Independent typed scalar translation of the exact basic descriptor formula and multiply/shift divide. Constructor computes fls(d-1) with at most32 right shifts. Descriptor is an explicit integer encoding, not a C struct ABI claim.",
+  "host_adapters": {
+    "types": "u32=uint32_t, u64=uint64_t, u8=uint8_t",
+    "model": "LP64,32-bit unsigned int,64-bit unsigned long long",
+    "inline_and_const": "Host GCC inline/const attributes for the complete generic_fls definition",
+    "fls": "generic_fls(x)",
+    "minmax": "Side-effect-free ternary min/max, used only with local int l and integer constants",
+    "do_div": "Complete original BITS_PER_LONG==64 macro, unchanged",
+    "advanced_API": "No reciprocal_value_adv declarations, definitions or behavior included in the usable reference header."
+  },
+  "gap_evidence": {
+    "checkpoint": "cca9e7a5a005d7d2d9f05d59b0f037daf3250d51",
+    "complete_current_product_trees": [
+      {
+        "path": "src",
+        "tree": "ce279d64057f3e63e42af52a202b6804502c50ba",
+        "entries": 490,
+        "truncated": false,
+        "reciprocal_named_paths": []
+      },
+      {
+        "path": "compatibility",
+        "tree": "df3f8caec1e0a71fc66fbd29ece582790fdc8515",
+        "entries": 484,
+        "truncated": false,
+        "reciprocal_named_paths": []
+      },
+      {
+        "path": "tests",
+        "tree": "7b6f4080df37c8c3abd9aded1545e26cd74e71c0",
+        "entries": 1407,
+        "truncated": false,
+        "reciprocal_named_paths": []
+      },
+      {
+        "path": "docs",
+        "tree": "c8302e0e2a1332f7a981bf93abb7147182449269",
+        "entries": 805,
+        "truncated": false,
+        "reciprocal_named_paths": []
+      }
+    ],
+    "ordinary_library_sources_read": [
+      {
+        "path": "src/linux_bitmap_and_inplace_words.hepta.in",
+        "git_blob": "e462609f2e8eadbbfe43dd5d2a59b08f13d60e8e",
+        "bytes": 7942,
+        "exports": "exports(native_linux_bitmap_and_inplace_words,native_linux_bitmap_andnot_inplace_words)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_copy_complement_packed.hepta.in",
+        "git_blob": "1b2de6a5d6060ff20f0f03786ec03b70f9779062",
+        "bytes": 6896,
+        "exports": "exports(native_linux_bitmap_copy_clear_tail_packed,native_linux_bitmap_complement_copy_packed,native_linux_bitmap_complement_inplace_packed)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_empty_full.hepta.in",
+        "git_blob": "c1025f294f7a5a8fe338b0d8a59ebd3982d9288a",
+        "bytes": 878,
+        "exports": "exports(bitmap_empty,bitmap_full)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_initialize.hepta.in",
+        "git_blob": "b77f33f0e37961585136dcc7b9e28d9f817f00e0",
+        "bytes": 2548,
+        "exports": "exports(native_linux_bitmap_zero,native_linux_bitmap_fill)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_logic_inplace_words.hepta.in",
+        "git_blob": "862977179e4737fd3d1b7e1212e65492196daab2",
+        "bytes": 4178,
+        "exports": "exports(native_linux_bitmap_or_inplace_words,native_linux_bitmap_xor_inplace_words)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_predicates.hepta.in",
+        "git_blob": "2d94e4f80bdc8217232060374cb963930d467002",
+        "bytes": 11710,
+        "exports": "exports(__bitmap_equal,__bitmap_intersects,__bitmap_subset,bitmap_equal,bitmap_intersects,bitmap_subset)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_range_packed.hepta.in",
+        "git_blob": "216f53fb8cb944420a3a355e2905f3febd26cd20",
+        "bytes": 5133,
+        "exports": "exports(native_linux_bitmap_set_packed,native_linux_bitmap_clear_packed)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_shift_inplace_packed.hepta.in",
+        "git_blob": "3d0e2796f02bae2b131c1ace0fc85e630893b9f4",
+        "bytes": 11644,
+        "exports": "exports(native_linux_bitmap_shift_left_inplace_packed,native_linux_bitmap_shift_right_inplace_packed)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_weight.hepta.in",
+        "git_blob": "e1d091e162c5632fcd1a60e2b2f229aaa608c0ee",
+        "bytes": 4426,
+        "exports": "exports(__bitmap_weight)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_weight_packed.hepta.in",
+        "git_blob": "fe4ff5de83529eb65cc7e0c7a28ab1aec3fd0656",
+        "bytes": 3256,
+        "exports": "exports(native_linux_bitmap_weight_packed)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_weight_pair.hepta.in",
+        "git_blob": "07a84b3d14dd1a7de6a3e6171c73d6d074db9c41",
+        "bytes": 8774,
+        "exports": "exports(__bitmap_weight_and,__bitmap_weight_andnot,bitmap_weight_and,bitmap_weight_andnot)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitmap_weight_public.hepta.in",
+        "git_blob": "7bf8ecd76502681d1f081f425acddddf934ad884",
+        "bytes": 348,
+        "exports": "exports(bitmap_weight)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_bitrev.hepta.in",
+        "git_blob": "8a0fc3ca2e3424d8fa436c41dce4eac5625d166e",
+        "bytes": 4089,
+        "exports": "exports(native_linux_bitrev8,native_linux_bitrev16,native_linux_bitrev32)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_crc16.hepta.in",
+        "git_blob": "43628d89bd87cff7e8ffb2952f02c82c25840e01",
+        "bytes": 2509,
+        "exports": "exports(native_linux_crc16)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_crc32.hepta.in",
+        "git_blob": "903b326501883a108d1eceaa1b0b2057e3a6cd65",
+        "bytes": 5377,
+        "exports": "exports(native_linux_crc32_le,native_linux_crc32_be,native_linux_crc32c)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_ether_crc.hepta.in",
+        "git_blob": "f29cd2a3390b317ab1687897eb4db1b1b507eaea",
+        "bytes": 773,
+        "exports": "exports(native_linux_ether_crc,native_linux_ether_crc_le)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_find_bit.hepta.in",
+        "git_blob": "e23078d8cf68932002bdc6d9ebf8673129fa2f88",
+        "bytes": 6205,
+        "exports": "exports(_find_first_bit,_find_first_zero_bit,_find_next_bit,_find_next_zero_bit)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_find_bit_packed.hepta.in",
+        "git_blob": "53f1988270f4d2599bb0ca2bd001e1da22d66ed9",
+        "bytes": 7356,
+        "exports": "exports(native_linux_find_first_bit_packed,native_linux_find_first_zero_bit_packed,native_linux_find_next_bit_packed,native_linux_find_next_zero_bit_packed)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_find_bit_public.hepta.in",
+        "git_blob": "f57b667cca2a529da3c00f8a4a6fce01197a7248",
+        "bytes": 1355,
+        "exports": "exports(find_first_bit,find_first_zero_bit,find_next_bit,find_next_zero_bit)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_find_last_bit.hepta.in",
+        "git_blob": "f8b6a45642d8570c4c0f329c7280612d522fe39c",
+        "bytes": 4771,
+        "exports": "exports(_find_last_bit,find_last_bit)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_gcd.hepta.in",
+        "git_blob": "9836c7fd0bf6ccd48cb4071b5365da450f847d87",
+        "bytes": 3669,
+        "exports": "exports(gcd)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_generic_mul_u64_add_u64_div_u64.hepta.in",
+        "git_blob": "40d056270374ff1eadb3d8c08ffea7101d7bfa60",
+        "bytes": 4303,
+        "exports": "exports(native_linux_generic_mul_u64_add_u64_div_u64)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_int_pow.hepta.in",
+        "git_blob": "a8eeb1594398c38d56df8b5bdb9f70d628c7002a",
+        "bytes": 1441,
+        "exports": "exports(int_pow)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_int_sqrt.hepta.in",
+        "git_blob": "83a2b8935219c06c846d42b9895727f15c524522",
+        "bytes": 2877,
+        "exports": "exports(int_sqrt)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_lcm.hepta.in",
+        "git_blob": "d610dd8ee249b2b5f518012256dddf6c44e82e13",
+        "bytes": 5039,
+        "exports": "exports(lcm,lcm_not_zero)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_rational_best_approximation.hepta.in",
+        "git_blob": "86e4e0be560bbb6692822db58837d0d1b20593d2",
+        "bytes": 6658,
+        "exports": "exports(native_linux_rational_best_approximation)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_sw_hweight.hepta.in",
+        "git_blob": "2fc055f0af984da347679e5cfc4051e595670785",
+        "bytes": 4691,
+        "exports": "exports(__sw_hweight8,__sw_hweight16,__sw_hweight32,__sw_hweight64)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_swab.hepta.in",
+        "git_blob": "a6c5b1bd12e7e974c1662a1eccb4945381a6c4a7",
+        "bytes": 2336,
+        "exports": "exports(__swab32,__swab64)",
+        "reciprocal_matches": []
+      },
+      {
+        "path": "src/linux_time_predicates.hepta.in",
+        "git_blob": "19fa2ecba1161d327b310280e9103b04ff422fdf",
+        "bytes": 4788,
+        "exports": "exports(native_linux_time_after,native_linux_time_before,native_linux_time_after_eq,native_linux_time_before_eq,native_linux_time_in_range,native_linux_time_in_range_open,native_linux_time_after64,native_linux_time_before64,native_linux_time_after_eq64,native_linux_time_before_eq64,native_linux_time_in_range64)",
+        "reciprocal_matches": []
+      }
+    ],
+    "coverage": {
+      "path": "compatibility/coverage.json",
+      "git_blob": "c3a71158104df00fed8d72c12a414f1b05cc86ef",
+      "bytes": 639865,
+      "sha256": "6112344e8d59289fd890d219f536b6c95b08aa72c7c7cf1f06caa20d36cc3c4b",
+      "reciprocal_or_div64_rem_mentions": 0,
+      "scope": "Complete JSON parsed and all strings searched. No per-function absence claim for arbitrary historical archives or unrelated kernel function bodies."
+    },
+    "absence_scope": "No basic reciprocal component path in complete current src/compatibility/tests/docs trees, and no named implementation in all29 current linux_*.hepta.in bodies. Existing int_pow/GCD/sqrt and the new generic mul-add-div are retained."
+  },
+  "syntax_basis": {
+    "profile_lock": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+    "casts_and_checked_shifts": "903b326501883a108d1eceaa1b0b2057e3a6cd65",
+    "scalar_exports": "8a0fc3ca2e3424d8fa436c41dce4eac5625d166e",
+    "existing_compiler_git": "56a78bd57f33313b8ecbec3a87cf10794940956f",
+    "compiler_changed": false
+  },
+  "source_execution": 0,
+  "C_execution": 0,
+  "compiler_execution": 0,
+  "refs_moved": false
+}

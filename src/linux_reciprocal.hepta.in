@@ -1,0 +1,64 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_reciprocal_value_packed,native_linux_reciprocal_divide_packed)
+fn native_linux_reciprocal_value_packed(divisor:u32) -> (u64) effects(trap) entry(start)
+block start(divisor:u32)
+  one32:u32 = const() {"value":1}
+  less:u32 = int.sub.wrap(divisor,one32)
+  rest:u64 = int.cast(less) {"mode":"wrap"}
+  divisor64:u64 = int.cast(divisor) {"mode":"wrap"}
+  length:u64 = const() {"value":0}
+  power:u64 = const() {"value":1}
+  jump count(divisor64,rest,length,power)
+block count(c_divisor:u64,c_rest:u64,c_length:u64,c_power:u64)
+  c_zero:u64 = const() {"value":0}
+  finished:bool = compare.eq(c_rest,c_zero)
+  branch finished construct(c_divisor,c_length,c_power) advance(c_divisor,c_rest,c_length,c_power)
+block advance(a_divisor:u64,a_rest:u64,a_length:u64,a_power:u64)
+  a_one:u64 = const() {"value":1}
+  next_rest:u64 = int.shr.checked(a_rest,a_one)
+  next_length:u64 = int.add.wrap(a_length,a_one)
+  next_power:u64 = int.add.wrap(a_power,a_power)
+  jump count(a_divisor,next_rest,next_length,next_power)
+block construct(k_divisor:u64,k_length:u64,k_power:u64)
+  k_base:u64 = const() {"value":4294967296}
+  distance:u64 = int.sub.wrap(k_power,k_divisor)
+  numerator:u64 = int.mul.wrap(k_base,distance)
+  divided:u64 = int.div.checked(numerator,k_divisor)
+  k_one:u64 = const() {"value":1}
+  multiplier:u64 = int.add.wrap(divided,k_one)
+  k_zero:u64 = const() {"value":0}
+  divisor_is_one:bool = compare.eq(k_length,k_zero)
+  branch divisor_is_one identity(multiplier) shifted(multiplier,k_length)
+block identity(i_multiplier:u64)
+  ret(i_multiplier)
+block shifted(s_multiplier:u64,s_length:u64)
+  s_one:u64 = const() {"value":1}
+  second_shift:u64 = int.sub.wrap(s_length,s_one)
+  first_shift_field:u64 = const() {"value":4294967296}
+  second_shift_scale:u64 = const() {"value":1099511627776}
+  second_shift_field:u64 = int.mul.wrap(second_shift,second_shift_scale)
+  lower_fields:u64 = bit.or(s_multiplier,first_shift_field)
+  packed:u64 = bit.or(lower_fields,second_shift_field)
+  ret(packed)
+end
+fn native_linux_reciprocal_divide_packed(dividend:u32,descriptor:u64) -> (u32) effects(trap) entry(start)
+block start(dividend:u32,descriptor:u64)
+  dividend64:u64 = int.cast(dividend) {"mode":"wrap"}
+  word_mask:u64 = const() {"value":4294967295}
+  byte_mask:u64 = const() {"value":255}
+  shift32:u64 = const() {"value":32}
+  shift40:u64 = const() {"value":40}
+  multiplier:u64 = bit.and(descriptor,word_mask)
+  upper32:u64 = int.shr.checked(descriptor,shift32)
+  upper40:u64 = int.shr.checked(descriptor,shift40)
+  first_shift:u64 = bit.and(upper32,byte_mask)
+  second_shift:u64 = bit.and(upper40,byte_mask)
+  product:u64 = int.mul.wrap(dividend64,multiplier)
+  high_product:u64 = int.shr.checked(product,shift32)
+  difference:u64 = int.sub.wrap(dividend64,high_product)
+  correction:u64 = int.shr.checked(difference,first_shift)
+  corrected:u64 = int.add.wrap(high_product,correction)
+  quotient64:u64 = int.shr.checked(corrected,second_shift)
+  quotient:u32 = int.cast(quotient64) {"mode":"wrap"}
+  ret(quotient)
+end
