@@ -1,0 +1,15 @@
+# Connected original13-root stack analysis: actual-data binding
+
+The bound sources install the complete original new99 Inspector qualification into the previously reviewed restoration and collection framework. The driver is a156c07fe865fea96803ff46f4df52911153115d; its fifteen assignments and approved docstring are the only changes from fce72, with all twelve original functions preserved. Hia's83b5 independent review and ROOT'sc9bb review both bind this exact source.
+
+The restorer differs from932aa1 at one CATALOG_ID assignment. The collector differs from6706 at four actual/source/catalog assignments. The original workflowe4d is byte-identical. All35 restorer functions and its NoRedirect class, all33 collector functions, the original Analyzer, 600-second supervision, instruction/stack rules and3*incoming+4096<=65536 formula are unchanged. Historical template docstrings still describe the unbound preparation state; the new literal values and the complete catalog state the exact bound prerequisites. WORKFLOW_EXTRA_CONTEXT remains the original measured runtime variable, not a missing qualification.
+
+Twenty-four fixed references total4,507,568 bytes. Together with the catalog and three current sources there are28 checkout files totaling4,782,788 bytes. The172 original restored inputs total54,099,875 bytes. Their full byte identities and modes were independently read, including two0500 compiler snapshots that are inert input data.
+
+The restorer keeps the whole14,156,777-byte Inspector ZIP. That ZIP contains the complete original6,905,135-byte gzip and all56 original raw files, and every member is checked. There is no extra persisted full56 directory or separate gzip duplicate. Only the172 necessary inputs and14 restoration receipts are written. The35MB original stdout exists once in the raw restored input set. The collector's five direct groups contain64/35/60/5/8 original members; it creates no second raw172 tree.
+
+The physical plan remains271 roles:172 inputs,28 checkout files,14 restoration files,7 setup files and50 collector files. Of these236 identities are known at78,016,407 bytes;35 future setup/receipt/Analyzer/transport files remain unknown. This known lower bound is not a complete128MiB budget PASS. Both before-Analyzer and final-output checks retain the original full physical cap, and a future overflow must remain a failure with original data preserved.
+
+The original graph CI packaging failure remains a failure. The later Inspector CI and its original58-file ZIP/56-file USTAR passed independent custody; its full raw job log could not be fetched and is not claimed. No new Analyzer, Inspector, compiler, linker, HIA, native or guest process ran during source binding.
+
+The canonical fce72,932aa1,6706 and59ac template paths stay intact. New *_bound.py.in files are separate staging paths. Proposed active .py aliases and the unchanged workflow may be installed only by ROOT's normal reviewed commit. The binding package itself does not update a branch or start CI.

@@ -1,0 +1,60 @@
+
+const U=new Function(load("vmnative:bytes")+"\nreturn {identityData,utf8Data};")();
+const exact=x=>Object.fromEntries(["bytes","sha256","git_blob"].map(k=>[k,x[k]])),copy=x=>JSON.parse(JSON.stringify(x));
+const py=x=>x===null?"None":typeof x==="boolean"?(x?"True":"False"):typeof x==="string"?JSON.stringify(x):typeof x==="number"?String(x):Array.isArray(x)?"["+x.map(py).join(",")+"]":"{"+Object.entries(x).map(([k,v])=>py(k)+":"+py(v)).join(",")+"}";
+const cfg=copy(load("thirteenactual:configdraft"));cfg.source_review_binding={};
+for(const [role,name,sha]of [["bound_stack_peer","independent-source-review.json",load("thirteenactual:peer_sha")],["bound_stack_root","root-source-review.json",load("thirteenactual:root_sha")]]){
+ if(!sha)throw Error("missing actual review "+role);
+ const raw=load("thirteenactual:blob:"+sha),v=JSON.parse(raw),id=U.identityData(U.utf8Data(raw)),path="validation/vm-stat-account-thirteen-stack-bound-8180/"+name;
+ if(v.status!=="STATIC_SOURCE_REVIEW_PASS"||JSON.stringify(v.blocking_findings)!=="[]"||JSON.stringify(exact(v.candidate))!==JSON.stringify(exact(cfg.actual_binding.bound_stack_source))||Object.keys(v.candidate).length!==3)throw Error("receipt "+role);
+ cfg.fixed_sources[path]=id;cfg.source_review_binding[role]={path,identity:id,required_fields:{schema:v.schema,status:v.status,blocking_findings:v.blocking_findings,candidate:v.candidate}};
+}
+if(Object.values(cfg.fixed_sources).some(x=>x===null)||Object.keys(cfg.fixed_sources).length!==24)throw Error("closure");
+cfg.fixed_source_bytes=Object.values(cfg.fixed_sources).reduce((s,r)=>s+r.bytes,0);
+const cfgraw=JSON.stringify(cfg,null,2)+"\n",cfgid=U.identityData(U.utf8Data(cfgraw));
+const bases={restorer:load("thirteenactual:blob:932aa1eb468d5b687b221d378e076dd5fd525201"),collector:load("thirteenactual:blob:6706e3d3f45f60c7d27c8b5fc0a43c151d683f5c"),workflow:load("thirteenactual:blob:e4d543092159815b36ef559c0aabc52295a81a46")};
+const asn={restorer:{CATALOG_ID:cfgid},collector:{ACTUAL_BINDING:cfg.actual_binding,RESTORATION_BINDING:cfg.restoration_binding,SOURCE_REVIEW_BINDING:cfg.source_review_binding,CATALOG_ID:cfgid}},newSources={},relations={};
+for(const role of ["restorer","collector"]){
+ let raw=bases[role];const patches=[];
+ for(const[name,value]of Object.entries(asn[role])){const before=name+" = None\n",after=name+" = "+py(value)+"\n";if(raw.split(before).length!==2)throw Error("one "+name);raw=raw.replace(before,after);patches.push({name,before,after});}
+ let rev=raw;for(const p of [...patches].reverse()){if(rev.split(p.after).length!==2)throw Error("inverse");rev=rev.replace(p.after,p.before);}if(rev!==bases[role])throw Error("whole inverse");
+ if(raw.slice(raw.indexOf("\ndef need("))!==bases[role].slice(bases[role].indexOf("\ndef need(")))throw Error("tail");
+ newSources[role]={raw,id:U.identityData(U.utf8Data(raw))};relations[role]={baseline:U.identityData(U.utf8Data(bases[role])),candidate:newSources[role].id,patches,whole_forward_inverse_equal:true,all_functions_and_complete_tail_unchanged:true,unchanged_function_definitions:(bases[role].match(/^def /gm)||[]).length};
+}
+newSources.workflow={raw:bases.workflow,id:U.identityData(U.utf8Data(bases.workflow))};
+const staged={restorer:"tools/restore_vm_stat_account_thirteen_stack_inputs_bound.py.in",collector:"tools/check_disk_init_vm_stat_account_thirteen_stack_ci_bound.py.in",workflow:".github/workflows/disk-init-vm-stat-account-thirteen-stack.yml.in"};
+const active={restorer:"tools/restore_vm_stat_account_thirteen_stack_inputs.py",collector:"tools/check_disk_init_vm_stat_account_thirteen_stack_ci.py",workflow:".github/workflows/disk-init-vm-stat-account-thirteen-stack.yml"};
+const srcs=Object.fromEntries(Object.keys(newSources).map(k=>[k,{path:staged[k],declared_active_path:active[k],...newSources[k].id}]));
+const sourceMap={...copy(cfg.fixed_sources),"compatibility/vm-stat-account-thirteen-stack-restoration-inputs.json":cfgid,...Object.fromEntries(Object.entries(active).map(([k,p])=>[p,newSources[k].id]))};
+if(Object.keys(sourceMap).length!==28)throw Error("28 sources");
+const recipe=JSON.parse(load("thirteenactual:blob:e37de2c944b2fe0d4caa391c426a232967f65382")),imap=Object.fromEntries(recipe.required_input_roles.map(r=>[r.role,r.identity]));
+const cat=copy(load("thirteenactual:metadata_oldcat")),layout=copy(load("thirteenactual:metadata_oldlayout"));
+cat.status="SOURCE_ONLY_ACTUAL_ORIGINAL_INPUTS_AND_SOURCE_REVIEWS_BOUND";cat.sources=srcs;
+for(const r of cat.future_runtime_inputs)r.identity=cfg.fixed_sources[r.path];
+cat.runtime_preparation_catalog.identity=cfgid;cat.runtime_source_identity_map=sourceMap;cat.currently_known_runtime_source_count=28;cat.unknown_runtime_source_count=0;
+cat.complete_runtime_source_bytes=Object.values(sourceMap).reduce((s,r)=>s+r.bytes,0);cat.complete_future_source_reads=null;
+cat.binding_rule="Only restorer CATALOG_ID and four collector actual/source/catalog assignments differ. Original canonical .py.in templates stay preserved. Bound staged aliases and explicit active aliases share exact bytes. WORKFLOW_EXTRA_CONTEXT remains the original runtime-derived context variable.";
+cat.binding_baselines={restorer:relations.restorer.baseline,collector:relations.collector.baseline,workflow:newSources.workflow.id};
+cat.actual_Analyzer_result=null;cat.actual_restoration_result=null;cat.runtime_candidate_executed=false;
+const rk={"original.zip":cfg.original_inspector.ZIP,"run/original/parent-report.json":cfg.original_inspector.parent,"run/original/inspection-report.json":cfg.original_inspector.child,"run/original/environment-observation.json":cfg.original_inspector.environment,"run/original/archive-manifest.json":cfg.original_inspector.manifest};
+layout.status="SOURCE_ONLY_ACTUAL_INPUT_IDENTITIES_BOUND_NEW_EXECUTION_AND_TOTAL_BUDGET_PENDING";layout.sources=srcs;
+for(const r of layout.physical_roles){
+ if(r.role in imap){r.identity=imap[r.role];r.evidence_kind="actual_original_whole_bytes_and_modes_expected_in_future_restoration";}
+ else if(r.role.startsWith("checkout:"))r.identity=sourceMap[r.role.slice(9)];
+ else if(r.role.startsWith("collector:inputs/"))r.identity=sourceMap[r.role.slice("collector:inputs/".length)];
+ else if(r.role.startsWith("restoration:")&&r.role.slice(12) in rk)r.identity=rk[r.role.slice(12)];
+}
+for(const g of layout.groups){for(const m of g.members){if(!(m.role in imap))throw Error("group role");m.identity=imap[m.role];}g.actual_total_payload_bytes=g.members.reduce((s,r)=>s+r.identity.bytes,0);}
+for(const r of layout.outer_raw_members)if(r.source_role.startsWith("checkout:"))r.identity=sourceMap[r.source_role.slice(9)];
+layout.known_role_count=layout.physical_roles.filter(r=>r.identity!==null).length;layout.unresolved_role_count=271-layout.known_role_count;
+if(layout.physical_roles.some(r=>r.identity===undefined)||layout.outer_raw_members.some(r=>r.identity===undefined))throw Error("undefined");
+layout.known_role_payload_lower_bound_bytes=layout.physical_roles.filter(r=>r.identity).reduce((s,r)=>s+r.identity.bytes,0);
+layout.known_original_input_payload_bytes=recipe.input_payload_bytes;layout.known_checkout_and_own_source_payload_bytes=cat.complete_runtime_source_bytes;
+layout.unused_after_known_lower_bound_only=134217728-layout.known_role_payload_lower_bound_bytes;layout.actual_total_input_payload_bytes=recipe.input_payload_bytes;
+layout.transient_download_reservation.actual_bytes=2*cfg.original_case.zip_bytes+recipe.input_payload_bytes;
+layout.actual_whole_physical_payload_bytes=null;layout.actual_complete_budget_result=null;layout.lower_bound_is_not_an_actual_budget_pass=true;
+if(layout.physical_roles.length!==271||layout.outer_raw_members.length!==48||layout.groups.reduce((s,g)=>s+g.members.length,0)!==172)throw Error("counts");
+for(const r of layout.outer_raw_members){const p=layout.physical_roles.find(x=>x.role==="collector:"+r.path);if(!p||JSON.stringify(p.identity)!==JSON.stringify(r.identity))throw Error("outer "+r.path);}
+store("thirteenactual:finalconfig",{raw:cfgraw,id:cfgid,value:cfg});store("thirteenactual:newSources",newSources);
+store("thirteenactual:finalcat",cat);store("thirteenactual:finallayout",layout);store("thirteenactual:sourceMap",sourceMap);store("thirteenactual:sourceRelations",relations);
+return {sources:srcs,catalog:cfgid,fixed24bytes:cfg.fixed_source_bytes,all28bytes:cat.complete_runtime_source_bytes,known:layout.known_role_count,unknown:layout.unresolved_role_count,lowerbound:layout.known_role_payload_lower_bound_bytes};
