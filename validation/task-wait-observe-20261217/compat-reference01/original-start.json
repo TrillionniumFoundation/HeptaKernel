@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,stat,sys,urllib.request\nfrom pathlib import Path\npacket=json.load(sys.stdin)\nW=Path('/data/heptakernel-284970-build/wait-linux-reference-inputs01-99')\nW.mkdir(exist_ok=False)\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef git(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()\ndef save(p,obj):p.write_text(json.dumps(obj,sort_keys=True,indent=2)+'\\n')\nreport=dict(schema='heptakernel.retained-wait-reference-materialization.v1',status='STARTED',native_entries=0,linux_boots=0,guest_executions=0,original_reference_commit='7ee82a9b39053e8ec4dc35565d805028d395d4d1')\ntry:\n for row in packet['files']:\n  assert row['name'] in ('report.json','archive-manifest.json','artifact-manifest.json')\n  raw=row['content'].encode();assert len(raw)==row['bytes'] and sha(raw)==row['sha256'] and git(raw)==row['git_blob']\n  (W/row['name']).write_bytes(raw)\n known=Path('/data/heptakernel-284970-build/native106-3d282b5fc6ba/source/validation/process-wait-normal-linux-20261214/complete-evidence.tar.gz')\n if known.exists():\n  st=known.lstat();assert stat.S_ISREG(st.st_mode) and not known.is_symlink()\n  raw=known.read_bytes();report['retrieval']='existing immutable original3d source file'\n else:\n  url='https://raw.githubusercontent.com/TrillionniumFoundation/HeptaKernel/7ee82a9b39053e8ec4dc35565d805028d395d4d1/validation/process-wait-normal-linux-20261214/complete-evidence.tar.gz'\n  with urllib.request.urlopen(url,timeout=30) as response:raw=response.read(79045)\n  report['retrieval']='one public immutable Git source download'\n assert len(raw)==79044 and sha(raw)=='9129ff4c051af649de1e3cb727aa0af47cc96925be848f40120d80dd24eab28b'\n assert git(raw)=='97f8b3a5812a513053cd99a18858afc874d65a42'\n (W/'complete-evidence.tar.gz').write_bytes(raw)\n identities={}\n for name in ('report.json','archive-manifest.json','artifact-manifest.json','complete-evidence.tar.gz'):\n  value=(W/name).read_bytes();identities[name]=dict(bytes=len(value),sha256=sha(value),git_blob=git(value))\n report.update(status='BYTES_MATERIALIZED_AND_REREAD',files=identities,project_verifier_executions=0,archive_extraction=0,independent_reference_verification_pending=True)\nexcept BaseException as error:\n report.update(status='FAIL',error=repr(error));raise\nfinally:\n save(W/'materialization.json',report);print(json.dumps(report,sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797571394671,
+    "cwd": "/data/heptakernel-284970-build",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2879abc6f-774e-4521",
+    "idempotency_key": "heptakernel-284970-fixed-wait-reference-materialize01-99",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2879abc6f-774e-4521",
+    "request_digest": "501b1aadbd30fd52215684bd9077d5504114808c6dc873d30de27d5143c9f16d",
+    "request_fingerprint": 5772236680911191378,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2879abc6f-774e-4521"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2879abc6f-774e-4521"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
