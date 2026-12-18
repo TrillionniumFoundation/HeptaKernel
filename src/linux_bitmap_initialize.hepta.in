@@ -1,0 +1,50 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_bitmap_zero,native_linux_bitmap_fill)
+fn native_linux_bitmap_zero(destination:mutbuf,nbits:u32) -> (u32) effects(write,trap) entry(start)
+block start(destination:mutbuf,nbits:u32)
+  zero_byte:u8 = const() {"value":0}
+  zero_status:u32 = call(destination,nbits,zero_byte) {"function":"linux_bitmap_initialize_bytes"}
+  ret(zero_status)
+end
+fn native_linux_bitmap_fill(destination:mutbuf,nbits:u32) -> (u32) effects(write,trap) entry(start)
+block start(destination:mutbuf,nbits:u32)
+  full_byte:u8 = const() {"value":255}
+  fill_status:u32 = call(destination,nbits,full_byte) {"function":"linux_bitmap_initialize_bytes"}
+  ret(fill_status)
+end
+fn linux_bitmap_initialize_bytes(destination:mutbuf,nbits:u32,value:u8) -> (u32) effects(write,trap) entry(shape)
+block shape(destination:mutbuf,nbits:u32,value:u8)
+  maximum_bits:u32 = const() {"value":4294967232}
+  count_valid:bool = compare.le(nbits,maximum_bits)
+  branch count_valid extent(destination,nbits,value) invalid_count()
+block extent(extent_destination:mutbuf,extent_nbits:u32,extent_value:u8)
+  wide_bits:u64 = int.cast(extent_nbits) {"mode":"wrap"}
+  round_bits:u64 = const() {"value":63}
+  rounded:u64 = int.add.wrap(wide_bits,round_bits)
+  word_shift:u64 = const() {"value":6}
+  words:u64 = int.shr.checked(rounded,word_shift)
+  byte_shift:u64 = const() {"value":3}
+  wide_bytes:u64 = int.shl.checked(words,byte_shift)
+  required_bytes:usize = int.cast(wide_bytes) {"mode":"wrap"}
+  available_bytes:usize = buffer.len(extent_destination)
+  extent_valid:bool = compare.ge(available_bytes,required_bytes)
+  first_byte:usize = const() {"value":0}
+  branch extent_valid scan(extent_destination,first_byte,required_bytes,extent_value) short_destination()
+block scan(scan_destination:mutbuf,scan_at:usize,scan_bytes:usize,scan_value:u8)
+  has_byte:bool = compare.lt(scan_at,scan_bytes)
+  branch has_byte store_byte(scan_destination,scan_at,scan_bytes,scan_value) done()
+block store_byte(store_destination:mutbuf,store_at:usize,store_bytes:usize,store_value:u8)
+  _ = buffer.store(store_destination,store_at,store_value)
+  next_one:usize = const() {"value":1}
+  next_byte:usize = int.add.wrap(store_at,next_one)
+  jump scan(store_destination,next_byte,store_bytes,store_value)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+block invalid_count()
+  count_status:u32 = const() {"value":1}
+  ret(count_status)
+block short_destination()
+  extent_status:u32 = const() {"value":2}
+  ret(extent_status)
+end

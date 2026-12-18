@@ -1,0 +1,35 @@
+{
+  "schema": "heptakernel.linux-bitmap-initialize-abi.v1",
+  "status": "PRIMITIVE_NATIVE_VALIDATED",
+  "source": "src/linux_bitmap_initialize.hepta.in",
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "include/linux/bitmap.h",
+    "git_blob": "7df1573a409c3c4959d119c337672965e27d5102",
+    "functions": ["bitmap_zero", "bitmap_fill"],
+    "profile": "64-bit unsigned long, 8-bit bytes"
+  },
+  "exports": {
+    "native_linux_bitmap_zero": {"parameters": ["mutbuf", "u32"], "result": "u32", "effects": ["write", "trap"], "byte_value": 0},
+    "native_linux_bitmap_fill": {"parameters": ["mutbuf", "u32"], "result": "u32", "effects": ["write", "trap"], "byte_value": 255}
+  },
+  "contract": {
+    "destination": "An exclusive, valid mutable byte view for the duration of the call. The view must not be concurrently accessed. Foreign native callers remain responsible for a valid pointer/length pair.",
+    "maximum_accepted_nbits": 4294967232,
+    "required_bytes": "8 * ceil(nbits / 64), calculated after widening nbits to u64",
+    "status_0": "Every byte in destination[0:required_bytes] is set to the selected byte value. Remaining bytes in the view are unchanged.",
+    "status_1": "nbits exceeds 4294967232. The original unsigned-int bitmap_size rounding would overflow for these values. No destination memory is read or written.",
+    "status_2": "nbits is in range but the mutable view is shorter than required_bytes. No destination memory is read or written.",
+    "validation_order": ["nbits range", "view length", "stores"],
+    "zero_bits": "Returns 0 without any store; an empty null view is valid.",
+    "tail": "The complete final 64-bit storage word is set, including padding bits. bitmap_fill does not clear tail padding.",
+    "alignment": "Byte stores permit unaligned HIA views. The compared Linux behavior is the byte result for its valid bitmap storage.",
+    "abi_adaptation": "Linux functions return void. These explicitly prefixed HIA adapters return a status and take a pointer/length mutable view. They are not raw Linux C ABI aliases.",
+    "native_x86_64_arguments": ["RDI: destination pointer", "RSI: view byte length", "EDX: nbits"],
+    "native_x86_64_return": "EAX: u32 status"
+  },
+  "implementation": {"functions": 3, "exports": 2, "imports": 0, "external_calls": 0, "allocation": false, "loops": "At most required_bytes iterations, with one checked byte store per iteration."},
+  "validation": {"path": "validation/linux-bitmap-initialize-native-8180", "identical_hia_compilations": 2, "native_processes": 1, "native_attempts": 3842, "successes": 2476, "short_view_no_write": 1238, "invalid_count_no_write": 128},
+  "scope": {"primitive_semantics": "NATIVE_BYTE_SEMANTICS_PASS", "upstream_suite": false, "runtime_kernel_integration": false, "concurrent_atomicity": false, "full_linux_acceptance": "HOLD"}
+}
