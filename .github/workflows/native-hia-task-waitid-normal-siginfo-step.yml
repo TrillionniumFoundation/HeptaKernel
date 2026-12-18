@@ -1,5 +1,10 @@
 name: Native HIA ordinary waitid normal siginfo composition
 'on':
+  push:
+    branches:
+    - codex/hia-task-wait-observe-284970-candidate97
+    paths:
+    - .github/workflows/native-hia-task-waitid-normal-siginfo-step.yml
   workflow_dispatch: null
 permissions:
   contents: read
@@ -8,6 +13,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   native-hia-task-waitid-normal-siginfo-step:
+    if: >-
+      ${{ github.repository == 'TrillionniumFoundation/HeptaKernel' &&
+      github.ref == 'refs/heads/codex/hia-task-wait-observe-284970-candidate97' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     container: ubuntu:24.04
     timeout-minutes: 360
