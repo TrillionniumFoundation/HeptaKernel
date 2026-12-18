@@ -1,6 +1,6 @@
 # Software hweight in the ordinary HIA library build
 
-The `sw-hweight` component exposes the four historically qualified software population-count functions through the ordinary, explicitly selected HIA library builder. Its source is the unchanged `src/linux_sw_hweight.hepta.in`. The proposed nine-component manifest retains the complete eight-component parent and appends this one entry.
+The `sw-hweight` component exposes the four historically qualified software population-count functions through the ordinary, explicitly selected HIA library builder. Its source is the unchanged `src/linux_sw_hweight.hepta.in`. The nine-component manifest retains the complete eight-component parent and appends this one entry.
 
 ## Consumer interface
 
@@ -46,7 +46,7 @@ The object SHA256 is `5ffa9898dcb710514f5c9a6c0214411a46650ae722bf914e13b852e299
 
 Original run `50141089579` supplied the unchanged 58c compiler's two identical complete outputs, 14 positive UNSAT and four negative SAT checks, and the finite LP64 native campaign with 1,945,808 HIA calls. Its complete root result review is `bb241b2cd00c0694fe887c02fe786dfd917fd0a7`; its independent saved-data review is `4c1507ed7f68d5956d960faf0124c24e354fd1a0`. Those fixed reports establish the prior object's qualification. This integration reads the reports and fixed metadata text; it does not re-fetch the historic binary or repeat that campaign.
 
-The parent R8 package is `ea5a3d57b32ffc0a5b0ba0699a71385d61332697`. The present extension is source-only. ROOT must first establish that the exact R8 ordinary build completed successfully and admit the frozen single-component request. Until then, the R9 ordinary-build result remains pending. A data-only preparation receipt does not satisfy the R8 actual-success prerequisite. The original source ABI document retains its original source-only status as history; later actual qualification is attached through the fixed result reviews above.
+The parent eight-component build completed with 16 successful original compiler calls and eight exact expected objects; its 14-case fixture also passed. The separately selected `sw-hweight` build then completed with two successful compiler calls. Both complete 4,720-byte outputs equal the historical object above, with empty stderr. The actual selected build report is `00488ebcf8ad009e915541d375b6f23e5caeb1ca`, and the original outer terminal is `a79bf5` (exit 0). The complete source, streams, executable compiler copy, object and original receipts are retained under `validation/hia-library-hweight-8180/actual/`. This observed build selected only `sw-hweight`; no nine-component all-build or new native campaign was run. The original source ABI document remains a historical source-stage record, with actual qualification attached by the fixed reviews.
 
 The 14-case builder fixture keeps the seven prelaunch rejections and four recorded-failure cases, including five in-process fake `Popen` instances. Its three selection cases admit nine rows and reject a synthetic tenth row. This package does not execute that fixture. The fixture's fake process counters do not establish host process ownership.
 
