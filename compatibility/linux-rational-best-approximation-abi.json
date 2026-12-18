@@ -1,0 +1,192 @@
+{
+  "schema": "heptakernel.linux-rational-best-approximation-abi.v1",
+  "status": "FROZEN_SOURCE_CANDIDATE_NOT_COMPILED_OR_NATIVE_QUALIFIED",
+  "linux_baseline": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "lib/math/rational.c",
+    "source": {
+      "bytes": 3111,
+      "sha256": "b81fc254d5f71ec9cfb5210a4a65c81f1a60b3a1357e365d0cd71aab5da09742",
+      "git_blob": "d2c34e629ee1d246548dd84f276852e237e10a1b"
+    },
+    "header": {
+      "bytes": 639,
+      "sha256": "dc9c7169ba0712a44f5492a196ef0705f52c1a13b704222c06b26ba2c4c7c9bb",
+      "git_blob": "33f5f5fc3e36c92ce63787d32d0479b758c7ff6a"
+    },
+    "kunit": {
+      "bytes": 1785,
+      "sha256": "a8c4f0eea86ac501efeef2f71b0e99808b74f8bf2cebdf87e4f0d1e9d371e058",
+      "git_blob": "47486a95f088599c09c57898f8c0496afa99b267"
+    }
+  },
+  "repository_source_inventory": {
+    "checkpoint": "6fc3bc43e7763e02e0c1f8c5709661fde309ae94",
+    "src_files": 482,
+    "compatibility_files": 338,
+    "named_rational_component_found": false,
+    "scope": "complete directory file-name inventory; not whole repository symbol-content search"
+  },
+  "hia_source": {
+    "bytes": 6658,
+    "sha256": "54d853cbf0d334c9647e181126ba62e9f6e2857c3a0808753837fe08cdd9ab07",
+    "git_blob": "86e4e0be560bbb6692822db58837d0d1b20593d2"
+  },
+  "function": "native_linux_rational_best_approximation",
+  "logical_parameters": [
+    "output:mutbuf",
+    "given_numerator:u64",
+    "given_denominator:u64",
+    "max_numerator:u64",
+    "max_denominator:u64"
+  ],
+  "physical_lp64_words": [
+    "output.pointer",
+    "output.length",
+    "given_numerator",
+    "given_denominator",
+    "max_numerator",
+    "max_denominator"
+  ],
+  "result": "u32",
+  "effects": [
+    "write",
+    "trap"
+  ],
+  "metadata": {
+    "parameters": [
+      7,
+      1,
+      1,
+      1,
+      1
+    ],
+    "result": 3,
+    "effects": 12,
+    "exports": 1,
+    "imports": 0,
+    "external_calls": 0,
+    "metadata_bytes": 352
+  },
+  "output": {
+    "minimum_bytes": 16,
+    "layout": [
+      {
+        "offset": 0,
+        "bytes": 8,
+        "encoding": "little-endian u64",
+        "value": "best_numerator"
+      },
+      {
+        "offset": 8,
+        "bytes": 8,
+        "encoding": "little-endian u64",
+        "value": "best_denominator"
+      }
+    ],
+    "unused_capacity": "unchanged",
+    "valid_success": "exclusive writable borrowed view with backing for the complete declared length"
+  },
+  "return_values": {
+    "0": "Two output words written according to the fixed LP64 Linux algorithm.",
+    "2": "Output view length below 16; no output backing access or division."
+  },
+  "scalar_domain": "Every tuple of four u64 values is represented, including zero input denominator and zero bounds. Scalar arithmetic follows the pinned C algorithm's unsigned-long modulo-2^64 semantics; it is not strengthened to unbounded arithmetic.",
+  "arithmetic_relation": {
+    "division_and_remainder": "u64 checked operations reached only with nonzero divisor",
+    "products_sums_subtractions": "explicit modulo-2^64 wrapping",
+    "min": "unsigned comparison selecting the lesser operand",
+    "twice_term": "int.add.wrap(t,t), equal to LP64 2u*t",
+    "tie_products": "each u64 multiplication wraps before unsigned comparison",
+    "termination": "Euclidean input remainder decreases while nonzero; the output convergents do not control continued iteration"
+  },
+  "named_compatibility_cases": [
+    {
+      "input": [
+        "1",
+        "18446744073709551615",
+        "1",
+        "18446744073709551614"
+      ],
+      "output": [
+        "0",
+        "1"
+      ],
+      "reason": "twice-term wrap chooses the previous convergent in the fixed Linux implementation",
+      "mathematical_optimum_claim": false
+    },
+    {
+      "input": [
+        "0",
+        "5",
+        "18446744073709551615",
+        "0"
+      ],
+      "output": [
+        "18446744073709551615",
+        "1"
+      ],
+      "reason": "zero denominator bound retains the original unsigned bound behavior",
+      "mathematical_optimum_claim": false
+    },
+    {
+      "input": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "output": [
+        "1",
+        "0"
+      ],
+      "reason": "initial denominator zero returns the initialized pair",
+      "mathematical_optimum_claim": false
+    }
+  ],
+  "mathematical_qualification": {
+    "status": "PLANNED_ONLY",
+    "finite_domain": "n <= 65535, 1 <= d <= 65535, 0 <= maxn <= 31, 1 <= maxd <= 32; fixture's explicitly selected 12784 tuples",
+    "oracle": "Enumerate every allowed numerator and positive denominator, compare exact absolute rational errors via unsigned 128-bit cross-products. Ties accepted; original Linux body independently fixes exact output selection.",
+    "expected_cases": 12784,
+    "expected_candidate_fractions": 517638,
+    "universal_best_fraction_theorem_claim": false
+  },
+  "fixture": {
+    "bytes": 10115,
+    "sha256": "76fc577961d642bef7c7902fea0e5e55b37569aa080af55a65b4a00a7a5f8c3b",
+    "git_blob": "c99361fab7bd3066ee51c45b05c689f2ffd3bf3a"
+  },
+  "reference_header": {
+    "bytes": 3719,
+    "sha256": "11cb23584926b6de81f3c0b84dc46611eda9a945540901138acd0c5f68f31cf6",
+    "git_blob": "96e20f787dd4c1aa47b90b65e16a14cfb2577239"
+  },
+  "expected_finite_counts": {
+    "ordinary_cases": 25872,
+    "attempts": 78128,
+    "successes": 77616,
+    "short_view_no_write": 512,
+    "linux_reference_calls": 25872,
+    "mathematical_cases": 12784,
+    "mathematical_candidates": 517638,
+    "kunit_vectors": 8,
+    "placements": 3,
+    "ffi_short_controls": 128,
+    "directed_compatibility_controls": 3,
+    "whole_buffer_bytes_factor": 78000
+  },
+  "actual": {
+    "compiler_calls": 0,
+    "host_compiler_calls": 0,
+    "native_entries": 0,
+    "guest_entries": 0,
+    "status": "NOT_EXECUTED_EXECUTOR_OFFLINE"
+  },
+  "limitations": [
+    "One LP64/little-endian borrowed-output adapter, not the original two-pointer C ABI or all-architecture ABI qualification.",
+    "No aliasing raw-output pointers, concurrent output observer, kernel caller, clock/PLL or guest/SMP qualification.",
+    "The fixed Linux algorithm can be mathematically non-optimal at extreme unsigned wrap boundaries; compatibility preserves that behavior explicitly.",
+    "Source/static accounting is not evidence of successful HIA parsing, lowering or execution."
+  ]
+}
