@@ -1,0 +1,249 @@
+{
+  "schema": "heptakernel.linux-find-bit-public-packed-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "fixed_linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "provider_unchanged": {
+    "bytes": 6205,
+    "sha256": "1e6d28c33c3b5e7826b051529c14f6ca91a831bcd43948f513c8216a23d2d1c8",
+    "git_blob": "e23078d8cf68932002bdc6d9ebf8673129fa2f88"
+  },
+  "public_source": {
+    "path": "src/linux_find_bit_public.hepta.in",
+    "bytes": 1355,
+    "sha256": "08bbf47eea88f7d2510bf5fd76af047c14fdf3b6d5985d31eab2fbe6d84080ae",
+    "git_blob": "f57b667cca2a529da3c00f8a4a6fce01197a7248",
+    "complete_text": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(find_first_bit,find_first_zero_bit,find_next_bit,find_next_zero_bit)\nimport _find_first_bit(readbuf,u64) -> (u64) effects(read,trap)\nimport _find_first_zero_bit(readbuf,u64) -> (u64) effects(read,trap)\nimport _find_next_bit(readbuf,u64,u64) -> (u64) effects(read,trap)\nimport _find_next_zero_bit(readbuf,u64,u64) -> (u64) effects(read,trap)\nfn find_first_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64)\n  first_result:u64 = call(bitmap,size) {\"function\":\"_find_first_bit\"}\n  ret(first_result)\nend\nfn find_first_zero_bit(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64)\n  first_zero_result:u64 = call(bitmap,size) {\"function\":\"_find_first_zero_bit\"}\n  ret(first_zero_result)\nend\nfn find_next_bit(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64)\n  next_result:u64 = call(bitmap,size,offset) {\"function\":\"_find_next_bit\"}\n  ret(next_result)\nend\nfn find_next_zero_bit(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64)\n  next_zero_result:u64 = call(bitmap,size,offset) {\"function\":\"_find_next_zero_bit\"}\n  ret(next_zero_result)\nend\n"
+  },
+  "packed_source": {
+    "path": "src/linux_find_bit_packed.hepta.in",
+    "bytes": 7356,
+    "sha256": "10c515b14c2cc75e44a475dc6abeddcacf37889eb473f462fb2cebe3e33b3936",
+    "git_blob": "53f1988270f4d2599bb0ca2bd001e1da22d66ed9",
+    "complete_text": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(native_linux_find_first_bit_packed,native_linux_find_first_zero_bit_packed,native_linux_find_next_bit_packed,native_linux_find_next_zero_bit_packed)\nimport _find_next_bit(readbuf,u64,u64) -> (u64) effects(read,trap)\nimport _find_next_zero_bit(readbuf,u64,u64) -> (u64) effects(read,trap)\nfn native_linux_find_first_bit_packed(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64)\n  first_offset:u64 = const() {\"value\":0}\n  first_invert:u64 = const() {\"value\":0}\n  first_result:u64 = call(bitmap,size,first_offset,first_invert) {\"function\":\"packed_find_scan\"}\n  ret(first_result)\nend\nfn native_linux_find_first_zero_bit_packed(bitmap:readbuf,size:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64)\n  first_zero_offset:u64 = const() {\"value\":0}\n  first_zero_invert:u64 = const() {\"value\":255}\n  first_zero_result:u64 = call(bitmap,size,first_zero_offset,first_zero_invert) {\"function\":\"packed_find_scan\"}\n  ret(first_zero_result)\nend\nfn native_linux_find_next_bit_packed(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64)\n  next_invert:u64 = const() {\"value\":0}\n  next_result:u64 = call(bitmap,size,offset,next_invert) {\"function\":\"packed_find_scan\"}\n  ret(next_result)\nend\nfn native_linux_find_next_zero_bit_packed(bitmap:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64)\n  next_zero_invert:u64 = const() {\"value\":255}\n  next_zero_result:u64 = call(bitmap,size,offset,next_zero_invert) {\"function\":\"packed_find_scan\"}\n  ret(next_zero_result)\nend\nfn packed_find_scan(bitmap:readbuf,size:u64,offset:u64,invert:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64,invert:u64)\n  empty:bool = compare.ge(offset,size)\n  branch empty absent(size) initialize(bitmap,size,offset,invert)\nblock initialize(init_bitmap:readbuf,init_size:u64,init_offset:u64,init_invert:u64)\n  low_mask:u64 = const() {\"value\":63}\n  word_mask:u64 = const() {\"value\":18446744073709551552}\n  zero:u64 = const() {\"value\":0}\n  last_short:u64 = const() {\"value\":56}\n  tail_bits:u64 = bit.and(init_size,low_mask)\n  full_bits:u64 = bit.and(init_size,word_mask)\n  tail_nonempty:bool = compare.gt(tail_bits,zero)\n  tail_short:bool = compare.le(tail_bits,last_short)\n  byte_tail:bool = bool.and(tail_nonempty,tail_short)\n  prefix_limit:u64 = select(byte_tail,full_bits,init_size)\n  in_prefix:bool = compare.lt(init_offset,prefix_limit)\n  branch in_prefix prefix(init_bitmap,init_size,init_offset,init_invert,prefix_limit) tail(init_bitmap,init_size,init_offset,init_invert)\nblock prefix(prefix_bitmap:readbuf,prefix_size:u64,prefix_offset:u64,prefix_invert:u64,prefix_end:u64)\n  prefix_result:u64 = call(prefix_bitmap,prefix_end,prefix_offset,prefix_invert) {\"function\":\"packed_find_provider\"}\n  prefix_found:bool = compare.lt(prefix_result,prefix_end)\n  branch prefix_found result(prefix_result) exhausted(prefix_bitmap,prefix_size,prefix_invert,prefix_end)\nblock exhausted(exhausted_bitmap:readbuf,exhausted_size:u64,exhausted_invert:u64,exhausted_end:u64)\n  whole_input:bool = compare.eq(exhausted_end,exhausted_size)\n  branch whole_input absent(exhausted_size) tail(exhausted_bitmap,exhausted_size,exhausted_end,exhausted_invert)\nblock tail(tail_bitmap:readbuf,tail_size:u64,tail_offset:u64,tail_invert:u64)\n  tail_result:u64 = call(tail_bitmap,tail_size,tail_offset,tail_invert) {\"function\":\"packed_find_tail\"}\n  ret(tail_result)\nblock result(found_position:u64)\n  ret(found_position)\nblock absent(absent_size:u64)\n  ret(absent_size)\nend\nfn packed_find_provider(bitmap:readbuf,size:u64,offset:u64,invert:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64,invert:u64)\n  provider_zero:u64 = const() {\"value\":0}\n  clear_search:bool = compare.ne(invert,provider_zero)\n  branch clear_search clear(bitmap,size,offset) set(bitmap,size,offset)\nblock clear(clear_bitmap:readbuf,clear_size:u64,clear_offset:u64)\n  clear_result:u64 = call(clear_bitmap,clear_size,clear_offset) {\"function\":\"_find_next_zero_bit\"}\n  ret(clear_result)\nblock set(set_bitmap:readbuf,set_size:u64,set_offset:u64)\n  set_result:u64 = call(set_bitmap,set_size,set_offset) {\"function\":\"_find_next_bit\"}\n  ret(set_result)\nend\nfn packed_find_tail(bitmap:readbuf,size:u64,offset:u64,invert:u64) -> (u64) effects(read,trap) entry(start)\nblock start(bitmap:readbuf,size:u64,offset:u64,invert:u64)\n  byte_shift:u64 = const() {\"value\":3}\n  bit_mask:u64 = const() {\"value\":7}\n  byte_all:u64 = const() {\"value\":255}\n  first_byte:u64 = int.shr.checked(offset,byte_shift)\n  first_low:u64 = bit.and(offset,bit_mask)\n  first_mask:u64 = int.shl.checked(byte_all,first_low)\n  jump byte(bitmap,size,first_byte,invert,first_mask)\nblock byte(byte_bitmap:readbuf,byte_size:u64,byte_index:u64,byte_invert:u64,byte_mask:u64)\n  byte_at:usize = int.cast(byte_index) {\"mode\":\"wrap\"}\n  octet:u8 = buffer.load(byte_bitmap,byte_at)\n  wide:u64 = int.cast(octet) {\"mode\":\"wrap\"}\n  selected:u64 = bit.xor(wide,byte_invert)\n  candidate:u64 = bit.and(selected,byte_mask)\n  no_bits:u64 = const() {\"value\":0}\n  any_bit:bool = compare.ne(candidate,no_bits)\n  branch any_bit found(byte_size,byte_index,candidate) advance(byte_bitmap,byte_size,byte_index,byte_invert)\nblock found(found_size:u64,found_byte:u64,found_candidate:u64)\n  found_low:u64 = call(found_candidate) {\"function\":\"packed_find_low_bit\"}\n  found_shift:u64 = const() {\"value\":3}\n  found_base:u64 = int.shl.checked(found_byte,found_shift)\n  found_position:u64 = int.add.wrap(found_base,found_low)\n  found_inside:bool = compare.lt(found_position,found_size)\n  branch found_inside result(found_position) absent(found_size)\nblock advance(advance_bitmap:readbuf,advance_size:u64,advance_byte:u64,advance_invert:u64)\n  advance_one:u64 = const() {\"value\":1}\n  next_byte:u64 = int.add.wrap(advance_byte,advance_one)\n  advance_shift:u64 = const() {\"value\":3}\n  next_base:u64 = int.shl.checked(next_byte,advance_shift)\n  next_inside:bool = compare.lt(next_base,advance_size)\n  branch next_inside next(advance_bitmap,advance_size,next_byte,advance_invert) absent(advance_size)\nblock next(next_bitmap:readbuf,next_size:u64,next_index:u64,next_invert:u64)\n  next_mask:u64 = const() {\"value\":255}\n  jump byte(next_bitmap,next_size,next_index,next_invert,next_mask)\nblock result(result_position:u64)\n  ret(result_position)\nblock absent(absent_size:u64)\n  ret(absent_size)\nend\nfn packed_find_low_bit(word:u64) -> (u64) effects(trap) entry(start)\nblock start(word:u64)\n  low_initial:u64 = const() {\"value\":0}\n  jump probe(word,low_initial)\nblock probe(probe_word:u64,probe_index:u64)\n  probe_one:u64 = const() {\"value\":1}\n  probe_low:u64 = bit.and(probe_word,probe_one)\n  probe_zero:u64 = const() {\"value\":0}\n  probe_found:bool = compare.ne(probe_low,probe_zero)\n  branch probe_found found_low(probe_index) shift_low(probe_word,probe_index)\nblock shift_low(shift_word:u64,shift_index:u64)\n  shift_one:u64 = const() {\"value\":1}\n  shift_next_word:u64 = int.shr.checked(shift_word,shift_one)\n  shift_next_index:u64 = int.add.wrap(shift_index,shift_one)\n  jump probe(shift_next_word,shift_next_index)\nblock found_low(found_bit:u64)\n  ret(found_bit)\nend\n"
+  },
+  "authorship": "Both files are new adapters. No whole-file inverse from the provider is claimed. The existing provider remains byte-identical.",
+  "linux_public_functions": {
+    "source": {
+      "bytes": 21149,
+      "sha256": "2cca3fbff1a9ab1492690f8b986f05e4f1209f40b0264c1894cbba35425e2571",
+      "git_blob": "a129f8205fb6c6698db29195b841f353462b73d3"
+    },
+    "complete_four_functions": [
+      {
+        "name": "find_first_bit",
+        "start": 6381,
+        "end": 6643,
+        "text": "static __always_inline\nunsigned long find_first_bit(const unsigned long *addr, unsigned long size)\n{\n\tif (small_const_nbits(size)) {\n\t\tunsigned long val = *addr & GENMASK(size - 1, 0);\n\n\t\treturn val ? __ffs(val) : size;\n\t}\n\n\treturn _find_first_bit(addr, size);\n}",
+        "provider": "_find_first_bit"
+      },
+      {
+        "name": "find_first_zero_bit",
+        "start": 11440,
+        "end": 11719,
+        "text": "static __always_inline\nunsigned long find_first_zero_bit(const unsigned long *addr, unsigned long size)\n{\n\tif (small_const_nbits(size)) {\n\t\tunsigned long val = *addr | ~GENMASK(size - 1, 0);\n\n\t\treturn val == ~0UL ? size : ffz(val);\n\t}\n\n\treturn _find_first_zero_bit(addr, size);\n}",
+        "provider": "_find_first_zero_bit"
+      },
+      {
+        "name": "find_next_bit",
+        "start": 2598,
+        "end": 2956,
+        "text": "static __always_inline\nunsigned long find_next_bit(const unsigned long *addr, unsigned long size,\n\t\t\t    unsigned long offset)\n{\n\tif (small_const_nbits(size)) {\n\t\tunsigned long val;\n\n\t\tif (unlikely(offset >= size))\n\t\t\treturn size;\n\n\t\tval = *addr & GENMASK(size - 1, offset);\n\t\treturn val ? __ffs(val) : size;\n\t}\n\n\treturn _find_next_bit(addr, size, offset);\n}",
+        "provider": "_find_next_bit"
+      },
+      {
+        "name": "find_next_zero_bit",
+        "start": 5725,
+        "end": 6098,
+        "text": "static __always_inline\nunsigned long find_next_zero_bit(const unsigned long *addr, unsigned long size,\n\t\t\t\t unsigned long offset)\n{\n\tif (small_const_nbits(size)) {\n\t\tunsigned long val;\n\n\t\tif (unlikely(offset >= size))\n\t\t\treturn size;\n\n\t\tval = *addr | ~GENMASK(size - 1, offset);\n\t\treturn val == ~0UL ? size : ffz(val);\n\t}\n\n\treturn _find_next_zero_bit(addr, size, offset);\n}",
+        "provider": "_find_next_zero_bit"
+      }
+    ]
+  },
+  "small_constant_definition": {
+    "bytes": 1466,
+    "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+    "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0"
+  },
+  "copied_helper": {
+    "original_source": {
+      "bytes": 6205,
+      "sha256": "1e6d28c33c3b5e7826b051529c14f6ca91a831bcd43948f513c8216a23d2d1c8",
+      "git_blob": "e23078d8cf68932002bdc6d9ebf8673129fa2f88"
+    },
+    "before": "fn linux_find_low_bit(word:u64) -> (u64) effects(trap) entry(start)\nblock start(word:u64)\n  low_initial:u64 = const() {\"value\":0}\n  jump probe(word,low_initial)\nblock probe(probe_word:u64,probe_index:u64)\n  probe_one:u64 = const() {\"value\":1}\n  probe_low:u64 = bit.and(probe_word,probe_one)\n  probe_zero:u64 = const() {\"value\":0}\n  probe_found:bool = compare.ne(probe_low,probe_zero)\n  branch probe_found found_low(probe_index) shift_low(probe_word,probe_index)\nblock shift_low(shift_word:u64,shift_index:u64)\n  shift_one:u64 = const() {\"value\":1}\n  shift_next_word:u64 = int.shr.checked(shift_word,shift_one)\n  shift_next_index:u64 = int.add.wrap(shift_index,shift_one)\n  jump probe(shift_next_word,shift_next_index)\nblock found_low(found_bit:u64)\n  ret(found_bit)\nend\n",
+    "after": "fn packed_find_low_bit(word:u64) -> (u64) effects(trap) entry(start)\nblock start(word:u64)\n  low_initial:u64 = const() {\"value\":0}\n  jump probe(word,low_initial)\nblock probe(probe_word:u64,probe_index:u64)\n  probe_one:u64 = const() {\"value\":1}\n  probe_low:u64 = bit.and(probe_word,probe_one)\n  probe_zero:u64 = const() {\"value\":0}\n  probe_found:bool = compare.ne(probe_low,probe_zero)\n  branch probe_found found_low(probe_index) shift_low(probe_word,probe_index)\nblock shift_low(shift_word:u64,shift_index:u64)\n  shift_one:u64 = const() {\"value\":1}\n  shift_next_word:u64 = int.shr.checked(shift_word,shift_one)\n  shift_next_index:u64 = int.add.wrap(shift_index,shift_one)\n  jump probe(shift_next_word,shift_next_index)\nblock found_low(found_bit:u64)\n  ret(found_bit)\nend\n",
+    "replacement": "Only the function declaration name linux_find_low_bit becomes packed_find_low_bit; body, parameters, blocks and operations are unchanged."
+  },
+  "typed_text_observations": [
+    {
+      "label": "public",
+      "functions": 4,
+      "imports": 4,
+      "blocks": 4,
+      "typed_instructions": 4,
+      "calls": 4,
+      "branch_or_jump_edges": 0,
+      "all_call_edge_return_types_equal": true,
+      "no_duplicate_value_declarations": true,
+      "functions_table": [
+        {
+          "name": "find_first_bit",
+          "blocks": 1,
+          "declared_values": 3,
+          "parameter_types": [
+            "readbuf",
+            "u64"
+          ],
+          "result": "u64"
+        },
+        {
+          "name": "find_first_zero_bit",
+          "blocks": 1,
+          "declared_values": 3,
+          "parameter_types": [
+            "readbuf",
+            "u64"
+          ],
+          "result": "u64"
+        },
+        {
+          "name": "find_next_bit",
+          "blocks": 1,
+          "declared_values": 4,
+          "parameter_types": [
+            "readbuf",
+            "u64",
+            "u64"
+          ],
+          "result": "u64"
+        },
+        {
+          "name": "find_next_zero_bit",
+          "blocks": 1,
+          "declared_values": 4,
+          "parameter_types": [
+            "readbuf",
+            "u64",
+            "u64"
+          ],
+          "result": "u64"
+        }
+      ],
+      "method": "Inert line-based declaration and operand comparison only; no HIA parser/AST/compiler/subject invocation."
+    },
+    {
+      "label": "packed",
+      "functions": 8,
+      "imports": 2,
+      "blocks": 25,
+      "typed_instructions": 62,
+      "calls": 9,
+      "branch_or_jump_edges": 22,
+      "all_call_edge_return_types_equal": true,
+      "no_duplicate_value_declarations": true,
+      "functions_table": [
+        {
+          "name": "native_linux_find_first_bit_packed",
+          "blocks": 1,
+          "declared_values": 5,
+          "parameter_types": [
+            "readbuf",
+            "u64"
+          ],
+          "result": "u64"
+        },
+        {
+          "name": "native_linux_find_first_zero_bit_packed",
+          "blocks": 1,
+          "declared_values": 5,
+          "parameter_types": [
+            "readbuf",
+            "u64"
+          ],
+          "result": "u64"
+        },
+        {
+          "name": "native_linux_find_next_bit_packed",
+          "blocks": 1,
+          "declared_values": 5,
+          "parameter_types": [
+            "readbuf",
+            "u64",
+            "u64"
+          ],
+          "result": "u64"
+        },
+        {
+          "name": "native_linux_find_next_zero_bit_packed",
+          "blocks": 1,
+          "declared_values": 5,
+          "parameter_types": [
+            "readbuf",
+            "u64",
+            "u64"
+          ],
+          "result": "u64"
+        },
+        {
+          "name": "packed_find_scan",
+          "blocks": 7,
+          "declared_values": 39,
+          "parameter_types": [
+            "readbuf",
+            "u64",
+            "u64",
+            "u64"
+          ],
+          "result": "u64"
+        },
+        {
+          "name": "packed_find_provider",
+          "blocks": 3,
+          "declared_values": 14,
+          "parameter_types": [
+            "readbuf",
+            "u64",
+            "u64",
+            "u64"
+          ],
+          "result": "u64"
+        },
+        {
+          "name": "packed_find_tail",
+          "blocks": 7,
+          "declared_values": 46,
+          "parameter_types": [
+            "readbuf",
+            "u64",
+            "u64",
+            "u64"
+          ],
+          "result": "u64"
+        },
+        {
+          "name": "packed_find_low_bit",
+          "blocks": 4,
+          "declared_values": 14,
+          "parameter_types": [
+            "u64"
+          ],
+          "result": "u64"
+        }
+      ],
+      "method": "Inert line-based declaration and operand comparison only; no HIA parser/AST/compiler/subject invocation."
+    }
+  ],
+  "private_contract": {
+    "invert": "Only 0 or 255 from four public constants.",
+    "tail_entry": "size&63 in 1..56, and floor(size/64)*64 <= offset < size.",
+    "low_entry": "1 <= candidate <= 255"
+  },
+  "original_native_fixture_reuse": "The protected-page method follows the already observed 1096 harness, but the new complete C source has explicit packed-view symbols and literal expectations; it is not labelled unchanged or already executed.",
+  "actual": {
+    "public_original_compile": null,
+    "packed_original_compile": null,
+    "typed_prelink": null,
+    "native_boundary": null
+  },
+  "ref_updates": 0
+}
