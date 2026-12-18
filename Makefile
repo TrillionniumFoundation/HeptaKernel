@@ -3488,3 +3488,4 @@ include tools/task_waitid_normal_step.mk
 include tools/task_waitid_normal_linux_reference.mk
 
 include tools/task_waitid_siginfo_normal.mk
+include tools/task_waitid_normal_siginfo_step.mk
