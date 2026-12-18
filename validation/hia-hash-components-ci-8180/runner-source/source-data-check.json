@@ -1,0 +1,1389 @@
+{
+  "schema": "heptakernel.hia-hash-components-ci-source-data-review.v1",
+  "status": "SOURCE_DATA_CHECK_PASS",
+  "source": {
+    "bytes": 53204,
+    "sha256": "b1beeef8443c06470375bd069dcb4790a9b19d851d73b20fb39ee3287f8039b3",
+    "git_blob": "aa858130bb4cb808618f83e170cea46e83e84aeb"
+  },
+  "request": {
+    "bytes": 15659,
+    "sha256": "e3f198d16abe34a156b35889ac9e43bdef8209a62cacc712c046acefc4ec16ea",
+    "git_blob": "f1332fcfe022bdb062adf068750bcac174346185"
+  },
+  "retained_functions": [
+    {
+      "family": "frame",
+      "name": "need",
+      "identity": {
+        "bytes": 78,
+        "sha256": "8680f80235c972cf17cb7f830193aea0427aa91802793896cbf9ba584a48cdcc",
+        "git_blob": "e1fc43e2a5fb326177d18c9008096b80269a52c0"
+      },
+      "complete_text": "def need(value, message):\n    if not value:\n        raise ValueError(message)\n"
+    },
+    {
+      "family": "frame",
+      "name": "identity",
+      "identity": {
+        "bytes": 192,
+        "sha256": "33dca42dd4b7e7aa2d33b670ed9b329510dfd11dd78c11f807e4555a74f33203",
+        "git_blob": "9329ec6bcd5f4c919d5ca44b4f61845d0c497b59"
+      },
+      "complete_text": "def identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n"
+    },
+    {
+      "family": "frame",
+      "name": "canonical_object",
+      "identity": {
+        "bytes": 4046,
+        "sha256": "f4edf5d76db85b71083066102cbbe7fd236d04556f84ee726dc423b3e58b6860",
+        "git_blob": "f164d518d41bf9742ac84e85914c12612ddd167b"
+      },
+      "complete_text": "def canonical_object(raw, metadata, config):\n    \"\"\"Check complete producer layout independently of metadata observation.\"\"\"\n    need(len(raw) >= 64 + 8 * 64, \"short ELF object\")\n    header = ELF_HEADER.unpack_from(raw)\n    headers_at = header[6]\n    need(headers_at <= len(raw) and len(raw) - headers_at == 8 * 64, \"section table extent\")\n    rows = [SECTION.unpack_from(raw, headers_at + i * 64) for i in range(8)]\n    text_bytes = rows[1][5]\n    need(0 < text_bytes <= len(raw) - 64, \"text size\")\n    symbols_at = (64 + text_bytes + 7) & ~7\n    order = metadata[\"source_export_order\"] + metadata[\"source_import_order\"]\n    names = (b\"\\0.text\\0.symtab\\0.strtab\\0.shstrtab\\0.note.GNU-stack\\0.rela.text\\0\"\n             + config[\"section\"].encode() + b\"\\0\")\n    strings = b\"\\0\" + b\"\".join(name.encode(\"ascii\") + b\"\\0\" for name in order)\n    symbol_bytes = (2 + len(order)) * 24\n    strings_at = symbols_at + symbol_bytes\n    names_at = strings_at + len(strings)\n    reloc_at = (names_at + len(names) + 7) & ~7\n    reloc_bytes = config[\"external_calls\"] * 24\n    metadata_at = reloc_at + reloc_bytes\n    metadata_bytes = 32 + config[\"records\"] * 320\n    expected_end = metadata_at + metadata_bytes\n    expected_header = ELF_HEADER.pack(b\"\\x7fELF\\x02\\x01\\x01\" + bytes(9),\n        1, 62, 1, 0, 0, expected_end, 0, 64, 0, 0, 64, 8, 4)\n    need(raw[:64] == expected_header and len(raw) == expected_end + 512, \"canonical header and EOF\")\n    expected_rows = [\n        (0,) * 10,\n        (1, 1, 6, 0, 64, text_bytes, 0, 0, 16, 0),\n        (7, 2, 0, 0, symbols_at, symbol_bytes, 3, 2, 8, 24),\n        (15, 3, 0, 0, strings_at, len(strings), 0, 0, 1, 0),\n        (23, 3, 0, 0, names_at, len(names), 0, 0, 1, 0),\n        (33, 1, 0, 0, names_at + len(names), 0, 0, 0, 1, 0),\n        (49, 4, 0, 0, reloc_at, reloc_bytes, 2, 1, 8, 24),\n        (60, 1, 0, 0, metadata_at, metadata_bytes, 0, 0, 8, 0),\n    ]\n    need(rows == expected_rows, \"canonical sections\")\n    need(raw[64 + text_bytes:symbols_at] == bytes(symbols_at - 64 - text_bytes)\n         and raw[names_at + len(names):reloc_at] == bytes(reloc_at - names_at - len(names)), \"padding\")\n    need(raw[strings_at:names_at] == strings and raw[names_at:names_at + len(names)] == names,\n         \"complete string tables\")\n    need(raw[symbols_at:symbols_at + 48] == bytes(24) + SYMBOL.pack(0, 3, 0, 1, 0, 0),\n         \"null and local section symbols\")\n    expected_metadata = bytearray(config[\"magic\"].encode() + struct.pack(\"<3Q\", 1, len(order), 320))\n    offset, spans = 1, []\n    for index, name in enumerate(order):\n        symbol = SYMBOL.unpack_from(raw, symbols_at + (index + 2) * 24)\n        exported = name in metadata[\"exports\"]\n        row = metadata[\"exports\" if exported else \"imports\"][name]\n        need(symbol[:4] == (offset, 18, 0, 1 if exported else 0), \"canonical symbol identity\")\n        if exported:\n            value, size = symbol[4:]\n            need(size > 0 and value <= text_bytes and size <= text_bytes - value, \"export span\")\n            spans.append((value, value + size, name))\n        else:\n            need(symbol[4:] == (0, 0), \"undefined import value\")\n        params = row[\"parameters\"]\n        expected_metadata += struct.pack(\"<5Q\", 2 if exported else 1, len(name), len(params), row[\"result\"], row[\"effects\"])\n        expected_metadata += struct.pack(\"<16Q\", *(params + [0] * (16 - len(params))))\n        expected_metadata += name.encode().ljust(128, b\"\\0\")\n        expected_metadata += struct.pack(\"<3Q\", index + 2, row[\"call_sites\"], config[\"contract\"])\n        offset += len(name) + 1\n    spans.sort()\n    need(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])), \"export spans overlap\")\n    need(raw[metadata_at:expected_end] == expected_metadata, \"complete canonical metadata\")\n    return {\"complete_canonical_layout_checked\": True, \"complete_metadata_checked\": True,\n            \"metadata\": identity(bytes(expected_metadata)), \"text\": identity(raw[64:64 + text_bytes]),\n            \"export_spans\": [{\"name\": n, \"offset\": a, \"bytes\": b - a} for a, b, n in spans]}\n"
+    },
+    {
+      "family": "owner",
+      "name": "owned_child_pids",
+      "identity": {
+        "bytes": 2268,
+        "sha256": "29f1e0de0b148cb9387800e2ed41d602fe1406218618dc2adf653a742a6d7333",
+        "git_blob": "faa75c32ba15ff6649e14ee1d51c9180e8393d49"
+      },
+      "complete_text": "def owned_child_pids(owner_pid, deadline=None):\n    if os.getpid() != owner_pid:\n        raise RuntimeError(\"child ownership belongs to the original wrapper process\")\n    self_stat = Path(\"/proc/self/stat\").read_text(encoding=\"ascii\")\n    if int(self_stat.split(\" \", 1)[0]) != owner_pid:\n        raise RuntimeError(\"procfs PID namespace agrees with the wrapper\")\n    scan_deadline = time.monotonic() + 1\n    if deadline is not None:\n        scan_deadline = min(scan_deadline, deadline)\n    pids = set()\n    tasks = sorted(Path(\"/proc/self/task\").iterdir())\n    if len(tasks) > 256:\n        raise RuntimeError(\"bounded task inventory\")\n    for task in tasks:\n        if time.monotonic() >= scan_deadline:\n            raise TimeoutError(\"bounded direct-child inventory\")\n        if not task.name.isdecimal():\n            raise RuntimeError(\"unexpected task identifier\")\n        try:\n            words = (task / \"children\").read_text(encoding=\"ascii\").split()\n        except FileNotFoundError:\n            continue\n        if any(not word.isdecimal() or int(word) <= 0 for word in words):\n            raise RuntimeError(\"malformed direct-child inventory\")\n        pids.update(map(int, words))\n    # Some procfs implementations omit adopted children from task/children.\n    # Read only numeric PID identity/PPID records. Signalling still requires\n    # the separate pidfd and two stable PPID/start-time checks below.\n    processes = sorted(path for path in Path(\"/proc\").iterdir() if path.name.isdecimal())\n    if len(processes) > 4096:\n        raise RuntimeError(\"bounded numeric process inventory\")\n    for process in processes:\n        if time.monotonic() >= scan_deadline:\n            raise TimeoutError(\"bounded direct-child inventory\")\n        try:\n            raw = (process / \"stat\").read_text(encoding=\"ascii\")\n        except (FileNotFoundError, ProcessLookupError):\n            continue\n        fields = raw[raw.rfind(\")\") + 2:].split()\n        if raw.split(\" \", 1)[0] != process.name or len(fields) < 20:\n            raise RuntimeError(\"complete numeric process identity\")\n        if int(fields[1]) == owner_pid:\n            pids.add(int(process.name))\n    if len(pids) > 256:\n        raise RuntimeError(\"bounded owned-child inventory\")\n    return sorted(pids)\n"
+    },
+    {
+      "family": "owner",
+      "name": "begin_child_ownership",
+      "identity": {
+        "bytes": 1247,
+        "sha256": "37387e57d93e3ef2b11005585bb72ed85391f9f1ef7f6bca8d540ebd2509defd",
+        "git_blob": "f61acb9c0f4ee060a0d0da80ec87c4ed1b68f68f"
+      },
+      "complete_text": "def begin_child_ownership():\n    owner = os.getpid()\n    if not sys.platform.startswith(\"linux\") or not hasattr(os, \"pidfd_open\") or not hasattr(signal, \"pidfd_send_signal\"):\n        raise RuntimeError(\"Linux subreaper and pidfd ownership are required\")\n    if owned_child_pids(owner):\n        raise RuntimeError(\"the dedicated wrapper must start without existing children\")\n    libc = ctypes.CDLL(None, use_errno=True)\n    prctl = libc.prctl\n    prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]\n    prctl.restype = ctypes.c_int\n    previous = ctypes.c_int()\n    if prctl(37, ctypes.addressof(previous), 0, 0, 0) != 0:\n        raise OSError(ctypes.get_errno(), \"PR_GET_CHILD_SUBREAPER\")\n    if previous.value != 0:\n        raise RuntimeError(\"fresh dedicated wrapper subreaper state\")\n    if prctl(36, 1, 0, 0, 0) != 0:\n        raise OSError(ctypes.get_errno(), \"PR_SET_CHILD_SUBREAPER\")\n    current = ctypes.c_int()\n    if prctl(37, ctypes.addressof(current), 0, 0, 0) != 0 or current.value != 1:\n        raise RuntimeError(\"subreaper enablement was not confirmed\")\n    return {\"owner_pid\": owner, \"previous_subreaper\": previous.value,\n            \"subreaper_enabled\": True, \"initial_children\": []}\n"
+    },
+    {
+      "family": "owner",
+      "name": "close_owned_descendants",
+      "identity": {
+        "bytes": 4234,
+        "sha256": "604c3eeabf69cfdd298d35d7cf8df05e299c74f8e52c25a9856d3b0799e85ea8",
+        "git_blob": "429aff09ce40164fec5c90889ef3e38188f13015"
+      },
+      "complete_text": "def close_owned_descendants(ownership, timeout_seconds=10):\n    result = {\"closed\": False, \"status\": \"CLOSURE_UNKNOWN\", \"scope\": \"only direct children of this dedicated subreaper\",\n              \"deadline_seconds\": timeout_seconds, \"signals\": [], \"reaped\": [],\n              \"system_wide_process_name_matching\": False}\n    if not isinstance(ownership, dict) or ownership.get(\"subreaper_enabled\") is not True:\n        result[\"error\"] = \"no confirmed child ownership\"\n        return result\n    owner = ownership.get(\"owner_pid\")\n    if type(owner) is not int or owner != os.getpid():\n        result[\"error\"] = \"ownership is not this wrapper process\"\n        return result\n    result[\"owner_pid\"] = owner\n    started = time.monotonic()\n    deadline = started + timeout_seconds\n    observed = set()\n    empty_rounds = 0\n    try:\n        if not (0 < timeout_seconds <= 10):\n            raise RuntimeError(\"bounded cleanup deadline\")\n        while time.monotonic() < deadline:\n            no_waitable_children = False\n            while True:\n                try:\n                    pid, status = os.waitpid(-1, os.WNOHANG)\n                except ChildProcessError:\n                    no_waitable_children = True\n                    break\n                if pid == 0:\n                    break\n                result[\"reaped\"].append({\"pid\": pid, \"wait_status\": status,\n                                         \"exit_code\": os.waitstatus_to_exitcode(status)})\n                if len(result[\"reaped\"]) > 256:\n                    raise RuntimeError(\"bounded owned-child receipt\")\n            pids = owned_child_pids(owner, deadline)\n            if not pids and no_waitable_children:\n                empty_rounds += 1\n                if empty_rounds == 2:\n                    result[\"closed\"] = True\n                    result[\"status\"] = \"ALL_OWNED_CHILDREN_TERMINATED_AND_REAPED\"\n                    break\n                time.sleep(0.01)\n                continue\n            empty_rounds = 0\n            for pid in pids:\n                if time.monotonic() >= deadline:\n                    raise TimeoutError(\"owned descendant cleanup deadline\")\n                fd = None\n                try:\n                    stat_path = Path(\"/proc\") / str(pid) / \"stat\"\n                    before = stat_path.read_text(encoding=\"ascii\")\n                    tail = before[before.rfind(\")\") + 2:].split()\n                    if len(tail) < 20 or int(tail[1]) != owner:\n                        raise RuntimeError(\"child is not owned by this wrapper\")\n                    start_ticks = int(tail[19])\n                    key = (pid, start_ticks)\n                    observed.add(key)\n                    if len(observed) > 256:\n                        raise RuntimeError(\"bounded owned-child identity set\")\n                    fd = os.pidfd_open(pid, 0)\n                    after = stat_path.read_text(encoding=\"ascii\")\n                    after_tail = after[after.rfind(\")\") + 2:].split()\n                    if len(after_tail) < 20 or int(after_tail[1]) != owner or int(after_tail[19]) != start_ticks:\n                        raise RuntimeError(\"stable direct-child identity around pidfd open\")\n                    if not any(row[\"pid\"] == pid and row[\"start_ticks\"] == start_ticks\n                               for row in result[\"signals\"]):\n                        signal.pidfd_send_signal(fd, signal.SIGKILL, None, 0)\n                        result[\"signals\"].append({\"pid\": pid, \"start_ticks\": start_ticks,\n                                                  \"signal\": int(signal.SIGKILL),\n                                                  \"pidfd_and_parent_verified\": True})\n                except (FileNotFoundError, ProcessLookupError):\n                    pass\n                finally:\n                    if fd is not None:\n                        os.close(fd)\n            time.sleep(0.01)\n        if not result[\"closed\"]:\n            raise TimeoutError(\"owned descendants did not all terminate and reap\")\n    except BaseException as error:\n        result[\"error\"] = {\"type\": type(error).__name__, \"message\": str(error)}\n        result[\"status\"] = \"CLOSURE_UNKNOWN\"\n    result[\"seconds\"] = round(time.monotonic() - started, 6)\n    return result\n"
+    },
+    {
+      "family": "owner",
+      "name": "wrapper_stop_signal",
+      "identity": {
+        "bytes": 116,
+        "sha256": "2bed862e4fec4d4a3381d499a95d394d1be5c1b82c8debe543e51209962539ef",
+        "git_blob": "492f697d096e8bfd82f89ac8a6d743bb5b905441"
+      },
+      "complete_text": "def wrapper_stop_signal(signum, _frame):\n    raise InterruptedError(\"wrapper interrupted by signal \" + str(signum))\n"
+    }
+  ],
+  "observations": [
+    {
+      "label": "26 unique complete top-level definitions",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: need",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: need",
+      "detail": null
+    },
+    {
+      "label": "whole original function remains exact: need",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: identity",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: identity",
+      "detail": null
+    },
+    {
+      "label": "whole original function remains exact: identity",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: canonical_object",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: canonical_object",
+      "detail": null
+    },
+    {
+      "label": "whole original function remains exact: canonical_object",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: owned_child_pids",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: owned_child_pids",
+      "detail": null
+    },
+    {
+      "label": "whole original function remains exact: owned_child_pids",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: begin_child_ownership",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: begin_child_ownership",
+      "detail": null
+    },
+    {
+      "label": "whole original function remains exact: begin_child_ownership",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: close_owned_descendants",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: close_owned_descendants",
+      "detail": null
+    },
+    {
+      "label": "whole original function remains exact: close_owned_descendants",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: wrapper_stop_signal",
+      "detail": null
+    },
+    {
+      "label": "complete definition found: wrapper_stop_signal",
+      "detail": null
+    },
+    {
+      "label": "whole original function remains exact: wrapper_stop_signal",
+      "detail": null
+    },
+    {
+      "label": "literal exists: LIMITS",
+      "detail": null
+    },
+    {
+      "label": "literal exists: EXPECTED",
+      "detail": null
+    },
+    {
+      "label": "all eleven exact numeric limits",
+      "detail": null
+    },
+    {
+      "label": "final request pins complete runner",
+      "detail": null
+    },
+    {
+      "label": "fixed runner repository path",
+      "detail": null
+    },
+    {
+      "label": "fixed request schema",
+      "detail": null
+    },
+    {
+      "label": "one Popen call site",
+      "detail": null
+    },
+    {
+      "label": "no additional launch API",
+      "detail": null
+    },
+    {
+      "label": "one original data-restorer main call",
+      "detail": null
+    },
+    {
+      "label": "restorer loaded under non-main name",
+      "detail": null
+    },
+    {
+      "label": "no accidental literal NUL in Python text",
+      "detail": null
+    },
+    {
+      "label": "complete request helper pin: restorer",
+      "detail": {
+        "bytes": 12428,
+        "sha256": "0b68572c64b11041bbdd8d0aebf704f2f7f672cb8e8277a5bbe7747f8a3728ab",
+        "git_blob": "1c4428deba4c90d10159d0b0e405b1edd75a105e"
+      }
+    },
+    {
+      "label": "complete request helper pin: owner",
+      "detail": {
+        "bytes": 18313,
+        "sha256": "5f999916efa1a710c293dd2a064b3f5b5867a45266ab5b2791d0aa178a69f49d",
+        "git_blob": "3a33f41f815cafc1950df46d5d1755093145ecba"
+      }
+    },
+    {
+      "label": "complete request helper pin: frame",
+      "detail": {
+        "bytes": 24027,
+        "sha256": "fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5",
+        "git_blob": "9db079c9cea596c818119c425f3d9ce5ee15a585"
+      }
+    },
+    {
+      "label": "fixed integer source",
+      "detail": null
+    },
+    {
+      "label": "fixed integer fixture",
+      "detail": null
+    },
+    {
+      "label": "fixed integer expected_stdout",
+      "detail": null
+    },
+    {
+      "label": "fixed integer expected_metadata",
+      "detail": null
+    },
+    {
+      "label": "complete integer metadata/profile/summary fixed",
+      "detail": null
+    },
+    {
+      "label": "complete integer reference header map",
+      "detail": null
+    },
+    {
+      "label": "zero integer imports/relocations",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "entire integer independently reconstructed metadata",
+      "detail": null
+    },
+    {
+      "label": "distinct integer selected roles",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: runner",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: restorer",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: owner",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: frame",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_manifest",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: original_report",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/00",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/01",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/02",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/03",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/04",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/05",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/06",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/07",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/08",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/09",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/10",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/11",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/12",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/13",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/14",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/15",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: integer/source",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: integer/fixture",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: integer/expected_stdout",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: integer/expected_metadata",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: integer/header/0",
+      "detail": null
+    },
+    {
+      "label": "fixed byte source",
+      "detail": null
+    },
+    {
+      "label": "fixed byte fixture",
+      "detail": null
+    },
+    {
+      "label": "fixed byte expected_stdout",
+      "detail": null
+    },
+    {
+      "label": "fixed byte expected_metadata",
+      "detail": null
+    },
+    {
+      "label": "complete byte metadata/profile/summary fixed",
+      "detail": null
+    },
+    {
+      "label": "complete byte reference header map",
+      "detail": null
+    },
+    {
+      "label": "zero byte imports/relocations",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata ASCII",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "metadata u64 fits",
+      "detail": null
+    },
+    {
+      "label": "entire byte independently reconstructed metadata",
+      "detail": null
+    },
+    {
+      "label": "distinct byte selected roles",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: runner",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: restorer",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: owner",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: frame",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_manifest",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: original_report",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/00",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/01",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/02",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/03",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/04",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/05",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/06",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/07",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/08",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/09",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/10",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/11",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/12",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/13",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/14",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: archive_part/15",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: byte/source",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: byte/fixture",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: byte/expected_stdout",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: byte/expected_metadata",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: byte/header/0",
+      "detail": null
+    },
+    {
+      "label": "checkout mode and integer size: byte/header/1",
+      "detail": null
+    },
+    {
+      "label": "five declared Ubuntu GCC13 tool paths",
+      "detail": null
+    },
+    {
+      "label": "resolved filename admission: gcc-13",
+      "detail": null
+    },
+    {
+      "label": "resolved filename admission: x86_64-linux-gnu-gcc-13",
+      "detail": null
+    },
+    {
+      "label": "unversioned resolved gcc name rejected",
+      "detail": null
+    },
+    {
+      "label": "49 restored copies and43 original qualification members/mode600 gates",
+      "detail": null
+    },
+    {
+      "label": "entire stdout equality precedes final-summary parsing",
+      "detail": null
+    },
+    {
+      "label": "fixed retained output: subject.o",
+      "detail": null
+    },
+    {
+      "label": "fixed retained output: native",
+      "detail": null
+    },
+    {
+      "label": "fixed retained output: report.json",
+      "detail": null
+    },
+    {
+      "label": "fixed retained output: report-overflow.json",
+      "detail": null
+    }
+  ],
+  "component_bindings": {
+    "integer": {
+      "metadata": {
+        "bytes": 992,
+        "sha256": "a44535e2d03ee7378e0d29f2f900d9e122ceea31fc060759582e849e3bcbad38",
+        "git_blob": "3697a870e2979c5131b7364c0d9777a4b6e6c8b4"
+      },
+      "stdout_bytes": 360,
+      "summary": {
+        "status": "PASS",
+        "returns": 479625,
+        "raw32": 196728,
+        "checked32": 136296,
+        "checked64": 146601,
+        "linux_defined": 476728,
+        "adapter_invalid": 2897,
+        "valid32": 134912,
+        "invalid32": 1384,
+        "valid64": 145088,
+        "invalid64": 1513,
+        "wide64": 72606,
+        "truncating64": 70232,
+        "negative_controls": 5,
+        "groups": [
+          3081,
+          262144,
+          15744,
+          198656
+        ],
+        "fingerprint": "5436f0118631dc59",
+        "rng_final": "5e3e9dd33e9f3031"
+      }
+    },
+    "byte": {
+      "metadata": {
+        "bytes": 352,
+        "sha256": "5c44c43c4982a0a9929c69d1099be42f556640ac7f22bb5a06949d2912e13148",
+        "git_blob": "91dbf609bb9013768676a9c8de0f540c5da3b1ec"
+      },
+      "stdout_bytes": 203120,
+      "summary": {
+        "schema": "heptakernel.linux-jhash-checked-native.v1",
+        "status": "NATIVE_REFERENCE_ORACLE_PASS",
+        "vectors": 4032,
+        "ordinary_returns": 24192,
+        "short_returns": 35784,
+        "huge_short_returns": 336,
+        "ffi_zero_returns": 24,
+        "ffi_short_returns": 24,
+        "HIA_returns": 60360,
+        "Linux_reference_calls": 4040,
+        "bit_oracle_checks": 4032,
+        "negative_controls": 8,
+        "reference_bytes": 1077104,
+        "source_bytes_compared": 494075904,
+        "source_capacity": 8192,
+        "page_size": 4096,
+        "fingerprint": "299bdae3f639413c"
+      }
+    }
+  },
+  "selected_repository_admission": {
+    "integer": {
+      "roles": 27,
+      "unique_repository_paths": 27,
+      "selected_repository_bytes_before_request": 8794141,
+      "output_reserve_bytes": 33554432,
+      "actual_restoration_and_host_tool_bytes": "Future observed values; no live budget PASS claimed."
+    },
+    "byte": {
+      "roles": 28,
+      "unique_repository_paths": 28,
+      "selected_repository_bytes_before_request": 9012495,
+      "output_reserve_bytes": 33554432,
+      "actual_restoration_and_host_tool_bytes": "Future observed values; no live budget PASS claimed."
+    }
+  },
+  "original_helper_identities": {
+    "restorer": {
+      "bytes": 12428,
+      "sha256": "0b68572c64b11041bbdd8d0aebf704f2f7f672cb8e8277a5bbe7747f8a3728ab",
+      "git_blob": "1c4428deba4c90d10159d0b0e405b1edd75a105e"
+    },
+    "owner": {
+      "bytes": 18313,
+      "sha256": "5f999916efa1a710c293dd2a064b3f5b5867a45266ab5b2791d0aa178a69f49d",
+      "git_blob": "3a33f41f815cafc1950df46d5d1755093145ecba"
+    },
+    "frame": {
+      "bytes": 24027,
+      "sha256": "fcb3fee19e3b70fe4e8b2b82d9d7530012a6eb124a4cc4ec1192d553cacc5aa5",
+      "git_blob": "9db079c9cea596c818119c425f3d9ce5ee15a585"
+    }
+  },
+  "execution_scope": {
+    "pure_JS_source_and_integer_data_only": true,
+    "Python_AST": 0,
+    "candidate_functions": 0,
+    "original_restorer_calls": 0,
+    "compiler_calls": 0,
+    "GCC_calls": 0,
+    "native_calls": 0,
+    "guest_calls": 0,
+    "refs": 0
+  },
+  "limitations": [
+    "This is not a Python parser or a live host admission.",
+    "No actual ELF output or subject result exists for either new component."
+  ]
+}

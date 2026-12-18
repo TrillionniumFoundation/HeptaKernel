@@ -826,8 +826,25 @@ def main():
             need(read_whole(Path(report_row["path"]))[0] == report_raw, "complete final report readback")
         except BaseException as final_error:
             succeeded = False
-            print(json.dumps({"status":"FAIL","phase":"finalization","error_type":type(final_error).__name__,
-                              "message":str(final_error)[:2000],"report":report_row}), file=sys.stderr)
+            # Admission/storage failure may prevent every further file write.
+            # Preserve the first failure and ownership outcome in bounded CI logs.
+            diagnostic = {"status":"FAIL","phase":"finalization",
+                "error_type":type(final_error).__name__,"message":str(final_error)[:2000],
+                "report":report_row,"original_error":error,
+                "original_trace_identity":identity(trace) if trace is not None else None,
+                "original_trace_utf8":trace.decode("utf-8") if trace is not None and len(trace) <= MAX_STREAM // 4 else None,
+                "original_trace_complete_in_diagnostic":trace is None or len(trace) <= MAX_STREAM // 4,
+                "subject_attempts":ctx["attempts"],"subject_launches":ctx["counts"],
+                "final_ownership_closure":closure,
+                "report_gap":"Final report storage failed; this log is failure evidence, never component qualification."}
+            diagnostic_text = json.dumps(diagnostic,sort_keys=True,allow_nan=False)
+            if len(diagnostic_text.encode("utf-8")) > MAX_STREAM:
+                diagnostic["original_trace_utf8"] = None
+                diagnostic["original_trace_complete_in_diagnostic"] = trace is None
+                diagnostic["report_gap"] += " The full trace exceeds the bounded log diagnostic; its identity is retained."
+                diagnostic_text = json.dumps(diagnostic,sort_keys=True,allow_nan=False)
+            need(len(diagnostic_text.encode("utf-8")) <= MAX_STREAM, "bounded finalization diagnostic")
+            print(diagnostic_text, file=sys.stderr)
         finally:
             signal.alarm(0)
     print(json.dumps({"status":"PASS" if succeeded else "FAIL","component":args.component,

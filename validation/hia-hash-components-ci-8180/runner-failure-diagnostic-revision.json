@@ -1,0 +1,32 @@
+{
+  "schema": "heptakernel.hia-hash-components-runner-failure-diagnostic-revision.v1",
+  "parent_commit": "0cf765ed4e40c9b30a3b1d3092f4bf6c41f92c0d",
+  "parent": {
+    "bytes": 53204,
+    "sha256": "b1beeef8443c06470375bd069dcb4790a9b19d851d73b20fb39ee3287f8039b3",
+    "git_blob": "aa858130bb4cb808618f83e170cea46e83e84aeb"
+  },
+  "candidate": {
+    "bytes": 54605,
+    "sha256": "c89027e34e223f263955b2bdd6a375a1801945f3a4fad19b88ccd1cc5e0e9712",
+    "git_blob": "d1a81a0cb9539c6dfc45c4557aaeef0febd5e354"
+  },
+  "contexts": [
+    {
+      "before": "            print(json.dumps({\"status\":\"FAIL\",\"phase\":\"finalization\",\"error_type\":type(final_error).__name__,\n                              \"message\":str(final_error)[:2000],\"report\":report_row}), file=sys.stderr)",
+      "after": "            # Admission/storage failure may prevent every further file write.\n            # Preserve the first failure and ownership outcome in bounded CI logs.\n            diagnostic = {\"status\":\"FAIL\",\"phase\":\"finalization\",\n                \"error_type\":type(final_error).__name__,\"message\":str(final_error)[:2000],\n                \"report\":report_row,\"original_error\":error,\n                \"original_trace_identity\":identity(trace) if trace is not None else None,\n                \"original_trace_utf8\":trace.decode(\"utf-8\") if trace is not None and len(trace) <= MAX_STREAM // 4 else None,\n                \"original_trace_complete_in_diagnostic\":trace is None or len(trace) <= MAX_STREAM // 4,\n                \"subject_attempts\":ctx[\"attempts\"],\"subject_launches\":ctx[\"counts\"],\n                \"final_ownership_closure\":closure,\n                \"report_gap\":\"Final report storage failed; this log is failure evidence, never component qualification.\"}\n            diagnostic_text = json.dumps(diagnostic,sort_keys=True,allow_nan=False)\n            if len(diagnostic_text.encode(\"utf-8\")) > MAX_STREAM:\n                diagnostic[\"original_trace_utf8\"] = None\n                diagnostic[\"original_trace_complete_in_diagnostic\"] = trace is None\n                diagnostic[\"report_gap\"] += \" The full trace exceeds the bounded log diagnostic; its identity is retained.\"\n                diagnostic_text = json.dumps(diagnostic,sort_keys=True,allow_nan=False)\n            need(len(diagnostic_text.encode(\"utf-8\")) <= MAX_STREAM, \"bounded finalization diagnostic\")\n            print(diagnostic_text, file=sys.stderr)"
+    }
+  ],
+  "whole_forward_and_reverse_equal": true,
+  "reason": "Retain original diagnostic, complete bounded trace and closure in CI stderr when the same input/storage admission failure prevents every file write.",
+  "unchanged": [
+    "All input identities other than executing runner pin",
+    "All7 original helper function bodies",
+    "All resource/time/count limits",
+    "All subprocess execution logic",
+    "All canonical and full-output comparisons",
+    "All first-failure/no-replay behavior"
+  ],
+  "new_subject_calls": 0,
+  "trace_limit": "Complete trace text included when raw<=2MiB and whole JSON<=8MiB. If not, retain full trace identity and explicitly mark content incomplete; no truncation is labeled complete."
+}
