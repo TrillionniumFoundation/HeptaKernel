@@ -1,0 +1,51 @@
+{
+  "schema": "heptakernel.bitrev-object-data-review-source-relation.v1",
+  "parent": {
+    "bytes": 8915,
+    "sha256": "de5554a63e1a292819ba2cf3eca92de21d518e0569abe82c2727156542e75fb0",
+    "git_blob": "32987af83fe4269cd7b5d4e0af2f8cf1b3bf0c72"
+  },
+  "candidate": {
+    "bytes": 6753,
+    "sha256": "aafa8ffe96006e33389da4a425b83e1a31b06dfd8c85c54da5846897bf754635",
+    "git_blob": "9bcf4d777c9683272abc23ee608fd848f979fe02"
+  },
+  "unchanged_original_functions": [
+    {
+      "name": "identity",
+      "text": "def identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\n",
+      "id": {
+        "bytes": 193,
+        "sha256": "07557cb7fb4ea3d7cba269ce7c40bd427bcba7eccc5be6bff7a34372f435b6bf",
+        "git_blob": "daeb099d3214f2f24cac7bd4932b5cddb2549b8f"
+      }
+    },
+    {
+      "name": "regular",
+      "text": "def regular(path):\n    before = path.lstat()\n    if not stat.S_ISREG(before.st_mode) or path.is_symlink():\n        raise ValueError(\"Expected ordinary file: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):\n        raise ValueError(\"Input changed: \" + str(path))\n    return raw\n\n",
+      "id": {
+        "bytes": 477,
+        "sha256": "afd6a2816b7ffc79d07c846c766af91cc9d82f26b82453674724c7879def7561",
+        "git_blob": "a91273062ee46742af841be306be70df6c41ed42"
+      }
+    },
+    {
+      "name": "select",
+      "text": "def select(path, blob, names, namespace):\n    raw = regular(path)\n    if identity(raw)[\"git_blob\"] != blob:\n        raise ValueError(\"Source identity: \" + str(path))\n    tree = ast.parse(raw, filename=str(path))\n    selected = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]\n    if len(selected) != len(names) or {node.name for node in selected} != set(names):\n        raise ValueError(\"Exact function selection\")\n    exec(compile(ast.Module(body=selected, type_ignores=[]), str(path), \"exec\"), namespace)\n    return identity(raw)\n\n",
+      "id": {
+        "bytes": 573,
+        "sha256": "817af87119c9781dd87741fef8ac8190baa873b63ade5eb8d9b4e568c1b31bab",
+        "git_blob": "bb15cb3526fa835cdbb38dc3890d7023369fac40"
+      }
+    }
+  ],
+  "selected_original_frame_helper": {
+    "git_blob": "9db079c9cea596c818119c425f3d9ce5ee15a585",
+    "functions": [
+      "need",
+      "identity",
+      "canonical_object"
+    ]
+  },
+  "execution_scope": "Pure original object and saved-file data only; no invocation helper, compiler, GCC or native image."
+}
