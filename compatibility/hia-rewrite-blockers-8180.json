@@ -1,0 +1,321 @@
+{
+  "schema": "heptakernel.rewrite-blockers-snapshot.v2",
+  "source_commit": "7076b1f908fcde59fe0425285069057be3ccd3c6",
+  "original_coverage_blob": "011658c764cc095afa1b47c08817ebd75a8c5842",
+  "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
+  "baseline": {
+    "linux_version": "7.3.4",
+    "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "hepta_commit": "f33d8da316de8fdf27b504371f1a5310997ff548"
+  },
+  "full_rewrite_complete": false,
+  "inventory_complete": false,
+  "completion_rule": "A full rewrite can be complete only if inventory_complete=true and all applicable gates and every inventoried obligation have independent evidence for the same exact candidate. NOT_APPLICABLE needs a baseline-specific explanation and cannot remove a feature supported by the pinned baseline.",
+  "gate_counts": {
+    "IN_PROGRESS": 12,
+    "NOT_IMPLEMENTED": 5
+  },
+  "syscall_table_rows": 422,
+  "syscall_status_counts": {
+    "IN_PROGRESS": 39,
+    "NOT_IMPLEMENTED": 383
+  },
+  "families": [
+    {
+      "name": "arch",
+      "rows": 21,
+      "statuses": {
+        "NOT_IMPLEMENTED": 21
+      }
+    },
+    {
+      "name": "drivers",
+      "rows": 144,
+      "statuses": {
+        "NOT_IMPLEMENTED": 142,
+        "IN_PROGRESS": 2
+      }
+    },
+    {
+      "name": "fs",
+      "rows": 76,
+      "statuses": {
+        "NOT_IMPLEMENTED": 75,
+        "IN_PROGRESS": 1
+      }
+    },
+    {
+      "name": "net",
+      "rows": 66,
+      "statuses": {
+        "NOT_IMPLEMENTED": 66
+      }
+    },
+    {
+      "name": "security",
+      "rows": 13,
+      "statuses": {
+        "NOT_IMPLEMENTED": 13
+      }
+    },
+    {
+      "name": "kernel",
+      "rows": 22,
+      "statuses": {
+        "NOT_IMPLEMENTED": 22
+      }
+    },
+    {
+      "name": "mm",
+      "rows": 5,
+      "statuses": {
+        "NOT_IMPLEMENTED": 5
+      }
+    }
+  ],
+  "whole_system_gates": [
+    {
+      "id": "scope-source-inventory",
+      "title": "Pinned Linux source, configurations and ABI inventory",
+      "status": "IN_PROGRESS",
+      "acceptance": "Enumerate every tracked path, every arch ABI, Kconfig symbol, exported UAPI and driver ID at the fixed commit. Bind the inventory to a full tree digest; no truncated recursive tree accepted."
+    },
+    {
+      "id": "hia-target-purity",
+      "title": "All target kernel implementation in HIA",
+      "status": "IN_PROGRESS",
+      "acceptance": "Every executable target section has HIA provenance. No C/Rust/assembly implementation, generated raw-byte payload, hidden interpreter or foreign runtime in the kernel. Host tools are recorded separately."
+    },
+    {
+      "id": "hia-machine-semantics",
+      "title": "Kernel-capable HIA semantics and backend",
+      "status": "IN_PROGRESS",
+      "acceptance": "Verified privilege, exception entry/return, port I/O, MMIO, atomics, fences, SMP ordering, executable/data sections, static storage, address-space access, relocation and freestanding calling-convention support."
+    },
+    {
+      "id": "reproducible-build",
+      "title": "Reproducible whole-kernel builds",
+      "status": "IN_PROGRESS",
+      "acceptance": "Pin HIA/toolchain/linker inputs, source revision, config, architecture, host tools and artifact hashes. Independently rebuild the exact candidate without network/runtime downloads."
+    },
+    {
+      "id": "boot-platforms",
+      "title": "Boot across every baseline architecture and supported platform",
+      "status": "IN_PROGRESS",
+      "acceptance": "Firmware/boot protocol entry, mode transition, CPU setup, memory map, page tables, exception recovery and clock initialization verified on declared emulator and hardware matrices."
+    },
+    {
+      "id": "memory-management",
+      "title": "Complete physical and virtual memory behavior",
+      "status": "IN_PROGRESS",
+      "acceptance": "Reserved memory, ownership, allocation/free, page faults, copy-on-write, page cache, reclaim, swap, NUMA, hotplug, OOM, DMA/IOMMU mappings and permissions verified under faults and concurrency."
+    },
+    {
+      "id": "scheduler-processes",
+      "title": "Task, scheduling and process semantics",
+      "status": "NOT_IMPLEMENTED",
+      "acceptance": "Preemption, SMP, timers, context switches, FPU/SIMD state, clone/fork/exec/wait, signals, restart semantics, affinity, priorities and accounting verified."
+    },
+    {
+      "id": "linux-user-abi",
+      "title": "Linux user-facing ABI compatibility",
+      "status": "IN_PROGRESS",
+      "acceptance": "Every native and compat syscall entry, errno, structure layout, alignment, ioctl, netlink, procfs/sysfs interface and vDSO contract mapped to independent differential tests."
+    },
+    {
+      "id": "vfs-filesystems",
+      "title": "VFS and all baseline filesystems",
+      "status": "IN_PROGRESS",
+      "acceptance": "Path resolution, permissions, symlinks, rename/unlink, mount namespaces, caches and all filesystem families mapped; persistent filesystems pass crash/durability and corruption checks."
+    },
+    {
+      "id": "block-storage",
+      "title": "Block storage and device paths",
+      "status": "IN_PROGRESS",
+      "acceptance": "Discovery, I/O queues, partitions, flush/barrier, discard, hotplug, timeout and error recovery work with real or emulated devices."
+    },
+    {
+      "id": "networking",
+      "title": "All baseline networking families",
+      "status": "IN_PROGRESS",
+      "acceptance": "Sockets, protocol states, packet parsing, routing, netfilter, namespaces, congestion, checksums, timeouts and hostile-packet tests verified against an independent peer/oracle."
+    },
+    {
+      "id": "drivers-platforms",
+      "title": "All baseline drivers and platform services",
+      "status": "IN_PROGRESS",
+      "acceptance": "Driver inventory includes driver/config IDs and hardware IDs, initialization, I/O, shutdown, suspend/resume, DMA, IRQ and failure-recovery acceptance."
+    },
+    {
+      "id": "security-isolation",
+      "title": "Security and isolation",
+      "status": "IN_PROGRESS",
+      "acceptance": "Credentials, capabilities, LSM, seccomp, namespaces, cgroups, key management and user/kernel separation tested with negative unauthorized-access cases and resource exhaustion."
+    },
+    {
+      "id": "concurrency-ordering",
+      "title": "Concurrency correctness",
+      "status": "NOT_IMPLEMENTED",
+      "acceptance": "Interrupt/SMP races, preemption, lock ordering, RCU, atomics, barriers and device ordering checked using independent litmus/torture tests and documented HIA semantics."
+    },
+    {
+      "id": "upstream-test-compatibility",
+      "title": "Pinned upstream acceptance suites",
+      "status": "NOT_IMPLEMENTED",
+      "acceptance": "Run selected then complete applicable kselftest and LTP manifests and subsystem suites on reference Linux and HeptaKernel. Preserve all expected IDs, failures, skips, unsupported and timeouts separately."
+    },
+    {
+      "id": "whole-system-workloads",
+      "title": "Unmodified Linux workloads",
+      "status": "NOT_IMPLEMENTED",
+      "acceptance": "Boot a userspace distribution, run unmodified executables and development workloads, exercise persistence/networking/reboot and collect resource/performance/long-duration evidence."
+    },
+    {
+      "id": "full-hia-closure",
+      "title": "Complete rewrite closure",
+      "status": "NOT_IMPLEMENTED",
+      "acceptance": "All other gates accepted at the same candidate commit; no unresolved source/ABI/architecture/driver obligation; no placeholder/ENOSYS completion credit; independent review and evidence replay."
+    }
+  ],
+  "newly_qualified_component_scopes": [
+    {
+      "id": "bitmap-initialize",
+      "name": "Bitmap zero/fill",
+      "commit": "874b61fe6740a8070f45496d737960336ed4ec5d",
+      "doc": "docs/linux-bitmap-initialize.md",
+      "abi": "compatibility/linux-bitmap-initialize-abi.json",
+      "status": "FINITE_NATIVE_COMPONENT_PASS",
+      "calls": 3842,
+      "successes": 2476,
+      "short_views": 1238,
+      "invalid_counts": 128,
+      "scope": "Checked mutable borrowed ABI; word-rounded destination extent. No raw Linux C ABI or active kernel caller qualification."
+    },
+    {
+      "id": "bitmap-empty-full",
+      "name": "Bitmap empty/full",
+      "commit": "6d7805db281d0ee9f021e45b6fa18b26014eea32",
+      "doc": "docs/linux-bitmap-empty-full-downstream-recovery.md",
+      "abi": "compatibility/linux-bitmap-empty-full-abi.json",
+      "status": "FINITE_NATIVE_DOWNSTREAM_RECOVERY_PASS",
+      "returned": 8410,
+      "expected_traps": 8,
+      "scope": "Reuse both original HIA compiler outputs; one repaired host compile and one native run. Preserve the original host macro failure."
+    },
+    {
+      "id": "bitmap-range-packed",
+      "name": "Packed bitmap set/clear",
+      "commit": "f801f12807f5e801412793d71db0e2730f0a0449",
+      "doc": "docs/linux-bitmap-range-packed.md",
+      "abi": "compatibility/linux-bitmap-range-packed-abi.json",
+      "status": "FINITE_NATIVE_COMPONENT_PASS",
+      "calls": 23424,
+      "successes": 15582,
+      "short_views": 7696,
+      "invalid_ranges": 146,
+      "scope": "Exact bit range with surrounding bits and unused capacity retained; checked mutable borrowed ABI."
+    },
+    {
+      "id": "bitmap-copy-complement",
+      "name": "Packed bitmap copy/complement",
+      "commit": "274337715545bd204c7227a96718958745bc32e3",
+      "doc": "docs/linux-bitmap-copy-complement-packed.md",
+      "abi": "compatibility/linux-bitmap-copy-complement-packed-abi.json",
+      "status": "FINITE_NATIVE_COMPONENT_PASS",
+      "calls": 40703,
+      "successes": 24162,
+      "short_views": 16541,
+      "scope": "Three exports, exact ceil(nbits/8) bytes, normalized tail, unchanged extra capacity; copy routes require disjoint views."
+    },
+    {
+      "id": "bitmap-shift-packed",
+      "name": "Packed in-place bitmap shifts",
+      "commit": "e7bb9ead68ef966867e647d4b88ce76460b3c34b",
+      "doc": "docs/linux-bitmap-shift-inplace-packed.md",
+      "abi": "compatibility/linux-bitmap-shift-inplace-packed-abi.json",
+      "status": "FINITE_NATIVE_COMPONENT_PASS",
+      "calls": 53240,
+      "successes": 29586,
+      "short_views": 9814,
+      "invalid_shifts": 13840,
+      "scope": "Left and right in-place shifts; overshift and short-view refusal before access; qualified finite sizes through 65537 bits."
+    },
+    {
+      "id": "linux-time-predicates",
+      "name": "Linux time ordering/range predicates",
+      "commit": "e6618ff0f99c3102bdedbb25ce98fbff52ae7cc2",
+      "doc": "docs/linux-time-predicates.md",
+      "abi": "compatibility/linux-time-predicates-abi.json",
+      "status": "FINITE_NATIVE_COMPONENT_PASS",
+      "calls": 1523456,
+      "exports": 11,
+      "scope": "Pure u64 predicates match pinned Linux macros and independent ordered-difference arithmetic; generic forms assume LP64. Chronological interpretation requires distance and observation gap below 2^63. No live clock/IRQ/scheduler adoption."
+    }
+  ],
+  "named_pmm_consumer": {
+    "commit": "64d839bd18ce59a0a8d5e8e70ad21b60c6b4f3d3",
+    "status": "DOUBLE_COMPILE_TYPED_GRAPH_PASS",
+    "objects": 5,
+    "exports": 11,
+    "imports": 6,
+    "external_calls": 7,
+    "metadata_bytes": 5600
+  },
+  "pmm_offline_link": {
+    "commit": "f25ddbe352a3a60b94ca5b2e22f90369a48b2f23",
+    "status": "ORIGINAL_FIRST_LD_PASS_OBSERVER_FAIL_REMAINING_FOUR_UNSTARTED",
+    "original_ld_calls": 1,
+    "original_ld_exit": 0,
+    "original_observer_exit": 1,
+    "first_image": "90a28f52d58f9b6ca2801d1e43943230702b5c24",
+    "remaining_variants": [
+      "free-stale",
+      "reserved-missing",
+      "tail-dirty",
+      "noop"
+    ],
+    "original_failure_preserved": true,
+    "first_link_replayed": false,
+    "recovery_source_commit": "7076b1f908fcde59fe0425285069057be3ccd3c6",
+    "recovery_source": "712bc54b169727c330cdcf7433de50b28529a0e5",
+    "recovery_request": "9bbc959bdf9fefc43c06de669f1257d6d306c837"
+  },
+  "inventory_remaining": [
+    "Evaluated Kconfig semantics beyond the existing 1938-blob lexical replay",
+    "Complete all-architecture syscall/ABI generator projections and layout/calling conventions",
+    "Generated/exported UAPI semantics",
+    "Resolved driver/config/hardware IDs"
+  ],
+  "existing_complete_source_inventory": {
+    "tracked_leaves": 96081,
+    "tree_positions": 6285,
+    "selected_Kconfig_blobs_rehashed": 1938,
+    "evidence": "validation/linux-source-inventory-20261207/main-integration.json"
+  },
+  "blocked_execution_paths": [
+    {
+      "component": "aligned contiguous-zero-area search",
+      "source_blob": "b843a5b4f7dc6d0ce7cf094557b458c6e0f45869",
+      "status": "PLATFORM_EXECUTION_PATH_STOPPED",
+      "reason": "Agent turn errored: This content was flagged for possible cybersecurity risk.",
+      "actual_execution_receipt_recovered": false,
+      "execution_qualification": false,
+      "replay_or_reroute": false
+    },
+    {
+      "component": "previous runtime-gap guest workflow",
+      "status": "PLATFORM_EXECUTION_PATH_STOPPED",
+      "execution_qualification": false,
+      "replay_or_reroute": false
+    }
+  ],
+  "new_whole_system_gates_closed": 0,
+  "new_syscalls_marked_complete": 0,
+  "completion_percentage": null,
+  "why_no_percentage": "Inventory is still incomplete; finite component tests do not establish whole-Linux behavior.",
+  "active_work": [
+    "Four never-started PMM offline links under the exact separately reviewed recovery request",
+    "All-architecture syscall table and generator-source inventory"
+  ],
+  "new_guest_calls": 0
+}

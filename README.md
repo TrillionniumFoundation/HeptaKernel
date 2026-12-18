@@ -1,5 +1,42 @@
 # HeptaKernel
 
+## Current HIA component checkpoint
+
+The latest qualified components are listed below. Each result is tied to its
+original source, compiled object and retained native evidence. The project still
+has **17 whole-system gates** (12 in progress, five not implemented), **422 x86
+syscall-table rows** (39 in progress, 383 not implemented) and **347 source-family
+obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
+[Current blockers](compatibility/hia-rewrite-blockers-8180.json).
+
+| Component | Actual finite validation | Contract and evidence |
+| --- | ---: | --- |
+| Bitmap zero/fill | 3,842 calls | [Word-rounded mutable view](docs/linux-bitmap-initialize.md) |
+| Bitmap empty/full | 8,410 returns + 8 expected traps | [Downstream recovery](docs/linux-bitmap-empty-full-downstream-recovery.md) |
+| Packed bitmap set/clear | 23,424 calls | [Exact bit ranges](docs/linux-bitmap-range-packed.md) |
+| Packed copy/complement | 40,703 calls | [Three checked exports](docs/linux-bitmap-copy-complement-packed.md) |
+| Packed in-place left/right shift | 53,240 calls | [Both directions and refusal paths](docs/linux-bitmap-shift-inplace-packed.md) |
+| Linux time ordering/ranges | 1,523,456 calls | [Eleven pure exports](docs/linux-time-predicates.md) |
+
+The time predicates match both the fixed Linux macro bodies and an independent
+ordered-difference oracle. Generic forms use LP64; modular chronological ordering
+requires a distance and observation gap strictly below half a cycle. Existing
+nonwrapping timers and rollback checks retain their contracts.
+[Caller adoption review](docs/scheduler-timer-time-predicate-adoption.md).
+
+The named PMM consumer also passed two identical HIA compiles and exact typed
+binding. Its first original offline linker call completed successfully, after
+which the observer rejected one additional linker-generated FILE symbol. The
+original failure and all 105 original archive members are retained; the four
+remaining linker commands have a separately reviewed continuation and are not
+credited here before their actual completion.
+[Original link and diagnosis](validation/pmm-bitmap-weight-offline-link-first-failure-8180/README.md).
+
+All-architecture syscall-table and generator-source inventory is in progress.
+The already reconstructed 96,081 tracked leaves, 6,285 tree positions and 1,938
+hashed Kconfig source files are retained. Evaluated Kconfig, ABI layout and runtime
+semantics, generated UAPI and resolved driver IDs still require closure.
+
 ## Current boot image: successful 101-object build
 
 [Run 50274393089](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50274393089)
