@@ -1,0 +1,138 @@
+{
+  "schema": "heptakernel.linux-crc32-independent-source-review.v1",
+  "status": "STATIC_SOURCE_REVIEW_PASS",
+  "blocking_findings": [],
+  "source": {
+    "path": "src/linux_crc32.hepta.in",
+    "bytes": 5377,
+    "sha256": "3443d5c27a9be9cc9849014817e30c4b67a2f444fcdf210f0df612209a710879",
+    "git_blob": "903b326501883a108d1eceaa1b0b2057e3a6cd65"
+  },
+  "fixture": {
+    "path": "tests/linux_crc32_native.c",
+    "bytes": 11551,
+    "sha256": "b4f7a60cd66400a075a60896066505fc6e4bda0f7bba037c39724a89456028a9",
+    "git_blob": "649a4cf92cf9201cd534e9d184a588d8c1c95a01"
+  },
+  "reference": {
+    "path": "tests/linux_crc32_reference.h",
+    "bytes": 1983,
+    "sha256": "fe39cac3f17e9482b9234ef71a8318440f8beab1ab8d61ec2df45cadac8c3e9c",
+    "git_blob": "7f5557fe2ad609c55c9ef1e62a9e8e44e528e0a5"
+  },
+  "ABI": {
+    "path": "compatibility/linux-crc32-abi.json",
+    "bytes": 3504,
+    "sha256": "8e1a7186b3b1601946f4643aaa24d1fc9239db3a0af12327c90b45901549500a",
+    "git_blob": "1a4fb3a44d8252bfc6b4172ecc984b2f7d3d1fc3"
+  },
+  "documentation": {
+    "path": "docs/linux-crc32.md",
+    "bytes": 2667,
+    "sha256": "af5359646807dde3a862e0594fff65f04be4a6eb079332aee532f5dad21f271d",
+    "git_blob": "7a37f115ff6523d2142683a34e3f5789e8fee064"
+  },
+  "source_proof": {
+    "path": "docs/linux-crc32-proof.md",
+    "bytes": 3480,
+    "sha256": "4bdbb73688935504c6ebb736288a9e8a655aa2b6b60ab9ffa6f6b225eb251984",
+    "git_blob": "8c298195ff5310ca920a0aaeb080054edc78f93d"
+  },
+  "source_relation": {
+    "path": "validation/linux-crc32-source-8180/source-relation.json",
+    "bytes": 4060,
+    "sha256": "4d870bcb4db31e13db3f95916aad4fd251e2cb59a22553ec03341dcfa5a4231b",
+    "git_blob": "1b621785e902e5236599613df90df371fd9f7167"
+  },
+  "input_catalog": {
+    "bytes": 5256,
+    "sha256": "a0f92df0e97271affc82cf67cd1864ff987edc61914f8ba82bba3d209263f332",
+    "git_blob": "a59b4eef3a07ddca034fdf3c756b00eafc0a77bf"
+  },
+  "data_method": {
+    "bytes": 13342,
+    "sha256": "91a3fea82f10ce20bf76651cefe1ebd4151b8962dc6605a16592ec2724eb4231",
+    "git_blob": "c07ad109eaad2a601fc5ad29e9b43dfe427378eb"
+  },
+  "data_observations": {
+    "bytes": 4518,
+    "sha256": "230d8529022f21b17e51aa9198ddc123fe20e8be5f5c19dadbee2e6e537c796a",
+    "git_blob": "dddbf6efdc24e7ed7e963c79347bf7fd76ff8a5b"
+  },
+  "data_execution": {
+    "bytes": 931,
+    "sha256": "436e2d3ebd9c066c831cbfd12accda1c76746f52b0655cac17beb47336e46679",
+    "git_blob": "dc32a55c750233a59f18cd629dd3ee3533451a4b"
+  },
+  "checks": [
+    {
+      "subject": "Complete input attribution",
+      "result": "All thirteen final files were read completely and hashed. All four original Linux files were independently fetched at exact 7595a62d and match the retained copies byte for byte."
+    },
+    {
+      "subject": "Original reference preservation",
+      "result": "All seven complete original function declarations and bodies occur exactly once and verbatim in both their fixed upstream originals and the supplied reference header. Original table arrays and three polynomial macros are exact. Public wrappers select these generic bases when CONFIG_CRC32_ARCH is disabled."
+    },
+    {
+      "subject": "HIA structure and ABI",
+      "result": "Five definitions, seventeen reachable blocks, three public exports, three local calls and no imports. All 118 block/operation typed declarations are unique within their functions; all block edge and local call arities/types match. Exports [u32,readbuf]->u32 are metadata [3,6]/3, effects read+trap 10, contract1; expected 992 bytes, zero external CALL records."
+    },
+    {
+      "subject": "State transitions",
+      "result": "IEEE reflected 0xedb88320, IEEE MSB 0x04c11db7 and Castagnoli reflected 0x82f63b78 match Linux. Mask 0-bit in wrapping u32 equals the conditional polynomial feedback. Exactly eight steps follow each byte load; there is no implicit initial/final complement."
+    },
+    {
+      "subject": "Checked shift and index domains",
+      "result": "MSB byte positioning is bounded by 255<<24=4278190080; the state is widened before left shift (maximum 8589934590), then wrapped to u32. Load index is strictly below length; its increment is at most length even when length is SIZE_MAX. Inner decrement is reached only for remaining 1..8."
+    },
+    {
+      "subject": "Read and zero-length contract",
+      "result": "The source has no write or mutable-borrow operations and loads one u8 per byte. Zero length reaches done without buffer.load and returns the original seed. Shared stable readable and unaligned byte views are supported under the stated valid-backing requirement."
+    },
+    {
+      "subject": "Independent arithmetic",
+      "result": "A separate reviewer-authored array-of-GF(2)-coefficients division agrees with the bounded recurrence for zero plus all 40 basis vectors for each variant (123 checks), every byte under seven seeds (5376 checks), and the three raw 123456789 results. No author arithmetic method, HIA, original C or compiled ELF was executed."
+    },
+    {
+      "subject": "Fixture original body and memory behavior",
+      "result": "The final 649a fixture reads all three return carriers as uint64_t and requires equality to uint32_t expectations, initializes original Linux tables once, and compares those references with independent 40-bit polynomial division. Legal inputs occupy a read-only allocation between two inaccessible guards; all 49023 ordinary/streaming calls compare the entire allocation. Split-prefix CRC is independently checked before the continuation call."
+    },
+    {
+      "subject": "Coverage accounting",
+      "result": "Independent arithmetic reconstructs 3865 vectors, 34785 ordinary calls, 7119 splits, 14238 streaming calls, 42 zero FFI controls, 49065 total calls, 11847 Linux references, 18966 polynomial checks and 5607711 input bytes. Whole-buffer comparisons are 49023*capacity, or 401596416 bytes at page4096/capacity8192. The final C explicitly checks input_bytes as well as all principal counters."
+    },
+    {
+      "subject": "Zero FFI scope",
+      "result": "The 42 null/inaccessible-pointer zero controls are explicitly separate from legal nonzero backed views. No inaccessible nonzero input is claimed valid and no maximum-size backing allocation is claimed tested."
+    },
+    {
+      "subject": "Evidence bounds",
+      "result": "These are static source and reviewer-owned arithmetic conclusions, conditional on HIA operation semantics and compiler correctness. No CRC compilation, GCC build, native call, guest, architecture acceleration, kernel call-site or stack qualification is supplied."
+    }
+  ],
+  "known_raw_answers": [
+    "340bc6d9",
+    "0376e6e7",
+    "1cf96d7c"
+  ],
+  "fixture_counts": {
+    "vector_cases": 3865,
+    "ordinary_calls": 34785,
+    "streaming_splits": 7119,
+    "streaming_calls": 14238,
+    "ffi_zero_calls": 42,
+    "attempts": 49065,
+    "reference_calls": 11847,
+    "polynomial_calls": 18966,
+    "input_bytes": 5607711,
+    "whole_buffer_factor": 49023
+  },
+  "all_source_function_bodies_read": true,
+  "final_C_only": "649a4cf92cf9201cd534e9d184a588d8c1c95a01",
+  "actual_CRC_compilations": 0,
+  "actual_CRC_native_calls": 0,
+  "actual_guest_calls": 0,
+  "refs_moved": 0,
+  "compiled_object": null,
+  "native_image": null
+}
