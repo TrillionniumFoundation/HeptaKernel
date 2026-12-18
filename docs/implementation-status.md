@@ -60,8 +60,14 @@ and `ether-crc` with **six actual HIA compiler calls**. All three objects match
 their qualified originals: **13,712 object bytes, 7,780 text bytes, 3,296
 metadata bytes, two imports and three external CALL relocations**. Its
 **53-case fixture passed 12 acceptances and 41 rejections** with zero fixture
-subprocesses. A single all-ten invocation remains unexecuted.
+subprocesses. The later ten-component `all` invocation also passed: **20
+compiler calls**, **53,048 object bytes**, **37,622 text bytes** and **7,360
+metadata bytes**, covering twenty exports, two imports and three CALL
+relocations. All original streams and the complete 79-file build scene are
+retained.
 [Dependency-aware selected build](../validation/hia-library-dependencies-8180/actual/root-complete-review.json).
+
+[Complete ten-component actual build](../validation/hia-library-all-ten-8180/actual/README.md).
 
 The separate scalar inventory is selected through `HIA_LIBRARY_MANIFEST`.
 Its `generic-qualified` entry passed **20 fixture cases** (11 acceptances,
