@@ -17,13 +17,26 @@ ELF64/ELF32 rule and pinned paging ABI are active; both earlier failed builds
 remain preserved.
 [Complete saved review](../validation/vm-account-boot101-ci-50274393089/independent-saved-review.json).
 
-The first formal external-caller attempt completed its original objdump,
-then failed because the ordinary-return namespace loader omitted original
-constants (`NameError: SAVED`). The complete 36,419,364-byte objdump stream,
-2,687,938-byte suffix and failure are retained. Three stack-proof return
-values were not saved before this exception and receive no completed caller
-qualification. The narrow loader correction can reuse these outputs.
-[Actual failed attempt](../validation/vm-account-formal-callers-50274393089/attempt-01/execution-evidence.json).
+The formal saved-caller analysis now passes after a narrow repair to load
+six original ordinary-return constants. It reuses the first attempt's complete
+36,419,364-byte objdump stream and 2,687,938-byte suffix. The first failed
+attempt remains preserved; no objdump, compiler, linker or guest was rerun.
+The complete 2,592,112-byte result retains all three original proofs and the
+ordinary-return byte and stack checks.
+[Actual passing analysis](../validation/vm-account-formal-callers-50274393089/analysis-recovery-02/result-summary.json).
+
+| Synchronous path | Maximum stack | Required by original policy | Capacity |
+| --- | ---: | ---: | ---: |
+| Boot | 20,320 B | 65,056 B | 65,536 B |
+| First IST1 fault | 2,784 B | 12,448 B | 16,384 B |
+| Syscall terminal and ordinary return | 48,816 B | 150,544 B | 262,144 B |
+
+The original policy requires `3 * maximum + 4096` bytes. Boot retains a
+480-byte margin. The callback return and capture restore consume at most
+224 B and 168 B respectively; the fixed IRET frame ends with zero kernel
+stack debt. These are conditional synchronous bounds in the admitted image;
+CPU entry conditions, live memory and asynchronous paths retain their
+separate obligations.
 
 The earlier [99-object component run 50244912714](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50244912714)
 passed all thirteen stack roots at source
@@ -31,8 +44,8 @@ passed all thirteen stack roots at source
 65,152 of 65,536 bytes under the unchanged `3 * incoming + 4096` policy.
 [Component stack qualification](vfs-eight-component-stack-qualification.md).
 
-External-caller completion, interrupt/NMI paths, guest runtime acceptance
-and full Linux acceptance remain **HOLD**.
+Interrupt/NMI paths, live guest runtime acceptance and full Linux acceptance
+remain **HOLD**.
 
 The complete pinned source, behavior, ABI, architecture and platform scope
 remains in `compatibility/coverage.json`: 17 whole-system gates, 422 x86 syscall
@@ -92,9 +105,13 @@ populations and preserves original error precedence.
 [Complete PMM weight campaign](../validation/pmm-bitmap-weight-native-8180/README.md).
 
 The `prepare-pmm-bitmap-weight` Make target has passed an actual 34-input
-preparation. Its paired native target invokes the frozen observer. Descendant
-cleanup on outer failure is undergoing a separate repair and controlled test;
-this Make wrapper has not repeated the original qualified native campaign.
+preparation. Its paired native target invokes the frozen observer. The wrapper
+now closes its owned descendant processes before accepting results. Four
+controlled cases pass: normal completion, timeout, budget refusal and a
+nominally successful parent that leaves a separate-session child. The latter
+three confirm actual child termination and reaping. The original native
+campaign was not repeated for these process-supervision checks.
+[Cleanup implementation and complete results](../validation/pmm-weight-build-entry-cleanup-8180/README.md).
 [Build entry and preparation](pmm-bitmap-weight-build-entry.md).
 
 Six HIA bitmap predicate exports (`equal`, `intersects`, `subset`, each
