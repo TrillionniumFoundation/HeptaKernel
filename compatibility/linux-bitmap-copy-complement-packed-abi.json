@@ -1,0 +1,127 @@
+{
+  "schema": "heptakernel.bitmap-copy-complement-packed-abi.v1",
+  "status": "NATIVE_BYTE_SEMANTICS_PASS",
+  "upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "functions": [
+      "bitmap_copy_clear_tail",
+      "bitmap_copy",
+      "__bitmap_complement",
+      "bitmap_complement"
+    ],
+    "source_blobs": [
+      "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "7df1573a409c3c4959d119c337672965e27d5102"
+    ]
+  },
+  "exports": [
+    {
+      "name": "native_linux_bitmap_copy_clear_tail_packed",
+      "parameters": [
+        "mutbuf destination",
+        "readbuf source",
+        "u32 nbits"
+      ],
+      "machine_words": 5,
+      "metadata_parameters": [
+        7,
+        6,
+        3
+      ],
+      "operation": "Copy meaningful bits; clear unused high bits of the last packed byte."
+    },
+    {
+      "name": "native_linux_bitmap_complement_copy_packed",
+      "parameters": [
+        "mutbuf destination",
+        "readbuf source",
+        "u32 nbits"
+      ],
+      "machine_words": 5,
+      "metadata_parameters": [
+        7,
+        6,
+        3
+      ],
+      "operation": "Copy inverse meaningful source bits; clear packed tail padding."
+    },
+    {
+      "name": "native_linux_bitmap_complement_inplace_packed",
+      "parameters": [
+        "mutbuf bitmap",
+        "u32 nbits"
+      ],
+      "machine_words": 3,
+      "metadata_parameters": [
+        7,
+        3
+      ],
+      "operation": "Invert meaningful bits in place; clear packed tail padding."
+    }
+  ],
+  "result": "u32 status",
+  "effects": 14,
+  "contract": 1,
+  "imports": 0,
+  "external_calls": 0,
+  "representation": "Packed bytes, least-significant bit first; no alignment or whole-word storage requirement.",
+  "status_priority": [
+    {
+      "condition": "nbits == 0",
+      "status": 0,
+      "behavior": "Return before any view length, load or store; views and alias relationships are ignored."
+    },
+    {
+      "condition": "nonempty destination extent < ceil(nbits/8)",
+      "status": 2,
+      "behavior": "No input read or output write."
+    },
+    {
+      "condition": "copy entry and source extent < ceil(nbits/8)",
+      "status": 2,
+      "behavior": "No input read or output write."
+    },
+    {
+      "condition": "all nonempty guards pass",
+      "status": 0,
+      "behavior": "Write exactly ceil(nbits/8) bytes, normalize final padding, preserve extra capacity."
+    }
+  ],
+  "domain": {
+    "nbits": "all u32 values",
+    "maximum_required_bytes": 536870912,
+    "arithmetic": "Widen nbits to u64 before adding7; all byte indexes and shifts are bounded."
+  },
+  "ownership": {
+    "copy": "Nonempty calls require stable source bytes disjoint from the exclusively owned mutable destination. Partial overlap and exact alias belong to the separate in-place interface where available.",
+    "inplace": "One stable exclusive mutable view; each read loan ends before its store.",
+    "atomicity": false
+  },
+  "padding_difference": "Linux generic complement complements complete unsigned-long words without normalizing tail padding. These packed adapters define zero padding and the corresponding meaningful-bit operation, not whole-storage byte identity with every Linux macro route.",
+  "source_blob": "1b2de6a5d6060ff20f0f03786ec03b70f9779062",
+  "harness_blob": "902d3c8f6729a4ddeab04f4a14b14d87ade9ad5e",
+  "object_blob": "02fa8ddd04417dc69657a425773340173fd649ad",
+  "native_blob": "e2ed46d8f75367569b9858721746cfb254e950a8",
+  "qualification": {
+    "attempts": 40703,
+    "exhaustive_byte_values": 256,
+    "exhaustive_tail_widths": 8,
+    "guest_entries": 0,
+    "ordinary_bit_counts": 142,
+    "page_size": 4096,
+    "patterns": 3,
+    "placements": 3,
+    "short_view_no_write": 16541,
+    "status": "PASS",
+    "successes": 24162,
+    "whole_buffer_bytes_compared": 278906688
+  },
+  "scope": {
+    "largest_successful_ordinary_nbits": 65537,
+    "maximum_domain_successful_allocation_tested": false,
+    "raw_linux_C_ABI": false,
+    "kernel_consumer_activation": false,
+    "full_linux_complete": false
+  }
+}

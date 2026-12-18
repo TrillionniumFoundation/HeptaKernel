@@ -1,0 +1,131 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_bitmap_copy_clear_tail_packed,native_linux_bitmap_complement_copy_packed,native_linux_bitmap_complement_inplace_packed)
+fn native_linux_bitmap_copy_clear_tail_packed(destination:mutbuf,source:readbuf,nbits:u32) -> (u32) effects(read,write,trap) entry(begin)
+block begin(destination:mutbuf,source:readbuf,nbits:u32)
+  xor_value:u64 = const() {"value":0}
+  status:u32 = call(destination,source,nbits,xor_value) {"function":"linux_bitmap_copy_packed_update"}
+  ret(status)
+end
+fn native_linux_bitmap_complement_copy_packed(destination:mutbuf,source:readbuf,nbits:u32) -> (u32) effects(read,write,trap) entry(begin)
+block begin(destination:mutbuf,source:readbuf,nbits:u32)
+  xor_value:u64 = const() {"value":255}
+  status:u32 = call(destination,source,nbits,xor_value) {"function":"linux_bitmap_copy_packed_update"}
+  ret(status)
+end
+fn native_linux_bitmap_complement_inplace_packed(destination:mutbuf,nbits:u32) -> (u32) effects(read,write,trap) entry(begin)
+block begin(destination:mutbuf,nbits:u32)
+  xor_value:u64 = const() {"value":255}
+  status:u32 = call(destination,nbits,xor_value) {"function":"linux_bitmap_complement_packed_update"}
+  ret(status)
+end
+fn linux_bitmap_copy_packed_update(dst:mutbuf,src:readbuf,nbits:u32,xor:u64) -> (u32) effects(read,write,trap) entry(shape)
+block shape(dst:mutbuf,src:readbuf,nbits:u32,xor:u64)
+  zero_bits:u32 = const() {"value":0}
+  empty:bool = compare.eq(nbits,zero_bits)
+  branch empty done() extent(dst,src,nbits,xor)
+block extent(e_dst:mutbuf,e_src:readbuf,e_nbits:u32,e_xor:u64)
+  wide_bits:u64 = int.cast(e_nbits) {"mode":"wrap"}
+  seven:u64 = const() {"value":7}
+  three:u64 = const() {"value":3}
+  rounded:u64 = int.add.wrap(wide_bits,seven)
+  required:u64 = int.shr.checked(rounded,three)
+  destination_size:usize = buffer.len(e_dst)
+  destination_bytes:u64 = int.cast(destination_size) {"mode":"wrap"}
+  destination_ok:bool = compare.ge(destination_bytes,required)
+  branch destination_ok source_extent(e_dst,e_src,wide_bits,required,e_xor) short_view()
+block source_extent(s_dst:mutbuf,s_src:readbuf,s_bits:u64,s_bytes:u64,s_xor:u64)
+  source_size:usize = buffer.len(s_src)
+  source_bytes:u64 = int.cast(source_size) {"mode":"wrap"}
+  source_ok:bool = compare.ge(source_bytes,s_bytes)
+  branch source_ok prepare(s_dst,s_src,s_bits,s_bytes,s_xor) short_view()
+block prepare(p_dst:mutbuf,p_src:readbuf,p_bits:u64,p_bytes:u64,p_xor:u64)
+  one:u64 = const() {"value":1}
+  tail_seven:u64 = const() {"value":7}
+  last_bit:u64 = int.sub.wrap(p_bits,one)
+  tail_offset:u64 = bit.and(last_bit,tail_seven)
+  tail_width:u64 = int.add.wrap(tail_offset,one)
+  tail_limit:u64 = int.shl.checked(one,tail_width)
+  tail_mask:u64 = int.sub.wrap(tail_limit,one)
+  last_byte:u64 = int.sub.wrap(p_bytes,one)
+  first_byte:u64 = const() {"value":0}
+  jump scan(p_dst,p_src,first_byte,p_bytes,last_byte,tail_mask,p_xor)
+block scan(q_dst:mutbuf,q_src:readbuf,q_at:u64,q_end:u64,q_last:u64,q_tail:u64,q_xor:u64)
+  more:bool = compare.lt(q_at,q_end)
+  branch more load(q_dst,q_src,q_at,q_end,q_last,q_tail,q_xor) done()
+block load(l_dst:mutbuf,l_src:readbuf,l_at:u64,l_end:u64,l_last:u64,l_tail:u64,l_xor:u64)
+  input_at:usize = int.cast(l_at) {"mode":"wrap"}
+  input_byte:u8 = buffer.load(l_src,input_at)
+  input_wide:u64 = int.cast(input_byte) {"mode":"wrap"}
+  transformed:u64 = bit.xor(input_wide,l_xor)
+  is_last:bool = compare.eq(l_at,l_last)
+  full_mask:u64 = const() {"value":255}
+  branch is_last store(l_dst,l_src,l_at,l_end,l_last,l_tail,l_xor,transformed,l_tail) store(l_dst,l_src,l_at,l_end,l_last,l_tail,l_xor,transformed,full_mask)
+block store(w_dst:mutbuf,w_src:readbuf,w_at:u64,w_end:u64,w_last:u64,w_tail:u64,w_xor:u64,w_value:u64,w_mask:u64)
+  masked:u64 = bit.and(w_value,w_mask)
+  output_byte:u8 = int.cast(masked) {"mode":"wrap"}
+  output_at:usize = int.cast(w_at) {"mode":"wrap"}
+  _ = buffer.store(w_dst,output_at,output_byte)
+  next_one:u64 = const() {"value":1}
+  next_at:u64 = int.add.wrap(w_at,next_one)
+  jump scan(w_dst,w_src,next_at,w_end,w_last,w_tail,w_xor)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+block short_view()
+  short_status:u32 = const() {"value":2}
+  ret(short_status)
+end
+fn linux_bitmap_complement_packed_update(dst:mutbuf,nbits:u32,xor:u64) -> (u32) effects(read,write,trap) entry(shape)
+block shape(dst:mutbuf,nbits:u32,xor:u64)
+  zero_bits:u32 = const() {"value":0}
+  empty:bool = compare.eq(nbits,zero_bits)
+  branch empty done() extent(dst,nbits,xor)
+block extent(e_dst:mutbuf,e_nbits:u32,e_xor:u64)
+  wide_bits:u64 = int.cast(e_nbits) {"mode":"wrap"}
+  seven:u64 = const() {"value":7}
+  three:u64 = const() {"value":3}
+  rounded:u64 = int.add.wrap(wide_bits,seven)
+  required:u64 = int.shr.checked(rounded,three)
+  destination_size:usize = buffer.len(e_dst)
+  destination_bytes:u64 = int.cast(destination_size) {"mode":"wrap"}
+  destination_ok:bool = compare.ge(destination_bytes,required)
+  branch destination_ok prepare(e_dst,wide_bits,required,e_xor) short_view()
+block prepare(p_dst:mutbuf,p_bits:u64,p_bytes:u64,p_xor:u64)
+  one:u64 = const() {"value":1}
+  tail_seven:u64 = const() {"value":7}
+  last_bit:u64 = int.sub.wrap(p_bits,one)
+  tail_offset:u64 = bit.and(last_bit,tail_seven)
+  tail_width:u64 = int.add.wrap(tail_offset,one)
+  tail_limit:u64 = int.shl.checked(one,tail_width)
+  tail_mask:u64 = int.sub.wrap(tail_limit,one)
+  last_byte:u64 = int.sub.wrap(p_bytes,one)
+  first_byte:u64 = const() {"value":0}
+  jump scan(p_dst,first_byte,p_bytes,last_byte,tail_mask,p_xor)
+block scan(q_dst:mutbuf,q_at:u64,q_end:u64,q_last:u64,q_tail:u64,q_xor:u64)
+  more:bool = compare.lt(q_at,q_end)
+  branch more load(q_dst,q_at,q_end,q_last,q_tail,q_xor) done()
+block load(l_dst:mutbuf,l_at:u64,l_end:u64,l_last:u64,l_tail:u64,l_xor:u64)
+  input_at:usize = int.cast(l_at) {"mode":"wrap"}
+  original_view:readbuf = borrow.read(l_dst)
+  input_byte:u8 = buffer.load(original_view,input_at)
+  _ = loan.end(original_view)
+  input_wide:u64 = int.cast(input_byte) {"mode":"wrap"}
+  transformed:u64 = bit.xor(input_wide,l_xor)
+  is_last:bool = compare.eq(l_at,l_last)
+  full_mask:u64 = const() {"value":255}
+  branch is_last store(l_dst,l_at,l_end,l_last,l_tail,l_xor,transformed,l_tail) store(l_dst,l_at,l_end,l_last,l_tail,l_xor,transformed,full_mask)
+block store(w_dst:mutbuf,w_at:u64,w_end:u64,w_last:u64,w_tail:u64,w_xor:u64,w_value:u64,w_mask:u64)
+  masked:u64 = bit.and(w_value,w_mask)
+  output_byte:u8 = int.cast(masked) {"mode":"wrap"}
+  output_at:usize = int.cast(w_at) {"mode":"wrap"}
+  _ = buffer.store(w_dst,output_at,output_byte)
+  next_one:u64 = const() {"value":1}
+  next_at:u64 = int.add.wrap(w_at,next_one)
+  jump scan(w_dst,next_at,w_end,w_last,w_tail,w_xor)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+block short_view()
+  short_status:u32 = const() {"value":2}
+  ret(short_status)
+end
