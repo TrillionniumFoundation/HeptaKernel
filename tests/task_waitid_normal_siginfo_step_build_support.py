@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Fresh five-object qualification for the ordinary owned-buffer waitid composition."""
 from __future__ import annotations
-import argparse, json, re, shutil, struct, sys
+import argparse, ast, json, re, shutil, struct, sys
+from functools import lru_cache
 from collections import Counter
 from pathlib import Path
 if sys.flags.optimize or not __debug__:
@@ -41,12 +42,69 @@ PINS={
     'tests/task_waitid_siginfo_normal_build_support.py':'ce6f092feba68731536c623fa13d78a78ff0feeb4f6d40896bd856ac4d10ff3b',
     'tests/test_task_waitid_siginfo_normal.py':'469d32110fc2a58c42d04a9884c825910cf6cb5e28e95485a5b19539c82af912'}
 
+@lru_cache(maxsize=256)
+def _dependency_import_names(raw):
+    """Cache only a pure immutable parse of complete newly read Python bytes."""
+    assert type(raw) is bytes
+    names=[]
+    for node in ast.walk(ast.parse(raw)):
+        if isinstance(node,ast.Import):
+            names.extend(alias.name for alias in node.names)
+        elif isinstance(node,ast.ImportFrom) and node.module:
+            names.extend((node.module,*(node.module+'.'+alias.name for alias in node.names)))
+    return tuple(names)
+
+def _fresh_owner_source_paths():
+    """Recompute all path membership; caller freshly guards the original AST."""
+    paths=owner.own_source_paths()|set(owner.disjoint.input_paths())|set(owner.unified.prelink_input_paths())
+    pending=[Path(owner.__file__).resolve()];seen=set()
+    while pending:
+        path=pending.pop().resolve()
+        if path in seen:continue
+        assert path.is_relative_to(ROOT) and path.is_file()
+        seen.add(path)
+        raw=path.read_bytes()
+        for name in _dependency_import_names(raw):
+            suffix=Path(*name.split('.')).with_suffix('.py')
+            for candidate in (ROOT/suffix,ROOT/'tools'/suffix,ROOT/'tests'/suffix):
+                if candidate.is_file():pending.append(candidate)
+    return sorted(paths|seen)
+
 def source_paths():
-    """Actual deterministic dependency union, never the size of a supplied superset."""
-    assert normal.ROOT==formatter.ROOT==ROOT
-    return sorted(set(normal.source_paths())|set(formatter.source_paths())|{
-        SOURCE,ABI,AUTHOR,DOC,Path(__file__).resolve(),
+    """Fresh paths and byte checks; only immutable import parsing can be reused."""
+    assert normal.ROOT==normal.admission.ROOT==formatter.ROOT==owner.ROOT==ROOT
+    assert normal.owner is normal.admission.owner is formatter.owner is owner
+    providers=(
+        (normal,'tests/task_waitid_normal_step_build_support.py','f215616b9c871c87d576b78bc1ebefc880660f688be5b194df85bf7caceade30'),
+        (normal.admission,'tests/task_waitid_admit_build_support.py','53df73e00887203ae16430c46fa095b85d8532a1ca057b35f8b66e9f0b272e53'),
+        (formatter,'tests/task_waitid_siginfo_normal_build_support.py','7c6be2684207fcf9eac98412c63cfbc98a708a43baf236374b6512c5ed0c4cfa'),
+        (owner,'tests/task_terminal_wait_build_support.py','7d84c2af3ac156f79ceeb25eea05997ce348fd874c17dc44fc946b283228635c'))
+    # Re-read and parse these functions every time. A provider dependency edit
+    # requires an explicit review of this union too.
+    for module,relative,expected_ast in providers:
+        path=Path(module.__file__).resolve();assert path==ROOT/relative
+        parsed=ast.parse(path.read_bytes(),filename=str(path))
+        definitions=[node for node in parsed.body if
+            isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name=='source_paths']
+        if len(definitions)!=1 or not isinstance(definitions[0],ast.FunctionDef):
+            raise AssertionError('provider source_paths AST shape changed: '+relative)
+        if sha(ast.dump(definitions[0],include_attributes=False).encode())!=expected_ast:
+            raise AssertionError('provider source_paths AST shape changed: '+relative)
+    # All providers share this owner. Recompute its paths now, then use
+    # every additional member from its actual original module values.
+    paths=set(_fresh_owner_source_paths())
+    paths.update({normal.SOURCE,normal.ABI,normal.DOC,normal.AUTHOR,Path(normal.__file__).resolve(),
+        normal.ROOT/'tests/test_task_waitid_normal_step.py',
+        normal.ROOT/'tests/test_task_wait_observe.py',normal.ROOT/'tests/test_task_waitid_admit.py'})
+    admission=normal.admission
+    paths.update({admission.SOURCE,admission.ABI,admission.DOC,Path(admission.__file__).resolve(),
+        admission.ROOT/'tests/test_task_waitid_admit.py'})
+    paths.update({formatter.SOURCE,formatter.ABI,formatter.AUTHOR,formatter.DOC,
+        formatter.STEP_SOURCE,formatter.STEP_ABI,Path(formatter.__file__).resolve(),
+        formatter.ROOT/'tests/test_task_waitid_siginfo_normal.py'})
+    paths.update({SOURCE,ABI,AUTHOR,DOC,Path(__file__).resolve(),
         ROOT/'tests/test_task_waitid_normal_siginfo_step.py'})
+    return sorted(paths)
 
 def source_binding():
     assert normal.ROOT==formatter.ROOT==ROOT
