@@ -1,0 +1,105 @@
+{
+  "schema": "heptakernel.linux-bitmap-range-packed-abi.v1",
+  "status": "HIA_NATIVE_BYTE_SEMANTICS_QUALIFIED",
+  "upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "functions": [
+      "__bitmap_set",
+      "__bitmap_clear",
+      "bitmap_set",
+      "bitmap_clear"
+    ],
+    "generic_signature": "void(unsigned long *map, unsigned int start, int len)",
+    "public_signature": "void(unsigned long *map, unsigned int start, unsigned int nbits)",
+    "lib_bitmap_blob": "ed685127a1073b175f8a15352b59749b790dd8d4",
+    "bitmap_header_blob": "7df1573a409c3c4959d119c337672965e27d5102"
+  },
+  "exports": [
+    "native_linux_bitmap_set_packed",
+    "native_linux_bitmap_clear_packed"
+  ],
+  "logical_parameters": [
+    "mutbuf destination",
+    "u32 start",
+    "u32 count"
+  ],
+  "x86_64_machine_words": 4,
+  "result": "u32 status",
+  "metadata": {
+    "parameters": [
+      7,
+      3,
+      3
+    ],
+    "result": 3,
+    "effects": 14,
+    "contract": 1,
+    "external_calls": 0
+  },
+  "source": "src/linux_bitmap_range_packed.hepta.in",
+  "source_blob": "216f53fb8cb944420a3a355e2905f3febd26cd20",
+  "status_priority": [
+    {
+      "code": 0,
+      "condition": "count == 0",
+      "behavior": "Return before buffer length, load or store; start and view are ignored."
+    },
+    {
+      "code": 1,
+      "condition": "count > 2147483647 OR mathematical u64(start)+u64(count) > 4294967295",
+      "behavior": "Reject before buffer access."
+    },
+    {
+      "code": 2,
+      "condition": "declared view length < ceil((start+count)/8)",
+      "behavior": "Reject before any load or store."
+    },
+    {
+      "code": 0,
+      "condition": "all nonempty guards pass",
+      "behavior": "Set or clear exactly [start,start+count); preserve every other bit and byte."
+    }
+  ],
+  "representation": "Packed bytes, least-significant bit first within each byte. No whole-word backing or alignment requirement.",
+  "nonempty_domain": {
+    "count_min": 1,
+    "count_max": 2147483647,
+    "end_max": 4294967295,
+    "maximum_written_bit": 4294967294,
+    "maximum_required_bytes": 536870912
+  },
+  "ownership": "Caller supplies one valid, stable, exclusively owned mutable view. An honest length bound does not validate an arbitrary inaccessible pointer.",
+  "loan_order": [
+    "borrow.read",
+    "buffer.load",
+    "loan.end",
+    "scalar update",
+    "buffer.store"
+  ],
+  "aliasing": "One mutable view; no simultaneous retained read loan at any store or loop backedge.",
+  "atomicity": "Ordinary exclusive update only; concurrent writers and atomic bit operations are outside this contract.",
+  "qualification": {
+    "double_compile_identical": true,
+    "compiler_git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f",
+    "object_git_blob": "e7650132ab28b28f1f639603eb8adad465839503",
+    "native_git_blob": "614e0b8f3946106649fa4a78b4a43d95045bc082",
+    "native_attempts": 23424,
+    "successes": 15582,
+    "short_view_no_write": 7696,
+    "invalid_range_no_write": 146,
+    "whole_buffer_bytes_compared": 126092416,
+    "page_size": 4096,
+    "oracle": "Independent bit-at-a-time C implementation; complete writable body compared after every ordinary call.",
+    "largest_ordinary_end": 131074,
+    "largest_ordinary_required_bytes": 16385,
+    "maximum_domain_successful_allocation_tested": false
+  },
+  "scope": {
+    "linux_raw_pointer_C_ABI": false,
+    "kernel_consumer_activation": false,
+    "guest_entries": 0,
+    "atomic_operations": false,
+    "full_linux_complete": false
+  }
+}

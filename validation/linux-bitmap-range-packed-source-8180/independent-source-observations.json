@@ -1,0 +1,225 @@
+{
+  "schema": "heptakernel.linux-bitmap-range-packed-independent-source-observations.v1",
+  "status": "SOURCE_REVIEW_NO_BLOCKING_FINDING",
+  "source": {
+    "bytes": 5133,
+    "sha256": "93f1b4e206fb4a882308c9958a774181714264a51449596428c6102bf2346566",
+    "git_blob": "216f53fb8cb944420a3a355e2905f3febd26cd20"
+  },
+  "source_path": "src/linux_bitmap_range_packed.hepta.in",
+  "fixture": {
+    "bytes": 6904,
+    "sha256": "2d3e25952e73c1acc0c736b7e29d358a85536ca74c26b9c4e9ac8fdffcb1429f",
+    "git_blob": "981f75986f6ab4712561942ba78b7a105f1be606"
+  },
+  "fixture_path": "tests/linux_bitmap_range_packed_native.c",
+  "source_read": {
+    "tool_chunk": "cd6e69",
+    "exit_code": 0,
+    "entire_file": true
+  },
+  "fixture_reads": {
+    "initial_tool_chunk": "d7293b",
+    "corrected_tool_chunk": "88de30",
+    "both_exit_code": 0,
+    "entire_files": true
+  },
+  "source_structure": [
+    {
+      "name": "native_linux_bitmap_set_packed",
+      "blocks": 1,
+      "typed_results": 2,
+      "uniqueSSA": true,
+      "entry": "begin",
+      "first_block": "begin",
+      "max_parameter_machine_words": 4
+    },
+    {
+      "name": "native_linux_bitmap_clear_packed",
+      "blocks": 1,
+      "typed_results": 2,
+      "uniqueSSA": true,
+      "entry": "begin",
+      "first_block": "begin",
+      "max_parameter_machine_words": 4
+    },
+    {
+      "name": "linux_bitmap_range_update",
+      "blocks": 11,
+      "typed_results": 45,
+      "uniqueSSA": true,
+      "entry": "shape",
+      "first_block": "shape",
+      "max_parameter_machine_words": 8
+    }
+  ],
+  "upstream": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lib_bitmap": {
+      "path": "lib/bitmap.c",
+      "bytes": 27989,
+      "sha256": "6d4ec405b29e5392f5bbbc5d2314f2dd4e9a68c7aede1d0cbd6e1ed60882fa56",
+      "git_blob": "ed685127a1073b175f8a15352b59749b790dd8d4"
+    },
+    "bitmap_header": {
+      "path": "include/linux/bitmap.h",
+      "bytes": 31839,
+      "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+      "git_blob": "7df1573a409c3c4959d119c337672965e27d5102"
+    },
+    "complete_functions": {
+      "__bitmap_set": "void __bitmap_set(unsigned long *map, unsigned int start, int len)\n{\n\tunsigned long *p = map + BIT_WORD(start);\n\tconst unsigned int size = start + len;\n\tint bits_to_set = BITS_PER_LONG - (start % BITS_PER_LONG);\n\tunsigned long mask_to_set = BITMAP_FIRST_WORD_MASK(start);\n\n\twhile (len - bits_to_set >= 0) {\n\t\t*p |= mask_to_set;\n\t\tlen -= bits_to_set;\n\t\tbits_to_set = BITS_PER_LONG;\n\t\tmask_to_set = ~0UL;\n\t\tp++;\n\t}\n\tif (len) {\n\t\tmask_to_set &= BITMAP_LAST_WORD_MASK(size);\n\t\t*p |= mask_to_set;\n\t}\n}",
+      "__bitmap_clear": "void __bitmap_clear(unsigned long *map, unsigned int start, int len)\n{\n\tunsigned long *p = map + BIT_WORD(start);\n\tconst unsigned int size = start + len;\n\tint bits_to_clear = BITS_PER_LONG - (start % BITS_PER_LONG);\n\tunsigned long mask_to_clear = BITMAP_FIRST_WORD_MASK(start);\n\n\twhile (len - bits_to_clear >= 0) {\n\t\t*p &= ~mask_to_clear;\n\t\tlen -= bits_to_clear;\n\t\tbits_to_clear = BITS_PER_LONG;\n\t\tmask_to_clear = ~0UL;\n\t\tp++;\n\t}\n\tif (len) {\n\t\tmask_to_clear &= BITMAP_LAST_WORD_MASK(size);\n\t\t*p &= ~mask_to_clear;\n\t}\n}",
+      "bitmap_set": "void bitmap_set(unsigned long *map, unsigned int start, unsigned int nbits)\n{\n\tif (__builtin_constant_p(nbits) && nbits == 1)\n\t\t__set_bit(start, map);\n\telse if (small_const_nbits(start + nbits))\n\t\t*map |= GENMASK(start + nbits - 1, start);\n\telse if (__builtin_constant_p(start & BITMAP_MEM_MASK) &&\n\t\t IS_ALIGNED(start, BITMAP_MEM_ALIGNMENT) &&\n\t\t __builtin_constant_p(nbits & BITMAP_MEM_MASK) &&\n\t\t IS_ALIGNED(nbits, BITMAP_MEM_ALIGNMENT))\n\t\tmemset((char *)map + start / 8, 0xff, nbits / 8);\n\telse\n\t\t__bitmap_set(map, start, nbits);\n}",
+      "bitmap_clear": "void bitmap_clear(unsigned long *map, unsigned int start, unsigned int nbits)\n{\n\tif (__builtin_constant_p(nbits) && nbits == 1)\n\t\t__clear_bit(start, map);\n\telse if (small_const_nbits(start + nbits))\n\t\t*map &= ~GENMASK(start + nbits - 1, start);\n\telse if (__builtin_constant_p(start & BITMAP_MEM_MASK) &&\n\t\t IS_ALIGNED(start, BITMAP_MEM_ALIGNMENT) &&\n\t\t __builtin_constant_p(nbits & BITMAP_MEM_MASK) &&\n\t\t IS_ALIGNED(nbits, BITMAP_MEM_ALIGNMENT))\n\t\tmemset((char *)map + start / 8, 0, nbits / 8);\n\telse\n\t\t__bitmap_clear(map, start, nbits);\n}"
+    }
+  },
+  "ABI": {
+    "exports": [
+      "native_linux_bitmap_set_packed",
+      "native_linux_bitmap_clear_packed"
+    ],
+    "logical_parameters": [
+      "mutbuf destination",
+      "u32 start",
+      "u32 count"
+    ],
+    "machine_words": 4,
+    "result": "u32 status",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "imports": 0,
+    "local_calls": 2,
+    "source_derived_metadata": {
+      "parameters": [
+        7,
+        3,
+        3
+      ],
+      "result": 3,
+      "effects": 14,
+      "contract": 1
+    },
+    "distinction": "Upstream generic __bitmap_set/clear return void and accept unsigned int start / int len; public wrappers take unsigned int nbits. These names expose a checked packed-bitmap HIA adapter with explicit status, not the raw Linux C ABI."
+  },
+  "guards": {
+    "priority": [
+      "count==0 ->0 before buffer.len/load/store",
+      "count>INT_MAX ->1",
+      "u64(start)+u64(count)>UINT_MAX ->1",
+      "len<ceil(end/8) ->2",
+      "otherwise apply exactly the half-open range and return0"
+    ],
+    "empty_count_ignores_view_and_start": true,
+    "short_extent_before_any_read_or_write": true,
+    "short_view_claim": "A short declared view is rejected before any read or write. The contract does not promise to validate an arbitrary pointer whose declared length falsely claims accessible memory.",
+    "domain": "Nonempty accepted count1..2147483647 and mathematical end=start+count<=4294967295. The largest accepted written bit is4294967294."
+  },
+  "arithmetic_proof": {
+    "wide_sum_max_before_rejection": 6442450942,
+    "end_min_after_guards": 1,
+    "end_max": 4294967295,
+    "rounded_end_max": 4294967302,
+    "maximum_required_bytes": 536870912,
+    "maximum_last_addressed_byte": 536870911,
+    "start_byte_less_than_end_bytes": true,
+    "usize_casts_lossless_on_x86_64": true,
+    "shifts": "start_bit in0..7; last_width=((end-1)&7)+1 in1..8. All shifts are less than64 and all intermediate byte masks are at most255.",
+    "no_underflow": "count0 exits before last_bit=end-1; every entering extent path has end>=1.",
+    "loop": "scan_at starts at floor(start/8), increases by1 after each store, and stops at ceil(end/8). It cannot wrap or index outside the admitted extent."
+  },
+  "masks": {
+    "first": "(255 << (start&7)) &255",
+    "last": "(1 << (((end-1)&7)+1))-1",
+    "single_byte": "first & last",
+    "middle": "255",
+    "update": "(old & (255 xor mask)) | (value & mask), with value255 for set or0 for clear.",
+    "preservation": "Bytes before floor(start/8), after ceil(end/8), and unselected edge bits are unchanged. Extra supplied capacity is ignored."
+  },
+  "ownership": {
+    "single_mutbuf": true,
+    "other_views_or_returned_aliases": false,
+    "per_byte_order": [
+      "borrow.read(store_destination)",
+      "buffer.load(original_view,store_at)",
+      "loan.end(original_view)",
+      "scalar mask work",
+      "buffer.store(store_destination,store_at,updated_byte)"
+    ],
+    "borrowed_view_ended_before_store": true,
+    "no_live_read_loan_at_loop_backedge": true,
+    "public_to_private_call": "The one mutable buffer is transferred through the helper's block parameters; public wrappers do not keep a second usable view.",
+    "scope": "Ordinary exclusive mutable borrowed-view ownership; no concurrent bitmap updater or atomicity claim."
+  },
+  "fixture_review": {
+    "oracle": "Independent bit-at-a-time set/clear; complete mapped body compared after each call.",
+    "start_values": 36,
+    "count_values": 36,
+    "ordinary_start_count_pairs": 1296,
+    "operations": 2,
+    "placements": 3,
+    "placement_names": [
+      "left guard adjacent",
+      "right guard adjacent",
+      "unaligned +1"
+    ],
+    "shapes": [
+      "exact packed extent",
+      "13 extra bytes",
+      "one byte short"
+    ],
+    "deterministic_initial_bytes_cover_preservation": true,
+    "zero_with_null_and_PROT_NONE": true,
+    "short_with_PROT_NONE": true,
+    "range_rejection_before_view": true,
+    "unsigned_end_boundary_rows": 128,
+    "count_INT_MAX_boundary_addition": {
+      "initial_fixture": {
+        "bytes": 6725,
+        "sha256": "5a17ff5c8d0e53f28a715a2c05153d22a9fd7e614f89ff0583d377162e53914e",
+        "git_blob": "5c96295a098ec816c8a6c9d5f3ee52001a2fd234"
+      },
+      "inserted_complete_text": "    no_write_case(0, UINT32_C(2147483647), 2);\n    no_write_case(UINT32_C(2147483648), UINT32_C(2147483647), 2);\n    no_write_case(UINT32_C(2147483649), UINT32_C(2147483647), 1);\n",
+      "complete_inverse": true,
+      "additional_entries": 6,
+      "cases": [
+        [
+          0,
+          2147483647,
+          2
+        ],
+        [
+          2147483648,
+          2147483647,
+          2
+        ],
+        [
+          2147483649,
+          2147483647,
+          1
+        ]
+      ],
+      "rationale": "Tests accepted INT_MAX at a short view, accepted sum==UINT_MAX, and rejected sum==UINT_MAX+1 without allocating a large buffer."
+    },
+    "statically_derived_expected_totals": {
+      "success": 15582,
+      "short": 7696,
+      "invalid": 146,
+      "attempts": 23424
+    },
+    "expected_numbers_are_not_actual_native_results": true,
+    "no_reference_or_candidate_functions_executed_by_reviewer": true
+  },
+  "blocking_findings": [],
+  "calls_by_this_review": {
+    "HIA_compiler": 0,
+    "native": 0,
+    "GCC": 0,
+    "guest": 0,
+    "oracle": 0
+  },
+  "source_and_fixture_only": true
+}
