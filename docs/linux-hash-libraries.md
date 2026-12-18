@@ -26,9 +26,11 @@ u32 seed. It returns a zero-extended hash or the distinct short-view value
 The fixed-word object exports `native_linux_jhash_3words`,
 `native_linux_jhash_2words` and `native_linux_jhash_1word`. Two original
 compilations produced identical complete objects and all 992 metadata bytes
-match the source prediction. Its [native fixture](../validation/linux-jhash-words-source-8180/fixture/READY.json)
-has passed independent source and arithmetic review; actual native execution
-is a separate pending step at this source checkpoint.
+match the source prediction. Its [native validation](../validation/linux-jhash-words-source-8180/actual-native/report.json)
+passed 56,832 calls across all three exports against the fixed-word Linux
+helpers, Linux `jhash2` and independent bit arithmetic. The complete linked
+2,554-byte HIA text and 992-byte metadata also match. This native result is
+separate from the still-pending ordinary manifest build.
 
 Use the existing `HIA_LIBRARY_MANIFEST` selector with this inventory when listing
 or building hash objects. The primary, scalar and bitmap/time inventories remain
