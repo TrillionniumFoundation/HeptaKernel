@@ -1,0 +1,452 @@
+{
+  "schema": "heptakernel.linux-jhash-checked-abi.v1",
+  "status": "SOURCE_ONLY",
+  "component": "linux-jhash-checked",
+  "source": {
+    "path": "src/linux_jhash_checked.hepta.in",
+    "bytes": 10400,
+    "sha256": "87a8d5d743f208a1c9ece17cada18f7ed820d4da7ae083cf4c426fa346646914",
+    "git_blob": "53404e8993042bb9eaf05e4eaf5ba8e9aef03329"
+  },
+  "reference": {
+    "path": "tests/linux_jhash_reference.h",
+    "bytes": 3669,
+    "sha256": "2728025b20c960c429f9cc7cd1a9f65ae55cc72ce0757ca39494fdef9fbc100c",
+    "git_blob": "631a782aadbb3d46c8e82dc7c46846d6086c04ab"
+  },
+  "implemented_interfaces": [
+    "native_linux_jhash_checked"
+  ],
+  "existing_separate_components": {
+    "jhash2": {
+      "path": "src/linux_jhash2_checked.hepta.in",
+      "bytes": 9927,
+      "sha256": "016f2e7ea3890e58fd08f58a9bbe08afb85ceb8ea3a43a35241889bc7f13ed8c",
+      "git_blob": "918bfba6cf275f1f9785bc67973f7da17f8afb33"
+    },
+    "fixed_word_helpers": {
+      "path": "src/linux_jhash_words.hepta.in",
+      "git_blob": "fcf71be3aa362783491a0eb8e4eb877038f10c15",
+      "bytes": 4016,
+      "scope": "Separate previously published three-export source; not modified or reimplemented here."
+    }
+  },
+  "target": {
+    "architecture": "x86-64",
+    "data_model": "LP64",
+    "byte_order": "little-endian",
+    "char_bits": 8,
+    "unsigned_int_bits": 32,
+    "usize_bits": 64
+  },
+  "HIA": {
+    "profile": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf",
+    "logical_signature": "(readbuf,u32,u32)->u64",
+    "effects": [
+      "read",
+      "trap"
+    ],
+    "functions": 4,
+    "blocks": 20,
+    "typed_operations": 137,
+    "private_calls": 17,
+    "imports": 0,
+    "per_function": [
+      {
+        "name": "native_linux_jhash_checked",
+        "blocks": 14,
+        "operations": 87,
+        "calls": 10,
+        "loads": 1
+      },
+      {
+        "name": "linux_jhash_bytes_rotate32",
+        "blocks": 1,
+        "operations": 8,
+        "calls": 0,
+        "loads": 0
+      },
+      {
+        "name": "linux_jhash_bytes_final",
+        "blocks": 1,
+        "operations": 28,
+        "calls": 7,
+        "loads": 0
+      },
+      {
+        "name": "linux_jhash_bytes_read_word",
+        "blocks": 4,
+        "operations": 14,
+        "calls": 0,
+        "loads": 1
+      }
+    ]
+  },
+  "export": {
+    "name": "native_linux_jhash_checked",
+    "parameters": [
+      {
+        "name": "key",
+        "type": "readbuf",
+        "metadata_type": 6
+      },
+      {
+        "name": "length",
+        "unit": "bytes",
+        "type": "u32",
+        "metadata_type": 3
+      },
+      {
+        "name": "seed",
+        "type": "u32",
+        "metadata_type": 3
+      }
+    ],
+    "result": {
+      "type": "u64",
+      "metadata_type": 1
+    },
+    "effect_mask": 10,
+    "record_kind": 2,
+    "symbol_index": 2,
+    "call_sites": 0,
+    "contract": 1,
+    "expected_metadata": {
+      "bytes": 352,
+      "sha256": "d6d7724ea7f4f498074fca04b2015f5e201e5a3dd46f3343a767797ca666f57d",
+      "git_blob": "a0015cdae1e7b7d392db849e5925a08bfe6043ea"
+    }
+  },
+  "machine_abi": {
+    "calling_convention": "System V AMD64 HIA link-views",
+    "arguments": [
+      {
+        "register": "RDI",
+        "meaning": "immutable borrowed base pointer"
+      },
+      {
+        "register": "RSI",
+        "meaning": "readbuf byte extent, 64-bit usize"
+      },
+      {
+        "register": "EDX",
+        "meaning": "requested byte length, u32"
+      },
+      {
+        "register": "ECX",
+        "meaning": "seed, u32"
+      }
+    ],
+    "result_register": "RAX",
+    "ownership": "Read-only borrowed resource; no write, allocation, resource return or ownership transfer.",
+    "compatibility": "This checked four-machine-argument interface has an encoded u64 result and is not the unmodified Linux C pointer ABI."
+  },
+  "result_encoding": {
+    "success_min": "0",
+    "success_max": "4294967295",
+    "success": "zero_extend_u64(the complete Linux jhash u32 result)",
+    "short_view": "4294967296",
+    "all_other_u64_values": "not produced on the defined source contract",
+    "reason": "All u32 values already occur as valid empty-key hashes. The explicit error bit is outside that range."
+  },
+  "input_domain": {
+    "length": "all u32 values, measured in bytes",
+    "seed": "all u32 values",
+    "valid_readbuf": "The declared extent has stable readable backing for the call and is an ordinary immutable memory view, not MMIO/volatile or concurrently modified storage.",
+    "required_extent": "zero_extend_u64(length)",
+    "maximum_required_extent": "4294967295",
+    "usize_cast": "Safe on the declared x86-64/64-bit-usize target; no ILP32 claim.",
+    "alignment": "No input byte alignment requirement in HIA; four-byte prefix words are assembled from four u8 loads.",
+    "additional_extent": "Bytes beyond length are ignored.",
+    "zero": "Return zero_extend_u64(wrap_u32(0xdeadbeef+seed)) before buffer.len or buffer.load.",
+    "short": "For positive length and extent<length, return 1<<32 before every data load. No partial hashing or store occurs.",
+    "inaccessible_FFI_probes": "Any future probe with an inaccessible base or invented extent is outside the legal readbuf domain and must be reported separately; it cannot be counted as a valid-view test."
+  },
+  "Linux_equivalence": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "include/linux/jhash.h",
+    "function": "jhash(const void *key,u32 length,u32 initval)",
+    "domain": "A valid admitted immutable byte sequence on the declared little-endian x86-64 target.",
+    "initialization": "wrap_u32(0xdeadbeef+length+seed)",
+    "zero_no_final": true,
+    "positive_prefix_groups": "floor((length-1)/12)",
+    "positive_tail_bytes": "((length-1)%12)+1",
+    "prefix_words": "little-endian unsigned 32-bit values at offsets 12*g,12*g+4,12*g+8",
+    "tail_order": "Descending indices r-1 through0, exactly matching the complete original C fallthrough switch.",
+    "tail_lane": "a for index0..3, b for4..7, c for8..11",
+    "tail_shift": "8*(index mod4)",
+    "final_invocations_for_positive_length": 1,
+    "endian_scope": "The original C prefix get_unaligned loads native-endian u32 while its tail assembles little-endian bytes. This implementation matches the fixed little-endian target and makes no big-endian equivalence claim."
+  },
+  "arithmetic": {
+    "lane_width": 32,
+    "adds_subtracts": "Each operation wraps modulo2^32 before the next operation or rotation.",
+    "rotation_literals": [
+      4,
+      6,
+      8,
+      11,
+      14,
+      16,
+      19,
+      24,
+      25
+    ],
+    "rotate": "Widen u32 to u64; shift left by k<=25; narrow low32; OR with u32 shifted right by32-k.",
+    "widened_rotate_value_bound": "(2^32-1)*2^25 <2^57",
+    "tail_shift_value_bound": "255*2^24 <2^32",
+    "prefix_invariant": "offset+remaining=initial_length; offset is a nonnegative multiple of12; positive remaining is never reduced to0 by the >12 loop.",
+    "maximum_accessed_relative_byte": "length-1 <=4294967294",
+    "maximum_nonempty_prefix_iterations": "357913941",
+    "termination": "Each prefix step decreases remaining by12; tail decreases by1 and has at most12 steps; word reader has exactly4 byte iterations."
+  },
+  "reference_adapter": {
+    "standard": "GNU11",
+    "complete_parent_reference": {
+      "path": "tests/linux_jhash2_reference.h",
+      "bytes": 3364,
+      "sha256": "5cb01a4a3c69211048acef41944d7acf17b691f64bb61fedc6475fe971ae47dc",
+      "git_blob": "bfb91299ead0a351daff040b3a6156d94bad2573"
+    },
+    "unchanged_fragments": [
+      {
+        "name": "__u8_declaration",
+        "source_path": "include/uapi/asm-generic/int-ll64.h",
+        "source_identity": {
+          "bytes": 879,
+          "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+          "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232"
+        },
+        "offset": 460,
+        "bytes": 28,
+        "sha256": "a698921382621dfad51c969b9d3cde7f1c6a96c23b4bb828e7a564ced7f2b45e",
+        "git_blob": "15917a38aaa00163650250262443cd851297665a"
+      },
+      {
+        "name": "u8_declaration",
+        "source_path": "include/asm-generic/int-ll64.h",
+        "source_identity": {
+          "bytes": 863,
+          "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+          "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807"
+        },
+        "offset": 306,
+        "bytes": 18,
+        "sha256": "9dd4ce841f29c5ad0889b544bb014cb3c0bd814eef3cee07f1b67a827e4b4ec4",
+        "git_blob": "2a75dfa863821bf4c1fe6bb48f00113b3d0c7d49"
+      },
+      {
+        "name": "C11_unqualified_scalar_macros",
+        "source_path": "reference/linux/include/linux/compiler_types.h",
+        "source_identity": {
+          "bytes": 24182,
+          "sha256": "879a8d3fe36bcf8b7b4a6de88c17f8297599d9aea5cd9d9336bb87dd4902e535",
+          "git_blob": "c5921f13900791fe4e4a5967dad70d252e6b1492"
+        },
+        "offset": 20506,
+        "bytes": 444,
+        "sha256": "5da6415e093933e5b3371a46eebafb658005826823ee47d28c929616d25c02a3",
+        "git_blob": "122cde530a0085e03562b07c3a92e0900a2a0b35"
+      },
+      {
+        "name": "__always_unused_macro",
+        "source_path": "reference/linux/include/linux/compiler_attributes.h",
+        "source_identity": {
+          "bytes": 16883,
+          "sha256": "04eed061289a2cd0c88591e581238276443ab31420c6a83471af7e59db3612d0",
+          "git_blob": "476c4c560d1743724638ac328bf6d3b3a08b23cf"
+        },
+        "offset": 13740,
+        "bytes": 68,
+        "sha256": "ad9cc0d016a763281ceca9399a5c90b7d75b96e2b2343bca469e2b458b009122",
+        "git_blob": "3d3406652bc4ce4814808f04c2b88e4542fcef17"
+      },
+      {
+        "name": "__get_unaligned_t_complete",
+        "source_path": "reference/linux/include/vdso/unaligned.h",
+        "source_identity": {
+          "bytes": 1736,
+          "sha256": "bffc7d713d19041e2b5a305731e338cafc2bdc09a499eb6d730be00694d0a27b",
+          "git_blob": "9076483c9fbbd0a9d0735683b82b3bdf91ad5fb5"
+        },
+        "offset": 798,
+        "bytes": 309,
+        "sha256": "82c4af1ede8e55f8e24f29707bfa83f56ce287055b5a018e3b4d50dde6279531",
+        "git_blob": "9d0d748211d059849312a1561dc7d5f2c31383f4"
+      },
+      {
+        "name": "get_unaligned_complete",
+        "source_path": "reference/linux/include/linux/unaligned.h",
+        "source_identity": {
+          "bytes": 3211,
+          "sha256": "877cc68addf72f84834a7da87c09fc54b86cb383d6a3d93f2a97a16e751458ce",
+          "git_blob": "4a9651017e3cb9f407994ef55973908b6917b5af"
+        },
+        "offset": 303,
+        "bytes": 68,
+        "sha256": "5142077db4e8a1b825365098b1f8fdc8493d45cd2a2c9117e81ae177fecb3a99",
+        "git_blob": "44e1536cc850cedf3ab4d8432f4c3bbd9c1c7607"
+      },
+      {
+        "name": "jhash_complete",
+        "source_path": "include/linux/jhash.h",
+        "source_identity": {
+          "bytes": 4661,
+          "sha256": "573b1cf1b1035fffbb978a4733ef862928f18db483504f52ac04d2f29dd95a47",
+          "git_blob": "7c1c1821c694f377ea40adaf6464cf4221ac4d4c"
+        },
+        "offset": 1823,
+        "bytes": 1437,
+        "sha256": "9c7e68ef338ec4bc9c4c1e87270c41bb1d37af817d69a5a24b06e8313c5d8602",
+        "git_blob": "eea32b646631232a9beab0313c38cadf6dba1f52"
+      }
+    ],
+    "unaligned_path": "Original get_unaligned -> original __get_unaligned_t -> __builtin_memcpy. The actual selected macro is not replaced by the unrelated packed_struct helpers.",
+    "selected_compiler_types_branch": "Complete original C11 _Generic unqualified-scalar branch.",
+    "test_alignment": "Future native fixture passes a separate u32-aligned byte copy to original Linux C. It may pass independently unaligned views to HIA; numeric byte content remains equal.",
+    "adapter_changes": "Include guard, fixed reference dependency, width/endian assertions, exact u8 declarations, explicit local macro namespace and cleanup. Original C function/macro bodies are unchanged."
+  },
+  "tests": {
+    "fixture_source": null,
+    "fixture_expected": null,
+    "finite_cases": null,
+    "full_return_check": "Future success and error comparisons must compare all64 result bits.",
+    "qualification": "No compiler, GCC, native or kernel integration has been run for this new source."
+  },
+  "evidence": {
+    "source_relation": {
+      "path": "validation/linux-jhash-checked-source-8180/source-relation.json",
+      "bytes": 26846,
+      "sha256": "c6f25880adf714782d8ca8f17d55528293c33934708875fc52f0577c661c3834",
+      "git_blob": "2bcdb1d1eaf1accff2767e14d19bbd2481d1a92b"
+    },
+    "reference_relation": {
+      "path": "validation/linux-jhash-checked-source-8180/reference-relation.json",
+      "bytes": 9848,
+      "sha256": "c24c4252c08b394709397c66ac8ddf742e872f856273518e15720dffae2ba9ac",
+      "git_blob": "4b70ce5bb8e27cf3bb748432f6cc343a18532eda"
+    },
+    "source_inventory": {
+      "path": "validation/linux-jhash-checked-source-8180/source-inventory.json",
+      "bytes": 1876,
+      "sha256": "ca6597e096b34cad0af3f07485dfab250cde3d0b0eb6eb7eb9f78162721d7f9a",
+      "git_blob": "06f5e7c62fced53bacc81af81b26244fcc60ffdc"
+    },
+    "source_data_check": {
+      "path": "validation/linux-jhash-checked-source-8180/source-data-check.json",
+      "bytes": 16110,
+      "sha256": "a76d10e1f5aa009d96555d69607f900e259bef42dd35a9863489f9e2a9af4651",
+      "git_blob": "b7294d9d78dc4d5f2f60a5962d74eecaaccc1cdc"
+    },
+    "upstream_files": [
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/jhash.h",
+        "bytes": 4661,
+        "sha256": "573b1cf1b1035fffbb978a4733ef862928f18db483504f52ac04d2f29dd95a47",
+        "git_blob": "7c1c1821c694f377ea40adaf6464cf4221ac4d4c"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/bitops.h",
+        "bytes": 10494,
+        "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+        "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/linux/types.h",
+        "bytes": 7039,
+        "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+        "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/linux/types.h",
+        "bytes": 2035,
+        "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+        "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/uapi/asm-generic/int-ll64.h",
+        "bytes": 879,
+        "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+        "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "include/asm-generic/int-ll64.h",
+        "bytes": 863,
+        "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+        "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "reference/linux/include/linux/unaligned.h",
+        "bytes": 3211,
+        "sha256": "877cc68addf72f84834a7da87c09fc54b86cb383d6a3d93f2a97a16e751458ce",
+        "git_blob": "4a9651017e3cb9f407994ef55973908b6917b5af"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "reference/linux/include/vdso/unaligned.h",
+        "bytes": 1736,
+        "sha256": "bffc7d713d19041e2b5a305731e338cafc2bdc09a499eb6d730be00694d0a27b",
+        "git_blob": "9076483c9fbbd0a9d0735683b82b3bdf91ad5fb5"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "reference/linux/include/linux/compiler_types.h",
+        "bytes": 24182,
+        "sha256": "879a8d3fe36bcf8b7b4a6de88c17f8297599d9aea5cd9d9336bb87dd4902e535",
+        "git_blob": "c5921f13900791fe4e4a5967dad70d252e6b1492"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "reference/linux/include/linux/compiler_attributes.h",
+        "bytes": 16883,
+        "sha256": "04eed061289a2cd0c88591e581238276443ab31420c6a83471af7e59db3612d0",
+        "git_blob": "476c4c560d1743724638ac328bf6d3b3a08b23cf"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "reference/linux/arch/x86/include/uapi/asm/byteorder.h",
+        "bytes": 200,
+        "sha256": "e8927b5fcab215111f961510cd8db7d5e4c76c8e8e4dd17ad3d1681fae04756c",
+        "git_blob": "149143cab9ff8ec6914fddc5fe43f6a061f29726"
+      },
+      {
+        "repository": "gregkh/linux",
+        "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+        "path": "reference/linux/include/linux/unaligned/packed_struct.h",
+        "bytes": 1059,
+        "sha256": "a62c3ed307ba2d0417ec6ab4327649bb0a944869da47999b33ed1153e9e4f0e3",
+        "git_blob": "f4c8eaf4d012937c0016bc2cb801ef02c23265e7"
+      }
+    ],
+    "actual_compiler": null,
+    "actual_object": null,
+    "actual_native": null,
+    "actual_kernel_integration": null
+  },
+  "no_execution": {
+    "candidate_compiler_calls": 0,
+    "GCC_calls": 0,
+    "native_calls": 0,
+    "guest_calls": 0,
+    "refs_moved": false
+  }
+}

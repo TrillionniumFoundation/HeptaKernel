@@ -1,0 +1,181 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_jhash2_checked)
+fn native_linux_jhash2_checked(words:readbuf,length:u32,seed:u32) -> (u64) effects(read,trap) entry(start)
+block start(words:readbuf,length:u32,seed:u32)
+  empty_length:u32 = const() {"value":0}
+  is_empty:bool = compare.eq(length,empty_length)
+  branch is_empty empty(seed) admit(words,length,seed)
+block empty(empty_seed:u32)
+  empty_magic:u32 = const() {"value":3735928559}
+  empty_hash:u32 = int.add.wrap(empty_magic,empty_seed)
+  empty_result:u64 = int.cast(empty_hash) {"mode":"wrap"}
+  ret(empty_result)
+block admit(admit_words:readbuf,admit_length:u32,admit_seed:u32)
+  wide_length:u64 = int.cast(admit_length) {"mode":"wrap"}
+  word_shift:u64 = const() {"value":2}
+  required_bytes:u64 = int.shl.checked(wide_length,word_shift)
+  required_extent:usize = int.cast(required_bytes) {"mode":"wrap"}
+  available_extent:usize = buffer.len(admit_words)
+  is_short:bool = compare.lt(available_extent,required_extent)
+  branch is_short short() initialize(admit_words,admit_length,admit_seed,required_bytes)
+block short()
+  short_status:u64 = const() {"value":4294967296}
+  ret(short_status)
+block initialize(init_words:readbuf,init_length:u32,init_seed:u32,init_bytes:u64)
+  init_length_term:u32 = int.cast(init_bytes) {"mode":"wrap"}
+  init_magic:u32 = const() {"value":3735928559}
+  init_base:u32 = int.add.wrap(init_magic,init_length_term)
+  init_state:u32 = int.add.wrap(init_base,init_seed)
+  init_offset:usize = const() {"value":0}
+  jump scan(init_words,init_length,init_offset,init_state,init_state,init_state)
+block scan(scan_words:readbuf,scan_length:u32,scan_offset:usize,scan_a:u32,scan_b:u32,scan_c:u32)
+  scan_three:u32 = const() {"value":3}
+  has_prefix:bool = compare.lt(scan_three,scan_length)
+  branch has_prefix mix(scan_words,scan_length,scan_offset,scan_a,scan_b,scan_c) tail_select(scan_words,scan_length,scan_offset,scan_a,scan_b,scan_c)
+block mix(mix_words:readbuf,mix_length:u32,mix_offset:usize,mix_a:u32,mix_b:u32,mix_c:u32)
+  mix_word0_wide:u64 = call(mix_words,mix_offset) {"function":"linux_jhash2_read_word"}
+  mix_word0:u32 = int.cast(mix_word0_wide) {"mode":"wrap"}
+  mix_four:usize = const() {"value":4}
+  mix_offset1:usize = int.add.wrap(mix_offset,mix_four)
+  mix_word1_wide:u64 = call(mix_words,mix_offset1) {"function":"linux_jhash2_read_word"}
+  mix_word1:u32 = int.cast(mix_word1_wide) {"mode":"wrap"}
+  mix_eight:usize = const() {"value":8}
+  mix_offset2:usize = int.add.wrap(mix_offset,mix_eight)
+  mix_word2_wide:u64 = call(mix_words,mix_offset2) {"function":"linux_jhash2_read_word"}
+  mix_word2:u32 = int.cast(mix_word2_wide) {"mode":"wrap"}
+  mix_a0:u32 = int.add.wrap(mix_a,mix_word0)
+  mix_b0:u32 = int.add.wrap(mix_b,mix_word1)
+  mix_c0:u32 = int.add.wrap(mix_c,mix_word2)
+  mix_s4a:u32 = const() {"value":4}
+  mix_da0:u32 = int.sub.wrap(mix_a0,mix_c0)
+  mix_rc0:u32 = call(mix_c0,mix_s4a) {"function":"linux_jhash2_rotate32"}
+  mix_a1:u32 = bit.xor(mix_da0,mix_rc0)
+  mix_c1:u32 = int.add.wrap(mix_c0,mix_b0)
+  mix_s6:u32 = const() {"value":6}
+  mix_db0:u32 = int.sub.wrap(mix_b0,mix_a1)
+  mix_ra1:u32 = call(mix_a1,mix_s6) {"function":"linux_jhash2_rotate32"}
+  mix_b1:u32 = bit.xor(mix_db0,mix_ra1)
+  mix_a2:u32 = int.add.wrap(mix_a1,mix_c1)
+  mix_s8:u32 = const() {"value":8}
+  mix_dc1:u32 = int.sub.wrap(mix_c1,mix_b1)
+  mix_rb1:u32 = call(mix_b1,mix_s8) {"function":"linux_jhash2_rotate32"}
+  mix_c2:u32 = bit.xor(mix_dc1,mix_rb1)
+  mix_b2:u32 = int.add.wrap(mix_b1,mix_a2)
+  mix_s16:u32 = const() {"value":16}
+  mix_da2:u32 = int.sub.wrap(mix_a2,mix_c2)
+  mix_rc2:u32 = call(mix_c2,mix_s16) {"function":"linux_jhash2_rotate32"}
+  mix_a3:u32 = bit.xor(mix_da2,mix_rc2)
+  mix_c3:u32 = int.add.wrap(mix_c2,mix_b2)
+  mix_s19:u32 = const() {"value":19}
+  mix_db2:u32 = int.sub.wrap(mix_b2,mix_a3)
+  mix_ra3:u32 = call(mix_a3,mix_s19) {"function":"linux_jhash2_rotate32"}
+  mix_b3:u32 = bit.xor(mix_db2,mix_ra3)
+  mix_a4:u32 = int.add.wrap(mix_a3,mix_c3)
+  mix_s4b:u32 = const() {"value":4}
+  mix_dc3:u32 = int.sub.wrap(mix_c3,mix_b3)
+  mix_rb3:u32 = call(mix_b3,mix_s4b) {"function":"linux_jhash2_rotate32"}
+  mix_c4:u32 = bit.xor(mix_dc3,mix_rb3)
+  mix_b4:u32 = int.add.wrap(mix_b3,mix_a4)
+  mix_three:u32 = const() {"value":3}
+  mix_remaining:u32 = int.sub.wrap(mix_length,mix_three)
+  mix_twelve:usize = const() {"value":12}
+  mix_next:usize = int.add.wrap(mix_offset,mix_twelve)
+  jump scan(mix_words,mix_remaining,mix_next,mix_a4,mix_b4,mix_c4)
+block tail_select(tail_words:readbuf,tail_length:u32,tail_offset:usize,tail_a:u32,tail_b:u32,tail_c:u32)
+  tail_three_count:u32 = const() {"value":3}
+  is_three:bool = compare.eq(tail_length,tail_three_count)
+  branch is_three tail_three(tail_words,tail_offset,tail_a,tail_b,tail_c) tail_select_two(tail_words,tail_length,tail_offset,tail_a,tail_b,tail_c)
+block tail_select_two(select_words:readbuf,select_length:u32,select_offset:usize,select_a:u32,select_b:u32,select_c:u32)
+  tail_two_count:u32 = const() {"value":2}
+  is_two:bool = compare.eq(select_length,tail_two_count)
+  branch is_two tail_two(select_words,select_offset,select_a,select_b,select_c) tail_one(select_words,select_offset,select_a,select_b,select_c)
+block tail_three(three_words:readbuf,three_offset:usize,three_a:u32,three_b:u32,three_c:u32)
+  three_eight:usize = const() {"value":8}
+  three_at:usize = int.add.wrap(three_offset,three_eight)
+  three_value_wide:u64 = call(three_words,three_at) {"function":"linux_jhash2_read_word"}
+  three_value:u32 = int.cast(three_value_wide) {"mode":"wrap"}
+  three_sum:u32 = int.add.wrap(three_c,three_value)
+  jump tail_two(three_words,three_offset,three_a,three_b,three_sum)
+block tail_two(two_words:readbuf,two_offset:usize,two_a:u32,two_b:u32,two_c:u32)
+  two_four:usize = const() {"value":4}
+  two_at:usize = int.add.wrap(two_offset,two_four)
+  two_value_wide:u64 = call(two_words,two_at) {"function":"linux_jhash2_read_word"}
+  two_value:u32 = int.cast(two_value_wide) {"mode":"wrap"}
+  two_sum:u32 = int.add.wrap(two_b,two_value)
+  jump tail_one(two_words,two_offset,two_a,two_sum,two_c)
+block tail_one(one_words:readbuf,one_offset:usize,one_a:u32,one_b:u32,one_c:u32)
+  one_value_wide:u64 = call(one_words,one_offset) {"function":"linux_jhash2_read_word"}
+  one_value:u32 = int.cast(one_value_wide) {"mode":"wrap"}
+  one_sum:u32 = int.add.wrap(one_a,one_value)
+  final_hash:u32 = call(one_sum,one_b,one_c) {"function":"linux_jhash2_final"}
+  final_result:u64 = int.cast(final_hash) {"mode":"wrap"}
+  ret(final_result)
+end
+fn linux_jhash2_rotate32(word:u32,shift:u32) -> (u32) effects(trap) entry(start)
+block start(word:u32,shift:u32)
+  rotate_wide:u64 = int.cast(word) {"mode":"wrap"}
+  rotate_shift:u64 = int.cast(shift) {"mode":"wrap"}
+  rotate_left_wide:u64 = int.shl.checked(rotate_wide,rotate_shift)
+  rotate_left:u32 = int.cast(rotate_left_wide) {"mode":"wrap"}
+  rotate_width:u32 = const() {"value":32}
+  rotate_back:u32 = int.sub.wrap(rotate_width,shift)
+  rotate_right:u32 = int.shr.checked(word,rotate_back)
+  rotate_result:u32 = bit.or(rotate_left,rotate_right)
+  ret(rotate_result)
+end
+fn linux_jhash2_final(a:u32,b:u32,c:u32) -> (u32) effects(trap) entry(start)
+block start(a:u32,b:u32,c:u32)
+  final_s14a:u32 = const() {"value":14}
+  final_xc0:u32 = bit.xor(c,b)
+  final_rb0:u32 = call(b,final_s14a) {"function":"linux_jhash2_rotate32"}
+  final_c1:u32 = int.sub.wrap(final_xc0,final_rb0)
+  final_s11:u32 = const() {"value":11}
+  final_xa0:u32 = bit.xor(a,final_c1)
+  final_rc1:u32 = call(final_c1,final_s11) {"function":"linux_jhash2_rotate32"}
+  final_a1:u32 = int.sub.wrap(final_xa0,final_rc1)
+  final_s25:u32 = const() {"value":25}
+  final_xb0:u32 = bit.xor(b,final_a1)
+  final_ra1:u32 = call(final_a1,final_s25) {"function":"linux_jhash2_rotate32"}
+  final_b1:u32 = int.sub.wrap(final_xb0,final_ra1)
+  final_s16:u32 = const() {"value":16}
+  final_xc1:u32 = bit.xor(final_c1,final_b1)
+  final_rb1:u32 = call(final_b1,final_s16) {"function":"linux_jhash2_rotate32"}
+  final_c2:u32 = int.sub.wrap(final_xc1,final_rb1)
+  final_s4:u32 = const() {"value":4}
+  final_xa1:u32 = bit.xor(final_a1,final_c2)
+  final_rc2:u32 = call(final_c2,final_s4) {"function":"linux_jhash2_rotate32"}
+  final_a2:u32 = int.sub.wrap(final_xa1,final_rc2)
+  final_s14b:u32 = const() {"value":14}
+  final_xb1:u32 = bit.xor(final_b1,final_a2)
+  final_ra2:u32 = call(final_a2,final_s14b) {"function":"linux_jhash2_rotate32"}
+  final_b2:u32 = int.sub.wrap(final_xb1,final_ra2)
+  final_s24:u32 = const() {"value":24}
+  final_xc2:u32 = bit.xor(final_c2,final_b2)
+  final_rb2:u32 = call(final_b2,final_s24) {"function":"linux_jhash2_rotate32"}
+  final_c3:u32 = int.sub.wrap(final_xc2,final_rb2)
+  ret(final_c3)
+end
+fn linux_jhash2_read_word(buffer:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,at:usize)
+  read_first:usize = const() {"value":0}
+  read_zero:u64 = const() {"value":0}
+  jump loop(buffer,at,read_first,read_zero)
+block loop(loop_buffer:readbuf,loop_at:usize,loop_index:usize,loop_value:u64)
+  read_bytes:usize = const() {"value":4}
+  read_more:bool = compare.lt(loop_index,read_bytes)
+  branch read_more byte(loop_buffer,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_buffer:readbuf,byte_at:usize,byte_index:usize,byte_value:u64)
+  read_pos:usize = int.add.wrap(byte_at,byte_index)
+  read_byte_bits:usize = const() {"value":8}
+  read_shift_size:usize = int.mul.wrap(byte_index,read_byte_bits)
+  read_shift:u64 = int.cast(read_shift_size) {"mode":"wrap"}
+  read_byte:u8 = buffer.load(byte_buffer,read_pos)
+  read_wide:u64 = int.cast(read_byte) {"mode":"wrap"}
+  read_moved:u64 = int.shl.checked(read_wide,read_shift)
+  read_value:u64 = bit.or(byte_value,read_moved)
+  read_one:usize = const() {"value":1}
+  read_next:usize = int.add.wrap(byte_index,read_one)
+  jump loop(byte_buffer,byte_at,read_next,read_value)
+block done(done_value:u64)
+  ret(done_value)
+end

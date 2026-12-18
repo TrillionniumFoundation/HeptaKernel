@@ -1,0 +1,135 @@
+{
+  "schema": "heptakernel.linux-jhash-byte-root-source-review.v1",
+  "status": "SOURCE_ALGORITHM_REFERENCE_AND_CORRECTED_METADATA_PASS",
+  "source": {
+    "bytes": 10400,
+    "sha256": "87a8d5d743f208a1c9ece17cada18f7ed820d4da7ae083cf4c426fa346646914",
+    "git_blob": "53404e8993042bb9eaf05e4eaf5ba8e9aef03329"
+  },
+  "reference": {
+    "path": "tests/linux_jhash_reference.h",
+    "bytes": 3669,
+    "sha256": "2728025b20c960c429f9cc7cd1a9f65ae55cc72ce0757ca39494fdef9fbc100c",
+    "git_blob": "631a782aadbb3d46c8e82dc7c46846d6086c04ab"
+  },
+  "source_inverse_contexts": 3,
+  "correction_relations": [
+    {
+      "path": "validation/linux-jhash-checked-source-8180/reference-relation.json",
+      "old": "4b70ce5bb8e27cf3bb748432f6cc343a18532eda",
+      "corrected": "29049dfd652fe2dbe340aa415201070461ea9c9e",
+      "full_forward_and_inverse": true
+    },
+    {
+      "path": "compatibility/linux-jhash-checked-abi.json",
+      "old": "8582e653da1d4d0117543071e2caaf022b2a3172",
+      "corrected": "f46218ecd41a4470d7ef75d623846e4683d67ab7",
+      "full_forward_and_inverse": true
+    },
+    {
+      "path": "validation/linux-jhash-checked-source-8180/check-source-data.js",
+      "old": "c3b8a823064043ab1e5a9cd31a722d910495e520",
+      "corrected": "d5f61e528cc8f64642e9018a8bae7f7a8ac468b9",
+      "full_forward_and_inverse": true
+    },
+    {
+      "path": "validation/linux-jhash-checked-source-8180/expected-metadata.hex",
+      "old": "875d56fbf6d8f06d77e82a47789516cb584d8b1a",
+      "corrected": "6e7fd52111e29557a90f1733d5549417568bda72",
+      "full_forward_and_inverse": true
+    },
+    {
+      "path": "validation/linux-jhash-checked-source-8180/source-data-execution.json",
+      "old": "c828f7c6209b1d8c7634d7ffb8d2370af70a50f8",
+      "corrected": "39a05e4424bcbe08cb4c21be8b0a49470d54f0de",
+      "full_forward_and_inverse": true
+    },
+    {
+      "path": "validation/linux-jhash-checked-source-8180/source-data-history.json",
+      "old": "aedd1f0cb6b7b9b6c3ad30a4134ff1c5284a2ed2",
+      "corrected": "fa2f1374e6ebf03aebe39aa991fdff5ac7ecbd74",
+      "full_forward_and_inverse": true
+    },
+    {
+      "path": "validation/linux-jhash-checked-source-8180/semantics-proof.md",
+      "old": "103db9231a4798e6467238750608b1f68367fb7f",
+      "corrected": "7f6fba9d2cac63d774409486caf537e55888f799",
+      "full_forward_and_inverse": true
+    },
+    {
+      "path": "validation/linux-jhash-checked-source-8180/README.md",
+      "old": "c711b561b06c9922aacb53e71462bf2e2904ad45",
+      "corrected": "2ae83239b557958a39786661e8c4f23b532b018a",
+      "full_forward_and_inverse": true
+    }
+  ],
+  "corrected_metadata": {
+    "bytes": 352,
+    "sha256": "5c44c43c4982a0a9929c69d1099be42f556640ac7f22bb5a06949d2912e13148",
+    "git_blob": "91dbf609bb9013768676a9c8de0f540c5da3b1ec"
+  },
+  "independent_metadata_review": "6bc13ecfc0b0d01976f6651d184c5192d269e993",
+  "original_wrong_metadata_rejected": true,
+  "original_author_false_positive_retained": true,
+  "source_stats": {
+    "profile": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf",
+    "logical_signature": "(readbuf,u32,u32)->u64",
+    "effects": [
+      "read",
+      "trap"
+    ],
+    "functions": 4,
+    "blocks": 20,
+    "typed_operations": 137,
+    "private_calls": 17,
+    "imports": 0,
+    "per_function": [
+      {
+        "name": "native_linux_jhash_checked",
+        "blocks": 14,
+        "operations": 87,
+        "calls": 10,
+        "loads": 1
+      },
+      {
+        "name": "linux_jhash_bytes_rotate32",
+        "blocks": 1,
+        "operations": 8,
+        "calls": 0,
+        "loads": 0
+      },
+      {
+        "name": "linux_jhash_bytes_final",
+        "blocks": 1,
+        "operations": 28,
+        "calls": 7,
+        "loads": 0
+      },
+      {
+        "name": "linux_jhash_bytes_read_word",
+        "blocks": 4,
+        "operations": 14,
+        "calls": 0,
+        "loads": 1
+      }
+    ]
+  },
+  "full_reference_fragments": 7,
+  "all_twelve_descending_tail_schedules_match": true,
+  "reviewed_invariants": [
+    "The empty branch returns wrapped deadbeef+seed before view inspection; positive insufficient extent exits before data loads.",
+    "Prefix offset+remaining=n. The loop reads 12 bytes only when remaining>12 and leaves1..12 tail bytes for one final.",
+    "Every relative address is <=n-1<=2^32-2, so all offset additions fit the declared64-bit usize.",
+    "Every mix/final lane operation wraps at32 bits. Widened rotate shifts have bounded inputs and fixed valid distances.",
+    "Tail loads descend exactly as the original C switch; each byte goes to its lane and shift before finalization.",
+    "The complete C11 memcpy macro path and original jhash body are retained. Reference tests use a separate aligned copy; HIA views can be byte-aligned.",
+    "No big-endian, volatile, MMIO, concurrent mutation or kernel caller result is inferred."
+  ],
+  "corrected_author_data_execution": "39a05e4424bcbe08cb4c21be8b0a49470d54f0de",
+  "source_data_summary_note": "69 check names/counts are unchanged, so the new execution record, corrected method and exact input bindings carry the corrected metadata observation.",
+  "HIA_compiler_calls": 0,
+  "GCC_calls": 0,
+  "native_calls": 0,
+  "guest_calls": 0,
+  "full_linux_acceptance": "HOLD"
+}
