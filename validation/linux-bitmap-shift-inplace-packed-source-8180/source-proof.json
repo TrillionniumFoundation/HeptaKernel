@@ -1,0 +1,52 @@
+{
+  "schema": "heptakernel.linux-bitmap-shift-inplace-packed-source-proof.v1",
+  "source": {
+    "git_blob": "3d0e2796f02bae2b131c1ace0fc85e630893b9f4",
+    "bytes": 11644,
+    "sha256": "c6b9b946cc0ff3c7d01ac705b7d6cc120db3970240f3c2aa209968b10a482be2"
+  },
+  "structure": {
+    "functions": 5,
+    "blocks": 28,
+    "typed_instructions": 86,
+    "untyped_loan_or_store_instructions": 2,
+    "local_calls": 8,
+    "exports": 2,
+    "imports": 0
+  },
+  "invariants": [
+    "For nonempty n, B=ceil(n/8) lies in1..2^29. n is widened from u32 to u64 before adding7. The final byte B-1 is at most2^29-1. The tail width ((n-1)&7)+1 lies in1..8.",
+    "After s<=n admission, byte offset o=floor(s/8)<=B and remainder r=s&7 lies in0..7. Every complementary shift is evaluated only when r>0, so 8-r lies in1..7.",
+    "Left scans j=B-1 down to0. If j<o, result is zero. Otherwise source k=j-o<=j; it reads k and optional k-1 before writing j. Those source bytes are either the current not-yet-written byte or lower untouched bytes. The original preimage is therefore preserved for every contributing source bit.",
+    "Right scans j=0 through B-1. Source k=j+o>=j is at most2B-1 before comparison. It reads k only if k<B and optional k+1 only if k+1<B, both before writing j. Those bytes are the current not-yet-written byte or higher untouched bytes.",
+    "The reader masks the original final byte before either direction uses it. Consequently dirty source padding cannot shift into a meaningful right-shift output. The writer masks every output to one byte and the final output to the valid tail.",
+    "Both loops write exactly B bytes and preserve all additional capacity. The right ranking function B-j strictly decreases; the left remaining counter strictly decreases. B is finite, including the entire u32 bit-count domain.",
+    "The read helper performs borrow.read, checked u8 load, then loan.end before returning its u64. Both possible reads complete before the store helper is called. No live read loan crosses a store or loop edge.",
+    "When s=n and n is byte-aligned, o=B and every byte is zero. Otherwise o=B-1,r=n mod8; left's only potentially nonzero last-byte result is removed by its low-r output mask, while right's only source final byte is masked to r bits then shifted right by r, yielding zero.",
+    "n==0 exits before arithmetic/length/access. For nonzero n the shift guard precedes extent; every rejected input returns before any read or write. Successful accesses are inside the independently admitted mutbuf extent.",
+    "Selected Linux generic function bodies are retained verbatim except for static declaration/name changes in the C reference header. Local macro definitions specify an LP64 finite-test shim. The C fixture's separate immutable-image per-bit oracle does not use the byte carry algorithm."
+  ],
+  "fixture_expected": {
+    "status": "PASS",
+    "calls": 53240,
+    "matrix_calls": 53184,
+    "controls": 56,
+    "success": 29586,
+    "invalid_shift": 13840,
+    "short_view": 9814,
+    "empty": 228,
+    "full_shift": 2538,
+    "zero_shift": 2556,
+    "dirty_tail": 16716,
+    "extra_capacity": 9858,
+    "checked_bytes": 653524992,
+    "oracle_bits": 55168704,
+    "pinned_linux_calls": 26820,
+    "pinned_linux_bits": 51216174,
+    "page_size": 4096,
+    "body_bytes": 12288
+  },
+  "scope": "Mathematical source invariants cover the stated u32 domain. The native fixture covers finite sizes through65537 plus inaccessible upper-domain refusals, not a successful512MiB allocation.",
+  "original_compiler_result": "c47d85957f2013bb997c7fa1c9390ed8d1f079a4",
+  "native_result": "9ffb790cf25cd9665f1b09e99c2e1b055f3a56c9"
+}

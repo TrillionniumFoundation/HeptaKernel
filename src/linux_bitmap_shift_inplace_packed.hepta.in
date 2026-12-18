@@ -1,0 +1,156 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_bitmap_shift_left_inplace_packed,native_linux_bitmap_shift_right_inplace_packed)
+fn native_linux_bitmap_shift_left_inplace_packed(bitmap:mutbuf,shift:u32,nbits:u32) -> (u32) effects(read,write,trap) entry(begin)
+block begin(bitmap:mutbuf,shift:u32,nbits:u32)
+  left_direction:u64 = const() {"value":0}
+  left_status:u32 = call(bitmap,shift,nbits,left_direction) {"function":"linux_bitmap_shift_packed_update"}
+  ret(left_status)
+end
+fn native_linux_bitmap_shift_right_inplace_packed(bitmap:mutbuf,shift:u32,nbits:u32) -> (u32) effects(read,write,trap) entry(begin)
+block begin(bitmap:mutbuf,shift:u32,nbits:u32)
+  right_direction:u64 = const() {"value":1}
+  right_status:u32 = call(bitmap,shift,nbits,right_direction) {"function":"linux_bitmap_shift_packed_update"}
+  ret(right_status)
+end
+fn linux_bitmap_shift_packed_update(bitmap:mutbuf,shift:u32,nbits:u32,direction:u64) -> (u32) effects(read,write,trap) entry(shape)
+block shape(bitmap:mutbuf,shift:u32,nbits:u32,direction:u64)
+  empty_size:u32 = const() {"value":0}
+  empty:bool = compare.eq(nbits,empty_size)
+  branch empty done() shift_domain(bitmap,shift,nbits,direction)
+block shift_domain(domain_bitmap:mutbuf,domain_shift:u32,domain_nbits:u32,domain_direction:u64)
+  in_domain:bool = compare.le(domain_shift,domain_nbits)
+  branch in_domain extent(domain_bitmap,domain_shift,domain_nbits,domain_direction) invalid_shift()
+block extent(extent_bitmap:mutbuf,extent_shift:u32,extent_nbits:u32,extent_direction:u64)
+  wide_size:u64 = int.cast(extent_nbits) {"mode":"wrap"}
+  wide_shift:u64 = int.cast(extent_shift) {"mode":"wrap"}
+  seven:u64 = const() {"value":7}
+  three:u64 = const() {"value":3}
+  rounded_size:u64 = int.add.wrap(wide_size,seven)
+  byte_count:u64 = int.shr.checked(rounded_size,three)
+  available_size:usize = buffer.len(extent_bitmap)
+  available:u64 = int.cast(available_size) {"mode":"wrap"}
+  sufficient:bool = compare.ge(available,byte_count)
+  branch sufficient prepare(extent_bitmap,byte_count,wide_shift,wide_size,extent_direction) short_bitmap()
+block prepare(ready_bitmap:mutbuf,ready_bytes:u64,ready_shift:u64,ready_nbits:u64,ready_direction:u64)
+  ready_one:u64 = const() {"value":1}
+  ready_seven:u64 = const() {"value":7}
+  ready_three:u64 = const() {"value":3}
+  last_index:u64 = int.sub.wrap(ready_bytes,ready_one)
+  last_bit:u64 = int.sub.wrap(ready_nbits,ready_one)
+  last_offset:u64 = bit.and(last_bit,ready_seven)
+  last_width:u64 = int.add.wrap(last_offset,ready_one)
+  tail_limit:u64 = int.shl.checked(ready_one,last_width)
+  tail_mask:u64 = int.sub.wrap(tail_limit,ready_one)
+  byte_shift:u64 = int.shr.checked(ready_shift,ready_three)
+  bit_shift:u64 = bit.and(ready_shift,ready_seven)
+  left_value:u64 = const() {"value":0}
+  is_left:bool = compare.eq(ready_direction,left_value)
+  initial_index:u64 = const() {"value":0}
+  branch is_left left_scan(ready_bitmap,ready_bytes,byte_shift,bit_shift,last_index,tail_mask) right_scan(ready_bitmap,initial_index,ready_bytes,byte_shift,bit_shift,last_index,tail_mask)
+block left_scan(left_bitmap:mutbuf,left_remaining:u64,left_offset:u64,left_bits:u64,left_last:u64,left_tail:u64)
+  left_zero:u64 = const() {"value":0}
+  left_more:bool = compare.gt(left_remaining,left_zero)
+  branch left_more left_position(left_bitmap,left_remaining,left_offset,left_bits,left_last,left_tail) done()
+block left_position(position_bitmap:mutbuf,position_remaining:u64,position_offset:u64,position_bits:u64,position_last:u64,position_tail:u64)
+  position_one:u64 = const() {"value":1}
+  position_at:u64 = int.sub.wrap(position_remaining,position_one)
+  position_has_source:bool = compare.ge(position_at,position_offset)
+  position_zero:u64 = const() {"value":0}
+  branch position_has_source left_load(position_bitmap,position_at,position_offset,position_bits,position_last,position_tail) left_store(position_bitmap,position_at,position_offset,position_bits,position_last,position_tail,position_zero)
+block left_load(load_bitmap:mutbuf,load_at:u64,load_offset:u64,load_bits:u64,load_last:u64,load_tail:u64)
+  load_source:u64 = int.sub.wrap(load_at,load_offset)
+  load_value:u64 = call(load_bitmap,load_source,load_last,load_tail) {"function":"linux_bitmap_shift_read_byte"}
+  load_shifted:u64 = int.shl.checked(load_value,load_bits)
+  load_zero:u64 = const() {"value":0}
+  load_needs_carry:bool = compare.gt(load_bits,load_zero)
+  branch load_needs_carry left_carry_check(load_bitmap,load_at,load_offset,load_bits,load_last,load_tail,load_source,load_shifted) left_store(load_bitmap,load_at,load_offset,load_bits,load_last,load_tail,load_shifted)
+block left_carry_check(check_bitmap:mutbuf,check_at:u64,check_offset:u64,check_bits:u64,check_last:u64,check_tail:u64,check_source:u64,check_shifted:u64)
+  check_zero:u64 = const() {"value":0}
+  check_has_lower:bool = compare.gt(check_source,check_zero)
+  branch check_has_lower left_carry(check_bitmap,check_at,check_offset,check_bits,check_last,check_tail,check_source,check_shifted) left_store(check_bitmap,check_at,check_offset,check_bits,check_last,check_tail,check_shifted)
+block left_carry(carry_bitmap:mutbuf,carry_at:u64,carry_offset:u64,carry_bits:u64,carry_last:u64,carry_tail:u64,carry_source:u64,carry_shifted:u64)
+  carry_one:u64 = const() {"value":1}
+  carry_lower_index:u64 = int.sub.wrap(carry_source,carry_one)
+  carry_lower:u64 = call(carry_bitmap,carry_lower_index,carry_last,carry_tail) {"function":"linux_bitmap_shift_read_byte"}
+  carry_eight:u64 = const() {"value":8}
+  carry_complement:u64 = int.sub.wrap(carry_eight,carry_bits)
+  carry_part:u64 = int.shr.checked(carry_lower,carry_complement)
+  carry_combined:u64 = bit.or(carry_shifted,carry_part)
+  jump left_store(carry_bitmap,carry_at,carry_offset,carry_bits,carry_last,carry_tail,carry_combined)
+block left_store(store_left_bitmap:mutbuf,store_left_at:u64,store_left_offset:u64,store_left_bits:u64,store_left_last:u64,store_left_tail:u64,store_left_value:u64)
+  left_written:u32 = call(store_left_bitmap,store_left_at,store_left_last,store_left_tail,store_left_value) {"function":"linux_bitmap_shift_write_byte"}
+  jump left_scan(store_left_bitmap,store_left_at,store_left_offset,store_left_bits,store_left_last,store_left_tail)
+block right_scan(right_bitmap:mutbuf,right_at:u64,right_end:u64,right_offset:u64,right_bits:u64,right_last:u64,right_tail:u64)
+  right_more:bool = compare.lt(right_at,right_end)
+  branch right_more right_position(right_bitmap,right_at,right_end,right_offset,right_bits,right_last,right_tail) done()
+block right_position(rposition_bitmap:mutbuf,rposition_at:u64,rposition_end:u64,rposition_offset:u64,rposition_bits:u64,rposition_last:u64,rposition_tail:u64)
+  rposition_source:u64 = int.add.wrap(rposition_at,rposition_offset)
+  rposition_has_source:bool = compare.lt(rposition_source,rposition_end)
+  rposition_zero:u64 = const() {"value":0}
+  branch rposition_has_source right_load(rposition_bitmap,rposition_at,rposition_end,rposition_offset,rposition_bits,rposition_last,rposition_tail,rposition_source) right_store(rposition_bitmap,rposition_at,rposition_end,rposition_offset,rposition_bits,rposition_last,rposition_tail,rposition_zero)
+block right_load(rload_bitmap:mutbuf,rload_at:u64,rload_end:u64,rload_offset:u64,rload_bits:u64,rload_last:u64,rload_tail:u64,rload_source:u64)
+  rload_value:u64 = call(rload_bitmap,rload_source,rload_last,rload_tail) {"function":"linux_bitmap_shift_read_byte"}
+  rload_shifted:u64 = int.shr.checked(rload_value,rload_bits)
+  rload_zero:u64 = const() {"value":0}
+  rload_needs_carry:bool = compare.gt(rload_bits,rload_zero)
+  branch rload_needs_carry right_carry_check(rload_bitmap,rload_at,rload_end,rload_offset,rload_bits,rload_last,rload_tail,rload_source,rload_shifted) right_store(rload_bitmap,rload_at,rload_end,rload_offset,rload_bits,rload_last,rload_tail,rload_shifted)
+block right_carry_check(rcheck_bitmap:mutbuf,rcheck_at:u64,rcheck_end:u64,rcheck_offset:u64,rcheck_bits:u64,rcheck_last:u64,rcheck_tail:u64,rcheck_source:u64,rcheck_shifted:u64)
+  rcheck_one:u64 = const() {"value":1}
+  rcheck_upper_index:u64 = int.add.wrap(rcheck_source,rcheck_one)
+  rcheck_has_upper:bool = compare.lt(rcheck_upper_index,rcheck_end)
+  branch rcheck_has_upper right_carry(rcheck_bitmap,rcheck_at,rcheck_end,rcheck_offset,rcheck_bits,rcheck_last,rcheck_tail,rcheck_upper_index,rcheck_shifted) right_store(rcheck_bitmap,rcheck_at,rcheck_end,rcheck_offset,rcheck_bits,rcheck_last,rcheck_tail,rcheck_shifted)
+block right_carry(rcarry_bitmap:mutbuf,rcarry_at:u64,rcarry_end:u64,rcarry_offset:u64,rcarry_bits:u64,rcarry_last:u64,rcarry_tail:u64,rcarry_upper_index:u64,rcarry_shifted:u64)
+  rcarry_upper:u64 = call(rcarry_bitmap,rcarry_upper_index,rcarry_last,rcarry_tail) {"function":"linux_bitmap_shift_read_byte"}
+  rcarry_eight:u64 = const() {"value":8}
+  rcarry_complement:u64 = int.sub.wrap(rcarry_eight,rcarry_bits)
+  rcarry_part:u64 = int.shl.checked(rcarry_upper,rcarry_complement)
+  rcarry_combined:u64 = bit.or(rcarry_shifted,rcarry_part)
+  jump right_store(rcarry_bitmap,rcarry_at,rcarry_end,rcarry_offset,rcarry_bits,rcarry_last,rcarry_tail,rcarry_combined)
+block right_store(store_right_bitmap:mutbuf,store_right_at:u64,store_right_end:u64,store_right_offset:u64,store_right_bits:u64,store_right_last:u64,store_right_tail:u64,store_right_value:u64)
+  right_written:u32 = call(store_right_bitmap,store_right_at,store_right_last,store_right_tail,store_right_value) {"function":"linux_bitmap_shift_write_byte"}
+  store_right_one:u64 = const() {"value":1}
+  store_right_next:u64 = int.add.wrap(store_right_at,store_right_one)
+  jump right_scan(store_right_bitmap,store_right_next,store_right_end,store_right_offset,store_right_bits,store_right_last,store_right_tail)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+block invalid_shift()
+  invalid_status:u32 = const() {"value":1}
+  ret(invalid_status)
+block short_bitmap()
+  short_status:u32 = const() {"value":2}
+  ret(short_status)
+end
+fn linux_bitmap_shift_read_byte(bitmap:mutbuf,at:u64,last:u64,tail:u64) -> (u64) effects(read,trap) entry(begin)
+block begin(bitmap:mutbuf,at:u64,last:u64,tail:u64)
+  byte_at:usize = int.cast(at) {"mode":"wrap"}
+  original_view:readbuf = borrow.read(bitmap)
+  original_byte:u8 = buffer.load(original_view,byte_at)
+  _ = loan.end(original_view)
+  original_wide:u64 = int.cast(original_byte) {"mode":"wrap"}
+  final_byte:bool = compare.eq(at,last)
+  branch final_byte masked(original_wide,tail) plain(original_wide)
+block masked(masked_value:u64,masked_tail:u64)
+  selected:u64 = bit.and(masked_value,masked_tail)
+  ret(selected)
+block plain(plain_value:u64)
+  ret(plain_value)
+end
+fn linux_bitmap_shift_write_byte(bitmap:mutbuf,at:u64,last:u64,tail:u64,value:u64) -> (u32) effects(write,trap) entry(begin)
+block begin(bitmap:mutbuf,at:u64,last:u64,tail:u64,value:u64)
+  final_byte:bool = compare.eq(at,last)
+  branch final_byte masked(bitmap,at,tail,value) full(bitmap,at,value)
+block masked(masked_bitmap:mutbuf,masked_at:u64,masked_tail:u64,masked_value:u64)
+  selected:u64 = bit.and(masked_value,masked_tail)
+  jump store(masked_bitmap,masked_at,selected)
+block full(full_bitmap:mutbuf,full_at:u64,full_value:u64)
+  full_mask:u64 = const() {"value":255}
+  selected_full:u64 = bit.and(full_value,full_mask)
+  jump store(full_bitmap,full_at,selected_full)
+block store(store_bitmap:mutbuf,store_at:u64,store_value:u64)
+  output_at:usize = int.cast(store_at) {"mode":"wrap"}
+  output_byte:u8 = int.cast(store_value) {"mode":"wrap"}
+  _ = buffer.store(store_bitmap,output_at,output_byte)
+  stored:u32 = const() {"value":0}
+  ret(stored)
+end
