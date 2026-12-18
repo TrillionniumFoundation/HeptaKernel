@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Bind the original102 matrix, retained105 histories and new106 evidence.
+
+Every report keeps its real source root and object identity. Saved readers
+perform no new HIA, native-callee or guest execution and never switch the
+default runtime. Missing or failed gates cannot grant candidate qualification.
+"""
+from __future__ import annotations
+import argparse,ast,json,os,re,sys,time
+from pathlib import Path
+from types import SimpleNamespace
+if sys.flags.optimize or not __debug__:
+    raise SystemExit('Complete106 qualification requires assertions')
+ROOT=Path(__file__).resolve().parents[1]
+_early=argparse.ArgumentParser(add_help=False)
+_early.add_argument('--runtime-source-root',type=Path,required=True)
+_early_args,_unknown=_early.parse_known_args()
+RUNTIME_ROOT=_early_args.runtime_source_root.resolve()
+sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests'),str(RUNTIME_ROOT/'tools'),str(RUNTIME_ROOT/'tests')]
+import test_disk_init_nonblock106_runtime as guest
+import test_disk_init_nonblock106_pinned_history as exact
+import test_disk_init_nonblock106_dupfd_runtime as dupfd
+import linux_nonblock106_runtime_reference as reference
+import test_disk_init_fionbio_runtime as fionbio_guest
+import test_disk_init_nonblock106_transport as transport_reader
+import disk_init_fionbio_receipt_support as components
+sha,identity=components.sha,components.identity
+SCHEMA='heptakernel.fionbio106-complete-default-matrix.v1'
+INPUT_KEYS=('runtime','original102','binding','transport_component','transport_readback',
+    'nonblock_guest','nonblock_pinned','nonblock_dupfd','fionbio_guest','fionbio_stack','linux_reference')
+
+def load_reports(inputs):
+    paths=components.load(inputs)
+    assert type(paths) is dict and set(paths)==set(INPUT_KEYS)
+    assert all(type(value) is str and Path(value).is_absolute() for value in paths.values())
+    paths={key:Path(value).resolve() for key,value in paths.items()}
+    assert len(set(paths.values()))==11
+    identities={key:identity(path) for key,path in paths.items()}
+    reports={key:components.load(path) for key,path in paths.items()}
+    return paths,identities,reports
+
+def source_inventory():
+    roots=(ROOT,RUNTIME_ROOT)
+    starts={Path(__file__).resolve(),Path(components.__file__).resolve(),Path(transport_reader.__file__).resolve(),
+        Path(guest.__file__).resolve(),Path(exact.__file__).resolve(),Path(dupfd.__file__).resolve(),
+        Path(reference.__file__).resolve(),Path(fionbio_guest.__file__).resolve(),
+        ROOT/'tools/check_disk_init_fionbio_default_receipts.py'}
+    pending=list(starts);seen=set()
+    while pending:
+        path=pending.pop().resolve()
+        if path in seen:continue
+        assert path.is_file() and any(path.is_relative_to(root) for root in roots),path
+        seen.add(path)
+        for node in ast.walk(ast.parse(path.read_bytes())):
+            names=[]
+            if isinstance(node,ast.Import):names=[alias.name for alias in node.names]
+            elif isinstance(node,ast.ImportFrom) and node.module:
+                names=[node.module,*(node.module+'.'+alias.name for alias in node.names)]
+            for name in names:
+                relative=Path(*name.split('.')).with_suffix('.py')
+                for root in roots:
+                    for candidate in (root/relative,root/'tools'/relative,root/'tests'/relative):
+                        if candidate.is_file():pending.append(candidate)
+    seen.update(RUNTIME_ROOT/name for name in (
+        '.github/workflows/native-ext2-vfs-syscall.yml',
+        '.github/workflows/native-hia-nonblock-default-matrix.yml',
+        'tests/linux_reference/nonblock_history_supervisor.c',
+        'tests/linux_reference/nonblock_runtime_init.c'))
+    return {str(path):identity(path) for path in sorted(seen)}
+
+def check_matrix_targets(matrix):
+    workflow=(RUNTIME_ROOT/'.github/workflows/native-ext2-vfs-syscall.yml').read_text()
+    anchor='      - name: Qualify actual boot memory admission and the standalone disk runtime\n'
+    assert workflow.count(anchor)==1
+    block=workflow.split(anchor,1)[1].split('      - name:',1)[0]
+    targets=[word for line in block.splitlines() if line.strip().startswith('run_runtime_make ')
+        for word in line.split() if word.startswith('test-')]
+    assert len(targets)==len(set(targets))==102 and targets[0]=='test-disk-init-runtime-cache'
+    reported=matrix['requested_runtime_targets']
+    assert len(reported)==len(set(reported))==matrix['runtime_target_count']==102
+    assert set(reported)==set(targets)
+    assert matrix['matrix_execution']['requested_runtime_targets']==targets
+    return dict(count=102,original_target_names=targets,cache_qualified_before_101_readers=True,
+        exact_original_target_order=True)
+
+def context_from_matrix(matrix,args):
+    return components.Context(SimpleNamespace(runtime_source_root=RUNTIME_ROOT,
+        matrix_output_root=RUNTIME_ROOT/'build',source_commit=args.source_commit,
+        freeze_manifest=Path(matrix['source_freeze']['manifest']['path']),
+        execution_report=Path(matrix['matrix_execution']['report']['path']),
+        runtime_report=Path(matrix['matrix_execution']['current_runtime']['files']['report.json']['path'])))
+
+def check_fionbio(reports,identities,built):
+    observed=reports['fionbio_guest']
+    assert observed['schema']==fionbio_guest.SCHEMA and observed['status']=='PASS'
+    assert observed['runtime_report']==identities['runtime'] and observed['runtime_image']==built['executable']['image']
+    assert observed['linux_reference']==identities['linux_reference']
+    assert observed['native_linked_object_count']==106 and observed['fionbio_guest_qualified'] is True
+    assert observed['runtime_qualified'] is observed['default_kernel_replacement'] is False
+    assert observed['full_linux_acceptance']=='HOLD'
+    assert (observed['guest_boots'],observed['actual_syscalls'],observed['completed_returns'],
+        observed['actual_fionbio_calls'],observed['real_terminal_syscalls'])==(8,240,232,88,8)
+    assert observed['actual_Linux_host_history_syscalls']==observed['actual_pinned_Linux_history_syscalls']==240
+    assert observed['new_pinned_reference_boots']==8 and observed['selected_pinned_cases_reverified']==604
+    assert observed['full_intermediate_buffer_bytes']==4096*232
+    assert observed['exact_return_register_bytes']==160*232
+    assert observed['terminal_sidecar_bytes']==8*160 and observed['terminal_owned_input_bytes']==8*4
+    assert observed['same_input_pinned_linux_and_guest_boards'] is observed['one_frozen_runtime_image_for_all_eight_boots'] is True
+    checked=fionbio_guest.verify_saved(observed)
+    assert checked['status']=='VERIFIED' and checked['new_guest_executions']==0
+    stack=reports['fionbio_stack'];assert stack['status']=='PASS'
+    assert stack['runtime_report']==identities['runtime'] and stack['proof']==built['syscall_exit_stack_proof']
+    assert stack['runtime_qualified'] is False and stack['guest_executions']==0 and stack['full_linux_acceptance']=='HOLD'
+    return dict(guest=checked,stack_report=identities['fionbio_stack'],complete_current_proof_reread=True)
