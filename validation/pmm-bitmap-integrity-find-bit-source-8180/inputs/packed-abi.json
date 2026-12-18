@@ -1,0 +1,236 @@
+{
+  "schema": "heptakernel.linux-find-bit-packed-abi.v1",
+  "status": "SOURCE_ONLY",
+  "profile": "hepta.hia.program.link-views.v1",
+  "target": "ELF64 x86-64 LP64 little-endian",
+  "compiler_lock": {
+    "path": "compatibility/hia-link-views-toolchain-lock.json",
+    "bytes": 2823,
+    "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67",
+    "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e"
+  },
+  "original_provider": {
+    "path": "src/linux_find_bit.hepta.in",
+    "bytes": 6205,
+    "sha256": "1e6d28c33c3b5e7826b051529c14f6ca91a831bcd43948f513c8216a23d2d1c8",
+    "git_blob": "e23078d8cf68932002bdc6d9ebf8673129fa2f88"
+  },
+  "original_provider_object": {
+    "bytes": 6608,
+    "sha256": "6f34813e65f7002f91fd87c899dd52721cd36c22776e31e8b8188c98b08315de",
+    "git_blob": "ff34ebe1b23e01ae9e699aa2371f497449efd5f3"
+  },
+  "machine_ABI": {
+    "first": [
+      "RDI=bitmap pointer",
+      "RSI=byte extent",
+      "RDX=bit size"
+    ],
+    "next": [
+      "RDI=bitmap pointer",
+      "RSI=byte extent",
+      "RDX=bit size",
+      "RCX=bit offset"
+    ],
+    "result": "RAX unsigned u64",
+    "warning": "Existing borrowed-view HIA ABI, not conventional Linux C pointer/size[/offset] ABI; no Linux C drop-in linkage."
+  },
+  "borrow": "Synchronous stable read-only borrowed bytes; no returned or retained view, mutation, allocation or ownership transfer. Shared read aliases allowed. No atomic/concurrency snapshot guarantee.",
+  "normal_total_semantics_domain": "0 <= size <= 18446744073709551552 (2^64-64); offset any u64. Outside this domain no new totality or blanket equivalence claim supersedes the provider's unsigned-wrap limitation.",
+  "no_access_case": "offset>=size returns size before any load. A zero-length view is then sufficient. First functions use offset=0.",
+  "not_found": "Return size, without PMM UINT64_MAX or scheduler 64/65 conversion.",
+  "actual": {
+    "new_original_compile": null,
+    "typed_link": null,
+    "native_boundary_test": null,
+    "whole_runtime_stack": null,
+    "allocator_or_scheduler_activation": null
+  },
+  "execution_count_this_task": 0,
+  "ref_updates": 0,
+  "source": {
+    "path": "src/linux_find_bit_packed.hepta.in",
+    "bytes": 7356,
+    "sha256": "10c515b14c2cc75e44a475dc6abeddcacf37889eb473f462fb2cebe3e33b3936",
+    "git_blob": "53f1988270f4d2599bb0ca2bd001e1da22d66ed9"
+  },
+  "exports": [
+    {
+      "name": "native_linux_find_first_bit_packed",
+      "parameters": [
+        "readbuf",
+        "u64"
+      ],
+      "machine_words": 3,
+      "result": "u64",
+      "effect_bits": 10
+    },
+    {
+      "name": "native_linux_find_first_zero_bit_packed",
+      "parameters": [
+        "readbuf",
+        "u64"
+      ],
+      "machine_words": 3,
+      "result": "u64",
+      "effect_bits": 10
+    },
+    {
+      "name": "native_linux_find_next_bit_packed",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64"
+      ],
+      "machine_words": 4,
+      "result": "u64",
+      "effect_bits": 10
+    },
+    {
+      "name": "native_linux_find_next_zero_bit_packed",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64"
+      ],
+      "machine_words": 4,
+      "result": "u64",
+      "effect_bits": 10
+    }
+  ],
+  "imports": [
+    {
+      "name": "_find_next_bit",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64"
+      ],
+      "machine_words": 4,
+      "result": "u64",
+      "effect_bits": 10,
+      "calls": 1
+    },
+    {
+      "name": "_find_next_zero_bit",
+      "parameters": [
+        "readbuf",
+        "u64",
+        "u64"
+      ],
+      "machine_words": 4,
+      "result": "u64",
+      "effect_bits": 10,
+      "calls": 1
+    }
+  ],
+  "required_extent": "For active search, floor(size/8)+(size%8!=0) bytes suffice; no 8-byte rounding, allocation or input copy.",
+  "bit_numbering": "Bit p is byte[p/8] bit(p%8), least significant bit first.",
+  "prefix": "r=size&63, q=size-r. If 1<=r<=56 only [0,q) is sent to the original provider; otherwise size is sent because the last packed word has all 8 bytes.",
+  "tail": "Only 1..7 remaining bytes when 1<=r<=56. At most one checked buffer.load per visited tail byte; ignore below offset, clamp padding hit to size.",
+  "unchanged_consumers": [
+    "src/pmm_multi_arena.hepta",
+    "src/x86_native_ready_bitmap.hepta"
+  ],
+  "static_counts": {
+    "label": "packed",
+    "functions": 8,
+    "imports": 2,
+    "blocks": 25,
+    "typed_instructions": 62,
+    "calls": 9,
+    "branch_or_jump_edges": 22,
+    "all_call_edge_return_types_equal": true,
+    "no_duplicate_value_declarations": true,
+    "functions_table": [
+      {
+        "name": "native_linux_find_first_bit_packed",
+        "blocks": 1,
+        "declared_values": 5,
+        "parameter_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "name": "native_linux_find_first_zero_bit_packed",
+        "blocks": 1,
+        "declared_values": 5,
+        "parameter_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "name": "native_linux_find_next_bit_packed",
+        "blocks": 1,
+        "declared_values": 5,
+        "parameter_types": [
+          "readbuf",
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "name": "native_linux_find_next_zero_bit_packed",
+        "blocks": 1,
+        "declared_values": 5,
+        "parameter_types": [
+          "readbuf",
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "name": "packed_find_scan",
+        "blocks": 7,
+        "declared_values": 39,
+        "parameter_types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "name": "packed_find_provider",
+        "blocks": 3,
+        "declared_values": 14,
+        "parameter_types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "name": "packed_find_tail",
+        "blocks": 7,
+        "declared_values": 46,
+        "parameter_types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "name": "packed_find_low_bit",
+        "blocks": 4,
+        "declared_values": 14,
+        "parameter_types": [
+          "u64"
+        ],
+        "result": "u64"
+      }
+    ],
+    "method": "Inert line-based declaration and operand comparison only; no HIA parser/AST/compiler/subject invocation."
+  }
+}

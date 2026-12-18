@@ -1,0 +1,23 @@
+{
+  "schema": "heptakernel.root-pmm-packed-consumer-source-review.v1",
+  "status": "SOURCE_REVIEW_PASS_ACTUAL_NATIVE_PENDING",
+  "candidate": {
+    "bytes": 8641,
+    "sha256": "74042388dd204663e6315e85b18efcbdbb3efa9dd37319560a50304b3642b0fe",
+    "git_blob": "d6415ccc5bff5073c095cc8bd4aa72559d1ac51d"
+  },
+  "baseline": {
+    "bytes": 9956,
+    "sha256": "fcb371e383543d0dd810df918a170962cf9cd877673a9b2022a5ecaf051a2998",
+    "git_blob": "eafb204d33ed6425d2802e02a54e6407ce80146e"
+  },
+  "full_candidate_two_patch_inverse": true,
+  "full_baseline_one_patch_inverse": true,
+  "independent_semantic_argument": "The original pmm_bitmap_integrity scan returns bitmap error 4 if any reserved-prefix bit is zero or any padding bit from count through 8*ceil(count/8)-1 is one. Only after all bits pass does a free-count mismatch return 5. Thus, after unchanged request/header/geometry admission, the exact semantic predicate is: all [0,reserved) bits one; all [count,8*ceil(count/8)) bits zero; free equals the number of zero bits in [reserved,count). This predicate also holds for reserved=0 and reserved=count. Enumerating zero bits in [0,count) may reject the first zero below reserved, and otherwise count every zero once, provided tail validation still precedes the free-count result.\n\nThe complete-state readbuf is shifted logically by 512 bits, corresponding to the original 64-byte header. All bitmap calls start at offset>=512; geometry guarantees 1<=count<=65536 and 0<=reserved<=count. Sizes are at most 512+65536=66048, with no u64 arithmetic wrap. The existing minimal state length 64+ceil(count/8) supplies exactly ceil((512+count)/8) bytes. The qualified packed helper's per-byte final tail handles this minimal physical extent. For aligned ends the original provider consumes only complete accessible words. Padding-search end is 512+8*ceil(count/8), which has the same physical byte extent. Extra state bytes are outside every search bound.\n\nFor progress, a successful next-zero result p satisfies cursor<=p<512+count; the next cursor p+1 is strictly greater and <=512+count. The loop therefore terminates after at most count successful visits. A sentinel equal to the search limit must be handled before increment/count. Free accumulation is bounded by count. This is a source-level equivalence argument, independent of future compiler/native results. Exact candidate bytes, original-source inverse, typed imports and actual native behavior still require review.",
+  "harness_review": "Complete C fixture reader and independent linear oracle checked. Each of608 rows is applied to baseline and candidate under three distinct guard placements; all request/state/unused roots are disjoint, read-only during calls, and whole readable extents plus canaries are compared after every entry. Eight extra bytes remain outside bounded scan, and zero-length roots are tested at an inaccessible boundary in the right-aligned placement.",
+  "planned_native_entries": 3648,
+  "actual_compiler_calls": 0,
+  "actual_native_entries": 0,
+  "active_consumer_changed": false,
+  "boot101_changed": false
+}

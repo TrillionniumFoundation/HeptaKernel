@@ -1,0 +1,11 @@
+# PMM integrity using packed find-bit
+
+The inactive candidate replaces the manual bit scanner in the existing standalone PMM integrity checker. It retains the original f0 six-machine-word ABI, 24-byte request, 64-byte header, page/geometry limits and return priorities. The old active source and every boot101/allocator/ready-selector file remain unchanged.
+
+Candidate: d6415ccc5bff5073c095cc8bd4aa72559d1ac51d; comparison baseline: eafb204d33ed6425d2802e02a54e6407ce80146e. The baseline changes only its explicit link-views declaration and comparison symbol. The complete source relation restores the original a267 file from either version. The new scanner enumerates zero bits after fixed512 header bits and separately checks final padding, reusing the exact qualified packed/provider functions; it adds no range borrow or writer.
+
+The frozen 608-record binary fixture has a complete record identity table. The 7,185-byte C harness uses an independent linear oracle and compares baseline/candidate results in three physical placements, with guard pages and complete read-only input/canary checks. Expected future calls are1824 per version,3648 total. Shape, metadata, geometry, padding, reserved bits, free count, combined error priorities, maximum65536 count, reserved=count, ignored extra bytes, and inaccessible bitmap short-circuit cases are explicit. No candidate was run.
+
+The execution plan reuses the original58c compiler and existing bounded6d147 runner architecture. Two consumer double compiles are planned; the qualified packed444ce and providerff34 objects are reused without compilation. One actual GCC14 link plus one native campaign follows exact typed/physical byte binding. Expected closure is four objects,10 exports,4 imports,4 CALLs,4608 metadata bytes. Original120s/60s/600s/128MiB/64MiB bounds remain. A final dedicated runner and inverse must still be frozen for ROOT review; this package is not an execution receipt.
+
+Source-only means the consumer's compiler, linked object, native, live allocator, guest and boot qualifications remain null. Existing provider success does not supply those results. The fixture is preserved both as raw Git bytes and canonical base64. The base64 has been fully read back; no binary-text endpoint claim is made. ROOT alone owns refs.
