@@ -1,0 +1,38 @@
+{
+  "schema": "heptakernel.saved-hash-linked-review-source-relation.v1",
+  "parent": {
+    "bytes": 4217,
+    "sha256": "ea053836454b861f5e6b44e7b7086b8f67dce10b66b15778c9ce20848878f3b7",
+    "git_blob": "625b10c833adc48dde2706a8b399b75cf80e4ef2"
+  },
+  "candidate": {
+    "bytes": 4473,
+    "sha256": "3b37dee87eac2cb157dc165d0ac0e99996e73aef964ce78ba22ed3f47c228997",
+    "git_blob": "8170d66fcc5bfd6890154bd5adc8761cbf0f0a77"
+  },
+  "contexts": [
+    {
+      "before": "function verifyJhashWordsLinkedBytes(objectValues, nativeValues, identityData) {",
+      "after": "function verifyHashLinkedSavedBytes(objectValues, nativeValues, identityData, expected) {"
+    },
+    {
+      "before": "  need(objectIdentity.bytes===4400&&objectIdentity.sha256===\"5fb85c8f51033018f7c22e53f0ca8a06f284c731b84670e7cc7ed22e73c0338f\"&&objectIdentity.git_blob===\"245c0e14413cf156bf60e68b6a23c270459dfd2d\",\"frozen original object\");\n  need(ot.bytes===2554,\"complete original text size\");\n  const exports=[\"native_linux_jhash_3words\",\"native_linux_jhash_2words\",\"native_linux_jhash_1word\"],spans=[[2323,89],[2412,77],[2489,65]],bases=[];",
+      "after": "  need([\"bytes\",\"sha256\",\"git_blob\"].every(k=>objectIdentity[k]===expected.object[k]),\"whole observed object identity\");\n  need(ot.bytes===expected.text.bytes,\"complete original text size\");\n  const exports=expected.export_spans.map(x=>x.name),spans=expected.export_spans.map(x=>[x.offset,x.bytes]),bases=[];\n  need(exports.length>0&&exports.length===new Set(exports).size&&o.symbols.size===exports.length,\"exact object export set\");"
+    },
+    {
+      "before": "  const metadata=o.b.slice(om.offset,om.offset+om.bytes),linkedMetadata=n.b.slice(nm.offset,nm.offset+nm.bytes);need(metadata.every((v,i)=>v===linkedMetadata[i]),\"whole metadata equality\");",
+      "after": "  const metadata=o.b.slice(om.offset,om.offset+om.bytes),linkedMetadata=n.b.slice(nm.offset,nm.offset+nm.bytes);need(metadata.every((v,i)=>v===linkedMetadata[i]),\"whole metadata equality\");\n  need([\"bytes\",\"sha256\",\"git_blob\"].every(k=>identityData(text)[k]===expected.text[k]&&identityData(metadata)[k]===expected.metadata[k]),\"whole canonical text and independently predicted metadata identities\");"
+    },
+    {
+      "before": "  need(om.bytes===992&&nm.bytes===om.bytes&&om.flags===0&&nm.flags===0,\"metadata dimensions\");",
+      "after": "  need(om.bytes===expected.metadata.bytes&&nm.bytes===om.bytes&&om.flags===0&&nm.flags===0,\"metadata dimensions\");"
+    },
+    {
+      "before": "schema:\"heptakernel.jhash-words-linked-byte-review.v1\"",
+      "after": "schema:\"heptakernel.hash-components-saved-linked-byte-review.v1\""
+    }
+  ],
+  "whole_forward_inverse_equal": true,
+  "execution": "SOURCE_ONLY_NO_SAVED_OR_NEW_SUBJECT_RUN",
+  "scope": "Parameterize original complete linked-byte checks for newly emitted integer and byte jhash objects. No prior words checker or subject is replayed."
+}
