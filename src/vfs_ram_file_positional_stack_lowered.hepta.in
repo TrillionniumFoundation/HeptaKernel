@@ -50,47 +50,26 @@ block decode(b4_q:readbuf,b4_r:mutbuf,b4_s:mutbuf,b4_ql:usize,b4_sl:usize)
   b4_ok:bool = bool.and(b4_ab,b4_cd)
   branch b4_ok split(b4_q,b4_r,b4_s,b4_ql,b4_op,b4_ex,b4_n,b4_g,b4_sz,b4_pos,b4_cap,seek_op) invalid(b4_r)
 block split(sp_q:readbuf,sp_r:mutbuf,sp_s:mutbuf,sp_ql:usize,sp_op:u64,sp_ex:u64,sp_n:u64,sp_g:u64,sp_sz:u64,sp_pos:u64,sp_cap:u64,sp_seek:bool)
-  pw_eight:u64 = const() {"value":8}
-  pw_is:bool = compare.eq(sp_op,pw_eight)
-  branch pw_is pwrite_shape(sp_q,sp_r,sp_s,sp_ql,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap) split_pread(sp_q,sp_r,sp_s,sp_ql,sp_op,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap,sp_seek)
-block split_pread(sp_q2:readbuf,sp_r2:mutbuf,sp_s2:mutbuf,sp_ql2:usize,sp_op2:u64,sp_ex2:u64,sp_n2:u64,sp_g2:u64,sp_sz2:u64,sp_pos2:u64,sp_cap2:u64,sp_seek2:bool)
-  pr_seven:u64 = const() {"value":7}
-  pr_is:bool = compare.eq(sp_op2,pr_seven)
-  branch pr_is pread_shape(sp_q2,sp_r2,sp_s2,sp_ql2,sp_ex2,sp_n2,sp_g2,sp_sz2,sp_pos2) split_append(sp_q2,sp_r2,sp_s2,sp_ql2,sp_op2,sp_ex2,sp_n2,sp_g2,sp_sz2,sp_pos2,sp_cap2,sp_seek2)
-block pwrite_shape(ps_q:readbuf,ps_r:mutbuf,ps_s:mutbuf,ps_ql:usize,ps_ex:u64,ps_n:u64,ps_g:u64,ps_sz:u64,ps_pos:u64,ps_cap:u64)
-  phase_result_pwrite:u32 = call(ps_q,ps_r,ps_s,ps_ql,ps_ex,ps_n,ps_g,ps_sz,ps_pos,ps_cap) {"function":"ram_phase_pwrite"}
-  ret(phase_result_pwrite)
-block split_append(sa_q:readbuf,sa_r:mutbuf,sa_s:mutbuf,sa_ql:usize,sa_op:u64,sa_ex:u64,sa_n:u64,sa_g:u64,sa_sz:u64,sa_pos:u64,sa_cap:u64,sa_seek:bool)
-  ap_six:u64 = const() {"value":6}
-  ap_append:bool = compare.eq(sa_op,ap_six)
-  branch ap_append append_shape(sa_q,sa_r,sa_s,sa_ql,sa_ex,sa_n,sa_g,sa_sz,sa_pos,sa_cap) split_legacy(sa_q,sa_r,sa_s,sa_ql,sa_op,sa_ex,sa_n,sa_g,sa_sz,sa_pos,sa_cap,sa_seek)
-block pread_shape(pa_q:readbuf,pa_r:mutbuf,pa_s:mutbuf,pa_ql:usize,pa_ex:u64,pa_n:u64,pa_g:u64,pa_sz:u64,pa_pos:u64)
-  phase_result_pread:u32 = call(pa_q,pa_r,pa_s,pa_ql,pa_ex,pa_n,pa_g,pa_sz,pa_pos) {"function":"ram_phase_pread"}
-  ret(phase_result_pread)
-block split_legacy(lg_q:readbuf,lg_r:mutbuf,lg_s:mutbuf,lg_ql:usize,lg_op:u64,lg_ex:u64,lg_n:u64,lg_g:u64,lg_sz:u64,lg_pos:u64,lg_cap:u64,lg_seek:bool)
-  branch lg_seek extended(lg_r,lg_s,lg_ql,lg_op,lg_ex,lg_n,lg_g,lg_sz,lg_pos,lg_cap) wire(lg_q,lg_r,lg_s,lg_ql,lg_op,lg_ex,lg_n,lg_g,lg_sz,lg_pos,lg_cap)
-block append_shape(as_q:readbuf,as_r:mutbuf,as_s:mutbuf,as_ql:usize,as_ex:u64,as_n:u64,as_g:u64,as_sz:u64,as_pos:u64,as_cap:u64)
-  phase_result_append:u32 = call(as_q,as_r,as_s,as_ql,as_ex,as_n,as_g,as_sz,as_pos,as_cap) {"function":"ram_phase_append"}
-  ret(phase_result_append)
-block extended(ex_r:mutbuf,ex_s:mutbuf,ex_ql:usize,ex_op:u64,ex_ex:u64,ex_n:u64,ex_g:u64,ex_sz:u64,ex_pos:u64,ex_cap:u64)
-  ex_five:u64 = const() {"value":5}
-  ex_truncate:bool = compare.eq(ex_op,ex_five)
-  branch ex_truncate truncate_wire(ex_r,ex_s,ex_ql,ex_ex,ex_n,ex_g,ex_sz,ex_pos,ex_cap) seek_wire(ex_r,ex_s,ex_ql,ex_op,ex_ex,ex_n,ex_g,ex_sz,ex_pos,ex_cap)
-block truncate_wire(tw_r:mutbuf,tw_s:mutbuf,tw_ql:usize,tw_ex:u64,tw_n:u64,tw_g:u64,tw_sz:u64,tw_pos:u64,tw_cap:u64)
-  phase_result_truncate:u32 = call(tw_r,tw_s,tw_ql,tw_ex,tw_n,tw_g,tw_sz,tw_pos,tw_cap) {"function":"ram_phase_truncate"}
-  ret(phase_result_truncate)
-block seek_wire(sw_r:mutbuf,sw_s:mutbuf,sw_ql:usize,sw_op:u64,sw_ex:u64,sw_n:u64,sw_g:u64,sw_sz:u64,sw_pos:u64,sw_cap:u64)
-  phase_result_seek:u32 = call(sw_r,sw_s,sw_ql,sw_op,sw_ex,sw_n,sw_g,sw_sz,sw_pos,sw_cap) {"function":"ram_phase_seek"}
-  ret(phase_result_seek)
-block wire(b5_q:readbuf,b5_r:mutbuf,b5_s:mutbuf,b5_ql:usize,b5_op:u64,b5_ex:u64,b5_n:u64,b5_g:u64,b5_sz:u64,b5_pos:u64,b5_cap:u64)
-  phase_result_sequential:u32 = call(b5_q,b5_r,b5_s,b5_ql,b5_op,b5_ex,b5_n,b5_g,b5_sz,b5_pos,b5_cap) {"function":"ram_phase_sequential"}
-  ret(phase_result_sequential)
+  route_status_0:u32 = const() {"value":0}
+  route_status_1:u32 = call(sp_q,sp_r,sp_s,sp_ql,sp_op,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap,sp_seek,route_status_0) {"function":"ram_phase_pwrite"}
+  route_status_2:u32 = call(sp_q,sp_r,sp_s,sp_ql,sp_op,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap,sp_seek,route_status_1) {"function":"ram_phase_pread"}
+  route_status_3:u32 = call(sp_q,sp_r,sp_s,sp_ql,sp_op,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap,sp_seek,route_status_2) {"function":"ram_phase_append"}
+  route_status_4:u32 = call(sp_q,sp_r,sp_s,sp_ql,sp_op,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap,sp_seek,route_status_3) {"function":"ram_phase_truncate"}
+  route_status_5:u32 = call(sp_q,sp_r,sp_s,sp_ql,sp_op,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap,sp_seek,route_status_4) {"function":"ram_phase_seek"}
+  route_status_6:u32 = call(sp_q,sp_r,sp_s,sp_ql,sp_op,sp_ex,sp_n,sp_g,sp_sz,sp_pos,sp_cap,sp_seek,route_status_5) {"function":"ram_phase_sequential"}
+  ret(route_status_6)
 block reject(b24_r:mutbuf,b24_code:u32)
   b24_z:u64 = const() {"value":0}
   b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {"function":"response"}
   ret(b24_rc)
 end
-fn ram_phase_pwrite(ps_q:readbuf,ps_r:mutbuf,ps_s:mutbuf,ps_ql:usize,ps_ex:u64,ps_n:u64,ps_g:u64,ps_sz:u64,ps_pos:u64,ps_cap:u64) -> (u32) effects(read,write,trap) entry(pwrite_shape)
+fn ram_phase_pwrite(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32) -> (u32) effects(read,write,trap) entry(case_guard)
+block case_guard(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32)
+  case_expected:u64 = const() {"value":8}
+  case_active:bool = compare.eq(case_op,case_expected)
+  branch case_active pwrite_shape(case_q,case_r,case_s,case_ql,case_ex,case_n,case_g,case_sz,case_pos,case_cap) case_inactive(case_code)
+block case_inactive(case_previous:u32)
+  ret(case_previous)
 block pwrite_shape(ps_q:readbuf,ps_r:mutbuf,ps_s:mutbuf,ps_ql:usize,ps_ex:u64,ps_n:u64,ps_g:u64,ps_sz:u64,ps_pos:u64,ps_cap:u64)
   ps_max:u64 = const() {"value":4096}
   ps_ok:bool = compare.le(ps_n,ps_max)
@@ -197,7 +176,13 @@ block reject(b24_r:mutbuf,b24_code:u32)
   b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {"function":"response"}
   ret(b24_rc)
 end
-fn ram_phase_pread(pa_q:readbuf,pa_r:mutbuf,pa_s:mutbuf,pa_ql:usize,pa_ex:u64,pa_n:u64,pa_g:u64,pa_sz:u64,pa_pos:u64) -> (u32) effects(read,write,trap) entry(pread_shape)
+fn ram_phase_pread(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32) -> (u32) effects(read,write,trap) entry(case_guard)
+block case_guard(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32)
+  case_expected:u64 = const() {"value":7}
+  case_active:bool = compare.eq(case_op,case_expected)
+  branch case_active pread_shape(case_q,case_r,case_s,case_ql,case_ex,case_n,case_g,case_sz,case_pos) case_inactive(case_code)
+block case_inactive(case_previous:u32)
+  ret(case_previous)
 block pread_shape(pa_q:readbuf,pa_r:mutbuf,pa_s:mutbuf,pa_ql:usize,pa_ex:u64,pa_n:u64,pa_g:u64,pa_sz:u64,pa_pos:u64)
   pa_h:usize = const() {"value":32}
   pa_max:u64 = const() {"value":4096}
@@ -264,7 +249,13 @@ block reject(b24_r:mutbuf,b24_code:u32)
   b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {"function":"response"}
   ret(b24_rc)
 end
-fn ram_phase_append(as_q:readbuf,as_r:mutbuf,as_s:mutbuf,as_ql:usize,as_ex:u64,as_n:u64,as_g:u64,as_sz:u64,as_pos:u64,as_cap:u64) -> (u32) effects(read,write,trap) entry(append_shape)
+fn ram_phase_append(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32) -> (u32) effects(read,write,trap) entry(case_guard)
+block case_guard(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32)
+  case_expected:u64 = const() {"value":6}
+  case_active:bool = compare.eq(case_op,case_expected)
+  branch case_active append_shape(case_q,case_r,case_s,case_ql,case_ex,case_n,case_g,case_sz,case_pos,case_cap) case_inactive(case_code)
+block case_inactive(case_previous:u32)
+  ret(case_previous)
 block append_shape(as_q:readbuf,as_r:mutbuf,as_s:mutbuf,as_ql:usize,as_ex:u64,as_n:u64,as_g:u64,as_sz:u64,as_pos:u64,as_cap:u64)
   as_max:u64 = const() {"value":4096}
   as_ok:bool = compare.le(as_n,as_max)
@@ -404,7 +395,13 @@ block reject(b24_r:mutbuf,b24_code:u32)
   b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {"function":"response"}
   ret(b24_rc)
 end
-fn ram_phase_truncate(tw_r:mutbuf,tw_s:mutbuf,tw_ql:usize,tw_ex:u64,tw_n:u64,tw_g:u64,tw_sz:u64,tw_pos:u64,tw_cap:u64) -> (u32) effects(read,write,trap) entry(truncate_wire)
+fn ram_phase_truncate(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32) -> (u32) effects(read,write,trap) entry(case_guard)
+block case_guard(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32)
+  case_expected:u64 = const() {"value":5}
+  case_active:bool = compare.eq(case_op,case_expected)
+  branch case_active truncate_wire(case_r,case_s,case_ql,case_ex,case_n,case_g,case_sz,case_pos,case_cap) case_inactive(case_code)
+block case_inactive(case_previous:u32)
+  ret(case_previous)
 block truncate_wire(tw_r:mutbuf,tw_s:mutbuf,tw_ql:usize,tw_ex:u64,tw_n:u64,tw_g:u64,tw_sz:u64,tw_pos:u64,tw_cap:u64)
   tw_header:usize = const() {"value":24}
   tw_ok:bool = compare.eq(tw_ql,tw_header)
@@ -476,7 +473,16 @@ block reject(b24_r:mutbuf,b24_code:u32)
   b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {"function":"response"}
   ret(b24_rc)
 end
-fn ram_phase_seek(sw_r:mutbuf,sw_s:mutbuf,sw_ql:usize,sw_op:u64,sw_ex:u64,sw_n:u64,sw_g:u64,sw_sz:u64,sw_pos:u64,sw_cap:u64) -> (u32) effects(read,write,trap) entry(seek_wire)
+fn ram_phase_seek(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32) -> (u32) effects(read,write,trap) entry(case_guard)
+block case_guard(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32)
+  case_low:u64 = const() {"value":2}
+  case_high:u64 = const() {"value":4}
+  case_ge:bool = compare.ge(case_op,case_low)
+  case_le:bool = compare.le(case_op,case_high)
+  case_active:bool = bool.and(case_ge,case_le)
+  branch case_active seek_wire(case_r,case_s,case_ql,case_op,case_ex,case_n,case_g,case_sz,case_pos,case_cap) case_inactive(case_code)
+block case_inactive(case_previous:u32)
+  ret(case_previous)
 block seek_wire(sw_r:mutbuf,sw_s:mutbuf,sw_ql:usize,sw_op:u64,sw_ex:u64,sw_n:u64,sw_g:u64,sw_sz:u64,sw_pos:u64,sw_cap:u64)
   sw_header:usize = const() {"value":24}
   sw_ok:bool = compare.eq(sw_ql,sw_header)
@@ -550,7 +556,13 @@ block reject(b24_r:mutbuf,b24_code:u32)
   b24_rc:u32 = call(b24_r,b24_code,b24_z,b24_z,b24_z) {"function":"response"}
   ret(b24_rc)
 end
-fn ram_phase_sequential(b5_q:readbuf,b5_r:mutbuf,b5_s:mutbuf,b5_ql:usize,b5_op:u64,b5_ex:u64,b5_n:u64,b5_g:u64,b5_sz:u64,b5_pos:u64,b5_cap:u64) -> (u32) effects(read,write,trap) entry(wire)
+fn ram_phase_sequential(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32) -> (u32) effects(read,write,trap) entry(case_guard)
+block case_guard(case_q:readbuf,case_r:mutbuf,case_s:mutbuf,case_ql:usize,case_op:u64,case_ex:u64,case_n:u64,case_g:u64,case_sz:u64,case_pos:u64,case_cap:u64,case_seek:bool,case_code:u32)
+  case_high:u64 = const() {"value":1}
+  case_active:bool = compare.le(case_op,case_high)
+  branch case_active wire(case_q,case_r,case_s,case_ql,case_op,case_ex,case_n,case_g,case_sz,case_pos,case_cap) case_inactive(case_code)
+block case_inactive(case_previous:u32)
+  ret(case_previous)
 block wire(b5_q:readbuf,b5_r:mutbuf,b5_s:mutbuf,b5_ql:usize,b5_op:u64,b5_ex:u64,b5_n:u64,b5_g:u64,b5_sz:u64,b5_pos:u64,b5_cap:u64)
   b5_h:usize = const() {"value":24}
   b5_nu:usize = int.cast(b5_n) {"mode":"wrap"}
