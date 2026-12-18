@@ -1,0 +1,99 @@
+{
+  "schema": "heptakernel.pmm-bitmap-weight-kernel-integration-source-relation.v1",
+  "status": "SOURCE_ONLY",
+  "hia_relation": {
+    "path": "validation/pmm-bitmap-weight-kernel-source-8180/hia-name-relation.json",
+    "bytes": 1388,
+    "sha256": "fe4dd71f9325eea634a317a6423f8f19bfc1e3dadd94267d61d63a7f9e17fb35",
+    "git_blob": "386f827cb168158e13754e3f6415004355da160f"
+  },
+  "original_oracle": {
+    "path": "tests/test_pmm_bitmap_qemu.py",
+    "bytes": 3220,
+    "sha256": "5100b95f70fcad4837be0deccd6610e835be45592ccc9775065144b510c6c1dd",
+    "git_blob": "8378af4d04eff8b57215e154cc59381db64669f7"
+  },
+  "candidate_oracle": {
+    "path": "tests/test_pmm_bitmap_weight_qemu.py",
+    "bytes": 3234,
+    "sha256": "0aa155e58246df0b36d73481ba5e6299d05289cf154311bb0eb086d796b633b4",
+    "git_blob": "cb0e1d0b7f82ffab908c43af50081e10e77fb721"
+  },
+  "oracle_patches": [
+    {
+      "old": "Path(f\"build/pmm-bitmap-{mode}-multiboot.elf\")",
+      "new": "Path(f\"build/pmm-bitmap-weight-{mode}-multiboot.elf\")"
+    },
+    {
+      "old": "Path(\"build/pmm-bitmap-hardware-report.json\")",
+      "new": "Path(\"build/pmm-bitmap-weight-hardware-report.json\")"
+    }
+  ],
+  "original_make": {
+    "path": "Makefile",
+    "bytes": 265031,
+    "sha256": "755b2f34fafa91211b723884c68fafb853ebab444f040bbfea221249356b22c7",
+    "git_blob": "027fa32ca11062c1465bb0bd2dff48854bfaeec0"
+  },
+  "candidate_make": {
+    "path": "Makefile",
+    "bytes": 265069,
+    "sha256": "23a1ea532fd1c6f8d0d7d8a6a46a75dab52d489958db9802c23ec6d90f524ba6",
+    "git_blob": "c9dadfad0bd04b9a2a4000b5c880216464786dff"
+  },
+  "make_patch": {
+    "old": "s/usercopy.mk\n\ninclude tools/irq_user.mk\ninclude tools/hia_tls_prelink.mk\n\ninclude tools/shared_usercopy.mk\ninclude tools/pmm_bitmap_find_bit.mk\ninclude tools/pmm_bitmap_weight.mk\n",
+    "new": "s/usercopy.mk\n\ninclude tools/irq_user.mk\ninclude tools/hia_tls_prelink.mk\n\ninclude tools/shared_usercopy.mk\ninclude tools/pmm_bitmap_find_bit.mk\ninclude tools/pmm_bitmap_weight.mk\ninclude tools/pmm_bitmap_weight_hw.mk\n"
+  },
+  "make_appended_literal": "include tools/pmm_bitmap_weight_hw.mk\n",
+  "all_original_make_bytes_prefix_equal": true,
+  "oracle_forward_inverse_exact": true,
+  "original_core_definitions": {
+    "frame": [
+      "need",
+      "identity",
+      "canonical_object",
+      "compiler_call"
+    ],
+    "elf": [
+      "elf"
+    ],
+    "graph": [
+      "need",
+      "identity",
+      "metadata",
+      "object_record",
+      "signature"
+    ],
+    "bootstrap": [
+      "sha",
+      "load_lock",
+      "validate_compiler"
+    ]
+  },
+  "original_core_definition_execution": "Selected AST definitions only; no original main/bootstrap/test/graph launcher is imported or called.",
+  "new_builder": "Twelve authored coordination/data functions; it calls the two original compiler invocations only after fixed byte admission.",
+  "initial_builder": {
+    "path": "history/build_pmm_bitmap_weight_kernel_initial.py",
+    "bytes": 14304,
+    "sha256": "4db5d06486a976ffc8423413debb826a5f559c56168f52608b96b3e2d302fccd",
+    "git_blob": "ab7e46fdb6304572acd50cf8a7761300b56245b2"
+  },
+  "builder_publication_fix": {
+    "reason": "Do not publish Make target before the complete object/closure checks and final report succeed.",
+    "patches": [
+      {
+        "old": "    save(output / \"consumer.o\", one)\n    report[\"consumer\"] = identity(one)\n",
+        "new": "    save(output / \"consumer.pending.o\", one)\n    need(stable(output / \"consumer.pending.o\") == one, \"complete pending object readback\")\n    report[\"consumer\"] = identity(one)\n"
+      },
+      {
+        "old": "        save(output / \"report.json\", (json.dumps(report, indent=2, sort_keys=True) + \"\\n\").encode())\n\n\nif __name__",
+        "new": "        save(output / \"report.json\", (json.dumps(report, indent=2, sort_keys=True) + \"\\n\").encode())\n    # Publish the Make target only after all checks and the complete report.\n    # A failed check or report write leaves original streams and pending bytes,\n    # and cannot leave a target that a later Make invocation would accept.\n    need(not (output / \"consumer.o\").exists(), \"fresh final object target\")\n    (output / \"consumer.pending.o\").rename(output / \"consumer.o\")\n\n\nif __name__"
+      }
+    ]
+  },
+  "original_boot_and_linker_bytes_unchanged": true,
+  "old_pmm_nm_u_empty_gate_unchanged": true,
+  "new_image_link_difference": "Four variants replace original PMM object with the exact five-object typed closure; original 15 support objects and boot object remain. The no-op variant retains the original dishonest PMM object.",
+  "actual_new_compiler_or_guest_calls": 0
+}

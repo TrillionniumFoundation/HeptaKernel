@@ -1,0 +1,184 @@
+{
+  "schema": "heptakernel.pmm-bitmap-weight-kernel-native-abi.v1",
+  "status": "SOURCE_ONLY",
+  "source": {
+    "path": "src/pmm_bitmap_integrity_weight_kernel.hepta.in",
+    "bytes": 8538,
+    "sha256": "ed6ed4b37485f4e42f7a5cbfe3e326d7b14c0626483a783fe82d4bbf9473aa60",
+    "git_blob": "90a9b31b8e7e868b6f558e2dd1345fad94b38424"
+  },
+  "original_consumer": {
+    "path": "src/pmm_bitmap_integrity_weight.hepta.in",
+    "bytes": 8496,
+    "sha256": "b4a281d0195f9bc7e4a579ea4a88fdd7da6fd603b1c0c87510717273a2460196",
+    "git_blob": "ce901377c2687b8ff0eb88b315c46e9f8ed55ec0"
+  },
+  "prior_object": {
+    "path": "validation/pmm-bitmap-weight-compile-8180/original/output/compile/consumer.o",
+    "bytes": 8088,
+    "sha256": "35565aa15445b038dc02c88f962e74bdc104ec11c1ea331e3fb8a8a803e06722",
+    "git_blob": "40bc048c578baec1d718fba0f7773a155a2d2bba"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "native_abi": "SysV AMD64",
+  "public_symbol": "pmm_bitmap_integrity_f0",
+  "parameters": [
+    {
+      "name": "request",
+      "type": "readbuf",
+      "pointer_register": "RDI",
+      "length_register": "RSI",
+      "caller_bytes": 24
+    },
+    {
+      "name": "state",
+      "type": "mutbuf",
+      "pointer_register": "RDX",
+      "length_register": "RCX",
+      "caller_bytes": 8192
+    },
+    {
+      "name": "unused",
+      "type": "mutbuf",
+      "pointer_register": "R8",
+      "length_register": "R9",
+      "caller_bytes": 8
+    }
+  ],
+  "result": {
+    "type": "u32",
+    "register": "EAX",
+    "status": {
+      "0": "consistent complete bitmap",
+      "1": "request/state shape",
+      "2": "header/request identity",
+      "3": "geometry/extent",
+      "4": "header padding/reserved-prefix/tail bits",
+      "5": "free-count mismatch"
+    }
+  },
+  "effects": [
+    "read",
+    "trap"
+  ],
+  "machine_words": 6,
+  "metadata": {
+    "source_export_order": [
+      "pmm_bitmap_integrity_f0"
+    ],
+    "source_import_order": [
+      "native_linux_find_next_zero_bit_packed",
+      "native_linux_find_next_bit_packed",
+      "native_linux_bitmap_weight_packed"
+    ],
+    "exports": {
+      "pmm_bitmap_integrity_f0": {
+        "parameters": [
+          6,
+          7,
+          7
+        ],
+        "result": 3,
+        "effects": 10,
+        "call_sites": 0
+      }
+    },
+    "imports": {
+      "native_linux_find_next_zero_bit_packed": {
+        "parameters": [
+          6,
+          1,
+          1
+        ],
+        "result": 1,
+        "effects": 10,
+        "call_sites": 1
+      },
+      "native_linux_find_next_bit_packed": {
+        "parameters": [
+          6,
+          1,
+          1
+        ],
+        "result": 1,
+        "effects": 10,
+        "call_sites": 1
+      },
+      "native_linux_bitmap_weight_packed": {
+        "parameters": [
+          6,
+          3
+        ],
+        "result": 3,
+        "effects": 10,
+        "call_sites": 2
+      }
+    },
+    "contract": 1,
+    "magic": "HIALVW01",
+    "section": ".hia.abi",
+    "records": 4,
+    "external_calls": 4,
+    "expected_metadata_bytes": 1312
+  },
+  "borrow": {
+    "caller_owns_all_three_views": true,
+    "mutable_arguments_disjoint_from_all_live_arguments": true,
+    "stable_for_call": true,
+    "wrapper_alias_guard": false,
+    "retains_or_returns_borrow": false,
+    "state_read_loan_ends_before_return": true,
+    "writes_any_input": false
+  },
+  "geometry": {
+    "maximum_count": 65536,
+    "state_header_bytes": 64,
+    "state_bitmap_bit_offset": 512,
+    "packed_bitmap_bytes": "ceil(count/8)",
+    "extra_capacity_ignored": true
+  },
+  "composition": {
+    "reserved_check": "find_next_zero_bit_packed(state,512+reserved,512)==512+reserved",
+    "used_count": "weight_packed(state,512+count)-weight_packed(state,512)",
+    "tail_check": "find_next_bit_packed(state,512+8*ceil(count/8),512+count)==512+8*ceil(count/8)",
+    "error_precedence": "header/geometry/padding, reserved-prefix, dirty tail, free-count"
+  },
+  "caller": {
+    "source": {
+      "path": "arch/x86_64/boot.S",
+      "bytes": 275877,
+      "sha256": "84338cd0d19bad6cd313b9eeefbf690609bef1f968017f1ee5a0b56573682284",
+      "git_blob": "910f86aa70d3a89a5488ed2653d2ebaa8769e0d8"
+    },
+    "active_test_flags": [
+      "HEPTAKERNEL_TEST_COW_PTE_HW",
+      "HEPTAKERNEL_TEST_COW_INTEGRATED",
+      "HEPTAKERNEL_TEST_COW_FRAME_BINDING_HW",
+      "HEPTAKERNEL_TEST_PMM_BITMAP_COW_HW"
+    ],
+    "request_symbol": "pmm_bitmap_live_request",
+    "state_symbol": "owner_b_state",
+    "unused_symbol": "pmm_bitmap_live_unused",
+    "original_owner": "kernel.o f0 initializes and allocates the actual owner_b_state before this call",
+    "literal_owner": {
+      "base": 6291456,
+      "count": 17,
+      "reserved": 1,
+      "free": 14,
+      "first_bitmap_byte": 7
+    },
+    "whole_state_before_after_bytes": 8192,
+    "request_and_PTE_unchanged_checked": true,
+    "interrupt_scope": "The fixed boot source contains CLI before this path and no STI. This is sequential boot/COW test ownership, not SMP or arbitrary IRQ-context qualification.",
+    "kernel_stack_reservation_bytes": 262144
+  },
+  "qualification": {
+    "named_object": null,
+    "kernel_link": null,
+    "ten_hardware_cases": null,
+    "whole_kernel_stack": null,
+    "default_disk_init": false,
+    "frozen_boot101": false,
+    "SMP": false
+  }
+}
