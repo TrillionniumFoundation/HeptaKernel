@@ -57,7 +57,7 @@ generic and public bodies on distinct aligned unsigned-long arrays. Those
 arrays are populated by typed unsigned-long stores from declared unsigned-long
 temporaries; the original Linux bodies themselves are unchanged.
 
-The planned native fixture has 142 bit counts, both operations, all nine
+The original native fixture covered 142 bit counts, both operations, all nine
 source/destination placement combinations, four capacity shapes and three
 source patterns. Ordinary source pages are read-only during the HIA call, and
 complete source/destination accessible bodies are compared. All 65,536 byte
@@ -65,11 +65,11 @@ pairs are checked for both operations. Another 254 dirty-padding-only calls
 separately require return false, explicitly verify zero padding bits, and
 compare complete arrays.
 
-The finite plan is **162,034 HIA calls**: 146,770 legal successes, 15,228
+The completed finite campaign recorded **162,034 HIA calls**: 146,770 legal successes, 15,228
 legal short-view refusals, and 36 separately labelled raw-FFI no-access probes.
-It performs 293,108 logical original-C reference checks, four constant-zero C
-checks, and 32,494,592 independent bit calculations. These are planned counts,
-not observed native results.
+It completed 293,108 logical original-C reference checks, four constant-zero C
+checks, and 32,494,592 independent bit calculations. The complete original
+stdout records these observed counts.
 
 The UINT32_MAX and other large-count probes deliberately use absent backing
 and short declared lengths. They test early refusal/no-access control flow;
@@ -78,21 +78,28 @@ allocation.
 
 ## Current evidence
 
-The HIA source and methods are frozen. Pure JavaScript integer checks completed
-1,179,648 byte truth/mask cases and 320 quotient/residue word-mask cases.
-These checks evaluate authored arithmetic equations and fixture counts; they
-do not execute or interpret HIA.
+Two original HIA compiler invocations produced the same 10,064-byte object.
+One GCC build and one native run then exited successfully in the original
+session 32199, terminal 30c260. All command error streams are empty; both
+per-command and final owned-child cleanup checks completed with no extra
+signals or reaps. The original source, observer, streams and complete result
+remain preserved.
 
-No new HIA compile, GCC build, native entry or guest entry has run. The local
-execution environment went offline before the approved-method review completed.
-The frozen double-compile method differs from the published OR/XOR method only
-in the source path, source Git pin and component names. Actual execution remains
-a separate reviewed action.
+The successful calls returned 18,823 empty and 127,947 nonempty results.
+At page size 4,096, the fixture compared 278,691,584 whole-buffer bytes.
+Independent saved-image review checked all 8,567 HIA text bytes, all 672
+metadata bytes, both export placements, no object relocations and a
+nonexecutable stack in the actual 30,304-byte image.
 
-The first local authoring copy of the C harness predates two additional source
-assertions/setup refinements. The authoritative final harness is the Git blob
-7d36af9ddded8c01734eaa93e588a2fd46a12f9f; it must be materialized before any future
-native build. The HIA source used by the compile request has never changed.
+The prior 93-member compile archive is preserved. A separate 22-member archive
+retains all 21 added task originals and the exact sealer. ROOT checked all
+member bytes, modes, gzip CRC, complete TAR and canonical transport, and
+joined every one of the 115 preflight inventory records to the post-run
+inventory. Six host executables and both helpers retain their measured
+identities; this is not a hermetic host-library claim.
+
+[Original result and archive](../validation/linux-bitmap-and-inplace-words-native-8180/native-actual-README.md) ·
+[ROOT complete review](../validation/linux-bitmap-and-inplace-words-native-8180/root-native-review.json)
 
 Kernel adoption, whole-kernel stack, synchronization, IRQ, SMP and guest
 qualification remain open. The source contract is
