@@ -1,0 +1,17 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_ether_crc,native_linux_ether_crc_le)
+import native_linux_crc32_le(u32,readbuf) -> (u32) effects(read,trap)
+import native_linux_bitrev32(u32) -> (u32) effects(trap)
+fn native_linux_ether_crc(data:readbuf) -> (u32) effects(read,trap) entry(start)
+block start(data:readbuf)
+  seed:u32 = const() {"value":4294967295}
+  raw:u32 = call(seed,data) {"function":"native_linux_crc32_le"}
+  result:u32 = call(raw) {"function":"native_linux_bitrev32"}
+  ret(result)
+end
+fn native_linux_ether_crc_le(data:readbuf) -> (u32) effects(read,trap) entry(start)
+block start(data:readbuf)
+  seed:u32 = const() {"value":4294967295}
+  result:u32 = call(seed,data) {"function":"native_linux_crc32_le"}
+  ret(result)
+end
