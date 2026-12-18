@@ -1,0 +1,83 @@
+{
+  "schema": "heptakernel.crc32-native-method-relation.v1",
+  "parent": {
+    "bytes": 9589,
+    "sha256": "db7007d911539b5fd903a33a0df8baa395d31916ebe33cffbfa933daa2ecf2a1",
+    "git_blob": "ce889ab5463fa2c034de78f3b2a2987a18a1c023"
+  },
+  "candidate": {
+    "bytes": 8915,
+    "sha256": "de5554a63e1a292819ba2cf3eca92de21d518e0569abe82c2727156542e75fb0",
+    "git_blob": "32987af83fe4269cd7b5d4e0af2f8cf1b3bf0c72"
+  },
+  "contexts": [
+    {
+      "original": "HARNESS = ROOT / \"source/tests/linux_bitmap_and_inplace_words_native.c\"",
+      "replacement": "HARNESS = ROOT / \"source/tests/linux_crc32_native.c\""
+    },
+    {
+      "original": "OBJECT = ROOT / \"compile-01/bitmap-and-inplace-words.o\"",
+      "replacement": "OBJECT = ROOT / \"compile-01/crc32.o\""
+    },
+    {
+      "original": "REFERENCE = ROOT / \"source/tests/linux_bitmap_and_reference.h\"",
+      "replacement": "REFERENCE = ROOT / \"source/tests/linux_crc32_reference.h\""
+    },
+    {
+      "original": "if identity(reference)[\"git_blob\"] != \"1c4661062ebe2665adb441892088705335b69be5\":",
+      "replacement": "if identity(reference)[\"git_blob\"] != \"7f5557fe2ad609c55c9ef1e62a9e8e44e528e0a5\":"
+    },
+    {
+      "original": "if identity(source)[\"git_blob\"] != \"7d36af9ddded8c01734eaa93e588a2fd46a12f9f\" or identity(raw_object)[\"git_blob\"] != \"b134611afbdef31a04b9aa28b1d51a4a6585399e\":",
+      "replacement": "if identity(source)[\"git_blob\"] != \"649a4cf92cf9201cd534e9d184a588d8c1c95a01\" or identity(raw_object)[\"git_blob\"] != \"10c698d1537477db66e40cae7cbe7c9128d14536\":"
+    },
+    {
+      "original": "names = [\"native_linux_bitmap_and_inplace_words\", \"native_linux_bitmap_andnot_inplace_words\"]",
+      "replacement": "names = [\"native_linux_crc32_le\", \"native_linux_crc32_be\", \"native_linux_crc32c\"]"
+    },
+    {
+      "original": "                \"exports\": {name: {\"parameters\": [7, 6, 3], \"result\": 3, \"effects\": 14, \"call_sites\": 0} for name in names}}\n    profile = {\"section\": \".hia.abi\", \"magic\": \"HIALVW01\", \"records\": 2, \"external_calls\": 0, \"contract\": 1}",
+      "replacement": "                \"exports\": {name: {\"parameters\": [3, 6], \"result\": 3, \"effects\": 10, \"call_sites\": 0} for name in names}}\n    profile = {\"section\": \".hia.abi\", \"magic\": \"HIALVW01\", \"records\": 3, \"external_calls\": 0, \"contract\": 1}"
+    },
+    {
+      "original": "\"schema\": \"heptakernel.bitmap-and-inplace-words-native.v1\"",
+      "replacement": "\"schema\": \"heptakernel.crc32-native.v1\""
+    },
+    {
+      "original": "native = OUT / \"bitmap-and-inplace-words-native\"",
+      "replacement": "native = OUT / \"crc32-native\""
+    },
+    {
+      "original": "        values = list(range(130)) + [191,192,193,255,256,257,4095,4096,4097,65535,65536,65537]\n        page = observed.get(\"page_size\")\n        if type(page) is not int or page <= 0 or page > 1048576:\n            raise ValueError(\"Recorded page size\")\n        compared = 16777216 + 32512\n        for bits in values:\n            required = 8 * ((bits + 63) // 64)\n            capacity = ((required + 32 + page - 1) // page) * page\n            compared += 432 * capacity\n        expected = {\"status\": \"PASS\", \"operations\": 2, \"ordinary_bit_counts\": 142,\n                    \"patterns\": 3, \"placements\": 3, \"exhaustive_byte_pairs\": 65536,\n                    \"padding_only_calls\": 254, \"attempts\": 162034,\n                    \"valid_successes\": 146770, \"valid_short_view_no_write\": 15228,\n                    \"no_access_ffi_probes\": 36, \"probe_short\": 30, \"probe_zero\": 6,\n                    \"linux_reference_checks\": 293108, \"linux_constant_zero_checks\": 4,\n                    \"oracle_bits\": 32494592,\n                    \"whole_buffer_bytes_compared\": compared, \"page_size\": page, \"guest_entries\": 0}\n        if any(observed.get(key) != value for key, value in expected.items()) or observed.get(\"whole_buffer_bytes_compared\", 0) <= 0:\n            raise ValueError(\"Unexpected native result: \" + repr(observed))\n        if (type(observed.get(\"empty_results\")) is not int or type(observed.get(\"nonempty_results\")) is not int\n                or observed[\"empty_results\"] <= 0 or observed[\"nonempty_results\"] <= 0\n                or observed[\"empty_results\"] + observed[\"nonempty_results\"] != expected[\"valid_successes\"]):\n            raise ValueError(\"Expected both legal boolean results\")\n",
+      "replacement": "        page = observed.get(\"page_size\")\n        if type(page) is not int or page < 64 or page > 1048576:\n            raise ValueError(\"Recorded page size\")\n        capacity = ((4097 + 32 + page - 1) // page) * page\n        expected = {\"status\": \"PASS\", \"exports\": 3, \"ordinary_lengths\": 74,\n                    \"patterns\": 4, \"seeds\": 7, \"placements\": 3, \"single_byte_values\": 256,\n                    \"vector_cases\": 3865, \"ordinary_calls\": 34785,\n                    \"streaming_calls\": 14238, \"streaming_splits\": 7119,\n                    \"ffi_zero_calls\": 42, \"attempts\": 49065,\n                    \"linux_reference_calls\": 11847, \"polynomial_calls\": 18966,\n                    \"input_bytes\": 5607711,\n                    \"whole_buffer_bytes_compared\": 49023 * capacity,\n                    \"page_size\": page, \"capacity\": capacity,\n                    \"known_raw_answers\": 3, \"guest_entries\": 0}\n        if any(observed.get(key) != value for key, value in expected.items()) or observed.get(\"whole_buffer_bytes_compared\", 0) <= 0:\n            raise ValueError(\"Unexpected native result: \" + repr(observed))\n"
+    }
+  ],
+  "complete_forward_and_inverse": true,
+  "unchanged_top_level_functions": [
+    "identity",
+    "regular",
+    "select",
+    "child_limits"
+  ],
+  "unchanged_nested_function": "invoke",
+  "unchanged_selected_source_functions": [
+    "owned_child_pids",
+    "begin_child_ownership",
+    "close_owned_descendants",
+    "wrapper_stop_signal",
+    "need",
+    "identity",
+    "canonical_object"
+  ],
+  "unchanged_execution": {
+    "GCC_calls": 1,
+    "native_calls": 1,
+    "per_call_timeout_seconds": 60,
+    "internal_alarm_seconds": 180,
+    "child_CPU_seconds": 120,
+    "child_AS_bytes": 2147483648,
+    "child_FSIZE_bytes": 8388608,
+    "CORE": 0
+  },
+  "new_subject_calls": 0
+}
