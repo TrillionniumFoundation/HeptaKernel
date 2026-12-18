@@ -1,0 +1,50 @@
+{
+  "schema": "heptakernel.vm-account-prefix-transport-budget-authored-test-relation.v1",
+  "baseline_method": {
+    "bytes": 11607,
+    "git_blob": "0241daf4665c225e5cda89fcdb62b780cf7c4174",
+    "sha256": "00f1508b1310bf9269f49eafa4f78e28f64279d34b2e97276a6ee23e485cae2f"
+  },
+  "candidate_method": {
+    "bytes": 15651,
+    "sha256": "43478683ec8180444ef83ca97696cd650a58f6df7b87d3fde784a5adaf9be1b1",
+    "git_blob": "285af47f96b06aba6dc098e9f9966da3c366fae5"
+  },
+  "contexts": [
+    {
+      "label": "fresh regression directory",
+      "before": "BASE = Path(\"/tmp/heptakernel-8180-guest-prefix-transport\")",
+      "after": "BASE = Path(\"/tmp/heptakernel-8180-guest-prefix-transport-budget-repair-01\")"
+    },
+    {
+      "label": "new fixed candidate",
+      "before": "EXPECTED = \"4a7e03cc159fbcac0f2b34111b25bf53ef47edce\"",
+      "after": "EXPECTED = \"d2e2ae1dff549b1d1b5d8b3046eecb9bcaffde98\""
+    },
+    {
+      "label": "fresh output",
+      "before": "OUTPUT = BASE / \"data-tests-02\"",
+      "after": "OUTPUT = BASE / \"data-tests-01\""
+    },
+    {
+      "label": "complete synthetic callback",
+      "before": "def callback(root, log):\n    def budget(*, pending_bytes=0):\n        sizes = []\n        for path in root.rglob(\"*\"):\n            value = path.lstat()\n            if stat.S_ISREG(value.st_mode):\n                sizes.append(value.st_size)\n            elif not stat.S_ISDIR(value.st_mode):\n                raise ValueError(\"synthetic budget refuses special paths\")\n        size = sum(sizes)\n        report = {\"maximum_total_bytes\":128*1024*1024,\"physical_bytes\":size,\n                  \"pending_output_bytes\":pending_bytes,\"total_with_pending\":size+pending_bytes}\n        log.append(report)\n        return report\n    return budget\n\n\n",
+      "after": "def callback(root, log):\n    setup = root / \"setup\"\n    setup.mkdir(exist_ok=True)\n    def budget(*, pending_bytes=0):\n        roots = {\"task\":str(root),\"checkout\":str(SOURCE.parent.resolve()),\"setup\":str(setup)}\n        inventory = {}\n        for folder in roots.values():\n            for path in Path(folder).rglob(\"*\"):\n                value = path.lstat()\n                if stat.S_ISREG(value.st_mode):\n                    inventory[str(path)] = {\"bytes\":value.st_size,\"mode\":stat.S_IMODE(value.st_mode)}\n                elif not stat.S_ISDIR(value.st_mode):\n                    raise ValueError(\"synthetic budget refuses special paths\")\n        size = sum(row[\"bytes\"] for row in inventory.values())\n        report = {\"roots\":roots,\"inventory\":inventory,\"physical_files\":len(inventory),\n                  \"maximum_total_bytes\":128*1024*1024,\"physical_bytes\":size,\n                  \"pending_output_bytes\":pending_bytes,\"total_with_pending\":size+pending_bytes}\n        log.append(report)\n        return report\n    return budget\n\n\n"
+    },
+    {
+      "label": "exact aggregate limit using bounded sparse authored files",
+      "before": "    def budget_reject(root):\n        wanted=fixture(root);called=[]\n        def reject_pending(*,pending_bytes=0):\n            called.append(pending_bytes)\n            size=128*1024*1024 if pending_bytes else sum(map(len,wanted.values()))\n            return {\"maximum_total_bytes\":128*1024*1024,\"physical_bytes\":size,\n                    \"pending_output_bytes\":pending_bytes,\"total_with_pending\":size+pending_bytes}\n        rejected=False\n        try:\n            namespace[\"archive_prefix\"](root,\"prefixes/00\",\"archives/00.tar.gz\",\"archives/00.json\",global_budget=reject_pending)\n        except ValueError:\n            rejected=True\n        need(rejected and any(called),\"whole aggregate refusal before first output\")\n        need(not (root/\"archives\").exists() and all((root/k).read_bytes()==v for k,v in wanted.items()),\"budget refusal preserves original raw\")\n        return {\"whole_budget_refused\":True}\n",
+      "after": "    def budget_reject(root):\n        wanted=fixture(root);called=[]\n        honest=callback(root,called)\n        remaining=128*1024*1024-honest()[\"physical_bytes\"]\n        # Sparse authored filler counts real logical file sizes without reading\n        # or allocating a128MiB buffer. No actual capture budget is claimed.\n        ordinal=0\n        while remaining:\n            size=min(64*1024*1024,remaining)\n            path=root/\"setup\"/(\"authored-sparse-\"+str(ordinal)+\".bin\")\n            with path.open(\"xb\") as stream:\n                stream.truncate(size)\n            path.chmod(0o600)\n            remaining-=size;ordinal+=1\n        need(honest()[\"physical_bytes\"]==128*1024*1024,\"complete synthetic aggregate exactly at cap\")\n        rejected=False\n        try:\n            namespace[\"archive_prefix\"](root,\"prefixes/00\",\"archives/00.tar.gz\",\"archives/00.json\",\n                                        global_budget=honest)\n        except ValueError:\n            rejected=True\n        need(rejected and any(row[\"pending_output_bytes\"] for row in called),\n             \"whole aggregate refusal before first output\")\n        need(not (root/\"archives\").exists() and all((root/k).read_bytes()==v for k,v in wanted.items()),\n             \"budget refusal preserves original raw\")\n        return {\"whole_budget_refused\":True,\"authored_sparse_files\":ordinal}\n"
+    },
+    {
+      "label": "eleven new local-path and arithmetic controls",
+      "before": "    ordinary=packed_rows([(\"prefixes/00/a.bin\",b\"abc\")])",
+      "after": "    def budget_contract_reject(root, kind, message):\n        wanted=fixture(root);log=[];honest=callback(root,log)\n        def bad(*,pending_bytes=0):\n            row=honest(pending_bytes=pending_bytes)\n            if kind==\"outside-task\":\n                other=root/\"unrelated-task\";other.mkdir(exist_ok=True)\n                row[\"roots\"][\"task\"]=str(other)\n            elif kind==\"missing-roots\":\n                row.pop(\"roots\")\n            elif kind==\"missing-raw\":\n                row[\"inventory\"].pop(str(root/\"prefixes/00/a.bin\"))\n            elif kind==\"missing-source\":\n                row[\"inventory\"].pop(str(SOURCE))\n            elif kind==\"wrong-source-mode\":\n                row[\"inventory\"][str(SOURCE)][\"mode\"]^=0o100\n            elif kind==\"wrong-raw-mode\":\n                row[\"inventory\"][str(root/\"prefixes/00/a.bin\")][\"mode\"]^=0o200\n            elif kind==\"wrong-raw-size\":\n                row[\"inventory\"][str(root/\"prefixes/00/a.bin\")][\"bytes\"]+=1\n            if \"inventory\" in row:\n                row[\"physical_files\"]=len(row[\"inventory\"])\n                row[\"physical_bytes\"]=sum(x[\"bytes\"] for x in row[\"inventory\"].values())\n                row[\"total_with_pending\"]=row[\"physical_bytes\"]+pending_bytes\n            if kind==\"wrong-file-count\":\n                row[\"physical_files\"]+=1\n            elif kind==\"wrong-sum\":\n                row[\"physical_bytes\"]+=1\n                row[\"total_with_pending\"]+=1\n            elif kind==\"wrong-pending\":\n                row[\"pending_output_bytes\"]+=1\n                row[\"total_with_pending\"]+=1\n            elif kind==\"wrong-limit\":\n                row[\"maximum_total_bytes\"]+=1\n            return row\n        caught=None\n        try:\n            namespace[\"archive_prefix\"](root,\"prefixes/00\",\"archives/00.tar.gz\",\"archives/00.json\",\n                                        global_budget=bad)\n        except ValueError as error:\n            caught=str(error)\n        need(caught is not None and message in caught,\"expected local budget rejection: \"+kind)\n        need(not (root/\"archives\").exists() and\n             all((root/name).read_bytes()==raw for name,raw in wanted.items()),\n             \"budget contract refusal preserves all raw evidence\")\n        return {\"rejected_before_persistent_output\":True,\"reason\":caught,\"raw_files_preserved\":3}\n    for kind,message in (\n        (\"outside-task\",\"campaign is inside\"),\n        (\"missing-roots\",\"complete canonical workflow roots\"),\n        (\"missing-raw\",\"every actual campaign and source path\"),\n        (\"missing-source\",\"every actual campaign and source path\"),\n        (\"wrong-source-mode\",\"every actual campaign and source path\"),\n        (\"wrong-raw-mode\",\"every actual campaign and source path\"),\n        (\"wrong-raw-size\",\"every actual campaign and source path\"),\n        (\"wrong-file-count\",\"original whole physical budget\"),\n        (\"wrong-sum\",\"original whole physical budget\"),\n        (\"wrong-pending\",\"original whole physical budget\"),\n        (\"wrong-limit\",\"original whole physical budget\")):\n        run(\"budget-contract-\"+kind,False,\n            lambda root,kind=kind,message=message:budget_contract_reject(root,kind,message))\n\n    ordinary=packed_rows([(\"prefixes/00/a.bin\",b\"abc\")])"
+    }
+  ],
+  "whole_forward": true,
+  "whole_inverse": true,
+  "baseline_case_labels_preserved": 26,
+  "additional_local_budget_cases": 11,
+  "source_was_not_modified_for_tests": true
+}

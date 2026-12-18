@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Source-only lossless storage for one original guest-prefix capture.
+
+This module never launches a process or guest and never qualifies guest results.
+The enclosing, separately bound campaign owns the whole physical budget. Its
+mandatory callback must count every task/checkout/setup/source/tool/archive/raw
+path before each write. Distinct physical copies are each charged.
+
+Only raw files already matched byte-for-byte against a complete persistent
+archive may be released. A failed capture retains exactly the same status after
+packing. The original compressed archive and manifest are never deleted here.
+"""
+from __future__ import annotations
+
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import tarfile
+import zlib
+
+ACTUAL_BINDING = None
+MAX_FILES = 96
+MAX_FILE_BYTES = 64 * 1024 * 1024
+MAX_ALL_BYTES = 128 * 1024 * 1024
+CHUNK_BYTES = 65536
+SCHEMA = "heptakernel.vm-account-prefix-lossless-archive.v1"
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def identity(raw):
+    need(type(raw) is bytes, "immutable complete bytes")
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+
+def exact_id(row):
+    need(type(row) is dict, "identity object")
+    value = {key: row[key] for key in ("bytes", "sha256", "git_blob")}
+    need(type(value["bytes"]) is int and 0 <= value["bytes"] <= MAX_FILE_BYTES,
+         "bounded exact identity size")
+    for key, length in (("sha256", 64), ("git_blob", 40)):
+        need(type(value[key]) is str and re.fullmatch("[0-9a-f]{" + str(length) + "}", value[key]),
+             "canonical complete digest")
+    return value
+
+
+def exact_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            need(key not in result, "duplicate JSON key")
+            result[key] = value
+        return result
+    def reject(value):
+        raise ValueError("nonfinite JSON " + value)
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=reject)
+
+
+def relative(name):
+    need(type(name) is str and name and name.isascii() and name.isprintable()
+         and "\\" not in name, "plain relative name")
+    value = PurePosixPath(name)
+    need(not value.is_absolute() and value.as_posix() == name
+         and all(part not in ("", ".", "..") for part in value.parts),
+         "canonical relative name")
+    return value
+
+
+def directory(path):
+    path = Path(path)
+    need(path.is_absolute() and path.resolve(strict=True) == path
+         and not path.is_symlink() and path.is_dir(), "canonical real directory")
+    return path
+
+
+def under(root, name, *, parents_exist=True):
+    path = root
+    pieces = relative(name).parts
+    for index, part in enumerate(pieces):
+        path = path / part
+        if path.exists() or path.is_symlink():
+            need(not path.is_symlink(), "no symlink in a transport path")
+            if index < len(pieces) - 1:
+                need(path.is_dir(), "real parent directory")
+        elif parents_exist and index < len(pieces) - 1:
+            raise ValueError("missing transport parent")
+    need(path.is_relative_to(root), "transport path remains beneath root")
+    return path
+
+
+def stable(path):
+    path = Path(path)
+    need(path.is_absolute() and path.resolve(strict=True) == path
+         and not path.is_symlink(), "canonical original regular path")
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_FILE_BYTES
+         and not stat.S_IMODE(before.st_mode) & 0o7000, "bounded ordinary file without special mode")
+    with path.open("rb") as source:
+        opened = os.fstat(source.fileno())
+        need((opened.st_dev, opened.st_ino) == (before.st_dev, before.st_ino), "same opened file")
+        raw = source.read(MAX_FILE_BYTES + 1)
+        after = os.fstat(source.fileno())
+    fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    need(all(getattr(before, key) == getattr(after, key) == getattr(path.lstat(), key)
+             for key in fields) and len(raw) == before.st_size, "whole stable original file")
+    return raw, {"mode": stat.S_IMODE(before.st_mode), **identity(raw)}
+
+
+def charge(campaign_root, global_budget, pending_bytes=0):
+    root = directory(campaign_root)
+    need(callable(global_budget) and type(pending_bytes) is int and pending_bytes >= 0,
+         "mandatory complete workflow budget callback")
+    observed = global_budget(pending_bytes=pending_bytes)
+    need(type(observed) is dict and type(observed.get("roots")) is dict
+         and set(observed["roots"]) == {"task", "checkout", "setup"},
+         "complete canonical workflow roots")
+    roots = {name: directory(path) for name, path in observed["roots"].items()}
+    need(root.is_relative_to(roots["task"]), "campaign is inside the charged task root")
+    rows = observed.get("inventory")
+    need(type(rows) is dict, "complete physical workflow inventory")
+    for name, row in rows.items():
+        need(type(name) is str and Path(name).is_absolute() and str(Path(name)) == name
+             and Path(name).resolve(strict=True) == Path(name),
+             "canonical physical inventory path")
+        need(type(row) is dict and type(row.get("bytes")) is int
+             and 0 <= row["bytes"] <= MAX_FILE_BYTES
+             and type(row.get("mode")) is int and 0 <= row["mode"] <= 0o7777,
+             "bounded physical inventory size and mode")
+    actual_paths = []
+    for path in sorted(root.rglob("*")):
+        need(not path.is_symlink(), "no symbolic campaign path in budget")
+        if not path.is_dir():
+            actual_paths.append(path)
+    own = Path(__file__)
+    need(own.is_absolute() and own.resolve(strict=True) == own
+         and not own.is_symlink(), "canonical complete transport source path")
+    actual_paths.append(own)
+    for path in actual_paths:
+        before = path.lstat()
+        need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_FILE_BYTES,
+             "ordinary bounded campaign/source file")
+        name = str(path)
+        need(name in rows and rows[name]["bytes"] == before.st_size
+             and rows[name]["mode"] == stat.S_IMODE(before.st_mode),
+             "every actual campaign and source path is in the same global budget")
+        after = path.lstat()
+        fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+        need(all(getattr(before, key) == getattr(after, key) for key in fields),
+             "stable campaign/source size and mode during budget admission")
+    fields = ("physical_files", "physical_bytes", "pending_output_bytes",
+              "total_with_pending", "maximum_total_bytes")
+    need(all(type(observed.get(key)) is int for key in fields)
+         and observed["physical_files"] == len(rows)
+         and observed["physical_bytes"] == sum(row["bytes"] for row in rows.values())
+         and observed["physical_bytes"] >= 0
+         and observed["pending_output_bytes"] == pending_bytes
+         and observed["total_with_pending"] == observed["physical_bytes"] + pending_bytes
+         and observed["maximum_total_bytes"] == MAX_ALL_BYTES
+         and observed["total_with_pending"] <= MAX_ALL_BYTES,
+         "original whole physical budget, never a per-prefix substitute")
+    return observed
+
+
+def inventory(root, prefix):
+    campaign = directory(root)
+    base = under(campaign, prefix)
+    need(base.is_dir() and not base.is_symlink(), "existing original prefix directory")
+    rows, total = {}, 0
+    for path in sorted(base.rglob("*")):
+        need(not path.is_symlink(), "no symbolic original prefix member")
+        if path.is_dir():
+            continue
+        name = path.relative_to(campaign).as_posix()
+        relative(name)
+        raw, row = stable(path)
+        total += len(raw)
+        need(len(rows) < MAX_FILES and total <= MAX_ALL_BYTES,
+             "original 96-member and 128MiB complete prefix bounds")
+        rows[name] = row
+    need(rows, "nonempty original prefix")
+    return rows
+
+
+def write_fresh(root, name, raw, mode, *, global_budget):
+    need(type(raw) is bytes and len(raw) <= MAX_FILE_BYTES
+         and type(mode) is int and 0 <= mode <= 0o777, "bounded whole output and ordinary mode")
+    path = under(root, name, parents_exist=False)
+    need(not path.exists() and not path.is_symlink(), "fresh output preserves every earlier attempt")
+    current = root
+    for piece in relative(name).parts[:-1]:
+        current = current / piece
+        if not current.exists():
+            current.mkdir(mode=0o700)
+        need(current.is_dir() and not current.is_symlink(), "real new output parents")
+    charge(root, global_budget, len(raw))
+    with path.open("xb") as target:
+        os.fchmod(target.fileno(), mode)
+        for offset in range(0, len(raw), CHUNK_BYTES):
+            block = raw[offset:offset + CHUNK_BYTES]
+            charge(root, global_budget, len(block))
+            need(target.write(block) == len(block), "complete output chunk")
+            target.flush()
+        os.fsync(target.fileno())
+    saved, row = stable(path)
+    need(saved == raw and row["mode"] == mode, "whole persistent output readback")
+    charge(root, global_budget)
+    return {"path": name, **row}
+
+
+def decode_archive(packed):
+    """Read bounded gzip/USTAR directly; never extract or trust archive paths."""
+    need(type(packed) is bytes and len(packed) <= MAX_FILE_BYTES
+         and packed[:8] == b"\x1f\x8b\x08\x00\x00\x00\x00\x00",
+         "ordinary zero-time single gzip member")
+    decoder = zlib.decompressobj(31)
+    raw = decoder.decompress(packed, MAX_ALL_BYTES + 1)
+    need(len(raw) <= MAX_ALL_BYTES and decoder.eof
+         and not decoder.unconsumed_tail and not decoder.unused_data,
+         "one whole bounded gzip with CRC/ISIZE and no trailing member")
+    need(len(raw) % 512 == 0, "aligned complete USTAR")
+    def octal(value):
+        value = value.rstrip(b"\0 ").lstrip(b" ")
+        need(not value or re.fullmatch(rb"[0-7]+", value), "canonical octal USTAR field")
+        return int(value or b"0", 8)
+    def field(value):
+        head, separator, tail = value.partition(b"\0")
+        need(not separator or not any(tail), "zero-padded USTAR string")
+        return head.decode("ascii")
+    pos, files, rows, total = 0, {}, {}, 0
+    while pos + 512 <= len(raw):
+        header = raw[pos:pos + 512]
+        if not any(header):
+            need(len(raw) - pos >= 1024 and not any(raw[pos:]), "two end blocks and all zero tail")
+            need(files, "nonempty archive")
+            return files, rows
+        need(header[257:265] == b"ustar\x0000" and header[156:157] == b"0",
+             "only ordinary original USTAR files")
+        need(octal(header[148:156]) == sum(header[:148]) + 8 * 32 + sum(header[156:]),
+             "whole USTAR header checksum")
+        name, prefix = field(header[:100]), field(header[345:500])
+        name = (prefix + "/" if prefix else "") + name
+        relative(name)
+        need(name not in files, "unique original archive member")
+        mode, size = octal(header[100:108]), octal(header[124:136])
+        need(mode <= 0o777 and octal(header[108:116]) == octal(header[116:124])
+             == octal(header[136:148]) == 0, "original ordinary mode and zero owner/time")
+        need(not any(header[157:257]) and not any(header[265:329])
+             and not any(header[329:345]) and not any(header[500:]),
+             "no link, owner, device or header extension")
+        need(size <= MAX_FILE_BYTES and pos + 512 + size <= len(raw), "whole bounded original member")
+        body = raw[pos + 512:pos + 512 + size]
+        end = pos + 512 + ((size + 511) // 512) * 512
+        need(not any(raw[pos + 512 + size:end]), "zero member padding")
+        total += size
+        need(len(files) < MAX_FILES and total <= MAX_ALL_BYTES, "original complete archive caps")
+        files[name], rows[name] = body, {"mode": mode, **identity(body)}
+        pos = end
+    raise ValueError("missing complete USTAR termination")
+
+
+def checked_layout(prefix, archive_name, manifest_name):
+    prefix_path = relative(prefix)
+    archive_path, manifest_path = relative(archive_name), relative(manifest_name)
+    need(archive_path != manifest_path and archive_path != prefix_path and manifest_path != prefix_path
+         and not archive_path.is_relative_to(prefix_path) and not manifest_path.is_relative_to(prefix_path)
+         and not prefix_path.is_relative_to(archive_path) and not prefix_path.is_relative_to(manifest_path),
+         "persistent archive and manifest remain disjoint from releasable raw prefix")
+    return prefix_path
+
+
+def verify_bundle(campaign_root, bundle):
+    root = directory(campaign_root)
+    need(type(bundle) is dict and set(bundle) == {"prefix", "archive", "manifest"},
+         "complete explicit archive bundle")
+    prefix = checked_layout(bundle["prefix"], bundle["archive"]["path"], bundle["manifest"]["path"])
+    packed, archive_row = stable(under(root, bundle["archive"]["path"]))
+    manifest_raw, manifest_row = stable(under(root, bundle["manifest"]["path"]))
+    for actual, expected in ((archive_row, bundle["archive"]), (manifest_row, bundle["manifest"])):
+        need({key: actual[key] for key in ("bytes", "sha256", "git_blob")} == exact_id(expected)
+             and actual["mode"] == expected["mode"] == 0o600, "whole persistent bundle identities and modes")
+    manifest = exact_json(manifest_raw)
+    need(set(manifest) == {"schema", "prefix", "archive", "members", "member_count", "member_bytes",
+                           "transport_only", "guest_result_changed"}
+         and manifest["schema"] == SCHEMA and manifest["prefix"] == bundle["prefix"]
+         and manifest["archive"] == bundle["archive"] and manifest["transport_only"] is True
+         and manifest["guest_result_changed"] is False, "exact lossless transport manifest")
+    files, rows = decode_archive(packed)
+    need(all(relative(name).is_relative_to(prefix) and relative(name) != prefix for name in files),
+         "every original member is inside the one declared prefix")
+    need(rows == manifest["members"] and len(rows) == manifest["member_count"]
+         and sum(row["bytes"] for row in rows.values()) == manifest["member_bytes"],
+         "whole original archive members, modes and counts")
+    need(stable(under(root, bundle["archive"]["path"])) == (packed, archive_row)
+         and stable(under(root, bundle["manifest"]["path"])) == (manifest_raw, manifest_row),
+         "persistent original bundle unchanged through decoding")
+    return files, rows
+
+
+def archive_prefix(campaign_root, prefix, archive_name, manifest_name, *, global_budget):
+    """Create a complete lossless bundle; leave every original raw file present."""
+    root = directory(campaign_root)
+    checked_layout(prefix, archive_name, manifest_name)
+    rows = inventory(root, prefix)
+    charge(root, global_budget)
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as target:
+        for name, expected in rows.items():
+            raw, actual = stable(under(root, name))
+            need(actual == expected, "whole original prefix unchanged before packing")
+            item = tarfile.TarInfo(name)
+            item.size, item.mode, item.mtime = len(raw), expected["mode"], 0
+            item.uid = item.gid = 0
+            item.uname = item.gname = ""
+            target.addfile(item, io.BytesIO(raw))
+    tar_bytes = buffer.getvalue()
+    need(len(tar_bytes) <= MAX_ALL_BYTES, "original complete archive byte cap includes TAR headers")
+    packed = gzip.compress(tar_bytes, mtime=0)
+    decoded, decoded_rows = decode_archive(packed)
+    need(decoded_rows == rows and inventory(root, prefix) == rows, "complete original tree and archive equality")
+    for name, raw in decoded.items():
+        need(stable(under(root, name))[0] == raw, "byte-for-byte original data roundtrip")
+    archive_id = {"path": archive_name, "mode": 0o600, **identity(packed)}
+    manifest = {"schema": SCHEMA, "prefix": prefix, "archive": archive_id,
+                "members": rows, "member_count": len(rows),
+                "member_bytes": sum(row["bytes"] for row in rows.values()),
+                "transport_only": True, "guest_result_changed": False}
+    manifest_raw = (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode()
+    need(len(manifest_raw) <= MAX_FILE_BYTES, "bounded complete archive manifest")
+    charge(root, global_budget, len(packed) + len(manifest_raw))
+    write_fresh(root, archive_name, packed, 0o600, global_budget=global_budget)
+    manifest_id = write_fresh(root, manifest_name, manifest_raw, 0o600, global_budget=global_budget)
+    bundle = {"prefix": prefix, "archive": archive_id, "manifest": manifest_id}
+    recovered, recovered_rows = verify_bundle(root, bundle)
+    need(recovered == decoded and recovered_rows == rows and inventory(root, prefix) == rows,
+         "all persistent bundle and original raw bytes finally agree")
+    charge(root, global_budget)
+    return bundle
+
+
+def materialize_prefix(campaign_root, bundle, *, global_budget):
+    """Restore into a fresh prefix only; retain the original persistent bundle."""
+    root = directory(campaign_root)
+    files, rows = verify_bundle(root, bundle)
+    prefix = under(root, bundle["prefix"], parents_exist=False)
+    need(not prefix.exists() and not prefix.is_symlink(), "fresh materialization cannot overwrite saved evidence")
+    charge(root, global_budget, sum(row["bytes"] for row in rows.values()))
+    for name, raw in files.items():
+        observed = write_fresh(root, name, raw, rows[name]["mode"], global_budget=global_budget)
+        need({k: v for k, v in observed.items() if k != "path"} == rows[name], "exact restored identity and mode")
+    need(inventory(root, bundle["prefix"]) == rows, "complete restored raw prefix, no extra file")
+    after_files, after_rows = verify_bundle(root, bundle)
+    need(after_files == files and after_rows == rows, "original bundle stable after complete restoration")
+    charge(root, global_budget)
+    return {"prefix": bundle["prefix"], "files": len(rows),
+            "bytes": sum(row["bytes"] for row in rows.values()),
+            "all_original_raw_bytes_and_modes_restored": True}
+
+
+def release_prefix(campaign_root, bundle, *, global_budget):
+    """Release only a fully matched raw copy; never the sole original evidence."""
+    root = directory(campaign_root)
+    files, rows = verify_bundle(root, bundle)
+    need(inventory(root, bundle["prefix"]) == rows, "every raw member has a complete persistent original")
+    for name, raw in files.items():
+        observed, row = stable(under(root, name))
+        need(observed == raw and row == rows[name], "whole raw/archive equality before release")
+    charge(root, global_budget)
+    removed = []
+    for name, raw in files.items():
+        path = under(root, name)
+        observed, row = stable(path)
+        need(observed == raw and row == rows[name], "release only the unchanged matched raw file")
+        path.unlink()
+        removed.append(name)
+    base = under(root, bundle["prefix"])
+    for path in sorted(base.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+        need(not path.is_symlink() and path.is_dir(), "only empty original prefix directories remain")
+        path.rmdir()
+    base.rmdir()
+    after_files, after_rows = verify_bundle(root, bundle)
+    need(after_files == files and after_rows == rows, "persistent full original bundle survives release")
+    final_budget = charge(root, global_budget)
+    return {"prefix": bundle["prefix"], "released_paths": removed,
+            "released_bytes": sum(row["bytes"] for row in rows.values()),
+            "original_archive_and_manifest_retained": True,
+            "guest_result_changed": False, "budget_after": final_budget}
+
+
+if __name__ == "__main__":
+    raise SystemExit("Source-only lossless transport; a separately bound campaign and whole-workflow budget callback are required.")
