@@ -1,0 +1,85 @@
+{
+  "schema": "heptakernel.ether-crc-three-object-native-method-relation.v1",
+  "direct_parent": {
+    "bytes": 8717,
+    "sha256": "8d8e7bdf5c4ef5019948497765b0a7df94029fb703038d6c43162f4da07f05bb",
+    "git_blob": "273e05c648e228e556d91f02bdcd64cc5481fcbe"
+  },
+  "grandparent": {
+    "bytes": 8915,
+    "sha256": "de5554a63e1a292819ba2cf3eca92de21d518e0569abe82c2727156542e75fb0",
+    "git_blob": "32987af83fe4269cd7b5d4e0af2f8cf1b3bf0c72"
+  },
+  "candidate": {
+    "bytes": 12088,
+    "sha256": "b471958aad4956c8bf65bf630bc691adeaf86d7b0c26c98c022e00f0569943c6",
+    "git_blob": "4076bbb34045c2d14743c333ccf5b82b6eb4a839"
+  },
+  "contexts": [
+    {
+      "before": "HARNESS = ROOT / \"source/tests/linux_crc16_native.c\"",
+      "after": "HARNESS = ROOT / \"source/tests/linux_ether_crc_native.c\""
+    },
+    {
+      "before": "OBJECT = ROOT / \"compile-01/crc16.o\"",
+      "after": "OBJECT = ROOT / \"compile-01/ether-crc.o\"\nCRC32_OBJECT = ROOT / \"providers/crc32.o\"\nBITREV_OBJECT = ROOT / \"providers/bitrev.o\""
+    },
+    {
+      "before": "REFERENCE = ROOT / \"source/tests/linux_crc16_reference.h\"",
+      "after": "REFERENCE = ROOT / \"source/tests/linux_ether_crc_reference.h\""
+    },
+    {
+      "before": "    raw_object = regular(OBJECT)\n    reference = regular(REFERENCE)",
+      "after": "    raw_object = regular(OBJECT)\n    crc32_object = regular(CRC32_OBJECT)\n    bitrev_object = regular(BITREV_OBJECT)\n    reference = regular(REFERENCE)"
+    },
+    {
+      "before": "\"3ca7023c2937daabb40961e9dc3a1ba829019035\"",
+      "after": "\"608620bbb68acbe965a9ccbe10a480ed110f37e0\""
+    },
+    {
+      "before": "    if identity(source)[\"git_blob\"] != \"c09c221f488608e02460ec10b200c169acbca3f5\" or identity(raw_object)[\"git_blob\"] != \"c2c883c5040efd8268c636299fd7dbd2de7a9f22\":\n        raise ValueError(\"Frozen native inputs\")",
+      "after": "    if identity(source)[\"git_blob\"] != \"502de716c9cb2d88b1c44f84eeda7dea14b2c09c\" or identity(raw_object)[\"git_blob\"] != \"5eac2363de12ea75dd65c4893cae4f6029013f83\":\n        raise ValueError(\"Frozen native inputs\")\n    if identity(crc32_object) != {\"bytes\": 6560, \"sha256\": \"819eb3c0d663a8ef9814a70fa8821d9097d5e27dc09f576f59a9c58237455c6a\", \"git_blob\": \"10c698d1537477db66e40cae7cbe7c9128d14536\"}:\n        raise ValueError(\"Frozen original CRC32 provider\")\n    if identity(bitrev_object) != {\"bytes\": 4456, \"sha256\": \"91a96084eb7ba4c85d85566344b44632f5567190421cc0725ec803603d26ba7f\", \"git_blob\": \"fc42def1b39910329950cc059416bdd0f36a6733\"}:\n        raise ValueError(\"Frozen original bitrev provider\")"
+    },
+    {
+      "before": "    names = [\"native_linux_crc16\"]\n    metadata = {\"source_export_order\": names, \"source_import_order\": [], \"imports\": {},\n                \"exports\": {name: {\"parameters\": [3, 6], \"result\": 3, \"effects\": 10, \"call_sites\": 0} for name in names}}\n    profile = {\"section\": \".hia.abi\", \"magic\": \"HIALVW01\", \"records\": 1, \"external_calls\": 0, \"contract\": 1}\n    canonical = namespace[\"canonical_object\"](raw_object, metadata, profile)\n",
+      "after": "    names = [\"native_linux_ether_crc\", \"native_linux_ether_crc_le\"]\n    metadata = {\"source_export_order\": names,\n                \"source_import_order\": [\"native_linux_crc32_le\", \"native_linux_bitrev32\"],\n                \"imports\": {\"native_linux_crc32_le\": {\"parameters\": [3, 6], \"result\": 3, \"effects\": 10, \"call_sites\": 2},\n                            \"native_linux_bitrev32\": {\"parameters\": [3], \"result\": 3, \"effects\": 8, \"call_sites\": 1}},\n                \"exports\": {name: {\"parameters\": [6], \"result\": 3, \"effects\": 10, \"call_sites\": 0} for name in names}}\n    profile = {\"section\": \".hia.abi\", \"magic\": \"HIALVW01\", \"records\": 4, \"external_calls\": 3, \"contract\": 1}\n    canonical = namespace[\"canonical_object\"](raw_object, metadata, profile)\n    crc32_names = [\"native_linux_crc32_le\", \"native_linux_crc32_be\", \"native_linux_crc32c\"]\n    bitrev_names = [\"native_linux_bitrev8\", \"native_linux_bitrev16\", \"native_linux_bitrev32\"]\n    crc32_metadata = {\"source_export_order\": crc32_names, \"source_import_order\": [], \"imports\": {},\n                      \"exports\": {name: {\"parameters\": [3, 6], \"result\": 3, \"effects\": 10, \"call_sites\": 0} for name in crc32_names}}\n    bitrev_metadata = {\"source_export_order\": bitrev_names, \"source_import_order\": [], \"imports\": {},\n                       \"exports\": {name: {\"parameters\": [3], \"result\": 3, \"effects\": 8, \"call_sites\": 0} for name in bitrev_names}}\n    provider_profile = {\"section\": \".hia.abi\", \"magic\": \"HIALVW01\", \"records\": 3, \"external_calls\": 0, \"contract\": 1}\n    canonical_providers = {\n        \"crc32\": namespace[\"canonical_object\"](crc32_object, crc32_metadata, provider_profile),\n        \"bitrev\": namespace[\"canonical_object\"](bitrev_object, bitrev_metadata, provider_profile)}\n    for name, provider_metadata in ((\"native_linux_crc32_le\", crc32_metadata), (\"native_linux_bitrev32\", bitrev_metadata)):\n        imported, exported = metadata[\"imports\"][name], provider_metadata[\"exports\"][name]\n        if any(imported[key] != exported[key] for key in (\"parameters\", \"result\", \"effects\")) or profile[\"contract\"] != provider_profile[\"contract\"]:\n            raise ValueError(\"Exact import/provider typed contract\")\n    section_at = struct.unpack_from(\"<Q\", raw_object, 40)[0]\n    rela = struct.unpack_from(\"<IIQQQQIIQQ\", raw_object, section_at + 6 * 64)\n    expected_relocations = [(100, (4 << 32) | 4, -4), (126, (5 << 32) | 4, -4), (262, (4 << 32) | 4, -4)]\n    if rela[5] != 72 or [struct.unpack_from(\"<QQq\", raw_object, rela[4] + i * 24) for i in range(3)] != expected_relocations:\n        raise ValueError(\"Three frozen original CALL relocations\")\n"
+    },
+    {
+      "before": "\"schema\": \"heptakernel.crc16-native.v1\"",
+      "after": "\"schema\": \"heptakernel.ether-crc-native.v1\""
+    },
+    {
+      "before": "              \"canonical_object\": canonical, \"metadata\": metadata, \"profile\": profile,",
+      "after": "              \"canonical_object\": canonical, \"metadata\": metadata, \"profile\": profile,\n              \"provider_objects\": {\"crc32\": identity(crc32_object), \"bitrev\": identity(bitrev_object)},\n              \"canonical_providers\": canonical_providers, \"provider_profile\": provider_profile,\n              \"provider_metadata\": {\"crc32\": crc32_metadata, \"bitrev\": bitrev_metadata},\n              \"exact_typed_import_bindings\": 2, \"original_call_relocations\": expected_relocations,\n              \"object_link_order\": [\"ether-crc\", \"crc32\", \"bitrev\"],"
+    },
+    {
+      "before": "native = OUT / \"crc16-native\"",
+      "after": "native = OUT / \"ether-crc-native\""
+    },
+    {
+      "before": "[str(gcc), \"-std=c11\", \"-O2\"",
+      "after": "[str(gcc), \"-std=gnu11\", \"-O2\""
+    },
+    {
+      "before": "str(HARNESS), str(OBJECT), \"-o\", str(native)",
+      "after": "str(HARNESS), str(OBJECT), str(CRC32_OBJECT), str(BITREV_OBJECT), \"-o\", str(native)"
+    },
+    {
+      "before": "        expected = {\"status\": \"PASS\", \"exports\": 1, \"ordinary_lengths\": 74,\n                    \"patterns\": 4, \"seeds\": 11, \"placements\": 3, \"single_byte_values\": 256,\n                    \"exhaustive_initial_states\": 65536,\n                    \"vector_cases\": 71610, \"ordinary_calls\": 214830,\n                    \"streaming_calls\": 7458, \"streaming_splits\": 3729,\n                    \"ffi_zero_calls\": 22, \"attempts\": 222310,\n                    \"linux_reference_calls\": 71742, \"polynomial_calls\": 75471,\n                    \"input_bytes\": 3133992,\n                    \"whole_buffer_bytes_compared\": 222288 * capacity,\n                    \"page_size\": page, \"capacity\": capacity,\n                    \"known_raw_answers\": 2, \"guest_entries\": 0}\n",
+      "after": "        expected = {\"status\": \"PASS\", \"exports\": 2, \"ordinary_lengths\": 74,\n                    \"patterns\": 4, \"placements\": 3, \"single_byte_values\": 256,\n                    \"two_byte_values\": 65536, \"mac_vectors\": 6,\n                    \"vector_cases\": 66095, \"ordinary_calls\": 396570,\n                    \"ffi_zero_calls\": 4, \"attempts\": 396574,\n                    \"linux_reference_calls\": 132190, \"polynomial_calls\": 66095,\n                    \"input_bytes\": 1160718,\n                    \"whole_buffer_bytes_compared\": 396570 * capacity,\n                    \"page_size\": page, \"capacity\": capacity,\n                    \"known_raw_answers\": 2, \"guest_entries\": 0}\n"
+    },
+    {
+      "before": "if regular(HARNESS) != source or regular(REFERENCE) != reference or regular(OBJECT) != raw_object or regular(gcc) != gcc_raw or regular(native) != native_raw:",
+      "after": "if regular(HARNESS) != source or regular(REFERENCE) != reference or regular(OBJECT) != raw_object or regular(CRC32_OBJECT) != crc32_object or regular(BITREV_OBJECT) != bitrev_object or regular(gcc) != gcc_raw or regular(native) != native_raw:"
+    }
+  ],
+  "context_count": 14,
+  "complete_forward_equal": true,
+  "complete_inverse_equal": true,
+  "unchanged": "All imports, regular-file/identity checks, exact four ownership AST functions and three original canonical AST functions, direct-subprocess orchestration, first-failure handling, CPU/AS/file/core limits, original 60-second GCC and native waits, 180-second total alarm, cleanup reports and terminal persistence remain unchanged. No compiler or provider recompile is added.",
+  "changes": "Frozen Ether harness/reference/object bindings; two exact original provider files and complete pins/rereads; three canonical typed object checks and exact import compatibility; three actual type4 relocation tuples; GNU11 for the original unsigned macro; fixed Ether/CRC32/bitrev object link order; frozen Ether fixture counters.",
+  "actual_HIA_compiler_calls": 0,
+  "actual_GCC_builds": 0,
+  "actual_native_runs": 0,
+  "actual_guest_entries": 0
+}
