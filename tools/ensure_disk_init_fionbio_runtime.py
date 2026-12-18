@@ -20,6 +20,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from uuid import uuid4
+import disk_init_fionbio_progress as progress_log
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,24 +82,27 @@ def exposed_links(output: Path) -> None:
 
 
 def run_logged(command: list[str], directory: Path, stem: str) -> int:
-    # The exact 97-object build exhausted the earlier 1800-second budget.
-    # Preserve every compile/readback gate and allow its complete closure.
-    write_json(directory / (stem + ".command.json"), command)
-    with (directory / (stem + ".stdout")).open("xb") as stdout, \
-         (directory / (stem + ".stderr")).open("xb") as stderr:
-        try:
-            completed = subprocess.run(
-                command, cwd=ROOT, stdin=subprocess.DEVNULL,
-                stdout=stdout, stderr=stderr, timeout=7200, check=False,
-            )
-            status = completed.returncode
-        except subprocess.TimeoutExpired:
-            status = 124
-        except OSError as error:
-            stderr.write((str(error) + "\n").encode())
-            status = 127
-    write_json(directory / (stem + ".status.json"), {"exit_code": status})
-    return status
+    with progress_log.command(directory, stem) as progress:
+        # The exact 97-object build exhausted the earlier 1800-second budget.
+        # Preserve every compile/readback gate and allow its complete closure.
+        write_json(directory / (stem + ".command.json"), command)
+        with (directory / (stem + ".stdout")).open("xb") as stdout, \
+             (directory / (stem + ".stderr")).open("xb") as stderr:
+            try:
+                completed = subprocess.run(
+                    command, cwd=ROOT, stdin=subprocess.DEVNULL,
+                    stdout=stdout, stderr=stderr, timeout=7200, check=False,
+                    **progress.subprocess_options(),
+                )
+                status = completed.returncode
+            except subprocess.TimeoutExpired:
+                status = 124
+            except OSError as error:
+                stderr.write((str(error) + "\n").encode())
+                status = 127
+        progress.exit_code = status
+        write_json(directory / (stem + ".status.json"), {"exit_code": status})
+        return status
 
 
 
