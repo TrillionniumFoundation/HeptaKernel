@@ -1,0 +1,323 @@
+{
+  "schema": "heptakernel.vfs-preadv-stack-lowering-contract.v1",
+  "status": "SOURCE_ONLY",
+  "baseline": {
+    "bytes": 19098,
+    "sha256": "f6c89ca6c97c218635421f793c92c9c232dea4a99123b1053b30c56799902fe8",
+    "git_blob": "db36d17239134ea3a1ea89e86824f0c0fd42b3c0"
+  },
+  "baseline_path": "src/x86_vfs_preadv_syscalls.hepta",
+  "candidate": {
+    "bytes": 20904,
+    "sha256": "e8b4ec0305aced37902ce4f4242b6e8654eabc5495e6960076e746ca5c3968e9",
+    "git_blob": "af4d0bcfb00a8f49cfe675e2dc4fe849d319a0de"
+  },
+  "candidate_path": "src/x86_vfs_preadv_syscalls_stack_lowered.hepta.in",
+  "source_relation": {
+    "path": "validation/vfs-preadv-stack-lowering-source-8180/source-relation.json",
+    "bytes": 35677,
+    "sha256": "9522ada94f9865f96bb25dddf41952e86c7bfa8ea31437b64fc6acaea886d1ed",
+    "git_blob": "e4608fc955729b12406086b7e8dfba367346b64a"
+  },
+  "purpose": "Reduce resident source frames on original18 preadv owner paths while retaining the original disjoint verifier boundaries. This is a candidate source transformation; complete linked stack qualification is pending.",
+  "abi": {
+    "profile": "hepta.hia.program.disjoint.v1",
+    "export": "native_vfs_preadv_syscalls",
+    "parameters": [
+      "readbuf",
+      "mutbuf",
+      "mutbuf"
+    ],
+    "expanded_public_words": 6,
+    "result": "u32",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "effects_value": 14,
+    "required_lengths": [
+      224,
+      33272,
+      9024
+    ],
+    "imports": [
+      "vfs_exec_io_syscalls",
+      "open_owner",
+      "iovec_io",
+      "ram_file_positional"
+    ],
+    "each_import_parameters": [
+      "readbuf",
+      "mutbuf",
+      "mutbuf"
+    ],
+    "each_import_result": "u32",
+    "each_import_effects_value": 14,
+    "external_call_sequence": [
+      "vfs_exec_io_syscalls",
+      "open_owner",
+      "iovec_io",
+      "ram_file_positional",
+      "iovec_io",
+      "open_owner"
+    ],
+    "metadata_contract_unchanged": true,
+    "predicted_metadata_bytes": 1632,
+    "actual_metadata": null
+  },
+  "borrow_preconditions": {
+    "contract": "synchronous borrowed inputs; shared reads may alias; every mutable view is disjoint from all other live arguments; no returned or retained view",
+    "caller_mutable_alias_check": false,
+    "derived_loans_block_local": true,
+    "static_sibling_rule": "Only literal usize offset/size values proving nonoverlapping half-open ranges of the same direct parent; no inference from arithmetic, casts or scalar parameter bounds.",
+    "retained_dynamic_boundaries": [
+      "pvec_ram_exact",
+      "pvec_commit_exact"
+    ],
+    "dynamic_range_no_sibling_claim": true,
+    "publication_begins_after_all_commit_loans_end": true
+  },
+  "layout": [
+    {
+      "role": "user",
+      "start": 0,
+      "end": 4096,
+      "length": 4096,
+      "parent": "arena"
+    },
+    {
+      "role": "existing_reply",
+      "start": 4096,
+      "end": 4192,
+      "length": 96,
+      "parent": "arena"
+    },
+    {
+      "role": "owner_request",
+      "start": 4192,
+      "end": 4240,
+      "length": 48,
+      "parent": "arena"
+    },
+    {
+      "role": "owner_plan",
+      "start": 4240,
+      "end": 8456,
+      "length": 4216,
+      "parent": "arena"
+    },
+    {
+      "role": "owner_transaction",
+      "start": 4192,
+      "end": 12584,
+      "length": 8392,
+      "parent": "arena"
+    },
+    {
+      "role": "ram_work",
+      "start": 4336,
+      "end": 8456,
+      "length": 4120,
+      "parent": "arena"
+    },
+    {
+      "role": "ram_reply",
+      "start": 8456,
+      "end": 12584,
+      "length": 4128,
+      "parent": "arena"
+    },
+    {
+      "role": "iovec_plan",
+      "start": 12584,
+      "end": 20840,
+      "length": 8256,
+      "parent": "arena"
+    },
+    {
+      "role": "phase_request",
+      "start": 20840,
+      "end": 25048,
+      "length": 4208,
+      "parent": "arena"
+    },
+    {
+      "role": "ram_request",
+      "start": 25048,
+      "end": 29176,
+      "length": 4128,
+      "parent": "arena"
+    },
+    {
+      "role": "flat_payload",
+      "start": 25080,
+      "end": 29176,
+      "length": 4096,
+      "parent": "arena"
+    },
+    {
+      "role": "preview",
+      "start": 29176,
+      "end": 33272,
+      "length": 4096,
+      "parent": "arena"
+    },
+    {
+      "role": "state_canonical",
+      "start": 0,
+      "end": 8992,
+      "length": 8992,
+      "parent": "state"
+    }
+  ],
+  "private_protocol": {
+    "parameters_result": {
+      "success": [
+        0,
+        1
+      ],
+      "shape_error": 4294967291,
+      "unknown_syscall": 4294967258,
+      "word_domain": "u64; admitted iff < 2"
+    },
+    "import_result": {
+      "terminal": "Zero-extended original u32 status, including empty zero and internal 4294967291.",
+      "continuation": "2^63 | amount for 1 <= amount <= 4096",
+      "discriminator": "unsigned u64 >= 2^63",
+      "decode": "word & (2^63 - 1)"
+    },
+    "public_encoding_unchanged": true,
+    "no_persistent_scratch_added": true
+  },
+  "read_order": {
+    "request_number": "Once, after exact shape admission, in pvec_parameters.",
+    "position": "Original request offset64 read exactly once in the unchanged root position block before guard mutation.",
+    "descriptor": "Original guard FD read and separate original admission FD read both remain; no claim that there is only one total FD read.",
+    "header": "Original pointer/count and owner result reads unchanged in pvec_header.",
+    "header_return": "Retained and intentionally ignored exactly as in the baseline."
+  },
+  "compiler": {
+    "lock": {
+      "bytes": 4436,
+      "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+      "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f"
+    },
+    "bytes": 853923,
+    "sha256": "f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07",
+    "original_source_path": "tools/build_hia_vfs_preadv.py",
+    "adapter_source_override": "Use this complete disjoint source directly as the adapter_source. Do not apply the raw-v8 provider_source transform to it.",
+    "original_compilation_method": "Original strict.compile_twice uses two compiler invocations, each with empty PATH and timeout60; retain both complete stdout/stderr and require equal object bytes. This package neither invokes nor modifies that method.",
+    "unmodified_public_register_gate": true,
+    "private_value_parameter_limit": 16,
+    "candidate_max_private_values": 6,
+    "candidate_max_private_words": 8
+  },
+  "source_counts": {
+    "original_functions": 13,
+    "candidate_functions": 15,
+    "unchanged_functions": 11,
+    "removed_outer_function": "pvec_commit",
+    "added_functions": [
+      "pvec_parameters",
+      "pvec_import_phase",
+      "pvec_publish"
+    ],
+    "blocks": 51,
+    "typed_names": 410,
+    "operations": 308,
+    "calls": 58,
+    "branch_edges": 44,
+    "external_calls": 6
+  },
+  "stack_advisory": {
+    "basis": "Original generator frame/function_start text: 600 + 16 times distinct typed value names including parameters; each private CALL contributes a further8 return-address bytes. These are source conditions, not observed machine frames.",
+    "original_main_own": 2584,
+    "candidate_main_own": 2120,
+    "routes": [
+      {
+        "path": "root → prepare → open_owner",
+        "old_prefix": 3744,
+        "new_prefix": 3280,
+        "delta": -464
+      },
+      {
+        "path": "root → commit → exact → open_owner becomes root → exact → open_owner",
+        "old_prefix": 4176,
+        "new_prefix": 2848,
+        "delta": -1328
+      },
+      {
+        "path": "root → guard → vfs_exec_io_syscalls",
+        "old_prefix": 3520,
+        "new_prefix": 3056,
+        "delta": -464
+      },
+      {
+        "path": "root → ram → exact → ram_file_positional",
+        "old_prefix": 4464,
+        "new_prefix": 4000,
+        "delta": -464
+      },
+      {
+        "path": "root → verify → iovec_io",
+        "old_prefix": 3616,
+        "new_prefix": 3152,
+        "delta": -464
+      },
+      {
+        "path": "root → import → plan → iovec_io",
+        "old_prefix": 3376,
+        "new_prefix": 3888,
+        "delta": 512
+      },
+      {
+        "path": "root → import → header entry",
+        "old_prefix": 3848,
+        "new_prefix": 4360,
+        "delta": 512
+      },
+      {
+        "path": "root → parameters → syscall-number byte reader entry",
+        "old_prefix": 3592,
+        "new_prefix": 4184,
+        "delta": 592
+      },
+      {
+        "path": "root → publish local phase",
+        "old_prefix": 2584,
+        "new_prefix": 2904,
+        "delta": 320
+      }
+    ],
+    "route_scope": "Prefix totals count root/private own frames and private or external CALL return addresses up to the stated entry. Unchanged export/import wrappers and callee body debts are excluded. Local phases do not overlap later provider phases.",
+    "whole_graph_reassessment_required": true,
+    "all_paths_lower": false,
+    "original_acceptance": {
+      "incoming_max": 20480,
+      "multiplier": 3,
+      "reserve": 4096,
+      "stack_cap": 65536,
+      "all_thirteen_roots_required": true
+    }
+  },
+  "qualifications": {
+    "source_peer": null,
+    "original_compiler_observation": null,
+    "object_bytes_review": null,
+    "new_graph": null,
+    "new_saved_disassembly": null,
+    "thirteen_root_stack": null,
+    "external_caller_stack": null,
+    "runtime": null
+  },
+  "execution": {
+    "candidate_imports": 0,
+    "HIA_parser_calls": 0,
+    "compiler_calls": 0,
+    "model_calls": 0,
+    "native_calls": 0,
+    "Analyzer_calls": 0,
+    "ref_updates": 0
+  }
+}
