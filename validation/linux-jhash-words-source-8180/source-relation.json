@@ -1,0 +1,67 @@
+{
+  "schema": "heptakernel.jhash-words-source-construction.v1",
+  "status": "SOURCE_ONLY",
+  "parent_HIA": {
+    "bytes": 9927,
+    "sha256": "016f2e7ea3890e58fd08f58a9bbe08afb85ceb8ea3a43a35241889bc7f13ed8c",
+    "git_blob": "918bfba6cf275f1f9785bc67973f7da17f8afb33"
+  },
+  "candidate_HIA": {
+    "bytes": 4016,
+    "sha256": "5755d5f7af4fbcf3e5cb781e262f6d69d9a62b636ebc087a4425dcaec7fc927d",
+    "git_blob": "fcf71be3aa362783491a0eb8e4eb877038f10c15"
+  },
+  "new_public_and_seeded_prefix": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(native_linux_jhash_3words,native_linux_jhash_2words,native_linux_jhash_1word)\nfn native_linux_jhash_3words(a:u32,b:u32,c:u32,seed:u32) -> (u32) effects(trap) entry(start)\nblock start(a:u32,b:u32,c:u32,seed:u32)\n  magic:u32 = const() {\"value\":3735928559}\n  length_bytes:u32 = const() {\"value\":12}\n  with_magic:u32 = int.add.wrap(seed,magic)\n  initial:u32 = int.add.wrap(with_magic,length_bytes)\n  value:u32 = call(a,b,c,initial) {\"function\":\"linux_jhash_words_seeded_final\"}\n  ret(value)\nend\nfn native_linux_jhash_2words(a:u32,b:u32,seed:u32) -> (u32) effects(trap) entry(start)\nblock start(a:u32,b:u32,seed:u32)\n  zero:u32 = const() {\"value\":0}\n  magic:u32 = const() {\"value\":3735928559}\n  length_bytes:u32 = const() {\"value\":8}\n  with_magic:u32 = int.add.wrap(seed,magic)\n  initial:u32 = int.add.wrap(with_magic,length_bytes)\n  value:u32 = call(a,b,zero,initial) {\"function\":\"linux_jhash_words_seeded_final\"}\n  ret(value)\nend\nfn native_linux_jhash_1word(a:u32,seed:u32) -> (u32) effects(trap) entry(start)\nblock start(a:u32,seed:u32)\n  zero:u32 = const() {\"value\":0}\n  magic:u32 = const() {\"value\":3735928559}\n  length_bytes:u32 = const() {\"value\":4}\n  with_magic:u32 = int.add.wrap(seed,magic)\n  initial:u32 = int.add.wrap(with_magic,length_bytes)\n  value:u32 = call(a,zero,zero,initial) {\"function\":\"linux_jhash_words_seeded_final\"}\n  ret(value)\nend\nfn linux_jhash_words_seeded_final(a:u32,b:u32,c:u32,initial:u32) -> (u32) effects(trap) entry(start)\nblock start(a:u32,b:u32,c:u32,initial:u32)\n  initial_a:u32 = int.add.wrap(a,initial)\n  initial_b:u32 = int.add.wrap(b,initial)\n  initial_c:u32 = int.add.wrap(c,initial)\n  result:u32 = call(initial_a,initial_b,initial_c) {\"function\":\"linux_jhash_words_final\"}\n  ret(result)\nend\n",
+  "reused_complete_helpers": {
+    "offset": 6534,
+    "bytes": 2176,
+    "original": "fn linux_jhash2_rotate32(word:u32,shift:u32) -> (u32) effects(trap) entry(start)\nblock start(word:u32,shift:u32)\n  rotate_wide:u64 = int.cast(word) {\"mode\":\"wrap\"}\n  rotate_shift:u64 = int.cast(shift) {\"mode\":\"wrap\"}\n  rotate_left_wide:u64 = int.shl.checked(rotate_wide,rotate_shift)\n  rotate_left:u32 = int.cast(rotate_left_wide) {\"mode\":\"wrap\"}\n  rotate_width:u32 = const() {\"value\":32}\n  rotate_back:u32 = int.sub.wrap(rotate_width,shift)\n  rotate_right:u32 = int.shr.checked(word,rotate_back)\n  rotate_result:u32 = bit.or(rotate_left,rotate_right)\n  ret(rotate_result)\nend\nfn linux_jhash2_final(a:u32,b:u32,c:u32) -> (u32) effects(trap) entry(start)\nblock start(a:u32,b:u32,c:u32)\n  final_s14a:u32 = const() {\"value\":14}\n  final_xc0:u32 = bit.xor(c,b)\n  final_rb0:u32 = call(b,final_s14a) {\"function\":\"linux_jhash2_rotate32\"}\n  final_c1:u32 = int.sub.wrap(final_xc0,final_rb0)\n  final_s11:u32 = const() {\"value\":11}\n  final_xa0:u32 = bit.xor(a,final_c1)\n  final_rc1:u32 = call(final_c1,final_s11) {\"function\":\"linux_jhash2_rotate32\"}\n  final_a1:u32 = int.sub.wrap(final_xa0,final_rc1)\n  final_s25:u32 = const() {\"value\":25}\n  final_xb0:u32 = bit.xor(b,final_a1)\n  final_ra1:u32 = call(final_a1,final_s25) {\"function\":\"linux_jhash2_rotate32\"}\n  final_b1:u32 = int.sub.wrap(final_xb0,final_ra1)\n  final_s16:u32 = const() {\"value\":16}\n  final_xc1:u32 = bit.xor(final_c1,final_b1)\n  final_rb1:u32 = call(final_b1,final_s16) {\"function\":\"linux_jhash2_rotate32\"}\n  final_c2:u32 = int.sub.wrap(final_xc1,final_rb1)\n  final_s4:u32 = const() {\"value\":4}\n  final_xa1:u32 = bit.xor(final_a1,final_c2)\n  final_rc2:u32 = call(final_c2,final_s4) {\"function\":\"linux_jhash2_rotate32\"}\n  final_a2:u32 = int.sub.wrap(final_xa1,final_rc2)\n  final_s14b:u32 = const() {\"value\":14}\n  final_xb1:u32 = bit.xor(final_b1,final_a2)\n  final_ra2:u32 = call(final_a2,final_s14b) {\"function\":\"linux_jhash2_rotate32\"}\n  final_b2:u32 = int.sub.wrap(final_xb1,final_ra2)\n  final_s24:u32 = const() {\"value\":24}\n  final_xc2:u32 = bit.xor(final_c2,final_b2)\n  final_rb2:u32 = call(final_b2,final_s24) {\"function\":\"linux_jhash2_rotate32\"}\n  final_c3:u32 = int.sub.wrap(final_xc2,final_rb2)\n  ret(final_c3)\nend\n",
+    "renamed": "fn linux_jhash_words_rotate32(word:u32,shift:u32) -> (u32) effects(trap) entry(start)\nblock start(word:u32,shift:u32)\n  rotate_wide:u64 = int.cast(word) {\"mode\":\"wrap\"}\n  rotate_shift:u64 = int.cast(shift) {\"mode\":\"wrap\"}\n  rotate_left_wide:u64 = int.shl.checked(rotate_wide,rotate_shift)\n  rotate_left:u32 = int.cast(rotate_left_wide) {\"mode\":\"wrap\"}\n  rotate_width:u32 = const() {\"value\":32}\n  rotate_back:u32 = int.sub.wrap(rotate_width,shift)\n  rotate_right:u32 = int.shr.checked(word,rotate_back)\n  rotate_result:u32 = bit.or(rotate_left,rotate_right)\n  ret(rotate_result)\nend\nfn linux_jhash_words_final(a:u32,b:u32,c:u32) -> (u32) effects(trap) entry(start)\nblock start(a:u32,b:u32,c:u32)\n  final_s14a:u32 = const() {\"value\":14}\n  final_xc0:u32 = bit.xor(c,b)\n  final_rb0:u32 = call(b,final_s14a) {\"function\":\"linux_jhash_words_rotate32\"}\n  final_c1:u32 = int.sub.wrap(final_xc0,final_rb0)\n  final_s11:u32 = const() {\"value\":11}\n  final_xa0:u32 = bit.xor(a,final_c1)\n  final_rc1:u32 = call(final_c1,final_s11) {\"function\":\"linux_jhash_words_rotate32\"}\n  final_a1:u32 = int.sub.wrap(final_xa0,final_rc1)\n  final_s25:u32 = const() {\"value\":25}\n  final_xb0:u32 = bit.xor(b,final_a1)\n  final_ra1:u32 = call(final_a1,final_s25) {\"function\":\"linux_jhash_words_rotate32\"}\n  final_b1:u32 = int.sub.wrap(final_xb0,final_ra1)\n  final_s16:u32 = const() {\"value\":16}\n  final_xc1:u32 = bit.xor(final_c1,final_b1)\n  final_rb1:u32 = call(final_b1,final_s16) {\"function\":\"linux_jhash_words_rotate32\"}\n  final_c2:u32 = int.sub.wrap(final_xc1,final_rb1)\n  final_s4:u32 = const() {\"value\":4}\n  final_xa1:u32 = bit.xor(final_a1,final_c2)\n  final_rc2:u32 = call(final_c2,final_s4) {\"function\":\"linux_jhash_words_rotate32\"}\n  final_a2:u32 = int.sub.wrap(final_xa1,final_rc2)\n  final_s14b:u32 = const() {\"value\":14}\n  final_xb1:u32 = bit.xor(final_b1,final_a2)\n  final_ra2:u32 = call(final_a2,final_s14b) {\"function\":\"linux_jhash_words_rotate32\"}\n  final_b2:u32 = int.sub.wrap(final_xb1,final_ra2)\n  final_s24:u32 = const() {\"value\":24}\n  final_xc2:u32 = bit.xor(final_c2,final_b2)\n  final_rb2:u32 = call(final_b2,final_s24) {\"function\":\"linux_jhash_words_rotate32\"}\n  final_c3:u32 = int.sub.wrap(final_xc2,final_rb2)\n  ret(final_c3)\nend\n",
+    "renames": [
+      [
+        "linux_jhash2_rotate32",
+        "linux_jhash_words_rotate32"
+      ],
+      [
+        "linux_jhash2_final",
+        "linux_jhash_words_final"
+      ]
+    ],
+    "original_identity": {
+      "bytes": 2176,
+      "sha256": "b7e103e26cf4f6afa800a05c09f83e88f2e51b92536cfc0d3ab8bfec2b8c1d2d",
+      "git_blob": "a5421191dabadc6fd700038cc3f9b0d82384bbeb"
+    },
+    "candidate_identity": {
+      "bytes": 2221,
+      "sha256": "0efee08cda6bb0da2bc467642c8962f09f47a31845740a5c8a9ce70b3c0597e0",
+      "git_blob": "b022e93cab438219e3214c9ebd8b8d11efad2cae"
+    },
+    "whole_helper_inverse": true
+  },
+  "Linux_header": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "include/linux/jhash.h",
+    "bytes": 4661,
+    "sha256": "573b1cf1b1035fffbb978a4733ef862928f18db483504f52ac04d2f29dd95a47",
+    "git_blob": "7c1c1821c694f377ea40adaf6464cf4221ac4d4c"
+  },
+  "verbatim_Linux_word_fragment": {
+    "offset": 4029,
+    "bytes": 604,
+    "sha256": "cacf8fbc89aeb2acc8035adf76237cd69aa15631685a0f045dc8f690057608ed",
+    "git_blob": "3483c9d83194dc53fae9c9bccf7a8394f622609a",
+    "text": "/* __jhash_nwords - hash exactly 3, 2 or 1 word(s) */\nstatic inline u32 __jhash_nwords(u32 a, u32 b, u32 c, u32 initval)\n{\n\ta += initval;\n\tb += initval;\n\tc += initval;\n\n\t__jhash_final(a, b, c);\n\n\treturn c;\n}\n\nstatic inline u32 jhash_3words(u32 a, u32 b, u32 c, u32 initval)\n{\n\treturn __jhash_nwords(a, b, c, initval + JHASH_INITVAL + (3 << 2));\n}\n\nstatic inline u32 jhash_2words(u32 a, u32 b, u32 initval)\n{\n\treturn __jhash_nwords(a, b, 0, initval + JHASH_INITVAL + (2 << 2));\n}\n\nstatic inline u32 jhash_1word(u32 a, u32 initval)\n{\n\treturn __jhash_nwords(a, 0, 0, initval + JHASH_INITVAL + (1 << 2));\n}\n\n"
+  },
+  "reference": {
+    "bytes": 881,
+    "sha256": "d12da8880deeec0f6d50eb3af7a73ec8283211ca11325857416f9692e82fb23d",
+    "git_blob": "531b4712e4830edd69490a6b094a3a3c600d7d5d"
+  },
+  "included_reference": {
+    "path": "tests/linux_jhash2_reference.h",
+    "git_blob": "bfb91299ead0a351daff040b3a6156d94bad2573"
+  },
+  "subject_executions": 0
+}

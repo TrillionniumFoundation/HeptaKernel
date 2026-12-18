@@ -1,0 +1,83 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_jhash_3words,native_linux_jhash_2words,native_linux_jhash_1word)
+fn native_linux_jhash_3words(a:u32,b:u32,c:u32,seed:u32) -> (u32) effects(trap) entry(start)
+block start(a:u32,b:u32,c:u32,seed:u32)
+  magic:u32 = const() {"value":3735928559}
+  length_bytes:u32 = const() {"value":12}
+  with_magic:u32 = int.add.wrap(seed,magic)
+  initial:u32 = int.add.wrap(with_magic,length_bytes)
+  value:u32 = call(a,b,c,initial) {"function":"linux_jhash_words_seeded_final"}
+  ret(value)
+end
+fn native_linux_jhash_2words(a:u32,b:u32,seed:u32) -> (u32) effects(trap) entry(start)
+block start(a:u32,b:u32,seed:u32)
+  zero:u32 = const() {"value":0}
+  magic:u32 = const() {"value":3735928559}
+  length_bytes:u32 = const() {"value":8}
+  with_magic:u32 = int.add.wrap(seed,magic)
+  initial:u32 = int.add.wrap(with_magic,length_bytes)
+  value:u32 = call(a,b,zero,initial) {"function":"linux_jhash_words_seeded_final"}
+  ret(value)
+end
+fn native_linux_jhash_1word(a:u32,seed:u32) -> (u32) effects(trap) entry(start)
+block start(a:u32,seed:u32)
+  zero:u32 = const() {"value":0}
+  magic:u32 = const() {"value":3735928559}
+  length_bytes:u32 = const() {"value":4}
+  with_magic:u32 = int.add.wrap(seed,magic)
+  initial:u32 = int.add.wrap(with_magic,length_bytes)
+  value:u32 = call(a,zero,zero,initial) {"function":"linux_jhash_words_seeded_final"}
+  ret(value)
+end
+fn linux_jhash_words_seeded_final(a:u32,b:u32,c:u32,initial:u32) -> (u32) effects(trap) entry(start)
+block start(a:u32,b:u32,c:u32,initial:u32)
+  initial_a:u32 = int.add.wrap(a,initial)
+  initial_b:u32 = int.add.wrap(b,initial)
+  initial_c:u32 = int.add.wrap(c,initial)
+  result:u32 = call(initial_a,initial_b,initial_c) {"function":"linux_jhash_words_final"}
+  ret(result)
+end
+fn linux_jhash_words_rotate32(word:u32,shift:u32) -> (u32) effects(trap) entry(start)
+block start(word:u32,shift:u32)
+  rotate_wide:u64 = int.cast(word) {"mode":"wrap"}
+  rotate_shift:u64 = int.cast(shift) {"mode":"wrap"}
+  rotate_left_wide:u64 = int.shl.checked(rotate_wide,rotate_shift)
+  rotate_left:u32 = int.cast(rotate_left_wide) {"mode":"wrap"}
+  rotate_width:u32 = const() {"value":32}
+  rotate_back:u32 = int.sub.wrap(rotate_width,shift)
+  rotate_right:u32 = int.shr.checked(word,rotate_back)
+  rotate_result:u32 = bit.or(rotate_left,rotate_right)
+  ret(rotate_result)
+end
+fn linux_jhash_words_final(a:u32,b:u32,c:u32) -> (u32) effects(trap) entry(start)
+block start(a:u32,b:u32,c:u32)
+  final_s14a:u32 = const() {"value":14}
+  final_xc0:u32 = bit.xor(c,b)
+  final_rb0:u32 = call(b,final_s14a) {"function":"linux_jhash_words_rotate32"}
+  final_c1:u32 = int.sub.wrap(final_xc0,final_rb0)
+  final_s11:u32 = const() {"value":11}
+  final_xa0:u32 = bit.xor(a,final_c1)
+  final_rc1:u32 = call(final_c1,final_s11) {"function":"linux_jhash_words_rotate32"}
+  final_a1:u32 = int.sub.wrap(final_xa0,final_rc1)
+  final_s25:u32 = const() {"value":25}
+  final_xb0:u32 = bit.xor(b,final_a1)
+  final_ra1:u32 = call(final_a1,final_s25) {"function":"linux_jhash_words_rotate32"}
+  final_b1:u32 = int.sub.wrap(final_xb0,final_ra1)
+  final_s16:u32 = const() {"value":16}
+  final_xc1:u32 = bit.xor(final_c1,final_b1)
+  final_rb1:u32 = call(final_b1,final_s16) {"function":"linux_jhash_words_rotate32"}
+  final_c2:u32 = int.sub.wrap(final_xc1,final_rb1)
+  final_s4:u32 = const() {"value":4}
+  final_xa1:u32 = bit.xor(final_a1,final_c2)
+  final_rc2:u32 = call(final_c2,final_s4) {"function":"linux_jhash_words_rotate32"}
+  final_a2:u32 = int.sub.wrap(final_xa1,final_rc2)
+  final_s14b:u32 = const() {"value":14}
+  final_xb1:u32 = bit.xor(final_b1,final_a2)
+  final_ra2:u32 = call(final_a2,final_s14b) {"function":"linux_jhash_words_rotate32"}
+  final_b2:u32 = int.sub.wrap(final_xb1,final_ra2)
+  final_s24:u32 = const() {"value":24}
+  final_xc2:u32 = bit.xor(final_c2,final_b2)
+  final_rb2:u32 = call(final_b2,final_s24) {"function":"linux_jhash_words_rotate32"}
+  final_c3:u32 = int.sub.wrap(final_xc2,final_rb2)
+  ret(final_c3)
+end
