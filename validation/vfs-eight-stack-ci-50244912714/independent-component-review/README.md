@@ -1,0 +1,13 @@
+# Independent saved component review — CI 50244912714
+
+The completed original run passes the saved-data component gate. The immutable review binds the complete original 554,622-byte report and 2,728,368-byte image; it does not replace either original.
+
+All 326 original files were read from the fixed official ZIP and checked against the immutable export manifest, including CRC, whole SHA-256/Git identity and recorded mode. All 174 role files, the actual plan, three compilation receipts and complete command streams were independently read. The one external Python executable has a recorded original identity but was not included as an archived input.
+
+The checker parses all 99 original objects and all eight replacements, verifies every typed declaration and all 136 external CALL relocations, reconstructs every linked object text byte with only declared rel32 operands changed, compares both public symbol tables and the four complete metadata concatenations, and rejects unresolved runtime relocations or startup hooks. It then verifies all 411,532 original objdump rows against the entire 2,645,425-byte linked text and the complete 40,968,189-byte decoded transcript stored as a lossless gzip.
+
+The 927 finite function records are treated as saved certificates. Every listed CFG address, edge, stack-state merge, frame reference, call debt, local/transitive maximum and longest-chain witness is checked directly against the saved bytes. The original Analyzer class and original candidate modules are never invoked. The original instruction vocabulary, 262,144 Analyzer limit and synchronous component exclusions remain pinned. The 4,238 saved call sites and all thirteen root closures match. Every incoming bound satisfies 3 × incoming + 4,096 ≤ 65,536. The tightest root is native_disk_init_vm_frame: incoming 20,352, required 65,152, remaining 384 bytes.
+
+The first checker attempt failed because it used JSON-sorted metadata keys to reconstruct an ordered binding list. The corrected method uses the original metadata record order parsed from the same object bytes. Both methods, the exact reversible one-expression correction, the first failure and both executions' original streams are retained. No target or original analysis process was rerun.
+
+This qualifies the saved 99-object component result for the next builder's source-defined admission. It does not qualify a new 101-object boot image, its external caller, interrupts/exceptions, QMP/guest execution or complete Linux behavior. Those gates remain separate. The ordinary instruction renderings still trust the original frozen objdump; this review does not claim a new machine-value proof.
