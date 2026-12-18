@@ -44,3 +44,5 @@ record-native-brk-coordinator-ci:
 	  --host-report "$(DISK_INIT_BRK_COORDINATOR_HOST_OUTPUT)/report.json" \
 	  --guest-report "$(DISK_INIT_BRK_COORDINATOR_GUEST_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_BRK_COORDINATOR_CI_OUTPUT)"
+
+include tools/brk_coordinator_linux.mk
