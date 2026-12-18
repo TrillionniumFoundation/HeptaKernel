@@ -1,0 +1,166 @@
+name: Native HIA supervisor user-copy and VFS composition
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/native-usercopy.yml
+      - Makefile
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+  pull_request:
+    paths:
+      - .github/workflows/native-usercopy.yml
+      - Makefile
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-usercopy:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 35
+    steps:
+      - name: Install the qualified emulator and build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record source and emulator identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          mkdir -p build/usercopy-environment
+          qemu-system-x86_64 --version > build/usercopy-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/usercopy-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 > build/usercopy-environment/packages.txt
+      - name: Reproduce the separate native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/base-kernel-compiler
+          make bootstrap-hia-usercopy HEPTA_KERNEL_COMPILER_DIR=build/base-kernel-compiler HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler
+      - name: Execute real supervisor copy faults on PC and Q35
+        run: |
+          make test-native-usercopy HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 NATIVE_USERCOPY_OUTPUT=build/usercopy-guest
+      - name: Check the result and register observers
+        run: |
+          make test-native-usercopy-controls HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 NATIVE_USERCOPY_CONTROLS_OUTPUT=build/usercopy-controls
+      - name: Reproduce the ordinary VFS compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/base-kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/base-kernel-compiler --output build/link-subviews-compiler
+      - name: Execute native read and write composition on PC and Q35
+        run: |
+          make test-native-usercopy-vfs \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_USERCOPY_VFS_OUTPUT=build/usercopy-vfs-guest
+      - name: Reproduce the separate privileged-view compiler
+        run: |
+          make bootstrap-hia-kernel-views \
+            HEPTA_KERNEL_VIEWS_UPSTREAM_ROOT=.upstream/hepta-core \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/base-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            HEPTA_KERNEL_VIEWS_COMPILER_DIR=build/kernel-views-compiler
+      - name: Execute the native HIA admission-copy-commit coordinator
+        run: |
+          make test-native-vfs-usercopy-coordinator \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_KERNEL_VIEWS_COMPILER_DIR=build/kernel-views-compiler \
+            HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_VFS_USERCOPY_COORDINATOR_OUTPUT=build/vfs-usercopy-coordinator-guest
+      - name: Reproduce the original native syscall and user-return profiles
+        run: |
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/base-kernel-compiler --output build/syscall-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/base-kernel-compiler --output build/user-frame-compiler
+      - name: Execute ordinary CPL3 read and write through the native coordinator
+        run: |
+          make test-native-vfs-usercopy-syscall \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_KERNEL_VIEWS_COMPILER_DIR=build/kernel-views-compiler \
+            HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-capture-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/base-kernel-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/user-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_VFS_USERCOPY_SYSCALL_OUTPUT=build/vfs-usercopy-syscall-guest
+      - name: Execute native HIA syscall-number dispatch on PC and Q35
+        run: |
+          make test-native-vfs-usercopy-dispatch-syscall \
+            HEPTA_COMPILER=build/core-compiler/native-compiler \
+            HEPTA_KERNEL_VIEWS_COMPILER_DIR=build/kernel-views-compiler \
+            HEPTA_USERCOPY_COMPILER_DIR=build/usercopy-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/link-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/link-subviews-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/syscall-capture-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/base-kernel-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/user-frame-compiler \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+            NATIVE_VFS_USERCOPY_DISPATCH_SYSCALL_OUTPUT=build/vfs-usercopy-dispatch-syscall-guest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-usercopy
+          path: |
+            build/usercopy-environment/
+            build/usercopy-compiler/
+            build/usercopy-guest/
+            build/usercopy-controls/
+            build/usercopy-vfs-guest/
+            build/kernel-views-compiler/
+            build/vfs-usercopy-coordinator-guest/
+            build/vfs-usercopy-syscall-guest/
+            build/vfs-usercopy-dispatch-syscall-guest/
+            build/syscall-capture-compiler/
+            build/user-frame-compiler/
+            build/core-compiler/bootstrap-report.json
+            build/link-views-compiler/
+            build/link-subviews-compiler/
+            build/base-kernel-compiler/kernel-bootstrap-report.json
+            build/base-kernel-compiler/report.json
+          if-no-files-found: error
+          retention-days: 7

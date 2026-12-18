@@ -1,0 +1,409 @@
+name: Native HIA waitid normal Linux reference
+'on':
+  workflow_dispatch: null
+  push:
+    branches:
+    - main
+    - codex/hia-task-waitid-*
+    - codex/hia-task-wait-observe-*
+    - codex/hia-nonblock-default-integration-*
+    paths:
+    - Makefile
+    - .github/workflows/native-hia-task-waitid-normal-linux-reference.yml
+    - src/task_waitid_normal_step.hepta
+    - src/task_waitid_admit.hepta
+    - src/task_terminal_wait.hepta
+    - compatibility/**
+    - tools/**
+    - tests/**
+    - docs/native-task-waitid-normal*.md
+  pull_request:
+    paths:
+    - Makefile
+    - .github/workflows/native-hia-task-waitid-normal-linux-reference.yml
+    - src/task_waitid_normal_step.hepta
+    - src/task_waitid_admit.hepta
+    - src/task_terminal_wait.hepta
+    - compatibility/**
+    - tools/**
+    - tests/**
+    - docs/native-task-waitid-normal*.md
+permissions:
+  contents: read
+concurrency:
+  group: native-hia-task-waitid-normal-linux-reference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-hia-task-waitid-normal-linux-reference:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 90
+    steps:
+    - name: Install native host build tools
+      run: |
+        apt-get update
+        apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: f33d8da316de8fdf27b504371f1a5310997ff548
+        path: .toolchain/hepta-core
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          *.py
+          /examples/hia_bootstrap/selfhost.hepta
+          /docs/HIA_SELFHOST_CORE_SUPPORT.json
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+        path: .toolchain/hepta-kernel
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          *.py
+          /examples/hia_bootstrap/selfhost.hepta
+          /docs/HIA_SELFHOST_CORE_SUPPORT.json
+          /tests/fixtures/hia_kernel_atomic64_observer.c
+    - name: Read the pinned Linux primary sources
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: gregkh/linux
+        ref: 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d
+        path: .toolchain/linux-waitid-primary
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /kernel/exit.c
+          /include/uapi/linux/wait.h
+          /include/uapi/asm-generic/siginfo.h
+    - name: Trust checked out sources for exact Git receipts
+      run: |
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+        git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+        git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/linux-waitid-primary"
+    - name: Materialize explicit pinned bootstrap support files
+      run: |
+        python3 -I -S -B - <<'PYCODE'
+        import ast, subprocess
+        from pathlib import Path
+        for root in (Path('.toolchain/hepta-core'), Path('.toolchain/hepta-kernel')):
+            tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+            entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                       and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+            assert len(entries) == 1
+            files = ast.literal_eval(entries[0])
+            assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+            subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                           input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+        PYCODE
+    - name: Bind the original component, reference and primary source bytes
+      run: |
+        python3 -I -S -B - <<'PYCODE'
+        import ast,hashlib,json,os,subprocess
+        from pathlib import Path
+        state=Path('build/task-waitid-normal-linux-source-state')
+        state.mkdir(parents=True,exist_ok=False)
+        Path('build/task-waitid-normal-linux-commands').mkdir(parents=True,exist_ok=False)
+        EXPECTED={'docs/native-task-waitid-normal-step.md': (13993, '71031fec57f733bdba7b5ef1342782343129dd46d60cdac3944d623152d883bc'), 'src/task_waitid_normal_step.hepta': (19277, 'ed8241250a392f968d0b5d9b6123ff629d21d800a9e0ab569d84655d367e8a1a'), 'compatibility/task-waitid-normal-step-abi.json': (14252, 'd1035b28befe229e08999bf3e56f435f2e2b4eae33a8b209f3d42045eec41bcb'), 'tools/author_task_waitid_normal_step.py': (22893, '4779e8ca83cc016a7381dd0309d22fb74a113da5e35f5c80ffa5a17108379c74'), 'tests/task_waitid_normal_step_build_support.py': (28186, 'a0fb6cb5caaa1a140776a3d4761d38cdf32fce392f3b05eb70d80fc0effca5c6'), 'tests/test_task_waitid_normal_step.py': (54184, 'c96d3a67e677e1f468c7ed8c372ff097886b9d589aa0482caf20cf79db17f6a3'), 'tests/linux_reference/waitid_normal_host.c': (7987, '07064f8ddf9d93ae599611fc27d2387a11b2e92e27c07952d09dd41f0d345981'), 'tests/linux_waitid_normal_reference.py': (25804, 'fc11e146eaec0b6f5bdb5a653ab22de426c172f96040a45c4313c730a8eddf28'), 'tests/test_task_waitid_normal_linux_reference.py': (25888, 'da79b4125cf8fbe906f67481cd2d0e9b683a14d414ec0f10a4375afe94bad903'), 'docs/native-task-waitid-normal-linux-reference.md': (10865, '6f3a5645d53fd06308b8393019509ab33b36f214c9a01b3d8e31837afc9766c6')}
+        PRIMARY={'kernel/exit.c': (51385, 'f544201997253c81d5446dec93eba74aa588efacacb05d3415ddf736d2642a68', '25a68e1a960529dbeb2dd3f966d81a21f8fe1399'), 'include/uapi/linux/wait.h': (697, '5aef6849976f461a6a202d92c4f37de8d0550b66699efc398ada9e906047fdc3', '85b809fc9f118414a33eb730c21b62c35a91dd12'), 'include/uapi/asm-generic/siginfo.h': (10783, '22b270974fa6db12d9278a58bf412411f15c2c4e90ad861e4e0e54e662356e52', '5a1ca43b5fc60623d9c229f91447f83460bf77b1')}
+        ENTRYPOINTS=('Makefile', 'tools/task_waitid_normal_step.mk', 'tools/task_waitid_normal_linux_reference.mk', '.github/workflows/native-hia-task-waitid-normal-linux-reference.yml', 'docs/native-task-waitid-normal-linux-reference-host.md')
+        def identity(raw):
+            return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest())
+        report=dict(schema='heptakernel.task-waitid-normal-linux-source-gate.v1',status='FAIL',
+            source_files={},linux_primary_sources={},project_imports=0,compiler_executions=0,
+            native_entries=0,linux_waitid_calls=0,guest_executions=0)
+        try:
+            commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+            assert commit==os.environ['GITHUB_SHA']
+            subprocess.run(['git','diff','--exit-code'],check=True)
+            status=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'],text=True)
+            assert status==''
+            (state/'git-status-before.txt').write_text(status)
+            (state/'source-commit.txt').write_text(commit+'\n')
+            for name in (*EXPECTED,*ENTRYPOINTS):
+                raw=Path(name).read_bytes();row=identity(raw)
+                if name in EXPECTED:assert (row['bytes'],row['sha256'])==EXPECTED[name],name
+                assert subprocess.check_output(['git','rev-parse','HEAD:'+name],text=True).strip()==row['git_blob'],name
+                target=state/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_bytes(raw);assert target.read_bytes()==raw
+                report['source_files'][name]=row
+                if name.endswith('.py'):ast.parse(raw,filename=name)
+            linux=Path('.toolchain/linux-waitid-primary')
+            linux_commit=subprocess.check_output(['git','-C',str(linux),'rev-parse','HEAD'],text=True).strip()
+            assert linux_commit=='7595a62d45ee1a2297eafa5f2ef5d0a45142d84d'
+            subprocess.run(['git','-C',str(linux),'diff','--exit-code'],check=True)
+            for name,expected in PRIMARY.items():
+                raw=(linux/name).read_bytes();row=identity(raw)
+                assert (row['bytes'],row['sha256'],row['git_blob'])==expected,name
+                assert subprocess.check_output(['git','-C',str(linux),'rev-parse','HEAD:'+name],text=True).strip()==row['git_blob']
+                target=state/'linux-primary'/name;target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_bytes(raw);assert target.read_bytes()==raw
+                report['linux_primary_sources'][name]=row
+            report.update(status='SOURCE_BOUND',source_commit=commit,linux_primary_commit=linux_commit,
+                pinned_kernel_executed=False,linux_primary_is_source_comparison_only=True)
+        finally:
+            (state/'report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+        print(json.dumps(report,sort_keys=True))
+        PYCODE
+    - name: Reproduce the unchanged ordinary caller source
+      run: |
+        set +e
+        python3 -I -S -B tools/author_task_waitid_normal_step.py --check src/task_waitid_normal_step.hepta > build/task-waitid-normal-linux-commands/author.stdout 2> build/task-waitid-normal-linux-commands/author.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-linux-commands/author.exit
+        cat build/task-waitid-normal-linux-commands/author.stdout
+        cat build/task-waitid-normal-linux-commands/author.stderr >&2
+        exit "$step_status"
+    - name: Reproduce the original Core producer lock
+      run: |
+        set +e
+        python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler > build/task-waitid-normal-linux-commands/core.stdout 2> build/task-waitid-normal-linux-commands/core.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-linux-commands/core.exit
+        cat build/task-waitid-normal-linux-commands/core.stdout
+        cat build/task-waitid-normal-linux-commands/core.stderr >&2
+        exit "$step_status"
+    - name: Reproduce the original kernel producer lock
+      run: |
+        set +e
+        python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler > build/task-waitid-normal-linux-commands/kernel.stdout 2> build/task-waitid-normal-linux-commands/kernel.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-linux-commands/kernel.exit
+        cat build/task-waitid-normal-linux-commands/kernel.stdout
+        cat build/task-waitid-normal-linux-commands/kernel.stderr >&2
+        exit "$step_status"
+    - name: Reproduce the released disjoint compiler lock
+      run: |
+        set +e
+        python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler > build/task-waitid-normal-linux-commands/disjoint.stdout 2> build/task-waitid-normal-linux-commands/disjoint.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-linux-commands/disjoint.exit
+        cat build/task-waitid-normal-linux-commands/disjoint.stdout
+        cat build/task-waitid-normal-linux-commands/disjoint.stderr >&2
+        exit "$step_status"
+    - name: Build all three original complete ordinary objects
+      run: |
+        set +e
+        make --no-print-directory --silent -f tools/task_waitid_normal_step.mk build-task-waitid-normal-step-native > build/task-waitid-normal-linux-commands/native.stdout 2> build/task-waitid-normal-linux-commands/native.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-linux-commands/native.exit
+        cat build/task-waitid-normal-linux-commands/native.stdout
+        cat build/task-waitid-normal-linux-commands/native.stderr >&2
+        exit "$step_status"
+    - name: Record normal Linux histories of self-owned children
+      run: |
+        set +e
+        make --no-print-directory --silent -f tools/task_waitid_normal_linux_reference.mk record-task-waitid-normal-linux > build/task-waitid-normal-linux-commands/linux.stdout 2> build/task-waitid-normal-linux-commands/linux.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-linux-commands/linux.exit
+        cat build/task-waitid-normal-linux-commands/linux.stdout
+        cat build/task-waitid-normal-linux-commands/linux.stderr >&2
+        exit "$step_status"
+    - name: Prepare the complete comparison without HIA entries
+      run: |
+        set +e
+        make --no-print-directory --silent -f tools/task_waitid_normal_linux_reference.mk prepare-task-waitid-normal-linux-reference > build/task-waitid-normal-linux-commands/prepare.stdout 2> build/task-waitid-normal-linux-commands/prepare.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-linux-commands/prepare.exit
+        cat build/task-waitid-normal-linux-commands/prepare.stdout
+        cat build/task-waitid-normal-linux-commands/prepare.stderr >&2
+        exit "$step_status"
+    - name: Compare original HIA object results with the Linux histories
+      run: |
+        set +e
+        make --no-print-directory --silent -f tools/task_waitid_normal_linux_reference.mk test-task-waitid-normal-linux-reference > build/task-waitid-normal-linux-commands/compare.stdout 2> build/task-waitid-normal-linux-commands/compare.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-linux-commands/compare.exit
+        cat build/task-waitid-normal-linux-commands/compare.stdout
+        cat build/task-waitid-normal-linux-commands/compare.stderr >&2
+        exit "$step_status"
+    - name: Reverify saved Linux observations without new waits
+      run: |
+        set +e
+        make --no-print-directory --silent -f tools/task_waitid_normal_linux_reference.mk verify-task-waitid-normal-linux-saved > build/task-waitid-normal-linux-commands/linux-saved.stdout 2> build/task-waitid-normal-linux-commands/linux-saved.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-linux-commands/linux-saved.exit
+        cat build/task-waitid-normal-linux-commands/linux-saved.stdout
+        cat build/task-waitid-normal-linux-commands/linux-saved.stderr >&2
+        exit "$step_status"
+    - name: Reverify saved HIA comparisons without new entries
+      run: |
+        set +e
+        make --no-print-directory --silent -f tools/task_waitid_normal_linux_reference.mk verify-task-waitid-normal-linux-reference-saved > build/task-waitid-normal-linux-commands/comparison-saved.stdout 2> build/task-waitid-normal-linux-commands/comparison-saved.stderr
+        step_status=$?
+        set -e
+        printf '%s\n' "$step_status" > build/task-waitid-normal-linux-commands/comparison-saved.exit
+        cat build/task-waitid-normal-linux-commands/comparison-saved.stdout
+        cat build/task-waitid-normal-linux-commands/comparison-saved.stderr >&2
+        exit "$step_status"
+    - name: Require original Linux and HIA receipts with complete saved replay
+      run: |
+        python3 -I -S -B - <<'PYCODE'
+        import hashlib,json,os,subprocess,sys
+        from pathlib import Path
+        sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
+        import test_task_waitid_normal_linux_reference as comparison
+        comparison.configure(Path.cwd())
+        native=comparison.native
+        reference=comparison.reference
+        def read(path,schema,status):
+            path=Path(path).resolve();value=json.loads(path.read_bytes())
+            assert value['schema']==schema and value['status']==status
+            return value,native.identity(path)
+        state=Path('build/task-waitid-normal-linux-source-state')
+        source,source_id=read(state/'report.json','heptakernel.task-waitid-normal-linux-source-gate.v1','SOURCE_BOUND')
+        built,built_id=read('build/task-waitid-normal-step-native/report.json','heptakernel.task-waitid-normal-step-native.v1','COMPILED')
+        linux,linux_id=read('build/task-waitid-normal-linux-observations/report.json',reference.SCHEMA,'PASS')
+        prepared,prepared_id=read('build/task-waitid-normal-linux-prepared/report.json',comparison.SCHEMA+'.prepared','PREPARED')
+        host,host_id=read('build/task-waitid-normal-linux-comparison/report.json',comparison.SCHEMA,'PASS')
+        native.verify(built)
+        linux_replay=reference.verify_saved(linux_id['path'])
+        host_replay=comparison.verify_saved(host_id['path'])
+        assert linux_replay==linux['complete_readback']==host['linux_reference_readback']==prepared['linux_reference_readback']
+        assert host_replay==host['complete_readback']
+        assert prepared['source_binding']==built['binding']==host['source_binding']
+        assert prepared['linux_reference_report']==host['linux_reference_report']==linux_id
+        assert host['native_report']==built_id
+        assert host['original_graph']==built['graph'] and host['original_native_stack']==built['stack']
+        assert host['original_native_text_binding']==built['native_text_binding']
+        for value in (prepared,host):
+            for key,wanted in comparison.scope().items():assert value[key]==wanted,key
+            comparison.verify_sources(value['source_inputs'])
+            assert value['component_source_root']==value['additional_source_root']==str(Path.cwd().resolve())
+        assert prepared['artifacts']==comparison.artifact_manifest(Path(prepared['output']))
+        assert prepared['planned_entries']==288 and prepared['planned_entry_counts']==dict(publish=32,step=256)
+        assert prepared['planned_actual_root_reuses']==512
+        assert prepared['preparation_is_not_native_execution'] is True
+        assert prepared['native_entry_attempts']==prepared['native_entry_returns']==prepared['compiler_invocations_added']==0
+        # The two phases have independently random seeds. Compare logical inventories,
+        # not accidental equality of their seeds, source-preservation paths or raw IDs.
+        for value in (prepared,host):
+            seed=(Path(value['output'])/'seed.bin').read_bytes()
+            observed=reference.decode(Path(linux['raw']['path']).read_bytes())
+            plan=comparison.inventory(comparison.campaign(observed,seed))
+            assert json.loads((Path(value['output'])/'case-inventory.json').read_bytes())==plan
+            assert plan['entries_total']==288 and plan['entry_counts']==dict(publish=32,step=256)
+            assert plan['root_reuses_without_host_reset']==512 and plan['distinct_allocations']==352
+            assert plan['payload_bytes']==210272 and plan['guard_bytes']==110592
+        assert linux['actual_forks']==linux['actual_children']==linux['consumed_children']==32
+        assert linux['actual_waitid_attempts']==linux['actual_waitid_returns']==256
+        assert linux['owned_children_remaining']==linux['cleanup_waits']==linux['cleanup_kills']==0
+        assert linux['hia_entries']==linux['guest_executions']==0
+        assert linux['pinned_kernel_executed'] is False
+        assert linux['linux_primary_is_source_comparison_only'] is True
+        assert linux['linux_primary_commit']==source['linux_primary_commit']=='7595a62d45ee1a2297eafa5f2ef5d0a45142d84d'
+        assert linux['actual_uname']==host['actual_linux_uname']==prepared['actual_linux_uname']
+        assert host['native_entry_attempts']==host['native_entry_returns']==host['verified_entries']==288
+        assert host['attempted_entry_counts']==host['returned_entry_counts']==host['verified_entry_counts']==dict(publish=32,step=256)
+        assert host['compiler_invocations_added']==host['source_control_entries_added']==0
+        assert host['normal_linux_projection_qualified'] is True
+        assert host_replay['actual_root_reuses_without_host_reset']==512
+        assert host_replay['complete_entries']==288 and host_replay['complete_payload_bytes']==210272
+        assert host_replay['complete_before_and_after_payload_bytes']==420544 and host_replay['complete_guard_bytes']==110592
+        assert linux_replay['full_raw_bytes']==178790 and linux_replay['waitid_records']==256
+        assert linux_replay['fork_calls_added']==linux_replay['waitid_calls_added']==linux_replay['hia_entries_added']==0
+        assert host_replay['native_entries_added']==host_replay['linux_waitid_calls_added']==0
+        gate=built['graph']['prelink']
+        assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(3,11,4,24,0)
+        assert built['native_object_count']==3 and built['ordinary_export_count']==7
+        assert built['caller']['object_sha256']=='8c507ccdae1b596fda78219b6fa447748fe7d35cccda10c287a93177a5ce773e'
+        assert built['caller']['text_sha256']=='d913102086126a7688adb427dede1e956ece6a569d2564c7221ef097bf64c2c3'
+        assert built['caller']['text_bytes']==12159
+        assert built['native_text_binding']['metadata']['bytes']==3616
+        assert built['native_text_binding']['metadata']['record_counts']==[5,1,5]
+        assert built['stack']['required_stack_bytes']==42496 and built['stack']['fixed_stack_bytes']==65536
+        for value in (built,linux,prepared,host):assert value['full_linux_acceptance']=='HOLD'
+        commands=Path('build/task-waitid-normal-linux-commands');receipts={}
+        for label in ('author','core','kernel','disjoint','native','linux','prepare','compare','linux-saved','comparison-saved'):
+            assert (commands/(label+'.exit')).read_text()=='0\n'
+            receipts[label]={ext:native.identity(commands/(label+'.'+ext)) for ext in ('stdout','stderr','exit')}
+        author=json.loads((commands/'author.stdout').read_bytes())
+        assert author['status']=='SOURCE_REPRODUCTION_MATCH' and author['source_sha256']==native.SOURCE_SHA256
+        assert json.loads((commands/'linux-saved.stdout').read_bytes())==linux_replay
+        assert json.loads((commands/'comparison-saved.stdout').read_bytes())==host_replay
+        assert set(source['source_files'])==set(['docs/native-task-waitid-normal-step.md', 'src/task_waitid_normal_step.hepta', 'compatibility/task-waitid-normal-step-abi.json', 'tools/author_task_waitid_normal_step.py', 'tests/task_waitid_normal_step_build_support.py', 'tests/test_task_waitid_normal_step.py', 'tests/linux_reference/waitid_normal_host.c', 'tests/linux_waitid_normal_reference.py', 'tests/test_task_waitid_normal_linux_reference.py', 'docs/native-task-waitid-normal-linux-reference.md', 'Makefile', 'tools/task_waitid_normal_step.mk', 'tools/task_waitid_normal_linux_reference.mk', '.github/workflows/native-hia-task-waitid-normal-linux-reference.yml', 'docs/native-task-waitid-normal-linux-reference-host.md'])
+        for name,row in source['source_files'].items():
+            raw=Path(name).read_bytes()
+            assert (len(raw),hashlib.sha256(raw).hexdigest())==(row['bytes'],row['sha256'])
+            assert hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest()==row['git_blob']
+            assert (state/'inputs'/name).read_bytes()==raw
+            assert subprocess.check_output(['git','rev-parse','HEAD:'+name],text=True).strip()==row['git_blob']
+        for name,row in source['linux_primary_sources'].items():
+            raw=(Path('.toolchain/linux-waitid-primary')/name).read_bytes()
+            assert (len(raw),hashlib.sha256(raw).hexdigest())==(row['bytes'],row['sha256'])
+            assert hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest()==row['git_blob']
+            assert (state/'linux-primary'/name).read_bytes()==raw
+        for row in (source_id,built_id,linux_id,prepared_id,host_id):assert native.identity(row['path'])==row
+        commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+        assert commit==os.environ['GITHUB_SHA']==source['source_commit']
+        assert (state/'source-commit.txt').read_text()==commit+'\n'
+        subprocess.run(['git','diff','--exit-code'],check=True)
+        status=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'],text=True)
+        (state/'git-status-after.txt').write_text(status);assert status==''
+        summary=dict(schema='heptakernel.task-waitid-normal-linux-reference-ci.v1',status='PASS',
+            execution_origin='this workflow',source_commit=commit,source_gate=source_id,
+            native_report=built_id,linux_reference_report=linux_id,prepared_report=prepared_id,
+            comparison_report=host_id,command_receipts=receipts,
+            linux_reference_readback=linux_replay,comparison_readback=host_replay,
+            actual_linux_children=32,actual_linux_waitid_attempts=256,actual_linux_waitid_returns=256,
+            native_entry_attempts=288,native_entry_returns=288,owner_publish_entries=32,
+            normal_step_entries=256,actual_root_reuses_without_host_reset=512,
+            actual_linux_uname=linux['actual_uname'],normal_linux_projection_qualified=True,
+            runtime_qualified=False,default_waitid_qualified=False,default_x32_waitid_qualified=False,
+            pinned_kernel_executed=False,guest_executions=0,full_linux_acceptance='HOLD')
+        out=Path('build/task-waitid-normal-linux-ci');out.mkdir(parents=True,exist_ok=False)
+        (out/'report.json').write_text(json.dumps(summary,sort_keys=True,indent=2)+'\n')
+        print('HEPTAKERNEL_TASK_WAITID_NORMAL_LINUX_RECEIPT_BEGIN')
+        print(json.dumps(summary,sort_keys=True))
+        print('HEPTAKERNEL_TASK_WAITID_NORMAL_LINUX_RECEIPT_END')
+        PYCODE
+    - name: Retain all sources, tools, own-child observations and HIA evidence
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: native-hia-task-waitid-normal-linux-reference-${{ github.sha }}
+        path: |
+          build/core-compiler/
+          build/kernel-compiler/
+          build/link-disjoint-compiler/
+          build/task-waitid-normal-step-native/
+          build/task-waitid-normal-linux-source-state/
+          build/task-waitid-normal-linux-commands/
+          build/task-waitid-normal-linux-observations/
+          build/task-waitid-normal-linux-prepared/
+          build/task-waitid-normal-linux-comparison/
+          build/task-waitid-normal-linux-ci/
+          docs/native-task-waitid-normal-step.md
+          src/task_waitid_normal_step.hepta
+          compatibility/task-waitid-normal-step-abi.json
+          tools/author_task_waitid_normal_step.py
+          tests/task_waitid_normal_step_build_support.py
+          tests/test_task_waitid_normal_step.py
+          tests/linux_reference/waitid_normal_host.c
+          tests/linux_waitid_normal_reference.py
+          tests/test_task_waitid_normal_linux_reference.py
+          docs/native-task-waitid-normal-linux-reference.md
+          Makefile
+          tools/task_waitid_normal_step.mk
+          tools/task_waitid_normal_linux_reference.mk
+          .github/workflows/native-hia-task-waitid-normal-linux-reference.yml
+          docs/native-task-waitid-normal-linux-reference-host.md
+        include-hidden-files: true
+        if-no-files-found: error
+        retention-days: 7
