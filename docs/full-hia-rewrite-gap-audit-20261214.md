@@ -7,14 +7,20 @@ unchanged 12-campaign descriptor-activation workflow. Main publication
 `bd4060f29d072f6f406da60d04550220a3ee96d5` preserves the original compressed
 qualification report and the completed runtime91 core archive. Runtime94 source
 `78e406b69b839ae5133cd40a5f8eed0489d45afe` has passed a fresh complete build, independent readback and all 17 focused
-campaigns, including 38 actual guest boots. This
-working runtime95 source adds the descriptor-start coordinator and its focused
-qualification gates.
+campaigns, including 38 actual guest boots. Runtime95 source `d420f7ae` has
+passed its fresh complete build and all 21 individual campaigns, including 42
+actual guest boots, 1,074 syscalls and 1,068 completed returns. Its original
+aggregation failed on the compiler-inventory count. Corrected checker `b21d94a3`
+has passed an independent reaggregation of the unchanged original evidence,
+verifying the actual 11 top-level identities plus the separately qualified IRQ
+profile. The original failure is retained, with zero new execution credit from
+reaggregation. The complete result is in
+[the runtime95 qualification](../validation/native-disk-init-runtime95-qualified-20261218/README.md).
 
 Each result below belongs to its exact source, image and original execution.
 A later successful campaign does not reclassify an earlier failed attempt.
 
-The current snapshot contains **411 HIA files under `src/`**. The 318-file
+The current snapshot contains **412 HIA files under `src/`**. The 318-file
 historical figure below belongs to the 2026-12-10 record. The whole-Linux
 `compatibility/coverage.json` ledger remains:
 
@@ -39,7 +45,8 @@ Bounded process, PIT and memory fixtures do not close those broader gates.
 | Runtime91 source `d7bed048` | Normal syscall completion count/result/frame-scalar publication in HIA | Complete build/readback;1,248 host calls;96 transport returns;62 binding,19 callback-stack and57 exit-stack controls;12 readonly boots with308 syscalls/returns | Normal and process attempts remain unqualified after SIGKILL; full current-image matrix |
 | Runtime93 source `d587079d` | HIA fatal-stop and descriptor activation, with original privileged terminals shared | All12 workflow campaigns PASS;93 native objects;25 assembly CALL sites;34 guests,766 syscalls,760 returns; original3×+4096 stack margins | Complete current-image runtime matrix and the whole-Linux gates |
 | Runtime94 source `78e406b6` | HIA CR3/PIC sequencing and observation publication | All17 focused campaigns PASS;fresh94-object build/readback;1,154 host calls;368 transport entries;98 new binding controls;38 actual guest boots;24 assembly CALL sites | Complete current-image matrix |
-| Working runtime95 | Ordinary HIA descriptor invocation/count/result coordinator | Component graph2 objects/3 ABI records/1 rel32;892 original calls plus10 compiled controls;bounded ELF64/ELF32 layout proof with9 rejected controls;384 production-transport HIA calls,48 zero-status admissions and336 nonzero returns | Real95-object image, complete bindings and four stack proofs,21 focused campaigns, full current-image matrix |
+| Runtime95 source `d420f7ae`; checker `b21d94a3` | Ordinary HIA descriptor invocation/count/result coordinator | Fresh 95-object build; all 21 individual campaigns PASS; 902 component-suite calls, 384 transport calls, 119 final-image binding checks, four stack proofs and 42 guests; corrected reaggregation PASS with original aggregation FAIL preserved | Complete current-image 82-target matrix and whole-Linux gates |
+| Runtime96 candidate `f0665c86`; component `fe122bf8` | Device clearing, readiness/phase3 and snapshot count in HIA | 429 component calls; 256 production-transport calls, 128 actual-root reuses; saved-input/output/trace readback PASS | Fresh 96-object build, four global stack proofs and 24 focused campaigns were launched separately; last authoritative job state is running, terminal readback pending |
 
 Runtime93 requires65,056/65,536 bytes for boot,16,048/16,384 for fault and
 172,048/262,144 for syscall-exit and callback completion. Every result retains
@@ -82,11 +89,11 @@ in that layout-only comparison. In the integrated image, readonly roots follow
 the growing native text and are rebound from final ELF symbols. Its unexecuted
 external stubs are explicitly scoped; they do not qualify the final runtime.
 The component's transitive native bound is5,496 bytes, or5,504 with an external
-CALL. The complete new image still needs its own global stack proof.
+CALL. The complete runtime95 image has passed its own global stack proofs under the unchanged capacity policy.
 
-The95-object integration must preserve all94 predecessor objects and12 compiler
-profiles, append one ordinary caller and one two-object closed graph, retain24
-assembly CALL sites, and preserve the separate bootcall aggregate at three
+The qualified 95-object integration preserves all 94 predecessor objects and 12
+compiler profiles, appends one ordinary caller and one two-object closed graph,
+retains 24 assembly CALL sites, and preserves the bootcall aggregate at three
 blocks/2,656 bytes/eight records/five external calls.
 
 ### Assembly decisions still needing migration

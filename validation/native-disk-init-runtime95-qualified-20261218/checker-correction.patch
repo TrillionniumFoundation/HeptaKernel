@@ -1,0 +1,70 @@
+diff --git a/tools/qualify_disk_init_descriptor_start.py b/tools/qualify_disk_init_descriptor_start.py
+index dfe731f..9c03cb7 100644
+--- a/tools/qualify_disk_init_descriptor_start.py
++++ b/tools/qualify_disk_init_descriptor_start.py
+@@ -56,6 +56,40 @@ def check_count_inventory(expected, reports):
+     assert expected['campaigns']['binding']['rejected_controls'] > 0
+ 
+ 
++def check_compiler_profiles(native, previous):
++    roles = {'core', 'kernel', 'views', 'subviews', 'disjoint', 'capture',
++             'frame', 'vm_views', 'user_views', 'anoncall', 'bootcall'}
++    assert set(native['compiler_identities']) == roles
++    assert native['compiler_identities'] == previous['compiler_identities']
++    assert set(native['toolchains']) == roles - {'core'}
++    assert native['toolchains'] == previous['toolchains']
++    for field in ('compilers', 'compiler_qualifications'):
++        assert set(native['timer'][field]) == {'kernel', 'irq'}
++        assert native['timer'][field] == previous['timer'][field]
++    assert native['timer']['compilers']['kernel'] == native['compiler_identities']['kernel']
++    assert native['timer']['compiler_qualifications']['kernel'] == native['toolchains']['kernel']
++    profiles = {**native['compiler_identities'], 'irq': native['timer']['compilers']['irq']}
++    assert len(profiles) == 12
++    for receipt in profiles.values():
++        assert identity(receipt['path']) == receipt
++    irq_lock_identity = identity(ROOT / 'compatibility/hia-irq-user-toolchain-lock.json')
++    irq_lock = authenticated(irq_lock_identity)
++    irq_qualification = native['timer']['compiler_qualifications']['irq']
++    assert set(irq_qualification) == {'lock_sha256', 'commit', 'profile', 'artifacts',
++                                     'qualification_report_sha256', 'overlay_sha256'}
++    assert irq_qualification['profile'] == irq_lock['profile'] == 'hia-asm.v1 hepta.hia.program.irq-user.v1 selfhost_elf'
++    assert irq_qualification['lock_sha256'] == irq_lock_identity['sha256']
++    for key in ('commit', 'overlay_sha256'):
++        assert irq_qualification[key] == irq_lock[key], key
++    assert irq_qualification['artifacts']['compiler-rebuilt-2'] == profiles['irq']['sha256'] == irq_lock['compiler_sha256']
++    irq_report_identity = identity(Path(profiles['irq']['path']).parent / 'report.json')
++    assert irq_qualification['qualification_report_sha256'] == irq_report_identity['sha256']
++    return dict(top_level_compiler_identity_count=11, compiler_profile_count=12,
++                compiler_identities=profiles,
++                timer_compiler_qualifications=native['timer']['compiler_qualifications'],
++                supporting_identities=[irq_lock_identity, irq_report_identity])
++
++
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument('--runtime-report', type=Path, required=True)
+@@ -91,7 +125,7 @@ def main():
+     assert native['object_sha256'][:94] == previous['object_sha256']
+     assert native['compiler_identities'] == previous['compiler_identities']
+     assert native['toolchains'] == previous['toolchains']
+-    assert len(native['compiler_identities']) == 12
++    compiler_profiles = check_compiler_profiles(native, previous)
+     assert native['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [2]
+     assert built['closed_ordinary_graphs'] == native['ordinary_graph_sizes']
+     component = authenticated(native['descriptor_start_report'])
+@@ -309,12 +343,15 @@ def main():
+     assert identity(args.expected_counts) == counts_identity
+     for name, row in reports.items():
+         assert identity(row['receipt']['path']) == row['receipt'], name
++    for receipt in list(compiler_profiles['compiler_identities'].values()) + compiler_profiles['supporting_identities']:
++        assert identity(receipt['path']) == receipt
+     guest_boots = sum(reports[name]['report']['boots'] for name in ('normal', 'process', 'readonly', 'timer'))
+     guest_boots += cr3['actual_guest_executions'] + stop['actual_guest_executions']
+     assert guest_boots == 42
+     result = dict(schema='heptakernel.disk-init-descriptor-start-runtime-ci.v1', status='PASS',
+         source_commit=commit, workflow=identity(WORKFLOW), checker=identity(__file__),
+         expected_counts=counts_identity, runtime=runtime_identity, native_objects=95,
++        compiler_profile_inventory=compiler_profiles,
+         preserved_predecessor_objects=94, preserved_paging_activate_runtime_report=previous_receipt,
+         assembly_call_sites=24, source=source_identity, bootcall_aggregate=aggregate,
+         descriptor_binding=transport_binding,
