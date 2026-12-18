@@ -21,6 +21,15 @@ the remaining 93 import records have matching typed exports. Repair and a new
 exact-source build are pending. External-caller, interrupt and guest acceptance
 remain open, and full Linux acceptance remains **HOLD**.
 
+## PMM bitmap consumer: original native qualification
+
+The new HIA consumer reuses the packed find-bit provider and passed **3,648
+native entries** across 608 cases and three guarded layouts. Both source
+versions compiled twice to identical objects; the four-object typed and
+physical link passed before execution. See [the complete PMM result](docs/pmm-bitmap-find-bit.md)
+for exact objects, contracts and retained original evidence. Active PMM/COW
+integration and hardware qualification remain separate requirements.
+
 ## VM accounting: compiled objects and integration checks
 
 The current HIA VM coordinator and SSA-corrected accounting adapter both pass

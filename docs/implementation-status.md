@@ -27,6 +27,15 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## PMM bitmap consumer: original native qualification
+
+The new HIA consumer reuses the packed find-bit provider and passed **3,648
+native entries** across 608 cases and three guarded layouts. Both source
+versions compiled twice to identical objects; the four-object typed and
+physical link passed before execution. See [the complete PMM result](pmm-bitmap-find-bit.md)
+for exact objects, contracts and retained original evidence. Active PMM/COW
+integration and hardware qualification remain separate requirements.
+
 ## Current main qualification and component-branch scope
 
 Main source `9560c8d8749f97778419fe5cd3d1002035f1d492` passed the complete
