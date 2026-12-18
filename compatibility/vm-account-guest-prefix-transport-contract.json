@@ -1,0 +1,65 @@
+{
+  "schema": "heptakernel.vm-account-prefix-transport-contract.v1",
+  "status": "SOURCE_WITH_AUTHORED_DATA_TESTS_PENDING_INDEPENDENT_REVIEW",
+  "source": {
+    "path": "tools/transport_vm_account_guest_prefix.py.in",
+    "bytes": 17782,
+    "sha256": "d5af46c700c1b3cfa0eb8798285692ea1d645c690f486c4895242d7851b6a9d3",
+    "git_blob": "4a7e03cc159fbcac0f2b34111b25bf53ef47edce"
+  },
+  "actual_binding": null,
+  "actual_guest_campaign": null,
+  "scope": "Lossless storage only. No process, guest, HIA or runtime qualification.",
+  "interface": {
+    "archive_prefix": "archive_prefix(root,prefix,archive_name,manifest_name,*,global_budget) -> bundle",
+    "materialize_prefix": "materialize_prefix(root,bundle,*,global_budget) -> restored raw receipt",
+    "release_prefix": "release_prefix(root,bundle,*,global_budget) -> removed redundant raw paths; complete archive and manifest remain",
+    "bundle": "{prefix,archive,manifest}; each file pin is {path,mode,bytes,sha256,git_blob}. All raw members retain full campaign-relative paths under prefix; persistent files are outside prefix."
+  },
+  "limits": {
+    "archive_members": 96,
+    "single_file_bytes": 67108864,
+    "whole_physical_bytes": 134217728,
+    "whole_uncompressed_TAR_bytes": 134217728,
+    "write_chunk_bytes": 65536,
+    "aggregate27_fits_claimed": false
+  },
+  "global_budget": {
+    "mandatory": true,
+    "call": "global_budget(pending_bytes=N)",
+    "required_fields": [
+      "maximum_total_bytes",
+      "physical_bytes",
+      "pending_output_bytes",
+      "total_with_pending"
+    ],
+    "responsibility": "Reviewed enclosing callback must count every task/checkout/setup/source/tool/archive/raw/output path, including this module and campaign root. Distinct copies each count. Callback source and physical-root inclusion remain an integration obligation.",
+    "checkpoints": "Before complete archive+manifest output, every persistent write/chunk, restoration and release."
+  },
+  "custody": {
+    "archive": "Complete zero-time gzip/CRC/ISIZE and exact regular USTAR headers/checksums; unique canonical safe names, zero owners/time/padding, full byte identities and modes.",
+    "packing": "Read every raw member, independently decode complete archive, compare byte-for-byte, persist archive/manifest then fully reread both and original raw inventory. Raw remains.",
+    "restoration": "Validate pinned full bundle and aggregate pending size; require absent prefix, create-only files with original modes, complete reread.",
+    "release": "Require exact full raw inventory equal to persistent bundle, compare each file before unlink, remove only declared raw prefix and empty directories, then reverify retained bundle. Enclosing campaign owns private directories and excludes concurrent writers.",
+    "failure": "Never overwrite/delete original archive or manifest; preserve partial new writes. Failed capture status remains failed."
+  },
+  "tests": {
+    "method": {
+      "bytes": 11607,
+      "sha256": "00f1508b1310bf9269f49eafa4f78e28f64279d34b2e97276a6ee23e485cae2f",
+      "git_blob": "0241daf4665c225e5cda89fcdb62b780cf7c4174"
+    },
+    "final_report_git_blob": "34df5e7f5b187eba14a5f1418cf831c785d0374d",
+    "cases": 26,
+    "status": "PASS",
+    "tool_exit": 0,
+    "initial_report_git_blob": "1e0626e5e23673e78645be34c1dc0282511efaa5",
+    "initial_tool_exit": 1,
+    "transport_source_changed_between_runs": false,
+    "method_correction": "Initial corruption setup tried writing an intentionally0500 fixture and failed before release. Corrected method corrupts the separate0600 data file; the mode-corruption case remains.",
+    "actual_guest": 0,
+    "actual_HIA": 0,
+    "actual_workflow_budget_acceptance": null,
+    "temporary_fixtures": "Deterministic authored data from frozen method; harness removes its temporary unit directories. No original runtime artifact is represented by those fixtures."
+  }
+}
