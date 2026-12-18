@@ -1,39 +1,38 @@
 # HeptaKernel
 
-## Current component result: eight replacements and thirteen stack roots
+## Current boot image: successful 101-object build
 
-[Run 50244912714](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50244912714)
-has completed the original compilation, 99-object link and all thirteen component
-stack checks successfully at source `45f0e074aa1dee084bd1e5f167e2114656f341dc`.
-The tightest root requires **65,152 of 65,536 bytes**, leaving **384 bytes**, under
-the unchanged `3 * incoming + 4096` policy. The complete original output and an
-independent official-ZIP byte review are retained. See
-[the current component qualification](docs/vfs-eight-component-stack-qualification.md)
-for all thirteen bounds and exact evidence.
+[Run 50274393089](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50274393089)
+completed successfully at source `4939a0371fe7395458fe2385d8fee8f73277adbd`.
+All twelve original commands passed, including assembly, ELF64 linking and
+ELF32 conversion. The complete 21,209,048-byte official artifact is preserved
+as 27 parts and matches GitHub's SHA-256.
+[Original build and custody](validation/vm-account-boot101-ci-50274393089/README.md).
 
-The first 101-object boot build failed at its historical-terminal admission
-path. The second build completed all twelve original commands, including
-assembly, the ELF64 link and ELF32 conversion, then failed its symbol-view
-comparison. Both original failures remain preserved. The second build's
-[complete official ZIP](validation/vm-account-boot101-original-zip-custody-8180/README.md)
-now retains all 172 members and 22,160,622 uncompressed bytes.
+The independent saved-byte review passes all **175 original files**,
+**100 HIA objects plus one assembly object**, **112 exports**, **96 imports**,
+**136 external CALL relocations**, and **611 physical symbols**. Complete
+linked text, metadata and runtime bindings are checked. The exact HIGH_ALIAS
+ELF64/ELF32 rule and pinned paging ABI are active; both earlier failed builds
+remain preserved.
+[Complete saved review](validation/vm-account-boot101-ci-50274393089/independent-saved-review.json).
 
-Two narrow source repairs are active: the exact local absolute `HIGH_ALIAS`
-symbol has its required ELF64/ELF32 representation checked explicitly, and the
-paging checker embeds the complete pinned ABI instead of referencing an
-undefined ambient `ROOT`. All other symbol and full-image checks remain exact.
-A saved-byte regression passes all 100 HIA object admissions, whole linked
-texts, runtime bindings and 28 rejection controls on the original failed-build
-bytes. This is recorded as a saved-data result. The
-[downstream caller tools](validation/vm-account-boot101-elf32-closure-8180/README.md)
-now carry both repairs; their 62 original function bodies and CLI suffixes are
-unchanged, and all four actual-result bindings remain unset.
+The first formal external-caller attempt completed its original objdump,
+then failed because the ordinary-return namespace loader omitted original
+constants (`NameError: SAVED`). The complete 36,419,364-byte objdump stream,
+2,687,938-byte suffix and failure are retained. Three stack-proof return
+values were not saved before this exception and receive no completed caller
+qualification. The narrow loader correction can reuse these outputs.
+[Actual failed attempt](validation/vm-account-formal-callers-50274393089/attempt-01/execution-evidence.json).
 
-The next original build is [run 50274393089](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50274393089)
-at source `4939a0371fe7395458fe2385d8fee8f73277adbd`. At the latest observed
-checkpoint it is queued for an Ubuntu 24.04 runner, with no steps or artifacts.
-Its complete build result, external-caller stack analysis, interrupt paths and
-guest acceptance remain open. Full Linux acceptance remains **HOLD**.
+The earlier [99-object component run 50244912714](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50244912714)
+passed all thirteen stack roots at source
+`45f0e074aa1dee084bd1e5f167e2114656f341dc`. The tightest root requires
+65,152 of 65,536 bytes under the unchanged `3 * incoming + 4096` policy.
+[Component stack qualification](docs/vfs-eight-component-stack-qualification.md).
+
+External-caller completion, interrupt/NMI paths, guest runtime acceptance
+and full Linux acceptance remain **HOLD**.
 
 ## PMM bitmap consumer: original native qualification
 
@@ -77,13 +76,34 @@ the independent fixture oracle. All 98 original files are retained with a
 separate complete archive, ELF and transcript review.
 [Pair implementation and actual evidence](validation/linux-bitmap-weight-pair-native-8180/README.md).
 
-A new exact-byte packed weight adapter and PMM integrity consumer have also
-completed **four original compiler calls**. The two pairs of complete objects
-are identical at 3,728 and 8,088 bytes; canonical layout and metadata checks
-pass. The consumer verifies the reserved prefix, derives the used-page count
-from bitmap populations, and preserves the original error precedence. Its
-six-object native graph and active PMM integration are the next qualifications.
-[PMM weight compilation and independent source review](validation/pmm-bitmap-weight-compile-8180/README.md).
+The exact-byte packed weight adapter and PMM integrity consumer now pass a
+six-object native campaign with **12,136 returned entries**: 3,648 PMM checks
+and 8,488 packed/provider checks. Six original objects are reused; 12 exports,
+six imports and seven external CALL relocations bind exactly. All 5,952
+metadata bytes and complete linked text are checked, with 57 rejected metadata
+controls. The 92 original files and exact 148,646-byte transcript are retained.
+The consumer checks the reserved prefix, counts used pages from bitmap
+populations and preserves original error precedence.
+[Complete PMM weight campaign](validation/pmm-bitmap-weight-native-8180/README.md).
+
+The `prepare-pmm-bitmap-weight` Make target has passed an actual 34-input
+preparation. Its paired native target invokes the frozen observer. Descendant
+cleanup on outer failure is undergoing a separate repair and controlled test;
+this Make wrapper has not repeated the original qualified native campaign.
+[Build entry and preparation](docs/pmm-bitmap-weight-build-entry.md).
+
+Six HIA bitmap predicate exports (`equal`, `intersects`, `subset`, each
+generic and public) pass **30,282 returns and 48 expected SIGILL checks**.
+Two original compiler calls produce the same 12,184-byte object. Six exports,
+all 1,952 metadata bytes and complete linked text are checked; all 85 metadata
+rejection controls pass. The complete 370,569-byte transcript matches the
+independent oracle across 1,680 cases and three guarded layouts. Zero-length
+inputs avoid reads, while decisive first-word cases return without loading
+unused suffix bytes, including the maximum u32 length.
+[Predicate implementation and actual run](validation/linux-bitmap-predicates-native-8180/README.md).
+
+Active PMM/COW integration, raw Linux C ABI integration and whole-system
+qualification remain open.
 
 ## VM accounting: compiled objects and integration checks
 
