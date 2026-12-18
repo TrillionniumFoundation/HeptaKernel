@@ -1,0 +1,81 @@
+{
+  "schema": "heptakernel.ether-crc-independent-source-review.v1",
+  "status": "SOURCE_AND_FINITE_FIXTURE_REVIEW_PASS_SUBJECT_PENDING",
+  "reviewer": "integer_ratio_component",
+  "source_commit": "a8a6c806bb27ff4ccc30d84a8018b8c84fba81ff",
+  "source_ready": "421011f74fe0b7fb964861c1ea92ab4d1fb56919",
+  "source_leaves": 17,
+  "source_bytes": 56757,
+  "all_source_complete_Git_readbacks_verified": true,
+  "source_data_method": {
+    "bytes": 6954,
+    "sha256": "d2cd8e9e08ababdfc1775389f7a188ab68e6ca75a87cf8a0a4c93b220133eee8",
+    "git_blob": "565ffe7d32779e7b706f5e9c765eb41c5ff65591"
+  },
+  "source_data_result": {
+    "bytes": 6147,
+    "sha256": "6bc5b7fe25308270e8fea47a6be23f64d3b9cba4b2ec9fa3bb1ff6312ad4dc90",
+    "git_blob": "e2bd7fa073e8e2bd81eb92d3f57f0ad0a0c5cf52"
+  },
+  "reasoning": {
+    "semantics": "The two complete Linux public macros use crc32_le(~0,data,length); conversion of ~0 to u32 supplies exactly 0xffffffff. ether_crc reverses the 32-bit raw result and ether_crc_le returns it unchanged. Neither wrapper complements the CRC. Their role is the Linux NIC hash helper contract; no frame-FCS byte serialization is implemented.",
+    "width": "The wrapper constant is exactly u32. The CRC32 provider keeps reflected state in u32. The bitrev32 provider's actual mask/shift order is 1,2,4,8,16; each left shift is bounded by its mask and both OR operands are disjoint. Zero plus all 32 position vectors establishes the 32-bit permutation conditional on the reviewed operation semantics.",
+    "linear_arithmetic": "The CRC state-and-byte transition is a linear GF(2)^40-to-GF(2)^32 map. Zero plus all 40 basis vectors, all 256 generated original table entries and all 65,536 two-byte inputs were checked by the frozen source-arithmetic method. The complete-message map with all-one seed is affine; no claim that its fixed-seed byte map is linear is needed.",
+    "composition": "Both imported signatures exactly match frozen provider definitions. CRC32 is (u32,readbuf)->u32 effects(read,trap) with two call sites; bitrev32 is (u32)->u32 effects(trap) with one call site. Two exports each take readbuf and return u32 with effects(read,trap). The source has two functions, two blocks, two constants, three external calls, no local memory accesses.",
+    "reference": "The selected original crc32init_le_generic, crc32init_le and crc32_le_base function bodies, unsigned __constant_bitrev32 macro, and both public ether_crc macros are preserved verbatim. The reference explicitly binds bitrev32 to the complete unsigned constant macro, which computes the same value for runtime u32. It does not execute architecture dispatch. GNU11 is needed for that statement-expression macro.",
+    "polynomial_oracle": "The independent oracle reverses each octet and reduces state*x^8 XOR byte*x^32 using polynomial 0x104c11db7. The greatest possible degree is 39; uint64_t and shifts 0..39 suffice. Its normal-oriented remainder supplies ether_crc and bit reversal supplies ether_crc_le.",
+    "zero_length": "A zero-length view produces raw 0xffffffff and reversal preserves it. The CRC32 provider performs no input load in this case. The fixture has four separately counted zero-length FFI controls with NULL or inaccessible pointers; no nonempty invalid-pointer contract is inferred.",
+    "readonly_and_bounds": "All ordinary inputs are read-only with leading guard, trailing guard, or offset-one placement. The entire backing allocation is compared to its snapshot after each subject call; the complete 64-bit return carrier is checked. The fixture's finite lengths and 4097-byte message buffer fit their types, and the guarded allocation capacity is computed from the actual positive page size.",
+    "coverage": "74 lengths times four patterns, all 256 one-byte inputs, all 65,536 two-byte inputs, six MAC vectors and one known 123456789 vector give 66,095 vectors. Two exports times three placements give 396,570 ordinary calls; four zero-length FFI controls give 396,574 total. Linux reference calls are 132,190; polynomial calls are 66,095; input byte total is 1,160,718. The whole backing comparison is exactly 396,570*capacity, or 3,248,701,440 bytes at capacity 8192.",
+    "termination_and_cleanup": "Both wrapper bodies return after a finite number of provider calls. Existing provider loops terminate for valid finite views. C uint32_t loops cover the 16-bit exhaustive input domain without overflow; mmap/mprotect/malloc failures are checked, and free/munmap occur before the final PASS line.",
+    "scope": "Source data checks execute pure JavaScript arithmetic and parse reviewed text only. No HIA compiler, C original, C fixture, native object or guest has executed for Ethernet CRC."
+  },
+  "source_counts": {
+    "functions": 2,
+    "blocks": 2,
+    "typed_operations": 5,
+    "external_calls": 3,
+    "loads": 0,
+    "stores": 0
+  },
+  "predicted_metadata": {
+    "records": 4,
+    "bytes": 1312,
+    "external_CALL_relocations": 3
+  },
+  "fixture_counts": {
+    "vector_cases": 66095,
+    "ordinary_calls": 396570,
+    "ffi_zero_calls": 4,
+    "attempts": 396574,
+    "linux_reference_calls": 132190,
+    "polynomial_calls": 66095,
+    "input_bytes": 1160718,
+    "whole_buffer_factor": 396570
+  },
+  "known_123456789": [
+    "9b63d02c",
+    "340bc6d9"
+  ],
+  "provider_gates": {
+    "crc32_qualified_commit": "399396a5f50f0ea0c5c09844825ba0e97b331052",
+    "crc32_actual_object": "10c698d1537477db66e40cae7cbe7c9128d14536",
+    "bitrev_source": "8a0fc3ca2e3424d8fa436c41dce4eac5625d166e",
+    "bitrev_actual_object": "PENDING_QUALIFIED_PROVIDER",
+    "provider_recompilation": false,
+    "future_native": "A separate reviewed three-object plan must bind complete typed metadata and each external relocation; the current one-object linked-byte helper is insufficient. Preserve each object's separate metadata header in the concatenated output."
+  },
+  "outstanding": [
+    "The original compiler has not compiled this wrapper source yet.",
+    "Canonical object, exact imported metadata and three relocation records remain to be checked from actual output.",
+    "Native qualification requires the qualified bitrev object plus the already-qualified original CRC32 object; no provider recompile is planned.",
+    "Kernel callers, architecture integration, networking stack, devices and whole Linux remain outside this finite composition qualification."
+  ],
+  "actual": {
+    "HIA_compiler_calls": 0,
+    "GCC_builds": 0,
+    "native_runs": 0,
+    "guest_entries": 0
+  },
+  "full_linux_acceptance": "HOLD"
+}
