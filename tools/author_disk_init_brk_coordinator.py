@@ -149,10 +149,17 @@ def retained_functions():
         function_sha256=sha(after),exact_constant_replacements={str(k):v for k,v in values.items()},
         adaptation="private names plus v2 magic/version and eight assigned configuration words")
     history=function(original,"ac_state");history=history[history.index(b"block history(hx:readbuf)"):]
+    unreachable=b'block no()\n  ac_state__v186:bool = const() {"value":false}\n  ret(ac_state__v186)\n'
+    assert history.endswith(unreachable+b"end\n") and history.count(unreachable)==1
+    # The original no block serves checks before history; the lifted entry cannot reach it.
+    history=history[:-len(unreachable+b"end\n")]+b"end\n"
+    assert b" no(" not in history and b"jump no(" not in history
     history=b"fn bc_anon_history(hx:readbuf) -> (bool) effects(read,trap) entry(history)\n"+history
     history=rename(history);emitted.append(history)
     lineage["bc_anon_history"]=dict(original="ac_state",source_sha256=sha(original),
-        function_sha256=sha(history),adaptation="retained history/initial/recent/no blocks with renamed private reader calls")
+        function_sha256=sha(history),removed_unreachable_block_sha256=sha(unreachable),
+        preserved_blocks=["history","initial","recent"],
+        adaptation="retained entry-reachable history/initial/recent blocks with renamed private reader calls; omit original no block whose callers are outside this extracted helper")
     return b"".join(emitted),lineage
 
 def clear_body():
@@ -568,7 +575,11 @@ def compose():
             anonymous_coordinator=dict(path=str(LEGACY.relative_to(ROOT)),sha256=sha(LEGACY.read_bytes())),
             heap_publisher_source_sha256="b49b0163655f3036fc56918a4242af0a93dedef3b537311af331974d3c88d0d2",
             heap_publisher_abi_sha256="8b816693a8ff1af5900d90344961abb6769c12d827143c215c9728da6f512926",
-            physical_zero_source_sha256=sha((ROOT/"src/disk_init_anon_zero.hepta").read_bytes())),
+            physical_zero=dict(path="src/disk_init_arena_anon_zero.hepta",
+                sha256=sha((ROOT/"src/disk_init_arena_anon_zero.hepta").read_bytes()),
+                legacy_compiler_fixture_path="src/disk_init_anon_zero.hepta",
+                legacy_compiler_fixture_sha256=sha((ROOT/"src/disk_init_anon_zero.hepta").read_bytes()),
+                existing_arena_source_selected_without_changes=True)),
         results=dict(shape_error_u64=str(MAX-21),integrity_error_u64=str(MAX-4),
             unsupported_request_u64=str(MAX-37),backend_result_bits=64,normal_result="requested or old break"),
         scope=dict(native_compilation_qualified=False,physical_commit_qualified=False,guest_executions=0,
