@@ -1,0 +1,1111 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Five fixed offline PMM links; complete saved-byte verification, no target entry.
+
+The only child executable is the pinned original ld under its pinned loader.
+No compiler, assembler, objcopy, disassembler, Analyzer, native entry or guest.
+"""
+from pathlib import Path, PurePosixPath
+from collections import Counter
+import argparse
+import ast
+import base64
+import ctypes
+import hashlib
+import json
+import os
+import re
+import resource
+import signal
+import stat
+import struct
+import subprocess
+import sys
+import time
+import traceback
+
+CONFIG_ID = {"bytes":78708,"sha256":"df2bab5b6e6790a3aac3b4d3c852d712e437d8dd790297f56db4f4f568cd1757","git_blob":"b2d4fc2a6abcbaa3f200dff373766b518e440e8d"}
+PROFILE = {'.hia.abi': (b'HIALVW01', 1), '.hia.vabi': (b'HIAVMW01', 3),
+           '.hia.uabi': (b'HIAUVW01', 4), '.hia.aabi': (b'HIAACW01', 5)}
+LIBRARY_IDS = {}
+MAX_ALL = 128 * 1024 * 1024
+MAX_FILE = 64 * 1024 * 1024
+CHILD_FILE = 4 * 1024 * 1024
+FINAL_RESERVE = 4 * 1024 * 1024
+MAX_OUTPUT_FILES = 4
+CONFIG = None
+ROOT = None
+WORK = None
+DEADLINE = None
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+def parse_elf(raw):
+    """Independent bounded ELF64 byte reader; no image mapping or project import."""
+    need(len(raw) >= 64, 'short ELF')
+    header = struct.unpack_from('<16sHHIQQQIHHHHHH', raw)
+    need(header[0][:7] == b'\x7fELF\x02\x01\x01' and header[2] == 62
+         and header[3] == 1 and header[8] == 64 and header[11] == 64,
+         'ELF64 little-endian x86_64 header')
+    count, at = header[12], header[6]
+    need(count > 0 and at <= len(raw) and count <= (len(raw)-at)//64
+         and header[13] < count, 'section table bounds')
+    rows = [struct.unpack_from('<IIQQQQIIQQ', raw, at+64*i) for i in range(count)]
+    def data(row):
+        start, size = row[4:6]
+        need(start <= len(raw) and (row[1] == 8 or size <= len(raw)-start), 'section file bounds')
+        return b'' if row[1] == 8 else raw[start:start+size]
+    strings = data(rows[header[13]])
+    def string(table, offset):
+        need(offset < len(table), 'string offset')
+        end = table.find(b'\0', offset)
+        need(end >= 0, 'unterminated string')
+        return table[offset:end].decode('ascii')
+    sections = {}
+    for index, row in enumerate(rows):
+        name = string(strings, row[0])
+        need(name not in sections, 'duplicate section name')
+        sections[name] = dict(index=index, row=row, data=data(row), address=row[3], size=row[5])
+    symbols = {}
+    for name, section in sections.items():
+        row = section['row']
+        if row[1] not in (2, 11):
+            continue
+        need(row[9] == 24 and row[5] % 24 == 0 and row[6] < count, 'symbol table fields')
+        names = data(rows[row[6]])
+        items = []
+        for off in range(0, row[5], 24):
+            n, info, other, index, value, size = struct.unpack_from('<IBBHQQ', section['data'], off)
+            items.append(dict(name=string(names,n), info=info, other=other,
+                              section=index, value=value, size=size))
+        symbols[name] = items
+    return dict(header=header, sections=sections, symbols=symbols)
+
+def dynamic_dependencies(raw):
+    image = parse_elf(raw)
+    need(image["header"][1] == 3, "original dynamic tool/library ELF")
+    sections = image["sections"]
+    section = sections.get(".dynamic")
+    need(section is not None and section["row"][5] % 16 == 0, "complete tool dynamic section")
+    strings = sections[".dynstr"]["data"]
+    def string(at):
+        need(0 <= at < len(strings), "dynamic string bounds")
+        end = strings.find(b"\0", at)
+        need(end >= 0, "complete dynamic string")
+        return strings[at:end].decode("ascii")
+    needed, sonames = [], []
+    terminated = False
+    for at in range(0, len(section["data"]), 16):
+        tag, value = struct.unpack_from("<qQ", section["data"], at)
+        if tag == 0:
+            terminated = True
+            continue
+        need(not terminated, "no hidden dynamic tags after terminator")
+        need(tag not in (15, 29), "no RPATH/RUNPATH outside the private library directory")
+        if tag == 1:
+            name = string(value)
+            need(re.fullmatch(r"[A-Za-z0-9_.+-]+", name) and name in LIBRARY_IDS, "admitted DT_NEEDED filename")
+            needed.append(name)
+        elif tag == 14:
+            sonames.append(string(value))
+    need(terminated and len(set(needed)) == len(needed) and len(sonames) <= 1, "complete dynamic dependency list")
+    return {"needed": needed, "soname": sonames[0] if sonames else None}
+
+def elf(raw):
+    assert raw[:6] == b"\x7fELF\x02\x01"
+    at = struct.unpack_from("<Q", raw, 40)[0]
+    stride, count, names = struct.unpack_from("<HHH", raw, 58)
+    assert stride == 64
+    rows = [struct.unpack_from("<IIQQQQIIQQ", raw, at + i * stride) for i in range(count)]
+    strings = raw[rows[names][4]:rows[names][4] + rows[names][5]]
+    sections = {}
+    for index, row in enumerate(rows):
+        name = strings[row[0]:].split(b"\0", 1)[0].decode()
+        sections[name] = dict(index=index, name=name, type=row[1], flags=row[2], address=row[3], offset=row[4],
+                              size=row[5], link=row[6], info=row[7], alignment=row[8], stride=row[9],
+                              data=raw[row[4]:row[4] + row[5]])
+    symbols = {}
+    records = []
+    if ".symtab" in sections:
+        table = sections[".symtab"]
+        string_row = rows[table["link"]]
+        strings = raw[string_row[4]:string_row[4] + string_row[5]]
+        for at in range(0, table["size"], 24):
+            name, info, other, section, value, size = struct.unpack_from("<IBBHQQ", table["data"], at)
+            name = strings[name:].split(b"\0", 1)[0].decode()
+            record = dict(name=name, info=info, other=other, section=section, value=value, size=size)
+            records.append(record)
+            if name:
+                symbols[name] = record
+    return dict(sections=sections, symbols=symbols, records=records)
+
+def metadata(obj):
+    sections, symbols = obj['sections'], obj['symbols']
+    names = [name for name in sections if name.startswith('.hia.')]
+    need(len(names) <= 1 and all(name in PROFILE for name in names), 'metadata profile')
+    imports, exports = {}, {}
+    relocations = []
+    text = sections['.text']['data']
+    for name, section in sections.items():
+        if section['type'] not in (4, 9):
+            continue
+        need(name == '.rela.text' and section['type'] == 4 and section['stride'] == 24
+             and section['info'] == sections['.text']['index']
+             and section['link'] == sections['.symtab']['index']
+             and section['size'] % 24 == 0, 'relocation section')
+        for at in range(0, section['size'], 24):
+            offset, info, addend = struct.unpack_from('<QQq', section['data'], at)
+            symbol_index, kind = info >> 32, info & 0xffffffff
+            need(kind == 4 and addend == -4 and 0 < symbol_index < len(obj['records']), 'relocation identity')
+            symbol = obj['records'][symbol_index]
+            need(symbol['section'] == 0 and symbol['info'] == 18 and symbol['value'] == symbol['size'] == 0,
+                 'relocation import symbol')
+            need(1 <= offset <= len(text) - 4 and text[offset - 1] == 0xe8 and text[offset:offset + 4] == bytes(4),
+                 'complete direct CALL relocation operand')
+            relocations.append({'offset': offset, 'name': symbol['name'], 'addend': addend})
+    need(len({row['offset'] for row in relocations}) == len(relocations), 'duplicate relocation')
+    if names:
+        name = names[0]
+        raw = sections[name]['data']
+        magic, contract = PROFILE[name]
+        need(len(raw) >= 32 and raw[:8] == magic, 'metadata magic')
+        version, count, stride = struct.unpack_from('<3Q', raw, 8)
+        need(version == 1 and stride == 320 and len(raw) == 32 + count * 320, 'whole metadata extent')
+        for i in range(count):
+            at = 32 + i * 320
+            kind, length, arity, result, effects = struct.unpack_from('<5Q', raw, at)
+            params = list(struct.unpack_from('<16Q', raw, at + 40))
+            symbol_index, calls, tag = struct.unpack_from('<3Q', raw, at + 296)
+            need(kind in (1, 2) and 0 < length <= 127 and arity <= 16 and tag == contract, 'record header')
+            weight_name = raw[at + 168:at + 168 + length] in (
+                b'native_linux_bitmap_weight_packed', b'__bitmap_weight')
+            need(params[arity:] == [0] * (16 - arity) and (
+                (weight_name and params[:arity] == [6, 3] and result == 3
+                 and effects == 10 and contract == 1) or
+                (not weight_name and set(params[:arity]) <= {1, 6, 7}
+                 and result in (1, 3) and effects in (10, 14, 30))), 'record type/effect')
+            need(sum(2 if p in (6, 7) else 1 for p in params[:arity]) <= 6, 'register word count')
+            symbol_name = raw[at + 168:at + 168 + length].decode('ascii')
+            need(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', symbol_name)
+                 and raw[at + 168 + length:at + 296] == bytes(128 - length), 'record name')
+            need(2 <= symbol_index < len(obj['records']), 'record symbol index')
+            symbol = obj['records'][symbol_index]
+            need(symbol['name'] == symbol_name and symbol['info'] == 18 and symbol['other'] == 0, 'symbol binding')
+            target = imports if kind == 1 else exports
+            need(symbol_name not in imports and symbol_name not in exports, 'duplicate metadata name')
+            if kind == 1:
+                need(symbol['section'] == 0 and symbol['value'] == symbol['size'] == 0
+                     and calls == sum(row['name'] == symbol_name for row in relocations), 'import CALL count')
+            else:
+                need(symbol['section'] == sections['.text']['index'] and calls == 0
+                     and 0 < symbol['size'] <= len(text) - symbol['value'], 'export extent')
+            target[symbol_name] = {'parameters': params[:arity], 'result': result, 'effects': effects,
+                                   'calls': calls, 'contract': tag, 'symbol': symbol_index}
+        need(set(imports) == {name for name, symbol in symbols.items() if symbol['section'] == 0}, 'all import metadata')
+        need(set(exports) == {name for name, symbol in symbols.items() if symbol['section'] != 0 and symbol['info'] >> 4 == 1},
+             'all export metadata')
+    else:
+        need(not relocations and not any(symbol['section'] == 0 for symbol in symbols.values()), 'untyped import')
+    return {'section': names[0] if names else None, 'imports': imports, 'exports': exports, 'relocations': relocations}
+
+def object_record(raw, elf, label, origin, path):
+    header = struct.unpack_from('<16sHHIQQQIHHHHHH', raw)
+    need(header[0] == b'\x7fELF\x02\x01\x01' + bytes(9) and header[1:4] == (1, 62, 1)
+         and header[4:6] == (0, 0) and header[7:11] == (0, 64, 0, 0)
+         and header[11] == 64 and header[12] in (6, 8)
+         and header[6] + header[12] * 64 == len(raw), 'original ELF layout')
+    obj = elf(raw)
+    need(obj['sections']['.text']['flags'] == 6, 'text flags')
+    need(all(section['offset'] <= len(raw) and section['size'] <= len(raw) - section['offset']
+             for section in obj['sections'].values()), 'section extent')
+    exports = {name: symbol for name, symbol in obj['symbols'].items() if symbol['section'] != 0 and symbol['info'] >> 4 == 1}
+    need(exports and all(symbol['section'] == 1 and symbol['info'] == 18 for symbol in exports.values()), 'global definitions')
+    return {'label': label, 'origin': origin, 'original_path': str(path), 'identity': identity(raw),
+            'text': identity(obj['sections']['.text']['data']), 'exports': exports, 'metadata': metadata(obj)}
+
+def signature(row):
+    return row['parameters'], row['result'], row['effects']
+
+def owned_child_pids(owner_pid, deadline=None):
+    if os.getpid() != owner_pid:
+        raise RuntimeError("child ownership belongs to the original wrapper process")
+    self_stat = Path("/proc/self/stat").read_text(encoding="ascii")
+    if int(self_stat.split(" ", 1)[0]) != owner_pid:
+        raise RuntimeError("procfs PID namespace agrees with the wrapper")
+    scan_deadline = time.monotonic() + 1
+    if deadline is not None:
+        scan_deadline = min(scan_deadline, deadline)
+    pids = set()
+    tasks = sorted(Path("/proc/self/task").iterdir())
+    if len(tasks) > 256:
+        raise RuntimeError("bounded task inventory")
+    for task in tasks:
+        if time.monotonic() >= scan_deadline:
+            raise TimeoutError("bounded direct-child inventory")
+        if not task.name.isdecimal():
+            raise RuntimeError("unexpected task identifier")
+        try:
+            words = (task / "children").read_text(encoding="ascii").split()
+        except FileNotFoundError:
+            continue
+        if any(not word.isdecimal() or int(word) <= 0 for word in words):
+            raise RuntimeError("malformed direct-child inventory")
+        pids.update(map(int, words))
+    # Some procfs implementations omit adopted children from task/children.
+    # Read only numeric PID identity/PPID records. Signalling still requires
+    # the separate pidfd and two stable PPID/start-time checks below.
+    processes = sorted(path for path in Path("/proc").iterdir() if path.name.isdecimal())
+    if len(processes) > 4096:
+        raise RuntimeError("bounded numeric process inventory")
+    for process in processes:
+        if time.monotonic() >= scan_deadline:
+            raise TimeoutError("bounded direct-child inventory")
+        try:
+            raw = (process / "stat").read_text(encoding="ascii")
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        fields = raw[raw.rfind(")") + 2:].split()
+        if raw.split(" ", 1)[0] != process.name or len(fields) < 20:
+            raise RuntimeError("complete numeric process identity")
+        if int(fields[1]) == owner_pid:
+            pids.add(int(process.name))
+    if len(pids) > 256:
+        raise RuntimeError("bounded owned-child inventory")
+    return sorted(pids)
+
+def begin_child_ownership():
+    owner = os.getpid()
+    if not sys.platform.startswith("linux") or not hasattr(os, "pidfd_open") or not hasattr(signal, "pidfd_send_signal"):
+        raise RuntimeError("Linux subreaper and pidfd ownership are required")
+    if owned_child_pids(owner):
+        raise RuntimeError("the dedicated wrapper must start without existing children")
+    libc = ctypes.CDLL(None, use_errno=True)
+    prctl = libc.prctl
+    prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+    prctl.restype = ctypes.c_int
+    previous = ctypes.c_int()
+    if prctl(37, ctypes.addressof(previous), 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "PR_GET_CHILD_SUBREAPER")
+    if previous.value != 0:
+        raise RuntimeError("fresh dedicated wrapper subreaper state")
+    if prctl(36, 1, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "PR_SET_CHILD_SUBREAPER")
+    current = ctypes.c_int()
+    if prctl(37, ctypes.addressof(current), 0, 0, 0) != 0 or current.value != 1:
+        raise RuntimeError("subreaper enablement was not confirmed")
+    return {"owner_pid": owner, "previous_subreaper": previous.value,
+            "subreaper_enabled": True, "initial_children": []}
+
+def close_owned_descendants(ownership, timeout_seconds=10):
+    result = {"closed": False, "status": "CLOSURE_UNKNOWN", "scope": "only direct children of this dedicated subreaper",
+              "deadline_seconds": timeout_seconds, "signals": [], "reaped": [],
+              "system_wide_process_name_matching": False}
+    if not isinstance(ownership, dict) or ownership.get("subreaper_enabled") is not True:
+        result["error"] = "no confirmed child ownership"
+        return result
+    owner = ownership.get("owner_pid")
+    if type(owner) is not int or owner != os.getpid():
+        result["error"] = "ownership is not this wrapper process"
+        return result
+    result["owner_pid"] = owner
+    started = time.monotonic()
+    deadline = started + timeout_seconds
+    observed = set()
+    empty_rounds = 0
+    try:
+        if not (0 < timeout_seconds <= 10):
+            raise RuntimeError("bounded cleanup deadline")
+        while time.monotonic() < deadline:
+            no_waitable_children = False
+            while True:
+                try:
+                    pid, status = os.waitpid(-1, os.WNOHANG)
+                except ChildProcessError:
+                    no_waitable_children = True
+                    break
+                if pid == 0:
+                    break
+                result["reaped"].append({"pid": pid, "wait_status": status,
+                                         "exit_code": os.waitstatus_to_exitcode(status)})
+                if len(result["reaped"]) > 256:
+                    raise RuntimeError("bounded owned-child receipt")
+            pids = owned_child_pids(owner, deadline)
+            if not pids and no_waitable_children:
+                empty_rounds += 1
+                if empty_rounds == 2:
+                    result["closed"] = True
+                    result["status"] = "ALL_OWNED_CHILDREN_TERMINATED_AND_REAPED"
+                    break
+                time.sleep(0.01)
+                continue
+            empty_rounds = 0
+            for pid in pids:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("owned descendant cleanup deadline")
+                fd = None
+                try:
+                    stat_path = Path("/proc") / str(pid) / "stat"
+                    before = stat_path.read_text(encoding="ascii")
+                    tail = before[before.rfind(")") + 2:].split()
+                    if len(tail) < 20 or int(tail[1]) != owner:
+                        raise RuntimeError("child is not owned by this wrapper")
+                    start_ticks = int(tail[19])
+                    key = (pid, start_ticks)
+                    observed.add(key)
+                    if len(observed) > 256:
+                        raise RuntimeError("bounded owned-child identity set")
+                    fd = os.pidfd_open(pid, 0)
+                    after = stat_path.read_text(encoding="ascii")
+                    after_tail = after[after.rfind(")") + 2:].split()
+                    if len(after_tail) < 20 or int(after_tail[1]) != owner or int(after_tail[19]) != start_ticks:
+                        raise RuntimeError("stable direct-child identity around pidfd open")
+                    if not any(row["pid"] == pid and row["start_ticks"] == start_ticks
+                               for row in result["signals"]):
+                        signal.pidfd_send_signal(fd, signal.SIGKILL, None, 0)
+                        result["signals"].append({"pid": pid, "start_ticks": start_ticks,
+                                                  "signal": int(signal.SIGKILL),
+                                                  "pidfd_and_parent_verified": True})
+                except (FileNotFoundError, ProcessLookupError):
+                    pass
+                finally:
+                    if fd is not None:
+                        os.close(fd)
+            time.sleep(0.01)
+        if not result["closed"]:
+            raise TimeoutError("owned descendants did not all terminate and reap")
+    except BaseException as error:
+        result["error"] = {"type": type(error).__name__, "message": str(error)}
+        result["status"] = "CLOSURE_UNKNOWN"
+    result["seconds"] = round(time.monotonic() - started, 6)
+    return result
+
+def wrapper_stop_signal(signum, _frame):
+    raise InterruptedError("wrapper interrupted by signal " + str(signum))
+
+
+def align(value, alignment):
+    need(type(value) is int and value >= 0 and type(alignment) is int
+         and alignment > 0 and alignment & (alignment - 1) == 0,
+         "nonnegative value and power-of-two alignment")
+    return (value + alignment - 1) & -alignment
+
+
+def strict_elf(raw, kind):
+    image = parse_elf(raw)
+    h, sections = image["header"], image["sections"]
+    need(h[1] == kind and h[0][7:] == bytes(9) and h[7] == 0, "fixed ELF kind, ABI and flags")
+    need(h[6] + h[12] * 64 == len(raw), "complete section table at EOF")
+    need(sections[""]["index"] == 0 and sections[""]["row"] == (0,) * 10, "null section")
+    need(".symtab" in sections and ".dynsym" not in sections, "one static symbol table")
+    need(set(image["symbols"]) == {".symtab"}, "no extra symbol tables")
+    syms = image["symbols"][".symtab"]
+    need(syms and syms[0] == dict(name="", info=0, other=0, section=0, value=0, size=0),
+         "null symbol")
+    for sec in sections.values():
+        row = sec["row"]
+        need(row[8] in (0, 1) or row[8] & (row[8] - 1) == 0, "section alignment")
+        if row[1] != 8 and row[5]:
+            need(row[4] >= 64 and row[4] % max(row[8], 1) == 0, "section file alignment")
+        need(not (row[2] & 1 and row[2] & 4), "no writable executable section")
+    if kind == 1:
+        need(h[4] == h[5] == h[9] == h[10] == 0, "relocatable input has no entry/program headers")
+    return image
+
+
+def relocation_rows(image):
+    sections, symbols = image["sections"], image["symbols"][".symtab"]
+    by_index = {s["index"]: s for s in sections.values()}
+    rows, ranges = [], {}
+    for name, sec in sections.items():
+        r = sec["row"]
+        need(r[1] != 9, "no implicit-addend relocation")
+        if r[1] != 4:
+            continue
+        need(r[9] == 24 and r[5] % 24 == 0 and r[6] == sections[".symtab"]["index"]
+             and r[7] in by_index, "complete RELA section")
+        target = by_index[r[7]]
+        need(target["row"][1] == 1 and target["row"][2] & 2, "relocation targets allocated bytes")
+        for at in range(0, r[5], 24):
+            offset, info, addend = struct.unpack_from("<QQq", sec["data"], at)
+            symbol_index, typ = info >> 32, info & 0xffffffff
+            need(typ in (1, 2, 4, 10) and 0 < symbol_index < len(symbols),
+                 "only four original x86_64 relocation kinds")
+            width = 8 if typ == 1 else 4
+            need(offset <= target["size"] and width <= target["size"] - offset,
+                 "relocation write is wholly inside its input section")
+            seen = ranges.setdefault(r[7], [])
+            need(all(offset + width <= lo or hi <= offset for lo, hi in seen),
+                 "nonoverlapping relocation operands")
+            seen.append((offset, offset + width))
+            rows.append({"section": target["index"], "section_name": next(
+                n for n, s in sections.items() if s["index"] == target["index"]),
+                "offset": offset, "type": typ, "width": width,
+                "symbol_index": symbol_index, "symbol": symbols[symbol_index],
+                "addend": addend, "original_operand": target["data"][offset:offset + width].hex()})
+    return rows
+
+
+def admit_objects(raws, config):
+    need(set(raws) == set(config["objects"]), "exact 26 frozen object paths")
+    parsed, typed, exports = {}, {}, {}
+    for path, expected in config["objects"].items():
+        raw = raws[path]
+        need(identity(raw) == expected["identity"], "original object identity: " + path)
+        obj = strict_elf(raw, 1)
+        rows = relocation_rows(obj)
+        symbols = obj["symbols"][".symtab"]
+        alloc = {n: s for n, s in obj["sections"].items() if s["row"][2] & 2}
+        need(set(alloc) <= {".multiboot", ".text.boot", ".text", ".data", ".bss",
+                           ".rodata.boot", ".bss.boot"}, "only original allocated sections")
+        for name, sec in alloc.items():
+            flags = {".multiboot": 2, ".text.boot": 6, ".text": 6, ".rodata.boot": 2,
+                     ".data": 3, ".bss": 3, ".bss.boot": 3}[name]
+            need(sec["row"][2] == flags and sec["row"][1] == (
+                8 if name in (".bss", ".bss.boot") else 1), "original section type/flags")
+        globals_ = {s["name"]: s for s in symbols if s["name"] and s["section"] != 0 and s["info"] >> 4 == 1}
+        need(len(globals_) == sum(bool(s["name"]) and s["section"] != 0 and s["info"] >> 4 == 1
+                                 for s in symbols), "unique input globals")
+        need(sorted(globals_) == expected["exports"], "fixed original public symbols")
+        if expected["class"] == "typed":
+            record = object_record(raw, elf, expected["label"], "measured-original-object", path)
+            need(record["metadata"] == expected["metadata"], "full typed source binding")
+            typed[path] = record
+        else:
+            need(not any(n.startswith(".hia.") for n in obj["sections"]), "fixed legacy object has no typed metadata")
+            need(len(rows) == expected["relocations"], "fixed legacy relocation count")
+            if expected["class"] == "legacy":
+                need(not rows and not any(s["name"] and s["section"] == 0 for s in symbols),
+                     "original support/dishonest objects are closed leaves")
+            else:
+                need(sorted(s["name"] for s in symbols if s["name"] and s["section"] == 0)
+                     == expected["undefined"], "complete fixed assembly import set")
+        parsed[path] = {"elf": obj, "relocations": rows}
+        if expected["class"] == "typed":
+            for name, rec in typed[path]["metadata"]["exports"].items():
+                need(name not in exports, "one typed provider")
+                exports[name] = rec
+    imports = 0
+    calls = 0
+    for record in typed.values():
+        for name, rec in record["metadata"]["imports"].items():
+            need(name in exports and signature(rec) == signature(exports[name])
+                 and rec["contract"] == exports[name]["contract"], "exact typed import provider")
+            imports += 1
+        calls += len(record["metadata"]["relocations"])
+    need((len(typed), len(exports), imports, calls) == (5, 11, 6, 7), "fixed five-object typed graph")
+    metadata_bytes = b"".join(parsed[p]["elf"]["sections"][".hia.abi"]["data"] for p in config["typed_order"])
+    need(len(metadata_bytes) == 5600 and identity(metadata_bytes) == config["whole_metadata"],
+         "whole five original metadata sections")
+    return parsed, {"objects": 5, "unique_exports": 11, "typed_imports": 6, "external_CALLs": 7,
+                    "whole_metadata": identity(metadata_bytes), "records": typed}
+
+
+def planned_layout(parsed, command):
+    ordered = command["objects"]
+    groups = [
+        (".multiboot", 4, (".multiboot",), 2, 1),
+        (".text", 16, (".text.boot", ".text"), 6, 1),
+        (".rodata", 16, (".rodata.boot",), 2, 1),
+        (".data", 4096, (".data",), 3, 1),
+        (".bss", 4096, (".bss.boot", ".bss"), 3, 8),
+    ]
+    cursor = 0x100000
+    mappings, outputs = {}, {}
+    for output_name, outer_alignment, names, flags, typ in groups:
+        cursor = align(cursor, outer_alignment)
+        start, spans, section_alignment = cursor, [], 1
+        for name in names:
+            for path in ordered:
+                sec = parsed[path]["elf"]["sections"].get(name)
+                if sec is None:
+                    continue
+                section_alignment = max(section_alignment, sec["row"][8])
+                cursor = align(cursor, max(sec["row"][8], 1))
+                mappings[(path, sec["index"])] = {"address": cursor, "output": output_name,
+                                                "size": sec["size"], "name": name}
+                if sec["size"]:
+                    spans.append({"path": path, "section": name, "address": cursor,
+                                  "size": sec["size"], "alignment": max(sec["row"][8], 1)})
+                cursor += sec["size"]
+        if output_name == ".bss":
+            cursor = align(cursor, 4096)
+        outputs[output_name] = {"address": start, "size": cursor - start,
+                                "alignment": section_alignment, "alignment_ceiling": max(section_alignment, outer_alignment),
+                                "flags": flags, "type": typ, "spans": spans}
+    need(cursor <= 0x400000 and (outputs[".bss"]["size"] % 4 == 0), "original linker-script ASSERT boundaries")
+    globals_ = {"__kernel_start": 0x100000, "__bss_start": outputs[".bss"]["address"],
+                "__bss_end": cursor, "__kernel_end": cursor}
+    for path in ordered:
+        for sym in parsed[path]["elf"]["symbols"][".symtab"]:
+            if sym["name"] and sym["section"] != 0 and sym["info"] >> 4 == 1:
+                need(sym["name"] not in globals_, "one fixed definition per public name")
+                if sym["section"] == 0xfff1:
+                    value = sym["value"]
+                else:
+                    need((path, sym["section"]) in mappings, "public symbol's allocated input section")
+                    value = mappings[(path, sym["section"])]["address"] + sym["value"]
+                globals_[sym["name"]] = value
+    return mappings, outputs, globals_
+
+
+def patched_sections(parsed, command, mappings, globals_):
+    patched, receipts = {}, []
+    for path in command["objects"]:
+        obj = parsed[path]["elf"]
+        for sec in obj["sections"].values():
+            if sec["row"][2] & 2 and sec["row"][1] != 8:
+                patched[(path, sec["index"])] = bytearray(sec["data"])
+        for row in parsed[path]["relocations"]:
+            sym = row["symbol"]
+            if sym["section"] == 0:
+                need(sym["name"] in globals_, "all original assembly/HIA imports resolved")
+                s = globals_[sym["name"]]
+            elif sym["section"] == 0xfff1:
+                s = sym["value"]
+            else:
+                key = (path, sym["section"])
+                need(key in mappings, "relocation symbol's allocated section")
+                s = mappings[key]["address"] + sym["value"]
+            p = mappings[(path, row["section"])]["address"] + row["offset"]
+            value = s + row["addend"]
+            if row["type"] in (2, 4):
+                value -= p
+                need(-(1 << 31) <= value < (1 << 31), "signed rel32 range")
+                encoded = struct.pack("<i", value)
+            elif row["type"] == 10:
+                need(0 <= value < (1 << 32), "unsigned absolute32 range")
+                encoded = struct.pack("<I", value)
+            else:
+                need(0 <= value < (1 << 64), "absolute64 range")
+                encoded = struct.pack("<Q", value)
+            target = patched[(path, row["section"])]
+            target[row["offset"]:row["offset"] + row["width"]] = encoded
+            receipts.append({"input": path, "input_section": row["section_name"], "offset": row["offset"],
+                             "type": row["type"], "S": s, "A": row["addend"], "P": p, "value": value,
+                             "symbol": sym["name"], "before": row["original_operand"], "after": encoded.hex()})
+    need(len(receipts) == command["relocations"], "all declared relocation equations")
+    return {k: bytes(v) for k, v in patched.items()}, receipts
+
+
+def program_headers(raw, image):
+    h = image["header"]
+    need(h[9] == 56 and h[10] == 2 and h[5] >= 64
+         and h[5] + h[9] * h[10] <= len(raw), "exact two complete program headers")
+    headers = []
+    for i in range(h[10]):
+        typ, flags, offset, virtual, physical, filesz, memsz, alignment = struct.unpack_from("<II6Q", raw, h[5] + i * 56)
+        need(typ == 1 and flags in (5, 6) and virtual == physical and filesz <= memsz
+             and offset <= len(raw) and filesz <= len(raw) - offset, "fixed PT_LOAD geometry")
+        need(alignment == 4096 and virtual % alignment == offset % alignment
+             and 0x100000 <= virtual < virtual + memsz <= 0x400000, "admitted physical load interval")
+        headers.append({"type": typ, "flags": flags, "offset": offset, "virtual": virtual,
+                        "physical": physical, "filesz": filesz, "memsz": memsz, "alignment": alignment})
+    need([h["flags"] for h in headers] == [5, 6]
+         and headers[0]["virtual"] + headers[0]["memsz"] <= headers[1]["virtual"],
+         "ordered disjoint R-X and RW- segments")
+    return headers
+
+
+def verify_image(raw, parsed, command, config):
+    image = strict_elf(raw, 2)
+    mappings, outputs, globals_ = planned_layout(parsed, command)
+    patched, relocations = patched_sections(parsed, command, mappings, globals_)
+    sections = image["sections"]
+    expected_names = {"", ".multiboot", ".text", ".rodata", ".bss", ".symtab", ".strtab", ".shstrtab"}
+    if command["typed"]:
+        expected_names.add(".hia.abi")
+    if ".data" in sections:
+        expected_names.add(".data")
+    need(set(sections) == expected_names, "complete linked section set; no dynamic/PLT/GOT/relocations")
+    need(image["header"][4] == globals_["_start"], "entry is the original boot _start")
+    ph = program_headers(raw, image)
+    byte_bindings, padding = [], []
+    for name, expected in outputs.items():
+        if expected["size"] == 0 and name not in sections:
+            continue
+        need(name in sections, "all nonempty allocated output sections")
+        sec = sections[name]
+        need(sec["address"] == expected["address"] and sec["size"] == expected["size"]
+             and sec["row"][1] == expected["type"] and sec["row"][2] == expected["flags"]
+             and expected["alignment"] <= sec["row"][8] <= expected["alignment_ceiling"]
+             and sec["address"] % sec["row"][8] == 0,
+             "exact script placement and inherited/explicit section alignment: " + name)
+        owners = [h for h in ph if h["virtual"] <= sec["address"]
+                  and sec["address"] + sec["size"] <= h["virtual"] + h["memsz"]]
+        need(len(owners) == 1 and owners[0]["flags"] == (6 if name in (".data", ".bss") else 5),
+             "unique segment ownership and permissions")
+        owner = owners[0]
+        delta = sec["address"] - owner["virtual"]
+        if expected["type"] == 8:
+            need(delta >= owner["filesz"], "NOBITS follows the file-backed load prefix")
+        else:
+            need(delta + sec["size"] <= owner["filesz"]
+                 and sec["row"][4] == owner["offset"] + delta
+                 and raw[owner["offset"] + delta:owner["offset"] + delta + sec["size"]] == sec["data"],
+                 "complete file-backed section/load correspondence")
+        previous = sec["address"]
+        for span in expected["spans"]:
+            key = (span["path"], parsed[span["path"]]["elf"]["sections"][span["section"]]["index"])
+            base, size = span["address"], span["size"]
+            gap = base - previous
+            need(0 <= gap < span["alignment"], "only input alignment padding")
+            if expected["type"] != 8:
+                if gap:
+                    fill = sec["data"][previous - sec["address"]:base - sec["address"]]
+                    need(name == ".text" or fill == bytes(gap), "non-code alignment padding is zero")
+                    padding.append({"section": name, "address": previous, "bytes": gap, "hex": fill.hex(),
+                                    "instruction_semantics_checked": False})
+                actual = sec["data"][base - sec["address"]:base - sec["address"] + size]
+                need(actual == patched[key], "whole relocated input section bytes: " + span["path"] + ":" + span["section"])
+                byte_bindings.append({**span, "original": identity(parsed[span["path"]]["elf"]["sections"][span["section"]]["data"]),
+                                      "loaded": identity(actual), "input_section_index": key[1]})
+            else:
+                byte_bindings.append({**span, "nobits": True, "file_bytes": 0})
+            previous = base + size
+        tail = sec["address"] + sec["size"] - previous
+        need(tail == 0 or name == ".bss" and 0 <= tail < 4096, "only original final BSS alignment")
+    for header in ph:
+        if header["filesz"] == 0:
+            continue
+        covered = []
+        for name in (".multiboot", ".text", ".rodata", ".data"):
+            if name in sections:
+                sec = sections[name]
+                if header["virtual"] <= sec["address"] and sec["address"] + sec["size"] <= header["virtual"] + header["filesz"]:
+                    covered.append((sec["address"] - header["virtual"], sec["size"]))
+        cursor = 0
+        data = raw[header["offset"]:header["offset"] + header["filesz"]]
+        for start, size in sorted(covered):
+            need(cursor <= start and data[cursor:start] == bytes(start - cursor), "only zero load gaps between output sections")
+            cursor = start + size
+        need(data[cursor:] == bytes(len(data) - cursor), "zero remaining load padding")
+    expected_symbols = Counter()
+    for path in command["objects"]:
+        for sym in parsed[path]["elf"]["symbols"][".symtab"]:
+            if not sym["name"] or sym["section"] == 0:
+                continue
+            if sym["section"] == 0xfff1:
+                section, value = 0xfff1, sym["value"]
+            else:
+                loc = mappings[(path, sym["section"])]
+                section, value = sections[loc["output"]]["index"], loc["address"] + sym["value"]
+            expected_symbols[(sym["name"], sym["info"], sym["other"], section, value, sym["size"])] += 1
+    actual_symbols = Counter()
+    script_names = {"__kernel_start", "__bss_start", "__bss_end", "__kernel_end"}
+    actual_script = {}
+    for sym in image["symbols"][".symtab"]:
+        if not sym["name"]:
+            continue
+        need(sym["section"] != 0, "no unresolved final symbol")
+        if sym["name"] in script_names:
+            need(sym["name"] not in actual_script and sym["info"] == 16 and sym["other"] == sym["size"] == 0
+                 and sym["value"] == globals_[sym["name"]]
+                 and (sym["section"] == 0xfff1 or any(s["index"] == sym["section"] and s["row"][2] & 2
+                                                      for s in sections.values())), "exact linker-defined boundary")
+            actual_script[sym["name"]] = sym["value"]
+        else:
+            actual_symbols[(sym["name"], sym["info"], sym["other"], sym["section"], sym["value"], sym["size"])] += 1
+    need(set(actual_script) == script_names and actual_symbols == expected_symbols,
+         "all complete named symbols preserve input identities and addresses")
+    metadata_raw = b""
+    if command["typed"]:
+        metadata_raw = b"".join(parsed[p]["elf"]["sections"][".hia.abi"]["data"] for p in config["typed_order"])
+        sec = sections[".hia.abi"]
+        need(sec["row"][1] == 1 and sec["row"][2] == 0 and sec["row"][8] == 8
+             and sec["address"] == 0 and sec["data"] == metadata_raw
+             and identity(sec["data"]) == config["whole_metadata"], "complete ordered metadata concatenation")
+    multiboot = sections[".multiboot"]
+    need(multiboot["row"][4] < 8192 and multiboot["row"][4] % 4 == 0 and multiboot["size"] == 12,
+         "original multiboot header file window")
+    magic, flags, checksum = struct.unpack("<III", multiboot["data"])
+    need(magic == 0x1badb002 and flags == 3 and (magic + flags + checksum) & 0xffffffff == 0,
+         "complete original multiboot header")
+    return {"variant": command["variant"], "image": identity(raw), "entry": image["header"][4],
+            "input_objects": len(command["objects"]), "all_allocated_input_sections": byte_bindings,
+            "all_relocation_equations": relocations, "relocations": len(relocations),
+            "whole_metadata": identity(metadata_raw), "named_symbols": sum(actual_symbols.values()) + 4,
+            "program_headers": ph, "script_boundaries": actual_script, "input_alignment_padding": padding,
+            "linked_object_bytes_checked": True, "code_executed": False, "stack_proved": False,
+            "guest_executed": False}
+
+
+def safe_relative(value):
+    need(isinstance(value, str) and value and "\\" not in value and "\x00" not in value,
+         "safe relative file name")
+    p = PurePosixPath(value)
+    need(not p.is_absolute() and str(p) == value and all(x not in ("", ".", "..") for x in p.parts),
+         "canonical relative file name")
+    return p
+
+
+def canonical_directory(path, *, missing=False):
+    p = Path(path)
+    need(p.is_absolute() and p == p.resolve(strict=not missing), "canonical absolute directory")
+    if missing:
+        need(not p.exists(), "fresh exclusive directory")
+    else:
+        need(p.is_dir() and not p.is_symlink(), "ordinary existing directory")
+    return p
+
+
+def inventory(root, *, hash_bytes=False):
+    rows = {}
+    if not root.exists():
+        return rows
+    for directory, dirs, files in os.walk(root, followlinks=False):
+        base = Path(directory)
+        for name in dirs:
+            st = (base / name).lstat()
+            need(stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode), "ordinary directory tree")
+        for name in files:
+            path = base / name
+            st = path.lstat()
+            need(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and not path.is_symlink(),
+                 "ordinary single-link file")
+            need(st.st_size <= MAX_FILE, "64 MiB per physical file")
+            row = {"bytes": st.st_size, "mode": stat.S_IMODE(st.st_mode)}
+            if hash_bytes:
+                raw = path.read_bytes()
+                after = path.stat()
+                need((st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_mode)
+                     == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_mode),
+                     "stable complete file read")
+                row.update(identity(raw))
+            rows[str(path)] = row
+            need(len(rows) <= CONFIG["limits"]["max_files"], "bounded physical file count")
+    return rows
+
+
+def checked_budget(pending_bytes=0, *, reserve=True, complete=False):
+    need(type(pending_bytes) is int and pending_bytes >= 0, "nonnegative pending output")
+    rows = {}
+    roots = [Path(v) for v in CONFIG["roots"].values()]
+    for i, root in enumerate(roots):
+        need(root == root.resolve() and root.is_absolute(), "canonical charged root")
+        need(all(not root.is_relative_to(other) and not other.is_relative_to(root)
+                 for other in roots[:i]), "disjoint complete charged roots")
+        overlap = set(rows) & set(inventory(root))
+        need(not overlap, "each physical file belongs to one charged root")
+        rows.update(inventory(root, hash_bytes=complete))
+    python = Path(CONFIG["python"]["path"])
+    st = python.lstat()
+    need(stat.S_ISREG(st.st_mode) and not python.is_symlink() and st.st_size <= MAX_FILE,
+         "fixed actual Python binary")
+    if str(python) not in rows:
+        row = {"bytes": st.st_size, "mode": stat.S_IMODE(st.st_mode)}
+        if complete:
+            row.update(identity(python.read_bytes()))
+            need({k: row[k] for k in ("bytes", "sha256", "git_blob")} == CONFIG["python"]["identity"],
+                 "actual Python complete identity")
+        else:
+            need(st.st_size == CONFIG["python"]["identity"]["bytes"], "actual Python size")
+        rows[str(python)] = row
+    need(len(rows) <= CONFIG["limits"]["max_files"], "whole-task file count")
+    physical = sum(r["bytes"] for r in rows.values())
+    reserved = FINAL_RESERVE if reserve else 0
+    total = physical + pending_bytes + reserved
+    need(total <= MAX_ALL, "128 MiB whole task, original transports, source tree, tools and outputs")
+    return {"maximum_total_bytes": MAX_ALL, "physical_bytes": physical,
+            "pending_output_bytes": pending_bytes, "reserved_receipt_bytes": reserved,
+            "total_with_pending_and_reserve": total, "roots": CONFIG["roots"],
+            "physical_files": len(rows), "inventory": rows}
+
+
+def read_pinned(path, expected, mode=None):
+    path = Path(path)
+    st = path.lstat()
+    need(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and not path.is_symlink()
+         and st.st_size == expected["bytes"] and st.st_size <= MAX_FILE, "pinned ordinary file size")
+    if mode is not None:
+        need(stat.S_IMODE(st.st_mode) == mode, "pinned file mode")
+    raw = path.read_bytes()
+    after = path.stat()
+    need((st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_mode)
+         == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_mode), "stable pinned file")
+    need(identity(raw) == expected, "complete bytes/SHA256/Git identity: " + str(path))
+    return raw
+
+
+def save_new(path, raw, *, final=False):
+    path = Path(path)
+    need(path.is_relative_to(ROOT) and not path.exists() and not path.is_symlink(),
+         "fresh output inside task")
+    need(isinstance(raw, bytes) and len(raw) <= MAX_FILE, "bounded raw output")
+    checked_budget(len(raw), reserve=not final)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        view = memoryview(raw)
+        while view:
+            count = os.write(fd, view[:65536])
+            need(count > 0, "complete output write")
+            view = view[count:]
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    need(path.read_bytes() == raw and stat.S_IMODE(path.stat().st_mode) == 0o600,
+         "complete fresh output readback")
+    checked_budget(reserve=not final)
+    return {"path": str(path.relative_to(ROOT)), "mode": 0o600, **identity(raw)}
+
+
+def save_json(path, value, *, final=False):
+    return save_new(path, (json.dumps(value, sort_keys=True, indent=2) + "\n").encode(), final=final)
+
+
+def admitted_environment():
+    need(sys.flags.isolated == 1 and sys.flags.no_site == 1 and sys.dont_write_bytecode,
+         "isolated -I -S -B Python")
+    need(Path(sys.executable).resolve() == Path(CONFIG["python"]["path"]), "fixed actual Python path")
+    read_pinned(CONFIG["python"]["path"], CONFIG["python"]["identity"])
+    need(os.getuid() == os.geteuid() and os.getgid() == os.getegid(), "no set-id observer")
+    source_pin = {"bytes": int(os.environ["HEPTAKERNEL_OFFLINE_LINK_SOURCE_BYTES"]),
+                  "sha256": os.environ["HEPTAKERNEL_OFFLINE_LINK_SOURCE_SHA256"],
+                  "git_blob": os.environ["HEPTAKERNEL_OFFLINE_LINK_SOURCE_GIT_BLOB"]}
+    need(re.fullmatch("[0-9a-f]{64}", source_pin["sha256"])
+         and re.fullmatch("[0-9a-f]{40}", source_pin["git_blob"]), "frozen observer identity")
+    own = Path(__file__).resolve()
+    need(own == ROOT / "source/observe.py", "fixed observer location")
+    read_pinned(own, source_pin, 0o600)
+    input_paths = {str(ROOT / p) for p in CONFIG["files"]}
+    expected = input_paths | {str(own), str(ROOT / "source/config.json"), str(ROOT / "preparation-report.json")}
+    need(set(inventory(ROOT)) == expected, "complete fresh 58-file task; no earlier output")
+    report = json.loads((ROOT / "preparation-report.json").read_bytes())
+    need(report["schema"] == "heptakernel.pmm-weight-offline-prepare.v1" and report["status"] == "PREPARED_DATA_ONLY"
+         and report["compiler_calls"] == report["linker_calls"] == report["guest_calls"] == 0,
+         "data-only staging receipt")
+    snapshots = {}
+    for path, record in CONFIG["files"].items():
+        raw = read_pinned(ROOT / safe_relative(path), record["identity"], record["mode"])
+        snapshots[path] = raw
+    snapshots["source/observe.py"] = own.read_bytes()
+    snapshots["source/config.json"] = (ROOT / "source/config.json").read_bytes()
+    snapshots["preparation-report.json"] = (ROOT / "preparation-report.json").read_bytes()
+    return source_pin, snapshots
+
+
+def dependency_closure(snapshots):
+    nodes = {"ld.bfd": dynamic_dependencies(snapshots["tools/ld.bfd"])}
+    for name in CONFIG["libraries"]:
+        nodes[name] = dynamic_dependencies(snapshots["tools/libs/" + name])
+        need(nodes[name]["soname"] == name, "fixed library SONAME")
+    reachable = set()
+    pending = ["ld.bfd", "ld-linux-x86-64.so.2"]
+    while pending:
+        name = pending.pop()
+        if name in reachable:
+            continue
+        need(name in nodes, "whole fixed data dependency graph")
+        reachable.add(name)
+        pending.extend(nodes[name]["needed"])
+    need(not Path("/etc/ld.so.preload").exists(), "no unconfigured loader preload file")
+    return {"nodes": nodes, "ld_reachable": sorted(reachable),
+            "preserved_unused_libraries": sorted(set(nodes) - reachable),
+            "loader_cache_inhibited": True, "glibc_hwcaps_mask": "",
+            "runtime_library_trace_executed": False, "preload_file_present": False}
+
+
+def ld_limits():
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_AS, (2 * 1024 * 1024 * 1024,) * 2)
+    resource.setrlimit(resource.RLIMIT_CPU, (60, 60))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (CHILD_FILE, CHILD_FILE))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+
+
+def run_link(command, ownership, results):
+    work_deadline = DEADLINE - 15
+    need(time.monotonic() < work_deadline, "time remains for link and owned cleanup")
+    capture = ROOT / "output/commands" / command["variant"]
+    capture.mkdir(parents=True, mode=0o700)
+    target = WORK / safe_relative(command["target"])
+    map_path = WORK / safe_relative(command["map"])
+    need(not target.exists() and not map_path.exists(), "both ld-produced files are fresh")
+    argv = [str(ROOT / "tools/libs/ld-linux-x86-64.so.2"), "--inhibit-cache",
+            "--glibc-hwcaps-mask", "", "--library-path", str(ROOT / "tools/libs"),
+            str(ROOT / "tools/ld.bfd"), *command["logical_argv"][1:]]
+    need(len(results) < 5, "at most the exact five ld invocations")
+    env = {"PATH": "", "LC_ALL": "C", "LANG": "C", "TZ": "UTC"}
+    record = {"variant": command["variant"], "argv": argv, "logical_argv": command["logical_argv"],
+              "cwd": str(WORK), "environment": env, "timeout_seconds": 60, "shell": False,
+              "rlimit_fsize_bytes": CHILD_FILE, "reserved_writable_paths": 4,
+              "started": False, "pid": None, "returncode": None, "error": None,
+              "ownership_closure": None}
+    results.append(record)
+    save_json(capture / "start.json", record)
+    checked_budget(MAX_OUTPUT_FILES * CHILD_FILE)
+    out_path, err_path = capture / "stdout", capture / "stderr"
+    out = err = process = None
+    started = time.monotonic()
+    try:
+        out = os.fdopen(os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), "wb", buffering=0)
+        err = os.fdopen(os.open(err_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), "wb", buffering=0)
+        process = subprocess.Popen(argv, cwd=WORK, env=env, stdin=subprocess.DEVNULL,
+                                   stdout=out, stderr=err, shell=False, close_fds=True,
+                                   start_new_session=True, preexec_fn=ld_limits)
+        record["started"], record["pid"] = True, process.pid
+        deadline = min(started + 60, work_deadline)
+        save_json(capture / "launched.json", {"pid": process.pid, "start_monotonic": started,
+                                            "deadline_monotonic": deadline, "new_session": True})
+        while process.poll() is None:
+            if time.monotonic() >= deadline:
+                raise TimeoutError("one original ld exceeded its fixed deadline")
+            checked_budget()
+            time.sleep(0.025)
+        record["returncode"] = process.returncode
+    except BaseException as error:
+        record["error"] = {"type": type(error).__name__, "message": str(error)}
+    finally:
+        remaining = min(10.0, DEADLINE - time.monotonic())
+        closure = close_owned_descendants(ownership, remaining) if remaining > 0 else {
+            "closed": False, "status": "CLOSURE_UNKNOWN", "error": "whole-task deadline exhausted"}
+        record["ownership_closure"] = closure
+        if process is not None and record["returncode"] is None:
+            reaped = [r for r in closure.get("reaped", []) if r["pid"] == process.pid]
+            if len(reaped) == 1:
+                record["returncode"] = reaped[0]["exit_code"]
+                process.returncode = reaped[0]["exit_code"]
+            elif process.returncode is not None:
+                record["returncode"] = process.returncode
+        for stream in (out, err):
+            if stream is not None:
+                os.fsync(stream.fileno())
+                stream.close()
+    record["seconds"] = round(time.monotonic() - started, 6)
+    record["streams"] = {}
+    for label, path in (("stdout", out_path), ("stderr", err_path)):
+        if path.exists():
+            st = path.lstat()
+            need(stat.S_ISREG(st.st_mode) and stat.S_IMODE(st.st_mode) == 0o600
+                 and st.st_size <= CHILD_FILE, "bounded original direct-file stream")
+            raw = path.read_bytes()
+            record["streams"][label] = {"path": str(path.relative_to(ROOT)), "mode": 0o600, **identity(raw)}
+    record["produced_files"] = {}
+    for label, path in (("image", target), ("map", map_path)):
+        if path.exists():
+            st = path.lstat()
+            expected_mode = 0o700 if label == "image" else 0o600
+            need(stat.S_ISREG(st.st_mode) and stat.S_IMODE(st.st_mode) == expected_mode
+                 and st.st_size <= CHILD_FILE, "bounded direct ld output")
+            record["produced_files"][label] = {"path": str(path.relative_to(ROOT)), "mode": expected_mode,
+                                               **identity(path.read_bytes())}
+    save_json(capture / "result.json", record, final=True)
+    need(record["ownership_closure"]["closed"] is True, "all owned descendants terminated and reaped")
+    need(not record["ownership_closure"].get("signals") and not record["ownership_closure"].get("reaped"),
+         "a successful ld did not leave additional owned descendants")
+    need(record["error"] is None and record["started"] and record["returncode"] == 0,
+         "one original ld completed normally")
+    need(set(record["streams"]) == {"stdout", "stderr"} and set(record["produced_files"]) == {"image", "map"},
+         "all original outputs were preserved")
+    need(record["streams"]["stderr"]["bytes"] == 0, "no original linker diagnostics")
+    return record
+
+
+def unchanged_inputs(snapshots):
+    for path, raw in snapshots.items():
+        full = ROOT / path
+        need(full.read_bytes() == raw, "all original input bytes unchanged")
+        expected = CONFIG["files"].get(path)
+        if expected is not None:
+            need(stat.S_IMODE(full.stat().st_mode) == expected["mode"], "all original input modes unchanged")
+
+
+def main():
+    global CONFIG, ROOT, WORK, LIBRARY_IDS, DEADLINE
+    started = time.monotonic()
+    DEADLINE = started + 600
+    need(len(sys.argv) == 1, "no variable commands or paths")
+    own = Path(__file__).resolve()
+    config_raw = (own.parent / "config.json").read_bytes()
+    need(CONFIG_ID is not None and identity(config_raw) == CONFIG_ID, "frozen configuration identity")
+    CONFIG = json.loads(config_raw)
+    need(CONFIG["schema"] == "heptakernel.pmm-weight-five-offline-links-config.v1"
+         and CONFIG["limits"]["max_all"] == MAX_ALL and CONFIG["limits"]["max_file"] == MAX_FILE
+         and CONFIG["limits"]["child_file"] == CHILD_FILE
+         and CONFIG["limits"]["total_seconds"] == 600 and CONFIG["limits"]["command_seconds"] == 60,
+         "unchanged fixed policy limits")
+    ROOT = canonical_directory(CONFIG["roots"]["task"])
+    canonical_directory(CONFIG["roots"]["preparation"])
+    WORK = canonical_directory(ROOT / "work")
+    LIBRARY_IDS = CONFIG["libraries"]
+    os.umask(0o077)
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGALRM):
+        signal.signal(sig, wrapper_stop_signal)
+    signal.setitimer(signal.ITIMER_REAL, 600)
+    ownership = None
+    snapshots = {}
+    results, bindings = [], []
+    report = {"schema": "heptakernel.pmm-weight-five-offline-links.v1", "status": "FAIL",
+              "compiler_calls": 0, "assembler_calls": 0, "objcopy_calls": 0, "objdump_calls": 0,
+              "Analyzer_calls": 0, "native_calls": 0, "guest_calls": 0, "runtime_activation": False,
+              "kernel_stack_proved": False, "commands": results, "images": bindings}
+    try:
+        source, snapshots = admitted_environment()
+        report["source"], report["config"] = source, CONFIG_ID
+        report["initial_budget"] = checked_budget(complete=True)
+        report["tool_dependency_data"] = dependency_closure(snapshots)
+        raws = {path: snapshots["work/" + path] for path in CONFIG["objects"]}
+        parsed, typed = admit_objects(raws, CONFIG)
+        report["typed_input_graph"] = typed
+        for command in CONFIG["commands"]:
+            mappings, outputs, globals_ = planned_layout(parsed, command)
+            patched_sections(parsed, command, mappings, globals_)
+        ownership = begin_child_ownership()
+        report["child_ownership"] = ownership
+        for command in CONFIG["commands"]:
+            run_link(command, ownership, results)
+            image = (WORK / command["target"]).read_bytes()
+            binding = verify_image(image, parsed, command, CONFIG)
+            saved = save_json(ROOT / "output/bindings" / (command["variant"] + ".json"), binding)
+            bindings.append({"variant": command["variant"], "binding": saved, "image": identity(image),
+                             "relocations": binding["relocations"], "whole_metadata": binding["whole_metadata"]})
+            unchanged_inputs(snapshots)
+        need(len(results) == len(bindings) == 5 and all(r["returncode"] == 0 for r in results),
+             "exactly five successful original ld invocations")
+        report["status"] = "FIVE_OFFLINE_LINKS_AND_COMPLETE_BYTES_PASS"
+    except BaseException as error:
+        report["error"] = {"type": type(error).__name__, "message": str(error),
+                           "traceback": traceback.format_exc()}
+    finally:
+        if ownership is not None:
+            remaining = min(10.0, DEADLINE - time.monotonic())
+            final_closure = close_owned_descendants(ownership, remaining) if remaining > 0 else {
+                "closed": False, "status": "CLOSURE_UNKNOWN", "error": "whole-task deadline exhausted"}
+        else:
+            final_closure = {"closed": not any(r.get("started") for r in results),
+                             "status": "NO_CHILD_WAS_STARTED"}
+        report["final_child_closure"] = final_closure
+        if final_closure.get("closed") is not True:
+            report["status"] = "FAIL_CLOSURE_UNKNOWN"
+        try:
+            unchanged_inputs(snapshots)
+            report["inputs_preserved"] = True
+        except BaseException as error:
+            report["status"] = "FAIL"
+            report["input_preservation_error"] = {"type": type(error).__name__, "message": str(error)}
+        report["linker_calls"] = sum(r.get("started") is True for r in results)
+        report["elapsed_seconds"] = round(time.monotonic() - started, 6)
+        try:
+            report["final_budget_before_receipt"] = checked_budget(reserve=False, complete=True)
+            raw = (json.dumps(report, sort_keys=True, indent=2) + "\n").encode()
+            need(len(raw) <= FINAL_RESERVE, "whole success/failure receipt fits reserved capacity")
+            save_new(ROOT / "output/report.json", raw, final=True)
+            checked_budget(reserve=False, complete=True)
+            print(json.dumps({"status": report["status"], "report": identity(raw),
+                              "linker_calls": report["linker_calls"]}, sort_keys=True))
+        except BaseException as error:
+            print(json.dumps({"status": "FAIL_RECEIPT_PRESERVATION", "error": repr(error),
+                              "previous_status": report["status"], "linker_calls": report["linker_calls"]}))
+            report["status"] = "FAIL_RECEIPT_PRESERVATION"
+        signal.setitimer(signal.ITIMER_REAL, 0)
+    return 0 if report["status"] == "FIVE_OFFLINE_LINKS_AND_COMPLETE_BYTES_PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
