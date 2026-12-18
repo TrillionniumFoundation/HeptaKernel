@@ -1,0 +1,160 @@
+{
+  "author": "tools/author_task_times_values.py",
+  "author_dependency": {
+    "bytes": 13035,
+    "git_blob": "0abe2b5ea4e6db35c40ba4678ad271ed3dd23737",
+    "path": "tools/author_task_rusage_values.py",
+    "sha256": "ae82a7c5754fdae7a01473811598b603e562af39a88848e8d76454f1fca96ee3"
+  },
+  "caller_obligations": [
+    "Live fully allocated pairwise-disjoint ordinary input and output roots",
+    "Exclusive output and stable input during the call",
+    "Coherent already-adjusted group CPU and waited-child CPU counters",
+    "Actual architecture and USER_HZ configuration match this explicit value contract",
+    "Task ownership, sampling, locking and child-reap accounting are supplied by the caller"
+  ],
+  "documentation": "docs/native-task-times-values.md",
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_times_snapshot_values",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        48,
+        32
+      ],
+      "sysv_argument_words": 4
+    }
+  ],
+  "fixed_Linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "imports": [],
+  "input": {
+    "bytes": 48,
+    "required_values": {
+      "user_hz": 100,
+      "version": 1
+    },
+    "words": [
+      {
+        "name": "version",
+        "offset": 0,
+        "type": "u64"
+      },
+      {
+        "name": "user_hz",
+        "offset": 8,
+        "type": "u64"
+      },
+      {
+        "name": "adjusted_group_utime_ns",
+        "offset": 16,
+        "type": "u64"
+      },
+      {
+        "name": "adjusted_group_stime_ns",
+        "offset": 24,
+        "type": "u64"
+      },
+      {
+        "name": "waited_children_utime_ns",
+        "offset": 32,
+        "type": "u64"
+      },
+      {
+        "name": "waited_children_stime_ns",
+        "offset": 40,
+        "type": "u64"
+      }
+    ]
+  },
+  "not_implemented": [
+    "Real scheduler/accounting acquisition and task-group authority",
+    "Child-reap accumulation and locking",
+    "times elapsed-clock return and successful-return convention",
+    "Optional user destination, syscall route and copy-out",
+    "32-bit compatibility tms layout and other USER_HZ values"
+  ],
+  "oracle": "tests/task_times_values_oracle.py",
+  "output": {
+    "bytes": 32,
+    "words": [
+      {
+        "maximum": 1844674407370,
+        "minimum": 0,
+        "name": "tms_utime",
+        "offset": 0,
+        "type": "signed64"
+      },
+      {
+        "maximum": 1844674407370,
+        "minimum": 0,
+        "name": "tms_stime",
+        "offset": 8,
+        "type": "signed64"
+      },
+      {
+        "maximum": 1844674407370,
+        "minimum": 0,
+        "name": "tms_cutime",
+        "offset": 16,
+        "type": "signed64"
+      },
+      {
+        "maximum": 1844674407370,
+        "minimum": 0,
+        "name": "tms_cstime",
+        "offset": 24,
+        "type": "signed64"
+      }
+    ]
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "HIA_compiled": false,
+    "HIA_executed": false,
+    "full_linux_qualification": false,
+    "native_executed": false,
+    "source_candidate": true,
+    "syscall_complete": false
+  },
+  "schema": "heptakernel.task-times-values-abi.v1",
+  "semantics": {
+    "all_conversions_before_first_output_store": true,
+    "all_input_u64_values_admitted": true,
+    "concurrent_atomic_publication": false,
+    "division": "floor(unsigned_nanoseconds / 10000000)",
+    "header_checked_full_u64": true,
+    "input_unchanged": true,
+    "refusal_preserves_output": true,
+    "saturation": false,
+    "success_writes_entire_output": true
+  },
+  "source": "src/task_times_values.hepta",
+  "source_identity": {
+    "bytes": 4553,
+    "git_blob": "6044f4412e29d45896f8401bb03bb856ad2c140f",
+    "sha256": "ae8a49bc4a42d21f839099bd2a9ba9b619b9107764476987a7cb4d51a942e0fa"
+  },
+  "status": {
+    "invalid_record_u64": 18446744073709551594,
+    "record_refusal_is_syscall_errno": false,
+    "success": 0
+  },
+  "target": {
+    "architecture": "x86-64",
+    "byte_order": "little",
+    "maximum_output": 1844674407370,
+    "nanoseconds_per_tick": 10000000,
+    "native_clock_t_bits": 64,
+    "user_hz": 100
+  },
+  "version": 1
+}
