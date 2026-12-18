@@ -1,0 +1,13 @@
+{
+  "request": {
+    "cmd": "python3 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport hashlib,json,os\np=Path('task-dispatch-witness-source297/reference/preparation-sdk-originals.json');raw=p.read_bytes();obj=json.loads(raw)\nwith p.open('rb')as f:os.fsync(f.fileno())\nif p.read_bytes()!=raw:raise RuntimeError('SDK retention readback')\nnote=dict(schema='heptakernel.witness297.preparation-sdk-retention-note.v1',original_sdk_file=str(p),original_sdk_bytes=len(raw),original_sdk_sha256=hashlib.sha256(raw).hexdigest(),original_sdk_git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest(),records=len(obj['records']),missing_keys=obj['missing_keys'],prior_functions_exec_result='Script failed: ReferenceError: TextEncoder is not defined at exec_main.mjs:19:62',failure_boundary='The apply_patch write completed before the V8 bookkeeping expression failed. This command only reads, fsyncs and verifies that existing file; it does not repeat the write.',project_or_model_execution=False)\ntarget=p.with_name('preparation-sdk-retention-note.json')\nwith target.open('xb')as f:f.write((json.dumps(note,indent=2,sort_keys=True)+'\\n').encode());f.flush();os.fsync(f.fileno())\nprint(json.dumps(note,sort_keys=True))\nPY",
+    "max_output_tokens": 2200
+  },
+  "result": {
+    "chunk_id": "bb8f7b",
+    "wall_time_seconds": 0.000048443,
+    "exit_code": 0,
+    "original_token_count": 185,
+    "output": "{\"failure_boundary\": \"The apply_patch write completed before the V8 bookkeeping expression failed. This command only reads, fsyncs and verifies that existing file; it does not repeat the write.\", \"missing_keys\": [], \"original_sdk_bytes\": 151408, \"original_sdk_file\": \"task-dispatch-witness-source297/reference/preparation-sdk-originals.json\", \"original_sdk_git_blob\": \"ecc6d3caa4ce26c71015485440e042032d91ee19\", \"original_sdk_sha256\": \"72a04e758812572a4c0563e456a8d9c4b93a99af43034018ce0b2df457e19552\", \"prior_functions_exec_result\": \"Script failed: ReferenceError: TextEncoder is not defined at exec_main.mjs:19:62\", \"project_or_model_execution\": false, \"records\": 25, \"schema\": \"heptakernel.witness297.preparation-sdk-retention-note.v1\"}\n"
+  }
+}

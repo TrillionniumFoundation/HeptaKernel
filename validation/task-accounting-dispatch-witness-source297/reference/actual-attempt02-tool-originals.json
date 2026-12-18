@@ -1,0 +1,60 @@
+{
+  "schema": "heptakernel.witness297.actual-attempt02-tool-originals.v1",
+  "records": {
+    "witness297_model_attempt02_prelaunch_sdk": {
+      "request": {
+        "cmd": "python3 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport hashlib,json,stat\nroot=Path('/workspace/scratch/284970d60e09');b=root/'task-dispatch-witness-source297';p=b/'reference/source-model-preparation.json';raw=p.read_bytes()\nif hashlib.sha256(raw).hexdigest()!='2a6b5653d9e364ec43a2be5d07cb99a41613bf97bf6ee11ad3a71310109f44fd':raise RuntimeError('preparation changed')\nplan=json.loads(raw)\ndef ident(v):return dict(bytes=len(v),sha256=hashlib.sha256(v).hexdigest(),git_blob=hashlib.sha1(b'blob '+str(len(v)).encode()+b'\\0'+v).hexdigest())\nfor name in ('driver','oracle','provider294','contract'):\n path=Path(plan['original_paths'][name]);v=path.read_bytes()\n if path.is_symlink()or not path.is_file()or stat.S_IMODE(path.stat().st_mode)!=0o644 or ident(v)!=plan[name]:raise RuntimeError(name+' changed')\nif ident(Path(plan['python_executable']).read_bytes())!=plan['python']:raise RuntimeError('Python changed')\nfor x in (Path(plan['command'][-1]),b/'reference/actual-model-attempt02.stdout',b/'reference/actual-model-attempt02.stderr'):\n if x.exists()or x.is_symlink():raise RuntimeError('attempt path exists')\nreview=root/'dispatch297-root-review/model-launch-review-attempt02.json';v=review.read_bytes()\nif len(v)!=2190 or hashlib.sha256(v).hexdigest()!='144a8289a75f68113b38e2b98ff9c36e44090a46d0b19b5a9a232f29869feaa2':raise RuntimeError('launch review changed')\nif json.loads(v)['status']!='SOURCE_REVIEW_PASS_MODEL_EXECUTION_AUTHORIZED':raise RuntimeError('review status')\nprint(json.dumps(dict(status='PRELAUNCH_PINS_PASS',command=plan['command'],review=ident(v),preparation=ident(raw),unique_output_absent=True),sort_keys=True))\nPY",
+        "max_output_tokens": 2000
+      },
+      "result": {
+        "chunk_id": "195a11",
+        "wall_time_seconds": 0.229146535,
+        "exit_code": 0,
+        "original_token_count": 175,
+        "output": "{\"command\": [\"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3\", \"-I\", \"-S\", \"-B\", \"/workspace/scratch/284970d60e09/task-dispatch-witness-source297/reference/run-source-model.py\", \"--output\", \"/workspace/scratch/284970d60e09/task-dispatch-witness-source297/model-attempts/attempt02\"], \"preparation\": {\"bytes\": 3632, \"git_blob\": \"d24b610536a885d6ef2fce7090c9810f37f0d117\", \"sha256\": \"2a6b5653d9e364ec43a2be5d07cb99a41613bf97bf6ee11ad3a71310109f44fd\"}, \"review\": {\"bytes\": 2190, \"git_blob\": \"87e7a32ef5afe132d1efdae73c75873573b1a619\", \"sha256\": \"144a8289a75f68113b38e2b98ff9c36e44090a46d0b19b5a9a232f29869feaa2\"}, \"status\": \"PRELAUNCH_PINS_PASS\", \"unique_output_absent\": true}\n"
+      }
+    },
+    "witness297_model_attempt02_actual_launch_sdk": {
+      "request": {
+        "cmd": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -I -S -B /workspace/scratch/284970d60e09/task-dispatch-witness-source297/reference/run-source-model.py --output /workspace/scratch/284970d60e09/task-dispatch-witness-source297/model-attempts/attempt02 > /workspace/scratch/284970d60e09/task-dispatch-witness-source297/reference/actual-model-attempt02.stdout 2> /workspace/scratch/284970d60e09/task-dispatch-witness-source297/reference/actual-model-attempt02.stderr",
+        "yield_time_ms": 1000,
+        "max_output_tokens": 2000
+      },
+      "result": {
+        "chunk_id": "7217b2",
+        "wall_time_seconds": 1.000387504,
+        "session_id": 52091,
+        "original_token_count": 0,
+        "output": ""
+      }
+    },
+    "witness297_model_attempt02_actual_terminal_sdk": {
+      "request": {
+        "session_id": 52091,
+        "chars": "",
+        "yield_time_ms": 1000,
+        "max_output_tokens": 2000
+      },
+      "result": {
+        "chunk_id": "0f47d3",
+        "wall_time_seconds": 0.000017196,
+        "exit_code": 0,
+        "original_token_count": 0,
+        "output": ""
+      }
+    },
+    "witness297_model_attempt02_terminal_passive_read_sdk": {
+      "request": {
+        "cmd": "python3 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport hashlib,json,os\nb=Path('task-dispatch-witness-source297');p=b/'model-attempts/attempt02/pure-byte-model-report.json';raw=p.read_bytes();r=json.loads(raw)\ndef ident(v):return dict(bytes=len(v),sha256=hashlib.sha256(v).hexdigest(),git_blob=hashlib.sha1(b'blob '+str(len(v)).encode()+b'\\0'+v).hexdigest())\nfor x in (p,b/'reference/actual-model-attempt02.stdout',b/'reference/actual-model-attempt02.stderr'):\n with x.open('rb')as f:os.fsync(f.fileno())\nordinary=[row for row in r['records']if not row['shape_only']and row['synthetic_provider_status']is None]\nprint(json.dumps(dict(report=ident(raw),status=r['status'],counters=r['counters'],elapsed_seconds=r['elapsed_seconds'],inventory={k:v for k,v in r['inventory'].items()if k!='names'},histories={k:dict(entries=len(v['indices']),indices=v['indices'])for k,v in r['histories'].items()},source_before_after_equal=r['before_and_after_source_identities_equal'],pending=r['pending'],errors=dict(main=r['error'],finalization=r['finalization_errors']),ordinary_count=len(ordinary),ordinary_indices=[row['index']for row in ordinary],stdout=ident((b/'reference/actual-model-attempt02.stdout').read_bytes()),stderr=ident((b/'reference/actual-model-attempt02.stderr').read_bytes()),scope=r['scope']),sort_keys=True))\nPY",
+        "max_output_tokens": 5000
+      },
+      "result": {
+        "chunk_id": "43361a",
+        "wall_time_seconds": 0.010981884,
+        "exit_code": 0,
+        "original_token_count": 1032,
+        "output": "{\"counters\": {\"attempts\": 193, \"entry_source_checks\": 386, \"fixture_provider_attempts\": 2, \"fixture_provider_returns\": 2, \"full_source_checks\": 389, \"journal_records\": 772, \"new_inventory_materializations\": 1, \"old_observe_model_attempts\": 72, \"old_observe_model_returns\": 72, \"raw_records\": 193, \"returns\": 193, \"verified\": 193, \"verified_fixture_calls\": 2, \"verified_local_refusals\": 119, \"verified_real_observe_calls\": 72, \"verified_refusal\": 135, \"verified_shape_only\": 6, \"verified_success\": 58}, \"elapsed_seconds\": 2.263619807003124, \"errors\": {\"finalization\": [], \"main\": null}, \"histories\": {\"same-roots-ACCOUNTED_SWITCH\": {\"entries\": 7, \"indices\": [172, 173, 174, 175, 176, 177, 178]}, \"same-roots-CAPTURED_STAY\": {\"entries\": 7, \"indices\": [158, 159, 160, 161, 162, 163, 164]}, \"same-roots-CAPTURED_SWITCH\": {\"entries\": 7, \"indices\": [151, 152, 153, 154, 155, 156, 157]}, \"same-roots-MAX_ORDINAL_ACCOUNTED\": {\"entries\": 7, \"indices\": [179, 180, 181, 182, 183, 184, 185]}, \"same-roots-MAX_ORDINAL_CAPTURED\": {\"entries\": 7, \"indices\": [165, 166, 167, 168, 169, 170, 171]}, \"same-roots-MAX_STAMP_CAPTURED_STAY\": {\"entries\": 7, \"indices\": [186, 187, 188, 189, 190, 191, 192]}}, \"inventory\": {\"actual_subject_calls\": 0, \"categories\": {\"SHAPE_MODEL_ONLY\": 6, \"SYNTHETIC_PROVIDER_REPLY_ONLY\": 2, \"cohort\": 1, \"context\": 11, \"high-token-numeric-seed\": 2, \"history\": 42, \"numeric-EOI-data\": 18, \"numeric-refusal\": 44, \"numeric-seed-success\": 1, \"outer-choice-data\": 3, \"partial-public-domain\": 17, \"precedence\": 3, \"preempt-boundary\": 2, \"preempt-domain\": 13, \"prior-boundary-numeric-seed\": 3, \"provider-refusal\": 2, \"raw-record-data\": 20, \"success\": 2, \"success-boundary\": 1}, \"entries\": 193, \"expected_status_counts\": {\"0\": 58, \"18446744073709551501\": 23, \"18446744073709551594\": 85, \"18446744073709551605\": 25, \"4294967296\": 1, \"9223372036854775809\": 1}, \"fixture_cases\": 2, \"histories\": {\"same-roots-ACCOUNTED_SWITCH\": 7, \"same-roots-CAPTURED_STAY\": 7, \"same-roots-CAPTURED_SWITCH\": 7, \"same-roots-MAX_ORDINAL_ACCOUNTED\": 7, \"same-roots-MAX_ORDINAL_CAPTURED\": 7, \"same-roots-MAX_STAMP_CAPTURED_STAY\": 7}, \"planned_observe_reaches\": 74, \"shape_only\": 6}, \"ordinary_count\": 185, \"ordinary_indices\": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192], \"pending\": null, \"report\": {\"bytes\": 4074431, \"git_blob\": \"087b17edbdefd430c1c37513702b73745f21ca6f\", \"sha256\": \"e896ec4e69fcb2ce9da10aa8f8438c145c54d4e0455ef93e4231cd025b00dccb\"}, \"scope\": {\"CI_calls\": 0, \"DSO_loads\": 0, \"HIA_compiler_calls\": 0, \"HIA_interpretations\": 0, \"actual_EOI_calls\": 0, \"actual_clock_calls\": 0, \"actual_dispatcher_calls\": 0, \"all_capsules_supplied_numeric_data\": true, \"decoder_calls\": 0, \"full_linux_acceptance\": \"HOLD\", \"guest_calls\": 0, \"indirect_model_helper_entry_counts\": null, \"kind\": \"NEW_PURE_BYTE_MODEL_CAMPAIGN\", \"native_calls\": 0, \"old_capture_or_account_calls\": 0, \"old_composed_report_rerun\": false, \"old_selftests\": 0, \"true_producer\": false, \"wrong_shapes_are_bytes_only\": true}, \"source_before_after_equal\": true, \"status\": \"PURE_BYTE_MODEL_PASS\", \"stderr\": {\"bytes\": 0, \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"stdout\": {\"bytes\": 1276, \"git_blob\": \"5a1317465a48d671478f8c37472006ac1ff67f77\", \"sha256\": \"17b4a135b603b152b0f646e26bc01a051afc15e9c547f134105e393c2e5ee841\"}}\n"
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+--- revision1/oracle.py
++++ revision2/oracle.py
+@@ -348,6 +348,32 @@
+         c = _patch(staycap, {19: generation << 32})
+         add(f'stay-generation-{generation}', c, stay, code, int(code == 0),
+             _pending_expected(stay, c) if code == 0 else None, category='preempt-boundary')
++    # These supplied records keep departure==prior&31 and retained context
++    # coherent. Their refusals isolate the unconditional prior bound.
++    invalid_prior = MAX - 30  # low5==1; its SWITCH result wraps to slot2.
++    bad_prior_switch = _patch(capture, {27: invalid_prior, 35: 2, 47: invalid_prior})
++    add('prior-same-low5-wrapped-switch-invalid', _capsule(bad_prior_switch),
++        bad_prior_switch, category='prior-boundary-numeric-seed')
++    bad_prior_stay = _patch(stay, {27: invalid_prior, 35: invalid_prior, 47: invalid_prior})
++    add('prior-same-low5-stay-invalid', _capsule(bad_prior_stay),
++        bad_prior_stay, category='prior-boundary-numeric-seed')
++    last_slot1_prior = MAX - 62  # largest admissible prior with low5==1.
++    last_prior_stay = _patch(stay, {27: last_slot1_prior, 35: last_slot1_prior,
++                                  47: last_slot1_prior})
++    c = _capsule(last_prior_stay)
++    add('prior-same-slot-last-valid', c, last_prior_stay, OK, 1,
++        _pending_expected(last_prior_stay, c), category='prior-boundary-numeric-seed')
++    # Ordinary numeric ACCOUNTED seed, not an issued lifetime. Preserve the
++    # exact old-consumer equations O26+O46==O10 and oldseq==retainedR18+1.
++    high_accounted = _seed('ACCOUNTED_SWITCH')
++    high_words = words(high_accounted)
++    high_accounted = _patch(high_accounted,
++        {index: high_words[index] + (1 << 63) for index in (7, 8, 24, 38, 50, 66)})
++    c = _capsule(high_accounted)
++    add('high-beforetoken-ACCOUNTED-exact-replay', c, high_accounted, OK, 1,
++        high_accounted, category='high-token-numeric-seed')
++    add('high-beforetoken-same-low32-mismatch', _patch(c, {9: words(c)[9] ^ (1 << 63)}),
++        high_accounted, STALE, category='high-token-numeric-seed')
+     for word, value in ((0, 0), (1, 0), (2, 0), (3, 0), (4, 0),
+                         (18, 0), (19, 2), (6, 0), (7, MAX),
+                         (44, 2), (44, 31), (44, 1 << 32 | 1),
+@@ -355,7 +381,7 @@
+         add(f'public-local-word-{word}-bad-{value}', public=_patch(capture, {word: value}),
+             category='partial-public-domain')
+     add('public-IDLE', public=_seed('IDLE_SEED'), code=INCOMPLETE)
+-    for word in (4, 5, 6, 7, 8, 9, 11, 12, 13):
++    for word in (4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
+         changed = base_words[word] + 1
+         if changed > MAX:
+             changed = base_words[word] - 1
