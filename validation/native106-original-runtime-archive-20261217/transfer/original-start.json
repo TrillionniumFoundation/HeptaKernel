@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,sys\nfrom pathlib import Path\np=json.loads(sys.stdin.buffer.read());task=Path(p['config']['task']);task.mkdir(parents=True,exist_ok=False);(task/'tmp').mkdir()\nraw=p['driver'].encode();assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==p['driver_blob']\n(task/'driver.py').write_bytes(raw);(task/'config.json').write_text(json.dumps(p['config'],indent=2,sort_keys=True)+'\\n')\nroot='/data/heptakernel-284970-build/python312-original-release-001/root'\nargv=['/usr/bin/bwrap','--ro-bind','/','/','--bind',str(task/'tmp'),'/tmp','--dev','/dev','--bind',str(task),str(task),\n '--ro-bind',root+'/usr/bin/python3.12','/usr/bin/python3.12','--ro-bind',root+'/usr/lib/python3.12','/usr/lib/python3.12',\n '--unsetenv','LD_LIBRARY_PATH','--unsetenv','LD_PRELOAD','--setenv','PATH','/usr/sbin:/usr/bin:/sbin:/bin',\n '--setenv','LC_ALL','C','--setenv','TMPDIR',str(task/'tmp'),'--chdir',str(task),\n '--','/usr/bin/python3.12','-I','-S','-B',str(task/'driver.py')]\n(task/'bwrap-request.json').write_text(json.dumps(argv,indent=2)+'\\n');os.execv(argv[0],argv)\n"
+    ],
+    "created_unix_ms": 1797564666911,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a28734141f-774e-4242",
+    "idempotency_key": "heptakernel-284970-native106-complete-archive-transfer01",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28734141f-774e-4242",
+    "request_digest": "384f74c1240687b1a0facf41e42781c12de6bbd72a76561b98bae3586338d45a",
+    "request_fingerprint": 4057590162166024113,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a28734141f-774e-4242"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a28734141f-774e-4242"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
