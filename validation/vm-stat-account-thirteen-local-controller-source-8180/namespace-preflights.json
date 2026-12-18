@@ -1,0 +1,48 @@
+{
+  "schema": "heptakernel.local13-namespace-preflight-custody.v1",
+  "initial_environment": {
+    "request": {
+      "cmd": "python3 -I -S -B - <<'PY'\nimport json,os,pathlib,shutil,sys\nprint(json.dumps({'schema':'heptakernel.local-saved-analysis-preflight.v1','uid':os.getuid(),'euid':os.geteuid(),'python':sys.executable,'version':sys.version,'root_writable':os.access('/',os.W_OK),'stage_exists':pathlib.Path('/stage').exists(),'inspector_root_exists':pathlib.Path('/__w/_temp/heptakernel-vm-account-new99-inspector').exists(),'usr_python':pathlib.Path('/usr/bin/python3').exists(),'bwrap':shutil.which('bwrap'),'unshare':shutil.which('unshare'),'proot':shutil.which('proot'),'disk_free':shutil.disk_usage('/tmp').free},sort_keys=True))\nPY",
+      "yield_time_ms": 1000,
+      "max_output_tokens": 1800
+    },
+    "response": {
+      "chunk_id": "10dde6",
+      "wall_time_seconds": 0.000039911,
+      "exit_code": 0,
+      "original_token_count": 110,
+      "output": "{\"bwrap\": \"/usr/bin/bwrap\", \"disk_free\": 3250515968, \"euid\": 1000, \"inspector_root_exists\": false, \"proot\": null, \"python\": \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3\", \"root_writable\": true, \"schema\": \"heptakernel.local-saved-analysis-preflight.v1\", \"stage_exists\": false, \"uid\": 1000, \"unshare\": \"/usr/bin/unshare\", \"usr_python\": true, \"version\": \"3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]\"}\n"
+    }
+  },
+  "unshare_all": {
+    "request": {
+      "cmd": "/usr/bin/bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /lib64 /lib64 --dev /dev --proc /proc --tmpfs /tmp --dir /__w/_temp/heptakernel-vm-account-new99-inspector/run/inspection --chdir /tmp -- /usr/bin/python3 -I -S -B -c 'import json,sys,pathlib; print(json.dumps({\"schema\":\"heptakernel.local-namespace-preflight.v1\",\"version\":sys.version,\"original_path_available\":pathlib.Path(\"/__w/_temp/heptakernel-vm-account-new99-inspector/run/inspection\").is_dir(),\"subject_calls\":0},sort_keys=True))' ",
+      "yield_time_ms": 1000,
+      "max_output_tokens": 2000
+    },
+    "response": {
+      "chunk_id": "8e6e0a",
+      "wall_time_seconds": 0,
+      "exit_code": 1,
+      "original_token_count": 20,
+      "output": "bwrap: loopback: Failed to create NETLINK_ROUTE socket: Operation not permitted\n"
+    }
+  },
+  "shared_network": {
+    "request": {
+      "cmd": "/usr/bin/bwrap --unshare-all --share-net --die-with-parent --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /lib64 /lib64 --dev /dev --proc /proc --tmpfs /tmp --dir /__w/_temp/heptakernel-vm-account-new99-inspector/run/inspection --chdir /tmp -- /usr/bin/python3 -I -S -B -c 'import json,sys,pathlib; print(json.dumps({\"schema\":\"heptakernel.local-namespace-preflight.v1\",\"version\":sys.version,\"original_path_available\":pathlib.Path(\"/__w/_temp/heptakernel-vm-account-new99-inspector/run/inspection\").is_dir(),\"network_namespace_shared\":True,\"subject_calls\":0},sort_keys=True))' ",
+      "yield_time_ms": 1000,
+      "max_output_tokens": 2000
+    },
+    "response": {
+      "chunk_id": "395b4d",
+      "wall_time_seconds": 0.000037957,
+      "exit_code": 0,
+      "original_token_count": 52,
+      "output": "{\"network_namespace_shared\": true, \"original_path_available\": true, \"schema\": \"heptakernel.local-namespace-preflight.v1\", \"subject_calls\": 0, \"version\": \"3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]\"}\n"
+    }
+  },
+  "original_subject_calls": 0,
+  "network_namespace_shared": true,
+  "network_kernel_isolation_claim": false
+}

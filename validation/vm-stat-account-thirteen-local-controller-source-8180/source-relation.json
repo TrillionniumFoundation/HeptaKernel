@@ -1,0 +1,233 @@
+{
+  "schema": "heptakernel.vm-account-thirteen-local-controller-source-relation.v1",
+  "status": "SIX_COMPLETE_CONTEXTS_FROM_FIXED_REMOTE_CONTROLLER",
+  "source": {
+    "path": "tools/run_vm_account_thirteen_local.py.in",
+    "bytes": 49176,
+    "sha256": "3ff64465861618f402035e5ffd3a6d3618e8cb0a2bc82a145408226c07f10d84",
+    "git_blob": "44ee0d94ddcf65ec7fc045ae3d8ce6baa2468021"
+  },
+  "baseline": {
+    "path": "validation/vm-stat-account-thirteen-local-controller-source-8180/history/run_vm_account_thirteen_remote-814b.py.in",
+    "bytes": 47323,
+    "sha256": "c34baed763241891038b55fd9534eb4af755455c1aefe9a802bdd6776fcd943d",
+    "git_blob": "814b3ec7e036fc173c15ce897d3e2d665010653e"
+  },
+  "patches": [
+    {
+      "label": "describe the separate local shared-network execution boundary",
+      "before": "\"\"\"One bounded remote replay of exact saved-data thirteen-root Analyzer source.\n\nThis controller restores already qualified immutable data and runs the unchanged\na156 child once in an unprivileged network-isolated namespace. It is a new local\nsaved-data result, never a result for the separately queued GitHub Actions run.\nNo compiler, linker, original objdump, HIA subject or guest is invoked.\n\"\"\"",
+      "after": "\"\"\"One bounded local run of exact saved-data thirteen-root Analyzer source.\n\nThis controller reads pre-materialized immutable data and runs the unchanged\na156 child once in unprivileged namespaces with the host network namespace\nshared. The unchanged quota launcher refuses network socket audit events.\nThis is a new local saved-data result, never the separately queued CI result.\nNo compiler, linker, original objdump, HIA subject or guest is invoked.\n\"\"\""
+    },
+    {
+      "label": "fixed fresh local task directory",
+      "before": "  \"task_directory\": \"/home/qq/.cache/heptakernel-8180-actual13/attempt-02\",\n",
+      "after": "  \"task_directory\": \"/tmp/heptakernel-8180-actual13-local/attempt-01\",\n"
+    },
+    {
+      "label": "whole original fetch function becomes stable exact staged-file read",
+      "before": "def fetch(entry):\n    url = \"https://raw.githubusercontent.com/\" + CONFIG[\"repository\"] + \"/\" + CONFIG[\"data_revision\"] + \"/\" + entry[\"path\"]\n    request = urllib.request.Request(url, headers={\"User-Agent\": \"HeptaKernel-fixed-data-replay\"})\n    with urllib.request.urlopen(request, timeout=30) as response:\n        need(response.status == 200 and urllib.parse.urlsplit(response.url).hostname == \"raw.githubusercontent.com\",\n             \"one bounded public immutable Git source response\")\n        raw = response.read(entry[\"identity\"][\"bytes\"] + 1)\n        need(len(raw) == entry[\"identity\"][\"bytes\"], \"complete fixed response size\")\n    got = save(entry[\"save\"], raw)\n    REQUESTS.append({\"path\": entry[\"path\"], \"source_commit\": CONFIG[\"data_revision\"],\n                     \"saved\": entry[\"save\"], \"identity\": got})\n    need(got == entry[\"identity\"], \"entire downloaded Git/SHA256 identity\")\n    return raw\n",
+      "after": "def fetch(entry):\n    path = ROOT / entry[\"save\"]\n    need(path.is_relative_to(ROOT) and \"..\" not in path.parts,\n         \"fixed pre-materialized task-relative original\")\n    raw, mode = regular(path)\n    got = identity(raw)\n    need(mode == 0o600 and got == entry[\"identity\"],\n         \"complete stable pre-materialized Git/SHA256 identity and original0600 mode\")\n    REQUESTS.append({\"path\": entry[\"path\"], \"source_commit\": CONFIG[\"data_revision\"],\n                     \"saved\": entry[\"save\"], \"identity\": got,\n                     \"method\": \"complete-stable-pre-materialized-read-no-network\"})\n    return raw\n"
+    },
+    {
+      "label": "local namespace compatibility flag preserves original quota event denial",
+      "before": "    argv = [\"/usr/bin/bwrap\", \"--unshare-all\", \"--die-with-parent\",\n",
+      "after": "    argv = [\"/usr/bin/bwrap\", \"--unshare-all\", \"--share-net\", \"--die-with-parent\",\n"
+    },
+    {
+      "label": "exact staged19 initial set, Python3.13.5 and source triple admission",
+      "before": "def main():\n    need(ROOT.is_dir() and ROOT.resolve(strict=True) == ROOT and\n         {p.name for p in ROOT.iterdir()} == {\"controller.py\"}, \"fresh bootstrap-only task\")\n    own, mode = regular(ROOT / \"controller.py\")\n    need(mode == 0o600 and identity(own)[\"sha256\"] == os.environ[\"HEPTAKERNEL_CONTROLLER_SHA256\"],\n         \"whole frozen controller from original bootstrap\")\n    own_id = identity(own)\n",
+      "after": "def main():\n    need(ROOT.is_dir() and ROOT.resolve(strict=True) == ROOT,\n         \"canonical fresh local task with complete fixed staged inputs\")\n    need(sys.version_info[:3] == (3, 13, 5)\n         and pathlib.Path(sys.executable).resolve(strict=True)\n             == pathlib.Path(\"/usr/bin/python3\").resolve(strict=True),\n         \"exact local /usr/bin/python3 version3.13.5\")\n    staged = [CONFIG[\"recipe\"], CONFIG[\"transport\"], CONFIG[\"inspector_manifest\"],\n              *(item[\"source\"] for item in CONFIG[\"graph_transports\"]),\n              *(item[\"source\"] for item in CONFIG[\"inspector_parts\"]), *CONFIG[\"support\"]]\n    expected = {entry[\"save\"]: entry[\"identity\"] for entry in staged}\n    need(len(staged) == len(expected) == 18, \"exact18 distinct frozen pre-materialized files\")\n    expected_directories = {\"data\", \"inputs\", \"inputs/support\"}\n    actual_files, actual_directories = set(), set()\n    for path in ROOT.rglob(\"*\"):\n        need(not path.is_symlink(), \"no initial local task symlink\")\n        observed = path.lstat()\n        name = path.relative_to(ROOT).as_posix()\n        if stat.S_ISDIR(observed.st_mode):\n            actual_directories.add(name)\n        else:\n            need(stat.S_ISREG(observed.st_mode) and stat.S_IMODE(observed.st_mode) == 0o600,\n                 \"all initial files ordinary and exactly0600\")\n            actual_files.add(name)\n    need(actual_files == {\"controller.py\", *expected}\n         and actual_directories == expected_directories,\n         \"initial exact controller plus18 files and only their three parent directories\")\n    for name, expected_identity in expected.items():\n        raw, mode = regular(ROOT / name)\n        need(mode == 0o600 and identity(raw) == expected_identity,\n             \"whole pre-materialized original Git/SHA256 identity before outputs\")\n    own, mode = regular(ROOT / \"controller.py\")\n    own_id = identity(own)\n    need(mode == 0o600\n         and str(own_id[\"bytes\"]) == os.environ[\"HEPTAKERNEL_CONTROLLER_BYTES\"]\n         and own_id[\"sha256\"] == os.environ[\"HEPTAKERNEL_CONTROLLER_SHA256\"]\n         and own_id[\"git_blob\"] == os.environ[\"HEPTAKERNEL_CONTROLLER_GIT_BLOB\"],\n         \"whole frozen local controller triple supplied by dispatcher\")\n"
+    },
+    {
+      "label": "accurate local host and network metadata",
+      "before": "         \"tools\": tools, \"network_isolation\": \"bwrap --unshare-all\", \"host\": \"ai395\",\n         \"runtime_distinct_from_CI\": True, \"whole_system_library_custody_claim\": False}))\n",
+      "after": "         \"tools\": tools, \"network_isolation\": \"shared host network namespace; quota refuses socket audit events\",\n         \"namespace_flags\": [\"--unshare-all\", \"--share-net\"], \"network_namespace_shared\": True,\n         \"network_event_refusal_source\": QUOTA_LAUNCHER_ID, \"host\": \"codex-local\",\n         \"runtime_distinct_from_CI\": True, \"runtime_distinct_from_ai395\": True,\n         \"whole_system_library_custody_claim\": False}))\n"
+    }
+  ],
+  "forward_entire_source_equal": true,
+  "inverse_entire_source_equal": true,
+  "definitions": {
+    "unchanged": [
+      {
+        "name": "need",
+        "original": {
+          "bytes": 78,
+          "sha256": "8680f80235c972cf17cb7f830193aea0427aa91802793896cbf9ba584a48cdcc",
+          "git_blob": "e1fc43e2a5fb326177d18c9008096b80269a52c0"
+        },
+        "candidate": {
+          "bytes": 78,
+          "sha256": "8680f80235c972cf17cb7f830193aea0427aa91802793896cbf9ba584a48cdcc",
+          "git_blob": "e1fc43e2a5fb326177d18c9008096b80269a52c0"
+        }
+      },
+      {
+        "name": "identity",
+        "original": {
+          "bytes": 192,
+          "sha256": "33dca42dd4b7e7aa2d33b670ed9b329510dfd11dd78c11f807e4555a74f33203",
+          "git_blob": "9329ec6bcd5f4c919d5ca44b4f61845d0c497b59"
+        },
+        "candidate": {
+          "bytes": 192,
+          "sha256": "33dca42dd4b7e7aa2d33b670ed9b329510dfd11dd78c11f807e4555a74f33203",
+          "git_blob": "9329ec6bcd5f4c919d5ca44b4f61845d0c497b59"
+        }
+      },
+      {
+        "name": "regular",
+        "original": {
+          "bytes": 554,
+          "sha256": "7f501461c19238946265212fbbec738a34a7617e1d462f76fc96a571b09acfe3",
+          "git_blob": "3422f12b758ef7021ee763cc21eb19f5c0516503"
+        },
+        "candidate": {
+          "bytes": 554,
+          "sha256": "7f501461c19238946265212fbbec738a34a7617e1d462f76fc96a571b09acfe3",
+          "git_blob": "3422f12b758ef7021ee763cc21eb19f5c0516503"
+        }
+      },
+      {
+        "name": "physical",
+        "original": {
+          "bytes": 940,
+          "sha256": "b37ff589ffec7497b4501f8c8c95fdac737a648acd72388491a47f60973d99f8",
+          "git_blob": "430cd7be3514b4da7472840ff4a43f48d3960d6c"
+        },
+        "candidate": {
+          "bytes": 940,
+          "sha256": "b37ff589ffec7497b4501f8c8c95fdac737a648acd72388491a47f60973d99f8",
+          "git_blob": "430cd7be3514b4da7472840ff4a43f48d3960d6c"
+        }
+      },
+      {
+        "name": "save",
+        "original": {
+          "bytes": 810,
+          "sha256": "715344783b955050e74f1f14bc1f363b5c0e90471cc21d8dc636a5df8e6be664",
+          "git_blob": "5b7f382d449d425fdba1e3a98cf1ba1ee28cdb8f"
+        },
+        "candidate": {
+          "bytes": 810,
+          "sha256": "715344783b955050e74f1f14bc1f363b5c0e90471cc21d8dc636a5df8e6be664",
+          "git_blob": "5b7f382d449d425fdba1e3a98cf1ba1ee28cdb8f"
+        }
+      },
+      {
+        "name": "serial",
+        "original": {
+          "bytes": 92,
+          "sha256": "b31ec6607defd150bb1e4c5c119ed764117c7ea791939c7a9ff481579ff206dd",
+          "git_blob": "dff50f52b98e4a48a84b7647985e0aaa35acdfa4"
+        },
+        "candidate": {
+          "bytes": 92,
+          "sha256": "b31ec6607defd150bb1e4c5c119ed764117c7ea791939c7a9ff481579ff206dd",
+          "git_blob": "dff50f52b98e4a48a84b7647985e0aaa35acdfa4"
+        }
+      },
+      {
+        "name": "decoded_base64",
+        "original": {
+          "bytes": 226,
+          "sha256": "5c167dfda1c65f5b59f3169cde84453dc607ce17ac848965fd1f20b419cb5be7",
+          "git_blob": "0be875b0e9cbd6669ce699b8c573c65203444775"
+        },
+        "candidate": {
+          "bytes": 226,
+          "sha256": "5c167dfda1c65f5b59f3169cde84453dc607ce17ac848965fd1f20b419cb5be7",
+          "git_blob": "0be875b0e9cbd6669ce699b8c573c65203444775"
+        }
+      },
+      {
+        "name": "restore",
+        "original": {
+          "bytes": 4988,
+          "sha256": "bfe96c22097c855929aa1862d902563628925bcb64992372cf7d18c285e4d6c4",
+          "git_blob": "9e0cc109e610676aeee7b548ad973d196ee90224"
+        },
+        "candidate": {
+          "bytes": 4988,
+          "sha256": "bfe96c22097c855929aa1862d902563628925bcb64992372cf7d18c285e4d6c4",
+          "git_blob": "9e0cc109e610676aeee7b548ad973d196ee90224"
+        }
+      },
+      {
+        "name": "limits",
+        "original": {
+          "bytes": 262,
+          "sha256": "e03e098b7073880db02429c97f99c1b7f18d543eb8443bf518b424bacfb923c6",
+          "git_blob": "ebcef1981f34a5eabd4b1679367e860ca112f2a0"
+        },
+        "candidate": {
+          "bytes": 262,
+          "sha256": "e03e098b7073880db02429c97f99c1b7f18d543eb8443bf518b424bacfb923c6",
+          "git_blob": "ebcef1981f34a5eabd4b1679367e860ca112f2a0"
+        }
+      }
+    ],
+    "changed": [
+      {
+        "name": "fetch",
+        "original": {
+          "bytes": 909,
+          "sha256": "1e476b84165ecdef5e665161f530071a10786295f465104f5046f37cd306bf49",
+          "git_blob": "30c5dd80d17b94f422117feff9429155127f17a4"
+        },
+        "candidate": {
+          "bytes": 612,
+          "sha256": "4b701f63f4a9873afa1f10a2c11c88d7947b573f820269c529aa82f1a454c79c",
+          "git_blob": "f84d00bf7decd07809cf26190a7c132dc217ccc0"
+        }
+      },
+      {
+        "name": "invoke_once",
+        "original": {
+          "bytes": 5568,
+          "sha256": "05da54a371293acbd57000022b73628405ab449d5df9d2d46f897ff22ce62947",
+          "git_blob": "349f50e42e0a688044921c192e5622d47406b6a8"
+        },
+        "candidate": {
+          "bytes": 5583,
+          "sha256": "83337bc42bff7aae7166622b0e9f01edf7876cbc873fb13ec8d5bdfa86e6c430",
+          "git_blob": "1aed5872716e5641d1b0c0e7355caede2f0bc083"
+        }
+      },
+      {
+        "name": "main",
+        "original": {
+          "bytes": 5058,
+          "sha256": "96fbbed7449046a578c4e0a71fe3c377002bca6e1c180b0127c44109bba951d8",
+          "git_blob": "fd28f67e11911914098cbf473471a8b0cebfdca2"
+        },
+        "candidate": {
+          "bytes": 7140,
+          "sha256": "dcbcbbf93a510febec1a8e5379c53f6ae863dc62a107dbd965ff8bb02507eef3",
+          "git_blob": "86bfcb9cd9c648417d7185ddac69173ebe14eba2"
+        }
+      }
+    ]
+  },
+  "original_configuration_only_changed_field": "task_directory",
+  "unchanged_embedded_quota_source": {
+    "bytes": 8676,
+    "sha256": "9284aa8b88a2a7800079e8484af2d27b9f56aeabb323bf362b00678eddebcffe",
+    "git_blob": "a8dbf33edb0b5d0224b1d615e5c192c254c62e39"
+  },
+  "unchanged_original_driver": {
+    "bytes": 73723,
+    "sha256": "a07467b06b5fe0360d950bc4b77696e3aa45120259fe54e76af70f4da682e7d7",
+    "git_blob": "a156c07fe865fea96803ff46f4df52911153115d"
+  },
+  "unchanged_success_and_failure_suffix": {
+    "anchor": "    restored = restore() within main",
+    "bytes": 4947,
+    "sha256": "1ce9ccdfff597fbb0b9506fdbd8337f7668357d035b8d8b202ab33333c176aca",
+    "git_blob": "a9e10834b2302f9a71d8d7f3280305e20dbc21c9"
+  },
+  "original_restorer_definition_whole_unchanged": true,
+  "original_limits_definition_whole_unchanged": true,
+  "original_timing_and_shared_two_output_quota_unchanged": true,
+  "source_executions": 0
+}

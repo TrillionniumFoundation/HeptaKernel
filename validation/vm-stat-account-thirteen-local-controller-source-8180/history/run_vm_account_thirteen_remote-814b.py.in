@@ -1,0 +1,762 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""One bounded remote replay of exact saved-data thirteen-root Analyzer source.
+
+This controller restores already qualified immutable data and runs the unchanged
+a156 child once in an unprivileged network-isolated namespace. It is a new local
+saved-data result, never a result for the separately queued GitHub Actions run.
+No compiler, linker, original objdump, HIA subject or guest is invoked.
+"""
+from __future__ import annotations
+import base64, hashlib, io, json, os, pathlib, platform, resource
+import selectors, signal, stat, subprocess, sys, tarfile, time, traceback
+import urllib.parse, urllib.request
+
+if not sys.flags.isolated or not sys.flags.no_site or sys.flags.optimize or not __debug__:
+    raise SystemExit("Use Python -I -S -B with assertions")
+
+CONFIG = json.loads(r'''{
+  "schema": "heptakernel.vm-stat-account-thirteen-remote-fixed-inputs.v1",
+  "repository": "TrillionniumFoundation/HeptaKernel",
+  "data_revision": "bf207f9fdcd1e4c9a032fef365e113c9814e4cd0",
+  "task_directory": "/home/qq/.cache/heptakernel-8180-actual13/attempt-02",
+  "recorded_inspector_directory": "/__w/_temp/heptakernel-vm-account-new99-inspector/run/inspection",
+  "recipe": {
+    "path": "validation/vm-stat-account-thirteen-stack-bound-8180/input-recipe.json",
+    "identity": {
+      "bytes": 72266,
+      "sha256": "089300b1a943212adf40fa8aa0a32a7072573c3da9a99f691dd37b6462856ce6",
+      "git_blob": "e37de2c944b2fe0d4caa391c426a232967f65382"
+    },
+    "save": "data/input-recipe.json"
+  },
+  "transport": {
+    "path": "tools/transport_vm_account_guest_prefix_budgeted.py.in",
+    "identity": {
+      "bytes": 20221,
+      "sha256": "480d4dff78413b7d5674a7214383af0ba12240156d1193a9dfaab076f2ab3ffb",
+      "git_blob": "d2e2ae1dff549b1d1b5d8b3046eecb9bcaffde98"
+    },
+    "save": "data/transport.py"
+  },
+  "inspector_manifest": {
+    "path": "validation/vm-stat-account-new99-inspector-ci-50198039402/original-archive-manifest.json",
+    "identity": {
+      "bytes": 15064,
+      "sha256": "f9462e24d37902050d2d816cf15635f23ee30565aa00bff6e6fc3511ded79daf",
+      "git_blob": "fa271d659e1a651da23a56d5005d752de0cb4182"
+    },
+    "save": "data/inspector-manifest.json"
+  },
+  "graph_transports": [
+    {
+      "label": "graph-objects-a",
+      "canonical_base64": {
+        "path": "validation/vm-stat-account-thirteen-stack-bound-8180/inputs/graph-objects-a.tar.gz.b64",
+        "identity": {
+          "bytes": 449061,
+          "sha256": "5f7403a772250af57b8191368025e15411e2e177d3dd7bd9776b5210286d41d7",
+          "git_blob": "301881b18aabba25d76e7d40e1bc6309a746398e"
+        }
+      },
+      "compressed": {
+        "bytes": 336795,
+        "sha256": "c7c283c335e03733686826a5332ff2115417d1d704d7aafd8f7f5fd8e8cfa84c",
+        "git_blob": "db37c580b839b2eec8cdf03852bc4a1ecb4f3800"
+      },
+      "decompressed": {
+        "bytes": 1822720,
+        "sha256": "f8844aeadeb8ac0d87aabc6d7045bcf8fec57428004ca8a428a9b7c6ddc87b62",
+        "git_blob": "8226e95699ff64badf39844d5413de86bf042dde"
+      },
+      "regular_member_count": 64,
+      "regular_member_bytes": 1764784,
+      "source": {
+        "path": "validation/vm-stat-account-thirteen-stack-bound-8180/inputs/graph-objects-a.tar.gz.b64",
+        "identity": {
+          "bytes": 449061,
+          "sha256": "5f7403a772250af57b8191368025e15411e2e177d3dd7bd9776b5210286d41d7",
+          "git_blob": "301881b18aabba25d76e7d40e1bc6309a746398e"
+        },
+        "save": "data/graph-0.b64"
+      }
+    },
+    {
+      "label": "graph-objects-b",
+      "canonical_base64": {
+        "path": "validation/vm-stat-account-thirteen-stack-bound-8180/inputs/graph-objects-b.tar.gz.b64",
+        "identity": {
+          "bytes": 223257,
+          "sha256": "d9f471e29b1eaf1755f105231af4137f73a3bafdd1a6b457b7ee09de66805d29",
+          "git_blob": "34d771ad903c236bc4ba78f5c6980047aab77380"
+        }
+      },
+      "compressed": {
+        "bytes": 167440,
+        "sha256": "fbd83a3dd7acafd82eefaa824e734ff8372fc1c0809ef05d1d5ed03b21e10495",
+        "git_blob": "1338cd2c3a6c60bcf45b976bff2008aac7580a09"
+      },
+      "decompressed": {
+        "bytes": 942080,
+        "sha256": "55068cc15339455fa96ff2ce27644931aed9d36da554b67e0788dba31ff7a7d0",
+        "git_blob": "a9dadc8dca47a2247aea83f7c59947f6ecc19c0b"
+      },
+      "regular_member_count": 35,
+      "regular_member_bytes": 907872,
+      "source": {
+        "path": "validation/vm-stat-account-thirteen-stack-bound-8180/inputs/graph-objects-b.tar.gz.b64",
+        "identity": {
+          "bytes": 223257,
+          "sha256": "d9f471e29b1eaf1755f105231af4137f73a3bafdd1a6b457b7ee09de66805d29",
+          "git_blob": "34d771ad903c236bc4ba78f5c6980047aab77380"
+        },
+        "save": "data/graph-1.b64"
+      }
+    },
+    {
+      "label": "graph-other",
+      "canonical_base64": {
+        "path": "validation/vm-stat-account-thirteen-stack-bound-8180/inputs/graph-other.tar.gz.b64",
+        "identity": {
+          "bytes": 2918349,
+          "sha256": "8be0b2510ed3378e1fddb99bff283bcdf09ae4df0e42211cb310df207ec55aa2",
+          "git_blob": "dd0ea819438e1135dd5404e57d7c0d3b6e4cd2ef"
+        }
+      },
+      "compressed": {
+        "bytes": 2188760,
+        "sha256": "1a3789dca99d3ba1380a926de3b0f05f451d76fd46d9f9e2a7956e1a5809a9ad",
+        "git_blob": "ca6258b7f86f714c369eab38e3c02e7bbda3793c"
+      },
+      "decompressed": {
+        "bytes": 12144640,
+        "sha256": "a23512f1ffa19f2a5eaa8a61c999cd29c879ce6d6f85a524ff914de88e83fca6",
+        "git_blob": "a60429ba9f9cd40bb21b8957e73d0d2f2f0f1022"
+      },
+      "regular_member_count": 60,
+      "regular_member_bytes": 12092850,
+      "source": {
+        "path": "validation/vm-stat-account-thirteen-stack-bound-8180/inputs/graph-other.tar.gz.b64",
+        "identity": {
+          "bytes": 2918349,
+          "sha256": "8be0b2510ed3378e1fddb99bff283bcdf09ae4df0e42211cb310df207ec55aa2",
+          "git_blob": "dd0ea819438e1135dd5404e57d7c0d3b6e4cd2ef"
+        },
+        "save": "data/graph-2.b64"
+      }
+    }
+  ],
+  "inspector_archive": {
+    "bytes": 6905135,
+    "git_blob": "898374198e0e230189a8a0792093dc602410f508",
+    "sha256": "b007846262dacf1ae1e8f5b9241dc1b2edcea0d2d325021648140cef7a5b18f6"
+  },
+  "inspector_parts": [
+    {
+      "base64_file": {
+        "bytes": 1398105,
+        "git_blob": "7efc0477b3cebba4307bf5a9c3e4f63f3c7659ac",
+        "sha256": "f36e5a970c46c5df3bc9a568cc71b3e9631fc80c2b71a76232841c7a87a3e251"
+      },
+      "offset": 0,
+      "original_bytes": {
+        "bytes": 1048576,
+        "git_blob": "df8cf53d55d10b0bd9a13407e65369448a0f8429",
+        "sha256": "d13fa17b47441e8714a52f4424ec4effff2d617c2f75fc0cb316b288fa7c491e"
+      },
+      "path": "archive-part-00.b64",
+      "source": {
+        "path": "validation/vm-stat-account-new99-inspector-ci-50198039402/archive-part-00.b64",
+        "identity": {
+          "bytes": 1398105,
+          "git_blob": "7efc0477b3cebba4307bf5a9c3e4f63f3c7659ac",
+          "sha256": "f36e5a970c46c5df3bc9a568cc71b3e9631fc80c2b71a76232841c7a87a3e251"
+        },
+        "save": "data/archive-part-00.b64"
+      }
+    },
+    {
+      "base64_file": {
+        "bytes": 1398105,
+        "git_blob": "0ad01d6a3d9a5c616174aa265d91b69179961b0a",
+        "sha256": "869869fe09ea709d32a610e21f216882add445d7f800384a868a17e0f85bd5af"
+      },
+      "offset": 1048576,
+      "original_bytes": {
+        "bytes": 1048576,
+        "git_blob": "3af7ceafd28c2ddbc389c7f1d8ab3c7fc8ed388b",
+        "sha256": "30c2ddf37b0ed5350a3f4320fa19de26ebea70214c92b4fc8257fb97840d7144"
+      },
+      "path": "archive-part-01.b64",
+      "source": {
+        "path": "validation/vm-stat-account-new99-inspector-ci-50198039402/archive-part-01.b64",
+        "identity": {
+          "bytes": 1398105,
+          "git_blob": "0ad01d6a3d9a5c616174aa265d91b69179961b0a",
+          "sha256": "869869fe09ea709d32a610e21f216882add445d7f800384a868a17e0f85bd5af"
+        },
+        "save": "data/archive-part-01.b64"
+      }
+    },
+    {
+      "base64_file": {
+        "bytes": 1398105,
+        "git_blob": "ad474897517a4ce4739f538ecb098a0fa120d8d9",
+        "sha256": "87168ea6d6a0c87186150cea71a1c184df9a46bea82baaa05aee4a4185541ddf"
+      },
+      "offset": 2097152,
+      "original_bytes": {
+        "bytes": 1048576,
+        "git_blob": "e77a42f017f37ddfc278aeeafba033e4e2590df2",
+        "sha256": "f904ea3d70f9e5d44262083c9459d2f67cc46ff702a0964697013e9430aea5dd"
+      },
+      "path": "archive-part-02.b64",
+      "source": {
+        "path": "validation/vm-stat-account-new99-inspector-ci-50198039402/archive-part-02.b64",
+        "identity": {
+          "bytes": 1398105,
+          "git_blob": "ad474897517a4ce4739f538ecb098a0fa120d8d9",
+          "sha256": "87168ea6d6a0c87186150cea71a1c184df9a46bea82baaa05aee4a4185541ddf"
+        },
+        "save": "data/archive-part-02.b64"
+      }
+    },
+    {
+      "base64_file": {
+        "bytes": 1398105,
+        "git_blob": "e67f53712de9fb1d671e1d3733b3b2c143d3be2b",
+        "sha256": "aa15eada5ae3d092867c38334f4741db1dbde3475b017b24636e1376de8fe444"
+      },
+      "offset": 3145728,
+      "original_bytes": {
+        "bytes": 1048576,
+        "git_blob": "f1cecb54389571e0588be2a802db332ebae0c410",
+        "sha256": "bf4a9032241f4a1f2eed567934b1e3fc152f36c927dc02899903725bfd160ac2"
+      },
+      "path": "archive-part-03.b64",
+      "source": {
+        "path": "validation/vm-stat-account-new99-inspector-ci-50198039402/archive-part-03.b64",
+        "identity": {
+          "bytes": 1398105,
+          "git_blob": "e67f53712de9fb1d671e1d3733b3b2c143d3be2b",
+          "sha256": "aa15eada5ae3d092867c38334f4741db1dbde3475b017b24636e1376de8fe444"
+        },
+        "save": "data/archive-part-03.b64"
+      }
+    },
+    {
+      "base64_file": {
+        "bytes": 1398105,
+        "git_blob": "d1f27298f01f942cea3cd6e4d478b58e722c5582",
+        "sha256": "eef3477375a602f45ee24a9c567e55335d6f4fa6c35c8df791d85c5d264bcf81"
+      },
+      "offset": 4194304,
+      "original_bytes": {
+        "bytes": 1048576,
+        "git_blob": "5950fb0946fdaa4140b422e9c4a9c8c278f47974",
+        "sha256": "a2467781682be4c537adf702b3713bf284ec4690d284c7deacb8a2832d51ff7e"
+      },
+      "path": "archive-part-04.b64",
+      "source": {
+        "path": "validation/vm-stat-account-new99-inspector-ci-50198039402/archive-part-04.b64",
+        "identity": {
+          "bytes": 1398105,
+          "git_blob": "d1f27298f01f942cea3cd6e4d478b58e722c5582",
+          "sha256": "eef3477375a602f45ee24a9c567e55335d6f4fa6c35c8df791d85c5d264bcf81"
+        },
+        "save": "data/archive-part-04.b64"
+      }
+    },
+    {
+      "base64_file": {
+        "bytes": 1398105,
+        "git_blob": "f5585ab4161bc2382719b70622eb6e78c7b8e675",
+        "sha256": "d3e415d5d7705676b82d2cf9b2d47d0b4dc39e7ce34b1535a4f4a8420523336d"
+      },
+      "offset": 5242880,
+      "original_bytes": {
+        "bytes": 1048576,
+        "git_blob": "953134d71542a75572493cba551d96b9a7f573b1",
+        "sha256": "8c85feff0e8283f8ba91bba5f6d887c4b324da0831f40572350c5612ab566ad5"
+      },
+      "path": "archive-part-05.b64",
+      "source": {
+        "path": "validation/vm-stat-account-new99-inspector-ci-50198039402/archive-part-05.b64",
+        "identity": {
+          "bytes": 1398105,
+          "git_blob": "f5585ab4161bc2382719b70622eb6e78c7b8e675",
+          "sha256": "d3e415d5d7705676b82d2cf9b2d47d0b4dc39e7ce34b1535a4f4a8420523336d"
+        },
+        "save": "data/archive-part-05.b64"
+      }
+    },
+    {
+      "base64_file": {
+        "bytes": 818241,
+        "git_blob": "1d876e20528aee2d41557b385b9c1a861275798a",
+        "sha256": "dc8493bc335fc2a3eb072be27bc076816d3f45ca091ee94bf4fb04d8bcecc22e"
+      },
+      "offset": 6291456,
+      "original_bytes": {
+        "bytes": 613679,
+        "git_blob": "2c16befb4ae1780765377a94c9008b1078b82cf7",
+        "sha256": "f8fab497c7820c1436bea403232577e76295c89940288e6c7b25de3672f01885"
+      },
+      "path": "archive-part-06.b64",
+      "source": {
+        "path": "validation/vm-stat-account-new99-inspector-ci-50198039402/archive-part-06.b64",
+        "identity": {
+          "bytes": 818241,
+          "git_blob": "1d876e20528aee2d41557b385b9c1a861275798a",
+          "sha256": "dc8493bc335fc2a3eb072be27bc076816d3f45ca091ee94bf4fb04d8bcecc22e"
+        },
+        "save": "data/archive-part-06.b64"
+      }
+    }
+  ],
+  "support": [
+    {
+      "path": "tools/check_disk_init_vm_stat_account_thirteen_component_stack_bound.py.in",
+      "identity": {
+        "bytes": 73723,
+        "sha256": "a07467b06b5fe0360d950bc4b77696e3aa45120259fe54e76af70f4da682e7d7",
+        "git_blob": "a156c07fe865fea96803ff46f4df52911153115d"
+      },
+      "save": "inputs/support/driver.py"
+    },
+    {
+      "path": "tools/check_disk_init_views_component_stack.py",
+      "identity": {
+        "bytes": 43635,
+        "sha256": "f462d99ca20f42ec04ebc25ac215df024a8d4fbd81b54ff6aba0cc1444586d07",
+        "git_blob": "6e9e75f1a4e3293e481e36c28636c350fd8a39bc"
+      },
+      "save": "inputs/support/views-helper.py"
+    },
+    {
+      "path": "tools/check_disk_init_boot_stack.py",
+      "identity": {
+        "bytes": 32251,
+        "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+        "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6"
+      },
+      "save": "inputs/support/analyzer.py"
+    },
+    {
+      "path": "compatibility/disk-init-boot-stack-abi.json",
+      "identity": {
+        "bytes": 2251,
+        "sha256": "a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972",
+        "git_blob": "69d99ca24efd3b8eae23675a713657bfe5342869"
+      },
+      "save": "inputs/support/policy.json"
+    },
+    {
+      "path": "validation/vm-stat-account-thirteen-stack-bound-8180/inputs/graph-independent-review.json",
+      "identity": {
+        "bytes": 344162,
+        "sha256": "effa22eada4351465bc56611af2815b34927b7cccc738245dffcc28d33695370",
+        "git_blob": "848e9286df4741ac91cd542c54d05c15b9d6a598"
+      },
+      "save": "inputs/support/graph-independent-review.json"
+    }
+  ],
+  "input_count": 172,
+  "input_bytes": 54099875,
+  "whole_file_bytes_cap": 134217728,
+  "member_bytes_cap": 67108864,
+  "process_seconds": 600,
+  "reap_seconds": 10,
+  "export_bytes_cap": 25165824,
+  "original_ci": {
+    "run_id": 50207920863,
+    "head": "d54299a45c94792bd6e391dd7f44668c3bbe4ee5",
+    "local_result_is_CI": false
+  }
+}''')
+
+QUOTA_LAUNCHER_SOURCE = base64.b64decode("IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwojIFNQRFgtTGljZW5zZS1JZGVudGlmaWVyOiBHUEwtMi4wLW9ubHkKIiIiUHJlc2VydmUgdGhlIGV4YWN0IGNoaWxkIHNvdXJjZSB3aGlsZSBlbmZvcmNpbmcgaXRzIHR3byBvdXRwdXQgZmlsZXMnIHF1b3RhLiIiIgpmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCmltcG9ydCBhcmdwYXJzZQppbXBvcnQgZmNudGwKaW1wb3J0IGhhc2hsaWIKaW1wb3J0IGpzb24KaW1wb3J0IG9zCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAppbXBvcnQgcmVzb3VyY2UKaW1wb3J0IHJ1bnB5CmltcG9ydCBzaWduYWwKaW1wb3J0IHN0YXQKaW1wb3J0IHN5cwoKTUFYX0ZJTEUgPSA2NCAqIDEwMjQgKiAxMDI0Ck1FVEFEQVRBX0NBUCA9IDEwMjQgKiAxMDI0CkNISUxEID0geyJieXRlcyI6IDczNzIzLAogICAgICAgICAic2hhMjU2IjogImEwNzQ2N2IwNmI1ZmUwMzYwZDk1MGJjNGI3NzY5NmUzYWE0NTEyMDI1OWZlNTRlNzZhZjcwZjRkYTY4MmU3ZDciLAogICAgICAgICAiZ2l0X2Jsb2IiOiAiYTE1NmMwN2ZlODY1ZmVhOTY4MDNmZjQ2ZjRkZjUyOTExMTUzMTE1ZCJ9CgoKZGVmIG5lZWQodmFsdWUsIG1lc3NhZ2UpOgogICAgaWYgbm90IHZhbHVlOgogICAgICAgIHJhaXNlIFZhbHVlRXJyb3IobWVzc2FnZSkKCgpkZWYgaWRlbnRpdHkocmF3KToKICAgIHJldHVybiB7ImJ5dGVzIjogbGVuKHJhdyksICJzaGEyNTYiOiBoYXNobGliLnNoYTI1NihyYXcpLmhleGRpZ2VzdCgpLAogICAgICAgICAgICAiZ2l0X2Jsb2IiOiBoYXNobGliLnNoYTEoYiJibG9iICIgKyBzdHIobGVuKHJhdykpLmVuY29kZSgpICsgYiJcMCIgKyByYXcpLmhleGRpZ2VzdCgpfQoKCmNsYXNzIFR3b0ZpbGVRdW90YToKICAgICIiIlRoZSBrZXJuZWwgY2FwcyBlYWNoIGV4Y2x1c2l2ZSB3cml0ZXIgYXQgdGhlIHJlbWFpbmluZyBzaGFyZWQgYWxsb3dhbmNlLiIiIgogICAgZGVmIF9faW5pdF9fKHNlbGYsIGRpcmVjdG9yeSwgYWxsb3dhbmNlLCBtZXRhZGF0YV9wYXRoKToKICAgICAgICBzZWxmLmRpcmVjdG9yeSA9IFBhdGgoZGlyZWN0b3J5KQogICAgICAgIHNlbGYubWV0YWRhdGEgPSBQYXRoKG1ldGFkYXRhX3BhdGgpCiAgICAgICAgbmVlZChzZWxmLmRpcmVjdG9yeS5pc19hYnNvbHV0ZSgpIGFuZCBzZWxmLmRpcmVjdG9yeS5wYXJlbnQucmVzb2x2ZShzdHJpY3Q9VHJ1ZSkgPT0gc2VsZi5kaXJlY3RvcnkucGFyZW50LAogICAgICAgICAgICAgImNhbm9uaWNhbCBvcmlnaW5hbCBjaGlsZCBvdXRwdXQgcGFyZW50IikKICAgICAgICBuZWVkKHR5cGUoYWxsb3dhbmNlKSBpcyBpbnQgYW5kIDAgPCBhbGxvd2FuY2UgPD0gMTI4ICogMTAyNCAqIDEwMjQsCiAgICAgICAgICAgICAicG9zaXRpdmUgZml4ZWQgc2hhcmVkIG91dHB1dCBhbGxvd2FuY2UiKQogICAgICAgIHNlbGYuYWxsb3dhbmNlID0gYWxsb3dhbmNlCiAgICAgICAgc2VsZi50YXJnZXRzID0ge3NlbGYuZGlyZWN0b3J5IC8gImRlY29kZWQtaW5zdHJ1Y3Rpb25zLmpzb25sIiwgc2VsZi5kaXJlY3RvcnkgLyAicmVwb3J0Lmpzb24ifQogICAgICAgIHNlbGYuZXZlbnRzID0gW10KICAgICAgICBzZWxmLnBoYXNlID0gImNoaWxkIgogICAgICAgIHNlbGYuc2V0dGluZ19saW1pdCA9IEZhbHNlCgogICAgZGVmIHdyaXRlcl9vcGVuKHNlbGYpOgogICAgICAgIGZvciBuYW1lIGluIG9zLmxpc3RkaXIoIi9wcm9jL3NlbGYvZmQiKToKICAgICAgICAgICAgdHJ5OgogICAgICAgICAgICAgICAgZGVzY3JpcHRvciA9IGludChuYW1lKQogICAgICAgICAgICAgICAgbGluayA9IG9zLnJlYWRsaW5rKCIvcHJvYy9zZWxmL2ZkLyIgKyBuYW1lKQogICAgICAgICAgICAgICAgZmxhZ3MgPSBmY250bC5mY250bChkZXNjcmlwdG9yLCBmY250bC5GX0dFVEZMKQogICAgICAgICAgICBleGNlcHQgKEZpbGVOb3RGb3VuZEVycm9yLCBPU0Vycm9yKToKICAgICAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgICAgIGlmIGZsYWdzICYgb3MuT19BQ0NNT0RFIGFuZCBhbnkoCiAgICAgICAgICAgICAgICAgICAgbGluayBpbiAoc3RyKHBhdGgpLCBzdHIocGF0aCkgKyAiIChkZWxldGVkKSIpIGZvciBwYXRoIGluIHNlbGYudGFyZ2V0cyB8IHtzZWxmLm1ldGFkYXRhfSk6CiAgICAgICAgICAgICAgICByZXR1cm4gVHJ1ZQogICAgICAgIHJldHVybiBGYWxzZQoKICAgIGRlZiBzaXplcyhzZWxmKToKICAgICAgICByb3dzID0ge30KICAgICAgICBmb3IgcGF0aCBpbiBzZWxmLnRhcmdldHM6CiAgICAgICAgICAgIGlmIHBhdGguZXhpc3RzKCk6CiAgICAgICAgICAgICAgICBzdCA9IHBhdGgubHN0YXQoKQogICAgICAgICAgICAgICAgbmVlZChzdGF0LlNfSVNSRUcoc3Quc3RfbW9kZSkgYW5kIG5vdCBwYXRoLmlzX3N5bWxpbmsoKQogICAgICAgICAgICAgICAgICAgICBhbmQgMCA8PSBzdC5zdF9zaXplIDw9IE1BWF9GSUxFLCAib3JkaW5hcnkgYm91bmRlZCBvcmlnaW5hbCBvdXRwdXQiKQogICAgICAgICAgICAgICAgcm93c1tzdHIocGF0aCldID0gc3Quc3Rfc2l6ZQogICAgICAgIG5lZWQoc3VtKHJvd3MudmFsdWVzKCkpIDw9IHNlbGYuYWxsb3dhbmNlLCAic2hhcmVkIG91dHB1dCBhbGxvY2F0aW9uIHJlbWFpbnMgYm91bmRlZCIpCiAgICAgICAgcmV0dXJuIHJvd3MKCiAgICBkZWYgc2V0X2xpbWl0KHNlbGYsIGxpbWl0KToKICAgICAgICBuZWVkKDAgPCBsaW1pdCA8PSBNQVhfRklMRSwgInJlbWFpbmluZyBwZXItZmlsZSBrZXJuZWwgbGltaXQiKQogICAgICAgIHNlbGYuc2V0dGluZ19saW1pdCA9IFRydWUKICAgICAgICB0cnk6CiAgICAgICAgICAgIHJlc291cmNlLnNldHJsaW1pdChyZXNvdXJjZS5STElNSVRfRlNJWkUsIChsaW1pdCwgTUFYX0ZJTEUpKQogICAgICAgIGZpbmFsbHk6CiAgICAgICAgICAgIHNlbGYuc2V0dGluZ19saW1pdCA9IEZhbHNlCgogICAgZGVmIGF1ZGl0KHNlbGYsIGV2ZW50LCBhcmdzKToKICAgICAgICBpZiBldmVudCA9PSAicmVzb3VyY2Uuc2V0cmxpbWl0IjoKICAgICAgICAgICAgbmVlZChzZWxmLnNldHRpbmdfbGltaXQgYW5kIGFyZ3NbMF0gPT0gcmVzb3VyY2UuUkxJTUlUX0ZTSVpFLAogICAgICAgICAgICAgICAgICJvbmx5IHRoZSBxdW90YSBvd25lciBtYXkgY2hhbmdlIGZpbGUtc2l6ZSBsaW1pdHMiKQogICAgICAgIGVsaWYgZXZlbnQgPT0gIm9wZW4iOgogICAgICAgICAgICBwYXRoLCBtb2RlLCBmbGFncyA9IGFyZ3MKICAgICAgICAgICAgaWYgZmxhZ3MgJiAob3MuT19XUk9OTFkgfCBvcy5PX1JEV1IgfCBvcy5PX0NSRUFUIHwgb3MuT19UUlVOQyB8IG9zLk9fQVBQRU5EKToKICAgICAgICAgICAgICAgIG5lZWQoaXNpbnN0YW5jZShwYXRoLCAoc3RyLCBieXRlcywgb3MuUGF0aExpa2UpKSwgIm5hbWVkIG91dHB1dCB3cml0ZXIgb25seSIpCiAgICAgICAgICAgICAgICB0YXJnZXQgPSBQYXRoKG9zLmZzZGVjb2RlKHBhdGgpKQogICAgICAgICAgICAgICAgYWxsb3dlZCA9IHNlbGYudGFyZ2V0cyBpZiBzZWxmLnBoYXNlID09ICJjaGlsZCIgZWxzZSB7c2VsZi5tZXRhZGF0YX0KICAgICAgICAgICAgICAgIG5lZWQodGFyZ2V0IGluIGFsbG93ZWQgYW5kIHRhcmdldC5wYXJlbnQucmVzb2x2ZShzdHJpY3Q9VHJ1ZSkgPT0gdGFyZ2V0LnBhcmVudCwKICAgICAgICAgICAgICAgICAgICAgIm9ubHkgdGhlIG9yaWdpbmFsIHR3byBvdXRwdXQgZmlsZXMgb3IgZmluYWwgcXVvdGEgcmVjZWlwdCIpCiAgICAgICAgICAgICAgICBuZWVkKG5vdCBzZWxmLndyaXRlcl9vcGVuKCksICJvbmUgZXhjbHVzaXZlIG91dHB1dCB3cml0ZXIgYXQgYSB0aW1lIikKICAgICAgICAgICAgICAgIG5lZWQobm90IHRhcmdldC5leGlzdHMoKSBhbmQgbm90IHRhcmdldC5pc19zeW1saW5rKCkKICAgICAgICAgICAgICAgICAgICAgYW5kIGZsYWdzICYgb3MuT19DUkVBVCBhbmQgbm90IGZsYWdzICYgb3MuT19BUFBFTkQsCiAgICAgICAgICAgICAgICAgICAgICJmcmVzaCBvcmlnaW5hbCBvdXRwdXQgb25seSIpCiAgICAgICAgICAgICAgICBwcmlvciA9IHNlbGYuc2l6ZXMoKQogICAgICAgICAgICAgICAgbGltaXQgPSBtaW4oTUFYX0ZJTEUsIHNlbGYuYWxsb3dhbmNlIC0gc3VtKHByaW9yLnZhbHVlcygpKSkgaWYgc2VsZi5waGFzZSA9PSAiY2hpbGQiIGVsc2UgTUVUQURBVEFfQ0FQCiAgICAgICAgICAgICAgICBzZWxmLnNldF9saW1pdChsaW1pdCkKICAgICAgICAgICAgICAgIG5lZWQobGVuKHNlbGYuZXZlbnRzKSA8IDE2LCAiYm91bmRlZCBvcmlnaW5hbCBvdXRwdXQgb3BlbiBzZXF1ZW5jZSIpCiAgICAgICAgICAgICAgICBzZWxmLmV2ZW50cy5hcHBlbmQoeyJwYXRoIjogc3RyKHRhcmdldCksICJleGlzdGluZ19vdXRwdXRfYnl0ZXMiOiBwcmlvciwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgImtlcm5lbF9STElNSVRfRlNJWkUiOiBsaW1pdCwgInNoYXJlZF9hbGxvd2FuY2UiOiBzZWxmLmFsbG93YW5jZSwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgInBoYXNlIjogc2VsZi5waGFzZX0pCiAgICAgICAgZWxpZiBldmVudCA9PSAib3MubWtkaXIiOgogICAgICAgICAgICBwYXRoLCBtb2RlLCBkaXJfZmQgPSBhcmdzCiAgICAgICAgICAgIG5lZWQoc2VsZi5waGFzZSA9PSAiY2hpbGQiIGFuZCBQYXRoKG9zLmZzZGVjb2RlKHBhdGgpKSA9PSBzZWxmLmRpcmVjdG9yeQogICAgICAgICAgICAgICAgIGFuZCBkaXJfZmQgaW4gKE5vbmUsIC0xKSwgIm9ubHkgb3JpZ2luYWwgYW5hbHlzaXMgZGlyZWN0b3J5IGNyZWF0aW9uIikKICAgICAgICBlbGlmIGV2ZW50ID09ICJvcy5yZW1vdmUiOgogICAgICAgICAgICBwYXRoLCBkaXJfZmQgPSBhcmdzCiAgICAgICAgICAgIG5lZWQoc2VsZi5waGFzZSA9PSAiY2hpbGQiIGFuZCBQYXRoKG9zLmZzZGVjb2RlKHBhdGgpKSA9PSBzZWxmLmRpcmVjdG9yeSAvICJyZXBvcnQuanNvbiIKICAgICAgICAgICAgICAgICBhbmQgZGlyX2ZkIGluIChOb25lLCAtMSkgYW5kIG5vdCBzZWxmLndyaXRlcl9vcGVuKCksCiAgICAgICAgICAgICAgICAgIm9ubHkgY2xvc2VkIHVudmVyaWZpZWQgb3JpZ2luYWwgcmVwb3J0IGNsZWFudXAiKQogICAgICAgIGVsaWYgZXZlbnQgPT0gIm9zLmNobW9kIjoKICAgICAgICAgICAgcGF0aCwgbW9kZSwgZGlyX2ZkID0gYXJncwogICAgICAgICAgICB0YXJnZXQgPSBQYXRoKG9zLnJlYWRsaW5rKCIvcHJvYy9zZWxmL2ZkLyIgKyBzdHIocGF0aCkpKSBpZiB0eXBlKHBhdGgpIGlzIGludCBlbHNlIFBhdGgob3MuZnNkZWNvZGUocGF0aCkpCiAgICAgICAgICAgIGFsbG93ZWQgPSBzZWxmLnRhcmdldHMgaWYgc2VsZi5waGFzZSA9PSAiY2hpbGQiIGVsc2Uge3NlbGYubWV0YWRhdGF9CiAgICAgICAgICAgIG5lZWQodGFyZ2V0IGluIGFsbG93ZWQgYW5kIG1vZGUgPT0gMG82MDAgYW5kIGRpcl9mZCBpbiAoTm9uZSwgLTEpLAogICAgICAgICAgICAgICAgICJwcml2YXRlIG9yaWdpbmFsIG91dHB1dCBvciB0ZXJtaW5hbCBxdW90YSByZWNlaXB0IGNobW9kIG9ubHkiKQogICAgICAgIGVsaWYgKGV2ZW50LnN0YXJ0c3dpdGgoKCJzdWJwcm9jZXNzLiIsICJzb2NrZXQuIiwgIm9zLmV4ZWMiLCAib3Muc3Bhd24iLCAibW1hcC4iKSkKICAgICAgICAgICAgICBvciBldmVudCBpbiB7Im9zLnN5c3RlbSIsICJvcy5mb3JrIiwgIm9zLmZvcmtwdHkiLCAib3MucG9zaXhfc3Bhd24iLCAib3Muc3ltbGluayIsCiAgICAgICAgICAgICAgICAgICAgICAgICAgICJvcy5saW5rIiwgIm9zLnJlbmFtZSIsICJvcy5ybWRpciIsICJvcy50cnVuY2F0ZSIsICJwdHkuc3Bhd24iLCAiY3R5cGVzLmRsb3BlbiJ9KToKICAgICAgICAgICAgcmFpc2UgVmFsdWVFcnJvcigib3JpZ2luYWwgc2F2ZWQtZGF0YSBjaGlsZCBjYW5ub3QgcGVyZm9ybTogIiArIGV2ZW50KQoKICAgIGRlZiBpbnN0YWxsKHNlbGYpOgogICAgICAgIGhhcmQgPSByZXNvdXJjZS5nZXRybGltaXQocmVzb3VyY2UuUkxJTUlUX0ZTSVpFKVsxXQogICAgICAgIG5lZWQoaGFyZCA9PSBNQVhfRklMRSwgIm9yaWdpbmFsNjRNaUIgaGFyZCBmaWxlIGNhcCBpbnN0YWxsZWQgYnkgc3VwZXJ2aXNvciIpCiAgICAgICAgb3MudW1hc2soMG8wNzcpCiAgICAgICAgc2lnbmFsLnNpZ25hbChzaWduYWwuU0lHWEZTWiwgc2lnbmFsLlNJR19JR04pCiAgICAgICAgc3lzLmFkZGF1ZGl0aG9vayhzZWxmLmF1ZGl0KQoKICAgIGRlZiBmaW5pc2goc2VsZiwgY2hpbGRfZXhpdCwgY2hpbGRfZXJyb3IpOgogICAgICAgIG5lZWQobm90IHNlbGYud3JpdGVyX29wZW4oKSwgImFsbCBvcmlnaW5hbCBvdXRwdXQgd3JpdGVycyBjbG9zZWQiKQogICAgICAgIHJvd3MgPSBzZWxmLnNpemVzKCkKICAgICAgICBzZWxmLnBoYXNlID0gIm1ldGFkYXRhIgogICAgICAgIHJlc3VsdCA9IHsic2NoZW1hIjogImhlcHRha2VybmVsLnZtLXN0YXQtYWNjb3VudC10aGlydGVlbi1rZXJuZWwtb3V0cHV0LXF1b3RhLnYxIiwKICAgICAgICAgICAgICAgICAgImNoaWxkX2V4aXRfY29kZSI6IGNoaWxkX2V4aXQsICJjaGlsZF9lcnJvciI6IGNoaWxkX2Vycm9yLAogICAgICAgICAgICAgICAgICAic2hhcmVkX2FsbG93YW5jZV9ieXRlcyI6IHNlbGYuYWxsb3dhbmNlLCAiZmluYWxfb3V0cHV0X2J5dGVzIjogcm93cywKICAgICAgICAgICAgICAgICAgIm9yaWdpbmFsX291dHB1dF9vcGVuX2V2ZW50cyI6IGxpc3Qoc2VsZi5ldmVudHMpLCAiaGFyZF9maWxlX2xpbWl0IjogTUFYX0ZJTEUsCiAgICAgICAgICAgICAgICAgICJvbmVfd3JpdGVyX2F0X2VhY2hfYWRtaXNzaW9uIjogVHJ1ZSwKICAgICAgICAgICAgICAgICAgIm9yaWdpbmFsX3NvdXJjZV9ieXRlc19tb2RpZmllZCI6IEZhbHNlfQogICAgICAgIHJhdyA9IChqc29uLmR1bXBzKHJlc3VsdCwgc29ydF9rZXlzPVRydWUsIGluZGVudD0yKSArICJcbiIpLmVuY29kZSgpCiAgICAgICAgbmVlZChsZW4ocmF3KSA8PSBNRVRBREFUQV9DQVAsICJyZXNlcnZlZCBtZXRhZGF0YSBjYXAiKQogICAgICAgIHdpdGggc2VsZi5tZXRhZGF0YS5vcGVuKCJ4YiIpIGFzIHN0cmVhbToKICAgICAgICAgICAgb3MuZmNobW9kKHN0cmVhbS5maWxlbm8oKSwgMG82MDApCiAgICAgICAgICAgIG5lZWQoc3RyZWFtLndyaXRlKHJhdykgPT0gbGVuKHJhdyksICJmdWxsIHF1b3RhIHJlY2VpcHQiKQogICAgICAgICAgICBzdHJlYW0uZmx1c2goKQogICAgICAgICAgICBvcy5mc3luYyhzdHJlYW0uZmlsZW5vKCkpCiAgICAgICAgcmV0dXJuIHJlc3VsdAoKCmRlZiBtYWluKCk6CiAgICBuZWVkKHN5cy5mbGFncy5pc29sYXRlZCBhbmQgc3lzLmZsYWdzLm5vX3NpdGUgYW5kIG5vdCBzeXMuZmxhZ3Mub3B0aW1pemUgYW5kIF9fZGVidWdfXywKICAgICAgICAgInNhbWUgaXNvbGF0ZWQgYXNzZXJ0aW9uLWVuYWJsZWQgUHl0aG9uIGZsYWdzIikKICAgIHBhcnNlciA9IGFyZ3BhcnNlLkFyZ3VtZW50UGFyc2VyKCkKICAgIHBhcnNlci5hZGRfYXJndW1lbnQoIi0tYWxsb3dhbmNlIiwgdHlwZT1pbnQsIHJlcXVpcmVkPVRydWUpCiAgICBwYXJzZXIuYWRkX2FyZ3VtZW50KCItLWNoaWxkIiwgcmVxdWlyZWQ9VHJ1ZSkKICAgIHBhcnNlci5hZGRfYXJndW1lbnQoImNoaWxkX2FyZ3MiLCBuYXJncz1hcmdwYXJzZS5SRU1BSU5ERVIpCiAgICBhcmdzID0gcGFyc2VyLnBhcnNlX2FyZ3MoKQogICAgY2hpbGQgPSBQYXRoKGFyZ3MuY2hpbGQpCiAgICBuZWVkKGNoaWxkLmlzX2Fic29sdXRlKCkgYW5kIGNoaWxkLnJlc29sdmUoc3RyaWN0PVRydWUpID09IGNoaWxkIGFuZAogICAgICAgICBpZGVudGl0eShjaGlsZC5yZWFkX2J5dGVzKCkpID09IENISUxELCAiZW50aXJlIGV4YWN0IGExNTYgb3JpZ2luYWwgY2hpbGQiKQogICAgY2hpbGRfYXJncyA9IGFyZ3MuY2hpbGRfYXJncwogICAgaWYgY2hpbGRfYXJncyBhbmQgY2hpbGRfYXJnc1swXSA9PSAiLS0iOgogICAgICAgIGNoaWxkX2FyZ3MgPSBjaGlsZF9hcmdzWzE6XQogICAgbmVlZChjaGlsZF9hcmdzLmNvdW50KCItLW91dHB1dCIpID09IDEgYW5kIGNoaWxkX2FyZ3NbY2hpbGRfYXJncy5pbmRleCgiLS1vdXRwdXQiKSArIDFdCiAgICAgICAgID09ICIvc3RhZ2Uvb3V0cHV0L2FuYWx5c2lzIiwgIm9yaWdpbmFsIGZpeGVkIG91dHB1dCBhcmd1bWVudCIpCiAgICBxdW90YSA9IFR3b0ZpbGVRdW90YSgiL3N0YWdlL291dHB1dC9hbmFseXNpcyIsIGFyZ3MuYWxsb3dhbmNlLCAiL3N0YWdlL291dHB1dC9xdW90YS5qc29uIikKICAgIHF1b3RhLmluc3RhbGwoKQogICAgc3lzLmFyZ3YgPSBbc3RyKGNoaWxkKSwgKmNoaWxkX2FyZ3NdCiAgICBjb2RlLCBlcnJvciA9IDEsIE5vbmUKICAgIHRyeToKICAgICAgICBydW5weS5ydW5fcGF0aChzdHIoY2hpbGQpLCBydW5fbmFtZT0iX19tYWluX18iKQogICAgICAgIGNvZGUgPSAwCiAgICBleGNlcHQgU3lzdGVtRXhpdCBhcyBleGl0ZWQ6CiAgICAgICAgY29kZSA9IGV4aXRlZC5jb2RlIGlmIHR5cGUoZXhpdGVkLmNvZGUpIGlzIGludCBlbHNlICgwIGlmIGV4aXRlZC5jb2RlIGlzIE5vbmUgZWxzZSAxKQogICAgZXhjZXB0IEJhc2VFeGNlcHRpb24gYXMgY2F1Z2h0OgogICAgICAgIGVycm9yID0geyJ0eXBlIjogdHlwZShjYXVnaHQpLl9fbmFtZV9fLCAibWVzc2FnZSI6IHN0cihjYXVnaHQpfQogICAgZmluYWxseToKICAgICAgICBxdW90YS5maW5pc2goY29kZSwgZXJyb3IpCiAgICByZXR1cm4gY29kZQoKCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6CiAgICByYWlzZSBTeXN0ZW1FeGl0KG1haW4oKSkK", validate=True)
+QUOTA_LAUNCHER_ID = {"bytes":8676,"sha256":"9284aa8b88a2a7800079e8484af2d27b9f56aeabb323bf362b00678eddebcffe","git_blob":"a8dbf33edb0b5d0224b1d615e5c192c254c62e39"}
+ROOT = pathlib.Path(CONFIG["task_directory"])
+MAX_FILE = CONFIG["member_bytes_cap"]
+MAX_ALL = CONFIG["whole_file_bytes_cap"]
+RESERVE = 2 * 1024 * 1024
+VROOT = pathlib.Path("/stage")
+INSPECTION = pathlib.Path(CONFIG["recorded_inspector_directory"])
+EXTERNAL = {}
+PEAK = 0
+REQUESTS = []
+STARTED = False
+PROCESS = None
+SAVED_INPUTS = {}
+ENV = {"PATH": "", "LC_ALL": "C", "PYTHONHASHSEED": "0"}
+KEYS = ("bytes", "sha256", "git_blob")
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def regular(path):
+    need(path.is_absolute() and path.resolve(strict=True) == path, "canonical regular path")
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_FILE, "bounded regular bytes")
+    raw = path.read_bytes()
+    after = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    need(all(getattr(before, k) == getattr(after, k) for k in fields)
+         and len(raw) == before.st_size, "stable whole read")
+    return raw, stat.S_IMODE(before.st_mode)
+
+
+def physical(pending=0, reserve=RESERVE):
+    global PEAK
+    rows = dict(EXTERNAL)
+    for path in sorted(ROOT.rglob("*")):
+        need(not path.is_symlink(), "no task symlinks")
+        st = path.lstat()
+        if stat.S_ISDIR(st.st_mode):
+            continue
+        need(stat.S_ISREG(st.st_mode) and 0 <= st.st_size <= MAX_FILE, "ordinary bounded task file")
+        rows[str(path)] = {"bytes": st.st_size, "mode": stat.S_IMODE(st.st_mode)}
+    total = sum(r["bytes"] for r in rows.values())
+    PEAK = max(PEAK, total)
+    need(type(pending) is int and pending >= 0 and total + pending + reserve <= MAX_ALL,
+         "whole retained task, interpreter/tools, pending output and terminal reserve fit128MiB")
+    return {"physical_files": len(rows), "physical_bytes": total, "inventory": rows,
+            "pending_bytes": pending, "reserved_terminal_bytes": reserve,
+            "maximum_bytes": MAX_ALL, "observed_peak_bytes": PEAK}
+
+
+def save(name, raw, mode=0o600, terminal=False):
+    need(type(raw) is bytes and len(raw) <= MAX_FILE, "whole bounded output")
+    path = ROOT / name
+    need(path.is_relative_to(ROOT) and ".." not in path.parts, "task-relative output")
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    need(path.parent.resolve(strict=True) == path.parent and not path.exists()
+         and not path.is_symlink(), "exclusive canonical new file")
+    physical(len(raw), 0 if terminal else RESERVE)
+    with path.open("xb") as f:
+        os.fchmod(f.fileno(), mode)
+        need(f.write(raw) == len(raw), "complete write")
+        f.flush()
+        os.fsync(f.fileno())
+    observed, actual_mode = regular(path)
+    need(observed == raw and actual_mode == mode, "whole write readback")
+    return identity(raw)
+
+
+def serial(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+
+
+def fetch(entry):
+    url = "https://raw.githubusercontent.com/" + CONFIG["repository"] + "/" + CONFIG["data_revision"] + "/" + entry["path"]
+    request = urllib.request.Request(url, headers={"User-Agent": "HeptaKernel-fixed-data-replay"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        need(response.status == 200 and urllib.parse.urlsplit(response.url).hostname == "raw.githubusercontent.com",
+             "one bounded public immutable Git source response")
+        raw = response.read(entry["identity"]["bytes"] + 1)
+        need(len(raw) == entry["identity"]["bytes"], "complete fixed response size")
+    got = save(entry["save"], raw)
+    REQUESTS.append({"path": entry["path"], "source_commit": CONFIG["data_revision"],
+                     "saved": entry["save"], "identity": got})
+    need(got == entry["identity"], "entire downloaded Git/SHA256 identity")
+    return raw
+
+
+def decoded_base64(raw):
+    need(raw.endswith(b"\n"), "one final base64 newline")
+    out = base64.b64decode(raw[:-1], validate=True)
+    need(base64.b64encode(out) + b"\n" == raw, "canonical complete base64")
+    return out
+
+
+def restore():
+    need(identity(QUOTA_LAUNCHER_SOURCE) == QUOTA_LAUNCHER_ID, "exact frozen quota launcher")
+    save("data/quota-launcher.py", QUOTA_LAUNCHER_SOURCE)
+    recipe = json.loads(fetch(CONFIG["recipe"]))
+    need(recipe["input_role_count"] == 172 and recipe["input_payload_bytes"] == 54099875
+         and recipe["bound_stack_source"]["git_blob"] == "a156c07fe865fea96803ff46f4df52911153115d",
+         "original fixed172 input recipe and unchanged child")
+    decoder_raw = fetch(CONFIG["transport"])
+    namespace = {"__name__": "_original_transport_decoder_only",
+                 "__file__": str(ROOT / CONFIG["transport"]["save"]), "__package__": None}
+    exec(compile(decoder_raw, namespace["__file__"], "exec", dont_inherit=True), namespace)
+    need(namespace["ACTUAL_BINDING"] is None, "transport remains source-only")
+    manifest = json.loads(fetch(CONFIG["inspector_manifest"]))
+    groups = {"LINK_DIRECTORY": {}, "REVIEW_INPUT_ROOT": {}, "EXACT_RECORDED_INSPECTION_DIRECTORY": {}}
+    for item in CONFIG["graph_transports"]:
+        packed = decoded_base64(fetch(item["source"]))
+        need(identity(packed) == item["compressed"], "whole original graph gzip")
+        files, rows = namespace["decode_archive"](packed)
+        need(len(files) == item["regular_member_count"]
+             and sum(len(v) for v in files.values()) == item["regular_member_bytes"],
+             "complete original graph transport count and bytes")
+        need(all(name.startswith("graph/") and len(name) > len("graph/") for name in files),
+             "every original graph member has its one fixed transport prefix")
+        relative_files = {name[len("graph/"):]: raw for name, raw in files.items()}
+        need(len(relative_files) == len(files) and
+             not set(relative_files) & set(groups["LINK_DIRECTORY"]), "disjoint graph-relative groups")
+        groups["LINK_DIRECTORY"].update(relative_files)
+    chunks = []
+    offset = 0
+    for item in CONFIG["inspector_parts"]:
+        piece = decoded_base64(fetch(item["source"]))
+        need(item["offset"] == offset and identity(piece) == item["original_bytes"],
+             "exact original Inspector gzip part and offset")
+        chunks.append(piece)
+        offset += len(piece)
+    packed = b"".join(chunks)
+    need(identity(packed) == CONFIG["inspector_archive"] == manifest["archive"],
+         "exact entire original Inspector gzip, without recompression")
+    files, rows = namespace["decode_archive"](packed)
+    need(len(files) == 56 and rows == manifest["members"], "all56 whole original member identities and modes")
+    for name, raw in files.items():
+        if name.startswith("inspection/"):
+            groups["EXACT_RECORDED_INSPECTION_DIRECTORY"][name[len("inspection/"):]] = raw
+    for item in CONFIG["support"]:
+        raw = fetch(item)
+        groups["REVIEW_INPUT_ROOT"][pathlib.Path(item["save"]).name] = raw
+    targets = {"LINK_DIRECTORY": "inputs/graph", "REVIEW_INPUT_ROOT": "inputs/support",
+               "EXACT_RECORDED_INSPECTION_DIRECTORY": "inputs/inspection"}
+    wanted = recipe["required_input_roles"]
+    need([len(groups[g]) for g in targets] == [159, 5, 8] and len(wanted) == 172,
+         "exact three input group sizes")
+    seen = set()
+    for row in wanted:
+        group, name = row["relative_to"], row["path"]
+        need((group, name) not in seen, "one original role")
+        seen.add((group, name))
+        raw = groups[group][name]
+        need(identity(raw) == row["identity"], "every complete original input identity")
+        path = ROOT / targets[group] / name
+        if group != "REVIEW_INPUT_ROOT":
+            save(str(path.relative_to(ROOT)), raw, row["mode"])
+        readback, mode = regular(path)
+        need(readback == raw and mode == row["mode"], "actual original mode and bytes")
+        virtual = str((INSPECTION if group == "EXACT_RECORDED_INSPECTION_DIRECTORY"
+                       else VROOT / targets[group]) / name)
+        SAVED_INPUTS[virtual] = {"host_path": str(path), "role": row["role"], "identity": identity(raw), "mode": mode}
+    need(len(SAVED_INPUTS) == 172 and sum(r["identity"]["bytes"] for r in SAVED_INPUTS.values()) == 54099875,
+         "exact172 final saved input paths")
+    for group, target in targets.items():
+        actual = {p.relative_to(ROOT / target).as_posix() for p in (ROOT / target).rglob("*") if p.is_file()}
+        need(actual == set(groups[group]), "whole restored directory set")
+    return {"schema": "heptakernel.vm-stat-account-thirteen-remote-restoration.v1",
+            "status": "ALL172_ORIGINAL_INPUTS_RESTORED", "inputs": SAVED_INPUTS,
+            "count": 172, "bytes": 54099875, "all56_inspector_members_checked": True,
+            "original_gzip": CONFIG["inspector_archive"], "requests": REQUESTS,
+            "original_report_bytes_rewritten": False, "candidate_source_bytes_changed": False,
+            "original_ZIP_redownloaded": False, "original_Inspector_or_Analyzer_calls": 0}
+
+
+def limits():
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+    resource.setrlimit(resource.RLIMIT_AS, (2 * 1024**3, 2 * 1024**3))
+    resource.setrlimit(resource.RLIMIT_CPU, (600, 600))
+
+
+def invoke_once():
+    global STARTED, PROCESS
+    (ROOT / "output").mkdir(mode=0o700)
+    (ROOT / "empty-tmp").mkdir(mode=0o700)
+    child = ["/usr/bin/python3", "-I", "-S", "-B", "/stage/inputs/support/driver.py",
+             "--link-directory", "/stage/inputs/graph",
+             "--link-review", "/stage/inputs/support/graph-independent-review.json",
+             "--views-helper", "/stage/inputs/support/views-helper.py",
+             "--analyzer", "/stage/inputs/support/analyzer.py",
+             "--policy", "/stage/inputs/support/policy.json",
+             "--inspection-directory", str(INSPECTION), "--output", "/stage/output/analysis"]
+    allowance = MAX_ALL - physical(0, 0)["physical_bytes"] - 4 * 1024 * 1024
+    need(allowance > 0, "shared two-output allowance after all inputs and4MiB stream/terminal reserve")
+    guarded = ["/usr/bin/python3", "-I", "-S", "-B", "/stage/data/quota-launcher.py",
+               "--allowance", str(allowance), "--child", child[4], "--", *child[5:]]
+    argv = ["/usr/bin/bwrap", "--unshare-all", "--die-with-parent",
+            "--ro-bind", "/usr", "/usr", "--ro-bind", "/lib", "/lib",
+            "--ro-bind", "/lib64", "/lib64", "--dev", "/dev", "--proc", "/proc",
+            "--ro-bind", str(ROOT / "empty-tmp"), "/tmp", "--ro-bind", str(ROOT), "/stage",
+            "--bind", str(ROOT / "output"), "/stage/output",
+            "--ro-bind", str(ROOT / "inputs/inspection"), str(INSPECTION),
+            "--chdir", "/stage", "--", *guarded]
+    save("execution/start.json", serial({"schema": "heptakernel.vm-stat-account-thirteen-remote-start.v1",
+         "argv": argv, "child_argv": child, "quota_launcher": QUOTA_LAUNCHER_ID,
+         "two_output_allowance": allowance, "streams_reserved_bytes": 2 * 1024 * 1024,
+         "terminal_metadata_reserved_bytes": 2 * 1024 * 1024,
+         "original_child_entry_through_runpy_quota_launcher": True,
+         "environment": ENV, "timeout_seconds": 600,
+         "reap_seconds": 10, "whole_budget": physical(), "same_original_a156_source": True,
+         "new_objdump_compiler_linker_native_or_guest_processes": 0}))
+    opened = {}
+    selector = selectors.DefaultSelector()
+    started = time.monotonic()
+    deadline = started + 600
+    cleanup = []
+    failure = None
+    code = None
+    eof = {"stdout": False, "stderr": False}
+    try:
+        for name in eof:
+            path = ROOT / "execution" / name
+            stream = path.open("xb")
+            os.fchmod(stream.fileno(), 0o600)
+            opened[name] = stream
+        PROCESS = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, cwd=ROOT, env=ENV,
+                                   start_new_session=True, preexec_fn=limits)
+        STARTED = True
+        save("execution/spawn.json", serial({"pid": PROCESS.pid, "started": True,
+              "elapsed_seconds": time.monotonic() - started}))
+        for name, pipe in (("stdout", PROCESS.stdout), ("stderr", PROCESS.stderr)):
+            os.set_blocking(pipe.fileno(), False)
+            selector.register(pipe, selectors.EVENT_READ, name)
+        sizes = {"stdout": 0, "stderr": 0}
+        while selector.get_map() or PROCESS.poll() is None:
+            remaining = deadline - time.monotonic()
+            need(remaining > 0, "original600-second total subject deadline")
+            physical()
+            for key, _ in selector.select(min(0.05, remaining)):
+                block = os.read(key.fileobj.fileno(), 65536)
+                name = key.data
+                if not block:
+                    selector.unregister(key.fileobj)
+                    key.fileobj.close()
+                    eof[name] = True
+                    continue
+                need(sizes[name] + len(block) <= 1024 * 1024, "bounded complete child stream")
+                physical(len(block))
+                need(opened[name].write(block) == len(block), "complete raw stream chunk")
+                opened[name].flush()
+                sizes[name] += len(block)
+        code = PROCESS.wait(timeout=max(0.001, deadline - time.monotonic()))
+        need(code == 0 and all(eof.values()), "original child exit0 and both full EOFs")
+    except BaseException as error:
+        failure = {"type": type(error).__name__, "message": str(error)}
+        if PROCESS is not None and PROCESS.poll() is None:
+            try:
+                os.killpg(PROCESS.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except BaseException as err:
+                cleanup.append(repr(err))
+        if PROCESS is not None:
+            try:
+                code = PROCESS.wait(timeout=10)
+            except BaseException as err:
+                cleanup.append(repr(err))
+    finally:
+        selector.close()
+        for stream in opened.values():
+            stream.flush()
+            os.fsync(stream.fileno())
+            stream.close()
+    result = {"schema": "heptakernel.vm-stat-account-thirteen-remote-invocation.v1",
+              "started": STARTED, "pid": PROCESS.pid if PROCESS else None, "exit_code": code,
+              "error": failure, "cleanup_errors": cleanup, "complete_pipe_EOF": eof,
+              "elapsed_seconds": time.monotonic() - started, "timeout_seconds": 600,
+              "streams": {n: identity(regular(ROOT / "execution" / n)[0]) for n in opened}}
+    save("execution/result.json", serial(result), terminal=True)
+    need(failure is None and not cleanup and code == 0, "one original child completed successfully")
+    return result
+
+
+def main():
+    need(ROOT.is_dir() and ROOT.resolve(strict=True) == ROOT and
+         {p.name for p in ROOT.iterdir()} == {"controller.py"}, "fresh bootstrap-only task")
+    own, mode = regular(ROOT / "controller.py")
+    need(mode == 0o600 and identity(own)["sha256"] == os.environ["HEPTAKERNEL_CONTROLLER_SHA256"],
+         "whole frozen controller from original bootstrap")
+    own_id = identity(own)
+    tools = {}
+    for name in ("/usr/bin/python3", "/usr/bin/bwrap"):
+        real = pathlib.Path(name).resolve(strict=True)
+        raw, mode = regular(real)
+        tools[name] = {"path": str(real), **identity(raw), "mode": mode}
+        EXTERNAL[str(real)] = {"bytes": len(raw), "mode": mode}
+    save("environment.json", serial({"schema": "heptakernel.vm-stat-account-thirteen-remote-environment.v1",
+         "python_version": sys.version, "platform": platform.platform(), "controller": own_id,
+         "tools": tools, "network_isolation": "bwrap --unshare-all", "host": "ai395",
+         "runtime_distinct_from_CI": True, "whole_system_library_custody_claim": False}))
+    restored = restore()
+    save("restored-inputs.json", serial(restored))
+    invocation = invoke_once()
+    for row in SAVED_INPUTS.values():
+        raw, mode = regular(pathlib.Path(row["host_path"]))
+        need(identity(raw) == row["identity"] and mode == row["mode"], "all172 originals unchanged")
+    for name, row in tools.items():
+        raw, mode = regular(pathlib.Path(row["path"]))
+        need(identity(raw) == {k: row[k] for k in KEYS} and mode == row["mode"], "same interpreter and namespace binary")
+    need(regular(ROOT / "controller.py")[0] == own, "controller unchanged")
+    out = ROOT / "output/analysis"
+    need({p.name for p in out.iterdir()} == {"report.json", "decoded-instructions.jsonl"},
+         "exact two original child outputs")
+    report_raw, report_mode = regular(out / "report.json")
+    decoded_raw, decoded_mode = regular(out / "decoded-instructions.jsonl")
+    report = json.loads(report_raw)
+    quota_raw, quota_mode = regular(ROOT / "output/quota.json")
+    quota = json.loads(quota_raw)
+    start = json.loads(regular(ROOT / "execution/start.json")[0])
+    need(quota["child_exit_code"] == 0 and quota["child_error"] is None and quota_mode == 0o600
+         and quota["shared_allowance_bytes"] == start["two_output_allowance"]
+         and quota["final_output_bytes"] == {
+             "/stage/output/analysis/report.json": len(report_raw),
+             "/stage/output/analysis/decoded-instructions.jsonl": len(decoded_raw)}
+         and len(report_raw) + len(decoded_raw) <= quota["shared_allowance_bytes"]
+         and regular(ROOT / "data/quota-launcher.py")[0] == QUOTA_LAUNCHER_SOURCE,
+         "entire exact original outputs and unchanged shared kernel quota launcher")
+    need(report["schema"] == "heptakernel.vm-stat-account-thirteen-component-stack.v1"
+         and report["status"] == "PASS" and report_mode == decoded_mode == 0o600,
+         "unchanged original child report and output modes")
+    ledger = report["input_and_saved_output_identities"]
+    expected = {name: {"path": name, **row["identity"]} for name, row in SAVED_INPUTS.items()}
+    expected["/stage/output/analysis/decoded-instructions.jsonl"] = {
+        "path": "/stage/output/analysis/decoded-instructions.jsonl", **identity(decoded_raw)}
+    need(ledger == expected and report["files_reread"] == 173 and report["all_files_reread"] is True,
+         "entire exact173 original input/output ledger")
+    roots = report["thirteen_root_boot_policy_acceptance"]
+    need(len(roots) == 13 and all(row["fits"] is True and row["boot_bytes"] == 65536
+         and row["required"] == 3 * row["incoming"] + 4096
+         and row["margin"] == 65536 - row["required"] for row in roots), "all original13 boot policy bounds")
+    budget = physical()
+    result = {"schema": "heptakernel.vm-stat-account-thirteen-remote-result.v1",
+              "status": "ORIGINAL_CHILD_AND_LOCAL_SAVED_DATA_BUDGET_PASS",
+              "controller": own_id, "source": next(x["identity"] for x in CONFIG["support"] if x["save"].endswith("/driver.py")),
+              "quota_launcher": QUOTA_LAUNCHER_ID, "quota_receipt": identity(quota_raw),
+              "original_report": identity(report_raw), "decoded": identity(decoded_raw),
+              "invocation": invocation, "roots": roots, "all172_originals_final_readback": True,
+              "budget_before_final_report": budget, "data_revision": CONFIG["data_revision"],
+              "same_original_Analyzer_and_child_source": True, "original_report_reserialized": False,
+              "original_ci": CONFIG["original_ci"], "this_is_not_a_CI_run": True,
+              "actual_external_caller": None, "actual_guest": None, "full_linux_acceptance": "HOLD"}
+    save("result.json", serial(result), terminal=True)
+    physical(0, 0)
+    print(json.dumps({"status": result["status"], "report": result["original_report"],
+          "result": identity(regular(ROOT / "result.json")[0]), "roots": roots}, sort_keys=True), flush=True)
+
+
+try:
+    main()
+except BaseException as error:
+    failure = {"schema": "heptakernel.vm-stat-account-thirteen-remote-failure.v1",
+               "status": "FAIL", "type": type(error).__name__, "message": str(error),
+               "traceback": traceback.format_exc(), "child_started": STARTED,
+               "no_automatic_retry": True, "original_files_preserved": True,
+               "observed_peak_bytes": PEAK}
+    if ROOT.is_dir() and not (ROOT / "failure.json").exists():
+        raw = serial(failure)
+        # Failure evidence is retained even when the observed budget already failed.
+        with (ROOT / "failure.json").open("xb") as f:
+            os.fchmod(f.fileno(), 0o600)
+            f.write(raw)
+            f.flush()
+            os.fsync(f.fileno())
+    print(json.dumps({"status": "FAIL", "child_started": STARTED,
+                     "error_type": type(error).__name__, "message": str(error)}, sort_keys=True), flush=True)
+    raise SystemExit(1)
