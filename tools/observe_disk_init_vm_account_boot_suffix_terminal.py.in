@@ -1,0 +1,780 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""INACTIVE: capture one original binary64 objdump observation of saved boot101 bytes.
+
+The enclosing reviewed loader supplies the exact bound caller-context namespace.
+That context performs complete175-file and100-native-object pure-byte admission.
+This observer starts only the fixed original objdump, once, with the original
+13 arguments, empty PATH, LC_ALL=C and60-second deadline. It invokes no compiler,
+linker, Analyzer, original prove, native subject or guest. Dynamic loader/library
+custody remains the separately measured enclosing environment's responsibility.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import selectors
+import signal
+import stat
+import subprocess
+import sys
+import time
+
+if sys.flags.optimize or not __debug__:
+    raise SystemExit("Suffix observation requires enabled assertions")
+
+ACTUAL_BINDING = None
+TOOL = Path("/usr/bin/x86_64-linux-gnu-objdump")
+TOOL_ID = {
+    "bytes": 396336,
+    "sha256": "96afb8521834982d0e711b5d6e9785252bf82129fb0106b93a6bd54d83fae11f",
+    "git_blob": "adf9d6cfa9d6d590a505ed5f842327a0b0a90209"
+}
+HELPER_SOURCES = {
+    "elf": {
+        "path": "tests/virtio_blk_legacy_support.py",
+        "bytes": 30195,
+        "sha256": "5d7766e71206871ed1248eac88a279e4a98acc8a9e5b630f3bd7751ea271bdab",
+        "git_blob": "18c7dcabc9fbd29844ea570496ee3b1d55f5159e"
+    },
+    "boot": {
+        "path": "tools/check_disk_init_boot_stack.py",
+        "bytes": 32251,
+        "sha256": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+        "git_blob": "21dc285a6edaff200e0207a59ad6c95a097646c6"
+    },
+    "fault": {
+        "path": "tools/check_disk_init_fault_stack.py",
+        "bytes": 39261,
+        "sha256": "6e6f45c1cf3c1a643f0299e9a17e887c2d5b4b36b33c1ef58a29d72e1ce7952c",
+        "git_blob": "35a6d93c82849bda95475a760e74c7bb0641c4b5"
+    },
+    "exit": {
+        "path": "tools/check_disk_init_syscall_exit_stack.py",
+        "bytes": 50736,
+        "sha256": "5c9aeace4abf13fc37d364c2c64c897445dcfd9fdcd8d78b86ebcf4848ae0b53",
+        "git_blob": "4bd6b995a65e885eb4e35f6afe9570f6731bad13"
+    },
+    "native": {
+        "path": "tools/check_disk_init_vm_account_boot_objects_terminal.py.in",
+        "bytes": 36063,
+        "sha256": "32acfcb40538cf22ab67390e1275569805fe6584f0724b1bb482c02131412e90",
+        "git_blob": "54498df245da9d92e20b42e617ccdde9489fd9fe"
+    },
+    "runtime": {
+        "path": "tools/check_disk_init_vm_account_boot_bindings.py.in",
+        "bytes": 116609,
+        "sha256": "b4cc1359f2c73ef77020790701d346eeb409233aeb9b785c9be4e8fb08611af1",
+        "git_blob": "e3c89ed7767fbe587157c38ac169e7585f174e7d"
+    }
+}
+OUTPUT_CONTRACT = {
+    "path": "validation/vm-account-boot101-terminal-closure-8180/output-contract.json",
+    "bytes": 69053,
+    "sha256": "bc356c3287c617ca7d12edaed1678bdf1a503395bf9c789d862b0634a4c10352",
+    "git_blob": "796417ab3173e443114a212a46f11bf98ffd652d"
+}
+CONTEXT_BASE = {
+    "path": "tools/build_disk_init_vm_account_caller_context_terminal.py.in",
+    "bytes": 49361,
+    "sha256": "5dfd81c9ade44e588a808e42ec9bca528f7497ea1fbab5f840d2eba886ad9398",
+    "git_blob": "6a6b4c5e356bfeec35752cb2374c4b491a3d7c2f"
+}
+CONSUMER_CORE = {
+    "path": "validation/vm-stat-account-suffix-observation-source-8180/inputs/original-consumer-core.py.txt",
+    "bytes": 26328,
+    "sha256": "8c5f4405dba1d8a3a6d47028929d26632085813a15914bed387b937de6a024e8",
+    "git_blob": "6d996fdacb015ceda2867cac9093d6db8f472d68"
+}
+SCHEMA = "heptakernel.vm-account-boot101-suffix-observation.v1"
+ENVIRONMENT = {"PATH": "", "LC_ALL": "C"}
+PROCESS_SECONDS = 60
+REAP_SECONDS = 10
+MAX_MEMBER_BYTES = 64 * 1024 * 1024
+MAX_ALL_BYTES = 128 * 1024 * 1024
+MAX_OUTPUT_FILES = 96
+MAX_EXPORT_BYTES = 24 * 1024 * 1024
+MAX_RECEIPT_BYTES = 1024 * 1024
+TERMINAL_RESERVE_BYTES = 4 * MAX_RECEIPT_BYTES + TOOL_ID["bytes"]
+REQUIRED_SOURCE_ROLES = {"observer", "context", "output-contract"} | {
+    "helper-" + name for name in HELPER_SOURCES}
+SUCCESS_FIXED_FILES = {
+    "inputs/objdump.before", "inputs/objdump.after", "suffix.bin",
+    "context-receipt.json", "attempt-start.json", "invocation-start.json",
+    "spawn.json", "invocation-result.json", "objdump.stdout", "objdump.stderr", "report.json"}
+ACTUAL_ROLES = {"parent_report", "whole_link_binding", "runtime_bindings", "object_admission",
+                "ELF64", "ELF32", "assembly"}
+
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def identity(raw):
+    need(type(raw) is bytes, "complete immutable bytes")
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+
+def exact_id(value):
+    need(type(value) is dict, "complete identity object")
+    result = {key: value[key] for key in ("bytes", "sha256", "git_blob")}
+    need(type(result["bytes"]) is int and 0 <= result["bytes"] <= MAX_MEMBER_BYTES,
+         "bounded identity size")
+    for key, size in (("sha256", 64), ("git_blob", 40)):
+        need(type(result[key]) is str and len(result[key]) == size
+             and all(c in "0123456789abcdef" for c in result[key]), "canonical whole digest")
+    return result
+
+
+def serial(value):
+    raw = (json.dumps(value, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    need(len(raw) <= MAX_RECEIPT_BYTES, "bounded complete metadata receipt")
+    return raw
+
+
+def relative(name):
+    need(type(name) is str and name and name.isascii() and name.isprintable()
+         and "\\" not in name, "plain relative role")
+    path = PurePosixPath(name)
+    need(not path.is_absolute() and path.as_posix() == name
+         and all(part not in ("", ".", "..") for part in path.parts), "safe canonical relative role")
+    return name
+
+
+def read_regular(path):
+    path = Path(path)
+    need(path.is_absolute() and path.resolve(strict=True) == path, "canonical absolute regular path")
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_MEMBER_BYTES,
+         "bounded regular input, without symbolic or special file")
+    raw = path.read_bytes()
+    after = path.lstat()
+    keys = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    need(all(getattr(before, key) == getattr(after, key) for key in keys)
+         and len(raw) == before.st_size, "complete stable regular-file read")
+    return raw, stat.S_IMODE(after.st_mode)
+
+
+def add_external(out, path, raw, mode, role):
+    name = str(path)
+    row = {**identity(raw), "mode": mode}
+    if name in out:
+        need(out[name]["identity"] == row, "physical input alias must have identical bytes and mode")
+        out[name]["roles"].append(role)
+    else:
+        out[name] = {"identity": row, "roles": [role]}
+
+
+def admit_envelopes(savedfiles, originalhelpers, context_module, sourcefiles, output):
+    need(type(ACTUAL_BINDING) is dict
+         and set(ACTUAL_BINDING) == {"schema", "context_source", "context_actual_inputs"}
+         and ACTUAL_BINDING["schema"] == "heptakernel.vm-account-boot101-suffix-actual-inputs.v1",
+         "PENDING: actual bound context and its seven original input identities")
+    actual = ACTUAL_BINDING["context_actual_inputs"]
+    need(type(actual) is dict and set(actual) == {"schema", "files"}
+         and actual["schema"] == "heptakernel.vm-account-boot101-caller-context-actual-inputs.v1"
+         and type(actual["files"]) is dict and set(actual["files"]) == ACTUAL_ROLES,
+         "same complete seven-file actual context binding")
+    for value in actual["files"].values():
+        exact_id(value)
+    need(type(context_module) is dict and set(context_module) == {"source", "namespace"}
+         and identity(context_module["source"]) == exact_id(ACTUAL_BINDING["context_source"]),
+         "entire actual bound context source")
+    ns = context_module["namespace"]
+    need(type(ns) is dict and callable(ns.get("build_checker_context"))
+         and ns.get("ACTUAL_BINDING") == actual,
+         "enclosing loader supplied the exact actual context namespace and binding")
+    need(type(sourcefiles) is dict and REQUIRED_SOURCE_ROLES <= set(sourcefiles)
+         and len(sourcefiles) + len(SUCCESS_FIXED_FILES) <= MAX_OUTPUT_FILES,
+         "all nine mandatory source roles plus any enclosing source inputs")
+    need(type(savedfiles) is dict and len(savedfiles) == 175, "complete original175-file saved run")
+    need(type(originalhelpers) is dict and set(originalhelpers) == set(HELPER_SOURCES) | {"output_contract"},
+         "the exact original six helpers and d775 contract")
+    external, snapshots = {}, {}
+    for role, item in sourcefiles.items():
+        relative(role)
+        need(type(item) is dict and set(item) == {"raw", "path"} and type(item["raw"]) is bytes,
+             "source role contains complete bytes and actual path")
+        path = Path(item["path"])
+        raw, mode = read_regular(path)
+        need(raw == item["raw"], "source path matches full supplied source bytes")
+        snapshots[role] = raw
+        add_external(external, path, raw, mode, "source:" + role)
+    need(snapshots["context"] == context_module["source"], "actual context source snapshot")
+    own_path = Path(__file__).resolve(strict=True)
+    own_raw, own_mode = read_regular(own_path)
+    need(Path(sourcefiles["observer"]["path"]) == own_path and snapshots["observer"] == own_raw,
+         "complete actual observer source file and snapshot")
+    for role, pin in HELPER_SOURCES.items():
+        envelope = originalhelpers[role]
+        need(type(envelope) is dict and set(envelope) == {"source", "namespace"}
+             and identity(envelope["source"]) == exact_id(pin)
+             and snapshots["helper-" + role] == envelope["source"], "complete original helper snapshot: " + role)
+    need(identity(originalhelpers["output_contract"]) == exact_id(OUTPUT_CONTRACT)
+         and snapshots["output-contract"] == originalhelpers["output_contract"], "exact d775 source contract")
+    for name, item in savedfiles.items():
+        relative(name)
+        need(type(item) is dict and set(item) == {"raw", "path"} and type(item["raw"]) is bytes,
+             "original saved run entry")
+        path = Path(item["path"])
+        raw, mode = read_regular(path)
+        need(raw == item["raw"], "whole original saved path before context admission")
+        add_external(external, path, raw, mode, "saved:" + name)
+    tool_raw, tool_mode = read_regular(TOOL)
+    need(identity(tool_raw) == TOOL_ID, "exact original396336-byte objdump")
+    add_external(external, TOOL, tool_raw, tool_mode, "tool")
+    output = Path(output)
+    need(output.is_absolute() and str(output) == str(output.absolute())
+         and output.parent.resolve(strict=True) == output.parent
+         and not output.exists() and not output.is_symlink(), "fresh canonical absolute observation directory")
+    need(all(not Path(name).is_relative_to(output) for name in external),
+         "output does not contain an input")
+    need(sum(row["identity"]["bytes"] for row in external.values()) <= MAX_ALL_BYTES,
+         "all unique external input originals fit unchanged128MiB")
+    return ns, output, external, snapshots, tool_raw
+
+
+def tree_inventory(output):
+    rows = {}
+    for path in sorted(output.rglob("*")):
+        need(not path.is_symlink(), "no output symbolic entry")
+        st = path.lstat()
+        need(stat.S_ISREG(st.st_mode) or stat.S_ISDIR(st.st_mode), "only ordinary output files/directories")
+        if stat.S_ISDIR(st.st_mode):
+            continue
+        name = relative(path.relative_to(output).as_posix())
+        need(stat.S_IMODE(st.st_mode) == 0o600 and st.st_size <= MAX_MEMBER_BYTES, "original private bounded file")
+        rows[name] = st.st_size
+    need(len(rows) <= MAX_OUTPUT_FILES, "at most96 observation members")
+    return rows
+
+
+def budget(output, external, global_budget, additional=0, reserve=0):
+    rows = tree_inventory(output)
+    inputs = sum(row["identity"]["bytes"] for row in external.values())
+    total = inputs + sum(rows.values())
+    need(type(additional) is int and additional >= 0 and type(reserve) is int and reserve >= 0
+         and total + additional + reserve <= MAX_ALL_BYTES, "all declared originals and physical output copies fit128MiB")
+    need(callable(global_budget), "required enclosing whole-workflow budget checker")
+    enclosing = global_budget(pending_bytes=additional + reserve, external_files=(str(TOOL),))
+    need(type(enclosing) is dict and type(enclosing.get("roots")) is dict
+         and set(enclosing["roots"]) == {"task", "checkout", "setup"},
+         "original whole-workflow roots and budget receipt")
+    for root in enclosing["roots"].values():
+        need(type(root) is str and Path(root).is_absolute()
+             and str(Path(root)) == root and Path(root).resolve(strict=True) == Path(root)
+             and Path(root).is_dir(), "canonical original workflow root")
+    task = Path(enclosing["roots"]["task"])
+    need(output.resolve(strict=True) == output and output != task and output.is_relative_to(task),
+         "all observation output is underneath the actually charged task root")
+    inventory = enclosing.get("inventory")
+    need(type(inventory) is dict, "complete actual global physical path inventory")
+    for path, row in inventory.items():
+        need(type(path) is str and Path(path).is_absolute() and str(Path(path)) == path
+             and type(row) is dict and type(row.get("bytes")) is int
+             and 0 <= row["bytes"] <= MAX_MEMBER_BYTES
+             and type(row.get("mode")) is int and 0 <= row["mode"] <= 0o7777,
+             "canonical bounded physical inventory row")
+    for name, size in rows.items():
+        full = str(output / name)
+        need(full in inventory and inventory[full]["bytes"] == size
+             and inventory[full]["mode"] == 0o600,
+             "every existing output copy is in the same complete global inventory")
+    for path, row in external.items():
+        need(path in inventory and inventory[path]["bytes"] == row["identity"]["bytes"]
+             and inventory[path]["mode"] == row["identity"]["mode"],
+             "every original observer input is in the same complete global inventory")
+    fields = ("physical_files", "physical_bytes", "pending_output_bytes",
+              "total_with_pending", "maximum_total_bytes")
+    need(all(type(enclosing.get(key)) is int for key in fields)
+         and enclosing["physical_files"] == len(inventory)
+         and enclosing["physical_bytes"] == sum(row["bytes"] for row in inventory.values())
+         and enclosing["pending_output_bytes"] == additional + reserve
+         and enclosing["total_with_pending"] == enclosing["physical_bytes"] + additional + reserve
+         and enclosing["maximum_total_bytes"] == MAX_ALL_BYTES
+         and enclosing["total_with_pending"] <= MAX_ALL_BYTES,
+         "one complete global128MiB sum including exact pending bytes and reserve")
+    return {"input_physical_files": len(external), "input_physical_bytes": inputs,
+            "enclosing_whole_workflow": enclosing,
+            "output_files": len(rows), "output_bytes": sum(rows.values()), "charged_bytes": total,
+            "limit": MAX_ALL_BYTES, "source_aliases_charged_once_only_for_same_path_and_bytes_mode": True,
+            "all_local_input_and_output_paths_present_in_global_inventory": True,
+            "log_export_bytes": 0, "log_export_limit": MAX_EXPORT_BYTES}
+
+
+def retain(output, name, raw, external, global_budget):
+    relative(name)
+    need(type(raw) is bytes and len(raw) <= MAX_MEMBER_BYTES, "complete bounded retained bytes")
+    path = output / name
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    need(not path.exists() and not path.is_symlink(), "create-only original observation file")
+    budget(output, external, global_budget, additional=len(raw))
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        need(stream.write(raw) == len(raw), "complete saved write")
+        stream.flush()
+        os.fsync(stream.fileno())
+    observed, mode = read_regular(path)
+    need(observed == raw and mode == 0o600, "complete original retained-byte readback")
+    budget(output, external, global_budget)
+    return identity(raw)
+
+
+def capture_once(output, argv, external, record, global_budget):
+    """One non-shell process; bounded raw pipe capture and owned-session cleanup."""
+    need(type(argv) is list and len(argv) == 13
+         and argv[:11] == [str(TOOL), "-D", "-z", "-w", "-b", "binary", "-m", "i386:x86-64",
+                           "-M", "intel", "--insn-width=16"]
+         and type(argv[11]) is str and argv[11].startswith("--adjust-vma=")
+         and argv[11][13:].isdigit() and argv[11] == "--adjust-vma=" + str(int(argv[11][13:]))
+         and Path(argv[-1]) == output / "suffix.bin",
+         "fixed13-argument original binary64 invocation")
+    need(type(record) is dict, "caller-owned original process record")
+    record.clear()
+    record.update({"command": {"argv": argv, "environment": dict(ENVIRONMENT),
+                          "timeout_seconds": PROCESS_SECONDS, "exit_code": None},
+              "spawn_attempts": 0, "process_starts": 0, "pid": None, "session_id": None,
+              "start_new_session": True, "shell": False, "cleanup_errors": [],
+              "timed_out": False, "captured_bytes": {"stdout": 0, "stderr": 0},
+              "stream_capture_complete": False, "eof_streams": [], "capture_limit_failure": None,
+              "terminal_observed": False, "retry_attempts": 0})
+    budget(output, external, global_budget=global_budget, reserve=TERMINAL_RESERVE_BYTES)
+    selector = selectors.DefaultSelector()
+    streams = {}
+    process = None
+    problem = None
+    began = time.monotonic()
+    deadline = began + PROCESS_SECONDS
+    try:
+        for name in ("stdout", "stderr"):
+            path = output / ("objdump." + name)
+            need(path.exists() and read_regular(path)[0] == b"", "original empty create-only stream")
+            fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW)
+            streams[name] = os.fdopen(fd, "wb", buffering=0)
+        record["spawn_attempts"] = 1
+        process = subprocess.Popen(argv, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            cwd=str(output), env=dict(ENVIRONMENT), close_fds=True,
+            start_new_session=True, shell=False, bufsize=0)
+        record["process_starts"] = 1
+        record["pid"] = record["session_id"] = process.pid
+        need(process.pid > 1 and process.pid != os.getpgrp(), "owned isolated process group")
+        for name, pipe in (("stdout", process.stdout), ("stderr", process.stderr)):
+            need(pipe is not None, "original binary pipe")
+            os.set_blocking(pipe.fileno(), False)
+            selector.register(pipe, selectors.EVENT_READ, name)
+        retain(output, "spawn.json", serial({
+            "schema": SCHEMA + ".spawn", "pid": process.pid, "session_id": process.pid,
+            "start_new_session": True, "process_start_observed": True,
+            "single_spawn_attempt": True, "command": record["command"]}), external, global_budget)
+        while selector.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                record["timed_out"] = True
+                raise subprocess.TimeoutExpired(argv, PROCESS_SECONDS)
+            for key, _ in selector.select(min(remaining, 0.25)):
+                try:
+                    piece = os.read(key.fileobj.fileno(), 65536)
+                except BlockingIOError:
+                    continue
+                if not piece:
+                    record["eof_streams"].append(key.data)
+                    selector.unregister(key.fileobj)
+                    key.fileobj.close()
+                    continue
+                name = key.data
+                try:
+                    need(record["captured_bytes"][name] + len(piece) <= MAX_MEMBER_BYTES,
+                         "one raw original stream exceeds64MiB")
+                    budget(output, external, global_budget=global_budget, additional=len(piece), reserve=TERMINAL_RESERVE_BYTES)
+                except BaseException:
+                    record["capture_limit_failure"] = {
+                        "stream": name, "retained_prefix_bytes": record["captured_bytes"][name],
+                        "first_unretained_chunk": identity(piece),
+                        "complete_raw_stream_retained": False}
+                    raise
+                need(streams[name].write(piece) == len(piece), "whole original raw pipe chunk")
+                record["captured_bytes"][name] += len(piece)
+        record["stream_capture_complete"] = set(record["eof_streams"]) == {"stdout", "stderr"}
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            record["timed_out"] = True
+            raise subprocess.TimeoutExpired(argv, PROCESS_SECONDS)
+        process.wait(timeout=remaining)
+        record["terminal_observed"] = True
+    except BaseException as error:
+        problem = error
+        if isinstance(error, subprocess.TimeoutExpired):
+            record["timed_out"] = True
+    finally:
+        # Only the new process group created by this one Popen is eligible.
+        if process is not None:
+            if not record["terminal_observed"]:
+                try:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                except BaseException as error:
+                    record["cleanup_errors"].append({"operation": "kill owned session",
+                        "type": type(error).__name__, "message": str(error)})
+                    if problem is None:
+                        problem = error
+            try:
+                process.wait(timeout=REAP_SECONDS)
+                record["terminal_observed"] = True
+            except BaseException as error:
+                record["cleanup_errors"].append({"operation": "wait for owned process terminal",
+                    "type": type(error).__name__, "message": str(error)})
+                if problem is None:
+                    problem = error
+            record["command"]["exit_code"] = process.returncode
+        if process is not None:
+            for name, pipe in (("stdout", process.stdout), ("stderr", process.stderr)):
+                if pipe is not None and not pipe.closed and pipe.fileno() not in selector.get_map():
+                    try:
+                        os.set_blocking(pipe.fileno(), False)
+                        selector.register(pipe, selectors.EVENT_READ, name)
+                    except BaseException as error:
+                        record["cleanup_errors"].append({"operation": "recover original pipe for drain",
+                            "type": type(error).__name__, "message": str(error)})
+                        if problem is None:
+                            problem = error
+        # After termination, drain any already-written pipe bytes under the same
+        # unchanged caps. A failure remains a failure even if a complete prefix
+        # can be recovered. No second process or timeout extension is attempted.
+        if process is not None and record["terminal_observed"] and record["capture_limit_failure"] is None:
+            try:
+                for key in list(selector.get_map().values()):
+                    while True:
+                        try:
+                            piece = os.read(key.fileobj.fileno(), 65536)
+                        except BlockingIOError:
+                            record["cleanup_errors"].append({"operation": "drain after terminal",
+                                "type": "RemainingOpenPipe", "message": "pipe not at EOF after owned session kill"})
+                            break
+                        if not piece:
+                            record["eof_streams"].append(key.data)
+                            selector.unregister(key.fileobj)
+                            key.fileobj.close()
+                            break
+                        name = key.data
+                        try:
+                            need(record["captured_bytes"][name] + len(piece) <= MAX_MEMBER_BYTES,
+                                 "complete failure stream bounded64MiB")
+                            budget(output, external, global_budget=global_budget, additional=len(piece), reserve=TERMINAL_RESERVE_BYTES)
+                        except BaseException:
+                            record["capture_limit_failure"] = {
+                                "stream": name, "retained_prefix_bytes": record["captured_bytes"][name],
+                                "first_unretained_chunk": identity(piece), "complete_raw_stream_retained": False}
+                            raise
+                        need(streams[name].write(piece) == len(piece), "whole original terminal pipe chunk")
+                        record["captured_bytes"][name] += len(piece)
+                record["stream_capture_complete"] = set(record["eof_streams"]) == {"stdout", "stderr"}
+            except BaseException as error:
+                record["cleanup_errors"].append({"operation": "bounded terminal drain",
+                    "type": type(error).__name__, "message": str(error)})
+                if problem is None:
+                    problem = error
+        for key in list(selector.get_map().values()):
+            try:
+                selector.unregister(key.fileobj)
+                key.fileobj.close()
+            except BaseException as error:
+                record["cleanup_errors"].append({"operation": "close original pipe",
+                    "type": type(error).__name__, "message": str(error)})
+                if problem is None:
+                    problem = error
+        try:
+            selector.close()
+        except BaseException as error:
+            record["cleanup_errors"].append({"operation": "close pipe selector",
+                "type": type(error).__name__, "message": str(error)})
+            if problem is None:
+                problem = error
+        if process is not None:
+            for pipe in (process.stdout, process.stderr):
+                if pipe is not None and not pipe.closed:
+                    try:
+                        pipe.close()
+                    except BaseException as error:
+                        record["cleanup_errors"].append({"operation": "close remaining original pipe",
+                            "type": type(error).__name__, "message": str(error)})
+                        if problem is None:
+                            problem = error
+        for name, stream in streams.items():
+            try:
+                stream.flush()
+                os.fsync(stream.fileno())
+                stream.close()
+            except BaseException as error:
+                record["cleanup_errors"].append({"operation": "durable original " + name,
+                    "type": type(error).__name__, "message": str(error)})
+                if problem is None:
+                    problem = error
+        record["elapsed_seconds"] = round(time.monotonic() - began, 6)
+        for name in ("stdout", "stderr"):
+            try:
+                value, mode = read_regular(output / ("objdump." + name))
+                need(mode == 0o600 and len(value) == record["captured_bytes"][name],
+                     "whole original retained stream length and mode")
+                record[name] = identity(value)
+            except BaseException as error:
+                record[name + "_read_error"] = {"type": type(error).__name__, "message": str(error)}
+                if problem is None:
+                    problem = error
+    if problem is None:
+        try:
+            need(record["process_starts"] == record["spawn_attempts"] == 1
+                 and record["terminal_observed"] and record["command"]["exit_code"] == 0
+                 and record["stream_capture_complete"] and record["capture_limit_failure"] is None
+                 and not record["cleanup_errors"], "one complete original objdump terminal result")
+            need(record["stderr"]["bytes"] == 0, "original objdump stderr must be empty")
+        except BaseException as error:
+            problem = error
+    if problem is not None:
+        record["error"] = {"type": type(problem).__name__, "message": str(problem)}
+    return record, problem
+
+
+def reread_externals(external):
+    for name, row in external.items():
+        raw, mode = read_regular(Path(name))
+        need({**identity(raw), "mode": mode} == row["identity"], "entire original external input unchanged")
+    return True
+
+
+def output_identities(output):
+    sizes = tree_inventory(output)
+    result = {}
+    for name, size in sizes.items():
+        raw, mode = read_regular(output / name)
+        need(len(raw) == size and mode == 0o600, "complete retained original output read")
+        result[name] = {**identity(raw), "mode": mode}
+    return result
+
+
+def observe_saved_suffix(savedfiles, originalhelpers, context_module, sourcefiles, output_directory, *, global_budget):
+    """One real observation, only after complete actual context admission.
+
+    The enclosing controller passes every additional source original in
+    sourcefiles so it is snapshotted and charged. It retains the complete saved
+    run separately. Returned context is the very context admitted before the
+    sole process; the enclosing analyzer must not run after any exception.
+    """
+    need(callable(global_budget), "required enclosing whole-workflow budget checker")
+    ns, output, external, snapshots, tool_before = admit_envelopes(
+        savedfiles, originalhelpers, context_module, sourcefiles, output_directory)
+    # Leave room for one additional immutable failure receipt if final
+    # publication itself fails after a complete report has already been saved.
+    need(len(snapshots) + len(SUCCESS_FIXED_FILES) + 1 <= MAX_OUTPUT_FILES,
+         "at most96 files including a possible late-failure receipt")
+    binding_before = json.loads(json.dumps(ACTUAL_BINDING))
+    output.mkdir(mode=0o700)
+    output.chmod(0o700)
+    context = None
+    record = {"command": None, "spawn_attempts": 0, "process_starts": 0,
+              "pid": None, "session_id": None, "terminal_observed": False,
+              "stream_capture_complete": False, "retry_attempts": 0}
+    tool_after = None
+    tool_after_id = None
+    retained_sources = {}
+    retained_stdout = retained_stderr = b""
+    problem = None
+    source_errors = []
+    context_id = suffix_id = None
+    image_id = text_id = None
+    start = end = None
+    report_saved = False
+    attempt_started = time.monotonic()
+    try:
+        for role, raw in sorted(snapshots.items()):
+            retained_sources[role] = retain(output, "sources/" + role, raw, external, global_budget)
+        retain(output, "inputs/objdump.before", tool_before, external, global_budget)
+        retain(output, "objdump.stdout", b"", external, global_budget)
+        retain(output, "objdump.stderr", b"", external, global_budget)
+        retain(output, "attempt-start.json", serial({
+            "schema": SCHEMA + ".attempt-start", "status": "BEFORE_CONTEXT_ADMISSION",
+            "actual_bound_context_source": exact_id(ACTUAL_BINDING["context_source"]),
+            "context_actual_inputs": ACTUAL_BINDING["context_actual_inputs"],
+            "observer_source": identity(snapshots["observer"]),
+            "source_snapshots": retained_sources, "tool_before": identity(tool_before),
+            "external_physical_inputs": external, "process_starts_observed": 0,
+            "single_allowed_process": str(TOOL), "timeout_seconds": PROCESS_SECONDS,
+            "no_retry": True, "no_target_code_entry": True}), external, global_budget)
+        context = ns["build_checker_context"](savedfiles, originalhelpers)
+        receipt = context["receipt"]
+        need(receipt["schema"] == "heptakernel.vm-account-boot101-caller-context.v1"
+             and receipt["status"] == "SAVED_BYTES_CONTEXT_PREPARED"
+             and receipt["original_raw_files"] == 175 and receipt["native_objects"] == 100
+             and receipt["total_link_objects"] == 101 and receipt["native_exports"] == 112
+             and receipt["native_import_records"] == 96 and receipt["native_external_CALL_relocations"] == 136
+             and receipt["Analyzer_calls"] == receipt["original_prove_calls"] == 0,
+             "complete original context result before any tool start")
+        measured_actual = {
+            "parent_report": receipt["original_parent"],
+            "whole_link_binding": receipt["whole_link_binding"],
+            "runtime_bindings": receipt["runtime_bindings"],
+            "object_admission": receipt["object_admission"],
+            "ELF64": identity(context["ELF64_raw"]), "ELF32": identity(context["ELF32_raw"]),
+            "assembly": identity(context["assembly_raw"])}
+        need(measured_actual == {key: exact_id(value) for key, value
+             in ACTUAL_BINDING["context_actual_inputs"]["files"].items()},
+             "same seven exact actual files in the returned context")
+        context_raw = serial(receipt)
+        context_id = retain(output, "context-receipt.json", context_raw, external, global_budget)
+        start, end = context["suffix_start"], context["suffix_end"]
+        suffix = context["suffix_raw"]
+        need(type(start) is int and type(end) is int and 0 <= start < end
+             and type(suffix) is bytes and len(suffix) == end - start
+             and identity(suffix) == {key: receipt["suffix"][key] for key in ("bytes", "sha256", "git_blob")},
+             "entire admitted long64-through-text-end suffix")
+        image_id, text_id = identity(context["ELF64_raw"]), identity(context["fulltext_raw"])
+        suffix_id = retain(output, "suffix.bin", suffix, external, global_budget)
+        argv = [str(TOOL), "-D", "-z", "-w", "-b", "binary", "-m", "i386:x86-64",
+                "-M", "intel", "--insn-width=16", "--adjust-vma=" + str(start),
+                str(output / "suffix.bin")]
+        retain(output, "invocation-start.json", serial({
+            "schema": SCHEMA + ".invocation-start", "argv": argv, "cwd": str(output),
+            "environment": dict(ENVIRONMENT), "timeout_seconds": PROCESS_SECONDS,
+            "source": identity(snapshots["observer"]), "context_source": identity(snapshots["context"]),
+            "context": context_id, "image": image_id, "text": text_id, "suffix": suffix_id,
+            "tool_before": identity(tool_before), "spawn_intent": 1, "process_start_not_yet_observed": True,
+            "shell": False, "start_new_session": True, "retry_allowed": False}), external, global_budget)
+        need(read_regular(output / "suffix.bin")[0] == suffix
+             and read_regular(TOOL)[0] == tool_before, "whole suffix and original tool immediately before spawn")
+        record, process_problem = capture_once(output, argv, external, record, global_budget)
+        if process_problem is not None:
+            raise process_problem
+        need(read_regular(output / "suffix.bin")[0] == suffix, "whole original suffix after process")
+    except BaseException as error:
+        problem = error
+    finally:
+        try:
+            tool_after, tool_after_mode = read_regular(TOOL)
+            tool_after_id = identity(tool_after)
+            retain(output, "inputs/objdump.after", tool_after, external, global_budget)
+            need(tool_after == tool_before and tool_after_mode == external[str(TOOL)]["identity"]["mode"],
+                 "entire actual original tool and mode unchanged after attempt")
+        except BaseException as error:
+            source_errors.append({"operation": "complete original tool after snapshot",
+                                  "type": type(error).__name__, "message": str(error)})
+            if problem is None:
+                problem = error
+        try:
+            reread_externals(external)
+            need(context_module["namespace"]["ACTUAL_BINDING"] == ACTUAL_BINDING["context_actual_inputs"]
+                 and json.loads(json.dumps(ACTUAL_BINDING)) == binding_before,
+                 "exact actual binding remained unchanged")
+            for role, raw in snapshots.items():
+                need(read_regular(output / ("sources/" + role))[0] == raw,
+                     "whole original source snapshot unchanged")
+        except BaseException as error:
+            source_errors.append({"operation": "all original input/source rereads",
+                                  "type": type(error).__name__, "message": str(error)})
+            if problem is None:
+                problem = error
+        for name in ("stdout", "stderr"):
+            try:
+                path = output / ("objdump." + name)
+                raw, mode = read_regular(path)
+                need(mode == 0o600, "original stream mode")
+                if name == "stdout":
+                    retained_stdout = raw
+                else:
+                    retained_stderr = raw
+                record[name] = identity(raw)
+            except BaseException as error:
+                source_errors.append({"operation": "complete retained " + name,
+                                      "type": type(error).__name__, "message": str(error)})
+                if problem is None:
+                    problem = error
+        result = {
+            "schema": SCHEMA + ".invocation-result", "status": "PASS" if problem is None else "FAIL",
+            "elapsed_attempt_seconds": round(time.monotonic() - attempt_started, 6),
+            "execution": record, "source_readback_errors": source_errors,
+            "tool_before": identity(tool_before), "tool_after": tool_after_id,
+            "context": context_id, "no_retry": True,
+            "error": None if problem is None else {"type": type(problem).__name__, "message": str(problem)}}
+        try:
+            retain(output, "invocation-result.json", serial(result), external, global_budget)
+        except BaseException as error:
+            source_errors.append({"operation": "original immutable result receipt",
+                                  "type": type(error).__name__, "message": str(error)})
+            if problem is None:
+                problem = error
+    try:
+        if problem is None:
+            need(context is not None and suffix_id is not None and record["process_starts"] == 1
+                 and record["terminal_observed"] and record["stream_capture_complete"]
+                 and record["command"]["exit_code"] == 0 and retained_stderr == b"",
+                 "exact one completed original full-suffix observation")
+            need(set(tree_inventory(output)) ==
+                 {"sources/" + role for role in snapshots} | (SUCCESS_FIXED_FILES - {"report.json"}),
+                 "complete expected original observation files before final report")
+        original_files = output_identities(output)
+        before_report = budget(output, external, global_budget)
+        report = {
+            "schema": SCHEMA, "status": "PASS" if problem is None else "FAIL",
+            "image": image_id, "text": text_id, "start_address": start, "end_address": end,
+            "suffix": suffix_id, "suffix_input_path": str(output / "suffix.bin"),
+            "tool": identity(tool_before), "tool_after": tool_after_id,
+            "stdout": identity(retained_stdout), "stderr": identity(retained_stderr),
+            "command": record["command"], "readonly_objdump_process_starts": record["process_starts"],
+            "compiler_invocations": 0, "linker_invocations": 0, "Analyzer_invocations": 0,
+            "native_entries": 0, "guest_entries": 0,
+            "context_source": identity(snapshots["context"]), "actual_context_inputs": binding_before["context_actual_inputs"],
+            "context_receipt": context_id, "source_snapshots": retained_sources,
+            "observer_source": identity(snapshots["observer"]),
+            "consumer_core_interface": CONSUMER_CORE,
+            "original_files_excluding_report": original_files,
+            "pre_report_physical_budget": before_report, "log_export_bytes": 0,
+            "enclosing_environment_loader_and_library_custody_required": True,
+            "tool_hash_alone_proves_dynamic_execution_closure": False,
+            "separately_reviewed_namespace_loader_required": True,
+            "enclosing_whole_workflow_budget_checked_before_each_write": True,
+            "enclosing_budget_includes_setup_checkout_and_distinct_transport_copies": True,
+            "instruction_rendering_parsed_or_qualified_here": False,
+            "actual_external_stack_result": None, "actual_IRQ_or_NMI_result": None,
+            "actual_guest_result": None, "runtime_activation": False, "full_integrated_stack_proved": False,
+            "no_retry": True, "complete_captured_streams": record["stream_capture_complete"],
+            "error": None if problem is None else {"type": type(problem).__name__, "message": str(problem)}}
+        report_raw = serial(report)
+        retain(output, "report.json", report_raw, external, global_budget)
+        report_saved = True
+        all_outputs = output_identities(output)
+        final_budget = budget(output, external, global_budget)
+        if problem is not None:
+            raise problem
+        return {"context": context,
+                "observation": {"report": report_raw, "stdout": retained_stdout,
+                                "stderr": retained_stderr, "suffix": context["suffix_raw"]},
+                "receipt": report, "inventory": all_outputs, "physical_budget": final_budget}
+    except BaseException as error:
+        # Do not replace any existing original report, start, result or stream.
+        # A late publication failure is a separate immutable failure record.
+        if report_saved or not (output / "report.json").exists():
+            try:
+                late = {"schema": SCHEMA + ".failure", "status": "FAIL",
+                        "error": {"type": type(error).__name__, "message": str(error)},
+                        "original_report_preserved": report_saved, "execution": record,
+                        "source_readback_errors": source_errors, "no_retry": True,
+                        "readonly_objdump_process_starts": record["process_starts"]}
+                retain(output, "failure.json", serial(late), external, global_budget)
+            except BaseException as extra:
+                try:
+                    error.add_note("failure receipt retention: " + repr(extra))
+                except BaseException:
+                    pass
+        raise
+
+
+if __name__ == "__main__":
+    raise SystemExit("Inactive observer module: the reviewed enclosing controller supplies actual101 inputs and one fresh output directory.")
+
+
