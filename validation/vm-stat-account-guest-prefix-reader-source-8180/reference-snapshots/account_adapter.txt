@@ -1,0 +1,603 @@
+hia-asm.v1 hepta.hia.program.vmviews.v1 selfhost_elf
+exports(native_disk_init_vm_account_stage,native_disk_init_vm_account_commit)
+import native_linux_vm_stat_account_shadow_disabled(readbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_disk_init_vm_account_stage(context:mutbuf,kind:u64) -> (u32) effects(read,write,trap) entry(shape)
+block shape(context:mutbuf,kind:u64)
+  length:usize = buffer.len(context)
+  required:usize = const() {"value":40960}
+  exact:bool = compare.eq(length,required)
+  branch exact begin(context,kind) refused()
+block begin(begin_context:mutbuf,begin_kind:u64)
+  ready_at:usize = const() {"value":1392}
+  zero:u64 = const() {"value":0}
+  reset:u32 = call(begin_context,ready_at,zero) {"function":"paging_write"}
+  admitted:bool = call(begin_context,begin_kind) {"function":"account_admit"}
+  branch admitted project(begin_context,begin_kind) invalid()
+block project(project_context:mutbuf,project_kind:u64)
+  prepared:bool = call(project_context,project_kind) {"function":"account_begin"}
+  branch prepared apply(project_context,project_kind) invalid()
+block apply(apply_context:mutbuf,apply_kind:u64)
+  applied:bool = call(apply_context) {"function":"account_reconcile"}
+  branch applied seal(apply_context,apply_kind) provider_error()
+block seal(seal_context:mutbuf,seal_kind:u64)
+  sealed:u32 = call(seal_context,seal_kind) {"function":"account_prepare_header"}
+  ret(sealed)
+block refused()
+  shape_error:u32 = const() {"value":1}
+  ret(shape_error)
+block invalid()
+  state_error:u32 = const() {"value":2}
+  ret(state_error)
+block provider_error()
+  account_error:u32 = const() {"value":3}
+  ret(account_error)
+end
+fn native_disk_init_vm_account_commit(context:mutbuf) -> (u32) effects(read,write,trap) entry(shape)
+block shape(context:mutbuf)
+  length:usize = buffer.len(context)
+  required:usize = const() {"value":40960}
+  exact:bool = compare.eq(length,required)
+  branch exact admission(context) refused()
+block admission(admit_context:mutbuf)
+  admitted:bool = call(admit_context) {"function":"account_commit_admit"}
+  branch admitted copy_values(admit_context) invalid()
+block copy_values(commit_context:mutbuf)
+  staged_at:usize = const() {"value":1344}
+  official_at:usize = const() {"value":1280}
+  counter_bytes:usize = const() {"value":32}
+  copied:u32 = call(commit_context,staged_at,official_at,counter_bytes) {"function":"account_copy"}
+  target_at:usize = const() {"value":1384}
+  target:u64 = call(commit_context,target_at) {"function":"paging_read_mut"}
+  epoch_at:usize = const() {"value":1320}
+  epoch_written:u32 = call(commit_context,epoch_at,target) {"function":"paging_write"}
+  profile_at:usize = const() {"value":1328}
+  zero:u64 = const() {"value":0}
+  profile_written:u32 = call(commit_context,profile_at,zero) {"function":"paging_write"}
+  version_at:usize = const() {"value":1336}
+  version:u64 = const() {"value":3}
+  version_written:u32 = call(commit_context,version_at,version) {"function":"paging_write"}
+  magic_at:usize = const() {"value":1312}
+  magic:u64 = const() {"value":3688522042565282632}
+  magic_written:u32 = call(commit_context,magic_at,magic) {"function":"paging_write"}
+  ready_at:usize = const() {"value":1392}
+  consumed:u32 = call(commit_context,ready_at,zero) {"function":"paging_write"}
+  success:u32 = const() {"value":0}
+  ret(success)
+block refused()
+  shape_error:u32 = const() {"value":1}
+  ret(shape_error)
+block invalid()
+  state_error:u32 = const() {"value":2}
+  ret(state_error)
+end
+fn account_admit(context:mutbuf,kind:u64) -> (bool) effects(read,trap) entry(begin)
+block begin(context:mutbuf,kind:u64)
+  configuration_at:usize = const() {"value":0}
+  configuration:u64 = call(context,configuration_at) {"function":"paging_read_mut"}
+  expected_configuration:u64 = const() {"value":3616443566396951368}
+  configuration_valid:bool = compare.eq(configuration,expected_configuration)
+  outer_version_at:usize = const() {"value":8}
+  outer_version:u64 = call(context,outer_version_at) {"function":"paging_read_mut"}
+  expected_outer_version:u64 = const() {"value":2}
+  version_valid:bool = compare.eq(outer_version,expected_outer_version)
+  maximum_kind:u64 = const() {"value":2}
+  kind_valid:bool = compare.le(kind,maximum_kind)
+  header_valid:bool = bool.and(configuration_valid,version_valid)
+  input_valid:bool = bool.and(header_valid,kind_valid)
+  branch input_valid select_kind(context,kind) no()
+block select_kind(select_context:mutbuf,select_value:u64)
+  initial_kind:u64 = const() {"value":0}
+  initial:bool = compare.eq(select_value,initial_kind)
+  branch initial empty(select_context) live(select_context)
+block empty(empty_context:mutbuf)
+  official_at:usize = const() {"value":1280}
+  official_bytes:usize = const() {"value":64}
+  official_empty:bool = call(empty_context,official_at,official_bytes) {"function":"account_is_zero"}
+  global_at:usize = const() {"value":360}
+  global:u64 = call(empty_context,global_at) {"function":"paging_read_mut"}
+  zero:u64 = const() {"value":0}
+  global_empty:bool = compare.eq(global,zero)
+  empty_valid:bool = bool.and(official_empty,global_empty)
+  ret(empty_valid)
+block live(live_context:mutbuf)
+  magic_at:usize = const() {"value":1312}
+  magic:u64 = call(live_context,magic_at) {"function":"paging_read_mut"}
+  expected_magic:u64 = const() {"value":3688522042565282632}
+  magic_valid:bool = compare.eq(magic,expected_magic)
+  profile_at:usize = const() {"value":1328}
+  profile:u64 = call(live_context,profile_at) {"function":"paging_read_mut"}
+  profile_zero:u64 = const() {"value":0}
+  profile_valid:bool = compare.eq(profile,profile_zero)
+  version_at:usize = const() {"value":1336}
+  version:u64 = call(live_context,version_at) {"function":"paging_read_mut"}
+  expected_version:u64 = const() {"value":3}
+  version_matches:bool = compare.eq(version,expected_version)
+  epoch_at:usize = const() {"value":1320}
+  epoch:u64 = call(live_context,epoch_at) {"function":"paging_read_mut"}
+  live_global_at:usize = const() {"value":360}
+  live_global:u64 = call(live_context,live_global_at) {"function":"paging_read_mut"}
+  epochs_equal:bool = compare.eq(epoch,live_global)
+  epoch_zero:u64 = const() {"value":0}
+  epoch_nonzero:bool = compare.gt(epoch,epoch_zero)
+  maximum_epoch:u64 = const() {"value":18446744073709551615}
+  epoch_room:bool = compare.lt(epoch,maximum_epoch)
+  active_at:usize = const() {"value":280}
+  active:u64 = call(live_context,active_at) {"function":"paging_read_mut"}
+  one:u64 = const() {"value":1}
+  active_valid:bool = compare.le(active,one)
+  a:bool = bool.and(magic_valid,profile_valid)
+  b:bool = bool.and(a,version_matches)
+  c:bool = bool.and(b,epochs_equal)
+  d:bool = bool.and(c,epoch_nonzero)
+  e:bool = bool.and(d,epoch_room)
+  valid:bool = bool.and(e,active_valid)
+  ret(valid)
+block no()
+  refused:bool = const() {"value":false}
+  ret(refused)
+end
+fn account_begin(context:mutbuf,kind:u64) -> (bool) effects(read,write,trap) entry(select_kind)
+block select_kind(context:mutbuf,kind:u64)
+  zero:u64 = const() {"value":0}
+  initial:bool = compare.eq(kind,zero)
+  branch initial initial_projection(context) old_projection(context,kind)
+block initial_projection(initial_context:mutbuf)
+  old_at:usize = const() {"value":1488}
+  size:usize = const() {"value":32}
+  old_zero:u32 = call(initial_context,old_at,size) {"function":"account_zero"}
+  staged_at:usize = const() {"value":1344}
+  staged_zero:u32 = call(initial_context,staged_at,size) {"function":"account_zero"}
+  new_at:usize = const() {"value":1520}
+  total:u64 = const() {"value":8}
+  data:u64 = const() {"value":6}
+  baseline:u32 = call(initial_context,new_at,total,data) {"function":"account_store_projection"}
+  ready:bool = const() {"value":true}
+  ret(ready)
+block old_projection(old_context:mutbuf,old_kind:u64)
+  old_mode:u64 = const() {"value":0}
+  old_target:usize = const() {"value":1488}
+  old_written:u32 = call(old_context,old_mode,old_target) {"function":"account_projection"}
+  official_at:usize = const() {"value":1280}
+  count:usize = const() {"value":32}
+  old_matches:bool = call(old_context,official_at,old_target,count) {"function":"account_equal"}
+  branch old_matches new_projection(old_context,old_kind) no()
+block new_projection(new_context:mutbuf,new_kind:u64)
+  new_target:usize = const() {"value":1520}
+  new_written:u32 = call(new_context,new_kind,new_target) {"function":"account_projection"}
+  official_base:usize = const() {"value":1280}
+  staged_base:usize = const() {"value":1344}
+  copy_bytes:usize = const() {"value":32}
+  staged_copy:u32 = call(new_context,official_base,staged_base,copy_bytes) {"function":"account_copy"}
+  copied:bool = const() {"value":true}
+  ret(copied)
+block no()
+  refused:bool = const() {"value":false}
+  ret(refused)
+end
+fn account_projection(context:mutbuf,mode:u64,destination:usize) -> (u32) effects(read,write,trap) entry(begin)
+block begin(context:mutbuf,mode:u64,destination:usize)
+  zero:u64 = const() {"value":0}
+  current:bool = compare.eq(mode,zero)
+  live_anon:usize = const() {"value":8192}
+  staged_anon:usize = const() {"value":16384}
+  heap_mode:u64 = const() {"value":2}
+  heap_stage:bool = compare.eq(mode,heap_mode)
+  unchanged_anon:bool = bool.or(current,heap_stage)
+  anon_book:usize = select(unchanged_anon,live_anon,staged_anon)
+  live_heap:usize = const() {"value":8736}
+  staged_heap:usize = const() {"value":16928}
+  heap_book:usize = select(current,live_heap,staged_heap)
+  active_at:usize = const() {"value":280}
+  active:u64 = call(context,active_at) {"function":"paging_read_mut"}
+  one:u64 = const() {"value":1}
+  anonymous_stage:bool = compare.eq(mode,one)
+  opposite:u64 = bit.xor(active,one)
+  selected:u64 = select(anonymous_stage,opposite,active)
+  first:bool = compare.eq(selected,zero)
+  first_at:usize = const() {"value":32768}
+  second_at:usize = const() {"value":36864}
+  table:usize = select(first,first_at,second_at)
+  anon_counts:u64 = call(context,anon_book,table) {"function":"account_count_book"}
+  no_table:usize = const() {"value":0}
+  heap_counts:u64 = call(context,heap_book,no_table) {"function":"account_count_book"}
+  low_mask:u64 = const() {"value":255}
+  anon_pages:u64 = bit.and(anon_counts,low_mask)
+  heap_pages:u64 = bit.and(heap_counts,low_mask)
+  shift:u64 = const() {"value":8}
+  anon_writable:u64 = int.shr.checked(anon_counts,shift)
+  fixed_total:u64 = const() {"value":8}
+  dynamic_total:u64 = int.add.wrap(anon_pages,heap_pages)
+  total:u64 = int.add.wrap(fixed_total,dynamic_total)
+  fixed_data:u64 = const() {"value":6}
+  dynamic_data:u64 = int.add.wrap(anon_writable,heap_pages)
+  data:u64 = int.add.wrap(fixed_data,dynamic_data)
+  result:u32 = call(context,destination,total,data) {"function":"account_store_projection"}
+  ret(result)
+end
+fn account_count_book(context:mutbuf,book:usize,table:usize) -> (u64) effects(read,trap) entry(begin)
+block begin(context:mutbuf,book:usize,table:usize)
+  zero:u64 = const() {"value":0}
+  jump loop(context,book,table,zero,zero,zero)
+block loop(loop_context:mutbuf,loop_book:usize,loop_table:usize,index:u64,owned:u64,writable:u64)
+  slots:u64 = const() {"value":64}
+  more:bool = compare.lt(index,slots)
+  branch more slot(loop_context,loop_book,loop_table,index,owned,writable) done(owned,writable)
+block slot(slot_context:mutbuf,slot_book:usize,slot_table:usize,slot_index:u64,slot_owned:u64,slot_writable:u64)
+  eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(slot_index,eight)
+  relative_size:usize = int.cast(relative) {"mode":"wrap"}
+  header:usize = const() {"value":32}
+  values_at:usize = int.add.wrap(slot_book,header)
+  frame_at:usize = int.add.wrap(values_at,relative_size)
+  frame:u64 = call(slot_context,frame_at) {"function":"paging_read_mut"}
+  slot_zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(frame,slot_zero)
+  branch empty next(slot_context,slot_book,slot_table,slot_index,slot_owned,slot_writable) occupied(slot_context,slot_book,slot_table,slot_index,slot_owned,slot_writable,relative_size)
+block occupied(owned_context:mutbuf,owned_book:usize,owned_table:usize,owned_index:u64,owned_total:u64,owned_writable:u64,owned_relative:usize)
+  one:u64 = const() {"value":1}
+  next_total:u64 = int.add.wrap(owned_total,one)
+  no_table:usize = const() {"value":0}
+  heap:bool = compare.eq(owned_table,no_table)
+  branch heap heap_page(owned_context,owned_book,owned_table,owned_index,next_total,owned_writable) anon_page(owned_context,owned_book,owned_table,owned_index,next_total,owned_writable,owned_relative)
+block heap_page(heap_context:mutbuf,heap_book:usize,heap_table:usize,heap_index:u64,heap_total:u64,heap_writable:u64)
+  heap_one:u64 = const() {"value":1}
+  heap_next:u64 = int.add.wrap(heap_writable,heap_one)
+  jump next(heap_context,heap_book,heap_table,heap_index,heap_total,heap_next)
+block anon_page(anon_context:mutbuf,anon_book:usize,anon_table:usize,anon_index:u64,anon_total:u64,anon_writable:u64,anon_relative:usize)
+  pte_at:usize = int.add.wrap(anon_table,anon_relative)
+  pte:u64 = call(anon_context,pte_at) {"function":"paging_read_mut"}
+  write_mask:u64 = const() {"value":2}
+  write_bits:u64 = bit.and(pte,write_mask)
+  write_shift:u64 = const() {"value":1}
+  write_count:u64 = int.shr.checked(write_bits,write_shift)
+  anon_next:u64 = int.add.wrap(anon_writable,write_count)
+  jump next(anon_context,anon_book,anon_table,anon_index,anon_total,anon_next)
+block next(next_context:mutbuf,next_book:usize,next_table:usize,next_index:u64,next_owned:u64,next_writable:u64)
+  next_one:u64 = const() {"value":1}
+  next_slot:u64 = int.add.wrap(next_index,next_one)
+  jump loop(next_context,next_book,next_table,next_slot,next_owned,next_writable)
+block done(final_owned:u64,final_writable:u64)
+  packed_shift:u64 = const() {"value":8}
+  packed_write:u64 = int.shl.checked(final_writable,packed_shift)
+  packed:u64 = bit.or(final_owned,packed_write)
+  ret(packed)
+end
+fn account_store_projection(context:mutbuf,destination:usize,total:u64,data:u64) -> (u32) effects(read,write,trap) entry(begin)
+block begin(context:mutbuf,destination:usize,total:u64,data:u64)
+  total_written:u32 = call(context,destination,total) {"function":"paging_write"}
+  eight:usize = const() {"value":8}
+  exec_at:usize = int.add.wrap(destination,eight)
+  one:u64 = const() {"value":1}
+  exec_written:u32 = call(context,exec_at,one) {"function":"paging_write"}
+  sixteen:usize = const() {"value":16}
+  stack_at:usize = int.add.wrap(destination,sixteen)
+  stack_written:u32 = call(context,stack_at,one) {"function":"paging_write"}
+  twenty_four:usize = const() {"value":24}
+  data_at:usize = int.add.wrap(destination,twenty_four)
+  data_written:u32 = call(context,data_at,data) {"function":"paging_write"}
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn account_reconcile(context:mutbuf) -> (bool) effects(read,write,trap) entry(exec_delta)
+block exec_delta(context:mutbuf)
+  exec_field:usize = const() {"value":8}
+  exec_flags:u64 = const() {"value":5}
+  exec_result:u32 = call(context,exec_field,exec_flags) {"function":"account_delta_apply"}
+  zero:u32 = const() {"value":0}
+  exec_ok:bool = compare.eq(exec_result,zero)
+  branch exec_ok stack_delta(context) no()
+block stack_delta(stack_context:mutbuf)
+  stack_field:usize = const() {"value":16}
+  stack_flags:u64 = const() {"value":259}
+  stack_result:u32 = call(stack_context,stack_field,stack_flags) {"function":"account_delta_apply"}
+  stack_zero:u32 = const() {"value":0}
+  stack_ok:bool = compare.eq(stack_result,stack_zero)
+  branch stack_ok data_delta(stack_context) no()
+block data_delta(data_context:mutbuf)
+  data_field:usize = const() {"value":24}
+  data_flags:u64 = const() {"value":3}
+  data_result:u32 = call(data_context,data_field,data_flags) {"function":"account_delta_apply"}
+  data_zero:u32 = const() {"value":0}
+  data_ok:bool = compare.eq(data_result,data_zero)
+  branch data_ok other_delta(data_context) no()
+block other_delta(other_context:mutbuf)
+  old_base:usize = const() {"value":1488}
+  new_base:usize = const() {"value":1520}
+  old_other:u64 = call(other_context,old_base) {"function":"account_unclassified"}
+  new_other:u64 = call(other_context,new_base) {"function":"account_unclassified"}
+  difference:u64 = int.sub.wrap(new_other,old_other)
+  other_flags:u64 = const() {"value":1}
+  other_result:u32 = call(other_context,other_flags,difference) {"function":"account_apply"}
+  other_zero:u32 = const() {"value":0}
+  other_ok:bool = compare.eq(other_result,other_zero)
+  branch other_ok compare_final(other_context) no()
+block compare_final(final_context:mutbuf)
+  staged:usize = const() {"value":1344}
+  wanted:usize = const() {"value":1520}
+  length:usize = const() {"value":32}
+  matches:bool = call(final_context,staged,wanted,length) {"function":"account_equal"}
+  ret(matches)
+block no()
+  refused:bool = const() {"value":false}
+  ret(refused)
+end
+fn account_delta_apply(context:mutbuf,field:usize,flags:u64) -> (u32) effects(read,write,trap) entry(begin)
+block begin(context:mutbuf,field:usize,flags:u64)
+  old_base:usize = const() {"value":1488}
+  new_base:usize = const() {"value":1520}
+  old_at:usize = int.add.wrap(old_base,field)
+  new_at:usize = int.add.wrap(new_base,field)
+  old_count:u64 = call(context,old_at) {"function":"paging_read_mut"}
+  new_count:u64 = call(context,new_at) {"function":"paging_read_mut"}
+  delta:u64 = int.sub.wrap(new_count,old_count)
+  result:u32 = call(context,flags,delta) {"function":"account_apply"}
+  ret(result)
+end
+fn account_unclassified(context:mutbuf,base:usize) -> (u64) effects(read,trap) entry(begin)
+block begin(context:mutbuf,base:usize)
+  total:u64 = call(context,base) {"function":"paging_read_mut"}
+  eight:usize = const() {"value":8}
+  exec_at:usize = int.add.wrap(base,eight)
+  exec_pages:u64 = call(context,exec_at) {"function":"paging_read_mut"}
+  sixteen:usize = const() {"value":16}
+  stack_at:usize = int.add.wrap(base,sixteen)
+  stack_pages:u64 = call(context,stack_at) {"function":"paging_read_mut"}
+  twenty_four:usize = const() {"value":24}
+  data_at:usize = int.add.wrap(base,twenty_four)
+  data_pages:u64 = call(context,data_at) {"function":"paging_read_mut"}
+  without_exec:u64 = int.sub.wrap(total,exec_pages)
+  without_stack:u64 = int.sub.wrap(without_exec,stack_pages)
+  unclassified:u64 = int.sub.wrap(without_stack,data_pages)
+  ret(unclassified)
+end
+fn account_apply(context:mutbuf,flags:u64,delta:u64) -> (u32) effects(read,write,trap) entry(begin)
+block begin(context:mutbuf,flags:u64,delta:u64)
+  staged_at:usize = const() {"value":1344}
+  input_at:usize = const() {"value":1408}
+  counters:usize = const() {"value":32}
+  snapshot:u32 = call(context,staged_at,input_at,counters) {"function":"account_copy"}
+  flags_at:usize = const() {"value":1440}
+  flags_written:u32 = call(context,flags_at,flags) {"function":"paging_write"}
+  delta_at:usize = const() {"value":1448}
+  delta_written:u32 = call(context,delta_at,delta) {"function":"paging_write"}
+  input_bytes:usize = const() {"value":48}
+  input:readbuf = borrow.read_range(context,input_at,input_bytes)
+  output_at:usize = const() {"value":1456}
+  output_bytes:usize = const() {"value":32}
+  output:mutbuf = borrow.mut_range(context,output_at,output_bytes)
+  result:u32 = call(input,output) {"function":"native_linux_vm_stat_account_shadow_disabled"}
+  _ = loan.end(output)
+  _ = loan.end(input)
+  success:u32 = const() {"value":0}
+  succeeded:bool = compare.eq(result,success)
+  branch succeeded copy_result(context) failed(result)
+block copy_result(copy_context:mutbuf)
+  copy_source:usize = const() {"value":1456}
+  copy_destination:usize = const() {"value":1344}
+  copy_count:usize = const() {"value":32}
+  copied:u32 = call(copy_context,copy_source,copy_destination,copy_count) {"function":"account_copy"}
+  ret(copied)
+block failed(failure:u32)
+  ret(failure)
+end
+fn account_prepare_header(context:mutbuf,kind:u64) -> (u32) effects(read,write,trap) entry(begin)
+block begin(context:mutbuf,kind:u64)
+  epoch_at:usize = const() {"value":360}
+  epoch:u64 = call(context,epoch_at) {"function":"paging_read_mut"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(epoch,one)
+  source_at:usize = const() {"value":1376}
+  source_written:u32 = call(context,source_at,epoch) {"function":"paging_write"}
+  target_at:usize = const() {"value":1384}
+  target_written:u32 = call(context,target_at,next) {"function":"paging_write"}
+  kind_at:usize = const() {"value":1400}
+  kind_written:u32 = call(context,kind_at,kind) {"function":"paging_write"}
+  ready_at:usize = const() {"value":1392}
+  ready_written:u32 = call(context,ready_at,one) {"function":"paging_write"}
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn account_copy(context:mutbuf,source:usize,target:usize,count:usize) -> (u32) effects(read,write,trap) entry(begin)
+block begin(context:mutbuf,source:usize,target:usize,count:usize)
+  zero:usize = const() {"value":0}
+  jump loop(context,source,target,count,zero)
+block loop(loop_context:mutbuf,loop_source:usize,loop_target:usize,loop_count:usize,index:usize)
+  more:bool = compare.lt(index,loop_count)
+  branch more octet(loop_context,loop_source,loop_target,loop_count,index) done()
+block octet(octet_context:mutbuf,octet_source:usize,octet_target:usize,octet_count:usize,octet_index:usize)
+  read_at:usize = int.add.wrap(octet_source,octet_index)
+  byte:u8 = buffer.load(octet_context,read_at)
+  write_at:usize = int.add.wrap(octet_target,octet_index)
+  _ = buffer.store(octet_context,write_at,byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(octet_index,one)
+  jump loop(octet_context,octet_source,octet_target,octet_count,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn account_zero(context:mutbuf,base:usize,count:usize) -> (u32) effects(write,trap) entry(begin)
+block begin(context:mutbuf,base:usize,count:usize)
+  zero:usize = const() {"value":0}
+  jump loop(context,base,count,zero)
+block loop(loop_context:mutbuf,loop_base:usize,loop_count:usize,index:usize)
+  more:bool = compare.lt(index,loop_count)
+  branch more octet(loop_context,loop_base,loop_count,index) done()
+block octet(octet_context:mutbuf,octet_base:usize,octet_count:usize,octet_index:usize)
+  at:usize = int.add.wrap(octet_base,octet_index)
+  byte:u8 = const() {"value":0}
+  _ = buffer.store(octet_context,at,byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(octet_index,one)
+  jump loop(octet_context,octet_base,octet_count,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn account_is_zero(context:mutbuf,base:usize,count:usize) -> (bool) effects(read,trap) entry(begin)
+block begin(context:mutbuf,base:usize,count:usize)
+  zero:usize = const() {"value":0}
+  jump loop(context,base,count,zero)
+block loop(loop_context:mutbuf,loop_base:usize,loop_count:usize,index:usize)
+  more:bool = compare.lt(index,loop_count)
+  branch more octet(loop_context,loop_base,loop_count,index) yes()
+block octet(octet_context:mutbuf,octet_base:usize,octet_count:usize,octet_index:usize)
+  at:usize = int.add.wrap(octet_base,octet_index)
+  byte:u8 = buffer.load(octet_context,at)
+  zero_byte:u8 = const() {"value":0}
+  empty:bool = compare.eq(byte,zero_byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(octet_index,one)
+  branch empty loop(octet_context,octet_base,octet_count,next) no()
+block yes()
+  valid:bool = const() {"value":true}
+  ret(valid)
+block no()
+  invalid:bool = const() {"value":false}
+  ret(invalid)
+end
+fn account_equal(context:mutbuf,left:usize,right:usize,count:usize) -> (bool) effects(read,trap) entry(begin)
+block begin(context:mutbuf,left:usize,right:usize,count:usize)
+  zero:usize = const() {"value":0}
+  jump loop(context,left,right,count,zero)
+block loop(loop_context:mutbuf,loop_left:usize,loop_right:usize,loop_count:usize,index:usize)
+  more:bool = compare.lt(index,loop_count)
+  branch more octet(loop_context,loop_left,loop_right,loop_count,index) yes()
+block octet(octet_context:mutbuf,octet_left:usize,octet_right:usize,octet_count:usize,octet_index:usize)
+  left_at:usize = int.add.wrap(octet_left,octet_index)
+  left_byte:u8 = buffer.load(octet_context,left_at)
+  right_at:usize = int.add.wrap(octet_right,octet_index)
+  right_byte:u8 = buffer.load(octet_context,right_at)
+  equal:bool = compare.eq(left_byte,right_byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(octet_index,one)
+  branch equal loop(octet_context,octet_left,octet_right,octet_count,next) no()
+block yes()
+  valid:bool = const() {"value":true}
+  ret(valid)
+block no()
+  invalid:bool = const() {"value":false}
+  ret(invalid)
+end
+fn paging_read_mut(bytes:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf,at:usize)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,at,zero,zero)
+block loop(loop_bytes:mutbuf,base:usize,index:u64,value:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more octet(loop_bytes,base,index,value) done(value)
+block octet(octet_bytes:mutbuf,octet_base:usize,octet_index:u64,octet_value:u64)
+  index_size:usize = int.cast(octet_index) {"mode":"wrap"}
+  position:usize = int.add.wrap(octet_base,index_size)
+  byte:u8 = buffer.load(octet_bytes,position)
+  widened:u64 = int.cast(byte) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(octet_index,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  assembled:u64 = bit.or(octet_value,shifted)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_base,next,assembled)
+block done(result:u64)
+  ret(result)
+end
+fn paging_write(bytes:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,at:usize,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,at,value,zero)
+block loop(loop_bytes:mutbuf,base:usize,data:u64,index:u64)
+  count:u64 = const() {"value":8}
+  more:bool = compare.lt(index,count)
+  branch more octet(loop_bytes,base,data,index) done()
+block octet(octet_bytes:mutbuf,octet_base:usize,octet_data:u64,octet_index:u64)
+  at_index:usize = int.cast(octet_index) {"mode":"wrap"}
+  position:usize = int.add.wrap(octet_base,at_index)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(octet_index,eight)
+  shifted:u64 = int.shr.checked(octet_data,shift)
+  byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(octet_bytes,position,byte)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_base,octet_data,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn account_commit_admit(context:mutbuf) -> (bool) effects(read,trap) entry(begin)
+block begin(context:mutbuf)
+  ready_at:usize = const() {"value":1392}
+  ready:u64 = call(context,ready_at) {"function":"paging_read_mut"}
+  one:u64 = const() {"value":1}
+  ready_valid:bool = compare.eq(ready,one)
+  source_at:usize = const() {"value":1376}
+  source:u64 = call(context,source_at) {"function":"paging_read_mut"}
+  maximum:u64 = const() {"value":18446744073709551615}
+  source_room:bool = compare.lt(source,maximum)
+  target_at:usize = const() {"value":1384}
+  target:u64 = call(context,target_at) {"function":"paging_read_mut"}
+  expected_target:u64 = int.add.wrap(source,one)
+  target_valid:bool = compare.eq(target,expected_target)
+  global_at:usize = const() {"value":360}
+  global:u64 = call(context,global_at) {"function":"paging_read_mut"}
+  publication_advanced:bool = compare.eq(global,target)
+  kind_at:usize = const() {"value":1400}
+  kind:u64 = call(context,kind_at) {"function":"paging_read_mut"}
+  maximum_kind:u64 = const() {"value":2}
+  kind_valid:bool = compare.le(kind,maximum_kind)
+  a:bool = bool.and(ready_valid,source_room)
+  b:bool = bool.and(a,target_valid)
+  c:bool = bool.and(b,publication_advanced)
+  header_valid:bool = bool.and(c,kind_valid)
+  branch header_valid kind_gate(context,source,kind) no()
+block kind_gate(kind_context:mutbuf,kind_source:u64,kind_value:u64)
+  zero:u64 = const() {"value":0}
+  initial:bool = compare.eq(kind_value,zero)
+  branch initial initial_gate(kind_context,kind_source) live_gate(kind_context,kind_source)
+block initial_gate(initial_context:mutbuf,initial_source:u64)
+  initial_zero:u64 = const() {"value":0}
+  source_zero:bool = compare.eq(initial_source,initial_zero)
+  official_at:usize = const() {"value":1280}
+  official_size:usize = const() {"value":64}
+  official_zero:bool = call(initial_context,official_at,official_size) {"function":"account_is_zero"}
+  initial_valid:bool = bool.and(source_zero,official_zero)
+  branch initial_valid payload_gate(initial_context) no()
+block live_gate(live_context:mutbuf,live_source:u64)
+  live_zero:u64 = const() {"value":0}
+  source_nonzero:bool = compare.gt(live_source,live_zero)
+  magic_at:usize = const() {"value":1312}
+  magic:u64 = call(live_context,magic_at) {"function":"paging_read_mut"}
+  expected_magic:u64 = const() {"value":3688522042565282632}
+  magic_valid:bool = compare.eq(magic,expected_magic)
+  profile_at:usize = const() {"value":1328}
+  profile:u64 = call(live_context,profile_at) {"function":"paging_read_mut"}
+  profile_valid:bool = compare.eq(profile,live_zero)
+  version_at:usize = const() {"value":1336}
+  version:u64 = call(live_context,version_at) {"function":"paging_read_mut"}
+  expected_version:u64 = const() {"value":3}
+  version_valid:bool = compare.eq(version,expected_version)
+  epoch_at:usize = const() {"value":1320}
+  epoch:u64 = call(live_context,epoch_at) {"function":"paging_read_mut"}
+  epoch_valid:bool = compare.eq(epoch,live_source)
+  live_a:bool = bool.and(source_nonzero,magic_valid)
+  live_b:bool = bool.and(live_a,profile_valid)
+  live_c:bool = bool.and(live_b,version_valid)
+  live_valid:bool = bool.and(live_c,epoch_valid)
+  branch live_valid old_gate(live_context) no()
+block old_gate(old_context:mutbuf)
+  official_base:usize = const() {"value":1280}
+  old_base:usize = const() {"value":1488}
+  old_size:usize = const() {"value":32}
+  old_equal:bool = call(old_context,official_base,old_base,old_size) {"function":"account_equal"}
+  branch old_equal payload_gate(old_context) no()
+block payload_gate(payload_context:mutbuf)
+  staged_base:usize = const() {"value":1344}
+  expected_base:usize = const() {"value":1520}
+  payload_size:usize = const() {"value":32}
+  payload_equal:bool = call(payload_context,staged_base,expected_base,payload_size) {"function":"account_equal"}
+  ret(payload_equal)
+block no()
+  refused:bool = const() {"value":false}
+  ret(refused)
+end

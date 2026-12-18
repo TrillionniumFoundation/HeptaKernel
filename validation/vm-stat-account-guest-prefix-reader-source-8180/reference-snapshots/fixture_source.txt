@@ -1,0 +1,178 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * SOURCE_ONLY: ordinary /bin/init input for the shared VM accounting caller.
+ * Assemble with exact STOP_AFTER=0..26 and a fresh nonzero RUN_TOKEN, chosen
+ * after the runtime image is frozen. No guest runtime completion service.
+ * All observations stay in the original four private data pages; PROT_NONE
+ * mappings and both fixed copy pages are never dereferenced by this program.
+ */
+.ifndef STOP_AFTER
+.error "STOP_AFTER must be bound explicitly"
+.endif
+.ifndef RUN_TOKEN
+.error "RUN_TOKEN must be bound explicitly"
+.endif
+.if STOP_AFTER < 0
+.error "negative syscall prefix"
+.endif
+.if STOP_AFTER > 26
+.error "syscall prefix exceeds fixed plan"
+.endif
+.if RUN_TOKEN == 0
+.error "RUN_TOKEN must be nonzero"
+.endif
+.set USER_DATA,0x40004000
+.set USER_RESULTS,USER_DATA+512
+.set USER_SCRATCH,USER_DATA+14976
+.set USER_COUNTER,USER_DATA+15200
+.set USER_DONE,USER_DATA+15208
+.set CALL_COUNT,26
+.section .text,"ax",@progbits
+.global _start,user_page,user_syscall,user_return,user_pause,user_pause_end
+_start:
+user_page:
+    cld
+    movq $0,USER_COUNTER
+    movq $0,USER_DONE
+    movq %rsp,USER_DATA+264
+    movabsq $RUN_TOKEN,%rax
+    movq %rax,USER_DATA+296
+    movq $STOP_AFTER,USER_DATA+304
+    movw $0x3b,%ax
+    movw %ax,%gs
+    cmpq $STOP_AFTER,USER_COUNTER
+    jae user_done
+user_loop:
+    movq USER_COUNTER,%rax
+    shlq $6,%rax
+    leaq user_plan(%rip),%rcx
+    addq %rax,%rcx
+    movq 8(%rcx),%rdi
+    movq 16(%rcx),%rsi
+    movq 24(%rcx),%rdx
+    movq 32(%rcx),%r10
+    movq 40(%rcx),%r8
+    movq 48(%rcx),%r9
+    movq 0(%rcx),%rax
+    movabsq $0x1111000010101010,%r15
+    movabsq $0x2222000020202020,%r14
+    movabsq $0x3333000030303030,%r13
+    movabsq $0x4444000040404040,%r12
+    movabsq $0x5555000050505050,%r11
+    movabsq $0x9999000090909090,%rbp
+    movabsq $0xdddd0000d0d0d0d0,%rcx
+    movabsq $0xeeee0000e0e0e0e0,%rbx
+    pushq $0x202
+    popfq
+user_syscall:
+    syscall
+user_return:
+    movq %r15,USER_SCRATCH+0
+    movq %r14,USER_SCRATCH+8
+    movq %r13,USER_SCRATCH+16
+    movq %r12,USER_SCRATCH+24
+    movq %r11,USER_SCRATCH+32
+    movq %r10,USER_SCRATCH+40
+    movq %r9,USER_SCRATCH+48
+    movq %r8,USER_SCRATCH+56
+    movq %rbp,USER_SCRATCH+64
+    movq %rdi,USER_SCRATCH+72
+    movq %rsi,USER_SCRATCH+80
+    movq %rdx,USER_SCRATCH+88
+    movq %rcx,USER_SCRATCH+96
+    movq %rbx,USER_SCRATCH+104
+    movq %rax,USER_SCRATCH+112
+    movq %rsp,USER_SCRATCH+120
+    pushfq
+    popq USER_SCRATCH+128
+    xorl %eax,%eax
+    movw %cs,%ax
+    movq %rax,USER_SCRATCH+136
+    movw %ss,%ax
+    movq %rax,USER_SCRATCH+144
+    movw %gs,%ax
+    movq %rax,USER_SCRATCH+152
+    movq USER_COUNTER,%rdi
+    imulq $160,%rdi,%rdi
+    addq $USER_RESULTS,%rdi
+    movl $USER_SCRATCH,%esi
+    movl $20,%ecx
+    cld
+    rep movsq
+    incq USER_COUNTER
+    cmpq $STOP_AFTER,USER_COUNTER
+    jb user_loop
+user_done:
+    movabsq $RUN_TOKEN,%rax
+    movq %rax,USER_DONE
+user_pause:
+    pause
+    jmp user_pause
+user_pause_end:
+.balign 8
+user_plan:
+    /* 1: query-initial-break */
+    .quad 0xc,0x0,0x0,0x0,0x0,0x0,0x0,0x0
+    /* 2: grow-first-heap-page */
+    .quad 0xc,0x40008001,0x0,0x0,0x0,0x0,0x0,0x0
+    /* 3: change-break-within-owned-page */
+    .quad 0xc,0x40008007,0x0,0x0,0x0,0x0,0x0,0x0
+    /* 4: grow-second-heap-page */
+    .quad 0xc,0x40009003,0x0,0x0,0x0,0x0,0x0,0x0
+    /* 5: map-two-private-rw-pages-high-number */
+    .quad 0x13579bdf00000009,0x0,0x2000,0x3,0x22,0xffffffffffffffff,0x0,0x0
+    /* 6: protect-both-pages-none */
+    .quad 0xa,0x40200000,0x2000,0x0,0x0,0x0,0x0,0x0
+    /* 7: restore-first-page-rw */
+    .quad 0xa,0x40200000,0x1000,0x3,0x0,0x0,0x0,0x0
+    /* 8: same-permission-still-publishes */
+    .quad 0xa,0x40200000,0x1000,0x3,0x0,0x0,0x0,0x0
+    /* 9: unmap-second-page */
+    .quad 0xb,0x40201000,0x1000,0x0,0x0,0x0,0x0,0x0
+    /* 10: protect-positive-prefix-before-hole */
+    .quad 0x13579bdf0000000a,0x40200000,0x2000,0x0,0x0,0x0,0x0,0x0
+    /* 11: protect-hole-with-no-prefix */
+    .quad 0xa,0x40201000,0x1000,0x0,0x0,0x0,0x0,0x0
+    /* 12: protect-first-read-only */
+    .quad 0xa,0x40200000,0x1000,0x1,0x0,0x0,0x0,0x0
+    /* 13: protect-first-write-only-normalizes-rw */
+    .quad 0xa,0x40200000,0x1000,0x2,0x0,0x0,0x0,0x0
+    /* 14: reject-executable-protection */
+    .quad 0xa,0x40200000,0x1000,0x5,0x0,0x0,0x0,0x0
+    /* 15: empty-protection-is-no-op */
+    .quad 0xa,0x40200000,0x0,0x3,0x0,0x0,0x0,0x0
+    /* 16: shrink-heap-to-first-page */
+    .quad 0xc,0x40008001,0x0,0x0,0x0,0x0,0x0,0x0
+    /* 17: release-final-heap-page */
+    .quad 0xc,0x40008000,0x0,0x0,0x0,0x0,0x0,0x0
+    /* 18: release-final-anonymous-page */
+    .quad 0x13579bdf0000000b,0x40200000,0x1000,0x0,0x0,0x0,0x0,0x0
+    /* 19: unmap-already-empty-page */
+    .quad 0xb,0x40200000,0x1000,0x0,0x0,0x0,0x0,0x0
+    /* 20: unchanged-break-is-no-op */
+    .quad 0xc,0x40008000,0x0,0x0,0x0,0x0,0x0,0x0
+    /* 21: query-final-break */
+    .quad 0xc,0x0,0x0,0x0,0x0,0x0,0x0,0x0
+    /* 22: copy0-is-outside-protect-domain */
+    .quad 0xa,0x600000,0x1000,0x0,0x0,0x0,0x0,0x0
+    /* 23: copy1-is-outside-unmap-domain */
+    .quad 0xb,0x601000,0x1000,0x0,0x0,0x0,0x0,0x0
+    /* 24: reject-break-above-fixed-ceiling */
+    .quad 0xc,0x40048001,0x0,0x0,0x0,0x0,0x0,0x0
+    /* 25: reject-anonymous-map-with-prot-none */
+    .quad 0x9,0x0,0x1000,0x0,0x22,0xffffffffffffffff,0x0,0x0
+    /* 26: heap-is-outside-anonymous-protect-domain */
+    .quad 0xa,0x40008000,0x1000,0x0,0x0,0x0,0x0,0x0
+user_plan_end:
+.if user_plan_end-user_plan != CALL_COUNT*64
+.error "fixed syscall plan row size"
+.endif
+.if USER_RESULTS+CALL_COUNT*160 > USER_SCRATCH
+.error "return records overlap scratch"
+.endif
+.if USER_SCRATCH+160 > USER_COUNTER
+.error "scratch overlaps the counter"
+.endif
+.if USER_DONE+8 > USER_DATA+16384
+.error "observations exceed the original four-page data mapping"
+.endif
+.section .note.GNU-stack,"",@progbits

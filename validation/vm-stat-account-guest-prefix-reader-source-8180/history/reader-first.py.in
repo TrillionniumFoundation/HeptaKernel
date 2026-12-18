@@ -1,0 +1,1377 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Independent, inert-byte review of the fixed 27 fresh guest prefixes.
+
+This file starts no guest, HIA interpreter, native object, assembler, linker,
+QMP connection or subprocess.  Expected physical owners come from the raw
+Multiboot records and interval/set arithmetic, never a native returned PA.
+The top-level actual gate is deliberately unbound.  The separate unit tests
+exercise only authored byte arrays; they are not guest execution evidence.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import struct
+
+ACTUAL_BINDING = None
+
+PLAN_ID = {"bytes": 52566, "git_blob": "7fb28c26b0e6c636ab6ae2bfab6def579d70d344"}
+BOOT_ID = "2e9d4d7d1483295ba721e3339e1435fe37b4e515"
+FIXTURE_ID = "e3baac6b68c423642afadcfee86047102e09ec10"
+QEMU_SHA256 = "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"
+U64 = (1 << 64) - 1
+PAGE, NX = 4096, 1 << 63
+LOW, HIGH = 0xc01000, 0x4000000
+CODE, STACK, DATA, RSP = 0x40000000, 0x40002000, 0x40004000, 0x40002f40
+COPY, ANON, HEAP, HEAP_END = 0x600000, 0x40200000, 0x40008000, 0x40048000
+FRAME_NAMES = ("stack", "code", "data0", "data1", "data2", "data3")
+TABLE_NAMES = ("pml4", "pdpt", "kernel_pd", "copy_pt", "user_pd", "user_pt")
+MAX_FILE = 64 * 1024 * 1024
+MAX_PREFIX_INPUT = 128 * 1024 * 1024
+MAX_PREFIX_FILES = 96
+FIXED_RESERVED = ((0x5df000, 0x5ea000), (0x5ef000, 0x5f1000), (0x7ff000, 0xc01000))
+
+
+class Rejected(ValueError):
+    pass
+
+
+def need(condition, label):
+    if not condition:
+        raise Rejected(label)
+
+
+def identity(raw):
+    need(isinstance(raw, bytes), "identity requires immutable bytes")
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def same(raw, expected, label):
+    need(raw == expected, label)
+
+
+def magic(text):
+    need(len(text.encode("ascii")) == 8, "eight-byte magic")
+    return int.from_bytes(text.encode("ascii"), "little")
+
+
+def words(*values):
+    need(all(type(x) is int and 0 <= x <= U64 for x in values), "unsigned64 words")
+    return struct.pack("<" + "Q" * len(values), *values)
+
+
+def span(raw, at, size, label="bounded byte range"):
+    need(type(at) is int and type(size) is int and 0 <= at <= len(raw)
+         and 0 <= size <= len(raw) - at, label)
+    return raw[at:at + size]
+
+
+def q(raw, at):
+    return struct.unpack("<Q", span(raw, at, 8))[0]
+
+
+def qs(raw):
+    need(len(raw) % 8 == 0, "whole qwords")
+    return list(struct.unpack("<" + "Q" * (len(raw) // 8), raw))
+
+
+def strict_json(raw):
+    def object_pairs(pairs):
+        out = {}
+        for key, value in pairs:
+            need(key not in out, "duplicate JSON key")
+            out[key] = value
+        return out
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=object_pairs,
+                      parse_constant=lambda value: (_ for _ in ()).throw(Rejected("nonfinite JSON")))
+
+
+def exact_identity(raw, record, label):
+    got = identity(raw)
+    need(all(record.get(key) == got[key] for key in got), label)
+    return got
+
+
+def safe_relative(text):
+    need(type(text) is str and "\\" not in text and "\x00" not in text, "relative path text")
+    p = PurePosixPath(text)
+    need(text and not p.is_absolute() and str(p) == text
+         and all(x not in ("", ".", "..") for x in p.parts), "canonical relative path")
+    return p
+
+
+class Files:
+    """Stable regular-file reads; no manifest path may escape its evidence root."""
+    def __init__(self, root, entries):
+        self.root = Path(root).resolve(strict=True)
+        need(self.root.is_dir(), "evidence root directory")
+        need(type(entries) is dict and 1 <= len(entries) <= MAX_PREFIX_FILES, "bounded file map")
+        self.entries, self.seen, self.total = entries, {}, 0
+        paths = [entry["path"] for entry in entries.values()]
+        need(len(paths) == len(set(paths)), "unique physical file paths")
+        for path in paths:
+            safe_relative(path)
+
+    def read(self, role):
+        need(role in self.entries, "missing raw role: " + role)
+        row = self.entries[role]
+        path = self.root.joinpath(*safe_relative(row["path"]).parts)
+        parent = self.root
+        for part in safe_relative(row["path"]).parts[:-1]:
+            parent = parent / part
+            need(stat.S_ISDIR(parent.lstat().st_mode) and not parent.is_symlink(), "real input directory")
+        before = path.lstat()
+        need(stat.S_ISREG(before.st_mode) and not path.is_symlink()
+             and before.st_size <= MAX_FILE, "bounded regular original: " + role)
+        with path.open("rb") as source:
+            opened = os.fstat(source.fileno())
+            need((before.st_dev, before.st_ino) == (opened.st_dev, opened.st_ino), "input open stability")
+            raw = source.read(MAX_FILE + 1)
+            after = os.fstat(source.fileno())
+        stamp = lambda st: (st.st_dev, st.st_ino, st.st_size, st.st_mode, st.st_mtime_ns, st.st_ctime_ns)
+        need(stamp(before) == stamp(after) == stamp(path.lstat()) and len(raw) == before.st_size,
+             "whole input stability: " + role)
+        ident = exact_identity(raw, row, "raw identity: " + role)
+        if "mode" in row:
+            need(stat.S_IMODE(before.st_mode) == row["mode"], "raw mode: " + role)
+        if role not in self.seen:
+            self.total += len(raw)
+            need(self.total <= MAX_PREFIX_INPUT, "one-prefix input byte bound")
+        self.seen[role] = ident
+        return raw
+
+    def finish(self):
+        for role in self.entries:
+            self.read(role)
+        return {"files": len(self.seen), "bytes": self.total, "identities": self.seen}
+
+
+def elf_data(raw, wanted_class=None):
+    """ELF headers/sections/symbols only. No instruction decoding or execution."""
+    need(len(raw) >= 52 and raw[:4] == b"\x7fELF" and raw[5:7] == b"\x01\x01", "little-endian ELF")
+    cls = raw[4]
+    need(cls in (1, 2) and (wanted_class is None or cls == wanted_class), "ELF class")
+    if cls == 2:
+        need(len(raw) >= 64, "ELF64 header")
+        fields = struct.unpack_from("<HHIQQQIHHHHHH", raw, 16)
+        typ, machine, version, entry, phoff, shoff, flags, ehsize, phsize, phnum, shsize, shnum, shstr = fields
+        need(machine == 62 and ehsize == 64 and phsize == 56 and shsize == 64, "ELF64 geometry")
+    else:
+        fields = struct.unpack_from("<HHIIIIIHHHHHH", raw, 16)
+        typ, machine, version, entry, phoff, shoff, flags, ehsize, phsize, phnum, shsize, shnum, shstr = fields
+        need(machine == 3 and ehsize == 52 and phsize == 32 and shsize == 40, "ELF32 loader geometry")
+    need(typ == 2 and version == 1 and 1 <= phnum <= 32 and 1 <= shnum <= 4096
+         and 0 <= shstr < shnum, "bounded executable ELF tables")
+    span(raw, phoff, phnum * phsize)
+    span(raw, shoff, shnum * shsize)
+    loads, sections = [], []
+    for i in range(phnum):
+        at = phoff + i * phsize
+        if cls == 2:
+            pt, pf, off, va, pa, fs, ms, align = struct.unpack_from("<IIQQQQQQ", raw, at)
+        else:
+            pt, off, va, pa, fs, ms, pf, align = struct.unpack_from("<IIIIIIII", raw, at)
+        if pt != 1:
+            continue
+        need(0 <= fs <= ms and ms <= MAX_FILE and va + ms <= U64 and pa + ms <= U64,
+             "PT_LOAD bounded extent")
+        payload = span(raw, off, fs)
+        need(align in (0, 1) or (align & (align - 1) == 0 and va % align == off % align),
+             "PT_LOAD alignment")
+        loads.append(dict(offset=off, virtual=va, physical=pa, filesz=fs, memsz=ms,
+                          flags=pf, payload=payload))
+    need(loads and all(a["physical"] + a["memsz"] <= b["physical"]
+                      for a, b in zip(sorted(loads, key=lambda x: x["physical"]),
+                                      sorted(loads, key=lambda x: x["physical"])[1:])), "nonoverlap PT_LOAD")
+    for i in range(shnum):
+        if cls == 2:
+            name, st, sf, va, off, size, link, info, align, es = struct.unpack_from("<IIQQQQIIQQ", raw, shoff + i * shsize)
+        else:
+            name, st, sf, va, off, size, link, info, align, es = struct.unpack_from("<IIIIIIIIII", raw, shoff + i * shsize)
+        payload = b"" if st == 8 else span(raw, off, size)
+        sections.append(dict(name_offset=name, type=st, flags=sf, address=va, offset=off,
+                             size=size, link=link, info=info, entsize=es, payload=payload))
+    names = sections[shstr]["payload"]
+    def cstring(table, at):
+        need(0 <= at < len(table) and b"\0" in table[at:], "ELF terminated string")
+        return table[at:table.index(0, at)].decode("utf-8")
+    for section in sections:
+        section["name"] = cstring(names, section["name_offset"])
+    symbols = {}
+    for section in sections:
+        if section["type"] != 2:
+            continue
+        es = 24 if cls == 2 else 16
+        need(section["entsize"] == es and section["size"] % es == 0
+             and section["size"] // es <= 65536 and section["link"] < shnum, "bounded symbol table")
+        strings = sections[section["link"]]["payload"]
+        for at in range(0, section["size"], es):
+            if cls == 2:
+                no, info, other, index, value, size = struct.unpack_from("<IBBHQQ", section["payload"], at)
+            else:
+                no, value, size, info, other, index = struct.unpack_from("<IIIBBH", section["payload"], at)
+            if not no or not index:
+                continue
+            name = cstring(strings, no)
+            if name in symbols:
+                need(symbols[name] == value, "conflicting defined ELF symbol")
+            symbols[name] = value
+    return dict(elf_class=cls, entry=entry, loads=loads, sections=sections, symbols=symbols)
+
+
+def elf_virtual(parsed, at, size):
+    matches = [load for load in parsed["loads"] if load["virtual"] <= at
+               and at + size <= load["virtual"] + load["filesz"]]
+    need(len(matches) == 1, "one file-backed ELF range")
+    return span(matches[0]["payload"], at - matches[0]["virtual"], size)
+
+
+def parse_loader(low, extra, request, boot, symbols):
+    """Independent raw Multiboot decoder, from original c2c331 observer contract."""
+    need(len(low) == 1048576 and len(request) == 32 and len(boot) == 16384, "loader root shapes")
+    same(boot[:32], request, "boot request retained")
+    m, info, start, end = qs(request)
+    need(m == 0x2badb002 and start == symbols["__kernel_start"] == 0x100000
+         and end == symbols["__kernel_end"] and start < end <= 0x5df000 and end % PAGE == 0
+         and len(extra) == 0x5df000 - end, "loader/kernel immutable address binding")
+    need(0x1000 <= info <= 0xa0000 - 116 and info % 4 == 0, "loader info range")
+    def read(at, size):
+        need(size > 0, "nonempty loader object")
+        if 0x1000 <= at and at + size <= 0xa0000:
+            return span(low, at, size)
+        need(end <= at and at + size <= 0x5df000, "loader immutable admitted windows")
+        return span(extra, at - end, size)
+    header = read(info, 116)
+    flags = struct.unpack_from("<I", header)[0]
+    need(flags & 64 and flags & ~0x24f == 0, "supported Multiboot flags")
+    length, address = struct.unpack_from("<II", header, 44)
+    need(0 < length <= 3584, "map byte limit")
+    raw_map = read(address, length)
+    rows, cursor = [], 0
+    while cursor < len(raw_map):
+        width = struct.unpack("<I", span(raw_map, cursor, 4))[0]
+        need(width in (20, 24), "map record width")
+        record = span(raw_map, cursor + 4, width)
+        base, size, kind = struct.unpack_from("<QQI", record)
+        attr = struct.unpack_from("<I", record, 20)[0] if width == 24 else 1
+        need(size > 0 and base + size <= U64, "map nonwrapping interval")
+        rows.append((base, size, kind, attr))
+        need(len(rows) <= 128, "map record count")
+        cursor += width + 4
+    need(cursor == length and rows, "complete map consumption")
+    records = [dict(name="info", address=info, **identity(header)),
+               dict(name="map", address=address, **identity(raw_map))]
+    def string(at, name):
+        bound = 0xa0000 if 0x1000 <= at < 0xa0000 else 0x5df000
+        raw = read(at, min(4096, bound - at))
+        need(b"\0" in raw, "loader bounded terminated text")
+        records.append(dict(name=name, address=at, **identity(raw[:raw.index(0) + 1])))
+    for bit, at, name in ((4, 16, "command-line"), (512, 64, "bootloader-name")):
+        if flags & bit:
+            string(struct.unpack_from("<I", header, at)[0], name)
+    modules, table = [], 0
+    if flags & 8:
+        count, table = struct.unpack_from("<II", header, 20)
+        need(count <= 64, "module count")
+        if count:
+            raw = read(table, count * 16)
+            records.append(dict(name="module-table", address=table, **identity(raw)))
+            for i in range(count):
+                first, last, text, reserved = struct.unpack_from("<4I", raw, 16 * i)
+                need(first < last and reserved == 0, "module interval")
+                modules.append((first, last))
+                if text:
+                    string(text, "module-string-" + str(i))
+    canonical = b"".join(struct.pack("<QQII", *row) for row in rows)
+    receipt = words(magic("HBMI0002"), 2, len(rows), len(modules), info, address, length,
+                    flags, start, end, *(x for pair in FIXED_RESERVED for x in pair))
+    same(boot[32:160], receipt, "whole loader receipt from raw firmware")
+    same(boot[3800:3800 + len(canonical)], canonical, "all canonical loader records")
+    reservations = words(0, 1048576) + b"".join(words(a, b - a) for a, b in modules)
+    same(boot[10016:10016 + len(reservations)], reservations, "all module reservations")
+    same(boot[11088:11120], request, "PMM retained loader request")
+    same(boot[11120:11176], words(flags, address, length, len(modules), table, len(rows), len(canonical)),
+         "PMM raw-loader lineage fields")
+    need(q(boot, 10008) == len(modules) + 1, "reservation count")
+    return dict(rows=rows, modules=modules, records=records, kernel_start=start, kernel_end=end)
+
+
+def interval_union(spans):
+    result = []
+    for first, last in sorted(spans):
+        if first >= last:
+            continue
+        if result and first <= result[-1][1]:
+            result[-1] = result[-1][0], max(last, result[-1][1])
+        else:
+            result.append((first, last))
+    return result
+
+
+def firmware_regions(loader):
+    """Sorted union/subtraction, independent of the native endpoint-sweep code."""
+    green, red = [], [(0, LOW), *loader["modules"]]
+    for base, length, kind, attrs in loader["rows"]:
+        need(0 <= base <= U64 and 0 < length <= U64 and base + length <= U64
+             and 0 <= kind <= 0xffffffff and 0 <= attrs <= 0xffffffff, "every firmware row")
+        if attrs & 1:
+            (green if kind == 1 and not attrs & 2 else red).append((base, base + length))
+    clip = lambda rows: interval_union((max(a, LOW), min(b, HIGH)) for a, b in rows)
+    excluded, free = clip(red), []
+    for first, last in clip(green):
+        cursor = first
+        for a, b in excluded:
+            if b <= cursor or a >= last:
+                continue
+            if cursor < a:
+                free.append((cursor, a))
+            cursor = max(cursor, b)
+            if cursor >= last:
+                break
+        if cursor < last:
+            free.append((cursor, last))
+    regions = []
+    for first, last in free:
+        first, last = (first + PAGE - 1) // PAGE * PAGE, last // PAGE * PAGE
+        while first < last:
+            count = min(65536, (last - first) // PAGE)
+            regions.append((first, count))
+            need(len(regions) <= 32, "original arena limit")
+            first += count * PAGE
+    need(regions, "nonempty admitted page set")
+    return regions
+
+
+def metadata_for(regions, owners):
+    """Pack the public HKMA0001 format from a set of independently selected PFNs."""
+    allowed = {base + i * PAGE for base, count in regions for i in range(count)}
+    need(type(owners) is set and owners <= allowed, "PMM owners from admitted firmware set")
+    arenas, offsets = [], [32 + 8 * len(regions)]
+    for base, count in regions:
+        occupied = {i for i in range(count) if base + i * PAGE in owners}
+        bitmap = bytearray((count + 7) // 8)
+        for i in occupied:
+            bitmap[i // 8] |= 1 << (i % 8)
+        arena = words(3552580688320940353, count, base, 0, count - len(occupied), 0, 0, 0) + bitmap
+        arenas.append(arena)
+        offsets.append(offsets[-1] + len(arena))
+    raw = words(magic("HKMA0001"), 1, len(regions), *offsets) + b"".join(arenas)
+    need(105 <= len(raw) <= 4027, "original metadata capacity bound")
+    return raw + bytes(4096 - len(raw)), len(raw)
+
+
+def initial_ownership(loader):
+    regions = firmware_regions(loader)
+    pages = [base + i * PAGE for base, count in regions for i in range(count)]
+    need(6 <= len(pages) <= 13311, "six claims fit original window")
+    initial, used = metadata_for(regions, set())
+    selected = pages[:6]
+    after, same_used = metadata_for(regions, set(selected))
+    before_last, _ = metadata_for(regions, set(selected[:5]))
+    need(used == same_used, "metadata layout independent of occupancy")
+    indices = [next(i for i, (base, count) in enumerate(regions) if base <= pa < base + count * PAGE)
+               for pa in selected]
+    pool = bytearray(12288)
+    reservations = [(0, LOW)] + [(a, b - a) for a, b in loader["modules"]]
+    packet = words(1, 1, LOW, HIGH, len(loader["rows"]), len(reservations), 0, 0)
+    packet += b"".join(struct.pack("<QQII", *row) for row in loader["rows"])
+    packet += b"".join(words(*row) for row in reservations)
+    receipt = words(magic("HKPMM001"), 1, LOW, HIGH, used, len(regions), len(pages),
+                    len(loader["rows"]), len(loader["modules"]), len(loader["modules"]) + 1,
+                    4096, 2, 0, 0, 0, 0)
+    for at, raw in ((0, receipt), (128, packet), (4320, words(0, used, len(regions), len(pages))),
+                    (4352, words(2, 0, 0, 0)), (4384, words(0, len(pages), U64)), (4416, initial[:used])):
+        pool[at:at + len(raw)] = raw
+    claim_receipt = words(magic("HKUSR001"), 1, 6, PAGE, used, len(regions), len(pages), len(pages) - 6,
+                          1, 2, LOW, HIGH, STACK, CODE, DATA, 0x610000,
+                          *selected, *indices, 0, 0, 0, 0)
+    claim = bytearray(12288)
+    for at, raw in ((0, claim_receipt), (256, words(2, 0, 0, 0)), (288, words(0, len(pages) - 6, U64)),
+                    (320, after[:used]), (4416, before_last[:used]), (8512, claim_receipt)):
+        claim[at:at + len(raw)] = raw
+    return dict(regions=regions, pages=pages, claimed=selected, arena_indices=indices,
+                initial_metadata=initial, claim_metadata=after, used=used, free_after_claim=len(pages) - 6,
+                pool=bytes(pool), claim=bytes(claim), claim_receipt=claim_receipt)
+
+
+def decode_plan(raw):
+    need(len(raw) == PLAN_ID["bytes"] and identity(raw)["git_blob"] == PLAN_ID["git_blob"],
+         "original handwritten prefix plan bytes")
+    plan = strict_json(raw)
+    need(len(plan["request_rows"]) == 26 and len(plan["literal_prefix_expectations"]) == 27,
+         "26 requests and 27 fresh prefixes")
+    requests = []
+    for index, row in enumerate(plan["request_rows"], 1):
+        need(row["step"] == index and set(row["registers"]) == {"rax", "rdi", "rsi", "rdx", "r10", "r8", "r9"},
+             "original request register keys/order")
+        values = {("nr" if key == "rax" else key): int(value, 0)
+                  for key, value in row["registers"].items()}
+        values["reserved"] = int(row["reserved"], 0)
+        need(all(type(v) is int and 0 <= v <= U64 for v in values.values()) and values["reserved"] == 0,
+             "bounded literal request")
+        requests.append(values)
+    need([row["stop_after"] for row in plan["literal_prefix_expectations"]] == list(range(27)),
+         "ordered literal prefix plan")
+    return plan, requests
+
+
+class MappingReference:
+    """Ownership-set oracle. This is not an interpreter of the HIA program.
+
+    Permissions come from the fixed request, PFNs from firmware first-fit,
+    counters from independent page-role membership. Both anonymous buffers
+    are tracked by their actual use: anonymous history OR heap candidate.
+    """
+    def __init__(self, ownership):
+        self.ownership = ownership
+        self.initial = set(ownership["claimed"])
+        self.heap, self.anon, self.permissions = [0] * 64, [0] * 64, [None] * 64
+        self.ag = self.hg = self.bg = self.epoch = 1
+        self.active, self.current = 0, HEAP
+        self.tables, self.table_kinds = [[0] * 512, [0] * 512], ["empty-anonymous", "empty-anonymous"]
+        self.last_anon = (0, 0, 0, 0)
+        self.last_account_kind, self.previous_counters = 0, (0, 0, 0, 0)
+        self.results, self.events = [], []
+
+    def owned(self):
+        values = self.ownership["claimed"] + [x for x in self.heap if x] + [x for x in self.anon if x]
+        need(len(values) == len(set(values)), "independent physical owners are disjoint")
+        return set(values)
+
+    def alloc(self, count):
+        available = [pa for pa in self.ownership["pages"] if pa not in self.owned()]
+        need(len(available) >= count, "fixed positive plan has sufficient firmware pages")
+        return available[:count]
+
+    def counters(self):
+        # Fixed code, stack, four private data and two copy pages are distinct.
+        members = [(CODE, "exec"), (STACK, "stack")]
+        members += [(DATA + i * PAGE, "data") for i in range(4)]
+        members += [(COPY + i * PAGE, "data") for i in range(2)]
+        members += [(HEAP + i * PAGE, "data") for i, pa in enumerate(self.heap) if pa]
+        members += [(ANON + i * PAGE, "data" if self.permissions[i] & 2 else "other")
+                    for i, pa in enumerate(self.anon) if pa]
+        need(len(members) == len({va for va, _ in members}), "independent virtual page-set uniqueness")
+        return (len(members), sum(k == "exec" for _, k in members),
+                sum(k == "stack" for _, k in members), sum(k == "data" for _, k in members))
+
+    def user_table(self):
+        claimed = self.ownership["claimed"]
+        table = [0] * 512
+        table[0], table[2] = claimed[1] | 5, claimed[0] | NX | 7
+        for i in range(4):
+            table[4 + i] = claimed[2 + i] | NX | 7
+        for i, pa in enumerate(self.heap):
+            table[8 + i] = pa | NX | 7 if pa else 0
+        return table
+
+    def step(self, row):
+        number, address, length = row["nr"] & 0xffffffff, row["rdi"], row["rsi"]
+        before, old_counters = self.snapshot(), self.counters()
+        value, commit, kind, first, count = 0, False, None, 0, 0
+        if number == 12:
+            value = self.current
+            if address and HEAP <= address <= HEAP_END and address != self.current:
+                old_count = (self.current - HEAP + PAGE - 1) // PAGE
+                new_count = (address - HEAP + PAGE - 1) // PAGE
+                self.bg += 1
+                self.current = value = address
+                if new_count != old_count:
+                    first, count = min(old_count, new_count), abs(new_count - old_count)
+                    if new_count > old_count:
+                        self.heap[old_count:new_count] = self.alloc(count)
+                    else:
+                        self.heap[new_count:old_count] = [0] * count
+                    self.hg += 1
+                    self.tables[self.active ^ 1] = self.user_table()
+                    self.table_kinds[self.active ^ 1] = "heap-user-pt-candidate"
+                    commit, kind = True, 2
+        elif number in (9, 10, 11):
+            candidate = self.tables[self.active].copy()
+            need(self.table_kinds[self.active] in ("empty-anonymous", "anonymous"), "live anon table provenance")
+            if number == 9:
+                if row["rdx"] != 3 or row["r10"] != 0x22:
+                    value = -95
+                elif not length or row["r9"] % PAGE:
+                    value = -22
+                elif address or row["r9"]:
+                    value = -95
+                elif length > 64 * PAGE:
+                    value = -12
+                else:
+                    count = (length + PAGE - 1) // PAGE
+                    found = next((i for i in range(65 - count) if not any(self.anon[i:i + count])), None)
+                    if found is None:
+                        value = -12
+                    else:
+                        first = found
+                        for offset, pa in enumerate(self.alloc(count)):
+                            i = first + offset
+                            self.anon[i], self.permissions[i], candidate[i] = pa, 3, pa | NX | 7
+                        value, commit = ANON + first * PAGE, True
+            elif number == 11:
+                if address % PAGE or not length or length > U64 - PAGE + 1:
+                    value = -22
+                elif not ANON <= address < ANON + 64 * PAGE or length > ANON + 64 * PAGE - address:
+                    value = -95
+                else:
+                    first, count = (address - ANON) // PAGE, (length + PAGE - 1) // PAGE
+                    if any(self.anon[first:first + count]):
+                        for i in range(first, first + count):
+                            self.anon[i], self.permissions[i], candidate[i] = 0, None, 0
+                        commit = True
+            else:
+                if row["rdx"] not in (0, 1, 2, 3):
+                    value = -95
+                elif address % PAGE:
+                    value = -22
+                elif not length:
+                    pass
+                elif not ANON <= address < ANON + 64 * PAGE:
+                    value = -95
+                elif length > U64 - (PAGE - 1) or ((length + PAGE - 1) // PAGE) * PAGE > U64 - address:
+                    value = -12
+                else:
+                    first, requested = (address - ANON) // PAGE, (length + PAGE - 1) // PAGE
+                    while count < requested and first + count < 64 and self.anon[first + count]:
+                        count += 1
+                    value = 0 if count == requested else -12
+                    if count:
+                        permission = 0 if row["rdx"] == 0 else 1 if row["rdx"] == 1 else 3
+                        for i in range(first, first + count):
+                            self.permissions[i] = permission
+                            # The fixture never dereferences anon/heap, so no A/D is inherited.
+                            candidate[i] = self.anon[i] | NX | 4 | permission
+                        commit = True
+            if commit:
+                self.ag += 1
+                self.active ^= 1
+                self.tables[self.active] = candidate
+                self.table_kinds[self.active] = "anonymous"
+                self.last_anon = (value & U64, number, first, count)
+                kind = 1
+        else:
+            raise Rejected("request outside fixed VM plan")
+        if commit:
+            self.epoch += 1
+            self.previous_counters, self.last_account_kind = old_counters, kind
+        self.results.append(value & U64)
+        after = self.snapshot()
+        if not commit:
+            same(after["official"], before["official"], "no-op/refusal preserves all accounting64")
+            need(after["metadata"] == before["metadata"] and after["books"] == before["books"]
+                 and after["tables"] == before["tables"] and after["publication"] == before["publication"],
+                 "no-publication path preserves all public mapping/PMM bytes")
+        self.events.append(dict(number=number, result=value & U64, publication=commit, account_kind=kind,
+                                global_epoch=self.epoch, first=first, count=count,
+                                partial_prefix_errno=number == 10 and commit and value == -12))
+        return value & U64
+
+    def snapshot(self):
+        owners = self.owned()
+        metadata, used = metadata_for(self.ownership["regions"], owners)
+        need(used == self.ownership["used"], "same PMM layout")
+        counters = self.counters()
+        official = words(*counters, magic("HKMMAC03"), self.epoch, 0, 3)
+        books = (words(magic("HKVM0001"), 1, self.ag, 64, *self.anon),
+                 words(magic("HKVM0001"), 1, self.hg, 64, *self.heap))
+        live_a, live_h = sum(bool(x) for x in self.anon), sum(bool(x) for x in self.heap)
+        publication = words(magic("HKVMR002"), 2, self.ag, self.active, used,
+                            len(self.ownership["regions"]), live_a, len(self.ownership["pages"]) - len(owners),
+                            *self.last_anon, self.ag - 1, self.epoch, live_h, 0)
+        brk = words(magic("HIABRK01"), 1, self.bg, HEAP, self.current, HEAP_END, HEAP, HEAP_END)
+        return dict(official=official, counters=counters, books=books, publication=publication, brk=brk,
+                    metadata=metadata, tables=[table.copy() for table in self.tables],
+                    table_kinds=self.table_kinds.copy(), user_table=self.user_table(),
+                    global_epoch=self.epoch, anonymous_book_epoch=self.ag, heap_book_epoch=self.hg,
+                    byte_break_epoch=self.bg, current_break=self.current, active=self.active,
+                    heap=self.heap.copy(), anon=self.anon.copy(), permissions=self.permissions.copy(),
+                    account_stage=words(*counters, self.epoch - 1, self.epoch, 0, self.last_account_kind),
+                    old_projection=words(*self.previous_counters), new_projection=words(*counters))
+
+
+def prefix_expectations(plan, requests, ownership):
+    model = MappingReference(ownership)
+    snapshots = [model.snapshot()]
+    for row in requests:
+        model.step(row)
+        snapshots.append(model.snapshot())
+    for n, (state, literal) in enumerate(zip(snapshots, plan["literal_prefix_expectations"], strict=True)):
+        same(state["official"], bytes.fromhex(literal["official_account_hex"]), "literal accounting64 prefix " + str(n))
+        exact_identity(state["official"], literal["official_account_identity"], "literal accounting identity")
+        need(list(state["counters"]) == [literal["official_counters"][key]
+             for key in ("total_vm", "exec_vm", "stack_vm", "data_vm")], "set classification vs handwritten counters")
+        for key in ("global_epoch", "anonymous_book_epoch", "heap_book_epoch", "byte_break_epoch"):
+            need(state[key] == literal[key], "handwritten epoch: " + key)
+        need(state["current_break"] == int(literal["current_break"], 0)
+             and state["active"] == literal["active_anonymous_table"], "handwritten byte-break/parity")
+        need([i for i, pa in enumerate(state["heap"]) if pa] == literal["heap_slots"], "handwritten heap membership")
+        expected = [(row["slot"], row["normalized_permissions"]) for row in literal["anonymous_members"]]
+        need([(i, state["permissions"][i]) for i, pa in enumerate(state["anon"]) if pa] == expected,
+             "handwritten anon membership and permissions")
+        need(literal["ready_after_return"] == 0
+             and literal["expected_free_after_initial_claim_delta"] == -sum(bool(x) for x in state["heap"] + state["anon"]),
+             "handwritten PMM/consumed-stage relation")
+        if n:
+            need(model.results[n - 1] == int(literal["expected_return_rax"], 0), "handwritten syscall return")
+            need((state["official"] == snapshots[n - 1]["official"]) == literal["account_record_equal_to_previous"],
+                 "full no-op accounting equality")
+    return snapshots, model.results, model.events
+
+
+def validate_symbols(symbols, memory):
+    start, end = symbols["__kernel_start"], symbols["__kernel_end"]
+    need(start == 0x100000 and start < end <= 0x5df000 and end % PAGE == 0 and len(memory) == end - start,
+         "complete linked kernel memory extent")
+    root = symbols["system_context"]
+    aliases = {"anon_context": 0, "pmm_metadata": 4096, "anon_book": 8192,
+               "anon_stage_metadata": 12288, "anon_stage_book": 16384,
+               "anon_pt_a": 32768, "anon_pt_b": 36864, "anon_context_end": 40960,
+               "pmm_work": 40960, "paging_request": 53248, "user_memory_work": 53312,
+               "frame_bridge_context": 65600, "system_context_end": 122880}
+    need(root % PAGE == 0 and start <= root and root + 122880 <= end, "complete owned system context")
+    for name, offset in aliases.items():
+        need(symbols[name] == root + offset, "source-defined system alias: " + name)
+    need(symbols["pml4"] % PAGE == 0, "page table root alignment")
+    for i, name in enumerate(TABLE_NAMES):
+        need(symbols[name] == symbols["pml4"] + i * PAGE, "original six table layout")
+    need(symbols["user_first"] % PAGE == 0 and symbols["user_second"] == symbols["user_first"] + PAGE,
+         "fixed copy page layout")
+    external = [(root, 122880), (symbols["pml4"], 24576), (symbols["boot_work"], 16384),
+                (symbols["user_first"], 8192)]
+    for i, (base, size) in enumerate(external):
+        need(start <= base and base + size <= end, "physical root lies in runtime")
+        for old, extent in external[:i]:
+            need(base + size <= old or old + extent <= base, "physical roots disjoint")
+    need(not {"user_stack", "user_page", "user_data"} & symbols.keys(), "no native claimed-page address substitutes")
+    def get(name, size):
+        need(name in symbols, "missing immutable ELF symbol: " + name)
+        return span(memory, symbols[name] - start, size, "whole physical root: " + name)
+    return get
+
+
+def verify_context(context, symbols, ownership, expected):
+    need(len(context) == 122880, "complete system context")
+    header = words(magic("HKVMC002"), 2, symbols["__kernel_start"], symbols["__kernel_end"],
+                   symbols["pml4"], symbols["pdpt"], symbols["kernel_pd"], symbols["user_pd"],
+                   symbols["anon_context"], 40960, symbols["anon_pt_a"], symbols["anon_pt_b"],
+                   ANON, 64, LOW, HIGH, symbols["pmm_work"], 12288, symbols["user_memory_work"], 12288,
+                   4096, 544, 4096, 752, 8736, 16928, 2048, 24576, HEAP, HEAP_END, 5184, 0)
+    same(context[:256], header, "whole v2 seeded configuration")
+    same(context[1168:1208], words(CODE, CODE + PAGE, DATA, DATA + 4 * PAGE, HEAP_END), "seed accepted ELF span and ceiling")
+    for at, raw, label in ((256, expected["publication"], "complete publication128"),
+                           (752, expected["brk"], "complete byte-break64"),
+                           (1280, expected["official"], "complete official64"),
+                           (1344, expected["account_stage"], "consumed account staging64"),
+                           (1488, expected["old_projection"], "last original projection32"),
+                           (1520, expected["new_projection"], "last new projection32"),
+                           (4096, expected["metadata"], "whole dynamic PMM metadata4096"),
+                           (8192, expected["books"][0], "all64 live anonymous owners and header"),
+                           (8736, expected["books"][1], "all64 live heap owners and header"),
+                           (12288, expected["metadata"], "complete staged PMM metadata4096"),
+                           (16384, expected["books"][0], "all64 staged anonymous owners and header"),
+                           (16928, expected["books"][1], "all64 staged heap owners and header"),
+                           (40960, ownership["pool"], "whole original initial PMM work12288"),
+                           (53312, ownership["claim"], "whole original claim work12288")):
+        same(span(context, at, len(raw)), raw, label)
+    same(context[53248:53312], words(3, symbols["__kernel_start"], symbols["__kernel_end"],
+                                   symbols["pml4"], 0, 0, 0, symbols["user_first"]), "original paging request64")
+    for i, table in enumerate(expected["tables"]):
+        same(context[32768 + PAGE * i:36864 + PAGE * i], words(*table),
+             "entire anon buffer " + str(i) + " as " + expected["table_kinds"][i])
+    return dict(official64=identity(expected["official"]), epoch=expected["global_epoch"], ready=0,
+                pm_metadata=identity(expected["metadata"]), anon_members=sum(bool(x) for x in expected["anon"]),
+                heap_members=sum(bool(x) for x in expected["heap"]), table_roles=expected["table_kinds"],
+                both_whole_live_and_staged_books=True, no_PA_expectation_from_native_output=True)
+
+
+def verify_page_tables(raw, context, symbols, ownership, expected):
+    need(len(raw) == 24576, "whole six fixed page tables")
+    wanted, masks = [0] * 3072, [0] * 3072
+    wanted[0], wanted[256] = symbols["pdpt"] | 7, symbols["pdpt"] | 3
+    wanted[512], wanted[513] = symbols["kernel_pd"] | 7, symbols["user_pd"] | 7
+    for i in range(512):
+        wanted[1024 + i] = (i << 21) | 0x83
+    wanted[1027] = symbols["copy_pt"] | 7
+    wanted[1536], wanted[1537] = symbols["user_first"] | NX | 7, symbols["user_second"] | NX | 7
+    wanted[2047], wanted[2048] = 0x7ff000 | NX | 3, symbols["user_pt"] | 7
+    wanted[2049] = symbols["anon_pt_a" if expected["active"] == 0 else "anon_pt_b"] | 7
+    wanted[2560:] = expected["user_table"]
+    fixed_user_indices = {2560, 2562, 2564, 2565, 2566, 2567}
+    for i, value in enumerate(wanted):
+        if not value & 1:
+            continue
+        if (1024 <= i < 1536 and value & 128) or 1536 <= i < 2048 or i in fixed_user_indices:
+            masks[i] = 0x60
+        elif i < 2560:
+            masks[i] = 0x20
+        # Heap PTEs are not accessed by this program: exact including A/D.
+    actual = qs(raw)
+    for i, (got, value, mask) in enumerate(zip(actual, wanted, masks, strict=True)):
+        need(got & (U64 ^ mask) == value, "fixed/live table PTE " + str(i))
+    tables = {symbols[name]: actual[i * 512:(i + 1) * 512] for i, name in enumerate(TABLE_NAMES)}
+    for i, name in enumerate(("anon_pt_a", "anon_pt_b")):
+        table = qs(context[32768 + PAGE * i:36864 + PAGE * i])
+        need(table == expected["tables"][i], "full scratch/history table identity")
+        tables[symbols[name]] = table
+    def translate(address):
+        pointer, user, write, nx = symbols["pml4"], True, True, False
+        for level, shift in enumerate((39, 30, 21, 12)):
+            need(pointer in tables, "bounded linked table walk")
+            entry = tables[pointer][(address >> shift) & 511]
+            if not entry & 1:
+                return None
+            user, write, nx = user and bool(entry & 4), write and bool(entry & 2), nx or bool(entry & NX)
+            if level == 2 and entry & 128:
+                return ((entry & 0x000fffffffe00000) + (address & 0x1fffff), user, write, not nx)
+            pointer = entry & 0x000ffffffffff000
+        return (pointer + (address & 4095), user, write, not nx)
+    fixed = [(CODE, ownership["claimed"][1], False, True), (STACK, ownership["claimed"][0], True, False)]
+    fixed += [(DATA + i * PAGE, ownership["claimed"][2 + i], True, False) for i in range(4)]
+    fixed += [(COPY, symbols["user_first"], True, False), (COPY + PAGE, symbols["user_second"], True, False)]
+    for va, pa, write, executable in fixed:
+        for delta in (0, PAGE - 1):
+            need(translate(va + delta) == (pa + delta, True, write, executable), "exact fixed user mapping")
+    for base, frames, permissions in ((HEAP, expected["heap"], [3] * 64),
+                                      (ANON, expected["anon"], expected["permissions"])):
+        for i, pa in enumerate(frames):
+            wanted_mapping = None if not pa or permissions[i] == 0 else (pa, True, bool(permissions[i] & 2), False)
+            need(translate(base + i * PAGE) == wanted_mapping, "all heap/anon translations")
+    for address in (CODE + PAGE, STACK + PAGE, COPY + 2 * PAGE, 0x60f000, *range(0x610000, 0x615000, PAGE), 0x615000):
+        need(translate(address) is None, "fixed guard/retired loader alias")
+        if 0x60f000 <= address <= 0x615000:
+            need(translate(0xffff800000000000 + address) is None, "high retired loader alias")
+    for pa in ownership["claimed"]:
+        need(translate(pa) == (pa, False, True, True), "supervisor physical claim identity alias")
+    return dict(words_compared=3072 + 1024, fixed_user_mappings=8, copy_pages_counted=2,
+                extra_copy_PMM_allocations=0, absent_entries_exact=True, owned_PROT_NONE_exact=True,
+                current_inactive_buffer_role=expected["table_kinds"][expected["active"] ^ 1],
+                both_copy_leaf_paths_and_parent_unchanged=True, loader_aliases_absent=True,
+                hardware_mask_scope="present fixed leaves0x60 and present nonleaves0x20 only; anon/heap/scratch exact")
+
+
+def verify_runtime_images(image, loader_image, memory):
+    """Bind physical roots to the original linked ELF, not a JSON address list."""
+    runtime, loader = elf_data(image, 2), elf_data(loader_image, 1)
+    need(runtime["symbols"] and runtime["entry"] == loader["entry"], "original runtime/loader entry")
+    signature = lambda p: [(x["virtual"], x["physical"], x["filesz"], x["memsz"], x["flags"], x["payload"])
+                           for x in p["loads"]]
+    need(signature(runtime) == signature(loader), "all loader PT_LOAD bytes and physical extents equal linked ELF")
+    symbols = runtime["symbols"]
+    get = validate_symbols(symbols, memory)
+    readonly = 0
+    for load in runtime["loads"]:
+        need(load["virtual"] == load["physical"]
+             and symbols["__kernel_start"] <= load["physical"]
+             and load["physical"] + load["memsz"] <= symbols["__kernel_end"], "identity-loaded runtime")
+        if not load["flags"] & 2:
+            same(span(memory, load["physical"] - symbols["__kernel_start"], load["filesz"]),
+                 load["payload"], "whole unchanged runtime code and readonly segment")
+            readonly += load["filesz"]
+    need(readonly > 0, "immutable linked code retained")
+    return runtime, get, readonly
+
+
+def verify_program(linked_raw, init, program, requests, stop_after, token, source_raw):
+    need(identity(source_raw)["git_blob"] == FIXTURE_ID, "exact frozen ordinary guest source")
+    need(type(stop_after) is int and 0 <= stop_after <= 26 and type(token) is int
+         and 0 < token <= U64, "bound prefix and fresh nonzero token")
+    linked = elf_data(linked_raw, 2)
+    names = ("_start", "user_page", "user_syscall", "user_return", "user_pause", "user_pause_end",
+             "user_plan", "user_plan_end", "STOP_AFTER", "RUN_TOKEN")
+    syms = {name: linked["symbols"][name] for name in names}
+    need(syms["_start"] == syms["user_page"] == linked["entry"] == CODE + 256
+         and syms["STOP_AFTER"] == stop_after and syms["RUN_TOKEN"] == token,
+         "actual assembled entry and --defsym prefix/token")
+    sections = [section for section in linked["sections"] if section["name"] == ".text"]
+    need(len(sections) == 1 and sections[0]["address"] == CODE + 256, "single actual guest text section")
+    code = sections[0]["payload"]
+    need(0 < len(code) <= 2751 and len(code) <= 3840, "source-derived conservative text/page budget")
+    same(elf_virtual(linked, syms["user_syscall"], 2), b"\x0f\x05", "original syscall instruction")
+    need(syms["user_return"] == syms["user_syscall"] + 2, "actual SYSRET return address")
+    same(elf_virtual(linked, syms["user_pause"], 4), b"\xf3\x90\xeb\xfc", "original user-owned pause loop")
+    need(syms["user_pause_end"] == syms["user_pause"] + 4
+         and syms["user_pause_end"] <= syms["user_plan"]
+         and syms["user_plan"] % 8 == 0
+         and syms["user_plan_end"] == syms["user_plan"] + 26 * 64,
+         "actual complete fixed request table extent")
+    table = b"".join(words(*(row[key] for key in ("nr", "rdi", "rsi", "rdx", "r10", "r8", "r9", "reserved")))
+                     for row in requests)
+    same(elf_virtual(linked, syms["user_plan"], len(table)), table, "all 26 complete original request rows")
+    need(len(init) == 4352, "complete original /bin/init input4352")
+    expected = bytearray(4352)
+    expected[:16] = b"\x7fELF\x02\x01\x01" + bytes(9)
+    struct.pack_into("<HHIQQQIHHHHHH", expected, 16, 2, 62, 1, CODE + 256, 64, 0, 0, 64, 56, 2, 0, 0, 0)
+    struct.pack_into("<IIQQQQQQ", expected, 64, 1, 5, 0, CODE, CODE, 256 + len(code), PAGE, PAGE)
+    struct.pack_into("<IIQQQQQQ", expected, 120, 1, 6, PAGE, DATA, DATA, 256, 16384, PAGE)
+    expected[256:256 + len(code)] = code
+    expected[PAGE:] = init[PAGE:]
+    same(init, bytes(expected), "entire original two-PT_LOAD packaging, code and zero gaps")
+    need(program["entry"] == CODE + 256 and program["initial_rsp"] == RSP
+         and program["token"] == token and program["actual_syscall_goal"] == stop_after,
+         "original program receipt boundary")
+    for key in ("_start", "user_page", "user_syscall", "user_return", "user_pause", "user_pause_end"):
+        need(program["symbols"][key] == syms[key], "reported address equals complete ELF symbol: " + key)
+    need(program["bytes"] == len(init) and program["sha256"] == identity(init)["sha256"], "program original input identity")
+    return dict(symbols=syms, code_bytes=len(code), code_file_bytes=256 + len(code),
+                text=identity(code), init=identity(init), table=identity(table))
+
+
+def returned_record(request, result, user_return):
+    """Full original 20-qword register/selector capture; no digest shortcut."""
+    regs = dict(r15=0x1111000010101010, r14=0x2222000020202020, r13=0x3333000030303030,
+                r12=0x4444000040404040, r11=0x202, rbp=0x9999000090909090,
+                rbx=0xeeee0000e0e0e0e0, rcx=user_return, rax=result,
+                **{name: request[name] for name in ("rdi", "rsi", "rdx", "r10", "r8", "r9")})
+    order = ("r15", "r14", "r13", "r12", "r11", "r10", "r9", "r8", "rbp", "rdi", "rsi", "rdx", "rcx", "rbx", "rax")
+    prefix = words(*(regs[name] for name in order))
+    return prefix + words(RSP, 0x202, 0x43, 0x3b, 0x3b), prefix + words(user_return, 0x43, 0x202, RSP, 0x3b)
+
+
+def verify_user_pages(frames, init, program_info, requests, results, stop_after, token):
+    need(set(frames) == set(FRAME_NAMES) and all(len(raw) == PAGE for raw in frames.values()), "six complete predicted frames")
+    same(frames["code"], init[:PAGE], "complete readonly guest code page")
+    stack = bytearray(bytes(3904) + words(1, STACK + 4032, 0, 0, 3, CODE + 64, 4, 56, 5, 2, 6, PAGE,
+                                       9, CODE + 256, 0, 0) + b"/bin/init\0" + bytes(54))
+    if stop_after:
+        struct.pack_into("<Q", stack, 3896, 0x202)
+    same(frames["stack"], bytes(stack), "whole initial argv/auxv stack and sole flags-push slot")
+    expected = bytearray(16384)
+    expected[:256] = init[PAGE:]
+    expected[264:272], expected[296:312] = words(RSP), words(token, stop_after)
+    records, last_frame = [], bytes(160)
+    for index in range(stop_after):
+        record, last_frame = returned_record(requests[index], results[index], program_info["symbols"]["user_return"])
+        expected[512 + 160 * index:672 + 160 * index] = record
+        records.append(identity(record))
+    if stop_after:
+        expected[14976:15136] = record
+    expected[15200:15216] = words(stop_after, token)
+    actual = b"".join(frames["data" + str(i)] for i in range(4))
+    same(actual, bytes(expected), "all four data pages, complete160B records, scratch, counters and untouched bytes")
+    return dict(records=records, record_bytes=160 * stop_after, complete_data_bytes=16384,
+                unused_records_and_all_other_bytes_compared=True, returned_frames=stop_after,
+                last_frame=last_frame, data_identity=identity(actual), stack_identity=identity(bytes(stack)))
+
+
+def verify_runtime_receipts(get, symbols, init, program_info, stop_after, results, last_frame):
+    d = [0] * 32
+    d[0], d[1], d[2] = magic("HDKINIT1"), 1, 11
+    d[4] = d[5] = stop_after
+    d[6] = d[7] = 1
+    d[8], d[9], d[10], d[11], d[12], d[13] = 2, 1, 5, 5, 1, 1
+    d[14] = results[stop_after - 1] if stop_after else 0
+    d[16] = d[18] = 1
+    d[20], d[21], d[22], d[29], d[30] = len(init), CODE + 256, RSP, symbols["boot_top"], 1
+    if stop_after:
+        d[23], d[24], d[25], d[26] = symbols["syscall_top"] - 224, symbols["syscall_top"] - 160, symbols["syscall_top"] - 160, 5
+    same(get("runtime_state", 256), words(*d), "all32 runtime observations, counts and failure slots")
+    same(get("captured_frame", 8), words(symbols["syscall_top"] - 160 if stop_after else 0), "last raw-frame ownership")
+    if stop_after:
+        same(get("syscall_stack", 262144)[-160:], last_frame, "all160 bytes of original last native raw frame")
+    for name in ("pmm_init_state", "user_memory_claim_state", "paging_reload_state", "loader_alias_retire_state", "anon_init_state"):
+        same(get(name, 16), words(1, 0), "original invocation/status: " + name)
+    same(get("paging_receipt", 32), words(1, symbols["pml4"], 17, 1), "whole paging receipt")
+    same(get("loader_alias_retire_receipt", 64),
+         words(magic("HKLDR001"), 1, symbols["pml4"], 0x610000, 5, symbols["pml4"], symbols["pml4"], 0),
+         "whole loader retirement receipt")
+    for name, size in (("process_state", 32), ("fault_record", 256), ("stop_report_state", 16), ("load_scratch", 64),
+                       ("plan_status", 40), ("fill_status", 40), ("user_first", PAGE), ("user_second", PAGE)):
+        same(get(name, size), bytes(size), "unchanged/zero original root: " + name)
+    plans = words(0, program_info["code_file_bytes"], PAGE, 0, 0)
+    plans += b"".join(words(PAGE, 256, 16384, 0, i) for i in range(4))
+    same(get("load_plans", 200), plans, "all five page-plan records")
+    same(get("load_reply", 32), words(CODE + 256, 64, 56, 2), "whole ELF admission result")
+    same(get("fill_receipts", 80), (b"\xa5" + bytes(15)) * 5, "whole page-fill receipts")
+    same(get("elf_envelope", 65576), plans[-40:] + init + bytes(65536 - len(init)), "whole retained original input ELF and tail")
+    need(symbols["syscall_top"] - symbols["syscall_stack"] == 262144
+         and symbols["boot_top"] - symbols["boot_stack"] == 65536, "unchanged owned stack extents")
+    return dict(runtime_state_bytes=256, native_raw_frame_bytes=160 if stop_after else 0,
+                original_calls=stop_after, no_fail_stop=True, process_still_live=True,
+                both_copy_page_contents_unchanged=True, input_ELF_complete=True)
+
+
+def parse_cpu(raw):
+    text = raw.decode("utf-8")
+    result = {}
+    for name in ("rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15",
+                 "rip", "cr0", "cr2", "cr3", "cr4", "efer", "rfl", "cs", "ss", "ds", "es", "fs", "gs"):
+        matches = re.findall(r"\b" + name + r"\s*=([0-9a-f]+)", text, re.I)
+        need(len(matches) == 1, "one actual CPU field: " + name)
+        result[name] = int(matches[0], 16)
+    for name in ("cpl", "hlt", "smm"):
+        matches = re.findall(r"\b" + name + r"=(\d+)", text, re.I)
+        need(len(matches) == 1, "one actual CPU mode: " + name)
+        result[name] = int(matches[0])
+    return result
+
+
+def verify_cpu(raw, machine, symbols, guest_symbols):
+    cpu = parse_cpu(raw)
+    need(all(machine["cpu"][key] == value for key, value in cpu.items()), "normalized CPU fields equal original text")
+    need((cpu["cpl"], cpu["cs"], cpu["ss"], cpu["gs"], cpu["rsp"], cpu["hlt"], cpu["smm"], cpu["efer"])
+         == (3, 0x43, 0x3b, 0x3b, RSP, 0, 0, 0xd01), "original completed CPL3 boundary")
+    need(cpu["cr3"] == symbols["pml4"] and cpu["cr2"] == 0
+         and cpu["cr0"] & 0x80010001 == 0x80010001 and cpu["cr4"] & 0x20
+         and cpu["cr4"] & 0x211000 == 0, "original paging/WP/NXE and no PCID/SMEP/SMAP contract")
+    need(cpu["rip"] in (guest_symbols["user_pause"], guest_symbols["user_pause"] + 2), "actual user-owned pause loop")
+    need(machine["stopped_reason"] == "user-owned-pause-loop" and machine["live_user_observed_at_cpl3"] is True,
+         "external readout completed only at original safe boundary")
+    return cpu
+
+
+def original_role(files, path):
+    need(type(path) is str and path.startswith("/") and "\x00" not in path
+         and "\n" not in path and "\r" not in path, "original absolute path text")
+    roles = [name for name, row in files.entries.items() if row.get("original_path") == path]
+    need(len(roles) == 1, "one fixed saved file for original path")
+    return roles[0]
+
+
+def original_file(files, row, label):
+    need(type(row) is dict and type(row.get("path")) is str, "original file receipt: " + label)
+    raw = files.read(original_role(files, row["path"]))
+    got = identity(raw)
+    need(row.get("bytes") == got["bytes"] and row.get("sha256") == got["sha256"], "whole original file receipt: " + label)
+    if "git_blob" in row:
+        need(row["git_blob"] == got["git_blob"], "original Git identity: " + label)
+    return raw
+
+
+def verify_fixture_commands(files, program, stop_after, token):
+    """Inspect retained command records; this never calls their executable."""
+    commands = program["commands"]
+    need(type(commands) is list and 2 <= len(commands) <= 3, "original finite as/ld[/objdump] commands")
+    source_path = program["source"]["path"]
+    object_path = program["object"]["path"]
+    linked_path = program["linked"]["path"]
+    kinds = []
+    for command in commands:
+        argv = command["argv"]
+        need(type(argv) is list and argv and all(type(s) is str and "\x00" not in s for s in argv)
+             and command["exit"] == 0, "original successful fixture command")
+        kind = PurePosixPath(argv[0]).name
+        need(kind in ("as", "x86_64-linux-gnu-as", "ld", "x86_64-linux-gnu-ld", "ld.bfd", "x86_64-linux-gnu-ld.bfd",
+                      "objdump", "x86_64-linux-gnu-objdump"), "fixture-only original tool")
+        if kind.endswith("-as") or kind == "as":
+            tail = argv[1:]
+            need(tail and tail.pop(0) == "--64", "original assembler class")
+            definitions = {}
+            while tail and (tail[0] == "--defsym" or tail[0].startswith("--defsym=")):
+                option = tail.pop(0)
+                definition = tail.pop(0) if option == "--defsym" and tail else option[len("--defsym="):]
+                pair = definition.split("=", 1)
+                need(len(pair) == 2 and pair[0] in ("STOP_AFTER", "RUN_TOKEN") and pair[0] not in definitions,
+                     "only explicit original fixture symbols")
+                definitions[pair[0]] = int(pair[1], 0)
+            need(definitions == {"STOP_AFTER": stop_after, "RUN_TOKEN": token}
+                 and tail == ["-o", object_path, source_path], "exact ordinary prefix assembler arguments")
+            kinds.append("as")
+        elif kind in ("ld", "x86_64-linux-gnu-ld", "ld.bfd", "x86_64-linux-gnu-ld.bfd"):
+            need(argv[1:] == ["-nostdlib", "-z", "noexecstack", "-Ttext=0x40000100", "--entry=_start", "-o", linked_path, object_path],
+                 "exact original fixture linker arguments")
+            kinds.append("ld")
+        else:
+            need(argv[1:] == ["-dr", linked_path], "original optional fixture disassembly")
+            kinds.append("objdump")
+        for name in ("stdout", "stderr"):
+            raw = files.read(original_role(files, command[name]))
+            need(identity(raw)["sha256"] == command[name + "_sha256"], "entire original fixture stream: " + name)
+    need(kinds in (["as", "ld"], ["as", "ld", "objdump"]), "original fixture command order, no other execution")
+    need(original_file(files, program["source"], "fixture source") == files.read("guest_source"), "same fixture source path")
+    need(original_file(files, program["object"], "fixture object") == files.read("guest_object"), "same fixture object path")
+    need(original_file(files, program["linked"], "fixture linked ELF") == files.read("guest_linked"), "same fixture linked ELF path")
+    return dict(original_command_count=len(commands), commands_verified=kinds, commands_executed_by_reader=0)
+
+
+def verify_machine_command(machine, launch, prefix, common_rows, symbols, ram_mib, board, qemu):
+    need(board in ("pc", "q35") and type(ram_mib) is int and 16 <= ram_mib <= 4096,
+         "fixed original positive board/RAM domain")
+    need(type(machine["readonly_media"]) is bool and machine["timeout_seconds"] == 180
+         and machine["returncode"] == 0 and "error" not in machine,
+         "original180s process termination and success")
+    need(machine["termination_method"] == "external QMP stop, memory observation, then QMP quit",
+         "original external-stop method")
+    for key, value in launch.items():
+        if key == "dumps":
+            need(value == {}, "original launch precedes all saved dumps")
+        else:
+            need(machine.get(key) == value, "launch/final original field: " + key)
+    frozen, created = prefix["runtime_frozen_monotonic_ns"], prefix["input_created_monotonic_ns"]
+    start, stopped, ended = (machine[key] for key in ("started_monotonic_ns", "stopped_monotonic_ns", "finished_monotonic_ns"))
+    need(all(type(x) is int and x > 0 for x in (frozen, created, start, stopped, ended))
+         and frozen < created <= start < stopped <= ended,
+         "fresh input after freeze and before this independent boot")
+    argv = machine["command"]
+    need(type(argv) is list and all(type(s) is str and "\0" not in s for s in argv), "actual QEMU argv")
+    base = [qemu["path"], "-machine", board, "-accel", "tcg", "-cpu", "qemu64", "-smp", "1", "-m", str(ram_mib) + "M",
+            "-nodefaults", "-no-user-config", "-display", "none", "-serial", "none", "-no-reboot",
+            "-kernel", common_rows["loader_elf"]["original_path"]]
+    need(argv[:len(base)] == base, "original single-BSP TCG command prefix")
+    tail = argv[len(base):]
+    need(len(tail) in (18, 20) and tail[0] == tail[2] == "-blockdev", "original complete device/QMP tail")
+    first, second = strict_json(tail[1].encode()), strict_json(tail[3].encode())
+    readonly = machine["readonly_media"]
+    need(first == {"driver": "file", "filename": prefix["files"]["disk"]["original_path"], "node-name": "ext2-file",
+                   "read-only": readonly, "auto-read-only": False}
+         and second == {"driver": "raw", "file": "ext2-file", "node-name": "ext2", "read-only": readonly, "auto-read-only": False},
+         "exact original block device, no overlay or alternate backing")
+    bus = "pci.0" if board == "pc" else "pcie.0"
+    need(tail[4:10] == ["-device", "virtio-blk-pci-transitional,drive=ext2,num-queues=1,queue-size=1024,vectors=0,bus=" + bus + ",addr=4",
+          "-chardev", "file,id=debug,path=" + prefix["files"]["debug"]["original_path"],
+          "-device", "isa-debugcon,iobase=0xe9,chardev=debug"], "original devices and debug output")
+    need(tail[10] == "-chardev" and re.fullmatch(r"socket,id=qmp,fd=[1-9][0-9]{0,5}", tail[11])
+         and tail[12:16] == ["-mon", "chardev=qmp,mode=control", "-d", "int"]
+         and tail[16:18] == ["-D", prefix["files"]["hardware"]["original_path"]], "original QMP and complete hardware log")
+    # Older helper argv contains18 tail arguments, plus optional -initrd2.
+    modules = prefix.get("module_inputs", [])
+    need(len(modules) <= 1, "original QEMU one-initrd interface")
+    need(tail[18:] == (["-initrd", prefix["files"][modules[0]]["original_path"]] if modules else []),
+         "only fixed original optional module")
+    image = machine["image"]
+    need(image["path"] == common_rows["loader_elf"]["original_path"]
+         and all(image[key] == common_rows["loader_elf"][key] for key in ("bytes", "sha256")), "actually launched original loader bytes")
+    return dict(started_monotonic_ns=start, stopped_monotonic_ns=stopped, finished_monotonic_ns=ended,
+                board=board, ram_mib=ram_mib, single_BSP=True, timeout_seconds=180)
+
+
+def verify_qmp(raw, expected_dumps, cpu_raw, pic_raw, symbols, ownership, token, stop_after):
+    """Consume the entire original transcript; reject every write/injection command."""
+    lines = raw.splitlines()
+    need(1 <= len(lines) <= 100000, "bounded complete QMP transcript")
+    pending, next_id, previous_ns, greetings = None, 1, -1, 0
+    running, quit_seen, queried_stopped = True, False, False
+    dump_seen, polls, cpus, pics, stop_count, resume_count = {}, [], [], [], 0, 0
+    returned_count = 0
+    done_address = ownership["claimed"][5] + 2920  # DATA+15208: fourth private data page.
+    counter_address = done_address - 8
+    for line_index, line in enumerate(lines):
+        row = strict_json(line)
+        need(set(row) == {"kind", "monotonic_ns", "value"} and type(row["monotonic_ns"]) is int
+             and row["monotonic_ns"] >= previous_ns, "original QMP record shape/time")
+        previous_ns = row["monotonic_ns"]
+        value, kind = row["value"], row["kind"]
+        need(type(value) is dict, "original QMP object")
+        if kind == "greeting":
+            need(line_index == 0 and "QMP" in value and greetings == 0, "one initial QMP greeting")
+            greetings += 1
+            continue
+        need(greetings == 1, "QMP initialized")
+        if kind == "request":
+            need(pending is None and not quit_seen and value.get("id") == next_id
+                 and set(value) <= {"execute", "arguments", "id"}, "serial original QMP requests")
+            execute = value.get("execute")
+            need(execute in ("qmp_capabilities", "stop", "cont", "query-status", "quit", "human-monitor-command"),
+                 "no QMP mutation/injection command")
+            if execute != "human-monitor-command":
+                need("arguments" not in value, "original argumentless QMP control")
+            if next_id == 1:
+                need(execute == "qmp_capabilities", "original capabilities first")
+            else:
+                need(execute != "qmp_capabilities", "one capability negotiation")
+            pending = dict(value)
+            if execute == "human-monitor-command":
+                arguments = value.get("arguments")
+                need(type(arguments) is dict and set(arguments) == {"command-line"}, "one original HMP argument")
+                text = arguments["command-line"]
+                need(type(text) is str, "HMP string")
+                if text in ("info registers", "info pic"):
+                    need(not running, "CPU/PIC snapshot only after original stop")
+                else:
+                    save = re.fullmatch(r'pmemsave (0x[0-9a-f]+) ([0-9]+) "([^"\r\n]+)"', text)
+                    poll = re.fullmatch(r"xp /([1-9][0-9]*)gx (0x[0-9a-f]+)", text)
+                    need(save is not None or poll is not None, "only physical read/dump HMP; never memory/register writes")
+                    if save:
+                        address, size, path = int(save[1], 16), int(save[2]), save[3]
+                        need(path in expected_dumps and path not in dump_seen, "one declared original pmemsave path")
+                        row_expected = expected_dumps[path]
+                        need((address, size) == (row_expected["address"], row_expected["bytes"]), "ELF/loader-derived pmemsave range")
+                        if not row_expected["prediction"]:
+                            need(not running and queried_stopped, "final physical dump after verified stop")
+                        pending["saved_path"] = path
+                    else:
+                        count, address = int(poll[1]), int(poll[2], 16)
+                        need((address, count) in ((symbols["runtime_state"], 32), (done_address, 1), (counter_address, 1)),
+                             "original bounded live poll addresses from independently predicted frames")
+                        pending["poll"] = (address, count)
+            next_id += 1
+        elif kind == "response":
+            if "event" in value:
+                need("id" not in value and "error" not in value, "original asynchronous QMP event")
+                continue
+            need(pending is not None and value.get("id") == pending["id"] and "return" in value and "error" not in value,
+                 "complete successful original QMP response")
+            execute, reply = pending["execute"], value["return"]
+            if execute == "stop":
+                running, stop_count = False, stop_count + 1
+            elif execute == "cont":
+                need(not running, "resume follows original stop")
+                running, resume_count, queried_stopped = True, resume_count + 1, False
+            elif execute == "query-status":
+                need(type(reply) is dict and reply.get("running") is False and not running, "actual final QMP stopped state")
+                queried_stopped = True
+            elif execute == "quit":
+                need(not running and queried_stopped, "original quit only after stopped raw observation")
+                quit_seen = True
+            elif execute == "human-monitor-command":
+                text = pending["arguments"]["command-line"]
+                need(type(reply) is str, "complete original HMP text result")
+                if "saved_path" in pending:
+                    path = pending["saved_path"]
+                    need(reply == expected_dumps[path]["monitor_response"], "pmemsave original response retained")
+                    dump_seen[path] = True
+                elif "poll" in pending:
+                    address, count = pending["poll"]
+                    values = [int(x, 16) for line in reply.splitlines()
+                              for x in re.findall(r"0x([0-9a-f]+)", line.split(":", 1)[-1], re.I)]
+                    need(len(values) == count, "full original physical poll value count")
+                    polls.append((address, values))
+                elif text == "info registers":
+                    cpus.append(reply.encode("utf-8"))
+                else:
+                    pics.append(reply.encode("utf-8"))
+            pending = None
+            returned_count += 1
+        else:
+            raise Rejected("unknown original QMP record kind")
+    need(pending is None and quit_seen and stop_count == resume_count + 1
+         and set(dump_seen) == set(expected_dumps), "complete final stop, all raw dumps, all original responses and quit")
+    need(cpus and cpus[-1] == cpu_raw and pics == [pic_raw], "original final CPU/PIC text bytes, including line endings")
+    dones = [values[0] for address, values in polls if address == done_address]
+    counters = [values[0] for address, values in polls if address == counter_address]
+    need(dones and dones[-1] == token and counters and counters[-1] == stop_after,
+         "actual user-owned completion token/counter polls")
+    states = [values for address, values in polls if address == symbols["runtime_state"]]
+    # A live poll may race the last callback. The stopped raw runtime_state,
+    # checked separately, must be phase11; do not impose it on an earlier poll.
+    need(states and states[-1][13] == 1 and states[-1][15] == 0,
+         "native user entry and no fail-stop at final live poll")
+    return dict(records=len(lines), completed_requests=returned_count, complete_original_transcript=True,
+                raw_dump_count=len(dump_seen), original_stop_count=stop_count, original_resume_count=resume_count,
+                guest_write_or_register_injection_commands=0, frame_PAs_derived_from_loader=True)
+
+
+def verify_dump_map(files, machine, prediction, symbols, loader, ownership):
+    expected_ranges = {
+        "low-memory": (0, 1048576),
+        "kernel-memory": (symbols["__kernel_start"], symbols["__kernel_end"] - symbols["__kernel_start"]),
+        "extra-metadata": (symbols["__kernel_end"], 0x5df000 - symbols["__kernel_end"]),
+        "dma-reservation": (0x5df000, 0xb000),
+        "context-reservation": (0x5ef000, 0x2000),
+        "snapshot-reservation": (0x7ff000, 0x402000),
+    }
+    expected_ranges.update({"allocated-user-" + name: (pa, PAGE) for name, pa in zip(FRAME_NAMES, ownership["claimed"], strict=True)})
+    expected_ranges.update({"module-" + str(i): (first, last - first) for i, (first, last) in enumerate(loader["modules"])})
+    need(type(machine["dumps"]) is dict and set(machine["dumps"]) == set(expected_ranges), "exact original whole dump roots")
+    qmp_ranges, raw_dumps = {}, {}
+    for name, (address, size) in expected_ranges.items():
+        row = machine["dumps"][name]
+        need((row["address"], row["bytes"]) == (address, size), "independently derived dump address/size: " + name)
+        raw = original_file(files, row["file"], name)
+        need(raw == files.read("dump-" + name) and len(raw) == size, "whole exact raw dump role: " + name)
+        path = row["file"]["path"]
+        need(path not in qmp_ranges, "unique raw dump target")
+        qmp_ranges[path] = dict(address=address, bytes=size, monitor_response=row["monitor_response"], prediction=False)
+        raw_dumps[name] = raw
+    roots = prediction["inputs"]
+    expected_prediction = {"low-memory": (0, 1048576),
+                           "extra-metadata": (symbols["__kernel_end"], 0x5df000 - symbols["__kernel_end"]),
+                           "boot-request": (symbols["boot_request"], 32), "boot-work": (symbols["boot_work"], 16384)}
+    need(set(roots) == set(expected_prediction), "four original immutable prediction roots")
+    early = {}
+    for name, (address, size) in expected_prediction.items():
+        row = roots[name]
+        need((row["address"], row["bytes"]) == (address, size), "source-derived prediction address/size")
+        raw = original_file(files, row["file"], "prediction " + name)
+        need(raw == files.read("prediction-" + name) and len(raw) == size, "original prediction raw bytes")
+        path = row["file"]["path"]
+        need(path not in qmp_ranges, "distinct prediction and final physical files")
+        qmp_ranges[path] = dict(address=address, bytes=size, monitor_response=row["monitor_response"], prediction=True)
+        early[name] = raw
+    early_loader = parse_loader(early["low-memory"], early["extra-metadata"], early["boot-request"], early["boot-work"], symbols)
+    early_owners = initial_ownership(early_loader)
+    need(early_loader == loader and early_owners == ownership, "initial poll and final boundary agree on all admitted loader records")
+    # Whole low RAM may contain unrelated firmware changes. Only original
+    # admitted metadata is compared across times; both complete dumps remain.
+    need(prediction["physical_pages"] == ownership["claimed"]
+         and prediction["from_actual_loader_records_and_independent_allocator"] is True
+         and prediction["from_native_claim_receipt"] is False
+         and prediction["physical_frame_contents_used_for_prediction"] is False,
+         "original six-frame readout selection derives from loader, not returned PA")
+    selection = machine["user_memory_dump_prediction"]
+    need(selection["physical_pages"] == ownership["claimed"] and selection["bytes"] == 24576
+         and selection["from_actual_loader_records_and_independent_allocator"] is True
+         and selection["from_native_claim_receipt"] is False, "original custom frame-dumper provenance")
+    return raw_dumps, qmp_ranges
+
+
+def verify_storage(raw_dumps, disk, module_inputs, loader):
+    need(len(disk) == 4194304, "whole fixed disk input")
+    snapshot = raw_dumps["snapshot-reservation"]
+    same(snapshot[PAGE:PAGE + len(disk)], disk, "whole original disk snapshot equals actual input")
+    for name, raw in (("snapshot left", snapshot[:PAGE]), ("snapshot right", snapshot[-PAGE:]),
+                      ("DMA left", raw_dumps["dma-reservation"][:PAGE]),
+                      ("DMA right", raw_dumps["dma-reservation"][-PAGE:]),
+                      ("device context left", raw_dumps["context-reservation"][:PAGE])):
+        same(raw, bytes(PAGE), "fixed physical guard: " + name)
+    need(len(module_inputs) == len(loader["modules"]), "exact original module input set")
+    for i, raw in enumerate(module_inputs):
+        same(raw_dumps["module-" + str(i)], raw, "complete retained loader module")
+    return dict(disk_snapshot_bytes=len(disk), complete_modules=len(module_inputs),
+                storage_private_state_retained=True, storage_private_state_fully_recomputed=False)
+
+
+def review_prefix(root, prefix, common, requests, plan, qemu):
+    """One complete saved prefix; no observations are generated or altered."""
+    n, token = prefix["stop_after"], prefix["token"]
+    need(type(n) is int and 0 <= n <= 26 and type(token) is int and 0 < token <= U64, "one requested prefix")
+    files = Files(root, prefix["files"])
+    machine, launch, program = (strict_json(files.read(name)) for name in ("machine", "launch", "program"))
+    init = files.read("init")
+    need(files.entries["init"]["original_path"] == program["path"], "original /bin/init source path")
+    program_info = verify_program(files.read("guest_linked"), init, program, requests, n, token, files.read("guest_source"))
+    need(program["created_monotonic_ns"] == prefix["input_created_monotonic_ns"]
+         and program["frozen_monotonic_ns"] == prefix["runtime_frozen_monotonic_ns"], "original fixture freshness receipts")
+    fixture_commands = verify_fixture_commands(files, program, n, token)
+    memory = files.read("dump-kernel-memory")
+    runtime, get, readonly_bytes = verify_runtime_images(common["runtime_elf"], common["loader_elf"], memory)
+    symbols = runtime["symbols"]
+    loader = parse_loader(files.read("dump-low-memory"), files.read("dump-extra-metadata"),
+                          get("boot_request", 32), get("boot_work", 16384), symbols)
+    ownership = initial_ownership(loader)
+    expected_states, results, events = prefix_expectations(plan, requests, ownership)
+    expected = expected_states[n]
+    prediction = strict_json(files.read("prediction"))
+    raw_dumps, qmp_ranges = verify_dump_map(files, machine, prediction, symbols, loader, ownership)
+    context = get("system_context", 122880)
+    accounting = verify_context(context, symbols, ownership, expected)
+    page_tables = verify_page_tables(get("pml4", 24576), context, symbols, ownership, expected)
+    frame_bytes = {name: raw_dumps["allocated-user-" + name] for name in FRAME_NAMES}
+    returned = verify_user_pages(frame_bytes, init, program_info, requests, results, n, token)
+    runtime_receipts = verify_runtime_receipts(get, symbols, init, program_info, n, results, returned.pop("last_frame"))
+    storage = verify_storage(raw_dumps, files.read("disk"), [files.read(role) for role in prefix.get("module_inputs", [])], loader)
+    same(original_file(files, machine["cpu_registers_snapshot"], "CPU registers"), files.read("cpu"), "original final CPU path")
+    same(original_file(files, machine["pic_registers_snapshot"], "PIC registers"), files.read("pic"), "original final PIC path")
+    cpu = verify_cpu(files.read("cpu"), machine, symbols, program_info["symbols"])
+    timing = verify_machine_command(machine, launch, prefix, common["rows"], symbols, prefix["ram_mib"], prefix["board"], qemu)
+    qmp = verify_qmp(files.read("qmp"), qmp_ranges, files.read("cpu"), files.read("pic"), symbols, ownership, token, n)
+    need(machine["live_user_stop_retries"] == qmp["original_resume_count"]
+         or machine["live_user_stop_retries"] < qmp["original_resume_count"], "no invented stop-retry count")
+    all_files = files.finish()
+    return dict(stop_after=n, token=token, boot_session=prefix["boot_session"], status="PREFIX_RAW_DATA_PASS",
+                input_files=all_files, timing=timing, actual_QMP=qmp, cpu=cpu, fixture_commands=fixture_commands,
+                original_program={key: value for key, value in program_info.items()},
+                immutable_runtime_bytes_compared=readonly_bytes, complete_context=identity(context),
+                complete_fixed_page_tables=identity(get("pml4", 24576)), accounting=accounting,
+                mappings=page_tables, returned_records=returned, runtime_receipts=runtime_receipts, storage=storage,
+                loader=loader, PMM=dict(regions=ownership["regions"], initial_claimed_frames=ownership["claimed"],
+                    initial_free_pages=len(ownership["pages"]), free_pages=len(ownership["pages"]) - 6 - len([pa for pa in expected["heap"] + expected["anon"] if pa]),
+                    exact_dynamic_metadata=identity(expected["metadata"]), expected_from_returned_PA=False),
+                independently_recomputed_events=events[:n], official64=identity(expected["official"]),
+                whole_official64_hex=expected["official"].hex(), no_new_guest_or_HIA_execution=True)
+
+
+def verify_campaign(root, descriptor, binding):
+    need(descriptor["schema"] == "heptakernel.vm-account-guest-prefix-captured-inputs.v1"
+         and descriptor["status"] == "COMPLETE_ORIGINAL_27_PREFIX_CAPTURE", "complete actual capture descriptor")
+    need(descriptor["actual_runtime_image_qualified"] is True and descriptor["synthetic_data"] is False,
+         "actual original guest-image/capture qualification, not authored unit arrays")
+    need(type(descriptor["prefixes"]) is list and len(descriptor["prefixes"]) == 27
+         and [row["stop_after"] for row in descriptor["prefixes"]] == list(range(27)), "all27 distinct fresh prefix entries")
+    tokens = [row["token"] for row in descriptor["prefixes"]]
+    sessions = [row["boot_session"] for row in descriptor["prefixes"]]
+    need(len(set(tokens)) == 27 and len(set(sessions)) == 27 and all(type(x) is str and x for x in sessions),
+         "fresh unique completion tokens and separately recorded boot sessions")
+    common_files = Files(root, descriptor["common_files"])
+    required = {"plan", "boot_source", "fixture_source", "runtime_elf", "loader_elf", "builder_report",
+                "whole_link_binding", "runtime_bindings", "runtime_image_review", "qemu_measurement", "runner_source"}
+    need(required <= set(common_files.entries), "complete actual image and original runner lineage")
+    common = {name: common_files.read(name) for name in required}
+    plan, requests = decode_plan(common["plan"])
+    need(identity(common["boot_source"])["git_blob"] == BOOT_ID
+         and identity(common["fixture_source"])["git_blob"] == FIXTURE_ID, "immutable original boot/ordinary program sources")
+    for name in ("runtime_elf", "loader_elf", "builder_report", "whole_link_binding", "runtime_bindings", "runtime_image_review", "qemu_measurement", "runner_source"):
+        exact_identity(common[name], binding["common_inputs"][name], "literal-bound actual common input: " + name)
+    # The binder pins complete actual reports. Original report schemas remain
+    # untouched; declared exact JSON paths use the real reports when available.
+    # This is a source-literal gate, not untrusted manifest-supplied authority.
+    for check in binding["original_report_checks"]:
+        need(check["role"] in required and check["role"] not in ("runtime_elf", "loader_elf", "runner_source", "boot_source", "fixture_source"),
+             "original JSON receipt check role")
+        value = strict_json(common[check["role"]])
+        for key in check["keys"]:
+            need(type(key) in (str, int), "explicit real original JSON key")
+            value = value[key]
+        need(value == check["value"], "original source/image receipt field")
+    need(len(binding["original_report_checks"]) >= 4
+         and {row["role"] for row in binding["original_report_checks"]} >= {"builder_report", "runtime_image_review"},
+         "actual original image and builder qualification fields required")
+    qemu = strict_json(common["qemu_measurement"])
+    need(qemu["before"] == qemu["after"] and qemu["before"]["sha256"] == QEMU_SHA256
+         and qemu["path"] == binding["qemu_path"], "full original pinned QEMU binary before/after identity")
+    need(type(qemu["before"].get("bytes")) is int and 0 < qemu["before"]["bytes"]
+         and re.fullmatch(r"[0-9a-f]{40}", qemu["before"].get("git_blob", "")), "whole measured QEMU identity")
+    common["rows"] = common_files.entries
+    results = []
+    for prefix in descriptor["prefixes"]:
+        results.append(review_prefix(root, prefix, common, requests, plan, qemu))
+    # Do not compare unrelated fresh-boot PA choices across machines. Counters,
+    # epochs and explicit no-op64 equality are invariant across those choices.
+    for index, row in enumerate(results):
+        literal = plan["literal_prefix_expectations"][index]
+        need(row["whole_official64_hex"] == literal["official_account_hex"], "all27 original expected public states")
+        if index and literal["account_record_equal_to_previous"]:
+            need(row["whole_official64_hex"] == results[index - 1]["whole_official64_hex"], "all64 no-op/errno accounting bytes")
+    return dict(schema="heptakernel.vm-account-guest-prefix-independent-saved-review.v1",
+                status="COMPLETE_ORIGINAL_27_PREFIX_DATA_REVIEW_PASS", blocking_findings=[],
+                original_descriptor=binding["descriptor"],
+                common_inputs=common_files.finish(), prefixes=results, fresh_boots=27,
+                complete160B_return_records=sum(range(27)), all26_requests_checked=True,
+                all_official64_epochs_ready_verified=True, all_books_and_dynamic_PMM_bytes_verified=True,
+                fixed8_virtual_mappings_include_copy2=True, expected_PA_never_from_native_return=True,
+                original_hardware_AD_mask_only=True, owned_PROT_NONE_all_bits_exact=True,
+                inactive_heap_candidate_distinguished=True, whole_original_QMP_read_only=True,
+                actual_guest_execution_by_this_reader=0, actual_HIA_execution_by_this_reader=0,
+                limits={"per_file": MAX_FILE, "per_prefix_files": MAX_PREFIX_FILES, "per_prefix_bytes": MAX_PREFIX_INPUT,
+                        "campaign_inputs_streamed_one_prefix_at_a_time": True,
+                        "aggregate27_disk_storage_within128MiB_claimed": False},
+                not_claimed=["arbitrary mmap/brk domains", "SMP or NMI or arbitrary IRQ nesting", "live task/lock credentials",
+                             "full Linux userspace compatibility", "authentication of archived process records",
+                             "complete private device/VFS scratch semantics"],
+                synthetic_unit_results_used_as_guest_evidence=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+    need(type(ACTUAL_BINDING) is dict, "actual101 runtime/capture binding is None; no guest qualification is available")
+    need(ACTUAL_BINDING.get("schema") == "heptakernel.vm-account-guest-prefix-reader-actual-binding.v1", "actual literal binding schema")
+    root = Path(args.root).resolve(strict=True)
+    bound = ACTUAL_BINDING["descriptor"]
+    descriptor_files = Files(root, {"descriptor": bound})
+    raw = descriptor_files.read("descriptor")
+    report = verify_campaign(root, strict_json(raw), ACTUAL_BINDING)
+    report["original_descriptor"] = dict(path=bound["path"], **identity(raw))
+    report["reader_source"] = identity(Path(__file__).read_bytes())
+    output = Path(args.output)
+    need(not output.exists() and output.parent.is_dir() and not output.parent.resolve().is_relative_to(root),
+         "fresh separate report destination")
+    encoded = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
+    need(len(encoded) <= 8 * 1024 * 1024, "bounded independent report")
+    with output.open("xb") as destination:
+        destination.write(encoded)
+        destination.flush()
+        os.fsync(destination.fileno())
+
+
+if __name__ == "__main__":
+    main()

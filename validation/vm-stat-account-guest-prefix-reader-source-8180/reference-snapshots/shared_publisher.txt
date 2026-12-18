@@ -1,0 +1,2086 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(request:u64,request_bytes:u64,current:u64,current_bytes:u64,candidate:u64,candidate_bytes:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(request:u64,request_bytes:u64,current:u64,current_bytes:u64,candidate:u64,candidate_bytes:u64)
+  route_v1:u64 = const() {"value":1536}
+  route_v2:bool = compare.eq(request_bytes,route_v1)
+  branch route_v2 heap(request,request_bytes,current,current_bytes,candidate,candidate_bytes) legacy(request,request_bytes,current,current_bytes,candidate,candidate_bytes)
+block heap(f0__heap__request:u64,f0__heap__request_bytes:u64,f0__heap__current:u64,f0__heap__current_bytes:u64,f0__heap__candidate:u64,f0__heap__candidate_bytes:u64)
+  route_v3:u64 = call(f0__heap__request,f0__heap__request_bytes,f0__heap__current,f0__heap__current_bytes,f0__heap__candidate,f0__heap__candidate_bytes) {"function":"bp_heap"}
+  ret(route_v3)
+block legacy(f0__legacy__request:u64,f0__legacy__request_bytes:u64,f0__legacy__current:u64,f0__legacy__current_bytes:u64,f0__legacy__candidate:u64,f0__legacy__candidate_bytes:u64)
+  route_v4:u64 = call(f0__legacy__request,f0__legacy__request_bytes,f0__legacy__current,f0__legacy__current_bytes,f0__legacy__candidate,f0__legacy__candidate_bytes) {"function":"bp_legacy"}
+  ret(route_v4)
+end
+fn bp_heap(request:u64,request_bytes:u64,current:u64,current_bytes:u64,candidate:u64,candidate_bytes:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(request:u64,request_bytes:u64,current:u64,current_bytes:u64,candidate:u64,candidate_bytes:u64)
+  route_v5:u64 = x86.rflags.read()
+  route_v6:u64 = const() {"value":512}
+  route_v7:u64 = bit.and(route_v5,route_v6)
+  route_v8:u64 = const() {"value":0}
+  route_v9:bool = compare.eq(route_v7,route_v8)
+  branch route_v9 mode(request,request_bytes,current,current_bytes,candidate,candidate_bytes) busy()
+block mode(bp_heap__mode__request:u64,bp_heap__mode__request_bytes:u64,bp_heap__mode__current:u64,bp_heap__mode__current_bytes:u64,bp_heap__mode__candidate:u64,bp_heap__mode__candidate_bytes:u64)
+  route_v10:bool = call() {"function":"av_mode"}
+  branch route_v10 geometry(bp_heap__mode__request,bp_heap__mode__request_bytes,bp_heap__mode__current,bp_heap__mode__current_bytes,bp_heap__mode__candidate,bp_heap__mode__candidate_bytes) invalid()
+block geometry(bp_heap__geometry__request:u64,bp_heap__geometry__request_bytes:u64,bp_heap__geometry__current:u64,bp_heap__geometry__current_bytes:u64,bp_heap__geometry__candidate:u64,bp_heap__geometry__candidate_bytes:u64)
+  route_v11:u64 = const() {"value":1536}
+  route_v12:bool = compare.eq(bp_heap__geometry__request_bytes,route_v11)
+  route_v13:u64 = const() {"value":4096}
+  route_v14:bool = compare.eq(bp_heap__geometry__current_bytes,route_v13)
+  route_v15:u64 = const() {"value":4096}
+  route_v16:bool = compare.eq(bp_heap__geometry__candidate_bytes,route_v15)
+  route_v17:bool = call(bp_heap__geometry__request,bp_heap__geometry__current,bp_heap__geometry__candidate) {"function":"bp_geometry"}
+  route_v18:bool = bool.and(route_v12,route_v14)
+  route_v19:bool = bool.and(route_v18,route_v16)
+  route_v20:bool = bool.and(route_v19,route_v17)
+  branch route_v20 packet(bp_heap__geometry__request,bp_heap__geometry__current,bp_heap__geometry__candidate) invalid()
+block packet(bp_heap__packet__request:u64,bp_heap__packet__current:u64,bp_heap__packet__candidate:u64)
+  route_v21:bool = call(bp_heap__packet__request,bp_heap__packet__current,bp_heap__packet__candidate) {"function":"bp_header"}
+  branch route_v21 hardware(bp_heap__packet__request,bp_heap__packet__current,bp_heap__packet__candidate) invalid()
+block hardware(bp_heap__hardware__request:u64,bp_heap__hardware__current:u64,bp_heap__hardware__candidate:u64)
+  route_v22:u64 = const() {"value":24}
+  route_v23:u64 = call(bp_heap__hardware__request,route_v22) {"function":"av_load64"}
+  route_v24:u64 = x86.cr3.read()
+  route_v25:bool = compare.eq(route_v23,route_v24)
+  branch route_v25 parents(bp_heap__hardware__request,bp_heap__hardware__current,bp_heap__hardware__candidate) stale()
+block parents(bp_heap__parents__request:u64,bp_heap__parents__current:u64,bp_heap__parents__candidate:u64)
+  route_v26:bool = call(bp_heap__parents__request) {"function":"ap_parents"}
+  branch route_v26 identity(bp_heap__parents__request,bp_heap__parents__current,bp_heap__parents__candidate) stale()
+block identity(bp_heap__identity__request:u64,bp_heap__identity__current:u64,bp_heap__identity__candidate:u64)
+  route_v27:bool = call(bp_heap__identity__request) {"function":"bp_identity"}
+  branch route_v27 context(bp_heap__identity__request,bp_heap__identity__current,bp_heap__identity__candidate) stale()
+block context(bp_heap__context__request:u64,bp_heap__context__current:u64,bp_heap__context__candidate:u64)
+  route_v28:bool = call(bp_heap__context__request,bp_heap__context__current,bp_heap__context__candidate) {"function":"bp_context"}
+  branch route_v28 custody(bp_heap__context__request,bp_heap__context__current,bp_heap__context__candidate) bad_state()
+block custody(bp_heap__custody__request:u64,bp_heap__custody__current:u64,bp_heap__custody__candidate:u64)
+  route_v29:bool = call(bp_heap__custody__request) {"function":"bp_custody"}
+  branch route_v29 logical(bp_heap__custody__request,bp_heap__custody__current,bp_heap__custody__candidate) bad_state()
+block logical(bp_heap__logical__request:u64,bp_heap__logical__current:u64,bp_heap__logical__candidate:u64)
+  route_v30:u64 = const() {"value":128}
+  route_v31:u64 = int.add.wrap(bp_heap__logical__request,route_v30)
+  route_v32:bool = call(route_v31) {"function":"hs_admit"}
+  branch route_v32 anonymous(bp_heap__logical__request,bp_heap__logical__current,bp_heap__logical__candidate) bad_state()
+block anonymous(bp_heap__anonymous__request:u64,bp_heap__anonymous__current:u64,bp_heap__anonymous__candidate:u64)
+  route_v33:u64 = const() {"value":120}
+  route_v34:u64 = call(bp_heap__anonymous__request,route_v33) {"function":"av_load64"}
+  route_v35:bool = call(bp_heap__anonymous__current) {"function":"ap_table"}
+  route_v36:bool = call(route_v34,bp_heap__anonymous__current) {"function":"bp_anon_binding"}
+  route_v37:bool = bool.and(route_v35,route_v36)
+  branch route_v37 tables(bp_heap__anonymous__request,bp_heap__anonymous__current,bp_heap__anonymous__candidate) bad_state()
+block tables(bp_heap__tables__request:u64,bp_heap__tables__current:u64,bp_heap__tables__candidate:u64)
+  route_v38:bool = call(bp_heap__tables__request,bp_heap__tables__candidate) {"function":"bp_tables"}
+  branch route_v38 publish(bp_heap__tables__request,bp_heap__tables__candidate) bad_state()
+block publish(bp_heap__publish__request:u64,bp_heap__publish__candidate:u64)
+  route_v39:u64 = const() {"value":24}
+  route_v40:u64 = call(bp_heap__publish__request,route_v39) {"function":"av_load64"}
+  route_v41:u64 = const() {"value":248}
+  route_v42:u64 = call(bp_heap__publish__request,route_v41) {"function":"av_load64"}
+  route_v43:u64 = const() {"value":1073774592}
+  route_v44:u64 = int.sub.wrap(route_v42,route_v43)
+  route_v45:u64 = const() {"value":12}
+  route_v46:u64 = int.shr.checked(route_v44,route_v45)
+  route_v47:u64 = const() {"value":264}
+  route_v48:u64 = call(bp_heap__publish__request,route_v47) {"function":"av_load64"}
+  route_v49:u64 = call(route_v40,bp_heap__publish__candidate,route_v46,route_v48) {"function":"bp_publish"}
+  ret(route_v49)
+block invalid()
+  route_v50:u64 = const() {"value":6}
+  ret(route_v50)
+block stale()
+  route_v51:u64 = const() {"value":9}
+  ret(route_v51)
+block bad_state()
+  route_v52:u64 = const() {"value":10}
+  ret(route_v52)
+block busy()
+  route_v53:u64 = const() {"value":16}
+  ret(route_v53)
+end
+fn bp_geometry(request:u64,current:u64,candidate:u64) -> (bool) effects() entry(start)
+block start(request:u64,current:u64,candidate:u64)
+  route_v54:u64 = const() {"value":1536}
+  route_v55:u64 = const() {"value":7}
+  route_v56:bool = call(request,route_v54,route_v55) {"function":"av_numeric"}
+  route_v57:u64 = const() {"value":4096}
+  route_v58:u64 = const() {"value":4095}
+  route_v59:bool = call(current,route_v57,route_v58) {"function":"av_numeric"}
+  route_v60:u64 = const() {"value":4096}
+  route_v61:u64 = const() {"value":4095}
+  route_v62:bool = call(candidate,route_v60,route_v61) {"function":"av_numeric"}
+  route_v63:u64 = const() {"value":1536}
+  route_v64:u64 = const() {"value":4096}
+  route_v65:bool = call(request,route_v63,current,route_v64) {"function":"av_disjoint"}
+  route_v66:u64 = const() {"value":1536}
+  route_v67:u64 = const() {"value":4096}
+  route_v68:bool = call(request,route_v66,candidate,route_v67) {"function":"av_disjoint"}
+  route_v69:u64 = const() {"value":4096}
+  route_v70:u64 = const() {"value":4096}
+  route_v71:bool = call(current,route_v69,candidate,route_v70) {"function":"av_disjoint"}
+  route_v72:u64 = const() {"value":4095}
+  route_v73:u64 = bit.and(request,route_v72)
+  route_v74:u64 = const() {"value":2048}
+  route_v75:bool = compare.eq(route_v73,route_v74)
+  route_v76:u64 = const() {"value":4096}
+  route_v77:u64 = int.add.wrap(current,route_v76)
+  route_v78:bool = compare.eq(route_v77,candidate)
+  route_v79:u64 = const() {"value":4096}
+  route_v80:u64 = int.add.wrap(candidate,route_v79)
+  route_v81:bool = compare.eq(route_v80,current)
+  route_v82:bool = bool.or(route_v78,route_v81)
+  route_v83:bool = bool.and(route_v56,route_v59)
+  route_v84:bool = bool.and(route_v83,route_v62)
+  route_v85:bool = bool.and(route_v84,route_v65)
+  route_v86:bool = bool.and(route_v85,route_v68)
+  route_v87:bool = bool.and(route_v86,route_v71)
+  route_v88:bool = bool.and(route_v87,route_v75)
+  route_v89:bool = bool.and(route_v88,route_v82)
+  ret(route_v89)
+end
+fn bp_header(request:u64,current:u64,candidate:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,current:u64,candidate:u64)
+  route_v90:u64 = const() {"value":24}
+  route_v91:u64 = call(request,route_v90) {"function":"av_load64"}
+  route_v92:u64 = const() {"value":32}
+  route_v93:u64 = call(request,route_v92) {"function":"av_load64"}
+  route_v94:u64 = const() {"value":40}
+  route_v95:u64 = call(request,route_v94) {"function":"av_load64"}
+  route_v96:u64 = const() {"value":48}
+  route_v97:u64 = call(request,route_v96) {"function":"av_load64"}
+  route_v98:u64 = const() {"value":72}
+  route_v99:u64 = call(request,route_v98) {"function":"av_load64"}
+  route_v100:u64 = const() {"value":80}
+  route_v101:u64 = call(request,route_v100) {"function":"av_load64"}
+  route_v102:u64 = const() {"value":120}
+  route_v103:u64 = call(request,route_v102) {"function":"av_load64"}
+  route_v104:u64 = const() {"value":16}
+  route_v105:u64 = call(request,route_v104) {"function":"av_load64"}
+  route_v106:u64 = const() {"value":2}
+  route_v107:bool = compare.eq(route_v105,route_v106)
+  route_v108:u64 = const() {"value":3}
+  route_v109:bool = compare.eq(route_v105,route_v108)
+  route_v110:bool = bool.or(route_v107,route_v109)
+  route_v111:u64 = const() {"value":0}
+  route_v112:u64 = call(request,route_v111) {"function":"av_load64"}
+  route_v113:u64 = const() {"value":3544386028158733128}
+  route_v114:bool = compare.eq(route_v112,route_v113)
+  route_v115:u64 = const() {"value":8}
+  route_v116:u64 = call(request,route_v115) {"function":"av_load64"}
+  route_v117:u64 = const() {"value":1}
+  route_v118:bool = compare.eq(route_v116,route_v117)
+  route_v119:u64 = const() {"value":1048576}
+  route_v120:bool = compare.eq(route_v99,route_v119)
+  route_v121:bool = compare.gt(route_v101,route_v99)
+  route_v122:u64 = const() {"value":6156288}
+  route_v123:bool = compare.le(route_v101,route_v122)
+  route_v124:u64 = const() {"value":4095}
+  route_v125:u64 = bit.and(route_v101,route_v124)
+  route_v126:u64 = const() {"value":0}
+  route_v127:bool = compare.eq(route_v125,route_v126)
+  route_v128:u64 = const() {"value":24576}
+  route_v129:u64 = const() {"value":4095}
+  route_v130:bool = call(route_v91,route_v128,route_v129) {"function":"av_numeric"}
+  route_v131:u64 = const() {"value":65600}
+  route_v132:u64 = const() {"value":4095}
+  route_v133:bool = call(route_v103,route_v131,route_v132) {"function":"av_numeric"}
+  route_v134:u64 = const() {"value":4096}
+  route_v135:u64 = int.add.wrap(route_v91,route_v134)
+  route_v136:bool = compare.eq(route_v93,route_v135)
+  route_v137:u64 = const() {"value":8192}
+  route_v138:u64 = int.add.wrap(route_v91,route_v137)
+  route_v139:bool = compare.eq(route_v95,route_v138)
+  route_v140:u64 = const() {"value":16384}
+  route_v141:u64 = int.add.wrap(route_v91,route_v140)
+  route_v142:bool = compare.eq(route_v97,route_v141)
+  route_v143:u64 = const() {"value":56}
+  route_v144:u64 = call(request,route_v143) {"function":"av_load64"}
+  route_v145:bool = compare.eq(route_v144,current)
+  route_v146:u64 = const() {"value":64}
+  route_v147:u64 = call(request,route_v146) {"function":"av_load64"}
+  route_v148:bool = compare.eq(route_v147,candidate)
+  route_v149:u64 = const() {"value":88}
+  route_v150:u64 = call(request,route_v149) {"function":"av_load64"}
+  route_v151:u64 = const() {"value":1073774592}
+  route_v152:bool = compare.eq(route_v150,route_v151)
+  route_v153:u64 = const() {"value":96}
+  route_v154:u64 = call(request,route_v153) {"function":"av_load64"}
+  route_v155:u64 = const() {"value":64}
+  route_v156:bool = compare.eq(route_v154,route_v155)
+  route_v157:u64 = const() {"value":104}
+  route_v158:u64 = call(request,route_v157) {"function":"av_load64"}
+  route_v159:u64 = const() {"value":12587008}
+  route_v160:bool = compare.eq(route_v158,route_v159)
+  route_v161:u64 = const() {"value":112}
+  route_v162:u64 = call(request,route_v161) {"function":"av_load64"}
+  route_v163:u64 = const() {"value":67108864}
+  route_v164:bool = compare.eq(route_v162,route_v163)
+  route_v165:u64 = const() {"value":2048}
+  route_v166:u64 = int.add.wrap(route_v103,route_v165)
+  route_v167:bool = compare.eq(request,route_v166)
+  route_v168:u64 = const() {"value":24576}
+  route_v169:bool = call(route_v99,route_v101,route_v91,route_v168) {"function":"av_extent"}
+  route_v170:u64 = const() {"value":65600}
+  route_v171:bool = call(route_v99,route_v101,route_v103,route_v170) {"function":"av_extent"}
+  route_v172:u64 = const() {"value":4096}
+  route_v173:bool = call(route_v99,route_v101,current,route_v172) {"function":"av_extent"}
+  route_v174:u64 = const() {"value":4096}
+  route_v175:bool = call(route_v99,route_v101,candidate,route_v174) {"function":"av_extent"}
+  route_v176:u64 = const() {"value":24576}
+  route_v177:u64 = const() {"value":65600}
+  route_v178:bool = call(route_v91,route_v176,route_v103,route_v177) {"function":"av_disjoint"}
+  route_v179:u64 = const() {"value":32768}
+  route_v180:u64 = int.add.wrap(route_v103,route_v179)
+  route_v181:u64 = const() {"value":36864}
+  route_v182:u64 = int.add.wrap(route_v103,route_v181)
+  route_v183:bool = compare.eq(current,route_v180)
+  route_v184:bool = compare.eq(candidate,route_v182)
+  route_v185:bool = bool.and(route_v183,route_v184)
+  route_v186:bool = compare.eq(current,route_v182)
+  route_v187:bool = compare.eq(candidate,route_v180)
+  route_v188:bool = bool.and(route_v186,route_v187)
+  route_v189:bool = bool.or(route_v185,route_v188)
+  route_v190:bool = bool.and(route_v114,route_v118)
+  route_v191:bool = bool.and(route_v190,route_v110)
+  route_v192:bool = bool.and(route_v191,route_v120)
+  route_v193:bool = bool.and(route_v192,route_v121)
+  route_v194:bool = bool.and(route_v193,route_v123)
+  route_v195:bool = bool.and(route_v194,route_v127)
+  route_v196:bool = bool.and(route_v195,route_v130)
+  route_v197:bool = bool.and(route_v196,route_v133)
+  route_v198:bool = bool.and(route_v197,route_v136)
+  route_v199:bool = bool.and(route_v198,route_v139)
+  route_v200:bool = bool.and(route_v199,route_v142)
+  route_v201:bool = bool.and(route_v200,route_v145)
+  route_v202:bool = bool.and(route_v201,route_v148)
+  route_v203:bool = bool.and(route_v202,route_v152)
+  route_v204:bool = bool.and(route_v203,route_v156)
+  route_v205:bool = bool.and(route_v204,route_v160)
+  route_v206:bool = bool.and(route_v205,route_v164)
+  route_v207:bool = bool.and(route_v206,route_v167)
+  route_v208:bool = bool.and(route_v207,route_v169)
+  route_v209:bool = bool.and(route_v208,route_v171)
+  route_v210:bool = bool.and(route_v209,route_v173)
+  route_v211:bool = bool.and(route_v210,route_v175)
+  route_v212:bool = bool.and(route_v211,route_v178)
+  route_v213:bool = bool.and(route_v212,route_v189)
+  ret(route_v213)
+end
+fn bp_identity(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  route_v214:u64 = const() {"value":40}
+  route_v215:u64 = call(request,route_v214) {"function":"av_load64"}
+  route_v216:u64 = const() {"value":0}
+  jump loop(route_v215,route_v216)
+block loop(bp_identity__loop__pd:u64,bp_identity__loop__index:u64)
+  route_v217:u64 = const() {"value":512}
+  route_v218:bool = compare.lt(bp_identity__loop__index,route_v217)
+  branch route_v218 entry(bp_identity__loop__pd,bp_identity__loop__index) yes()
+block entry(bp_identity__entry__pd:u64,bp_identity__entry__index:u64)
+  route_v219:u64 = const() {"value":8}
+  route_v220:u64 = int.mul.wrap(bp_identity__entry__index,route_v219)
+  route_v221:u64 = call(bp_identity__entry__pd,route_v220) {"function":"av_load64"}
+  route_v222:u64 = const() {"value":2097152}
+  route_v223:u64 = int.mul.wrap(bp_identity__entry__index,route_v222)
+  route_v224:u64 = const() {"value":131}
+  route_v225:u64 = bit.or(route_v223,route_v224)
+  route_v226:u64 = const() {"value":18446744073709551519}
+  route_v227:u64 = bit.and(route_v221,route_v226)
+  route_v228:bool = compare.eq(route_v227,route_v225)
+  route_v229:u64 = const() {"value":1}
+  route_v230:u64 = int.add.wrap(bp_identity__entry__index,route_v229)
+  branch route_v228 loop(bp_identity__entry__pd,route_v230) no()
+block yes()
+  route_v231:bool = const() {"value":true}
+  ret(route_v231)
+block no()
+  route_v232:bool = const() {"value":false}
+  ret(route_v232)
+end
+fn bp_context(request:u64,current:u64,candidate:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,current:u64,candidate:u64)
+  route_v233:u64 = const() {"value":120}
+  route_v234:u64 = call(request,route_v233) {"function":"av_load64"}
+  route_v235:u64 = const() {"value":0}
+  route_v236:u64 = call(route_v234,route_v235) {"function":"av_load64"}
+  route_v237:u64 = const() {"value":3616443566396951368}
+  route_v238:bool = compare.eq(route_v236,route_v237)
+  route_v239:u64 = const() {"value":8}
+  route_v240:u64 = call(route_v234,route_v239) {"function":"av_load64"}
+  route_v241:u64 = const() {"value":2}
+  route_v242:bool = compare.eq(route_v240,route_v241)
+  route_v243:u64 = const() {"value":16}
+  route_v244:u64 = call(route_v234,route_v243) {"function":"av_load64"}
+  route_v245:u64 = const() {"value":1048576}
+  route_v246:bool = compare.eq(route_v244,route_v245)
+  route_v247:u64 = const() {"value":72}
+  route_v248:u64 = call(route_v234,route_v247) {"function":"av_load64"}
+  route_v249:u64 = const() {"value":40960}
+  route_v250:bool = compare.eq(route_v248,route_v249)
+  route_v251:u64 = const() {"value":96}
+  route_v252:u64 = call(route_v234,route_v251) {"function":"av_load64"}
+  route_v253:u64 = const() {"value":1075838976}
+  route_v254:bool = compare.eq(route_v252,route_v253)
+  route_v255:u64 = const() {"value":104}
+  route_v256:u64 = call(route_v234,route_v255) {"function":"av_load64"}
+  route_v257:u64 = const() {"value":64}
+  route_v258:bool = compare.eq(route_v256,route_v257)
+  route_v259:u64 = const() {"value":112}
+  route_v260:u64 = call(route_v234,route_v259) {"function":"av_load64"}
+  route_v261:u64 = const() {"value":12587008}
+  route_v262:bool = compare.eq(route_v260,route_v261)
+  route_v263:u64 = const() {"value":120}
+  route_v264:u64 = call(route_v234,route_v263) {"function":"av_load64"}
+  route_v265:u64 = const() {"value":67108864}
+  route_v266:bool = compare.eq(route_v264,route_v265)
+  route_v267:u64 = const() {"value":136}
+  route_v268:u64 = call(route_v234,route_v267) {"function":"av_load64"}
+  route_v269:u64 = const() {"value":12288}
+  route_v270:bool = compare.eq(route_v268,route_v269)
+  route_v271:u64 = const() {"value":152}
+  route_v272:u64 = call(route_v234,route_v271) {"function":"av_load64"}
+  route_v273:u64 = const() {"value":12288}
+  route_v274:bool = compare.eq(route_v272,route_v273)
+  route_v275:u64 = const() {"value":160}
+  route_v276:u64 = call(route_v234,route_v275) {"function":"av_load64"}
+  route_v277:u64 = const() {"value":4096}
+  route_v278:bool = compare.eq(route_v276,route_v277)
+  route_v279:u64 = const() {"value":168}
+  route_v280:u64 = call(route_v234,route_v279) {"function":"av_load64"}
+  route_v281:u64 = const() {"value":544}
+  route_v282:bool = compare.eq(route_v280,route_v281)
+  route_v283:u64 = const() {"value":176}
+  route_v284:u64 = call(route_v234,route_v283) {"function":"av_load64"}
+  route_v285:u64 = const() {"value":4096}
+  route_v286:bool = compare.eq(route_v284,route_v285)
+  route_v287:u64 = const() {"value":184}
+  route_v288:u64 = call(route_v234,route_v287) {"function":"av_load64"}
+  route_v289:u64 = const() {"value":752}
+  route_v290:bool = compare.eq(route_v288,route_v289)
+  route_v291:u64 = const() {"value":192}
+  route_v292:u64 = call(route_v234,route_v291) {"function":"av_load64"}
+  route_v293:u64 = const() {"value":8736}
+  route_v294:bool = compare.eq(route_v292,route_v293)
+  route_v295:u64 = const() {"value":200}
+  route_v296:u64 = call(route_v234,route_v295) {"function":"av_load64"}
+  route_v297:u64 = const() {"value":16928}
+  route_v298:bool = compare.eq(route_v296,route_v297)
+  route_v299:u64 = const() {"value":208}
+  route_v300:u64 = call(route_v234,route_v299) {"function":"av_load64"}
+  route_v301:u64 = const() {"value":2048}
+  route_v302:bool = compare.eq(route_v300,route_v301)
+  route_v303:u64 = const() {"value":216}
+  route_v304:u64 = call(route_v234,route_v303) {"function":"av_load64"}
+  route_v305:u64 = const() {"value":24576}
+  route_v306:bool = compare.eq(route_v304,route_v305)
+  route_v307:u64 = const() {"value":224}
+  route_v308:u64 = call(route_v234,route_v307) {"function":"av_load64"}
+  route_v309:u64 = const() {"value":1073774592}
+  route_v310:bool = compare.eq(route_v308,route_v309)
+  route_v311:u64 = const() {"value":232}
+  route_v312:u64 = call(route_v234,route_v311) {"function":"av_load64"}
+  route_v313:u64 = const() {"value":1074036736}
+  route_v314:bool = compare.eq(route_v312,route_v313)
+  route_v315:u64 = const() {"value":240}
+  route_v316:u64 = call(route_v234,route_v315) {"function":"av_load64"}
+  route_v317:u64 = const() {"value":5184}
+  route_v318:bool = compare.eq(route_v316,route_v317)
+  route_v319:u64 = const() {"value":248}
+  route_v320:u64 = call(route_v234,route_v319) {"function":"av_load64"}
+  route_v321:u64 = const() {"value":0}
+  route_v322:bool = compare.eq(route_v320,route_v321)
+  route_v323:u64 = const() {"value":256}
+  route_v324:u64 = call(route_v234,route_v323) {"function":"av_load64"}
+  route_v325:u64 = const() {"value":3616443630821460808}
+  route_v326:bool = compare.eq(route_v324,route_v325)
+  route_v327:u64 = const() {"value":264}
+  route_v328:u64 = call(route_v234,route_v327) {"function":"av_load64"}
+  route_v329:u64 = const() {"value":2}
+  route_v330:bool = compare.eq(route_v328,route_v329)
+  route_v331:u64 = const() {"value":376}
+  route_v332:u64 = call(route_v234,route_v331) {"function":"av_load64"}
+  route_v333:u64 = const() {"value":0}
+  route_v334:bool = compare.eq(route_v332,route_v333)
+  route_v335:u64 = const() {"value":8192}
+  route_v336:u64 = call(route_v234,route_v335) {"function":"av_load64"}
+  route_v337:u64 = const() {"value":3544385890754644808}
+  route_v338:bool = compare.eq(route_v336,route_v337)
+  route_v339:u64 = const() {"value":8200}
+  route_v340:u64 = call(route_v234,route_v339) {"function":"av_load64"}
+  route_v341:u64 = const() {"value":1}
+  route_v342:bool = compare.eq(route_v340,route_v341)
+  route_v343:u64 = const() {"value":8216}
+  route_v344:u64 = call(route_v234,route_v343) {"function":"av_load64"}
+  route_v345:u64 = const() {"value":64}
+  route_v346:bool = compare.eq(route_v344,route_v345)
+  route_v347:u64 = const() {"value":8736}
+  route_v348:u64 = call(route_v234,route_v347) {"function":"av_load64"}
+  route_v349:u64 = const() {"value":3544385890754644808}
+  route_v350:bool = compare.eq(route_v348,route_v349)
+  route_v351:u64 = const() {"value":8744}
+  route_v352:u64 = call(route_v234,route_v351) {"function":"av_load64"}
+  route_v353:u64 = const() {"value":1}
+  route_v354:bool = compare.eq(route_v352,route_v353)
+  route_v355:u64 = const() {"value":8760}
+  route_v356:u64 = call(route_v234,route_v355) {"function":"av_load64"}
+  route_v357:u64 = const() {"value":64}
+  route_v358:bool = compare.eq(route_v356,route_v357)
+  route_v359:u64 = const() {"value":24}
+  route_v360:u64 = call(route_v234,route_v359) {"function":"av_load64"}
+  route_v361:u64 = const() {"value":80}
+  route_v362:u64 = call(request,route_v361) {"function":"av_load64"}
+  route_v363:bool = compare.eq(route_v360,route_v362)
+  route_v364:u64 = const() {"value":32}
+  route_v365:u64 = call(route_v234,route_v364) {"function":"av_load64"}
+  route_v366:u64 = const() {"value":24}
+  route_v367:u64 = call(request,route_v366) {"function":"av_load64"}
+  route_v368:bool = compare.eq(route_v365,route_v367)
+  route_v369:u64 = const() {"value":40}
+  route_v370:u64 = call(route_v234,route_v369) {"function":"av_load64"}
+  route_v371:u64 = const() {"value":32}
+  route_v372:u64 = call(request,route_v371) {"function":"av_load64"}
+  route_v373:bool = compare.eq(route_v370,route_v372)
+  route_v374:u64 = const() {"value":48}
+  route_v375:u64 = call(route_v234,route_v374) {"function":"av_load64"}
+  route_v376:u64 = const() {"value":40}
+  route_v377:u64 = call(request,route_v376) {"function":"av_load64"}
+  route_v378:bool = compare.eq(route_v375,route_v377)
+  route_v379:u64 = const() {"value":56}
+  route_v380:u64 = call(route_v234,route_v379) {"function":"av_load64"}
+  route_v381:u64 = const() {"value":48}
+  route_v382:u64 = call(request,route_v381) {"function":"av_load64"}
+  route_v383:bool = compare.eq(route_v380,route_v382)
+  route_v384:u64 = const() {"value":64}
+  route_v385:u64 = call(route_v234,route_v384) {"function":"av_load64"}
+  route_v386:bool = compare.eq(route_v385,route_v234)
+  route_v387:u64 = const() {"value":80}
+  route_v388:u64 = call(route_v234,route_v387) {"function":"av_load64"}
+  route_v389:u64 = const() {"value":32768}
+  route_v390:u64 = int.add.wrap(route_v234,route_v389)
+  route_v391:bool = compare.eq(route_v388,route_v390)
+  route_v392:u64 = const() {"value":88}
+  route_v393:u64 = call(route_v234,route_v392) {"function":"av_load64"}
+  route_v394:u64 = const() {"value":36864}
+  route_v395:u64 = int.add.wrap(route_v234,route_v394)
+  route_v396:bool = compare.eq(route_v393,route_v395)
+  route_v397:u64 = const() {"value":128}
+  route_v398:u64 = call(route_v234,route_v397) {"function":"av_load64"}
+  route_v399:u64 = const() {"value":40960}
+  route_v400:u64 = int.add.wrap(route_v234,route_v399)
+  route_v401:bool = compare.eq(route_v398,route_v400)
+  route_v402:u64 = const() {"value":144}
+  route_v403:u64 = call(route_v234,route_v402) {"function":"av_load64"}
+  route_v404:u64 = const() {"value":53312}
+  route_v405:u64 = int.add.wrap(route_v234,route_v404)
+  route_v406:bool = compare.eq(route_v403,route_v405)
+  route_v407:u64 = const() {"value":272}
+  route_v408:u64 = call(route_v234,route_v407) {"function":"av_load64"}
+  route_v409:u64 = const() {"value":8752}
+  route_v410:u64 = call(route_v234,route_v409) {"function":"av_load64"}
+  route_v411:u64 = const() {"value":768}
+  route_v412:u64 = call(route_v234,route_v411) {"function":"av_load64"}
+  route_v413:u64 = const() {"value":360}
+  route_v414:u64 = call(route_v234,route_v413) {"function":"av_load64"}
+  route_v415:u64 = const() {"value":280}
+  route_v416:u64 = call(route_v234,route_v415) {"function":"av_load64"}
+  route_v417:u64 = const() {"value":304}
+  route_v418:u64 = call(route_v234,route_v417) {"function":"av_load64"}
+  route_v419:u64 = const() {"value":368}
+  route_v420:u64 = call(route_v234,route_v419) {"function":"av_load64"}
+  route_v421:u64 = const() {"value":312}
+  route_v422:u64 = call(route_v234,route_v421) {"function":"av_load64"}
+  route_v423:u64 = const() {"value":1}
+  route_v424:u64 = int.sub.wrap(route_v410,route_v423)
+  route_v425:u64 = const() {"value":1}
+  route_v426:u64 = int.sub.wrap(route_v408,route_v425)
+  route_v427:u64 = int.add.wrap(route_v408,route_v424)
+  route_v428:u64 = const() {"value":784}
+  route_v429:u64 = call(route_v234,route_v428) {"function":"av_load64"}
+  route_v430:u64 = const() {"value":4095}
+  route_v431:u64 = int.add.wrap(route_v429,route_v430)
+  route_v432:u64 = const() {"value":18446744073709547520}
+  route_v433:u64 = bit.and(route_v431,route_v432)
+  route_v434:u64 = const() {"value":1073774592}
+  route_v435:u64 = int.sub.wrap(route_v433,route_v434)
+  route_v436:u64 = const() {"value":12}
+  route_v437:u64 = int.shr.checked(route_v435,route_v436)
+  route_v438:u64 = const() {"value":1}
+  route_v439:u64 = bit.and(route_v426,route_v438)
+  route_v440:u64 = const() {"value":0}
+  route_v441:bool = compare.eq(route_v416,route_v440)
+  route_v442:u64 = const() {"value":32768}
+  route_v443:u64 = int.add.wrap(route_v234,route_v442)
+  route_v444:u64 = const() {"value":36864}
+  route_v445:u64 = int.add.wrap(route_v234,route_v444)
+  route_v446:u64 = select(route_v441,route_v443,route_v445)
+  route_v447:u64 = const() {"value":0}
+  route_v448:bool = compare.eq(route_v416,route_v447)
+  route_v449:u64 = const() {"value":36864}
+  route_v450:u64 = int.add.wrap(route_v234,route_v449)
+  route_v451:u64 = const() {"value":32768}
+  route_v452:u64 = int.add.wrap(route_v234,route_v451)
+  route_v453:u64 = select(route_v448,route_v450,route_v452)
+  route_v454:u64 = int.add.wrap(route_v418,route_v420)
+  route_v455:u64 = const() {"value":53368}
+  route_v456:u64 = call(route_v234,route_v455) {"function":"av_load64"}
+  route_v457:u64 = const() {"value":0}
+  route_v458:bool = compare.gt(route_v408,route_v457)
+  route_v459:u64 = const() {"value":0}
+  route_v460:bool = compare.gt(route_v410,route_v459)
+  route_v461:u64 = const() {"value":8208}
+  route_v462:u64 = call(route_v234,route_v461) {"function":"av_load64"}
+  route_v463:bool = compare.eq(route_v408,route_v462)
+  route_v464:bool = compare.eq(route_v416,route_v439)
+  route_v465:u64 = const() {"value":352}
+  route_v466:u64 = call(route_v234,route_v465) {"function":"av_load64"}
+  route_v467:bool = compare.eq(route_v466,route_v426)
+  route_v468:u64 = const() {"value":18446744073709551615}
+  route_v469:u64 = int.sub.wrap(route_v468,route_v424)
+  route_v470:bool = compare.le(route_v408,route_v469)
+  route_v471:bool = compare.eq(route_v414,route_v427)
+  route_v472:u64 = const() {"value":18446744073709551615}
+  route_v473:bool = compare.lt(route_v414,route_v472)
+  route_v474:u64 = const() {"value":18446744073709551615}
+  route_v475:bool = compare.lt(route_v410,route_v474)
+  route_v476:bool = compare.le(route_v410,route_v412)
+  route_v477:bool = compare.eq(current,route_v446)
+  route_v478:bool = compare.eq(candidate,route_v453)
+  route_v479:u64 = const() {"value":1073774592}
+  route_v480:bool = compare.ge(route_v429,route_v479)
+  route_v481:u64 = const() {"value":1074036736}
+  route_v482:bool = compare.le(route_v429,route_v481)
+  route_v483:bool = compare.eq(route_v420,route_v437)
+  route_v484:u64 = const() {"value":64}
+  route_v485:bool = compare.le(route_v420,route_v484)
+  route_v486:u64 = const() {"value":64}
+  route_v487:bool = compare.le(route_v418,route_v486)
+  route_v488:bool = compare.ge(route_v456,route_v454)
+  route_v489:u64 = int.sub.wrap(route_v456,route_v454)
+  route_v490:bool = compare.eq(route_v422,route_v489)
+  route_v491:u64 = const() {"value":16}
+  route_v492:u64 = call(request,route_v491) {"function":"av_load64"}
+  route_v493:u64 = const() {"value":216}
+  route_v494:u64 = call(request,route_v493) {"function":"av_load64"}
+  route_v495:bool = compare.eq(route_v492,route_v494)
+  route_v496:u64 = const() {"value":264}
+  route_v497:u64 = call(request,route_v496) {"function":"av_load64"}
+  route_v498:u64 = const() {"value":0}
+  route_v499:bool = compare.gt(route_v497,route_v498)
+  route_v500:u64 = const() {"value":1073774592}
+  route_v501:bool = compare.eq(route_v429,route_v500)
+  route_v502:u64 = const() {"value":0}
+  route_v503:bool = compare.eq(route_v420,route_v502)
+  route_v504:bool = bool.and(route_v501,route_v503)
+  route_v505:u64 = const() {"value":1}
+  route_v506:bool = compare.eq(route_v410,route_v505)
+  route_v507:bool = bool.not(route_v506)
+  route_v508:bool = bool.or(route_v507,route_v504)
+  route_v509:u64 = const() {"value":0}
+  route_v510:bool = compare.eq(route_v418,route_v509)
+  route_v511:u64 = const() {"value":320}
+  route_v512:u64 = call(route_v234,route_v511) {"function":"av_load64"}
+  route_v513:u64 = const() {"value":0}
+  route_v514:bool = compare.eq(route_v512,route_v513)
+  route_v515:u64 = const() {"value":328}
+  route_v516:u64 = call(route_v234,route_v515) {"function":"av_load64"}
+  route_v517:u64 = const() {"value":0}
+  route_v518:bool = compare.eq(route_v516,route_v517)
+  route_v519:u64 = const() {"value":336}
+  route_v520:u64 = call(route_v234,route_v519) {"function":"av_load64"}
+  route_v521:u64 = const() {"value":0}
+  route_v522:bool = compare.eq(route_v520,route_v521)
+  route_v523:u64 = const() {"value":344}
+  route_v524:u64 = call(route_v234,route_v523) {"function":"av_load64"}
+  route_v525:u64 = const() {"value":0}
+  route_v526:bool = compare.eq(route_v524,route_v525)
+  route_v527:bool = bool.and(route_v510,route_v514)
+  route_v528:bool = bool.and(route_v527,route_v518)
+  route_v529:bool = bool.and(route_v528,route_v522)
+  route_v530:bool = bool.and(route_v529,route_v526)
+  route_v531:u64 = const() {"value":1}
+  route_v532:bool = compare.eq(route_v408,route_v531)
+  route_v533:bool = bool.not(route_v532)
+  route_v534:bool = bool.or(route_v533,route_v530)
+  route_v535:u64 = const() {"value":1408}
+  route_v536:u64 = call(request,route_v535) {"function":"av_load64"}
+  route_v537:u64 = const() {"value":1416}
+  route_v538:u64 = call(request,route_v537) {"function":"av_load64"}
+  route_v539:u64 = const() {"value":1424}
+  route_v540:u64 = call(request,route_v539) {"function":"av_load64"}
+  route_v541:u64 = const() {"value":1432}
+  route_v542:u64 = call(request,route_v541) {"function":"av_load64"}
+  route_v543:u64 = const() {"value":1440}
+  route_v544:u64 = call(request,route_v543) {"function":"av_load64"}
+  route_v545:u64 = const() {"value":1448}
+  route_v546:u64 = call(request,route_v545) {"function":"av_load64"}
+  route_v547:u64 = const() {"value":12587008}
+  route_v548:bool = compare.ge(route_v536,route_v547)
+  route_v549:u64 = const() {"value":67108864}
+  route_v550:bool = compare.lt(route_v536,route_v549)
+  route_v551:u64 = const() {"value":4095}
+  route_v552:u64 = bit.and(route_v536,route_v551)
+  route_v553:u64 = const() {"value":0}
+  route_v554:bool = compare.eq(route_v552,route_v553)
+  route_v555:u64 = const() {"value":12587008}
+  route_v556:bool = compare.ge(route_v538,route_v555)
+  route_v557:u64 = const() {"value":67108864}
+  route_v558:bool = compare.lt(route_v538,route_v557)
+  route_v559:u64 = const() {"value":4095}
+  route_v560:u64 = bit.and(route_v538,route_v559)
+  route_v561:u64 = const() {"value":0}
+  route_v562:bool = compare.eq(route_v560,route_v561)
+  route_v563:bool = compare.ne(route_v538,route_v536)
+  route_v564:u64 = const() {"value":12587008}
+  route_v565:bool = compare.ge(route_v540,route_v564)
+  route_v566:u64 = const() {"value":67108864}
+  route_v567:bool = compare.lt(route_v540,route_v566)
+  route_v568:u64 = const() {"value":4095}
+  route_v569:u64 = bit.and(route_v540,route_v568)
+  route_v570:u64 = const() {"value":0}
+  route_v571:bool = compare.eq(route_v569,route_v570)
+  route_v572:bool = compare.ne(route_v540,route_v536)
+  route_v573:bool = compare.ne(route_v540,route_v538)
+  route_v574:u64 = const() {"value":12587008}
+  route_v575:bool = compare.ge(route_v542,route_v574)
+  route_v576:u64 = const() {"value":67108864}
+  route_v577:bool = compare.lt(route_v542,route_v576)
+  route_v578:u64 = const() {"value":4095}
+  route_v579:u64 = bit.and(route_v542,route_v578)
+  route_v580:u64 = const() {"value":0}
+  route_v581:bool = compare.eq(route_v579,route_v580)
+  route_v582:bool = compare.ne(route_v542,route_v536)
+  route_v583:bool = compare.ne(route_v542,route_v538)
+  route_v584:bool = compare.ne(route_v542,route_v540)
+  route_v585:u64 = const() {"value":12587008}
+  route_v586:bool = compare.ge(route_v544,route_v585)
+  route_v587:u64 = const() {"value":67108864}
+  route_v588:bool = compare.lt(route_v544,route_v587)
+  route_v589:u64 = const() {"value":4095}
+  route_v590:u64 = bit.and(route_v544,route_v589)
+  route_v591:u64 = const() {"value":0}
+  route_v592:bool = compare.eq(route_v590,route_v591)
+  route_v593:bool = compare.ne(route_v544,route_v536)
+  route_v594:bool = compare.ne(route_v544,route_v538)
+  route_v595:bool = compare.ne(route_v544,route_v540)
+  route_v596:bool = compare.ne(route_v544,route_v542)
+  route_v597:u64 = const() {"value":12587008}
+  route_v598:bool = compare.ge(route_v546,route_v597)
+  route_v599:u64 = const() {"value":67108864}
+  route_v600:bool = compare.lt(route_v546,route_v599)
+  route_v601:u64 = const() {"value":4095}
+  route_v602:u64 = bit.and(route_v546,route_v601)
+  route_v603:u64 = const() {"value":0}
+  route_v604:bool = compare.eq(route_v602,route_v603)
+  route_v605:bool = compare.ne(route_v546,route_v536)
+  route_v606:bool = compare.ne(route_v546,route_v538)
+  route_v607:bool = compare.ne(route_v546,route_v540)
+  route_v608:bool = compare.ne(route_v546,route_v542)
+  route_v609:bool = compare.ne(route_v546,route_v544)
+  route_v610:bool = bool.and(route_v238,route_v242)
+  route_v611:bool = bool.and(route_v610,route_v246)
+  route_v612:bool = bool.and(route_v611,route_v250)
+  route_v613:bool = bool.and(route_v612,route_v254)
+  route_v614:bool = bool.and(route_v613,route_v258)
+  route_v615:bool = bool.and(route_v614,route_v262)
+  route_v616:bool = bool.and(route_v615,route_v266)
+  route_v617:bool = bool.and(route_v616,route_v270)
+  route_v618:bool = bool.and(route_v617,route_v274)
+  route_v619:bool = bool.and(route_v618,route_v278)
+  route_v620:bool = bool.and(route_v619,route_v282)
+  route_v621:bool = bool.and(route_v620,route_v286)
+  route_v622:bool = bool.and(route_v621,route_v290)
+  route_v623:bool = bool.and(route_v622,route_v294)
+  route_v624:bool = bool.and(route_v623,route_v298)
+  route_v625:bool = bool.and(route_v624,route_v302)
+  route_v626:bool = bool.and(route_v625,route_v306)
+  route_v627:bool = bool.and(route_v626,route_v310)
+  route_v628:bool = bool.and(route_v627,route_v314)
+  route_v629:bool = bool.and(route_v628,route_v318)
+  route_v630:bool = bool.and(route_v629,route_v322)
+  route_v631:bool = bool.and(route_v630,route_v326)
+  route_v632:bool = bool.and(route_v631,route_v330)
+  route_v633:bool = bool.and(route_v632,route_v334)
+  route_v634:bool = bool.and(route_v633,route_v338)
+  route_v635:bool = bool.and(route_v634,route_v342)
+  route_v636:bool = bool.and(route_v635,route_v346)
+  route_v637:bool = bool.and(route_v636,route_v350)
+  route_v638:bool = bool.and(route_v637,route_v354)
+  route_v639:bool = bool.and(route_v638,route_v358)
+  route_v640:bool = bool.and(route_v639,route_v363)
+  route_v641:bool = bool.and(route_v640,route_v368)
+  route_v642:bool = bool.and(route_v641,route_v373)
+  route_v643:bool = bool.and(route_v642,route_v378)
+  route_v644:bool = bool.and(route_v643,route_v383)
+  route_v645:bool = bool.and(route_v644,route_v386)
+  route_v646:bool = bool.and(route_v645,route_v391)
+  route_v647:bool = bool.and(route_v646,route_v396)
+  route_v648:bool = bool.and(route_v647,route_v401)
+  route_v649:bool = bool.and(route_v648,route_v406)
+  route_v650:bool = bool.and(route_v649,route_v458)
+  route_v651:bool = bool.and(route_v650,route_v460)
+  route_v652:bool = bool.and(route_v651,route_v463)
+  route_v653:bool = bool.and(route_v652,route_v464)
+  route_v654:bool = bool.and(route_v653,route_v467)
+  route_v655:bool = bool.and(route_v654,route_v470)
+  route_v656:bool = bool.and(route_v655,route_v471)
+  route_v657:bool = bool.and(route_v656,route_v473)
+  route_v658:bool = bool.and(route_v657,route_v475)
+  route_v659:bool = bool.and(route_v658,route_v476)
+  route_v660:bool = bool.and(route_v659,route_v477)
+  route_v661:bool = bool.and(route_v660,route_v478)
+  route_v662:bool = bool.and(route_v661,route_v480)
+  route_v663:bool = bool.and(route_v662,route_v482)
+  route_v664:bool = bool.and(route_v663,route_v483)
+  route_v665:bool = bool.and(route_v664,route_v485)
+  route_v666:bool = bool.and(route_v665,route_v487)
+  route_v667:bool = bool.and(route_v666,route_v488)
+  route_v668:bool = bool.and(route_v667,route_v490)
+  route_v669:bool = bool.and(route_v668,route_v495)
+  route_v670:bool = bool.and(route_v669,route_v499)
+  route_v671:bool = bool.and(route_v670,route_v508)
+  route_v672:bool = bool.and(route_v671,route_v534)
+  route_v673:bool = bool.and(route_v672,route_v548)
+  route_v674:bool = bool.and(route_v673,route_v550)
+  route_v675:bool = bool.and(route_v674,route_v554)
+  route_v676:bool = bool.and(route_v675,route_v556)
+  route_v677:bool = bool.and(route_v676,route_v558)
+  route_v678:bool = bool.and(route_v677,route_v562)
+  route_v679:bool = bool.and(route_v678,route_v563)
+  route_v680:bool = bool.and(route_v679,route_v565)
+  route_v681:bool = bool.and(route_v680,route_v567)
+  route_v682:bool = bool.and(route_v681,route_v571)
+  route_v683:bool = bool.and(route_v682,route_v572)
+  route_v684:bool = bool.and(route_v683,route_v573)
+  route_v685:bool = bool.and(route_v684,route_v575)
+  route_v686:bool = bool.and(route_v685,route_v577)
+  route_v687:bool = bool.and(route_v686,route_v581)
+  route_v688:bool = bool.and(route_v687,route_v582)
+  route_v689:bool = bool.and(route_v688,route_v583)
+  route_v690:bool = bool.and(route_v689,route_v584)
+  route_v691:bool = bool.and(route_v690,route_v586)
+  route_v692:bool = bool.and(route_v691,route_v588)
+  route_v693:bool = bool.and(route_v692,route_v592)
+  route_v694:bool = bool.and(route_v693,route_v593)
+  route_v695:bool = bool.and(route_v694,route_v594)
+  route_v696:bool = bool.and(route_v695,route_v595)
+  route_v697:bool = bool.and(route_v696,route_v596)
+  route_v698:bool = bool.and(route_v697,route_v598)
+  route_v699:bool = bool.and(route_v698,route_v600)
+  route_v700:bool = bool.and(route_v699,route_v604)
+  route_v701:bool = bool.and(route_v700,route_v605)
+  route_v702:bool = bool.and(route_v701,route_v606)
+  route_v703:bool = bool.and(route_v702,route_v607)
+  route_v704:bool = bool.and(route_v703,route_v608)
+  route_v705:bool = bool.and(route_v704,route_v609)
+  ret(route_v705)
+end
+fn bp_equal_words(left:u64,right:u64,bytes:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(left:u64,right:u64,bytes:u64)
+  route_v706:u64 = const() {"value":0}
+  jump loop(left,right,bytes,route_v706)
+block loop(bp_equal_words__loop__left:u64,bp_equal_words__loop__right:u64,bp_equal_words__loop__bytes:u64,bp_equal_words__loop__offset:u64)
+  route_v707:bool = compare.lt(bp_equal_words__loop__offset,bp_equal_words__loop__bytes)
+  branch route_v707 compare(bp_equal_words__loop__left,bp_equal_words__loop__right,bp_equal_words__loop__bytes,bp_equal_words__loop__offset) yes()
+block compare(bp_equal_words__compare__left:u64,bp_equal_words__compare__right:u64,bp_equal_words__compare__bytes:u64,bp_equal_words__compare__offset:u64)
+  route_v708:u64 = call(bp_equal_words__compare__left,bp_equal_words__compare__offset) {"function":"av_load64"}
+  route_v709:u64 = call(bp_equal_words__compare__right,bp_equal_words__compare__offset) {"function":"av_load64"}
+  route_v710:bool = compare.eq(route_v708,route_v709)
+  route_v711:u64 = const() {"value":8}
+  route_v712:u64 = int.add.wrap(bp_equal_words__compare__offset,route_v711)
+  branch route_v710 loop(bp_equal_words__compare__left,bp_equal_words__compare__right,bp_equal_words__compare__bytes,route_v712) no()
+block yes()
+  route_v713:bool = const() {"value":true}
+  ret(route_v713)
+block no()
+  route_v714:bool = const() {"value":false}
+  ret(route_v714)
+end
+fn bp_custody(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  route_v715:u64 = const() {"value":120}
+  route_v716:u64 = call(request,route_v715) {"function":"av_load64"}
+  route_v717:u64 = const() {"value":128}
+  route_v718:u64 = int.add.wrap(request,route_v717)
+  route_v719:u64 = const() {"value":752}
+  route_v720:u64 = int.add.wrap(route_v716,route_v719)
+  route_v721:u64 = const() {"value":192}
+  route_v722:bool = call(route_v718,route_v720,route_v721) {"function":"bp_equal_words"}
+  route_v723:u64 = const() {"value":320}
+  route_v724:u64 = int.add.wrap(request,route_v723)
+  route_v725:u64 = const() {"value":8736}
+  route_v726:u64 = int.add.wrap(route_v716,route_v725)
+  route_v727:u64 = const() {"value":544}
+  route_v728:bool = call(route_v724,route_v726,route_v727) {"function":"bp_equal_words"}
+  route_v729:u64 = const() {"value":864}
+  route_v730:u64 = int.add.wrap(request,route_v729)
+  route_v731:u64 = const() {"value":16928}
+  route_v732:u64 = int.add.wrap(route_v716,route_v731)
+  route_v733:u64 = const() {"value":544}
+  route_v734:bool = call(route_v730,route_v732,route_v733) {"function":"bp_equal_words"}
+  route_v735:u64 = const() {"value":1408}
+  route_v736:u64 = int.add.wrap(request,route_v735)
+  route_v737:u64 = const() {"value":53440}
+  route_v738:u64 = int.add.wrap(route_v716,route_v737)
+  route_v739:u64 = const() {"value":48}
+  route_v740:bool = call(route_v736,route_v738,route_v739) {"function":"bp_equal_words"}
+  route_v741:bool = bool.and(route_v722,route_v728)
+  route_v742:bool = bool.and(route_v741,route_v734)
+  route_v743:bool = bool.and(route_v742,route_v740)
+  route_v744:u64 = const() {"value":1456}
+  branch route_v743 tail(request,route_v744) no()
+block tail(bp_custody__tail__request:u64,bp_custody__tail__offset:u64)
+  route_v745:u64 = const() {"value":1536}
+  route_v746:bool = compare.lt(bp_custody__tail__offset,route_v745)
+  branch route_v746 word(bp_custody__tail__request,bp_custody__tail__offset) yes()
+block word(bp_custody__word__request:u64,bp_custody__word__offset:u64)
+  route_v747:u64 = call(bp_custody__word__request,bp_custody__word__offset) {"function":"av_load64"}
+  route_v748:u64 = const() {"value":0}
+  route_v749:bool = compare.eq(route_v747,route_v748)
+  route_v750:u64 = const() {"value":8}
+  route_v751:u64 = int.add.wrap(bp_custody__word__offset,route_v750)
+  branch route_v749 tail(bp_custody__word__request,route_v751) no()
+block yes()
+  route_v752:bool = const() {"value":true}
+  ret(route_v752)
+block no()
+  route_v753:bool = const() {"value":false}
+  ret(route_v753)
+end
+fn bp_anon_binding(context:u64,table:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(context:u64,table:u64)
+  route_v754:u64 = const() {"value":0}
+  jump loop(context,table,route_v754)
+block loop(bp_anon_binding__loop__context:u64,bp_anon_binding__loop__table:u64,bp_anon_binding__loop__index:u64)
+  route_v755:u64 = const() {"value":512}
+  route_v756:bool = compare.lt(bp_anon_binding__loop__index,route_v755)
+  branch route_v756 choose(bp_anon_binding__loop__context,bp_anon_binding__loop__table,bp_anon_binding__loop__index) yes()
+block choose(bp_anon_binding__choose__context:u64,bp_anon_binding__choose__table:u64,bp_anon_binding__choose__index:u64)
+  route_v757:u64 = const() {"value":64}
+  route_v758:bool = compare.lt(bp_anon_binding__choose__index,route_v757)
+  branch route_v758 slot(bp_anon_binding__choose__context,bp_anon_binding__choose__table,bp_anon_binding__choose__index) absent(bp_anon_binding__choose__context,bp_anon_binding__choose__table,bp_anon_binding__choose__index)
+block slot(bp_anon_binding__slot__context:u64,bp_anon_binding__slot__table:u64,bp_anon_binding__slot__index:u64)
+  route_v759:u64 = const() {"value":8224}
+  route_v760:u64 = const() {"value":8}
+  route_v761:u64 = int.mul.wrap(bp_anon_binding__slot__index,route_v760)
+  route_v762:u64 = int.add.wrap(route_v759,route_v761)
+  route_v763:u64 = call(bp_anon_binding__slot__context,route_v762) {"function":"av_load64"}
+  route_v764:u64 = const() {"value":0}
+  route_v765:bool = compare.eq(route_v763,route_v764)
+  route_v766:u64 = const() {"value":0}
+  route_v767:u64 = const() {"value":9223372036854775812}
+  route_v768:u64 = bit.or(route_v763,route_v767)
+  route_v769:u64 = select(route_v765,route_v766,route_v768)
+  jump compare(bp_anon_binding__slot__context,bp_anon_binding__slot__table,bp_anon_binding__slot__index,route_v769)
+block absent(bp_anon_binding__absent__context:u64,bp_anon_binding__absent__table:u64,bp_anon_binding__absent__index:u64)
+  route_v770:u64 = const() {"value":0}
+  jump compare(bp_anon_binding__absent__context,bp_anon_binding__absent__table,bp_anon_binding__absent__index,route_v770)
+block compare(bp_anon_binding__compare__context:u64,bp_anon_binding__compare__table:u64,bp_anon_binding__compare__index:u64,bp_anon_binding__compare__expected:u64)
+  route_v771:u64 = const() {"value":8}
+  route_v772:u64 = int.mul.wrap(bp_anon_binding__compare__index,route_v771)
+  route_v773:u64 = call(bp_anon_binding__compare__table,route_v772) {"function":"av_load64"}
+  route_v774:u64 = const() {"value":0}
+  route_v775:bool = compare.eq(bp_anon_binding__compare__expected,route_v774)
+  route_v776:u64 = const() {"value":18446744073709551615}
+  route_v777:u64 = const() {"value":18446744073709551516}
+  route_v778:u64 = select(route_v775,route_v776,route_v777)
+  route_v779:u64 = bit.and(route_v773,route_v778)
+  route_v780:bool = compare.eq(route_v779,bp_anon_binding__compare__expected)
+  route_v781:u64 = const() {"value":3}
+  route_v782:u64 = bit.and(route_v773,route_v781)
+  route_v783:u64 = const() {"value":2}
+  route_v784:bool = compare.ne(route_v782,route_v783)
+  route_v785:bool = bool.and(route_v780,route_v784)
+  route_v786:u64 = const() {"value":1}
+  route_v787:u64 = int.add.wrap(bp_anon_binding__compare__index,route_v786)
+  branch route_v785 loop(bp_anon_binding__compare__context,bp_anon_binding__compare__table,route_v787) no()
+block yes()
+  route_v788:bool = const() {"value":true}
+  ret(route_v788)
+block no()
+  route_v789:bool = const() {"value":false}
+  ret(route_v789)
+end
+fn bp_expected_old(context:u64,index:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(context:u64,index:u64)
+  route_v790:u64 = const() {"value":0}
+  route_v791:bool = compare.eq(index,route_v790)
+  branch route_v791 code(context) stack_check(context,index)
+block code(bp_expected_old__code__context:u64)
+  route_v792:u64 = const() {"value":53448}
+  route_v793:u64 = call(bp_expected_old__code__context,route_v792) {"function":"av_load64"}
+  route_v794:u64 = const() {"value":5}
+  route_v795:u64 = bit.or(route_v793,route_v794)
+  ret(route_v795)
+block stack_check(bp_expected_old__stack_check__context:u64,bp_expected_old__stack_check__index:u64)
+  route_v796:u64 = const() {"value":2}
+  route_v797:bool = compare.eq(bp_expected_old__stack_check__index,route_v796)
+  branch route_v797 stack(bp_expected_old__stack_check__context) data_check(bp_expected_old__stack_check__context,bp_expected_old__stack_check__index)
+block stack(bp_expected_old__stack__context:u64)
+  route_v798:u64 = const() {"value":53440}
+  route_v799:u64 = call(bp_expected_old__stack__context,route_v798) {"function":"av_load64"}
+  route_v800:u64 = const() {"value":9223372036854775815}
+  route_v801:u64 = bit.or(route_v799,route_v800)
+  ret(route_v801)
+block data_check(bp_expected_old__data_check__context:u64,bp_expected_old__data_check__index:u64)
+  route_v802:u64 = const() {"value":4}
+  route_v803:bool = compare.ge(bp_expected_old__data_check__index,route_v802)
+  route_v804:u64 = const() {"value":8}
+  route_v805:bool = compare.lt(bp_expected_old__data_check__index,route_v804)
+  route_v806:bool = bool.and(route_v803,route_v805)
+  branch route_v806 data(bp_expected_old__data_check__context,bp_expected_old__data_check__index) heap_check(bp_expected_old__data_check__context,bp_expected_old__data_check__index)
+block data(bp_expected_old__data__context:u64,bp_expected_old__data__index:u64)
+  route_v807:u64 = const() {"value":53440}
+  route_v808:u64 = const() {"value":2}
+  route_v809:u64 = int.sub.wrap(bp_expected_old__data__index,route_v808)
+  route_v810:u64 = const() {"value":8}
+  route_v811:u64 = int.mul.wrap(route_v809,route_v810)
+  route_v812:u64 = int.add.wrap(route_v807,route_v811)
+  route_v813:u64 = call(bp_expected_old__data__context,route_v812) {"function":"av_load64"}
+  route_v814:u64 = const() {"value":9223372036854775815}
+  route_v815:u64 = bit.or(route_v813,route_v814)
+  ret(route_v815)
+block heap_check(bp_expected_old__heap_check__context:u64,bp_expected_old__heap_check__index:u64)
+  route_v816:u64 = const() {"value":8}
+  route_v817:bool = compare.ge(bp_expected_old__heap_check__index,route_v816)
+  route_v818:u64 = const() {"value":72}
+  route_v819:bool = compare.lt(bp_expected_old__heap_check__index,route_v818)
+  route_v820:bool = bool.and(route_v817,route_v819)
+  branch route_v820 heap(bp_expected_old__heap_check__context,bp_expected_old__heap_check__index) empty()
+block heap(bp_expected_old__heap__context:u64,bp_expected_old__heap__index:u64)
+  route_v821:u64 = const() {"value":8768}
+  route_v822:u64 = const() {"value":8}
+  route_v823:u64 = int.sub.wrap(bp_expected_old__heap__index,route_v822)
+  route_v824:u64 = const() {"value":8}
+  route_v825:u64 = int.mul.wrap(route_v823,route_v824)
+  route_v826:u64 = int.add.wrap(route_v821,route_v825)
+  route_v827:u64 = call(bp_expected_old__heap__context,route_v826) {"function":"av_load64"}
+  route_v828:u64 = const() {"value":0}
+  route_v829:bool = compare.eq(route_v827,route_v828)
+  route_v830:u64 = const() {"value":0}
+  route_v831:u64 = const() {"value":9223372036854775815}
+  route_v832:u64 = bit.or(route_v827,route_v831)
+  route_v833:u64 = select(route_v829,route_v830,route_v832)
+  ret(route_v833)
+block empty()
+  route_v834:u64 = const() {"value":0}
+  ret(route_v834)
+end
+fn bp_expected_new(request:u64,index:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(request:u64,index:u64)
+  route_v835:u64 = const() {"value":8}
+  route_v836:bool = compare.ge(index,route_v835)
+  route_v837:u64 = const() {"value":72}
+  route_v838:bool = compare.lt(index,route_v837)
+  route_v839:bool = bool.and(route_v836,route_v838)
+  branch route_v839 heap(request,index) empty()
+block heap(bp_expected_new__heap__request:u64,bp_expected_new__heap__index:u64)
+  route_v840:u64 = const() {"value":896}
+  route_v841:u64 = const() {"value":8}
+  route_v842:u64 = int.sub.wrap(bp_expected_new__heap__index,route_v841)
+  route_v843:u64 = const() {"value":8}
+  route_v844:u64 = int.mul.wrap(route_v842,route_v843)
+  route_v845:u64 = int.add.wrap(route_v840,route_v844)
+  route_v846:u64 = call(bp_expected_new__heap__request,route_v845) {"function":"av_load64"}
+  route_v847:u64 = const() {"value":0}
+  route_v848:bool = compare.eq(route_v846,route_v847)
+  route_v849:u64 = const() {"value":0}
+  route_v850:u64 = const() {"value":9223372036854775815}
+  route_v851:u64 = bit.or(route_v846,route_v850)
+  route_v852:u64 = select(route_v848,route_v849,route_v851)
+  ret(route_v852)
+block empty()
+  route_v853:u64 = const() {"value":0}
+  ret(route_v853)
+end
+fn bp_tables(request:u64,candidate:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,candidate:u64)
+  route_v854:u64 = const() {"value":120}
+  route_v855:u64 = call(request,route_v854) {"function":"av_load64"}
+  route_v856:u64 = const() {"value":24}
+  route_v857:u64 = call(request,route_v856) {"function":"av_load64"}
+  route_v858:u64 = const() {"value":20480}
+  route_v859:u64 = int.add.wrap(route_v857,route_v858)
+  route_v860:u64 = const() {"value":0}
+  jump loop(request,route_v855,route_v859,candidate,route_v860)
+block loop(bp_tables__loop__request:u64,bp_tables__loop__context:u64,bp_tables__loop__table:u64,bp_tables__loop__candidate:u64,bp_tables__loop__index:u64)
+  route_v861:u64 = const() {"value":512}
+  route_v862:bool = compare.lt(bp_tables__loop__index,route_v861)
+  branch route_v862 word(bp_tables__loop__request,bp_tables__loop__context,bp_tables__loop__table,bp_tables__loop__candidate,bp_tables__loop__index) yes()
+block word(bp_tables__word__request:u64,bp_tables__word__context:u64,bp_tables__word__table:u64,bp_tables__word__candidate:u64,bp_tables__word__index:u64)
+  route_v863:u64 = call(bp_tables__word__context,bp_tables__word__index) {"function":"bp_expected_old"}
+  route_v864:u64 = call(bp_tables__word__request,bp_tables__word__index) {"function":"bp_expected_new"}
+  route_v865:u64 = const() {"value":8}
+  route_v866:u64 = int.mul.wrap(bp_tables__word__index,route_v865)
+  route_v867:u64 = call(bp_tables__word__table,route_v866) {"function":"av_load64"}
+  route_v868:u64 = call(bp_tables__word__candidate,route_v866) {"function":"av_load64"}
+  route_v869:u64 = const() {"value":0}
+  route_v870:bool = compare.eq(route_v863,route_v869)
+  route_v871:u64 = const() {"value":18446744073709551615}
+  route_v872:u64 = const() {"value":18446744073709551519}
+  route_v873:u64 = select(route_v870,route_v871,route_v872)
+  route_v874:u64 = bit.and(route_v867,route_v873)
+  route_v875:bool = compare.eq(route_v874,route_v863)
+  route_v876:bool = compare.eq(route_v868,route_v864)
+  route_v877:bool = bool.and(route_v875,route_v876)
+  route_v878:u64 = const() {"value":1}
+  route_v879:u64 = int.add.wrap(bp_tables__word__index,route_v878)
+  branch route_v877 loop(bp_tables__word__request,bp_tables__word__context,bp_tables__word__table,bp_tables__word__candidate,route_v879) no()
+block yes()
+  route_v880:bool = const() {"value":true}
+  ret(route_v880)
+block no()
+  route_v881:bool = const() {"value":false}
+  ret(route_v881)
+end
+fn bp_store_pte(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  route_v882:u64 = int.add.wrap(base,offset)
+  route_v883:u64 = const() {"value":4}
+  route_v884:u64 = int.add.wrap(route_v882,route_v883)
+  route_v885:u64 = const() {"value":32}
+  route_v886:u64 = int.shr.checked(value,route_v885)
+  route_v887:u32 = int.cast(value) {"mode":"wrap"}
+  route_v888:u32 = int.cast(route_v886) {"mode":"wrap"}
+  route_v889:u64 = const() {"value":1}
+  route_v890:u64 = bit.and(value,route_v889)
+  route_v891:u64 = const() {"value":1}
+  route_v892:bool = compare.eq(route_v890,route_v891)
+  branch route_v892 present(route_v882,route_v884,route_v887,route_v888) absent(route_v882,route_v884,route_v887,route_v888)
+block present(bp_store_pte__present__address:u64,bp_store_pte__present__high_address:u64,bp_store_pte__present__low:u32,bp_store_pte__present__high:u32)
+  _ = x86.mmio.write32(bp_store_pte__present__high_address,bp_store_pte__present__high)
+  _ = x86.mmio.write32(bp_store_pte__present__address,bp_store_pte__present__low)
+  ret()
+block absent(bp_store_pte__absent__address:u64,bp_store_pte__absent__high_address:u64,bp_store_pte__absent__low:u32,bp_store_pte__absent__high:u32)
+  _ = x86.mmio.write32(bp_store_pte__absent__address,bp_store_pte__absent__low)
+  _ = x86.mmio.write32(bp_store_pte__absent__high_address,bp_store_pte__absent__high)
+  ret()
+end
+fn bp_publish(root:u64,candidate:u64,first:u64,pages:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(root:u64,candidate:u64,first:u64,pages:u64)
+  route_v893:u64 = const() {"value":20480}
+  route_v894:u64 = int.add.wrap(root,route_v893)
+  route_v895:u64 = int.add.wrap(first,pages)
+  jump loop(root,route_v894,candidate,first,route_v895)
+block loop(bp_publish__loop__root:u64,bp_publish__loop__table:u64,bp_publish__loop__candidate:u64,bp_publish__loop__index:u64,bp_publish__loop__end:u64)
+  route_v896:bool = compare.lt(bp_publish__loop__index,bp_publish__loop__end)
+  branch route_v896 store(bp_publish__loop__root,bp_publish__loop__table,bp_publish__loop__candidate,bp_publish__loop__index,bp_publish__loop__end) flush(bp_publish__loop__root)
+block store(bp_publish__store__root:u64,bp_publish__store__table:u64,bp_publish__store__candidate:u64,bp_publish__store__index:u64,bp_publish__store__end:u64)
+  route_v897:u64 = const() {"value":8}
+  route_v898:u64 = int.add.wrap(bp_publish__store__index,route_v897)
+  route_v899:u64 = const() {"value":8}
+  route_v900:u64 = int.mul.wrap(route_v898,route_v899)
+  route_v901:u64 = call(bp_publish__store__candidate,route_v900) {"function":"av_load64"}
+  _ = call(bp_publish__store__table,route_v900,route_v901) {"function":"bp_store_pte"}
+  route_v902:u64 = const() {"value":1}
+  route_v903:u64 = int.add.wrap(bp_publish__store__index,route_v902)
+  jump loop(bp_publish__store__root,bp_publish__store__table,bp_publish__store__candidate,route_v903,bp_publish__store__end)
+block flush(bp_publish__flush__root:u64)
+  _ = x86.cr3.write(bp_publish__flush__root)
+  route_v904:u64 = const() {"value":0}
+  ret(route_v904)
+end
+fn hsb_read_word(buffer:u64,at:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(buffer:u64,at:u64)
+  route_v905:u64 = call(buffer,at) {"function":"av_load64"}
+  ret(route_v905)
+end
+fn bp_legacy(request:u64,request_bytes:u64,current:u64,current_bytes:u64,candidate:u64,candidate_bytes:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(request:u64,request_bytes:u64,current:u64,current_bytes:u64,candidate:u64,candidate_bytes:u64)
+  f0__v1:u64 = x86.rflags.read()
+  f0__v2:u64 = const() {"value":512}
+  f0__v3:u64 = bit.and(f0__v1,f0__v2)
+  f0__v4:u64 = const() {"value":0}
+  f0__v5:bool = compare.eq(f0__v3,f0__v4)
+  branch f0__v5 mode(request,request_bytes,current,current_bytes,candidate,candidate_bytes) busy()
+block mode(r0:u64,rn0:u64,c0:u64,cn0:u64,n0:u64,nn0:u64)
+  f0__v6:bool = call() {"function":"av_mode"}
+  branch f0__v6 geometry(r0,rn0,c0,cn0,n0,nn0) invalid()
+block geometry(r1:u64,rn1:u64,c1:u64,cn1:u64,n1:u64,nn1:u64)
+  f0__v7:u64 = const() {"value":128}
+  f0__v8:bool = compare.eq(rn1,f0__v7)
+  f0__v9:u64 = const() {"value":4096}
+  f0__v10:bool = compare.eq(cn1,f0__v9)
+  f0__v11:u64 = const() {"value":4096}
+  f0__v12:bool = compare.eq(nn1,f0__v11)
+  f0__v13:bool = bool.and(f0__v8,f0__v10)
+  f0__v14:bool = bool.and(f0__v13,f0__v12)
+  f0__v15:bool = call(r1,c1,n1) {"function":"ap_geometry"}
+  f0__v16:bool = bool.and(f0__v14,f0__v15)
+  branch f0__v16 packet(r1,c1,n1) invalid()
+block packet(r2:u64,c2:u64,n2:u64)
+  f0__v17:bool = call(r2,c2,n2) {"function":"ap_request"}
+  branch f0__v17 hardware(r2,c2,n2) invalid()
+block hardware(r3:u64,c3:u64,n3:u64)
+  f0__v18:u64 = const() {"value":24}
+  f0__v19:u64 = call(r3,f0__v18) {"function":"av_load64"}
+  f0__v20:u64 = x86.cr3.read()
+  f0__v21:bool = compare.eq(f0__v19,f0__v20)
+  branch f0__v21 parents(r3,c3,n3) stale()
+block parents(r4:u64,c4:u64,n4:u64)
+  f0__v22:bool = call(r4) {"function":"ap_parents"}
+  branch f0__v22 tables(r4,c4,n4) stale()
+block tables(r5:u64,c5:u64,n5:u64)
+  f0__v23:bool = call(c5) {"function":"ap_table"}
+  f0__v24:bool = call(n5) {"function":"ap_table"}
+  f0__v25:bool = bool.and(f0__v23,f0__v24)
+  branch f0__v25 operation(r5,c5,n5) bad_state()
+block operation(r6:u64,c6:u64,n6:u64)
+  f0__v26:u64 = const() {"value":16}
+  f0__v27:u64 = call(r6,f0__v26) {"function":"av_load64"}
+  f0__v28:u64 = const() {"value":0}
+  f0__v29:bool = compare.eq(f0__v27,f0__v28)
+  branch f0__v29 empty(r6,c6,n6) publish(r6,n6)
+block empty(r7:u64,c7:u64,n7:u64)
+  f0__v30:bool = call(c7) {"function":"ap_empty"}
+  f0__v31:bool = call(n7) {"function":"ap_empty"}
+  f0__v32:bool = bool.and(f0__v30,f0__v31)
+  branch f0__v32 publish(r7,c7) bad_state()
+block publish(rp:u64,target:u64)
+  f0__v33:u64 = const() {"value":48}
+  f0__v34:u64 = call(rp,f0__v33) {"function":"av_load64"}
+  f0__v35:u64 = const() {"value":24}
+  f0__v36:u64 = call(rp,f0__v35) {"function":"av_load64"}
+  f0__v37:u64 = const() {"value":7}
+  f0__v38:u64 = bit.or(target,f0__v37)
+  f0__v39:u64 = const() {"value":8}
+  _ = call(f0__v34,f0__v39,f0__v38) {"function":"av_store64"}
+  _ = x86.cr3.write(f0__v36)
+  f0__v40:u64 = const() {"value":0}
+  ret(f0__v40)
+block invalid()
+  f0__v41:u64 = const() {"value":6}
+  ret(f0__v41)
+block stale()
+  f0__v42:u64 = const() {"value":9}
+  ret(f0__v42)
+block bad_state()
+  f0__v43:u64 = const() {"value":10}
+  ret(f0__v43)
+block busy()
+  f0__v44:u64 = const() {"value":16}
+  ret(f0__v44)
+end
+fn ap_geometry(request:u64,current:u64,candidate:u64) -> (bool) effects() entry(start)
+block start(request:u64,current:u64,candidate:u64)
+  ap_geometry__v1:u64 = const() {"value":128}
+  ap_geometry__v2:u64 = const() {"value":7}
+  ap_geometry__v3:bool = call(request,ap_geometry__v1,ap_geometry__v2) {"function":"av_numeric"}
+  ap_geometry__v4:u64 = const() {"value":4096}
+  ap_geometry__v5:u64 = const() {"value":4095}
+  ap_geometry__v6:bool = call(current,ap_geometry__v4,ap_geometry__v5) {"function":"av_numeric"}
+  ap_geometry__v7:u64 = const() {"value":4096}
+  ap_geometry__v8:u64 = const() {"value":4095}
+  ap_geometry__v9:bool = call(candidate,ap_geometry__v7,ap_geometry__v8) {"function":"av_numeric"}
+  ap_geometry__v10:u64 = const() {"value":128}
+  ap_geometry__v11:u64 = const() {"value":4096}
+  ap_geometry__v12:bool = call(request,ap_geometry__v10,current,ap_geometry__v11) {"function":"av_disjoint"}
+  ap_geometry__v13:u64 = const() {"value":128}
+  ap_geometry__v14:u64 = const() {"value":4096}
+  ap_geometry__v15:bool = call(request,ap_geometry__v13,candidate,ap_geometry__v14) {"function":"av_disjoint"}
+  ap_geometry__v16:u64 = const() {"value":4096}
+  ap_geometry__v17:u64 = const() {"value":4096}
+  ap_geometry__v18:bool = call(current,ap_geometry__v16,candidate,ap_geometry__v17) {"function":"av_disjoint"}
+  ap_geometry__v19:u64 = const() {"value":4096}
+  ap_geometry__v20:u64 = int.add.wrap(current,ap_geometry__v19)
+  ap_geometry__v21:bool = compare.eq(ap_geometry__v20,candidate)
+  ap_geometry__v22:u64 = const() {"value":4096}
+  ap_geometry__v23:u64 = int.add.wrap(candidate,ap_geometry__v22)
+  ap_geometry__v24:bool = compare.eq(ap_geometry__v23,current)
+  ap_geometry__v25:bool = bool.or(ap_geometry__v21,ap_geometry__v24)
+  ap_geometry__v26:bool = bool.and(ap_geometry__v3,ap_geometry__v6)
+  ap_geometry__v27:bool = bool.and(ap_geometry__v26,ap_geometry__v9)
+  ap_geometry__v28:bool = bool.and(ap_geometry__v27,ap_geometry__v12)
+  ap_geometry__v29:bool = bool.and(ap_geometry__v28,ap_geometry__v15)
+  ap_geometry__v30:bool = bool.and(ap_geometry__v29,ap_geometry__v18)
+  ap_geometry__v31:bool = bool.and(ap_geometry__v30,ap_geometry__v25)
+  ret(ap_geometry__v31)
+end
+fn ap_request(request:u64,current:u64,candidate:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,current:u64,candidate:u64)
+  ap_request__v1:u64 = const() {"value":24}
+  ap_request__v2:u64 = call(request,ap_request__v1) {"function":"av_load64"}
+  ap_request__v3:u64 = const() {"value":32}
+  ap_request__v4:u64 = call(request,ap_request__v3) {"function":"av_load64"}
+  ap_request__v5:u64 = const() {"value":40}
+  ap_request__v6:u64 = call(request,ap_request__v5) {"function":"av_load64"}
+  ap_request__v7:u64 = const() {"value":48}
+  ap_request__v8:u64 = call(request,ap_request__v7) {"function":"av_load64"}
+  ap_request__v9:u64 = const() {"value":72}
+  ap_request__v10:u64 = call(request,ap_request__v9) {"function":"av_load64"}
+  ap_request__v11:u64 = const() {"value":80}
+  ap_request__v12:u64 = call(request,ap_request__v11) {"function":"av_load64"}
+  ap_request__v13:u64 = const() {"value":0}
+  ap_request__v14:u64 = call(request,ap_request__v13) {"function":"av_load64"}
+  ap_request__v15:u64 = const() {"value":3544386028193598280}
+  ap_request__v16:bool = compare.eq(ap_request__v14,ap_request__v15)
+  ap_request__v17:u64 = const() {"value":8}
+  ap_request__v18:u64 = call(request,ap_request__v17) {"function":"av_load64"}
+  ap_request__v19:u64 = const() {"value":1}
+  ap_request__v20:bool = compare.eq(ap_request__v18,ap_request__v19)
+  ap_request__v21:u64 = const() {"value":16}
+  ap_request__v22:u64 = call(request,ap_request__v21) {"function":"av_load64"}
+  ap_request__v23:u64 = const() {"value":1}
+  ap_request__v24:bool = compare.le(ap_request__v22,ap_request__v23)
+  ap_request__v25:u64 = const() {"value":1048576}
+  ap_request__v26:bool = compare.eq(ap_request__v10,ap_request__v25)
+  ap_request__v27:bool = compare.gt(ap_request__v12,ap_request__v10)
+  ap_request__v28:u64 = const() {"value":6156288}
+  ap_request__v29:bool = compare.le(ap_request__v12,ap_request__v28)
+  ap_request__v30:u64 = const() {"value":4095}
+  ap_request__v31:u64 = bit.and(ap_request__v12,ap_request__v30)
+  ap_request__v32:u64 = const() {"value":0}
+  ap_request__v33:bool = compare.eq(ap_request__v31,ap_request__v32)
+  ap_request__v34:u64 = const() {"value":24576}
+  ap_request__v35:u64 = const() {"value":4095}
+  ap_request__v36:bool = call(ap_request__v2,ap_request__v34,ap_request__v35) {"function":"av_numeric"}
+  ap_request__v37:u64 = const() {"value":4096}
+  ap_request__v38:u64 = int.add.wrap(ap_request__v2,ap_request__v37)
+  ap_request__v39:bool = compare.eq(ap_request__v4,ap_request__v38)
+  ap_request__v40:u64 = const() {"value":8192}
+  ap_request__v41:u64 = int.add.wrap(ap_request__v2,ap_request__v40)
+  ap_request__v42:bool = compare.eq(ap_request__v6,ap_request__v41)
+  ap_request__v43:u64 = const() {"value":16384}
+  ap_request__v44:u64 = int.add.wrap(ap_request__v2,ap_request__v43)
+  ap_request__v45:bool = compare.eq(ap_request__v8,ap_request__v44)
+  ap_request__v46:u64 = const() {"value":56}
+  ap_request__v47:u64 = call(request,ap_request__v46) {"function":"av_load64"}
+  ap_request__v48:bool = compare.eq(ap_request__v47,current)
+  ap_request__v49:u64 = const() {"value":64}
+  ap_request__v50:u64 = call(request,ap_request__v49) {"function":"av_load64"}
+  ap_request__v51:bool = compare.eq(ap_request__v50,candidate)
+  ap_request__v52:u64 = const() {"value":88}
+  ap_request__v53:u64 = call(request,ap_request__v52) {"function":"av_load64"}
+  ap_request__v54:u64 = const() {"value":1075838976}
+  ap_request__v55:bool = compare.eq(ap_request__v53,ap_request__v54)
+  ap_request__v56:u64 = const() {"value":96}
+  ap_request__v57:u64 = call(request,ap_request__v56) {"function":"av_load64"}
+  ap_request__v58:u64 = const() {"value":64}
+  ap_request__v59:bool = compare.eq(ap_request__v57,ap_request__v58)
+  ap_request__v60:u64 = const() {"value":104}
+  ap_request__v61:u64 = call(request,ap_request__v60) {"function":"av_load64"}
+  ap_request__v62:u64 = const() {"value":12587008}
+  ap_request__v63:bool = compare.eq(ap_request__v61,ap_request__v62)
+  ap_request__v64:u64 = const() {"value":112}
+  ap_request__v65:u64 = call(request,ap_request__v64) {"function":"av_load64"}
+  ap_request__v66:u64 = const() {"value":67108864}
+  ap_request__v67:bool = compare.eq(ap_request__v65,ap_request__v66)
+  ap_request__v68:u64 = const() {"value":120}
+  ap_request__v69:u64 = call(request,ap_request__v68) {"function":"av_load64"}
+  ap_request__v70:u64 = const() {"value":0}
+  ap_request__v71:bool = compare.eq(ap_request__v69,ap_request__v70)
+  ap_request__v72:u64 = const() {"value":128}
+  ap_request__v73:u64 = int.add.wrap(request,ap_request__v72)
+  ap_request__v74:bool = compare.le(ap_request__v73,ap_request__v12)
+  ap_request__v75:u64 = const() {"value":4096}
+  ap_request__v76:bool = call(ap_request__v10,ap_request__v12,current,ap_request__v75) {"function":"av_extent"}
+  ap_request__v77:u64 = const() {"value":4096}
+  ap_request__v78:bool = call(ap_request__v10,ap_request__v12,candidate,ap_request__v77) {"function":"av_extent"}
+  ap_request__v79:u64 = const() {"value":24576}
+  ap_request__v80:bool = call(ap_request__v10,ap_request__v12,ap_request__v2,ap_request__v79) {"function":"av_extent"}
+  ap_request__v81:u64 = const() {"value":24576}
+  ap_request__v82:u64 = const() {"value":128}
+  ap_request__v83:bool = call(ap_request__v2,ap_request__v81,request,ap_request__v82) {"function":"av_disjoint"}
+  ap_request__v84:u64 = const() {"value":24576}
+  ap_request__v85:u64 = const() {"value":4096}
+  ap_request__v86:bool = call(ap_request__v2,ap_request__v84,current,ap_request__v85) {"function":"av_disjoint"}
+  ap_request__v87:u64 = const() {"value":24576}
+  ap_request__v88:u64 = const() {"value":4096}
+  ap_request__v89:bool = call(ap_request__v2,ap_request__v87,candidate,ap_request__v88) {"function":"av_disjoint"}
+  ap_request__v90:bool = bool.and(ap_request__v16,ap_request__v20)
+  ap_request__v91:bool = bool.and(ap_request__v90,ap_request__v24)
+  ap_request__v92:bool = bool.and(ap_request__v91,ap_request__v26)
+  ap_request__v93:bool = bool.and(ap_request__v92,ap_request__v27)
+  ap_request__v94:bool = bool.and(ap_request__v93,ap_request__v29)
+  ap_request__v95:bool = bool.and(ap_request__v94,ap_request__v33)
+  ap_request__v96:bool = bool.and(ap_request__v95,ap_request__v36)
+  ap_request__v97:bool = bool.and(ap_request__v96,ap_request__v39)
+  ap_request__v98:bool = bool.and(ap_request__v97,ap_request__v42)
+  ap_request__v99:bool = bool.and(ap_request__v98,ap_request__v45)
+  ap_request__v100:bool = bool.and(ap_request__v99,ap_request__v48)
+  ap_request__v101:bool = bool.and(ap_request__v100,ap_request__v51)
+  ap_request__v102:bool = bool.and(ap_request__v101,ap_request__v55)
+  ap_request__v103:bool = bool.and(ap_request__v102,ap_request__v59)
+  ap_request__v104:bool = bool.and(ap_request__v103,ap_request__v63)
+  ap_request__v105:bool = bool.and(ap_request__v104,ap_request__v67)
+  ap_request__v106:bool = bool.and(ap_request__v105,ap_request__v71)
+  ap_request__v107:bool = bool.and(ap_request__v106,ap_request__v74)
+  ap_request__v108:bool = bool.and(ap_request__v107,ap_request__v76)
+  ap_request__v109:bool = bool.and(ap_request__v108,ap_request__v78)
+  ap_request__v110:bool = bool.and(ap_request__v109,ap_request__v80)
+  ap_request__v111:bool = bool.and(ap_request__v110,ap_request__v83)
+  ap_request__v112:bool = bool.and(ap_request__v111,ap_request__v86)
+  ap_request__v113:bool = bool.and(ap_request__v112,ap_request__v89)
+  ret(ap_request__v113)
+end
+fn ap_parents(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  ap_parents__v1:u64 = const() {"value":24}
+  ap_parents__v2:u64 = call(request,ap_parents__v1) {"function":"av_load64"}
+  ap_parents__v3:u64 = const() {"value":32}
+  ap_parents__v4:u64 = call(request,ap_parents__v3) {"function":"av_load64"}
+  ap_parents__v5:u64 = const() {"value":40}
+  ap_parents__v6:u64 = call(request,ap_parents__v5) {"function":"av_load64"}
+  ap_parents__v7:u64 = const() {"value":48}
+  ap_parents__v8:u64 = call(request,ap_parents__v7) {"function":"av_load64"}
+  ap_parents__v9:u64 = const() {"value":56}
+  ap_parents__v10:u64 = call(request,ap_parents__v9) {"function":"av_load64"}
+  ap_parents__v11:u64 = const() {"value":0}
+  ap_parents__v12:u64 = const() {"value":7}
+  ap_parents__v13:u64 = bit.or(ap_parents__v4,ap_parents__v12)
+  ap_parents__v14:bool = call(ap_parents__v2,ap_parents__v11,ap_parents__v13) {"function":"av_parent"}
+  ap_parents__v15:u64 = const() {"value":2048}
+  ap_parents__v16:u64 = const() {"value":3}
+  ap_parents__v17:u64 = bit.or(ap_parents__v4,ap_parents__v16)
+  ap_parents__v18:bool = call(ap_parents__v2,ap_parents__v15,ap_parents__v17) {"function":"av_parent"}
+  ap_parents__v19:u64 = const() {"value":0}
+  ap_parents__v20:u64 = const() {"value":7}
+  ap_parents__v21:u64 = bit.or(ap_parents__v6,ap_parents__v20)
+  ap_parents__v22:bool = call(ap_parents__v4,ap_parents__v19,ap_parents__v21) {"function":"av_parent"}
+  ap_parents__v23:u64 = const() {"value":8}
+  ap_parents__v24:u64 = const() {"value":7}
+  ap_parents__v25:u64 = bit.or(ap_parents__v8,ap_parents__v24)
+  ap_parents__v26:bool = call(ap_parents__v4,ap_parents__v23,ap_parents__v25) {"function":"av_parent"}
+  ap_parents__v27:bool = bool.and(ap_parents__v14,ap_parents__v18)
+  ap_parents__v28:bool = bool.and(ap_parents__v27,ap_parents__v22)
+  ap_parents__v29:bool = bool.and(ap_parents__v28,ap_parents__v26)
+  ap_parents__v30:u64 = const() {"value":0}
+  branch ap_parents__v29 loop(request,ap_parents__v8,ap_parents__v2,ap_parents__v10,ap_parents__v30) no()
+block loop(lr:u64,lp:u64,root0:u64,current0:u64,i:u64)
+  ap_parents__v31:u64 = const() {"value":512}
+  ap_parents__v32:bool = compare.lt(i,ap_parents__v31)
+  branch ap_parents__v32 inspect(lr,lp,root0,current0,i) yes()
+block inspect(ir:u64,ip:u64,root1:u64,current1:u64,ii:u64)
+  ap_parents__v33:u64 = const() {"value":0}
+  ap_parents__v34:bool = compare.eq(ii,ap_parents__v33)
+  ap_parents__v35:u64 = const() {"value":1}
+  ap_parents__v36:bool = compare.eq(ii,ap_parents__v35)
+  ap_parents__v37:u64 = const() {"value":16}
+  ap_parents__v38:u64 = call(ir,ap_parents__v37) {"function":"av_load64"}
+  ap_parents__v39:u64 = const() {"value":0}
+  ap_parents__v40:bool = compare.eq(ap_parents__v38,ap_parents__v39)
+  ap_parents__v41:u64 = const() {"value":20480}
+  ap_parents__v42:u64 = int.add.wrap(root1,ap_parents__v41)
+  ap_parents__v43:u64 = const() {"value":7}
+  ap_parents__v44:u64 = bit.or(ap_parents__v42,ap_parents__v43)
+  ap_parents__v45:u64 = const() {"value":7}
+  ap_parents__v46:u64 = bit.or(current1,ap_parents__v45)
+  ap_parents__v47:u64 = const() {"value":0}
+  ap_parents__v48:u64 = select(ap_parents__v40,ap_parents__v47,ap_parents__v46)
+  ap_parents__v49:u64 = const() {"value":0}
+  ap_parents__v50:u64 = select(ap_parents__v36,ap_parents__v48,ap_parents__v49)
+  ap_parents__v51:u64 = select(ap_parents__v34,ap_parents__v44,ap_parents__v50)
+  ap_parents__v52:u64 = const() {"value":8}
+  ap_parents__v53:u64 = int.mul.wrap(ii,ap_parents__v52)
+  ap_parents__v54:u64 = call(ip,ap_parents__v53) {"function":"av_load64"}
+  ap_parents__v55:u64 = const() {"value":0}
+  ap_parents__v56:bool = compare.eq(ap_parents__v51,ap_parents__v55)
+  ap_parents__v57:u64 = const() {"value":18446744073709551615}
+  ap_parents__v58:u64 = const() {"value":18446744073709551583}
+  ap_parents__v59:u64 = select(ap_parents__v56,ap_parents__v57,ap_parents__v58)
+  ap_parents__v60:u64 = bit.and(ap_parents__v54,ap_parents__v59)
+  ap_parents__v61:bool = compare.eq(ap_parents__v60,ap_parents__v51)
+  ap_parents__v62:u64 = const() {"value":1}
+  ap_parents__v63:u64 = int.add.wrap(ii,ap_parents__v62)
+  branch ap_parents__v61 loop(ir,ip,root1,current1,ap_parents__v63) no()
+block yes()
+  ap_parents__v64:bool = const() {"value":true}
+  ret(ap_parents__v64)
+block no()
+  ap_parents__v65:bool = const() {"value":false}
+  ret(ap_parents__v65)
+end
+fn ap_empty(table:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(table:u64)
+  ap_empty__v1:u64 = const() {"value":0}
+  jump loop(table,ap_empty__v1)
+block loop(lt:u64,i:u64)
+  ap_empty__v2:u64 = const() {"value":512}
+  ap_empty__v3:bool = compare.lt(i,ap_empty__v2)
+  branch ap_empty__v3 inspect(lt,i) yes()
+block inspect(it:u64,ii:u64)
+  ap_empty__v4:u64 = const() {"value":8}
+  ap_empty__v5:u64 = int.mul.wrap(ii,ap_empty__v4)
+  ap_empty__v6:u64 = call(it,ap_empty__v5) {"function":"av_load64"}
+  ap_empty__v7:u64 = const() {"value":0}
+  ap_empty__v8:bool = compare.eq(ap_empty__v6,ap_empty__v7)
+  ap_empty__v9:u64 = const() {"value":1}
+  ap_empty__v10:u64 = int.add.wrap(ii,ap_empty__v9)
+  branch ap_empty__v8 loop(it,ap_empty__v10) no()
+block yes()
+  ap_empty__v11:bool = const() {"value":true}
+  ret(ap_empty__v11)
+block no()
+  ap_empty__v12:bool = const() {"value":false}
+  ret(ap_empty__v12)
+end
+fn ap_table(ap_table__start__table:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(ap_table__start__table:u64)
+  ap_table__start__z:u64 = const() {"value":0}
+  jump scan(ap_table__start__table,ap_table__start__z)
+block scan(ap_table__scan__table:u64,ap_table__scan__i:u64)
+  ap_table__scan__limit:u64 = const() {"value":512}
+  ap_table__scan__more:bool = compare.lt(ap_table__scan__i,ap_table__scan__limit)
+  branch ap_table__scan__more read(ap_table__scan__table,ap_table__scan__i) good()
+block read(ap_table__read__table:u64,ap_table__read__i:u64)
+  ap_table__read__eight:u64 = const() {"value":8}
+  ap_table__read__z:u64 = const() {"value":0}
+  ap_table__read__delta:u64 = int.mul.wrap(ap_table__read__i,ap_table__read__eight)
+  ap_table__read__at:u64 = int.add.wrap(ap_table__read__table,ap_table__read__delta)
+  ap_table__read__value:u64 = call(ap_table__read__at,ap_table__read__z) {"function":"av_load64"}
+  ap_table__read__empty:bool = compare.eq(ap_table__read__value,ap_table__read__z)
+  branch ap_table__read__empty next(ap_table__read__table,ap_table__read__i) active(ap_table__read__table,ap_table__read__i,ap_table__read__value)
+block active(ap_table__active__table:u64,ap_table__active__i:u64,ap_table__active__value:u64)
+  ap_table__active__limit:u64 = const() {"value":64}
+  ap_table__active__inside:bool = compare.lt(ap_table__active__i,ap_table__active__limit)
+  branch ap_table__active__inside physical(ap_table__active__table,ap_table__active__i,ap_table__active__value) bad()
+block physical(ap_table__physical__table:u64,ap_table__physical__i:u64,ap_table__physical__value:u64)
+  ap_table__physical__physical_mask:u64 = const() {"value":4503599627366400}
+  ap_table__physical__address:u64 = bit.and(ap_table__physical__value,ap_table__physical__physical_mask)
+  ap_table__physical__lo:u64 = const() {"value":12587008}
+  ap_table__physical__hi:u64 = const() {"value":67108864}
+  ap_table__physical__clear_ad:u64 = const() {"value":9223372036854775708}
+  ap_table__physical__flags:u64 = const() {"value":4}
+  ap_table__physical__expected:u64 = bit.or(ap_table__physical__address,ap_table__physical__flags)
+  ap_table__physical__cleared:u64 = bit.and(ap_table__physical__value,ap_table__physical__clear_ad)
+  ap_table__physical__a:bool = compare.ge(ap_table__physical__address,ap_table__physical__lo)
+  ap_table__physical__c:bool = compare.lt(ap_table__physical__address,ap_table__physical__hi)
+  ap_table__physical__identity:bool = compare.eq(ap_table__physical__cleared,ap_table__physical__expected)
+  ap_table__physical__access_mask:u64 = const() {"value":3}
+  ap_table__physical__write_only:u64 = const() {"value":2}
+  ap_table__physical__access:u64 = bit.and(ap_table__physical__value,ap_table__physical__access_mask)
+  ap_table__physical__policy:bool = compare.ne(ap_table__physical__access,ap_table__physical__write_only)
+  ap_table__physical__d:bool = bool.and(ap_table__physical__identity,ap_table__physical__policy)
+  ap_table__physical__x:bool = bool.and(ap_table__physical__a,ap_table__physical__c)
+  ap_table__physical__okay:bool = bool.and(ap_table__physical__x,ap_table__physical__d)
+  ap_table__physical__z:u64 = const() {"value":0}
+  branch ap_table__physical__okay duplicates(ap_table__physical__table,ap_table__physical__i,ap_table__physical__address,ap_table__physical__z) bad()
+block duplicates(ap_table__duplicates__table:u64,ap_table__duplicates__i:u64,ap_table__duplicates__address:u64,ap_table__duplicates__j:u64)
+  ap_table__duplicates__more:bool = compare.lt(ap_table__duplicates__j,ap_table__duplicates__i)
+  branch ap_table__duplicates__more previous(ap_table__duplicates__table,ap_table__duplicates__i,ap_table__duplicates__address,ap_table__duplicates__j) next(ap_table__duplicates__table,ap_table__duplicates__i)
+block previous(ap_table__previous__table:u64,ap_table__previous__i:u64,ap_table__previous__address:u64,ap_table__previous__j:u64)
+  ap_table__previous__eight:u64 = const() {"value":8}
+  ap_table__previous__z:u64 = const() {"value":0}
+  ap_table__previous__delta:u64 = int.mul.wrap(ap_table__previous__j,ap_table__previous__eight)
+  ap_table__previous__at:u64 = int.add.wrap(ap_table__previous__table,ap_table__previous__delta)
+  ap_table__previous__seen:u64 = call(ap_table__previous__at,ap_table__previous__z) {"function":"av_load64"}
+  ap_table__previous__mask:u64 = const() {"value":4503599627366400}
+  ap_table__previous__physical:u64 = bit.and(ap_table__previous__seen,ap_table__previous__mask)
+  ap_table__previous__distinct:bool = compare.ne(ap_table__previous__physical,ap_table__previous__address)
+  ap_table__previous__one:u64 = const() {"value":1}
+  ap_table__previous__after:u64 = int.add.wrap(ap_table__previous__j,ap_table__previous__one)
+  branch ap_table__previous__distinct duplicates(ap_table__previous__table,ap_table__previous__i,ap_table__previous__address,ap_table__previous__after) bad()
+block next(ap_table__next__table:u64,ap_table__next__i:u64)
+  ap_table__next__one:u64 = const() {"value":1}
+  ap_table__next__after:u64 = int.add.wrap(ap_table__next__i,ap_table__next__one)
+  jump scan(ap_table__next__table,ap_table__next__after)
+block bad()
+  ap_table__bad__no:bool = const() {"value":false}
+  ret(ap_table__bad__no)
+block good()
+  ap_table__good__yes:bool = const() {"value":true}
+  ret(ap_table__good__yes)
+end
+fn av_numeric(base:u64,size:u64,mask:u64) -> (bool) effects() entry(start)
+block start(base:u64,size:u64,mask:u64)
+  av_numeric__v1:u64 = const() {"value":6156288}
+  av_numeric__v2:u64 = int.sub.wrap(av_numeric__v1,size)
+  av_numeric__v3:u64 = const() {"value":3141632}
+  av_numeric__v4:bool = compare.le(size,av_numeric__v3)
+  av_numeric__v5:u64 = const() {"value":1048576}
+  av_numeric__v6:bool = compare.ge(base,av_numeric__v5)
+  av_numeric__v7:bool = compare.le(base,av_numeric__v2)
+  av_numeric__v8:u64 = bit.and(base,mask)
+  av_numeric__v9:u64 = const() {"value":0}
+  av_numeric__v10:bool = compare.eq(av_numeric__v8,av_numeric__v9)
+  av_numeric__v11:bool = bool.and(av_numeric__v4,av_numeric__v6)
+  av_numeric__v12:bool = bool.and(av_numeric__v11,av_numeric__v7)
+  av_numeric__v13:bool = bool.and(av_numeric__v12,av_numeric__v10)
+  ret(av_numeric__v13)
+end
+fn av_byte(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  av_byte__v1:u64 = const() {"value":3}
+  av_byte__v2:bool = compare.lt(offset,av_byte__v1)
+  av_byte__v3:u64 = const() {"value":3}
+  av_byte__v4:u64 = int.sub.wrap(offset,av_byte__v3)
+  av_byte__v5:u64 = const() {"value":0}
+  av_byte__v6:u64 = select(av_byte__v2,av_byte__v5,av_byte__v4)
+  av_byte__v7:u64 = int.add.wrap(base,av_byte__v6)
+  av_byte__v8:u32 = x86.mmio.read32(av_byte__v7)
+  av_byte__v9:u64 = int.cast(av_byte__v8) {"mode":"wrap"}
+  av_byte__v10:u64 = int.sub.wrap(offset,av_byte__v6)
+  av_byte__v11:u64 = const() {"value":8}
+  av_byte__v12:u64 = int.mul.wrap(av_byte__v10,av_byte__v11)
+  av_byte__v13:u64 = int.shr.checked(av_byte__v9,av_byte__v12)
+  av_byte__v14:u64 = const() {"value":255}
+  av_byte__v15:u64 = bit.and(av_byte__v13,av_byte__v14)
+  ret(av_byte__v15)
+end
+fn av_parent(base:u64,offset:u64,expected:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64,expected:u64)
+  av_parent__v1:u64 = call(base,offset) {"function":"av_load64"}
+  av_parent__v2:u64 = const() {"value":18446744073709551583}
+  av_parent__v3:u64 = bit.and(av_parent__v1,av_parent__v2)
+  av_parent__v4:bool = compare.eq(av_parent__v3,expected)
+  ret(av_parent__v4)
+end
+fn av_mode() -> (bool) effects(privilege,read,trap) entry(start)
+block start()
+  mode_cr0:u64 = x86.cr0.read()
+  mode_cr4:u64 = x86.cr4.read()
+  mode_efer_index:u32 = const() {"value":3221225600}
+  mode_efer:u64 = x86.msr.read(mode_efer_index)
+  mode_cr0_required:u64 = const() {"value":2147549185}
+  mode_cr4_mask:u64 = const() {"value":135200}
+  mode_pae:u64 = const() {"value":32}
+  mode_efer_required:u64 = const() {"value":3328}
+  mode_cr0_bits:u64 = bit.and(mode_cr0,mode_cr0_required)
+  mode_cr4_bits:u64 = bit.and(mode_cr4,mode_cr4_mask)
+  mode_efer_bits:u64 = bit.and(mode_efer,mode_efer_required)
+  mode_protected:bool = compare.eq(mode_cr0_bits,mode_cr0_required)
+  mode_four_level:bool = compare.eq(mode_cr4_bits,mode_pae)
+  mode_long_nx:bool = compare.eq(mode_efer_bits,mode_efer_required)
+  mode_paging:bool = bool.and(mode_protected,mode_four_level)
+  mode_valid:bool = bool.and(mode_paging,mode_long_nx)
+  ret(mode_valid)
+end
+fn av_load64(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  result:u64 = bit.or(low,shifted)
+  ret(result)
+end
+fn av_store64(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(shifted) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low)
+  _ = x86.mmio.write32(high_address,high)
+  ret()
+end
+fn av_extent(first:u64,last:u64,base:u64,bytes:u64) -> (bool) effects() entry(start)
+block start(first:u64,last:u64,base:u64,bytes:u64)
+  mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  low_bits:u64 = bit.and(base,mask)
+  aligned:bool = compare.eq(low_bits,zero)
+  lower:bool = compare.ge(base,first)
+  limit:u64 = int.add.wrap(base,bytes)
+  no_wrap:bool = compare.gt(limit,base)
+  upper:bool = compare.le(limit,last)
+  pair0:bool = bool.and(aligned,lower)
+  pair1:bool = bool.and(no_wrap,upper)
+  result:bool = bool.and(pair0,pair1)
+  ret(result)
+end
+fn av_disjoint(left:u64,left_bytes:u64,right:u64,right_bytes:u64) -> (bool) effects() entry(start)
+block start(left:u64,left_bytes:u64,right:u64,right_bytes:u64)
+  left_end:u64 = int.add.wrap(left,left_bytes)
+  right_end:u64 = int.add.wrap(right,right_bytes)
+  left_before:bool = compare.le(left_end,right)
+  right_before:bool = compare.le(right_end,left)
+  apart:bool = bool.or(left_before,right_before)
+  ret(apart)
+end
+fn hs_admit(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  route_v16:u64 = const() {"value":0}
+  route_v17:u64 = const() {"value":64}
+  route_v18:u64 = int.add.wrap(request,route_v16)
+  route_v19:bool = call(route_v18) {"function":"hsb_valid_state"}
+  route_v20:u64 = const() {"value":24}
+  route_v21:u64 = call(request,route_v20) {"function":"hsb_read_word"}
+  route_v22:u64 = const() {"value":1073774592}
+  route_v23:bool = compare.eq(route_v21,route_v22)
+  route_v24:u64 = const() {"value":48}
+  route_v25:u64 = call(request,route_v24) {"function":"hsb_read_word"}
+  route_v26:u64 = const() {"value":1073774592}
+  route_v27:bool = compare.eq(route_v25,route_v26)
+  route_v28:u64 = const() {"value":56}
+  route_v29:u64 = call(request,route_v28) {"function":"hsb_read_word"}
+  route_v30:u64 = const() {"value":1074036736}
+  route_v31:bool = compare.eq(route_v29,route_v30)
+  route_v32:bool = bool.and(route_v23,route_v27)
+  route_v33:bool = bool.and(route_v32,route_v31)
+  route_v34:bool = bool.and(route_v19,route_v33)
+  branch route_v34 plan(request) no()
+block plan(hs_admit__plan__request:u64)
+  route_v35:u64 = const() {"value":80}
+  route_v36:u64 = call(hs_admit__plan__request,route_v35) {"function":"hsb_read_word"}
+  route_v37:u64 = const() {"value":0}
+  route_v38:u64 = const() {"value":64}
+  route_v39:u64 = int.add.wrap(hs_admit__plan__request,route_v37)
+  route_v40:u64 = const() {"value":64}
+  route_v41:u64 = const() {"value":128}
+  route_v42:u64 = int.add.wrap(hs_admit__plan__request,route_v40)
+  route_v43:bool = call(route_v39,route_v42,route_v36) {"function":"hsb_match_plan"}
+  branch route_v43 generation(hs_admit__plan__request) no()
+block generation(hs_admit__generation__request:u64)
+  route_v44:u64 = const() {"value":136}
+  route_v45:u64 = call(hs_admit__generation__request,route_v44) {"function":"hsb_read_word"}
+  route_v46:u64 = const() {"value":0}
+  route_v47:bool = compare.ne(route_v45,route_v46)
+  route_v48:u64 = const() {"value":208}
+  route_v49:u64 = call(hs_admit__generation__request,route_v48) {"function":"hsb_read_word"}
+  route_v50:u64 = const() {"value":18446744073709551615}
+  route_v51:bool = compare.eq(route_v49,route_v50)
+  route_v52:bool = bool.and(route_v47,route_v51)
+  route_v53:u64 = const() {"value":1}
+  route_v54:u64 = int.add.wrap(route_v49,route_v53)
+  route_v55:u64 = select(route_v47,route_v54,route_v49)
+  route_v56:u64 = const() {"value":104}
+  route_v57:u64 = call(hs_admit__generation__request,route_v56) {"function":"hsb_read_word"}
+  route_v58:u64 = const() {"value":1073774592}
+  route_v59:u64 = int.sub.wrap(route_v57,route_v58)
+  route_v60:u64 = const() {"value":12}
+  route_v61:u64 = int.shr.checked(route_v59,route_v60)
+  route_v62:u64 = const() {"value":112}
+  route_v63:u64 = call(hs_admit__generation__request,route_v62) {"function":"hsb_read_word"}
+  route_v64:u64 = const() {"value":1073774592}
+  route_v65:u64 = int.sub.wrap(route_v63,route_v64)
+  route_v66:u64 = const() {"value":12}
+  route_v67:u64 = int.shr.checked(route_v65,route_v66)
+  route_v68:bool = bool.not(route_v52)
+  branch route_v68 books(hs_admit__generation__request,route_v49,route_v55,route_v61,route_v67) no()
+block books(hs_admit__books__request:u64,hs_admit__books__old_generation:u64,hs_admit__books__new_generation:u64,hs_admit__books__old_pages:u64,hs_admit__books__new_pages:u64)
+  route_v69:u64 = const() {"value":192}
+  route_v70:bool = call(hs_admit__books__request,route_v69,hs_admit__books__old_pages,hs_admit__books__old_generation) {"function":"hs_book"}
+  route_v71:u64 = const() {"value":736}
+  route_v72:bool = call(hs_admit__books__request,route_v71,hs_admit__books__new_pages,hs_admit__books__new_generation) {"function":"hs_book"}
+  route_v73:bool = bool.and(route_v70,route_v72)
+  branch route_v73 transition(hs_admit__books__request) no()
+block transition(hs_admit__transition__request:u64)
+  route_v74:u64 = const() {"value":136}
+  route_v75:u64 = call(hs_admit__transition__request,route_v74) {"function":"hsb_read_word"}
+  route_v76:u64 = const() {"value":0}
+  route_v77:bool = compare.eq(route_v75,route_v76)
+  route_v78:u64 = const() {"value":0}
+  route_v79:u64 = const() {"value":120}
+  route_v80:u64 = call(hs_admit__transition__request,route_v79) {"function":"hsb_read_word"}
+  route_v81:u64 = const() {"value":1073774592}
+  route_v82:u64 = int.sub.wrap(route_v80,route_v81)
+  route_v83:u64 = const() {"value":12}
+  route_v84:u64 = int.shr.checked(route_v82,route_v83)
+  route_v85:u64 = select(route_v77,route_v78,route_v84)
+  route_v86:u64 = const() {"value":88}
+  route_v87:u64 = call(hs_admit__transition__request,route_v86) {"function":"hsb_read_word"}
+  route_v88:bool = call(hs_admit__transition__request,route_v85,route_v75,route_v87) {"function":"hs_transition"}
+  ret(route_v88)
+block no()
+  route_v89:bool = const() {"value":false}
+  ret(route_v89)
+end
+fn hs_book(request:u64,base:u64,pages:u64,generation:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,base:u64,pages:u64,generation:u64)
+  route_v90:u64 = const() {"value":0}
+  route_v91:u64 = int.add.wrap(base,route_v90)
+  route_v92:u64 = int.cast(route_v91) {"mode":"wrap"}
+  route_v93:u64 = call(request,route_v92) {"function":"hsb_read_word"}
+  route_v94:u64 = const() {"value":3544385890754644808}
+  route_v95:bool = compare.eq(route_v93,route_v94)
+  route_v96:u64 = const() {"value":8}
+  route_v97:u64 = int.add.wrap(base,route_v96)
+  route_v98:u64 = int.cast(route_v97) {"mode":"wrap"}
+  route_v99:u64 = call(request,route_v98) {"function":"hsb_read_word"}
+  route_v100:u64 = const() {"value":1}
+  route_v101:bool = compare.eq(route_v99,route_v100)
+  route_v102:u64 = const() {"value":16}
+  route_v103:u64 = int.add.wrap(base,route_v102)
+  route_v104:u64 = int.cast(route_v103) {"mode":"wrap"}
+  route_v105:u64 = call(request,route_v104) {"function":"hsb_read_word"}
+  route_v106:bool = compare.eq(route_v105,generation)
+  route_v107:u64 = const() {"value":24}
+  route_v108:u64 = int.add.wrap(base,route_v107)
+  route_v109:u64 = int.cast(route_v108) {"mode":"wrap"}
+  route_v110:u64 = call(request,route_v109) {"function":"hsb_read_word"}
+  route_v111:u64 = const() {"value":64}
+  route_v112:bool = compare.eq(route_v110,route_v111)
+  route_v113:u64 = const() {"value":0}
+  route_v114:bool = compare.ne(generation,route_v113)
+  route_v115:u64 = const() {"value":64}
+  route_v116:bool = compare.le(pages,route_v115)
+  route_v117:bool = bool.and(route_v95,route_v101)
+  route_v118:bool = bool.and(route_v117,route_v106)
+  route_v119:bool = bool.and(route_v118,route_v112)
+  route_v120:bool = bool.and(route_v119,route_v114)
+  route_v121:bool = bool.and(route_v120,route_v116)
+  route_v122:u64 = const() {"value":0}
+  branch route_v121 scan(request,base,pages,route_v122) no()
+block scan(hs_book__scan__request:u64,hs_book__scan__base:u64,hs_book__scan__pages:u64,hs_book__scan__index:u64)
+  route_v123:u64 = const() {"value":64}
+  route_v124:bool = compare.lt(hs_book__scan__index,route_v123)
+  branch route_v124 slot(hs_book__scan__request,hs_book__scan__base,hs_book__scan__pages,hs_book__scan__index) yes()
+block slot(hs_book__slot__request:u64,hs_book__slot__base:u64,hs_book__slot__pages:u64,hs_book__slot__index:u64)
+  route_v125:u64 = const() {"value":32}
+  route_v126:u64 = int.add.wrap(hs_book__slot__base,route_v125)
+  route_v127:u64 = const() {"value":8}
+  route_v128:u64 = int.mul.wrap(hs_book__slot__index,route_v127)
+  route_v129:u64 = int.add.wrap(route_v126,route_v128)
+  route_v130:u64 = int.cast(route_v129) {"mode":"wrap"}
+  route_v131:u64 = call(hs_book__slot__request,route_v130) {"function":"hsb_read_word"}
+  route_v132:bool = compare.lt(hs_book__slot__index,hs_book__slot__pages)
+  branch route_v132 live(hs_book__slot__request,hs_book__slot__base,hs_book__slot__pages,hs_book__slot__index,route_v131) hole(hs_book__slot__request,hs_book__slot__base,hs_book__slot__pages,hs_book__slot__index,route_v131)
+block hole(hs_book__hole__request:u64,hs_book__hole__base:u64,hs_book__hole__pages:u64,hs_book__hole__index:u64,hs_book__hole__value:u64)
+  route_v133:u64 = const() {"value":0}
+  route_v134:bool = compare.eq(hs_book__hole__value,route_v133)
+  route_v135:u64 = const() {"value":1}
+  route_v136:u64 = int.add.wrap(hs_book__hole__index,route_v135)
+  branch route_v134 scan(hs_book__hole__request,hs_book__hole__base,hs_book__hole__pages,route_v136) no()
+block live(hs_book__live__request:u64,hs_book__live__base:u64,hs_book__live__pages:u64,hs_book__live__index:u64,hs_book__live__value:u64)
+  route_v137:u64 = const() {"value":12587008}
+  route_v138:bool = compare.ge(hs_book__live__value,route_v137)
+  route_v139:u64 = const() {"value":67108864}
+  route_v140:bool = compare.lt(hs_book__live__value,route_v139)
+  route_v141:u64 = const() {"value":4095}
+  route_v142:u64 = bit.and(hs_book__live__value,route_v141)
+  route_v143:u64 = const() {"value":0}
+  route_v144:bool = compare.eq(route_v142,route_v143)
+  route_v145:bool = bool.and(route_v138,route_v140)
+  route_v146:bool = bool.and(route_v145,route_v144)
+  route_v147:u64 = const() {"value":0}
+  branch route_v146 duplicates(hs_book__live__request,hs_book__live__base,hs_book__live__pages,hs_book__live__index,hs_book__live__value,route_v147) no()
+block duplicates(hs_book__duplicates__request:u64,hs_book__duplicates__base:u64,hs_book__duplicates__pages:u64,hs_book__duplicates__index:u64,hs_book__duplicates__value:u64,hs_book__duplicates__previous:u64)
+  route_v148:bool = compare.lt(hs_book__duplicates__previous,hs_book__duplicates__index)
+  route_v149:u64 = const() {"value":1}
+  route_v150:u64 = int.add.wrap(hs_book__duplicates__index,route_v149)
+  branch route_v148 previous(hs_book__duplicates__request,hs_book__duplicates__base,hs_book__duplicates__pages,hs_book__duplicates__index,hs_book__duplicates__value,hs_book__duplicates__previous) scan(hs_book__duplicates__request,hs_book__duplicates__base,hs_book__duplicates__pages,route_v150)
+block previous(hs_book__previous__request:u64,hs_book__previous__base:u64,hs_book__previous__pages:u64,hs_book__previous__index:u64,hs_book__previous__value:u64,hs_book__previous__previous:u64)
+  route_v151:u64 = const() {"value":32}
+  route_v152:u64 = int.add.wrap(hs_book__previous__base,route_v151)
+  route_v153:u64 = const() {"value":8}
+  route_v154:u64 = int.mul.wrap(hs_book__previous__previous,route_v153)
+  route_v155:u64 = int.add.wrap(route_v152,route_v154)
+  route_v156:u64 = int.cast(route_v155) {"mode":"wrap"}
+  route_v157:u64 = call(hs_book__previous__request,route_v156) {"function":"hsb_read_word"}
+  route_v158:bool = compare.ne(hs_book__previous__value,route_v157)
+  route_v159:u64 = const() {"value":1}
+  route_v160:u64 = int.add.wrap(hs_book__previous__previous,route_v159)
+  branch route_v158 duplicates(hs_book__previous__request,hs_book__previous__base,hs_book__previous__pages,hs_book__previous__index,hs_book__previous__value,route_v160) no()
+block yes()
+  route_v161:bool = const() {"value":true}
+  ret(route_v161)
+block no()
+  route_v162:bool = const() {"value":false}
+  ret(route_v162)
+end
+fn hs_transition(request:u64,first:u64,pages:u64,decision:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64,first:u64,pages:u64,decision:u64)
+  route_v163:u64 = const() {"value":0}
+  jump scan(request,first,pages,decision,route_v163)
+block scan(hs_transition__scan__request:u64,hs_transition__scan__first:u64,hs_transition__scan__pages:u64,hs_transition__scan__decision:u64,hs_transition__scan__index:u64)
+  route_v164:u64 = const() {"value":64}
+  route_v165:bool = compare.lt(hs_transition__scan__index,route_v164)
+  branch route_v165 slot(hs_transition__scan__request,hs_transition__scan__first,hs_transition__scan__pages,hs_transition__scan__decision,hs_transition__scan__index) yes()
+block slot(hs_transition__slot__request:u64,hs_transition__slot__first:u64,hs_transition__slot__pages:u64,hs_transition__slot__decision:u64,hs_transition__slot__index:u64)
+  route_v166:u64 = const() {"value":8}
+  route_v167:u64 = int.mul.wrap(hs_transition__slot__index,route_v166)
+  route_v168:u64 = const() {"value":224}
+  route_v169:u64 = int.add.wrap(route_v167,route_v168)
+  route_v170:u64 = int.cast(route_v169) {"mode":"wrap"}
+  route_v171:u64 = call(hs_transition__slot__request,route_v170) {"function":"hsb_read_word"}
+  route_v172:u64 = const() {"value":768}
+  route_v173:u64 = int.add.wrap(route_v167,route_v172)
+  route_v174:u64 = int.cast(route_v173) {"mode":"wrap"}
+  route_v175:u64 = call(hs_transition__slot__request,route_v174) {"function":"hsb_read_word"}
+  route_v176:bool = compare.ge(hs_transition__slot__index,hs_transition__slot__first)
+  route_v177:u64 = int.add.wrap(hs_transition__slot__first,hs_transition__slot__pages)
+  route_v178:bool = compare.lt(hs_transition__slot__index,route_v177)
+  route_v179:bool = bool.and(route_v176,route_v178)
+  route_v180:u64 = const() {"value":2}
+  route_v181:bool = compare.eq(hs_transition__slot__decision,route_v180)
+  route_v182:u64 = const() {"value":0}
+  route_v183:bool = compare.eq(route_v171,route_v182)
+  route_v184:u64 = const() {"value":0}
+  route_v185:bool = compare.ne(route_v175,route_v184)
+  route_v186:bool = bool.and(route_v181,route_v183)
+  route_v187:bool = bool.and(route_v186,route_v185)
+  route_v188:u64 = const() {"value":3}
+  route_v189:bool = compare.eq(hs_transition__slot__decision,route_v188)
+  route_v190:u64 = const() {"value":0}
+  route_v191:bool = compare.ne(route_v171,route_v190)
+  route_v192:u64 = const() {"value":0}
+  route_v193:bool = compare.eq(route_v175,route_v192)
+  route_v194:bool = bool.and(route_v189,route_v191)
+  route_v195:bool = bool.and(route_v194,route_v193)
+  route_v196:bool = bool.or(route_v187,route_v195)
+  route_v197:bool = compare.eq(route_v171,route_v175)
+  route_v198:bool = select(route_v179,route_v196,route_v197)
+  route_v199:u64 = const() {"value":1}
+  route_v200:u64 = int.add.wrap(hs_transition__slot__index,route_v199)
+  branch route_v198 scan(hs_transition__slot__request,hs_transition__slot__first,hs_transition__slot__pages,hs_transition__slot__decision,route_v200) no()
+block yes()
+  route_v201:bool = const() {"value":true}
+  ret(route_v201)
+block no()
+  route_v202:bool = const() {"value":false}
+  ret(route_v202)
+end
+fn hsb_valid_state(state:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(state:u64)
+  state_magic_at:u64 = const() {"value":0}
+  state_magic:u64 = call(state,state_magic_at) {"function":"hsb_read_word"}
+  state_version_at:u64 = const() {"value":8}
+  state_version:u64 = call(state,state_version_at) {"function":"hsb_read_word"}
+  state_epoch_at:u64 = const() {"value":16}
+  state_epoch:u64 = call(state,state_epoch_at) {"function":"hsb_read_word"}
+  state_minimum_at:u64 = const() {"value":24}
+  state_minimum:u64 = call(state,state_minimum_at) {"function":"hsb_read_word"}
+  state_current_at:u64 = const() {"value":32}
+  state_current:u64 = call(state,state_current_at) {"function":"hsb_read_word"}
+  state_limit_at:u64 = const() {"value":40}
+  state_limit:u64 = call(state,state_limit_at) {"function":"hsb_read_word"}
+  state_arena_start_at:u64 = const() {"value":48}
+  state_arena_start:u64 = call(state,state_arena_start_at) {"function":"hsb_read_word"}
+  state_arena_end_at:u64 = const() {"value":56}
+  state_arena_end:u64 = call(state,state_arena_end_at) {"function":"hsb_read_word"}
+  expected_state_magic:u64 = const() {"value":3544415723411556680}
+  expected_state_version:u64 = const() {"value":1}
+  state_zero:u64 = const() {"value":0}
+  state_page_bytes:u64 = const() {"value":4096}
+  state_page_mask:u64 = const() {"value":4095}
+  state_task_limit:u64 = const() {"value":140737488351232}
+  state_arena_capacity:u64 = const() {"value":262144}
+  state_start_bits:u64 = bit.and(state_arena_start,state_page_mask)
+  state_end_bits:u64 = bit.and(state_arena_end,state_page_mask)
+  state_span:u64 = int.sub.wrap(state_arena_end,state_arena_start)
+  valid_magic:bool = compare.eq(state_magic,expected_state_magic)
+  valid_version:bool = compare.eq(state_version,expected_state_version)
+  valid_epoch:bool = compare.ne(state_epoch,state_zero)
+  valid_start_alignment:bool = compare.eq(state_start_bits,state_zero)
+  valid_end_alignment:bool = compare.eq(state_end_bits,state_zero)
+  valid_low_page:bool = compare.ge(state_arena_start,state_page_bytes)
+  valid_arena_order:bool = compare.gt(state_arena_end,state_arena_start)
+  valid_task_end:bool = compare.le(state_arena_end,state_task_limit)
+  valid_arena_capacity:bool = compare.le(state_span,state_arena_capacity)
+  valid_minimum_in_arena:bool = compare.ge(state_minimum,state_arena_start)
+  valid_current_minimum:bool = compare.ge(state_current,state_minimum)
+  valid_current_limit:bool = compare.le(state_current,state_limit)
+  valid_limit_in_arena:bool = compare.le(state_limit,state_arena_end)
+  state_valid:bool = bool.and(valid_magic,valid_version)
+  state_valid_1:bool = bool.and(state_valid,valid_epoch)
+  state_valid_2:bool = bool.and(state_valid_1,valid_start_alignment)
+  state_valid_3:bool = bool.and(state_valid_2,valid_end_alignment)
+  state_valid_4:bool = bool.and(state_valid_3,valid_low_page)
+  state_valid_5:bool = bool.and(state_valid_4,valid_arena_order)
+  state_valid_6:bool = bool.and(state_valid_5,valid_task_end)
+  state_valid_7:bool = bool.and(state_valid_6,valid_arena_capacity)
+  state_valid_8:bool = bool.and(state_valid_7,valid_minimum_in_arena)
+  state_valid_9:bool = bool.and(state_valid_8,valid_current_minimum)
+  state_valid_10:bool = bool.and(state_valid_9,valid_current_limit)
+  state_valid_11:bool = bool.and(state_valid_10,valid_limit_in_arena)
+  ret(state_valid_11)
+end
+fn hsb_decision(state:u64,requested:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(state:u64,requested:u64)
+  decision_zero:u64 = const() {"value":0}
+  decision_query:bool = compare.eq(requested,decision_zero)
+  branch decision_query query() bounds(state,requested)
+block query()
+  decision_query_code:u64 = const() {"value":0}
+  ret(decision_query_code)
+block bounds(bounds_state:u64,bounds_requested:u64)
+  decision_minimum_at:u64 = const() {"value":24}
+  decision_minimum:u64 = call(bounds_state,decision_minimum_at) {"function":"hsb_read_word"}
+  decision_limit_at:u64 = const() {"value":40}
+  decision_limit:u64 = call(bounds_state,decision_limit_at) {"function":"hsb_read_word"}
+  decision_lower_ok:bool = compare.ge(bounds_requested,decision_minimum)
+  decision_upper_ok:bool = compare.le(bounds_requested,decision_limit)
+  decision_range:bool = bool.and(decision_lower_ok,decision_upper_ok)
+  branch decision_range epoch(bounds_state,bounds_requested) refuse()
+block epoch(epoch_state:u64,epoch_requested:u64)
+  decision_current_at:u64 = const() {"value":32}
+  decision_current:u64 = call(epoch_state,decision_current_at) {"function":"hsb_read_word"}
+  decision_epoch_at:u64 = const() {"value":16}
+  decision_epoch:u64 = call(epoch_state,decision_epoch_at) {"function":"hsb_read_word"}
+  decision_epoch_max:u64 = const() {"value":18446744073709551615}
+  decision_changes:bool = compare.ne(epoch_requested,decision_current)
+  decision_exhausted:bool = compare.eq(decision_epoch,decision_epoch_max)
+  decision_epoch_blocked:bool = bool.and(decision_changes,decision_exhausted)
+  branch decision_epoch_blocked refuse() geometry(decision_current,epoch_requested)
+block geometry(geometry_current:u64,geometry_requested:u64)
+  decision_old_end:u64 = call(geometry_current) {"function":"hsb_page_end"}
+  decision_new_end:u64 = call(geometry_requested) {"function":"hsb_page_end"}
+  decision_same_page:bool = compare.eq(decision_old_end,decision_new_end)
+  branch decision_same_page same() different(decision_old_end,decision_new_end)
+block different(different_old_end:u64,different_new_end:u64)
+  decision_grows:bool = compare.gt(different_new_end,different_old_end)
+  branch decision_grows grow() shrink()
+block same()
+  decision_same_code:u64 = const() {"value":1}
+  ret(decision_same_code)
+block grow()
+  decision_grow_code:u64 = const() {"value":2}
+  ret(decision_grow_code)
+block shrink()
+  decision_shrink_code:u64 = const() {"value":3}
+  ret(decision_shrink_code)
+block refuse()
+  decision_refuse_code:u64 = const() {"value":4}
+  ret(decision_refuse_code)
+end
+fn hsb_target(state:u64,requested:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(state:u64,requested:u64)
+  target_decision:u64 = call(state,requested) {"function":"hsb_decision"}
+  target_query_code:u64 = const() {"value":0}
+  target_refuse_code:u64 = const() {"value":4}
+  target_query:bool = compare.eq(target_decision,target_query_code)
+  target_refused:bool = compare.eq(target_decision,target_refuse_code)
+  target_keep:bool = bool.or(target_query,target_refused)
+  branch target_keep keep(state) requested(requested)
+block keep(keep_state:u64)
+  target_current_at:u64 = const() {"value":32}
+  target_current:u64 = call(keep_state,target_current_at) {"function":"hsb_read_word"}
+  ret(target_current)
+block requested(requested_value:u64)
+  ret(requested_value)
+end
+fn hsb_page_end(address:u64) -> (u64) effects() entry(start)
+block start(address:u64)
+  page_round_add:u64 = const() {"value":4095}
+  page_round_mask:u64 = const() {"value":18446744073709547520}
+  page_rounded:u64 = int.add.wrap(address,page_round_add)
+  page_end:u64 = bit.and(page_rounded,page_round_mask)
+  ret(page_end)
+end
+fn hsb_span(state:u64,requested:u64,part:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(state:u64,requested:u64,part:u64)
+  span_current_at:u64 = const() {"value":32}
+  span_current:u64 = call(state,span_current_at) {"function":"hsb_read_word"}
+  span_target:u64 = call(state,requested) {"function":"hsb_target"}
+  span_old_end:u64 = call(span_current) {"function":"hsb_page_end"}
+  span_new_end:u64 = call(span_target) {"function":"hsb_page_end"}
+  span_empty:bool = compare.eq(span_old_end,span_new_end)
+  branch span_empty empty() order(span_old_end,span_new_end,part)
+block order(order_old_end:u64,order_new_end:u64,order_part:u64)
+  span_grow:bool = compare.gt(order_new_end,order_old_end)
+  branch span_grow growing(order_old_end,order_new_end,order_part) shrinking(order_old_end,order_new_end,order_part)
+block growing(growing_old_end:u64,growing_new_end:u64,growing_part:u64)
+  jump measure(growing_old_end,growing_new_end,growing_part)
+block shrinking(shrinking_old_end:u64,shrinking_new_end:u64,shrinking_part:u64)
+  jump measure(shrinking_new_end,shrinking_old_end,shrinking_part)
+block measure(measure_start:u64,measure_end:u64,measure_part:u64)
+  span_start_part:u64 = const() {"value":7}
+  span_wants_start:bool = compare.eq(measure_part,span_start_part)
+  branch span_wants_start start_value(measure_start) length(measure_start,measure_end,measure_part)
+block start_value(start_value_value:u64)
+  ret(start_value_value)
+block length(length_start:u64,length_end:u64,length_part:u64)
+  span_length:u64 = int.sub.wrap(length_end,length_start)
+  span_bytes_part:u64 = const() {"value":8}
+  span_wants_bytes:bool = compare.eq(length_part,span_bytes_part)
+  branch span_wants_bytes bytes(span_length) pages(span_length)
+block bytes(bytes_value:u64)
+  ret(bytes_value)
+block pages(pages_value:u64)
+  span_page_shift:u64 = const() {"value":12}
+  span_pages:u64 = int.shr.checked(pages_value,span_page_shift)
+  ret(span_pages)
+block empty()
+  span_zero:u64 = const() {"value":0}
+  ret(span_zero)
+end
+fn hsb_plan_word(state:u64,requested:u64,index:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(state:u64,requested:u64,index:u64)
+  word_index_0:u64 = const() {"value":0}
+  word_is_0:bool = compare.eq(index,word_index_0)
+  branch word_is_0 word_0(state,requested) check_1(state,requested,index)
+block check_1(check_1_state:u64,check_1_requested:u64,check_1_index:u64)
+  word_index_1:u64 = const() {"value":1}
+  word_is_1:bool = compare.eq(check_1_index,word_index_1)
+  branch word_is_1 word_1(check_1_state,check_1_requested) check_2(check_1_state,check_1_requested,check_1_index)
+block check_2(check_2_state:u64,check_2_requested:u64,check_2_index:u64)
+  word_index_2:u64 = const() {"value":2}
+  word_is_2:bool = compare.eq(check_2_index,word_index_2)
+  branch word_is_2 word_2(check_2_state,check_2_requested) check_3(check_2_state,check_2_requested,check_2_index)
+block check_3(check_3_state:u64,check_3_requested:u64,check_3_index:u64)
+  word_index_3:u64 = const() {"value":3}
+  word_is_3:bool = compare.eq(check_3_index,word_index_3)
+  branch word_is_3 word_3(check_3_state,check_3_requested) check_4(check_3_state,check_3_requested,check_3_index)
+block check_4(check_4_state:u64,check_4_requested:u64,check_4_index:u64)
+  word_index_4:u64 = const() {"value":4}
+  word_is_4:bool = compare.eq(check_4_index,word_index_4)
+  branch word_is_4 word_4(check_4_state,check_4_requested) check_5(check_4_state,check_4_requested,check_4_index)
+block check_5(check_5_state:u64,check_5_requested:u64,check_5_index:u64)
+  word_index_5:u64 = const() {"value":5}
+  word_is_5:bool = compare.eq(check_5_index,word_index_5)
+  branch word_is_5 word_5(check_5_state,check_5_requested) check_6(check_5_state,check_5_requested,check_5_index)
+block check_6(check_6_state:u64,check_6_requested:u64,check_6_index:u64)
+  word_index_6:u64 = const() {"value":6}
+  word_is_6:bool = compare.eq(check_6_index,word_index_6)
+  branch word_is_6 word_6(check_6_state,check_6_requested) check_7(check_6_state,check_6_requested,check_6_index)
+block check_7(check_7_state:u64,check_7_requested:u64,check_7_index:u64)
+  word_state_begin:u64 = const() {"value":10}
+  word_from_state:bool = compare.ge(check_7_index,word_state_begin)
+  branch word_from_state state_word(check_7_state,check_7_index) span_word(check_7_state,check_7_requested,check_7_index)
+block word_0(word_0_state:u64,word_0_requested:u64)
+  expected_plan_magic:u64 = const() {"value":3544421220969695560}
+  ret(expected_plan_magic)
+block word_1(word_1_state:u64,word_1_requested:u64)
+  expected_plan_version:u64 = const() {"value":1}
+  ret(expected_plan_version)
+block word_2(word_2_state:u64,word_2_requested:u64)
+  ret(word_2_requested)
+block word_3(word_3_state:u64,word_3_requested:u64)
+  word_decision:u64 = call(word_3_state,word_3_requested) {"function":"hsb_decision"}
+  ret(word_decision)
+block word_4(word_4_state:u64,word_4_requested:u64)
+  word_target:u64 = call(word_4_state,word_4_requested) {"function":"hsb_target"}
+  ret(word_target)
+block word_5(word_5_state:u64,word_5_requested:u64)
+  word_old_at:u64 = const() {"value":32}
+  word_old:u64 = call(word_5_state,word_old_at) {"function":"hsb_read_word"}
+  word_old_page:u64 = call(word_old) {"function":"hsb_page_end"}
+  ret(word_old_page)
+block word_6(word_6_state:u64,word_6_requested:u64)
+  word_new:u64 = call(word_6_state,word_6_requested) {"function":"hsb_target"}
+  word_new_page:u64 = call(word_new) {"function":"hsb_page_end"}
+  ret(word_new_page)
+block state_word(state_word_state:u64,state_word_index:u64)
+  word_state_bias:u64 = const() {"value":8}
+  word_state_index:u64 = int.sub.wrap(state_word_index,word_state_bias)
+  word_width:u64 = const() {"value":8}
+  word_state_offset:u64 = int.mul.wrap(word_state_index,word_width)
+  word_state_at:u64 = int.cast(word_state_offset) {"mode":"wrap"}
+  word_state_value:u64 = call(state_word_state,word_state_at) {"function":"hsb_read_word"}
+  ret(word_state_value)
+block span_word(span_word_state:u64,span_word_requested:u64,span_word_index:u64)
+  word_span_value:u64 = call(span_word_state,span_word_requested,span_word_index) {"function":"hsb_span"}
+  ret(word_span_value)
+end
+fn hsb_match_plan(state:u64,plan:u64,requested:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(state:u64,plan:u64,requested:u64)
+  match_first:u64 = const() {"value":0}
+  jump loop(state,plan,requested,match_first)
+block loop(loop_state:u64,loop_plan:u64,loop_requested:u64,loop_index:u64)
+  match_words:u64 = const() {"value":16}
+  match_more:bool = compare.lt(loop_index,match_words)
+  branch match_more word(loop_state,loop_plan,loop_requested,loop_index) accept()
+block word(word_state:u64,word_plan:u64,word_requested:u64,word_index:u64)
+  match_expected:u64 = call(word_state,word_requested,word_index) {"function":"hsb_plan_word"}
+  match_width:u64 = const() {"value":8}
+  match_offset:u64 = int.mul.wrap(word_index,match_width)
+  match_at:u64 = int.cast(match_offset) {"mode":"wrap"}
+  match_actual:u64 = call(word_plan,match_at) {"function":"hsb_read_word"}
+  match_equal:bool = compare.eq(match_actual,match_expected)
+  match_one:u64 = const() {"value":1}
+  match_next:u64 = int.add.wrap(word_index,match_one)
+  branch match_equal loop(word_state,word_plan,word_requested,match_next) refuse()
+block accept()
+  match_true:bool = const() {"value":true}
+  ret(match_true)
+block refuse()
+  match_false:bool = const() {"value":false}
+  ret(match_false)
+end
