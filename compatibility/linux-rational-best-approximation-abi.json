@@ -1,6 +1,6 @@
 {
   "schema": "heptakernel.linux-rational-best-approximation-abi.v1",
-  "status": "DOUBLE_COMPILED_FIRST_NATIVE_FAILED_CORRECTED_ORACLE_PENDING",
+  "status": "FINITE_NATIVE_COMPATIBILITY_AND_POSITIVE_BOUND_OPTIMALITY_PASS",
   "linux_baseline": {
     "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
     "path": "lib/math/rational.c",
@@ -145,12 +145,14 @@
     }
   ],
   "mathematical_qualification": {
-    "status": "CORRECTED_FIXTURE_NOT_NATIVE_PASSED",
+    "status": "FINITE_NATIVE_PASS",
     "finite_domain": "n <= 65535, 1 <= d <= 65535, 1 <= maxn <= 31, 1 <= maxd <= 32; fixture's selected 12754 positive-bound tuples",
     "oracle": "Enumerate every allowed numerator and positive denominator, compare exact absolute rational errors via unsigned 128-bit cross-products. Ties accepted; original Linux body independently fixes exact output selection.",
     "expected_cases": 12754,
     "expected_candidate_fractions": 517173,
-    "universal_best_fraction_theorem_claim": false
+    "universal_best_fraction_theorem_claim": false,
+    "observed_cases": 12754,
+    "observed_candidate_fractions": 517173
   },
   "fixture": {
     "bytes": 13074,
@@ -184,21 +186,22 @@
   },
   "actual": {
     "compiler_calls": 2,
-    "host_compiler_calls": 1,
-    "native_runs": 1,
-    "native_entries": null,
-    "native_final_fixture_counts_reported": false,
+    "host_compiler_calls": 2,
+    "native_runs": 2,
+    "completed_corrected_campaign_native_entries": 78128,
+    "aggregate_native_entries": null,
+    "aggregate_entries_note": "The first failed native campaign did not print completed fixture counters. 78128 describes the separately completed corrected campaign.",
     "guest_entries": 0,
-    "status": "FIRST_NATIVE_FAIL_PRESERVED_CORRECTED_FIXTURE_NOT_EXECUTED"
+    "status": "CORRECTED_NATIVE_PASS_FIRST_FAILURE_PRESERVED"
   },
   "limitations": [
     "One LP64/little-endian borrowed-output adapter, not the original two-pointer C ABI or all-architecture ABI qualification.",
     "No aliasing raw-output pointers, concurrent output observer, kernel caller, clock/PLL or guest/SMP qualification.",
     "The fixed Linux algorithm can be mathematically non-optimal at extreme unsigned wrap boundaries; compatibility preserves that behavior explicitly.",
-    "Two compilations and complete linked physical-byte checks are observed. The first native run failed the independent oracle's zero-bound domain assumption; the corrected fixture remains unexecuted."
+    "The corrected finite native campaign and full linked-byte checks passed. This is not exhaustive execution of all u64 tuples, a universal best-fraction theorem, a hermetic host SDK, or kernel/guest qualification."
   ],
   "zero_upper_bound_qualification": {
-    "status": "CORRECTED_FIXTURE_SOURCE_ONLY",
+    "status": "FINITE_NATIVE_PASS",
     "domain": "All original fixture tuples with maxn == 0 or maxd == 0; all scalar inputs remain u64.",
     "oracle": "Independent closed form: d==0 gives 1/0; otherwise maxd==0 gives maxn/1; otherwise maxn==0 and n==0 or n>=d gives 0/1; for 0<n<d choose 1/maxd iff u64(2*maxd)>floor(d/n), else 0/1. The doubled bound wraps as upstream unsigned long does.",
     "expected_cases": 1932,
@@ -208,7 +211,8 @@
     "old_math_cohort_reclassified": 30,
     "old_math_cohort_nonzero_results": 9,
     "all_original_inputs_and_HIA_calls_retained": true,
-    "zero_bound_optimality_claim": false
+    "zero_bound_optimality_claim": false,
+    "observed_cases": 1932
   },
   "observed_double_compile": {
     "ready": "7a8033da09c1b08f0c98514d4e497f15fb1d6a4b",
@@ -251,5 +255,65 @@
       "git_blob": "bd23d2b46a653d3f17083155167930a98ae52194"
     },
     "scope": "Pure data and independent fraction enumeration; not a corrected native pass."
+  },
+  "observed_native_success": {
+    "admission_commit": "80ea66bd50eb2f2a2410e250707cf17c82a4108f",
+    "terminal_chunk": "479703",
+    "observer_exit_code": 0,
+    "fixture": {
+      "bytes": 13074,
+      "sha256": "b5f1dc9591326b96548fd31116373a82c12986cecb202a49d65bdc1b4bef8466",
+      "git_blob": "5bdfe2ce55efe49c254793aa0f706fd2c156accb"
+    },
+    "method": {
+      "bytes": 8873,
+      "sha256": "8ac0b8d890c4a9bf7bad8b8f441b7c2690453bb69fe65e83613ddbc235795f6d",
+      "git_blob": "8f2738b8f7383b69e08e72faa70988f6cd22155f"
+    },
+    "original_report": {
+      "bytes": 6548,
+      "sha256": "708650cd47ea5bbd7598532a8a173707a12a8f73f07de99d4da704bab5dd211a",
+      "git_blob": "0d666f7797007d25bc9030567ed753c6d62d9d76"
+    },
+    "native_stdout": {
+      "bytes": 566,
+      "sha256": "8cfaf5bee10c5b0aec4b95c66a303cfe9d0e88d8cde7f69d16e1341538ef6961",
+      "git_blob": "0e4ca65af6efef614078516a545494ac73bb0422"
+    },
+    "native_image": {
+      "bytes": 30072,
+      "sha256": "d9cccf94cf11df1d3c43d9e7b113465334f84a9c3ede99eb632d2c1a1957a9de",
+      "git_content_identity": "e579c2456b386561dace8c1b4014071222d04e2d"
+    },
+    "linked_byte_review": {
+      "bytes": 1060,
+      "sha256": "92d040faa5c979d1440d6eeebde757222db962d91c5dbe94565f926099ae1092",
+      "git_blob": "e705262c4f345eb7862948d0fe06fadaf30eff38"
+    },
+    "result": {
+      "status": "PASS",
+      "ordinary_cases": 25872,
+      "attempts": 78128,
+      "successes": 77616,
+      "short_view_no_write": 512,
+      "linux_reference_calls": 25872,
+      "mathematical_cases": 12754,
+      "mathematical_candidates": 517173,
+      "whole_buffer_bytes_compared": 319488000,
+      "page_size": 4096,
+      "kunit_vectors": 8,
+      "placements": 3,
+      "ffi_short_controls": 128,
+      "directed_compatibility_controls": 3,
+      "zero_numerator_bound_cases": 1031,
+      "zero_denominator_bound_cases": 1002,
+      "both_zero_bound_cases": 101,
+      "zero_bound_oracle_cases": 1932,
+      "zero_bound_math_reclassified_cases": 30,
+      "zero_bound_math_nonzero_results": 9,
+      "guest_entries": 0
+    },
+    "scope": "Exactly one corrected GCC build and one corrected native invocation; original failure is retained. Full ordinary tuple set is unchanged; all zero bounds are independently checked.",
+    "full_linux_acceptance": "HOLD"
   }
 }

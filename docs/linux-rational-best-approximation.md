@@ -5,7 +5,7 @@ The HIA source translates the complete control flow of pinned Linux
 `lib/math/rational.c:rational_best_approximation`. The two actual HIA compilations
 produced identical 9,248-byte objects. The first native validation failed an
 incorrect zero-bound assumption in the independent mathematical oracle.
-**The first failure is retained. The corrected fixture has not been executed.**
+**The first failure is retained. The corrected finite native campaign passed.**
 
 ## Interface and exact scope
 
@@ -92,14 +92,14 @@ is four little-endian u64 words. Its SHA-256 is
 The main input-generation block and the HIA/reference/placement part of
 `check_case` remain byte-identical in the correction.
 
-Planned candidate counts remain 77,616 successful calls, 384 valid-backing short
-views and 128 NULL/PROT_NONE short-view refusal probes: 78,128 total. Invalid-backing
-probes are low-level FFI refusals, not successful legal borrowed-view claims.
-Whole writable backing comparison remains 78,000 page lengths, or 319,488,000
-bytes at a 4,096-byte page. These are planned full-run counts; the failed run did
-not print completed counts.
+The corrected native campaign completed 77,616 successful calls, 384 valid-backing
+short views and 128 NULL/PROT_NONE short-view refusal probes: 78,128 total.
+Invalid-backing probes are low-level FFI refusals, not successful legal
+borrowed-view claims. Whole writable backing comparison covered 78,000 page
+lengths, or 319,488,000 bytes at the observed 4,096-byte page. These are observed
+corrected-campaign counts; the earlier failed run did not print completed counts.
 
-New explicit compatibility counters are 1,031 zero numerator bounds, 1,002 zero
+The corrected native JSON reports 1,031 zero numerator bounds, 1,002 zero
 denominator bounds and 101 cases with both bounds zero. Their union is 1,932
 independently checked zero-bound cases. The 30 reclassified mathematical-cohort
 cases and their nine nonzero results are also counted explicitly.
@@ -129,7 +129,33 @@ stack. Both command closures and the final ownership closure were complete with
 empty signal/reap lists. Six host executables were fully reread unchanged.
 These structural observations do not change the semantic FAIL.
 
-A corrected native campaign requires a separately reviewed new fixture/method
-and fresh output directory. No new HIA compilation is needed because the HIA
-source and actual object are unchanged. No corrected native pass, complete
-host SDK, kernel caller, guest, SMP or full Linux completion is claimed.
+## Corrected native campaign
+
+After independent review and publication of the corrected fixture/method and
+fresh preflight, the new campaign completed in terminal `479703` with exit 0.
+It performed exactly one GCC build and one native invocation, each exiting 0
+with empty stderr. Native stdout is the retained 566-byte PASS record. There
+was no new HIA compilation and no replay or overwrite of the earlier failure.
+
+The actual result includes 25,872 original scalar tuples, 78,128 HIA entries,
+12,754 positive-bound mathematical cases, 517,173 exact candidate comparisons
+and all 1,932 independently checked zero-bound cases. All original input
+generation and borrowed-view/refusal coverage remain present.
+
+The successful image is 30,072 bytes, SHA-256
+`d9cccf94cf11df1d3c43d9e7b113465334f84a9c3ede99eb632d2c1a1957a9de`.
+The reviewed pure data helper confirmed all 8,133 HIA text bytes and all 352 ABI
+metadata bytes equal the same original object. Export binding, zero object
+relocations and non-executable stack checks also passed. Original GCC/native
+streams, report, exact tool-terminal result, image and post-run custody are
+retained in `native-corrected-01`.
+
+Across the component history there are two HIA compiler invocations, two GCC
+builds and two native invocations: the original oracle-domain failure and the
+separately corrected pass. The aggregate number of HIA entries across both
+native runs is not reported because the first run terminated without counters.
+
+This closes the finite LP64 userspace helper qualification represented here.
+It does not establish exhaustive execution of all u64 tuples, a universal
+best-fraction theorem, a hermetic host SDK, original two-pointer/all-architecture
+C ABI equivalence, a kernel caller, guest/SMP behavior or full Linux completion.
