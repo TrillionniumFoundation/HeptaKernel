@@ -1,0 +1,145 @@
+{
+  "schema": "heptakernel.bitmap-weight-pair-root-source-progress.v1",
+  "status": "SOURCE_ONLY_PENDING_ORIGINAL_COMPILER_AND_NATIVE_QUALIFICATION",
+  "source": {
+    "path": "src/linux_bitmap_weight_pair.hepta.in",
+    "bytes": 8774,
+    "sha256": "d734d2e5b7577c337d65ff76011de47b8003e468e92b26c6f383b98f36afe9ea",
+    "git_blob": "07a84b3d14dd1a7de6a3e6171c73d6d074db9c41"
+  },
+  "counts": {
+    "functions": 6,
+    "blocks": 22,
+    "typed_operations": 94,
+    "local_calls": 14,
+    "imports": 0
+  },
+  "exports": [
+    {
+      "name": "__bitmap_weight_and",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "u32"
+      ],
+      "result": "u32",
+      "machine_argument_words": 5,
+      "effects": [
+        "read",
+        "trap"
+      ]
+    },
+    {
+      "name": "__bitmap_weight_andnot",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "u32"
+      ],
+      "result": "u32",
+      "machine_argument_words": 5,
+      "effects": [
+        "read",
+        "trap"
+      ]
+    },
+    {
+      "name": "bitmap_weight_and",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "u32"
+      ],
+      "result": "u64",
+      "machine_argument_words": 5,
+      "effects": [
+        "read",
+        "trap"
+      ]
+    },
+    {
+      "name": "bitmap_weight_andnot",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "u32"
+      ],
+      "result": "u64",
+      "machine_argument_words": 5,
+      "effects": [
+        "read",
+        "trap"
+      ]
+    }
+  ],
+  "private_full_source_relations": [
+    {
+      "baseline_name": "linux_bitmap_word_weight",
+      "candidate_name": "linux_bitmap_pair_word_weight",
+      "baseline": {
+        "bytes": 714,
+        "sha256": "860c723b4c409b9e84dd4552dadc25d2bb8c59bf5622a83dacd3be62326362e0",
+        "git_blob": "05b1889ceb96e4203dc5d8089df09aefb99753f5"
+      },
+      "candidate": {
+        "bytes": 719,
+        "sha256": "6246c0ed6d40652b2ed16500527c54310e114e8c0f12fd376949338be637f792",
+        "git_blob": "b045f4bb00339b97e9274b5baf8b8fb4680ecfc2"
+      },
+      "complete_declaration_only_relation": true
+    },
+    {
+      "baseline_name": "linux_bitmap_read_word",
+      "candidate_name": "linux_bitmap_pair_read_word",
+      "baseline": {
+        "bytes": 1216,
+        "sha256": "079e36df2773a627d19bc1cdd1ca37bb5817e040e035c3e18dd2dfb2d80fec1e",
+        "git_blob": "09e19df45f77354d6a0d7ef19b9b0dfbedac2aee"
+      },
+      "candidate": {
+        "bytes": 1221,
+        "sha256": "5f0f3d151296896790a8d5801f945a1ddd7c1d4b323ca0a5dc1efe0f70faa7f1",
+        "git_blob": "44f2998969cd6ce2f1ede4a6b9241e9300130453"
+      },
+      "complete_declaration_only_relation": true
+    }
+  ],
+  "upstream_functions": [
+    {
+      "name": "__bitmap_weight_and",
+      "source_git_blob": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "exact_source": "unsigned int __bitmap_weight_and(const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\treturn BITMAP_WEIGHT(bitmap1[idx] & bitmap2[idx], bits);\n}"
+    },
+    {
+      "name": "__bitmap_weight_andnot",
+      "source_git_blob": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "exact_source": "unsigned int __bitmap_weight_andnot(const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\treturn BITMAP_WEIGHT(bitmap1[idx] & ~bitmap2[idx], bits);\n}"
+    },
+    {
+      "name": "bitmap_weight_and",
+      "source_git_blob": "7df1573a409c3c4959d119c337672965e27d5102",
+      "exact_source": "unsigned long bitmap_weight_and(const unsigned long *src1,\n\t\t\t\tconst unsigned long *src2, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\treturn hweight_long(*src1 & *src2 & BITMAP_LAST_WORD_MASK(nbits));\n\treturn __bitmap_weight_and(src1, src2, nbits);\n}"
+    },
+    {
+      "name": "bitmap_weight_andnot",
+      "source_git_blob": "7df1573a409c3c4959d119c337672965e27d5102",
+      "exact_source": "unsigned long bitmap_weight_andnot(const unsigned long *src1,\n\t\t\t\t   const unsigned long *src2, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\treturn hweight_long(*src1 & ~(*src2) & BITMAP_LAST_WORD_MASK(nbits));\n\treturn __bitmap_weight_andnot(src1, src2, nbits);\n}"
+    }
+  ],
+  "arithmetic": {
+    "nbits_max": "4294967295",
+    "full_words_max": "67108863",
+    "word_padded_view_bytes_max": "536870912",
+    "maximum_byte_index": "536870911",
+    "tail_shift_range": [
+      1,
+      63
+    ],
+    "population_bound": "0 <= partial_sum <= nbits <= 2^32 - 1; no wrapped count on admitted inputs"
+  },
+  "memory_contract": "Each input owns its own readable extent. For positive nbits both stable views provide 8*ceil(nbits/64) bytes. Read-only aliasing is permitted; no writes occur. The zero-size route reaches no buffer.load. Bytewise reading is not an atomic unsigned-long load.",
+  "compiler_invocations": 0,
+  "linked_or_native_results": null,
+  "kernel_or_guest_qualification": false,
+  "full_linux_complete": false
+}
