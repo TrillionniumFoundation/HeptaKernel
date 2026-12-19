@@ -103,6 +103,15 @@ time. Both observations use the same checker and do not establish general
 compiler or machine-code correctness. The twenty-nine indexed component
 scopes and all seventeen whole-system gates retain their existing status.
 
+The [final fixed-family source audit](validation/ready-selector-family-final-source-audit-8180/README.md)
+now closes all **23 remaining internal old-selector calls** within its 21
+complete source files. It checks 282 functions and 308 typed calls, including
+15 canonical pairs in the caller family. The 38 retained old definitions
+and three public reference exports remain explicitly accounted for; external
+reference callers and full-kernel behavior are outside that source-only
+result. Work continues on exact source-to-machine correspondence for the
+compiled selector pair.
+
 The new Kbuild inventory entry point and its workflow source are now adopted.
 An actual invocation consumed nine complete original ledgers, independently
 rebuilt **6,285 Git tree objects** over **96,081 tracked paths**, and produced
