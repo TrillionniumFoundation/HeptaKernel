@@ -1,0 +1,48 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_pit_epoch_elapsed_lower_timespec64)
+import native_linux_ns_to_timespec64(mutbuf,u64) -> (u32) effects(write,trap)
+fn native_pit_epoch_elapsed_lower_timespec64(output:mutbuf,first:u64,last:u64,quota:u64) -> (u32) effects(write,trap) entry(shape)
+block shape(output:mutbuf,first:u64,last:u64,quota:u64)
+  output_size:usize = buffer.len(output)
+  required:usize = const() {"value":16}
+  enough:bool = compare.ge(output_size,required)
+  branch enough admission(output,first,last,quota) short_view()
+block admission(a_output:mutbuf,a_first:u64,a_last:u64,a_quota:u64)
+  first_quota:u64 = const() {"value":1}
+  last_quota:u64 = const() {"value":512}
+  nonzero_quota:bool = compare.ge(a_quota,first_quota)
+  bounded_quota:bool = compare.le(a_quota,last_quota)
+  ordered:bool = compare.le(a_first,a_last)
+  active_last:bool = compare.lt(a_last,a_quota)
+  quota_valid:bool = bool.and(nonzero_quota,bounded_quota)
+  samples_valid:bool = bool.and(ordered,active_last)
+  valid:bool = bool.and(quota_valid,samples_valid)
+  branch valid delta(a_output,a_first,a_last) invalid()
+block delta(d_output:mutbuf,d_first:u64,d_last:u64)
+  difference:u64 = int.sub.wrap(d_last,d_first)
+  first_window:u64 = const() {"value":1}
+  no_credit:bool = compare.le(difference,first_window)
+  branch no_credit zero_ns(d_output) elapsed_ns(d_output,difference)
+block zero_ns(z_output:mutbuf)
+  zero_nanoseconds:u64 = const() {"value":0}
+  jump convert(z_output,zero_nanoseconds)
+block elapsed_ns(e_output:mutbuf,e_difference:u64)
+  discarded_window:u64 = const() {"value":1}
+  credited_windows:u64 = int.sub.wrap(e_difference,discarded_window)
+  minimum_cycles:u64 = const() {"value":58976}
+  credited_cycles:u64 = int.mul.wrap(credited_windows,minimum_cycles)
+  nanoseconds_per_second:u64 = const() {"value":1000000000}
+  numerator:u64 = int.mul.wrap(credited_cycles,nanoseconds_per_second)
+  cycles_per_second:u64 = const() {"value":1193182}
+  lower_nanoseconds:u64 = int.div.checked(numerator,cycles_per_second)
+  jump convert(e_output,lower_nanoseconds)
+block convert(c_output:mutbuf,c_nanoseconds:u64)
+  result:u32 = call(c_output,c_nanoseconds) {"function":"native_linux_ns_to_timespec64"}
+  ret(result)
+block short_view()
+  short_status:u32 = const() {"value":2}
+  ret(short_status)
+block invalid()
+  invalid_status:u32 = const() {"value":1}
+  ret(invalid_status)
+end

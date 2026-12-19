@@ -1,0 +1,140 @@
+{
+  "schema": "heptakernel.net-pit-elapsed-lower-timespec64-source-abi.v1",
+  "status": "SOURCE_CONTRACT_NOT_COMPILED",
+  "source": {
+    "path": "src/net_pit_elapsed_timespec64.hepta.in",
+    "bytes": 2414,
+    "sha256": "30872d2d6158f85f92399c9ec2b3870431da1af423f14d20e279318c1523cecb",
+    "git_blob": "1a98880b51f4113e8b719c85857a0e7aba2820b9"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "target_model": "x86-64 little-endian LP64 System V AMD64; ABI expectation only",
+  "export": {
+    "name": "native_pit_epoch_elapsed_lower_timespec64",
+    "parameters": [
+      "output:mutbuf",
+      "first:u64",
+      "last:u64",
+      "quota:u64"
+    ],
+    "result": "u32",
+    "effects": [
+      "write",
+      "trap"
+    ],
+    "C_signature": "uint32_t native_pit_epoch_elapsed_lower_timespec64(uint8_t *output, size_t output_len, uint64_t first, uint64_t last, uint64_t quota)",
+    "expected_register_words": 5,
+    "expected_registers": [
+      "RDI=output pointer",
+      "RSI=output length",
+      "RDX=first",
+      "RCX=last",
+      "R8=quota"
+    ]
+  },
+  "typed_import": {
+    "name": "native_linux_ns_to_timespec64",
+    "parameters": [
+      "mutbuf",
+      "u64"
+    ],
+    "result": "u32",
+    "effects": [
+      "write",
+      "trap"
+    ],
+    "source": {
+      "path": "src/linux_ns_time_pair.hepta.in",
+      "bytes": 3657,
+      "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+      "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+    },
+    "expected_register_words": 3,
+    "valid_path_calls": 1,
+    "short_or_invalid_path_calls": 0
+  },
+  "source_graph": {
+    "functions": 1,
+    "exports": 1,
+    "imports": 1,
+    "blocks": 8,
+    "static_calls": 1,
+    "loops": 0
+  },
+  "admission_in_order": [
+    {
+      "condition": "output.len < 16",
+      "result": 2,
+      "writes": 0,
+      "scalar_difference_computed": false,
+      "provider_calls": 0
+    },
+    {
+      "condition": "not (1 <= quota <= 512 and first <= last < quota)",
+      "result": 1,
+      "writes": 0,
+      "scalar_difference_computed": false,
+      "provider_calls": 0
+    },
+    {
+      "condition": "admitted",
+      "result": "Return imported provider status unchanged; 0 under its fixed contract",
+      "provider_calls": 1
+    }
+  ],
+  "valid_arithmetic": {
+    "difference": "last-first, computed only after admission",
+    "small_difference": "d<=1 -> zero nanoseconds",
+    "other": "d>=2 -> floor((d-1)*58976*1000000000/1193182)",
+    "unsigned_u64_no_wrap": true,
+    "maximum_difference": "511",
+    "maximum_credited_windows": "510",
+    "maximum_cycles": "30077760",
+    "maximum_numerator": "30077760000000000",
+    "numerator_strictly_below": "2^55",
+    "maximum_nanoseconds": "25208023587",
+    "nonnegative_signed_i64_bits": true
+  },
+  "output": {
+    "minimum_capacity": 16,
+    "layout": [
+      {
+        "offset": 0,
+        "bytes": 8,
+        "encoding": "LE signed seconds bits"
+      },
+      {
+        "offset": 8,
+        "bytes": 8,
+        "encoding": "LE normalized nanoseconds"
+      }
+    ],
+    "maximum_pair": {
+      "seconds": 25,
+      "nanoseconds": 208023587
+    },
+    "capacity_tail_unchanged": true,
+    "short_or_invalid_entire_allocation_unchanged": true
+  },
+  "caller_conditions": [
+    "Output view is valid, writable and owned under the existing borrowed-view contract.",
+    "Both scalar values came from successful active f13 observations in the same uninterrupted clock generation and quota.",
+    "Numeric checks do not authenticate observation provenance.",
+    "Stop status from f14 and stopped terminal quota count are not read samples.",
+    "Frequency1193182 and minimum window58976 refer to the fixed emulated PIT profile; arbitrary hardware calibration is not established."
+  ],
+  "not_a_linux_errno": true,
+  "not_a_clock_read": true,
+  "elapsed_bound": "conservative lower bound; service/paused time omitted",
+  "qualification": {
+    "new_source_compiled": false,
+    "new_import_linked": false,
+    "new_native_ABI_verified": false,
+    "whole_machine_RAX_verified": false,
+    "actual_caller_adoption": false,
+    "clock_gettime": false,
+    "gettimeofday": false,
+    "getitimer": false,
+    "whole_kernel": false
+  }
+}

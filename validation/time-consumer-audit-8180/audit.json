@@ -1,0 +1,292 @@
+{
+  "schema": "heptakernel.targeted-time-consumer-audit.v1",
+  "status": "READ_ONLY_SOURCE_AUDIT_NO_DIRECT_NS_PAIR_REPLACEMENT",
+  "head": "e0e75b5f9fc88ea1f99288e4540a3e98a42180bd",
+  "tree": "d99a404a4da3aa00df187073a01b2f527d92d6ad",
+  "input_manifest": "read-inputs.json",
+  "data_observations": "data-observation.json",
+  "scope": {
+    "fixed_input_files": 24,
+    "fixed_input_bytes": 419168,
+    "src_names_inspected": 499,
+    "whole_repository_source_scan": false,
+    "source_changes": 0,
+    "compiler_calls": 0,
+    "hia_execution": 0,
+    "native_execution": 0,
+    "guest_execution": 0,
+    "project_python_imports": 0,
+    "ref_updates": 0,
+    "clock_backend_primitives_audited": false,
+    "all_possible_syscall_implementations_absence_proven": false
+  },
+  "main_finding": "No direct ns_to_timespec64 or ns_to_kernel_old_timeval64 replacement was found in the inspected actual HIA time consumers. Existing timers expose counters or device programming; the concrete TCP consumer converts RTO seconds to conservative PIT epochs.",
+  "read_scope": [
+    {
+      "paths": [
+        "src/linux_ns_time_pair.hepta.in",
+        "src/x86_linux_syscall_request.hepta",
+        "src/x86_native_syscall_dispatch.hepta",
+        "src/x86_vfs_syscall_frame.hepta",
+        "tests/net_tcp6_retransmit_support.py",
+        "tests/vfs_scalar_syscall_support.py",
+        "tests/test_linux_x86_syscall_matrix.py",
+        "tests/test_linux_syscall_source_binding.py",
+        "compatibility/disk-init-timer-abi.json"
+      ],
+      "semantic_read": "complete text"
+    },
+    {
+      "paths": [
+        "src/net_e1000_pit_clock.hepta"
+      ],
+      "semantic_read": "clock_arm, clock_admit, f10, clock_interrupt, f13, f14; clock function identities and exact string scan of complete file"
+    },
+    {
+      "paths": [
+        "src/net_tcp6_retransmit_clock.hepta"
+      ],
+      "semantic_read": "f15, clock_retry_arm; complete selected clock functions compared to e1000 version; 8 identical, f10 and clock_interrupt only replace one clock_arm target with clock_retry_arm"
+    },
+    {
+      "paths": [
+        "src/net_tcp6_retransmit.hepta"
+      ],
+      "semantic_read": "tcp6_retransmit, rt_main through deadline/due, rt_valid, rt_epochs; complete file exact string scan"
+    },
+    {
+      "paths": [
+        "src/disk_init_timer_irq.hepta",
+        "src/disk_init_timer_start.hepta"
+      ],
+      "semantic_read": "state validation, overflow admission, counter publication and divisor programming blocks; complete file exact string scan"
+    },
+    {
+      "paths": [
+        "src/x86_apic_one_shot_timer.hepta",
+        "src/x86_apic_periodic_timer.hepta"
+      ],
+      "semantic_read": "export signatures and f0 timer register programming blocks; complete file exact string scan; no calibration or wall-clock interpretation inferred"
+    },
+    {
+      "paths": [
+        "src/x86_vfs_scalar_syscalls.hepta"
+      ],
+      "semantic_read": "complete vfs_scalar_syscalls, vs_finish, vs_result entry and result functions; complete file exact string scan"
+    },
+    {
+      "paths": [
+        "tests/test_net_tcp6_retransmit.py"
+      ],
+      "semantic_read": "imports, Checker shape, campaign deadline and rollback/full-width cases, rt_epochs mutation declaration; no execution"
+    },
+    {
+      "paths": [
+        "tests/test_net_pit_clock.py"
+      ],
+      "semantic_read": "export names, clock_records whole state/sample oracle and declared conservative lower-bound contract; no execution"
+    },
+    {
+      "paths": [
+        "tests/test_disk_init_timer.py"
+      ],
+      "semantic_read": "check_timer oracle; no execution"
+    },
+    {
+      "paths": [
+        "tests/test_x86_vfs_syscall_frame.py"
+      ],
+      "semantic_read": "whole bytes retained and indexed; no additional runtime assertions requalified"
+    },
+    {
+      "paths": [
+        "docs/scheduler-timer-time-predicate-adoption.md"
+      ],
+      "semantic_read": "complete prior source-adoption audit as secondary project evidence, checked against current source identities"
+    },
+    {
+      "paths": [
+        "docs/net-pit-clock-native.md"
+      ],
+      "semantic_read": "Epoch contract and interface/reservation; historical runtime claims not requalified"
+    },
+    {
+      "paths": [
+        "docs/native-disk-init-timer.md"
+      ],
+      "semantic_read": "whole bytes retained and exact-string searched; current ABI/source are primary for conclusions"
+    }
+  ],
+  "actual_consumers": [
+    {
+      "id": "tcp_retransmission_deadline",
+      "path": "src/net_tcp6_retransmit.hepta",
+      "call_chain": [
+        "tcp6_retransmit",
+        "rt_main/deadline",
+        "rt_epochs"
+      ],
+      "abi": "tcp6_retransmit(readbuf640, mutbuf>=586, mutbuf160)->u32; private rt_epochs(u64)->u64 effects()",
+      "input_unit": "non-wrapping coarse epoch, not nanoseconds",
+      "current_formula": "1 + ceil(RTO_seconds * 1193182 / 58976)",
+      "admitted_rtos": [
+        "1",
+        "2",
+        "4",
+        "8",
+        "16",
+        "32",
+        "60"
+      ],
+      "thresholds": [
+        "22",
+        "42",
+        "82",
+        "163",
+        "325",
+        "649",
+        "1215"
+      ],
+      "epoch_guard": "armed <= previous <= now < 18446744073709551600; rollback rejected",
+      "storage_contract": "timer[120:160] zero; whole timer/output oracle; no new 16-byte scratch location",
+      "direct_ns_pair_replacement": false,
+      "reasons": [
+        "wrong units and result type",
+        "no output mutbuf for pure private helper",
+        "would change write effects or whole-buffer behavior",
+        "pure TCP model permits large forward epochs, not just finite PIT provider values"
+      ],
+      "existing_tests": [
+        "tests/net_tcp6_retransmit_support.py:epochs/valid/model",
+        "tests/test_net_tcp6_retransmit.py:campaign exact delay-1/delay, rollback/sentinel, near UINT64_MAX",
+        "tests/test_net_tcp6_retransmit.py:mutations credit-partly-elapsed-first-window"
+      ]
+    },
+    {
+      "id": "network_pit_read",
+      "paths": [
+        "src/net_e1000_pit_clock.hepta",
+        "src/net_tcp6_retransmit_clock.hepta"
+      ],
+      "call_chain": [
+        "f13",
+        "clock_admit",
+        "irq_load / clock_status"
+      ],
+      "abi": "f13(state:u64)->u64 with privilege, atomic, read, write, trap",
+      "successful_numeric_range": "0 <= epoch < quota <= 512; hence epoch <= 511",
+      "busy": "18446744073709551600",
+      "invalid": "18446744073709551615",
+      "terminal_state": "quota-th interrupt moves phase to 3 and counter to quota; f13 then rejects; f14 returns stop status 1 or 0, never the final epoch",
+      "time_contract": "between successful reads, max(0, later-earlier-1)*58976 cycles is a lower bound, not exact elapsed time",
+      "direct_ns_pair_replacement": false,
+      "existing_tests": [
+        "tests/test_net_pit_clock.py:clock_records exact sample side effects and admitted-result set"
+      ]
+    },
+    {
+      "id": "disk_timer_counter",
+      "paths": [
+        "src/disk_init_timer_start.hepta",
+        "src/disk_init_timer_irq.hepta"
+      ],
+      "abi": "start(state, descriptor, irq_top)->u64 and irq(frame,state)->u64; 256-byte state with full-width tick/arm counters",
+      "current_behavior": "PIT mode-zero divisor11932; ticks increments only after service/rearm; arms=ticks+1; ticks>=18446744073709551614 refused",
+      "time_contract": "ABI explicitly excludes timekeeping_accuracy; no ns value or calibrated elapsed readout",
+      "direct_ns_pair_replacement": false,
+      "existing_tests": [
+        "tests/test_disk_init_timer.py:check_timer exact counters/divisor/frame and descriptor state"
+      ]
+    },
+    {
+      "id": "apic_programming",
+      "paths": [
+        "src/x86_apic_one_shot_timer.hepta",
+        "src/x86_apic_periodic_timer.hepta"
+      ],
+      "current_behavior": "timer hardware register admission, divider3 and initial count1048576; one-shot versus periodic LVT value",
+      "direct_ns_pair_replacement": false,
+      "limitation": "No calibrated nanosecond readout identified in the selected programming blocks."
+    },
+    {
+      "id": "syscall_frontends",
+      "paths": [
+        "src/x86_linux_syscall_request.hepta",
+        "src/x86_native_syscall_dispatch.hepta",
+        "src/x86_vfs_syscall_frame.hepta",
+        "src/x86_vfs_scalar_syscalls.hepta"
+      ],
+      "current_behavior": [
+        "copy128 and sign-extend low32 syscall number",
+        "delegate x86.syscall.dispatch_user primitive",
+        "capture frame/save or write supplied RAX",
+        "scalar VFS entry selects number8 seek and number72 F_GETFD only"
+      ],
+      "time_syscall_consumer_found": false,
+      "limitation": "This is not a proof that every backend or every uninspected source lacks time syscalls."
+    }
+  ],
+  "missing_in_inspected_paths": [
+    "nanosecond clock provider with epoch/origin/clock-ID policy",
+    "actual clock_gettime/gettimeofday conversion/writeout call",
+    "process interval timer state and getitimer retrieval",
+    "time-specific user-output validation/copy and errno policy"
+  ],
+  "inventory_warning": "NOT_IMPLEMENTED in syscall inventory projection is an inventory default, not an implementation detector.",
+  "required_for_real_ns_pair_adoption": [
+    "Obtain a coherent signed-nanosecond value from a clock provider whose unit, origin, admission and overflow behavior are explicit.",
+    "Keep PIT BUSY/INVALID, counter capacity and rollback rejection separate from time conversion.",
+    "Do not label conservative completed-window elapsed lower bounds as CLOCK_REALTIME or CLOCK_MONOTONIC samples.",
+    "Provide an owned checked output view of at least16 bytes without modifying roots the original caller promises unchanged.",
+    "Bind the e43b link-views export and its exact signature/effects; existing program.v8 callers need a separate source design.",
+    "Preserve timespec64 versus LP64 old_timeval layout and negative-time normalization, including INT64_MIN; time32 is outside this API.",
+    "Add a real consumer and its model contract before claiming integration; source and object evidence do not qualify runtime adoption."
+  ],
+  "selected_followup": {
+    "status": "PROPOSAL_ONLY_NOT_CREATED",
+    "path": "src/net_pit_elapsed_timespec64.hepta.in",
+    "purpose": "Implement the currently absent pure arithmetic bridge from two finite successful PIT epoch snapshots to a normalized conservative elapsed lower-bound pair.",
+    "proposed_export": "native_pit_epoch_elapsed_timespec64(output:mutbuf, first:u64, last:u64, quota:u64)->u32",
+    "effects": [
+      "write",
+      "trap"
+    ],
+    "admission": "output shorter than16 => status2/no writes; otherwise 1<=quota<=512 and first<=last<quota, else status1/no writes",
+    "arithmetic": [
+      "delta = last-first",
+      "credited_windows = max(0, delta-1)",
+      "lower_ns = floor(credited_windows * 58976 * 1000000000 / 1193182)",
+      "call native_linux_ns_to_timespec64(output, lower_ns) once and return its status"
+    ],
+    "dependency": {
+      "path": "src/linux_ns_time_pair.hepta.in",
+      "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49",
+      "export": "native_linux_ns_to_timespec64"
+    },
+    "upper_bound": {
+      "active_epoch_max": "511",
+      "delta_max": "511",
+      "credited_windows_max": "510",
+      "credited_cycles_max": "30077760",
+      "numerator_max": "30077760000000000",
+      "lower_nanoseconds_max": "25208023587",
+      "seconds": "25",
+      "nanoseconds": "208023587"
+    },
+    "caller_obligation": "The numeric tuple alone does not authenticate snapshots. A future caller must establish successful reads from the same uninterrupted clock generation/quota and preserve sentinel handling.",
+    "suggested_data_validation": "Full finite delta domain0..511, representative/all ordered pairs, quota endpoints, rollback and sentinels, short/capacity tails, exact BigInt floor rational and full-allocation bytes; original source/constants bound. No compiler or native controller required.",
+    "why_nonempty": "Adds unit conversion, first-window deduction, overflow bounds, tuple admission and the real ns-pair call; no clock is stubbed and no constant-success syscall is proposed.",
+    "not_claimed": [
+      "existing caller adoption",
+      "clock_gettime",
+      "gettimeofday",
+      "getitimer",
+      "wall-clock or exact monotonic time",
+      "post-quota liveness",
+      "native/link/load/guest qualification"
+    ],
+    "unchanged_paths": "No existing IRQ, CAS, MM, ordinary32 owner/loading/guest or original evidence is changed by this proposal."
+  },
+  "source_bug_found": false,
+  "regression_or_runtime_claim": false
+}
