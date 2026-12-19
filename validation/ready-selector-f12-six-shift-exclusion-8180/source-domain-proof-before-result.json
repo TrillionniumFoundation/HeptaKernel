@@ -1,0 +1,247 @@
+{
+  "schema": "heptakernel.f12-six-checked-shifts-source-domains.v1",
+  "status": "SOURCE_DOMAIN_PROOF_AND_SAVED_GUARD_CROSSWALK_PENDING_ACTUAL_RELATION_JOIN",
+  "source": {
+    "bytes": 85613,
+    "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+    "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5"
+  },
+  "function": {
+    "bytes": 3613,
+    "git_blob": "d2ca96708288209b36773c066e6fdb644f098555",
+    "sha256": "5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8"
+  },
+  "quantification": "Every typed u64 invocation from the actual HIA f12 entry, and every source route reaching one of these six operations. No function-interior entry is admitted.",
+  "ranges": [
+    {
+      "source": "decode.gen",
+      "expression": "old >> shift",
+      "count": "shift=32",
+      "domain": [
+        32,
+        32
+      ],
+      "reason": "The block creates the exact u64 literal 32. No range fact about old is needed for the count."
+    },
+    {
+      "source": "check.marker",
+      "expression": "1 << cursor",
+      "count": "cursor=current",
+      "domain": [
+        0,
+        31
+      ],
+      "reason": "Reaching check requires start.valid. Its positive conjunction gives 2<=count<=32 and current<count. Unchanged phi arguments carry current to cursor, hence 0<=cursor<=31."
+    },
+    {
+      "source": "check.upper",
+      "expression": "mask >> idleidx",
+      "count": "idleidx=count-1",
+      "domain": [
+        1,
+        31
+      ],
+      "reason": "The same entry guard gives count>=2, so the wrapping subtraction by one equals ordinary subtraction and yields 1..31."
+    },
+    {
+      "source": "remove.bit",
+      "expression": "1 << rpick",
+      "count": "rpick=pick=selected",
+      "domain": [
+        0,
+        31
+      ],
+      "reason": "The only entry to remove is claim.matched. True equality gives dpick=dtarget; dtarget is the unchanged selected parameter, whose entry guard gives selected<count<=32. No bound on arbitrary f38 results is assumed."
+    },
+    {
+      "source": "compensate.afterhigh",
+      "expression": "(generation+1) << sh",
+      "count": "sh=32",
+      "domain": [
+        32,
+        32
+      ],
+      "reason": "The complete compensate block assigns sh the literal 32. Its input generation is the unchanged decode value G=before>>32; decode.room additionally gives G<=4294967293, so G+1 also fits 32 bits."
+    },
+    {
+      "source": "compensate.restorehigh",
+      "expression": "(generation+2) << sh",
+      "count": "sh=32",
+      "domain": [
+        32,
+        32
+      ],
+      "reason": "Uses that same literal sh=32. The admitted generation bound gives G+2<=4294967295; neither the addition nor this high-word construction needs arithmetic wrap."
+    }
+  ],
+  "source_result": "All six reached source shift counts lie in [0,63]. This is a written integer/control-flow proof, not an evaluated HIA program.",
+  "source_invariants": {
+    "entry": "start.valid entails 2<=n<=32, c<n and s<n; all three are u64.",
+    "carry": "decode/check/choose/enter/claim/remove edges forward n/c/s or the named pick/generation unchanged as shown in the fixed complete function.",
+    "remove": "Only matched equality supplies pick=selected. On the claim route, a nonmatching pick goes to invalid; the separate pick==64 empty route is retained. The callee itself is not narrowed.",
+    "generation": "Only decode.room true reaches compensate; G<=0xfffffffd."
+  },
+  "saved_data": {
+    "prefix_report": "9539d9afa5e2c395fa8d4f2f7863892bdcb3f520",
+    "suffix_report": "41bd52e64be6e57bed3a7c5638d7fb197ed90bf8",
+    "suffix_original_execution": "272e4c3f28c7a9cd9192352c104afdb006114463",
+    "suffix_original_terminal": "26e5b0",
+    "object": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd"
+  },
+  "machine_guard_crosswalk": [
+    {
+      "source_block": "decode",
+      "source_result": "gen",
+      "source_count": "32",
+      "source_count_interval": [
+        32,
+        32
+      ],
+      "guard_compare": 22905,
+      "guard_branch": 22909,
+      "machine_trap": 22911,
+      "machine_shift": 22913,
+      "machine_direction": "shr",
+      "count_qword_offset": -544,
+      "result_qword_offset": -592,
+      "byte_window_start": 22891,
+      "byte_window_end": 22923,
+      "byte_window_hex": "488b8530feffff488b8de0fdffff4883f94072020f0b48d3e8488985b0fdffff",
+      "saved_encoding_checks": true,
+      "actual_source_path_to_machine_binding": "PENDING_FIRST_ORIGINAL_RELATION_RESULT"
+    },
+    {
+      "source_block": "check",
+      "source_result": "marker",
+      "source_count": "current",
+      "source_count_interval": [
+        0,
+        31
+      ],
+      "guard_compare": 23178,
+      "guard_branch": 23182,
+      "machine_trap": 23184,
+      "machine_shift": 23186,
+      "machine_direction": "shl",
+      "count_qword_offset": -656,
+      "result_qword_offset": -736,
+      "byte_window_start": 23164,
+      "byte_window_end": 23196,
+      "byte_window_hex": "488b8530fdffff488b8d70fdffff4883f94072020f0b48d3e048898520fdffff",
+      "saved_encoding_checks": true,
+      "actual_source_path_to_machine_binding": "PENDING_FIRST_ORIGINAL_RELATION_RESULT"
+    },
+    {
+      "source_block": "check",
+      "source_result": "upper",
+      "source_count": "count - 1",
+      "source_count_interval": [
+        1,
+        31
+      ],
+      "guard_compare": 23305,
+      "guard_branch": 23309,
+      "machine_trap": 23311,
+      "machine_shift": 23313,
+      "machine_direction": "shr",
+      "count_qword_offset": -800,
+      "result_qword_offset": -816,
+      "byte_window_start": 23291,
+      "byte_window_end": 23323,
+      "byte_window_hex": "488b8550fdffff488b8de0fcffff4883f94072020f0b48d3e8488985d0fcffff",
+      "saved_encoding_checks": true,
+      "actual_source_path_to_machine_binding": "PENDING_FIRST_ORIGINAL_RELATION_RESULT"
+    },
+    {
+      "source_block": "remove",
+      "source_result": "bit",
+      "source_count": "pick == selected",
+      "source_count_interval": [
+        0,
+        31
+      ],
+      "guard_compare": 24484,
+      "guard_branch": 24488,
+      "machine_trap": 24490,
+      "machine_shift": 24492,
+      "machine_direction": "shl",
+      "count_qword_offset": -1312,
+      "result_qword_offset": -1344,
+      "byte_window_start": 24470,
+      "byte_window_end": 24502,
+      "byte_window_hex": "488b85d0faffff488b8de0faffff4883f94072020f0b48d3e0488985c0faffff",
+      "saved_encoding_checks": true,
+      "actual_source_path_to_machine_binding": "PENDING_FIRST_ORIGINAL_RELATION_RESULT"
+    },
+    {
+      "source_block": "compensate",
+      "source_result": "afterhigh",
+      "source_count": "32",
+      "source_count_interval": [
+        32,
+        32
+      ],
+      "guard_compare": 24756,
+      "guard_branch": 24760,
+      "machine_trap": 24762,
+      "machine_shift": 24764,
+      "machine_direction": "shl",
+      "count_qword_offset": -1472,
+      "result_qword_offset": -1520,
+      "byte_window_start": 24742,
+      "byte_window_end": 24774,
+      "byte_window_hex": "488b8530faffff488b8d40faffff4883f94072020f0b48d3e048898510faffff",
+      "saved_encoding_checks": true,
+      "actual_source_path_to_machine_binding": "PENDING_FIRST_ORIGINAL_RELATION_RESULT"
+    },
+    {
+      "source_block": "compensate",
+      "source_result": "restorehigh",
+      "source_count": "32",
+      "source_count_interval": [
+        32,
+        32
+      ],
+      "guard_compare": 24788,
+      "guard_branch": 24792,
+      "machine_trap": 24794,
+      "machine_shift": 24796,
+      "machine_direction": "shl",
+      "count_qword_offset": -1472,
+      "result_qword_offset": -1536,
+      "byte_window_start": 24774,
+      "byte_window_end": 24806,
+      "byte_window_hex": "488b8520faffff488b8d40faffff4883f94072020f0b48d3e048898500faffff",
+      "saved_encoding_checks": true,
+      "actual_source_path_to_machine_binding": "PENDING_FIRST_ORIGINAL_RELATION_RESULT"
+    }
+  ],
+  "guard_rule": "Each saved seven-instruction window has an immediately adjacent CMP RCX, sign-extended imm8 0x40 and JB +2. CF-based unsigned-below selects the shift; fallthrough is the exact UD2. No instruction between CMP and JB changes flags.",
+  "separate_alignment": {
+    "offset": 24866,
+    "role": "Extra TEST DL,7 / JE alignment trap, not one of the six source checked shifts.",
+    "proof_owner": "R's derived compensate invariant and actual entry-to-boundary relation."
+  },
+  "remaining_join": "Until the new 96e5 proof's original complete result and observer are bound, this draft does not claim that the proposed source count equals actual RCX on every machine entry path.",
+  "official_guard_references": [
+    {
+      "url": "https://cdrdv2-public.intel.com/929353/253666-093-sdm-vol-2a.pdf#page=279",
+      "printed_pages": "3-161–3-162",
+      "sections": "CMP operation and REX.W+83 /7 ib"
+    },
+    {
+      "url": "https://cdrdv2-public.intel.com/929353/253666-093-sdm-vol-2a.pdf#page=617",
+      "printed_pages": "3-499",
+      "sections": "Jcc: 72 cb JB rel8, CF=1"
+    }
+  ],
+  "scope": {
+    "new_source_evaluator_calls": 0,
+    "old_method_calls": 0,
+    "decoder_calls": 0,
+    "compiler_calls": 0,
+    "CPU_or_emulator_target_calls": 0,
+    "hardware_faults_excluded": false,
+    "runtime_or_SMP_qualified": false
+  }
+}
