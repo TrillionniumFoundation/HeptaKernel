@@ -1,0 +1,54 @@
+{
+  "schema": "heptakernel.tcp6-rolling-clock-static-source-design.v1",
+  "status": "SOURCE_ONLY_NOT_PARSED_OR_RUN",
+  "method": {
+    "path": "tools/check_net_tcp6_rolling_clock_source.mjs",
+    "bytes": 46348,
+    "sha256": "c2d009759b41deb9c800bf3c2748c2d35418806f26a8e5cdc0b292cf48ea2921",
+    "git_blob": "d73adbc8b6239d205ca932b560ebe4fe77cfc086"
+  },
+  "input_manifest": {
+    "path": "validation/tcp6-retransmit-clock-rolling-source-8180/static-01/static-inputs.json",
+    "bytes": 3646,
+    "sha256": "3ebb528ed45643e830452652d320e1240746b5be483ae3198fb13a2b0c4a0ae2",
+    "git_blob": "dc570021bc9a5f9629d3c9f0782ca260ac632033"
+  },
+  "exact_reused_source": [
+    {
+      "from_path": "tools/check_x86_pit_reference_timespec64_source.mjs",
+      "from_git_blob": "f37b547e0c8b79494219acf958fb10bf9057de1d",
+      "names": [
+        "stable",
+        "ancestors",
+        "readWhole",
+        "checkID",
+        "writeFresh"
+      ],
+      "bytes": 1762,
+      "sha256": "1ed4836703ffe107f3ab3f72f1da0e4b56a6803c1f285ee9f5cf9fceea988e57",
+      "original_offset": 33654,
+      "new_offset": 38510,
+      "complete_text": "function stable(s){return Object.fromEntries([\"dev\",\"ino\",\"nlink\",\"mode\",\"size\",\"mtimeNs\",\"ctimeNs\"].map(k=>[k,s[k].toString()]));}\nfunction ancestors(path){\n need(path.startsWith(\"/\")&&!path.includes(\"\\0\"),\"absolute path\");\n const p=path.split(\"/\").filter(Boolean);need(p.length>0&&p.every(x=>x!==\".\"&&x!==\"..\"),\"ordinary path\");\n let q=\"\";for(const x of p.slice(0,-1)){q+=\"/\"+x;const s=fs.lstatSync(q);need(s.isDirectory()&&!s.isSymbolicLink(),\"ordinary parent\");}\n}\nfunction readWhole(path){\n ancestors(path);const st=fs.lstatSync(path,{bigint:true});\n need(st.isFile()&&!st.isSymbolicLink()&&st.nlink===1n&&st.size<=2097152n&&(st.mode&0o777n)===0o600n,\"bounded 0600 ordinary input\");\n const fd=fs.openSync(path,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW);\n try{same(stable(st),stable(fs.fstatSync(fd,{bigint:true})),\"opened same inode\");const raw=fs.readFileSync(fd);\n  same(stable(st),stable(fs.fstatSync(fd,{bigint:true})),\"stable descriptor\");same(stable(st),stable(fs.lstatSync(path,{bigint:true})),\"stable path\");\n  need(raw.length===Number(st.size),\"whole read\");return{path,raw,receipt:{path,...identity(raw),stat:stable(st)}};\n }finally{fs.closeSync(fd);}\n}\nfunction checkID(raw,want,label){same(identity(raw),{bytes:want.bytes,sha256:want.sha256,git_blob:want.git_blob},\"whole identity \"+label);}\nfunction writeFresh(path,value){\n const raw=Buffer.from(JSON.stringify(value,null,2)+\"\\n\",\"utf8\");need(raw.length<=2097152,\"bounded report\");\n const fd=fs.openSync(path,fs.constants.O_WRONLY|fs.constants.O_CREAT|fs.constants.O_EXCL|fs.constants.O_NOFOLLOW,0o600);\n try{fs.writeFileSync(fd,raw);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}\n const reread=readWhole(path);need(reread.raw.equals(raw),\"complete report readback\");return reread.receipt;\n}",
+      "whole_segment_equal": true
+    }
+  ],
+  "new_source_scope": [
+    "Direct bounded scalar HIA syntax parser, with decimal literals parsed directly as BigInt.",
+    "Full source relation and explicit ordered quota_to_capacity normalization before saved edits; inverse in reverse order.",
+    "Local SSA/phi/return syntax and all direct declaration calls; operation type/effect rules limited to four changed functions.",
+    "Structural guard/limit publication/capacity propagation/record-address and global-stamp checks.",
+    "Source-only inheritance landmarks for active f13, terminal f14, guarded f12 and split qword store.",
+    "Mathematical capacity/slot geometry and bounded representatives, with universal Euclidean and no-wrap arguments stated separately.",
+    "Twelve in-memory mutated source controls exercise syntax/type/policy, without relying on source hash mismatch."
+  ],
+  "inherited_device_semantics_not_reproved": true,
+  "project_module_imports": 0,
+  "source_contract_boundaries": {
+    "consumer_relations": "The prior frozen consumer JSON is bound as an input. This checker does not reopen every fixture named in its source-input ledger.",
+    "unchanged_functions": "24 complete bodies are compared byte-for-byte, with all declarations/calls/phi syntax checked. Hardware meaning remains inherited as a conditional source contract.",
+    "universal_vs_finite": "All 512 capacities and all 131328 capacity/slot pairs are enumerated. Large epochs are finite representatives, not exhaustive u64 testing.",
+    "current_adjacent_implementation": "Any separately introduced rolling elapsed conversion is outside this fixed ten-input scope; the frozen old bounded elapsed view remains unchanged."
+  },
+  "required_future_receipt": "Whole inputs/self/manifest before and after, complete successful process terminal and streams, and absence of failure marker.",
+  "source_build_or_target_invocations": 0
+}
