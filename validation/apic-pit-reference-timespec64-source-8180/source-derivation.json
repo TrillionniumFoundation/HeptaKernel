@@ -1,0 +1,141 @@
+{
+  "schema": "heptakernel.apic-pit-reference-timespec64-source-derivation.v1",
+  "status": "SOURCE_ONLY_NOT_RUN",
+  "baseline_commit": "4b71b217c03a3b357ac08fd260865bdd897331d5",
+  "parent": {
+    "path": "src/x86_apic_pit_reference.hepta",
+    "bytes": 22495,
+    "sha256": "fbe34e7101d51c8e179627bc00da1d524b11896e7bc49c6ea594206242e2297b",
+    "git_blob": "ac5df0ef7c5a3d0d2d6406be411c9d4541535d54"
+  },
+  "time_provider": {
+    "path": "src/linux_timespec64_checked.hepta.in",
+    "bytes": 4494,
+    "sha256": "5a41c777c37b4f6cd58292ead0356f59c988bc529839d3fa4ea1627e4db9872c",
+    "git_blob": "c0abc1380724d87cc6c6b4b98a44be915d39d1a6"
+  },
+  "candidate": {
+    "path": "src/x86_apic_pit_reference_timespec64.hepta.in",
+    "bytes": 24857,
+    "sha256": "f853a03553de369a852904b0e120045907481a8ac63796c31fba9609793090d2",
+    "git_blob": "a4b68d838931b2a522669c83bce47d87a8e080e1"
+  },
+  "changes": [
+    {
+      "kind": "replace_one_export_line",
+      "before": "exports(f0,f1,f2,f3,f4,f5,f7,f8,f9,f10,f11)\n",
+      "after": "exports(f0,f1,f2,f3,f4,f5,f7,f8,f9,f10,f11,native_pit_reference_timespec64)\n"
+    },
+    {
+      "kind": "append_complete_functions",
+      "before": "",
+      "after": "fn native_pit_reference_timespec64(seconds_bits:u64,nanoseconds_bits:u64,poll_budget:u64) -> (u64) effects(privilege,trap) entry(admission)\nblock admission(seconds_bits:u64,nanoseconds_bits:u64,poll_budget:u64)\n  normalized:bool = call(seconds_bits,nanoseconds_bits) {\"function\":\"pit_reference_timespec64_valid\"}\n  branch normalized capacity(seconds_bits,nanoseconds_bits,poll_budget) invalid()\nblock capacity(c_seconds:u64,c_nanoseconds:u64,c_budget:u64)\n  zero_seconds:u64 = const() {\"value\":0}\n  first_poll:u64 = const() {\"value\":1}\n  last_poll:u64 = const() {\"value\":1073741824}\n  subsecond:bool = compare.eq(c_seconds,zero_seconds)\n  budget_nonzero:bool = compare.ge(c_budget,first_poll)\n  budget_bounded:bool = compare.le(c_budget,last_poll)\n  budget_valid:bool = bool.and(budget_nonzero,budget_bounded)\n  capacity_valid:bool = bool.and(subsecond,budget_valid)\n  branch capacity_valid convert(c_nanoseconds,c_budget) invalid()\nblock convert(n_nanoseconds:u64,n_budget:u64)\n  cycles_per_second:u64 = const() {\"value\":1193182}\n  nanoseconds_per_second:u64 = const() {\"value\":1000000000}\n  round_up:u64 = const() {\"value\":999999999}\n  product:u64 = int.mul.wrap(n_nanoseconds,cycles_per_second)\n  rounded:u64 = int.add.wrap(product,round_up)\n  cycles:u64 = int.div.checked(rounded,nanoseconds_per_second)\n  minimum_cycles:u64 = const() {\"value\":1024}\n  maximum_cycles:u64 = const() {\"value\":60000}\n  enough_cycles:bool = compare.ge(cycles,minimum_cycles)\n  bounded_cycles:bool = compare.le(cycles,maximum_cycles)\n  cycles_valid:bool = bool.and(enough_cycles,bounded_cycles)\n  branch cycles_valid reference(cycles,n_budget) invalid()\nblock reference(r_cycles:u64,r_budget:u64)\n  count:u16 = int.cast(r_cycles) {\"mode\":\"wrap\"}\n  result:u64 = call(count,r_budget) {\"function\":\"f11\"}\n  ret(result)\nblock invalid()\n  refused:u64 = const() {\"value\":6}\n  ret(refused)\nend\nfn pit_reference_timespec64_valid(seconds_bits:u64,nanoseconds_bits:u64) -> (bool) effects() entry(start)\nblock start(seconds_bits:u64,nanoseconds_bits:u64)\n  sign_limit:u64 = const() {\"value\":9223372036854775808}\n  unit:u64 = const() {\"value\":1000000000}\n  seconds_nonnegative:bool = compare.lt(seconds_bits,sign_limit)\n  nanoseconds_valid:bool = compare.lt(nanoseconds_bits,unit)\n  valid:bool = bool.and(seconds_nonnegative,nanoseconds_valid)\n  ret(valid)\nend\n"
+    }
+  ],
+  "whole_forward_and_reverse_equal": true,
+  "preserved_functions": [
+    {
+      "name": "f0",
+      "bytes": 3461,
+      "sha256": "1103d77e5379e08ace9716c330534448c09f307f2214408efef99a4ac854cdab",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f1",
+      "bytes": 1796,
+      "sha256": "a28188904635e17ecb41c4d0ba0576f648dea900def05a45343cf7e1c63f53fd",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f2",
+      "bytes": 2006,
+      "sha256": "4a941aa4f3f137b6425a806e8a9c19be463a41a2c56aea6d131b72d494157bcc",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f3",
+      "bytes": 819,
+      "sha256": "dd717666df76ba20feca472e0f2b5e300528912cdd4fa84810533ab05c42a752",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f4",
+      "bytes": 2204,
+      "sha256": "0346192a70428d073a6e3e21bb0ebf74ebbd044e896e1ae873a837bda78e7897",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f5",
+      "bytes": 2150,
+      "sha256": "edfbaa60eee1b721456c596fd51ff42f473139e41017d1f033d6bec5646fdd5e",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f6",
+      "bytes": 3844,
+      "sha256": "bd54f505c99fa83f4a823f22d8f165fdc625a2db3b55d366d180d89bb8f3eeb4",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f7",
+      "bytes": 2161,
+      "sha256": "ce44620b19671e9648cb87fdfd71d6c41ff2da5b434e64e3e5c0efdc4f49e6e6",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f8",
+      "bytes": 838,
+      "sha256": "be04da15b51099627bbeadd6ffc977b099865b5b60f3cceda577702a5b4e7714",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f9",
+      "bytes": 1167,
+      "sha256": "94ee387e5487521c33bde79e8285fca09ebb03acd84057b03563dee5c2179085",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f10",
+      "bytes": 892,
+      "sha256": "2da64ed5528409a9832432ae2796447c505a43ade17d4df0ca3af8ae60cf88bc",
+      "complete_body_equal": true
+    },
+    {
+      "name": "f11",
+      "bytes": 1057,
+      "sha256": "d9e9599e44ac8269a22b1948ea809ad76c2f9c1e1d63d60f18d97d49d5122fc9",
+      "complete_body_equal": true
+    }
+  ],
+  "pure_predicate": {
+    "source_name": "native_linux_timespec64_valid",
+    "private_name": "pit_reference_timespec64_valid",
+    "before": {
+      "bytes": 461,
+      "sha256": "4b8137abbc43944081334e28c0d2ab182eeadf6fe05957f3bb11ea13dc61cf8c"
+    },
+    "after": {
+      "bytes": 462,
+      "sha256": "58858ea627c6a44224f84d36eeeac68ae2e0b804df31d9ce8381d38c9d38608d"
+    },
+    "only_function_declaration_rename": true,
+    "whole_reverse_equal": true
+  },
+  "profile_unchanged": true,
+  "old_entry_signatures_and_exports_preserved": true,
+  "new_export": "native_pit_reference_timespec64",
+  "new_direct_calls": [
+    "pit_reference_timespec64_valid",
+    "f11"
+  ],
+  "old_f11_calls": [
+    "f7",
+    "f8",
+    "f9",
+    "f10"
+  ],
+  "compiler_calls": 0,
+  "device_calls": 0,
+  "target_guest_calls": 0,
+  "static_checker_calls": 0
+}
