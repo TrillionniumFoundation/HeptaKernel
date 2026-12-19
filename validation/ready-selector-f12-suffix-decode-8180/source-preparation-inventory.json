@@ -1,0 +1,1749 @@
+{
+  "HIA_function": {
+    "bytes": 3613,
+    "git_blob": "d2ca96708288209b36773c066e6fdb644f098555",
+    "sha256": "5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8"
+  },
+  "HIA_source": "fn f12(slot:u64,before:u64,count:u64,current:u64,selected:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(slot:u64,before:u64,count:u64,current:u64,selected:u64)\n  zero:u64 = const() {\"value\":0}\n  one:u64 = const() {\"value\":1}\n  seven:u64 = const() {\"value\":7}\n  limit:u64 = const() {\"value\":140737488355328}\n  width:u64 = const() {\"value\":32}\n  align:u64 = bit.and(slot,seven)\n  aligned:bool = compare.eq(align,zero)\n  nonnull:bool = compare.ne(slot,zero)\n  canonical:bool = compare.lt(slot,limit)\n  nonempty:bool = compare.lt(one,count)\n  bounded:bool = compare.le(count,width)\n  cursorok:bool = compare.lt(current,count)\n  selectok:bool = compare.lt(selected,count)\n  distinct:bool = compare.ne(current,selected)\n  p:bool = bool.and(aligned,nonnull)\n  q:bool = bool.and(canonical,nonempty)\n  r:bool = bool.and(bounded,cursorok)\n  s:bool = bool.and(selectok,distinct)\n  a:bool = bool.and(p,q)\n  b:bool = bool.and(r,s)\n  valid:bool = bool.and(a,b)\n  branch valid decode(slot,before,count,current,selected) invalid()\nblock decode(ptr:u64,old:u64,n:u64,cur:u64,sel:u64)\n  lowmask:u64 = const() {\"value\":4294967295}\n  shift:u64 = const() {\"value\":32}\n  maxbase:u64 = const() {\"value\":4294967293}\n  bits:u64 = bit.and(old,lowmask)\n  gen:u64 = int.shr.checked(old,shift)\n  room:bool = compare.le(gen,maxbase)\n  branch room check(ptr,n,cur,sel,bits,gen) invalid()\nblock check(addr:u64,num:u64,cursor:u64,target:u64,mask:u64,g:u64)\n  curone:u64 = const() {\"value\":1}\n  marker:u64 = int.shl.checked(curone,cursor)\n  curbit:u64 = bit.and(mask,marker)\n  z:u64 = const() {\"value\":0}\n  absent:bool = compare.eq(curbit,z)\n  idleidx:u64 = int.sub.wrap(num,curone)\n  upper:u64 = int.shr.checked(mask,idleidx)\n  clean:bool = compare.eq(upper,z)\n  both:bool = bool.and(absent,clean)\n  branch both choose(addr,num,cursor,target,mask,g,idleidx) invalid()\nblock choose(caddr:u64,cnum:u64,ccur:u64,ctarget:u64,cmask:u64,cgen:u64,cidle:u64)\n  pick:u64 = call(cmask,cnum,ccur) {\"function\":\"f38\"}\n  code:u64 = const() {\"value\":64}\n  empty:bool = compare.eq(pick,code)\n  branch empty enter(caddr,ccur,ctarget,cmask,cgen,cidle) claim(caddr,ctarget,cmask,cgen,pick)\nblock enter(eaddr:u64,ecur:u64,etarget:u64,emask:u64,egen:u64,eidle:u64)\n  targetidle:bool = compare.eq(etarget,eidle)\n  realtask:bool = compare.ne(ecur,eidle)\n  ok:bool = bool.and(targetidle,realtask)\n  branch ok compensate(eaddr,emask,egen,emask) invalid()\nblock claim(daddr:u64,dtarget:u64,dmask:u64,dgen:u64,dpick:u64)\n  matched:bool = compare.eq(dtarget,dpick)\n  branch matched remove(daddr,dmask,dgen,dpick) invalid()\nblock remove(raddr:u64,rmask:u64,rgen:u64,rpick:u64)\n  unit:u64 = const() {\"value\":1}\n  bit:u64 = int.shl.checked(unit,rpick)\n  removed:u64 = bit.xor(rmask,bit)\n  jump compensate(raddr,rmask,rgen,removed)\nblock compensate(address:u64,bitmap:u64,generation:u64,afterbits:u64)\n  onegen:u64 = const() {\"value\":1}\n  twogen:u64 = const() {\"value\":2}\n  sh:u64 = const() {\"value\":32}\n  aftergen:u64 = int.add.wrap(generation,onegen)\n  restoregen:u64 = int.add.wrap(generation,twogen)\n  afterhigh:u64 = int.shl.checked(aftergen,sh)\n  restorehigh:u64 = int.shl.checked(restoregen,sh)\n  afterword:u64 = bit.or(afterhigh,afterbits)\n  restored:u64 = bit.or(restorehigh,bitmap)\n  seen:u64 = x86.atomic.cmpxchg64(address,afterword,restored)\n  same:bool = compare.eq(seen,afterword)\n  branch same success() stale()\nblock success()\n  _ = x86.fence.mfence()\n  result:u64 = const() {\"value\":0}\n  ret(result)\nblock invalid()\n  bad:u64 = const() {\"value\":65}\n  ret(bad)\nblock stale()\n  retry:u64 = const() {\"value\":66}\n  ret(retry)\nend\n",
+  "all_complete_input_postreads_equal": true,
+  "inputs": [
+    {
+      "bytes": 73120,
+      "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd",
+      "path": "/tmp/heptakernel-8180-f31-suffix-decode-k-01/inputs/stack-object.data",
+      "role": "object",
+      "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469"
+    },
+    {
+      "bytes": 656037,
+      "git_blob": "7ff647b8a6260fb63f47725ada246aca29d72e99",
+      "path": "/tmp/heptakernel-8180-f31-suffix-decode-k-01/inputs/disassembly.stdout",
+      "role": "disassembly",
+      "sha256": "d5b3a2b55b23eeac6e7a8f148c3985fc69b654cc0c24f8e4985b52a769018cb4"
+    },
+    {
+      "bytes": 85613,
+      "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+      "path": "/tmp/heptakernel-8180-f31-suffix-decode-k-01/inputs/stack-source.hepta",
+      "role": "source",
+      "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5"
+    },
+    {
+      "bytes": 108866,
+      "git_blob": "c560f0bc36d1ed51f97310b8948f8129234fa485",
+      "path": "/tmp/heptakernel-8180-f31-suffix-decode-k-01/inputs/stack-delta-report.json",
+      "role": "stack",
+      "sha256": "8e5ae302667af6ae587f82cecd1b226bf210b0ee04554e7239c1d717d05c3160"
+    },
+    {
+      "bytes": 2384272,
+      "git_blob": "9539d9afa5e2c395fa8d4f2f7863892bdcb3f520",
+      "path": "/tmp/heptakernel-8180-f31-suffix-decode-k-01/inputs/prefix-decoded-report.json",
+      "role": "prefix",
+      "sha256": "7fb89d677d02624a178820f607ad08762b55994446f87a06f338dbf194a09378"
+    },
+    {
+      "bytes": 1285568,
+      "git_blob": "e37934c7f9205f8322307a1d0319294975a1342c",
+      "path": "/tmp/heptakernel-8180-full-f31-proof-r-01/inputs/abi-report.json",
+      "role": "abi",
+      "sha256": "4187bc21e9e5c3cc3fa56cbf1d2b2de8f08cf6ce37a7f272c9d1ddf786ad3041"
+    }
+  ],
+  "new_decoder_or_legacy_method_invocations": 0,
+  "original_prefix_boundary_edges": [
+    {
+      "coverage": "boundary_exit",
+      "from": 22811,
+      "kind": "direct_jump",
+      "reason": "Later code in the same function is outside this declared prefix.",
+      "target_instruction_decoded_here": false,
+      "to": 24993
+    },
+    {
+      "coverage": "boundary_exit",
+      "from": 23142,
+      "kind": "direct_jump",
+      "reason": "Later code in the same function is outside this declared prefix.",
+      "target_instruction_decoded_here": false,
+      "to": 24993
+    },
+    {
+      "coverage": "boundary_exit",
+      "from": 23598,
+      "kind": "direct_jump",
+      "reason": "Later code in the same function is outside this declared prefix.",
+      "target_instruction_decoded_here": false,
+      "to": 24993
+    },
+    {
+      "coverage": "boundary_exit",
+      "from": 23659,
+      "kind": "normal_call_return_continuation",
+      "requires_callee_normal_return": true,
+      "target_instruction_decoded_here": false,
+      "to": 23664
+    }
+  ],
+  "qualification": "Raw saved-data inventory only; no independent instruction decoding or architectural execution.",
+  "raw_complete_f12": {
+    "bytes": 3060,
+    "git_blob": "e2fe11ab553ea71e05c1df65d75413cb4c4f2bb9",
+    "sha256": "0bcabe48dcd3c7cd9c66ff730bb127fc91d6ffa6d8d5dea11c209fe541b82210"
+  },
+  "raw_suffix": {
+    "bytes": 1409,
+    "git_blob": "f757a3bf0ff2a99b47ed399638437ff9ee27095a",
+    "sha256": "b26929e2d14e32d573007cc7d90b72ce1d7c86be41ba70d965e02f84a3639d23"
+  },
+  "saved_abi_mnemonics": {
+    "add": 2,
+    "and": 2,
+    "cmp": 8,
+    "cmpxchg": 1,
+    "jb": 3,
+    "je": 5,
+    "jmp": 9,
+    "leave": 3,
+    "mfence": 1,
+    "mov": 161,
+    "movabs": 8,
+    "movzbl": 5,
+    "or": 2,
+    "ret": 3,
+    "sete": 4,
+    "setne": 1,
+    "shl": 3,
+    "test": 5,
+    "ud2": 4,
+    "xor": 1
+  },
+  "saved_listing_rows": [
+    {
+      "assembly": "mov    -0x6b0(%rbp),%rax",
+      "offset": 23664,
+      "original_line": "    5c70:\t48 8b 85 50 f9 ff ff \tmov    -0x6b0(%rbp),%rax\n",
+      "raw_hex": "488b8550f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x3d0(%rbp)",
+      "offset": 23671,
+      "original_line": "    5c77:\t48 89 85 30 fc ff ff \tmov    %rax,-0x3d0(%rbp)\n",
+      "raw_hex": "48898530fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "movabs $0x40,%rax",
+      "offset": 23678,
+      "original_line": "    5c7e:\t48 b8 40 00 00 00 00 00 00 00 \tmovabs $0x40,%rax\n",
+      "raw_hex": "48b84000000000000000",
+      "size": 10
+    },
+    {
+      "assembly": "mov    %rax,-0x3e0(%rbp)",
+      "offset": 23688,
+      "original_line": "    5c88:\t48 89 85 20 fc ff ff \tmov    %rax,-0x3e0(%rbp)\n",
+      "raw_hex": "48898520fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x3d0(%rbp),%rax",
+      "offset": 23695,
+      "original_line": "    5c8f:\t48 8b 85 30 fc ff ff \tmov    -0x3d0(%rbp),%rax\n",
+      "raw_hex": "488b8530fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x3e0(%rbp),%rcx",
+      "offset": 23702,
+      "original_line": "    5c96:\t48 8b 8d 20 fc ff ff \tmov    -0x3e0(%rbp),%rcx\n",
+      "raw_hex": "488b8d20fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "cmp    %rcx,%rax",
+      "offset": 23709,
+      "original_line": "    5c9d:\t48 39 c8             \tcmp    %rcx,%rax\n",
+      "raw_hex": "4839c8",
+      "size": 3
+    },
+    {
+      "assembly": "sete   %al",
+      "offset": 23712,
+      "original_line": "    5ca0:\t0f 94 c0             \tsete   %al\n",
+      "raw_hex": "0f94c0",
+      "size": 3
+    },
+    {
+      "assembly": "movzbl %al,%eax",
+      "offset": 23715,
+      "original_line": "    5ca3:\t0f b6 c0             \tmovzbl %al,%eax\n",
+      "raw_hex": "0fb6c0",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x3f0(%rbp)",
+      "offset": 23718,
+      "original_line": "    5ca6:\t48 89 85 10 fc ff ff \tmov    %rax,-0x3f0(%rbp)\n",
+      "raw_hex": "48898510fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x3f0(%rbp),%rax",
+      "offset": 23725,
+      "original_line": "    5cad:\t48 8b 85 10 fc ff ff \tmov    -0x3f0(%rbp),%rax\n",
+      "raw_hex": "488b8510fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "test   %rax,%rax",
+      "offset": 23732,
+      "original_line": "    5cb4:\t48 85 c0             \ttest   %rax,%rax\n",
+      "raw_hex": "4885c0",
+      "size": 3
+    },
+    {
+      "assembly": "je     5d6a <f0-0xbd49>",
+      "offset": 23735,
+      "original_line": "    5cb7:\t0f 84 ad 00 00 00    \tje     5d6a <f0-0xbd49>\n",
+      "raw_hex": "0f84ad000000",
+      "size": 6
+    },
+    {
+      "assembly": "mov    -0x360(%rbp),%rax",
+      "offset": 23741,
+      "original_line": "    5cbd:\t48 8b 85 a0 fc ff ff \tmov    -0x360(%rbp),%rax\n",
+      "raw_hex": "488b85a0fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x8b0(%rbp)",
+      "offset": 23748,
+      "original_line": "    5cc4:\t48 89 85 50 f7 ff ff \tmov    %rax,-0x8b0(%rbp)\n",
+      "raw_hex": "48898550f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x380(%rbp),%rax",
+      "offset": 23755,
+      "original_line": "    5ccb:\t48 8b 85 80 fc ff ff \tmov    -0x380(%rbp),%rax\n",
+      "raw_hex": "488b8580fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x8a0(%rbp)",
+      "offset": 23762,
+      "original_line": "    5cd2:\t48 89 85 60 f7 ff ff \tmov    %rax,-0x8a0(%rbp)\n",
+      "raw_hex": "48898560f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x390(%rbp),%rax",
+      "offset": 23769,
+      "original_line": "    5cd9:\t48 8b 85 70 fc ff ff \tmov    -0x390(%rbp),%rax\n",
+      "raw_hex": "488b8570fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x890(%rbp)",
+      "offset": 23776,
+      "original_line": "    5ce0:\t48 89 85 70 f7 ff ff \tmov    %rax,-0x890(%rbp)\n",
+      "raw_hex": "48898570f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x3a0(%rbp),%rax",
+      "offset": 23783,
+      "original_line": "    5ce7:\t48 8b 85 60 fc ff ff \tmov    -0x3a0(%rbp),%rax\n",
+      "raw_hex": "488b8560fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x880(%rbp)",
+      "offset": 23790,
+      "original_line": "    5cee:\t48 89 85 80 f7 ff ff \tmov    %rax,-0x880(%rbp)\n",
+      "raw_hex": "48898580f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x3b0(%rbp),%rax",
+      "offset": 23797,
+      "original_line": "    5cf5:\t48 8b 85 50 fc ff ff \tmov    -0x3b0(%rbp),%rax\n",
+      "raw_hex": "488b8550fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x870(%rbp)",
+      "offset": 23804,
+      "original_line": "    5cfc:\t48 89 85 90 f7 ff ff \tmov    %rax,-0x870(%rbp)\n",
+      "raw_hex": "48898590f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x3c0(%rbp),%rax",
+      "offset": 23811,
+      "original_line": "    5d03:\t48 8b 85 40 fc ff ff \tmov    -0x3c0(%rbp),%rax\n",
+      "raw_hex": "488b8540fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x860(%rbp)",
+      "offset": 23818,
+      "original_line": "    5d0a:\t48 89 85 a0 f7 ff ff \tmov    %rax,-0x860(%rbp)\n",
+      "raw_hex": "488985a0f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8b0(%rbp),%rax",
+      "offset": 23825,
+      "original_line": "    5d11:\t48 8b 85 50 f7 ff ff \tmov    -0x8b0(%rbp),%rax\n",
+      "raw_hex": "488b8550f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x400(%rbp)",
+      "offset": 23832,
+      "original_line": "    5d18:\t48 89 85 00 fc ff ff \tmov    %rax,-0x400(%rbp)\n",
+      "raw_hex": "48898500fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8a0(%rbp),%rax",
+      "offset": 23839,
+      "original_line": "    5d1f:\t48 8b 85 60 f7 ff ff \tmov    -0x8a0(%rbp),%rax\n",
+      "raw_hex": "488b8560f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x410(%rbp)",
+      "offset": 23846,
+      "original_line": "    5d26:\t48 89 85 f0 fb ff ff \tmov    %rax,-0x410(%rbp)\n",
+      "raw_hex": "488985f0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x890(%rbp),%rax",
+      "offset": 23853,
+      "original_line": "    5d2d:\t48 8b 85 70 f7 ff ff \tmov    -0x890(%rbp),%rax\n",
+      "raw_hex": "488b8570f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x420(%rbp)",
+      "offset": 23860,
+      "original_line": "    5d34:\t48 89 85 e0 fb ff ff \tmov    %rax,-0x420(%rbp)\n",
+      "raw_hex": "488985e0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x880(%rbp),%rax",
+      "offset": 23867,
+      "original_line": "    5d3b:\t48 8b 85 80 f7 ff ff \tmov    -0x880(%rbp),%rax\n",
+      "raw_hex": "488b8580f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x430(%rbp)",
+      "offset": 23874,
+      "original_line": "    5d42:\t48 89 85 d0 fb ff ff \tmov    %rax,-0x430(%rbp)\n",
+      "raw_hex": "488985d0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x870(%rbp),%rax",
+      "offset": 23881,
+      "original_line": "    5d49:\t48 8b 85 90 f7 ff ff \tmov    -0x870(%rbp),%rax\n",
+      "raw_hex": "488b8590f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x440(%rbp)",
+      "offset": 23888,
+      "original_line": "    5d50:\t48 89 85 c0 fb ff ff \tmov    %rax,-0x440(%rbp)\n",
+      "raw_hex": "488985c0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x860(%rbp),%rax",
+      "offset": 23895,
+      "original_line": "    5d57:\t48 8b 85 a0 f7 ff ff \tmov    -0x860(%rbp),%rax\n",
+      "raw_hex": "488b85a0f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x450(%rbp)",
+      "offset": 23902,
+      "original_line": "    5d5e:\t48 89 85 b0 fb ff ff \tmov    %rax,-0x450(%rbp)\n",
+      "raw_hex": "488985b0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "jmp    5dfb <f0-0xbcb8>",
+      "offset": 23909,
+      "original_line": "    5d65:\te9 91 00 00 00       \tjmp    5dfb <f0-0xbcb8>\n",
+      "raw_hex": "e991000000",
+      "size": 5
+    },
+    {
+      "assembly": "mov    -0x360(%rbp),%rax",
+      "offset": 23914,
+      "original_line": "    5d6a:\t48 8b 85 a0 fc ff ff \tmov    -0x360(%rbp),%rax\n",
+      "raw_hex": "488b85a0fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x8b0(%rbp)",
+      "offset": 23921,
+      "original_line": "    5d71:\t48 89 85 50 f7 ff ff \tmov    %rax,-0x8b0(%rbp)\n",
+      "raw_hex": "48898550f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x390(%rbp),%rax",
+      "offset": 23928,
+      "original_line": "    5d78:\t48 8b 85 70 fc ff ff \tmov    -0x390(%rbp),%rax\n",
+      "raw_hex": "488b8570fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x8a0(%rbp)",
+      "offset": 23935,
+      "original_line": "    5d7f:\t48 89 85 60 f7 ff ff \tmov    %rax,-0x8a0(%rbp)\n",
+      "raw_hex": "48898560f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x3a0(%rbp),%rax",
+      "offset": 23942,
+      "original_line": "    5d86:\t48 8b 85 60 fc ff ff \tmov    -0x3a0(%rbp),%rax\n",
+      "raw_hex": "488b8560fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x890(%rbp)",
+      "offset": 23949,
+      "original_line": "    5d8d:\t48 89 85 70 f7 ff ff \tmov    %rax,-0x890(%rbp)\n",
+      "raw_hex": "48898570f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x3b0(%rbp),%rax",
+      "offset": 23956,
+      "original_line": "    5d94:\t48 8b 85 50 fc ff ff \tmov    -0x3b0(%rbp),%rax\n",
+      "raw_hex": "488b8550fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x880(%rbp)",
+      "offset": 23963,
+      "original_line": "    5d9b:\t48 89 85 80 f7 ff ff \tmov    %rax,-0x880(%rbp)\n",
+      "raw_hex": "48898580f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x3d0(%rbp),%rax",
+      "offset": 23970,
+      "original_line": "    5da2:\t48 8b 85 30 fc ff ff \tmov    -0x3d0(%rbp),%rax\n",
+      "raw_hex": "488b8530fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x870(%rbp)",
+      "offset": 23977,
+      "original_line": "    5da9:\t48 89 85 90 f7 ff ff \tmov    %rax,-0x870(%rbp)\n",
+      "raw_hex": "48898590f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8b0(%rbp),%rax",
+      "offset": 23984,
+      "original_line": "    5db0:\t48 8b 85 50 f7 ff ff \tmov    -0x8b0(%rbp),%rax\n",
+      "raw_hex": "488b8550f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x490(%rbp)",
+      "offset": 23991,
+      "original_line": "    5db7:\t48 89 85 70 fb ff ff \tmov    %rax,-0x490(%rbp)\n",
+      "raw_hex": "48898570fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8a0(%rbp),%rax",
+      "offset": 23998,
+      "original_line": "    5dbe:\t48 8b 85 60 f7 ff ff \tmov    -0x8a0(%rbp),%rax\n",
+      "raw_hex": "488b8560f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x4a0(%rbp)",
+      "offset": 24005,
+      "original_line": "    5dc5:\t48 89 85 60 fb ff ff \tmov    %rax,-0x4a0(%rbp)\n",
+      "raw_hex": "48898560fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x890(%rbp),%rax",
+      "offset": 24012,
+      "original_line": "    5dcc:\t48 8b 85 70 f7 ff ff \tmov    -0x890(%rbp),%rax\n",
+      "raw_hex": "488b8570f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x4b0(%rbp)",
+      "offset": 24019,
+      "original_line": "    5dd3:\t48 89 85 50 fb ff ff \tmov    %rax,-0x4b0(%rbp)\n",
+      "raw_hex": "48898550fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x880(%rbp),%rax",
+      "offset": 24026,
+      "original_line": "    5dda:\t48 8b 85 80 f7 ff ff \tmov    -0x880(%rbp),%rax\n",
+      "raw_hex": "488b8580f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x4c0(%rbp)",
+      "offset": 24033,
+      "original_line": "    5de1:\t48 89 85 40 fb ff ff \tmov    %rax,-0x4c0(%rbp)\n",
+      "raw_hex": "48898540fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x870(%rbp),%rax",
+      "offset": 24040,
+      "original_line": "    5de8:\t48 8b 85 90 f7 ff ff \tmov    -0x870(%rbp),%rax\n",
+      "raw_hex": "488b8590f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x4d0(%rbp)",
+      "offset": 24047,
+      "original_line": "    5def:\t48 89 85 30 fb ff ff \tmov    %rax,-0x4d0(%rbp)\n",
+      "raw_hex": "48898530fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "jmp    5edd <f0-0xbbd6>",
+      "offset": 24054,
+      "original_line": "    5df6:\te9 e2 00 00 00       \tjmp    5edd <f0-0xbbd6>\n",
+      "raw_hex": "e9e2000000",
+      "size": 5
+    },
+    {
+      "assembly": "mov    -0x420(%rbp),%rax",
+      "offset": 24059,
+      "original_line": "    5dfb:\t48 8b 85 e0 fb ff ff \tmov    -0x420(%rbp),%rax\n",
+      "raw_hex": "488b85e0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x450(%rbp),%rcx",
+      "offset": 24066,
+      "original_line": "    5e02:\t48 8b 8d b0 fb ff ff \tmov    -0x450(%rbp),%rcx\n",
+      "raw_hex": "488b8db0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "cmp    %rcx,%rax",
+      "offset": 24073,
+      "original_line": "    5e09:\t48 39 c8             \tcmp    %rcx,%rax\n",
+      "raw_hex": "4839c8",
+      "size": 3
+    },
+    {
+      "assembly": "sete   %al",
+      "offset": 24076,
+      "original_line": "    5e0c:\t0f 94 c0             \tsete   %al\n",
+      "raw_hex": "0f94c0",
+      "size": 3
+    },
+    {
+      "assembly": "movzbl %al,%eax",
+      "offset": 24079,
+      "original_line": "    5e0f:\t0f b6 c0             \tmovzbl %al,%eax\n",
+      "raw_hex": "0fb6c0",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x460(%rbp)",
+      "offset": 24082,
+      "original_line": "    5e12:\t48 89 85 a0 fb ff ff \tmov    %rax,-0x460(%rbp)\n",
+      "raw_hex": "488985a0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x410(%rbp),%rax",
+      "offset": 24089,
+      "original_line": "    5e19:\t48 8b 85 f0 fb ff ff \tmov    -0x410(%rbp),%rax\n",
+      "raw_hex": "488b85f0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x450(%rbp),%rcx",
+      "offset": 24096,
+      "original_line": "    5e20:\t48 8b 8d b0 fb ff ff \tmov    -0x450(%rbp),%rcx\n",
+      "raw_hex": "488b8db0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "cmp    %rcx,%rax",
+      "offset": 24103,
+      "original_line": "    5e27:\t48 39 c8             \tcmp    %rcx,%rax\n",
+      "raw_hex": "4839c8",
+      "size": 3
+    },
+    {
+      "assembly": "setne  %al",
+      "offset": 24106,
+      "original_line": "    5e2a:\t0f 95 c0             \tsetne  %al\n",
+      "raw_hex": "0f95c0",
+      "size": 3
+    },
+    {
+      "assembly": "movzbl %al,%eax",
+      "offset": 24109,
+      "original_line": "    5e2d:\t0f b6 c0             \tmovzbl %al,%eax\n",
+      "raw_hex": "0fb6c0",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x470(%rbp)",
+      "offset": 24112,
+      "original_line": "    5e30:\t48 89 85 90 fb ff ff \tmov    %rax,-0x470(%rbp)\n",
+      "raw_hex": "48898590fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x460(%rbp),%rax",
+      "offset": 24119,
+      "original_line": "    5e37:\t48 8b 85 a0 fb ff ff \tmov    -0x460(%rbp),%rax\n",
+      "raw_hex": "488b85a0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x470(%rbp),%rcx",
+      "offset": 24126,
+      "original_line": "    5e3e:\t48 8b 8d 90 fb ff ff \tmov    -0x470(%rbp),%rcx\n",
+      "raw_hex": "488b8d90fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "and    %rcx,%rax",
+      "offset": 24133,
+      "original_line": "    5e45:\t48 21 c8             \tand    %rcx,%rax\n",
+      "raw_hex": "4821c8",
+      "size": 3
+    },
+    {
+      "assembly": "and    $0x1,%rax",
+      "offset": 24136,
+      "original_line": "    5e48:\t48 83 e0 01          \tand    $0x1,%rax\n",
+      "raw_hex": "4883e001",
+      "size": 4
+    },
+    {
+      "assembly": "mov    %rax,-0x480(%rbp)",
+      "offset": 24140,
+      "original_line": "    5e4c:\t48 89 85 80 fb ff ff \tmov    %rax,-0x480(%rbp)\n",
+      "raw_hex": "48898580fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x480(%rbp),%rax",
+      "offset": 24147,
+      "original_line": "    5e53:\t48 8b 85 80 fb ff ff \tmov    -0x480(%rbp),%rax\n",
+      "raw_hex": "488b8580fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "test   %rax,%rax",
+      "offset": 24154,
+      "original_line": "    5e5a:\t48 85 c0             \ttest   %rax,%rax\n",
+      "raw_hex": "4885c0",
+      "size": 3
+    },
+    {
+      "assembly": "je     5ed8 <f0-0xbbdb>",
+      "offset": 24157,
+      "original_line": "    5e5d:\t0f 84 75 00 00 00    \tje     5ed8 <f0-0xbbdb>\n",
+      "raw_hex": "0f8475000000",
+      "size": 6
+    },
+    {
+      "assembly": "mov    -0x400(%rbp),%rax",
+      "offset": 24163,
+      "original_line": "    5e63:\t48 8b 85 00 fc ff ff \tmov    -0x400(%rbp),%rax\n",
+      "raw_hex": "488b8500fcffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x8b0(%rbp)",
+      "offset": 24170,
+      "original_line": "    5e6a:\t48 89 85 50 f7 ff ff \tmov    %rax,-0x8b0(%rbp)\n",
+      "raw_hex": "48898550f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x430(%rbp),%rax",
+      "offset": 24177,
+      "original_line": "    5e71:\t48 8b 85 d0 fb ff ff \tmov    -0x430(%rbp),%rax\n",
+      "raw_hex": "488b85d0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x8a0(%rbp)",
+      "offset": 24184,
+      "original_line": "    5e78:\t48 89 85 60 f7 ff ff \tmov    %rax,-0x8a0(%rbp)\n",
+      "raw_hex": "48898560f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x440(%rbp),%rax",
+      "offset": 24191,
+      "original_line": "    5e7f:\t48 8b 85 c0 fb ff ff \tmov    -0x440(%rbp),%rax\n",
+      "raw_hex": "488b85c0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x890(%rbp)",
+      "offset": 24198,
+      "original_line": "    5e86:\t48 89 85 70 f7 ff ff \tmov    %rax,-0x890(%rbp)\n",
+      "raw_hex": "48898570f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x430(%rbp),%rax",
+      "offset": 24205,
+      "original_line": "    5e8d:\t48 8b 85 d0 fb ff ff \tmov    -0x430(%rbp),%rax\n",
+      "raw_hex": "488b85d0fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x880(%rbp)",
+      "offset": 24212,
+      "original_line": "    5e94:\t48 89 85 80 f7 ff ff \tmov    %rax,-0x880(%rbp)\n",
+      "raw_hex": "48898580f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8b0(%rbp),%rax",
+      "offset": 24219,
+      "original_line": "    5e9b:\t48 8b 85 50 f7 ff ff \tmov    -0x8b0(%rbp),%rax\n",
+      "raw_hex": "488b8550f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x560(%rbp)",
+      "offset": 24226,
+      "original_line": "    5ea2:\t48 89 85 a0 fa ff ff \tmov    %rax,-0x560(%rbp)\n",
+      "raw_hex": "488985a0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8a0(%rbp),%rax",
+      "offset": 24233,
+      "original_line": "    5ea9:\t48 8b 85 60 f7 ff ff \tmov    -0x8a0(%rbp),%rax\n",
+      "raw_hex": "488b8560f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x570(%rbp)",
+      "offset": 24240,
+      "original_line": "    5eb0:\t48 89 85 90 fa ff ff \tmov    %rax,-0x570(%rbp)\n",
+      "raw_hex": "48898590faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x890(%rbp),%rax",
+      "offset": 24247,
+      "original_line": "    5eb7:\t48 8b 85 70 f7 ff ff \tmov    -0x890(%rbp),%rax\n",
+      "raw_hex": "488b8570f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x580(%rbp)",
+      "offset": 24254,
+      "original_line": "    5ebe:\t48 89 85 80 fa ff ff \tmov    %rax,-0x580(%rbp)\n",
+      "raw_hex": "48898580faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x880(%rbp),%rax",
+      "offset": 24261,
+      "original_line": "    5ec5:\t48 8b 85 80 f7 ff ff \tmov    -0x880(%rbp),%rax\n",
+      "raw_hex": "488b8580f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x590(%rbp)",
+      "offset": 24268,
+      "original_line": "    5ecc:\t48 89 85 70 fa ff ff \tmov    %rax,-0x590(%rbp)\n",
+      "raw_hex": "48898570faffff",
+      "size": 7
+    },
+    {
+      "assembly": "jmp    6043 <f0-0xba70>",
+      "offset": 24275,
+      "original_line": "    5ed3:\te9 6b 01 00 00       \tjmp    6043 <f0-0xba70>\n",
+      "raw_hex": "e96b010000",
+      "size": 5
+    },
+    {
+      "assembly": "jmp    61a1 <f0-0xb912>",
+      "offset": 24280,
+      "original_line": "    5ed8:\te9 c4 02 00 00       \tjmp    61a1 <f0-0xb912>\n",
+      "raw_hex": "e9c4020000",
+      "size": 5
+    },
+    {
+      "assembly": "mov    -0x4a0(%rbp),%rax",
+      "offset": 24285,
+      "original_line": "    5edd:\t48 8b 85 60 fb ff ff \tmov    -0x4a0(%rbp),%rax\n",
+      "raw_hex": "488b8560fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x4d0(%rbp),%rcx",
+      "offset": 24292,
+      "original_line": "    5ee4:\t48 8b 8d 30 fb ff ff \tmov    -0x4d0(%rbp),%rcx\n",
+      "raw_hex": "488b8d30fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "cmp    %rcx,%rax",
+      "offset": 24299,
+      "original_line": "    5eeb:\t48 39 c8             \tcmp    %rcx,%rax\n",
+      "raw_hex": "4839c8",
+      "size": 3
+    },
+    {
+      "assembly": "sete   %al",
+      "offset": 24302,
+      "original_line": "    5eee:\t0f 94 c0             \tsete   %al\n",
+      "raw_hex": "0f94c0",
+      "size": 3
+    },
+    {
+      "assembly": "movzbl %al,%eax",
+      "offset": 24305,
+      "original_line": "    5ef1:\t0f b6 c0             \tmovzbl %al,%eax\n",
+      "raw_hex": "0fb6c0",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x4e0(%rbp)",
+      "offset": 24308,
+      "original_line": "    5ef4:\t48 89 85 20 fb ff ff \tmov    %rax,-0x4e0(%rbp)\n",
+      "raw_hex": "48898520fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x4e0(%rbp),%rax",
+      "offset": 24315,
+      "original_line": "    5efb:\t48 8b 85 20 fb ff ff \tmov    -0x4e0(%rbp),%rax\n",
+      "raw_hex": "488b8520fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "test   %rax,%rax",
+      "offset": 24322,
+      "original_line": "    5f02:\t48 85 c0             \ttest   %rax,%rax\n",
+      "raw_hex": "4885c0",
+      "size": 3
+    },
+    {
+      "assembly": "je     5f80 <f0-0xbb33>",
+      "offset": 24325,
+      "original_line": "    5f05:\t0f 84 75 00 00 00    \tje     5f80 <f0-0xbb33>\n",
+      "raw_hex": "0f8475000000",
+      "size": 6
+    },
+    {
+      "assembly": "mov    -0x490(%rbp),%rax",
+      "offset": 24331,
+      "original_line": "    5f0b:\t48 8b 85 70 fb ff ff \tmov    -0x490(%rbp),%rax\n",
+      "raw_hex": "488b8570fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x8b0(%rbp)",
+      "offset": 24338,
+      "original_line": "    5f12:\t48 89 85 50 f7 ff ff \tmov    %rax,-0x8b0(%rbp)\n",
+      "raw_hex": "48898550f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x4b0(%rbp),%rax",
+      "offset": 24345,
+      "original_line": "    5f19:\t48 8b 85 50 fb ff ff \tmov    -0x4b0(%rbp),%rax\n",
+      "raw_hex": "488b8550fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x8a0(%rbp)",
+      "offset": 24352,
+      "original_line": "    5f20:\t48 89 85 60 f7 ff ff \tmov    %rax,-0x8a0(%rbp)\n",
+      "raw_hex": "48898560f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x4c0(%rbp),%rax",
+      "offset": 24359,
+      "original_line": "    5f27:\t48 8b 85 40 fb ff ff \tmov    -0x4c0(%rbp),%rax\n",
+      "raw_hex": "488b8540fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x890(%rbp)",
+      "offset": 24366,
+      "original_line": "    5f2e:\t48 89 85 70 f7 ff ff \tmov    %rax,-0x890(%rbp)\n",
+      "raw_hex": "48898570f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x4d0(%rbp),%rax",
+      "offset": 24373,
+      "original_line": "    5f35:\t48 8b 85 30 fb ff ff \tmov    -0x4d0(%rbp),%rax\n",
+      "raw_hex": "488b8530fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x880(%rbp)",
+      "offset": 24380,
+      "original_line": "    5f3c:\t48 89 85 80 f7 ff ff \tmov    %rax,-0x880(%rbp)\n",
+      "raw_hex": "48898580f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8b0(%rbp),%rax",
+      "offset": 24387,
+      "original_line": "    5f43:\t48 8b 85 50 f7 ff ff \tmov    -0x8b0(%rbp),%rax\n",
+      "raw_hex": "488b8550f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x4f0(%rbp)",
+      "offset": 24394,
+      "original_line": "    5f4a:\t48 89 85 10 fb ff ff \tmov    %rax,-0x4f0(%rbp)\n",
+      "raw_hex": "48898510fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8a0(%rbp),%rax",
+      "offset": 24401,
+      "original_line": "    5f51:\t48 8b 85 60 f7 ff ff \tmov    -0x8a0(%rbp),%rax\n",
+      "raw_hex": "488b8560f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x500(%rbp)",
+      "offset": 24408,
+      "original_line": "    5f58:\t48 89 85 00 fb ff ff \tmov    %rax,-0x500(%rbp)\n",
+      "raw_hex": "48898500fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x890(%rbp),%rax",
+      "offset": 24415,
+      "original_line": "    5f5f:\t48 8b 85 70 f7 ff ff \tmov    -0x890(%rbp),%rax\n",
+      "raw_hex": "488b8570f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x510(%rbp)",
+      "offset": 24422,
+      "original_line": "    5f66:\t48 89 85 f0 fa ff ff \tmov    %rax,-0x510(%rbp)\n",
+      "raw_hex": "488985f0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x880(%rbp),%rax",
+      "offset": 24429,
+      "original_line": "    5f6d:\t48 8b 85 80 f7 ff ff \tmov    -0x880(%rbp),%rax\n",
+      "raw_hex": "488b8580f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x520(%rbp)",
+      "offset": 24436,
+      "original_line": "    5f74:\t48 89 85 e0 fa ff ff \tmov    %rax,-0x520(%rbp)\n",
+      "raw_hex": "488985e0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "jmp    5f85 <f0-0xbb2e>",
+      "offset": 24443,
+      "original_line": "    5f7b:\te9 05 00 00 00       \tjmp    5f85 <f0-0xbb2e>\n",
+      "raw_hex": "e905000000",
+      "size": 5
+    },
+    {
+      "assembly": "jmp    61a1 <f0-0xb912>",
+      "offset": 24448,
+      "original_line": "    5f80:\te9 1c 02 00 00       \tjmp    61a1 <f0-0xb912>\n",
+      "raw_hex": "e91c020000",
+      "size": 5
+    },
+    {
+      "assembly": "movabs $0x1,%rax",
+      "offset": 24453,
+      "original_line": "    5f85:\t48 b8 01 00 00 00 00 00 00 00 \tmovabs $0x1,%rax\n",
+      "raw_hex": "48b80100000000000000",
+      "size": 10
+    },
+    {
+      "assembly": "mov    %rax,-0x530(%rbp)",
+      "offset": 24463,
+      "original_line": "    5f8f:\t48 89 85 d0 fa ff ff \tmov    %rax,-0x530(%rbp)\n",
+      "raw_hex": "488985d0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x530(%rbp),%rax",
+      "offset": 24470,
+      "original_line": "    5f96:\t48 8b 85 d0 fa ff ff \tmov    -0x530(%rbp),%rax\n",
+      "raw_hex": "488b85d0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x520(%rbp),%rcx",
+      "offset": 24477,
+      "original_line": "    5f9d:\t48 8b 8d e0 fa ff ff \tmov    -0x520(%rbp),%rcx\n",
+      "raw_hex": "488b8de0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "cmp    $0x40,%rcx",
+      "offset": 24484,
+      "original_line": "    5fa4:\t48 83 f9 40          \tcmp    $0x40,%rcx\n",
+      "raw_hex": "4883f940",
+      "size": 4
+    },
+    {
+      "assembly": "jb     5fac <f0-0xbb07>",
+      "offset": 24488,
+      "original_line": "    5fa8:\t72 02                \tjb     5fac <f0-0xbb07>\n",
+      "raw_hex": "7202",
+      "size": 2
+    },
+    {
+      "assembly": "ud2",
+      "offset": 24490,
+      "original_line": "    5faa:\t0f 0b                \tud2\n",
+      "raw_hex": "0f0b",
+      "size": 2
+    },
+    {
+      "assembly": "shl    %cl,%rax",
+      "offset": 24492,
+      "original_line": "    5fac:\t48 d3 e0             \tshl    %cl,%rax\n",
+      "raw_hex": "48d3e0",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x540(%rbp)",
+      "offset": 24495,
+      "original_line": "    5faf:\t48 89 85 c0 fa ff ff \tmov    %rax,-0x540(%rbp)\n",
+      "raw_hex": "488985c0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x500(%rbp),%rax",
+      "offset": 24502,
+      "original_line": "    5fb6:\t48 8b 85 00 fb ff ff \tmov    -0x500(%rbp),%rax\n",
+      "raw_hex": "488b8500fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x540(%rbp),%rcx",
+      "offset": 24509,
+      "original_line": "    5fbd:\t48 8b 8d c0 fa ff ff \tmov    -0x540(%rbp),%rcx\n",
+      "raw_hex": "488b8dc0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "xor    %rcx,%rax",
+      "offset": 24516,
+      "original_line": "    5fc4:\t48 31 c8             \txor    %rcx,%rax\n",
+      "raw_hex": "4831c8",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x550(%rbp)",
+      "offset": 24519,
+      "original_line": "    5fc7:\t48 89 85 b0 fa ff ff \tmov    %rax,-0x550(%rbp)\n",
+      "raw_hex": "488985b0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x4f0(%rbp),%rax",
+      "offset": 24526,
+      "original_line": "    5fce:\t48 8b 85 10 fb ff ff \tmov    -0x4f0(%rbp),%rax\n",
+      "raw_hex": "488b8510fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x8b0(%rbp)",
+      "offset": 24533,
+      "original_line": "    5fd5:\t48 89 85 50 f7 ff ff \tmov    %rax,-0x8b0(%rbp)\n",
+      "raw_hex": "48898550f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x500(%rbp),%rax",
+      "offset": 24540,
+      "original_line": "    5fdc:\t48 8b 85 00 fb ff ff \tmov    -0x500(%rbp),%rax\n",
+      "raw_hex": "488b8500fbffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x8a0(%rbp)",
+      "offset": 24547,
+      "original_line": "    5fe3:\t48 89 85 60 f7 ff ff \tmov    %rax,-0x8a0(%rbp)\n",
+      "raw_hex": "48898560f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x510(%rbp),%rax",
+      "offset": 24554,
+      "original_line": "    5fea:\t48 8b 85 f0 fa ff ff \tmov    -0x510(%rbp),%rax\n",
+      "raw_hex": "488b85f0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x890(%rbp)",
+      "offset": 24561,
+      "original_line": "    5ff1:\t48 89 85 70 f7 ff ff \tmov    %rax,-0x890(%rbp)\n",
+      "raw_hex": "48898570f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x550(%rbp),%rax",
+      "offset": 24568,
+      "original_line": "    5ff8:\t48 8b 85 b0 fa ff ff \tmov    -0x550(%rbp),%rax\n",
+      "raw_hex": "488b85b0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x880(%rbp)",
+      "offset": 24575,
+      "original_line": "    5fff:\t48 89 85 80 f7 ff ff \tmov    %rax,-0x880(%rbp)\n",
+      "raw_hex": "48898580f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8b0(%rbp),%rax",
+      "offset": 24582,
+      "original_line": "    6006:\t48 8b 85 50 f7 ff ff \tmov    -0x8b0(%rbp),%rax\n",
+      "raw_hex": "488b8550f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x560(%rbp)",
+      "offset": 24589,
+      "original_line": "    600d:\t48 89 85 a0 fa ff ff \tmov    %rax,-0x560(%rbp)\n",
+      "raw_hex": "488985a0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8a0(%rbp),%rax",
+      "offset": 24596,
+      "original_line": "    6014:\t48 8b 85 60 f7 ff ff \tmov    -0x8a0(%rbp),%rax\n",
+      "raw_hex": "488b8560f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x570(%rbp)",
+      "offset": 24603,
+      "original_line": "    601b:\t48 89 85 90 fa ff ff \tmov    %rax,-0x570(%rbp)\n",
+      "raw_hex": "48898590faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x890(%rbp),%rax",
+      "offset": 24610,
+      "original_line": "    6022:\t48 8b 85 70 f7 ff ff \tmov    -0x890(%rbp),%rax\n",
+      "raw_hex": "488b8570f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x580(%rbp)",
+      "offset": 24617,
+      "original_line": "    6029:\t48 89 85 80 fa ff ff \tmov    %rax,-0x580(%rbp)\n",
+      "raw_hex": "48898580faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x880(%rbp),%rax",
+      "offset": 24624,
+      "original_line": "    6030:\t48 8b 85 80 f7 ff ff \tmov    -0x880(%rbp),%rax\n",
+      "raw_hex": "488b8580f7ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,-0x590(%rbp)",
+      "offset": 24631,
+      "original_line": "    6037:\t48 89 85 70 fa ff ff \tmov    %rax,-0x590(%rbp)\n",
+      "raw_hex": "48898570faffff",
+      "size": 7
+    },
+    {
+      "assembly": "jmp    6043 <f0-0xba70>",
+      "offset": 24638,
+      "original_line": "    603e:\te9 00 00 00 00       \tjmp    6043 <f0-0xba70>\n",
+      "raw_hex": "e900000000",
+      "size": 5
+    },
+    {
+      "assembly": "movabs $0x1,%rax",
+      "offset": 24643,
+      "original_line": "    6043:\t48 b8 01 00 00 00 00 00 00 00 \tmovabs $0x1,%rax\n",
+      "raw_hex": "48b80100000000000000",
+      "size": 10
+    },
+    {
+      "assembly": "mov    %rax,-0x5a0(%rbp)",
+      "offset": 24653,
+      "original_line": "    604d:\t48 89 85 60 fa ff ff \tmov    %rax,-0x5a0(%rbp)\n",
+      "raw_hex": "48898560faffff",
+      "size": 7
+    },
+    {
+      "assembly": "movabs $0x2,%rax",
+      "offset": 24660,
+      "original_line": "    6054:\t48 b8 02 00 00 00 00 00 00 00 \tmovabs $0x2,%rax\n",
+      "raw_hex": "48b80200000000000000",
+      "size": 10
+    },
+    {
+      "assembly": "mov    %rax,-0x5b0(%rbp)",
+      "offset": 24670,
+      "original_line": "    605e:\t48 89 85 50 fa ff ff \tmov    %rax,-0x5b0(%rbp)\n",
+      "raw_hex": "48898550faffff",
+      "size": 7
+    },
+    {
+      "assembly": "movabs $0x20,%rax",
+      "offset": 24677,
+      "original_line": "    6065:\t48 b8 20 00 00 00 00 00 00 00 \tmovabs $0x20,%rax\n",
+      "raw_hex": "48b82000000000000000",
+      "size": 10
+    },
+    {
+      "assembly": "mov    %rax,-0x5c0(%rbp)",
+      "offset": 24687,
+      "original_line": "    606f:\t48 89 85 40 fa ff ff \tmov    %rax,-0x5c0(%rbp)\n",
+      "raw_hex": "48898540faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x580(%rbp),%rax",
+      "offset": 24694,
+      "original_line": "    6076:\t48 8b 85 80 fa ff ff \tmov    -0x580(%rbp),%rax\n",
+      "raw_hex": "488b8580faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x5a0(%rbp),%rcx",
+      "offset": 24701,
+      "original_line": "    607d:\t48 8b 8d 60 fa ff ff \tmov    -0x5a0(%rbp),%rcx\n",
+      "raw_hex": "488b8d60faffff",
+      "size": 7
+    },
+    {
+      "assembly": "add    %rcx,%rax",
+      "offset": 24708,
+      "original_line": "    6084:\t48 01 c8             \tadd    %rcx,%rax\n",
+      "raw_hex": "4801c8",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x5d0(%rbp)",
+      "offset": 24711,
+      "original_line": "    6087:\t48 89 85 30 fa ff ff \tmov    %rax,-0x5d0(%rbp)\n",
+      "raw_hex": "48898530faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x580(%rbp),%rax",
+      "offset": 24718,
+      "original_line": "    608e:\t48 8b 85 80 fa ff ff \tmov    -0x580(%rbp),%rax\n",
+      "raw_hex": "488b8580faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x5b0(%rbp),%rcx",
+      "offset": 24725,
+      "original_line": "    6095:\t48 8b 8d 50 fa ff ff \tmov    -0x5b0(%rbp),%rcx\n",
+      "raw_hex": "488b8d50faffff",
+      "size": 7
+    },
+    {
+      "assembly": "add    %rcx,%rax",
+      "offset": 24732,
+      "original_line": "    609c:\t48 01 c8             \tadd    %rcx,%rax\n",
+      "raw_hex": "4801c8",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x5e0(%rbp)",
+      "offset": 24735,
+      "original_line": "    609f:\t48 89 85 20 fa ff ff \tmov    %rax,-0x5e0(%rbp)\n",
+      "raw_hex": "48898520faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x5d0(%rbp),%rax",
+      "offset": 24742,
+      "original_line": "    60a6:\t48 8b 85 30 fa ff ff \tmov    -0x5d0(%rbp),%rax\n",
+      "raw_hex": "488b8530faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x5c0(%rbp),%rcx",
+      "offset": 24749,
+      "original_line": "    60ad:\t48 8b 8d 40 fa ff ff \tmov    -0x5c0(%rbp),%rcx\n",
+      "raw_hex": "488b8d40faffff",
+      "size": 7
+    },
+    {
+      "assembly": "cmp    $0x40,%rcx",
+      "offset": 24756,
+      "original_line": "    60b4:\t48 83 f9 40          \tcmp    $0x40,%rcx\n",
+      "raw_hex": "4883f940",
+      "size": 4
+    },
+    {
+      "assembly": "jb     60bc <f0-0xb9f7>",
+      "offset": 24760,
+      "original_line": "    60b8:\t72 02                \tjb     60bc <f0-0xb9f7>\n",
+      "raw_hex": "7202",
+      "size": 2
+    },
+    {
+      "assembly": "ud2",
+      "offset": 24762,
+      "original_line": "    60ba:\t0f 0b                \tud2\n",
+      "raw_hex": "0f0b",
+      "size": 2
+    },
+    {
+      "assembly": "shl    %cl,%rax",
+      "offset": 24764,
+      "original_line": "    60bc:\t48 d3 e0             \tshl    %cl,%rax\n",
+      "raw_hex": "48d3e0",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x5f0(%rbp)",
+      "offset": 24767,
+      "original_line": "    60bf:\t48 89 85 10 fa ff ff \tmov    %rax,-0x5f0(%rbp)\n",
+      "raw_hex": "48898510faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x5e0(%rbp),%rax",
+      "offset": 24774,
+      "original_line": "    60c6:\t48 8b 85 20 fa ff ff \tmov    -0x5e0(%rbp),%rax\n",
+      "raw_hex": "488b8520faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x5c0(%rbp),%rcx",
+      "offset": 24781,
+      "original_line": "    60cd:\t48 8b 8d 40 fa ff ff \tmov    -0x5c0(%rbp),%rcx\n",
+      "raw_hex": "488b8d40faffff",
+      "size": 7
+    },
+    {
+      "assembly": "cmp    $0x40,%rcx",
+      "offset": 24788,
+      "original_line": "    60d4:\t48 83 f9 40          \tcmp    $0x40,%rcx\n",
+      "raw_hex": "4883f940",
+      "size": 4
+    },
+    {
+      "assembly": "jb     60dc <f0-0xb9d7>",
+      "offset": 24792,
+      "original_line": "    60d8:\t72 02                \tjb     60dc <f0-0xb9d7>\n",
+      "raw_hex": "7202",
+      "size": 2
+    },
+    {
+      "assembly": "ud2",
+      "offset": 24794,
+      "original_line": "    60da:\t0f 0b                \tud2\n",
+      "raw_hex": "0f0b",
+      "size": 2
+    },
+    {
+      "assembly": "shl    %cl,%rax",
+      "offset": 24796,
+      "original_line": "    60dc:\t48 d3 e0             \tshl    %cl,%rax\n",
+      "raw_hex": "48d3e0",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x600(%rbp)",
+      "offset": 24799,
+      "original_line": "    60df:\t48 89 85 00 fa ff ff \tmov    %rax,-0x600(%rbp)\n",
+      "raw_hex": "48898500faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x5f0(%rbp),%rax",
+      "offset": 24806,
+      "original_line": "    60e6:\t48 8b 85 10 fa ff ff \tmov    -0x5f0(%rbp),%rax\n",
+      "raw_hex": "488b8510faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x590(%rbp),%rcx",
+      "offset": 24813,
+      "original_line": "    60ed:\t48 8b 8d 70 fa ff ff \tmov    -0x590(%rbp),%rcx\n",
+      "raw_hex": "488b8d70faffff",
+      "size": 7
+    },
+    {
+      "assembly": "or     %rcx,%rax",
+      "offset": 24820,
+      "original_line": "    60f4:\t48 09 c8             \tor     %rcx,%rax\n",
+      "raw_hex": "4809c8",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x610(%rbp)",
+      "offset": 24823,
+      "original_line": "    60f7:\t48 89 85 f0 f9 ff ff \tmov    %rax,-0x610(%rbp)\n",
+      "raw_hex": "488985f0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x600(%rbp),%rax",
+      "offset": 24830,
+      "original_line": "    60fe:\t48 8b 85 00 fa ff ff \tmov    -0x600(%rbp),%rax\n",
+      "raw_hex": "488b8500faffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x570(%rbp),%rcx",
+      "offset": 24837,
+      "original_line": "    6105:\t48 8b 8d 90 fa ff ff \tmov    -0x570(%rbp),%rcx\n",
+      "raw_hex": "488b8d90faffff",
+      "size": 7
+    },
+    {
+      "assembly": "or     %rcx,%rax",
+      "offset": 24844,
+      "original_line": "    610c:\t48 09 c8             \tor     %rcx,%rax\n",
+      "raw_hex": "4809c8",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x620(%rbp)",
+      "offset": 24847,
+      "original_line": "    610f:\t48 89 85 e0 f9 ff ff \tmov    %rax,-0x620(%rbp)\n",
+      "raw_hex": "488985e0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x560(%rbp),%rdx",
+      "offset": 24854,
+      "original_line": "    6116:\t48 8b 95 a0 fa ff ff \tmov    -0x560(%rbp),%rdx\n",
+      "raw_hex": "488b95a0faffff",
+      "size": 7
+    },
+    {
+      "assembly": "test   $0x7,%dl",
+      "offset": 24861,
+      "original_line": "    611d:\tf6 c2 07             \ttest   $0x7,%dl\n",
+      "raw_hex": "f6c207",
+      "size": 3
+    },
+    {
+      "assembly": "je     6124 <f0-0xb98f>",
+      "offset": 24864,
+      "original_line": "    6120:\t74 02                \tje     6124 <f0-0xb98f>\n",
+      "raw_hex": "7402",
+      "size": 2
+    },
+    {
+      "assembly": "ud2",
+      "offset": 24866,
+      "original_line": "    6122:\t0f 0b                \tud2\n",
+      "raw_hex": "0f0b",
+      "size": 2
+    },
+    {
+      "assembly": "mov    -0x610(%rbp),%rax",
+      "offset": 24868,
+      "original_line": "    6124:\t48 8b 85 f0 f9 ff ff \tmov    -0x610(%rbp),%rax\n",
+      "raw_hex": "488b85f0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x620(%rbp),%rcx",
+      "offset": 24875,
+      "original_line": "    612b:\t48 8b 8d e0 f9 ff ff \tmov    -0x620(%rbp),%rcx\n",
+      "raw_hex": "488b8de0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "lock cmpxchg %rcx,(%rdx)",
+      "offset": 24882,
+      "original_line": "    6132:\tf0 48 0f b1 0a       \tlock cmpxchg %rcx,(%rdx)\n",
+      "raw_hex": "f0480fb10a",
+      "size": 5
+    },
+    {
+      "assembly": "mov    %rax,-0x630(%rbp)",
+      "offset": 24887,
+      "original_line": "    6137:\t48 89 85 d0 f9 ff ff \tmov    %rax,-0x630(%rbp)\n",
+      "raw_hex": "488985d0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x630(%rbp),%rax",
+      "offset": 24894,
+      "original_line": "    613e:\t48 8b 85 d0 f9 ff ff \tmov    -0x630(%rbp),%rax\n",
+      "raw_hex": "488b85d0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x610(%rbp),%rcx",
+      "offset": 24901,
+      "original_line": "    6145:\t48 8b 8d f0 f9 ff ff \tmov    -0x610(%rbp),%rcx\n",
+      "raw_hex": "488b8df0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "cmp    %rcx,%rax",
+      "offset": 24908,
+      "original_line": "    614c:\t48 39 c8             \tcmp    %rcx,%rax\n",
+      "raw_hex": "4839c8",
+      "size": 3
+    },
+    {
+      "assembly": "sete   %al",
+      "offset": 24911,
+      "original_line": "    614f:\t0f 94 c0             \tsete   %al\n",
+      "raw_hex": "0f94c0",
+      "size": 3
+    },
+    {
+      "assembly": "movzbl %al,%eax",
+      "offset": 24914,
+      "original_line": "    6152:\t0f b6 c0             \tmovzbl %al,%eax\n",
+      "raw_hex": "0fb6c0",
+      "size": 3
+    },
+    {
+      "assembly": "mov    %rax,-0x640(%rbp)",
+      "offset": 24917,
+      "original_line": "    6155:\t48 89 85 c0 f9 ff ff \tmov    %rax,-0x640(%rbp)\n",
+      "raw_hex": "488985c0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x640(%rbp),%rax",
+      "offset": 24924,
+      "original_line": "    615c:\t48 8b 85 c0 f9 ff ff \tmov    -0x640(%rbp),%rax\n",
+      "raw_hex": "488b85c0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "test   %rax,%rax",
+      "offset": 24931,
+      "original_line": "    6163:\t48 85 c0             \ttest   %rax,%rax\n",
+      "raw_hex": "4885c0",
+      "size": 3
+    },
+    {
+      "assembly": "je     6171 <f0-0xb942>",
+      "offset": 24934,
+      "original_line": "    6166:\t0f 84 05 00 00 00    \tje     6171 <f0-0xb942>\n",
+      "raw_hex": "0f8405000000",
+      "size": 6
+    },
+    {
+      "assembly": "jmp    6176 <f0-0xb93d>",
+      "offset": 24940,
+      "original_line": "    616c:\te9 05 00 00 00       \tjmp    6176 <f0-0xb93d>\n",
+      "raw_hex": "e905000000",
+      "size": 5
+    },
+    {
+      "assembly": "jmp    61c9 <f0-0xb8ea>",
+      "offset": 24945,
+      "original_line": "    6171:\te9 53 00 00 00       \tjmp    61c9 <f0-0xb8ea>\n",
+      "raw_hex": "e953000000",
+      "size": 5
+    },
+    {
+      "assembly": "mfence",
+      "offset": 24950,
+      "original_line": "    6176:\t0f ae f0             \tmfence\n",
+      "raw_hex": "0faef0",
+      "size": 3
+    },
+    {
+      "assembly": "movabs $0x0,%rax",
+      "offset": 24953,
+      "original_line": "    6179:\t48 b8 00 00 00 00 00 00 00 00 \tmovabs $0x0,%rax\n",
+      "raw_hex": "48b80000000000000000",
+      "size": 10
+    },
+    {
+      "assembly": "mov    %rax,-0x650(%rbp)",
+      "offset": 24963,
+      "original_line": "    6183:\t48 89 85 b0 f9 ff ff \tmov    %rax,-0x650(%rbp)\n",
+      "raw_hex": "488985b0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x650(%rbp),%rax",
+      "offset": 24970,
+      "original_line": "    618a:\t48 8b 85 b0 f9 ff ff \tmov    -0x650(%rbp),%rax\n",
+      "raw_hex": "488b85b0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8(%rbp),%rdx",
+      "offset": 24977,
+      "original_line": "    6191:\t48 8b 95 f8 ff ff ff \tmov    -0x8(%rbp),%rdx\n",
+      "raw_hex": "488b95f8ffffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,0x0(%rdx)",
+      "offset": 24984,
+      "original_line": "    6198:\t48 89 82 00 00 00 00 \tmov    %rax,0x0(%rdx)\n",
+      "raw_hex": "48898200000000",
+      "size": 7
+    },
+    {
+      "assembly": "leave",
+      "offset": 24991,
+      "original_line": "    619f:\tc9                   \tleave\n",
+      "raw_hex": "c9",
+      "size": 1
+    },
+    {
+      "assembly": "ret",
+      "offset": 24992,
+      "original_line": "    61a0:\tc3                   \tret\n",
+      "raw_hex": "c3",
+      "size": 1
+    },
+    {
+      "assembly": "movabs $0x41,%rax",
+      "offset": 24993,
+      "original_line": "    61a1:\t48 b8 41 00 00 00 00 00 00 00 \tmovabs $0x41,%rax\n",
+      "raw_hex": "48b84100000000000000",
+      "size": 10
+    },
+    {
+      "assembly": "mov    %rax,-0x660(%rbp)",
+      "offset": 25003,
+      "original_line": "    61ab:\t48 89 85 a0 f9 ff ff \tmov    %rax,-0x660(%rbp)\n",
+      "raw_hex": "488985a0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x660(%rbp),%rax",
+      "offset": 25010,
+      "original_line": "    61b2:\t48 8b 85 a0 f9 ff ff \tmov    -0x660(%rbp),%rax\n",
+      "raw_hex": "488b85a0f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8(%rbp),%rdx",
+      "offset": 25017,
+      "original_line": "    61b9:\t48 8b 95 f8 ff ff ff \tmov    -0x8(%rbp),%rdx\n",
+      "raw_hex": "488b95f8ffffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,0x0(%rdx)",
+      "offset": 25024,
+      "original_line": "    61c0:\t48 89 82 00 00 00 00 \tmov    %rax,0x0(%rdx)\n",
+      "raw_hex": "48898200000000",
+      "size": 7
+    },
+    {
+      "assembly": "leave",
+      "offset": 25031,
+      "original_line": "    61c7:\tc9                   \tleave\n",
+      "raw_hex": "c9",
+      "size": 1
+    },
+    {
+      "assembly": "ret",
+      "offset": 25032,
+      "original_line": "    61c8:\tc3                   \tret\n",
+      "raw_hex": "c3",
+      "size": 1
+    },
+    {
+      "assembly": "movabs $0x42,%rax",
+      "offset": 25033,
+      "original_line": "    61c9:\t48 b8 42 00 00 00 00 00 00 00 \tmovabs $0x42,%rax\n",
+      "raw_hex": "48b84200000000000000",
+      "size": 10
+    },
+    {
+      "assembly": "mov    %rax,-0x670(%rbp)",
+      "offset": 25043,
+      "original_line": "    61d3:\t48 89 85 90 f9 ff ff \tmov    %rax,-0x670(%rbp)\n",
+      "raw_hex": "48898590f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x670(%rbp),%rax",
+      "offset": 25050,
+      "original_line": "    61da:\t48 8b 85 90 f9 ff ff \tmov    -0x670(%rbp),%rax\n",
+      "raw_hex": "488b8590f9ffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    -0x8(%rbp),%rdx",
+      "offset": 25057,
+      "original_line": "    61e1:\t48 8b 95 f8 ff ff ff \tmov    -0x8(%rbp),%rdx\n",
+      "raw_hex": "488b95f8ffffff",
+      "size": 7
+    },
+    {
+      "assembly": "mov    %rax,0x0(%rdx)",
+      "offset": 25064,
+      "original_line": "    61e8:\t48 89 82 00 00 00 00 \tmov    %rax,0x0(%rdx)\n",
+      "raw_hex": "48898200000000",
+      "size": 7
+    },
+    {
+      "assembly": "leave",
+      "offset": 25071,
+      "original_line": "    61ef:\tc9                   \tleave\n",
+      "raw_hex": "c9",
+      "size": 1
+    },
+    {
+      "assembly": "ret",
+      "offset": 25072,
+      "original_line": "    61f0:\tc3                   \tret\n",
+      "raw_hex": "c3",
+      "size": 1
+    }
+  ],
+  "schema": "heptakernel.f12-suffix-source-preparation-inventory.v1",
+  "status": "SAVED_WHOLE_INPUTS_AND_RAW_RANGE_MATCH",
+  "suffix_bytes": 1409,
+  "suffix_interval": [
+    23664,
+    25073
+  ],
+  "suffix_rows": 231,
+  "target_invocations": 0
+}

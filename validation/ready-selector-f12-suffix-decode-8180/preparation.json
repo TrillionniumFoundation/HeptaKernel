@@ -1,0 +1,191 @@
+{
+  "schema": "heptakernel.ready-selector-f12-suffix-preparation.v1",
+  "fixed_inputs": {
+    "object": {
+      "bytes": 73120,
+      "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469",
+      "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd"
+    },
+    "disassembly": {
+      "bytes": 656037,
+      "sha256": "d5b3a2b55b23eeac6e7a8f148c3985fc69b654cc0c24f8e4985b52a769018cb4",
+      "git_blob": "7ff647b8a6260fb63f47725ada246aca29d72e99"
+    },
+    "source": {
+      "bytes": 85613,
+      "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5",
+      "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a"
+    },
+    "stack": {
+      "bytes": 108866,
+      "sha256": "8e5ae302667af6ae587f82cecd1b226bf210b0ee04554e7239c1d717d05c3160",
+      "git_blob": "c560f0bc36d1ed51f97310b8948f8129234fa485"
+    },
+    "prefix": {
+      "bytes": 2384272,
+      "sha256": "7fb89d677d02624a178820f607ad08762b55994446f87a06f338dbf194a09378",
+      "git_blob": "9539d9afa5e2c395fa8d4f2f7863892bdcb3f520"
+    },
+    "baseline": {
+      "bytes": 51416,
+      "sha256": "54cafa7d1db8dafb36a062879f9e359a7a66e5013e54b63d87985ff0753fc979",
+      "git_blob": "6a521ac96722ef354d09f2fbe154b505fe611ce3"
+    },
+    "abi": {
+      "bytes": 1285568,
+      "sha256": "4187bc21e9e5c3cc3fa56cbf1d2b2de8f08cf6ce37a7f272c9d1ddf786ad3041",
+      "git_blob": "e37934c7f9205f8322307a1d0319294975a1342c"
+    }
+  },
+  "new_source": {
+    "bytes": 65405,
+    "sha256": "57823e6f38c9f1e73539fd8485cf0fced7580463f7f3b4dbbbeae263aa7e3f3d",
+    "git_blob": "c225159382f26028c93b974d06a973c92960ded1"
+  },
+  "recipe": {
+    "bytes": 8568,
+    "git_blob": "5ea7461bb8d7329beeeb57508c3ce3ad95ab097f",
+    "sha256": "868527c9587a9c6ab36fcbee9cfb03af5713e6a6da099789331ead4c5fcd589f"
+  },
+  "temporary_environment_observation": {
+    "method": "import json,os\npaths=[\"/tmp/heptakernel-8180-f31-flags-k-01\",\"/tmp/heptakernel-8180-f31-suffix-decode-k-01\",\"/tmp/heptakernel-8180-f31-proof-flags-join-k-01\",\"/workspace/scratch/8180d1087e74\"]\nprint(json.dumps([{\"path\":p,\"exists\":os.path.exists(p),\"directory\":os.path.isdir(p)} for p in paths],sort_keys=True))\n",
+    "original_terminal": {
+      "chunk_id": "718a04",
+      "wall_time_seconds": 0.000030135,
+      "exit_code": 0,
+      "original_token_count": 91,
+      "output": "[{\"directory\": false, \"exists\": false, \"path\": \"/tmp/heptakernel-8180-f31-flags-k-01\"}, {\"directory\": false, \"exists\": false, \"path\": \"/tmp/heptakernel-8180-f31-suffix-decode-k-01\"}, {\"directory\": false, \"exists\": false, \"path\": \"/tmp/heptakernel-8180-f31-proof-flags-join-k-01\"}, {\"directory\": true, \"exists\": true, \"path\": \"/workspace/scratch/8180d1087e74\"}]\n"
+    }
+  },
+  "root_restoration": {
+    "report_git_blob": "6d45020148bfc753b67cd14a737ba21ce6daa99d",
+    "original_terminal": "ceb373",
+    "published_commit": "9783979",
+    "used_only_as_data": true
+  },
+  "fresh_data_copy": {
+    "method": "import hashlib,json,os,stat,sys\nbase=\"/tmp/heptakernel-8180-f12-suffix-decode-k-02\"\norigin=\"/tmp/heptakernel-8180-f12-data-recovery-root-02/data-01\"\nspec=json.loads(sys.argv[1])\ndef ident(raw):\n return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\ndef read(path,limit):\n fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd)\n  assert stat.S_ISREG(a.st_mode) and a.st_size==limit\n  chunks=[];left=limit+1\n  while left:\n   part=os.read(fd,min(left,65536))\n   if not part:break\n   chunks.append(part);left-=len(part)\n  b=os.fstat(fd)\n  assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns)\n  raw=b\"\".join(chunks)\n  assert len(raw)==limit\n  return raw\n finally:os.close(fd)\nassert not os.path.lexists(base)\nv=os.statvfs(\"/tmp\")\nassert v.f_bavail*v.f_frsize>64*1024*1024\nos.mkdir(base,0o700);os.mkdir(base+\"/inputs\",0o700)\nrecords=[]\nfor row in spec:\n src=origin+\"/\"+row[\"source_name\"];dst=base+\"/inputs/\"+row[\"target_name\"]\n raw=read(src,row[\"identity\"][\"bytes\"])\n assert ident(raw)==row[\"identity\"]\n fd=os.open(dst,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n try:\n  off=0\n  while off<len(raw):off+=os.write(fd,raw[off:])\n  os.fsync(fd)\n finally:os.close(fd)\n assert read(dst,len(raw))==raw\n assert stat.S_IMODE(os.stat(dst,follow_symlinks=False).st_mode)==0o600\n assert read(src,len(raw))==raw\n records.append({\"role\":row[\"role\"],\"source\":src,\"destination\":dst,\"identity\":ident(raw),\"source_and_copy_complete_postreads_equal\":True,\"copy_mode\":\"0600\"})\nprint(json.dumps({\"schema\":\"heptakernel.f12-suffix-fresh-data-copy.v1\",\"status\":\"DATA_ONLY_COPY_VERIFIED\",\"records\":records,\"available_tmp_bytes_before\":v.f_bavail*v.f_frsize,\"decoder_calls\":0,\"target_calls\":0},sort_keys=True))\n",
+    "spec": [
+      {
+        "role": "object",
+        "source_name": "stack-object.data",
+        "target_name": "stack-object.data",
+        "identity": {
+          "bytes": 73120,
+          "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469",
+          "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd"
+        }
+      },
+      {
+        "role": "source",
+        "source_name": "stack-source.data",
+        "target_name": "stack-source.hepta",
+        "identity": {
+          "bytes": 85613,
+          "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5",
+          "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a"
+        }
+      }
+    ],
+    "command": "python3 -I -S -B -c 'import hashlib,json,os,stat,sys\nbase=\"/tmp/heptakernel-8180-f12-suffix-decode-k-02\"\norigin=\"/tmp/heptakernel-8180-f12-data-recovery-root-02/data-01\"\nspec=json.loads(sys.argv[1])\ndef ident(raw):\n return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\ndef read(path,limit):\n fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd)\n  assert stat.S_ISREG(a.st_mode) and a.st_size==limit\n  chunks=[];left=limit+1\n  while left:\n   part=os.read(fd,min(left,65536))\n   if not part:break\n   chunks.append(part);left-=len(part)\n  b=os.fstat(fd)\n  assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns)\n  raw=b\"\".join(chunks)\n  assert len(raw)==limit\n  return raw\n finally:os.close(fd)\nassert not os.path.lexists(base)\nv=os.statvfs(\"/tmp\")\nassert v.f_bavail*v.f_frsize>64*1024*1024\nos.mkdir(base,0o700);os.mkdir(base+\"/inputs\",0o700)\nrecords=[]\nfor row in spec:\n src=origin+\"/\"+row[\"source_name\"];dst=base+\"/inputs/\"+row[\"target_name\"]\n raw=read(src,row[\"identity\"][\"bytes\"])\n assert ident(raw)==row[\"identity\"]\n fd=os.open(dst,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n try:\n  off=0\n  while off<len(raw):off+=os.write(fd,raw[off:])\n  os.fsync(fd)\n finally:os.close(fd)\n assert read(dst,len(raw))==raw\n assert stat.S_IMODE(os.stat(dst,follow_symlinks=False).st_mode)==0o600\n assert read(src,len(raw))==raw\n records.append({\"role\":row[\"role\"],\"source\":src,\"destination\":dst,\"identity\":ident(raw),\"source_and_copy_complete_postreads_equal\":True,\"copy_mode\":\"0600\"})\nprint(json.dumps({\"schema\":\"heptakernel.f12-suffix-fresh-data-copy.v1\",\"status\":\"DATA_ONLY_COPY_VERIFIED\",\"records\":records,\"available_tmp_bytes_before\":v.f_bavail*v.f_frsize,\"decoder_calls\":0,\"target_calls\":0},sort_keys=True))\n' '[{\"role\":\"object\",\"source_name\":\"stack-object.data\",\"target_name\":\"stack-object.data\",\"identity\":{\"bytes\":73120,\"sha256\":\"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469\",\"git_blob\":\"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\"}},{\"role\":\"source\",\"source_name\":\"stack-source.data\",\"target_name\":\"stack-source.hepta\",\"identity\":{\"bytes\":85613,\"sha256\":\"60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5\",\"git_blob\":\"d4de068775008199b30699cd89f756220d5b8f6a\"}}]'",
+    "original_terminal": {
+      "chunk_id": "97492d",
+      "wall_time_seconds": 0.000021653,
+      "exit_code": 0,
+      "original_token_count": 262,
+      "output": "{\"available_tmp_bytes_before\": 4517523456, \"decoder_calls\": 0, \"records\": [{\"copy_mode\": \"0600\", \"destination\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-object.data\", \"identity\": {\"bytes\": 73120, \"git_blob\": \"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\", \"sha256\": \"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469\"}, \"role\": \"object\", \"source\": \"/tmp/heptakernel-8180-f12-data-recovery-root-02/data-01/stack-object.data\", \"source_and_copy_complete_postreads_equal\": true}, {\"copy_mode\": \"0600\", \"destination\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-source.hepta\", \"identity\": {\"bytes\": 85613, \"git_blob\": \"d4de068775008199b30699cd89f756220d5b8f6a\", \"sha256\": \"60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5\"}, \"role\": \"source\", \"source\": \"/tmp/heptakernel-8180-f12-data-recovery-root-02/data-01/stack-source.data\", \"source_and_copy_complete_postreads_equal\": true}], \"schema\": \"heptakernel.f12-suffix-fresh-data-copy.v1\", \"status\": \"DATA_ONLY_COPY_VERIFIED\", \"target_calls\": 0}\n"
+    }
+  },
+  "preflight": {
+    "method": "import hashlib,json,os,stat,sys\nrows=json.loads(sys.argv[1])\nbase=\"/tmp/heptakernel-8180-f12-suffix-decode-k-02\"\ndef identity(raw):\n return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\nout=[]\nfor row in rows:\n p=row[\"path\"]\n assert p.startswith(base+\"/\") and not os.path.islink(p)\n os.chmod(p,0o600,follow_symlinks=False)\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);assert stat.S_ISREG(a.st_mode) and a.st_size<=4*1024*1024\n  chunks=[]\n  while True:\n   part=os.read(fd,65536)\n   if not part:break\n   chunks.append(part)\n  b=os.fstat(fd)\n  assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns)\n finally:os.close(fd)\n raw=b\"\".join(chunks);whole=identity(raw)\n if row.get(\"identity\"):assert whole==row[\"identity\"],row[\"role\"]\n assert stat.S_IMODE(a.st_mode)==0o600\n out.append({\"role\":row[\"role\"],\"path\":p,\"identity\":whole,\"mode\":\"0600\",\"stable_full_read\":True})\nfor tail in (\"data-01\",\"data-01.stdout\",\"data-01.stderr\"):\n assert not os.path.lexists(base+\"/\"+tail),tail\nassert sys.implementation.name==\"cpython\" and sys.platform==\"linux\"\nassert sys.flags.isolated==sys.flags.ignore_environment==sys.flags.no_site==sys.flags.dont_write_bytecode==1\nassert sys.flags.optimize==0 and __debug__\nprint(json.dumps({\"schema\":\"heptakernel.f12-suffix-input-preflight.v1\",\"status\":\"FRESH_FIXED_INPUTS_VERIFIED\",\"records\":out,\"runtime\":{\"implementation\":sys.implementation.name,\"version\":sys.version,\"executable\":sys.executable,\"platform\":sys.platform},\"new_decoder_invocations\":0,\"target_calls\":0},sort_keys=True))\n",
+    "rows": [
+      {
+        "role": "object",
+        "path": "/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-object.data",
+        "identity": {
+          "bytes": 73120,
+          "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469",
+          "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd"
+        }
+      },
+      {
+        "role": "disassembly",
+        "path": "/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/disassembly.stdout",
+        "identity": {
+          "bytes": 656037,
+          "sha256": "d5b3a2b55b23eeac6e7a8f148c3985fc69b654cc0c24f8e4985b52a769018cb4",
+          "git_blob": "7ff647b8a6260fb63f47725ada246aca29d72e99"
+        }
+      },
+      {
+        "role": "source",
+        "path": "/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-source.hepta",
+        "identity": {
+          "bytes": 85613,
+          "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5",
+          "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a"
+        }
+      },
+      {
+        "role": "stack",
+        "path": "/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-delta-report.json",
+        "identity": {
+          "bytes": 108866,
+          "sha256": "8e5ae302667af6ae587f82cecd1b226bf210b0ee04554e7239c1d717d05c3160",
+          "git_blob": "c560f0bc36d1ed51f97310b8948f8129234fa485"
+        }
+      },
+      {
+        "role": "prefix",
+        "path": "/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/prefix-decoded-report.json",
+        "identity": {
+          "bytes": 2384272,
+          "sha256": "7fb89d677d02624a178820f607ad08762b55994446f87a06f338dbf194a09378",
+          "git_blob": "9539d9afa5e2c395fa8d4f2f7863892bdcb3f520"
+        }
+      },
+      {
+        "role": "baseline",
+        "path": "/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/prior-f31-suffix-decoder.py.txt",
+        "identity": {
+          "bytes": 51416,
+          "sha256": "54cafa7d1db8dafb36a062879f9e359a7a66e5013e54b63d87985ff0753fc979",
+          "git_blob": "6a521ac96722ef354d09f2fbe154b505fe611ce3"
+        }
+      },
+      {
+        "role": "abi",
+        "path": "/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/prior-callsite-report.json",
+        "identity": {
+          "bytes": 1285568,
+          "sha256": "4187bc21e9e5c3cc3fa56cbf1d2b2de8f08cf6ce37a7f272c9d1ddf786ad3041",
+          "git_blob": "e37934c7f9205f8322307a1d0319294975a1342c"
+        }
+      },
+      {
+        "role": "new_decoder_source",
+        "path": "/tmp/heptakernel-8180-f12-suffix-decode-k-02/decode_ready_f12_suffix.py",
+        "identity": {
+          "bytes": 65405,
+          "sha256": "57823e6f38c9f1e73539fd8485cf0fced7580463f7f3b4dbbbeae263aa7e3f3d",
+          "git_blob": "c225159382f26028c93b974d06a973c92960ded1"
+        }
+      },
+      {
+        "role": "recipe",
+        "path": "/tmp/heptakernel-8180-f12-suffix-decode-k-02/recipe.json"
+      }
+    ],
+    "command": "python3 -I -S -B -c 'import hashlib,json,os,stat,sys\nrows=json.loads(sys.argv[1])\nbase=\"/tmp/heptakernel-8180-f12-suffix-decode-k-02\"\ndef identity(raw):\n return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\nout=[]\nfor row in rows:\n p=row[\"path\"]\n assert p.startswith(base+\"/\") and not os.path.islink(p)\n os.chmod(p,0o600,follow_symlinks=False)\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);assert stat.S_ISREG(a.st_mode) and a.st_size<=4*1024*1024\n  chunks=[]\n  while True:\n   part=os.read(fd,65536)\n   if not part:break\n   chunks.append(part)\n  b=os.fstat(fd)\n  assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns)\n finally:os.close(fd)\n raw=b\"\".join(chunks);whole=identity(raw)\n if row.get(\"identity\"):assert whole==row[\"identity\"],row[\"role\"]\n assert stat.S_IMODE(a.st_mode)==0o600\n out.append({\"role\":row[\"role\"],\"path\":p,\"identity\":whole,\"mode\":\"0600\",\"stable_full_read\":True})\nfor tail in (\"data-01\",\"data-01.stdout\",\"data-01.stderr\"):\n assert not os.path.lexists(base+\"/\"+tail),tail\nassert sys.implementation.name==\"cpython\" and sys.platform==\"linux\"\nassert sys.flags.isolated==sys.flags.ignore_environment==sys.flags.no_site==sys.flags.dont_write_bytecode==1\nassert sys.flags.optimize==0 and __debug__\nprint(json.dumps({\"schema\":\"heptakernel.f12-suffix-input-preflight.v1\",\"status\":\"FRESH_FIXED_INPUTS_VERIFIED\",\"records\":out,\"runtime\":{\"implementation\":sys.implementation.name,\"version\":sys.version,\"executable\":sys.executable,\"platform\":sys.platform},\"new_decoder_invocations\":0,\"target_calls\":0},sort_keys=True))\n' '[{\"role\":\"object\",\"path\":\"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-object.data\",\"identity\":{\"bytes\":73120,\"sha256\":\"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469\",\"git_blob\":\"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\"}},{\"role\":\"disassembly\",\"path\":\"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/disassembly.stdout\",\"identity\":{\"bytes\":656037,\"sha256\":\"d5b3a2b55b23eeac6e7a8f148c3985fc69b654cc0c24f8e4985b52a769018cb4\",\"git_blob\":\"7ff647b8a6260fb63f47725ada246aca29d72e99\"}},{\"role\":\"source\",\"path\":\"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-source.hepta\",\"identity\":{\"bytes\":85613,\"sha256\":\"60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5\",\"git_blob\":\"d4de068775008199b30699cd89f756220d5b8f6a\"}},{\"role\":\"stack\",\"path\":\"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-delta-report.json\",\"identity\":{\"bytes\":108866,\"sha256\":\"8e5ae302667af6ae587f82cecd1b226bf210b0ee04554e7239c1d717d05c3160\",\"git_blob\":\"c560f0bc36d1ed51f97310b8948f8129234fa485\"}},{\"role\":\"prefix\",\"path\":\"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/prefix-decoded-report.json\",\"identity\":{\"bytes\":2384272,\"sha256\":\"7fb89d677d02624a178820f607ad08762b55994446f87a06f338dbf194a09378\",\"git_blob\":\"9539d9afa5e2c395fa8d4f2f7863892bdcb3f520\"}},{\"role\":\"baseline\",\"path\":\"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/prior-f31-suffix-decoder.py.txt\",\"identity\":{\"bytes\":51416,\"sha256\":\"54cafa7d1db8dafb36a062879f9e359a7a66e5013e54b63d87985ff0753fc979\",\"git_blob\":\"6a521ac96722ef354d09f2fbe154b505fe611ce3\"}},{\"role\":\"abi\",\"path\":\"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/prior-callsite-report.json\",\"identity\":{\"bytes\":1285568,\"sha256\":\"4187bc21e9e5c3cc3fa56cbf1d2b2de8f08cf6ce37a7f272c9d1ddf786ad3041\",\"git_blob\":\"e37934c7f9205f8322307a1d0319294975a1342c\"}},{\"role\":\"new_decoder_source\",\"path\":\"/tmp/heptakernel-8180-f12-suffix-decode-k-02/decode_ready_f12_suffix.py\",\"identity\":{\"bytes\":65405,\"sha256\":\"57823e6f38c9f1e73539fd8485cf0fced7580463f7f3b4dbbbeae263aa7e3f3d\",\"git_blob\":\"c225159382f26028c93b974d06a973c92960ded1\"}},{\"role\":\"recipe\",\"path\":\"/tmp/heptakernel-8180-f12-suffix-decode-k-02/recipe.json\"}]'",
+    "original_terminal": {
+      "chunk_id": "d35d30",
+      "wall_time_seconds": 0.000022835,
+      "exit_code": 0,
+      "original_token_count": 799,
+      "output": "{\"new_decoder_invocations\": 0, \"records\": [{\"identity\": {\"bytes\": 73120, \"git_blob\": \"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\", \"sha256\": \"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469\"}, \"mode\": \"0600\", \"path\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-object.data\", \"role\": \"object\", \"stable_full_read\": true}, {\"identity\": {\"bytes\": 656037, \"git_blob\": \"7ff647b8a6260fb63f47725ada246aca29d72e99\", \"sha256\": \"d5b3a2b55b23eeac6e7a8f148c3985fc69b654cc0c24f8e4985b52a769018cb4\"}, \"mode\": \"0600\", \"path\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/disassembly.stdout\", \"role\": \"disassembly\", \"stable_full_read\": true}, {\"identity\": {\"bytes\": 85613, \"git_blob\": \"d4de068775008199b30699cd89f756220d5b8f6a\", \"sha256\": \"60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5\"}, \"mode\": \"0600\", \"path\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-source.hepta\", \"role\": \"source\", \"stable_full_read\": true}, {\"identity\": {\"bytes\": 108866, \"git_blob\": \"c560f0bc36d1ed51f97310b8948f8129234fa485\", \"sha256\": \"8e5ae302667af6ae587f82cecd1b226bf210b0ee04554e7239c1d717d05c3160\"}, \"mode\": \"0600\", \"path\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/stack-delta-report.json\", \"role\": \"stack\", \"stable_full_read\": true}, {\"identity\": {\"bytes\": 2384272, \"git_blob\": \"9539d9afa5e2c395fa8d4f2f7863892bdcb3f520\", \"sha256\": \"7fb89d677d02624a178820f607ad08762b55994446f87a06f338dbf194a09378\"}, \"mode\": \"0600\", \"path\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/prefix-decoded-report.json\", \"role\": \"prefix\", \"stable_full_read\": true}, {\"identity\": {\"bytes\": 51416, \"git_blob\": \"6a521ac96722ef354d09f2fbe154b505fe611ce3\", \"sha256\": \"54cafa7d1db8dafb36a062879f9e359a7a66e5013e54b63d87985ff0753fc979\"}, \"mode\": \"0600\", \"path\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/prior-f31-suffix-decoder.py.txt\", \"role\": \"baseline\", \"stable_full_read\": true}, {\"identity\": {\"bytes\": 1285568, \"git_blob\": \"e37934c7f9205f8322307a1d0319294975a1342c\", \"sha256\": \"4187bc21e9e5c3cc3fa56cbf1d2b2de8f08cf6ce37a7f272c9d1ddf786ad3041\"}, \"mode\": \"0600\", \"path\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/inputs/prior-callsite-report.json\", \"role\": \"abi\", \"stable_full_read\": true}, {\"identity\": {\"bytes\": 65405, \"git_blob\": \"c225159382f26028c93b974d06a973c92960ded1\", \"sha256\": \"57823e6f38c9f1e73539fd8485cf0fced7580463f7f3b4dbbbeae263aa7e3f3d\"}, \"mode\": \"0600\", \"path\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/decode_ready_f12_suffix.py\", \"role\": \"new_decoder_source\", \"stable_full_read\": true}, {\"identity\": {\"bytes\": 8568, \"git_blob\": \"5ea7461bb8d7329beeeb57508c3ce3ad95ab097f\", \"sha256\": \"868527c9587a9c6ab36fcbee9cfb03af5713e6a6da099789331ead4c5fcd589f\"}, \"mode\": \"0600\", \"path\": \"/tmp/heptakernel-8180-f12-suffix-decode-k-02/recipe.json\", \"role\": \"recipe\", \"stable_full_read\": true}], \"runtime\": {\"executable\": \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3\", \"implementation\": \"cpython\", \"platform\": \"linux\", \"version\": \"3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]\"}, \"schema\": \"heptakernel.f12-suffix-input-preflight.v1\", \"status\": \"FRESH_FIXED_INPUTS_VERIFIED\", \"target_calls\": 0}\n"
+    }
+  },
+  "decoder_invocations_during_preparation": 0,
+  "target_invocations": 0,
+  "existing_producer_or_old_method_invocations": 0
+}

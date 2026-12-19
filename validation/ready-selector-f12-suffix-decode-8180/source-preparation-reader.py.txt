@@ -1,0 +1,43 @@
+import collections,hashlib,json,os,re,stat,sys
+spec=json.loads(sys.argv[1]);data={}
+def ident(raw):
+ return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+def read(path,size):
+ fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
+ try:
+  a=os.fstat(fd);assert stat.S_ISREG(a.st_mode) and a.st_size==size
+  chunks=[];n=0
+  while n<size:
+   c=os.read(fd,min(65536,size-n));assert c;chunks.append(c);n+=len(c)
+  assert not os.read(fd,1)
+  b=os.fstat(fd);assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns)
+  return b"".join(chunks)
+ finally:os.close(fd)
+for x in spec:
+ raw=read(x["path"],x["bytes"]);assert ident(raw)=={k:x[k] for k in ("bytes","sha256","git_blob")};data[x["role"]]=raw
+rows=[]
+for line in data["disassembly"].decode("ascii").splitlines(keepends=True):
+ m=re.fullmatch(r"\s*([0-9a-f]+):\t([0-9a-f ]+)\t(.+)\n?",line)
+ if not m:continue
+ at=int(m[1],16)
+ if 23664<=at<25073:
+  encoded=bytes.fromhex(m[2]);assert data["object"][64+at:64+at+len(encoded)]==encoded
+  rows.append({"offset":at,"size":len(encoded),"raw_hex":encoded.hex(),"assembly":m[3],"original_line":line})
+assert len(rows)==231 and sum(r["size"] for r in rows)==1409
+cursor=23664
+for row in rows:
+ assert row["offset"]==cursor;cursor+=row["size"]
+assert cursor==25073
+abi=json.loads(data["abi"]);site=next(s for s in abi["sites"] if s["function"]=="f12")
+saved=site["independently_decoded_instructions"]
+assert len(saved)==505 and site["whole_caller_range"]==[22013,25073]
+for r in saved:assert data["object"][64+r["at"]:64+r["end"]].hex()==r["hex"]
+subset=[r for r in saved if r["at"]>=23664]
+assert len(subset)==231
+for a,b in zip(rows,subset):assert (a["offset"],a["size"],a["raw_hex"])==(b["at"],b["size"],b["hex"])
+source=data["source"];starts=list(re.finditer(rb"(?m)^fn f12\(",source));assert len(starts)==1
+start=starts[0].start();end=source.find(b"\nend\n",start)+5;body=source[start:end];assert body.decode("ascii")==site["source_function"] and ident(body)==site["source_function_identity"]
+p=json.loads(data["prefix"]);graph=next(r for r in p["graph"]["prefixes"] if r["name"]=="f12")
+for x in spec:assert read(x["path"],x["bytes"])==data[x["role"]]
+out={"schema":"heptakernel.f12-suffix-source-preparation-inventory.v1","status":"SAVED_WHOLE_INPUTS_AND_RAW_RANGE_MATCH","inputs":spec,"suffix_interval":[23664,25073],"suffix_bytes":1409,"suffix_rows":231,"raw_suffix":ident(data["object"][64+23664:64+25073]),"raw_complete_f12":ident(data["object"][64+22013:64+25073]),"HIA_function":ident(body),"HIA_source":body.decode("ascii"),"saved_listing_rows":rows,"saved_abi_mnemonics":dict(collections.Counter(r["op"] for r in subset)),"original_prefix_boundary_edges":graph["boundary_exits"],"all_complete_input_postreads_equal":True,"new_decoder_or_legacy_method_invocations":0,"target_invocations":0,"qualification":"Raw saved-data inventory only; no independent instruction decoding or architectural execution."}
+print(json.dumps(out,sort_keys=True,indent=2))
