@@ -1,0 +1,56 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_x86_ready_choose_bit_scan)
+import native_linux_fls64(u64) -> (u32) effects(trap)
+fn native_x86_ready_choose_bit_scan(ready:u64,count:u64,current:u64) -> (u64) effects(trap) entry(start)
+block start(ready:u64,count:u64,current:u64)
+  zero:u64 = const() {"value":0}
+  sixtyfour:u64 = const() {"value":64}
+  nonempty:bool = compare.lt(zero,count)
+  bounded:bool = compare.le(count,sixtyfour)
+  validcursor:bool = compare.lt(current,count)
+  validcount:bool = bool.and(nonempty,bounded)
+  valid:bool = bool.and(validcount,validcursor)
+  branch valid width(ready,count,current) invalid()
+block width(wmask:u64,wn:u64,wcur:u64)
+  maxwidth:u64 = const() {"value":64}
+  fullwidth:bool = compare.eq(wn,maxwidth)
+  branch fullwidth begin(wmask,wcur) checkbits(wmask,wn,wcur)
+block checkbits(bmask:u64,bn:u64,bcur:u64)
+  upper:u64 = int.shr.checked(bmask,bn)
+  bz:u64 = const() {"value":0}
+  clean:bool = compare.eq(upper,bz)
+  branch clean begin(bmask,bcur) invalid()
+block begin(imask:u64,icursor:u64)
+  iz:u64 = const() {"value":0}
+  anyready:bool = compare.ne(imask,iz)
+  branch anyready after_cursor(imask,icursor) idle()
+block after_cursor(amask:u64,acursor:u64)
+  last_index:u64 = const() {"value":63}
+  at_last:bool = compare.eq(acursor,last_index)
+  branch at_last choose(amask) tail(amask,acursor)
+block tail(tmask:u64,tcursor:u64)
+  one:u64 = const() {"value":1}
+  tail_base:u64 = const() {"value":0}
+  next:u64 = int.add.wrap(tcursor,one)
+  boundary:u64 = int.shl.checked(one,next)
+  upper_mask:u64 = int.sub.wrap(tail_base,boundary)
+  suffix:u64 = bit.and(tmask,upper_mask)
+  tail_zero:u64 = const() {"value":0}
+  has_suffix:bool = compare.ne(suffix,tail_zero)
+  branch has_suffix choose(suffix) choose(tmask)
+block choose(bits:u64)
+  choose_zero:u64 = const() {"value":0}
+  choose_one:u64 = const() {"value":1}
+  negative:u64 = int.sub.wrap(choose_zero,bits)
+  lowest:u64 = bit.and(bits,negative)
+  position:u32 = call(lowest) {"function":"native_linux_fls64"}
+  widened:u64 = int.cast(position) {"mode":"wrap"}
+  selected:u64 = int.sub.wrap(widened,choose_one)
+  ret(selected)
+block idle()
+  idlecode:u64 = const() {"value":64}
+  ret(idlecode)
+block invalid()
+  badcode:u64 = const() {"value":65}
+  ret(badcode)
+end
