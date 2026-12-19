@@ -1,0 +1,53 @@
+make test-native-default-task-domain-vm-state
+make[1]: Entering directory '/workspace/scratch/7acdd43d4c4d/HeptaKernel-tasks'
+compiler=$(command -v "hia-native-compiler") || { echo 'Set HEPTA_COMPILER to the pinned compiler; see docs/build.md.' >&2; exit 1; }; \
+printf '%s  %s\n' '87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54' "$compiler" | sha256sum -c -
+test ! -e "build/task-domain-vm-native/state" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT.' >&2; exit 1; }
+mkdir -p "build/task-domain-vm-native/state"
+python3 -I -S -B tests/default_task_domain_vm_state_build_support.py \
+  --core-compiler "hia-native-compiler" \
+  --disjoint-compiler-dir ".toolchain/link-disjoint-compiler" \
+  --output "build/task-domain-vm-native/state/native"
+python3 -I -S -B tests/test_default_task_domain_vm_state.py --prepare-only \
+  --output "build/task-domain-vm-native/state/prepared" > "build/task-domain-vm-native/state/prepare.stdout"
+python3 -I -S -B tests/test_default_task_domain_vm_state.py \
+  --native-report "build/task-domain-vm-native/state/native/report.json" --prepared "build/task-domain-vm-native/state/prepared" \
+  --output "build/task-domain-vm-native/state/host" > "build/task-domain-vm-native/state/host.stdout"
+python3 -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "build/task-domain-vm-native/state/host/report.json"
+make[1]: Leaving directory '/workspace/scratch/7acdd43d4c4d/HeptaKernel-tasks'
+make test-native-default-task-domain-vm-request
+make[1]: Entering directory '/workspace/scratch/7acdd43d4c4d/HeptaKernel-tasks'
+compiler=$(command -v "hia-native-compiler") || { echo 'Set HEPTA_COMPILER to the pinned compiler; see docs/build.md.' >&2; exit 1; }; \
+printf '%s  %s\n' '87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54' "$compiler" | sha256sum -c -
+test ! -e "build/task-domain-vm-native/request" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT.' >&2; exit 1; }
+mkdir -p "build/task-domain-vm-native/request"
+python3 -I -S -B tests/default_task_domain_vm_request_build_support.py \
+  --core-compiler "hia-native-compiler" \
+  --views-compiler-dir ".toolchain/link-views-compiler" \
+  --disjoint-compiler-dir ".toolchain/link-disjoint-compiler" \
+  --output "build/task-domain-vm-native/request/native"
+python3 -I -S -B tests/test_default_task_domain_vm_request.py --prepare-only \
+  --output "build/task-domain-vm-native/request/prepared" > "build/task-domain-vm-native/request/prepare.stdout"
+python3 -I -S -B tests/test_default_task_domain_vm_request.py \
+  --native-report "build/task-domain-vm-native/request/native/report.json" --prepared "build/task-domain-vm-native/request/prepared" \
+  --output "build/task-domain-vm-native/request/host" > "build/task-domain-vm-native/request/host.stdout"
+python3 -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "build/task-domain-vm-native/request/host/report.json"
+make[1]: Leaving directory '/workspace/scratch/7acdd43d4c4d/HeptaKernel-tasks'
+make test-native-default-task-domain-vm-transition
+make[1]: Entering directory '/workspace/scratch/7acdd43d4c4d/HeptaKernel-tasks'
+compiler=$(command -v "hia-native-compiler") || { echo 'Set HEPTA_COMPILER to the pinned compiler; see docs/build.md.' >&2; exit 1; }; \
+printf '%s  %s\n' '87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54' "$compiler" | sha256sum -c -
+test ! -e "build/task-domain-vm-native/transition" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT.' >&2; exit 1; }
+mkdir -p "build/task-domain-vm-native/transition"
+python3 -I -S -B tests/default_task_domain_vm_transition_build_support.py \
+  --core-compiler "hia-native-compiler" \
+  --views-compiler-dir ".toolchain/link-views-compiler" \
+  --disjoint-compiler-dir ".toolchain/link-disjoint-compiler" \
+  --output "build/task-domain-vm-native/transition/native"
+python3 -I -S -B tests/test_default_task_domain_vm_transition.py --prepare-only \
+  --output "build/task-domain-vm-native/transition/prepared" > "build/task-domain-vm-native/transition/prepare.stdout"
+python3 -I -S -B tests/test_default_task_domain_vm_transition.py \
+  --native-report "build/task-domain-vm-native/transition/native/report.json" --prepared "build/task-domain-vm-native/transition/prepared" \
+  --output "build/task-domain-vm-native/transition/host" > "build/task-domain-vm-native/transition/host.stdout"
+python3 -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "build/task-domain-vm-native/transition/host/report.json"
+make[1]: Leaving directory '/workspace/scratch/7acdd43d4c4d/HeptaKernel-tasks'

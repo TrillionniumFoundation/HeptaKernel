@@ -1,0 +1,622 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_default_task_domain_vm_request_prepare,native_default_task_domain_vm_request_validate)
+import native_default_task_domain_vm_state_check(readbuf,readbuf) -> (u64) effects(read,trap)
+import native_disk_init_anon_map(readbuf,mutbuf,mutbuf) -> (u32) effects(read,write,trap)
+fn native_default_task_domain_vm_request_prepare(envelope:readbuf,current:readbuf,plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,plan:mutbuf)
+  v0:bool = call(envelope,current,plan) {"function":"vr_prepare_shape"}
+  branch v0 current_admit(envelope,current,plan) shape()
+block current_admit(q:readbuf,c:readbuf,p:mutbuf)
+  current_offset:usize = const() {"value":0}
+  current_bytes:usize = const() {"value":64}
+  current_config:readbuf = borrow.read_range(q,current_offset,current_bytes)
+  v1:u64 = call(current_config,c) {"function":"native_default_task_domain_vm_state_check"}
+  _ = loan.end(current_config)
+  v2:u64 = const() {"value":0}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 prepare(q,c,p) refused(v1)
+block prepare(q2:readbuf,c2:readbuf,p2:mutbuf)
+  v4:u64 = call(q2,c2,p2) {"function":"vr_prepare"}
+  ret(v4)
+block shape()
+  v5:u64 = const() {"value":18446744073709551594}
+  ret(v5)
+block refused(why:u64)
+  ret(why)
+end
+fn native_default_task_domain_vm_request_validate(envelope:readbuf,current:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,bundle:mutbuf)
+  v0:u64 = call(envelope,current,bundle) {"function":"vr_validate_admit"}
+  v1:u64 = const() {"value":0}
+  v2:bool = compare.eq(v0,v1)
+  branch v2 current_admit(envelope,current,bundle) refused(v0)
+block current_admit(q:readbuf,c:readbuf,p:mutbuf)
+  current_offset:usize = const() {"value":0}
+  current_bytes:usize = const() {"value":64}
+  current_config:readbuf = borrow.read_range(q,current_offset,current_bytes)
+  v3:u64 = call(current_config,c) {"function":"native_default_task_domain_vm_state_check"}
+  _ = loan.end(current_config)
+  v4:u64 = const() {"value":0}
+  v5:bool = compare.eq(v3,v4)
+  branch v5 finish(q,c,p) refused(v3)
+block finish(q2:readbuf,c2:readbuf,p2:mutbuf)
+  v6:u64 = call(q2,c2,p2) {"function":"vr_validate_finish"}
+  ret(v6)
+block refused(why:u64)
+  ret(why)
+end
+fn vr_prepare(envelope:readbuf,current:readbuf,plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,plan:mutbuf)
+  v0:u64 = call(envelope) {"function":"vr_policy"}
+  v1:u64 = const() {"value":0}
+  v2:bool = compare.eq(v0,v1)
+  branch v2 stage(envelope,current,plan) refused(v0)
+block stage(q:readbuf,c:readbuf,p:mutbuf)
+  v3:u64 = call(q,c,p) {"function":"vr_materialize"}
+  ret(v3)
+block refused(why:u64)
+  ret(why)
+end
+fn vr_number(envelope:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(envelope:readbuf)
+  v0:u64 = const() {"value":72}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(envelope,v0,v1) {"function":"vr_read"}
+  v3:u64 = const() {"value":4294967295}
+  v4:u64 = bit.and(v2,v3)
+  ret(v4)
+end
+fn vr_policy(envelope:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(envelope:readbuf)
+  v0:u64 = const() {"value":64}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(envelope,v0,v1) {"function":"vr_read"}
+  v3:u64 = const() {"value":0}
+  v4:bool = compare.eq(v2,v3)
+  branch v4 number(envelope) invalid()
+block number(q:readbuf)
+  v5:u64 = call(q) {"function":"vr_number"}
+  v6:u64 = const() {"value":9}
+  v7:bool = compare.eq(v5,v6)
+  branch v7 map(q) unmap(q,v5)
+block map(m:readbuf)
+  v8:u64 = const() {"value":96}
+  v9:u64 = const() {"value":8}
+  v10:u64 = call(m,v8,v9) {"function":"vr_read"}
+  v11:u64 = const() {"value":104}
+  v12:u64 = const() {"value":8}
+  v13:u64 = call(m,v11,v12) {"function":"vr_read"}
+  v14:u64 = const() {"value":3}
+  v15:bool = compare.eq(v10,v14)
+  v16:u64 = const() {"value":34}
+  v17:bool = compare.eq(v13,v16)
+  v18:bool = bool.and(v15,v17)
+  branch v18 okay() unsupported()
+block unmap(u:readbuf,n:u64)
+  v19:u64 = const() {"value":11}
+  v20:bool = compare.eq(n,v19)
+  branch v20 okay() protect_number(u,n)
+block protect_number(pn:readbuf,num:u64)
+  v21:u64 = const() {"value":10}
+  v22:bool = compare.eq(num,v21)
+  branch v22 protect(pn) enosys()
+block protect(pr:readbuf)
+  v23:u64 = const() {"value":96}
+  v24:u64 = const() {"value":8}
+  v25:u64 = call(pr,v23,v24) {"function":"vr_read"}
+  v26:u64 = const() {"value":3}
+  v27:bool = compare.le(v25,v26)
+  branch v27 okay() unsupported()
+block okay()
+  v28:u64 = const() {"value":0}
+  ret(v28)
+block invalid()
+  v29:u64 = const() {"value":18446744073709551594}
+  ret(v29)
+block unsupported()
+  v30:u64 = const() {"value":18446744073709551521}
+  ret(v30)
+block enosys()
+  v31:u64 = const() {"value":18446744073709551578}
+  ret(v31)
+end
+fn vr_stage(envelope:readbuf,current:readbuf,plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,plan:mutbuf)
+  v0:usize = const() {"value":0}
+  v1:usize = const() {"value":128}
+  v2:mutbuf = borrow.mut_range(plan,v0,v1)
+  v3:u64 = call(v2) {"function":"vr_clear"}
+  _ = loan.end(v2)
+  v4:u64 = call(envelope,current,plan) {"function":"vr_snapshots"}
+  v5:u64 = call(envelope,plan) {"function":"vr_request"}
+  v6:u64 = call(current,plan) {"function":"vr_owner"}
+  v7:usize = const() {"value":123200}
+  v8:usize = const() {"value":32}
+  v9:mutbuf = borrow.mut_range(plan,v7,v8)
+  v10:u64 = call(v9) {"function":"vr_clear"}
+  _ = loan.end(v9)
+  v11:u64 = const() {"value":0}
+  ret(v11)
+end
+fn vr_snapshots(envelope:readbuf,current:readbuf,plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,plan:mutbuf)
+  v0:usize = const() {"value":128}
+  v1:usize = const() {"value":128}
+  v2:mutbuf = borrow.mut_range(plan,v0,v1)
+  v3:u64 = call(envelope,v2) {"function":"vr_copy"}
+  _ = loan.end(v2)
+  v4:usize = const() {"value":256}
+  v5:usize = const() {"value":122880}
+  v6:mutbuf = borrow.mut_range(plan,v4,v5)
+  v7:u64 = call(current,v6) {"function":"vr_copy"}
+  _ = loan.end(v6)
+  v8:u64 = const() {"value":0}
+  ret(v8)
+end
+fn vr_request(envelope:readbuf,plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(envelope:readbuf,plan:mutbuf)
+  v0:usize = const() {"value":64}
+  v1:usize = const() {"value":64}
+  v2:readbuf = borrow.read_range(envelope,v0,v1)
+  v3:usize = const() {"value":123136}
+  v4:usize = const() {"value":64}
+  v5:mutbuf = borrow.mut_range(plan,v3,v4)
+  v6:u64 = call(v2,v5) {"function":"vr_copy"}
+  _ = loan.end(v5)
+  _ = loan.end(v2)
+  v7:u64 = call(envelope) {"function":"vr_number"}
+  v8:u64 = const() {"value":123144}
+  v9:u64 = call(plan,v8,v7) {"function":"vr_write"}
+  v10:u64 = const() {"value":0}
+  ret(v10)
+end
+fn vr_owner(current:readbuf,plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(current:readbuf,plan:mutbuf)
+  v0:usize = const() {"value":4096}
+  v1:usize = const() {"value":4640}
+  v2:readbuf = borrow.read_range(current,v0,v1)
+  v3:usize = const() {"value":123232}
+  v4:usize = const() {"value":4640}
+  v5:mutbuf = borrow.mut_range(plan,v3,v4)
+  v6:u64 = call(v2,v5) {"function":"vr_copy"}
+  _ = loan.end(v5)
+  _ = loan.end(v2)
+  v7:u64 = const() {"value":0}
+  ret(v7)
+end
+fn vr_invoke(plan:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(plan:mutbuf)
+  v0:usize = const() {"value":123136}
+  v1:usize = const() {"value":64}
+  v2:readbuf = borrow.read_range(plan,v0,v1)
+  v3:usize = const() {"value":123200}
+  v4:usize = const() {"value":32}
+  v5:mutbuf = borrow.mut_range(plan,v3,v4)
+  v6:usize = const() {"value":127328}
+  v7:usize = const() {"value":544}
+  v8:mutbuf = borrow.mut_range(plan,v6,v7)
+  v9:u32 = call(v2,v5,v8) {"function":"native_disk_init_anon_map"}
+  _ = loan.end(v8)
+  _ = loan.end(v5)
+  _ = loan.end(v2)
+  ret(v9)
+end
+fn vr_owner_unchanged(plan:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(plan:mutbuf)
+  v0:usize = const() {"value":4352}
+  v1:usize = const() {"value":4640}
+  v2:readbuf = borrow.read_range(plan,v0,v1)
+  v3:usize = const() {"value":123232}
+  v4:usize = const() {"value":4640}
+  v5:readbuf = borrow.read_range(plan,v3,v4)
+  v6:bool = call(v2,v5) {"function":"vr_equal"}
+  _ = loan.end(v5)
+  _ = loan.end(v2)
+  ret(v6)
+end
+fn vr_decide(plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(plan:mutbuf)
+  v0:u64 = const() {"value":123208}
+  v1:u64 = call(plan,v0) {"function":"vr_work_read"}
+  v2:u64 = const() {"value":123224}
+  v3:u64 = call(plan,v2) {"function":"vr_work_read"}
+  v4:u64 = const() {"value":9223372036854775808}
+  v5:bool = compare.ge(v1,v4)
+  branch v5 negative(plan,v1,v3) count(plan,v3)
+block negative(p:mutbuf,result:u64,pages:u64)
+  v6:u64 = const() {"value":123144}
+  v7:u64 = call(p,v6) {"function":"vr_work_read"}
+  v8:u64 = const() {"value":10}
+  v9:bool = compare.eq(v7,v8)
+  v10:u64 = const() {"value":18446744073709551604}
+  v11:bool = compare.eq(result,v10)
+  v12:bool = bool.and(v9,v11)
+  v13:u64 = const() {"value":0}
+  v14:bool = compare.gt(pages,v13)
+  v15:bool = bool.and(v12,v14)
+  branch v15 count(p,pages) return_only(p)
+block count(p2:mutbuf,n:u64)
+  v16:u64 = const() {"value":0}
+  v17:bool = compare.eq(n,v16)
+  branch v17 return_only(p2) nonempty(p2)
+block return_only(p3:mutbuf)
+  v18:u64 = const() {"value":1}
+  v19:u64 = call(p3,v18) {"function":"vr_publish"}
+  ret(v19)
+block nonempty(p4:mutbuf)
+  v20:u64 = call(p4) {"function":"vr_nonempty"}
+  ret(v20)
+end
+fn vr_nonempty(plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(plan:mutbuf)
+  v0:u64 = const() {"value":528}
+  v1:u64 = call(plan,v0) {"function":"vr_work_read"}
+  v2:u64 = const() {"value":18446744073709551615}
+  v3:bool = compare.ne(v1,v2)
+  branch v3 range(plan) overflow()
+block range(p:mutbuf)
+  v4:u64 = const() {"value":123216}
+  v5:u64 = call(p,v4) {"function":"vr_work_read"}
+  v6:u64 = const() {"value":123224}
+  v7:u64 = call(p,v6) {"function":"vr_work_read"}
+  v8:u64 = const() {"value":64}
+  v9:bool = compare.lt(v5,v8)
+  v10:u64 = const() {"value":64}
+  v11:u64 = int.sub.wrap(v10,v5)
+  v12:bool = compare.le(v7,v11)
+  v13:bool = bool.and(v9,v12)
+  branch v13 publish(p) internal()
+block publish(p2:mutbuf)
+  v14:u64 = const() {"value":2}
+  v15:u64 = call(p2,v14) {"function":"vr_publish"}
+  ret(v15)
+block overflow()
+  v16:u64 = const() {"value":18446744073709551541}
+  ret(v16)
+block internal()
+  v17:u64 = const() {"value":18446744073709551611}
+  ret(v17)
+end
+fn vr_publish(plan:mutbuf,kind:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(plan:mutbuf,kind:u64)
+  v0:u64 = call(plan,kind) {"function":"vr_publish_result"}
+  v1:u64 = call(plan) {"function":"vr_publish_context"}
+  v2:u64 = const() {"value":2}
+  v3:bool = compare.eq(kind,v2)
+  v4:u64 = const() {"value":1}
+  v5:u64 = const() {"value":0}
+  v6:u64 = select(v3,v4,v5)
+  v7:u64 = const() {"value":64}
+  v8:u64 = call(plan,v7,v6) {"function":"vr_write"}
+  v9:u64 = const() {"value":0}
+  v10:u64 = const() {"value":72}
+  v11:u64 = call(plan,v10,v9) {"function":"vr_write"}
+  v12:u64 = const() {"value":1}
+  v13:u64 = const() {"value":88}
+  v14:u64 = call(plan,v13,v12) {"function":"vr_write"}
+  v15:u64 = const() {"value":1}
+  v16:u64 = const() {"value":96}
+  v17:u64 = call(plan,v16,v15) {"function":"vr_write"}
+  v18:u64 = const() {"value":0}
+  v19:u64 = const() {"value":120}
+  v20:u64 = call(plan,v19,v18) {"function":"vr_write"}
+  v21:u64 = const() {"value":3544422320817064776}
+  v22:u64 = const() {"value":0}
+  v23:u64 = call(plan,v22,v21) {"function":"vr_write"}
+  v24:u64 = const() {"value":0}
+  ret(v24)
+end
+fn vr_publish_result(plan:mutbuf,kind:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(plan:mutbuf,kind:u64)
+  v0:u64 = const() {"value":1}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(plan,v1,v0) {"function":"vr_write"}
+  v3:u64 = const() {"value":16}
+  v4:u64 = call(plan,v3,kind) {"function":"vr_write"}
+  v5:u64 = const() {"value":123208}
+  v6:u64 = call(plan,v5) {"function":"vr_work_read"}
+  v7:u64 = const() {"value":24}
+  v8:u64 = call(plan,v7,v6) {"function":"vr_write"}
+  v9:u64 = const() {"value":123216}
+  v10:u64 = call(plan,v9) {"function":"vr_work_read"}
+  v11:u64 = const() {"value":32}
+  v12:u64 = call(plan,v11,v10) {"function":"vr_write"}
+  v13:u64 = const() {"value":123224}
+  v14:u64 = call(plan,v13) {"function":"vr_work_read"}
+  v15:u64 = const() {"value":40}
+  v16:u64 = call(plan,v15,v14) {"function":"vr_write"}
+  v17:u64 = const() {"value":0}
+  ret(v17)
+end
+fn vr_publish_context(plan:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(plan:mutbuf)
+  v0:u64 = const() {"value":528}
+  v1:u64 = call(plan,v0) {"function":"vr_work_read"}
+  v2:u64 = const() {"value":48}
+  v3:u64 = call(plan,v2,v1) {"function":"vr_write"}
+  v4:u64 = const() {"value":123144}
+  v5:u64 = call(plan,v4) {"function":"vr_work_read"}
+  v6:u64 = const() {"value":56}
+  v7:u64 = call(plan,v6,v5) {"function":"vr_write"}
+  v8:u64 = const() {"value":544}
+  v9:u64 = call(plan,v8) {"function":"vr_work_read"}
+  v10:u64 = const() {"value":104}
+  v11:u64 = call(plan,v10,v9) {"function":"vr_write"}
+  v12:u64 = const() {"value":41232}
+  v13:u64 = call(plan,v12) {"function":"vr_work_read"}
+  v14:u64 = const() {"value":112}
+  v15:u64 = call(plan,v14,v13) {"function":"vr_write"}
+  v16:u64 = const() {"value":0}
+  ret(v16)
+end
+fn vr_validation_preflight(envelope:readbuf,current:readbuf,bundle:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,bundle:mutbuf)
+  v0:usize = const() {"value":0}
+  v1:usize = const() {"value":127872}
+  v2:readbuf = borrow.read_range(bundle,v0,v1)
+  v3:bool = call(v2) {"function":"vr_header"}
+  _ = loan.end(v2)
+  branch v3 fresh(envelope,current,bundle) invalid()
+block fresh(q:readbuf,c:readbuf,b:mutbuf)
+  v4:usize = const() {"value":0}
+  v5:usize = const() {"value":127872}
+  v6:readbuf = borrow.read_range(b,v4,v5)
+  v7:bool = call(q,c,v6) {"function":"vr_fresh"}
+  _ = loan.end(v6)
+  branch v7 okay() stale()
+block okay()
+  v8:u64 = const() {"value":0}
+  ret(v8)
+block invalid()
+  v9:u64 = const() {"value":18446744073709551611}
+  ret(v9)
+block stale()
+  v10:u64 = const() {"value":18446744073709551605}
+  ret(v10)
+end
+fn vr_header(plan:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(plan:readbuf)
+  v0:u64 = const() {"value":0}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(plan,v0,v1) {"function":"vr_read"}
+  v3:u64 = const() {"value":3544422320817064776}
+  v4:bool = compare.eq(v2,v3)
+  v5:u64 = const() {"value":8}
+  v6:u64 = const() {"value":8}
+  v7:u64 = call(plan,v5,v6) {"function":"vr_read"}
+  v8:u64 = const() {"value":1}
+  v9:bool = compare.eq(v7,v8)
+  v10:bool = bool.and(v4,v9)
+  ret(v10)
+end
+fn vr_fresh(envelope:readbuf,current:readbuf,plan:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,plan:readbuf)
+  v0:usize = const() {"value":128}
+  v1:usize = const() {"value":128}
+  v2:readbuf = borrow.read_range(plan,v0,v1)
+  v3:bool = call(envelope,v2) {"function":"vr_equal"}
+  _ = loan.end(v2)
+  branch v3 context(current,plan) different()
+block context(c:readbuf,p:readbuf)
+  v4:usize = const() {"value":256}
+  v5:usize = const() {"value":122880}
+  v6:readbuf = borrow.read_range(p,v4,v5)
+  v7:bool = call(c,v6) {"function":"vr_equal"}
+  _ = loan.end(v6)
+  ret(v7)
+block different()
+  v8:bool = const() {"value":false}
+  ret(v8)
+end
+fn vr_bundle_equal(bundle:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(bundle:mutbuf)
+  v0:usize = const() {"value":0}
+  v1:usize = const() {"value":127872}
+  v2:readbuf = borrow.read_range(bundle,v0,v1)
+  v3:usize = const() {"value":127872}
+  v4:usize = const() {"value":127872}
+  v5:readbuf = borrow.read_range(bundle,v3,v4)
+  v6:bool = call(v2,v5) {"function":"vr_equal"}
+  _ = loan.end(v5)
+  _ = loan.end(v2)
+  ret(v6)
+end
+fn vr_equal(left:readbuf,right:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf)
+  v0:usize = buffer.len(left)
+  v1:usize = buffer.len(right)
+  v2:bool = compare.eq(v0,v1)
+  v3:usize = const() {"value":0}
+  branch v2 loop(left,right,v3,v0) different()
+block loop(l:readbuf,r:readbuf,i:usize,n:usize)
+  v4:bool = compare.lt(i,n)
+  branch v4 octet(l,r,i,n) same()
+block octet(l2:readbuf,r2:readbuf,i2:usize,n2:usize)
+  v5:u8 = buffer.load(l2,i2)
+  v6:u8 = buffer.load(r2,i2)
+  v7:bool = compare.eq(v5,v6)
+  branch v7 next(l2,r2,i2,n2) different()
+block next(l3:readbuf,r3:readbuf,i3:usize,n3:usize)
+  v8:usize = const() {"value":1}
+  v9:usize = int.add.wrap(i3,v8)
+  jump loop(l3,r3,v9,n3)
+block same()
+  v10:bool = const() {"value":true}
+  ret(v10)
+block different()
+  v11:bool = const() {"value":false}
+  ret(v11)
+end
+fn vr_clear(target:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(target:mutbuf)
+  v0:usize = const() {"value":0}
+  jump loop(target,v0)
+block loop(p:mutbuf,i:usize)
+  v1:usize = buffer.len(p)
+  v2:bool = compare.lt(i,v1)
+  branch v2 octet(p,i) done()
+block octet(p2:mutbuf,i2:usize)
+  v3:u8 = const() {"value":0}
+  _ = buffer.store(p2,i2,v3)
+  v4:usize = const() {"value":1}
+  v5:usize = int.add.wrap(i2,v4)
+  jump loop(p2,v5)
+block done()
+  v6:u64 = const() {"value":0}
+  ret(v6)
+end
+fn vr_read(v0:readbuf,v1:u64,v2:u64) -> (u64) effects(read,trap) entry(start)
+block start(v0:readbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  v4:u64 = const() {"value":0}
+  jump loop(v0,v1,v2,v3,v4)
+block loop(v5:readbuf,v6:u64,v7:u64,v8:u64,v9:u64)
+  v10:bool = compare.lt(v8,v7)
+  branch v10 octet(v5,v6,v7,v8,v9) done(v9)
+block octet(v11:readbuf,v12:u64,v13:u64,v14:u64,v15:u64)
+  v16:u64 = int.add.wrap(v12,v14)
+  v17:usize = int.cast(v16) {"mode":"wrap"}
+  v18:u8 = buffer.load(v11,v17)
+  v19:u64 = int.cast(v18) {"mode":"wrap"}
+  v20:u64 = const() {"value":8}
+  v21:u64 = int.mul.wrap(v14,v20)
+  v22:u64 = int.shl.checked(v19,v21)
+  v23:u64 = bit.or(v15,v22)
+  v24:u64 = const() {"value":1}
+  v25:u64 = int.add.wrap(v14,v24)
+  jump loop(v11,v12,v13,v25,v23)
+block done(v26:u64)
+  ret(v26)
+end
+fn vr_write(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  jump loop(v0,v1,v2,v3)
+block loop(v4:mutbuf,v5:u64,v6:u64,v7:u64)
+  v8:u64 = const() {"value":8}
+  v9:bool = compare.lt(v7,v8)
+  branch v9 octet(v4,v5,v6,v7) done()
+block octet(v10:mutbuf,v11:u64,v12:u64,v13:u64)
+  v14:u64 = const() {"value":8}
+  v15:u64 = int.mul.wrap(v13,v14)
+  v16:u64 = int.shr.checked(v12,v15)
+  v17:u64 = int.add.wrap(v11,v13)
+  v18:usize = int.cast(v17) {"mode":"wrap"}
+  v19:u8 = int.cast(v16) {"mode":"wrap"}
+  _ = buffer.store(v10,v18,v19)
+  v20:u64 = const() {"value":1}
+  v21:u64 = int.add.wrap(v13,v20)
+  jump loop(v10,v11,v12,v21)
+block done()
+  v22:u64 = const() {"value":0}
+  ret(v22)
+end
+fn vr_work_read(v0:mutbuf,v1:u64) -> (u64) effects(read,trap) entry(start)
+block start(v0:mutbuf,v1:u64)
+  v2:readbuf = borrow.read(v0)
+  v3:u64 = const() {"value":8}
+  v4:u64 = call(v2,v1,v3) {"function":"vr_read"}
+  _ = loan.end(v2)
+  ret(v4)
+end
+fn vr_copy(source:readbuf,target:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf)
+  ac_copy__v1:usize = const() {"value":0}
+  jump loop(source,target,ac_copy__v1)
+block loop(ls:readbuf,lt:mutbuf,i:usize)
+  ac_copy__v2:usize = buffer.len(ls)
+  ac_copy__v3:bool = compare.lt(i,ac_copy__v2)
+  branch ac_copy__v3 octet(ls,lt,i) done()
+block octet(os:readbuf,ot:mutbuf,oi:usize)
+  ac_copy__v4:u8 = buffer.load(os,oi)
+  _ = buffer.store(ot,oi,ac_copy__v4)
+  ac_copy__v5:usize = const() {"value":1}
+  ac_copy__v6:usize = int.add.wrap(oi,ac_copy__v5)
+  jump loop(os,ot,ac_copy__v6)
+block done()
+  ac_copy__v7:u64 = const() {"value":0}
+  ret(ac_copy__v7)
+end
+fn vr_prepare_shape(envelope:readbuf,current:readbuf,plan:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,plan:mutbuf)
+  v0:usize = buffer.len(envelope)
+  v1:usize = const() {"value":128}
+  v2:bool = compare.eq(v0,v1)
+  v3:usize = buffer.len(current)
+  v4:usize = const() {"value":122880}
+  v5:bool = compare.eq(v3,v4)
+  v6:bool = bool.and(v2,v5)
+  v7:usize = buffer.len(plan)
+  v8:usize = const() {"value":127872}
+  v9:bool = compare.eq(v7,v8)
+  v10:bool = bool.and(v6,v9)
+  ret(v10)
+end
+fn vr_validate_admit(envelope:readbuf,current:readbuf,bundle:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(envelope:readbuf,current:readbuf,bundle:mutbuf)
+  v0:usize = buffer.len(envelope)
+  v1:usize = const() {"value":128}
+  v2:bool = compare.eq(v0,v1)
+  v3:usize = buffer.len(current)
+  v4:usize = const() {"value":122880}
+  v5:bool = compare.eq(v3,v4)
+  v6:bool = bool.and(v2,v5)
+  v7:usize = buffer.len(bundle)
+  v8:usize = const() {"value":255744}
+  v9:bool = compare.eq(v7,v8)
+  v10:bool = bool.and(v6,v9)
+  branch v10 preflight(envelope,current,bundle) shape()
+block preflight(q:readbuf,c:readbuf,p:mutbuf)
+  v11:u64 = call(q,c,p) {"function":"vr_validation_preflight"}
+  ret(v11)
+block shape()
+  v12:u64 = const() {"value":18446744073709551594}
+  ret(v12)
+end
+fn vr_materialize(q2:readbuf,c2:readbuf,p2:mutbuf) -> (u64) effects(read,write,trap) entry(stage)
+block stage(q2:readbuf,c2:readbuf,p2:mutbuf)
+  v6:u64 = call(q2,c2,p2) {"function":"vr_stage"}
+  v7:u32 = call(p2) {"function":"vr_invoke"}
+  v8:u64 = int.cast(v7) {"mode":"wrap"}
+  v9:u64 = const() {"value":80}
+  v10:u64 = call(p2,v9,v8) {"function":"vr_write"}
+  v11:u64 = const() {"value":123200}
+  v12:u64 = call(p2,v11) {"function":"vr_work_read"}
+  v13:u64 = const() {"value":0}
+  v14:bool = compare.eq(v8,v13)
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.eq(v12,v15)
+  v17:bool = bool.and(v14,v16)
+  branch v17 unchanged(p2) internal()
+block unchanged(p3:mutbuf)
+  v18:bool = call(p3) {"function":"vr_owner_unchanged"}
+  branch v18 decision(p3) internal()
+block decision(p4:mutbuf)
+  v19:u64 = call(p4) {"function":"vr_decide"}
+  ret(v19)
+block internal()
+  v20:u64 = const() {"value":18446744073709551611}
+  ret(v20)
+end
+fn vr_validate_finish(q2:readbuf,c2:readbuf,p2:mutbuf) -> (u64) effects(read,write,trap) entry(recompute)
+block recompute(q2:readbuf,c2:readbuf,p2:mutbuf)
+  v0:usize = const() {"value":127872}
+  v1:usize = const() {"value":127872}
+  v2:mutbuf = borrow.mut_range(p2,v0,v1)
+  v14:u64 = call(q2,c2,v2) {"function":"vr_prepare"}
+  _ = loan.end(v2)
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 compare(p2) refused(v14)
+block compare(p3:mutbuf)
+  v17:bool = call(p3) {"function":"vr_bundle_equal"}
+  branch v17 okay() mismatch()
+block okay()
+  v18:u64 = const() {"value":0}
+  ret(v18)
+block mismatch()
+  v20:u64 = const() {"value":18446744073709551611}
+  ret(v20)
+block refused(why:u64)
+  ret(why)
+end

@@ -1,0 +1,29 @@
+compiler=$(command -v "hia-native-compiler") || { echo 'Set HEPTA_COMPILER to the pinned compiler; see docs/build.md.' >&2; exit 1; }; \
+printf '%s  %s\n' '87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54' "$compiler" | sha256sum -c -
+test ! -e "build/task-domain-vm-native/state" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT.' >&2; exit 1; }
+mkdir -p "build/task-domain-vm-native/state"
+python3 -I -S -B tests/default_task_domain_vm_state_build_support.py \
+  --core-compiler "hia-native-compiler" \
+  --disjoint-compiler-dir ".toolchain/link-disjoint-compiler" \
+  --output "build/task-domain-vm-native/state/native"
+test ! -e "build/task-domain-vm-native/request" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT.' >&2; exit 1; }
+mkdir -p "build/task-domain-vm-native/request"
+python3 -I -S -B tests/default_task_domain_vm_request_build_support.py \
+  --core-compiler "hia-native-compiler" \
+  --views-compiler-dir ".toolchain/link-views-compiler" \
+  --disjoint-compiler-dir ".toolchain/link-disjoint-compiler" \
+  --output "build/task-domain-vm-native/request/native"
+test ! -e "build/task-domain-vm-native/transition" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT.' >&2; exit 1; }
+mkdir -p "build/task-domain-vm-native/transition"
+python3 -I -S -B tests/default_task_domain_vm_transition_build_support.py \
+  --core-compiler "hia-native-compiler" \
+  --views-compiler-dir ".toolchain/link-views-compiler" \
+  --disjoint-compiler-dir ".toolchain/link-disjoint-compiler" \
+  --output "build/task-domain-vm-native/transition/native"
+test ! -e "build/task-domain-vm-native/workspace-memory" || { echo 'Use a fresh DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT.' >&2; exit 1; }
+mkdir -p "build/task-domain-vm-native/workspace-memory"
+python3 -I -S -B tests/default_task_workspace_memory_build_support.py \
+  --core-compiler "hia-native-compiler" \
+  --views-compiler-dir ".toolchain/link-views-compiler" \
+  --disjoint-compiler-dir ".toolchain/link-disjoint-compiler" \
+  --output "build/task-domain-vm-native/workspace-memory/native"
