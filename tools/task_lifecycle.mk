@@ -108,3 +108,84 @@ test-native-default-task-domain-paging: check-compiler | build
 	  --output "$(DEFAULT_TASK_DOMAIN_PAGING_TEST_OUTPUT)/host" \
 	  > "$(DEFAULT_TASK_DOMAIN_PAGING_TEST_OUTPUT)/host.stdout"
 	@$(PYTHON) -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "$(DEFAULT_TASK_DOMAIN_PAGING_TEST_OUTPUT)/host/report.json"
+
+# Versioned VM consumers use the exact current owner/paging graph. The aggregate
+# behavior target runs one journal writer at a time, even when make uses -j.
+TASK_DOMAIN_VM_TEST_OUTPUT ?= build/task-domain-vm-native
+DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/state
+DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/request
+DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/transition
+DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/workspace-memory
+
+.PHONY: compile-task-domain-vm-native test-task-domain-vm-native compile-native-default-task-workspace-memory
+.PHONY: compile-native-default-task-domain-vm-state test-native-default-task-domain-vm-state
+.PHONY: compile-native-default-task-domain-vm-request test-native-default-task-domain-vm-request
+.PHONY: compile-native-default-task-domain-vm-transition test-native-default-task-domain-vm-transition
+
+compile-task-domain-vm-native: compile-native-default-task-domain-vm-state compile-native-default-task-domain-vm-request compile-native-default-task-domain-vm-transition compile-native-default-task-workspace-memory
+
+test-task-domain-vm-native:
+	$(MAKE) test-native-default-task-domain-vm-state
+	$(MAKE) test-native-default-task-domain-vm-request
+	$(MAKE) test-native-default-task-domain-vm-transition
+
+compile-native-default-task-domain-vm-state: check-compiler | build
+	@test ! -e "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT.' >&2; exit 1; }
+	@mkdir -p "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)"
+	$(PYTHON) -I -S -B tests/default_task_domain_vm_state_build_support.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)/native"
+
+test-native-default-task-domain-vm-state: compile-native-default-task-domain-vm-state
+	$(PYTHON) -I -S -B tests/test_default_task_domain_vm_state.py --prepare-only \
+	  --output "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)/prepared" > "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)/prepare.stdout"
+	$(PYTHON) -I -S -B tests/test_default_task_domain_vm_state.py \
+	  --native-report "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)/native/report.json" --prepared "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)/prepared" \
+	  --output "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)/host" > "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)/host.stdout"
+	@$(PYTHON) -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)/host/report.json"
+
+compile-native-default-task-domain-vm-request: check-compiler | build
+	@test ! -e "$(DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT)" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT.' >&2; exit 1; }
+	@mkdir -p "$(DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT)"
+	$(PYTHON) -I -S -B tests/default_task_domain_vm_request_build_support.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT)/native"
+
+test-native-default-task-domain-vm-request: compile-native-default-task-domain-vm-request
+	$(PYTHON) -I -S -B tests/test_default_task_domain_vm_request.py --prepare-only \
+	  --output "$(DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT)/prepared" > "$(DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT)/prepare.stdout"
+	$(PYTHON) -I -S -B tests/test_default_task_domain_vm_request.py \
+	  --native-report "$(DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT)/native/report.json" --prepared "$(DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT)/prepared" \
+	  --output "$(DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT)/host" > "$(DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT)/host.stdout"
+	@$(PYTHON) -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "$(DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT)/host/report.json"
+
+compile-native-default-task-domain-vm-transition: check-compiler | build
+	@test ! -e "$(DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT)" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT.' >&2; exit 1; }
+	@mkdir -p "$(DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT)"
+	$(PYTHON) -I -S -B tests/default_task_domain_vm_transition_build_support.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT)/native"
+
+test-native-default-task-domain-vm-transition: compile-native-default-task-domain-vm-transition
+	$(PYTHON) -I -S -B tests/test_default_task_domain_vm_transition.py --prepare-only \
+	  --output "$(DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT)/prepared" > "$(DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT)/prepare.stdout"
+	$(PYTHON) -I -S -B tests/test_default_task_domain_vm_transition.py \
+	  --native-report "$(DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT)/native/report.json" --prepared "$(DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT)/prepared" \
+	  --output "$(DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT)/host" > "$(DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT)/host.stdout"
+	@$(PYTHON) -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "$(DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT)/host/report.json"
+
+# This workspace target admits data and checks native structure; it does not run
+# the workspace subject or activate a physical mapping.
+compile-native-default-task-workspace-memory: check-compiler | build
+	@test ! -e "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)" || { echo 'Use a fresh DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT.' >&2; exit 1; }
+	@mkdir -p "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)"
+	$(PYTHON) -I -S -B tests/default_task_workspace_memory_build_support.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/native"
