@@ -1,0 +1,94 @@
+name: Ordinary32 model data stream once
+
+on:
+  push:
+    branches:
+      - codex/hia-shared-vm-8180
+    paths:
+      - .github/workflows/ordinary32-model-data-once.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ordinary32-model-data-8180-01
+  cancel-in-progress: false
+
+jobs:
+  finite-model-data:
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read exact committed inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/ordinary32-model-data-once.yml
+            validation/ordinary32-model-data-ci-8180/request.json
+            tools/validate_ordinary32_model_stream_once.py
+            tools/bind_ordinary32_models.py
+            validation/ordinary32-model-source-closure-8180/dependency-plan.json
+            tools/ordinary32_preserved_cases.py
+            tools/ordinary32_model_stream_summary.py
+            tests/test_guest_io_native.py
+            tests/test_x86_vfs_syscall_frame.py
+            tests/test_guest_open_native.py
+            tests/test_guest_open_pio_native.py
+            tests/test_guest_open_seek_native.py
+            tests/test_guest_open_truncate_native.py
+            tests/test_guest_open_replace_native.py
+            tests/test_guest_open_otrunc_native.py
+            tests/vfs_dupfd_model.py
+            tests/test_x86_vfs_open_syscalls.py
+            tests/vfs_close_range_support.py
+            tests/vfs_unified_dispatch_support.py
+            tests/ext2_vfs_host_support.py
+            tests/usercopy_syscall_support.py
+            tests/test_ext2_vfs_bridge.py
+            tests/test_x86_vfs_truncate_syscalls.py
+            tests/test_x86_vfs_path_stat.py
+            tests/test_x86_vfs_newfstatat.py
+            tests/disk_init_process_host_support.py
+            tests/disk_init_fstat_support.py
+            tests/disk_init_path_stat_support.py
+            tests/disk_init_newfstatat_support.py
+      - name: Stream original model expectations once
+        shell: bash
+        env:
+          ORDINARY32_MODEL_REQUEST_BYTES: '12578'
+          ORDINARY32_MODEL_REQUEST_SHA256: 'b189863c7b5ada2f4c5d4804aaae5bd3fb8fb4e17db5d2dea3d656f29a6d0364'
+          ORDINARY32_MODEL_REQUEST_GIT_BLOB: 'f3306d8e51d060c57d3f8ad7131f68921b6af0a3'
+          ORDINARY32_MODEL_SCENE: ${{ runner.temp }}/heptakernel-ordinary32-model-data-8180-01
+        run: |
+          set -euo pipefail
+          umask 077
+          /usr/bin/python3 -I -S -B tools/validate_ordinary32_model_stream_once.py --repo "$GITHUB_WORKSPACE" --scene "$ORDINARY32_MODEL_SCENE"
+      - name: Export complete saved model reports and streams
+        if: ${{ always() }}
+        shell: bash
+        env:
+          ORDINARY32_MODEL_REQUEST_BYTES: '12578'
+          ORDINARY32_MODEL_REQUEST_SHA256: 'b189863c7b5ada2f4c5d4804aaae5bd3fb8fb4e17db5d2dea3d656f29a6d0364'
+          ORDINARY32_MODEL_REQUEST_GIT_BLOB: 'f3306d8e51d060c57d3f8ad7131f68921b6af0a3'
+          ORDINARY32_MODEL_SCENE: ${{ runner.temp }}/heptakernel-ordinary32-model-data-8180-01
+        run: |
+          set -euo pipefail
+          umask 077
+          /usr/bin/python3 -I -S -B tools/validate_ordinary32_model_stream_once.py --repo "$GITHUB_WORKSPACE" --scene "$ORDINARY32_MODEL_SCENE" --export-only
+      - name: Preserve the complete model-data receipt scene
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        env:
+          ORDINARY32_MODEL_SCENE: ${{ runner.temp }}/heptakernel-ordinary32-model-data-8180-01
+        with:
+          name: ordinary32-model-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.ORDINARY32_MODEL_SCENE }}
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
+          overwrite: false
