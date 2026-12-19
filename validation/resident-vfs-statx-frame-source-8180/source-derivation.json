@@ -1,0 +1,66 @@
+{
+  "schema": "heptakernel.statx-frame-candidate-source-derivation.v1",
+  "status": "NEW_SOURCE_CANDIDATE_NOT_COMPILED_OR_RUN",
+  "parent": {
+    "bytes": 154519,
+    "sha256": "3e0c611cdab56650e32be10057f87fa53d790e419a4952299675e36f8f6b5778",
+    "git_blob": "708348358e4854bbc9d9db8bd04e4dc107337e72"
+  },
+  "unit": {
+    "bytes": 51942,
+    "sha256": "968ffbd3aae6ccb38bb61249e8da96d8de898e779300c5fec6f0414c8e613fab",
+    "git_blob": "6c5c3ca053e695c52c5da336b233e41d9d5bf547"
+  },
+  "candidate": {
+    "bytes": 207199,
+    "sha256": "17a9451198631a2ce74373a47a802583154a91401b76430258daabf8eab365fc",
+    "git_blob": "80e1187db6afdc4791ce86330f2b0774a64847c9"
+  },
+  "candidate_path": "src/x86_vfs_frame_bridge_statx.hepta.in",
+  "fixed_original_profile": "hepta.hia.program.disjoint.v1",
+  "appended_unit_original_profile": "hepta.hia.program.link-views.v1",
+  "profile_note": "Only the function bodies are embedded; the existing bridge profile and imports stay fixed. Compiler and machine acceptance are pending.",
+  "exact_edits": [
+    {
+      "before": "  path_selected:bool = bool.or(path_existing,path_is_newfstatat)\n",
+      "after": "  path_preexisting:bool = bool.or(path_existing,path_is_newfstatat)\n  path_statx:u64 = const() {\"value\":332}\n  path_is_statx:bool = compare.eq(path_number,path_statx)\n  path_selected:bool = bool.or(path_preexisting,path_is_statx)\n"
+    },
+    {
+      "before": "  branch select_is_newfstatat at(select_start_q,select_start_user,select_start_state) path(select_start_q,select_start_user,select_start_state)\n",
+      "after": "  branch select_is_newfstatat at(select_start_q,select_start_user,select_start_state) extended(select_start_q,select_start_user,select_start_state,select_number)\n"
+    },
+    {
+      "before": "block path(select_path_q:readbuf,select_path_user:mutbuf,select_path_state:readbuf)\n",
+      "after": "block extended(select_extended_q:readbuf,select_extended_user:mutbuf,select_extended_state:readbuf,select_extended_number:u64)\n  select_statx:u64 = const() {\"value\":332}\n  select_is_statx:bool = compare.eq(select_extended_number,select_statx)\n  branch select_is_statx statx(select_extended_q,select_extended_user,select_extended_state) path(select_extended_q,select_extended_user,select_extended_state)\nblock statx(select_statx_q:readbuf,select_statx_user:mutbuf,select_statx_state:readbuf)\n  select_statx_result:u64 = call(select_statx_q,select_statx_user,select_statx_state) {\"function\":\"native_vfs_statx\"}\n  ret(select_statx_result)\nblock path(select_path_q:readbuf,select_path_user:mutbuf,select_path_state:readbuf)\n"
+    }
+  ],
+  "whole_forward_and_inverse_equal": true,
+  "appended_prefix_omitted": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(native_vfs_statx)\n",
+  "append_separator": "\n",
+  "complete_appended_function_body_bytes": {
+    "bytes": 51860,
+    "sha256": "6240d26146f4fc6e84a5c697b6fd704006f1256f583be04f5fb5865567f4b682",
+    "git_blob": "77d7c4af81e2e2611a0cb0fc6094641c13de3d94"
+  },
+  "base_functions": 72,
+  "new_functions": 26,
+  "total_functions": 98,
+  "changed_old_functions": [
+    "native_vfs_frame_bridge",
+    "frame_path_metadata_select"
+  ],
+  "all_other_original_function_bytes_unchanged": true,
+  "all_old_imports_exports_unchanged": true,
+  "all_call_names_resolve": true,
+  "new_imports": 0,
+  "scope": {
+    "old_frame_file_changed": false,
+    "old_owner_calls": 0,
+    "compiler_calls": 0,
+    "HIA_evaluations": 0,
+    "target_calls": 0,
+    "guest_calls": 0,
+    "dispatch_runtime_qualification": false,
+    "whole_system_gates_closed": 0
+  }
+}
