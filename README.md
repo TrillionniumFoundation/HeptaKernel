@@ -75,6 +75,31 @@ component scope or whole-system gate closure. Atomic claim concurrency and
 scheduler runtime behavior remain open.
 [Complete compiler and module build chain](validation/new-kernel-compiler-pairs-8180/README.md).
 
+The next [ready-selector caller closure](validation/ready-selector-eleven-source-8180/adoption.json)
+is adopted across **11 kernel source modules**: 27 existing call targets changed
+(20 statically reachable from exports and seven retained unreachable sites),
+while 167 existing functions, public interfaces, guards and atomic operations
+remain unchanged. Its **22 original compiler calls** produced eleven equal
+object pairs, totaling **482,744 object bytes and 475,550 text bytes** in one
+set; these calls are separate from the earlier 48 component/catalog calls and
+four compiler-reconstruction/module calls. Maintenance covers 15 test-source
+files and 56 object-digest literals while preserving all existing assertions
+and nine composer runtime tails; the old tests were not executed.
+[Independent static review](validation/ready-selector-kernel-closure-8180/actual-01/static-stack-review/README.md)
+bounds the exact changed stack object at **15,136 bytes against 15,352 bytes**
+(216 bytes remaining), conditional on one normal synchronous nonnested call,
+intact frame control and external caller memory disjoint from the active
+stack. General stack authority, scheduler runtime and the historical 196-case
+qualification remain unclaimed for this object. The next **nine source
+candidates, 554,172 bytes and 23 further call-target changes**, have source
+review and are [staged for review](validation/ready-selector-next-nine-source-8180/READY.json)
+alongside their matching comparison helper; production sources, the current
+helper and 23 object-digest literals in ten tests remain unchanged pending
+new original compiler outputs and a new exact-object stack analysis. The
+published [unsigned source-equivalence model and workflow inputs](validation/ready-selector-source-bdd-8180/CI_REQUEST.json)
+carry no adopted successful proof result. These changes leave the twenty-nine
+finite component scopes and all whole-system completion obligations unchanged.
+
 The new Kbuild inventory entry point and its workflow source are now adopted.
 An actual invocation consumed nine complete original ledgers, independently
 rebuilt **6,285 Git tree objects** over **96,081 tracked paths**, and produced
