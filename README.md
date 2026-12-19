@@ -2,7 +2,7 @@
 
 ## Current HIA component checkpoint
 
-This checkpoint indexes twenty-seven qualified component scopes. Each result is tied to its
+This checkpoint indexes twenty-nine qualified component scopes. Each result is tied to its
 original source, compiled object and retained native evidence. The project still
 has **17 whole-system gates** (12 in progress, five not implemented), **422 x86
 syscall-table rows** (39 in progress, 383 not implemented) and **347 source-family
@@ -38,6 +38,8 @@ obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 | Linux signed nanoseconds to timespec64 / old-timeval64 | 312,840 typed calls | [Signed floor normalization, short-view precedence and complete allocation checks](validation/linux-ns-time-pair-native-8180/actual-01/README.md) |
 | HIA ready selector using fls64 | 345,052 calls; 7,100 scalar-mask cycles | [Explicit provider composition, idle/invalid results and complete linked bytes](validation/x86-ready-bit-scan-native-8180/actual-01/README.md) |
 | PIT epoch elapsed lower-bound timespec64 | 264,120 typed calls | [Same-generation precondition, rational oracle and complete backed allocations](validation/net-pit-elapsed-timespec64-native-8180/actual-01/README.md) |
+| Linux generic checked integer hash | 479,625 complete returns | [Original finite native results and full artifact custody](validation/hia-hash-libexec-ci-8180/actual-01/README.md) |
+| Checked Linux byte jhash | 60,312 backed returns + 48 separate original raw FFI observations | [Byte hash contract, complete returns and linked bytes](validation/hia-hash-libexec-ci-8180/actual-01/README.md) |
 
 The three new ordinary C units each used existing HIA objects and one fresh GCC
 compile/link driver followed by one finite unit process. Time-pair validation
@@ -121,25 +123,31 @@ adds no runtime calls; ready's native composition is recorded separately above.
 [bit-scan/reciprocal build](validation/hia-scalar-library-three-8180/actual/README.md),
 [SWAB/integer-power build](validation/hia-scalar-library-five-8180/README.md).
 
-A third ordinary-library inventory now covers **nine bitmap/time components**,
-including the newly qualified `ns-time-pair`. The retained eight-component
-build's 51-case fixture passed **17 acceptances and 34 rejections** with zero
-subprocesses. Selecting seven targets introduced the `find-bit` provider
-exactly once; **16 HIA compiler calls** produced all eight expected objects.
-The totals are **50,016 object bytes, 32,945 text bytes, 9,856 metadata bytes,
-28 exports, two imports and two external CALL relocations**. This build
-exercises the new Boolean result and pure-effect admission while preserving
-strict integer type checks and the ten-component/twenty-call limit. The ninth
-entry and all previous selections passed the unchanged builder's data checks;
-its all-nine library build remains unrun.
-[Time-pair catalog adoption](validation/linux-ns-time-pair-library-adoption-8180/README.md).
-A fourth ordinary-library inventory contains the two qualified **jhash2**
-and **fixed-word jhash** source entries. Its ordinary-library build remains
-unexecuted. The integer and byte candidates have not yet been added to it.
+A third ordinary-library inventory now covers **ten bitmap/time components**,
+including `ns-time-pair` and its PIT elapsed-time consumer. The first complete
+ten-component invocation passed **20 HIA compiler calls**. Both full outputs
+for every component match the catalog: **57,040 object bytes, 36,961 text bytes,
+11,200 metadata bytes, 31 exports, three imports and three external CALL
+relocations**. All 81 original files (2,056,629 bytes) are retained. The earlier
+eight-component build and nine-entry catalog checks remain separately recorded.
+[Complete ten-component build](validation/hia-bitmap-time-library-ten-8180/actual-01/README.md),
+[PIT catalog adoption](validation/net-pit-elapsed-timespec64-catalog-8180/README.md).
+
+A fourth ordinary-library inventory now contains **four qualified hash
+components**: checked word-array jhash2, fixed-word jhash, generic checked
+integer hash and checked byte jhash. Its first complete invocation passed
+**eight HIA compiler calls**, producing **24,584 object bytes, 18,659 text bytes,
+2,688 metadata bytes and eight exports**, with no external import or relocation.
+All 40 original files (1,840,468 bytes) are retained. The two original catalog
+entries are unchanged; the added entries use the verified original native CI
+object, text and metadata identities.
+[Complete four-component hash build](validation/hia-hash-library-four-8180/actual-01/README.md).
+
 The four inventories remain separate selections. Their union and the
-qualified-component table count different scopes.
-[Bitmap/time actual build](validation/hia-bitmap-time-library-build-8180/actual/original-execution.json),
-[build selection and contracts](docs/build.md).
+qualified-component table count different scopes. These ordinary builds
+provide object reproducibility; each native qualification and kernel caller
+still requires its own evidence.
+[Build selection and contracts](docs/build.md).
 
 The three additional scalar components have passing native results:
 **47,950 generic multiply-add-divide returns**, **699,840 bit-scan returns**,
@@ -174,17 +182,23 @@ transfer gap remains explicit.
 [complete linked-byte review](validation/linux-jhash-words-source-8180/actual-native/root-linked-byte-review.json),
 [scene transfer status](validation/linux-jhash-words-source-8180/actual-native/scene-transfer-status.json).
 
-The **integer hash** and **checked byte jhash** sources and finite fixtures
-are now retained with independent arithmetic and source reviews. Their
-frozen campaigns cover **479,625** and **60,360** HIA returns respectively.
-The original libexec-resolution run 50430077468 and both jobs now report
-completed/success. Complete original reports and artifact review are in
-progress; the current table does not infer native qualification from the
-server status. The original fixtures distinguish their backed-call and
-separate raw-FFI observation scopes. Neither component is yet included in
-the qualified table.
-[Integer hash contract](docs/linux-hash-integer.md),
-[checked byte jhash contract](docs/linux-jhash-checked.md).
+The **integer hash** and **checked byte jhash** original CI jobs in run
+50430077468 completed their two HIA compilations and one GCC/native pair each.
+Their complete original reports, logs, native binaries, objects and ZIPs have
+now been independently checked. Integer hash produced **479,625 complete
+returns**, including 476,728 Linux-defined and 2,897 adapter-invalid results;
+its fingerprint is `5436f0118631dc59`. Byte jhash produced **60,360 returns**
+over 4,032 vectors, comprising **60,312 legally backed returns and 48 separate
+raw FFI observations**; its fingerprint is `299bdae3f639413c`.
+The complete saved linked text and ABI match both original objects, and the
+entire stdout streams equal their frozen expectations. The two original ZIPs
+contain **179 files and 22,822,866 uncompressed bytes**; all members and the
+three log-transferred files per job match byte for byte. These finite results
+add both components to the qualified table. Their earlier preflight failures
+and the boundaries of the checked-view contract remain preserved.
+[Original CI results and complete artifacts](validation/hia-hash-libexec-ci-8180/actual-01/README.md),
+[Integer hash ABI](compatibility/linux-hash-integer-abi.json),
+[checked byte jhash ABI](compatibility/linux-jhash-checked-abi.json).
 
 The **SWAB** and **integer-power** entries reuse their retained original
 native and fixed-bit-vector results. Current source and complete saved bytes
