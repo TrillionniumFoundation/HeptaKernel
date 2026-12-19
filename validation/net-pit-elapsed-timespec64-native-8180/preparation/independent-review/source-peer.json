@@ -1,0 +1,184 @@
+{
+  "schema": "heptakernel.net-pit-elapsed-timespec64-c-fixture-source-peer.v1",
+  "status": "EXACT_SOURCE_REVIEW_PASS_NO_MATERIAL_FINDING",
+  "reviewer": "ordinary32_review (independent reviewer K)",
+  "subject_path": "tests/net_pit_elapsed_lower_timespec64_unit.c",
+  "subject": {
+    "bytes": 14291,
+    "sha256": "2ec3e4c6f13695a7ea5364dc49829c4fe4c05794031f73bd81e545d1f28f4d0c",
+    "git_blob": "6c1f8604cd8b2c78f785385e4acc1f8f4f8bfeec"
+  },
+  "review_scope": "Complete C fixture and both complete HIA sources; saved original object identities, full ABI bytes, symbols and sole declared relocation; source-level arithmetic, allocation, sequencing and finite vector inventory. No C/HIA compilation, native execution, or original method replay.",
+  "input_identities": [
+    {
+      "role": "fixture",
+      "bytes": 14291,
+      "sha256": "2ec3e4c6f13695a7ea5364dc49829c4fe4c05794031f73bd81e545d1f28f4d0c",
+      "git_blob": "6c1f8604cd8b2c78f785385e4acc1f8f4f8bfeec"
+    },
+    {
+      "role": "adapter_source",
+      "bytes": 2414,
+      "sha256": "30872d2d6158f85f92399c9ec2b3870431da1af423f14d20e279318c1523cecb",
+      "git_blob": "1a98880b51f4113e8b719c85857a0e7aba2820b9"
+    },
+    {
+      "role": "provider_source",
+      "bytes": 3657,
+      "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+      "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+    },
+    {
+      "role": "adapter_object",
+      "bytes": 3056,
+      "sha256": "620e6c19411a2c042c42c093e9d88aaa1ab7f0c7ff93878776272f94d4721bf6",
+      "git_blob": "e75bdda9de06b0757b94945324afdb736cdac9fd"
+    },
+    {
+      "role": "provider_object",
+      "bytes": 3968,
+      "sha256": "194e4f873c35d328e928fa520df54a0ab0b045cc6a040051ff626fd16d7022e2",
+      "git_blob": "e34be1f63e9d662bcd92c354c760db0689ce061f"
+    },
+    {
+      "role": "compile_report",
+      "bytes": 5768,
+      "sha256": "65ca20207e897091646226022f9605687aba0fead094018a612bc4eb7c73d0f5",
+      "git_blob": "db59997f607d96530bd9228a3cf5c00d130114f6"
+    }
+  ],
+  "findings": [],
+  "manual_review": [
+    {
+      "area": "Typed ABI",
+      "conclusion": "The exact C prototype has one pointer and four uint64_t arguments. The adapter metadata is [mutbuf=7,u64=1,u64=1,u64=1], u32=3, effects=12, contract=1: five INTEGER register words, ordered pointer/length/first/last/quota. Linux x86-64 LP64 and little endian are checked at compile time. Return comparisons are typed uint32_t, without asserting the unused upper RAX bits."
+    },
+    {
+      "area": "Original object data",
+      "conclusion": "Both whole objects match their frozen identities. Each full 672-byte HIALVW01 section equals independently constructed source-expected records, including zero padding. The adapter export is GLOBAL FUNC at text offset 1449, length 91; the provider export is at 2334, length 71. The sole adapter relocation is PLT32 at 1333, symbol 3, addend -4, on E8 00000000. This checks structural ABI/import data, not instruction semantics or dynamic call count."
+    },
+    {
+      "area": "Admission and status precedence",
+      "conclusion": "The fixture oracle checks length below 16 first and requires status 2 with no backing-array change. For sufficient length, it rejects quota outside 1..512, first greater than last, or last at least quota, requiring status 1 and no change. This order matches the HIA entry/shape/admission blocks. All uint64_t arguments fit exactly in signed __int128 before comparisons; subtraction occurs after admission."
+    },
+    {
+      "area": "Independent rational oracle",
+      "conclusion": "For admitted delta, credited windows are max(delta-1,0). The fixture divides cycles by 1193182 to obtain whole seconds and a remainder, then floors remainder*1000000000/1193182. The HIA adapter instead floors total cycle nanoseconds and calls the ns-to-timespec provider. If cycles=q*frequency+r, floor(cycles*1e9/frequency)=q*1e9+floor(r*1e9/frequency); the two source algorithms therefore agree without copying the provider normalization implementation. The 16 hard-coded sanity rows agree with independent BigInt calculations."
+    },
+    {
+      "area": "Bounds and defined C arithmetic",
+      "conclusion": "Admission bounds delta to 0..511 and windows to 0..510. Cycles are at most 30077760; the HIA nanosecond numerator is at most 30077760000000000, within uint64_t; lower_ns is at most 25208023587, within nonnegative signed64 provider input. The C oracle uses signed/unsigned 128-bit intermediates with safe conversions. Buffer-pattern and SplitMix arithmetic are unsigned modulo 2^64, and all shift counts are below 64. Random draws have explicit sequential statements, avoiding unspecified argument-evaluation order."
+    },
+    {
+      "area": "Allocated views and full-array comparison",
+      "conclusion": "Every call receives a pointer into a real 135-byte aligned stack array. Base offsets 32,33,39 leave at least 32 bytes before and after a 64-byte capacity. Lengths are 0..15,16,17,31,64; even zero-length views have allocated backing. The expected array starts as an exact copy. Only successful cases change expected bytes 0..15 of the view to two LE64 fields. All 135 bytes, including unused capacity and both canaries, are compared after the sole target call. Counters increment around that one call, and any return-value or byte mismatch fails immediately."
+    },
+    {
+      "area": "Finite inventory and reporting",
+      "conclusion": "All four source groups and all 20 lengths times three skews agree with the independently recomputed 4402 descriptors. There are 3089 valid and 1313 invalid sufficient-length tuples. Projected calls are 264120: 211296 short, 37068 successful and 15756 invalid; the logical whole-array comparison volume is 35656200 bytes. The source verifies both per-group and total counts before printing PASS and checks output-stream errors. These are expected counts, not native observations in this peer."
+    }
+  ],
+  "actual_data_checks": {
+    "method": {
+      "bytes": 13471,
+      "sha256": "fae570c9e1aae6551f1091d2bfa5bd2eaed8fd9d0dc1a1a345dce7a6552668b3",
+      "git_blob": "7910bdf892307c5d2e25dd36891d75bbfff873d3"
+    },
+    "result": {
+      "bytes": 6753,
+      "sha256": "4886ce26ac116aa62e2c63f6edc13b2b27b6afbae86aa6e1ea9ad92586d1eab6",
+      "git_blob": "d8994d3e3a82fa21ae79b1cadb9d116e76fd96a7"
+    },
+    "terminal": {
+      "chunk_id": "37f3b1",
+      "exit_code": 0,
+      "wall_time_seconds": 0.087948571,
+      "stdout_equals_saved_result": true
+    },
+    "whole_input_rereads_unchanged": true,
+    "full_ABI_bytes_compared": 1344,
+    "tuple_descriptors": 4402,
+    "admitted_difference_values": 512,
+    "oracle_sanity_rows": 16,
+    "allocation_shapes": 60,
+    "random_final_state": "be189b101c3c8e51",
+    "random_min_quota": "65260524702291467",
+    "groups": [
+      {
+        "name": "all_delta_translations",
+        "vectors": 2048,
+        "valid_vectors": 2048,
+        "invalid_vectors": 0,
+        "calls": 122880,
+        "short_calls": 98304,
+        "success_calls": 24576,
+        "invalid_calls": 0
+      },
+      {
+        "name": "all_quota_edges",
+        "vectors": 2048,
+        "valid_vectors": 1024,
+        "invalid_vectors": 1024,
+        "calls": 122880,
+        "short_calls": 98304,
+        "success_calls": 12288,
+        "invalid_calls": 12288
+      },
+      {
+        "name": "boundary_and_sentinel",
+        "vectors": 50,
+        "valid_vectors": 17,
+        "invalid_vectors": 33,
+        "calls": 3000,
+        "short_calls": 2400,
+        "success_calls": 204,
+        "invalid_calls": 396
+      },
+      {
+        "name": "fixed_seed_full_width",
+        "vectors": 256,
+        "valid_vectors": 0,
+        "invalid_vectors": 256,
+        "calls": 15360,
+        "short_calls": 12288,
+        "success_calls": 0,
+        "invalid_calls": 3072
+      }
+    ],
+    "expected_totals": {
+      "vectors": 4402,
+      "calls": 264120,
+      "short_calls": 211296,
+      "success_calls": 37068,
+      "invalid_calls": 15756,
+      "whole_backing_bytes": 35656200
+    }
+  },
+  "execution": {
+    "independent_JavaScript_byte_and_integer_data_reader": 1,
+    "original_methods_replayed": 0,
+    "HIA_compiler": 0,
+    "C_compiler": 0,
+    "linker": 0,
+    "fixture_calls": 0,
+    "provider_calls": 0,
+    "old_native_paths": 0,
+    "custom_loader": 0,
+    "guest": 0,
+    "Git_ref_updates": 0
+  },
+  "qualification": {
+    "fixture_source_review_pass": true,
+    "C_compile_observed_by_this_review": false,
+    "new_composition_native_behavior_observed": false,
+    "machine_code_semantic_equivalence_proved": false,
+    "provider_dynamic_call_count_observed": false,
+    "all_u64_tuples_exhaustive": false,
+    "real_clock_or_IRQ_exercised": false,
+    "same_epoch_precondition_proved": false,
+    "kernel_caller_adoption": false,
+    "scheduler_or_kernel_qualified": false,
+    "stopped_legacy_paths_resumed": false
+  },
+  "remaining": "ROOT may separately review the execution recipe and perform a fresh bounded ordinary arithmetic unit. Any later native result must preserve its own originals and terminal evidence; this peer is only the exact-source/data review."
+}
