@@ -1,0 +1,111 @@
+from pathlib import Path
+import base64,gzip,hashlib,io,json,stat,tarfile
+root=Path("/workspace/scratch/8180d1087e74/source-review-02/linux-kbuild-consumer-01")
+out=root/"actual-inventory-02"
+original=Path("/workspace/scratch/8180d1087e74/source-review-02/linux-kbuild-inventory-original-44925195157")
+base=root/"validation/linux-kbuild-inventory-adoption-8180"
+def identity(raw):
+ return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+def write(path,raw):
+ path.parent.mkdir(parents=True,exist_ok=True)
+ with path.open("xb") as stream:stream.write(raw)
+ assert path.read_bytes()==raw
+ return identity(raw)
+def doc(value):
+ return (json.dumps(value,indent=2,sort_keys=True)+"\n").encode("ascii")
+terminal=json.loads(base64.b64decode("eyJpbnZvY2F0aW9uIjp7ImFyZ3YiOlsiL29wdC9jb2RleC9ydW50aW1lcy9jb2RleC1wcmltYXJ5LXJ1bnRpbWUvZGVwZW5kZW5jaWVzL3B5dGhvbi9iaW4vcHl0aG9uMyIsIi1JIiwiLVMiLCItQiIsInRvb2xzL2xpbnV4X2tidWlsZF9pbnZlbnRvcnlfcHJvZmlsZXMucHkiLCItLXJlcG8iLCIvd29ya3NwYWNlL3NjcmF0Y2gvODE4MGQxMDg3ZTc0L3NvdXJjZS1yZXZpZXctMDIvbGludXgta2J1aWxkLWNvbnN1bWVyLTAxIiwiLS1pbnZlbnRvcnkiLCIvd29ya3NwYWNlL3NjcmF0Y2gvODE4MGQxMDg3ZTc0L3NvdXJjZS1yZXZpZXctMDIvbGludXgta2J1aWxkLWludmVudG9yeS1vcmlnaW5hbC00NDkyNTE5NTE1Ny9pbnB1dHMiLCItLXJlcXVlc3RzIiwiL3dvcmtzcGFjZS9zY3JhdGNoLzgxODBkMTA4N2U3NC9zb3VyY2UtcmV2aWV3LTAyL2xpbnV4LWtidWlsZC1jb25zdW1lci0wMS9jb21wYXRpYmlsaXR5L2xpbnV4LWtidWlsZC1pbnZlbnRvcnktcHJvZmlsZS1yZXF1ZXN0cy5qc29uIiwiLS1vdXRwdXQiLCIvd29ya3NwYWNlL3NjcmF0Y2gvODE4MGQxMDg3ZTc0L3NvdXJjZS1yZXZpZXctMDIvbGludXgta2J1aWxkLWNvbnN1bWVyLTAxL2FjdHVhbC1pbnZlbnRvcnktMDIiXSwiY3dkIjoiL3dvcmtzcGFjZS9zY3JhdGNoLzgxODBkMTA4N2U3NC9zb3VyY2UtcmV2aWV3LTAyL2xpbnV4LWtidWlsZC1jb25zdW1lci0wMSIsInNvdXJjZSI6eyJwYXRoIjoidG9vbHMvbGludXhfa2J1aWxkX2ludmVudG9yeV9wcm9maWxlcy5weSIsIm1vZGUiOiIxMDA2NDQiLCJieXRlcyI6Mjk1OTcsInNoYTI1NiI6IjM3OGYwYTEwMGFkZmM0YzU1ZTA4Y2I2YmNhYzAwNzAxMTliMTA2OTY5M2U5ZWU5YTIyOTZlOTA2NzIwNWUxMjgiLCJnaXRfYmxvYiI6IjRmNmFhODRkZjVkMzU5MGZmOTc5MWRlOWUyNzY4NmUxNDkzZGFiMWQifSwicmVxdWVzdCI6eyJwYXRoIjoiY29tcGF0aWJpbGl0eS9saW51eC1rYnVpbGQtaW52ZW50b3J5LXByb2ZpbGUtcmVxdWVzdHMuanNvbiIsIm1vZGUiOiIxMDA2NDQiLCJieXRlcyI6MTAzMzksInNoYTI1NiI6IjRiNjA0ZTE1NDIxZTQ5NWM3NWUwNDkzMmE2YjFhMDgyNjRjYjdkNmVkYmViOWFhYzM4YTkxNmJjNGMyYmQ1NzEiLCJnaXRfYmxvYiI6Ijk2MWQyMGMxNDFlNzczMjlhMTdmZmIxZTdhZmI4YjJiZmY0NTAzNWEifSwiYXR0ZW1wdHNfc3RhcnRlZCI6MSwicHJpb3JfZmFpbGVkX3NvdXJjZSI6IjRhZWI1MGU3YTk3MGU1NTNjMTJlYTA4ZTcxYjVmZTcxMzljZThhZGUiLCJwcmlvcl9mYWlsdXJlX3Rlcm1pbmFsIjoiMDFkYTQ5Njc0ZjllZWY2YmE5ZmJkOWI4NDdhNjA1ZjI4MzI0MDZkNyJ9LCJpbml0aWFsIjp7ImNodW5rX2lkIjoiNzQzMTNhIiwid2FsbF90aW1lX3NlY29uZHMiOjEuMDAwNDExNjM5LCJzZXNzaW9uX2lkIjo0MDg1LCJvcmlnaW5hbF90b2tlbl9jb3VudCI6MCwib3V0cHV0IjoiIn0sImNvbXBsZXRpb24iOnsiY2h1bmtfaWQiOiJjODQzYTEiLCJ3YWxsX3RpbWVfc2Vjb25kcyI6MC4wMDAwMjQwNDYsImV4aXRfY29kZSI6MCwib3JpZ2luYWxfdG9rZW5fY291bnQiOjQ3LCJvdXRwdXQiOiJ7XCJmdWxsX0tjb25maWdfZXZhbHVhdGVkXCI6IGZhbHNlLCBcImxlZ2FjeV9tYXRyaXhfYnl0ZXNfdW5jaGFuZ2VkXCI6IHRydWUsIFwibmF0aXZlX2NhbGxzXCI6IDAsIFwicHJvZmlsZXNcIjogMjYsIFwic3RhdHVzXCI6IFwiUEFSVElBTF9FWFBMSUNJVF9TRUxFQ1RPUl9JTlZFTlRPUllfQ09OU1VNRURfTk9UX0VWQUxVQVRFRF9LQ09ORklHXCJ9XG4ifX0="))
+assert terminal["completion"]["exit_code"]==0
+write(base/"actual-02/terminals.json",doc(terminal))
+report_raw=(out/"report.json").read_bytes()
+report=json.loads(report_raw)
+assert report["profile_count"]==26 and len(report["output_files_before_report"])==78
+assert report["verified_tree_objects"]==6285
+assert report["source_report_tree_counts"]["present"] is False
+assert report["source_report_tree_counts"]["reported_value"] is None
+assert report["source_report_tree_counts"]["comparison"]=="MISSING_IN_ORIGINAL_REPORT"
+assert report["all_input_bytes_reread_equal"] is True
+assert report["legacy_matrix_bytes_unchanged"] is True
+assert report["status"]=="PARTIAL_EXPLICIT_SELECTOR_INVENTORY_CONSUMED_NOT_EVALUATED_KCONFIG"
+assert report["full_Kconfig_evaluated"] is False and report["inventory_complete"] is False
+assert report["full_rewrite_complete"] is False
+expected={row["path"]:row for row in report["output_files_before_report"]}
+actual=sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
+assert actual==sorted([*expected,"report.json"])
+members=[]
+for name in actual:
+ path=out/name
+ assert stat.S_ISREG(path.lstat().st_mode) and not path.is_symlink()
+ raw=path.read_bytes();observed=identity(raw)
+ if name!="report.json": assert observed=={k:expected[name][k] for k in ("bytes","sha256","git_blob")}
+ members.append({"path":name,"original_mode":format(stat.S_IMODE(path.stat().st_mode),"04o"),**observed})
+assert sum(row["bytes"] for row in members if row["path"]!="report.json")==report["output_bytes_before_report"]
+for name,expected_id in report["inventory_inputs"].items():
+ assert identity((original/"inputs"/name).read_bytes())==expected_id
+assert not (root/"actual-inventory-01").exists()
+write(base/"actual-02/report.json",report_raw)
+tar_mem=io.BytesIO()
+with tarfile.open(fileobj=tar_mem,mode="w",format=tarfile.USTAR_FORMAT) as tf:
+ for row in members:
+  raw=(out/row["path"]).read_bytes()
+  assert identity(raw)=={k:row[k] for k in ("bytes","sha256","git_blob")}
+  ti=tarfile.TarInfo(row["path"]);ti.size=len(raw);ti.mode=int(row["original_mode"],8);ti.mtime=0;ti.uid=0;ti.gid=0;ti.uname="";ti.gname=""
+  tf.addfile(ti,io.BytesIO(raw))
+archive=gzip.compress(tar_mem.getvalue(),compresslevel=9,mtime=0)
+with tarfile.open(fileobj=io.BytesIO(archive),mode="r:gz") as tf:
+ listed=tf.getmembers();assert [x.name for x in listed]==actual
+ for ti,row in zip(listed,members):
+  assert ti.isfile() and ti.mode==int(row["original_mode"],8)
+  raw=tf.extractfile(ti).read()
+  assert identity(raw)=={k:row[k] for k in ("bytes","sha256","git_blob")}
+write(base/"actual-02/complete-output.tar.gz",archive)
+zipraw=(original/"original-artifact.zip").read_bytes()
+assert identity(zipraw)=={"bytes":13290286,"sha256":"a9e07de928b1e49bd5179f21b570d65e11bc408ec7ae9c84dbd40d58ef028c57","git_blob":"c8f50a8fa1d53621df3ad6a66a5a8a4110857894"}
+def chunks(raw,folder):
+ encoded=base64.b64encode(raw)
+ chunk_rows=[];reassembled=[]
+ for i,start in enumerate(range(0,len(encoded),524288)):
+  text=encoded[start:start+524288]+b"\n"
+  name=folder+"/part-"+format(i,"03d")+".base64"
+  write(base/name,text)
+  chunk_rows.append({"path":name,**identity(text)})
+  reassembled.append(text[:-1])
+ assert base64.b64decode(b"".join(reassembled),validate=True)==raw
+ return {"encoding":"RFC4648_CANONICAL_BASE64_SPLIT_EVERY_524288_CHARACTERS_ONE_LF_PER_PART",
+         "reconstruction":"Concatenate each part with its one final LF removed; strict base64 decode.",
+         "decoded":identity(raw),"part_count":len(chunk_rows),"parts":chunk_rows,
+         "complete_decoded_readback_equal":True}
+zip_chunks=chunks(zipraw,"original-inventory/zip-parts")
+out_chunks=chunks(archive,"actual-02/output-archive-parts")
+write(base/"original-inventory/zip-custody.json",doc({"schema":"heptakernel.original-inventory-zip-custody.v1",
+ "status":"WHOLE_ORIGINAL_ZIP_PRESERVED_AS_DATA","run_id":44925195157,"job_id":136909631020,
+ "artifact_id":14714644342,"api_sha256":identity(zipraw)["sha256"],"whole_zip":zip_chunks,
+ "original_zip_member_count":25,"all_original_member_CRCs_previously_read":True,
+ "selected_input_files":9,"selected_input_bytes":30746440,
+ "project_methods_run":0,"compiler_calls":0,"native_calls":0}))
+write(base/"actual-02/archive-manifest.json",doc({"schema":"heptakernel.linux-kbuild-consumer-original-output-archive.v1",
+ "status":"ALL_ORIGINAL_REVISION2_OUTPUTS_PRESERVED","archive":out_chunks,"files":members,
+ "file_count":len(members),"file_bytes":sum(r["bytes"] for r in members),"whole_member_readback_equal":True,
+ "archive_member_modes_match_observed_output_modes":True,"archive_timestamps_normalized":True,
+ "consumer_methods_rerun":False}))
+old_members=[json.loads(line) for line in (original/"inputs/kconfig-arch-matrix-memberships.jsonl").read_bytes().splitlines()]
+old_um={base64.b64decode(row["path_b64"]) for row in old_members if row["arch_profile"]=="um"}
+new_um={base64.b64decode(row["path_b64"]) for row in map(json.loads,(out/"arch-um/files.jsonl").read_bytes().splitlines())}
+assert len(old_um)==1688 and len(new_um)==1690
+observed={"schema":"heptakernel.linux-kbuild-consumer-actual-observation.v1",
+ "status":"OBSERVED_NEW_REVISION2_CLI_EXIT0_PARTIAL_INVENTORY",
+ "consumer_source":report["source_relation"]["consumer_source"],
+ "terminal_completion_exit_code":terminal["completion"]["exit_code"],"report":identity(report_raw),
+ "profiles":26,"original_lexical_edges_per_profile":1935,"projected_edge_rows":26*1935,
+ "reachable_file_rows":sum(p["counts"]["reachable_regular_files"] for p in report["profiles"]),
+ "input_files":9,"input_bytes":30746440,"tracked_paths":96081,
+ "directory_objects":6284,"independent_tree_reconstructions":6285,
+ "original_report_tree_count_field_present":False,"output_files":len(members),
+ "output_bytes":sum(r["bytes"] for r in members),"legacy_matrix_bytes_unchanged":True,
+ "all_original_input_bytes_rechecked_equal":True,"original_failure_output_absent":True,
+ "UML_comparison":{"old_directory_label_reachable":len(old_um),"new_explicit_x86_header_projection_reachable":len(new_um),
+   "added_paths":[p.decode("utf-8") for p in sorted(new_um-old_um)],"removed_paths":[p.decode("utf-8") for p in sorted(old_um-new_um)]},
+ "full_Kconfig_evaluated":False,"inventory_complete":False,"full_rewrite_complete":False,
+ "old_inventory_methods_called":False,"make_calls":0,"compiler_calls":0,"native_calls":0}
+write(base/"actual-02/observation.json",doc(observed))
+print(json.dumps({"observation":observed,"zip_parts":len(zip_chunks["parts"]),
+                 "output_parts":len(out_chunks["parts"]),"output_archive":identity(archive)},sort_keys=True))

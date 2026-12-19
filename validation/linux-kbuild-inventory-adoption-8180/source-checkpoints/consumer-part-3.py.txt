@@ -1,0 +1,173 @@
+def partial_expand(operand, values):
+    changed, unresolved_variables = set(), set()
+    def replace(match):
+        name = next(group for group in match.groups() if group is not None).decode("ascii")
+        value = values[name]
+        if value["state"] == "known" and isinstance(value["value"], str) and SAFE_TOKEN.fullmatch(value["value"]):
+            changed.add(name)
+            return value["value"].encode("ascii")
+        unresolved_variables.add(name)
+        return match.group(0)
+    expanded = VAR.sub(replace, operand)
+    return expanded, sorted(changed), sorted(unresolved_variables)
+
+
+def project_inventory(inventory, profile):
+    require(profile["status"] == "PARTIAL_PINNED_KBUILD_SELECTOR_PROJECTION_NOT_EVALUATED_KCONFIG"
+            and profile["linux_commit"] == LINUX_COMMIT
+            and profile["full_Make_evaluated"] is False and profile["full_Kconfig_evaluated"] is False
+            and profile["activated_config"] is False and profile["inventory_complete"] is False,
+            "partial source profile contract")
+    values = {name: profile["direct_architecture_selector_projection"][name]
+              for name in ("SRCARCH", "HEADER_ARCH")}
+    paths, edges = inventory["paths"], inventory["edges"]
+    enriched, by_source = [], {}
+    for index, row in enumerate(edges):
+        parent = decode(row["path_b64"])
+        expanded, changed, unknown = partial_expand(decode(row["operand_b64"]), values)
+        status, target, hit = literal_target(parent, row["kind"], expanded, paths)
+        new = {**row, "selector_operand_b64": encode(expanded),
+               "selector_substituted_variables": changed,
+               "selector_unresolved_variables": unknown,
+               "selector_resolution": status,
+               "selector_target_path_b64": encode(target) if target is not None else None,
+               "selector_target_oid": hit["oid"] if hit is not None else None}
+        enriched.append(new)
+        by_source.setdefault(parent, []).append(index)
+    admitted = profile["selected_architecture_makefile"] is not None
+    seen = {b"Kconfig": (0, None, None)} if admitted else {}
+    pending = deque(seen)
+    while pending:
+        parent = pending.popleft()
+        for index in by_source.get(parent, []):
+            row = enriched[index]
+            if (row["source_context"] != "DIRECTIVE_LEXICAL_CANDIDATE"
+                    or row["selector_resolution"] != "TRACKED_REGULAR_LITERAL"):
+                continue
+            target = decode(row["selector_target_path_b64"])
+            if target not in seen:
+                seen[target] = (seen[parent][0] + 1, parent, row["line"])
+                pending.append(target)
+    counts = Counter()
+    for row in enriched:
+        parent = decode(row["path_b64"])
+        route = ("ARCH_SELECTOR_NOT_ADMITTED" if not admitted else
+                 "SOURCE_NOT_REACHED" if parent not in seen else
+                 "NON_DIRECTIVE_CONTEXT" if row["source_context"] != "DIRECTIVE_LEXICAL_CANDIDATE" else
+                 "FOLLOWED_TRACKED_FILE" if row["selector_resolution"] == "TRACKED_REGULAR_LITERAL" else
+                 "REACHED_UNRESOLVED_OR_UNFOLLOWABLE")
+        row["selector_root_route"] = route
+        row["selector_root_parent_depth"] = seen[parent][0] if parent in seen else None
+        counts[route] += 1
+    files = [{"path_b64": encode(path), "oid": paths[path]["oid"], "depth": item[0],
+              "first_parent_b64": encode(item[1]) if item[1] is not None else None,
+              "first_parent_line": item[2]} for path, item in sorted(seen.items())]
+    require(sum(counts.values()) == len(edges) and len(files) <= len(paths), "complete projected rows")
+    return enriched, files, {"status": "PARTIAL_SOURCE_SELECTOR_LEXICAL_TRAVERSAL_NOT_ACTIVE_KCONFIG",
+        "selector_bindings": values, "architecture_source_selected": admitted,
+        "counts": {**dict(sorted(counts.items())), "all_lexical_edges": len(edges),
+                   "reachable_regular_files": len(files)},
+        "undefined_or_unresolved_values_defaulted": False,
+        "source_line_content_rechecked": False, "full_Make_evaluated": False,
+        "full_Kconfig_evaluated": False, "activated_config": False,
+        "inventory_complete": False, "full_rewrite_complete": False}
+
+
+def request_batch(raw):
+    require(len(raw) <= 65536, "request batch budget")
+    document = json_value(raw)
+    require(set(document) == {"schema", "host_input_scope", "profiles"}
+            and document["schema"] == "heptakernel.linux-kbuild-inventory-requests.v1"
+            and document["host_input_scope"] == "EXPLICIT_FIXTURE_DATA_NOT_OBSERVED_HOST",
+            "request batch scope")
+    records = document["profiles"]
+    require(isinstance(records, list) and 0 < len(records) <= MAX_PROFILES, "profile bound")
+    used = set()
+    for record in records:
+        require(set(record) == {"id", "request"} and isinstance(record["id"], str)
+                and SAFE_ID.fullmatch(record["id"]) and record["id"] not in used,
+                "unique safe profile identity")
+        used.add(record["id"])
+    return document
+
+
+def run(repo, inventory_path, requests_path, output_path):
+    repo, inventory_path = Path(repo).absolute(), Path(inventory_path).absolute()
+    output_path = Path(output_path).absolute()
+    require(not output_path.exists(), "output must not exist")
+    selector, bundle, source_relation = load_selector(repo)
+    request_raw = regular_read(requests_path, 65536)
+    requests = request_batch(request_raw)
+    raw = {name: regular_read(inventory_path / name, cap) for name, cap in INPUT_CAPS.items()}
+    inventory = validate_inventory(raw)
+    output_path.mkdir(parents=True, exist_ok=False)
+    written, summaries, total = [], [], 0
+    def write(name, data):
+        nonlocal total
+        total += len(data)
+        require(total <= MAX_OUTPUT_BYTES, "aggregate output byte limit")
+        target = output_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
+            stream.write(data)
+        require(regular_read(target, len(data)) == data, "output complete readback")
+        row = {"path": name, **identity(data)}
+        written.append(row)
+        return row
+    for record in requests["profiles"]:
+        profile = selector.derive(bundle, record["request"])
+        edges, files, summary = project_inventory(inventory, profile)
+        prefix = record["id"] + "/"
+        inputs = write(prefix + "selector.json", json_bytes(profile))
+        edge_receipt = write(prefix + "edges.jsonl", b"".join(json_bytes(row) for row in edges))
+        file_receipt = write(prefix + "files.jsonl", b"".join(json_bytes(row) for row in files))
+        summary.update({"id": record["id"], "selector": inputs,
+                        "edges": edge_receipt, "files": file_receipt})
+        summaries.append(summary)
+    for name, content in raw.items():
+        require(regular_read(inventory_path / name, INPUT_CAPS[name]) == content,
+                "existing inventory bytes changed")
+    require(regular_read(requests_path, 65536) == request_raw, "requests changed")
+    fixed_readback = selector.verify_inputs(bundle)
+    check_identity(regular_read(repo / SELECTOR_PATH, SELECTOR_ID["bytes"]), SELECTOR_ID, "selector reread")
+    check_identity(regular_read(repo / RESOLVER_PATH, RESOLVER_ID["bytes"]), RESOLVER_ID, "resolver reread")
+    check_identity(regular_read(Path(__file__), 65536), source_relation["consumer_source"], "consumer reread")
+    report = {"schema": "heptakernel.linux-kbuild-inventory-consumer.v1",
+        "status": "PARTIAL_EXPLICIT_SELECTOR_INVENTORY_CONSUMED_NOT_EVALUATED_KCONFIG",
+        "linux_commit": LINUX_COMMIT, "linux_root_tree": LINUX_ROOT,
+        "requests": identity(request_raw), "host_input_scope": requests["host_input_scope"],
+        "source_relation": source_relation, "fixed_source_readback": fixed_readback,
+        "inventory_inputs": inventory["inputs"], "legacy_matrix": inventory["legacy"],
+        "legacy_matrix_bytes_unchanged": True, "all_input_bytes_reread_equal": True,
+        "verified_tree_objects": inventory["verified_tree_objects"],
+        "profiles": summaries, "profile_count": len(summaries),
+        "output_files_before_report": list(written), "output_bytes_before_report": total,
+        "source_line_content_rechecked": False,
+        "source_context_provenance": inventory["source_context_provenance"],
+        "limitations": ["Source selectors retain final-invocation premises and unresolved include effects.",
+            "Only known nonempty SRCARCH/HEADER_ARCH values are substituted; undefined values are retained literally.",
+            "Inherited lexical contexts and source lines were not independently replayed from Git blob contents here.",
+            "Possible lexical reachability is not configuration activation or complete dependency closure."],
+        "make_calls": 0, "shell_macro_calls": 0, "compiler_calls": 0, "native_calls": 0,
+        "old_inventory_CLI_or_build_calls": 0, "full_Make_evaluated": False,
+        "full_Kconfig_evaluated": False, "activated_config": False,
+        "inventory_complete": False, "full_rewrite_complete": False}
+    write("report.json", json_bytes(report))
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", required=True, type=Path)
+    parser.add_argument("--inventory", required=True, type=Path)
+    parser.add_argument("--requests", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    report = run(args.repo, args.inventory, args.requests, args.output)
+    print(json.dumps({"status": report["status"], "profiles": report["profile_count"],
+                      "legacy_matrix_bytes_unchanged": True,
+                      "full_Kconfig_evaluated": False, "native_calls": 0}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

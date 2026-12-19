@@ -1,0 +1,55 @@
+from pathlib import Path
+import base64,hashlib,io,json,stat,tarfile
+root=Path("/workspace/scratch/8180d1087e74/source-review-02/linux-kbuild-consumer-01")
+out=root/"actual-inventory-02"
+base=root/"validation/linux-kbuild-inventory-adoption-8180"
+original=Path("/workspace/scratch/8180d1087e74/source-review-02/linux-kbuild-inventory-original-44925195157")
+def identity(raw):
+ return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+report_raw=(out/"report.json").read_bytes();report=json.loads(report_raw)
+expected={row["path"]:row for row in report["output_files_before_report"]}
+names=sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
+assert names==sorted([*expected,"report.json"]) and len(names)==79
+members=[]
+for name in names:
+ path=out/name
+ assert stat.S_ISREG(path.lstat().st_mode) and not path.is_symlink()
+ raw=path.read_bytes();observed=identity(raw)
+ if name!="report.json":assert observed=={k:expected[name][k] for k in ("bytes","sha256","git_blob")}
+ members.append({"path":name,"original_mode":format(stat.S_IMODE(path.stat().st_mode),"04o"),**observed})
+archive=(base/"actual-02/complete-output.tar.gz").read_bytes()
+assert identity(archive)["sha256"]=="d7939fad298008389d0840fd048ad247522b933ec302ef87d5de899261ef1398"
+with tarfile.open(fileobj=io.BytesIO(archive),mode="r:gz") as tf:
+ archived=tf.getmembers();assert [m.name for m in archived]==names
+ for member,row in zip(archived,members):
+  assert member.isfile() and member.mode==int(row["original_mode"],8)
+  raw=tf.extractfile(member).read()
+  assert identity(raw)=={k:row[k] for k in ("bytes","sha256","git_blob")}
+for name,expected_id in report["inventory_inputs"].items():
+ assert identity((original/"inputs"/name).read_bytes())==expected_id
+zipraw=(original/"original-artifact.zip").read_bytes()
+assert identity(zipraw)=={"bytes":13290286,"sha256":"a9e07de928b1e49bd5179f21b570d65e11bc408ec7ae9c84dbd40d58ef028c57","git_blob":"c8f50a8fa1d53621df3ad6a66a5a8a4110857894"}
+assert identity((root/"tools/linux_kbuild_inventory_profiles.py").read_bytes())==report["source_relation"]["consumer_source"]
+assert not (root/"actual-inventory-01").exists()
+old=[json.loads(line) for line in (original/"inputs/kconfig-arch-matrix-memberships.jsonl").read_bytes().splitlines()]
+old_um={base64.b64decode(row["path_b64"]) for row in old if row["arch_profile"]=="um"}
+new_um={base64.b64decode(row["path_b64"]) for row in map(json.loads,(out/"arch-um/files.jsonl").read_bytes().splitlines())}
+assert len(old_um)==1688 and len(new_um)==1690
+record={"schema":"heptakernel.linux-kbuild-consumer-archive-readback.v1",
+ "status":"PASS_ORIGINAL_DATA_ONLY_READBACK_AFTER_ENOSPC",
+ "files":members,"file_count":len(members),"file_bytes":sum(r["bytes"] for r in members),
+ "archive":identity(archive),"archive_all_regular_files_readback_equal":True,
+ "archive_member_modes_match_observed_output_modes":True,"archive_timestamps_normalized":True,
+ "report":identity(report_raw),"consumer_source":report["source_relation"]["consumer_source"],
+ "original_zip":identity(zipraw),"original_nine_inputs":report["inventory_inputs"],
+ "original_inputs_bytes":sum(row["bytes"] for row in report["inventory_inputs"].values()),
+ "all_original_input_bytes_rechecked_equal":True,"original_failure_output_absent":True,
+ "profile_count":len(report["profiles"]),
+ "reachable_file_rows":sum(p["counts"]["reachable_regular_files"] for p in report["profiles"]),
+ "projected_edge_rows":sum(p["counts"]["all_lexical_edges"] for p in report["profiles"]),
+ "UML_comparison":{"old_directory_label_reachable":len(old_um),"new_explicit_x86_header_projection_reachable":len(new_um),
+ "added_paths":[p.decode("utf-8") for p in sorted(new_um-old_um)],"removed_paths":[p.decode("utf-8") for p in sorted(old_um-new_um)]},
+ "write_operations":0,"consumer_calls":0,"old_inventory_methods_called":False,
+ "make_calls":0,"compiler_calls":0,"native_calls":0,"full_Kconfig_evaluated":False,
+ "inventory_complete":False,"full_rewrite_complete":False}
+print(json.dumps(record,indent=2,sort_keys=True))

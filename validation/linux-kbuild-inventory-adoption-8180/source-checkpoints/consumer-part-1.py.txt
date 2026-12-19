@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Consume pinned selector projections in a partial lexical inventory.
+
+No Makefile, shell macro, old inventory module, compiler or native subject is
+executed. Undefined selector variables remain literal, unresolved operands.
+The existing 21-directory matrix is read and preserved, never overwritten.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import base64
+from collections import Counter, deque
+import hashlib
+import json
+from pathlib import Path
+import posixpath
+import re
+import stat
+import types
+
+LINUX_COMMIT = "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
+LINUX_ROOT = "d07c331ebf5acbde9ebf9caea9eac6e33b07ad77"
+SELECTOR_PATH = "tools/linux_kbuild_arch_profiles.py"
+SELECTOR_ID = {"bytes": 30114,
+    "sha256": "c6a1aa1e2c8b6d8bd9a3bafb48e218fb946863500a1b7491d45416b4a2afd15a",
+    "git_blob": "f4008ea029e638f73c838c160b2ed9e5286863e9"}
+RESOLVER_PATH = "tools/linux_kconfig_include_targets.py"
+RESOLVER_ID = {"bytes": 10750,
+    "sha256": "c3544eba8104ec5bf27e41cdc0a468028ace0bac6c472860dd0228d3fd5334ba",
+    "git_blob": "b68e09abb2b491e4a1770a1979173ec16876e2b1"}
+ARCHES = ("alpha", "arc", "arm", "arm64", "csky", "hexagon", "loongarch",
+          "m68k", "microblaze", "mips", "nios2", "openrisc", "parisc",
+          "powerpc", "riscv", "s390", "sh", "sparc", "um", "x86", "xtensa")
+MAX_PROFILES = 32
+MAX_PATHS = 150000
+MAX_DIRECTORIES = 20000
+MAX_EDGES = 10000
+MAX_LINE_BYTES = 65536
+MAX_OUTPUT_BYTES = 128 * 1024 * 1024
+INPUT_CAPS = {
+    "report.json": 1024 * 1024,
+    "source-paths.jsonl": 64 * 1024 * 1024,
+    "directory-objects.jsonl": 8 * 1024 * 1024,
+    "kconfig-source-edges.jsonl": 8 * 1024 * 1024,
+    "kconfig-literal-targets.jsonl": 8 * 1024 * 1024,
+    "kconfig-literal-targets-report.json": 1024 * 1024,
+    "kconfig-arch-matrix-memberships.jsonl": 64 * 1024 * 1024,
+    "kconfig-arch-matrix-union.jsonl": 16 * 1024 * 1024,
+    "kconfig-arch-matrix-report.json": 1024 * 1024,
+}
+OID = re.compile(r"[0-9a-f]{40}\Z")
+SAFE_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}\Z")
+SAFE_TOKEN = re.compile(r"[A-Za-z0-9_.-]{1,128}\Z")
+VAR = re.compile(rb"\$\((SRCARCH|HEADER_ARCH)\)|\$\{(SRCARCH|HEADER_ARCH)\}|\$(SRCARCH|HEADER_ARCH)\b")
+DYNAMIC = b"$*?[]\\"
+KINDS = {"source", "rsource", "osource", "orsource"}
+CONTEXTS = {"DIRECTIVE_LEXICAL_CANDIDATE", "HELP_TEXT_LEXICAL_ONLY",
+            "UNRESOLVED_PHYSICAL_CONTINUATION", "UNRESOLVED_MIXED_HELP_INDENTATION"}
+
+
+class InventoryProfileError(ValueError):
+    pass
+
+
+def require(condition, message):
+    if not condition:
+        raise InventoryProfileError(message)
+
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii")
+                                     + b"\0" + raw).hexdigest()}
+
+
+def check_identity(raw, expected, label):
+    observed = identity(raw)
+    require(observed == expected, "whole identity: " + label)
+    return observed
+
+
+def regular_read(path, cap):
+    path = Path(path).absolute()
+    cursor = Path(path.anchor)
+    for part in path.parts[1:]:
+        cursor /= part
+        info = cursor.lstat()
+        require(not stat.S_ISLNK(info.st_mode), "input symlink")
+        if cursor != path:
+            require(stat.S_ISDIR(info.st_mode), "input ancestor")
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_size <= cap,
+            "input regular file and budget")
+    with path.open("rb") as stream:
+        raw = stream.read(cap + 1)
+    after = path.lstat()
+    fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(before, f) == getattr(after, f) for f in fields)
+            and len(raw) == before.st_size and len(raw) <= cap,
+            "input changed or exceeded budget")
+    return raw
+
+
+def no_duplicate_pairs(pairs):
+    out = {}
+    for key, value in pairs:
+        require(key not in out, "duplicate JSON key")
+        out[key] = value
+    return out
+
+
+def json_value(raw):
+    def bad_constant(value):
+        raise InventoryProfileError("nonfinite JSON constant: " + value)
+    return json.loads(raw.decode("utf-8", errors="strict"),
+                      object_pairs_hook=no_duplicate_pairs,
+                      parse_constant=bad_constant)
+
+
+def json_bytes(value):
+    return (json.dumps(value, ensure_ascii=True, sort_keys=True,
+                       separators=(",", ":")) + "\n").encode("ascii")
+
+
+def rows(raw, cap):
+    require(not raw or raw.endswith(b"\n"), "truncated JSONL")
+    lines = raw.split(b"\n")[:-1] if raw else []
+    require(len(lines) <= cap and all(0 < len(line) <= MAX_LINE_BYTES
+                                     for line in lines), "JSONL row budget")
+    result = [json_value(line) for line in lines]
+    require(all(isinstance(row, dict) for row in result), "JSONL object rows")
+    return result
+
+
+def encode(value):
+    return base64.b64encode(value).decode("ascii")
+
+
+def decode(value):
+    require(isinstance(value, str), "base64 text")
+    decoded = base64.b64decode(value, validate=True)
+    require(encode(decoded) == value, "canonical base64")
+    return decoded
+
+
+def path_rows(raw, maximum, directory=False):
+    result, previous = {}, None
+    for row in rows(raw, maximum):
+        path = decode(row["path_b64"])
+        require(path and len(path) <= 4096 and b"\0" not in path
+                and all(part not in (b"", b".", b"..") for part in path.split(b"/"))
+                and (previous is None or previous < path), "ordered safe Git byte path")
+        previous = path
+        try:
+            display = path.decode("utf-8", errors="strict")
+        except UnicodeDecodeError:
+            display = None
+        require(row.get("path") == display and OID.fullmatch(row.get("oid", "")),
+                "path display or object identity")
+        kinds = {"040000": "tree"} if directory else {
+            "100644": "blob", "100755": "blob", "120000": "blob", "160000": "commit"}
+        require(row.get("mode") in kinds and row.get("type") == kinds[row["mode"]],
+                "Git mode/type")
+        if not directory:
+            require((row["type"] == "commit" and row.get("size") is None)
+                    or (row["type"] == "blob" and type(row.get("size")) is int
+                        and row["size"] >= 0), "Git entry size")
+        result[path] = row
+    return result
+
+
+def verify_tree(paths, directories, expected_root):
+    require(OID.fullmatch(expected_root) is not None, "expected root identity")
+    expected = {b"": expected_root, **{p: row["oid"] for p, row in directories.items()}}
+    children = {p: [] for p in expected}
+    require(not set(paths).intersection(directories), "file/directory collision")
+    for is_directory, group in ((False, paths), (True, directories)):
+        for path, row in group.items():
+            parent, _, name = path.rpartition(b"/")
+            require(parent in children, "missing parent Git directory")
+            mode = b"40000" if is_directory else row["mode"].encode("ascii")
+            key = name + (b"/" if is_directory else b"")
+            children[parent].append((key, mode, name, row["oid"]))
+    for path in sorted(children, key=lambda p: (p.count(b"/"), p), reverse=True):
+        payload = b"".join(mode + b" " + name + b"\0" + bytes.fromhex(oid)
+                           for _, mode, name, oid in sorted(children[path]))
+        actual = hashlib.sha1(b"tree " + str(len(payload)).encode("ascii")
+                              + b"\0" + payload).hexdigest()
+        require(actual == expected[path], "complete Git tree reconstruction")
+    return len(children)
+
+

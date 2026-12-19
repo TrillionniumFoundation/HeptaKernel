@@ -1,0 +1,183 @@
+def literal_target(parent: bytes, kind: str, operand: bytes, paths: dict):
+    """Pure byte-path projection; no environmental or filesystem resolution."""
+    if not operand or b"\0" in operand:
+        return "UNRESOLVED_LITERAL_SYNTAX", None, None
+    if operand[:1] == b'"':
+        if len(operand) < 3 or operand[-1:] != b'"':
+            return "UNRESOLVED_LITERAL_SYNTAX", None, None
+        target = operand[1:-1]
+    elif operand[:1] == b"'":
+        return "UNRESOLVED_LITERAL_SYNTAX", None, None
+    else:
+        target = operand
+    if (not target or any(x in target for x in (b'"', b"'", b"#"))
+            or any(x in target for x in (b" ", b"\t", b"\r", b"\n"))):
+        return "UNRESOLVED_LITERAL_SYNTAX", None, None
+    if any(byte in DYNAMIC for byte in target):
+        return "UNRESOLVED_VARIABLE_GLOB_OR_ESCAPE", None, None
+    # Kconfig source/osource are relative to srctree; rsource/orsource to
+    # directory of the current source. Never follow absolute or parent escapes.
+    if target.startswith(b"/"):
+        return "OUTSIDE_TRACKED_TREE", None, None
+    anchor = posixpath.dirname(parent) if kind in ("rsource", "orsource") else b""
+    resolved = posixpath.normpath(posixpath.join(anchor, target))
+    if resolved in (b".", b"..") or resolved.startswith(b"../"):
+        return "OUTSIDE_TRACKED_TREE", None, None
+    hit = paths.get(resolved)
+    if hit is None:
+        return ("OPTIONAL_UNTRACKED_LITERAL" if kind in ("osource", "orsource")
+                else "REQUIRED_UNTRACKED_LITERAL"), resolved, None
+    return ("TRACKED_REGULAR_LITERAL" if hit["mode"] in ("100644", "100755")
+            and hit["type"] == "blob" else "TRACKED_NONREGULAR_LITERAL"), resolved, hit
+
+
+def function_text(raw, name):
+    source = raw.decode("utf-8", errors="strict")
+    found = [node for node in ast.parse(source).body
+             if isinstance(node, ast.FunctionDef) and node.name == name]
+    require(len(found) == 1, "unique source function")
+    node = found[0]
+    return "".join(source.splitlines(keepends=True)[node.lineno-1:node.end_lineno]).encode("utf-8")
+
+
+def load_selector(repo):
+    repo = Path(repo).absolute()
+    source = regular_read(repo / SELECTOR_PATH, SELECTOR_ID["bytes"])
+    check_identity(source, SELECTOR_ID, "new selector")
+    original = regular_read(repo / RESOLVER_PATH, RESOLVER_ID["bytes"])
+    check_identity(original, RESOLVER_ID, "old resolver source used only as data")
+    current = regular_read(Path(__file__), 65536)
+    body = function_text(original, "literal_target")
+    require(body == function_text(current, "literal_target"), "complete pure resolver body")
+    module = types.ModuleType("_hepta_fixed_kbuild_selector")
+    module.__file__ = str(repo / SELECTOR_PATH)
+    exec(compile(source, module.__file__, "exec", dont_inherit=True, optimize=0), module.__dict__)
+    bundle = module.load_sources(repo)
+    require(tuple(bundle["manifest"]["arch_directories"]) == ARCHES, "fixed architecture set")
+    return module, bundle, {"selector": SELECTOR_ID, "resolver_source": RESOLVER_ID,
+        "complete_copied_pure_function": identity(body),
+        "old_module_imported": False, "old_build_or_CLI_called": False,
+        "consumer_source": identity(current)}
+
+
+def checked_edges(raw, source_raw, paths):
+    original = rows(source_raw, MAX_EDGES)
+    enriched = rows(raw, MAX_EDGES)
+    require(len(original) == len(enriched), "complete literal edge set")
+    seen = set()
+    for source, row in zip(original, enriched):
+        require(all(row.get(key) == value for key, value in source.items()),
+                "original edge fields retained")
+        path = decode(row["path_b64"])
+        require(path in paths and paths[path]["mode"] in ("100644", "100755")
+                and paths[path]["oid"] == row["blob_oid"], "source edge Git identity")
+        require(type(row["line"]) is int and 0 < row["line"] <= 1000000
+                and row["kind"] in KINDS and row["source_context"] in CONTEXTS,
+                "edge kind, line and lexical context")
+        key = (path, row["line"])
+        require(key not in seen, "duplicate source edge")
+        seen.add(key)
+        operand = decode(row["operand_b64"])
+        require(len(operand) <= 16384, "operand budget")
+        status, target, hit = literal_target(path, row["kind"], operand, paths)
+        require(row["resolution"] == status
+                and row["target_path_b64"] == (encode(target) if target is not None else None)
+                and row["target_oid"] == (hit["oid"] if hit is not None else None)
+                and row["target_mode"] == (hit["mode"] if hit is not None else None),
+                "original literal resolution")
+    return enriched
+
+
+def check_legacy_matrix(report, membership_raw, union_raw, paths, base, literal_sha):
+    require(report["schema"] == "heptakernel.linux-kconfig-arch-matrix.v1"
+            and report["status"] == "PARTIAL_LEXICAL_ARCH_ROOT_REACHABILITY_NOT_EVALUATED"
+            and report["inventory_complete"] is False and report["full_rewrite_complete"] is False
+            and report["linux_commit"] == base["linux_commit"]
+            and report["linux_root_tree"] == base["linux_root_tree"]
+            and report["source_paths_sha256"] == base["source_paths_sha256"]
+            and report["source_literal_sha256"] == literal_sha,
+            "legacy matrix source contract")
+    require(report["membership_sha256"] == hashlib.sha256(membership_raw).hexdigest()
+            and report["union_sha256"] == hashlib.sha256(union_raw).hexdigest(),
+            "legacy complete output hashes")
+    require([p["arch_profile"] for p in report["profiles"]] == list(ARCHES),
+            "legacy 21 directory order")
+    by_arch = {arch: set() for arch in ARCHES}
+    by_path = {}
+    members = rows(membership_raw, MAX_PATHS * len(ARCHES))
+    for row in members:
+        arch, path = row["arch_profile"], decode(row["path_b64"])
+        require(arch in by_arch and path in paths
+                and paths[path]["mode"] in ("100644", "100755")
+                and row["oid"] == paths[path]["oid"]
+                and type(row["depth"]) is int and row["depth"] >= 0
+                and path not in by_arch[arch], "legacy membership relation")
+        by_arch[arch].add(path)
+        by_path.setdefault(path, []).append(arch)
+    union = rows(union_raw, MAX_PATHS)
+    require(len(union) == len(by_path), "legacy union size")
+    for row in union:
+        path = decode(row["path_b64"])
+        require(path in by_path and row["arch_profiles"] == by_path.pop(path)
+                and row["oid"] == paths[path]["oid"], "legacy union membership")
+    require(not by_path and all(b"Kconfig" in selected for selected in by_arch.values()),
+            "legacy complete union and roots")
+    counts = report["counts"]
+    require(counts["architecture_profiles"] == len(ARCHES)
+            and counts["membership_rows"] == len(members)
+            and counts["union_reachable_files"] == len(union)
+            and counts["intersection_reachable_files"] == len(set.intersection(*by_arch.values()))
+            and all(p["reachable_files"] == len(by_arch[p["arch_profile"]])
+                    and p["lexical_edges"] == base["counts"]["kconfig_source_edges"]
+                    for p in report["profiles"]), "legacy matrix counts")
+    return {"status": "UNCHANGED_21_DIRECTORY_LEXICAL_MATRIX_CHECKED_AS_DATA",
+            "counts": counts, "recomputed": False,
+            "profile_origin": "SYNTHETIC_DIRECTORY_LABELS_NOT_KBUILD_ENVIRONMENT"}
+
+
+def validate_inventory(raw, expected_root=LINUX_ROOT):
+    require(set(raw) == set(INPUT_CAPS), "exact inventory inputs")
+    for path, content in raw.items():
+        require(isinstance(content, bytes) and len(content) <= INPUT_CAPS[path],
+                "complete inventory byte budget")
+    base = json_value(raw["report.json"])
+    literal = json_value(raw["kconfig-literal-targets-report.json"])
+    require(base["schema"] == "heptakernel.pinned-linux-tree-inventory.v1"
+            and base["status"] == "PARTIAL_SOURCE_INVENTORY_NOT_LINUX_IMPLEMENTATION"
+            and base["linux_commit"] == LINUX_COMMIT and base["linux_root_tree"] == expected_root
+            and base["inventory_complete"] is False and base["linux_full_rewrite_complete"] is False,
+            "base inventory scope")
+    require(literal["schema"] == "heptakernel.linux-kconfig-literal-targets.v1"
+            and literal["status"] == "PARTIAL_LITERAL_TARGETS_NOT_ACTIVE_KCONFIG_GRAPH"
+            and literal["linux_commit"] == LINUX_COMMIT and literal["linux_root_tree"] == expected_root
+            and literal["inventory_complete"] is False and literal["full_rewrite_complete"] is False,
+            "literal inventory scope")
+    for name, field in (("source-paths.jsonl", "source_paths_sha256"),
+                        ("directory-objects.jsonl", "directory_objects_sha256"),
+                        ("kconfig-source-edges.jsonl", "kconfig_source_edges_sha256")):
+        require(hashlib.sha256(raw[name]).hexdigest() == base[field], "inventory digest: " + name)
+    require(literal["upstream_paths_sha256"] == base["source_paths_sha256"]
+            and literal["upstream_edges_sha256"] == base["kconfig_source_edges_sha256"]
+            and literal["source_sha256"] == hashlib.sha256(raw["kconfig-literal-targets.jsonl"]).hexdigest(),
+            "literal upstream ledger bindings")
+    paths = path_rows(raw["source-paths.jsonl"], MAX_PATHS)
+    directories = path_rows(raw["directory-objects.jsonl"], MAX_DIRECTORIES, directory=True)
+    trees = verify_tree(paths, directories, expected_root)
+    require(trees == base["git_tree_objects_verified"]
+            and len(paths) == base["counts"]["tracked_paths"]
+            and len(directories) == base["counts"]["directory_tree_objects"], "tree ledger counts")
+    edges = checked_edges(raw["kconfig-literal-targets.jsonl"], raw["kconfig-source-edges.jsonl"], paths)
+    require(len(edges) == base["counts"]["kconfig_source_edges"]
+            == literal["counts"]["all_lexical_edges"], "edge ledger counts")
+    legacy = check_legacy_matrix(json_value(raw["kconfig-arch-matrix-report.json"]),
+        raw["kconfig-arch-matrix-memberships.jsonl"], raw["kconfig-arch-matrix-union.jsonl"],
+        paths, base, literal["source_sha256"])
+    require(b"Kconfig" in paths and paths[b"Kconfig"]["mode"] in ("100644", "100755"),
+            "tracked regular root Kconfig")
+    return {"paths": paths, "edges": edges, "legacy": legacy,
+            "verified_tree_objects": trees, "linux_root_tree": expected_root,
+            "inputs": {name: identity(content) for name, content in raw.items()},
+            "source_line_content_rechecked": False,
+            "source_context_provenance": "PRESERVED_EXISTING_LITERAL_INVENTORY_NOT_REPARSED"}
+
+

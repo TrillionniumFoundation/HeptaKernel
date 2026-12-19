@@ -1,0 +1,58 @@
+import hashlib,io,json,os,pathlib,stat,urllib.parse,urllib.request,zipfile
+ROOT=pathlib.Path("/workspace/scratch/8180d1087e74/source-review-02/linux-kbuild-inventory-original-44925195157")
+URL=os.environ["ORIGINAL_ARTIFACT_DOWNLOAD_URL"]
+EXPECTED_BYTES=13290286
+EXPECTED_SHA="a9e07de928b1e49bd5179f21b570d65e11bc408ec7ae9c84dbd40d58ef028c57"
+assert urllib.parse.urlparse(URL).scheme=="https"
+with urllib.request.urlopen(URL,timeout=25) as response:
+    assert response.status==200
+    final_host=urllib.parse.urlparse(response.geturl()).hostname
+    raw=response.read(EXPECTED_BYTES+1)
+assert len(raw)==EXPECTED_BYTES and hashlib.sha256(raw).hexdigest()==EXPECTED_SHA
+def identity(data):
+    return {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),
+            "git_blob":hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()}
+seen=set(); members=[]; total=0
+with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+    infos=archive.infolist()
+    assert 0<len(infos)<=512
+    for info in infos:
+        name=info.filename
+        parts=name.rstrip("/").split("/")
+        assert name and not name.startswith("/") and "\\" not in name
+        assert all(p not in ("",".","..") for p in parts)
+        assert name not in seen and not info.flag_bits&1
+        seen.add(name)
+        mode=(info.external_attr>>16)&0xffff
+        if info.is_dir():
+            assert stat.S_IFMT(mode) in (0,stat.S_IFDIR) and info.file_size==0
+            continue
+        assert stat.S_IFMT(mode) in (0,stat.S_IFREG)
+        assert info.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)
+        assert info.file_size<=64*1024*1024
+        total+=info.file_size
+        assert total<=200*1024*1024
+        data=archive.read(info)
+        assert len(data)==info.file_size
+        members.append({"archive_member":name,"original_mode":format(mode,"06o"),
+                        "CRC32":format(info.CRC,"08x"),"compression":info.compress_type,
+                        "compressed_bytes":info.compress_size,**identity(data)})
+ROOT.mkdir(parents=True,exist_ok=False)
+path=ROOT/"original-artifact.zip"
+fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+with os.fdopen(fd,"wb") as stream: stream.write(raw)
+assert path.read_bytes()==raw and stat.S_IMODE(path.stat().st_mode)==0o600
+report={"schema":"heptakernel.original-inventory-artifact-custody.v1",
+        "status":"ORIGINAL_ZIP_AND_ALL_MEMBER_BYTES_VERIFIED_DATA_ONLY",
+        "original_run":44925195157,"original_attempt":1,"original_job":136909631020,
+        "original_head":"91dd3a68d956730b3944e6d8569deaa442085b17",
+        "artifact_id":14714644342,"api_digest":"sha256:"+EXPECTED_SHA,
+        "zip":identity(raw),"saved_zip_mode":"0600","download_final_host":final_host,
+        "member_files":len(members),"member_bytes":total,"members":members,
+        "all_member_CRC_reads_completed":True,"members_extracted_for_execution":False,
+        "old_inventory_methods_called":False,"new_consumer_CLI_called":False,
+        "make_calls":0,"compiler_calls":0,"native_calls":0}
+with (ROOT/"artifact-members.json").open("x",encoding="utf-8") as stream:
+    stream.write(json.dumps(report,indent=2,sort_keys=True)+"\n")
+print(json.dumps({"root":str(ROOT),"zip":report["zip"],"files":len(members),
+                  "member_bytes":total,"all_CRC_read":True,"subject_calls":0},sort_keys=True))

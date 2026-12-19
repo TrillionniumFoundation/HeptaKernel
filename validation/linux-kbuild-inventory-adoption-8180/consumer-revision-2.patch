@@ -1,0 +1,57 @@
+--- a/tools/linux_kbuild_inventory_profiles.py
++++ b/tools/linux_kbuild_inventory_profiles.py
+@@ -329,6 +329,27 @@
+             "profile_origin": "SYNTHETIC_DIRECTORY_LABELS_NOT_KBUILD_ENVIRONMENT"}
+ 
+ 
++def source_tree_counts(base, trees, paths, directories):
++    """Check reported counts without inventing an absent historical field."""
++    counts = base.get("counts")
++    require(isinstance(counts, dict), "tree ledger counts object")
++    for key, observed in (("tracked_paths", paths), ("directory_tree_objects", directories)):
++        require(type(counts.get(key)) is int and counts[key] == observed,
++                "tree ledger counts: " + key)
++    present = "git_tree_objects_verified" in base
++    reported = base.get("git_tree_objects_verified")
++    if present:
++        require(type(reported) is int and reported == trees,
++                "reported tree verification count")
++    return {"field": "git_tree_objects_verified", "present": present,
++            "reported_value": reported,
++            "comparison": ("MATCHES_INDEPENDENT_RECONSTRUCTION" if present
++                           else "MISSING_IN_ORIGINAL_REPORT"),
++            "independent_reconstructed_tree_objects": trees,
++            "independent_reconstructed_tracked_paths": paths,
++            "independent_reconstructed_directory_objects": directories}
++
++
+ def validate_inventory(raw, expected_root=LINUX_ROOT):
+     require(set(raw) == set(INPUT_CAPS), "exact inventory inputs")
+     for path, content in raw.items():
+@@ -357,9 +378,7 @@
+     paths = path_rows(raw["source-paths.jsonl"], MAX_PATHS)
+     directories = path_rows(raw["directory-objects.jsonl"], MAX_DIRECTORIES, directory=True)
+     trees = verify_tree(paths, directories, expected_root)
+-    require(trees == base["git_tree_objects_verified"]
+-            and len(paths) == base["counts"]["tracked_paths"]
+-            and len(directories) == base["counts"]["directory_tree_objects"], "tree ledger counts")
++    reported_tree_counts = source_tree_counts(base, trees, len(paths), len(directories))
+     edges = checked_edges(raw["kconfig-literal-targets.jsonl"], raw["kconfig-source-edges.jsonl"], paths)
+     require(len(edges) == base["counts"]["kconfig_source_edges"]
+             == literal["counts"]["all_lexical_edges"], "edge ledger counts")
+@@ -370,6 +389,7 @@
+             "tracked regular root Kconfig")
+     return {"paths": paths, "edges": edges, "legacy": legacy,
+             "verified_tree_objects": trees, "linux_root_tree": expected_root,
++            "source_report_tree_counts": reported_tree_counts,
+             "inputs": {name: identity(content) for name, content in raw.items()},
+             "source_line_content_rechecked": False,
+             "source_context_provenance": "PRESERVED_EXISTING_LITERAL_INVENTORY_NOT_REPARSED"}
+@@ -517,6 +537,7 @@
+         "inventory_inputs": inventory["inputs"], "legacy_matrix": inventory["legacy"],
+         "legacy_matrix_bytes_unchanged": True, "all_input_bytes_reread_equal": True,
+         "verified_tree_objects": inventory["verified_tree_objects"],
++        "source_report_tree_counts": inventory["source_report_tree_counts"],
+         "profiles": summaries, "profile_count": len(summaries),
+         "output_files_before_report": list(written), "output_bytes_before_report": total,
+         "source_line_content_rechecked": False,

@@ -1,0 +1,26 @@
+--- a/.github/workflows/linux-inventory.yml
++++ b/.github/workflows/linux-inventory.yml
+@@ -1146,6 +1146,15 @@
+           print("FULL_LINUX_REWRITE: HOLD")
+           PY
+ 
++      - name: Consume explicit Kbuild selector projections as partial inventory
++        shell: bash
++        run: |
++          set -euo pipefail
++          python3 -I -S -B tools/linux_kbuild_inventory_profiles.py \
++            --repo . --inventory build/linux-inventory \
++            --requests compatibility/linux-kbuild-inventory-profile-requests.json \
++            --output build/linux-inventory/kbuild-explicit-profiles
++
+       - name: Retain pinned, replayable inventory as an artifact
+         if: always()
+         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+@@ -1170,6 +1179,7 @@
+             build/linux-inventory/kconfig-arch-matrix-memberships.jsonl
+             build/linux-inventory/kconfig-arch-matrix-union.jsonl
+             build/linux-inventory/kconfig-arch-matrix-report.json
++            build/linux-inventory/kbuild-explicit-profiles/
+             build/linux-inventory/directory-objects.jsonl
+             build/linux-inventory/uapi-paths.jsonl
+             build/linux-inventory/uapi-macro-rows.jsonl

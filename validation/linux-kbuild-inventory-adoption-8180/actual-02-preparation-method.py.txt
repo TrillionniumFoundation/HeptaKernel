@@ -1,0 +1,32 @@
+from pathlib import Path
+import hashlib,json
+root=Path("/workspace/scratch/8180d1087e74/source-review-02/linux-kbuild-consumer-01")
+inputs=Path("/workspace/scratch/8180d1087e74/source-review-02/linux-kbuild-inventory-original-44925195157/inputs")
+expected=[{"CRC32":"9a4261e3","archive_member":"report.json","bytes":4323,"compressed_bytes":1887,"compression":8,"git_blob":"12bacdf60af1013abfc0345a699ce6a913e54b0c","original_mode":"100644","sha256":"a8c40e7192b891802130ec3b0f7030f8bced6ad3488cca4289161170a040bb0f","output_name":"report.json"},{"CRC32":"3e173e2d","archive_member":"source-paths.jsonl","bytes":20179519,"compressed_bytes":4358377,"compression":8,"git_blob":"7ce363113f51c7d223bb32a809b46707b16ae642","original_mode":"100644","sha256":"23d848e7824f55af7bf9e587f8e8d8e6fac2207aa69f3505b4568ea174e39d97","output_name":"source-paths.jsonl"},{"CRC32":"7de39479","archive_member":"directory-objects.jsonl","bytes":1079678,"compressed_bytes":252270,"compression":8,"git_blob":"44789c5eedfaadd636eaef7ef787bb269cbdc702","original_mode":"100644","sha256":"0ad9b3bd7c9e520daa5e740be09fcffe73f4b6637a1b7b333fd71e052412df7b","output_name":"directory-objects.jsonl"},{"CRC32":"8a0acd33","archive_member":"kconfig-source-edges.jsonl","bytes":422812,"compressed_bytes":37997,"compression":8,"git_blob":"1e5f2b6d628ad83339f359b45e4c54c57035fad8","original_mode":"100644","sha256":"f887c2d371a745e7bcd28f5be4a476295e4aebd1be5eb11d769810d297a06189","output_name":"kconfig-source-edges.jsonl"},{"CRC32":"273b4e17","archive_member":"kconfig-literal-targets.jsonl","bytes":857819,"compressed_bytes":102745,"compression":8,"git_blob":"0c2ffb88fbffed730283ecf52007c8965b7d4132","original_mode":"100644","sha256":"9efb17b55a8c643e906a1634a7c3a18864828d84c6e405e0ac31e96d15c1ca0b","output_name":"kconfig-literal-targets.jsonl"},{"CRC32":"68aa4491","archive_member":"kconfig-literal-targets-report.json","bytes":1436,"compressed_bytes":845,"compression":8,"git_blob":"8fde188c97aeddb1f8ae583c53ac91104fca0574","original_mode":"100644","sha256":"fe4911652aef93fccde33d78e89b46aee5919685e803e50aa90551bfd897da18","output_name":"kconfig-literal-targets-report.json"},{"CRC32":"922cc234","archive_member":"kconfig-arch-matrix-memberships.jsonl","bytes":7667304,"compressed_bytes":1406272,"compression":8,"git_blob":"c4b57c84b17b20530af35d27180906aedf462ed8","original_mode":"100644","sha256":"b6d603d9ee9b2a7d6172892c062a37c3b8ac71cbf981bf081239b043891d7f27","output_name":"kconfig-arch-matrix-memberships.jsonl"},{"CRC32":"21cd036b","archive_member":"kconfig-arch-matrix-union.jsonl","bytes":522093,"compressed_bytes":65319,"compression":8,"git_blob":"7c9031296e41ad1b3c913318f8d95487328f7591","original_mode":"100644","sha256":"334d2301f6edde8edacb0931e464033cd06d449e89cd37f7f03e3373a3a0d0ee","output_name":"kconfig-arch-matrix-union.jsonl"},{"CRC32":"26edb309","archive_member":"kconfig-arch-matrix-report.json","bytes":11456,"compressed_bytes":2984,"compression":8,"git_blob":"928e4ce2eb028ccfec086db7482bfe9b72504bc9","original_mode":"100644","sha256":"625abcabcb4a4b99043ddf16c7e84aede1b247d5067cb369afa0a3f11a2a35e8","output_name":"kconfig-arch-matrix-report.json"}]
+def identity(raw):
+ return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+verified=[]
+for row in expected:
+ raw=(inputs/row["output_name"]).read_bytes()
+ assert identity(raw)=={k:row[k] for k in ("bytes","sha256","git_blob")}
+ verified.append({"path":row["output_name"],**identity(raw)})
+assert not (root/"actual-inventory-01").exists()
+assert not (root/"actual-inventory-02").exists()
+source=root/"tools/linux_kbuild_inventory_profiles.py"
+actual=identity(source.read_bytes())
+assert actual=={"bytes":29597,"sha256":"378f0a100adfc4c55e08cb6bcac0070119b1069693e9ee9a2296e9067205e128","git_blob":"4f6aa84df5d3590ff9791de9e27686e1493dab1d"}
+report=json.loads((inputs/"report.json").read_bytes())
+assert "git_tree_objects_verified" not in report
+record={"schema":"heptakernel.linux-kbuild-inventory-revision2-preparation.v1",
+ "status":"PREPARED_NOT_YET_RUN","consumer":actual,
+ "old_failure_terminal_git_blob":"01da49674f9eef6ba9fbd9b847a605f2832406d7",
+ "old_failure_output_directory_absent":True,"new_output_directory_absent":True,
+ "original_nine_inputs":verified,"input_bytes":sum(x["bytes"] for x in verified),
+ "original_report_count_field_present":False,
+ "original_report_required_counts":{"tracked_paths":report["counts"]["tracked_paths"],
+ "directory_tree_objects":report["counts"]["directory_tree_objects"]},
+ "old_report_not_rewritten":True,"consumer_CLI_calls":0,
+ "make_calls":0,"compiler_calls":0,"native_calls":0}
+out=root/"validation/linux-kbuild-inventory-adoption-8180/actual-02-preparation.json"
+with out.open("xb") as f:f.write((json.dumps(record,indent=2,sort_keys=True)+"\n").encode())
+print(json.dumps(record,sort_keys=True))
