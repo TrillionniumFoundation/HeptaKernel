@@ -9,6 +9,14 @@ syscall-table rows** (39 in progress, 383 not implemented) and **347 source-fami
 obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 [Current blockers](compatibility/hia-rewrite-blockers-8180.json).
 
+The [Ethernet IPv6 source update](validation/net-ethernet-ipv6-loopback-source-8180/root-adoption.json)
+adds loopback-source refusal to all five maintained HIA admission definitions.
+Its sole new static observation passed: 47 complete files retain their identities,
+all source composition relations match, and 105 other function occurrences remain
+unchanged. The existing Ethernet destination and refusal ordering are preserved.
+These source identities still require compilation and runtime qualification;
+previous native observations apply only to their original source versions.
+
 | Component | Actual finite validation | Contract and evidence |
 | --- | ---: | --- |
 | Bitmap zero/fill | 3,842 calls | [Word-rounded mutable view](docs/linux-bitmap-initialize.md) |
@@ -274,14 +282,22 @@ is now adopted: its distinct third source revision returned exit zero, all 26
 whole-file reads agree before/after/retention, all seven complete entry relations
 are bound, and all thirteen original premises remain explicit. Both earlier
 reader failures and their original output remain preserved.
-The revised [full f10 callee-composition source](validation/ready-selector-f10-callee-composition-8180/source-revision-02/compose_saved_relations_v2.py)
+The revised [full f10 callee-composition source](validation/ready-selector-f10-callee-composition-8180/source-revision-03/compose_saved_relations_v3.py)
 expands all seven caller routes into 26 unreduced conjunctions and includes
 complete child writes, nested helper writes and enclosing frame preservation.
-Its independent source review and the complete new observer are adopted.
-The original thirteen caller sentences are preserved as history; the derived
-behavioral frame property and return conclusions are removed from active
-antecedents. Normal completion and physical isolation remain explicit premises.
-The first complete composition observation remains pending.
+The [first composition observation](validation/ready-selector-f10-callee-composition-8180/actual-01/root-failure-retention.json)
+returned exit one: five saved f12 invalid results use a typed constant expression,
+while the old comparison expected a bare integer. Its complete failure and all
+51 unchanged whole-file receipts remain preserved. The new source corrects that
+single comparison without relaxing its type or width. Independent source/schema
+review covers all five invalid and four event cases. A separate uninvoked plan
+name mismatch and its limited copy/AST preparation are also retained.
+The [final observer and fixed plan](validation/ready-selector-f10-callee-composition-8180/source-revision-04/root-source-plan-review.json)
+now use a fresh directory and await their own first complete observation.
+The original thirteen caller sentences remain as history; derived frame and
+return conclusions are removed from active antecedents. Normal completion and
+physical isolation remain explicit premises. A complete adopted callee
+composition result is still pending.
 Atomic target isolation must include the full live parent frame [-1808,16),
 return-control cells and complete transitive child activations.
 
