@@ -489,6 +489,39 @@ Device/privileged campaigns validate those artifacts and their qualification
 receipt against the lock. A typed instruction does not by itself establish
 ownership of an address space, device or resource.
 
+
+### Reconstructed compiler for the current ready-claim module
+
+The current ready-claim source has a separate completed compiler-build
+observation, retained in
+[the full build-chain packet](../validation/new-kernel-compiler-pairs-8180/README.md).
+
+| Input or output | Complete identity |
+| --- | --- |
+| Fixed Hepta source commit | `25c165ba7c80e3e1124acd4efb083c637fbb275a` |
+| Ordinary compiler | 810,457 B; SHA-256 `58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4` |
+| Reconstructed kernel-compiler source | 570,742 B; SHA-256 `42f8cccca8b084f42b40a30c3db19df1ffca069295d04666c5290f752e4a9715` |
+| New compiler, two identical builds | 844,026 B; SHA-256 `970a16f48687678c0df1b307a987ef9651d81481c70563af1cf4c92c536a70f4` |
+| Current ready-claim source | Git blob `e84c5d490e0d556a386af425a5f10414087d9bba` |
+| Complete module, two identical builds | 6,888 B; SHA-256 `2f41d884c90b644b3eb519d2d1690595e4df32a786e407a4c7f650d0ac9580c7` |
+
+`tools/reconstruct_ready_kernel_compiler_source.py` reads 22 pinned source
+files as AST/literal data. It reconstructs the complete historical source and
+a first-line-only `hepta.hia.link-compiler.v1 selfhost_exec` derivative for
+the ordinary compiler's larger explicit compiler profile. The 133 functions,
+1,847 blocks and 9,560 operations remain unchanged. The actual module keeps
+its kernel-tlb profile.
+
+The packet contains both fixed compilation specifications, the bounded
+observer, original terminals and streams, and the full original-file archive.
+Both compilation pairs returned exit 0 with empty stderr. The module retains
+the public `f0/f1` exports, with no undefined symbols or external relocations;
+independent data review confirms the internal `f0 -> f2 -> f3` path.
+
+The existing project-wide lock files above retain their recorded identities.
+These separate source reconstruction and module builds add no target object
+execution, native unit, guest boot or scheduler-concurrency acceptance.
+
 ## Build the standalone disk-init runtime
 
 The default `make` target selects `disk-init-runtime`, a single-process image that reads its
