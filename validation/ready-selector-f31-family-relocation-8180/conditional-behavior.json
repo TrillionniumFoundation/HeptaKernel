@@ -1,0 +1,226 @@
+{
+  "schema": "heptakernel.complete-f31-fixed-family-behavior-bridge.v1",
+  "status": "CONDITIONAL_SOURCE_BEHAVIOR_LIFTED_TO_SIX_FIXED_CODE_SLICES",
+  "method": "Composition of the reviewed source algebra, the adopted complete fixed f31 relation, and the separate reviewed two-slice relocation argument with its observed finite premises.",
+  "dependencies": {
+    "source_contract": "d57abb638e145064859e3e8edd110026dc2d547e",
+    "source_contract_peer": "8f291fec982153e8bc5a576b2c5dc319df9c5140",
+    "whole_family_source_binding": "ebec0d56857ec33b5d01efee85bcefb5b1df9f08",
+    "base_complete_relation": "65e5bfdeeba1a6ced8c4911daa83ca8c6545cc05",
+    "base_original_terminal": "cdb803",
+    "base_independent_READY": "50ccf209856e96059b2043a098038b7c4fb57694",
+    "relocation_argument": "2c1a0146a78218c2c6c17412082d9d7ff9d34918",
+    "relocation_premises": "751894d629fcc7834759ae0f48aab6ca1ac2513a",
+    "relocation_original_terminal": "fadc02"
+  },
+  "source_functions": {
+    "f31": {
+      "name": "f31",
+      "bytes": 2097,
+      "sha256": "b927332bcbd4abb3bb33af0ed64c32c6b637c7b44d924357a440c1de77b0f5a7",
+      "git_blob": "b498735c3f13f44a891156606db9bc8be05bcdb6"
+    },
+    "f38": {
+      "name": "f38",
+      "bytes": 2095,
+      "sha256": "59e08187406766e29574790ad6d408465d01ddc61f7244690d5deaf322676a2e",
+      "git_blob": "e794ec81e5e37507a42a9926a1370519d1f86ce8"
+    },
+    "f39": {
+      "name": "f39",
+      "bytes": 626,
+      "sha256": "d1d609760ff3097639713e5338455da2956bf3b43160f10d9976d1b4665d1f80",
+      "git_blob": "01a8c8ed0dae7f76b00ff85fb49619f6aacaff99"
+    }
+  },
+  "input_domain": "Arbitrary two u64 values packed and before; no upstream topology precondition is imported.",
+  "definitions": {
+    "n": "(packed >> 32) & 63",
+    "d": "(packed >> 38) & 31",
+    "s": "(packed >> 43) & 31",
+    "r": "packed >> 48",
+    "B": "before & 4294967295",
+    "g": "before >> 32",
+    "i": "n-1 for the n>0 case",
+    "C": "((B >> i) == 0) && ((B & (1 << d)) == 0) && ((d == i) == (r == 2))",
+    "q": "If B != 0, the smallest set-bit index strictly greater than d if one exists, otherwise the smallest set-bit index. If B == 0 and r == 1, q=i. If B == 0 and r != 1, q=d. This defines q for every n>0 input; it represents the actual helper/nopeer value only when C && d<n.",
+    "accept": "C && d<n && s==q && (g<4294967294 || s==d)"
+  },
+  "outcomes": [
+    {
+      "when": "n == 0",
+      "outcome": "Reach the matching checked-shift UD2 boundary at text offset 57186; architectural exception delivery remains outside the relation."
+    },
+    {
+      "when": "n > 0 && accept",
+      "outcome": "Store u64 0 to the supplied output qword and complete the matching normal f31 return."
+    },
+    {
+      "when": "n > 0 && !accept",
+      "outcome": "Store u64 65 to the supplied output qword and complete the matching normal f31 return."
+    }
+  ],
+  "reasoning": [
+    "The whole reviewed source triples are equal in every selected module, so the source algebra has the same arbitrary two-u64 domain.",
+    "The complete fixed f31 relation matches every source assignment, branch and return/trap boundary, composing the same exact f38/f39 helper behavior without narrowing its u64 result.",
+    "The source shift algebra excludes every f31 checked-shift failure except start.upper with n==0; the fixed corresponding UD2 offset is 57186 in every caller body.",
+    "For n>0 the source partitions the input by accept into exactly its two constant return blocks. The full relation proves the actual output qword and normal return control.",
+    "The location argument and finite premises transfer that fixed relation to the six exact code layouts; no surrounding function or runtime entry qualification follows."
+  ],
+  "modules": [
+    {
+      "module_path": "src/x86_native_dispatch_compose.hepta",
+      "source": {
+        "bytes": 76578,
+        "git_blob": "7dfb73ff5862e8bb52743274820b8af36625cbf5",
+        "sha256": "a80b8148b3333bc2e927b08acc596311a6ca0a2347116744280a8d3737eb1605"
+      },
+      "object": {
+        "bytes": 66248,
+        "git_blob": "dbb8d075d7c962a9d92c776471139664b527429e",
+        "sha256": "9444c830e48e076a622bdcbd810b785971d7a57b2ed89ebf6f38d47cfbd13f98"
+      },
+      "f31_interval": [
+        56698,
+        58697
+      ],
+      "helper_interval": [
+        63502,
+        65500
+      ],
+      "helper_delta": -6871
+    },
+    {
+      "module_path": "src/x86_native_dispatch_failstop.hepta",
+      "source": {
+        "bytes": 80612,
+        "git_blob": "ce006809b65d2b8f51b3abcfd1fb3cb95e7f38c6",
+        "sha256": "e5718cdfdb6df0fd2c9b73d6bf516552f09d34e8085e24f1d9e6c50dee8723a9"
+      },
+      "object": {
+        "bytes": 69192,
+        "git_blob": "beeeb17d391aac24371acab15c516d00fd8d48aa",
+        "sha256": "954db350a8311ec76817345e75001649ba39be9c6b6ab7b8c4483c8982dbd1ff"
+      },
+      "f31_interval": [
+        56698,
+        58697
+      ],
+      "helper_interval": [
+        66444,
+        68442
+      ],
+      "helper_delta": -3929
+    },
+    {
+      "module_path": "src/x86_native_frame_content.hepta",
+      "source": {
+        "bytes": 86275,
+        "git_blob": "a8d56c45715cb26af2b03441f41029177bcaabbe",
+        "sha256": "0548ed394f6ba8f11cb9d56da783ac62ffd4fb9019768c791b85bbd573e7c7d6"
+      },
+      "object": {
+        "bytes": 73656,
+        "git_blob": "341db744f5176e2455e7fc8ceb3647c8b29b0cc3",
+        "sha256": "034b3bcb80f2033629b913987b9433f1a9bdb1d6b691b38bdd8485c58959f803"
+      },
+      "f31_interval": [
+        56698,
+        58697
+      ],
+      "helper_interval": [
+        70911,
+        72909
+      ],
+      "helper_delta": 538
+    },
+    {
+      "module_path": "src/x86_native_restore_select.hepta",
+      "source": {
+        "bytes": 84120,
+        "git_blob": "c9e3482dabcacd92167bebcd34f6fc90fe4f256f",
+        "sha256": "2893a04b4368b7c45a1c5bd3b40f95924137d0b73f02d1c8816ea0536cf7418e"
+      },
+      "object": {
+        "bytes": 72256,
+        "git_blob": "c782c962869f30f7ac215d8603dff5128c61bd2d",
+        "sha256": "4c91ae4ebe35c2ee13db707411412c22de08460823e2caf24cd7dcb2a663d64b"
+      },
+      "f31_interval": [
+        56698,
+        58697
+      ],
+      "helper_interval": [
+        69505,
+        71503
+      ],
+      "helper_delta": -868
+    },
+    {
+      "module_path": "src/x86_native_stack_bounded_dispatch.hepta",
+      "source": {
+        "bytes": 85613,
+        "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+        "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5"
+      },
+      "object": {
+        "bytes": 73120,
+        "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd",
+        "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469"
+      },
+      "f31_interval": [
+        56698,
+        58697
+      ],
+      "helper_interval": [
+        70373,
+        72371
+      ],
+      "helper_delta": 0
+    },
+    {
+      "module_path": "src/x86_native_terminal_dispatch.hepta",
+      "source": {
+        "bytes": 79715,
+        "git_blob": "6b681b7140dccdf55313889c8a217e722f76010d",
+        "sha256": "c702fb9a7eefae604b333758ebaf354b396bfb2b7894c254edec19ee239f574a"
+      },
+      "object": {
+        "bytes": 68512,
+        "git_blob": "ac91ad196c94de40d7d221d5d9171cfc056a1ff6",
+        "sha256": "87a82c6a05d293be30f5d97e506042da8336a28cf2e9c614cdb75c523756e385"
+      },
+      "f31_interval": [
+        56698,
+        58697
+      ],
+      "helper_interval": [
+        65767,
+        67765
+      ],
+      "helper_delta": -4606
+    }
+  ],
+  "standalone_n_at_least_two_assumed": false,
+  "upstream_guards_assumed": false,
+  "required_premises": [
+    "Only the complete fixed source d4de0687 and whole f31 [56698,58697) in the fixed object ee8035b0 are related. The caller starts at 56698 with two u64 values in the internal 16-byte-stride argument vector and a writable 8-byte result destination.",
+    "x86-64 long mode, 64-bit address size, little-endian qwords and exactly the decoded ISA fragment; CET shadow stack is disabled. All code offsets use one immutable uniform code bias without wrap.",
+    "Each instruction fetch, caller stack probe, f38/f39 probes, argument load, frame/control load or store and output store completes normally with canonical mapped accessible addresses, required permissions and lifetime. There is no arithmetic wrap in address construction or platform/alignment fault.",
+    "External arguments and output are physically isolated from code and complete transitive activation [-3792,16) relative to f31 RBP. This includes the caller incoming return [8,16), not just may-write cells. Child arguments/results are exactly the separately checked disjoint frame cells; physical aliases through different virtual addresses are excluded.",
+    "Within each symbolic memory region, qword offsets are multiples of 8, so modeled cells are equal or disjoint. A region base may be unaligned only under the normal-access premise. Distinct abstract regions obey the stated physical separation.",
+    "No interrupt, signal, concurrent mutation, asynchronous transition, reentrant entry or entry into a function interior occurs. Full code and argument/frame ownership remain stable throughout the invocation.",
+    "Every premise of the fixed prior helper result 3936f807 and its complete activation/normal-return contract is retained. It proves the same pure HIA f38 function and normal control restoration for typed u64 inputs; it does not justify narrowing its result to the private provider's u32 range.",
+    "CALL installs code_bias+57743; the composed helper relation restores RBP/RSP, writes only its one parent result qword outside its own activation and returns there. Other modeled GPRs and flags are forgotten. The caller's actual result reload and all subsequent instructions are checked afresh.",
+    "Checked-shift failures are matching UD2 exception boundaries. The state changes of architectural exception delivery, handlers and later execution are outside this relation. Arbitrary direct f31 inputs are not assumed to satisfy upstream f14/f30/f32 guards.",
+    "The reported normal return values 0 or 65 follow from f31's own constant return blocks. This relation alone does not establish any wider scheduler, CAS, IRQ, rollback or kernel-level guarantee."
+  ],
+  "qualification_limits": [
+    "The location argument is a reviewed mathematical induction, not a new mechanical proof of the meta-theorem.",
+    "Normal mappings, complete physical isolation including return/control words, immutable code, CET disabled and no asynchronous interference remain premises.",
+    "The statement concerns exact fixed slices only; it establishes no scheduler, atomic, IRQ, syscall, boot or whole-kernel property."
+  ],
+  "new_source_or_machine_evaluations": 0,
+  "target_calls": 0,
+  "whole_system_gates_closed": 0
+}

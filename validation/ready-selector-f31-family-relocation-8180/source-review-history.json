@@ -1,0 +1,51 @@
+{
+  "schema": "heptakernel.f31-family-relocation-source-review-history.v1",
+  "status": "REVIEWED_NEW_SOURCE_BEFORE_FIRST_DATA_INVOCATION",
+  "current_source": {
+    "bytes": 22825,
+    "sha256": "59471d8ca85ba1581a0275401f319c6079ae96c843c852b39600a22d1b58cdf3",
+    "git_blob": "c50436bd93eb5f554c8a6b0263423b34c79ddd8c"
+  },
+  "current_argument": {
+    "bytes": 9281,
+    "sha256": "adb367b5db2eab2e61daedb7d2242258b5474a3050a09f4189ff9536092ce111",
+    "git_blob": "2c1a0146a78218c2c6c17412082d9d7ff9d34918"
+  },
+  "unrun_source_history": [
+    {
+      "git_blob": "69eed6bf6ace4be64f5b61409d14e75506127833",
+      "finding": "The original complete-f31 stdout names its result identity output, not result.",
+      "correction": "One exact JSON-field lookup replacement.",
+      "method_invocations": 0
+    },
+    {
+      "git_blob": "66e353a78a3b3e85f06b306ffabe60d97a7acef6",
+      "finding": "The fixed helper includes two ADD instructions, and six actual result stores use RDX.",
+      "correction": "Admit ADD and only the six exact 64-bit RDX+0 MOV output-store rows with raw bytes 48898200000000.",
+      "method_invocations": 0
+    }
+  ],
+  "profile_changes": [
+    [
+      "\"cmp\", \"sub\", \"and\", \"or\", \"test\", \"shl\", \"shr\",",
+      "\"cmp\", \"sub\", \"add\", \"and\", \"or\", \"test\", \"shl\", \"shr\","
+    ],
+    [
+      "base in (\"rbp\", \"rsp\", \"rdi\", \"rsi\")",
+      "base in (\"rbp\", \"rsp\", \"rdi\", \"rsi\", \"rdx\")"
+    ],
+    [
+      "                else:\n                    require(width == 64 and operand[\"access\"] == \"write\" and disp == 0,",
+      "                elif base == \"rdx\":\n                    require(at in (58648, 58688, 71835, 71875, 71915, 72362)\n                            and op == \"mov\" and raw.hex() == \"48898200000000\"\n                            and width == 64 and operand[\"access\"] == \"write\" and disp == 0,\n                            \"exact saved-output-pointer store through RDX\")\n                else:\n                    require(width == 64 and operand[\"access\"] == \"write\" and disp == 0,"
+    ]
+  ],
+  "final_AST_and_17_complete_input_pins": {
+    "chunk_id": "f11b17",
+    "wall_time_seconds": 0.104114675,
+    "exit_code": 0,
+    "original_token_count": 44,
+    "output": "{\"status\": \"FINAL_PROFILE_SOURCE_AST_AND_WHOLE_INPUTS_PASS\", \"source_bytes\": 22825, \"input_pins\": 17, \"new_method_calls\": 0, \"target_calls\": 0, \"fresh_output_absent\": true}\n"
+  },
+  "preconditions_checker_not_machine_semantics": true,
+  "old_producer_or_target_calls": 0
+}

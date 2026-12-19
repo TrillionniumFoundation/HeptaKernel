@@ -1,0 +1,142 @@
+{
+  "schema": "heptakernel.f31-family-relocation-independent-source-review.v1",
+  "status": "NO_REMAINING_SOURCE_FINDING_CONDITIONAL_RELOCATION_ARGUMENT_REVIEWED",
+  "reviewer": "ordinary32_recovery",
+  "reviewed_checker": {
+    "bytes": 22825,
+    "sha256": "59471d8ca85ba1581a0275401f319c6079ae96c843c852b39600a22d1b58cdf3",
+    "git_blob": "c50436bd93eb5f554c8a6b0263423b34c79ddd8c"
+  },
+  "reviewed_argument": {
+    "bytes": 9281,
+    "git_blob": "2c1a0146a78218c2c6c17412082d9d7ff9d34918"
+  },
+  "read_scope": "Complete initial and corrected checker, complete written argument, complete six-object reader source and saved report/original record; no author function invoked.",
+  "prior_source_revision": {
+    "before": "69eed6bf6ace4be64f5b61409d14e75506127833",
+    "after": "66e353a78a3b3e85f06b306ffabe60d97a7acef6",
+    "only_change": "summary[\"result\"] -> summary[\"output\"]",
+    "whole_forward_inverse_equal": true,
+    "author_reported_calls_before_change": 0
+  },
+  "actual_findings_resolved": [
+    {
+      "finding": "The allowed mnemonic set omitted two actual ADD instructions in fixed helper bytes.",
+      "evidence": [
+        {
+          "offset": 71435,
+          "raw": "4801c8"
+        },
+        {
+          "offset": 72275,
+          "raw": "4801c8"
+        }
+      ],
+      "fix": "Add ADD to the finite known profile. No arithmetic semantics is introduced by this premise checker."
+    },
+    {
+      "finding": "The explicit-memory whitelist omitted actual RDX-based result stores.",
+      "evidence": {
+        "offsets": [
+          58648,
+          58688,
+          71835,
+          71875,
+          71915,
+          72362
+        ],
+        "raw": "48898200000000",
+        "width_bits": 64,
+        "width_bytes": 8,
+        "access": "write",
+        "displacement": 0
+      },
+      "fix": "Admit RDX only in a separate branch checking all six fixed offsets, MOV, exact raw bytes, 64-bit write and zero displacement. Arbitrary RDX accesses remain rejected."
+    }
+  ],
+  "exact_source_delta": {
+    "schema": "heptakernel.f31-family-relocation-source-delta-peer.v1",
+    "before_git_blob": "66e353a78a3b3e85f06b306ffabe60d97a7acef6",
+    "after_git_blob": "c50436bd93eb5f554c8a6b0263423b34c79ddd8c",
+    "changes": [
+      {
+        "before": "\"cmp\", \"sub\", \"and\", \"or\", \"test\", \"shl\", \"shr\",",
+        "after": "\"cmp\", \"sub\", \"add\", \"and\", \"or\", \"test\", \"shl\", \"shr\","
+      },
+      {
+        "before": "base in (\"rbp\", \"rsp\", \"rdi\", \"rsi\")",
+        "after": "base in (\"rbp\", \"rsp\", \"rdi\", \"rsi\", \"rdx\")"
+      },
+      {
+        "before": "                else:\n                    require(width == 64 and operand[\"access\"] == \"write\" and disp == 0,\n                            \"single external result cell\")",
+        "after": "                elif base == \"rdx\":\n                    require(at in (58648, 58688, 71835, 71875, 71915, 72362)\n                            and op == \"mov\" and raw.hex() == \"48898200000000\"\n                            and width == 64 and operand[\"access\"] == \"write\" and disp == 0,\n                            \"exact saved-output-pointer store through RDX\")\n                else:\n                    require(width == 64 and operand[\"access\"] == \"write\" and disp == 0,\n                            \"single external result cell\")"
+      }
+    ],
+    "forward_whole_equal": true,
+    "inverse_whole_equal": true,
+    "argument_before": "2f09ba1f5d506894befcbef4d5c4a42cb67ef860",
+    "argument_after": "2c1a0146a78218c2c6c17412082d9d7ff9d34918",
+    "argument_only_base_list_changed": true,
+    "producer_calls": 0
+  },
+  "method_review": [
+    "All 17 complete immutable inputs are pinned and reread. Strict JSON and full original source/report/stream identity joins precede the finite comparison.",
+    "Caller [56698,58697) and helper [70373,72371) are covered contiguously by 331 and 328 raw records respectively. Complete source and prior proof assumptions are retained.",
+    "The finite profile excludes instruction-pointer data reads and RIP-relative/indexed data addressing. Explicit RBP accesses stay below saved BP and incoming return. Stack probes, typed arguments and exact output stores keep the original geometry.",
+    "Only outer CALL 57738->70373 and nested CALL 71764->71924 are admitted. Noncall relative branches stay in the same slice; fallthrough coverage and RET/UD2 endpoints are checked.",
+    "Each target's whole object and whole text identities are bound. For all 659 instructions, bytes must match except the outer CALL operand; every actual signed relative target is recomputed. The complete 1,998-byte helper pair is identical.",
+    "Caller offsets remain unchanged. Helpers move by a single per-object delta. The outer normal continuation remains 57743 and nested continuation is 71769+delta.",
+    "The method does not execute an ISA, rerun prior proofs, infer physical mappings or mechanically prove a general relocation theorem."
+  ],
+  "argument_review": [
+    "The two-state relation fixes data addresses and ordinary data while mapping caller PC identically and helper PC by delta. Immutable uniform code bias, no address wrap and valid mappings are explicit premises.",
+    "Corresponding noncontrol instructions have unchanged operands and integer immediates. Defined flags correspond; undefined or forgotten flags may not be consumed outside the established base restrictions.",
+    "Within-slice relative branches and fallthrough commute with the offset map. Outer CALL pushes the unchanged caller continuation; nested CALL pushes the mapped helper continuation.",
+    "Active return-control words may differ exactly by the mapped continuation. They cannot leak into ordinary data through explicit reads or aliases under the retained complete-activation premises.",
+    "f39 consumes the mapped nested return; f38 restores the original caller continuation. The full u64 callee result is preserved without borrowing the private u32 bound. The caller reload and forgetful volatile-register/flag interface are retained.",
+    "The entire caller transitive activation [-3792,16), including incoming return [8,16), remains protected. The only helper parent output cell is [-1072,-1064).",
+    "All normal-access, physical-separation, lifetime, ownership, no-asynchronous-interference and CET-disabled premises remain conditional. Trap handling beyond the matched UD2 boundary is outside the argument.",
+    "The written induction is an explicit mathematical argument applying to six pinned layouts; it is distinct from the finite checker's actual observation and is not advertised as a mechanically formalized metatheorem."
+  ],
+  "independent_checks": {
+    "source_delta_pure_JS_forward_inverse": "PASS: exactly three complete replacements; argument only adds RDX to base list",
+    "AST_only": {
+      "terminal": "5601d3",
+      "exit_code": 0,
+      "source_whole_identity_matched": true,
+      "project_or_subject_calls": 0
+    },
+    "prior_actual_byte_diagnostic": {
+      "terminal": "4f2e5f",
+      "exit_code": 0,
+      "scope": "Read fixed saved decoder JSON only; no decoder invocation."
+    }
+  },
+  "saved_observation_read_scope": {
+    "result": {
+      "bytes": 78243,
+      "git_blob": "751894d629fcc7834759ae0f48aab6ca1ac2513a",
+      "sha256": "9310ced4b2a3528bacfc74b1ad54633cc56a3c50139e39fd7a736cd6efe787df"
+    },
+    "whole_result_hash_read_terminal": "9122c6",
+    "saved_module_table_read_terminal": "4dbab5",
+    "saved_module_count": 6,
+    "per_module_rows": 659,
+    "per_module_bytes": 3997,
+    "author_original_terminal_reported_by_ROOT": "fadc02 exit 0",
+    "author_original_process_record_independently_revalidated_here": false
+  },
+  "remaining_findings": [],
+  "scope": {
+    "conditional_fixed_slice_argument": true,
+    "source_review": true,
+    "author_checker_calls": 0,
+    "old_reader_or_proof_or_decoder_calls": 0,
+    "compiler_calls": 0,
+    "target_or_guest_calls": 0,
+    "general_compiler_correctness": false,
+    "actual_mapping_or_runtime_entry": false,
+    "surrounding_functions": false,
+    "whole_system_gates_closed": 0
+  }
+}
