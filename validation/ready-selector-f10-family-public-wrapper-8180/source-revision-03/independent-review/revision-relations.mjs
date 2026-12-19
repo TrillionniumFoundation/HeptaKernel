@@ -1,0 +1,13 @@
+function exactRevisionRelations(oldSource,newSource,delta,oldM,newM,oldR,newR,H) {
+ const canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";
+ const eq=(x,y)=>canon(x)===canon(y), once=(s,a,b)=>{const n=s.indexOf(a);if(n<0||s.indexOf(a,n+a.length)>=0)throw Error("nonunique exact replacement");return s.slice(0,n)+b+s.slice(n+a.length);};
+ let forward=oldSource;for(const x of delta.exact_source_edits)forward=once(forward,x.before,x.after);
+ let inverse=newSource;for(const x of delta.exact_source_edits.slice().reverse())inverse=once(inverse,x.after,x.before);
+ const split=s=>{const a=Array.from(s.matchAll(/^def ([A-Za-z_][A-Za-z0-9_]*)\(/gm));return a.map((m,i)=>({name:m[1],raw:s.slice(m.index,i+1<a.length?a[i+1].index:s.length)}));};
+ const a=split(oldSource),b=split(newSource),details=a.map((v,i)=>({name:v.name,ordered_same_name:v.name===b[i].name,unchanged:v.raw===b[i].raw,old:H.identity(v.raw),new:H.identity(b[i].raw)}));
+ const changed=details.filter(x=>!x.unchanged).map(x=>x.name),same=details.filter(x=>x.unchanged);
+ const applyFields=(old,next,changes)=>{let x={...old};for(const c of changes){if(!eq(Object.hasOwn(x,c.field)?x[c.field]:null,c.before))throw Error("field before "+c.field);x[c.field]=c.after;}return eq(x,next);};
+ const manifestForward=applyFields(oldM,newM,delta.manifest_changes),recipeForward=applyFields(oldR,newR,delta.recipe_changes);
+ const unchangedFields=["inputs","modules","hosts","limits","calls","outputs"].map(k=>({field:k,same:eq(oldM[k],newM[k])}));
+ return {schema:"heptakernel.public-wrapper-revision03-independent-byte-relations.v1",old_source:H.identity(oldSource),new_source:H.identity(newSource),four_whole_source_edits:delta.exact_source_edits.length,complete_forward_equal:forward===newSource,complete_inverse_equal:inverse===oldSource,definitions:details,changed_definitions:changed,unchanged_count:same.length,unchanged_definition_trios_match_author:same.every(x=>{const d=delta.unchanged_complete_definitions.find(d=>d.name===x.name);return d&&["bytes","sha256","git_blob"].every(k=>d[k]===x.old[k]);}),all_names_order_unchanged:a.length===36&&b.length===36&&details.every(x=>x.ordered_same_name),manifest_whole_fields_reconstruct:manifestForward,recipe_whole_fields_reconstruct:recipeForward,complete_manifest_unchanged_fields:unchangedFields,entire_original_23_definition_validation_retained:!delta.exact_source_edits.some(x=>x.before.includes('require(len(e["definitions"])==23')),author_methods_AST_or_targets_called:0};
+}
