@@ -1,0 +1,66 @@
+{
+  "schema": "heptakernel.public-wrapper-source-derivation.v1",
+  "method": {
+    "bytes": 76421,
+    "sha256": "38f449b37e0f73aec9be8d0621f57b2f289b951d7cadfcfb504cc90960655c70",
+    "git_blob": "081422b9213f0b7ddfe2b22b3564b894d91903da"
+  },
+  "source_calls": 0,
+  "AST_calls": 0,
+  "whole_text_definition_count": 36,
+  "exact_copied_definition": {
+    "name": "inspect_elf",
+    "origin": {
+      "git_blob": "2aad5b3b72c2b5f8e05e8b270b1926a9658fa7e1",
+      "bytes": 97400
+    },
+    "body_identity": {
+      "bytes": 3563,
+      "sha256": "e53ea7c6627f31e1b578397181275b553957e4bf98e59aab9ac0483992abd0bc",
+      "git_blob": "0907169c654ecff919a8e539bde9f3103f4e888f"
+    },
+    "body": "def inspect_elf(raw, spec):\n    require(type(raw) is bytes and len(raw) <= 1048576, \"bounded ELF\")\n    ident = b\"\\x7fELF\\x02\\x01\\x01\" + b\"\\0\" * 9\n    require(raw[:16] == ident and len(raw) >= 512, \"ELF identity\")\n    header = struct.unpack_from(\"<HHIQQQIHHHHHH\", raw, 16)\n    text_length = spec[\"text_identity\"][\"bytes\"]\n    integer(text_length, 1, 1048576, \"text size\")\n    sym_offset = align8(64 + text_length)\n    strings_offset = sym_offset + 72\n    section_strings = (b\"\\0.text\\0.symtab\\0.strtab\\0.shstrtab\\0\"\n                       b\".note.GNU-stack\\0.rela.text\\0\")\n    section_strings_offset = strings_offset + 4\n    shoff = align8(section_strings_offset + len(section_strings))\n    expected_header = (1, 62, 1, 0, 0, shoff, 0, 64, 0, 0, 64, 7, 4)\n    require(header == expected_header and len(raw) == shoff + 7 * 64,\n            \"complete canonical ELF header/layout\", spec[\"name\"])\n    require(len(spec[\"exports\"]) == 1, \"one saved export\")\n    export = spec[\"exports\"][0]\n    require(set(export) == {\"name\", \"offset\", \"bytes\"} and export[\"name\"] == \"f0\",\n            \"saved f0 export\")\n    integer(export[\"offset\"], 0, text_length - 1, \"export offset\")\n    integer(export[\"bytes\"], 1, text_length, \"export bytes\")\n    require(export[\"offset\"] + export[\"bytes\"] == text_length, \"wrapper suffix\")\n    sections = [\n        (0, 0, 0, 0, 0, 0, 0, 0, 0, 0),\n        (1, 1, 6, 0, 64, text_length, 0, 0, 16, 0),\n        (7, 2, 0, 0, sym_offset, 72, 3, 2, 8, 24),\n        (15, 3, 0, 0, strings_offset, 4, 0, 0, 1, 0),\n        (23, 3, 0, 0, section_strings_offset, len(section_strings), 0, 0, 1, 0),\n        (33, 1, 0, 0, shoff, 0, 0, 0, 1, 0),\n        (49, 4, 0, 0, shoff, 0, 2, 1, 8, 24),\n    ]\n    text = raw[64:64 + text_length]\n    bind_identity(identity(text), spec[\"text_identity\"], \"complete ELF text\")\n    expected = bytearray(len(raw))\n    expected[:16] = ident\n    struct.pack_into(\"<HHIQQQIHHHHHH\", expected, 16, *expected_header)\n    expected[64:64 + text_length] = text\n    symbols = [(0, 0, 0, 0, 0, 0), (0, 3, 0, 1, 0, 0),\n               (1, 18, 0, 1, export[\"offset\"], export[\"bytes\"])]\n    for index, symbol in enumerate(symbols):\n        struct.pack_into(\"<IBBHQQ\", expected, sym_offset + 24 * index, *symbol)\n    expected[strings_offset:strings_offset + 4] = b\"\\0f0\\0\"\n    expected[section_strings_offset:section_strings_offset + len(section_strings)] = section_strings\n    for index, section in enumerate(sections):\n        struct.pack_into(\"<IIQQQQIIQQ\", expected, shoff + 64 * index, *section)\n    require(bytes(expected) == raw, \"every nontext ELF byte reconstructed\", spec[\"name\"])\n    return text, {\n        \"whole_object\": identity(raw), \"text\": identity(text), \"text_file_offset\": 64,\n        \"section_count\": 7, \"symbol_count\": 3, \"undefined_symbols\": 0,\n        \"relocation_records\": 0, \"section_offsets\": {\n            \"symtab\": sym_offset, \"strtab\": strings_offset,\n            \"shstrtab\": section_strings_offset, \"section_table\": shoff,\n        },\n        \"all_nontext_bytes_including_zero_padding_reconstructed\": True,\n        \"GNU_stack_section_requests_no_executable_stack\": True,\n        \"actual_process_stack_permissions_observed\": False,\n        \"export\": export,\n        \"public_wrapper\": {\n            \"text_start\": export[\"offset\"], \"text_end\": text_length,\n            \"bytes\": export[\"bytes\"],\n            \"identity\": identity(text[export[\"offset\"]:]),\n            \"status\": \"PENDING_SOURCE_ABI_CONTROL_AND_CALLER_BINDING\",\n            \"instructions_decoded_here\": False, \"semantic_refinement\": False,\n        },\n    }\n",
+    "complete_unchanged_occurrence": true,
+    "old_module_imported_or_called": false
+  },
+  "new_work": [
+    "new bounded raw whitelist decoder for exactly the observed public wrapper and entry-prologue encodings",
+    "complete per-instruction public symbolic argument/result/control transport with an explicitly assumed private-return summary",
+    "fixed exact kernel compiler source/build provenance joins",
+    "35 fixed data input and four host before/after custody",
+    "three isolated finite refusal predicates"
+  ],
+  "existing_evidence": {
+    "raw_inventory": {
+      "bytes": 23800,
+      "sha256": "7036caa95ce511076a3fb31814c4f702d7f9aa0f11351caff10e0f89ff468c29",
+      "git_blob": "b0a22a54a6321c16f8a6643a72cf238949fa8987"
+    },
+    "raw_original": {
+      "bytes": 80118,
+      "sha256": "c18cc528843f4e9e9a1766dc1695929c0e72f026db93c0abc1b9c53c08fd920f",
+      "git_blob": "9d021f6bfe11a480bc721244ef589b9318e40e02"
+    },
+    "raw_READY": {
+      "bytes": 3308,
+      "sha256": "9d530a29b15c2fc27c0c254c5ae1145e6d0370d644a05c5a28f5069065d78642",
+      "git_blob": "af7d01f0c767e6f4e05e850adb90838636a29ce2"
+    },
+    "lowering": {
+      "bytes": 80043,
+      "sha256": "65efe4d66e782b57d3c04baa24ad1a83dfe246e20b689eac24cef0945a63e2bd",
+      "git_blob": "2486ad224dbd18bd89c19eb5ebfcae5ed879bd3e"
+    },
+    "family_actual_READY": {
+      "bytes": 15877,
+      "sha256": "5114002e36f7c1837950932aafdbcdc7b51d3614a573858a7ad4e1ac66ab02d4",
+      "git_blob": "5968718eca9ab6d80efeff02f1edbeaaad6ee755"
+    }
+  },
+  "limits": {
+    "the_kernel_compiler_is_not_run_or_interpreted": true,
+    "the_private_callee_is_not_executed_or_simulated": true,
+    "seven_full_private_f0_bodies_still_unproved": true,
+    "normal_return_preservation_and_CET_remain_explicit_preconditions": true
+  }
+}

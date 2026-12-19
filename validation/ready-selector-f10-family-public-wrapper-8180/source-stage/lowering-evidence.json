@@ -1,0 +1,1138 @@
+{
+  "schema": "heptakernel.public-wrapper-exact-kernel-lowering-evidence.v1",
+  "status": "SOURCE_ONLY_PINNED_EXACT_KERNEL_COMPILER_LOWERING",
+  "source_basis": "the exact reconstructed kernel authoring that produced candidate42f8 and derived build inputb6dff; ordinary834634 is not substituted",
+  "upstream_commit": "25c165ba7c80e3e1124acd4efb083c637fbb275a",
+  "whole_inputs": {
+    "kernel_authoring_template": {
+      "bytes": 115113,
+      "sha256": "2d9f296dacb0bcfbfcb99506b2e1bfaa65a83fe28028cc7341c3a03143281a45",
+      "git_blob": "2d0d0f8cb1bedef924f623536ec57daafed2c399"
+    },
+    "kernel_authoring_numeric": {
+      "bytes": 126005,
+      "sha256": "78ab5a68a62a21fb2a8a7f17af3aab13b461280591c7343ff910acd6d95d0ad0",
+      "git_blob": "ac9ed0467044f9dd9e762fb4f263f1d51d7a9aac"
+    },
+    "kernel_candidate": {
+      "bytes": 570742,
+      "sha256": "42f8cccca8b084f42b40a30c3db19df1ffca069295d04666c5290f752e4a9715",
+      "git_blob": "6fc7d083902a2a5aafd9a3cd8c68bb4fff9d593b"
+    },
+    "kernel_link_input": {
+      "bytes": 570753,
+      "sha256": "b6dff397065cd77b8bcf7c517e4a10355ccc4fa63931cca1c4d13b8bbcb5201f",
+      "git_blob": "0c525556710436dc2dfe460872f3979defa50867"
+    },
+    "kernel_construction_receipt": {
+      "bytes": 13564,
+      "sha256": "d421786abc14e97c054c2cce3f8e2fc3bda001762dd90f286c7c73d1cb9b4ca9",
+      "git_blob": "f2ad09eef5195f566cc898394b669348a2cfc5a8"
+    },
+    "kernel_compiler_build_report": {
+      "bytes": 4363,
+      "sha256": "85c88ac72d38d33cfdd7f52d3ac8d214994ad3a113a555a2e0ed3848c4094917",
+      "git_blob": "3f9f2baba431bafe33462daa944a4ab7399954fa"
+    },
+    "compiler_build_original": {
+      "bytes": 9897,
+      "sha256": "36ad0c8fae541698af0e149b75045aa73858dfd4d2713841a45ecd341a33e777",
+      "git_blob": "99bbcd0a74d4435cb5aeeea6f143a5099862cb2b"
+    },
+    "compiler_build_spec": {
+      "bytes": 711,
+      "sha256": "1d8435f5ac9c130d154738f129e73362234f2419d72b6bbd75eaa499077d48b2",
+      "git_blob": "729611f94fe9e015210f99949eed0ff493baa7f2"
+    }
+  },
+  "definitions": [
+    {
+      "name": "compile",
+      "template": {
+        "offset": 1,
+        "bytes": 3036,
+        "sha256": "eee38d3feeaf43ca586e5e13a0ab258fce9d9285353691c0b58794b4750d0090",
+        "git_blob": "20ea58d9fddb01f7324eb22baee9da54448388f8"
+      },
+      "numeric": {
+        "offset": 1,
+        "bytes": 3050,
+        "sha256": "d643f2229852db38f3671721bd5bf1d40b4561bbada595ba566c9ed1116f7f18",
+        "git_blob": "b5530178f075ed72a876687a38baf50109ae9878"
+      },
+      "candidate": {
+        "name": "f0",
+        "offset": 41,
+        "bytes": 17921,
+        "sha256": "ebf67703123615915521485d2dd248ed6c0ffe87247226b05f150f90a30efa81",
+        "git_blob": "f1f3fe7dce9f81f93ed4ce1469262fb4c07c3139"
+      },
+      "template_definition": "def compile(s:readbuf, o:mutbuf, w:mutbuf) -> u32:\n    phase = 0\n    n = length(w)\n    if n < 2097152:\n        return 4294967294\n    if length(s) > 1048576:\n        return 4294967295\n    if length(o) > 1048576:\n        return 4294967294\n    fill_range(w, CBASE, 38400, 0)\n    fill_range(w, KBASE, 2048, 0)\n    put(w, 432, 1)\n    while phase < 3:\n        fill_range(w, 0, 256, 0)\n        put(w, 248, 4)\n        put(w, 264, 0)\n        put(w, 272, 0)\n        put(w, 344, 0)\n        put(w, 360, 0)\n        put(w, 368, 0)\n        put(w, 48, phase)\n        next_token(s, w)\n        expect(s, w, @hia-asm.v1@)\n        if get(w, 8) == @hepta.hia.program.kernel-tlb.v1@:\n            put(w, 200, 1)\n            expect(s, w, @hepta.hia.program.kernel-tlb.v1@)\n        else:\n            expect(s, w, @hepta.hia.program.v8@)\n        if get(w, 32) != 0:\n            fail(w, 67)\n        identifier(s, w)\n        if get(w, 8) == @selfhost_elf@:\n            put(w, 232, 1)\n            expect(s, w, @selfhost_elf@)\n        else:\n            if get(w, 8) == @selfhost_exec@:\n                put(w, 232, 2)\n                expect(s, w, @selfhost_exec@)\n            else:\n                # A module identifier is a Core label, not a source dispatch\n                # key. Only the two explicit historical output profiles above\n                # select a different ABI; all other admitted names emit flat.\n                next_token(s, w)\n        expect(s, w, 10)\n        if get(w, 200) == 1 and get(w, 232) != 1:\n            return 4294967295\n        read_exports(s, w)\n        if get(w, 200) == 1 and get(w, 640) != 1:\n            return 4294967295\n        if get(w, 232) == 1:\n            elf_begin(o, w)\n        if get(w, 232) == 2:\n            cli_begin(o, w)\n        if get(w, 640) == 0:\n            wrapper(o, w)\n        put(w, 240, get(w, 56))\n        while get(w, 8) == @fn@ and get(w, 40) == 0:\n            parse_function(s, o, w)\n        expect(s, w, 0)\n        if get(w, 200) >= 2:\n            if get(w, 64) != 1 or get(w, 80) != 1 or get(w, 112) != 1 or get(w, 648) != 1:\n                fail(w, 65)\n        if get(w, 64) == 0:\n            fail(w, 1)\n        if get(w, 40) != 0:\n            return 4294967295\n        if phase == 0:\n            put(w, 1024, get(w, 64))\n            if get(w, 432) == 0:\n                check_calls(w)\n                if get(w, 40) != 0:\n                    return 4294967295\n        validate_exports(s, w)\n        if get(w, 40) != 0:\n            return 4294967295\n        if get(w, 232) == 1:\n            chain_drop_helper(o, w)\n            if get(w, 640) == 1:\n                exports_finish(s, o, w)\n            else:\n                elf_finish(o, w)\n        if get(w, 232) == 2:\n            cli_finish(o, w)\n        if phase == 1:\n            if get(w, 56) > length(o):\n                return 4294967294\n        if phase == 0 and get(w, 432) == 1:\n            put(w, 432, 0)\n        else:\n            phase = phase + 1\n    fix_all(o, w)\n    if get(w, 40) != 0:\n        return 4294967295\n    return get(w, 56)\n\n",
+      "numeric_definition": "def compile(s:readbuf, o:mutbuf, w:mutbuf) -> u32:\n    phase = 0\n    n = length(w)\n    if n < 2097152:\n        return 4294967294\n    if length(s) > 1048576:\n        return 4294967295\n    if length(o) > 1048576:\n        return 4294967294\n    fill_range(w, 1010688, 38400, 0)\n    fill_range(w, 1098240, 2048, 0)\n    put(w, 432, 1)\n    while phase < 3:\n        fill_range(w, 0, 256, 0)\n        state_put32(w, 248, 4)\n        put(w, 264, 0)\n        put(w, 272, 0)\n        put(w, 344, 0)\n        put(w, 360, 0)\n        put(w, 368, 0)\n        store(w, 48, phase)\n        next_token(s, w)\n        expect(s, w, 300)\n        if state_get32(w, 8) == 398:\n            put(w, 200, 1)\n            expect(s, w, 398)\n        else:\n            expect(s, w, 301)\n        if byte(w, 32) != 0:\n            fail(w, 67)\n        identifier(s, w)\n        if state_get32(w, 8) == 359:\n            store(w, 232, 1)\n            expect(s, w, 359)\n        else:\n            if state_get32(w, 8) == 396:\n                store(w, 232, 2)\n                expect(s, w, 396)\n            else:\n                # A module identifier is a Core label, not a source dispatch\n                # key. Only the two explicit historical output profiles above\n                # select a different ABI; all other admitted names emit flat.\n                next_token(s, w)\n        expect(s, w, 10)\n        if get(w, 200) == 1 and byte(w, 232) != 1:\n            return 4294967295\n        read_exports(s, w)\n        if get(w, 200) == 1 and get(w, 640) != 1:\n            return 4294967295\n        if byte(w, 232) == 1:\n            elf_begin(o, w)\n        if byte(w, 232) == 2:\n            cli_begin(o, w)\n        if get(w, 640) == 0:\n            wrapper(o, w)\n        state_put32(w, 240, state_get32(w, 56))\n        while state_get32(w, 8) == 303 and state_get32(w, 40) == 0:\n            parse_function(s, o, w)\n        expect(s, w, 0)\n        if get(w, 200) >= 2:\n            if byte(w, 64) != 1 or state_get32(w, 80) != 1 or state_get32(w, 112) != 1 or get(w, 648) != 1:\n                fail(w, 65)\n        if byte(w, 64) == 0:\n            fail(w, 1)\n        if state_get32(w, 40) != 0:\n            return 4294967295\n        if phase == 0:\n            put(w, 1024, byte(w, 64))\n            if byte(w, 432) == 0:\n                check_calls(w)\n                if state_get32(w, 40) != 0:\n                    return 4294967295\n        validate_exports(s, w)\n        if state_get32(w, 40) != 0:\n            return 4294967295\n        if byte(w, 232) == 1:\n            chain_drop_helper(o, w)\n            if get(w, 640) == 1:\n                exports_finish(s, o, w)\n            else:\n                elf_finish(o, w)\n        if byte(w, 232) == 2:\n            cli_finish(o, w)\n        if phase == 1:\n            if state_get32(w, 56) > length(o):\n                return 4294967294\n        if phase == 0 and byte(w, 432) == 1:\n            put(w, 432, 0)\n        else:\n            phase = phase + 1\n    fix_all(o, w)\n    if state_get32(w, 40) != 0:\n        return 4294967295\n    return state_get32(w, 56)\n\n"
+    },
+    {
+      "name": "parse_function",
+      "template": {
+        "offset": 3037,
+        "bytes": 2363,
+        "sha256": "08132d82b74f6f89e9ee6f5f1732b244afde85f61a92201b60a1312154f45f0c",
+        "git_blob": "bd37e2541aebeab9d9f6a8d414009a6bec1aae87"
+      },
+      "numeric": {
+        "offset": 3051,
+        "bytes": 2418,
+        "sha256": "fa61337d7ad004888adc74a91d112c87555322fa1fcdb5b37fdfaeb3ccb9b47c",
+        "git_blob": "4d57e651aca6d62700076d7f6340174a9651628b"
+      },
+      "candidate": {
+        "name": "f1",
+        "offset": 17962,
+        "bytes": 13427,
+        "sha256": "67dec98f212f239e581482d86b2eba7b65da1bfaf564804a5810c8d1b2d76998",
+        "git_blob": "7e55e250cb7e061afb3695dc7c472a5086c841fc"
+      },
+      "template_definition": "def parse_function(s:readbuf, o:mutbuf, w:mutbuf) -> u64:\n    expect(s, w, @fn@)\n    separated(w)\n    if get(w, 32) != 0:\n        fail(w, 49)\n    f = read_function_name(s, w, 1)\n    adjacent(w)\n    if f != get(w, 64) or f >= 192:\n        return fail(w, 2)\n    put(w, 72, f)\n    put(w, 64, f + 1)\n    put(w, 384, 0)\n    put(w, 392, 0)\n    fb = FBASE + f * FSTRIDE\n    if get(w, 48) == 0:\n        put(w, fb + 8, get(w, 80))\n        put(w, fb + 40, 0)\n    put(w, 480, 0)\n    # Both tables are private to the current function. A name record is\n    # vacant when its size is zero; define() writes both SSA type and block\n    # origin before they can become live. Clearing their complete extents is\n    # equivalent to the former 2048 strided vacancy/type resets and lets the\n    # ordinary checked bulk operation emit two REP STOSB sequences.\n    fill_range(w, 1137168, 49152, 0)\n    fill_range(w, VBASE, 32768, 0)\n    count = parse_params(s, w, 1)\n    if get(w, 40) != 0:\n        return 0\n    account_nodes(w, 7 + count * 3)\n    expect(s, w, 45)\n    adjacent(w)\n    expect(s, w, 62)\n    expect(s, w, 40)\n    rt = read_result_types(s, w)\n    if get(w, 48) == 0:\n        put(w, fb + 24, count)\n        put(w, fb + 32, rt)\n    separated(w)\n    expect(s, w, @effects@)\n    adjacent(w)\n    expect(s, w, 40)\n    effects = parse_effects(s, w)\n    if get(w, 48) == 0:\n        put(w, fb + 176, effects)\n    separated(w)\n    expect(s, w, @entry@)\n    adjacent(w)\n    expect(s, w, 40)\n    adjacent(w)\n    discover_blocks(s, w)\n    entry_block = expect(s, w, 258)\n    if get(w, 48) == 0:\n        put(w, fb + 264, entry_block)\n    else:\n        if entry_block != get(w, fb + 264):\n            fail(w, 4)\n    adjacent(w)\n    expect(s, w, 41)\n    read_return_loans(s, w)\n    expect(s, w, 10)\n    if f == 0 and get(w, 640) == 0:\n        if count != 3 or rt != 3 or get(w, fb + 184) != 1:\n            fail(w, 5)\n        if get(w, fb + 48) != 6 or get(w, fb + 56) != 7 or get(w, fb + 64) != 7:\n            fail(w, 5)\n    put(w, 96, 0)\n    function_start(o, w)\n    while get(w, 8) == @block@ and get(w, 40) == 0:\n        parse_block(s, o, w)\n    expect(s, w, @end@)\n    expect(s, w, 10)\n    if get(w, 96) == 0:\n        fail(w, 6)\n    if get(w, 48) == 0:\n        put(w, fb + 16, get(w, 96))\n        if get(w, 40) == 0 and get(w, 432) == 0:\n            check_graph(s, o, w)\n    return 0\n\n",
+      "numeric_definition": "def parse_function(s:readbuf, o:mutbuf, w:mutbuf) -> u64:\n    expect(s, w, 303)\n    separated(w)\n    if byte(w, 32) != 0:\n        fail(w, 49)\n    f = read_function_name(s, w, 1)\n    adjacent(w)\n    if f != byte(w, 64) or f >= 192:\n        return fail(w, 2)\n    store(w, 72, f)\n    store(w, 64, f + 1)\n    put(w, 384, 0)\n    put(w, 392, 0)\n    fb = 4096 + f * 320\n    if byte(w, 48) == 0:\n        put(w, fb + 8, state_get32(w, 80))\n        put(w, fb + 40, 0)\n    put(w, 480, 0)\n    # Both tables are private to the current function. A name record is\n    # vacant when its size is zero; define() writes both SSA type and block\n    # origin before they can become live. Clearing their complete extents is\n    # equivalent to the former 2048 strided vacancy/type resets and lets the\n    # ordinary checked bulk operation emit two REP STOSB sequences.\n    fill_range(w, 1137168, 49152, 0)\n    fill_range(w, 720896, 32768, 0)\n    count = parse_params(s, w, 1)\n    if state_get32(w, 40) != 0:\n        return 0\n    account_nodes(w, 7 + count * 3)\n    expect(s, w, 45)\n    adjacent(w)\n    expect(s, w, 62)\n    expect(s, w, 40)\n    rt = read_result_types(s, w)\n    if byte(w, 48) == 0:\n        put(w, fb + 24, count)\n        put(w, fb + 32, rt)\n    separated(w)\n    expect(s, w, 304)\n    adjacent(w)\n    expect(s, w, 40)\n    effects = parse_effects(s, w)\n    if byte(w, 48) == 0:\n        put(w, fb + 176, effects)\n    separated(w)\n    expect(s, w, 308)\n    adjacent(w)\n    expect(s, w, 40)\n    adjacent(w)\n    discover_blocks(s, w)\n    entry_block = expect(s, w, 258)\n    if byte(w, 48) == 0:\n        put(w, fb + 264, entry_block)\n    else:\n        if entry_block != get(w, fb + 264):\n            fail(w, 4)\n    adjacent(w)\n    expect(s, w, 41)\n    read_return_loans(s, w)\n    expect(s, w, 10)\n    if f == 0 and get(w, 640) == 0:\n        if count != 3 or rt != 3 or get(w, fb + 184) != 1:\n            fail(w, 5)\n        if get(w, fb + 48) != 6 or get(w, fb + 56) != 7 or get(w, fb + 64) != 7:\n            fail(w, 5)\n    state_put32(w, 96, 0)\n    function_start(o, w)\n    while state_get32(w, 8) == 309 and state_get32(w, 40) == 0:\n        parse_block(s, o, w)\n    expect(s, w, 310)\n    expect(s, w, 10)\n    if state_get32(w, 96) == 0:\n        fail(w, 6)\n    if byte(w, 48) == 0:\n        put(w, fb + 16, state_get32(w, 96))\n        if state_get32(w, 40) == 0 and byte(w, 432) == 0:\n            check_graph(s, o, w)\n    return 0\n\n"
+    },
+    {
+      "name": "read_function_name",
+      "template": {
+        "offset": 91165,
+        "bytes": 1199,
+        "sha256": "551105b8ea15dc3832050d2812e135c509f8c8344eae80ce8fbc0194b2f0fe5b",
+        "git_blob": "83fd5a8dfcc952917f83d8c18d033b6302076cd6"
+      },
+      "numeric": {
+        "offset": 101913,
+        "bytes": 1197,
+        "sha256": "1bc3d43818d7589f1510fe4aec21e9279c29bdb8211bb8b4a259da3bc387863d",
+        "git_blob": "29c1d620d093817a6097adf92ab9c792079deab8"
+      },
+      "candidate": {
+        "name": "f114",
+        "offset": 455727,
+        "bytes": 5429,
+        "sha256": "6af1ccafea761dc859cf9fa5795db39126fbe91e2f448283ae4ac6ba70e4a339",
+        "git_blob": "8ab7e60555ae7d253b6e697f7160a99883475172"
+      },
+      "template_definition": "def read_function_name(s:readbuf, w:mutbuf, definition:u64) -> u64:\n    if get(w, 32) != 1 - definition:\n        return fail(w, 49)\n    identifier(s, w)\n    if get(w, 40) != 0:\n        return 0\n    if reserved_function(s, get(w, 456), get(w, 464)) == 1:\n        return fail(w, 67)\n    f = 0\n    base = 0\n    if definition == 1:\n        f = get(w, 64)\n        if f >= 192:\n            return fail(w, 2)\n        base = FBASE + f * FSTRIDE\n        if get(w, 48) == 0 and get(w, 432) == 1:\n            if lookup_identifier(s, w, FBASE + 240, FSTRIDE, f) != f:\n                return fail(w, 67)\n            put(w, base + 240, get(w, 456))\n            put(w, base + 248, get(w, 464))\n            put(w, base + 256, get(w, 472))\n        else:\n            if same_identifier(s, w, base + 240) != 1:\n                return fail(w, 67)\n    else:\n        # All signatures and exact names are discovered before any semantic\n        # admission. No placeholder call graph or self-tail identity is used.\n        if get(w, 432) == 0:\n            f = lookup_identifier(s, w, FBASE + 240, FSTRIDE, get(w, 1024))\n            if f == get(w, 1024):\n                return fail(w, 23)\n    next_token(s, w)\n    return f\n",
+      "numeric_definition": "def read_function_name(s:readbuf, w:mutbuf, definition:u64) -> u64:\n    if byte(w, 32) != 1 - definition:\n        return fail(w, 49)\n    identifier(s, w)\n    if state_get32(w, 40) != 0:\n        return 0\n    if reserved_function(s, get(w, 456), get(w, 464)) == 1:\n        return fail(w, 67)\n    f = 0\n    base = 0\n    if definition == 1:\n        f = byte(w, 64)\n        if f >= 192:\n            return fail(w, 2)\n        base = 4096 + f * 320\n        if byte(w, 48) == 0 and byte(w, 432) == 1:\n            if lookup_identifier(s, w, 4096 + 240, 320, f) != f:\n                return fail(w, 67)\n            put(w, base + 240, get(w, 456))\n            put(w, base + 248, get(w, 464))\n            put(w, base + 256, get(w, 472))\n        else:\n            if same_identifier(s, w, base + 240) != 1:\n                return fail(w, 67)\n    else:\n        # All signatures and exact names are discovered before any semantic\n        # admission. No placeholder call graph or self-tail identity is used.\n        if byte(w, 432) == 0:\n            f = lookup_identifier(s, w, 4096 + 240, 320, get(w, 1024))\n            if f == get(w, 1024):\n                return fail(w, 23)\n    next_token(s, w)\n    return f\n"
+    },
+    {
+      "name": "read_exports",
+      "template": {
+        "offset": 96340,
+        "bytes": 1269,
+        "sha256": "f4a5cda4f8730c844dc613da2575ef3b98db949de93dd7d01ba6ef50eef42efd",
+        "git_blob": "a97d1b62ef3c2dccbbbcec4aefbe44e9a136ec91"
+      },
+      "numeric": {
+        "offset": 107221,
+        "bytes": 1315,
+        "sha256": "ce76ba43b8f66ba28d6023c9d1f26318dfec9636aedcea18763b5ef16b45d741",
+        "git_blob": "9b83011ca7f0eac84c28d7b5f094f7d1e56bec2f"
+      },
+      "candidate": {
+        "name": "f120",
+        "offset": 479604,
+        "bytes": 6168,
+        "sha256": "a3270987a3a51efcc09ab98c0045aeb130ad8983ffef07d8ad9cafb9c8850fbd",
+        "git_blob": "4a09a10630c2bab3d6baf96e5f3c098db3025f07"
+      },
+      "template_definition": "def read_exports(s:readbuf, w:mutbuf) -> u64:\n    put(w, 640, 0)\n    put(w, 648, 0)\n    if get(w, 8) != @exports@:\n        return 0\n    put(w, 640, 1)\n    next_token(s, w)\n    adjacent(w)\n    expect(s, w, 40)\n    n = 0\n    record = 0\n    while get(w, 8) != 41 and get(w, 40) == 0:\n        if n >= 128 or get(w, 32) != 0:\n            return fail(w, 68)\n        identifier(s, w)\n        if get(w, 40) != 0:\n            return 0\n        if lookup_identifier(s, w, 1192464, 48, n) != n:\n            return fail(w, 68)\n        if export_loader_hook(s, get(w, 456), get(w, 464)) == 1:\n            return fail(w, 68)\n        record = 1192464 + n * 48\n        put(w, record, get(w, 456))\n        put(w, record + 8, get(w, 464))\n        put(w, record + 16, get(w, 472))\n        next_token(s, w)\n        n = n + 1\n        if get(w, 8) != 41:\n            expect(s, w, 44)\n            if get(w, 8) == 41:\n                return fail(w, 68)\n    expect(s, w, 41)\n    expect(s, w, 10)\n    if n == 0 or get(w, 232) == 2:\n        return fail(w, 68)\n    # Explicit native scalar exports select an ELF object independently of the\n    # ordinary module label. Flat/stdio ABI would be ambiguous for this list.\n    put(w, 232, 1)\n    put(w, 648, n)\n    account_nodes(w, n + 1)\n    return 0\n\n",
+      "numeric_definition": "def read_exports(s:readbuf, w:mutbuf) -> u64:\n    put(w, 640, 0)\n    put(w, 648, 0)\n    if state_get32(w, 8) != 397:\n        return 0\n    put(w, 640, 1)\n    next_token(s, w)\n    adjacent(w)\n    expect(s, w, 40)\n    n = 0\n    record = 0\n    while state_get32(w, 8) != 41 and state_get32(w, 40) == 0:\n        if n >= 128 or byte(w, 32) != 0:\n            return fail(w, 68)\n        identifier(s, w)\n        if state_get32(w, 40) != 0:\n            return 0\n        if lookup_identifier(s, w, 1192464, 48, n) != n:\n            return fail(w, 68)\n        if export_loader_hook(s, get(w, 456), get(w, 464)) == 1:\n            return fail(w, 68)\n        record = 1192464 + n * 48\n        put(w, record, get(w, 456))\n        put(w, record + 8, get(w, 464))\n        put(w, record + 16, get(w, 472))\n        next_token(s, w)\n        n = n + 1\n        if state_get32(w, 8) != 41:\n            expect(s, w, 44)\n            if state_get32(w, 8) == 41:\n                return fail(w, 68)\n    expect(s, w, 41)\n    expect(s, w, 10)\n    if n == 0 or byte(w, 232) == 2:\n        return fail(w, 68)\n    # Explicit native scalar exports select an ELF object independently of the\n    # ordinary module label. Flat/stdio ABI would be ambiguous for this list.\n    store(w, 232, 1)\n    put(w, 648, n)\n    account_nodes(w, n + 1)\n    return 0\n\n"
+    },
+    {
+      "name": "validate_exports",
+      "template": {
+        "offset": 97609,
+        "bytes": 951,
+        "sha256": "45ae8414af7c1645d1d3ebe3e579cca7692e23536ca58c0777ba9266eafa0f10",
+        "git_blob": "e051d9420621adf3a06d98377653ba0138126487"
+      },
+      "numeric": {
+        "offset": 108536,
+        "bytes": 944,
+        "sha256": "88b97ed477a8ffd1c8fe082d0fb7fd9074a789afe6d488739ce8f06e58c5f88d",
+        "git_blob": "596898ef3ac6004d8cc3ce7bd50ede868979769d"
+      },
+      "candidate": {
+        "name": "f121",
+        "offset": 485772,
+        "bytes": 5668,
+        "sha256": "de07f2fd624781dbf1fd214f0044fbe833480a4b87ce11c2aa130751c984671d",
+        "git_blob": "fb38eb2bf4f8b7204c4c52b750422a21c822579e"
+      },
+      "template_definition": "def validate_exports(s:readbuf, w:mutbuf) -> u64:\n    i = 0\n    record = 0\n    f = 0\n    fb = 0\n    j = 0\n    if get(w, 640) == 0 or get(w, 432) == 1:\n        return 0\n    while i < get(w, 648):\n        record = 1192464 + i * 48\n        put(w, 456, get(w, record))\n        put(w, 464, get(w, record + 8))\n        put(w, 472, get(w, record + 16))\n        f = lookup_identifier(s, w, FBASE + 240, FSTRIDE, get(w, 64))\n        if f == get(w, 64):\n            return fail(w, 68)\n        put(w, record + 24, f)\n        fb = FBASE + f * FSTRIDE\n        if get(w, fb + 184) > 1:\n            return fail(w, 68)\n        if get(w, fb + 184) == 1:\n            if scalar_type(get(w, fb + 32)) == 0:\n                return fail(w, 68)\n        j = 0\n        while j < get(w, fb + 24):\n            if scalar_type(get(w, fb + 48 + j * 8)) == 0 or get(w, fb + 48 + j * 8) == 16:\n                return fail(w, 68)\n            j = j + 1\n        i = i + 1\n    return 0\n\n",
+      "numeric_definition": "def validate_exports(s:readbuf, w:mutbuf) -> u64:\n    i = 0\n    record = 0\n    f = 0\n    fb = 0\n    j = 0\n    if get(w, 640) == 0 or byte(w, 432) == 1:\n        return 0\n    while i < get(w, 648):\n        record = 1192464 + i * 48\n        put(w, 456, get(w, record))\n        put(w, 464, get(w, record + 8))\n        put(w, 472, get(w, record + 16))\n        f = lookup_identifier(s, w, 4096 + 240, 320, byte(w, 64))\n        if f == byte(w, 64):\n            return fail(w, 68)\n        put(w, record + 24, f)\n        fb = 4096 + f * 320\n        if get(w, fb + 184) > 1:\n            return fail(w, 68)\n        if get(w, fb + 184) == 1:\n            if scalar_type(get(w, fb + 32)) == 0:\n                return fail(w, 68)\n        j = 0\n        while j < get(w, fb + 24):\n            if scalar_type(get(w, fb + 48 + j * 8)) == 0 or get(w, fb + 48 + j * 8) == 16:\n                return fail(w, 68)\n            j = j + 1\n        i = i + 1\n    return 0\n\n"
+    },
+    {
+      "name": "exports_finish",
+      "template": {
+        "offset": 99937,
+        "bytes": 2463,
+        "sha256": "8690b54d11dc4948c036cefc5b49b8e4b81eecaa7c5a3904c0e09c4256c7cd9e",
+        "git_blob": "78abf4155b0f7150d842f06bf05d304b1b7560ed"
+      },
+      "numeric": {
+        "offset": 110868,
+        "bytes": 2513,
+        "sha256": "28208718be190d2743b46e2f025d0376a3584f48d899b3b62960e027e9ef0d29",
+        "git_blob": "82608f49aabe2d49fee12f1a29db8cb5f7605368"
+      },
+      "candidate": {
+        "name": "f123",
+        "offset": 499828,
+        "bytes": 10845,
+        "sha256": "656103e1727409ba6d1e00bc0091378cb0c794a05a031996f58baeed223931a5",
+        "git_blob": "fa2bd12011f35aa920c29b5ca0ea4c9995f4c404"
+      },
+      "template_definition": "def exports_finish(s:readbuf, o:mutbuf, w:mutbuf) -> u64:\n    if get(w, 48) == 0:\n        return 0\n    count = get(w, 648)\n    i = 0\n    record = 0\n    while i < count:\n        export_wrapper(o, w, 1192464 + i * 48)\n        i = i + 1\n    text = get(w, 56) - 64\n    align8(o, w)\n    symbols = get(w, 56)\n    emit8(o, w, 0)\n    emit8(o, w, 0)\n    emit8(o, w, 0)\n    emit8(o, w, 281487861612544)\n    emit8(o, w, 0)\n    emit8(o, w, 0)\n    string_size = 1\n    i = 0\n    while i < count:\n        record = 1192464 + i * 48\n        emit8(o, w, 281552286121984 + string_size)\n        emit8(o, w, get(w, record + 32) - 64)\n        emit8(o, w, get(w, record + 40))\n        string_size = string_size + get(w, record + 8) + 1\n        i = i + 1\n    symbol_count = count + 2\n    if get(w, 344) != 0:\n        emit8(o, w, 77309411328 + string_size)\n        emit8(o, w, 0)\n        emit8(o, w, 0)\n        emit8(o, w, 77309411335 + string_size)\n        emit8(o, w, 0)\n        emit8(o, w, 0)\n        symbol_count = symbol_count + 2\n    strings = get(w, 56)\n    emit(o, w, 0)\n    i = 0\n    j = 0\n    while i < count:\n        record = 1192464 + i * 48\n        j = 0\n        while j < get(w, record + 8):\n            emit(o, w, byte(s, get(w, record) + j))\n            j = j + 1\n        emit(o, w, 0)\n        i = i + 1\n    if get(w, 344) != 0:\n        emit_bytes(o, w, 109330211561827, 7)\n        emit_bytes(o, w, 1701147238, 5)\n        string_size = string_size + 12\n    names = get(w, 56)\n    emit_bytes(o, w, 3314777386191695360, 8)\n    emit_bytes(o, w, 3314757496449366387, 8)\n    emit_bytes(o, w, 3314757496449692787, 8)\n    emit_bytes(o, w, 7089075323386685555, 8)\n    emit_bytes(o, w, 5129148576381677056, 8)\n    emit_bytes(o, w, 7738135737529095502, 8)\n    emit_bytes(o, w, 8371735875514674688, 8)\n    emit_bytes(o, w, 7632997, 4)\n    align8(o, w)\n    relocs = get(w, 56)\n    owned_elf_relocations(o, w)\n    headers = get(w, 56)\n    if get(w, 48) == 2:\n        put(o, 40, headers)\n        write4(o, 60, 262151)\n    elf_section(o, w, 0, 0, 0, 0, 0, 0, 0)\n    elf_section(o, w, 4294967297, 6, 64, text, 0, 16, 0)\n    elf_section(o, w, 8589934599, 0, symbols, symbol_count * 24, 8589934595, 8, 24)\n    elf_section(o, w, 12884901903, 0, strings, string_size, 0, 1, 0)\n    elf_section(o, w, 12884901911, 0, names, 60, 0, 1, 0)\n    elf_section(o, w, 4294967329, 0, names + 60, 0, 0, 1, 0)\n    elf_section(o, w, 17179869233, 0, relocs, get(w, 344) * 24, 4294967298, 8, 24)\n    return 0\n",
+      "numeric_definition": "def exports_finish(s:readbuf, o:mutbuf, w:mutbuf) -> u64:\n    if byte(w, 48) == 0:\n        return 0\n    count = get(w, 648)\n    i = 0\n    record = 0\n    while i < count:\n        export_wrapper(o, w, 1192464 + i * 48)\n        i = i + 1\n    text = state_get32(w, 56) - 64\n    align8(o, w)\n    symbols = state_get32(w, 56)\n    emit8(o, w, 0)\n    emit8(o, w, 0)\n    emit8(o, w, 0)\n    emit8(o, w, 281487861612544)\n    emit8(o, w, 0)\n    emit8(o, w, 0)\n    string_size = 1\n    i = 0\n    while i < count:\n        record = 1192464 + i * 48\n        emit8(o, w, 281552286121984 + string_size)\n        emit8(o, w, get(w, record + 32) - 64)\n        emit8(o, w, get(w, record + 40))\n        string_size = string_size + get(w, record + 8) + 1\n        i = i + 1\n    symbol_count = count + 2\n    if get(w, 344) != 0:\n        emit8(o, w, 77309411328 + string_size)\n        emit8(o, w, 0)\n        emit8(o, w, 0)\n        emit8(o, w, 77309411335 + string_size)\n        emit8(o, w, 0)\n        emit8(o, w, 0)\n        symbol_count = symbol_count + 2\n    strings = state_get32(w, 56)\n    emit(o, w, 0)\n    i = 0\n    j = 0\n    while i < count:\n        record = 1192464 + i * 48\n        j = 0\n        while j < get(w, record + 8):\n            emit(o, w, byte(s, get(w, record) + j))\n            j = j + 1\n        emit(o, w, 0)\n        i = i + 1\n    if get(w, 344) != 0:\n        emit_bytes(o, w, 109330211561827, 7)\n        emit_bytes(o, w, 1701147238, 5)\n        string_size = string_size + 12\n    names = state_get32(w, 56)\n    emit_bytes(o, w, 3314777386191695360, 8)\n    emit_bytes(o, w, 3314757496449366387, 8)\n    emit_bytes(o, w, 3314757496449692787, 8)\n    emit_bytes(o, w, 7089075323386685555, 8)\n    emit_bytes(o, w, 5129148576381677056, 8)\n    emit_bytes(o, w, 7738135737529095502, 8)\n    emit_bytes(o, w, 8371735875514674688, 8)\n    emit_bytes(o, w, 7632997, 4)\n    align8(o, w)\n    relocs = state_get32(w, 56)\n    owned_elf_relocations(o, w)\n    headers = state_get32(w, 56)\n    if byte(w, 48) == 2:\n        put(o, 40, headers)\n        write4(o, 60, 262151)\n    elf_section(o, w, 0, 0, 0, 0, 0, 0, 0)\n    elf_section(o, w, 4294967297, 6, 64, text, 0, 16, 0)\n    elf_section(o, w, 8589934599, 0, symbols, symbol_count * 24, 8589934595, 8, 24)\n    elf_section(o, w, 12884901903, 0, strings, string_size, 0, 1, 0)\n    elf_section(o, w, 12884901911, 0, names, 60, 0, 1, 0)\n    elf_section(o, w, 4294967329, 0, names + 60, 0, 0, 1, 0)\n    elf_section(o, w, 17179869233, 0, relocs, get(w, 344) * 24, 4294967298, 8, 24)\n    return 0\n"
+    },
+    {
+      "name": "export_wrapper",
+      "template": {
+        "offset": 98560,
+        "bytes": 1377,
+        "sha256": "16c5f1a4bc5bbf67042ab31c1cac5fbdefc2ad4aa21148b1c923d7c1028461b9",
+        "git_blob": "0b29a220a83b4a50d48ffb0db83b2420f8b6f77c"
+      },
+      "numeric": {
+        "offset": 109480,
+        "bytes": 1388,
+        "sha256": "7e5e69fd5dbe1224625b7182f20d965db07d46d081ec849764d47982fe5b8669",
+        "git_blob": "d15f99bc3b58e6f2d4a20810f1ea566d5e09f4d0"
+      },
+      "candidate": {
+        "name": "f122",
+        "offset": 491440,
+        "bytes": 8388,
+        "sha256": "b77685c03b171f60e439ed676468c1690becbe1d0e3e23c65e827753c42baa04",
+        "git_blob": "1e99b19048e332f285a846e9360e939c19fc6945"
+      },
+      "template_definition": "def export_wrapper(o:mutbuf, w:mutbuf, record:u64) -> u64:\n    if get(w, 200) == 3:\n        return kernel_irq_export(o, w, record)\n    f = get(w, record + 24)\n    fb = FBASE + f * FSTRIDE\n    count = get(w, fb + 24)\n    frame_size = (count + 4) * 16\n    put(w, record + 32, get(w, 56))\n    emit_bytes(o, w, 3850979413, 4)\n    emit_bytes(o, w, 15499592, 3)\n    emit4(o, w, frame_size)\n    i = 0\n    while i < count:\n        if i == 0:\n            emit_bytes(o, w, 16288072, 3)\n        if i == 1:\n            emit_bytes(o, w, 15763784, 3)\n        if i == 2:\n            emit_bytes(o, w, 13666632, 3)\n        if i == 3:\n            emit_bytes(o, w, 13142344, 3)\n        if i == 4:\n            emit_bytes(o, w, 12618060, 3)\n        if i == 5:\n            emit_bytes(o, w, 13142348, 3)\n        if i >= 6:\n            mem(o, w, 139, 0, 5, 16 + (i - 6) * 8)\n        normalize(o, w, get(w, fb + 48 + i * 8))\n        mem(o, w, 137, 0, 5, 0 - frame_size + i * 16)\n        i = i + 1\n    mem(o, w, 141, 7, 5, 0 - frame_size)\n    mem(o, w, 141, 6, 5, 18446744073709551552)\n    emit(o, w, 232)\n    relocation(o, w, 1, f)\n    if get(w, fb + 184) == 0:\n        emit_bytes(o, w, 49201, 2)\n    else:\n        mem(o, w, 139, 0, 5, 18446744073709551552)\n        normalize(o, w, get(w, fb + 32))\n    emit_bytes(o, w, 50121, 2)\n    put(w, record + 40, get(w, 56) - get(w, record + 32))\n    return 0\n\n",
+      "numeric_definition": "def export_wrapper(o:mutbuf, w:mutbuf, record:u64) -> u64:\n    if get(w, 200) == 3:\n        return kernel_irq_export(o, w, record)\n    f = get(w, record + 24)\n    fb = 4096 + f * 320\n    count = get(w, fb + 24)\n    frame_size = (count + 4) * 16\n    put(w, record + 32, state_get32(w, 56))\n    emit_bytes(o, w, 3850979413, 4)\n    emit_bytes(o, w, 15499592, 3)\n    emit4(o, w, frame_size)\n    i = 0\n    while i < count:\n        if i == 0:\n            emit_bytes(o, w, 16288072, 3)\n        if i == 1:\n            emit_bytes(o, w, 15763784, 3)\n        if i == 2:\n            emit_bytes(o, w, 13666632, 3)\n        if i == 3:\n            emit_bytes(o, w, 13142344, 3)\n        if i == 4:\n            emit_bytes(o, w, 12618060, 3)\n        if i == 5:\n            emit_bytes(o, w, 13142348, 3)\n        if i >= 6:\n            mem(o, w, 139, 0, 5, 16 + (i - 6) * 8)\n        normalize(o, w, get(w, fb + 48 + i * 8))\n        mem(o, w, 137, 0, 5, 0 - frame_size + i * 16)\n        i = i + 1\n    mem(o, w, 141, 7, 5, 0 - frame_size)\n    mem(o, w, 141, 6, 5, 18446744073709551552)\n    emit(o, w, 232)\n    relocation(o, w, 1, f)\n    if get(w, fb + 184) == 0:\n        emit_bytes(o, w, 49201, 2)\n    else:\n        mem(o, w, 139, 0, 5, 18446744073709551552)\n        normalize(o, w, get(w, fb + 32))\n    emit_bytes(o, w, 50121, 2)\n    put(w, record + 40, state_get32(w, 56) - get(w, record + 32))\n    return 0\n\n"
+    },
+    {
+      "name": "normalize",
+      "template": {
+        "offset": 33573,
+        "bytes": 626,
+        "sha256": "a36fbcc13de353a212ddf2d1ce495254d3f3a70d36aabbbc5d9b09498e3f5df3",
+        "git_blob": "50ffb7f678bd790cc047ce27eed9ef86fe53b5cb"
+      },
+      "numeric": {
+        "offset": 33314,
+        "bytes": 626,
+        "sha256": "a36fbcc13de353a212ddf2d1ce495254d3f3a70d36aabbbc5d9b09498e3f5df3",
+        "git_blob": "50ffb7f678bd790cc047ce27eed9ef86fe53b5cb"
+      },
+      "candidate": {
+        "name": "f19",
+        "offset": 172696,
+        "bytes": 3384,
+        "sha256": "7aa568e3f9f24d916e4875cb437348e1f8e376c5c056ef0b3c44b97eb1abf920",
+        "git_blob": "9f69f6809366174ee147dbe8bcc602bb9b954e51"
+      },
+      "template_definition": "def normalize(o:mutbuf, w:mutbuf, t:u64) -> u64:\n    if t == 14:\n        emit_bytes(o, w, 3233681224, 4)\n    if t == 15:\n        emit_bytes(o, w, 3233746760, 4)\n    if t == 13:\n        emit_bytes(o, w, 12608328, 3)\n    if t == 16:\n        emit_bytes(o, w, 49201, 2)\n    if t == 4:\n        emit(o, w, 72)\n        emit(o, w, 37)\n        emit4(o, w, 255)\n    if t == 10:\n        emit(o, w, 72)\n        emit(o, w, 37)\n        emit4(o, w, 65535)\n    if t == 3:\n        emit(o, w, 137)\n        emit(o, w, 192)\n    if t == 5:\n        emit(o, w, 72)\n        emit(o, w, 131)\n        emit(o, w, 224)\n        emit(o, w, 1)\n    return 0\n\n",
+      "numeric_definition": "def normalize(o:mutbuf, w:mutbuf, t:u64) -> u64:\n    if t == 14:\n        emit_bytes(o, w, 3233681224, 4)\n    if t == 15:\n        emit_bytes(o, w, 3233746760, 4)\n    if t == 13:\n        emit_bytes(o, w, 12608328, 3)\n    if t == 16:\n        emit_bytes(o, w, 49201, 2)\n    if t == 4:\n        emit(o, w, 72)\n        emit(o, w, 37)\n        emit4(o, w, 255)\n    if t == 10:\n        emit(o, w, 72)\n        emit(o, w, 37)\n        emit4(o, w, 65535)\n    if t == 3:\n        emit(o, w, 137)\n        emit(o, w, 192)\n    if t == 5:\n        emit(o, w, 72)\n        emit(o, w, 131)\n        emit(o, w, 224)\n        emit(o, w, 1)\n    return 0\n\n"
+    },
+    {
+      "name": "function_start",
+      "template": {
+        "offset": 31904,
+        "bytes": 1049,
+        "sha256": "69c37bc7e63256ce1fabb8ff8cf9a938400bdf06ff0c5252281e42e23c3761a5",
+        "git_blob": "586e2013d12345482038fb7121711847b0e2984d"
+      },
+      "numeric": {
+        "offset": 31644,
+        "bytes": 1054,
+        "sha256": "333ce21026ba353303533624cbb87d3bf5af12a9343fad6a6103dcec17698eaa",
+        "git_blob": "6d2cf84302b1f12eb3cee993bc4a818b348f8ab1"
+      },
+      "candidate": {
+        "name": "f14",
+        "offset": 164470,
+        "bytes": 5071,
+        "sha256": "278a04c05a92d455f434e5adbb09549c0ba30dcc48c66bfbb081895a53c9385b",
+        "git_blob": "b4bd0cdc2b6eabc436f5ffbdd0c5caf1b8a30b40"
+      },
+      "template_definition": "def function_start(o:mutbuf, w:mutbuf) -> u64:\n    if get(w, 48) == 0:\n        return 0\n    fb = FBASE + get(w, 72) * FSTRIDE\n    put(w, fb, get(w, 56))\n    emit(o, w, 85)\n    emit(o, w, 72)\n    emit(o, w, 137)\n    emit(o, w, 229)\n    remain = frame(w)\n    amount = 0\n    while remain > 0:\n        amount = remain\n        if amount > 4096:\n            amount = 4096\n        emit(o, w, 72)\n        emit(o, w, 129)\n        emit(o, w, 236)\n        emit4(o, w, amount)\n        emit(o, w, 72)\n        emit(o, w, 139)\n        emit(o, w, 4)\n        emit(o, w, 36)\n        remain = remain - amount\n    mem(o, w, 137, 6, 5, 18446744073709551608)\n    i = 0\n    t = 0\n    while i < get(w, fb + 24):\n        t = get(w, fb + 48 + i * 8)\n        mem(o, w, 139, 0, 7, i * 16)\n        store_var(o, w, i, 0)\n        if t >= 6 and t <= 9:\n            mem(o, w, 139, 0, 7, i * 16 + 8)\n            store_var(o, w, i, 1)\n        i = i + 1\n    if get(w, fb + 264) != 0:\n        emit(o, w, 233)\n        relocation(o, w, 2, get(w, fb + 8) + get(w, fb + 264))\n    return 0\n\n",
+      "numeric_definition": "def function_start(o:mutbuf, w:mutbuf) -> u64:\n    if byte(w, 48) == 0:\n        return 0\n    fb = 4096 + byte(w, 72) * 320\n    put(w, fb, state_get32(w, 56))\n    emit(o, w, 85)\n    emit(o, w, 72)\n    emit(o, w, 137)\n    emit(o, w, 229)\n    remain = frame(w)\n    amount = 0\n    while remain > 0:\n        amount = remain\n        if amount > 4096:\n            amount = 4096\n        emit(o, w, 72)\n        emit(o, w, 129)\n        emit(o, w, 236)\n        emit4(o, w, amount)\n        emit(o, w, 72)\n        emit(o, w, 139)\n        emit(o, w, 4)\n        emit(o, w, 36)\n        remain = remain - amount\n    mem(o, w, 137, 6, 5, 18446744073709551608)\n    i = 0\n    t = 0\n    while i < get(w, fb + 24):\n        t = get(w, fb + 48 + i * 8)\n        mem(o, w, 139, 0, 7, i * 16)\n        store_var(o, w, i, 0)\n        if t >= 6 and t <= 9:\n            mem(o, w, 139, 0, 7, i * 16 + 8)\n            store_var(o, w, i, 1)\n        i = i + 1\n    if get(w, fb + 264) != 0:\n        emit(o, w, 233)\n        relocation(o, w, 2, get(w, fb + 8) + get(w, fb + 264))\n    return 0\n\n"
+    },
+    {
+      "name": "read_type",
+      "template": {
+        "offset": 27491,
+        "bytes": 256,
+        "sha256": "b93b12d0223aaa193d20c8aa4353c391d3140a3ccf23f83e9dd3e8d3bee30497",
+        "git_blob": "cbdd003b5f0b85db765b2e2a4f09c9f7ec3fa451"
+      },
+      "numeric": {
+        "offset": 27094,
+        "bytes": 249,
+        "sha256": "e9521ecd7fa098a322994d6edd38872a9f2b0068c87f66da77dff773af8302bb",
+        "git_blob": "020add5722ddc4b2dbe254bd51c896cbf1cfd322"
+      },
+      "candidate": {
+        "name": "f10",
+        "offset": 144733,
+        "bytes": 1472,
+        "sha256": "305602c48eeb5e1691099d26d7d24ec679136b0640cfad3d1d842a1bfb046bc0",
+        "git_blob": "115aacea2e27e4a142c4d8613d4efbd9ee242fb3"
+      },
+      "template_definition": "def read_type(s:readbuf, w:mutbuf) -> u64:\n    t = get(w, 8)\n    next_token(s, w)\n    if t < @u64@ or t > @unit@:\n        return fail(w, 41)\n    if (t >= @buffer@ and t <= @chain@) and get(w, 232) != 1:\n        return fail(w, 64)\n    return t - @u64@ + 1\n\n",
+      "numeric_definition": "def read_type(s:readbuf, w:mutbuf) -> u64:\n    t = state_get32(w, 8)\n    next_token(s, w)\n    if t < 320 or t > 335:\n        return fail(w, 41)\n    if (t >= 327 and t <= 328) and byte(w, 232) != 1:\n        return fail(w, 64)\n    return t - 320 + 1\n\n"
+    },
+    {
+      "name": "read_value_name",
+      "template": {
+        "offset": 93002,
+        "bytes": 953,
+        "sha256": "c476b9d45512b68f0ab690f3b34d7608a1ed57cc7e48c4f02fdce6048b91b81b",
+        "git_blob": "37e9ad4da686a747482b71619f49d79a853e0824"
+      },
+      "numeric": {
+        "offset": 103748,
+        "bytes": 962,
+        "sha256": "58d34ee15540757c1be73c4bce60e0bfb9e5e1bcf545388fc25fa1ea817eee90",
+        "git_blob": "9dbb768e96e9aa0f72a82081aa7a699b1dd76293"
+      },
+      "candidate": {
+        "name": "f116",
+        "offset": 463842,
+        "bytes": 4008,
+        "sha256": "d819b103af8ad85d3b78468e3ac5cdb83d6a5a7cd2553f606cdf81f7281bbe33",
+        "git_blob": "6d885b6e6ca2fcce1bbcd5829d3d5624c59684df"
+      },
+      "template_definition": "def read_value_name(s:readbuf, w:mutbuf, kind:u64) -> u64:\n    quoted = 0\n    if kind == 260:\n        quoted = 1\n    if get(w, 32) != quoted:\n        return fail(w, 48)\n    identifier(s, w)\n    if get(w, 40) != 0:\n        return 0\n    slot = ((get(w, 472) * 2654435761) & 4294967295) >> 21\n    probes = 0\n    base = 0\n    index = 0\n    while probes < 2048:\n        base = 1137168 + slot * 24\n        if byte(w, base + 8) == 0:\n            index = get(w, 480)\n            if index >= 2048:\n                return fail(w, 37)\n            put(w, base, get(w, 456))\n            put(w, base + 8, byte(w, 464))\n            put(w, base + 16, index)\n            put(w, 480, index + 1)\n            next_token(s, w)\n            return index\n        if same_identifier(s, w, base) == 1:\n            index = get(w, base + 16)\n            next_token(s, w)\n            return index\n        slot = (slot + 1) & 2047\n        probes = probes + 1\n    return fail(w, 37)\n\n",
+      "numeric_definition": "def read_value_name(s:readbuf, w:mutbuf, kind:u64) -> u64:\n    quoted = 0\n    if kind == 260:\n        quoted = 1\n    if byte(w, 32) != quoted:\n        return fail(w, 48)\n    identifier(s, w)\n    if state_get32(w, 40) != 0:\n        return 0\n    slot = ((get(w, 472) * 2654435761) & 4294967295) >> 21\n    probes = 0\n    base = 0\n    index = 0\n    while probes < 2048:\n        base = 1137168 + slot * 24\n        if byte(w, base + 8) == 0:\n            index = get(w, 480)\n            if index >= 2048:\n                return fail(w, 37)\n            put(w, base, get(w, 456))\n            put(w, base + 8, byte(w, 464))\n            put(w, base + 16, index)\n            put(w, 480, index + 1)\n            next_token(s, w)\n            return index\n        if same_identifier(s, w, base) == 1:\n            index = get(w, base + 16)\n            next_token(s, w)\n            return index\n        slot = (slot + 1) & 2047\n        probes = probes + 1\n    return fail(w, 37)\n\n"
+    },
+    {
+      "name": "define",
+      "template": {
+        "offset": 26564,
+        "bytes": 562,
+        "sha256": "dc3e9ac74265b84bfedd1e276fe3699e689840976b39e8c0ea266ee58721970f",
+        "git_blob": "7e407f4bc00b7767c5ca4e327d3dbdd933651151"
+      },
+      "numeric": {
+        "offset": 26148,
+        "bytes": 568,
+        "sha256": "ac7d4678e6910bf3a00b7f581419690094d9f8f56ccf9c6b464fb18f3ed323f7",
+        "git_blob": "ffeb84790420c8e086b4828ebfdfbb944ced27c8"
+      },
+      "candidate": {
+        "name": "f8",
+        "offset": 138568,
+        "bytes": 3486,
+        "sha256": "e56171de84e164880f06df298200551100a07d5cb3a84513b9d731a6bd2b0005",
+        "git_blob": "f4ccb043f5acce3b52e31d75efb7a74e64b5c9e6"
+      },
+      "template_definition": "def define(w:mutbuf, v:u64, t:u64) -> u64:\n    if v >= 2048 or t == 0 or t > 16:\n        return fail(w, 37)\n    if get(w, VBASE + v * 16) != 0:\n        return fail(w, 38)\n    put(w, VBASE + v * 16, t)\n    store(w, ORIGINBASE + v, 0)\n    put(w, VBASE + v * 16 + 8, get(w, 88) + 1)\n    if t >= 6 and t <= 9:\n        put(w, CAPBASE + v * 24, v)\n        put(w, CAPBASE + v * 24 + 8, 0)\n        put(w, CAPBASE + v * 24 + 16, 1)\n    fb = FBASE + get(w, 72) * FSTRIDE\n    if get(w, 48) == 0:\n        if v > get(w, fb + 40):\n            put(w, fb + 40, v)\n    return 0\n\n",
+      "numeric_definition": "def define(w:mutbuf, v:u64, t:u64) -> u64:\n    if v >= 2048 or t == 0 or t > 16:\n        return fail(w, 37)\n    if byte(w, 720896 + v * 16) != 0:\n        return fail(w, 38)\n    put(w, 720896 + v * 16, t)\n    store(w, 1102352 + v, 0)\n    put(w, 720896 + v * 16 + 8, state_get32(w, 88) + 1)\n    if t >= 6 and t <= 9:\n        put(w, 1049088 + v * 24, v)\n        put(w, 1049088 + v * 24 + 8, 0)\n        put(w, 1049088 + v * 24 + 16, 1)\n    fb = 4096 + byte(w, 72) * 320\n    if byte(w, 48) == 0:\n        if v > get(w, fb + 40):\n            put(w, fb + 40, v)\n    return 0\n\n"
+    },
+    {
+      "name": "frame",
+      "template": {
+        "offset": 32953,
+        "bytes": 99,
+        "sha256": "b405af2164778f9621814b1649a5907f6b0372e23549666139f83a22c29dfaad",
+        "git_blob": "3cae08834042a769e1f49d3d3a6927d47c5078ee"
+      },
+      "numeric": {
+        "offset": 32698,
+        "bytes": 95,
+        "sha256": "1e27e6a3fa71244c38fc98a26441e901ad4bac3d23efe1d249a60fd8311dde25",
+        "git_blob": "76d189b5d13229f8516ef6c2e3e492015db65280"
+      },
+      "candidate": {
+        "name": "f15",
+        "offset": 169541,
+        "bytes": 678,
+        "sha256": "0cd70d4d20d3e9fc0b2ac0dc1d60e53c6094b6d0db464d46a57f0ff1b1fabba9",
+        "git_blob": "e199d073af4cbeca22ee592544b1075d58762e24"
+      },
+      "template_definition": "def frame(w:mutbuf) -> u64:\n    return (get(w, FBASE + get(w, 72) * FSTRIDE + 40) + 2) * 16 + 576\n\n",
+      "numeric_definition": "def frame(w:mutbuf) -> u64:\n    return (get(w, 4096 + byte(w, 72) * 320 + 40) + 2) * 16 + 576\n\n"
+    },
+    {
+      "name": "mem",
+      "template": {
+        "offset": 34199,
+        "bytes": 192,
+        "sha256": "ffa14620a7e1a042b02c523b7b402fb343211a6d802a0c0a3a23048b830e99ea",
+        "git_blob": "8eee1164cad3474bf23ec9c7b49abe56b77d37e0"
+      },
+      "numeric": {
+        "offset": 33940,
+        "bytes": 192,
+        "sha256": "ffa14620a7e1a042b02c523b7b402fb343211a6d802a0c0a3a23048b830e99ea",
+        "git_blob": "8eee1164cad3474bf23ec9c7b49abe56b77d37e0"
+      },
+      "candidate": {
+        "name": "f20",
+        "offset": 176080,
+        "bytes": 584,
+        "sha256": "411461dac31239850da12fbaa57b294d4fd84c0a31f196bce393ce1c8aaf3c77",
+        "git_blob": "bb4017f8e997fef998377e03bbf7fd3649a63145"
+      },
+      "template_definition": "def mem(o:mutbuf, w:mutbuf, opcode:u64, reg:u64, base:u64, disp:u64) -> u64:\n    emit(o, w, 72)\n    emit(o, w, opcode)\n    emit(o, w, 128 + reg * 8 + base)\n    emit4(o, w, disp)\n    return 0\n\n",
+      "numeric_definition": "def mem(o:mutbuf, w:mutbuf, opcode:u64, reg:u64, base:u64, disp:u64) -> u64:\n    emit(o, w, 72)\n    emit(o, w, opcode)\n    emit(o, w, 128 + reg * 8 + base)\n    emit4(o, w, disp)\n    return 0\n\n"
+    },
+    {
+      "name": "relocation",
+      "template": {
+        "offset": 34391,
+        "bytes": 414,
+        "sha256": "6eeaa19f10ca194b109f12644babf28e7ceb823fa19c6217846927eed781dcaf",
+        "git_blob": "1075a949333b64c7bfe224a61a040c2892214ecf"
+      },
+      "numeric": {
+        "offset": 34132,
+        "bytes": 435,
+        "sha256": "3e8f92aa09b033a72700ece7009ee43eb2688ad3183b540e78383f9ca5abe62c",
+        "git_blob": "98b30ae1cad73e3c5c28e854a71ccb7e4c0852a9"
+      },
+      "candidate": {
+        "name": "f21",
+        "offset": 176664,
+        "bytes": 2269,
+        "sha256": "e6c36839f7a01231a5c4575587c595a5a0a08ef02701f5b60fd53e8b156fd4de",
+        "git_blob": "014ff9d0445c25dc6282974966128fd218d35e7b"
+      },
+      "template_definition": "def relocation(o:mutbuf, w:mutbuf, kind:u64, target:u64) -> u64:\n    n = get(w, 224)\n    if n >= MAX_RELOCATIONS:\n        return fail(w, 44)\n    if get(w, 48) == 2:\n        if get(w, 56) > 4294967295 or kind > 4294967295:\n            return fail(w, 44)\n        put(w, FIXBASE + n * 16, get(w, 56) | (kind << 32))\n        put(w, FIXBASE + n * 16 + 8, target)\n    put(w, 224, n + 1)\n    emit4(o, w, 0)\n    return 0\n\n",
+      "numeric_definition": "def relocation(o:mutbuf, w:mutbuf, kind:u64, target:u64) -> u64:\n    n = state_get32(w, 224)\n    if n >= 16000:\n        return fail(w, 44)\n    if byte(w, 48) == 2:\n        if state_get32(w, 56) > 4294967295 or kind > 4294967295:\n            return fail(w, 44)\n        put(w, 754688 + n * 16, state_get32(w, 56) | (kind << 32))\n        put(w, 754688 + n * 16 + 8, target)\n    state_put32(w, 224, n + 1)\n    emit4(o, w, 0)\n    return 0\n\n"
+    },
+    {
+      "name": "fix_all",
+      "template": {
+        "offset": 34805,
+        "bytes": 607,
+        "sha256": "7ec39e760bca2c5484b3960501ada290408f346e2b8bb1b348665d1b219dd79e",
+        "git_blob": "0271c259956a0e08b6709e08fb79732d24e387b5"
+      },
+      "numeric": {
+        "offset": 34567,
+        "bytes": 604,
+        "sha256": "c9d29d0f19b253135273eb0f528e6db9cb85617f92461d517f8ed7cf99ec8541",
+        "git_blob": "09256a28efcee88535a56d69701d33983be76e7a"
+      },
+      "candidate": {
+        "name": "f22",
+        "offset": 178933,
+        "bytes": 2483,
+        "sha256": "b603da8a2e43f6e5ba2fe27ee485dc492c8ae09da5756b010732692b14c83048",
+        "git_blob": "b3bd4b70d850aa2028379b095bf51338bb13bd2c"
+      },
+      "template_definition": "def fix_all(o:mutbuf, w:mutbuf) -> u64:\n    i = 0\n    at = 0\n    kind = 0\n    target = 0\n    pos = 0\n    while i < get(w, 224):\n        at = get(w, FIXBASE + i * 16)\n        kind = at >> 32\n        at = at & 4294967295\n        target = get(w, FIXBASE + i * 16 + 8)\n        if kind != 3:\n            if kind == 4:\n                pos = get(w, 368)\n            else:\n                if kind == 1:\n                    pos = get(w, FBASE + target * FSTRIDE)\n                else:\n                    pos = get(w, BBASE + target * BSTRIDE)\n            write4(o, at, pos - at - 4)\n        i = i + 1\n    return 0\n\n",
+      "numeric_definition": "def fix_all(o:mutbuf, w:mutbuf) -> u64:\n    i = 0\n    at = 0\n    kind = 0\n    target = 0\n    pos = 0\n    while i < state_get32(w, 224):\n        at = get(w, 754688 + i * 16)\n        kind = at >> 32\n        at = at & 4294967295\n        target = get(w, 754688 + i * 16 + 8)\n        if kind != 3:\n            if kind == 4:\n                pos = get(w, 368)\n            else:\n                if kind == 1:\n                    pos = get(w, 4096 + target * 320)\n                else:\n                    pos = get(w, 65536 + target * 320)\n            write4(o, at, pos - at - 4)\n        i = i + 1\n    return 0\n\n"
+    },
+    {
+      "name": "emit",
+      "template": {
+        "offset": 35572,
+        "bytes": 204,
+        "sha256": "5bf5b314ff236b62367077a5bffdd20b804ef7d53b429ab6d15d2384493b5a42",
+        "git_blob": "70a39486bbbf1e28d2fbd33e89c72d74fedb2539"
+      },
+      "numeric": {
+        "offset": 35331,
+        "bytes": 221,
+        "sha256": "51dceec2c7f2bdd50a9e90588aed0427091dc1f1fc58b93c107b1d3df4c7f9f8",
+        "git_blob": "baeb5d18e4f2c3d6b99557cb9082a1a9fb3ffae9"
+      },
+      "candidate": {
+        "name": "f25",
+        "offset": 181834,
+        "bytes": 1069,
+        "sha256": "df48eac910e91b6d41f421754d9439ff64bfed59d9912063e62a6de02e805652",
+        "git_blob": "598409272faaf2403ed470af320ce73344815ea0"
+      },
+      "template_definition": "def emit(o:mutbuf, w:mutbuf, x:u64) -> u64:\n    phase = get(w, 48)\n    if phase > 0:\n        pos = get(w, 56)\n        if phase == 2:\n            store(o, pos, x)\n        put(w, 56, pos + 1)\n    return 0\n\n",
+      "numeric_definition": "def emit(o:mutbuf, w:mutbuf, x:u64) -> u64:\n    phase = byte(w, 48)\n    if phase > 0:\n        pos = state_get32(w, 56)\n        if phase == 2:\n            store(o, pos, x)\n        state_put32(w, 56, pos + 1)\n    return 0\n\n"
+    },
+    {
+      "name": "emit4",
+      "template": {
+        "offset": 35492,
+        "bytes": 80,
+        "sha256": "0988beff2064b793cf4bcff6ae59f9dcb2744f5bb5cc6a34aa88a4aba325dbd7",
+        "git_blob": "326442ae5916e96e5aaa856a763f3077efd7f572"
+      },
+      "numeric": {
+        "offset": 35251,
+        "bytes": 80,
+        "sha256": "0988beff2064b793cf4bcff6ae59f9dcb2744f5bb5cc6a34aa88a4aba325dbd7",
+        "git_blob": "326442ae5916e96e5aaa856a763f3077efd7f572"
+      },
+      "candidate": {
+        "name": "f24",
+        "offset": 181625,
+        "bytes": 209,
+        "sha256": "b84bda174d7078161d9f5e2cdb799adfd9ce4e067bc6246e3df72819ef15a8c0",
+        "git_blob": "8b81b8d4b4af5ab3ed27349591a1dbf3698a106c"
+      },
+      "template_definition": "def emit4(o:mutbuf, w:mutbuf, x:u64) -> u64:\n    return emit_bytes(o, w, x, 4)\n\n",
+      "numeric_definition": "def emit4(o:mutbuf, w:mutbuf, x:u64) -> u64:\n    return emit_bytes(o, w, x, 4)\n\n"
+    },
+    {
+      "name": "emit_bytes",
+      "template": {
+        "offset": 43437,
+        "bytes": 868,
+        "sha256": "1ed3412a6ecf47f97680d1bff125810ebbc7bdddb45de1e8fdab21e7d0670596",
+        "git_blob": "0efc876d3b373b22a5510c8b33ca618f2e55bc94"
+      },
+      "numeric": {
+        "offset": 54563,
+        "bytes": 885,
+        "sha256": "9bdcea782b8279afa005d01589b133f518828e893f0bb9ccc2f85332563d8447",
+        "git_blob": "517593f96f9efb57e0322d3f4be12c75b1fba90c"
+      },
+      "candidate": {
+        "name": "f45",
+        "offset": 256261,
+        "bytes": 3160,
+        "sha256": "ca6d83369d67fc3992a4ca4b43708ddddc80c947d81fb31a865893fed14a9ae5",
+        "git_blob": "195a591e1dfe23c65e012804f4510de87d7c90c0"
+      },
+      "template_definition": "def emit_bytes(o:mutbuf, w:mutbuf, x:u64, remaining:u64) -> u64:\n    if remaining == 0:\n        return 0\n    phase = get(w, 48)\n    if phase == 0:\n        return 0\n    pos = get(w, 56)\n    if phase == 1 or (pos <= length(o) and remaining <= length(o) - pos):\n        if phase == 2:\n            i = 0\n            while i < remaining:\n                store(o, pos + i, x & 255)\n                x = x >> 8\n                i = i + 1\n        put(w, 56, pos + remaining)\n        return 0\n    # Real short-capacity calls retain the exact per-byte prefix writes and\n    # counter updates before the original buffer.store trap. No trap is hidden.\n    emit(o, w, x & 255)\n    return emit_bytes(o, w, x >> 8, remaining - 1)\n# Kept in a separate HIA function so the per-function SSA ceiling stays 2047.\n# Appending this helper preserves all existing compiler function identities.\n",
+      "numeric_definition": "def emit_bytes(o:mutbuf, w:mutbuf, x:u64, remaining:u64) -> u64:\n    if remaining == 0:\n        return 0\n    phase = byte(w, 48)\n    if phase == 0:\n        return 0\n    pos = state_get32(w, 56)\n    if phase == 1 or (pos <= length(o) and remaining <= length(o) - pos):\n        if phase == 2:\n            i = 0\n            while i < remaining:\n                store(o, pos + i, x & 255)\n                x = x >> 8\n                i = i + 1\n        state_put32(w, 56, pos + remaining)\n        return 0\n    # Real short-capacity calls retain the exact per-byte prefix writes and\n    # counter updates before the original buffer.store trap. No trap is hidden.\n    emit(o, w, x & 255)\n    return emit_bytes(o, w, x >> 8, remaining - 1)\n# Kept in a separate HIA function so the per-function SSA ceiling stays 2047.\n# Appending this helper preserves all existing compiler function identities.\n"
+    },
+    {
+      "name": "write4",
+      "template": {
+        "offset": 35776,
+        "bytes": 156,
+        "sha256": "df63142e4e9991e27201b1fa25d2c64127e3e0b2eb953065f2934d6c5d48b51d",
+        "git_blob": "b73922f25963d0fd4bdabd90209a6ffa3751f3f5"
+      },
+      "numeric": {
+        "offset": 35552,
+        "bytes": 156,
+        "sha256": "df63142e4e9991e27201b1fa25d2c64127e3e0b2eb953065f2934d6c5d48b51d",
+        "git_blob": "b73922f25963d0fd4bdabd90209a6ffa3751f3f5"
+      },
+      "candidate": {
+        "name": "f26",
+        "offset": 182903,
+        "bytes": 790,
+        "sha256": "6e89170f75bea79b0aeb4ce2749b19af95bdaf5544c5cf32c5a19a90244b12ee",
+        "git_blob": "b2afd475fd82567eb217c84a02aee266b93244ac"
+      },
+      "template_definition": "def write4(o:mutbuf, at:u64, x:u64) -> u64:\n    i = 0\n    while i < 4:\n        store(o, at + i, x & 255)\n        x = x >> 8\n        i = i + 1\n    return 0\n\n",
+      "numeric_definition": "def write4(o:mutbuf, at:u64, x:u64) -> u64:\n    i = 0\n    while i < 4:\n        store(o, at + i, x & 255)\n        x = x >> 8\n        i = i + 1\n    return 0\n\n"
+    },
+    {
+      "name": "store_var",
+      "template": {
+        "offset": 33453,
+        "bytes": 120,
+        "sha256": "fa2d482f56052297d57c87fb77b769deae306400d2d4e39107fc241aa40df461",
+        "git_blob": "d99498980a0778e7f20245ff469b7758098355dc"
+      },
+      "numeric": {
+        "offset": 33194,
+        "bytes": 120,
+        "sha256": "fa2d482f56052297d57c87fb77b769deae306400d2d4e39107fc241aa40df461",
+        "git_blob": "d99498980a0778e7f20245ff469b7758098355dc"
+      },
+      "candidate": {
+        "name": "f18",
+        "offset": 172141,
+        "bytes": 555,
+        "sha256": "c40e739b8622599cd17e623e720e0baaa16f3e2628c4d2b025748bdc43471191",
+        "git_blob": "2ccc4409dc23c285b6536d002a3e7ef261b88183"
+      },
+      "template_definition": "def store_var(o:mutbuf, w:mutbuf, v:u64, word:u64) -> u64:\n    return mem(o, w, 137, 0, 5, 0 - 32 - v * 16 + word * 8)\n\n",
+      "numeric_definition": "def store_var(o:mutbuf, w:mutbuf, v:u64, word:u64) -> u64:\n    return mem(o, w, 137, 0, 5, 0 - 32 - v * 16 + word * 8)\n\n"
+    },
+    {
+      "name": "return_results",
+      "template": {
+        "offset": 76387,
+        "bytes": 1484,
+        "sha256": "ba64c7b10080b74f8025b71436e5452dd09ac081aff0fa96273dbc952d9bd0ad",
+        "git_blob": "f1d014f3cffaacc4ffa4439c05f1e724b374a7e6"
+      },
+      "numeric": {
+        "offset": 87129,
+        "bytes": 1512,
+        "sha256": "a35d9f1f6a558c4b95872123920ffe3fdcfeeb3734929e93d54caff8846c9f0c",
+        "git_blob": "9cebaf709fcdf1c34ddf4dc0d344542b6a9e0f13"
+      },
+      "candidate": {
+        "name": "f94",
+        "offset": 395845,
+        "bytes": 8776,
+        "sha256": "b918a86eb59886341aa6e6768af732616edfa9461a5731d6915af76c4d71bfe2",
+        "git_blob": "77a0263ce20f25c78dc97b13e28ea33c449c41de"
+      },
+      "template_definition": "def return_results(s:readbuf, o:mutbuf, w:mutbuf) -> u64:\n    base = FBASE + get(w, 72) * FSTRIDE\n    count = 0\n    v = 0\n    t = 0\n    expect(s, w, 40)\n    while get(w, 8) != 41 and get(w, 40) == 0:\n        if count >= get(w, base + 184):\n            return fail(w, 13)\n        v = expect(s, w, 256)\n        t = variable(w, v)\n        if t != get(w, base + 192 + count * 8):\n            return fail(w, 13)\n        if owner_type(t) == 1:\n            owner_free(w, v)\n        if t == 6 or t == 7:\n            returned_loan(w, v, get(w, base + 216 + count * 8))\n        put(w, 400 + count * 8, v)\n        if get(w, 256) != 0:\n            if v != get(w, 296 + count * 16):\n                return fail(w, 59)\n        else:\n            load_var(o, w, 0, v, 0)\n            mem(o, w, 139, 2, 5, 18446744073709551608)\n            mem(o, w, 137, 0, 2, count * 16)\n            if resource_type(t) == 1:\n                load_var(o, w, 0, v, 1)\n                mem(o, w, 137, 0, 2, count * 16 + 8)\n        count = count + 1\n        if get(w, 8) != 41:\n            expect(s, w, 44)\n            if get(w, 8) == 41:\n                return fail(w, 13)\n    expect(s, w, 41)\n    if count != get(w, base + 184):\n        return fail(w, 13)\n    i = 0\n    while i < count:\n        returned_consume(w, get(w, 400 + i * 8), get(w, base + 192 + i * 8))\n        i = i + 1\n    loan_finish(w)\n    account_nodes(w, 3 + count)\n    if get(w, 256) == 0:\n        emit(o, w, 201)\n        emit(o, w, 195)\n    return 0\n\n",
+      "numeric_definition": "def return_results(s:readbuf, o:mutbuf, w:mutbuf) -> u64:\n    base = 4096 + byte(w, 72) * 320\n    count = 0\n    v = 0\n    t = 0\n    expect(s, w, 40)\n    while state_get32(w, 8) != 41 and state_get32(w, 40) == 0:\n        if count >= get(w, base + 184):\n            return fail(w, 13)\n        v = expect(s, w, 256)\n        t = variable(w, v)\n        if t != get(w, base + 192 + count * 8):\n            return fail(w, 13)\n        if owner_type(t) == 1:\n            owner_free(w, v)\n        if t == 6 or t == 7:\n            returned_loan(w, v, get(w, base + 216 + count * 8))\n        put(w, 400 + count * 8, v)\n        if get(w, 256) != 0:\n            if v != get(w, 296 + count * 16):\n                return fail(w, 59)\n        else:\n            load_var(o, w, 0, v, 0)\n            mem(o, w, 139, 2, 5, 18446744073709551608)\n            mem(o, w, 137, 0, 2, count * 16)\n            if resource_type(t) == 1:\n                load_var(o, w, 0, v, 1)\n                mem(o, w, 137, 0, 2, count * 16 + 8)\n        count = count + 1\n        if state_get32(w, 8) != 41:\n            expect(s, w, 44)\n            if state_get32(w, 8) == 41:\n                return fail(w, 13)\n    expect(s, w, 41)\n    if count != get(w, base + 184):\n        return fail(w, 13)\n    i = 0\n    while i < count:\n        returned_consume(w, get(w, 400 + i * 8), get(w, base + 192 + i * 8))\n        i = i + 1\n    loan_finish(w)\n    account_nodes(w, 3 + count)\n    if get(w, 256) == 0:\n        emit(o, w, 201)\n        emit(o, w, 195)\n    return 0\n\n"
+    },
+    {
+      "name": "elf_begin",
+      "template": {
+        "offset": 41369,
+        "bytes": 257,
+        "sha256": "cf8fb5687a2b6257e66d885b368f381b733e92f102c6d73ec889c07fb1c9086f",
+        "git_blob": "f8a35f77a16f2e25e9f7d13403f66ded76caaa1e"
+      },
+      "numeric": {
+        "offset": 52429,
+        "bytes": 257,
+        "sha256": "cf8fb5687a2b6257e66d885b368f381b733e92f102c6d73ec889c07fb1c9086f",
+        "git_blob": "f8a35f77a16f2e25e9f7d13403f66ded76caaa1e"
+      },
+      "candidate": {
+        "name": "f40",
+        "offset": 249664,
+        "bytes": 687,
+        "sha256": "3aa847b645adb79db19e5d66363c9f3fd53723017497536180f5bb9b48594b03",
+        "git_blob": "67fd49f55c93c045921c3fa3c2a1a39f332c2b75"
+      },
+      "template_definition": "def elf_begin(o:mutbuf, w:mutbuf) -> u64:\n    emit8(o, w, 282584257676671)\n    emit8(o, w, 0)\n    emit8(o, w, 4299030529)\n    emit8(o, w, 0)\n    emit8(o, w, 0)\n    emit8(o, w, 0)\n    emit8(o, w, 274877906944)\n    emit8(o, w, 1125925680840704)\n    return 0\n\n",
+      "numeric_definition": "def elf_begin(o:mutbuf, w:mutbuf) -> u64:\n    emit8(o, w, 282584257676671)\n    emit8(o, w, 0)\n    emit8(o, w, 4299030529)\n    emit8(o, w, 0)\n    emit8(o, w, 0)\n    emit8(o, w, 0)\n    emit8(o, w, 274877906944)\n    emit8(o, w, 1125925680840704)\n    return 0\n\n"
+    }
+  ],
+  "public_profile": {
+    "source_header": "hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf",
+    "exports": "exports(f0)",
+    "profile_word_200": 1,
+    "scalar_export_wrapper_is_selected": true,
+    "kernel_irq_profile_3_not_selected": true,
+    "u64_type_code": 1,
+    "u64_normalize_emits_no_instruction": true,
+    "wrapper_frame": "16*(n+4)",
+    "argument_stride": 16,
+    "result_relative_RBP": -64,
+    "return_register": "RAX",
+    "logical_argument_registers": [
+      "RDI",
+      "RSI",
+      "RDX",
+      "RCX",
+      "R8",
+      "R9"
+    ],
+    "internal_argument_pointer": "RDI",
+    "internal_result_pointer": "RSI",
+    "signed_relative_CALL_operand": "target-(operand_address+4)",
+    "function_entries_follow_complete_source_definition_order": true
+  },
+  "construction_and_build": {
+    "receipt": "f2ad09eef5195f566cc898394b669348a2cfc5a8",
+    "candidate_identity": {
+      "bytes": 570742,
+      "git_blob": "6fc7d083902a2a5aafd9a3cd8c68bb4fff9d593b",
+      "sha256": "42f8cccca8b084f42b40a30c3db19df1ffca069295d04666c5290f752e4a9715"
+    },
+    "derived_identity": {
+      "bytes": 570753,
+      "git_blob": "0c525556710436dc2dfe460872f3979defa50867",
+      "sha256": "b6dff397065cd77b8bcf7c517e4a10355ccc4fa63931cca1c4d13b8bbcb5201f"
+    },
+    "original_build_input": {
+      "path": "/tmp/heptakernel-8180-kernel-compile-01/source-construction-01/kernel-compiler-link-input.hepta",
+      "bytes": 570753,
+      "sha256": "b6dff397065cd77b8bcf7c517e4a10355ccc4fa63931cca1c4d13b8bbcb5201f",
+      "git_blob": "0c525556710436dc2dfe460872f3979defa50867"
+    },
+    "original_build_output": {
+      "bytes": 844026,
+      "git_blob": "a7b833c667f7c2ccfc7a7a5f603df5d2144bdf62",
+      "sha256": "970a16f48687678c0df1b307a987ef9651d81481c70563af1cf4c92c536a70f4"
+    },
+    "original_build_terminal": {
+      "initial_chunk": "c23580",
+      "session": 85614,
+      "final_chunk": "0de023",
+      "exit_code": 0
+    },
+    "historical_compiler_calls": 2,
+    "new_calls_here": 0
+  },
+  "modules": [
+    {
+      "name": "dispatch_compose",
+      "source_role": "source_dispatch_compose",
+      "object_role": "object_dispatch_compose",
+      "source_path": "src/x86_native_dispatch_compose.hepta",
+      "roles": {
+        "f10": "f10",
+        "f11": "f11",
+        "f12": "f12",
+        "f38": "f38",
+        "f39": "f39"
+      },
+      "exports": [
+        {
+          "bytes": 99,
+          "name": "f0",
+          "offset": 65500
+        }
+      ],
+      "text_identity": {
+        "bytes": 65599,
+        "sha256": "0a99dc40f52c08f239fec1a19458bf23af9f4acc51985cded25de383f54d394d",
+        "git_blob": "ab300012225c9172a6fcb2ea1f1a792532ea6824"
+      },
+      "original_pair_report": {
+        "bytes": 7141,
+        "sha256": "03a8b43b3f058875fbe9bd5b1b9590f7a9325dcb8068a4f707293626b4179e22",
+        "git_blob": "01b1a3fe58eae6dac31f918d454252fe2bc7c63f"
+      },
+      "argument_names": [
+        "packed",
+        "prior",
+        "table_ready",
+        "frames",
+        "tops",
+        "before"
+      ],
+      "argument_count": 6,
+      "private_f0_entry": 58697,
+      "private_f0_end_by_compiler_order": 63502,
+      "private_f0_frame": 2976,
+      "private_f0_declared_name_count": 149,
+      "private_f0_source_body": {
+        "bytes": 4715,
+        "sha256": "e17015458034afcf729ed86299c3563decb0596a03c18eee95f472e18e3e767f",
+        "git_blob": "294fbedbd752c6bb5880537c8e59d2dfcab97cc9"
+      },
+      "wrapper_frame": 160,
+      "public_call": 65585,
+      "public_return": 65590,
+      "whole_private_f0_preexisting_match": null
+    },
+    {
+      "name": "dispatch_failstop",
+      "source_role": "source_dispatch_failstop",
+      "object_role": "object_dispatch_failstop",
+      "source_path": "src/x86_native_dispatch_failstop.hepta",
+      "roles": {
+        "f10": "f10",
+        "f11": "f11",
+        "f12": "f12",
+        "f38": "f38",
+        "f39": "f39"
+      },
+      "exports": [
+        {
+          "bytes": 99,
+          "name": "f0",
+          "offset": 68442
+        }
+      ],
+      "text_identity": {
+        "bytes": 68541,
+        "sha256": "95e1ea3fe6f99fd3b9103391480a7a7daae6b39372b33aae74d0ea441206e2a9",
+        "git_blob": "a98a3e3ca1622b94337a1377c0bda514b407e9e6"
+      },
+      "original_pair_report": {
+        "bytes": 7146,
+        "sha256": "ae41d8f8e4e2b47e2bc42dd1b170ee647e66576be32e1425a7a15c9d80b39ac1",
+        "git_blob": "450f8679f6135bb8ec80296ecaf67e629e6d5558"
+      },
+      "argument_names": [
+        "packed",
+        "prior",
+        "table_ready",
+        "frames",
+        "tops",
+        "before"
+      ],
+      "argument_count": 6,
+      "private_f0_entry": 65767,
+      "private_f0_end_by_compiler_order": 66444,
+      "private_f0_frame": 960,
+      "private_f0_declared_name_count": 23,
+      "private_f0_source_body": {
+        "bytes": 896,
+        "sha256": "5144af41a148e161ef736bf649e9ca426fa92640eff465df1f42467c97e4e770",
+        "git_blob": "3a1da92832fa742fd8ae787b3a81515a5f3b17ea"
+      },
+      "wrapper_frame": 160,
+      "public_call": 68527,
+      "public_return": 68532,
+      "whole_private_f0_preexisting_match": null
+    },
+    {
+      "name": "frame_content",
+      "source_role": "source_frame_content",
+      "object_role": "object_frame_content",
+      "source_path": "src/x86_native_frame_content.hepta",
+      "roles": {
+        "f10": "f10",
+        "f11": "f11",
+        "f12": "f12",
+        "f38": "f38",
+        "f39": "f39"
+      },
+      "exports": [
+        {
+          "bytes": 99,
+          "name": "f0",
+          "offset": 72909
+        }
+      ],
+      "text_identity": {
+        "bytes": 73008,
+        "sha256": "099af28f9ac7bc9d35262391c59963ada1520b6a85ab494b98c818bb3110e1f0",
+        "git_blob": "b3e0ecf632ff0f2b6c98d830c8e030bbe686de61"
+      },
+      "original_pair_report": {
+        "bytes": 7126,
+        "sha256": "388a0488502ba02c087b3bbc7b3d046fd5f7c490b3007dcfb0f0dbad67046b1b",
+        "git_blob": "c9afacf4d7c4c711473308bbd8ad020f31be419b"
+      },
+      "argument_names": [
+        "packed",
+        "prior",
+        "table_ready",
+        "frames",
+        "tops",
+        "before"
+      ],
+      "argument_count": 6,
+      "private_f0_entry": 67632,
+      "private_f0_end_by_compiler_order": 70911,
+      "private_f0_frame": 2320,
+      "private_f0_declared_name_count": 108,
+      "private_f0_source_body": {
+        "bytes": 3784,
+        "sha256": "a2eb2624d5267a08f3c22858c4824dda079b30730220e8ac71d9d93920ce8067",
+        "git_blob": "051d816eea5e4d805d1ae5cadbb12aee49314f44"
+      },
+      "wrapper_frame": 160,
+      "public_call": 72994,
+      "public_return": 72999,
+      "whole_private_f0_preexisting_match": null
+    },
+    {
+      "name": "idle_compensation",
+      "source_role": "source_idle_compensation",
+      "object_role": "object_idle_compensation",
+      "source_path": "src/x86_native_idle_compensation.hepta",
+      "roles": {
+        "f12": "f0",
+        "f38": "f38",
+        "f39": "f39"
+      },
+      "exports": [
+        {
+          "bytes": 89,
+          "name": "f0",
+          "offset": 7069
+        }
+      ],
+      "text_identity": {
+        "bytes": 7158,
+        "sha256": "10e34c9f7600808ebeea48bdbace0d4f174ffc42b141292fb9c79ea3617d755f",
+        "git_blob": "4a888c98b3a51dece71879e20ee7a0425b6e3588"
+      },
+      "original_pair_report": {
+        "bytes": 7131,
+        "sha256": "2bdba40e62de437fbf4d6372d591ebfeff6a8f2c433fcbeef66109cb83ec3419",
+        "git_blob": "2a709d0f4086a68f022cf703596b13b2f808b3c5"
+      },
+      "argument_names": [
+        "slot",
+        "before",
+        "count",
+        "current",
+        "selected"
+      ],
+      "argument_count": 5,
+      "private_f0_entry": 2011,
+      "private_f0_end_by_compiler_order": 5071,
+      "private_f0_frame": 2224,
+      "private_f0_declared_name_count": 102,
+      "private_f0_source_body": {
+        "bytes": 3612,
+        "sha256": "b9a7a2c80dfe66ebb31e1b4de8cf7f5b5a440151325682b30f3cc6ad0a95f123",
+        "git_blob": "65a6b4c830cb239119ff4d0763c875c7353032be"
+      },
+      "wrapper_frame": 144,
+      "public_call": 7144,
+      "public_return": 7149,
+      "whole_private_f0_preexisting_match": "f12"
+    },
+    {
+      "name": "reserved_compensation",
+      "source_role": "source_reserved_compensation",
+      "object_role": "object_reserved_compensation",
+      "source_path": "src/x86_native_reserved_compensation.hepta",
+      "roles": {
+        "f10": "f0",
+        "f11": "f2",
+        "f12": "f4",
+        "f38": "f38",
+        "f39": "f39"
+      },
+      "exports": [
+        {
+          "bytes": 99,
+          "name": "f0",
+          "offset": 11527
+        }
+      ],
+      "text_identity": {
+        "bytes": 11626,
+        "sha256": "50e93a7c6ace070b030205ff4d8aca04d020b6fa29f72d4afc7f5e7ebca968cb",
+        "git_blob": "e1fcb27e30cc0563989110cdf9a22fd85bf6ee71"
+      },
+      "original_pair_report": {
+        "bytes": 7166,
+        "sha256": "ac4e329662715091b9105a7f96b4a31ded9fe6d1db182670e0909af71ef2c1b8",
+        "git_blob": "b0d973175a5553f2a1d4f247279139e6a55ebf34"
+      },
+      "argument_names": [
+        "slot",
+        "before",
+        "count",
+        "current",
+        "selected",
+        "reason"
+      ],
+      "argument_count": 6,
+      "private_f0_entry": 6990,
+      "private_f0_end_by_compiler_order": 9529,
+      "private_f0_frame": 1808,
+      "private_f0_declared_name_count": 76,
+      "private_f0_source_body": {
+        "bytes": 2165,
+        "sha256": "c1c2497dcf0367d0669d9a015411f7e58bb871ae66fe56391bb9750eb19d09da",
+        "git_blob": "6868f4d11c87dfed087cc9a8fba2c9d933c32471"
+      },
+      "wrapper_frame": 160,
+      "public_call": 11612,
+      "public_return": 11617,
+      "whole_private_f0_preexisting_match": "f10"
+    },
+    {
+      "name": "restore_select",
+      "source_role": "source_restore_select",
+      "object_role": "object_restore_select",
+      "source_path": "src/x86_native_restore_select.hepta",
+      "roles": {
+        "f10": "f10",
+        "f11": "f11",
+        "f12": "f12",
+        "f38": "f38",
+        "f39": "f39"
+      },
+      "exports": [
+        {
+          "bytes": 99,
+          "name": "f0",
+          "offset": 71503
+        }
+      ],
+      "text_identity": {
+        "bytes": 71602,
+        "sha256": "fcaf6c2512584fed2bc2f924e46ebde21eb53d676c6e428c4dc44008bee6d687",
+        "git_blob": "0143b497e538e95b8f0e9822999b3c7715192b5e"
+      },
+      "original_pair_report": {
+        "bytes": 7131,
+        "sha256": "0b55fdd99e8084bdbe551ebb975c1aea877850278dcb54dca5a7d0860b18adc2",
+        "git_blob": "7f63bcd2bc8db1067be75dc49b85f426a1934ec5"
+      },
+      "argument_names": [
+        "packed",
+        "prior",
+        "table_ready",
+        "frames",
+        "tops",
+        "before"
+      ],
+      "argument_count": 6,
+      "private_f0_entry": 66444,
+      "private_f0_end_by_compiler_order": 69505,
+      "private_f0_frame": 2224,
+      "private_f0_declared_name_count": 102,
+      "private_f0_source_body": {
+        "bytes": 3507,
+        "sha256": "60026ad8dcbc8ef3e3fd78745e22eb6bb1ca4b5dd6af9bd28cf25f684919f217",
+        "git_blob": "fd6851111628ed02370e80de2f5a271e9753f3fe"
+      },
+      "wrapper_frame": 160,
+      "public_call": 71588,
+      "public_return": 71593,
+      "whole_private_f0_preexisting_match": null
+    },
+    {
+      "name": "rollback_compose",
+      "source_role": "source_rollback_compose",
+      "object_role": "object_rollback_compose",
+      "source_path": "src/x86_native_rollback_compose.hepta",
+      "roles": {
+        "f10": "f10",
+        "f11": "f11",
+        "f12": "f12",
+        "f38": "f38",
+        "f39": "f39"
+      },
+      "exports": [
+        {
+          "bytes": 99,
+          "name": "f0",
+          "offset": 32471
+        }
+      ],
+      "text_identity": {
+        "bytes": 32570,
+        "sha256": "8a720305ef3a8d32c6bf942cb966a72f29e92b64573dd9b971c348b145e10541",
+        "git_blob": "af2ac568d8aca919dbd4e615638acbde3774820f"
+      },
+      "original_pair_report": {
+        "bytes": 7141,
+        "sha256": "493fe00e42c6e34c6816eabb2110e602f92a06b013bc4fbfe8010ac7ff78c86f",
+        "git_blob": "06e619baa21098671d34c4b002fb35ed4df65d1b"
+      },
+      "argument_names": [
+        "packed",
+        "prior",
+        "table_ready",
+        "frames",
+        "tops",
+        "before"
+      ],
+      "argument_count": 6,
+      "private_f0_entry": 28588,
+      "private_f0_end_by_compiler_order": 30473,
+      "private_f0_frame": 1584,
+      "private_f0_declared_name_count": 62,
+      "private_f0_source_body": {
+        "bytes": 2344,
+        "sha256": "f02639bffefde268d3d5770fd4e846fa65d7a3b94a34a0aef3c7afef9647df9f",
+        "git_blob": "6a61d6603017864932adfbd5337d5251fe4c0d0d"
+      },
+      "wrapper_frame": 160,
+      "public_call": 32556,
+      "public_return": 32561,
+      "whole_private_f0_preexisting_match": null
+    },
+    {
+      "name": "stack_bounded_dispatch",
+      "source_role": "source_stack_bounded_dispatch",
+      "object_role": "object_stack_bounded_dispatch",
+      "source_path": "src/x86_native_stack_bounded_dispatch.hepta",
+      "roles": {
+        "f10": "f10",
+        "f11": "f11",
+        "f12": "f12",
+        "f38": "f38",
+        "f39": "f39"
+      },
+      "exports": [
+        {
+          "bytes": 99,
+          "name": "f0",
+          "offset": 72371
+        }
+      ],
+      "text_identity": {
+        "bytes": 72470,
+        "sha256": "2bea995cee94411d7fb02a07daa43da954ec30b99412e752f554cc485d16875a",
+        "git_blob": "3bf25e67735e57fbac127926dce096fd47d888be"
+      },
+      "original_pair_report": {
+        "bytes": 7171,
+        "sha256": "ce32d9c585403be0fee01b38c736b03f8f4f6d0c591c8dfb08a5aa2897d9a5e3",
+        "git_blob": "716ecadd8315e217f181cd1843902a670c9fcb7e"
+      },
+      "argument_names": [
+        "packed",
+        "prior",
+        "table_ready",
+        "frames",
+        "tops",
+        "before"
+      ],
+      "argument_count": 6,
+      "private_f0_entry": 66742,
+      "private_f0_end_by_compiler_order": 70373,
+      "private_f0_frame": 2512,
+      "private_f0_declared_name_count": 120,
+      "private_f0_source_body": {
+        "bytes": 4276,
+        "sha256": "399dc8356d1d23a0f8389d4fa0cbae2e4798618dbdc21c2c5044bff8dd48ff98",
+        "git_blob": "1fa0e9ee16403155430c75399699cac4b97bc59a"
+      },
+      "wrapper_frame": 160,
+      "public_call": 72456,
+      "public_return": 72461,
+      "whole_private_f0_preexisting_match": null
+    },
+    {
+      "name": "terminal_dispatch",
+      "source_role": "source_terminal_dispatch",
+      "object_role": "object_terminal_dispatch",
+      "source_path": "src/x86_native_terminal_dispatch.hepta",
+      "roles": {
+        "f10": "f10",
+        "f11": "f11",
+        "f12": "f12",
+        "f38": "f38",
+        "f39": "f39"
+      },
+      "exports": [
+        {
+          "bytes": 99,
+          "name": "f0",
+          "offset": 67765
+        }
+      ],
+      "text_identity": {
+        "bytes": 67864,
+        "sha256": "f3ce758b379995c10e1689d4c7606a7aa8edd2daecede616fe111211468de9ea",
+        "git_blob": "461cd5120bd8820bdfd670d11f01ff363315fd34"
+      },
+      "original_pair_report": {
+        "bytes": 7146,
+        "sha256": "5eda81cc772fcda37ce533abc03ed878af0fc6c6cfd77c56931104c71e1c0f11",
+        "git_blob": "a4f90bad4ec51dca7ff47ad02f46e76af63b8756"
+      },
+      "argument_names": [
+        "packed",
+        "prior",
+        "table_ready",
+        "frames",
+        "tops",
+        "before"
+      ],
+      "argument_count": 6,
+      "private_f0_entry": 65030,
+      "private_f0_end_by_compiler_order": 65767,
+      "private_f0_frame": 944,
+      "private_f0_declared_name_count": 22,
+      "private_f0_source_body": {
+        "bytes": 931,
+        "sha256": "9a63b8c5080fe62b18be4bcc7fcf56d9da534910bb7d693c2ccdb6b5645395a6",
+        "git_blob": "e89487fed3fdbadcf76e487c7d8e670e6825502f"
+      },
+      "wrapper_frame": 160,
+      "public_call": 67850,
+      "public_return": 67855,
+      "whole_private_f0_preexisting_match": null
+    }
+  ],
+  "independent_source_to_machine_compiler_correctness_proof": false,
+  "full_private_f0_semantics_not_in_scope": [
+    "dispatch_compose",
+    "dispatch_failstop",
+    "frame_content",
+    "restore_select",
+    "rollback_compose",
+    "stack_bounded_dispatch",
+    "terminal_dispatch"
+  ],
+  "entry_binding_limit": "For seven bodies, f0 naming follows the pinned compiler's exact export-name lookup, function-order and relative-fixup convention plus a checked complete entry prologue. This is not a new proof of their complete body semantics. The two existing matched f0 bodies have an additional independent saved byte-range link.",
+  "proof_calls": 0
+}
