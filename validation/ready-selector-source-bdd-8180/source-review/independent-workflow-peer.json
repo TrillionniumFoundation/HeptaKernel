@@ -1,0 +1,90 @@
+{
+  "schema": "heptakernel.ready-selector-bdd-ci-workflow-independent-source-review.v1",
+  "status": "SOURCE_REVIEW_PASS_WORKFLOW_NOT_TRIGGERED",
+  "reviewer": "ordinary32_review",
+  "baseline": {
+    "bytes": 4032,
+    "sha256": "b9060f0f1566cceeee919520088edf507f32ed00120748d927fb135965ce3e92",
+    "git_blob": "5305b56ba9e04d488fadac54a7e290e6a8e32c8d"
+  },
+  "candidate": {
+    "bytes": 5353,
+    "sha256": "ee51475106003d40d49a838fbafe0458b6beea710675af3a0fe8a5b40561a2b3",
+    "git_blob": "421a0656b11d0bc7d5fdf2f97f3b0885f95f505d"
+  },
+  "request": {
+    "bytes": 562,
+    "sha256": "d9657b256b921bb56dce6e0b6a70afab58937481e032b28e3a4a8707dfa57f15",
+    "git_blob": "6d714c1008969372c0568836701210f888ca04c0"
+  },
+  "model": {
+    "bytes": 28608,
+    "sha256": "0cc1e82556b3a2b9b51bdff3821d3e472e6aef23ad9ab1629cdcf155d9928708",
+    "git_blob": "0fc11c87e8c935ad706f0104b82ca91d6ecdd161"
+  },
+  "exact_edits": [
+    {
+      "label": "repository-event-ref-attempt guard",
+      "original": "    if: github.repository == 'TrillionniumFoundation/HeptaKernel'\n",
+      "replacement": "    if: github.repository == 'TrillionniumFoundation/HeptaKernel' && github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.run_attempt == '1'\n"
+    },
+    {
+      "label": "remove job-level runner.temp expression",
+      "original": "    env:\n      HEPTA_BDD_RUN_ROOT: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}\n",
+      "replacement": ""
+    },
+    {
+      "label": "explicit checkout commit",
+      "original": "        with:\n          persist-credentials: false\n",
+      "replacement": "        with:\n          ref: ${{ github.sha }}\n          persist-credentials: false\n"
+    },
+    {
+      "label": "source step environment",
+      "original": "        id: source_model\n        shell: bash\n",
+      "replacement": "        id: source_model\n        env:\n          HEPTA_BDD_RUN_ROOT: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}\n        shell: bash\n"
+    },
+    {
+      "label": "fixed source-model/request admission",
+      "original": "          mkdir -m 700 \"$HEPTA_BDD_RUN_ROOT\"\n",
+      "replacement": "          mkdir -m 700 \"$HEPTA_BDD_RUN_ROOT\"\n          python3 -I -S -B - <<'PY'\n          import hashlib,pathlib\n          fixed=[\n              (\"validation/ready-selector-source-bdd-8180/CI_REQUEST.json\",562,\n               \"d9657b256b921bb56dce6e0b6a70afab58937481e032b28e3a4a8707dfa57f15\",\n               \"6d714c1008969372c0568836701210f888ca04c0\"),\n              (\"tools/check_ready_selector_source_equivalence.py\",28608,\n               \"0cc1e82556b3a2b9b51bdff3821d3e472e6aef23ad9ab1629cdcf155d9928708\",\n               \"0fc11c87e8c935ad706f0104b82ca91d6ecdd161\"),\n          ]\n          for name,size,sha,blob in fixed:\n              with pathlib.Path(name).open(\"rb\") as stream:\n                  raw=stream.read(size+1)\n              observed=(len(raw),hashlib.sha256(raw).hexdigest(),\n                        hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest())\n              if observed!=(size,sha,blob):\n                  raise SystemExit(\"complete fixed input mismatch: \"+name)\n          PY\n"
+    },
+    {
+      "label": "export step environment",
+      "original": "      - name: Retain complete original source data in the job log\n        if: always()\n        shell: bash\n",
+      "replacement": "      - name: Retain complete original source data in the job log\n        if: always()\n        env:\n          HEPTA_BDD_RUN_ROOT: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}\n        shell: bash\n"
+    },
+    {
+      "label": "artifact input path",
+      "original": "          path: ${{ env.HEPTA_BDD_RUN_ROOT }}\n",
+      "replacement": "          path: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}\n"
+    }
+  ],
+  "observed_JavaScript_source_relations": {
+    "whole_forward_equal": true,
+    "whole_inverse_equal": true,
+    "exporter_body_unchanged": true,
+    "model_argv_and_timeout_unchanged": true,
+    "Actions_pins_unchanged": [
+      "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+    ],
+    "request_model_identity_equal": true
+  },
+  "review_conclusions": [
+    "Job admission explicitly requires the fixed repository, push event, fixed branch ref and first run attempt.",
+    "Checkout names github.sha explicitly with persist-credentials false and fetch-depth 1.",
+    "The runner temporary root is defined at both consuming steps and as an explicit upload-artifact input; shell uses are quoted.",
+    "Before the only model invocation, complete request and model bytes are read with size+1 bounds and checked for exact length, SHA-256 and Git blob identity. The request's model identity matches the actual complete fixed source.",
+    "The existing model argv, 240-second timeout plus 5-second termination allowance, 8-minute job limit, complete source-data exporter and pinned Actions are unchanged.",
+    "The inspected model main checks all three complete HIA source pins before its source proof, applies resource bounds, retains its result by fresh temporary write/readback, and does not call a compiler or execute a kernel object. Mathematical equivalence review remains the separate frozen model peer."
+  ],
+  "limitations": [
+    "Source-only workflow review; no YAML parser, Python preflight/model, CI workflow, compiler, kernel object or guest was executed by this review.",
+    "This verifies source guards and exact changes, not observed CI completion, server ownership or a successful mathematical proof.",
+    "The first-attempt guard is per workflow run and does not claim a cross-run global admission lock.",
+    "The unchanged exporter reads files before checking its transport-size cap; workflow and job limits bound the surrounding job. No new source change to that exporter is claimed."
+  ],
+  "finding_count": 0,
+  "workflow_triggered": false,
+  "ref_updated": false
+}

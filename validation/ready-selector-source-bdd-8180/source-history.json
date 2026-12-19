@@ -1,0 +1,62 @@
+{
+  "schema": "heptakernel.source-bdd-method-history.v1",
+  "v1": {
+    "bytes": 26549,
+    "sha256": "3f6806e47d59be62d329e07d3092ea9c767154344b272c8c1acb4993de01e0aa",
+    "git_blob": "b79f17ea22737f8f8fe130acd2ac39187dc5b36c"
+  },
+  "v1_observation": "FAILED_FIXED_NODE_BUDGET",
+  "v2": {
+    "bytes": 27865,
+    "sha256": "3145d32d265fe4f7337ca549a07a80b25aa28e3951591b7b60e1814326418715",
+    "git_blob": "b6d2fbed87a89ca7db6c27713502fef1aaac2da0"
+  },
+  "v1_to_v2": {
+    "base": {
+      "bytes": 26549,
+      "sha256": "3f6806e47d59be62d329e07d3092ea9c767154344b272c8c1acb4993de01e0aa",
+      "git_blob": "b79f17ea22737f8f8fe130acd2ac39187dc5b36c"
+    },
+    "candidate": {
+      "bytes": 27865,
+      "sha256": "3145d32d265fe4f7337ca549a07a80b25aa28e3951591b7b60e1814326418715",
+      "git_blob": "b6d2fbed87a89ca7db6c27713502fef1aaac2da0"
+    },
+    "changed_function": "prove",
+    "other_implementation_functions_complete_bytes_identical": true,
+    "initial_failure_schema_only_other_change": true,
+    "limits_unchanged": true,
+    "input_source_pins_unchanged": true,
+    "proof_domain_unchanged": true,
+    "prior_actual_failure": {
+      "chunk_id": "f7d9a4",
+      "wall_time_seconds": 0.000035524,
+      "exit_code": 1,
+      "original_token_count": 0,
+      "output": ""
+    }
+  },
+  "v2_observation": "EXIT120_INCOMPLETE_OUTPUT_NO_FULL_RESULT",
+  "v3": {
+    "bytes": 28608,
+    "sha256": "0cc1e82556b3a2b9b51bdff3821d3e472e6aef23ad9ab1629cdcf155d9928708",
+    "git_blob": "0fc11c87e8c935ad706f0104b82ca91d6ecdd161"
+  },
+  "v2_to_v3_edits": [
+    [
+      "import json\nfrom pathlib import Path\nimport re\nimport resource\n",
+      "import json\nimport os\nfrom pathlib import Path\nimport re\nimport resource\nimport shutil\n"
+    ],
+    [
+      "    out = args.output.resolve()\n    out.mkdir(parents=True, exist_ok=False)\n",
+      "    out = args.output.resolve()\n    require(out.parent.is_dir(), \"output parent must already exist\")\n    require(shutil.disk_usage(out.parent).free >= 64 << 20, \"insufficient output space before proof\")\n    out.mkdir(parents=False, exist_ok=False)\n"
+    ],
+    [
+      "        (out/\"result.json\").write_text(json.dumps(result, indent=2, sort_keys=True)+\"\\n\")\n",
+      "        encoded = (json.dumps(result, indent=2, sort_keys=True)+\"\\n\").encode(\"utf-8\")\n        require(len(encoded) <= 8 << 20, \"result size bound\")\n        require(shutil.disk_usage(out).free >= 2*len(encoded)+(4 << 20), \"insufficient space for complete result\")\n        temporary = out/\"result.json.tmp\"\n        with temporary.open(\"xb\") as stream:\n            require(stream.write(encoded) == len(encoded), \"complete result write\")\n            stream.flush()\n            os.fsync(stream.fileno())\n        os.replace(temporary, out/\"result.json\")\n        require((out/\"result.json\").read_bytes() == encoded, \"complete result readback\")\n"
+    ]
+  ],
+  "v3_success_observed": false,
+  "source_equivalence_success_observed": false,
+  "new_kernel_or_native_execution": false
+}

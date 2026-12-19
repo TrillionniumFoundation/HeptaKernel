@@ -1,0 +1,101 @@
+name: Ready selector unsigned source equivalence
+"on":
+  push:
+    branches: [codex/hia-shared-vm-8180]
+    paths: [validation/ready-selector-source-bdd-8180/CI_REQUEST.json]
+permissions:
+  contents: read
+concurrency:
+  group: ready-selector-source-bdd-8180
+  cancel-in-progress: false
+jobs:
+  source-equivalence:
+    if: github.repository == 'TrillionniumFoundation/HeptaKernel' && github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out fixed source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check all unsigned ready-selector source inputs
+        id: source_model
+        env:
+          HEPTA_BDD_RUN_ROOT: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}
+        shell: bash
+        run: |
+          mkdir -m 700 "$HEPTA_BDD_RUN_ROOT"
+          python3 -I -S -B - <<'PY'
+          import hashlib,pathlib
+          fixed=[
+              ("validation/ready-selector-source-bdd-8180/CI_REQUEST.json",562,
+               "d9657b256b921bb56dce6e0b6a70afab58937481e032b28e3a4a8707dfa57f15",
+               "6d714c1008969372c0568836701210f888ca04c0"),
+              ("tools/check_ready_selector_source_equivalence.py",28608,
+               "0cc1e82556b3a2b9b51bdff3821d3e472e6aef23ad9ab1629cdcf155d9928708",
+               "0fc11c87e8c935ad706f0104b82ca91d6ecdd161"),
+          ]
+          for name,size,sha,blob in fixed:
+              with pathlib.Path(name).open("rb") as stream:
+                  raw=stream.read(size+1)
+              observed=(len(raw),hashlib.sha256(raw).hexdigest(),
+                        hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+              if observed!=(size,sha,blob):
+                  raise SystemExit("complete fixed input mismatch: "+name)
+          PY
+          timeout --signal=TERM --kill-after=5s 240s python3 -I -S -B tools/check_ready_selector_source_equivalence.py \
+            --legacy src/x86_native_ready_claim.hepta \
+            --selector src/x86_ready_choose_bit_scan.hepta.in \
+            --provider src/linux_bit_scan.hepta.in \
+            --output "$HEPTA_BDD_RUN_ROOT/proof" \
+            >"$HEPTA_BDD_RUN_ROOT/model.stdout" 2>"$HEPTA_BDD_RUN_ROOT/model.stderr"
+      - name: Retain complete original source data in the job log
+        if: always()
+        env:
+          HEPTA_BDD_RUN_ROOT: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}
+        shell: bash
+        run: |
+          python3 -I -S -B - <<'PY'
+          import base64,hashlib,json,os,pathlib
+          root=pathlib.Path.cwd()
+          work=pathlib.Path(os.environ["HEPTA_BDD_RUN_ROOT"])
+          files=[("model.py",root/"tools/check_ready_selector_source_equivalence.py"),
+                 ("request.json",root/"validation/ready-selector-source-bdd-8180/CI_REQUEST.json"),
+                 ("workflow.yml",root/".github/workflows/ready-selector-source-bdd.yml"),
+                 ("legacy.hepta",root/"src/x86_native_ready_claim.hepta"),
+                 ("selector.hepta",root/"src/x86_ready_choose_bit_scan.hepta.in"),
+                 ("provider.hepta",root/"src/linux_bit_scan.hepta.in"),
+                 ("model.stdout",work/"model.stdout"),("model.stderr",work/"model.stderr"),
+                 ("result.json",work/"proof/result.json")]
+          rows=[]
+          total=0
+          for number,(name,path) in enumerate(files):
+              if not path.is_file():
+                  rows.append(dict(number=number,path=name,missing=True))
+                  continue
+              raw=path.read_bytes()
+              total+=len(raw)
+              assert len(raw)<=2<<20 and total<=4<<20,"complete source-data transport budget"
+              encoded=base64.b64encode(raw).decode("ascii")
+              parts=[encoded[i:i+3072] for i in range(0,len(encoded),3072)]
+              row=dict(number=number,path=name,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                       git_blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),parts=len(parts))
+              rows.append(row)
+              print("HEPTA_READY_BDD_FILE "+json.dumps(row,sort_keys=True),flush=True)
+              for index,part in enumerate(parts):
+                  print("HEPTA_READY_BDD_PART "+str(number)+" "+str(index)+" "+part,flush=True)
+          print("HEPTA_READY_BDD_COMPLETE "+json.dumps(dict(files=rows,file_count=len(rows),file_bytes=total,
+                commit=os.environ.get("GITHUB_SHA"),run_id=os.environ.get("GITHUB_RUN_ID"),
+                run_attempt=os.environ.get("GITHUB_RUN_ATTEMPT"),
+                scope="source_data_transport_only"),sort_keys=True),flush=True)
+          PY
+      - name: Preserve original output files
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ready-selector-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14

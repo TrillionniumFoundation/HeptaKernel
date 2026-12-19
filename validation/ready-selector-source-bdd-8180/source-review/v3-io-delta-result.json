@@ -1,0 +1,89 @@
+{
+  "schema": "heptakernel.ready-bdd-v3-io-source-delta-peer.v1",
+  "status": "PASS_EXACT_IO_ONLY_SOURCE_DELTA",
+  "before": {
+    "bytes": 27865,
+    "sha256": "3145d32d265fe4f7337ca549a07a80b25aa28e3951591b7b60e1814326418715",
+    "git_blob": "b6d2fbed87a89ca7db6c27713502fef1aaac2da0"
+  },
+  "after": {
+    "bytes": 28608,
+    "sha256": "0cc1e82556b3a2b9b51bdff3821d3e472e6aef23ad9ab1629cdcf155d9928708",
+    "git_blob": "0fc11c87e8c935ad706f0104b82ca91d6ecdd161"
+  },
+  "patches": [
+    {
+      "area": "Only os/shutil imports",
+      "before": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-only\n\"\"\"Exact unsigned source equivalence through reduced ordered decision diagrams.\nThe retained pure HIA fragment is interpreted symbolically as data. No compiler,\nnative HIA object, old project method or guest is run. Runtime and machine-code\nsemantics are outside this source proof.\n\"\"\"\nfrom __future__ import annotations\nimport argparse\nimport functools\nimport hashlib\nimport json\nfrom pathlib import Path\nimport re\nimport resource\nimport sys\nimport time\n\n",
+      "after": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-only\n\"\"\"Exact unsigned source equivalence through reduced ordered decision diagrams.\nThe retained pure HIA fragment is interpreted symbolically as data. No compiler,\nnative HIA object, old project method or guest is run. Runtime and machine-code\nsemantics are outside this source proof.\n\"\"\"\nfrom __future__ import annotations\nimport argparse\nimport functools\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport resource\nimport shutil\nimport sys\nimport time\n\n",
+      "before_identity": {
+        "bytes": 519,
+        "sha256": "8016cb3bf5b4a744971789f5662ef7a8341ac0b0eff790a3e9febbc682e26795",
+        "git_blob": "cb94738456090ab287677631f3ed9986f3dc0875"
+      },
+      "after_identity": {
+        "bytes": 543,
+        "sha256": "6fe43164cfc378464ab5c22dbaf844e3cbe92ae90b1a9a2b990ef69ac6998632",
+        "git_blob": "068451ef0e2fdd3f948c60212f581d0d4ec7fb33"
+      }
+    },
+    {
+      "area": "Fresh output parent and 64MiB preflight space",
+      "before": "    out = args.output.resolve()\n    out.mkdir(parents=True, exist_ok=False)\n",
+      "after": "    out = args.output.resolve()\n    require(out.parent.is_dir(), \"output parent must already exist\")\n    require(shutil.disk_usage(out.parent).free >= 64 << 20, \"insufficient output space before proof\")\n    out.mkdir(parents=False, exist_ok=False)\n",
+      "before_identity": {
+        "bytes": 76,
+        "sha256": "ed91adcf0c994893fb53c46477c104fe6994075a1f1c7bc9621135bf04a43580",
+        "git_blob": "396668637b57b694b528e13a7061e91377ac7080"
+      },
+      "after_identity": {
+        "bytes": 248,
+        "sha256": "32d18c487cee4d385576a38139b5623adff96e22c226ee4bb2a8b40ee0d922d8",
+        "git_blob": "d9b4f889dd0969d0a09d934d0599257b1d943a3e"
+      }
+    },
+    {
+      "area": "Bounded atomic full result write",
+      "before": "        (out/\"result.json\").write_text(json.dumps(result, indent=2, sort_keys=True)+\"\\n\")\n",
+      "after": "        encoded = (json.dumps(result, indent=2, sort_keys=True)+\"\\n\").encode(\"utf-8\")\n        require(len(encoded) <= 8 << 20, \"result size bound\")\n        require(shutil.disk_usage(out).free >= 2*len(encoded)+(4 << 20), \"insufficient space for complete result\")\n        temporary = out/\"result.json.tmp\"\n        with temporary.open(\"xb\") as stream:\n            require(stream.write(encoded) == len(encoded), \"complete result write\")\n            stream.flush()\n            os.fsync(stream.fileno())\n        os.replace(temporary, out/\"result.json\")\n        require((out/\"result.json\").read_bytes() == encoded, \"complete result readback\")\n",
+      "before_identity": {
+        "bytes": 90,
+        "sha256": "104be47725bf894dbef44b4ee4c1e8edf45dcb1677799ab4cf0923b8bbe97a2d",
+        "git_blob": "01fabe58757a9eafc2e9b6b8e8e35257148566a7"
+      },
+      "after_identity": {
+        "bytes": 637,
+        "sha256": "d52f49618e2f73e3d8217499d0682b783556522ea1c7e928226499e246b5c807",
+        "git_blob": "595faaae24f4d2f9dbb9363c4457fe5b8dc9b279"
+      }
+    }
+  ],
+  "all_mathematical_source": {
+    "bytes": 25045,
+    "sha256": "f9c5e901fc936dadcc4545827abfdd08b9a51755e0c6205e29c24851bca00770",
+    "git_blob": "f86fec2633ff3f7daab9b950e47f0a1256693358"
+  },
+  "complete_forward_inverse_equal": true,
+  "math_parse_prove_unchanged": true,
+  "CPU_seconds_unchanged": 180,
+  "address_space_bytes_unchanged": 1610612736,
+  "file_size_bytes_unchanged": 16777216,
+  "result_bytes_cap": 8388608,
+  "preflight_free_bytes": 67108864,
+  "review_execution": {
+    "runtime": "new functions.exec V8 source text comparison only",
+    "author_checker_invocations": 0,
+    "Python_calls": 0,
+    "BDD_proofs": 0,
+    "compiler_calls": 0,
+    "native_calls": 0,
+    "guest_calls": 0
+  },
+  "qualification": {
+    "whole_source_delta_verified": true,
+    "actual_new_model_execution": false,
+    "filesystem_space_or_write_failure_injection_performed": false,
+    "directory_entry_fsync_performed_by_author": false,
+    "complete_successful_outer_terminal_still_required": true
+  }
+}

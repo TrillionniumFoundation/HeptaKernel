@@ -1,0 +1,119 @@
+{
+  "schema": "heptakernel.ready-bdd-workflow-source-revision.v1",
+  "before": {
+    "bytes": 4032,
+    "sha256": "b9060f0f1566cceeee919520088edf507f32ed00120748d927fb135965ce3e92",
+    "git_blob": "5305b56ba9e04d488fadac54a7e290e6a8e32c8d"
+  },
+  "after": {
+    "bytes": 5353,
+    "sha256": "ee51475106003d40d49a838fbafe0458b6beea710675af3a0fe8a5b40561a2b3",
+    "git_blob": "421a0656b11d0bc7d5fdf2f97f3b0885f95f505d"
+  },
+  "changes": [
+    {
+      "id": "first_push_attempt",
+      "before": "    if: github.repository == 'TrillionniumFoundation/HeptaKernel'\n",
+      "after": "    if: github.repository == 'TrillionniumFoundation/HeptaKernel' && github.event_name == 'push' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.run_attempt == '1'\n",
+      "offset_in_forward_state": 314,
+      "before_identity": {
+        "bytes": 66,
+        "sha256": "b74bf43ab24b374ee1d1c6b5a94e6b03147233399076b4d5e011554583c5bf0c",
+        "git_blob": "93e22d716c03e527ad37168b75d326936df7f685"
+      },
+      "after_identity": {
+        "bytes": 181,
+        "sha256": "06c5ca3a0d7c8d5735c7344ae88c2beb03667550ca1bdfa490cd95d8300e0cdb",
+        "git_blob": "4b386d7672b160dee28bede2b6671d8e066a0f9e"
+      }
+    },
+    {
+      "id": "remove_job_runner_context",
+      "before": "    env:\n      HEPTA_BDD_RUN_ROOT: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}\n",
+      "after": "",
+      "offset_in_forward_state": 544,
+      "before_identity": {
+        "bytes": 124,
+        "sha256": "b7631a76420274ff6c6d7a77243d72c954f15cf5099dfce35b2caed805b78d9c",
+        "git_blob": "178f973f442d3f3ea0f8ecaa6560d1fd91eef793"
+      },
+      "after_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      }
+    },
+    {
+      "id": "explicit_push_checkout",
+      "before": "        with:\n          persist-credentials: false\n",
+      "after": "        with:\n          ref: ${{ github.sha }}\n          persist-credentials: false\n",
+      "offset_in_forward_state": 664,
+      "before_identity": {
+        "bytes": 51,
+        "sha256": "47d6f86fedf183d5ef6bcf146b2d19315503dee65f47f6dc2b1cdfd8a607bb4f",
+        "git_blob": "d1b61c5ddcca1c4a78dcb4f58409c69254892dc1"
+      },
+      "after_identity": {
+        "bytes": 84,
+        "sha256": "5b320bb7fd091fb2a34780c38d913e20da90e28d15d5d9c002350636483d16c6",
+        "git_blob": "b55834aafa5b41fa8e5391e81966bd0f05857999"
+      }
+    },
+    {
+      "id": "model_step_context_and_prebinding",
+      "before": "        id: source_model\n        shell: bash\n        run: |\n          mkdir -m 700 \"$HEPTA_BDD_RUN_ROOT\"\n",
+      "after": "        id: source_model\n        env:\n          HEPTA_BDD_RUN_ROOT: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}\n        shell: bash\n        run: |\n          mkdir -m 700 \"$HEPTA_BDD_RUN_ROOT\"\n          python3 -I -S -B - <<'PY'\n          import hashlib,pathlib\n          fixed=[\n              (\"validation/ready-selector-source-bdd-8180/CI_REQUEST.json\",562,\n               \"d9657b256b921bb56dce6e0b6a70afab58937481e032b28e3a4a8707dfa57f15\",\n               \"6d714c1008969372c0568836701210f888ca04c0\"),\n              (\"tools/check_ready_selector_source_equivalence.py\",28608,\n               \"0cc1e82556b3a2b9b51bdff3821d3e472e6aef23ad9ab1629cdcf155d9928708\",\n               \"0fc11c87e8c935ad706f0104b82ca91d6ecdd161\"),\n          ]\n          for name,size,sha,blob in fixed:\n              with pathlib.Path(name).open(\"rb\") as stream:\n                  raw=stream.read(size+1)\n              observed=(len(raw),hashlib.sha256(raw).hexdigest(),\n                        hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest())\n              if observed!=(size,sha,blob):\n                  raise SystemExit(\"complete fixed input mismatch: \"+name)\n          PY\n",
+      "offset_in_forward_state": 835,
+      "before_identity": {
+        "bytes": 105,
+        "sha256": "4b17959dd8a3a60cc600b7ea7943e6fd4db16f43a44afb40fc3fd0e6d7a42271",
+        "git_blob": "4fec8a8351d739b118c291fe76a95334b9ad69dc"
+      },
+      "after_identity": {
+        "bytes": 1211,
+        "sha256": "9f3b189679f12a9b48027aa7f6c0421540a0fee8a5f0172f620c3dc990a54ce7",
+        "git_blob": "341ee7b42b18b985b9e0643204ee417e30999542"
+      }
+    },
+    {
+      "id": "export_step_context",
+      "before": "      - name: Retain complete original source data in the job log\n        if: always()\n        shell: bash\n",
+      "after": "      - name: Retain complete original source data in the job log\n        if: always()\n        env:\n          HEPTA_BDD_RUN_ROOT: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}\n        shell: bash\n",
+      "offset_in_forward_state": 2476,
+      "before_identity": {
+        "bytes": 107,
+        "sha256": "41ef9c8dd0d677f160b4857e0b4c3a9b36efb5ab5c1a978f3afae207c2a7533e",
+        "git_blob": "ca265a66360c688701da07c3bf1c0b6d52875001"
+      },
+      "after_identity": {
+        "bytes": 239,
+        "sha256": "d77e40102e8960b35c474dff97f08009dde3599d32776a239240195e06cc4b00",
+        "git_blob": "ba3ef8c2924cc2bcd787e15576f6c4bb4bd56d7a"
+      }
+    },
+    {
+      "id": "artifact_step_path_context",
+      "before": "          path: ${{ env.HEPTA_BDD_RUN_ROOT }}\n",
+      "after": "          path: ${{ runner.temp }}/hepta-ready-source-bdd-${{ github.run_id }}-${{ github.run_attempt }}\n",
+      "offset_in_forward_state": 5185,
+      "before_identity": {
+        "bytes": 46,
+        "sha256": "0e9467109e9ac96b460fce29dc51ef77086e1de01ab038ec273faf334f95fe3c",
+        "git_blob": "129878ff2de95b0e6e7d66213292f881ae1daeae"
+      },
+      "after_identity": {
+        "bytes": 105,
+        "sha256": "09766111682ec733d7a5b25478b1075b0e733551395d56ff0226b310fd345fde",
+        "git_blob": "a21a2d16cd6f00106a4dab417dc198417be6a17d"
+      }
+    }
+  ],
+  "complete_forward_inverse_equal": true,
+  "zero_ref_writes": true,
+  "zero_workflow_dispatches": true,
+  "reproduction": "Apply changes in listed order at offset_in_forward_state; verify before bytes, replace with after. Invert in reverse order at the same stored offsets, including insertion for an empty after.",
+  "reviewer_authored_revision": true,
+  "independent_peer_requested_from": "ordinary32_review",
+  "original_source_author": "ROOT",
+  "ref_writer": "ROOT only"
+}

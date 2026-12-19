@@ -1,0 +1,156 @@
+{
+  "schema": "heptakernel.ready-bdd-v3-and-ci-source-review.v1",
+  "status": "SOURCE_REVIEW_COMPLETE_WORKFLOW_REVISION_PREPARED_NOT_TRIGGERED",
+  "source_review_author": "ordinary32_recovery",
+  "authorship": {
+    "model_v3": "ROOT",
+    "original_workflow": "ROOT",
+    "workflow_revision": "ordinary32_recovery under ROOT delegation",
+    "independent_workflow_peer": "ordinary32_review completed a separate source review; full fixed record bound below."
+  },
+  "prior_mathematical_source_peer": {
+    "ready_git_blob": "e977bcf4d730cea96e7d8f3b18f4f1b3c68bc6a6",
+    "reviewed_model_git_blob": "b6d2fbed87a89ca7db6c27713502fef1aaac2da0"
+  },
+  "current_model": {
+    "bytes": 28608,
+    "sha256": "0cc1e82556b3a2b9b51bdff3821d3e472e6aef23ad9ab1629cdcf155d9928708",
+    "git_blob": "0fc11c87e8c935ad706f0104b82ca91d6ecdd161"
+  },
+  "model_delta": {
+    "method": {
+      "bytes": 3559,
+      "sha256": "592a4b909b1d6dd69dedddd3a2f59da357d9b36c53491aac879631ca08576d09",
+      "git_blob": "5e66b51e8c2b6ccb2380e52bfc6d8cc2f4b76c92"
+    },
+    "result": {
+      "bytes": 5250,
+      "sha256": "d956bc46c408004b09b40585d8aa8788b5026ddf4873cbd6ade63555987ef70c",
+      "git_blob": "1b3d083d4db3a91333f681f9675cd75746a7a5a1"
+    },
+    "complete_forward_inverse_equal": true,
+    "unchanged_math_parse_prove_source": {
+      "bytes": 25045,
+      "sha256": "f9c5e901fc936dadcc4545827abfdd08b9a51755e0c6205e29c24851bca00770",
+      "git_blob": "f86fec2633ff3f7daab9b950e47f0a1256693358"
+    },
+    "changed_groups": 3,
+    "detail": "Only os/shutil imports, output-parent / 64 MiB available-space precondition, and an 8 MiB-capped complete UTF-8 result write through exclusive temporary file, flush/fsync, rename and full readback. The 64 count namespaces, 2,080 pairs, provider relation, 4 mutations, node/cache/state budgets and CPU/AS/FSIZE limits remain whole-byte unchanged."
+  },
+  "model_io_analysis": [
+    "The output parent must already exist and have at least 64 MiB free before the new proof directory is created. This is a preflight observation, not a reservation against later concurrent disk use.",
+    "The finally block serializes the complete result, caps it at 8 MiB, checks current remaining space, writes an exclusive result.json.tmp, verifies the full write count, flushes and fsyncs the file, renames to result.json, and reads back the complete bytes.",
+    "The result directory is new. A failed serialization, I/O operation, resource limit or subsequent stdout write can prevent successful completion; a saved status alone is insufficient. This change does not supply an original successful terminal or replay either failed local run.",
+    "Directory-entry fsync is not implemented. This peer does not claim crash-durable recovery after a runner/system failure; original terminal, complete artifacts/logs and all whole identities remain required."
+  ],
+  "workflow": {
+    "path": ".github/workflows/ready-selector-source-bdd.yml",
+    "mode": "100644",
+    "bytes": 5353,
+    "sha256": "ee51475106003d40d49a838fbafe0458b6beea710675af3a0fe8a5b40561a2b3",
+    "git_blob": "421a0656b11d0bc7d5fdf2f97f3b0885f95f505d"
+  },
+  "fixed_request": {
+    "path": "validation/ready-selector-source-bdd-8180/CI_REQUEST.json",
+    "bytes": 562,
+    "sha256": "d9657b256b921bb56dce6e0b6a70afab58937481e032b28e3a4a8707dfa57f15",
+    "git_blob": "6d714c1008969372c0568836701210f888ca04c0"
+  },
+  "workflow_delta": {
+    "identity": {
+      "bytes": 6561,
+      "sha256": "623a04f61bc41d4f4aa0f2ed1b476eae7a65665e10d81f1671cfc6bfb99fea04",
+      "git_blob": "bbfbca80ded7497b265e710253780095c2d92675"
+    },
+    "complete_forward_inverse_equal": true,
+    "changed_regions": 6
+  },
+  "resolved_source_findings": [
+    {
+      "id": "JOB_ENV_RUNNER_CONTEXT",
+      "before": "Draft 5305 used runner.temp under jobs.source-equivalence.env, where the official context availability table does not permit runner.",
+      "resolution": "No job-level env remains. Both run steps use step.env; the artifact step uses runner.temp in its with.path.",
+      "primary_source": "https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability"
+    },
+    {
+      "id": "FIRST_ATTEMPT_NOT_ENFORCED",
+      "before": "The draft job condition only checked repository.",
+      "resolution": "The job requires exact repository, push event, intended branch and github.run_attempt == '1'."
+    },
+    {
+      "id": "REQUEST_MODEL_PREBINDING_UNUSED",
+      "before": "The draft did not consume the request's model identity before launching the source model.",
+      "resolution": "A new isolated standard-library Python preflight reads at most expected_size+1 for each fixed request/model, then compares exact byte count, SHA-256 and Git blob before the single model invocation. Both expected triples are literal independently frozen values. A mismatch exits before the model command."
+    },
+    {
+      "id": "EXPLICIT_PUSH_CHECKOUT_REF",
+      "before": "The draft checkout lacked an explicit ref.",
+      "resolution": "Checkout uses ref: github.sha, persist-credentials:false and fetch-depth:1."
+    }
+  ],
+  "preserved_workflow_boundaries": {
+    "repository": "TrillionniumFoundation/HeptaKernel",
+    "branch": "codex/hia-shared-vm-8180",
+    "push_path": "validation/ready-selector-source-bdd-8180/CI_REQUEST.json",
+    "permissions": {
+      "contents": "read"
+    },
+    "checkout_action": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+    "upload_action": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+    "job_minutes": 8,
+    "model_wall_seconds": 240,
+    "term_to_kill_seconds": 5,
+    "model_argv": "python3 -I -S -B tools/check_ready_selector_source_equivalence.py with three fixed source paths and one fresh output directory",
+    "model_invocations_per_admitted_job": 1,
+    "work_root": "runner.temp/hepta-ready-source-bdd-<run_id>-<run_attempt>",
+    "artifact_retention_days": 14,
+    "export_file_count": 9,
+    "export_per_file_raw_cap": 2097152,
+    "export_aggregate_raw_cap": 4194304,
+    "unchanged_complete_exporter_body": true,
+    "artifact_and_export_steps_always": true,
+    "compiler_or_native_or_guest_steps": 0
+  },
+  "future_observation_requirements": [
+    "Bind the original server run/job/attempt and exact activating push SHA. Request source_checkpoint 512ff is the prior source baseline, not the future triggering commit.",
+    "Require the original model step and job terminal states together with the whole result file. Neither a progress prefix nor a status string nor source review counts as the universal proof.",
+    "The log transport is data only. Reconstruct all required FILE/PART records, exact indices/counts and canonical Base64; validate full bytes/SHA/Git and the complete terminal table. Missing files, duplicates, gaps, truncation or a missing COMPLETE record prevent full-success qualification.",
+    "The exporter retains its original 2 MiB/file and 4 MiB aggregate limits. A result admitted by the model's 8 MiB file cap could exceed the narrower log cap; that export must fail and the complete artifact, if present, remains separate data evidence. Do not promote a truncated log.",
+    "Always steps and 14-day artifact retention are configured behavior, not a promise of complete custody after hard job or platform termination.",
+    "Both historical local attempts remain failed. This new request does not rewrite, retry or overwrite their original records."
+  ],
+  "actual_review_execution": {
+    "new_V8_v3_source_delta_checks": 1,
+    "whole_workflow_forward_inverse_text_check": true,
+    "author_BDD_calls": 0,
+    "Python_processes": 0,
+    "GitHub_workflow_dispatches": 0,
+    "compiler_calls": 0,
+    "native_calls": 0,
+    "guest_calls": 0,
+    "ref_writes": 0
+  },
+  "qualification": {
+    "complete_model_v3_source_delta_verified": true,
+    "complete_workflow_source_authored_and_readback": true,
+    "workflow_syntax_service_or_actionlint_used": false,
+    "independent_workflow_peer_in_this_record": true,
+    "actual_new_CI_success_observed": false,
+    "universal_source_proof_completed": false,
+    "HIA_compiler_correctness": false,
+    "machine_code_semantics": false,
+    "atomic_scheduler_runtime": false,
+    "full_linux_rewrite_complete": false
+  },
+  "workflow_independent_peer": {
+    "path": "validation/ready-selector-source-bdd-8180/source-review/independent-workflow-peer.json",
+    "mode": "100644",
+    "bytes": 6206,
+    "sha256": "42519d78f142a8cdd8e729749413aee933fc2704cef68221209daa883e4d73c3",
+    "git_blob": "03e964d396083b486e10caec568549cfdab70565",
+    "status": "SOURCE_REVIEW_PASS_WORKFLOW_NOT_TRIGGERED",
+    "finding_count": 0,
+    "reviewer": "ordinary32_review",
+    "workflow_triggered": false
+  }
+}
