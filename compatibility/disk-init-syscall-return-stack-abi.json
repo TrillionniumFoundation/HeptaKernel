@@ -1,0 +1,66 @@
+{
+  "schema": "heptakernel.disk-init-syscall-return-stack-abi.v1",
+  "scope": "Static stack and complete ordinary-return transport for the fixed single-BSP legacy CPL3 x86-64 SYSCALL callback",
+  "source_pins": {
+    "tools/check_disk_init_syscall_exit_stack.py": "5c9aeace4abf13fc37d364c2c64c897445dcfd9fdcd8d78b86ebcf4848ae0b53",
+    "compatibility/disk-init-syscall-exit-stack-abi.json": "016040970805096d1d1168999afd0610e3193a75969f95469bd7675a01eb4cba",
+    "tools/hia_syscall_capture_overlay.py": "3780de59cb27b99124c6fcf11e2c033706db9e805e9dfb6a48d5dca34505af8b",
+    "compatibility/hia-syscall-capture-toolchain-lock.json": "bf83fb9cf3c4a88495beed6d4e2d9216e3814eef49272d400baba9707193809a",
+    "arch/x86_64/disk_init_boot.S": "6f7a99506b8b09f75a577c0a24078073077e515ff686ba341ab2f99e5a71ea0f"
+  },
+  "syscall_stack_bytes": 262144,
+  "minimum_capacity_multiple": 3,
+  "additional_reserve_bytes": 4096,
+  "bridge_success_status": 0,
+  "callback_debt_before_unwind": 224,
+  "callback_debt_after_ret": 160,
+  "post_callback_guard_count": 15,
+  "post_callback_guard_peak": 168,
+  "saved_gpr_bytes": 120,
+  "iret_frame_bytes": 40,
+  "iret_frame_order": [
+    "RIP",
+    "CS",
+    "RFLAGS",
+    "RSP",
+    "SS"
+  ],
+  "user_code_selector": 67,
+  "user_stack_selector": 59,
+  "callback_observation_offsets": {
+    "phase": 16,
+    "last_result": 112,
+    "return_count": 40,
+    "return_frame": 200
+  },
+  "return_phase_before_observation": 13,
+  "return_phase_after_observation": 11,
+  "preconditions": [
+    "The complete original runtime, every native object and both exact linked images must pass the unchanged runtime verifier before this extension can qualify an artifact.",
+    "The inherited single-BSP descriptor, frame, root, mapping and exclusive stack-ownership contracts hold; the trusted HIA callback observer stores the current capture address in the disjoint captured_frame slot.",
+    "The ordinary success branch returns u32 zero; admitted native callees preserve their caller's return addresses, saved registers and stack pointer under the unchanged calling convention.",
+    "FRED and CET shadow-stack transitions are disabled. The admitted user descriptors, target mode and user frame remain valid for a legacy 64-bit IRETQ.",
+    "Live kernel IF/DF, GS ownership, saved user frame and current mappings satisfy the unchanged entry contracts. NMI, machine check, nested entry, SMP and further exceptions are excluded."
+  ],
+  "limitations": [
+    "This extension proves exact saved-image instructions and stack depth under the stated contracts; it does not execute IRETQ or establish a live CPU transition.",
+    "Caller memory safety and the compiler are inherited obligations. Frame geometry guards alone do not establish allocation ownership or mapping.",
+    "Every new candidate image needs a fresh complete native call-graph bound; neither an old stack margin nor a source-level frame-size prediction is accepted.",
+    "Successful IRETQ consumes five 8-byte saved values and loads the user's RSP. A zero remaining kernel-frame debt is not a claim that post-IRET RSP equals the kernel stack top.",
+    "Guest behavior, nested/IRQ entry, process scheduling, all-Linux compatibility and target-language purity remain separate."
+  ],
+  "architecture_reference": {
+    "publisher": "AMD",
+    "manual": "AMD64 Architecture Programmer's Manual, Volume 1, section 3.7.10.3; Volume 2, section 2.6.4",
+    "urls": [
+      "https://docs.amd.com/api/khub/documents/sfvvekC9mDflu6vd3R0NXA/content",
+      "https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/programmer-references/24593.pdf"
+    ],
+    "facts_used": "The 64-bit IRET operand form restores RIP, CS and RFLAGS and also pops RSP and SS; the five stack items are 8 bytes each.",
+    "retrieval": "Official publisher search excerpts read; full PDF retrieval unavailable in the current tool."
+  },
+  "ordinary_user_return_qualified": false,
+  "runtime_qualified": false,
+  "guest_executions": 0,
+  "full_linux_acceptance": "HOLD"
+}
