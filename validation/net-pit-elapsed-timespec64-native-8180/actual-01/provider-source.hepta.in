@@ -1,0 +1,67 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_ns_to_timespec64,native_linux_ns_to_kernel_old_timeval64)
+fn native_linux_ns_to_timespec64(output:mutbuf,nanoseconds_bits:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,nanoseconds_bits:u64)
+  scale:u64 = const() {"value":1}
+  result:u32 = call(output,nanoseconds_bits,scale) {"function":"linux_ns_to_time_pair"}
+  ret(result)
+end
+fn native_linux_ns_to_kernel_old_timeval64(output:mutbuf,nanoseconds_bits:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,nanoseconds_bits:u64)
+  scale:u64 = const() {"value":1000}
+  result:u32 = call(output,nanoseconds_bits,scale) {"function":"linux_ns_to_time_pair"}
+  ret(result)
+end
+fn linux_ns_to_time_pair(output:mutbuf,nanoseconds_bits:u64,subsecond_scale:u64) -> (u32) effects(write,trap) entry(shape)
+block shape(output:mutbuf,nanoseconds_bits:u64,subsecond_scale:u64)
+  output_size:usize = buffer.len(output)
+  required:usize = const() {"value":16}
+  enough:bool = compare.ge(output_size,required)
+  branch enough sign(output,nanoseconds_bits,subsecond_scale) short_view()
+block sign(s_output:mutbuf,s_bits:u64,s_scale:u64)
+  sign_mask:u64 = const() {"value":9223372036854775808}
+  zero:u64 = const() {"value":0}
+  sign_bit:u64 = bit.and(s_bits,sign_mask)
+  negative:bool = compare.ne(sign_bit,zero)
+  branch negative negative_value(s_output,s_bits,s_scale) nonnegative_value(s_output,s_bits,s_scale)
+block nonnegative_value(p_output:mutbuf,p_bits:u64,p_scale:u64)
+  units_per_second:u64 = const() {"value":1000000000}
+  seconds:u64 = int.div.checked(p_bits,units_per_second)
+  nanoseconds:u64 = int.rem.checked(p_bits,units_per_second)
+  jump output_start(p_output,seconds,nanoseconds,p_scale)
+block negative_value(n_output:mutbuf,n_bits:u64,n_scale:u64)
+  all_bits:u64 = const() {"value":18446744073709551615}
+  negative_units:u64 = const() {"value":1000000000}
+  last_nanosecond:u64 = const() {"value":999999999}
+  magnitude_less_one:u64 = bit.xor(n_bits,all_bits)
+  whole_seconds:u64 = int.div.checked(magnitude_less_one,negative_units)
+  remainder:u64 = int.rem.checked(magnitude_less_one,negative_units)
+  negative_seconds_bits:u64 = int.sub.wrap(all_bits,whole_seconds)
+  normalized_nanoseconds:u64 = int.sub.wrap(last_nanosecond,remainder)
+  jump output_start(n_output,negative_seconds_bits,normalized_nanoseconds,n_scale)
+block output_start(o_output:mutbuf,o_seconds:u64,o_nanoseconds:u64,o_scale:u64)
+  subsecond_value:u64 = int.div.checked(o_nanoseconds,o_scale)
+  first_index:u64 = const() {"value":0}
+  jump output_byte(o_output,o_seconds,subsecond_value,first_index)
+block output_byte(w_output:mutbuf,w_seconds:u64,w_subseconds:u64,w_at:u64)
+  eight:u64 = const() {"value":8}
+  one:u64 = const() {"value":1}
+  seconds_index:usize = int.cast(w_at) {"mode":"wrap"}
+  subseconds_offset:u64 = int.add.wrap(w_at,eight)
+  subseconds_index:usize = int.cast(subseconds_offset) {"mode":"wrap"}
+  seconds_byte:u8 = int.cast(w_seconds) {"mode":"wrap"}
+  subseconds_byte:u8 = int.cast(w_subseconds) {"mode":"wrap"}
+  _ = buffer.store(w_output,seconds_index,seconds_byte)
+  _ = buffer.store(w_output,subseconds_index,subseconds_byte)
+  next_seconds:u64 = int.shr.checked(w_seconds,eight)
+  next_subseconds:u64 = int.shr.checked(w_subseconds,eight)
+  next_at:u64 = int.add.wrap(w_at,one)
+  more_bytes:bool = compare.lt(next_at,eight)
+  branch more_bytes output_byte(w_output,next_seconds,next_subseconds,next_at) success()
+block success()
+  success_status:u32 = const() {"value":0}
+  ret(success_status)
+block short_view()
+  short_status:u32 = const() {"value":2}
+  ret(short_status)
+end
