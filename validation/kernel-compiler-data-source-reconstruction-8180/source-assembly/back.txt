@@ -1,0 +1,157 @@
+
+def bounded_outer_tree(text, label):
+    require(len(text.encode("utf-8")) <= MAX_SOURCE_BYTES, "source extent " + label)
+    tree = ast.parse(text, filename=label)
+    require(sum(1 for _ in ast.walk(tree)) <= 200000, "AST extent " + label)
+    return tree
+
+def environment():
+    global START
+    require(sys.implementation.name == "cpython" and sys.platform == "linux",
+            "CPython Linux data constructor")
+    require(sys.flags.isolated == 1 and sys.flags.ignore_environment == 1
+            and sys.flags.no_site == 1 and sys.flags.dont_write_bytecode == 1
+            and sys.flags.optimize == 0 and __debug__,
+            "launch with python3 -I -S -B and no optimization")
+    # One hard deadline for this fresh data process. Never extend or clear it.
+    require(signal.SIGALRM not in signal.pthread_sigmask(signal.SIG_BLOCK, set()),
+            "inherited SIGALRM mask")
+    START = time.monotonic()
+    resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
+    resource.setrlimit(resource.RLIMIT_CPU, (90, 90))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_DOCUMENT_BYTES, MAX_DOCUMENT_BYTES))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+    signal.signal(signal.SIGALRM, signal.SIG_DFL)
+    remaining = START + MAX_WALL_SECONDS - time.monotonic()
+    require(remaining > 0, "initial deadline elapsed")
+    signal.setitimer(signal.ITIMER_REAL, remaining)
+
+def construct(inputs, output):
+    checkpoint()
+    self_raw = read_regular(Path(__file__), MAX_SOURCE_BYTES)
+    self_id = identity(self_raw)
+    require(inputs.is_dir() and not inputs.is_symlink(), "fixed source root directory")
+    sources, trees, records = {}, {}, []
+    total = 0
+    # All whole identities are checked before any selected-data construction.
+    for path, expected in PINNED_FILES.items():
+        raw = read_regular(inputs / path, expected["bytes"])
+        require(identity(raw) == expected, "whole fixed input identity " + path)
+        sources[path] = raw
+        records.append({"path": path, **expected})
+        total += len(raw)
+    require(total <= MAX_SOURCE_BYTES and len(sources) == 22, "complete source closure extent")
+    for path, raw in sources.items():
+        trees[path] = bounded_outer_tree(raw.decode("utf-8", "strict"), path)
+    checkpoint()
+    base, words, constants, fragments = prepare_source_data(trees)
+    checkpoint()
+    candidate, shape, template, authoring, document, function_names = construct_kernel_authoring(
+        base, words, constants)
+    require(type(candidate) is bytes and candidate.startswith(HEADER), "historical header")
+    require(len(candidate) <= MAX_SOURCE_BYTES, "candidate source byte bound")
+    outputs = {}
+    outputs["kernel-authoring-template.txt"] = write_data(
+        output, "kernel-authoring-template.txt", template.encode("utf-8"))
+    outputs["kernel-authoring-numeric.txt"] = write_data(
+        output, "kernel-authoring-numeric.txt", authoring.encode("utf-8"))
+    document_raw = json_data(document)
+    require(len(document_raw) <= MAX_DOCUMENT_BYTES, "document wire bound")
+    outputs["construction-document.json"] = write_data(
+        output, "construction-document.json", document_raw)
+    outputs["candidate.hepta"] = write_data(output, "candidate.hepta", candidate)
+    require(shape == EXPECTED_SHAPE, "historical construction shape mismatch")
+    require(hashlib.sha256(candidate).hexdigest() == EXPECTED_SOURCE_SHA256,
+            "complete historical source SHA256 mismatch")
+    body = candidate[len(HEADER):]
+    derived = DERIVED_HEADER + body
+    require(derived.split(b"\n", 1)[1] == candidate.split(b"\n", 1)[1],
+            "first-line-only relation")
+    require(len(derived) <= MAX_SOURCE_BYTES, "derived source bound")
+    outputs["kernel-compiler-link-input.hepta"] = write_data(
+        output, "kernel-compiler-link-input.hepta", derived)
+    checkpoint()
+    for row in records:
+        require(identity(read_regular(inputs / row["path"], row["bytes"])) ==
+                {k: row[k] for k in ("bytes", "sha256", "git_blob")}, "fixed input postcheck")
+    require(identity(read_regular(Path(__file__), MAX_SOURCE_BYTES)) == self_id,
+            "constructor source postcheck")
+    for name, expected in outputs.items():
+        require(identity(read_regular(output / name, expected["bytes"])) == expected,
+                "output final postcheck")
+    return {
+        "schema": "heptakernel.kernel-compiler-data-source-construction.v1",
+        "status": "EXACT_HISTORICAL_SOURCE_RECONSTRUCTED_NEW_HEADER_DERIVED",
+        "constructor_source": self_id,
+        "python": {"implementation": platform.python_implementation(),
+                   "version": platform.python_version(),
+                   "isolated": True, "no_site": True, "no_bytecode": True},
+        "inputs": records, "input_bytes": total,
+        "upstream_commit": "25c165ba7c80e3e1124acd4efb083c637fbb275a",
+        "original_header": HEADER.decode("ascii"),
+        "derived_header": DERIVED_HEADER.decode("ascii"),
+        "shape": shape, "function_names": function_names, "outputs": outputs,
+        "body_identity": identity(body),
+        "complete_expected_source_sha256": EXPECTED_SOURCE_SHA256,
+        "first_line_only_change": True,
+        "construction_document_is_verified_program": False,
+        "original_archive_recovered": False,
+        "original_compiler_image_recovered": False,
+        "original_image_sha256_reference_only": ORIGINAL_IMAGE_SHA256_REFERENCE,
+        "new_compiler_build_observed": False,
+        "whole_ready_claim_compilation_observed": False,
+        "chain_fragments_constructed_as_inert_data": {
+            name: {"bytes": identity(parts[0]), "relocations": parts[1]}
+            for name, parts in fragments.items()},
+        "old_project_module_imports": 0,
+        "old_Code_instantiations": 0,
+        "old_verifier_or_public_renderer_calls": 0,
+        "old_bootstrap_or_test_invocations": 0,
+        "compiler_executable_invocations": 0,
+        "native_subject_calls": 0,
+        "guest_boots": 0,
+        "data_constructor_runs": 1,
+        "requires_successful_process_exit": True,
+        "requires_complete_stderr_and_terminal_custody": True,
+        "failure_marker": "construction-failure.json",
+        "elapsed_seconds": time.monotonic() - START,
+        "scope": "source reconstruction and an explicit new header derivative only",
+    }
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inputs", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    environment()
+    # The caller must select a fresh directory. All output leaves stay 0600.
+    args.output.mkdir(mode=0o700, parents=False, exist_ok=False)
+    try:
+        report = construct(args.inputs, args.output)
+        report_id = write_data(args.output, "source-construction-receipt.json", json_data(report))
+        checkpoint()
+        require(not (args.output / "construction-failure.json").exists(), "failure marker present")
+        print(json.dumps({"status": report["status"], "receipt": report_id,
+                          "historical_source": report["outputs"]["candidate.hepta"],
+                          "new_compiler_input": report["outputs"]["kernel-compiler-link-input.hepta"]},
+                         sort_keys=True), flush=True)
+        return 0
+    except Exception as error:
+        message = str(error)
+        failure = {"schema": "heptakernel.kernel-source-construction-failure.v1",
+                   "status": "FAILED_NOT_ADMITTED",
+                   "error_type": type(error).__name__, "error": message[:512],
+                   "complete_error_identity": identity(message.encode("utf-8", "backslashreplace")),
+                   "success_receipt_if_present_invalid": True,
+                   "native_subject_calls": 0, "compiler_executable_invocations": 0,
+                   "guest_boots": 0}
+        try:
+            write_data(args.output, "construction-failure.json", json_data(failure))
+        except Exception as retention_error:
+            print("failure marker could not be retained: " + type(retention_error).__name__,
+                  file=sys.stderr, flush=True)
+        print(json.dumps(failure, sort_keys=True), file=sys.stderr, flush=True)
+        return 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())

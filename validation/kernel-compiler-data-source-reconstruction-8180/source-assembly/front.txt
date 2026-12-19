@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Construct pinned compiler source as data; no project imports or subject calls.
+
+Authored compiler functions are parsed into AST and lowered into data, never
+executed as Python functions. This grants no VerifiedProgram or native
+execution authority. Exact source relations accompany this new constructor.
+"""
+from __future__ import annotations
+import argparse
+import ast
+from copy import deepcopy
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import resource
+import signal
+import stat
+import struct
+import sys
+import time
+
+EXPECTED_SOURCE_SHA256 = "42f8cccca8b084f42b40a30c3db19df1ffca069295d04666c5290f752e4a9715"
+ORIGINAL_IMAGE_SHA256_REFERENCE = "970a16f48687678c0df1b307a987ef9651d81481c70563af1cf4c92c536a70f4"
+HEADER = b"hia-asm.v1 hepta.hia.program.v8 selfhost\n"
+DERIVED_HEADER = b"hia-asm.v1 hepta.hia.link-compiler.v1 selfhost_exec\n"
+EXPECTED_SHAPE = {"functions": 133, "blocks": 1847, "ops": 9560}
+MAX_SOURCE_BYTES = 1 << 20
+MAX_DOCUMENT_BYTES = 16 << 20
+MAX_OUTPUT_TOTAL = 24 << 20
+MAX_WALL_SECONDS = 120
+WIRE_HEADER = "hia-asm.v1"
+TYPES = {}
+BASE_LAYOUT = {}
+FRAME_ENCODING = b""
+IRQ_ENCODING = b""
+_REGISTERS = {}
+_CONDITIONS = {}
+_SYMBOL = None
+MAX_CODE_BYTES = 64 << 20
+START = None
+OUTPUT_BYTES = 0
+
+class ConstructionRejected(ValueError):
+    pass
+
+class MachineEncodingError(ValueError):
+    pass
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+def require(ok, message):
+    if not ok:
+        raise ConstructionRejected(message)
+
+def checkpoint():
+    require(START is not None and time.monotonic() - START < MAX_WALL_SECONDS,
+            "construction time budget")
+
+def read_regular(path, maximum):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= maximum,
+                "regular-file or extent bound")
+        remaining = before.st_size + 1
+        parts = []
+        while remaining:
+            part = os.read(fd, min(65536, remaining))
+            if not part:
+                break
+            parts.append(part)
+            remaining -= len(part)
+        raw = b"".join(parts)
+        after = os.fstat(fd)
+        require(len(raw) == before.st_size, "input grew or shortened")
+        require((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) ==
+                (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns),
+                "input changed while reading")
+        return raw
+    finally:
+        os.close(fd)
+
+def write_data(output, name, raw):
+    global OUTPUT_BYTES
+    require(type(raw) is bytes and "/" not in name and name not in {"", ".", ".."},
+            "output contract")
+    require(len(raw) <= MAX_DOCUMENT_BYTES and OUTPUT_BYTES + len(raw) <= MAX_OUTPUT_TOTAL,
+            "output extent budget")
+    fd = os.open(output / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        view = memoryview(raw)
+        while view:
+            size = os.write(fd, view)
+            require(size > 0, "short output write")
+            view = view[size:]
+    finally:
+        os.close(fd)
+    OUTPUT_BYTES += len(raw)
+    require(read_regular(output / name, len(raw)) == raw, "output readback mismatch")
+    return identity(raw)
+
+def json_data(value):
+    return (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True,
+                       allow_nan=False) + "\n").encode("ascii")
+
+def assignment(tree, name):
+    found = [n.value for n in tree.body if isinstance(n, ast.Assign) and len(n.targets) == 1
+             and isinstance(n.targets[0], ast.Name) and n.targets[0].id == name]
+    require(len(found) == 1, "unique literal assignment " + name)
+    return found[0]
+
+def assignments(tree, name):
+    return [n for n in tree.body
+            if (isinstance(n, ast.Assign) and len(n.targets) == 1
+                and isinstance(n.targets[0], ast.Name) and n.targets[0].id == name)
+            or (isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name)
+                and n.target.id == name)]
+
+def data_expression(node, env, calls=None):
+    """Only fixed literal construction expressions; no eval/exec or AST execution."""
+    calls = {} if calls is None else calls
+    if isinstance(node, ast.Constant):
+        require(type(node.value) in (int, bool, str, bytes, type(None)), "literal type")
+        return node.value
+    if isinstance(node, ast.Name):
+        require(node.id in env, "unbound data name " + node.id)
+        return env[node.id]
+    if isinstance(node, (ast.List, ast.Tuple)):
+        result = []
+        for item in node.elts:
+            if isinstance(item, ast.Starred):
+                value = data_expression(item.value, env, calls)
+                require(type(value) in (dict, list, tuple), "literal star")
+                result.extend(value)
+            else:
+                result.append(data_expression(item, env, calls))
+        return tuple(result) if isinstance(node, ast.Tuple) else result
+    if isinstance(node, ast.Dict):
+        require(all(k is not None for k in node.keys), "dict expansion")
+        return {data_expression(k, env, calls): data_expression(v, env, calls)
+                for k, v in zip(node.keys, node.values, strict=True)}
+    if isinstance(node, ast.BinOp):
+        left, right = data_expression(node.left, env, calls), data_expression(node.right, env, calls)
+        if isinstance(node.op, ast.Add):
+            require(type(left) is type(right) and type(left) in (int, str, bytes, list, tuple),
+                    "literal addition")
+            result = left + right
+            require(type(result) is int or len(result) <= MAX_SOURCE_BYTES, "literal extent")
+            return result
+        require(type(left) is int and type(right) is int, "integer construction")
+        if isinstance(node.op, ast.LShift):
+            require(0 <= right <= 64, "literal shift")
+            return left << right
+        if isinstance(node.op, ast.Mult):
+            return left * right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        raise ConstructionRejected("literal binary operator")
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        operand = data_expression(node.operand, env, calls)
+        require(type(operand) is int, "literal unary")
+        return -operand
+    if isinstance(node, ast.Call):
+        require(not node.keywords and not any(isinstance(x, ast.Starred) for x in node.args),
+                "literal call syntax")
+        args = [data_expression(x, env, calls) for x in node.args]
+        if (isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "bytes" and node.func.attr == "fromhex"):
+            require(len(args) == 1 and type(args[0]) is str and len(args[0]) < 16384,
+                    "fixed byte literal")
+            return bytes.fromhex(args[0])
+        require(isinstance(node.func, ast.Name) and node.func.id in calls,
+                "unlisted data-construction call")
+        return calls[node.func.id](*args)
+    raise ConstructionRejected("data-expression node " + type(node).__name__)
+
+def source_value(tree, env=None, calls=None):
+    env = {} if env is None else dict(env)
+    result = None
+    for node in assignments(tree, "SOURCE"):
+        if isinstance(node, ast.Assign):
+            require(result is None, "SOURCE reassignment")
+            result = data_expression(node.value, env, calls)
+        else:
+            require(isinstance(node.op, ast.Add) and type(result) is str, "SOURCE augmentation")
+            result += data_expression(node.value, env, calls)
+    require(type(result) is str and len(result.encode("utf-8")) <= MAX_SOURCE_BYTES, "SOURCE extent")
+    return result
+
+def first_source_value(tree, calls=None):
+    rows = assignments(tree, "SOURCE")
+    require(rows and isinstance(rows[0], ast.Assign), "initial SOURCE literal")
+    return data_expression(rows[0].value, {}, calls)
+
+def packed_lines(raw):
+    return "\n    ".join(
+        f"emit_bytes(o, w, {int.from_bytes(raw[i:i+8], 'little')}, {len(raw[i:i+8])})"
+        for i in range(0, len(raw), 8))
+
+def fixed_loop_dictionary(tree, target_names):
+    rows = [n for n in tree.body if isinstance(n, ast.For) and isinstance(n.target, ast.Tuple)
+            and [x.id for x in n.target.elts if isinstance(x, ast.Name)] == target_names]
+    require(len(rows) == 1, "fixed byte expansion")
+    it = rows[0].iter
+    require(isinstance(it, ast.Call) and not it.args and not it.keywords
+            and isinstance(it.func, ast.Attribute) and it.func.attr == "items"
+            and isinstance(it.func.value, ast.Dict), "fixed dictionary iteration")
+    return data_expression(it.func.value, {})
+
+def literal_helpers(trees):
+    owned_tree = trees["tools/hia_selfhost_owned_elf.py"]
+    owned = first_source_value(owned_tree)
+    for token, raw in fixed_loop_dictionary(owned_tree, ["_token", "_data"]).items():
+        owned = owned.replace(token, packed_lines(raw))
+    chain_tree = trees["tools/hia_selfhost_chain_elf.py"]
+    chain = first_source_value(chain_tree)
+    for token, raw in fixed_loop_dictionary(chain_tree, ["_token", "_bytes"]).items():
+        chain = chain.replace(token, str(int.from_bytes(raw, "little")))
+    fragments = {"push": chain_push_data(), "pop": chain_pop_data(),
+                 "drop": chain_drop_data(), "head": chain_head_data(),
+                 "is_empty": chain_is_empty_data()}
+    chain += "\n".join(chain_fragment_data(name, *parts) for name, parts in fragments.items())
+    names = source_value(trees["tools/hia_selfhost_names.py"],
+                         calls={"_reserved_source": reserved_source_data})
+    exports_tree = trees["tools/hia_selfhost_exports.py"]
+    exports = first_source_value(exports_tree, {"_hooks": export_hooks_data})
+    section_names = data_expression(assignment(exports_tree, "_data"), {})
+    require(type(section_names) is bytes and len(section_names) == 60, "export section names")
+    exports = exports.replace("EXPORT_SECTION_NAMES", packed_lines(section_names))
+    cli = source_value(trees["tools/hia_selfhost_cli.py"],
+                       calls={"_header": cli_header_data, "_bytes": cli_bytes_data})
+    return {
+        "OWNED_ELF_SOURCE": owned, "CHAIN_ELF_SOURCE": chain,
+        "MULTI_RESULT_SOURCE": source_value(trees["tools/hia_selfhost_multi_results.py"]),
+        "SIGNED_SOURCE": source_value(trees["tools/hia_selfhost_signed.py"]),
+        "TRAP_SOURCE": source_value(trees["tools/hia_selfhost_traps.py"]),
+        "RETURNED_LOAN_SOURCE": source_value(trees["tools/hia_selfhost_returned_loans.py"]),
+        "CLI_SOURCE": cli, "NAMES_SOURCE": names, "EXPORTS_SOURCE": exports,
+    }, fragments
+
+def prepare_source_data(trees):
+    global TYPES, BASE_LAYOUT, FRAME_ENCODING, IRQ_ENCODING, _REGISTERS, _CONDITIONS, _SYMBOL
+    global MSR_WORDS, IDTR_WORDS, IRETQ_WORD, TR_WORDS, KERNEL_FRAME_WORD, KERNEL_IRQ_WORD
+    global CANDIDATE_WORKSPACE, CANDIDATE_FUNCTIONS, CANDIDATE_BLOCKS
+    global CANDIDATE_INSTRUCTIONS, CANDIDATE_RELOCATIONS, CANDIDATE_EXPORTS, RELOCATION_RECORD_BYTES
+    gen = trees["tools/generate_hia_selfhost.py"]
+    TYPES = data_expression(assignment(gen, "TYPES"), {})
+    words_list = None
+    for node in assignments(gen, "WORDS"):
+        value = data_expression(node.value, {"TYPES": TYPES})
+        if isinstance(node, ast.Assign):
+            require(words_list is None and type(value) is list, "initial WORDS")
+            words_list = value
+        else:
+            require(isinstance(node.op, ast.Add), "WORDS augmentation")
+            words_list += value
+    require(len(words_list) == len(set(words_list)), "unique baseline keywords")
+    words = {s: i + 300 for i, s in enumerate(words_list)}
+    BASE_LAYOUT = {}
+    wanted = {"FBASE", "FSTRIDE", "BBASE", "BSTRIDE", "VBASE", "ARGS", "FIXBASE", "CBASE", "CSTATE",
+              "CAPBASE", "KBASE", "CAPTMP", "QBASE", "ORIGINBASE", "BLOCKORIGIN"}
+    for node in gen.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Tuple):
+            names = [x.id for x in node.targets[0].elts if isinstance(x, ast.Name)]
+            if set(names) <= wanted:
+                values = data_expression(node.value, {})
+                require(len(names) == len(values), "layout literal arity")
+                BASE_LAYOUT.update(zip(names, values, strict=True))
+    require(set(BASE_LAYOUT) == wanted, "complete baseline layout")
+    machine = trees["hepta/hia_machine_x64.py"]
+    reg_comp = assignment(machine, "_REGISTERS")
+    require(isinstance(reg_comp, ast.DictComp) and len(reg_comp.generators) == 1,
+            "fixed register dictionary")
+    enum_call = reg_comp.generators[0].iter
+    require(isinstance(enum_call, ast.Call) and isinstance(enum_call.func, ast.Name)
+            and enum_call.func.id == "enumerate" and len(enum_call.args) == 1,
+            "fixed register enumeration")
+    _REGISTERS = {name: i for i, name in enumerate(data_expression(enum_call.args[0], {}))}
+    _CONDITIONS = data_expression(assignment(machine, "_CONDITIONS"), {})
+    regex_call = assignment(machine, "_SYMBOL")
+    require(isinstance(regex_call, ast.Call) and len(regex_call.args) == 1, "fixed symbol regex")
+    _SYMBOL = re.compile(data_expression(regex_call.args[0], {}))
+    q = trees["tools/qualify_hia_kernel_selfhost_invlpg.py"]
+    CANDIDATE_WORKSPACE = data_expression(assignment(q, "CANDIDATE_WORKSPACE"), {})
+    CANDIDATE_FUNCTIONS = data_expression(assignment(q, "CANDIDATE_FUNCTIONS"), {})
+    CANDIDATE_BLOCKS = data_expression(assignment(q, "CANDIDATE_BLOCKS"), {})
+    CANDIDATE_INSTRUCTIONS = data_expression(assignment(q, "CANDIDATE_INSTRUCTIONS"), {})
+    CANDIDATE_RELOCATIONS = data_expression(assignment(q, "CANDIDATE_RELOCATIONS"), {})
+    CANDIDATE_EXPORTS = data_expression(assignment(q, "CANDIDATE_EXPORTS"), {})
+    RELOCATION_RECORD_BYTES = data_expression(assignment(q, "RELOCATION_RECORD_BYTES"), {})
+    require((CANDIDATE_WORKSPACE, CANDIDATE_FUNCTIONS, CANDIDATE_BLOCKS,
+             CANDIDATE_INSTRUCTIONS, CANDIDATE_RELOCATIONS, CANDIDATE_EXPORTS, RELOCATION_RECORD_BYTES)
+            == (2097152, 192, 2048, 10000, 16000, 128, 16), "candidate capacities")
+    MSR_WORDS = data_expression(assignment(trees["tools/hia_kernel_selfhost_msr.py"], "WORDS"), {})
+    IDTR_WORDS = data_expression(assignment(trees["tools/hia_kernel_selfhost_idtr.py"], "WORDS"), {})
+    IRETQ_WORD = data_expression(assignment(trees["tools/hia_kernel_selfhost_iretq.py"], "WORD"), {})
+    TR_WORDS = data_expression(assignment(trees["tools/hia_kernel_selfhost_tr.py"], "WORDS"), {})
+    frame_tree = trees["tools/hia_kernel_selfhost_kernel_frame.py"]
+    irq_tree = trees["tools/hia_kernel_selfhost_kernel_irq.py"]
+    KERNEL_FRAME_WORD = data_expression(assignment(frame_tree, "WORD"), {})
+    KERNEL_IRQ_WORD = data_expression(assignment(irq_tree, "WORD"), {})
+    FRAME_ENCODING = data_expression(assignment(frame_tree, "ENCODING"), {})
+    save = data_expression(assignment(irq_tree, "SAVE"), {})
+    dispatch = data_expression(assignment(irq_tree, "DISPATCH"), {})
+    precheck_node = assignment(irq_tree, "PRECHECK")
+    require(isinstance(precheck_node, ast.Subscript) and isinstance(precheck_node.slice, ast.Slice)
+            and precheck_node.slice.lower is None and precheck_node.slice.step is None,
+            "fixed precheck slice")
+    upper = precheck_node.slice.upper
+    require(isinstance(upper, ast.Call) and len(upper.args) == 1, "fixed precheck endpoint")
+    endpoint = data_expression(upper.args[0], {})
+    IRQ_ENCODING = save + FRAME_ENCODING[:FRAME_ENCODING.index(endpoint)] + dispatch + FRAME_ENCODING
+    helpers, fragments = literal_helpers(trees)
+    effects_tree = trees["tools/hia_selfhost_effects.py"]
+    effects_literal = source_value(effects_tree)
+    effects = data_expression(assignment(effects_tree, "OPERATION_EFFECTS"), {})
+    source = source_value(gen, {**helpers, "W": words},
+                          {"effect_source": lambda table: effect_source_data(table, effects_literal, effects)})
+    limits_tree = trees["tools/hia_selfhost_limits.py"]
+    constants = dict(BASE_LAYOUT)
+    for name in ("MAX_INSTRUCTIONS", "MAX_CORE_NODES", "MAX_RELOCATIONS"):
+        constants[name] = data_expression(assignment(limits_tree, name), {})
+    return source, words, constants, fragments
