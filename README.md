@@ -149,14 +149,33 @@ connect all 781 edges and 118 path-specific flag reads to the independently
 checked 46 CF/ZF origin pairs. The complete original 7,703,042-byte proof and
 its 19 original custody members are retained.
 
-The nine source shift domains are now lifted through that conditional
-prefix relation. Standalone f31 traps at its checked shift exactly when
-`((packed >> 32) & 63) == 0`; the guarded upstream source chain excludes this
-case. Work now covers the complete pure f31 body, including the remaining
-154 instructions, its seventh checked shift, both returns and explicit
-composition with the fixed helper relation. Concrete memory mappings,
-physical aliasing, CET state, CAS/IRQ/concurrency and whole-kernel acceptance
-remain open.
+The nine source shift domains are now lifted through the conditional
+prefix relation. Standalone f31's checked shift traps exactly when
+`((packed >> 32) & 63) == 0`; the guarded upstream source chain excludes it.
+
+The [complete fixed f31 relation](validation/ready-selector-complete-f31-refinement-8180/README.md)
+now covers all 331 instructions / 1,999 bytes, six blocks, 44 source statements
+and 343 edges. It composes the exact full-u64 helper contract, forgets volatile
+registers and flags, and checks the result reload, seventh shift and both
+returns. The independent review binds the complete original result; ROOT
+read all 39 original archive members. The initial schema failure is retained.
+The [complete flags analysis](validation/ready-selector-f31-flags-8180/README.md)
+forgets all six returned flags and establishes a unique defining writer at
+each of the 21 CF/ZF read sites.
+The [saved proof/flags join](validation/ready-selector-f31-proof-flags-join-8180/README.md)
+binds all 66 path-local flag reads to those 21 origins without evaluating
+machine code or replaying either original producer.
+
+The [common source contract](validation/ready-selector-f31-source-contract-8180/README.md),
+[six original object bindings](validation/ready-selector-f31-six-object-binding-8180/README.md)
+and [conditional relocation argument](validation/ready-selector-f31-family-relocation-8180/README.md)
+connect the same source behavior to six exact caller/helper layouts.
+The [f12 source effect contract](validation/ready-selector-f12-atomic-source-scope-8180/README.md)
+identifies the CAS address, expected and desired words and the guarded
+0/65/66 return cases. Its machine refinement is in preparation: f12 includes
+CAS, a fence and a byte-sized alignment guard; f10 also calls f11 and f12.
+Concrete memory mappings, physical aliasing, CET state, CAS/IRQ/concurrency
+and all seventeen whole-system completion gates remain open.
 
 The new Kbuild inventory entry point and its workflow source are now adopted.
 An actual invocation consumed nine complete original ledgers, independently
