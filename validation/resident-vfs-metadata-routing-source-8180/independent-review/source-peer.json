@@ -1,0 +1,290 @@
+{
+  "schema": "heptakernel.resident-metadata-dispatch-independent-source-peer.v1",
+  "status": "PASS_SOURCE_REVIEW_NO_BLOCKING_FINDINGS",
+  "reviewer": "ordinary32_review",
+  "source": {
+    "role": "source",
+    "path": "src/x86_linux_vfs_dispatch_statx_metadata.hepta.in",
+    "bytes": 30393,
+    "sha256": "8823dd672a2427c6e0effb18571f35283bf36312dd12c051a64345ea0694ec8b",
+    "git_blob": "7c35aae0d77b8f7a152d431d39bbbf2b7acf7df7"
+  },
+  "author_READY": {
+    "role": "final_author_READY",
+    "path": "validation/resident-vfs-metadata-routing-source-8180/READY.json",
+    "bytes": 6614,
+    "sha256": "8ca998a7b20dad329c9272a833678ae0119e3164333956e051a102abd558a5f4",
+    "git_blob": "8fd1dd78f81146ef9dcd9d446d7a65ad739574f7"
+  },
+  "source_findings_remaining": [],
+  "exact_change": {
+    "parent": {
+      "role": "parent_dispatcher",
+      "path": "src/x86_linux_vfs_dispatch_statx.hepta.in",
+      "git_blob": "d7b8dd186100ba4efeff92abbbf54447c65a77ab",
+      "bytes": 26143,
+      "sha256": "a3e3e433a4b295214ffaba6d5085dd0bf25129ea4997a582a6453504b0f09f03"
+    },
+    "source_bytes": 30393,
+    "edits": [
+      "255-byte insertion of three typed imports",
+      "statx false continuation changed from unsupported to the metadata selector",
+      "3925-byte insertion of six complete metadata blocks"
+    ],
+    "whole_forward_inverse_equal": true,
+    "unchanged_complete_helpers": 2,
+    "old_imports_retained": 16,
+    "new_imports": 3,
+    "old_main_blocks": 42,
+    "new_main_blocks": 48,
+    "unchanged_old_main_blocks": 41,
+    "only_changed_old_block": "statx_number",
+    "added_operations": 42,
+    "added_calls": 3,
+    "added_edges": 6,
+    "added_SSA_definitions": 54,
+    "added_loan_ends": 9,
+    "all_added_SSA_names_unique_and_absent_from_parent": true,
+    "public_export_profile_signature_effects_unchanged": true
+  },
+  "reviewed_new_routes": [
+    {
+      "block": "resident_fstat",
+      "numbers": [
+        5
+      ],
+      "provider": {
+        "bytes": 26158,
+        "sha256": "35928d4a517706f792e01509f968140a75e22c083f2e431838475e35b7aaaff8",
+        "git_blob": "608057c2696d91da6d1dff899998b642ae43a07d"
+      },
+      "callee": "native_vfs_fstat",
+      "request_view": {
+        "kind": "readbuf",
+        "start": 0,
+        "length": 128
+      },
+      "user_view": {
+        "kind": "mutbuf",
+        "start": 0,
+        "length": 4096
+      },
+      "state_view": {
+        "kind": "readbuf",
+        "start": 0,
+        "length": 9024
+      },
+      "return_type": "u64",
+      "normal_loan_end_order": [
+        "state",
+        "user",
+        "request"
+      ]
+    },
+    {
+      "block": "resident_pathstat",
+      "numbers": [
+        4,
+        6
+      ],
+      "provider": {
+        "bytes": 40729,
+        "sha256": "50f20db8d2b603d8c49c237c76117e7edac6d97dff703c7460f021639a26ccf0",
+        "git_blob": "0ed4f14f5826b96511cf87a0a11682eb5e0b4f7e"
+      },
+      "callee": "native_vfs_path_stat",
+      "request_view": {
+        "kind": "readbuf",
+        "start": 0,
+        "length": 224
+      },
+      "user_view": {
+        "kind": "mutbuf",
+        "start": 0,
+        "length": 4096
+      },
+      "state_view": {
+        "kind": "readbuf",
+        "start": 0,
+        "length": 9024
+      },
+      "return_type": "u64",
+      "normal_loan_end_order": [
+        "state",
+        "user",
+        "request"
+      ]
+    },
+    {
+      "block": "resident_newfstatat",
+      "numbers": [
+        262
+      ],
+      "provider": {
+        "bytes": 50522,
+        "sha256": "29888358f277e9fc003a1cb78fb355064d1efbd82358f6a67b5cbbd3bebcad6e",
+        "git_blob": "a7bb2be7e0524904d3ed5e7ee170704a5edf7278"
+      },
+      "callee": "native_vfs_newfstatat",
+      "request_view": {
+        "kind": "readbuf",
+        "start": 0,
+        "length": 224
+      },
+      "user_view": {
+        "kind": "mutbuf",
+        "start": 0,
+        "length": 4096
+      },
+      "state_view": {
+        "kind": "readbuf",
+        "start": 0,
+        "length": 9024
+      },
+      "return_type": "u64",
+      "normal_loan_end_order": [
+        "state",
+        "user",
+        "request"
+      ]
+    }
+  ],
+  "routing_and_result": {
+    "symbol": "native_linux_vfs_dispatch_statx",
+    "accepted_outer_shapes": {
+      "request": 224,
+      "arena_exact_one_of": [
+        4192,
+        33264,
+        33272,
+        33288
+      ],
+      "state": 9024
+    },
+    "number_normalization": "Unchanged low32 sign extension writes request[4,8) before selection; it does not remove the x32 bit or alter parameter slots.",
+    "selection": "Only the old statx false continuation changes: nr5 -> fstat; nr4/6 -> path_stat; nr262 -> newfstatat; remaining values -> the original unsupported block. All 22 previously selected number classes are retained.",
+    "results": "Each new route returns the complete provider u64 after normal loan.end. No narrowing, unified_signed_u32 conversion or arena reply-suffix load is introduced.",
+    "outer_malformed_errno": -5,
+    "unsupported_errno": -38,
+    "provider_precedence": "The dispatcher adds no argument precheck. The original descriptor, state, pathname, namespace, pin, writer, flags and address order remains inside each provider.",
+    "newfstatat_fast_path": "The existing empty captured name plus nonnegative low32 fd branch reaches descriptor selection before ordinary flags filtering and namespace resolution. This existing behavior is retained; it is not silently repaired or strengthened."
+  },
+  "provider_ABI_and_output": {
+    "scope": "Whole provider identities, full exported entries, capture/request adapters, relevant namespace/name routines, emitters and qword writers were read. All store sites in the three complete source files were inventoried. This is a caller-binding/output-boundary review, not complete independent revalidation of all inherited provider semantics.",
+    "parameter_slots": [
+      {
+        "numbers": [
+          5
+        ],
+        "request_bytes": 128,
+        "fd_low32": 24,
+        "output_u64": 32
+      },
+      {
+        "numbers": [
+          4,
+          6
+        ],
+        "request_bytes": 224,
+        "path_u64": 24,
+        "output_u64": 32
+      },
+      {
+        "numbers": [
+          262
+        ],
+        "request_bytes": 224,
+        "dirfd_low32": 24,
+        "path_u64": 32,
+        "output_u64": 40,
+        "flags_low32": 64
+      }
+    ],
+    "declared_signature": "(readbuf,mutbuf,readbuf)->u64 effects(read,write,trap)",
+    "namespace": "Packet[128,224) is supplied to path providers, but a supplied view does not mean all paths read it. fstat receives only128 bytes; the existing newfstatat descriptor fast path bypasses namespace resolution.",
+    "output_length": 144,
+    "logical_user_base": 6291456,
+    "logical_page_bytes": 4096,
+    "inclusive_last_output_address": 6295408,
+    "derived_output_offset": [
+      0,
+      3952
+    ],
+    "success_touched_span": "[offset,offset+144)",
+    "output_stores": "Normal success clears144 bytes, then writes seven8-byte fields at offsets0,8,16,24,48,56,64. All200 logical byte stores remain within that144-byte footprint.",
+    "existing_statx_distinct_contract": {
+      "number": 332,
+      "output_length": 256,
+      "inclusive_last_output_address": 6295296,
+      "route_body_unchanged": true
+    },
+    "ordinary_provider_errors": "Explicit provider errno returns occur before the emitter/output-store path. This is conditional normal-memory source reasoning, not a fault/rollback guarantee.",
+    "request_and_state_provider_stores": 0,
+    "no_new_metadata_authority": "Finite resident inode/namespace/descriptor semantics and existing output fields are inherited; timestamps, allocations, mounts, symlink behavior, general permissions and real devices are not newly qualified."
+  },
+  "caller_and_write_boundary": {
+    "bridge": {
+      "role": "resident_bridge",
+      "path": "src/x86_vfs_resident_bridge_statx.hepta.in",
+      "git_blob": "a6ba048b750bc72b389c8396cb82d4c4eab8f9ac",
+      "bytes": 4380,
+      "sha256": "656ce2a88254f49a343248520a6d7c85f735e1abba45a6ac8811d2f250bc5c5c"
+    },
+    "frame": {
+      "role": "frame_connection",
+      "path": "src/x86_vfs_frame_bridge_statx_resident.hepta.in",
+      "git_blob": "83241332bd00342ae0f1f140b22963df0df96fde",
+      "bytes": 207605,
+      "sha256": "b243cedbbfa416ca56c1b7c605d6c41ae3abcd80aedcd506ddecadf116e99edd"
+    },
+    "caller_source_edits": 0,
+    "matching_import": "The already-reviewed bridge and appended frame bridge call native_linux_vfs_dispatch_statx with the same three mutbuf arguments and u64 result.",
+    "stage_in_out": "The existing packet and staging providers copy saved128+namespace96 and the complete4096-byte user page. Normal stage-out still copies the full page back even after a dispatcher/provider errno.",
+    "frame_paths": "Existing raw-frame metadata routes remain direct local unit calls. Its original native_linux_vfs_dispatch cleanup dependency is unchanged and still required.",
+    "tail_preservation": "The three new providers receive only arena[0,4096). The arena reply/vector suffix is not borrowed by these paths.",
+    "no_zero_write_pipeline_claim": "Provider error-before-emitter does not erase request normalization, packet, staging, adapter or result-publication writes."
+  },
+  "source_selection": {
+    "exactly_one_dispatcher_provider": true,
+    "same_public_export": "Parent d7b8 and candidate7c35 are alternatives. Linking both would duplicate native_linux_vfs_dispatch_statx.",
+    "additional_dependency_names": [
+      "native_vfs_fstat",
+      "native_vfs_path_stat",
+      "native_vfs_newfstatat"
+    ],
+    "default_build_or_owner_changed_by_peer": false,
+    "actual_ABI_objects_relocations_capacity_stack_and_runtime": "HOLD; no old graph hashes, object counts, stack bounds or runtime observations are transferred."
+  },
+  "fixed_evidence": {
+    "input_count": 24,
+    "input_bytes": 1187684,
+    "final_author_leaf_count": 7,
+    "final_author_leaf_bytes": 88913,
+    "exact_author_three_edit_intermediates_equal_to_independent_derivation": true,
+    "saved_42_statement_lines_3_calls_6_edges_9_loan_end_order_bound": true,
+    "author_361_check_campaign_not_replayed": true,
+    "documentation_correction": "Final README6897 explicitly distinguishes144-byte upper6295408 from statx256-byte upper6295296. Prior README5c694 and READY655b remain pinned; source/method/result/ABI are unchanged."
+  },
+  "premises": [
+    "All roots and chosen subviews stay live and normally accessible during the synchronous call.",
+    "Mutable roots have exclusive ownership and are physically disjoint from other live roots/code as required by the existing contracts; numeric offsets alone do not prove physical nonaliasing.",
+    "No concurrent mutation or asynchronous invalidation of the saved request, namespace, user page or state.",
+    "Canonical VFS, namespace, pin and finite-resident provider contracts remain prerequisites.",
+    "Normal return is required for the reviewed loan-end and publication paths; trap/fault rollback is not established."
+  ],
+  "qualification": {
+    "source_only": true,
+    "compiler_profile_or_ABI_acceptance_observed": false,
+    "complete_provider_semantic_revalidation": false,
+    "author_reader_calls": 0,
+    "old_method_calls": 0,
+    "AST_calls": 0,
+    "HIA_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "native_device_guest_owner_loading_calls": 0,
+    "refs_written": 0,
+    "syscall_gate_promotions": 0,
+    "full_linux_acceptance": "HOLD"
+  }
+}

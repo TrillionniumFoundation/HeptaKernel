@@ -1,0 +1,224 @@
+{
+  "schema": "heptakernel.resident-vfs-metadata-routing-source-derivation.v1",
+  "status": "EXACT_THREE_SPAN_SOURCE_DERIVATION",
+  "parent": {
+    "path": "src/x86_linux_vfs_dispatch_statx.hepta.in",
+    "git_blob": "d7b8dd186100ba4efeff92abbbf54447c65a77ab",
+    "bytes": 26143,
+    "sha256": "a3e3e433a4b295214ffaba6d5085dd0bf25129ea4997a582a6453504b0f09f03"
+  },
+  "candidate": {
+    "path": "src/x86_linux_vfs_dispatch_statx_metadata.hepta.in",
+    "git_blob": "7c35aae0d77b8f7a152d431d39bbbf2b7acf7df7",
+    "bytes": 30393,
+    "sha256": "8823dd672a2427c6e0effb18571f35283bf36312dd12c051a64345ea0694ec8b"
+  },
+  "method": {
+    "path": "validation/resident-vfs-metadata-routing-source-8180/source-text-delta.mjs",
+    "git_blob": "2df4d97a6f5d1f04c71c23dd69a6218eb21a0957",
+    "bytes": 6908,
+    "sha256": "358a6e0c5261fb7ca209eebda85f744f12ce6a31025b88fc7a0ddb330af917d0"
+  },
+  "edits": [
+    {
+      "label": "append_three_matching_metadata_imports",
+      "offset_in_step_input": 1495,
+      "before": "fn native_linux_vfs_dispatch_statx(",
+      "after": "import native_vfs_fstat(readbuf,mutbuf,readbuf) -> (u64) effects(read,write,trap)\nimport native_vfs_path_stat(readbuf,mutbuf,readbuf) -> (u64) effects(read,write,trap)\nimport native_vfs_newfstatat(readbuf,mutbuf,readbuf) -> (u64) effects(read,write,trap)\nfn native_linux_vfs_dispatch_statx(",
+      "input": {
+        "bytes": 26143,
+        "sha256": "a3e3e433a4b295214ffaba6d5085dd0bf25129ea4997a582a6453504b0f09f03"
+      },
+      "output": {
+        "bytes": 26398,
+        "sha256": "3e637647b7e68107a6518625dba5d1e5cf7cde25d7e44448c5e2540d60a943f5"
+      }
+    },
+    {
+      "label": "route_only_previous_statx_unknown_continuation",
+      "offset_in_step_input": 10426,
+      "before": "  branch statx_number_selected statx(statx_number_q,statx_number_a,statx_number_s) unsupported()\n",
+      "after": "  branch statx_number_selected statx(statx_number_q,statx_number_a,statx_number_s) resident_fstat_number(statx_number_q,statx_number_a,statx_number_s,statx_number_nr)\n",
+      "input": {
+        "bytes": 26398,
+        "sha256": "3e637647b7e68107a6518625dba5d1e5cf7cde25d7e44448c5e2540d60a943f5"
+      },
+      "output": {
+        "bytes": 26468,
+        "sha256": "6269d1dc96121e3f4b4f0281abfeaa0be01a9c78bad90b2aaf0f93c79b11ba64"
+      }
+    },
+    {
+      "label": "add_six_metadata_selection_and_call_blocks",
+      "offset_in_step_input": 11280,
+      "before": "block io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)\n",
+      "after": "block resident_fstat_number(resident_fn_q:mutbuf,resident_fn_a:mutbuf,resident_fn_s:mutbuf,resident_fn_nr:u64)\n  resident_fn_value:u64 = const() {\"value\":5}\n  resident_fn_selected:bool = compare.eq(resident_fn_nr,resident_fn_value)\n  branch resident_fn_selected resident_fstat(resident_fn_q,resident_fn_a,resident_fn_s) resident_path_number(resident_fn_q,resident_fn_a,resident_fn_s,resident_fn_nr)\nblock resident_path_number(resident_pn_q:mutbuf,resident_pn_a:mutbuf,resident_pn_s:mutbuf,resident_pn_nr:u64)\n  resident_pn_stat:u64 = const() {\"value\":4}\n  resident_pn_lstat:u64 = const() {\"value\":6}\n  resident_pn_is_stat:bool = compare.eq(resident_pn_nr,resident_pn_stat)\n  resident_pn_is_lstat:bool = compare.eq(resident_pn_nr,resident_pn_lstat)\n  resident_pn_selected:bool = bool.or(resident_pn_is_stat,resident_pn_is_lstat)\n  branch resident_pn_selected resident_pathstat(resident_pn_q,resident_pn_a,resident_pn_s) resident_at_number(resident_pn_q,resident_pn_a,resident_pn_s,resident_pn_nr)\nblock resident_at_number(resident_an_q:mutbuf,resident_an_a:mutbuf,resident_an_s:mutbuf,resident_an_nr:u64)\n  resident_an_value:u64 = const() {\"value\":262}\n  resident_an_selected:bool = compare.eq(resident_an_nr,resident_an_value)\n  branch resident_an_selected resident_newfstatat(resident_an_q,resident_an_a,resident_an_s) unsupported()\nblock resident_fstat(resident_fs_q:mutbuf,resident_fs_a:mutbuf,resident_fs_s:mutbuf)\n  resident_fs_zero:usize = const() {\"value\":0}\n  resident_fs_request_size:usize = const() {\"value\":128}\n  resident_fs_user_size:usize = const() {\"value\":4096}\n  resident_fs_state_size:usize = const() {\"value\":9024}\n  resident_fs_request:readbuf = borrow.read_range(resident_fs_q,resident_fs_zero,resident_fs_request_size)\n  resident_fs_user:mutbuf = borrow.mut_range(resident_fs_a,resident_fs_zero,resident_fs_user_size)\n  resident_fs_state:readbuf = borrow.read_range(resident_fs_s,resident_fs_zero,resident_fs_state_size)\n  resident_fs_result:u64 = call(resident_fs_request,resident_fs_user,resident_fs_state) {\"function\":\"native_vfs_fstat\"}\n  _ = loan.end(resident_fs_state)\n  _ = loan.end(resident_fs_user)\n  _ = loan.end(resident_fs_request)\n  ret(resident_fs_result)\nblock resident_pathstat(resident_ps_q:mutbuf,resident_ps_a:mutbuf,resident_ps_s:mutbuf)\n  resident_ps_zero:usize = const() {\"value\":0}\n  resident_ps_request_size:usize = const() {\"value\":224}\n  resident_ps_user_size:usize = const() {\"value\":4096}\n  resident_ps_state_size:usize = const() {\"value\":9024}\n  resident_ps_request:readbuf = borrow.read_range(resident_ps_q,resident_ps_zero,resident_ps_request_size)\n  resident_ps_user:mutbuf = borrow.mut_range(resident_ps_a,resident_ps_zero,resident_ps_user_size)\n  resident_ps_state:readbuf = borrow.read_range(resident_ps_s,resident_ps_zero,resident_ps_state_size)\n  resident_ps_result:u64 = call(resident_ps_request,resident_ps_user,resident_ps_state) {\"function\":\"native_vfs_path_stat\"}\n  _ = loan.end(resident_ps_state)\n  _ = loan.end(resident_ps_user)\n  _ = loan.end(resident_ps_request)\n  ret(resident_ps_result)\nblock resident_newfstatat(resident_at_q:mutbuf,resident_at_a:mutbuf,resident_at_s:mutbuf)\n  resident_at_zero:usize = const() {\"value\":0}\n  resident_at_request_size:usize = const() {\"value\":224}\n  resident_at_user_size:usize = const() {\"value\":4096}\n  resident_at_state_size:usize = const() {\"value\":9024}\n  resident_at_request:readbuf = borrow.read_range(resident_at_q,resident_at_zero,resident_at_request_size)\n  resident_at_user:mutbuf = borrow.mut_range(resident_at_a,resident_at_zero,resident_at_user_size)\n  resident_at_state:readbuf = borrow.read_range(resident_at_s,resident_at_zero,resident_at_state_size)\n  resident_at_result:u64 = call(resident_at_request,resident_at_user,resident_at_state) {\"function\":\"native_vfs_newfstatat\"}\n  _ = loan.end(resident_at_state)\n  _ = loan.end(resident_at_user)\n  _ = loan.end(resident_at_request)\n  ret(resident_at_result)\nblock io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)\n",
+      "input": {
+        "bytes": 26468,
+        "sha256": "6269d1dc96121e3f4b4f0281abfeaa0be01a9c78bad90b2aaf0f93c79b11ba64"
+      },
+      "output": {
+        "bytes": 30393,
+        "sha256": "8823dd672a2427c6e0effb18571f35283bf36312dd12c051a64345ea0694ec8b"
+      }
+    }
+  ],
+  "ordered_edit_semantics": "For each edit, require the whole step-input identity and exact before bytes at offset_in_step_input, replace once, then require step-output identity. Reverse in reverse edit order using the recorded after bytes and whole identities.",
+  "retained": {
+    "profile_and_export_lines_exact": true,
+    "public_parameter_and_result_and_effect_declaration_exact": true,
+    "old_imports_exact": 16,
+    "private_complete_functions": [
+      {
+        "name": "unified_signed_u32",
+        "bytes": 453,
+        "sha256": "71d532ca0661cf178a7e794def6ac4d3651e740654e7cf57cb74fdc54e55e171"
+      },
+      {
+        "name": "unified_read_u64",
+        "bytes": 1057,
+        "sha256": "b1a87786d13565d41d020455d1cb82d82e1c56f435f9e62606a75bb80d1c47cd"
+      }
+    ],
+    "old_main_blocks": 42,
+    "old_main_blocks_with_complete_unchanged_text": 41,
+    "changed_old_block": "statx_number: only the false continuation",
+    "old_selected_number_classes": [
+      0,
+      1,
+      2,
+      3,
+      8,
+      16,
+      17,
+      18,
+      19,
+      20,
+      32,
+      33,
+      72,
+      77,
+      257,
+      292,
+      295,
+      296,
+      327,
+      328,
+      332,
+      436
+    ],
+    "old_statx_332_true_path_exact": true,
+    "old_unknown_destination": "unsupported",
+    "new_unknown_destination": "unsupported"
+  },
+  "added": {
+    "imports": 3,
+    "number_classes": [
+      4,
+      5,
+      6,
+      262
+    ],
+    "added_blocks": 6,
+    "added_operations": 42,
+    "added_calls": 3,
+    "added_edges": 6,
+    "added_global_definitions": 54,
+    "added_loan_ends": 9
+  },
+  "full_source_inventory": {
+    "functions": 3,
+    "imports": 19,
+    "main_blocks": 48,
+    "all_blocks": 53,
+    "main_operations": 331,
+    "all_operations": 353,
+    "all_calls": 29,
+    "main_edges": 66,
+    "all_edges": 70,
+    "main_loan_ends": 48,
+    "main_function_global_definitions": 439
+  },
+  "provider_entry_bindings": [
+    {
+      "role": "fstat_unit",
+      "whole": {
+        "bytes": 26158,
+        "sha256": "35928d4a517706f792e01509f968140a75e22c083f2e431838475e35b7aaaff8"
+      },
+      "export": "exports(native_vfs_fstat)",
+      "functions": 15,
+      "entry_extent": {
+        "offset": 82,
+        "bytes": 7996
+      },
+      "entry": {
+        "bytes": 7996,
+        "sha256": "969b47191f17ebcb91e5ddfccfc1dace19284970ee96500b4da217917fde8513"
+      },
+      "provider_modified": false
+    },
+    {
+      "role": "path_stat_unit",
+      "whole": {
+        "bytes": 40729,
+        "sha256": "50f20db8d2b603d8c49c237c76117e7edac6d97dff703c7460f021639a26ccf0"
+      },
+      "export": "exports(native_vfs_path_stat)",
+      "functions": 24,
+      "entry_extent": {
+        "offset": 86,
+        "bytes": 3618
+      },
+      "entry": {
+        "bytes": 3618,
+        "sha256": "aeccf31cb84723b821799a22c7ede9aaabd2374582c3aaee233415e04091f4d4"
+      },
+      "provider_modified": false
+    },
+    {
+      "role": "newfstatat_unit",
+      "whole": {
+        "bytes": 50522,
+        "sha256": "29888358f277e9fc003a1cb78fb355064d1efbd82358f6a67b5cbbd3bebcad6e"
+      },
+      "export": "exports(native_vfs_newfstatat)",
+      "functions": 26,
+      "entry_extent": {
+        "offset": 87,
+        "bytes": 10161
+      },
+      "entry": {
+        "bytes": 10161,
+        "sha256": "2bbe2d7d64e8fc122e4c31189ddb1d0f362fc0a595a85a9d9cc7067f2d0b0f7b"
+      },
+      "provider_modified": false
+    }
+  ],
+  "source_text_observation": {
+    "kind": "One new in-memory V8 source-text inspection",
+    "method": {
+      "path": "validation/resident-vfs-metadata-routing-source-8180/source-text-delta.mjs",
+      "git_blob": "2df4d97a6f5d1f04c71c23dd69a6218eb21a0957",
+      "bytes": 6908,
+      "sha256": "358a6e0c5261fb7ca209eebda85f744f12ce6a31025b88fc7a0ddb330af917d0"
+    },
+    "status": "SOURCE_TEXT_DELTA_PASS",
+    "checks": 361,
+    "new_function_or_module_execution": false,
+    "hia_interpretations": 0,
+    "compiler_calls": 0,
+    "old_method_calls": 0,
+    "target_calls": 0,
+    "notes": "The checker parses only the six new block texts and compares complete retained source portions. It is not a HIA evaluator, compiler, machine proof, provider test or general type checker. No shell/process terminal was involved."
+  },
+  "qualifications": {
+    "source_derivation": true,
+    "new_delta_declared_types_and_edges": true,
+    "complete_hia_semantics": false,
+    "provider_runtime": false,
+    "linking": false,
+    "machine_abi": false,
+    "syscall_gate": false
+  }
+}

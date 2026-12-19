@@ -1,0 +1,284 @@
+{
+  "schema": "heptakernel.resident-vfs-metadata-routing-source-abi.v1",
+  "status": "SOURCE_ONLY_ALTERNATIVE_DISPATCHER_NOT_COMPILED_OR_SELECTED",
+  "candidate": {
+    "path": "src/x86_linux_vfs_dispatch_statx_metadata.hepta.in",
+    "git_blob": "7c35aae0d77b8f7a152d431d39bbbf2b7acf7df7",
+    "bytes": 30393,
+    "sha256": "8823dd672a2427c6e0effb18571f35283bf36312dd12c051a64345ea0694ec8b"
+  },
+  "alternative_to": {
+    "path": "src/x86_linux_vfs_dispatch_statx.hepta.in",
+    "git_blob": "d7b8dd186100ba4efeff92abbbf54447c65a77ab",
+    "bytes": 26143,
+    "sha256": "a3e3e433a4b295214ffaba6d5085dd0bf25129ea4997a582a6453504b0f09f03"
+  },
+  "public_interface": {
+    "profile": "hepta.hia.program.subviews.v1",
+    "export": "native_linux_vfs_dispatch_statx",
+    "arguments": [
+      {
+        "name": "request",
+        "type": "mutbuf",
+        "exact_bytes": 224
+      },
+      {
+        "name": "arena",
+        "type": "mutbuf",
+        "allowed_exact_bytes": [
+          4192,
+          33264,
+          33272,
+          33288
+        ]
+      },
+      {
+        "name": "state",
+        "type": "mutbuf",
+        "exact_bytes": 9024
+      }
+    ],
+    "result": "u64",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "unchanged_from_parent": true,
+    "selection_rule": "Exactly one implementation of native_linux_vfs_dispatch_statx may be selected. This candidate and d7b8 are alternatives, not additional modules to link together."
+  },
+  "routes": [
+    {
+      "numbers": [
+        5
+      ],
+      "name": "fstat",
+      "target": "native_vfs_fstat",
+      "provider": "608057c2696d91da6d1dff899998b642ae43a07d",
+      "request_view": {
+        "offset": 0,
+        "length": 128,
+        "type": "readbuf"
+      },
+      "arguments_at_saved_offsets": {
+        "number": 0,
+        "fd_RDI": 24,
+        "output_RSI": 32
+      }
+    },
+    {
+      "numbers": [
+        4,
+        6
+      ],
+      "name": "stat_or_lstat",
+      "target": "native_vfs_path_stat",
+      "provider": "0ed4f14f5826b96511cf87a0a11682eb5e0b4f7e",
+      "request_view": {
+        "offset": 0,
+        "length": 224,
+        "type": "readbuf"
+      },
+      "arguments_at_saved_offsets": {
+        "number": 0,
+        "path_RDI": 24,
+        "output_RSI": 32
+      }
+    },
+    {
+      "numbers": [
+        262
+      ],
+      "name": "newfstatat",
+      "target": "native_vfs_newfstatat",
+      "provider": "a7bb2be7e0524904d3ed5e7ee170704a5edf7278",
+      "request_view": {
+        "offset": 0,
+        "length": 224,
+        "type": "readbuf"
+      },
+      "arguments_at_saved_offsets": {
+        "number": 0,
+        "dirfd_RDI": 24,
+        "path_RSI": 32,
+        "output_RDX": 40,
+        "flags_R10": 64
+      }
+    }
+  ],
+  "common_provider_interface": {
+    "types": [
+      "readbuf",
+      "mutbuf",
+      "readbuf"
+    ],
+    "return": "u64",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "user_view": {
+      "root": "arena",
+      "offset": 0,
+      "length": 4096,
+      "type": "mutbuf"
+    },
+    "state_view": {
+      "root": "state",
+      "offset": 0,
+      "length": 9024,
+      "type": "readbuf"
+    },
+    "loans": "Each new call block creates the request, user and state view in that order. It ends state, user and request loans in reverse order before returning the complete provider u64 value. No result is narrowed or loaded from the arena reply suffix.",
+    "new_calls": 3,
+    "new_loan_ends": 9
+  },
+  "number_and_error_order": {
+    "outer_shape_check_unchanged": true,
+    "outer_malformed_u64": "18446744073709551611",
+    "outer_malformed_signed_errno": -5,
+    "normalization": "Existing normalize blocks sign-extend the request number's low 32 bits into bytes 4..7 before reading the u64 number. New routes compare exact normalized 4,5,6,262. No x32 bit is removed.",
+    "existing_selected_numbers": [
+      0,
+      1,
+      2,
+      3,
+      8,
+      16,
+      17,
+      18,
+      19,
+      20,
+      32,
+      33,
+      72,
+      77,
+      257,
+      292,
+      295,
+      296,
+      327,
+      328,
+      332,
+      436
+    ],
+    "added_only_after_statx_false": true,
+    "unknown_u64": "18446744073709551578",
+    "unknown_signed_errno": -38,
+    "provider_priority": "The complete original provider entry and helper bodies decide fd, state, namespace, pathname, pin, writer, flag and address errors in their original order. The dispatcher adds no argument precheck that reorders them.",
+    "newfstatat_fast_path": "The existing captured block selects the descriptor path for an empty captured name and nonnegative low-32-bit fd before the ordinary flags and namespace branches. Its original flags-bypass and error ordering are retained without a new dispatcher precheck."
+  },
+  "metadata_scope": {
+    "provider_output_bytes": 144,
+    "logical_user_base": 6291456,
+    "logical_user_bytes": 4096,
+    "inclusive_last_output_address": 6295408,
+    "extent_reason": "6295408 + 143 = 6295551, the final byte of the existing 4096-byte logical page.",
+    "metadata_authority": "The existing finite resident RAM inode/open-description/namespace model only; no new metadata is synthesized here.",
+    "fstat_and_path_emitters": "Original emitters retain device 1, resident inode, link count 1, mode 33152, existing state size, block size 4096 and blocks 8 after clearing the 144-byte result. This package does not reinterpret blocks as a measured allocation or add timestamp/mount/device discovery.",
+    "additional_linux_semantics": false,
+    "providers_modified": false,
+    "statx_332_output_bytes_unchanged": 256
+  },
+  "resident_source_chain": {
+    "packet": {
+      "provider": "287fc10ea4d9d5ab04a837ef9caecc67838f68a9",
+      "saved_prefix": [
+        0,
+        128
+      ],
+      "namespace_suffix": [
+        128,
+        224
+      ],
+      "copies_complete_saved_prefix": true,
+      "read_scope": "The packet builder copies all 128+96 bytes. fstat receives only the 128-byte saved prefix. A 224-byte provider view makes the namespace suffix available; it does not imply every path reads that suffix. In particular, the preserved newfstatat empty-name/nonnegative-fd fast path does not enter pathname namespace resolution."
+    },
+    "bridge": {
+      "source": {
+        "path": "src/x86_vfs_resident_bridge_statx.hepta.in",
+        "git_blob": "a6ba048b750bc72b389c8396cb82d4c4eab8f9ac",
+        "bytes": 4380,
+        "sha256": "656ce2a88254f49a343248520a6d7c85f735e1abba45a6ac8811d2f250bc5c5c"
+      },
+      "context_bytes": 13536,
+      "namespace_span": [
+        0,
+        96
+      ],
+      "request_span": [
+        96,
+        320
+      ],
+      "arena_span": [
+        320,
+        4512
+      ],
+      "state_span": [
+        4512,
+        13536
+      ],
+      "callee": "native_linux_vfs_dispatch_statx",
+      "source_changes_for_this_successor": 0
+    },
+    "staging": {
+      "provider": "47e8ca45a5213c624361cd0c14de2f013d3af499",
+      "stage_in": "copy the complete 4096-byte user view into arena prefix",
+      "stage_out": "copy the complete 4096-byte arena prefix back on the existing normal call-return path",
+      "arena_private_reply_span": [
+        4096,
+        4192
+      ],
+      "reply_suffix_used_by_new_metadata_routes": false
+    },
+    "frame": {
+      "source": {
+        "path": "src/x86_vfs_frame_bridge_statx_resident.hepta.in",
+        "git_blob": "83241332bd00342ae0f1f140b22963df0df96fde",
+        "bytes": 207605,
+        "sha256": "b243cedbbfa416ca56c1b7c605d6c41ae3abcd80aedcd506ddecadf116e99edd"
+      },
+      "public_resident_export": "native_vfs_resident_bridge",
+      "private_forwarded_bridge": "native_vfs_resident_bridge_statx",
+      "dispatcher_symbol_same": true,
+      "source_changes_for_this_successor": 0,
+      "raw_frame_metadata_routes": "Existing raw-frame stat/fstat/lstat/newfstatat and raw-frame statx paths remain their own direct unit calls; this package does not reroute them."
+    }
+  },
+  "memory_and_effect_conditions": {
+    "normal_addressable_views_required": true,
+    "physical_nonalias_and_exclusive_user_output_required": true,
+    "consistent_saved_frame_namespace_state_required": true,
+    "read_only_state_in_each_new_route": true,
+    "ordinary_error_not_entire_pipeline_zero_write": "The dispatcher may normalize request bytes 4..7. The resident packet/staging and frame adapter may write context or user copy-back even when a provider returns errno. Provider error-before-emitter semantics do not imply a zero-write bridge/frame.",
+    "trap_scope": "Existing HIA buffer/borrow/call trap effects and memory preconditions remain; no machine-level fault behavior is established."
+  },
+  "future_build_requirements": {
+    "default_builder_changed": false,
+    "default_owner_changed": false,
+    "select_this_alternative_explicitly": true,
+    "additional_imports": [
+      "native_vfs_fstat",
+      "native_vfs_path_stat",
+      "native_vfs_newfstatat"
+    ],
+    "existing_16_imports_retained": true,
+    "old_native_linux_vfs_dispatch_cleanup_dependency": "The frame still retains and calls its original dispatcher dependency for cleanup. This new alternate symbol does not replace that dependency.",
+    "actual_module_abi_relocations_capacity_stack_required": true,
+    "old_object_count_or_hash_or_stack_qualification_inherited": false
+  },
+  "qualification": {
+    "source_routing_and_signature_connection": true,
+    "new_source_delta_text_check": true,
+    "complete_provider_semantic_revalidation": false,
+    "hia_execution": false,
+    "compile": false,
+    "link": false,
+    "object": false,
+    "runtime": false,
+    "guest": false,
+    "default_activation": false,
+    "syscall_or_17_system_gate_promotion": false
+  }
+}
