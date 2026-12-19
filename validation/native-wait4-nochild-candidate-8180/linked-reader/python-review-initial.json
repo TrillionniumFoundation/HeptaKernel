@@ -1,0 +1,157 @@
+{
+  "schema": "heptakernel.wait4-pre-native-python-js-focused-source-comparison.v1",
+  "status": "STATIC_COMPARISON_COMPLETE_MAPPING_AMBIGUITY_REQUIRES_CLOSURE",
+  "runner": {
+    "bytes": 84580,
+    "sha256": "55d3da3ef85a253c6ab397e505b64f2a1195e6190289724ec7ddb3fed0d1392b",
+    "git_blob": "6428e721a022c9e312f3e7569584ac83b732574e"
+  },
+  "independent_JS": {
+    "bytes": 23022,
+    "sha256": "7a333064867f2a8ceb32856b50322ac675133c893784b272a6ca77e76b4aabff",
+    "git_blob": "2cd3a6a45ec3d5e8871b276e93469a630868f464"
+  },
+  "reviewed_functions": [
+    "canonical_object",
+    "object_relocations",
+    "program_headers",
+    "verify_runtime_relocations",
+    "elf_view",
+    "verify_linked",
+    "admit",
+    "run_component"
+  ],
+  "method": "Full text reading of the listed caller/validator functions and exact source comparison. No candidate, restoration, compiler, GCC, native, old reader or new synthetic controls executed.",
+  "call_chain": {
+    "canonical_line": 1125,
+    "object_relocations_line": 1127,
+    "pre_native_linked_line": 1144,
+    "native_dispatch_line": 1147,
+    "conclusion": "Original canonical validation and six-RELA validation precede GCC; linked and runtime-relocation validation precede the sole native dispatch. No later helper in this chain supplies the absent checks below."
+  },
+  "matched_gates": [
+    "admit fixes metadata/profile; canonical_object fixes every original section row, symbol name/index, strings and metadata. Therefore object_relocations not rechecking sh_info or the symbol name is covered by its actual caller.",
+    "Exactly six PLT32 entries, addend -4, declared import indices 4..7 and complete 2/1/2/1 tally; E8, original zero operands and nonoverlapping six four-byte slots.",
+    "Two exports anchor one complete placement; exact export sizes, four positive distinct global function sentinel spans outside HIA.",
+    "Signed32 S+A-P for all six calls, exact destination equality, whole text reconstruction with only 24 changed bytes, and full1952 metadata.",
+    "One NX GNU_STACK. Existing HIA LOAD loop rejects every overlapping HIA virtual mapping unless it is the one complete exact RX mapping.",
+    "Dynamic descriptor/symbol/string table binding, all allocated REL/RELA sections accounted for, complete supported write widths including COPY st_size, unknown width/tag rejection.",
+    "Relative optimized prefixes require type8/symbol0/width8. Full virtual write intervals exclude HIA; file-backed write intervals exclude complete metadata."
+  ],
+  "findings": [
+    {
+      "id": "MAP-01",
+      "classification": "actual pre-native mapping-contract gap; close before claiming the same unambiguous loader-table binding as JS",
+      "functions": [
+        "program_headers",
+        "verify_runtime_relocations"
+      ],
+      "lines": [
+        439,
+        469
+      ],
+      "observation": "program_headers does not reject overlapping PT_LOAD memory intervals. Dynamic, relocation, symbol and string table mapping uses any(...) rather than a unique unambiguous mapping. The HIA covering loop closes this issue only for the HIA virtual span.",
+      "significance": "A matching table mapping can coexist with a different LOAD covering the same virtual table bytes. Then inspected section bytes need not establish the unique bytes visible at that loader address. This is a validator source gap; no actual malformed candidate image or runtime failure has been observed.",
+      "minimal_fix": "After reading LOADs, sort by address and require each previous address+memory_bytes <= next address (as 2cd3 does). With positive table sizes this also makes every existing any(...) mapping unique. Alternatively reject every competing LOAD on each inspected table span and require exactly one complete mapping; global disjointness is simpler and matches the selected GNU profile."
+    },
+    {
+      "id": "PROFILE-01",
+      "classification": "conservative profile/equivalence tightening; not evidence of unchecked HIA writes",
+      "functions": [
+        "verify_runtime_relocations"
+      ],
+      "lines": [
+        475,
+        493
+      ],
+      "observation": "DT_TEXTREL=22 is in known_tags and DF_TEXTREL bit4 in DT_FLAGS=30 is not rejected.",
+      "significance": "The current writable-LOAD and HIA interval gates still inspect every declared supported relocation. Accepting these flags alone does not demonstrate a text-write bypass, but disagrees with the frozen JS fixed-profile contract.",
+      "minimal_fix": "After tag parsing: need(22 not in tags and (tags.get(30,0) & 4)==0, 'text relocation declarations unsupported')."
+    },
+    {
+      "id": "PROFILE-02",
+      "classification": "descriptor-completeness/equivalence tightening",
+      "functions": [
+        "verify_runtime_relocations.bind"
+      ],
+      "lines": [
+        499
+      ],
+      "observation": "An isolated DT_RELAENT=9 or DT_RELENT=19 is ignored when pointer and size tags are both absent.",
+      "significance": "No relocation table is identified by the isolated entry-size tag, so this is not evidence of hidden writes. JS nevertheless requires all three descriptor tags or none.",
+      "minimal_fix": "Set present if any pointer, size, or non-None entry tag is present; on present require all required tags. Keep PLT binding's separate 23/2/20 completeness checks."
+    },
+    {
+      "id": "PROFILE-03",
+      "classification": "whole-range/equivalence tightening",
+      "functions": [
+        "verify_runtime_relocations"
+      ],
+      "lines": [
+        466
+      ],
+      "observation": "The dynamic program file range matches SHT_DYNAMIC, but PT_DYNAMIC.memory_bytes may exceed file_bytes; program_headers only checks file_bytes<=memory_bytes.",
+      "significance": "A complete validated DT_NULL already stops the inspected table. No unseen dynamic entries beyond that terminator are demonstrated. JS's exact whole-range contract additionally requires memory_bytes==file_bytes.",
+      "minimal_fix": "Add dynamic['memory_bytes']==dynamic['file_bytes'] in the PT_DYNAMIC/SHT_DYNAMIC equality guard."
+    },
+    {
+      "id": "PROFILE-04",
+      "classification": "complete unsupported-format inventory/equivalence tightening",
+      "functions": [
+        "verify_runtime_relocations"
+      ],
+      "lines": [
+        494
+      ],
+      "observation": "Nonempty SHT_RELR=19 is rejected, but nonempty Android packed section types 0x60000001 and 0x60000002 are not explicitly rejected.",
+      "significance": "The associated Android dynamic tags remain outside known_tags and therefore are rejected when loader-described. An unreferenced packed section alone is not evidence of loader writes. JS rejects it as an unsupported inventory member.",
+      "minimal_fix": "Expand the nonempty section-type rejection from 19 to (19,0x60000001,0x60000002)."
+    },
+    {
+      "id": "PROFILE-05",
+      "classification": "conservative file-alias/equivalence tightening",
+      "functions": [
+        "verify_runtime_relocations"
+      ],
+      "lines": [
+        584
+      ],
+      "observation": "Every mapped write is checked against metadata's file interval, but not against the linked HIA text file interval.",
+      "significance": "Direct HIA virtual writes are already blocked. Distinct virtual mappings of the same file interval do not by themselves prove runtime modification of the RX mapping (mapping/COW semantics matter), so this must not be described as a demonstrated overwrite. It is a real mismatch with the JS conservative file-range guard.",
+      "minimal_fix": "Pass the saved HIA file start (verify_linked's start) and size to the runtime helper, and apply the same complete interval-disjoint test against [start,start+hia_bytes) as for metadata."
+    },
+    {
+      "id": "EXTRA-01",
+      "classification": "independent JS additional sentinel permission/mapping requirement",
+      "functions": [
+        "verify_linked"
+      ],
+      "lines": [
+        810,
+        844
+      ],
+      "observation": "Python proves all sentinel extents inside native .text and outside HIA, but checks LOAD permissions/file mapping only for HIA itself. JS checks each complete sentinel extent has a unique RX/nonwrite LOAD mapping.",
+      "significance": "The symbol-derived S equations match. Under the selected ordinary GNU link this should hold, but the Python gate alone does not prove executable sentinel bytes are mapped at those symbols.",
+      "minimal_fix": "For each of the four target spans, require a unique full file-backed mapping at nt.offset+symbol.value-nt.address, with flags5, after program_headers. This matches the agreed independent checker without changing subject commands."
+    },
+    {
+      "id": "EXTRA-02",
+      "classification": "independent JS extra shape/size restrictions, not newly observed execution blockers",
+      "functions": [
+        "elf_view",
+        "program_headers",
+        "verify_linked",
+        "verify_runtime_relocations"
+      ],
+      "observation": "JS additionally requires native .text.flags==6 (Python masks low3); native metadata address0/alignment8; one nonempty dynsym overall, at least1 and at most65536 records; bounded4096-byte names; at most128 program headers; COPY symbol_index>0. Python has its own 4096 runtime-write inventory cap, and ASCII decoding is stricter than JS on names.",
+      "significance": "These are finite-profile/parser strictness differences. The source/canonical path covers original-object constraints already; no actual new native bytes exist to show any of these conditions are violated.",
+      "minimal_fix": "Do not claim complete validator equivalence while these differ. Synchronize only the chosen fixed-native profile requirements, or retain a documented independent post-execution JS gate. This review does not request extra candidate attempts or broader tests."
+    }
+  ],
+  "recommendation": "Before activation, close MAP-01 and align the small PROFILE-01..05 checks to avoid a Python-pass/independent-JS-reject after native dispatch. Align sentinel RX mapping too if the plan claims both checkers enforce the same four target definitions. Other EXTRA-02 limits can remain explicitly independent.",
+  "claims_not_made": [
+    "No actual candidate object/native has been inspected in this comparison.",
+    "No synthetic mutation or old 58-control rerun was performed.",
+    "No source was edited; R remains the runner author; ROOT alone may publish or activate."
+  ]
+}
