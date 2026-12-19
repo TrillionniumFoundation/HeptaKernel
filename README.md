@@ -41,7 +41,7 @@ obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 | Linux generic checked integer hash | 479,625 complete returns | [Original finite native results and full artifact custody](validation/hia-hash-libexec-ci-8180/actual-01/README.md) |
 | Checked Linux byte jhash | 60,312 backed returns + 48 separate original raw FFI observations | [Byte hash contract, complete returns and linked bytes](validation/hia-hash-libexec-ci-8180/actual-01/README.md) |
 
-The three new ordinary C units each used existing HIA objects and one fresh GCC
+The first three ordinary C units each used existing HIA objects and one fresh GCC
 compile/link driver followed by one finite unit process. Time-pair validation
 checked 2,476 HIA text bytes and 672 metadata bytes; the ready composition
 checked both complete modules, 3,204 HIA text bytes, 1,664 metadata bytes and
@@ -49,6 +49,38 @@ its sole external CALL relocation. The PIT composition checked 4,016 HIA text
 bytes, 1,344 metadata bytes and one time-pair provider CALL. All original files, terminal outputs and
 independent byte reviews are retained. These are finite component results;
 kernel time callers and scheduler integration remain open.
+
+The actual source caller in `src/x86_native_ready_claim.hepta` now follows
+`f0 → f2 → f3`, using the qualified ready selector and Linux `fls64`
+bodies. One existing call target changed; the original public `f0/f1`
+exports, claim guards and atomic operations remain unchanged. The exact new
+arithmetic slice compiled twice to identical 3,152-byte objects, and a fourth
+ordinary C unit passed **345,052 calls**, including 7,100 complete scalar-mask
+cycles. Its complete 2,067 text bytes and 352 metadata bytes were checked in
+the linked executable. This adapts an already counted component; the indexed
+scope count remains twenty-nine. Full kernel-profile compilation and concurrent
+scheduler behavior remain pending.
+[Source caller adoption](validation/x86-ready-claim-bit-scan-adoption-8180/source-relations.json),
+[actual exact-slice execution](validation/x86-ready-claim-selector-unit-8180/actual-01/README.md).
+
+The new Kbuild inventory entry point and its workflow source are now adopted.
+An actual invocation consumed nine complete original ledgers, independently
+rebuilt **6,285 Git tree objects** over **96,081 tracked paths**, and produced
+**26 explicit architecture profiles**, 50,310 projected edges and 44,219
+possible reachable-file memberships. All 79 output files, the complete
+original inventory ZIP and the new output archive are retained. The UML x86 header projection adds
+`arch/x86/um/Kconfig` and `arch/x86/Kconfig.cpu` to the earlier
+directory-label projection. Undefined header variables stay unresolved, and
+the prior 21-profile matrix is preserved. The standalone CLI passed;
+execution of the newly changed workflow remains unobserved. Complete
+Make/Kconfig evaluation and configuration activation remain open.
+[Inventory implementation and actual evidence](validation/linux-kbuild-inventory-adoption-8180/root-adoption.json).
+
+The four ordinary component manifests contain **30 distinct source entries**.
+Twenty-nine correspond to this checkpoint's indexed scopes; the retained
+pre-existing `find-bit` entry is outside that list. These two counts serve
+different inventories, and neither is a Linux completion percentage.
+[Exact catalog-to-scope mapping](validation/hia-rewrite-progress-8180/ordinary-catalog-scope-crosswalk.json).
 
 The new `native_pit_epoch_elapsed_lower_timespec64` arithmetic adapter now
 compiles reproducibly and imports the time-pair provider. Its source model
