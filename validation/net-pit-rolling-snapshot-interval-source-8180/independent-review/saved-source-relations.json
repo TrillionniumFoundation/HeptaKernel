@@ -1,0 +1,2299 @@
+{
+  "schema": "heptakernel.snapshot-interval-independent-source-review-evidence.v1",
+  "input_inventory": [
+    {
+      "git_blob": "4deb920c2ca19b84c14e0b9d77c00649e6059c06",
+      "bytes": 2298,
+      "sha256": "d68a6fba34d5c684e92d2c40bc315b5c92794e57a00a1b5ef757b162ecf83044"
+    },
+    {
+      "git_blob": "4ffe4cce83ae2304bfc2cf1fb89688154c055dd1",
+      "bytes": 15774,
+      "sha256": "39dcd2e26a10ce8cc5a74ec230ca8632dba2f7df616195a5495f82457669292e"
+    },
+    {
+      "git_blob": "34f1c041688b9646b0745c3405e5ed36361e4879",
+      "bytes": 4475,
+      "sha256": "f62b4b52095079d83bcfe7711a87e661c959557980357ff279af16c1c040077b"
+    },
+    {
+      "git_blob": "1e9cad36e8c6f06f128d71b12df1680d7e37483d",
+      "bytes": 25554,
+      "sha256": "2239af9ddcef0ac9e14a75074809e8ca5acdbd92d603fcd0f7943aa97c50cafc"
+    },
+    {
+      "git_blob": "86f51ad5dd4aa8d125201a424adbfecb5bda4cf3",
+      "bytes": 2810,
+      "sha256": "d7a43f8de0f1b084223293351b9f0dacf247f43db2575c9c0adb5cd4c54d3014"
+    },
+    {
+      "git_blob": "f28fe044790917cd995e9780cb7b23ea6aac8da9",
+      "bytes": 9652,
+      "sha256": "111b6c4aabc26418162994a4fb0a2c980a6586477badf18ba737df16bdeafc97"
+    },
+    {
+      "git_blob": "96f2eb312a9a0e672086e8cd01c24053f229bec6",
+      "bytes": 4161,
+      "sha256": "9d538ea5a2d97e3fbaef0d5d505d376051a417fa44dd6e88fef89bb5607fc31f"
+    }
+  ],
+  "independent_method_source": "function reviewIntervalText(input,identity){\n let checks=0;const need=(v,n)=>{checks++;if(!v)throw Error(n);},raw=input.source,d=input.derivation,c=d.composition;\n need(/^[\\x00-\\x7f]*$/.test(raw),\"ASCII source\");\n for(const f of input.READY.files){const x=identity(input.rawByBlob[f.git_blob]);need(x.bytes===f.bytes&&x.sha256===f.sha256,\"whole leaf \"+f.path);}\n const header=\"hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\\nexports(native_pit_rolling_snapshot_interval_lower_timespec64)\\n\";\n need(header.length===119&&raw.startsWith(header),\"exact header\");const added=raw.slice(119,2183);\n need(identity(added).bytes===2064&&identity(added).sha256===c.new_entry.sha256,\"whole new entry\");\n let assembled=header+added;const reuse=[];\n for(const x of c.whole_reuse){const parent=input.rawByBlob[x.source.git_blob],whole=identity(parent);need(whole.bytes===x.source.bytes&&whole.sha256===x.source.sha256,\"parent whole\");const body=parent.slice(x.original_offset);need(body.length===x.bytes&&body===raw.slice(x.candidate_offset,x.candidate_offset+x.bytes),\"complete contiguous reuse\");need(identity(body).sha256===x.whole_identity.sha256,\"body hash\");need(parent.slice(0,x.original_offset)+raw.slice(x.candidate_offset,x.candidate_offset+x.bytes)===parent,\"inverse whole parent\");assembled+=body;reuse.push({source:x.source,original_offset:x.original_offset,candidate_offset:x.candidate_offset,bytes:x.bytes,complete_function_names:x.complete_function_names});}\n need(assembled===raw,\"complete source forward\");\n const fs=[...raw.matchAll(/^fn ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\) -> \\(([^)]+)\\) effects\\(([^)]*)\\) entry\\(([^)]+)\\)\\n([\\s\\S]*?)^end\\n/gm)];\n need(fs.length===5&&fs.map(x=>x[0]).join(\"\")===raw.slice(119),\"five complete functions\");\n const pars=s=>s===\"\"?[]:s.split(\",\").map(v=>{const m=v.match(/^([A-Za-z_][A-Za-z_0-9]*):([A-Za-z_][A-Za-z_0-9]*)$/);need(!!m,\"typed parameter\");return {name:m[1],type:m[2]};});\n const sig=new Map(fs.map(x=>[x[1],{parameters:pars(x[2]),result:x[3],effects:x[4].split(\",\")}]));\n need(sig.size===5,\"global function names\");\n const functions=[],edges=[],calls=[];let ops=0,storeSites=0,loadSites=0,blockCount=0;\n for(const m of fs){\n  const name=m[1],effects=m[4].split(\",\"),bodies=[],bmap=new Map(),globals=new Map();let block=null,fnops=0;\n  for(const line of m[6].trimEnd().split(\"\\n\")){\n   const b=line.match(/^block ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/);\n   if(b){need(!bmap.has(b[1]),\"unique block\");block={name:b[1],parameters:pars(b[2]),lines:[]};bodies.push(block);bmap.set(block.name,block);for(const p of block.parameters){need(!globals.has(p.name),\"unique parameter \"+p.name);globals.set(p.name,p.type);}continue;}\n   need(block!==null,\"inside block\");block.lines.push(line);const a=line.match(/^  ([A-Za-z_][A-Za-z_0-9]*):([A-Za-z_][A-Za-z_0-9]*) = /);\n   if(a){need(!globals.has(a[1]),\"unique assignment \"+a[1]);globals.set(a[1],a[2]);}\n  }\n  need(bmap.has(m[5])&&JSON.stringify(bmap.get(m[5]).parameters)===JSON.stringify(sig.get(name).parameters),\"entry types\");\n  for(const b of bodies){\n   const local=new Map(b.parameters.map(p=>[p.name,p.type]));\n   for(let i=0;i<b.lines.length;i++){\n    const line=b.lines[i],a=line.match(/^  ([A-Za-z_][A-Za-z_0-9]*):([A-Za-z_][A-Za-z_0-9]*) = ([a-z0-9_.]+)\\(([^)]*)\\)(?: (.*))?$/),v=line.match(/^  _ = buffer.store\\(([^)]*)\\)$/);\n    if(a||v){\n     need(i<b.lines.length-1,\"operation before terminator\");const op=a?a[3]:\"buffer.store\",names=(a?a[4]:v[1])===\"\"?[]:(a?a[4]:v[1]).split(\",\"),types=names.map(n=>{need(local.has(n),\"local use \"+n);return local.get(n);}),out=a?a[2]:\"void\",attrs=a?a[5]||\"\":\"\",is=t=>JSON.stringify(types)===JSON.stringify(t);\n     if(op===\"const\"){const q=attrs.match(/^\\{\"value\":([0-9]+)\\}$/);need(q&&types.length===0&&[\"u8\",\"u32\",\"u64\",\"usize\"].includes(out),\"typed integer\");const limit=out===\"u8\"?255n:out===\"u32\"?4294967295n:(1n<<64n)-1n;need(BigInt(q[1])<=limit,\"exact const range\");}\n     else if(op===\"buffer.len\")need(types.length===1&&[\"readbuf\",\"mutbuf\"].includes(types[0])&&out===\"usize\",\"length type\");\n     else if(op===\"buffer.load\"){need(is([\"readbuf\",\"usize\"])&&out===\"u8\"&&effects.includes(\"read\")&&effects.includes(\"trap\"),\"load types/effects\");loadSites++;}\n     else if(op===\"buffer.store\"){need(is([\"mutbuf\",\"usize\",\"u8\"])&&out===\"void\"&&effects.includes(\"write\")&&effects.includes(\"trap\"),\"store types/effects\");storeSites++;}\n     else if(op===\"int.cast\")need(types.length===1&&[\"u8\",\"u64\"].includes(types[0])&&[\"u8\",\"u64\",\"usize\"].includes(out)&&attrs==='{\"mode\":\"wrap\"}',\"cast types\");\n     else if([\"int.add.wrap\",\"int.sub.wrap\",\"int.mul.wrap\",\"int.div.checked\",\"int.rem.checked\",\"int.shl.checked\",\"int.shr.checked\",\"bit.or\"].includes(op)){need(is([\"u64\",\"u64\"])&&out===\"u64\",\"integer op\");if(op.endsWith(\".checked\"))need(effects.includes(\"trap\"),\"checked effect\");}\n     else if([\"compare.eq\",\"compare.ge\",\"compare.le\",\"compare.lt\"].includes(op))need(types.length===2&&types[0]===types[1]&&[\"u64\",\"usize\"].includes(types[0])&&out===\"bool\",\"compare types\");\n     else if([\"bool.and\",\"bool.or\"].includes(op))need(is([\"bool\",\"bool\"])&&out===\"bool\",\"bool op\");\n     else if(op===\"call\"){const q=attrs.match(/^\\{\"function\":\"([A-Za-z_][A-Za-z_0-9]*)\"\\}$/);need(!!q&&sig.has(q[1]),\"closed call\");const s=sig.get(q[1]);need(is(s.parameters.map(p=>p.type))&&out===s.result&&s.effects.every(e=>effects.includes(e)),\"call type/effects\");calls.push({function:name,block:b.name,target:q[1],arguments:names,types,result:out});}\n     else need(false,\"unknown operation \"+op);\n     if(a)local.set(a[1],a[2]);ops++;fnops++;continue;\n    }\n    need(i===b.lines.length-1,\"only terminator remains\");\n    const br=line.match(/^  branch ([A-Za-z_][A-Za-z_0-9]*) ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\) ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/),jp=line.match(/^  jump ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/),rt=line.match(/^  ret\\(([A-Za-z_][A-Za-z_0-9]*)\\)$/);let targets=[];\n    if(br){need(local.get(br[1])===\"bool\",\"branch condition\");targets=[[br[2],br[3]],[br[4],br[5]]];}else if(jp)targets=[[jp[1],jp[2]]];else if(rt)need(local.get(rt[1])===sig.get(name).result,\"return type\");else need(false,\"terminator\");\n    for(const [target,list] of targets){need(bmap.has(target),\"target\");const names=list===\"\"?[]:list.split(\",\"),types=names.map(n=>{need(local.has(n),\"phi local \"+n);return local.get(n);});need(JSON.stringify(types)===JSON.stringify(bmap.get(target).parameters.map(p=>p.type)),\"full phi\");edges.push({function:name,from:b.name,to:target,arguments:names,types});}\n   }\n  }\n  const declared=c.functions.find(x=>x.name===name),defs=c.definitions.find(x=>x.function===name);need(declared&&declared.blocks===bodies.length&&declared.operations===fnops&&declared.unique_definitions===globals.size,\"function inventory\");need(JSON.stringify([...globals.keys()])===JSON.stringify(defs.definitions),\"all names match\");functions.push({name,blocks:bodies.length,operations:fnops,definition_count:globals.size,definitions:[...globals].map(([name,type])=>({name,type})),whole:identity(m[0])});blockCount+=bodies.length;\n }\n need(ops===209&&blockCount===32&&edges.length===39&&calls.length===24&&storeSites===2&&loadSites===1,\"complete inventory\");\n const newName=fs[0][1];need(edges.filter(x=>x.function===newName).length===8&&calls.filter(x=>x.function===newName).length===4,\"new entry graph\");\n const examples=[],M=(1n<<64n)-18n,F=1193182n,K=58976n;\n for(const e of d.finite_integer_examples){\n  const C=BigInt(e.capacity),E=BigInt(e.completed_epoch),L=BigInt(e.epoch_limit),A=BigInt(e.first),B=BigInt(e.last),N=BigInt(e.output_length);\n  let status=0,pair=null;\n  if(N<16n)status=2;\n  else if(C<1n||C>512n||L<1n||L>M||E>L||A<1n||A>B||B>E||E-A>=C||E-B>=C||B>=L)status=1;\n  else{const difference=B-A,w=difference>1n?difference-1n:0n,cycles=w*K;pair={seconds:String(cycles/F),nanoseconds:String((cycles%F)*1000000000n/F)};need(difference<=511n&&w<=510n,\"retained numeric bound\");}\n  need(status===e.mathematical_status&&JSON.stringify(pair)===JSON.stringify(e.expected_prefix)&&(status===0?16:0)===e.output_bytes_if_normal,\"example \"+e.name);\n  examples.push({name:e.name,status,pair});\n }\n need(examples.length===14,\"fourteen illustrations\");const maxCycles=510n*K,maxPair={seconds:String(maxCycles/F),nanoseconds:String((maxCycles%F)*1000000000n/F)};need(maxCycles===30077760n&&maxPair.seconds===\"25\"&&maxPair.nanoseconds===\"208023587\",\"exact maximum\");\n return {schema:\"heptakernel.snapshot-interval-independent-source-text-relations.v1\",status:\"WHOLE_COMPOSITION_TYPES_AND_INTEGER_RELATIONS_PASS\",check_count:checks,whole_reuse:reuse,new_entry:identity(added),functions,edges,calls,operations:ops,blocks:blockCount,load_sites:loadSites,store_sites:storeSites,examples,maximum_retained_pair:maxPair,scope:\"New source-line, exact-string and independent integer relations only; no AST library, HIA evaluation, old method, compiler, native, device or guest execution.\"};\n}",
+  "identity_helper_source": "function id(raw){const utf=(function utf8Bytes(raw){const out=[];for(const ch of raw){const cp=ch.codePointAt(0);if(cp<128)out.push(cp);else if(cp<2048)out.push(192|(cp>>6),128|(cp&63));else if(cp<65536)out.push(224|(cp>>12),128|((cp>>6)&63),128|(cp&63));else out.push(240|(cp>>18),128|((cp>>12)&63),128|((cp>>6)&63),128|(cp&63));}return out;});const h=(function sha256Latin1(raw){\n  if(typeof raw!==\"string\"||raw.length>4194304)throw Error(\"bounded text\");\n  const n=raw.length,padded=((n+9+63)>>>6)<<6,b=new Uint8Array(padded);\n  for(let i=0;i<n;i++){const x=raw.charCodeAt(i);if(x>255)throw Error(\"byte only\");b[i]=x;}\n  b[n]=128;const bits=n*8,hi=Math.floor(bits/4294967296),lo=bits>>>0;\n  for(let i=0;i<4;i++){b[padded-8+i]=(hi>>>(24-8*i))&255;b[padded-4+i]=(lo>>>(24-8*i))&255;}\n  const k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];\n  const h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],w=new Uint32Array(64),ror=(x,n)=>(x>>>n)|(x<<(32-n));\n  for(let at=0;at<b.length;at+=64){\n    for(let i=0;i<16;i++){const j=at+4*i;w[i]=((b[j]<<24)|(b[j+1]<<16)|(b[j+2]<<8)|b[j+3])>>>0;}\n    for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2],s0=ror(x,7)^ror(x,18)^(x>>>3),s1=ror(y,17)^ror(y,19)^(y>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;}\n    let [a,c,d,e,f,g,j,l]=h;\n    for(let i=0;i<64;i++){\n      const s1=ror(f,6)^ror(f,11)^ror(f,25),ch=(f&g)^((~f)&j),t1=(l+s1+ch+k[i]+w[i])>>>0,s0=ror(a,2)^ror(a,13)^ror(a,22),maj=(a&c)^(a&d)^(c&d),t2=(s0+maj)>>>0;\n      l=j;j=g;g=f;f=(e+t1)>>>0;e=d;d=c;c=a;a=(t1+t2)>>>0;\n    }\n    const v=[a,c,d,e,f,g,j,l];for(let i=0;i<8;i++)h[i]=(h[i]+v[i])>>>0;\n  }\n  return h.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}\n);const a=utf(raw);return{bytes:a.length,sha256:h(a.map(x=>String.fromCharCode(x)).join(''))};}",
+  "original_in_memory_observation": {
+    "status": "PASS",
+    "method_identity": {
+      "bytes": 8904,
+      "sha256": "d8a43550837ea48b60ef58c35270727bad9f5bbc7c4e296d47e9534323aba6a4"
+    },
+    "check_count": 1761
+  },
+  "complete_result": {
+    "schema": "heptakernel.snapshot-interval-independent-source-text-relations.v1",
+    "status": "WHOLE_COMPOSITION_TYPES_AND_INTEGER_RELATIONS_PASS",
+    "check_count": 1761,
+    "whole_reuse": [
+      {
+        "source": {
+          "bytes": 9652,
+          "sha256": "111b6c4aabc26418162994a4fb0a2c980a6586477badf18ba737df16bdeafc97",
+          "git_blob": "f28fe044790917cd995e9780cb7b23ea6aac8da9"
+        },
+        "original_offset": 107,
+        "candidate_offset": 2183,
+        "bytes": 9545,
+        "complete_function_names": [
+          "native_pit_rolling_snapshot_record_offset",
+          "pit_rolling_snapshot_load64"
+        ]
+      },
+      {
+        "source": {
+          "bytes": 4161,
+          "sha256": "9d538ea5a2d97e3fbaef0d5d505d376051a417fa44dd6e88fef89bb5607fc31f",
+          "git_blob": "96f2eb312a9a0e672086e8cd01c24053f229bec6"
+        },
+        "original_offset": 115,
+        "candidate_offset": 11728,
+        "bytes": 4046,
+        "complete_function_names": [
+          "native_pit_rolling_epoch_elapsed_lower_timespec64",
+          "pit_rolling_write_pair"
+        ]
+      }
+    ],
+    "new_entry": {
+      "bytes": 2064,
+      "sha256": "58568c20d5f397fa55ba2f8c638cd460ab3dbd588e73714b3e95ab14ddf2a952"
+    },
+    "functions": [
+      {
+        "name": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "blocks": 7,
+        "operations": 18,
+        "definition_count": 38,
+        "definitions": [
+          {
+            "name": "output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "first",
+            "type": "u64"
+          },
+          {
+            "name": "last",
+            "type": "u64"
+          },
+          {
+            "name": "output_size",
+            "type": "usize"
+          },
+          {
+            "name": "required_size",
+            "type": "usize"
+          },
+          {
+            "name": "output_sufficient",
+            "type": "bool"
+          },
+          {
+            "name": "o_output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "o_snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "o_first",
+            "type": "u64"
+          },
+          {
+            "name": "o_last",
+            "type": "u64"
+          },
+          {
+            "name": "minimum_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "first_positive",
+            "type": "bool"
+          },
+          {
+            "name": "ordered",
+            "type": "bool"
+          },
+          {
+            "name": "query_valid",
+            "type": "bool"
+          },
+          {
+            "name": "f_output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "f_snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "f_first",
+            "type": "u64"
+          },
+          {
+            "name": "f_last",
+            "type": "u64"
+          },
+          {
+            "name": "first_offset",
+            "type": "u64"
+          },
+          {
+            "name": "first_refusal",
+            "type": "u64"
+          },
+          {
+            "name": "first_invalid",
+            "type": "bool"
+          },
+          {
+            "name": "l_output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "l_snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "l_first",
+            "type": "u64"
+          },
+          {
+            "name": "l_last",
+            "type": "u64"
+          },
+          {
+            "name": "last_offset",
+            "type": "u64"
+          },
+          {
+            "name": "last_refusal",
+            "type": "u64"
+          },
+          {
+            "name": "last_invalid",
+            "type": "bool"
+          },
+          {
+            "name": "c_output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "c_snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "c_first",
+            "type": "u64"
+          },
+          {
+            "name": "c_last",
+            "type": "u64"
+          },
+          {
+            "name": "limit_offset",
+            "type": "u64"
+          },
+          {
+            "name": "epoch_limit",
+            "type": "u64"
+          },
+          {
+            "name": "result",
+            "type": "u32"
+          },
+          {
+            "name": "short_status",
+            "type": "u32"
+          },
+          {
+            "name": "invalid_status",
+            "type": "u32"
+          }
+        ],
+        "whole": {
+          "bytes": 2064,
+          "sha256": "58568c20d5f397fa55ba2f8c638cd460ab3dbd588e73714b3e95ab14ddf2a952"
+        }
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset",
+        "blocks": 11,
+        "operations": 128,
+        "definition_count": 168,
+        "definitions": [
+          {
+            "name": "snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "wanted_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "snapshot_size",
+            "type": "usize"
+          },
+          {
+            "name": "required_size",
+            "type": "usize"
+          },
+          {
+            "name": "complete_snapshot",
+            "type": "bool"
+          },
+          {
+            "name": "h_snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "h_wanted",
+            "type": "u64"
+          },
+          {
+            "name": "magic_at",
+            "type": "u64"
+          },
+          {
+            "name": "phase_at",
+            "type": "u64"
+          },
+          {
+            "name": "epoch_at",
+            "type": "u64"
+          },
+          {
+            "name": "period_at",
+            "type": "u64"
+          },
+          {
+            "name": "capacity_at",
+            "type": "u64"
+          },
+          {
+            "name": "reads_at",
+            "type": "u64"
+          },
+          {
+            "name": "last_read_at",
+            "type": "u64"
+          },
+          {
+            "name": "busy_at",
+            "type": "u64"
+          },
+          {
+            "name": "limit_at",
+            "type": "u64"
+          },
+          {
+            "name": "reserved_first_at",
+            "type": "u64"
+          },
+          {
+            "name": "reserved_last_at",
+            "type": "u64"
+          },
+          {
+            "name": "magic",
+            "type": "u64"
+          },
+          {
+            "name": "phase",
+            "type": "u64"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "period",
+            "type": "u64"
+          },
+          {
+            "name": "capacity",
+            "type": "u64"
+          },
+          {
+            "name": "reads",
+            "type": "u64"
+          },
+          {
+            "name": "last_read",
+            "type": "u64"
+          },
+          {
+            "name": "busy",
+            "type": "u64"
+          },
+          {
+            "name": "limit",
+            "type": "u64"
+          },
+          {
+            "name": "reserved_first",
+            "type": "u64"
+          },
+          {
+            "name": "reserved_last",
+            "type": "u64"
+          },
+          {
+            "name": "expected_magic",
+            "type": "u64"
+          },
+          {
+            "name": "active_phase",
+            "type": "u64"
+          },
+          {
+            "name": "stopped_phase",
+            "type": "u64"
+          },
+          {
+            "name": "expected_period",
+            "type": "u64"
+          },
+          {
+            "name": "first_capacity",
+            "type": "u64"
+          },
+          {
+            "name": "last_capacity",
+            "type": "u64"
+          },
+          {
+            "name": "first_limit",
+            "type": "u64"
+          },
+          {
+            "name": "last_limit",
+            "type": "u64"
+          },
+          {
+            "name": "maximum_count",
+            "type": "u64"
+          },
+          {
+            "name": "zero",
+            "type": "u64"
+          },
+          {
+            "name": "magic_valid",
+            "type": "bool"
+          },
+          {
+            "name": "phase_low",
+            "type": "bool"
+          },
+          {
+            "name": "phase_high",
+            "type": "bool"
+          },
+          {
+            "name": "period_valid",
+            "type": "bool"
+          },
+          {
+            "name": "capacity_low",
+            "type": "bool"
+          },
+          {
+            "name": "capacity_high",
+            "type": "bool"
+          },
+          {
+            "name": "limit_low",
+            "type": "bool"
+          },
+          {
+            "name": "limit_high",
+            "type": "bool"
+          },
+          {
+            "name": "epoch_bounded",
+            "type": "bool"
+          },
+          {
+            "name": "last_read_bounded",
+            "type": "bool"
+          },
+          {
+            "name": "reads_bounded",
+            "type": "bool"
+          },
+          {
+            "name": "busy_bounded",
+            "type": "bool"
+          },
+          {
+            "name": "first_reserved_zero",
+            "type": "bool"
+          },
+          {
+            "name": "last_reserved_zero",
+            "type": "bool"
+          },
+          {
+            "name": "is_stopped",
+            "type": "bool"
+          },
+          {
+            "name": "epoch_active",
+            "type": "bool"
+          },
+          {
+            "name": "phase_epoch_valid",
+            "type": "bool"
+          },
+          {
+            "name": "valid_1",
+            "type": "bool"
+          },
+          {
+            "name": "valid_2",
+            "type": "bool"
+          },
+          {
+            "name": "valid_3",
+            "type": "bool"
+          },
+          {
+            "name": "valid_4",
+            "type": "bool"
+          },
+          {
+            "name": "valid_5",
+            "type": "bool"
+          },
+          {
+            "name": "valid_6",
+            "type": "bool"
+          },
+          {
+            "name": "valid_7",
+            "type": "bool"
+          },
+          {
+            "name": "valid_8",
+            "type": "bool"
+          },
+          {
+            "name": "valid_9",
+            "type": "bool"
+          },
+          {
+            "name": "valid_10",
+            "type": "bool"
+          },
+          {
+            "name": "valid_11",
+            "type": "bool"
+          },
+          {
+            "name": "valid_12",
+            "type": "bool"
+          },
+          {
+            "name": "valid_13",
+            "type": "bool"
+          },
+          {
+            "name": "valid",
+            "type": "bool"
+          },
+          {
+            "name": "q_snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "q_wanted",
+            "type": "u64"
+          },
+          {
+            "name": "q_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "q_capacity",
+            "type": "u64"
+          },
+          {
+            "name": "q_limit",
+            "type": "u64"
+          },
+          {
+            "name": "q_reads",
+            "type": "u64"
+          },
+          {
+            "name": "q_busy",
+            "type": "u64"
+          },
+          {
+            "name": "first_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "positive",
+            "type": "bool"
+          },
+          {
+            "name": "published",
+            "type": "bool"
+          },
+          {
+            "name": "eligible",
+            "type": "bool"
+          },
+          {
+            "name": "w_snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "w_wanted",
+            "type": "u64"
+          },
+          {
+            "name": "w_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "w_capacity",
+            "type": "u64"
+          },
+          {
+            "name": "w_limit",
+            "type": "u64"
+          },
+          {
+            "name": "w_reads",
+            "type": "u64"
+          },
+          {
+            "name": "w_busy",
+            "type": "u64"
+          },
+          {
+            "name": "age",
+            "type": "u64"
+          },
+          {
+            "name": "retained",
+            "type": "bool"
+          },
+          {
+            "name": "l_snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "l_wanted",
+            "type": "u64"
+          },
+          {
+            "name": "l_capacity",
+            "type": "u64"
+          },
+          {
+            "name": "l_limit",
+            "type": "u64"
+          },
+          {
+            "name": "l_reads",
+            "type": "u64"
+          },
+          {
+            "name": "l_busy",
+            "type": "u64"
+          },
+          {
+            "name": "locate_one",
+            "type": "u64"
+          },
+          {
+            "name": "previous",
+            "type": "u64"
+          },
+          {
+            "name": "turns",
+            "type": "u64"
+          },
+          {
+            "name": "used",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "record_size",
+            "type": "u64"
+          },
+          {
+            "name": "header_size",
+            "type": "u64"
+          },
+          {
+            "name": "displacement",
+            "type": "u64"
+          },
+          {
+            "name": "record_offset",
+            "type": "u64"
+          },
+          {
+            "name": "r_snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "r_wanted",
+            "type": "u64"
+          },
+          {
+            "name": "r_previous",
+            "type": "u64"
+          },
+          {
+            "name": "r_limit",
+            "type": "u64"
+          },
+          {
+            "name": "r_reads",
+            "type": "u64"
+          },
+          {
+            "name": "r_busy",
+            "type": "u64"
+          },
+          {
+            "name": "r_offset",
+            "type": "u64"
+          },
+          {
+            "name": "eight",
+            "type": "u64"
+          },
+          {
+            "name": "sixteen",
+            "type": "u64"
+          },
+          {
+            "name": "twenty_four",
+            "type": "u64"
+          },
+          {
+            "name": "thirty_two",
+            "type": "u64"
+          },
+          {
+            "name": "forty",
+            "type": "u64"
+          },
+          {
+            "name": "forty_eight",
+            "type": "u64"
+          },
+          {
+            "name": "fifty_six",
+            "type": "u64"
+          },
+          {
+            "name": "previous_at",
+            "type": "u64"
+          },
+          {
+            "name": "eoi_at",
+            "type": "u64"
+          },
+          {
+            "name": "isr_at",
+            "type": "u64"
+          },
+          {
+            "name": "status_at",
+            "type": "u64"
+          },
+          {
+            "name": "loaded_at",
+            "type": "u64"
+          },
+          {
+            "name": "record_reads_at",
+            "type": "u64"
+          },
+          {
+            "name": "record_busy_at",
+            "type": "u64"
+          },
+          {
+            "name": "recorded_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "recorded_previous",
+            "type": "u64"
+          },
+          {
+            "name": "eoi",
+            "type": "u64"
+          },
+          {
+            "name": "isr",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": "u64"
+          },
+          {
+            "name": "loaded",
+            "type": "u64"
+          },
+          {
+            "name": "recorded_reads",
+            "type": "u64"
+          },
+          {
+            "name": "recorded_busy",
+            "type": "u64"
+          },
+          {
+            "name": "record_one",
+            "type": "u64"
+          },
+          {
+            "name": "record_zero",
+            "type": "u64"
+          },
+          {
+            "name": "expired_status",
+            "type": "u64"
+          },
+          {
+            "name": "epoch_matches",
+            "type": "bool"
+          },
+          {
+            "name": "previous_matches",
+            "type": "bool"
+          },
+          {
+            "name": "eoi_valid",
+            "type": "bool"
+          },
+          {
+            "name": "isr_valid",
+            "type": "bool"
+          },
+          {
+            "name": "status_valid",
+            "type": "bool"
+          },
+          {
+            "name": "reads_ordered",
+            "type": "bool"
+          },
+          {
+            "name": "busy_ordered",
+            "type": "bool"
+          },
+          {
+            "name": "fields_1",
+            "type": "bool"
+          },
+          {
+            "name": "fields_2",
+            "type": "bool"
+          },
+          {
+            "name": "fields_3",
+            "type": "bool"
+          },
+          {
+            "name": "fields_4",
+            "type": "bool"
+          },
+          {
+            "name": "fields_5",
+            "type": "bool"
+          },
+          {
+            "name": "fields_valid",
+            "type": "bool"
+          },
+          {
+            "name": "c_wanted",
+            "type": "u64"
+          },
+          {
+            "name": "c_limit",
+            "type": "u64"
+          },
+          {
+            "name": "c_loaded",
+            "type": "u64"
+          },
+          {
+            "name": "c_offset",
+            "type": "u64"
+          },
+          {
+            "name": "at_terminal_limit",
+            "type": "bool"
+          },
+          {
+            "name": "t_loaded",
+            "type": "u64"
+          },
+          {
+            "name": "t_offset",
+            "type": "u64"
+          },
+          {
+            "name": "terminal_expected_zero",
+            "type": "u64"
+          },
+          {
+            "name": "terminal_zero",
+            "type": "bool"
+          },
+          {
+            "name": "a_loaded",
+            "type": "u64"
+          },
+          {
+            "name": "a_offset",
+            "type": "u64"
+          },
+          {
+            "name": "minimum_loaded",
+            "type": "u64"
+          },
+          {
+            "name": "maximum_loaded",
+            "type": "u64"
+          },
+          {
+            "name": "loaded_low",
+            "type": "bool"
+          },
+          {
+            "name": "loaded_high",
+            "type": "bool"
+          },
+          {
+            "name": "loaded_valid",
+            "type": "bool"
+          },
+          {
+            "name": "s_offset",
+            "type": "u64"
+          },
+          {
+            "name": "failure",
+            "type": "u64"
+          }
+        ],
+        "whole": {
+          "bytes": 8520,
+          "sha256": "aa1aaa04547d1a9c9f626cf43aaffe86e6bdfb1871a53a92805cb0e81b726e35"
+        }
+      },
+      {
+        "name": "pit_rolling_snapshot_load64",
+        "blocks": 3,
+        "operations": 14,
+        "definition_count": 22,
+        "definitions": [
+          {
+            "name": "snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "offset",
+            "type": "u64"
+          },
+          {
+            "name": "first_index",
+            "type": "u64"
+          },
+          {
+            "name": "first_shift",
+            "type": "u64"
+          },
+          {
+            "name": "initial",
+            "type": "u64"
+          },
+          {
+            "name": "b_snapshot",
+            "type": "readbuf"
+          },
+          {
+            "name": "b_offset",
+            "type": "u64"
+          },
+          {
+            "name": "b_index",
+            "type": "u64"
+          },
+          {
+            "name": "b_shift",
+            "type": "u64"
+          },
+          {
+            "name": "b_value",
+            "type": "u64"
+          },
+          {
+            "name": "absolute",
+            "type": "u64"
+          },
+          {
+            "name": "address",
+            "type": "usize"
+          },
+          {
+            "name": "octet",
+            "type": "u8"
+          },
+          {
+            "name": "wide_octet",
+            "type": "u64"
+          },
+          {
+            "name": "positioned",
+            "type": "u64"
+          },
+          {
+            "name": "combined",
+            "type": "u64"
+          },
+          {
+            "name": "one",
+            "type": "u64"
+          },
+          {
+            "name": "eight",
+            "type": "u64"
+          },
+          {
+            "name": "next_index",
+            "type": "u64"
+          },
+          {
+            "name": "next_shift",
+            "type": "u64"
+          },
+          {
+            "name": "more",
+            "type": "bool"
+          },
+          {
+            "name": "d_value",
+            "type": "u64"
+          }
+        ],
+        "whole": {
+          "bytes": 1025,
+          "sha256": "8e95e7343b70feea65c41efb49a4b617d4cc15ea124eb0760a110f1a5320a6ce"
+        }
+      },
+      {
+        "name": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "blocks": 8,
+        "operations": 34,
+        "definition_count": 51,
+        "definitions": [
+          {
+            "name": "output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "first",
+            "type": "u64"
+          },
+          {
+            "name": "last",
+            "type": "u64"
+          },
+          {
+            "name": "epoch_limit",
+            "type": "u64"
+          },
+          {
+            "name": "output_size",
+            "type": "usize"
+          },
+          {
+            "name": "required",
+            "type": "usize"
+          },
+          {
+            "name": "enough",
+            "type": "bool"
+          },
+          {
+            "name": "a_output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "a_first",
+            "type": "u64"
+          },
+          {
+            "name": "a_last",
+            "type": "u64"
+          },
+          {
+            "name": "a_limit",
+            "type": "u64"
+          },
+          {
+            "name": "first_limit",
+            "type": "u64"
+          },
+          {
+            "name": "last_limit",
+            "type": "u64"
+          },
+          {
+            "name": "nonzero_limit",
+            "type": "bool"
+          },
+          {
+            "name": "bounded_limit",
+            "type": "bool"
+          },
+          {
+            "name": "ordered",
+            "type": "bool"
+          },
+          {
+            "name": "active_last",
+            "type": "bool"
+          },
+          {
+            "name": "limit_valid",
+            "type": "bool"
+          },
+          {
+            "name": "samples_valid",
+            "type": "bool"
+          },
+          {
+            "name": "valid",
+            "type": "bool"
+          },
+          {
+            "name": "d_output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "d_first",
+            "type": "u64"
+          },
+          {
+            "name": "d_last",
+            "type": "u64"
+          },
+          {
+            "name": "difference",
+            "type": "u64"
+          },
+          {
+            "name": "first_window",
+            "type": "u64"
+          },
+          {
+            "name": "no_credit",
+            "type": "bool"
+          },
+          {
+            "name": "z_output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "zero_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "zero_nanoseconds",
+            "type": "u64"
+          },
+          {
+            "name": "e_output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "e_difference",
+            "type": "u64"
+          },
+          {
+            "name": "discarded_window",
+            "type": "u64"
+          },
+          {
+            "name": "credited_windows",
+            "type": "u64"
+          },
+          {
+            "name": "cycles_per_second",
+            "type": "u64"
+          },
+          {
+            "name": "minimum_cycles",
+            "type": "u64"
+          },
+          {
+            "name": "window_quotient",
+            "type": "u64"
+          },
+          {
+            "name": "window_remainder",
+            "type": "u64"
+          },
+          {
+            "name": "whole_seconds_base",
+            "type": "u64"
+          },
+          {
+            "name": "remainder_cycles",
+            "type": "u64"
+          },
+          {
+            "name": "whole_seconds_tail",
+            "type": "u64"
+          },
+          {
+            "name": "fractional_cycles",
+            "type": "u64"
+          },
+          {
+            "name": "whole_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "nanoseconds_per_second",
+            "type": "u64"
+          },
+          {
+            "name": "fractional_numerator",
+            "type": "u64"
+          },
+          {
+            "name": "normalized_nanoseconds",
+            "type": "u64"
+          },
+          {
+            "name": "c_output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "c_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "c_nanoseconds",
+            "type": "u64"
+          },
+          {
+            "name": "result",
+            "type": "u32"
+          },
+          {
+            "name": "short_status",
+            "type": "u32"
+          },
+          {
+            "name": "invalid_status",
+            "type": "u32"
+          }
+        ],
+        "whole": {
+          "bytes": 2856,
+          "sha256": "2cb211be2503750a0308c2f4bca95e6136926727d1026dff6a07f7a15ab98811"
+        }
+      },
+      {
+        "name": "pit_rolling_write_pair",
+        "blocks": 3,
+        "operations": 15,
+        "definition_count": 20,
+        "definitions": [
+          {
+            "name": "output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "seconds",
+            "type": "u64"
+          },
+          {
+            "name": "nanoseconds",
+            "type": "u64"
+          },
+          {
+            "name": "first_byte",
+            "type": "u64"
+          },
+          {
+            "name": "w_output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "w_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "w_subseconds",
+            "type": "u64"
+          },
+          {
+            "name": "w_at",
+            "type": "u64"
+          },
+          {
+            "name": "eight",
+            "type": "u64"
+          },
+          {
+            "name": "one",
+            "type": "u64"
+          },
+          {
+            "name": "seconds_index",
+            "type": "usize"
+          },
+          {
+            "name": "subseconds_offset",
+            "type": "u64"
+          },
+          {
+            "name": "subseconds_index",
+            "type": "usize"
+          },
+          {
+            "name": "seconds_byte",
+            "type": "u8"
+          },
+          {
+            "name": "subseconds_byte",
+            "type": "u8"
+          },
+          {
+            "name": "next_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "next_subseconds",
+            "type": "u64"
+          },
+          {
+            "name": "next_at",
+            "type": "u64"
+          },
+          {
+            "name": "more_bytes",
+            "type": "bool"
+          },
+          {
+            "name": "success_status",
+            "type": "u32"
+          }
+        ],
+        "whole": {
+          "bytes": 1190,
+          "sha256": "1a2e1faa70021099350e04cf934b4e6fc2a43a3a46933e76e4932efd17a86726"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "from": "shape",
+        "to": "order",
+        "arguments": [
+          "output",
+          "snapshot",
+          "first",
+          "last"
+        ],
+        "types": [
+          "mutbuf",
+          "readbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "from": "shape",
+        "to": "short_output",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "from": "order",
+        "to": "first_record",
+        "arguments": [
+          "o_output",
+          "o_snapshot",
+          "o_first",
+          "o_last"
+        ],
+        "types": [
+          "mutbuf",
+          "readbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "from": "order",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "from": "first_record",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "from": "first_record",
+        "to": "last_record",
+        "arguments": [
+          "f_output",
+          "f_snapshot",
+          "f_first",
+          "f_last"
+        ],
+        "types": [
+          "mutbuf",
+          "readbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "from": "last_record",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "from": "last_record",
+        "to": "convert",
+        "arguments": [
+          "l_output",
+          "l_snapshot",
+          "l_first",
+          "l_last"
+        ],
+        "types": [
+          "mutbuf",
+          "readbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "shape",
+        "to": "header",
+        "arguments": [
+          "snapshot",
+          "wanted_epoch"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "shape",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "header",
+        "to": "query",
+        "arguments": [
+          "h_snapshot",
+          "h_wanted",
+          "epoch",
+          "capacity",
+          "limit",
+          "reads",
+          "busy"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "header",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "query",
+        "to": "window",
+        "arguments": [
+          "q_snapshot",
+          "q_wanted",
+          "q_epoch",
+          "q_capacity",
+          "q_limit",
+          "q_reads",
+          "q_busy"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "query",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "window",
+        "to": "locate",
+        "arguments": [
+          "w_snapshot",
+          "w_wanted",
+          "w_capacity",
+          "w_limit",
+          "w_reads",
+          "w_busy"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "window",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "locate",
+        "to": "record",
+        "arguments": [
+          "l_snapshot",
+          "l_wanted",
+          "previous",
+          "l_limit",
+          "l_reads",
+          "l_busy",
+          "record_offset"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "record",
+        "to": "loaded_count",
+        "arguments": [
+          "r_wanted",
+          "r_limit",
+          "loaded",
+          "r_offset"
+        ],
+        "types": [
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "record",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "loaded_count",
+        "to": "terminal",
+        "arguments": [
+          "c_loaded",
+          "c_offset"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "loaded_count",
+        "to": "armed",
+        "arguments": [
+          "c_loaded",
+          "c_offset"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "terminal",
+        "to": "success",
+        "arguments": [
+          "t_offset"
+        ],
+        "types": [
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "terminal",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "armed",
+        "to": "success",
+        "arguments": [
+          "a_offset"
+        ],
+        "types": [
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "armed",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "pit_rolling_snapshot_load64",
+        "from": "start",
+        "to": "byte",
+        "arguments": [
+          "snapshot",
+          "offset",
+          "first_index",
+          "first_shift",
+          "initial"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "pit_rolling_snapshot_load64",
+        "from": "byte",
+        "to": "byte",
+        "arguments": [
+          "b_snapshot",
+          "b_offset",
+          "next_index",
+          "next_shift",
+          "combined"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "pit_rolling_snapshot_load64",
+        "from": "byte",
+        "to": "done",
+        "arguments": [
+          "combined"
+        ],
+        "types": [
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "shape",
+        "to": "admission",
+        "arguments": [
+          "output",
+          "first",
+          "last",
+          "epoch_limit"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "shape",
+        "to": "short_view",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "admission",
+        "to": "delta",
+        "arguments": [
+          "a_output",
+          "a_first",
+          "a_last"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "admission",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "delta",
+        "to": "zero_pair",
+        "arguments": [
+          "d_output"
+        ],
+        "types": [
+          "mutbuf"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "delta",
+        "to": "elapsed_pair",
+        "arguments": [
+          "d_output",
+          "difference"
+        ],
+        "types": [
+          "mutbuf",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "zero_pair",
+        "to": "convert",
+        "arguments": [
+          "z_output",
+          "zero_seconds",
+          "zero_nanoseconds"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "elapsed_pair",
+        "to": "convert",
+        "arguments": [
+          "e_output",
+          "whole_seconds",
+          "normalized_nanoseconds"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "from": "start",
+        "to": "output_byte",
+        "arguments": [
+          "output",
+          "seconds",
+          "nanoseconds",
+          "first_byte"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "from": "output_byte",
+        "to": "output_byte",
+        "arguments": [
+          "w_output",
+          "next_seconds",
+          "next_subseconds",
+          "next_at"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "from": "output_byte",
+        "to": "success",
+        "arguments": [],
+        "types": []
+      }
+    ],
+    "calls": [
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "block": "first_record",
+        "target": "native_pit_rolling_snapshot_record_offset",
+        "arguments": [
+          "f_snapshot",
+          "f_first"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "block": "last_record",
+        "target": "native_pit_rolling_snapshot_record_offset",
+        "arguments": [
+          "l_snapshot",
+          "l_last"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "block": "convert",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "c_snapshot",
+          "limit_offset"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_interval_lower_timespec64",
+        "block": "convert",
+        "target": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "arguments": [
+          "c_output",
+          "c_first",
+          "c_last",
+          "epoch_limit"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64",
+          "u64"
+        ],
+        "result": "u32"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "magic_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "phase_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "epoch_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "period_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "capacity_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "reads_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "last_read_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "busy_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "limit_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "reserved_first_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "h_snapshot",
+          "reserved_last_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "r_snapshot",
+          "r_offset"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "r_snapshot",
+          "previous_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "r_snapshot",
+          "eoi_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "r_snapshot",
+          "isr_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "r_snapshot",
+          "status_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "r_snapshot",
+          "loaded_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "r_snapshot",
+          "record_reads_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "arguments": [
+          "r_snapshot",
+          "record_busy_at"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "convert",
+        "target": "pit_rolling_write_pair",
+        "arguments": [
+          "c_output",
+          "c_seconds",
+          "c_nanoseconds"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64"
+        ],
+        "result": "u32"
+      }
+    ],
+    "operations": 209,
+    "blocks": 32,
+    "load_sites": 1,
+    "store_sites": 2,
+    "examples": [
+      {
+        "name": "one-record",
+        "status": 0,
+        "pair": {
+          "seconds": "0",
+          "nanoseconds": "0"
+        }
+      },
+      {
+        "name": "adjacent",
+        "status": 0,
+        "pair": {
+          "seconds": "0",
+          "nanoseconds": "0"
+        }
+      },
+      {
+        "name": "one-credit",
+        "status": 0,
+        "pair": {
+          "seconds": "0",
+          "nanoseconds": "49427497"
+        }
+      },
+      {
+        "name": "largest-window",
+        "status": 0,
+        "pair": {
+          "seconds": "25",
+          "nanoseconds": "208023587"
+        }
+      },
+      {
+        "name": "after-wrap",
+        "status": 0,
+        "pair": {
+          "seconds": "25",
+          "nanoseconds": "208023587"
+        }
+      },
+      {
+        "name": "stale-first",
+        "status": 1,
+        "pair": null
+      },
+      {
+        "name": "thirty-two-second-origin-overwritten",
+        "status": 1,
+        "pair": null
+      },
+      {
+        "name": "terminal-excluded",
+        "status": 1,
+        "pair": null
+      },
+      {
+        "name": "last-active-before-terminal",
+        "status": 0,
+        "pair": {
+          "seconds": "25",
+          "nanoseconds": "158596090"
+        }
+      },
+      {
+        "name": "zero-first",
+        "status": 1,
+        "pair": null
+      },
+      {
+        "name": "reverse-order",
+        "status": 1,
+        "pair": null
+      },
+      {
+        "name": "future-label",
+        "status": 1,
+        "pair": null
+      },
+      {
+        "name": "maximum-absolute-epoch",
+        "status": 0,
+        "pair": {
+          "seconds": "25",
+          "nanoseconds": "208023587"
+        }
+      },
+      {
+        "name": "short-output-priority",
+        "status": 2,
+        "pair": null
+      }
+    ],
+    "maximum_retained_pair": {
+      "seconds": "25",
+      "nanoseconds": "208023587"
+    },
+    "scope": "New source-line, exact-string and independent integer relations only; no AST library, HIA evaluation, old method, compiler, native, device or guest execution."
+  },
+  "no_original_or_old_method_reexecution": true
+}

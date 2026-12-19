@@ -1,0 +1,173 @@
+{
+  "schema": "heptakernel.pit-rolling-snapshot-interval-independent-source-review.v1",
+  "status": "NO_SOURCE_FINDING_WITH_RETAINED_HISTORY_AND_PHYSICAL_PRECONDITIONS",
+  "reviewer": "/root/ordinary32_prepare",
+  "author_READY": "4deb920c2ca19b84c14e0b9d77c00649e6059c06",
+  "candidate": {
+    "git_blob": "4ffe4cce83ae2304bfc2cf1fb89688154c055dd1",
+    "bytes": 15774,
+    "sha256": "39dcd2e26a10ce8cc5a74ec230ca8632dba2f7df616195a5495f82457669292e"
+  },
+  "full_read_inputs": [
+    {
+      "git_blob": "4deb920c2ca19b84c14e0b9d77c00649e6059c06",
+      "bytes": 2298,
+      "sha256": "d68a6fba34d5c684e92d2c40bc315b5c92794e57a00a1b5ef757b162ecf83044"
+    },
+    {
+      "git_blob": "4ffe4cce83ae2304bfc2cf1fb89688154c055dd1",
+      "bytes": 15774,
+      "sha256": "39dcd2e26a10ce8cc5a74ec230ca8632dba2f7df616195a5495f82457669292e"
+    },
+    {
+      "git_blob": "34f1c041688b9646b0745c3405e5ed36361e4879",
+      "bytes": 4475,
+      "sha256": "f62b4b52095079d83bcfe7711a87e661c959557980357ff279af16c1c040077b"
+    },
+    {
+      "git_blob": "1e9cad36e8c6f06f128d71b12df1680d7e37483d",
+      "bytes": 25554,
+      "sha256": "2239af9ddcef0ac9e14a75074809e8ca5acdbd92d603fcd0f7943aa97c50cafc"
+    },
+    {
+      "git_blob": "86f51ad5dd4aa8d125201a424adbfecb5bda4cf3",
+      "bytes": 2810,
+      "sha256": "d7a43f8de0f1b084223293351b9f0dacf247f43db2575c9c0adb5cd4c54d3014"
+    },
+    {
+      "git_blob": "f28fe044790917cd995e9780cb7b23ea6aac8da9",
+      "bytes": 9652,
+      "sha256": "111b6c4aabc26418162994a4fb0a2c980a6586477badf18ba737df16bdeafc97"
+    },
+    {
+      "git_blob": "96f2eb312a9a0e672086e8cd01c24053f229bec6",
+      "bytes": 4161,
+      "sha256": "9d538ea5a2d97e3fbaef0d5d505d376051a417fa44dd6e88fef89bb5607fc31f"
+    }
+  ],
+  "findings": [],
+  "complete_composition": {
+    "header_bytes": 119,
+    "new_entry_bytes": 2064,
+    "whole_forward_equal": true,
+    "whole_inverse_parent_reconstruction": true,
+    "unchanged_complete_functions": 4,
+    "locator_reuse": {
+      "parent": "f28fe044790917cd995e9780cb7b23ea6aac8da9",
+      "parent_offset": 107,
+      "candidate_offset": 2183,
+      "bytes": 9545
+    },
+    "elapsed_reuse": {
+      "parent": "96f2eb312a9a0e672086e8cd01c24053f229bec6",
+      "parent_offset": 115,
+      "candidate_offset": 11728,
+      "bytes": 4046
+    },
+    "private_names_unchanged": true,
+    "export_only": "native_pit_rolling_snapshot_interval_lower_timespec64"
+  },
+  "types_and_closure": {
+    "public_signature": "(mutbuf,readbuf,u64,u64)->u32 effects(read,write,trap)",
+    "whole_functions": 5,
+    "whole_blocks": 32,
+    "whole_operations": 209,
+    "whole_edges": 39,
+    "whole_calls": 24,
+    "function_global_definition_counts": [
+      38,
+      168,
+      22,
+      51,
+      20
+    ],
+    "new_entry": {
+      "blocks": 7,
+      "operations": 18,
+      "definitions": 38,
+      "branch_edges": 8,
+      "calls": 4
+    },
+    "manual_and_source_line_review": "All five complete functions were read. Every function-wide definition is unique, each block operand resolves locally, complete phi type lists match target parameters, calls match declared argument/results and effect subsets, and returns match the function result. All four inherited bodies are byte-identical to their complete fixed parents.",
+    "call_boundary": "The two locator calls receive the same snapshot view and their corresponding full u64 labels. The extra load64 receives that same snapshot and constant offset104. The elapsed call receives unchanged output/first/last plus the freshly read u64 limit. Its u32 result is returned without narrowing or remapping.",
+    "integer_constants": "Decimal constants were read directly as BigInt, including UINT64_MAX and 18446744073709551598; no wide-u64 JSON Number calculation was used."
+  },
+  "ordered_contract": [
+    {
+      "step": 1,
+      "condition": "output length <16",
+      "effect": "normal return2 before any snapshot byte read or store"
+    },
+    {
+      "step": 2,
+      "condition": "output adequate but not 1<=first<=last",
+      "effect": "normal return1 before locator calls or stores"
+    },
+    {
+      "step": 3,
+      "condition": "either unchanged locator returns UINT64_MAX",
+      "effect": "normal return1 after that locator, without output stores"
+    },
+    {
+      "step": 4,
+      "condition": "both locator calls succeed",
+      "effect": "read complete limit qword at snapshot offset104; snapshot shape and metadata were admitted twice under the same immutable-snapshot premise"
+    },
+    {
+      "step": 5,
+      "condition": "elapsed helper rejects last>=limit or its retained admission",
+      "effect": "normal return1 without stores; a retained terminal record does not authorize an active endpoint"
+    },
+    {
+      "step": 6,
+      "condition": "all admissions and memory operations complete normally",
+      "effect": "normal return0 after exactly16 byte stores, first8 LE seconds and next8 LE normalized nanoseconds; output tail is unchanged"
+    }
+  ],
+  "integer_argument": {
+    "retained_distance": "Both complete locator calls use one immutable snapshot with 1<=C<=512 and 1<=first<=last<=E<=L. The first retention guard gives E-first<C, hence 0<=last-first<=E-first<C and d<=C-1<=511. No label subtraction wraps.",
+    "credited_windows": "The unchanged elapsed source uses w=max(d-1,0). Therefore 0<=w<=510. Equal or adjacent labels produce exactly the zero pair; larger distances credit d-1 windows.",
+    "safe_arithmetic": "In this composed domain w<1193182, so the provider quotient is zero and the remainder is w. w*58976<=30077760. All subsequent remainder/division operations use the positive constant1193182. fractional_cycles<1193182, so fractional_cycles*1000000000<1193182000000000<2^64. Seconds are at most25 and nanoseconds are normalized below1000000000. All relevant wrapping operations equal mathematical arithmetic.",
+    "maximum_pair": "At w=510, 30077760 credited cycles yield (25,208023587). This is the largest pair ordered by duration, not an independent upper bound of208023587 on every nanosecond field.",
+    "large_labels": "Absolute labels as large as18446744073709551597 are admitted when retained and below the limit. Their magnitude does not enlarge d or require overflowing duration arithmetic.",
+    "history_limit": "The prospective rolling lifetime may exceed512, but this snapshot retains only C<=512 records. An overwritten origin is refused. No32/60-second history or missing record is reconstructed by this helper."
+  },
+  "memory_argument": {
+    "logical_load_bound": "Two locators use at most19 eight-byte metadata reads each; one additional eight-byte limit read gives at most312 logical HIA byte loads.",
+    "metadata_extent": "A valid record offset is at most114592. Its last metadata byte is offset+56+7<=114655. The extra header read ends at111. The160-byte frame payload is not read.",
+    "output_extent": "The unmodified writer iterates i=0..7, storing at i and i+8. Thus the only output indices are0..15, exactly16 bytes on normal success; the preceding output length guard and stable descriptor preserve bounds. Shift count8 is below64.",
+    "no_write_refusals": "All input/locator/elapsed admission failures precede the first output store. The normal refusal paths have zero output stores. A trap during a write has no transactional rollback guarantee.",
+    "physical_conditions": "Legal stable descriptors/mappings/lifetimes, immutable complete snapshot, exclusive output physically disjoint from the entire snapshot, no concurrent/asynchronous interference, and normal relevant memory operations remain explicit assumptions."
+  },
+  "provenance_boundary": "The byte/header/record checks do not authenticate hardware events, common-generation history, PIT timing, ownership, real elapsed time or scheduling progress. A physical lower-bound interpretation additionally requires those original clock premises.",
+  "documentation_revision": {
+    "adopted_READY": "4deb920c2ca19b84c14e0b9d77c00649e6059c06",
+    "adopted_derivation": "1e9cad36e8c6f06f128d71b12df1680d7e37483d",
+    "current_display_and_source_capacity_maximum": 512,
+    "author_reported_historical_capacity_typo": 513,
+    "source_identity_unchanged_by_document_revision": true
+  },
+  "new_saved_text_observation": {
+    "status": "PASS",
+    "method_identity": {
+      "bytes": 8904,
+      "sha256": "d8a43550837ea48b60ef58c35270727bad9f5bbc7c4e296d47e9534323aba6a4"
+    },
+    "check_count": 1761
+  },
+  "finite_integer_examples": 14,
+  "scope": {
+    "new_independent_source_line_integer_passes": 1,
+    "AST_library_calls": 0,
+    "HIA_interpretations": 0,
+    "author_or_old_method_calls": 0,
+    "compiler_calls": 0,
+    "native_calls": 0,
+    "device_calls": 0,
+    "guest_calls": 0,
+    "ref_writes": 0,
+    "compiler_profile_and_machine_ABI": "NOT_OBSERVED",
+    "default_caller_changed": false,
+    "whole_system_gates_closed": 0
+  }
+}
