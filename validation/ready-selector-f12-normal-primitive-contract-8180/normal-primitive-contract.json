@@ -1,0 +1,183 @@
+{
+  "schema": "heptakernel.f12-normal-atomic-fence-contract.v1",
+  "status": "CONDITIONAL_NORMAL_PRIMITIVE_CONTRACT_DRAFT",
+  "evidence_level": "Written ISA contract and project composition obligations; not a new machine proof, runtime observation, or admission.",
+  "fixed_evidence": {
+    "whole_hia_source": {
+      "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+      "bytes": 85613,
+      "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5"
+    },
+    "f12_function": {
+      "bytes": 3613,
+      "sha256": "5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8",
+      "git_blob": "d2ca96708288209b36773c066e6fdb644f098555"
+    },
+    "whole_object": {
+      "bytes": 73120,
+      "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469",
+      "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd"
+    },
+    "source_scope_ready": "40a6d901f198e27a6811730cd72b0ec131a0d099",
+    "source_contract": "7b156686333a36837a43f00720c1c56eb00b8420",
+    "source_peer": "9508c94b7b51db947c60ae27d52a8409c45594f3",
+    "helper_result": "3936f807a7b4217057fb47cd8006eef3a29215f6",
+    "callsite_result": "e37934c7f9205f8322307a1d0319294975a1342c",
+    "cmpxchg_bytes": {
+      "text_offset": 24882,
+      "raw_hex": "f0480fb10a",
+      "prior_read_only_terminal": "bec763"
+    },
+    "fence": {
+      "source_block": "success",
+      "source_operation": "x86.fence.mfence()",
+      "expected_encoding": "0faef0",
+      "new_suffix_decode_and_postatomic_relation": "SEPARATE_PENDING_WORK"
+    }
+  },
+  "domain": "a, e, d, q are 64-bit bit patterns.",
+  "cell": {
+    "name": "S",
+    "width_bytes": 8,
+    "endian": "little",
+    "address": "The same eight physical bytes reached by admitted translation of [a,a+8).",
+    "q": "Value read from S at this particular atomic event in the admitted history; not assumed equal to before, expected, entry memory, or later return-time memory."
+  },
+  "normal_cmpxchg64": {
+    "references": [
+      "CMPXCHG",
+      "LOCK",
+      "SYSTEM_LOCK"
+    ],
+    "encoding": "f0 48 0f b1 0a",
+    "form": "LOCK CMPXCHG qword ptr [RDX], RCX; implicit RAX",
+    "prestate": {
+      "RDX": "a",
+      "RAX": "e",
+      "RCX": "d"
+    },
+    "operation": "compare_exchange_old64(S,e,d)",
+    "cases": [
+      {
+        "when": "q==e",
+        "destination_write": "d",
+        "RAX": "q (equal to e)",
+        "ZF": 1
+      },
+      {
+        "when": "q!=e",
+        "destination_write": "q",
+        "RAX": "q",
+        "ZF": 0
+      }
+    ],
+    "permissions": "Full operand read/write authority is required on both outcomes; failed comparison is not a read-only operation.",
+    "flags": "CF/PF/AF/SF/OF are comparison results, not preserved input flags; a client may conservatively forget them.",
+    "registers": "For this exact normal instruction, every GPR other than RAX is unchanged; in particular RDX/RCX/RSP/RBP are unchanged.",
+    "control": "Normal fallthrough is five bytes in the admitted code mapping.",
+    "frame": "Only S is written as abstract program data by this event under physical separation. Paging metadata, caches, coherence traffic and other actors' actions are outside that frame statement.",
+    "derivation": "Equal case leaves RAX=e=q; unequal case loads q into RAX. Thus the normal returned old value is q in both cases.",
+    "qualification": "Paper instantiation of referenced ISA semantics only; no instruction, target or simulator execution."
+  },
+  "environment": {
+    "classification": "Explicit sufficient premises proposed here, not facts proved by HIA guards or object bytes.",
+    "execution": [
+      "Fixed admitted x86-64 code and instruction features; no transactional-abort semantics.",
+      "All steps claimed normal actually complete normally. Fault/exception dispatch, VM exits and asynchronous control transfer are outside this transition.",
+      "Code, translations, lifetimes, caller inputs/results and private activation remain valid. Existing probe, CALL/RET, register and CET premises are retained."
+    ],
+    "target_memory": [
+      "Ordinary coherent WB RAM, eight-byte aligned and wholly within one admitted cache line. MMIO, WC semaphores, non-coherent DMA and device/persistence protocols are excluded.",
+      "Every operand byte has effective read and write permission and a stable valid translation in the actual execution context.",
+      "S is physically disjoint from code, complete caller/helper activation and control cells, external arguments/results and other private proof-owned cells.",
+      "Any aliases preserve the same physical object, lifetime and consistent memory type. Different virtual addresses alone do not prove disjointness.",
+      "All concurrent participants use the same admitted eight-byte object and a compatible access discipline; no overlapping mixed-width accesses or non-temporal accesses to the semaphore cache line."
+    ],
+    "f12_stack": {
+      "relative_to": "f12 RBP P",
+      "complete_activation_half_open": [
+        -4432,
+        16
+      ],
+      "includes": "f12/f38/f39 local and saved/incoming control cells",
+      "geometry_is_not_mapping_or_physical_separation": true
+    },
+    "concurrency": [
+      "Other actors may change S before or after the atomic event; q is selected by the memory history.",
+      "Code, private frames and input/result ownership are preserved; asynchronous interference with these invariants is excluded.",
+      "Exclusive S ownership for the whole call is an optional stronger premise, not a conclusion or a necessary premise for this individual event relation.",
+      "Successful CAS does not lock S until RET. Another actor may overwrite it before MFENCE or return."
+    ]
+  },
+  "normal_mfence": {
+    "references": [
+      "MFENCE",
+      "LOCK_ORDER",
+      "MEMORY_TYPES"
+    ],
+    "encoding": "0f ae f0",
+    "order": "Earlier program-order loads/stores of this processor become globally visible before later program-order loads/stores.",
+    "limits": [
+      "Not instruction-stream serialization or a ban on speculative cache fills.",
+      "Not another thread's read acknowledgement or a promise S still contains d.",
+      "No persistence, device completion, IRQ masking, preemption disabling, scheduling, fairness or complete-protocol guarantee is assigned."
+    ],
+    "completion": "Availability and normal completion remain premises; no return is inferred if this instruction or the remaining epilogue fails.",
+    "preservation": "The existing fence is retained; this draft does not justify removing it using LOCK ordering."
+  },
+  "f12_composition": {
+    "source_contract": "7b156686333a36837a43f00720c1c56eb00b8420",
+    "definitions": {
+      "B": "before & 0xffffffff",
+      "G": "before >> 32",
+      "afterbits": "B on admitted empty route; B XOR (1 << pick) on admitted matching claim route",
+      "e": "((G+1)<<32) | afterbits",
+      "d": "((G+2)<<32) | B"
+    },
+    "precondition": "Source guards and route conditions hold, and a separate machine boundary relation establishes RDX=a, RAX=e, RCX=d at LOCK.",
+    "source_Q": "Instantiate opaque Q=q only after machine boundary and postinstruction value transport have been justified.",
+    "routes": [
+      {
+        "when": "q==e",
+        "source_control": "success",
+        "normal_return": "0 only after MFENCE and all remaining stores/epilogue/RET complete normally.",
+        "cell_at_event": "d",
+        "cell_at_return": "No fixed value in the concurrent profile."
+      },
+      {
+        "when": "q!=e",
+        "source_control": "stale",
+        "normal_return": "66 only after remaining stores/epilogue/RET complete normally; no source MFENCE on this route.",
+        "cell_at_event": "q",
+        "cell_at_return": "No unchanged-cell promise in the concurrent profile."
+      },
+      {
+        "when": "source guard rejects before primitive",
+        "source_control": "invalid",
+        "normal_return": "65 under that route's separate normal machine correspondence.",
+        "atomic_effect": "No source primitive invocation on this route."
+      }
+    ],
+    "later_failure": "If CAS commits and a later fence or epilogue fails, no normal return or automatic rollback is asserted.",
+    "unproved": [
+      "complete pre-LOCK machine relation",
+      "post-LOCK flags/value transport",
+      "full f12 normal refinement",
+      "actual mappings and permissions",
+      "scheduler/CAS protocol correctness",
+      "ABA prevention",
+      "whole-kernel/SMP qualification"
+    ]
+  },
+  "scope": {
+    "documentation_only": true,
+    "new_author_model_calls": 0,
+    "old_method_calls": 0,
+    "compiler_calls": 0,
+    "CPU_or_emulator_target_calls": 0,
+    "object_loads": 0,
+    "guest_boots": 0,
+    "hardware_configuration_changes": 0,
+    "git_ref_updates": 0
+  }
+}
