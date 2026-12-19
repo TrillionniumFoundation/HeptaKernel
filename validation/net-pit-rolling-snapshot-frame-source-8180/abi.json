@@ -1,0 +1,163 @@
+{
+  "schema": "heptakernel.pit-rolling-snapshot-frame-abi.v1",
+  "status": "NEW_HIA_SOURCE_ONLY_NOT_COMPILED_OR_CALLED",
+  "source": {
+    "path": "src/net_pit_rolling_snapshot_frame.hepta.in",
+    "bytes": 11616,
+    "sha256": "43379beb2cfcb0579e03a4b2b67d3bc3cb124809fff9186e96cbdcbe2a91de1b",
+    "git_blob": "0f7fb5228e5e059ce34fbf0ba967863d4a0e47c8"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "output_profile": "selfhost_elf",
+  "exports": [
+    "native_pit_rolling_snapshot_frame"
+  ],
+  "function": {
+    "name": "native_pit_rolling_snapshot_frame",
+    "parameters": [
+      {
+        "name": "snapshot",
+        "type": "readbuf",
+        "meaning": "A legal stable immutable complete114816-byte rolling-clock snapshot; output is physically disjoint."
+      },
+      {
+        "name": "wanted_epoch",
+        "type": "u64",
+        "meaning": "Global published epoch requested from the retained ring. All locator guards are preserved."
+      },
+      {
+        "name": "output",
+        "type": "mutbuf",
+        "meaning": "A legal exclusive writable view. A length below160 is refused before calling the locator."
+      }
+    ],
+    "result": "u64",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ]
+  },
+  "returned_status": [
+    {
+      "value": "2",
+      "condition": "output length<160",
+      "precedence": "first",
+      "snapshot_locator_calls": 0,
+      "snapshot_byte_loads": 0,
+      "output_byte_stores": 0,
+      "output_unchanged": true
+    },
+    {
+      "value": "1",
+      "condition": "output length>=160 and unchanged locator returnsUINT64_MAX",
+      "precedence": "after output size guard",
+      "snapshot_locator_calls": 1,
+      "snapshot_byte_loads_maximum": 152,
+      "output_byte_stores": 0,
+      "output_unchanged": true
+    },
+    {
+      "value": "0",
+      "condition": "unchanged locator succeeds and all160 byte-copy operations complete normally",
+      "snapshot_locator_calls": 1,
+      "snapshot_byte_loads_maximum": 312,
+      "output_byte_stores": 160,
+      "output_value": "output[0:160] equals the stable snapshot[record_offset+64:record_offset+224]."
+    }
+  ],
+  "copy": {
+    "source_relative_start": "record_offset+64",
+    "bytes": 160,
+    "destination_start": 0,
+    "destination_exclusive_end": 160,
+    "output_tail_unchanged": true,
+    "no_snapshot_writes": true,
+    "no_metadata_copied": true,
+    "frame_format_interpreted": false,
+    "loop_bound_independent_of_epoch": true
+  },
+  "logical_buffer_operation_bounds": {
+    "locator_byte_loads_maximum": 152,
+    "payload_byte_loads": 160,
+    "total_byte_loads_maximum": 312,
+    "payload_byte_stores_maximum": 160,
+    "scope": "HIA buffer operations; not a bound on all generated CPU memory accesses."
+  },
+  "inherited_locator": {
+    "source": {
+      "bytes": 9652,
+      "sha256": "111b6c4aabc26418162994a4fb0a2c980a6586477badf18ba737df16bdeafc97",
+      "git_blob": "f28fe044790917cd995e9780cb7b23ea6aac8da9"
+    },
+    "complete_functions_unchanged": [
+      "native_pit_rolling_snapshot_record_offset",
+      "pit_rolling_snapshot_load64"
+    ],
+    "exported_from_this_component": false,
+    "snapshot_bytes": 114816,
+    "record_bytes": 224,
+    "metadata_bytes": 64,
+    "payload_bytes": 160,
+    "success_record_offset_range": [
+      "128",
+      "114592"
+    ],
+    "maximum_payload_byte_index": "114815",
+    "phase2_epoch_strictly_below_limit": true,
+    "phase3_can_equal_limit": true,
+    "saved_counter_policy": "Inclusive<=1048576 is retained; no native clock admission is changed.",
+    "terminal_loaded_count_rule_preserved": true
+  },
+  "required_conditions": [
+    "Both buffer descriptors, backing mappings and lifetimes are legal and stable for this call.",
+    "The snapshot is an immutable quiescent copy throughout validation and copying.",
+    "The entire output view is exclusive and physically disjoint from the snapshot; different virtual addresses alone do not establish this.",
+    "No concurrent or asynchronous writer changes the input, output, descriptors or private execution state.",
+    "Normal buffer operation completion is required for returned-status and exact-copy claims; traps are not mapped to status1/2."
+  ],
+  "qualifications": {
+    "source_only": true,
+    "HIA_calls": 0,
+    "AST_calls": 0,
+    "compiler_calls": 0,
+    "target_calls": 0,
+    "device_calls": 0,
+    "guest_calls": 0,
+    "old_method_calls": 0,
+    "source_byte_copy_interpreter_calls": 0,
+    "native_register_or_metadata_ABI_observed": false,
+    "frame_hardware_authenticity": false,
+    "trace_equivalence": false,
+    "production_default_changed": false,
+    "existing_callers_changed": false,
+    "qualified_catalog_changed": false,
+    "whole_system_gates_closed": 0
+  },
+  "dependencies": [
+    {
+      "role": "complete locator",
+      "bytes": 9652,
+      "sha256": "111b6c4aabc26418162994a4fb0a2c980a6586477badf18ba737df16bdeafc97",
+      "git_blob": "f28fe044790917cd995e9780cb7b23ea6aac8da9"
+    },
+    {
+      "role": "existing byte-store grammar",
+      "bytes": 3657,
+      "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+      "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+    },
+    {
+      "role": "existing readbuf/mutbuf source grammar",
+      "bytes": 2603,
+      "sha256": "51c93525d9e7f01e80ce06518be533894e1d769fb2d19e29910a2beebd3a66fb",
+      "git_blob": "064214d86b7e0c211cf0f58e46103ab2bc77d486"
+    }
+  ],
+  "remaining_obligations": [
+    "Independent complete-source review.",
+    "Separate compiler/link-view/readbuf-mutbuf ABI and runtime qualification.",
+    "Actual caller adoption and a proven immutable snapshot capture/ownership path.",
+    "The160-byte payload's native frame authenticity and hardware/event correspondence."
+  ]
+}

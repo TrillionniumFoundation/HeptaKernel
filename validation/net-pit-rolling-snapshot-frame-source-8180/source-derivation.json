@@ -1,0 +1,1619 @@
+{
+  "schema": "heptakernel.pit-rolling-frame-copy-source-text-relations.v1",
+  "status": "NEW_SOURCE_TEXT_INVENTORY_AND_COMPLETE_REUSE_MATCH_NO_HIA_OR_AST",
+  "source": {
+    "bytes": 11616,
+    "sha256": "43379beb2cfcb0579e03a4b2b67d3bc3cb124809fff9186e96cbdcbe2a91de1b",
+    "git_blob": "0f7fb5228e5e059ce34fbf0ba967863d4a0e47c8"
+  },
+  "locator": {
+    "bytes": 9652,
+    "sha256": "111b6c4aabc26418162994a4fb0a2c980a6586477badf18ba737df16bdeafc97",
+    "git_blob": "f28fe044790917cd995e9780cb7b23ea6aac8da9"
+  },
+  "header": {
+    "original": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(native_pit_rolling_snapshot_record_offset)\n",
+    "candidate": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(native_pit_rolling_snapshot_frame)\n",
+    "profile_unchanged": true,
+    "only_new_frame_function_exported": true
+  },
+  "added_function": "fn native_pit_rolling_snapshot_frame(snapshot:readbuf,wanted_epoch:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(shape)\nblock shape(snapshot:readbuf,wanted_epoch:u64,output:mutbuf)\n  output_size:usize = buffer.len(output)\n  required_size:usize = const() {\"value\":160}\n  output_sufficient:bool = compare.ge(output_size,required_size)\n  branch output_sufficient locate(snapshot,wanted_epoch,output) short_output()\nblock locate(l_snapshot:readbuf,l_wanted:u64,l_output:mutbuf)\n  record_offset:u64 = call(l_snapshot,l_wanted) {\"function\":\"native_pit_rolling_snapshot_record_offset\"}\n  invalid_offset:u64 = const() {\"value\":18446744073709551615}\n  record_invalid:bool = compare.eq(record_offset,invalid_offset)\n  branch record_invalid invalid() begin_frame(l_snapshot,l_output,record_offset)\nblock begin_frame(f_snapshot:readbuf,f_output:mutbuf,f_record_offset:u64)\n  metadata_size:u64 = const() {\"value\":64}\n  frame_begin:u64 = int.add.wrap(f_record_offset,metadata_size)\n  first_byte:u64 = const() {\"value\":0}\n  jump copy_byte(f_snapshot,f_output,frame_begin,first_byte)\nblock copy_byte(c_snapshot:readbuf,c_output:mutbuf,c_frame_begin:u64,c_byte:u64)\n  absolute_byte:u64 = int.add.wrap(c_frame_begin,c_byte)\n  source_index:usize = int.cast(absolute_byte) {\"mode\":\"wrap\"}\n  destination_index:usize = int.cast(c_byte) {\"mode\":\"wrap\"}\n  frame_byte:u8 = buffer.load(c_snapshot,source_index)\n  _ = buffer.store(c_output,destination_index,frame_byte)\n  byte_step:u64 = const() {\"value\":1}\n  frame_bytes:u64 = const() {\"value\":160}\n  next_byte:u64 = int.add.wrap(c_byte,byte_step)\n  more_bytes:bool = compare.lt(next_byte,frame_bytes)\n  branch more_bytes copy_byte(c_snapshot,c_output,c_frame_begin,next_byte) success()\nblock success()\n  success_status:u64 = const() {\"value\":0}\n  ret(success_status)\nblock invalid()\n  invalid_status:u64 = const() {\"value\":1}\n  ret(invalid_status)\nblock short_output()\n  short_status:u64 = const() {\"value\":2}\n  ret(short_status)\nend\n",
+  "added_function_identity": {
+    "bytes": 1972,
+    "sha256": "b638ede72e3d52acf43453bf62e6f5ad99879a3623e20c64eecabec1a430310a",
+    "git_blob": "53294beee8d053c04657171052260c6faf986a2c"
+  },
+  "inherited_contiguous_interval": {
+    "old_offset": 107,
+    "new_offset": 2071,
+    "bytes": 9545,
+    "identity": {
+      "bytes": 9545,
+      "sha256": "a36127d76d076d4fcd818a0ccefa7114df191c5fd2d3c2ebe182db3fca11c113",
+      "git_blob": "f7776ec973055b654846f658253c7203549e3e14"
+    }
+  },
+  "inherited_functions": [
+    {
+      "name": "native_pit_rolling_snapshot_record_offset",
+      "old_offset": 107,
+      "new_offset": 2071,
+      "bytes": 8520,
+      "identity": {
+        "bytes": 8520,
+        "sha256": "aa1aaa04547d1a9c9f626cf43aaffe86e6bdfb1871a53a92805cb0e81b726e35",
+        "git_blob": "e2d53f97b8c9e8dc5e99c8a00aa0188ba3ec7050"
+      },
+      "complete_bytes_equal": true
+    },
+    {
+      "name": "pit_rolling_snapshot_load64",
+      "old_offset": 8627,
+      "new_offset": 10591,
+      "bytes": 1025,
+      "identity": {
+        "bytes": 1025,
+        "sha256": "8e95e7343b70feea65c41efb49a4b617d4cc15ea124eb0760a110f1a5320a6ce",
+        "git_blob": "8300014e922ba76710824997cb38ff49c129686e"
+      },
+      "complete_bytes_equal": true
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true,
+  "functions": [
+    {
+      "name": "native_pit_rolling_snapshot_frame",
+      "offset": 99,
+      "identity": {
+        "bytes": 1972,
+        "sha256": "b638ede72e3d52acf43453bf62e6f5ad99879a3623e20c64eecabec1a430310a",
+        "git_blob": "53294beee8d053c04657171052260c6faf986a2c"
+      },
+      "blocks": [
+        "shape",
+        "locate",
+        "begin_frame",
+        "copy_byte",
+        "success",
+        "invalid",
+        "short_output"
+      ],
+      "typed_assignments": 20,
+      "void_operations": 1,
+      "operations": 21,
+      "control_edges": 7,
+      "calls": 1,
+      "syntactic_load_sites": 1,
+      "syntactic_store_sites": 1,
+      "function_unique_definitions": 33,
+      "definitions": [
+        {
+          "name": "snapshot",
+          "type": "readbuf",
+          "block": "shape",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "wanted_epoch",
+          "type": "u64",
+          "block": "shape",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "output",
+          "type": "mutbuf",
+          "block": "shape",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "output_size",
+          "type": "usize",
+          "block": "shape",
+          "kind": "assignment"
+        },
+        {
+          "name": "required_size",
+          "type": "usize",
+          "block": "shape",
+          "kind": "assignment"
+        },
+        {
+          "name": "output_sufficient",
+          "type": "bool",
+          "block": "shape",
+          "kind": "assignment"
+        },
+        {
+          "name": "l_snapshot",
+          "type": "readbuf",
+          "block": "locate",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "l_wanted",
+          "type": "u64",
+          "block": "locate",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "l_output",
+          "type": "mutbuf",
+          "block": "locate",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "record_offset",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "invalid_offset",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "record_invalid",
+          "type": "bool",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "f_snapshot",
+          "type": "readbuf",
+          "block": "begin_frame",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "f_output",
+          "type": "mutbuf",
+          "block": "begin_frame",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "f_record_offset",
+          "type": "u64",
+          "block": "begin_frame",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "metadata_size",
+          "type": "u64",
+          "block": "begin_frame",
+          "kind": "assignment"
+        },
+        {
+          "name": "frame_begin",
+          "type": "u64",
+          "block": "begin_frame",
+          "kind": "assignment"
+        },
+        {
+          "name": "first_byte",
+          "type": "u64",
+          "block": "begin_frame",
+          "kind": "assignment"
+        },
+        {
+          "name": "c_snapshot",
+          "type": "readbuf",
+          "block": "copy_byte",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "c_output",
+          "type": "mutbuf",
+          "block": "copy_byte",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "c_frame_begin",
+          "type": "u64",
+          "block": "copy_byte",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "c_byte",
+          "type": "u64",
+          "block": "copy_byte",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "absolute_byte",
+          "type": "u64",
+          "block": "copy_byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "source_index",
+          "type": "usize",
+          "block": "copy_byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "destination_index",
+          "type": "usize",
+          "block": "copy_byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "frame_byte",
+          "type": "u8",
+          "block": "copy_byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "byte_step",
+          "type": "u64",
+          "block": "copy_byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "frame_bytes",
+          "type": "u64",
+          "block": "copy_byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "next_byte",
+          "type": "u64",
+          "block": "copy_byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "more_bytes",
+          "type": "bool",
+          "block": "copy_byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "success_status",
+          "type": "u64",
+          "block": "success",
+          "kind": "assignment"
+        },
+        {
+          "name": "invalid_status",
+          "type": "u64",
+          "block": "invalid",
+          "kind": "assignment"
+        },
+        {
+          "name": "short_status",
+          "type": "u64",
+          "block": "short_output",
+          "kind": "assignment"
+        }
+      ]
+    },
+    {
+      "name": "native_pit_rolling_snapshot_record_offset",
+      "offset": 2071,
+      "identity": {
+        "bytes": 8520,
+        "sha256": "aa1aaa04547d1a9c9f626cf43aaffe86e6bdfb1871a53a92805cb0e81b726e35",
+        "git_blob": "e2d53f97b8c9e8dc5e99c8a00aa0188ba3ec7050"
+      },
+      "blocks": [
+        "shape",
+        "header",
+        "query",
+        "window",
+        "locate",
+        "record",
+        "loaded_count",
+        "terminal",
+        "armed",
+        "success",
+        "invalid"
+      ],
+      "typed_assignments": 128,
+      "void_operations": 0,
+      "operations": 128,
+      "control_edges": 17,
+      "calls": 19,
+      "syntactic_load_sites": 0,
+      "syntactic_store_sites": 0,
+      "function_unique_definitions": 168,
+      "definitions": [
+        {
+          "name": "snapshot",
+          "type": "readbuf",
+          "block": "shape",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "wanted_epoch",
+          "type": "u64",
+          "block": "shape",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "snapshot_size",
+          "type": "usize",
+          "block": "shape",
+          "kind": "assignment"
+        },
+        {
+          "name": "required_size",
+          "type": "usize",
+          "block": "shape",
+          "kind": "assignment"
+        },
+        {
+          "name": "complete_snapshot",
+          "type": "bool",
+          "block": "shape",
+          "kind": "assignment"
+        },
+        {
+          "name": "h_snapshot",
+          "type": "readbuf",
+          "block": "header",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "h_wanted",
+          "type": "u64",
+          "block": "header",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "magic_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "phase_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "epoch_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "period_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "capacity_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "reads_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "last_read_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "busy_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "limit_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "reserved_first_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "reserved_last_at",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "magic",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "phase",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "epoch",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "period",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "capacity",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "reads",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "last_read",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "busy",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "limit",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "reserved_first",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "reserved_last",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "expected_magic",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "active_phase",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "stopped_phase",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "expected_period",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "first_capacity",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "last_capacity",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "first_limit",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "last_limit",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "maximum_count",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "zero",
+          "type": "u64",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "magic_valid",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "phase_low",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "phase_high",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "period_valid",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "capacity_low",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "capacity_high",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "limit_low",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "limit_high",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "epoch_bounded",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "last_read_bounded",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "reads_bounded",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "busy_bounded",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "first_reserved_zero",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "last_reserved_zero",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "is_stopped",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "epoch_active",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "phase_epoch_valid",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_1",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_2",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_3",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_4",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_5",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_6",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_7",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_8",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_9",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_10",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_11",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_12",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid_13",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "valid",
+          "type": "bool",
+          "block": "header",
+          "kind": "assignment"
+        },
+        {
+          "name": "q_snapshot",
+          "type": "readbuf",
+          "block": "query",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "q_wanted",
+          "type": "u64",
+          "block": "query",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "q_epoch",
+          "type": "u64",
+          "block": "query",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "q_capacity",
+          "type": "u64",
+          "block": "query",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "q_limit",
+          "type": "u64",
+          "block": "query",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "q_reads",
+          "type": "u64",
+          "block": "query",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "q_busy",
+          "type": "u64",
+          "block": "query",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "first_epoch",
+          "type": "u64",
+          "block": "query",
+          "kind": "assignment"
+        },
+        {
+          "name": "positive",
+          "type": "bool",
+          "block": "query",
+          "kind": "assignment"
+        },
+        {
+          "name": "published",
+          "type": "bool",
+          "block": "query",
+          "kind": "assignment"
+        },
+        {
+          "name": "eligible",
+          "type": "bool",
+          "block": "query",
+          "kind": "assignment"
+        },
+        {
+          "name": "w_snapshot",
+          "type": "readbuf",
+          "block": "window",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "w_wanted",
+          "type": "u64",
+          "block": "window",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "w_epoch",
+          "type": "u64",
+          "block": "window",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "w_capacity",
+          "type": "u64",
+          "block": "window",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "w_limit",
+          "type": "u64",
+          "block": "window",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "w_reads",
+          "type": "u64",
+          "block": "window",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "w_busy",
+          "type": "u64",
+          "block": "window",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "age",
+          "type": "u64",
+          "block": "window",
+          "kind": "assignment"
+        },
+        {
+          "name": "retained",
+          "type": "bool",
+          "block": "window",
+          "kind": "assignment"
+        },
+        {
+          "name": "l_snapshot",
+          "type": "readbuf",
+          "block": "locate",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "l_wanted",
+          "type": "u64",
+          "block": "locate",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "l_capacity",
+          "type": "u64",
+          "block": "locate",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "l_limit",
+          "type": "u64",
+          "block": "locate",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "l_reads",
+          "type": "u64",
+          "block": "locate",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "l_busy",
+          "type": "u64",
+          "block": "locate",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "locate_one",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "previous",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "turns",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "used",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "slot",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "record_size",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "header_size",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "displacement",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "record_offset",
+          "type": "u64",
+          "block": "locate",
+          "kind": "assignment"
+        },
+        {
+          "name": "r_snapshot",
+          "type": "readbuf",
+          "block": "record",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "r_wanted",
+          "type": "u64",
+          "block": "record",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "r_previous",
+          "type": "u64",
+          "block": "record",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "r_limit",
+          "type": "u64",
+          "block": "record",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "r_reads",
+          "type": "u64",
+          "block": "record",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "r_busy",
+          "type": "u64",
+          "block": "record",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "r_offset",
+          "type": "u64",
+          "block": "record",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "eight",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "sixteen",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "twenty_four",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "thirty_two",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "forty",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "forty_eight",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "fifty_six",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "previous_at",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "eoi_at",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "isr_at",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "status_at",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "loaded_at",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "record_reads_at",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "record_busy_at",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "recorded_epoch",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "recorded_previous",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "eoi",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "isr",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "status",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "loaded",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "recorded_reads",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "recorded_busy",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "record_one",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "record_zero",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "expired_status",
+          "type": "u64",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "epoch_matches",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "previous_matches",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "eoi_valid",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "isr_valid",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "status_valid",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "reads_ordered",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "busy_ordered",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "fields_1",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "fields_2",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "fields_3",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "fields_4",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "fields_5",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "fields_valid",
+          "type": "bool",
+          "block": "record",
+          "kind": "assignment"
+        },
+        {
+          "name": "c_wanted",
+          "type": "u64",
+          "block": "loaded_count",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "c_limit",
+          "type": "u64",
+          "block": "loaded_count",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "c_loaded",
+          "type": "u64",
+          "block": "loaded_count",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "c_offset",
+          "type": "u64",
+          "block": "loaded_count",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "at_terminal_limit",
+          "type": "bool",
+          "block": "loaded_count",
+          "kind": "assignment"
+        },
+        {
+          "name": "t_loaded",
+          "type": "u64",
+          "block": "terminal",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "t_offset",
+          "type": "u64",
+          "block": "terminal",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "terminal_expected_zero",
+          "type": "u64",
+          "block": "terminal",
+          "kind": "assignment"
+        },
+        {
+          "name": "terminal_zero",
+          "type": "bool",
+          "block": "terminal",
+          "kind": "assignment"
+        },
+        {
+          "name": "a_loaded",
+          "type": "u64",
+          "block": "armed",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "a_offset",
+          "type": "u64",
+          "block": "armed",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "minimum_loaded",
+          "type": "u64",
+          "block": "armed",
+          "kind": "assignment"
+        },
+        {
+          "name": "maximum_loaded",
+          "type": "u64",
+          "block": "armed",
+          "kind": "assignment"
+        },
+        {
+          "name": "loaded_low",
+          "type": "bool",
+          "block": "armed",
+          "kind": "assignment"
+        },
+        {
+          "name": "loaded_high",
+          "type": "bool",
+          "block": "armed",
+          "kind": "assignment"
+        },
+        {
+          "name": "loaded_valid",
+          "type": "bool",
+          "block": "armed",
+          "kind": "assignment"
+        },
+        {
+          "name": "s_offset",
+          "type": "u64",
+          "block": "success",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "failure",
+          "type": "u64",
+          "block": "invalid",
+          "kind": "assignment"
+        }
+      ]
+    },
+    {
+      "name": "pit_rolling_snapshot_load64",
+      "offset": 10591,
+      "identity": {
+        "bytes": 1025,
+        "sha256": "8e95e7343b70feea65c41efb49a4b617d4cc15ea124eb0760a110f1a5320a6ce",
+        "git_blob": "8300014e922ba76710824997cb38ff49c129686e"
+      },
+      "blocks": [
+        "start",
+        "byte",
+        "done"
+      ],
+      "typed_assignments": 14,
+      "void_operations": 0,
+      "operations": 14,
+      "control_edges": 3,
+      "calls": 0,
+      "syntactic_load_sites": 1,
+      "syntactic_store_sites": 0,
+      "function_unique_definitions": 22,
+      "definitions": [
+        {
+          "name": "snapshot",
+          "type": "readbuf",
+          "block": "start",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "offset",
+          "type": "u64",
+          "block": "start",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "first_index",
+          "type": "u64",
+          "block": "start",
+          "kind": "assignment"
+        },
+        {
+          "name": "first_shift",
+          "type": "u64",
+          "block": "start",
+          "kind": "assignment"
+        },
+        {
+          "name": "initial",
+          "type": "u64",
+          "block": "start",
+          "kind": "assignment"
+        },
+        {
+          "name": "b_snapshot",
+          "type": "readbuf",
+          "block": "byte",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "b_offset",
+          "type": "u64",
+          "block": "byte",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "b_index",
+          "type": "u64",
+          "block": "byte",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "b_shift",
+          "type": "u64",
+          "block": "byte",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "b_value",
+          "type": "u64",
+          "block": "byte",
+          "kind": "block_parameter"
+        },
+        {
+          "name": "absolute",
+          "type": "u64",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "address",
+          "type": "usize",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "octet",
+          "type": "u8",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "wide_octet",
+          "type": "u64",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "positioned",
+          "type": "u64",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "combined",
+          "type": "u64",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "one",
+          "type": "u64",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "eight",
+          "type": "u64",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "next_index",
+          "type": "u64",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "next_shift",
+          "type": "u64",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "more",
+          "type": "bool",
+          "block": "byte",
+          "kind": "assignment"
+        },
+        {
+          "name": "d_value",
+          "type": "u64",
+          "block": "done",
+          "kind": "block_parameter"
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "functions": 3,
+    "blocks": 21,
+    "typed_assignments": 162,
+    "void_operations": 1,
+    "operations": 163,
+    "control_edges": 27,
+    "calls": 20,
+    "syntactic_load_sites": 2,
+    "syntactic_store_sites": 1
+  },
+  "definition_scope": "One registry per function includes all block parameters and assignments; signature parameters are not counted twice.",
+  "source_editing_only": true,
+  "AST_HIA_compiler_old_method_target_calls": 0,
+  "new_function_type_reasoning": {
+    "scope": "Manual whole new-function source review with exact parameter lists; no compiler or AST parser invoked.",
+    "entry_parameters": [
+      "snapshot:readbuf",
+      "wanted_epoch:u64",
+      "output:mutbuf"
+    ],
+    "result": "u64",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "control_edges": [
+      {
+        "from": "shape",
+        "to": "locate",
+        "values": [
+          "snapshot:readbuf",
+          "wanted_epoch:u64",
+          "output:mutbuf"
+        ]
+      },
+      {
+        "from": "shape",
+        "to": "short_output",
+        "values": []
+      },
+      {
+        "from": "locate",
+        "to": "invalid",
+        "values": []
+      },
+      {
+        "from": "locate",
+        "to": "begin_frame",
+        "values": [
+          "l_snapshot:readbuf",
+          "l_output:mutbuf",
+          "record_offset:u64"
+        ]
+      },
+      {
+        "from": "begin_frame",
+        "to": "copy_byte",
+        "values": [
+          "f_snapshot:readbuf",
+          "f_output:mutbuf",
+          "frame_begin:u64",
+          "first_byte:u64"
+        ]
+      },
+      {
+        "from": "copy_byte",
+        "to": "copy_byte",
+        "values": [
+          "c_snapshot:readbuf",
+          "c_output:mutbuf",
+          "c_frame_begin:u64",
+          "next_byte:u64"
+        ]
+      },
+      {
+        "from": "copy_byte",
+        "to": "success",
+        "values": []
+      }
+    ],
+    "call": {
+      "target": "native_pit_rolling_snapshot_record_offset",
+      "arguments": [
+        "readbuf",
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effects_subset_of_caller": true
+    },
+    "load": {
+      "arguments": [
+        "readbuf",
+        "usize"
+      ],
+      "result": "u8"
+    },
+    "store": {
+      "arguments": [
+        "mutbuf",
+        "usize",
+        "u8"
+      ],
+      "result": "void"
+    },
+    "returns": {
+      "success": "u64 0",
+      "invalid": "u64 1",
+      "short_output": "u64 2"
+    },
+    "integer_casts": "Only bounded u64 indices to native usize; neither payload interpretation nor value conversion is introduced."
+  },
+  "syntax_sources": [
+    {
+      "role": "buffer.store(mutbuf,usize,u8) exact syntax and first length guard pattern",
+      "bytes": 3657,
+      "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+      "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+    },
+    {
+      "role": "readbuf/mutbuf and byte load/store grammar in existing source",
+      "bytes": 2603,
+      "sha256": "51c93525d9e7f01e80ce06518be533894e1d769fb2d19e29910a2beebd3a66fb",
+      "git_blob": "064214d86b7e0c211cf0f58e46103ab2bc77d486"
+    }
+  ]
+}

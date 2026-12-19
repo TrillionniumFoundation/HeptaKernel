@@ -1,0 +1,152 @@
+{
+  "schema": "heptakernel.pit-rolling-snapshot-frame-independent-source-review.v1",
+  "status": "NO_SOURCE_FINDING_COMPILER_AND_RUNTIME_UNOBSERVED",
+  "reviewer": "/root/ordinary32_prepare",
+  "author_READY": "303cbdb1495eb52265b98cb3886d38f51a6e6142",
+  "candidate": {
+    "git_blob": "0f7fb5228e5e059ce34fbf0ba967863d4a0e47c8",
+    "bytes": 11616,
+    "sha256": "43379beb2cfcb0579e03a4b2b67d3bc3cb124809fff9186e96cbdcbe2a91de1b"
+  },
+  "full_read_inputs": [
+    {
+      "git_blob": "303cbdb1495eb52265b98cb3886d38f51a6e6142",
+      "bytes": 4633,
+      "sha256": "73a829fb39e918eb2611aa66c4a8acf4fe367002e36f34d7663167d8d54970c6"
+    },
+    {
+      "git_blob": "0f7fb5228e5e059ce34fbf0ba967863d4a0e47c8",
+      "bytes": 11616,
+      "sha256": "43379beb2cfcb0579e03a4b2b67d3bc3cb124809fff9186e96cbdcbe2a91de1b"
+    },
+    {
+      "git_blob": "aac22dd8dd2b5f7c24cf5eb14cfd8739be686e67",
+      "bytes": 5779,
+      "sha256": "b987936427a21d47a007551d26557f94b3d9bb7f5542b95a403efdcdb967c4a2"
+    },
+    {
+      "git_blob": "ea6f5d2d982449ec5e95d774695c8fb4b6d9eb44",
+      "bytes": 40818,
+      "sha256": "f2780af0e7f421c7dc8d3d0d8e7e4ab966437d75bc63ec05b09e4b804766b84f"
+    },
+    {
+      "git_blob": "b57aebbd27cdc05294393ce98122433b5f9e1934",
+      "bytes": 7399,
+      "sha256": "e445c1e07c32269fcaa3e479705823699cc1269ed8aa90e36eeefb7021b5cb45"
+    },
+    {
+      "git_blob": "5a271fa4e5962ba8bbc589016e0ceda380ee1bb7",
+      "bytes": 3273,
+      "sha256": "cccc690804c72917b60b0840f0ad2760decb3703692ff565cdcf1475fd8da395"
+    },
+    {
+      "git_blob": "f28fe044790917cd995e9780cb7b23ea6aac8da9",
+      "bytes": 9652,
+      "sha256": "111b6c4aabc26418162994a4fb0a2c980a6586477badf18ba737df16bdeafc97"
+    },
+    {
+      "git_blob": "298a507abbfc88917a8144c01f5e60df8451c578",
+      "bytes": 4060,
+      "sha256": "cb9557b2e0fc443d4ea080243412a57bdbdec6e94d339ec55b1412032eff4d2a"
+    },
+    {
+      "git_blob": "064214d86b7e0c211cf0f58e46103ab2bc77d486",
+      "bytes": 2603,
+      "sha256": "51c93525d9e7f01e80ce06518be533894e1d769fb2d19e29910a2beebd3a66fb"
+    },
+    {
+      "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49",
+      "bytes": 3657,
+      "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969"
+    }
+  ],
+  "findings": [],
+  "complete_source_relationship": {
+    "new_header_bytes": 99,
+    "new_function_bytes": 1972,
+    "inherited_start": 2071,
+    "inherited_bytes": 9545,
+    "old_header_bytes": 107,
+    "complete_parent_bytes": 9652,
+    "complete_forward_equal": true,
+    "complete_inverse_equal": true,
+    "inherited_functions": [
+      {
+        "name": "native_pit_rolling_snapshot_record_offset",
+        "bytes": 8520
+      },
+      {
+        "name": "pit_rolling_snapshot_load64",
+        "bytes": 1025
+      }
+    ],
+    "no_parent_function_change": true,
+    "only_new_frame_entry_exported": true
+  },
+  "source_structure": {
+    "functions": 3,
+    "blocks": 21,
+    "operations": 163,
+    "typed_assignments": 162,
+    "void_store_operations": 1,
+    "control_edges": 27,
+    "call_sites": 20,
+    "function_unique_definitions": [
+      33,
+      168,
+      22
+    ],
+    "one_new_private_locator_call_effects_subset": true
+  },
+  "typed_source_review": {
+    "signature": "(snapshot:readbuf, wanted_epoch:u64, output:mutbuf) -> u64 with effects(read,write,trap). This is the logical source contract; no native register or lowered metadata ABI was observed.",
+    "entry": "shape parameters match the signature; output length and required size are usize, compare.ge returns bool, and the true branch forwards readbuf/u64/mutbuf.",
+    "locate": "The sole new call uses readbuf/u64 and returns u64; inherited effects(read,trap) are included in the caller. The UINT64_MAX comparison returns bool. Failure takes a no-parameter block; success forwards readbuf/mutbuf/u64.",
+    "copy": "begin_frame forwards unchanged views and two u64 values. The loop's four parameters are readbuf/mutbuf/u64/u64. Bounded indices become usize, the load returns u8, and the unique store accepts mutbuf/usize/u8. The backedge forwards the same views/base and next index. All normal returns are u64.",
+    "names": "Every block parameter and assignment is function-global unique. Signature names are counted once through the entry block. Every operand and phi argument in all three fixed functions was checked against its current block declarations; all 27 edge type lists and 20 call signatures/effect inclusions agree."
+  },
+  "semantic_argument": {
+    "first_guard": "For a legal stable output descriptor with length below 160, shape goes directly to short_output and returns 2. No locator call, snapshot byte load or output store lies on that path.",
+    "invalid": "After admitted output length, the unchanged locator returns either UINT64_MAX or a valid offset. The sentinel branch returns 1 before begin_frame. The inherited locator contains no stores, so this normal refusal leaves output unchanged.",
+    "locator_range": "The guards establish 1<=C<=512, 1<=q<=E<=L<=2^64-18 and E-q<C. For p=q-1, positive C gives floor(p/C)*C<=p; the wrapping remainder arithmetic is exact. Success r=128+224*(p mod C) is in [128,114592], and r+224<=114816.",
+    "loop_invariant": "At copy_byte entry the view values and frame base r+64 are unchanged and 0<=i<160. The unique load reads r+64+i and the store writes output[i] with that same u8. Physical disjointness prevents output writes from changing snapshot bytes. Induction gives output[0:i+1] equal to the stable payload prefix, with no other output writes.",
+    "termination_and_bounds": "i starts at zero; i+1 lies in [1,160] and cannot wrap. Repetition occurs exactly while i+1<160; i=159 exits. Normal success has exactly 160 payload loads and stores. Source addresses lie in [192,114815], destination addresses in [0,159], and the length guard dominates every store. The intended native usize representation preserves these bounded indices.",
+    "tail": "Only destination indices 0..159 occur at the single store site. Every byte at offset>=160 is untouched; no 64-byte record metadata prefix is copied.",
+    "logical_operation_bound": "The locator has at most 19 load64 calls, each eight byte loads, for 152 metadata loads. With the copy this gives at most 312 logical HIA snapshot loads and 160 output stores. It is not a bound on all generated CPU accesses.",
+    "failure_boundary": "Statuses 0/1/2 presume normal relevant buffer operations. Traps are not converted into status values; a trap during copying need not roll back earlier stores."
+  },
+  "physical_and_provenance_conditions": [
+    "Descriptors, mappings and lifetimes are legal and stable.",
+    "The complete 114816-byte snapshot is an immutable quiescent copy throughout validation and copying.",
+    "The whole advertised output extent is exclusive and physically disjoint from the whole snapshot; different virtual addresses do not suffice.",
+    "Noninterference covers descriptors and private execution state; no concurrent or asynchronous writer changes them during the call.",
+    "The routine does not authenticate payload bytes as a hardware frame or prove event/trace correspondence."
+  ],
+  "saved_text_observation": {
+    "status": "PASS",
+    "method_identity": {
+      "bytes": 8929,
+      "sha256": "4819f2f0aeff0194794d22cff88ca513ff7a9c0fcca9ebc00f0853f7fdd7fd75"
+    },
+    "check_count": 1281
+  },
+  "data_scope": {
+    "new_independent_source_line_integer_passes": 1,
+    "seven_saved_integer_tuples_recomputed": true,
+    "AST_library_calls": 0,
+    "HIA_expression_or_byte_copy_interpretations": 0,
+    "compiler_calls": 0,
+    "author_or_old_method_calls": 0,
+    "native_calls": 0,
+    "device_calls": 0,
+    "guest_calls": 0,
+    "ref_writes": 0
+  },
+  "remaining": {
+    "compiler_link_view_and_native_ABI": "NOT_OBSERVED",
+    "runtime": "NOT_OBSERVED",
+    "snapshot_capture_or_default_caller_adoption": "NOT_CHANGED",
+    "concurrent_ring_reader_protocol": "NOT_ESTABLISHED",
+    "whole_system_gates_closed": 0
+  }
+}

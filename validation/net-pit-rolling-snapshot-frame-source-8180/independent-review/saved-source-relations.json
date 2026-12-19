@@ -1,0 +1,5849 @@
+{
+  "schema": "heptakernel.pit-rolling-frame-independent-source-relations-record.v1",
+  "input_inventory": [
+    {
+      "git_blob": "303cbdb1495eb52265b98cb3886d38f51a6e6142",
+      "bytes": 4633,
+      "sha256": "73a829fb39e918eb2611aa66c4a8acf4fe367002e36f34d7663167d8d54970c6"
+    },
+    {
+      "git_blob": "0f7fb5228e5e059ce34fbf0ba967863d4a0e47c8",
+      "bytes": 11616,
+      "sha256": "43379beb2cfcb0579e03a4b2b67d3bc3cb124809fff9186e96cbdcbe2a91de1b"
+    },
+    {
+      "git_blob": "aac22dd8dd2b5f7c24cf5eb14cfd8739be686e67",
+      "bytes": 5779,
+      "sha256": "b987936427a21d47a007551d26557f94b3d9bb7f5542b95a403efdcdb967c4a2"
+    },
+    {
+      "git_blob": "ea6f5d2d982449ec5e95d774695c8fb4b6d9eb44",
+      "bytes": 40818,
+      "sha256": "f2780af0e7f421c7dc8d3d0d8e7e4ab966437d75bc63ec05b09e4b804766b84f"
+    },
+    {
+      "git_blob": "b57aebbd27cdc05294393ce98122433b5f9e1934",
+      "bytes": 7399,
+      "sha256": "e445c1e07c32269fcaa3e479705823699cc1269ed8aa90e36eeefb7021b5cb45"
+    },
+    {
+      "git_blob": "5a271fa4e5962ba8bbc589016e0ceda380ee1bb7",
+      "bytes": 3273,
+      "sha256": "cccc690804c72917b60b0840f0ad2760decb3703692ff565cdcf1475fd8da395"
+    },
+    {
+      "git_blob": "f28fe044790917cd995e9780cb7b23ea6aac8da9",
+      "bytes": 9652,
+      "sha256": "111b6c4aabc26418162994a4fb0a2c980a6586477badf18ba737df16bdeafc97"
+    },
+    {
+      "git_blob": "298a507abbfc88917a8144c01f5e60df8451c578",
+      "bytes": 4060,
+      "sha256": "cb9557b2e0fc443d4ea080243412a57bdbdec6e94d339ec55b1412032eff4d2a"
+    },
+    {
+      "git_blob": "064214d86b7e0c211cf0f58e46103ab2bc77d486",
+      "bytes": 2603,
+      "sha256": "51c93525d9e7f01e80ce06518be533894e1d769fb2d19e29910a2beebd3a66fb"
+    },
+    {
+      "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49",
+      "bytes": 3657,
+      "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969"
+    }
+  ],
+  "source_method": "function reviewFrameSourceText(input,identity){\n const checks=[];function need(v,n){checks.push({name:n,pass:!!v});if(!v)throw Error(n);}\n const raw=input.source,prior=input.parent,d=input.derivation,a=input.ABI,p=input.proof,ready=input.READY;\n need(/^[\\x00-\\x7f]*$/.test(raw)&&/^[\\x00-\\x7f]*$/.test(prior),\"ASCII source ranges\");\n for(const leaf of ready.files){const found=input.rawByBlob[leaf.git_blob];need(typeof found===\"string\",\"full leaf \"+leaf.path);if(typeof found===\"string\"){const got=identity(found);need(got.bytes===leaf.bytes&&got.sha256===leaf.sha256,\"whole identity \"+leaf.path);}}\n const oldBody=prior.slice(107),added=raw.slice(99,2071),newBody=raw.slice(2071);\n need(prior.slice(0,107)===d.header.original&&raw.slice(0,99)===d.header.candidate,\"complete headers\");\n need(added===d.added_function&&added.length===1972,\"complete added function\");\n need(oldBody===newBody&&oldBody.length===9545,\"complete inherited interval\");\n need(d.header.candidate+added+oldBody===raw,\"complete forward\");\n need(d.header.original+raw.slice(2071)===prior,\"complete inverse\");\n need(identity(added).sha256===d.added_function_identity.sha256&&identity(oldBody).sha256===d.inherited_contiguous_interval.identity.sha256,\"complete range hashes\");\n const fs=[...raw.matchAll(/^fn ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\) -> \\(([^)]+)\\) effects\\(([^)]*)\\) entry\\(([^)]+)\\)\\n([\\s\\S]*?)^end\\n/gm)];\n need(fs.length===3&&fs.map(m=>m[0]).join(\"\")===raw.slice(99),\"every complete function\");\n function params(s){return s===\"\"?[]:s.split(\",\").map(x=>{const m=x.match(/^([A-Za-z_][A-Za-z_0-9]*):([A-Za-z_][A-Za-z_0-9]*)$/);need(!!m,\"parameter syntax \"+x);return {name:m[1],type:m[2]};});}\n const signatures=new Map(fs.map(m=>[m[1],{params:params(m[2]),result:m[3],effects:m[4].split(\",\")}]));\n const functions=[],phi=[],calls=[];let operations=0,blocksTotal=0,loads=0,stores=0;\n for(const m of fs){\n  const [whole,name,signature,result,effects,entry,body]=m,scope=new Map(),blocks=new Map(),lines=body.trimEnd().split(\"\\n\"),rows=[];let current=null,fnOps=0,typed=0,voids=0;\n  for(const line of lines){const b=line.match(/^block ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/);\n   if(b){need(!blocks.has(b[1]),name+\" unique block \"+b[1]);current={name:b[1],params:params(b[2]),local:new Map(),rows:[]};blocks.set(b[1],current);for(const v of current.params){need(!scope.has(v.name),name+\" unique definition \"+v.name);scope.set(v.name,v.type);current.local.set(v.name,v.type);}rows.push(current);continue;}\n   need(current!==null,name+\" body block\");current.rows.push(line);\n   const x=line.match(/^  ([A-Za-z_][A-Za-z_0-9]*):([A-Za-z_][A-Za-z_0-9]*) = ([a-z0-9_.]+)\\(([^)]*)\\)(?: (.*))?$/);\n   const voidStore=line.match(/^  _ = buffer.store\\(([^)]*)\\)$/);\n   if(x){need(!scope.has(x[1]),name+\" unique definition \"+x[1]);scope.set(x[1],x[2]);}\n   if(x||voidStore){\n    const op=x?x[3]:\"buffer.store\",args=(x?x[4]:voidStore[1])===\"\"?[]:(x?x[4]:voidStore[1]).split(\",\"),types=args.map(v=>{need(current.local.has(v),name+\" local use \"+v);return current.local.get(v);}),out=x?x[2]:\"void\",attrs=x?x[5]||\"\":\"\";\n    const same=(arr)=>types.length===arr.length&&types.every((t,i)=>t===arr[i]);const suffix=name+\".\"+current.name+\":\"+op;\n    if(op===\"const\"){need(types.length===0&&/^(u64|usize|u8)$/.test(out),suffix+\" type\");const q=attrs.match(/^\\{\"value\":([0-9]+)\\}$/);need(!!q,suffix+\" exact integer\");const n=BigInt(q[1]);need(n>=0n&&n<=(out===\"u8\"?255n:(1n<<64n)-1n),suffix+\" range\");}\n    else if(op===\"buffer.len\")need(types.length===1&&[\"readbuf\",\"mutbuf\"].includes(types[0])&&out===\"usize\",suffix);\n    else if(op===\"buffer.load\"){need(same([\"readbuf\",\"usize\"])&&out===\"u8\",suffix);need(effects.split(\",\").includes(\"read\")&&effects.split(\",\").includes(\"trap\"),suffix+\" effects\");loads++;}\n    else if(op===\"buffer.store\"){need(same([\"mutbuf\",\"usize\",\"u8\"])&&out===\"void\",suffix);need(effects.split(\",\").includes(\"write\")&&effects.split(\",\").includes(\"trap\"),suffix+\" effects\");stores++;}\n    else if(op===\"int.cast\"){need(types.length===1&&[\"u8\",\"u64\"].includes(types[0])&&[\"usize\",\"u64\"].includes(out)&&attrs==='{\"mode\":\"wrap\"}',suffix);}\n    else if([\"int.add.wrap\",\"int.sub.wrap\",\"int.mul.wrap\",\"int.div.checked\",\"int.shl.checked\",\"bit.or\"].includes(op)){need(same([\"u64\",\"u64\"])&&out===\"u64\",suffix);if(op.endsWith(\".checked\"))need(effects.split(\",\").includes(\"trap\"),suffix+\" trap\");}\n    else if([\"compare.eq\",\"compare.lt\",\"compare.le\",\"compare.ge\"].includes(op))need(types.length===2&&types[0]===types[1]&&[\"u64\",\"usize\"].includes(types[0])&&out===\"bool\",suffix);\n    else if([\"bool.and\",\"bool.or\"].includes(op))need(same([\"bool\",\"bool\"])&&out===\"bool\",suffix);\n    else if(op===\"call\"){const q=attrs.match(/^\\{\"function\":\"([A-Za-z_][A-Za-z_0-9]*)\"\\}$/);need(!!q,suffix+\" target\");const target=signatures.get(q[1]);need(!!target,suffix+\" closed target\");need(same(target.params.map(v=>v.type))&&out===target.result,suffix+\" signature\");need(target.effects.every(e=>effects.split(\",\").includes(e)),suffix+\" effect subset\");calls.push({function:name,block:current.name,target:q[1],argument_types:types,result:out});}\n    else need(false,suffix+\" unknown opcode\");\n    if(x){current.local.set(x[1],x[2]);typed++;}else voids++;fnOps++;operations++;\n   }\n  }\n  need(blocks.has(entry),name+\" entry\");need(JSON.stringify(blocks.get(entry).params)===JSON.stringify(signatures.get(name).params),name+\" entry params\");\n  for(const b of rows){const term=b.rows.at(-1);need(typeof term===\"string\",name+\" terminator\");let targets=[];\n   const br=term.match(/^  branch ([A-Za-z_][A-Za-z_0-9]*) ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\) ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/),jp=term.match(/^  jump ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/),rt=term.match(/^  ret\\(([A-Za-z_][A-Za-z_0-9]*)\\)$/);\n   need(b.rows.slice(0,-1).every(x=>!/^  (branch |jump |ret\\()/.test(x)),name+\" one final terminator \"+b.name);\n   if(br){need(b.local.get(br[1])===\"bool\",name+\" branch bool\");targets=[[br[2],br[3]],[br[4],br[5]]];}\n   else if(jp)targets=[[jp[1],jp[2]]];\n   else if(rt)need(b.local.get(rt[1])===result,name+\" typed return \"+b.name);\n   else need(false,name+\" complete terminator \"+b.name);\n   for(const [target,list] of targets){need(blocks.has(target),name+\" target \"+target);const args=list===\"\"?[]:list.split(\",\"),types=args.map(v=>{need(b.local.has(v),name+\" phi local \"+v);return b.local.get(v);}),want=blocks.get(target).params.map(v=>v.type);need(JSON.stringify(types)===JSON.stringify(want),name+\" full phi \"+b.name+\"->\"+target);phi.push({function:name,from:b.name,to:target,arguments:args,types});}\n  }\n  const existing=d.functions.find(x=>x.name===name);\n  need(existing&&existing.function_unique_definitions===scope.size&&existing.operations===fnOps&&existing.typed_assignments===typed&&existing.void_operations===voids,name+\" inventory\");\n  const defs=existing.definitions.map(x=>[x.name,x.type]);need(JSON.stringify(defs)===JSON.stringify([...scope]),name+\" every definition\");\n  need(identity(whole).bytes===existing.identity.bytes&&identity(whole).sha256===existing.identity.sha256,name+\" whole body identity\");\n  functions.push({name,definition_count:scope.size,blocks:blocks.size,operations:fnOps,typed_assignments:typed,void_operations:voids,body_identity:identity(whole)});blocksTotal+=blocks.size;\n }\n need(operations===163&&blocksTotal===21&&phi.length===27&&calls.length===20&&loads===2&&stores===1,\"complete inventory counts\");\n for(const x of d.inherited_functions){need(prior.slice(x.old_offset,x.old_offset+x.bytes)===raw.slice(x.new_offset,x.new_offset+x.bytes),\"whole reuse \"+x.name);}\n const tuples=[];\n for(const t of p.finite_integer_tuples){const C=BigInt(t.capacity),E=BigInt(t.completed_epoch),q=BigInt(t.wanted_epoch);need(C>=1n&&C<=512n&&q>=1n&&q<=E&&E-q<C,\"tuple admitted\");const slot=(q-1n)%C,r=128n+224n*slot;need([slot,r,r+64n,r+223n,r+224n].map(String).join(\",\")===[t.slot,t.record_offset,t.first_source_byte,t.last_source_byte,t.source_exclusive_end].join(\",\"),\"tuple addresses\");need(r+224n<=114816n&&t.destination_first===\"0\"&&t.destination_last===\"159\",\"tuple bounds\");tuples.push({capacity:String(C),epoch:String(E),wanted:String(q),slot:String(slot),offset:String(r)});}\n need(a.copy.bytes===160&&a.logical_buffer_operation_bounds.locator_byte_loads_maximum===152&&a.logical_buffer_operation_bounds.total_byte_loads_maximum===312,\"ABI logical bound\");\n return {schema:\"heptakernel.pit-rolling-frame-independent-source-text-relations.v1\",status:\"WHOLE_SOURCE_TYPED_LINE_AND_INTEGER_RELATIONS_PASS\",checks,check_count:checks.length,functions,control_edges:phi,calls,operations,blocks:blocksTotal,syntactic_byte_load_sites:loads,syntactic_byte_store_sites:stores,complete_inherited_bytes:9545,complete_added_bytes:1972,whole_forward_and_inverse:true,finite_tuple_relations:tuples,scope:\"New saved source-line and exact-integer relations only. No AST library, HIA evaluator, compiler, author method, native or device execution.\"};\n}",
+  "identity_helper_source": "function id(raw){const utf=(function utf8Bytes(raw){const out=[];for(const ch of raw){const cp=ch.codePointAt(0);if(cp<128)out.push(cp);else if(cp<2048)out.push(192|(cp>>6),128|(cp&63));else if(cp<65536)out.push(224|(cp>>12),128|((cp>>6)&63),128|(cp&63));else out.push(240|(cp>>18),128|((cp>>12)&63),128|((cp>>6)&63),128|(cp&63));}return out;});const h=(function sha256Latin1(raw){\n  if(typeof raw!==\"string\"||raw.length>4194304)throw Error(\"bounded text\");\n  const n=raw.length,padded=((n+9+63)>>>6)<<6,b=new Uint8Array(padded);\n  for(let i=0;i<n;i++){const x=raw.charCodeAt(i);if(x>255)throw Error(\"byte only\");b[i]=x;}\n  b[n]=128;const bits=n*8,hi=Math.floor(bits/4294967296),lo=bits>>>0;\n  for(let i=0;i<4;i++){b[padded-8+i]=(hi>>>(24-8*i))&255;b[padded-4+i]=(lo>>>(24-8*i))&255;}\n  const k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];\n  const h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],w=new Uint32Array(64),ror=(x,n)=>(x>>>n)|(x<<(32-n));\n  for(let at=0;at<b.length;at+=64){\n    for(let i=0;i<16;i++){const j=at+4*i;w[i]=((b[j]<<24)|(b[j+1]<<16)|(b[j+2]<<8)|b[j+3])>>>0;}\n    for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2],s0=ror(x,7)^ror(x,18)^(x>>>3),s1=ror(y,17)^ror(y,19)^(y>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;}\n    let [a,c,d,e,f,g,j,l]=h;\n    for(let i=0;i<64;i++){\n      const s1=ror(f,6)^ror(f,11)^ror(f,25),ch=(f&g)^((~f)&j),t1=(l+s1+ch+k[i]+w[i])>>>0,s0=ror(a,2)^ror(a,13)^ror(a,22),maj=(a&c)^(a&d)^(c&d),t2=(s0+maj)>>>0;\n      l=j;j=g;g=f;f=(e+t1)>>>0;e=d;d=c;c=a;a=(t1+t2)>>>0;\n    }\n    const v=[a,c,d,e,f,g,j,l];for(let i=0;i<8;i++)h[i]=(h[i]+v[i])>>>0;\n  }\n  return h.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}\n);const a=utf(raw);return{bytes:a.length,sha256:h(a.map(x=>String.fromCharCode(x)).join(''))};}",
+  "original_in_memory_observation": {
+    "status": "PASS",
+    "method_identity": {
+      "bytes": 8929,
+      "sha256": "4819f2f0aeff0194794d22cff88ca513ff7a9c0fcca9ebc00f0853f7fdd7fd75"
+    },
+    "check_count": 1281
+  },
+  "complete_result": {
+    "schema": "heptakernel.pit-rolling-frame-independent-source-text-relations.v1",
+    "status": "WHOLE_SOURCE_TYPED_LINE_AND_INTEGER_RELATIONS_PASS",
+    "checks": [
+      {
+        "name": "ASCII source ranges",
+        "pass": true
+      },
+      {
+        "name": "full leaf src/net_pit_rolling_snapshot_frame.hepta.in",
+        "pass": true
+      },
+      {
+        "name": "whole identity src/net_pit_rolling_snapshot_frame.hepta.in",
+        "pass": true
+      },
+      {
+        "name": "full leaf validation/net-pit-rolling-snapshot-frame-source-8180/abi.json",
+        "pass": true
+      },
+      {
+        "name": "whole identity validation/net-pit-rolling-snapshot-frame-source-8180/abi.json",
+        "pass": true
+      },
+      {
+        "name": "full leaf validation/net-pit-rolling-snapshot-frame-source-8180/source-derivation.json",
+        "pass": true
+      },
+      {
+        "name": "whole identity validation/net-pit-rolling-snapshot-frame-source-8180/source-derivation.json",
+        "pass": true
+      },
+      {
+        "name": "full leaf validation/net-pit-rolling-snapshot-frame-source-8180/integer-proof.json",
+        "pass": true
+      },
+      {
+        "name": "whole identity validation/net-pit-rolling-snapshot-frame-source-8180/integer-proof.json",
+        "pass": true
+      },
+      {
+        "name": "full leaf validation/net-pit-rolling-snapshot-frame-source-8180/README.md",
+        "pass": true
+      },
+      {
+        "name": "whole identity validation/net-pit-rolling-snapshot-frame-source-8180/README.md",
+        "pass": true
+      },
+      {
+        "name": "complete headers",
+        "pass": true
+      },
+      {
+        "name": "complete added function",
+        "pass": true
+      },
+      {
+        "name": "complete inherited interval",
+        "pass": true
+      },
+      {
+        "name": "complete forward",
+        "pass": true
+      },
+      {
+        "name": "complete inverse",
+        "pass": true
+      },
+      {
+        "name": "complete range hashes",
+        "pass": true
+      },
+      {
+        "name": "every complete function",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax wanted_epoch:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax output:mutbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax wanted_epoch:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax offset:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique block shape",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax wanted_epoch:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax output:mutbuf",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition wanted_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition output_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.shape:buffer.len",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition required_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.shape:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.shape:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.shape:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition output_sufficient",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use output_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use required_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.shape:compare.ge",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique block locate",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax l_snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax l_wanted:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax l_output:mutbuf",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition l_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition l_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition l_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition record_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use l_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use l_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.locate:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.locate:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.locate:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.locate:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition invalid_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.locate:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.locate:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.locate:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition record_invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use record_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use invalid_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.locate:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique block begin_frame",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax f_snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax f_output:mutbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax f_record_offset:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition f_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition f_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition f_record_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition metadata_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.begin_frame:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.begin_frame:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.begin_frame:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition frame_begin",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use f_record_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use metadata_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.begin_frame:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition first_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.begin_frame:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.begin_frame:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.begin_frame:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique block copy_byte",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax c_snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax c_output:mutbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax c_frame_begin:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax c_byte:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition c_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition c_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition c_frame_begin",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition c_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition absolute_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use c_frame_begin",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use c_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition source_index",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use absolute_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:int.cast",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition destination_index",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use c_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:int.cast",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition frame_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use c_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use source_index",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:buffer.load",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:buffer.load effects",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use c_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use destination_index",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use frame_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:buffer.store",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:buffer.store effects",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition byte_step",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition frame_bytes",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition next_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use c_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use byte_step",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition more_bytes",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use next_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame local use frame_bytes",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.copy_byte:compare.lt",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique block success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition success_status",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.success:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.success:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.success:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique block invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition invalid_status",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.invalid:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.invalid:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.invalid:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique block short_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame unique definition short_status",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.short_output:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.short_output:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame.short_output:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame entry",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame entry params",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame one final terminator shape",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame target locate",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local wanted_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame full phi shape->locate",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame target short_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame full phi shape->short_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame one final terminator locate",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame target invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame full phi locate->invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame target begin_frame",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local l_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local l_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local record_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame full phi locate->begin_frame",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame one final terminator begin_frame",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame target copy_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local f_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local f_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local frame_begin",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local first_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame full phi begin_frame->copy_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame one final terminator copy_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame target copy_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local c_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local c_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local c_frame_begin",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame phi local next_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame full phi copy_byte->copy_byte",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame target success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame full phi copy_byte->success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame one final terminator success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame typed return success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame one final terminator invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame typed return invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame one final terminator short_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame typed return short_output",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame inventory",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame every definition",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_frame whole body identity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block shape",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax wanted_epoch:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition wanted_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition snapshot_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.shape:buffer.len",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition required_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.shape:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.shape:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.shape:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition complete_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use snapshot_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use required_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.shape:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block header",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax h_snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax h_wanted:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition h_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition magic_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition phase_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition epoch_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition period_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition capacity_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition reads_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition last_read_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition busy_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition limit_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition reserved_first_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition reserved_last_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition magic",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use magic_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition phase",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use phase_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use epoch_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition period",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use period_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use capacity_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use reads_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition last_read",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use last_read_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use busy_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use limit_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition reserved_first",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use reserved_first_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition reserved_last",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use reserved_last_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition expected_magic",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition active_phase",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition stopped_phase",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition expected_period",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition first_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition last_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition first_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition last_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition maximum_count",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition magic_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use magic",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use expected_magic",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition phase_low",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use phase",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use active_phase",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.ge",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition phase_high",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use phase",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use stopped_phase",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition period_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use period",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use expected_period",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition capacity_low",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use first_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.ge",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition capacity_high",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use last_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition limit_low",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use first_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.ge",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition limit_high",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use last_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition epoch_bounded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition last_read_bounded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use last_read",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition reads_bounded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use maximum_count",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition busy_bounded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use maximum_count",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition first_reserved_zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use reserved_first",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition last_reserved_zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use reserved_last",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition is_stopped",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use phase",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use stopped_phase",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition epoch_active",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:compare.lt",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition phase_epoch_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use is_stopped",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use epoch_active",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.or",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_1",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use magic_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use phase_low",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_2",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_1",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use phase_high",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_3",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_2",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use period_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_4",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_3",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use capacity_low",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_5",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_4",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use capacity_high",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_6",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_5",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use limit_low",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_7",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_6",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use limit_high",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_8",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_7",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use epoch_bounded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_9",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_8",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use last_read_bounded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_10",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_9",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use reads_bounded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_11",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_10",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use busy_bounded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_12",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_11",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use first_reserved_zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid_13",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_12",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use last_reserved_zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use valid_13",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use phase_epoch_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.header:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block query",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax q_snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax q_wanted:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax q_epoch:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax q_capacity:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax q_limit:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax q_reads:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax q_busy:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition q_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition q_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition q_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition q_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition q_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition q_reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition q_busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition first_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.query:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.query:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.query:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition positive",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use q_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use first_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.query:compare.ge",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition published",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use q_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use q_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.query:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition eligible",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use positive",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use published",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.query:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block window",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax w_snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax w_wanted:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax w_epoch:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax w_capacity:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax w_limit:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax w_reads:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax w_busy:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition w_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition w_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition w_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition w_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition w_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition w_reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition w_busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition age",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use w_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use w_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.window:int.sub.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition retained",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use age",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use w_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.window:compare.lt",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block locate",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax l_snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax l_wanted:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax l_capacity:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax l_limit:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax l_reads:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax l_busy:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition l_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition l_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition l_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition l_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition l_reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition l_busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition locate_one",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition previous",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use l_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use locate_one",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:int.sub.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition turns",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use previous",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use l_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:int.div.checked",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:int.div.checked trap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition used",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use turns",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use l_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:int.mul.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition slot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use previous",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use used",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:int.sub.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition record_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition header_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition displacement",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use slot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use record_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:int.mul.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition record_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use header_size",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use displacement",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.locate:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block record",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax r_snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax r_wanted:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax r_previous:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax r_limit:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax r_reads:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax r_busy:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax r_offset:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition r_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition r_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition r_previous",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition r_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition r_reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition r_busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition r_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition eight",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition sixteen",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition twenty_four",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition thirty_two",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition forty",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition forty_eight",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition fifty_six",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition previous_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use eight",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition eoi_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use sixteen",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition isr_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use twenty_four",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition status_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use thirty_two",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition loaded_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use forty",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition record_reads_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use forty_eight",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition record_busy_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use fifty_six",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition recorded_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition recorded_previous",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use previous_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition eoi",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use eoi_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition isr",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use isr_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition status",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use status_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use loaded_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition recorded_reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use record_reads_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition recorded_busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use record_busy_at",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call closed target",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call signature",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:call effect subset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition record_one",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition record_zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition expired_status",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition epoch_matches",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use recorded_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition previous_matches",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use recorded_previous",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_previous",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition eoi_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use eoi",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use record_one",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition isr_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use isr",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use record_zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition status_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use status",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use expired_status",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition reads_ordered",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use recorded_reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition busy_ordered",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use recorded_busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use r_busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition fields_1",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use epoch_matches",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use previous_matches",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition fields_2",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use fields_1",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use eoi_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition fields_3",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use fields_2",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use isr_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition fields_4",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use fields_3",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use status_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition fields_5",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use fields_4",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use reads_ordered",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition fields_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use fields_5",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use busy_ordered",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.record:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block loaded_count",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax c_wanted:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax c_limit:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax c_loaded:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax c_offset:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition c_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition c_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition c_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition c_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition at_terminal_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use c_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use c_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.loaded_count:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block terminal",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax t_loaded:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax t_offset:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition t_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition t_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition terminal_expected_zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.terminal:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.terminal:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.terminal:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition terminal_zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use t_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use terminal_expected_zero",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.terminal:compare.eq",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block armed",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax a_loaded:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax a_offset:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition a_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition a_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition minimum_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.armed:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.armed:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.armed:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition maximum_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.armed:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.armed:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.armed:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition loaded_low",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use a_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use minimum_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.armed:compare.ge",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition loaded_high",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use a_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use maximum_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.armed:compare.le",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition loaded_valid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use loaded_low",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset local use loaded_high",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.armed:bool.and",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block success",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax s_offset:u64",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition s_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique block invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset unique definition failure",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.invalid:const type",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.invalid:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset.invalid:const range",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset body block",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset entry",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset entry params",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator shape",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target header",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local wanted_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi shape->header",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi shape->invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator header",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target query",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local h_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local h_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi header->query",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi header->invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator query",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target window",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local q_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local q_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local q_epoch",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local q_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local q_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local q_reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local q_busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi query->window",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi query->invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator window",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target locate",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local w_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local w_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local w_capacity",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local w_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local w_reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local w_busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi window->locate",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi window->invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator locate",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target record",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local l_snapshot",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local l_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local previous",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local l_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local l_reads",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local l_busy",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local record_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi locate->record",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator record",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target loaded_count",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local r_wanted",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local r_limit",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local r_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi record->loaded_count",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi record->invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator loaded_count",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target terminal",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local c_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local c_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi loaded_count->terminal",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target armed",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local c_loaded",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local c_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi loaded_count->armed",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator terminal",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local t_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi terminal->success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi terminal->invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator armed",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset branch bool",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset phi local a_offset",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi armed->success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset target invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset full phi armed->invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset typed return success",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset terminator",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset one final terminator invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset typed return invalid",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset inventory",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset every definition",
+        "pass": true
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset whole body identity",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique block start",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax offset:u64",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition snapshot",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition offset",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition first_index",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.start:const type",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.start:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.start:const range",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition first_shift",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.start:const type",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.start:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.start:const range",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition initial",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.start:const type",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.start:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.start:const range",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique block byte",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax b_snapshot:readbuf",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax b_offset:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax b_index:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax b_shift:u64",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax b_value:u64",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition b_snapshot",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition b_offset",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition b_index",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition b_shift",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition b_value",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition absolute",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use b_offset",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use b_index",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition address",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use absolute",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:int.cast",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition octet",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use b_snapshot",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use address",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:buffer.load",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:buffer.load effects",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition wide_octet",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use octet",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:int.cast",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition positioned",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use wide_octet",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use b_shift",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:int.shl.checked",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:int.shl.checked trap",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition combined",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use b_value",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use positioned",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:bit.or",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition one",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:const type",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:const range",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition eight",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:const type",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:const exact integer",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:const range",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition next_index",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use b_index",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use one",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition next_shift",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use b_shift",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use eight",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:int.add.wrap",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition more",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use next_index",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 local use eight",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64.byte:compare.lt",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique block done",
+        "pass": true
+      },
+      {
+        "name": "parameter syntax d_value:u64",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 unique definition d_value",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 body block",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 entry",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 entry params",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 terminator",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 one final terminator start",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 target byte",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local snapshot",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local offset",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local first_index",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local first_shift",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local initial",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 full phi start->byte",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 terminator",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 one final terminator byte",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 branch bool",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 target byte",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local b_snapshot",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local b_offset",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local next_index",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local next_shift",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local combined",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 full phi byte->byte",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 target done",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 phi local combined",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 full phi byte->done",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 terminator",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 one final terminator done",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 typed return done",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 inventory",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 every definition",
+        "pass": true
+      },
+      {
+        "name": "pit_rolling_snapshot_load64 whole body identity",
+        "pass": true
+      },
+      {
+        "name": "complete inventory counts",
+        "pass": true
+      },
+      {
+        "name": "whole reuse native_pit_rolling_snapshot_record_offset",
+        "pass": true
+      },
+      {
+        "name": "whole reuse pit_rolling_snapshot_load64",
+        "pass": true
+      },
+      {
+        "name": "tuple admitted",
+        "pass": true
+      },
+      {
+        "name": "tuple addresses",
+        "pass": true
+      },
+      {
+        "name": "tuple bounds",
+        "pass": true
+      },
+      {
+        "name": "tuple admitted",
+        "pass": true
+      },
+      {
+        "name": "tuple addresses",
+        "pass": true
+      },
+      {
+        "name": "tuple bounds",
+        "pass": true
+      },
+      {
+        "name": "tuple admitted",
+        "pass": true
+      },
+      {
+        "name": "tuple addresses",
+        "pass": true
+      },
+      {
+        "name": "tuple bounds",
+        "pass": true
+      },
+      {
+        "name": "tuple admitted",
+        "pass": true
+      },
+      {
+        "name": "tuple addresses",
+        "pass": true
+      },
+      {
+        "name": "tuple bounds",
+        "pass": true
+      },
+      {
+        "name": "tuple admitted",
+        "pass": true
+      },
+      {
+        "name": "tuple addresses",
+        "pass": true
+      },
+      {
+        "name": "tuple bounds",
+        "pass": true
+      },
+      {
+        "name": "tuple admitted",
+        "pass": true
+      },
+      {
+        "name": "tuple addresses",
+        "pass": true
+      },
+      {
+        "name": "tuple bounds",
+        "pass": true
+      },
+      {
+        "name": "tuple admitted",
+        "pass": true
+      },
+      {
+        "name": "tuple addresses",
+        "pass": true
+      },
+      {
+        "name": "tuple bounds",
+        "pass": true
+      },
+      {
+        "name": "ABI logical bound",
+        "pass": true
+      }
+    ],
+    "check_count": 1281,
+    "functions": [
+      {
+        "name": "native_pit_rolling_snapshot_frame",
+        "definition_count": 33,
+        "blocks": 7,
+        "operations": 21,
+        "typed_assignments": 20,
+        "void_operations": 1,
+        "body_identity": {
+          "bytes": 1972,
+          "sha256": "b638ede72e3d52acf43453bf62e6f5ad99879a3623e20c64eecabec1a430310a"
+        }
+      },
+      {
+        "name": "native_pit_rolling_snapshot_record_offset",
+        "definition_count": 168,
+        "blocks": 11,
+        "operations": 128,
+        "typed_assignments": 128,
+        "void_operations": 0,
+        "body_identity": {
+          "bytes": 8520,
+          "sha256": "aa1aaa04547d1a9c9f626cf43aaffe86e6bdfb1871a53a92805cb0e81b726e35"
+        }
+      },
+      {
+        "name": "pit_rolling_snapshot_load64",
+        "definition_count": 22,
+        "blocks": 3,
+        "operations": 14,
+        "typed_assignments": 14,
+        "void_operations": 0,
+        "body_identity": {
+          "bytes": 1025,
+          "sha256": "8e95e7343b70feea65c41efb49a4b617d4cc15ea124eb0760a110f1a5320a6ce"
+        }
+      }
+    ],
+    "control_edges": [
+      {
+        "function": "native_pit_rolling_snapshot_frame",
+        "from": "shape",
+        "to": "locate",
+        "arguments": [
+          "snapshot",
+          "wanted_epoch",
+          "output"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "mutbuf"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_frame",
+        "from": "shape",
+        "to": "short_output",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_frame",
+        "from": "locate",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_frame",
+        "from": "locate",
+        "to": "begin_frame",
+        "arguments": [
+          "l_snapshot",
+          "l_output",
+          "record_offset"
+        ],
+        "types": [
+          "readbuf",
+          "mutbuf",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_frame",
+        "from": "begin_frame",
+        "to": "copy_byte",
+        "arguments": [
+          "f_snapshot",
+          "f_output",
+          "frame_begin",
+          "first_byte"
+        ],
+        "types": [
+          "readbuf",
+          "mutbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_frame",
+        "from": "copy_byte",
+        "to": "copy_byte",
+        "arguments": [
+          "c_snapshot",
+          "c_output",
+          "c_frame_begin",
+          "next_byte"
+        ],
+        "types": [
+          "readbuf",
+          "mutbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_frame",
+        "from": "copy_byte",
+        "to": "success",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "shape",
+        "to": "header",
+        "arguments": [
+          "snapshot",
+          "wanted_epoch"
+        ],
+        "types": [
+          "readbuf",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "shape",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "header",
+        "to": "query",
+        "arguments": [
+          "h_snapshot",
+          "h_wanted",
+          "epoch",
+          "capacity",
+          "limit",
+          "reads",
+          "busy"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "header",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "query",
+        "to": "window",
+        "arguments": [
+          "q_snapshot",
+          "q_wanted",
+          "q_epoch",
+          "q_capacity",
+          "q_limit",
+          "q_reads",
+          "q_busy"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "query",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "window",
+        "to": "locate",
+        "arguments": [
+          "w_snapshot",
+          "w_wanted",
+          "w_capacity",
+          "w_limit",
+          "w_reads",
+          "w_busy"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "window",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "locate",
+        "to": "record",
+        "arguments": [
+          "l_snapshot",
+          "l_wanted",
+          "previous",
+          "l_limit",
+          "l_reads",
+          "l_busy",
+          "record_offset"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "record",
+        "to": "loaded_count",
+        "arguments": [
+          "r_wanted",
+          "r_limit",
+          "loaded",
+          "r_offset"
+        ],
+        "types": [
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "record",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "loaded_count",
+        "to": "terminal",
+        "arguments": [
+          "c_loaded",
+          "c_offset"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "loaded_count",
+        "to": "armed",
+        "arguments": [
+          "c_loaded",
+          "c_offset"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "terminal",
+        "to": "success",
+        "arguments": [
+          "t_offset"
+        ],
+        "types": [
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "terminal",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "armed",
+        "to": "success",
+        "arguments": [
+          "a_offset"
+        ],
+        "types": [
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "from": "armed",
+        "to": "invalid",
+        "arguments": [],
+        "types": []
+      },
+      {
+        "function": "pit_rolling_snapshot_load64",
+        "from": "start",
+        "to": "byte",
+        "arguments": [
+          "snapshot",
+          "offset",
+          "first_index",
+          "first_shift",
+          "initial"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "pit_rolling_snapshot_load64",
+        "from": "byte",
+        "to": "byte",
+        "arguments": [
+          "b_snapshot",
+          "b_offset",
+          "next_index",
+          "next_shift",
+          "combined"
+        ],
+        "types": [
+          "readbuf",
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "pit_rolling_snapshot_load64",
+        "from": "byte",
+        "to": "done",
+        "arguments": [
+          "combined"
+        ],
+        "types": [
+          "u64"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "function": "native_pit_rolling_snapshot_frame",
+        "block": "locate",
+        "target": "native_pit_rolling_snapshot_record_offset",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "header",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_snapshot_record_offset",
+        "block": "record",
+        "target": "pit_rolling_snapshot_load64",
+        "argument_types": [
+          "readbuf",
+          "u64"
+        ],
+        "result": "u64"
+      }
+    ],
+    "operations": 163,
+    "blocks": 21,
+    "syntactic_byte_load_sites": 2,
+    "syntactic_byte_store_sites": 1,
+    "complete_inherited_bytes": 9545,
+    "complete_added_bytes": 1972,
+    "whole_forward_and_inverse": true,
+    "finite_tuple_relations": [
+      {
+        "capacity": "1",
+        "epoch": "1",
+        "wanted": "1",
+        "slot": "0",
+        "offset": "128"
+      },
+      {
+        "capacity": "2",
+        "epoch": "2",
+        "wanted": "2",
+        "slot": "1",
+        "offset": "352"
+      },
+      {
+        "capacity": "3",
+        "epoch": "4",
+        "wanted": "4",
+        "slot": "0",
+        "offset": "128"
+      },
+      {
+        "capacity": "512",
+        "epoch": "512",
+        "wanted": "512",
+        "slot": "511",
+        "offset": "114592"
+      },
+      {
+        "capacity": "512",
+        "epoch": "18446744073709551598",
+        "wanted": "18446744073709551598",
+        "slot": "493",
+        "offset": "110560"
+      },
+      {
+        "capacity": "17",
+        "epoch": "9223372036854775850",
+        "wanted": "9223372036854775834",
+        "slot": "0",
+        "offset": "128"
+      },
+      {
+        "capacity": "7",
+        "epoch": "15",
+        "wanted": "9",
+        "slot": "1",
+        "offset": "352"
+      }
+    ],
+    "scope": "New saved source-line and exact-integer relations only. No AST library, HIA evaluator, compiler, author method, native or device execution."
+  },
+  "no_author_method_invocation": true
+}
