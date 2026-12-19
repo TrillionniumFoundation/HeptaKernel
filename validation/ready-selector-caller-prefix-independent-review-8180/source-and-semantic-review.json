@@ -1,0 +1,84 @@
+{
+  "schema": "heptakernel.ready-caller-prefix-independent-source-review.v1",
+  "status": "COMPLETE_SOURCE_REVIEW_PASS_NO_BLOCKING_FINDING",
+  "checker": {
+    "bytes": 51189,
+    "sha256": "7908882871a57b43f77e842011f2e569ac57a8ca576e1faad0f4c5c861f075c0",
+    "git_blob": "413f5f0252b0c37bcb11cb40bba01771b78c9689"
+  },
+  "observer": {
+    "bytes": 12778,
+    "sha256": "687b2f0ddb0fbf98c1386d60ebf9195d662ae062b8a1afafd5c3a40f08eed3f8",
+    "git_blob": "257360a45081ab54ce749e6f8efa9298fe1f77ab"
+  },
+  "raw_decoder_source": {
+    "bytes": 53756,
+    "sha256": "5234c07574ac06036851c3e3fb67afa4138effb84267022658c188841f338349",
+    "git_blob": "e50502bd71132f7e8d4d973bb912dc99105fb20c"
+  },
+  "whole_source": {
+    "bytes": 85613,
+    "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5",
+    "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a"
+  },
+  "review_scope": "Complete 639-line relation checker, complete 119-line observer, all 11 new prefix-decoder definitions, exact inheritance of the 19 previously reviewed decoder definitions and constant region, and saved original records. No author function is invoked by this source review.",
+  "review": [
+    {
+      "area": "Source parsing and width",
+      "conclusion": "The full fixed ASCII module is parsed; the three exact ABI declarations, 12 selected blocks, all source-local SSA identities and complete edge arities/types are checked. Decimal source constants go directly to BigInt. Unsupported operations, attributes, unknown operands, and duplicate bindings fail closed. Later blocks remain outside the selected semantic relation."
+    },
+    {
+      "area": "Unsigned and Boolean values",
+      "conclusion": "Wrapping subtraction and bitwise operations use unsigned 64-bit expressions. CMP uses unsigned CF and ZF, SETcc writes the low byte, MOVZX defines the complete 32-bit register and hence zeroes its high half, and qword stores preserve the resulting 0/1 Boolean. The bool.eq operation in f31 is represented by equality of two normalized Boolean values, not by a signed comparison or an uninitialized high register value."
+    },
+    {
+      "area": "Checked shifts and flags",
+      "conclusion": "Every source shift contributes an explicit count<64 normal predicate and its complementary trap predicate. Every hardware shift requires this exact guard before substituting its full unsigned count for masked CL. CF/ZF are forgotten after a shift and cannot subsequently be consumed without a fresh modeled writer. Count-zero preservation and undefined count-dependent flags are not accidentally used as known values."
+    },
+    {
+      "area": "Local block equality",
+      "conclusion": "Each block begins with arbitrary correctly typed symbolic parameter values, initialized only in its declared parameter cells. All complete machine paths must match complete HIA signatures including ordered assignments, predicates, target names and edge/call values. No source or machine path may be reused or omitted. Every raw byte record and CFG edge belongs to the checked partition, including false symbolic paths and UD2 sites."
+    },
+    {
+      "area": "Cross-block induction",
+      "conclusion": "The prologue establishes the initial entry parameters. composeEntryRelations instantiates both already-equal signatures with the same complete typed parameter binding, checks all expression children, and transfers outgoing values to the exact next block parameters. This is ordinary substitution into proven equal terms; it does not sample concrete inputs. Cycles and state/substitution-budget overflow reject the proof. Only literal false or an exact predicate/complement contradiction removes a composed path. Remaining symbolic terminals are not declared feasible."
+    },
+    {
+      "area": "Frame and memory invariant",
+      "conclusion": "All qword offsets must be divisible by 8. Complete SSA, phi scratch, saved output and result-temporary cells are pairwise separated within the caller frame. Every goto, trap and CALL boundary rechecks RBP, RSP, saved BP, incoming return and output pointer, and rejects premature external output writes. The external argument/result isolation premise includes the read-only incoming return cell as well as the may-write cells."
+    },
+    {
+      "area": "Machine entry and CFG",
+      "conclusion": "The complete entry prologue must be linear, entered only at its start, and establish the declared frame allocation and copied arguments. Source-block interiors cannot acquire cross-block branch entries. Prefix exits must be named explicit source interfaces. The actual stack probe remains a real memory read with normal completion as a premise."
+    },
+    {
+      "area": "CALL boundary",
+      "conclusion": "At text offsets 23659, 27047 and 57738, the exact encoding/target, RDI argument vector, RSI result slot, RSP and all three u64 arguments are checked. The proof stops before executing CALL; its control-stack writes, callee effects and normal return are not transferred. Full activation geometry and helper semantics require the separately frozen contracts."
+    },
+    {
+      "area": "Original input and result observer",
+      "conclusion": "The observer binds all complete source/object/decoder bytes, the original 86dba1 terminal and full decoder stdout/stderr, not merely self-reported Git fields. It checks every selected raw byte and the complete edge set, performs full input/source postreads, and writes an exclusive result with complete readback. Original process completion and absence of a failure marker are still required externally."
+    },
+    {
+      "area": "New decoder scope",
+      "conclusion": "The prefix decoder obtains instruction lengths and operands from raw bytes before comparing the saved listing. Exactly three historical CALL displacement operands are transformed explicitly. Internal branch alignment, external interface boundaries, final CALL continuations and all nine UD2 sites remain distinct. The proposed source block hints initially establish names/alignment only; the separate relation checker discharges their value/phi meaning."
+    }
+  ],
+  "important_nonclaims": [
+    "A retained symbolic trap terminal need not be satisfiable. In particular the coarse symbolic conjunctions retain two f12 trap terms and the f31 currentbit trap term although the separate source-domain algebra excludes them.",
+    "The all-u64 standalone f31 relation preserves its upper shift trap for n=0. Upstream f32/f30/f14 guards cannot be silently assumed at direct f31 entry.",
+    "Dirty f10 selector input is permitted at the CALL boundary; the prefix proof does not force a successful task selection.",
+    "Correct mappings, physical nonaliasing, normal memory accesses/probes, immutable code bias, CET-disabled ordinary near-call mode, no asynchronous interference and control integrity remain premises.",
+    "Caller suffixes, callee execution here, CAS/IRQ/concurrency, prior 196-case runtime qualification and whole-kernel completion are not established."
+  ],
+  "blocking_findings": [],
+  "actions": {
+    "author_proof_calls": 0,
+    "decoder_calls": 0,
+    "compiler_calls": 0,
+    "object_loads": 0,
+    "target_calls": 0,
+    "guest_calls": 0,
+    "ref_updates": 0
+  }
+}

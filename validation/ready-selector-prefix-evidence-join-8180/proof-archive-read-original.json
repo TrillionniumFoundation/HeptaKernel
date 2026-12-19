@@ -1,0 +1,28 @@
+{
+  "schema": "heptakernel.root-prefix-archive-read-original.v1",
+  "invocation": {
+    "cmd": "python3 -I -S -B - <<'PY'\nimport os,json,hashlib,base64,gzip,tarfile,io\nbase='/tmp/heptakernel-8180-caller-prefix-custody-r-01/data-01'\noriginal='/tmp/heptakernel-8180-caller-prefix-proof-r-01'\ndef ident(b):\n return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()}\ndef same(b,d):\n i=ident(b)\n assert all(i[k]==d[k] for k in i), (i,d)\n return i\nmb=open(base+'/archive-manifest.json','rb').read()\nassert ident(mb)['git_blob']=='0f27c65d15c0714c8e3bac1e89317f5c6663b3fc'\nm=json.loads(mb);chunks=[]\nfor p in m['parts']:\n b=open(base+'/'+p['path'],'rb').read();same(b,p)\n assert b.endswith(b'\\n') and len(b)-1==p['base64_characters']\n chunks.append(b[:-1])\ncompressed=base64.b64decode(b''.join(chunks),validate=True);same(compressed,m['gzip'])\nassert compressed==open(base+'/original-data.tar.gz','rb').read()\ntar=gzip.decompress(compressed);same(tar,m['tar'])\nassert len(tar)==10503168\nrows=[]\nwith tarfile.open(fileobj=io.BytesIO(tar),mode='r:') as tf:\n members=tf.getmembers()\n assert [x.name for x in members]==[x['name'] for x in m['members']]\n assert len(members)==19\n for member,want in zip(members,m['members']):\n  assert member.isfile() and member.mode==0o600 and member.size==want['bytes']\n  assert not member.name.startswith('/') and '..' not in member.name.split('/')\n  b=tf.extractfile(member).read();i=same(b,want)\n  assert open(original+'/'+member.name,'rb').read()==b\n  rows.append({'name':member.name,**i,'original_bytes_equal':True})\nassert sum(x['bytes'] for x in rows)==10489510\nreport={'schema':'heptakernel.root-prefix-archive-read.v1','status':'COMPLETE_REMOTE_BOUND_ARCHIVE_AND_ALL_ORIGINAL_MEMBERS_EQUAL','manifest':ident(mb),'gzip':ident(compressed),'tar':ident(tar),'member_count':len(rows),'member_bytes':sum(x['bytes'] for x in rows),'members':rows,'project_method_invocations':0,'target_invocations':0,'extracted_to_filesystem':False}\nb=(json.dumps(report,sort_keys=True,indent=2)+'\\n').encode()\nout='/tmp/heptakernel-8180-prefix-evidence-root-01/proof-archive-read.json'\nfd=os.open(out,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)\nwith os.fdopen(fd,'wb') as f: f.write(b)\nassert open(out,'rb').read()==b\nprint(json.dumps({'path':out,'report':ident(b),'status':report['status'],'member_count':19,'member_bytes':10489510}))\nPY",
+    "workdir": "/tmp",
+    "login": false,
+    "yield_time_ms": 1000,
+    "max_output_tokens": 1800
+  },
+  "original_terminal": {
+    "chunk_id": "3e9658",
+    "wall_time_seconds": 0.256537705,
+    "exit_code": 0,
+    "original_token_count": 91,
+    "output": "{\"path\": \"/tmp/heptakernel-8180-prefix-evidence-root-01/proof-archive-read.json\", \"report\": {\"bytes\": 5757, \"sha256\": \"7ea7619182194ed01558ce06d64d3893ef9e7fe14eb48edc1d6368ccce20c0f8\", \"git_blob\": \"e2f1daa3535623e95fb814b52279b1de1c9a5a61\"}, \"status\": \"COMPLETE_REMOTE_BOUND_ARCHIVE_AND_ALL_ORIGINAL_MEMBERS_EQUAL\", \"member_count\": 19, \"member_bytes\": 10489510}\n"
+  },
+  "complete_remote_parts_identity": {
+    "bytes": 355983,
+    "sha256": "b61e0c2617d6ee81c9bf956dc33ec2deffcc78765a72e46e2101fe2f3cb97281",
+    "git_blob": "353a45c0b759dad5ef20d87156f7414094707c01"
+  },
+  "result": {
+    "bytes": 5757,
+    "sha256": "7ea7619182194ed01558ce06d64d3893ef9e7fe14eb48edc1d6368ccce20c0f8",
+    "git_blob": "e2f1daa3535623e95fb814b52279b1de1c9a5a61"
+  },
+  "scope": "Complete archived data bytes read only; no original producer or target execution."
+}
