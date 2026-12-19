@@ -1,0 +1,17 @@
+import pathlib,hashlib,json
+p=pathlib.Path("/workspace/scratch/8180d1087e74/source-review-02/hash-all-four-01")
+recipe=json.loads("{\"schema\":\"heptakernel.hash-all-four-build-preparation.v1\",\"status\":\"PREPARED_NOT_RUN\",\"source_commit\":\"e94885e88f8684c771dc0b53adcd142d6cc0aa5f\",\"purpose\":\"First all build for the four-entry ordinary hash catalog. Original finite-native CI evidence is consumed as data and is not rerun.\",\"inputs\":[{\"path\":\"source-tree/tools/build_hia_libraries.py\",\"bytes\":33011,\"sha256\":\"415727a8905b051c20dfa0fc021afa8d0e39970a7625fda0a289c751e6999a3f\",\"git_blob\":\"9409ff448da41343935c761ab458cefb1dce706a\"},{\"path\":\"source-tree/compatibility/hia-hash-library-components.json\",\"bytes\":9115,\"sha256\":\"c05f4a89352308021e0f83c4bc0ec88fbeb73639718b48659465775a03d1275f\",\"git_blob\":\"0f849b094db6b446083081afec2b2c50c2fa1033\"},{\"path\":\"source-tree/src/linux_jhash2_checked.hepta.in\",\"bytes\":9927,\"sha256\":\"016f2e7ea3890e58fd08f58a9bbe08afb85ceb8ea3a43a35241889bc7f13ed8c\",\"git_blob\":\"918bfba6cf275f1f9785bc67973f7da17f8afb33\"},{\"path\":\"source-tree/src/linux_jhash_words.hepta.in\",\"bytes\":4016,\"sha256\":\"5755d5f7af4fbcf3e5cb781e262f6d69d9a62b636ebc087a4425dcaec7fc927d\",\"git_blob\":\"fcf71be3aa362783491a0eb8e4eb877038f10c15\"},{\"path\":\"source-tree/src/linux_hash_integer.hepta.in\",\"bytes\":2127,\"sha256\":\"6c5e56918e28f7c6ab54a082f1a02f7a11e7cea9373e56ea01613f163e8c9b42\",\"git_blob\":\"2de1565b62f4a73fddb6198f6d80e77289871ace\"},{\"path\":\"source-tree/src/linux_jhash_checked.hepta.in\",\"bytes\":10400,\"sha256\":\"87a8d5d743f208a1c9ece17cada18f7ed820d4da7ae083cf4c426fa346646914\",\"git_blob\":\"53404e8993042bb9eaf05e4eaf5ba8e9aef03329\"}],\"compiler_input\":{\"path\":\"/workspace/scratch/8180d1087e74/source-review-02/hash-all-four-01/compiler-input\",\"bytes\":810457,\"sha256\":\"58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4\",\"git_blob\":\"56a78bd57f33313b8ecbec3a87cf10794940956f\"},\"expected_requested\":[\"jhash2-checked\",\"jhash-words\",\"integer-checked\",\"jhash-checked\"],\"expected_resolved\":[\"jhash2-checked\",\"jhash-words\",\"integer-checked\",\"jhash-checked\"],\"expected_HIA_compiler_calls\":8,\"expected_objects\":4,\"expected_totals\":{\"object_bytes\":24584,\"text_bytes\":18659,\"metadata_bytes\":2688,\"exports\":8,\"imports\":0,\"relocations\":0},\"GCC_invocations\":0,\"native_invocations\":0,\"guest_invocations\":0,\"old_stopped_path_resumed\":false}")
+def ident(b):
+ return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+for row in recipe['inputs']:
+ q=p/row['path'];assert q.is_file() and not q.is_symlink()
+ assert ident(q.read_bytes())=={k:row[k] for k in ['bytes','sha256','git_blob']},row['path']
+ q.chmod(0o400)
+src=pathlib.Path('/workspace/scratch/8180d1087e74/source-review-02/root-compiler-restore-01/restored/ordinary/compiler-rebuilt-2')
+raw=src.read_bytes();assert ident(raw)=={k:recipe['compiler_input'][k] for k in ['bytes','sha256','git_blob']}
+dst=p/'compiler-input';assert not dst.exists()
+with dst.open('xb') as f:f.write(raw)
+dst.chmod(0o500);assert dst.read_bytes()==raw
+out=p/'preparation.json';assert not out.exists()
+out.write_text(json.dumps(recipe,indent=2)+'\n');out.chmod(0o600)
+print(json.dumps({'preparation':ident(out.read_bytes()),'inputs':len(recipe['inputs'])+1,'compiler_calls':0,'native_calls':0,'expected_components':recipe['expected_resolved']}))
