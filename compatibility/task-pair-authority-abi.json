@@ -1,0 +1,473 @@
+{
+  "schema": "heptakernel.task-pair-authority-abi.v1",
+  "version": 1,
+  "status": "UNQUALIFIED_SOURCE_CANDIDATE",
+  "base_commit": "2ae686c3fb7ebea54d5c58483dc6008b838fdec0",
+  "source": "src/task_pair_authority.hepta",
+  "source_sha256": "e1a020f99ca0ec2204828738672fb8044891f4e9e038a20d171674f79804b193",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_task_pair_init",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        128,
+        320,
+        1280
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    {
+      "name": "native_task_pair_pit_capture",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        160,
+        1280
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    {
+      "name": "native_task_pair_syscall",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        160,
+        1280,
+        4096
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  ],
+  "imports": [
+    {
+      "name": "native_task_wait4_plan",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        352
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    {
+      "name": "native_task_normal_terminal_publish",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        32
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    {
+      "name": "native_task_wait_consume",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        288,
+        128,
+        32
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  ],
+  "planned_graph": {
+    "objects": 3,
+    "records": 12,
+    "external_relocations": 4,
+    "object_capacity": 24,
+    "native_inventory_pending": true,
+    "preserved_complete_objects": [
+      {
+        "source": "src/task_wait4_plan.hepta",
+        "object_sha256": "f557704e5670b4948b1383f26308d6e42bf80cb60e1c2918e82f83b0d7e68450",
+        "exports": [
+          "native_task_wait4_plan"
+        ]
+      },
+      {
+        "source": "src/task_terminal_wait.hepta",
+        "object_sha256": "dbbb8256df53978a8441a05b6fbc0699e6124ec41ec6467de9023ae6961c6ffb",
+        "exports": [
+          "native_task_normal_terminal_publish",
+          "native_task_wait_plan",
+          "native_task_wait_plan_validate",
+          "native_task_wait_consume"
+        ]
+      }
+    ],
+    "ordinary_graph_does_not_admit_privileged_boot_providers": true
+  },
+  "config": {
+    "bytes": 128,
+    "magic_hex": "0x3130435054414948",
+    "words": [
+      "magic",
+      "version_1",
+      "parent_pid",
+      "parent_incarnation",
+      "child_pid",
+      "child_incarnation",
+      "parent_cr3",
+      "child_cr3",
+      "parent_stack_top",
+      "child_stack_top",
+      "parent_entry",
+      "child_entry",
+      "user_data_base",
+      "status_address",
+      "text_low",
+      "text_high"
+    ],
+    "fixed_values": {
+      "parent_stack_top": 6299648,
+      "child_stack_top": 6303744,
+      "user_data_base": 6291456,
+      "status_address": 6291712,
+      "text_low": 4194304,
+      "text_high": 6291456
+    },
+    "authority": "Kernel-owned boot configuration. Whole-image binding must prove the actual roots, entry labels, initial frames, private mappings and single-thread identities. Caller supplied integers are not sufficient authority."
+  },
+  "authority": {
+    "bytes": 1280,
+    "magic_hex": "0x3130415054414948",
+    "header_words": [
+      "magic",
+      "version_1",
+      "dispatch_epoch",
+      "selected_slot",
+      "runnable_mask_including_selected",
+      "parent_wait_armed",
+      "pending_status_address",
+      "last_action"
+    ],
+    "regions": [
+      {
+        "name": "header",
+        "offset": 0,
+        "bytes": 64
+      },
+      {
+        "name": "immutable_config_copy",
+        "offset": 64,
+        "bytes": 128
+      },
+      {
+        "name": "parent_record",
+        "offset": 192,
+        "bytes": 64
+      },
+      {
+        "name": "child_record",
+        "offset": 256,
+        "bytes": 64
+      },
+      {
+        "name": "parent_frame",
+        "offset": 320,
+        "bytes": 160
+      },
+      {
+        "name": "child_frame",
+        "offset": 480,
+        "bytes": 160
+      },
+      {
+        "name": "terminal_ledger",
+        "offset": 640,
+        "bytes": 128
+      },
+      {
+        "name": "raw_wait_request",
+        "offset": 768,
+        "bytes": 64
+      },
+      {
+        "name": "raw_wait_workspace",
+        "offset": 832,
+        "bytes": 352
+      },
+      {
+        "name": "terminal_request",
+        "offset": 1184,
+        "bytes": 64
+      },
+      {
+        "name": "provider_reply",
+        "offset": 1248,
+        "bytes": 32
+      }
+    ],
+    "record_words": [
+      "pid",
+      "incarnation",
+      "tgid_equal_pid",
+      "parent_pid",
+      "parent_incarnation",
+      "run_state",
+      "cr3",
+      "saved_frame_offset"
+    ],
+    "run_states": {
+      "running": 1,
+      "runnable": 2,
+      "waiting": 3,
+      "zombie_retained": 4,
+      "reaped_retained": 5,
+      "parent_stopped": 6,
+      "exiting_nonreturnable": 7
+    },
+    "ledger_epochs": {
+      "live": 1,
+      "normal_terminal_published": 2,
+      "normal_terminal_consumed": 3
+    },
+    "dispatch_epoch": "Full u64, increases once per admitted IRQ/syscall capture; cannot wrap. Distinct from task incarnations and the original terminal ledger epoch.",
+    "slot_reuse": false,
+    "resource_reclamation": false,
+    "only_current_slot_is_running": true,
+    "scratch": "The raw request, workspace, terminal request and provider reply are kernel-owned scratch. Every provider call uses the original complete shape/freshness checks. An old READY does not grant authority to complete a later syscall."
+  },
+  "frame": {
+    "bytes": 160,
+    "register_word_order": [
+      "r15",
+      "r14",
+      "r13",
+      "r12",
+      "r11",
+      "r10",
+      "r9",
+      "r8",
+      "rdi",
+      "rsi",
+      "rbp",
+      "rbx",
+      "rdx",
+      "rcx",
+      "rax",
+      "rip",
+      "cs",
+      "rflags",
+      "rsp",
+      "ss"
+    ],
+    "selectors": {
+      "cs": 51,
+      "ss": 59
+    },
+    "required_flags": 514,
+    "allowed_flags_including_hardware_RF": 68311,
+    "user_stack_page_bytes": 4096,
+    "stack_alignment": 16,
+    "syscall_binding": "Saved RCX at104 equals RIP at120; saved R11 at32 equals RFLAGS at136. No interpretation using the default disk runtime frame order is permitted.",
+    "source": "Exactly the real IRQ or SYSCALL entry frame at the corresponding admitted kernel stack top minus160. The native caller frames remain below this readonly extent."
+  },
+  "result": {
+    "parent_slot": 0,
+    "child_slot": 1,
+    "parent_final_stop": 2,
+    "negative_component_error": "Unsigned values with the high bit set; the entry transport must halt on every value above2. The return value is a control-transfer action, not Linux syscall RAX.",
+    "linux_syscall_result": "Written to the selected saved frame RAX. Parent wait input errors return to parent with negative RAX; action remains0.",
+    "unexpected_provider_status": "Nonzero nonnegative statuses from a provider are mapped to -5, so 1/2 can never be misinterpreted as a transfer action. Original documented negative u64 statuses remain full width."
+  },
+  "syscalls": {
+    "exit": 60,
+    "exit_group_single_thread_only": 231,
+    "wait4_parent_only": 61,
+    "sched_yield": 24,
+    "getpid": 39,
+    "gettid": 186,
+    "getppid": 110,
+    "unsupported_number_result": -38,
+    "outside_bounded_role_or_copyout_scope_result": -95,
+    "wait4_raw_arguments": "PID and options enter the original raw HIA planner unchanged; its Linux low32 conversion and error ordering remain owned by that original object.",
+    "wait4_status": "Only NULL or exact configured status_address; rusage must be NULL. Four little-endian status bytes are written by HIA at offset256 of the supplied, fully mapped parent page, only when the original consume reply says a status is present.",
+    "scope_order": "The original raw planner runs before bounded status/rusage scope checks; no event is consumed on a failed scope check.",
+    "parent_exit": "Admitted only after the child has been reaped; otherwise returns -95 without pretending to reparent a child."
+  },
+  "protocol": {
+    "init": "Require complete shapes, valid config and initial frames, and an entirely zero authority allocation. Initialize the actual protected pair registry and original LIVE ledger; publish the authority magic last. This is exclusive boot initialization, not an atomic concurrent publication.",
+    "capture": "Check the complete stable registry, ledger/slot relationship, both saved frame geometries and the actual incoming frame. Then preserve all160 bytes and increment dispatch_epoch. Identity is selected from the protected current record, never from a user canary, PID argument or deadline byte.",
+    "pit": "Only a RUNNABLE peer can be selected. WAITING, EXITING, ZOMBIE and REAPED peers are never requeued. All160 outgoing bytes are parked, including B.",
+    "wait_pending": "A genuine parent syscall continuation is parked; parent becomes WAITING and loses its runnable bit before selecting the child. PENDING is never returned to CPL3 as a completed wait.",
+    "child_exit": "After an actual admitted syscall60/231, remove the child runnable bit and mark EXITING before the original terminal publisher. There is no return-to-child failure path. Success leaves a retained zombie; an armed parent is replanned/consumed through the original HIA owners, receives the bounded four-byte status and saved-RAX result, and is selected for architectural return.",
+    "early_event": "If child exits before parent waits, retain the original WAITABLE event and choose the parent. Its later wait consumes that event exactly once.",
+    "linearization": "All entry processing and final frame/root selection run on one BSP with hardware interrupts masked. Entry/readback must bind actual FMASK/interrupt-gate state; this is not a general SMP wait queue.",
+    "refusal": "Shape/stable-authority/frame refusals precede payload writes. Once a valid capture is parked, internal/provider failure may leave diagnostic scratch or EXITING state; the bound transport must stop, never roll back into the departing child.",
+    "termination_evidence": "Only actual CPL3 syscall entry followed by exclusion of the child from every return path, successful parent continuation and post-exit sentinel nonexecution can establish this bounded guest termination result. A host buffer, ledger state, scalar zero or component PASS cannot establish it."
+  },
+  "physical_binding_obligations": [
+    "All three ordinary objects and all five preserved exports are bound by original metadata/relocations and whole final text in both ELF encodings.",
+    "Protected authority and fixed config exclude user mappings, all four stack reservations, frame-source extents and the parent output page.",
+    "Actual current CR3, TSS.RSP0, TR/descriptor and source RSP agree with the selected protected record and the admitted entry kind.",
+    "SYSCALL switches to its dedicated kernel stack before push/call or user-RSP dereference; IRQ uses its dedicated TSS.RSP0 stack.",
+    "A dedicated supervisor-only RW/NX alias for the parent physical data page is present in both roots; passing virtual0x600000 under the child CR3 is forbidden because it names the child backing.",
+    "Every successful native action0/1 chooses only that protected saved frame and its exact CR3. Native IRET admission and actual CR3 readback precede full GPR restore/IRETQ.",
+    "The PIT and syscall frame order/selectors are not silently substituted for the default disk runtime ABI.",
+    "All task resources remain allocated after exit/reap, no slot allocation or reuse exists, and this fixture provisions no FD/OFD resources."
+  ],
+  "stack_policy": {
+    "boot": 65536,
+    "fault": 16384,
+    "syscall": 262144,
+    "irq": 262144,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096,
+    "actual_image_bounds_pending": true,
+    "old_APIC_16376_byte_task_windows_not_reused": true
+  },
+  "planned_normal_guest": {
+    "machines": [
+      "pc",
+      "q35"
+    ],
+    "timelines": [
+      "PIT A-to-B; B yield-to-A; A blocking wait-to-B; B normal exit-to-waiting-A",
+      "PIT A-to-B; B normal exit-to-runnable-A; A consumes existing event"
+    ],
+    "shared_checks": [
+      "initial WNOHANG returns0 and leaves status unchanged",
+      "actual PIT ISR/EOI and both actual CPL3 continuations",
+      "child PID and low8 exit wait status",
+      "repeated wait returns ECHILD without status write",
+      "child after-exit normal store is never executed",
+      "parent final ordinary exit produces kernel receipt/halts"
+    ],
+    "normal_completion_uses_UD2": false,
+    "deliberate_faults": 0,
+    "protected_or_invalid_pointer_probes": 0,
+    "executed_machine_code_mutations": 0
+  },
+  "qualification": {
+    "source_authored": true,
+    "native_compiler_runs": 0,
+    "subject_entry_calls": 0,
+    "guest_boots": 0,
+    "runtime_qualified": false,
+    "default_wait4_qualified": false,
+    "fork_qualified": false,
+    "resource_reclamation_qualified": false,
+    "actual_execution_requires_root_review": true
+  },
+  "source_basis": [
+    {
+      "path": "arch/x86_64/boot.S",
+      "bytes": 275877,
+      "sha256": "84338cd0d19bad6cd313b9eeefbf690609bef1f968017f1ee5a0b56573682284",
+      "git_blob_sha": "910f86aa70d3a89a5488ed2653d2ebaa8769e0d8"
+    },
+    {
+      "path": "arch/x86_64/guest_pit_cpl3.inc",
+      "bytes": 25475,
+      "sha256": "9893df6ad36b4d2607ad245f04f3592a1b357986343b80a915c72231f506bbc8",
+      "git_blob_sha": "2b70872b6d158b645c8944b59db35ddfae4c1323"
+    },
+    {
+      "path": "arch/x86_64/guest_pit_fd.inc",
+      "bytes": 18983,
+      "sha256": "233851e3663cf23597533045ac46d05f1f474c5375f8f124c1bc92656010bd5b",
+      "git_blob_sha": "4fd7a4ac6f70b2699778aade6f615d3861a7cca0"
+    },
+    {
+      "path": "arch/x86_64/linker.ld",
+      "bytes": 1163,
+      "sha256": "a881f78d67d3f6802b69c5ed31cee6c657921503120ab4eb5fb27b6a645b04d9",
+      "git_blob_sha": "6d5dd4644ba471bc52717ecfb1e23da5898fd395"
+    },
+    {
+      "path": "src/guest_pit_dispatch.hepta",
+      "bytes": 1296,
+      "sha256": "d6f2bf937564d0f5fac2d178b95b14bac1ec877f7520d82464302d98b66c6654",
+      "git_blob_sha": "21a6e003326213e5cf77dfadc8a36c5e6a12ef68"
+    },
+    {
+      "path": "src/x86_iret_user_admit.hepta",
+      "bytes": 2750,
+      "sha256": "ac5fea3962f518de9cfdab8bcd813cbfef9c4d074e9f50a8131b01cb5ed890c0",
+      "git_blob_sha": "c6cb50f1b0a463e1e00b1865c562a5aa4aad40fe"
+    },
+    {
+      "path": "src/x86_vfs_frame_bridge.hepta",
+      "bytes": 154519,
+      "sha256": "3e0c611cdab56650e32be10057f87fa53d790e419a4952299675e36f8f6b5778",
+      "git_blob_sha": "708348358e4854bbc9d9db8bd04e4dc107337e72"
+    },
+    {
+      "path": "src/task_terminal_wait.hepta",
+      "bytes": 37192,
+      "sha256": "04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669",
+      "git_blob_sha": "4e3b888353dc359f717af19304c7177f189d80a3"
+    },
+    {
+      "path": "src/task_wait4_plan.hepta",
+      "bytes": 9609,
+      "sha256": "33b4038fd566b8e9ea2111796ee91c4f508b553cdfc3ba7f62248ad6c9150efa",
+      "git_blob_sha": "9ed33e60cc977e8c151d05674f1fb60c7a7b84f4"
+    },
+    {
+      "path": "compatibility/task-terminal-wait-abi.json",
+      "bytes": 7285,
+      "sha256": "5adde66fd226165e619d8390e669c90e7f9b3f2a5e4dd84107c8d9418509b0fd",
+      "git_blob_sha": "8f58387d296d8013efe3cdc8336e96a2c5e209c8"
+    },
+    {
+      "path": "compatibility/task-wait4-plan-abi.json",
+      "bytes": 7755,
+      "sha256": "8c80f76b51c09f7f7e2947b77a7cd5b2ab5aa8daf62fbef3ca6511177f07989d",
+      "git_blob_sha": "a0f5657abe239416d12aa60a71b665428f65a3ea"
+    }
+  ]
+}

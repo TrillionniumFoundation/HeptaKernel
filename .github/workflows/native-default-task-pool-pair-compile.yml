@@ -1,0 +1,444 @@
+name: Native default-task pool-pair compile-only
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-task-pool-pair-compile-*"]
+    paths:
+      - .github/workflows/native-default-task-pool-pair-compile.yml
+      - src/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/**
+permissions:
+  contents: read
+concurrency:
+  group: native-default-task-pool-pair-compile-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  compile-only:
+    if: startsWith(github.ref, 'refs/heads/codex/hia-task-pool-pair-compile-')
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install ordinary compiler and static ELF tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Require exact clean HEAD and materialize original producer inputs
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          mkdir -p build/default-task-pool-pair-source-state build/default-task-pool-pair-environment
+          git rev-parse HEAD > build/default-task-pool-pair-source-state/source-commit.txt
+          test "$(cat build/default-task-pool-pair-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/default-task-pool-pair-source-state/before.txt
+          cat build/default-task-pool-pair-source-state/before.txt
+          test ! -s build/default-task-pool-pair-source-state/before.txt
+          dpkg-query -W python3 binutils gcc git libc6 > build/default-task-pool-pair-environment/packages.txt
+          python3 -I -S -B - <<'PYCODE'
+          import ast,subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'),Path('.toolchain/hepta-kernel')):
+              tree=ast.parse((root/'tools/hia_selfhost_contract.py').read_text())
+              entries=[node.value for node in tree.body if isinstance(node,ast.Assign)
+                  and any(isinstance(target,ast.Name) and target.id=='SOURCE_FILES' for target in node.targets)]
+              assert len(entries)==1
+              files=ast.literal_eval(entries[0])
+              assert all(isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git','-C',str(root),'sparse-checkout','add','--stdin'],
+                  input=''.join('/'+name+'\n' for name in files),text=True,check=True)
+          PYCODE
+      - name: Freeze complete source and tool identities without subject execution
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast,json,os,platform,shutil,subprocess,sys
+          from pathlib import Path
+          assert not sys.flags.optimize and not any(k.startswith('HEPTA_HIA_') for k in os.environ)
+          assert sys.platform=='linux' and platform.machine()=='x86_64'
+          sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
+          import default_task_pool_pair_build_support as native
+          import bootstrap_hia as core
+          import bootstrap_hia_kernel as kernel
+          def write(path,value):
+              path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+              path.write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
+          source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert source==os.environ['GITHUB_SHA']
+          assert Path('build/default-task-pool-pair-source-state/source-commit.txt').read_text().strip()==source
+          assert subprocess.check_output(['git','status','--porcelain','--untracked-files=all'])==b''
+          core_lock=json.loads(core.LOCK.read_bytes());kernel_lock=json.loads(kernel.LOCK.read_bytes())
+          assert core_lock['commit']=='f33d8da316de8fdf27b504371f1a5310997ff548'
+          assert kernel_lock['commit']=='565ee9bb13c06e6aaf748611747617379b76c4c2'
+          upstream=dict(core=core.source_identity(Path('.toolchain/hepta-core').resolve(),core_lock),
+              kernel=kernel.source_identity(Path('.toolchain/hepta-kernel').resolve(),kernel_lock['commit']))
+          binding=native.source_binding()
+          inputs={str(p.relative_to(native.ROOT)):native.identity(p) for p in native.source_paths()}
+          ci_paths=[Path('.github/workflows/native-default-task-pool-pair-compile.yml'),
+              Path('docs/native-default-task-pool-pair-compile.md'),Path('.gitignore'),
+              *(Path('tools')/name for name in ('bootstrap_hia.py','bootstrap_hia_kernel.py',
+                  'bootstrap_hia_link_views.py','bootstrap_hia_link_subviews.py','bootstrap_hia_link_disjoint.py'))]
+          ci_inputs={str(p):native.identity(p.resolve()) for p in ci_paths}
+          for name,row in {**inputs,**ci_inputs}.items():
+              raw=Path(name).read_bytes();assert native.sha(raw)==row['sha256'] and len(raw)==row['bytes']
+              if name.endswith('.py'):ast.parse(raw,filename=name)
+              target=Path('build/default-task-pool-pair-source-state/inputs')/name
+              target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
+          tools=dict(python=native.identity(Path(sys.executable).resolve()))
+          for name in ('git','gcc','as','ld','nm','objdump','readelf'):
+              path=shutil.which(name);assert path,name
+              tools[name]=native.identity(Path(path).resolve())
+          value=dict(schema='heptakernel.default-task-pool-pair-compile-preflight.v1',status='PREPARED',
+              source_commit=source,source_inputs=inputs,ci_inputs=ci_inputs,tools=tools,upstream=upstream,
+              source_binding=binding,new_subject_entries=0,guest_executions=0,runtime_qualified=False)
+          write('build/default-task-pool-pair-preflight/report.json',value)
+          write('build/default-task-pool-pair-environment/identity.json',
+              dict(python=sys.version,platform=platform.platform(),tools=tools,upstream=upstream))
+          print(json.dumps(dict(status='PREPARED',source_commit=source,source_inputs=len(inputs),
+              ci_inputs=len(ci_inputs),new_subject_entries=0,guest_executions=0),sort_keys=True))
+          PYCODE
+      - name: Reproduce all five unchanged released producers and retain command logs
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import datetime,hashlib,json,subprocess,sys
+          from pathlib import Path
+          output=Path('build/default-task-pool-pair-commands');output.mkdir(parents=True,exist_ok=True)
+          commands=[
+              ('01-core',['tools/bootstrap_hia.py','--root','.toolchain/hepta-core','--output','build/core-compiler']),
+              ('02-kernel',['tools/bootstrap_hia_kernel.py','--root','.toolchain/hepta-kernel','--output','build/kernel-compiler']),
+              ('03-views',['tools/bootstrap_hia_link_views.py','--root','.toolchain/hepta-core',
+                  '--kernel-compiler-dir','build/kernel-compiler','--output','build/link-views-compiler']),
+              ('04-subviews',['tools/bootstrap_hia_link_subviews.py','--root','.toolchain/hepta-core',
+                  '--kernel-compiler-dir','build/kernel-compiler','--output','build/link-subviews-compiler']),
+              ('05-disjoint',['tools/bootstrap_hia_link_disjoint.py','--root','.toolchain/hepta-core',
+                  '--kernel-compiler-dir','build/kernel-compiler','--output','build/link-disjoint-compiler'])]
+          def file(path):
+              raw=path.read_bytes()
+              return dict(path=str(path.resolve()),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          for label,arguments in commands:
+              command=[sys.executable,'-I','-S','-B',*arguments]
+              stdout=output/(label+'.stdout');stderr=output/(label+'.stderr')
+              row=dict(command=command,status='RUNNING',started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              record=output/(label+'.json');record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+              try:
+                  with stdout.open('xb') as out,stderr.open('xb') as err:
+                      result=subprocess.run(command,stdout=out,stderr=err,timeout=1800)
+                  row.update(returncode=result.returncode,status='PASS' if result.returncode==0 else 'FAIL')
+              except BaseException as error:
+                  row.update(status='FAIL',error=repr(error));raise
+              finally:
+                  row.update(finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                  for name,path in (('stdout',stdout),('stderr',stderr)):
+                      if path.is_file():row[name]=file(path)
+                  record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+                  for path in (stdout,stderr):
+                      if path.is_file():print(path.read_bytes().decode('utf-8',errors='replace'),end='',flush=True)
+                  print(json.dumps(row,sort_keys=True),flush=True)
+              if result.returncode:raise SystemExit(1)
+          PYCODE
+      - name: Double-compile all three subject objects and keep subject linking static
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import datetime,hashlib,json,subprocess,sys
+          from pathlib import Path
+          output=Path('build/default-task-pool-pair-commands')
+          command=[sys.executable,'-I','-S','-B','tests/default_task_pool_pair_build_support.py',
+              '--core-compiler','build/core-compiler/native-compiler',
+              '--views-compiler-dir','build/link-views-compiler',
+              '--disjoint-compiler-dir','build/link-disjoint-compiler',
+              '--output','build/default-task-pool-pair-native']
+          stdout=output/'06-component.stdout';stderr=output/'06-component.stderr'
+          row=dict(command=command,status='RUNNING',started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+          record=output/'06-component.json';record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+          try:
+              with stdout.open('xb') as out,stderr.open('xb') as err:
+                  result=subprocess.run(command,stdout=out,stderr=err,timeout=900)
+              row.update(returncode=result.returncode,status='PASS' if result.returncode==0 else 'FAIL')
+          except BaseException as error:
+              row.update(status='FAIL',error=repr(error));raise
+          finally:
+              row.update(finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              for name,path in (('stdout',stdout),('stderr',stderr)):
+                  if path.is_file():
+                      raw=path.read_bytes()
+                      row[name]=dict(path=str(path.resolve()),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                      print(raw.decode('utf-8',errors='replace'),end='',flush=True)
+              record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+              print(json.dumps(row,sort_keys=True),flush=True)
+          if result.returncode:raise SystemExit(1)
+          PYCODE
+      - name: Reread every producer and subject artifact and require same-HEAD COMPILED
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
+          import default_task_pool_pair_build_support as native
+          import bootstrap_hia as core
+          import bootstrap_hia_kernel as kernel
+          import bootstrap_hia_link_views as views
+          import bootstrap_hia_link_subviews as subviews
+          import bootstrap_hia_link_disjoint as disjoint
+          def read(path,schema,status):
+              value=json.loads(Path(path).read_bytes())
+              assert value['schema']==schema and value['status']==status
+              return value
+          source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert source==os.environ['GITHUB_SHA']
+          preflight=read('build/default-task-pool-pair-preflight/report.json',
+              'heptakernel.default-task-pool-pair-compile-preflight.v1','PREPARED')
+          assert source==preflight['source_commit']==Path('build/default-task-pool-pair-source-state/source-commit.txt').read_text().strip()
+          core_lock=json.loads(core.LOCK.read_bytes());kernel_lock=json.loads(kernel.LOCK.read_bytes())
+          assert core_lock['commit']=='f33d8da316de8fdf27b504371f1a5310997ff548'
+          assert kernel_lock['commit']=='565ee9bb13c06e6aaf748611747617379b76c4c2'
+          upstream=dict(core=core.source_identity(Path('.toolchain/hepta-core').resolve(),core_lock),
+              kernel=kernel.source_identity(Path('.toolchain/hepta-kernel').resolve(),kernel_lock['commit']))
+          assert upstream==preflight['upstream']
+          producer_reports={}
+          core_report=read('build/core-compiler/bootstrap-report.json','heptakernel.hia-bootstrap.v1','PASS')
+          assert core_report['source']==upstream['core']
+          assert core_report['toolchain_lock_sha256']==native.sha(core.LOCK.read_bytes())
+          assert core_report['compiler_source_sha256']==core_lock['compiler_source_sha256']
+          assert core_report['native_compiler_sha256']==core_lock['compiler_sha256']
+          assert [r['generation'] for r in core_report['native_generations']]==['B1','B2','B3']
+          for row in core_report['native_generations']:
+              raw=(Path('build/core-compiler')/(row['generation']+'.image.bin')).read_bytes()
+              assert native.sha(raw)==row['image_sha256']==core_lock['B1_B2_B3_sha256']
+              assert len(raw)==row['image_bytes']
+          assert [r['generation'] for r in core_report['standalone_rebuilds']]==[1,2]
+          for row in core_report['standalone_rebuilds']:
+              assert row['environment']==dict(PATH='') and row['exit_code']==0
+              assert row['sha256']==core_lock['compiler_sha256']
+          for name in ('native-compiler','native-compiler-rebuilt-1','native-compiler-rebuilt-2'):
+              assert native.sha((Path('build/core-compiler')/name).read_bytes())==core_lock['compiler_sha256']
+          producer_reports['core']=dict(report=native.identity('build/core-compiler/bootstrap-report.json'),
+              compiler=native.identity('build/core-compiler/native-compiler'),
+              native_generations=core_report['native_generations'],empty_PATH_rebuilds=core_report['standalone_rebuilds'])
+          kernel_report=read('build/kernel-compiler/kernel-bootstrap-report.json','heptakernel.hia-kernel-bootstrap.v1','PASS')
+          kernel_verified=kernel.validate_compiler(Path('build/kernel-compiler'))
+          assert kernel_report['source']==upstream['kernel'] and kernel_report['returncode']==0
+          assert kernel_report['compiler']==kernel_verified
+          producer_reports['kernel']=dict(report=native.identity('build/kernel-compiler/kernel-bootstrap-report.json'),
+              qualification_report=native.identity('build/kernel-compiler/report.json'),validated=kernel_verified)
+          for label,module,directory in (('views',views,'build/link-views-compiler'),
+                  ('subviews',subviews,'build/link-subviews-compiler'),('disjoint',disjoint,'build/link-disjoint-compiler')):
+              verified=module.validate_compiler(Path(directory))
+              report=read(Path(directory)/'report.json','heptakernel.hia-link-'+label+'-bootstrap.v1','PASS')
+              assert report['upstream']==module.validate_upstream(Path('.toolchain/hepta-core'))
+              assert report['producer_sha256']==kernel_lock['compiler_sha256']
+              assert report['native_successor_rebuilds']==3 and report['all_four_native_executables_byte_identical'] is True
+              assert report['source_and_producer_reread_unchanged'] is True
+              for name,expected in report['source_inputs'].items():assert native.sha(Path(name).read_bytes())==expected
+              producer_reports[label]=dict(report=native.identity(Path(directory)/'report.json'),
+                  compiler=native.identity(Path(directory)/'compiler-rebuilt-2'),validated=verified)
+          assert set(producer_reports)=={'core','kernel','views','subviews','disjoint'}
+          built=read('build/default-task-pool-pair-native/report.json',native.SCHEMA,'COMPILED')
+          native.verify(built)
+          assert built['source_inputs']==preflight['source_inputs'] and built['binding']==preflight['source_binding']
+          assert built['compilers']['core']==producer_reports['core']['compiler']
+          assert built['compilers']['views']==producer_reports['views']['compiler']
+          assert built['compilers']['disjoint']==producer_reports['disjoint']['compiler']
+          assert (built['native_object_count'],built['preserved_original_objects'],built['new_caller_count'],
+              built['ordinary_export_count'],built['preserved_original_exports'])==(3,2,1,4,2)
+          for role in ('discover','pages'):
+              assert built[role]['object_sha256']==native.PROVIDER_OBJECT_SHA256[role]
+          assert all(built[name]['empty_PATH_identical_compiles']==2 for name in native.LINK_ORDER)
+          gate=built['graph']['prelink']
+          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(3,6,2,24,0)
+          assert gate['admitted_object_sha256']==[built[name]['object_sha256'] for name in native.LINK_ORDER]
+          assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
+          assert gate['linux_memfd_seals']==15 and gate['output_bytes']==256
+          linked=built['graph']['linked'];binding=built['native_text_binding']
+          assert linked['admitted_objects_match_linked_objects'] is linked['complete_linked_text_unchanged'] is True
+          assert linked['subject_library_loaded'] is False and linked['subject_entry_calls']==0
+          assert not {'complete_loaded_text_unchanged','ctypes_result_bits','native_observations'}&set(linked)
+          assert binding['nonoverlapping_whole_texts'] is binding['both_original_whole_objects_preserved'] is True
+          assert binding['all_two_original_exports_preserved'] is binding['only_declared_rel32_changed'] is True
+          assert binding['linked_file_bytes_only'] is True and binding['subject_library_loaded'] is False
+          assert binding['metadata']['record_counts']==[4,1,1] and binding['metadata']['bytes']==2016
+          assert binding['metadata']['complete_original_sections_concatenated'] is True
+          assert binding['metadata']['explicit_link_order']==list(native.LINK_ORDER) and binding['metadata']['extra_padding_bytes']==0
+          bounds=built['stack']
+          assert (bounds['fixed_stack_bytes'],bounds['minimum_capacity_multiple'],bounds['additional_reserve_bytes'])==(65536,3,4096)
+          assert bounds['all_four_complete_export_graphs_analyzed'] is bounds['standalone_only'] is True
+          assert bounds['full_image_four_stack_proofs_required'] is bounds['physical_bootstrap_stack_not_proved_here'] is True
+          assert set(bounds['exports'])==set(native.EXPORTS) and len(bounds['exports'])==4
+          for row in bounds['exports'].values():
+              assert row['with_one_call_return_bytes']==row['export_stack_bytes']+8
+              assert row['required_stack_bytes']==3*row['with_one_call_return_bytes']+4096
+              assert 0<row['required_stack_bytes']<=65536
+          for name in ('component_entry_calls','original_provider_entry_calls','physical_page_accesses',
+                  'privileged_subject_operations','guest_executions','subject_entry_calls'):
+              assert built[name]==0
+          assert built['subject_library_loaded'] is False
+          for name in ('runtime_qualified','hardware_firmware_provenance_qualified',
+                  'exclusive_bootstrap_authority_qualified','old_vm_consumers_compatible','task_activation_qualified'):
+              assert built[name] is False
+          assert built['full_linux_acceptance']=='HOLD'
+          expected_sources={str(p.relative_to(native.ROOT)):native.identity(p) for p in native.source_paths()}
+          assert expected_sources==preflight['source_inputs']
+          all_inputs={**preflight['source_inputs'],**preflight['ci_inputs']}
+          tree={}
+          for entry in subprocess.check_output(['git','ls-tree','-r','-z','HEAD']).split(b'\0'):
+              if not entry:continue
+              header,path=entry.split(b'\t',1);mode,kind,oid=header.split()
+              tree[path.decode()]=(mode.decode(),kind.decode(),oid.decode())
+          source_blobs={}
+          for name,row in all_inputs.items():
+              raw=Path(name).read_bytes();assert native.identity(Path(name).resolve())==row
+              snapshot=Path('build/default-task-pool-pair-source-state/inputs')/name
+              assert snapshot.read_bytes()==raw
+              oid=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+              assert tree[name][1]=='blob' and tree[name][2]==oid
+              source_blobs[name]=dict(git_blob_sha1=oid,bytes=len(raw),sha256=native.sha(raw))
+          for name,row in preflight['tools'].items():assert native.identity(row['path'])==row
+          assert all(row==preflight['tools'][name] for name,row in built['tools'].items())
+          expected_labels=['01-core','02-kernel','03-views','04-subviews','05-disjoint','06-component']
+          commands=Path('build/default-task-pool-pair-commands')
+          assert sorted(p.stem for p in commands.glob('*.json'))==expected_labels
+          command_records={}
+          for label in expected_labels:
+              path=commands/(label+'.json');row=json.loads(path.read_bytes())
+              assert row['status']=='PASS' and row['returncode']==0
+              assert row['command'][:4]==[sys.executable,'-I','-S','-B']
+              for field in ('stdout','stderr'):assert native.identity(row[field]['path'])==row[field]
+              command_records[label]=native.identity(path)
+          subprocess.run(['git','diff','--exit-code'],check=True)
+          clean=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'])
+          Path('build/default-task-pool-pair-source-state/after.txt').write_bytes(clean)
+          assert clean==b'' and subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==source
+          roots=['build/core-compiler','build/kernel-compiler','build/link-views-compiler',
+              'build/link-subviews-compiler','build/link-disjoint-compiler',
+              'build/default-task-pool-pair-native','build/default-task-pool-pair-commands',
+              'build/default-task-pool-pair-preflight','build/default-task-pool-pair-source-state',
+              'build/default-task-pool-pair-environment']
+          output_files={}
+          for directory in roots:
+              root=Path(directory);assert root.is_dir()
+              for path in sorted(root.rglob('*')):
+                  if path.is_file():output_files[str(path)]=native.identity(path)
+          assert output_files
+          for name,row in output_files.items():assert native.identity(Path(name).resolve())==row
+          out=Path('build/default-task-pool-pair-ci');out.mkdir()
+          def write(name,value):
+              (out/name).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
+          write('source-git-blobs.json',source_blobs)
+          write('all-output-files.json',output_files)
+          receipt=dict(schema='heptakernel.default-task-pool-pair-compile-ci.v1',status='COMPILED',
+              source_commit=source,preflight_report=native.identity('build/default-task-pool-pair-preflight/report.json'),
+              native_report=native.identity('build/default-task-pool-pair-native/report.json'),
+              source_inventory=native.identity(out/'source-git-blobs.json'),
+              source_input_count=len(preflight['source_inputs']),ci_input_count=len(preflight['ci_inputs']),
+              all_source_files_match_HEAD=True,clean_before_and_after=True,
+              unchanged_released_producers=producer_reports,producer_count=5,command_records=command_records,
+              native_component_object_compiles=6,ordinary_graph=dict(objects=3,records=6,relocations=2,capacity=24),
+              new_callers=1,complete_original_objects_preserved=2,exports=4,preserved_exports=2,
+              native_gate_calls_for_component_graph=1,native_gate_unchanged=True,
+              native_gate_loader_preserved=True,whole_job_zero_CDLL_claim=False,
+              sealed_link_input_seals=15,complete_native_gate_output_bytes=256,
+              gate_report=gate,static_subject_text_binding=binding,static_stack=bounds,
+              future_full_image_reservations=dict(boot=65536,fault=16384,syscall=262144,irq=262144),
+              current_full_image_stack_qualified=False,hardware_firmware_provenance_qualified=False,
+              exclusive_bootstrap_authority_qualified=False,old_vm_consumers_compatible=False,
+              task_activation_qualified=False,
+              all_outputs_inventory=native.identity(out/'all-output-files.json'),
+              complete_output_files_reread=len(output_files),
+              complete_output_bytes_reread=sum(row['bytes'] for row in output_files.values()),
+              all_sources_outputs_and_tools_reread=True,
+              subject_library_loaded=False,new_subject_entries=0,original_provider_entries=0,
+              physical_page_accesses=0,actual_bootstrap_allocations=0,
+              privileged_subject_entries=0,guest_executions=0,
+              new_fault_probes=0,new_protected_memory_probes=0,modified_subject_machine_code_executions=0,
+              subject_count_scope='paired pool caller and both complete original PMM-provider exports; producer qualification and original gate excluded',
+              runtime_qualified=False,full_linux_acceptance='HOLD')
+          write('report.json',receipt)
+          assert json.loads((out/'report.json').read_bytes())==receipt
+          print('HEPTAKERNEL_DEFAULT_TASK_POOL_PAIR_COMPILE_RECEIPT_BEGIN')
+          print(json.dumps(receipt,sort_keys=True))
+          print('HEPTAKERNEL_DEFAULT_TASK_POOL_PAIR_COMPILE_RECEIPT_END')
+          PYCODE
+      - name: Preserve complete or partial command and output identities
+        if: always()
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          roots=[Path('build')/name for name in ('core-compiler','kernel-compiler','link-views-compiler',
+              'link-subviews-compiler','link-disjoint-compiler','default-task-pool-pair-native',
+              'default-task-pool-pair-commands','default-task-pool-pair-preflight',
+              'default-task-pool-pair-source-state','default-task-pool-pair-environment','default-task-pool-pair-ci')]
+          out=Path('build/default-task-pool-pair-preserved');out.mkdir(parents=True,exist_ok=True)
+          files={}
+          for root in roots:
+              if not root.is_dir():continue
+              for path in sorted(root.rglob('*')):
+                  if path.is_file():
+                      raw=path.read_bytes()
+                      files[str(path)]=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          value=dict(schema='heptakernel.default-task-pool-pair-preserved-output.v1',status='PRESERVED',
+              github_sha=os.environ.get('GITHUB_SHA'),existing_files=files,
+              same_HEAD_success_receipt_present=Path('build/default-task-pool-pair-ci/report.json').is_file(),
+              counts_not_inferred_from_partial_outputs=True)
+          (out/'manifest.json').write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
+          result=subprocess.run(['git','status','--porcelain','--untracked-files=all'],capture_output=True)
+          (out/'source-state.stdout').write_bytes(result.stdout);(out/'source-state.stderr').write_bytes(result.stderr)
+          (out/'source-state-returncode.txt').write_text(str(result.returncode)+'\n')
+          print(json.dumps(dict(status='PRESERVED',files=len(files),
+              bytes=sum(row['bytes'] for row in files.values())),sort_keys=True))
+          PYCODE
+      - name: Upload all original producer, compilation and failure artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-default-task-pool-pair-compile-${{ github.sha }}
+          path: |
+            build/core-compiler/
+            build/kernel-compiler/
+            build/link-views-compiler/
+            build/link-subviews-compiler/
+            build/link-disjoint-compiler/
+            build/default-task-pool-pair-native/
+            build/default-task-pool-pair-commands/
+            build/default-task-pool-pair-preflight/
+            build/default-task-pool-pair-source-state/
+            build/default-task-pool-pair-environment/
+            build/default-task-pool-pair-ci/
+            build/default-task-pool-pair-preserved/
+            .github/workflows/native-default-task-pool-pair-compile.yml
+            tests/default_task_pool_pair_build_support.py
+            src/default_task_pool_pair.hepta
+            compatibility/default-task-pool-pair-abi.json
+            docs/native-default-task-pool-pair.md
+            docs/native-default-task-pool-pair-compile.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
