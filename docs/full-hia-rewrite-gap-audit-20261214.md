@@ -20,7 +20,7 @@ reaggregation. The complete result is in
 Each result below belongs to its exact source, image and original execution.
 A later successful campaign does not reclassify an earlier failed attempt.
 
-The published source tree contains **413 HIA files under `src/`**, including the separate import-preparation component. The qualified runtime96 source `f0665c86` contains 412. The 318-file
+The main tree at `1a7bf42373cdd91b23827df26b89025aebfc22af` contains **424 HIA files under `src/`**, including task-domain, callback-dispatch and timer-activation components. The qualified runtime96 source `f0665c86` contains 412. The 318-file
 historical figure below belongs to the 2026-12-10 record. The whole-Linux
 `compatibility/coverage.json` ledger remains:
 
@@ -40,10 +40,13 @@ Bounded process, PIT and memory fixtures do not close those broader gates.
 A [complete-tree comparison of two existing development branches](hia-branch-integration-audit-20261218.md)
 found 39 task authority/pool source paths that can be added without conflicts,
 and 346 wider-runtime/wait source changes with 42 overlapping paths to reconcile.
-Both original source and evidence must be retained. These implementations are
-not absent from the repository, but the current default kernel has not qualified
-their combined execution path. The branch audit is distinct from this main-line
-coverage ledger.
+The task authority/pool, domain owner/paging and four versioned VM graphs have
+since been integrated with their original source and fresh scoped evidence.
+The state and request campaigns completed 4,461 and 4,600 ordinary native calls
+respectively. The task-memory main workflow now retains four compile jobs and
+two locally qualified behavior jobs. The default disk-init kernel still needs
+their combined ownership and live execution path. The branch audit is distinct
+from this main-line coverage ledger.
 
 ### Completed work and remaining qualification
 
@@ -110,18 +113,19 @@ blocks/2,656 bytes/eight records/five external calls.
 | Remaining region | Work required |
 | --- | --- |
 | Pre-long-mode bootstrap | HIA-capable production of the32-bit entry path and initial mapping/permission decisions |
-| Phase2 and phase4 qualification | Phase3 is owned by runtime96 HIA; the phase4 owner is connected in runtime97 source and awaits its original full workflow; migrate the remaining phase2 decision with unchanged admission order |
-| Snapshot/import startup | Runtime96 owns device clearing and snapshot invocation publication; runtime97 import-owner image qualification remains separate |
+| Phase2 and user-entry progress | Phase3 and phase4 owners are qualified in runtime96 and runtime97 respectively; migrate the remaining phase2 and entry decisions with unchanged admission order |
+| Snapshot/import startup | Runtime96 device preparation and runtime97 import preparation have passed their respective full focused workflows; preserve the original snapshot and imported-root custody when composing later owners |
 | Loader-alias retirement | Move its invocation count and full-result publication around the existing terminal |
-| Timer startup and user entry | Qualify a separately versioned timer-import caller profile, then move count/status/entry decisions |
-| Callback exit dispatch | Move the remaining interpretation of the bridge terminal-exit result |
+| Timer startup and user entry | The separately released timer-import profile and coordinator host qualification are on main; connect count/status sequencing and prove its complete image and guest paths |
+| Callback exit dispatch | The ordinary HIA dispatcher and host evidence are on main; connect it to the actual full-width terminal-exit transport and requalify the complete image |
 | Hardware trap entry | Separate vector policy from architectural register/stack capture and prove each produced boundary |
 
 The existing bootcall.v1 release admits five named privileged imports and does
 not admit `native_disk_init_timer_start`. Extending its allowlist in place would
-change the released qualification boundary. A new timer-import profile needs
-its own version, metadata admission, bootstrap reproducibility, object observer
-and final-image proofs while preserving the existing release byte for byte.
+change the released qualification boundary. The new timer-import profile has its own
+version, metadata admission, bootstrap reproducibility and object observer, while
+preserving the existing release byte for byte. Its complete runtime image still
+requires independent final-image and guest proofs.
 Register/stack transport also remains an explicit full-HIA production obligation;
 calling it transport does not complete the source closure gate.
 

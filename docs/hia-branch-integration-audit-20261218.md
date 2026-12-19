@@ -15,6 +15,21 @@ The task-pair branch contains `default_task_authority.hepta`, `default_task_pool
 
 The wider wait branch contains wait4 and waitid normal-step, siginfo, rusage and CPU-time components, as well as boot observation/progress, storage preparation, brk coordination, exec vectors/candidate, FIONBIO and additional TLS ownership. Its conflicts overlap the primary boot assembly, runtime builder and support, Make targets, two workflows and historical runtime binding checks. Its storage and boot owners must be compared semantically with the independently developed runtime95–97 owners; selecting one branch by its runtime number would lose obligations.
 
+## Main integration update
+
+Main commits `b2b2aa3c`, `4ffaa776`, `37c13bda`, `f4a148db`, `7acc9e83`
+and `1a7bf423` have now integrated task authority/pool, owner/paging, the four
+versioned VM graphs, exact request-model identity repairs, complete request
+behavior evidence and main CI admission. The original tree comparisons above
+remain historical observations of their exact source heads.
+
+Fresh qualification includes 16 task-pair guests, 7,827 authority and 1,636 pool
+calls, 2,381 owner and 4,724 paging calls, 4,461 state calls and 4,600 request
+calls. These counts retain their separate component/guest scopes; default task
+activation, complete wait/process semantics and live mapping publication still
+need integrated execution evidence. The remaining overlapping runtime branch
+must be reconciled without replacing already qualified ownership decisions.
+
 ## Integration order
 
 1. Finish and preserve the frozen runtime97 component, transport and final-image work as its own source-bound result.
