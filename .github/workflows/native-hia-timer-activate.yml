@@ -1,0 +1,271 @@
+name: Native HIA timer activation coordinator
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-timer-activate-*"]
+    paths:
+      - .github/workflows/native-hia-timer-activate.yml
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-timer-activate.yml
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+permissions:
+  contents: read
+concurrency:
+  group: native-hia-timer-activate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-hia-timer-activate:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 60
+    steps:
+      - name: Install native host build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Materialize explicit pinned bootstrap support files
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.upstream/hepta-core'), Path('.upstream/hepta-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          PYCODE
+      - name: Reproduce the original Core and kernel producer locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce unchanged borrowed-view compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Reproduce the separate released VM and user-view compilers
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler \
+            --views-compiler-dir build/link-views-compiler \
+            --subviews-compiler-dir build/link-subviews-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --core-compiler build/core-compiler/native-compiler \
+            --output build/vm-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler \
+            --views-compiler-dir build/link-views-compiler \
+            --subviews-compiler-dir build/link-subviews-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --core-compiler build/core-compiler/native-compiler \
+            --output build/user-views-compiler
+      - name: Reproduce the unchanged released anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler \
+            --views-compiler-dir build/link-views-compiler \
+            --subviews-compiler-dir build/link-subviews-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --vm-views-compiler-dir build/vm-views-compiler \
+            --user-views-compiler-dir build/user-views-compiler \
+            --core-compiler build/core-compiler/native-compiler \
+            --output build/anoncall-compiler
+      - name: Build and qualify the isolated native boot activation caller compiler
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          from pathlib import Path
+          import os
+          import subprocess
+          import sys
+          command = [sys.executable, '-I', '-S', '-B', 'tools/bootstrap_hia_bootcall.py',
+              '--root', '.upstream/hepta-core',
+              '--kernel-compiler-dir', 'build/kernel-compiler',
+              '--views-compiler-dir', 'build/link-views-compiler',
+              '--subviews-compiler-dir', 'build/link-subviews-compiler',
+              '--disjoint-compiler-dir', 'build/link-disjoint-compiler',
+              '--vm-views-compiler-dir', 'build/vm-views-compiler',
+              '--user-views-compiler-dir', 'build/user-views-compiler',
+              '--anoncall-compiler-dir', 'build/anoncall-compiler',
+              '--core-compiler', 'build/core-compiler/native-compiler',
+              '--output', 'build/bootcall-compiler']
+          release_lock = Path('compatibility/hia-bootcall/toolchain-lock.json')
+          if os.environ['GITHUB_REF'] == 'refs/heads/main':
+              assert release_lock.is_file(), 'main requires the reviewed boot-call release lock'
+          if not release_lock.is_file():
+              command.append('--candidate')
+          subprocess.run(command, check=True)
+          PYCODE
+      - name: Reproduce and qualify the separate released timer caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_timercall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler \
+            --views-compiler-dir build/link-views-compiler \
+            --subviews-compiler-dir build/link-subviews-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --vm-views-compiler-dir build/vm-views-compiler \
+            --user-views-compiler-dir build/user-views-compiler \
+            --anoncall-compiler-dir build/anoncall-compiler \
+            --bootcall-compiler-dir build/bootcall-compiler \
+            --core-compiler build/core-compiler/native-compiler \
+            --output build/timercall-compiler
+      - name: Reread the complete released timer caller receipt
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path('tools').resolve()))
+          import bootstrap_hia_timercall as timercall
+          root = Path('build/timercall-compiler')
+          receipt = timercall.validate_compiler(root)
+          report = json.loads((root / 'report.json').read_bytes())
+          q = report['qualification']
+          assert report['status'] == 'PASS' and report['released'] is True
+          assert report['old_profile_locks_unchanged']
+          assert q['compiler_source_refusals'] == 105
+          assert q['capacity_refusals'] == 8
+          assert q['metadata_controls']['host_copy_controls_rejected'] == 33
+          assert q['transport']['admitted_arithmetic_terminal_calls'] == 24
+          assert q['transport']['compiled_control_calls'] == 6
+          assert q['actual_privileged_terminal_calls'] == q['guest_executions'] == 0
+          assert report['full_linux_acceptance'] == 'HOLD'
+          print(json.dumps(dict(status='PASS', released=True, receipt=receipt,
+              compiler_source_refusals=105, capacity_refusals=8,
+              metadata_controls=33, arithmetic_calls=24, compiled_controls=6,
+              actual_privileged_terminal_calls=0, guest_executions=0,
+              full_linux_acceptance='HOLD'), sort_keys=True), flush=True)
+          PYCODE
+      - name: Build and qualify the native timer coordinator
+        run: |
+          make test-native-disk-init-timer-activate \
+            HEPTA_KERNEL_COMPILER_DIR=build/kernel-compiler \
+            HEPTA_TIMERCALL_COMPILER_DIR=build/timercall-compiler \
+            DISK_INIT_TIMER_ACTIVATE_OUTPUT=build/timer-activate-native \
+            DISK_INIT_TIMER_ACTIVATE_TEST_OUTPUT=build/timer-activate-host \
+            DISK_INIT_TIMER_ACTIVATE_STACK_OUTPUT=build/timer-activate-stack
+      - name: Reread complete native coordinator and host-call evidence
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path('tests').resolve()))
+          import disk_init_timer_activate_build_support as component
+          import test_disk_init_timer_activate as host
+          assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == os.environ['GITHUB_SHA']
+          native_path = Path('build/timer-activate-native/report.json')
+          host_path = Path('build/timer-activate-host/report.json')
+          native = component.verify(json.loads(native_path.read_bytes()))
+          measured = json.loads(host_path.read_bytes())
+          assert measured['schema'] == 'heptakernel.disk-init-timer-activate-host.v1' and measured['status'] == 'PASS'
+          counts = dict(actual_coordinator_calls=858, guarded_original_calls=846,
+              protected_bad_shape_calls=12, valid_controlled_cases=840,
+              guarded_shape_refusals=6, controlled_terminal_calls=840,
+              compiled_normal_return_controls=24, total_native_coordinator_calls=882,
+              actual_privileged_terminal_calls=0, guest_executions=0)
+          for key, expected in counts.items():
+              assert measured[key] == expected, (key, measured[key], expected)
+          assert len(measured['compiled_controls']) == 24
+          assert all(row['detected'] and row['normal_return'] for row in measured['compiled_controls'])
+          assert measured['all_sources_tools_objects_loaded_text_and_saved_roots_reread']
+          assert measured['original_terminal_objects_absent_from_host_images']
+          assert measured['compiled_controls_not_added_to_production_call_count']
+          assert measured['runtime_qualified'] is False and measured['full_linux_acceptance'] == 'HOLD'
+          replay = host.verify_saved(Path(measured['trace']['path']))
+          assert replay == measured['independent_trace_readback']
+          assert native['component_native_object_count'] == 2 and native['new_native_object_count'] == 1
+          assert len(native['caller']['contract']['records']) == 2
+          assert len(native['caller']['contract']['relocations']) == 1
+          assert native['static_link']['image_loaded_on_host'] is False
+          stack_path = Path('build/timer-activate-stack/report.json')
+          stack = json.loads(stack_path.read_bytes())
+          assert stack['schema'] == 'heptakernel.disk-init-timer-activate-stack.v1' and stack['status'] == 'PASS'
+          assert stack['native_report'] == component.identity(native_path)
+          assert stack['image_binding'] == native['static_link']['binding']
+          assert (stack['function_stack_bytes'], stack['required_stack_bytes'], stack['fixed_stack_bytes']) == (5576, 20848, 65536)
+          assert stack['minimum_capacity_multiple'] == 3 and stack['additional_reserve_bytes'] == 4096
+          assert stack['all_sources_tools_objects_and_stack_inputs_reread']
+          assert stack['subject_calls'] == stack['actual_privileged_terminal_calls'] == stack['guest_executions'] == 0
+          assert stack['runtime_qualified'] is False and stack['full_runtime_stack_proved'] is False
+          for name, expected in stack['source_inputs'].items():
+              assert component.identity(Path(name)) == expected
+          receipt = dict(schema='heptakernel.disk-init-timer-activate-host-ci.v1', status='PASS',
+              source_commit=os.environ['GITHUB_SHA'], counts=counts,
+              native_report=component.identity(native_path), host_report=component.identity(host_path),
+              compiler_sha256=native['compiler']['sha256'],
+              source_sha256=native['binding']['source']['sha256'],
+              caller_object_sha256=native['caller']['object_sha256'],
+              unchanged_timer_object_sha256=native['terminals'][component.TIMER]['object_sha256'],
+              stack_report=component.identity(stack_path), standalone_stack_required_bytes=20848,
+              independent_trace_readback=replay, runtime_qualified=False, full_linux_acceptance='HOLD')
+          out = Path('build/timer-activate-ci'); out.mkdir()
+          component.write_json(out / 'report.json', receipt)
+          print(json.dumps(receipt, sort_keys=True), flush=True)
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-hia-timer-activate-${{ github.sha }}
+          path: |
+            build/timer-activate-native/
+            build/timer-activate-host/
+            build/timer-activate-stack/
+            build/timer-activate-ci/
+            build/timercall-compiler/
+            build/bootcall-compiler/
+            build/anoncall-compiler/
+            build/core-compiler/
+            build/kernel-compiler/
+            build/link-views-compiler/
+            build/link-subviews-compiler/
+            build/link-disjoint-compiler/
+            build/vm-views-compiler/
+            build/user-views-compiler/
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,70 @@
+hia-asm.v1 hepta.hia.program.timercall.v1 selfhost_elf
+exports(native_disk_init_timer_activate)
+import native_disk_init_timer_start(u64,u64,u64) -> (u64) effects(privilege,read,write,trap)
+fn native_disk_init_timer_activate(observation:mutbuf,state:u64,descriptor:u64,irq_top:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(observation:mutbuf,state:u64,descriptor:u64,irq_top:u64)
+  actual:usize = buffer.len(observation)
+  wanted:usize = const() {"value":16}
+  shape_ok:bool = compare.eq(actual,wanted)
+  branch shape_ok activate(observation,state,descriptor,irq_top) invalid()
+block activate(timer_observation:mutbuf,timer_state:u64,timer_descriptor:u64,timer_top:u64)
+  timer_count_at:usize = const() {"value":0}
+  timer_count:u64 = call(timer_observation,timer_count_at) {"function":"timer_activate_read_word"}
+  timer_one:u64 = const() {"value":1}
+  timer_next:u64 = int.add.wrap(timer_count,timer_one)
+  timer_counted:u32 = call(timer_observation,timer_count_at,timer_next) {"function":"timer_activate_write_word"}
+  timer_status:u64 = call(timer_state,timer_descriptor,timer_top) {"function":"native_disk_init_timer_start"}
+  timer_status_at:usize = const() {"value":8}
+  timer_stored:u32 = call(timer_observation,timer_status_at,timer_status) {"function":"timer_activate_write_word"}
+  ret(timer_status)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn timer_activate_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  timer_activate_v147:usize = const() {"value":0}
+  timer_activate_v148:u64 = const() {"value":0}
+  jump loop(work,at,timer_activate_v147,timer_activate_v148)
+block loop(timer_activate_loop_work:mutbuf,timer_activate_loop_at:usize,timer_activate_loop_index:usize,timer_activate_loop_word:u64)
+  timer_activate_v149:usize = const() {"value":8}
+  timer_activate_v150:bool = compare.lt(timer_activate_loop_index,timer_activate_v149)
+  branch timer_activate_v150 byte(timer_activate_loop_work,timer_activate_loop_at,timer_activate_loop_index,timer_activate_loop_word) done(timer_activate_loop_word)
+block byte(timer_activate_byte_work:mutbuf,timer_activate_byte_at:usize,timer_activate_byte_index:usize,timer_activate_byte_word:u64)
+  timer_activate_v151:usize = int.add.wrap(timer_activate_byte_at,timer_activate_byte_index)
+  timer_activate_v152:usize = const() {"value":8}
+  timer_activate_v153:usize = int.mul.wrap(timer_activate_byte_index,timer_activate_v152)
+  timer_activate_v154:u64 = int.cast(timer_activate_v153) {"mode":"wrap"}
+  timer_activate_v155:u8 = buffer.load(timer_activate_byte_work,timer_activate_v151)
+  timer_activate_v156:u64 = int.cast(timer_activate_v155) {"mode":"wrap"}
+  timer_activate_v157:u64 = int.shl.checked(timer_activate_v156,timer_activate_v154)
+  timer_activate_v158:u64 = bit.or(timer_activate_byte_word,timer_activate_v157)
+  timer_activate_v159:usize = const() {"value":1}
+  timer_activate_v160:usize = int.add.wrap(timer_activate_byte_index,timer_activate_v159)
+  jump loop(timer_activate_byte_work,timer_activate_byte_at,timer_activate_v160,timer_activate_v158)
+block done(timer_activate_done_word:u64)
+  ret(timer_activate_done_word)
+end
+fn timer_activate_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  timer_activate_v161:usize = const() {"value":0}
+  jump loop(work,at,timer_activate_v161,value)
+block loop(timer_activate_loop_work:mutbuf,timer_activate_loop_at:usize,timer_activate_loop_index:usize,timer_activate_loop_word:u64)
+  timer_activate_v162:usize = const() {"value":8}
+  timer_activate_v163:bool = compare.lt(timer_activate_loop_index,timer_activate_v162)
+  branch timer_activate_v163 byte(timer_activate_loop_work,timer_activate_loop_at,timer_activate_loop_index,timer_activate_loop_word) done(timer_activate_loop_word)
+block byte(timer_activate_byte_work:mutbuf,timer_activate_byte_at:usize,timer_activate_byte_index:usize,timer_activate_byte_word:u64)
+  timer_activate_v164:usize = int.add.wrap(timer_activate_byte_at,timer_activate_byte_index)
+  timer_activate_v165:usize = const() {"value":8}
+  timer_activate_v166:usize = int.mul.wrap(timer_activate_byte_index,timer_activate_v165)
+  timer_activate_v167:u64 = int.cast(timer_activate_v166) {"mode":"wrap"}
+  timer_activate_v168:u64 = int.shr.checked(timer_activate_byte_word,timer_activate_v167)
+  timer_activate_v169:u8 = int.cast(timer_activate_v168) {"mode":"wrap"}
+  _ = buffer.store(timer_activate_byte_work,timer_activate_v164,timer_activate_v169)
+  timer_activate_v170:usize = const() {"value":1}
+  timer_activate_v171:usize = int.add.wrap(timer_activate_byte_index,timer_activate_v170)
+  jump loop(timer_activate_byte_work,timer_activate_byte_at,timer_activate_v171,timer_activate_byte_word)
+block done(timer_activate_done_word:u64)
+  timer_activate_v172:u32 = const() {"value":0}
+  ret(timer_activate_v172)
+end
