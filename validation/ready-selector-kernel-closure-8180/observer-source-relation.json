@@ -1,0 +1,55 @@
+{
+  "schema": "heptakernel.ready-closure-observer-source-relation.v1",
+  "base": {
+    "bytes": 16788,
+    "sha256": "90d4c184f56373aab19145e6c71bf640bd9f06a9ada34e3eab002aef5cbc3550",
+    "git_blob": "627578352368a4fd7f0323ce3b5db314c467f3b7"
+  },
+  "current": {
+    "bytes": 16211,
+    "sha256": "209ae05aecf376430ef49b8224c553df314cccf0e5415381f06f525cfd867fd9",
+    "git_blob": "1d7643b0031e3201acf72a01cdaa7f955f489da5"
+  },
+  "edits": [
+    {
+      "before": "\"\"\"Build one fixed HIA input twice, retaining outputs as data for separate review.\"\"\"",
+      "after": "\"\"\"Compile one fixed ready-selector kernel module twice and retain both outputs as data.\"\"\""
+    },
+    {
+      "before": "    \"compiler_exec\": b\"hia-asm.v1 hepta.hia.link-compiler.v1 selfhost_exec\\n\",\n",
+      "after": ""
+    },
+    {
+      "before": "etype == (2 if kind == \"compiler_exec\" else 1)",
+      "after": "etype == 1"
+    },
+    {
+      "before": "    if kind == \"compiler_exec\":\n        require(0 < phnum <= 16 and phsize == 56, \"bounded program headers\")\n        extent(raw, phoff, phnum * phsize, \"program headers\")\n        segments = []\n        entry_segments = 0\n        for index in range(phnum):\n            values = struct.unpack_from(\"<IIQQQQQQ\", raw, phoff + index * phsize)\n            ptype, pflags, off, vaddr, paddr, filesz, memsz, align = values\n            extent(raw, off, filesz, \"program segment\")\n            require(memsz >= filesz, \"program memory extent\")\n            require(ptype not in (2, 3), \"compiler has no dynamic segment or interpreter\")\n            if ptype == 1 and pflags & 1 and vaddr <= entry < vaddr + filesz:\n                entry_segments += 1\n            segments.append({\"type\": ptype, \"flags\": pflags, \"offset\": off,\n                             \"virtual_address\": vaddr, \"physical_address\": paddr,\n                             \"file_bytes\": filesz, \"memory_bytes\": memsz, \"alignment\": align})\n        require(entry_segments == 1, \"file-backed compiler entry\")\n        return {\"kind\": \"ELF64_X86_64_EXECUTABLE_COMPILER_DATA\",\n                \"entry\": entry, \"segments\": segments,\n                \"image_entered_by_this_inspector\": False,\n                \"source_to_machine_semantic_proof\": False}\n\n",
+      "after": ""
+    },
+    {
+      "before": "spec[\"schema\"] == \"heptakernel.new-fixed-compiler-pair.v1\"",
+      "after": "spec[\"schema\"] == \"heptakernel.ready-selector-kernel-module-pair.v1\""
+    },
+    {
+      "before": "    require(spec[\"expected_exports\"] == ([] if spec[\"kind\"] == \"compiler_exec\" else [\"f0\", \"f1\"]),\n            \"fixed caller export set\")",
+      "after": "    exports = spec[\"expected_exports\"]\n    require(type(exports) is list and 1 <= len(exports) <= 64\n            and all(type(name) is str and 2 <= len(name) <= 8\n                    and name[0] == \"f\" and name[1:].isascii()\n                    and name[1:].isdecimal()\n                    and (name == \"f0\" or name[1] != \"0\")\n                    for name in exports),\n            \"bounded numeric function export names\")\n    require(exports == sorted(set(exports)), \"sorted unique fixed exports\")"
+    },
+    {
+      "before": "    require(inputs[\"source\"].startswith(HEADER[spec[\"kind\"]]), \"exact source profile\")",
+      "after": "    require(inputs[\"source\"].startswith(HEADER[spec[\"kind\"]]), \"exact source profile\")\n    lines = inputs[\"source\"].splitlines()\n    require(len(lines) >= 3 and lines[1].startswith(b\"exports(\")\n            and lines[1].endswith(b\")\"), \"explicit source export declaration\")\n    source_exports = lines[1][8:-1].decode(\"ascii\").split(\",\")\n    require(len(source_exports) == len(set(source_exports))\n            and sorted(source_exports) == spec[\"expected_exports\"],\n            \"complete source declaration matches fixed export set\")"
+    },
+    {
+      "before": "\"schema\": \"heptakernel.new-fixed-compiler-pair-result.v1\"",
+      "after": "\"schema\": \"heptakernel.ready-selector-kernel-module-pair-result.v1\""
+    }
+  ],
+  "source_preflight": {
+    "chunk_id": "079a2c",
+    "wall_time_seconds": 0.000030987,
+    "exit_code": 0,
+    "original_token_count": 109,
+    "output": "{\"changed_functions\": [\"inspect_elf\", \"load_spec\", \"main\"], \"compiler_calls\": 0, \"functions\": 13, \"identity\": {\"bytes\": 16211, \"git_blob\": \"1d7643b0031e3201acf72a01cdaa7f955f489da5\", \"sha256\": \"209ae05aecf376430ef49b8224c553df314cccf0e5415381f06f525cfd867fd9\"}, \"kernel_object_executions\": 0, \"observer_executions\": 0, \"only_kind\": \"kernel_object\", \"status\": \"SOURCE_AST_AND_PRECISE_FUNCTION_RELATION_PASS\", \"unchanged_functions\": 10}\n"
+  },
+  "scope": "Same bounded direct compiler pair and object data review. Accepts only the kernel profile; fixed sorted numeric export names must exactly equal the complete source declaration. No target code is loaded or executed."
+}
