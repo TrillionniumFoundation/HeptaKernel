@@ -1,0 +1,126 @@
+{
+  "schema": "heptakernel.hash-gcc-tool-resolution-source-edits.v1",
+  "original_runner": {
+    "bytes": 54605,
+    "sha256": "c89027e34e223f263955b2bdd6a375a1801945f3a4fad19b88ccd1cc5e0e9712",
+    "git_blob": "d1a81a0cb9539c6dfc45c4557aaeef0febd5e354"
+  },
+  "runner": {
+    "bytes": 56678,
+    "sha256": "eea9cb8add60bd25b7272314d5985d0d26f176225181f5bdf968ef7bad1cebc6",
+    "git_blob": "54e158e79ba016f1a2979f4183a6bc07fff534a2"
+  },
+  "request": {
+    "bytes": 16480,
+    "sha256": "d97e6d03eb545e6db805513e2f6a724f16421125fd69b89cdcbbbbd47003df35",
+    "git_blob": "cde4f1e2969934cb24c773ad562fe140bfc284d8"
+  },
+  "workflow": {
+    "bytes": 8222,
+    "sha256": "0d70dca5f0ddf59d4ff8825fa202b9b02c3eafa9edd78afa8e40a570fccba096",
+    "git_blob": "a5e20b79b854f01009bec4f9d3ebae6e91a60553"
+  },
+  "edits": [
+    {
+      "before": "    need(request[\"schema\"] == \"heptakernel.hia-hash-components-ci-request.v1\", \"request schema\")\n    need(set(request[\"components\"]) == {\"integer\", \"byte\"}, \"only the two declared components\")",
+      "after": "    need(request[\"schema\"] == \"heptakernel.hia-hash-components-ci-request.v2\", \"request schema\")\n    need(request[\"campaign\"] == \"hia-hash-components-8180-tool-resolution-01\", \"fresh tool-resolution campaign\")\n    need(set(request[\"components\"]) == {\"integer\", \"byte\"}, \"only the two components with closed zero-subject preflight failures\")"
+    },
+    {
+      "before": "    roles = [\"runner\", \"restorer\", \"owner\", \"frame\", \"archive_manifest\", \"original_report\"] + [\"archive_part/%02d\" % i for i in range(16)]",
+      "after": "    roles = [\"runner\", \"restorer\", \"owner\", \"frame\", \"archive_manifest\", \"original_report\",\n             \"prior_integer_zero_subject_report\", \"prior_byte_zero_subject_report\"] + [\"archive_part/%02d\" % i for i in range(16)]"
+    },
+    {
+      "before": "    own_defs = functions_in(raw[\"runner\"])",
+      "after": "    zero_counts = {\"compiler\": 0, \"GCC\": 0, \"native\": 0}\n    for prior_component, prior_blob in (\n            (\"integer\", \"b7bb4901597c36406b4fdbacba28e1a0c95fda2e\"),\n            (\"byte\", \"11bcf62e9673f5f645c083ebb1cdd6eeb8f3cefe\")):\n        prior_role = \"prior_\" + prior_component + \"_zero_subject_report\"\n        need(selected[prior_role][\"git_blob\"] == prior_blob, \"complete original preflight failure\")\n        prior = json_data(raw[prior_role])\n        need(prior[\"status\"] == \"FAIL\" and prior[\"component\"] == prior_component and\n             prior[\"subject_attempts\"] == zero_counts and prior[\"subject_launches\"] == zero_counts and\n             prior[\"commands\"] == [] and prior[\"final_ownership_closure\"] ==\n             {\"closed\": True, \"reaped\": [], \"signals\": [], \"status\": \"NO_SUBJECT_ATTEMPTED\"} and\n             prior[\"github\"] == {\"GITHUB_JOB\": \"finite-component\", \"GITHUB_RUN_ATTEMPT\": \"1\",\n                                \"GITHUB_RUN_ID\": \"50410900707\", \"GITHUB_SHA\": \"086e92c723952ec2a6ea9015a969922bfa8d474c\"},\n             \"original failure closed before any subject; no started or unknown run is replayed\")\n    own_defs = functions_in(raw[\"runner\"])"
+    },
+    {
+      "before": "    tools = {}\n    need(set(request[\"host_tools\"]) == {\"gcc\", \"cc1\", \"as\", \"collect2\", \"ld\"}, \"selected new host tools\")\n    for name, value in {**request[\"host_tools\"], \"python\": sys.executable}.items():\n        need(type(value) is str and Path(value).is_absolute(), \"absolute host tool path\")\n        path = Path(value).resolve(strict=True)\n        data, row = read_whole(path)\n        need(len(data) >= 64 and data[:7] == b\"\\x7fELF\\x02\\x01\\x01\" and struct.unpack_from(\"<H\", data, 18)[0] == 62, \"x86-64 host tool\")\n        need(row[\"mode\"] & 0o111, \"executable host tool\")\n        row = {**row, \"requested_path\": value}\n        tools[name] = row\n        ctx[\"charged_inputs\"][str(path)] = {key: row[key] for key in (\"path\", \"canonical_path\", \"mode\", \"bytes\", \"sha256\", \"git_blob\")}\n    gcc_match = re.fullmatch(r\"(?:x86_64-linux-gnu-)?gcc-([0-9]+)\", Path(tools[\"gcc\"][\"path\"]).name)\n    need(gcc_match is not None, \"resolved GCC filename contains its major\")\n    major = gcc_match.group(1)\n    libexec = Path(\"/usr/lib/gcc/x86_64-linux-gnu\") / major",
+      "after": "    tools = {}\n    need(request[\"host_tools\"] == {\"gcc\": \"/usr/bin/gcc\", \"cc1\": \"{gcc_libexec}/cc1\",\n         \"as\": \"/usr/bin/as\", \"collect2\": \"{gcc_libexec}/collect2\", \"ld\": \"/usr/bin/ld\"},\n         \"exact filesystem-only GCC-major tool resolution policy\")\n    gcc_path = Path(request[\"host_tools\"][\"gcc\"]).resolve(strict=True)\n    gcc_match = re.fullmatch(r\"(?:x86_64-linux-gnu-)?gcc-([1-9][0-9]{0,2})\", gcc_path.name)\n    need(gcc_match is not None, \"resolved GCC filename contains a canonical major\")\n    major = gcc_match.group(1)\n    libexec = Path(\"/usr/lib/gcc/x86_64-linux-gnu\") / major\n    paths = {**request[\"host_tools\"], \"gcc\": str(gcc_path), \"cc1\": str(libexec / \"cc1\"),\n             \"collect2\": str(libexec / \"collect2\"), \"python\": sys.executable}\n    for name, value in paths.items():\n        need(type(value) is str and Path(value).is_absolute(), \"absolute derived host tool path\")\n        path = Path(value).resolve(strict=True)\n        data, row = read_whole(path)\n        need(len(data) >= 64 and data[:7] == b\"\\x7fELF\\x02\\x01\\x01\" and struct.unpack_from(\"<H\", data, 18)[0] == 62, \"x86-64 host tool\")\n        need(row[\"mode\"] & 0o111, \"executable host tool\")\n        row = {**row, \"requested_path\": request[\"host_tools\"].get(name, sys.executable),\n               \"resolved_request_path\": value}\n        tools[name] = row\n        ctx[\"charged_inputs\"][str(path)] = {key: row[key] for key in (\"path\", \"canonical_path\", \"mode\", \"bytes\", \"sha256\", \"git_blob\")}\n    need(Path(request[\"host_tools\"][\"gcc\"]).resolve(strict=True) == gcc_path,\n         \"GCC driver symlink unchanged during admission\")"
+    },
+    {
+      "before": "       \"libexec_directory\":str(libexec), \"historical_helpers_unchanged\":True,",
+      "after": "       \"libexec_directory\":str(libexec), \"tool_discovery_subprocesses\":0,\n       \"prior_zero_subject_reports\":{c:selected[\"prior_\"+c+\"_zero_subject_report\"] for c in (\"integer\",\"byte\")},\n       \"historical_helpers_unchanged\":True,"
+    }
+  ],
+  "exact_inverse": true,
+  "raw_top_level_functions": 26,
+  "unchanged_functions": [
+    "need",
+    "identity",
+    "canonical_object",
+    "owned_child_pids",
+    "begin_child_ownership",
+    "close_owned_descendants",
+    "wrapper_stop_signal",
+    "exact_id",
+    "read_whole",
+    "json_data",
+    "relative",
+    "under",
+    "tree_rows",
+    "charge",
+    "put",
+    "put_json",
+    "functions_in",
+    "child_limits",
+    "elf_view",
+    "verify_linked",
+    "invoke",
+    "restore_original",
+    "run_component",
+    "postcheck",
+    "main"
+  ],
+  "changed_functions": [
+    "admit"
+  ],
+  "sparse_paths": 37,
+  "request_roles": 35,
+  "prior_zero_subject_reports": [
+    {
+      "component": "integer",
+      "bytes": 2929,
+      "sha256": "e68f4ea906c43cdc6e6b90c7958282d36faf78030bd4a1e10abdf84dfe90e565",
+      "git_blob": "b7bb4901597c36406b4fdbacba28e1a0c95fda2e"
+    },
+    {
+      "component": "byte",
+      "bytes": 2918,
+      "sha256": "d4d998869dd753658b3d8c31834f818c9f7d882fd77b15d1e6e441d3397a1864",
+      "git_blob": "11bcf62e9673f5f645c083ebb1cdd6eeb8f3cefe"
+    }
+  ],
+  "superseded_unexecuted_byte_only_draft": [
+    {
+      "path": "tools/validate_hia_hash_components_once.py",
+      "mode": "100644",
+      "bytes": 56376,
+      "sha256": "c99a94c6e20991eca44facfd73c50d2503a3d9f5da06e25e0f52e2639c978ea9",
+      "git_blob": "5ea14bb2cf66cd06b8f7c8e0bedb3ccd964b6bdd"
+    },
+    {
+      "path": "validation/hia-hash-components-ci-8180/request.json",
+      "mode": "100644",
+      "bytes": 12513,
+      "sha256": "8152bb50ef561634644692324e13caa61d15c3611f586f8b49d36b3f5dac60cb",
+      "git_blob": "624773c2991a8d8b431b39ce569f9f900b9de592"
+    },
+    {
+      "path": "validation/hia-hash-components-ci-8180/byte-tool-resolution/activate-workflow.yml.in",
+      "mode": "100644",
+      "bytes": 7623,
+      "sha256": "e1e336f8e75613b181d5144ddb537b5f74e7820e967596f60d8dc703c3c0b4aa",
+      "git_blob": "a4c03653ab780bbb4868b8a87ba32135e091cf3d"
+    },
+    {
+      "path": "validation/hia-hash-components-ci-8180/byte-tool-resolution/source-edits.json",
+      "mode": "100644",
+      "bytes": 7106,
+      "sha256": "a5e03193241c2dd79b37ad9a6230424b739b4f3788ef78c3c90c727b9ee31efa",
+      "git_blob": "64025ff6d21a50d09478c44b59496d3a51457a9f"
+    }
+  ],
+  "python_runs": 0,
+  "subject_calls": 0,
+  "status": "SOURCE_DRAFT_PENDING_INDEPENDENT_REVIEW"
+}

@@ -375,8 +375,9 @@ def admit(ctx, repo, component):
               "git_blob": os.environ["HEPTAKERNEL_REQUEST_GIT_BLOB"]}
     need(identity(request_raw) == exact_id(env_id), "whole externally pinned request")
     request = json_data(request_raw)
-    need(request["schema"] == "heptakernel.hia-hash-components-ci-request.v1", "request schema")
-    need(set(request["components"]) == {"integer", "byte"}, "only the two declared components")
+    need(request["schema"] == "heptakernel.hia-hash-components-ci-request.v2", "request schema")
+    need(request["campaign"] == "hia-hash-components-8180-tool-resolution-01", "fresh tool-resolution campaign")
+    need(set(request["components"]) == {"integer", "byte"}, "only the two components with closed zero-subject preflight failures")
     need(request["limits"] == LIMITS and all(type(x) is int for x in request["limits"].values()), "fixed resource limits")
     need(type(request["files"]) is dict and "runner" in request["files"], "complete input map")
     for row in request["files"].values():
@@ -391,7 +392,8 @@ def admit(ctx, repo, component):
     need(canonical_json(choice["metadata"]) == canonical_json(wanted["metadata_shape"]) and
          canonical_json(choice["profile"]) == canonical_json(wanted["profile"]) and
          canonical_json(choice["expected_summary"]) == canonical_json(wanted["summary"]), "fixed metadata and summary shapes")
-    roles = ["runner", "restorer", "owner", "frame", "archive_manifest", "original_report"] + ["archive_part/%02d" % i for i in range(16)]
+    roles = ["runner", "restorer", "owner", "frame", "archive_manifest", "original_report",
+             "prior_integer_zero_subject_report", "prior_byte_zero_subject_report"] + ["archive_part/%02d" % i for i in range(16)]
     roles += [choice[key] for key in ("source", "fixture", "expected_stdout", "expected_metadata")]
     need(type(choice["headers"]) is list and len(choice["headers"]) == len(wanted["headers"]), "complete reference header count")
     names = set()
@@ -418,6 +420,20 @@ def admit(ctx, repo, component):
         need(selected[choice[key]]["git_blob"] == wanted[field], "fixed component file: " + key)
     for row in choice["headers"]:
         need(selected[row["role"]]["git_blob"] == wanted["headers"][row["name"]], "whole reference header")
+    zero_counts = {"compiler": 0, "GCC": 0, "native": 0}
+    for prior_component, prior_blob in (
+            ("integer", "b7bb4901597c36406b4fdbacba28e1a0c95fda2e"),
+            ("byte", "11bcf62e9673f5f645c083ebb1cdd6eeb8f3cefe")):
+        prior_role = "prior_" + prior_component + "_zero_subject_report"
+        need(selected[prior_role]["git_blob"] == prior_blob, "complete original preflight failure")
+        prior = json_data(raw[prior_role])
+        need(prior["status"] == "FAIL" and prior["component"] == prior_component and
+             prior["subject_attempts"] == zero_counts and prior["subject_launches"] == zero_counts and
+             prior["commands"] == [] and prior["final_ownership_closure"] ==
+             {"closed": True, "reaped": [], "signals": [], "status": "NO_SUBJECT_ATTEMPTED"} and
+             prior["github"] == {"GITHUB_JOB": "finite-component", "GITHUB_RUN_ATTEMPT": "1",
+                                "GITHUB_RUN_ID": "50410900707", "GITHUB_SHA": "086e92c723952ec2a6ea9015a969922bfa8d474c"},
+             "original failure closed before any subject; no started or unknown run is replayed")
     own_defs = functions_in(raw["runner"])
     for role, names in (("owner", ["owned_child_pids", "begin_child_ownership", "close_owned_descendants", "wrapper_stop_signal"]),
                         ("frame", ["need", "identity", "canonical_object"])):
@@ -432,20 +448,28 @@ def admit(ctx, repo, component):
         need(Path(current["path"]) == repo.joinpath(*relative(row["path"]).parts) and
              exact_id(current) == {"bytes": row["bytes"], "sha256": row["sha256"], "git_blob": row["sha"]}, "original complete part map")
     tools = {}
-    need(set(request["host_tools"]) == {"gcc", "cc1", "as", "collect2", "ld"}, "selected new host tools")
-    for name, value in {**request["host_tools"], "python": sys.executable}.items():
-        need(type(value) is str and Path(value).is_absolute(), "absolute host tool path")
+    need(request["host_tools"] == {"gcc": "/usr/bin/gcc", "cc1": "{gcc_libexec}/cc1",
+         "as": "/usr/bin/as", "collect2": "{gcc_libexec}/collect2", "ld": "/usr/bin/ld"},
+         "exact filesystem-only GCC-major tool resolution policy")
+    gcc_path = Path(request["host_tools"]["gcc"]).resolve(strict=True)
+    gcc_match = re.fullmatch(r"(?:x86_64-linux-gnu-)?gcc-([1-9][0-9]{0,2})", gcc_path.name)
+    need(gcc_match is not None, "resolved GCC filename contains a canonical major")
+    major = gcc_match.group(1)
+    libexec = Path("/usr/lib/gcc/x86_64-linux-gnu") / major
+    paths = {**request["host_tools"], "gcc": str(gcc_path), "cc1": str(libexec / "cc1"),
+             "collect2": str(libexec / "collect2"), "python": sys.executable}
+    for name, value in paths.items():
+        need(type(value) is str and Path(value).is_absolute(), "absolute derived host tool path")
         path = Path(value).resolve(strict=True)
         data, row = read_whole(path)
         need(len(data) >= 64 and data[:7] == b"\x7fELF\x02\x01\x01" and struct.unpack_from("<H", data, 18)[0] == 62, "x86-64 host tool")
         need(row["mode"] & 0o111, "executable host tool")
-        row = {**row, "requested_path": value}
+        row = {**row, "requested_path": request["host_tools"].get(name, sys.executable),
+               "resolved_request_path": value}
         tools[name] = row
         ctx["charged_inputs"][str(path)] = {key: row[key] for key in ("path", "canonical_path", "mode", "bytes", "sha256", "git_blob")}
-    gcc_match = re.fullmatch(r"(?:x86_64-linux-gnu-)?gcc-([0-9]+)", Path(tools["gcc"]["path"]).name)
-    need(gcc_match is not None, "resolved GCC filename contains its major")
-    major = gcc_match.group(1)
-    libexec = Path("/usr/lib/gcc/x86_64-linux-gnu") / major
+    need(Path(request["host_tools"]["gcc"]).resolve(strict=True) == gcc_path,
+         "GCC driver symlink unchanged during admission")
     need(Path(tools["cc1"]["path"]) == libexec / "cc1" and Path(tools["collect2"]["path"]) == libexec / "collect2",
          "resolved GCC major agrees with selected libexec directory")
     stdout = raw[choice["expected_stdout"]]
@@ -460,7 +484,9 @@ def admit(ctx, repo, component):
     put_json(ctx, "admission.json", {"schema":"heptakernel.hia-hash-components-ci-admission.v1",
        "status":"SELECTED_INPUTS_AND_NEW_HOST_OBSERVED", "component":component, "request":request_row,
        "inputs":selected, "tools":tools, "gcc_major_from_resolved_filename":major,
-       "libexec_directory":str(libexec), "historical_helpers_unchanged":True,
+       "libexec_directory":str(libexec), "tool_discovery_subprocesses":0,
+       "prior_zero_subject_reports":{c:selected["prior_"+c+"_zero_subject_report"] for c in ("integer","byte")},
+       "historical_helpers_unchanged":True,
        "old_host_identity_reused":False, "budget":charge(ctx), "subject_calls":0})
     return request
 
