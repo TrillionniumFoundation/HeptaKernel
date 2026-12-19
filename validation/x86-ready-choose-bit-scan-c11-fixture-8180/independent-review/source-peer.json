@@ -1,0 +1,92 @@
+{
+  "schema": "heptakernel.ready-bit-scan-c11-fixture-source-peer.v1",
+  "status": "SOURCE_REVIEW_PASS_NATIVE_UNOBSERVED_BY_PEER",
+  "reviewer": "ordinary32_prepare",
+  "fixture": {
+    "path": "tests/x86_ready_choose_bit_scan_fixture.c",
+    "bytes": 9217,
+    "sha256": "506def97c78727f597750cd7cc60013536a7d09ba1d513ab5152d45c715384ab",
+    "git_blob": "abb995870b5e89eac8d2bd6033cd601e2129c0b8"
+  },
+  "target_source": {
+    "path": "src/x86_ready_choose_bit_scan.hepta.in",
+    "bytes": 2291,
+    "sha256": "ab8d6e6a14d5d9abc9da4bc63bc5e6ab74dd25f590641f76d3e17802fec168fa",
+    "git_blob": "e200252d4345a9b75dc7d59ced5f9e73ef3c3a9c"
+  },
+  "complete_local_C_source_read": true,
+  "complete_pinned_HIA_source_read": true,
+  "C_Git_blob_existence_not_independently_queried": true,
+  "findings": [],
+  "remaining_source_blockers": 0,
+  "semantic_review": [
+    {
+      "topic": "Independent circular-distance oracle",
+      "conclusion": "After validating 1<=count<=64 and current<count, step=1..count gives current+step<=2*count-1<=127. Subtracting count at most once yields index in 0..count-1, so every bit shift is in 0..63. This searches after current and wraps to current last."
+    },
+    {
+      "topic": "Invalid and idle results",
+      "conclusion": "Count zero, count above64 and current>=count return65 before shifting. Upper-bit rejection shifts only when count<64. A valid empty ready mask exhausts the bounded search and returns64. Matched selected results are0..63."
+    },
+    {
+      "topic": "C integer and shift ranges",
+      "conclusion": "width_mask is called only with1..64 and the conditional avoids shift64. Capacity top shifts0..63; upper-bit probes shift1..63; one-bit probes shift0..63. Small masks shift at most12; cycle masks at most8. Random modulo divisor is1..64. SplitMix arithmetic is unsigned64 with defined wrap."
+    },
+    {
+      "topic": "Cycle checks",
+      "conclusion": "Every cycle mask is nonzero, so members>=1 and first_selected is initialized. The next>=count short-circuit precedes the visited-bit shift. Each of two cycles requires distinct members and visited==mask; the second cycle must repeat the first selected member. This also works when the starting current bit is not ready."
+    },
+    {
+      "topic": "Target source alignment",
+      "conclusion": "The HIA validates the same count/current/upper-bit conditions and returns64/65 for idle/invalid. It chooses the lowest set bit after the cursor, otherwise wraps. The fls64 call sees a nonzero isolated bit; the reused provider's existing qualification is not rerun or independently requalified here."
+    },
+    {
+      "topic": "ABI and completion",
+      "conclusion": "Three uint64_t arguments and uint64_t return agree with the selected scalar HIA signature. Every mismatch fails before result classification; only validated group indices index counters. Final group totals, selected+idle+invalid sum, cycle count and output I/O must succeed."
+    }
+  ],
+  "pure_data_count_check": {
+    "method": "V8 BigInt evaluation of finite sum formulas derived from the read loops; no C or HIA execution.",
+    "groups": [
+      90114,
+      16380,
+      14560,
+      2016,
+      100,
+      512,
+      178880,
+      16384,
+      26106
+    ],
+    "expected_total_calls": 345052,
+    "expected_complete_cycles": 7100,
+    "formulas": [
+      "sum(n*2^n,n=1..12)",
+      "2*sum(2^n,n=1..12)",
+      "7*sum(n,n=1..64)",
+      "sum(n,n=1..63)",
+      "5*4*5",
+      "64*4*2",
+      "2*sum(n^2,n=1..64)",
+      "4096*4",
+      "sum(n^2*2^n,n=1..8)"
+    ],
+    "cycles_formula": "2*sum(n*(2^n-1),n=1..8)",
+    "quantities_are_future_expectations": true
+  },
+  "execution": {
+    "compiler_invocations": 0,
+    "linker_invocations": 0,
+    "C_fixture_runs": 0,
+    "HIA_target_calls": 0,
+    "provider_calls": 0,
+    "guest_runs": 0
+  },
+  "limits": [
+    "Source and exact count review only; compiler acceptance and target/provider linked behavior are unobserved by this peer.",
+    "No scheduler, task switch, interrupt, old owner/loader or guest path is exercised.",
+    "Existing fls64 source/object qualifications are left intact; this peer does not claim to rereview their complete bytes.",
+    "Finite counts do not provide exhaustive64-bit input coverage or whole-scheduler qualification."
+  ],
+  "ref_writer": "ROOT"
+}
