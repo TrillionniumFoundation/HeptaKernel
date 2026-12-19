@@ -78,8 +78,9 @@ The `HIA_LIBRARY_MANIFEST` option selects a complete inventory for both
 `hia-libraries` and `hia-library-list`. Its default remains
 `compatibility/hia-library-components.json`, preserving the ten entries
 above. The separate `compatibility/hia-scalar-library-components.json`
-contains `generic-qualified`, `bit-scan`, `reciprocal`, `swab` and
-`int-pow`; it is not automatically merged with the primary inventory.
+contains `generic-qualified`, `bit-scan`, `reciprocal`, `swab`, `int-pow`
+and `ready-bit-scan`. The ready selector declares its `bit-scan` provider;
+this inventory remains a separate selection from the primary inventory.
 
 ```sh
 make hia-library-list \
@@ -93,8 +94,11 @@ The selected `HIA_LIBRARY_COMPONENTS=bit-scan,reciprocal` request has now
 completed four compiler calls for exactly those two entries. A later selected
 `HIA_LIBRARY_COMPONENTS=swab,int-pow` build completed four compiler calls
 for those two additions. The current profile's `all` selection resolves to
-five entries; neither the historical three-entry `all` nor the current
-five-entry `all` build has been executed.
+six entries. Its [first complete six-component build](../validation/hia-scalar-library-six-8180/actual-01/README.md)
+completed twelve compiler calls, producing 19,072 object bytes, 10,611 text
+bytes and 3,712 metadata bytes, with ten exports, one import and one external
+CALL relocation. All 53 original files are retained. The earlier three-entry
+and five-entry `all` campaigns remain separately unexecuted historical records.
 
 The original one-entry profile's selected `generic-qualified` ordinary build
 completed two compiler calls, both with exit 0 and empty stderr. Both complete
@@ -163,9 +167,10 @@ contain 3,556 and 2,531 returned results. These entries preserve the original
 three scalar rows and the common ten-component/twenty-call bound.
 
 The independent `compatibility/hia-bitmap-time-library-components.json`
-profile contains the seven bitmap/time targets below and their existing
-`find-bit` provider. It uses the same pinned compiler and v2 manifest
-format without merging either of the other inventories.
+profile contains ten bitmap/time components, including the `find-bit`
+provider and the PIT consumer of `ns-time-pair`. It uses the same pinned
+compiler and v2 manifest format as the other inventories, with its own
+explicit selection.
 
 | Bitmap/time entry | Complete object bytes | Typed exports | Imports |
 | --- | ---: | ---: | ---: |
@@ -177,9 +182,11 @@ format without merging either of the other inventories.
 | `bitmap-logic-inplace-words` | 5,096 | 2 | 0 |
 | `time-predicates` | 7,936 | 11 | 0 |
 | `find-bit` | 6,608 | 4 | 0 |
+| `ns-time-pair` | 3,968 | 2 | 0 |
+| `pit-epoch-elapsed-lower-timespec64` | 3,056 | 1 | 1 |
 
-The [observed bitmap/time build](../validation/hia-bitmap-time-library-build-8180/actual/README.md)
-selected the seven targets explicitly. Resolution inserted `find-bit` once,
+The earlier [eight-component bitmap/time build](../validation/hia-bitmap-time-library-build-8180/actual/README.md)
+selected its seven targets explicitly. Resolution inserted `find-bit` once,
 before `bitmap-empty-full`; all sixteen compiler calls exited 0 with empty
 stderr and reproduced the eight complete previously qualified objects.
 The actual totals are 50,016 object bytes, 32,945 text bytes, 9,856 metadata
@@ -214,6 +221,32 @@ Time predicates preserve LP64 modulo-u64 expressions, with chronological
 interpretation limited by their half-range contract. The old empty/full
 GCC fixture failure and later successful object reuse remain preserved.
 This ordinary build executed no linker, GCC, native, guest or bootstrap work.
+
+The first [complete ten-component bitmap/time build](../validation/hia-bitmap-time-library-ten-8180/actual-01/README.md)
+now records twenty successful compiler calls. The full paired outputs match
+all ten catalog objects: 57,040 object bytes, 36,961 text bytes and 11,200 ABI
+metadata bytes, with 31 exports, three imports and three CALL relocations.
+All 81 original files are retained. The earlier eight-entry build and
+nine-entry catalog checks retain their own evidence and scope.
+
+A fourth inventory, `compatibility/hia-hash-library-components.json`,
+contains four qualified hash sources:
+
+| Hash entry | Complete object bytes | Typed exports | Imports |
+| --- | ---: | ---: | ---: |
+| `jhash2-checked` | 8,184 | 1 | 0 |
+| `jhash-words` | 4,400 | 3 | 0 |
+| `integer-checked` | 3,176 | 3 | 0 |
+| `jhash-checked` | 8,824 | 1 | 0 |
+
+Use `HIA_LIBRARY_MANIFEST=compatibility/hia-hash-library-components.json`
+with the same explicitly pinned compiler and a fresh output directory.
+The [first four-component build](../validation/hia-hash-library-four-8180/actual-01/README.md)
+passed eight compiler calls. Its four complete objects total 24,584 bytes,
+with 18,659 text bytes, 2,688 ABI metadata bytes and eight exports. The
+complete 40-file original scene is retained. Integer and byte hash finite
+native results are recorded in their [separate original CI packet](../validation/hia-hash-libexec-ci-8180/actual-01/README.md);
+this catalog build adds no native invocation.
 
 `compatibility/hia-library-components.json` locks complete source and compiler
 bytes, expected complete objects, typed export/import order, parameter and
