@@ -1,0 +1,99 @@
+{
+  "schema": "heptakernel.x86-ready-claim-bit-scan-source-derivation.v1",
+  "status": "SOURCE_CHANGE_ONLY",
+  "base_commit": "1722fee59c5ca8af35eac0a3d606ec71072c9b70",
+  "original": {
+    "path": "validation/x86-ready-claim-bit-scan-adoption-8180/frozen-original-ready-claim.hepta.txt",
+    "bytes": 4615,
+    "sha256": "aa249de5505e6220faf58b2311a1d7d7ebae36cb1ef0274a5274532f8ab9f794",
+    "git_blob": "a8da731837ffe765cb75ff761d7f756e1e74231a"
+  },
+  "adopted": {
+    "path": "src/x86_native_ready_claim.hepta",
+    "bytes": 7333,
+    "sha256": "dae27cb79ca62f708e46b1c9e2cfdb8fce21c76bdeb564cb8a94428db6d65c7e",
+    "git_blob": "e84c5d490e0d556a386af425a5f10414087d9bba"
+  },
+  "canonical_sources": [
+    {
+      "path": "src/x86_ready_choose_bit_scan.hepta.in",
+      "bytes": 2291,
+      "sha256": "ab8d6e6a14d5d9abc9da4bc63bc5e6ab74dd25f590641f76d3e17802fec168fa",
+      "git_blob": "e200252d4345a9b75dc7d59ced5f9e73ef3c3a9c"
+    },
+    {
+      "path": "src/linux_bit_scan.hepta.in",
+      "bytes": 2118,
+      "sha256": "f4dfc6a84885d6e0862f3ac44f03eb75f28966d808ddf7448fc60c579aa5f44e",
+      "git_blob": "e14280f013433cae97b001e80c2accbfbb2a4f32"
+    }
+  ],
+  "operations": [
+    {
+      "operation": "replace-exact-once",
+      "before": "  pick:u64 = call(mask,num,cursor) {\"function\":\"f1\"}\n",
+      "after": "  pick:u64 = call(mask,num,cursor) {\"function\":\"f2\"}\n"
+    },
+    {
+      "operation": "append-whole-functions",
+      "text": "fn f2(ready:u64,count:u64,current:u64) -> (u64) effects(trap) entry(start)\nblock start(ready:u64,count:u64,current:u64)\n  zero:u64 = const() {\"value\":0}\n  sixtyfour:u64 = const() {\"value\":64}\n  nonempty:bool = compare.lt(zero,count)\n  bounded:bool = compare.le(count,sixtyfour)\n  validcursor:bool = compare.lt(current,count)\n  validcount:bool = bool.and(nonempty,bounded)\n  valid:bool = bool.and(validcount,validcursor)\n  branch valid width(ready,count,current) invalid()\nblock width(wmask:u64,wn:u64,wcur:u64)\n  maxwidth:u64 = const() {\"value\":64}\n  fullwidth:bool = compare.eq(wn,maxwidth)\n  branch fullwidth begin(wmask,wcur) checkbits(wmask,wn,wcur)\nblock checkbits(bmask:u64,bn:u64,bcur:u64)\n  upper:u64 = int.shr.checked(bmask,bn)\n  bz:u64 = const() {\"value\":0}\n  clean:bool = compare.eq(upper,bz)\n  branch clean begin(bmask,bcur) invalid()\nblock begin(imask:u64,icursor:u64)\n  iz:u64 = const() {\"value\":0}\n  anyready:bool = compare.ne(imask,iz)\n  branch anyready after_cursor(imask,icursor) idle()\nblock after_cursor(amask:u64,acursor:u64)\n  last_index:u64 = const() {\"value\":63}\n  at_last:bool = compare.eq(acursor,last_index)\n  branch at_last choose(amask) tail(amask,acursor)\nblock tail(tmask:u64,tcursor:u64)\n  one:u64 = const() {\"value\":1}\n  tail_base:u64 = const() {\"value\":0}\n  next:u64 = int.add.wrap(tcursor,one)\n  boundary:u64 = int.shl.checked(one,next)\n  upper_mask:u64 = int.sub.wrap(tail_base,boundary)\n  suffix:u64 = bit.and(tmask,upper_mask)\n  tail_zero:u64 = const() {\"value\":0}\n  has_suffix:bool = compare.ne(suffix,tail_zero)\n  branch has_suffix choose(suffix) choose(tmask)\nblock choose(bits:u64)\n  choose_zero:u64 = const() {\"value\":0}\n  choose_one:u64 = const() {\"value\":1}\n  negative:u64 = int.sub.wrap(choose_zero,bits)\n  lowest:u64 = bit.and(bits,negative)\n  position:u32 = call(lowest) {\"function\":\"f3\"}\n  widened:u64 = int.cast(position) {\"mode\":\"wrap\"}\n  selected:u64 = int.sub.wrap(widened,choose_one)\n  ret(selected)\nblock idle()\n  idlecode:u64 = const() {\"value\":64}\n  ret(idlecode)\nblock invalid()\n  badcode:u64 = const() {\"value\":65}\n  ret(badcode)\nend\nfn f3(word:u64) -> (u32) effects(trap) entry(start)\nblock start(word:u64)\n  initial_count:u32 = const() {\"value\":0}\n  jump scan(word,initial_count)\nblock scan(remaining:u64,count:u32)\n  zero:u64 = const() {\"value\":0}\n  finished:bool = compare.eq(remaining,zero)\n  branch finished result(count) advance(remaining,count)\nblock advance(shift_word:u64,old_count:u32)\n  shift_one:u64 = const() {\"value\":1}\n  count_one:u32 = const() {\"value\":1}\n  next_word:u64 = int.shr.checked(shift_word,shift_one)\n  next_count:u32 = int.add.wrap(old_count,count_one)\n  jump scan(next_word,next_count)\nblock result(answer:u32)\n  ret(answer)\nend\n"
+    }
+  ],
+  "reverse": "Remove the exact complete appended suffix once at EOF, then reverse the one exact call-target replacement; result must equal every original byte.",
+  "canonical_body_relations": [
+    {
+      "function": "f2",
+      "from": "native_x86_ready_choose_bit_scan",
+      "definition_name_only": [
+        "native_x86_ready_choose_bit_scan",
+        "f2"
+      ],
+      "internal_call_name_only": [
+        "native_linux_fls64",
+        "f3"
+      ],
+      "other_function_bytes_unchanged": true
+    },
+    {
+      "function": "f3",
+      "from": "native_linux_fls64",
+      "definition_name_only": [
+        "native_linux_fls64",
+        "f3"
+      ],
+      "other_function_bytes_unchanged": true
+    }
+  ],
+  "pure_slice": {
+    "path": "validation/x86-ready-claim-bit-scan-adoption-8180/preparation/ready-claim-selector-slice.hepta.in",
+    "bytes": 2786,
+    "sha256": "320462de9ccc1aac4f467b2ea937f0a5b9d28fdabc3916a1864b41a9cb0ade11",
+    "git_blob": "860020714f716fa1fdda65674bca75c8bb7e157c",
+    "header": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(f2)\n",
+    "relation": "header + exact adopted-source f2 body + exact adopted-source f3 body",
+    "no_f0_f1_no_atomic_operation": true,
+    "no_external_imports": true
+  },
+  "observed_source_relations": {
+    "method": "tools/check_x86_ready_claim_bit_scan_source.mjs",
+    "result": "validation/x86-ready-claim-bit-scan-adoption-8180/source-relations.json",
+    "complete_forward_and_reverse": true,
+    "hir_typechecker_or_compiler_run": false
+  },
+  "unchanged_existing_files": [
+    "src/x86_ready_choose_bit_scan.hepta.in",
+    "src/linux_bit_scan.hepta.in",
+    "tests/test_x86_native_ready_claim.py",
+    "tests/x86_ready_choose_bit_scan_fixture.c",
+    "Makefile"
+  ],
+  "no_implicit_propagation": "All other copied selectors and precomposed dispatch modules remain unchanged. The original exported f1 remains the old selector for ABI compatibility.",
+  "qualification": {
+    "kernel_profile_build_of_modified_module": "NOT_OBSERVED",
+    "pure_slice_build": "NOT_OBSERVED",
+    "pure_slice_native": "NOT_OBSERVED",
+    "atomic_claim_native": "NOT_OBSERVED",
+    "default_boot_adoption": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}

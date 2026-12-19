@@ -1,0 +1,62 @@
+{
+  "admitted_profiles": [
+    "hepta.hia.program.link-views.v1",
+    "hepta.hia.view-link-compiler.v1",
+    "hepta.hia.program.link-scalar.v1",
+    "hepta.hia.link-compiler.v1",
+    "hepta.hia.program.v8"
+  ],
+  "compiler_and_candidate_bind_original_bootstrap_and_lock": true,
+  "exact_functions": {
+    "compile": "def compile(s:readbuf, o:mutbuf, w:mutbuf) -> u32:\n    phase = 0\n    n = length(w)\n    if n < 2097152:\n        return 4294967294\n    if length(s) > 1048576:\n        return 4294967295\n    if length(o) > 1048576:\n        return 4294967294\n    fill_range(w, CBASE, 38400, 0)\n    fill_range(w, KBASE, 2048, 0)\n    put(w, 432, 1)\n    while phase < 3:\n        fill_range(w, 0, 256, 0)\n        put(w, 248, 4)\n        put(w, 264, 0)\n        put(w, 272, 0)\n        put(w, 344, 0)\n        put(w, 360, 0)\n        put(w, 368, 0)\n        put(w, 48, phase)\n        next_token(s, w)\n        expect(s, w, @hia-asm.v1@)\n        put(w, 704, 128)\n        put(w, 712, 1536)\n        put(w, 720, 8192)\n        put(w, 728, 12000)\n        if get(w, 8) == @hepta.hia.program.link-views.v1@:\n            put(w, 200, 3)\n            expect(s, w, @hepta.hia.program.link-views.v1@)\n        else:\n            if get(w, 8) == @hepta.hia.view-link-compiler.v1@:\n                put(w, 200, 4)\n                put(w, 704, 192)\n                put(w, 712, 2048)\n                put(w, 720, 10000)\n                put(w, 728, 16000)\n                expect(s, w, @hepta.hia.view-link-compiler.v1@)\n            else:\n                if get(w, 8) == @hepta.hia.program.link-scalar.v1@:\n                    put(w, 200, 1)\n                    expect(s, w, @hepta.hia.program.link-scalar.v1@)\n                else:\n                    if get(w, 8) == @hepta.hia.link-compiler.v1@:\n                        put(w, 200, 2)\n                        put(w, 704, 192)\n                        put(w, 712, 2048)\n                        put(w, 720, 10000)\n                        put(w, 728, 16000)\n                        expect(s, w, @hepta.hia.link-compiler.v1@)\n                    else:\n                        expect(s, w, @hepta.hia.program.v8@)\n        if get(w, 32) != 0:\n            fail(w, 67)\n        identifier(s, w)\n        if get(w, 8) == @selfhost_elf@:\n            put(w, 232, 1)\n            expect(s, w, @selfhost_elf@)\n        else:\n            if get(w, 8) == @selfhost_exec@:\n                put(w, 232, 2)\n                expect(s, w, @selfhost_exec@)\n            else:\n                # A module identifier is a Core label, not a source dispatch\n                # key. Only the two explicit historical output profiles above\n                # select a different ABI; all other admitted names emit flat.\n                next_token(s, w)\n        expect(s, w, 10)\n        if get(w, 200) == 3 and get(w, 232) != 1:\n            return 4294967295\n        read_exports(s, w)\n        if get(w, 200) == 1 or get(w, 200) == 3:\n            if get(w, 232) != 1 or get(w, 640) != 1:\n                return 4294967295\n            link_read_imports(s, w)\n        if (get(w, 200) == 2 or get(w, 200) == 4) and get(w, 640) != 0:\n            return 4294967295\n        if get(w, 232) == 1:\n            elf_begin(o, w)\n        if get(w, 232) == 2:\n            cli_begin(o, w)\n        if get(w, 640) == 0:\n            wrapper(o, w)\n        put(w, 240, get(w, 56))\n        while get(w, 8) == @fn@ and get(w, 40) == 0:\n            parse_function(s, o, w)\n        expect(s, w, 0)\n        if get(w, 64) == 0:\n            fail(w, 1)\n        if get(w, 40) != 0:\n            return 4294967295\n        if phase == 0:\n            put(w, 1024, get(w, 64))\n            if get(w, 432) == 0:\n                check_calls(w)\n                if get(w, 40) != 0:\n                    return 4294967295\n        validate_exports(s, w)\n        if get(w, 40) != 0:\n            return 4294967295\n        if get(w, 232) == 1:\n            chain_drop_helper(o, w)\n            if get(w, 640) == 1:\n                exports_finish(s, o, w)\n            else:\n                elf_finish(o, w)\n        if get(w, 232) == 2:\n            cli_finish(o, w)\n        if phase == 1:\n            if get(w, 56) > length(o):\n                return 4294967294\n        if phase == 0 and get(w, 432) == 1:\n            put(w, 432, 0)\n        else:\n            phase = phase + 1\n    fix_all(o, w)\n    if get(w, 40) != 0:\n        return 4294967295\n    return get(w, 56)\n",
+    "parse_effects": "def parse_effects(s:readbuf, w:mutbuf) -> u64:\n    mask = 0\n    token = get(w, 8)\n    failed = get(w, 40)\n    while token != 41 and failed == 0:\n        flag = 1\n        if token != @alloc@:\n            if token < @read@ or token > @trap@:\n                return fail(w, 65)\n            flag = 2 << (token - @read@)\n        if (mask & flag) != 0:\n            return fail(w, 65)\n        mask = mask | flag\n        account_nodes(w, 1)\n        next_token(s, w)\n        if get(w, 8) != 41:\n            expect(s, w, 44)\n            if get(w, 8) == 41:\n                return fail(w, 65)\n        token = get(w, 8)\n        failed = get(w, 40)\n    expect(s, w, 41)\n    return mask\n",
+    "read_function_name": "def read_function_name(s:readbuf, w:mutbuf, definition:u64) -> u64:\n    if get(w, 32) != 1 - definition:\n        return fail(w, 49)\n    identifier(s, w)\n    if get(w, 40) != 0:\n        return 0\n    if reserved_function(s, get(w, 456), get(w, 464)) == 1:\n        return fail(w, 67)\n    f = 0\n    base = 0\n    if definition == 1:\n        if get(w, 200) == 1 or get(w, 200) == 3:\n            if lookup_identifier(s, w, 1326608, 160, get(w, 672)) != get(w, 672):\n                return fail(w, 80)\n        f = get(w, 64)\n        if f >= get(w, 704):\n            return fail(w, 2)\n        base = FBASE + f * FSTRIDE\n        if get(w, 48) == 0 and get(w, 432) == 1:\n            if lookup_identifier(s, w, FBASE + 240, FSTRIDE, f) != f:\n                return fail(w, 67)\n            put(w, base + 240, get(w, 456))\n            put(w, base + 248, get(w, 464))\n            put(w, base + 256, get(w, 472))\n        else:\n            if same_identifier(s, w, base + 240) != 1:\n                return fail(w, 67)\n    else:\n        # All signatures and exact names are discovered before any semantic\n        # admission. No placeholder call graph or self-tail identity is used.\n        if get(w, 432) == 0:\n            f = lookup_identifier(s, w, FBASE + 240, FSTRIDE, get(w, 1024))\n            if f == get(w, 1024):\n                if get(w, 200) == 1 or get(w, 200) == 3:\n                    external = lookup_identifier(s, w, 1326608, 160, get(w, 672))\n                    if external < get(w, 672):\n                        next_token(s, w)\n                        return 256 + external\n                return fail(w, 23)\n    next_token(s, w)\n    return f"
+  },
+  "guest_boots": 0,
+  "inputs": {
+    "authoring": {
+      "bytes": 112764,
+      "git_blob": "834634b9b6b07982aac32a084620ca3c4ba36b6b",
+      "sha256": "a1c1ec408e1213c5b1effbdbca3c174ef8fcf36d984749f9b6d5f3b36c7da1a0"
+    },
+    "authoring_report": {
+      "bytes": 5297,
+      "git_blob": "383aa385ef98bcd06564083b418a094ecc16e384",
+      "sha256": "8dd186666be228e77621c4937dcd95ee7e9c013de7d1490168e1dc8f042df147"
+    },
+    "bootstrap": {
+      "bytes": 140141,
+      "git_blob": "8a68197413aa12d3412e3557c551a394bc571b14",
+      "sha256": "af7824cc5dd781eb594d0517042e668eb43c5afe49d05edcd5d7638d6e1b99b6"
+    },
+    "candidate": {
+      "bytes": 550709,
+      "git_blob": "42588682de85491bb1e948bd8ed39ac86e0b050b",
+      "sha256": "10e7bc6d9161741693042eb51a287a14b193930222e504554bc30eba85e4c05e"
+    },
+    "compiler": {
+      "bytes": 810457,
+      "git_blob": "56a78bd57f33313b8ecbec3a87cf10794940956f",
+      "sha256": "58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4"
+    },
+    "lock": {
+      "bytes": 2823,
+      "git_blob": "7e6827c207e0cb5755d9f49c5389c14a1163dc3e",
+      "sha256": "2ad5f551648c35e6f4c9fe7ef926a6e578a8be93f0b04eea00db4052523cff67"
+    }
+  },
+  "inputs_reread_unchanged": true,
+  "new_compiler_calls": 0,
+  "new_native_calls": 0,
+  "ordinary_slice_profile": "hepta.hia.program.link-views.v1",
+  "ordinary_slice_profile_in_admitted_set": true,
+  "privilege_atomic_effects_admitted": false,
+  "project_methods_invoked": 0,
+  "requested_whole_caller_profile": "hepta.hia.program.kernel-tlb.v1",
+  "schema": "heptakernel.ready-claim-compiler-compatibility-source-review.v1",
+  "scope": "Source admission inspection; not a compiler execution or complete correctness proof.",
+  "status": "ORDINARY_COMPILER_PROFILE_MISMATCH_FROM_SOURCE",
+  "whole_authoring_binds_original_authoring_report": true,
+  "whole_caller_profile_admitted": false,
+  "x86_atomic_fence_tokens_present": false
+}

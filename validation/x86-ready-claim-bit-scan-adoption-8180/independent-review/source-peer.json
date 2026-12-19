@@ -1,0 +1,189 @@
+{
+  "schema": "heptakernel.ready-claim-bit-scan-independent-peer.v1",
+  "status": "PASS_SOURCE_COMPOSITION_COMPILER_COMPATIBILITY_REMAINS_OPEN",
+  "source_relation_findings": [],
+  "source_relation_blocking_findings": 0,
+  "subject": {
+    "author_ready": {
+      "path": "validation/x86-ready-claim-bit-scan-adoption-8180/READY.json",
+      "bytes": 6008,
+      "sha256": "79ae77e3880f492ddb261e7c925c8eb3af584060ac2576991398bc65bbc03848",
+      "git_blob": "f562f3f3e49631ca4442a1597ecd2e80f0e62a66"
+    },
+    "author_manifest": {
+      "path": "validation/x86-ready-claim-bit-scan-adoption-8180/manifest.json",
+      "mode": "100644",
+      "bytes": 5401,
+      "sha256": "d728b3e04efd7a732230557ab4951d0050689b2252c8d244c01f1344665543a9",
+      "git_blob": "dcc01260858d83acd84c4a24a91dec42cf9d833c"
+    },
+    "caller": {
+      "path": "src/x86_native_ready_claim.hepta",
+      "mode": "100644",
+      "bytes": 7333,
+      "sha256": "dae27cb79ca62f708e46b1c9e2cfdb8fce21c76bdeb564cb8a94428db6d65c7e",
+      "git_blob": "e84c5d490e0d556a386af425a5f10414087d9bba"
+    },
+    "canonical_selector": {
+      "path": "src/x86_ready_choose_bit_scan.hepta.in",
+      "bytes": 2291,
+      "sha256": "ab8d6e6a14d5d9abc9da4bc63bc5e6ab74dd25f590641f76d3e17802fec168fa",
+      "git_blob": "e200252d4345a9b75dc7d59ced5f9e73ef3c3a9c"
+    },
+    "canonical_provider": {
+      "path": "src/linux_bit_scan.hepta.in",
+      "bytes": 2118,
+      "sha256": "f4dfc6a84885d6e0862f3ac44f03eb75f28966d808ddf7448fc60c579aa5f44e",
+      "git_blob": "e14280f013433cae97b001e80c2accbfbb2a4f32"
+    },
+    "pure_slice": {
+      "path": "validation/x86-ready-claim-bit-scan-adoption-8180/preparation/ready-claim-selector-slice.hepta.in",
+      "mode": "100644",
+      "bytes": 2786,
+      "sha256": "320462de9ccc1aac4f467b2ea937f0a5b9d28fdabc3916a1864b41a9cb0ade11",
+      "git_blob": "860020714f716fa1fdda65674bca75c8bb7e157c"
+    }
+  },
+  "review": {
+    "whole_author_packet": {
+      "leaves": 14,
+      "bytes": 72448,
+      "all_whole_Git_SHA256_checked": true
+    },
+    "whole_source_read": [
+      "original a8da ready-claim",
+      "candidate e84c ready-claim",
+      "canonical e200 ready selector",
+      "canonical e142 bit scan",
+      "8600 pure selector slice",
+      "8d633 new author relation checker",
+      "3e231 original ready-claim consumer",
+      "abb995 ordinary selector C fixture"
+    ],
+    "documents_and_original_saved_data_read": true,
+    "independent_source_relation_result": {
+      "path": "validation/x86-ready-claim-bit-scan-adoption-8180/independent-review/source-relations-result.json",
+      "mode": "100644",
+      "bytes": 4707,
+      "sha256": "25c78bf5d13508b74b825d73044b40db5a3116601db6b92ad15a3cb0310ae969",
+      "git_blob": "3ba5c5bc54c5b7cabd91cb9c1fa2adc4a05e04fb"
+    },
+    "original_author_data_method_replayed": false
+  },
+  "source_relations": [
+    {
+      "relation": "exact_existing_call_change",
+      "result": "PASS",
+      "detail": "The entire candidate is the entire original with exactly one f0/select call target changed f1 to f2, followed by a 2718-byte suffix. The inverse reproduces every original byte."
+    },
+    {
+      "relation": "canonical_function_identity",
+      "result": "PASS",
+      "detail": "The complete f2 body differs from native_x86_ready_choose_bit_scan only in the definition identifier and helper-call identifier. The complete f3 body differs from native_linux_fls64 only in its definition identifier."
+    },
+    {
+      "relation": "public_and_stateful_preservation",
+      "result": "PASS",
+      "detail": "The kernel-tlb header, exports f0/f1 and complete public f1 are unchanged. Apart from its call target, f0 is byte-identical, including count/cursor admission, generation handling, two cmpxchg operations, fence and all return paths."
+    },
+    {
+      "relation": "closed_local_graph",
+      "result": "PASS",
+      "detail": "Complete source declaration graph is f1 with no calls, f0 to f2, f2 to f3, f3 with no calls. No name collision or unresolved local call is introduced; no external source import is added."
+    },
+    {
+      "relation": "pure_slice",
+      "result": "PASS",
+      "detail": "The link-views slice is exactly its two-line header followed by the same f2/f3 suffix. It excludes f0/f1 and contains no pointer/buffer, privileged, atomic, read/write or x86 operation."
+    }
+  ],
+  "semantic_review": {
+    "caller_domain": "The unchanged f0 admits 1 <= count <= 32 and current < count, extracts the low 32 bits of expected as ready mask, and rejects generation exhaustion before invoking the selector.",
+    "selector_domain_relation": "This is a subset of the selector's 1..64/cursor contract. For count < 32, set bits beyond count are still rejected by the unchanged selector admission. The new selector returns the same 64 empty and 65 invalid sentinels and a valid selected index; f0 retains the same checked successor branches.",
+    "round_robin_argument": "For a nonempty admitted mask, the first set bit strictly after current is the least set bit of the higher-index suffix; if that suffix is empty, the least set bit of the whole mask is the first after wrap. Cursor 63 skips the shift-by-64 case. The isolated bit is nonzero, fls64 yields 1..64, and widening/subtracting one yields 0..63.",
+    "type_relation": "At source level f2 takes three u64 and returns u64; f3 takes u64 and returns u32; its result is explicitly cast to u64. The old compiler's support for this mixed-width internal call remains unresolved, even though the arithmetic source relation is exact.",
+    "proof_scope": "Source reasoning and complete byte relationships only. No HIA interpretation or behavioral replay was performed by this peer."
+  },
+  "existing_consumer": {
+    "path": "tests/test_x86_native_ready_claim.py",
+    "git_blob": "3e231bdaef32116d817863a4e8c4f14ac3830dd2",
+    "reads_changed_source_directly": true,
+    "requires_zero_undefined_symbols": true,
+    "fixed_old_compiler_sha256": "970a16f48687678c0df1b307a987ef9651d81481c70563af1cf4c92c536a70f4",
+    "fixed_old_compiler_source_sha256": "42f8cccca8b084f42b40a30c3db19df1ffca069295d04666c5290f752e4a9715",
+    "old_script_executed": false,
+    "historical_saved_report_is_provenance_only_for_this_review": true,
+    "default_boot_adoption_qualified": false
+  },
+  "compiler_blockers": [
+    {
+      "id": "ORDINARY_PROFILE_MISMATCH",
+      "state": "CONFIRMED_FROM_COMPLETE_FIXED_PRIMARY_AUTHORING_SOURCE",
+      "detail": "The retained ordinary compiler authoring source 834634 has exactly the five profiles recorded in compile(). The complete compile/parse_effects/read_function_name blocks were independently matched to the report. kernel-tlb and the x86 atomic/fence vocabulary are absent. The retained ordinary compiler cannot be treated as a compiler for the whole e84c module."
+    },
+    {
+      "id": "OLD_KERNEL_MIXED_WIDTH_COMPATIBILITY",
+      "state": "UNRESOLVED",
+      "detail": "The old consumer uses a different fixed compiler/source pair. Their complete matching source/custody and support for f3(u64)->u32, u32 block parameters, int.cast and mixed-width internal calls have not been established by this peer. Publishing this packet cannot mark that build condition closed."
+    },
+    {
+      "id": "FULL_CALLER_BUILD_AND_RUNTIME",
+      "state": "NOT_OBSERVED",
+      "detail": "The candidate has no new full kernel-profile compile, object inspection, atomic/concurrent run or boot qualification in this packet."
+    }
+  ],
+  "ordinary_slice_recipe": {
+    "source_profile": "hepta.hia.program.link-views.v1",
+    "profile_admitted_by_ordinary_source": true,
+    "source_imports": 0,
+    "expected_export": "f2",
+    "expected_parameters": [
+      "u64",
+      "u64",
+      "u64"
+    ],
+    "expected_result": "u64",
+    "expected_metadata_bytes": 352,
+    "expected_metadata_records": 1,
+    "expected_external_relocations": 0,
+    "unchanged_C_fixture_macro": "-Dnative_x86_ready_choose_bit_scan=f2",
+    "expected_calls": 345052,
+    "expected_complete_cycles": 7100,
+    "expectations_only": true,
+    "object_identity_observed": false,
+    "recipe_activated": false
+  },
+  "saved_author_observations": {
+    "source_checker_terminal": "0b79d2",
+    "source_checker_exit": 0,
+    "source_result": "27694b39289562380e4dcf3464f4ba45b7ff3f6b",
+    "ordinary_compiler_source_reader_terminal": "c3e0d8",
+    "ordinary_compiler_source_reader_exit": 0,
+    "ordinary_compiler_source_result": "00233a9e7c54823f0c4c117412363b766ee4df0e",
+    "complete_result_identities_match_original_saved_terminals": true
+  },
+  "execution_by_peer": {
+    "new_JavaScript_source_byte_relation_evaluation": 1,
+    "candidate_HIA_interpretations": 0,
+    "author_methods": 0,
+    "old_project_methods": 0,
+    "HIA_compilers": 0,
+    "C_compilers": 0,
+    "linkers": 0,
+    "native_subjects": 0,
+    "guests": 0,
+    "ref_writes": 0
+  },
+  "qualification": {
+    "source_composition_relation": true,
+    "whole_caller_compiler_compatibility": false,
+    "whole_caller_compile": false,
+    "pure_slice_compile": false,
+    "pure_slice_native": false,
+    "atomic_claim_behavior": false,
+    "concurrent_behavior": false,
+    "default_boot_adoption": false,
+    "running_kernel": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}
