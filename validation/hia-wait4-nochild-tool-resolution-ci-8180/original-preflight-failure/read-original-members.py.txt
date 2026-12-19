@@ -1,0 +1,13 @@
+import hashlib, io, json, zipfile
+from pathlib import Path
+p=Path("/workspace/scratch/8180d1087e74/source-review-02/original-wait4-tool-resolution-artifact-01/original-artifact.zip")
+raw=p.read_bytes()
+if len(raw)!=53739 or hashlib.sha256(raw).hexdigest()!="b965b6153bb6937639f41127f15d9aaa3515fb10547ab7f5552765133f970b3f": raise ValueError("whole ZIP identity")
+files=[]
+with zipfile.ZipFile(io.BytesIO(raw),"r") as z:
+    for info in z.infolist():
+        body=z.read(info)
+        text=body.decode("utf-8")
+        if text.encode("utf-8")!=body: raise ValueError("lossless UTF-8")
+        files.append({"path":info.filename,"text":text,"bytes":len(body),"sha256":hashlib.sha256(body).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(body)).encode()+b"\0"+body).hexdigest(),"original_mode":info.external_attr>>16})
+print(json.dumps(files))

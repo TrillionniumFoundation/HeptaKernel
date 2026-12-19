@@ -1,0 +1,33 @@
+import base64, hashlib, io, json, os, stat, urllib.request, zipfile
+from pathlib import Path
+url = os.environ["ORIGINAL_ARTIFACT_DOWNLOAD_URL"]
+out = Path("/workspace/scratch/8180d1087e74/source-review-02/original-wait4-tool-resolution-artifact-01")
+out.mkdir(mode=0o700, parents=True, exist_ok=True)
+target = out / "original-artifact.zip"
+if target.exists(): raise SystemExit("refuse existing artifact")
+with urllib.request.urlopen(url, timeout=25) as response:
+    if response.status != 200: raise ValueError("HTTP status")
+    raw = response.read(53740)
+if len(raw) != 53739 or hashlib.sha256(raw).hexdigest() != "b965b6153bb6937639f41127f15d9aaa3515fb10547ab7f5552765133f970b3f": raise ValueError("whole ZIP identity")
+fd = os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+with os.fdopen(fd,"wb") as f: f.write(raw)
+if target.read_bytes() != raw: raise ValueError("ZIP readback")
+records=[]; seen=set(); total=0
+with zipfile.ZipFile(io.BytesIO(raw),"r") as z:
+    infos=z.infolist()
+    if not 1<=len(infos)<=513: raise ValueError("member count")
+    if sum(i.file_size for i in infos)>128*1024*1024: raise ValueError("declared total cap")
+    for info in infos:
+        name=info.filename
+        if name in seen or "\\" in name or name.startswith("/") or any(x in ("",".","..") for x in name.split("/")): raise ValueError("member path")
+        seen.add(name); mode=info.external_attr>>16
+        if info.is_dir() or stat.S_ISLNK(mode) or stat.S_IFMT(mode) not in (0,stat.S_IFREG) or info.flag_bits&1: raise ValueError("nonregular/encrypted member")
+        if info.file_size>64*1024*1024: raise ValueError("member cap")
+        body=z.read(info); total+=len(body)
+        if total>128*1024*1024: raise ValueError("actual total cap")
+        records.append({"path":name,"bytes":len(body),"sha256":hashlib.sha256(body).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(body)).encode()+b"\0"+body).hexdigest(),"ZIP_external_mode":mode,"ZIP_flag_bits":info.flag_bits,"ZIP_CRC32":format(info.CRC,"08x")})
+report={"schema":"heptakernel.original-wait4-failure-artifact-data-check.v1","status":"ORIGINAL_FAILURE_ZIP_VERIFIED_DATA_ONLY","artifact_id":17289158097,"run_id":50427981769,"job_id":155594152926,"ZIP":{"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),"whole_bytes_match_original_server_digest":True,"local_readback_equal":True},"files":records,"file_count":len(records),"file_bytes":total,"extracted_files":0,"project_methods":0,"compiler_calls":0,"model_calls":0,"native_calls":0,"workflow_dispatches":0}
+(out/"artifact-data-check.json").write_text(json.dumps(report,indent=2)+"\n")
+b64=base64.b64encode(raw).decode()
+(out/"original-artifact.zip.base64").write_text(b64+"\n")
+print(json.dumps({"report":report,"archive_base64":b64}))
