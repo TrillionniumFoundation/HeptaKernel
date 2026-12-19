@@ -1,0 +1,1217 @@
+{
+  "schema": "heptakernel.pit-timespec64-independent-saved-review-evidence.v1",
+  "status": "SAVED_DATA_REVIEW_PASS",
+  "inputs": {
+    "author_READY": {
+      "bytes": 5959,
+      "sha256": "77459a56c7ed480d0a206a556dd267455382049c2f041b289d6e25a680137383",
+      "git_blob": "bbaeb0f784210e83f6a8dfd31e8c66a31f2b003b"
+    },
+    "report": {
+      "bytes": 33493,
+      "sha256": "a3eb5479d01dba64923d7f6d7ba403a40b97a0f8b1885b6fdf0a2649c7d843d8",
+      "git_blob": "dd8aa168409477ce9835ff456c57ef22296ef65c"
+    },
+    "original": {
+      "bytes": 133462,
+      "sha256": "6b56e77e9889947b03ae505a726a6f52b17f2ba3caf830140468b37e13d069ce",
+      "git_blob": "07c436a170ad528b400a8b8d6a421463c4a5859b"
+    },
+    "preparation_final": {
+      "bytes": 19860,
+      "sha256": "becfba4a5d153e55eca5efbceafd821b71884813619b1865069b056cf273b05f",
+      "git_blob": "b0d375731c9fa30b28afc82e43e110ad8db023f7"
+    },
+    "gate": {
+      "bytes": 4455,
+      "sha256": "2dbb6888460f594c408ec69b5bdd4b9d072b13cf4645faff2505871dc40961a5",
+      "git_blob": "ab006458c1a30d99ba5eb466ee5fd1973dfe5ece"
+    }
+  },
+  "reviewer_method": {
+    "language": "JavaScript pure data comparisons evaluated in functions V8",
+    "complete_source": "function reviewSavedPIT(ctx,H,P) {\n const need=(v,m)=>{if(!v)throw Error(m)};\n const canonical=v=>JSON.stringify((function sort(x){if(Array.isArray(x))return x.map(sort);if(x&&typeof x===\"object\")return Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])]));return x})(v));\n const eq=(a,b,m)=>need(canonical(a)===canonical(b),m);\n const id=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});\n const str=x=>typeof x===\"string\"?x:x&&typeof x===\"object\"&&Object.keys(x).length===1&&typeof x.$exact_integer===\"string\"?x.$exact_integer:typeof x===\"number\"&&Number.isSafeInteger(x)?String(x):(()=>{throw Error(\"noninteger metadata\")})();\n const normstat=s=>Object.fromEntries([[\"device\",\"dev\"],[\"inode\",\"ino\"],[\"bytes\",\"size\"],[\"mode\",\"mode\"],[\"links\",\"nlink\"],[\"mtime_ns\",\"mtimeNs\"],[\"ctime_ns\",\"ctimeNs\"]].map(([a,b])=>[a,str(Object.hasOwn(s,a)?s[a]:s[b])]));\n const ready=P(ctx.READY),o=P(ctx.original),r=P(ctx.report),m=P(ctx.manifest),recipe=P(ctx.recipe),gate=P(ctx.gate);\n const pre=P(ctx.preflight),preO=P(ctx.preflightOriginal),pf=P(ctx.preparationFinal),begin=P(ctx.begin);\n const cap=P(o.retention.original_terminal.output),stdout=P(ctx.stdout);\n const actualFiles=ready.files.map(f=>{const raw=ctx.leaves[f.git_blob];need(typeof raw===\"string\",\"whole actual file \"+f.path);eq(H.identity(raw),id(f),\"actual whole identity\");return {path:f.path,...id(f)}});\n need(actualFiles.length===10&&actualFiles.reduce((s,x)=>s+x.bytes,0)===227591,\"actual complete inventory\");\n eq(id(o.report),H.identity(ctx.report),\"report original whole\");eq(id(stdout.result),H.identity(ctx.report),\"stdout report whole\");\n for(const [name,raw,sha] of [[\"stdout\",ctx.stdout,\"6665319e16ed332d635fff8e146966997b0c2194\"],[\"stderr\",ctx.stderr,\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\"]]){\n  eq(id(o[\"complete_\"+name]),H.identity(raw),\"complete \"+name);need(o[\"complete_\"+name].complete_text===raw,\"stream complete text\");\n  need(H.identity(raw).git_blob===sha,\"fixed stream Git\");\n }\n need(ctx.stdout.length===764&&ctx.stderr===\"\",\"whole streams\");\n eq(o.original_initial,o.original_terminal,\"one synchronous checker terminal\");\n need(o.original_terminal.chunk_id===\"d71829\"&&o.original_terminal.exit_code===0&&o.original_terminal.output===\"\"&&o.original_terminal.original_token_count===0,\"checker external success\");\n need(o.initial_and_terminal_are_same_synchronous_tool_record===true&&o.session===null&&o.polls.length===0&&o.checker_invocations===1,\"single invocation\");\n eq(o.invocation,recipe.invocation,\"frozen invocation\");eq(o.invocation,gate.invocation,\"gate invocation\");eq(begin.checker_invocation,o.invocation,\"begin invocation\");\n eq(begin.current_reader_invocation,preO.invocation,\"begin preflight invocation\");\n need(begin.maximum_calls.new_checker===1&&begin.maximum_calls.old_methods===0,\"begin bounds\");\n need(begin.gate===ready.first_gate_git_blob&&begin.gate===H.identity(ctx.gate).git_blob&&o.first_gate.git_blob===begin.gate,\"first gate full join\");\n eq(id(o.dispatch_begin),H.identity(ctx.begin),\"begin whole identity\");\n for(const [k,raw] of [[\"method\",ctx.method],[\"recipe\",ctx.recipe],[\"candidate\",ctx.source]]){\n  eq(id(o[k]),H.identity(raw),\"original fixed \"+k);eq(id(ready[k]),H.identity(raw),\"READY fixed \"+k);eq(id(gate[k]),H.identity(raw),\"gate fixed \"+k);\n }\n eq(id(recipe.method),H.identity(ctx.method),\"recipe method\");eq(id(recipe.input_manifest),H.identity(ctx.manifest),\"recipe manifest\");\n eq(id(r.method),H.identity(ctx.method),\"report method\");eq(id(r.input_manifest),H.identity(ctx.manifest),\"report manifest\");\n eq(preO.original_initial,preO.original_terminal,\"preflight synchronous terminal\");\n need(preO.original_terminal.chunk_id===\"622dfa\"&&preO.original_terminal.exit_code===0&&preO.original_terminal.output===ctx.preflight,\"whole preflight terminal text\");\n eq(id(preO.complete_output_identity),H.identity(ctx.preflight),\"whole preflight identity\");\n eq(id(preO.method),H.identity(ctx.preflightSource),\"preflight method raw\");eq(id(pre.method),H.identity(ctx.preflightSource),\"preflight self raw\");\n need(preO.checker_calls===0&&pre.checker_calls===0&&pre.reader_calls===1,\"preflight not checker\");\n need(pre.root_gate===begin.gate,\"preflight gate\");\n eq(id(pre.saved_preparation),H.identity(ctx.preparationFinal),\"preflight saved prep whole\");eq(id(cap.prior_preparation),H.identity(ctx.preparationFinal),\"capture saved prep whole\");\n eq(pre.fresh_absent,recipe.fresh_paths,\"preflight original freshness\");eq(pre.fresh_absent,gate.fresh_paths,\"gate exact freshness\");\n eq(o.retention.original_initial,o.retention.original_terminal,\"capture synchronous terminal\");\n need(o.retention.original_terminal.chunk_id===\"7d334b\"&&o.retention.original_terminal.exit_code===0&&o.retention.author_calls===0,\"read-only capture terminal\");\n eq(id(cap.reader),H.identity(ctx.captureSource),\"capture source whole\");eq(id(o.retention.reader),H.identity(ctx.captureSource),\"retained source identity\");\n need(cap.author_observer_calls_in_this_capture===0&&cap.old_method_calls===0&&cap.HIA_compiler_device_target_guest_calls===0,\"capture zero producers\");\n eq(cap.data_directory_entries,[\"pit-timespec64-static.json\"],\"complete saved directory\");eq(o.saved_data_directory_entries,cap.data_directory_entries,\"original directory\");\n need(cap.failure_marker_present===false&&o.failure_marker_absent===true,\"failure absent\");\n const captureFiles=cap.complete_files.map(f=>{\n  const expected=f.relative_path===\"data-01/pit-timespec64-static.json\"?ctx.report:f.relative_path===\"static.stdout\"?ctx.stdout:f.relative_path===\"static.stderr\"?ctx.stderr:null;\n  need(expected!==null&&f.complete_text===expected,\"captured full text\");\n  eq(id(f),H.identity(expected),\"capture full identity\");need(f.stat.links===1,\"output single link\");\n  need(f.stat.mode===(f.relative_path.startsWith(\"data-01/\")?33152:33188),\"actual output mode\");\n  return {path:f.path,...id(f),stat:normstat(f.stat)};\n });need(captureFiles.length===3,\"three complete result files\");\n eq(normstat(stdout.result.stat),normstat(o.report.stat),\"Node/Python report stat\");\n need(pf.all_seventeen_before_after.length===17&&pre.inputs.length===17&&cap.all_seventeen_whole_input_postreads.length===17,\"three seventeen input inventories\");\n const expected=[...m.inputs.map(x=>({role:x.role,relative_path:x.relative_path,...id(x)})),\n {role:\"method\",relative_path:\"check_x86_pit_reference_timespec64_source.mjs\",...H.identity(ctx.method)},\n {role:\"manifest\",relative_path:\"static-inputs.json\",...H.identity(ctx.manifest)},\n {role:\"recipe\",relative_path:\"frozen-static-recipe.json\",...H.identity(ctx.recipe)}];\n need(new Set(expected.map(x=>x.role)).size===17,\"expected unique roles\");\n const joined=expected.map(x=>{\n  const path=recipe.input_root+\"/\"+x.relative_path;\n  const a=pf.all_seventeen_before_after.filter(y=>y.role===x.role),b=pre.inputs.filter(y=>y.role===x.role),c=cap.all_seventeen_whole_input_postreads.filter(y=>y.role===x.role);\n  need(a.length===1&&b.length===1&&c.length===1,\"unique chain role\");const [old,now,later]=[a[0],b[0],c[0]];\n  eq(old.identity,id(x),\"prepared identity\");eq(id(now),id(x),\"preflight identity\");eq(id(later),id(x),\"capture input identity\");\n  need(old.relative_path===x.relative_path&&now.path===path&&later.path===path&&later.relative_path===x.relative_path,\"exact input paths\");\n  eq(old.prepared_before,old.after_syntax,\"prep stable\");\n  eq(old.after_syntax,now.stat,\"preflight stable\");eq(now.stat,later.stat,\"capture stable\");\n  need(old.whole_and_stable_equal===true&&now.same_as_saved_preparation===true,\"saved equal flags\");\n  need(now.stat.mode===33152&&now.stat.links===1&&now.stat.bytes===x.bytes,\"0600 regular input facts\");\n  return {...x,path,stat:normstat(now.stat),preparation_preflight_capture_equal:true};\n });\n need(joined.reduce((s,x)=>s+x.bytes,0)===231453&&pre.input_files===17&&pre.input_bytes===231453&&pf.files===17&&pf.bytes===231453,\"whole seventeen aggregate\");\n need(r.whole_inputs_after.length===16&&o.saved_sixteen_custody_binding.length===16,\"sixteen author receipts\");\n const afterRows=r.whole_inputs_after.map(x=>{\n  eq(x.before,x.after,\"whole author before-after\");need(x.whole_bytes_equal===true,\"author equal flag\");\n  const y=joined.filter(z=>z.path===x.before.path);need(y.length===1&&y[0].role!==\"recipe\",\"author original inventory\");\n  eq(id(x.before),id(y[0]),\"author/input identity\");eq(normstat(x.before.stat),y[0].stat,\"author/input stat\");\n  for(const v of Object.values(x.before.stat))need(typeof v===\"string\"&&/^[0-9]+$/.test(v),\"Node exact decimal stat\");\n  const saved=o.saved_sixteen_custody_binding.filter(z=>z.path===x.before.path);need(saved.length===1,\"original receipt bind\");\n  eq(id(saved[0]),id(y[0]),\"original bound identity\");\n  need(saved[0].role===y[0].role&&saved[0].original_before_after_equal===true&&saved[0].current_whole_identity_and_stat_equal===true,\"original bound flags\");\n  return {role:y[0].role,...id(x.before),path:x.before.path,stat:normstat(x.before.stat)};\n });\n need(new Set(afterRows.map(x=>x.path)).size===16&&afterRows.reduce((s,x)=>s+x.bytes,0)===226727,\"author complete unique aggregate\");\n need(pre.runtimes.length===4&&pf.runtime_before_after.length===4,\"four runtime records\");\n const runtimes=pre.runtimes.map(x=>{const z=pf.runtime_before_after.filter(y=>y.after.path===x.path);need(z.length===1,\"unique runtime\");eq(z[0].before,z[0].after,\"prior runtime stable\");eq(z[0].after,x,\"current runtime exact\");need(z[0].equal===true,\"runtime equal flag\");return x;});\n function fns(raw){const out={};for(const x of raw.matchAll(/^fn ([A-Za-z_][A-Za-z_0-9]*)\\([^\\n]*\\n[\\s\\S]*?^end\\n/gm)){need(!Object.hasOwn(out,x[1]),\"unique source function\");out[x[1]]=x[0];}return out;}\n const sf=fns(ctx.source),pfns=fns(ctx.parent),vf=fns(ctx.provider),d=P(ctx.derivation);\n need(Object.keys(sf).length===14&&Object.keys(pfns).length===12,\"source complete function count\");\n let forward=ctx.parent;need(forward.split(d.changes[0].before).length===2,\"one export change\");forward=forward.replace(d.changes[0].before,d.changes[0].after)+d.changes[1].after;\n need(forward===ctx.source,\"complete forward source\");\n need(ctx.source.endsWith(d.changes[1].after)&&ctx.source.slice(0,-d.changes[1].after.length).replace(d.changes[0].after,d.changes[0].before)===ctx.parent,\"complete reverse source\");\n const fnRows=r.source_relations.preserved_parent_functions.map(x=>{need(Object.hasOwn(pfns,x.name)&&pfns[x.name]===sf[x.name],\"complete inherited function\");eq(H.identity(sf[x.name]),id(x),\"whole function report identity\");need(x.complete_equal===true,\"function equality\");return {name:x.name,...H.identity(sf[x.name])};});\n need(fnRows.length===12&&new Set(fnRows.map(x=>x.name)).size===12,\"all twelve functions\");\n const before=vf.native_linux_timespec64_valid,after=sf.pit_reference_timespec64_valid;\n need(typeof before===\"string\"&&before.replace(/^fn native_linux_timespec64_valid\\(/,\"fn pit_reference_timespec64_valid(\")===after,\"only predicate declaration rename\");\n eq(H.identity(before),r.source_relations.complete_private_predicate_before,\"predicate before identity\");eq(H.identity(after),r.source_relations.complete_private_predicate_after,\"predicate after identity\");\n const wrap=sf.native_pit_reference_timespec64;\n const calls=[...wrap.matchAll(/([A-Za-z_][A-Za-z_0-9]*):[a-z0-9]+ = call\\(([^)]*)\\) \\{\"function\":\"([^\"]+)\"\\}/g)].map(x=>({result:x[1],args:x[2].split(\",\"),target:x[3]}));\n eq(calls,r.source_relations.new_call_sites.map(({block,...x})=>x),\"new source full call expressions\");\n need(wrap.includes('  ret(result)\\n')&&wrap.includes('  refused:u64 = const() {\"value\":6}\\n  ret(refused)\\n'),\"full result/no strengthened callee\");\n need(r.typed_new_functions.length===2,\"two static functions\");\n for(const row of r.typed_new_functions)need(row.read_sites===0&&row.write_sites===0,\"new functions no direct memory operations\");\n eq(r.typed_new_functions.map(x=>[x.function,x.blocks,x.operations,x.calls,x.checked_divisions]),[[\"native_pit_reference_timespec64\",5,23,2,1],[\"pit_reference_timespec64_valid\",1,5,0,0]],\"typed counts\");\n eq(r.first_device_call_boundary,{callee:\"f11\",block:\"reference\",new_rejection_blocks_have_no_device_access:true,whole_old_parent_bodies_only_inherited:true,old_failure_paths_may_have_device_writes:true},\"device source-only boundary\");\n const dat=r.integer_data,F=1193182n,U=1000000000n;\n const lo=(1023n*U)/F+1n,hi=(60000n*U)/F;\n need(String(lo)===dat.first_nanosecond&&String(hi)===dat.last_nanosecond&&String(hi-lo+1n)===dat.integer_nanoseconds_in_complete_accepted_partition,\"closed-form accepted endpoints\");\n need(dat.interval_count===60000-1024+1&&dat.interval_endpoint_midpoint_comparisons===3*dat.interval_count,\"interval cardinalities\");\n const boundaryRows=dat.boundaries.map(x=>{const n=BigInt(x.nanoseconds),q=(n*F+U-1n)/U;need(q.toString()===x.cycles&&(q>=1024n&&q<=60000n)===x.accepted_count,\"reported boundary arithmetic\");return x;});\n need(boundaryRows.length===8,\"eight reported endpoints\");\n need(dat.seconds_vectors.length===9&&dat.nanoseconds_vectors.length===17&&dat.budget_vectors.length===9&&dat.admission_vectors===9*17*9,\"Cartesian vector cardinality\");\n const goodS=dat.seconds_vectors.filter(x=>BigInt(x)===0n),goodN=dat.nanoseconds_vectors.filter(x=>BigInt(x)>=lo&&BigInt(x)<=hi),goodB=dat.budget_vectors.filter(x=>BigInt(x)>=1n&&BigInt(x)<=1073741824n);\n need(goodS.length===1&&goodN.length===6&&goodB.length===4&&dat.admitted_vectors===24,\"admission subdomain cardinality without loop replay\");\n const max=(U-1n)*F+U-1n;need(max.toString()===dat.arithmetic.normalized_rounded_max&&max<(1n<<51n),\"normalized arithmetic upper bound\");\n const labels=[...ctx.method.matchAll(/refusal\\(\"([^\"]+)\"/g)].map(x=>x[1]);\n eq(labels,r.negative_controls.controls.map(x=>x.label),\"nine controls source label binding\");\n need(labels.length===9&&r.negative_controls.all_refused===true&&r.negative_controls.controls.every(x=>x.status===\"REFUSED\"&&typeof x.error===\"string\"&&x.error.length>0),\"complete saved refusal results\");\n need(r.negative_controls.input_files_modified===false&&r.negative_controls.HIA_device_or_target_execution===false,\"negative control scope\");\n for(const k of [\"compiler\",\"native\",\"device\",\"guest\",\"elapsed_time_minimum\",\"nanosleep\",\"clocksource\"])need(r.qualification[k]===false,\"qualification \"+k);\n need(r.qualification.full_Linux_acceptance===\"HOLD\"&&r.scope.HIA_interpretations===0&&r.scope.old_project_imports_or_calls===0&&r.source_relations.old_parent_device_semantics_requalified===false&&r.fixed_primary_and_ABI.old_latch_tolerance_cycles===1024,\"unchanged qualifications\");\n need(o.publication_only_parse_error_preserved.before_evaluation===true&&o.publication_only_parse_error_preserved.filesystem_or_author_calls===0&&o.publication_only_parse_error_preserved.does_not_replace_original_d71829===true,\"parse diagnostic history\");\n return {\n  schema:\"heptakernel.pit-timespec64-independent-saved-relations.v1\",status:\"SAVED_ACTUAL_RELATIONS_MATCH\",\n  whole_actual_files:actualFiles,actual_file_bytes:227591,original_gate:H.identity(ctx.gate),method:H.identity(ctx.method),manifest:H.identity(ctx.manifest),recipe:H.identity(ctx.recipe),\n  original_terminal:o.original_terminal,current_preflight_terminal:{...preO.original_terminal,output_identity:H.identity(preO.original_terminal.output),output:undefined},\n  capture_terminal:{...o.retention.original_terminal,output_identity:H.identity(o.retention.original_terminal.output),output:undefined},\n  exact_invocation:o.invocation,capture_files:captureFiles,all_seventeen_input_chains:joined,all_sixteen_author_chains:afterRows,complete_runtime_metadata:runtimes,\n  saved_original_fresh_paths:pre.fresh_absent,current_freshness_not_observed_by_K:true,\n  source_full_forward_reverse:true,preserved_functions:fnRows,private_declaration_only:true,typed_counts:r.typed_new_functions,new_call_sites:r.source_relations.new_call_sites,\n  integer_closed_form:{first:String(lo),last:String(hi),covered:String(hi-lo+1n),intervals:dat.interval_count,three_points_per_interval_total:dat.interval_endpoint_midpoint_comparisons,boundaries:boundaryRows,vector_dimensions:[9,17,9],admitted_dimensions:[goodS.length,goodN.length,goodB.length],maximum_rounded:String(max)},\n  author_loop_stream_digests:{interval:dat.interval_stream_sha256,admission:dat.admission_stream_sha256,retained_not_recomputed:true},\n  saved_negative_controls:r.negative_controls,retained_metadata_parse_diagnostic:o.publication_only_parse_error_preserved,\n  reviewer_operations:{saved_text_hash_and_metadata_comparisons:true,small_closed_form_integer_checks:true,author_interval_or_vector_loop_replayed:false,author_checker_calls:0,old_methods:0,HIA:0,compiler:0,device:0,target:0,guest:0,filesystem_access:0,refs_changed:0},\n  qualifications:r.qualification\n };\n}\nreturn reviewSavedPIT;",
+    "identity": {
+      "bytes": 16777,
+      "sha256": "2dea1003b49758f5deee4ebf7b89a7ccaf1a9824659cfecb1c78fdefc8f91646",
+      "git_blob": "5ab0e4160dfabe3741ee59c449ffbaf82d043bcf"
+    },
+    "exact_JSON_parser": {
+      "complete_source": "function parseExact(text) {\n let i=0; const need=(v,m)=>{if(!v)throw Error(\"JSON \"+m+\" at \"+i)};\n function ws(){while(i<text.length&&/[ \\n\\r\\t]/.test(text[i]))i++}\n function str(){let st=i++;while(i<text.length){const c=text[i++];if(c==='\"')return JSON.parse(text.slice(st,i));if(c==='\\\\')i++;}throw Error(\"JSON unterminated string\")}\n function val(){ws();const c=text[i];if(c==='\"')return str();if(c==='{'){i++;let o=Object.create(null);ws();if(text[i]==='}'){i++;return o}for(;;){ws();need(text[i]==='\"',\"object key\");const k=str();need(!Object.hasOwn(o,k),\"duplicate key\");need(k!==\"$exact_integer\"&&k!==\"$metadata_decimal\",\"reserved key\");ws();need(text[i++]===':',\"colon\");o[k]=val();ws();if(text[i]==='}'){i++;return o}need(text[i++]===',',\"comma\")}}\n if(c==='['){i++;const a=[];ws();if(text[i]===']'){i++;return a}for(;;){a.push(val());ws();if(text[i]===']'){i++;return a}need(text[i++]===',',\"array comma\")}}\n for(const [word,v] of [[\"true\",true],[\"false\",false],[\"null\",null]])if(text.startsWith(word,i)){i+=word.length;return v}\n const m=/^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(text.slice(i));need(m,\"value\");i+=m[0].length;need(m[0].length<=64,\"number length\");\n if(/[.eE]/.test(m[0]))return {$metadata_decimal:m[0]};\n const n=BigInt(m[0]);return n>=-9007199254740991n&&n<=9007199254740991n?Number(n):{$exact_integer:m[0]};\n }\n const r=val();ws();need(i===text.length,\"trailing data\");return r;\n}\nreturn parseExact;",
+      "identity": {
+        "bytes": 1447,
+        "sha256": "94ba9ce8e2c431a8c420161cb96c96864e65e89097f73de1e0f66c33c36f5fce",
+        "git_blob": "9c002f02915deb23acff305b037f2dcf2ede1da7"
+      },
+      "large_integers": "Exact integer lexemes are retained in tagged data; unsafe integers are never coerced through Number.",
+      "decimal_numbers": "Original elapsed wall time tokens are metadata only."
+    },
+    "identity_helper": {
+      "git_blob": "be80d42aa70ef12760e0212611b91dd52d698299",
+      "bytes": 2849,
+      "role": "Previously fixed pure byte hashing helper, not project code."
+    },
+    "author_code_evaluation": false,
+    "filesystem_access": false
+  },
+  "reviewer_observation": {
+    "relation_evaluations": 1,
+    "status": "PASS",
+    "wall_time_seconds_as_tool_metadata": "2.8",
+    "original_tool_completion": {
+      "kind": "functions.exec",
+      "status": "Script completed"
+    },
+    "before_dispatch_cancellation_count": 1,
+    "cancelled_call_evaluated": false,
+    "reader_failure": null,
+    "author_calls": 0
+  },
+  "relations": {
+    "schema": "heptakernel.pit-timespec64-independent-saved-relations.v1",
+    "status": "SAVED_ACTUAL_RELATIONS_MATCH",
+    "whole_actual_files": [
+      {
+        "path": "validation/apic-pit-reference-timespec64-source-8180/actual-01/current-preflight.py",
+        "bytes": 6809,
+        "sha256": "9838e3eec59112216b9b1dfd7b25e0303151d84700f29f9298eec692d328d232",
+        "git_blob": "d43d075abbc9c291ba84e9f696a86cb493e592a9"
+      },
+      {
+        "path": "validation/apic-pit-reference-timespec64-source-8180/actual-01/current-preflight.json",
+        "bytes": 12465,
+        "sha256": "553a871a5ffea2a7d8c781cc4dbab73989c26e07a96cce786df0123589415b50",
+        "git_blob": "87373cd92e86349f85676135a2d0ae5b0c547a52"
+      },
+      {
+        "path": "validation/apic-pit-reference-timespec64-source-8180/actual-01/current-preflight-original.json",
+        "bytes": 29086,
+        "sha256": "d3458ff7b9d8a85d1630e608a20be61b2f93e605df7f1974cfea7267fff6da87",
+        "git_blob": "714d34fc4ae0400293a4f5c117f3862a7c875fc2"
+      },
+      {
+        "path": "validation/apic-pit-reference-timespec64-source-8180/actual-01/begin.json",
+        "bytes": 2754,
+        "sha256": "9dfda7e2b989320137b8ca01584e35515a377db86909fb78e8da22756236ebc2",
+        "git_blob": "163ff1a03d33c16a3d441411123a808a681fb526"
+      },
+      {
+        "path": "validation/apic-pit-reference-timespec64-source-8180/actual-01/saved-output-reader.py",
+        "bytes": 4916,
+        "sha256": "ec10f2710f1bd5cf93a786fc4ec141dce93fd62598c0d1c3edb9a2836ee9732d",
+        "git_blob": "1e761aaf9cd506742b51def07ba4255e2d128510"
+      },
+      {
+        "path": "validation/apic-pit-reference-timespec64-source-8180/actual-01/original-execution.json",
+        "bytes": 133462,
+        "sha256": "6b56e77e9889947b03ae505a726a6f52b17f2ba3caf830140468b37e13d069ce",
+        "git_blob": "07c436a170ad528b400a8b8d6a421463c4a5859b"
+      },
+      {
+        "path": "validation/apic-pit-reference-timespec64-source-8180/actual-01/pit-timespec64-static.json",
+        "bytes": 33493,
+        "sha256": "a3eb5479d01dba64923d7f6d7ba403a40b97a0f8b1885b6fdf0a2649c7d843d8",
+        "git_blob": "dd8aa168409477ce9835ff456c57ef22296ef65c"
+      },
+      {
+        "path": "validation/apic-pit-reference-timespec64-source-8180/actual-01/static.stdout",
+        "bytes": 764,
+        "sha256": "2022a2fb96a6a91b9845d3ce855d2b495fc33d5981e8e30344af086ef00c3f99",
+        "git_blob": "6665319e16ed332d635fff8e146966997b0c2194"
+      },
+      {
+        "path": "validation/apic-pit-reference-timespec64-source-8180/actual-01/static.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      {
+        "path": "validation/apic-pit-reference-timespec64-source-8180/actual-01/README.md",
+        "bytes": 3842,
+        "sha256": "8432f8a03e4924958ce04ddbcb84cfe0b7ebcbbb35a15de5ec96729b4b84c92d",
+        "git_blob": "799ba5004bcdcb7766f5503cc2ed8074da8d350f"
+      }
+    ],
+    "actual_file_bytes": 227591,
+    "original_gate": {
+      "bytes": 4455,
+      "sha256": "2dbb6888460f594c408ec69b5bdd4b9d072b13cf4645faff2505871dc40961a5",
+      "git_blob": "ab006458c1a30d99ba5eb466ee5fd1973dfe5ece"
+    },
+    "method": {
+      "bytes": 39383,
+      "sha256": "c33d7a8806fa31e3b4e824c53575de8ced29f3a5a7855fddb0adca99925a1daf",
+      "git_blob": "f37b547e0c8b79494219acf958fb10bf9057de1d"
+    },
+    "manifest": {
+      "bytes": 5595,
+      "sha256": "1aeb9ccc4f27070f714f661764a30b04f1259b9a5c07d9432508ac8805f21b71",
+      "git_blob": "f75e96e035a163cf196e78c6713af8aed2c368cb"
+    },
+    "recipe": {
+      "bytes": 4726,
+      "sha256": "af7d430eb8caaf52b648a1abf878ede6fd732ede4a810e73d26a4f5f4647ea91",
+      "git_blob": "8d1dfe05b19a5e6d6d2ddf3e1a09a40b0b2f0a23"
+    },
+    "original_terminal": {
+      "chunk_id": "d71829",
+      "wall_time_seconds": {
+        "$metadata_decimal": "0.151631247"
+      },
+      "exit_code": 0,
+      "original_token_count": 0,
+      "output": ""
+    },
+    "current_preflight_terminal": {
+      "chunk_id": "622dfa",
+      "wall_time_seconds": {
+        "$metadata_decimal": "1.075273882"
+      },
+      "exit_code": 0,
+      "original_token_count": 3117,
+      "output_identity": {
+        "bytes": 12465,
+        "sha256": "553a871a5ffea2a7d8c781cc4dbab73989c26e07a96cce786df0123589415b50",
+        "git_blob": "87373cd92e86349f85676135a2d0ae5b0c547a52"
+      }
+    },
+    "capture_terminal": {
+      "chunk_id": "7d334b",
+      "wall_time_seconds": {
+        "$metadata_decimal": "0.005617963"
+      },
+      "exit_code": 0,
+      "original_token_count": 12714,
+      "output_identity": {
+        "bytes": 50854,
+        "sha256": "146085945dc8f943b2f6fdf3ba2c6142cb62cfb27126466f0e490923894a6c3c",
+        "git_blob": "9f6a182b0b88d7631ee5bb0570a78513a359349e"
+      }
+    },
+    "exact_invocation": {
+      "cmd": "set -o noclobber\nexec '/usr/bin/timeout' '--signal=TERM' '--kill-after=5s' '30s' '/usr/bin/env' '-i' 'PATH=' 'LC_ALL=C' 'TZ=UTC' '/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node' '--max-old-space-size=128' '/tmp/heptakernel-8180-pit-timespec-static-r-01/check_x86_pit_reference_timespec64_source.mjs' '--manifest' '/tmp/heptakernel-8180-pit-timespec-static-r-01/static-inputs.json' '--input-root' '/tmp/heptakernel-8180-pit-timespec-static-r-01' '--output' '/tmp/heptakernel-8180-pit-timespec-static-r-01/data-01' '--self-sha256' 'c33d7a8806fa31e3b4e824c53575de8ced29f3a5a7855fddb0adca99925a1daf' >'/tmp/heptakernel-8180-pit-timespec-static-r-01/static.stdout' 2>'/tmp/heptakernel-8180-pit-timespec-static-r-01/static.stderr'",
+      "shell": "/bin/bash",
+      "login": false,
+      "workdir": "/tmp/heptakernel-8180-pit-timespec-static-r-01",
+      "yield_time_ms": 1000,
+      "max_output_tokens": 2000
+    },
+    "capture_files": [
+      {
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/data-01/pit-timespec64-static.json",
+        "bytes": 33493,
+        "sha256": "a3eb5479d01dba64923d7f6d7ba403a40b97a0f8b1885b6fdf0a2649c7d843d8",
+        "git_blob": "dd8aa168409477ce9835ff456c57ef22296ef65c",
+        "stat": {
+          "device": "39",
+          "inode": "5721",
+          "bytes": "33493",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694931130010012",
+          "ctime_ns": "1797694931130010012"
+        }
+      },
+      {
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/static.stdout",
+        "bytes": 764,
+        "sha256": "2022a2fb96a6a91b9845d3ce855d2b495fc33d5981e8e30344af086ef00c3f99",
+        "git_blob": "6665319e16ed332d635fff8e146966997b0c2194",
+        "stat": {
+          "device": "39",
+          "inode": "5718",
+          "bytes": "764",
+          "mode": "33188",
+          "links": "1",
+          "mtime_ns": "1797694931130010012",
+          "ctime_ns": "1797694931130010012"
+        }
+      },
+      {
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/static.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "stat": {
+          "device": "39",
+          "inode": "5719",
+          "bytes": "0",
+          "mode": "33188",
+          "links": "1",
+          "mtime_ns": "1797694930898012996",
+          "ctime_ns": "1797694930898012996"
+        }
+      }
+    ],
+    "all_seventeen_input_chains": [
+      {
+        "role": "source",
+        "relative_path": "inputs/source.data",
+        "bytes": 24857,
+        "sha256": "f853a03553de369a852904b0e120045907481a8ac63796c31fba9609793090d2",
+        "git_blob": "a4b68d838931b2a522669c83bce47d87a8e080e1",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/source.data",
+        "stat": {
+          "device": "39",
+          "inode": "2424",
+          "bytes": "24857",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102778221164",
+          "ctime_ns": "1797694102778221164"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "parent",
+        "relative_path": "inputs/parent.data",
+        "bytes": 22495,
+        "sha256": "fbe34e7101d51c8e179627bc00da1d524b11896e7bc49c6ea594206242e2297b",
+        "git_blob": "ac5df0ef7c5a3d0d2d6406be411c9d4541535d54",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/parent.data",
+        "stat": {
+          "device": "39",
+          "inode": "2425",
+          "bytes": "22495",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102778631570",
+          "ctime_ns": "1797694102778631570"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "provider",
+        "relative_path": "inputs/provider.data",
+        "bytes": 4494,
+        "sha256": "5a41c777c37b4f6cd58292ead0356f59c988bc529839d3fa4ea1627e4db9872c",
+        "git_blob": "c0abc1380724d87cc6c6b4b98a44be915d39d1a6",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/provider.data",
+        "stat": {
+          "device": "39",
+          "inode": "2426",
+          "bytes": "4494",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102779838929",
+          "ctime_ns": "1797694102779838929"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "pit_component",
+        "relative_path": "inputs/pit_component.data",
+        "bytes": 5134,
+        "sha256": "772208306a4ab76b46347c75d06b543c8bdc58b645078b7b6f164f47e4cac462",
+        "git_blob": "d6d8e75e5b982ef8ce589a7f5f357e873547c7db",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/pit_component.data",
+        "stat": {
+          "device": "39",
+          "inode": "2427",
+          "bytes": "5134",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102780008679",
+          "ctime_ns": "1797694102780008679"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "apic_component",
+        "relative_path": "inputs/apic_component.data",
+        "bytes": 16363,
+        "sha256": "dbc26bce1eec88998eb483cb861909a086943de3d2af20085e86ae4f03414b2c",
+        "git_blob": "0df06a9643f68c957b18f895ebc04567217ad918",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/apic_component.data",
+        "stat": {
+          "device": "39",
+          "inode": "2428",
+          "bytes": "16363",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102780554645",
+          "ctime_ns": "1797694102780554645"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "parent_test",
+        "relative_path": "inputs/parent_test.data",
+        "bytes": 15676,
+        "sha256": "55d2640d62f6abe58dd7aca9b6237c3914cb31b11662fc028cbdc4041b33004c",
+        "git_blob": "aa159c9de80fac056bd2916cf51e448d9b577884",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/parent_test.data",
+        "stat": {
+          "device": "39",
+          "inode": "2429",
+          "bytes": "15676",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102780817857",
+          "ctime_ns": "1797694102780817857"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "parent_doc",
+        "relative_path": "inputs/parent_doc.data",
+        "bytes": 2832,
+        "sha256": "00ecfce598e8538602e5f5d1d133807e03794b6cc1ac1f9d74ca0749569bc032",
+        "git_blob": "0c7b9ef22ef062a3578a4876fca8dbecd1d133a2",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/parent_doc.data",
+        "stat": {
+          "device": "39",
+          "inode": "2430",
+          "bytes": "2832",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102781794190",
+          "ctime_ns": "1797694102781794190"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "pit_doc",
+        "relative_path": "inputs/pit_doc.data",
+        "bytes": 3075,
+        "sha256": "3437f35a80110a7c73e013c7d0792bba9e04a698fea3621e6895c8a471d358c9",
+        "git_blob": "beba3e81df8b5014f3ef954b7e809262044f89cc",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/pit_doc.data",
+        "stat": {
+          "device": "39",
+          "inode": "2431",
+          "bytes": "3075",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102781911985",
+          "ctime_ns": "1797694102781911985"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "linux_time64",
+        "relative_path": "inputs/linux_time64.data",
+        "bytes": 4793,
+        "sha256": "4cc08243de589f85df68411aa998af561e77fb7c3ed024dfc2ed7738606ce1b1",
+        "git_blob": "9934331c7b86b7fb981c7aec0494ac2f5e72977e",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/linux_time64.data",
+        "stat": {
+          "device": "39",
+          "inode": "2432",
+          "bytes": "4793",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102782022243",
+          "ctime_ns": "1797694102782022243"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "linux_vdso",
+        "relative_path": "inputs/linux_vdso.data",
+        "bytes": 426,
+        "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834",
+        "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/linux_vdso.data",
+        "stat": {
+          "device": "39",
+          "inode": "2433",
+          "bytes": "426",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102782565724",
+          "ctime_ns": "1797694102782565724"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "linux_timex",
+        "relative_path": "inputs/linux_timex.data",
+        "bytes": 6516,
+        "sha256": "2fc37eb30cd03c962cbfe269c019e60db556a4ee05e4322193763c7abdd9a84f",
+        "git_blob": "7014ccc638fc7bb1abd7397c67ffbfc6b8c6e5f7",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/linux_timex.data",
+        "stat": {
+          "device": "39",
+          "inode": "2434",
+          "bytes": "6516",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102782655420",
+          "ctime_ns": "1797694102782655420"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "abi",
+        "relative_path": "inputs/abi.data",
+        "bytes": 6781,
+        "sha256": "de2b5472d9159764236bb999c10a5043c41edf0b432c3adbdc0d5333e4af156b",
+        "git_blob": "8f2449decebad55de130cf3d35562f0d6fc4adfe",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/abi.data",
+        "stat": {
+          "device": "39",
+          "inode": "2435",
+          "bytes": "6781",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102782851805",
+          "ctime_ns": "1797694102782851805"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "derivation",
+        "relative_path": "inputs/derivation.data",
+        "bytes": 6604,
+        "sha256": "584851ca160d21d12dcd8e9e3d9f56aa463315d75dbe884e83af878227c0f182",
+        "git_blob": "5c97291a5904cd594524db7607476638ed53e403",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/derivation.data",
+        "stat": {
+          "device": "39",
+          "inode": "2436",
+          "bytes": "6604",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102782991298",
+          "ctime_ns": "1797694102782991298"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "parser_ancestor",
+        "relative_path": "inputs/parser_ancestor.data",
+        "bytes": 61703,
+        "sha256": "22af795eb8ea70df1a5582d6ae16a299af114aaf4eb4e9c149daa9d1650b9055",
+        "git_blob": "ef166a73dfaf0328583033b9ee238bdb4d7ee7b4",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/parser_ancestor.data",
+        "stat": {
+          "device": "39",
+          "inode": "2437",
+          "bytes": "61703",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102783193197",
+          "ctime_ns": "1797694102783193197"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "method",
+        "relative_path": "check_x86_pit_reference_timespec64_source.mjs",
+        "bytes": 39383,
+        "sha256": "c33d7a8806fa31e3b4e824c53575de8ced29f3a5a7855fddb0adca99925a1daf",
+        "git_blob": "f37b547e0c8b79494219acf958fb10bf9057de1d",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/check_x86_pit_reference_timespec64_source.mjs",
+        "stat": {
+          "device": "39",
+          "inode": "2438",
+          "bytes": "39383",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102783193197",
+          "ctime_ns": "1797694102783193197"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "manifest",
+        "relative_path": "static-inputs.json",
+        "bytes": 5595,
+        "sha256": "1aeb9ccc4f27070f714f661764a30b04f1259b9a5c07d9432508ac8805f21b71",
+        "git_blob": "f75e96e035a163cf196e78c6713af8aed2c368cb",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/static-inputs.json",
+        "stat": {
+          "device": "39",
+          "inode": "2439",
+          "bytes": "5595",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102784844283",
+          "ctime_ns": "1797694102784844283"
+        },
+        "preparation_preflight_capture_equal": true
+      },
+      {
+        "role": "recipe",
+        "relative_path": "frozen-static-recipe.json",
+        "bytes": 4726,
+        "sha256": "af7d430eb8caaf52b648a1abf878ede6fd732ede4a810e73d26a4f5f4647ea91",
+        "git_blob": "8d1dfe05b19a5e6d6d2ddf3e1a09a40b0b2f0a23",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/frozen-static-recipe.json",
+        "stat": {
+          "device": "39",
+          "inode": "2440",
+          "bytes": "4726",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102785037232",
+          "ctime_ns": "1797694102785037232"
+        },
+        "preparation_preflight_capture_equal": true
+      }
+    ],
+    "all_sixteen_author_chains": [
+      {
+        "role": "method",
+        "bytes": 39383,
+        "sha256": "c33d7a8806fa31e3b4e824c53575de8ced29f3a5a7855fddb0adca99925a1daf",
+        "git_blob": "f37b547e0c8b79494219acf958fb10bf9057de1d",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/check_x86_pit_reference_timespec64_source.mjs",
+        "stat": {
+          "device": "39",
+          "inode": "2438",
+          "bytes": "39383",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102783193197",
+          "ctime_ns": "1797694102783193197"
+        }
+      },
+      {
+        "role": "manifest",
+        "bytes": 5595,
+        "sha256": "1aeb9ccc4f27070f714f661764a30b04f1259b9a5c07d9432508ac8805f21b71",
+        "git_blob": "f75e96e035a163cf196e78c6713af8aed2c368cb",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/static-inputs.json",
+        "stat": {
+          "device": "39",
+          "inode": "2439",
+          "bytes": "5595",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102784844283",
+          "ctime_ns": "1797694102784844283"
+        }
+      },
+      {
+        "role": "source",
+        "bytes": 24857,
+        "sha256": "f853a03553de369a852904b0e120045907481a8ac63796c31fba9609793090d2",
+        "git_blob": "a4b68d838931b2a522669c83bce47d87a8e080e1",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/source.data",
+        "stat": {
+          "device": "39",
+          "inode": "2424",
+          "bytes": "24857",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102778221164",
+          "ctime_ns": "1797694102778221164"
+        }
+      },
+      {
+        "role": "parent",
+        "bytes": 22495,
+        "sha256": "fbe34e7101d51c8e179627bc00da1d524b11896e7bc49c6ea594206242e2297b",
+        "git_blob": "ac5df0ef7c5a3d0d2d6406be411c9d4541535d54",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/parent.data",
+        "stat": {
+          "device": "39",
+          "inode": "2425",
+          "bytes": "22495",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102778631570",
+          "ctime_ns": "1797694102778631570"
+        }
+      },
+      {
+        "role": "provider",
+        "bytes": 4494,
+        "sha256": "5a41c777c37b4f6cd58292ead0356f59c988bc529839d3fa4ea1627e4db9872c",
+        "git_blob": "c0abc1380724d87cc6c6b4b98a44be915d39d1a6",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/provider.data",
+        "stat": {
+          "device": "39",
+          "inode": "2426",
+          "bytes": "4494",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102779838929",
+          "ctime_ns": "1797694102779838929"
+        }
+      },
+      {
+        "role": "pit_component",
+        "bytes": 5134,
+        "sha256": "772208306a4ab76b46347c75d06b543c8bdc58b645078b7b6f164f47e4cac462",
+        "git_blob": "d6d8e75e5b982ef8ce589a7f5f357e873547c7db",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/pit_component.data",
+        "stat": {
+          "device": "39",
+          "inode": "2427",
+          "bytes": "5134",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102780008679",
+          "ctime_ns": "1797694102780008679"
+        }
+      },
+      {
+        "role": "apic_component",
+        "bytes": 16363,
+        "sha256": "dbc26bce1eec88998eb483cb861909a086943de3d2af20085e86ae4f03414b2c",
+        "git_blob": "0df06a9643f68c957b18f895ebc04567217ad918",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/apic_component.data",
+        "stat": {
+          "device": "39",
+          "inode": "2428",
+          "bytes": "16363",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102780554645",
+          "ctime_ns": "1797694102780554645"
+        }
+      },
+      {
+        "role": "parent_test",
+        "bytes": 15676,
+        "sha256": "55d2640d62f6abe58dd7aca9b6237c3914cb31b11662fc028cbdc4041b33004c",
+        "git_blob": "aa159c9de80fac056bd2916cf51e448d9b577884",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/parent_test.data",
+        "stat": {
+          "device": "39",
+          "inode": "2429",
+          "bytes": "15676",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102780817857",
+          "ctime_ns": "1797694102780817857"
+        }
+      },
+      {
+        "role": "parent_doc",
+        "bytes": 2832,
+        "sha256": "00ecfce598e8538602e5f5d1d133807e03794b6cc1ac1f9d74ca0749569bc032",
+        "git_blob": "0c7b9ef22ef062a3578a4876fca8dbecd1d133a2",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/parent_doc.data",
+        "stat": {
+          "device": "39",
+          "inode": "2430",
+          "bytes": "2832",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102781794190",
+          "ctime_ns": "1797694102781794190"
+        }
+      },
+      {
+        "role": "pit_doc",
+        "bytes": 3075,
+        "sha256": "3437f35a80110a7c73e013c7d0792bba9e04a698fea3621e6895c8a471d358c9",
+        "git_blob": "beba3e81df8b5014f3ef954b7e809262044f89cc",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/pit_doc.data",
+        "stat": {
+          "device": "39",
+          "inode": "2431",
+          "bytes": "3075",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102781911985",
+          "ctime_ns": "1797694102781911985"
+        }
+      },
+      {
+        "role": "linux_time64",
+        "bytes": 4793,
+        "sha256": "4cc08243de589f85df68411aa998af561e77fb7c3ed024dfc2ed7738606ce1b1",
+        "git_blob": "9934331c7b86b7fb981c7aec0494ac2f5e72977e",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/linux_time64.data",
+        "stat": {
+          "device": "39",
+          "inode": "2432",
+          "bytes": "4793",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102782022243",
+          "ctime_ns": "1797694102782022243"
+        }
+      },
+      {
+        "role": "linux_vdso",
+        "bytes": 426,
+        "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834",
+        "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/linux_vdso.data",
+        "stat": {
+          "device": "39",
+          "inode": "2433",
+          "bytes": "426",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102782565724",
+          "ctime_ns": "1797694102782565724"
+        }
+      },
+      {
+        "role": "linux_timex",
+        "bytes": 6516,
+        "sha256": "2fc37eb30cd03c962cbfe269c019e60db556a4ee05e4322193763c7abdd9a84f",
+        "git_blob": "7014ccc638fc7bb1abd7397c67ffbfc6b8c6e5f7",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/linux_timex.data",
+        "stat": {
+          "device": "39",
+          "inode": "2434",
+          "bytes": "6516",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102782655420",
+          "ctime_ns": "1797694102782655420"
+        }
+      },
+      {
+        "role": "abi",
+        "bytes": 6781,
+        "sha256": "de2b5472d9159764236bb999c10a5043c41edf0b432c3adbdc0d5333e4af156b",
+        "git_blob": "8f2449decebad55de130cf3d35562f0d6fc4adfe",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/abi.data",
+        "stat": {
+          "device": "39",
+          "inode": "2435",
+          "bytes": "6781",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102782851805",
+          "ctime_ns": "1797694102782851805"
+        }
+      },
+      {
+        "role": "derivation",
+        "bytes": 6604,
+        "sha256": "584851ca160d21d12dcd8e9e3d9f56aa463315d75dbe884e83af878227c0f182",
+        "git_blob": "5c97291a5904cd594524db7607476638ed53e403",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/derivation.data",
+        "stat": {
+          "device": "39",
+          "inode": "2436",
+          "bytes": "6604",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102782991298",
+          "ctime_ns": "1797694102782991298"
+        }
+      },
+      {
+        "role": "parser_ancestor",
+        "bytes": 61703,
+        "sha256": "22af795eb8ea70df1a5582d6ae16a299af114aaf4eb4e9c149daa9d1650b9055",
+        "git_blob": "ef166a73dfaf0328583033b9ee238bdb4d7ee7b4",
+        "path": "/tmp/heptakernel-8180-pit-timespec-static-r-01/inputs/parser_ancestor.data",
+        "stat": {
+          "device": "39",
+          "inode": "2437",
+          "bytes": "61703",
+          "mode": "33152",
+          "links": "1",
+          "mtime_ns": "1797694102783193197",
+          "ctime_ns": "1797694102783193197"
+        }
+      }
+    ],
+    "complete_runtime_metadata": [
+      {
+        "path": "/usr/bin/timeout",
+        "realpath": "/usr/bin/timeout",
+        "bytes": 47984,
+        "sha256": "6ca1891dfc0b05d7680770c2884c0391b92467c7bb6500a5c84677e6481739f1",
+        "mode": 33261,
+        "device": 27,
+        "inode": {
+          "$exact_integer": "9223372036855072965"
+        },
+        "mtime_ns": "1749050045000000000",
+        "ctime_ns": "1749050045000000000"
+      },
+      {
+        "path": "/usr/bin/env",
+        "realpath": "/usr/bin/env",
+        "bytes": 56144,
+        "sha256": "eb1c64bbc9908afcdf8cb48524f17112d8dd76a249f80dee2f01da14747b3b6e",
+        "mode": 33261,
+        "device": 27,
+        "inode": {
+          "$exact_integer": "9223372036855070518"
+        },
+        "mtime_ns": "1749050045000000000",
+        "ctime_ns": "1749050045000000000"
+      },
+      {
+        "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "realpath": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "bytes": 129068136,
+        "sha256": "564f3d4289b0ce68b048c6ec3555e7b37154ff4419409c7f1319ab211609d9cd",
+        "mode": 33261,
+        "device": 27,
+        "inode": {
+          "$exact_integer": "9223372036854831860"
+        },
+        "mtime_ns": "1797478661000000000",
+        "ctime_ns": "1797478661000000000"
+      },
+      {
+        "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "realpath": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+        "bytes": 13363368,
+        "sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+        "mode": 33261,
+        "device": 27,
+        "inode": {
+          "$exact_integer": "9223372036854867659"
+        },
+        "mtime_ns": "1797478661000000000",
+        "ctime_ns": "1797478661000000000"
+      }
+    ],
+    "saved_original_fresh_paths": [
+      "/tmp/heptakernel-8180-pit-timespec-static-r-01/data-01",
+      "/tmp/heptakernel-8180-pit-timespec-static-r-01/static.stdout",
+      "/tmp/heptakernel-8180-pit-timespec-static-r-01/static.stderr"
+    ],
+    "current_freshness_not_observed_by_K": true,
+    "source_full_forward_reverse": true,
+    "preserved_functions": [
+      {
+        "name": "f0",
+        "bytes": 3461,
+        "sha256": "1103d77e5379e08ace9716c330534448c09f307f2214408efef99a4ac854cdab",
+        "git_blob": "d7348dc4578ae64800f57c92d69f9c8661cbe8eb"
+      },
+      {
+        "name": "f1",
+        "bytes": 1796,
+        "sha256": "a28188904635e17ecb41c4d0ba0576f648dea900def05a45343cf7e1c63f53fd",
+        "git_blob": "b6ddfe58b71c8aa484b30a95d09f7db00b477292"
+      },
+      {
+        "name": "f2",
+        "bytes": 2006,
+        "sha256": "4a941aa4f3f137b6425a806e8a9c19be463a41a2c56aea6d131b72d494157bcc",
+        "git_blob": "12ccb19b584f8e1a4d3972dc8e0924b5ca26dc33"
+      },
+      {
+        "name": "f3",
+        "bytes": 819,
+        "sha256": "dd717666df76ba20feca472e0f2b5e300528912cdd4fa84810533ab05c42a752",
+        "git_blob": "9cb714dee526c5005551019a1d035fdffddc3bd0"
+      },
+      {
+        "name": "f4",
+        "bytes": 2204,
+        "sha256": "0346192a70428d073a6e3e21bb0ebf74ebbd044e896e1ae873a837bda78e7897",
+        "git_blob": "7b0615e14a67f946b0ce9e4ed08b4bdbb00391f0"
+      },
+      {
+        "name": "f5",
+        "bytes": 2150,
+        "sha256": "edfbaa60eee1b721456c596fd51ff42f473139e41017d1f033d6bec5646fdd5e",
+        "git_blob": "40e4b6a7a703d81589a1cb04fd8006eb64621d82"
+      },
+      {
+        "name": "f6",
+        "bytes": 3844,
+        "sha256": "bd54f505c99fa83f4a823f22d8f165fdc625a2db3b55d366d180d89bb8f3eeb4",
+        "git_blob": "367954f9ea5d12d79e3caed0447d9b17e38d380f"
+      },
+      {
+        "name": "f7",
+        "bytes": 2161,
+        "sha256": "ce44620b19671e9648cb87fdfd71d6c41ff2da5b434e64e3e5c0efdc4f49e6e6",
+        "git_blob": "60dece921a154e6212ff0e5aba16360abde1f333"
+      },
+      {
+        "name": "f8",
+        "bytes": 838,
+        "sha256": "be04da15b51099627bbeadd6ffc977b099865b5b60f3cceda577702a5b4e7714",
+        "git_blob": "3da8469f56db42c23682f611bffc6ab3a660099c"
+      },
+      {
+        "name": "f9",
+        "bytes": 1167,
+        "sha256": "94ee387e5487521c33bde79e8285fca09ebb03acd84057b03563dee5c2179085",
+        "git_blob": "8ff4b6ec2ad3800ed92a0c57959c95b817f10ccf"
+      },
+      {
+        "name": "f10",
+        "bytes": 892,
+        "sha256": "2da64ed5528409a9832432ae2796447c505a43ade17d4df0ca3af8ae60cf88bc",
+        "git_blob": "220c0aa96e5902ae76a604941636c48ea729240b"
+      },
+      {
+        "name": "f11",
+        "bytes": 1057,
+        "sha256": "d9e9599e44ac8269a22b1948ea809ad76c2f9c1e1d63d60f18d97d49d5122fc9",
+        "git_blob": "b42392cf7dbd084ee1b89097f2554fae8de01f94"
+      }
+    ],
+    "private_declaration_only": true,
+    "typed_counts": [
+      {
+        "function": "native_pit_reference_timespec64",
+        "blocks": 5,
+        "operations": 23,
+        "SSA_names": 33,
+        "read_sites": 0,
+        "write_sites": 0,
+        "calls": 2,
+        "checked_shifts": 0,
+        "checked_divisions": 1,
+        "edges": [
+          {
+            "from": "admission",
+            "to": "capacity",
+            "args": [
+              "seconds_bits",
+              "nanoseconds_bits",
+              "poll_budget"
+            ]
+          },
+          {
+            "from": "admission",
+            "to": "invalid",
+            "args": []
+          },
+          {
+            "from": "capacity",
+            "to": "convert",
+            "args": [
+              "c_nanoseconds",
+              "c_budget"
+            ]
+          },
+          {
+            "from": "capacity",
+            "to": "invalid",
+            "args": []
+          },
+          {
+            "from": "convert",
+            "to": "reference",
+            "args": [
+              "cycles",
+              "n_budget"
+            ]
+          },
+          {
+            "from": "convert",
+            "to": "invalid",
+            "args": []
+          }
+        ],
+        "dominators": {
+          "admission": [
+            "admission"
+          ],
+          "capacity": [
+            "admission",
+            "capacity"
+          ],
+          "convert": [
+            "admission",
+            "capacity",
+            "convert"
+          ],
+          "reference": [
+            "admission",
+            "capacity",
+            "convert",
+            "reference"
+          ],
+          "invalid": [
+            "admission",
+            "invalid"
+          ]
+        }
+      },
+      {
+        "function": "pit_reference_timespec64_valid",
+        "blocks": 1,
+        "operations": 5,
+        "SSA_names": 7,
+        "read_sites": 0,
+        "write_sites": 0,
+        "calls": 0,
+        "checked_shifts": 0,
+        "checked_divisions": 0,
+        "edges": [],
+        "dominators": {
+          "start": [
+            "start"
+          ]
+        }
+      }
+    ],
+    "new_call_sites": [
+      {
+        "block": "admission",
+        "result": "normalized",
+        "args": [
+          "seconds_bits",
+          "nanoseconds_bits"
+        ],
+        "target": "pit_reference_timespec64_valid"
+      },
+      {
+        "block": "reference",
+        "result": "result",
+        "args": [
+          "count",
+          "r_budget"
+        ],
+        "target": "f11"
+      }
+    ],
+    "integer_closed_form": {
+      "first": "857372",
+      "last": "50285706",
+      "covered": "49428335",
+      "intervals": 58977,
+      "three_points_per_interval_total": 176931,
+      "boundaries": [
+        {
+          "nanoseconds": "0",
+          "cycles": "0",
+          "accepted_count": false
+        },
+        {
+          "nanoseconds": "857371",
+          "cycles": "1023",
+          "accepted_count": false
+        },
+        {
+          "nanoseconds": "857372",
+          "cycles": "1024",
+          "accepted_count": true
+        },
+        {
+          "nanoseconds": "857373",
+          "cycles": "1024",
+          "accepted_count": true
+        },
+        {
+          "nanoseconds": "50285705",
+          "cycles": "60000",
+          "accepted_count": true
+        },
+        {
+          "nanoseconds": "50285706",
+          "cycles": "60000",
+          "accepted_count": true
+        },
+        {
+          "nanoseconds": "50285707",
+          "cycles": "60001",
+          "accepted_count": false
+        },
+        {
+          "nanoseconds": "999999999",
+          "cycles": "1193182",
+          "accepted_count": false
+        }
+      ],
+      "vector_dimensions": [
+        9,
+        17,
+        9
+      ],
+      "admitted_dimensions": [
+        1,
+        6,
+        4
+      ],
+      "maximum_rounded": "1193182998806817"
+    },
+    "author_loop_stream_digests": {
+      "interval": "c150968dae8fcdff8062f9d4a4822cb53890b0545710be1d1d59a53c3ffd8e06",
+      "admission": "5b823e990595924ec1c061096438c7ed5ad2b5f0ea29b59850c97e470c7a089f",
+      "retained_not_recomputed": true
+    },
+    "saved_negative_controls": {
+      "controls": [
+        {
+          "label": "undefined SSA product operand",
+          "status": "REFUSED",
+          "error": "local SSA operand native_pit_reference_timespec64.convert.missing_nanoseconds"
+        },
+        {
+          "label": "phi budget changes u64 to u32",
+          "status": "REFUSED",
+          "error": "typed phi edge"
+        },
+        {
+          "label": "rounding down one numerator unit",
+          "status": "REFUSED",
+          "error": "all scalar source constants exact"
+        },
+        {
+          "label": "zero divisor",
+          "status": "REFUSED",
+          "error": "all scalar source constants exact"
+        },
+        {
+          "label": "count upper limit widened",
+          "status": "REFUSED",
+          "error": "all scalar source constants exact"
+        },
+        {
+          "label": "budget upper bound bypassed",
+          "status": "REFUSED",
+          "error": "fixed operands capacity_valid"
+        },
+        {
+          "label": "checked division replaced with unrecognized operation",
+          "status": "REFUSED",
+          "error": "unsupported static opcode int.div.wrap"
+        },
+        {
+          "label": "u64 literal exceeds width",
+          "status": "REFUSED",
+          "error": "decimal integer range"
+        },
+        {
+          "label": "old stop call changed",
+          "status": "REFUSED",
+          "error": "complete forward derivation"
+        }
+      ],
+      "all_refused": true,
+      "input_files_modified": false,
+      "HIA_device_or_target_execution": false
+    },
+    "retained_metadata_parse_diagnostic": {
+      "tool": "functions.exec",
+      "result": "Script failed\nWall time 0.0 seconds\nOutput:\nScript error:\nSyntaxError: Unexpected token ')'",
+      "cause": "An extra right parenthesis in a saved-metadata comparison cell.",
+      "failing_line": "need(eq(id(stdout.result),id(cap.complete_files[0]))),\"report id\");",
+      "before_evaluation": true,
+      "filesystem_or_author_calls": 0,
+      "subsequent_corrected_saved_metadata_cell_passed": true,
+      "does_not_replace_original_d71829": true
+    },
+    "reviewer_operations": {
+      "saved_text_hash_and_metadata_comparisons": true,
+      "small_closed_form_integer_checks": true,
+      "author_interval_or_vector_loop_replayed": false,
+      "author_checker_calls": 0,
+      "old_methods": 0,
+      "HIA": 0,
+      "compiler": 0,
+      "device": 0,
+      "target": 0,
+      "guest": 0,
+      "filesystem_access": 0,
+      "refs_changed": 0
+    },
+    "qualifications": {
+      "source_and_finite_integer_data": true,
+      "compiler": false,
+      "native": false,
+      "device": false,
+      "elapsed_time_minimum": false,
+      "nanosleep": false,
+      "clocksource": false,
+      "guest": false,
+      "full_Linux_acceptance": "HOLD"
+    }
+  }
+}
