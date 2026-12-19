@@ -1,0 +1,132 @@
+{
+  "schema": "heptakernel.ready-selector-caller-abi-source-revisions.v1",
+  "status": "THREE_COMPLETE_FORWARD_AND_INVERSE_REVISION_RELATIONS_VERIFIED",
+  "revisions": [
+    {
+      "before": {
+        "bytes": 37125,
+        "sha256": "6bebf7abca437ebf88f1eef5d31ac06eba4c90efddb02c65f942b5db60d195af",
+        "git_blob": "d8fd2025a05d2012186042c3fb1d98d62cd7c845"
+      },
+      "after": {
+        "bytes": 37663,
+        "sha256": "ab00b9a322a40ca3c10a66b2aecf42b7169b5168d9b4f4addef956181d2bae2b",
+        "git_blob": "ad3d4929292863eef085f28dcd72e37be874c036"
+      },
+      "changes": [
+        {
+          "old_line": 171,
+          "new_line": 171,
+          "removed": [
+            " need(same(succ.get(site.entry),[site.entry+1])&&same(succ.get(site.entry+1),[site.entry+4]),\"prologue dominance\");"
+          ],
+          "added": [
+            " need(reverse.get(site.entry).length===0&&same(reverse.get(site.entry+1),[site.entry])&&same(reverse.get(site.entry+4),[site.entry+1])&&same(succ.get(site.entry),[site.entry+1])&&same(succ.get(site.entry+1),[site.entry+4]),\"prologue dominance without reentry\");",
+            " const prefixNodes=new Set(prefix.map(r=>r.at));prefixNodes.add(site.call);for(const r of prefix)for(const to of succ.get(r.at))if(prefixNodes.has(to))need(to>r.at,\"acyclic forward normal prefix excludes repeated prologue allocation\");"
+          ]
+        },
+        {
+          "old_line": 192,
+          "new_line": 193,
+          "removed": [],
+          "added": [
+            " for(const r of rows)if(r.target!==null)need(!(r.target>=rows[si].at&&r.target<rows[ji].end),\"no explicit control transfer enters parallel-copy interior\");"
+          ]
+        }
+      ],
+      "forward_equal": true,
+      "reverse_equal": true
+    },
+    {
+      "before": {
+        "bytes": 37663,
+        "sha256": "ab00b9a322a40ca3c10a66b2aecf42b7169b5168d9b4f4addef956181d2bae2b",
+        "git_blob": "ad3d4929292863eef085f28dcd72e37be874c036"
+      },
+      "after": {
+        "bytes": 37884,
+        "sha256": "4cfde834adfae3899ba6c749e0883c09641f5697067f475252f55924e6c7537a",
+        "git_blob": "c4835688facd216e0adfe350ceb29c17d7bc0f55"
+      },
+      "changes": [
+        {
+          "old_line": 7,
+          "new_line": 7,
+          "removed": [
+            "const ROOT=\"/tmp/heptakernel-8180-ready-selector-calls-r-01\",OUT=path.join(ROOT,\"data-01\");"
+          ],
+          "added": [
+            "const ROOT=\"/tmp/heptakernel-8180-ready-selector-calls-r-01\",OUT=path.join(ROOT,\"data-02\");"
+          ]
+        },
+        {
+          "old_line": 127,
+          "new_line": 127,
+          "removed": [],
+          "added": [
+            " }else if(opcode===0xf6){",
+            "  need(!lock&&!rex,\"byte TEST prefix\");const m=modrm(8);need(m.mod===3&&m.ri===0&&m.rm<4,\"low-byte register TEST /0\");op=\"test\";dst=m.operand;src={kind:\"immediate\",value:String(take()),width:8};"
+          ]
+        }
+      ],
+      "forward_equal": true,
+      "reverse_equal": true
+    },
+    {
+      "before": {
+        "bytes": 37884,
+        "sha256": "4cfde834adfae3899ba6c749e0883c09641f5697067f475252f55924e6c7537a",
+        "git_blob": "c4835688facd216e0adfe350ceb29c17d7bc0f55"
+      },
+      "after": {
+        "bytes": 38556,
+        "sha256": "864f779328aa5417d19a6618b242bc6de88eb4c27267f093e1a33ede57e909c8",
+        "git_blob": "4bcef4112950ee5d94c5228655cdf70ff314e0e7"
+      },
+      "changes": [
+        {
+          "old_line": 7,
+          "new_line": 7,
+          "removed": [
+            "const ROOT=\"/tmp/heptakernel-8180-ready-selector-calls-r-01\",OUT=path.join(ROOT,\"data-02\");"
+          ],
+          "added": [
+            "const ROOT=\"/tmp/heptakernel-8180-ready-selector-calls-r-01\",OUT=path.join(ROOT,\"data-03\");"
+          ]
+        },
+        {
+          "old_line": 175,
+          "new_line": 175,
+          "removed": [
+            " return {entry:site.entry,call:site.call,normal_prefix_instructions:prefix.length,all_normal_prefix_RBP_equal_P:true,all_normal_prefix_RSP_equal_P_minus_F:true,earlier_calls_on_any_syntactic_predecessor_path:0,caller_allocation_bytes:site.F,frame_writes_before_call:writes,proof_boundary:\"If entered at the fixed caller entry and the call is reached along normal direct flow, with the stated memory/control premises. No branch feasibility or caller arithmetic theorem.\"};"
+          ],
+          "added": [
+            " return {entry:site.entry,call:site.call,normal_prefix_instructions:prefix.length,at_call_RBP_equal_P:true,at_call_RSP_equal_P_minus_F:true,earlier_calls_on_any_syntactic_predecessor_path:0,caller_allocation_bytes:site.F,frame_writes_before_call:writes,proof_boundary:\"If entered at the fixed caller entry and the call is reached along normal direct flow, with the stated memory/control premises. No branch feasibility or caller arithmetic theorem.\"};"
+          ]
+        },
+        {
+          "old_line": 182,
+          "new_line": 182,
+          "removed": [],
+          "added": [
+            " const scratchCells=block.params.map((_p,i)=>[-site.F+16*i,-site.F+16*i+8]),sourceCells=fn.order.map(v=>[v.offset,v.offset+8]);",
+            " for(let i=0;i<scratchCells.length;i++){const cell=scratchCells[i];need(cell[0]>=-site.F&&cell[1]<=0&&cell[0]%8===0,\"complete parallel scratch within frame\");for(const other of [...sourceCells,[-site.F+512,-site.F+520],[-8,0],[0,16]])need(disjoint(cell,other),\"every parallel scratch cell separate from all SSA/result/control cells\");for(let j=i+1;j<scratchCells.length;j++)need(disjoint(cell,scratchCells[j]),\"parallel scratch cells mutually disjoint\");}"
+          ]
+        },
+        {
+          "old_line": 196,
+          "new_line": 198,
+          "removed": [
+            " return {source_predecessor:incoming[0].block.name,source_terminator:term,condition_load:cond,condition_test:test,false_branch:branch,true_jump:rows[ji],parallel_copy_records:records,source_value_invariant_required:true,scope:\"Connects stored typed source values and complete copy operations; does not establish how the caller previously computed those values or whether its predicate is true.\"};"
+          ],
+          "added": [
+            " return {source_predecessor:incoming[0].block.name,source_terminator:term,condition_load:cond,condition_test:test,false_branch:branch,true_jump:rows[ji],parallel_copy_records:records,complete_parallel_scratch_cells:scratchCells,all_parallel_scratch_disjoint_from_SSA_result_and_control:true,source_value_invariant_required:true,scope:\"Connects stored typed source values and complete copy operations; does not establish how the caller previously computed those values or whether its predicate is true.\"};"
+          ]
+        }
+      ],
+      "forward_equal": true,
+      "reverse_equal": true
+    }
+  ],
+  "execution_scope": "Only full source text comparisons in V8; no inspected module or project method invoked."
+}

@@ -124,9 +124,27 @@ The [flags check](validation/ready-selector-helper-flags-dataflow-8180/README.md
 accounts for all 20 flag reads at 19 consumers, and the
 [complete source join](validation/ready-selector-source-machine-join-8180/README.md)
 binds both helper bodies to the canonical BDD inputs through exactly three
-name changes. Work now connects the three actual remapped stack-dispatch
-CALL sites to their argument/result vectors and complete child activation
-geometry; caller concurrency and whole-kernel acceptance remain open.
+name changes. The [saved machine/flags join](validation/ready-selector-machine-flags-join-8180/README.md)
+now relates all 339 edges and 42 flag-read occurrences to those exact results.
+The [actual legacy-source join](validation/ready-selector-actual-legacy-source-join-8180/README.md)
+also checks the complete old f13/f27 bodies against the canonical legacy input.
+
+The [three actual CALL bindings](validation/ready-selector-three-callsite-abi-8180/README.md)
+and [independent review](validation/ready-selector-caller-abi-independent-review-8180/README.md)
+connect 24 bytes of argument payload, the eight-byte return and all 19 incoming
+block parameters at f12.choose, f10.preempt and f31.choose. The complete
+child activation includes saved control and nested f39 storage.
+The [complete callgraph/stack join](validation/ready-selector-caller-stack-link-8180/README.md)
+recomputes all 33 frame weights and 42 calls: the conditional upper bound
+remains 15,136 bytes against the declared 15,352-byte limit, with 216 bytes
+of margin. This is a static bound under the recorded premises.
+
+The [caller source guards](validation/ready-selector-caller-source-contracts-8180/README.md)
+establish the relevant HIA input conditions. Work now proves HIA value,
+branch and parallel-copy correspondence in the three fixed entry-to-CALL
+prefixes: 760 instructions over 4,675 bytes. Concrete memory mappings,
+physical aliasing, CET state, CAS/IRQ/concurrency and whole-kernel acceptance
+remain open.
 
 The new Kbuild inventory entry point and its workflow source are now adopted.
 An actual invocation consumed nine complete original ledgers, independently
