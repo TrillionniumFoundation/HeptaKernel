@@ -1,0 +1,117 @@
+{
+  "schema": "heptakernel.snapshot-source-independent-integer-reasoning.v1",
+  "status": "SEVEN_NEW_INTEGER_TUPLES_AND_CLOSED_FORM_RANGE_ARGUMENT",
+  "source": {
+    "bytes": 9652,
+    "sha256": "111b6c4aabc26418162994a4fb0a2c980a6586477badf18ba737df16bdeafc97",
+    "git_blob": "f28fe044790917cd995e9780cb7b23ea6aac8da9"
+  },
+  "points": [
+    {
+      "capacity": "7",
+      "epoch": "15",
+      "wanted": "9",
+      "admitted": true,
+      "location": {
+        "previous": "8",
+        "quotient": "1",
+        "product": "7",
+        "slot": "1",
+        "offset": "352",
+        "last_metadata_byte": "415",
+        "full_record_end": "576"
+      }
+    },
+    {
+      "capacity": "7",
+      "epoch": "15",
+      "wanted": "8",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "1025",
+      "wanted": "514",
+      "admitted": true,
+      "location": {
+        "previous": "513",
+        "quotient": "1",
+        "product": "512",
+        "slot": "1",
+        "offset": "352",
+        "last_metadata_byte": "415",
+        "full_record_end": "576"
+      }
+    },
+    {
+      "capacity": "512",
+      "epoch": "1025",
+      "wanted": "513",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "17",
+      "epoch": "9223372036854775850",
+      "wanted": "9223372036854775834",
+      "admitted": true,
+      "location": {
+        "previous": "9223372036854775833",
+        "quotient": "542551296285575049",
+        "product": "9223372036854775833",
+        "slot": "0",
+        "offset": "128",
+        "last_metadata_byte": "191",
+        "full_record_end": "352"
+      }
+    },
+    {
+      "capacity": "512",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551598",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551597",
+        "quotient": "36028797018963967",
+        "product": "18446744073709551104",
+        "slot": "493",
+        "offset": "110560",
+        "last_metadata_byte": "110623",
+        "full_record_end": "110784"
+      }
+    },
+    {
+      "capacity": "1",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551598",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551597",
+        "quotient": "18446744073709551597",
+        "product": "18446744073709551597",
+        "slot": "0",
+        "offset": "128",
+        "last_metadata_byte": "191",
+        "full_record_end": "352"
+      }
+    }
+  ],
+  "arguments": [
+    "Admission fixes 1<=C<=512, 1<=q<=E<=L<=2^64-18; so E-q and q-1 have no unsigned underflow.",
+    "For p=q-1, Q=floor(p/C) gives 0<=Q*C<=p. Source wrapped product and subtraction equal the exact remainder 0<=slot<C.",
+    "128+224*slot lies in [128,114592]; complete record end is at most114816; last inspected metadata byte is at most114655.",
+    "Eleven header qwords end at byte127. Eight selected record qwords end at offset+63. No byte of the 160-byte frame payload is inspected.",
+    "The helper enters index0/shift0 and increases both by1/8. Indices0..7 alone reach buffer.load and shifts0,8,..56. next_index8 exits before computed shift64 can be used.",
+    "19 helper invocations each perform8 byte reads:152 maximum loads,0 stores. The public function graph has no loop; helper iteration bound is independent of epoch.",
+    "q==L and q<=E<=L imply E==L; admitted active phase requires E<L, hence selected terminal record is stopped phase3 and loaded0. A manual phase3 stop belowL requires the armed count58976..60000.",
+    "Snapshot counters<=1048576 intentionally describe saved state after the final admitted increment; operational clock admission remains<1048576. No new clock operation is authorized."
+  ],
+  "assumptions": [
+    "Legal stable immutable readbuf of exact114816bytes for the duration of per-byte loads.",
+    "Header/selected-record checks establish only these source-level data predicates. They do not prove producer provenance, capture atomicity, native frame contents or hardware events.",
+    "The source has not been compiled or interpreted. Link-views/readbuf ABI, machine implementation and real caller adoption remain unobserved."
+  ],
+  "HIA_or_compiler_or_snapshot_function_calls": 0,
+  "old_author_math_or_reader_calls": 0
+}
