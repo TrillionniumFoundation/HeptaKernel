@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""New cold-data and syntax-only preflight. Never import or invoke the join."""
+import ast
+import hashlib
+import json
+import os
+import resource
+import stat
+import sys
+import traceback
+
+ROOT = "/tmp/heptakernel-8180-f12-composition-k-01"
+OUT = ROOT + "/recovery-preparation-02"
+SOURCE = {"bytes": 77294, "sha256": "8fabec01a0aaa150f1556379c514fd52230821331688bbc98ec82abbb9f95d08", "git_blob": "6fd415302dee9af02968a5c1d72ee5764579e5e1"}
+RECIPE = {"bytes": 12801, "sha256": "5115ce18a35bb7562743c79089de86e5c2520738871ae21c5483f085aeb3f673", "git_blob": "badfd006f341692ba45444218bf510bd1a58e7d1"}
+SOURCE_PATH = ROOT + "/join_ready_f12_conditional_composition_v2.py"
+RECIPE_PATH = ROOT + "/frozen-revised-recipe.json"
+ENV_PATH = "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin:/usr/bin:/bin"
+MAX_FILE = 8388608
+MAX_TOTAL = 16777216
+MAX_HOST_FILE = 16777216
+
+def need(ok, why):
+    if not ok:
+        raise AssertionError(why)
+
+def identity(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()}
+
+def stat_id(s):
+    return {name: str(getattr(s, name)) for name in
+            ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")}
+
+def regular_read(path, expected=None, require_0600=True, limit=MAX_FILE):
+    need(os.path.isabs(path) and os.path.normpath(path) == path, "absolute normalized data path")
+    parts = path.split("/")[1:]
+    current = "/"
+    for i, part in enumerate(parts):
+        current = os.path.join(current, part)
+        st = os.lstat(current)
+        need(not stat.S_ISLNK(st.st_mode), "no symlink in data path")
+        if i + 1 < len(parts):
+            need(stat.S_ISDIR(st.st_mode), "directory path component")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        before = os.fstat(fd)
+        need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= limit, "bounded complete regular data input")
+        if require_0600:
+            need(stat.S_IMODE(before.st_mode) == 0o600, "0600 data input")
+        chunks, total = [], 0
+        while True:
+            piece = os.read(fd, 65536)
+            if not piece:
+                break
+            total += len(piece)
+            need(total <= limit, "bounded stable read")
+            chunks.append(piece)
+        raw = b"".join(chunks)
+        after = os.fstat(fd)
+    finally:
+        os.close(fd)
+    named = os.lstat(path)
+    need(stat_id(before) == stat_id(after) == stat_id(named) and len(raw) == before.st_size, "stable whole named bytes")
+    got = identity(raw)
+    if expected is not None:
+        for key in ("bytes", "sha256", "git_blob"):
+            need(got[key] == expected[key], "complete fixed " + key + " for " + path)
+    return raw, {"path": path, **got, "stat": stat_id(before), "mode": "0600" if require_0600 else oct(stat.S_IMODE(before.st_mode))}
+
+def fresh():
+    names = [ROOT + "/data-02", ROOT + "/data-02.stdout", ROOT + "/data-02.stderr"]
+    need(all(not os.path.lexists(p) for p in names), "all exact future output paths absent")
+    return [{"path": p, "exists": False} for p in names]
+
+def quote(s):
+    return "'" + s.replace("'", "'\\''") + "'"
+
+def new_file(path, raw):
+    need(len(raw) <= MAX_FILE, "bounded new preflight output")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        at = 0
+        while at < len(raw):
+            wrote = os.write(fd, raw[at:])
+            need(wrote > 0, "write progress")
+            at += wrote
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    back, receipt = regular_read(path, identity(raw))
+    need(back == raw, "whole preflight output readback")
+    return receipt
+
+def encoded(x):
+    return (json.dumps(x, sort_keys=True, indent=2, ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+
+def main():
+    need(sys.implementation.name == "cpython" and sys.platform == "linux"
+         and sys.flags.isolated == sys.flags.ignore_environment == sys.flags.no_site
+         == sys.flags.dont_write_bytecode == 1 and sys.flags.optimize == 0 and __debug__,
+         "CPython/Linux isolated syntax/data reader")
+    need(dict(os.environ) == {"PATH": ENV_PATH, "LC_ALL": "C"}, "exact cleared preflight environment")
+    need(len(sys.argv) == 1 and os.path.abspath(__file__) == OUT + "/preflight-v2.py", "new preflight identity path")
+    resource.setrlimit(resource.RLIMIT_AS, (536870912, 536870912))
+    resource.setrlimit(resource.RLIMIT_CPU, (30, 30))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    before_fresh = fresh()
+    own_raw, own = regular_read(os.path.abspath(__file__))
+    source_raw, source = regular_read(SOURCE_PATH, SOURCE)
+    recipe_raw, recipe_receipt = regular_read(RECIPE_PATH, RECIPE)
+    recipe = json.loads(recipe_raw)
+    need(recipe["source"]["local_path"] == SOURCE_PATH and recipe["source"]["git_blob"] == SOURCE["git_blob"], "recipe source fixed")
+    need(recipe["input_count"] == 20 and recipe["total_input_bytes"] == 8021882, "recipe input count and bytes")
+    tree = ast.parse(source_raw.decode("utf-8"), filename=SOURCE_PATH, mode="exec")
+    assignments = {n.targets[0].id: n.value for n in tree.body if isinstance(n, ast.Assign)
+                   and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)}
+    source_root = ast.literal_eval(assignments["ROOT"])
+    source_pins = ast.literal_eval(assignments["PINS"])
+    need(source_root == ROOT and len(source_pins) == 20, "literal source input contract")
+    functions = [n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    classes = [n.name for n in tree.body if isinstance(n, ast.ClassDef)]
+    need(len(functions) == 37 and len(functions) == len(set(functions)) and classes == ["Refusal"],
+         "complete 37 functions plus one Refusal class, 38 declarations")
+    inputs, originals = {}, {}
+    total = 0
+    roles = set()
+    for row in recipe["whole_inputs"]:
+        role = row["role"]
+        need(role not in roles and role in source_pins, "unique complete role")
+        roles.add(role)
+        expected = source_pins[role]
+        need(row["path"] == ROOT + "/inputs/" + expected["file"], "unchanged exact role path")
+        for key in ("bytes", "sha256", "git_blob"):
+            need(row[key] == expected[key], "source/recipe whole identity")
+        raw, receipt = regular_read(row["path"], row)
+        originals[role] = raw
+        inputs[role] = receipt
+        total += len(raw)
+        need(total <= MAX_TOTAL, "bounded total input data")
+    need(len(inputs) == 20 and total == 8021882 and roles == set(source_pins), "all original inputs")
+    expected_argv = ["python3", "-I", "-S", "-B", SOURCE_PATH, "--output", ROOT + "/data-02",
+                     "--method-sha256", SOURCE["sha256"]]
+    wrapped = ["/usr/bin/env", "-i", "PATH=" + ENV_PATH, "LC_ALL=C", "/usr/bin/timeout",
+               "--signal=KILL", "60s"] + expected_argv
+    need(recipe["argv"] == expected_argv and recipe["wrapped_argv"] == wrapped, "unchanged frozen argument vectors")
+    command = "umask 077\nset -o noclobber\nexec " + " ".join(map(quote, wrapped))
+    command += " > " + quote(ROOT + "/data-02.stdout") + " 2> " + quote(ROOT + "/data-02.stderr")
+    need(recipe["launch"]["command"] == command and recipe["launch"]["workdir"] == ROOT
+         and recipe["launch"]["shell"] == "/bin/bash" and recipe["launch"]["login"] is False,
+         "unchanged frozen shell command and context")
+    candidates = [os.path.join(d, "python3") for d in ENV_PATH.split(":")]
+    resolved_command = next((p for p in candidates if os.path.isfile(p) and os.access(p, os.X_OK)), None)
+    need(resolved_command == candidates[0] and os.path.realpath(resolved_command) == os.path.realpath(sys.executable),
+         "cleared PATH first executable is the current isolated Python")
+    host = []
+    for requested in (resolved_command, "/usr/bin/env", "/usr/bin/timeout", "/bin/bash"):
+        resolved = os.path.realpath(requested)
+        need(os.path.isfile(resolved) and os.access(resolved, os.X_OK), "current executable exists")
+        _, item = regular_read(resolved, require_0600=False, limit=MAX_HOST_FILE)
+        host.append({"requested": requested, "resolved": resolved, "complete_file_identity": item,
+                     "qualification": "readable executable data in this environment; no old tool identity is inherited"})
+    postreads = {}
+    for role, before in originals.items():
+        after, receipt = regular_read(inputs[role]["path"], inputs[role])
+        need(after == before and receipt["stat"] == inputs[role]["stat"], "whole input stable through preparation")
+        postreads[role] = {**receipt, "complete_postread_equal": True}
+    for name, path, raw, item in (("source", SOURCE_PATH, source_raw, source),
+                                 ("recipe", RECIPE_PATH, recipe_raw, recipe_receipt),
+                                 ("preflight", os.path.abspath(__file__), own_raw, own)):
+        after, receipt = regular_read(path, item)
+        need(after == raw and receipt["stat"] == item["stat"], "whole source/recipe/preflight postread")
+        postreads[name] = {**receipt, "complete_postread_equal": True}
+    after_fresh = fresh()
+    report = {
+        "schema": "heptakernel.f12-v2-cold-source-and-data-preflight.v1",
+        "status": "PREPARED_INPUTS_AND_SYNTAX_ONLY_V2_NOT_INVOKED",
+        "source": source, "recipe": recipe_receipt, "preflight": own,
+        "inputs": inputs, "input_count": 20, "input_bytes": total,
+        "input_plus_source_bytes": total + len(source_raw),
+        "input_plus_source_and_recipe_bytes": total + len(source_raw) + len(recipe_raw),
+        "source_syntax": {"ast_parse_only": True, "top_level_function_count": len(functions),
+                          "top_level_class_names": classes, "total_function_and_class_declarations": len(functions) + len(classes),
+                          "function_names": functions, "source_imported": False, "functions_invoked": False},
+        "recipe_unchanged": True, "exact_frozen_argv": expected_argv, "exact_frozen_launch": recipe["launch"],
+        "preflight_data_limits": {"input_file_maximum": MAX_FILE, "input_total_maximum": MAX_TOTAL,
+                                  "separate_host_tool_file_maximum": MAX_HOST_FILE},
+        "prior_preflight_failure": {"source": "01b0ce8ed6644f1172029ee027d7559f7e732951",
+                                    "terminal": "546270", "exit_code": 1,
+                                    "failure_marker": "78ea4b7e9d01be63ffccc71b0c3fea5d877ce1fd",
+                                    "reason": "The optional 13363368-byte host Python identity read exceeded the data-input 8 MiB cap.",
+                                    "full_postreads_reached": False, "v2_checker_calls": 0,
+                                    "preserved_and_not_repeated": True},
+        "cleared_PATH_resolution": {"PATH": ENV_PATH, "python3": resolved_command,
+                                    "current_interpreter": sys.executable, "tools": host},
+        "future_output_paths_before": before_fresh, "future_output_paths_after": after_fresh,
+        "whole_postreads": postreads, "postread_count": len(postreads), "all_whole_postreads_equal": True,
+        "original_failed_v1": {"chunk_id": "cfc258", "exit_code": 1,
+                              "published_READY": "4cc286560ed514cecafae94802f2fac5b2b7ab1a",
+                              "original_execution": "b67e9c50f02d480a7134cb1b8dda8198b4d716d7",
+                              "historical_Git_evidence_preserved": True,
+                              "old_tmp_files_not_claimed_to_survive_environment_replacement": True,
+                              "old_source_or_observation_not_reexecuted": True},
+        "gate": "This is preparation only. The new v2 checker requires separate explicit ROOT authorization.",
+        "scope": {"new_v2_checker_calls": 0, "old_checker_calls": 0, "target_calls": 0,
+                  "compiler_calls": 0, "guest_calls": 0, "refs_written": 0}}
+    receipt = new_file(OUT + "/preflight-result.json", encoded(report))
+    print(json.dumps({"status": report["status"], "report": {k: receipt[k] for k in ("bytes", "sha256", "git_blob")},
+                      "inputs": 20, "input_bytes": total, "postreads": len(postreads), "AST_functions": len(functions),
+                      "AST_classes": classes, "AST_total_declarations": len(functions) + len(classes),
+                      "recipe_unchanged": True, "fresh_data02_and_streams": True, "checker_calls": 0}, sort_keys=True))
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BaseException as error:
+        failure = {"schema": "heptakernel.f12-v2-cold-preflight-failure.v1", "status": "PREFLIGHT_FAILED",
+                   "error_type": type(error).__name__, "error": str(error), "traceback": traceback.format_exc(),
+                   "v2_checker_calls": 0, "target_calls": 0}
+        try:
+            new_file(OUT + "/preflight-failure.json", encoded(failure))
+        except BaseException:
+            pass
+        sys.stderr.write(json.dumps(failure, sort_keys=True) + "\n")
+        raise

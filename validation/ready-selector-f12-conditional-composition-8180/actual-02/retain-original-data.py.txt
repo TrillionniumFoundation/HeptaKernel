@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Retain the new saved-data result and fixed inputs; never import a member."""
+import base64
+import gzip
+import hashlib
+import io
+import json
+import os
+import resource
+import stat
+import sys
+import tarfile
+import traceback
+import zlib
+
+ROOT="/tmp/heptakernel-8180-f12-composition-k-01"
+OUT=ROOT+"/actual-retention-02"
+RECIPE={"bytes":12801,"sha256":"5115ce18a35bb7562743c79089de86e5c2520738871ae21c5483f085aeb3f673","git_blob":"badfd006f341692ba45444218bf510bd1a58e7d1"}
+METHOD={"bytes":77294,"sha256":"8fabec01a0aaa150f1556379c514fd52230821331688bbc98ec82abbb9f95d08","git_blob":"6fd415302dee9af02968a5c1d72ee5764579e5e1"}
+RESULT={"bytes":400513,"sha256":"6f8683de2bac3d850ebba08b16b97a8a86f1b96b8e8504fe55f8781d686a2c26","git_blob":"fa0d83228c193bc43ef337f42e63f390ec4c32aa"}
+STDOUT={"bytes":1174,"sha256":"fccec49f223f9beae17e38d885fc19b2f936566827868879f99012768f6e6877","git_blob":"9cec6ced8daca03048cf39dba6d1cb4844f0502d"}
+EMPTY={"bytes":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","git_blob":"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"}
+MAX_FILE=8388608
+MAX_TOTAL=16777216
+PART_CHARS=524288
+
+def need(ok,msg):
+ if not ok:raise AssertionError(msg)
+def ident(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode("ascii")+b"\0"+b).hexdigest()}
+def sid(s):
+ return {k:str(getattr(s,k)) for k in("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")}
+def read(p,pin=None,cap=MAX_FILE):
+ need(os.path.isabs(p) and os.path.normpath(p)==p,"normalized absolute data path")
+ at="/"
+ for c in p.split("/")[1:]:
+  at=os.path.join(at,c);s=os.lstat(at);need(not stat.S_ISLNK(s.st_mode),"no symlink data path")
+ fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+ try:
+  a=os.fstat(fd);need(stat.S_ISREG(a.st_mode) and stat.S_IMODE(a.st_mode)==0o600 and 0<=a.st_size<=cap,"bounded0600 whole file")
+  chunks=[];n=0
+  while True:
+   b=os.read(fd,65536)
+   if not b:break
+   n+=len(b);need(n<=cap,"read bound");chunks.append(b)
+  raw=b"".join(chunks);after=os.fstat(fd)
+ finally:os.close(fd)
+ need(sid(a)==sid(after)==sid(os.lstat(p)) and len(raw)==a.st_size,"stable whole read")
+ identity=ident(raw)
+ if pin is not None:
+  need(all(identity[k]==pin[k] for k in("bytes","sha256","git_blob")),"fixed complete identity")
+ return raw,{"path":p,**identity,"stat_strings":sid(a),"mode":"0600"}
+def write(p,raw):
+ need(len(raw)<=MAX_FILE,"bounded new archive output")
+ fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+ try:
+  at=0
+  while at<len(raw):
+   n=os.write(fd,raw[at:]);need(n>0,"write progress");at+=n
+  os.fsync(fd)
+ finally:os.close(fd)
+ back,r=read(p,ident(raw));need(back==raw,"complete output readback");return r
+def encoded(x):
+ return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+"\n").encode("ascii")
+def main():
+ need(sys.platform=="linux" and sys.implementation.name=="cpython" and sys.flags.isolated==sys.flags.ignore_environment==sys.flags.no_site==sys.flags.dont_write_bytecode==1 and sys.flags.optimize==0 and __debug__,"isolated data runtime")
+ resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))
+ resource.setrlimit(resource.RLIMIT_CPU,(30,30))
+ resource.setrlimit(resource.RLIMIT_FSIZE,(MAX_FILE,MAX_FILE))
+ resource.setrlimit(resource.RLIMIT_NOFILE,(64,64))
+ resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+ need(not os.path.lexists(OUT),"exclusive new archive directory")
+ os.mkdir(OUT,0o700)
+ own,own_r=read(os.path.abspath(__file__))
+ recipe_raw,recipe_r=read(ROOT+"/frozen-revised-recipe.json",RECIPE)
+ recipe=json.loads(recipe_raw)
+ need(len(recipe["whole_inputs"])==20 and recipe["input_count"]==20 and recipe["total_input_bytes"]==8021882,"fixed complete recipe")
+ rows=[{"role":"input:"+p["role"],"member":os.path.relpath(p["path"],ROOT),"path":p["path"],"pin":p} for p in recipe["whole_inputs"]]
+ rows.extend([
+  {"role":"checker","member":"join_ready_f12_conditional_composition_v2.py","path":ROOT+"/join_ready_f12_conditional_composition_v2.py","pin":METHOD},
+  {"role":"recipe","member":"frozen-revised-recipe.json","path":ROOT+"/frozen-revised-recipe.json","pin":RECIPE},
+  {"role":"report","member":"data-02/conditional-composition-report.json","path":ROOT+"/data-02/conditional-composition-report.json","pin":RESULT},
+  {"role":"stdout","member":"data-02.stdout","path":ROOT+"/data-02.stdout","pin":STDOUT},
+  {"role":"stderr","member":"data-02.stderr","path":ROOT+"/data-02.stderr","pin":EMPTY}])
+ need(len(rows)==25 and len({x["role"] for x in rows})==25 and len({x["member"] for x in rows})==25,"25 distinct original files")
+ raw_by_name={};inventory=[];total=0
+ for row in rows:
+  name=row["member"]
+  need(name and not name.startswith("/") and "\\" not in name and all(x not in("","..",".") for x in name.split("/")) and len(name.encode("ascii"))<=100,"canonical short regular archive name")
+  need(row["path"]==ROOT+"/"+name,"archive member binds exact original path")
+  raw,receipt=read(row["path"],row["pin"])
+  total+=len(raw);need(total<=MAX_TOTAL,"bounded complete payload")
+  raw_by_name[name]=raw
+  inventory.append({"role":row["role"],"member":name,**receipt})
+ need(total==8513664,"exact25-file payload bytes")
+ result=json.loads(raw_by_name["data-02/conditional-composition-report.json"])
+ stdout=json.loads(raw_by_name["data-02.stdout"])
+ need(result["status"]=="SAVED_CONDITIONAL_F12_COMPOSITION_JOIN_PASS" and result["method"]==METHOD,"new result source binding")
+ need(result["complete_twenty_input_and_method_postreads_equal"] is True and stdout["complete_postreads_equal"] is True,"original21 postreads declared after success")
+ need(stdout["report"]==RESULT and stdout["instructions"]==505 and stdout["bytes"]==3060 and stdout["CFG_edges"]==520,"complete stdout and result")
+ need(stdout["pre_transferred"]==477 and stdout["untransferred_LOCK"]==1 and stdout["tail_transferred"]==27 and stdout["invalid_routes"]==5 and stdout["pre_event_routes"]==2 and stdout["event_partitions_per_route"]==2 and stdout["data_refusal_controls"]==8 and stdout["original_preproof_preconditions_retained"]==11,"original result inventory")
+ need(len(result["unchanged_original_preproof_preconditions_and_scope_sentences"])==11 and result["all_original_strong_premises_retained"] is True,"eleven inherited conditions")
+ need(result["scope"]["saved_data_join_only"] is True and result["scope"]["target_calls"]==result["scope"]["compiler_calls"]==result["scope"]["prior_checker_decoder_or_proof_calls"]==0,"no producer/target adoption")
+ need(not os.path.lexists(ROOT+"/data-02/failure.json"),"no failure marker")
+ tar_io=io.BytesIO()
+ with tarfile.open(fileobj=tar_io,mode="w",format=tarfile.USTAR_FORMAT)as archive:
+  for row in inventory:
+   info=tarfile.TarInfo(row["member"]);info.size=row["bytes"];info.mode=0o600;info.uid=info.gid=0;info.uname=info.gname="";info.mtime=0;info.type=tarfile.REGTYPE
+   archive.addfile(info,io.BytesIO(raw_by_name[row["member"]]))
+ tar_raw=tar_io.getvalue();need(len(tar_raw)<=MAX_TOTAL,"bounded TAR bytes")
+ zipped=io.BytesIO()
+ with gzip.GzipFile(fileobj=zipped,mode="wb",filename="",mtime=0,compresslevel=9)as compressor:compressor.write(tar_raw)
+ gz=zipped.getvalue();need(len(gz)<=MAX_FILE,"bounded single gzip stream")
+ d=zlib.decompressobj(31);decoded=d.decompress(gz,MAX_TOTAL+1)
+ need(len(decoded)<=MAX_TOTAL and d.eof and not d.unused_data and not d.unconsumed_tail and decoded==tar_raw,"complete gzip CRC and exact single stream")
+ with tarfile.open(fileobj=io.BytesIO(decoded),mode="r:")as archive:
+  entries=archive.getmembers();need(len(entries)==25 and [e.name for e in entries]==[r["member"] for r in inventory],"whole TAR member order")
+  for info,row in zip(entries,inventory):
+   need(info.isfile() and not info.issym() and not info.islnk() and info.size==row["bytes"] and info.mode==0o600 and info.uid==info.gid==0 and info.mtime==0 and not info.pax_headers,"canonical full member metadata")
+   f=archive.extractfile(info);need(f is not None,"regular data member")
+   member=f.read(MAX_FILE+1);need(member==raw_by_name[info.name] and ident(member)=={k:row[k] for k in("bytes","sha256","git_blob")},"each complete decompressed member identity")
+ gz_receipt=write(OUT+"/originals.tar.gz.data",gz)
+ wire=base64.b64encode(gz).decode("ascii");parts=[]
+ for i,at in enumerate(range(0,len(wire),PART_CHARS)):
+  b=(wire[at:at+PART_CHARS]+"\n").encode("ascii")
+  receipt=write(OUT+("/originals.tar.gz.base64.part%04d"%(i+1)),b)
+  parts.append({"index":i+1,"base64_characters":len(b)-1,**receipt})
+ again=""
+ for part in parts:
+  b,_=read(part["path"],part);need(b.endswith(b"\n") and b.count(b"\n")==1 and len(b)<=PART_CHARS+1,"one bounded LF-terminated part")
+  again+=b[:-1].decode("ascii")
+ need(again==wire and base64.b64decode(again,validate=True)==gz,"whole base64-part readback")
+ postreads=[]
+ for row in inventory:
+  b,receipt=read(row["path"],row);need(b==raw_by_name[row["member"]] and receipt["stat_strings"]==row["stat_strings"],"original full file remained unchanged through archive")
+  postreads.append({"role":row["role"],"member":row["member"],**receipt,"complete_postread_equal":True})
+ own_after,own_after_r=read(os.path.abspath(__file__),own_r)
+ need(own_after==own and own_after_r["stat_strings"]==own_r["stat_strings"],"new archiver self postread")
+ need(not os.path.lexists(ROOT+"/data-02/failure.json"),"failure still absent")
+ report={"schema":"heptakernel.f12-v2-actual-whole-custody.v1","status":"WHOLE25_ORIGINAL_DATA_FILES_AND_RESULT_RETAINED","new_archiver":own_r,"recipe":recipe_r,"unique_v2_original_terminal_reference":"6cce20","external_terminal_reference_is_not_self_proved":True,"original_files":25,"original_payload_bytes":total,"inventory":inventory,"complete_original_file_postreads":postreads,"complete_postreads_equal":True,"archive":{"tar":ident(tar_raw),"gzip":gz_receipt,"single_gzip_stream_CRC_and_whole_bytes_verified":True,"all25_tar_member_identities_verified":True,"members_executed":0},"base64_parts":parts,"base64_transport_complete_readback_equal":True,"result":RESULT,"stdout":STDOUT,"stderr":EMPTY,"result_inventory":{"instructions":505,"bytes":3060,"CFG_edges":520,"pre":477,"LOCK_untransferred":1,"tail":27,"invalid_routes":5,"event_routes":2,"partitions_per_route":2,"refusals":8,"inherited_premises":11},"original_failure_marker_absent":True,"scope":{"new_join_calls":0,"old_method_calls":0,"archive_member_calls":0,"compiler_or_target_calls":0,"guest_calls":0,"refs":0}}
+ report_r=write(OUT+"/custody-report.json",encoded(report))
+ print(json.dumps({"status":report["status"],"original_files":25,"original_payload_bytes":total,"archive_gzip":ident(gz),"parts":len(parts),"report":{k:report_r[k] for k in("bytes","sha256","git_blob")},"new_join_calls":0},sort_keys=True))
+if __name__=="__main__":
+ try:main()
+ except BaseException as error:
+  f={"schema":"heptakernel.f12-v2-custody-failure.v1","status":"CUSTODY_FAILED","error":str(error),"traceback":traceback.format_exc(),"new_join_calls":0}
+  if os.path.isdir(OUT):
+   try:write(OUT+"/custody-failure.json",encoded(f))
+   except BaseException:pass
+  sys.stderr.write(json.dumps(f,sort_keys=True)+"\n");raise

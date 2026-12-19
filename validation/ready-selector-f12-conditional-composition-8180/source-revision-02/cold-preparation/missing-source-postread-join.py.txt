@@ -1,0 +1,62 @@
+import hashlib,json,os,stat
+BASE="/tmp/heptakernel-8180-f12-composition-k-01"
+REPORT=BASE+"/recovery-preparation-02/preflight-result.json"
+DEST=BASE+"/recovery-preparation-02/missing-source-postread-join.json"
+def ident(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def sid(s):
+ return {k:str(getattr(s,k)) for k in ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")}
+def read(p):
+ q="/"
+ for part in p.split("/")[1:]:
+  q=os.path.join(q,part)
+  assert not stat.S_ISLNK(os.lstat(q).st_mode)
+ fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+ try:
+  s=os.fstat(fd);assert stat.S_ISREG(s.st_mode) and stat.S_IMODE(s.st_mode)==0o600 and 0<=s.st_size<=8388608
+  chunks=[];total=0
+  while True:
+   b=os.read(fd,65536)
+   if not b:break
+   total+=len(b);assert total<=8388608;chunks.append(b)
+  raw=b"".join(chunks);a=os.fstat(fd)
+ finally:os.close(fd)
+ assert sid(s)==sid(a)==sid(os.lstat(p)) and len(raw)==s.st_size
+ return raw,{"path":p,**ident(raw),"stat":sid(s),"mode":"0600"}
+raw,report_receipt=read(REPORT)
+assert ident(raw)=={"bytes":33649,"sha256":"ca2fb43e0826f3c30ffa01eb823d6ea7dc66eaf05dd0a7597da177c65c60bd1c","git_blob":"cdcc9dcecb153a0bc51af2c1e8ddf43632b6fbe8"}
+r=json.loads(raw)
+assert r["status"]=="PREPARED_INPUTS_AND_SYNTAX_ONLY_V2_NOT_INVOKED" and r["postread_count"]==22
+assert r["all_whole_postreads_equal"] is True and r["scope"]["new_v2_checker_calls"]==0
+src_raw,source_post=read(r["inputs"]["source"]["path"])
+source_before=r["inputs"]["source"]
+assert source_post==source_before
+rows=[]
+for role,before in r["inputs"].items():
+ after=source_post if role=="source" else r["whole_postreads"][role]
+ for k in ("path","bytes","sha256","git_blob","stat","mode"):assert after[k]==before[k]
+ if role!="source":assert after["complete_postread_equal"] is True
+ rows.append({"role":role,"before":before,"after":after,"receipt_origin":"new supplementary whole HIA source postread" if role=="source" else "unchanged original 9b30e1 preflight record"})
+assert len(rows)==20 and sum(x["before"]["bytes"] for x in rows)==8021882
+checker=r["whole_postreads"]["source"]
+assert checker["path"]==r["source"]["path"] and checker["git_blob"]=="6fd415302dee9af02968a5c1d72ee5764579e5e1" and checker["complete_postread_equal"] is True
+for k in ("path","bytes","sha256","git_blob","stat","mode"):assert checker[k]==r["source"][k]
+rows.append({"role":"checker_source","before":r["source"],"after":checker,"receipt_origin":"unchanged original flat source-key receipt"})
+assert len(rows)==21 and len({x["role"] for x in rows})==21 and len({x["after"]["path"] for x in rows})==21
+post_report,post_report_receipt=read(REPORT)
+assert post_report==raw and post_report_receipt==report_receipt
+src_again,src_receipt=read(source_before["path"])
+assert src_again==src_raw and src_receipt==source_post
+absent={p:not os.path.lexists(BASE+"/"+p) for p in ("data-02","data-02.stdout","data-02.stderr","recovery-preparation-02/preflight-failure.json")}
+assert all(absent.values())
+out={"schema":"heptakernel.f12-v2-preparation-distinct-role-postread-join.v1","status":"ALL_TWENTY_INPUTS_AND_CHECKER_HAVE_DISTINCT_WHOLE_POSTREAD_RECEIPTS","original_preflight_report":ident(raw),"original_preflight_terminal":"9b30e1","original_flat_postread_key_count":22,"original_report_unchanged":True,"issue":"The original flat source key retains the checker receipt and omits a distinct HIA-source receipt. This new bounded data read supplies that HIA receipt; the original result is not edited or rerun.","supplemental_HIA_source_whole_read":source_post,"fixed_input_count":20,"fixed_input_bytes":8021882,"complete_input_and_checker_rows":rows,"complete_role_count":21,"complete_core_bytes":8099176,"additional_original_receipts":{"recipe":r["whole_postreads"]["recipe"],"preflight":r["whole_postreads"]["preflight"]},"fresh_paths_still_absent":absent,"supplement_inputs_complete_postreads_equal":True,"scope":{"v2_checker_calls":0,"old_or_new_preflight_reruns":0,"old_checker_or_target_calls":0,"refs_written":0}}
+b=(json.dumps(out,sort_keys=True,indent=2)+"\n").encode()
+fd=os.open(DEST,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+try:
+ at=0
+ while at<len(b):
+  n=os.write(fd,b[at:]);assert n>0;at+=n
+ os.fsync(fd)
+finally:os.close(fd)
+back,receipt=read(DEST);assert back==b
+print(json.dumps({"status":out["status"],"report":ident(b),"complete_role_count":21,"complete_core_bytes":8099176,"v2_checker_calls":0},sort_keys=True))

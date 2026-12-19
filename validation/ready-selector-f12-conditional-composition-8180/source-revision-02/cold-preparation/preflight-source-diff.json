@@ -1,0 +1,57 @@
+{
+  "schema": "heptakernel.f12-v2-preflight-host-bound-revision.v1",
+  "before": {
+    "bytes": 12608,
+    "sha256": "a9f5ee571bb587c40c7fc0e309ad6817a134003787f50407ba4fbeb399422840",
+    "git_blob": "01b0ce8ed6644f1172029ee027d7559f7e732951"
+  },
+  "after": {
+    "bytes": 13413,
+    "sha256": "5a61fd93699e00e94b45394f237f118a111f5629a45c70610baaa7e9948e76ba",
+    "git_blob": "942126bd66c111b3d175844ed9ad683331d4a3a8"
+  },
+  "edits": [
+    {
+      "before": "OUT = ROOT + \"/recovery-preparation-01\"",
+      "after": "OUT = ROOT + \"/recovery-preparation-02\""
+    },
+    {
+      "before": "MAX_TOTAL = 16777216",
+      "after": "MAX_TOTAL = 16777216\nMAX_HOST_FILE = 16777216"
+    },
+    {
+      "before": "def regular_read(path, expected=None, require_0600=True):",
+      "after": "def regular_read(path, expected=None, require_0600=True, limit=MAX_FILE):"
+    },
+    {
+      "before": "need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= MAX_FILE, \"bounded complete regular data input\")",
+      "after": "need(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= limit, \"bounded complete regular data input\")"
+    },
+    {
+      "before": "need(total <= MAX_FILE, \"bounded stable read\")",
+      "after": "need(total <= limit, \"bounded stable read\")"
+    },
+    {
+      "before": "_, item = regular_read(resolved, require_0600=False)",
+      "after": "_, item = regular_read(resolved, require_0600=False, limit=MAX_HOST_FILE)"
+    },
+    {
+      "before": "        \"recipe_unchanged\": True, \"exact_frozen_argv\": expected_argv, \"exact_frozen_launch\": recipe[\"launch\"],",
+      "after": "        \"recipe_unchanged\": True, \"exact_frozen_argv\": expected_argv, \"exact_frozen_launch\": recipe[\"launch\"],\n        \"preflight_data_limits\": {\"input_file_maximum\": MAX_FILE, \"input_total_maximum\": MAX_TOTAL,\n                                  \"separate_host_tool_file_maximum\": MAX_HOST_FILE},\n        \"prior_preflight_failure\": {\"source\": \"01b0ce8ed6644f1172029ee027d7559f7e732951\",\n                                    \"terminal\": \"546270\", \"exit_code\": 1,\n                                    \"failure_marker\": \"78ea4b7e9d01be63ffccc71b0c3fea5d877ce1fd\",\n                                    \"reason\": \"The optional 13363368-byte host Python identity read exceeded the data-input 8 MiB cap.\",\n                                    \"full_postreads_reached\": False, \"v2_checker_calls\": 0,\n                                    \"preserved_and_not_repeated\": True},"
+    }
+  ],
+  "whole_forward_inverse_equal": true,
+  "original_failed_preflight": {
+    "terminal": "546270",
+    "exit_code": 1,
+    "failure_marker": "78ea4b7e9d01be63ffccc71b0c3fea5d877ce1fd",
+    "full_postreads_reached": false,
+    "checker_calls": 0
+  },
+  "actual_host_stat_terminal": "ad15f6",
+  "actual_python_bytes": 13363368,
+  "new_separate_host_file_maximum": 16777216,
+  "original_input_8MiB_and_total_16MiB_bounds_unchanged": true,
+  "checker_source_and_recipe_unchanged": true,
+  "new_preflight_invocations": 0
+}

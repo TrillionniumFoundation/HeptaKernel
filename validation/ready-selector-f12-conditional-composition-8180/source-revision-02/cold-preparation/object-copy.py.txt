@@ -1,0 +1,55 @@
+import hashlib,json,os,stat
+SRC="/tmp/heptakernel-8180-f11-cold-data-01/restored/inputs/stack-object.data"
+DST="/tmp/heptakernel-8180-f12-composition-k-01/inputs/object.data"
+REC="/tmp/heptakernel-8180-f12-composition-k-01/recovery-preparation-01/object-copy-receipt.json"
+PIN={"bytes":73120,"sha256":"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469","git_blob":"ee8035b0ebab314f02a2bfa7f262f80721dd24bd"}
+def ident(b):
+    return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def sig(s):
+    return [str(x) for x in(s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink)]
+def read(p):
+    q="/"
+    for x in p.split("/")[1:]:
+        q=os.path.join(q,x)
+        if stat.S_ISLNK(os.lstat(q).st_mode):raise AssertionError("symlink data path")
+    fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+    try:
+        a=os.fstat(fd)
+        if not stat.S_ISREG(a.st_mode) or stat.S_IMODE(a.st_mode)!=0o600 or a.st_size!=73120:raise AssertionError("regular bounded 0600 object")
+        chunks=[]
+        while True:
+            b=os.read(fd,65536)
+            if not b:break
+            chunks.append(b)
+            if sum(map(len,chunks))>73120:raise AssertionError("object length")
+        raw=b"".join(chunks);b=os.fstat(fd)
+    finally:os.close(fd)
+    if sig(a)!=sig(b) or sig(a)!=sig(os.lstat(p)) or ident(raw)!=PIN:raise AssertionError("whole original object identity/stability")
+    return raw,sig(a)
+raw,srcstat=read(SRC)
+fd=os.open(DST,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+try:
+    i=0
+    while i<len(raw):
+        n=os.write(fd,raw[i:])
+        if n<=0:raise AssertionError("write progress")
+        i+=n
+    os.fsync(fd)
+finally:os.close(fd)
+back,dststat=read(DST)
+again,newsrcstat=read(SRC)
+if back!=raw or again!=raw or newsrcstat!=srcstat:raise AssertionError("complete copy/source postreads")
+report={"schema":"heptakernel.f12-v2-restored-object-copy.v1","status":"WHOLE_OBJECT_DATA_COPY_VERIFIED","source":{"path":SRC,**PIN,"stat_strings":srcstat},"destination":{"path":DST,**PIN,"stat_strings":dststat},"original_cold_restore":{"report":"285536c0328a4f2ad11743e5989f2ce3ce05ea75","execution":"a003fbc14d9be12811fd1113b3d3e53b2ef2cfd6","terminal":"f2c1fb","exit_code":0},"source_and_destination_complete_postreads_equal":True,"scope":{"object_loading":0,"old_methods":0,"v2_join_calls":0,"target_calls":0}}
+out=(json.dumps(report,sort_keys=True,indent=2)+"\n").encode()
+fd=os.open(REC,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+try:
+    i=0
+    while i<len(out):
+        n=os.write(fd,out[i:])
+        if n<=0:raise AssertionError("receipt write")
+        i+=n
+    os.fsync(fd)
+finally:os.close(fd)
+with open(REC,"rb")as f:
+    if f.read()!=out:raise AssertionError("receipt postread")
+print(json.dumps({"status":report["status"],"object":PIN,"receipt":ident(out),"v2_join_calls":0},sort_keys=True))
