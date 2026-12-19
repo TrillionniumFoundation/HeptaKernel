@@ -46,8 +46,19 @@ The [TCPv6 epoch-formula source candidate](validation/tcp6-retransmit-epoch-form
 replaces seven returned epoch constants with bounded arithmetic while preserving
 the total result for all u64 inputs and seventeen other complete functions.
 Its 32-second and default 60-second thresholds are 649 and 1,215 epochs.
-A separate rolling-clock source revision is required to remove the existing
-512-record stopping limit; formula equivalence alone does not extend clock life.
+The separate [rolling-clock HIA candidate](validation/tcp6-retransmit-clock-rolling-source-8180/root-adoption.json)
+keeps 1..512 record slots while giving the global epoch its own limit through
+UINT64_MAX-17. Four functions change and twenty-four remain byte-for-byte equal.
+The new preparation export has three arguments. An observable deadline requires
+origin+threshold<limit, because the terminal epoch is already stopped. Existing
+read-count and device/ownership limits still apply.
+
+A [new rolling elapsed-timespec64 HIA candidate](validation/net-pit-rolling-elapsed-timespec64-source-8180/independent-review/root-adoption.json)
+uses quotient/remainder decomposition for the full admitted epoch range. Its
+two functions and eleven blocks write a normalized 16-byte pair; every implemented
+intermediate fits u64 and seconds fits signed64. The old 512-quota component
+remains unchanged. Both new candidates retain separate compiler, caller and
+runtime qualification work.
 
 | Component | Actual finite validation | Contract and evidence |
 | --- | ---: | --- |
@@ -345,8 +356,15 @@ matches 16 whole sources and identifies **nine relevant modules**, comprising
 seven exact triples, one renamed triple and one renamed f12-only module.
 Their 25 main function bodies and nine helper pairs have complete source
 correspondence; all nine original objects have retained whole identities.
-New private-entry and machine-byte bindings, relative calls/branches and the two
-public wrapper boundaries remain separate work.
+The [first fixed-object byte observation](validation/ready-selector-f10-callee-family-bytes-8180/actual-01/root-adoption.json)
+now binds 43 private functions, 81,186 bytes, 13,369 instruction rows and 42 direct
+CALLs across those nine objects. All 37 complete input pairs and four refusal
+controls passed; complete originals and the compressed report archive are
+retained. Independent actual review remains pending at this checkpoint.
+The [nine public wrappers](validation/ready-selector-f10-family-public-wrapper-8180/raw-inventory-01/root-adoption.json)
+have a separate complete 881-byte raw inventory. Their ABI/entry relation and
+seven other private f0 product-entry contracts remain open; the private-byte
+result does not mechanically prove semantic transfer or runtime behavior.
 
 A fresh executor has completed fixed saved-data restoration and the new scoped
 analyses above. Original failures, unknown jobs and stopped execution paths
