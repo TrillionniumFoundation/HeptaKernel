@@ -1,0 +1,54 @@
+import ast,hashlib,json,os,stat,sys
+from pathlib import Path
+B=Path("/tmp/heptakernel-8180-f11-shift-alignment-root-01")
+RID={"bytes":8588,"sha256":"62bc4900db8ea931848bb5190a1c65937c0d0066e2f3e78122d6e04775d2c71c","git_blob":"4d2833b189393af682be21472ac92feb7e19b379"}
+def ident(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def stamp(s):
+ return {k:str(getattr(s,k)) for k in ("st_dev","st_ino","st_mode","st_size","st_nlink","st_mtime_ns","st_ctime_ns")}
+def whole(p,pin):
+ p=Path(p)
+ for parent in p.parents:
+  a=parent.lstat();assert stat.S_ISDIR(a.st_mode) and not stat.S_ISLNK(a.st_mode)
+ a=p.lstat();assert stat.S_ISREG(a.st_mode) and stat.S_IMODE(a.st_mode)==0o600 and a.st_nlink==1 and a.st_size==pin["bytes"]<=4194304
+ fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+ try:
+  assert stamp(os.fstat(fd))==stamp(a)
+  chunks=[];n=0
+  while True:
+   x=os.read(fd,min(65536,pin["bytes"]+1-n))
+   if not x:break
+   chunks.append(x);n+=len(x);assert n<=pin["bytes"]
+  b=b"".join(chunks);assert stamp(os.fstat(fd))==stamp(a)
+ finally:os.close(fd)
+ assert stamp(p.lstat())==stamp(a) and ident(b)=={k:pin[k] for k in ("bytes","sha256","git_blob")}
+ return b,{"path":str(p),**ident(b),"stat":stamp(a)}
+recipe_raw,rr=whole(B/"frozen-recipe.json",RID);recipe=json.loads(recipe_raw)
+fixed={**recipe["inputs"],"new_method":recipe["method"],"new_recipe":{"path":str(B/"frozen-recipe.json"),**RID}}
+data={};receipts={}
+for role,pin in fixed.items():data[role],receipts[role]=whole(pin["path"],pin)
+assert len(data)==21 and sum(len(b) for b in data.values())==5983078
+tree=ast.parse(data["new_method"],filename="join-f11-six-shift-alignment.py")
+imports=[ast.unparse(n) for n in tree.body if isinstance(n,(ast.Import,ast.ImportFrom))]
+assert not any(isinstance(n,ast.AsyncFunctionDef) for n in ast.walk(tree))
+assert not any(isinstance(n,ast.Import) and any(x.name in ("subprocess","ctypes","socket","importlib") for x in n.names) for n in ast.walk(tree))
+embedded=next(n.value.args[0].value for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="PINS" for t in n.targets))
+assert json.loads(embedded)==recipe["inputs"]
+paths=[recipe["outputs"][k] for k in ("directory","stdout","stderr")]
+assert all(not Path(p).exists() and not Path(p).is_symlink() for p in paths)
+post={}
+for role,pin in fixed.items():
+ b,r=whole(pin["path"],pin);assert b==data[role] and r==receipts[role]
+ post[role]={"identity":ident(b),"same_complete_bytes_and_stat":True}
+result={"schema":"heptakernel.f11-six-shift-static-preparation.v1","status":"ALL_FIXED_INPUTS_AND_SOURCE_AST_READY","files":receipts,"file_count":21,"total_bytes":5983078,"method_plus_inputs":20,"method_plus_input_bytes":5974490,"imports":imports,"functions":[n.name for n in tree.body if isinstance(n,ast.FunctionDef)],"AST_only":True,"embedded_inputs_match_recipe":True,"fresh_paths":paths,"whole_postreads":post,"new_join_calls":0,"old_method_calls":0,"target_execution":0,"interpreter":{"executable":sys.executable,"version":sys.version}}
+raw=(json.dumps(result,sort_keys=True,indent=2)+"\n").encode()
+dest=B/"static-preparation-01.json"
+fd=os.open(dest,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+try:
+ at=0
+ while at<len(raw):
+  n=os.write(fd,raw[at:]);assert n>0;at+=n
+ os.fsync(fd)
+finally:os.close(fd)
+assert dest.read_bytes()==raw
+print(raw.decode(),end="")

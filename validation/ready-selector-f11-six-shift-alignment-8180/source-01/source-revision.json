@@ -1,0 +1,24 @@
+{
+  "schema": "heptakernel.f11-six-shift-source-revision.v1",
+  "reason": "derivation.route begins with condition-array index; subsequent components traverse bool_and operands",
+  "old_source": {
+    "bytes": 30438,
+    "sha256": "b1fe2cd1fcf93f7838d416247e0039474f4143aeb7683d4deddfcbc5196e541a",
+    "git_blob": "b6f855065f58a6ed487724b34e30b638495b7882"
+  },
+  "new_source": {
+    "bytes": 30647,
+    "sha256": "f8b342b2ca0215831031f3cdcaa701d2679b3b8ab4bf92c8c439cf63642e82b7",
+    "git_blob": "952283572dd39a9e8de41e77e3bf30293f842392"
+  },
+  "replacements": [
+    {
+      "before": " cur=proof[\"derivation\"][\"condition\"]\n for i in proof[\"derivation\"][\"route\"]:\n  need(cur[\"k\"]==\"bool_and\" and type(i) is int and i in (0,1),\"positive conjunct derivation\")\n  cur=cur[\"a\"][i]\n need(cur==global_eq and canon(proof[\"derivation\"][\"condition\"]) in {canon(x) for x in event[\"condition\"]},\"same original entry condition\")\n",
+      "after": " route=proof[\"derivation\"][\"route\"]\n need(isinstance(route,list) and route and type(route[0]) is int and 0<=route[0]<len(event[\"condition\"]),\"positive conjunct starts with entry condition index\")\n cur=event[\"condition\"][route[0]]\n need(cur==proof[\"derivation\"][\"condition\"],\"derivation root equals selected original entry condition\")\n for i in route[1:]:\n  need(cur[\"k\"]==\"bool_and\" and type(i) is int and i in (0,1),\"positive conjunct derivation\")\n  cur=cur[\"a\"][i]\n need(cur==global_eq,\"same positive original entry alignment conjunct\")\n",
+      "exact_count": 1
+    }
+  ],
+  "whole_forward_and_inverse_equal": true,
+  "input_identities_and_paths_unchanged": true,
+  "first_invocation_not_yet_performed": true
+}
