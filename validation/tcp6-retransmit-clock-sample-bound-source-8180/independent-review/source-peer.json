@@ -1,0 +1,700 @@
+{
+  "schema": "heptakernel.tcp6-clock-sample-bound-independent-source-peer.v1",
+  "status": "PASS_INDEPENDENT_COMPLETE_SOURCE_REVIEW_WITH_EXPLICIT_RUNTIME_LIMITS",
+  "source": {
+    "bytes": 95382,
+    "sha256": "1d15b78fb8b18ae314d48eae9eceac7eb831b695a03ba9ba0c1bce0bac4ecd8b",
+    "git_blob": "7f842d8bd64f84ef2818072d483f5806f4833c32"
+  },
+  "parent": {
+    "bytes": 70385,
+    "sha256": "7c2903bafa53ac7abc814c6acf45124b4875a87989cfcc9ad11f4d3b2cbd649d",
+    "git_blob": "dbaac9aaafb69b2f6b06f4d30735315eb20a5112"
+  },
+  "supporting_minimum_limit_source": {
+    "bytes": 2333,
+    "sha256": "fb40e53adc526c252b31726823e507f30fda5bb7bf53a08a1ff3a90df3244b38",
+    "git_blob": "7246f0941143ecf0f62500cecee56c8a4d6ec594"
+  },
+  "source_findings_remaining": [],
+  "review_method": "Independent full reading of five new function bodies and relevant fixed parent state-machine bodies; exact whole-text forward/inverse comparisons, finite declaration/call/edge/effect/SSA checks and mathematical integer bounds. No supplied checker, compiler, HIA or device code was invoked.",
+  "source_relations": {
+    "bytes": 230580,
+    "sha256": "700628ef550c82b41532511249451e0bc681a1693d08e8d0efe05c2152f8dfce",
+    "git_blob": "be5f4cadfe291b9175a9fa8dd87046248d9dea56"
+  },
+  "exact_private_clones": {
+    "public": {
+      "changes": [
+        "function declaration name",
+        "single rt_main target -> rt_main_bound"
+      ],
+      "bytes": 2481
+    },
+    "main": {
+      "changes": [
+        "function declaration name",
+        "add privilege and atomic effects",
+        "rt_sync target -> rt_sync_bound",
+        "tx_done true edge -> arm_headroom",
+        "insert 492-byte arm_headroom block"
+      ],
+      "bytes": 13475,
+      "original_arm_block_bytes": 432
+    },
+    "sync": {
+      "changes": [
+        "function declaration name",
+        "add privilege and atomic effects",
+        "advance true edge -> prospective",
+        "insert 2542-byte prospective/sync_headroom blocks"
+      ],
+      "bytes": 7381,
+      "original_write_block_bytes": 2394
+    },
+    "preserved_whole_parent_functions": 24,
+    "shared_rt_epochs_definition_count": 1,
+    "complete_minimum_limit_body_bytes": 837
+  },
+  "first_write_and_error_order": {
+    "arm": {
+      "reached_after": [
+        "public shape/op and f13 normal sampled epoch",
+        "rt_main inherited owner/peer/timer/identity and monotonic E checks",
+        "interval match and exact TX_DONE command ticket",
+        "timer phase equals 2"
+      ],
+      "added_before_first_write": "rt_main_bound.arm_headroom reads timer[56:64] and calls rt_deadline_room; refusal branches bad before old arm v109 tc_put phase=1.",
+      "old_writes_unchanged": [
+        "timer[36]=1",
+        "timer[40:48]=E",
+        "observed timer[48:56]=E"
+      ],
+      "failure": "u32 4294967295, widened at public entry to u64 4294967295"
+    },
+    "sync": {
+      "reached_after": [
+        "start differs from current owner interval",
+        "advance = (U-Uold) mod 2^32 <= (Nold-Uold) mod 2^32",
+        "N==Nold or U==Nold",
+        "generation112 < UINT64_MAX"
+      ],
+      "prospective_phase1": "U != N && N == Nold",
+      "effective_rto": "flag37 == 1 && ownerphase4 != 1 && oldRTO56 < 4 ? 4 : oldRTO56",
+      "guard_before_first_write": "prospective/sync_headroom occur before write v51 tc_put generation112++; entire original write/quiet blocks retained",
+      "unchanged_paths": [
+        "start interval unchanged quiet",
+        "invalid advance",
+        "prospective phase0",
+        "prospective phase2"
+      ],
+      "repeated_read_requirement": "Stable owner and exclusive noninterfered timer preserve values across added reads, inherited first generation store, and inherited recomputation. Physical alias among owner/timer/output or clock state must not invalidate this."
+    },
+    "public_priority": [
+      "Shape/op refusal occurs before f13.",
+      "Original f13 busy/error u64 is returned before any TCP state-machine call.",
+      "All inherited TCP validation and generation/ticket checks precede the new applicable headroom test.",
+      "New headroom refusal returns original TCP bad u32 4294967295 then public zero extension; it is not converted into a clock sentinel.",
+      "Existing successful and existing invalid/quiet routes retain their source operations and order subject to the unchanged normal/noninterference assumptions."
+    ],
+    "no_prior_TCP_writes": {
+      "arm": {
+        "function": "rt_main_bound",
+        "guard": "arm_headroom",
+        "backward_source_blocks": [
+          "arm_headroom",
+          "tx_done",
+          "tx_ticket",
+          "kind",
+          "interval",
+          "operation",
+          "clock",
+          "identity",
+          "shape",
+          "timer",
+          "bound",
+          "owner_phase",
+          "owner",
+          "command",
+          "start"
+        ],
+        "read_only_call_inventory": [
+          {
+            "block": "start",
+            "call_targets": [],
+            "direct_store": false
+          },
+          {
+            "block": "command",
+            "call_targets": [
+              "tc_zero_check"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "owner",
+            "call_targets": [
+              "rt_owner_state"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "owner_phase",
+            "call_targets": [
+              "rt_owner_get"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "bound",
+            "call_targets": [
+              "rt_bound_peer"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "timer",
+            "call_targets": [
+              "tc_zero_check"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "shape",
+            "call_targets": [
+              "rt_valid"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "identity",
+            "call_targets": [
+              "rt_identity"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "clock",
+            "call_targets": [
+              "tc_get"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "operation",
+            "call_targets": [],
+            "direct_store": false
+          },
+          {
+            "block": "interval",
+            "call_targets": [
+              "rt_owner_get",
+              "tc_get",
+              "rt_owner_get",
+              "tc_get"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "kind",
+            "call_targets": [],
+            "direct_store": false
+          },
+          {
+            "block": "tx_ticket",
+            "call_targets": [
+              "tc_get",
+              "tc_get",
+              "tc_get",
+              "tc_get",
+              "rt_owner_get",
+              "rt_owner_get"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "tx_done",
+            "call_targets": [
+              "tc_get"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "arm_headroom",
+            "call_targets": [
+              "tc_get",
+              "rt_deadline_room"
+            ],
+            "direct_store": false
+          }
+        ]
+      },
+      "sync": {
+        "function": "rt_sync_bound",
+        "guard": "sync_headroom",
+        "backward_source_blocks": [
+          "sync_headroom",
+          "prospective",
+          "advance",
+          "start"
+        ],
+        "read_only_call_inventory": [
+          {
+            "block": "start",
+            "call_targets": [
+              "rt_owner_get",
+              "rt_owner_get",
+              "tc_get",
+              "tc_get"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "advance",
+            "call_targets": [
+              "rt_owner_get",
+              "rt_owner_get",
+              "tc_get",
+              "tc_get",
+              "tc_get"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "prospective",
+            "call_targets": [
+              "rt_owner_get",
+              "rt_owner_get",
+              "tc_get"
+            ],
+            "direct_store": false
+          },
+          {
+            "block": "sync_headroom",
+            "call_targets": [
+              "tc_get",
+              "tc_get",
+              "rt_owner_get",
+              "rt_deadline_room"
+            ],
+            "direct_store": false
+          }
+        ]
+      },
+      "caveat": "These finite intra-function predecessor closures establish absence of TCP write-effect callees before the added guard. They do not remove f13 side effects in the public entry or prove hardware/alias/normal-return assumptions."
+    }
+  },
+  "exact_integer_contract": {
+    "integer_domain": {
+      "u64_max": "18446744073709551615",
+      "maximum_rolling_limit": "18446744073709551598",
+      "min_threshold": "22",
+      "max_threshold": "1215"
+    },
+    "threshold_cells": [
+      {
+        "normalized_rto": "1",
+        "threshold": "22",
+        "max_admissible_origin": "18446744073709551575",
+        "minimum_limit_at_origin_zero": "23",
+        "minimum_limit_at_max_origin": "18446744073709551598",
+        "next_origin_has_no_legal_limit": true,
+        "all_intermediates_fit_u64": true
+      },
+      {
+        "normalized_rto": "2",
+        "threshold": "42",
+        "max_admissible_origin": "18446744073709551555",
+        "minimum_limit_at_origin_zero": "43",
+        "minimum_limit_at_max_origin": "18446744073709551598",
+        "next_origin_has_no_legal_limit": true,
+        "all_intermediates_fit_u64": true
+      },
+      {
+        "normalized_rto": "4",
+        "threshold": "82",
+        "max_admissible_origin": "18446744073709551515",
+        "minimum_limit_at_origin_zero": "83",
+        "minimum_limit_at_max_origin": "18446744073709551598",
+        "next_origin_has_no_legal_limit": true,
+        "all_intermediates_fit_u64": true
+      },
+      {
+        "normalized_rto": "8",
+        "threshold": "163",
+        "max_admissible_origin": "18446744073709551434",
+        "minimum_limit_at_origin_zero": "164",
+        "minimum_limit_at_max_origin": "18446744073709551598",
+        "next_origin_has_no_legal_limit": true,
+        "all_intermediates_fit_u64": true
+      },
+      {
+        "normalized_rto": "16",
+        "threshold": "325",
+        "max_admissible_origin": "18446744073709551272",
+        "minimum_limit_at_origin_zero": "326",
+        "minimum_limit_at_max_origin": "18446744073709551598",
+        "next_origin_has_no_legal_limit": true,
+        "all_intermediates_fit_u64": true
+      },
+      {
+        "normalized_rto": "32",
+        "threshold": "649",
+        "max_admissible_origin": "18446744073709550948",
+        "minimum_limit_at_origin_zero": "650",
+        "minimum_limit_at_max_origin": "18446744073709551598",
+        "next_origin_has_no_legal_limit": true,
+        "all_intermediates_fit_u64": true
+      },
+      {
+        "normalized_rto": "60",
+        "threshold": "1215",
+        "max_admissible_origin": "18446744073709550382",
+        "minimum_limit_at_origin_zero": "1216",
+        "minimum_limit_at_max_origin": "18446744073709551598",
+        "next_origin_has_no_legal_limit": true,
+        "all_intermediates_fit_u64": true
+      }
+    ],
+    "all_other_u64_RTO_values": "The exact six singleton tests in unchanged rt_epochs select 1,2,4,8,16,32; the complement selects 60 and threshold 1215.",
+    "helper_equivalence": "For every u64 E,r, T in [22,1215], first M-T-1 is representable. E<=M-T-1 iff E+T+1<=M. The success sum is unwrapped; MAX is unreachable as a successful limit. Under 1<=L<=M, helper success and P<=L iff E+T<L.",
+    "phase_partition": [
+      {
+        "U_equals_N": false,
+        "N_equals_old_timer_N": false,
+        "prospective_phase": 2,
+        "deadline_guard_required": false
+      },
+      {
+        "U_equals_N": false,
+        "N_equals_old_timer_N": true,
+        "prospective_phase": 1,
+        "deadline_guard_required": true
+      },
+      {
+        "U_equals_N": true,
+        "N_equals_old_timer_N": false,
+        "prospective_phase": 0,
+        "deadline_guard_required": false
+      },
+      {
+        "U_equals_N": true,
+        "N_equals_old_timer_N": true,
+        "prospective_phase": 0,
+        "deadline_guard_required": false
+      }
+    ],
+    "future_rto_cases": [
+      {
+        "old_rto": "1",
+        "flag": "0",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "1",
+        "threshold": "22"
+      },
+      {
+        "old_rto": "1",
+        "flag": "0",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "1",
+        "threshold": "22"
+      },
+      {
+        "old_rto": "1",
+        "flag": "1",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "1",
+        "threshold": "22"
+      },
+      {
+        "old_rto": "1",
+        "flag": "1",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "4",
+        "threshold": "82"
+      },
+      {
+        "old_rto": "2",
+        "flag": "0",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "2",
+        "threshold": "42"
+      },
+      {
+        "old_rto": "2",
+        "flag": "0",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "2",
+        "threshold": "42"
+      },
+      {
+        "old_rto": "2",
+        "flag": "1",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "2",
+        "threshold": "42"
+      },
+      {
+        "old_rto": "2",
+        "flag": "1",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "4",
+        "threshold": "82"
+      },
+      {
+        "old_rto": "4",
+        "flag": "0",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "4",
+        "threshold": "82"
+      },
+      {
+        "old_rto": "4",
+        "flag": "0",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "4",
+        "threshold": "82"
+      },
+      {
+        "old_rto": "4",
+        "flag": "1",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "4",
+        "threshold": "82"
+      },
+      {
+        "old_rto": "4",
+        "flag": "1",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "4",
+        "threshold": "82"
+      },
+      {
+        "old_rto": "8",
+        "flag": "0",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "8",
+        "threshold": "163"
+      },
+      {
+        "old_rto": "8",
+        "flag": "0",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "8",
+        "threshold": "163"
+      },
+      {
+        "old_rto": "8",
+        "flag": "1",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "8",
+        "threshold": "163"
+      },
+      {
+        "old_rto": "8",
+        "flag": "1",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "8",
+        "threshold": "163"
+      },
+      {
+        "old_rto": "16",
+        "flag": "0",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "16",
+        "threshold": "325"
+      },
+      {
+        "old_rto": "16",
+        "flag": "0",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "16",
+        "threshold": "325"
+      },
+      {
+        "old_rto": "16",
+        "flag": "1",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "16",
+        "threshold": "325"
+      },
+      {
+        "old_rto": "16",
+        "flag": "1",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "16",
+        "threshold": "325"
+      },
+      {
+        "old_rto": "32",
+        "flag": "0",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "32",
+        "threshold": "649"
+      },
+      {
+        "old_rto": "32",
+        "flag": "0",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "32",
+        "threshold": "649"
+      },
+      {
+        "old_rto": "32",
+        "flag": "1",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "32",
+        "threshold": "649"
+      },
+      {
+        "old_rto": "32",
+        "flag": "1",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "32",
+        "threshold": "649"
+      },
+      {
+        "old_rto": "60",
+        "flag": "0",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "60",
+        "threshold": "1215"
+      },
+      {
+        "old_rto": "60",
+        "flag": "0",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "60",
+        "threshold": "1215"
+      },
+      {
+        "old_rto": "60",
+        "flag": "1",
+        "ownerphase_is_not_one": false,
+        "effective_rto": "60",
+        "threshold": "1215"
+      },
+      {
+        "old_rto": "60",
+        "flag": "1",
+        "ownerphase_is_not_one": true,
+        "effective_rto": "60",
+        "threshold": "1215"
+      }
+    ],
+    "source_domain_note": "Finite representative arithmetic confirms constants; the all-u64 claim follows from the explicit closed-form partition and integer bounds, not enumeration or executing HIA.",
+    "scope": {
+      "HIA_or_device_calls": 0,
+      "author_methods_calls": 0
+    }
+  },
+  "ABI": {
+    "profile": "hepta.hia.program.kernel-buf.v1",
+    "mode": "selfhost_elf",
+    "only_public_export": "native_tcp6_retransmit_clock_sample_bound",
+    "logical_arguments": [
+      "owner:readbuf",
+      "output:mutbuf",
+      "timer:mutbuf"
+    ],
+    "scalar_argument_words": 6,
+    "result": "u64",
+    "source_effects": [
+      "privilege",
+      "atomic",
+      "read",
+      "write",
+      "trap"
+    ],
+    "inherited_profile_evidence_peer": "00a189a4c660404b3b1a286e4bb05af7daeb2d2d",
+    "complete_new_candidate_compiled": false,
+    "observed_new_machine_ABI": false
+  },
+  "scope_and_prerequisites": [
+    "One fixed initialized rolling state at 5373952 with valid L<=18446744073709551598, same state and mapping as successful f13.",
+    "Normal f13 has E<L and uses phase2; IRQ masking/sole BSP ownership and no asynchronous reset or epoch/limit writer preserve the interval during this call.",
+    "irq_load reads two 32-bit halves; L is not an atomic snapshot without the stated noninterference.",
+    "Owner stable; timer and output exclusive; physical disjointness across these views, complete clock reservation, code, stacks and control cells.",
+    "Normal legal accesses and no exceptional interruption are needed to speak about ordinary return; trap effects remain explicit.",
+    "Guarantee only covers newly armed phase1 and exact sync phase1 transitions; later deadline observation requires continued clock progress and consumer calls."
+  ],
+  "side_effects_and_nonclaims": {
+    "original_clock_values": "f13 busy/error retain complete u64; public shape/op refusal MAX; TCP results retain u32 zero extension",
+    "no_TCP_writes_on_new_deadline_refusal": true,
+    "whole_call_error_atomicity": false,
+    "prior_f13_effects": "Sampling may update statistics/last observed state and perform PIC/PIT port accesses before either new guard; no rollback is added.",
+    "no_IRQ_progress_or_elapsed_wall_time_guarantee": true,
+    "existing_unbounded_phase1_state_not_retroactively_validated": true,
+    "old_private_unbounded_bodies_unreachable_from_new_export": [
+      "native_tcp6_retransmit_clock_sample",
+      "tcp6_retransmit",
+      "rt_main",
+      "rt_sync"
+    ]
+  },
+  "execution_scope": {
+    "HIA_calls": 0,
+    "compiler_calls": 0,
+    "AST_calls": 0,
+    "device_calls": 0,
+    "old_methods": 0,
+    "ref_writes": 0,
+    "whole_kernel_runtime": false
+  },
+  "author_packet": {
+    "READY": {
+      "bytes": 5332,
+      "sha256": "4475c6af28e8f88b6df53fc27c09e157ea393705c388d7a3278363c6cb52c178",
+      "git_blob": "badee04efb34fcbed42cabc63d3d4a4603bb1601"
+    },
+    "whole_leaves": 7,
+    "whole_leaf_bytes": 379874,
+    "complete_ordered_variant_edits": 9,
+    "all_parent_body_pins_checked": 24,
+    "complete_call_rows_checked": 286,
+    "complete_edge_rows_checked": 221,
+    "complete_new_operation_type_rows_checked": 379,
+    "finite_saved_metadata_relations": 876,
+    "documents_full_read": true,
+    "actual_HIA_or_compiler_observation": false
+  },
+  "author_method_review": {
+    "source": "d60ce61b4768da4ff08be7a6ecccce363f7ed74a",
+    "whole_source_read": true,
+    "invocations_by_reviewer": 0,
+    "boundary": "Finite text-only parser and local type/SSA/effect/edge checks. The saved source-result counts and records were compared to fixed source, and the method was not reused."
+  },
+  "source_counts": {
+    "functions": 29,
+    "blocks": 184,
+    "operations": 1741,
+    "calls": 286,
+    "edges": 221,
+    "edge_arguments": 612,
+    "new_operations": 379,
+    "global_unique_definitions": 2301,
+    "reachable_functions": 25,
+    "retained_unreachable_functions": 4
+  },
+  "documentation_alignment": {
+    "fixed": [
+      "f551e0dc628fc10a60f1c689713805f2e15485ad",
+      "91a83bd3f3f5865df7a242d3940a5afbe5380308"
+    ],
+    "no_remaining_source_or_document_finding": true,
+    "stable_split_u32_read_explicit": true,
+    "original_f13_side_effects_explicit": true,
+    "preexisting_phase1_invariant_not_repaired": true,
+    "prospective_phase_zero_two_no_headroom_refusal": true
+  },
+  "input_inventory": {
+    "input_count": 17,
+    "total_bytes": 682986,
+    "whole_cached_postread_equal": true
+  },
+  "prior_history_preserved": {
+    "parent_v1_profile_and_seven_word_issue": true,
+    "parent_lost_96554_byte_text_report_gap": true,
+    "statement": "This source-only composition does not repair, replace or claim execution of the parent's lost v1 relation artifact; parent v2 and its separate peer remain the retained basis."
+  }
+}

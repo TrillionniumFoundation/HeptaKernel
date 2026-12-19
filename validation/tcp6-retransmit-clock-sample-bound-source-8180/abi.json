@@ -1,0 +1,252 @@
+{
+  "schema": "heptakernel.tcp6-clock-sample-bound-abi.v1",
+  "status": "INDEPENDENT_SOURCE_CANDIDATE_NOT_COMPILED_OR_RUN",
+  "source": {
+    "git_blob": "7f842d8bd64f84ef2818072d483f5806f4833c32",
+    "bytes": 95382,
+    "sha256": "1d15b78fb8b18ae314d48eae9eceac7eb831b695a03ba9ba0c1bce0bac4ecd8b"
+  },
+  "profile": "hepta.hia.program.kernel-buf.v1",
+  "export": {
+    "name": "native_tcp6_retransmit_clock_sample_bound",
+    "parameters": [
+      {
+        "name": "owner",
+        "type": "readbuf",
+        "length": "exactly 640"
+      },
+      {
+        "name": "output",
+        "type": "mutbuf",
+        "length": "at least 586"
+      },
+      {
+        "name": "timer",
+        "type": "mutbuf",
+        "length": "exactly 160"
+      }
+    ],
+    "result": "u64",
+    "effects": [
+      "privilege",
+      "atomic",
+      "read",
+      "write",
+      "trap"
+    ],
+    "public_scalar_words": 6,
+    "word_order": [
+      "owner.pointer",
+      "owner.length",
+      "output.pointer",
+      "output.length",
+      "timer.pointer",
+      "timer.length"
+    ],
+    "clock_address_argument": false,
+    "fixed_clock_state": 5373952,
+    "internal_TCP_order": [
+      "owner",
+      "timer",
+      "output",
+      "operation",
+      "sampled_epoch"
+    ],
+    "timer_epoch_input_at_8_is_not_written_or_used_by_new_entry": true
+  },
+  "sequence": [
+    "Check all three view lengths before any clock access.",
+    "Read timer[0,8) and require operation in 1..3 before any clock access.",
+    "Call the unchanged f13 exactly once with address 5373952.",
+    "Pass any result at or above 18446744073709551600 directly to the caller.",
+    "For a normal sample E, enter rt_main_bound, preserving all old command, owner, timer, identity, epoch, ticket and interval checks.",
+    "Only an accepted phase-two TX_DONE transition or an ACK advance whose prospective phase is one invokes rt_deadline_room.",
+    "On a new headroom refusal, return the old TCP bad value 4294967295 and zero-extend it to u64.",
+    "Otherwise execute the original write blocks in their original order and zero-extend the original TCP u32 result."
+  ],
+  "clock_contract": {
+    "address": 5373952,
+    "complete_reserved_extent": {
+      "start": 5373952,
+      "end_exclusive": 5488768,
+      "bytes": 114816
+    },
+    "limit_offset": 104,
+    "limit_cell": {
+      "start": 5374056,
+      "end_exclusive": 5374064
+    },
+    "admitted_limit_min": "1",
+    "admitted_limit_max": "18446744073709551598",
+    "normal_sample": "0 <= E < L; consequently E <= 18446744073709551597",
+    "reserved_result_floor": "18446744073709551600",
+    "limit_load": "One irq_load call performs two separate x86.mmio.read32 operations. It is not an atomic 64-bit load.",
+    "sampling": "f13 does not advance epoch. A normal result increments clock[40] and writes clock[48]; busy can increment clock[96]. PIC/PIT command writes can precede an error.",
+    "terminal": "The unchanged phase-three terminal state does not yield a normal f13 sample at E == L.",
+    "separate_lifetime_limits": "The unchanged normal-read and busy counters must each be below 1048576 at clock admission. This guard does not extend those budgets."
+  },
+  "headroom": {
+    "pure_helper": "native_tcp6_retransmit_minimum_epoch_limit",
+    "helper_source": "7246f0941143ecf0f62500cecee56c8a4d6ec594",
+    "shared_function": "rt_epochs",
+    "M": "18446744073709551598",
+    "MAX": "18446744073709551615",
+    "formula": "T(rto) = 1 + floor((normalize(rto) * 1193182 + 58975) / 58976)",
+    "normalization": "The six exact inputs 1,2,4,8,16,32 retain their values; every other u64 input, including 60, 0 and large values, normalizes to 60.",
+    "helper": "P = E + T(rto) + 1 if E <= M - T(rto) - 1; otherwise P = MAX.",
+    "new_predicate": "First require P != MAX; only then read stable L at clock[104]. Accept iff P <= L.",
+    "exact_equivalence": "For 1 <= L <= M, acceptance is equivalent to the mathematical inequality E + T(rto) < L. All successful additions are non-wrapping.",
+    "integer_classes": [
+      {
+        "normalized_rto_seconds": "1",
+        "rounded_cycles": "1252157",
+        "required_epochs": "22",
+        "maximum_origin_for_M": "18446744073709551575",
+        "smallest_limit_for_origin_zero": "23"
+      },
+      {
+        "normalized_rto_seconds": "2",
+        "rounded_cycles": "2445339",
+        "required_epochs": "42",
+        "maximum_origin_for_M": "18446744073709551555",
+        "smallest_limit_for_origin_zero": "43"
+      },
+      {
+        "normalized_rto_seconds": "4",
+        "rounded_cycles": "4831703",
+        "required_epochs": "82",
+        "maximum_origin_for_M": "18446744073709551515",
+        "smallest_limit_for_origin_zero": "83"
+      },
+      {
+        "normalized_rto_seconds": "8",
+        "rounded_cycles": "9604431",
+        "required_epochs": "163",
+        "maximum_origin_for_M": "18446744073709551434",
+        "smallest_limit_for_origin_zero": "164"
+      },
+      {
+        "normalized_rto_seconds": "16",
+        "rounded_cycles": "19149887",
+        "required_epochs": "325",
+        "maximum_origin_for_M": "18446744073709551272",
+        "smallest_limit_for_origin_zero": "326"
+      },
+      {
+        "normalized_rto_seconds": "32",
+        "rounded_cycles": "38240799",
+        "required_epochs": "649",
+        "maximum_origin_for_M": "18446744073709550948",
+        "smallest_limit_for_origin_zero": "650"
+      },
+      {
+        "normalized_rto_seconds": "60",
+        "rounded_cycles": "71649895",
+        "required_epochs": "1215",
+        "maximum_origin_for_M": "18446744073709550382",
+        "smallest_limit_for_origin_zero": "1216"
+      }
+    ],
+    "class_table_status": "Seven exact BigInt arithmetic calculations on the written formula; not HIA execution or a hardware timing observation."
+  },
+  "transitions": {
+    "TX_DONE_arm": {
+      "predecessors": "All original rt_main validations and ticket checks pass; timer[36] == 2.",
+      "prospective_phase": 1,
+      "prospective_origin": "sample E",
+      "prospective_rto": "actual timer[56,64), previously validated by rt_valid",
+      "new_block": "arm_headroom",
+      "on_accept": "Enter original 432-byte arm block: write phase one at timer[36], origin E at timer[40], then original observed update.",
+      "on_refusal": "Original bad block returns 4294967295 before any TCP store."
+    },
+    "ACK_advance": {
+      "predecessors": "Original rt_sync start does not select quiet; original advance sequence/flight and generation checks all pass.",
+      "new_block": "prospective",
+      "prospective_phase_expression": "owner_UNA == owner_NXT ? 0 : (owner_NXT == old_timer_NXT ? 1 : 2)",
+      "guarded_exactly_when": "owner_UNA != owner_NXT && owner_NXT == old_timer_NXT",
+      "next_rto": "(timer_flag_37 == 1 && owner_phase_4 != 1 && old_RTO_56 < 4) ? 4 : old_RTO_56",
+      "on_accept": "Enter the original 2394-byte write block unchanged, including ticket, phase, sequence, origin and RTO store order; then the original quiet block updates observed E.",
+      "on_refusal": "Original bad block returns 4294967295 before the first ticket write.",
+      "phase_zero_or_two": "Pass directly to original write without a new headroom check.",
+      "quiet": "Original equal-UNA/equal-NXT quiet path stays unchanged and adds no headroom refusal."
+    }
+  },
+  "preservation": {
+    "complete_parent_functions": 24,
+    "total_functions": 29,
+    "changed_parent_functions": 0,
+    "private_variants": [
+      "rt_main_bound",
+      "rt_sync_bound"
+    ],
+    "variant_text_spans": 9,
+    "original_arm_block_bytes": 432,
+    "original_sync_write_block_bytes": 2394,
+    "rt_epochs_definitions": 1,
+    "imports": 0,
+    "old_default_fixture_changed": false,
+    "old_sample_export_in_this_candidate": "Retained as a private whole function; only the new bound export appears in the header.",
+    "effect_change": "The two new private variants add privilege and atomic effect declarations. The clock-reading helper declares privilege, atomic, read and trap; these declarations do not assert that irq_load is an atomic hardware access."
+  },
+  "returns": [
+    {
+      "path": "shape or operation refusal before sample",
+      "value": "18446744073709551615",
+      "TCP_writes": false,
+      "clock_access": false
+    },
+    {
+      "path": "unchanged clock busy",
+      "value": "18446744073709551600",
+      "TCP_writes": false,
+      "clock_access": true
+    },
+    {
+      "path": "unchanged clock error",
+      "value": "18446744073709551615",
+      "TCP_writes": false,
+      "clock_access": true
+    },
+    {
+      "path": "new deadline refusal or old TCP bad",
+      "value": "4294967295",
+      "TCP_writes": "New deadline refusal has no TCP writes. Other old paths retain their original behavior.",
+      "clock_access": true
+    },
+    {
+      "path": "other TCP result",
+      "value": "zero-extended original u32",
+      "TCP_writes": "unchanged successful continuation",
+      "clock_access": true
+    }
+  ],
+  "preconditions": [
+    "Normal interpretation of the inherited HIA operations and ordinary return from every invoked helper. No compiled or machine-level behavior is established here.",
+    "The fixed clock reservation is initialized through the appropriate rolling ABI, has the required PIC/PIT configuration, and remains under the original IF-clear, sole-BSP ownership assumptions.",
+    "Clock header, phase, epoch and limit remain stable from f13 admission through the final headroom load. No interrupt, NMI, other core, DMA, aliasing view or other asynchronous actor may mutate the relevant state in that interval.",
+    "Owner and timer bytes used by validation and prospective calculations remain stable until their defined stores. In particular the repeated UNA/NXT, old NXT, flag, owner phase and RTO reads denote the same pre-state.",
+    "Owner, output and timer have the original valid memory extents and required physical disjointness. The entire clock reservation is physically disjoint from those views, code and active control/stack storage. Numeric addresses alone do not prove this.",
+    "All required reads and writes complete normally with the required permissions. The two 32-bit reads used for clock L require the stated stability; no atomic 64-bit snapshot is inferred.",
+    "To propagate a whole-state deadline invariant across calls, any phase-one timer supplied before first use must already satisfy origin + T(RTO) < the same stable L. This new entry checks newly established phase-one deadlines; it does not repair an already-active timer imported from an older caller."
+  ],
+  "qualification": {
+    "source_text_relations": true,
+    "typed_calls_and_phi_relations": true,
+    "all_original_bodies_preserved": true,
+    "compiler_execution": false,
+    "overlay_execution": false,
+    "HIA_execution": false,
+    "object_identity": false,
+    "machine_ABI": false,
+    "device_execution": false,
+    "IRQ_progress": false,
+    "future_sample_delivery": false,
+    "SMP": false,
+    "whole_system": false
+  },
+  "compiler_source_basis": {
+    "reference": "783d9c7f4044ccc55d89488e0ebbb77019945d75",
+    "basis": "Existing kernel-buffer FLAG 208 profile and view helpers; the three views occupy six public scalar words.",
+    "new_compilation_status": "NOT_RUN"
+  }
+}
