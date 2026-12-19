@@ -1,0 +1,150 @@
+name: Validate HIA hash components with Ubuntu libexec paths once
+on:
+  push:
+    branches: ["codex/hia-shared-vm-8180"]
+    paths: [".github/workflows/hia-hash-libexec-once.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: hia-hash-components-8180-libexec-01
+  cancel-in-progress: false
+jobs:
+  finite-component:
+    if: github.repository == 'TrillionniumFoundation/HeptaKernel' && github.ref == 'refs/heads/codex/hia-shared-vm-8180' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        component: ["integer", "byte"]
+    defaults:
+      run:
+        shell: bash
+    env:
+      HASH_COMPONENT: ${{ matrix.component }}
+      HEPTAKERNEL_REQUEST_BYTES: "19938"
+      HEPTAKERNEL_REQUEST_SHA256: "10685900d36289147e53fc42b949032fdffb89ac67ea38a98e723893e999255a"
+      HEPTAKERNEL_REQUEST_GIT_BLOB: "0e0a1d3fc2a347e34bbf9b909053376bbb6b9955"
+    steps:
+      - name: Check out the exact source and selected immutable compiler transports
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-hash-libexec-once.yml
+            /validation/hia-hash-libexec-ci-8180/request.json
+            /tools/restore_linux_vm_commit_policy_views_compiler.py.in
+            /validation/hia-hash-components-ci-8180/inputs/original-owner.py
+            /validation/hia-hash-components-ci-8180/inputs/original-frame.py
+            /validation/brk-mlock-original-compile-8180/archive-manifest.json
+            /validation/brk-mlock-original-compile-8180/original-report.json
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0000.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0001.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0002.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0003.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0004.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0005.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0006.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0007.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0008.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0009.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0010.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0011.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0012.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0013.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0014.b64
+            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0015.b64
+            /src/linux_hash_integer.hepta.in
+            /tests/linux_hash_integer_native.c
+            /validation/linux-hash-integer-source-8180/fixture-expected-stdout.json
+            /validation/linux-hash-integer-source-8180/expected-metadata.hex
+            /tests/linux_hash_integer_reference.h
+            /src/linux_jhash_checked.hepta.in
+            /tests/linux_jhash_native.c
+            /validation/linux-jhash-checked-source-8180/fixture/expected-native.stdout
+            /validation/linux-jhash-checked-source-8180/expected-metadata.hex
+            /tests/linux_jhash_reference.h
+            /tests/linux_jhash2_reference.h
+            /tools/validate_hia_hash_libexec_once.py
+            /validation/hia-hash-components-ci-8180/actual-integer-preflight-failure/report.json
+            /validation/hia-hash-components-ci-8180/actual-byte-preflight-failure/report.json
+            /tools/validate_hia_hash_components_once.py
+            /validation/hia-hash-components-ci-8180/request.json
+            /.github/workflows/hia-hash-tool-resolution-once.yml
+            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/original-run.json
+            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/original-jobs.json
+            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/byte/report.json
+            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/byte/full-job.log
+            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/integer/report.json
+            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/integer/full-job.log
+      - name: Verify the exact clean source commit
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Run the bounded fresh component validation
+        env:
+          HASH_OUTPUT: ${{ runner.temp }}/heptakernel-hia-hash-libexec-8180-01-${{ matrix.component }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tools/validate_hia_hash_libexec_once.py --repo "$GITHUB_WORKSPACE" --component "$HASH_COMPONENT" --output "$HASH_OUTPUT"
+      - name: Recheck the exact tracked sources
+        if: always()
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code --
+          git diff --cached --exit-code --
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Read complete saved outputs into bounded immutable log chunks
+        env:
+          HASH_OUTPUT: ${{ runner.temp }}/heptakernel-hia-hash-libexec-8180-01-${{ matrix.component }}
+        if: always()
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B - <<'PY'
+          import base64, hashlib, json, os, stat
+          from pathlib import Path
+          root = Path(os.environ["HASH_OUTPUT"])
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+          for name in ("report.json", "subject.o", "native"):
+              path = root / name
+              if not path.exists():
+                  print("HEPTAKERNEL_READBACK_MISSING " + json.dumps({"component": os.environ["HASH_COMPONENT"], "name": name}, sort_keys=True))
+                  continue
+              before = path.lstat()
+              if not stat.S_ISREG(before.st_mode) or path.is_symlink() or before.st_nlink != 1 or before.st_size > 8 * 1024 * 1024:
+                  raise SystemExit("ordinary bounded saved output required: " + name)
+              raw = path.read_bytes()
+              after = path.lstat()
+              if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+                  raise SystemExit("saved output changed during read: " + name)
+              ident = identity(raw)
+              chunks = (len(raw) + 12287) // 12288
+              print("HEPTAKERNEL_READBACK_BEGIN " + json.dumps({"component": os.environ["HASH_COMPONENT"], "name": name, "identity": ident, "chunks": chunks}, sort_keys=True))
+              for index, start in enumerate(range(0, len(raw), 12288)):
+                  part = raw[start:start + 12288]
+                  print("HEPTAKERNEL_READBACK_PART " + json.dumps({"component": os.environ["HASH_COMPONENT"], "name": name, "index": index, "offset": start, "sha256": hashlib.sha256(part).hexdigest(), "base64": base64.b64encode(part).decode("ascii")}, sort_keys=True))
+              print("HEPTAKERNEL_READBACK_END " + json.dumps({"component": os.environ["HASH_COMPONENT"], "name": name, "identity": ident, "chunks": chunks}, sort_keys=True))
+          PY
+      - name: Preserve the complete original scene and all failures
+        env:
+          HASH_OUTPUT: ${{ runner.temp }}/heptakernel-hia-hash-libexec-8180-01-${{ matrix.component }}
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-hash-libexec-${{ matrix.component }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.HASH_OUTPUT }}/
+          include-hidden-files: true
+          retention-days: 14
+          overwrite: false
+          if-no-files-found: error

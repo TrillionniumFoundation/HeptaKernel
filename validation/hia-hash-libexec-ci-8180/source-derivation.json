@@ -1,0 +1,313 @@
+{
+  "schema": "heptakernel.hia-hash-libexec-source-derivation.v1",
+  "status": "FULL_SOURCE_REVERSIBLE_DERIVATION_ONLY_NO_PYTHON_OR_SUBJECT_EXECUTION",
+  "old_runner": {
+    "bytes": 56678,
+    "sha256": "eea9cb8add60bd25b7272314d5985d0d26f176225181f5bdf968ef7bad1cebc6",
+    "git_blob": "54e158e79ba016f1a2979f4183a6bc07fff534a2"
+  },
+  "new_runner": {
+    "bytes": 65009,
+    "sha256": "d5e0ccc505ff74602d5589ed81a741eeae771ee0a17941d816eaa12ee5ee0850",
+    "git_blob": "af838fa49be041bbd77a354100affba73acfe5a8"
+  },
+  "changes": [
+    {
+      "before": "\"\"\"Once only: two original HIA compiles, one GCC build, one native comparison.\"\"\"",
+      "after": "\"\"\"New libexec-prefix campaign after two complete zero-subject failure campaigns.\"\"\""
+    },
+    {
+      "before": "import argparse, ast, contextlib, ctypes, hashlib, json, os, re, resource",
+      "after": "import argparse, ast, base64, contextlib, ctypes, hashlib, json, os, re, resource"
+    },
+    {
+      "before": "REQUEST_PATH = \"validation/hia-hash-components-ci-8180/request.json\"",
+      "after": "REQUEST_PATH = \"validation/hia-hash-libexec-ci-8180/request.json\"\nCAMPAIGN = \"hia-hash-components-8180-libexec-01\""
+    },
+    {
+      "before": "def admit(ctx, repo, component):",
+      "after": "def verify_prior_tool_resolution(raw):\n    fixed = {\n        \"prior_tool_runner\": \"54e158e79ba016f1a2979f4183a6bc07fff534a2\",\n        \"prior_tool_request\": \"cde4f1e2969934cb24c773ad562fe140bfc284d8\",\n        \"prior_tool_workflow\": \"a5e20b79b854f01009bec4f9d3ebae6e91a60553\",\n        \"prior_tool_run\": \"2080735427ed18175f4ba411c802c03b099818dd\",\n        \"prior_tool_jobs\": \"9f7b47d138b77ffe2a4baff406332fd8bbbb4db6\",\n        \"prior_tool_byte_report\": \"5f21e127a16a6204a0c9ccec8e25d027912bce92\",\n        \"prior_tool_byte_log\": \"7060d3f49c27b876abd8b4f6b612ccabca784ac4\",\n        \"prior_tool_integer_report\": \"f8902aaa8b5f73ffa10d44b22d6091dd0e997153\",\n        \"prior_tool_integer_log\": \"924e0c5d69659539c36a8facf6a8511c59bd2d63\",\n    }\n    for role, blob in fixed.items():\n        need(identity(raw[role])[\"git_blob\"] == blob, \"whole fixed tool-resolution original: \" + role)\n    run = json_data(raw[\"prior_tool_run\"])\n    jobs = json_data(raw[\"prior_tool_jobs\"])\n    head = \"8a8ceafbbdf645d0cf12f0919d6211d641aa5423\"\n    need(run[\"id\"] == 50420577186 and run[\"head_sha\"] == head and\n         run[\"head_branch\"] == \"codex/hia-shared-vm-8180\" and\n         run[\"path\"] == \".github/workflows/hia-hash-tool-resolution-once.yml\" and\n         run[\"run_attempt\"] == 1 and run[\"event\"] == \"push\" and\n         run[\"repository\"][\"full_name\"] == \"TrillionniumFoundation/HeptaKernel\" and\n         run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"failure\",\n         \"complete original tool-resolution run failed\")\n    need(jobs[\"total_count\"] == 2 and len(jobs[\"jobs\"]) == 2 and\n         {x[\"id\"] for x in jobs[\"jobs\"]} == {155569594854, 155569595226},\n         \"complete original two-job response\")\n    evidence = {}\n    for component, job_id in ((\"byte\", 155569594854), (\"integer\", 155569595226)):\n        job = next(x for x in jobs[\"jobs\"] if x[\"id\"] == job_id)\n        need(job[\"run_id\"] == run[\"id\"] and job[\"head_sha\"] == head and\n             job[\"run_attempt\"] == 1 and job[\"name\"] == \"finite-component (\" + component + \")\" and\n             job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"failure\" and\n             type(job[\"runner_id\"]) is int and job[\"runner_id\"] > 0,\n             \"original component job failed on its assigned runner\")\n        step_names = [\n            \"Check out the exact source and selected immutable compiler transports\",\n            \"Verify the exact clean source commit\",\n            \"Run the bounded fresh component validation\",\n            \"Recheck the exact tracked sources\",\n            \"Read complete saved outputs into bounded immutable log chunks\",\n            \"Preserve the complete original scene and all failures\",\n        ]\n        selected_steps = [x for x in job[\"steps\"] if x[\"name\"] in step_names]\n        need([x[\"name\"] for x in selected_steps] == step_names and\n             [x[\"conclusion\"] for x in selected_steps] ==\n             [\"success\", \"success\", \"failure\", \"success\", \"success\", \"success\"] and\n             all(x[\"status\"] == \"completed\" for x in job[\"steps\"]),\n             \"original failed subject step and successful complete preservation\")\n        report_raw = raw[\"prior_tool_\" + component + \"_report\"]\n        report = json_data(report_raw)\n        zero = {\"GCC\": 0, \"compiler\": 0, \"native\": 0}\n        need(report[\"schema\"] == \"heptakernel.hia-hash-components-ci-result.v1\" and\n             report[\"status\"] == \"FAIL\" and report[\"component\"] == component and\n             report[\"subject_attempts\"] == zero and report[\"subject_launches\"] == zero and\n             report[\"commands\"] == [] and report[\"final_ownership_closure\"] ==\n             {\"closed\": True, \"reaped\": [], \"signals\": [], \"status\": \"NO_SUBJECT_ATTEMPTED\"} and\n             all(report[x] is None for x in (\"object\", \"native\", \"linked\", \"restoration\")) and\n             report[\"error\"] == {\n                 \"message\": \"[Errno 2] No such file or directory: '/usr/lib/gcc/x86_64-linux-gnu/13/cc1'\",\n                 \"type\": \"FileNotFoundError\"} and\n             report[\"github\"] == {\"GITHUB_JOB\": \"finite-component\", \"GITHUB_RUN_ATTEMPT\": \"1\",\n                 \"GITHUB_RUN_ID\": \"50420577186\", \"GITHUB_SHA\": head},\n             \"prior tool-resolution failed before any subject attempt\")\n        log_raw = raw[\"prior_tool_\" + component + \"_log\"]\n        need(len(log_raw) <= 1024 * 1024, \"bounded whole original job log\")\n        frames = []\n        for line in log_raw.decode(\"utf-8\").splitlines():\n            match = re.fullmatch(r\"\\d{4}-\\d{2}-\\d{2}T[^ ]+Z (HEPTAKERNEL_READBACK_[A-Z_]+) (.*)\", line)\n            if match:\n                frames.append((match.group(1), json_data(match.group(2).encode(\"utf-8\"))))\n        need([x[0] for x in frames] == [\n             \"HEPTAKERNEL_READBACK_BEGIN\", \"HEPTAKERNEL_READBACK_PART\",\n             \"HEPTAKERNEL_READBACK_END\", \"HEPTAKERNEL_READBACK_MISSING\",\n             \"HEPTAKERNEL_READBACK_MISSING\"], \"whole original report and two absent executable files\")\n        begin, part, end, missing_object, missing_native = [x[1] for x in frames]\n        ident = identity(report_raw)\n        need(begin == end == {\"chunks\": 1, \"component\": component,\n             \"identity\": ident, \"name\": \"report.json\"} and\n             set(part) == {\"base64\", \"component\", \"index\", \"name\", \"offset\", \"sha256\"} and\n             part[\"component\"] == component and part[\"name\"] == \"report.json\" and\n             part[\"index\"] == 0 and part[\"offset\"] == 0 and part[\"sha256\"] == ident[\"sha256\"],\n             \"complete original report readback frame metadata\")\n        need(base64.b64decode(part[\"base64\"], validate=True) == report_raw and\n             base64.b64encode(report_raw).decode(\"ascii\") == part[\"base64\"] and\n             missing_object == {\"component\": component, \"name\": \"subject.o\"} and\n             missing_native == {\"component\": component, \"name\": \"native\"},\n             \"all original report bytes and exact missing outputs\")\n        evidence[component] = {\"job_id\": job_id, \"report\": ident, \"full_job_log\": identity(log_raw),\n            \"subject_attempts\": zero, \"subject_launches\": zero,\n            \"ownership_closed\": True, \"original_job_rerun\": False}\n    need(os.environ.get(\"GITHUB_RUN_ID\") not in (\"50410900707\", \"50420577186\") and\n         os.environ.get(\"GITHUB_SHA\") not in\n             (\"086e92c723952ec2a6ea9015a969922bfa8d474c\", head),\n         \"new run and source commit; no original rerun\")\n    return {\"status\": \"BOTH_ORIGINAL_TOOL_RESOLUTION_JOBS_CLOSED_WITH_ZERO_SUBJECT_ATTEMPTS\",\n        \"run_id\": run[\"id\"], \"head_sha\": head, \"attempt\": 1,\n        \"complete_run\": identity(raw[\"prior_tool_run\"]),\n        \"complete_jobs\": identity(raw[\"prior_tool_jobs\"]), \"components\": evidence,\n        \"prior_source_inputs\": {role: identity(raw[role]) for role in\n            (\"prior_tool_runner\", \"prior_tool_request\", \"prior_tool_workflow\")}}\n\n\ndef admit(ctx, repo, component):"
+    },
+    {
+      "before": "\"heptakernel.hia-hash-components-ci-request.v2\"",
+      "after": "\"heptakernel.hia-hash-components-ci-request.v3\""
+    },
+    {
+      "before": "request[\"campaign\"] == \"hia-hash-components-8180-tool-resolution-01\"",
+      "after": "request[\"campaign\"] == CAMPAIGN"
+    },
+    {
+      "before": "             \"prior_integer_zero_subject_report\", \"prior_byte_zero_subject_report\"] + [\"archive_part/%02d\" % i for i in range(16)]",
+      "after": "             \"prior_integer_zero_subject_report\", \"prior_byte_zero_subject_report\",\n             \"prior_tool_runner\", \"prior_tool_request\", \"prior_tool_workflow\",\n             \"prior_tool_run\", \"prior_tool_jobs\", \"prior_tool_byte_report\", \"prior_tool_byte_log\",\n             \"prior_tool_integer_report\", \"prior_tool_integer_log\"] + [\"archive_part/%02d\" % i for i in range(16)]"
+    },
+    {
+      "before": "    own_defs = functions_in(raw[\"runner\"])",
+      "after": "    ctx[\"prior_tool_resolution_failure\"] = verify_prior_tool_resolution(raw)\n    own_defs = functions_in(raw[\"runner\"])"
+    },
+    {
+      "before": "    libexec = Path(\"/usr/lib/gcc/x86_64-linux-gnu\") / major",
+      "after": "    need(request[\"gcc_libexec_prefix\"] == \"/usr/libexec/gcc/x86_64-linux-gnu\",\n         \"Ubuntu 24.04 native GCC libexec directory, not its library directory\")\n    libexec = Path(request[\"gcc_libexec_prefix\"]) / major"
+    },
+    {
+      "before": "         \"resolved GCC major agrees with selected libexec directory\")",
+      "after": "         \"resolved GCC major agrees with selected libexec directory\")\n    ctx[\"tool_resolution\"] = {\"canonical_gcc\": str(gcc_path), \"major\": major,\n        \"libexec\": str(libexec), \"discovery_subprocesses\": 0}"
+    },
+    {
+      "before": "    need(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"only the first CI run attempt\")",
+      "after": "    need(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"only the first CI run attempt\")\n    need(os.environ.get(\"GITHUB_REPOSITORY\") == \"TrillionniumFoundation/HeptaKernel\" and\n         os.environ.get(\"GITHUB_REF\") == \"refs/heads/codex/hia-shared-vm-8180\" and\n         os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\" and\n         os.environ.get(\"GITHUB_JOB\") == \"finite-component\" and\n         os.environ.get(\"GITHUB_WORKFLOW_SHA\") == os.environ.get(\"GITHUB_SHA\") and\n         os.environ.get(\"GITHUB_WORKFLOW_REF\") ==\n         \"TrillionniumFoundation/HeptaKernel/.github/workflows/hia-hash-libexec-once.yml@refs/heads/codex/hia-shared-vm-8180\",\n         \"exact new workflow context\")"
+    },
+    {
+      "before": "            report = {\"schema\":\"heptakernel.hia-hash-components-ci-result.v1\",\n                \"status\":\"PASS\" if succeeded else \"FAIL\",\"component\":args.component,",
+      "after": "            report = {\"schema\":\"heptakernel.hia-hash-components-ci-result.v1\",\n                \"status\":\"PASS\" if succeeded else \"FAIL\",\"component\":args.component,\n                \"campaign\":CAMPAIGN,\"prior_tool_resolution_failure\":ctx.get(\"prior_tool_resolution_failure\"),\n                \"tool_resolution\":ctx.get(\"tool_resolution\"),"
+    },
+    {
+      "before": "for key in (\"GITHUB_RUN_ID\",\"GITHUB_RUN_ATTEMPT\",\"GITHUB_SHA\",\"GITHUB_JOB\")",
+      "after": "for key in (\"GITHUB_REPOSITORY\",\"GITHUB_REF\",\"GITHUB_EVENT_NAME\",\"GITHUB_RUN_ID\",\"GITHUB_RUN_ATTEMPT\",\"GITHUB_SHA\",\"GITHUB_JOB\",\"GITHUB_WORKFLOW_REF\",\"GITHUB_WORKFLOW_SHA\")"
+    }
+  ],
+  "whole_source_forward_and_reverse_equal": true,
+  "changed_original_functions": [
+    "admit",
+    "main"
+  ],
+  "added_function": "verify_prior_tool_resolution",
+  "whole_unchanged_functions": [
+    {
+      "name": "need",
+      "bytes": 78,
+      "sha256": "8680f80235c972cf17cb7f830193aea0427aa91802793896cbf9ba584a48cdcc",
+      "git_blob": "e1fc43e2a5fb326177d18c9008096b80269a52c0"
+    },
+    {
+      "name": "identity",
+      "bytes": 192,
+      "sha256": "33dca42dd4b7e7aa2d33b670ed9b329510dfd11dd78c11f807e4555a74f33203",
+      "git_blob": "9329ec6bcd5f4c919d5ca44b4f61845d0c497b59"
+    },
+    {
+      "name": "canonical_object",
+      "bytes": 4046,
+      "sha256": "f4edf5d76db85b71083066102cbbe7fd236d04556f84ee726dc423b3e58b6860",
+      "git_blob": "f164d518d41bf9742ac84e85914c12612ddd167b"
+    },
+    {
+      "name": "owned_child_pids",
+      "bytes": 2268,
+      "sha256": "29f1e0de0b148cb9387800e2ed41d602fe1406218618dc2adf653a742a6d7333",
+      "git_blob": "faa75c32ba15ff6649e14ee1d51c9180e8393d49"
+    },
+    {
+      "name": "begin_child_ownership",
+      "bytes": 1247,
+      "sha256": "37387e57d93e3ef2b11005585bb72ed85391f9f1ef7f6bca8d540ebd2509defd",
+      "git_blob": "f61acb9c0f4ee060a0d0da80ec87c4ed1b68f68f"
+    },
+    {
+      "name": "close_owned_descendants",
+      "bytes": 4234,
+      "sha256": "604c3eeabf69cfdd298d35d7cf8df05e299c74f8e52c25a9856d3b0799e85ea8",
+      "git_blob": "429aff09ce40164fec5c90889ef3e38188f13015"
+    },
+    {
+      "name": "wrapper_stop_signal",
+      "bytes": 116,
+      "sha256": "2bed862e4fec4d4a3381d499a95d394d1be5c1b82c8debe543e51209962539ef",
+      "git_blob": "492f697d096e8bfd82f89ac8a6d743bb5b905441"
+    },
+    {
+      "name": "exact_id",
+      "bytes": 395,
+      "sha256": "b84eca9cc4d47220fa6999d79355189bbfb93b3de69988f9f8b9d6af7e947f02",
+      "git_blob": "7bca71db9f5b2933d73adadbe2b114fbf86214e3"
+    },
+    {
+      "name": "read_whole",
+      "bytes": 644,
+      "sha256": "b991cb71a82f70c22d66d74969db0f1ab9a835b00fca5e03cb48d9d8a555a2cc",
+      "git_blob": "be963760836c0db4000614d8fc07b46218318895"
+    },
+    {
+      "name": "json_data",
+      "bytes": 372,
+      "sha256": "ec3d9d8a2857962038794cb2631d8ff76f21606ea845dbd8b7bcf8cd868fe6bd",
+      "git_blob": "32de2b9afc10a698a8bcbf5fff1ef19f04f1e69d"
+    },
+    {
+      "name": "relative",
+      "bytes": 305,
+      "sha256": "3a02e29787abd7b6345cbc847b6a3f64eaf2e80e3766aa7dd61d876224326f18",
+      "git_blob": "c162f714cc4d4e2fc3d633383df9d3ca46aa0ad0"
+    },
+    {
+      "name": "under",
+      "bytes": 258,
+      "sha256": "38973c2adb5e5dac755c155b5801118865abdf381fdf56e6187590b7d954493e",
+      "git_blob": "f8cdc63fd557e1fbbb742831d23e642f2e011c4e"
+    },
+    {
+      "name": "tree_rows",
+      "bytes": 843,
+      "sha256": "4516b6c537106b8b0846ad458146545deb44b9e5898bd2ea2fb421ccde792e26",
+      "git_blob": "d94c1e4dc4fe3ae4c7a9f6fbf6c0c96929de8f64"
+    },
+    {
+      "name": "charge",
+      "bytes": 1521,
+      "sha256": "aae34755624ef0d00bb3a60c98a422de2012b2c8ad7cfd7d6f6c33469973ee2f",
+      "git_blob": "26fd69e506243cd918a14d0f5653167999563016"
+    },
+    {
+      "name": "put",
+      "bytes": 661,
+      "sha256": "7d5af38cfae538a8576bf7aa37560a8f6d9e4b055a98d78a90729a616ee87005",
+      "git_blob": "2400d001eeee5bef4c85b88ad853c94f4d183abc"
+    },
+    {
+      "name": "put_json",
+      "bytes": 244,
+      "sha256": "85b535d34584e8fca814e000086f2d62999134e23ca93c3cbacabf1ebb0df02a",
+      "git_blob": "4ff6d4ef4e7e5d4a22ed08fae72648123bc3881a"
+    },
+    {
+      "name": "functions_in",
+      "bytes": 199,
+      "sha256": "332da88951cf21997cffd7b2c89dd9140c009d4e401fd363471e3d108637dd70",
+      "git_blob": "885f940ec35b095c451d0ef33c774dabae5d8e0e"
+    },
+    {
+      "name": "child_limits",
+      "bytes": 282,
+      "sha256": "30ebf0a6287571575a6da01e7255c411bb8ab555eb33600ed43149e3e875afd8",
+      "git_blob": "1965ec3148503d6aa36dee30c44ec63a19fd9ec0"
+    },
+    {
+      "name": "elf_view",
+      "bytes": 2618,
+      "sha256": "afb358289448825cf26068ec334ade100fe76d905d705a54c9b97163b056e33a",
+      "git_blob": "728ba04c25a9d83d58615a77e79e56af9117da8f"
+    },
+    {
+      "name": "verify_linked",
+      "bytes": 3101,
+      "sha256": "2b3bc871b744d0f7b0eaba0dad4e887a689aed87aa290e970e34d0bcac9eb084",
+      "git_blob": "fee31c8da5a04b8cbae53ffdddff6aabd25003fc"
+    },
+    {
+      "name": "invoke",
+      "bytes": 3626,
+      "sha256": "518da99be14ce4e911407464c2c3fa86c49163176eb5f54e3ca4d86c964397fb",
+      "git_blob": "734907f52486a80899e546c85e752153e5f73c25"
+    },
+    {
+      "name": "restore_original",
+      "bytes": 3774,
+      "sha256": "a127ad33dc3b39d13719faea26b2c7817013b8eb86e7c714334be6ad298a6bf9",
+      "git_blob": "15975b416d9828cbe5f4abd1f7b52c724aa31c54"
+    },
+    {
+      "name": "run_component",
+      "bytes": 3629,
+      "sha256": "decf006325ea1c5b42648e117ab970db0da203eed71fda6836188a6049832110",
+      "git_blob": "c49783ef64ab99dfa0e094155b95b5905009861c"
+    },
+    {
+      "name": "postcheck",
+      "bytes": 696,
+      "sha256": "da547f3213f307b383dc637bc69243b334875b98d28bb17c7a2a98fe31b05ff4",
+      "git_blob": "03c668340368b8c7983ee1f2031da8758e8b8fa5"
+    }
+  ],
+  "old_workflow": {
+    "bytes": 8222,
+    "sha256": "0d70dca5f0ddf59d4ff8825fa202b9b02c3eafa9edd78afa8e40a570fccba096",
+    "git_blob": "a5e20b79b854f01009bec4f9d3ebae6e91a60553"
+  },
+  "new_workflow": {
+    "path": "validation/hia-hash-libexec-ci-8180/activate-workflow.yml.in",
+    "mode": "100644",
+    "bytes": 9010,
+    "sha256": "25a3d5904063ba0584ac474fe5ac5d9f29a82fd50d668bc184b332c9e14b2336",
+    "git_blob": "e85bc45698e8c38ef808d0fdd61a79a4fcaa24e3"
+  },
+  "workflow_replacements": [
+    {
+      "before": "name: Validate HIA hash components with observed GCC tool paths once",
+      "after": "name: Validate HIA hash components with Ubuntu libexec paths once",
+      "count": 1
+    },
+    {
+      "before": "hia-hash-tool-resolution-once.yml",
+      "after": "hia-hash-libexec-once.yml",
+      "count": 2
+    },
+    {
+      "before": "hia-hash-components-8180-tool-resolution-01",
+      "after": "hia-hash-components-8180-libexec-01",
+      "count": 1
+    },
+    {
+      "before": "HEPTAKERNEL_REQUEST_BYTES: \"16480\"",
+      "after": "HEPTAKERNEL_REQUEST_BYTES: \"19938\"",
+      "count": 1
+    },
+    {
+      "before": "HEPTAKERNEL_REQUEST_SHA256: \"d97e6d03eb545e6db805513e2f6a724f16421125fd69b89cdcbbbbd47003df35\"",
+      "after": "HEPTAKERNEL_REQUEST_SHA256: \"10685900d36289147e53fc42b949032fdffb89ac67ea38a98e723893e999255a\"",
+      "count": 1
+    },
+    {
+      "before": "HEPTAKERNEL_REQUEST_GIT_BLOB: \"cde4f1e2969934cb24c773ad562fe140bfc284d8\"",
+      "after": "HEPTAKERNEL_REQUEST_GIT_BLOB: \"0e0a1d3fc2a347e34bbf9b909053376bbb6b9955\"",
+      "count": 1
+    },
+    {
+      "before": "          sparse-checkout: |\n            /.github/workflows/hia-hash-libexec-once.yml\n            /validation/hia-hash-components-ci-8180/request.json\n            /validation/hia-hash-components-ci-8180/actual-integer-preflight-failure/report.json\n            /validation/hia-hash-components-ci-8180/actual-byte-preflight-failure/report.json\n            /tools/validate_hia_hash_components_once.py\n            /tools/restore_linux_vm_commit_policy_views_compiler.py.in\n            /validation/hia-hash-components-ci-8180/inputs/original-owner.py\n            /validation/hia-hash-components-ci-8180/inputs/original-frame.py\n            /validation/brk-mlock-original-compile-8180/archive-manifest.json\n            /validation/brk-mlock-original-compile-8180/original-report.json\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0000.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0001.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0002.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0003.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0004.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0005.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0006.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0007.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0008.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0009.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0010.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0011.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0012.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0013.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0014.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0015.b64\n            /src/linux_hash_integer.hepta.in\n            /tests/linux_hash_integer_native.c\n            /validation/linux-hash-integer-source-8180/fixture-expected-stdout.json\n            /validation/linux-hash-integer-source-8180/expected-metadata.hex\n            /tests/linux_hash_integer_reference.h\n            /src/linux_jhash_checked.hepta.in\n            /tests/linux_jhash_native.c\n            /validation/linux-jhash-checked-source-8180/fixture/expected-native.stdout\n            /validation/linux-jhash-checked-source-8180/expected-metadata.hex\n            /tests/linux_jhash_reference.h\n            /tests/linux_jhash2_reference.h\n",
+      "after": "          sparse-checkout: |\n            /.github/workflows/hia-hash-libexec-once.yml\n            /validation/hia-hash-libexec-ci-8180/request.json\n            /tools/restore_linux_vm_commit_policy_views_compiler.py.in\n            /validation/hia-hash-components-ci-8180/inputs/original-owner.py\n            /validation/hia-hash-components-ci-8180/inputs/original-frame.py\n            /validation/brk-mlock-original-compile-8180/archive-manifest.json\n            /validation/brk-mlock-original-compile-8180/original-report.json\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0000.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0001.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0002.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0003.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0004.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0005.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0006.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0007.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0008.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0009.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0010.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0011.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0012.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0013.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0014.b64\n            /validation/brk-mlock-original-compile-8180/parts/originals.tar.gz.part-0015.b64\n            /src/linux_hash_integer.hepta.in\n            /tests/linux_hash_integer_native.c\n            /validation/linux-hash-integer-source-8180/fixture-expected-stdout.json\n            /validation/linux-hash-integer-source-8180/expected-metadata.hex\n            /tests/linux_hash_integer_reference.h\n            /src/linux_jhash_checked.hepta.in\n            /tests/linux_jhash_native.c\n            /validation/linux-jhash-checked-source-8180/fixture/expected-native.stdout\n            /validation/linux-jhash-checked-source-8180/expected-metadata.hex\n            /tests/linux_jhash_reference.h\n            /tests/linux_jhash2_reference.h\n            /tools/validate_hia_hash_libexec_once.py\n            /validation/hia-hash-components-ci-8180/actual-integer-preflight-failure/report.json\n            /validation/hia-hash-components-ci-8180/actual-byte-preflight-failure/report.json\n            /tools/validate_hia_hash_components_once.py\n            /validation/hia-hash-components-ci-8180/request.json\n            /.github/workflows/hia-hash-tool-resolution-once.yml\n            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/original-run.json\n            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/original-jobs.json\n            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/byte/report.json\n            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/byte/full-job.log\n            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/integer/report.json\n            /validation/hia-hash-tool-resolution-ci-8180/original-preflight-failure/integer/full-job.log\n",
+      "count": 1
+    },
+    {
+      "before": "tools/validate_hia_hash_components_once.py --repo",
+      "after": "tools/validate_hia_hash_libexec_once.py --repo",
+      "count": 1
+    },
+    {
+      "before": "heptakernel-hia-hash-tool-resolution-8180-01-",
+      "after": "heptakernel-hia-hash-libexec-8180-01-",
+      "count": 3
+    },
+    {
+      "before": "name: hia-hash-tool-resolution-${{ matrix.component }}-${{ github.sha }}-${{ github.run_id }}",
+      "after": "name: hia-hash-libexec-${{ matrix.component }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}",
+      "count": 1
+    },
+    {
+      "before": "          retention-days: 14\n          if-no-files-found: error",
+      "after": "          retention-days: 14\n          overwrite: false\n          if-no-files-found: error",
+      "count": 1
+    }
+  ],
+  "request": {
+    "path": "validation/hia-hash-libexec-ci-8180/request.json",
+    "mode": "100644",
+    "bytes": 19938,
+    "sha256": "10685900d36289147e53fc42b949032fdffb89ac67ea38a98e723893e999255a",
+    "git_blob": "0e0a1d3fc2a347e34bbf9b909053376bbb6b9955"
+  },
+  "official_sources": [
+    {
+      "url": "https://packages.ubuntu.com/noble/amd64/cpp-13-x86-64-linux-gnu/filelist",
+      "fact": "cc1 is installed under /usr/libexec/gcc/x86_64-linux-gnu/13/cc1."
+    },
+    {
+      "url": "https://packages.ubuntu.com/noble/amd64/gcc-13-x86-64-linux-gnu/filelist",
+      "fact": "collect2 is installed under /usr/libexec/gcc/x86_64-linux-gnu/13/collect2."
+    }
+  ],
+  "limits": {
+    "HIA_calls": 0,
+    "GCC_calls": 0,
+    "native_calls": 0,
+    "Python_syntax_execution": false,
+    "no_new_host_tool_identity_observed_yet": true
+  }
+}
