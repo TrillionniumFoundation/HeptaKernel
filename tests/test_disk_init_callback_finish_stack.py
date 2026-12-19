@@ -32,7 +32,10 @@ def run_controls(runtime_report, output):
         assert baseline == built['callback_finish_stack_proof']
         assert baseline['status'] == 'PASS'
         assert baseline['initial_stack_bytes'] == 224
-        assert baseline['finish_peak_stack_bytes'] == 224+8+baseline['finish_transitive_bound_bytes']
+        assert baseline['standalone_finish_provider_peak_stack_bytes'] == 224+8+baseline['finish_transitive_bound_bytes']
+        assert baseline['callback_dispatch_transport_bound'] is True
+        assert baseline['finish_peak_stack_bytes'] == 224+8+baseline['dispatch_transitive_bound_bytes']
+        assert baseline['component_bounds']['normal_callback_completion'] == baseline['finish_peak_stack_bytes']
         assert baseline['required_stack_bytes'] == 3*baseline['maximum_stack_bytes']+4096 <= 262144
         assert baseline['transport']['stack_debt_after_ret'] == 160
         assert baseline['transport']['callback_entry_debt_after_epilogue'] == 168
