@@ -1,0 +1,38 @@
+import base64, hashlib, io, json, os, stat, urllib.request, zipfile
+from pathlib import Path
+url = os.environ["ORIGINAL_ARTIFACT_DOWNLOAD_URL"]
+expected = [{"path":"ci-report.json","bytes":21765,"sha256":"c0d7358319f20d4b4061c8e52b698ca6eb2e09e23e01ae0412e5c36616439f61","git_blob":"1d32833361f456511e74e93ccd4362d99e89783c"},{"path":"models.stdout","bytes":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","git_blob":"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"},{"path":"models.stderr","bytes":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","git_blob":"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"},{"path":"binding-receipt.json","bytes":107862,"sha256":"e3c7d8f3d245282d46ca4d3c0bf6c8291066de65977d4f1d9d5fd42263421b76","git_blob":"027ad32329d02fdc819e4a42882d857d1bcf727a"},{"path":"binding-readback.json","bytes":11862,"sha256":"29200f37ca0ac46339d7a897a669838d5870a2bf632b5ccea7d5c81d28b17843","git_blob":"67880a33819473fd0a9030104cd22e17faeb75b0"},{"path":"stream-summary.json","bytes":823,"sha256":"a467e8e254eb4bbfe94dfa1e17b0c59454f179c265a4fd9f97e881430c2e23bd","git_blob":"a164738bc7104b4697518aae3647259e07571962"},{"path":"emitter-report.json","bytes":4498,"sha256":"7bd9a6eb125ee3a07bd8047b15aca5b61255e3fe9eeaa1bfd2799041c456b48d","git_blob":"42293546f451d38a0982df23df8970c1ce3fc846"},{"path":"emitter-counters.json","bytes":3492,"sha256":"b4d87d7b69ff6b7131c1ade6e34006c3ff654fde3996886ba935263eec05ee39","git_blob":"dad401ba68b04e52b0a72ef49244c93794c18a2c"},{"path":"execution-start.json","bytes":6135,"sha256":"232c7945ba7ca7a1fed626198dd31657f2dede9cac1b1c55028f7fdc5ec8dba9","git_blob":"9cba09ad32962b5cec2f22dbd90d484b0bb6136c"},{"path":"execution-terminal.json","bytes":639,"sha256":"7c2f715a7db6fa4cf22071bad8ccab4a4a81d11b31741facfc55abf5687f4253","git_blob":"96da31dcd08d479ff106902c3bac79fee3e22836"}]
+out = Path("/workspace/scratch/8180d1087e74/source-review-02/original-model-ci-artifact-01")
+out.mkdir(mode=0o700, parents=True, exist_ok=True)
+target = out / "original-artifact.zip"
+if target.exists(): raise SystemExit("refuse existing artifact")
+with urllib.request.urlopen(url, timeout=25) as response:
+    if response.status != 200: raise ValueError("HTTP status")
+    raw = response.read(36163)
+if len(raw) != 36162 or hashlib.sha256(raw).hexdigest() != "5ed673afba9bfddcc06901491ae025bf7a6bc47a34f49bbce93db05670319061": raise ValueError("whole ZIP identity")
+fd = os.open(target, os.O_WRONLY|os.O_CREAT|os.O_EXCL, 0o600)
+with os.fdopen(fd,"wb") as f: f.write(raw)
+if target.read_bytes() != raw: raise ValueError("ZIP readback")
+records = []
+with zipfile.ZipFile(io.BytesIO(raw), "r") as z:
+    infos = z.infolist()
+    if len(infos) != len(expected): raise ValueError("member count")
+    want = {e["path"]: e for e in expected}
+    seen = set()
+    for info in infos:
+        name = info.filename
+        if name in seen or name not in want or "\\" in name or name.startswith("/") or any(x in ("", ".", "..") for x in name.split("/")): raise ValueError("member path")
+        seen.add(name)
+        mode = info.external_attr >> 16
+        if info.is_dir() or stat.S_ISLNK(mode) or stat.S_IFMT(mode) not in (0,stat.S_IFREG): raise ValueError("nonregular member")
+        if info.flag_bits & 1 or info.file_size != want[name]["bytes"] or info.file_size > 108000: raise ValueError("member bounds")
+        body = z.read(info)
+        identity = {"bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(), "git_blob": hashlib.sha1(b"blob "+str(len(body)).encode()+b"\0"+body).hexdigest()}
+        if any(identity[k] != want[name][k] for k in identity): raise ValueError("member identity")
+        records.append({"path":name,**identity,"ZIP_external_mode":mode,"ZIP_flag_bits":info.flag_bits,"ZIP_CRC32":format(info.CRC,"08x"),"matches_original_log_saved_payload":True})
+    if seen != set(want): raise ValueError("missing member")
+report = {"schema":"heptakernel.original-model-artifact-data-check.v1","status":"PASS_ORIGINAL_ZIP_AND_TEN_SAVED_PAYLOAD_IDENTITIES","artifact_id":17289255787,"run_id":50426370868,"run_attempt":1,"job_id":155588832960,"head_sha":"87212a441f610a90d4e29c797c0a1b911977ecf3","ZIP":{"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),"whole_bytes_match_original_server_digest":True,"local_readback_equal":True},"files":records,"file_count":len(records),"file_bytes":sum(e["bytes"] for e in records),"original_saved_JSON_reserialized":False,"extracted_files":0,"project_methods":0,"compiler_calls":0,"model_calls":0,"native_calls":0,"workflow_dispatches":0}
+(out/"artifact-data-check.json").write_text(json.dumps(report,indent=2)+"\n")
+b64=base64.b64encode(raw).decode()
+(out/"original-artifact.zip.base64").write_text(b64+"\n")
+print(json.dumps({"report":report,"archive_base64":b64}))
