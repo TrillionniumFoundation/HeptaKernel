@@ -1,0 +1,318 @@
+{
+  "schema": "heptakernel.tcp6-bound-fixture-call-source-contract.v1",
+  "status": "UNASSEMBLED_INDEPENDENT_FIXTURE_ADAPTER_SOURCE",
+  "source": {
+    "path": "tests/fixtures/tcp6_retransmit_clock_bound_call.inc.S",
+    "git_blob": "434d4d0a601f6b2317dedba204a7856c7a87de97",
+    "bytes": 2254,
+    "sha256": "5c99a54d1b799625a8e7040adb2ecdf7746aab46f9141f5ed483c4b4bdc64239"
+  },
+  "hia_target": {
+    "path": "src/net_tcp6_retransmit_clock_sample_bound.hepta.in",
+    "git_blob": "7f842d8bd64f84ef2818072d483f5806f4833c32",
+    "bytes": 95382,
+    "sha256": "1d15b78fb8b18ae314d48eae9eceac7eb831b695a03ba9ba0c1bce0bac4ecd8b",
+    "fixed_source_commit": "76de9f02af5746c6e75f371fbf446c64e31d79fb",
+    "review_scope": "complete frozen author/ROOT/K source review; not re-executed"
+  },
+  "role": "NON-HIA assembly glue for one fixture invocation. The TCP/deadline/clock algorithms remain the already-frozen HIA source; this file is not an HIA kernel implementation or a selected guest path.",
+  "selection": {
+    "current_default_fixture_changed": false,
+    "current_builders_changed": false,
+    "current_owner_adapter_changed": false,
+    "selected_by_any_build_target_in_this_packet": false
+  },
+  "implicit_fixture_entry": {
+    "symbol": "rt_call_bound",
+    "operation": {
+      "register": "RDI",
+      "interpretation": "full u64",
+      "accepted": [
+        1,
+        2,
+        3
+      ],
+      "names": [
+        "TX_DONE",
+        "ACK synchronization",
+        "POLL"
+      ]
+    },
+    "output_slot": {
+      "register": "R15",
+      "interpretation": "full u64",
+      "accepted_minimum": 0,
+      "accepted_maximum": 15,
+      "checked_for_every_operation": true
+    },
+    "entry_rsp_mod_16": 8,
+    "why_not_a_public_C_signature": "R15 is an existing fixture loop register, not a seventh SysV argument. This adapter is called only by an explicitly adapted fixture that honors this implicit input."
+  },
+  "data_dependencies": [
+    {
+      "symbol": "DMA",
+      "kind": "assembler absolute constant",
+      "required_value": "0x400000",
+      "source": "tests/fixtures/net_tcp6_retransmit.S",
+      "effect": "Used only to construct the output address."
+    },
+    {
+      "symbol": "tcp_state",
+      "kind": "global object from existing owner adapter",
+      "minimum_bytes": 640,
+      "view_bytes": 640,
+      "access": "passed as readbuf; this adapter does not dereference it"
+    },
+    {
+      "symbol": "rt_timer",
+      "kind": "object supplied by future fixture storage definition",
+      "minimum_bytes": 160,
+      "view_bytes": 160,
+      "access": "adapter header writes and mutable HIA view"
+    },
+    {
+      "symbol": "rt_submission",
+      "kind": "saved global submission-ticket object supplied by fixture",
+      "minimum_bytes": 16,
+      "access": "two qword reads only for TX_DONE"
+    }
+  ],
+  "storage_and_symbol_rules": {
+    "new_storage_definitions": 0,
+    "new_global_definitions": [
+      "rt_call_bound"
+    ],
+    "local_labels": [
+      ".Lrt_call_bound_ready",
+      ".Lrt_call_bound_refuse"
+    ],
+    "old_observer_definitions_copied": [],
+    "same_translation_unit": "The old observer's rt_timer and rt_submission are local definitions. They can satisfy this include only in the same assembly translation unit, or after a separately reviewed explicit storage/export arrangement.",
+    "together_with_old_inc": "There is no duplicate definition between this new include and the frozen old tcp6_retransmit_observer.inc.S. Including this file more than once does duplicate its own labels and is forbidden.",
+    "unresolved_old_code": "If the entire old inc remains in the same linked .text, its old rt_call still references native_tcp6_retransmit, clock_sample, rt_sleep and old telemetry. Merely leaving it uncalled does not remove those link dependencies. This packet neither removes those old references nor assumes section garbage collection.",
+    "future_storage_only_option": "An independently reviewed fixture may extract the existing timer/ticket/guard storage and required waits without retaining the old rt_call; no such extraction or default selection is performed here.",
+    "no_zero_storage_assumption": "Operation/ticket header words are overwritten as described; timer state validity and owner provenance remain the HIA contract's obligations."
+  },
+  "command_header": {
+    "invalid_operation_or_slot": {
+      "result": "18446744073709551615",
+      "callee_calls": 0,
+      "explicit_header_writes": 0,
+      "explicit_ticket_reads": 0,
+      "local_pushes": 0
+    },
+    "admitted_direct_writes": [
+      {
+        "range": [
+          0,
+          8
+        ],
+        "value": "full original RDI operation"
+      },
+      {
+        "range": [
+          16,
+          24
+        ],
+        "value": "initial zero; for operation 1 overwritten with saved rt_submission[0,8)"
+      },
+      {
+        "range": [
+          24,
+          32
+        ],
+        "value": "initial zero; for operation 1 overwritten with saved rt_submission[8,16)"
+      }
+    ],
+    "untouched_by_adapter": [
+      [
+        8,
+        16
+      ],
+      [
+        32,
+        160
+      ]
+    ],
+    "ticket_provenance": "The existing rt_send saves timer[112,120) and timer[64,72) before net_submit. Completion uses that saved pair even if owner/timer subsequently change. No ticket is read from current timer state by this adapter.",
+    "effect_order": "Header stores occur before the sole HIA call and its owner/timer/deadline admission. Therefore a later HIA refusal is not a whole-timer zero-write result.",
+    "additional_effects": "HIA may perform declared TCP output/timer writes; f13 may already have changed read/busy counters or PIC/PIT state. No whole-invocation zero-effect guarantee is made."
+  },
+  "hia_public_abi": {
+    "profile": "hepta.hia.program.kernel-buf.v1",
+    "symbol": "native_tcp6_retransmit_clock_sample_bound",
+    "parameter_types": [
+      "readbuf",
+      "mutbuf",
+      "mutbuf"
+    ],
+    "register_words": [
+      {
+        "register": "RDI",
+        "value": "address of tcp_state"
+      },
+      {
+        "register": "RSI",
+        "value": 640
+      },
+      {
+        "register": "RDX",
+        "value": "DMA + 0xa000 + 2048 * original R15"
+      },
+      {
+        "register": "RCX",
+        "value": 2048
+      },
+      {
+        "register": "R8",
+        "value": "address of rt_timer"
+      },
+      {
+        "register": "R9",
+        "value": 160
+      }
+    ],
+    "public_words": 6,
+    "stack_argument_words": 0,
+    "result": {
+      "register": "RAX",
+      "type": "u64",
+      "narrowed_by_adapter": false
+    },
+    "single_call": "There is exactly one textual direct CALL and no backward edge in rt_call_bound. On a locally admitted path it invokes the bound HIA entry once; the fixed HIA entry itself calls f13 once after its view/op guards. No second external clock_sample is called.",
+    "status": "SOURCE_INTERFACE_ONLY; actual compiled public wrapper/ELF/register transport not observed here."
+  },
+  "returns": {
+    "local_invalid": "UINT64_MAX, with no header access or HIA invocation.",
+    "clock_busy": "18446744073709551600 (2^64-16), preserved in all 64 bits if returned by the fixed HIA target.",
+    "clock_error": "18446744073709551615 (UINT64_MAX), preserved. It is indistinguishable from local invalid in the return word alone.",
+    "tcp_domain": "Normal rt_main_bound u32 is zero-extended by the fixed HIA entry, including 4294967295 for TCP/headroom refusal; rt_call_bound does not change it.",
+    "required_caller_classification": [
+      "Compare the entire u64 RAX against the clock-reserved floor 18446744073709551600 before any EAX truncation.",
+      "Only a returned value at most 4294967295 may be classified as the original TCP u32 result. Any intervening value is an unclassified contract failure, not a value to truncate.",
+      "Apply the original operation-specific semantics after full-width classification: ACK/TX_DONE expect TCP 0; POLL accepts TCP 0 or the fixture's separately checked output length. This packet implements neither automatic retry nor new failure policy."
+    ],
+    "flags": "No condition-code preservation is promised."
+  },
+  "stack_and_register_contract": {
+    "precondition": "Normal long-mode call/return with entry stack S congruent to 8 mod 16, sufficient accessible private stack, valid incoming return, and the called public wrapper returning normally. CET/other control-state behavior is not qualified by this source packet.",
+    "admitted_sequence": "Six 8-byte pushes preserve RBP,RBX,R12,R13,R14,R15, then SUB RSP,8. Immediately before CALL, RSP=S-56, congruent to 0 mod 16. CALL supplies the callee return cell [S-64,S-56).",
+    "explicit_saved_register_cells_relative_to_S": [
+      [
+        -8,
+        0
+      ],
+      [
+        -16,
+        -8
+      ],
+      [
+        -24,
+        -16
+      ],
+      [
+        -32,
+        -24
+      ],
+      [
+        -40,
+        -32
+      ],
+      [
+        -48,
+        -40
+      ]
+    ],
+    "unused_padding_relative_to_S": [
+      -56,
+      -48
+    ],
+    "callee_entry_rsp_relative_to_S": -64,
+    "incoming_return_cell_relative_to_S": [
+      0,
+      8
+    ],
+    "result_preservation": "After the HIA CALL, only ADD RSP,8, six POPs, and RET execute. None writes any subregister of RAX; the complete return word is preserved.",
+    "normal_caller_visible_callee_saved": "The six saved fixture registers are restored on normal return, subject to callee/control/private-stack noninterference.",
+    "combined_stack_bound": "Not measured or inherited. The new HIA private frame/call tree and whole linked fixture require their own exact bound; the old 65536-byte reservation alone is not evidence."
+  },
+  "address_geometry": {
+    "formula": "output = 0x400000 + 0xa000 + (slot << 11)",
+    "slot_domain": [
+      0,
+      15
+    ],
+    "output_bytes": 2048,
+    "all_slot_convex_hull": [
+      "0x40a000",
+      "0x412000"
+    ],
+    "last_slot_range": [
+      "0x411800",
+      "0x412000"
+    ],
+    "parent_dma_reservation": [
+      "0x400000",
+      "0x414000"
+    ],
+    "proof": "For 0<=s<=15, 0<=2048*s<=30720 and base+2048*s+2048<=0x412000<0x414000. All sums are far below 2^64 and therefore do not wrap. This is numerical geometry, not observed mapping or ownership.",
+    "all_operation_guard_reason": "ACK and TX_DONE still pass the output view. The full-slot extent is checked even where an operation might eventually produce no bytes."
+  },
+  "physical_and_temporal_premises": [
+    "The 640-byte owner, 160-byte timer, selected 2048-byte output, 16-byte saved ticket, code, and transitive stack/control storage are correctly mapped with required permissions and appropriate lifetimes.",
+    "Timer and saved ticket must be physically disjoint: the adapter zeros command ticket words before reading rt_submission. Output and owner/timer/ticket/control/code must obey the full non-alias contract, not merely distinct virtual symbol names.",
+    "The selected DMA output slot is exclusively writable for this invocation and is not concurrently consumed or modified by an in-flight device transfer.",
+    "Fixed clock reservation at 5373952 is stable and physically disjoint from owner, timer, output, saved ticket, code and stack/control; there are no hidden physical aliases.",
+    "All IF-clear/sole-BSP, IRQ/phase/provenance and strong noninterference premises of the fixed rolling provider and bound HIA source remain in force. Two 32-bit clock loads are not assumed atomic.",
+    "The owner/timer repeated reads and clock L must remain coherent during the call; any pre-existing phase1 deadline must already satisfy the bound source's incoming invariant.",
+    "Actual epoch progress still requires the original clock initialization/IRQ path. f13 normal sampling does not advance the epoch; the separate read and busy-count limits of 1048576 still apply."
+  ],
+  "rolling_and_build_prerequisites": {
+    "original_initializer": "native_pit_prepare currently receives only state and 512; a future independent fixture must pass explicit L in RDX to the newly selected three-argument rolling f10.",
+    "record_capacity": [
+      1,
+      512
+    ],
+    "epoch_limit_maximum": "18446744073709551598",
+    "magic": {
+      "hex": "0x50495452",
+      "decimal": 1346982994,
+      "little_endian_u64": "52 54 49 50 00 00 00 00"
+    },
+    "old_magic": {
+      "hex": "0x50495443",
+      "decimal": 1346982979
+    },
+    "limit_offset": 104,
+    "observable_epoch": "active E<L; E==L changes to terminal phase3 and is not a normal f13 epoch.",
+    "deadline": "A+T<L is strict. No limit/origin/RTO is invented by this adapter; the existing deadline initializer needs an actual latest_origin bound, and a new normal call does not establish future liveness.",
+    "compiler_selection": "Separate appropriate objects: named bound export under kernel-buf, rolling provider under its kernel-tlb-capable chain, and existing raw IRQ profile separately. Ordinary core+f0 mapping is not the bound export ABI.",
+    "source_profile_evidence": [
+      "compatibility/hia-kernel-buffer-profile.json",
+      "compatibility/hia-kernel-buffer-experiment.json",
+      "tools/hia_kernel_buffer_overlay.py",
+      "src/hia_kernel_buffer_compiler.hepta"
+    ],
+    "mixed_profile_linking_qualified": false,
+    "unchanged_old_object_qualifications_transferred": false
+  },
+  "observation_compatibility": {
+    "legacy_rt_record_or_rt_calls_updated": false,
+    "legacy_port_samples_emitted": false,
+    "timer8_contains_this_call_epoch": false,
+    "reason": "The actual epoch is sampled inside HIA and passed directly to rt_main_bound. Replaying the old oracle with timer[8] would use a stale/unsupplied value.",
+    "ring_history": "Capacity is diagnostic retention, not global epoch lifetime; original readers that assume all epochs are present linearly must not be reused unchanged.",
+    "default_observer_inherits_new_qualification": false
+  },
+  "execution": {
+    "assembler": 0,
+    "compiler": 0,
+    "overlay": 0,
+    "hia": 0,
+    "old_test": 0,
+    "new_test": 0,
+    "device": 0,
+    "guest": 0,
+    "refs": 0
+  }
+}

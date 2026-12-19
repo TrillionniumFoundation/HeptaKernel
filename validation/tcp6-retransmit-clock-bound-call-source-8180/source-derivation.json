@@ -1,0 +1,133 @@
+{
+  "schema": "heptakernel.tcp6-bound-fixture-call-source-derivation.v1",
+  "status": "NEW_INDEPENDENT_SOURCE_TEXT",
+  "parent": {
+    "path": "tests/fixtures/tcp6_retransmit_observer.inc.S",
+    "git_blob": "4bb6a49cb4fb6c4c3e2c7ce03468a787413c256b",
+    "bytes": 3090,
+    "sha256": "02629530b8b09e60cb967c233b832aff6911043318f37dddd7c02544a427b36f",
+    "fixed_source_commit": "a47b435b099e7b2edd630fd9fb299d83008ba94c",
+    "review_scope": "complete"
+  },
+  "candidate": {
+    "path": "tests/fixtures/tcp6_retransmit_clock_bound_call.inc.S",
+    "git_blob": "434d4d0a601f6b2317dedba204a7856c7a87de97",
+    "bytes": 2254,
+    "sha256": "5c99a54d1b799625a8e7040adb2ecdf7746aab46f9141f5ed483c4b4bdc64239"
+  },
+  "candidate_file_is_not_a_parent_replacement": true,
+  "parent_function": {
+    "name": "rt_call",
+    "offset": 491,
+    "bytes": 2211,
+    "sha256": "741af4b4091ac4000fe02ba6a49f23fda9897a5cc5189375ea075e6e89b2cc2f",
+    "text": "rt_call:\n    pushq %rbp\n    pushq %rbx\n    pushq %r12\n    pushq %r13\n    pushq %r14\n    pushq %r15\n    subq $8,%rsp\n    movq %rdi,rt_operation(%rip)\nrt_read_time:\n    movq rt_operation(%rip),%rdi\n    addq $16,%rdi\n    call clock_sample\n    cmpq $-16,%rax\n    jne rt_time_returned\n    call rt_sleep\n    jmp rt_read_time\nrt_time_returned:\n    cmpq $-1,%rax\n    je fail64\n    movq %rax,rt_timer+8(%rip)\n    movq rt_operation(%rip),%rax\n    movq %rax,rt_timer(%rip)\n    movq $0,rt_timer+16(%rip)\n    movq $0,rt_timer+24(%rip)\n    cmpq $1,%rax\n    jne rt_command_ready\n    movq rt_submission(%rip),%rax\n    movq %rax,rt_timer+16(%rip)\n    movq rt_submission+8(%rip),%rax\n    movq %rax,rt_timer+24(%rip)\nrt_command_ready:\n    incq rt_calls(%rip)\n    movq rt_calls(%rip),%rax\n    movq %rax,rt_record(%rip)\n    movq %r15,rt_record+16(%rip)\n    movl $MMIO,%ebx\n    movl 0x3810(%rbx),%eax\n    movq %rax,rt_record+24(%rip)\n    movl 0x3818(%rbx),%eax\n    movq %rax,rt_record+32(%rip)\n    movq %r15,%rdx\n    shlq $4,%rdx\n    movl DMA+0x1008(%rdx),%eax\n    movq %rax,rt_record+40(%rip)\n    movl DMA+0x100c(%rdx),%eax\n    movq %rax,rt_record+48(%rip)\n    movq rt_completed_tx(%rip),%rax\n    movq %rax,rt_record+56(%rip)\n    leaq tcp_state(%rip),%rsi\n    leaq rt_record+64(%rip),%rdi\n    movl $80,%ecx\n    rep movsq\n    leaq rt_timer(%rip),%rsi\n    leaq rt_record+704(%rip),%rdi\n    movl $20,%ecx\n    rep movsq\n    leaq tcp_state(%rip),%rdi\n    movl $640,%esi\n    movq %r15,%rdx\n    shlq $11,%rdx\n    addq $(DMA+0xa000),%rdx\n    movl $2048,%ecx\n    leaq rt_timer(%rip),%r8\n    movl $160,%r9d\n    call native_tcp6_retransmit\n    movl %eax,%r12d\n    movq %r12,rt_record+8(%rip)\n    leaq rt_timer(%rip),%rsi\n    leaq rt_record+864(%rip),%rdi\n    movl $20,%ecx\n    rep movsq\n    leaq rt_record(%rip),%rsi\n    movl $1024,%ecx\n    movw $0xef,%dx\n1:  lodsb\n    outb %al,%dx\n    loop 1b\n    testl %r12d,%r12d\n    jz 3f\n    cmpl $-1,%r12d\n    je 3f\n    cmpl $586,%r12d\n    ja fail64\n    movq %r15,%rsi\n    shlq $11,%rsi\n    addq $(DMA+0xa000),%rsi\n    movl %r12d,%ecx\n2:  lodsb\n    outb %al,%dx\n    loop 2b\n3:  movl %r12d,%eax\n    addq $8,%rsp\n    popq %r15\n    popq %r14\n    popq %r13\n    popq %r12\n    popq %rbx\n    popq %rbp\n    ret\n"
+  },
+  "new_function": {
+    "name": "rt_call_bound",
+    "offset": 1231,
+    "bytes": 949,
+    "sha256": "7d7ec61f36a2c988d7fa16d80bf82b072bc86e784274312ec96fb3ef2861ba4a",
+    "text": "rt_call_bound:\n    cmpq $1,%rdi\n    jb .Lrt_call_bound_refuse\n    cmpq $3,%rdi\n    ja .Lrt_call_bound_refuse\n    cmpq $16,%r15\n    jae .Lrt_call_bound_refuse\n    pushq %rbp\n    pushq %rbx\n    pushq %r12\n    pushq %r13\n    pushq %r14\n    pushq %r15\n    subq $8,%rsp\n    movq %rdi,rt_timer(%rip)\n    movq $0,rt_timer+16(%rip)\n    movq $0,rt_timer+24(%rip)\n    cmpq $1,%rdi\n    jne .Lrt_call_bound_ready\n    movq rt_submission(%rip),%rax\n    movq %rax,rt_timer+16(%rip)\n    movq rt_submission+8(%rip),%rax\n    movq %rax,rt_timer+24(%rip)\n.Lrt_call_bound_ready:\n    leaq tcp_state(%rip),%rdi\n    movl $640,%esi\n    movq %r15,%rdx\n    shlq $11,%rdx\n    addq $(DMA+0xa000),%rdx\n    movl $2048,%ecx\n    leaq rt_timer(%rip),%r8\n    movl $160,%r9d\n    call native_tcp6_retransmit_clock_sample_bound\n    addq $8,%rsp\n    popq %r15\n    popq %r14\n    popq %r13\n    popq %r12\n    popq %rbx\n    popq %rbp\n    ret\n.Lrt_call_bound_refuse:\n    movq $-1,%rax\n    ret\n"
+  },
+  "exact_candidate_construction": {
+    "prefix": "/* SPDX-License-Identifier: GPL-2.0-only\n * SOURCE-ONLY NON-HIA fixture call adapter. No default fixture selects this file.\n * Include once in a new 64-bit fixture that supplies DMA, tcp_state[640],\n * rt_timer[160], and the saved rt_submission[16]. No storage is defined here.\n *\n * Input: RDI = operation (1 TX_DONE, 2 ACK, 3 POLL); R15 = output slot [0,16).\n * Entry RSP must be 8 mod 16. IF-clear/sole-BSP/stable-memory and the bound\n * HIA entry's physical-isolation preconditions remain caller obligations.\n *\n * This adapter writes the command header before the HIA entry's guards:\n * timer[0,8) and timer[16,32). It never writes timer[8,16) or the owned suffix.\n * TX_DONE copies the ticket saved before actual DMA submission; other ops\n * leave both ticket words zero. The HIA callee can modify its declared state.\n *\n * Exactly one HIA CALL on an admitted path; no external sample, retry or sleep.\n * RAX is returned as a complete u64. A caller must classify clock sentinels\n * before treating a zero-extended result as the original TCP u32 status.\n * No old rt_record/rt_calls telemetry is emitted or updated by this adapter.\n */\n.section .text,\"ax\",@progbits\n.code64\n.global rt_call_bound\n.type rt_call_bound,@function\n",
+    "body_field": "new_function.text",
+    "suffix": ".size rt_call_bound,.-rt_call_bound\n.section .note.GNU-stack,\"\",@progbits\n",
+    "whole_equal": true
+  },
+  "reversible_single_span_relation": {
+    "scope": "A virtual observer containing the single body replacement; this is not a proposed edit to the old observer.",
+    "offset": 491,
+    "old_bytes": 2211,
+    "new_bytes": 949,
+    "virtual_observer": {
+      "bytes": 1828,
+      "sha256": "f048bc348d3c25df7eda7500adce850d080fb1688354a1d91868338095d16932"
+    },
+    "forward_whole_equal": true,
+    "inverse_whole_equal": true,
+    "outside_old_body_is_unchanged": true
+  },
+  "complete_copied_fragments": [
+    {
+      "role": "six callee-saved pushes and alignment padding",
+      "old_function_offset": 9,
+      "new_function_offset": 158,
+      "bytes": 107,
+      "sha256": "b08d82569aa05029a5b29702bf3b104ce30a4533368d1abc8a0768aadb962844",
+      "text": "    pushq %rbp\n    pushq %rbx\n    pushq %r12\n    pushq %r13\n    pushq %r14\n    pushq %r15\n    subq $8,%rsp\n"
+    },
+    {
+      "role": "saved submission ticket transfer",
+      "old_function_offset": 564,
+      "new_function_offset": 401,
+      "bytes": 134,
+      "sha256": "c66a872c94e2cc1b6f0074cc42dfd404de72761c61c0eb453cc65319b1bec101",
+      "text": "    movq rt_submission(%rip),%rax\n    movq %rax,rt_timer+16(%rip)\n    movq rt_submission+8(%rip),%rax\n    movq %rax,rt_timer+24(%rip)\n"
+    },
+    {
+      "role": "six-register view setup",
+      "old_function_offset": 1395,
+      "new_function_offset": 558,
+      "bytes": 181,
+      "sha256": "9dfa44c61d26a2cc941a03e20f53e7a258903ccfae116d7ad5ca050bca7c11a4",
+      "text": "    leaq tcp_state(%rip),%rdi\n    movl $640,%esi\n    movq %r15,%rdx\n    shlq $11,%rdx\n    addq $(DMA+0xa000),%rdx\n    movl $2048,%ecx\n    leaq rt_timer(%rip),%r8\n    movl $160,%r9d\n"
+    },
+    {
+      "role": "normal epilogue",
+      "old_function_offset": 2102,
+      "new_function_offset": 790,
+      "bytes": 109,
+      "sha256": "97f299ec77ec1b1ec838b8e77e65a94f1cb298634887ba0db34e5d483feb4811",
+      "text": "    addq $8,%rsp\n    popq %r15\n    popq %r14\n    popq %r13\n    popq %r12\n    popq %rbx\n    popq %rbp\n    ret\n"
+    }
+  ],
+  "semantic_changes": [
+    "Explicit unsigned operation 1..3 and slot 0..15 validation before pushes or command-header writes.",
+    "No external clock_sample/rt_sleep/busy loop and no timer[8,16) timestamp write.",
+    "Operation goes directly from RDI to timer[0,8); ticket words are zeroed for all operations, then copied from the saved submission only for operation 1.",
+    "Exactly one call to the already-frozen named kernel-buf bound HIA entry using the original six argument-register setup.",
+    "No movl of returned EAX: the complete RAX survives the original normal epilogue.",
+    "No old observation ports, rt_calls, rt_record, rt_operation or separate wire emission.",
+    "No storage definitions, rt_sleep, raw IRQ code, owner logic, or default caller/build edits copied into the new file."
+  ],
+  "finite_text_observations": {
+    "instruction_lines": 41,
+    "call_lines": [
+      "    call native_tcp6_retransmit_clock_sample_bound"
+    ],
+    "direct_timer_store_lines": [
+      "    movq %rdi,rt_timer(%rip)",
+      "    movq $0,rt_timer+16(%rip)",
+      "    movq $0,rt_timer+24(%rip)",
+      "    movq %rax,rt_timer+16(%rip)",
+      "    movq %rax,rt_timer+24(%rip)"
+    ],
+    "copy_fragment_count": 4,
+    "old_observer_function_not_modified": true,
+    "one_new_global_symbol": "rt_call_bound",
+    "new_local_labels": [
+      ".Lrt_call_bound_ready",
+      ".Lrt_call_bound_refuse"
+    ],
+    "added_memory_definitions": 0,
+    "old_result_narrowing_absent": true,
+    "scope": "Direct string comparisons over saved text. No assembler, disassembler, AST, CPU/HIA evaluator or existing project method was used."
+  },
+  "orchestration_note": {
+    "operation": "printing optional cached shape after a successful read-only Git compatibility tree retrieval",
+    "failure": "TypeError: load(...)?.map is not a function",
+    "effect": "No assembler, project method, source evaluation, or target invocation; the retrieved compatibility tree was stored before the print failure.",
+    "recovery": "Continue from stored complete tree, using the known object shape; no repeated retrieval required."
+  },
+  "execution": {
+    "assembler_calls": 0,
+    "compiler_calls": 0,
+    "hia_calls": 0,
+    "device_calls": 0,
+    "target_calls": 0,
+    "old_method_calls": 0,
+    "new_general_checkers": 0
+  }
+}
