@@ -75,30 +75,33 @@ component scope or whole-system gate closure. Atomic claim concurrency and
 scheduler runtime behavior remain open.
 [Complete compiler and module build chain](validation/new-kernel-compiler-pairs-8180/README.md).
 
-The next [ready-selector caller closure](validation/ready-selector-eleven-source-8180/adoption.json)
-is adopted across **11 kernel source modules**: 27 existing call targets changed
-(20 statically reachable from exports and seven retained unreachable sites),
-while 167 existing functions, public interfaces, guards and atomic operations
-remain unchanged. Its **22 original compiler calls** produced eleven equal
-object pairs, totaling **482,744 object bytes and 475,550 text bytes** in one
-set; these calls are separate from the earlier 48 component/catalog calls and
-four compiler-reconstruction/module calls. Maintenance covers 15 test-source
-files and 56 object-digest literals while preserving all existing assertions
-and nine composer runtime tails; the old tests were not executed.
-[Independent static review](validation/ready-selector-kernel-closure-8180/actual-01/static-stack-review/README.md)
-bounds the exact changed stack object at **15,136 bytes against 15,352 bytes**
-(216 bytes remaining), conditional on one normal synchronous nonnested call,
-intact frame control and external caller memory disjoint from the active
-stack. General stack authority, scheduler runtime and the historical 196-case
-qualification remain unclaimed for this object. The next **nine source
-candidates, 554,172 bytes and 23 further call-target changes**, have source
-review and are [staged for review](validation/ready-selector-next-nine-source-8180/READY.json)
-alongside their matching comparison helper; production sources, the current
-helper and 23 object-digest literals in ten tests remain unchanged pending
-new original compiler outputs and a new exact-object stack analysis. The
-published [unsigned source-equivalence model and workflow inputs](validation/ready-selector-source-bdd-8180/CI_REQUEST.json)
-carry no adopted successful proof result. These changes leave the twenty-nine
-finite component scopes and all whole-system completion obligations unchanged.
+The [ready-selector caller changes](validation/ready-selector-next-nine-source-8180/ADOPTION.md)
+are now adopted in both batches: eleven source variants followed by nine,
+covering **14 distinct kernel module paths**. The second batch changes 23
+selected call targets and preserves public interfaces, guards and atomic
+operations. Across both batches, **40 original HIA compiler calls** produced
+twenty identical object pairs. Six module paths were updated in both batches;
+these counts do not mean twenty distinct modules. The matching helper and
+**23 actual object-digest literals in ten tests** were adopted atomically
+with the second batch. Complete source inverses preserve every other test
+byte, and the new helper passed thirteen pure data calls. Old native and
+guest test scripts were not executed.
+
+The [exact new stack data review](validation/ready-selector-next-nine-stack-data-8180/README.md)
+finds only three changed call operands, twelve bytes in the complete
+73,120-byte object. The conditional bound remains **15,136 bytes against
+15,352 bytes**, with 216 bytes remaining; the path through the new selector
+uses 13,568 bytes. This bound requires a normal synchronous nonnested call,
+intact control flow and caller memory disjoint from the active stack.
+General stack, IRQ, alias and scheduler runtime acceptance remain open.
+
+The [unsigned source relation](validation/ready-selector-source-bdd-8180/original-ci-01/README.md)
+passed locally and in the original first-attempt GitHub CI: **2,080 valid
+count/cursor pairs, every 64-bit mask**, plus the unsigned guard and fls64
+relations. Complete results differ only in the three input paths and elapsed
+time. Both observations use the same checker and do not establish general
+compiler or machine-code correctness. The twenty-nine indexed component
+scopes and all seventeen whole-system gates retain their existing status.
 
 The new Kbuild inventory entry point and its workflow source are now adopted.
 An actual invocation consumed nine complete original ledgers, independently
