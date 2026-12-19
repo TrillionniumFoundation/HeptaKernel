@@ -1,0 +1,57 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_tcp6_retransmit_minimum_epoch_limit)
+fn native_tcp6_retransmit_minimum_epoch_limit(origin:u64,rto_seconds:u64) -> (u64) effects(trap) entry(start)
+block start(origin:u64,rto_seconds:u64)
+  required_epochs:u64 = call(rto_seconds) {"function":"rt_epochs"}
+  maximum_limit:u64 = const() {"value":18446744073709551598}
+  one:u64 = const() {"value":1}
+  before_deadline:u64 = int.sub.wrap(maximum_limit,required_epochs)
+  maximum_origin:u64 = int.sub.wrap(before_deadline,one)
+  has_room:bool = compare.le(origin,maximum_origin)
+  branch has_room limit(origin,required_epochs) invalid()
+block limit(l_origin:u64,l_required:u64)
+  deadline:u64 = int.add.wrap(l_origin,l_required)
+  limit_one:u64 = const() {"value":1}
+  epoch_limit:u64 = int.add.wrap(deadline,limit_one)
+  ret(epoch_limit)
+block invalid()
+  refusal:u64 = const() {"value":18446744073709551615}
+  ret(refusal)
+end
+fn rt_epochs(start_rto:u64) -> (u64) effects(trap) entry(start)
+block start(start_rto:u64)
+  v0:u64 = const() {"value":60}
+  v1:u64 = const() {"value":32}
+  v2:bool = compare.eq(start_rto,v1)
+  v3:u64 = const() {"value":32}
+  v4:u64 = select(v2,v3,v0)
+  v5:u64 = const() {"value":16}
+  v6:bool = compare.eq(start_rto,v5)
+  v7:u64 = const() {"value":16}
+  v8:u64 = select(v6,v7,v4)
+  v9:u64 = const() {"value":8}
+  v10:bool = compare.eq(start_rto,v9)
+  v11:u64 = const() {"value":8}
+  v12:u64 = select(v10,v11,v8)
+  v13:u64 = const() {"value":4}
+  v14:bool = compare.eq(start_rto,v13)
+  v15:u64 = const() {"value":4}
+  v16:u64 = select(v14,v15,v12)
+  v17:u64 = const() {"value":2}
+  v18:bool = compare.eq(start_rto,v17)
+  v19:u64 = const() {"value":2}
+  v20:u64 = select(v18,v19,v16)
+  v21:u64 = const() {"value":1}
+  v22:bool = compare.eq(start_rto,v21)
+  v23:u64 = const() {"value":1}
+  v24:u64 = select(v22,v23,v20)
+  pit_frequency:u64 = const() {"value":1193182}
+  minimum_window:u64 = const() {"value":58976}
+  ceiling_bias:u64 = const() {"value":58975}
+  first_window:u64 = const() {"value":1}
+  required_cycles:u64 = int.mul.wrap(v24,pit_frequency)
+  rounded_cycles:u64 = int.add.wrap(required_cycles,ceiling_bias)
+  complete_windows:u64 = int.div.checked(rounded_cycles,minimum_window)
+  required_epochs:u64 = int.add.wrap(complete_windows,first_window)
+  ret(required_epochs)
+end

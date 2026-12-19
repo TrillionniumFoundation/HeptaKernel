@@ -1,0 +1,92 @@
+{
+  "schema": "heptakernel.tcp6-retransmit-minimum-epoch-limit-abi.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "source": {
+    "path": "src/net_tcp6_retransmit_epoch_limit.hepta.in",
+    "bytes": 2333,
+    "sha256": "fb40e53adc526c252b31726823e507f30fda5bb7bf53a08a1ff3a90df3244b38",
+    "git_blob": "7246f0941143ecf0f62500cecee56c8a4d6ec594"
+  },
+  "source_profile": "hepta.hia.program.link-views.v1 selfhost_elf",
+  "export": {
+    "name": "native_tcp6_retransmit_minimum_epoch_limit",
+    "arguments": [
+      {
+        "name": "origin",
+        "type": "u64"
+      },
+      {
+        "name": "rto_seconds",
+        "type": "u64"
+      }
+    ],
+    "result": "u64",
+    "effects": [
+      "trap"
+    ]
+  },
+  "rto_policy": {
+    "singleton_seconds": [
+      "1",
+      "2",
+      "4",
+      "8",
+      "16",
+      "32"
+    ],
+    "every_other_u64_normalizes_to_seconds": "60",
+    "required_epochs_by_seconds": {
+      "1": "22",
+      "2": "42",
+      "4": "82",
+      "8": "163",
+      "16": "325",
+      "32": "649",
+      "60": "1215"
+    }
+  },
+  "constants": {
+    "pit_frequency": "1193182",
+    "minimum_window": "58976",
+    "maximum_epoch_limit": "18446744073709551598",
+    "refusal": "18446744073709551615"
+  },
+  "contract": {
+    "required_epochs": "T = 1 + floor((normalize(rto_seconds) * 1193182 + 58975) / 58976)",
+    "admission": "origin <= maximum_epoch_limit - T - 1",
+    "success": "origin + T + 1",
+    "failure": "UINT64_MAX",
+    "minimum_property": "The returned success is the least integer L satisfying origin + T < L <= maximum_epoch_limit.",
+    "domain": "Both inputs span the complete u64 domain. No existing clock state is read or changed."
+  },
+  "memory": {
+    "reads": 0,
+    "writes": 0
+  },
+  "bounded_structure": {
+    "functions": 2,
+    "blocks": 4,
+    "operations": 43,
+    "control_edges": 2,
+    "calls": 1,
+    "loops": 0
+  },
+  "integration": {
+    "role": "Prospective lifetime calculation for the rolling clock initializer or a separate caller before its admitted lifetime is fixed.",
+    "active_clock_mutation": false,
+    "default_caller_changed": false,
+    "original_tcp_program_header_or_entry_changed": false
+  },
+  "conditions": [
+    "Existing rolling-clock source contracts and its sampled-epoch restrictions must hold at actual use.",
+    "An arithmetic lifetime bound does not guarantee an observed deadline, scheduling opportunity, device progress, normal rearm or an unlimited reader budget.",
+    "Actual initialization, sample provenance, compiler/profile acceptance and native/runtime behavior remain separate."
+  ],
+  "calls": {
+    "HIA": 0,
+    "compiler": 0,
+    "native": 0,
+    "device": 0,
+    "guest": 0
+  }
+}
