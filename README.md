@@ -50,6 +50,14 @@ bytes, 1,344 metadata bytes and one time-pair provider CALL. All original files,
 independent byte reviews are retained. These are finite component results;
 kernel time callers and scheduler integration remain open.
 
+A new [checked Linux time64 source](src/linux_timespec64_checked.hepta.in)
+adds four HIA functions for validity bounds and checked nanosecond conversion.
+Its [complete static result](validation/linux-timespec64-checked-source-8180/README.md)
+checks 16 blocks, 45 operations, exact Linux saturation boundaries, eight-byte
+output confinement and six source-refusal cases. This source has not been
+compiled or connected to production callers; the existing 29 indexed component
+scopes and all seventeen whole-system gates are unchanged.
+
 The actual source caller in `src/x86_native_ready_claim.hepta` now follows
 `f0 → f2 → f3`, using the qualified ready selector and Linux `fls64`
 bodies. One existing call target changed; the original public `f0/f1`
@@ -260,13 +268,20 @@ zero, all 21 whole input/source afterreads agree, and four metadata refusal
 controls pass. The thirteen premises retain opaque full-u64 callee event results,
 normal callee completion and complete parent/outer-region preservation.
 Its [complete original custody](validation/ready-selector-f10-full-caller-refinement-source-8180/actual-01/READY.json)
-retains 27 members and all seven transport parts. The independent reader source
-and separate first-observation gate are retained. The new
-[full f10 callee-composition source](validation/ready-selector-f10-callee-composition-8180/source-stage/README.md)
-expands all seven caller paths into 26 unreduced conjunctions and includes
+retains 27 members and all seven transport parts. The
+[complete independent caller review](validation/ready-selector-f10-independent-saved-review-8180/actual-03/root-adoption.json)
+is now adopted: its distinct third source revision returned exit zero, all 26
+whole-file reads agree before/after/retention, all seven complete entry relations
+are bound, and all thirteen original premises remain explicit. Both earlier
+reader failures and their original output remain preserved.
+The revised [full f10 callee-composition source](validation/ready-selector-f10-callee-composition-8180/source-revision-02/compose_saved_relations_v2.py)
+expands all seven caller routes into 26 unreduced conjunctions and includes
 complete child writes, nested helper writes and enclosing frame preservation.
-This source is uninvoked and under independent review. Independent actual review
-of the caller and observation of the new composition remain open.
+Its independent source review and the complete new observer are adopted.
+The original thirteen caller sentences are preserved as history; the derived
+behavioral frame property and return conclusions are removed from active
+antecedents. Normal completion and physical isolation remain explicit premises.
+The first complete composition observation remains pending.
 Atomic target isolation must include the full live parent frame [-1808,16),
 return-control cells and complete transitive child activations.
 
