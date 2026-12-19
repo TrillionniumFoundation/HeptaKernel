@@ -3482,3 +3482,4 @@ include tools/hia_tls_prelink.mk
 include tools/shared_usercopy.mk
 
 include tools/disk_init_callback_dispatch.mk
+include tools/task_lifecycle.mk
