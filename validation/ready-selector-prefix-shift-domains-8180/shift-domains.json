@@ -1,0 +1,197 @@
+{
+  "schema": "heptakernel.ready-selector-caller-prefix-shift-domains.v1",
+  "status": "SOURCE_ALGEBRAIC_DERIVATION",
+  "source_module": "d4de068775008199b30699cd89f756220d5b8f6a",
+  "functions": [
+    {
+      "name": "f12",
+      "bytes": 3613,
+      "sha256": "5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8",
+      "git_blob": "d2ca96708288209b36773c066e6fdb644f098555"
+    },
+    {
+      "name": "f10",
+      "bytes": 2168,
+      "sha256": "fd305a95facef16fb32a490579c5e68aceaf12dbfb773c3d823e524a669f0fcf",
+      "git_blob": "387f0dac2588676c318e9761d266f2eb48bfa1ca"
+    },
+    {
+      "name": "f31",
+      "bytes": 2097,
+      "sha256": "b927332bcbd4abb3bb33af0ed64c32c6b637c7b44d924357a440c1de77b0f5a7",
+      "git_blob": "b498735c3f13f44a891156606db9bc8be05bcdb6"
+    },
+    {
+      "name": "f32",
+      "bytes": 4716,
+      "sha256": "1d40817da46d9f71d26191eba24376a8358744fa7d6a23d2707fdefed058d7a4",
+      "git_blob": "a52d2191dab5a4fae20a284e2b7127799de69da5"
+    },
+    {
+      "name": "f30",
+      "bytes": 4543,
+      "sha256": "cd34bb5393f2fb1950b677103e8d0d0db643a62973eefa5447b5304b3ea742b6",
+      "git_blob": "51809e46e204399e55c85ea651911a06cbe710fa"
+    },
+    {
+      "name": "f14",
+      "bytes": 1321,
+      "sha256": "440e50c1b91eec660ad3b5b9985c1968b80e1da1df9e8699bc85d82941101de1",
+      "git_blob": "801de456e9aa89559d82f7c161cdf6bd973c81c4"
+    }
+  ],
+  "source_contracts": "1fbb116b83f84444ef791d6048255c8e7975bf43",
+  "model": {
+    "unsigned_width": 64,
+    "subtraction": "modulo 2^64",
+    "checked_shift": "Normal when unsigned shift count <64; otherwise the source trap boundary is taken.",
+    "scope": "Only operations before the first f38 call in f12, f10 and f31. Source algebra, without invoking any source, checker, compiler or target."
+  },
+  "f12": {
+    "entry_domain": "All u64 source arguments; only start.valid true reaches decode.",
+    "admission": [
+      "2 <= count <= 32",
+      "current < count"
+    ],
+    "shifts": [
+      {
+        "block": "decode",
+        "result": "gen",
+        "count": "shift",
+        "range": [
+          32,
+          32
+        ],
+        "reason": "shift is constant32."
+      },
+      {
+        "block": "check",
+        "result": "marker",
+        "count": "cursor",
+        "range": [
+          0,
+          31
+        ],
+        "reason": "decode/check edge arguments preserve current and count. start.valid entails current<count<=32."
+      },
+      {
+        "block": "check",
+        "result": "upper",
+        "count": "idleidx",
+        "range": [
+          1,
+          31
+        ],
+        "reason": "num=count>=2, so num-1 does not wrap and is <=31."
+      }
+    ],
+    "conclusion": "No checked-shift trap in this prefix is reachable from its own entry. Inputs failing start.valid leave through invalid before those operations.",
+    "later_blocks_qualified": false
+  },
+  "f10": {
+    "checked_shift_operations_before_CALL": 0,
+    "conclusion": "No checked-shift trap obligation occurs in the selected prefix. Dirty or empty helper inputs remain separate admissible call results, as recorded by the source contract."
+  },
+  "f31": {
+    "entry_domain": "Arbitrary u64 packed and before values.",
+    "definitions": [
+      "hi=packed>>32",
+      "n=hi&63",
+      "dep=(hi>>6)&31",
+      "idle=(n-1) mod 2^64"
+    ],
+    "shifts": [
+      {
+        "result": "hi",
+        "count": "sh",
+        "range": [
+          32,
+          32
+        ],
+        "reason": "constant32"
+      },
+      {
+        "result": "reason",
+        "count": "rs",
+        "range": [
+          16,
+          16
+        ],
+        "reason": "constant16"
+      },
+      {
+        "result": "dr",
+        "count": "six",
+        "range": [
+          6,
+          6
+        ],
+        "reason": "constant6"
+      },
+      {
+        "result": "sr",
+        "count": "eleven",
+        "range": [
+          11,
+          11
+        ],
+        "reason": "constant11"
+      },
+      {
+        "result": "upper",
+        "count": "idle",
+        "normal_when": "1 <= n <= 63",
+        "normal_range": [
+          0,
+          62
+        ],
+        "trap_when": "n = 0",
+        "trap_count": "18446744073709551615",
+        "reason": "n=hi&63 is in0..63. Subtracting one wraps exactly at0; otherwise result is0..62."
+      },
+      {
+        "result": "currentbit",
+        "count": "dep",
+        "range": [
+          0,
+          31
+        ],
+        "reason": "The bit mask31 establishes this bound for all packed values."
+      }
+    ],
+    "classification": {
+      "standalone_checked_shift_trap_iff": "((packed >> 32) & 63) == 0",
+      "unique_possible_source_trap": "start.upper",
+      "earlier_branch_can_skip_this_shift": false,
+      "nonzero_n_claim": "All six checked shifts complete normally. The eventual source branch can still reject and the helper can still produce its invalid or empty marker; those are separate conditions.",
+      "upstream_normal_chain": [
+        "f32.predict is reached after normal f30 result0.",
+        "f30 result0 requires its good guard, including f14 result1 and dep<n.",
+        "f14 result1 requires2<=n<=32.",
+        "The packed argument is passed unchanged to f31; the earlier topology mask preserves the relevant count/departure bitfields."
+      ],
+      "chain_conclusion": "On that guarded source call chain, n is2..32, idle is1..31 and dep<n. None of the six checked shifts traps."
+    }
+  },
+  "total_checked_shift_sites": 9,
+  "source_trap_domains_accounted_for": 9,
+  "machine_mapping": {
+    "status": "AWAITING_ORIGINAL_COMPLETE_PREFIX_REFINEMENT_RESULT",
+    "candidate_checker": "413f5f0252b0c37bcb11cb40bba01771b78c9689",
+    "raw_decoder_result": "9539d9afa5e2c395fa8d4f2f7863892bdcb3f520",
+    "claim": "Decoded UD2 sites alone do not establish source correspondence or unreachability."
+  },
+  "runtime_limits": [
+    "Normal source/argument evaluation is conditional on the separately stated memory and control premises when translated to machine execution.",
+    "No full caller suffix, CALL effects, CAS, IRQ, scheduling, concrete memory or whole-kernel claim."
+  ],
+  "actions": {
+    "source_evaluations": 0,
+    "checker_invocations": 0,
+    "decoder_invocations": 0,
+    "compiler_calls": 0,
+    "target_calls": 0
+  },
+  "whole_system_gates_closed": 0,
+  "full_hia_linux_rewrite_complete": false
+}
