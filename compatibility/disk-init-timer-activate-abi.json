@@ -1,0 +1,79 @@
+{
+  "schema": "heptakernel.disk-init-timer-activate-abi.v1",
+  "source": "src/disk_init_timer_activate.hepta",
+  "source_sha256": "0241034faa5f9a48dff1015b865cf207ad8c8d67f254d2598fb51d38c72bf580",
+  "profile": "hepta.hia.program.timercall.v1",
+  "export": "native_disk_init_timer_activate",
+  "parameters": [
+    "mutbuf",
+    "u64",
+    "u64",
+    "u64"
+  ],
+  "result": "u64",
+  "effects": [
+    "privilege",
+    "read",
+    "write",
+    "trap"
+  ],
+  "public_register_words": 5,
+  "observation_bytes": 16,
+  "observation_fields": {
+    "timer_calls": 0,
+    "timer_status": 8
+  },
+  "shape_refusal": -22,
+  "shape_refusal_before_any_write_or_import": true,
+  "counter_increment": "u64 wrap immediately before the terminal",
+  "status_publication": "full u64 immediately after the terminal returns",
+  "full_width_scalars_and_return": true,
+  "exactly_one_terminal_call_on_valid_shape": true,
+  "no_phase_publication": true,
+  "no_counter_or_status_reset": true,
+  "no_raw_privileged_operations": true,
+  "no_address_extraction": true,
+  "terminal_order": [
+    "native_disk_init_timer_start"
+  ],
+  "terminals": {
+    "native_disk_init_timer_start": {
+      "source": "src/disk_init_timer_start.hepta",
+      "source_sha256": "6644511e5499d117afea30927dc94c6213959ca489edaae7437a3c0dc96fe462",
+      "source_export": "f0",
+      "parameters": [
+        "u64",
+        "u64",
+        "u64"
+      ],
+      "result": "u64",
+      "effects": [
+        "privilege",
+        "read",
+        "write",
+        "trap"
+      ],
+      "effect_mask": 30,
+      "arguments": "original state, descriptor and IRQ stack-top scalars unchanged"
+    }
+  },
+  "compiler_lock": "compatibility/hia-timercall/toolchain-lock.json",
+  "compiler_release_required": true,
+  "caller_metadata": {
+    "section": ".hia.tabi",
+    "magic": "HIATMW01",
+    "contract": 10
+  },
+  "original_terminal_profile": "hepta.hia.program.kernel-tlb.v1",
+  "original_terminal_bodies_unchanged": true,
+  "public_symbol_rename_only": true,
+  "ordinary_native_prelink": false,
+  "ordinary_graphs_added": 0,
+  "structural_contract_binding": "exact caller ABI, original terminal source and whole-object native text",
+  "physical_authority_proved_by_compiler": false,
+  "runtime_activation_preconditions_required": true,
+  "host_privileged_terminal_executions": 0,
+  "guest_executions": 0,
+  "runtime_qualified": false,
+  "full_linux_acceptance": "HOLD"
+}
