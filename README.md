@@ -172,8 +172,21 @@ and [conditional relocation argument](validation/ready-selector-f31-family-reloc
 connect the same source behavior to six exact caller/helper layouts.
 The [f12 source effect contract](validation/ready-selector-f12-atomic-source-scope-8180/README.md)
 identifies the CAS address, expected and desired words and the guarded
-0/65/66 return cases. Its machine refinement is in preparation: f12 includes
-CAS, a fence and a byte-sized alignment guard; f10 also calls f11 and f12.
+0/65/66 return cases. The [f12 suffix decoder](validation/ready-selector-f12-suffix-decode-8180/README.md)
+now binds all 505 instructions / 3,060 bytes together with the saved prefix.
+The [pre-atomic relation](validation/ready-selector-f12-pre-atomic-refinement-8180/README.md)
+transfers 477 instructions / 2,909 bytes through nine HIA blocks, retaining
+LOCK at 24882 as an untransferred boundary. It checks the full-u64 helper
+result, the actual RDX/RAX/RCX values, the alignment invariant and invalid
+return 65. ROOT checked all 38 original custody members, including the
+complete 3,831,708-byte result and its original exit-zero process records.
+The [six shift exclusions](validation/ready-selector-f12-six-shift-exclusion-8180/README.md)
+connect actual RCX counts and phi bindings to the source ranges; they keep
+the independent alignment guard and all original physical/runtime premises.
+The [normal CAS/MFENCE contract](validation/ready-selector-f12-normal-primitive-contract-8180/README.md)
+is a reviewed explicit assumption. Connecting the saved expected stack cell
+to the post-CAS 0/66 return paths and normal fence/epilogue remains active;
+f10 also calls the separate effectful f11 and f12.
 Concrete memory mappings, physical aliasing, CET state, CAS/IRQ/concurrency
 and all seventeen whole-system completion gates remain open.
 
