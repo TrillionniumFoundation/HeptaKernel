@@ -1,0 +1,20 @@
+import pathlib,hashlib,json,os
+p=pathlib.Path('/workspace/scratch/8180d1087e74/source-review-02/scalar-all-six-01')
+specs=json.loads("[{\"path\":\"source-tree/tools/build_hia_libraries.py\",\"bytes\":33011,\"sha256\":\"415727a8905b051c20dfa0fc021afa8d0e39970a7625fda0a289c751e6999a3f\",\"git_blob\":\"9409ff448da41343935c761ab458cefb1dce706a\"},{\"path\":\"source-tree/compatibility/hia-scalar-library-components.json\",\"bytes\":13414,\"sha256\":\"6310308b6f35693c64e7bf7cabc3fac1b4b33de4945d3a27324b10f0c333c99d\",\"git_blob\":\"f5393d7edcb5149192b02585e1193f8de0feb0ff\"},{\"path\":\"source-tree/src/linux_generic_mul_u64_add_u64_div_u64.hepta.in\",\"bytes\":4303,\"sha256\":\"e76ee12a4178c4ae71a00db8f0efb87e9ed5ed7acb2b1094bc4c8f765729e326\",\"git_blob\":\"40d056270374ff1eadb3d8c08ffea7101d7bfa60\"},{\"path\":\"source-tree/src/linux_bit_scan.hepta.in\",\"bytes\":2118,\"sha256\":\"f4dfc6a84885d6e0862f3ac44f03eb75f28966d808ddf7448fc60c579aa5f44e\",\"git_blob\":\"e14280f013433cae97b001e80c2accbfbb2a4f32\"},{\"path\":\"source-tree/src/linux_reciprocal.hepta.in\",\"bytes\":3094,\"sha256\":\"315a6fd7aec1c5eb3f60984f8d0781c9dd133c2fddce21282016bdb4de4788ef\",\"git_blob\":\"43aa0429f075ca68dba7953ecfd77115db1875a3\"},{\"path\":\"source-tree/src/linux_swab.hepta.in\",\"bytes\":2336,\"sha256\":\"ff7223450417f5eea99623dabfc5ba1300858c8ce79e1aa8943ce9e792117933\",\"git_blob\":\"a6c5b1bd12e7e974c1662a1eccb4945381a6c4a7\"},{\"path\":\"source-tree/src/linux_int_pow.hepta.in\",\"bytes\":1441,\"sha256\":\"f4e23df62d809f18c897080d4c9362be6e842bcc7ece387c1ae051ea7ebaf43f\",\"git_blob\":\"a8eeb1594398c38d56df8b5bdb9f70d628c7002a\"},{\"path\":\"source-tree/src/x86_ready_choose_bit_scan.hepta.in\",\"bytes\":2291,\"sha256\":\"ab8d6e6a14d5d9abc9da4bc63bc5e6ab74dd25f590641f76d3e17802fec168fa\",\"git_blob\":\"e200252d4345a9b75dc7d59ced5f9e73ef3c3a9c\"}]")
+def ident(b):
+ return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+for row in specs:
+ q=p/row['path']; assert q.is_file() and not q.is_symlink()
+ assert ident(q.read_bytes())=={k:row[k] for k in ['bytes','sha256','git_blob']},row['path']
+ q.chmod(0o400)
+src=pathlib.Path('/workspace/scratch/8180d1087e74/source-review-02/root-compiler-restore-01/restored/ordinary/compiler-rebuilt-2')
+raw=src.read_bytes()
+expected={'bytes':810457,'sha256':'58c29b2e61579f436b1231e89a1eb81b5cfa1fcf6036938f7fdb74e37781a3c4','git_blob':'56a78bd57f33313b8ecbec3a87cf10794940956f'}
+assert ident(raw)==expected
+dst=p/'compiler-input'; assert not dst.exists()
+with dst.open('xb') as f:f.write(raw)
+dst.chmod(0o500);assert dst.read_bytes()==raw
+recipe={'schema':'heptakernel.scalar-all-six-new-build-preparation.v1','status':'PREPARED_NOT_RUN','source_commit':"ac7017fac21ab15486791cf0c24347be614622e2",'purpose':'First combined all build for the six-component scalar catalog f539; prior selected builds are not rerun under their old identities. The ready-bit-scan dependency is resolved with its bit-scan provider.','inputs':specs,'compiler_input':{'path':str(dst),**expected},'expected_components':['generic-qualified','bit-scan','reciprocal','swab','int-pow','ready-bit-scan'],'expected_HIA_compiler_calls':12,'expected_objects':6,'expected_object_bytes':19072,'expected_text_bytes':10611,'expected_metadata_bytes':3712,'GCC_invocations':0,'native_invocations':0,'guest_invocations':0,'runtime_qualification_added':False,'old_stopped_path_resumed':False}
+out=p/'preparation.json';assert not out.exists()
+out.write_text(json.dumps(recipe,indent=2)+'\n');out.chmod(0o600)
+print(json.dumps({'preparation':ident(out.read_bytes()),'inputs':len(specs)+1,'compiler_calls':0,'native_calls':0}))
