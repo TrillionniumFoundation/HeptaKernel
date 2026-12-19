@@ -1,0 +1,11 @@
+# Independent saved-data review of f10 callee composition
+
+One new reviewSaved API call completed under ROOT gate 7895154596d967c47758997a7b50618a83219456. Cell g7:879 completed with a full returned object after 70,114 ms. It was a pure V8 call, with no native process exit code. The source was materialized once and called once; its gate is consumed and the version will not be called again.
+
+The complete result records 3,822 comparisons: all 26 conditional cases, 51 saved before/after/preparation receipts and 19 whole input afterreads match. Seven caller paths have partitions [1,1,9,1,4,1,9]; conditional return counts are 0:5, 65:16 and 66:5. These are saved conditions, not a feasibility or totality claim. Ordinary writes, complete child activations, the whole live f10 parent, explicit normal completion and all active environment premises remain bound.
+
+All ten canonical JSON fingerprints were independently reconstructed from complete original text. Four differ from original raw bytes: f10, f11_pre, f12_pre and helper. In particular, raw f11_pre f6cceff6c0b0b3e297f76bd9ae3822159711224e maps exactly to canonical 749453ef93d57341c10848f72574cbc0238fde28. The observer binds original raw files; canonical fingerprints do not assert separately published blobs. Semantic numbers remain exact and full-u64 expression values remain strings.
+
+The original author terminal is 94879c exit 0. All 19 author packet leaves and complete saved transports were read. Earlier b893db failure, blocked uninvoked l-02 preparation and metadata reader failure 818939 remain unchanged. No measured atime delta is claimed. A preliminary truncated ordinary read was rejected; seven bounded data reads subsequently reconstructed the complete archived f11_pre input. The review did not replay an author, observer, decoder, proof, compiler or target.
+
+This packet supplies a conditional saved-data evidence review. Physical isolation, lifetime, permissions, no private-state interference and normal primitive/fence/epilogue completion remain assumptions. It provides no hardware, IRQ/SMP or full-kernel qualification and closes no system gate. The recipe remains its immutable source-stage NOT_CALLED record; the separate original-observation.json records the actual call. ROOT alone changes Git refs.
