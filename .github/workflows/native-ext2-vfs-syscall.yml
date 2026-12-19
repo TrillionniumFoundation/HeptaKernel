@@ -36,9 +36,9 @@ jobs:
   native-ext2-vfs-syscall:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
-    # Run 49736201799 reached the last of 82 targets at the 180-minute limit.
-    # Keep the complete matrix and allow budget for the final guest campaign.
-    timeout-minutes: 240
+    # Runs 50422014620 and 50431529743 exhausted the 240-minute budget.
+    # Preserve all 82 targets; stage private guests below and allow runner variance.
+    timeout-minutes: 360
     steps:
       - name: Install the qualified emulator and filesystem tools
         run: |
@@ -257,44 +257,50 @@ jobs:
             --output build/linux-owned-cloexec-reference
       - name: Qualify actual boot memory admission and the standalone disk runtime
         run: |
-          make test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding test-native-disk-init-exit-publish test-disk-init-exit-publish-transport test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack test-native-disk-init-fault-publish test-disk-init-fault-publish-transport test-disk-init-fault-publish-binding test-disk-init-fault-stack test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-path-runtime test-disk-init-owned-open-caller test-disk-init-owned-open-runtime test-disk-init-owned-iovec-caller test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-caller test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-caller test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-caller test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-caller test-disk-init-ioctl-cloexec-runtime \
-            PYTHON=python3 \
-            HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
-            HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
-            HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
-            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
-            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
-            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
-            HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
-            QEMU=/usr/bin/qemu-system-x86_64 \
-            QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
-            NATIVE_DISK_BOOT_MEMORY_OUTPUT=build/disk-boot-memory-host \
-            HEPTA_IRQ_USER_COMPILER_DIR=build/ext2-syscall-irq-compiler \
-            HEPTA_VM_VIEWS_COMPILER_DIR=build/ext2-syscall-vm-views-compiler \
-            HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
-            HEPTA_ANONCALL_COMPILER_DIR=build/ext2-syscall-anoncall-compiler \
-            HEPTA_BOOTCALL_COMPILER_DIR=build/ext2-syscall-bootcall-compiler \
-            DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
-            DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT=build/disk-init-callback-observe-host \
-            DISK_INIT_CALLBACK_OBSERVE_TRANSPORT_TEST_OUTPUT=build/disk-init-callback-observe-transport \
-            DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT=build/disk-init-callback-observe-binding \
-            DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT=build/disk-init-exit-publish-host \
-            DISK_INIT_EXIT_PUBLISH_TRANSPORT_TEST_OUTPUT=build/disk-init-exit-publish-transport \
-            DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT=build/disk-init-exit-publish-binding \
-            DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/disk-init-syscall-exit-stack-host \
-            DISK_INIT_FAULT_PUBLISH_TEST_OUTPUT=build/disk-init-fault-publish-host \
-            DISK_INIT_FAULT_PUBLISH_TRANSPORT_TEST_OUTPUT=build/disk-init-fault-publish-transport \
-            DISK_INIT_FAULT_PUBLISH_BINDING_TEST_OUTPUT=build/disk-init-fault-publish-binding \
-            DISK_INIT_FAULT_STACK_TEST_OUTPUT=build/disk-init-fault-stack-host \
-            VFS_FRAME_BRIDGE_TEST_OUTPUT=build/vfs-frame-bridge-host \
-            DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
-            DISK_INIT_RUNTIME_TEST_OUTPUT=build/disk-init-runtime-guest \
-            DISK_INIT_RUNTIME_READONLY_OUTPUT=build/disk-init-runtime-readonly-guest \
-            DISK_INIT_USER_CONTEXT_TEST_OUTPUT=build/disk-init-user-context-host \
-            DISK_INIT_ELF_LAYOUT_TEST_OUTPUT=build/disk-init-elf-layout-host \
-            DISK_INIT_START_STACK_TEST_OUTPUT=build/disk-init-start-stack-host \
-            DISK_INIT_PROCESS_TEST_OUTPUT=build/disk-init-process-guest \
-            DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/disk-init-stop-paths
+          run_runtime_matrix() {
+            make "$@" \
+              PYTHON=python3 \
+              HEPTA_COMPILER=build/ext2-syscall-core-compiler/native-compiler \
+              HEPTA_KERNEL_COMPILER_DIR=build/ext2-syscall-kernel-compiler \
+              HEPTA_LINK_VIEWS_COMPILER_DIR=build/ext2-syscall-views-compiler \
+              HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/ext2-syscall-subviews-compiler \
+              HEPTA_LINK_DISJOINT_COMPILER_DIR=build/ext2-syscall-disjoint-compiler \
+              HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/ext2-syscall-capture-compiler \
+              HEPTA_USER_FRAME_COMPILER_DIR=build/ext2-syscall-frame-compiler \
+              QEMU=/usr/bin/qemu-system-x86_64 \
+              QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
+              NATIVE_DISK_BOOT_MEMORY_OUTPUT=build/disk-boot-memory-host \
+              HEPTA_IRQ_USER_COMPILER_DIR=build/ext2-syscall-irq-compiler \
+              HEPTA_VM_VIEWS_COMPILER_DIR=build/ext2-syscall-vm-views-compiler \
+              HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
+              HEPTA_ANONCALL_COMPILER_DIR=build/ext2-syscall-anoncall-compiler \
+              HEPTA_BOOTCALL_COMPILER_DIR=build/ext2-syscall-bootcall-compiler \
+              DISK_INIT_RUNTIME_OUTPUT=build/disk-init-runtime \
+              DISK_INIT_CALLBACK_OBSERVE_TEST_OUTPUT=build/disk-init-callback-observe-host \
+              DISK_INIT_CALLBACK_OBSERVE_TRANSPORT_TEST_OUTPUT=build/disk-init-callback-observe-transport \
+              DISK_INIT_CALLBACK_OBSERVE_BINDING_TEST_OUTPUT=build/disk-init-callback-observe-binding \
+              DISK_INIT_EXIT_PUBLISH_TEST_OUTPUT=build/disk-init-exit-publish-host \
+              DISK_INIT_EXIT_PUBLISH_TRANSPORT_TEST_OUTPUT=build/disk-init-exit-publish-transport \
+              DISK_INIT_EXIT_PUBLISH_BINDING_TEST_OUTPUT=build/disk-init-exit-publish-binding \
+              DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/disk-init-syscall-exit-stack-host \
+              DISK_INIT_FAULT_PUBLISH_TEST_OUTPUT=build/disk-init-fault-publish-host \
+              DISK_INIT_FAULT_PUBLISH_TRANSPORT_TEST_OUTPUT=build/disk-init-fault-publish-transport \
+              DISK_INIT_FAULT_PUBLISH_BINDING_TEST_OUTPUT=build/disk-init-fault-publish-binding \
+              DISK_INIT_FAULT_STACK_TEST_OUTPUT=build/disk-init-fault-stack-host \
+              VFS_FRAME_BRIDGE_TEST_OUTPUT=build/vfs-frame-bridge-host \
+              DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT=build/disk-init-runtime-cache-test \
+              DISK_INIT_RUNTIME_TEST_OUTPUT=build/disk-init-runtime-guest \
+              DISK_INIT_RUNTIME_READONLY_OUTPUT=build/disk-init-runtime-readonly-guest \
+              DISK_INIT_USER_CONTEXT_TEST_OUTPUT=build/disk-init-user-context-host \
+              DISK_INIT_ELF_LAYOUT_TEST_OUTPUT=build/disk-init-elf-layout-host \
+              DISK_INIT_START_STACK_TEST_OUTPUT=build/disk-init-start-stack-host \
+              DISK_INIT_PROCESS_TEST_OUTPUT=build/disk-init-process-guest \
+              DISK_INIT_STOP_PATHS_TEST_OUTPUT=build/disk-init-stop-paths
+          }
+          # Keep cache checks, compiled controls and timing-sensitive guests serial.
+          run_runtime_matrix -j1 --output-sync=target test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding test-native-disk-init-exit-publish test-disk-init-exit-publish-transport test-disk-init-exit-publish-binding test-disk-init-syscall-exit-stack test-native-disk-init-fault-publish test-disk-init-fault-publish-transport test-disk-init-fault-publish-binding test-disk-init-fault-stack test-disk-init-paging-start-binding test-native-disk-init-paging-start test-disk-init-anon-start-binding test-native-disk-init-anon-start test-disk-init-pages-start-binding test-disk-init-context-start-binding test-disk-init-stack-start-binding test-disk-init-resource-layout test-disk-init-arena-entry test-disk-init-boot-stack test-native-disk-init-exec-fetch test-native-disk-init-exec-prepare test-native-disk-init-exec-start test-disk-init-exec-start-binding test-disk-init-exec-fetch-runtime test-native-disk-boot-memory test-native-disk-init-user-paging test-native-disk-init-descriptors test-native-disk-init-elf-pages test-native-disk-init-user-context test-native-disk-init-elf-layout test-native-disk-init-start-stack test-native-vfs-fstat test-disk-init-runtime-cache test-native-vfs-frame-bridge test-disk-init-cr3-refusal test-disk-init-stop-paths test-disk-init-timer test-native-disk-init-pmm test-native-disk-init-memory-admit test-disk-init-memory-admit-binding test-native-disk-init-memory-start test-disk-init-memory-start-binding test-native-disk-init-user-memory-claim test-disk-init-pmm-runtime test-disk-init-loader-alias-retire-reference test-disk-init-loader-alias-retire-refusal test-native-disk-init-anon-model test-native-disk-init-anon-ownership test-native-disk-init-anon-coordinator test-native-disk-init-anon-zero-readers test-disk-init-mprotect-faults test-native-disk-init-usercopy-plan test-native-vfs-path-stat test-native-vfs-newfstatat test-disk-init-owned-stat-metadata test-disk-init-owned-path-caller test-disk-init-owned-open-caller test-disk-init-owned-iovec-caller test-disk-init-owned-piov-caller test-disk-init-owned-piov2-caller test-disk-init-owned-fionread-caller test-disk-init-ioctl-cloexec-caller
+          # These guests read the same runtime and create private disk/output trees.
+          run_runtime_matrix -j2 --output-sync=target test-disk-init-runtime test-disk-init-runtime-readonly test-disk-init-process test-disk-init-anon-runtime test-disk-init-mprotect-runtime test-disk-init-path-stat-runtime test-disk-init-newfstatat-runtime test-disk-init-usercopy-runtime test-disk-init-owned-fstat-runtime test-disk-init-owned-pio-runtime test-disk-init-owned-stat-runtime test-disk-init-owned-path-runtime test-disk-init-owned-open-runtime test-disk-init-owned-iovec-runtime test-disk-init-owned-piov-runtime test-disk-init-owned-piov2-runtime test-disk-init-owned-fionread-runtime test-disk-init-ioctl-cloexec-runtime
       - name: Qualify positional provider state and original request restoration
         run: |
           disk_init_provider_report="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["native"]["usercopy_providers_report"]["path"])' build/disk-init-runtime/report.json)"
@@ -328,7 +334,7 @@ jobs:
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
           runtime_identity = identity(path)
-          assert native['linked_object_count'] == 97
+          assert native['linked_object_count'] == 98
           assert native['callback_observe_existing_objects_unchanged'] == 89
           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
@@ -379,7 +385,7 @@ jobs:
           assert exit_binding['runtime_report'] == syscall_controls['runtime_report'] == runtime_identity
           assert exit_binding['component_report'] == exit_component
           assert exit_binding['native_object_count'] == 89 and exit_binding['preserved_predecessor_objects'] == 88
-          assert exit_binding['current_native_object_count'] == 97
+          assert exit_binding['current_native_object_count'] == 98
           assert exit_binding['rejected_controls'] == 53
           assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 57
           assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
@@ -423,12 +429,12 @@ jobs:
           assert observer_host['total_native_coordinator_entries'] == 1370
           assert observer_host['total_normal_returns'] == 1362 and observer_host['total_deliberate_host_faults'] == 8
           assert observer_host['guest_executions'] == observer_host['privileged_host_executions'] == 0
-          assert observer_transport['native_entries'] == observer_transport['normal_host_returns'] == 97
+          assert observer_transport['native_entries'] == observer_transport['normal_host_returns'] == 96
           assert observer_transport['privileged_calls'] == observer_transport['frame_bridge_calls'] == observer_transport['guest_executions'] == 0
           assert observer_transport['production_callback_prefix_copied_verbatim'] is True
           assert observer_transport['expected_rsp_derived_before_callback_call'] is True
           assert observer_binding['runtime_report'] == runtime_identity
-          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 97
+          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 98
           assert observer_binding['preserved_predecessor_objects'] == 89
           assert observer_binding['rejected_controls'] == len(observer_binding['controls']) == 44
           assert observer_binding['native_executions'] == observer_binding['guest_executions'] == 0
@@ -454,7 +460,7 @@ jobs:
           assert fault_stack_controls['capture_path_kind'] == 'hia-fault-publish-v1'
           assert fault_stack_controls['rejection_controls'] == 40
           assert fault_binding['native_object_count'] == 88
-          assert fault_binding['current_native_object_count'] == 97
+          assert fault_binding['current_native_object_count'] == 98
           assert fault_binding['preserved_predecessor_objects'] == 87
           assert fault_binding['runtime_report'] == runtime_identity
           assert fault_binding['component_report'] == fault_layer['fault_publish_report']

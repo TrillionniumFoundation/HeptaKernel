@@ -399,25 +399,34 @@ bridge_arguments_site:
 bridge_call_site:
     call native_disk_init_usercopy_frame
 bridge_call_return:
-    cmpl $16,%eax
-    je process_exit
-    testl %eax,%eax
-    jne fatal_status
+callback_dispatch_transport_site:
+    /* Preserve the entire bridge result before supplying the original views. */
+    movq %rax,%r9
+callback_dispatch_arguments_site:
 callback_finish_arguments_site:
     movq captured_frame(%rip),%rdi
     movl $160,%esi
     leaq exec_fetch_context(%rip),%rdx
     movl $512,%ecx
     movq %rdi,%r8
+callback_dispatch_call_site:
 callback_finish_call_site:
-    call native_disk_init_callback_finish
+    call native_disk_init_callback_dispatch
+callback_dispatch_call_return:
 callback_finish_call_return:
+    /* Only the canonical full-width action denotes process exit. */
+    cmpq $16,%rax
+    je process_exit
+callback_dispatch_status_site:
     testq %rax,%rax
     jne fatal_status
+callback_dispatch_guard_return:
 callback_finish_guard_return:
+callback_dispatch_restore_frame_site:
 callback_finish_restore_frame_site:
     /* The HIA result is status; architectural capture expects the frame. */
     movq captured_frame(%rip),%rax
+callback_dispatch_restore_return:
 callback_finish_restore_return:
     addq $8,%rsp
     popq %r15
@@ -427,6 +436,7 @@ callback_finish_restore_return:
     popq %rbp
     popq %rbx
     ret
+callback_dispatch_return_end:
 callback_finish_return_end:
 /* The sole process has terminated. Native HIA has already published its
  * exit record and closed its descriptors. No user return follows this path. */

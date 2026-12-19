@@ -48,16 +48,19 @@ orchestration. No Python process executes inside the booted guest.
 
 ## Reproduce the native compiler from source
 
-Fetch a clean checkout of the locked commit. The cone sparse checkout includes
-root files such as `pyproject.toml`, which upstream uses as a source-root marker.
+Fetch a clean checkout of the locked commit. The sparse checkout includes all
+tracked Python files because the later linked-view compiler profiles bind the
+complete upstream Python manifest. It also retains root files such as
+`pyproject.toml`, which upstream uses as a source-root marker.
 
 ```sh
 git init .toolchain/hepta
 git -C .toolchain/hepta remote add origin \
   https://github.com/TrillionniumFoundation/Hepta.git
-git -C .toolchain/hepta sparse-checkout init --cone
-git -C .toolchain/hepta sparse-checkout set \
-  hepta tools examples/hia_bootstrap docs
+git -C .toolchain/hepta sparse-checkout init --no-cone
+git -C .toolchain/hepta sparse-checkout set --no-cone \
+  '/*' '!/*/' '*.py' '/hepta/' '/tools/' \
+  '/examples/hia_bootstrap/' '/docs/'
 git -C .toolchain/hepta fetch --depth=1 origin \
   f33d8da316de8fdf27b504371f1a5310997ff548
 git -C .toolchain/hepta checkout --detach FETCH_HEAD
