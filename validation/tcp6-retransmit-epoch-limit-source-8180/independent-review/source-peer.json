@@ -1,0 +1,165 @@
+{
+  "schema": "heptakernel.tcp6-retransmit-epoch-limit-independent-source-review.v1",
+  "status": "NO_SOURCE_BLOCKER_WITH_EXPLICIT_RUNTIME_AND_HISTORICAL_CUSTODY_LIMITS",
+  "reviewer": "/root/ordinary32_prepare",
+  "author_READY": {
+    "git_blob": "8302b56ea28ffa3ff0b6e28e294af3bd53dbcc68",
+    "path": "validation/tcp6-retransmit-epoch-limit-source-8180/READY.json"
+  },
+  "publication_commit": "12b7430241379694c53a1422c5420f1dd351209b",
+  "full_read_inputs": [
+    {
+      "git_blob": "8302b56ea28ffa3ff0b6e28e294af3bd53dbcc68",
+      "bytes": 2187,
+      "sha256": "637989f49a009c032e38a5c2f74c7654dd4475a41d2c6521a08f4ff0c0a24e0b"
+    },
+    {
+      "git_blob": "7246f0941143ecf0f62500cecee56c8a4d6ec594",
+      "bytes": 2333,
+      "sha256": "fb40e53adc526c252b31726823e507f30fda5bb7bf53a08a1ff3a90df3244b38"
+    },
+    {
+      "git_blob": "f64ee89d3ae2a11da4ee1e717017ed3003023ff6",
+      "bytes": 2690,
+      "sha256": "a1f325faa88d92dcab041696061658f0ec5c98afd1bb617cce1718b4f4ec11da"
+    },
+    {
+      "git_blob": "c1c3d410207d8d3d585f95423fb3b910c02a1e24",
+      "bytes": 16246,
+      "sha256": "758f80d5530904a406b33673623eff03ef98c8181bef827d7654ae2794e6cf63"
+    },
+    {
+      "git_blob": "eda93544c4b5e25a279263af9782a0d5d48af4cb",
+      "bytes": 2118,
+      "sha256": "a4e3a16ca9607a4cefcf454cb248bfd43114e61e2240bc372890d82cba779647"
+    },
+    {
+      "git_blob": "c10243ef213b11859d370be0f95cc8927dc3fe6b",
+      "bytes": 60080,
+      "sha256": "9e73fc2b132b2d7a5a1b3c217f362eec4adc53213cf5d1f7ad28209cff31b9fb"
+    }
+  ],
+  "candidate": {
+    "path": "src/net_tcp6_retransmit_epoch_limit.hepta.in",
+    "git_blob": "7246f0941143ecf0f62500cecee56c8a4d6ec594",
+    "bytes": 2333,
+    "sha256": "fb40e53adc526c252b31726823e507f30fda5bb7bf53a08a1ff3a90df3244b38"
+  },
+  "complete_provider_relation": {
+    "source_module": "c10243ef213b11859d370be0f95cc8927dc3fe6b",
+    "source_module_bytes": 60080,
+    "original_offset": 27139,
+    "candidate_offset": 945,
+    "bytes": 1388,
+    "body_git_blob": "eb15a1afcbf94da70b0f035debbfce8715ebfc7d",
+    "body_sha256": "7c772644a3d2dc5fb3d8292de3dd3d7f72db395df95992e73a509c3d709ccab2",
+    "full_original_and_candidate_body_equal": true,
+    "private_name_changed": false
+  },
+  "findings": [],
+  "review": {
+    "full_u64_partition": "The six distinct equality tests accept exactly RTO values 1, 2, 4, 8, 16, 32. The select chain starts with 60 and every other u64 retains that default, including 0, non-menu values, 60 itself and values with high bits set. No integer narrowing is used.",
+    "provider_arithmetic": "For normalized seconds s in {1,2,4,8,16,32,60}, required_cycles=s*1193182 <= 71590920 and rounded_cycles=required_cycles+58975 <= 71649895. Thus both wrapping operations equal their mathematical nonnegative results. The checked division denominator is the positive constant 58976. Its result plus one gives T in {22,42,82,163,325,649,1215}, with no overflow.",
+    "admission": "Let U=2^64-1 and M=U-17=18446744073709551598. Since 22<=T<=1215, M-T and M-T-1 are nonnegative u64 values; both source subtractions equal integer subtraction. compare.le is therefore exactly A<=M-T-1 over every u64 origin A.",
+    "success": "On the admitted branch, A+T<=M-1 and A+T+1<=M<U. Both source wrapping additions are exact, and the result L=A+T+1 is the least integer satisfying A+T<L<=M. It belongs to [23,M] and cannot equal the refusal U.",
+    "refusal": "For A>M-T-1, mathematical A+T+1 exceeds M. No integer L<=M can satisfy A+T<L. The invalid block returns U without performing either potentially overflowing addition. The equality boundary A=M-T-1 succeeds with M; the immediate next origin rejects.",
+    "strict_observability": "The extra epoch is necessary for the preserved rolling-clock source contract: E==L is terminal phase 3, while normal f13 samples require active phase 2 and E<L. Origin zero consequently needs 23/43/83/164/326/650/1216, including 1216 rather than 1215 for the default timeout.",
+    "types_and_effects": "Both functions return u64. All arithmetic and phi operands are u64, has_room is bool, limit receives two u64 values, and invalid receives none. The public effects(trap) declaration contains the private provider's effects(trap); the fixed positive divisor proves no divide-by-zero for this source domain without removing that declaration.",
+    "structure_and_SSA": "The complete text has 2 functions, 4 blocks, 43 operations, 2 branch edges, one private call, no loop and no memory operation/import. Function-global definitions number 14 and 34 respectively and are unique. The success-block constant is limit_one, distinct from start.one. Both branch argument lists and all return types were read in full.",
+    "integration_boundary": "This is a prospective numeric initialization helper. It does not mutate an active clock or establish origin provenance, scheduling opportunity, device progress, successful rearm, independent reader budgets, compiler acceptance, native behavior or production-caller adoption."
+  },
+  "full_domain_classes": [
+    {
+      "seconds": "1",
+      "T": "22",
+      "maximum_origin": "18446744073709551575",
+      "minimum_from_zero": "23"
+    },
+    {
+      "seconds": "2",
+      "T": "42",
+      "maximum_origin": "18446744073709551555",
+      "minimum_from_zero": "43"
+    },
+    {
+      "seconds": "4",
+      "T": "82",
+      "maximum_origin": "18446744073709551515",
+      "minimum_from_zero": "83"
+    },
+    {
+      "seconds": "8",
+      "T": "163",
+      "maximum_origin": "18446744073709551434",
+      "minimum_from_zero": "164"
+    },
+    {
+      "seconds": "16",
+      "T": "325",
+      "maximum_origin": "18446744073709551272",
+      "minimum_from_zero": "326"
+    },
+    {
+      "seconds": "32",
+      "T": "649",
+      "maximum_origin": "18446744073709550948",
+      "minimum_from_zero": "650"
+    },
+    {
+      "seconds": "60",
+      "T": "1215",
+      "maximum_origin": "18446744073709550382",
+      "minimum_from_zero": "1216"
+    }
+  ],
+  "historical_draft": {
+    "declared_git_blob": "469c67dc61bc3a1d0685bde455da6010588cc3a7",
+    "declared_bytes": 2321,
+    "declared_sha256": "4364ca6ac2a362f46ea0fb2f898336329327fbb23ec91aedcbbe6c13c66eb0c3",
+    "direct_read": "The GitHub blob read returned 404; this review does not claim a successful read of that original historical blob.",
+    "independent_reconstruction": "The retained derivation's displayed edit strings contain literal backslash-n. Explicit LF decoding and the unique reverse replacement reconstruct the declared 2321-byte/SHA-256 draft; applying the forward replacement restores the complete final source. This is a source reconstruction relationship, separate from direct custody of the historical blob.",
+    "effect_on_current_source": "No current-source blocker; the final 2333-byte source and complete original provider were directly read and pinned."
+  },
+  "new_saved_text_data_observation": {
+    "status": "SUCCESS",
+    "source": {
+      "bytes": 6297,
+      "sha256": "bc2fb0000d3660a97b1b261125a000db48144d8c154d497145cb14776c7ba2d0"
+    },
+    "result_check_count": 117
+  },
+  "relations": {
+    "checks": 117,
+    "full_provider_bytes": 1388,
+    "functions": [
+      {
+        "name": "native_tcp6_retransmit_minimum_epoch_limit",
+        "definition_count": 14,
+        "operations": 10
+      },
+      {
+        "name": "rt_epochs",
+        "definition_count": 34,
+        "operations": 33
+      }
+    ],
+    "description": "New independent literal/whole-string/BigInt relations. No HIA-expression evaluator or old project checker was called."
+  },
+  "execution_boundary": {
+    "new_in_memory_source_text_integer_relation_passes": 1,
+    "HIA_interpretations": 0,
+    "AST_library_calls": 0,
+    "compiler_calls": 0,
+    "old_project_method_calls": 0,
+    "native_calls": 0,
+    "device_calls": 0,
+    "guest_calls": 0,
+    "ref_writes": 0
+  },
+  "remaining_qualification": {
+    "compiler_and_profile": "NOT_OBSERVED",
+    "machine_or_native": "NOT_OBSERVED",
+    "device_or_guest": "NOT_OBSERVED",
+    "production_caller_integration": "NOT_CHANGED"
+  }
+}

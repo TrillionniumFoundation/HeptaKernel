@@ -1,0 +1,327 @@
+{
+  "schema": "heptakernel.tcp6-retransmit-epoch-limit-saved-source-relations.v1",
+  "input_inventory": [
+    {
+      "git_blob": "8302b56ea28ffa3ff0b6e28e294af3bd53dbcc68",
+      "bytes": 2187,
+      "sha256": "637989f49a009c032e38a5c2f74c7654dd4475a41d2c6521a08f4ff0c0a24e0b"
+    },
+    {
+      "git_blob": "7246f0941143ecf0f62500cecee56c8a4d6ec594",
+      "bytes": 2333,
+      "sha256": "fb40e53adc526c252b31726823e507f30fda5bb7bf53a08a1ff3a90df3244b38"
+    },
+    {
+      "git_blob": "f64ee89d3ae2a11da4ee1e717017ed3003023ff6",
+      "bytes": 2690,
+      "sha256": "a1f325faa88d92dcab041696061658f0ec5c98afd1bb617cce1718b4f4ec11da"
+    },
+    {
+      "git_blob": "c1c3d410207d8d3d585f95423fb3b910c02a1e24",
+      "bytes": 16246,
+      "sha256": "758f80d5530904a406b33673623eff03ef98c8181bef827d7654ae2794e6cf63"
+    },
+    {
+      "git_blob": "eda93544c4b5e25a279263af9782a0d5d48af4cb",
+      "bytes": 2118,
+      "sha256": "a4e3a16ca9607a4cefcf454cb248bfd43114e61e2240bc372890d82cba779647"
+    },
+    {
+      "git_blob": "c10243ef213b11859d370be0f95cc8927dc3fe6b",
+      "bytes": 60080,
+      "sha256": "9e73fc2b132b2d7a5a1b3c217f362eec4adc53213cf5d1f7ad28209cff31b9fb"
+    }
+  ],
+  "independent_method_source": "function epochSourceReview(raws,id) {\n const checks=[];\n const need=(ok,n)=>{if(!ok)throw Error(n);checks.push(n);};\n const current=raws[\"7246f0941143ecf0f62500cecee56c8a4d6ec594\"];\n const parent=raws[\"c10243ef213b11859d370be0f95cc8927dc3fe6b\"];\n const ready=JSON.parse(raws[\"8302b56ea28ffa3ff0b6e28e294af3bd53dbcc68\"]);\n const derivation=JSON.parse(raws[\"c1c3d410207d8d3d585f95423fb3b910c02a1e24\"]);\n const abi=JSON.parse(raws[\"f64ee89d3ae2a11da4ee1e717017ed3003023ff6\"]);\n function sameIdentity(raw,pin,label){const got=id(raw);need(got.bytes===pin.bytes&&got.sha256===pin.sha256,label);}\n for(const leaf of ready.files)sameIdentity(raws[leaf.git_blob],leaf,\"whole leaf \"+leaf.path);\n need(ready.files.length===4&&ready.files.reduce((n,x)=>n+x.bytes,0)===23387,\"packet four leaf total\");\n sameIdentity(parent,derivation.complete_provider.original_source,\"whole original provider module\");\n const provider=current.slice(945);\n need(provider===parent.slice(27139,27139+1388)&&provider.startsWith(\"fn rt_epochs(\")&&provider.endsWith(\"end\\n\"),\"whole provider suffix exact\");\n sameIdentity(provider,derivation.complete_provider.identity,\"whole provider 1388-byte identity\");\n const hist=derivation.prepublication_revision,edit=hist.source_edits[0];\n // The author's displayed edit strings encode line separators as literal backslash-n.\n const before=edit.old.replaceAll(\"\\\\n\",\"\\n\"),after=edit.new.replaceAll(\"\\\\n\",\"\\n\");\n need(current.split(after).length===2,\"single success-block rename text\");\n const reconstructed=current.replace(after,before);\n sameIdentity(reconstructed,hist.old_uninvoked_draft,\"reconstructed historical draft bytes/SHA\");\n need(reconstructed.replace(before,after)===current,\"whole historical inverse and forward\");\n need(current.startsWith(\"hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\\nexports(native_tcp6_retransmit_minimum_epoch_limit)\\n\"),\"exact public header\");\n const lines=current.trimEnd().split(\"\\n\"),functions=[],blocks=[],assignments=[],edges=[],callLines=[];\n let fn=null;const defined={};const functionOps={};\n for(const line of lines){\n   if(line.startsWith(\"fn \")){fn=/^fn ([A-Za-z0-9_]+)\\(/.exec(line)[1];functions.push(fn);defined[fn]=[];functionOps[fn]=0;need(line.includes(\" -> (u64) effects(trap) entry(start)\"),\"declared result/effects \"+fn);}\n   else if(line.startsWith(\"block \")){\n     const match=/^block ([A-Za-z0-9_]+)\\(([^)]*)\\)$/.exec(line);need(!!match,\"full block declaration\");\n     blocks.push({function:fn,name:match[1],params:match[2]});\n     for(const arg of match[2]?match[2].split(\",\"):[]){need(/^[A-Za-z0-9_]+:u64$/.test(arg),\"block u64 argument\");defined[fn].push(arg.split(\":\")[0]);}\n   } else if(/^  [A-Za-z0-9_]+:(u64|bool) = /.test(line)){\n     assignments.push(line);functionOps[fn]++;defined[fn].push(/^  ([A-Za-z0-9_]+):/.exec(line)[1]);\n     if(line.includes(\" = call(\"))callLines.push(line);\n   } else if(line.startsWith(\"  branch \"))edges.push(line);\n   else need(line===\"end\"||/^  ret\\([A-Za-z0-9_]+\\)$/.test(line)||line.startsWith(\"hia-asm.\")||line.startsWith(\"exports(\"),\"complete simple line classification\");\n }\n need(functions.join(\",\")===\"native_tcp6_retransmit_minimum_epoch_limit,rt_epochs\"&&blocks.length===4&&assignments.length===43,\"2fn/4block/43ops\");\n need(functionOps[functions[0]]===10&&functionOps.rt_epochs===33,\"per-function operation counts\");\n need(edges.length===1&&edges[0]===\"  branch has_room limit(origin,required_epochs) invalid()\",\"two exact phi edges\");\n need(blocks[1].name===\"limit\"&&blocks[1].params===\"l_origin:u64,l_required:u64\"&&blocks[2].name===\"invalid\"&&blocks[2].params===\"\",\"branch target parameter agreement\");\n need(callLines.length===1&&callLines[0]==='  required_epochs:u64 = call(rto_seconds) {\"function\":\"rt_epochs\"}',\"sole complete u64 internal call\");\n for(const f of functions)need(new Set(defined[f]).size===defined[f].length,\"function-global unique definitions \"+f);\n need(defined[functions[0]].length===14&&defined.rt_epochs.length===34,\"14/34 unique definitions\");\n const U=(1n<<64n)-1n,M=U-17n,F=1193182n,D=58976n;\n const classes=[1n,2n,4n,8n,16n,32n,60n];\n const expected=[22n,42n,82n,163n,325n,649n,1215n];\n const formulas=classes.map((seconds,i)=>{\n   const cycles=seconds*F,biased=cycles+D-1n,T=biased/D+1n;\n   need(T===expected[i]&&T===BigInt(abi.rto_policy.required_epochs_by_seconds[String(seconds)]),\"independent exact epoch class \"+seconds);\n   need(cycles<=71590920n&&biased<=71649895n&&D>0n&&T>=22n&&T<=1215n,\"provider positive/no-wrap bounds \"+seconds);\n   const maxOrigin=M-T-1n;\n   need(maxOrigin>=0n&&maxOrigin+T+1n===M,\"largest admitted origin \"+seconds);\n   return {seconds:String(seconds),T:String(T),maximum_origin:String(maxOrigin),minimum_from_zero:String(T+1n)};\n });\n need(BigInt(abi.constants.maximum_epoch_limit)===M&&BigInt(abi.constants.refusal)===U,\"M/refusal complete integer identities\");\n const examples=derivation.finite_integer_examples;\n need(examples.length===35,\"author 35 finite examples present\");\n for(const e of examples){\n   const sec=e.rto_class===\"all-other-u64\"?60n:BigInt(e.rto_class);\n   const T=(sec*F+D-1n)/D+1n,A=BigInt(e.origin),max=M-T-1n;\n   const accepted=A<=max,result=accepted?A+T+1n:U;\n   need(T===BigInt(e.required_epochs)&&max===BigInt(e.maximum_origin)&&accepted===e.admitted&&result===BigInt(e.result),\"saved integer example \"+e.rto_class+\"/\"+e.origin);\n   if(accepted)need(A+T<result&&result<=M&&result!==U,\"strict admitted numeric boundary \"+e.rto_class+\"/\"+e.origin);\n }\n return {schema:\"heptakernel.epoch-limit-independent-source-integer-review.v1\",status:\"SOURCE_TEXT_AND_INTEGER_RELATIONS_PASS\",\n   check_count:checks.length,checks,functions:functions.map(f=>({name:f,definition_count:defined[f].length,definitions:defined[f],operations:functionOps[f]})),\n   blocks,branch_edges:2,calls:1,whole_provider_bytes:1388,classes:formulas,\n   historical_draft:{direct_fetch_status:\"GitHub 404; not presented as an observed original blob\",reconstructed_bytes_and_SHA_match:true,edit_newline_representation:\"The source-edit display contains literal backslash-n; independently decoded as LF before inverse/forward whole-string comparison.\"},\n   scope:\"New source-line/whole-string/BigInt data checks only. No expression evaluation of HIA, no AST library, no compiler, no old project method or target.\"};\n}",
+  "identity_helper_source": "function id(raw){const utf=(function utf8Bytes(raw){const out=[];for(const ch of raw){const cp=ch.codePointAt(0);if(cp<128)out.push(cp);else if(cp<2048)out.push(192|(cp>>6),128|(cp&63));else if(cp<65536)out.push(224|(cp>>12),128|((cp>>6)&63),128|(cp&63));else out.push(240|(cp>>18),128|((cp>>12)&63),128|((cp>>6)&63),128|(cp&63));}return out;});const h=(function sha256Latin1(raw){\n  if(typeof raw!==\"string\"||raw.length>4194304)throw Error(\"bounded text\");\n  const n=raw.length,padded=((n+9+63)>>>6)<<6,b=new Uint8Array(padded);\n  for(let i=0;i<n;i++){const x=raw.charCodeAt(i);if(x>255)throw Error(\"byte only\");b[i]=x;}\n  b[n]=128;const bits=n*8,hi=Math.floor(bits/4294967296),lo=bits>>>0;\n  for(let i=0;i<4;i++){b[padded-8+i]=(hi>>>(24-8*i))&255;b[padded-4+i]=(lo>>>(24-8*i))&255;}\n  const k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];\n  const h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],w=new Uint32Array(64),ror=(x,n)=>(x>>>n)|(x<<(32-n));\n  for(let at=0;at<b.length;at+=64){\n    for(let i=0;i<16;i++){const j=at+4*i;w[i]=((b[j]<<24)|(b[j+1]<<16)|(b[j+2]<<8)|b[j+3])>>>0;}\n    for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2],s0=ror(x,7)^ror(x,18)^(x>>>3),s1=ror(y,17)^ror(y,19)^(y>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;}\n    let [a,c,d,e,f,g,j,l]=h;\n    for(let i=0;i<64;i++){\n      const s1=ror(f,6)^ror(f,11)^ror(f,25),ch=(f&g)^((~f)&j),t1=(l+s1+ch+k[i]+w[i])>>>0,s0=ror(a,2)^ror(a,13)^ror(a,22),maj=(a&c)^(a&d)^(c&d),t2=(s0+maj)>>>0;\n      l=j;j=g;g=f;f=(e+t1)>>>0;e=d;d=c;c=a;a=(t1+t2)>>>0;\n    }\n    const v=[a,c,d,e,f,g,j,l];for(let i=0;i<8;i++)h[i]=(h[i]+v[i])>>>0;\n  }\n  return h.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}\n);const a=utf(raw);return{bytes:a.length,sha256:h(a.map(x=>String.fromCharCode(x)).join(''))};}",
+  "original_in_memory_observation": {
+    "status": "SUCCESS",
+    "source": {
+      "bytes": 6297,
+      "sha256": "bc2fb0000d3660a97b1b261125a000db48144d8c154d497145cb14776c7ba2d0"
+    },
+    "result_check_count": 117
+  },
+  "complete_result": {
+    "schema": "heptakernel.epoch-limit-independent-source-integer-review.v1",
+    "status": "SOURCE_TEXT_AND_INTEGER_RELATIONS_PASS",
+    "check_count": 117,
+    "checks": [
+      "whole leaf src/net_tcp6_retransmit_epoch_limit.hepta.in",
+      "whole leaf validation/tcp6-retransmit-epoch-limit-source-8180/abi.json",
+      "whole leaf validation/tcp6-retransmit-epoch-limit-source-8180/source-derivation.json",
+      "whole leaf validation/tcp6-retransmit-epoch-limit-source-8180/README.md",
+      "packet four leaf total",
+      "whole original provider module",
+      "whole provider suffix exact",
+      "whole provider 1388-byte identity",
+      "single success-block rename text",
+      "reconstructed historical draft bytes/SHA",
+      "whole historical inverse and forward",
+      "exact public header",
+      "complete simple line classification",
+      "complete simple line classification",
+      "declared result/effects native_tcp6_retransmit_minimum_epoch_limit",
+      "full block declaration",
+      "block u64 argument",
+      "block u64 argument",
+      "full block declaration",
+      "block u64 argument",
+      "block u64 argument",
+      "complete simple line classification",
+      "full block declaration",
+      "complete simple line classification",
+      "complete simple line classification",
+      "declared result/effects rt_epochs",
+      "full block declaration",
+      "block u64 argument",
+      "complete simple line classification",
+      "complete simple line classification",
+      "2fn/4block/43ops",
+      "per-function operation counts",
+      "two exact phi edges",
+      "branch target parameter agreement",
+      "sole complete u64 internal call",
+      "function-global unique definitions native_tcp6_retransmit_minimum_epoch_limit",
+      "function-global unique definitions rt_epochs",
+      "14/34 unique definitions",
+      "independent exact epoch class 1",
+      "provider positive/no-wrap bounds 1",
+      "largest admitted origin 1",
+      "independent exact epoch class 2",
+      "provider positive/no-wrap bounds 2",
+      "largest admitted origin 2",
+      "independent exact epoch class 4",
+      "provider positive/no-wrap bounds 4",
+      "largest admitted origin 4",
+      "independent exact epoch class 8",
+      "provider positive/no-wrap bounds 8",
+      "largest admitted origin 8",
+      "independent exact epoch class 16",
+      "provider positive/no-wrap bounds 16",
+      "largest admitted origin 16",
+      "independent exact epoch class 32",
+      "provider positive/no-wrap bounds 32",
+      "largest admitted origin 32",
+      "independent exact epoch class 60",
+      "provider positive/no-wrap bounds 60",
+      "largest admitted origin 60",
+      "M/refusal complete integer identities",
+      "author 35 finite examples present",
+      "saved integer example 1/0",
+      "strict admitted numeric boundary 1/0",
+      "saved integer example 1/1",
+      "strict admitted numeric boundary 1/1",
+      "saved integer example 1/18446744073709551575",
+      "strict admitted numeric boundary 1/18446744073709551575",
+      "saved integer example 1/18446744073709551576",
+      "saved integer example 1/18446744073709551615",
+      "saved integer example 2/0",
+      "strict admitted numeric boundary 2/0",
+      "saved integer example 2/1",
+      "strict admitted numeric boundary 2/1",
+      "saved integer example 2/18446744073709551555",
+      "strict admitted numeric boundary 2/18446744073709551555",
+      "saved integer example 2/18446744073709551556",
+      "saved integer example 2/18446744073709551615",
+      "saved integer example 4/0",
+      "strict admitted numeric boundary 4/0",
+      "saved integer example 4/1",
+      "strict admitted numeric boundary 4/1",
+      "saved integer example 4/18446744073709551515",
+      "strict admitted numeric boundary 4/18446744073709551515",
+      "saved integer example 4/18446744073709551516",
+      "saved integer example 4/18446744073709551615",
+      "saved integer example 8/0",
+      "strict admitted numeric boundary 8/0",
+      "saved integer example 8/1",
+      "strict admitted numeric boundary 8/1",
+      "saved integer example 8/18446744073709551434",
+      "strict admitted numeric boundary 8/18446744073709551434",
+      "saved integer example 8/18446744073709551435",
+      "saved integer example 8/18446744073709551615",
+      "saved integer example 16/0",
+      "strict admitted numeric boundary 16/0",
+      "saved integer example 16/1",
+      "strict admitted numeric boundary 16/1",
+      "saved integer example 16/18446744073709551272",
+      "strict admitted numeric boundary 16/18446744073709551272",
+      "saved integer example 16/18446744073709551273",
+      "saved integer example 16/18446744073709551615",
+      "saved integer example 32/0",
+      "strict admitted numeric boundary 32/0",
+      "saved integer example 32/1",
+      "strict admitted numeric boundary 32/1",
+      "saved integer example 32/18446744073709550948",
+      "strict admitted numeric boundary 32/18446744073709550948",
+      "saved integer example 32/18446744073709550949",
+      "saved integer example 32/18446744073709551615",
+      "saved integer example all-other-u64/0",
+      "strict admitted numeric boundary all-other-u64/0",
+      "saved integer example all-other-u64/1",
+      "strict admitted numeric boundary all-other-u64/1",
+      "saved integer example all-other-u64/18446744073709550382",
+      "strict admitted numeric boundary all-other-u64/18446744073709550382",
+      "saved integer example all-other-u64/18446744073709550383",
+      "saved integer example all-other-u64/18446744073709551615"
+    ],
+    "functions": [
+      {
+        "name": "native_tcp6_retransmit_minimum_epoch_limit",
+        "definition_count": 14,
+        "definitions": [
+          "origin",
+          "rto_seconds",
+          "required_epochs",
+          "maximum_limit",
+          "one",
+          "before_deadline",
+          "maximum_origin",
+          "has_room",
+          "l_origin",
+          "l_required",
+          "deadline",
+          "limit_one",
+          "epoch_limit",
+          "refusal"
+        ],
+        "operations": 10
+      },
+      {
+        "name": "rt_epochs",
+        "definition_count": 34,
+        "definitions": [
+          "start_rto",
+          "v0",
+          "v1",
+          "v2",
+          "v3",
+          "v4",
+          "v5",
+          "v6",
+          "v7",
+          "v8",
+          "v9",
+          "v10",
+          "v11",
+          "v12",
+          "v13",
+          "v14",
+          "v15",
+          "v16",
+          "v17",
+          "v18",
+          "v19",
+          "v20",
+          "v21",
+          "v22",
+          "v23",
+          "v24",
+          "pit_frequency",
+          "minimum_window",
+          "ceiling_bias",
+          "first_window",
+          "required_cycles",
+          "rounded_cycles",
+          "complete_windows",
+          "required_epochs"
+        ],
+        "operations": 33
+      }
+    ],
+    "blocks": [
+      {
+        "function": "native_tcp6_retransmit_minimum_epoch_limit",
+        "name": "start",
+        "params": "origin:u64,rto_seconds:u64"
+      },
+      {
+        "function": "native_tcp6_retransmit_minimum_epoch_limit",
+        "name": "limit",
+        "params": "l_origin:u64,l_required:u64"
+      },
+      {
+        "function": "native_tcp6_retransmit_minimum_epoch_limit",
+        "name": "invalid",
+        "params": ""
+      },
+      {
+        "function": "rt_epochs",
+        "name": "start",
+        "params": "start_rto:u64"
+      }
+    ],
+    "branch_edges": 2,
+    "calls": 1,
+    "whole_provider_bytes": 1388,
+    "classes": [
+      {
+        "seconds": "1",
+        "T": "22",
+        "maximum_origin": "18446744073709551575",
+        "minimum_from_zero": "23"
+      },
+      {
+        "seconds": "2",
+        "T": "42",
+        "maximum_origin": "18446744073709551555",
+        "minimum_from_zero": "43"
+      },
+      {
+        "seconds": "4",
+        "T": "82",
+        "maximum_origin": "18446744073709551515",
+        "minimum_from_zero": "83"
+      },
+      {
+        "seconds": "8",
+        "T": "163",
+        "maximum_origin": "18446744073709551434",
+        "minimum_from_zero": "164"
+      },
+      {
+        "seconds": "16",
+        "T": "325",
+        "maximum_origin": "18446744073709551272",
+        "minimum_from_zero": "326"
+      },
+      {
+        "seconds": "32",
+        "T": "649",
+        "maximum_origin": "18446744073709550948",
+        "minimum_from_zero": "650"
+      },
+      {
+        "seconds": "60",
+        "T": "1215",
+        "maximum_origin": "18446744073709550382",
+        "minimum_from_zero": "1216"
+      }
+    ],
+    "historical_draft": {
+      "direct_fetch_status": "GitHub 404; not presented as an observed original blob",
+      "reconstructed_bytes_and_SHA_match": true,
+      "edit_newline_representation": "The source-edit display contains literal backslash-n; independently decoded as LF before inverse/forward whole-string comparison."
+    },
+    "scope": "New source-line/whole-string/BigInt data checks only. No expression evaluation of HIA, no AST library, no compiler, no old project method or target."
+  },
+  "historical_original_blob_read": {
+    "content": [
+      {
+        "type": "text",
+        "text": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/blobs#get-a-blob\",\"status\":\"404\"}"
+      }
+    ],
+    "structuredContent": {
+      "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/blobs#get-a-blob\",\"status\":\"404\"}",
+      "error_code": "NOT_FOUND",
+      "error_data": {
+        "message": "Not Found",
+        "documentation_url": "https://docs.github.com/rest/git/blobs#get-a-blob",
+        "status": "404"
+      }
+    },
+    "isError": true
+  },
+  "scope": "Complete source lines, exact strings and independent integer arithmetic only; no AST library, HIA evaluator, compiler, previous method or target execution."
+}
