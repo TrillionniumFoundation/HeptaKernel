@@ -1,0 +1,1262 @@
+{
+  "schema": "heptakernel.tcp6-rolling-deadline-source-derivation.v1",
+  "status": "EXACT_COMPLETE_SOURCE_COMPOSITION_NO_HIA_EXECUTION",
+  "source": {
+    "path": "src/net_tcp6_retransmit_clock_deadline.hepta.in",
+    "git_blob": "6341b221d0c0af9aaab1af1aad05d64bade83e52",
+    "bytes": 67893,
+    "sha256": "2fc5f8c5caf5050929073f0b9e7d3f93dbd179159863fab855c2c084338c61bf"
+  },
+  "rolling_provider": {
+    "path": "src/net_tcp6_retransmit_clock_rolling.hepta.in",
+    "git_blob": "fd62a29499723da488ab0cb7093c48f5b6021810",
+    "bytes": 64868,
+    "sha256": "7d88d828f8fe84f45c91a4ecaf47b171357b5854bc30ae01aa364813b27dbd54"
+  },
+  "epoch_limit_provider": {
+    "path": "src/net_tcp6_retransmit_epoch_limit.hepta.in",
+    "git_blob": "7246f0941143ecf0f62500cecee56c8a4d6ec594",
+    "bytes": 2333,
+    "sha256": "fb40e53adc526c252b31726823e507f30fda5bb7bf53a08a1ff3a90df3244b38"
+  },
+  "construction": {
+    "old_provider_preamble": "hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf\nexports(f7,f10,f11,f12,f13,f14,f15)\n",
+    "new_preamble": "hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf\nexports(f7,f10,f11,f12,f13,f14,f15,prepare_for_deadline)\n",
+    "header_edit": "Append only prepare_for_deadline to the existing seven exports; retain kernel-tlb.v1 selfhost_elf.",
+    "segments": [
+      {
+        "kind": "new_preamble",
+        "offset": 0,
+        "bytes": 113,
+        "sha256": "b338b45e99338b2d77a3faa899db8fea593b08a038f7fc0d34fe10fe6314bfa9"
+      },
+      {
+        "kind": "complete_rolling_body",
+        "parent_offset": 92,
+        "candidate_offset": 113,
+        "bytes": 64776,
+        "sha256": "93d9f694515f5b1722c8aa88c8cc3e19d44e189758c8df71e95ca5905b3d6bac",
+        "functions": 28
+      },
+      {
+        "kind": "only_new_function",
+        "candidate_offset": 64889,
+        "bytes": 779,
+        "sha256": "1668805841d7573677ae6653f4255be4debb3e9954b25e4fa561479131873fe4",
+        "complete_text": "fn prepare_for_deadline(state:u64,record_capacity:u64,latest_origin:u64,configured_rto:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(state:u64,record_capacity:u64,latest_origin:u64,configured_rto:u64)\n  epoch_limit:u64 = call(latest_origin,configured_rto) {\"function\":\"native_tcp6_retransmit_minimum_epoch_limit\"}\n  sentinel:u64 = const() {\"value\":18446744073709551615}\n  enough_room:bool = compare.ne(epoch_limit,sentinel)\n  branch enough_room prepare(state,record_capacity,epoch_limit) refused()\nblock prepare(prepare_state:u64,prepare_capacity:u64,prepare_limit:u64)\n  outcome:u64 = call(prepare_state,prepare_capacity,prepare_limit) {\"function\":\"f10\"}\n  ret(outcome)\nblock refused()\n  rejected:u64 = const() {\"value\":0}\n  ret(rejected)\nend\n"
+      },
+      {
+        "kind": "complete_epoch_provider_body",
+        "parent_offset": 108,
+        "candidate_offset": 65668,
+        "bytes": 2225,
+        "sha256": "e8065e5d0bc57053c5e60a111349629bd43f7ce33a4596b6eaacc0026e371493",
+        "functions": 2
+      }
+    ],
+    "omitted_helper_program_header": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(native_tcp6_retransmit_minimum_epoch_limit)\n",
+    "no_imports_added": true
+  },
+  "complete_forward_equals_candidate": true,
+  "reverse_extracted_complete_rolling_provider_equal": true,
+  "reverse_extracted_complete_epoch_provider_equal": true,
+  "complete_function_inheritance": [
+    {
+      "name": "clock_status",
+      "origin": "rolling_provider",
+      "old_offset": 92,
+      "new_offset": 113,
+      "bytes": 234,
+      "sha256": "d683038f8462fd8f5d064d61b2f58d8d6b69bfcfdd1a8f29af231747f17b27de"
+    },
+    {
+      "name": "clock_arm",
+      "origin": "rolling_provider",
+      "old_offset": 326,
+      "new_offset": 347,
+      "bytes": 1090,
+      "sha256": "0f5741c772227ee596569f5e0ee88740fa1376df0854151f60ee251bc6863c6f"
+    },
+    {
+      "name": "clock_admit",
+      "origin": "rolling_provider",
+      "old_offset": 1416,
+      "new_offset": 1437,
+      "bytes": 3504,
+      "sha256": "c1710bb526fc0c320df9020ff040ed32f906cb8bed381a43dd50642a259414a1"
+    },
+    {
+      "name": "f10",
+      "origin": "rolling_provider",
+      "old_offset": 4920,
+      "new_offset": 4941,
+      "bytes": 3395,
+      "sha256": "fca7b3fe39e087ade71f0e5a4a240e1cb09bdf17d529201a1089f360f81fd25e"
+    },
+    {
+      "name": "f11",
+      "origin": "rolling_provider",
+      "old_offset": 8315,
+      "new_offset": 8336,
+      "bytes": 2245,
+      "sha256": "9d4c9c1d3f509e0a59c8afecd6d31244f057402c9fa1e14b218f9a682a4f638f"
+    },
+    {
+      "name": "f12",
+      "origin": "rolling_provider",
+      "old_offset": 10560,
+      "new_offset": 10581,
+      "bytes": 2765,
+      "sha256": "5d60725ba365cb23afc1e25bab9592e0e038876ba81f579576f5222159a5bfcb"
+    },
+    {
+      "name": "clock_interrupt",
+      "origin": "rolling_provider",
+      "old_offset": 13325,
+      "new_offset": 13346,
+      "bytes": 3573,
+      "sha256": "681277702792d8975c6405bab8477f0684178a86d062ad63a5a71a51bc39f8f1"
+    },
+    {
+      "name": "clock_record",
+      "origin": "rolling_provider",
+      "old_offset": 16898,
+      "new_offset": 16919,
+      "bytes": 2371,
+      "sha256": "ee3ecc3ba0055cda4c5436f32aba7f6061942b66c3497886c802d8c4b6df9d33"
+    },
+    {
+      "name": "f13",
+      "origin": "rolling_provider",
+      "old_offset": 19269,
+      "new_offset": 19290,
+      "bytes": 2938,
+      "sha256": "8a0aaa42079751347d726ea89d32c20665bf538d3aad4bffeab1c3ad7624631e"
+    },
+    {
+      "name": "f14",
+      "origin": "rolling_provider",
+      "old_offset": 22207,
+      "new_offset": 22228,
+      "bytes": 1685,
+      "sha256": "8c6ce042e411b0ff5d0f224f4d0fbfeb1f6afbbd844914c06f297beddee7576b"
+    },
+    {
+      "name": "f1",
+      "origin": "rolling_provider",
+      "old_offset": 23892,
+      "new_offset": 23913,
+      "bytes": 746,
+      "sha256": "249ae5ad9970fbf0ebb23e6a2cd8112ba33f88f60f95823580a50641c500c639"
+    },
+    {
+      "name": "f4",
+      "origin": "rolling_provider",
+      "old_offset": 24638,
+      "new_offset": 24659,
+      "bytes": 3153,
+      "sha256": "2efcaaa89a25705bef27fef6ebe727a34a9614fcba06a76c75bdebdbbd0ec8d9"
+    },
+    {
+      "name": "admit",
+      "origin": "rolling_provider",
+      "old_offset": 27791,
+      "new_offset": 27812,
+      "bytes": 1064,
+      "sha256": "e02b49e3ca069fd0ee4daad250fa92581830b813ba86bd607ddc4e7139eb9250"
+    },
+    {
+      "name": "read_reg",
+      "origin": "rolling_provider",
+      "old_offset": 28855,
+      "new_offset": 28876,
+      "bytes": 215,
+      "sha256": "8b36360f611b584c54f4a6e4cd895b2ee9ec6299b272742f88697e64c6d1bc30"
+    },
+    {
+      "name": "write_reg",
+      "origin": "rolling_provider",
+      "old_offset": 29070,
+      "new_offset": 29091,
+      "bytes": 268,
+      "sha256": "73e65a7a8c38aaf66201901a731d3c54cc00283c0d24e84e6bcc04d1862f472a"
+    },
+    {
+      "name": "check_geometry",
+      "origin": "rolling_provider",
+      "old_offset": 29338,
+      "new_offset": 29359,
+      "bytes": 2963,
+      "sha256": "9ea430f2eae69eadaae47a8ad68d3cf098e134dac1a45fe1115ad1df9d97a23e"
+    },
+    {
+      "name": "descriptor_address",
+      "origin": "rolling_provider",
+      "old_offset": 32301,
+      "new_offset": 32322,
+      "bytes": 541,
+      "sha256": "3f056b1a0b77a29f84395ba814891eb4c79a5336e8213814ae9b1a63fb6c4b91"
+    },
+    {
+      "name": "rx_ready",
+      "origin": "rolling_provider",
+      "old_offset": 32842,
+      "new_offset": 32863,
+      "bytes": 2149,
+      "sha256": "3683329e52ef452ce688bc7a6ca20ff5136a25d13a0a42a5825bbc87d836a32b"
+    },
+    {
+      "name": "tx_ready",
+      "origin": "rolling_provider",
+      "old_offset": 34991,
+      "new_offset": 35012,
+      "bytes": 1328,
+      "sha256": "e2bd4259d7d97ea2931d3c92d43c28f8887cb5cc35db84a5c9ee8eb21e80d4b0"
+    },
+    {
+      "name": "irq_load",
+      "origin": "rolling_provider",
+      "old_offset": 36319,
+      "new_offset": 36340,
+      "bytes": 543,
+      "sha256": "ef5d7d9cbe39073e953f047ba3af2e7893217df612a06a42d4c1ce6211fab9a5"
+    },
+    {
+      "name": "irq_store",
+      "origin": "rolling_provider",
+      "old_offset": 36862,
+      "new_offset": 36883,
+      "bytes": 561,
+      "sha256": "2fff542847b83cc78acbefafb974e910afcb777c3640e352578070e4fdebcaac"
+    },
+    {
+      "name": "irq_pci_read",
+      "origin": "rolling_provider",
+      "old_offset": 37423,
+      "new_offset": 37444,
+      "bytes": 429,
+      "sha256": "29f38c316a39627f353e93b6688e043f13bb8d20e1464c06bcf6bc1a61912098"
+    },
+    {
+      "name": "irq_admit",
+      "origin": "rolling_provider",
+      "old_offset": 37852,
+      "new_offset": 37873,
+      "bytes": 4339,
+      "sha256": "f28d8d39ce387e6c78d6367bc2de77638a6da34acefaf8468f762cef826e08d4"
+    },
+    {
+      "name": "f6",
+      "origin": "rolling_provider",
+      "old_offset": 42191,
+      "new_offset": 42212,
+      "bytes": 9034,
+      "sha256": "30681ba884061099f7e1aa7d0c27f1cc04436b87972994c1b03486570cd51bf3"
+    },
+    {
+      "name": "irq_record",
+      "origin": "rolling_provider",
+      "old_offset": 51225,
+      "new_offset": 51246,
+      "bytes": 5563,
+      "sha256": "2a907a18e7d8f4546c32cf9b92a3d79601f27f44492048e3dcb68c0490c55628"
+    },
+    {
+      "name": "f7",
+      "origin": "rolling_provider",
+      "old_offset": 56788,
+      "new_offset": 56809,
+      "bytes": 5446,
+      "sha256": "09f508e3a187e6cfd9c5c36135f4a8cf9cc8509bdecaba727a80166b0c86d3cd"
+    },
+    {
+      "name": "f15",
+      "origin": "rolling_provider",
+      "old_offset": 62234,
+      "new_offset": 62255,
+      "bytes": 1303,
+      "sha256": "99746a6a9048ca4f1aaa2ff8390334cf32bdb144c011fff2bdbe9d8bc4df034e"
+    },
+    {
+      "name": "clock_retry_arm",
+      "origin": "rolling_provider",
+      "old_offset": 63537,
+      "new_offset": 63558,
+      "bytes": 1331,
+      "sha256": "8bff0ccb5f26424e0ac5a13cfe8ca5b89e6cfd6e0802b9c9510799f747d10785"
+    },
+    {
+      "name": "native_tcp6_retransmit_minimum_epoch_limit",
+      "origin": "epoch_limit_provider",
+      "old_offset": 108,
+      "new_offset": 65668,
+      "bytes": 837,
+      "sha256": "69a58705f2229c2e7a910ce29437a7b95d460a81ee4a54d73c6a2bfc2b29b565"
+    },
+    {
+      "name": "rt_epochs",
+      "origin": "epoch_limit_provider",
+      "old_offset": 945,
+      "new_offset": 66505,
+      "bytes": 1388,
+      "sha256": "7c772644a3d2dc5fb3d8292de3dd3d7f72db395df95992e73a509c3d709ccab2"
+    }
+  ],
+  "complete_candidate_function_inventory": [
+    {
+      "name": "clock_status",
+      "offset": 113,
+      "bytes": 234,
+      "sha256": "d683038f8462fd8f5d064d61b2f58d8d6b69bfcfdd1a8f29af231747f17b27de",
+      "parameters": [],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege"
+      ],
+      "entry": "start",
+      "blocks": 1,
+      "operations": 5,
+      "global_definitions": 4,
+      "calls": 0,
+      "phi_edges": 0
+    },
+    {
+      "name": "clock_arm",
+      "offset": 347,
+      "bytes": 1090,
+      "sha256": "0f5741c772227ee596569f5e0ee88740fa1376df0854151f60ee251bc6863c6f",
+      "parameters": [],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 4,
+      "operations": 28,
+      "global_definitions": 25,
+      "calls": 1,
+      "phi_edges": 4
+    },
+    {
+      "name": "clock_admit",
+      "offset": 1437,
+      "bytes": 3504,
+      "sha256": "c1710bb526fc0c320df9020ff040ed32f906cb8bed381a43dd50642a259414a1",
+      "parameters": [
+        {
+          "name": "start_s",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 6,
+      "operations": 82,
+      "global_definitions": 88,
+      "calls": 10,
+      "phi_edges": 8
+    },
+    {
+      "name": "f10",
+      "offset": 4941,
+      "bytes": 3395,
+      "sha256": "fca7b3fe39e087ade71f0e5a4a240e1cb09bdf17d529201a1089f360f81fd25e",
+      "parameters": [
+        {
+          "name": "start_s",
+          "type": "u64"
+        },
+        {
+          "name": "start_capacity",
+          "type": "u64"
+        },
+        {
+          "name": "start_limit",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 7,
+      "operations": 57,
+      "global_definitions": 78,
+      "calls": 8,
+      "phi_edges": 10
+    },
+    {
+      "name": "f11",
+      "offset": 8336,
+      "bytes": 2245,
+      "sha256": "9d4c9c1d3f509e0a59c8afecd6d31244f057402c9fa1e14b218f9a682a4f638f",
+      "parameters": [
+        {
+          "name": "start_s",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 6,
+      "operations": 56,
+      "global_definitions": 56,
+      "calls": 4,
+      "phi_edges": 8
+    },
+    {
+      "name": "f12",
+      "offset": 10581,
+      "bytes": 2765,
+      "sha256": "5d60725ba365cb23afc1e25bab9592e0e038876ba81f579576f5222159a5bfcb",
+      "parameters": [
+        {
+          "name": "start_frame",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 6,
+      "operations": 59,
+      "global_definitions": 62,
+      "calls": 4,
+      "phi_edges": 6
+    },
+    {
+      "name": "clock_interrupt",
+      "offset": 13346,
+      "bytes": 3573,
+      "sha256": "681277702792d8975c6405bab8477f0684178a86d062ad63a5a71a51bc39f8f1",
+      "parameters": [
+        {
+          "name": "start_s",
+          "type": "u64"
+        },
+        {
+          "name": "start_frame",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 9,
+      "operations": 73,
+      "global_definitions": 88,
+      "calls": 12,
+      "phi_edges": 13
+    },
+    {
+      "name": "clock_record",
+      "offset": 16919,
+      "bytes": 2371,
+      "sha256": "ee3ecc3ba0055cda4c5436f32aba7f6061942b66c3497886c802d8c4b6df9d33",
+      "parameters": [
+        {
+          "name": "start_s",
+          "type": "u64"
+        },
+        {
+          "name": "start_frame",
+          "type": "u64"
+        },
+        {
+          "name": "start_next",
+          "type": "u64"
+        },
+        {
+          "name": "start_loaded",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 4,
+      "operations": 47,
+      "global_definitions": 56,
+      "calls": 11,
+      "phi_edges": 4
+    },
+    {
+      "name": "f13",
+      "offset": 19290,
+      "bytes": 2938,
+      "sha256": "8a0aaa42079751347d726ea89d32c20665bf538d3aad4bffeab1c3ad7624631e",
+      "parameters": [
+        {
+          "name": "start_s",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 8,
+      "operations": 67,
+      "global_definitions": 72,
+      "calls": 9,
+      "phi_edges": 10
+    },
+    {
+      "name": "f14",
+      "offset": 22228,
+      "bytes": 1685,
+      "sha256": "8c6ce042e411b0ff5d0f224f4d0fbfeb1f6afbbd844914c06f297beddee7576b",
+      "parameters": [
+        {
+          "name": "start_s",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 6,
+      "operations": 39,
+      "global_definitions": 41,
+      "calls": 3,
+      "phi_edges": 8
+    },
+    {
+      "name": "f1",
+      "offset": 23913,
+      "bytes": 746,
+      "sha256": "249ae5ad9970fbf0ebb23e6a2cd8112ba33f88f60f95823580a50641c500c639",
+      "parameters": [
+        {
+          "name": "base",
+          "type": "u64"
+        },
+        {
+          "name": "dma",
+          "type": "u64"
+        },
+        {
+          "name": "slot",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 4,
+      "operations": 7,
+      "global_definitions": 16,
+      "calls": 3,
+      "phi_edges": 4
+    },
+    {
+      "name": "f4",
+      "offset": 24659,
+      "bytes": 3153,
+      "sha256": "2efcaaa89a25705bef27fef6ebe727a34a9614fcba06a76c75bdebdbbd0ec8d9",
+      "parameters": [
+        {
+          "name": "base",
+          "type": "u64"
+        },
+        {
+          "name": "dma",
+          "type": "u64"
+        },
+        {
+          "name": "slot",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 11,
+      "operations": 45,
+      "global_definitions": 69,
+      "calls": 6,
+      "phi_edges": 14
+    },
+    {
+      "name": "admit",
+      "offset": 27812,
+      "bytes": 1064,
+      "sha256": "e02b49e3ca069fd0ee4daad250fa92581830b813ba86bd607ddc4e7139eb9250",
+      "parameters": [
+        {
+          "name": "base",
+          "type": "u64"
+        },
+        {
+          "name": "dma",
+          "type": "u64"
+        },
+        {
+          "name": "slot",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege"
+      ],
+      "entry": "start",
+      "blocks": 5,
+      "operations": 16,
+      "global_definitions": 22,
+      "calls": 0,
+      "phi_edges": 4
+    },
+    {
+      "name": "read_reg",
+      "offset": 28876,
+      "bytes": 215,
+      "sha256": "8b36360f611b584c54f4a6e4cd895b2ee9ec6299b272742f88697e64c6d1bc30",
+      "parameters": [
+        {
+          "name": "base",
+          "type": "u64"
+        },
+        {
+          "name": "offset",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u32"
+      ],
+      "effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 1,
+      "operations": 2,
+      "global_definitions": 4,
+      "calls": 0,
+      "phi_edges": 0
+    },
+    {
+      "name": "write_reg",
+      "offset": 29091,
+      "bytes": 268,
+      "sha256": "73e65a7a8c38aaf66201901a731d3c54cc00283c0d24e84e6bcc04d1862f472a",
+      "parameters": [
+        {
+          "name": "base",
+          "type": "u64"
+        },
+        {
+          "name": "offset",
+          "type": "u64"
+        },
+        {
+          "name": "value",
+          "type": "u32"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 1,
+      "operations": 3,
+      "global_definitions": 5,
+      "calls": 0,
+      "phi_edges": 0
+    },
+    {
+      "name": "check_geometry",
+      "offset": 29359,
+      "bytes": 2963,
+      "sha256": "9ea430f2eae69eadaae47a8ad68d3cf098e134dac1a45fe1115ad1df9d97a23e",
+      "parameters": [
+        {
+          "name": "base",
+          "type": "u64"
+        },
+        {
+          "name": "dma",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 3,
+      "operations": 73,
+      "global_definitions": 75,
+      "calls": 14,
+      "phi_edges": 2
+    },
+    {
+      "name": "descriptor_address",
+      "offset": 32322,
+      "bytes": 541,
+      "sha256": "3f056b1a0b77a29f84395ba814891eb4c79a5336e8213814ae9b1a63fb6c4b91",
+      "parameters": [
+        {
+          "name": "descriptor",
+          "type": "u64"
+        },
+        {
+          "name": "expected",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "bool"
+      ],
+      "effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 1,
+      "operations": 9,
+      "global_definitions": 11,
+      "calls": 2,
+      "phi_edges": 0
+    },
+    {
+      "name": "rx_ready",
+      "offset": 32863,
+      "bytes": 2149,
+      "sha256": "3683329e52ef452ce688bc7a6ca20ff5136a25d13a0a42a5825bbc87d836a32b",
+      "parameters": [
+        {
+          "name": "dma",
+          "type": "u64"
+        },
+        {
+          "name": "slot",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 7,
+      "operations": 35,
+      "global_definitions": 41,
+      "calls": 3,
+      "phi_edges": 8
+    },
+    {
+      "name": "tx_ready",
+      "offset": 35012,
+      "bytes": 1328,
+      "sha256": "e2bd4259d7d97ea2931d3c92d43c28f8887cb5cc35db84a5c9ee8eb21e80d4b0",
+      "parameters": [
+        {
+          "name": "dma",
+          "type": "u64"
+        },
+        {
+          "name": "slot",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 6,
+      "operations": 20,
+      "global_definitions": 24,
+      "calls": 2,
+      "phi_edges": 6
+    },
+    {
+      "name": "irq_load",
+      "offset": 36340,
+      "bytes": 543,
+      "sha256": "ef5d7d9cbe39073e953f047ba3af2e7893217df612a06a42d4c1ce6211fab9a5",
+      "parameters": [
+        {
+          "name": "state",
+          "type": "u64"
+        },
+        {
+          "name": "offset",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 1,
+      "operations": 10,
+      "global_definitions": 12,
+      "calls": 0,
+      "phi_edges": 0
+    },
+    {
+      "name": "irq_store",
+      "offset": 36883,
+      "bytes": 561,
+      "sha256": "2fff542847b83cc78acbefafb974e910afcb777c3640e352578070e4fdebcaac",
+      "parameters": [
+        {
+          "name": "state",
+          "type": "u64"
+        },
+        {
+          "name": "offset",
+          "type": "u64"
+        },
+        {
+          "name": "value",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 1,
+      "operations": 10,
+      "global_definitions": 11,
+      "calls": 0,
+      "phi_edges": 0
+    },
+    {
+      "name": "irq_pci_read",
+      "offset": 37444,
+      "bytes": 429,
+      "sha256": "29f38c316a39627f353e93b6688e043f13bb8d20e1464c06bcf6bc1a61912098",
+      "parameters": [
+        {
+          "name": "selector_value",
+          "type": "u32"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege"
+      ],
+      "entry": "start",
+      "blocks": 1,
+      "operations": 7,
+      "global_definitions": 6,
+      "calls": 0,
+      "phi_edges": 0
+    },
+    {
+      "name": "irq_admit",
+      "offset": 37873,
+      "bytes": 4339,
+      "sha256": "f28d8d39ce387e6c78d6367bc2de77638a6da34acefaf8468f762cef826e08d4",
+      "parameters": [
+        {
+          "name": "state",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 5,
+      "operations": 93,
+      "global_definitions": 100,
+      "calls": 13,
+      "phi_edges": 6
+    },
+    {
+      "name": "f6",
+      "offset": 42212,
+      "bytes": 9034,
+      "sha256": "30681ba884061099f7e1aa7d0c27f1cc04436b87972994c1b03486570cd51bf3",
+      "parameters": [
+        {
+          "name": "frame",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 17,
+      "operations": 156,
+      "global_definitions": 203,
+      "calls": 29,
+      "phi_edges": 28
+    },
+    {
+      "name": "irq_record",
+      "offset": 51246,
+      "bytes": 5563,
+      "sha256": "2a907a18e7d8f4546c32cf9b92a3d79601f27f44492048e3dcb68c0490c55628",
+      "parameters": [
+        {
+          "name": "state",
+          "type": "u64"
+        },
+        {
+          "name": "frame",
+          "type": "u64"
+        },
+        {
+          "name": "result",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 1,
+      "operations": 95,
+      "global_definitions": 98,
+      "calls": 41,
+      "phi_edges": 0
+    },
+    {
+      "name": "f7",
+      "offset": 56809,
+      "bytes": 5446,
+      "sha256": "09f508e3a187e6cfd9c5c36135f4a8cf9cc8509bdecaba727a80166b0c86d3cd",
+      "parameters": [
+        {
+          "name": "state",
+          "type": "u64"
+        },
+        {
+          "name": "frames",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 9,
+      "operations": 103,
+      "global_definitions": 110,
+      "calls": 12,
+      "phi_edges": 13
+    },
+    {
+      "name": "f15",
+      "offset": 62255,
+      "bytes": 1303,
+      "sha256": "99746a6a9048ca4f1aaa2ff8390334cf32bdb144c011fff2bdbe9d8bc4df034e",
+      "parameters": [],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 5,
+      "operations": 21,
+      "global_definitions": 19,
+      "calls": 0,
+      "phi_edges": 6
+    },
+    {
+      "name": "clock_retry_arm",
+      "offset": 63558,
+      "bytes": 1331,
+      "sha256": "8bff0ccb5f26424e0ac5a13cfe8ca5b89e6cfd6e0802b9c9510799f747d10785",
+      "parameters": [],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 5,
+      "operations": 24,
+      "global_definitions": 25,
+      "calls": 2,
+      "phi_edges": 5
+    },
+    {
+      "name": "prepare_for_deadline",
+      "offset": 64889,
+      "bytes": 779,
+      "sha256": "1668805841d7573677ae6653f4255be4debb3e9954b25e4fa561479131873fe4",
+      "parameters": [
+        {
+          "name": "state",
+          "type": "u64"
+        },
+        {
+          "name": "record_capacity",
+          "type": "u64"
+        },
+        {
+          "name": "latest_origin",
+          "type": "u64"
+        },
+        {
+          "name": "configured_rto",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 3,
+      "operations": 5,
+      "global_definitions": 12,
+      "calls": 2,
+      "phi_edges": 2
+    },
+    {
+      "name": "native_tcp6_retransmit_minimum_epoch_limit",
+      "offset": 65668,
+      "bytes": 837,
+      "sha256": "69a58705f2229c2e7a910ce29437a7b95d460a81ee4a54d73c6a2bfc2b29b565",
+      "parameters": [
+        {
+          "name": "origin",
+          "type": "u64"
+        },
+        {
+          "name": "rto_seconds",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 3,
+      "operations": 10,
+      "global_definitions": 14,
+      "calls": 1,
+      "phi_edges": 2
+    },
+    {
+      "name": "rt_epochs",
+      "offset": 66505,
+      "bytes": 1388,
+      "sha256": "7c772644a3d2dc5fb3d8292de3dd3d7f72db395df95992e73a509c3d709ccab2",
+      "parameters": [
+        {
+          "name": "start_rto",
+          "type": "u64"
+        }
+      ],
+      "results": [
+        "u64"
+      ],
+      "effects": [
+        "trap"
+      ],
+      "entry": "start",
+      "blocks": 1,
+      "operations": 33,
+      "global_definitions": 34,
+      "calls": 0,
+      "phi_edges": 0
+    }
+  ],
+  "whole_typed_source_relations": {
+    "functions": 31,
+    "blocks": 148,
+    "operations": 1290,
+    "global_function_definitions": 1481,
+    "call_edges": 192,
+    "phi_edges": 171,
+    "all_global_names_unique_within_function": true,
+    "all_call_targets_local_and_complete": true,
+    "all_call_parameter_result_and_effect_relations_checked": true,
+    "all_phi_arities_and_types_checked": true,
+    "all_blocks_complete_and_syntactically_reachable": true,
+    "inherited_intrinsic_semantics_reproved": false
+  },
+  "return_code_correction": {
+    "kind": "PUBLISHING_BEFORE_SOURCE_FREEZE_CORRECTION",
+    "initial_parent_message_suggested_helper_refusal": 1,
+    "source_fact": "The exact fd62 f10 publish block returns u64 1; its bad block returns u64 0. The existing fixture tests cmpq $1,%rax.",
+    "reviewer_response": "Reported the collision before freezing the new candidate.",
+    "parent_confirmation": "Confirmed early helper refusal must be 0, with the delegated f10 result unchanged.",
+    "final_entry_refusal": 0,
+    "incorrect_return_one_candidate_created": false,
+    "incorrect_version_executed": false,
+    "source_behavior_changed_after_freeze": false
+  },
+  "execution_scope": {
+    "new_saved_text_relation_inspection": 1,
+    "HIA": 0,
+    "compiler": 0,
+    "AST_library": 0,
+    "fixture": 0,
+    "device": 0,
+    "target": 0,
+    "guest": 0,
+    "old_methods": 0,
+    "refs": 0
+  }
+}

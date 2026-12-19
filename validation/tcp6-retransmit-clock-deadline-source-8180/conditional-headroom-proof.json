@@ -1,0 +1,80 @@
+{
+  "schema": "heptakernel.tcp6-rolling-deadline-conditional-source-proof.v1",
+  "status": "WRITTEN_FULL_U64_SOURCE_ARGUMENT_NO_HIA_EVALUATION",
+  "source": {
+    "path": "src/net_tcp6_retransmit_clock_deadline.hepta.in",
+    "git_blob": "6341b221d0c0af9aaab1af1aad05d64bade83e52",
+    "bytes": 67893,
+    "sha256": "2fc5f8c5caf5050929073f0b9e7d3f93dbd179159863fab855c2c084338c61bf"
+  },
+  "names": {
+    "U": "latest_origin",
+    "R": "configured_rto",
+    "T": "rt_epochs(R)",
+    "M": "18446744073709551598",
+    "L": "minimum_epoch_limit(U,R)",
+    "A": "future actual arm epoch",
+    "TA": "rt_epochs(actual_rto)"
+  },
+  "normalization": {
+    "source": "Both helper functions are exact complete copies of 7246f094.",
+    "partition": [
+      "R=1 -> T=22",
+      "R=2 -> T=42",
+      "R=4 -> T=82",
+      "R=8 -> T=163",
+      "R=16 -> T=325",
+      "R=32 -> T=649",
+      "All other u64 R -> T=1215"
+    ],
+    "full_u64_domain": true,
+    "max_rounded_numerator": "60*1193182+58975 = 71649895 < 2^27",
+    "divisor": "58976 > 0",
+    "range": "22 <= T <= 1215"
+  },
+  "admission_and_wrapping": [
+    "Since T<=1215 and M=2^64-18, both source subtractions M-T and M-T-1 are nonnegative and fit u64. They implement their integer values.",
+    "For U<=M-T-1, U+T<=M-1, so both success-path additions U+T and (U+T)+1 are nonwrapping. The helper returns L in [23,M], distinct from UINT64_MAX.",
+    "For U>M-T-1, the helper returns UINT64_MAX. The new entry's exact compare.ne is false, and the only reached refusal block returns u64 0. No path to f10 exists in that branch.",
+    "For admitted U, the new entry forwards state, record_capacity and the exact helper L through one typed phi edge to one f10 call, then immediately returns that complete u64 result."
+  ],
+  "conditional_strict_headroom": [
+    "Assume A<=U and TA<=T; these are caller conditions, not values observed or established by the initializer.",
+    "Then A+TA <= U+T = L-1. The right side is <=M-1, so the left addition is also nonwrapping over the complete u64 domain.",
+    "Consequently A+TA<L<=M. L is the least strict limit for the configured pair (U,T), not necessarily the least limit for any smaller actual pair.",
+    "Raw numerical RTO ordering is insufficient: R=0 normalizes to 60 while R=1 remains 1. The condition must compare normalized T values.",
+    "If configured_rto normalizes to 60, TA<=1215 follows for every u64 actual_rto under the copied normalization. A<=U remains an independent necessary caller promise."
+  ],
+  "provider_and_effect_boundary": [
+    "Every one of fd62a294's 28 complete functions is unchanged, including f10's IF/capacity/limit/mask/zero-header/program/publish guards and f13's strict active phase.",
+    "Normal f10 publish returns 1; normal bad returns 0. Early pure-helper refusal is therefore 0, and the delegated result is not translated.",
+    "f10 may perform device or memory effects before a later normal failure. The new source does not introduce rollback or a blanket failure-zero-write contract.",
+    "Only phase1 preparation is attempted. No f11 enable, f12 dispatch, f13 sample, packet operation or timer scheduling is added.",
+    "Physical mapping, privileges, ownership, normal operations, complete nonaliasing and all existing read/retry budgets remain required. A strict numerical horizon does not imply liveness."
+  ],
+  "declared_source_control_evidence": {
+    "new_function_blocks": 3,
+    "new_function_operations": 5,
+    "new_function_calls": 2,
+    "new_function_phi_edges": 2,
+    "new_function_global_definitions": 12,
+    "new_function_intrinsic_set": [
+      "const(u64)",
+      "compare.ne(u64,u64)->bool"
+    ],
+    "normal_full_result_bits": 64,
+    "inherited_functions": 30,
+    "complete_source_functions": 31
+  },
+  "not_proved": [
+    "Compiler profile acceptance or native ABI layout",
+    "An actual origin bound supplied by a concrete fixture",
+    "Real active-window observation or timer scheduling",
+    "Device/concurrency/nonaliasing assumptions",
+    "Default or whole TCP/kernel adoption"
+  ],
+  "HIA_interpretations": 0,
+  "compiler_calls": 0,
+  "device_calls": 0,
+  "old_methods_calls": 0
+}

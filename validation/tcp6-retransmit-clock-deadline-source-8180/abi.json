@@ -1,0 +1,146 @@
+{
+  "schema": "heptakernel.tcp6-rolling-clock-deadline-abi.v1",
+  "status": "SOURCE_ONLY_NOT_COMPILED_NOT_ACTIVATED",
+  "source": {
+    "path": "src/net_tcp6_retransmit_clock_deadline.hepta.in",
+    "git_blob": "6341b221d0c0af9aaab1af1aad05d64bade83e52",
+    "bytes": 67893,
+    "sha256": "2fc5f8c5caf5050929073f0b9e7d3f93dbd179159863fab855c2c084338c61bf"
+  },
+  "source_profile": "hepta.hia.program.kernel-tlb.v1 selfhost_elf",
+  "exports": [
+    "f7",
+    "f10",
+    "f11",
+    "f12",
+    "f13",
+    "f14",
+    "f15",
+    "prepare_for_deadline"
+  ],
+  "new_entry": {
+    "name": "prepare_for_deadline",
+    "parameters": [
+      {
+        "name": "state",
+        "type": "u64"
+      },
+      {
+        "name": "record_capacity",
+        "type": "u64"
+      },
+      {
+        "name": "latest_origin",
+        "type": "u64",
+        "meaning": "Caller-supplied upper bound for a future actual timer arm epoch; not a sampled clock value or an implicit zero origin."
+      },
+      {
+        "name": "configured_rto",
+        "type": "u64",
+        "meaning": "Uses the complete fixed rt_epochs normalization; its normalized epoch threshold must bound the future actual threshold."
+      }
+    ],
+    "result": "u64",
+    "effects": [
+      "privilege",
+      "atomic",
+      "read",
+      "write",
+      "trap"
+    ],
+    "source_signature_only": true,
+    "native_register_assignment_or_compiled_ABI_qualified": false
+  },
+  "normal_returns": [
+    {
+      "condition": "minimum_epoch_limit(latest_origin,configured_rto)==UINT64_MAX",
+      "result": "0",
+      "calls_to_f10": 0,
+      "memory_or_device_access_by_new_entry": false
+    },
+    {
+      "condition": "helper admits L; existing f10 returns its normal failure",
+      "result": "0",
+      "calls_to_f10": 1,
+      "meaning": "All existing f10 rejection/device conditions remain. A late failure can follow privileged or device effects; no rollback/zero-write claim."
+    },
+    {
+      "condition": "helper admits L; existing f10 completes its normal preparation",
+      "result": "1",
+      "calls_to_f10": 1,
+      "meaning": "Only prepared phase1 is inherited. The new entry does not enable interrupts, perform f11, sample f13, dispatch an IRQ, transmit packets or schedule a timer."
+    }
+  ],
+  "delegation": {
+    "exact": "f10(state,record_capacity,L)",
+    "original_function_complete_body_unchanged": true,
+    "all_u64_return_bits_transported": true,
+    "capacity_guard": "1 <= record_capacity <= 512",
+    "state_guard": "state == 5373952 (0x520000)",
+    "limit_guard": "1 <= L <= 18446744073709551598",
+    "required_original_conditions": "IF clear, sole privileged owner/BSP and required PIC/device state; complete fixed reservation and zero header; normal operations and all original memory/device/nonaliasing premises. The original function enforces its source guards but the wrapper does not manufacture these physical facts."
+  },
+  "rto_normalization": {
+    "singleton_seconds": [
+      "1",
+      "2",
+      "4",
+      "8",
+      "16",
+      "32"
+    ],
+    "all_other_u64_values_normalize_to": "60",
+    "thresholds": {
+      "1": "22",
+      "2": "42",
+      "4": "82",
+      "8": "163",
+      "16": "325",
+      "32": "649",
+      "60": "1215"
+    },
+    "do_not_compare_raw_u64_rto_magnitude": true
+  },
+  "conditional_headroom": {
+    "M": "18446744073709551598",
+    "configured_threshold": "T = rt_epochs(configured_rto)",
+    "pure_admission": "latest_origin <= M-T-1",
+    "selected_limit": "L=latest_origin+T+1",
+    "caller_conditions": [
+      "actual_origin <= latest_origin",
+      "rt_epochs(actual_rto) <= rt_epochs(configured_rto)"
+    ],
+    "consequence": "actual_origin+rt_epochs(actual_rto) <= latest_origin+T = L-1 < L <= M; all additions are nonwrapping.",
+    "no_actual_origin_value_assumed": true,
+    "no_default_latest_origin": true,
+    "all_future_arms_or_RTOs_covered_only_if_each_satisfies_conditions": true
+  },
+  "retained_clock_boundaries": {
+    "active_sampling": "Only E<L can be an accepted active f13 epoch; E==L is terminal phase3.",
+    "capacity": "Controls the latest 1..512 diagnostic slots, not the global epoch horizon.",
+    "reader_counters": "The two unchanged limits at 1048576 remain independent lifetime constraints.",
+    "arming_retries": "The existing retry and normal operation requirements remain.",
+    "liveness": "Strict arithmetic room does not prove any future sample, wakeup, scheduler opportunity, retry success, DMA progress or delivery."
+  },
+  "profile_composition": {
+    "provider_header": "Only the rolling kernel-tlb header remains. Its seven existing exports and all 28 functions are unchanged.",
+    "helper_header": "The link-views program header is deliberately omitted; both scalar-only helper function bodies are embedded byte-identically and are not newly exported.",
+    "compiler_or_lowering_compatibility": "Pending; no native or object metadata evidence is inherited for this new full module."
+  },
+  "integration": {
+    "default_clock_unchanged": true,
+    "default_timer_unchanged": true,
+    "old_fixture_unchanged": true,
+    "owner_loading_or_guest_path_unchanged": true,
+    "actual_initialization_call_made": false,
+    "consumer_transport_pending": "Existing native_pit_prepare is a two-argument external call. A separately reviewed caller must pass all four new-entry arguments under a distinct exported native symbol; neither an implicit third/fourth register nor A=0 is admissible."
+  },
+  "calls": {
+    "HIA": 0,
+    "compiler": 0,
+    "old_methods": 0,
+    "device": 0,
+    "target": 0,
+    "guest": 0
+  }
+}

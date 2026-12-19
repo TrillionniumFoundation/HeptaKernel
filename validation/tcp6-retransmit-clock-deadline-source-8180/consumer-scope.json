@@ -1,0 +1,126 @@
+{
+  "schema": "heptakernel.tcp6-rolling-deadline-consumer-scope.v1",
+  "status": "SOURCE_COMPOSITION_COMPLETE_ACTUAL_CALLER_TRANSPORT_PENDING",
+  "source": {
+    "path": "src/net_tcp6_retransmit_clock_deadline.hepta.in",
+    "git_blob": "6341b221d0c0af9aaab1af1aad05d64bade83e52",
+    "bytes": 67893,
+    "sha256": "2fc5f8c5caf5050929073f0b9e7d3f93dbd179159863fab855c2c084338c61bf"
+  },
+  "snapshot_commit": "2195db81faedc38eb4a1757068ccc42a94c9a176",
+  "whole_input_list": "validation/tcp6-retransmit-clock-deadline-source-8180/source-inputs.json",
+  "fixed_existing_edges": [
+    {
+      "path": "tests/test_net_pit_clock.py",
+      "relation": "SYMBOLS maps f10 to native_pit_prepare, f11 to native_pit_enable, f13 to native_pit_epoch_read.",
+      "git_blob": "195deaf5ac12e5e354c209322de72c9eeb1c2895"
+    },
+    {
+      "path": "tests/test_net_tcp6_retransmit_qemu.py",
+      "relation": "SUBJECTS['irq'] replaces clock source with unchanged src/net_tcp6_retransmit_clock.hepta and inherits the above symbols; f15 is native_tcp6_polling_nic. It does not select fd62 or this new candidate.",
+      "git_blob": "7e4aaee6692431b0e51c1091390b78362c1779f0"
+    },
+    {
+      "path": "tests/net_tcp6_retransmit_linux_support.py",
+      "relation": "SUBJECTS inherits device.SUBJECTS; inherited() requires its four exact fixture transformations. No new clock source is selected.",
+      "git_blob": "85b2cbaf285f14445d8c5ee0bcc88402bcc8006d"
+    }
+  ],
+  "complete_old_initialization_spans": [
+    {
+      "path": "tests/fixtures/net_tcp6_retransmit.S",
+      "offset": 6795,
+      "bytes": 106,
+      "sha256": "5e8f6b340ed830ffe48befc9b6514ce7c663b86ca1ce6dcdb103faeea420dc03",
+      "text": "    movl $CLOCK_STATE,%edi\n    movl $512,%esi\n    call native_pit_prepare\n    cmpq $1,%rax\n    jne fail64\n"
+    },
+    {
+      "path": "tests/fixtures/net_tcp6_retransmit_linux_peer.S",
+      "offset": 7107,
+      "bytes": 106,
+      "sha256": "5e8f6b340ed830ffe48befc9b6514ce7c663b86ca1ce6dcdb103faeea420dc03",
+      "text": "    movl $CLOCK_STATE,%edi\n    movl $512,%esi\n    call native_pit_prepare\n    cmpq $1,%rax\n    jne fail64\n"
+    }
+  ],
+  "actual_epoch_transport": [
+    {
+      "path": "tests/fixtures/tcp6_retransmit_observer.inc.S",
+      "offset": 640,
+      "bytes": 251,
+      "sha256": "6c1e0ab251d016a6d0acd5c6f12f11a78fc5182747dc28d89fa5c1b636d06013",
+      "text": "rt_read_time:\n    movq rt_operation(%rip),%rdi\n    addq $16,%rdi\n    call clock_sample\n    cmpq $-16,%rax\n    jne rt_time_returned\n    call rt_sleep\n    jmp rt_read_time\nrt_time_returned:\n    cmpq $-1,%rax\n    je fail64\n    movq %rax,rt_timer+8(%rip)\n"
+    },
+    {
+      "path": "tests/fixtures/net_pit_clock_observer.inc.S",
+      "offset": 1160,
+      "bytes": 119,
+      "sha256": "01512c58c3c97526cff0683f1ae607d2004271740990959d9349e0823c8d75e3",
+      "text": "    movl $CLOCK_STATE,%edi\n    call native_pit_epoch_read\n    movq %rax,%r12\n    movq %rax,clock_sample_buffer+8(%rip)\n"
+    }
+  ],
+  "timer_source_binding": {
+    "path": "src/net_tcp6_retransmit.hepta",
+    "git_blob": "2a160dcc870cb3fcc5f96ab127408d31d6c0bc4e",
+    "function": "rt_main",
+    "offset": 1097,
+    "bytes": 12945,
+    "sha256": "7592e9a3f55bc5b295003c7b517ec7fb5cb454b9b334c588ddd39a52ed858887",
+    "important_relation": "The arm block writes actual arm_epoch into timer[40:48]; deadline later reads that origin, timer[56:64] RTO and rt_epochs. This sampled arm epoch is obtained after clock preparation, not fixed by a zero-initialized header.",
+    "formula_candidate": "c10243ef213b11859d370be0f95cc8927dc3fe6b preserves that complete rt_main body and only replaces rt_epochs."
+  },
+  "minimal_new_HIA_change": {
+    "new_file": "src/net_tcp6_retransmit_clock_deadline.hepta.in",
+    "new_export": "prepare_for_deadline",
+    "new_entry_bytes": 779,
+    "unchanged_provider_functions": 28,
+    "unchanged_scalar_helper_functions": 2,
+    "existing_three_argument_f10_left_unchanged": true,
+    "source_only_calls": "new entry -> fixed minimum_epoch_limit -> fixed rt_epochs; admitted branch -> real f10(state,C,L)",
+    "old_provider_two_argument_ABI_not_reused": true
+  },
+  "explicit_gap": {
+    "unjustified_origin_shortcut": "Initialization happens before native_pit_enable, pending-window probes, protocol handling and actual timer completion. A=0 is not a valid substitute for an arbitrary later arm origin.",
+    "required_transport": "A separate caller must provide state, capacity, latest_origin and configured_rto to a distinct native binding for prepare_for_deadline.",
+    "threshold_condition": "Compare T(actual_rto)<=T(configured_rto), not numeric raw RTO ordering. All future arms need their own A<=latest_origin condition.",
+    "no_default_bound_selected": true
+  },
+  "generation_and_reader_work_remaining": [
+    {
+      "path": "tests/test_net_tcp6_retransmit_qemu.py inheritance",
+      "requirement": "A new source selection must use a new complete composition relation. Keep the old entire-prefix assertion as historical evidence, not bypass it."
+    },
+    {
+      "path": "tests/net_tcp6_retransmit_fixture_changes.json",
+      "requirement": "The old four edits and old fixture remain frozen. Any separately named initialization fixture needs its own exact old/new relationship and four-argument transport."
+    },
+    {
+      "path": "tests/net_tcp6_retransmit_linux_support.py and Linux fixture changes",
+      "requirement": "Propagate a new candidate through its own explicit complete derivation rather than silently inheriting the two-argument call."
+    },
+    {
+      "path": "tests/test_net_pit_clock.py; tests/test_net_tcp6_retransmit_qemu.py inspect; Linux inspect_clock",
+      "requirement": "Old linear logs/old magic/unused header cells cannot serve as wrapped retained-history readers. No assertion is removed or relaxed here."
+    },
+    {
+      "path": "tests/test_net_tcp6_retransmit_clock_retry.py",
+      "requirement": "New f10 parameters and header limit require distinct new source/effect expectations; old control observations are not promoted."
+    },
+    {
+      "path": "Compiler/object/native ABI and device path",
+      "requirement": "New kernel-profile composition and four-argument public wrapper need actual evidence in a separately authorized scope. This package neither creates nor runs such a scope."
+    }
+  ],
+  "source_boundary": {
+    "old_fixture_changed": false,
+    "default_route_changed": false,
+    "active_clock_mutation_added": false,
+    "new_diagnostic_ring_reader_added": false,
+    "new_clock_sample_or_scheduling_claim": false,
+    "old_methods_calls": 0,
+    "compiler_calls": 0,
+    "device_calls": 0,
+    "target_calls": 0,
+    "guest_calls": 0,
+    "ref_writes": 0
+  }
+}
