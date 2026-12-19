@@ -191,9 +191,29 @@ covers all 27 instructions and 146 bytes of the normal 0/66 paths, with fresh
 comparison flags and six finite refusal controls. Return 0 requires a normally
 completing MFENCE; both returns require the explicit normal epilogue premises.
 The [normal CAS/MFENCE contract](validation/ready-selector-f12-normal-primitive-contract-8180/README.md)
-remains a reviewed written assumption. Full f12 composition is active and
-must retain all stronger pre-atomic ownership and noninterference premises;
-f10 also calls the separate effectful f11 and f12.
+remains a reviewed written assumption. The
+[first f12 composition observation](validation/ready-selector-f12-conditional-composition-8180/actual-01/README.md)
+failed because it treated the full-u64 endpoint array as a boolean.
+The [revised source](validation/ready-selector-f12-conditional-composition-8180/source-revision-02/README.md)
+now checks the exact interval and u64 metadata. Its
+[independent saved-schema review](validation/ready-selector-f12-conditional-composition-8180/independent-review/source-revision-02/READY.json)
+checks 13 complete saved JSON inputs and 73 schema groups. The original
+failure remains recorded; the revised composition checker has not run.
+
+The [complete f11 raw decode](validation/ready-selector-f11-data-decode-8180/actual-01/README.md)
+covers 334 instructions, 1,919 bytes and 344 CFG edges. The
+[complete f10 raw decode](validation/ready-selector-f10-data-decode-8180/actual-01/README.md)
+covers 400 instructions, 2,539 bytes and 409 CFG edges. Both have retained
+original terminal records and independent saved-data review. These results
+establish raw decoding and control-flow coverage. The
+[f11 pre-atomic checker](validation/ready-selector-f11-pre-atomic-refinement-source-8180/README.md)
+has complete source review and remains unrun.
+
+Work continues on the f11 post-CAS tail and f10's three call interfaces.
+Atomic target isolation must also cover f10's complete live parent frame and
+return-control cells. The current local executor is offline; new local
+checks require fresh source, input and output observations. GitHub
+publication and saved-data review remain available.
 Concrete memory mappings, physical aliasing, CET state, CAS/IRQ/concurrency
 and all seventeen whole-system completion gates remain open.
 
