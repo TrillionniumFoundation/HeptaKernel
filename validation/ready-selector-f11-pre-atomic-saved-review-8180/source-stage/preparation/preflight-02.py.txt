@@ -1,0 +1,79 @@
+# New static preparation only: never import/evaluate the reader or author modules.
+import ast, hashlib, json, os, stat, sys
+from pathlib import Path
+from decimal import Decimal
+F=json.loads(r'''{"observer":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/observe-f11-pre-atomic.mjs","bytes":20603,"sha256":"ccf95ac925b5b5eb41e90e042e17a2babce59970350ab3747780a478e91157eb","git_blob":"f87aab4b9f74418a9e454ba0918089e3ce235335"},"baseline":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/c225-decoder-source.py.txt","bytes":65405,"sha256":"57823e6f38c9f1e73539fd8485cf0fced7580463f7f3b4dbbbeae263aa7e3f3d","git_blob":"c225159382f26028c93b974d06a973c92960ded1"},"disassembly":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/disassembly.stdout","bytes":656037,"sha256":"d5b3a2b55b23eeac6e7a8f148c3985fc69b654cc0c24f8e4985b52a769018cb4","git_blob":"7ff647b8a6260fb63f47725ada246aca29d72e99"},"object":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/stack-object.data","bytes":73120,"sha256":"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469","git_blob":"ee8035b0ebab314f02a2bfa7f262f80721dd24bd"},"source":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/stack-source.hepta","bytes":85613,"sha256":"60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5","git_blob":"d4de068775008199b30699cd89f756220d5b8f6a"},"stack":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/stack-delta-report.json","bytes":108866,"sha256":"8e5ae302667af6ae587f82cecd1b226bf210b0ee04554e7239c1d717d05c3160","git_blob":"c560f0bc36d1ed51f97310b8948f8129234fa485"},"decoder":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/f11-decoded-report.json","bytes":1119459,"sha256":"e4777d7e037fe5ec69077d0e29911757fa9b755296b062948ece1e02eacbd812","git_blob":"8b58ec397e5e4be45fb1469dbef28a812cda8928"},"decoder_source":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/decode_ready_f11.py.txt","bytes":60763,"sha256":"9dfcb1ba2da3b8aa769245b05dc61f8aadcd84f25077565c4fec213ac096933d","git_blob":"c7ef7a67c520923963621590a006937a3cc18cc8"},"decoder_execution":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/original-execution.json","bytes":14889,"sha256":"e61d9874166f78cb55d2ca560cadf539e6d577f6ff63635d67276e8a003a68c9","git_blob":"57153152d32e6a99458e7fcafa4c3374e9b594d4"},"decoder_stdout":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/decode-01.stdout","bytes":1272,"sha256":"5fe4a52b233dfdd9f80d671d578d64aca1c5f130f825ec29a4b65f904e23b619","git_blob":"7248325cbfdb0c50bc14f39eef848fbc23e74f0f"},"decoder_stderr":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/decode-01.stderr","bytes":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","git_blob":"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"},"decoder_launch":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/inputs/frozen-launch.json","bytes":4364,"sha256":"d78ea0f187164afd3cb074038b54ac3e36427cc2509cdaf60ddae929ab51e393","git_blob":"7b8b657939fd55a530e25f804f5013dd1cfdd96c"},"checker":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/prove-f11-pre-atomic.mjs","bytes":67486,"sha256":"8d9d06ed40a1ebd85445ff5f90c86a36c6b8723802d8b3e03c2508e73d8196e5","git_blob":"a1531e972ab0fa6f0988d27d7d0bdbf05bc0114e"},"proof":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/data-01/f11-pre-atomic-proof-result.json","bytes":3625689,"sha256":"9d42000d22bed4373a7e809fa532bb8c16dee02e5c9374f7b453b7c6395b9a6b","git_blob":"f6cceff6c0b0b3e297f76bd9ae3822159711224e"},"original":{"path":"/tmp/heptakernel-8180-f11-saved-review-k-01/inputs/proof-original.json","bytes":27552,"sha256":"cfcf47e4f4df16359520c551a57566af07ed0ffc6a1c590f0566b6e8f6669937","git_blob":"080627bf5be6805b490a1a72c47d03c50933f48d"},"recipe":{"path":"/tmp/heptakernel-8180-f11-saved-review-k-01/inputs/proof-recipe.json","bytes":6439,"sha256":"1d9475297b6455c4c36de34326aca468fafb9586bcf5c292bc9553b0c6a3d4c3","git_blob":"bdb01835a3820caac8ae4884da12adb243fbac22"},"stdout":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/proof-01.stdout","bytes":486,"sha256":"eaef0aacdf9eb59811c125846fd573dd969672ebcff8b2d2e564db94b9f9c055","git_blob":"f3085ed854160672a846a996422d63615ab6eb55"},"stderr":{"path":"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01/proof-01.stderr","bytes":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","git_blob":"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"},"new_method":{"path":"/tmp/heptakernel-8180-f11-saved-review-k-01/review_saved_f11.py","bytes":61842,"sha256":"30d95ffbda34b4cb22926e4540037c076696c181984792e4a5f62025dc73b12c","git_blob":"5dca2db2f38682821a21904e3ac099301e2dac28"},"new_recipe":{"path":"/tmp/heptakernel-8180-f11-saved-review-k-01/frozen-recipe.json","bytes":8874,"sha256":"67cc3698c0cde0fb224659e96f5b24177a45301139ddf50437bc5c24a7dc4907","git_blob":"8ea82035ed8583633ad2c239a0b0784177602f03"}}''')
+base=Path("/tmp/heptakernel-8180-f11-saved-review-k-01")
+def ident(b):
+    return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def sd(s):
+    return {"dev":str(s.st_dev),"ino":str(s.st_ino),"size":str(s.st_size),"mode":str(s.st_mode),"mtime_ns":str(s.st_mtime_ns),"ctime_ns":str(s.st_ctime_ns)}
+rows={}; raw={}
+for role,e in F.items():
+    p=Path(e["path"]); a=p.lstat()
+    assert stat.S_ISREG(a.st_mode) and stat.S_IMODE(a.st_mode)==0o600
+    assert a.st_size==e["bytes"] and a.st_size<=4194304
+    fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+    try:
+        assert sd(os.fstat(fd))==sd(a)
+        out=[];size=0
+        while True:
+            c=os.read(fd,min(65536,e["bytes"]+1-size))
+            if not c: break
+            out.append(c);size+=len(c);assert size<=e["bytes"]
+        b=b"".join(out);z=os.fstat(fd)
+    finally: os.close(fd)
+    assert sd(a)==sd(z)==sd(p.lstat())
+    assert ident(b)=={k:e[k] for k in ("bytes","sha256","git_blob")}
+    rows[role]={"path":str(p),**ident(b),"stat":sd(a)};raw[role]=b
+module=ast.parse(raw["new_method"],filename="review_saved_f11.py")
+functions=[n.name for n in module.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]
+imports=[ast.unparse(n) for n in module.body if isinstance(n,(ast.Import,ast.ImportFrom))]
+assert not any(isinstance(n,ast.AsyncFunctionDef) for n in module.body)
+assert not ({"subprocess","ctypes","socket","importlib"} & {n.names[0].name for n in module.body if isinstance(n,ast.Import)})
+proof=json.loads(raw["proof"],parse_float=Decimal)
+original=json.loads(raw["original"],parse_float=Decimal)
+decoder=json.loads(raw["decoder"],parse_float=Decimal)
+checks={
+ "proof_schema":proof["schema"],
+ "proof_status":proof["status"],
+ "original_terminal_chunk":original["original_terminal"]["chunk_id"],
+ "original_terminal_exit":original["original_terminal"]["exit_code"],
+ "proof_top_keys":list(proof),
+ "original_input_roles":list(proof["observer"]["inputs"]),
+ "source_blocks":[b["name"] for b in proof["blocks"]],
+ "entry_terminal_kinds":[p["kind"] for p in proof["entry_relation"]["entry_to_terminal_paths"]],
+ "flag_read_records":len(proof["flags_read_relations"]),
+ "decoded_rows":len(decoder["instructions"]),
+ "original_postreads_saved":proof["observer"]["complete_postreads_equal"],
+ "scope_note":"Metadata inventory only; new reader and author functions were not evaluated."
+}
+absent=[]
+for suffix in ("data-01","read-01.stdout","read-01.stderr"):
+    p=base/suffix
+    assert not p.exists() and not p.is_symlink()
+    absent.append(str(p))
+post={}
+for role,e in F.items():
+    p=Path(e["path"]);a=p.lstat()
+    assert sd(a)==rows[role]["stat"]
+    fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+    try:
+        assert sd(os.fstat(fd))==sd(a)
+        chunks=[];n=0
+        while True:
+            c=os.read(fd,min(65536,e["bytes"]+1-n))
+            if not c: break
+            chunks.append(c);n+=len(c);assert n<=e["bytes"]
+        b=b"".join(chunks)
+        assert sd(os.fstat(fd))==sd(a)
+    finally: os.close(fd)
+    assert b==raw[role] and sd(p.lstat())==rows[role]["stat"]
+    post[role]={"identity":ident(b),"same_complete_bytes_and_stat":True}
+print(json.dumps({"schema":"heptakernel.f11-new-saved-reader-static-preparation.v1",
+ "status":"STATIC_PREPARATION_COMPLETE_READER_NOT_CALLED",
+ "current_interpreter":{"executable":sys.executable,"version":sys.version,"implementation":sys.implementation.name},
+ "whole_files":rows,"total_files":len(rows),"total_bytes":sum(x["bytes"] for x in rows.values()),
+ "AST_only":{"function_count":len(functions),"functions":functions,"imports":imports,"method_code_compiled_or_executed":False},
+ "actual_saved_schema_inventory":checks,"fresh_paths_absent":absent,"whole_postreads":post,
+ "new_reader_calls":0,"author_proof_calls":0,"decoder_calls":0,"target_execution":0,"prior_static_preparation_failure":"b1c371","prior_copy_failure":"8c0847"},sort_keys=True,indent=2))

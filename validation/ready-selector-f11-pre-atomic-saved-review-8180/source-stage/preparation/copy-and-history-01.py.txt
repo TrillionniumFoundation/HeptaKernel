@@ -1,0 +1,32 @@
+import hashlib,json,os,stat
+from pathlib import Path
+B=Path("/tmp/heptakernel-8180-f11-saved-review-k-01");P=json.loads(r'''[{"from":"/tmp/heptakernel-8180-f11-pre-atomic-actual-r-01/original-execution.json","to":"/tmp/heptakernel-8180-f11-saved-review-k-01/inputs/proof-original.json","path":"/tmp/heptakernel-8180-f11-saved-review-k-01/inputs/proof-original.json","bytes":27552,"sha256":"cfcf47e4f4df16359520c551a57566af07ed0ffc6a1c590f0566b6e8f6669937","git_blob":"080627bf5be6805b490a1a72c47d03c50933f48d"},{"from":"/tmp/heptakernel-8180-f11-pre-atomic-actual-r-01/unchanged-frozen-recipe.json","to":"/tmp/heptakernel-8180-f11-saved-review-k-01/inputs/proof-recipe.json","path":"/tmp/heptakernel-8180-f11-saved-review-k-01/inputs/proof-recipe.json","bytes":6439,"sha256":"1d9475297b6455c4c36de34326aca468fafb9586bcf5c292bc9553b0c6a3d4c3","git_blob":"bdb01835a3820caac8ae4884da12adb243fbac22"}]''');H=json.loads(r'''[{"path":"/tmp/heptakernel-8180-f11-saved-review-k-01/review_saved_f11.py","id":{"bytes":61854,"sha256":"6ae8ced03723eb5577a38edf97280e42ab8c30e971e59452765f3d0297fcc390","git_blob":"7e7d546e44c797e044ab8561685dbc41a924fa70"},"name":"unrun-extra-lf-source.py.txt"},{"path":"/tmp/heptakernel-8180-f11-saved-review-k-01/frozen-recipe.json","id":{"bytes":8609,"sha256":"934830e44914ba30ede7315bd97f086ab17b534cd4ac6de05a1782ffc35ee403","git_blob":"8ea2e584d9ce44ecd3bac55f5ab80d76ea8594f2"},"name":"unrun-extra-lf-recipe.json"}]''')
+def identity(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def read(p,e):
+ p=Path(p);a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_size==e["bytes"]<=65536
+ fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+ try:
+  b=os.read(fd,e["bytes"]+1);assert len(b)==e["bytes"] and os.fstat(fd)==a
+ finally:os.close(fd)
+ assert p.lstat()==a and identity(b)=={k:e[k] for k in ("bytes","sha256","git_blob")}
+ return b,oct(stat.S_IMODE(a.st_mode))
+B.joinpath("inputs").mkdir(mode=0o700);B.joinpath("history").mkdir(mode=0o700)
+rows=[]
+for e in P:
+ b,mode=read(e["from"],e);fd=os.open(e["to"],os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+ try:
+  p=0
+  while p<len(b):
+   n=os.write(fd,b[p:]);assert n>0;p+=n
+  os.fsync(fd)
+ finally:os.close(fd)
+ after,newmode=read(e["to"],e);assert after==b and newmode=="0o600"
+ read(e["from"],e)
+ rows.append({"from":e["from"],"to":e["to"],"original_mode":mode,"new_mode":newmode,**identity(b),"whole_original_postread_equal":True})
+history=[]
+for e in H:
+ b,mode=read(e["path"],e["id"]);dest=B/"history"/e["name"];assert not dest.exists();os.rename(e["path"],dest)
+ rb,_=read(dest,e["id"]);assert rb==b
+ history.append({"old_path":e["path"],"retained_path":str(dest),**identity(b),"never_executed":True})
+print(json.dumps({"schema":"heptakernel.f11-saved-reader-input-copy-preparation.v1","copies":rows,"unrun_materialization_history":history,"reader_calls":0,"original_files_modified":False},indent=2))
