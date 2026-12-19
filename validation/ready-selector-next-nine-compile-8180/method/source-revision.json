@@ -1,0 +1,54 @@
+{
+  "schema": "heptakernel.next-nine-driver-source-revision.v1",
+  "before": {
+    "bytes": 12812,
+    "sha256": "6dc099be0a98194b8d3ea6f1cce74d61f462e130e87e94292f80c6f13afe3ee2",
+    "git_blob": "bd730fbc95dbea7a3d4e915a3f1b0ffdf150b14e"
+  },
+  "after": {
+    "bytes": 13766,
+    "sha256": "809b04b606f327ac9254403ccd18ad4eeafd672fb94b5003184bef8cc0df403b",
+    "git_blob": "95b3c3efb37ada6849afcfa6caca84e9172f755f"
+  },
+  "edits": [
+    {
+      "before": "ABS_END=START+240\n",
+      "after": "ABS_END=START+240\nOWNED_PID=None\nCONTROL_SIGNALS={signal.SIGTERM,signal.SIGINT,signal.SIGALRM}\n"
+    },
+    {
+      "before": "def finish_owned_group(proc,peek):\n",
+      "after": "def finish_owned_group(proc,peek):\n    global OWNED_PID\n"
+    },
+    {
+      "before": "    rc=proc.wait(timeout=max(0.001,cut-time.monotonic()))\n",
+      "after": "    reap_mask=signal.pthread_sigmask(signal.SIG_BLOCK,CONTROL_SIGNALS)\n    try:\n        rc=proc.wait(timeout=max(0.001,cut-time.monotonic()))\n        OWNED_PID=None\n    finally:\n        signal.pthread_sigmask(signal.SIG_SETMASK,reap_mask)\n"
+    },
+    {
+      "before": "def stop_signal(signum,frame):\n    raise InterruptedError(\"controller signal \"+str(signum))\n",
+      "after": "def stop_signal(signum,frame):\n    raise InterruptedError(\"controller signal \"+str(signum))\ndef hard_stop(signum,frame):\n    if OWNED_PID is not None:\n        try: os.killpg(OWNED_PID,signal.SIGKILL)\n        except ProcessLookupError: pass\n    os._exit(124)\n"
+    },
+    {
+      "before": "def main():\n",
+      "after": "def main():\n    global OWNED_PID\n"
+    },
+    {
+      "before": "    signal.signal(signal.SIGALRM,stop_signal)\n",
+      "after": "    signal.signal(signal.SIGALRM,hard_stop)\n"
+    },
+    {
+      "before": "        print(json.dumps({\"first_failure\":first},sort_keys=True),file=sys.stderr,flush=True)\n",
+      "after": "        try: print(json.dumps({\"first_failure\":first},sort_keys=True),file=sys.stderr,flush=True)\n        except BaseException: pass\n"
+    },
+    {
+      "before": "            with stdout.open(\"xb\") as so,stderr.open(\"xb\") as se:\n                proc=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=so,stderr=se,cwd=ROOT,env={\"PATH\":\"\",\"LC_ALL\":\"C\"},start_new_session=True)\n                try:\n                    row[\"pid\"]=proc.pid;save(report_path,report)\n                    while time.monotonic()<WORK_END:\n                        peek=os.waitid(os.P_PID,proc.pid,os.WEXITED|os.WNOHANG|os.WNOWAIT)\n                        if peek is not None: break\n                        time.sleep(0.01)\n                    timed_out=peek is None\n                finally:\n                    row[\"terminal\"]=finish_owned_group(proc,peek)\n                    row[\"timed_out\"]=timed_out\n                    row[\"finished_seconds\"]=time.monotonic()-START\n                    save(report_path,report)\n",
+      "after": "            with stdout.open(\"xb\") as so,stderr.open(\"xb\") as se:\n                prior_mask=signal.pthread_sigmask(signal.SIG_BLOCK,CONTROL_SIGNALS)\n                try:\n                    proc=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=so,stderr=se,cwd=ROOT,env={\"PATH\":\"\",\"LC_ALL\":\"C\"},start_new_session=True)\n                    OWNED_PID=proc.pid\n                    signal.pthread_sigmask(signal.SIG_SETMASK,prior_mask)\n                    row[\"pid\"]=proc.pid;save(report_path,report)\n                    while time.monotonic()<WORK_END:\n                        peek=os.waitid(os.P_PID,proc.pid,os.WEXITED|os.WNOHANG|os.WNOWAIT)\n                        if peek is not None: break\n                        time.sleep(0.01)\n                    timed_out=peek is None\n                finally:\n                    signal.pthread_sigmask(signal.SIG_BLOCK,{signal.SIGTERM,signal.SIGINT})\n                    try:\n                        if proc is not None: row[\"terminal\"]=finish_owned_group(proc,peek)\n                    finally:\n                        signal.pthread_sigmask(signal.SIG_SETMASK,prior_mask)\n                    row[\"timed_out\"]=timed_out\n                    row[\"finished_seconds\"]=time.monotonic()-START\n                    save(report_path,report)\n"
+    },
+    {
+      "before": "def hard_stop(signum,frame):\n    if OWNED_PID is not None:\n        try: os.killpg(OWNED_PID,signal.SIGKILL)\n        except ProcessLookupError: pass\n    os._exit(124)\n",
+      "after": "def hard_stop(signum,frame):\n    try:\n        if OWNED_PID is not None: os.killpg(OWNED_PID,signal.SIGKILL)\n    except BaseException: pass\n    finally: os._exit(124)\n"
+    }
+  ],
+  "driver_invocations_before_revision": 0,
+  "observer_invocations_before_revision": 0,
+  "compiler_invocations_before_revision": 0
+}

@@ -1,0 +1,129 @@
+{
+  "schema": "heptakernel.next-nine-compiler-driver-independent-peer.v1",
+  "status": "SOURCE_AND_AST_REVIEW_PASS_EXECUTION_UNOBSERVED",
+  "subject": {
+    "source_name": "compile-once-v2.py",
+    "bytes": 13766,
+    "sha256": "809b04b606f327ac9254403ccd18ad4eeafd672fb94b5003184bef8cc0df403b",
+    "git_blob": "95b3c3efb37ada6849afcfa6caca84e9172f755f"
+  },
+  "plan": {
+    "source_name": "compile-plan.json",
+    "bytes": 5911,
+    "sha256": "225910c6b4cd59d901df7a7c0ec501b328bc99e7ee6574d655fa7c6a7bb379c9",
+    "git_blob": "e9fcd0e3505d9695e77fcb419fa55caf3f564cad"
+  },
+  "prior_source": {
+    "bytes": 12812,
+    "sha256": "6dc099be0a98194b8d3ea6f1cce74d61f462e130e87e94292f80c6f13afe3ee2",
+    "git_blob": "bd730fbc95dbea7a3d4e915a3f1b0ffdf150b14e"
+  },
+  "exact_author_delta": {
+    "bytes": 4814,
+    "sha256": "193ec81638cfa68f78f0399aa96e41b4e61bd493c2b3bb968b802ea14f87dbf2",
+    "git_blob": "f71604e4fd9fb2dd639f9a42136319e3a6e4cbd7"
+  },
+  "observed_review": {
+    "whole_source_and_plan_reads": true,
+    "source_published_commit": "2079ec1e15bcb634c6c3a569e22a577464dacace",
+    "source_published_tree": "1f9d63ef424b323442431cfda767c22f5a6e4688",
+    "whole_nine_staged_source_files": 9,
+    "whole_nine_staged_source_bytes": 554172,
+    "full_forward_and_inverse_edit_count": 9,
+    "original_function_bodies_unchanged": 9,
+    "changed_original_functions": [
+      "finish_owned_group",
+      "main"
+    ],
+    "added_function": "hard_stop",
+    "initial_AST_terminal": {
+      "chunk_id": "ba981e",
+      "wall_time_seconds": 0.00002617,
+      "exit_code": 0,
+      "original_token_count": 88,
+      "output": "{\"status\": \"AST_PARSE_ONLY_PASS\", \"bytes\": 12812, \"git_blob\": \"bd730fbc95dbea7a3d4e915a3f1b0ffdf150b14e\", \"AST_nodes\": 3046, \"top_functions\": [\"require\", \"identity\", \"read_regular\", \"write_new\", \"encoded\", \"save\", \"checked\", \"alive_in_group\", \"finish_owned_group\", \"stop_signal\", \"main\"], \"driver_calls\": 0, \"observer_calls\": 0, \"compiler_calls\": 0}\n"
+    },
+    "final_AST_terminal": {
+      "chunk_id": "e0df31",
+      "wall_time_seconds": 0.000050887,
+      "exit_code": 0,
+      "original_token_count": 91,
+      "output": "{\"status\": \"AST_PARSE_ONLY_PASS\", \"bytes\": 13766, \"git_blob\": \"95b3c3efb37ada6849afcfa6caca84e9172f755f\", \"AST_nodes\": 3209, \"top_functions\": [\"require\", \"identity\", \"read_regular\", \"write_new\", \"encoded\", \"save\", \"checked\", \"alive_in_group\", \"finish_owned_group\", \"stop_signal\", \"hard_stop\", \"main\"], \"driver_calls\": 0, \"observer_calls\": 0, \"compiler_calls\": 0}\n"
+    },
+    "AST_only_processes": 2
+  },
+  "resolved_findings": [
+    {
+      "id": "SPAWN_SIGNAL_OWNERSHIP_WINDOW",
+      "status": "RESOLVED_AT_SOURCE_LEVEL",
+      "evidence": "The parent blocks TERM/INT/ALRM before Popen. The try/finally now encloses Popen itself. OWNED_PID is assigned before the old mask is restored inside that protected region. Cleanup blocks soft TERM/INT, retains SIGALRM hard-stop delivery, and keeps the leader unreaped with waitid(WNOWAIT) until SIGKILL and absence of live group members are checked. Only the short terminal reap and OWNED_PID reset block all control signals."
+    },
+    {
+      "id": "ONE_SHOT_ALARM_IS_NOT_HARD_TOTAL_DEADLINE",
+      "status": "RESOLVED_AT_SOURCE_LEVEL_WITH_EXPLICIT_DELIVERY_SCOPE",
+      "evidence": "SIGALRM now invokes hard_stop, which attempts SIGKILL on the retained owned process group and exits via os._exit(124) in finally. Catchable error/report preservation cannot consume that delivered alarm. The timer is not rearmed after each pair or after work failure."
+    },
+    {
+      "id": "FIRST_FAILURE_PRINT_CAN_MASK_ORIGINAL",
+      "status": "RESOLVED_AT_SOURCE_LEVEL",
+      "evidence": "The original first-failure print now has its own BaseException guard. The independent first-failure marker/report retention and bare re-raise retain the original exception relationship."
+    }
+  ],
+  "source_reasoning": [
+    {
+      "topic": "Local first execution and source publication",
+      "finding": "The fixed plan is whole-pinned by bytes/SHA256/Git blob. It binds commit 2079 and the nine candidates/src paths, not production src paths. The exclusive campaign-started.json creation occurs before any observer launch. Existing output/spec directories or markers stop the campaign. This is a local first-invocation contract; no GitHub workflow, first-push claim, or server completion is asserted."
+    },
+    {
+      "topic": "Complete input joins",
+      "finding": "All nine source identities and exports(f0) match the complete published candidate files. Module names and sources are distinct. The observer whole identity is frozen 1d764; the compiler identity matches the original new compiler pair report and both archive member entries; candidate manifest 6f465 is fixed. The interpreter is 13,363,368 bytes and checked with a 32 MiB read cap."
+    },
+    {
+      "topic": "Read/copy budgets",
+      "finding": "The interpreter is fully read and retained in memory, then fully postread; it is not copied by write_new. Therefore its 13 MiB size does not conflict with the 4 MiB per-file write limit or the 16 MiB write readback cap. Self/plan/spec/JSON/observer/compiler/objects remain within their code-specific caps. Whole input memory plus bounded output originals is below the 768 MiB address-space setting for the declared fixed inputs; this peer did not run resource measurements."
+    },
+    {
+      "topic": "Exactly bounded call structure",
+      "finding": "There are nine fixed modules. Each loop creates one fixed observer invocation, whose frozen code makes exactly two compiler calls on success. Thus complete success has 9 pairs and 18 compiler calls; on a first failure no subsequent loop iteration is admitted. The driver does not attempt to infer a failed campaign's unobserved compiler count as zero; actual_compiler_calls remains unknown until all pairs pass."
+    },
+    {
+      "topic": "Process group ownership",
+      "finding": "Each observer starts a new session; its ordinary compiler subprocess inherits that group. The parent uses waitid with WNOWAIT, preserving the group leader PID before killpg. It checks /proc group membership for no live non-zombie members before reaping. A failed timeout/cleanup or unknown terminal cannot satisfy the per-pair acceptance checks."
+    },
+    {
+      "topic": "Deadline",
+      "finding": "WORK_END and ABS_END derive once from the same monotonic start, at 210 and 240 seconds. No later pair starts after the work boundary. Cleanup uses the lesser of the absolute remaining budget and ten seconds. ALRM remains active through retention and normal shutdown. At a delivered hard deadline, os._exit(124) can omit receipts or buffered output; that outcome remains failure."
+    },
+    {
+      "topic": "Child signal mask",
+      "finding": "The observer and compiler inherit the temporary TERM/INT/ALRM mask. This is compatible with the frozen observer's timeout path and this owner's cleanup, both of which use SIGKILL. No target relies on a soft-signal handler in this compile-only contract. The mask inheritance is recorded rather than misrepresented as graceful termination."
+    },
+    {
+      "topic": "Success admission",
+      "finding": "Every accepted pair requires the original observer return code zero, complete empty observer stderr, matching fixed spec/observer, two complete child return codes zero, two identical full output objects, complete child stderr and stdin identities, and whole copied inputs/report/output readback. The final campaign requires nine accepted pairs and all initial inputs and saved originals unchanged. A PASS-looking file alone cannot replace the original outer terminal."
+    },
+    {
+      "topic": "Data-only output boundary",
+      "finding": "The only launched command is the pinned isolated Python observer. That frozen observer executes the pinned host compiler and treats its ET_REL kernel object output as bytes. The new driver contains no loader, linker, target-object execution, native unit, guest, old test, or old build invocation. Host compiler executions are the planned 18 new calls; zero target executions is not a claim that no host machine code runs."
+    }
+  ],
+  "limits": [
+    "This is source/AST and identity review, not execution of the controller, timer, process-group cleanup, compiler, or target.",
+    "The 240-second termination policy relies on normal host scheduling and OS signal delivery. Control signals are briefly deferred in launch/ownership and known-terminal reap critical sections; no universal wall-clock guarantee during arbitrary OS suspension or uninterruptible host failures is claimed.",
+    "Hard termination, unknown ownership/cleanup, or missing original terminal/complete receipts does not admit compilation success and does not authorize retry.",
+    "This peer read the published compiler report and archive manifest, not a newly restored compiler payload. The actual input restoration and all new object receipts require the owner's original evidence and subsequent independent output review.",
+    "The original failed reviewer JSON-equality join was a key-order bug in this peer's data comparison, not a producer failure. It is retained in history; a key-order-independent complete identity join subsequently passed.",
+    "The complete kernel rewrite, runtime/guest behavior, atomic concurrency, and the nine new exact-object stack bounds remain outside this source peer."
+  ],
+  "remaining_blocking_source_findings": [],
+  "calls_by_this_peer": {
+    "driver": 0,
+    "observer": 0,
+    "compiler": 0,
+    "kernel_object": 0,
+    "native_unit": 0,
+    "guest": 0,
+    "old_project_methods": 0,
+    "Git_ref_writes": 0
+  }
+}

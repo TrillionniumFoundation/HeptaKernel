@@ -1,0 +1,59 @@
+{
+  "schema": "heptakernel.next-nine-compiler-driver-initial-source-findings.v1",
+  "reviewed_source": {
+    "bytes": 12812,
+    "sha256": "6dc099be0a98194b8d3ea6f1cce74d61f462e130e87e94292f80c6f13afe3ee2",
+    "git_blob": "bd730fbc95dbea7a3d4e915a3f1b0ffdf150b14e"
+  },
+  "status": "REVISION_REQUIRED_SOURCE_ONLY",
+  "findings": [
+    {
+      "id": "SPAWN_SIGNAL_OWNERSHIP_WINDOW",
+      "blocking": true,
+      "observation": "subprocess.Popen completes before entry to the cleanup try/finally. A delivered TERM/INT/ALRM in this interval can bypass finish_owned_group for an already launched session. Cleanup can also be interrupted by another handled signal.",
+      "required": "Establish and preserve PID/group ownership across launch and cleanup with a protected signal window; restore the prior mask only inside a cleanup-protected region. Preserve failure rather than launching a following pair."
+    },
+    {
+      "id": "ONE_SHOT_ALARM_IS_NOT_HARD_TOTAL_DEADLINE",
+      "blocking": true,
+      "observation": "The one-shot SIGALRM handler raises InterruptedError; the outer BaseException handler then writes failure data after the alarm has fired. This cannot establish an uncatchable total 240-second bound.",
+      "required": "Retain an absolute hard deadline independently of catchable interruption and receipt preservation, with work/owned-group cleanup before that boundary. Missing receipts at a hard termination remain failure."
+    },
+    {
+      "id": "FIRST_FAILURE_PRINT_CAN_MASK_ORIGINAL",
+      "blocking": false,
+      "observation": "The first print in the outer failure handler is outside its own retention guard and can replace the original failure if stderr writing fails.",
+      "required": "Guard that retention operation and retain/rethrow the original exception."
+    }
+  ],
+  "verified": {
+    "full_source_and_plan_read": true,
+    "staged_nine_source_binding": true,
+    "compiler_provenance_report_manifest_join": true,
+    "interpreter_whole_read_budget_32MiB": true,
+    "interpreter_whole_bytes": 13363368,
+    "interpreter_copy_not_performed": true,
+    "AST_only_original_exit_code": 0,
+    "AST_only_original_chunk": "ba981e"
+  },
+  "producer_calls_by_peer": {
+    "driver": 0,
+    "observer": 0,
+    "compiler": 0,
+    "target": 0,
+    "guest": 0
+  },
+  "independent_join_history": [
+    {
+      "status": "INDEPENDENT_READER_FAILED",
+      "failure": "Order-sensitive JSON.stringify equality rejected equal compiler identity mappings with different key order.",
+      "producer_invocations": 0,
+      "data_modified": false,
+      "scope": "The first own JS join did not produce a completed result; this is not a compiler/input failure."
+    },
+    {
+      "status": "FIXED_PLAN_AND_COMPLETE_PUBLISHED_INPUT_IDENTITIES_JOINED",
+      "comparison": "Key-order-independent complete identity mappings; no input changed."
+    }
+  ]
+}
