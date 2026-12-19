@@ -1,0 +1,226 @@
+{
+  "schema": "heptakernel.new-helper-alias-AST-data-correction.v1",
+  "base": {
+    "bytes": 25527,
+    "sha256": "d61941d5403bc71316739adb52e25088cb7472a6ab8075e132961e474d482691",
+    "git_blob": "ee5968075380b72bf8477151683c93f870cc88b1"
+  },
+  "candidate": {
+    "path": "validation/ready-selector-next-nine-test-composition-8180/python-data-check/check_new_helper_alias_data.py",
+    "bytes": 26077,
+    "sha256": "b5605aa3a9be8d7ba6ffc0234f7ab9882e51977582f44b37fc67b7c417dedcc2",
+    "git_blob": "74ebf1160cba53f154ae0ac3ac473c6291e8bc96"
+  },
+  "input_manifest": {
+    "bytes": 25437,
+    "sha256": "eda5988ca999b74f4c951954578d58cee66d2b89ff333a154acac70443c24184",
+    "git_blob": "ac0b4901cca890f3a4746467676851dc81a037d0"
+  },
+  "first_failure": {
+    "path": "validation/ready-selector-next-nine-test-composition-8180/python-data-check/first-attempt-failure/original-execution.json",
+    "bytes": 16049,
+    "sha256": "2dde03c4b74e2f8cb547af85517c40fb9d0c7387e444cd5a09f6b6a3e9463905",
+    "git_blob": "f63d2d208de419d20f0ae8467d3508389624840a"
+  },
+  "patches": [
+    {
+      "old": "def literal_files(raw, expected_map, label):\n    tree = ast.parse(raw.decode(\"utf-8\"), filename=label, mode=\"exec\")\n    mains = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == \"main\"]\n    need(len(mains) == 1, \"one frozen test main as source data\")\n    files = None\n    found_sources = False\n    for statement in mains[0].body:\n        if not isinstance(statement, ast.Assign) or len(statement.targets) != 1:\n            continue\n        target = statement.targets[0]\n        if isinstance(target, ast.Name) and target.id == \"sources\":\n            found_sources = True\n            break\n        if isinstance(target, ast.Name) and target.id == \"files\":\n            need(files is None and isinstance(statement.value, ast.Dict), \"one literal file table\")\n            keys = [ast.literal_eval(key) for key in statement.value.keys]\n            need(all(type(key) is str for key in keys) and len(keys) == len(set(keys)), \"literal unique table keys\")\n            files = ast.literal_eval(statement.value)\n        elif isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name) and target.value.id == \"files\":\n            need(files is not None, \"table exists before literal extension\")\n            key = ast.literal_eval(target.slice)\n            need(type(key) is str and key not in files, \"unique literal table extension\")\n            files[key] = ast.literal_eval(statement.value)\n    need(found_sources and type(files) is dict, \"complete literal table before source read\")\n    paths = {}\n    for key, value in files.items():\n        need(type(key) is str and type(value) is tuple and len(value) == 3 and\n             type(value[0]) is str and value[0].endswith(\".hepta\") and\n             \"/\" not in value[0] and \"\\\\\" not in value[0], \"fixed literal source filename\")\n        need(type(value[1]) is dict and all(type(k) is str and type(v) is str for k,v in value[1].items()),\n             \"literal export-alias data\")\n        need(value[2] is None or (type(value[2]) is str and re.fullmatch(r\"[0-9a-f]{64}\", value[2])),\n             \"literal object expectation data\")\n        paths[key] = \"src/\" + value[0]\n    need(paths == expected_map, \"full old test literal source map\")\n    return paths\n",
+      "new": "def literal_files(raw, expected_map, label):\n    source_text = raw.decode(\"utf-8\")\n    tree = ast.parse(source_text, filename=label, mode=\"exec\")\n    mains = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == \"main\"]\n    need(len(mains) == 1, \"one frozen test main as source data\")\n    files = None\n    found_sources = False\n\n    def file_value(node):\n        need(isinstance(node, ast.Tuple) and len(node.elts) == 3, \"three-field file tuple as source data\")\n        alias = node.elts[1]\n        need(isinstance(alias, (ast.Dict, ast.DictComp)), \"original alias AST data\")\n        return (ast.literal_eval(node.elts[0]),\n                {\"source\":ast.get_source_segment(source_text, alias),\n                 \"AST\":ast.dump(alias, include_attributes=False), \"evaluated\":False},\n                ast.literal_eval(node.elts[2]))\n\n    for statement in mains[0].body:\n        if not isinstance(statement, ast.Assign) or len(statement.targets) != 1:\n            continue\n        target = statement.targets[0]\n        if isinstance(target, ast.Name) and target.id == \"sources\":\n            found_sources = True\n            break\n        if isinstance(target, ast.Name) and target.id == \"files\":\n            need(files is None and isinstance(statement.value, ast.Dict), \"one literal file table\")\n            keys = [ast.literal_eval(key) for key in statement.value.keys]\n            need(all(type(key) is str for key in keys) and len(keys) == len(set(keys)), \"literal unique table keys\")\n            files = {key:file_value(value) for key,value in zip(keys,statement.value.values)}\n        elif isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name) and target.value.id == \"files\":\n            need(files is not None, \"table exists before literal extension\")\n            key = ast.literal_eval(target.slice)\n            need(type(key) is str and key not in files, \"unique literal table extension\")\n            files[key] = file_value(statement.value)\n    need(found_sources and type(files) is dict, \"complete literal table before source read\")\n    paths, aliases = {}, {}\n    for key, value in files.items():\n        need(type(key) is str and type(value) is tuple and len(value) == 3 and\n             type(value[0]) is str and value[0].endswith(\".hepta\") and\n             \"/\" not in value[0] and \"\\\\\" not in value[0], \"fixed literal source filename\")\n        need(value[2] is None or (type(value[2]) is str and re.fullmatch(r\"[0-9a-f]{64}\", value[2])),\n             \"literal object expectation data\")\n        paths[key] = \"src/\" + value[0]\n        aliases[key] = value[1]\n    need(paths == expected_map, \"full old test literal source map\")\n    return paths, aliases\n"
+    },
+    {
+      "old": "        roles = literal_files(raws[row[\"input_path\"]],pins[\"composer_input_maps\"][path],path)",
+      "new": "        roles, aliases = literal_files(raws[row[\"input_path\"]],pins[\"composer_input_maps\"][path],path)"
+    },
+    {
+      "old": "        cases.append({\"composer\":path,\"roles\":len(sources),\"complete_core_identities\":",
+      "new": "        cases.append({\"composer\":path,\"roles\":len(sources),\"old_aliases_as_unevaluated_source_data\":aliases,\n                      \"complete_core_identities\":"
+    }
+  ],
+  "full_forward_and_reverse_equal": true,
+  "functions": [
+    {
+      "name": "need",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 71,
+        "sha256": "16d399292d60431edf81bc69be85028f0a1d46b9e9a2b0fb4c408a49e33018f6"
+      },
+      "after": {
+        "bytes": 71,
+        "sha256": "16d399292d60431edf81bc69be85028f0a1d46b9e9a2b0fb4c408a49e33018f6"
+      }
+    },
+    {
+      "name": "identity",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 219,
+        "sha256": "e6a5e6c631a07d0b15c20226d949948e8203cdfc35b8a06d9a4d180cfad91344"
+      },
+      "after": {
+        "bytes": 219,
+        "sha256": "e6a5e6c631a07d0b15c20226d949948e8203cdfc35b8a06d9a4d180cfad91344"
+      }
+    },
+    {
+      "name": "pinned",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 203,
+        "sha256": "311f566972263a4bf90eec97eb5c9e8dc19d849a468d816565e5fbcd2bfdc69e"
+      },
+      "after": {
+        "bytes": 203,
+        "sha256": "311f566972263a4bf90eec97eb5c9e8dc19d849a468d816565e5fbcd2bfdc69e"
+      }
+    },
+    {
+      "name": "stable_read",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 801,
+        "sha256": "7865a217fe736c1751c3edd30207f7bf9e590aacd20554f69f7a979d058f25ea"
+      },
+      "after": {
+        "bytes": 801,
+        "sha256": "7865a217fe736c1751c3edd30207f7bf9e590aacd20554f69f7a979d058f25ea"
+      }
+    },
+    {
+      "name": "unique_json",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 278,
+        "sha256": "0b147f109bb5798c74a325a98339f5fb449fea6914a5b9f47c17959ae214eef2"
+      },
+      "after": {
+        "bytes": 278,
+        "sha256": "0b147f109bb5798c74a325a98339f5fb449fea6914a5b9f47c17959ae214eef2"
+      }
+    },
+    {
+      "name": "write_copy",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 588,
+        "sha256": "0d8dbb41f640988a736debca9ae2b8ac6b68d203797ff551049bbaed5f9e9ce9"
+      },
+      "after": {
+        "bytes": 588,
+        "sha256": "0d8dbb41f640988a736debca9ae2b8ac6b68d203797ff551049bbaed5f9e9ce9"
+      }
+    },
+    {
+      "name": "literal_files",
+      "whole_source_unchanged": false,
+      "before": {
+        "bytes": 2238,
+        "sha256": "ddb60bd1e6e68bbe49f2dc0f461a7fa7f1be24611abbd047639a30450c95e4ee"
+      },
+      "after": {
+        "bytes": 2707,
+        "sha256": "f6e37876a302dee8a073a11cd2c666acc0d9860c492fd49a893f484d9770b0fa"
+      }
+    },
+    {
+      "name": "bind_new_helper",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 3449,
+        "sha256": "29c066d25fae21a694e3c04088756b80c43a4a512bd7472db18868dd356f5612"
+      },
+      "after": {
+        "bytes": 3449,
+        "sha256": "29c066d25fae21a694e3c04088756b80c43a4a512bd7472db18868dd356f5612"
+      }
+    },
+    {
+      "name": "definitions",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 652,
+        "sha256": "3ad9e718451707cbd0bdb66af837e8840834afd97a1133d42a6aa00fd60ae7ea"
+      },
+      "after": {
+        "bytes": 652,
+        "sha256": "3ad9e718451707cbd0bdb66af837e8840834afd97a1133d42a6aa00fd60ae7ea"
+      }
+    },
+    {
+      "name": "rename_body",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 518,
+        "sha256": "9e13d36deeb19faf0cc8d0baa8099a94dd0df80ff94f7f5da1211d0184279359"
+      },
+      "after": {
+        "bytes": 518,
+        "sha256": "9e13d36deeb19faf0cc8d0baa8099a94dd0df80ff94f7f5da1211d0184279359"
+      }
+    },
+    {
+      "name": "expected_comparison",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 1358,
+        "sha256": "62e7f9ed4197ecf38cb0469596a85c116908d6f89bf26fc4529797e7d7f2ae39"
+      },
+      "after": {
+        "bytes": 1358,
+        "sha256": "62e7f9ed4197ecf38cb0469596a85c116908d6f89bf26fc4529797e7d7f2ae39"
+      }
+    },
+    {
+      "name": "source_conditions",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 4722,
+        "sha256": "866a250ec3582585cf0a37720074cab94ea2625fb669a703d5ded977c034b918"
+      },
+      "after": {
+        "bytes": 4722,
+        "sha256": "866a250ec3582585cf0a37720074cab94ea2625fb669a703d5ded977c034b918"
+      }
+    },
+    {
+      "name": "changed_call",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 399,
+        "sha256": "710eb9b0b0ef1c06b4ca771bd59f3758e3d46163d811c68d9b0f3b79fe93b279"
+      },
+      "after": {
+        "bytes": 399,
+        "sha256": "710eb9b0b0ef1c06b4ca771bd59f3758e3d46163d811c68d9b0f3b79fe93b279"
+      }
+    },
+    {
+      "name": "run_cases",
+      "whole_source_unchanged": false,
+      "before": {
+        "bytes": 4824,
+        "sha256": "274f796d51280cd096001095d5539d5619cd0d0b8cef52c1d52fa66897f0f8d1"
+      },
+      "after": {
+        "bytes": 4905,
+        "sha256": "21960cfa8bca0daba54e55ed9905d82cd68613f1425aa9c38ec4b5707a620b66"
+      }
+    },
+    {
+      "name": "main",
+      "whole_source_unchanged": true,
+      "before": {
+        "bytes": 4713,
+        "sha256": "0ab6d47721e5b2ad97874d8272d146f9225bae91a98ec1418a0052f138348159"
+      },
+      "after": {
+        "bytes": 4713,
+        "sha256": "0ab6d47721e5b2ad97874d8272d146f9225bae91a98ec1418a0052f138348159"
+      }
+    }
+  ],
+  "scope": "Only old-test source filenames/digest literals are parsed as values. Entire alias expressions are saved as source and AST data, without evaluation, compilation or execution. The complete original test bytes remain pinned. The new candidate helper and all other observer behavior remain unchanged.",
+  "candidate_helper_changed": false,
+  "old_test_node_execution": false,
+  "candidate_method_executed": false
+}
