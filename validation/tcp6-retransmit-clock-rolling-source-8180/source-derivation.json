@@ -1,0 +1,4257 @@
+{
+  "schema": "heptakernel.tcp6-rolling-clock-exact-source-derivation.v1",
+  "status": "SOURCE_TEXT_RELATIONS_ONLY",
+  "parent": {
+    "path": "src/net_tcp6_retransmit_clock.hepta",
+    "git_blob": "159cbf64b48c27cefb5fa7c35f1388cea6c756b0",
+    "bytes": 63424,
+    "sha256": "12d4bf09c353c3b34b02be69f93d07a9fdab337c43be63383a2a09462378da3e"
+  },
+  "candidate": {
+    "path": "src/net_tcp6_retransmit_clock_rolling.hepta.in",
+    "bytes": 64868,
+    "sha256": "7d88d828f8fe84f45c91a4ecaf47b171357b5854bc30ae01aa364813b27dbd54",
+    "git_blob": "fd62a29499723da488ab0cb7093c48f5b6021810"
+  },
+  "source_profile_and_exports_exactly_unchanged": true,
+  "fixed_functions": 28,
+  "changed_functions": 4,
+  "unchanged_complete_functions": 24,
+  "parent_chain": {
+    "complete_original_clock": {
+      "path": "src/net_e1000_pit_clock.hepta",
+      "git_blob": "f7753eeab44fffaecd266a9755c780490ff71a3c",
+      "bytes": 60774,
+      "sha256": "859c8ab0f619abae341924e0b427f56cc792bd20f6b225ee7cffc4d825beb64f",
+      "declarations": [
+        "fn clock_admit(start_s:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+        "fn f10(start_s:u64,start_quota:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+        "fn clock_interrupt(start_s:u64,start_frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+        "fn clock_record(start_s:u64,start_frame:u64,start_next:u64,start_loaded:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+        "fn f13(start_s:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)"
+      ]
+    },
+    "prefix_in_parent_bytes": 60790,
+    "original_export_list": "exports(f7,f10,f11,f12,f13,f14)",
+    "parent_export_list": "exports(f7,f10,f11,f12,f13,f14,f15)",
+    "original_clock_arm_calls_replaced_by_clock_retry_arm": 2,
+    "complete_transformed_prefix_equal": true,
+    "appended_functions": [
+      "f15",
+      "clock_retry_arm"
+    ]
+  },
+  "complete_function_replacements": [
+    {
+      "name": "clock_admit",
+      "old": "fn clock_admit(start_s:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(start_s:u64)\n  v0:u64 = x86.rflags.read()\n  v1:u64 = const() {\"value\":512}\n  v2:u64 = bit.and(v0,v1)\n  v3:u64 = const() {\"value\":0}\n  v4:bool = compare.eq(v2,v3)\n  v5:u64 = const() {\"value\":5373952}\n  v6:bool = compare.eq(start_s,v5)\n  v7:bool = bool.and(v4,v6)\n  branch v7 header(start_s) bad()\nblock header(header_s:u64)\n  v8:u64 = const() {\"value\":0}\n  v9:u64 = call(header_s,v8) {\"function\":\"irq_load\"}\n  v10:u64 = const() {\"value\":8}\n  v11:u64 = call(header_s,v10) {\"function\":\"irq_load\"}\n  v12:u64 = const() {\"value\":16}\n  v13:u64 = call(header_s,v12) {\"function\":\"irq_load\"}\n  v14:u64 = const() {\"value\":24}\n  v15:u64 = call(header_s,v14) {\"function\":\"irq_load\"}\n  v16:u64 = const() {\"value\":32}\n  v17:u64 = call(header_s,v16) {\"function\":\"irq_load\"}\n  v18:u64 = const() {\"value\":40}\n  v19:u64 = call(header_s,v18) {\"function\":\"irq_load\"}\n  v20:u64 = const() {\"value\":48}\n  v21:u64 = call(header_s,v20) {\"function\":\"irq_load\"}\n  v22:u64 = const() {\"value\":96}\n  v23:u64 = call(header_s,v22) {\"function\":\"irq_load\"}\n  v24:u64 = const() {\"value\":1346982979}\n  v25:bool = compare.eq(v9,v24)\n  v26:u64 = const() {\"value\":1}\n  v27:bool = compare.ge(v11,v26)\n  v28:u64 = const() {\"value\":3}\n  v29:bool = compare.le(v11,v28)\n  v30:u64 = const() {\"value\":60000}\n  v31:bool = compare.eq(v15,v30)\n  v32:u64 = const() {\"value\":1}\n  v33:bool = compare.ge(v17,v32)\n  v34:u64 = const() {\"value\":512}\n  v35:bool = compare.le(v17,v34)\n  v36:bool = compare.le(v13,v17)\n  v37:bool = compare.le(v21,v13)\n  v38:u64 = const() {\"value\":1048576}\n  v39:bool = compare.lt(v19,v38)\n  v40:u64 = const() {\"value\":1048576}\n  v41:bool = compare.lt(v23,v40)\n  v42:bool = bool.and(v25,v27)\n  v43:bool = bool.and(v42,v29)\n  v44:bool = bool.and(v43,v31)\n  v45:bool = bool.and(v44,v33)\n  v46:bool = bool.and(v45,v35)\n  v47:bool = bool.and(v46,v36)\n  v48:bool = bool.and(v47,v37)\n  v49:bool = bool.and(v48,v39)\n  v50:bool = bool.and(v49,v41)\n  v51:u64 = const() {\"value\":1}\n  v52:bool = compare.eq(v11,v51)\n  v53:u64 = const() {\"value\":2}\n  v54:bool = compare.eq(v11,v53)\n  v55:bool = bool.not(v52)\n  v56:u64 = const() {\"value\":0}\n  v57:bool = compare.eq(v13,v56)\n  v58:bool = bool.or(v55,v57)\n  v59:bool = bool.not(v54)\n  v60:bool = compare.lt(v13,v17)\n  v61:bool = bool.or(v59,v60)\n  v62:bool = bool.and(v50,v58)\n  v63:bool = bool.and(v62,v61)\n  v64:u64 = const() {\"value\":104}\n  branch v63 unused(header_s,v64) bad()\nblock unused(unused_s:u64,unused_at:u64)\n  v65:u64 = const() {\"value\":128}\n  v66:bool = compare.lt(unused_at,v65)\n  branch v66 word(unused_s,unused_at) done()\nblock word(word_s:u64,word_at:u64)\n  v67:u64 = call(word_s,word_at) {\"function\":\"irq_load\"}\n  v68:u64 = const() {\"value\":0}\n  v69:bool = compare.eq(v67,v68)\n  v70:u64 = const() {\"value\":8}\n  v71:u64 = int.add.wrap(word_at,v70)\n  branch v69 unused(word_s,v71) bad()\nblock done()\n  v72:u64 = const() {\"value\":1}\n  ret(v72)\nblock bad()\n  v73:u64 = const() {\"value\":0}\n  ret(v73)\nend\n",
+      "new": "fn clock_admit(start_s:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(start_s:u64)\n  v0:u64 = x86.rflags.read()\n  v1:u64 = const() {\"value\":512}\n  v2:u64 = bit.and(v0,v1)\n  v3:u64 = const() {\"value\":0}\n  v4:bool = compare.eq(v2,v3)\n  v5:u64 = const() {\"value\":5373952}\n  v6:bool = compare.eq(start_s,v5)\n  v7:bool = bool.and(v4,v6)\n  branch v7 header(start_s) bad()\nblock header(header_s:u64)\n  v8:u64 = const() {\"value\":0}\n  v9:u64 = call(header_s,v8) {\"function\":\"irq_load\"}\n  v10:u64 = const() {\"value\":8}\n  v11:u64 = call(header_s,v10) {\"function\":\"irq_load\"}\n  v12:u64 = const() {\"value\":16}\n  v13:u64 = call(header_s,v12) {\"function\":\"irq_load\"}\n  v14:u64 = const() {\"value\":24}\n  v15:u64 = call(header_s,v14) {\"function\":\"irq_load\"}\n  v16:u64 = const() {\"value\":32}\n  v17:u64 = call(header_s,v16) {\"function\":\"irq_load\"}\n  v18:u64 = const() {\"value\":40}\n  v19:u64 = call(header_s,v18) {\"function\":\"irq_load\"}\n  v20:u64 = const() {\"value\":48}\n  v21:u64 = call(header_s,v20) {\"function\":\"irq_load\"}\n  v22:u64 = const() {\"value\":96}\n  v23:u64 = call(header_s,v22) {\"function\":\"irq_load\"}\n  epoch_limit_at:u64 = const() {\"value\":104}\n  epoch_limit:u64 = call(header_s,epoch_limit_at) {\"function\":\"irq_load\"}\n  first_limit:u64 = const() {\"value\":1}\n  last_limit:u64 = const() {\"value\":18446744073709551598}\n  limit_nonzero:bool = compare.ge(epoch_limit,first_limit)\n  limit_bounded:bool = compare.le(epoch_limit,last_limit)\n  limit_valid:bool = bool.and(limit_nonzero,limit_bounded)\n  v24:u64 = const() {\"value\":1346982994}\n  v25:bool = compare.eq(v9,v24)\n  v26:u64 = const() {\"value\":1}\n  v27:bool = compare.ge(v11,v26)\n  v28:u64 = const() {\"value\":3}\n  v29:bool = compare.le(v11,v28)\n  v30:u64 = const() {\"value\":60000}\n  v31:bool = compare.eq(v15,v30)\n  v32:u64 = const() {\"value\":1}\n  v33:bool = compare.ge(v17,v32)\n  v34:u64 = const() {\"value\":512}\n  v35:bool = compare.le(v17,v34)\n  v36:bool = compare.le(v13,epoch_limit)\n  v37:bool = compare.le(v21,v13)\n  v38:u64 = const() {\"value\":1048576}\n  v39:bool = compare.lt(v19,v38)\n  v40:u64 = const() {\"value\":1048576}\n  v41:bool = compare.lt(v23,v40)\n  v42:bool = bool.and(v25,v27)\n  v43:bool = bool.and(v42,v29)\n  v44:bool = bool.and(v43,v31)\n  v45:bool = bool.and(v44,v33)\n  v46:bool = bool.and(v45,v35)\n  v47:bool = bool.and(v46,v36)\n  v48:bool = bool.and(v47,v37)\n  v49:bool = bool.and(v48,v39)\n  v50:bool = bool.and(v49,v41)\n  limited_header:bool = bool.and(v50,limit_valid)\n  v51:u64 = const() {\"value\":1}\n  v52:bool = compare.eq(v11,v51)\n  v53:u64 = const() {\"value\":2}\n  v54:bool = compare.eq(v11,v53)\n  v55:bool = bool.not(v52)\n  v56:u64 = const() {\"value\":0}\n  v57:bool = compare.eq(v13,v56)\n  v58:bool = bool.or(v55,v57)\n  v59:bool = bool.not(v54)\n  v60:bool = compare.lt(v13,epoch_limit)\n  v61:bool = bool.or(v59,v60)\n  v62:bool = bool.and(limited_header,v58)\n  v63:bool = bool.and(v62,v61)\n  v64:u64 = const() {\"value\":112}\n  branch v63 unused(header_s,v64) bad()\nblock unused(unused_s:u64,unused_at:u64)\n  v65:u64 = const() {\"value\":128}\n  v66:bool = compare.lt(unused_at,v65)\n  branch v66 word(unused_s,unused_at) done()\nblock word(word_s:u64,word_at:u64)\n  v67:u64 = call(word_s,word_at) {\"function\":\"irq_load\"}\n  v68:u64 = const() {\"value\":0}\n  v69:bool = compare.eq(v67,v68)\n  v70:u64 = const() {\"value\":8}\n  v71:u64 = int.add.wrap(word_at,v70)\n  branch v69 unused(word_s,v71) bad()\nblock done()\n  v72:u64 = const() {\"value\":1}\n  ret(v72)\nblock bad()\n  v73:u64 = const() {\"value\":0}\n  ret(v73)\nend\n",
+      "edits": [
+        {
+          "label": "clock_admit/read-and-admit-epoch-limit",
+          "offset_at_step": 1071,
+          "old": "  v23:u64 = call(header_s,v22) {\"function\":\"irq_load\"}\n",
+          "new": "  v23:u64 = call(header_s,v22) {\"function\":\"irq_load\"}\n  epoch_limit_at:u64 = const() {\"value\":104}\n  epoch_limit:u64 = call(header_s,epoch_limit_at) {\"function\":\"irq_load\"}\n  first_limit:u64 = const() {\"value\":1}\n  last_limit:u64 = const() {\"value\":18446744073709551598}\n  limit_nonzero:bool = compare.ge(epoch_limit,first_limit)\n  limit_bounded:bool = compare.le(epoch_limit,last_limit)\n  limit_valid:bool = bool.and(limit_nonzero,limit_bounded)\n"
+        },
+        {
+          "label": "clock_admit/distinct-magic",
+          "offset_at_step": 1519,
+          "old": "  v24:u64 = const() {\"value\":1346982979}\n",
+          "new": "  v24:u64 = const() {\"value\":1346982994}\n"
+        },
+        {
+          "label": "clock_admit/epoch-within-limit",
+          "offset_at_step": 1923,
+          "old": "  v36:bool = compare.le(v13,v17)\n",
+          "new": "  v36:bool = compare.le(v13,epoch_limit)\n"
+        },
+        {
+          "label": "clock_admit/limit-conjunction",
+          "offset_at_step": 2387,
+          "old": "  v50:bool = bool.and(v49,v41)\n",
+          "new": "  v50:bool = bool.and(v49,v41)\n  limited_header:bool = bool.and(v50,limit_valid)\n"
+        },
+        {
+          "label": "clock_admit/active-before-limit",
+          "offset_at_step": 2747,
+          "old": "  v60:bool = compare.lt(v13,v17)\n",
+          "new": "  v60:bool = compare.lt(v13,epoch_limit)\n"
+        },
+        {
+          "label": "clock_admit/complete-header-conjunction",
+          "offset_at_step": 2818,
+          "old": "  v62:bool = bool.and(v50,v58)\n",
+          "new": "  v62:bool = bool.and(limited_header,v58)\n"
+        },
+        {
+          "label": "clock_admit/reserved-tail-start",
+          "offset_at_step": 2891,
+          "old": "  v64:u64 = const() {\"value\":104}\n",
+          "new": "  v64:u64 = const() {\"value\":112}\n"
+        }
+      ],
+      "before_extent": {
+        "start": 1416,
+        "end_exclusive": 4450,
+        "bytes": 3034,
+        "sha256": "736a87731ad79f45e10e7d12e7a870bbd097c5d332c923fb88e3b0a63acc4aa1"
+      },
+      "after_extent": {
+        "start": 1416,
+        "end_exclusive": 4920,
+        "bytes": 3504,
+        "sha256": "c1710bb526fc0c320df9020ff040ed32f906cb8bed381a43dd50642a259414a1"
+      },
+      "forward_and_reverse_complete_function_equal": true
+    },
+    {
+      "name": "f10",
+      "old": "fn f10(start_s:u64,start_quota:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(start_s:u64,start_quota:u64)\n  v0:u64 = x86.rflags.read()\n  v1:u64 = const() {\"value\":512}\n  v2:u64 = bit.and(v0,v1)\n  v3:u64 = const() {\"value\":0}\n  v4:bool = compare.eq(v2,v3)\n  v5:u64 = const() {\"value\":5373952}\n  v6:bool = compare.eq(start_s,v5)\n  v7:u64 = const() {\"value\":1}\n  v8:bool = compare.ge(start_quota,v7)\n  v9:u64 = const() {\"value\":512}\n  v10:bool = compare.le(start_quota,v9)\n  v11:bool = bool.and(v4,v6)\n  v12:bool = bool.and(v11,v8)\n  v13:bool = bool.and(v12,v10)\n  v14:u64 = const() {\"value\":0}\n  branch v13 masks(start_s,start_quota) bad()\nblock masks(masks_s:u64,masks_quota:u64)\n  masks_master_port:u16 = const() {\"value\":33}\n  masks_slave_port:u16 = const() {\"value\":161}\n  masks_master:u64 = x86.io.in8(masks_master_port)\n  masks_slave:u64 = x86.io.in8(masks_slave_port)\n  masks_full:u64 = const() {\"value\":255}\n  masks_master_ok:bool = compare.eq(masks_master,masks_full)\n  masks_slave_ok:bool = compare.eq(masks_slave,masks_full)\n  masks_ok:bool = bool.and(masks_master_ok,masks_slave_ok)\n  masks_zero:u64 = const() {\"value\":0}\n  branch masks_ok zero(masks_s,masks_quota,masks_zero) bad()\nblock zero(zero_s:u64,zero_quota:u64,zero_at:u64)\n  v15:u64 = const() {\"value\":128}\n  v16:bool = compare.lt(zero_at,v15)\n  branch v16 word(zero_s,zero_quota,zero_at) program(zero_s,zero_quota)\nblock word(word_s:u64,word_quota:u64,word_at:u64)\n  v17:u64 = call(word_s,word_at) {\"function\":\"irq_load\"}\n  v18:u64 = const() {\"value\":0}\n  v19:bool = compare.eq(v17,v18)\n  v20:u64 = const() {\"value\":8}\n  v21:u64 = int.add.wrap(word_at,v20)\n  branch v19 zero(word_s,word_quota,v21) bad()\nblock program(program_s:u64,program_quota:u64)\n  v22:u64 = call() {\"function\":\"clock_retry_arm\"}\n  v23:u64 = const() {\"value\":0}\n  v24:bool = compare.ne(v22,v23)\n  branch v24 publish(program_s,program_quota,v22) bad()\nblock publish(publish_s:u64,publish_quota:u64,publish_loaded:u64)\n  v25:u64 = const() {\"value\":1}\n  v26:u64 = const() {\"value\":8}\n  v27:u64 = call(publish_s,v26,v25) {\"function\":\"irq_store\"}\n  v28:u64 = const() {\"value\":60000}\n  v29:u64 = const() {\"value\":24}\n  v30:u64 = call(publish_s,v29,v28) {\"function\":\"irq_store\"}\n  v31:u64 = const() {\"value\":32}\n  v32:u64 = call(publish_s,v31,publish_quota) {\"function\":\"irq_store\"}\n  v33:u64 = const() {\"value\":56}\n  v34:u64 = call(publish_s,v33,publish_loaded) {\"function\":\"irq_store\"}\n  v35:u64 = const() {\"value\":1346982979}\n  v36:u64 = const() {\"value\":0}\n  v37:u64 = call(publish_s,v36,v35) {\"function\":\"irq_store\"}\n  v38:u64 = const() {\"value\":1}\n  ret(v38)\nblock bad()\n  v39:u64 = const() {\"value\":0}\n  ret(v39)\nend\n",
+      "new": "fn f10(start_s:u64,start_capacity:u64,start_limit:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(start_s:u64,start_capacity:u64,start_limit:u64)\n  v0:u64 = x86.rflags.read()\n  v1:u64 = const() {\"value\":512}\n  v2:u64 = bit.and(v0,v1)\n  v3:u64 = const() {\"value\":0}\n  v4:bool = compare.eq(v2,v3)\n  v5:u64 = const() {\"value\":5373952}\n  v6:bool = compare.eq(start_s,v5)\n  v7:u64 = const() {\"value\":1}\n  v8:bool = compare.ge(start_capacity,v7)\n  v9:u64 = const() {\"value\":512}\n  v10:bool = compare.le(start_capacity,v9)\n  first_limit:u64 = const() {\"value\":1}\n  last_limit:u64 = const() {\"value\":18446744073709551598}\n  limit_nonzero:bool = compare.ge(start_limit,first_limit)\n  limit_bounded:bool = compare.le(start_limit,last_limit)\n  limit_valid:bool = bool.and(limit_nonzero,limit_bounded)\n  v11:bool = bool.and(v4,v6)\n  v12:bool = bool.and(v11,v8)\n  v13:bool = bool.and(v12,v10)\n  all_valid:bool = bool.and(v13,limit_valid)\n  v14:u64 = const() {\"value\":0}\n  branch all_valid masks(start_s,start_capacity,start_limit) bad()\nblock masks(masks_s:u64,masks_capacity:u64,masks_limit:u64)\n  masks_master_port:u16 = const() {\"value\":33}\n  masks_slave_port:u16 = const() {\"value\":161}\n  masks_master:u64 = x86.io.in8(masks_master_port)\n  masks_slave:u64 = x86.io.in8(masks_slave_port)\n  masks_full:u64 = const() {\"value\":255}\n  masks_master_ok:bool = compare.eq(masks_master,masks_full)\n  masks_slave_ok:bool = compare.eq(masks_slave,masks_full)\n  masks_ok:bool = bool.and(masks_master_ok,masks_slave_ok)\n  masks_zero:u64 = const() {\"value\":0}\n  branch masks_ok zero(masks_s,masks_capacity,masks_limit,masks_zero) bad()\nblock zero(zero_s:u64,zero_capacity:u64,zero_limit:u64,zero_at:u64)\n  v15:u64 = const() {\"value\":128}\n  v16:bool = compare.lt(zero_at,v15)\n  branch v16 word(zero_s,zero_capacity,zero_limit,zero_at) program(zero_s,zero_capacity,zero_limit)\nblock word(word_s:u64,word_capacity:u64,word_limit:u64,word_at:u64)\n  v17:u64 = call(word_s,word_at) {\"function\":\"irq_load\"}\n  v18:u64 = const() {\"value\":0}\n  v19:bool = compare.eq(v17,v18)\n  v20:u64 = const() {\"value\":8}\n  v21:u64 = int.add.wrap(word_at,v20)\n  branch v19 zero(word_s,word_capacity,word_limit,v21) bad()\nblock program(program_s:u64,program_capacity:u64,program_limit:u64)\n  v22:u64 = call() {\"function\":\"clock_retry_arm\"}\n  v23:u64 = const() {\"value\":0}\n  v24:bool = compare.ne(v22,v23)\n  branch v24 publish(program_s,program_capacity,program_limit,v22) bad()\nblock publish(publish_s:u64,publish_capacity:u64,publish_limit:u64,publish_loaded:u64)\n  v25:u64 = const() {\"value\":1}\n  v26:u64 = const() {\"value\":8}\n  v27:u64 = call(publish_s,v26,v25) {\"function\":\"irq_store\"}\n  v28:u64 = const() {\"value\":60000}\n  v29:u64 = const() {\"value\":24}\n  v30:u64 = call(publish_s,v29,v28) {\"function\":\"irq_store\"}\n  v31:u64 = const() {\"value\":32}\n  v32:u64 = call(publish_s,v31,publish_capacity) {\"function\":\"irq_store\"}\n  v33:u64 = const() {\"value\":56}\n  v34:u64 = call(publish_s,v33,publish_loaded) {\"function\":\"irq_store\"}\n  epoch_limit_at:u64 = const() {\"value\":104}\n  epoch_limit_written:u64 = call(publish_s,epoch_limit_at,publish_limit) {\"function\":\"irq_store\"}\n  v35:u64 = const() {\"value\":1346982994}\n  v36:u64 = const() {\"value\":0}\n  v37:u64 = call(publish_s,v36,v35) {\"function\":\"irq_store\"}\n  v38:u64 = const() {\"value\":1}\n  ret(v38)\nblock bad()\n  v39:u64 = const() {\"value\":0}\n  ret(v39)\nend\n",
+      "quota_to_capacity": {
+        "original_suffix": "_quota",
+        "new_suffix": "_capacity",
+        "occurrence_offsets": [
+          24,
+          129,
+          421,
+          494,
+          659,
+          702,
+          1203,
+          1254,
+          1378,
+          1413,
+          1447,
+          1692,
+          1745,
+          1910,
+          1963,
+          2320
+        ]
+      },
+      "edits": [
+        {
+          "label": "f10/third-parameter",
+          "offset_at_step": 0,
+          "old": "fn f10(start_s:u64,start_capacity:u64)",
+          "new": "fn f10(start_s:u64,start_capacity:u64,start_limit:u64)"
+        },
+        {
+          "label": "f10/entry-parameter",
+          "offset_at_step": 119,
+          "old": "block start(start_s:u64,start_capacity:u64)",
+          "new": "block start(start_s:u64,start_capacity:u64,start_limit:u64)"
+        },
+        {
+          "label": "f10/initial-limit-admission",
+          "offset_at_step": 506,
+          "old": "  v10:bool = compare.le(start_capacity,v9)\n",
+          "new": "  v10:bool = compare.le(start_capacity,v9)\n  first_limit:u64 = const() {\"value\":1}\n  last_limit:u64 = const() {\"value\":18446744073709551598}\n  limit_nonzero:bool = compare.ge(start_limit,first_limit)\n  limit_bounded:bool = compare.le(start_limit,last_limit)\n  limit_valid:bool = bool.and(limit_nonzero,limit_bounded)\n"
+        },
+        {
+          "label": "f10/initial-all-guards",
+          "offset_at_step": 882,
+          "old": "  v13:bool = bool.and(v12,v10)\n",
+          "new": "  v13:bool = bool.and(v12,v10)\n  all_valid:bool = bool.and(v13,limit_valid)\n"
+        },
+        {
+          "label": "f10/guard-before-first-IO",
+          "offset_at_step": 990,
+          "old": "  branch v13 masks(start_s,start_capacity) bad()",
+          "new": "  branch all_valid masks(start_s,start_capacity,start_limit) bad()"
+        },
+        {
+          "label": "f10/masks-phi",
+          "offset_at_step": 1057,
+          "old": "block masks(masks_s:u64,masks_capacity:u64)",
+          "new": "block masks(masks_s:u64,masks_capacity:u64,masks_limit:u64)"
+        },
+        {
+          "label": "f10/masks-edge",
+          "offset_at_step": 1570,
+          "old": "  branch masks_ok zero(masks_s,masks_capacity,masks_zero) bad()",
+          "new": "  branch masks_ok zero(masks_s,masks_capacity,masks_limit,masks_zero) bad()"
+        },
+        {
+          "label": "f10/zero-phi",
+          "offset_at_step": 1646,
+          "old": "block zero(zero_s:u64,zero_capacity:u64,zero_at:u64)",
+          "new": "block zero(zero_s:u64,zero_capacity:u64,zero_limit:u64,zero_at:u64)"
+        },
+        {
+          "label": "f10/zero-edges",
+          "offset_at_step": 1785,
+          "old": "  branch v16 word(zero_s,zero_capacity,zero_at) program(zero_s,zero_capacity)",
+          "new": "  branch v16 word(zero_s,zero_capacity,zero_limit,zero_at) program(zero_s,zero_capacity,zero_limit)"
+        },
+        {
+          "label": "f10/word-phi",
+          "offset_at_step": 1885,
+          "old": "block word(word_s:u64,word_capacity:u64,word_at:u64)",
+          "new": "block word(word_s:u64,word_capacity:u64,word_limit:u64,word_at:u64)"
+        },
+        {
+          "label": "f10/zero-loop-preserves-limit",
+          "offset_at_step": 2145,
+          "old": "  branch v19 zero(word_s,word_capacity,v21) bad()",
+          "new": "  branch v19 zero(word_s,word_capacity,word_limit,v21) bad()"
+        },
+        {
+          "label": "f10/program-phi",
+          "offset_at_step": 2206,
+          "old": "block program(program_s:u64,program_capacity:u64)",
+          "new": "block program(program_s:u64,program_capacity:u64,program_limit:u64)"
+        },
+        {
+          "label": "f10/program-edge",
+          "offset_at_step": 2389,
+          "old": "  branch v24 publish(program_s,program_capacity,v22) bad()",
+          "new": "  branch v24 publish(program_s,program_capacity,program_limit,v22) bad()"
+        },
+        {
+          "label": "f10/publish-phi",
+          "offset_at_step": 2462,
+          "old": "block publish(publish_s:u64,publish_capacity:u64,publish_loaded:u64)",
+          "new": "block publish(publish_s:u64,publish_capacity:u64,publish_limit:u64,publish_loaded:u64)"
+        },
+        {
+          "label": "f10/limit-before-magic",
+          "offset_at_step": 2944,
+          "old": "  v34:u64 = call(publish_s,v33,publish_loaded) {\"function\":\"irq_store\"}\n",
+          "new": "  v34:u64 = call(publish_s,v33,publish_loaded) {\"function\":\"irq_store\"}\n  epoch_limit_at:u64 = const() {\"value\":104}\n  epoch_limit_written:u64 = call(publish_s,epoch_limit_at,publish_limit) {\"function\":\"irq_store\"}\n"
+        },
+        {
+          "label": "f10/distinct-published-magic",
+          "offset_at_step": 3159,
+          "old": "  v35:u64 = const() {\"value\":1346982979}\n",
+          "new": "  v35:u64 = const() {\"value\":1346982994}\n"
+        }
+      ],
+      "before_extent": {
+        "start": 4450,
+        "end_exclusive": 7144,
+        "bytes": 2694,
+        "sha256": "663ecf485f3d459f58502118631ebe7aa80d033457454eea84352d9acba0b0bf"
+      },
+      "after_extent": {
+        "start": 4920,
+        "end_exclusive": 8315,
+        "bytes": 3395,
+        "sha256": "fca7b3fe39e087ade71f0e5a4a240e1cb09bdf17d529201a1089f360f81fd25e"
+      },
+      "forward_and_reverse_complete_function_equal": true
+    },
+    {
+      "name": "clock_interrupt",
+      "old": "fn clock_interrupt(start_s:u64,start_frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(start_s:u64,start_frame:u64)\n  v0:u64 = const() {\"value\":8}\n  v1:u64 = call(start_s,v0) {\"function\":\"irq_load\"}\n  v2:u64 = const() {\"value\":2}\n  v3:bool = compare.eq(v1,v2)\n  branch v3 cause(start_s,start_frame) bad()\nblock cause(cause_s:u64,cause_frame:u64)\n  v4:u64 = call() {\"function\":\"clock_status\"}\n  v5:u16 = const() {\"value\":32}\n  v6:u8 = const() {\"value\":10}\n  _ = x86.io.out8(v5,v6)\n  v7:u16 = const() {\"value\":32}\n  v8:u64 = x86.io.in8(v7)\n  v9:u16 = const() {\"value\":32}\n  v10:u8 = const() {\"value\":11}\n  _ = x86.io.out8(v9,v10)\n  v11:u64 = const() {\"value\":176}\n  v12:bool = compare.eq(v4,v11)\n  v13:u64 = const() {\"value\":1}\n  v14:u64 = bit.and(v8,v13)\n  v15:u64 = const() {\"value\":0}\n  v16:bool = compare.eq(v14,v15)\n  v17:bool = bool.and(v12,v16)\n  branch v17 eoi(cause_s,cause_frame) bad()\nblock eoi(eoi_s:u64,eoi_frame:u64)\n  v18:u16 = const() {\"value\":32}\n  v19:u8 = const() {\"value\":96}\n  _ = x86.io.out8(v18,v19)\n  v20:u16 = const() {\"value\":32}\n  v21:u8 = const() {\"value\":11}\n  _ = x86.io.out8(v20,v21)\n  v22:u16 = const() {\"value\":160}\n  v23:u8 = const() {\"value\":11}\n  _ = x86.io.out8(v22,v23)\n  v24:u16 = const() {\"value\":32}\n  v25:u64 = x86.io.in8(v24)\n  v26:u16 = const() {\"value\":160}\n  v27:u64 = x86.io.in8(v26)\n  v28:u64 = const() {\"value\":8}\n  v29:u64 = int.shl.checked(v27,v28)\n  v30:u64 = bit.or(v25,v29)\n  v31:u64 = const() {\"value\":1}\n  v32:u64 = const() {\"value\":64}\n  v33:u64 = call(eoi_s,v32,v31) {\"function\":\"irq_store\"}\n  v34:u64 = const() {\"value\":72}\n  v35:u64 = call(eoi_s,v34,v30) {\"function\":\"irq_store\"}\n  v36:u64 = const() {\"value\":176}\n  v37:u64 = const() {\"value\":80}\n  v38:u64 = call(eoi_s,v37,v36) {\"function\":\"irq_store\"}\n  v39:u64 = const() {\"value\":0}\n  v40:bool = compare.eq(v30,v39)\n  branch v40 limit(eoi_s,eoi_frame) bad()\nblock limit(limit_s:u64,limit_frame:u64)\n  v41:u64 = const() {\"value\":16}\n  v42:u64 = call(limit_s,v41) {\"function\":\"irq_load\"}\n  v43:u64 = const() {\"value\":1}\n  v44:u64 = int.add.wrap(v42,v43)\n  v45:u64 = const() {\"value\":32}\n  v46:u64 = call(limit_s,v45) {\"function\":\"irq_load\"}\n  v47:bool = compare.eq(v44,v46)\n  branch v47 stop(limit_s,limit_frame,v44) arm(limit_s,limit_frame,v44)\nblock stop(stop_s:u64,stop_frame:u64,stop_next:u64)\n  v48:u16 = const() {\"value\":33}\n  v49:u8 = const() {\"value\":251}\n  _ = x86.io.out8(v48,v49)\n  v50:u16 = const() {\"value\":33}\n  v51:u64 = x86.io.in8(v50)\n  v52:u64 = const() {\"value\":251}\n  v53:bool = compare.eq(v51,v52)\n  branch v53 stopped(stop_s,stop_frame,stop_next) bad()\nblock stopped(stopped_s:u64,stopped_frame:u64,stopped_next:u64)\n  v54:u64 = const() {\"value\":3}\n  v55:u64 = const() {\"value\":8}\n  v56:u64 = call(stopped_s,v55,v54) {\"function\":\"irq_store\"}\n  v57:u64 = const() {\"value\":0}\n  jump record(stopped_s,stopped_frame,stopped_next,v57)\nblock arm(arm_s:u64,arm_frame:u64,arm_next:u64)\n  v58:u64 = call() {\"function\":\"clock_retry_arm\"}\n  v59:u64 = const() {\"value\":0}\n  v60:bool = compare.ne(v58,v59)\n  branch v60 record(arm_s,arm_frame,arm_next,v58) bad()\nblock record(record_s:u64,record_frame:u64,record_next:u64,record_loaded:u64)\n  v61:u64 = const() {\"value\":88}\n  v62:u64 = call(record_s,v61,record_loaded) {\"function\":\"irq_store\"}\n  v63:u64 = call(record_s,record_frame,record_next,record_loaded) {\"function\":\"clock_record\"}\n  v64:u64 = const() {\"value\":16}\n  v65:u64 = call(record_s,v64,record_next) {\"function\":\"irq_store\"}\n  ret(record_frame)\nblock bad()\n  v66:u64 = const() {\"value\":0}\n  ret(v66)\nend\n",
+      "new": "fn clock_interrupt(start_s:u64,start_frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(start_s:u64,start_frame:u64)\n  v0:u64 = const() {\"value\":8}\n  v1:u64 = call(start_s,v0) {\"function\":\"irq_load\"}\n  v2:u64 = const() {\"value\":2}\n  v3:bool = compare.eq(v1,v2)\n  branch v3 cause(start_s,start_frame) bad()\nblock cause(cause_s:u64,cause_frame:u64)\n  v4:u64 = call() {\"function\":\"clock_status\"}\n  v5:u16 = const() {\"value\":32}\n  v6:u8 = const() {\"value\":10}\n  _ = x86.io.out8(v5,v6)\n  v7:u16 = const() {\"value\":32}\n  v8:u64 = x86.io.in8(v7)\n  v9:u16 = const() {\"value\":32}\n  v10:u8 = const() {\"value\":11}\n  _ = x86.io.out8(v9,v10)\n  v11:u64 = const() {\"value\":176}\n  v12:bool = compare.eq(v4,v11)\n  v13:u64 = const() {\"value\":1}\n  v14:u64 = bit.and(v8,v13)\n  v15:u64 = const() {\"value\":0}\n  v16:bool = compare.eq(v14,v15)\n  v17:bool = bool.and(v12,v16)\n  branch v17 eoi(cause_s,cause_frame) bad()\nblock eoi(eoi_s:u64,eoi_frame:u64)\n  v18:u16 = const() {\"value\":32}\n  v19:u8 = const() {\"value\":96}\n  _ = x86.io.out8(v18,v19)\n  v20:u16 = const() {\"value\":32}\n  v21:u8 = const() {\"value\":11}\n  _ = x86.io.out8(v20,v21)\n  v22:u16 = const() {\"value\":160}\n  v23:u8 = const() {\"value\":11}\n  _ = x86.io.out8(v22,v23)\n  v24:u16 = const() {\"value\":32}\n  v25:u64 = x86.io.in8(v24)\n  v26:u16 = const() {\"value\":160}\n  v27:u64 = x86.io.in8(v26)\n  v28:u64 = const() {\"value\":8}\n  v29:u64 = int.shl.checked(v27,v28)\n  v30:u64 = bit.or(v25,v29)\n  v31:u64 = const() {\"value\":1}\n  v32:u64 = const() {\"value\":64}\n  v33:u64 = call(eoi_s,v32,v31) {\"function\":\"irq_store\"}\n  v34:u64 = const() {\"value\":72}\n  v35:u64 = call(eoi_s,v34,v30) {\"function\":\"irq_store\"}\n  v36:u64 = const() {\"value\":176}\n  v37:u64 = const() {\"value\":80}\n  v38:u64 = call(eoi_s,v37,v36) {\"function\":\"irq_store\"}\n  v39:u64 = const() {\"value\":0}\n  v40:bool = compare.eq(v30,v39)\n  branch v40 limit(eoi_s,eoi_frame) bad()\nblock limit(limit_s:u64,limit_frame:u64)\n  v41:u64 = const() {\"value\":16}\n  v42:u64 = call(limit_s,v41) {\"function\":\"irq_load\"}\n  v43:u64 = const() {\"value\":1}\n  v44:u64 = int.add.wrap(v42,v43)\n  v45:u64 = const() {\"value\":104}\n  v46:u64 = call(limit_s,v45) {\"function\":\"irq_load\"}\n  v47:bool = compare.eq(v44,v46)\n  branch v47 stop(limit_s,limit_frame,v44) arm(limit_s,limit_frame,v44)\nblock stop(stop_s:u64,stop_frame:u64,stop_next:u64)\n  v48:u16 = const() {\"value\":33}\n  v49:u8 = const() {\"value\":251}\n  _ = x86.io.out8(v48,v49)\n  v50:u16 = const() {\"value\":33}\n  v51:u64 = x86.io.in8(v50)\n  v52:u64 = const() {\"value\":251}\n  v53:bool = compare.eq(v51,v52)\n  branch v53 stopped(stop_s,stop_frame,stop_next) bad()\nblock stopped(stopped_s:u64,stopped_frame:u64,stopped_next:u64)\n  v54:u64 = const() {\"value\":3}\n  v55:u64 = const() {\"value\":8}\n  v56:u64 = call(stopped_s,v55,v54) {\"function\":\"irq_store\"}\n  v57:u64 = const() {\"value\":0}\n  jump record(stopped_s,stopped_frame,stopped_next,v57)\nblock arm(arm_s:u64,arm_frame:u64,arm_next:u64)\n  v58:u64 = call() {\"function\":\"clock_retry_arm\"}\n  v59:u64 = const() {\"value\":0}\n  v60:bool = compare.ne(v58,v59)\n  branch v60 record(arm_s,arm_frame,arm_next,v58) bad()\nblock record(record_s:u64,record_frame:u64,record_next:u64,record_loaded:u64)\n  v61:u64 = const() {\"value\":88}\n  v62:u64 = call(record_s,v61,record_loaded) {\"function\":\"irq_store\"}\n  v63:u64 = call(record_s,record_frame,record_next,record_loaded) {\"function\":\"clock_record\"}\n  v64:u64 = const() {\"value\":16}\n  v65:u64 = call(record_s,v64,record_next) {\"function\":\"irq_store\"}\n  ret(record_frame)\nblock bad()\n  v66:u64 = const() {\"value\":0}\n  ret(v66)\nend\n",
+      "edits": [
+        {
+          "label": "clock_interrupt/stop-at-global-limit",
+          "offset_at_step": 2100,
+          "old": "  v45:u64 = const() {\"value\":32}\n",
+          "new": "  v45:u64 = const() {\"value\":104}\n"
+        }
+      ],
+      "before_extent": {
+        "start": 12154,
+        "end_exclusive": 15726,
+        "bytes": 3572,
+        "sha256": "83cd3d7d12d72bb38303d62f3c2c378ec02037056853e1b0fddf4c641544bfe9"
+      },
+      "after_extent": {
+        "start": 13325,
+        "end_exclusive": 16898,
+        "bytes": 3573,
+        "sha256": "681277702792d8975c6405bab8477f0684178a86d062ad63a5a71a51bc39f8f1"
+      },
+      "forward_and_reverse_complete_function_equal": true
+    },
+    {
+      "name": "clock_record",
+      "old": "fn clock_record(start_s:u64,start_frame:u64,start_next:u64,start_loaded:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(start_s:u64,start_frame:u64,start_next:u64,start_loaded:u64)\n  v0:u64 = const() {\"value\":1}\n  v1:u64 = int.sub.wrap(start_next,v0)\n  v2:u64 = const() {\"value\":128}\n  v3:u64 = int.add.wrap(start_s,v2)\n  v4:u64 = const() {\"value\":224}\n  v5:u64 = int.mul.wrap(v1,v4)\n  v6:u64 = int.add.wrap(v3,v5)\n  v7:u64 = const() {\"value\":0}\n  v8:u64 = call(v6,v7,start_next) {\"function\":\"irq_store\"}\n  v9:u64 = const() {\"value\":8}\n  v10:u64 = call(v6,v9,v1) {\"function\":\"irq_store\"}\n  v11:u64 = const() {\"value\":1}\n  v12:u64 = const() {\"value\":16}\n  v13:u64 = call(v6,v12,v11) {\"function\":\"irq_store\"}\n  v14:u64 = const() {\"value\":0}\n  v15:u64 = const() {\"value\":24}\n  v16:u64 = call(v6,v15,v14) {\"function\":\"irq_store\"}\n  v17:u64 = const() {\"value\":176}\n  v18:u64 = const() {\"value\":32}\n  v19:u64 = call(v6,v18,v17) {\"function\":\"irq_store\"}\n  v20:u64 = const() {\"value\":40}\n  v21:u64 = call(v6,v20,start_loaded) {\"function\":\"irq_store\"}\n  v22:u64 = const() {\"value\":40}\n  v23:u64 = call(start_s,v22) {\"function\":\"irq_load\"}\n  v24:u64 = const() {\"value\":48}\n  v25:u64 = call(v6,v24,v23) {\"function\":\"irq_store\"}\n  v26:u64 = const() {\"value\":96}\n  v27:u64 = call(start_s,v26) {\"function\":\"irq_load\"}\n  v28:u64 = const() {\"value\":56}\n  v29:u64 = call(v6,v28,v27) {\"function\":\"irq_store\"}\n  v30:u64 = const() {\"value\":64}\n  v31:u64 = int.add.wrap(v6,v30)\n  v32:u64 = const() {\"value\":0}\n  jump copy(start_frame,v31,v32)\nblock copy(copy_frame:u64,copy_to:u64,copy_at:u64)\n  v33:u64 = const() {\"value\":160}\n  v34:bool = compare.lt(copy_at,v33)\n  branch v34 word(copy_frame,copy_to,copy_at) done()\nblock word(word_frame:u64,word_to:u64,word_at:u64)\n  v35:u64 = int.add.wrap(word_frame,word_at)\n  v36:u32 = x86.mmio.read32(v35)\n  v37:u64 = int.add.wrap(word_to,word_at)\n  _ = x86.mmio.write32(v37,v36)\n  v38:u64 = const() {\"value\":4}\n  v39:u64 = int.add.wrap(word_at,v38)\n  jump copy(word_frame,word_to,v39)\nblock done()\n  v40:u64 = const() {\"value\":1}\n  ret(v40)\nend\n",
+      "new": "fn clock_record(start_s:u64,start_frame:u64,start_next:u64,start_loaded:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(start_s:u64,start_frame:u64,start_next:u64,start_loaded:u64)\n  v0:u64 = const() {\"value\":1}\n  v1:u64 = int.sub.wrap(start_next,v0)\n  capacity_at:u64 = const() {\"value\":32}\n  capacity:u64 = call(start_s,capacity_at) {\"function\":\"irq_load\"}\n  completed_turns:u64 = int.div.checked(v1,capacity)\n  completed_slots:u64 = int.mul.wrap(completed_turns,capacity)\n  slot:u64 = int.sub.wrap(v1,completed_slots)\n  v2:u64 = const() {\"value\":128}\n  v3:u64 = int.add.wrap(start_s,v2)\n  v4:u64 = const() {\"value\":224}\n  v5:u64 = int.mul.wrap(slot,v4)\n  v6:u64 = int.add.wrap(v3,v5)\n  v7:u64 = const() {\"value\":0}\n  v8:u64 = call(v6,v7,start_next) {\"function\":\"irq_store\"}\n  v9:u64 = const() {\"value\":8}\n  v10:u64 = call(v6,v9,v1) {\"function\":\"irq_store\"}\n  v11:u64 = const() {\"value\":1}\n  v12:u64 = const() {\"value\":16}\n  v13:u64 = call(v6,v12,v11) {\"function\":\"irq_store\"}\n  v14:u64 = const() {\"value\":0}\n  v15:u64 = const() {\"value\":24}\n  v16:u64 = call(v6,v15,v14) {\"function\":\"irq_store\"}\n  v17:u64 = const() {\"value\":176}\n  v18:u64 = const() {\"value\":32}\n  v19:u64 = call(v6,v18,v17) {\"function\":\"irq_store\"}\n  v20:u64 = const() {\"value\":40}\n  v21:u64 = call(v6,v20,start_loaded) {\"function\":\"irq_store\"}\n  v22:u64 = const() {\"value\":40}\n  v23:u64 = call(start_s,v22) {\"function\":\"irq_load\"}\n  v24:u64 = const() {\"value\":48}\n  v25:u64 = call(v6,v24,v23) {\"function\":\"irq_store\"}\n  v26:u64 = const() {\"value\":96}\n  v27:u64 = call(start_s,v26) {\"function\":\"irq_load\"}\n  v28:u64 = const() {\"value\":56}\n  v29:u64 = call(v6,v28,v27) {\"function\":\"irq_store\"}\n  v30:u64 = const() {\"value\":64}\n  v31:u64 = int.add.wrap(v6,v30)\n  v32:u64 = const() {\"value\":0}\n  jump copy(start_frame,v31,v32)\nblock copy(copy_frame:u64,copy_to:u64,copy_at:u64)\n  v33:u64 = const() {\"value\":160}\n  v34:bool = compare.lt(copy_at,v33)\n  branch v34 word(copy_frame,copy_to,copy_at) done()\nblock word(word_frame:u64,word_to:u64,word_at:u64)\n  v35:u64 = int.add.wrap(word_frame,word_at)\n  v36:u32 = x86.mmio.read32(v35)\n  v37:u64 = int.add.wrap(word_to,word_at)\n  _ = x86.mmio.write32(v37,v36)\n  v38:u64 = const() {\"value\":4}\n  v39:u64 = int.add.wrap(word_at,v38)\n  jump copy(word_frame,word_to,v39)\nblock done()\n  v40:u64 = const() {\"value\":1}\n  ret(v40)\nend\n",
+      "edits": [
+        {
+          "label": "clock_record/ring-slot-with-positive-capacity",
+          "offset_at_step": 245,
+          "old": "  v1:u64 = int.sub.wrap(start_next,v0)\n",
+          "new": "  v1:u64 = int.sub.wrap(start_next,v0)\n  capacity_at:u64 = const() {\"value\":32}\n  capacity:u64 = call(start_s,capacity_at) {\"function\":\"irq_load\"}\n  completed_turns:u64 = int.div.checked(v1,capacity)\n  completed_slots:u64 = int.mul.wrap(completed_turns,capacity)\n  slot:u64 = int.sub.wrap(v1,completed_slots)\n"
+        },
+        {
+          "label": "clock_record/ring-offset-only",
+          "offset_at_step": 656,
+          "old": "  v5:u64 = int.mul.wrap(v1,v4)\n",
+          "new": "  v5:u64 = int.mul.wrap(slot,v4)\n"
+        }
+      ],
+      "before_extent": {
+        "start": 15726,
+        "end_exclusive": 17825,
+        "bytes": 2099,
+        "sha256": "328e4f2228d547d6f4d3043665a3056c217f07d06153cf3cf38fa0ff2c68fd53"
+      },
+      "after_extent": {
+        "start": 16898,
+        "end_exclusive": 19269,
+        "bytes": 2371,
+        "sha256": "ee3ecc3ba0055cda4c5436f32aba7f6061942b66c3497886c802d8c4b6df9d33"
+      },
+      "forward_and_reverse_complete_function_equal": true
+    }
+  ],
+  "full_function_table": [
+    {
+      "name": "clock_status",
+      "old_offset": 92,
+      "new_offset": 92,
+      "old": {
+        "bytes": 234,
+        "sha256": "d683038f8462fd8f5d064d61b2f58d8d6b69bfcfdd1a8f29af231747f17b27de"
+      },
+      "new": {
+        "bytes": 234,
+        "sha256": "d683038f8462fd8f5d064d61b2f58d8d6b69bfcfdd1a8f29af231747f17b27de"
+      },
+      "unchanged": true,
+      "signature": "fn clock_status() -> (u64) effects(privilege) entry(start)",
+      "blocks": 1
+    },
+    {
+      "name": "clock_arm",
+      "old_offset": 326,
+      "new_offset": 326,
+      "old": {
+        "bytes": 1090,
+        "sha256": "0f5741c772227ee596569f5e0ee88740fa1376df0854151f60ee251bc6863c6f"
+      },
+      "new": {
+        "bytes": 1090,
+        "sha256": "0f5741c772227ee596569f5e0ee88740fa1376df0854151f60ee251bc6863c6f"
+      },
+      "unchanged": true,
+      "signature": "fn clock_arm() -> (u64) effects(privilege,trap) entry(start)",
+      "blocks": 4
+    },
+    {
+      "name": "clock_admit",
+      "old_offset": 1416,
+      "new_offset": 1416,
+      "old": {
+        "bytes": 3034,
+        "sha256": "736a87731ad79f45e10e7d12e7a870bbd097c5d332c923fb88e3b0a63acc4aa1"
+      },
+      "new": {
+        "bytes": 3504,
+        "sha256": "c1710bb526fc0c320df9020ff040ed32f906cb8bed381a43dd50642a259414a1"
+      },
+      "unchanged": false,
+      "signature": "fn clock_admit(start_s:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 6
+    },
+    {
+      "name": "f10",
+      "old_offset": 4450,
+      "new_offset": 4920,
+      "old": {
+        "bytes": 2694,
+        "sha256": "663ecf485f3d459f58502118631ebe7aa80d033457454eea84352d9acba0b0bf"
+      },
+      "new": {
+        "bytes": 3395,
+        "sha256": "fca7b3fe39e087ade71f0e5a4a240e1cb09bdf17d529201a1089f360f81fd25e"
+      },
+      "unchanged": false,
+      "signature": "fn f10(start_s:u64,start_capacity:u64,start_limit:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 7
+    },
+    {
+      "name": "f11",
+      "old_offset": 7144,
+      "new_offset": 8315,
+      "old": {
+        "bytes": 2245,
+        "sha256": "9d4c9c1d3f509e0a59c8afecd6d31244f057402c9fa1e14b218f9a682a4f638f"
+      },
+      "new": {
+        "bytes": 2245,
+        "sha256": "9d4c9c1d3f509e0a59c8afecd6d31244f057402c9fa1e14b218f9a682a4f638f"
+      },
+      "unchanged": true,
+      "signature": "fn f11(start_s:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 6
+    },
+    {
+      "name": "f12",
+      "old_offset": 9389,
+      "new_offset": 10560,
+      "old": {
+        "bytes": 2765,
+        "sha256": "5d60725ba365cb23afc1e25bab9592e0e038876ba81f579576f5222159a5bfcb"
+      },
+      "new": {
+        "bytes": 2765,
+        "sha256": "5d60725ba365cb23afc1e25bab9592e0e038876ba81f579576f5222159a5bfcb"
+      },
+      "unchanged": true,
+      "signature": "fn f12(start_frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 6
+    },
+    {
+      "name": "clock_interrupt",
+      "old_offset": 12154,
+      "new_offset": 13325,
+      "old": {
+        "bytes": 3572,
+        "sha256": "83cd3d7d12d72bb38303d62f3c2c378ec02037056853e1b0fddf4c641544bfe9"
+      },
+      "new": {
+        "bytes": 3573,
+        "sha256": "681277702792d8975c6405bab8477f0684178a86d062ad63a5a71a51bc39f8f1"
+      },
+      "unchanged": false,
+      "signature": "fn clock_interrupt(start_s:u64,start_frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 9
+    },
+    {
+      "name": "clock_record",
+      "old_offset": 15726,
+      "new_offset": 16898,
+      "old": {
+        "bytes": 2099,
+        "sha256": "328e4f2228d547d6f4d3043665a3056c217f07d06153cf3cf38fa0ff2c68fd53"
+      },
+      "new": {
+        "bytes": 2371,
+        "sha256": "ee3ecc3ba0055cda4c5436f32aba7f6061942b66c3497886c802d8c4b6df9d33"
+      },
+      "unchanged": false,
+      "signature": "fn clock_record(start_s:u64,start_frame:u64,start_next:u64,start_loaded:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 4
+    },
+    {
+      "name": "f13",
+      "old_offset": 17825,
+      "new_offset": 19269,
+      "old": {
+        "bytes": 2938,
+        "sha256": "8a0aaa42079751347d726ea89d32c20665bf538d3aad4bffeab1c3ad7624631e"
+      },
+      "new": {
+        "bytes": 2938,
+        "sha256": "8a0aaa42079751347d726ea89d32c20665bf538d3aad4bffeab1c3ad7624631e"
+      },
+      "unchanged": true,
+      "signature": "fn f13(start_s:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 8
+    },
+    {
+      "name": "f14",
+      "old_offset": 20763,
+      "new_offset": 22207,
+      "old": {
+        "bytes": 1685,
+        "sha256": "8c6ce042e411b0ff5d0f224f4d0fbfeb1f6afbbd844914c06f297beddee7576b"
+      },
+      "new": {
+        "bytes": 1685,
+        "sha256": "8c6ce042e411b0ff5d0f224f4d0fbfeb1f6afbbd844914c06f297beddee7576b"
+      },
+      "unchanged": true,
+      "signature": "fn f14(start_s:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 6
+    },
+    {
+      "name": "f1",
+      "old_offset": 22448,
+      "new_offset": 23892,
+      "old": {
+        "bytes": 746,
+        "sha256": "249ae5ad9970fbf0ebb23e6a2cd8112ba33f88f60f95823580a50641c500c639"
+      },
+      "new": {
+        "bytes": 746,
+        "sha256": "249ae5ad9970fbf0ebb23e6a2cd8112ba33f88f60f95823580a50641c500c639"
+      },
+      "unchanged": true,
+      "signature": "fn f1(base:u64,dma:u64,slot:u64) -> (u64) effects(privilege,atomic,read,trap) entry(start)",
+      "blocks": 4
+    },
+    {
+      "name": "f4",
+      "old_offset": 23194,
+      "new_offset": 24638,
+      "old": {
+        "bytes": 3153,
+        "sha256": "2efcaaa89a25705bef27fef6ebe727a34a9614fcba06a76c75bdebdbbd0ec8d9"
+      },
+      "new": {
+        "bytes": 3153,
+        "sha256": "2efcaaa89a25705bef27fef6ebe727a34a9614fcba06a76c75bdebdbbd0ec8d9"
+      },
+      "unchanged": true,
+      "signature": "fn f4(base:u64,dma:u64,slot:u64) -> (u64) effects(privilege,atomic,read,trap) entry(start)",
+      "blocks": 11
+    },
+    {
+      "name": "admit",
+      "old_offset": 26347,
+      "new_offset": 27791,
+      "old": {
+        "bytes": 1064,
+        "sha256": "e02b49e3ca069fd0ee4daad250fa92581830b813ba86bd607ddc4e7139eb9250"
+      },
+      "new": {
+        "bytes": 1064,
+        "sha256": "e02b49e3ca069fd0ee4daad250fa92581830b813ba86bd607ddc4e7139eb9250"
+      },
+      "unchanged": true,
+      "signature": "fn admit(base:u64,dma:u64,slot:u64) -> (u64) effects(privilege) entry(start)",
+      "blocks": 5
+    },
+    {
+      "name": "read_reg",
+      "old_offset": 27411,
+      "new_offset": 28855,
+      "old": {
+        "bytes": 215,
+        "sha256": "8b36360f611b584c54f4a6e4cd895b2ee9ec6299b272742f88697e64c6d1bc30"
+      },
+      "new": {
+        "bytes": 215,
+        "sha256": "8b36360f611b584c54f4a6e4cd895b2ee9ec6299b272742f88697e64c6d1bc30"
+      },
+      "unchanged": true,
+      "signature": "fn read_reg(base:u64,offset:u64) -> (u32) effects(privilege,read,trap) entry(start)",
+      "blocks": 1
+    },
+    {
+      "name": "write_reg",
+      "old_offset": 27626,
+      "new_offset": 29070,
+      "old": {
+        "bytes": 268,
+        "sha256": "73e65a7a8c38aaf66201901a731d3c54cc00283c0d24e84e6bcc04d1862f472a"
+      },
+      "new": {
+        "bytes": 268,
+        "sha256": "73e65a7a8c38aaf66201901a731d3c54cc00283c0d24e84e6bcc04d1862f472a"
+      },
+      "unchanged": true,
+      "signature": "fn write_reg(base:u64,offset:u64,value:u32) -> (u64) effects(privilege,write,trap) entry(start)",
+      "blocks": 1
+    },
+    {
+      "name": "check_geometry",
+      "old_offset": 27894,
+      "new_offset": 29338,
+      "old": {
+        "bytes": 2963,
+        "sha256": "9ea430f2eae69eadaae47a8ad68d3cf098e134dac1a45fe1115ad1df9d97a23e"
+      },
+      "new": {
+        "bytes": 2963,
+        "sha256": "9ea430f2eae69eadaae47a8ad68d3cf098e134dac1a45fe1115ad1df9d97a23e"
+      },
+      "unchanged": true,
+      "signature": "fn check_geometry(base:u64,dma:u64) -> (u64) effects(privilege,read,trap) entry(start)",
+      "blocks": 3
+    },
+    {
+      "name": "descriptor_address",
+      "old_offset": 30857,
+      "new_offset": 32301,
+      "old": {
+        "bytes": 541,
+        "sha256": "3f056b1a0b77a29f84395ba814891eb4c79a5336e8213814ae9b1a63fb6c4b91"
+      },
+      "new": {
+        "bytes": 541,
+        "sha256": "3f056b1a0b77a29f84395ba814891eb4c79a5336e8213814ae9b1a63fb6c4b91"
+      },
+      "unchanged": true,
+      "signature": "fn descriptor_address(descriptor:u64,expected:u64) -> (bool) effects(privilege,read,trap) entry(start)",
+      "blocks": 1
+    },
+    {
+      "name": "rx_ready",
+      "old_offset": 31398,
+      "new_offset": 32842,
+      "old": {
+        "bytes": 2149,
+        "sha256": "3683329e52ef452ce688bc7a6ca20ff5136a25d13a0a42a5825bbc87d836a32b"
+      },
+      "new": {
+        "bytes": 2149,
+        "sha256": "3683329e52ef452ce688bc7a6ca20ff5136a25d13a0a42a5825bbc87d836a32b"
+      },
+      "unchanged": true,
+      "signature": "fn rx_ready(dma:u64,slot:u64) -> (u64) effects(privilege,atomic,read,trap) entry(start)",
+      "blocks": 7
+    },
+    {
+      "name": "tx_ready",
+      "old_offset": 33547,
+      "new_offset": 34991,
+      "old": {
+        "bytes": 1328,
+        "sha256": "e2bd4259d7d97ea2931d3c92d43c28f8887cb5cc35db84a5c9ee8eb21e80d4b0"
+      },
+      "new": {
+        "bytes": 1328,
+        "sha256": "e2bd4259d7d97ea2931d3c92d43c28f8887cb5cc35db84a5c9ee8eb21e80d4b0"
+      },
+      "unchanged": true,
+      "signature": "fn tx_ready(dma:u64,slot:u64) -> (u64) effects(privilege,read,trap) entry(start)",
+      "blocks": 6
+    },
+    {
+      "name": "irq_load",
+      "old_offset": 34875,
+      "new_offset": 36319,
+      "old": {
+        "bytes": 543,
+        "sha256": "ef5d7d9cbe39073e953f047ba3af2e7893217df612a06a42d4c1ce6211fab9a5"
+      },
+      "new": {
+        "bytes": 543,
+        "sha256": "ef5d7d9cbe39073e953f047ba3af2e7893217df612a06a42d4c1ce6211fab9a5"
+      },
+      "unchanged": true,
+      "signature": "fn irq_load(state:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)",
+      "blocks": 1
+    },
+    {
+      "name": "irq_store",
+      "old_offset": 35418,
+      "new_offset": 36862,
+      "old": {
+        "bytes": 561,
+        "sha256": "2fff542847b83cc78acbefafb974e910afcb777c3640e352578070e4fdebcaac"
+      },
+      "new": {
+        "bytes": 561,
+        "sha256": "2fff542847b83cc78acbefafb974e910afcb777c3640e352578070e4fdebcaac"
+      },
+      "unchanged": true,
+      "signature": "fn irq_store(state:u64,offset:u64,value:u64) -> (u64) effects(privilege,write,trap) entry(start)",
+      "blocks": 1
+    },
+    {
+      "name": "irq_pci_read",
+      "old_offset": 35979,
+      "new_offset": 37423,
+      "old": {
+        "bytes": 429,
+        "sha256": "29f38c316a39627f353e93b6688e043f13bb8d20e1464c06bcf6bc1a61912098"
+      },
+      "new": {
+        "bytes": 429,
+        "sha256": "29f38c316a39627f353e93b6688e043f13bb8d20e1464c06bcf6bc1a61912098"
+      },
+      "unchanged": true,
+      "signature": "fn irq_pci_read(selector_value:u32) -> (u64) effects(privilege) entry(start)",
+      "blocks": 1
+    },
+    {
+      "name": "irq_admit",
+      "old_offset": 36408,
+      "new_offset": 37852,
+      "old": {
+        "bytes": 4339,
+        "sha256": "f28d8d39ce387e6c78d6367bc2de77638a6da34acefaf8468f762cef826e08d4"
+      },
+      "new": {
+        "bytes": 4339,
+        "sha256": "f28d8d39ce387e6c78d6367bc2de77638a6da34acefaf8468f762cef826e08d4"
+      },
+      "unchanged": true,
+      "signature": "fn irq_admit(state:u64) -> (u64) effects(privilege,read,trap) entry(start)",
+      "blocks": 5
+    },
+    {
+      "name": "f6",
+      "old_offset": 40747,
+      "new_offset": 42191,
+      "old": {
+        "bytes": 9034,
+        "sha256": "30681ba884061099f7e1aa7d0c27f1cc04436b87972994c1b03486570cd51bf3"
+      },
+      "new": {
+        "bytes": 9034,
+        "sha256": "30681ba884061099f7e1aa7d0c27f1cc04436b87972994c1b03486570cd51bf3"
+      },
+      "unchanged": true,
+      "signature": "fn f6(frame:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 17
+    },
+    {
+      "name": "irq_record",
+      "old_offset": 49781,
+      "new_offset": 51225,
+      "old": {
+        "bytes": 5563,
+        "sha256": "2a907a18e7d8f4546c32cf9b92a3d79601f27f44492048e3dcb68c0490c55628"
+      },
+      "new": {
+        "bytes": 5563,
+        "sha256": "2a907a18e7d8f4546c32cf9b92a3d79601f27f44492048e3dcb68c0490c55628"
+      },
+      "unchanged": true,
+      "signature": "fn irq_record(state:u64,frame:u64,result:u64) -> (u64) effects(privilege,read,write,trap) entry(start)",
+      "blocks": 1
+    },
+    {
+      "name": "f7",
+      "old_offset": 55344,
+      "new_offset": 56788,
+      "old": {
+        "bytes": 5446,
+        "sha256": "09f508e3a187e6cfd9c5c36135f4a8cf9cc8509bdecaba727a80166b0c86d3cd"
+      },
+      "new": {
+        "bytes": 5446,
+        "sha256": "09f508e3a187e6cfd9c5c36135f4a8cf9cc8509bdecaba727a80166b0c86d3cd"
+      },
+      "unchanged": true,
+      "signature": "fn f7(state:u64,frames:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 9
+    },
+    {
+      "name": "f15",
+      "old_offset": 60790,
+      "new_offset": 62234,
+      "old": {
+        "bytes": 1303,
+        "sha256": "99746a6a9048ca4f1aaa2ff8390334cf32bdb144c011fff2bdbe9d8bc4df034e"
+      },
+      "new": {
+        "bytes": 1303,
+        "sha256": "99746a6a9048ca4f1aaa2ff8390334cf32bdb144c011fff2bdbe9d8bc4df034e"
+      },
+      "unchanged": true,
+      "signature": "fn f15() -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "blocks": 5
+    },
+    {
+      "name": "clock_retry_arm",
+      "old_offset": 62093,
+      "new_offset": 63537,
+      "old": {
+        "bytes": 1331,
+        "sha256": "8bff0ccb5f26424e0ac5a13cfe8ca5b89e6cfd6e0802b9c9510799f747d10785"
+      },
+      "new": {
+        "bytes": 1331,
+        "sha256": "8bff0ccb5f26424e0ac5a13cfe8ca5b89e6cfd6e0802b9c9510799f747d10785"
+      },
+      "unchanged": true,
+      "signature": "fn clock_retry_arm() -> (u64) effects(privilege,trap) entry(start)",
+      "blocks": 5
+    }
+  ],
+  "complete_forward_and_reverse_module_equal": true,
+  "scope_of_additional_text_checks": {
+    "method": "Direct text relations evaluated in this source-authoring V8 context; not the future frozen static checker, not HIA evaluation.",
+    "declared_direct_call_occurrences": 189,
+    "all_call_targets_present": true,
+    "all_call_arity_argument_types_result_types_and_effect_containment_match": true,
+    "changed_function_typed_phi_edges": 35,
+    "all_changed_branch_conditions_declared_bool": true,
+    "all_changed_phi_arity_and_argument_types_match": true,
+    "omitted_semantics": "These declaration checks do not model device opcodes, verify a compiler, or establish machine ABI/stack/runtime behavior."
+  },
+  "declared_call_relations": [
+    {
+      "caller": "clock_arm",
+      "offset_in_function": 340,
+      "target": "clock_status",
+      "args": [],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_admit",
+      "offset_in_function": 458,
+      "target": "irq_load",
+      "args": [
+        "header_s",
+        "v8"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_admit",
+      "offset_in_function": 543,
+      "target": "irq_load",
+      "args": [
+        "header_s",
+        "v10"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_admit",
+      "offset_in_function": 631,
+      "target": "irq_load",
+      "args": [
+        "header_s",
+        "v12"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_admit",
+      "offset_in_function": 719,
+      "target": "irq_load",
+      "args": [
+        "header_s",
+        "v14"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_admit",
+      "offset_in_function": 807,
+      "target": "irq_load",
+      "args": [
+        "header_s",
+        "v16"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_admit",
+      "offset_in_function": 895,
+      "target": "irq_load",
+      "args": [
+        "header_s",
+        "v18"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_admit",
+      "offset_in_function": 983,
+      "target": "irq_load",
+      "args": [
+        "header_s",
+        "v20"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_admit",
+      "offset_in_function": 1071,
+      "target": "irq_load",
+      "args": [
+        "header_s",
+        "v22"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_admit",
+      "offset_in_function": 1171,
+      "target": "irq_load",
+      "args": [
+        "header_s",
+        "epoch_limit_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_admit",
+      "offset_in_function": 3159,
+      "target": "irq_load",
+      "args": [
+        "word_s",
+        "word_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f10",
+      "offset_in_function": 1953,
+      "target": "irq_load",
+      "args": [
+        "word_s",
+        "word_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f10",
+      "offset_in_function": 2274,
+      "target": "clock_retry_arm",
+      "args": [],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f10",
+      "offset_in_function": 2613,
+      "target": "irq_store",
+      "args": [
+        "publish_s",
+        "v26",
+        "v25"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f10",
+      "offset_in_function": 2743,
+      "target": "irq_store",
+      "args": [
+        "publish_s",
+        "v29",
+        "v28"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f10",
+      "offset_in_function": 2837,
+      "target": "irq_store",
+      "args": [
+        "publish_s",
+        "v31",
+        "publish_capacity"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f10",
+      "offset_in_function": 2944,
+      "target": "irq_store",
+      "args": [
+        "publish_s",
+        "v33",
+        "publish_loaded"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f10",
+      "offset_in_function": 3061,
+      "target": "irq_store",
+      "args": [
+        "publish_s",
+        "epoch_limit_at",
+        "publish_limit"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f10",
+      "offset_in_function": 3232,
+      "target": "irq_store",
+      "args": [
+        "publish_s",
+        "v36",
+        "v35"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f11",
+      "offset_in_function": 109,
+      "target": "clock_admit",
+      "args": [
+        "start_s"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f11",
+      "offset_in_function": 320,
+      "target": "irq_load",
+      "args": [
+        "prepared_s",
+        "v3"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f11",
+      "offset_in_function": 500,
+      "target": "clock_status",
+      "args": [],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f11",
+      "offset_in_function": 2082,
+      "target": "irq_store",
+      "args": [
+        "publish_s",
+        "v47",
+        "v46"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f12",
+      "offset_in_function": 185,
+      "target": "irq_admit",
+      "args": [
+        "v1"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f12",
+      "offset_in_function": 328,
+      "target": "clock_admit",
+      "args": [
+        "v5"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f12",
+      "offset_in_function": 2533,
+      "target": "clock_interrupt",
+      "args": [
+        "v41",
+        "clock_frame"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f12",
+      "offset_in_function": 2644,
+      "target": "f6",
+      "args": [
+        "ethernet_frame"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 184,
+      "target": "irq_load",
+      "args": [
+        "start_s",
+        "v0"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 383,
+      "target": "clock_status",
+      "args": [],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 1528,
+      "target": "irq_store",
+      "args": [
+        "eoi_s",
+        "v32",
+        "v31"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 1618,
+      "target": "irq_store",
+      "args": [
+        "eoi_s",
+        "v34",
+        "v30"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 1742,
+      "target": "irq_store",
+      "args": [
+        "eoi_s",
+        "v37",
+        "v36"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 1980,
+      "target": "irq_load",
+      "args": [
+        "limit_s",
+        "v41"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 2134,
+      "target": "irq_load",
+      "args": [
+        "limit_s",
+        "v45"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 2750,
+      "target": "irq_store",
+      "args": [
+        "stopped_s",
+        "v55",
+        "v54"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 2947,
+      "target": "clock_retry_arm",
+      "args": [],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 3229,
+      "target": "irq_store",
+      "args": [
+        "record_s",
+        "v61",
+        "record_loaded"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 3299,
+      "target": "clock_record",
+      "args": [
+        "record_s",
+        "record_frame",
+        "record_next",
+        "record_loaded"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_interrupt",
+      "offset_in_function": 3426,
+      "target": "irq_store",
+      "args": [
+        "record_s",
+        "v64",
+        "record_next"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 325,
+      "target": "irq_load",
+      "args": [
+        "start_s",
+        "capacity_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 751,
+      "target": "irq_store",
+      "args": [
+        "v6",
+        "v7",
+        "start_next"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 841,
+      "target": "irq_store",
+      "args": [
+        "v6",
+        "v9",
+        "v1"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 958,
+      "target": "irq_store",
+      "args": [
+        "v6",
+        "v12",
+        "v11"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 1077,
+      "target": "irq_store",
+      "args": [
+        "v6",
+        "v15",
+        "v14"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 1198,
+      "target": "irq_store",
+      "args": [
+        "v6",
+        "v18",
+        "v17"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 1285,
+      "target": "irq_store",
+      "args": [
+        "v6",
+        "v20",
+        "start_loaded"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 1381,
+      "target": "irq_load",
+      "args": [
+        "start_s",
+        "v22"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 1468,
+      "target": "irq_store",
+      "args": [
+        "v6",
+        "v24",
+        "v23"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 1555,
+      "target": "irq_load",
+      "args": [
+        "start_s",
+        "v26"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_record",
+      "offset_in_function": 1642,
+      "target": "irq_store",
+      "args": [
+        "v6",
+        "v28",
+        "v27"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f13",
+      "offset_in_function": 109,
+      "target": "clock_admit",
+      "args": [
+        "start_s"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f13",
+      "offset_in_function": 314,
+      "target": "irq_load",
+      "args": [
+        "active_s",
+        "v3"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f13",
+      "offset_in_function": 1179,
+      "target": "clock_status",
+      "args": [],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f13",
+      "offset_in_function": 2116,
+      "target": "irq_load",
+      "args": [
+        "busy_s",
+        "v45"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f13",
+      "offset_in_function": 2268,
+      "target": "irq_store",
+      "args": [
+        "busy_s",
+        "v49",
+        "v48"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f13",
+      "offset_in_function": 2450,
+      "target": "irq_load",
+      "args": [
+        "publish_s",
+        "v52"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f13",
+      "offset_in_function": 2539,
+      "target": "irq_load",
+      "args": [
+        "publish_s",
+        "v54"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f13",
+      "offset_in_function": 2694,
+      "target": "irq_store",
+      "args": [
+        "publish_s",
+        "v58",
+        "v57"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f13",
+      "offset_in_function": 2788,
+      "target": "irq_store",
+      "args": [
+        "publish_s",
+        "v60",
+        "v53"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f14",
+      "offset_in_function": 109,
+      "target": "clock_admit",
+      "args": [
+        "start_s"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f14",
+      "offset_in_function": 314,
+      "target": "irq_load",
+      "args": [
+        "active_s",
+        "v3"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f14",
+      "offset_in_function": 1522,
+      "target": "irq_store",
+      "args": [
+        "publish_s",
+        "v32",
+        "v31"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f1",
+      "offset_in_function": 130,
+      "target": "admit",
+      "args": [
+        "base",
+        "dma",
+        "slot"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f1",
+      "offset_in_function": 364,
+      "target": "check_geometry",
+      "args": [
+        "b1_base",
+        "b1_dma"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f1",
+      "offset_in_function": 616,
+      "target": "rx_ready",
+      "args": [
+        "b2_dma",
+        "b2_slot"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f4",
+      "offset_in_function": 130,
+      "target": "admit",
+      "args": [
+        "base",
+        "dma",
+        "slot"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f4",
+      "offset_in_function": 364,
+      "target": "check_geometry",
+      "args": [
+        "b1_base",
+        "b1_dma"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f4",
+      "offset_in_function": 891,
+      "target": "read_reg",
+      "args": [
+        "b2_base",
+        "b2_tail_at"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f4",
+      "offset_in_function": 1157,
+      "target": "tx_ready",
+      "args": [
+        "b3_dma",
+        "b3_slot"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f4",
+      "offset_in_function": 1727,
+      "target": "read_reg",
+      "args": [
+        "b5_base",
+        "b5_head_at"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f4",
+      "offset_in_function": 2204,
+      "target": "read_reg",
+      "args": [
+        "c_descriptor",
+        "c_at"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 329,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o0"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 447,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o1"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 592,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o2"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 739,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o3"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 857,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o4"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 1002,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o5"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 1147,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o6"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 1298,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o7"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 1448,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o8"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 1601,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o9"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 1756,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o10"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 1909,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o11"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 2062,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o12"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "check_geometry",
+      "offset_in_function": 2215,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "o13"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "descriptor_address",
+      "offset_in_function": 206,
+      "target": "read_reg",
+      "args": [
+        "descriptor",
+        "a0"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "descriptor_address",
+      "offset_in_function": 262,
+      "target": "read_reg",
+      "args": [
+        "descriptor",
+        "a4"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "rx_ready",
+      "offset_in_function": 449,
+      "target": "descriptor_address",
+      "args": [
+        "descriptor",
+        "buffer"
+      ],
+      "result_type": "bool",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "rx_ready",
+      "offset_in_function": 644,
+      "target": "read_reg",
+      "args": [
+        "b1_descriptor",
+        "b1_at"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "rx_ready",
+      "offset_in_function": 1460,
+      "target": "read_reg",
+      "args": [
+        "b3_descriptor",
+        "b3_at"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "tx_ready",
+      "offset_in_function": 526,
+      "target": "descriptor_address",
+      "args": [
+        "descriptor",
+        "buffer"
+      ],
+      "result_type": "bool",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "tx_ready",
+      "offset_in_function": 721,
+      "target": "read_reg",
+      "args": [
+        "b1_descriptor",
+        "b1_at"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 790,
+      "target": "irq_load",
+      "args": [
+        "s",
+        "line_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 843,
+      "target": "irq_load",
+      "args": [
+        "s",
+        "base_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 896,
+      "target": "irq_load",
+      "args": [
+        "s",
+        "dma_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 947,
+      "target": "irq_load",
+      "args": [
+        "s",
+        "rx_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 996,
+      "target": "irq_load",
+      "args": [
+        "s",
+        "tx_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 1045,
+      "target": "irq_load",
+      "args": [
+        "s",
+        "phase_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 1100,
+      "target": "irq_load",
+      "args": [
+        "s",
+        "count_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 1155,
+      "target": "irq_load",
+      "args": [
+        "s",
+        "completed_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 1218,
+      "target": "irq_load",
+      "args": [
+        "s",
+        "target_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 2759,
+      "target": "irq_load",
+      "args": [
+        "cs",
+        "rx_count_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 2821,
+      "target": "irq_load",
+      "args": [
+        "cs",
+        "tx_count_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 2883,
+      "target": "irq_load",
+      "args": [
+        "cs",
+        "replies_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_admit",
+      "offset_in_function": 2943,
+      "target": "irq_load",
+      "args": [
+        "cs",
+        "drops_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 187,
+      "target": "irq_admit",
+      "args": [
+        "state"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 1260,
+      "target": "irq_load",
+      "args": [
+        "os",
+        "line_offset"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 2129,
+      "target": "irq_store",
+      "args": [
+        "os",
+        "before_at",
+        "both"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 2398,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "icr_offset"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 2460,
+      "target": "read_reg",
+      "args": [
+        "base",
+        "ims_offset"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 2685,
+      "target": "irq_store",
+      "args": [
+        "ds",
+        "icr_at",
+        "cause"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 2751,
+      "target": "irq_store",
+      "args": [
+        "ds",
+        "ims_at",
+        "ims"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 2992,
+      "target": "irq_load",
+      "args": [
+        "ds",
+        "phase_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 3608,
+      "target": "irq_load",
+      "args": [
+        "rs",
+        "rx_count_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 3673,
+      "target": "irq_load",
+      "args": [
+        "rs",
+        "completed_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 3737,
+      "target": "irq_load",
+      "args": [
+        "rs",
+        "target_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 4228,
+      "target": "irq_load",
+      "args": [
+        "rds",
+        "rx_slot_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 4289,
+      "target": "f1",
+      "args": [
+        "rd_base",
+        "rd_dma",
+        "rx_slot"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 5010,
+      "target": "irq_load",
+      "args": [
+        "ts",
+        "tx_count_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 5075,
+      "target": "irq_load",
+      "args": [
+        "ts",
+        "replies_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 5530,
+      "target": "irq_load",
+      "args": [
+        "tds",
+        "tx_slot_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 5591,
+      "target": "f4",
+      "args": [
+        "td_base",
+        "td_dma",
+        "tx_slot"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "atomic",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 5972,
+      "target": "irq_pci_read",
+      "args": [
+        "status_selector"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 6267,
+      "target": "irq_store",
+      "args": [
+        "as",
+        "status_at",
+        "pci_status"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 7240,
+      "target": "irq_store",
+      "args": [
+        "es",
+        "after_at",
+        "combined_after"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 7500,
+      "target": "irq_record",
+      "args": [
+        "ls",
+        "lf",
+        "lr"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 7831,
+      "target": "irq_load",
+      "args": [
+        "ns",
+        "rx_total_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 7986,
+      "target": "irq_store",
+      "args": [
+        "ns",
+        "length_at",
+        "nr"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 8053,
+      "target": "irq_store",
+      "args": [
+        "ns",
+        "rx_total_at",
+        "next_rx_total"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 8237,
+      "target": "irq_load",
+      "args": [
+        "xs",
+        "tx_total_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 8398,
+      "target": "irq_store",
+      "args": [
+        "xs",
+        "tx_total_at",
+        "next_tx_total"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 8577,
+      "target": "irq_load",
+      "args": [
+        "fs",
+        "total_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 8744,
+      "target": "irq_store",
+      "args": [
+        "fs",
+        "total_at",
+        "next_total"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f6",
+      "offset_in_function": 8880,
+      "target": "irq_store",
+      "args": [
+        "fs",
+        "publish_at",
+        "fp"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 185,
+      "target": "irq_load",
+      "args": [
+        "state",
+        "count_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 929,
+      "target": "irq_load",
+      "args": [
+        "state",
+        "icr_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 984,
+      "target": "irq_load",
+      "args": [
+        "state",
+        "forty_eight"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1046,
+      "target": "irq_load",
+      "args": [
+        "state",
+        "thirty_two"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1104,
+      "target": "irq_load",
+      "args": [
+        "state",
+        "forty"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1157,
+      "target": "irq_load",
+      "args": [
+        "state",
+        "before_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1218,
+      "target": "irq_load",
+      "args": [
+        "state",
+        "after_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1277,
+      "target": "irq_load",
+      "args": [
+        "state",
+        "pci_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1332,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "zero",
+        "icr"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1390,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "eight",
+        "phase"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1451,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "sixteen",
+        "rx"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1511,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "twenty_four",
+        "tx"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1575,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "thirty_two",
+        "before"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1642,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "forty",
+        "after"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1703,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "forty_eight",
+        "pci"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1768,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "fifty_six",
+        "result"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 1949,
+      "target": "irq_load",
+      "args": [
+        "frame",
+        "rip_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 2010,
+      "target": "irq_load",
+      "args": [
+        "frame",
+        "flags_at"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 2161,
+      "target": "irq_store",
+      "args": [
+        "state",
+        "frame_at",
+        "frame"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 2224,
+      "target": "irq_store",
+      "args": [
+        "state",
+        "rip_note_at",
+        "saved_rip"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 2294,
+      "target": "irq_store",
+      "args": [
+        "state",
+        "flags_note_at",
+        "saved_flags"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 2587,
+      "target": "read_reg",
+      "args": [
+        "mmio",
+        "rx_head_reg"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 2795,
+      "target": "irq_store",
+      "args": [
+        "state",
+        "rx_head_state_at",
+        "rx_head"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 2884,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "rx_head_log_at",
+        "rx_head"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 2970,
+      "target": "read_reg",
+      "args": [
+        "mmio",
+        "rx_tail_reg"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 3178,
+      "target": "irq_store",
+      "args": [
+        "state",
+        "rx_tail_state_at",
+        "rx_tail"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 3267,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "rx_tail_log_at",
+        "rx_tail"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 3353,
+      "target": "read_reg",
+      "args": [
+        "mmio",
+        "tx_head_reg"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 3561,
+      "target": "irq_store",
+      "args": [
+        "state",
+        "tx_head_state_at",
+        "tx_head"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 3650,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "tx_head_log_at",
+        "tx_head"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 3736,
+      "target": "read_reg",
+      "args": [
+        "mmio",
+        "tx_tail_reg"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 3944,
+      "target": "irq_store",
+      "args": [
+        "state",
+        "tx_tail_state_at",
+        "tx_tail"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 4033,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "tx_tail_log_at",
+        "tx_tail"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 4447,
+      "target": "irq_load",
+      "args": [
+        "rx_descriptor",
+        "eight"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 4525,
+      "target": "irq_load",
+      "args": [
+        "tx_descriptor",
+        "eight"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 4706,
+      "target": "irq_store",
+      "args": [
+        "state",
+        "rx_descriptor_state_at",
+        "rx_descriptor_state"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 4819,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "rx_descriptor_log_at",
+        "rx_descriptor_state"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 5033,
+      "target": "irq_store",
+      "args": [
+        "state",
+        "tx_descriptor_state_at",
+        "tx_descriptor_state"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 5146,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "tx_descriptor_log_at",
+        "tx_descriptor_state"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 5346,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "record_rip_at",
+        "saved_rip"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "irq_record",
+      "offset_in_function": 5427,
+      "target": "irq_store",
+      "args": [
+        "target",
+        "record_flags_at",
+        "saved_flags"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 798,
+      "target": "check_geometry",
+      "args": [
+        "base",
+        "dma"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 1097,
+      "target": "irq_pci_read",
+      "args": [
+        "interrupt_selector"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 2122,
+      "target": "irq_store",
+      "args": [
+        "ws",
+        "wo",
+        "empty"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 2567,
+      "target": "irq_store",
+      "args": [
+        "ss",
+        "line_at",
+        "sline"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 2626,
+      "target": "irq_store",
+      "args": [
+        "ss",
+        "base_at",
+        "mmio"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 2684,
+      "target": "irq_store",
+      "args": [
+        "ss",
+        "dma_at",
+        "reservation"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 2748,
+      "target": "irq_store",
+      "args": [
+        "ss",
+        "target_at",
+        "sframes"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 4789,
+      "target": "read_reg",
+      "args": [
+        "ebase",
+        "clear_offset"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 4938,
+      "target": "write_reg",
+      "args": [
+        "ebase",
+        "moderation_offset",
+        "no_delay"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 5017,
+      "target": "write_reg",
+      "args": [
+        "ebase",
+        "delay_offset",
+        "no_delay"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 5091,
+      "target": "write_reg",
+      "args": [
+        "ebase",
+        "mask_offset",
+        "interrupts"
+      ],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "write",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "f7",
+      "offset_in_function": 5167,
+      "target": "read_reg",
+      "args": [
+        "ebase",
+        "mask_offset"
+      ],
+      "result_type": "u32",
+      "callee_effects": [
+        "privilege",
+        "read",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_retry_arm",
+      "offset_in_function": 170,
+      "target": "clock_arm",
+      "args": [],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege",
+        "trap"
+      ],
+      "caller_effects_contain_callee": true
+    },
+    {
+      "caller": "clock_retry_arm",
+      "offset_in_function": 388,
+      "target": "clock_status",
+      "args": [],
+      "result_type": "u64",
+      "callee_effects": [
+        "privilege"
+      ],
+      "caller_effects_contain_callee": true
+    }
+  ],
+  "changed_function_phi_relations": [
+    {
+      "function": "clock_admit",
+      "source_line": "  branch v7 header(start_s) bad()",
+      "target": "header",
+      "args": [
+        "start_s"
+      ],
+      "expected_types": [
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_admit",
+      "source_line": "  branch v7 header(start_s) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "clock_admit",
+      "source_line": "  branch v63 unused(header_s,v64) bad()",
+      "target": "unused",
+      "args": [
+        "header_s",
+        "v64"
+      ],
+      "expected_types": [
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_admit",
+      "source_line": "  branch v63 unused(header_s,v64) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "clock_admit",
+      "source_line": "  branch v66 word(unused_s,unused_at) done()",
+      "target": "word",
+      "args": [
+        "unused_s",
+        "unused_at"
+      ],
+      "expected_types": [
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_admit",
+      "source_line": "  branch v66 word(unused_s,unused_at) done()",
+      "target": "done",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "clock_admit",
+      "source_line": "  branch v69 unused(word_s,v71) bad()",
+      "target": "unused",
+      "args": [
+        "word_s",
+        "v71"
+      ],
+      "expected_types": [
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_admit",
+      "source_line": "  branch v69 unused(word_s,v71) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "f10",
+      "source_line": "  branch all_valid masks(start_s,start_capacity,start_limit) bad()",
+      "target": "masks",
+      "args": [
+        "start_s",
+        "start_capacity",
+        "start_limit"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "f10",
+      "source_line": "  branch all_valid masks(start_s,start_capacity,start_limit) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "f10",
+      "source_line": "  branch masks_ok zero(masks_s,masks_capacity,masks_limit,masks_zero) bad()",
+      "target": "zero",
+      "args": [
+        "masks_s",
+        "masks_capacity",
+        "masks_limit",
+        "masks_zero"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "f10",
+      "source_line": "  branch masks_ok zero(masks_s,masks_capacity,masks_limit,masks_zero) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "f10",
+      "source_line": "  branch v16 word(zero_s,zero_capacity,zero_limit,zero_at) program(zero_s,zero_capacity,zero_limit)",
+      "target": "word",
+      "args": [
+        "zero_s",
+        "zero_capacity",
+        "zero_limit",
+        "zero_at"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "f10",
+      "source_line": "  branch v16 word(zero_s,zero_capacity,zero_limit,zero_at) program(zero_s,zero_capacity,zero_limit)",
+      "target": "program",
+      "args": [
+        "zero_s",
+        "zero_capacity",
+        "zero_limit"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "f10",
+      "source_line": "  branch v19 zero(word_s,word_capacity,word_limit,v21) bad()",
+      "target": "zero",
+      "args": [
+        "word_s",
+        "word_capacity",
+        "word_limit",
+        "v21"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "f10",
+      "source_line": "  branch v19 zero(word_s,word_capacity,word_limit,v21) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "f10",
+      "source_line": "  branch v24 publish(program_s,program_capacity,program_limit,v22) bad()",
+      "target": "publish",
+      "args": [
+        "program_s",
+        "program_capacity",
+        "program_limit",
+        "v22"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "f10",
+      "source_line": "  branch v24 publish(program_s,program_capacity,program_limit,v22) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v3 cause(start_s,start_frame) bad()",
+      "target": "cause",
+      "args": [
+        "start_s",
+        "start_frame"
+      ],
+      "expected_types": [
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v3 cause(start_s,start_frame) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v17 eoi(cause_s,cause_frame) bad()",
+      "target": "eoi",
+      "args": [
+        "cause_s",
+        "cause_frame"
+      ],
+      "expected_types": [
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v17 eoi(cause_s,cause_frame) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v40 limit(eoi_s,eoi_frame) bad()",
+      "target": "limit",
+      "args": [
+        "eoi_s",
+        "eoi_frame"
+      ],
+      "expected_types": [
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v40 limit(eoi_s,eoi_frame) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v47 stop(limit_s,limit_frame,v44) arm(limit_s,limit_frame,v44)",
+      "target": "stop",
+      "args": [
+        "limit_s",
+        "limit_frame",
+        "v44"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v47 stop(limit_s,limit_frame,v44) arm(limit_s,limit_frame,v44)",
+      "target": "arm",
+      "args": [
+        "limit_s",
+        "limit_frame",
+        "v44"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v53 stopped(stop_s,stop_frame,stop_next) bad()",
+      "target": "stopped",
+      "args": [
+        "stop_s",
+        "stop_frame",
+        "stop_next"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v53 stopped(stop_s,stop_frame,stop_next) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  jump record(stopped_s,stopped_frame,stopped_next,v57)",
+      "target": "record",
+      "args": [
+        "stopped_s",
+        "stopped_frame",
+        "stopped_next",
+        "v57"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v60 record(arm_s,arm_frame,arm_next,v58) bad()",
+      "target": "record",
+      "args": [
+        "arm_s",
+        "arm_frame",
+        "arm_next",
+        "v58"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_interrupt",
+      "source_line": "  branch v60 record(arm_s,arm_frame,arm_next,v58) bad()",
+      "target": "bad",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "clock_record",
+      "source_line": "  jump copy(start_frame,v31,v32)",
+      "target": "copy",
+      "args": [
+        "start_frame",
+        "v31",
+        "v32"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_record",
+      "source_line": "  branch v34 word(copy_frame,copy_to,copy_at) done()",
+      "target": "word",
+      "args": [
+        "copy_frame",
+        "copy_to",
+        "copy_at"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64"
+      ]
+    },
+    {
+      "function": "clock_record",
+      "source_line": "  branch v34 word(copy_frame,copy_to,copy_at) done()",
+      "target": "done",
+      "args": [],
+      "expected_types": []
+    },
+    {
+      "function": "clock_record",
+      "source_line": "  jump copy(word_frame,word_to,v39)",
+      "target": "copy",
+      "args": [
+        "word_frame",
+        "word_to",
+        "v39"
+      ],
+      "expected_types": [
+        "u64",
+        "u64",
+        "u64"
+      ]
+    }
+  ],
+  "new_f10_limit_phi_chain": [
+    "start_limit -> masks_limit",
+    "masks_limit -> zero_limit",
+    "zero_limit -> word_limit -> zero_limit",
+    "zero_limit -> program_limit",
+    "program_limit -> publish_limit",
+    "publish_limit -> irq_store(state,104,publish_limit)"
+  ],
+  "method_invocations": {
+    "HIA": 0,
+    "compiler": 0,
+    "native": 0,
+    "device": 0,
+    "guest": 0,
+    "old_test": 0
+  }
+}

@@ -1,0 +1,231 @@
+{
+  "schema": "heptakernel.tcp6-rolling-clock-source-consumers.v1",
+  "status": "SOURCE_DEPENDENCY_REVIEW_ONLY_NOT_ACTIVATED",
+  "candidate": {
+    "path": "src/net_tcp6_retransmit_clock_rolling.hepta.in",
+    "bytes": 64868,
+    "sha256": "7d88d828f8fe84f45c91a4ecaf47b171357b5854bc30ae01aa364813b27dbd54",
+    "git_blob": "fd62a29499723da488ab0cb7093c48f5b6021810"
+  },
+  "inputs": {
+    "path": "validation/tcp6-retransmit-clock-rolling-source-8180/source-inputs.json",
+    "bytes": 10611,
+    "sha256": "1fb66db006451b50339771b5d88218034ffbf0f6d3838ae8f1448ff9b72ffaa8",
+    "git_blob": "99369ad2c700844704ff6dcfccb24e294dd4d813"
+  },
+  "actual_existing_chain": [
+    {
+      "from": "tests/test_net_tcp6_retransmit_qemu.py SUBJECTS['irq']",
+      "to": "src/net_tcp6_retransmit_clock.hepta",
+      "binding": "CLOCK=ROOT/'src/net_tcp6_retransmit_clock.hepta'; f10->native_pit_prepare; f13->native_pit_epoch_read"
+    },
+    {
+      "from": "tests/fixtures/net_tcp6_retransmit.S initialization",
+      "to": "native_pit_prepare",
+      "current_arguments": [
+        "state=0x520000",
+        "quota=512"
+      ],
+      "third_argument_supplied": false,
+      "exact_current_lines": "    movl $CLOCK_STATE,%edi\n    movl $512,%esi\n    call native_pit_prepare\n"
+    },
+    {
+      "from": "tests/fixtures/tcp6_retransmit_observer.inc.S rt_call/rt_read_time",
+      "to": "net_pit_clock_observer.inc.S clock_sample",
+      "behavior": "Preserves BUSY=-16 sleep/service/retry and invalid=-1 failure; successful RAX is transported at rt_timer+8 in the command prefix."
+    },
+    {
+      "from": "clock_sample",
+      "to": "native_pit_epoch_read (f13)",
+      "behavior": "Full header before/after snapshots and actual result; no epoch substitution."
+    },
+    {
+      "from": "rt_call",
+      "to": "native_tcp6_retransmit / rt_main",
+      "behavior": "Successful global epoch plus operation/completion ticket; persistent timer suffix is HIA-owned."
+    },
+    {
+      "from": "rt_main.deadline",
+      "to": "rt_epochs",
+      "behavior": "Ordered global-epoch subtraction with conservative 649/1215 thresholds; no log slot is an epoch."
+    }
+  ],
+  "observed_old_source_gap": {
+    "old_admission": "phase2 => E<quota<=512",
+    "largest_old_successful_delta": "511",
+    "thresholds_exceeding_domain": [
+      "649",
+      "1215"
+    ],
+    "claim": "Source-domain mismatch only; no new device failure was run.",
+    "new_condition": "Capacity no longer bounds E; origin+threshold must fit strictly below L and an actual successful active-window sample remains necessary."
+  },
+  "private_source_call_boundaries": {
+    "clock_admit": [
+      {
+        "caller": "f11",
+        "offset_in_function": 109,
+        "args": [
+          "start_s"
+        ]
+      },
+      {
+        "caller": "f12",
+        "offset_in_function": 328,
+        "args": [
+          "v5"
+        ]
+      },
+      {
+        "caller": "f13",
+        "offset_in_function": 109,
+        "args": [
+          "start_s"
+        ]
+      },
+      {
+        "caller": "f14",
+        "offset_in_function": 109,
+        "args": [
+          "start_s"
+        ]
+      }
+    ],
+    "clock_interrupt": [
+      {
+        "caller": "f12",
+        "offset_in_function": 2533,
+        "args": [
+          "v41",
+          "clock_frame"
+        ]
+      }
+    ],
+    "clock_record": [
+      {
+        "caller": "clock_interrupt",
+        "offset_in_function": 3299,
+        "args": [
+          "record_s",
+          "record_frame",
+          "record_next",
+          "record_loaded"
+        ]
+      }
+    ]
+  },
+  "complete_existing_fixture_relations": [
+    {
+      "before": {
+        "path": "tests/fixtures/net_e1000_pit_clock.S",
+        "git_blob": "9614a4c9a686f70acb2152130776115218815c11",
+        "bytes": 21383,
+        "sha256": "e439493291c5c265107e0ec756d0932a077b83e22aea89f00957aa536a786051"
+      },
+      "changes": {
+        "path": "tests/net_tcp6_retransmit_fixture_changes.json",
+        "git_blob": "db3daea7987907dfd8a20a4384ef7cb74f83d347",
+        "bytes": 7075,
+        "sha256": "90c5a808b161ad09aadc15cbbbe29ff4829eea9d2a1ec9907b32c456a42dc0d7"
+      },
+      "after": {
+        "path": "tests/fixtures/net_tcp6_retransmit.S",
+        "git_blob": "4c6d2b95726704c89bba4998427b0a8dc0e3bc86",
+        "bytes": 20817,
+        "sha256": "62ab5be451cf73464793cc4fe9a32773df6ed6d11ca7269b0e4e3493a138f09c"
+      },
+      "edits": 4,
+      "complete_transformed_text_equal": true,
+      "original_builder": "test_net_tcp6_retransmit_qemu.inheritance",
+      "builder_executed": false
+    },
+    {
+      "before": {
+        "path": "tests/fixtures/net_tcp6_retransmit.S",
+        "git_blob": "4c6d2b95726704c89bba4998427b0a8dc0e3bc86",
+        "bytes": 20817,
+        "sha256": "62ab5be451cf73464793cc4fe9a32773df6ed6d11ca7269b0e4e3493a138f09c"
+      },
+      "changes": {
+        "path": "tests/net_tcp6_retransmit_linux_fixture_changes.json",
+        "git_blob": "2311ec2ff0ab48ab93fc4f52c42525a96af460c1",
+        "bytes": 997,
+        "sha256": "1357252a01e1d7e53c033e19919850df30a7b0ddb7742c2f8db76259f4c1f157"
+      },
+      "after": {
+        "path": "tests/fixtures/net_tcp6_retransmit_linux_peer.S",
+        "git_blob": "e76e13a1c3550a269ee31ecb8a45130f09c29f32",
+        "bytes": 21195,
+        "sha256": "e99cd6884293884848f1ce3544e6395b710c50ad95ee0aecd8b00304fb84824c"
+      },
+      "edits": 4,
+      "complete_transformed_text_equal": true,
+      "original_builder": "net_tcp6_retransmit_linux_support.inherited",
+      "builder_executed": false
+    }
+  ],
+  "required_separate_source_adoption": [
+    {
+      "path": "tests/test_net_tcp6_retransmit_qemu.py",
+      "current": "CLOCK selects the old source; inheritance asserts its full transformed prefix.",
+      "future": "Explicit new candidate/source relation and newly compiled ABI; do not bypass the old assertion."
+    },
+    {
+      "path": "tests/fixtures/net_tcp6_retransmit.S",
+      "current": "Two-argument preparation with literal quota512.",
+      "future": "Independent candidate transport must supply state, capacity and L with strict deadline headroom; no silent old ABI reuse."
+    },
+    {
+      "path": "tests/net_tcp6_retransmit_fixture_changes.json",
+      "current": "Four exact old parent-fixture transformations.",
+      "future": "New candidate fixture requires its own complete reversible derivation."
+    },
+    {
+      "path": "tests/test_net_pit_clock.py clock_records",
+      "current": "Old magic, header[13:]==0, E<=512, all epochs linearly enumerated and untouched tail.",
+      "future": "New reader accepts only new magic/limit and decodes last min(E,C) global stamps; no full-history inheritance."
+    },
+    {
+      "path": "tests/test_net_tcp6_retransmit_qemu.py inspect",
+      "current": "One record at state[16+28*i] per IRQ event and untouched records after count.",
+      "future": "After a wrap only latest C records remain; new evidence must state its retained window and any separate complete event stream."
+    },
+    {
+      "path": "tests/test_net_tcp6_retransmit_clock_retry.py",
+      "current": "Old SUBJECTS and exact old 16-word prepared header including reserved zeros.",
+      "future": "Explicit revised source controls/header expectation/third parameter; no unchanged old control qualification."
+    },
+    {
+      "path": "tests/net_tcp6_retransmit_linux_support.py; tests/fixtures/net_tcp6_retransmit_linux_peer.S",
+      "current": "Inherited SUBJECTS and complete old fixture.",
+      "future": "Propagate any new candidate and third argument through a complete new generation relation."
+    },
+    {
+      "path": "tests/test_net_tcp6_retransmit_linux_peer.py inspect_clock",
+      "current": "Requires phase3, 0<E<512 and one linear record for every IRQ.",
+      "future": "Separate global-stamp/retained-window contract; old Linux peer qualification is not upgraded."
+    },
+    {
+      "path": "tools/net_pit_clock.mk; tools/net_tcp6_retransmit_device.mk",
+      "current": "Launch original native/guest campaigns.",
+      "future": "Remain unchanged and uninvoked in this increment."
+    },
+    {
+      "path": "src/net_pit_elapsed_timespec64.hepta.in",
+      "current": "Explicit quota<=512 and last<quota also bound its multiply-by-nanoseconds numerator.",
+      "future": "Not a wide rolling-epoch adapter; any larger-domain replacement needs a separate overflow-safe design."
+    }
+  ],
+  "strict_observable_horizon": {
+    "equation": "A+T<L<=18446744073709551598",
+    "safe_addition_test": "A<=18446744073709551598-T-1",
+    "minimum_L_from_A_zero": {
+      "T649": "650",
+      "T1215": "1216"
+    },
+    "terminal_epoch_not_a_normal_read": true
+  },
+  "unchanged_default_paths": true,
+  "old_worker_or_test_calls": 0,
+  "new_HIA_or_device_calls": 0
+}

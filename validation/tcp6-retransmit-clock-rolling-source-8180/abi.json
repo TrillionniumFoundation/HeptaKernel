@@ -1,0 +1,314 @@
+{
+  "schema": "heptakernel.tcp6-retransmit-rolling-clock-source-ABI.v1",
+  "status": "SOURCE_CANDIDATE_NOT_COMPILED_OR_ACTIVATED",
+  "source": {
+    "path": "src/net_tcp6_retransmit_clock_rolling.hepta.in",
+    "bytes": 64868,
+    "sha256": "7d88d828f8fe84f45c91a4ecaf47b171357b5854bc30ae01aa364813b27dbd54",
+    "git_blob": "fd62a29499723da488ab0cb7093c48f5b6021810"
+  },
+  "parent": {
+    "path": "src/net_tcp6_retransmit_clock.hepta",
+    "git_blob": "159cbf64b48c27cefb5fa7c35f1388cea6c756b0",
+    "bytes": 63424,
+    "sha256": "12d4bf09c353c3b34b02be69f93d07a9fdab337c43be63383a2a09462378da3e"
+  },
+  "profile": "hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf",
+  "header_and_export_list_unchanged": true,
+  "exports": [
+    "f7",
+    "f10",
+    "f11",
+    "f12",
+    "f13",
+    "f14",
+    "f15"
+  ],
+  "imports": [],
+  "changed_public_declaration": {
+    "name": "f10",
+    "before": "f10(state:u64,quota:u64)->u64",
+    "after": "f10(state:u64,record_capacity:u64,epoch_limit:u64)->u64",
+    "effects": [
+      "privilege",
+      "atomic",
+      "read",
+      "write",
+      "trap"
+    ],
+    "effects_unchanged": true,
+    "native_machine_parameter_placement": "NOT_QUALIFIED; a future new caller must supply the third scalar according to the newly compiled ABI"
+  },
+  "old_two_parameter_callers_compatible": false,
+  "magic": {
+    "old_hex": "0x50495443",
+    "old_decimal": "1346982979",
+    "new_hex": "0x50495452",
+    "new_decimal": "1346982994",
+    "u64_little_endian_hex": "5254495000000000",
+    "exact_full_u64_compare": true,
+    "old_header_rejected": true,
+    "new_header_rejected_by_old_clock_admit": true
+  },
+  "admission": {
+    "state_address_decimal": "5373952",
+    "state_address_hex": "0x520000",
+    "IF_clear": true,
+    "sole_BSP_and_exclusive_owner_required": true,
+    "record_capacity": {
+      "min": "1",
+      "max": "512"
+    },
+    "epoch_limit": {
+      "min": "1",
+      "max": "18446744073709551598",
+      "maximum_is": "UINT64_MAX-17"
+    },
+    "f10_prefix": "Checks IF, exact state, capacity and limit before the first port I/O; the RFLAGS read itself is retained.",
+    "initialization": "Both PICs must be masked and all 128 header bytes zero before programming. The record area is owned but is not cleared by f10. A rearm failure may already have performed device writes.",
+    "phase_values": {
+      "prepared": "1",
+      "active": "2",
+      "stopped": "3"
+    },
+    "header_invariants": [
+      "epoch <= epoch_limit",
+      "last_successful_read_epoch <= epoch",
+      "successful_read_count < 1048576",
+      "busy_read_count < 1048576",
+      "prepared implies epoch == 0",
+      "active implies epoch < epoch_limit",
+      "reserved bytes 112..127 are zero",
+      "programmed_count == 60000"
+    ],
+    "lifetime_limit_written_before_magic": true
+  },
+  "reservation": {
+    "start": "5373952",
+    "end_exclusive": "5488768",
+    "bytes": 114816,
+    "header_bytes": 128,
+    "record_bytes": 224,
+    "max_record_capacity": 512,
+    "smaller_capacity_does_not_release_tail_ownership": true,
+    "existing_frame_exclusion_of_complete_reservation_retained": true
+  },
+  "header_fields": [
+    {
+      "offset": 0,
+      "bytes": 8,
+      "name": "magic",
+      "meaning": "1346982994"
+    },
+    {
+      "offset": 8,
+      "bytes": 8,
+      "name": "phase",
+      "meaning": "1/2/3"
+    },
+    {
+      "offset": 16,
+      "bytes": 8,
+      "name": "completed_global_epoch",
+      "meaning": "0..epoch_limit"
+    },
+    {
+      "offset": 24,
+      "bytes": 8,
+      "name": "programmed_count",
+      "meaning": "60000"
+    },
+    {
+      "offset": 32,
+      "bytes": 8,
+      "name": "record_capacity",
+      "meaning": "1..512"
+    },
+    {
+      "offset": 40,
+      "bytes": 8,
+      "name": "successful_read_count",
+      "meaning": "<1048576 at admission"
+    },
+    {
+      "offset": 48,
+      "bytes": 8,
+      "name": "last_successful_read_epoch",
+      "meaning": "<= completed_global_epoch"
+    },
+    {
+      "offset": 56,
+      "bytes": 8,
+      "name": "initial_loaded_count",
+      "meaning": "existing meaning"
+    },
+    {
+      "offset": 64,
+      "bytes": 8,
+      "name": "last_specific_EOI",
+      "meaning": "existing meaning"
+    },
+    {
+      "offset": 72,
+      "bytes": 8,
+      "name": "last_combined_ISR",
+      "meaning": "existing meaning"
+    },
+    {
+      "offset": 80,
+      "bytes": 8,
+      "name": "last_PIT_status",
+      "meaning": "existing meaning"
+    },
+    {
+      "offset": 88,
+      "bytes": 8,
+      "name": "last_rearm_loaded_count",
+      "meaning": "0 on terminal limit stop"
+    },
+    {
+      "offset": 96,
+      "bytes": 8,
+      "name": "busy_read_count",
+      "meaning": "<1048576 at admission"
+    },
+    {
+      "offset": 104,
+      "bytes": 8,
+      "name": "epoch_limit",
+      "meaning": "1..UINT64_MAX-17"
+    },
+    {
+      "offset": 112,
+      "bytes": 16,
+      "name": "reserved",
+      "meaning": "all zero"
+    }
+  ],
+  "record": {
+    "global_index": "next = completed_global_epoch + 1",
+    "previous_epoch": "next - 1; remains the full global value, never the slot",
+    "slot": "(next - 1) mod record_capacity",
+    "implemented_modulo": "q = checked_unsigned_div(next-1, capacity); used=q*capacity; slot=(next-1)-used",
+    "address": "state + 128 + 224*slot",
+    "fields": [
+      {
+        "offset": 0,
+        "bytes": 8,
+        "name": "global next epoch"
+      },
+      {
+        "offset": 8,
+        "bytes": 8,
+        "name": "global previous epoch"
+      },
+      {
+        "offset": 16,
+        "bytes": 8,
+        "name": "specific EOI marker",
+        "value": "1"
+      },
+      {
+        "offset": 24,
+        "bytes": 8,
+        "name": "cleared ISR marker",
+        "value": "0"
+      },
+      {
+        "offset": 32,
+        "bytes": 8,
+        "name": "expired PIT status",
+        "value": "176"
+      },
+      {
+        "offset": 40,
+        "bytes": 8,
+        "name": "accepted rearm count or terminal zero"
+      },
+      {
+        "offset": 48,
+        "bytes": 8,
+        "name": "successful-read count snapshot"
+      },
+      {
+        "offset": 56,
+        "bytes": 8,
+        "name": "busy-read count snapshot"
+      },
+      {
+        "offset": 64,
+        "bytes": 160,
+        "name": "unchanged complete native IRQ frame"
+      }
+    ],
+    "storage": "Eight existing irq_store qwords cover bytes 0..63; forty unchanged read32/write32 copies cover bytes 64..223.",
+    "epoch_publication": "The global header epoch is written only after clock_record returns normally.",
+    "retention": "After E successful publications, only global epochs max(1,E-C+1)..E are retained; each is identified by its own global stamps.",
+    "unused_area": "Slots C..511 remain outside this candidate's record writes. Preexisting bytes in all never-written slots are preserved, not assumed to be a particular sentinel.",
+    "concurrent_readers_supported": false
+  },
+  "read_and_stop": {
+    "f13_complete_body_unchanged": true,
+    "f14_complete_body_unchanged": true,
+    "success": "f13 returns the full global epoch only in admitted active state with the original OUT/IRR/PIC ownership conditions.",
+    "busy_bits": "18446744073709551600",
+    "invalid_bits": "18446744073709551615",
+    "sentinel_policy": "Neither refusal is a timestamp. A busy result requires the old external service-and-retry protocol; invalid does not authorize substitution.",
+    "at_limit": "A successful IRQ with next==epoch_limit takes the original mask/verify/phase-3 path, records terminal loaded_count=0, then publishes the final global epoch.",
+    "terminal_epoch_is_readable_as_f13_success": false,
+    "manual_stop": "The original f14 may stop earlier, retaining its existing mask and ownership checks.",
+    "rearm": "Original clock_retry_arm retains at most eight attempts and its pending/expired refusal conditions.",
+    "independent_finite_limits": "The two <1048576 reader counters and original NIC frame/IRQ bounds are unchanged; they can end admission before epoch_limit."
+  },
+  "observable_deadline": {
+    "formula": "For an admitted origin A and positive required delta T, D=A+T must be computed without wrap and D < epoch_limit <= UINT64_MAX-17.",
+    "admissible_horizon_test": "A <= (UINT64_MAX-17) - T - 1",
+    "strict_reason": "At E==epoch_limit the original interrupt sets phase=3. Unchanged f13 accepts only phase=2, so the terminal epoch is not a successful sample.",
+    "examples": [
+      {
+        "origin": "0",
+        "required_delta": "649",
+        "minimum_limit": "650"
+      },
+      {
+        "origin": "0",
+        "required_delta": "1215",
+        "minimum_limit": "1216"
+      }
+    ],
+    "largest_origin_for_1215_delta_with_any_admitted_limit": "18446744073709550382",
+    "hardware_or_scheduling_guarantee": false,
+    "remaining_condition": "A successful active-window sample at some E with D<=E<epoch_limit is still required; the source change does not guarantee such scheduling or prevent an earlier independent refusal."
+  },
+  "required_noninterference": [
+    "Existing IF-clear, sole-BSP, exclusive PIC/PIT/NIC state ownership and normal privileged-operation assumptions remain.",
+    "The complete clock reservation, NIC GS state, DMA, caller stack/frame, code and other owners require the existing mapped, accessible and physically nonaliasing layout.",
+    "No other CPU, NMI handler, DMA agent or asynchronous writer may modify the private clock header/records during these source operations; IF-clear alone is not an SMP proof.",
+    "Existing irq_load/irq_store split qwords into two 32-bit accesses. Source effects(atomic) does not turn these header or record accesses into an atomic snapshot.",
+    "Ring readers must use an explicitly quiescent/owned snapshot or a separately designed synchronization protocol; no such new concurrent protocol is supplied."
+  ],
+  "timing_scope": {
+    "lower_bound_preserved_conditionally": "For two admitted ordered samples in one continuously owned clock lifetime, retain the original credit max(0,delta-1)*58976 cycles.",
+    "fixed_frequency_reference": "1193182 Hz in the retained pinned PIT profile; no new hardware observation.",
+    "record_wrap_does_not_wrap_epoch": true,
+    "epoch_rollover_supported": false,
+    "bounded_scheduling_delay": false,
+    "infinite_clock_liveness": false,
+    "exact_elapsed_time": false,
+    "nanosleep": false,
+    "wall_clock": false,
+    "general_clocksource": false
+  },
+  "qualification": {
+    "source_only": true,
+    "HIA_execution": false,
+    "compiler": false,
+    "native": false,
+    "device": false,
+    "guest": false,
+    "old_test_calls": 0,
+    "default_route_changed": false,
+    "old_qualification_inherited": false,
+    "full_Linux_acceptance": "HOLD"
+  }
+}

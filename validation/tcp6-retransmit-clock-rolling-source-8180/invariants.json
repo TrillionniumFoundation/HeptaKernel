@@ -1,0 +1,179 @@
+{
+  "schema": "heptakernel.tcp6-rolling-clock-source-invariants.v1",
+  "status": "WRITTEN_SOURCE_AND_INTEGER_ARGUMENT_NOT_HIA_EXECUTION",
+  "source": {
+    "path": "src/net_tcp6_retransmit_clock_rolling.hepta.in",
+    "bytes": 64868,
+    "sha256": "7d88d828f8fe84f45c91a4ecaf47b171357b5854bc30ae01aa364813b27dbd54",
+    "git_blob": "fd62a29499723da488ab0cb7093c48f5b6021810"
+  },
+  "ABI": {
+    "path": "validation/tcp6-retransmit-clock-rolling-source-8180/abi.json",
+    "bytes": 10761,
+    "sha256": "08daa624e777b0cd2271333b0a9f3a3834bfd2d1130dbac9dbea1445324f7945",
+    "git_blob": "29262e9cdc13040ab755b70ef0e549ede55c3de5"
+  },
+  "symbols": {
+    "S": "5373952",
+    "C": "record capacity",
+    "L": "exclusive successful-read horizon and terminal publication epoch",
+    "E": "completed global epoch",
+    "N": "next=E+1",
+    "P": "previous=N-1",
+    "M": "18446744073709551598",
+    "UINT64_MAX": "18446744073709551615"
+  },
+  "assumptions": [
+    "Every source claim below assumes the retained normal-operation and exclusive-owner premises in abi.json.",
+    "Only public exports are entered. Private clock_interrupt is reached through f12 after successful clock_admit, and private clock_record only through clock_interrupt.",
+    "The clock's capacity and limit fields are immutable after successful f10 publication. External mutation, concurrent readers, faults and asynchronous aliasing are outside this source argument."
+  ],
+  "claims": [
+    {
+      "name": "bounded prepared and active state",
+      "premises": [
+        "1<=C<=512",
+        "1<=L<=M",
+        "0<=E<=L",
+        "last_read<=E",
+        "prepared=>E=0",
+        "active=>E<L",
+        "two reader counters<1048576"
+      ],
+      "source": "clock_admit.header; f10.start/publish",
+      "argument": "All conjuncts are checked before clock_admit returns one. f10 checks C and L before its first I/O, verifies the entire zero header before programming, publishes L at +104 before the new full-u64 magic, and leaves the two reserved qwords at +112/+120 zero."
+    },
+    {
+      "name": "limit value survives preparation",
+      "source": "f10 start,masks,zero,word,program,publish",
+      "argument": "The third u64 parameter is forwarded through all six participating block signatures and both directions of the zero-header loop, without arithmetic or narrowing, then supplied unchanged to irq_store(+104). No successful branch omits it."
+    },
+    {
+      "name": "next epoch cannot wrap",
+      "premises": [
+        "active=>0<=E<L<=M"
+      ],
+      "source": "clock_interrupt.limit v42/v44",
+      "argument": "E<=L-1, so 1<=E+1<=L<=M<2^64. int.add.wrap therefore equals mathematical E+1. N-1 is defined without underflow and equals the full previous global E."
+    },
+    {
+      "name": "positive divisor and exact modulo",
+      "premises": [
+        "1<=C<=512",
+        "P=N-1=E<=M-1"
+      ],
+      "source": "clock_record.start",
+      "argument": "Q=floor(P/C) exists because C>0. Euclidean division gives 0<=Q*C<=P<2^64 and 0<=P-Q*C<C. Therefore checked division cannot divide by zero, int.mul.wrap(Q,C) and int.sub.wrap(P,Q*C) are exact, and slot=P mod C. The value P itself is still written at record offset +8."
+    },
+    {
+      "name": "entire record bounded within fixed reservation",
+      "premises": [
+        "0<=slot<C<=512"
+      ],
+      "source": "clock_record.start v3/v5/v6",
+      "argument": "The record begins at A=S+128+224*slot. A+224<=S+128+224*C<=S+114816=5488768. All arithmetic is below 2^47 and cannot wrap u64. Even with smaller C, the complete original reservation remains owned and excluded from source frame overlap.",
+      "exact_extremes": {
+        "first_record_start": "5374080",
+        "last_possible_record_start": "5488544",
+        "fixed_end_exclusive": "5488768",
+        "largest_slot_offset": "114464"
+      }
+    },
+    {
+      "name": "complete record writes retain original layout",
+      "source": "clock_record plus unchanged irq_store",
+      "argument": "The eight header stores each split into two four-byte stores and collectively cover A+[0,64). The unchanged loop takes j=0,4,...,156 exactly forty times, reads frame+[j,j+4), and writes A+[64+j,68+j). These disjoint intervals exactly cover A+[64,224). No slot operation replaces the stored global epoch or previous epoch.",
+      "header_qword_offsets": [
+        0,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        56
+      ],
+      "frame_copy_count": 40,
+      "frame_copy_first_offset": 0,
+      "frame_copy_last_offset": 156,
+      "frame_bytes": 160
+    },
+    {
+      "name": "source frame bounds unchanged",
+      "source": "unchanged f12.bounds",
+      "argument": "The existing guard requires frame>=4096, frame<=2^47-160, sixteen-byte alignment, and a complete [frame,frame+160) interval outside the entire clock, NIC GS and DMA reservations. The new ring does not weaken any of these numerical exclusions. Mapping, access rights, stack sufficiency and physical nonaliasing remain external premises."
+    },
+    {
+      "name": "publication order and retained window",
+      "source": "clock_interrupt.record and clock_record",
+      "argument": "Only after the complete record writer returns does the existing source write header E=N. After E completed publications, the last min(E,C) epochs occupy distinct slots because C consecutive integers have distinct residues modulo C. The retained global range is max(1,E-C+1)..E. Older data is intentionally overwritten. The record's first two global stamps identify which epoch occupies a slot. This is a quiescent-source invariant, not a concurrent snapshot protocol."
+    },
+    {
+      "name": "terminal limit is not a successful read",
+      "source": "clock_interrupt.stop/stopped and unchanged f13.active",
+      "argument": "N==L masks IRQ0, verifies that mask, sets phase=3, records terminal loaded_count=0 and publishes E=L. f13 requires phase=2 and therefore cannot return L as a successful timestamp. The existing f14 can also enter phase=3 earlier."
+    },
+    {
+      "name": "strict deadline headroom",
+      "premises": [
+        "origin A is an admitted timestamp",
+        "required delta T>0"
+      ],
+      "source": "existing TCP rt_main.deadline; unchanged f13",
+      "argument": "A usable deadline D=A+T requires D<L<=M and an actual later successful sample E with D<=E<L. A sufficient arithmetic admission is A<=M-T-1, followed by exact D=A+T and selection L>=D+1. It proves integer headroom only; it does not promise a sample, successful rearm or bounded scheduling delay.",
+      "examples": [
+        {
+          "A": "0",
+          "T": "649",
+          "minimum_L": "650"
+        },
+        {
+          "A": "0",
+          "T": "1215",
+          "minimum_L": "1216"
+        }
+      ],
+      "maximum_A_for_T_1215": "18446744073709550382"
+    },
+    {
+      "name": "successful values cannot be refusal sentinels",
+      "source": "clock_admit and unchanged f13",
+      "argument": "Successful f13 values satisfy E<L<=M=18446744073709551598, so E<=18446744073709551597. BUSY is 18446744073709551600 and invalid is 18446744073709551615; neither can be a successful epoch. The existing caller must still distinguish them exactly."
+    },
+    {
+      "name": "independent finite refusal conditions remain",
+      "source": "unchanged f13, f14, clock_retry_arm, irq_admit",
+      "argument": "Each successful or busy read may increment its own counter from 1048575 to 1048576, after which later admission refuses. This change does not reset, widen or silently wrap either counter. Existing NIC 255-frame/512-IRQ bounds, private ownership checks, rearm exhaustion/pending races and manual stop remain. Ring storage is not an infinite or always-successful clock."
+    },
+    {
+      "name": "time lower bound does not use ring addresses",
+      "source": "retained conservative epoch contract",
+      "argument": "Global E increments only through the same completed-window/ISR/EOI/accepted-rearm source path. Slot computation changes only diagnostic addresses. Under the old successful-operation premises, credit remains max(0,delta-1)*58976 cycles. Neither overwritten diagnostics nor additional integer arithmetic create extra epochs or remove the discarded first partial window."
+    }
+  ],
+  "call_and_effect_scope": {
+    "changed_function_phi_edges": 35,
+    "declared_direct_calls": 189,
+    "all_declared_call_types_and_effect_sets_checked": true,
+    "f10_arity_changed_from": 2,
+    "f10_arity_changed_to": 3,
+    "new_checked_division": 1,
+    "all_effect_declarations_unchanged": true,
+    "not_a_compiler_or_machine_semantics_proof": true
+  },
+  "retained_limit_notes": [
+    "Native machine ABI and compiler acceptance are unobserved.",
+    "The original 512-record observers cannot reconstruct all IRQ history after a wrap and are not accepted as new oracles.",
+    "The old quota<=512 elapsed-timespec view is not promoted to this global-epoch ABI."
+  ],
+  "qualification": {
+    "written_source_argument": true,
+    "HIA_interpretation": false,
+    "compiler": false,
+    "device": false,
+    "native": false,
+    "guest": false,
+    "old_test_calls": 0,
+    "whole_kernel": "HOLD"
+  }
+}
