@@ -72,6 +72,9 @@ def module_header(raw,defined):
 
 
 EXPECTED_ORDERS = {
+    "idle_comp": ["f1","f0"],
+    "reserved_comp": ["f2","f5","f4","f0"],
+    "rollback_compose": ["f2","f3","f4","f1","f6","f7","f8","f9","f11","f13","f12","f10","f14","f0"],
     "exchange": [
         "f1",
         "f0"
@@ -338,6 +341,92 @@ def _mapped_body(bodies,order,declarations,shared_calls):
                                       {target:names[target] for target in calls}))
     return b"".join(result)
 
+
+def _plain_module(raw,order):
+    """Validate a complete unpaired parent before checking inherited bodies."""
+    require(type(raw) is bytes and len(raw)<=1<<20,"parent source extent/type")
+    preamble,actual,bodies=functions(raw)
+    require(actual==list(order),"fixed complete unpaired parent order")
+    require(preamble+b"".join(bodies[name] for name in actual)==raw,
+            "all parent bytes must belong to complete header/functions")
+    require(module_header(raw,bodies)==["f0"],"parent public exports changed")
+    require(all(target in bodies for body in bodies.values()
+                for target in call_targets(body)),"unresolved parent call")
+    return bodies
+
+def _inherit(source_bodies,source_order,target_bodies,declarations,shared_calls,label):
+    """Check every complete inherited function, including every renamed call."""
+    require(all(name in target_bodies for name in declarations.values()),
+            "inherited target declaration missing")
+    expected=_mapped_body(source_bodies,source_order,declarations,shared_calls)
+    actual=b"".join(target_bodies[declarations[name]] for name in source_order)
+    require(actual==expected,label)
+
+def _secondary_roles(sources,cores,parsed,shared_selector,shared_provider):
+    """Validate the complete new compensation closure before omitting any pair."""
+    shared_pair=shared_selector+shared_provider
+    shared={"f38":"f38","f39":"f39"}
+    for key in ("idle_comp","reserved_comp","rollback_compose"):
+        if key not in sources:
+            continue
+        value=_module(sources[key],key,("f38","f39"))
+        _,_,bodies,core=value
+        require(bodies["f38"]+bodies["f39"]==shared_pair,
+                "secondary whole shared pair mismatch")
+        require(call_targets(bodies["f38"])==["f39"] and
+                call_targets(bodies["f39"])==[],"secondary helper closure")
+        parsed[key]=value
+        cores[key]=core
+
+    if "idle_comp" in parsed:
+        bodies=parsed["idle_comp"][2]
+        _pin(bodies["f1"],LEGACY_SELECTOR,"idle compensation legacy selector changed")
+        require(call_targets(bodies["f0"])==["f38"],
+                "idle compensation must call shared selector once")
+
+    if "reserved_comp" in parsed:
+        require("idle_comp" in parsed and "compensation" in sources,
+                "complete reserved-compensation parents required")
+        bodies=parsed["reserved_comp"][2]
+        ordinary=_plain_module(sources["compensation"],("f0",))
+        _inherit(ordinary,("f0",),bodies,{"f0":"f2"},{},
+                 "entire ready-compensation inherited function mismatch")
+        _inherit(parsed["idle_comp"][2],EXPECTED_ORDERS["idle_comp"],bodies,
+                 {"f0":"f4","f1":"f5"},shared,
+                 "entire idle-to-reserved compensation inheritance mismatch")
+        require(call_targets(bodies["f0"])==["f38","f2","f4"],
+                "reserved compensation selector/compensation call sequence")
+
+    if "rollback_compose" in parsed:
+        require("reserved_comp" in parsed and "guarded_reverse" in sources,
+                "complete rollback parents required")
+        bodies=parsed["rollback_compose"][2]
+        reverse_order=("f2","f3","f4","f1","f6","f7","f8","f0")
+        reverse=_plain_module(sources["guarded_reverse"],reverse_order)
+        reverse_names={name:("f9" if name=="f0" else name) for name in reverse_order}
+        _inherit(reverse,reverse_order,bodies,reverse_names,{},
+                 "entire guarded-reverse to rollback inheritance mismatch")
+        _inherit(parsed["reserved_comp"][2],EXPECTED_ORDERS["reserved_comp"],bodies,
+                 {"f0":"f10","f2":"f11","f4":"f12","f5":"f13"},shared,
+                 "entire reserved-to-rollback compensation inheritance mismatch")
+
+    deep=[key for key,start in DERIVED.items() if start==22 and key in parsed]
+    if deep:
+        require("rollback_compose" in parsed and "dispatch_compose" in parsed,
+                "complete downstream rollback/dispatch parents required")
+        rollback=parsed["rollback_compose"][2]
+        order=EXPECTED_ORDERS["rollback_compose"]
+        names={name:("f17" if name=="f0" else name) for name in order}
+        prototype=parsed["dispatch_compose"][2]["f31"]
+        require(call_targets(prototype)==["f38"],
+                "dispatch selection check must call shared selector once")
+        for key in deep:
+            bodies=parsed[key][2]
+            _inherit(rollback,order,bodies,names,shared,
+                     "entire rollback-to-downstream function inheritance mismatch")
+            require(bodies["f31"]==prototype,
+                    "entire downstream selection-check prototype mismatch")
+
 def ready_composition(sources):
     """Return (comparison_cores, policy_prefix, reserved_plus20_body).
 
@@ -390,6 +479,8 @@ def ready_composition(sources):
                     "entire inherited legacy selector mismatch")
         parsed[key]=value
         cores[key]=core
+
+    _secondary_roles(sources,cores,parsed,shared_selector,shared_provider)
 
     composed=HEADER+b"exports(f0)\n"
     for number,leaf in enumerate(LEAVES):

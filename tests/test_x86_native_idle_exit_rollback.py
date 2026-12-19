@@ -40,7 +40,7 @@ def main():
         "guard":("x86_native_frame_rollback_guard.hepta",{"f0":"hia_guard_frame_rollback"},"af14993095253dcf81ac06e89ceb7692bd89ae311c5a7d97b6e06af89be3ff8f"),
         "block":("x86_native_running_block.hepta",{"f0":"hia_block_running"},"059bc73e362be483f3be06f98103a898073501c16509d8f880c9db00a16608d1"),
         "idle":("x86_native_idle_select.hepta",{"f0":"hia_idle_select"},"6a59fa51ab4c43ddb8c2bf256451b0e97dd4662cdedfb998aadc2983bea15138"),
-        "idle_comp":("x86_native_idle_compensation.hepta",{"f0":"hia_compensate_idle"},"c4975cb6f2b4af844e25c01d9d8b35e7d23fd7872a52bb86f98812ed2a842509"),
+        "idle_comp":("x86_native_idle_compensation.hepta",{"f0":"hia_compensate_idle"},"9e5bae313df24b7b297d37ce744582ce88cc57b5d44c4af5985200116a1fb627"),
     }
     sources={name:(ROOT/"src"/path).read_bytes() for name,(path,_,_) in files.items()}
     record={"status":"FAIL","compiler_sha256":COMPILER,"compiler_source_sha256":COMPILER_SOURCE,"objects":{},"cases":[],"full_linux_acceptance":"HOLD","general_atomic_transaction_proved":False,"resource_authority_proved":False,"general_smp_proved":False}

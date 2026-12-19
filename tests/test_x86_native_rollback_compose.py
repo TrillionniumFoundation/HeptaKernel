@@ -41,14 +41,14 @@ def main():
         "guard":("x86_native_frame_rollback_guard.hepta",{"f0":"hia_guard_frame_rollback"},"af14993095253dcf81ac06e89ceb7692bd89ae311c5a7d97b6e06af89be3ff8f"),
         "block":("x86_native_running_block.hepta",{"f0":"hia_block_running"},"059bc73e362be483f3be06f98103a898073501c16509d8f880c9db00a16608d1"),
         "idle":("x86_native_idle_select.hepta",{"f0":"hia_idle_select"},"6a59fa51ab4c43ddb8c2bf256451b0e97dd4662cdedfb998aadc2983bea15138"),
-        "idle_comp":("x86_native_idle_compensation.hepta",{"f0":"hia_compensate_idle"},"c4975cb6f2b4af844e25c01d9d8b35e7d23fd7872a52bb86f98812ed2a842509"),
+        "idle_comp":("x86_native_idle_compensation.hepta",{"f0":"hia_compensate_idle"},"9e5bae313df24b7b297d37ce744582ce88cc57b5d44c4af5985200116a1fb627"),
     }
     files["policy"]=("x86_native_dispatch_policy.hepta",{"f0":"hia_dispatch_policy"},"3bcc3ef12cf7480ebb7954da9ae4da3e1b3b71570bdc385ebebaa6c5c8b97f54")
     files["reserved"]=("x86_native_reserved_policy.hepta",{"f0":"hia_reserved_policy"},'9ee951a82ee60902817e15d6682a8b6a3526964a92ff4c79b5e6c887dca0101a')
-    files["reserved_comp"]=("x86_native_reserved_compensation.hepta",{"f0":"hia_reserved_compensation"},"31f3b97d3d07837e095a403261c18f5151e84774652dd8123892551d4baff1d0")
+    files["reserved_comp"]=("x86_native_reserved_compensation.hepta",{"f0":"hia_reserved_compensation"},"2424b94b99c3b8d852e2c0793ba7dbcd92e6b2c53de0c64390094159d9942ce5")
     files["compose"]=("x86_native_bounded_frame_compose.hepta",{"f0":"hia_bounded_frame_compose"},"3f6834d41ee0f45bc5cede14da7e2db34823a2464c65903056ac07014da56b79")
     files["guarded_reverse"]=("x86_native_guarded_reverse.hepta",{"f0":"hia_guarded_reverse"},"be2ce808d9b130d73995e9a658d8548c5e92a246060dcab64215d09ce15a25f8")
-    files["rollback_compose"]=("x86_native_rollback_compose.hepta",{"f0":"hia_rollback_compose"},"330e79fd27b989148661d451e5d396b0758134c659c97ccddf9f2d8463e55d04")
+    files["rollback_compose"]=("x86_native_rollback_compose.hepta",{"f0":"hia_rollback_compose"},"8f96ace33518c072a76c9c5bb95f2b4a31fdc8198d8626ea156f7ec3538d299a")
     sources={name:(ROOT/"src"/path).read_bytes() for name,(path,_,_) in files.items()}
     # Confirm every composed native function body derives byte-for-byte
     # from its inherited implementation, except function-symbol renames.

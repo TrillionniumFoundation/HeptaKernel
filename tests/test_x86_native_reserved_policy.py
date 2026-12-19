@@ -41,7 +41,7 @@ def main():
         "guard":("x86_native_frame_rollback_guard.hepta",{"f0":"hia_guard_frame_rollback"},"af14993095253dcf81ac06e89ceb7692bd89ae311c5a7d97b6e06af89be3ff8f"),
         "block":("x86_native_running_block.hepta",{"f0":"hia_block_running"},"059bc73e362be483f3be06f98103a898073501c16509d8f880c9db00a16608d1"),
         "idle":("x86_native_idle_select.hepta",{"f0":"hia_idle_select"},"6a59fa51ab4c43ddb8c2bf256451b0e97dd4662cdedfb998aadc2983bea15138"),
-        "idle_comp":("x86_native_idle_compensation.hepta",{"f0":"hia_compensate_idle"},"c4975cb6f2b4af844e25c01d9d8b35e7d23fd7872a52bb86f98812ed2a842509"),
+        "idle_comp":("x86_native_idle_compensation.hepta",{"f0":"hia_compensate_idle"},"9e5bae313df24b7b297d37ce744582ce88cc57b5d44c4af5985200116a1fb627"),
     }
     files["policy"]=("x86_native_dispatch_policy.hepta",{"f0":"hia_dispatch_policy"},"3bcc3ef12cf7480ebb7954da9ae4da3e1b3b71570bdc385ebebaa6c5c8b97f54")
     files["reserved"]=("x86_native_reserved_policy.hepta",{"f0":"hia_reserved_policy"},'9ee951a82ee60902817e15d6682a8b6a3526964a92ff4c79b5e6c887dca0101a')
