@@ -225,7 +225,10 @@ now has its first successful saved-data result: all six full count/CF/branch
 relations are bound, three variable-count alternatives contradict the original
 entry bounds, three constant-count alternatives use 32, and the separate
 alignment UD2 is excluded through the full-address guard. All eleven original
-premises remain; independent review of this actual join is pending.
+premises remain. Its [independent actual review](validation/ready-selector-f11-six-shift-alignment-8180/independent-actual-review/actual-02/READY.json)
+is adopted with all six guards, 25 saved path observations, 19 result stores and
+30 exact whole-file afterreads. The first reader's mnemonic-alias failure is
+preserved separately; the strict revised reader passed its own first observation.
 The [f11 post-CAS tail](validation/ready-selector-f11-post-cas-tail-source-8180/actual-01/README.md)
 covers 27 instructions / 146 bytes and 28 edges under the normal primitive
 and return premises. Its independent saved-data review is adopted, including
@@ -236,9 +239,14 @@ zero/one/many shift counts and treats all six CAS flags as unconstrained.
 The [independent saved-data review](validation/ready-selector-f11-flags-8180/independent-actual-review/READY.json)
 is now adopted: all 334 saved state equations, 136 origins and 25 complete
 consumer certificates pass, with 32 exact whole-file afterreads. All six normal-flow
-premises remain. The [complete f11 composition source](validation/ready-selector-f11-conditional-composition-8180/source-stage/README.md)
-now joins the full partition and ordinary-write footprint; its first observation
-and independent actual review remain pending.
+premises remain. The [complete f11 composition](validation/ready-selector-f11-conditional-composition-8180/actual-02/README.md)
+now has a successful first result and an adopted
+[independent actual review](validation/ready-selector-f11-composition-saved-review-8180/actual-01/README.md).
+The full 334-instruction / 344-edge partition, 85 ordinary write sites and
+177 saved path write records agree, with 42 original and 51 independent
+whole-file afterreads. The original field-schema failure and separate metadata
+capture failure remain preserved. Normal atomic/fence completion and all
+physical separation and noninterference premises remain explicit.
 
 The [complete f10 raw decode](validation/ready-selector-f10-data-decode-8180/actual-01/README.md)
 covers 400 instructions, 2,539 bytes and 409 CFG edges. The
@@ -251,7 +259,14 @@ path matches and seven entry routes. Its unique original session returned exit
 zero, all 21 whole input/source afterreads agree, and four metadata refusal
 controls pass. The thirteen premises retain opaque full-u64 callee event results,
 normal callee completion and complete parent/outer-region preservation.
-Independent actual review and full f11/f12 callee composition remain open.
+Its [complete original custody](validation/ready-selector-f10-full-caller-refinement-source-8180/actual-01/READY.json)
+retains 27 members and all seven transport parts. The independent reader source
+and separate first-observation gate are retained. The new
+[full f10 callee-composition source](validation/ready-selector-f10-callee-composition-8180/source-stage/README.md)
+expands all seven caller paths into 26 unreduced conjunctions and includes
+complete child writes, nested helper writes and enclosing frame preservation.
+This source is uninvoked and under independent review. Independent actual review
+of the caller and observation of the new composition remain open.
 Atomic target isolation must include the full live parent frame [-1808,16),
 return-control cells and complete transitive child activations.
 
