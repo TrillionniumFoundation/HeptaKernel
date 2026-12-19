@@ -1,0 +1,226 @@
+{
+  "schema": "heptakernel.tcp6-clock-sample-abi.v2",
+  "status": "SOURCE_CONTRACT_ONLY",
+  "source": {
+    "role": "candidate_v2",
+    "path": "src/net_tcp6_retransmit_clock_sample.hepta.in",
+    "git_blob": "dbaac9aaafb69b2f6b06f4d30735315eb20a5112",
+    "bytes": 70385,
+    "sha256": "7c2903bafa53ac7abc814c6acf45124b4875a87989cfcc9ad11f4d3b2cbd649d"
+  },
+  "export": "native_tcp6_retransmit_clock_sample",
+  "profile": "hepta.hia.program.kernel-buf.v1",
+  "parameters": [
+    {
+      "position": 0,
+      "name": "owner",
+      "type": "readbuf",
+      "length": "exactly 640 bytes"
+    },
+    {
+      "position": 1,
+      "name": "output",
+      "type": "mutbuf",
+      "length": "at least 586 bytes"
+    },
+    {
+      "position": 2,
+      "name": "timer",
+      "type": "mutbuf",
+      "length": "exactly 160 bytes"
+    }
+  ],
+  "result": {
+    "type": "u64",
+    "original_TCP_type": "u32",
+    "widening": "Unsigned int.cast(mode=wrap); preserve all original u32 results."
+  },
+  "effects": [
+    "privilege",
+    "atomic",
+    "read",
+    "write",
+    "trap"
+  ],
+  "public_transport": {
+    "basis": {
+      "path": "validation/tcp6-retransmit-clock-sample-source-8180/abi-lowering-basis.json",
+      "git_blob": "783d9c7f4044ccc55d89488e0ebbb77019945d75",
+      "bytes": 15916,
+      "sha256": "635f5f2a135c8b23483bf3f0e6c85ac32f38de6e78f652cf28a1a1d1e42a0f64"
+    },
+    "parameter_codes": [
+      6,
+      7,
+      7
+    ],
+    "register_words": 6,
+    "result_code": 1,
+    "effect_mask": 62,
+    "imports": 0,
+    "contract": 7,
+    "new_machine_ABI_observed": false
+  },
+  "control_order": [
+    "Check all three shapes; otherwise return UINT64_MAX without command-byte or clock access.",
+    "Read operation LE_u64(timer[0:8]) with unchanged tc_get; require 1..3, otherwise return UINT64_MAX without sampling.",
+    "Exactly one f13(5373952). If its u64 result >= 18446744073709551600, return it unchanged without TCP call.",
+    "Otherwise call rt_main(owner,timer,output,operation,sampled_epoch) and zero-extend its u32 result."
+  ],
+  "operations": [
+    {
+      "value": 1,
+      "name": "TX_DONE"
+    },
+    {
+      "value": 2,
+      "name": "ACK_SYNC"
+    },
+    {
+      "value": 3,
+      "name": "POLL"
+    }
+  ],
+  "command_header": {
+    "operation": [
+      0,
+      8
+    ],
+    "old_epoch": [
+      8,
+      16
+    ],
+    "ticket": [
+      16,
+      32
+    ],
+    "persistent_state": [
+      32,
+      160
+    ],
+    "new_behavior": "Fresh epoch is passed as an SSA argument; the new adapter does not write timer[8:16] or synthesize/clear ticket bytes. Existing TCP timer updates and ticket checks are unchanged."
+  },
+  "normal_returns": [
+    {
+      "when": "Bad shape or operation",
+      "result": "18446744073709551615",
+      "clock_calls": 0,
+      "tcp_calls": 0
+    },
+    {
+      "when": "f13 busy",
+      "result": "18446744073709551600",
+      "clock_calls": 1,
+      "tcp_calls": 0
+    },
+    {
+      "when": "f13 bad/stopped/exhausted or other normal rejection",
+      "result": "18446744073709551615",
+      "clock_calls": 1,
+      "tcp_calls": 0
+    },
+    {
+      "when": "f13 normal epoch",
+      "result": "Original rt_main u32 widened to u64, 0..4294967295",
+      "clock_calls": 1,
+      "tcp_calls": 1
+    }
+  ],
+  "domain": {
+    "L_max": "18446744073709551598",
+    "L_max_formula": "2^64 - 18",
+    "active": "0 <= E < L",
+    "E_max": "18446744073709551597",
+    "E_max_formula": "2^64 - 19",
+    "error_floor": "18446744073709551600",
+    "floor_formula": "2^64 - 16",
+    "TCP_u32_max": "4294967295",
+    "separation": "All TCP results are below floor. Under unchanged admitted stable phase-2 premises so is normal E. This separates clock returns; it does not prove TCP acceptance of any lower epoch."
+  },
+  "clock": {
+    "fixed_address": 5373952,
+    "address_hex": "0x520000",
+    "reservation": {
+      "begin": 5373952,
+      "end_exclusive": 5488768,
+      "bytes": 114816
+    },
+    "magic": 1346982994,
+    "magic_hex": "0x50495452",
+    "capacity": [
+      1,
+      512
+    ],
+    "period_ticks": 60000,
+    "limit": [
+      "1",
+      "18446744073709551598"
+    ],
+    "active_phase": 2,
+    "terminal_phase": 3,
+    "terminal_note": "E == L is stopped phase 3 and cannot be sampled normally by f13.",
+    "read_count_offset": 40,
+    "busy_count_offset": 96,
+    "both_precounts_strictly_below": 1048576,
+    "normal_stores": [
+      {
+        "offset": 40,
+        "bytes": 8,
+        "value": "read count + 1"
+      },
+      {
+        "offset": 48,
+        "bytes": 8,
+        "value": "E"
+      }
+    ],
+    "busy_stores": [
+      {
+        "offset": 96,
+        "bytes": 8,
+        "value": "busy count + 1"
+      }
+    ],
+    "epoch_offset": 16,
+    "advances_epoch": false,
+    "driver": "Original initialization/IRQ path, not part of this selected sample closure.",
+    "transport": "Each irq_load/store uses two 32-bit x86.mmio operations. The atomic effect declaration does not make those pairs an atomic snapshot.",
+    "side_effects": "PIC command selection and PIT read-back can precede busy/bad; TCP rejection after sampling follows clock state/device effects.",
+    "checks": "IF clear; exact address; original magic/phase/period/capacity/limit/epoch/last-sample/counters/reserved words; active phase; original PIC ISR/mask and PIT status/IRR predicates."
+  },
+  "premises": [
+    "All view descriptors and required backing bytes are accessible; address arithmetic does not wrap and all accesses complete normally.",
+    "Owner remains stable. Output and timer are exclusively writable and pairwise physically disjoint from owner and one another.",
+    "The complete clock reservation is physically disjoint from owner, output, timer, code, stacks and active control storage; alternate mappings must not violate this separation.",
+    "Original privilege and PIC/PIT authority; IF clear throughout the call; sole-BSP ownership and unchanged clock phase/IRQ assumptions.",
+    "No competing AP, NMI/interrupt, DMA or other asynchronous actor changes the views or clock/device state contrary to the inherited contracts. IF-clear alone does not establish this premise.",
+    "Normal return of all hardware accesses and inherited functions. Traps, faults and asynchronous/abnormal control transfers are outside the normal-return partition.",
+    "The separate initialization/IRQ path establishes the rolling clock. This entry does not initialize, arm, advance, reset or stop it.",
+    "External deadline initialization must ensure actual_origin <= latest_origin and T(actual_rto) <= T(configured_rto), with actual_origin + T(actual_rto) < L and no overflow. Compare normalized epoch thresholds, not raw RTO integers."
+  ],
+  "consumer_boundary": {
+    "default_changed": false,
+    "old_entry_retained_private": true,
+    "automatic_retry": false,
+    "sleep": false,
+    "epoch_advance": false,
+    "NIC_submission": false,
+    "initialization": false,
+    "meaning": "One conditional sample and one unchanged TCP state-machine call. Output length/status does not establish NIC submission or completed retransmission.",
+    "future_adapter": "A separately reviewed caller must choose this profile/export and inspect the complete u64 result. No old u32-only interface or stopped owner/loading/device path is activated."
+  },
+  "qualification": {
+    "source_relations": true,
+    "known_word_and_profile_source_gates_addressed": true,
+    "HIA_evaluated": false,
+    "compiled": false,
+    "object_metadata_observed": false,
+    "machine_ABI_observed": false,
+    "native_called": false,
+    "device_accessed": false,
+    "guest_called": false,
+    "default_changed": false,
+    "physical_authority": false,
+    "whole_system_gate_promoted": false
+  }
+}

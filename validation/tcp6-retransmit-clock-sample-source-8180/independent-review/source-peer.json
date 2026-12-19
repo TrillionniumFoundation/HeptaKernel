@@ -1,0 +1,236 @@
+{
+  "schema": "heptakernel.tcp6-clock-sample-independent-source-review.v1",
+  "status": "SOURCE_REVIEW_PASS_WITH_EXPLICIT_UNOBSERVED_BOUNDARIES",
+  "source": {
+    "bytes": 70385,
+    "sha256": "7c2903bafa53ac7abc814c6acf45124b4875a87989cfcc9ad11f4d3b2cbd649d",
+    "git_blob": "dbaac9aaafb69b2f6b06f4d30735315eb20a5112"
+  },
+  "author_READY": {
+    "bytes": 6383,
+    "sha256": "d4d4bdba95bb8cb98d63b37665c042e1faa6cec11aff92c35dae407eb327e37f",
+    "git_blob": "e8c1d5a22c824b248a45f122f10231b319f0438f"
+  },
+  "source_findings_remaining": [],
+  "reviewer": "ordinary32_review (K); independent of R's candidate/text authoring and ROOT's publication",
+  "scope": "Manual source review plus bounded independent complete-text/JSON/hash/BigInt relationships. No invocation of any supplied program, prior checker, overlay, generator or target.",
+  "whole_input_scope": {
+    "unique_files": 32,
+    "bytes": 1488380,
+    "author_packet_leaves": 10,
+    "author_packet_leaf_bytes": 346947,
+    "complete_immutable_text_reads_and_buffer_posthashes": true,
+    "filesystem_runtime_stat_claim": false
+  },
+  "conclusions": [
+    "The final complete module is the recorded 101-byte public prefix, one new 2469-byte entry, all 18 complete TCP parent functions, and five exact complete rolling-clock functions. Eight ordered spans reconstruct v1 to v2 and invert exactly; all 23 inherited bodies are also unchanged from v1.",
+    "Independent full-source scans confirm 24 functions, 136 blocks, 1362 assignment operations, 204 typed local calls, 157 edges and 430 phi arguments. Every block operand is available locally; all function-wide SSA definitions are unique. Complete saved call/phi/SSA lists match the independent lists.",
+    "The new public function has three views, six scalar transport words and one u64 result. It tests all lengths before tc_get, restricts the command to 1..3 before f13, supplies fixed 5373952, calls f13 once, returns any result at or above 2^64-16 unchanged, or passes the sampled epoch to unchanged rt_main and widens its u32 result.",
+    "The 622180-byte generated kernel-buffer compiler source is independently whole-hash bound to the experiment's executable-source SHA. Removing only _exec recovers the 622175-byte flat-source SHA; 143 functions, 1991 blocks and 10431 operations match the fixed experiment. Relevant generated profile/admission/wrapper/metadata functions are present and agree with the reviewed source hooks.",
+    "Existing complete view helpers admit parameter codes [6,7,7] at exactly six words. Generated profile token 438 denotes the exact 31-byte kernel-buf identifier; f0 sets FLAG208 and normal mode200, f121 applies no-dependency/no-pending-destructor/no-allocation and view-signature checks, and f122 delegates to f140. Normalizer source does not truncate view pointers or a u64 result. Intended RDI/RSI/RDX/RCX/R8/R9 mapping is source-derived.",
+    "Only a finite source contract is adopted. There is no new object, emitted wrapper, mixed-profile composition, compiler correctness proof, observed hardware sampling, automatic retransmission or full-system qualification."
+  ],
+  "new_entry": {
+    "identity": {
+      "bytes": 2469,
+      "sha256": "da24dadde32e851df9763e949538c2eac411b086c26ba8a5fc366ad118c24708",
+      "git_blob": "bd68c8e27147aa0963e0ef1f817f252caa6c5540",
+      "source": "fn native_tcp6_retransmit_clock_sample(start_owner:readbuf,start_output:mutbuf,start_timer:mutbuf) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(start_owner:readbuf,start_output:mutbuf,start_timer:mutbuf)\n  owner_bytes:usize = buffer.len(start_owner)\n  output_bytes:usize = buffer.len(start_output)\n  timer_bytes:usize = buffer.len(start_timer)\n  expected_owner:usize = const() {\"value\":640}\n  minimum_output:usize = const() {\"value\":586}\n  expected_timer:usize = const() {\"value\":160}\n  owner_exact:bool = compare.eq(owner_bytes,expected_owner)\n  output_fits:bool = compare.ge(output_bytes,minimum_output)\n  timer_exact:bool = compare.eq(timer_bytes,expected_timer)\n  owner_output_valid:bool = bool.and(owner_exact,output_fits)\n  shapes_valid:bool = bool.and(owner_output_valid,timer_exact)\n  branch shapes_valid operation(start_owner,start_output,start_timer) refused()\nblock operation(op_owner:readbuf,op_output:mutbuf,op_timer:mutbuf)\n  operation_offset:usize = const() {\"value\":0}\n  operation_width:usize = const() {\"value\":8}\n  operation_value:u64 = call(op_timer,operation_offset,operation_width) {\"function\":\"tc_get\"}\n  first_operation:u64 = const() {\"value\":1}\n  last_operation:u64 = const() {\"value\":3}\n  operation_low:bool = compare.ge(operation_value,first_operation)\n  operation_high:bool = compare.le(operation_value,last_operation)\n  operation_valid:bool = bool.and(operation_low,operation_high)\n  branch operation_valid sample(op_owner,op_output,op_timer,operation_value) refused()\nblock sample(sample_owner:readbuf,sample_output:mutbuf,sample_timer:mutbuf,sample_operation:u64)\n  fixed_clock_state:u64 = const() {\"value\":5373952}\n  sampled_epoch:u64 = call(fixed_clock_state) {\"function\":\"f13\"}\n  epoch_error_floor:u64 = const() {\"value\":18446744073709551600}\n  epoch_usable:bool = compare.lt(sampled_epoch,epoch_error_floor)\n  branch epoch_usable invoke(sample_owner,sample_output,sample_timer,sample_operation,sampled_epoch) clock_refused(sampled_epoch)\nblock invoke(invoke_owner:readbuf,invoke_output:mutbuf,invoke_timer:mutbuf,invoke_operation:u64,invoke_epoch:u64)\n  tcp_result:u32 = call(invoke_owner,invoke_timer,invoke_output,invoke_operation,invoke_epoch) {\"function\":\"rt_main\"}\n  tcp_result_wide:u64 = int.cast(tcp_result) {\"mode\":\"wrap\"}\n  ret(tcp_result_wide)\nblock clock_refused(clock_refusal:u64)\n  ret(clock_refusal)\nblock refused()\n  refusal:u64 = const() {\"value\":18446744073709551615}\n  ret(refusal)\nend\n"
+    },
+    "blocks": [
+      "start",
+      "operation",
+      "sample",
+      "invoke",
+      "clock_refused",
+      "refused"
+    ],
+    "argument_order": [
+      "owner:readbuf",
+      "output:mutbuf",
+      "timer:mutbuf"
+    ],
+    "internal_TCP_order": [
+      "owner",
+      "timer",
+      "output",
+      "operation",
+      "sampled_epoch"
+    ],
+    "shape_checks": {
+      "owner_exact": 640,
+      "output_minimum": 586,
+      "timer_exact": 160
+    },
+    "clock_address": 5373952,
+    "only_new_calls": [
+      "tc_get",
+      "f13",
+      "rt_main"
+    ],
+    "no_new_direct_store": true,
+    "timer_command_epoch_8_16_not_written_by_adapter": true,
+    "old_private_entry_retained_unreachable": "tcp6_retransmit",
+    "entry_definitions": 42,
+    "entry_operations": 26,
+    "entry_edges": 6
+  },
+  "full_width_math": {
+    "limit_max": "18446744073709551598",
+    "active_epoch_max": "18446744073709551597",
+    "clock_error_floor": "18446744073709551600",
+    "preflight_or_bad": "18446744073709551615",
+    "original_TCP_result_max": "4294967295",
+    "justification": "M=2^64-1; unchanged admitted limit L<=M-17 and active E<L yield E<=M-18=2^64-19, below M-15. Every u32 result is also below that floor. This relies on unchanged stable-state/normal-return premises and does not imply TCP-state acceptance.",
+    "command_read": "The guarded tc_get reads 8 bytes at timer offset 0; byte-loop shifts are 0,8,...,56 under width=8.",
+    "deadline": "A normal final deadline requires actual_origin+T(actual_rto)<L without overflow, with actual_origin<=latest_origin and T(actual_rto)<=T(configured_rto). E==L is terminal phase3 and not a normal f13 sample."
+  },
+  "side_effect_boundary": {
+    "shape_rejection": "No command-byte or clock access.",
+    "operation_rejection": "Only the bounded command read; no clock sample.",
+    "later_clock_or_TCP_rejection": "PIC command selection/PIT read-back and clock state effects can already have occurred. No error-atomic or universal zero-side-effect statement is made.",
+    "normal_clock_stores": [
+      {
+        "offset": 40,
+        "bytes": 8,
+        "value": "successful-read counter + 1"
+      },
+      {
+        "offset": 48,
+        "bytes": 8,
+        "value": "sampled E"
+      }
+    ],
+    "busy_clock_stores": [
+      {
+        "offset": 96,
+        "bytes": 8,
+        "value": "busy counter + 1"
+      }
+    ],
+    "clock_epoch_16_24_unchanged_by_sampler": true,
+    "pair_of_32bit_MMIO_not_atomic_snapshot": true,
+    "initialization_IRQ_epoch_progress_retry_sleep_NIC_submission_not_added": true
+  },
+  "physical_and_normal_return_premises": [
+    "Accessible view descriptors/backing bytes and no address wrap; unchanged calls and hardware operations complete normally.",
+    "Stable owner; exclusive timer/output; pairwise physical separation among views, including alternate mappings.",
+    "Complete fixed clock reservation [5373952,5488768) physically separate from views, code, stacks and control storage.",
+    "Original privilege and PIC/PIT authority, IF clear, sole BSP and inherited clock phase/IRQ requirements.",
+    "No incompatible AP/NMI/IRQ/DMA or other asynchronous writes; IF-clear alone does not establish all noninterference premises.",
+    "Initialization/IRQ progression is established separately; this adapter neither initializes nor advances the epoch."
+  ],
+  "compiler_evidence": {
+    "basis": {
+      "bytes": 15916,
+      "sha256": "635f5f2a135c8b23483bf3f0e6c85ac32f38de6e78f652cf28a1a1d1e42a0f64",
+      "git_blob": "783d9c7f4044ccc55d89488e0ebbb77019945d75"
+    },
+    "generated_compiler": {
+      "bytes": 622180,
+      "sha256": "e297a5725324a9403f39006b5df0bc1d6927c465f8ce461249a72333504f8458",
+      "git_blob": "1a9dcc7c32751dceb88344bd636a9848cab8d1bc"
+    },
+    "overlay": {
+      "bytes": 11335,
+      "sha256": "0f9e780553cd0f90fc45064658a163677f93bae82ec0c41891d343750f22ee0d",
+      "git_blob": "29cafe80d9ad045e5ed1e07d1bbea82246599b9d"
+    },
+    "profile": {
+      "bytes": 4460,
+      "sha256": "205fa0ed8e790d1e622ce8d9430c949b9db4efccd377800464156a6a9bceef95",
+      "git_blob": "6b6dca9556adf82f1e6dc4fcc2c54ae3f9889fa3"
+    },
+    "experiment": {
+      "bytes": 810,
+      "sha256": "cfca011bbcb6152b52ceecfc3ff0f3847e43b850049808134c778dd153ea68c7",
+      "git_blob": "7a97517069d16d54207a5f56aa2e3366e8f3f5bd"
+    },
+    "bootstrap": {
+      "bytes": 21405,
+      "sha256": "6cc500a872612a2d7ffb1c12ea84b1ca957f9fa06e81466019940e8f41b37f3d",
+      "git_blob": "9e1722063a45fcf06bbd845a9fe6eff0bb7b7991"
+    },
+    "source_only": true,
+    "old_kernel_scalar_stack_branch_exists": true,
+    "old_kernel_view_admission_failure_separate": true,
+    "prior_seven_word_signature_failure_separate": true,
+    "independent_generation_or_historical_native_campaign_reproduced": false,
+    "selected_generated_hook_review_does_not_cover_all_compiler_semantics": true,
+    "historical_binary_identity_is_saved_metadata_only": true
+  },
+  "author_text_result": {
+    "source": {
+      "bytes": 16719,
+      "sha256": "5aa2ab49512b2913264958bd4f258cd6549def569e5688d1fdb452bcffe79b13",
+      "git_blob": "493f6bf765bf45bdcb186b6381ac096cbf20f0e8"
+    },
+    "saved_result": {
+      "bytes": 127811,
+      "sha256": "3470e77a2703e8243faa679676ffb0d8b1085e6a18320b7438fcfdcda80bc03e",
+      "git_blob": "eb98937271d88ee0b3003669daa4a5d4c9187bc6"
+    },
+    "reported_original_calls": 1,
+    "reported_checks": 9546,
+    "independent_finite_comparison_checks": 9188,
+    "independent_compiler_binding_checks": 62,
+    "complete_saved_lists_matched": true,
+    "author_method_or_controls_replayed": false,
+    "independent_external_terminal_claim": false
+  },
+  "retained_history": {
+    "source_v1": {
+      "bytes": 70453,
+      "sha256": "2afc075377bbd4c97b540cf0ea66a0d7b34b713c156962062c7d1584ee8bce9b",
+      "git_blob": "4044f69d51082e9ec96a1403e619357268b37ec7"
+    },
+    "record": {
+      "bytes": 3692,
+      "sha256": "ebd8e35eb39af3381de8b3c400d300894d5b6f54efd01b3842c4baa6951241a7",
+      "git_blob": "681b7ecdc745c168fb363478bb93c4672dfe7540"
+    },
+    "complete_original_96554_byte_report_available": false,
+    "original_report_reconstructed_or_replayed": false,
+    "earlier_packaging_variable_error_and_runtime_replacement_preserved": true,
+    "resolved_v1_findings": [
+      "7 view register words exceed the existing 6-word path",
+      "kernel-tlb scalar export admission rejects readbuf/mutbuf"
+    ],
+    "scalar_ge6_stack_argument_support_not_denied": true
+  },
+  "existing_consumer": {
+    "rt_call": {
+      "bytes": 3090,
+      "sha256": "02629530b8b09e60cb967c233b832aff6911043318f37dddd7c02544a427b36f",
+      "git_blob": "4bb6a49cb4fb6c4c3e2c7ce03468a787413c256b"
+    },
+    "clock_sample": {
+      "bytes": 5542,
+      "sha256": "1ab01f6191bc0242f0c50cc720f068ca942e1460ec82603e6df18ffd9c67ac66",
+      "git_blob": "94d68418c8088410b9f6765a902db006317f5612"
+    },
+    "evidence": "The saved assembly rt_call samples before invoking its old TCP entry and writes the old command epoch. The new HIA joins sampling to rt_main without that write; these fixtures are only context and remain unmodified/unexecuted.",
+    "default_route_changed": false,
+    "stopped_paths_reactivated": false
+  },
+  "execution": {
+    "author_text_method": 0,
+    "old_method": 0,
+    "AST": 0,
+    "overlay": 0,
+    "generator": 0,
+    "HIA": 0,
+    "compiler": 0,
+    "linker": 0,
+    "decoder": 0,
+    "proof": 0,
+    "native": 0,
+    "target": 0,
+    "device": 0,
+    "guest": 0,
+    "owner_loading": 0,
+    "network_packets": 0,
+    "git_ref_updates": 0
+  },
+  "publication": "Immutable blobs only; ROOT remains the sole ref writer."
+}

@@ -1,0 +1,494 @@
+{
+  "schema": "heptakernel.tcp6-clock-sample-source-derivation.v2",
+  "status": "COMPLETE_SOURCE_COPY_AND_REVISION_RELATIONS",
+  "source": {
+    "role": "candidate_v2",
+    "path": "src/net_tcp6_retransmit_clock_sample.hepta.in",
+    "git_blob": "dbaac9aaafb69b2f6b06f4d30735315eb20a5112",
+    "bytes": 70385,
+    "sha256": "7c2903bafa53ac7abc814c6acf45124b4875a87989cfcc9ad11f4d3b2cbd649d"
+  },
+  "parents": {
+    "tcp": {
+      "role": "tcp_parent",
+      "path": "src/net_tcp6_retransmit_epoch_formula.hepta.in",
+      "git_blob": "c10243ef213b11859d370be0f95cc8927dc3fe6b",
+      "bytes": 60080,
+      "sha256": "9e73fc2b132b2d7a5a1b3c217f362eec4adc53213cf5d1f7ad28209cff31b9fb"
+    },
+    "clock": {
+      "role": "clock_parent",
+      "path": "src/net_tcp6_retransmit_clock_rolling.hepta.in",
+      "git_blob": "fd62a29499723da488ab0cb7093c48f5b6021810",
+      "bytes": 64868,
+      "sha256": "7d88d828f8fe84f45c91a4ecaf47b171357b5854bc30ae01aa364813b27dbd54"
+    }
+  },
+  "header": {
+    "text": "hia-asm.v1 hepta.hia.program.kernel-buf.v1 selfhost_elf\nexports(native_tcp6_retransmit_clock_sample)\n",
+    "reason": "Existing export-only kernel-buf view transport with retained kernel operations."
+  },
+  "new_entry": {
+    "name": "native_tcp6_retransmit_clock_sample",
+    "offset": 101,
+    "bytes": 2469,
+    "sha256": "da24dadde32e851df9763e949538c2eac411b086c26ba8a5fc366ad118c24708",
+    "source": "fn native_tcp6_retransmit_clock_sample(start_owner:readbuf,start_output:mutbuf,start_timer:mutbuf) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(start_owner:readbuf,start_output:mutbuf,start_timer:mutbuf)\n  owner_bytes:usize = buffer.len(start_owner)\n  output_bytes:usize = buffer.len(start_output)\n  timer_bytes:usize = buffer.len(start_timer)\n  expected_owner:usize = const() {\"value\":640}\n  minimum_output:usize = const() {\"value\":586}\n  expected_timer:usize = const() {\"value\":160}\n  owner_exact:bool = compare.eq(owner_bytes,expected_owner)\n  output_fits:bool = compare.ge(output_bytes,minimum_output)\n  timer_exact:bool = compare.eq(timer_bytes,expected_timer)\n  owner_output_valid:bool = bool.and(owner_exact,output_fits)\n  shapes_valid:bool = bool.and(owner_output_valid,timer_exact)\n  branch shapes_valid operation(start_owner,start_output,start_timer) refused()\nblock operation(op_owner:readbuf,op_output:mutbuf,op_timer:mutbuf)\n  operation_offset:usize = const() {\"value\":0}\n  operation_width:usize = const() {\"value\":8}\n  operation_value:u64 = call(op_timer,operation_offset,operation_width) {\"function\":\"tc_get\"}\n  first_operation:u64 = const() {\"value\":1}\n  last_operation:u64 = const() {\"value\":3}\n  operation_low:bool = compare.ge(operation_value,first_operation)\n  operation_high:bool = compare.le(operation_value,last_operation)\n  operation_valid:bool = bool.and(operation_low,operation_high)\n  branch operation_valid sample(op_owner,op_output,op_timer,operation_value) refused()\nblock sample(sample_owner:readbuf,sample_output:mutbuf,sample_timer:mutbuf,sample_operation:u64)\n  fixed_clock_state:u64 = const() {\"value\":5373952}\n  sampled_epoch:u64 = call(fixed_clock_state) {\"function\":\"f13\"}\n  epoch_error_floor:u64 = const() {\"value\":18446744073709551600}\n  epoch_usable:bool = compare.lt(sampled_epoch,epoch_error_floor)\n  branch epoch_usable invoke(sample_owner,sample_output,sample_timer,sample_operation,sampled_epoch) clock_refused(sampled_epoch)\nblock invoke(invoke_owner:readbuf,invoke_output:mutbuf,invoke_timer:mutbuf,invoke_operation:u64,invoke_epoch:u64)\n  tcp_result:u32 = call(invoke_owner,invoke_timer,invoke_output,invoke_operation,invoke_epoch) {\"function\":\"rt_main\"}\n  tcp_result_wide:u64 = int.cast(tcp_result) {\"mode\":\"wrap\"}\n  ret(tcp_result_wide)\nblock clock_refused(clock_refusal:u64)\n  ret(clock_refusal)\nblock refused()\n  refusal:u64 = const() {\"value\":18446744073709551615}\n  ret(refusal)\nend\n"
+  },
+  "ordered_function_segments": [
+    {
+      "name": "native_tcp6_retransmit_clock_sample",
+      "role": "new_entry",
+      "candidate_offset": 101,
+      "bytes": 2469,
+      "sha256": "da24dadde32e851df9763e949538c2eac411b086c26ba8a5fc366ad118c24708"
+    },
+    {
+      "name": "tcp6_retransmit",
+      "role": "tcp_parent",
+      "candidate_offset": 2570,
+      "bytes": 1052,
+      "sha256": "595f24af79e54aa1159782b28603f12f644c28552ab612c07ad254605ffd274e",
+      "parent_offset": 45
+    },
+    {
+      "name": "rt_main",
+      "role": "tcp_parent",
+      "candidate_offset": 3622,
+      "bytes": 12945,
+      "sha256": "7592e9a3f55bc5b295003c7b517ec7fb5cb454b9b334c588ddd39a52ed858887",
+      "parent_offset": 1097
+    },
+    {
+      "name": "rt_initialize",
+      "role": "tcp_parent",
+      "candidate_offset": 16567,
+      "bytes": 3055,
+      "sha256": "2531018189d0d73fdc93ea3f85c66f932a3bcf779757b76a0f49a290bafaf012",
+      "parent_offset": 14042
+    },
+    {
+      "name": "rt_valid",
+      "role": "tcp_parent",
+      "candidate_offset": 19622,
+      "bytes": 3395,
+      "sha256": "a9cb6575e2da00fa5b52e8d58d6482fa6e4c270f71e201647192e1bae7258ad6",
+      "parent_offset": 17097
+    },
+    {
+      "name": "rt_identity",
+      "role": "tcp_parent",
+      "candidate_offset": 23017,
+      "bytes": 1837,
+      "sha256": "13cbc645a7035b90887892de04f27fe77031d4c6b695af1deafa744a8ac5fe14",
+      "parent_offset": 20492
+    },
+    {
+      "name": "rt_sync",
+      "role": "tcp_parent",
+      "candidate_offset": 24854,
+      "bytes": 4810,
+      "sha256": "d12640cde19ba165c137c54dfabfd27cb03f321c5a05c11089ea1b29796f324b",
+      "parent_offset": 22329
+    },
+    {
+      "name": "rt_epochs",
+      "role": "tcp_parent",
+      "candidate_offset": 29664,
+      "bytes": 1388,
+      "sha256": "7c772644a3d2dc5fb3d8292de3dd3d7f72db395df95992e73a509c3d709ccab2",
+      "parent_offset": 27139
+    },
+    {
+      "name": "rt_emit",
+      "role": "tcp_parent",
+      "candidate_offset": 31052,
+      "bytes": 8756,
+      "sha256": "ff24dc79fe11fbafcb103ad7f7f969f08c3a11092999f6a3ee991ef595f9c892",
+      "parent_offset": 28527
+    },
+    {
+      "name": "rt_owner_state",
+      "role": "tcp_parent",
+      "candidate_offset": 39808,
+      "bytes": 12439,
+      "sha256": "714038145f2640e99fe210be13c98dc9f9a21234c72f128d1fd01a60b9036996",
+      "parent_offset": 37283
+    },
+    {
+      "name": "rt_bound_peer",
+      "role": "tcp_parent",
+      "candidate_offset": 52247,
+      "bytes": 2919,
+      "sha256": "2c23b4665229daa3339f19bf2a0c06ba3eca24ba426a072aadc8d2b63ddf791e",
+      "parent_offset": 49722
+    },
+    {
+      "name": "rt_owner_get",
+      "role": "tcp_parent",
+      "candidate_offset": 55166,
+      "bytes": 947,
+      "sha256": "523ed3d377cc10a017380b5fb99b2427202a0d0226cca40632baeca012740b06",
+      "parent_offset": 52641
+    },
+    {
+      "name": "rt_owner_zero_check",
+      "role": "tcp_parent",
+      "candidate_offset": 56113,
+      "bytes": 713,
+      "sha256": "9453fc88fb98692069e3a3aad7bec5260d0211e3ff741ed612b77f7e3dd8ced5",
+      "parent_offset": 53588
+    },
+    {
+      "name": "tc_get",
+      "role": "tcp_parent",
+      "candidate_offset": 56826,
+      "bytes": 937,
+      "sha256": "1ae7811b939fdcaebf338c21af701aef51bfc1bc33fcaed3da4d8e2505792826",
+      "parent_offset": 54301
+    },
+    {
+      "name": "tc_put",
+      "role": "tcp_parent",
+      "candidate_offset": 57763,
+      "bytes": 930,
+      "sha256": "0fb6cde27cfc58edafab28edd6775f79ee47fc16e60eff294744f494936f832d",
+      "parent_offset": 55238
+    },
+    {
+      "name": "tc_netput",
+      "role": "tcp_parent",
+      "candidate_offset": 58693,
+      "bytes": 1080,
+      "sha256": "9c5b147056ee958b31917758d29bc7faa28cd698ac6e387f4d9441d08cdce8a6",
+      "parent_offset": 56168
+    },
+    {
+      "name": "tc_zero_check",
+      "role": "tcp_parent",
+      "candidate_offset": 59773,
+      "bytes": 703,
+      "sha256": "38b81730925bddd867546d11f0f7a5cbda7048737b77da16b3c639e51b6dcaa4",
+      "parent_offset": 57248
+    },
+    {
+      "name": "tc_zero",
+      "role": "tcp_parent",
+      "candidate_offset": 60476,
+      "bytes": 593,
+      "sha256": "abe969c56e55be89dface9d44b5fd5a20b983a922725d2caee23abd02ca6cef7",
+      "parent_offset": 57951
+    },
+    {
+      "name": "tc_sum_output",
+      "role": "tcp_parent",
+      "candidate_offset": 61069,
+      "bytes": 1536,
+      "sha256": "3dccedbeee3c4b934c442076112684e02e3ec76eb885181860cdd92e106fc2b4",
+      "parent_offset": 58544
+    },
+    {
+      "name": "clock_status",
+      "role": "clock_parent",
+      "candidate_offset": 62605,
+      "bytes": 234,
+      "sha256": "d683038f8462fd8f5d064d61b2f58d8d6b69bfcfdd1a8f29af231747f17b27de",
+      "parent_offset": 92
+    },
+    {
+      "name": "clock_admit",
+      "role": "clock_parent",
+      "candidate_offset": 62839,
+      "bytes": 3504,
+      "sha256": "c1710bb526fc0c320df9020ff040ed32f906cb8bed381a43dd50642a259414a1",
+      "parent_offset": 1416
+    },
+    {
+      "name": "f13",
+      "role": "clock_parent",
+      "candidate_offset": 66343,
+      "bytes": 2938,
+      "sha256": "8a0aaa42079751347d726ea89d32c20665bf538d3aad4bffeab1c3ad7624631e",
+      "parent_offset": 19269
+    },
+    {
+      "name": "irq_load",
+      "role": "clock_parent",
+      "candidate_offset": 69281,
+      "bytes": 543,
+      "sha256": "ef5d7d9cbe39073e953f047ba3af2e7893217df612a06a42d4c1ce6211fab9a5",
+      "parent_offset": 36319
+    },
+    {
+      "name": "irq_store",
+      "role": "clock_parent",
+      "candidate_offset": 69824,
+      "bytes": 561,
+      "sha256": "2fff542847b83cc78acbefafb974e910afcb777c3640e352578070e4fdebcaac",
+      "parent_offset": 36862
+    }
+  ],
+  "construction": {
+    "formula": "new header || complete new entry || all 18 TCP function bodies in original order || clock_status || clock_admit || f13 || irq_load || irq_store",
+    "copied_complete_bodies": 23,
+    "new_complete_bodies": 1,
+    "imports": 0,
+    "function_renames": 0,
+    "inherited_function_statement_edits": 0,
+    "tcp_original_prefix": "hia-asm.v1 hepta.hia.program.v8 selfhost_elf\n",
+    "inverse_tcp": "Restore the recorded original prefix and concatenate the 18 unchanged TCP bodies to recover the complete TCP parent.",
+    "inverse_selected_clock": "Each selected clock body is the exact complete parent span. The other 23 bodies remain in the pinned clock parent; this candidate alone cannot reconstruct those omitted bodies."
+  },
+  "revision": {
+    "prior": {
+      "role": "candidate_v1",
+      "path": "validation/tcp6-retransmit-clock-sample-source-8180/history/sample-01.hepta.in",
+      "git_blob": "4044f69d51082e9ec96a1403e619357268b37ec7",
+      "bytes": 70453,
+      "sha256": "2afc075377bbd4c97b540cf0ea66a0d7b34b713c156962062c7d1584ee8bce9b"
+    },
+    "ordered_sequential_spans": [
+      {
+        "name": "header",
+        "offset_in_sequential_before": 0,
+        "before": "hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf\n",
+        "after": "hia-asm.v1 hepta.hia.program.kernel-buf.v1 selfhost_elf\n"
+      },
+      {
+        "name": "entry_signature",
+        "offset_in_sequential_before": 101,
+        "before": "fn native_tcp6_retransmit_clock_sample(start_owner:readbuf,start_output:mutbuf,start_timer:mutbuf,start_clock_state:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\n",
+        "after": "fn native_tcp6_retransmit_clock_sample(start_owner:readbuf,start_output:mutbuf,start_timer:mutbuf) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\n"
+      },
+      {
+        "name": "start_parameters",
+        "offset_in_sequential_before": 264,
+        "before": "block start(start_owner:readbuf,start_output:mutbuf,start_timer:mutbuf,start_clock_state:u64)\n",
+        "after": "block start(start_owner:readbuf,start_output:mutbuf,start_timer:mutbuf)\n"
+      },
+      {
+        "name": "shape_phi",
+        "offset_in_sequential_before": 923,
+        "before": "  branch shapes_valid operation(start_owner,start_output,start_timer,start_clock_state) refused()\n",
+        "after": "  branch shapes_valid operation(start_owner,start_output,start_timer) refused()\n"
+      },
+      {
+        "name": "operation_parameters",
+        "offset_in_sequential_before": 1003,
+        "before": "block operation(op_owner:readbuf,op_output:mutbuf,op_timer:mutbuf,op_clock_state:u64)\n",
+        "after": "block operation(op_owner:readbuf,op_output:mutbuf,op_timer:mutbuf)\n"
+      },
+      {
+        "name": "operation_phi",
+        "offset_in_sequential_before": 1542,
+        "before": "  branch operation_valid sample(op_owner,op_output,op_timer,op_clock_state,operation_value) refused()\n",
+        "after": "  branch operation_valid sample(op_owner,op_output,op_timer,operation_value) refused()\n"
+      },
+      {
+        "name": "sample_parameters",
+        "offset_in_sequential_before": 1629,
+        "before": "block sample(sample_owner:readbuf,sample_output:mutbuf,sample_timer:mutbuf,sample_clock_state:u64,sample_operation:u64)\n",
+        "after": "block sample(sample_owner:readbuf,sample_output:mutbuf,sample_timer:mutbuf,sample_operation:u64)\n"
+      },
+      {
+        "name": "fixed_clock_address",
+        "offset_in_sequential_before": 1726,
+        "before": "  sampled_epoch:u64 = call(sample_clock_state) {\"function\":\"f13\"}\n",
+        "after": "  fixed_clock_state:u64 = const() {\"value\":5373952}\n  sampled_epoch:u64 = call(fixed_clock_state) {\"function\":\"f13\"}\n"
+      }
+    ],
+    "whole_forward_equal": true,
+    "whole_inverse_equal": true,
+    "reason": "Remove the seventh view-register word and select the implemented buffer-export profile. Use the exact clock_admit address internally."
+  },
+  "syntax_relations": {
+    "counts": {
+      "functions": 24,
+      "blocks": 136,
+      "operations": 1362,
+      "calls": 204,
+      "edges": 157,
+      "phi_arguments": 430
+    },
+    "global_SSA": [
+      {
+        "function": "native_tcp6_retransmit_clock_sample",
+        "blocks": 6,
+        "definitions": 42
+      },
+      {
+        "function": "tcp6_retransmit",
+        "blocks": 3,
+        "definitions": 25
+      },
+      {
+        "function": "rt_main",
+        "blocks": 28,
+        "definitions": 322
+      },
+      {
+        "function": "rt_initialize",
+        "blocks": 4,
+        "definitions": 72
+      },
+      {
+        "function": "rt_valid",
+        "blocks": 1,
+        "definitions": 92
+      },
+      {
+        "function": "rt_identity",
+        "blocks": 5,
+        "definitions": 45
+      },
+      {
+        "function": "rt_sync",
+        "blocks": 5,
+        "definitions": 119
+      },
+      {
+        "function": "rt_epochs",
+        "blocks": 1,
+        "definitions": 34
+      },
+      {
+        "function": "rt_emit",
+        "blocks": 7,
+        "definitions": 212
+      },
+      {
+        "function": "rt_owner_state",
+        "blocks": 16,
+        "definitions": 312
+      },
+      {
+        "function": "rt_bound_peer",
+        "blocks": 8,
+        "definitions": 86
+      },
+      {
+        "function": "rt_owner_get",
+        "blocks": 4,
+        "definitions": 27
+      },
+      {
+        "function": "rt_owner_zero_check",
+        "blocks": 5,
+        "definitions": 18
+      },
+      {
+        "function": "tc_get",
+        "blocks": 4,
+        "definitions": 27
+      },
+      {
+        "function": "tc_put",
+        "blocks": 4,
+        "definitions": 25
+      },
+      {
+        "function": "tc_netput",
+        "blocks": 4,
+        "definitions": 29
+      },
+      {
+        "function": "tc_zero_check",
+        "blocks": 5,
+        "definitions": 18
+      },
+      {
+        "function": "tc_zero",
+        "blocks": 4,
+        "definitions": 15
+      },
+      {
+        "function": "tc_sum_output",
+        "blocks": 5,
+        "definitions": 39
+      },
+      {
+        "function": "clock_status",
+        "blocks": 1,
+        "definitions": 4
+      },
+      {
+        "function": "clock_admit",
+        "blocks": 6,
+        "definitions": 88
+      },
+      {
+        "function": "f13",
+        "blocks": 8,
+        "definitions": 72
+      },
+      {
+        "function": "irq_load",
+        "blocks": 1,
+        "definitions": 12
+      },
+      {
+        "function": "irq_store",
+        "blocks": 1,
+        "definitions": 11
+      }
+    ],
+    "all_typed_calls": 204,
+    "typed_phi_edges": 157,
+    "new_entry": {
+      "blocks": 6,
+      "operations": 26,
+      "typed_calls": 3,
+      "edges": 6,
+      "global_definitions": 42
+    },
+    "method": {
+      "path": "validation/tcp6-retransmit-clock-sample-source-8180/source-text-revision-02.mjs",
+      "git_blob": "493f6bf765bf45bdcb186b6381ac096cbf20f0e8",
+      "bytes": 16719,
+      "sha256": "5aa2ab49512b2913264958bd4f258cd6549def569e5688d1fdb452bcffe79b13"
+    },
+    "result": {
+      "path": "validation/tcp6-retransmit-clock-sample-source-8180/source-text-revision-02.json",
+      "git_blob": "eb98937271d88ee0b3003669daa4a5d4c9187bc6",
+      "bytes": 127811,
+      "sha256": "3470e77a2703e8243faa679676ffb0d8b1085e6a18320b7438fcfdcda80bc03e"
+    },
+    "inherited_body_semantics_not_reexecuted": true
+  },
+  "existing_callsite_sources": {
+    "tcp_rt_call": {
+      "role": "tcp_observer",
+      "path": "tests/fixtures/tcp6_retransmit_observer.inc.S",
+      "git_blob": "4bb6a49cb4fb6c4c3e2c7ce03468a787413c256b",
+      "bytes": 3090,
+      "sha256": "02629530b8b09e60cb967c233b832aff6911043318f37dddd7c02544a427b36f"
+    },
+    "clock_sample": {
+      "role": "clock_observer",
+      "path": "tests/fixtures/net_pit_clock_observer.inc.S",
+      "git_blob": "94d68418c8088410b9f6765a902db006317f5612",
+      "bytes": 5542,
+      "sha256": "1ab01f6191bc0242f0c50cc720f068ca942e1460ec82603e6df18ffd9c67ac66"
+    },
+    "scope": "Existing assembly establishes the sample-to-retransmission boundary. It was not copied, changed or run. The new HIA-level join leaves default fixtures selected as before."
+  },
+  "dependencies": {
+    "clock_initialization": "Rolling provider/deadline initializer remain separate; their state and headroom requirements are not established by sampling.",
+    "profile_basis": {
+      "path": "validation/tcp6-retransmit-clock-sample-source-8180/abi-lowering-basis.json",
+      "git_blob": "783d9c7f4044ccc55d89488e0ebbb77019945d75",
+      "bytes": 15916,
+      "sha256": "635f5f2a135c8b23483bf3f0e6c85ac32f38de6e78f652cf28a1a1d1e42a0f64"
+    },
+    "unqualified": [
+      "new compilation",
+      "emitted object metadata",
+      "machine ABI",
+      "machine semantics",
+      "physical authority",
+      "default activation",
+      "runtime scheduling"
+    ]
+  },
+  "scope": "Finite complete-source text relations only; no HIA evaluator or compiler correctness claim."
+}
