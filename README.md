@@ -117,15 +117,35 @@ archive. Its normal/process SIGKILL outcomes remain unqualified; later-source
 success does not rewrite those historical results.
 
 The [current gap audit](docs/full-hia-rewrite-gap-audit-20261214.md) records
-413 HIA source files, including the separate import-preparation component, and the remaining whole-Linux obligations. The complete
-rewrite remains **HOLD**.
+424 HIA source files, including the task-domain, callback-dispatch and
+timer-activation components, and the remaining whole-Linux obligations. The
+complete rewrite remains **HOLD**.
 
-The [cross-branch audit](docs/hia-branch-integration-audit-20261218.md) also
-identifies existing task authority/pool and wait4/waitid implementations that
-have not entered this main line. The two exact branch-tree comparisons retain
-39 conflict-free task/pool source additions and 42 overlapping source paths
-on the wider runtime branch. Their original implementations and evidence are
-being reviewed for integration before further process work is written.
+The [cross-branch audit](docs/hia-branch-integration-audit-20261218.md) identified
+existing task authority, paired-pool and versioned task-memory implementations.
+These reviewed components and their fresh evidence are now on main. Reconciliation
+of the wider wait/runtime branch and activation in the default disk-init kernel
+remain separate integration work.
+
+### Task-memory and timer components integrated on main
+
+The following completed batches extend the runtime97 source baseline. Their
+component and guest scopes are recorded with the original reports.
+
+| Integrated layer | Completed evidence | Current integration boundary |
+| --- | --- | --- |
+| [Task authority and paired pool](docs/task-lifecycle-runtime97-integration-20261218.md) | 7,827 authority calls, 1,636 pool calls, and 16 actual PC/Q35 task-pair guest boots | The task-pair fixture exercises wait/exit and blocked-parent continuation; default disk-init scheduling remains separate |
+| [Task-domain owner and paging](docs/task-domain-runtime97-integration-20261218.md) | 2,381 owner calls and 4,724 paging calls with complete ordinary-buffer readback | Live physical ownership and selected address-space activation remain to be connected |
+| [Versioned VM graphs](docs/task-domain-vm-runtime97-integration-20261218.md) | Four complete native graphs; 4,461 state calls | State, request, transition and workspace records retain their separate versioned contracts |
+| [VM request](docs/task-domain-vm-request-runtime97-20261218.md) | 4,600 attempted/returned calls, complete journal replay, 12,504 allocated roots and 1,296 address reuses | The request result prepares a private transition; it does not publish a live mapping |
+| [Task-memory CI](docs/native-task-memory-main-ci.md) | Main workflow preserves four original compile jobs and the two locally qualified state/request behavior jobs | Workflow-definition checks have passed; each remote execution retains its own status |
+| [Timer caller and coordinator](docs/native-disk-init-timer-activate.md) | Released timer-import profile, complete two-object graph, 882 host entries including 24 compiled controls | Full timer-activation image and guest qualification remain separate |
+
+The main task-memory workflow keeps the original object, model, stack and
+same-source assertions. Its six native jobs depend on an additional definition
+check that reconstructs the complete original job bodies. The callback-dispatch
+component likewise has its own completed ordinary-host evidence; integrating
+that dispatcher into the default image requires fresh image and guest checks.
 
 ## Previously completed runtime qualification and component scope
 
