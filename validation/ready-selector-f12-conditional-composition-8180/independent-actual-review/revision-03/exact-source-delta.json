@@ -1,0 +1,43 @@
+{
+  "schema": "heptakernel.f12-independent-review-RET-boundary-revision.v1",
+  "old_source": {
+    "bytes": 76046,
+    "sha256": "d2134ea53d0a3ef52ef0e76fa66174b62292d4b84e7e531e53c20ee6a695e088",
+    "git_blob": "df21ab24283005f33b018bf39551c5a37c4a13ff"
+  },
+  "new_source": {
+    "bytes": 76736,
+    "sha256": "2faab767611b7678ad16ac0009197d43bed3f02760515b9daf4aea890f239a50",
+    "git_blob": "2afc319b249bc2d47da3a86ac00a606f1c769dbb"
+  },
+  "changes": [
+    {
+      "before": "OUT = ROOT / \"data-02\"",
+      "after": "OUT = ROOT / \"data-03\""
+    },
+    {
+      "before": "def graph_edges(records):\n    out = set()\n    for edge in records:\n        demand(type(edge) is dict and type(edge[\"from\"]) is int\n               and type(edge[\"to\"]) in (int, str), \"saved edge shape\")\n        pair = (edge[\"from\"], edge[\"to\"])\n        demand(pair not in out, \"no duplicate saved edge\")\n        out.add(pair)\n    return out\n",
+      "after": "def graph_edges(records):\n    out = set()\n    for edge in records:\n        demand(type(edge) is dict and type(edge[\"from\"]) is int\n               and 0 <= edge[\"from\"] < 100000, \"bounded saved edge origin\")\n        target = edge[\"to\"]\n        if type(target) is int:\n            demand(0 <= target < 100000, \"bounded saved edge target\")\n        else:\n            demand(type(target) is str and target in\n                   (\"#UD\", \"return\", \"return_to_caller\", \"pre_LOCK_boundary\"), \"finite boundary token\")\n            if target == \"return_to_caller\":\n                demand(edge[\"from\"] in (24992, 25032, 25072)\n                       and edge.get(\"kind\") == \"return\"\n                       and edge.get(\"return_address_and_CET_validity_proved\") is False,\n                       \"only original three unqualified architectural RET boundary aliases\")\n                target = \"return\"\n        pair = (edge[\"from\"], target)\n        demand(pair not in out, \"no duplicate normalized saved edge\")\n        out.add(pair)\n    return out\n"
+    }
+  ],
+  "full_forward_inverse_equal": true,
+  "original_v2_failure": {
+    "bytes": 16347,
+    "sha256": "a376ac612916f25b9e03d48d86a6bd4ce2f614439ab5c23ec7e326ac9997b2e1",
+    "git_blob": "8b9d44d00c96d22f25e123109daa266e198c8d71"
+  },
+  "original_v2_terminal": "0d21bf",
+  "fixed_input_count": 36,
+  "fixed_input_bytes": 9244108,
+  "budgets_unchanged": true,
+  "new_version_calls": 0,
+  "prior_versions_repeated": false,
+  "scope": "Only strict finite saved-edge vocabulary normalization at the three existing unqualified RET boundaries. No raw bytes, addresses, source paths, target or CET facts changed.",
+  "saved_schema_diagnostic": {
+    "chunk_id": "8fceb4",
+    "wall_time_seconds": 0.000035674,
+    "exit_code": 0,
+    "original_token_count": 385,
+    "output": "{\"prefix_count\": 281, \"prefix_noninteger_edges\": [{\"coverage\": \"architectural_terminal\", \"from\": 22911, \"kind\": \"trap_terminal\", \"target_instruction_decoded_here\": false, \"to\": \"#UD\"}, {\"coverage\": \"architectural_terminal\", \"from\": 23184, \"kind\": \"trap_terminal\", \"target_instruction_decoded_here\": false, \"to\": \"#UD\"}, {\"coverage\": \"architectural_terminal\", \"from\": 23311, \"kind\": \"trap_terminal\", \"target_instruction_decoded_here\": false, \"to\": \"#UD\"}], \"suffix_count\": 239, \"suffix_noninteger_edges\": [{\"coverage\": \"architectural_trap_boundary\", \"from\": 24490, \"kind\": \"trap\", \"target_decoded_here\": false, \"to\": \"#UD\"}, {\"coverage\": \"architectural_trap_boundary\", \"from\": 24762, \"kind\": \"trap\", \"target_decoded_here\": false, \"to\": \"#UD\"}, {\"coverage\": \"architectural_trap_boundary\", \"from\": 24794, \"kind\": \"trap\", \"target_decoded_here\": false, \"to\": \"#UD\"}, {\"coverage\": \"architectural_trap_boundary\", \"from\": 24866, \"kind\": \"trap\", \"target_decoded_here\": false, \"to\": \"#UD\"}, {\"coverage\": \"architectural_return_boundary\", \"from\": 24992, \"kind\": \"return\", \"return_address_and_CET_validity_proved\": false, \"target_decoded_here\": false, \"to\": \"return_to_caller\"}, {\"coverage\": \"architectural_return_boundary\", \"from\": 25032, \"kind\": \"return\", \"return_address_and_CET_validity_proved\": false, \"target_decoded_here\": false, \"to\": \"return_to_caller\"}, {\"coverage\": \"architectural_return_boundary\", \"from\": 25072, \"kind\": \"return\", \"return_address_and_CET_validity_proved\": false, \"target_decoded_here\": false, \"to\": \"return_to_caller\"}]}\n"
+  }
+}
