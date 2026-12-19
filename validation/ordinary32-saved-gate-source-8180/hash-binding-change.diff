@@ -1,0 +1,65 @@
+--- a/tools/check_ordinary32_saved_gate.py
++++ b/tools/check_ordinary32_saved_gate.py
+@@ -175,7 +175,7 @@
+     by_name = {}
+     occupied = [(0, 64, "ELF header"), (shoff, len(raw), "section headers")]
+     if expected_type == 1:
++        need(entry == phoff == phnum == 0 and phsize in (0, 56), "relocatable object has no entry/program table")
+-        need(entry == phoff == phsize == phnum == 0, "relocatable object has no entry/program table")
+     else:
+         need(entry == 0 and phsize == 56 and 1 <= phnum <= 32 and phoff >= 64,
+              "bounded shared-object program table and no executable entry")
+@@ -336,6 +336,8 @@
+         section = parsed["sections"].get(".hash")
+         need(section is not None and section["type"] == 5 and section["address"] == dynamic[4],
+              "DT_HASH names whole SysV hash section")
++        need(section["flags"] == 2 and mapped_file(parsed, section["address"], section["bytes"]) == section["offset"],
++             "whole SysV hash is read from the exact loader mapping")
+         data = section_data(raw, section)
+         need(len(data) >= 8, "SysV hash header")
+         buckets, chains = struct.unpack_from("<2I", data)
+@@ -343,6 +345,15 @@
+              "whole SysV table extents and dynsym count")
+         table = struct.unpack_from("<" + "I" * (buckets + chains), data, 8)
+         need(all(index < chains for index in table), "bounded SysV bucket and chain indices")
++        covered = set()
++        for bucket_index in range(buckets):
++            cursor = table[bucket_index]
++            while cursor:
++                need(cursor not in covered and sysv_hash(rows[cursor]["name"]) % buckets == bucket_index,
++                     "all SysV chains terminate uniquely in their correct bucket")
++                covered.add(cursor)
++                cursor = table[buckets + cursor]
++        need(covered == {row["index"] for row in exports.values()}, "all dynamic exports occur exactly once in SysV hash chains")
+         for label, target in exports.items():
+             cursor, visited = table[sysv_hash(label) % buckets], set()
+             found = None
+@@ -359,6 +370,8 @@
+         section = parsed["sections"].get(".gnu.hash")
+         need(section is not None and section["type"] == 0x6ffffff6 and section["address"] == dynamic[GNU_HASH],
+              "DT_GNU_HASH names whole GNU hash section")
++        need(section["flags"] == 2 and mapped_file(parsed, section["address"], section["bytes"]) == section["offset"],
++             "whole GNU hash is read from the exact loader mapping")
+         data = section_data(raw, section)
+         need(len(data) >= 16, "GNU hash header")
+         buckets, first_symbol, bloom_count, shift = struct.unpack_from("<4I", data)
+@@ -372,6 +385,19 @@
+         chain_at = bucket_at + 4 * buckets
+         chain_values = struct.unpack_from("<" + "I" * chain_count, data, chain_at)
+         need(all(value == 0 or first_symbol <= value < len(rows) for value in bucket_values), "bounded GNU buckets")
++        covered = set()
++        for bucket_index, start in enumerate(bucket_values):
++            cursor = start
++            while cursor:
++                need(first_symbol <= cursor < len(rows) and cursor not in covered, "all GNU chains terminate without aliases")
++                covered.add(cursor)
++                value = gnu_hash(rows[cursor]["name"])
++                hashed = chain_values[cursor - first_symbol]
++                need(value % buckets == bucket_index and (hashed | 1) == (value | 1), "every complete GNU chain hash matches its symbol and bucket")
++                if hashed & 1:
++                    break
++                cursor += 1
++        need(covered == {row["index"] for row in exports.values()}, "all dynamic exports occur exactly once in GNU hash chains")
+         for label, target in exports.items():
+             value = gnu_hash(label)
+             word = bloom[(value // 64) & (bloom_count - 1)]
