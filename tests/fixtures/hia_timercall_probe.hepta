@@ -1,0 +1,76 @@
+hia-asm.v1 hepta.hia.program.timercall.v1 selfhost_elf
+exports(timercall_probe)
+import native_disk_init_timer_start(u64,u64,u64) -> (u64) effects(privilege,read,write,trap)
+import subview_copy_provider(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn timercall_probe(state:mutbuf,destination:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(state:mutbuf,destination:mutbuf)
+  zero:usize = const() {"value":0}
+  eight:usize = const() {"value":8}
+  sixteen:usize = const() {"value":16}
+  forty_eight:usize = const() {"value":48}
+  sixty_four:usize = const() {"value":64}
+  request:readbuf = borrow.read_range(state,zero,sixty_four)
+  receipt:mutbuf = borrow.mut_range(state,sixty_four,sixty_four)
+  state_address:u64 = call(request,zero) {"function":"timercall_read_word"}
+  descriptor:u64 = call(request,eight) {"function":"timercall_read_word"}
+  irq_top:u64 = call(request,sixteen) {"function":"timercall_read_word"}
+  timer:u64 = call(state_address,descriptor,irq_top) {"function":"timercall_invoke"}
+  saved:u32 = call(receipt,zero,timer) {"function":"timercall_write_word"}
+  copied:u64 = call(request,destination) {"function":"subview_copy_provider"}
+  _ = loan.end(receipt)
+  _ = loan.end(request)
+  result:u64 = bit.xor(timer,copied)
+  ret(result)
+end
+fn timercall_invoke(state_address:u64,descriptor:u64,irq_top:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(state_address:u64,descriptor:u64,irq_top:u64)
+  result:u64 = call(state_address,descriptor,irq_top) {"function":"native_disk_init_timer_start"}
+  ret(result)
+end
+fn timercall_read_word(work:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:readbuf,at:usize)
+  timercall_v147:usize = const() {"value":0}
+  timercall_v148:u64 = const() {"value":0}
+  jump loop(work,at,timercall_v147,timercall_v148)
+block loop(timercall_loop_work:readbuf,timercall_loop_at:usize,timercall_loop_index:usize,timercall_loop_word:u64)
+  timercall_v149:usize = const() {"value":8}
+  timercall_v150:bool = compare.lt(timercall_loop_index,timercall_v149)
+  branch timercall_v150 byte(timercall_loop_work,timercall_loop_at,timercall_loop_index,timercall_loop_word) done(timercall_loop_word)
+block byte(timercall_byte_work:readbuf,timercall_byte_at:usize,timercall_byte_index:usize,timercall_byte_word:u64)
+  timercall_v151:usize = int.add.wrap(timercall_byte_at,timercall_byte_index)
+  timercall_v152:usize = const() {"value":8}
+  timercall_v153:usize = int.mul.wrap(timercall_byte_index,timercall_v152)
+  timercall_v154:u64 = int.cast(timercall_v153) {"mode":"wrap"}
+  timercall_v155:u8 = buffer.load(timercall_byte_work,timercall_v151)
+  timercall_v156:u64 = int.cast(timercall_v155) {"mode":"wrap"}
+  timercall_v157:u64 = int.shl.checked(timercall_v156,timercall_v154)
+  timercall_v158:u64 = bit.or(timercall_byte_word,timercall_v157)
+  timercall_v159:usize = const() {"value":1}
+  timercall_v160:usize = int.add.wrap(timercall_byte_index,timercall_v159)
+  jump loop(timercall_byte_work,timercall_byte_at,timercall_v160,timercall_v158)
+block done(timercall_done_word:u64)
+  ret(timercall_done_word)
+end
+fn timercall_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  timercall_v161:usize = const() {"value":0}
+  jump loop(work,at,timercall_v161,value)
+block loop(timercall_loop_work:mutbuf,timercall_loop_at:usize,timercall_loop_index:usize,timercall_loop_word:u64)
+  timercall_v162:usize = const() {"value":8}
+  timercall_v163:bool = compare.lt(timercall_loop_index,timercall_v162)
+  branch timercall_v163 byte(timercall_loop_work,timercall_loop_at,timercall_loop_index,timercall_loop_word) done(timercall_loop_word)
+block byte(timercall_byte_work:mutbuf,timercall_byte_at:usize,timercall_byte_index:usize,timercall_byte_word:u64)
+  timercall_v164:usize = int.add.wrap(timercall_byte_at,timercall_byte_index)
+  timercall_v165:usize = const() {"value":8}
+  timercall_v166:usize = int.mul.wrap(timercall_byte_index,timercall_v165)
+  timercall_v167:u64 = int.cast(timercall_v166) {"mode":"wrap"}
+  timercall_v168:u64 = int.shr.checked(timercall_byte_word,timercall_v167)
+  timercall_v169:u8 = int.cast(timercall_v168) {"mode":"wrap"}
+  _ = buffer.store(timercall_byte_work,timercall_v164,timercall_v169)
+  timercall_v170:usize = const() {"value":1}
+  timercall_v171:usize = int.add.wrap(timercall_byte_index,timercall_v170)
+  jump loop(timercall_byte_work,timercall_byte_at,timercall_v171,timercall_byte_word)
+block done(timercall_done_word:u64)
+  timercall_v172:u32 = const() {"value":0}
+  ret(timercall_v172)
+end
