@@ -198,24 +198,41 @@ The [revised source](validation/ready-selector-f12-conditional-composition-8180/
 now checks the exact interval and u64 metadata. Its
 [independent saved-schema review](validation/ready-selector-f12-conditional-composition-8180/independent-review/source-revision-02/READY.json)
 checks 13 complete saved JSON inputs and 73 schema groups. The original
-failure remains recorded; the revised composition checker has not run.
+failure remains recorded. The [revised first composition result](validation/ready-selector-f12-conditional-composition-8180/actual-02/README.md)
+returned exit zero and joins all 505 instructions / 3,060 bytes and 520 CFG
+edges: 477 preinstructions, the written normal CAS event and 27 tail instructions.
+Five invalid routes and two event routes with two equality cases retain every
+one of the eleven original premises. The complete result, twenty inputs,
+method and original process records are retained; independent actual review
+is pending.
 
 The [complete f11 raw decode](validation/ready-selector-f11-data-decode-8180/actual-01/README.md)
-covers 334 instructions, 1,919 bytes and 344 CFG edges. The
-[complete f10 raw decode](validation/ready-selector-f10-data-decode-8180/actual-01/README.md)
-covers 400 instructions, 2,539 bytes and 409 CFG edges. Both have retained
-original terminal records and independent saved-data review. These results
-establish raw decoding and control-flow coverage. The
-[f11 pre-atomic checker](validation/ready-selector-f11-pre-atomic-refinement-source-8180/README.md)
-has complete source review and remains unrun.
+covers 334 instructions, 1,919 bytes and 344 CFG edges. Its
+[first pre-atomic result](validation/ready-selector-f11-pre-atomic-refinement-8180/actual-01/README.md)
+returned exit zero after transferring 306 instructions / 1,768 bytes and
+retaining LOCK at 19811 as the cut. The complete 3,625,689-byte result and
+all twenty archive members are retained; independent actual review is pending.
+The [f11 post-CAS tail](validation/ready-selector-f11-post-cas-tail-source-8180/actual-01/README.md)
+covers 27 instructions / 146 bytes and 28 edges under the normal primitive
+and return premises. Its independent saved-data review is adopted, including
+the first reviewer's preserved schema failure and the revised successful review.
+The [first complete CF/ZF analysis](validation/ready-selector-f11-flags-8180/actual-01/README.md)
+returned exit zero with all 25 reads at 23 sites must-defined. It retains
+zero/one/many shift counts and treats all six CAS flags as unconstrained.
+Independent actual review and the complete f11 composition remain pending.
 
-Work continues on the f11 post-CAS tail and f10's three call interfaces.
-Atomic target isolation must also cover f10's complete live parent frame and
-return-control cells. The current local executor is offline; new local
-checks require fresh source, input and output observations. GitHub
-publication and saved-data review remain available.
-Concrete memory mappings, physical aliasing, CET state, CAS/IRQ/concurrency
-and all seventeen whole-system completion gates remain open.
+The [complete f10 raw decode](validation/ready-selector-f10-data-decode-8180/actual-01/README.md)
+covers 400 instructions, 2,539 bytes and 409 CFG edges. The
+[three call interfaces](validation/ready-selector-f10-call-interfaces-source-8180/actual-01/READY.json)
+and their independent review bind all thirteen argument payloads and full-u64
+results across 51 instructions / 327 bytes. Complete caller value refinement
+remains in progress. Atomic target isolation must include the full live parent
+frame [-1808,16), return-control cells and complete transitive child activations.
+
+A fresh executor has completed fixed saved-data restoration and the new scoped
+analyses above. Original failures, unknown jobs and stopped execution paths
+are preserved. Concrete memory mappings, physical aliasing, CET state,
+CAS/IRQ/concurrency and all seventeen whole-system completion gates remain open.
 
 The new Kbuild inventory entry point and its workflow source are now adopted.
 An actual invocation consumed nine complete original ledgers, independently
