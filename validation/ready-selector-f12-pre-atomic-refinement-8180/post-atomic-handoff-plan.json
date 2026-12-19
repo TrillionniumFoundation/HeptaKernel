@@ -1,0 +1,132 @@
+{
+  "schema": "heptakernel.ready-f12-pre-atomic-to-normal-tail-plan.v1",
+  "status": "SAVED_PRESTATE_CONNECTION_PLAN_NOT_ATOMIC_OR_FENCE_QUALIFICATION",
+  "exact_object": {
+    "role": "object",
+    "bytes": 73120,
+    "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469",
+    "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd",
+    "complete_postread_equal": true
+  },
+  "exact_function": "f12",
+  "machine_boundary": {
+    "text_offset": 24882,
+    "raw_hex": "f0480fb10a",
+    "next_offset": 24887,
+    "instruction_transferred_by_pretheorem": false
+  },
+  "symbolic_parameters": {
+    "a": "source compensate.address",
+    "e": "source compensate.afterword (expected)",
+    "d": "source compensate.restored (desired)",
+    "q": "u64 value observed by the separately assumed normal CMPXCHG event; never identified with the entry before argument"
+  },
+  "required_prestate": {
+    "registers": {
+      "RDX": "a",
+      "RAX": "e",
+      "RCX": "d",
+      "RBP": "P",
+      "RSP": "P-2224"
+    },
+    "frame_cells": [
+      {
+        "span": [
+          -1552,
+          -1544
+        ],
+        "value": "e",
+        "source_variable": "afterword"
+      },
+      {
+        "span": [
+          -1568,
+          -1560
+        ],
+        "value": "d",
+        "source_variable": "restored"
+      },
+      {
+        "span": [
+          -1376,
+          -1368
+        ],
+        "value": "a",
+        "source_variable": "address"
+      },
+      {
+        "span": [
+          -8,
+          0
+        ],
+        "value": "original output pointer"
+      },
+      {
+        "span": [
+          0,
+          8
+        ],
+        "value": "original saved caller BP"
+      },
+      {
+        "span": [
+          8,
+          16
+        ],
+        "value": "original incoming return address"
+      }
+    ],
+    "proof_input": "The original 5aa552 result retains every assignment, the compensate trace and boundary operands. A future independent saved-result join must identify the last writes and absence of intervening overwrites; the plan is not a replacement for that join."
+  },
+  "memory_geometry": {
+    "complete_activation": [
+      -4432,
+      16
+    ],
+    "caller_private_frame": [
+      -2224,
+      0
+    ],
+    "caller_saved_BP": [
+      0,
+      8
+    ],
+    "caller_incoming_return": [
+      8,
+      16
+    ],
+    "child_and_nested_activation": [
+      -4432,
+      -2224
+    ],
+    "coordinates": "relative to P",
+    "private_frames_and_control_preserved_through_normal_primitive": true,
+    "external_atomic_target": "[a,a+8) must have the distinct physical mapping/permissions/lifetime and nonalias authority required by the normal primitive and must be isolated from code, complete activation, arguments and output. This is an added future premise, not a consequence of a!=0, a<2^47 or a&7==0."
+  },
+  "normal_primitive": {
+    "reference_git_blob": "522a4eeb8b7ab77b69f53dd2760ffa20f61b7c65",
+    "role": "Explicit assumption only; no execution or hardware qualification",
+    "RAX_after_normal_event": "q",
+    "private_frame_after_normal_event": "unchanged",
+    "required_registers_after_normal_event": [
+      "RBP=P",
+      "RSP=P-2224"
+    ],
+    "flags_after_normal_event": "May be forgotten for a conservative tail proof; later reads must have fresh writers",
+    "other_volatile_registers": "May be forgotten; do not assume the helper or primitive preserves values without an explicit contract",
+    "write_semantics": "The separate normal primitive contract is responsible for equal expected -> desired and unequal -> event value writeback, including failure write access."
+  },
+  "tail_obligations": [
+    "The exact post-CAS MOV stores observed RAX into seen and the later comparison reloads the saved expected e, independently of flags left by CMPXCHG.",
+    "Trace the actual source branch Q==expected to either the exact normal MFENCE and success 0 or the stale 66 path.",
+    "Retain the output pointer, saved BP, incoming return and all needed private cells; verify complete qword output and normal epilogue for each return.",
+    "Normal MFENCE completion and its physical ordering remain explicit assumptions; normal event q==e alone is insufficient for return 0.",
+    "Retain the current strong no-asynchronous-entry/no-interrupt/no-concurrent-mutation/noninterference conditions. This plan supplies no SMP, ownership, mapping, fault or runtime authority."
+  ],
+  "scope": {
+    "new_proof_calls": 0,
+    "atomic_transfer": 0,
+    "target_execution": 0,
+    "hardware_observation": 0
+  }
+}
