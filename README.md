@@ -2,7 +2,7 @@
 
 ## Current HIA component checkpoint
 
-This checkpoint indexes twenty-four qualified component scopes. Each result is tied to its
+This checkpoint indexes twenty-seven qualified component scopes. Each result is tied to its
 original source, compiled object and retained native evidence. The project still
 has **17 whole-system gates** (12 in progress, five not implemented), **422 x86
 syscall-table rows** (39 in progress, 383 not implemented) and **347 source-family
@@ -35,6 +35,29 @@ obligations**. `full_rewrite_complete` and `inventory_complete` remain false.
 | Linux unsigned integer power | 2,531 returns in the retained original run | [Wrapping u64 power](docs/linux-int-pow.md) |
 | Checked Linux word-array jhash2 | 37,632 backed returns + 48 separate raw FFI probes | [Checked extent and full u64 return](docs/linux-jhash2-checked.md) |
 | Linux fixed-word jhash 1/2/3 | 56,832 complete returns | [Unsigned words, wrapping seed and full machine return](docs/linux-jhash-words.md) |
+| Linux signed nanoseconds to timespec64 / old-timeval64 | 312,840 typed calls | [Signed floor normalization, short-view precedence and complete allocation checks](validation/linux-ns-time-pair-native-8180/actual-01/README.md) |
+| HIA ready selector using fls64 | 345,052 calls; 7,100 scalar-mask cycles | [Explicit provider composition, idle/invalid results and complete linked bytes](validation/x86-ready-bit-scan-native-8180/actual-01/README.md) |
+| PIT epoch elapsed lower-bound timespec64 | 264,120 typed calls | [Same-generation precondition, rational oracle and complete backed allocations](validation/net-pit-elapsed-timespec64-native-8180/actual-01/README.md) |
+
+The three new ordinary C units each used existing HIA objects and one fresh GCC
+compile/link driver followed by one finite unit process. Time-pair validation
+checked 2,476 HIA text bytes and 672 metadata bytes; the ready composition
+checked both complete modules, 3,204 HIA text bytes, 1,664 metadata bytes and
+its sole external CALL relocation. The PIT composition checked 4,016 HIA text
+bytes, 1,344 metadata bytes and one time-pair provider CALL. All original files, terminal outputs and
+independent byte reviews are retained. These are finite component results;
+kernel time callers and scheduler integration remain open.
+
+The new `native_pit_epoch_elapsed_lower_timespec64` arithmetic adapter now
+compiles reproducibly and imports the time-pair provider. Its source model
+passed 159,610 cases, and two HIA compilations produced identical 3,056-byte
+objects. Its separate ordinary C unit passed 264,120 calls and compared
+35,656,200 bytes across complete backed allocations; all 22 original files and
+an independent saved-run review are retained. The elapsed bound requires two successful
+active reads from the same clock generation and quota.
+[PIT source and contract](validation/net-pit-elapsed-timespec64-source-8180/README.md),
+[original compilation](validation/net-pit-elapsed-timespec64-compile-8180/actual-01/README.md),
+[original native composition](validation/net-pit-elapsed-timespec64-native-8180/actual-01/README.md).
 
 Bit reversal passed three scalar exports with all **2,625 text bytes and 992
 metadata bytes** checked against the original object. Ethernet CRC reused the
@@ -74,7 +97,8 @@ retained.
 [Complete ten-component actual build](validation/hia-library-all-ten-8180/actual/README.md).
 
 The separate scalar inventory selected through `HIA_LIBRARY_MANIFEST` now
-contains **generic-qualified, bit-scan, reciprocal, swab and int-pow**. The
+contains **generic-qualified, bit-scan, reciprocal, swab, int-pow and
+ready-bit-scan**. The
 generic entry passed 20 fixture cases (11 acceptances, nine rejections) and two
 compiler calls. The selected bit-scan/reciprocal invocation passed 12 cases
 (eight acceptances, four rejections) and four compiler calls, reproducing
@@ -86,19 +110,29 @@ objects reproduce **4,968 object bytes, 2,448 text bytes and 1,024 metadata
 bytes**, with three exports and no imports or relocations. The complete
 63-member archive contains 42 original task files, seven audit files and
 fourteen directories. These selected invocations add no native or guest runs;
-the current five-entry `all` invocation remains unexecuted.
+the later complete six-entry `all` invocation passed twelve HIA compiler calls.
+All six double outputs match the catalog: 19,072 object bytes, 10,611 text
+bytes and 3,712 metadata bytes. The new ready entry resolves its `bit-scan`
+provider exactly once. All 53 original files are retained. This object build
+adds no runtime calls; ready's native composition is recorded separately above.
+[Complete six-component build](validation/hia-scalar-library-six-8180/actual-01/README.md).
+[Ready catalog adoption](validation/x86-ready-bit-scan-library-adoption-8180/README.md).
 [Generic build](validation/hia-scalar-library-build-8180/actual/READY.json),
 [bit-scan/reciprocal build](validation/hia-scalar-library-three-8180/actual/README.md),
 [SWAB/integer-power build](validation/hia-scalar-library-five-8180/README.md).
 
-A third ordinary-library inventory now covers **eight bitmap/time components**.
-Its 51-case fixture passed **17 acceptances and 34 rejections** with zero
+A third ordinary-library inventory now covers **nine bitmap/time components**,
+including the newly qualified `ns-time-pair`. The retained eight-component
+build's 51-case fixture passed **17 acceptances and 34 rejections** with zero
 subprocesses. Selecting seven targets introduced the `find-bit` provider
 exactly once; **16 HIA compiler calls** produced all eight expected objects.
 The totals are **50,016 object bytes, 32,945 text bytes, 9,856 metadata bytes,
 28 exports, two imports and two external CALL relocations**. This build
 exercises the new Boolean result and pure-effect admission while preserving
-strict integer type checks and the ten-component/twenty-call limit.
+strict integer type checks and the ten-component/twenty-call limit. The ninth
+entry and all previous selections passed the unchanged builder's data checks;
+its all-nine library build remains unrun.
+[Time-pair catalog adoption](validation/linux-ns-time-pair-library-adoption-8180/README.md).
 A fourth ordinary-library inventory contains the two qualified **jhash2**
 and **fixed-word jhash** source entries. Its ordinary-library build remains
 unexecuted. The integer and byte candidates have not yet been added to it.
@@ -142,11 +176,12 @@ transfer gap remains explicit.
 
 The **integer hash** and **checked byte jhash** sources and finite fixtures
 are now retained with independent arithmetic and source reviews. Their
-planned campaigns cover **479,625** and **60,360** HIA returns respectively.
-The integer fixture observes the complete machine return for its logical
-u32 export; the byte fixture distinguishes 60,312 legally backed returns
-from 48 separate no-backing FFI probes. Their HIA compilation, GCC build
-and native execution have not started. Neither component is included in
+frozen campaigns cover **479,625** and **60,360** HIA returns respectively.
+The original libexec-resolution run 50430077468 and both jobs now report
+completed/success. Complete original reports and artifact review are in
+progress; the current table does not infer native qualification from the
+server status. The original fixtures distinguish their backed-call and
+separate raw-FFI observation scopes. Neither component is yet included in
 the qualified table.
 [Integer hash contract](docs/linux-hash-integer.md),
 [checked byte jhash contract](docs/linux-jhash-checked.md).
@@ -190,6 +225,18 @@ archive members were checked. Subsequent bit-scan, reciprocal and selected
 scalar builds used current checks of those recovered inputs. The missing
 original scene, prior data-sealing failures and unknown operations remain
 recorded. [Recovery evidence](validation/qualification-data-recovery-new-scene-8180/recovery-report.json).
+
+The completed original model-data run preserves 2,182 cases and its
+78,769,183-byte wire digest. All ten saved result files and the original ZIP
+are retained; the wire body was not originally saved. The original provider
+artifact now supplies all 31 provider payloads, closing their custody gap.
+The separate original wait4 tool-resolution run failed before any subject
+attempt because its fixed GCC13 cc1 path was absent. Its complete report,
+all eleven scene files and original ZIP preserve that failure.
+[Model original evidence](validation/ordinary32-model-data-ci-8180/original-attempt-1/README.md),
+[model ZIP custody](validation/ordinary32-model-data-ci-8180/original-attempt-1/artifact-custody/README.md),
+[provider ZIP custody](validation/ordinary32-provider-data-ci-8180/actual/zip-custody-01/README.md),
+[wait4 original failure](validation/hia-wait4-nochild-tool-resolution-ci-8180/original-preflight-failure/README.md).
 
 Remaining work includes kernel caller adoption, evaluated Kconfig and
 configuration activation, final generated aliases/dispatch, architecture ABI
