@@ -1,0 +1,27 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_callback_dispatch)
+import native_disk_init_callback_finish(readbuf,mutbuf,u64) -> (u64) effects(read,write,trap)
+fn native_disk_init_callback_dispatch(frame:readbuf,runtime:mutbuf,frame_address:u64,bridge_status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(frame:readbuf,runtime:mutbuf,frame_address:u64,bridge_status:u64)
+  bridge_low:u32 = int.cast(bridge_status) {"mode":"wrap"}
+  terminal_low:u32 = const() {"value":16}
+  terminal:bool = compare.eq(bridge_low,terminal_low)
+  branch terminal exit_action() classify(frame,runtime,frame_address,bridge_status,bridge_low)
+block classify(classify_frame:readbuf,classify_runtime:mutbuf,classify_address:u64,classify_status:u64,classify_low:u32)
+  zero:u32 = const() {"value":0}
+  normal:bool = compare.eq(classify_low,zero)
+  branch normal finish(classify_frame,classify_runtime,classify_address) refused(classify_status)
+block finish(finish_frame:readbuf,finish_runtime:mutbuf,finish_address:u64)
+  status:u64 = call(finish_frame,finish_runtime,finish_address) {"function":"native_disk_init_callback_finish"}
+  reserved_action:u64 = const() {"value":16}
+  collision:bool = compare.eq(status,reserved_action)
+  branch collision provider_protocol_error() refused(status)
+block exit_action()
+  action:u64 = const() {"value":16}
+  ret(action)
+block provider_protocol_error()
+  protocol_error:u64 = const() {"value":18446744073709551545}
+  ret(protocol_error)
+block refused(refused_status:u64)
+  ret(refused_status)
+end
