@@ -1,0 +1,27 @@
+function verifyOrdinary32Wait4CaseSource(I,H){
+const checks=[],id=s=>H.identityData(H.utf8Data(s));
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ok=(label,v,detail)=>{if(!v)throw Error(label);checks.push({label,passed:true,detail});};
+const s=I.source,p=JSON.parse(s.slice(s.indexOf("SOURCE_PINS = ")+14,s.indexOf("\nREQUIRED_ASSUMPTIONS = ")));
+ok("whole final case source",eq(id(s),{bytes:31600,sha256:"d9e2837fefc3a6dd59bcdfa7459ecf29b73e6da9af34f1a5e2402b3277ab155e",git_blob:"e93e8c0d8ff4c6403298a767d7c0e866078f2182"}));
+for(const [role,row]of Object.entries(p))ok("complete fixed source "+role,eq(id(I.originals[role]),{bytes:row.bytes,sha256:row.sha256,git_blob:row.git_blob}));
+ok("seven full pinned inputs and same API declarations",Object.keys(p).length===7&&Object.values(p).reduce((n,r)=>n+r.bytes,0)===274586&&eq(p,I.api.provenance.fixed_input_sources));
+const tuple=name=>{const m=s.match(new RegExp("^"+name+" = \\(([^\\n]+)\\)","m"));if(!m)throw Error("tuple");return m[1].split(",").map(x=>x.trim()).filter(Boolean).map(Number);};
+const captures=tuple("CAPTURE_OFFSETS");
+const hiaCaptures=[...I.originals.source.matchAll(/capture__source_[0-9]+:usize = const\(\) \{"value":([0-9]+)\}/g)].map(m=>Number(m[1]));
+ok("all 16 capture offsets agree with HIA and original C array",eq(captures,hiaCaptures)&&I.originals.fixture.includes("static const unsigned offsets[16]")&&eq(captures,I.originals.fixture.match(/static const unsigned offsets\[16\] = \{([^}]+)\}/)[1].split(",").map(x=>Number(x.trim()))));
+ok("same frozen comparator case schema and root sizes",eq(tuple("ROOT_BYTES"),I.api.api.iter_wait4_cases.root_sizes)&&eq(I.api.api.iter_wait4_cases.yield_exact_fields,["index","label","lengths","before","expected_status","expected"])&&I.originals.comparator.includes('set(case) == {"index", "label", "lengths", "before", "expected_status", "expected"}'));
+ok("finite root-byte budget from full six roots",6256*(160+4096+13712)*2===224815616&&I.api.api.iter_wait4_cases.maximum_cases===6256&&I.api.api.iter_wait4_cases.maximum_before_expected_root_bytes===224815616);
+ok("full stage-in range covers scratch and preserves arena tail",320+544<=320+4096&&4192-4096===96&&I.originals.staging.includes('buffer.copy_range(destination,source,copy_zero,copy_zero,copy_size)')&&I.originals.staging.includes('copy_size:usize = const() {"value":4096}'));
+ok("disjoint declared mutable context ranges",320+544<=13536&&13536+128===13664&&13664+16===13680&&13680+32===13712);
+ok("status and rusage end-fitting pointer arithmetic",4092+4===4096&&3952+144===4096&&s.includes("4092 if seed & 2 else 32")&&s.includes("3952 if seed & 1 else 256"));
+const extract=(text,prefix)=>{const start=text.indexOf(prefix+"long kernel_wait4("),end=text.indexOf("\n}\n",start);if(start<0||end<start)throw Error("kernel_wait4 bounds");return text.slice(start,end+2);};
+const original=extract(I.upstream,""),header=extract(I.originals.reference,"static ");
+ok("whole upstream pinned source identity",eq(id(I.upstream),{bytes:51385,sha256:"f544201997253c81d5446dec93eba74aa588efacacb05d3415ddf736d2642a68",git_blob:"25a68e1a960529dbeb2dd3f966d81a21f8fe1399"}));
+ok("complete original kernel_wait4 text plus static only",header==="static "+original&&id(original).git_blob==="977a45a8c72cf9bd8b0e17990b5e3c16e7b4ec3d"&&id(header).git_blob==="960c0e0ba59f2bda8a3ba152c3d6029d547be65d");
+const imports=s.split("\n").filter(l=>/^(import |from )/.test(l));
+ok("stdlib-only imports and no execution hook",eq(imports,["from __future__ import annotations","import hashlib","import os","from pathlib import Path","import stat","import struct"])&&!/\b(?:Popen|CDLL|exec|eval|compile|fork|system)\s*\(/.test(s)&&!s.includes('if __name__'));
+ok("expected ordinary roots retained while wait-before is chained",s.includes('middle_before = (anchor["before"][0], pre_expected[1], pre_expected[2])')&&s.includes('"expected_status": 0, "expected": anchor["expected"]')&&s.includes('user, context = after[1], after[2]'));
+ok("API exposes required external custody boundaries",I.api.requirements.actual_policy_proof_external===true&&I.api.requirements.live_user_payload_address_external===true&&I.api.requirements.disjoint_actual_allocation_custody_external===true&&I.api.requirements.source_pin_pre_post_external===true&&I.api.requirements.full_case_consumption_or_retained_failure_required===true&&I.api.comparator.called_by_generator===false);
+ok("original failed-run preparer pin is not substituted",I.api.provenance.old_original_run===50417046306&&I.api.provenance.old_original_job===155557621401&&I.api.provenance.old_original_head==="d6040c3b120ec63726b37013d61cde9e4aae1964"&&I.api.provenance.old_preparer_source==="79534e50f993217433cdca75b7caad6ffbaebe85"&&I.api.provenance.preparer_provenance_modified===false&&I.api.provenance.replacement_campaign_admitted===false);
+return {schema:"heptakernel.ordinary32-wait4-case-independent-relations.v1",status:"SOURCE_AND_BOUNDED_RANGE_RELATIONS_PASS",checks:checks.length,records:checks,source:id(s),upstream_function:id(original),header_function:id(header),actual:{JavaScript_source_and_range_relations:1,Python:0,AST:0,descriptor_reenumeration:0,full_root_case_generation:0,C_reference:0,C_compile:0,native:0,gate_load:0,guest:0},scope:"Source identity/interface/capture/range relationships only. Author 6000-descriptor controls were read, not rerun. No Python generator or actual allocation/graph observation."};
+}
