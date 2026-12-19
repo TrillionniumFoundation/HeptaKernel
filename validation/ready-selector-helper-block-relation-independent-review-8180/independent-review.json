@@ -1,0 +1,303 @@
+{
+  "schema": "heptakernel.ready-helper-machine-block-independent-source-review.v1",
+  "status": "PASS_FINAL_CONDITIONAL_SOURCE_RELATION_AND_DISTINCT_ORIGINAL_DATA",
+  "reviewer": "ordinary32_recovery",
+  "reviewed_revisions": [
+    {
+      "git_blob": "044a6e8c734d1030016dcfc5125d8603ff20fd76",
+      "bytes": 47360,
+      "sha256": "29012abd464b4c56101efb4d5544036aedb745a0ac315eb9d177219be409e45e",
+      "coverage": "Whole source read"
+    },
+    {
+      "git_blob": "46d448eac48335b1b4384f7d8b41649144fe7ce2",
+      "bytes": 49863,
+      "sha256": "b482b28b23b2fbdc03c2322dcd018524cf1a5e208626885134486a44e42e0296",
+      "coverage": "Eight changed complete top-level text chunks read; 30 prior chunks byte-identical."
+    },
+    {
+      "git_blob": "e3cbdf0affb4d30c4a2c08d554396f165bf70c00",
+      "bytes": 50684,
+      "sha256": "2c120c5fc69bdc3401d03132866d3e5df07dab85fcf807ec195c8c3d408338b3",
+      "coverage": "All final invariant changes read; 34 prior top-level text chunks byte-identical."
+    },
+    {
+      "git_blob": "d97d78b9836e50188774209b9b6ef3957c18847e",
+      "bytes": 51446,
+      "sha256": "73922c79b397bb0d5f2517401364eb5dce5243c51ee5e109920bcd1cd06b87d4",
+      "coverage": "Exactly two changed lines read; full forward/inverse source transformations equal. Only activation metadata and one premise changed."
+    }
+  ],
+  "exact_context": {
+    "object": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd",
+    "HIA_source": "d4de068775008199b30699cd89f756220d5b8f6a",
+    "decoder_source": "69b9caa12ccec206af3151a5be086e4911b900a8",
+    "decoder_report": "fb1b5a91459a89ff393b1f25ea70b4e4550a2e6a",
+    "independent_decoder_peer": "286d1edf20d56007f8fa460c46a3d1101692e6bb",
+    "internal_ABI_study": "7fe000ca74ffa649fe3de9d1a8d9056a188aa3f2",
+    "machine_range": [
+      70373,
+      72371
+    ],
+    "function_boundary": 71924,
+    "instructions": 328,
+    "HIA_blocks": 13
+  },
+  "findings": [
+    {
+      "id": "QWORD_PARTIAL_OVERLAP",
+      "origin": "ROOT",
+      "state": "SOURCE_FIXED_IN_46d448",
+      "detail": "memkey requires exact safe integer offset divisible by 8; every emitted qword memory effect passes this check. frameLayout checks each eight-byte interval and pairwise separation. Cross-region physical nonaliasing remains a premise."
+    },
+    {
+      "id": "NEGATIVE_RELATIVE_IMMEDIATE_IDENTITY",
+      "origin": "ROOT",
+      "state": "SOURCE_FIXED_IN_46d448",
+      "detail": "Lossless raw JSON retains wide integers as BigInt. immediateValue compares signed/unsigned raw fields exactly and effective_value modulo 2^64. Relative control permits only 8/32-bit displacements and uses the signed value for the target."
+    },
+    {
+      "id": "BLOCK_EXIT_FRAME_INVARIANTS",
+      "origin": "ordinary32_recovery",
+      "state": "SOURCE_FIXED_IN_e3cbdf0",
+      "detail": "At goto boundaries the checker collects typed arguments but must also reestablish RBP/RSP, saved output/BP/return cells and no external-result write before the next stateFor reset. This is a checker composition obligation; no fixed-binary counterexample was claimed.",
+      "resolution": "liveBlockInvariant checks all goto/trap exits and prologue→start before new state construction; normal ret additionally checks saved output. RBP/RSP, output/BP/return cells and no premature external output write are covered."
+    },
+    {
+      "id": "TRANSITIVE_EXTERNAL_REGION_ISOLATION",
+      "origin": "ordinary32_recovery",
+      "state": "SOURCE_CLARIFIED_IN_e3cbdf0_AND_d97d78",
+      "detail": "External argument/result physical isolation must cover the complete nested may-write footprint including CALL control and f39 locals, not only f38 local memory. The v3 footprint enumerates these ranges; the premise should explicitly point to their union."
+    },
+    {
+      "id": "READ_ONLY_INCOMING_RETURN_EXCLUDED_FROM_WRITE_SET",
+      "origin": "ROOT",
+      "state": "SOURCE_FIXED_IN_d97d78_AND_NEW_ORIGINAL_RESULT_3936f8",
+      "detail": "A may-write set omits the read-only incoming RET cell. The new complete_activation_memory protects f38 with child [-2192,16) and standalone f39 [-800,16), explicitly including [8,16). Original e3cb/b708 result remains separate; new d97d/081711 ran once in fresh data-02 and produced distinct 3936f8."
+    }
+  ],
+  "reviewed_relations": [
+    {
+      "area": "Bit-vector expression rules",
+      "detail": "Literal and arithmetic values are u64 bit patterns; wrap operations mask to declared width. low32(add64(a,b)) becomes add32(low32(a),low32(b)), which preserves modular low bits. Byte writes retain an explicit old-parent term; MOVZX/32-bit writes discharge it before a normalized qword result can match the HIA expression."
+    },
+    {
+      "area": "Source and block coverage",
+      "detail": "The fixed tail is parsed as exactly f38/f39 with 9/4 typed blocks. Every statement is parsed, source operands are block-local, edge arity/types and result types are checked. All source assignment values and outgoing parallel-copy argument values are compared to machine paths."
+    },
+    {
+      "area": "Machine path coverage",
+      "detail": "Within-block paths are finite/acyclic and must use complete decoded instructions. The proof accounts for every instruction offset once in the function partition, both conditional edges, calls/continuations, returns and UD2 edges. Synthetic controls alter normalized metadata only."
+    },
+    {
+      "area": "Flags",
+      "detail": "CF/ZF reads require a defined modeled writer. CMP/TEST derive flags directly from integer expressions. Shift flags are conservatively forgotten even for zero counts; later reads are rejected until a fresh modeled writer. CALL clears both flags. No arithmetic flags are promised across function return."
+    },
+    {
+      "area": "f39 dependency",
+      "detail": "f39 is related first. Its exact source recurrence begins count=0, shifts positive remaining right by one, increments u32 count and exits on zero. Unsigned bit-length is a well-founded rank with at most 64 advances; therefore the counter cannot wrap and its qword output remains normalized u32."
+    },
+    {
+      "area": "Call composition",
+      "detail": "f38 requires the already checked f39 relation and normalized output before using its summary. RDI points to parent frame -1376 and RSI to parent -864. The result cell is distinct from arguments and all child/control regions. Caller-saved integer registers and CF/ZF are discarded after the abstract call; RBP/RSP preservation is imported only from the callee relation."
+    },
+    {
+      "area": "Stack geometry",
+      "detail": "With B=f38 RBP: CALL return [-1384,-1376), saved parent BP [-1392,-1384), child locals [-2192,-1392), argument [-1376,-1368), result [-864,-856). The five intervals are pairwise disjoint; frame stores stay within declared activations. Actual probe reads are retained as memory-access premises."
+    },
+    {
+      "area": "Conditional qualification",
+      "detail": "Uniform immutable code bias, valid normal stack/argument/result accesses, little-endian long mode, physical nonaliasing and no asynchronous interference are explicit premises. CET shadow stack is disabled in this relation. No invocation of the actual functions, or observation of these runtime premises, occurs."
+    },
+    {
+      "area": "Observer binding",
+      "detail": "Complete checker/source/object/decoder pins are read with no-follow and path-component checks; before/after/named stats and whole SHA/Git/bytes are checked. Whole text plus all instruction bytes join to the exact object. Only captured new checker source is imported. Five complete inputs are reread before exclusive 0600 result retention. Original nonzero terminal or failure marker supersedes success-looking JSON."
+    }
+  ],
+  "proof_calls_by_reviewer": 0,
+  "author_decoder_calls_by_reviewer": 0,
+  "old_method_calls": 0,
+  "compiler_calls": 0,
+  "object_loads": 0,
+  "target_calls": 0,
+  "guest_calls": 0,
+  "actual_proof_result": {
+    "status": "LATEST_ORIGINAL_CONDITIONAL_RELATION_PASS_INDEPENDENTLY_BOUND",
+    "original_current_terminal": "16cc19",
+    "original_exit_code": 0,
+    "complete_result_bytes": 1449511,
+    "complete_instruction_partition": 328,
+    "HIA_blocks": 13,
+    "raw_CFG_edges": 339,
+    "saved_path_records": 23,
+    "saved_return_paths": 4,
+    "saved_trap_paths": 3,
+    "saved_goto_paths": 16,
+    "saved_trace_rows_including_repeated_path_prefixes": 481,
+    "saved_memory_reads_including_path_duplicates": 170,
+    "saved_memory_writes_including_path_duplicates": 133,
+    "saved_flag_read_records_including_path_duplicates": 42,
+    "saved_source_assignments_compared": 71,
+    "original_negative_controls": 3,
+    "negative_controls_rerun_by_reviewer": 0,
+    "proof_function_calls_by_reviewer": 0,
+    "note": "These are static symbolic path/data counts. They are not concrete runtime cases or target calls."
+  },
+  "qualifications": {
+    "conditional_fixed_fragment_source_to_machine_relation": true,
+    "all_listed_memory_and_execution_premises_required": true,
+    "actual_runtime_memory_admission": false,
+    "caller_entry_or_CAS_or_IRQ_or_concurrency": false,
+    "general_compiler_correctness": false,
+    "another_binary_by_substring": false,
+    "kernel_runtime": false,
+    "whole_kernel": false
+  },
+  "final_source": {
+    "git_blob": "d97d78b9836e50188774209b9b6ef3957c18847e",
+    "bytes": 51446,
+    "sha256": "73922c79b397bb0d5f2517401364eb5dce5243c51ee5e109920bcd1cd06b87d4",
+    "coverage": "Exactly two changed lines read; full forward/inverse source transformations equal. Only activation metadata and one premise changed."
+  },
+  "unresolved_blocking_findings": [],
+  "wrapper_reviews": [
+    {
+      "git_blob": "450624733306bf881d31449034cb8cafaae98e0f",
+      "bytes": 7862,
+      "whole_source_read": true,
+      "whole_fixed_inputs_and_postreads": true,
+      "code_import": "Only captured complete fixed new checker source via data URL",
+      "no_decoder_or_target_call": true
+    },
+    {
+      "git_blob": "0817112bbe58f414c63e306022aaa8bb86254ea9",
+      "bytes": 7871,
+      "exact_two_line_delta": true,
+      "changes": [
+        "fresh output data-02",
+        "new checker filename and complete d97d pin"
+      ],
+      "forward_inverse_whole_bytes_equal": true
+    }
+  ],
+  "independent_new_data": [
+    {
+      "purpose": "Exact source revisions, fixed decoded memory/register fields and relative-immediate diagnostics",
+      "method": {
+        "path": "validation/ready-selector-helper-block-relation-independent-review-8180/inspect-source-and-fixed-data.js",
+        "mode": "100644",
+        "bytes": 7175,
+        "sha256": "799ad10a91f0c33a6547122aba28cb1d73cd201ed31a12c1c32f7c3f35ffce6f",
+        "git_blob": "fb39521206e8cbe99bdaeb6058096b4b15e3833b"
+      },
+      "execution": {
+        "schema": "heptakernel.independent-proof-review-data-execution.v1",
+        "started": "2026-12-19T07:36:51.958Z",
+        "method": {
+          "bytes": 7175,
+          "sha256": "799ad10a91f0c33a6547122aba28cb1d73cd201ed31a12c1c32f7c3f35ffce6f",
+          "git_blob": "fb39521206e8cbe99bdaeb6058096b4b15e3833b"
+        },
+        "runtime": "functions.exec JavaScript; source text and data only",
+        "attempt": 1,
+        "finished": "2026-12-19T07:36:53.081Z",
+        "status": "COMPLETED_PASS",
+        "result": {
+          "bytes": 13184,
+          "sha256": "30c2acd73d50b2e6c2678757ed4389ca8f27f2b8c4ceff00d7279aa8e188fd12",
+          "git_blob": "6105732e0bae3669a9bb2f210e656abc3440106c"
+        }
+      },
+      "result": {
+        "bytes": 13184,
+        "sha256": "30c2acd73d50b2e6c2678757ed4389ca8f27f2b8c4ceff00d7279aa8e188fd12",
+        "git_blob": "6105732e0bae3669a9bb2f210e656abc3440106c"
+      },
+      "author_functions_called": 0
+    },
+    {
+      "purpose": "Full saved old/new report and original terminal/stream relations; no symbolic-transfer regeneration",
+      "method": {
+        "path": "validation/ready-selector-helper-block-relation-independent-review-8180/audit-saved-results.js",
+        "mode": "100644",
+        "bytes": 10398,
+        "sha256": "5cd6af4415ec62fafe97dd7e32eda40a81baa2c6dac7a49ebcb5ceb4aa903976",
+        "git_blob": "1f5f7d02c795051c8221b73e137751b729233e73"
+      },
+      "execution": {
+        "schema": "heptakernel.saved-block-result-independent-data-execution.v1",
+        "attempt": 1,
+        "started": "2026-12-19T07:42:20.263Z",
+        "source": {
+          "bytes": 10398,
+          "sha256": "5cd6af4415ec62fafe97dd7e32eda40a81baa2c6dac7a49ebcb5ceb4aa903976",
+          "git_blob": "1f5f7d02c795051c8221b73e137751b729233e73"
+        },
+        "runtime": "functions.exec JavaScript, no process or author function invocation",
+        "finished": "2026-12-19T07:42:24.609Z",
+        "status": "COMPLETED_PASS",
+        "result": {
+          "bytes": 3067,
+          "sha256": "e659420c89dad80169e0d666542d83694da02627b0ab8fb064dcd71b4e6665bb",
+          "git_blob": "716a4e1332bde3cf70367de1c14717d1a32fb49c"
+        }
+      },
+      "result": {
+        "bytes": 3067,
+        "sha256": "e659420c89dad80169e0d666542d83694da02627b0ab8fb064dcd71b4e6665bb",
+        "git_blob": "716a4e1332bde3cf70367de1c14717d1a32fb49c"
+      },
+      "author_functions_called": 0
+    }
+  ],
+  "original_result_evidence": {
+    "launcher_failure": {
+      "original_terminal": "2318cf",
+      "exit_code": 127,
+      "proof_invocations": 0,
+      "stderr": "a9b4dc5e6b32db924ce79dd904ee1ab3006b6d99",
+      "preserved": true
+    },
+    "old": {
+      "bytes": 1448290,
+      "sha256": "d84b6378c820940f7efb83448beb261a06a8d73d714e2867718bee370a5e7e9a",
+      "git_blob": "b708c7d94dc4de790fb8b7c6b77181b6f9b789d8",
+      "source": "e3cbdf0affb4d30c4a2c08d554396f165bf70c00",
+      "wrapper": "450624733306bf881d31449034cb8cafaae98e0f",
+      "initial": "37b2d6",
+      "session": 44892,
+      "terminal": "2d796b",
+      "exit_code": 0,
+      "not_credited_to_new_revision": true
+    },
+    "current": {
+      "bytes": 1449511,
+      "sha256": "c3b28cada7eabeefe9b39441064987e37681c09dec1a6e912be7923629a0f12e",
+      "git_blob": "3936f807a7b4217057fb47cd8006eef3a29215f6",
+      "source": "d97d78b9836e50188774209b9b6ef3957c18847e",
+      "wrapper": "0817112bbe58f414c63e306022aaa8bb86254ea9",
+      "terminal": "16cc19",
+      "exit_code": 0,
+      "fresh_output": "data-02"
+    },
+    "whole_original_executions": {
+      "bytes": 8985,
+      "sha256": "b128695ea9b59de0d07e8ce8ac4e6adcac3537e81a7b2cac75b29f9bcffb9420",
+      "git_blob": "cf9fac7904fca5dc6b6f699a2ff9001b709271a6"
+    },
+    "all_original_streams_fully_bound": true,
+    "all_proof_payload_fields_equal_except_contract_and_observer": true
+  },
+  "assumptions": [
+    "Exactly the fixed object bytes and the fixed HIA pair are related; no other compiler output or caller is covered.",
+    "x86-64 long mode, 64-bit address size, the decoded ISA fragment, little-endian qword memory, and CET shadow stack disabled.",
+    "A single immutable executable code mapping supplies every text offset at code_bias+offset, without wrap; near relative branches and CALL/RET use that uniform bias.",
+    "All code, argument, result, stack, saved-BP and return-address accesses complete normally: mapped and permitted, canonical addresses, required physical lifetimes, no address wrap, no alignment or platform fault.",
+    "External argument qwords (16-byte stride) and the 8-byte result destination are mutually disjoint and do not alias code or any byte of complete_activation_memory, including the parent incoming return [8,16), parent saved BP [0,8), parent locals, nested CALL return, nested saved parent BP and child locals. The standalone f39 contract likewise protects its entire frame, saved BP [0,8) and incoming return [8,16). Ranges are relative to the stated frame base. This isolation includes aliases through another virtual mapping and is stronger than nonoverlap with the may-write set.",
+    "Within each symbolic region every qword offset is a multiple of 8; equal cells coincide and unequal 8-byte cells cannot partially overlap. A region base need not itself be aligned if accesses complete normally; cross-region physical isolation remains a separate premise.",
+    "The complete local stack allocation, including the bottom qword read by each probe, is accessible. Parent scratch, parent result, nested return address, saved BP and child frame occupy the checked nonoverlapping ranges.",
+    "No interrupt, signal, reentrant invocation, concurrent memory modification or other asynchronous state transition interferes with the two functions.",
+    "The initial return address is valid for a normal near RET. Only RBP, RSP, the result qword and normal control return are related; caller-saved registers and arithmetic flags are not promised preserved."
+  ],
+  "adoption_recommendation": "The final d97d source and its distinct 3936f8 original result may be recorded as a conditional fixed-fragment block relation under the stated premises. Preserve the original launcher failure and older result; do not reassign their identities or treat any of these data runs as kernel/native/guest execution."
+}

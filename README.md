@@ -109,8 +109,24 @@ complete source files. It checks 282 functions and 308 typed calls, including
 15 canonical pairs in the caller family. The 38 retained old definitions
 and three public reference exports remain explicitly accounted for; external
 reference callers and full-kernel behavior are outside that source-only
-result. Work continues on exact source-to-machine correspondence for the
-compiled selector pair.
+result.
+
+The [fixed helper machine relation](validation/ready-selector-helper-block-proof-8180/README.md)
+now covers **328 instructions, 13 HIA blocks and 339 control-flow edges**
+in the exact 1,998-byte f38/f39 pair. The latest original invocation passed
+after review closed five model/contract findings, including lossless branch
+immediates, block-boundary control state and isolation from read-only return
+cells. The relation requires the stated valid memory, complete activation
+nonaliasing, normal CALL/RET, CET-disabled and no-interference premises.
+Those concrete runtime premises remain unobserved.
+
+The [flags check](validation/ready-selector-helper-flags-dataflow-8180/README.md)
+accounts for all 20 flag reads at 19 consumers, and the
+[complete source join](validation/ready-selector-source-machine-join-8180/README.md)
+binds both helper bodies to the canonical BDD inputs through exactly three
+name changes. Work now connects the three actual remapped stack-dispatch
+CALL sites to their argument/result vectors and complete child activation
+geometry; caller concurrency and whole-kernel acceptance remain open.
 
 The new Kbuild inventory entry point and its workflow source are now adopted.
 An actual invocation consumed nine complete original ledgers, independently
