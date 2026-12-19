@@ -183,9 +183,16 @@ complete 3,831,708-byte result and its original exit-zero process records.
 The [six shift exclusions](validation/ready-selector-f12-six-shift-exclusion-8180/README.md)
 connect actual RCX counts and phi bindings to the source ranges; they keep
 the independent alignment guard and all original physical/runtime premises.
+The [saved boundary join](validation/ready-selector-f12-saved-boundary-join-8180/README.md)
+binds the expected stack qword, its RAX reload and the saved result/control cells
+to both actual pre-atomic source routes. The
+[post-CAS tail relation](validation/ready-selector-f12-post-cas-tail-8180/README.md)
+covers all 27 instructions and 146 bytes of the normal 0/66 paths, with fresh
+comparison flags and six finite refusal controls. Return 0 requires a normally
+completing MFENCE; both returns require the explicit normal epilogue premises.
 The [normal CAS/MFENCE contract](validation/ready-selector-f12-normal-primitive-contract-8180/README.md)
-is a reviewed explicit assumption. Connecting the saved expected stack cell
-to the post-CAS 0/66 return paths and normal fence/epilogue remains active;
+remains a reviewed written assumption. Full f12 composition is active and
+must retain all stronger pre-atomic ownership and noninterference premises;
 f10 also calls the separate effectful f11 and f12.
 Concrete memory mappings, physical aliasing, CET state, CAS/IRQ/concurrency
 and all seventeen whole-system completion gates remain open.
