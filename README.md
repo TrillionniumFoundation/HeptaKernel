@@ -96,8 +96,30 @@ errors plus the original u32 TCP result. All 23 inherited functions are unchange
 Its independent review binds the existing complete generated compiler source and
 view-export hooks; this exact new source has not been compiled or called. Sampling
 does not advance the epoch, and PIC/PIT or clock-state effects can precede a later
-TCP rejection. Strict deadline headroom is still a caller obligation for this entry;
-a transfer-specific successor is the next source step.
+TCP rejection. Strict deadline headroom is still a caller obligation for this original
+entry. Its [guarded successor](validation/tcp6-retransmit-clock-sample-bound-source-8180/root-source-adoption.json)
+now checks the actual TX_DONE arm and prospective phase-one ACK transitions before
+the first TCP store. It uses the exact future RTO, preserves all 24 parent bodies,
+and keeps the original 432-byte arm and 2,394-byte ACK write blocks unchanged.
+For stable admitted L, its check is exactly E + T(RTO) < L; quiet and phase-zero/two
+ACK paths gain no new deadline refusal. Complete source and independent reviews are
+adopted. Existing imported phase-one timers still need a valid initial deadline,
+and the split-u32 limit read requires stable state. This candidate has not been
+compiled or activated in the default caller.
+
+The [standalone full-width fixture adapter](validation/tcp6-retransmit-clock-bound-call-source-8180/root-adoption.json)
+adds a 949-byte NON-HIA rt_call_bound routine. It validates the full-u64 operation
+and output slot before memory access, supplies three views in six registers,
+copies the saved submission ticket only for TX_DONE, and preserves all RAX bits
+across normal return. Its header writes precede the HIA guards, so later refusal
+is not a whole-invocation zero-write claim. Independent review and ROOT's fixed
+source relations are adopted. A wrong old-clock length/SHA in the initial input
+manifest is corrected by exactly two scalar changes; all 31 dependency identities
+now match and the original failed metadata remains in revision history. The three
+old caller sites still use rt_call/EAX. Explicit rolling L initialization, storage
+and legacy link references, named kernel-buf selection, full-u64 and retained-ring
+observation, exact assembled objects and runtime qualification remain separate
+blockers. No default fixture selects the new include.
 
 Four further HIA source interfaces have complete independent source review:
 
@@ -437,8 +459,8 @@ and the 948,496-byte report reconstructs exactly from three original captures.
 The fixed relation covers 881 public-wrapper bytes, 940 private-entry-prefix
 bytes and 53 full-width u64 arguments across nine modules. Normal private return,
 callee preservation, physical separation and consistent control-flow state remain
-explicit conditions. Seven complete private f0 bodies, unconditional external ABI,
-complete transitive stack bounds and runtime behavior remain open.
+explicit conditions. That wrapper-only result leaves complete private-f0 behavior,
+unconditional external ABI, transitive stack bounds and runtime behavior open.
 
 The [seven-body dependency inventory](validation/ready-selector-remaining-private-f0-8180/source-scope-01/root-source-adoption.json)
 binds seven complete sources, 202 functions and 257 local call sites. Four exact
@@ -446,6 +468,26 @@ function-renaming groups identify shared source, while all seven complete privat
 entry ranges remain outside the 43 previously related functions. Old listings are
 retained with their original object identities; they are not substituted for current
 whole-body evidence.
+
+The [complete dispatch_failstop local filter](validation/ready-selector-dispatch-failstop-private-f0-8180/manual-data-01/root-adoption.json)
+now has independent manual relations for all 677 current private-entry bytes and
+113 instruction rows. Its complete saved object and unique ordinary-data read are
+retained. Given the explicit arbitrary-u64 f34 return and full caller-frame
+preservation conditions, values 0, 64, 65, 66 and 69 return unchanged; every other
+value reaches UD2 without an own outer-result write. Six other own-entry relations
+remain pending. This filter alone does not establish child behavior, exception-handler
+action, unconditional public ABI or a transitive stack bound.
+
+The [same-object f34 child](validation/ready-selector-dispatch-failstop-private-f34-8180/manual-data-01/root-independent-adoption.json)
+now has a separate complete 737-byte, 119-row conditional manual relation. ROOT's
+independently handwritten table and 170 fixed relations cover all three local
+return cases. Under independent normal RDMSR, f32/f33 return and full-frame
+preservation conditions, it returns the original r except that r in {0,64} with
+a nonzero acknowledgement result becomes 71. Its algebraic composition with f0
+covers 1,414 unique bytes and 232 rows in the same saved object. The child's
+temporary-result write can precede a later f0 UD2; the exception endpoint is not
+a demonstrated physical stop. Lower-callee behavior, hardware success, other
+objects and complete transitive stack bounds remain open.
 
 A fresh executor has completed fixed saved-data restoration and the new scoped
 analyses above. Original failures, unknown jobs and stopped execution paths
