@@ -1,0 +1,133 @@
+{
+  "schema": "heptakernel.ready-f11-pre-atomic-independent-source-peer.v1",
+  "status": "COMPLETE_CHECKER_OBSERVER_AND_RECIPE_SOURCE_REVIEW_NO_BLOCKING_FINDING",
+  "reviewer": "ordinary32_review",
+  "fixed_complete_inputs": {
+    "checker": {
+      "bytes": 67486,
+      "sha256": "8d9d06ed40a1ebd85445ff5f90c86a36c6b8723802d8b3e03c2508e73d8196e5",
+      "git_blob": "a1531e972ab0fa6f0988d27d7d0bdbf05bc0114e"
+    },
+    "observer": {
+      "bytes": 20603,
+      "sha256": "ccf95ac925b5b5eb41e90e042e17a2babce59970350ab3747780a478e91157eb",
+      "git_blob": "f87aab4b9f74418a9e454ba0918089e3ce235335"
+    },
+    "recipe": {
+      "bytes": 6439,
+      "sha256": "1d9475297b6455c4c36de34326aca468fafb9586bcf5c292bc9553b0c6a3d4c3",
+      "git_blob": "bdb01835a3820caac8ae4884da12adb243fbac22"
+    },
+    "module": {
+      "bytes": 85613,
+      "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5",
+      "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a"
+    },
+    "original_decoder_result": {
+      "bytes": 1119459,
+      "sha256": "e4777d7e037fe5ec69077d0e29911757fa9b755296b062948ece1e02eacbd812",
+      "git_blob": "8b58ec397e5e4be45fb1469dbef28a812cda8928"
+    },
+    "original_decoder_execution": {
+      "bytes": 14889,
+      "sha256": "e61d9874166f78cb55d2ca560cadf539e6d577f6ff63635d67276e8a003a68c9",
+      "git_blob": "57153152d32e6a99458e7fcafa4c3374e9b594d4"
+    },
+    "original_decoder_launch": {
+      "bytes": 4364,
+      "sha256": "d78ea0f187164afd3cb074038b54ac3e36427cc2509cdaf60ddae929ab51e393",
+      "git_blob": "7b8b657939fd55a530e25f804f5013dd1cfdd96c"
+    },
+    "original_decoder_stdout": {
+      "bytes": 1272,
+      "sha256": "5fe4a52b233dfdd9f80d671d578d64aca1c5f130f825ec29a4b65f904e23b619",
+      "git_blob": "7248325cbfdb0c50bc14f39eef848fbc23e74f0f"
+    },
+    "shift_alignment_note": {
+      "bytes": 5800,
+      "sha256": "82ad9e54f0a0bae4dc3238ecc56651f384ae1979fe3d5f1282baa7393fe961be",
+      "git_blob": "381b1f768ada8385f34c94ab25eb6d4112c42a9c"
+    }
+  },
+  "blocking_findings": [],
+  "execution_scope": {
+    "new_f11_checker_invocations": 0,
+    "new_observer_invocations": 0,
+    "old_proof_or_decoder_invocations": 0,
+    "compiler_calls": 0,
+    "target_calls": 0,
+    "atomic_or_fence_execution": 0,
+    "guest_calls": 0,
+    "git_ref_writes": 0,
+    "independent_V8_text_and_saved_metadata_relations_only": true
+  },
+  "review": {
+    "complete_source_and_typed_domain": "Read the complete 67,486-byte checker, 20,603-byte observer and 6,439-byte recipe. Separately extracted the complete 2,657-byte f11 function from the fixed 85,613-byte module. All five entry arguments are arbitrary u64; arithmetic uses BigInt or typed symbolic expressions, and integer JSON is lossless.",
+    "entry_and_block_induction": "The four analyzed blocks are start/decode/compensate/invalid. Body parsing accounts for all six source blocks but cuts before the single atomic operation. Per-block states initially assign only actual block parameters, saved output and incoming controls; other frame values remain unknown until written. Each machine path must match the complete source condition, assignment sequence and parallel edge arguments. Global typed substitution checks every source/machine relation again and preserves the actual entry route.",
+    "atomic_interface": "The atomic-boundary branch calls liveBlockInvariant before recording anything. It compares RDX/RAX/RCX with initialized addr/afterword/rollbackword frame qwords. The complete entry substitution additionally checks those cells against entry address and independently constructed source expected/desired expressions. Slots are addr=-816, expected=-1040, desired=-1056. The record contains RBP=frame0, RSP=frame-1712, output at -8, saved BP at 0 and incoming return at 8. No LOCK memory operation or CAS flags are transferred.",
+    "frame_and_unknown_values": "Frame ranges include all actual SSA qwords, five scratch qwords, saved output and separate incoming control qwords. They must be disjoint. The one real stack-probe load is retained as an arbitrary readable qword; no source value is inferred from it. The invalid return checks a single result qword write, original saved BP, incoming return and SP=frame16. Complete activation is [-1712,16), not just the may-write footprint.",
+    "alignment_and_shifts": "All six checked shifts retain the full RCX<64 guard and source failure predicate. After a shift CF/ZF are conservatively forgotten; later reads require a new modeled writer. The TEST DL,7 relation proves low8(a)&7=a&7. Compensate's local aligned-pointer predicate is discharged from the actual entry conjunction after both typed phi substitutions; it is not promoted to mapping/permission authority. The separate written six-shift count argument is source-only, and the checker explicitly does not claim all source traps eliminated.",
+    "graph_and_scope": "The complete original 334-record interval contains no CALL. Raw normal CFG has 344 edges. An independent saved-data partition gives 307 selected records/1,773 bytes and 316 cut edges, including the decoded but untransferred 5-byte LOCK. Exactly 306 records/1,768 bytes are transferred. The 27 post-atomic rows/146 bytes are explicitly excluded; preinvalid 65 is included, while 0/66 and MFENCE behavior remain outside this theorem.",
+    "source_predicates_and_widths": "Reviewed complete bool/bitwise/modular/shift expressions, 64-bit and low-register operations, AL preservation followed by EAX zero-extension, CMP/TEST/SETcc conditions, qword cell reads and writes, and branch path joins. Unknown register or flag values cannot be substituted as proven source expressions. Constant-false paths are retained in the local inventory and only explicitly excluded during entry composition.",
+    "original_decoder_custody": "Observer pins twelve full inputs and its own bytes, checks original 2198e4 initial/terminal equality, exit zero with no session, complete stdout/stderr, unchanged frozen launch and all original options. It binds all 334 saved raw rows to the full current object and each original listing line; the old decoder source is data only. The complete original decoder result, original execution, launch and stdout were separately fetched and hashed for this peer.",
+    "retention_and_bounds": "The observer imports only the complete fixed new declaration-only checker after whole-pin reading. Its source has no further imports or host effects. It performs one new proof call plus three normalized-metadata refusal controls inside that API. Every one of thirteen files is fully read again with unchanged identity and named fd state before output. The output is O_EXCL mode0600, fully read back; later retention/stdout failure leaves a failure marker or stderr and nonzero exit. A successful external terminal, complete streams, and absence of any failure marker are required in addition to the result.",
+    "recipe_and_limit": "The recipe clears the environment to PATH and LC_ALL, invokes the exact Node path with old-space384MiB and external timeout60s plus five-second TERM-to-KILL grace. It preserves original full stdout/stderr in exclusive files. This peer does not assert that an offline runtime currently has those files, that a fresh output has just been checked, or that any new f11 proof has run.",
+    "qualification": "The eleven explicit mode, normal-access, mapping, physical isolation, no asynchronous interference and scope premises remain. Numeric alignment never proves physical nonaliasing or writable RAM. No atomicity, fence ordering, SMP, scheduler/rollback, guest or whole-kernel qualification follows from this source review."
+  },
+  "independent_saved_data_observation": {
+    "status": "INDEPENDENT_SOURCE_AND_SAVED_SCHEMA_RELATIONS_MATCH",
+    "complete_input_files": 13,
+    "complete_input_bytes": 2277877,
+    "source_function": {
+      "bytes": 2657,
+      "sha256": "e8cb5fddaf3fdf816d36e7bcbd86e8aba6b782443b133f4fb1d54e193309a808",
+      "git_blob": "8bba145527f2972924150e4f396132d20e67c4b9"
+    },
+    "source_blocks": [
+      "start",
+      "decode",
+      "compensate",
+      "success",
+      "invalid",
+      "stale"
+    ],
+    "source_variables": 70,
+    "checked_shift_names": [
+      "g",
+      "upper",
+      "depbit",
+      "selbit",
+      "afterhigh",
+      "rollbackhigh"
+    ],
+    "retained_source_slots": {
+      "addr": -816,
+      "afterword": -1040,
+      "rollbackword": -1056
+    },
+    "raw_instructions": 334,
+    "raw_bytes": 1919,
+    "raw_CFG_edges": 344,
+    "selected_records": 307,
+    "selected_bytes": 1773,
+    "selected_cut_CFG_edges": 316,
+    "atomic_boundary": 19811,
+    "transferred_records": 306,
+    "transferred_bytes": 1768,
+    "excluded_post_atomic_records": 27,
+    "excluded_post_atomic_bytes": 146,
+    "original_decoder_terminal": "2198e4",
+    "new_checker_invocations": 0,
+    "new_observer_invocations": 0,
+    "old_method_or_target_invocations": 0
+  },
+  "new_independent_data_check": {
+    "method": "const need=(x,m)=>{if(!x)throw Error(m);};const equal=(a,b,m)=>need(JSON.stringify(a)===JSON.stringify(b),m);\nconst recipe=JSON.parse(texts.recipe),fixed=JSON.parse(/const FIXED=(\\{[\\s\\S]*?\\});\\nconst need=/.exec(texts.observer)[1]);\nequal(fixed,recipe.fixed_inputs,\"complete twelve input tuples\");\nneed(Object.keys(fixed).length===12&&Object.values(fixed).reduce((n,x)=>n+x.bytes,0)+identity(texts.observer).bytes===2277877,\"13 complete inputs size\");\nequal(identity(texts.checker),{bytes:recipe.checker.bytes,sha256:recipe.checker.sha256,git_blob:recipe.checker.git_blob},\"checker whole identity\");\nequal(identity(texts.observer),{bytes:recipe.observer.bytes,sha256:recipe.observer.sha256,git_blob:recipe.observer.git_blob},\"observer whole identity\");\nconst d=lossless(texts.decoder),o=JSON.parse(texts.execution),l=JSON.parse(texts.launch),stdout=JSON.parse(texts.stdout);\nfor(const [r,raw]of [[\"source\",texts.module],[\"decoder\",texts.decoder],[\"decoder_execution\",texts.execution],[\"decoder_launch\",texts.launch],[\"decoder_stdout\",texts.stdout]]){const got=identity(raw);for(const k of[\"bytes\",\"sha256\",\"git_blob\"])need(got[k]===fixed[r][k],\"whole \"+r+\" \"+k);}\nneed(o.original_terminal.chunk_id===\"2198e4\"&&o.original_terminal.exit_code===0&&o.original_terminal.output===\"\"&&!Object.hasOwn(o.original_terminal,\"session_id\"),\"original terminal\");\nequal(o.original_initial,o.original_terminal,\"same immediate completion\");need(o.session===null&&o.new_decoder_invocations===1&&o.failure_marker_absent_after_terminal===true,\"original scope\");\nneed(o.stdout.text===texts.stdout&&o.stderr.text===\"\"&&o.stderr.bytes===0,\"complete original streams\");\nneed(o.launch.cmd===l.command&&o.frozen_launch_git_blob===fixed.decoder_launch.git_blob,\"frozen original launch\");\nfor(const k of[\"workdir\",\"shell\",\"login\",\"yield_time_ms\",\"max_output_tokens\"])equal(o.launch[k],l.exec_options[k],\"original option \"+k);\nfor(const k of[\"bytes\",\"sha256\",\"git_blob\"]){need(o.report[k]===fixed.decoder[k]&&stdout.report[k]===fixed.decoder[k],\"original result pin\");}\nneed(d.complete_postreads_equal===true&&stdout.postreads_equal===true&&stdout.instructions===334&&stdout.bytes===1919&&stdout.CFG_edges===344,\"prior raw scope\");\nconst start=texts.module.indexOf(\"\\nfn f11(\")+1,end=texts.module.indexOf(\"\\nend\\n\",start)+5,fn=texts.module.slice(start,end);\nneed(start===22640&&identity(fn).git_blob===\"8bba145527f2972924150e4f396132d20e67c4b9\",\"complete source function\");\nconst vars=[];function addParams(s){for(const p of s.split(\",\")){if(p)vars.push(p.split(\":\")[0]);}}\naddParams(/^fn f11\\(([^)]*)\\)/.exec(fn)[1]);\nconst blocks=[],shifts=[];\nfor(const line of fn.split(\"\\n\")){let m;if((m=/^block ([a-z_]+)\\(([^)]*)\\)$/.exec(line))){blocks.push(m[1]);if(m[1]!==\"start\")addParams(m[2]);}\nif((m=/^  ([A-Za-z_]\\w*):(u64|u32|bool) = ([a-z0-9_.]+)\\(/.exec(line))){vars.push(m[1]);if(m[3]===\"int.shr.checked\"||m[3]===\"int.shl.checked\")shifts.push(m[1]);}}\nneed(vars.length===70&&new Set(vars).size===70&&shifts.length===6,\"complete independent source inventory\");\nconst slots=Object.fromEntries(vars.map((n,i)=>[n,-32-i*16]));\nneed(slots.addr===-816&&slots.afterword===-1040&&slots.rollbackword===-1056,\"three independent SSA slots\");\nconst selected=d.instructions.filter(x=>x.text_offset<19816||x.text_offset>=19922&&x.text_offset<19962),excluded=d.instructions.filter(x=>!selected.includes(x));\nneed(d.instructions.length===334&&selected.length===307&&selected.reduce((s,x)=>s+x.size,0)===1773&&excluded.length===27&&excluded.reduce((s,x)=>s+x.size,0)===146,\"independent complete partition\");\nconst raw=[];for(const x of d.instructions){const t=x.control.kind===\"conditional_branch\"?[x.control.target,x.next_offset]:x.control.kind===\"direct_jump\"?[x.control.target]:x.control.kind===\"return\"?[\"return\"]:x.control.kind===\"trap\"?[\"#UD\"]:[x.next_offset];for(const y of t)raw.push([x.text_offset,y]);}\nconst edge=e=>[e.from,e.to===\"return_to_caller\"?\"return\":e.to];\nequal(raw.map(JSON.stringify).sort(),d.graph.edges.map(edge).map(JSON.stringify).sort(),\"all 344 raw graph edges\");\nneed(raw.length===344&&d.instructions.filter(x=>x.mnemonic===\"call\").length===0,\"all edges and no calls\");\nconst cut=raw.filter(e=>selected.some(x=>x.text_offset===e[0])).map(e=>e[0]===19811?[19811,\"pre_LOCK_boundary\"]:e);\nreturn {status:\"INDEPENDENT_SOURCE_AND_SAVED_SCHEMA_RELATIONS_MATCH\",complete_input_files:13,complete_input_bytes:2277877,source_function:identity(fn),source_blocks:blocks,source_variables:vars.length,checked_shift_names:shifts,retained_source_slots:{addr:slots.addr,afterword:slots.afterword,rollbackword:slots.rollbackword},raw_instructions:334,raw_bytes:1919,raw_CFG_edges:raw.length,selected_records:307,selected_bytes:1773,selected_cut_CFG_edges:cut.length,atomic_boundary:19811,transferred_records:306,transferred_bytes:1768,excluded_post_atomic_records:27,excluded_post_atomic_bytes:146,original_decoder_terminal:\"2198e4\",new_checker_invocations:0,new_observer_invocations:0,old_method_or_target_invocations:0};",
+    "lossless_integer_reader": "function lossless(raw) {const marker=\"__K_F11_RAW_INTEGER__\";if(raw.includes(marker))throw Error(\"marker collision\");let out=\"\",i=0;while(i<raw.length){if(raw[i]==='\"'){let j=i+1,esc=false;for(;j<raw.length;j++){let c=raw[j];if(esc){esc=false;continue;}if(c===\"\\\\\"){esc=true;continue;}if(c==='\"'){j++;break;}}out+=raw.slice(i,j);i=j;continue;}if(raw[i]===\"-\"||/[0-9]/.test(raw[i])){const m=/^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(raw.slice(i));if(!m||/[.eE]/.test(m[0]))throw Error(\"semantic integer token\");const v=BigInt(m[0]);out+=v>BigInt(Number.MAX_SAFE_INTEGER)||v<BigInt(Number.MIN_SAFE_INTEGER)?JSON.stringify(marker+m[0]):m[0];i+=m[0].length;continue;}out+=raw[i++];}return JSON.parse(out,(_k,v)=>typeof v===\"string\"&&v.startsWith(marker)?BigInt(v.slice(marker.length)):v);} return lossless;",
+    "whole_hash_functions": "function utf8(s){const a=[];for(const c of s){let n=c.codePointAt(0);if(n<128)a.push(n);else if(n<2048)a.push(192|(n>>>6),128|(n&63));else if(n<65536)a.push(224|(n>>>12),128|((n>>>6)&63),128|(n&63));else a.push(240|(n>>>18),128|((n>>>12)&63),128|((n>>>6)&63),128|(n&63));}return a;}\nfunction sha256(a){a=a.slice();const bits=BigInt(a.length)*8n;a.push(128);while(a.length%64!==56)a.push(0);for(let i=7;i>=0;i--)a.push(Number(bits>>BigInt(i*8)&255n));const k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let p=0;p<a.length;p+=64){let w=[];for(let i=0;i<16;i++)w[i]=(a[p+i*4]<<24)|(a[p+i*4+1]<<16)|(a[p+i*4+2]<<8)|a[p+i*4+3];for(let i=16;i<64;i++){let x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}let [A,B,C,D,E,F,G,H]=h;for(let i=0;i<64;i++){let t1=(H+(rr(E,6)^rr(E,11)^rr(E,25))+((E&F)^(~E&G))+k[i]+w[i])|0;let t2=((rr(A,2)^rr(A,13)^rr(A,22))+((A&B)^(A&C)^(B&C)))|0;H=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0;}h=h.map((x,i)=>(x+[A,B,C,D,E,F,G,H][i])|0);}return h.map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");}\nfunction sha1(a){a=a.slice();let bits=BigInt(a.length)*8n;a.push(128);while(a.length%64!==56)a.push(0);for(let i=7;i>=0;i--)a.push(Number(bits>>BigInt(i*8)&255n));let h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rl=(x,n)=>(x<<n)|(x>>>(32-n));for(let p=0;p<a.length;p+=64){let w=[];for(let i=0;i<16;i++)w[i]=(a[p+4*i]<<24)|(a[p+4*i+1]<<16)|(a[p+4*i+2]<<8)|a[p+4*i+3];for(let i=16;i<80;i++)w[i]=rl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [A,B,C,D,E]=h;for(let i=0;i<80;i++){let f,k;if(i<20){f=(B&C)|(~B&D);k=0x5a827999;}else if(i<40){f=B^C^D;k=0x6ed9eba1;}else if(i<60){f=(B&C)|(B&D)|(C&D);k=0x8f1bbcdc;}else{f=B^C^D;k=0xca62c1d6;}let t=(rl(A,5)+f+E+k+w[i])|0;E=D;D=C;C=rl(B,30);B=A;A=t;}h=h.map((x,i)=>(x+[A,B,C,D,E][i])|0);}return h.map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");}\nfunction identity(s){const b=utf8(s);return {bytes:b.length,sha256:sha256(b),git_blob:sha1(utf8(\"blob \"+b.length+\"\\0\").concat(b))};}\nreturn {utf8,sha256,sha1,identity};",
+    "inputs_are_complete_saved_text": true,
+    "checker_source_never_compiled_or_imported_by_this_peer": true,
+    "proof_not_executed": true
+  },
+  "note": "Source review and the finite static data relations above are separate from an actual new proof observation. This review does not convert prior raw-decoder success into semantic success."
+}

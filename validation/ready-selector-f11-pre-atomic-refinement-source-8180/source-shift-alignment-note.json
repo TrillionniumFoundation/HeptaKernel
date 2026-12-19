@@ -1,0 +1,132 @@
+{
+  "schema": "heptakernel.ready-f11-shift-and-alignment-source-argument.v1",
+  "status": "WRITTEN_SOURCE_ARGUMENT_MACHINE_REFINEMENT_PENDING",
+  "whole_source": {
+    "bytes": 85613,
+    "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5",
+    "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a"
+  },
+  "function": {
+    "name": "f11",
+    "offset": 22640,
+    "bytes": 2657,
+    "sha256": "e8cb5fddaf3fdf816d36e7bcbd86e8aba6b782443b133f4fb1d54e193309a808",
+    "git_blob": "8bba145527f2972924150e4f396132d20e67c4b9"
+  },
+  "source_algebra_note": "82699f7f53533d6bc198ced3b98f0cd144a0e5d6",
+  "source_algebra_peer": "e3d0bfd1d8ed7350b049962c5167dab9b4311e2e",
+  "notation": {
+    "a": "slot",
+    "w": "before",
+    "n": "count",
+    "d": "depart",
+    "s": "chosen",
+    "A": "a!=0 && (a&7)==0 && a<2^47 && n!=0 && n<=32 && d<n && s<n && d!=s",
+    "B": "w & (2^32-1), only after start accepts",
+    "G": "w >> 32, only after start accepts",
+    "C": "G<=2^32-3 && (B>>n)==0 && (B&(1<<d))==0 && (B&(1<<s))==(1<<s), with shifts evaluated only after A"
+  },
+  "source_paths": {
+    "start": "No shift or call occurs before the start guard. If A is false, invalid returns65 and no later shift is reached.",
+    "decode": "A-true phi edge preserves a,w,n,d,s as ptr,old,n,dep,sel. Thus 1<=n<=32 and 0<=dep,sel<=31.",
+    "compensate": "Only decode.good reaches compensate. addr=ptr=a, bitmap=B, gen=G, outbit=1<<d, inbit=1<<s. No intervening call or external effect changes a source value."
+  },
+  "six_checked_shifts": [
+    {
+      "block": "decode",
+      "result": "g",
+      "operation": "int.shr.checked(old,shift)",
+      "count": "shift=32",
+      "range": [
+        32,
+        32
+      ],
+      "argument": "Constant32 is strictly less than64 for every source entry."
+    },
+    {
+      "block": "decode",
+      "result": "upper",
+      "operation": "int.shr.checked(bits,n)",
+      "count": "n",
+      "range": [
+        1,
+        32
+      ],
+      "argument": "Start's nonempty and bounded conjuncts plus the unmodified phi give 1<=n<=32<64."
+    },
+    {
+      "block": "decode",
+      "result": "depbit",
+      "operation": "int.shl.checked(one,dep)",
+      "count": "dep",
+      "range": [
+        0,
+        31
+      ],
+      "argument": "The u64 lower bound0 and start's depart<count with count<=32 imply dep<=31; the phi preserves depart."
+    },
+    {
+      "block": "decode",
+      "result": "selbit",
+      "operation": "int.shl.checked(one,sel)",
+      "count": "sel",
+      "range": [
+        0,
+        31
+      ],
+      "argument": "The u64 lower bound0 and chosen<count with count<=32 imply sel<=31; the phi preserves chosen."
+    },
+    {
+      "block": "compensate",
+      "result": "afterhigh",
+      "operation": "int.shl.checked(aftergen,sh)",
+      "count": "sh=32",
+      "range": [
+        32,
+        32
+      ],
+      "argument": "The checked-shift condition depends only on constant sh. G+1 does not alter the count."
+    },
+    {
+      "block": "compensate",
+      "result": "rollbackhigh",
+      "operation": "int.shl.checked(rollbackgen,sh)",
+      "count": "sh=32",
+      "range": [
+        32,
+        32
+      ],
+      "argument": "The checked-shift condition depends only on constant sh. G+2 does not alter the count."
+    }
+  ],
+  "source_conclusion": "Every reached source checked shift has a count below64 for every arbitrary five-u64 entry. Rejected entries return65 before those shifts; this statement alone neither removes machine UD2 edges nor proves a normal memory operation.",
+  "arithmetic_secondary": {
+    "generation": "Decode's room test gives 0<=G<=2^32-3 before compensate, so G+1<=2^32-2 and G+2<=2^32-1 without u64 addition wrap.",
+    "high_fields": "Left shift32 of either generation remains within u64. Their low32 bits are zero; the bitmap terms have only low32 bits under the accepted source predicates.",
+    "index_distinctness": "n>=2 is also implied by two distinct values d,s<n, but only n>=1 is needed for these six count bounds. The original guard n!=0 is preserved."
+  },
+  "alignment": {
+    "source_invariant": "The start aligned conjunct is (a&7)==0. The start-to-decode and decode-to-compensate phi arguments preserve the entire u64 a as addr.",
+    "independent_low_byte_identity": "For every u64 a, write a=256q+r with 0<=r<256. Then low8(a)=r, and 256q is divisible by8; hence (low8(a)&7)=(r&7)=(a&7). Therefore TEST of the low byte by7 has zero result exactly when the full-u64 low-three-bit mask is zero.",
+    "numerical_span": "Together a!=0, a<2^47 and a mod8=0 imply 8<=a<=2^47-8 and a+7<=2^47-1. The eight-byte interval has no u64 addition wrap.",
+    "aligned_block_geometry": "For any positive integer k, a mod(8k) is a multiple of8 between0 and8k-8. Thus [a,a+8) stays in a single aligned block of8k bytes as a mathematical interval.",
+    "no_authority_claim": "These are source/numeric identities. They establish no mapped address, physical backing, writable permission, memory type, atomicity, cache behavior, lifetime or nonaliasing."
+  },
+  "future_machine_join": {
+    "decoder_report": "8b58ec397e5e4be45fb1469dbef28a812cda8928",
+    "planned_checker": "a1531e972ab0fa6f0988d27d7d0bdbf05bc0114e",
+    "machine_block_relation_observed": false,
+    "required": "Bind all complete bytes and original decoder terminal; prove each source shift expression, full RCX count guard, low8 alignment TEST/short JE and typed phi substitution. Only a successful original new relation observation can supply that bridge."
+  },
+  "scope": {
+    "written_algebra_only": true,
+    "evaluator_calls": 0,
+    "new_proof_calls": 0,
+    "decoder_calls": 0,
+    "compiler_calls": 0,
+    "target_execution": 0,
+    "atomic_or_fence_execution": 0,
+    "guest_calls": 0,
+    "refs_written": 0
+  }
+}
