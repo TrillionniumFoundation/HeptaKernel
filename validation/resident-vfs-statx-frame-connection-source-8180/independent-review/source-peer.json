@@ -1,0 +1,137 @@
+{
+  "schema": "heptakernel.frame-statx-resident-independent-source-peer.v1",
+  "status": "PASS_SOURCE_REVIEW_NO_BLOCKING_FINDINGS",
+  "reviewer": "ordinary32_review",
+  "source": {
+    "role": "source",
+    "path": "src/x86_vfs_frame_bridge_statx_resident.hepta.in",
+    "bytes": 207605,
+    "sha256": "b243cedbbfa416ca56c1b7c605d6c41ae3abcd80aedcd506ddecadf116e99edd",
+    "git_blob": "83241332bd00342ae0f1f140b22963df0df96fde"
+  },
+  "author_READY": {
+    "role": "author_READY",
+    "path": "validation/resident-vfs-statx-frame-connection-source-8180/READY.json",
+    "bytes": 4001,
+    "sha256": "c7d4cdcf24e3ccdf24015a16cd9d3ae691a7dbcf735d654d6a18b46e426e60b0",
+    "git_blob": "8aafb051645852e63282a48b8e125169588dd294"
+  },
+  "source_findings_remaining": [],
+  "reviewed_scope": [
+    "The complete candidate is bound to its fixed parent by exactly three ordered edits, with whole forward and inverse reconstruction.",
+    "All original function names and order remain; exactly the public resident function changes, the other 97 whole function bodies are identical, and one whole private provider body is appended.",
+    "The first two header lines and four original typed imports are exact. The fifth import is the new three-mutbuf/u64 read-write-trap dispatcher. Exports remain the original pair.",
+    "The 299-byte public function preserves the incoming three view types, result u64 and read/write/trap effects, and has one local call followed by an unchanged full-width return.",
+    "The 3936-byte private body equals the complete function in a6ba048, including shape guards, packet construction, stage-in, new dispatch, stage-out, all normal-return loan ends and errno branches.",
+    "The full unchanged raw frame function, frame metadata selector and frame adapter were read to check the two distinct 332 paths, preserved cleanup, view geometry and syscall-result publication."
+  ],
+  "call_chains": {
+    "resident": "native_vfs_resident_bridge -> local native_vfs_resident_bridge_statx -> external native_linux_vfs_dispatch_statx -> provider native_vfs_statx",
+    "raw_frame_332": "Original path_stat_packet/path_stat_dispatch -> local frame_path_metadata_select.statx -> original local native_vfs_statx, all byte-identical.",
+    "raw_generic": "Original generic dispatch -> public resident -> new private bridge. Raw-frame metadata332 is excluded by the earlier original selector.",
+    "termination": "Original exit_cleanup still calls native_linux_vfs_dispatch; its import remains a real dependency."
+  },
+  "ABI_and_loan_review": {
+    "public_resident": {
+      "argument_types": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_lengths": [
+        128,
+        4096,
+        13536
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    "raw_frame": {
+      "argument_types": [
+        "mutbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_lengths": [
+        160,
+        4096,
+        13712
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    "full_u64_syscall_value": "Original prepare_result writes request[8,16), then original adapter copies that qword to raw[112,120). Frame status0 can accompany a negative syscall errno.",
+    "sibling_ranges": "The generic branch's context[0,13536) mutable resident view and [13536,13664) saved read view are numerically disjoint; normal-return loan end order remains bridge then saved.",
+    "nested_ranges": "The exact embedded body retains namespace[0,96), packet[96,320), arena[320,4512), state[4512,13536). Stage-in writes only the 4096-byte arena prefix; stage-out copies the complete user page.",
+    "errors": "Initial resident shape refusal returns u64(-22); packet/staging internal refusal is u64(-5). No rollback or blanket zero-write claim is made. Packet/arena/number-normalization and frame scratch/result writes may occur before an ordinary syscall errno.",
+    "extra_call": "The new local wrapper adds one call layer. Old stack bounds and machine ABI qualifications do not transfer."
+  },
+  "whole_namespace_and_format": {
+    "candidate_unique_function_names": 99,
+    "new_public_value_name": "forwarded_result is unique within the one-block public wrapper",
+    "private_body_names": "The exact previously reviewed private provider body has the same function-global SSA definitions as a6ba048; no renaming or partial extraction was performed.",
+    "inherited_separator": "One LF before native_vfs_statx remains exactly present: parent offset155338 and candidate offset151808.",
+    "all_saved_97_byte_identity_records_independently_bound": true
+  },
+  "retained_history": {
+    "first_inspector": {
+      "role": "author_method_v1",
+      "path": "validation/resident-vfs-statx-frame-connection-source-8180/source-text-review.mjs",
+      "bytes": 7286,
+      "sha256": "51a409ce63ce29ff54392faafeaed7b33d8e05a663bec1cf1695b7d567718523",
+      "git_blob": "4104f5d111ee4a63908936a4cc61bb72d0ccb884"
+    },
+    "first_failure": {
+      "role": "author_failure",
+      "path": "validation/resident-vfs-statx-frame-connection-source-8180/source-text-review-v1-failure.json",
+      "bytes": 776,
+      "sha256": "2c805dbcfba55bb865a82accc0aea1090a408a1b32d58b1ee4aa940a1a43676b",
+      "git_blob": "2a0aef0eaee2675bbee71aedec8605626fe8c534"
+    },
+    "cause": "Initial text inventory assumed adjacent complete functions. It refused the parent's one preserved LF before native_vfs_statx, before any HIA execution.",
+    "corrected_inspector": {
+      "role": "author_method_v2",
+      "path": "validation/resident-vfs-statx-frame-connection-source-8180/source-text-review-v2.mjs",
+      "bytes": 7772,
+      "sha256": "750abcf11087b912081e3c0affbd805be347182fbeb72702799521ad8c0b1229",
+      "git_blob": "7d76387547b7678c54ac98df57a4fea33f3fc3e5"
+    },
+    "four_source_delta_spans_forward_inverse_equal": true,
+    "candidate_source_changed_for_that_failure": false,
+    "neither_inspector_reinvoked": true
+  },
+  "explicit_premises": [
+    "All nonempty input roots and their selected subviews remain accessible for normal reads/writes through the synchronous call.",
+    "Mutable roots are exclusively owned and physically disjoint from other live roots and code; numeric source offsets alone do not establish physical nonaliasing.",
+    "No concurrent mutation, asynchronous invalidation or interference with the referenced frame/resident data.",
+    "The original canonical VFS/namespace/packet/staging/metadata contracts and the finite statx provider policy remain required.",
+    "Normal callee completion is needed for the described loan.end and publication paths; faults/traps do not establish cleanup or rollback."
+  ],
+  "pending_and_nonclaims": [
+    "Compiler acceptance, emitted object/ABI/text binding, external provider resolution and ordinary graph/capacity are unobserved for this candidate.",
+    "No runtime, native, IRQ, device, guest, process-isolation, SMP, usercopy or full Linux qualification is established.",
+    "No default builder or source selector is changed by this peer. The two frame alternatives share public export names and must be selected deliberately, not linked as independent providers.",
+    "The historical original frame ABI is context only. Its old graph/object/runtime facts are not attached to this new source.",
+    "Author saved text counts remain saved-source evidence; this peer does not claim to rerun or independently reconstruct the author's entire checker campaign."
+  ],
+  "qualification": {
+    "source_only": true,
+    "source_connection_reviewed": true,
+    "HIA_calls": 0,
+    "AST_calls": 0,
+    "compiler_calls": 0,
+    "linker_calls": 0,
+    "old_tests_or_methods": 0,
+    "owner_loader_native_device_guest": 0,
+    "refs_written": 0,
+    "full_linux_acceptance": "HOLD"
+  }
+}

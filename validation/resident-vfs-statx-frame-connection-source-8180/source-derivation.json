@@ -1,0 +1,1473 @@
+{
+  "schema": "heptakernel.frame-statx-resident-source-derivation.v1",
+  "parent": {
+    "path": "src/x86_vfs_frame_bridge_statx.hepta.in",
+    "git_blob": "80e1187db6afdc4791ce86330f2b0774a64847c9",
+    "bytes": 207199,
+    "sha256": "17a9451198631a2ce74373a47a802583154a91401b76430258daabf8eab365fc"
+  },
+  "candidate": {
+    "path": "src/x86_vfs_frame_bridge_statx_resident.hepta.in",
+    "git_blob": "83241332bd00342ae0f1f140b22963df0df96fde",
+    "bytes": 207605,
+    "sha256": "b243cedbbfa416ca56c1b7c605d6c41ae3abcd80aedcd506ddecadf116e99edd"
+  },
+  "ordered_edits": [
+    {
+      "label": "retain_all_existing_imports_and_add_new_dispatcher",
+      "offset_in_step_input": 456,
+      "before": "",
+      "after": "import native_linux_vfs_dispatch_statx(mutbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)\n",
+      "input": {
+        "bytes": 207199,
+        "sha256": "17a9451198631a2ce74373a47a802583154a91401b76430258daabf8eab365fc"
+      },
+      "output": {
+        "bytes": 207294,
+        "sha256": "50460ecd9c3fa588e16da70433b848d0ec5d543b46347b66c62eceed3ff436b9"
+      }
+    },
+    {
+      "label": "public_resident_entry_forwards_to_new_private_bridge",
+      "offset_in_step_input": 551,
+      "before": "fn native_vfs_resident_bridge(saved:readbuf,user:mutbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(saved:readbuf,user:mutbuf,context:mutbuf)\n  saved_length:usize = buffer.len(saved)\n  user_length:usize = buffer.len(user)\n  context_length:usize = buffer.len(context)\n  saved_size:usize = const() {\"value\":128}\n  user_size:usize = const() {\"value\":4096}\n  context_size:usize = const() {\"value\":13536}\n  saved_exact:bool = compare.eq(saved_length,saved_size)\n  user_exact:bool = compare.eq(user_length,user_size)\n  context_exact:bool = compare.eq(context_length,context_size)\n  input_exact:bool = bool.and(saved_exact,user_exact)\n  shape_ok:bool = bool.and(input_exact,context_exact)\n  branch shape_ok packet(saved,user,context) invalid()\nblock packet(packet_saved:readbuf,packet_user:mutbuf,packet_context:mutbuf)\n  namespace_at:usize = const() {\"value\":0}\n  namespace_size:usize = const() {\"value\":96}\n  packet_at:usize = const() {\"value\":96}\n  packet_size:usize = const() {\"value\":224}\n  namespace:readbuf = borrow.read_range(packet_context,namespace_at,namespace_size)\n  packet_view:mutbuf = borrow.mut_range(packet_context,packet_at,packet_size)\n  packet_result:u32 = call(packet_saved,namespace,packet_view) {\"function\":\"native_vfs_open_packet\"}\n  _ = loan.end(packet_view)\n  _ = loan.end(namespace)\n  packet_zero:u32 = const() {\"value\":0}\n  packet_ok:bool = compare.eq(packet_result,packet_zero)\n  branch packet_ok stage_in(packet_user,packet_context) internal()\nblock stage_in(stage_user:mutbuf,stage_context:mutbuf)\n  stage_user_at:usize = const() {\"value\":0}\n  stage_user_size:usize = const() {\"value\":4096}\n  stage_arena_at:usize = const() {\"value\":320}\n  stage_arena_size:usize = const() {\"value\":4192}\n  stage_source:readbuf = borrow.read_range(stage_user,stage_user_at,stage_user_size)\n  stage_destination:mutbuf = borrow.mut_range(stage_context,stage_arena_at,stage_arena_size)\n  stage_result:u32 = call(stage_source,stage_destination) {\"function\":\"native_vfs_user_stage_in\"}\n  _ = loan.end(stage_destination)\n  _ = loan.end(stage_source)\n  stage_zero:u32 = const() {\"value\":0}\n  stage_ok:bool = compare.eq(stage_result,stage_zero)\n  branch stage_ok dispatch(stage_user,stage_context) internal()\nblock dispatch(dispatch_user:mutbuf,dispatch_context:mutbuf)\n  dispatch_packet_at:usize = const() {\"value\":96}\n  dispatch_packet_size:usize = const() {\"value\":224}\n  dispatch_arena_at:usize = const() {\"value\":320}\n  dispatch_arena_size:usize = const() {\"value\":4192}\n  dispatch_state_at:usize = const() {\"value\":4512}\n  dispatch_state_size:usize = const() {\"value\":9024}\n  dispatch_packet:mutbuf = borrow.mut_range(dispatch_context,dispatch_packet_at,dispatch_packet_size)\n  dispatch_arena:mutbuf = borrow.mut_range(dispatch_context,dispatch_arena_at,dispatch_arena_size)\n  dispatch_state:mutbuf = borrow.mut_range(dispatch_context,dispatch_state_at,dispatch_state_size)\n  dispatch_result:u64 = call(dispatch_packet,dispatch_arena,dispatch_state) {\"function\":\"native_linux_vfs_dispatch\"}\n  _ = loan.end(dispatch_state)\n  _ = loan.end(dispatch_arena)\n  _ = loan.end(dispatch_packet)\n  jump stage_out(dispatch_user,dispatch_context,dispatch_result)\nblock stage_out(out_user:mutbuf,out_context:mutbuf,out_result:u64)\n  out_arena_at:usize = const() {\"value\":320}\n  out_arena_size:usize = const() {\"value\":4192}\n  out_arena:readbuf = borrow.read_range(out_context,out_arena_at,out_arena_size)\n  out_code:u32 = call(out_arena,out_user) {\"function\":\"native_vfs_user_stage_out\"}\n  _ = loan.end(out_arena)\n  out_zero:u32 = const() {\"value\":0}\n  out_ok:bool = compare.eq(out_code,out_zero)\n  branch out_ok returned(out_result) internal()\nblock returned(return_value:u64)\n  ret(return_value)\nblock invalid()\n  invalid_value:u64 = const() {\"value\":18446744073709551594}\n  ret(invalid_value)\nblock internal()\n  internal_value:u64 = const() {\"value\":18446744073709551611}\n  ret(internal_value)\nend\n",
+      "after": "fn native_vfs_resident_bridge(saved:readbuf,user:mutbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(saved:readbuf,user:mutbuf,context:mutbuf)\n  forwarded_result:u64 = call(saved,user,context) {\"function\":\"native_vfs_resident_bridge_statx\"}\n  ret(forwarded_result)\nend\n",
+      "input": {
+        "bytes": 207294,
+        "sha256": "50460ecd9c3fa588e16da70433b848d0ec5d543b46347b66c62eceed3ff436b9"
+      },
+      "output": {
+        "bytes": 203669,
+        "sha256": "8d3ef6a956f89e43ab845ff02b90f3dd3e539edbbf607a4b467916f955e5bc58"
+      }
+    },
+    {
+      "label": "append_whole_new_resident_bridge_function",
+      "offset_in_step_input": 203669,
+      "before": "",
+      "after": "fn native_vfs_resident_bridge_statx(saved:readbuf,user:mutbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(saved:readbuf,user:mutbuf,context:mutbuf)\n  saved_length:usize = buffer.len(saved)\n  user_length:usize = buffer.len(user)\n  context_length:usize = buffer.len(context)\n  saved_size:usize = const() {\"value\":128}\n  user_size:usize = const() {\"value\":4096}\n  context_size:usize = const() {\"value\":13536}\n  saved_exact:bool = compare.eq(saved_length,saved_size)\n  user_exact:bool = compare.eq(user_length,user_size)\n  context_exact:bool = compare.eq(context_length,context_size)\n  input_exact:bool = bool.and(saved_exact,user_exact)\n  shape_ok:bool = bool.and(input_exact,context_exact)\n  branch shape_ok packet(saved,user,context) invalid()\nblock packet(packet_saved:readbuf,packet_user:mutbuf,packet_context:mutbuf)\n  namespace_at:usize = const() {\"value\":0}\n  namespace_size:usize = const() {\"value\":96}\n  packet_at:usize = const() {\"value\":96}\n  packet_size:usize = const() {\"value\":224}\n  namespace:readbuf = borrow.read_range(packet_context,namespace_at,namespace_size)\n  packet_view:mutbuf = borrow.mut_range(packet_context,packet_at,packet_size)\n  packet_result:u32 = call(packet_saved,namespace,packet_view) {\"function\":\"native_vfs_open_packet\"}\n  _ = loan.end(packet_view)\n  _ = loan.end(namespace)\n  packet_zero:u32 = const() {\"value\":0}\n  packet_ok:bool = compare.eq(packet_result,packet_zero)\n  branch packet_ok stage_in(packet_user,packet_context) internal()\nblock stage_in(stage_user:mutbuf,stage_context:mutbuf)\n  stage_user_at:usize = const() {\"value\":0}\n  stage_user_size:usize = const() {\"value\":4096}\n  stage_arena_at:usize = const() {\"value\":320}\n  stage_arena_size:usize = const() {\"value\":4192}\n  stage_source:readbuf = borrow.read_range(stage_user,stage_user_at,stage_user_size)\n  stage_destination:mutbuf = borrow.mut_range(stage_context,stage_arena_at,stage_arena_size)\n  stage_result:u32 = call(stage_source,stage_destination) {\"function\":\"native_vfs_user_stage_in\"}\n  _ = loan.end(stage_destination)\n  _ = loan.end(stage_source)\n  stage_zero:u32 = const() {\"value\":0}\n  stage_ok:bool = compare.eq(stage_result,stage_zero)\n  branch stage_ok dispatch(stage_user,stage_context) internal()\nblock dispatch(dispatch_user:mutbuf,dispatch_context:mutbuf)\n  dispatch_packet_at:usize = const() {\"value\":96}\n  dispatch_packet_size:usize = const() {\"value\":224}\n  dispatch_arena_at:usize = const() {\"value\":320}\n  dispatch_arena_size:usize = const() {\"value\":4192}\n  dispatch_state_at:usize = const() {\"value\":4512}\n  dispatch_state_size:usize = const() {\"value\":9024}\n  dispatch_packet:mutbuf = borrow.mut_range(dispatch_context,dispatch_packet_at,dispatch_packet_size)\n  dispatch_arena:mutbuf = borrow.mut_range(dispatch_context,dispatch_arena_at,dispatch_arena_size)\n  dispatch_state:mutbuf = borrow.mut_range(dispatch_context,dispatch_state_at,dispatch_state_size)\n  dispatch_result:u64 = call(dispatch_packet,dispatch_arena,dispatch_state) {\"function\":\"native_linux_vfs_dispatch_statx\"}\n  _ = loan.end(dispatch_state)\n  _ = loan.end(dispatch_arena)\n  _ = loan.end(dispatch_packet)\n  jump stage_out(dispatch_user,dispatch_context,dispatch_result)\nblock stage_out(out_user:mutbuf,out_context:mutbuf,out_result:u64)\n  out_arena_at:usize = const() {\"value\":320}\n  out_arena_size:usize = const() {\"value\":4192}\n  out_arena:readbuf = borrow.read_range(out_context,out_arena_at,out_arena_size)\n  out_code:u32 = call(out_arena,out_user) {\"function\":\"native_vfs_user_stage_out\"}\n  _ = loan.end(out_arena)\n  out_zero:u32 = const() {\"value\":0}\n  out_ok:bool = compare.eq(out_code,out_zero)\n  branch out_ok returned(out_result) internal()\nblock returned(return_value:u64)\n  ret(return_value)\nblock invalid()\n  invalid_value:u64 = const() {\"value\":18446744073709551594}\n  ret(invalid_value)\nblock internal()\n  internal_value:u64 = const() {\"value\":18446744073709551611}\n  ret(internal_value)\nend\n",
+      "input": {
+        "bytes": 203669,
+        "sha256": "8d3ef6a956f89e43ab845ff02b90f3dd3e539edbbf607a4b467916f955e5bc58"
+      },
+      "output": {
+        "bytes": 207605,
+        "sha256": "b243cedbbfa416ca56c1b7c605d6c41ae3abcd80aedcd506ddecadf116e99edd"
+      }
+    }
+  ],
+  "forward_whole_equal": true,
+  "inverse_whole_equal": true,
+  "counts": {
+    "parent_functions": 98,
+    "new_functions": 99,
+    "unchanged_whole_functions": 97,
+    "new_wrapper_bytes": 299,
+    "embedded_bridge_bytes": 3936,
+    "edits": 3,
+    "old_imports": 4,
+    "new_imports": 5
+  },
+  "functions": [
+    {
+      "name": "native_vfs_resident_bridge",
+      "old_offset": 456,
+      "new_offset": 551,
+      "old": {
+        "bytes": 3924,
+        "sha256": "65e236b3ca4e290ac28abef451204718fdeb2df85aa4c0a990da6e076257656e"
+      },
+      "new": {
+        "bytes": 299,
+        "sha256": "2cb7160082b9f0828e25c66ac7a3697038cf6b436872264fef0a33be35d6d9fc"
+      },
+      "whole_equal": false
+    },
+    {
+      "name": "frame_bridge_adapter",
+      "old_offset": 4380,
+      "new_offset": 850,
+      "old": {
+        "bytes": 10725,
+        "sha256": "ee06bbcb023a003646112d9f5789093e94b8a66f4409f3ae259a7e5be801c51a"
+      },
+      "new": {
+        "bytes": 10725,
+        "sha256": "ee06bbcb023a003646112d9f5789093e94b8a66f4409f3ae259a7e5be801c51a"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "read_req",
+      "old_offset": 15105,
+      "new_offset": 11575,
+      "old": {
+        "bytes": 1768,
+        "sha256": "ce9a157bfe358ff972a74cc823ee87ef85566bc89ef7666dbab33310bf8a934a"
+      },
+      "new": {
+        "bytes": 1768,
+        "sha256": "ce9a157bfe358ff972a74cc823ee87ef85566bc89ef7666dbab33310bf8a934a"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "read_frame",
+      "old_offset": 16873,
+      "new_offset": 13343,
+      "old": {
+        "bytes": 1880,
+        "sha256": "bc9e1e44ff295a1ce0fbebdea3aeb31d3ac20b9aa147ac5eb68d6fe0725ab865"
+      },
+      "new": {
+        "bytes": 1880,
+        "sha256": "bc9e1e44ff295a1ce0fbebdea3aeb31d3ac20b9aa147ac5eb68d6fe0725ab865"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "write_word",
+      "old_offset": 18753,
+      "new_offset": 15223,
+      "old": {
+        "bytes": 1842,
+        "sha256": "1d57bebb428d37be179750647ef78361036bc0da3bc32c5aeb955a78a2fc42a0"
+      },
+      "new": {
+        "bytes": 1842,
+        "sha256": "1d57bebb428d37be179750647ef78361036bc0da3bc32c5aeb955a78a2fc42a0"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "native_vfs_frame_bridge",
+      "old_offset": 20595,
+      "new_offset": 17065,
+      "old": {
+        "bytes": 15726,
+        "sha256": "b23b35be2367d51325c89468fa4187a75d0dbe70c21f7305c2573d83a444597e"
+      },
+      "new": {
+        "bytes": 15726,
+        "sha256": "b23b35be2367d51325c89468fa4187a75d0dbe70c21f7305c2573d83a444597e"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "native_vfs_fstat",
+      "old_offset": 36321,
+      "new_offset": 32791,
+      "old": {
+        "bytes": 7996,
+        "sha256": "969b47191f17ebcb91e5ddfccfc1dace19284970ee96500b4da217917fde8513"
+      },
+      "new": {
+        "bytes": 7996,
+        "sha256": "969b47191f17ebcb91e5ddfccfc1dace19284970ee96500b4da217917fde8513"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_write_word",
+      "old_offset": 44317,
+      "new_offset": 40787,
+      "old": {
+        "bytes": 1125,
+        "sha256": "f5ee8c757873287eb64cd862125c5f7c1d967c5dd51a31cb8dc078c1977e84b1"
+      },
+      "new": {
+        "bytes": 1125,
+        "sha256": "f5ee8c757873287eb64cd862125c5f7c1d967c5dd51a31cb8dc078c1977e84b1"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_state_valid",
+      "old_offset": 45442,
+      "new_offset": 41912,
+      "old": {
+        "bytes": 1639,
+        "sha256": "d0cac5e83f245d9f8d75097e74e304310011009184c4139b4cac5d9a125beee3"
+      },
+      "new": {
+        "bytes": 1639,
+        "sha256": "d0cac5e83f245d9f8d75097e74e304310011009184c4139b4cac5d9a125beee3"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_fd_valid",
+      "old_offset": 47081,
+      "new_offset": 43551,
+      "old": {
+        "bytes": 3018,
+        "sha256": "5b4ad6add2d146ca90e77a7acb5783e483f72d0f3091539bb5015ee1401f0d30"
+      },
+      "new": {
+        "bytes": 3018,
+        "sha256": "5b4ad6add2d146ca90e77a7acb5783e483f72d0f3091539bb5015ee1401f0d30"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_ofd_valid",
+      "old_offset": 50099,
+      "new_offset": 46569,
+      "old": {
+        "bytes": 2997,
+        "sha256": "407de61c9c155f8b2e9008f0a258649afe149fe30914444651e1d340ffd52f9a"
+      },
+      "new": {
+        "bytes": 2997,
+        "sha256": "407de61c9c155f8b2e9008f0a258649afe149fe30914444651e1d340ffd52f9a"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_count_refs",
+      "old_offset": 53096,
+      "new_offset": 49566,
+      "old": {
+        "bytes": 1039,
+        "sha256": "f542234d409d65cbb8b39837f584f7b9587bc9eb1b8b7a11008e46020216097e"
+      },
+      "new": {
+        "bytes": 1039,
+        "sha256": "f542234d409d65cbb8b39837f584f7b9587bc9eb1b8b7a11008e46020216097e"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_ofd_base",
+      "old_offset": 54135,
+      "new_offset": 50605,
+      "old": {
+        "bytes": 408,
+        "sha256": "e9a61adde7336cf2c67914a646f2dd3eb354f7481e961a8b9c2fab8d46bbb1a2"
+      },
+      "new": {
+        "bytes": 408,
+        "sha256": "e9a61adde7336cf2c67914a646f2dd3eb354f7481e961a8b9c2fab8d46bbb1a2"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_inode_base",
+      "old_offset": 54543,
+      "new_offset": 51013,
+      "old": {
+        "bytes": 418,
+        "sha256": "00755f37eaea4fcd189cea44bcdae57454db985727e2ffa2148f04a3f86eeeae"
+      },
+      "new": {
+        "bytes": 418,
+        "sha256": "00755f37eaea4fcd189cea44bcdae57454db985727e2ffa2148f04a3f86eeeae"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_request_at",
+      "old_offset": 54961,
+      "new_offset": 51431,
+      "old": {
+        "bytes": 301,
+        "sha256": "a6889060ad7067f1075c57e13fd4f05cdab725d8e03d289b8e998ed10c68094d"
+      },
+      "new": {
+        "bytes": 301,
+        "sha256": "a6889060ad7067f1075c57e13fd4f05cdab725d8e03d289b8e998ed10c68094d"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_state_at",
+      "old_offset": 55262,
+      "new_offset": 51732,
+      "old": {
+        "bytes": 297,
+        "sha256": "d8b066dfb12080a5373b2c559caa7dc3576bb8d5ee6318788dbfc75843dd0469"
+      },
+      "new": {
+        "bytes": 297,
+        "sha256": "d8b066dfb12080a5373b2c559caa7dc3576bb8d5ee6318788dbfc75843dd0469"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_field",
+      "old_offset": 55559,
+      "new_offset": 52029,
+      "old": {
+        "bytes": 316,
+        "sha256": "657afa3749c72ef6f1f1d5df593f66e623a87cc72ea75c3bc12d342adb2fab24"
+      },
+      "new": {
+        "bytes": 316,
+        "sha256": "657afa3749c72ef6f1f1d5df593f66e623a87cc72ea75c3bc12d342adb2fab24"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_read_request_u64",
+      "old_offset": 55875,
+      "new_offset": 52345,
+      "old": {
+        "bytes": 1545,
+        "sha256": "dbf7b075ecb9f512bf1eb249efef967a8af88ece12c18e498cf6509cb600a54a"
+      },
+      "new": {
+        "bytes": 1545,
+        "sha256": "dbf7b075ecb9f512bf1eb249efef967a8af88ece12c18e498cf6509cb600a54a"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_read_table_u64",
+      "old_offset": 57420,
+      "new_offset": 53890,
+      "old": {
+        "bytes": 1543,
+        "sha256": "a3af00629d94532ab2e42ab8c37daa377afffbe457dda66902b8e4698d1b9a18"
+      },
+      "new": {
+        "bytes": 1543,
+        "sha256": "a3af00629d94532ab2e42ab8c37daa377afffbe457dda66902b8e4698d1b9a18"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_exec_pin_valid",
+      "old_offset": 58963,
+      "new_offset": 55433,
+      "old": {
+        "bytes": 1848,
+        "sha256": "9f23f70971308ab9e44e9602bdd6e689ef3614a1363d579b18a6a21d9e978c19"
+      },
+      "new": {
+        "bytes": 1848,
+        "sha256": "9f23f70971308ab9e44e9602bdd6e689ef3614a1363d579b18a6a21d9e978c19"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "fstat_exec_writable",
+      "old_offset": 60811,
+      "new_offset": 57281,
+      "old": {
+        "bytes": 1586,
+        "sha256": "0f80a11be4f080799e9f0c51de875dc87dbde9b56559550888f3441c07a4c3de"
+      },
+      "new": {
+        "bytes": 1586,
+        "sha256": "0f80a11be4f080799e9f0c51de875dc87dbde9b56559550888f3441c07a4c3de"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "native_vfs_path_stat",
+      "old_offset": 62397,
+      "new_offset": 58867,
+      "old": {
+        "bytes": 3618,
+        "sha256": "aeccf31cb84723b821799a22c7ede9aaabd2374582c3aaee233415e04091f4d4"
+      },
+      "new": {
+        "bytes": 3618,
+        "sha256": "aeccf31cb84723b821799a22c7ede9aaabd2374582c3aaee233415e04091f4d4"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_path_request_at",
+      "old_offset": 66015,
+      "new_offset": 62485,
+      "old": {
+        "bytes": 701,
+        "sha256": "4e0bc244dc03305b235ac30f0831a902a971affe9360d2be61627708492bb1ee"
+      },
+      "new": {
+        "bytes": 701,
+        "sha256": "4e0bc244dc03305b235ac30f0831a902a971affe9360d2be61627708492bb1ee"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_emit",
+      "old_offset": 66716,
+      "new_offset": 63186,
+      "old": {
+        "bytes": 2901,
+        "sha256": "b6eac2fbbc6354f82d6cc88cd754c1065f9af76ceb7a3326c0c81b335b40e426"
+      },
+      "new": {
+        "bytes": 2901,
+        "sha256": "b6eac2fbbc6354f82d6cc88cd754c1065f9af76ceb7a3326c0c81b335b40e426"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_write_word",
+      "old_offset": 69617,
+      "new_offset": 66087,
+      "old": {
+        "bytes": 1123,
+        "sha256": "0fd4b11670216f63c314273404ed0809fe271c9b58227211ff0f5cce15e41edd"
+      },
+      "new": {
+        "bytes": 1123,
+        "sha256": "0fd4b11670216f63c314273404ed0809fe271c9b58227211ff0f5cce15e41edd"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_state_valid",
+      "old_offset": 70740,
+      "new_offset": 67210,
+      "old": {
+        "bytes": 1629,
+        "sha256": "95de33eb7be7a39c2270a49ef7f5df85767bbaa7aa3287863880eb996f42556b"
+      },
+      "new": {
+        "bytes": 1629,
+        "sha256": "95de33eb7be7a39c2270a49ef7f5df85767bbaa7aa3287863880eb996f42556b"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_fd_valid",
+      "old_offset": 72369,
+      "new_offset": 68839,
+      "old": {
+        "bytes": 2996,
+        "sha256": "878b5416a75e2a33cc761f927c3d2005a961fef5cfa6b242972511be744b6df4"
+      },
+      "new": {
+        "bytes": 2996,
+        "sha256": "878b5416a75e2a33cc761f927c3d2005a961fef5cfa6b242972511be744b6df4"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_ofd_valid",
+      "old_offset": 75365,
+      "new_offset": 71835,
+      "old": {
+        "bytes": 2979,
+        "sha256": "586fa0ed47e77f5669131fd97eec46729460414da767508a63e64aebc09a5afe"
+      },
+      "new": {
+        "bytes": 2979,
+        "sha256": "586fa0ed47e77f5669131fd97eec46729460414da767508a63e64aebc09a5afe"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_count_refs",
+      "old_offset": 78344,
+      "new_offset": 74814,
+      "old": {
+        "bytes": 1035,
+        "sha256": "771ca3ba43396483f7066c32ae894d7c42a8bd9bdd23ce9922c1fb84a2ae0f27"
+      },
+      "new": {
+        "bytes": 1035,
+        "sha256": "771ca3ba43396483f7066c32ae894d7c42a8bd9bdd23ce9922c1fb84a2ae0f27"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_ofd_base",
+      "old_offset": 79379,
+      "new_offset": 75849,
+      "old": {
+        "bytes": 406,
+        "sha256": "290de3d188b872248e49d4687292e5ffc5db3bbcc8e0cfc8f980a02ca6bb59a9"
+      },
+      "new": {
+        "bytes": 406,
+        "sha256": "290de3d188b872248e49d4687292e5ffc5db3bbcc8e0cfc8f980a02ca6bb59a9"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_inode_base",
+      "old_offset": 79785,
+      "new_offset": 76255,
+      "old": {
+        "bytes": 416,
+        "sha256": "1460f776dcaf7be6191cd001a7d3707ed9b9bea61a5c305ae27a9364ee5b7262"
+      },
+      "new": {
+        "bytes": 416,
+        "sha256": "1460f776dcaf7be6191cd001a7d3707ed9b9bea61a5c305ae27a9364ee5b7262"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_request_at",
+      "old_offset": 80201,
+      "new_offset": 76671,
+      "old": {
+        "bytes": 297,
+        "sha256": "eeb83d3135f93b6960028c8ada6e8c62845f7bf3ca1dada6a046311937143282"
+      },
+      "new": {
+        "bytes": 297,
+        "sha256": "eeb83d3135f93b6960028c8ada6e8c62845f7bf3ca1dada6a046311937143282"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_state_at",
+      "old_offset": 80498,
+      "new_offset": 76968,
+      "old": {
+        "bytes": 293,
+        "sha256": "a3d9280fc0dff09d3fbe9d3c6607a2bd9b7588d955fe65dd8212bbef0f7e8b71"
+      },
+      "new": {
+        "bytes": 293,
+        "sha256": "a3d9280fc0dff09d3fbe9d3c6607a2bd9b7588d955fe65dd8212bbef0f7e8b71"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_field",
+      "old_offset": 80791,
+      "new_offset": 77261,
+      "old": {
+        "bytes": 312,
+        "sha256": "f8579f221df0533d02ac6bbdb6bd8135b4892662988640ccbd38caa6527257bb"
+      },
+      "new": {
+        "bytes": 312,
+        "sha256": "f8579f221df0533d02ac6bbdb6bd8135b4892662988640ccbd38caa6527257bb"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_read_request_u64",
+      "old_offset": 81103,
+      "new_offset": 77573,
+      "old": {
+        "bytes": 1543,
+        "sha256": "4d88eff9190a23e4dd7b061188502c1fd773cb3e741aa0ce94fc95bada7a3429"
+      },
+      "new": {
+        "bytes": 1543,
+        "sha256": "4d88eff9190a23e4dd7b061188502c1fd773cb3e741aa0ce94fc95bada7a3429"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_read_table_u64",
+      "old_offset": 82646,
+      "new_offset": 79116,
+      "old": {
+        "bytes": 1541,
+        "sha256": "3c8187c1e373104e29b76864f68635bbde3e02ea42ceddfaeae195367e0c296e"
+      },
+      "new": {
+        "bytes": 1541,
+        "sha256": "3c8187c1e373104e29b76864f68635bbde3e02ea42ceddfaeae195367e0c296e"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_exec_pin_valid",
+      "old_offset": 84187,
+      "new_offset": 80657,
+      "old": {
+        "bytes": 1834,
+        "sha256": "2fa1128e56bb91b93ddf927ed52299a7108fbac969600b77eea6049248bdc66a"
+      },
+      "new": {
+        "bytes": 1834,
+        "sha256": "2fa1128e56bb91b93ddf927ed52299a7108fbac969600b77eea6049248bdc66a"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_exec_writable",
+      "old_offset": 86021,
+      "new_offset": 82491,
+      "old": {
+        "bytes": 1578,
+        "sha256": "c579a18ed604e561c0e7214982d8d179f3185203baa5a101759889934d93d7f1"
+      },
+      "new": {
+        "bytes": 1578,
+        "sha256": "c579a18ed604e561c0e7214982d8d179f3185203baa5a101759889934d93d7f1"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_path_capture_name",
+      "old_offset": 87599,
+      "new_offset": 84069,
+      "old": {
+        "bytes": 2118,
+        "sha256": "660df7f71e5226f14415b9e230dc42442929f78534591819b0e7338d30e068ca"
+      },
+      "new": {
+        "bytes": 2118,
+        "sha256": "660df7f71e5226f14415b9e230dc42442929f78534591819b0e7338d30e068ca"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_path_resolve",
+      "old_offset": 89717,
+      "new_offset": 86187,
+      "old": {
+        "bytes": 5216,
+        "sha256": "9c9823a7850031488063eec5c797a40f899dd74496c012a813af33512c4061ee"
+      },
+      "new": {
+        "bytes": 5216,
+        "sha256": "9c9823a7850031488063eec5c797a40f899dd74496c012a813af33512c4061ee"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_path_ns_u64",
+      "old_offset": 94933,
+      "new_offset": 91403,
+      "old": {
+        "bytes": 349,
+        "sha256": "43c15c42f8b63c6ce96fc79118ec10374193058d96053fed87081b50de6c83d8"
+      },
+      "new": {
+        "bytes": 349,
+        "sha256": "43c15c42f8b63c6ce96fc79118ec10374193058d96053fed87081b50de6c83d8"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_path_ns_byte",
+      "old_offset": 95282,
+      "new_offset": 91752,
+      "old": {
+        "bytes": 314,
+        "sha256": "c98422565c2e96b5c98dc22cd12a7c12c1c7d1a0514acb95764bd57c58043131"
+      },
+      "new": {
+        "bytes": 314,
+        "sha256": "c98422565c2e96b5c98dc22cd12a7c12c1c7d1a0514acb95764bd57c58043131"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_path_read_request_u64",
+      "old_offset": 95596,
+      "new_offset": 92066,
+      "old": {
+        "bytes": 1548,
+        "sha256": "1417e26c455707d8e995ac75cfd39417431d609445086b8aa8b5d10b084736fd"
+      },
+      "new": {
+        "bytes": 1548,
+        "sha256": "1417e26c455707d8e995ac75cfd39417431d609445086b8aa8b5d10b084736fd"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_path_directory_valid",
+      "old_offset": 97144,
+      "new_offset": 93614,
+      "old": {
+        "bytes": 4270,
+        "sha256": "f0de8c3b86a9450a833a683f2586cd5c7d22b3d037ed2c5d2ab9975334af551d"
+      },
+      "new": {
+        "bytes": 4270,
+        "sha256": "f0de8c3b86a9450a833a683f2586cd5c7d22b3d037ed2c5d2ab9975334af551d"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "pst_path_component_supported",
+      "old_offset": 101414,
+      "new_offset": 97884,
+      "old": {
+        "bytes": 1626,
+        "sha256": "be7d5a388b406fb8d61e48a002cadf55080e9e66edec24d7bd9280bbef73ddc2"
+      },
+      "new": {
+        "bytes": 1626,
+        "sha256": "be7d5a388b406fb8d61e48a002cadf55080e9e66edec24d7bd9280bbef73ddc2"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "frame_path_metadata_select",
+      "old_offset": 103040,
+      "new_offset": 99510,
+      "old": {
+        "bytes": 1863,
+        "sha256": "d4a5e2f0d61131af613ae550ab30b7da1ae8f6971c7ff60fee15cbf48e8640ca"
+      },
+      "new": {
+        "bytes": 1863,
+        "sha256": "d4a5e2f0d61131af613ae550ab30b7da1ae8f6971c7ff60fee15cbf48e8640ca"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "native_vfs_newfstatat",
+      "old_offset": 104903,
+      "new_offset": 101373,
+      "old": {
+        "bytes": 10161,
+        "sha256": "2bbe2d7d64e8fc122e4c31189ddb1d0f362fc0a595a85a9d9cc7067f2d0b0f7b"
+      },
+      "new": {
+        "bytes": 10161,
+        "sha256": "2bbe2d7d64e8fc122e4c31189ddb1d0f362fc0a595a85a9d9cc7067f2d0b0f7b"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_capture",
+      "old_offset": 115064,
+      "new_offset": 111534,
+      "old": {
+        "bytes": 2005,
+        "sha256": "5aa7f01c6bc9e19b31b8fe97aeb8a40845c41d872266e4f3439ca286d2f94040"
+      },
+      "new": {
+        "bytes": 2005,
+        "sha256": "5aa7f01c6bc9e19b31b8fe97aeb8a40845c41d872266e4f3439ca286d2f94040"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_fd_object",
+      "old_offset": 117069,
+      "new_offset": 113539,
+      "old": {
+        "bytes": 1163,
+        "sha256": "e2d7c72ec544c6c4a1cc8505c751f0e81141ef4aa0ea10fc7d4ed1bd9e0ee61e"
+      },
+      "new": {
+        "bytes": 1163,
+        "sha256": "e2d7c72ec544c6c4a1cc8505c751f0e81141ef4aa0ea10fc7d4ed1bd9e0ee61e"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_path_request_at",
+      "old_offset": 118232,
+      "new_offset": 114702,
+      "old": {
+        "bytes": 703,
+        "sha256": "24a37a50632001fb7bd9251ebd64adc80b69f3caf471cd15d58a8c4b4212fa51"
+      },
+      "new": {
+        "bytes": 703,
+        "sha256": "24a37a50632001fb7bd9251ebd64adc80b69f3caf471cd15d58a8c4b4212fa51"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_emit",
+      "old_offset": 118935,
+      "new_offset": 115405,
+      "old": {
+        "bytes": 2909,
+        "sha256": "72cb6114d7e57ba52c726f4118f035b8e07481a1c46dbfc1292b9a2cb5b1ac63"
+      },
+      "new": {
+        "bytes": 2909,
+        "sha256": "72cb6114d7e57ba52c726f4118f035b8e07481a1c46dbfc1292b9a2cb5b1ac63"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_write_word",
+      "old_offset": 121844,
+      "new_offset": 118314,
+      "old": {
+        "bytes": 1124,
+        "sha256": "e2ac4b05bec16ec992248b996c6c103009e25658909c58122ddb8323eb974527"
+      },
+      "new": {
+        "bytes": 1124,
+        "sha256": "e2ac4b05bec16ec992248b996c6c103009e25658909c58122ddb8323eb974527"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_state_valid",
+      "old_offset": 122968,
+      "new_offset": 119438,
+      "old": {
+        "bytes": 1634,
+        "sha256": "c2c6d043b7c0744a57ab1c14aa8d96293d14dc7a780672e7c8b86f4d6e5ea725"
+      },
+      "new": {
+        "bytes": 1634,
+        "sha256": "c2c6d043b7c0744a57ab1c14aa8d96293d14dc7a780672e7c8b86f4d6e5ea725"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_fd_valid",
+      "old_offset": 124602,
+      "new_offset": 121072,
+      "old": {
+        "bytes": 3007,
+        "sha256": "eed6ed337461c6cb31b89db894ec6bd3eacc69ae21003df4cba58dc3a40551cf"
+      },
+      "new": {
+        "bytes": 3007,
+        "sha256": "eed6ed337461c6cb31b89db894ec6bd3eacc69ae21003df4cba58dc3a40551cf"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_ofd_valid",
+      "old_offset": 127609,
+      "new_offset": 124079,
+      "old": {
+        "bytes": 2988,
+        "sha256": "2624df0caa76b0fdcc0c239b04d86e405eacd79e5526e64e6b59d77b83836e6e"
+      },
+      "new": {
+        "bytes": 2988,
+        "sha256": "2624df0caa76b0fdcc0c239b04d86e405eacd79e5526e64e6b59d77b83836e6e"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_count_refs",
+      "old_offset": 130597,
+      "new_offset": 127067,
+      "old": {
+        "bytes": 1037,
+        "sha256": "1edf8ac22b23e4d7974285e47aa304f9efe6852c57c155866f1b4529aed69d56"
+      },
+      "new": {
+        "bytes": 1037,
+        "sha256": "1edf8ac22b23e4d7974285e47aa304f9efe6852c57c155866f1b4529aed69d56"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_ofd_base",
+      "old_offset": 131634,
+      "new_offset": 128104,
+      "old": {
+        "bytes": 407,
+        "sha256": "79742914c1b1b65f140251d51ba9af0a890353e4eedd0f2869850e285da27065"
+      },
+      "new": {
+        "bytes": 407,
+        "sha256": "79742914c1b1b65f140251d51ba9af0a890353e4eedd0f2869850e285da27065"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_inode_base",
+      "old_offset": 132041,
+      "new_offset": 128511,
+      "old": {
+        "bytes": 417,
+        "sha256": "429bb5fb706f0178f8f495940c61bf052b064223a48333d27f53d53bd7a2c3cf"
+      },
+      "new": {
+        "bytes": 417,
+        "sha256": "429bb5fb706f0178f8f495940c61bf052b064223a48333d27f53d53bd7a2c3cf"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_request_at",
+      "old_offset": 132458,
+      "new_offset": 128928,
+      "old": {
+        "bytes": 299,
+        "sha256": "c613da08899ed8793047032ab665fb7e05103ea1f88844a6a49cc99389ed4f82"
+      },
+      "new": {
+        "bytes": 299,
+        "sha256": "c613da08899ed8793047032ab665fb7e05103ea1f88844a6a49cc99389ed4f82"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_state_at",
+      "old_offset": 132757,
+      "new_offset": 129227,
+      "old": {
+        "bytes": 295,
+        "sha256": "d57d4f5bef584e3c5533e0df846929f9aeb5b830400dee4ebe37c2bceb0dd7d9"
+      },
+      "new": {
+        "bytes": 295,
+        "sha256": "d57d4f5bef584e3c5533e0df846929f9aeb5b830400dee4ebe37c2bceb0dd7d9"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_field",
+      "old_offset": 133052,
+      "new_offset": 129522,
+      "old": {
+        "bytes": 314,
+        "sha256": "faf1a14b3b095f8c6b2dd60d1dc438567ff5976c9f27913148e161cc71a70d7b"
+      },
+      "new": {
+        "bytes": 314,
+        "sha256": "faf1a14b3b095f8c6b2dd60d1dc438567ff5976c9f27913148e161cc71a70d7b"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_read_request_u64",
+      "old_offset": 133366,
+      "new_offset": 129836,
+      "old": {
+        "bytes": 1544,
+        "sha256": "e82bca3035581fada6014b24ae5ce6f65d6f854824c60328d9196d22ebbfa679"
+      },
+      "new": {
+        "bytes": 1544,
+        "sha256": "e82bca3035581fada6014b24ae5ce6f65d6f854824c60328d9196d22ebbfa679"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_read_table_u64",
+      "old_offset": 134910,
+      "new_offset": 131380,
+      "old": {
+        "bytes": 1542,
+        "sha256": "f01a43faf1adb3732695c4c21cf6c1349a3e718648112a388fd6c8da9c3b44cf"
+      },
+      "new": {
+        "bytes": 1542,
+        "sha256": "f01a43faf1adb3732695c4c21cf6c1349a3e718648112a388fd6c8da9c3b44cf"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_exec_pin_valid",
+      "old_offset": 136452,
+      "new_offset": 132922,
+      "old": {
+        "bytes": 1841,
+        "sha256": "6e659a3bd8c37423973402e361fd06c4f55fb8ba06e20736e52ae3c0100b6f85"
+      },
+      "new": {
+        "bytes": 1841,
+        "sha256": "6e659a3bd8c37423973402e361fd06c4f55fb8ba06e20736e52ae3c0100b6f85"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_exec_writable",
+      "old_offset": 138293,
+      "new_offset": 134763,
+      "old": {
+        "bytes": 1582,
+        "sha256": "27dfdb3451235fa4b06a1209af504f7d387d8bbc934f5681f80cbb95deb02e09"
+      },
+      "new": {
+        "bytes": 1582,
+        "sha256": "27dfdb3451235fa4b06a1209af504f7d387d8bbc934f5681f80cbb95deb02e09"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_path_capture_name",
+      "old_offset": 139875,
+      "new_offset": 136345,
+      "old": {
+        "bytes": 2120,
+        "sha256": "d33b92515065490374b88e24c6f416813454f47d18580ade75b280456a952aaf"
+      },
+      "new": {
+        "bytes": 2120,
+        "sha256": "d33b92515065490374b88e24c6f416813454f47d18580ade75b280456a952aaf"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_path_resolve",
+      "old_offset": 141995,
+      "new_offset": 138465,
+      "old": {
+        "bytes": 5223,
+        "sha256": "37c2cecde4af860d6a12f5a9f72da0090f84c311f1110e5d771f5375b476aab7"
+      },
+      "new": {
+        "bytes": 5223,
+        "sha256": "37c2cecde4af860d6a12f5a9f72da0090f84c311f1110e5d771f5375b476aab7"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_path_ns_u64",
+      "old_offset": 147218,
+      "new_offset": 143688,
+      "old": {
+        "bytes": 351,
+        "sha256": "fde96861f70e428290271e7055efd4198a11647e9060d74b78752f50bd54df62"
+      },
+      "new": {
+        "bytes": 351,
+        "sha256": "fde96861f70e428290271e7055efd4198a11647e9060d74b78752f50bd54df62"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_path_ns_byte",
+      "old_offset": 147569,
+      "new_offset": 144039,
+      "old": {
+        "bytes": 315,
+        "sha256": "e470cfbc529767278df0c8f2caf21cb546a39fcad400bf759263a3bb4a949a6f"
+      },
+      "new": {
+        "bytes": 315,
+        "sha256": "e470cfbc529767278df0c8f2caf21cb546a39fcad400bf759263a3bb4a949a6f"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_path_read_request_u64",
+      "old_offset": 147884,
+      "new_offset": 144354,
+      "old": {
+        "bytes": 1549,
+        "sha256": "75ed9c74c3e1d61f7b6fc0caf7620f5c29fb4e8fa5a716953e8cb88f116b2d56"
+      },
+      "new": {
+        "bytes": 1549,
+        "sha256": "75ed9c74c3e1d61f7b6fc0caf7620f5c29fb4e8fa5a716953e8cb88f116b2d56"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_path_directory_valid",
+      "old_offset": 149433,
+      "new_offset": 145903,
+      "old": {
+        "bytes": 4278,
+        "sha256": "9a42cbc6cf7fbc860ec6b7b5eec4ba87fb8186893fcb04cef4cb7d4e39208ea0"
+      },
+      "new": {
+        "bytes": 4278,
+        "sha256": "9a42cbc6cf7fbc860ec6b7b5eec4ba87fb8186893fcb04cef4cb7d4e39208ea0"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "nfat_path_component_supported",
+      "old_offset": 153711,
+      "new_offset": 150181,
+      "old": {
+        "bytes": 1627,
+        "sha256": "497678e8a2197fb9c019c9b446c7aa71b1bd9e77c5711760ed111ad3fa3ddcb8"
+      },
+      "new": {
+        "bytes": 1627,
+        "sha256": "497678e8a2197fb9c019c9b446c7aa71b1bd9e77c5711760ed111ad3fa3ddcb8"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "native_vfs_statx",
+      "old_offset": 155339,
+      "new_offset": 151809,
+      "old": {
+        "bytes": 11384,
+        "sha256": "8c76c27b564852caca0d410b440bccd47e6efd48578e3c7df0508c36840512bf"
+      },
+      "new": {
+        "bytes": 11384,
+        "sha256": "8c76c27b564852caca0d410b440bccd47e6efd48578e3c7df0508c36840512bf"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_capture",
+      "old_offset": 166723,
+      "new_offset": 163193,
+      "old": {
+        "bytes": 2008,
+        "sha256": "5af286f0e71f1d251e492e841e834c6afca4e57237d17a539e5425a7fe27f15b"
+      },
+      "new": {
+        "bytes": 2008,
+        "sha256": "5af286f0e71f1d251e492e841e834c6afca4e57237d17a539e5425a7fe27f15b"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_fd_object",
+      "old_offset": 168731,
+      "new_offset": 165201,
+      "old": {
+        "bytes": 1166,
+        "sha256": "490afb9d57100f723ef94c3d5b47e70e6afa734e1a7274289e628763ab1016aa"
+      },
+      "new": {
+        "bytes": 1166,
+        "sha256": "490afb9d57100f723ef94c3d5b47e70e6afa734e1a7274289e628763ab1016aa"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_path_request_at",
+      "old_offset": 169897,
+      "new_offset": 166367,
+      "old": {
+        "bytes": 705,
+        "sha256": "b41449c61abe903eccfcad3f2aa5861ac3cd92a7cba61237c10b5d7bdb8a59dd"
+      },
+      "new": {
+        "bytes": 705,
+        "sha256": "b41449c61abe903eccfcad3f2aa5861ac3cd92a7cba61237c10b5d7bdb8a59dd"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_emit",
+      "old_offset": 170602,
+      "new_offset": 167072,
+      "old": {
+        "bytes": 3032,
+        "sha256": "ada4dbc0d6b61297bbd963852fb885867d1f7baabb227e036b3d114bc745be2b"
+      },
+      "new": {
+        "bytes": 3032,
+        "sha256": "ada4dbc0d6b61297bbd963852fb885867d1f7baabb227e036b3d114bc745be2b"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_write_word",
+      "old_offset": 173634,
+      "new_offset": 170104,
+      "old": {
+        "bytes": 1125,
+        "sha256": "dc6ef6eac81e99f731799ec89268cee56be5f2858b66e6ec3a8713145e5b4da9"
+      },
+      "new": {
+        "bytes": 1125,
+        "sha256": "dc6ef6eac81e99f731799ec89268cee56be5f2858b66e6ec3a8713145e5b4da9"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_state_valid",
+      "old_offset": 174759,
+      "new_offset": 171229,
+      "old": {
+        "bytes": 1639,
+        "sha256": "1ae7dfd75994456609e3014644e0eb4e28595dc1eaf93d51581bd4b6147695d1"
+      },
+      "new": {
+        "bytes": 1639,
+        "sha256": "1ae7dfd75994456609e3014644e0eb4e28595dc1eaf93d51581bd4b6147695d1"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_fd_valid",
+      "old_offset": 176398,
+      "new_offset": 172868,
+      "old": {
+        "bytes": 3018,
+        "sha256": "14eaf775e50d53b3764eb41880895d0c4e2e4cf935b8ac003788587125189baf"
+      },
+      "new": {
+        "bytes": 3018,
+        "sha256": "14eaf775e50d53b3764eb41880895d0c4e2e4cf935b8ac003788587125189baf"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_ofd_valid",
+      "old_offset": 179416,
+      "new_offset": 175886,
+      "old": {
+        "bytes": 2997,
+        "sha256": "9b0143bd0ea9be8edde575b7fe57cfe774d68532ae4b61a30f1996752e2948fd"
+      },
+      "new": {
+        "bytes": 2997,
+        "sha256": "9b0143bd0ea9be8edde575b7fe57cfe774d68532ae4b61a30f1996752e2948fd"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_count_refs",
+      "old_offset": 182413,
+      "new_offset": 178883,
+      "old": {
+        "bytes": 1039,
+        "sha256": "2d26b19b4e5c7a59095bc2e11c7d56a9166ed3d4242104fa34cc928865debed9"
+      },
+      "new": {
+        "bytes": 1039,
+        "sha256": "2d26b19b4e5c7a59095bc2e11c7d56a9166ed3d4242104fa34cc928865debed9"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_ofd_base",
+      "old_offset": 183452,
+      "new_offset": 179922,
+      "old": {
+        "bytes": 408,
+        "sha256": "5fc0a97d49926708ca693b82835b3214989d360b26f2d7749e5893dc3da8fb8a"
+      },
+      "new": {
+        "bytes": 408,
+        "sha256": "5fc0a97d49926708ca693b82835b3214989d360b26f2d7749e5893dc3da8fb8a"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_inode_base",
+      "old_offset": 183860,
+      "new_offset": 180330,
+      "old": {
+        "bytes": 418,
+        "sha256": "8e2fe408b934a7f6704061f6a6877e277395727a551329fa828885e28c3e98c6"
+      },
+      "new": {
+        "bytes": 418,
+        "sha256": "8e2fe408b934a7f6704061f6a6877e277395727a551329fa828885e28c3e98c6"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_request_at",
+      "old_offset": 184278,
+      "new_offset": 180748,
+      "old": {
+        "bytes": 301,
+        "sha256": "45286f8ae6a8b56271103d279e89a33fa9a15a1e78e498d796a7876f6be15001"
+      },
+      "new": {
+        "bytes": 301,
+        "sha256": "45286f8ae6a8b56271103d279e89a33fa9a15a1e78e498d796a7876f6be15001"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_state_at",
+      "old_offset": 184579,
+      "new_offset": 181049,
+      "old": {
+        "bytes": 297,
+        "sha256": "9e2fa227024356c4d85fb9e2e1a35990220c92d58cb8930ec16981e468f42f80"
+      },
+      "new": {
+        "bytes": 297,
+        "sha256": "9e2fa227024356c4d85fb9e2e1a35990220c92d58cb8930ec16981e468f42f80"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_field",
+      "old_offset": 184876,
+      "new_offset": 181346,
+      "old": {
+        "bytes": 316,
+        "sha256": "ecf7d7fada5e9bf61c397d3f0367fef51b74626c355b43959a51def1aad64898"
+      },
+      "new": {
+        "bytes": 316,
+        "sha256": "ecf7d7fada5e9bf61c397d3f0367fef51b74626c355b43959a51def1aad64898"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_read_request_u64",
+      "old_offset": 185192,
+      "new_offset": 181662,
+      "old": {
+        "bytes": 1545,
+        "sha256": "d2bd9304a1237a2e4c25b5351c2e40e77b6f06b23c4f7e0b0d01ae45c15eaa4c"
+      },
+      "new": {
+        "bytes": 1545,
+        "sha256": "d2bd9304a1237a2e4c25b5351c2e40e77b6f06b23c4f7e0b0d01ae45c15eaa4c"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_read_table_u64",
+      "old_offset": 186737,
+      "new_offset": 183207,
+      "old": {
+        "bytes": 1543,
+        "sha256": "28fa909d07c2bc8a8fd51a11f401afa22224d30154333bca8968cc30539dc38d"
+      },
+      "new": {
+        "bytes": 1543,
+        "sha256": "28fa909d07c2bc8a8fd51a11f401afa22224d30154333bca8968cc30539dc38d"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_exec_pin_valid",
+      "old_offset": 188280,
+      "new_offset": 184750,
+      "old": {
+        "bytes": 1848,
+        "sha256": "48d0fb06f76fb9293203e41a886223520db33b180696821fcb29ebfe8ea320d4"
+      },
+      "new": {
+        "bytes": 1848,
+        "sha256": "48d0fb06f76fb9293203e41a886223520db33b180696821fcb29ebfe8ea320d4"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_exec_writable",
+      "old_offset": 190128,
+      "new_offset": 186598,
+      "old": {
+        "bytes": 1586,
+        "sha256": "923c2066637b29ad2a21fccb0af714c4ed37ead127c78387966d74e891255c0f"
+      },
+      "new": {
+        "bytes": 1586,
+        "sha256": "923c2066637b29ad2a21fccb0af714c4ed37ead127c78387966d74e891255c0f"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_path_capture_name",
+      "old_offset": 191714,
+      "new_offset": 188184,
+      "old": {
+        "bytes": 2122,
+        "sha256": "c56ed2dcff03527cc8773490fcc9dcd977e5a6ee0e92a5c233dc39412dbbdc51"
+      },
+      "new": {
+        "bytes": 2122,
+        "sha256": "c56ed2dcff03527cc8773490fcc9dcd977e5a6ee0e92a5c233dc39412dbbdc51"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_path_resolve",
+      "old_offset": 193836,
+      "new_offset": 190306,
+      "old": {
+        "bytes": 5230,
+        "sha256": "ab823947223f34b6a979a2af69c517381e8c2a4a6f11f4db4a5858d1620bcf5c"
+      },
+      "new": {
+        "bytes": 5230,
+        "sha256": "ab823947223f34b6a979a2af69c517381e8c2a4a6f11f4db4a5858d1620bcf5c"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_path_ns_u64",
+      "old_offset": 199066,
+      "new_offset": 195536,
+      "old": {
+        "bytes": 353,
+        "sha256": "e1c373a70b5fe236fcfd819ed46c25e4ccdef493944d2108367dd206ce3fe659"
+      },
+      "new": {
+        "bytes": 353,
+        "sha256": "e1c373a70b5fe236fcfd819ed46c25e4ccdef493944d2108367dd206ce3fe659"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_path_ns_byte",
+      "old_offset": 199419,
+      "new_offset": 195889,
+      "old": {
+        "bytes": 316,
+        "sha256": "4e74750e1e68145a9b23a91f33ebd525d140cb3a4ce80d2bca1555f7db653493"
+      },
+      "new": {
+        "bytes": 316,
+        "sha256": "4e74750e1e68145a9b23a91f33ebd525d140cb3a4ce80d2bca1555f7db653493"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_path_read_request_u64",
+      "old_offset": 199735,
+      "new_offset": 196205,
+      "old": {
+        "bytes": 1550,
+        "sha256": "a721565ea7fbfd131343d0603e1b4dae88dbea6355fbde42b77db471a3f47d79"
+      },
+      "new": {
+        "bytes": 1550,
+        "sha256": "a721565ea7fbfd131343d0603e1b4dae88dbea6355fbde42b77db471a3f47d79"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_path_directory_valid",
+      "old_offset": 201285,
+      "new_offset": 197755,
+      "old": {
+        "bytes": 4286,
+        "sha256": "60cd21407788345e34ec60ce181463590899a65d84c501c83d33eecf9fa84d8d"
+      },
+      "new": {
+        "bytes": 4286,
+        "sha256": "60cd21407788345e34ec60ce181463590899a65d84c501c83d33eecf9fa84d8d"
+      },
+      "whole_equal": true
+    },
+    {
+      "name": "statx_path_component_supported",
+      "old_offset": 205571,
+      "new_offset": 202041,
+      "old": {
+        "bytes": 1628,
+        "sha256": "915bcebc8c93a469b49bc02a41f2208d59bc3413bc6bcfca17ee164fd46bd670"
+      },
+      "new": {
+        "bytes": 1628,
+        "sha256": "915bcebc8c93a469b49bc02a41f2208d59bc3413bc6bcfca17ee164fd46bd670"
+      },
+      "whole_equal": true
+    }
+  ],
+  "appended_bridge": {
+    "source": {
+      "path": "src/x86_vfs_resident_bridge_statx.hepta.in",
+      "git_blob": "a6ba048b750bc72b389c8396cb82d4c4eab8f9ac",
+      "bytes": 4380,
+      "sha256": "656ce2a88254f49a343248520a6d7c85f735e1abba45a6ac8811d2f250bc5c5c"
+    },
+    "function": "native_vfs_resident_bridge_statx",
+    "complete_function_bytes": 3936,
+    "complete_function_identity": {
+      "bytes": 3936,
+      "sha256": "c59a0397535b3c3dead3db2a8d20f7d2c3460f60bee52280d4ad089503fed0d4"
+    },
+    "whole_equal": true,
+    "header_not_embedded": true
+  },
+  "public_wrapper": {
+    "bytes": 299,
+    "whole": {
+      "bytes": 299,
+      "sha256": "2cb7160082b9f0828e25c66ac7a3697038cf6b436872264fef0a33be35d6d9fc"
+    },
+    "raw": "fn native_vfs_resident_bridge(saved:readbuf,user:mutbuf,context:mutbuf) -> (u64) effects(read,write,trap) entry(start)\nblock start(saved:readbuf,user:mutbuf,context:mutbuf)\n  forwarded_result:u64 = call(saved,user,context) {\"function\":\"native_vfs_resident_bridge_statx\"}\n  ret(forwarded_result)\nend\n"
+  },
+  "all_other_original_functions_byte_identical": true,
+  "raw_frame_statx_route_byte_identical": true,
+  "cleanup_call_to_original_dispatcher_retained": true,
+  "previous_source_inputs_unchanged": true
+}

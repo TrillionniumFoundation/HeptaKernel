@@ -1,0 +1,84 @@
+{
+  "schema": "heptakernel.frame-statx-resident-text-review-correction.v1",
+  "subject_source_unchanged": {
+    "path": "src/x86_vfs_frame_bridge_statx_resident.hepta.in",
+    "git_blob": "83241332bd00342ae0f1f140b22963df0df96fde",
+    "bytes": 207605,
+    "sha256": "b243cedbbfa416ca56c1b7c605d6c41ae3abcd80aedcd506ddecadf116e99edd"
+  },
+  "first_source": {
+    "path": "validation/resident-vfs-statx-frame-connection-source-8180/source-text-review.mjs",
+    "git_blob": "4104f5d111ee4a63908936a4cc61bb72d0ccb884",
+    "bytes": 7286,
+    "sha256": "51a409ce63ce29ff54392faafeaed7b33d8e05a663bec1cf1695b7d567718523"
+  },
+  "first_failure": {
+    "path": "validation/resident-vfs-statx-frame-connection-source-8180/source-text-review-v1-failure.json",
+    "git_blob": "2a0aef0eaee2675bbee71aedec8605626fe8c534",
+    "bytes": 776,
+    "sha256": "2c805dbcfba55bb865a82accc0aea1090a408a1b32d58b1ee4aa940a1a43676b"
+  },
+  "cause": "The initial text inventory required zero bytes between complete functions. The fixed parent has one preserved LF between prior end155338 and native_vfs_statx at155339. This is source formatting, not a target defect.",
+  "second_source": {
+    "path": "validation/resident-vfs-statx-frame-connection-source-8180/source-text-review-v2.mjs",
+    "git_blob": "7d76387547b7678c54ac98df57a4fea33f3fc3e5",
+    "bytes": 7772,
+    "sha256": "750abcf11087b912081e3c0affbd805be347182fbeb72702799521ad8c0b1229"
+  },
+  "ordered_edits": [
+    {
+      "label": "record_single_inherited_separator_and_consume_exact_gap",
+      "offset_in_step_input": 1298,
+      "before": "    let cursor=header.length;const fns=[];\n    for(const m of matches){\n      need(m.index===cursor&&!decl.has(m[1]),\"complete nonoverlapping function coverage\");cursor+=m[0].length;",
+      "after": "    let cursor=header.length;const fns=[],separators=[];\n    for(const m of matches){\n      const gap=raw.slice(cursor,m.index);\n      need((gap===\"\"||(m[1]===\"native_vfs_statx\"&&gap===\"\\n\"))&&!decl.has(m[1]),\"complete nonoverlapping function coverage with explicit inherited separator\");\n      if(gap!==\"\")separators.push({offset:cursor,next_function:m[1],literal:gap});\n      cursor=m.index+m[0].length;"
+    },
+    {
+      "label": "return_separator_inventory",
+      "offset_in_step_input": 4740,
+      "before": "return {profile:headLines[0],exports:list(ex[1]),imports,fns,whole:identity(raw)};",
+      "after": "return {profile:headLines[0],exports:list(ex[1]),imports,fns,separators,whole:identity(raw)};"
+    },
+    {
+      "label": "require_actual_parent_candidate_separator_counts",
+      "offset_in_step_input": 4935,
+      "before": "  need(parent.fns.length===98&&candidate.fns.length===99&&bridge.fns.length===1,\"complete module counts\");",
+      "after": "  need(parent.fns.length===98&&candidate.fns.length===99&&bridge.fns.length===1,\"complete module counts\");\n  need(parent.separators.length===1&&candidate.separators.length===1&&bridge.separators.length===0,\"one exact inherited separator in parent/candidate only\");"
+    },
+    {
+      "label": "retain_separators_in_result",
+      "offset_in_step_input": 7264,
+      "before": "exports:candidate.exports,imports:candidate.imports,whole_unchanged_functions:unchanged",
+      "after": "exports:candidate.exports,imports:candidate.imports,separators:{parent:parent.separators,candidate:candidate.separators,bridge:bridge.separators},whole_unchanged_functions:unchanged"
+    }
+  ],
+  "forward_inverse_whole_equal": true,
+  "scope_unchanged": true,
+  "HIA_semantics_evaluation": false,
+  "old_version_not_reinvoked": true,
+  "second_observation": {
+    "status": "SOURCE_TEXT_RELATIONS_PASS",
+    "checks": 35444,
+    "separators": {
+      "parent": [
+        {
+          "offset": 155338,
+          "next_function": "native_vfs_statx",
+          "literal": "\n"
+        }
+      ],
+      "candidate": [
+        {
+          "offset": 151808,
+          "next_function": "native_vfs_statx",
+          "literal": "\n"
+        }
+      ],
+      "bridge": []
+    }
+  },
+  "counts": {
+    "first_version_text_inspections": 1,
+    "second_version_text_inspections": 1,
+    "HIA_or_target_calls": 0
+  }
+}

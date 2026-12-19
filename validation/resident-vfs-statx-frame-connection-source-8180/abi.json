@@ -1,0 +1,248 @@
+{
+  "schema": "heptakernel.frame-statx-resident-source-abi.v1",
+  "status": "SOURCE_ONLY_NOT_COMPILED_LINKED_OR_RUN",
+  "source": {
+    "path": "src/x86_vfs_frame_bridge_statx_resident.hepta.in",
+    "git_blob": "83241332bd00342ae0f1f140b22963df0df96fde",
+    "bytes": 207605,
+    "sha256": "b243cedbbfa416ca56c1b7c605d6c41ae3abcd80aedcd506ddecadf116e99edd"
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_vfs_resident_bridge",
+      "args": [
+        "saved:readbuf",
+        "user:mutbuf",
+        "context:mutbuf"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "exact_root_bytes": [
+        128,
+        4096,
+        13536
+      ],
+      "behavior": "One local call to native_vfs_resident_bridge_statx with all three complete incoming views; return the exact u64 result. All length/packet/staging guards occur in the unchanged full private provider body."
+    },
+    {
+      "name": "native_vfs_frame_bridge",
+      "args": [
+        "raw:mutbuf",
+        "user:mutbuf",
+        "context:mutbuf"
+      ],
+      "result": "u32",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "exact_root_bytes": [
+        160,
+        4096,
+        13712
+      ],
+      "whole_function_unchanged": true
+    }
+  ],
+  "private_new_bridge": {
+    "name": "native_vfs_resident_bridge_statx",
+    "source": {
+      "path": "src/x86_vfs_resident_bridge_statx.hepta.in",
+      "git_blob": "a6ba048b750bc72b389c8396cb82d4c4eab8f9ac",
+      "bytes": 4380,
+      "sha256": "656ce2a88254f49a343248520a6d7c85f735e1abba45a6ac8811d2f250bc5c5c"
+    },
+    "complete_function_copied": true,
+    "additional_export": false
+  },
+  "new_external_import": {
+    "name": "native_linux_vfs_dispatch_statx",
+    "source": {
+      "path": "src/x86_linux_vfs_dispatch_statx.hepta.in",
+      "git_blob": "d7b8dd186100ba4efeff92abbbf54447c65a77ab",
+      "bytes": 26143,
+      "sha256": "a3e3e433a4b295214ffaba6d5085dd0bf25129ea4997a582a6453504b0f09f03"
+    },
+    "args": [
+      "mutbuf",
+      "mutbuf",
+      "mutbuf"
+    ],
+    "result": "u64",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ]
+  },
+  "existing_four_imports_byte_identical": true,
+  "call_paths": [
+    {
+      "name": "direct resident export",
+      "edges": [
+        "native_vfs_resident_bridge",
+        "native_vfs_resident_bridge_statx (local whole body)",
+        "native_linux_vfs_dispatch_statx (external)",
+        "native_vfs_statx (external dispatcher provider)"
+      ],
+      "supports_new_number": 332
+    },
+    {
+      "name": "raw-frame metadata332",
+      "edges": [
+        "native_vfs_frame_bridge.path_stat_packet",
+        "native_vfs_frame_bridge.path_stat_dispatch",
+        "frame_path_metadata_select.statx",
+        "native_vfs_statx (original local function)"
+      ],
+      "complete_original_functions_unchanged": true
+    },
+    {
+      "name": "raw-frame generic route",
+      "edges": [
+        "native_vfs_frame_bridge.dispatch",
+        "native_vfs_resident_bridge (local public wrapper)",
+        "native_vfs_resident_bridge_statx (local whole body)",
+        "native_linux_vfs_dispatch_statx (external)"
+      ],
+      "original_outer_branch_and_loan_ends_unchanged": true
+    },
+    {
+      "name": "termination cleanup",
+      "edges": [
+        "native_vfs_frame_bridge.exit_cleanup",
+        "native_linux_vfs_dispatch (original external)"
+      ],
+      "whole_source_call_unchanged": true,
+      "does_not_use_new_dispatcher": true
+    }
+  ],
+  "frame_context": [
+    {
+      "name": "resident_context",
+      "offset": 0,
+      "length": 13536
+    },
+    {
+      "name": "saved_registers",
+      "offset": 13536,
+      "length": 128
+    },
+    {
+      "name": "adapter_request",
+      "offset": 13664,
+      "length": 16
+    },
+    {
+      "name": "process_record",
+      "offset": 13680,
+      "length": 32
+    }
+  ],
+  "generic_call_sibling_loans": {
+    "saved_view": [
+      13536,
+      13664
+    ],
+    "bridge_view": [
+      0,
+      13536
+    ],
+    "end_order": [
+      "bridge_view",
+      "saved_view"
+    ],
+    "within_13712": true,
+    "numerically_disjoint": true,
+    "physical_nonalias_not_observed": true
+  },
+  "resident_context": [
+    {
+      "name": "namespace",
+      "offset": 0,
+      "length": 96
+    },
+    {
+      "name": "packet",
+      "offset": 96,
+      "length": 224
+    },
+    {
+      "name": "arena",
+      "offset": 320,
+      "length": 4192
+    },
+    {
+      "name": "state",
+      "offset": 4512,
+      "length": 9024
+    }
+  ],
+  "frame_result": {
+    "u32_transport_status": "Unchanged frame_bridge_adapter or existing shape/process status.",
+    "syscall_result": "Complete u64 value copied through result_request[8,16) then the original adapter to raw RAX offset112.",
+    "negative_errno_not_frame_status": true,
+    "full64_value_not_truncated": true
+  },
+  "errors_and_writes": {
+    "resident_shape_error": {
+      "errno": -22,
+      "all_payload_unchanged_under_normal_providers": true
+    },
+    "resident_internal_packet_or_staging_error": {
+      "errno": -5,
+      "rollback": false
+    },
+    "resident_statx_errno": "The packet, staging arena and number normalization still change; the complete user page is copied back after an ordinary syscall errno. Do not infer zero memory writes from unchanged user byte values.",
+    "frame_shape_error": {
+      "status": 1,
+      "all_payload_unchanged": true
+    },
+    "frame_stopped_or_invalid_process": {
+      "status": 17,
+      "behavior": "Original body retained."
+    },
+    "frame_capture_error": "Original status3/4/5/6; adapter scratch may already be reset.",
+    "frame_statx_errno": "Original raw-frame packet/adapter/context publication remains; errno is written as a full u64 into raw RAX and frame status can still be0.",
+    "no_whole_context_zero_write_claim": true
+  },
+  "source_profiles": {
+    "frame": "disjoint.v1 retained",
+    "bridge": "disjoint.v1 function body only",
+    "new_dispatcher": "subviews.v1 external",
+    "statx_unit": "link-views.v1 external on the resident dispatcher path; the raw-frame path keeps its existing local body"
+  },
+  "premises": [
+    "All nonempty roots and selected subviews are accessible and normally readable/writable for the whole synchronous call.",
+    "External mutable roots are exclusively owned and physically disjoint from other live roots as in the original resident/frame contracts; no concurrent mutation or asynchronous invalidation.",
+    "Numeric sibling ranges in the source do not prove physical mapping, ownership, alias freedom, or actual snapshot provenance.",
+    "All referenced callee contracts, including the existing VFS canonical graph, namespace and statx finite-resident policy, remain necessary.",
+    "One extra local wrapper call is source structure. No previous machine-code stack bound or object qualification is inherited.",
+    "Normal-memory source reasoning excludes faultable usercopy and does not establish rollback, process ownership, SMP, IRQ/device or guest execution."
+  ],
+  "pending": {
+    "compiler_acceptance": true,
+    "emitted_ABI": true,
+    "ordinary_graph_capacity_and_linking": true,
+    "full_snapshot_runtime_observations": true,
+    "default_build_selection": true
+  },
+  "qualification": {
+    "HIA_calls": 0,
+    "HIA_compilers": 0,
+    "linkers": 0,
+    "old_methods": 0,
+    "owner_loading": 0,
+    "native_device_guest": 0,
+    "default_source_changed": false,
+    "system_or_syscall_completion": false,
+    "full_linux_acceptance": "HOLD"
+  },
+  "preserved_97_function_texts": true
+}
