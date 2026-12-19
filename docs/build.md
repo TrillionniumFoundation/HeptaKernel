@@ -308,7 +308,9 @@ uses the separately locked exact privileged-import profile; the build binds its
 complete native text, metadata and imports without claiming a unified
 mixed-profile gate. See [the anonymous-runtime contract](native-disk-init-anon-runtime.md).
 
-This target needs ten locked compiler profiles. After the Core and
+This target needs twelve locked compiler profiles. The build records eleven
+top-level compiler identities and the separate IRQ-user compiler under its
+timer component. After the Core and
 kernel bootstraps above, reproduce the remaining profiles with the same two
 pinned source checkouts:
 
@@ -353,6 +355,27 @@ python3 -B tools/bootstrap_hia_user_views.py \
   --disjoint-compiler-dir .toolchain/link-disjoint-compiler \
   --core-compiler .toolchain/compiler/native-compiler \
   --output .toolchain/user-views-compiler
+python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+  --root .toolchain/hepta \
+  --kernel-compiler-dir .toolchain/kernel-compiler \
+  --views-compiler-dir .toolchain/link-views-compiler \
+  --subviews-compiler-dir .toolchain/link-subviews-compiler \
+  --disjoint-compiler-dir .toolchain/link-disjoint-compiler \
+  --vm-views-compiler-dir .toolchain/vm-views-compiler \
+  --user-views-compiler-dir .toolchain/user-views-compiler \
+  --core-compiler .toolchain/compiler/native-compiler \
+  --output .toolchain/anoncall-compiler
+python3 -I -S -B tools/bootstrap_hia_bootcall.py \
+  --root .toolchain/hepta \
+  --kernel-compiler-dir .toolchain/kernel-compiler \
+  --views-compiler-dir .toolchain/link-views-compiler \
+  --subviews-compiler-dir .toolchain/link-subviews-compiler \
+  --disjoint-compiler-dir .toolchain/link-disjoint-compiler \
+  --vm-views-compiler-dir .toolchain/vm-views-compiler \
+  --user-views-compiler-dir .toolchain/user-views-compiler \
+  --anoncall-compiler-dir .toolchain/anoncall-compiler \
+  --core-compiler .toolchain/compiler/native-compiler \
+  --output .toolchain/bootcall-compiler
 ```
 
 Each compiler bootstrap requires a fresh output directory. Existing validated
@@ -370,7 +393,9 @@ make disk-init-runtime \
   HEPTA_USER_FRAME_COMPILER_DIR="$PWD/.toolchain/user-frame-compiler" \
   HEPTA_IRQ_USER_COMPILER_DIR="$PWD/.toolchain/irq-user-compiler" \
   HEPTA_VM_VIEWS_COMPILER_DIR="$PWD/.toolchain/vm-views-compiler" \
-  HEPTA_USER_VIEWS_COMPILER_DIR="$PWD/.toolchain/user-views-compiler"
+  HEPTA_USER_VIEWS_COMPILER_DIR="$PWD/.toolchain/user-views-compiler" \
+  HEPTA_ANONCALL_COMPILER_DIR="$PWD/.toolchain/anoncall-compiler" \
+  HEPTA_BOOTCALL_COMPILER_DIR="$PWD/.toolchain/bootcall-compiler"
 ```
 
 | Stable output path | Purpose |
@@ -387,10 +412,10 @@ compiler arguments selects a new revision. The report and both images share
 one atomically updated `current` selector. `DISK_INIT_RUNTIME_OUTPUT` selects
 another cache root, which must be empty or already managed by this wrapper.
 
-The direct builder, `tools/build_disk_init_runtime.py`, takes the same ten
-compiler selections, including `--irq-compiler-dir` and
-`--vm-views-compiler-dir`, `--user-views-compiler-dir`, and `--output` for a
-fresh single-build directory. Its
+The direct builder, `tools/build_disk_init_runtime.py`, takes the same twelve
+compiler selections, including `--irq-compiler-dir`, `--vm-views-compiler-dir`,
+`--user-views-compiler-dir`, `--anoncall-compiler-dir` and
+`--bootcall-compiler-dir`, and `--output` for a fresh single-build directory. Its
 `--verify-only REPORT` operation reads back an existing build without QEMU and
 accepts the stable report link above.
 
