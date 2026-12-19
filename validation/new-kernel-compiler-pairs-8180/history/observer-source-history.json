@@ -1,0 +1,74 @@
+{
+  "schema": "heptakernel.compiler-observer-source-history.v1",
+  "initial_source": {
+    "git_blob": "76ce0e5f37e61272b30c551ceb78600b5f963f70",
+    "bytes": 15087,
+    "sha256": "68a87a227977ea644387fe54eafdfdae79dd6b12e213578a2a0fdc12327a73df"
+  },
+  "initial_syntax_terminal": {
+    "chunk_id": "0e3786",
+    "wall_time_seconds": 0.000027061,
+    "exit_code": 0,
+    "original_token_count": 113,
+    "output": "{\"status\": \"AST_PARSE_AND_COMPLETE_SOURCE_IDENTITY_PASS\", \"identity\": {\"bytes\": 15087, \"sha256\": \"68a87a227977ea644387fe54eafdfdae79dd6b12e213578a2a0fdc12327a73df\", \"git_blob\": \"76ce0e5f37e61272b30c551ceb78600b5f963f70\"}, \"top_level_functions\": [\"require\", \"identity\", \"read_file\", \"write_new\", \"save_report\", \"child_limits\", \"extent\", \"c_string\", \"inspect_elf\", \"load_spec\", \"main\"], \"module_executed\": false, \"compiler_calls\": 0, \"native_units\": 0}\n"
+  },
+  "source_edits": [
+    {
+      "before": "require(stype == 1 and sflags & 4 and not sflags & 1 and size > 0,",
+      "after": "require(stype == 1 and sflags & 6 == 6 and not sflags & 1 and size > 0,"
+    },
+    {
+      "before": "    symbol_names = extent(raw, string_row[4], string_row[5], \"symbol strings\")\n    exported, undefined = [], []",
+      "after": "    symbol_names = extent(raw, string_row[4], string_row[5], \"symbol strings\")\n    require(symbol_names[:1] == b\"\\0\", \"null symbol-name string\")\n    exported, undefined = [], []"
+    },
+    {
+      "before": "        decoded = c_string(symbol_names, name)\n        bind, stype = info >> 4, info & 15\n        if index and section == 0 and decoded:\n            undefined.append(decoded)",
+      "after": "        if index == 0:\n            require((name, info, other, section, value, size) == (0,) * 6,\n                    \"all-zero null symbol\")\n        decoded = c_string(symbol_names, name)\n        bind, stype = info >> 4, info & 15\n        require(bind in (0, 1), \"only local/global symbols in this fixed object\")\n        if index and section == 0:\n            undefined.append({\"index\": index, \"name\": decoded})"
+    },
+    {
+      "before": "def load_spec(raw):\n    spec = json.loads(raw.decode(\"ascii\"))",
+      "after": "def unique_json_pairs(pairs):\n    result = {}\n    for key, value in pairs:\n        require(key not in result, \"duplicate specification key\")\n        result[key] = value\n    return result\n\n\ndef reject_json_constant(value):\n    raise ValueError(\"nonfinite specification value: \" + value)\n\n\ndef load_spec(raw):\n    spec = json.loads(raw.decode(\"ascii\"), object_pairs_hook=unique_json_pairs,\n                      parse_constant=reject_json_constant)"
+    },
+    {
+      "before": "              \"native_units\": 0, \"guest_boots\": 0}",
+      "after": "              \"native_units\": 0, \"guest_boots\": 0,\n              \"successful_original_outer_terminal_required\": True}"
+    },
+    {
+      "before": "    except BaseException as error:\n        report.update(status=\"FAILED\", first_failure={\"type\": type(error).__name__, \"message\": str(error)},",
+      "after": "    except BaseException as error:\n        failure = {\"type\": type(error).__name__, \"message\": str(error)}\n        # Retain the first exception before attempting a potentially failing\n        # report rewrite. A PASS file alone never substitutes for exit 0.\n        try:\n            print(json.dumps({\"first_failure\": failure}, sort_keys=True),\n                  file=sys.stderr, flush=True)\n        except BaseException:\n            pass\n        try:\n            write_new(out / \"first-failure.json\",\n                      (json.dumps(failure, sort_keys=True) + \"\\n\").encode(\"ascii\"))\n        except BaseException:\n            pass\n        report.update(status=\"FAILED\", first_failure=failure,"
+    },
+    {
+      "before": "        save_report(report_path, report)\n        raise\n\n\nif __name__ == \"__main__\":",
+      "after": "        try:\n            save_report(report_path, report)\n        except BaseException as retention_error:\n            try:\n                print(json.dumps({\"failure_report_retention_error\": {\n                    \"type\": type(retention_error).__name__,\n                    \"message\": str(retention_error)}}, sort_keys=True),\n                    file=sys.stderr, flush=True)\n            except BaseException:\n                pass\n        raise\n\n\nif __name__ == \"__main__\":"
+    }
+  ],
+  "intermediate_observations": [
+    {
+      "stage": "patch context mismatch",
+      "change_applied": false,
+      "producer_calls": 0
+    },
+    {
+      "stage": "intermediate edited source syntax",
+      "terminal_chunk": "6337e8",
+      "result": "IndentationError from an unindented require line; corrected before any observer execution",
+      "producer_calls": 0,
+      "complete_terminal_in_this_record": false
+    }
+  ],
+  "final_source": {
+    "bytes": 16788,
+    "sha256": "90d4c184f56373aab19145e6c71bf640bd9f06a9ada34e3eab002aef5cbc3550",
+    "git_blob": "627578352368a4fd7f0323ce3b5db314c467f3b7"
+  },
+  "final_syntax_terminal": {
+    "chunk_id": "5c2321",
+    "wall_time_seconds": 0.000035244,
+    "exit_code": 0,
+    "original_token_count": 68,
+    "output": "{\"status\": \"AST_PARSE_AND_COMPLETE_SOURCE_IDENTITY_PASS\", \"identity\": {\"bytes\": 16788, \"sha256\": \"90d4c184f56373aab19145e6c71bf640bd9f06a9ada34e3eab002aef5cbc3550\", \"git_blob\": \"627578352368a4fd7f0323ce3b5db314c467f3b7\"}, \"module_executed\": false, \"compiler_calls\": 0}\n"
+  },
+  "initial_source_peer": "6eaa5fb19c7de4f2b98699a262fbf047c0e01992",
+  "final_source_peer": "1d5f31aa360b2f5438b71c7f08c4df2ab6d65016",
+  "observer_executed_only_at_final_source": true
+}

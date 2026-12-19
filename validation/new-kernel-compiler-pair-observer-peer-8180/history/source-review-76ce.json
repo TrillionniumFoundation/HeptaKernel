@@ -1,0 +1,62 @@
+{
+  "schema": "heptakernel.new-compiler-pair-observer-independent-source-review.v1",
+  "status": "SOURCE_REVIEW_WITH_BOUNDED_CORRECTIONS_REQUESTED",
+  "source": {
+    "path": "observe-new-compiler-pair.py",
+    "bytes": 15087,
+    "sha256": "68a87a227977ea644387fe54eafdfdae79dd6b12e213578a2a0fdc12327a73df",
+    "git_blob": "76ce0e5f37e61272b30c551ceb78600b5f963f70"
+  },
+  "scope": "Complete source read only; no spec was provided and no observer, compiler, kernel object or optional test was executed by this reviewer.",
+  "source_read_terminal": {
+    "chunk_id": "d98843",
+    "exit_code": 0,
+    "operation": "Read exact source file as text using cat; not execution of the observer."
+  },
+  "reviewed_relations": [
+    "Exact fixed keys, input whole bytes/SHA256/Git identities, x86-64 Linux isolated Python flags, fixed kind-specific first-line profile and fixed expected public names are checked before any child launch.",
+    "Fresh output directory receives the observer, spec, copied compiler and copied input. The only executable selected by the observer is the copied compiler, with no argv from the input spec.",
+    "The loop contains ordinals 1 and 2, uses direct subprocess.run without shell, passes complete source bytes on stdin, retains stdout/stderr in separate new files and uses an empty PATH.",
+    "Each child receives 512 MiB address-space, 60 CPU second, 1 MiB regular file and zero core limits, plus a 90 second subprocess timeout. A failed first compile prevents the second.",
+    "Complete outputs must match. Original spec/source/compiler/observer, copied source/compiler and original stdout/stderr are reread before final success.",
+    "The compiler-executable branch only inspects data and does not execute the produced compiler. The kernel-object branch only inspects data and does not load or execute the produced object.",
+    "Reports explicitly deny source-to-machine semantic proof, kernel object execution, old workflow invocation, native units and guests."
+  ],
+  "findings": [
+    {
+      "code": "KERNEL_SYMBOL_BINDING_SET_INCOMPLETE",
+      "scope": "inspect_elf kernel_object",
+      "status": "CORRECTION_REQUESTED",
+      "reason": "The exact-export check collects only STB_GLOBAL symbols. STB_WEAK externally visible symbols are ignored. The undefined-symbol check also ignores nonzero-index SHN_UNDEF entries with empty names, despite reporting no undefined symbols.",
+      "suggested_minimal_fix": "For this fixed producer profile, require the null symbol record to be all zero, reject unsupported binding classes, and reject every nonzero-index SHN_UNDEF record. Require SHF_ALLOC on the unique nonwritable executable .text section.",
+      "execution_to_demonstrate_requested": false
+    },
+    {
+      "code": "FAILURE_RETENTION_CAN_MASK_FIRST_FAILURE",
+      "scope": "main final success save/print and except handler",
+      "status": "CORRECTION_REQUESTED",
+      "reason": "The except handler rewrites the same report path and can itself fail during write/readback. A report already containing PASS can survive a later error, and a report-write exception can mask the original exception.",
+      "suggested_minimal_fix": "Record the first failure before any best-effort preservation, retain an independent failure marker, and require the externally retained observer terminal to be exit 0 before any report can be accepted. A failed or missing marker is not a successful handoff.",
+      "execution_to_demonstrate_requested": false
+    }
+  ],
+  "spec_parser_note": {
+    "duplicate_JSON_keys_rejected": false,
+    "nonfinite_JSON_rejected_explicitly": false,
+    "impact": "json.loads default parsing accepts duplicate syntax before set-of-key validation. Final externally bound spec should be unambiguous; using object_pairs_hook and parse_constant refusal is a small source-only improvement.",
+    "status": "NONBLOCKING_SCHEMA_TIGHTENING_NOTE"
+  },
+  "actual_spec_bound": false,
+  "actual_compiler_input_reviewed": false,
+  "actual_generated_output_reviewed": false,
+  "execution_by_reviewer": {
+    "observer": 0,
+    "compiler": 0,
+    "kernel_object": 0,
+    "native_unit": 0,
+    "old_project_method": 0,
+    "optional_test": 0,
+    "guest": 0,
+    "ref_update": 0
+  }
+}
