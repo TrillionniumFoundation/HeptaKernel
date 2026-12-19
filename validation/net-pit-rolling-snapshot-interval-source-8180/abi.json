@@ -1,0 +1,144 @@
+{
+  "schema": "heptakernel.pit-rolling-snapshot-interval-abi.v1",
+  "status": "SOURCE_ONLY_NOT_COMPILED",
+  "source": {
+    "path": "src/net_pit_rolling_snapshot_interval.hepta.in",
+    "bytes": 15774,
+    "sha256": "39dcd2e26a10ce8cc5a74ec230ca8632dba2f7df616195a5495f82457669292e",
+    "git_blob": "4ffe4cce83ae2304bfc2cf1fb89688154c055dd1"
+  },
+  "profile": "hepta.hia.program.link-views.v1 selfhost_elf",
+  "export": {
+    "name": "native_pit_rolling_snapshot_interval_lower_timespec64",
+    "arguments": [
+      {
+        "name": "output",
+        "type": "mutbuf"
+      },
+      {
+        "name": "snapshot",
+        "type": "readbuf"
+      },
+      {
+        "name": "first",
+        "type": "u64"
+      },
+      {
+        "name": "last",
+        "type": "u64"
+      }
+    ],
+    "result": "u32",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ]
+  },
+  "ordered_admission": [
+    {
+      "order": 1,
+      "condition": "output length >= 16",
+      "failure_status": 2,
+      "failure_stores": 0,
+      "snapshot_byte_reads_before_this_check": 0
+    },
+    {
+      "order": 2,
+      "condition": "1 <= first <= last",
+      "failure_status": 1,
+      "failure_stores": 0
+    },
+    {
+      "order": 3,
+      "condition": "The unchanged complete snapshot locator admits first and last in the same immutable snapshot.",
+      "failure_status": 1,
+      "failure_stores": 0
+    },
+    {
+      "order": 4,
+      "condition": "The unchanged elapsed helper admits the header limit and last < limit.",
+      "failure_status": 1,
+      "failure_stores": 0
+    }
+  ],
+  "success": {
+    "status": 0,
+    "output_bytes": 16,
+    "layout": [
+      {
+        "offset": 0,
+        "bytes": 8,
+        "field": "nonnegative signed64 seconds",
+        "byte_order": "little endian"
+      },
+      {
+        "offset": 8,
+        "bytes": 8,
+        "field": "normalized signed64 nanoseconds",
+        "byte_order": "little endian"
+      }
+    ],
+    "tail": "output[16:] unchanged",
+    "formula": "d=last-first; w=max(d-1,0); cycles=w*58976; seconds=floor(cycles/1193182); nanoseconds=floor((cycles mod 1193182)*1000000000/1193182)"
+  },
+  "snapshot": {
+    "exact_length": 114816,
+    "magic": "1346982994",
+    "retained_labels": "1 <= q <= E and E-q < C, for each q in {first,last}",
+    "capacity": "1..512",
+    "frame_payload": "not read or authenticated",
+    "terminal_epoch": "last equal to epoch_limit is rejected even when its stopped record is retained"
+  },
+  "source_operation_bounds": {
+    "snapshot_bytes": 114816,
+    "maximum_snapshot_byte_read_index": 114655,
+    "maximum_snapshot_byte_reads": 312,
+    "output_bytes": 16,
+    "maximum_output_byte_index": 15,
+    "minimum_positive_epoch": "1",
+    "maximum_last_active_epoch": "18446744073709551597",
+    "retained_difference_max": "511",
+    "credited_retained_windows_max": "510",
+    "maximum_credited_retained_cycles": "30077760",
+    "maximum_retained_pair": {
+      "seconds": "25",
+      "nanoseconds": "208023587"
+    },
+    "absolute_epoch_range_max": "18446744073709551597"
+  },
+  "retained_history": {
+    "maximum_label_difference": 511,
+    "maximum_credited_windows": 510,
+    "maximum_computed_pair": {
+      "seconds": "25",
+      "nanoseconds": "208023587"
+    },
+    "meaning": "A single snapshot cannot recover an overwritten initial epoch. The larger clock lifetime does not enlarge its record capacity."
+  },
+  "composition": {
+    "complete_inherited_functions": 4,
+    "new_function_operations": 18,
+    "total_functions": 5,
+    "total_blocks": 32,
+    "total_operations": 209,
+    "total_control_edges": 39,
+    "total_call_sites": 24
+  },
+  "conditions": [
+    "Both views are legal for their full lengths under the target view ABI.",
+    "The complete snapshot and its descriptor remain immutable for all locator and limit reads.",
+    "Output is exclusively writable and physically disjoint from the complete input snapshot; concurrent or asynchronous writes are excluded.",
+    "Memory operations complete normally. Faulting stores need not be atomic or roll back.",
+    "A physical elapsed-time interpretation additionally requires an authentic same-generation clock history and all source timing/ownership/device premises; byte checks alone establish neither provenance nor real time."
+  ],
+  "calls": {
+    "HIA": 0,
+    "compiler": 0,
+    "native": 0,
+    "device": 0,
+    "guest": 0
+  },
+  "default_caller_changed": false,
+  "new_catalog_qualification": false
+}
