@@ -58,10 +58,22 @@ arithmetic slice compiled twice to identical 3,152-byte objects, and a fourth
 ordinary C unit passed **345,052 calls**, including 7,100 complete scalar-mask
 cycles. Its complete 2,067 text bytes and 352 metadata bytes were checked in
 the linked executable. This adapts an already counted component; the indexed
-scope count remains twenty-nine. Full kernel-profile compilation and concurrent
-scheduler behavior remain pending.
+scope count remains twenty-nine.
 [Source caller adoption](validation/x86-ready-claim-bit-scan-adoption-8180/source-relations.json),
 [actual exact-slice execution](validation/x86-ready-claim-selector-unit-8180/actual-01/README.md).
+
+The complete kernel-profile module now compiles twice to identical **6,888-byte
+objects** using a newly rebuilt kernel compiler. Its **844,026-byte compiler**
+output matches the full SHA-256 recorded in the historical build log. The
+reconstruction matches the complete historical source hash, with only the
+explicit compiler-input profile line changed for the new build. Independent
+review checks all seven object sections, four symbols, public wrappers and
+1,025 instruction boundaries; the `f0 → f2 → f3` calls are present, with no
+undefined symbols or external relocations. All **34 original build files**
+are retained. These four additional host compiler calls add no native unit,
+component scope or whole-system gate closure. Atomic claim concurrency and
+scheduler runtime behavior remain open.
+[Complete compiler and module build chain](validation/new-kernel-compiler-pairs-8180/README.md).
 
 The new Kbuild inventory entry point and its workflow source are now adopted.
 An actual invocation consumed nine complete original ledgers, independently
