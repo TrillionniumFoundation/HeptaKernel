@@ -1,0 +1,190 @@
+{
+  "schema": "heptakernel.f11-composition-independent-reader-source-correction.v1",
+  "status": "COMPLETE_SOURCE_FORWARD_AND_REVERSE_BYTES_VERIFIED_READER_NOT_RUN",
+  "before": {
+    "bytes": 67428,
+    "sha256": "a30f71d04fa06fca7244f5bd99b4b605970c44bd4b9f1913f0bd234ce081cd62",
+    "git_blob": "3e9e13752b3cc86623d8e43902bb7eb28023f644"
+  },
+  "after": {
+    "bytes": 71954,
+    "sha256": "69a4110716a62eca71c5112ca59ec7a24f247552ee0f0bfe96881b1865235e58",
+    "git_blob": "8702c30de9684dee49389ebd9861d1935c5f1f8b"
+  },
+  "reasons": [
+    "The original draft compared full stat_result for initial source/manifest custody. The final source uses the same explicit dev/ino/size/mode/mtime_ns/ctime_ns snapshot on every read; atime is excluded.",
+    "The actual b75acce8 original has source/complete_stdout/complete_stderr and a synchronous 8f9042 record. The original draft's assumed method/calls/session/postread keys are replaced with the real receipt, exact 42 readback rows, and 13 full captured report pieces.",
+    "Complete enclosing f10 preservation clauses and the original paper/interface status are compared exactly, preserving the physical assumptions.",
+    "The final file has a new v2 name; the uncalled initial source and its AST-only observation remain intact."
+  ],
+  "algorithm": "Whole ASCII line LCS emits exact source spans; apply each replacement from largest offset to smallest. Full forward and reverse strings were compared exactly.",
+  "hunks": [
+    {
+      "old_byte_offset": 4443,
+      "new_byte_offset": 4443,
+      "old_start_line": 121,
+      "new_start_line": 121,
+      "old_text": "",
+      "new_text": "def stat_snapshot(s):\n    return {\"dev\":str(s.st_dev),\"ino\":str(s.st_ino),\"size\":str(s.st_size),\n            \"mode\":str(s.st_mode),\"mtime_ns\":str(s.st_mtime_ns),\"ctime_ns\":str(s.st_ctime_ns)}\n\n"
+    },
+    {
+      "old_byte_offset": 4950,
+      "new_byte_offset": 5143,
+      "old_start_line": 131,
+      "new_start_line": 135,
+      "old_text": "    def stamp(s):\n        return {\"dev\":str(s.st_dev),\"ino\":str(s.st_ino),\"size\":str(s.st_size),\n                \"mode\":str(s.st_mode),\"mtime_ns\":str(s.st_mtime_ns),\"ctime_ns\":str(s.st_ctime_ns)}\n",
+      "new_text": ""
+    },
+    {
+      "old_byte_offset": 5202,
+      "new_byte_offset": 5199,
+      "old_start_line": 136,
+      "new_start_line": 137,
+      "old_text": "        require(stamp(first)==stamp(os.fstat(fd)),\"IO: open/lstat\")\n",
+      "new_text": "        require(stat_snapshot(first)==stat_snapshot(os.fstat(fd)),\"IO: open/lstat\")\n"
+    },
+    {
+      "old_byte_offset": 5565,
+      "new_byte_offset": 5578,
+      "old_start_line": 146,
+      "new_start_line": 147,
+      "old_text": "        require(stamp(first)==stamp(os.fstat(fd))==stamp(path.lstat()),\"IO: stable whole read\")\n",
+      "new_text": "        require(stat_snapshot(first)==stat_snapshot(os.fstat(fd))==stat_snapshot(path.lstat()),\"IO: stable whole read\")\n"
+    },
+    {
+      "old_byte_offset": 5764,
+      "new_byte_offset": 5801,
+      "old_start_line": 150,
+      "new_start_line": 151,
+      "old_text": "    return raw,{\"path\":str(path),**ident(raw),\"stat\":stamp(first)}\n",
+      "new_text": "    return raw,{\"path\":str(path),**ident(raw),\"stat\":stat_snapshot(first)}\n"
+    },
+    {
+      "old_byte_offset": 40639,
+      "new_byte_offset": 40684,
+      "old_start_line": 655,
+      "new_start_line": 656,
+      "old_text": "    require(len(parent[\"required_physical_nonaliasing\"])==5\n            and all(type(s) is str for s in parent[\"required_physical_nonaliasing\"]),\n",
+      "new_text": "    expected_parent_clauses=[\n        \"S is physically disjoint from the entire live f10 parent [-1808,16), including unrelated locals, saved output pointer, saved BP and incoming RET.\",\n        \"S is also physically disjoint from the complete child activation, code, outer argument/result regions and all other proof-owned private cells.\",\n        \"The child's ordinary writes are confined to its activation and the one declared output qword. The enclosing caller must bind that qword to its admitted result region and allow exactly that result write.\",\n        \"The complete parent and all unmodified argument/output/code regions remain stable except for the explicitly admitted result write; no unmodeled callee or asynchronous writes occur.\",\n        \"Different virtual addresses or nonoverlapping numerical offsets alone establish no physical isolation.\"]\n    require(parent[\"required_physical_nonaliasing\"]==expected_parent_clauses,\n"
+    },
+    {
+      "old_byte_offset": 40857,
+      "new_byte_offset": 41695,
+      "old_start_line": 658,
+      "new_start_line": 664,
+      "old_text": "",
+      "new_text": "    history=report[\"written_primitive_history_preserved\"]\n    require(history=={\"paper\":ident(raw[\"primitive\"]),\"paper_status\":generic[\"status\"],\n            \"f11_interface\":ident(raw[\"tail_interface\"]),\"f11_interface_status\":contract[\"status\"],\n            \"historical_source_only_fields_not_rewritten\":True},\n            \"bridge: written historical premises are not relabelled as execution\")\n"
+    },
+    {
+      "old_byte_offset": 48499,
+      "new_byte_offset": 49731,
+      "old_start_line": 759,
+      "new_start_line": 770,
+      "old_text": "    require(original[\"schema\"]==manifest[\"accepted_original_schema\"]\n            and original[\"status\"]==manifest[\"accepted_original_status\"],\"custody: exact original success schema\")\n    require(tri(original[\"method\"])==AUTHOR and tri(original[\"recipe\"])==AUTHOR_RECIPE\n",
+      "new_text": "    require(original[\"schema\"]==\"heptakernel.f11-composition-v2-original-execution.v1\"\n            and original[\"status\"]==\"ONE_NEW_REVISION_SAVED_DATA_COMPOSITION_COMPLETED\",\n            \"custody: exact original success schema\")\n    require(tri(original[\"source\"])==AUTHOR and tri(original[\"recipe\"])==AUTHOR_RECIPE\n"
+    },
+    {
+      "old_byte_offset": 48920,
+      "new_byte_offset": 50198,
+      "old_start_line": 764,
+      "new_start_line": 776,
+      "old_text": "    require(terminal[\"chunk_id\"]==manifest[\"accepted_terminal\"] and type(terminal[\"exit_code\"]) is int\n",
+      "new_text": "    require(terminal[\"chunk_id\"]==\"8f9042\" and type(terminal[\"exit_code\"]) is int\n"
+    },
+    {
+      "old_byte_offset": 49131,
+      "new_byte_offset": 50388,
+      "old_start_line": 766,
+      "new_start_line": 778,
+      "old_text": "    initial=original[\"original_initial\"]\n    if \"session_id\" in initial:\n        require(original[\"original_session_id\"]==initial[\"session_id\"] and \"exit_code\" not in initial\n                and original[\"original_polls\"] and original[\"original_polls\"][-1]==terminal,\n                \"custody: original yielded invocation and final poll\")\n    else:\n        require(initial==terminal and original[\"original_session_id\"] is None and original[\"original_polls\"]==[],\n                \"custody: same synchronous original initial/terminal\")\n    require(original[\"calls\"]=={\"new_composition_invocations\":1,\"same_source_reruns\":0,\n            \"old_author_decoder_or_flags_reader_calls\":0,\n            \"target_compiler_native_guest_owner_or_object_loading_calls\":0,\"refs_written\":0},\n",
+      "new_text": "    require(original[\"original_initial\"]==terminal\n            and original[\"initial_and_terminal_are_same_synchronous_tool_record\"] is True\n            and all(k not in original for k in (\"original_session_id\",\"original_polls\")),\n            \"custody: actual synchronous record without invented session or polls\")\n    require(original[\"maximum_new_version_invocations\"]==1\n            and original[\"observation_scope\"]=={\"new_revision_composition_calls\":1,\n                \"old_author_proof_decoder_flags_reader_calls\":0,\"compiler_calls\":0,\n                \"target_CPU_or_guest_calls\":0,\"ref_updates\":0,\n                \"hardware_or_unconditional_kernel_qualification\":False},\n"
+    },
+    {
+      "old_byte_offset": 50018,
+      "new_byte_offset": 51179,
+      "old_start_line": 779,
+      "new_start_line": 789,
+      "old_text": "        b=raw[\"composition_\"+stream]\n        require(tri(original[stream])==ident(b) and original[stream][\"complete_text\"].encode(\"utf-8\")==b,\n",
+      "new_text": "        b=raw[\"composition_\"+stream];rec=original[\"complete_\"+stream]\n        require(tri(rec)==ident(b) and rec[\"complete_text\"].encode(\"utf-8\")==b\n                and rec[\"path\"]==recipe[\"output\"][stream] and rec[\"mode\"]==\"0o600\",\n"
+    },
+    {
+      "old_byte_offset": 50390,
+      "new_byte_offset": 51641,
+      "old_start_line": 784,
+      "new_start_line": 795,
+      "old_text": "    require(original[\"expected_postreads\"]==42 and original[\"complete_postreads_equal\"] is True,\n            \"custody: complete original postread claim\")\n    require(original[\"failure_marker_absent\"] is True\n            and original[\"output_directory_names\"]==[\"f11-composition.json\"],\n            \"custody: original exclusive result and no failure\")\n",
+      "new_text": "    prelaunch=original[\"prelaunch\"][\"original\"]\n    require(prelaunch[\"chunk_id\"]==\"db5f2a\" and prelaunch[\"exit_code\"]==0,\"custody: original prelaunch observation\")\n    launchdata=parse(prelaunch[\"output\"].encode())\n    require(launchdata[\"absent\"]==[recipe[\"output\"][\"directory\"],recipe[\"output\"][\"stdout\"],recipe[\"output\"][\"stderr\"]]\n            and launchdata[\"new_composition_calls\"]==0,\"custody: original three fresh outputs\")\n    capture=original[\"first_saved_capture\"][\"original\"]\n    require(capture[\"chunk_id\"]==\"66a78c\" and capture[\"exit_code\"]==0,\"custody: original saved result capture\")\n    captured=parse(capture[\"output\"].encode())\n    require(captured[\"directory\"]==[\"f11-composition.json\"] and captured[\"failure_marker_absent\"] is True\n            and tri(captured[\"report\"])==ident(raw[\"composition_result\"]),\"custody: original output and failure status\")\n    attempts=original[\"saved_readback_attempts\"]\n    require(len(attempts)==2 and attempts[0][\"original\"][\"chunk_id\"]==\"024a49\"\n            and attempts[0][\"original\"][\"exit_code\"]==1 and attempts[1][\"original\"][\"chunk_id\"]==\"999111\"\n            and attempts[1][\"original\"][\"exit_code\"]==0,\"custody: retained metadata-reader failure and separate revision\")\n    rbraw=attempts[1][\"original\"][\"output\"].encode(\"utf-8\")\n    require(ident(rbraw)==tri(original[\"complete_forty_two_postread_record\"]),\n            \"custody: complete original saved readback identity\")\n    rb=parse(rbraw)\n    require(rb[\"schema\"]==\"heptakernel.f11-composition-v2-saved-readback.v1\"\n            and rb[\"status\"]==\"COMPLETE_ORIGINAL_RESULT_STREAMS_AND_42_POSTREADS_BOUND\"\n            and rb[\"whole_receipts_equal_before_after_and_saved_readback\"] is True\n            and rb[\"whole_bytes\"]==7606140 and rb[\"new_checker_calls\"]==0\n            and rb[\"old_author_or_decoder_or_target_calls\"]==0,\"custody: actual 42-file metadata receipt\")\n    require(rb[\"failure_marker_absent\"] is True and rb[\"output_directory\"]==[\"f11-composition.json\"]\n            and tri(rb[\"report\"])==ident(raw[\"composition_result\"]),\"custody: final original exclusive result\")\n"
+    },
+    {
+      "old_byte_offset": 50881,
+      "new_byte_offset": 53879,
+      "old_start_line": 791,
+      "new_start_line": 822,
+      "old_text": "            and tri(summary[\"report\"])==ident(raw[\"composition_result\"]),\"custody: full stdout binds result\")\n",
+      "new_text": "            and tri(summary[\"report\"])==ident(raw[\"composition_result\"])\n            and rb[\"complete_summary\"]==summary,\"custody: full stdout binds result\")\n"
+    },
+    {
+      "old_byte_offset": 51824,
+      "new_byte_offset": 54870,
+      "old_start_line": 802,
+      "new_start_line": 834,
+      "old_text": "",
+      "new_text": "    require(set(rb[\"all_forty_two_whole_files\"])==set(receipts),\"custody: exact original saved-readback role set\")\n"
+    },
+    {
+      "old_byte_offset": 52193,
+      "new_byte_offset": 55354,
+      "old_start_line": 807,
+      "new_start_line": 840,
+      "old_text": "",
+      "new_text": "        require(rb[\"all_forty_two_whole_files\"][role]==r[\"after\"],\"custody: original stat receipts and saved readback agree\")\n"
+    },
+    {
+      "old_byte_offset": 52962,
+      "new_byte_offset": 56249,
+      "old_start_line": 817,
+      "new_start_line": 851,
+      "old_text": "",
+      "new_text": "    capture_table=original[\"full_report_capture\"]\n    require(capture_table[\"all_chunks_whole_file_pinned_before_slicing\"] is True\n            and capture_table[\"chunk_characters\"]==40000\n            and tri(capture_table[\"complete_reassembled_identity\"])==ident(raw[\"composition_result\"]),\n            \"custody: full original report transport identity\")\n    chunks=[];cursor=0\n    require(len(capture_table[\"records\"])==13,\"custody: complete thirteen captured pieces\")\n    for item in capture_table[\"records\"]:\n        record=item[\"original\"]\n        require(record[\"exit_code\"]==0,\"custody: original capture piece completed\")\n        piece=parse(record[\"output\"].encode())\n        require(type(piece[\"start\"]) is int and piece[\"start\"]==item[\"start\"]==cursor\n                and type(piece[\"end\"]) is int and piece[\"end\"]==cursor+len(piece[\"text\"])\n                and 0<len(piece[\"text\"])<=40000,\"custody: exact contiguous piece range\")\n        chunks.append(piece[\"text\"]);cursor=piece[\"end\"]\n    require(\"\".join(chunks).encode(\"ascii\")==raw[\"composition_result\"],\n            \"custody: complete captured bytes rejoin exact saved result\")\n"
+    },
+    {
+      "old_byte_offset": 60969,
+      "new_byte_offset": 65399,
+      "old_start_line": 932,
+      "new_start_line": 983,
+      "old_text": "        require(Path(__file__).absolute()==BASE/\"review_f11_composition.py\",\"entry: exact fresh method path\")\n",
+      "new_text": "        require(Path(__file__).absolute()==BASE/\"review_f11_composition_v2.py\",\"entry: exact fresh method path\")\n"
+    },
+    {
+      "old_byte_offset": 61731,
+      "new_byte_offset": 66164,
+      "old_start_line": 943,
+      "new_start_line": 994,
+      "old_text": "                require(os.fstat(fd)==st,\"entry: stable initial source/manifest descriptor\")\n",
+      "new_text": "                require(stat_snapshot(os.fstat(fd))==stat_snapshot(st),\"entry: stable initial source/manifest descriptor\")\n"
+    },
+    {
+      "old_byte_offset": 62199,
+      "new_byte_offset": 66662,
+      "old_start_line": 953,
+      "new_start_line": 1004,
+      "old_text": "                require(os.fstat(fd)==st and path.lstat()==st,\"entry: initial complete read unchanged\")\n",
+      "new_text": "                require(stat_snapshot(os.fstat(fd))==stat_snapshot(st)==stat_snapshot(path.lstat()),\n                        \"entry: initial complete read unchanged\")\n"
+    }
+  ],
+  "exact_forward_complete_bytes": true,
+  "exact_reverse_complete_bytes": true,
+  "unchanged_line_bytes": 64796,
+  "unchanged_lines_sha256": "ec57ab13431f948d8035a0ce57439688e2655d6f1924c48533c186ebcbf3663f",
+  "initial_AST_observation": {
+    "git_blob": "4784ed240274d035dd66218030c9e856685d0e74",
+    "chunk_id": "82abad",
+    "exit_code": 0,
+    "reader_invoked": false
+  },
+  "invocation_counts": {
+    "initial_reader": 0,
+    "final_reader": 0,
+    "author_or_target": 0
+  }
+}
