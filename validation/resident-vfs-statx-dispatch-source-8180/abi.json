@@ -1,0 +1,301 @@
+{
+  "schema": "heptakernel.resident-statx-dispatch-source-abi.v1",
+  "status": "SOURCE_ONLY_NOT_COMPILED_LINKED_OR_RUN",
+  "sources": {
+    "dispatcher": {
+      "path": "src/x86_linux_vfs_dispatch_statx.hepta.in",
+      "git_blob": "d7b8dd186100ba4efeff92abbbf54447c65a77ab",
+      "bytes": 26143,
+      "sha256": "a3e3e433a4b295214ffaba6d5085dd0bf25129ea4997a582a6453504b0f09f03"
+    },
+    "resident_bridge": {
+      "path": "src/x86_vfs_resident_bridge_statx.hepta.in",
+      "git_blob": "a6ba048b750bc72b389c8396cb82d4c4eab8f9ac",
+      "bytes": 4380,
+      "sha256": "656ce2a88254f49a343248520a6d7c85f735e1abba45a6ac8811d2f250bc5c5c"
+    }
+  },
+  "dispatcher": {
+    "export": "native_linux_vfs_dispatch_statx",
+    "profile": "hepta.hia.program.subviews.v1",
+    "arguments": [
+      "request:mutbuf",
+      "arena:mutbuf",
+      "state:mutbuf"
+    ],
+    "result": "u64",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "request_exact_bytes": 224,
+    "state_exact_bytes": 9024,
+    "accepted_arena_exact_bytes": [
+      4192,
+      33264,
+      33272,
+      33288
+    ],
+    "shape_refusal": {
+      "result_signed": -5,
+      "all_payload_unchanged_before_refusal": true
+    },
+    "number_rule": "The unchanged normalize loop sign-extends request low32 into request[0,8); only bytes4..7 are stores. Routing compares that canonical u64.",
+    "existing_number_routes": [
+      0,
+      1,
+      2,
+      3,
+      8,
+      16,
+      17,
+      18,
+      19,
+      20,
+      32,
+      33,
+      72,
+      77,
+      257,
+      292,
+      295,
+      296,
+      327,
+      328,
+      436
+    ],
+    "added_number": 332,
+    "unknown_other_number_result_signed": -38,
+    "statx_import": {
+      "name": "native_vfs_statx",
+      "provider": {
+        "role": "statx_provider",
+        "path": "src/x86_vfs_statx.hepta",
+        "git_blob": "6c5c3ca053e695c52c5da336b233e41d9d5bf547",
+        "bytes": 51942,
+        "sha256": "968ffbd3aae6ccb38bb61249e8da96d8de898e779300c5fec6f0414c8e613fab"
+      },
+      "args": [
+        "readbuf",
+        "mutbuf",
+        "readbuf"
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    },
+    "statx_loans": [
+      {
+        "name": "statx_request",
+        "root": "request",
+        "offset": 0,
+        "length": 224,
+        "type": "readbuf"
+      },
+      {
+        "name": "statx_user",
+        "root": "arena",
+        "offset": 0,
+        "length": 4096,
+        "type": "mutbuf"
+      },
+      {
+        "name": "statx_state",
+        "root": "state",
+        "offset": 0,
+        "length": 9024,
+        "type": "readbuf"
+      }
+    ],
+    "loan_end_order": [
+      "statx_state",
+      "statx_user",
+      "statx_request"
+    ],
+    "loan_end_before_return": true,
+    "result_rule": "Return the exact native_vfs_statx u64 result. No u32 cast, sign repair, result-arena lookup, errno remapping, or result truncation.",
+    "statx_arena_tail": "Every arena byte at offset4096 and above is outside the statx user view and preserved by this route.",
+    "statx_request_after_number_normalization_readonly": true,
+    "statx_state_readonly": true,
+    "extra_state_or_namespace_guard_added": false,
+    "provider_error_order_unchanged": true
+  },
+  "resident_bridge": {
+    "export": "native_vfs_resident_bridge_statx",
+    "profile": "hepta.hia.program.disjoint.v1",
+    "arguments": [
+      "saved:readbuf",
+      "user:mutbuf",
+      "context:mutbuf"
+    ],
+    "result": "u64",
+    "effects": [
+      "read",
+      "write",
+      "trap"
+    ],
+    "exact_root_bytes": [
+      128,
+      4096,
+      13536
+    ],
+    "shape_refusal": {
+      "result_signed": -22,
+      "all_payload_unchanged": true
+    },
+    "context": [
+      {
+        "name": "namespace",
+        "offset": 0,
+        "length": 96
+      },
+      {
+        "name": "packet",
+        "offset": 96,
+        "length": 224
+      },
+      {
+        "name": "arena",
+        "offset": 320,
+        "length": 4192
+      },
+      {
+        "name": "state",
+        "offset": 4512,
+        "length": 9024
+      }
+    ],
+    "ordered_calls": [
+      "native_vfs_open_packet",
+      "native_vfs_user_stage_in",
+      "native_linux_vfs_dispatch_statx",
+      "native_vfs_user_stage_out"
+    ],
+    "unexpected_packet_or_staging_status": {
+      "result_signed": -5,
+      "rollback": false
+    },
+    "normal_result": "After normal stage_out returning u32 zero, return the complete dispatcher result u64, including negative errno bit patterns.",
+    "saved_input_preserved": true,
+    "statx_normal_completion_values": {
+      "namespace_preserved": true,
+      "canonical_state_preserved": true,
+      "private_reply_context_interval": [
+        4416,
+        4512
+      ],
+      "private_reply_preserved": true,
+      "packet": "saved128 concatenated with namespace96, with only the packet syscall-number high32 normalized by dispatcher.",
+      "arena_user": "Initial user4096, with the provider output interval changed only when provider returns success.",
+      "external_user": "The entire4096-byte staged prefix is copied back, including on a syscall errno. Error normal completion preserves its byte values but still performs copying stores."
+    },
+    "write_scope_warning": "A statx errno does not imply zero stores for the resident bridge. Packet construction, user staging, number normalization and stage_out are preserved. Only the statx unit's own refusal has its original zero-publish-store property.",
+    "external_user_window": {
+      "logical_base": 6291456,
+      "bytes": 4096,
+      "interpretation": "The original provider translates full-u64 pathname/output virtual values against this logical resident window; it reads/writes the staged arena prefix, not a new physical pointer."
+    }
+  },
+  "source_chain": {
+    "packet_provider": {
+      "role": "packet_provider",
+      "path": "src/x86_vfs_open_packet.hepta",
+      "git_blob": "287fc10ea4d9d5ab04a837ef9caecc67838f68a9",
+      "bytes": 2605,
+      "sha256": "a0bb1ddfcb41151281741bbc55fcc5f28f86aca632b7cfe5f650034d5d31448b"
+    },
+    "staging_provider": {
+      "role": "staging_provider",
+      "path": "src/x86_vfs_user_staging.hepta",
+      "git_blob": "47e8ca45a5213c624361cd0c14de2f013d3af499",
+      "bytes": 2047,
+      "sha256": "1eb74b0d89fcbd405f5e2d6351a4c06f2e361f90c90d9b2f424632e7e0a2d994"
+    },
+    "packet_saved_span": [
+      0,
+      128
+    ],
+    "packet_namespace_span": [
+      128,
+      224
+    ],
+    "saved_registers": {
+      "RAX": 0,
+      "RDI": 24,
+      "RSI": 32,
+      "RDX": 40,
+      "R8": 48,
+      "R10": 64
+    },
+    "statx_meanings": {
+      "number": "RAX low32",
+      "dirfd": "RDI signed-low32 classification",
+      "pathname": "RSI full64",
+      "flags": "RDX low32",
+      "output": "R8 full64",
+      "request_mask": "R10 low32"
+    },
+    "stage_in": {
+      "source": "external user[0,4096)",
+      "destination": "context arena[0,4096)",
+      "bytes": 4096
+    },
+    "stage_out": {
+      "source": "context arena[0,4096)",
+      "destination": "external user[0,4096)",
+      "bytes": 4096
+    },
+    "return_value_does_not_use_private_reply": true,
+    "provider_contract": {
+      "role": "statx_abi",
+      "path": "validation/resident-vfs-statx-source-8180/abi.json",
+      "git_blob": "3fd646c814e97c488bd874369d7b8df2f0d3119a",
+      "bytes": 16526,
+      "sha256": "3abcc0444ada70d54b6f3a8070e14431d68b918d096a5ec3fe501e150b9da3c9"
+    }
+  },
+  "retained_provider_scope": {
+    "mask": 1823,
+    "mask_hex": "0x71f",
+    "output_bytes": 256,
+    "ram_regular_files_only": true,
+    "canonical_inode_ids": [
+      1,
+      2
+    ],
+    "current_size_range": [
+      0,
+      4096
+    ],
+    "logical_device": 1,
+    "physical_device_claim": false,
+    "unsupported_time_mount_DIO_and_atomic_attributes_remain_unsupported": true,
+    "full_Linux_path_permissions_or_syscall_semantics": false
+  },
+  "premises": [
+    "All declared nonempty roots are live, normally accessible, stable and resident for the complete synchronous call.",
+    "Dispatcher roots are physically disjoint; resident saved/user/context roots are physically disjoint. The mutable roots are exclusively owned; no concurrent mutation.",
+    "Compile-time sibling loans and numeric offsets are source structure, not evidence of runtime physical alias freedom, mapping, or permissions.",
+    "The pinned packet, staging, dispatcher and statx callees must obey their complete declared contracts under the same physical-memory assumptions.",
+    "No general faultable usercopy, exception rollback, dynamic pinning, process ownership, SMP, IRQ or actual device behavior is established."
+  ],
+  "qualification": {
+    "new_V8_source_text_inspection": true,
+    "HIA_evaluations": 0,
+    "HIA_compilations": 0,
+    "object_linking": 0,
+    "native_calls": 0,
+    "owner_calls": 0,
+    "guest_calls": 0,
+    "old_methods": 0,
+    "default_build_adoption": false,
+    "frame_source_adoption": false,
+    "mixed_profile_link_qualification": false,
+    "syscall_332_completion": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}

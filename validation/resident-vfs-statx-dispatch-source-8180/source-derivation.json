@@ -1,0 +1,901 @@
+{
+  "schema": "heptakernel.resident-statx-dispatch-source-derivation.v1",
+  "snapshot_commit": "b3e8915738f2bd5adfc09f61138137f66351e0a2",
+  "semantics_scope": "Exact source transformations and conditional source-path reasoning; no compiler/runtime equivalence claim.",
+  "transformations": [
+    {
+      "role": "dispatcher",
+      "parent": {
+        "role": "dispatcher_parent",
+        "path": "src/x86_linux_vfs_dispatch.hepta",
+        "git_blob": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2",
+        "bytes": 24999,
+        "sha256": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc"
+      },
+      "candidate": {
+        "path": "src/x86_linux_vfs_dispatch_statx.hepta.in",
+        "git_blob": "d7b8dd186100ba4efeff92abbbf54447c65a77ab",
+        "bytes": 26143,
+        "sha256": "a3e3e433a4b295214ffaba6d5085dd0bf25129ea4997a582a6453504b0f09f03"
+      },
+      "ordered_edits": [
+        {
+          "label": "distinct_export",
+          "offset_in_step_input": 54,
+          "before": "exports(native_linux_vfs_dispatch)\n",
+          "after": "exports(native_linux_vfs_dispatch_statx)\n",
+          "input": {
+            "bytes": 24999,
+            "sha256": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc"
+          },
+          "output": {
+            "bytes": 25005,
+            "sha256": "250ef576cb5f3ecfecbaad8ba776d8d759d4afb1aa1fa7d1602d4aa98a0edd82"
+          }
+        },
+        {
+          "label": "new_readonly_statx_import",
+          "offset_in_step_input": 1413,
+          "before": "fn native_linux_vfs_dispatch(",
+          "after": "import native_vfs_statx(readbuf,mutbuf,readbuf) -> (u64) effects(read,write,trap)\nfn native_linux_vfs_dispatch(",
+          "input": {
+            "bytes": 25005,
+            "sha256": "250ef576cb5f3ecfecbaad8ba776d8d759d4afb1aa1fa7d1602d4aa98a0edd82"
+          },
+          "output": {
+            "bytes": 25087,
+            "sha256": "35ae1fa50271138da79273f17ed5244679b7c608ec431fdd669c425891f6a3ea"
+          }
+        },
+        {
+          "label": "distinct_entry_definition",
+          "offset_in_step_input": 1495,
+          "before": "fn native_linux_vfs_dispatch(",
+          "after": "fn native_linux_vfs_dispatch_statx(",
+          "input": {
+            "bytes": 25087,
+            "sha256": "35ae1fa50271138da79273f17ed5244679b7c608ec431fdd669c425891f6a3ea"
+          },
+          "output": {
+            "bytes": 25093,
+            "sha256": "e2280821cece3084ea60a22556a1d24f85e1759badf47575979562534fdf7535"
+          }
+        },
+        {
+          "label": "unknown_number_continuation",
+          "offset_in_step_input": 9834,
+          "before": "  branch is_close_range closing(range_q,range_a,range_s) unsupported()\n",
+          "after": "  branch is_close_range closing(range_q,range_a,range_s) statx_number(range_q,range_a,range_s,range_nr)\n",
+          "input": {
+            "bytes": 25093,
+            "sha256": "e2280821cece3084ea60a22556a1d24f85e1759badf47575979562534fdf7535"
+          },
+          "output": {
+            "bytes": 25126,
+            "sha256": "0f9813dc99a5ea9ab55d8cf35788ae185c83bf6740eb9b20ffae2a80c83dc81f"
+          }
+        },
+        {
+          "label": "statx_number_and_borrowed_call_blocks",
+          "offset_in_step_input": 9938,
+          "before": "block io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)\n",
+          "after": "block statx_number(statx_number_q:mutbuf,statx_number_a:mutbuf,statx_number_s:mutbuf,statx_number_nr:u64)\n  statx_number_value:u64 = const() {\"value\":332}\n  statx_number_selected:bool = compare.eq(statx_number_nr,statx_number_value)\n  branch statx_number_selected statx(statx_number_q,statx_number_a,statx_number_s) unsupported()\nblock statx(statx_q:mutbuf,statx_a:mutbuf,statx_s:mutbuf)\n  statx_zero:usize = const() {\"value\":0}\n  statx_request_size:usize = const() {\"value\":224}\n  statx_user_size:usize = const() {\"value\":4096}\n  statx_state_size:usize = const() {\"value\":9024}\n  statx_request:readbuf = borrow.read_range(statx_q,statx_zero,statx_request_size)\n  statx_user:mutbuf = borrow.mut_range(statx_a,statx_zero,statx_user_size)\n  statx_state:readbuf = borrow.read_range(statx_s,statx_zero,statx_state_size)\n  statx_result:u64 = call(statx_request,statx_user,statx_state) {\"function\":\"native_vfs_statx\"}\n  _ = loan.end(statx_state)\n  _ = loan.end(statx_user)\n  _ = loan.end(statx_request)\n  ret(statx_result)\nblock io(io_q:mutbuf,io_a:mutbuf,io_s:mutbuf)\n",
+          "input": {
+            "bytes": 25126,
+            "sha256": "0f9813dc99a5ea9ab55d8cf35788ae185c83bf6740eb9b20ffae2a80c83dc81f"
+          },
+          "output": {
+            "bytes": 26143,
+            "sha256": "a3e3e433a4b295214ffaba6d5085dd0bf25129ea4997a582a6453504b0f09f03"
+          }
+        }
+      ],
+      "forward_whole_equal": true,
+      "inverse_whole_equal": true
+    },
+    {
+      "role": "resident_bridge",
+      "parent": {
+        "role": "bridge_parent",
+        "path": "src/x86_vfs_resident_bridge.hepta",
+        "git_blob": "4eb8fcb9a593e764a8a8c0c42a77b5c58f41bd6f",
+        "bytes": 4356,
+        "sha256": "f51b9819262260a5b63b380f8252b780c89ac3575ae899b6d0cee50b10d7616f"
+      },
+      "candidate": {
+        "path": "src/x86_vfs_resident_bridge_statx.hepta.in",
+        "git_blob": "a6ba048b750bc72b389c8396cb82d4c4eab8f9ac",
+        "bytes": 4380,
+        "sha256": "656ce2a88254f49a343248520a6d7c85f735e1abba45a6ac8811d2f250bc5c5c"
+      },
+      "ordered_edits": [
+        {
+          "label": "distinct_export",
+          "offset_in_step_input": 54,
+          "before": "exports(native_vfs_resident_bridge)\n",
+          "after": "exports(native_vfs_resident_bridge_statx)\n",
+          "input": {
+            "bytes": 4356,
+            "sha256": "f51b9819262260a5b63b380f8252b780c89ac3575ae899b6d0cee50b10d7616f"
+          },
+          "output": {
+            "bytes": 4362,
+            "sha256": "2757260ab834e6c2a3066d94584a8081de5b7c06506923ff24e45ae7f19e84b7"
+          }
+        },
+        {
+          "label": "new_dispatch_import",
+          "offset_in_step_input": 266,
+          "before": "import native_linux_vfs_dispatch(mutbuf,mutbuf,mutbuf)",
+          "after": "import native_linux_vfs_dispatch_statx(mutbuf,mutbuf,mutbuf)",
+          "input": {
+            "bytes": 4362,
+            "sha256": "2757260ab834e6c2a3066d94584a8081de5b7c06506923ff24e45ae7f19e84b7"
+          },
+          "output": {
+            "bytes": 4368,
+            "sha256": "361817c96f6e10f029a5ac768720bd9eea13b975645994716cab8fcd856bee50"
+          }
+        },
+        {
+          "label": "distinct_entry_definition",
+          "offset_in_step_input": 444,
+          "before": "fn native_vfs_resident_bridge(",
+          "after": "fn native_vfs_resident_bridge_statx(",
+          "input": {
+            "bytes": 4368,
+            "sha256": "361817c96f6e10f029a5ac768720bd9eea13b975645994716cab8fcd856bee50"
+          },
+          "output": {
+            "bytes": 4374,
+            "sha256": "0607639258701c6a3eac20ffd9c661c914d9e29c3ede5ca01167a4a6c9e6d436"
+          }
+        },
+        {
+          "label": "new_dispatch_call",
+          "offset_in_step_input": 3437,
+          "before": "{\"function\":\"native_linux_vfs_dispatch\"}",
+          "after": "{\"function\":\"native_linux_vfs_dispatch_statx\"}",
+          "input": {
+            "bytes": 4374,
+            "sha256": "0607639258701c6a3eac20ffd9c661c914d9e29c3ede5ca01167a4a6c9e6d436"
+          },
+          "output": {
+            "bytes": 4380,
+            "sha256": "656ce2a88254f49a343248520a6d7c85f735e1abba45a6ac8811d2f250bc5c5c"
+          }
+        }
+      ],
+      "forward_whole_equal": true,
+      "inverse_whole_equal": true
+    }
+  ],
+  "function_relations": [
+    {
+      "role": "dispatcher_before",
+      "profile": "hia-asm.v1 hepta.hia.program.subviews.v1 selfhost_elf",
+      "export": "native_linux_vfs_dispatch",
+      "imports": [
+        {
+          "name": "native_vfs_linked_io_dispatch",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_iovec_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_preadv_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_preadv2_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_open_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_legacy_open",
+          "args": [
+            "mutbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_close_range_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_dupfd_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_lifecycle_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_truncate_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_replace_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_dense_seek_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_status_flags_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_dupfd_query_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_fionread_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "native_linux_vfs_dispatch",
+          "bytes": 22082,
+          "sha256": "4958996f7e55fcea7b24f084d5634fb50a9ad6a4178fcb890c19704704c6303a",
+          "blocks": 40,
+          "operations": 276,
+          "calls": 25,
+          "phi_edges": 58,
+          "global_SSA_definitions": 368,
+          "loan_ends": 36
+        },
+        {
+          "name": "unified_signed_u32",
+          "bytes": 453,
+          "sha256": "71d532ca0661cf178a7e794def6ac4d3651e740654e7cf57cb74fdc54e55e171",
+          "blocks": 1,
+          "operations": 8,
+          "calls": 0,
+          "phi_edges": 0,
+          "global_SSA_definitions": 9,
+          "loan_ends": 0
+        },
+        {
+          "name": "unified_read_u64",
+          "bytes": 1057,
+          "sha256": "b1a87786d13565d41d020455d1cb82d82e1c56f435f9e62606a75bb80d1c47cd",
+          "blocks": 4,
+          "operations": 14,
+          "calls": 0,
+          "phi_edges": 4,
+          "global_SSA_definitions": 25,
+          "loan_ends": 0
+        }
+      ]
+    },
+    {
+      "role": "dispatcher_after",
+      "profile": "hia-asm.v1 hepta.hia.program.subviews.v1 selfhost_elf",
+      "export": "native_linux_vfs_dispatch_statx",
+      "imports": [
+        {
+          "name": "native_vfs_linked_io_dispatch",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_iovec_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_preadv_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_preadv2_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_open_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_legacy_open",
+          "args": [
+            "mutbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_close_range_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_dupfd_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_lifecycle_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_truncate_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_replace_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_dense_seek_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_status_flags_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_dupfd_query_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "vfs_fionread_syscalls",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_statx",
+          "args": [
+            "readbuf",
+            "mutbuf",
+            "readbuf"
+          ],
+          "result": "u64",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "native_linux_vfs_dispatch_statx",
+          "bytes": 23138,
+          "sha256": "fe5b51df57a40a3092f87a67dd274cea4e344f3f8cef84c994a6026602789b19",
+          "blocks": 42,
+          "operations": 289,
+          "calls": 26,
+          "phi_edges": 60,
+          "global_SSA_definitions": 385,
+          "loan_ends": 39
+        },
+        {
+          "name": "unified_signed_u32",
+          "bytes": 453,
+          "sha256": "71d532ca0661cf178a7e794def6ac4d3651e740654e7cf57cb74fdc54e55e171",
+          "blocks": 1,
+          "operations": 8,
+          "calls": 0,
+          "phi_edges": 0,
+          "global_SSA_definitions": 9,
+          "loan_ends": 0
+        },
+        {
+          "name": "unified_read_u64",
+          "bytes": 1057,
+          "sha256": "b1a87786d13565d41d020455d1cb82d82e1c56f435f9e62606a75bb80d1c47cd",
+          "blocks": 4,
+          "operations": 14,
+          "calls": 0,
+          "phi_edges": 4,
+          "global_SSA_definitions": 25,
+          "loan_ends": 0
+        }
+      ]
+    },
+    {
+      "role": "bridge_before",
+      "profile": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+      "export": "native_vfs_resident_bridge",
+      "imports": [
+        {
+          "name": "native_vfs_open_packet",
+          "args": [
+            "readbuf",
+            "readbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_user_stage_in",
+          "args": [
+            "readbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_linux_vfs_dispatch",
+          "args": [
+            "mutbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u64",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_user_stage_out",
+          "args": [
+            "readbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "native_vfs_resident_bridge",
+          "bytes": 3924,
+          "sha256": "65e236b3ca4e290ac28abef451204718fdeb2df85aa4c0a990da6e076257656e",
+          "blocks": 8,
+          "operations": 55,
+          "calls": 4,
+          "phi_edges": 9,
+          "global_SSA_definitions": 61,
+          "loan_ends": 8
+        }
+      ]
+    },
+    {
+      "role": "bridge_after",
+      "profile": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+      "export": "native_vfs_resident_bridge_statx",
+      "imports": [
+        {
+          "name": "native_vfs_open_packet",
+          "args": [
+            "readbuf",
+            "readbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_user_stage_in",
+          "args": [
+            "readbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_linux_vfs_dispatch_statx",
+          "args": [
+            "mutbuf",
+            "mutbuf",
+            "mutbuf"
+          ],
+          "result": "u64",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        },
+        {
+          "name": "native_vfs_user_stage_out",
+          "args": [
+            "readbuf",
+            "mutbuf"
+          ],
+          "result": "u32",
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "import": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "native_vfs_resident_bridge_statx",
+          "bytes": 3936,
+          "sha256": "c59a0397535b3c3dead3db2a8d20f7d2c3460f60bee52280d4ad089503fed0d4",
+          "blocks": 8,
+          "operations": 55,
+          "calls": 4,
+          "phi_edges": 9,
+          "global_SSA_definitions": 61,
+          "loan_ends": 8
+        }
+      ]
+    }
+  ],
+  "old_helpers_complete_bytes_unchanged": [
+    "unified_signed_u32",
+    "unified_read_u64"
+  ],
+  "old_dispatcher_imports_retained": 15,
+  "added_dispatcher_blocks": [
+    "statx_number",
+    "statx"
+  ],
+  "added_dispatcher_operations": 13,
+  "added_dispatcher_calls": 1,
+  "added_dispatcher_edges": 2,
+  "added_bridge_operations": 0,
+  "source_only_control": "Old source filenames, old builders, old test assertions and qualification inputs are not edited.",
+  "integer_typing": "u64 constants parsed lexically to BigInt; usize range check assumes the declared x86-64 source target. No metadata value is used to execute HIA.",
+  "new_text_review": {
+    "path": "validation/resident-vfs-statx-dispatch-source-8180/source-text-review.mjs",
+    "git_blob": "74ed4611bd879cdf2d3c06d55f1c3ae094ccf552",
+    "bytes": 10812,
+    "sha256": "44235595ee2263fd23e745b1021a79f365fc1ecf0e5952d9605e99af49054680"
+  }
+}

@@ -1,0 +1,318 @@
+{
+  "schema": "heptakernel.resident-statx-dispatch-independent-source-review.v1",
+  "status": "COMPLETE_CANDIDATE_SOURCE_REVIEW_NO_FINDING_NO_EXECUTION",
+  "reviewer": "K /root/ordinary32_review",
+  "author_READY": {
+    "bytes": 3494,
+    "sha256": "c693613eaa57da2f559d4d198385835d37c9782957c2b061be909a05e1578214",
+    "git_blob": "5aef5f11551657c2d66efe114be26bde8d644200"
+  },
+  "sources": {
+    "dispatcher": {
+      "bytes": 26143,
+      "sha256": "a3e3e433a4b295214ffaba6d5085dd0bf25129ea4997a582a6453504b0f09f03",
+      "git_blob": "d7b8dd186100ba4efeff92abbbf54447c65a77ab"
+    },
+    "resident_bridge": {
+      "bytes": 4380,
+      "sha256": "656ce2a88254f49a343248520a6d7c85f735e1abba45a6ac8811d2f250bc5c5c",
+      "git_blob": "a6ba048b750bc72b389c8396cb82d4c4eab8f9ac"
+    }
+  },
+  "parents": {
+    "dispatcher": {
+      "bytes": 24999,
+      "sha256": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc",
+      "git_blob": "f353cd7c91e2a376de177b3787416d5c3fcfa7d2"
+    },
+    "resident_bridge": {
+      "bytes": 4356,
+      "sha256": "f51b9819262260a5b63b380f8252b780c89ac3575ae899b6d0cee50b10d7616f",
+      "git_blob": "4eb8fcb9a593e764a8a8c0c42a77b5c58f41bd6f"
+    }
+  },
+  "fixed_callees": {
+    "statx": {
+      "bytes": 51942,
+      "sha256": "968ffbd3aae6ccb38bb61249e8da96d8de898e779300c5fec6f0414c8e613fab",
+      "git_blob": "6c5c3ca053e695c52c5da336b233e41d9d5bf547"
+    },
+    "statx_abi": {
+      "bytes": 16526,
+      "sha256": "3abcc0444ada70d54b6f3a8070e14431d68b918d096a5ec3fe501e150b9da3c9",
+      "git_blob": "3fd646c814e97c488bd874369d7b8df2f0d3119a"
+    },
+    "packet": {
+      "bytes": 2605,
+      "sha256": "a0bb1ddfcb41151281741bbc55fcc5f28f86aca632b7cfe5f650034d5d31448b",
+      "git_blob": "287fc10ea4d9d5ab04a837ef9caecc67838f68a9"
+    },
+    "staging": {
+      "bytes": 2047,
+      "sha256": "1eb74b0d89fcbd405f5e2d6351a4c06f2e361f90c90d9b2f424632e7e0a2d994",
+      "git_blob": "47e8ca45a5213c624361cd0c14de2f013d3af499"
+    }
+  },
+  "complete_evidence": {
+    "relations": {
+      "bytes": 21991,
+      "sha256": "fef9a295df26318f9e16759e14e1c40ab5a593514ddba05c4d293f3b0f62af58",
+      "git_blob": "00289ce12abbc2675f593a8298089011fef4c9b8"
+    },
+    "whole_inputs": {
+      "bytes": 5370,
+      "sha256": "c11cc1bfae92741d4140f771b221a2ee048c471836ad60a075de00f509ab1dcd",
+      "git_blob": "e51c57084f36919f374060c31850550294c9afcf"
+    }
+  },
+  "review_technique": "Complete candidate source/manual contract review; independent bounded string reconstruction, exact function/global-definition inventories, exact integer constants and saved source-row comparisons. No source interpreter, author text-inspector invocation, Python/Node AST, old project method or target execution.",
+  "findings_remaining": [],
+  "conclusions": [
+    {
+      "topic": "Exact derivation",
+      "evidence": "The five ordered dispatcher edits and four bridge edits reproduce every candidate byte and reverse to each complete parent. All intermediate bytes/SHA and unique offsets match. The dispatcher adds only native_vfs_statx import, distinct entry/export, and the two statx blocks reached from the old unknown-number continuation. Both complete private helpers remain unchanged."
+    },
+    {
+      "topic": "Existing behavior",
+      "evidence": "All fifteen old dispatcher imports, original source profiles, number normalization and original route bodies remain. nr332 was unsupported in the parent; after canonical low32 sign-extension it reaches the new equality selector. All other unmatched numbers retain the old -ENOSYS u64 result. All existing matched-number destinations and fcntl-command routes remain unchanged; only the old unknown continuation is extended."
+    },
+    {
+      "topic": "Typed new call",
+      "evidence": "native_vfs_statx(readbuf,mutbuf,readbuf)->u64 with read/write/trap matches the fixed provider declaration exactly. The route's request224, user4096 and state9024 extents match provider admission, and all admitted dispatcher arenas cover that prefix. No cast or signed-u32 adapter is applied to its result."
+    },
+    {
+      "topic": "Borrow lifetime",
+      "evidence": "The new route borrows read-only request, mutable user prefix and read-only state, then ends state/user/request in reverse order before returning. The bridge's outer packet/arena/state context loans remain live across that call and end in reverse order after normal return. A suspended parent is not accessed during its child call. Trap/unwind cleanup is not proved."
+    },
+    {
+      "topic": "Resident bridge preservation",
+      "evidence": "Its complete function body differs only in entry and dispatcher-call names. Export/import have the matching new names. Shape guards, packet staging, loan ends, unexpected-status handling and all u64 return flow remain unchanged."
+    },
+    {
+      "topic": "Packet/parameter connection",
+      "evidence": "Pinned packet code copies saved[0,128) and namespace[0,96) into a 224-byte packet. RAX0/RDI24/RSI32/RDX40/R8 48/R10 64 reach the existing provider unchanged except for number high32 normalization. The bridge does not repair or truncate full pathname/output values or errno results."
+    },
+    {
+      "topic": "Staging and writes",
+      "evidence": "The context partitions into namespace[0,96), packet[96,320), arena[320,4512), state[4512,13536). stage_in/out copy only the arena's first4096 bytes. The statx mutable subview is context[320,4416); private reply[4416,4512) is not consulted or modified by this route. The bridge still performs packet/staging/normalization/copy-back stores on a normally returning syscall error."
+    },
+    {
+      "topic": "Error semantics",
+      "evidence": "Bridge outer extent refusal is -22 before payload writes; standalone dispatcher malformed extent refusal is -5. Unexpected packet/staging status returns -5 without rollback. After normal stage_out status0, the exact provider u64 is returned. Provider error ordering and finite resident semantics are retained, not promoted to general Linux syscall equivalence."
+    },
+    {
+      "topic": "Independent source inventory",
+      "evidence": "Candidate entry counts are 42 blocks/289 operations/26 calls/60 edges/385 unique SSA definitions/39 loan ends for dispatcher and 8/55/4/9/61/8 for bridge. Both old helpers remain exact. All integer constants are within their stated u8/u32/u64/64-bit-usize widths; all names are function-globally unique."
+    },
+    {
+      "topic": "Saved text report",
+      "evidence": "All 719 saved operation records and 144 saved CFG edges across old/new source modules reconstruct the pinned source lines exactly. Calls and loan records total59 and91. This crosscheck does not re-execute the author's reported7668 checks or infer compiler acceptance from their pass field."
+    },
+    {
+      "topic": "Integration boundary",
+      "evidence": "At the fixed snapshot, the builders select original .hepta paths and original exported symbols. The pinned input frame aggregate contains the complete old resident body. This two-candidate packet does not connect or replace that frame body; the separately requested next frame candidate is outside this review."
+    }
+  ],
+  "source_counts": [
+    {
+      "name": "native_linux_vfs_dispatch_statx",
+      "blocks": 42,
+      "ops": 289,
+      "calls": 26,
+      "edges": 60,
+      "global_SSA_definitions": 385,
+      "loan_ends": 39
+    },
+    {
+      "name": "unified_signed_u32",
+      "blocks": 1,
+      "ops": 8,
+      "calls": 0,
+      "edges": 0,
+      "global_SSA_definitions": 9,
+      "loan_ends": 0
+    },
+    {
+      "name": "unified_read_u64",
+      "blocks": 4,
+      "ops": 14,
+      "calls": 0,
+      "edges": 4,
+      "global_SSA_definitions": 25,
+      "loan_ends": 0
+    },
+    {
+      "name": "native_vfs_resident_bridge_statx",
+      "blocks": 8,
+      "ops": 55,
+      "calls": 4,
+      "edges": 9,
+      "global_SSA_definitions": 61,
+      "loan_ends": 8
+    }
+  ],
+  "source_borrow_geometry": [
+    {
+      "stage": "packet",
+      "read": [
+        [
+          "saved",
+          0,
+          128
+        ],
+        [
+          "context",
+          0,
+          96
+        ]
+      ],
+      "write": [
+        [
+          "context",
+          96,
+          320
+        ]
+      ],
+      "normal_end_order": [
+        "packet_view",
+        "namespace"
+      ]
+    },
+    {
+      "stage": "stage_in",
+      "read": [
+        [
+          "external_user",
+          0,
+          4096
+        ]
+      ],
+      "write": [
+        [
+          "context",
+          320,
+          4416
+        ]
+      ],
+      "borrowed_destination": [
+        "context",
+        320,
+        4512
+      ],
+      "normal_end_order": [
+        "stage_destination",
+        "stage_source"
+      ]
+    },
+    {
+      "stage": "dispatcher_number_normalization",
+      "read": [
+        [
+          "context",
+          99,
+          100
+        ]
+      ],
+      "write": [
+        [
+          "context",
+          100,
+          104
+        ]
+      ],
+      "scope": "Original loop only normalizes packet number high32; original saved root remains readonly."
+    },
+    {
+      "stage": "statx_nested_borrows",
+      "readonly": [
+        [
+          "context",
+          96,
+          320
+        ],
+        [
+          "context",
+          4512,
+          13536
+        ]
+      ],
+      "mutable_user": [
+        "context",
+        320,
+        4416
+      ],
+      "normal_child_end_order": [
+        "statx_state",
+        "statx_user",
+        "statx_request"
+      ],
+      "normal_parent_end_order": [
+        "dispatch_state",
+        "dispatch_arena",
+        "dispatch_packet"
+      ]
+    },
+    {
+      "stage": "stage_out",
+      "read": [
+        [
+          "context",
+          320,
+          4416
+        ]
+      ],
+      "write": [
+        [
+          "external_user",
+          0,
+          4096
+        ]
+      ],
+      "borrowed_source": [
+        "context",
+        320,
+        4512
+      ],
+      "normal_end_order": [
+        "out_arena"
+      ]
+    }
+  ],
+  "provider_scope_retained": {
+    "supported_mask_hex": "0x71f",
+    "output_bytes": 256,
+    "logical_user_base": 6291456,
+    "logical_user_bytes": 4096,
+    "canonical_state_bytes": 9024,
+    "physical_device_or_mount_claim": false,
+    "provider_error_order_not_changed": true
+  },
+  "premises_retained": [
+    "All declared nonempty roots are live, normally accessible, stable and resident for the complete synchronous call.",
+    "Dispatcher roots are physically disjoint; resident saved/user/context roots are physically disjoint. The mutable roots are exclusively owned; no concurrent mutation.",
+    "Compile-time sibling loans and numeric offsets are source structure, not evidence of runtime physical alias freedom, mapping, or permissions.",
+    "The pinned packet, staging, dispatcher and statx callees must obey their complete declared contracts under the same physical-memory assumptions.",
+    "No general faultable usercopy, exception rollback, dynamic pinning, process ownership, SMP, IRQ or actual device behavior is established."
+  ],
+  "pending": [
+    "Physical disjointness, accessibility, residency, exclusive mutable ownership and no concurrent modification remain caller premises.",
+    "Pinned callees must satisfy their source contracts and complete normally; general faultable usercopy, trap cleanup and rollback are not supplied.",
+    "New compiler acceptance, emitted typed ABI/object identities, mixed-profile graph capacity/linking and source selection remain unobserved.",
+    "Frame-source connection is a separate source artifact. No default frame/owner/loading path or syscall ledger is changed by this packet.",
+    "No native, IRQ/SMP/device/guest or whole-Linux runtime qualification follows from this source review."
+  ],
+  "reviewer_calls": {
+    "author_text_inspector": 0,
+    "old_project_methods": 0,
+    "AST": 0,
+    "HIA": 0,
+    "compiler": 0,
+    "linker": 0,
+    "owner_or_loader": 0,
+    "native_or_device": 0,
+    "guest": 0,
+    "workflow_dispatch": 0,
+    "Git_ref_writes": 0
+  },
+  "published_error_or_unknown_observation_reclassified_as_pass": false
+}
