@@ -1,0 +1,176 @@
+{
+  "schema": "heptakernel.ready-selector-f12-post-cas-tail-publication-observation.v1",
+  "hash_reader": "import hashlib,json,os,stat,sys\nrows=json.loads(sys.argv[1]);base=\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01\"\nos.chmod(base+\"/publication\",0o700)\nout=[]\nfor row in rows:\n path=row[\"local\"]\n assert path.startswith(base+\"/\") and not os.path.islink(path)\n os.chmod(path,0o600,follow_symlinks=False)\n fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);assert stat.S_ISREG(a.st_mode) and a.st_size<=2097152\n  chunks=[]\n  while True:\n   part=os.read(fd,65536)\n   if not part:break\n   chunks.append(part)\n  z=os.fstat(fd)\n  assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n finally:os.close(fd)\n raw=b\"\".join(chunks)\n out.append({**row,\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest(),\"mode\":\"0600\",\"complete_stable_read\":True})\nprint(json.dumps(out,sort_keys=True))\n",
+  "hash_arguments": [
+    {
+      "role": "source",
+      "path": "tools/check_ready_f12_post_cas_tail.py",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/check_ready_f12_post_cas_tail.py"
+    },
+    {
+      "role": "recipe",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/recipe.json",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/recipe.json"
+    },
+    {
+      "role": "framing",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/launch-framing.json",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/launch-framing.json"
+    },
+    {
+      "role": "contract",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/source-contract.md",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/source-contract.md"
+    },
+    {
+      "role": "preparation",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/source-preparation.json",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/source-preparation.json"
+    },
+    {
+      "role": "inventory",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/source-inventory-observation.json",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/source-inventory-observation.json"
+    },
+    {
+      "role": "execution",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/original-executions.json",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/original-executions.json"
+    },
+    {
+      "role": "postread",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/postread-observation.json",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/postread-observation.json"
+    },
+    {
+      "role": "readme",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/README.md",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/README.md"
+    },
+    {
+      "role": "report",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/post-cas-tail-report.json",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01/post-cas-tail-report.json"
+    },
+    {
+      "role": "stdout",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/original.stdout",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01.stdout"
+    },
+    {
+      "role": "stderr",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/original.stderr",
+      "local": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01.stderr"
+    }
+  ],
+  "hash_command": "python3 -I -S -B -c 'import hashlib,json,os,stat,sys\nrows=json.loads(sys.argv[1]);base=\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01\"\nos.chmod(base+\"/publication\",0o700)\nout=[]\nfor row in rows:\n path=row[\"local\"]\n assert path.startswith(base+\"/\") and not os.path.islink(path)\n os.chmod(path,0o600,follow_symlinks=False)\n fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);assert stat.S_ISREG(a.st_mode) and a.st_size<=2097152\n  chunks=[]\n  while True:\n   part=os.read(fd,65536)\n   if not part:break\n   chunks.append(part)\n  z=os.fstat(fd)\n  assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n finally:os.close(fd)\n raw=b\"\".join(chunks)\n out.append({**row,\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest(),\"mode\":\"0600\",\"complete_stable_read\":True})\nprint(json.dumps(out,sort_keys=True))\n' '[{\"role\":\"source\",\"path\":\"tools/check_ready_f12_post_cas_tail.py\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/check_ready_f12_post_cas_tail.py\"},{\"role\":\"recipe\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/recipe.json\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/recipe.json\"},{\"role\":\"framing\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/launch-framing.json\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/launch-framing.json\"},{\"role\":\"contract\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/source-contract.md\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/source-contract.md\"},{\"role\":\"preparation\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/source-preparation.json\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/source-preparation.json\"},{\"role\":\"inventory\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/source-inventory-observation.json\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/source-inventory-observation.json\"},{\"role\":\"execution\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/original-executions.json\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/original-executions.json\"},{\"role\":\"postread\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/postread-observation.json\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/postread-observation.json\"},{\"role\":\"readme\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/README.md\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/README.md\"},{\"role\":\"report\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/post-cas-tail-report.json\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01/post-cas-tail-report.json\"},{\"role\":\"stdout\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/original.stdout\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01.stdout\"},{\"role\":\"stderr\",\"path\":\"validation/ready-selector-f12-post-cas-tail-8180/original.stderr\",\"local\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01.stderr\"}]'",
+  "original_hash_terminal": {
+    "chunk_id": "dee72b",
+    "wall_time_seconds": 0.000025498,
+    "exit_code": 0,
+    "original_token_count": 1143,
+    "output": "[{\"bytes\": 55185, \"complete_stable_read\": true, \"git_blob\": \"3d9d5f57236b183f8df47764485b3e2c41935919\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/check_ready_f12_post_cas_tail.py\", \"mode\": \"0600\", \"path\": \"tools/check_ready_f12_post_cas_tail.py\", \"role\": \"source\", \"sha256\": \"24f411c275ee6e3512cfecf1886638a35e7a53ecfe0c93cd5779e81d14e60154\"}, {\"bytes\": 6046, \"complete_stable_read\": true, \"git_blob\": \"cbad7c3dcc5c91f8b3e4857fb619068139905b92\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/recipe.json\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/recipe.json\", \"role\": \"recipe\", \"sha256\": \"2f1d572060e4e6dbf913905ca274386f147bc04d8b21cbaf5db58e82cdd77bce\"}, {\"bytes\": 4714, \"complete_stable_read\": true, \"git_blob\": \"4cf18fda433092b82ab6c44081b9a087485188eb\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/launch-framing.json\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/launch-framing.json\", \"role\": \"framing\", \"sha256\": \"08eea7763c81abae22d02bb165e27a564bef2611df5e645ce54d75b75b78f27a\"}, {\"bytes\": 7166, \"complete_stable_read\": true, \"git_blob\": \"0ea5612271c372298f7a412f5ffae6d70ea30518\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/source-contract.md\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/source-contract.md\", \"role\": \"contract\", \"sha256\": \"9e73547880937997d50e6b7aaf88fa7e2c2bc3db3eec8c486cc9c7a55a060833\"}, {\"bytes\": 26890, \"complete_stable_read\": true, \"git_blob\": \"d77951ef90dd6788241d064767d130f4162a64b5\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/source-preparation.json\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/source-preparation.json\", \"role\": \"preparation\", \"sha256\": \"6750d9d6cd139dcc5290283dd37146d515f24ea2b7e0650ff1a2acd45adfb6c6\"}, {\"bytes\": 59300, \"complete_stable_read\": true, \"git_blob\": \"e1407177441c6d7e35541a3213ca8801614f68ae\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/source-inventory-observation.json\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/source-inventory-observation.json\", \"role\": \"inventory\", \"sha256\": \"04c881258170d0792372ec410d983676248bbb45d89a7347e7a440c2b8ec6d09\"}, {\"bytes\": 9456, \"complete_stable_read\": true, \"git_blob\": \"224380175c38253f55e1028e82613c6e6c270f2b\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/original-executions.json\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/original-executions.json\", \"role\": \"execution\", \"sha256\": \"25822bda2360594528ebb95aeca6d36d1d4c011b4a823125ce35f922c0a920bb\"}, {\"bytes\": 20080, \"complete_stable_read\": true, \"git_blob\": \"51d3127f33ed36216331f2b3be6226a37fbda214\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/postread-observation.json\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/postread-observation.json\", \"role\": \"postread\", \"sha256\": \"c71434e6dc13efeb63562e8a3329e07fd8b796118a424e59db4d65b778a43fc8\"}, {\"bytes\": 4419, \"complete_stable_read\": true, \"git_blob\": \"63d7872ab6ed4420cb7c49020713c919b865ba8d\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/publication/README.md\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/README.md\", \"role\": \"readme\", \"sha256\": \"8f4ed9cb3b9dbb2c321b7e4b7779c3ae43afb0f6792f537cc40b8d5bfe00f2fd\"}, {\"bytes\": 136276, \"complete_stable_read\": true, \"git_blob\": \"b1026932c2a4bd447191c7f9217ba13bfc9b5d36\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01/post-cas-tail-report.json\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/post-cas-tail-report.json\", \"role\": \"report\", \"sha256\": \"29a41ae374869d84586ac6545c29cc356518cae5d5477ee0879e6673a869e07a\"}, {\"bytes\": 970, \"complete_stable_read\": true, \"git_blob\": \"6e1269cd8904797cd1e59abb5a80cb2032562c7c\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01.stdout\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/original.stdout\", \"role\": \"stdout\", \"sha256\": \"76589ca3bc3e662435cfed11f05b9c08e53e90140e986bb2037939fa58978ab4\"}, {\"bytes\": 0, \"complete_stable_read\": true, \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\", \"local\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01.stderr\", \"mode\": \"0600\", \"path\": \"validation/ready-selector-f12-post-cas-tail-8180/original.stderr\", \"role\": \"stderr\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}]\n"
+  },
+  "complete_Git_readbacks": [
+    {
+      "role": "source",
+      "path": "tools/check_ready_f12_post_cas_tail.py",
+      "bytes": 55185,
+      "sha256": "24f411c275ee6e3512cfecf1886638a35e7a53ecfe0c93cd5779e81d14e60154",
+      "git_blob": "3d9d5f57236b183f8df47764485b3e2c41935919",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "recipe",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/recipe.json",
+      "bytes": 6046,
+      "sha256": "2f1d572060e4e6dbf913905ca274386f147bc04d8b21cbaf5db58e82cdd77bce",
+      "git_blob": "cbad7c3dcc5c91f8b3e4857fb619068139905b92",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "framing",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/launch-framing.json",
+      "bytes": 4714,
+      "sha256": "08eea7763c81abae22d02bb165e27a564bef2611df5e645ce54d75b75b78f27a",
+      "git_blob": "4cf18fda433092b82ab6c44081b9a087485188eb",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "contract",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/source-contract.md",
+      "bytes": 7166,
+      "sha256": "9e73547880937997d50e6b7aaf88fa7e2c2bc3db3eec8c486cc9c7a55a060833",
+      "git_blob": "0ea5612271c372298f7a412f5ffae6d70ea30518",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "preparation",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/source-preparation.json",
+      "bytes": 26890,
+      "sha256": "6750d9d6cd139dcc5290283dd37146d515f24ea2b7e0650ff1a2acd45adfb6c6",
+      "git_blob": "d77951ef90dd6788241d064767d130f4162a64b5",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "inventory",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/source-inventory-observation.json",
+      "bytes": 59300,
+      "sha256": "04c881258170d0792372ec410d983676248bbb45d89a7347e7a440c2b8ec6d09",
+      "git_blob": "e1407177441c6d7e35541a3213ca8801614f68ae",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "execution",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/original-executions.json",
+      "bytes": 9456,
+      "sha256": "25822bda2360594528ebb95aeca6d36d1d4c011b4a823125ce35f922c0a920bb",
+      "git_blob": "224380175c38253f55e1028e82613c6e6c270f2b",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "postread",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/postread-observation.json",
+      "bytes": 20080,
+      "sha256": "c71434e6dc13efeb63562e8a3329e07fd8b796118a424e59db4d65b778a43fc8",
+      "git_blob": "51d3127f33ed36216331f2b3be6226a37fbda214",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "readme",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/README.md",
+      "bytes": 4419,
+      "sha256": "8f4ed9cb3b9dbb2c321b7e4b7779c3ae43afb0f6792f537cc40b8d5bfe00f2fd",
+      "git_blob": "63d7872ab6ed4420cb7c49020713c919b865ba8d",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "report",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/post-cas-tail-report.json",
+      "bytes": 136276,
+      "sha256": "29a41ae374869d84586ac6545c29cc356518cae5d5477ee0879e6673a869e07a",
+      "git_blob": "b1026932c2a4bd447191c7f9217ba13bfc9b5d36",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "stdout",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/original.stdout",
+      "bytes": 970,
+      "sha256": "76589ca3bc3e662435cfed11f05b9c08e53e90140e986bb2037939fa58978ab4",
+      "git_blob": "6e1269cd8904797cd1e59abb5a80cb2032562c7c",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "role": "stderr",
+      "path": "validation/ready-selector-f12-post-cas-tail-8180/original.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "complete_Git_readback_equal": true
+    }
+  ],
+  "new_checker_reinvocations": 0,
+  "old_method_invocations": 0,
+  "target_invocations": 0,
+  "git_ref_updates": 0
+}

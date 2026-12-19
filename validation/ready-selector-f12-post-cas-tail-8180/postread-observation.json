@@ -1,0 +1,116 @@
+{
+  "schema": "heptakernel.ready-selector-f12-post-cas-tail-postread-observation.v1",
+  "readback_method": "import hashlib,json,os,stat,sys\nfrom decimal import Decimal\nrows=json.loads(sys.argv[1])\nbase=\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01\"\ndef ident(raw):\n return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\ndef pairs(items):\n d={}\n for k,v in items:\n  assert k not in d;d[k]=v\n return d\ndef parse(b):\n return json.loads(b,object_pairs_hook=pairs,parse_float=Decimal,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))\ndef read(p):\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);assert stat.S_ISREG(a.st_mode) and a.st_size<=2097152\n  parts=[]\n  while True:\n   part=os.read(fd,65536)\n   if not part:break\n   parts.append(part)\n  z=os.fstat(fd)\n  assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n  assert stat.S_IMODE(a.st_mode)==0o600\n finally:os.close(fd)\n return b\"\".join(parts)\nids=[]\nfor row in rows:\n b=read(row[\"path\"]);i=ident(b)\n assert i==row[\"identity\"]\n ids.append({**row,\"complete_postread_equal\":True})\nstdout=read(base+\"/data-01.stdout\");stderr=read(base+\"/data-01.stderr\")\nassert stderr==b\"\"\nassert set(os.listdir(base+\"/data-01\"))=={\"post-cas-tail-report.json\"}\nraw=read(base+\"/data-01/post-cas-tail-report.json\");report=parse(raw);summary=parse(stdout)\nassert summary[\"report\"]==ident(raw)\nassert report[\"method\"]==next(x[\"identity\"] for x in rows if x[\"role\"]==\"checker\")\nassert report[\"inputs\"]=={x[\"role\"]:x[\"identity\"] for x in rows if x[\"role\"] not in (\"checker\",\"recipe\")}\nassert summary[\"status\"]==report[\"status\"]==\"CONDITIONAL_POST_CAS_TAIL_RELATION_PASS\"\nassert report[\"instruction_count\"]==27 and report[\"selected_bytes\"]==146 and report[\"CFG_edge_count\"]==28\nassert report[\"controls\"][\"count\"]==6 and report[\"complete_input_and_source_postreads_equal\"] is True\nassert not os.path.lexists(base+\"/data-01/failure.json\")\nresult={\"schema\":\"heptakernel.f12-tail-original-result-readback.v1\",\"status\":\"ORIGINAL_TAIL_DATA_READBACK_PASS\",\"report\":{\"path\":base+\"/data-01/post-cas-tail-report.json\",**ident(raw)},\"stdout\":{\"path\":base+\"/data-01.stdout\",**ident(stdout),\"text\":stdout.decode()},\"stderr\":{\"path\":base+\"/data-01.stderr\",**ident(stderr),\"text\":stderr.decode()},\"summary\":summary,\"source_and_input_postreads\":ids,\"route_counts\":[{\"partition\":r[\"partition\"],\"instructions\":r[\"instructions_on_path\"],\"normal_return\":r[\"source_return_constant\"],\"normal_fences\":r[\"normal_fences\"],\"flag_reads\":r[\"flags_read\"]} for r in report[\"conditional_relation\"][\"routes\"]],\"new_tail_checker_reinvocations\":0,\"old_method_invocations\":0,\"target_invocations\":0}\nprint(json.dumps(result,sort_keys=True))\n",
+  "readback_arguments": [
+    {
+      "role": "source",
+      "path": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/stack-source.hepta",
+      "identity": {
+        "bytes": 85613,
+        "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+        "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5"
+      }
+    },
+    {
+      "role": "object",
+      "path": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/stack-object.data",
+      "identity": {
+        "bytes": 73120,
+        "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd",
+        "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469"
+      }
+    },
+    {
+      "role": "decoder",
+      "path": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/suffix-decoded-report.json",
+      "identity": {
+        "bytes": 780468,
+        "git_blob": "41bd52e64be6e57bed3a7c5638d7fb197ed90bf8",
+        "sha256": "0ea56972e318a3508401393cdd98e06a5ff7fea05e5306aa167fa2d2b1053861"
+      }
+    },
+    {
+      "role": "execution",
+      "path": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/decoder-original-executions.json",
+      "identity": {
+        "bytes": 9327,
+        "git_blob": "272e4c3f28c7a9cd9192352c104afdb006114463",
+        "sha256": "e4e0e7d9de7defab55ae3aeb8b8890c0ab5a754013d5f7e4321a826625aa6d24"
+      }
+    },
+    {
+      "role": "stdout",
+      "path": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/decoder-original.stdout",
+      "identity": {
+        "bytes": 1307,
+        "git_blob": "b676b84ee70ecc21ffca7865c8f322a3daf752da",
+        "sha256": "83a57b01d6adbf8506a4cdda5fb107ecbbd8d49914e98533e2a1b7f79ce8c0b7"
+      }
+    },
+    {
+      "role": "stderr",
+      "path": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/decoder-original.stderr",
+      "identity": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "role": "primitive",
+      "path": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/normal-primitive-contract.json",
+      "identity": {
+        "bytes": 8815,
+        "git_blob": "522a4eeb8b7ab77b69f53dd2760ffa20f61b7c65",
+        "sha256": "e084de60c2762414d8f5165bb5aa3b29bfd09af58ade17b8830e1635575a1dcf"
+      }
+    },
+    {
+      "role": "checker",
+      "path": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/check_ready_f12_post_cas_tail.py",
+      "identity": {
+        "bytes": 55185,
+        "git_blob": "3d9d5f57236b183f8df47764485b3e2c41935919",
+        "sha256": "24f411c275ee6e3512cfecf1886638a35e7a53ecfe0c93cd5779e81d14e60154"
+      }
+    },
+    {
+      "role": "recipe",
+      "path": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/recipe.json",
+      "identity": {
+        "bytes": 6046,
+        "git_blob": "cbad7c3dcc5c91f8b3e4857fb619068139905b92",
+        "sha256": "2f1d572060e4e6dbf913905ca274386f147bc04d8b21cbaf5db58e82cdd77bce"
+      }
+    }
+  ],
+  "readback_command": "python3 -I -S -B -c 'import hashlib,json,os,stat,sys\nfrom decimal import Decimal\nrows=json.loads(sys.argv[1])\nbase=\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01\"\ndef ident(raw):\n return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\ndef pairs(items):\n d={}\n for k,v in items:\n  assert k not in d;d[k]=v\n return d\ndef parse(b):\n return json.loads(b,object_pairs_hook=pairs,parse_float=Decimal,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))\ndef read(p):\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);assert stat.S_ISREG(a.st_mode) and a.st_size<=2097152\n  parts=[]\n  while True:\n   part=os.read(fd,65536)\n   if not part:break\n   parts.append(part)\n  z=os.fstat(fd)\n  assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n  assert stat.S_IMODE(a.st_mode)==0o600\n finally:os.close(fd)\n return b\"\".join(parts)\nids=[]\nfor row in rows:\n b=read(row[\"path\"]);i=ident(b)\n assert i==row[\"identity\"]\n ids.append({**row,\"complete_postread_equal\":True})\nstdout=read(base+\"/data-01.stdout\");stderr=read(base+\"/data-01.stderr\")\nassert stderr==b\"\"\nassert set(os.listdir(base+\"/data-01\"))=={\"post-cas-tail-report.json\"}\nraw=read(base+\"/data-01/post-cas-tail-report.json\");report=parse(raw);summary=parse(stdout)\nassert summary[\"report\"]==ident(raw)\nassert report[\"method\"]==next(x[\"identity\"] for x in rows if x[\"role\"]==\"checker\")\nassert report[\"inputs\"]=={x[\"role\"]:x[\"identity\"] for x in rows if x[\"role\"] not in (\"checker\",\"recipe\")}\nassert summary[\"status\"]==report[\"status\"]==\"CONDITIONAL_POST_CAS_TAIL_RELATION_PASS\"\nassert report[\"instruction_count\"]==27 and report[\"selected_bytes\"]==146 and report[\"CFG_edge_count\"]==28\nassert report[\"controls\"][\"count\"]==6 and report[\"complete_input_and_source_postreads_equal\"] is True\nassert not os.path.lexists(base+\"/data-01/failure.json\")\nresult={\"schema\":\"heptakernel.f12-tail-original-result-readback.v1\",\"status\":\"ORIGINAL_TAIL_DATA_READBACK_PASS\",\"report\":{\"path\":base+\"/data-01/post-cas-tail-report.json\",**ident(raw)},\"stdout\":{\"path\":base+\"/data-01.stdout\",**ident(stdout),\"text\":stdout.decode()},\"stderr\":{\"path\":base+\"/data-01.stderr\",**ident(stderr),\"text\":stderr.decode()},\"summary\":summary,\"source_and_input_postreads\":ids,\"route_counts\":[{\"partition\":r[\"partition\"],\"instructions\":r[\"instructions_on_path\"],\"normal_return\":r[\"source_return_constant\"],\"normal_fences\":r[\"normal_fences\"],\"flag_reads\":r[\"flags_read\"]} for r in report[\"conditional_relation\"][\"routes\"]],\"new_tail_checker_reinvocations\":0,\"old_method_invocations\":0,\"target_invocations\":0}\nprint(json.dumps(result,sort_keys=True))\n' '[{\"role\":\"source\",\"path\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/stack-source.hepta\",\"identity\":{\"bytes\":85613,\"git_blob\":\"d4de068775008199b30699cd89f756220d5b8f6a\",\"sha256\":\"60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5\"}},{\"role\":\"object\",\"path\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/stack-object.data\",\"identity\":{\"bytes\":73120,\"git_blob\":\"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\",\"sha256\":\"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469\"}},{\"role\":\"decoder\",\"path\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/suffix-decoded-report.json\",\"identity\":{\"bytes\":780468,\"git_blob\":\"41bd52e64be6e57bed3a7c5638d7fb197ed90bf8\",\"sha256\":\"0ea56972e318a3508401393cdd98e06a5ff7fea05e5306aa167fa2d2b1053861\"}},{\"role\":\"execution\",\"path\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/decoder-original-executions.json\",\"identity\":{\"bytes\":9327,\"git_blob\":\"272e4c3f28c7a9cd9192352c104afdb006114463\",\"sha256\":\"e4e0e7d9de7defab55ae3aeb8b8890c0ab5a754013d5f7e4321a826625aa6d24\"}},{\"role\":\"stdout\",\"path\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/decoder-original.stdout\",\"identity\":{\"bytes\":1307,\"git_blob\":\"b676b84ee70ecc21ffca7865c8f322a3daf752da\",\"sha256\":\"83a57b01d6adbf8506a4cdda5fb107ecbbd8d49914e98533e2a1b7f79ce8c0b7\"}},{\"role\":\"stderr\",\"path\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/decoder-original.stderr\",\"identity\":{\"bytes\":0,\"git_blob\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}},{\"role\":\"primitive\",\"path\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/normal-primitive-contract.json\",\"identity\":{\"bytes\":8815,\"git_blob\":\"522a4eeb8b7ab77b69f53dd2760ffa20f61b7c65\",\"sha256\":\"e084de60c2762414d8f5165bb5aa3b29bfd09af58ade17b8830e1635575a1dcf\"}},{\"role\":\"checker\",\"path\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/check_ready_f12_post_cas_tail.py\",\"identity\":{\"bytes\":55185,\"git_blob\":\"3d9d5f57236b183f8df47764485b3e2c41935919\",\"sha256\":\"24f411c275ee6e3512cfecf1886638a35e7a53ecfe0c93cd5779e81d14e60154\"}},{\"role\":\"recipe\",\"path\":\"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/recipe.json\",\"identity\":{\"bytes\":6046,\"git_blob\":\"cbad7c3dcc5c91f8b3e4857fb619068139905b92\",\"sha256\":\"2f1d572060e4e6dbf913905ca274386f147bc04d8b21cbaf5db58e82cdd77bce\"}}]'",
+  "original_readback_terminal": {
+    "chunk_id": "53d5c0",
+    "wall_time_seconds": 0.000025248,
+    "exit_code": 0,
+    "original_token_count": 1607,
+    "output": "{\"new_tail_checker_reinvocations\": 0, \"old_method_invocations\": 0, \"report\": {\"bytes\": 136276, \"git_blob\": \"b1026932c2a4bd447191c7f9217ba13bfc9b5d36\", \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01/post-cas-tail-report.json\", \"sha256\": \"29a41ae374869d84586ac6545c29cc356518cae5d5477ee0879e6673a869e07a\"}, \"route_counts\": [{\"flag_reads\": [{\"flag\": \"ZF\", \"instruction\": 24911, \"value\": [\"eq64\", [\"variable64\", \"q\"], [\"variable64\", \"e\"]], \"writer\": 24908}, {\"flag\": \"ZF\", \"instruction\": 24934, \"value\": [\"not\", [\"eq64\", [\"variable64\", \"q\"], [\"variable64\", \"e\"]]], \"writer\": 24931}], \"instructions\": 19, \"normal_fences\": [24950], \"normal_return\": 0, \"partition\": \"q == e\"}, {\"flag_reads\": [{\"flag\": \"ZF\", \"instruction\": 24911, \"value\": [\"eq64\", [\"variable64\", \"q\"], [\"variable64\", \"e\"]], \"writer\": 24908}, {\"flag\": \"ZF\", \"instruction\": 24934, \"value\": [\"not\", [\"eq64\", [\"variable64\", \"q\"], [\"variable64\", \"e\"]]], \"writer\": 24931}], \"instructions\": 18, \"normal_fences\": [], \"normal_return\": 66, \"partition\": \"q != e\"}], \"schema\": \"heptakernel.f12-tail-original-result-readback.v1\", \"source_and_input_postreads\": [{\"complete_postread_equal\": true, \"identity\": {\"bytes\": 85613, \"git_blob\": \"d4de068775008199b30699cd89f756220d5b8f6a\", \"sha256\": \"60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5\"}, \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/stack-source.hepta\", \"role\": \"source\"}, {\"complete_postread_equal\": true, \"identity\": {\"bytes\": 73120, \"git_blob\": \"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\", \"sha256\": \"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469\"}, \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/stack-object.data\", \"role\": \"object\"}, {\"complete_postread_equal\": true, \"identity\": {\"bytes\": 780468, \"git_blob\": \"41bd52e64be6e57bed3a7c5638d7fb197ed90bf8\", \"sha256\": \"0ea56972e318a3508401393cdd98e06a5ff7fea05e5306aa167fa2d2b1053861\"}, \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/suffix-decoded-report.json\", \"role\": \"decoder\"}, {\"complete_postread_equal\": true, \"identity\": {\"bytes\": 9327, \"git_blob\": \"272e4c3f28c7a9cd9192352c104afdb006114463\", \"sha256\": \"e4e0e7d9de7defab55ae3aeb8b8890c0ab5a754013d5f7e4321a826625aa6d24\"}, \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/decoder-original-executions.json\", \"role\": \"execution\"}, {\"complete_postread_equal\": true, \"identity\": {\"bytes\": 1307, \"git_blob\": \"b676b84ee70ecc21ffca7865c8f322a3daf752da\", \"sha256\": \"83a57b01d6adbf8506a4cdda5fb107ecbbd8d49914e98533e2a1b7f79ce8c0b7\"}, \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/decoder-original.stdout\", \"role\": \"stdout\"}, {\"complete_postread_equal\": true, \"identity\": {\"bytes\": 0, \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/decoder-original.stderr\", \"role\": \"stderr\"}, {\"complete_postread_equal\": true, \"identity\": {\"bytes\": 8815, \"git_blob\": \"522a4eeb8b7ab77b69f53dd2760ffa20f61b7c65\", \"sha256\": \"e084de60c2762414d8f5165bb5aa3b29bfd09af58ade17b8830e1635575a1dcf\"}, \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/inputs/normal-primitive-contract.json\", \"role\": \"primitive\"}, {\"complete_postread_equal\": true, \"identity\": {\"bytes\": 55185, \"git_blob\": \"3d9d5f57236b183f8df47764485b3e2c41935919\", \"sha256\": \"24f411c275ee6e3512cfecf1886638a35e7a53ecfe0c93cd5779e81d14e60154\"}, \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/check_ready_f12_post_cas_tail.py\", \"role\": \"checker\"}, {\"complete_postread_equal\": true, \"identity\": {\"bytes\": 6046, \"git_blob\": \"cbad7c3dcc5c91f8b3e4857fb619068139905b92\", \"sha256\": \"2f1d572060e4e6dbf913905ca274386f147bc04d8b21cbaf5db58e82cdd77bce\"}, \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/recipe.json\", \"role\": \"recipe\"}], \"status\": \"ORIGINAL_TAIL_DATA_READBACK_PASS\", \"stderr\": {\"bytes\": 0, \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\", \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01.stderr\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"text\": \"\"}, \"stdout\": {\"bytes\": 970, \"git_blob\": \"6e1269cd8904797cd1e59abb5a80cb2032562c7c\", \"path\": \"/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01.stdout\", \"sha256\": \"76589ca3bc3e662435cfed11f05b9c08e53e90140e986bb2037939fa58978ab4\", \"text\": \"{\\\"CFG_edges\\\": 28, \\\"ZF_consumers\\\": 2, \\\"bytes\\\": 146, \\\"complete_postreads_equal\\\": true, \\\"instructions\\\": 27, \\\"negative_controls\\\": 6, \\\"normal_source_returns\\\": [0, 66], \\\"original_decoder_terminal_bound\\\": \\\"26e5b0\\\", \\\"report\\\": {\\\"bytes\\\": 136276, \\\"git_blob\\\": \\\"b1026932c2a4bd447191c7f9217ba13bfc9b5d36\\\", \\\"sha256\\\": \\\"29a41ae374869d84586ac6545c29cc356518cae5d5477ee0879e6673a869e07a\\\"}, \\\"requires_original_exit_zero_and_no_failure_marker\\\": true, \\\"schema\\\": \\\"heptakernel.ready-selector-f12-post-cas-tail-terminal.v1\\\", \\\"scope\\\": {\\\"CPU_emulation\\\": false, \\\"atomic_instruction_transfer\\\": false, \\\"compiler_invocation\\\": false, \\\"old_method_invocation\\\": false, \\\"physical_atomicity_or_memory_ordering_proved\\\": false, \\\"pre_LOCK_value_relation_adopted\\\": false, \\\"runtime_admission\\\": false, \\\"target_execution\\\": false, \\\"whole_caller_unconditional_refinement\\\": false, \\\"whole_kernel_qualification\\\": false}, \\\"status\\\": \\\"CONDITIONAL_POST_CAS_TAIL_RELATION_PASS\\\", \\\"symbolic_partitions\\\": [\\\"q == e\\\", \\\"q != e\\\"]}\\n\"}, \"summary\": {\"CFG_edges\": 28, \"ZF_consumers\": 2, \"bytes\": 146, \"complete_postreads_equal\": true, \"instructions\": 27, \"negative_controls\": 6, \"normal_source_returns\": [0, 66], \"original_decoder_terminal_bound\": \"26e5b0\", \"report\": {\"bytes\": 136276, \"git_blob\": \"b1026932c2a4bd447191c7f9217ba13bfc9b5d36\", \"sha256\": \"29a41ae374869d84586ac6545c29cc356518cae5d5477ee0879e6673a869e07a\"}, \"requires_original_exit_zero_and_no_failure_marker\": true, \"schema\": \"heptakernel.ready-selector-f12-post-cas-tail-terminal.v1\", \"scope\": {\"CPU_emulation\": false, \"atomic_instruction_transfer\": false, \"compiler_invocation\": false, \"old_method_invocation\": false, \"physical_atomicity_or_memory_ordering_proved\": false, \"pre_LOCK_value_relation_adopted\": false, \"runtime_admission\": false, \"target_execution\": false, \"whole_caller_unconditional_refinement\": false, \"whole_kernel_qualification\": false}, \"status\": \"CONDITIONAL_POST_CAS_TAIL_RELATION_PASS\", \"symbolic_partitions\": [\"q == e\", \"q != e\"]}, \"target_invocations\": 0}\n"
+  },
+  "report_transport": {
+    "method": "import hashlib,os,stat,sys\np=sys.argv[1];fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\ntry:\n a=os.fstat(fd);assert stat.S_ISREG(a.st_mode) and a.st_size==136276\n out=[]\n while True:\n  b=os.read(fd,65536)\n  if not b:break\n  out.append(b)\n z=os.fstat(fd)\n assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\nfinally:os.close(fd)\nraw=b\"\".join(out)\nassert len(raw)==136276 and hashlib.sha256(raw).hexdigest()==\"29a41ae374869d84586ac6545c29cc356518cae5d5477ee0879e6673a869e07a\"\nassert hashlib.sha1(b\"blob 136276\\0\"+raw).hexdigest()==\"b1026932c2a4bd447191c7f9217ba13bfc9b5d36\"\nsys.stdout.buffer.write(raw)\n",
+    "terminal_metadata": {
+      "chunk_id": "34068a",
+      "wall_time_seconds": 0.000024376,
+      "exit_code": 0,
+      "original_token_count": 34069
+    },
+    "complete_output_is_exact_full_report": true,
+    "output_identity": {
+      "bytes": 136276,
+      "git_blob": "b1026932c2a4bd447191c7f9217ba13bfc9b5d36",
+      "path": "/tmp/heptakernel-8180-f12-post-cas-tail-k-01/data-01/post-cas-tail-report.json",
+      "sha256": "29a41ae374869d84586ac6545c29cc356518cae5d5477ee0879e6673a869e07a"
+    },
+    "output_characters": 136276,
+    "complete_Git_write_and_readback_equal": true
+  },
+  "checker_reinvocations": 0,
+  "old_method_invocations": 0,
+  "target_invocations": 0
+}
