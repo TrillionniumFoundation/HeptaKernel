@@ -33,6 +33,21 @@ packet and staging context even when the statx unit rejects. This source
 candidate still requires profile/compiler, object and runtime qualification;
 the existing default frame and component-scope counts are unchanged.
 
+The [resident dispatcher and bridge](validation/resident-vfs-statx-dispatch-source-8180/root-source-adoption.json)
+now route syscall 332 to the existing statx component. The [resident frame connection](validation/resident-vfs-statx-frame-connection-source-8180/root-source-adoption.json)
+keeps 97 old complete functions and the local raw-frame statx path, while connecting
+the resident entry through the new bridge. Full u64 errno values remain separate
+from the frame transport's u32 status.
+
+The [metadata-routing successor](validation/resident-vfs-metadata-routing-source-8180/root-source-adoption.json)
+adds stat, fstat, lstat and newfstatat (4, 5, 6, 262) while retaining the 22 existing
+number classes. It reuses the existing bounded RAM-file providers and their
+144-byte outputs; statx retains its separate 256-byte output. The successor and
+its predecessor export the same dispatcher name, so a future link must select
+one provider. Source and independent reviews are adopted; object, caller,
+physical-memory and runtime qualification remain open. Packet and staging writes
+can still occur before an errno return.
+
 The [PIT timespec64 source candidate](src/x86_apic_pit_reference_timespec64.hepta.in)
 preserves all twelve original PIT/APIC functions and connects checked time64
 admission to the full existing f11 result. Its [sole static result and independent review](validation/apic-pit-reference-timespec64-source-8180/actual-01/independent-review/root-adoption.json)
@@ -72,6 +87,17 @@ refusal and otherwise preserves `f10`'s full result (normal success 1, failure 0
 All thirty inherited functions remain byte-identical. Strict headroom is conditional
 on the actual future origin and normalized RTO staying within those caller-supplied
 bounds; no zero origin or actual four-argument fixture transport is assumed.
+
+The [clock-to-TCP source entry](validation/tcp6-retransmit-clock-sample-source-8180/root-source-adoption.json)
+now takes three views through the existing kernel-buf profile's six argument
+words. It validates shapes and operation before one clock sample, passes a normal
+epoch directly to the original TCP state machine, and preserves full u64 clock
+errors plus the original u32 TCP result. All 23 inherited functions are unchanged.
+Its independent review binds the existing complete generated compiler source and
+view-export hooks; this exact new source has not been compiled or called. Sampling
+does not advance the epoch, and PIC/PIT or clock-state effects can precede a later
+TCP rejection. Strict deadline headroom is still a caller obligation for this entry;
+a transfer-specific successor is the next source step.
 
 Four further HIA source interfaces have complete independent source review:
 
@@ -403,10 +429,23 @@ failed before wrapper decoding: its checker required 133 functions in a fixed te
 that has 132; the numeric expansion adds the sole `keyword` definition to reach 133.
 The complete exit-1 original, 41 before/after pairs and independent diagnosis are retained.
 The [distinct revision03](validation/ready-selector-f10-family-public-wrapper-8180/source-revision-03/root-source-adoption.json)
-now has independent source review with strict 132/133 counts and the complete ordered
-keyword expansion. Its fresh preparation and first observation remain pending;
-seven other private f0 product-entry contracts remain open. The private-byte result does not mechanically prove full
-semantic transfer or runtime behavior.
+has independent source review with strict 132/133 counts and the complete ordered
+keyword expansion. Its [fresh preparation and first saved-data result](validation/ready-selector-f10-family-public-wrapper-8180/source-revision-03/actual-01/root-adoption.json)
+are now adopted together with an independent result review. The sole original
+checker invocation exited zero: all 41 complete input identity/stat pairs agree,
+and the 948,496-byte report reconstructs exactly from three original captures.
+The fixed relation covers 881 public-wrapper bytes, 940 private-entry-prefix
+bytes and 53 full-width u64 arguments across nine modules. Normal private return,
+callee preservation, physical separation and consistent control-flow state remain
+explicit conditions. Seven complete private f0 bodies, unconditional external ABI,
+complete transitive stack bounds and runtime behavior remain open.
+
+The [seven-body dependency inventory](validation/ready-selector-remaining-private-f0-8180/source-scope-01/root-source-adoption.json)
+binds seven complete sources, 202 functions and 257 local call sites. Four exact
+function-renaming groups identify shared source, while all seven complete private
+entry ranges remain outside the 43 previously related functions. Old listings are
+retained with their original object identities; they are not substituted for current
+whole-body evidence.
 
 A fresh executor has completed fixed saved-data restoration and the new scoped
 analyses above. Original failures, unknown jobs and stopped execution paths
