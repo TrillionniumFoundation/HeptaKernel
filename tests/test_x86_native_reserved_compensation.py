@@ -2,6 +2,7 @@
 """Independent hardware observer for three fixed BSP tasks, not general SMP."""
 import argparse, ctypes, hashlib, json, subprocess, re
 from pathlib import Path
+from x86_ready_caller_source_support import ready_composition
 ROOT = Path(__file__).resolve().parents[1]
 COMPILER = "970a16f48687678c0df1b307a987ef9651d81481c70563af1cf4c92c536a70f4"
 COMPILER_SOURCE = "42f8cccca8b084f42b40a30c3db19df1ffca069295d04666c5290f752e4a9715"
@@ -32,28 +33,25 @@ def main():
         "restore":("x86_native_kernel_frame.hepta",{"f0":"hia_restore_frame"}, "dd2f89a4864066746d4229fa22745380e29b77ca65e323ddcb53115a3b46e419"),
         "irq":("x86_native_irq_entry.hepta",{"f0":"hia_irq_entry"}, "f42b5bc59894dd99ec6bbb42f01e9ea2da4843931103e8438717cb9cb415331a"),
         "handoff":("x86_native_owner_dispatch.hepta",{f"f{i}":n for i,n in enumerate(["hia_publish_frame","hia_consume_frame","hia_switch_frames","hia_publish_owner","hia_select_parked_slot"])},"a72af0c4b7884b81ed2f9406dd811e2d6e3239317b2fa6c1ffed8a04ff3b77e1"),
-        "exchange":("x86_native_ready_exchange.hepta",{"f0":"hia_ready_exchange","f1":"hia_ready_select"},"90c793a1e883c04157366e0ef2f6bc210afea7b32d8397c5f811b9b664a1c2a1"),
+        "exchange":("x86_native_ready_exchange.hepta",{"f0":"hia_ready_exchange","f1":"hia_ready_select"},"5912efa69632f5d22dcb3e55c52ecc07f6c2b3e0e81307bee73e2b9ca1713984"),
         "publisher":("x86_native_versioned_ready_state.hepta",{"f0":"hia_publish_ready"},"fc4377904d2fc5bb33e5a49033c01336c10555932b6939c2b3930cde216a5487"),
         "owner":("x86_native_bounded_owner.hepta",{"f0":"hia_publish_bounded_owner"},"863f562b05958d8e224cb1af8d075e60091df9ba1ec9c515f616fd91d8788f9f"),
         "dispatch":("x86_native_bounded_slot_dispatch.hepta",{"f0":"hia_resolve_slot"},"c67bd59279dc31b097ffabaa330a0a58ea18f4416493b156d4fa6d1e0d4e9cd7"),
         "compensation":("x86_native_ready_compensation.hepta",{"f0":"hia_compensate_ready"},"f6ab489646e65f9195d722dd6ed097b4f612de1298a88a49ad6b882edfe27aca"),
         "guard":("x86_native_frame_rollback_guard.hepta",{"f0":"hia_guard_frame_rollback"},"af14993095253dcf81ac06e89ceb7692bd89ae311c5a7d97b6e06af89be3ff8f"),
-        "block":("x86_native_running_block.hepta",{"f0":"hia_block_running"},"be1fd771bc74c730e29c6870efe121edbef534d61f14b6b5c7d2f057b34346f2"),
-        "idle":("x86_native_idle_select.hepta",{"f0":"hia_idle_select"},"17ffdc9a5a27d7aaa31e6a6affc6dd7e61d6f89c551e3830d81f5fb863b990fd"),
+        "block":("x86_native_running_block.hepta",{"f0":"hia_block_running"},"059bc73e362be483f3be06f98103a898073501c16509d8f880c9db00a16608d1"),
+        "idle":("x86_native_idle_select.hepta",{"f0":"hia_idle_select"},"6a59fa51ab4c43ddb8c2bf256451b0e97dd4662cdedfb998aadc2983bea15138"),
         "idle_comp":("x86_native_idle_compensation.hepta",{"f0":"hia_compensate_idle"},"c4975cb6f2b4af844e25c01d9d8b35e7d23fd7872a52bb86f98812ed2a842509"),
     }
-    files["policy"]=("x86_native_dispatch_policy.hepta",{"f0":"hia_dispatch_policy"},"7fd1abb8efca9fe2a0d83a4ae3c62c2958ee12bdf982f5bf3124db082558028b")
-    files["reserved"]=("x86_native_reserved_policy.hepta",{"f0":"hia_reserved_policy"},'e673b2e97c1f5f937632a2ab7078e340b9a7dda10c249aa2fec2dd6eee287005')
+    files["policy"]=("x86_native_dispatch_policy.hepta",{"f0":"hia_dispatch_policy"},"3bcc3ef12cf7480ebb7954da9ae4da3e1b3b71570bdc385ebebaa6c5c8b97f54")
+    files["reserved"]=("x86_native_reserved_policy.hepta",{"f0":"hia_reserved_policy"},'9ee951a82ee60902817e15d6682a8b6a3526964a92ff4c79b5e6c887dca0101a')
     files["reserved_comp"]=("x86_native_reserved_compensation.hepta",{"f0":"hia_reserved_compensation"},"31f3b97d3d07837e095a403261c18f5151e84774652dd8123892551d4baff1d0")
     sources={name:(ROOT/"src"/path).read_bytes() for name,(path,_,_) in files.items()}
     # Confirm every composed native function body derives byte-for-byte
     # from its inherited implementation, except function-symbol renames.
-    composed=b"hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf\nexports(f0)\n"
-    for key,n in (("exchange",2),("block",4),("idle",6)):
-        body=b"\n".join(sources[key].splitlines()[2:])+b"\n"
-        composed+=re.sub(rb"\bf([01])\b",lambda m:f"f{n+int(m[1])}".encode(),body)
-    assert sources["policy"].startswith(composed)
-    assert sources["policy"][len(composed):].startswith(b"fn f0(")
+    composition,composed,reserved_prefix=ready_composition(sources)
+    assert composition["policy"].startswith(composed)
+    assert composition["policy"][len(composed):].startswith(b"fn f0(")
     record={"status":"FAIL","compiler_sha256":COMPILER,"compiler_source_sha256":COMPILER_SOURCE,"objects":{},"cases":[],"full_linux_acceptance":"HOLD","general_atomic_transaction_proved":False,"resource_authority_proved":False,"general_smp_proved":False}
     def build(name,source,label):
         _,renames,expected=files[name]

@@ -1,0 +1,25 @@
+{
+  "schema": "heptakernel.ready-test-publication-review-failed-attempt.v1",
+  "status": "FAIL_IN_PUBLICATION_REVIEWER",
+  "method": {
+    "bytes": 6737,
+    "sha256": "53bed22673f5147a0ed3a64effff33888f777f6da8db727aff43d52269a23429",
+    "git_blob": "5704823bb9a92f58baaf85473042171118876ef9"
+  },
+  "error": "Error: complete published relation versus fixed control tests/test_x86_native_idle_exit_rollback.py",
+  "cause_under_review": false,
+  "author_data_methods_replayed": 0,
+  "compiler_calls": 0,
+  "native_or_guest_calls": 0,
+  "cause": "The publication review incorrectly required composition-only fields on six pin-only relation rows. Those published rows intentionally omit the fields; fixed control stores them as null. Source/test inputs and author records were unchanged.",
+  "correction": {
+    "before": "same(r.pin_edits,t.pin_edits)&&r.prefix_before===t.prefix_before&&\n      r.prefix_after===t.prefix_after&&r.added_import===t.added_import&&r.complete_inverse_pass===true,",
+    "after": "same(r.pin_edits,t.pin_edits)&&r.complete_inverse_pass===true&&\n      (t.composition_patch ? (r.prefix_before===t.prefix_before&&r.prefix_after===t.prefix_after&&r.added_import===t.added_import) :\n       (!(\"prefix_before\" in r)&&!(\"prefix_after\" in r)&&!(\"added_import\" in r)&&t.prefix_before===null&&t.prefix_after===null&&t.added_import===null)),",
+    "final_method": {
+      "bytes": 6916,
+      "sha256": "b8cd6e4c0a0ffb56ba88f2f205d279c97057977537f5a5d3cd3ee07bf172562c",
+      "git_blob": "c1b984d4c4f37a1fe2489f3726966662cf76fd1f"
+    },
+    "all_other_method_bytes_unchanged": true
+  }
+}
