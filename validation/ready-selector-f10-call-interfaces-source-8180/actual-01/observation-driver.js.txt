@@ -1,0 +1,32 @@
+if(load("f10_K_interface_actual_started"))throw new Error("An original API observation already started; replay forbidden.");
+const pre=load("f10_K_actual_preflight");
+if(!pre||pre.status!=="FIVE_COMPLETE_PINS_AND_ASCII_HASH_SENTINELS_PASS_API_NOT_CALLED")throw new Error("Frozen preflight missing");
+const material=Object.fromEntries(pre.files.map(f=>[f.role,load("f10_K_actual_input_"+f.role)]));
+const hash=Function(material.hash_factory)();
+for(const f of pre.files)if(JSON.stringify(hash.identity(material[f.role]))!==JSON.stringify({bytes:f.bytes,sha256:f.sha256,git_blob:f.git_blob}))throw new Error("Just-before-call pin "+f.role);
+const begin={schema:"heptakernel.f10-three-call-first-V8-begin.v1",status:"BEGIN_ONLY_NOT_A_RESULT",recipe:pre.recipe,source_READY:pre.source_READY,root_source_review:pre.root_source_review,authorization:"ROOT explicit unique first pure V8 observation after complete source/recipe review",inputs:pre.files,API_invocations_started:0,old_method_or_target_calls:0};
+store("f10_K_interface_actual_started",begin);
+notify(begin);
+let stage="construct new API",apiCalls=0,returned=null,error=null;
+try{
+ const api=Function(material.checker+"\nreturn checkF10CallInterfaces;")();
+ if(typeof api!=="function")throw new Error("New function unavailable");
+ stage="unique API call";apiCalls=1;store("f10_K_interface_actual_api_call_count",1);
+ const result=api(material.source,material.report,material.original,hash.identity);
+ stage="retain complete return";const raw=JSON.stringify(result,null,2)+"\n";
+ if(raw.length>262144)throw new Error("Complete returned JSON exceeds frozen observer cap");
+ returned={raw,identity:hash.identity(raw)};store("f10_K_interface_actual_result_raw",raw);store("f10_K_interface_actual_result_identity",returned.identity);
+ if(result.schema!=="heptakernel.ready-f10-three-call-data-interface.v1"||result.status!=="FIXED_SOURCE_AND_SAVED_CALL_INTERFACE_DATA_JOIN_PASS"||result.selected_instructions!==51||result.selected_bytes!==327||result.complete_saved_raw_inventory.CFG_edges!==409||result.synthetic_refusal_controls.length!==3||result.synthetic_refusal_controls.some(x=>x.status!=="REFUSED"))throw new Error("Returned data contract mismatch");
+ stage="API return retained";
+}catch(e){error={stage,name:String(e.name),message:String(e.message),stack:String(e.stack)};store("f10_K_interface_actual_error",error);}
+const postreads=[];let postError=null;
+try{
+ for(const f of pre.files){
+  const current=load("f10_K_actual_input_"+f.role),id=hash.identity(current);
+  if(current!==material[f.role]||JSON.stringify(id)!==JSON.stringify({bytes:f.bytes,sha256:f.sha256,git_blob:f.git_blob}))throw new Error("Postread mismatch "+f.role);
+  postreads.push({role:f.role,...id,complete_immutable_text_recheck_equal:true});
+ }
+}catch(e){postError={name:String(e.name),message:String(e.message),stack:String(e.stack)};}
+const observation={schema:"heptakernel.f10-three-call-first-V8-observation.v1",status:error||postError?"FAILED_RETAINED_NO_REPLAY":"COMPLETED_NEW_DATA_API_RETURN_AND_ALL_POSTREADS",begin,API_invocations:apiCalls,complete_return:returned?returned.identity:null,error,postread_error:postError,complete_postreads:postreads,postread_count:postreads.length,not_an_OS_process_terminal:true,requires_actual_functions_tool_completion:true,scope:{old_method_calls:0,compiler_target_loader_atomic_guest_calls:0,ref_writes:0}};
+store("f10_K_interface_actual_observation",observation);
+text({status:observation.status,API_invocations:apiCalls,result:returned?returned.identity:null,error,postread_error:postError,postreads:postreads.length,selected_rows:returned&&!error?51:null,bytes:returned&&!error?327:null,synthetic_refusals:returned&&!error?3:null,old_methods_or_targets:0});
