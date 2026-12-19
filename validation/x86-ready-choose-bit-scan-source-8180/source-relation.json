@@ -1,0 +1,147 @@
+{
+  "schema": "heptakernel.ready-choose-bit-scan-source-relation.v1",
+  "status": "SOURCE_CANDIDATE_NOT_COMPILED_OR_ADOPTED",
+  "audited_repository_head": "9463e097d11298cfb665800d56f2f77c89a5fede",
+  "source": {
+    "path": "src/x86_ready_choose_bit_scan.hepta.in",
+    "bytes": 2291,
+    "sha256": "ab8d6e6a14d5d9abc9da4bc63bc5e6ab74dd25f590641f76d3e17802fec168fa",
+    "git_blob": "e200252d4345a9b75dc7d59ced5f9e73ef3c3a9c"
+  },
+  "interface": {
+    "export": "native_x86_ready_choose_bit_scan",
+    "parameters": [
+      {
+        "name": "ready",
+        "type": "u64"
+      },
+      {
+        "name": "count",
+        "type": "u64"
+      },
+      {
+        "name": "current",
+        "type": "u64"
+      }
+    ],
+    "result": "u64",
+    "effects": [
+      "trap"
+    ],
+    "profile": "hepta.hia.program.link-views.v1"
+  },
+  "dependency": {
+    "source": {
+      "path": "src/linux_bit_scan.hepta.in",
+      "bytes": 2118,
+      "sha256": "f4dfc6a84885d6e0862f3ac44f03eb75f28966d808ddf7448fc60c579aa5f44e",
+      "git_blob": "e14280f013433cae97b001e80c2accbfbb2a4f32"
+    },
+    "import": "native_linux_fls64",
+    "parameters": [
+      "u64"
+    ],
+    "result": "u32",
+    "effects": [
+      "trap"
+    ],
+    "required_numeric_contract": "zero -> 0; positive u64 -> floor(log2(word))+1",
+    "maximum_calls_per_candidate": 1,
+    "invalid_or_empty_input_calls": 0,
+    "provider_source_changed": false
+  },
+  "baseline": {
+    "source": {
+      "path": "src/x86_native_ready_bitmap.hepta",
+      "bytes": 2125,
+      "sha256": "a1ad215c6d569f077f7d9e9d2fb06140aab1a19fb4020b1eafb94c40370e0b6c",
+      "git_blob": "812fd7d44ac55100673a2645baef756902201904"
+    },
+    "function": "f0",
+    "contract": "Invalid count/current/high bits -> 65; valid empty mask -> 64; else ready index minimizing (index-current-1) modulo count.",
+    "original_start_gate_byte_equal": true,
+    "start_gate_identity": {
+      "bytes": 396,
+      "sha256": "7932e6f38475f9e2871d96e5feffdbc5b0069982b56b94f27da33cb85165d29a",
+      "git_blob": "82c2e72fa0d530c1b2808fc5a500d969e32696a5"
+    }
+  },
+  "oracle": {
+    "source": {
+      "path": "tests/test_x86_native_ready_bitmap.py",
+      "bytes": 4829,
+      "sha256": "bc8cb8587046416ece4b49fa8e272cd8792373be9138d24b9da3971a4acb1b59",
+      "git_blob": "9ae40fb1359d7ce1f65410d0496989e0781e038c"
+    },
+    "definition": {
+      "bytes": 240,
+      "sha256": "af92eadcf72f3abfa4f3ba4e391773d2c002601ee5a5cd3d2f58199e73e5d2b3",
+      "git_blob": "2c688d8d168525932e00a01d3510a5d4bf8c1ff7"
+    },
+    "definition_unchanged": true,
+    "executed_as_Python": false
+  },
+  "arithmetic_obligations": [
+    "count=64 branches before the original high-bit right shift",
+    "current=63 branches before the new current+1 left shift",
+    "one<<(current+1) is exactly representable; upper_mask=0-boundary uses explicit u64 wrapping",
+    "selected segment is nonzero; onehot=x&(-x mod2^64) is positive and contains its least set bit",
+    "provider result is in1..64; int.cast u32->u64 is exact and subtracting1 cannot underflow",
+    "later indices precede wrapped indices in the original cyclic-distance ordering",
+    "original current index remains eligible after one full cycle"
+  ],
+  "source_history": {
+    "draft_git_blob": "d8ff3474d870b2b7d99b029e36f95caa19fbc575",
+    "final_git_blob": "e200252d4345a9b75dc7d59ced5f9e73ef3c3a9c",
+    "reason": "Replace U64_MAX left shift with exactly representable one-bit shift and explicit subtraction wrapping; no reliance on a checked shift discarding high bits."
+  },
+  "caller_mapping": {
+    "audit_ready_git_blob": "62600992d5159b8b58719813cb1c11dc28031b02",
+    "baseline_copies": 38,
+    "source_files": 16,
+    "syntactically_export_reachable_copies": 31,
+    "actual_callers_modified": 0,
+    "first_possible_source_consumers": [
+      {
+        "path": "src/x86_native_ready_claim.hepta",
+        "git_blob": "a8da731837ffe765cb75ff761d7f756e1e74231a",
+        "caller": "f0/select",
+        "selector": "f1"
+      },
+      {
+        "path": "src/x86_native_dispatch_policy.hepta",
+        "git_blob": "e21d17189c76cd29d70e145f220a7940ac466467",
+        "caller_paths": [
+          [
+            "f0",
+            "f2",
+            "f3"
+          ],
+          [
+            "f0",
+            "f4",
+            "f5"
+          ],
+          [
+            "f0",
+            "f6",
+            "f7"
+          ]
+        ]
+      }
+    ]
+  },
+  "scope": {
+    "pure_scalar_candidate": true,
+    "new_memory_operations": false,
+    "process_or_loader_code": false,
+    "CAS_or_IRQ_changes": false,
+    "build_activation": false,
+    "compiled_object": false,
+    "HIA_source_model_execution": false,
+    "native_execution": false,
+    "actual_caller_adoption": false,
+    "runtime_qualified": false,
+    "full_linux_acceptance": "HOLD"
+  }
+}

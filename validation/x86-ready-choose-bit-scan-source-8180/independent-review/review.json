@@ -1,0 +1,102 @@
+{
+  "schema": "heptakernel.ready-selector-independent-source-review.v1",
+  "status": "SOURCE_AND_INTEGER_MODEL_REVIEW_COMPLETE",
+  "source": {
+    "path": "src/x86_ready_choose_bit_scan.hepta.in",
+    "bytes": 2291,
+    "sha256": "ab8d6e6a14d5d9abc9da4bc63bc5e6ab74dd25f590641f76d3e17802fec168fa",
+    "git_blob": "e200252d4345a9b75dc7d59ced5f9e73ef3c3a9c"
+  },
+  "full_read_inputs": {
+    "initial": {
+      "bytes": 2262,
+      "sha256": "8a67e6be9a3ab3e30bb50852731c1340688219706dea6f04e28feed2aa1ebf74",
+      "git_blob": "d8ff3474d870b2b7d99b029e36f95caa19fbc575"
+    },
+    "final": {
+      "bytes": 2291,
+      "sha256": "ab8d6e6a14d5d9abc9da4bc63bc5e6ab74dd25f590641f76d3e17802fec168fa",
+      "git_blob": "e200252d4345a9b75dc7d59ced5f9e73ef3c3a9c"
+    },
+    "baseline": {
+      "bytes": 2125,
+      "sha256": "a1ad215c6d569f077f7d9e9d2fb06140aab1a19fb4020b1eafb94c40370e0b6c",
+      "git_blob": "812fd7d44ac55100673a2645baef756902201904"
+    },
+    "provider": {
+      "bytes": 2118,
+      "sha256": "f4dfc6a84885d6e0862f3ac44f03eb75f28966d808ddf7448fc60c579aa5f44e",
+      "git_blob": "e14280f013433cae97b001e80c2accbfbb2a4f32"
+    },
+    "oracle": {
+      "bytes": 4829,
+      "sha256": "bc8cb8587046416ece4b49fa8e272cd8792373be9138d24b9da3971a4acb1b59",
+      "git_blob": "9ae40fb1359d7ce1f65410d0496989e0781e038c"
+    }
+  },
+  "preserved_external_contract": {
+    "parameters": [
+      "ready:u64",
+      "count:u64",
+      "current:u64"
+    ],
+    "result": "u64",
+    "count_range": "1..64",
+    "cursor_range": "0..count-1",
+    "upper_bits": "Rejected when count<64 and ready>>count is nonzero",
+    "empty_result": 64,
+    "invalid_result": 65,
+    "ordering": "First ready index strictly after current, wrapping to the smallest ready index."
+  },
+  "source_finding": {
+    "state": "QUESTION_REMOVED_BY_SOURCE_SIMPLIFICATION_NOT_A_CONFIRMED_OLD_BUG",
+    "initial_expression": "int.shl.checked(U64_MAX, next)",
+    "question": "Whether checked left shift rejected mathematical overflow was not established by this review.",
+    "final_expression": "boundary = 1 << next; upper_mask = 0 - boundary with explicit u64 wrapping subtraction",
+    "consequence": "next is in 1..63, so the shifted result fits u64 and no overflow-semantics assumption is needed.",
+    "whole_forward_inverse_equal": true,
+    "delta_bytes": 29
+  },
+  "mathematical_review": [
+    "Validation dominates both shifts: count is in 1..64 and current<count. For count64 the upper-bit shift is skipped; for smaller counts it shifts by 1..63.",
+    "The current==63 branch is reachable only when count==64 and bypasses current+1 shifting. Every tail shift is between1 and63 and 1<<next is exactly representable.",
+    "For nonzero ready, a nonzero suffix retains exactly the ready indices greater than current. If no suffix exists, all ready indices are at or before current; choosing the lowest ready bit implements wraparound.",
+    "bits & (0-bits mod2^64) is a nonzero onehot. The complete imported fls64 source counts right shifts to zero, returning k+1 for bit k in0..63.",
+    "The imported u32 result is in1..64, so its cast to u64 preserves the value and subtracting1 yields a valid index0..63.",
+    "Invalid inputs return65 before the empty check; a valid empty bitmap returns64 without calling fls64. The source has one scalar import, no memory or atomic operation, and no mutation of caller state.",
+    "With a constant ready bitmap, the cyclic ordering visits every ready index once before repeating. This scalar property does not prove scheduler preemption, IRQ behavior or concurrent runqueue correctness."
+  ],
+  "typed_and_CFG_review": "The nine block signatures, every branch/jump argument count and scalar type were read directly. The one import matches the frozen provider's native_linux_fls64(u64)->u32 effects(trap). No HIA parser/compiler was run.",
+  "actual_V8_math": {
+    "method": "controls.js",
+    "result": "controls.json",
+    "vectors": 13702,
+    "finite_cycles": 40,
+    "vector_counts": {
+      "small_width_exhaustive": 3586,
+      "large_width_onehot": 9089,
+      "large_width_empty_full": 318,
+      "high_bit_rejection": 126,
+      "invalid_count": 27,
+      "invalid_cursor": 30,
+      "finite_cycle": 526
+    },
+    "trace_identity_scope": "Computed from reproducible synthetic integer vectors; the trace is not an observed subject artifact or a separately published Git object."
+  },
+  "qualifications": {
+    "source_review_complete": true,
+    "integer_projection_pass": true,
+    "HIA_syntax_or_compiler_qualified": false,
+    "linked_object_observed": false,
+    "real_caller_adoption": false,
+    "performance_benchmark": false,
+    "hardware_BSF_or_BSR_claim": false,
+    "native_or_guest_qualification": false,
+    "default_scheduler_replaced": false,
+    "full_linux_rewrite_complete": false
+  },
+  "important_limit": "The frozen fls64 implementation itself loops over shifts. This source review does not establish constant-time execution or an end-to-end speedup.",
+  "native_path": "Previously paused native transport/owner path remains stopped.",
+  "remaining_source_findings": [],
+  "ref_updates_by_reviewer": 0
+}
