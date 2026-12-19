@@ -1,0 +1,326 @@
+{
+  "schema": "heptakernel.public-wrapper-preparation-source-relation.v1",
+  "status": "SOURCE_TEXT_ONLY_NO_PREPARER_OR_AST_CALL",
+  "source": {
+    "bytes": 31512,
+    "sha256": "3c352db27cc35adde604793396d93c5628ba668fc0004578e969c8f4a1a6db11",
+    "git_blob": "9a8857b2c57cdcf7520be422fce9e1f9b49fee30"
+  },
+  "plan": {
+    "bytes": 37727,
+    "sha256": "3f6c7d1b711bd8aff4699817c92dcdcaa63c4ecd7798ea5f2de43080219b99d3",
+    "git_blob": "3a2f8718857380ef221b86453a052726b5c9cb41"
+  },
+  "origin": {
+    "bytes": 17689,
+    "sha256": "a638eb820b1c15db80160dab885aa59b77c32a52303e5ba07e76c3cb1192b4aa",
+    "git_blob": "4e899cbaa0233d3616edfd02b948a0163eba390c"
+  },
+  "exact_copied_definitions": [
+    {
+      "name": "need",
+      "original_range": [
+        4091,
+        4163
+      ],
+      "new_range": [
+        12010,
+        12082
+      ],
+      "identity": {
+        "bytes": 72,
+        "sha256": "bb3f7ff1e3116562b6f5df3a01682ea54e9a843aa823d6bf4b34b4ed04147281",
+        "git_blob": "bc649dac999dc43a6645f18540dbfec5f3699617"
+      },
+      "complete_text": "def need(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "pairs",
+      "original_range": [
+        4164,
+        4315
+      ],
+      "new_range": [
+        12083,
+        12234
+      ],
+      "identity": {
+        "bytes": 151,
+        "sha256": "7452fb8ddfbfb03b2de5985dd6359a7cdc34f9b65fe925c52726fc4f8eda27c9",
+        "git_blob": "72896ab00e0d8cc5967f569d9ed78b16f6c141ab"
+      },
+      "complete_text": "def pairs(items):\n    out = {}\n    for key, value in items:\n        need(key not in out, \"duplicate JSON key\")\n        out[key] = value\n    return out\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "identity",
+      "original_range": [
+        4316,
+        4515
+      ],
+      "new_range": [
+        12235,
+        12434
+      ],
+      "identity": {
+        "bytes": 199,
+        "sha256": "70f79993f65c5e257024be3f41e7a81aaf7707bdb78caf5a7b21d9968bb13246",
+        "git_blob": "abed41fbc15923b460e10ec4baa2b960f9f99374"
+      },
+      "complete_text": "def identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest()}\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "stable",
+      "original_range": [
+        4516,
+        4779
+      ],
+      "new_range": [
+        12435,
+        12698
+      ],
+      "identity": {
+        "bytes": 263,
+        "sha256": "52365de8c16eee03f45fb7230a108488f612f46d5c6a00ba8e31e078154529ce",
+        "git_blob": "6f9de72c41513c4e053f70937a9da588cc7bb0ea"
+      },
+      "complete_text": "def stable(st):\n    return {name: str(getattr(st, attr)) for name, attr in [\n        (\"dev\", \"st_dev\"), (\"ino\", \"st_ino\"), (\"nlink\", \"st_nlink\"),\n        (\"mode\", \"st_mode\"), (\"size\", \"st_size\"),\n        (\"mtime_ns\", \"st_mtime_ns\"), (\"ctime_ns\", \"st_ctime_ns\")]}\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "no_symlinks",
+      "original_range": [
+        4780,
+        5068
+      ],
+      "new_range": [
+        12699,
+        12987
+      ],
+      "identity": {
+        "bytes": 288,
+        "sha256": "2bc36208cf092d15f26e5a527239ba4ed45a5b15dd7f5a2517bfcd57f1ea93fc",
+        "git_blob": "5814371d19ca803c1146518961873de214f9d0f3"
+      },
+      "complete_text": "def no_symlinks(path):\n    path = Path(path)\n    need(path.is_absolute() and \"..\" not in path.parts, \"ordinary absolute path\")\n    for part in [path, *path.parents]:\n        st = os.lstat(part)\n        need(not stat.S_ISLNK(st.st_mode), \"symlink in private/canonical path: \" + str(part))\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "absent",
+      "original_range": [
+        5069,
+        5166
+      ],
+      "new_range": [
+        12988,
+        13085
+      ],
+      "identity": {
+        "bytes": 97,
+        "sha256": "62ddc51b8c239aa9ba08a7f31fde5d5b93631622a11817942a39b424fbe3512a",
+        "git_blob": "3534f010ec17b21569ba7f6c55c3b41ac92b5389"
+      },
+      "complete_text": "def absent(path):\n    need(not os.path.lexists(path), \"fresh path already exists: \" + str(path))\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "read_data",
+      "original_range": [
+        5167,
+        6633
+      ],
+      "new_range": [
+        13086,
+        14552
+      ],
+      "identity": {
+        "bytes": 1466,
+        "sha256": "ad2889eae3814eaaf612924073b1c69e29a5ba14263d565b2cd8e395e201aa6d",
+        "git_blob": "d754df98f76771709a4d9674768c694be6da05ba"
+      },
+      "complete_text": "def read_data(path, pin=None):\n    path = Path(path)\n    no_symlinks(path)\n    initial = os.lstat(path)\n    need(stat.S_ISREG(initial.st_mode) and initial.st_nlink == 1 and\n         stat.S_IMODE(initial.st_mode) == 0o600 and 0 <= initial.st_size <= DATA_LIMIT,\n         \"ordinary bounded data before open\")\n    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)\n    try:\n        before = os.fstat(fd)\n        need(stable(initial) == stable(before), \"data descriptor matches pre-open inode\")\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and\n             stat.S_IMODE(before.st_mode) == 0o600 and 0 <= before.st_size <= DATA_LIMIT,\n             \"bounded private single-link 0600 input: \" + str(path))\n        chunks = []\n        count = 0\n        while True:\n            block = os.read(fd, 65536)\n            if not block:\n                break\n            count += len(block)\n            need(count <= DATA_LIMIT, \"data read bound\")\n            chunks.append(block)\n        raw = b\"\".join(chunks)\n        after = os.fstat(fd)\n    finally:\n        os.close(fd)\n    final = os.lstat(path)\n    need(stable(before) == stable(after) == stable(final) and len(raw) == before.st_size,\n         \"stable complete data read: \" + str(path))\n    got = identity(raw)\n    if pin is not None:\n        need(got == pin, \"whole data identity: \" + str(path))\n    return raw, {\"path\": str(path), \"identity\": got, \"stat\": stable(final), \"mode\": \"0600\"}\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "read_host",
+      "original_range": [
+        6634,
+        8552
+      ],
+      "new_range": [
+        14553,
+        16471
+      ],
+      "identity": {
+        "bytes": 1918,
+        "sha256": "4b858dbebd238496912aa4ca6fd7d570f205f25c95a73681809fba3083f4fe9e",
+        "git_blob": "73c6f8c89c6437df7990d1a6f270b247a0cd6171"
+      },
+      "complete_text": "def read_host(role, invocation_path):\n    # Invocation aliases may exist in a runtime installation. Record and pin the\n    # resolved ordinary file; private inputs themselves never allow aliases.\n    declared = Path(invocation_path)\n    canonical = declared.resolve(strict=True)\n    no_symlinks(canonical)\n    initial = os.lstat(canonical)\n    need(stat.S_ISREG(initial.st_mode) and initial.st_nlink == 1 and\n         0 < initial.st_size <= HOST_LIMIT, \"ordinary bounded host file before open\")\n    fd = os.open(canonical, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)\n    try:\n        before = os.fstat(fd)\n        need(stable(initial) == stable(before), \"host descriptor matches pre-open inode\")\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and\n             0 < before.st_size <= HOST_LIMIT and stat.S_IMODE(before.st_mode) & 0o111,\n             \"bounded ordinary host executable metadata\")\n        sha = hashlib.sha256()\n        git = hashlib.sha1(b\"blob \" + str(before.st_size).encode(\"ascii\") + b\"\\0\")\n        count = 0\n        while True:\n            block = os.read(fd, 1048576)\n            if not block:\n                break\n            count += len(block)\n            need(count <= HOST_LIMIT, \"host stream bound\")\n            sha.update(block)\n            git.update(block)\n        after = os.fstat(fd)\n    finally:\n        os.close(fd)\n    final = os.lstat(canonical)\n    need(declared.resolve(strict=True) == canonical and\n         stable(before) == stable(after) == stable(final) and count == before.st_size,\n         \"stable full host-file metadata: \" + role)\n    return {\"role\": role, \"invocation_path\": invocation_path, \"resolved_path\": str(canonical),\n            \"identity\": {\"bytes\": count, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()},\n            \"stat\": stable(final), \"invoked\": False,\n            \"invocation_alias_observed\": str(canonical) != invocation_path}\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "write_data",
+      "original_range": [
+        8553,
+        9092
+      ],
+      "new_range": [
+        16472,
+        17011
+      ],
+      "identity": {
+        "bytes": 539,
+        "sha256": "8f7d11211a55d5e1e05876eb559aa926449517ea3771c3ea6fd7159585cc6574",
+        "git_blob": "ed0300bb39fbaf7a82975ed529f334aa66aa5708"
+      },
+      "complete_text": "def write_data(path, raw):\n    need(type(raw) is bytes and len(raw) <= DATA_LIMIT, \"bounded output bytes\")\n    no_symlinks(Path(path).parent)\n    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)\n    try:\n        with os.fdopen(fd, \"wb\", closefd=False) as stream:\n            stream.write(raw)\n            stream.flush()\n            os.fsync(fd)\n    finally:\n        os.close(fd)\n    copied, receipt = read_data(path, identity(raw))\n    need(copied == raw, \"complete copied data readback\")\n    return receipt\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "write_json",
+      "original_range": [
+        9093,
+        9316
+      ],
+      "new_range": [
+        17012,
+        17235
+      ],
+      "identity": {
+        "bytes": 223,
+        "sha256": "813949731695792dc4d71974f72367056c2bf6b69a44cd115882f2b5fefb4dbe",
+        "git_blob": "5e80e87e8cff3701a3fe656cd7beac59f6459bad"
+      },
+      "complete_text": "def write_json(path, value):\n    raw = (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True) + \"\\n\").encode(\"ascii\")\n    need(len(raw) <= REPORT_LIMIT, \"preparation report bound\")\n    return write_data(path, raw)\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "inventory",
+      "original_range": [
+        9317,
+        9798
+      ],
+      "new_range": [
+        17236,
+        17717
+      ],
+      "identity": {
+        "bytes": 481,
+        "sha256": "a7064327a5c9d9074122e695d62db83febe1108328da98ae8ff2007fb841f3e8",
+        "git_blob": "2b0417ee1aa843eb0bb9c2b0836bd88e2e991080"
+      },
+      "complete_text": "def inventory(root):\n    no_symlinks(root)\n    out = []\n    for parent, directories, files in os.walk(root, followlinks=False):\n        for name in directories:\n            child = Path(parent) / name\n            st = os.lstat(child)\n            need(stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode), \"ordinary input directory\")\n        for name in files:\n            child = Path(parent) / name\n            out.append(str(child.relative_to(root)))\n    return sorted(out)\n",
+      "whole_bytes_equal": true
+    },
+    {
+      "name": "reread_data",
+      "original_range": [
+        10011,
+        10460
+      ],
+      "new_range": [
+        17718,
+        18167
+      ],
+      "identity": {
+        "bytes": 449,
+        "sha256": "77f1aebf4faa0a054a10a50941ea382300c19a8b67535bfe194f2b82485899ec",
+        "git_blob": "b36faafbee750fb459d39e742a8e21958c14922f"
+      },
+      "complete_text": "def reread_data(rows):\n    out = []\n    for path, original in rows:\n        try:\n            _, after = read_data(path, original[\"identity\"])\n            out.append({\"path\": str(path), \"before\": original, \"after\": after,\n                        \"equal\": original == after})\n        except BaseException as exc:\n            out.append({\"path\": str(path), \"before\": original, \"equal\": False,\n                        \"error\": str(exc)})\n    return out\n",
+      "whole_bytes_equal": true
+    }
+  ],
+  "copied_definition_count": 12,
+  "copied_definition_bytes": 6146,
+  "new_complete_definitions": [
+    "strict_json",
+    "identity_fields",
+    "copied_pin",
+    "validate_future_bundle",
+    "fresh_checker_paths",
+    "bound_host",
+    "reread_hosts",
+    "main"
+  ],
+  "all_complete_definition_names": [
+    "need",
+    "pairs",
+    "identity",
+    "stable",
+    "no_symlinks",
+    "absent",
+    "read_data",
+    "read_host",
+    "write_data",
+    "write_json",
+    "inventory",
+    "reread_data",
+    "strict_json",
+    "identity_fields",
+    "copied_pin",
+    "validate_future_bundle",
+    "fresh_checker_paths",
+    "bound_host",
+    "reread_hosts",
+    "main"
+  ],
+  "copied_globals_unchanged": [
+    "DATA_LIMIT=2097152",
+    "HOST_LIMIT=268435456",
+    "REPORT_LIMIT=2097152"
+  ],
+  "new_logic": [
+    "Fixed new control/source/destination/report paths and all 38 complete file pins; no local files are created at source freeze.",
+    "Four fixed complete host identities are required in addition to the inherited stable whole-host read; current Python invocation path must match the first host.",
+    "Pinned future wrapper manifest and recipe are parsed only as metadata. They bind all 35 roles, method/manifest identities, host pins, future 41-read budget and future single-analysis/three-local-control limit.",
+    "Source/control private directories must be ordinary nonsymlink 0700. New directories and files use a private umask, 0700 and exclusive 0600 creation.",
+    "All 38 source files, both control files and all four hosts are completely admitted before the first destination write.",
+    "All 40 source/control receipts, 38 destination receipts and four host receipts must agree after copying; atime is excluded. All four future checker outputs remain absent.",
+    "Both success and caught failure retain current complete available receipts. No subprocess, compiler, subject AST, checker, decoder, target, owner or guest is invoked."
+  ],
+  "new_source_scope": {
+    "source_AST_calls": 0,
+    "wrapper_checker_calls": 0,
+    "old_preparer_calls": 0,
+    "old_decoder_or_author_calls": 0,
+    "subprocess_calls": 0,
+    "compiler_calls": 0,
+    "HIA_calls": 0,
+    "target_CPU_or_emulator_calls": 0,
+    "target_calls": 0,
+    "native_owner_or_loader_calls": 0,
+    "guest_calls": 0,
+    "ref_writes": 0
+  },
+  "literal_tables_match_plan": {
+    "files": 38,
+    "bytes": 2991853,
+    "host_count": 4,
+    "complete_data": true
+  },
+  "limits_unchanged_from_IO_origin": {
+    "data": 2097152,
+    "host": 268435456,
+    "report": 2097152
+  },
+  "frozen_invocation_checks": {
+    "source_sha_is_in_plan_command": true,
+    "expected_self_path": "/tmp/heptakernel-8180-f10-public-wrapper-preparation-l-01/prepare-wrapper-inputs.py",
+    "expected_destination": "/tmp/heptakernel-8180-f10-public-wrapper-l-01",
+    "output_paths": [
+      "/tmp/heptakernel-8180-f10-public-wrapper-l-01/data-01",
+      "/tmp/heptakernel-8180-f10-public-wrapper-l-01/admission-failure.json",
+      "/tmp/heptakernel-8180-f10-public-wrapper-l-01/wrapper-01.stdout",
+      "/tmp/heptakernel-8180-f10-public-wrapper-l-01/wrapper-01.stderr"
+    ]
+  },
+  "input_metadata_numerics": "All parsed plan/manifest/recipe numbers in this frozen bundle are integral. Fractional and nonfinite metadata are explicitly rejected; input subject files themselves remain uninterpreted bytes.",
+  "independent_source_AST_calls": 0,
+  "preparation_calls": 0,
+  "subject_calls": 0,
+  "refs_written": 0
+}
