@@ -1,0 +1,215 @@
+{
+  "functions": [
+    {
+      "function": "parse_function",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def parse_function(s:readbuf, o:mutbuf, w:mutbuf) -> u64:\n    expect(s, w, @fn@)\n    separated(w)\n    if get(w, 32) != 0:\n        fail(w, 49)\n    f = read_function_name(s, w, 1)\n    adjacent(w)\n    if f != get(w, 64) or f >= 128:\n        return fail(w, 2)\n    put(w, 72, f)\n    put(w, 64, f + 1)\n    put(w, 384, 0)\n    put(w, 392, 0)\n    fb = FBASE + f * FSTRIDE\n    if get(w, 48) == 0:\n        put(w, fb + 8, get(w, 80))\n        put(w, fb + 40, 0)\n    put(w, 480, 0)\n    # Both tables are private to the current function. A name record is\n    # vacant when its size is zero; define() writes both SSA type and block\n    # origin before they can become live. Clearing their complete extents is\n    # equivalent to the former 2048 strided vacancy/type resets and lets the\n    # ordinary checked bulk operation emit two REP STOSB sequences.\n    fill_range(w, 955152, 49152, 0)\n    fill_range(w, VBASE, 32768, 0)\n    count = parse_params(s, w, 1)\n    if get(w, 40) != 0:\n        return 0\n    account_nodes(w, 7 + count * 3)\n    expect(s, w, 45)\n    adjacent(w)\n    expect(s, w, 62)\n    expect(s, w, 40)\n    rt = read_result_types(s, w)\n    if get(w, 48) == 0:\n        put(w, fb + 24, count)\n        put(w, fb + 32, rt)\n    separated(w)\n    expect(s, w, @effects@)\n    adjacent(w)\n    expect(s, w, 40)\n    effects = parse_effects(s, w)\n    if get(w, 48) == 0:\n        put(w, fb + 176, effects)\n    separated(w)\n    expect(s, w, @entry@)\n    adjacent(w)\n    expect(s, w, 40)\n    adjacent(w)\n    discover_blocks(s, w)\n    entry_block = expect(s, w, 258)\n    if get(w, 48) == 0:\n        put(w, fb + 264, entry_block)\n    else:\n        if entry_block != get(w, fb + 264):\n            fail(w, 4)\n    adjacent(w)\n    expect(s, w, 41)\n    read_return_loans(s, w)\n    expect(s, w, 10)\n    if f == 0 and get(w, 640) == 0:\n        if count != 3 or rt != 3 or get(w, fb + 184) != 1:\n            fail(w, 5)\n        if get(w, fb + 48) != 6 or get(w, fb + 56) != 7 or get(w, fb + 64) != 7:\n            fail(w, 5)\n    put(w, 96, 0)\n    function_start(o, w)\n    while get(w, 8) == @block@ and get(w, 40) == 0:\n        parse_block(s, o, w)\n    expect(s, w, @end@)\n    expect(s, w, 10)\n    if get(w, 96) == 0:\n        fail(w, 6)\n    if get(w, 48) == 0:\n        put(w, fb + 16, get(w, 96))\n        if get(w, 40) == 0 and get(w, 432) == 0:\n            check_graph(s, o, w)\n    return 0\n",
+      "text_identity": {
+        "bytes": 2361,
+        "git_blob": "0dddf61d1a693b17ca95a1c58145d4da882ce15b",
+        "sha256": "9ca9251fd8523cd65645b58c1bc8421e72cc45b85d53358813caabaf264af4b6"
+      }
+    },
+    {
+      "function": "parse_params",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def parse_params(s:readbuf, w:mutbuf, signature:u64) -> u64:\n    expect(s, w, 40)\n    count = 0\n    v = 0\n    t = 0\n    base = FBASE + get(w, 72) * FSTRIDE\n    while get(w, 8) != 41 and get(w, 40) == 0:\n        v = expect(s, w, 256)\n        expect(s, w, 58)\n        t = read_type(s, w)\n        if count >= 16:\n            return fail(w, 7)\n        if signature == 1:\n            if v != count:\n                fail(w, 8)\n            if get(w, 48) == 0:\n                put(w, base + 48 + count * 8, t)\n        else:\n            define(w, v, t)\n            if get(w, 40) != 0:\n                return 0\n            if get(w, 48) == 0:\n                put(w, BBASE + get(w, 88) * BSTRIDE + 32 + count * 16, v)\n                put(w, BBASE + get(w, 88) * BSTRIDE + 40 + count * 16, t)\n            if get(w, 96) == get(w, base + 264):\n                if v != count or t != get(w, base + 48 + count * 8):\n                    fail(w, 9)\n        count = count + 1\n        if get(w, 8) != 41:\n            expect(s, w, 44)\n            if get(w, 8) == 41:\n                fail(w, 10)\n    expect(s, w, 41)\n    return count\n",
+      "text_identity": {
+        "bytes": 1111,
+        "git_blob": "7c3a9fd4d77335cfba32f1fc602aef6f64925c7e",
+        "sha256": "51a9690ed8221debc64b28f2ea64c9bdc6dbe332534291d619015c42b6734309"
+      }
+    },
+    {
+      "function": "edge",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def edge(s:readbuf, o:mutbuf, w:mutbuf, arm:u64) -> u64:\n    separated(w)\n    b = expect(s, w, 258)\n    adjacent(w)\n    fbase = FBASE + get(w, 72) * FSTRIDE\n    bid = get(w, fbase + 8) + b\n    if b == get(w, fbase + 264) or b >= 256 or bid >= 1536:\n        return fail(w, 18)\n    bb = BBASE + bid * BSTRIDE\n    n = args(s, w, 1)\n    loan_transfer(w, bid, n)\n    account_nodes(w, 4 + n)\n    if get(w, 48) == 0:\n        put(w, BBASE + get(w, 88) * BSTRIDE + 288 + arm * 8, bid)\n    else:\n        if b >= get(w, fbase + 16) or n != get(w, bb + 8):\n            return fail(w, 19)\n        i = 0\n        v = 0\n        t = 0\n        while i < n:\n            v = get(w, ARGS + i * 8)\n            t = variable(w, v)\n            if t != get(w, bb + 40 + i * 16):\n                fail(w, 20)\n            copy_argument(o, w, v, i, t)\n            i = i + 1\n        i = 0\n        while i < n:\n            v = get(w, bb + 32 + i * 16)\n            t = get(w, bb + 40 + i * 16)\n            mem(o, w, 139, 0, 5, 0 - frame(w) + i * 16)\n            store_var(o, w, v, 0)\n            if t >= 6 and t <= 9:\n                mem(o, w, 139, 0, 5, 0 - frame(w) + i * 16 + 8)\n                store_var(o, w, v, 1)\n            i = i + 1\n        emit(o, w, 233)\n        relocation(o, w, 2, bid)\n    return 0\n",
+      "text_identity": {
+        "bytes": 1279,
+        "git_blob": "c686c1c89b45ccdd3ef3443f7127c98c2ba5728e",
+        "sha256": "b384ea70bfe5df9cf1e7bcc3e23eadde089ecd35f375d29f8116244e8d2217fa"
+      }
+    },
+    {
+      "function": "instruction",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def instruction(s:readbuf, o:mutbuf, w:mutbuf) -> u64:\n    if get(w, 112) >= MAX_INSTRUCTIONS:\n        return fail(w, 54)\n    put(w, 112, get(w, 112) + 1)\n    owned_read_outputs(s, w)\n    v = get(w, 296)\n    t = get(w, 304)\n    expect(s, w, 61)\n    op = get(w, 8)\n    require_effects(w, instruction_effects(op))\n    x = get(w, 288)\n    if x > 1 and op != @call@ and op != @buffer.try_new@ and op != @chain.try_push@ and op != @chain.pop@:\n        return fail(w, 66)\n    if (t >= 6 and t <= 9) and op != @borrow.read@ and op != @borrow.mut@ and op != @call@ and (op < @buffer.new@ or op > @chain.head_mut@):\n        fail(w, 21)\n    next_token(s, w)\n    adjacent(w)\n    n = args(s, w, 0)\n    account_nodes(w, 5 + n)\n    account_nodes(w, get(w, 288) * 3)\n    x = 0\n    a = 0\n    b = 0\n    at = 0\n    bt = 0\n    if n > 0:\n        a = get(w, ARGS)\n        at = variable(w, a)\n    if n > 1:\n        b = get(w, ARGS + 8)\n        bt = variable(w, b)\n    if op >= @buffer.new@ and op <= @chain.head_mut@:\n        owned_instruction(o, w, op, n, a, at)\n        owned_define_outputs(w)\n        if get(w, 40) != 0:\n            return 0\n        if op == @chain.head_read@ or op == @chain.head_mut@:\n            loan_produce(w, v, a)\n        expect(s, w, 10)\n        return 0\n    if op == @const@:\n        account_nodes(w, 1)\n        separated(w)\n        expect(s, w, 123)\n        expect(s, w, @value@)\n        expect(s, w, 58)\n        x = scalar_literal(s, w, t)\n        expect(s, w, 125)\n        if n != 0:\n            fail(w, 22)\n        emit(o, w, 72)\n        emit(o, w, 184)\n        emit8(o, w, x)\n    else:\n        if op == @call@:\n            loan_call(w, n)\n            account_nodes(w, 1)\n            separated(w)\n            expect(s, w, 123)\n            expect(s, w, @function@)\n            expect(s, w, 58)\n            if get(w, 32) != 1:\n                fail(w, 49)\n            x = read_function_name(s, w, 0)\n            expect(s, w, 125)\n            if x >= 128:\n                fail(w, 23)\n            else:\n                if get(w, 432) == 0:\n                    if x == get(w, 72):\n                        put(w, 256, v + 1)\n                    else:\n                        if get(w, 48) == 0:\n                            store(w, CBASE + get(w, 72) * 128 + x, 1)\n            if get(w, 48) > 0:\n                if x >= get(w, 1024):\n                    fail(w, 23)\n                fb = FBASE + x * FSTRIDE\n                require_effects(w, get(w, fb + 176))\n                if n != get(w, fb + 24) or t != get(w, fb + 32):\n                    fail(w, 24)\n                i = 0\n                av = 0\n                typ = 0\n                while i < n:\n                    av = get(w, ARGS + i * 8)\n                    typ = variable(w, av)\n                    if typ != get(w, fb + 48 + i * 8):\n                        fail(w, 25)\n                    copy_argument(o, w, av, i, typ)\n                    i = i + 1\n                if x == get(w, 72):\n                    # All arguments were staged before overwriting any entry\n                    # parameter. Keep the frame and original result pointer;\n                    # The declared entry begins after the prologue, including\n                    # stack probes; it need not be the first source block.\n                    i = 0\n                    while i < n:\n                        mem(o, w, 139, 0, 5, 0 - frame(w) + i * 16)\n                        store_var(o, w, i, 0)\n                        if resource_type(get(w, fb + 48 + i * 8)) == 1:\n                            mem(o, w, 139, 0, 5, 0 - frame(w) + i * 16 + 8)\n                            store_var(o, w, i, 1)\n                        i = i + 1\n                    emit(o, w, 233)\n                    relocation(o, w, 2, get(w, fb + 8) + get(w, fb + 264))\n                else:\n                    mem(o, w, 141, 7, 5, 0 - frame(w))\n                    mem(o, w, 141, 6, 5, 0 - frame(w) + 512)\n                    emit(o, w, 232)\n                    relocation(o, w, 1, x)\n            owner_call_consume(w, n)\n            call_results(o, w, x)\n            expect(s, w, 10)\n            if get(w, 256) != 0 and get(w, 8) != @ret@:\n                fail(w, 59)\n            return 0\n        else:\n            if op == @int.cast@:\n                account_nodes(w, 1)\n                separated(w)\n                expect(s, w, 123)\n                expect(s, w, @mode@)\n                expect(s, w, 58)\n                if get(w, 8) == @checked@:\n                    x = 1\n                    require_effects(w, 8)\n                    next_token(s, w)\n                else:\n                    expect(s, w, @wrap@)\n                expect(s, w, 125)\n                if n != 1 or integer_type(at) != 1 or integer_type(t) != 1:\n                    fail(w, 26)\n                load_var(o, w, 0, a, 0)\n                cast_integer(o, w, t, x, at)\n            else:\n                if op >= @borrow.read@ and op <= @loan.end@:\n                    loan_operation(w, op, n, a, at, t)\n                else:\n                    if op >= @bit.not@ and op <= @int.neg.checked@ and op != @select@:\n                        checked_integer(o, w, op, n, a, b, at, bt, t)\n                    else:\n                        operation_dispatch(o, w, op, n, a, b, at, bt, t)\n    if t != 0:\n        define(w, v, t)\n        if get(w, 40) != 0:\n            return 0\n        if op == @borrow.read@ or op == @borrow.mut@:\n            loan_produce(w, v, a)\n            load_var(o, w, 0, a, 1)\n            store_var(o, w, v, 1)\n            load_var(o, w, 0, a, 0)\n        if get(w, 256) == 0:\n            store_var(o, w, v, 0)\n    else:\n        if op != @buffer.store@ and op != @buffer.swap@ and op != @loan.end@ and (op < @buffer.fill@ or op > @buffer.move_within@):\n            fail(w, 27)\n    expect(s, w, 10)\n    if get(w, 256) != 0 and get(w, 8) != @ret@:\n        fail(w, 59)\n    return 0\n",
+      "text_identity": {
+        "bytes": 5880,
+        "git_blob": "7db7d400a81e4fd7e302c86edf8eb1da3b8324ec",
+        "sha256": "5499fb4a1cc5406e2ef3315fd09bdbb74f908883d8dce33d768ec5c6fec6055a"
+      }
+    },
+    {
+      "function": "operation",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def operation(o:mutbuf, w:mutbuf, op:u64, n:u64, a:u64, b:u64, at:u64, bt:u64, t:u64) -> u64:\n    if op == @select@:\n        return select_scalar(o, w, n, a, b, at, bt, t)\n    if op == @buffer.len@:\n        if n != 1 or at < 6 or at > 8 or t != 2:\n            fail(w, 28)\n        load_var(o, w, 0, a, 1)\n        return 0\n    if op == @buffer.swap@:\n        loan_access(w, a)\n        if n != 3 or t != 0 or at != 7 or bt != 2 or variable(w, get(w, ARGS + 16)) != 2:\n            fail(w, 57)\n        load_var(o, w, 1, b, 0)\n        load_var(o, w, 2, a, 1)\n        # cmp rcx, rdx; jb +2; ud2; nop. Both checks precede all memory access.\n        emit8(o, w, 10379406269396105544)\n        load_var(o, w, 6, get(w, ARGS + 16), 0)\n        emit8(o, w, 10379406269396433224)\n        load_var(o, w, 0, a, 0)\n        # add rcx, rax; add rsi, rax; movzx edx, [rcx]; mov al, [rsi];\n        # mov [rcx], al; mov [rsi], dl; nop. All value slots stay in memory.\n        emit8(o, w, 13118921948371419464)\n        emit8(o, w, 10382635531107731985)\n        return 0\n    if op == @buffer.load@ or op == @buffer.store@:\n        loan_access(w, a)\n        if (at != 6 and at != 7) or bt != 2:\n            fail(w, 29)\n        if op == @buffer.load@:\n            if n != 2 or t != 4:\n                fail(w, 30)\n        else:\n            if n != 3 or t != 0 or at != 7 or variable(w, get(w, ARGS + 16)) != 4:\n                fail(w, 30)\n        load_var(o, w, 1, b, 0)\n        load_var(o, w, 2, a, 1)\n        emit(o, w, 72)\n        emit(o, w, 57)\n        emit(o, w, 209)\n        emit(o, w, 114)\n        emit(o, w, 2)\n        emit(o, w, 15)\n        emit(o, w, 11)\n        load_var(o, w, 0, a, 0)\n        emit(o, w, 72)\n        emit(o, w, 1)\n        emit(o, w, 200)\n        if op == @buffer.load@:\n            emit(o, w, 15)\n            emit(o, w, 182)\n            emit(o, w, 0)\n        else:\n            load_var(o, w, 2, get(w, ARGS + 16), 0)\n            emit(o, w, 136)\n            emit(o, w, 16)\n        return 0\n    load_var(o, w, 0, a, 0)\n    if op == @bool.not@:\n        if n != 1 or at != 5 or t != 5:\n            fail(w, 31)\n        emit(o, w, 72)\n        emit(o, w, 131)\n        emit(o, w, 240)\n        emit(o, w, 1)\n        return 0\n    if n != 2:\n        fail(w, 32)\n    load_var(o, w, 1, b, 0)\n    if op >= @compare.eq@ and op <= @compare.ge@:\n        if (integer_type(at) != 1 and (at != 5 or (op != @compare.eq@ and op != @compare.ne@))) or at != bt or t != 5:\n            fail(w, 33)\n        emit(o, w, 72)\n        emit(o, w, 57)\n        emit(o, w, 200)\n        cond = 148\n        if op == @compare.ne@:\n            cond = 149\n        if op == @compare.lt@:\n            cond = 146\n        if op == @compare.le@:\n            cond = 150\n        if op == @compare.gt@:\n            cond = 151\n        if op == @compare.ge@:\n            cond = 147\n        if signed_type(at) == 1:\n            if op == @compare.lt@:\n                cond = 156\n            if op == @compare.le@:\n                cond = 158\n            if op == @compare.gt@:\n                cond = 159\n            if op == @compare.ge@:\n                cond = 157\n        emit(o, w, 15)\n        emit(o, w, cond)\n        emit(o, w, 192)\n        emit(o, w, 15)\n        emit(o, w, 182)\n        emit(o, w, 192)\n        return 0\n    if at != bt or t != at or t == 0:\n        fail(w, 34)\n    if op == @bool.and@ or op == @bool.or@:\n        if t != 5:\n            fail(w, 35)\n    else:\n        if integer_type(t) != 1:\n            fail(w, 35)\n    if op == @int.add.wrap@:\n        emit(o, w, 72)\n        emit(o, w, 1)\n        emit(o, w, 200)\n    else:\n        if op == @int.sub.wrap@:\n            emit(o, w, 72)\n            emit(o, w, 41)\n            emit(o, w, 200)\n        else:\n            if op == @int.mul.wrap@:\n                emit(o, w, 72)\n                emit(o, w, 15)\n                emit(o, w, 175)\n                emit(o, w, 193)\n            else:\n                if op == @bit.and@ or op == @bool.and@:\n                    emit(o, w, 72)\n                    emit(o, w, 33)\n                    emit(o, w, 200)\n                else:\n                    if op == @bit.or@ or op == @bool.or@:\n                        emit(o, w, 72)\n                        emit(o, w, 9)\n                        emit(o, w, 200)\n                    else:\n                        if op == @bit.xor@:\n                            emit(o, w, 72)\n                            emit(o, w, 49)\n                            emit(o, w, 200)\n                        else:\n                            if op == @int.shl.checked@ or op == @int.shr.checked@:\n                                width = integer_width(t)\n                                emit(o, w, 72)\n                                emit(o, w, 131)\n                                emit(o, w, 249)\n                                emit(o, w, width)\n                                emit(o, w, 114)\n                                emit(o, w, 2)\n                                emit(o, w, 15)\n                                emit(o, w, 11)\n                                emit(o, w, 72)\n                                emit(o, w, 211)\n                                if op == @int.shl.checked@:\n                                    emit(o, w, 224)\n                                else:\n                                    if signed_type(t) == 1:\n                                        emit(o, w, 248)\n                                    else:\n                                        emit(o, w, 232)\n                            else:\n                                fail(w, 36)\n    normalize(o, w, t)\n    return 0\n",
+      "text_identity": {
+        "bytes": 5585,
+        "git_blob": "56505036f29502e674dffe678a337775458e66c1",
+        "sha256": "7897430751095698a4ca923e3bcdab2b9b042be83dceb63346bd96a730c79f28"
+      }
+    },
+    {
+      "function": "function_start",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def function_start(o:mutbuf, w:mutbuf) -> u64:\n    if get(w, 48) == 0:\n        return 0\n    fb = FBASE + get(w, 72) * FSTRIDE\n    put(w, fb, get(w, 56))\n    emit(o, w, 85)\n    emit(o, w, 72)\n    emit(o, w, 137)\n    emit(o, w, 229)\n    remain = frame(w)\n    amount = 0\n    while remain > 0:\n        amount = remain\n        if amount > 4096:\n            amount = 4096\n        emit(o, w, 72)\n        emit(o, w, 129)\n        emit(o, w, 236)\n        emit4(o, w, amount)\n        emit(o, w, 72)\n        emit(o, w, 139)\n        emit(o, w, 4)\n        emit(o, w, 36)\n        remain = remain - amount\n    mem(o, w, 137, 6, 5, 18446744073709551608)\n    i = 0\n    t = 0\n    while i < get(w, fb + 24):\n        t = get(w, fb + 48 + i * 8)\n        mem(o, w, 139, 0, 7, i * 16)\n        store_var(o, w, i, 0)\n        if t >= 6 and t <= 9:\n            mem(o, w, 139, 0, 7, i * 16 + 8)\n            store_var(o, w, i, 1)\n        i = i + 1\n    if get(w, fb + 264) != 0:\n        emit(o, w, 233)\n        relocation(o, w, 2, get(w, fb + 8) + get(w, fb + 264))\n    return 0\n",
+      "text_identity": {
+        "bytes": 1048,
+        "git_blob": "28f9fd627f182f6ac135a3caa8c15eed19309842",
+        "sha256": "fc4289e874f2ab2f02a1987c0a3a69b359ef0fb38844eb0058ab65074a31a11e"
+      }
+    },
+    {
+      "function": "copy_argument",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def copy_argument(o:mutbuf, w:mutbuf, v:u64, i:u64, t:u64) -> u64:\n    load_var(o, w, 0, v, 0)\n    mem(o, w, 137, 0, 5, 0 - frame(w) + i * 16)\n    if t >= 6 and t <= 9:\n        load_var(o, w, 0, v, 1)\n        mem(o, w, 137, 0, 5, 0 - frame(w) + i * 16 + 8)\n    return 0\n",
+      "text_identity": {
+        "bytes": 270,
+        "git_blob": "7e622f3835f13d43c4720288c640f7deab7f472a",
+        "sha256": "7ef487c0bd5e145e9744d41cf202cd3392e6e8fe1419d5b57d3ec0b7740f162d"
+      }
+    },
+    {
+      "function": "load_var",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def load_var(o:mutbuf, w:mutbuf, reg:u64, v:u64, word:u64) -> u64:\n    return mem(o, w, 139, reg, 5, 0 - 32 - v * 16 + word * 8)\n",
+      "text_identity": {
+        "bytes": 129,
+        "git_blob": "3c0a81bac5513cea63fcdf78eb7ef21487bfe708",
+        "sha256": "ffdc2291c1eaeb9b8d6cf615e1c554fc6ba766a7b3fd85539050437534113adb"
+      }
+    },
+    {
+      "function": "store_var",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def store_var(o:mutbuf, w:mutbuf, v:u64, word:u64) -> u64:\n    return mem(o, w, 137, 0, 5, 0 - 32 - v * 16 + word * 8)\n",
+      "text_identity": {
+        "bytes": 119,
+        "git_blob": "82dcd8fe0ac645f24678fb75ff161737bcd8ce46",
+        "sha256": "cce945bd45e2c45c7b2a67ef9e8c85a16e82de6b182972234e5e215bcfae47ab"
+      }
+    },
+    {
+      "function": "normalize",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def normalize(o:mutbuf, w:mutbuf, t:u64) -> u64:\n    if t == 14:\n        emit_bytes(o, w, 3233681224, 4)\n    if t == 15:\n        emit_bytes(o, w, 3233746760, 4)\n    if t == 13:\n        emit_bytes(o, w, 12608328, 3)\n    if t == 16:\n        emit_bytes(o, w, 49201, 2)\n    if t == 4:\n        emit(o, w, 72)\n        emit(o, w, 37)\n        emit4(o, w, 255)\n    if t == 10:\n        emit(o, w, 72)\n        emit(o, w, 37)\n        emit4(o, w, 65535)\n    if t == 3:\n        emit(o, w, 137)\n        emit(o, w, 192)\n    if t == 5:\n        emit(o, w, 72)\n        emit(o, w, 131)\n        emit(o, w, 224)\n        emit(o, w, 1)\n    return 0\n",
+      "text_identity": {
+        "bytes": 625,
+        "git_blob": "8c94b94b8ad26c48ac6b5de7462f80c8b369e856",
+        "sha256": "ca262c7dd284dfb11b147f7fb6e823c05d876e637bdb76baf0549a4f47053d72"
+      }
+    },
+    {
+      "function": "cast_integer",
+      "path": "tools/generate_hia_selfhost.py",
+      "source_file": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "text": "def cast_integer(o:mutbuf, w:mutbuf, t:u64, checked:u64, at:u64) -> u64:\n    if checked == 1:\n        if signed_type(at) != signed_type(t):\n            # Reject a negative mathematical source or an unsigned source\n            # beyond signed64 before a sign-changing cast can preserve bits.\n            emit_bytes(o, w, 3112728050828616, 7)\n        # Scalar slots are canonically sign/zero extended. Keep the full source in\n        # rcx, normalize the result, then require equality before later effects.\n        # The preceding sign guard prevents same-bit sign-changing false matches.\n        emit_bytes(o, w, 12683592, 3)\n        normalize(o, w, t)\n        # cmp rax,rcx; je +2; ud2\n        emit_bytes(o, w, 3112727967447368, 7)\n        return 0\n    normalize(o, w, t)\n    return 0\n",
+      "text_identity": {
+        "bytes": 785,
+        "git_blob": "1d1703b3a12b52584b1f20969e211ac3ea69c92d",
+        "sha256": "199f73693ac4d1865eb4d742b7bb30daabc88478ed0c4c487b7aba0b897aa85c"
+      }
+    },
+    {
+      "function": "read_result_types",
+      "path": "tools/hia_selfhost_multi_results.py",
+      "source_file": "1dac7fb2fb0985076288e9ca6a8fd62a8bc081dc",
+      "text": "def read_result_types(s:readbuf, w:mutbuf) -> u64:\n    base = FBASE + get(w, 72) * FSTRIDE\n    count = 0\n    first = 0\n    t = 0\n    while get(w, 8) != 41 and get(w, 40) == 0:\n        if count >= 3:\n            return fail(w, 3)\n        t = read_type(s, w)\n        if scalar_type(t) != 1 and resource_type(t) != 1:\n            return fail(w, 3)\n        if count == 0:\n            first = t\n        if get(w, 48) == 0:\n            put(w, base + 192 + count * 8, t)\n        count = count + 1\n        if get(w, 8) != 41:\n            expect(s, w, 44)\n            if get(w, 8) == 41:\n                return fail(w, 3)\n    expect(s, w, 41)\n    if get(w, 48) == 0:\n        put(w, base + 184, count)\n    account_nodes(w, count)\n    return first\n",
+      "text_identity": {
+        "bytes": 737,
+        "git_blob": "05e294228364ceb376395b93c3d7fe6ef6d2538a",
+        "sha256": "b839b9867c2b7f2c3cfd2fadb6ddcaf818b29e2b73393a87d73e50a25884601f"
+      }
+    },
+    {
+      "function": "return_results",
+      "path": "tools/hia_selfhost_multi_results.py",
+      "source_file": "1dac7fb2fb0985076288e9ca6a8fd62a8bc081dc",
+      "text": "def return_results(s:readbuf, o:mutbuf, w:mutbuf) -> u64:\n    base = FBASE + get(w, 72) * FSTRIDE\n    count = 0\n    v = 0\n    t = 0\n    expect(s, w, 40)\n    while get(w, 8) != 41 and get(w, 40) == 0:\n        if count >= get(w, base + 184):\n            return fail(w, 13)\n        v = expect(s, w, 256)\n        t = variable(w, v)\n        if t != get(w, base + 192 + count * 8):\n            return fail(w, 13)\n        if owner_type(t) == 1:\n            owner_free(w, v)\n        if t == 6 or t == 7:\n            returned_loan(w, v, get(w, base + 216 + count * 8))\n        put(w, 400 + count * 8, v)\n        if get(w, 256) != 0:\n            if v != get(w, 296 + count * 16):\n                return fail(w, 59)\n        else:\n            load_var(o, w, 0, v, 0)\n            mem(o, w, 139, 2, 5, 18446744073709551608)\n            mem(o, w, 137, 0, 2, count * 16)\n            if resource_type(t) == 1:\n                load_var(o, w, 0, v, 1)\n                mem(o, w, 137, 0, 2, count * 16 + 8)\n        count = count + 1\n        if get(w, 8) != 41:\n            expect(s, w, 44)\n            if get(w, 8) == 41:\n                return fail(w, 13)\n    expect(s, w, 41)\n    if count != get(w, base + 184):\n        return fail(w, 13)\n    i = 0\n    while i < count:\n        returned_consume(w, get(w, 400 + i * 8), get(w, base + 192 + i * 8))\n        i = i + 1\n    loan_finish(w)\n    account_nodes(w, 3 + count)\n    if get(w, 256) == 0:\n        emit(o, w, 201)\n        emit(o, w, 195)\n    return 0\n",
+      "text_identity": {
+        "bytes": 1483,
+        "git_blob": "4768c58486a1a9914571df6ceea5b1146318468e",
+        "sha256": "aebbd67747b8e53d6e3c50242adb52ffb1b5911b6c8df27fee4a9c74689d6d2a"
+      }
+    },
+    {
+      "function": "call_results",
+      "path": "tools/hia_selfhost_multi_results.py",
+      "source_file": "1dac7fb2fb0985076288e9ca6a8fd62a8bc081dc",
+      "text": "def call_results(o:mutbuf, w:mutbuf, callee:u64) -> u64:\n    if get(w, 40) != 0:\n        return 0\n    base = FBASE + callee * FSTRIDE\n    count = get(w, 288)\n    i = 0\n    v = 0\n    t = 0\n    if get(w, 48) > 0:\n        if count != get(w, base + 184):\n            return fail(w, 24)\n    while i < count:\n        v = get(w, 296 + i * 16)\n        t = get(w, 304 + i * 16)\n        if scalar_type(t) != 1 and resource_type(t) != 1:\n            return fail(w, 24)\n        if get(w, 48) > 0:\n            if t != get(w, base + 192 + i * 8):\n                return fail(w, 24)\n        define(w, v, t)\n        if get(w, 40) != 0:\n            return 0\n        if owner_type(t) == 1:\n            owner_produce(w, v)\n        if t == 6 or t == 7:\n            call_loan(w, base, i, v, t)\n        if get(w, 256) == 0:\n            mem(o, w, 139, 0, 5, 0 - frame(w) + 512 + i * 16)\n            store_var(o, w, v, 0)\n            if resource_type(t) == 1:\n                mem(o, w, 139, 0, 5, 0 - frame(w) + 512 + i * 16 + 8)\n                store_var(o, w, v, 1)\n        i = i + 1\n    return 0\n",
+      "text_identity": {
+        "bytes": 1075,
+        "git_blob": "096d774991fc10cbaffb4d8c9a4ee0c9f3212872",
+        "sha256": "b5199b52ead35db99cd3ecfb31d56aad457062050878a812dce0e6547e61d74d"
+      }
+    },
+    {
+      "function": "integer_type",
+      "path": "tools/hia_selfhost_signed.py",
+      "source_file": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+      "text": "def integer_type(t:u64) -> u64:\n    if (t >= 1 and t <= 4) or (t >= 10 and t <= 15):\n        return 1\n    return 0\n",
+      "text_identity": {
+        "bytes": 115,
+        "git_blob": "af9fa5e2f6a9048deee4c00c9a23ed0cef5c2123",
+        "sha256": "64610ab00efff086abc034f2e05de552fb2eef47394b3c22bff0458273b171d5"
+      }
+    },
+    {
+      "function": "scalar_type",
+      "path": "tools/hia_selfhost_signed.py",
+      "source_file": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+      "text": "def scalar_type(t:u64) -> u64:\n    if integer_type(t) == 1 or t == 5 or t == 16:\n        return 1\n    return 0\n",
+      "text_identity": {
+        "bytes": 111,
+        "git_blob": "6a76949a59ea13218e75ad18330d5ef76be15147",
+        "sha256": "6e91565eb213cf89fa5fcc1066c726a02ae93ebfa53d0d052d30f4ba79240284"
+      }
+    },
+    {
+      "function": "integer_width",
+      "path": "tools/hia_selfhost_signed.py",
+      "source_file": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+      "text": "def integer_width(t:u64) -> u64:\n    width = 64\n    if t == 4 or t == 14:\n        width = 8\n    if t == 10 or t == 15:\n        width = 16\n    if t == 3 or t == 13:\n        width = 32\n    return width\n",
+      "text_identity": {
+        "bytes": 200,
+        "git_blob": "04fb020c7dd71de69d8cb28ef0680361df7b8774",
+        "sha256": "acd16d95348dccb7f70ad595f25adcc9f0ae58a6876871b7f4fabedf2228d8f5"
+      }
+    },
+    {
+      "function": "scalar_literal",
+      "path": "tools/hia_selfhost_signed.py",
+      "source_file": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+      "text": "def scalar_literal(s:readbuf, w:mutbuf, t:u64) -> u64:\n    if t == 5:\n        if get(w, 8) == @true@:\n            next_token(s, w)\n            return 1\n        expect(s, w, @false@)\n        return 0\n    if t == 16:\n        expect(s, w, @null@)\n        return 0\n    if integer_type(t) != 1:\n        return fail(w, 22)\n    negative = 0\n    x = 0\n    width = integer_width(t)\n    limit = 0\n    if get(w, 8) == 45:\n        negative = 1\n        next_token(s, w)\n        adjacent(w)\n    x = expect(s, w, 259)\n    if signed_type(t) == 1:\n        limit = 1 << (width - 1)\n        if negative == 1:\n            if x > limit:\n                return fail(w, 22)\n            return 0 - x\n        if x >= limit:\n            return fail(w, 22)\n    else:\n        if negative == 1:\n            return fail(w, 22)\n        if width < 64:\n            if x >= (1 << width):\n                return fail(w, 22)\n    return x\n",
+      "text_identity": {
+        "bytes": 902,
+        "git_blob": "599e9b9451d0905b5964fe39a877e62de83e7a99",
+        "sha256": "801b74831856be46c9a97ed5e231b0b9ed23a83658404fc1a2ea72f99b958953"
+      }
+    },
+    {
+      "function": "read_function_name",
+      "path": "tools/hia_selfhost_names.py",
+      "source_file": "94c556243893e7e2aac74e5452bdd2ebe2324a18",
+      "text": "def read_function_name(s:readbuf, w:mutbuf, definition:u64) -> u64:\n    if get(w, 32) != 1 - definition:\n        return fail(w, 49)\n    identifier(s, w)\n    if get(w, 40) != 0:\n        return 0\n    if reserved_function(s, get(w, 456), get(w, 464)) == 1:\n        return fail(w, 67)\n    f = 0\n    base = 0\n    if definition == 1:\n        f = get(w, 64)\n        if f >= 128:\n            return fail(w, 2)\n        base = FBASE + f * FSTRIDE\n        if get(w, 48) == 0 and get(w, 432) == 1:\n            if lookup_identifier(s, w, FBASE + 240, FSTRIDE, f) != f:\n                return fail(w, 67)\n            put(w, base + 240, get(w, 456))\n            put(w, base + 248, get(w, 464))\n            put(w, base + 256, get(w, 472))\n        else:\n            if same_identifier(s, w, base + 240) != 1:\n                return fail(w, 67)\n    else:\n        # All signatures and exact names are discovered before any semantic\n        # admission. No placeholder call graph or self-tail identity is used.\n        if get(w, 432) == 0:\n            f = lookup_identifier(s, w, FBASE + 240, FSTRIDE, get(w, 1024))\n            if f == get(w, 1024):\n                return fail(w, 23)\n    next_token(s, w)\n    return f\n",
+      "text_identity": {
+        "bytes": 1199,
+        "git_blob": "97fdad848c06d514c52be32008869aef49a06270",
+        "sha256": "cd596f6a95a586fb96d07802ee7d2a971e626e53cc696a65ef6c7e6401b11774"
+      }
+    }
+  ],
+  "schema": "heptakernel.source-function-excerpts.v1",
+  "scope": "text only; no imported or invoked project function"
+}
