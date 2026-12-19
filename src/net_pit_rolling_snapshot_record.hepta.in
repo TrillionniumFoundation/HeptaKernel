@@ -82,8 +82,8 @@ block window(w_snapshot:readbuf,w_wanted:u64,w_epoch:u64,w_capacity:u64,w_limit:
   retained:bool = compare.lt(age,w_capacity)
   branch retained locate(w_snapshot,w_wanted,w_capacity,w_limit,w_reads,w_busy) invalid()
 block locate(l_snapshot:readbuf,l_wanted:u64,l_capacity:u64,l_limit:u64,l_reads:u64,l_busy:u64)
-  one:u64 = const() {"value":1}
-  previous:u64 = int.sub.wrap(l_wanted,one)
+  locate_one:u64 = const() {"value":1}
+  previous:u64 = int.sub.wrap(l_wanted,locate_one)
   turns:u64 = int.div.checked(previous,l_capacity)
   used:u64 = int.mul.wrap(turns,l_capacity)
   slot:u64 = int.sub.wrap(previous,used)
@@ -115,13 +115,13 @@ block record(r_snapshot:readbuf,r_wanted:u64,r_previous:u64,r_limit:u64,r_reads:
   loaded:u64 = call(r_snapshot,loaded_at) {"function":"pit_rolling_snapshot_load64"}
   recorded_reads:u64 = call(r_snapshot,record_reads_at) {"function":"pit_rolling_snapshot_load64"}
   recorded_busy:u64 = call(r_snapshot,record_busy_at) {"function":"pit_rolling_snapshot_load64"}
-  one:u64 = const() {"value":1}
-  zero:u64 = const() {"value":0}
+  record_one:u64 = const() {"value":1}
+  record_zero:u64 = const() {"value":0}
   expired_status:u64 = const() {"value":176}
   epoch_matches:bool = compare.eq(recorded_epoch,r_wanted)
   previous_matches:bool = compare.eq(recorded_previous,r_previous)
-  eoi_valid:bool = compare.eq(eoi,one)
-  isr_valid:bool = compare.eq(isr,zero)
+  eoi_valid:bool = compare.eq(eoi,record_one)
+  isr_valid:bool = compare.eq(isr,record_zero)
   status_valid:bool = compare.eq(status,expired_status)
   reads_ordered:bool = compare.le(recorded_reads,r_reads)
   busy_ordered:bool = compare.le(recorded_busy,r_busy)
@@ -136,8 +136,8 @@ block loaded_count(c_wanted:u64,c_limit:u64,c_loaded:u64,c_offset:u64)
   at_terminal_limit:bool = compare.eq(c_wanted,c_limit)
   branch at_terminal_limit terminal(c_loaded,c_offset) armed(c_loaded,c_offset)
 block terminal(t_loaded:u64,t_offset:u64)
-  zero:u64 = const() {"value":0}
-  terminal_zero:bool = compare.eq(t_loaded,zero)
+  terminal_expected_zero:u64 = const() {"value":0}
+  terminal_zero:bool = compare.eq(t_loaded,terminal_expected_zero)
   branch terminal_zero success(t_offset) invalid()
 block armed(a_loaded:u64,a_offset:u64)
   minimum_loaded:u64 = const() {"value":58976}

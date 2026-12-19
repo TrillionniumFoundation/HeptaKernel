@@ -1,0 +1,1085 @@
+{
+  "schema": "heptakernel.pit-rolling-snapshot-record-source-revision.v2",
+  "status": "CORRECTED_UNINVOKED_SOURCE_INDEPENDENT_REVIEW_PENDING",
+  "source": {
+    "path": "src/net_pit_rolling_snapshot_record.hepta.in",
+    "bytes": 9652,
+    "sha256": "111b6c4aabc26418162994a4fb0a2c980a6586477badf18ba737df16bdeafc97",
+    "git_blob": "f28fe044790917cd995e9780cb7b23ea6aac8da9"
+  },
+  "previous_source": {
+    "bytes": 9574,
+    "sha256": "08dae5556fff7e18e8f828137aa340a6f023d771aa3f757c29788ec9c002e640",
+    "git_blob": "6d55f6a24aedd5b913f00bfd47df34343bc6b7c2"
+  },
+  "previous_source_commit": "b13af1e1b3288a87ac071c9580d244f3b1bcd530",
+  "source_HIA_or_compiler_calls": 0,
+  "finding": "The original uncompiled source reused one/zero in different blocks in one function. The compiler uses a function-wide value table; ROOT's earlier local-only reader did not cover this rule.",
+  "primary_rule": {
+    "git_blob": "2d0d0f8cb1bedef924f623536ec57daafed2c399",
+    "definitions": [
+      "parse_function",
+      "parse_block",
+      "parse_params",
+      "read_value_name",
+      "define"
+    ],
+    "argument": "The function initializes the name/type table once, block parsing does not clear it, and define refuses an already nonzero type."
+  },
+  "exact_ordered_block_edits": [
+    {
+      "block": "locate",
+      "offset_at_step": 4776,
+      "before": "block locate(l_snapshot:readbuf,l_wanted:u64,l_capacity:u64,l_limit:u64,l_reads:u64,l_busy:u64)\n  one:u64 = const() {\"value\":1}\n  previous:u64 = int.sub.wrap(l_wanted,one)\n  turns:u64 = int.div.checked(previous,l_capacity)\n  used:u64 = int.mul.wrap(turns,l_capacity)\n  slot:u64 = int.sub.wrap(previous,used)\n  record_size:u64 = const() {\"value\":224}\n  header_size:u64 = const() {\"value\":128}\n  displacement:u64 = int.mul.wrap(slot,record_size)\n  record_offset:u64 = int.add.wrap(header_size,displacement)\n  jump record(l_snapshot,l_wanted,previous,l_limit,l_reads,l_busy,record_offset)\n",
+      "after": "block locate(l_snapshot:readbuf,l_wanted:u64,l_capacity:u64,l_limit:u64,l_reads:u64,l_busy:u64)\n  locate_one:u64 = const() {\"value\":1}\n  previous:u64 = int.sub.wrap(l_wanted,locate_one)\n  turns:u64 = int.div.checked(previous,l_capacity)\n  used:u64 = int.mul.wrap(turns,l_capacity)\n  slot:u64 = int.sub.wrap(previous,used)\n  record_size:u64 = const() {\"value\":224}\n  header_size:u64 = const() {\"value\":128}\n  displacement:u64 = int.mul.wrap(slot,record_size)\n  record_offset:u64 = int.add.wrap(header_size,displacement)\n  jump record(l_snapshot,l_wanted,previous,l_limit,l_reads,l_busy,record_offset)\n",
+      "mapping": {
+        "one": "locate_one"
+      }
+    },
+    {
+      "block": "record",
+      "offset_at_step": 5376,
+      "before": "block record(r_snapshot:readbuf,r_wanted:u64,r_previous:u64,r_limit:u64,r_reads:u64,r_busy:u64,r_offset:u64)\n  eight:u64 = const() {\"value\":8}\n  sixteen:u64 = const() {\"value\":16}\n  twenty_four:u64 = const() {\"value\":24}\n  thirty_two:u64 = const() {\"value\":32}\n  forty:u64 = const() {\"value\":40}\n  forty_eight:u64 = const() {\"value\":48}\n  fifty_six:u64 = const() {\"value\":56}\n  previous_at:u64 = int.add.wrap(r_offset,eight)\n  eoi_at:u64 = int.add.wrap(r_offset,sixteen)\n  isr_at:u64 = int.add.wrap(r_offset,twenty_four)\n  status_at:u64 = int.add.wrap(r_offset,thirty_two)\n  loaded_at:u64 = int.add.wrap(r_offset,forty)\n  record_reads_at:u64 = int.add.wrap(r_offset,forty_eight)\n  record_busy_at:u64 = int.add.wrap(r_offset,fifty_six)\n  recorded_epoch:u64 = call(r_snapshot,r_offset) {\"function\":\"pit_rolling_snapshot_load64\"}\n  recorded_previous:u64 = call(r_snapshot,previous_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  eoi:u64 = call(r_snapshot,eoi_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  isr:u64 = call(r_snapshot,isr_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  status:u64 = call(r_snapshot,status_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  loaded:u64 = call(r_snapshot,loaded_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  recorded_reads:u64 = call(r_snapshot,record_reads_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  recorded_busy:u64 = call(r_snapshot,record_busy_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  one:u64 = const() {\"value\":1}\n  zero:u64 = const() {\"value\":0}\n  expired_status:u64 = const() {\"value\":176}\n  epoch_matches:bool = compare.eq(recorded_epoch,r_wanted)\n  previous_matches:bool = compare.eq(recorded_previous,r_previous)\n  eoi_valid:bool = compare.eq(eoi,one)\n  isr_valid:bool = compare.eq(isr,zero)\n  status_valid:bool = compare.eq(status,expired_status)\n  reads_ordered:bool = compare.le(recorded_reads,r_reads)\n  busy_ordered:bool = compare.le(recorded_busy,r_busy)\n  fields_1:bool = bool.and(epoch_matches,previous_matches)\n  fields_2:bool = bool.and(fields_1,eoi_valid)\n  fields_3:bool = bool.and(fields_2,isr_valid)\n  fields_4:bool = bool.and(fields_3,status_valid)\n  fields_5:bool = bool.and(fields_4,reads_ordered)\n  fields_valid:bool = bool.and(fields_5,busy_ordered)\n  branch fields_valid loaded_count(r_wanted,r_limit,loaded,r_offset) invalid()\n",
+      "after": "block record(r_snapshot:readbuf,r_wanted:u64,r_previous:u64,r_limit:u64,r_reads:u64,r_busy:u64,r_offset:u64)\n  eight:u64 = const() {\"value\":8}\n  sixteen:u64 = const() {\"value\":16}\n  twenty_four:u64 = const() {\"value\":24}\n  thirty_two:u64 = const() {\"value\":32}\n  forty:u64 = const() {\"value\":40}\n  forty_eight:u64 = const() {\"value\":48}\n  fifty_six:u64 = const() {\"value\":56}\n  previous_at:u64 = int.add.wrap(r_offset,eight)\n  eoi_at:u64 = int.add.wrap(r_offset,sixteen)\n  isr_at:u64 = int.add.wrap(r_offset,twenty_four)\n  status_at:u64 = int.add.wrap(r_offset,thirty_two)\n  loaded_at:u64 = int.add.wrap(r_offset,forty)\n  record_reads_at:u64 = int.add.wrap(r_offset,forty_eight)\n  record_busy_at:u64 = int.add.wrap(r_offset,fifty_six)\n  recorded_epoch:u64 = call(r_snapshot,r_offset) {\"function\":\"pit_rolling_snapshot_load64\"}\n  recorded_previous:u64 = call(r_snapshot,previous_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  eoi:u64 = call(r_snapshot,eoi_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  isr:u64 = call(r_snapshot,isr_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  status:u64 = call(r_snapshot,status_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  loaded:u64 = call(r_snapshot,loaded_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  recorded_reads:u64 = call(r_snapshot,record_reads_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  recorded_busy:u64 = call(r_snapshot,record_busy_at) {\"function\":\"pit_rolling_snapshot_load64\"}\n  record_one:u64 = const() {\"value\":1}\n  record_zero:u64 = const() {\"value\":0}\n  expired_status:u64 = const() {\"value\":176}\n  epoch_matches:bool = compare.eq(recorded_epoch,r_wanted)\n  previous_matches:bool = compare.eq(recorded_previous,r_previous)\n  eoi_valid:bool = compare.eq(eoi,record_one)\n  isr_valid:bool = compare.eq(isr,record_zero)\n  status_valid:bool = compare.eq(status,expired_status)\n  reads_ordered:bool = compare.le(recorded_reads,r_reads)\n  busy_ordered:bool = compare.le(recorded_busy,r_busy)\n  fields_1:bool = bool.and(epoch_matches,previous_matches)\n  fields_2:bool = bool.and(fields_1,eoi_valid)\n  fields_3:bool = bool.and(fields_2,isr_valid)\n  fields_4:bool = bool.and(fields_3,status_valid)\n  fields_5:bool = bool.and(fields_4,reads_ordered)\n  fields_valid:bool = bool.and(fields_5,busy_ordered)\n  branch fields_valid loaded_count(r_wanted,r_limit,loaded,r_offset) invalid()\n",
+      "mapping": {
+        "one": "record_one",
+        "zero": "record_zero"
+      }
+    },
+    {
+      "block": "terminal",
+      "offset_at_step": 7931,
+      "before": "block terminal(t_loaded:u64,t_offset:u64)\n  zero:u64 = const() {\"value\":0}\n  terminal_zero:bool = compare.eq(t_loaded,zero)\n  branch terminal_zero success(t_offset) invalid()\n",
+      "after": "block terminal(t_loaded:u64,t_offset:u64)\n  terminal_expected_zero:u64 = const() {\"value\":0}\n  terminal_zero:bool = compare.eq(t_loaded,terminal_expected_zero)\n  branch terminal_zero success(t_offset) invalid()\n",
+      "mapping": {
+        "zero": "terminal_expected_zero"
+      }
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true,
+  "semantics_change": "Only consistent constant renaming in three blocks; types, operators, values, effects, edges and ABI types preserved.",
+  "function_global_unique_definitions": [
+    {
+      "function": "native_pit_rolling_snapshot_record_offset",
+      "unique_definitions": 168
+    },
+    {
+      "function": "pit_rolling_snapshot_load64",
+      "unique_definitions": 22
+    }
+  ],
+  "source_counts": {
+    "functions": 2,
+    "blocks": 14,
+    "operations": 142,
+    "control_edges": 20,
+    "private_calls": 19,
+    "maximum_byte_loads": 152,
+    "stores": 0
+  },
+  "original_derivation": {
+    "path": "validation/net-pit-rolling-snapshot-record-source-8180/source-derivation.json",
+    "git_blob": "f407f87600b0837944b9486636233017ac83ec77",
+    "bytes": 28532
+  },
+  "mathematical_argument": [
+    "Header admission gives 1<=C<=512 and E<=L<=UINT64_MAX-17.",
+    "Positive ordered query gives 0<=E-wanted<=E-1<2^64, so wrapped subtraction is exact.",
+    "E-wanted<C is equivalent to wanted in [max(1,E-C+1),E]. It excludes a stale overwritten global epoch even when its modulo slot is in bounds.",
+    "For p=wanted-1, Q=floor(p/C) gives 0<=Q*C<=p<2^64. Thus source multiply/subtract produce exactly p mod C.",
+    "The result is 128+224*slot. With 0<=slot<=511 it belongs to [128,114592], and result+224<=114816.",
+    "Every source helper read uses an offset between0 and120 or record_offset+[0,56]. Its largest actual byte index is114655, below114816; the full returned record also fits.",
+    "The helper visits index0..7 with shifts0,8,...56. A widened octet shifted by at most56 fits u64; bitwise OR combines disjoint byte lanes. The computed next_shift64 is never used by a shift instruction because next_index8 exits.",
+    "The source performs at most19 helper calls and152 byte loads, with no stores and no loop bounded by global epoch.",
+    "wanted==L and wanted<=E<=L force wanted=E=L. The header rule then forces phase3. This selected terminal record must have loaded_count0; manual stop at E<L retains the ordinary accepted count.",
+    "Successful-read and busy-count bounds <=1048576 are saved-state bounds. Native operational admission remains strict <1048576 elsewhere."
+  ],
+  "finite_examples": [
+    {
+      "capacity": "1",
+      "epoch": "0",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "1",
+      "epoch": "0",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "1",
+      "epoch": "1",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "1",
+      "epoch": "1",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "0",
+        "turns": "0",
+        "product": "0",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "1",
+      "epoch": "1",
+      "wanted": "2",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "1",
+      "epoch": "2",
+      "wanted": "0",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "1",
+      "epoch": "2",
+      "wanted": "1",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "1",
+      "epoch": "2",
+      "wanted": "2",
+      "oldest_retained": "2",
+      "admitted": true,
+      "location": {
+        "previous": "1",
+        "turns": "1",
+        "product": "1",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "1",
+      "epoch": "2",
+      "wanted": "3",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "1",
+      "epoch": "18446744073709551598",
+      "wanted": "0",
+      "oldest_retained": "18446744073709551598",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "1",
+      "epoch": "18446744073709551598",
+      "wanted": "1",
+      "oldest_retained": "18446744073709551598",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "1",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551598",
+      "oldest_retained": "18446744073709551598",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551597",
+        "turns": "18446744073709551597",
+        "product": "18446744073709551597",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "1",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551599",
+      "oldest_retained": "18446744073709551598",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "1",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551597",
+      "oldest_retained": "18446744073709551598",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "0",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "0",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "1",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "1",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "0",
+        "turns": "0",
+        "product": "0",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "2",
+      "epoch": "1",
+      "wanted": "2",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "2",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "2",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "0",
+        "turns": "0",
+        "product": "0",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "2",
+      "epoch": "2",
+      "wanted": "2",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "1",
+        "turns": "0",
+        "product": "0",
+        "slot": "1",
+        "offset": "352",
+        "end": "576"
+      }
+    },
+    {
+      "capacity": "2",
+      "epoch": "2",
+      "wanted": "3",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "3",
+      "wanted": "0",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "3",
+      "wanted": "1",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "3",
+      "wanted": "3",
+      "oldest_retained": "2",
+      "admitted": true,
+      "location": {
+        "previous": "2",
+        "turns": "1",
+        "product": "2",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "2",
+      "epoch": "3",
+      "wanted": "4",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "3",
+      "wanted": "2",
+      "oldest_retained": "2",
+      "admitted": true,
+      "location": {
+        "previous": "1",
+        "turns": "0",
+        "product": "0",
+        "slot": "1",
+        "offset": "352",
+        "end": "576"
+      }
+    },
+    {
+      "capacity": "2",
+      "epoch": "18446744073709551598",
+      "wanted": "0",
+      "oldest_retained": "18446744073709551597",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "18446744073709551598",
+      "wanted": "1",
+      "oldest_retained": "18446744073709551597",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551598",
+      "oldest_retained": "18446744073709551597",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551597",
+        "turns": "9223372036854775798",
+        "product": "18446744073709551596",
+        "slot": "1",
+        "offset": "352",
+        "end": "576"
+      }
+    },
+    {
+      "capacity": "2",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551599",
+      "oldest_retained": "18446744073709551597",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551596",
+      "oldest_retained": "18446744073709551597",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "2",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551597",
+      "oldest_retained": "18446744073709551597",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551596",
+        "turns": "9223372036854775798",
+        "product": "18446744073709551596",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "3",
+      "epoch": "0",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "0",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "1",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "1",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "0",
+        "turns": "0",
+        "product": "0",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "3",
+      "epoch": "1",
+      "wanted": "2",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "3",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "3",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "0",
+        "turns": "0",
+        "product": "0",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "3",
+      "epoch": "3",
+      "wanted": "3",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "2",
+        "turns": "0",
+        "product": "0",
+        "slot": "2",
+        "offset": "576",
+        "end": "800"
+      }
+    },
+    {
+      "capacity": "3",
+      "epoch": "3",
+      "wanted": "4",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "4",
+      "wanted": "0",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "4",
+      "wanted": "1",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "4",
+      "wanted": "4",
+      "oldest_retained": "2",
+      "admitted": true,
+      "location": {
+        "previous": "3",
+        "turns": "1",
+        "product": "3",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "3",
+      "epoch": "4",
+      "wanted": "5",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "4",
+      "wanted": "2",
+      "oldest_retained": "2",
+      "admitted": true,
+      "location": {
+        "previous": "1",
+        "turns": "0",
+        "product": "0",
+        "slot": "1",
+        "offset": "352",
+        "end": "576"
+      }
+    },
+    {
+      "capacity": "3",
+      "epoch": "18446744073709551598",
+      "wanted": "0",
+      "oldest_retained": "18446744073709551596",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "18446744073709551598",
+      "wanted": "1",
+      "oldest_retained": "18446744073709551596",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551598",
+      "oldest_retained": "18446744073709551596",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551597",
+        "turns": "6148914691236517199",
+        "product": "18446744073709551597",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "3",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551599",
+      "oldest_retained": "18446744073709551596",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551595",
+      "oldest_retained": "18446744073709551596",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "3",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551596",
+      "oldest_retained": "18446744073709551596",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551595",
+        "turns": "6148914691236517198",
+        "product": "18446744073709551594",
+        "slot": "1",
+        "offset": "352",
+        "end": "576"
+      }
+    },
+    {
+      "capacity": "511",
+      "epoch": "0",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "0",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "1",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "1",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "0",
+        "turns": "0",
+        "product": "0",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "511",
+      "epoch": "1",
+      "wanted": "2",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "511",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "511",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "0",
+        "turns": "0",
+        "product": "0",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "511",
+      "epoch": "511",
+      "wanted": "511",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "510",
+        "turns": "0",
+        "product": "0",
+        "slot": "510",
+        "offset": "114368",
+        "end": "114592"
+      }
+    },
+    {
+      "capacity": "511",
+      "epoch": "511",
+      "wanted": "512",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "512",
+      "wanted": "0",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "512",
+      "wanted": "1",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "512",
+      "wanted": "512",
+      "oldest_retained": "2",
+      "admitted": true,
+      "location": {
+        "previous": "511",
+        "turns": "1",
+        "product": "511",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "511",
+      "epoch": "512",
+      "wanted": "513",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "512",
+      "wanted": "2",
+      "oldest_retained": "2",
+      "admitted": true,
+      "location": {
+        "previous": "1",
+        "turns": "0",
+        "product": "0",
+        "slot": "1",
+        "offset": "352",
+        "end": "576"
+      }
+    },
+    {
+      "capacity": "511",
+      "epoch": "18446744073709551598",
+      "wanted": "0",
+      "oldest_retained": "18446744073709551088",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "18446744073709551598",
+      "wanted": "1",
+      "oldest_retained": "18446744073709551088",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551598",
+      "oldest_retained": "18446744073709551088",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551597",
+        "turns": "36099303471055873",
+        "product": "18446744073709551103",
+        "slot": "494",
+        "offset": "110784",
+        "end": "111008"
+      }
+    },
+    {
+      "capacity": "511",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551599",
+      "oldest_retained": "18446744073709551088",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551087",
+      "oldest_retained": "18446744073709551088",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "511",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551088",
+      "oldest_retained": "18446744073709551088",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551087",
+        "turns": "36099303471055872",
+        "product": "18446744073709550592",
+        "slot": "495",
+        "offset": "111008",
+        "end": "111232"
+      }
+    },
+    {
+      "capacity": "512",
+      "epoch": "0",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "0",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "1",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "1",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "0",
+        "turns": "0",
+        "product": "0",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "512",
+      "epoch": "1",
+      "wanted": "2",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "512",
+      "wanted": "0",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "512",
+      "wanted": "1",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "0",
+        "turns": "0",
+        "product": "0",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "512",
+      "epoch": "512",
+      "wanted": "512",
+      "oldest_retained": "1",
+      "admitted": true,
+      "location": {
+        "previous": "511",
+        "turns": "0",
+        "product": "0",
+        "slot": "511",
+        "offset": "114592",
+        "end": "114816"
+      }
+    },
+    {
+      "capacity": "512",
+      "epoch": "512",
+      "wanted": "513",
+      "oldest_retained": "1",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "513",
+      "wanted": "0",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "513",
+      "wanted": "1",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "513",
+      "wanted": "513",
+      "oldest_retained": "2",
+      "admitted": true,
+      "location": {
+        "previous": "512",
+        "turns": "1",
+        "product": "512",
+        "slot": "0",
+        "offset": "128",
+        "end": "352"
+      }
+    },
+    {
+      "capacity": "512",
+      "epoch": "513",
+      "wanted": "514",
+      "oldest_retained": "2",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "513",
+      "wanted": "2",
+      "oldest_retained": "2",
+      "admitted": true,
+      "location": {
+        "previous": "1",
+        "turns": "0",
+        "product": "0",
+        "slot": "1",
+        "offset": "352",
+        "end": "576"
+      }
+    },
+    {
+      "capacity": "512",
+      "epoch": "18446744073709551598",
+      "wanted": "0",
+      "oldest_retained": "18446744073709551087",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "18446744073709551598",
+      "wanted": "1",
+      "oldest_retained": "18446744073709551087",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551598",
+      "oldest_retained": "18446744073709551087",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551597",
+        "turns": "36028797018963967",
+        "product": "18446744073709551104",
+        "slot": "493",
+        "offset": "110560",
+        "end": "110784"
+      }
+    },
+    {
+      "capacity": "512",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551599",
+      "oldest_retained": "18446744073709551087",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551086",
+      "oldest_retained": "18446744073709551087",
+      "admitted": false,
+      "location": null
+    },
+    {
+      "capacity": "512",
+      "epoch": "18446744073709551598",
+      "wanted": "18446744073709551087",
+      "oldest_retained": "18446744073709551087",
+      "admitted": true,
+      "location": {
+        "previous": "18446744073709551086",
+        "turns": "36028797018963966",
+        "product": "18446744073709550592",
+        "slot": "494",
+        "offset": "110784",
+        "end": "111008"
+      }
+    }
+  ],
+  "finite_example_count": 94,
+  "finite_example_scope": "Original pure integer tuples retained; HIA not evaluated.",
+  "unpublished_name_draft_failure": {
+    "status": "REJECTED_UNPUBLISHED_TEXT_REVISION",
+    "original_tool_result": "Script failed; duplicate function-wide SSA native_pit_rolling_snapshot_record_offset:terminal_zero",
+    "cause": "The proposed constant rename terminal_zero collided with the already existing boolean result of the same name. The duplicate-name checker refused before any new source, file or ref was saved.",
+    "HIA_or_compiler_calls": 0,
+    "new_source_or_ref_published": false
+  },
+  "remaining_obligations": [
+    "Independent complete-source review.",
+    "A dedicated byte/syntax checker under a new separately reviewed recipe, if introduced.",
+    "Compiler/link-view profile and readbuf ABI qualification; no old component result transfers.",
+    "Immutable snapshot capture and source/clock-generation provenance.",
+    "Full native frame bytes and corresponding hardware events, complete history outside the retained ring, and concurrent snapshot protocol."
+  ]
+}

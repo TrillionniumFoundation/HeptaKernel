@@ -1,0 +1,176 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_pit_rolling_snapshot_record_offset)
+fn native_pit_rolling_snapshot_record_offset(snapshot:readbuf,wanted_epoch:u64) -> (u64) effects(read,trap) entry(shape)
+block shape(snapshot:readbuf,wanted_epoch:u64)
+  snapshot_size:usize = buffer.len(snapshot)
+  required_size:usize = const() {"value":114816}
+  complete_snapshot:bool = compare.eq(snapshot_size,required_size)
+  branch complete_snapshot header(snapshot,wanted_epoch) invalid()
+block header(h_snapshot:readbuf,h_wanted:u64)
+  magic_at:u64 = const() {"value":0}
+  phase_at:u64 = const() {"value":8}
+  epoch_at:u64 = const() {"value":16}
+  period_at:u64 = const() {"value":24}
+  capacity_at:u64 = const() {"value":32}
+  reads_at:u64 = const() {"value":40}
+  last_read_at:u64 = const() {"value":48}
+  busy_at:u64 = const() {"value":96}
+  limit_at:u64 = const() {"value":104}
+  reserved_first_at:u64 = const() {"value":112}
+  reserved_last_at:u64 = const() {"value":120}
+  magic:u64 = call(h_snapshot,magic_at) {"function":"pit_rolling_snapshot_load64"}
+  phase:u64 = call(h_snapshot,phase_at) {"function":"pit_rolling_snapshot_load64"}
+  epoch:u64 = call(h_snapshot,epoch_at) {"function":"pit_rolling_snapshot_load64"}
+  period:u64 = call(h_snapshot,period_at) {"function":"pit_rolling_snapshot_load64"}
+  capacity:u64 = call(h_snapshot,capacity_at) {"function":"pit_rolling_snapshot_load64"}
+  reads:u64 = call(h_snapshot,reads_at) {"function":"pit_rolling_snapshot_load64"}
+  last_read:u64 = call(h_snapshot,last_read_at) {"function":"pit_rolling_snapshot_load64"}
+  busy:u64 = call(h_snapshot,busy_at) {"function":"pit_rolling_snapshot_load64"}
+  limit:u64 = call(h_snapshot,limit_at) {"function":"pit_rolling_snapshot_load64"}
+  reserved_first:u64 = call(h_snapshot,reserved_first_at) {"function":"pit_rolling_snapshot_load64"}
+  reserved_last:u64 = call(h_snapshot,reserved_last_at) {"function":"pit_rolling_snapshot_load64"}
+  expected_magic:u64 = const() {"value":1346982994}
+  active_phase:u64 = const() {"value":2}
+  stopped_phase:u64 = const() {"value":3}
+  expected_period:u64 = const() {"value":60000}
+  first_capacity:u64 = const() {"value":1}
+  last_capacity:u64 = const() {"value":512}
+  first_limit:u64 = const() {"value":1}
+  last_limit:u64 = const() {"value":18446744073709551598}
+  maximum_count:u64 = const() {"value":1048576}
+  zero:u64 = const() {"value":0}
+  magic_valid:bool = compare.eq(magic,expected_magic)
+  phase_low:bool = compare.ge(phase,active_phase)
+  phase_high:bool = compare.le(phase,stopped_phase)
+  period_valid:bool = compare.eq(period,expected_period)
+  capacity_low:bool = compare.ge(capacity,first_capacity)
+  capacity_high:bool = compare.le(capacity,last_capacity)
+  limit_low:bool = compare.ge(limit,first_limit)
+  limit_high:bool = compare.le(limit,last_limit)
+  epoch_bounded:bool = compare.le(epoch,limit)
+  last_read_bounded:bool = compare.le(last_read,epoch)
+  reads_bounded:bool = compare.le(reads,maximum_count)
+  busy_bounded:bool = compare.le(busy,maximum_count)
+  first_reserved_zero:bool = compare.eq(reserved_first,zero)
+  last_reserved_zero:bool = compare.eq(reserved_last,zero)
+  is_stopped:bool = compare.eq(phase,stopped_phase)
+  epoch_active:bool = compare.lt(epoch,limit)
+  phase_epoch_valid:bool = bool.or(is_stopped,epoch_active)
+  valid_1:bool = bool.and(magic_valid,phase_low)
+  valid_2:bool = bool.and(valid_1,phase_high)
+  valid_3:bool = bool.and(valid_2,period_valid)
+  valid_4:bool = bool.and(valid_3,capacity_low)
+  valid_5:bool = bool.and(valid_4,capacity_high)
+  valid_6:bool = bool.and(valid_5,limit_low)
+  valid_7:bool = bool.and(valid_6,limit_high)
+  valid_8:bool = bool.and(valid_7,epoch_bounded)
+  valid_9:bool = bool.and(valid_8,last_read_bounded)
+  valid_10:bool = bool.and(valid_9,reads_bounded)
+  valid_11:bool = bool.and(valid_10,busy_bounded)
+  valid_12:bool = bool.and(valid_11,first_reserved_zero)
+  valid_13:bool = bool.and(valid_12,last_reserved_zero)
+  valid:bool = bool.and(valid_13,phase_epoch_valid)
+  branch valid query(h_snapshot,h_wanted,epoch,capacity,limit,reads,busy) invalid()
+block query(q_snapshot:readbuf,q_wanted:u64,q_epoch:u64,q_capacity:u64,q_limit:u64,q_reads:u64,q_busy:u64)
+  first_epoch:u64 = const() {"value":1}
+  positive:bool = compare.ge(q_wanted,first_epoch)
+  published:bool = compare.le(q_wanted,q_epoch)
+  eligible:bool = bool.and(positive,published)
+  branch eligible window(q_snapshot,q_wanted,q_epoch,q_capacity,q_limit,q_reads,q_busy) invalid()
+block window(w_snapshot:readbuf,w_wanted:u64,w_epoch:u64,w_capacity:u64,w_limit:u64,w_reads:u64,w_busy:u64)
+  age:u64 = int.sub.wrap(w_epoch,w_wanted)
+  retained:bool = compare.lt(age,w_capacity)
+  branch retained locate(w_snapshot,w_wanted,w_capacity,w_limit,w_reads,w_busy) invalid()
+block locate(l_snapshot:readbuf,l_wanted:u64,l_capacity:u64,l_limit:u64,l_reads:u64,l_busy:u64)
+  one:u64 = const() {"value":1}
+  previous:u64 = int.sub.wrap(l_wanted,one)
+  turns:u64 = int.div.checked(previous,l_capacity)
+  used:u64 = int.mul.wrap(turns,l_capacity)
+  slot:u64 = int.sub.wrap(previous,used)
+  record_size:u64 = const() {"value":224}
+  header_size:u64 = const() {"value":128}
+  displacement:u64 = int.mul.wrap(slot,record_size)
+  record_offset:u64 = int.add.wrap(header_size,displacement)
+  jump record(l_snapshot,l_wanted,previous,l_limit,l_reads,l_busy,record_offset)
+block record(r_snapshot:readbuf,r_wanted:u64,r_previous:u64,r_limit:u64,r_reads:u64,r_busy:u64,r_offset:u64)
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twenty_four:u64 = const() {"value":24}
+  thirty_two:u64 = const() {"value":32}
+  forty:u64 = const() {"value":40}
+  forty_eight:u64 = const() {"value":48}
+  fifty_six:u64 = const() {"value":56}
+  previous_at:u64 = int.add.wrap(r_offset,eight)
+  eoi_at:u64 = int.add.wrap(r_offset,sixteen)
+  isr_at:u64 = int.add.wrap(r_offset,twenty_four)
+  status_at:u64 = int.add.wrap(r_offset,thirty_two)
+  loaded_at:u64 = int.add.wrap(r_offset,forty)
+  record_reads_at:u64 = int.add.wrap(r_offset,forty_eight)
+  record_busy_at:u64 = int.add.wrap(r_offset,fifty_six)
+  recorded_epoch:u64 = call(r_snapshot,r_offset) {"function":"pit_rolling_snapshot_load64"}
+  recorded_previous:u64 = call(r_snapshot,previous_at) {"function":"pit_rolling_snapshot_load64"}
+  eoi:u64 = call(r_snapshot,eoi_at) {"function":"pit_rolling_snapshot_load64"}
+  isr:u64 = call(r_snapshot,isr_at) {"function":"pit_rolling_snapshot_load64"}
+  status:u64 = call(r_snapshot,status_at) {"function":"pit_rolling_snapshot_load64"}
+  loaded:u64 = call(r_snapshot,loaded_at) {"function":"pit_rolling_snapshot_load64"}
+  recorded_reads:u64 = call(r_snapshot,record_reads_at) {"function":"pit_rolling_snapshot_load64"}
+  recorded_busy:u64 = call(r_snapshot,record_busy_at) {"function":"pit_rolling_snapshot_load64"}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  expired_status:u64 = const() {"value":176}
+  epoch_matches:bool = compare.eq(recorded_epoch,r_wanted)
+  previous_matches:bool = compare.eq(recorded_previous,r_previous)
+  eoi_valid:bool = compare.eq(eoi,one)
+  isr_valid:bool = compare.eq(isr,zero)
+  status_valid:bool = compare.eq(status,expired_status)
+  reads_ordered:bool = compare.le(recorded_reads,r_reads)
+  busy_ordered:bool = compare.le(recorded_busy,r_busy)
+  fields_1:bool = bool.and(epoch_matches,previous_matches)
+  fields_2:bool = bool.and(fields_1,eoi_valid)
+  fields_3:bool = bool.and(fields_2,isr_valid)
+  fields_4:bool = bool.and(fields_3,status_valid)
+  fields_5:bool = bool.and(fields_4,reads_ordered)
+  fields_valid:bool = bool.and(fields_5,busy_ordered)
+  branch fields_valid loaded_count(r_wanted,r_limit,loaded,r_offset) invalid()
+block loaded_count(c_wanted:u64,c_limit:u64,c_loaded:u64,c_offset:u64)
+  at_terminal_limit:bool = compare.eq(c_wanted,c_limit)
+  branch at_terminal_limit terminal(c_loaded,c_offset) armed(c_loaded,c_offset)
+block terminal(t_loaded:u64,t_offset:u64)
+  zero:u64 = const() {"value":0}
+  terminal_zero:bool = compare.eq(t_loaded,zero)
+  branch terminal_zero success(t_offset) invalid()
+block armed(a_loaded:u64,a_offset:u64)
+  minimum_loaded:u64 = const() {"value":58976}
+  maximum_loaded:u64 = const() {"value":60000}
+  loaded_low:bool = compare.ge(a_loaded,minimum_loaded)
+  loaded_high:bool = compare.le(a_loaded,maximum_loaded)
+  loaded_valid:bool = bool.and(loaded_low,loaded_high)
+  branch loaded_valid success(a_offset) invalid()
+block success(s_offset:u64)
+  ret(s_offset)
+block invalid()
+  failure:u64 = const() {"value":18446744073709551615}
+  ret(failure)
+end
+fn pit_rolling_snapshot_load64(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first_index:u64 = const() {"value":0}
+  first_shift:u64 = const() {"value":0}
+  initial:u64 = const() {"value":0}
+  jump byte(snapshot,offset,first_index,first_shift,initial)
+block byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_shift:u64,b_value:u64)
+  absolute:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(absolute) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  wide_octet:u64 = int.cast(octet) {"mode":"wrap"}
+  positioned:u64 = int.shl.checked(wide_octet,b_shift)
+  combined:u64 = bit.or(b_value,positioned)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  next_index:u64 = int.add.wrap(b_index,one)
+  next_shift:u64 = int.add.wrap(b_shift,eight)
+  more:bool = compare.lt(next_index,eight)
+  branch more byte(b_snapshot,b_offset,next_index,next_shift,combined) done(combined)
+block done(d_value:u64)
+  ret(d_value)
+end
