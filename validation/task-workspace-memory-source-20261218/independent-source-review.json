@@ -1,0 +1,43 @@
+{
+  "binding": "Three complete pinned objects, four export addresses, sealed shared-library bytes and complete loaded text are compared before and after each subject call.",
+  "finding": {
+    "description": "The root variable from the argument-building for loop keeps the final retired ctypes allocation alive after owners deletion and roots=[]; it survives until the next argument loop reassigns root.",
+    "effect": "A following fresh check may temporarily retain 90176 payload bytes, above the stated max_live_payload_bytes=81984 ledger bound.",
+    "function": "execute",
+    "path": "tests/test_default_task_workspace_memory.py",
+    "resolution": "Author inserted del root immediately after argument construction; owners and roots retain active inputs and the last loop-local allocation reference no longer survives retirement.",
+    "resolved_in_current_reviewed_bytes": true,
+    "suggestion": "Delete the loop root reference after argument construction, while owners and roots still retain every active argument."
+  },
+  "full_linux_acceptance": "HOLD",
+  "guest_executions": 0,
+  "lifetime": "Whole prior root bytes, same addresses, complete guards, dormant roots and post-validation retirement are checked; the identified loop-local reference is now explicitly deleted before subject entry.",
+  "provider_order": "Shape and admitted-boot predicates precede writes; check selected header precedes complete snapshot freshness; E820 precedes reservation; malformed later provider rows retain precedence over an earlier overlap; sorted usable union matches the original repeated coverage walk.",
+  "runtime_qualified": false,
+  "schema": "heptakernel.independent-source-review.v1",
+  "scope": "read-only source review; no native or guest execution",
+  "source_inputs": {
+    "docs/native-default-task-workspace-memory-host.md": {
+      "bytes": 5328,
+      "path": "/workspace/scratch/7acdd43d4c4d/HeptaKernel-tasks/docs/native-default-task-workspace-memory-host.md",
+      "sha256": "624a1fbed65febed64d52b09f5a6809759ccd201c1bd9b6a6276d822e2a1f571"
+    },
+    "tests/default_task_workspace_memory_cases.py": {
+      "bytes": 14503,
+      "path": "/workspace/scratch/7acdd43d4c4d/HeptaKernel-tasks/tests/default_task_workspace_memory_cases.py",
+      "sha256": "6bf4925216c943453c0e5400c8964ab1dc2f06f7d17e02e3270e0f37edf83bba"
+    },
+    "tests/default_task_workspace_memory_oracle.py": {
+      "bytes": 8335,
+      "path": "/workspace/scratch/7acdd43d4c4d/HeptaKernel-tasks/tests/default_task_workspace_memory_oracle.py",
+      "sha256": "9f67f67ba75e24257eff0e10fa1d1c0673a86f5f4ab9e43861cdf9c8b088115d"
+    },
+    "tests/test_default_task_workspace_memory.py": {
+      "bytes": 41298,
+      "path": "/workspace/scratch/7acdd43d4c4d/HeptaKernel-tasks/tests/test_default_task_workspace_memory.py",
+      "sha256": "ea93d061416be8b32cad57d005e814d07974372492cc709aee65a7d5c6cfd90f"
+    }
+  },
+  "status": "REVIEWED_FINDING_CORRECTED",
+  "subject_calls": 0
+}
