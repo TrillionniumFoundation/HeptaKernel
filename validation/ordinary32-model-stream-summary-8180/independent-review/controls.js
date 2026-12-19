@@ -1,0 +1,30 @@
+function verifyModelSummaryRelations(summary,emitter,processHelper,fstatHelper,pathHelper,newHelper,H){
+ const checks=[],need=(ok,name)=>{if(!ok)throw Error(name);checks.push({name,pass:true});};
+ const id=s=>H.identityData(H.utf8Data(s));
+ need(id(summary).git_blob==="833e6349ab52232f862c0d989c3e48b552353f77","whole summary source identity");
+ need(id(emitter).git_blob==="584cacc73d402eac27b28ea53a2f88b74acad48a","whole frozen emitter identity");
+ need(8+8*8+6*8===120&&summary.includes("HEADER_BYTES = 120"),"complete magic/eight-word/six-word header is120B");
+ need(emitter.includes('header = b"HIAFCASE" + struct.pack("<8Q", 1, case["index"], len(label),')&&summary.includes('struct.unpack_from("<8Q", payload, 8)'),"eight-word encoder/summary header extent agrees");
+ need(emitter.includes('struct.pack("<6Q", *(len(raw) for raw in roots))')&&summary.includes('struct.unpack_from("<6Q", payload, 72)'),"six complete root extents start at byte72");
+ need(summary.includes("ROOT_BYTES = (160, 4096, 13712)")&&emitter.includes("CONTEXT_BYTES = 13712")&&emitter.includes("ROOT_BYTES = (160, 4096, CONTEXT_BYTES)"),"same frame/user/context physical root lengths");
+ need(summary.includes('extents == ROOT_BYTES + ROOT_BYTES')&&emitter.includes('roots = case["before"] + case["expected"]'),"all three before and all three expected roots in order");
+ need(summary.includes("len(payload) == HEADER_BYTES + label_bytes + sum(extents)"),"whole encoded record has exact EOF");
+ need(summary.includes('self.digest.update(payload)')&&emitter.includes('digest.update(payload)'),"both independent digests cover the whole encoded record");
+ need(summary.includes('emitter_report.get("wire_sha256") == self.digest.hexdigest()'),"whole stream digest checked at terminal");
+ need(summary.includes("MAX_CASES = 8192")&&emitter.includes("MAX_CASES = 8192")&&summary.includes("MAX_ROOT_BYTES = 384 << 20")&&emitter.includes("MAX_EXPECTED_ROOT_BYTES = 384 << 20")&&summary.includes("MAX_WIRE_BYTES = 400 << 20")&&emitter.includes("MAX_WIRE_BYTES = 400 << 20"),"same explicit finite cases/root/wire ceilings");
+ need(summary.includes('label.encode("utf-8") == encoded and "\\0" not in label and label not in self.labels'),"canonical complete unique label check");
+ const base=["ordinary_calls","shape_refusals","frame_refusals","identity_calls","exit_calls","cleanup_refusals","stopped_refusals"];
+ const block=summary.slice(summary.indexOf("BASE_COUNTERS ="),summary.indexOf("\n\n\ndef need"));
+ need(base.every(n=>block.includes('"'+n+'"')&&emitter.includes('"'+n+'"')),"all seven original base counter names retained");
+ need(base.slice(3).every(n=>processHelper.includes("report['"+n+"']+=1")),"process helper increments the same four base families");
+ need(summary.includes('count(counters.get("fstat_calls"), "fstat model count")')&&fstatHelper.includes("report['fstat_calls'] = calls"),"fstat complete bridge count agrees");
+ need(summary.includes('for name in ("path_stat", "newfstatat"):')&&summary.includes('counters[name].get("bridge_calls")'),"both metadata helpers use bridge_calls,not metadata requests");
+ need(pathHelper.includes("report['path_stat'] = dict(bridge_calls=calls,")&&pathHelper.includes("calls += 1"),"pathname helper one bridge counter per emitted case");
+ need(newHelper.includes("report['newfstatat'] = dict(bridge_calls=calls,")&&newHelper.includes("calls += 1"),"newfstatat helper one bridge counter per emitted case");
+ need(summary.includes("accounted == self.cases and self.cases > 0")&&summary.includes("type(value) is int and 0 <= value <= MAX_CASES"),"integer bounded family accounting equals positive complete case count");
+ const finish=summary.slice(summary.indexOf("    def finish("));
+ need(finish.indexOf("self.sealed = True")<finish.indexOf("type(emitter_report) is dict"),"first terminal attempt seals the stream before report validation");
+ need(JSON.stringify(summary.split("\n").filter(l=>/^(?:from|import) /.test(l)))===JSON.stringify(["from __future__ import annotations","import hashlib","import struct"]),"exact data-only import surface");
+ need(summary.includes('"status": "COMPLETE_MODEL_EXPECTATION_STREAM_ONLY"')&&summary.includes('"native_qualified": False, "runtime_qualified": False')&&summary.includes('"case_root_archives_written": 0, "native_calls": 0, "gate_calls": 0'),"result remains model expectations only without root archives or native qualification");
+ return {schema:"heptakernel.ordinary32-model-summary-independent-source-controls.v1",status:"PURE_SOURCE_RELATIONS_PASS",checks,total:checks.length,source:id(summary),emitter:id(emitter),helper_sources:[processHelper,fstatHelper,pathHelper,newHelper].map(id),Python_or_model_or_subject_calls:0,limitation:"Literal/source-interface relations only; no Python stream parser,model fixture or actual expectation stream was executed."};
+}
