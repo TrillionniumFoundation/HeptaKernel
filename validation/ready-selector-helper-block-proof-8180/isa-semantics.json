@@ -1,0 +1,172 @@
+{
+  "schema": "heptakernel.ready-helper-explicit-isa-projection.v1",
+  "scope": "An explicit, reviewed mathematical projection for the fixed 328 decoded instructions. Not a general x86 implementation or a checked hardware specification.",
+  "primary_references": {
+    "intel_index": "https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html",
+    "intel_registers": "https://cdrdv2-public.intel.com/835781/325462-sdm-vol-1-2abcd-3abcd-4.pdf#page=77",
+    "intel_instructions": "https://cdrdv2-public.intel.com/671110/325383-sdm-vol-2abcd.pdf",
+    "intel_shifts": "https://cdrdv2-public.intel.com/671110/325383-sdm-vol-2abcd.pdf#page=1336"
+  },
+  "register_rules": {
+    "qword_write": "Replace the complete 64-bit GPR.",
+    "dword_write": "Replace bits 0..31 and zero bits 32..63 (Intel SDM Vol.1 section 3.4.1.1).",
+    "byte_write": "Replace bits 0..7 and preserve bits 8..63.",
+    "MOVZX": "Read the low byte, zero extend into the dword destination, whose write also clears high 32 bits.",
+    "LEA": "Compute an address without reading memory; only the observed unindexed forms are admitted."
+  },
+  "memory_rules": {
+    "cell_bits": 64,
+    "endianness": "little",
+    "relative_offset_multiple": 8,
+    "physical_base_alignment": "Not required by the cell separation argument; every actual access must complete normally.",
+    "partial_overlap": "Distinct cells within a region cannot overlap. Separate symbolic regions require actual whole-range nonaliasing, including the complete activation/control ranges, as an external premise.",
+    "stack_probe": "Each mov (%rsp),%rax is a real read at the allocated frame bottom and is not elided.",
+    "all_activation_memory": {
+      "f38_and_nested_f39": {
+        "coordinates": "relative to f38 RBP",
+        "parent_locals": [
+          -1376,
+          0
+        ],
+        "parent_saved_BP": [
+          0,
+          8
+        ],
+        "parent_incoming_return": [
+          8,
+          16
+        ],
+        "nested_CALL_return": [
+          -1384,
+          -1376
+        ],
+        "nested_saved_parent_BP": [
+          -1392,
+          -1384
+        ],
+        "nested_f39_locals": [
+          -2192,
+          -1392
+        ],
+        "covered_span": [
+          -2192,
+          16
+        ]
+      },
+      "standalone_f39": {
+        "coordinates": "relative to f39 RBP",
+        "locals": [
+          -800,
+          0
+        ],
+        "saved_BP": [
+          0,
+          8
+        ],
+        "incoming_return": [
+          8,
+          16
+        ],
+        "covered_span": [
+          -800,
+          16
+        ]
+      },
+      "scope": "Every activation/control byte, including read-only incoming return cells. External argument/result regions must be disjoint from this complete set, not merely from the write footprint."
+    },
+    "may_write_footprint": {
+      "coordinates": "relative to f38 RBP except external output",
+      "parent_locals": [
+        -1376,
+        0
+      ],
+      "parent_saved_BP": [
+        0,
+        8
+      ],
+      "nested_CALL_return": [
+        -1384,
+        -1376
+      ],
+      "nested_saved_parent_BP": [
+        -1392,
+        -1384
+      ],
+      "nested_f39_locals": [
+        -2192,
+        -1392
+      ],
+      "nested_result": [
+        -864,
+        -856
+      ],
+      "external_result": {
+        "region": "output",
+        "offset": 0,
+        "bytes": 8
+      },
+      "scope": "Conservative complete transitive footprint. Child frame and control-cell writes are included, not inferred absent from the caller-only write list."
+    }
+  },
+  "flag_rules": {
+    "CMP": "CF=(unsigned lhs<rhs), ZF=(lhs==rhs); destination unchanged.",
+    "TEST": "CF=0; ZF=((lhs & rhs)==0); destination unchanged.",
+    "AND": "Result=lhs & rhs; CF=0; ZF=(result==0).",
+    "ADD_SUB": "Result modulo 2^64. CF is unsigned carry/borrow, ZF tests the modular result; other flags are outside the observed projection.",
+    "SETcc_Jcc": {
+      "B": "CF",
+      "BE": "CF or ZF",
+      "E": "ZF",
+      "NE": "not ZF"
+    },
+    "shifts": "REX.W shift counts use low6(CL). The current path must already imply full unsigned RCX<64, establishing equality with the HIA checked count. After each shift the checker forgets CF/ZF conservatively. A later observation requires a new modeled writer; it does not assume shifts preserve flags or overwrite undefined flags.",
+    "CALL": "CALL instruction flags and callee effects are distinct. The combined callee summary discards caller-saved GPRs and flags. No final caller-saved or flags preservation is promised."
+  },
+  "control_rules": {
+    "relative_targets": "Raw immediate bytes are independently interpreted as signed displacement; target=text_next+signed_displacement. Decoder unsigned/effective annotations are checked losslessly, with effective value modulo 2^64.",
+    "code_mapping": "Uniform code_bias+text_offset, without wrap.",
+    "near_call_return": "Normal near CALL pushes the following instruction address; f39 BP/SP/control relations instantiate that address and restore caller state. CET shadow stack must be disabled.",
+    "terminals": "All UD2/RET edges are accounted. The three UD2 shift guards are shown unreachable from typed HIA function entry by source interval reasoning and f39's constant count one.",
+    "asynchronous_effects": "Excluded by explicit premises: interrupts, signals, reentry, concurrent mutation and faults."
+  },
+  "structural_integer_lemmas": [
+    {
+      "name": "low32_add",
+      "statement": "low32((a+b) mod 2^64) = (low32(a)+low32(b)) mod 2^32"
+    },
+    {
+      "name": "checked_hardware_shift_count",
+      "statement": "For unsigned c<64, (low8(c)&63)=c."
+    },
+    {
+      "name": "f39_rank",
+      "statement": "For positive unsigned w, floor(w/2)<w; its bit length drops by one. At most 64 advances reach zero from a u64 word."
+    }
+  ],
+  "instruction_histogram": {
+    "push": 2,
+    "mov": 216,
+    "sub": 5,
+    "movabs": 17,
+    "cmp": 12,
+    "setb": 2,
+    "movzbl": 9,
+    "setbe": 1,
+    "and": 6,
+    "test": 7,
+    "je": 7,
+    "jmp": 16,
+    "sete": 4,
+    "jb": 3,
+    "ud2": 3,
+    "shr": 2,
+    "setne": 2,
+    "add": 2,
+    "shl": 1,
+    "lea": 2,
+    "call": 1,
+    "leave": 4,
+    "ret": 4
+  },
+  "trust_boundary": "The checker source, this explicit ISA projection, the separately reviewed raw-byte decoder, and the concrete memory/execution premises form the trusted boundary. No external theorem prover or concrete target run is used."
+}
