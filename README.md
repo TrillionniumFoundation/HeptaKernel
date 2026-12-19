@@ -77,8 +77,9 @@ moves device clearing, readiness, phase 3 and the snapshot count into HIA.
 Its copied production transport passed 256 native calls and 128 actual-root
 reuses; independent saved-data readback passed. The original fresh build and 24-campaign workflow at this frozen source have
 completed with an authoritative process exit 0 and complete, durable output.
-The final canonical report is being independently read back for publication;
-no previous-source executions are counted as a fresh runtime96 run.
+GitHub run [50291831918](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50291831918)
+completed successfully at that exact source with 96 objects, 24 campaigns and
+42 actual guest boots. Its execution credit remains attached to that source.
 
 The import-preparation component is published in
 [`f1aee20b`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/f1aee20bebcd18a359fb4d17822a8b9f1fd98ed9).
@@ -96,8 +97,16 @@ through the production builder, image binding, shared qualification reader and
 12 workflow profiles. Its bounded static fixture passed two ELF encodings,
 26 assembly CALL sites and 18 rejected custody/physical controls while retaining
 the original native objects. That fixture contains 10 objects and executes no
-native or guest code. The fresh full 97-object image, its four stack proofs,
-27 focused campaigns and the current-image 82-target matrix remain to run.
+native or guest code. The fresh full 97-object image and all 27 focused campaigns
+have now passed at source
+[`61aaef44`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/61aaef44a4035141cdaa0827238610fbf999b045),
+including four unchanged-capacity stack proofs, 42 actual guest boots,
+1,074 syscalls and 1,068 completed returns. Main was fast-forwarded to that exact
+qualified commit, retaining the runtime95 evidence commits. The
+[completed-job readback](validation/native-disk-init-runtime97-qualified-20261218/README.md)
+preserves the original job log, all successful step conclusions and the canonical
+report identity. The separate current-image 82-target matrix is tracked in
+[run 50422014620](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50422014620).
 The [integration source and evidence](validation/native-disk-init-import-prepare-integration-20261218/README.md)
 keep component, transport, static and full-runtime results separate.
 
