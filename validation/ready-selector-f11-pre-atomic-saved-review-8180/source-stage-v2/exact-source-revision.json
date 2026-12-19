@@ -1,0 +1,61 @@
+{
+  "schema": "heptakernel.f11-saved-review-v2-exact-source-revision.v1",
+  "prior_source": {
+    "bytes": 61842,
+    "sha256": "30d95ffbda34b4cb22926e4540037c076696c181984792e4a5f62025dc73b12c",
+    "git_blob": "5dca2db2f38682821a21904e3ac099301e2dac28"
+  },
+  "new_source": {
+    "bytes": 63109,
+    "sha256": "b5cd72c46fd97977a42d2fcc159404f599250309403986f4daf073ee237059bb",
+    "git_blob": "6dedcd053bfd0a76656f73c3eb76678517f6d291"
+  },
+  "retained_first_failure_READY": {
+    "bytes": 2968,
+    "sha256": "b1f4844587ae85f7c4d8bd721021a9a0dd08554fcdefd2808d14d20a3d7b0e7f",
+    "git_blob": "39367ff7fcfced23a29cb5fc9a8024ab4be16d19"
+  },
+  "original_chunk": "53ac2d",
+  "changes": [
+    {
+      "before": "OUTPUT = BASE / \"data-01\"",
+      "after": "OUTPUT = BASE / \"data-02\"",
+      "reason": "fresh observation directory"
+    },
+    {
+      "before": "def original_binding(",
+      "after": "def decoder_edge_pairs(rows):\n    \"\"\"Normalize only the three frozen decoder RET endpoint spellings.\"\"\"\n    need(isinstance(rows, list), \"decoder edge list\")\n    mapped, returns = [], set()\n    for row in rows:\n        need(type(row[\"from\"]) is int, \"decoder edge origin exact integer\")\n        need(row[\"to\"] != \"return\", \"decoder must retain its original RET spelling\")\n        if row[\"to\"] == \"return_to_caller\":\n            need(set(row) == {\"from\",\"to\",\"kind\",\"coverage\",\"target_decoded_here\",\"return_address_and_CET_validity_proved\"},\n                 \"complete frozen decoder RET record fields\")\n            need(row[\"from\"] in (19921,19961,20001) and row[\"from\"] not in returns\n                 and row[\"kind\"] == \"return\" and row[\"coverage\"] == \"architectural_return_boundary\"\n                 and row[\"target_decoded_here\"] is False\n                 and row[\"return_address_and_CET_validity_proved\"] is False,\n                 \"exact original RET boundary and retained normal-return/CET limitations\")\n            returns.add(row[\"from\"])\n            mapped.append({**row,\"to\":\"return\"})\n        else:\n            mapped.append(row)\n    need(returns == {19921,19961,20001}, \"all three original decoder RET records\")\n    return edge_pairs(mapped)\n\ndef original_binding(",
+      "reason": "add explicit decoder-only endpoint normalization"
+    },
+    {
+      "before": "edges == edge_pairs(decoder[\"graph\"][\"edges\"])",
+      "after": "edges == decoder_edge_pairs(decoder[\"graph\"][\"edges\"])",
+      "reason": "only the full decoder graph uses its endpoint adapter"
+    },
+    {
+      "before": "method_path == BASE/\"review_saved_f11.py\"",
+      "after": "method_path == BASE/\"review_saved_f11_v2.py\"",
+      "reason": "distinct fixed new source path"
+    }
+  ],
+  "whole_forward_and_inverse_equal": true,
+  "original_edge_pairs_and_proof_graph_schema_unchanged": true,
+  "unchanged_fixed_eighteen_inputs": true,
+  "old_source_not_repeated": true,
+  "new_source_calls": 0,
+  "known_schema": {
+    "decoder_returns": [
+      19921,
+      19961,
+      20001
+    ],
+    "decoder_terminal": "return_to_caller",
+    "proof_terminal": "return",
+    "proof_boundary": "pre_LOCK_boundary",
+    "graph_sizes": {
+      "complete": 344,
+      "selected": 316
+    }
+  },
+  "scope": "Decoder boundary spelling normalization after strict complete record checks; no change to the instruction transfer, trace, flags, entry, arithmetic, premise, original-terminal or resource checks."
+}

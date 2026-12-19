@@ -1,0 +1,11 @@
+# f11 saved-data reader v2: reviewed endpoint representation
+
+This is a distinct, uncalled source revision of the independent saved-data reader. The first source 5dca2db2f38682821a21904e3ac099301e2dac28 failed once in chunk 53ac2d; the complete failure and all nineteen equal postreads remain in READY 39367ff7fcfced23a29cb5fc9a8024ab4be16d19. That source is never repeated.
+
+The new source adds one decoder-only endpoint normalizer. It accepts exactly the three original decoder RET records at offsets 19921, 19961 and 20001 after checking every record field, return kind, boundary coverage, false target-decoded flag and false return-address/CET qualification. Only then does it copy each record with internal endpoint spelling `return`. Input dictionaries are unchanged. The proof graph still requires its original `return` / `#UD` / `pre_LOCK_boundary` schema. This does not supply return-address validity, successful instruction completion or any machine semantic conclusion.
+
+The complete source revision has four exact reversible spans: the one new helper, its decoder-graph call, the distinct fixed source path and fresh output directory. All eighteen original input triples and paths, original proof/decoder custody checks, source/trace/flags/memory/entry checks, integer parsing, limits and failure retention are unchanged. The recipe directs the new source to data-02 and new exclusive read-02 streams; it does not invoke the failed source or any original method.
+
+New static preparation 4c72a2 returned exit 0. It parsed the new source as syntax, read and read back twenty complete files (18 inputs, new source and recipe), totaling 6,010,858 bytes, and observed the new directory and both new streams absent. It also inspected the fixed saved decoder/proof endpoint representation as data. The new reader and its controls have not run. The source-stage remains NOT CALLED until a separate explicit first-call gate and original successful terminal/complete streams/no failure marker establish an actual observation.
+
+No input module, proof, decoder, compiler, target or guest was called. The earlier original evidence and all strong premises are retained. This reader remains a structural saved-evidence review, not another instruction-semantics proof engine.

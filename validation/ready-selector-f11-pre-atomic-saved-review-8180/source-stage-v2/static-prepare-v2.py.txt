@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""New static preparation only; no reviewed reader or input method is called."""
+import ast,hashlib,json,os,stat
+from pathlib import Path
+BASE=Path("/tmp/heptakernel-8180-f11-saved-review-k-01")
+METHOD={"path":"/tmp/heptakernel-8180-f11-saved-review-k-01/review_saved_f11_v2.py","bytes":63109,"sha256":"b5cd72c46fd97977a42d2fcc159404f599250309403986f4daf073ee237059bb","git_blob":"6dedcd053bfd0a76656f73c3eb76678517f6d291"}
+RECIPE={"path":"/tmp/heptakernel-8180-f11-saved-review-k-01/frozen-recipe-v2.json","bytes":9706,"sha256":"0d5d834fa2962f5043e34d4e26dab8ff79e1b206c727d5204cb28d4626f1d552","git_blob":"b1a125c096c3ffe3429ba04954d8a18d761bd3af"}
+def identity(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def stable(s):
+ return {"dev":str(s.st_dev),"ino":str(s.st_ino),"mode":str(s.st_mode),"size":str(s.st_size),"mtime_ns":str(s.st_mtime_ns),"ctime_ns":str(s.st_ctime_ns)}
+def read_one(e,mode=True):
+ p=Path(e["path"])
+ for q in [p]+list(p.parents):
+  x=os.lstat(q);assert not stat.S_ISLNK(x.st_mode)
+ s=os.stat(p,follow_symlinks=False);assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_size<=4194304
+ if mode:assert stat.S_IMODE(s.st_mode)==0o600
+ with open(p,"rb") as f:b=f.read(4194305)
+ assert identity(b)=={k:e[k] for k in ("bytes","sha256","git_blob")}
+ assert stable(s)==stable(os.stat(p,follow_symlinks=False))
+ return b,{"path":str(p),**identity(b),"stat":stable(s)}
+for e in (METHOD,RECIPE):
+ read_one(e,False)
+ os.chmod(e["path"],0o600)
+source,sr=read_one(METHOD);raw,rr=read_one(RECIPE)
+recipe=json.loads(raw)
+assert recipe["method"]==METHOD and recipe["scope"]["reader_calls"]==0
+inputs=recipe["fixed_inputs"];assert len(inputs)==18 and sum(x["bytes"] for x in inputs.values())==5938043
+allinputs={"new_method":METHOD,"new_recipe":RECIPE,**inputs}
+before={};data={}
+for role,e in allinputs.items():data[role],before[role]=read_one(e)
+parsed=ast.parse(source,filename=METHOD["path"])
+defs=[x.name for x in parsed.body if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef))]
+assert len(defs)==28 and defs.count("decoder_edge_pairs")==1 and defs.count("edge_pairs")==1
+assert "review_saved_f11_v2.py" in source.decode() and 'OUTPUT = BASE / "data-02"' in source.decode()
+decoder=json.loads(data["decoder"]);proof=json.loads(data["proof"])
+dret=[x for x in decoder["graph"]["edges"] if x["to"]=="return_to_caller"]
+assert {x["from"] for x in dret}=={19921,19961,20001} and len(dret)==3
+for x in dret:
+ assert set(x)=={"from","to","kind","coverage","target_decoded_here","return_address_and_CET_validity_proved"}
+ assert type(x["from"]) is int and x["kind"]=="return" and x["coverage"]=="architectural_return_boundary"
+ assert x["target_decoded_here"] is False and x["return_address_and_CET_validity_proved"] is False
+proof_terms=[x for x in proof["complete_selected_CFG_edges"] if type(x["to"]) is not int]
+assert len(proof_terms)==9 and {x["to"] for x in proof_terms}=={"#UD","return","pre_LOCK_boundary"}
+assert len(decoder["graph"]["edges"])==344 and len(proof["complete_selected_CFG_edges"])==316
+assert len(proof["flags_read_relations"])==59
+fresh={}
+for p in (recipe["fresh_output"],recipe["stdout"],recipe["stderr"]):
+ assert not os.path.lexists(p)
+ fresh[p]={"exists":False,"is_symlink":False}
+old_failure=BASE/"data-01/failure.json"
+assert old_failure.is_file()
+with open(old_failure,"rb") as f:old=f.read(100000)
+assert identity(old)["git_blob"]=="2df42be2fa65ab232f17123824b8f26f5b10368f"
+after={}
+for role,e in allinputs.items():
+ b,rec=read_one(e);assert b==data[role] and rec==before[role];after[role]={"before":before[role],"after":rec,"equal":True}
+assert len(after)==20
+report={"schema":"heptakernel.f11-saved-review-v2-static-preparation.v1","status":"STATIC_PREPARATION_PASS_READER_NOT_CALLED","method":METHOD,"recipe":RECIPE,
+ "whole_count":20,"whole_bytes":sum(x["bytes"] for x in allinputs.values()),"postreads":after,
+ "source_AST_only":{"top_function_count":28,"function_names":defs,"reader_or_input_functions_called":0},
+ "schema_data":{"decoder_exact_RET_records":dret,"proof_terminals":proof_terms,"decoder_graph_edges":344,"proof_cut_edges":316,"saved_path_flag_reads":59,"normalization_function_not_called":True},
+ "fresh_outputs":fresh,"old_failure":identity(old),"old_reader_repeated":False,"new_reader_calls":0,"old_author_calls":0,"target_execution":0}
+out=json.dumps(report,sort_keys=True,indent=2)+"\n"
+p=BASE/"static-preparation-v2.json"
+fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+with os.fdopen(fd,"wb") as f:f.write(out.encode());f.flush();os.fsync(f.fileno())
+with open(p,"rb") as f:assert f.read()==out.encode()
+print(out,end="")
