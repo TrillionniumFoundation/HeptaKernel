@@ -17,6 +17,22 @@ unchanged. The existing Ethernet destination and refusal ordering are preserved.
 These source identities still require compilation and runtime qualification;
 previous native observations apply only to their original source versions.
 
+The new [resident statx HIA component](validation/resident-vfs-statx-source-8180/README.md)
+implements syscall 332 admission and a complete 256-byte output for the existing
+bounded RAM-file profile. Its result mask is 0x71f; unsupported time, mount, DIO
+and other fields remain zero with their support bits clear. The [sole new static observation](validation/resident-vfs-statx-source-8180/actual-01/root-adoption.json)
+checks 26 functions, 139 blocks, 576 operations, 8,194 complete
+metadata outputs, 5,037 mask/flag pairs, seven abstract buffer placements and
+eight refusal controls. All 28 complete input afterreads match.
+
+A separate [statx frame-routing candidate](validation/resident-vfs-statx-frame-source-8180/README.md)
+adds the 332 path while preserving 70 old function bodies and embedding all 26
+statx bodies. Its full-width errno reaches raw RAX through the existing adapter;
+the frame's u32 return remains a transport status. The frame can update its
+packet and staging context even when the statx unit rejects. This source
+candidate still requires profile/compiler, object and runtime qualification;
+the existing default frame and component-scope counts are unchanged.
+
 | Component | Actual finite validation | Contract and evidence |
 | --- | ---: | --- |
 | Bitmap zero/fill | 3,842 calls | [Word-rounded mutable view](docs/linux-bitmap-initialize.md) |
@@ -282,24 +298,38 @@ is now adopted: its distinct third source revision returned exit zero, all 26
 whole-file reads agree before/after/retention, all seven complete entry relations
 are bound, and all thirteen original premises remain explicit. Both earlier
 reader failures and their original output remain preserved.
-The revised [full f10 callee-composition source](validation/ready-selector-f10-callee-composition-8180/source-revision-03/compose_saved_relations_v3.py)
-expands all seven caller routes into 26 unreduced conjunctions and includes
-complete child writes, nested helper writes and enclosing frame preservation.
-The [first composition observation](validation/ready-selector-f10-callee-composition-8180/actual-01/root-failure-retention.json)
-returned exit one: five saved f12 invalid results use a typed constant expression,
-while the old comparison expected a bare integer. Its complete failure and all
-51 unchanged whole-file receipts remain preserved. The new source corrects that
-single comparison without relaxing its type or width. Independent source/schema
-review covers all five invalid and four event cases. A separate uninvoked plan
-name mismatch and its limited copy/AST preparation are also retained.
-The [final observer and fixed plan](validation/ready-selector-f10-callee-composition-8180/source-revision-04/root-source-plan-review.json)
-now use a fresh directory and await their own first complete observation.
-The original thirteen caller sentences remain as history; derived frame and
-return conclusions are removed from active antecedents. Normal completion and
-physical isolation remain explicit premises. A complete adopted callee
-composition result is still pending.
-Atomic target isolation must include the full live parent frame [-1808,16),
-return-control cells and complete transitive child activations.
+The revised [full f10 callee composition](validation/ready-selector-f10-callee-composition-8180/actual-02/root-adoption.json)
+now has its original successful observation and a complete independent saved-data
+review. Seven caller routes produce **26 unreduced conditional products**, with
+normal result classes 0, 65 and 66. Complete ordinary and nested-helper writes,
+the full-u64 paired atomic witness, and enclosing frame preservation are joined.
+The original observation reads 51 complete files before and after; the new
+independent review checks all 26 cases, 51 saved receipts, 19 complete input
+identities and ten raw-to-canonical JSON identity mappings. These mappings retain
+the raw original bytes and distinguish them from sorted JSON fingerprints.
+
+The [first composition failure](validation/ready-selector-f10-callee-composition-8180/actual-01/root-failure-retention.json)
+remains preserved. Its five f12 invalid results were typed constants while the
+old comparison expected a bare integer; the revised source corrects that single
+comparison without relaxing width or type. The separate uninvoked plan-name
+mismatch and the failed saved-output extraction remain in their original history.
+No failed author observation was rerun.
+
+All thirteen original caller sentences remain historical evidence. The active
+caller environment uses indices 0..7, 9 and 10; the original 11/11/9 f11, f12 and
+helper premises remain. Normal primitive, fence, memory and epilogue completion,
+physical isolation of the complete live parent and transitive children, and
+private-state noninterference remain explicit conditions. The products are not
+claimed jointly feasible, and this saved relation supplies no scheduler,
+interrupt, SMP or hardware qualification.
+
+The [existing source-family inventory](validation/ready-selector-f10-callee-family-scope-8180/README.md)
+matches 16 whole sources and identifies **nine relevant modules**, comprising
+seven exact triples, one renamed triple and one renamed f12-only module.
+Their 25 main function bodies and nine helper pairs have complete source
+correspondence; all nine original objects have retained whole identities.
+New private-entry and machine-byte bindings, relative calls/branches and the two
+public wrapper boundaries remain separate work.
 
 A fresh executor has completed fixed saved-data restoration and the new scoped
 analyses above. Original failures, unknown jobs and stopped execution paths
