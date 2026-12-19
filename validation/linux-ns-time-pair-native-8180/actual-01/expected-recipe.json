@@ -1,0 +1,271 @@
+{
+  "schema": "heptakernel.linux-ns-time-pair-c11-fixture-recipe.v1",
+  "status": "SOURCE_ONLY_NOT_RUN",
+  "source_only": true,
+  "fixture": {
+    "path": "tests/linux_ns_time_pair_fixture.c",
+    "bytes": 17682,
+    "sha256": "df40ff9813519b90d06667137395687d0f2c29428b5dd74b7870bc6a8baa9c46",
+    "git_blob": "f9c53de67352dc1f6d81c7c006ed740656727ac7"
+  },
+  "target": {
+    "source": {
+      "path": "src/linux_ns_time_pair.hepta.in",
+      "bytes": 3657,
+      "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+      "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+    },
+    "object": {
+      "bytes": 3968,
+      "sha256": "194e4f873c35d328e928fa520df54a0ab0b045cc6a040051ff626fd16d7022e2",
+      "git_blob": "e34be1f63e9d662bcd92c354c760db0689ce061f"
+    },
+    "second_object_identical": true,
+    "abi_section": {
+      "bytes": 672,
+      "sha256": "579bef0c7ba4cb7b20b2b9fc07ec8d7e24ab7597e41cfa2c304de95464f90d22",
+      "git_blob": "a66b14c3c955e3ccc75d9468ba04e13068a8fb63"
+    },
+    "earlier_compilation_report": {
+      "bytes": 8628,
+      "sha256": "53b9e5437b96eca9da2e2eba1c5db2a4953b54aac55f09f1b41437ffc3ecb604",
+      "git_blob": "98d7c36bbcd135f8a339372a6b811928a63204f2"
+    },
+    "earlier_report_qualification": "PASS_COMPILATION_ONLY",
+    "this_author_launched_any_compiler": false,
+    "this_author_invoked_target": false
+  },
+  "platform": {
+    "os": "Linux",
+    "architecture": "x86-64",
+    "calling_convention": "System V AMD64",
+    "data_model": "LP64",
+    "byte_order": "little-endian",
+    "char_bits": 8,
+    "pointer_bytes": 8,
+    "size_t_bytes": 8,
+    "long_bytes": 8,
+    "u64_bytes": 8,
+    "u32_bytes": 4,
+    "language": "C11 with the documented signed __int128 extension"
+  },
+  "abi": {
+    "prototypes": [
+      "uint32_t native_linux_ns_to_timespec64(uint8_t *output, size_t output_len, uint64_t nanoseconds_bits)",
+      "uint32_t native_linux_ns_to_kernel_old_timeval64(uint8_t *output, size_t output_len, uint64_t nanoseconds_bits)"
+    ],
+    "register_interpretation": [
+      "RDI output address",
+      "RSI output length",
+      "RDX nanoseconds bits",
+      "EAX typed u32 result"
+    ],
+    "return_contract": {
+      "short_view": 2,
+      "sufficient_view": 0
+    },
+    "return_upper_32_bits_tested": false,
+    "output_fields": [
+      {
+        "offset": 0,
+        "bytes": 8,
+        "encoding": "LE uint64_t bit pattern of signed floor seconds"
+      },
+      {
+        "offset": 8,
+        "bytes": 8,
+        "encoding": "LE uint64_t normalized nanoseconds or normalized nanoseconds / 1000"
+      }
+    ]
+  },
+  "oracle": {
+    "implementation": "Interpret u64 bits in signed __int128; divide and take remainder by 1,000,000,000; if remainder is negative decrement quotient and add 1,000,000,000.",
+    "invariant": "seconds * 1,000,000,000 + remainder == signed_input && 0 <= remainder < 1,000,000,000",
+    "seconds_encoding": "Convert signed __int128 quotient to uint64_t using modulo unsigned conversion, then serialize bytes explicitly.",
+    "copies_target_complement_algorithm": false,
+    "int64_min_negation": false,
+    "uint64_to_int64_out_of_range_cast": false,
+    "sanity_checks": 12
+  },
+  "enumeration": {
+    "order": [
+      "fixed signed values",
+      "second-centers outer / offsets inner",
+      "low endpoint then high endpoint per distance",
+      "one-bit, complement, low-run, high-run per bit",
+      "SplitMix64"
+    ],
+    "repeated_input_entries_retained": true,
+    "input_vector_entries": 2607,
+    "groups": [
+      {
+        "name": "fixed",
+        "entries": 32
+      },
+      {
+        "name": "second-boundary",
+        "centers": 13,
+        "offsets_per_center": 11,
+        "entries": 143
+      },
+      {
+        "name": "endpoint-neighborhood",
+        "distances_per_endpoint": 64,
+        "entries": 128
+      },
+      {
+        "name": "bit-pattern",
+        "bits": 64,
+        "variants_per_bit": 4,
+        "entries": 256
+      },
+      {
+        "name": "splitmix64",
+        "entries": 2048,
+        "seed_hex": "4e535f54494d4550"
+      }
+    ],
+    "per_vector_order": [
+      "export",
+      "buffer length",
+      "byte skew"
+    ],
+    "exports": 2,
+    "lengths": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      31,
+      64
+    ],
+    "skews": [
+      0,
+      1,
+      7
+    ],
+    "calls_per_vector": 120,
+    "expected_calls": 312840,
+    "expected_short_calls": 250272,
+    "expected_success_calls": 62568,
+    "expected_calls_per_export": [
+      156420,
+      156420
+    ],
+    "exhaustive_all_2_pow_64_inputs": false
+  },
+  "allocated_buffer": {
+    "array_bytes": 135,
+    "array_alignment": 16,
+    "output_offset": "32 + skew",
+    "real_capacity_bytes": 64,
+    "minimum_prefix_canary_bytes": 32,
+    "minimum_suffix_canary_bytes": 32,
+    "short_view_comparison": "All 135 bytes must retain their initialized values.",
+    "sufficient_view_comparison": "Only output bytes 0..15 change to the expected fields. All remaining allocation bytes retain their initialized values.",
+    "full_allocation_compared": true,
+    "null_pointer_used": false,
+    "invalid_or_unallocated_pointer_used": false,
+    "advertised_length_exceeds_allocation": false
+  },
+  "future_recipe": {
+    "executed": false,
+    "explanation": "The placeholder argv is reviewable source-stage guidance. No compiler or executable was launched while authoring this packet.",
+    "compiler_argv_template": [
+      "<reviewed-c11-compiler>",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-pedantic-errors",
+      "-Wl,-z,noexecstack",
+      "tests/linux_ns_time_pair_fixture.c",
+      "<pinned-ns-time-pair-object>",
+      "-o",
+      "<fresh-test-executable>"
+    ],
+    "runtime_argv_template": [
+      "<fresh-test-executable>"
+    ],
+    "stdin": "unused",
+    "expected_if_future_test_succeeds": {
+      "exit_code": 0,
+      "stderr_utf8": "",
+      "stdout_utf8": "{\"status\":\"PASS_FINITE_NS_TIME_PAIR\",\"vectors\":2607,\"calls\":312840,\"short_calls\":250272,\"success_calls\":62568,\"calls_per_export\":[156420,156420],\"oracle_sanity_cases\":12,\"exports\":2,\"alignments\":3,\"oracle\":\"signed_i128_floor_division\",\"full_s64_exhaustive\":false}\n",
+      "parsed_summary": {
+        "status": "PASS_FINITE_NS_TIME_PAIR",
+        "vectors": 2607,
+        "calls": 312840,
+        "short_calls": 250272,
+        "success_calls": 62568,
+        "calls_per_export": [
+          156420,
+          156420
+        ],
+        "oracle_sanity_cases": 12,
+        "exports": 2,
+        "alignments": 3,
+        "oracle": "signed_i128_floor_division",
+        "full_s64_exhaustive": false
+      }
+    },
+    "failure_behavior": "Stop at the first oracle, status, allocation-byte, inventory or output-I/O failure; return EXIT_FAILURE. Diagnostics identify the finite case when available.",
+    "success_requires": "The original future process must terminate successfully with the exact expected stdout and empty stderr. The expected string in this recipe is not an observed result."
+  },
+  "scope": {
+    "current_stage": "C fixture source and independent source review",
+    "full_linux_or_time_subsystem_qualification": false,
+    "ordinary32_native_path_resumed": false,
+    "guest_boots": 0,
+    "fixture_compile_invocations": 0,
+    "fixture_runtime_invocations": 0,
+    "target_function_calls_by_fixture_author": 0
+  },
+  "references": [
+    {
+      "title": "Linux kernel/time/time.c at fixed upstream commit",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/time/time.c",
+      "git_blob": "079ab34f61db66f9c71eb1ac59c7ee54f40d2839",
+      "bytes": 27895,
+      "sha256": "ebeaf97b1314be4bcc8c9f8e1f6755e5992317e74139d5f7c14d94313ea41b3e",
+      "functions": [
+        "ns_to_timespec64",
+        "ns_to_kernel_old_timeval"
+      ]
+    },
+    {
+      "title": "Linux UAPI time layouts",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/time_types.h",
+      "git_blob": "03a0d8aaadca59152e84f4b461759846423b898a",
+      "bytes": 1292,
+      "sha256": "45f5bd4a2412fe6c1f1415a1e00e8521ad45f37117ab7dd1e9fafd7f922b224a"
+    },
+    {
+      "title": "GCC signed 128-bit integer extension",
+      "url": "https://gcc.gnu.org/onlinedocs/gcc/_005f_005fint128.html"
+    },
+    {
+      "title": "WG14 N1570 C11 draft",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf",
+      "sections": [
+        "6.3.1.3 signed/unsigned conversions",
+        "6.5.5 integer quotient and remainder"
+      ]
+    }
+  ]
+}
