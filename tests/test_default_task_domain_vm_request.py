@@ -39,9 +39,9 @@ WORKFLOW = ROOT / ".github/workflows/native-default-task-domain-vm-request-behav
 COMPILE_WORKFLOW = ROOT / ".github/workflows/native-default-task-domain-vm-request-compile.yml"
 COMPILE_DOC = ROOT / "docs/native-default-task-domain-vm-request-compile.md"
 MODEL_SOURCE_SHA256 = {
-    "default_task_domain_vm_request_oracle": "d247de4af56c9fbbf1ccf49c1b339e24bc8cc39e11eedd7df28b4e664051e97e",
+    "default_task_domain_vm_request_oracle": "6c2fcb642f7172140757d8daaa745ac3b8880dd611876474401c093d01a9ae4f",
     "default_task_domain_vm_request_cases": "e03440a718b04023ad09508179d32eb1b3937794bb0a6f1267874a42ca8635c5",
-    "default_task_domain_vm_state_oracle": "194884de766bcd93fbe80bae60c6eb8a4315b9a5a6a6b5ab4e6d2de0924797f3",
+    "default_task_domain_vm_state_oracle": "2761c513443bcfeaa752da97187d6e3138bae570e3302314750b3fe8883f9d14",
     "default_task_domain_vm_state_cases": "af7b3234e294a931789ab496224f2ab04821961bb68ce87f4c62d099199bca7a",
     "default_task_domain_paging_oracle": "26ca34225d4df3e6fdac36661fdbfbf8a25aeeff6def4149fd609a353cb85b9e",
     "default_task_domain_paging_cases": "507bc0f16ff8d2aa9f4c357bbfc62a1fa2787709128d3f93d3ddbf36e34e25b4",

@@ -404,3 +404,24 @@ Neither the old object table nor this current compile result grants ordinary
 behavior or runtime credit. The subsequent source-bound preparation, actual
 entries, full root/guard journals, lifetime retirement checks and replay must
 establish their own results. All those gates remain mandatory.
+
+### Current independent-model pins
+
+The first current-family preparation stopped before inventory generation or any
+subject load because its explicit model-file table still pinned the preceding
+request and state model identities. Both current model files were reconstructed
+byte-for-byte from those pinned originals by changing only their source/ABI
+identity constants (five request-model constants and two state-model constants).
+Every other byte, including all model algorithms, is identical. The eight other
+model/case files still match their original pins.
+
+The runner now requires request-model SHA-256
+`6c2fcb642f7172140757d8daaa745ac3b8880dd611876474401c093d01a9ae4f`
+and state-model SHA-256
+`2761c513443bcfeaa752da97187d6e3138bae570e3302314750b3fe8883f9d14`.
+These are also the identities already required by the current transition host.
+The model files themselves are unchanged by this repair. Exact file guards,
+loaded-module path guards, original providers, all 4,600 case definitions, and
+the requirement for a subsequent real native journal/replay remain intact.
+The reconstruction receipt and zero-entry preparation failure are retained in
+`validation/task-domain-vm-request-model-binding-20261218/`.
