@@ -1,0 +1,429 @@
+{
+  "schema": "heptakernel.ready-f10-decoder-source-preparation.v1",
+  "status": "SOURCE_AST_AND_SAVED_INVENTORY_ONLY",
+  "source": {
+    "bytes": 60024,
+    "sha256": "bc76e5e6dd4c61c8c92de90204fcd86b2217692fd2dce3ca3e2f18c3098fc555",
+    "git_blob": "de1e97e3b1fa99728483579e36dfa94a46f70405"
+  },
+  "saved_inventory_reader": "import json,hashlib,re,pathlib\nroot=pathlib.Path(\"/tmp/heptakernel-8180-f11-full-decode-r-01/inputs\")\ndef ident(b):\n return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\nobj=(root/\"stack-object.data\").read_bytes()\nlisting=(root/\"disassembly.stdout\").read_bytes()\nsource=(root/\"stack-source.hepta\").read_bytes()\nstackraw=(root/\"stack-delta-report.json\").read_bytes()\npins=[(obj,\"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\"),(listing,\"7ff647b8a6260fb63f47725ada246aca29d72e99\"),(source,\"d4de068775008199b30699cd89f756220d5b8f6a\"),(stackraw,\"c560f0bc36d1ed51f97310b8948f8129234fa485\")]\nfor raw,p in pins:\n assert ident(raw)[\"git_blob\"]==p\nst=json.loads(stackraw)\nrows=[]\nfor line in listing.decode(\"ascii\").splitlines():\n m=re.fullmatch(r\"\\s*([0-9a-f]+):\\t([0-9a-f ]+)\\t(.+)\",line)\n if m and 25073<=int(m[1],16)<27612:\n  at=int(m[1],16);b=bytes.fromhex(m[2]);rows.append({\"offset\":at,\"size\":len(b),\"old_hex\":b.hex(),\"current_hex\":obj[64+at:64+at+len(b)].hex(),\"assembly\":m[3]})\nassert len(rows)==400 and sum(x[\"size\"] for x in rows)==2539\nframe=next(x for x in st[\"all_frame_records\"] if x[\"name\"]==\"f10\")\nsrec=next(x for x in st[\"source_functions\"] if x[\"name\"]==\"f10\")\ncalls=[x for x in rows if x[\"assembly\"].startswith(\"call\")]\ncontrol=[x for x in rows if re.match(r\"(?:j[a-z]+|ret|leave|ud2|call)\\b\",x[\"assembly\"])]\nraw=obj[64+25073:64+27612]\nout={\"scope\":\"new saved-data inventory only; no raw decoder or target call\",\"pins\":[ident(b) for b,p in pins],\"raw_function\":ident(raw),\"frame\":frame,\"source_record\":srec,\"prologue\":rows[:4],\"calls\":calls,\"controls\":control,\"rows\":len(rows),\"bytes\":sum(x[\"size\"] for x in rows),\"function_source\":source[30968:30968+2168].decode(\"ascii\"),\"all_inputs_unchanged\":all(ident((root/n).read_bytes())[\"git_blob\"]==p for n,p in [(\"stack-object.data\",pins[0][1]),(\"disassembly.stdout\",pins[1][1]),(\"stack-source.hepta\",pins[2][1]),(\"stack-delta-report.json\",pins[3][1])])}\nprint(json.dumps(out,sort_keys=True))\n",
+  "saved_inventory_original": {
+    "chunk_id": "cfb7a5",
+    "wall_time_seconds": 0.000025408,
+    "exit_code": 0,
+    "original_token_count": 2125,
+    "output": "{\"all_inputs_unchanged\": true, \"bytes\": 2539, \"calls\": [{\"assembly\": \"call   4e22 <f0-0xcc91>\", \"current_hex\": \"e839a90000\", \"offset\": 27047, \"old_hex\": \"e876e4ffff\", \"size\": 5}, {\"assembly\": \"call   46a3 <f0-0xd410>\", \"current_hex\": \"e892dbffff\", \"offset\": 27404, \"old_hex\": \"e892dbffff\", \"size\": 5}, {\"assembly\": \"call   55fd <f0-0xc4b6>\", \"current_hex\": \"e86eeaffff\", \"offset\": 27530, \"old_hex\": \"e86eeaffff\", \"size\": 5}], \"controls\": [{\"assembly\": \"je     6440 <f0-0xb673>\", \"current_hex\": \"0f84ad000000\", \"offset\": 25485, \"old_hex\": \"0f84ad000000\", \"size\": 6}, {\"assembly\": \"jmp    6445 <f0-0xb66e>\", \"current_hex\": \"e905000000\", \"offset\": 25659, \"old_hex\": \"e905000000\", \"size\": 5}, {\"assembly\": \"jmp    6bb4 <f0-0xaeff>\", \"current_hex\": \"e96f070000\", \"offset\": 25664, \"old_hex\": \"e96f070000\", \"size\": 5}, {\"assembly\": \"je     6549 <f0-0xb56a>\", \"current_hex\": \"0f84ad000000\", \"offset\": 25750, \"old_hex\": \"0f84ad000000\", \"size\": 6}, {\"assembly\": \"jmp    65f6 <f0-0xb4bd>\", \"current_hex\": \"e9ad000000\", \"offset\": 25924, \"old_hex\": \"e9ad000000\", \"size\": 5}, {\"assembly\": \"jmp    66cb <f0-0xb3e8>\", \"current_hex\": \"e9d5000000\", \"offset\": 26097, \"old_hex\": \"e9d5000000\", \"size\": 5}, {\"assembly\": \"je     66c6 <f0-0xb3ed>\", \"current_hex\": \"0f8491000000\", \"offset\": 26159, \"old_hex\": \"0f8491000000\", \"size\": 6}, {\"assembly\": \"jmp    6b36 <f0-0xaf7d>\", \"current_hex\": \"e970040000\", \"offset\": 26305, \"old_hex\": \"e970040000\", \"size\": 5}, {\"assembly\": \"jmp    6bb4 <f0-0xaeff>\", \"current_hex\": \"e9e9040000\", \"offset\": 26310, \"old_hex\": \"e9e9040000\", \"size\": 5}, {\"assembly\": \"je     679b <f0-0xb318>\", \"current_hex\": \"0f8491000000\", \"offset\": 26372, \"old_hex\": \"0f8491000000\", \"size\": 6}, {\"assembly\": \"jmp    691d <f0-0xb196>\", \"current_hex\": \"e982010000\", \"offset\": 26518, \"old_hex\": \"e982010000\", \"size\": 5}, {\"assembly\": \"jmp    6848 <f0-0xb26b>\", \"current_hex\": \"e900000000\", \"offset\": 26691, \"old_hex\": \"e900000000\", \"size\": 5}, {\"assembly\": \"je     6918 <f0-0xb19b>\", \"current_hex\": \"0f8491000000\", \"offset\": 26753, \"old_hex\": \"0f8491000000\", \"size\": 6}, {\"assembly\": \"jmp    6b36 <f0-0xaf7d>\", \"current_hex\": \"e91e020000\", \"offset\": 26899, \"old_hex\": \"e91e020000\", \"size\": 5}, {\"assembly\": \"jmp    6bb4 <f0-0xaeff>\", \"current_hex\": \"e997020000\", \"offset\": 26904, \"old_hex\": \"e997020000\", \"size\": 5}, {\"assembly\": \"call   4e22 <f0-0xcc91>\", \"current_hex\": \"e839a90000\", \"offset\": 27047, \"old_hex\": \"e876e4ffff\", \"size\": 5}, {\"assembly\": \"je     6ab3 <f0-0xb000>\", \"current_hex\": \"0f8491000000\", \"offset\": 27164, \"old_hex\": \"0f8491000000\", \"size\": 6}, {\"assembly\": \"jmp    6ab8 <f0-0xaffb>\", \"current_hex\": \"e905000000\", \"offset\": 27310, \"old_hex\": \"e905000000\", \"size\": 5}, {\"assembly\": \"jmp    6bb4 <f0-0xaeff>\", \"current_hex\": \"e9fc000000\", \"offset\": 27315, \"old_hex\": \"e9fc000000\", \"size\": 5}, {\"assembly\": \"call   46a3 <f0-0xd410>\", \"current_hex\": \"e892dbffff\", \"offset\": 27404, \"old_hex\": \"e892dbffff\", \"size\": 5}, {\"assembly\": \"leave\", \"current_hex\": \"c9\", \"offset\": 27444, \"old_hex\": \"c9\", \"size\": 1}, {\"assembly\": \"ret\", \"current_hex\": \"c3\", \"offset\": 27445, \"old_hex\": \"c3\", \"size\": 1}, {\"assembly\": \"call   55fd <f0-0xc4b6>\", \"current_hex\": \"e86eeaffff\", \"offset\": 27530, \"old_hex\": \"e86eeaffff\", \"size\": 5}, {\"assembly\": \"leave\", \"current_hex\": \"c9\", \"offset\": 27570, \"old_hex\": \"c9\", \"size\": 1}, {\"assembly\": \"ret\", \"current_hex\": \"c3\", \"offset\": 27571, \"old_hex\": \"c3\", \"size\": 1}, {\"assembly\": \"leave\", \"current_hex\": \"c9\", \"offset\": 27610, \"old_hex\": \"c9\", \"size\": 1}, {\"assembly\": \"ret\", \"current_hex\": \"c3\", \"offset\": 27611, \"old_hex\": \"c3\", \"size\": 1}], \"frame\": {\"address\": 25073, \"allocation_bytes\": 1808, \"branches_checked\": 18, \"bytes\": 2539, \"cfg_edges_checked\": 403, \"cfg_join_nodes\": 2, \"compiler_created_frame_pointer_escapes_checked\": 6, \"direct_frame_memory_or_address_references_checked\": 299, \"end\": 27612, \"entry_reachable_instructions\": 400, \"entry_return_and_saved_rbp_bytes\": 16, \"instruction_count\": 400, \"name\": \"f10\", \"new_calls\": [\"f38\", \"f11\", \"f12\"], \"new_recursive\": {\"bytes\": 6272, \"chain\": [\"f10\", \"f12\", \"f38\", \"f39\"]}, \"old_calls\": [\"f13\", \"f11\", \"f12\"], \"old_recursive\": {\"bytes\": 5584, \"chain\": [\"f10\", \"f12\", \"f13\"]}, \"one_frame_bound_bytes\": 1824, \"return_sites_checked\": 3, \"trap_terminators\": 0, \"unreachable_instructions_statically_checked\": 0}, \"function_source\": \"fn f10(slot:u64,before:u64,count:u64,current:u64,selected:u64,reason:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\\nblock start(slot:u64,before:u64,count:u64,current:u64,selected:u64,reason:u64)\\n  one:u64 = const() {\\\"value\\\":1}\\n  max:u64 = const() {\\\"value\\\":32}\\n  lo:bool = compare.lt(one,count)\\n  hi:bool = compare.le(count,max)\\n  cur:bool = compare.lt(current,count)\\n  sel:bool = compare.lt(selected,count)\\n  diff:bool = compare.ne(current,selected)\\n  bounds:bool = bool.and(lo,hi)\\n  ids:bool = bool.and(cur,sel)\\n  both:bool = bool.and(bounds,ids)\\n  valid:bool = bool.and(both,diff)\\n  branch valid topology(slot,before,count,current,selected,reason) invalid()\\nblock topology(ts:u64,tw:u64,tn:u64,tc:u64,tt:u64,tr:u64)\\n  tone:u64 = const() {\\\"value\\\":1}\\n  tidle:u64 = int.sub.wrap(tn,tone)\\n  idle:bool = compare.eq(tc,tidle)\\n  branch idle idlemode(ts,tw,tn,tc,tt,tr) runningmode(ts,tw,tn,tc,tt,tr)\\nblock idlemode(is:u64,iw:u64,in:u64,ic:u64,it:u64,ir:u64)\\n  two:u64 = const() {\\\"value\\\":2}\\n  wake:bool = compare.eq(ir,two)\\n  branch wake blockpath(is,iw,in,ic,it) invalid()\\nblock runningmode(rs:u64,rw:u64,rn:u64,rc:u64,rt:u64,rr:u64)\\n  rz:u64 = const() {\\\"value\\\":0}\\n  pre:bool = compare.eq(rr,rz)\\n  branch pre preempt(rs,rw,rn,rc,rt) checkblock(rs,rw,rn,rc,rt,rr)\\nblock checkblock(bs:u64,bw:u64,bn:u64,bc:u64,bt:u64,br:u64)\\n  bone:u64 = const() {\\\"value\\\":1}\\n  blockok:bool = compare.eq(br,bone)\\n  branch blockok blockpath(bs,bw,bn,bc,bt) invalid()\\nblock preempt(ps:u64,pw:u64,pn:u64,pc:u64,pt:u64)\\n  pone:u64 = const() {\\\"value\\\":1}\\n  realn:u64 = int.sub.wrap(pn,pone)\\n  lowmask:u64 = const() {\\\"value\\\":4294967295}\\n  bits:u64 = bit.and(pw,lowmask)\\n  pick:u64 = call(bits,realn,pc) {\\\"function\\\":\\\"f38\\\"}\\n  exact:bool = compare.eq(pick,pt)\\n  inrange:bool = compare.lt(pt,realn)\\n  good:bool = bool.and(exact,inrange)\\n  branch good compensate(ps,pw,realn,pc,pt) invalid()\\nblock compensate(cs:u64,cw:u64,cn:u64,cc:u64,ct:u64)\\n  cr:u64 = call(cs,cw,cn,cc,ct) {\\\"function\\\":\\\"f11\\\"}\\n  ret(cr)\\nblock blockpath(xs:u64,xw:u64,xn:u64,xc:u64,xt:u64)\\n  xr:u64 = call(xs,xw,xn,xc,xt) {\\\"function\\\":\\\"f12\\\"}\\n  ret(xr)\\nblock invalid()\\n  bad:u64 = const() {\\\"value\\\":65}\\n  ret(bad)\\nend\\n\", \"pins\": [{\"bytes\": 73120, \"git_blob\": \"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\", \"sha256\": \"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469\"}, {\"bytes\": 656037, \"git_blob\": \"7ff647b8a6260fb63f47725ada246aca29d72e99\", \"sha256\": \"d5b3a2b55b23eeac6e7a8f148c3985fc69b654cc0c24f8e4985b52a769018cb4\"}, {\"bytes\": 85613, \"git_blob\": \"d4de068775008199b30699cd89f756220d5b8f6a\", \"sha256\": \"60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5\"}, {\"bytes\": 108866, \"git_blob\": \"c560f0bc36d1ed51f97310b8948f8129234fa485\", \"sha256\": \"8e5ae302667af6ae587f82cecd1b226bf210b0ee04554e7239c1d717d05c3160\"}], \"prologue\": [{\"assembly\": \"push   %rbp\", \"current_hex\": \"55\", \"offset\": 25073, \"old_hex\": \"55\", \"size\": 1}, {\"assembly\": \"mov    %rsp,%rbp\", \"current_hex\": \"4889e5\", \"offset\": 25074, \"old_hex\": \"4889e5\", \"size\": 3}, {\"assembly\": \"sub    $0x710,%rsp\", \"current_hex\": \"4881ec10070000\", \"offset\": 25077, \"old_hex\": \"4881ec10070000\", \"size\": 7}, {\"assembly\": \"mov    (%rsp),%rax\", \"current_hex\": \"488b0424\", \"offset\": 25084, \"old_hex\": \"488b0424\", \"size\": 4}], \"raw_function\": {\"bytes\": 2539, \"git_blob\": \"cc24ba39fa895e3250c0f85fa047fc95eaeeaa41\", \"sha256\": \"41698d28f67daa83ea0deaef138e79ca5649852df03142e0e0289bad06237d2d\"}, \"rows\": 400, \"scope\": \"new saved-data inventory only; no raw decoder or target call\", \"source_record\": {\"header\": \"fn f10(slot:u64,before:u64,count:u64,current:u64,selected:u64,reason:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\", \"name\": \"f10\", \"new_calls\": [\"f38\", \"f11\", \"f12\"], \"new_definition\": {\"bytes\": 2168, \"git_blob\": \"387f0dac2588676c318e9761d266f2eb48bfa1ca\", \"sha256\": \"fd305a95facef16fb32a490579c5e68aceaf12dbfb773c3d823e524a669f0fcf\"}, \"old_calls\": [\"f13\", \"f11\", \"f12\"], \"old_definition\": {\"bytes\": 2168, \"git_blob\": \"99a284585924b89032a4fdb3d1cb4beeb2e34825\", \"sha256\": \"2876be80133878f79f47f0c34ad54a752f20abe2f2b66825c352d4871839a6e1\"}}}\n"
+  },
+  "saved_inventory": {
+    "all_inputs_unchanged": true,
+    "bytes": 2539,
+    "calls": [
+      {
+        "assembly": "call   4e22 <f0-0xcc91>",
+        "current_hex": "e839a90000",
+        "offset": 27047,
+        "old_hex": "e876e4ffff",
+        "size": 5
+      },
+      {
+        "assembly": "call   46a3 <f0-0xd410>",
+        "current_hex": "e892dbffff",
+        "offset": 27404,
+        "old_hex": "e892dbffff",
+        "size": 5
+      },
+      {
+        "assembly": "call   55fd <f0-0xc4b6>",
+        "current_hex": "e86eeaffff",
+        "offset": 27530,
+        "old_hex": "e86eeaffff",
+        "size": 5
+      }
+    ],
+    "controls": [
+      {
+        "assembly": "je     6440 <f0-0xb673>",
+        "current_hex": "0f84ad000000",
+        "offset": 25485,
+        "old_hex": "0f84ad000000",
+        "size": 6
+      },
+      {
+        "assembly": "jmp    6445 <f0-0xb66e>",
+        "current_hex": "e905000000",
+        "offset": 25659,
+        "old_hex": "e905000000",
+        "size": 5
+      },
+      {
+        "assembly": "jmp    6bb4 <f0-0xaeff>",
+        "current_hex": "e96f070000",
+        "offset": 25664,
+        "old_hex": "e96f070000",
+        "size": 5
+      },
+      {
+        "assembly": "je     6549 <f0-0xb56a>",
+        "current_hex": "0f84ad000000",
+        "offset": 25750,
+        "old_hex": "0f84ad000000",
+        "size": 6
+      },
+      {
+        "assembly": "jmp    65f6 <f0-0xb4bd>",
+        "current_hex": "e9ad000000",
+        "offset": 25924,
+        "old_hex": "e9ad000000",
+        "size": 5
+      },
+      {
+        "assembly": "jmp    66cb <f0-0xb3e8>",
+        "current_hex": "e9d5000000",
+        "offset": 26097,
+        "old_hex": "e9d5000000",
+        "size": 5
+      },
+      {
+        "assembly": "je     66c6 <f0-0xb3ed>",
+        "current_hex": "0f8491000000",
+        "offset": 26159,
+        "old_hex": "0f8491000000",
+        "size": 6
+      },
+      {
+        "assembly": "jmp    6b36 <f0-0xaf7d>",
+        "current_hex": "e970040000",
+        "offset": 26305,
+        "old_hex": "e970040000",
+        "size": 5
+      },
+      {
+        "assembly": "jmp    6bb4 <f0-0xaeff>",
+        "current_hex": "e9e9040000",
+        "offset": 26310,
+        "old_hex": "e9e9040000",
+        "size": 5
+      },
+      {
+        "assembly": "je     679b <f0-0xb318>",
+        "current_hex": "0f8491000000",
+        "offset": 26372,
+        "old_hex": "0f8491000000",
+        "size": 6
+      },
+      {
+        "assembly": "jmp    691d <f0-0xb196>",
+        "current_hex": "e982010000",
+        "offset": 26518,
+        "old_hex": "e982010000",
+        "size": 5
+      },
+      {
+        "assembly": "jmp    6848 <f0-0xb26b>",
+        "current_hex": "e900000000",
+        "offset": 26691,
+        "old_hex": "e900000000",
+        "size": 5
+      },
+      {
+        "assembly": "je     6918 <f0-0xb19b>",
+        "current_hex": "0f8491000000",
+        "offset": 26753,
+        "old_hex": "0f8491000000",
+        "size": 6
+      },
+      {
+        "assembly": "jmp    6b36 <f0-0xaf7d>",
+        "current_hex": "e91e020000",
+        "offset": 26899,
+        "old_hex": "e91e020000",
+        "size": 5
+      },
+      {
+        "assembly": "jmp    6bb4 <f0-0xaeff>",
+        "current_hex": "e997020000",
+        "offset": 26904,
+        "old_hex": "e997020000",
+        "size": 5
+      },
+      {
+        "assembly": "call   4e22 <f0-0xcc91>",
+        "current_hex": "e839a90000",
+        "offset": 27047,
+        "old_hex": "e876e4ffff",
+        "size": 5
+      },
+      {
+        "assembly": "je     6ab3 <f0-0xb000>",
+        "current_hex": "0f8491000000",
+        "offset": 27164,
+        "old_hex": "0f8491000000",
+        "size": 6
+      },
+      {
+        "assembly": "jmp    6ab8 <f0-0xaffb>",
+        "current_hex": "e905000000",
+        "offset": 27310,
+        "old_hex": "e905000000",
+        "size": 5
+      },
+      {
+        "assembly": "jmp    6bb4 <f0-0xaeff>",
+        "current_hex": "e9fc000000",
+        "offset": 27315,
+        "old_hex": "e9fc000000",
+        "size": 5
+      },
+      {
+        "assembly": "call   46a3 <f0-0xd410>",
+        "current_hex": "e892dbffff",
+        "offset": 27404,
+        "old_hex": "e892dbffff",
+        "size": 5
+      },
+      {
+        "assembly": "leave",
+        "current_hex": "c9",
+        "offset": 27444,
+        "old_hex": "c9",
+        "size": 1
+      },
+      {
+        "assembly": "ret",
+        "current_hex": "c3",
+        "offset": 27445,
+        "old_hex": "c3",
+        "size": 1
+      },
+      {
+        "assembly": "call   55fd <f0-0xc4b6>",
+        "current_hex": "e86eeaffff",
+        "offset": 27530,
+        "old_hex": "e86eeaffff",
+        "size": 5
+      },
+      {
+        "assembly": "leave",
+        "current_hex": "c9",
+        "offset": 27570,
+        "old_hex": "c9",
+        "size": 1
+      },
+      {
+        "assembly": "ret",
+        "current_hex": "c3",
+        "offset": 27571,
+        "old_hex": "c3",
+        "size": 1
+      },
+      {
+        "assembly": "leave",
+        "current_hex": "c9",
+        "offset": 27610,
+        "old_hex": "c9",
+        "size": 1
+      },
+      {
+        "assembly": "ret",
+        "current_hex": "c3",
+        "offset": 27611,
+        "old_hex": "c3",
+        "size": 1
+      }
+    ],
+    "frame": {
+      "address": 25073,
+      "allocation_bytes": 1808,
+      "branches_checked": 18,
+      "bytes": 2539,
+      "cfg_edges_checked": 403,
+      "cfg_join_nodes": 2,
+      "compiler_created_frame_pointer_escapes_checked": 6,
+      "direct_frame_memory_or_address_references_checked": 299,
+      "end": 27612,
+      "entry_reachable_instructions": 400,
+      "entry_return_and_saved_rbp_bytes": 16,
+      "instruction_count": 400,
+      "name": "f10",
+      "new_calls": [
+        "f38",
+        "f11",
+        "f12"
+      ],
+      "new_recursive": {
+        "bytes": 6272,
+        "chain": [
+          "f10",
+          "f12",
+          "f38",
+          "f39"
+        ]
+      },
+      "old_calls": [
+        "f13",
+        "f11",
+        "f12"
+      ],
+      "old_recursive": {
+        "bytes": 5584,
+        "chain": [
+          "f10",
+          "f12",
+          "f13"
+        ]
+      },
+      "one_frame_bound_bytes": 1824,
+      "return_sites_checked": 3,
+      "trap_terminators": 0,
+      "unreachable_instructions_statically_checked": 0
+    },
+    "function_source": "fn f10(slot:u64,before:u64,count:u64,current:u64,selected:u64,reason:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\nblock start(slot:u64,before:u64,count:u64,current:u64,selected:u64,reason:u64)\n  one:u64 = const() {\"value\":1}\n  max:u64 = const() {\"value\":32}\n  lo:bool = compare.lt(one,count)\n  hi:bool = compare.le(count,max)\n  cur:bool = compare.lt(current,count)\n  sel:bool = compare.lt(selected,count)\n  diff:bool = compare.ne(current,selected)\n  bounds:bool = bool.and(lo,hi)\n  ids:bool = bool.and(cur,sel)\n  both:bool = bool.and(bounds,ids)\n  valid:bool = bool.and(both,diff)\n  branch valid topology(slot,before,count,current,selected,reason) invalid()\nblock topology(ts:u64,tw:u64,tn:u64,tc:u64,tt:u64,tr:u64)\n  tone:u64 = const() {\"value\":1}\n  tidle:u64 = int.sub.wrap(tn,tone)\n  idle:bool = compare.eq(tc,tidle)\n  branch idle idlemode(ts,tw,tn,tc,tt,tr) runningmode(ts,tw,tn,tc,tt,tr)\nblock idlemode(is:u64,iw:u64,in:u64,ic:u64,it:u64,ir:u64)\n  two:u64 = const() {\"value\":2}\n  wake:bool = compare.eq(ir,two)\n  branch wake blockpath(is,iw,in,ic,it) invalid()\nblock runningmode(rs:u64,rw:u64,rn:u64,rc:u64,rt:u64,rr:u64)\n  rz:u64 = const() {\"value\":0}\n  pre:bool = compare.eq(rr,rz)\n  branch pre preempt(rs,rw,rn,rc,rt) checkblock(rs,rw,rn,rc,rt,rr)\nblock checkblock(bs:u64,bw:u64,bn:u64,bc:u64,bt:u64,br:u64)\n  bone:u64 = const() {\"value\":1}\n  blockok:bool = compare.eq(br,bone)\n  branch blockok blockpath(bs,bw,bn,bc,bt) invalid()\nblock preempt(ps:u64,pw:u64,pn:u64,pc:u64,pt:u64)\n  pone:u64 = const() {\"value\":1}\n  realn:u64 = int.sub.wrap(pn,pone)\n  lowmask:u64 = const() {\"value\":4294967295}\n  bits:u64 = bit.and(pw,lowmask)\n  pick:u64 = call(bits,realn,pc) {\"function\":\"f38\"}\n  exact:bool = compare.eq(pick,pt)\n  inrange:bool = compare.lt(pt,realn)\n  good:bool = bool.and(exact,inrange)\n  branch good compensate(ps,pw,realn,pc,pt) invalid()\nblock compensate(cs:u64,cw:u64,cn:u64,cc:u64,ct:u64)\n  cr:u64 = call(cs,cw,cn,cc,ct) {\"function\":\"f11\"}\n  ret(cr)\nblock blockpath(xs:u64,xw:u64,xn:u64,xc:u64,xt:u64)\n  xr:u64 = call(xs,xw,xn,xc,xt) {\"function\":\"f12\"}\n  ret(xr)\nblock invalid()\n  bad:u64 = const() {\"value\":65}\n  ret(bad)\nend\n",
+    "pins": [
+      {
+        "bytes": 73120,
+        "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd",
+        "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469"
+      },
+      {
+        "bytes": 656037,
+        "git_blob": "7ff647b8a6260fb63f47725ada246aca29d72e99",
+        "sha256": "d5b3a2b55b23eeac6e7a8f148c3985fc69b654cc0c24f8e4985b52a769018cb4"
+      },
+      {
+        "bytes": 85613,
+        "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+        "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5"
+      },
+      {
+        "bytes": 108866,
+        "git_blob": "c560f0bc36d1ed51f97310b8948f8129234fa485",
+        "sha256": "8e5ae302667af6ae587f82cecd1b226bf210b0ee04554e7239c1d717d05c3160"
+      }
+    ],
+    "prologue": [
+      {
+        "assembly": "push   %rbp",
+        "current_hex": "55",
+        "offset": 25073,
+        "old_hex": "55",
+        "size": 1
+      },
+      {
+        "assembly": "mov    %rsp,%rbp",
+        "current_hex": "4889e5",
+        "offset": 25074,
+        "old_hex": "4889e5",
+        "size": 3
+      },
+      {
+        "assembly": "sub    $0x710,%rsp",
+        "current_hex": "4881ec10070000",
+        "offset": 25077,
+        "old_hex": "4881ec10070000",
+        "size": 7
+      },
+      {
+        "assembly": "mov    (%rsp),%rax",
+        "current_hex": "488b0424",
+        "offset": 25084,
+        "old_hex": "488b0424",
+        "size": 4
+      }
+    ],
+    "raw_function": {
+      "bytes": 2539,
+      "git_blob": "cc24ba39fa895e3250c0f85fa047fc95eaeeaa41",
+      "sha256": "41698d28f67daa83ea0deaef138e79ca5649852df03142e0e0289bad06237d2d"
+    },
+    "rows": 400,
+    "scope": "new saved-data inventory only; no raw decoder or target call",
+    "source_record": {
+      "header": "fn f10(slot:u64,before:u64,count:u64,current:u64,selected:u64,reason:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)",
+      "name": "f10",
+      "new_calls": [
+        "f38",
+        "f11",
+        "f12"
+      ],
+      "new_definition": {
+        "bytes": 2168,
+        "git_blob": "387f0dac2588676c318e9761d266f2eb48bfa1ca",
+        "sha256": "fd305a95facef16fb32a490579c5e68aceaf12dbfb773c3d823e524a669f0fcf"
+      },
+      "old_calls": [
+        "f13",
+        "f11",
+        "f12"
+      ],
+      "old_definition": {
+        "bytes": 2168,
+        "git_blob": "99a284585924b89032a4fdb3d1cb4beeb2e34825",
+        "sha256": "2876be80133878f79f47f0c34ad54a752f20abe2f2b66825c352d4871839a6e1"
+      }
+    }
+  },
+  "AST_and_whole_input_reader": "import ast,hashlib,json,os,stat\np=\"/tmp/heptakernel-8180-f10-raw-source-root-01/decode_ready_f10.py\"\nb=open(p,\"rb\").read()\ndef ident(raw):\n return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\nexpected={\"bytes\":60024,\"sha256\":\"bc76e5e6dd4c61c8c92de90204fcd86b2217692fd2dce3ca3e2f18c3098fc555\",\"git_blob\":\"de1e97e3b1fa99728483579e36dfa94a46f70405\"}\nassert ident(b)==expected\ntree=ast.parse(b.decode(\"ascii\"),filename=p)\nroot=\"/tmp/heptakernel-8180-f11-full-decode-r-01/inputs\"\npins=[(\"object\",\"stack-object.data\",\"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\",73120),(\"disassembly\",\"disassembly.stdout\",\"7ff647b8a6260fb63f47725ada246aca29d72e99\",656037),(\"source\",\"stack-source.hepta\",\"d4de068775008199b30699cd89f756220d5b8f6a\",85613),(\"stack\",\"stack-delta-report.json\",\"c560f0bc36d1ed51f97310b8948f8129234fa485\",108866),(\"baseline\",\"c225-decoder-source.py.txt\",\"c225159382f26028c93b974d06a973c92960ded1\",65405)]\nrows=[]\nfor role,name,pin,length in pins:\n path=root+\"/\"+name\n fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)\n with os.fdopen(fd,\"rb\") as f:\n  info=os.fstat(f.fileno());raw=f.read()\n assert stat.S_ISREG(info.st_mode) and ident(raw)[\"git_blob\"]==pin and len(raw)==length\n rows.append({\"role\":role,\"path\":path,**ident(raw)})\nparent=\"/tmp/heptakernel-8180-f10-raw-source-root-01\"\nfresh=[parent+\"/data-01\",parent+\"/decode-01.stdout\",parent+\"/decode-01.stderr\"]\nassert not any(os.path.lexists(x) for x in fresh)\nprint(json.dumps({\"status\":\"AST_AND_WHOLE_INPUT_PREFLIGHT_ONLY\",\"source\":ident(b),\"definitions\":len([x for x in tree.body if isinstance(x,(ast.FunctionDef,ast.ClassDef))]),\"inputs\":rows,\"input_and_method_bytes\":sum(x[\"bytes\"] for x in rows)+len(b),\"fresh_paths\":fresh,\"all_fresh_absent\":True,\"decoder_invocations\":0,\"target_execution\":0},sort_keys=True))\n",
+  "AST_and_whole_input_original": {
+    "chunk_id": "5e76fb",
+    "wall_time_seconds": 0.000025438,
+    "exit_code": 0,
+    "original_token_count": 457,
+    "output": "{\"all_fresh_absent\": true, \"decoder_invocations\": 0, \"definitions\": 31, \"fresh_paths\": [\"/tmp/heptakernel-8180-f10-raw-source-root-01/data-01\", \"/tmp/heptakernel-8180-f10-raw-source-root-01/decode-01.stdout\", \"/tmp/heptakernel-8180-f10-raw-source-root-01/decode-01.stderr\"], \"input_and_method_bytes\": 1049065, \"inputs\": [{\"bytes\": 73120, \"git_blob\": \"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\", \"path\": \"/tmp/heptakernel-8180-f11-full-decode-r-01/inputs/stack-object.data\", \"role\": \"object\", \"sha256\": \"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469\"}, {\"bytes\": 656037, \"git_blob\": \"7ff647b8a6260fb63f47725ada246aca29d72e99\", \"path\": \"/tmp/heptakernel-8180-f11-full-decode-r-01/inputs/disassembly.stdout\", \"role\": \"disassembly\", \"sha256\": \"d5b3a2b55b23eeac6e7a8f148c3985fc69b654cc0c24f8e4985b52a769018cb4\"}, {\"bytes\": 85613, \"git_blob\": \"d4de068775008199b30699cd89f756220d5b8f6a\", \"path\": \"/tmp/heptakernel-8180-f11-full-decode-r-01/inputs/stack-source.hepta\", \"role\": \"source\", \"sha256\": \"60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5\"}, {\"bytes\": 108866, \"git_blob\": \"c560f0bc36d1ed51f97310b8948f8129234fa485\", \"path\": \"/tmp/heptakernel-8180-f11-full-decode-r-01/inputs/stack-delta-report.json\", \"role\": \"stack\", \"sha256\": \"8e5ae302667af6ae587f82cecd1b226bf210b0ee04554e7239c1d717d05c3160\"}, {\"bytes\": 65405, \"git_blob\": \"c225159382f26028c93b974d06a973c92960ded1\", \"path\": \"/tmp/heptakernel-8180-f11-full-decode-r-01/inputs/c225-decoder-source.py.txt\", \"role\": \"baseline\", \"sha256\": \"57823e6f38c9f1e73539fd8485cf0fced7580463f7f3b4dbbbeae263aa7e3f3d\"}], \"source\": {\"bytes\": 60024, \"git_blob\": \"de1e97e3b1fa99728483579e36dfa94a46f70405\", \"sha256\": \"bc76e5e6dd4c61c8c92de90204fcd86b2217692fd2dce3ca3e2f18c3098fc555\"}, \"status\": \"AST_AND_WHOLE_INPUT_PREFLIGHT_ONLY\", \"target_execution\": 0}\n"
+  },
+  "AST_and_whole_input": {
+    "all_fresh_absent": true,
+    "decoder_invocations": 0,
+    "definitions": 31,
+    "fresh_paths": [
+      "/tmp/heptakernel-8180-f10-raw-source-root-01/data-01",
+      "/tmp/heptakernel-8180-f10-raw-source-root-01/decode-01.stdout",
+      "/tmp/heptakernel-8180-f10-raw-source-root-01/decode-01.stderr"
+    ],
+    "input_and_method_bytes": 1049065,
+    "inputs": [
+      {
+        "bytes": 73120,
+        "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd",
+        "path": "/tmp/heptakernel-8180-f11-full-decode-r-01/inputs/stack-object.data",
+        "role": "object",
+        "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469"
+      },
+      {
+        "bytes": 656037,
+        "git_blob": "7ff647b8a6260fb63f47725ada246aca29d72e99",
+        "path": "/tmp/heptakernel-8180-f11-full-decode-r-01/inputs/disassembly.stdout",
+        "role": "disassembly",
+        "sha256": "d5b3a2b55b23eeac6e7a8f148c3985fc69b654cc0c24f8e4985b52a769018cb4"
+      },
+      {
+        "bytes": 85613,
+        "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+        "path": "/tmp/heptakernel-8180-f11-full-decode-r-01/inputs/stack-source.hepta",
+        "role": "source",
+        "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5"
+      },
+      {
+        "bytes": 108866,
+        "git_blob": "c560f0bc36d1ed51f97310b8948f8129234fa485",
+        "path": "/tmp/heptakernel-8180-f11-full-decode-r-01/inputs/stack-delta-report.json",
+        "role": "stack",
+        "sha256": "8e5ae302667af6ae587f82cecd1b226bf210b0ee04554e7239c1d717d05c3160"
+      },
+      {
+        "bytes": 65405,
+        "git_blob": "c225159382f26028c93b974d06a973c92960ded1",
+        "path": "/tmp/heptakernel-8180-f11-full-decode-r-01/inputs/c225-decoder-source.py.txt",
+        "role": "baseline",
+        "sha256": "57823e6f38c9f1e73539fd8485cf0fced7580463f7f3b4dbbbeae263aa7e3f3d"
+      }
+    ],
+    "source": {
+      "bytes": 60024,
+      "git_blob": "de1e97e3b1fa99728483579e36dfa94a46f70405",
+      "sha256": "bc76e5e6dd4c61c8c92de90204fcd86b2217692fd2dce3ca3e2f18c3098fc555"
+    },
+    "status": "AST_AND_WHOLE_INPUT_PREFLIGHT_ONLY",
+    "target_execution": 0
+  },
+  "decoder_invocations": 0
+}

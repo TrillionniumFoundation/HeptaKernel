@@ -1,0 +1,254 @@
+{
+  "schema": "heptakernel.ready-f10-source-dispatch-contract.v1",
+  "status": "SOURCE_ONLY_PENDING_INDEPENDENT_REVIEW",
+  "whole_source": {
+    "bytes": 85613,
+    "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+    "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5"
+  },
+  "function": {
+    "name": "f10",
+    "offset": 30968,
+    "bytes": 2168,
+    "sha256": "fd305a95facef16fb32a490579c5e68aceaf12dbfb773c3d823e524a669f0fcf",
+    "git_blob": "387f0dac2588676c318e9761d266f2eb48bfa1ca"
+  },
+  "parameters": {
+    "a": "slot",
+    "w": "before",
+    "n": "count",
+    "c": "current",
+    "s": "selected",
+    "r": "reason",
+    "entry_domain": "six arbitrary u64 bit patterns"
+  },
+  "definitions": {
+    "A": "2 <= n <= 32 && c < n && s < n && c != s",
+    "i": "n - 1, only after A",
+    "B": "w & (2^32 - 1)",
+    "P": "opaque full-u64 normal result of f38(B,n-1,c), only in the preempt branch",
+    "J": "P == s && s < n-1, only after that helper returns normally"
+  },
+  "normal_source_partition": [
+    {
+      "condition": "!A",
+      "source_route": [
+        "start",
+        "invalid"
+      ],
+      "direct_calls": [],
+      "normal_return": 65
+    },
+    {
+      "condition": "A && c == i && r != 2",
+      "source_route": [
+        "start",
+        "topology",
+        "idlemode",
+        "invalid"
+      ],
+      "direct_calls": [],
+      "normal_return": 65
+    },
+    {
+      "condition": "A && c == i && r == 2",
+      "source_route": [
+        "start",
+        "topology",
+        "idlemode",
+        "blockpath"
+      ],
+      "direct_calls": [
+        {
+          "callee": "f12",
+          "arguments": [
+            "a",
+            "w",
+            "n",
+            "c",
+            "s"
+          ]
+        }
+      ],
+      "normal_return": "exact result returned by that f12 invocation"
+    },
+    {
+      "condition": "A && c != i && r != 0 && r != 1",
+      "source_route": [
+        "start",
+        "topology",
+        "runningmode",
+        "checkblock",
+        "invalid"
+      ],
+      "direct_calls": [],
+      "normal_return": 65
+    },
+    {
+      "condition": "A && c != i && r == 1",
+      "source_route": [
+        "start",
+        "topology",
+        "runningmode",
+        "checkblock",
+        "blockpath"
+      ],
+      "direct_calls": [
+        {
+          "callee": "f12",
+          "arguments": [
+            "a",
+            "w",
+            "n",
+            "c",
+            "s"
+          ]
+        }
+      ],
+      "normal_return": "exact result returned by that f12 invocation"
+    },
+    {
+      "condition": "A && c != i && r == 0 && !J",
+      "source_route": [
+        "start",
+        "topology",
+        "runningmode",
+        "preempt",
+        "invalid"
+      ],
+      "direct_calls": [
+        {
+          "callee": "f38",
+          "arguments": [
+            "B",
+            "n-1",
+            "c"
+          ],
+          "result": "P"
+        }
+      ],
+      "normal_return": 65
+    },
+    {
+      "condition": "A && c != i && r == 0 && J",
+      "source_route": [
+        "start",
+        "topology",
+        "runningmode",
+        "preempt",
+        "compensate"
+      ],
+      "direct_calls": [
+        {
+          "callee": "f38",
+          "arguments": [
+            "B",
+            "n-1",
+            "c"
+          ],
+          "result": "P"
+        },
+        {
+          "callee": "f11",
+          "arguments": [
+            "a",
+            "w",
+            "n-1",
+            "c",
+            "s"
+          ]
+        }
+      ],
+      "normal_return": "exact result returned by that f11 invocation"
+    }
+  ],
+  "partition_scope": "Seven disjoint and exhaustive normal source routes, conditional on normal completion of every reached callee and ret continuation. Faults or nontermination are not normal return outcomes.",
+  "derived_entry_relations": [
+    {
+      "claim": "A implies i=n-1 is an ordinary subtraction result in [1,31].",
+      "reason": "Unsigned n is between2and32, so subtracting1 cannot wrap."
+    },
+    {
+      "claim": "On the running/preempt route, c < n-1.",
+      "reason": "A gives c<n; c!=n-1 excludes the only value below n that is not below n-1."
+    },
+    {
+      "claim": "On compensate, 1<=n-1<=31, c<n-1, s<n-1 and c!=s.",
+      "reason": "The original A and running-path condition supply the current range and distinctness; J explicitly supplies the selected range."
+    },
+    {
+      "claim": "A reached compensate route entails n>=3.",
+      "reason": "If n=2, n-1=1 and both c,s would be0, contradicting c!=s. The source itself keeps its original guards."
+    },
+    {
+      "claim": "P remains a full-u64 value until compared with s.",
+      "reason": "No narrowing or validity theorem about the helper is needed to express J. P=64 or65 cannot equal s under A because s<=31."
+    },
+    {
+      "claim": "All non-address index/count entry conditions of f11 hold at its direct call.",
+      "reason": "Its count is n-1, not the original n; count is positive and at most31, both indices are below it and distinct."
+    },
+    {
+      "claim": "All non-address index/count entry conditions of f12 hold at either blockpath call.",
+      "reason": "The original n in[2,32] and original c,s are passed unchanged."
+    },
+    {
+      "claim": "f10 does not establish the slot address guard or either callee's bitmap/generation guards.",
+      "reason": "Its own start predicate contains count/indices only. Both f11 and f12 retain their own numerical address and data validation."
+    }
+  ],
+  "effect_summary": {
+    "direct_atomic_or_fence_operations": 0,
+    "callee_values_are_not_hardcoded": "Direct call results cr/xr are returned unchanged. Their membership in{0,65,66} requires separate normal callee relations.",
+    "no_shared_memory_value_assumption": "w is only an input value; no read of shared memory or equality between w and a later atomic old value is inferred.",
+    "no_atomic_success_from_dispatch": "Selecting a callee says nothing about whether its guard accepts, its CAS succeeds or its fence/epilogue completes.",
+    "direct_atomic_read_write_callee_calls_per_source_path_maximum": 1,
+    "total_direct_calls_per_source_path_maximum": 2,
+    "f38_effect_classification": "f38 declares effects(trap). The preempt-to-compensate route therefore has two direct calls with declared effects: f38, then f11. The one-call bound applies only to callees declaring atomic/read/write effects.",
+    "direct_atomic_read_write_callee_choice": "f11 or f12 according to the seven routes; no path directly invokes both"
+  },
+  "source_correspondence": [
+    {
+      "source_block": "topology",
+      "binding": "ts=a,tw=w,tn=n,tc=c,tt=s,tr=r; tidle=n-1"
+    },
+    {
+      "source_block": "preempt",
+      "binding": "ps=a,pw=w,pn=n,pc=c,pt=s; realn=n-1,bits=B,pick=P"
+    },
+    {
+      "source_block": "compensate",
+      "binding": "cs=a,cw=w,cn=n-1,cc=c,ct=s; cr=f11(a,w,n-1,c,s)"
+    },
+    {
+      "source_block": "blockpath",
+      "binding": "xs=a,xw=w,xn=n,xc=c,xt=s; xr=f12(a,w,n,c,s)"
+    }
+  ],
+  "future_machine_obligations": [
+    "Bind all400decoded instructions and every exact source assignment/phi/branch.",
+    "Keep the three distinct CALL destinations and exact caller argument/result areas.",
+    "Adopt the correct fixed f38, f11 and f12 conditional relations, retaining each environment and normal-completion premise.",
+    "Connect actual call-return stack/control restoration, result reload and each RET without relying on source syntax alone.",
+    "Retain physical separation, code/stack/argument/result lifetimes and translations, CET/control state and strong noninterference.",
+    "An encoded CALL fallthrough in a decoder graph is hypothetical until the corresponding callee normally returns."
+  ],
+  "references": {
+    "f11_source_algebra": "82699f7f53533d6bc198ced3b98f0cd144a0e5d6",
+    "f11_source_algebra_peer": "e3d0bfd1d8ed7350b049962c5167dab9b4311e2e",
+    "f12_source_scope": "7b156686333a36837a43f00720c1c56eb00b8420",
+    "f10_raw_decoder_source": "de1e97e3b1fa99728483579e36dfa94a46f70405",
+    "f10_raw_decoder_source_READY": "5ccee2cacc166ec0e8d96a703bf6ab9f79a1babb"
+  },
+  "scope": {
+    "source_only": true,
+    "old_or_new_evaluator_calls": 0,
+    "decoder_calls": 0,
+    "compiler_calls": 0,
+    "target_calls": 0,
+    "atomic_or_fence_execution": 0,
+    "guest_calls": 0,
+    "machine_refinement_adopted": false,
+    "whole_system_gates_closed": 0
+  }
+}

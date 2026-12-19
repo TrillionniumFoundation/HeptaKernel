@@ -1,0 +1,122 @@
+{
+  "schema": "heptakernel.ready-f10-source-dispatch-independent-review.v1",
+  "status": "SOURCE_REVIEW_PASS_MACHINE_UNQUALIFIED",
+  "reviewer": "ordinary32_prepare",
+  "whole_source": {
+    "bytes": 85613,
+    "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5",
+    "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a"
+  },
+  "reviewed_function": {
+    "name": "f10",
+    "byte_offset": 30968,
+    "bytes": 2168,
+    "sha256": "fd305a95facef16fb32a490579c5e68aceaf12dbfb773c3d823e524a669f0fcf",
+    "git_blob": "387f0dac2588676c318e9761d266f2eb48bfa1ca",
+    "complete_body_read": true,
+    "blocks": 9
+  },
+  "prior_note": {
+    "git_blob": "a2566accb144e5b39579f4aecf9a6a34d4de5fc9",
+    "bytes": 8124,
+    "sha256": "efeb095f61bbc2e226a9c2ed588c2c519a7c975c312cda9c856cb919fd7206df"
+  },
+  "current_note": {
+    "git_blob": "ba28610e60e320ca0869e8e7a14585d9c8cc86cb",
+    "bytes": 8455,
+    "sha256": "cc29390b92b16cb4708567190438647de012b0f0730cbcd937201d6d657c1c54",
+    "complete_body_read": true
+  },
+  "correction_record": {
+    "git_blob": "b7c32f6eade6fc7f0c3a6b795c81111d5605bc67",
+    "complete_body_read": true
+  },
+  "reviewed_relations": [
+    {
+      "claim": "Entry guard A exactly matches the complete start block.",
+      "reason": "lo is unsigned 1<n, hi is n<=32, cur and sel are c<n and s<n, and diff is c!=s; the nested conjunction retains all five predicates."
+    },
+    {
+      "claim": "The seven normal-source routes are mutually exclusive and exhaustive after required callee normal completion.",
+      "reason": "Split first on A, then c=n-1, then idle reason2 or running reason0/reason1/other. Only the running reason0 route further splits on J."
+    },
+    {
+      "claim": "Both blockpath routes preserve the original five arguments.",
+      "reason": "The idle reason2 and running reason1 phi edges each pass a,w,n,c,s unchanged to f12; their source return is the full returned xr."
+    },
+    {
+      "claim": "Preempt uses reduced real task count n-1.",
+      "reason": "realn is computed only after A so it lies in[1,31], bits is w&0xffffffff, and f38 receives exactly(bits,realn,c)."
+    },
+    {
+      "claim": "The selector result P remains an arbitrary normal full-u64 return until compared.",
+      "reason": "The source call result has u64 type and the subsequent good predicate is (P=s)&&(s<realn). No private fls return range or validity domain is substituted."
+    },
+    {
+      "claim": "The compensate call receives a,w,n-1,c,s, and its full result is returned.",
+      "reason": "The good edge passes realn as cn. The next block invokes only f11(cs,cw,cn,cc,ct) and returns cr without narrowing or a further test."
+    },
+    {
+      "claim": "The note's count/index deductions for both atomic/read/write callees are sound.",
+      "reason": "On running paths c<n and c!=n-1 imply c<n-1; J supplies s<n-1 and A retains distinctness. Two distinct values below n-1 make n>=3 necessary on compensate. Blockpath retains n in[2,32] and both original indices below it."
+    },
+    {
+      "claim": "Address, bitmap and generation checks are not inherited from f10.",
+      "reason": "No slot address bit, input bitmap bit or generation value occurs in A. The fixed f11 and f12 start/data guards must still be established by their own relations."
+    },
+    {
+      "claim": "The repaired call-effect accounting matches all three fixed declarations.",
+      "reason": "f38 declares effects(trap); f11 and f12 declare privilege,atomic,read,write,trap. A successful preempt dispatch therefore has two total direct calls but only one atomic/read/write callee call."
+    },
+    {
+      "claim": "Input w is not a shared-memory observation and source dispatch implies no CAS success.",
+      "reason": "f10 itself has no atomic, load or fence operation. Any normal primitive event value, memory validity, fence completion or returned-value set needs a separate callee contract."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "SOURCE_CONTRACT_LABEL",
+      "finding": "The old direct_effectful_calls_per_source_path_maximum=1 omitted f38's declared trap effect on preempt-to-compensate.",
+      "resolution": "The final note explicitly limits the one-call count to atomic/read/write callees, states two total direct calls, and records f38 effects(trap).",
+      "status": "CLOSED_IN_CURRENT_NOTE"
+    }
+  ],
+  "fixed_source_references": {
+    "f11": {
+      "git_blob": "8bba145527f2972924150e4f396132d20e67c4b9",
+      "complete_body_read": true
+    },
+    "f12": {
+      "complete_start_guard_read": true
+    },
+    "f38": {
+      "complete_declaration_read": true,
+      "effects": [
+        "trap"
+      ]
+    }
+  },
+  "saved_data_delta_check": {
+    "all_non_effect_summary_JSON_fields_structurally_equal": true,
+    "method": "Pure JavaScript comparison after removing effect_summary; object keys were sorted recursively. This did not invoke an HIA evaluator or any project method.",
+    "route_conditions_arguments_results_unchanged": true
+  },
+  "qualification": {
+    "written_source_algebra": true,
+    "normal_completion_of_any_callee_proved": false,
+    "machine_instruction_semantics": false,
+    "actual_memory_mapping": false,
+    "physical_atomicity_or_fence": false,
+    "whole_kernel": false
+  },
+  "scope": {
+    "HIA_or_source_evaluator_calls": 0,
+    "decoder_calls": 0,
+    "proof_calls": 0,
+    "compiler_calls": 0,
+    "target_calls": 0,
+    "CPU_emulation": 0,
+    "guest_calls": 0,
+    "refs_written": 0
+  }
+}
