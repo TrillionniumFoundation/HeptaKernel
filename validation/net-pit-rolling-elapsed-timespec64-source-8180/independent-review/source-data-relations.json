@@ -1,0 +1,1127 @@
+{
+  "schema": "heptakernel.pit-rolling-elapsed-independent-data.v1",
+  "status": "SOURCE_ONLY_REVIEW_COMPLETE",
+  "reviewer_method": {
+    "bytes": 8669,
+    "sha256": "577ec880ba9f4b86a1e0b56d11be1d958e222418806be56ffd69ba7d30dd78e0",
+    "git_blob": "2dd0ee319f2afc44b4a5f7a85ccc4f994c22d9be",
+    "complete_source": "function reviewElapsedSource(c,H){\n\"use strict\";const need=(x,m)=>{if(!x)throw Error(m)},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\nconst fs=[...c.source.matchAll(/^fn ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) entry\\(([^)]*)\\)\\n([\\s\\S]*?)^end\\n/gm)];\nneed(fs.length===2&&!/^import /m.test(c.source),\"two complete functions/no imports\");\nconst P=s=>s?s.split(\",\").map(x=>{const a=/^([A-Za-z_][A-Za-z_0-9]*):(u64|u32|u8|usize|bool|mutbuf)$/.exec(x);need(a,\"parameter\");return{name:a[1],type:a[2]}}):[];\nconst fun=Object.fromEntries(fs.map(m=>[m[1],{name:m[1],params:P(m[2]),result:m[3],effects:m[4].split(\",\"),entry:m[5],body:m[6],text:m[0],offset:m.index}]));\nconst header=c.source.slice(0,fs[0].index);\nneed(header===\"hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\\nexports(native_pit_rolling_epoch_elapsed_lower_timespec64)\\n\",\"fixed header/export\");\nneed(fs.at(-1).index+fs.at(-1)[0].length===c.source.length&&fs[0].index+fs[0][0].length===fs[1].index,\"all source coverage\");\nconst operations=[],edges=[],constants=[],calls=[],funcs=[];\nconst arith=new Set([\"int.sub.wrap\",\"int.add.wrap\",\"int.mul.wrap\",\"int.div.checked\",\"int.rem.checked\",\"int.shr.checked\"]);\nfor(const f of Object.values(fun)){\n const blocks={};let b=null;\n for(const line of f.body.trimEnd().split(\"\\n\")){\n  const bm=/^block (\\w+)\\(([^)]*)\\)$/.exec(line);\n  if(bm){need(!blocks[bm[1]],\"unique block\");b={name:bm[1],params:P(bm[2]),lines:[],terminal:null};blocks[b.name]=b;continue;}\n  need(b&&line.startsWith(\"  \"),\"block line\");\n  if(/^  (branch |jump |ret\\()/.test(line)){need(!b.terminal,\"single terminal\");b.terminal=line.trim();}\n  else {need(!b.terminal,\"operation before terminal\");b.lines.push(line.trim());}\n }\n need(blocks[f.entry]&&eq(blocks[f.entry].params,f.params),\"entry parameters\");\n for(const b of Object.values(blocks)){\n  const vars=new Map(b.params.map(x=>[x.name,x.type]));need(vars.size===b.params.length,\"unique params\");\n  const get=x=>{need(vars.has(x),\"defined value \"+x);return vars.get(x)};\n  for(const line of b.lines){\n   const m=/^(\\w+):(\\w+) = ([\\w.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/.exec(line),w=/^_ = ([\\w.]+)\\(([^)]*)\\)$/.exec(line);need(m||w,\"exact operation syntax\");\n   const op=m?m[3]:w[1],as=(m?m[4]:w[2]),args=as?as.split(\",\"):[],types=args.map(get),result=m?m[2]:null,meta=m?m[5]:null;\n   if(op===\"const\"){need(args.length===0&&/^\\{\"value\":[0-9]+\\}$/.test(meta),\"exact integer literal\");const value=BigInt(meta.slice(9,-1)),bits={u64:64n,u32:32n,u8:8n,usize:64n}[result];need(bits!==undefined&&value>=0n&&value<(1n<<bits),\"literal width\");constants.push({function:f.name,block:b.name,result:m[1],type:result,decimal:value.toString()});}\n   else if(op===\"buffer.len\")need(eq(types,[\"mutbuf\"])&&result===\"usize\"&&!meta,\"buffer.len signature\");\n   else if(op===\"buffer.store\")need(eq(types,[\"mutbuf\",\"usize\",\"u8\"])&&result===null&&f.effects.includes(\"write\"),\"buffer.store signature/effect\");\n   else if(/^compare\\.(ge|le|lt)$/.test(op))need(types.length===2&&types[0]===types[1]&&[\"u64\",\"usize\"].includes(types[0])&&result===\"bool\"&&!meta,\"unsigned comparison types\");\n   else if(op===\"bool.and\")need(eq(types,[\"bool\",\"bool\"])&&result===\"bool\"&&!meta,\"bool conjunction\");\n   else if(arith.has(op)){need(eq(types,[\"u64\",\"u64\"])&&result===\"u64\"&&!meta,\"u64 arithmetic\");if(op.endsWith(\".checked\"))need(f.effects.includes(\"trap\"),\"checked trap effect\");}\n   else if(op===\"int.cast\")need(eq(types,[\"u64\"])&&[\"u8\",\"usize\"].includes(result)&&meta==='{\"mode\":\"wrap\"}',\"byte/index cast\");\n   else if(op===\"call\"){need(meta&&/^\\{\"function\":\"pit_rolling_write_pair\"\\}$/.test(meta),\"only local writer\");const g=fun.pit_rolling_write_pair;need(eq(types,g.params.map(x=>x.type))&&result===g.result&&g.effects.every(x=>f.effects.includes(x)),\"writer signature/effect\");calls.push({function:f.name,block:b.name,args,types,target:g.name,result});}\n   else throw Error(\"unknown source operation \"+op);\n   if(m){need(!vars.has(m[1]),\"unique SSA\");vars.set(m[1],result);}\n   operations.push({function:f.name,block:b.name,source:line,op,args,types,result});\n  }\n  need(b.terminal,\"terminal\");let destinations=[];\n  if(b.terminal.startsWith(\"branch \")){const m=/^branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)$/.exec(b.terminal);need(m&&get(m[1])===\"bool\",\"branch condition\");destinations=[[m[2],m[3]],[m[4],m[5]]];}\n  else if(b.terminal.startsWith(\"jump \")){const m=/^jump (\\w+)\\(([^)]*)\\)$/.exec(b.terminal);need(m,\"jump shape\");destinations=[[m[1],m[2]]];}\n  else {const m=/^ret\\((\\w+)\\)$/.exec(b.terminal);need(m&&get(m[1])===f.result,\"typed return\");}\n  for(const [to,args]of destinations){need(blocks[to],\"target block\");const values=args?args.split(\",\"):[],types=values.map(get);need(eq(types,blocks[to].params.map(x=>x.type)),\"phi types\");edges.push({function:f.name,from:b.name,to,values,types});}\n }\n funcs.push({name:f.name,offset:f.offset,...H.identity(f.text),parameters:f.params,result:f.result,effects:f.effects,blocks:Object.keys(blocks)});\n}\nneed(funcs[0].blocks.length===8&&funcs[1].blocks.length===3&&calls.length===1,\"11 blocks/one private call\");\nconst D=JSON.parse(c.derivation),A=JSON.parse(c.abi),R=JSON.parse(c.ready);\nneed(D.whole_source===c.source&&eq(D.source,{path:\"src/net_pit_rolling_elapsed_timespec64.hepta.in\",...H.identity(c.source)}),\"complete source embedded pin\");\nneed(eq(D.conceptual_parent,H.identity(c.old))&&eq(D.writer_provider,H.identity(c.writer))&&eq(D.rolling_clock,H.identity(c.clock)),\"complete dependencies\");\nconst originalLoop=/^block output_byte\\([\\s\\S]*?^block short_view\\(/m.exec(c.writer);need(originalLoop,\"writer block bounds\");\nconst orig=originalLoop[0].slice(0,originalLoop[0].lastIndexOf(\"block short_view(\"));\nconst fresh=c.source.slice(c.source.indexOf(\"block output_byte(\"),c.source.lastIndexOf(\"end\\n\"));\nneed(fresh===orig&&D.writer.complete_text===orig&&D.writer.bytes===orig.length&&D.writer.sha256===H.identity(orig).sha256&&D.writer.git_blob===H.identity(orig).git_blob,\"both complete copied blocks\");\nneed(c.source.match(/buffer\\.store/g).length===2&&c.source.includes(\"  first_byte:u64 = const() {\\\"value\\\":0}\\n  jump output_byte(output,seconds,nanoseconds,first_byte)\\n\"),\"only stores after admitted writer call\");\nconst F=1193182n,C=58976n,N=1000000000n,U=(1n<<64n)-1n,L=U-17n,W=L-2n,Q=W/F,Rmax=F-1n;\nconst bounds={max_epoch_limit:L,max_active_last:L-1n,max_credited_windows:W,max_window_quotient:Q,max_window_remainder:Rmax,max_whole_seconds_base:Q*C,max_remainder_cycles:Rmax*C,max_whole_seconds_tail:(Rmax*C)/F,max_actual_seconds:W*C/F,max_fractional_cycles:Rmax,max_fractional_numerator:Rmax*N,maximum_independent_base_plus_tail:Q*C+(Rmax*C)/F,signed64_seconds_positive_limit:(1n<<63n)-1n};\nfor(const [k,v]of Object.entries(bounds))need(D.bounds[k]===v.toString(),\"saved bound \"+k);\nneed(bounds.maximum_independent_base_plus_tail<(1n<<63n)&&bounds.max_remainder_cycles<(1n<<64n)&&bounds.max_fractional_numerator<(1n<<64n),\"no implementation overflow\");\nconst examples=[];\nfor(const w of [0n,1n,F-1n,F,F+1n,W-1n,W]){\n const q=w/F,r=w%F,sec=q*C+r*C/F,nsec=((r*C)%F)*N/F;\n const mathematical=w*C*N/F;need(sec*N+nsec===mathematical&&nsec>=0n&&nsec<N&&sec<(1n<<63n),\"independent mathematical decomposition\");\n examples.push({w:w.toString(),q:q.toString(),r:r.toString(),seconds:sec.toString(),nanoseconds:nsec.toString(),mathematical_total_ns:mathematical.toString()});\n}\nneed(A.statuses.success===0&&A.statuses.invalid_samples_or_limit===1&&A.statuses.short_view===2&&A.output.bytes===16&&A.output.invalid_or_short_writes===0,\"ABI statuses/output\");\nfor(const row of R.files){const raw=c.byGit[row.git_blob];need(typeof raw===\"string\"&&eq(H.identity(raw),{bytes:row.bytes,sha256:row.sha256,git_blob:row.git_blob}),\"whole packet leaf\");}\nreturn{schema:\"heptakernel.pit-rolling-elapsed-independent-source-relations.v1\",status:\"PASS_SOURCE_TEXT_TYPES_AND_CLOSED_INTEGER_ARGUMENT\",source:H.identity(c.source),packet_ready:H.identity(c.ready),dependencies:{old:H.identity(c.old),writer:H.identity(c.writer),clock:H.identity(c.clock)},header,functions:funcs,operations,constants,direct_calls:calls,block_edges:edges,writer_blocks:{bytes:orig.length,identity:H.identity(orig),complete_text:orig,exact_copy:true},bounds:Object.fromEntries(Object.entries(bounds).map(([k,v])=>[k,v.toString()])),independent_examples:examples,independent_examples_count:7,author_18_vector_loop_called:false,author_or_HIA_or_compiler_or_target_calls:0,scope:\"Independent declarations/operation signatures, exact copied text and natural-number formulas. Not HIA interpretation, ABI lowering, memory safety on arbitrary pointers, timing provenance, hardware, compiler, or runtime evidence.\"};\n}"
+  },
+  "original_begin": {
+    "kind": "new reviewer-only source/type/integer comparison",
+    "source": {
+      "bytes": 8669,
+      "sha256": "577ec880ba9f4b86a1e0b56d11be1d958e222418806be56ffd69ba7d30dd78e0",
+      "git_blob": "2dd0ee319f2afc44b4a5f7a85ccc4f994c22d9be"
+    },
+    "author_calls": 0
+  },
+  "complete_result": {
+    "schema": "heptakernel.pit-rolling-elapsed-independent-source-relations.v1",
+    "status": "PASS_SOURCE_TEXT_TYPES_AND_CLOSED_INTEGER_ARGUMENT",
+    "source": {
+      "bytes": 4161,
+      "sha256": "9d538ea5a2d97e3fbaef0d5d505d376051a417fa44dd6e88fef89bb5607fc31f",
+      "git_blob": "96f2eb312a9a0e672086e8cd01c24053f229bec6"
+    },
+    "packet_ready": {
+      "bytes": 1813,
+      "sha256": "1b4534a3f1bf97bb3caa77f1b76345f892b28f47dbb9b9932d5bf83dbf70067f",
+      "git_blob": "6573c94aa584231e6a04d430dd89b217106bc5e4"
+    },
+    "dependencies": {
+      "old": {
+        "bytes": 2414,
+        "sha256": "30872d2d6158f85f92399c9ec2b3870431da1af423f14d20e279318c1523cecb",
+        "git_blob": "1a98880b51f4113e8b719c85857a0e7aba2820b9"
+      },
+      "writer": {
+        "bytes": 3657,
+        "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+        "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+      },
+      "clock": {
+        "bytes": 64868,
+        "sha256": "7d88d828f8fe84f45c91a4ecaf47b171357b5854bc30ae01aa364813b27dbd54",
+        "git_blob": "fd62a29499723da488ab0cb7093c48f5b6021810"
+      }
+    },
+    "header": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(native_pit_rolling_epoch_elapsed_lower_timespec64)\n",
+    "functions": [
+      {
+        "name": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "offset": 115,
+        "bytes": 2856,
+        "sha256": "2cb211be2503750a0308c2f4bca95e6136926727d1026dff6a07f7a15ab98811",
+        "git_blob": "09a5727776f7168d9addbd729a04d9741566125d",
+        "parameters": [
+          {
+            "name": "output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "first",
+            "type": "u64"
+          },
+          {
+            "name": "last",
+            "type": "u64"
+          },
+          {
+            "name": "epoch_limit",
+            "type": "u64"
+          }
+        ],
+        "result": "u32",
+        "effects": [
+          "write",
+          "trap"
+        ],
+        "blocks": [
+          "shape",
+          "admission",
+          "delta",
+          "zero_pair",
+          "elapsed_pair",
+          "convert",
+          "short_view",
+          "invalid"
+        ]
+      },
+      {
+        "name": "pit_rolling_write_pair",
+        "offset": 2971,
+        "bytes": 1190,
+        "sha256": "1a2e1faa70021099350e04cf934b4e6fc2a43a3a46933e76e4932efd17a86726",
+        "git_blob": "c6a0525be0f0e51f562189e1e42887d520682e48",
+        "parameters": [
+          {
+            "name": "output",
+            "type": "mutbuf"
+          },
+          {
+            "name": "seconds",
+            "type": "u64"
+          },
+          {
+            "name": "nanoseconds",
+            "type": "u64"
+          }
+        ],
+        "result": "u32",
+        "effects": [
+          "write",
+          "trap"
+        ],
+        "blocks": [
+          "start",
+          "output_byte",
+          "success"
+        ]
+      }
+    ],
+    "operations": [
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "shape",
+        "source": "output_size:usize = buffer.len(output)",
+        "op": "buffer.len",
+        "args": [
+          "output"
+        ],
+        "types": [
+          "mutbuf"
+        ],
+        "result": "usize"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "shape",
+        "source": "required:usize = const() {\"value\":16}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "usize"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "shape",
+        "source": "enough:bool = compare.ge(output_size,required)",
+        "op": "compare.ge",
+        "args": [
+          "output_size",
+          "required"
+        ],
+        "types": [
+          "usize",
+          "usize"
+        ],
+        "result": "bool"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "source": "first_limit:u64 = const() {\"value\":1}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "source": "last_limit:u64 = const() {\"value\":18446744073709551598}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "source": "nonzero_limit:bool = compare.ge(a_limit,first_limit)",
+        "op": "compare.ge",
+        "args": [
+          "a_limit",
+          "first_limit"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "bool"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "source": "bounded_limit:bool = compare.le(a_limit,last_limit)",
+        "op": "compare.le",
+        "args": [
+          "a_limit",
+          "last_limit"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "bool"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "source": "ordered:bool = compare.le(a_first,a_last)",
+        "op": "compare.le",
+        "args": [
+          "a_first",
+          "a_last"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "bool"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "source": "active_last:bool = compare.lt(a_last,a_limit)",
+        "op": "compare.lt",
+        "args": [
+          "a_last",
+          "a_limit"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "bool"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "source": "limit_valid:bool = bool.and(nonzero_limit,bounded_limit)",
+        "op": "bool.and",
+        "args": [
+          "nonzero_limit",
+          "bounded_limit"
+        ],
+        "types": [
+          "bool",
+          "bool"
+        ],
+        "result": "bool"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "source": "samples_valid:bool = bool.and(ordered,active_last)",
+        "op": "bool.and",
+        "args": [
+          "ordered",
+          "active_last"
+        ],
+        "types": [
+          "bool",
+          "bool"
+        ],
+        "result": "bool"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "source": "valid:bool = bool.and(limit_valid,samples_valid)",
+        "op": "bool.and",
+        "args": [
+          "limit_valid",
+          "samples_valid"
+        ],
+        "types": [
+          "bool",
+          "bool"
+        ],
+        "result": "bool"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "delta",
+        "source": "difference:u64 = int.sub.wrap(d_last,d_first)",
+        "op": "int.sub.wrap",
+        "args": [
+          "d_last",
+          "d_first"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "delta",
+        "source": "first_window:u64 = const() {\"value\":1}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "delta",
+        "source": "no_credit:bool = compare.le(difference,first_window)",
+        "op": "compare.le",
+        "args": [
+          "difference",
+          "first_window"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "bool"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "zero_pair",
+        "source": "zero_seconds:u64 = const() {\"value\":0}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "zero_pair",
+        "source": "zero_nanoseconds:u64 = const() {\"value\":0}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "discarded_window:u64 = const() {\"value\":1}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "credited_windows:u64 = int.sub.wrap(e_difference,discarded_window)",
+        "op": "int.sub.wrap",
+        "args": [
+          "e_difference",
+          "discarded_window"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "cycles_per_second:u64 = const() {\"value\":1193182}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "minimum_cycles:u64 = const() {\"value\":58976}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "window_quotient:u64 = int.div.checked(credited_windows,cycles_per_second)",
+        "op": "int.div.checked",
+        "args": [
+          "credited_windows",
+          "cycles_per_second"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "window_remainder:u64 = int.rem.checked(credited_windows,cycles_per_second)",
+        "op": "int.rem.checked",
+        "args": [
+          "credited_windows",
+          "cycles_per_second"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "whole_seconds_base:u64 = int.mul.wrap(window_quotient,minimum_cycles)",
+        "op": "int.mul.wrap",
+        "args": [
+          "window_quotient",
+          "minimum_cycles"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "remainder_cycles:u64 = int.mul.wrap(window_remainder,minimum_cycles)",
+        "op": "int.mul.wrap",
+        "args": [
+          "window_remainder",
+          "minimum_cycles"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "whole_seconds_tail:u64 = int.div.checked(remainder_cycles,cycles_per_second)",
+        "op": "int.div.checked",
+        "args": [
+          "remainder_cycles",
+          "cycles_per_second"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "fractional_cycles:u64 = int.rem.checked(remainder_cycles,cycles_per_second)",
+        "op": "int.rem.checked",
+        "args": [
+          "remainder_cycles",
+          "cycles_per_second"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "whole_seconds:u64 = int.add.wrap(whole_seconds_base,whole_seconds_tail)",
+        "op": "int.add.wrap",
+        "args": [
+          "whole_seconds_base",
+          "whole_seconds_tail"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "nanoseconds_per_second:u64 = const() {\"value\":1000000000}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "fractional_numerator:u64 = int.mul.wrap(fractional_cycles,nanoseconds_per_second)",
+        "op": "int.mul.wrap",
+        "args": [
+          "fractional_cycles",
+          "nanoseconds_per_second"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "source": "normalized_nanoseconds:u64 = int.div.checked(fractional_numerator,cycles_per_second)",
+        "op": "int.div.checked",
+        "args": [
+          "fractional_numerator",
+          "cycles_per_second"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "convert",
+        "source": "result:u32 = call(c_output,c_seconds,c_nanoseconds) {\"function\":\"pit_rolling_write_pair\"}",
+        "op": "call",
+        "args": [
+          "c_output",
+          "c_seconds",
+          "c_nanoseconds"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64"
+        ],
+        "result": "u32"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "short_view",
+        "source": "short_status:u32 = const() {\"value\":2}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u32"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "invalid",
+        "source": "invalid_status:u32 = const() {\"value\":1}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u32"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "start",
+        "source": "first_byte:u64 = const() {\"value\":0}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "eight:u64 = const() {\"value\":8}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "one:u64 = const() {\"value\":1}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u64"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "seconds_index:usize = int.cast(w_at) {\"mode\":\"wrap\"}",
+        "op": "int.cast",
+        "args": [
+          "w_at"
+        ],
+        "types": [
+          "u64"
+        ],
+        "result": "usize"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "subseconds_offset:u64 = int.add.wrap(w_at,eight)",
+        "op": "int.add.wrap",
+        "args": [
+          "w_at",
+          "eight"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "subseconds_index:usize = int.cast(subseconds_offset) {\"mode\":\"wrap\"}",
+        "op": "int.cast",
+        "args": [
+          "subseconds_offset"
+        ],
+        "types": [
+          "u64"
+        ],
+        "result": "usize"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "seconds_byte:u8 = int.cast(w_seconds) {\"mode\":\"wrap\"}",
+        "op": "int.cast",
+        "args": [
+          "w_seconds"
+        ],
+        "types": [
+          "u64"
+        ],
+        "result": "u8"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "subseconds_byte:u8 = int.cast(w_subseconds) {\"mode\":\"wrap\"}",
+        "op": "int.cast",
+        "args": [
+          "w_subseconds"
+        ],
+        "types": [
+          "u64"
+        ],
+        "result": "u8"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "_ = buffer.store(w_output,seconds_index,seconds_byte)",
+        "op": "buffer.store",
+        "args": [
+          "w_output",
+          "seconds_index",
+          "seconds_byte"
+        ],
+        "types": [
+          "mutbuf",
+          "usize",
+          "u8"
+        ],
+        "result": null
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "_ = buffer.store(w_output,subseconds_index,subseconds_byte)",
+        "op": "buffer.store",
+        "args": [
+          "w_output",
+          "subseconds_index",
+          "subseconds_byte"
+        ],
+        "types": [
+          "mutbuf",
+          "usize",
+          "u8"
+        ],
+        "result": null
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "next_seconds:u64 = int.shr.checked(w_seconds,eight)",
+        "op": "int.shr.checked",
+        "args": [
+          "w_seconds",
+          "eight"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "next_subseconds:u64 = int.shr.checked(w_subseconds,eight)",
+        "op": "int.shr.checked",
+        "args": [
+          "w_subseconds",
+          "eight"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "next_at:u64 = int.add.wrap(w_at,one)",
+        "op": "int.add.wrap",
+        "args": [
+          "w_at",
+          "one"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "u64"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "source": "more_bytes:bool = compare.lt(next_at,eight)",
+        "op": "compare.lt",
+        "args": [
+          "next_at",
+          "eight"
+        ],
+        "types": [
+          "u64",
+          "u64"
+        ],
+        "result": "bool"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "success",
+        "source": "success_status:u32 = const() {\"value\":0}",
+        "op": "const",
+        "args": [],
+        "types": [],
+        "result": "u32"
+      }
+    ],
+    "constants": [
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "shape",
+        "result": "required",
+        "type": "usize",
+        "decimal": "16"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "result": "first_limit",
+        "type": "u64",
+        "decimal": "1"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "admission",
+        "result": "last_limit",
+        "type": "u64",
+        "decimal": "18446744073709551598"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "delta",
+        "result": "first_window",
+        "type": "u64",
+        "decimal": "1"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "zero_pair",
+        "result": "zero_seconds",
+        "type": "u64",
+        "decimal": "0"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "zero_pair",
+        "result": "zero_nanoseconds",
+        "type": "u64",
+        "decimal": "0"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "result": "discarded_window",
+        "type": "u64",
+        "decimal": "1"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "result": "cycles_per_second",
+        "type": "u64",
+        "decimal": "1193182"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "result": "minimum_cycles",
+        "type": "u64",
+        "decimal": "58976"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "elapsed_pair",
+        "result": "nanoseconds_per_second",
+        "type": "u64",
+        "decimal": "1000000000"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "short_view",
+        "result": "short_status",
+        "type": "u32",
+        "decimal": "2"
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "invalid",
+        "result": "invalid_status",
+        "type": "u32",
+        "decimal": "1"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "start",
+        "result": "first_byte",
+        "type": "u64",
+        "decimal": "0"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "result": "eight",
+        "type": "u64",
+        "decimal": "8"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "output_byte",
+        "result": "one",
+        "type": "u64",
+        "decimal": "1"
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "block": "success",
+        "result": "success_status",
+        "type": "u32",
+        "decimal": "0"
+      }
+    ],
+    "direct_calls": [
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "block": "convert",
+        "args": [
+          "c_output",
+          "c_seconds",
+          "c_nanoseconds"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64"
+        ],
+        "target": "pit_rolling_write_pair",
+        "result": "u32"
+      }
+    ],
+    "block_edges": [
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "shape",
+        "to": "admission",
+        "values": [
+          "output",
+          "first",
+          "last",
+          "epoch_limit"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "shape",
+        "to": "short_view",
+        "values": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "admission",
+        "to": "delta",
+        "values": [
+          "a_output",
+          "a_first",
+          "a_last"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "admission",
+        "to": "invalid",
+        "values": [],
+        "types": []
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "delta",
+        "to": "zero_pair",
+        "values": [
+          "d_output"
+        ],
+        "types": [
+          "mutbuf"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "delta",
+        "to": "elapsed_pair",
+        "values": [
+          "d_output",
+          "difference"
+        ],
+        "types": [
+          "mutbuf",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "zero_pair",
+        "to": "convert",
+        "values": [
+          "z_output",
+          "zero_seconds",
+          "zero_nanoseconds"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+        "from": "elapsed_pair",
+        "to": "convert",
+        "values": [
+          "e_output",
+          "whole_seconds",
+          "normalized_nanoseconds"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "from": "start",
+        "to": "output_byte",
+        "values": [
+          "output",
+          "seconds",
+          "nanoseconds",
+          "first_byte"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "from": "output_byte",
+        "to": "output_byte",
+        "values": [
+          "w_output",
+          "next_seconds",
+          "next_subseconds",
+          "next_at"
+        ],
+        "types": [
+          "mutbuf",
+          "u64",
+          "u64",
+          "u64"
+        ]
+      },
+      {
+        "function": "pit_rolling_write_pair",
+        "from": "output_byte",
+        "to": "success",
+        "values": [],
+        "types": []
+      }
+    ],
+    "writer_blocks": {
+      "bytes": 923,
+      "identity": {
+        "bytes": 923,
+        "sha256": "e92984ba188cdaab077e29474cd0ab7a5f284e8be519fc490edc05f77ddd741c",
+        "git_blob": "b92333e119781b3c3082b5b836d208cb5d5b0f86"
+      },
+      "complete_text": "block output_byte(w_output:mutbuf,w_seconds:u64,w_subseconds:u64,w_at:u64)\n  eight:u64 = const() {\"value\":8}\n  one:u64 = const() {\"value\":1}\n  seconds_index:usize = int.cast(w_at) {\"mode\":\"wrap\"}\n  subseconds_offset:u64 = int.add.wrap(w_at,eight)\n  subseconds_index:usize = int.cast(subseconds_offset) {\"mode\":\"wrap\"}\n  seconds_byte:u8 = int.cast(w_seconds) {\"mode\":\"wrap\"}\n  subseconds_byte:u8 = int.cast(w_subseconds) {\"mode\":\"wrap\"}\n  _ = buffer.store(w_output,seconds_index,seconds_byte)\n  _ = buffer.store(w_output,subseconds_index,subseconds_byte)\n  next_seconds:u64 = int.shr.checked(w_seconds,eight)\n  next_subseconds:u64 = int.shr.checked(w_subseconds,eight)\n  next_at:u64 = int.add.wrap(w_at,one)\n  more_bytes:bool = compare.lt(next_at,eight)\n  branch more_bytes output_byte(w_output,next_seconds,next_subseconds,next_at) success()\nblock success()\n  success_status:u32 = const() {\"value\":0}\n  ret(success_status)\n",
+      "exact_copy": true
+    },
+    "bounds": {
+      "max_epoch_limit": "18446744073709551598",
+      "max_active_last": "18446744073709551597",
+      "max_credited_windows": "18446744073709551596",
+      "max_window_quotient": "15460126010708",
+      "max_window_remainder": "1193181",
+      "max_whole_seconds_base": "911776391607515008",
+      "max_remainder_cycles": "70369042656",
+      "max_whole_seconds_tail": "58975",
+      "max_actual_seconds": "911776391607562396",
+      "max_fractional_cycles": "1193181",
+      "max_fractional_numerator": "1193181000000000",
+      "maximum_independent_base_plus_tail": "911776391607573983",
+      "signed64_seconds_positive_limit": "9223372036854775807"
+    },
+    "independent_examples": [
+      {
+        "w": "0",
+        "q": "0",
+        "r": "0",
+        "seconds": "0",
+        "nanoseconds": "0",
+        "mathematical_total_ns": "0"
+      },
+      {
+        "w": "1",
+        "q": "0",
+        "r": "1",
+        "seconds": "0",
+        "nanoseconds": "49427497",
+        "mathematical_total_ns": "49427497"
+      },
+      {
+        "w": "1193181",
+        "q": "0",
+        "r": "1193181",
+        "seconds": "58975",
+        "nanoseconds": "950572502",
+        "mathematical_total_ns": "58975950572502"
+      },
+      {
+        "w": "1193182",
+        "q": "1",
+        "r": "0",
+        "seconds": "58976",
+        "nanoseconds": "0",
+        "mathematical_total_ns": "58976000000000"
+      },
+      {
+        "w": "1193183",
+        "q": "1",
+        "r": "1",
+        "seconds": "58976",
+        "nanoseconds": "49427497",
+        "mathematical_total_ns": "58976049427497"
+      },
+      {
+        "w": "18446744073709551595",
+        "q": "15460126010708",
+        "r": "958739",
+        "seconds": "911776391607562396",
+        "nanoseconds": "69266884",
+        "mathematical_total_ns": "911776391607562396069266884"
+      },
+      {
+        "w": "18446744073709551596",
+        "q": "15460126010708",
+        "r": "958740",
+        "seconds": "911776391607562396",
+        "nanoseconds": "118694381",
+        "mathematical_total_ns": "911776391607562396118694381"
+      }
+    ],
+    "independent_examples_count": 7,
+    "author_18_vector_loop_called": false,
+    "author_or_HIA_or_compiler_or_target_calls": 0,
+    "scope": "Independent declarations/operation signatures, exact copied text and natural-number formulas. Not HIA interpretation, ABI lowering, memory safety on arbitrary pointers, timing provenance, hardware, compiler, or runtime evidence."
+  },
+  "reviewer_failures": [],
+  "author_18_vector_loop_executed": false,
+  "old_methods_or_target_calls": 0,
+  "refs_changed": 0
+}

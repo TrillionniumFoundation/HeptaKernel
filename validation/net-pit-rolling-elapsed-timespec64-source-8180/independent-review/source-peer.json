@@ -1,0 +1,222 @@
+{
+  "schema": "heptakernel.pit-rolling-elapsed-timespec64-independent-peer.v1",
+  "status": "NO_BLOCKING_SOURCE_FINDING_SOURCE_AND_INTEGER_SCOPE_ONLY",
+  "reviewer": "K /root/ordinary32_review",
+  "author_READY": {
+    "bytes": 1813,
+    "sha256": "1b4534a3f1bf97bb3caa77f1b76345f892b28f47dbb9b9932d5bf83dbf70067f",
+    "git_blob": "6573c94aa584231e6a04d430dd89b217106bc5e4"
+  },
+  "source": {
+    "path": "src/net_pit_rolling_elapsed_timespec64.hepta.in",
+    "bytes": 4161,
+    "sha256": "9d538ea5a2d97e3fbaef0d5d505d376051a417fa44dd6e88fef89bb5607fc31f",
+    "git_blob": "96f2eb312a9a0e672086e8cd01c24053f229bec6"
+  },
+  "reviewed_packet_files": [
+    {
+      "path": "src/net_pit_rolling_elapsed_timespec64.hepta.in",
+      "bytes": 4161,
+      "sha256": "9d538ea5a2d97e3fbaef0d5d505d376051a417fa44dd6e88fef89bb5607fc31f",
+      "git_blob": "96f2eb312a9a0e672086e8cd01c24053f229bec6",
+      "mode": "100644"
+    },
+    {
+      "path": "validation/net-pit-rolling-elapsed-timespec64-source-8180/abi.json",
+      "bytes": 2421,
+      "sha256": "c3dd854590761660886fdd0efc8db1639656e3dd000e8f51380317d0928d7b16",
+      "git_blob": "a5ba9f2f656703b68559990ba3fdd3971f04b57c",
+      "mode": "100644"
+    },
+    {
+      "path": "validation/net-pit-rolling-elapsed-timespec64-source-8180/source-derivation.json",
+      "bytes": 13149,
+      "sha256": "c27822e01493e4198bf4738f95c6dee023f0814311602450433f60b8e62f6d26",
+      "git_blob": "df8dedf127f3149d14ccb3745305c2292dc74f2b",
+      "mode": "100644"
+    },
+    {
+      "path": "validation/net-pit-rolling-elapsed-timespec64-source-8180/README.md",
+      "bytes": 1607,
+      "sha256": "1650bcb9c73475b225f633296baef2c0d4f83b4d9dc74bddf3a7e22e641c2d9e",
+      "git_blob": "f5262536436a2eb7917fe03908a2d9ab22768ef3",
+      "mode": "100644"
+    }
+  ],
+  "all_four_complete_file_hashes_equal": true,
+  "dependencies": {
+    "old": {
+      "bytes": 2414,
+      "sha256": "30872d2d6158f85f92399c9ec2b3870431da1af423f14d20e279318c1523cecb",
+      "git_blob": "1a98880b51f4113e8b719c85857a0e7aba2820b9"
+    },
+    "writer": {
+      "bytes": 3657,
+      "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+      "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+    },
+    "clock": {
+      "bytes": 64868,
+      "sha256": "7d88d828f8fe84f45c91a4ecaf47b171357b5854bc30ae01aa364813b27dbd54",
+      "git_blob": "fd62a29499723da488ab0cb7093c48f5b6021810"
+    }
+  },
+  "source_findings_remaining": [],
+  "independent_data": {
+    "path": "validation/net-pit-rolling-elapsed-timespec64-source-8180/independent-review/source-data-relations.json",
+    "bytes": 40235,
+    "sha256": "46f835e8487777e9e9351944c871ac600733e18e8d27d69f09b2c5479e523244",
+    "git_blob": "beb4449db2f81af20f11b96abf648b6d18ef06cd"
+  },
+  "source_check_scope": {
+    "complete_functions": 2,
+    "complete_blocks": 11,
+    "typed_operation_sites": 49,
+    "typed_local_calls": 1,
+    "typed_block_edges": 11,
+    "imports": 0,
+    "source_coverage_complete": true,
+    "operator_signatures_checked": true,
+    "HIA_interpretation": false
+  },
+  "reasoning": [
+    {
+      "topic": "Admission and precedence",
+      "argument": "The complete output-view length check precedes numeric admission. Length below 16 returns u32 2 even if the numeric inputs are invalid. Otherwise the source requires 1<=L<=2^64-18 and first<=last<L. Numeric rejection returns u32 1 before the only writer call; every buffer.store is inside that private writer."
+    },
+    {
+      "topic": "Difference and discarded first window",
+      "argument": "Ordered unsigned first/last make last-first exact and at most L-1. Differences 0 and 1 produce the zero pair. On the positive path w=last-first-1 is in [1,L-2], so subtract.wrap does not underflow and w<=18446744073709551596."
+    },
+    {
+      "topic": "Universal quotient/remainder identity",
+      "argument": "Let F=1193182, C=58976 and w=qF+r with 0<=r<F. Then floor(wC/F)=qC+floor(rC/F), and (wC) mod F=(rC) mod F. The source computes those exact terms. The combined mathematical nanosecond total equals seconds*10^9+nanoseconds=floor(wC*10^9/F), although the source never forms that large product."
+    },
+    {
+      "topic": "All intermediate bounds",
+      "argument": "q<=15460126010708, qC<=911776391607515008, rC<=70369042656 and floor(rC/F)<=58975. The loose sum bound is 911776391607573983<2^63. The fractional remainder is below F, so its product by 10^9 is at most 1193181000000000<2^64. Every implemented wrapping add/multiply is therefore exact over the full admitted domain. The fixed positive divisor F cannot be zero."
+    },
+    {
+      "topic": "Normalized signed pair",
+      "argument": "The seconds value is nonnegative and below 2^63; the normalized nanosecond value is in [0,10^9). Thus the two u64 bit patterns represent valid nonnegative signed64 fields. The greatest actual seconds over the admitted domain is 911776391607562396. An external API that later combines this pair into a 64-bit nanosecond scalar would need its own overflow check."
+    },
+    {
+      "topic": "Exact output relation",
+      "argument": "The complete output_byte and success blocks are the same 923 bytes as the fixed linux_ns_to_time_pair provider. The new entry supplies index zero. Induction over index 0..7 gives exactly eight stores in each of [0,8) and [8,16), using low-byte extraction and fixed eight-bit shifts. The output length guard supplies both ranges. Other capacity bytes are unchanged, subject to a legal exclusive mutable view and normal memory access."
+    },
+    {
+      "topic": "Source/type closure",
+      "argument": "Both complete functions, eleven blocks and all local edges cover the source exactly. All 49 operation sites were checked against their declared operand/result signatures; the one private call has exact mutbuf,u64,u64->u32 signature and write/trap effects. No import, device operation, shared-state read, hardware access or additional writer appears. Compiler/profile acceptance and native ABI lowering remain unobserved."
+    },
+    {
+      "topic": "Original small-domain relation",
+      "argument": "For the old admitted quota<=512 range, both formulas produce the same mathematical floor(wC*10^9/F) pair; the original source and object remain unchanged. The new export removes the old total-nanoseconds multiplication and signed-provider import. It does not inherit the old compiled/runtime qualification merely from algebraic agreement."
+    },
+    {
+      "topic": "Observation provenance and clock conditions",
+      "argument": "Unsigned range admission rejects terminal E==L and both refusal sentinels numerically but cannot establish where the numbers came from. A physical lower-time interpretation requires successful active observations from the same generation and limit, the original minimum PIT-window and normal-completion assumptions, exclusive ownership, no lost/reordered epoch publications, and independent reader/sampling/liveness bounds."
+    }
+  ],
+  "exact_bounds": {
+    "max_epoch_limit": "18446744073709551598",
+    "max_active_last": "18446744073709551597",
+    "max_credited_windows": "18446744073709551596",
+    "max_window_quotient": "15460126010708",
+    "max_window_remainder": "1193181",
+    "max_whole_seconds_base": "911776391607515008",
+    "max_remainder_cycles": "70369042656",
+    "max_whole_seconds_tail": "58975",
+    "max_actual_seconds": "911776391607562396",
+    "max_fractional_cycles": "1193181",
+    "max_fractional_numerator": "1193181000000000",
+    "maximum_independent_base_plus_tail": "911776391607573983",
+    "signed64_seconds_positive_limit": "9223372036854775807"
+  },
+  "independent_examples": {
+    "count": 7,
+    "description": "New reviewer-only arbitrary-precision evaluations at w=0,1,F-1,F,F+1,Wmax-1,Wmax; not the author's 18-vector loop and not HIA interpretation.",
+    "values": [
+      {
+        "w": "0",
+        "q": "0",
+        "r": "0",
+        "seconds": "0",
+        "nanoseconds": "0",
+        "mathematical_total_ns": "0"
+      },
+      {
+        "w": "1",
+        "q": "0",
+        "r": "1",
+        "seconds": "0",
+        "nanoseconds": "49427497",
+        "mathematical_total_ns": "49427497"
+      },
+      {
+        "w": "1193181",
+        "q": "0",
+        "r": "1193181",
+        "seconds": "58975",
+        "nanoseconds": "950572502",
+        "mathematical_total_ns": "58975950572502"
+      },
+      {
+        "w": "1193182",
+        "q": "1",
+        "r": "0",
+        "seconds": "58976",
+        "nanoseconds": "0",
+        "mathematical_total_ns": "58976000000000"
+      },
+      {
+        "w": "1193183",
+        "q": "1",
+        "r": "1",
+        "seconds": "58976",
+        "nanoseconds": "49427497",
+        "mathematical_total_ns": "58976049427497"
+      },
+      {
+        "w": "18446744073709551595",
+        "q": "15460126010708",
+        "r": "958739",
+        "seconds": "911776391607562396",
+        "nanoseconds": "69266884",
+        "mathematical_total_ns": "911776391607562396069266884"
+      },
+      {
+        "w": "18446744073709551596",
+        "q": "15460126010708",
+        "r": "958740",
+        "seconds": "911776391607562396",
+        "nanoseconds": "118694381",
+        "mathematical_total_ns": "911776391607562396118694381"
+      }
+    ]
+  },
+  "writer_copy": {
+    "bytes": 923,
+    "sha256": "e92984ba188cdaab077e29474cd0ab7a5f284e8be519fc490edc05f77ddd741c",
+    "git_blob": "b92333e119781b3c3082b5b836d208cb5d5b0f86"
+  },
+  "old_calls": {
+    "author_vector_loop": 0,
+    "author_checker": 0,
+    "HIA": 0,
+    "compiler": 0,
+    "native": 0,
+    "device": 0,
+    "guest": 0,
+    "old_method": 0
+  },
+  "remaining_qualification": {
+    "static_author_checker": "NOT_RUN_IN_THIS_REVIEW",
+    "compiler": "UNOBSERVED",
+    "native_ABI": "UNOBSERVED",
+    "hardware": "UNQUALIFIED",
+    "default_caller_adoption": false,
+    "old_runtime_inherited": false,
+    "whole_kernel": "HOLD"
+  },
+  "refs_changed": 0
+}
