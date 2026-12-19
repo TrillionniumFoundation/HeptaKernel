@@ -1,0 +1,238 @@
+{
+  "schema": "heptakernel.ready-selector-three-callers-source-contracts.v1",
+  "status": "SOURCE_GUARD_DERIVATION_WITH_EXPLICIT_MACHINE_AND_RUNTIME_PREMISES",
+  "base_commit": "4e88f735e656291c4d740e8ece7021e6b6a99816",
+  "module": {
+    "path": "src/x86_native_stack_bounded_dispatch.hepta",
+    "bytes": 85613,
+    "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5",
+    "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a"
+  },
+  "complete_function_identities": {
+    "f12": {
+      "bytes": 3613,
+      "sha256": "5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8",
+      "git_blob": "d2ca96708288209b36773c066e6fdb644f098555"
+    },
+    "f10": {
+      "bytes": 2168,
+      "sha256": "fd305a95facef16fb32a490579c5e68aceaf12dbfb773c3d823e524a669f0fcf",
+      "git_blob": "387f0dac2588676c318e9761d266f2eb48bfa1ca"
+    },
+    "f31": {
+      "bytes": 2097,
+      "sha256": "b927332bcbd4abb3bb33af0ed64c32c6b637c7b44d924357a440c1de77b0f5a7",
+      "git_blob": "b498735c3f13f44a891156606db9bc8be05bcdb6"
+    },
+    "f32": {
+      "bytes": 4716,
+      "sha256": "1d40817da46d9f71d26191eba24376a8358744fa7d6a23d2707fdefed058d7a4",
+      "git_blob": "a52d2191dab5a4fae20a284e2b7127799de69da5"
+    },
+    "f30": {
+      "bytes": 4543,
+      "sha256": "cd34bb5393f2fb1950b677103e8d0d0db643a62973eefa5447b5304b3ea742b6",
+      "git_blob": "51809e46e204399e55c85ea651911a06cbe710fa"
+    },
+    "f14": {
+      "bytes": 1321,
+      "sha256": "440e50c1b91eec660ad3b5b9985c1968b80e1da1df9e8699bc85d82941101de1",
+      "git_blob": "801de456e9aa89559d82f7c161cdf6bd973c81c4"
+    },
+    "f38": {
+      "bytes": 2095,
+      "sha256": "59e08187406766e29574790ad6d408465d01ddc61f7244690d5deaf322676a2e",
+      "git_blob": "e794ec81e5e37507a42a9926a1370519d1f86ce8"
+    },
+    "f39": {
+      "bytes": 626,
+      "sha256": "d1d609760ff3097639713e5338455da2956bf3b43160f10d9976d1b4665d1f80",
+      "git_blob": "01a8c8ed0dae7f76b00ff85fb49619f6aacaff99"
+    },
+    "f0": {
+      "bytes": 4276,
+      "sha256": "399dc8356d1d23a0f8389d4fa0cbae2e4798618dbdc21c2c5044bff8dd48ff98",
+      "git_blob": "1fa0e9ee16403155430c75399699cac4b97bc59a"
+    }
+  },
+  "functions_read_in_full": [
+    "f12",
+    "f10",
+    "f31",
+    "f32",
+    "f30",
+    "f14",
+    "f0"
+  ],
+  "semantics": "Unsigned u64 source arithmetic, checked shifts and normal source control-flow; this derivation does not establish that the compiled caller already satisfies those source-value invariants.",
+  "callers": [
+    {
+      "function": "f12",
+      "block": "choose",
+      "text_call_offset": 23659,
+      "arguments": [
+        "cmask",
+        "cnum",
+        "ccur"
+      ],
+      "source_path": [
+        "start: valid",
+        "decode: room",
+        "check: both",
+        "choose"
+      ],
+      "necessary_invariants": [
+        "2 <= cnum <= 32",
+        "0 <= ccur < cnum",
+        "0 <= cmask < 2^(cnum - 1)",
+        "the bit ccur is absent from cmask",
+        "cgen <= 2^32 - 3"
+      ],
+      "helper_domain": "valid for all inputs reaching this source block normally",
+      "helper_result": "64 if cmask == 0; otherwise an index below cnum - 1 whose bit is set, unequal to ccur",
+      "helper_invalid_65": "excluded by source arrival invariants",
+      "runtime_atomic_compensation_qualified": false
+    },
+    {
+      "function": "f10",
+      "block": "preempt",
+      "text_call_offset": 27047,
+      "arguments": [
+        "bits",
+        "realn",
+        "pc"
+      ],
+      "source_path": [
+        "start: valid",
+        "topology: idle is false",
+        "runningmode: pre",
+        "preempt"
+      ],
+      "necessary_invariants": [
+        "2 <= pn <= 32",
+        "realn = pn - 1, hence 1 <= realn <= 31",
+        "0 <= pc < pn and pc != pn - 1, hence pc < realn",
+        "bits = pw & (2^32 - 1)",
+        "pt < pn and pt != pc"
+      ],
+      "missing_domain_invariant": "No source guard before the helper CALL requires bits >> realn == 0.",
+      "helper_invalid_65": "permitted and then rejected by exact && inrange, since inrange requires pt < realn <= 31",
+      "helper_empty_64": "also rejected by the same exact && inrange condition",
+      "accepted_result": "A successful good branch requires a real selected index pt < realn equal to the helper result.",
+      "runtime_compensation_or_CAS_qualified": false
+    },
+    {
+      "function": "f31",
+      "block": "choose",
+      "text_call_offset": 57738,
+      "arguments": [
+        "cb",
+        "cn",
+        "cd"
+      ],
+      "entry_chain": [
+        "f32.start invokes f30 with the original packed value",
+        "f32.predict is reached only when that f30 returns 0",
+        "f30 returns 0 only through yes after start.good",
+        "f30.start.good requires f14(..., topo, ...) to return 1",
+        "f14 returns 1 only if 1 < (topo & 63) <= 32",
+        "f30.start.good also requires dep < n",
+        "f32.predict passes its unchanged packed value to f31"
+      ],
+      "source_path": [
+        "inherited f32/f30/f14 contract",
+        "f31.start: valid",
+        "choose"
+      ],
+      "necessary_invariants": [
+        "2 <= cn <= 32",
+        "0 <= cd < cn",
+        "idle = cn - 1 is in [1,31] before the variable shift",
+        "0 <= cb < 2^(cn - 1)",
+        "the bit cd is absent from cb"
+      ],
+      "helper_domain": "valid for normal calls along the stated source chain",
+      "helper_result": "64 if cb == 0; otherwise a set-bit index below cn - 1, unequal to cd",
+      "helper_invalid_65": "excluded only under the inherited entry contract",
+      "local_entry_qualification": "f31 itself does not first reject n == 0; no standalone arbitrary-packed entry safety is claimed.",
+      "runtime_snapshot_or_IRQ_qualified": false
+    }
+  ],
+  "algebraic_steps": [
+    "For unsigned u64 x and k in [0,63], (x >> k) == 0 implies 0 <= x < 2^k.",
+    "Since n >= 2 and n <= 32, k = n - 1 is in [1,31]; therefore a clean bitmap below bit k is also clean above bit n.",
+    "For integer pc < pn and pc != pn - 1 with pn >= 2, pc < pn - 1.",
+    "Masking the packed high word with 65535 before extracting low 6 bits and bits [6,11) preserves exactly the n and dep fields used by f31."
+  ],
+  "not_established": [
+    "Machine-value correspondence throughout the calling functions before the CALL windows.",
+    "Concrete mapped permissions, lifetime, physical nonaliasing and CET state.",
+    "Atomic CAS linearizability, IRQ interference, scheduler liveness or whole-kernel runtime acceptance.",
+    "A standalone total contract for arbitrary direct f31 entry."
+  ],
+  "operations": {
+    "whole_source_data_reads": true,
+    "new_target_calls": 0,
+    "new_compiler_calls": 0,
+    "old_method_invocations": 0,
+    "source_guard_obligations_machine_proved": 0
+  },
+  "whole_system_gates_closed": 0,
+  "full_hia_linux_rewrite_complete": false,
+  "f31_incoming_calls_in_complete_fixed_module": [
+    "f32.predict"
+  ],
+  "f10_source_arithmetic_examples": [
+    {
+      "entry": {
+        "count": 3,
+        "current": 0,
+        "selected": 1,
+        "reason": 0,
+        "before": 4
+      },
+      "helper": {
+        "ready": 4,
+        "count": 2,
+        "current": 0,
+        "result": 65
+      },
+      "good": false,
+      "evidence_kind": "algebraic source illustration, not an executed target case"
+    },
+    {
+      "entry": {
+        "count": 3,
+        "current": 0,
+        "selected": 1,
+        "reason": 0,
+        "before": 0
+      },
+      "helper": {
+        "ready": 0,
+        "count": 2,
+        "current": 0,
+        "result": 64
+      },
+      "good": false,
+      "evidence_kind": "algebraic source illustration, not an executed target case"
+    },
+    {
+      "entry": {
+        "count": 3,
+        "current": 0,
+        "selected": 1,
+        "reason": 0,
+        "before": 2
+      },
+      "helper": {
+        "ready": 2,
+        "count": 2,
+        "current": 0,
+        "result": 1
+      },
+      "good": true,
+      "evidence_kind": "algebraic source illustration; subsequent compensation is not qualified"
+    }
+  ]
+}
