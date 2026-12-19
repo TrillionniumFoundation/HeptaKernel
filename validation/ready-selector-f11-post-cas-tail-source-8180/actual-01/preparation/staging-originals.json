@@ -1,0 +1,64 @@
+{
+  "schema": "heptakernel.new-f11-tail-staging-originals.v1",
+  "environment_request": {
+    "cmd": "python3 -I -S -B -c 'import json,os,shutil,sys; paths=[\"/tmp/heptakernel-8180-f11-post-cas-tail-r-01\",\"/tmp/heptakernel-8180-f11-tail-staging-01\",\"/tmp/heptakernel-8180-f11-cold-data-01\"]; print(json.dumps({\"kind\":\"new_f11_tail_preparation_environment_read\",\"cwd\":os.getcwd(),\"python_version\":sys.version,\"restricted_PATH\":\"/usr/local/bin:/usr/bin:/bin\",\"tools\":{k:shutil.which(k,path=\"/usr/local/bin:/usr/bin:/bin\") for k in [\"python3\",\"timeout\",\"env\"]},\"paths\":{p:{\"exists\":os.path.lexists(p),\"directory\":os.path.isdir(p)} for p in paths},\"old_method_or_target_calls\":0},sort_keys=True))'",
+    "workdir": "/",
+    "shell": "/bin/bash",
+    "login": false,
+    "yield_time_ms": 1000,
+    "max_output_tokens": 2000
+  },
+  "environment_original": {
+    "chunk_id": "67f1f6",
+    "wall_time_seconds": 0.000024336,
+    "exit_code": 0,
+    "original_token_count": 146,
+    "output": "{\"cwd\": \"/\", \"kind\": \"new_f11_tail_preparation_environment_read\", \"old_method_or_target_calls\": 0, \"paths\": {\"/tmp/heptakernel-8180-f11-cold-data-01\": {\"directory\": false, \"exists\": false}, \"/tmp/heptakernel-8180-f11-post-cas-tail-r-01\": {\"directory\": false, \"exists\": false}, \"/tmp/heptakernel-8180-f11-tail-staging-01\": {\"directory\": false, \"exists\": false}}, \"python_version\": \"3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]\", \"restricted_PATH\": \"/usr/local/bin:/usr/bin:/bin\", \"tools\": {\"env\": \"/usr/bin/env\", \"python3\": \"/usr/bin/python3\", \"timeout\": \"/usr/bin/timeout\"}}\n"
+  },
+  "new_directory_request": {
+    "cmd": "python3 -I -S -B -c 'import json,os; p=\"/tmp/heptakernel-8180-f11-tail-staging-01\"; os.umask(0o077); os.mkdir(p,0o700); print(json.dumps({\"new_staging_directory\":p,\"new_method_calls\":0}))'",
+    "workdir": "/",
+    "shell": "/bin/bash",
+    "login": false,
+    "yield_time_ms": 1000,
+    "max_output_tokens": 1000
+  },
+  "new_directory_original": {
+    "chunk_id": "a51e2f",
+    "wall_time_seconds": 0.000024587,
+    "exit_code": 0,
+    "original_token_count": 24,
+    "output": "{\"new_staging_directory\": \"/tmp/heptakernel-8180-f11-tail-staging-01\", \"new_method_calls\": 0}\n"
+  },
+  "new_files": [
+    {
+      "path": "/tmp/heptakernel-8180-f11-tail-staging-01/prepare-fixed-tail-data.py",
+      "bytes": 12671
+    },
+    {
+      "path": "/tmp/heptakernel-8180-f11-tail-staging-01/prove-f11-post-cas-tail.py",
+      "bytes": 60483
+    },
+    {
+      "path": "/tmp/heptakernel-8180-f11-tail-staging-01/f11-tail-interface.json",
+      "bytes": 14821
+    }
+  ],
+  "patch_original": {},
+  "source_read_request": {
+    "cmd": "python3 -I -S -B - <<'PY'\nimport hashlib,json,os,stat\npins=json.loads(r'''[{\"path\":\"/tmp/heptakernel-8180-f11-tail-staging-01/prepare-fixed-tail-data.py\",\"bytes\":12671,\"sha256\":\"07f1edaf174de3ee6c757070b78d64b86b12bec110f12e0f82878f24277e2b46\",\"git_blob\":\"a2baa9244b1d6583e0dd63f939d0657c84b13104\"},{\"path\":\"/tmp/heptakernel-8180-f11-tail-staging-01/prove-f11-post-cas-tail.py\",\"bytes\":60483,\"sha256\":\"34aaa65324737bb67f2ac9fe080d92a982489b9e5900630254ec69c881b74d8f\",\"git_blob\":\"1cfa62de15ff0940d2bc277b7ce5b9c59689e625\"},{\"path\":\"/tmp/heptakernel-8180-f11-tail-staging-01/f11-tail-interface.json\",\"bytes\":14821,\"sha256\":\"ac756bb9b77acf1a557bcd1ab864dc9415de6baa8c8577ab638a11a675b2439e\",\"git_blob\":\"d40f3cb36507a26d538b9958bd4636af69bb1911\"}]''')\nrows=[]\nfor p in pins:\n s=os.lstat(p[\"path\"])\n assert stat.S_ISREG(s.st_mode) and s.st_nlink==1\n with open(p[\"path\"],\"rb\") as f: b=f.read()\n got={\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\n assert all(got[k]==p[k] for k in got)\n rows.append({\"path\":p[\"path\"],**got,\"mode\":format(stat.S_IMODE(s.st_mode),\"04o\")})\nprint(json.dumps({\"kind\":\"new_f11_tail_staged_sources_whole_read\",\"files\":rows,\"new_tail_calls\":0,\"old_method_or_target_calls\":0},sort_keys=True))\nPY",
+    "workdir": "/",
+    "shell": "/bin/bash",
+    "login": false,
+    "yield_time_ms": 1000,
+    "max_output_tokens": 2500
+  },
+  "source_read_original": {
+    "chunk_id": "093b8f",
+    "wall_time_seconds": 0.000024306,
+    "exit_code": 0,
+    "original_token_count": 215,
+    "output": "{\"files\": [{\"bytes\": 12671, \"git_blob\": \"a2baa9244b1d6583e0dd63f939d0657c84b13104\", \"mode\": \"0644\", \"path\": \"/tmp/heptakernel-8180-f11-tail-staging-01/prepare-fixed-tail-data.py\", \"sha256\": \"07f1edaf174de3ee6c757070b78d64b86b12bec110f12e0f82878f24277e2b46\"}, {\"bytes\": 60483, \"git_blob\": \"1cfa62de15ff0940d2bc277b7ce5b9c59689e625\", \"mode\": \"0644\", \"path\": \"/tmp/heptakernel-8180-f11-tail-staging-01/prove-f11-post-cas-tail.py\", \"sha256\": \"34aaa65324737bb67f2ac9fe080d92a982489b9e5900630254ec69c881b74d8f\"}, {\"bytes\": 14821, \"git_blob\": \"d40f3cb36507a26d538b9958bd4636af69bb1911\", \"mode\": \"0644\", \"path\": \"/tmp/heptakernel-8180-f11-tail-staging-01/f11-tail-interface.json\", \"sha256\": \"ac756bb9b77acf1a557bcd1ab864dc9415de6baa8c8577ab638a11a675b2439e\"}], \"kind\": \"new_f11_tail_staged_sources_whole_read\", \"new_tail_calls\": 0, \"old_method_or_target_calls\": 0}\n"
+  },
+  "new_tail_calls": 0
+}
