@@ -1,0 +1,77 @@
+{
+  "schema": "heptakernel.f11-preproof-cold-environment-observations.v1",
+  "status": "READ_ONLY_RECIPE_PATH_VERIFIED",
+  "observations": [
+    {
+      "name": "cleared-PATH-name-probe",
+      "invocation": {
+        "cmd": "env -i PATH=/usr/local/bin:/usr/bin:/bin LC_ALL=C node -e 'const fs=require(\"node:fs\");const primary=\"/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node\";const paths=[primary,\"/usr/bin/timeout\",\"/usr/bin/env\",\"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01\"];const rows=paths.map(p=>{try{const s=fs.lstatSync(p);let executable=false;try{fs.accessSync(p,fs.constants.X_OK);executable=true;}catch{}return {path:p,exists:true,realpath:fs.realpathSync(p),file:s.isFile(),directory:s.isDirectory(),symbolic_link:s.isSymbolicLink(),executable};}catch(e){return {path:p,exists:false,error:e.code};}});process.stdout.write(JSON.stringify({scope:\"NEW_READ_ONLY_ENVIRONMENT_OBSERVATION\",node:process.execPath,version:process.version,v8:process.versions.v8,platform:process.platform,cwd:process.cwd(),environment:process.env,paths:rows})+\"\\n\");'",
+        "shell": "/bin/bash",
+        "login": false,
+        "workdir": "/",
+        "yield_time_ms": 1000,
+        "max_output_tokens": 2000
+      },
+      "original": {
+        "chunk_id": "0052fa",
+        "wall_time_seconds": 0.000027161,
+        "exit_code": 127,
+        "original_token_count": 11,
+        "output": "env: \u2018node\u2019: No such file or directory\n"
+      },
+      "interpretation": "Exit 127 before the Node program could start: bare node is not on the cleared PATH. This is retained and is not a proof/checker attempt."
+    },
+    {
+      "name": "builtin-absolute-path-probe",
+      "invocation": {
+        "cmd": "env -i PATH=/usr/local/bin:/usr/bin:/bin LC_ALL=C /bin/bash --noprofile --norc -c 'for task_probe_path in /opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node /usr/bin/timeout /usr/bin/env /usr/bin/node /usr/local/bin/node; do if test -e \"$task_probe_path\"; then if test -x \"$task_probe_path\"; then printf \"EXISTS_EXECUTABLE %s\\n\" \"$task_probe_path\"; else printf \"EXISTS_NOT_EXECUTABLE %s\\n\" \"$task_probe_path\"; fi; else printf \"MISSING %s\\n\" \"$task_probe_path\"; fi; done'",
+        "shell": "/bin/bash",
+        "login": false,
+        "workdir": "/",
+        "yield_time_ms": 1000,
+        "max_output_tokens": 2000
+      },
+      "original": {
+        "chunk_id": "f2c66f",
+        "wall_time_seconds": 0.000022124,
+        "exit_code": 0,
+        "original_token_count": 51,
+        "output": "EXISTS_EXECUTABLE /opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node\nEXISTS_EXECUTABLE /usr/bin/timeout\nEXISTS_EXECUTABLE /usr/bin/env\nMISSING /usr/bin/node\nMISSING /usr/local/bin/node\n"
+      },
+      "interpretation": "Fixed original absolute Node, env and timeout paths exist and are executable."
+    },
+    {
+      "name": "absolute-Node-read-only-metadata",
+      "invocation": {
+        "cmd": "env -i PATH=/usr/local/bin:/usr/bin:/bin LC_ALL=C /opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node -e 'const fs=require(\"node:fs\");const primary=\"/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node\";const paths=[primary,\"/usr/bin/timeout\",\"/usr/bin/env\",\"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01\"];const rows=paths.map(p=>{try{const s=fs.lstatSync(p);let executable=false;try{fs.accessSync(p,fs.constants.X_OK);executable=true;}catch{}return {path:p,exists:true,realpath:fs.realpathSync(p),file:s.isFile(),directory:s.isDirectory(),symbolic_link:s.isSymbolicLink(),executable};}catch(e){return {path:p,exists:false,error:e.code};}});process.stdout.write(JSON.stringify({scope:\"NEW_READ_ONLY_ENVIRONMENT_OBSERVATION\",node:process.execPath,version:process.version,v8:process.versions.v8,platform:process.platform,cwd:process.cwd(),environment:process.env,paths:rows})+\"\\n\");'",
+        "shell": "/bin/bash",
+        "login": false,
+        "workdir": "/",
+        "yield_time_ms": 1000,
+        "max_output_tokens": 2000
+      },
+      "original": {
+        "chunk_id": "1860c6",
+        "wall_time_seconds": 0.127836902,
+        "exit_code": 0,
+        "original_token_count": 224,
+        "output": "{\"scope\":\"NEW_READ_ONLY_ENVIRONMENT_OBSERVATION\",\"node\":\"/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node\",\"version\":\"v24.24.0\",\"v8\":\"13.6.233.17-node.66\",\"platform\":\"linux\",\"cwd\":\"/\",\"environment\":{\"PATH\":\"/usr/local/bin:/usr/bin:/bin\",\"LC_ALL\":\"C\"},\"paths\":[{\"path\":\"/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node\",\"exists\":true,\"realpath\":\"/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node\",\"file\":true,\"directory\":false,\"symbolic_link\":false,\"executable\":true},{\"path\":\"/usr/bin/timeout\",\"exists\":true,\"realpath\":\"/usr/bin/timeout\",\"file\":true,\"directory\":false,\"symbolic_link\":false,\"executable\":true},{\"path\":\"/usr/bin/env\",\"exists\":true,\"realpath\":\"/usr/bin/env\",\"file\":true,\"directory\":false,\"symbolic_link\":false,\"executable\":true},{\"path\":\"/tmp/heptakernel-8180-f11-pre-atomic-proof-r-01\",\"exists\":false,\"error\":\"ENOENT\"}]}\n"
+      },
+      "interpretation": "Only standard fs metadata and engine/environment details read; original proof root absent."
+    }
+  ],
+  "frozen_recipe_git_blob": "bdb01835a3820caac8ae4884da12adb243fbac22",
+  "decision": "Preserve the original absolute Node/cleared-environment recipe unchanged. A later new input preparation and ROOT first-proof gate are still required.",
+  "scope": {
+    "new_read_only_observations": 3,
+    "Node_metadata_programs_started": 1,
+    "proof_or_observer_calls": 0,
+    "flags_checker_calls": 0,
+    "old_methods": 0,
+    "compiler_calls": 0,
+    "target_or_CPU_calls": 0,
+    "guest_calls": 0,
+    "refs_written": 0
+  },
+  "stdio_note": "These are exact complete exec tool records with combined tool output. No separate process stdout/stderr files are invented for these read-only probes."
+}
