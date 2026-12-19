@@ -1,0 +1,93 @@
+{
+  "schema": "heptakernel.f12-atomic-source-scope-independent-review.v1",
+  "status": "SOURCE_ALGEBRA_AND_DEPENDENCY_SCOPE_REVIEW_PASS",
+  "reviewer": "ordinary32_recovery",
+  "author_ready": {
+    "bytes": 4146,
+    "sha256": "265c507f252a27e654d5c9ba4a5d76d95176400a241f6e10947244f31c00bd2c",
+    "git_blob": "40a6d901f198e27a6811730cd72b0ec131a0d099"
+  },
+  "contract": "7b156686333a36837a43f00720c1c56eb00b8420",
+  "dependency_scope": "075980868cd9dd9bd4e020b6f2efbcbe60b02eca",
+  "README": "278068e4cae9ff8052398f27bdc4fde42899a799",
+  "observations": "4c117f8b7644949ce1eba0799a87a74732d7a1a6",
+  "whole_source": {
+    "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+    "bytes": 85613,
+    "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5"
+  },
+  "functions": [
+    {
+      "name": "f10",
+      "byte_offset": 30968,
+      "bytes": 2168,
+      "sha256": "fd305a95facef16fb32a490579c5e68aceaf12dbfb773c3d823e524a669f0fcf",
+      "git_blob": "387f0dac2588676c318e9761d266f2eb48bfa1ca"
+    },
+    {
+      "name": "f12",
+      "byte_offset": 27355,
+      "bytes": 3613,
+      "sha256": "5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8",
+      "git_blob": "d2ca96708288209b36773c066e6fdb644f098555"
+    },
+    {
+      "name": "f11",
+      "byte_offset": 22640,
+      "bytes": 2657,
+      "sha256": "e8cb5fddaf3fdf816d36e7bcbd86e8aba6b782443b133f4fb1d54e193309a808",
+      "git_blob": "8bba145527f2972924150e4f396132d20e67c4b9"
+    }
+  ],
+  "read_scope": "Complete contract, dependency scope, README, saved observations and READY; complete f10/f11/f12 independently extracted from whole pinned source. No HIA statement evaluated.",
+  "f12": [
+    "Start A exactly requires nonzero 8-byte numerical alignment, address<2^47, 2<=n<=32, c<n, s<n and c!=s. Failure reaches invalid before any callee or atomic operation.",
+    "Decode sets B=before&0xffffffff and G=before>>32 and rejects G>0xfffffffd. Check requires current-bit absence and B>>(n-1)==0. Thus n-1 does not underflow.",
+    "p stays the exact full-u64 f38(B,n,c) result. Empty admission is p==64, s==n-1, c!=n-1 and forwards B. Claim admission is p!=64 and p==s, then computes B XOR (1<<p).",
+    "Only the matched claim route reaches remove. Its p==s<n<=32 guard proves p<=31 without assuming a general small callee-result range. All six local shifts have valid counts at their reached sites.",
+    "At G<=0xfffffffd, G+1<=0xfffffffe and G+2<=0xffffffff. Both additions and high-word shifts are representable; the low payload remains within 32 bits with no field overlap.",
+    "The atomic source arguments are a, ((G+1)<<32)|afterbits and ((G+2)<<32)|B. The second argument is the computed post-state word, not the original before input.",
+    "Q remains opaque. Q==expected reaches one mfence then constant 0; Q!=expected reaches constant 66 without that fence. This describes normal source continuation and does not prove the primitive or fence normally completes.",
+    "The five pre-atomic rejection categories plus the two Q-comparison categories give the stated seven-way partition. All rejection paths return 65 before the atomic source event."
+  ],
+  "dependency": [
+    "f10 has no direct atomic/fence event or local address guard. Idle current admits only reason2 to f12; real current admits reason1 to f12, reason0 to preempt, and rejects other reasons.",
+    "For preempt, realn=n-1 is 1..31 and current<realn follows from current<n and current!=n-1. Dirty bitmap bits remain possible. Only p==selected and selected<realn permit f11; selector64/65 cannot pass.",
+    "f10 returns actual f11/f12 results. Neither callee's correctness, memory effects nor normal completion is assumed from its signature.",
+    "f11 A gives 1<=count<=32 and distinct in-range depart/chosen. D requires generation room, clean bitmap, departed bit absent and chosen bit present. Its afterbits=(B XOR chosenbit) OR departedbit and three primitive arguments match the complete source.",
+    "f11's generation and six-shift domains are valid after their guards. Its Q comparison/fence/0,65,66 paths retain the same opaque-effect boundary.",
+    "Conditional frame sums are consistent: f11 1712+16=1728; f12 2224+16+2208=4448; f10 1808+16+4448=6272. Relative-RBP activation envelopes are [-1712,16), [-4432,16), [-6256,16). These are inherited static conditions, not observed mappings."
+  ],
+  "independent_fixed_source_and_byte_read": {
+    "chunk_id": "bec763",
+    "wall_time_seconds": 0.007831672,
+    "exit_code": 0,
+    "original_token_count": 212,
+    "output": "{\"function\": {\"byte_offset\": 27355, \"bytes\": 3613, \"git_blob\": \"d2ca96708288209b36773c066e6fdb644f098555\", \"sha256\": \"5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8\"}, \"object\": {\"bytes\": 73120, \"git_blob\": \"ee8035b0ebab314f02a2bfa7f262f80721dd24bd\", \"sha256\": \"8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469\"}, \"raw_windows\": [{\"bytes\": \"488b95a0faffff\", \"text_offset\": 24854}, {\"bytes\": \"f6c207\", \"text_offset\": 24861}, {\"bytes\": \"7402\", \"text_offset\": 24864}, {\"bytes\": \"0f0b\", \"text_offset\": 24866}, {\"bytes\": \"f0480fb10a\", \"text_offset\": 24882}], \"scope\": \"Whole-byte read and source extraction only; no decoder, evaluator, or target invoked.\", \"source\": {\"bytes\": 85613, \"git_blob\": \"d4de068775008199b30699cd89f756220d5b8f6a\", \"sha256\": \"60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5\"}}\n"
+  },
+  "independent_f10_f11_source_read_terminal": {
+    "chunk_id": "141ad6",
+    "exit_code": 0,
+    "scope": "Complete whole-source identity, function identities and full definitions read as text only."
+  },
+  "byte_observation_limit": "The exact RDX-load, F6 TEST, JE, UD2 and LOCK-byte windows were read from whole pinned ee8035 as data. No new decoder was invoked and no full RDX==source-address bridge was proved.",
+  "remaining_findings": [],
+  "limits": [
+    "Numeric address validity grants no mapping, permission, lifetime, ownership or physical separation.",
+    "before is not assumed to equal actual memory or expected.",
+    "No atomicity, memory effect, successful hardware CAS meaning, fence ordering, device-memory or fault model is admitted.",
+    "The complete f12 machine relation, 231-instruction suffix, 91-instruction f10 suffix and complete f11 refinement remain future work.",
+    "Interrupts, concurrency, reentrancy and stopped execution paths remain outside this source review."
+  ],
+  "scope": {
+    "source_algebra_only": true,
+    "evaluator_or_old_method_calls": 0,
+    "decoder_calls": 0,
+    "compiler_calls": 0,
+    "target_or_guest_calls": 0,
+    "atomic_or_fence_effects_qualified": false,
+    "complete_f10_f11_f12_machine_refinement": false,
+    "whole_system_gates_closed": 0,
+    "refs_written": 0
+  }
+}

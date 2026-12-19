@@ -1,0 +1,375 @@
+{
+  "schema": "heptakernel.f12-source-atomic-boundary-contract.v1",
+  "status": "ALGEBRAIC_SOURCE_CONTRACT_MACHINE_EFFECTS_PENDING",
+  "whole_source": {
+    "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+    "bytes": 85613,
+    "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5"
+  },
+  "function": {
+    "name": "f12",
+    "byte_offset": 27355,
+    "bytes": 3613,
+    "sha256": "5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8",
+    "git_blob": "d2ca96708288209b36773c066e6fdb644f098555",
+    "blocks": [
+      "start",
+      "decode",
+      "check",
+      "choose",
+      "enter",
+      "claim",
+      "remove",
+      "compensate",
+      "success",
+      "invalid",
+      "stale"
+    ],
+    "calls": [
+      {
+        "callee": "f38",
+        "arguments": [
+          "cmask",
+          "cnum",
+          "ccur"
+        ]
+      }
+    ],
+    "checked_shifts": [
+      {
+        "name": "gen",
+        "direction": "shr",
+        "arguments": [
+          "old",
+          "shift"
+        ]
+      },
+      {
+        "name": "marker",
+        "direction": "shl",
+        "arguments": [
+          "curone",
+          "cursor"
+        ]
+      },
+      {
+        "name": "upper",
+        "direction": "shr",
+        "arguments": [
+          "mask",
+          "idleidx"
+        ]
+      },
+      {
+        "name": "bit",
+        "direction": "shl",
+        "arguments": [
+          "unit",
+          "rpick"
+        ]
+      },
+      {
+        "name": "afterhigh",
+        "direction": "shl",
+        "arguments": [
+          "aftergen",
+          "sh"
+        ]
+      },
+      {
+        "name": "restorehigh",
+        "direction": "shl",
+        "arguments": [
+          "restoregen",
+          "sh"
+        ]
+      }
+    ],
+    "atomic_operations": [
+      "seen:u64 = x86.atomic.cmpxchg64(address,afterword,restored)",
+      "_ = x86.fence.mfence()"
+    ]
+  },
+  "parameters": [
+    {
+      "name": "slot",
+      "type": "u64"
+    },
+    {
+      "name": "before",
+      "type": "u64"
+    },
+    {
+      "name": "count",
+      "type": "u64"
+    },
+    {
+      "name": "current",
+      "type": "u64"
+    },
+    {
+      "name": "selected",
+      "type": "u64"
+    }
+  ],
+  "result": "u64",
+  "effects": [
+    "privilege",
+    "atomic",
+    "read",
+    "write",
+    "trap"
+  ],
+  "definitions": {
+    "a": "slot",
+    "w": "before",
+    "n": "count",
+    "c": "current",
+    "s": "selected",
+    "B": "w & 4294967295",
+    "G": "w >> 32",
+    "A": "a != 0 && (a & 7)==0 && a < 140737488355328 && 2<=n && n<=32 && c<n && s<n && c!=s",
+    "D": "G<=4294967293 && (B & (1<<c))==0 && (B>>(n-1))==0; evaluated only after A",
+    "p": "The exact HIA f38(B,n,c) u64 result, evaluated only after A && D",
+    "empty_case": "p==64 && s==n-1 && c!=n-1",
+    "claim_case": "p!=64 && s==p",
+    "admit_atomic": "A && D && (empty_case || claim_case)",
+    "afterbits": "B in empty_case; B XOR (1<<p) in claim_case",
+    "expected": "((G+1)<<32) | afterbits",
+    "desired": "((G+2)<<32) | B",
+    "Q": "Opaque u64 return of the one source x86.atomic.cmpxchg64(a,expected,desired) operation, only under its separate normal-completion/effect contract"
+  },
+  "source_selector": {
+    "callee": "f38",
+    "function_git_blob": "e794ec81e5e37507a42a9926a1370519d1f86ce8",
+    "result_bits": 64,
+    "result_not_narrowed_by_assumption": true,
+    "helper_relation": "3936f807a7b4217057fb47cd8006eef3a29215f6",
+    "helper_original_terminal": "16cc19",
+    "current_values_and_reach_are_source_statements_not_new_machine_refinement": true
+  },
+  "control_partition": [
+    {
+      "when": "!A",
+      "outcome": "Return 65 from invalid.",
+      "selector_calls": 0,
+      "atomic_operations": 0,
+      "fence_operations": 0,
+      "source_route": [
+        "start",
+        "invalid"
+      ]
+    },
+    {
+      "when": "A && G>4294967293",
+      "outcome": "Return 65.",
+      "selector_calls": 0,
+      "atomic_operations": 0,
+      "fence_operations": 0,
+      "source_route": [
+        "start",
+        "decode",
+        "invalid"
+      ]
+    },
+    {
+      "when": "A && G<=4294967293 && !((B&(1<<c))==0 && (B>>(n-1))==0)",
+      "outcome": "Return 65.",
+      "selector_calls": 0,
+      "atomic_operations": 0,
+      "fence_operations": 0,
+      "source_route": [
+        "start",
+        "decode",
+        "check",
+        "invalid"
+      ]
+    },
+    {
+      "when": "A && D && p==64 && !(s==n-1 && c!=n-1)",
+      "outcome": "Return 65.",
+      "selector_calls": 1,
+      "atomic_operations": 0,
+      "fence_operations": 0,
+      "source_route": [
+        "start",
+        "decode",
+        "check",
+        "choose",
+        "enter",
+        "invalid"
+      ]
+    },
+    {
+      "when": "A && D && p!=64 && s!=p",
+      "outcome": "Return 65.",
+      "selector_calls": 1,
+      "atomic_operations": 0,
+      "fence_operations": 0,
+      "source_route": [
+        "start",
+        "decode",
+        "check",
+        "choose",
+        "claim",
+        "invalid"
+      ]
+    },
+    {
+      "when": "admit_atomic && Q==expected",
+      "outcome": "One source atomic operation, then one mfence, then return 0.",
+      "selector_calls": 1,
+      "atomic_operations": 1,
+      "fence_operations": 1,
+      "source_tail": [
+        "compensate",
+        "success"
+      ]
+    },
+    {
+      "when": "admit_atomic && Q!=expected",
+      "outcome": "One source atomic operation, then return 66; no source mfence on this path.",
+      "selector_calls": 1,
+      "atomic_operations": 1,
+      "fence_operations": 0,
+      "source_tail": [
+        "compensate",
+        "stale"
+      ]
+    }
+  ],
+  "atomic_call": {
+    "source_block": "compensate",
+    "source_operation": "seen:u64 = x86.atomic.cmpxchg64(address,afterword,restored)",
+    "address": "a",
+    "arguments_in_source_order": [
+      "a",
+      "expected",
+      "desired"
+    ],
+    "normal_result": "Q",
+    "source_predicate": "same = (Q == expected)",
+    "source_success_fence": "_ = x86.fence.mfence()",
+    "external_memory_effects": "Not assigned semantics by this source contract. A separate normal atomic primitive/memory/fence contract is required.",
+    "no_assumed_initial_memory_equals_before_or_expected": true
+  },
+  "range_and_shift_obligations": [
+    {
+      "site": "decode.gen",
+      "count": "32",
+      "reason": "Constant 32 is below 64."
+    },
+    {
+      "site": "check.marker",
+      "count": "c",
+      "reason": "A gives c<n<=32, hence c<=31."
+    },
+    {
+      "site": "check.upper",
+      "count": "n-1",
+      "reason": "A gives 2<=n<=32, so subtraction does not underflow and count is 1..31."
+    },
+    {
+      "site": "remove.bit",
+      "count": "p",
+      "reason": "This block is reached only after claim matched s==p. A preserves s<n<=32, hence p<=31; no assumed bound on other f38 results is required."
+    },
+    {
+      "site": "compensate.afterhigh",
+      "count": "32",
+      "reason": "Constant below 64; G<=4294967293 makes G+1<=4294967294, fitting 32 bits before the shift."
+    },
+    {
+      "site": "compensate.restorehigh",
+      "count": "32",
+      "reason": "Constant below 64; G+2<=4294967295, fitting 32 bits before the shift."
+    }
+  ],
+  "word_geometry": {
+    "G_range_on_atomic_path": [
+      "0",
+      "4294967293"
+    ],
+    "after_generation_range": [
+      "1",
+      "4294967294"
+    ],
+    "restore_generation_range": [
+      "2",
+      "4294967295"
+    ],
+    "low_payload_bound": "B and afterbits fit 32 bits. On claim, p<=31 makes the XOR bit remain in the low word.",
+    "wrapping_not_required_on_admitted_generation_adds": true,
+    "no_high_low_field_overlap": true,
+    "source_checked_shifts_safe_after_their_guards": true,
+    "hardware_or_primitive_faults_ruled_out": false
+  },
+  "address_flow": {
+    "source_parameter": "slot",
+    "phi_route": [
+      "start.slot",
+      "decode.ptr",
+      "check.addr",
+      "choose.caddr"
+    ],
+    "empty_route": [
+      "enter.eaddr",
+      "compensate.address"
+    ],
+    "claim_route": [
+      "claim.daddr",
+      "remove.raddr",
+      "compensate.address"
+    ],
+    "value_changes": "None: each listed edge forwards the identical u64 value.",
+    "numeric_guard": "a!=0 && a<2^47 && (a&7)==0",
+    "mapping_or_permission_established_by_guard": false
+  },
+  "saved_machine_alignment_observation": {
+    "source": "e37934c7f9205f8322307a1d0319294975a1342c",
+    "object": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd",
+    "address_load": {
+      "offset": 24854,
+      "source_frame_slot": -1376,
+      "destination": "RDX"
+    },
+    "test": {
+      "offset": 24861,
+      "bytes": "f6c207",
+      "form": "TEST DL,7"
+    },
+    "branch": {
+      "offset": 24864,
+      "target_if_equal": 24868
+    },
+    "UD2": 24866,
+    "CAS": {
+      "offset": 24882,
+      "bytes": "f0480fb10a"
+    },
+    "source_implication": "If future machine refinement establishes RDX==a, then (low8(a)&7)==(a&7)==0 excludes this alignment UD2.",
+    "current_complete_machine_address_flow_proved": false,
+    "requires_new_8bit_TEST_LOCK_and_atomic_boundary_decode": true
+  },
+  "required_separate_conditions": [
+    "The fixed f38 source/normal-return relation must apply to its actual caller arguments and complete activation; this source analysis does not re-prove that machine correspondence.",
+    "The one x86.atomic.cmpxchg64 operation must have an explicitly adopted primitive contract, including argument order, returned value, memory effects, alignment/fault behavior, and any atomicity assumptions.",
+    "The target 8-byte memory region must be mapped with all permissions required by the actual instruction and must not alias code, active or transitive stack/control/input/result regions. The source numeric guard does not grant such authority.",
+    "No successful expected-value comparison is assumed from before. The supplied before value is a snapshot input; the returned Q remains independent until the source comparison.",
+    "A source mfence event occurs only on the equal-return path. Its architectural ordering meaning is a separate contract, not implied by the return code alone.",
+    "Interrupts, faults, concurrent memory changes, reentrancy and device memory effects require an explicitly chosen environment model. This document does not infer their absence from the source guards."
+  ],
+  "scope": {
+    "source_algebra_only": true,
+    "new_HIA_or_native_execution": 0,
+    "old_method_execution": 0,
+    "compiler_calls": 0,
+    "object_loading": 0,
+    "target_calls": 0,
+    "guest_execution": 0,
+    "complete_f12_machine_refinement": false,
+    "atomic_memory_semantics_admitted": false,
+    "fence_ordering_semantics_admitted": false,
+    "whole_kernel_qualified": false
+  }
+}

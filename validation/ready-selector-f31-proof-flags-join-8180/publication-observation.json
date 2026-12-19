@@ -1,0 +1,183 @@
+{
+  "schema": "heptakernel.ready-f31-proof-flags-publication-observation.v1",
+  "status": "COMPLETE_LOCAL_AND_GIT_TEXT_READBACK",
+  "publication_only_prelaunch_failure": {
+    "operation": "Hash packet text through a large shell command",
+    "stage": "unified exec process creation",
+    "new_process_created": false,
+    "actual_error": "exec_command failed: CreateProcess { message: \"Rejected(\\\"Failed to create unified exec process: exec-server rejected request (-32603): Argument list too long (os error 7)\\\")\" }",
+    "original_join_replayed": false
+  },
+  "failure_effect": "The oversized hashing command was rejected before any process existed. It did not invoke or alter the join. New publication files were then read by bounded file descriptors.",
+  "successful_local_hash_readback": {
+    "method_source": "import hashlib,json,os,stat,sys\nitems=json.loads(sys.argv[1]);result=[]\nfor row in items:\n fd=os.open(row[\"local_path\"],os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)\n try:\n  a=os.fstat(fd)\n  if not stat.S_ISREG(a.st_mode) or a.st_size!=row[\"expected_bytes\"]:raise ValueError(\"publication file length\")\n  parts=[];n=0\n  while n<a.st_size:\n   part=os.read(fd,min(65536,a.st_size-n))\n   if not part:raise ValueError(\"short publication read\")\n   parts.append(part);n+=len(part)\n  if os.read(fd,1):raise ValueError(\"publication trailing bytes\")\n  b=os.fstat(fd)\n  if (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)!=(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns):raise ValueError(\"publication changed\")\n  raw=b\"\".join(parts)\n finally:os.close(fd)\n result.append({\"path\":row[\"path\"],\"role\":row[\"role\"],\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()})\nprint(json.dumps(result,sort_keys=True))\n",
+    "arguments": [
+      {
+        "path": "tools/join_ready_f31_proof_flags.py",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/join_ready_f31_proof_flags.py",
+        "role": "new standalone saved-data join source",
+        "expected_bytes": 47748
+      },
+      {
+        "path": "validation/ready-selector-f31-proof-flags-join-8180/recipe.json",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/recipe.json",
+        "role": "frozen original invocation recipe",
+        "expected_bytes": 6794
+      },
+      {
+        "path": "validation/ready-selector-f31-proof-flags-join-8180/actual-01/join-report.json",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/join-report.json",
+        "role": "complete original data result",
+        "expected_bytes": 187047
+      },
+      {
+        "path": "validation/ready-selector-f31-proof-flags-join-8180/actual-01/stdout.txt",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/stdout.txt",
+        "role": "complete original stdout",
+        "expected_bytes": 894
+      },
+      {
+        "path": "validation/ready-selector-f31-proof-flags-join-8180/actual-01/stderr.txt",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/stderr.txt",
+        "role": "complete original stderr",
+        "expected_bytes": 0
+      },
+      {
+        "path": "validation/ready-selector-f31-proof-flags-join-8180/original-executions.json",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/original-executions.json",
+        "role": "complete original observation and readback records",
+        "expected_bytes": 262464
+      },
+      {
+        "path": "validation/ready-selector-f31-proof-flags-join-8180/preparation-record.json",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/preparation-record.json",
+        "role": "exact original source/input preparation",
+        "expected_bytes": 88835
+      },
+      {
+        "path": "validation/ready-selector-f31-proof-flags-join-8180/data-readers/stage-fixed-inputs.py",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/stage-fixed-inputs.py",
+        "role": "standard data staging source",
+        "expected_bytes": 2285
+      },
+      {
+        "path": "validation/ready-selector-f31-proof-flags-join-8180/data-readers/read-original-output.py",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/read-original-output.py",
+        "role": "standard original-output readback source",
+        "expected_bytes": 2177
+      },
+      {
+        "path": "validation/ready-selector-f31-proof-flags-join-8180/data-readers/read-report-as-text.py",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/read-report-as-text.py",
+        "role": "standard bounded report transport source",
+        "expected_bytes": 943
+      },
+      {
+        "path": "validation/ready-selector-f31-proof-flags-join-8180/README.md",
+        "local_path": "/tmp/heptakernel-8180-f31-proof-flags-join-k-01/publication/README.md",
+        "role": "scope, outcome and retained premises",
+        "expected_bytes": 6688
+      }
+    ],
+    "original_terminal": {
+      "chunk_id": "49930b",
+      "wall_time_seconds": 0.000024087,
+      "exit_code": 0,
+      "original_token_count": 775,
+      "output": "[{\"bytes\": 47748, \"git_blob\": \"edb5da114161e8acb5e9e805ba82339d307e1ab1\", \"path\": \"tools/join_ready_f31_proof_flags.py\", \"role\": \"new standalone saved-data join source\", \"sha256\": \"98ed6983db5f7cbc8866cfd8d5f40af6541f6fa8ec4603f0d0ac878666f10cf6\"}, {\"bytes\": 6794, \"git_blob\": \"c247d678689de776d861fc0d901f7ccadec9fb61\", \"path\": \"validation/ready-selector-f31-proof-flags-join-8180/recipe.json\", \"role\": \"frozen original invocation recipe\", \"sha256\": \"a65ca144f9f9e30b229795ce04a7ff6ed03a9c1fd3268e5545a29b5067aa7450\"}, {\"bytes\": 187047, \"git_blob\": \"19b74d2d8e39274e205ce4ceb50251b524723a7c\", \"path\": \"validation/ready-selector-f31-proof-flags-join-8180/actual-01/join-report.json\", \"role\": \"complete original data result\", \"sha256\": \"21bb68e141bc5348d35db0bbade0988821c77bbb5d6b06f431f81e04447583ef\"}, {\"bytes\": 894, \"git_blob\": \"fb6a4842506611d25f3a3a96463f4937ca3966b4\", \"path\": \"validation/ready-selector-f31-proof-flags-join-8180/actual-01/stdout.txt\", \"role\": \"complete original stdout\", \"sha256\": \"8b9328f351e09f47c3c275bf6c9612f7d1f74b5d3a32d1c0d79014b8e556a827\"}, {\"bytes\": 0, \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\", \"path\": \"validation/ready-selector-f31-proof-flags-join-8180/actual-01/stderr.txt\", \"role\": \"complete original stderr\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, {\"bytes\": 262464, \"git_blob\": \"94377cd694f538c388a430e157364538afea9742\", \"path\": \"validation/ready-selector-f31-proof-flags-join-8180/original-executions.json\", \"role\": \"complete original observation and readback records\", \"sha256\": \"c14ee783e913ce4182a09145e66190476211ac7966d1cefb2f978b7ee8cd71b2\"}, {\"bytes\": 88835, \"git_blob\": \"55e38c7c333bef53019631daf360c97b39a6c4d6\", \"path\": \"validation/ready-selector-f31-proof-flags-join-8180/preparation-record.json\", \"role\": \"exact original source/input preparation\", \"sha256\": \"377ab30e3bd3d0288d144e3ec2ec5f66944f847d5cbcb3bd3eefebd134db7818\"}, {\"bytes\": 2285, \"git_blob\": \"89036348322cb02b616449d771c3535dfef2dc6e\", \"path\": \"validation/ready-selector-f31-proof-flags-join-8180/data-readers/stage-fixed-inputs.py\", \"role\": \"standard data staging source\", \"sha256\": \"d2e2a34ffa3cf7757b074b09a1994fcffd7fc77c55df592da642e19cadb12f81\"}, {\"bytes\": 2177, \"git_blob\": \"3faa4ac1561d3fcfc326db997f7c1b97cb47599d\", \"path\": \"validation/ready-selector-f31-proof-flags-join-8180/data-readers/read-original-output.py\", \"role\": \"standard original-output readback source\", \"sha256\": \"f7c20a154b822a0524c923bd0f13203029f8dd2ffc6a0dd2a401f2c31c6ef3d9\"}, {\"bytes\": 943, \"git_blob\": \"7764dc9eb339e8f6e7caf46d21be1a40d9b9e1df\", \"path\": \"validation/ready-selector-f31-proof-flags-join-8180/data-readers/read-report-as-text.py\", \"role\": \"standard bounded report transport source\", \"sha256\": \"1015005f92b862a74e805fc961ba31e1e9ca50145598dd8cac811ced3c420db5\"}, {\"bytes\": 6688, \"git_blob\": \"30180a1f9b17c259b229d057de89fcdc4700d903\", \"path\": \"validation/ready-selector-f31-proof-flags-join-8180/README.md\", \"role\": \"scope, outcome and retained premises\", \"sha256\": \"401f9b4a563faab18d6fe18f90f368140c58c26691f59feb96a294d5b30ca3ba\"}]\n"
+    }
+  },
+  "complete_Git_readbacks": [
+    {
+      "bytes": 47748,
+      "git_blob": "edb5da114161e8acb5e9e805ba82339d307e1ab1",
+      "path": "tools/join_ready_f31_proof_flags.py",
+      "role": "new standalone saved-data join source",
+      "sha256": "98ed6983db5f7cbc8866cfd8d5f40af6541f6fa8ec4603f0d0ac878666f10cf6",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "bytes": 6794,
+      "git_blob": "c247d678689de776d861fc0d901f7ccadec9fb61",
+      "path": "validation/ready-selector-f31-proof-flags-join-8180/recipe.json",
+      "role": "frozen original invocation recipe",
+      "sha256": "a65ca144f9f9e30b229795ce04a7ff6ed03a9c1fd3268e5545a29b5067aa7450",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "bytes": 187047,
+      "git_blob": "19b74d2d8e39274e205ce4ceb50251b524723a7c",
+      "path": "validation/ready-selector-f31-proof-flags-join-8180/actual-01/join-report.json",
+      "role": "complete original data result",
+      "sha256": "21bb68e141bc5348d35db0bbade0988821c77bbb5d6b06f431f81e04447583ef",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "bytes": 894,
+      "git_blob": "fb6a4842506611d25f3a3a96463f4937ca3966b4",
+      "path": "validation/ready-selector-f31-proof-flags-join-8180/actual-01/stdout.txt",
+      "role": "complete original stdout",
+      "sha256": "8b9328f351e09f47c3c275bf6c9612f7d1f74b5d3a32d1c0d79014b8e556a827",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "validation/ready-selector-f31-proof-flags-join-8180/actual-01/stderr.txt",
+      "role": "complete original stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "bytes": 262464,
+      "git_blob": "94377cd694f538c388a430e157364538afea9742",
+      "path": "validation/ready-selector-f31-proof-flags-join-8180/original-executions.json",
+      "role": "complete original observation and readback records",
+      "sha256": "c14ee783e913ce4182a09145e66190476211ac7966d1cefb2f978b7ee8cd71b2",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "bytes": 88835,
+      "git_blob": "55e38c7c333bef53019631daf360c97b39a6c4d6",
+      "path": "validation/ready-selector-f31-proof-flags-join-8180/preparation-record.json",
+      "role": "exact original source/input preparation",
+      "sha256": "377ab30e3bd3d0288d144e3ec2ec5f66944f847d5cbcb3bd3eefebd134db7818",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "bytes": 2285,
+      "git_blob": "89036348322cb02b616449d771c3535dfef2dc6e",
+      "path": "validation/ready-selector-f31-proof-flags-join-8180/data-readers/stage-fixed-inputs.py",
+      "role": "standard data staging source",
+      "sha256": "d2e2a34ffa3cf7757b074b09a1994fcffd7fc77c55df592da642e19cadb12f81",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "bytes": 2177,
+      "git_blob": "3faa4ac1561d3fcfc326db997f7c1b97cb47599d",
+      "path": "validation/ready-selector-f31-proof-flags-join-8180/data-readers/read-original-output.py",
+      "role": "standard original-output readback source",
+      "sha256": "f7c20a154b822a0524c923bd0f13203029f8dd2ffc6a0dd2a401f2c31c6ef3d9",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "bytes": 943,
+      "git_blob": "7764dc9eb339e8f6e7caf46d21be1a40d9b9e1df",
+      "path": "validation/ready-selector-f31-proof-flags-join-8180/data-readers/read-report-as-text.py",
+      "role": "standard bounded report transport source",
+      "sha256": "1015005f92b862a74e805fc961ba31e1e9ca50145598dd8cac811ced3c420db5",
+      "complete_Git_readback_equal": true
+    },
+    {
+      "bytes": 6688,
+      "git_blob": "30180a1f9b17c259b229d057de89fcdc4700d903",
+      "path": "validation/ready-selector-f31-proof-flags-join-8180/README.md",
+      "role": "scope, outcome and retained premises",
+      "sha256": "401f9b4a563faab18d6fe18f90f368140c58c26691f59feb96a294d5b30ca3ba",
+      "complete_Git_readback_equal": true
+    }
+  ],
+  "original_join_invocations_in_publication_phase": 0,
+  "old_program_or_target_invocations": 0,
+  "ref_changes": 0
+}

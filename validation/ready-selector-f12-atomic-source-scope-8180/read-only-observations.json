@@ -1,0 +1,74 @@
+{
+  "schema": "heptakernel.f10-f11-f12-source-scope-observations.v1",
+  "status": "FIXED_SOURCE_AND_SAVED_METADATA_READ",
+  "source": "d4de068775008199b30699cd89f756220d5b8f6a",
+  "saved_frame_report": "c560f0bc36d1ed51f97310b8948f8129234fa485",
+  "saved_callsite_report": "e37934c7f9205f8322307a1d0319294975a1342c",
+  "whole_function_identity_joins": [
+    {
+      "name": "f10",
+      "current_complete_definition": {
+        "bytes": 2168,
+        "sha256": "fd305a95facef16fb32a490579c5e68aceaf12dbfb773c3d823e524a669f0fcf",
+        "git_blob": "387f0dac2588676c318e9761d266f2eb48bfa1ca"
+      },
+      "saved_fixed_definition": {
+        "bytes": 2168,
+        "git_blob": "387f0dac2588676c318e9761d266f2eb48bfa1ca",
+        "sha256": "fd305a95facef16fb32a490579c5e68aceaf12dbfb773c3d823e524a669f0fcf"
+      },
+      "all_fields_equal": true
+    },
+    {
+      "name": "f12",
+      "current_complete_definition": {
+        "bytes": 3613,
+        "sha256": "5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8",
+        "git_blob": "d2ca96708288209b36773c066e6fdb644f098555"
+      },
+      "saved_fixed_definition": {
+        "bytes": 3613,
+        "git_blob": "d2ca96708288209b36773c066e6fdb644f098555",
+        "sha256": "5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8"
+      },
+      "all_fields_equal": true
+    },
+    {
+      "name": "f11",
+      "current_complete_definition": {
+        "bytes": 2657,
+        "sha256": "e8cb5fddaf3fdf816d36e7bcbd86e8aba6b782443b133f4fb1d54e193309a808",
+        "git_blob": "8bba145527f2972924150e4f396132d20e67c4b9"
+      },
+      "saved_fixed_definition": {
+        "bytes": 2657,
+        "git_blob": "8bba145527f2972924150e4f396132d20e67c4b9",
+        "sha256": "e8cb5fddaf3fdf816d36e7bcbd86e8aba6b782443b133f4fb1d54e193309a808"
+      },
+      "all_fields_equal": true
+    }
+  ],
+  "original_source_reads": [
+    {
+      "chunk_id": "0b9ac3",
+      "wall_time_seconds": 0.03754966,
+      "exit_code": 0,
+      "original_token_count": 1612,
+      "output": "[\n  {\n    \"name\": \"f10\",\n    \"byte_offset\": 30968,\n    \"bytes\": 2168,\n    \"sha256\": \"fd305a95facef16fb32a490579c5e68aceaf12dbfb773c3d823e524a669f0fcf\",\n    \"git_blob\": \"387f0dac2588676c318e9761d266f2eb48bfa1ca\",\n    \"raw\": \"fn f10(slot:u64,before:u64,count:u64,current:u64,selected:u64,reason:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\\nblock start(slot:u64,before:u64,count:u64,current:u64,selected:u64,reason:u64)\\n  one:u64 = const() {\\\"value\\\":1}\\n  max:u64 = const() {\\\"value\\\":32}\\n  lo:bool = compare.lt(one,count)\\n  hi:bool = compare.le(count,max)\\n  cur:bool = compare.lt(current,count)\\n  sel:bool = compare.lt(selected,count)\\n  diff:bool = compare.ne(current,selected)\\n  bounds:bool = bool.and(lo,hi)\\n  ids:bool = bool.and(cur,sel)\\n  both:bool = bool.and(bounds,ids)\\n  valid:bool = bool.and(both,diff)\\n  branch valid topology(slot,before,count,current,selected,reason) invalid()\\nblock topology(ts:u64,tw:u64,tn:u64,tc:u64,tt:u64,tr:u64)\\n  tone:u64 = const() {\\\"value\\\":1}\\n  tidle:u64 = int.sub.wrap(tn,tone)\\n  idle:bool = compare.eq(tc,tidle)\\n  branch idle idlemode(ts,tw,tn,tc,tt,tr) runningmode(ts,tw,tn,tc,tt,tr)\\nblock idlemode(is:u64,iw:u64,in:u64,ic:u64,it:u64,ir:u64)\\n  two:u64 = const() {\\\"value\\\":2}\\n  wake:bool = compare.eq(ir,two)\\n  branch wake blockpath(is,iw,in,ic,it) invalid()\\nblock runningmode(rs:u64,rw:u64,rn:u64,rc:u64,rt:u64,rr:u64)\\n  rz:u64 = const() {\\\"value\\\":0}\\n  pre:bool = compare.eq(rr,rz)\\n  branch pre preempt(rs,rw,rn,rc,rt) checkblock(rs,rw,rn,rc,rt,rr)\\nblock checkblock(bs:u64,bw:u64,bn:u64,bc:u64,bt:u64,br:u64)\\n  bone:u64 = const() {\\\"value\\\":1}\\n  blockok:bool = compare.eq(br,bone)\\n  branch blockok blockpath(bs,bw,bn,bc,bt) invalid()\\nblock preempt(ps:u64,pw:u64,pn:u64,pc:u64,pt:u64)\\n  pone:u64 = const() {\\\"value\\\":1}\\n  realn:u64 = int.sub.wrap(pn,pone)\\n  lowmask:u64 = const() {\\\"value\\\":4294967295}\\n  bits:u64 = bit.and(pw,lowmask)\\n  pick:u64 = call(bits,realn,pc) {\\\"function\\\":\\\"f38\\\"}\\n  exact:bool = compare.eq(pick,pt)\\n  inrange:bool = compare.lt(pt,realn)\\n  good:bool = bool.and(exact,inrange)\\n  branch good compensate(ps,pw,realn,pc,pt) invalid()\\nblock compensate(cs:u64,cw:u64,cn:u64,cc:u64,ct:u64)\\n  cr:u64 = call(cs,cw,cn,cc,ct) {\\\"function\\\":\\\"f11\\\"}\\n  ret(cr)\\nblock blockpath(xs:u64,xw:u64,xn:u64,xc:u64,xt:u64)\\n  xr:u64 = call(xs,xw,xn,xc,xt) {\\\"function\\\":\\\"f12\\\"}\\n  ret(xr)\\nblock invalid()\\n  bad:u64 = const() {\\\"value\\\":65}\\n  ret(bad)\\nend\\n\"\n  },\n  {\n    \"name\": \"f12\",\n    \"byte_offset\": 27355,\n    \"bytes\": 3613,\n    \"sha256\": \"5ca9990d135a3eac720a5374914cbd2d53f4fcf0c44ad8f63a4547b3b70509f8\",\n    \"git_blob\": \"d2ca96708288209b36773c066e6fdb644f098555\",\n    \"raw\": \"fn f12(slot:u64,before:u64,count:u64,current:u64,selected:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\\nblock start(slot:u64,before:u64,count:u64,current:u64,selected:u64)\\n  zero:u64 = const() {\\\"value\\\":0}\\n  one:u64 = const() {\\\"value\\\":1}\\n  seven:u64 = const() {\\\"value\\\":7}\\n  limit:u64 = const() {\\\"value\\\":140737488355328}\\n  width:u64 = const() {\\\"value\\\":32}\\n  align:u64 = bit.and(slot,seven)\\n  aligned:bool = compare.eq(align,zero)\\n  nonnull:bool = compare.ne(slot,zero)\\n  canonical:bool = compare.lt(slot,limit)\\n  nonempty:bool = compare.lt(one,count)\\n  bounded:bool = compare.le(count,width)\\n  cursorok:bool = compare.lt(current,count)\\n  selectok:bool = compare.lt(selected,count)\\n  distinct:bool = compare.ne(current,selected)\\n  p:bool = bool.and(aligned,nonnull)\\n  q:bool = bool.and(canonical,nonempty)\\n  r:bool = bool.and(bounded,cursorok)\\n  s:bool = bool.and(selectok,distinct)\\n  a:bool = bool.and(p,q)\\n  b:bool = bool.and(r,s)\\n  valid:bool = bool.and(a,b)\\n  branch valid decode(slot,before,count,current,selected) invalid()\\nblock decode(ptr:u64,old:u64,n:u64,cur:u64,sel:u64)\\n  lowmask:u64 = const() {\\\"value\\\":4294967295}\\n  shift:u64 = const() {\\\"value\\\":32}\\n  maxbase:u64 = const() {\\\"value\\\":4294967293}\\n  bits:u64 = bit.and(old,lowmask)\\n  gen:u64 = int.shr.checked(old,shift)\\n  room:bool = compare.le(gen,maxbase)\\n  branch room check(ptr,n,cur,sel,bits,gen) invalid()\\nblock check(addr:u64,num:u64,cursor:u64,target:u64,mask:u64,g:u64)\\n  curone:u64 = const() {\\\"value\\\":1}\\n  marker:u64 = int.shl.checked(curone,cursor)\\n  curbit:u64 = bit.and(mask,marker)\\n  z:u64 = const() {\\\"value\\\":0}\\n  absent:bool = compare.eq(curbit,z)\\n  idleidx:u64 = int.sub.wrap(num,curone)\\n  upper:u64 = int.shr.checked(mask,idleidx)\\n  clean:bool = compare.eq(upper,z)\\n  both:bool = bool.and(absent,clean)\\n  branch both choose(addr,num,cursor,target,mask,g,idleidx) invalid()\\nblock choose(caddr:u64,cnum:u64,ccur:u64,ctarget:u64,cmask:u64,cgen:u64,cidle:u64)\\n  pick:u64 = call(cmask,cnum,ccur) {\\\"function\\\":\\\"f38\\\"}\\n  code:u64 = const() {\\\"value\\\":64}\\n  empty:bool = compare.eq(pick,code)\\n  branch empty enter(caddr,ccur,ctarget,cmask,cgen,cidle) claim(caddr,ctarget,cmask,cgen,pick)\\nblock enter(eaddr:u64,ecur:u64,etarget:u64,emask:u64,egen:u64,eidle:u64)\\n  targetidle:bool = compare.eq(etarget,eidle)\\n  realtask:bool = compare.ne(ecur,eidle)\\n  ok:bool = bool.and(targetidle,realtask)\\n  branch ok compensate(eaddr,emask,egen,emask) invalid()\\nblock claim(daddr:u64,dtarget:u64,dmask:u64,dgen:u64,dpick:u64)\\n  matched:bool = compare.eq(dtarget,dpick)\\n  branch matched remove(daddr,dmask,dgen,dpick) invalid()\\nblock remove(raddr:u64,rmask:u64,rgen:u64,rpick:u64)\\n  unit:u64 = const() {\\\"value\\\":1}\\n  bit:u64 = int.shl.checked(unit,rpick)\\n  removed:u64 = bit.xor(rmask,bit)\\n  jump compensate(raddr,rmask,rgen,removed)\\nblock compensate(address:u64,bitmap:u64,generation:u64,afterbits:u64)\\n  onegen:u64 = const() {\\\"value\\\":1}\\n  twogen:u64 = const() {\\\"value\\\":2}\\n  sh:u64 = const() {\\\"value\\\":32}\\n  aftergen:u64 = int.add.wrap(generation,onegen)\\n  restoregen:u64 = int.add.wrap(generation,twogen)\\n  afterhigh:u64 = int.shl.checked(aftergen,sh)\\n  restorehigh:u64 = int.shl.checked(restoregen,sh)\\n  afterword:u64 = bit.or(afterhigh,afterbits)\\n  restored:u64 = bit.or(restorehigh,bitmap)\\n  seen:u64 = x86.atomic.cmpxchg64(address,afterword,restored)\\n  same:bool = compare.eq(seen,afterword)\\n  branch same success() stale()\\nblock success()\\n  _ = x86.fence.mfence()\\n  result:u64 = const() {\\\"value\\\":0}\\n  ret(result)\\nblock invalid()\\n  bad:u64 = const() {\\\"value\\\":65}\\n  ret(bad)\\nblock stale()\\n  retry:u64 = const() {\\\"value\\\":66}\\n  ret(retry)\\nend\\n\"\n  }\n]\n"
+    },
+    {
+      "chunk_id": "f2fdae",
+      "wall_time_seconds": 0.076631279,
+      "exit_code": 0,
+      "original_token_count": 743,
+      "output": "{\n  \"name\": \"f11\",\n  \"byte_offset\": 22640,\n  \"bytes\": 2657,\n  \"sha256\": \"e8cb5fddaf3fdf816d36e7bcbd86e8aba6b782443b133f4fb1d54e193309a808\",\n  \"git_blob\": \"8bba145527f2972924150e4f396132d20e67c4b9\",\n  \"raw\": \"fn f11(slot:u64,before:u64,count:u64,depart:u64,chosen:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)\\nblock start(slot:u64,before:u64,count:u64,depart:u64,chosen:u64)\\n  z:u64 = const() {\\\"value\\\":0}\\n  seven:u64 = const() {\\\"value\\\":7}\\n  limit:u64 = const() {\\\"value\\\":140737488355328}\\n  maxn:u64 = const() {\\\"value\\\":32}\\n  low:u64 = bit.and(slot,seven)\\n  aligned:bool = compare.eq(low,z)\\n  nonnull:bool = compare.ne(slot,z)\\n  canonical:bool = compare.lt(slot,limit)\\n  nonempty:bool = compare.ne(count,z)\\n  bounded:bool = compare.le(count,maxn)\\n  departok:bool = compare.lt(depart,count)\\n  chosenok:bool = compare.lt(chosen,count)\\n  distinct:bool = compare.ne(depart,chosen)\\n  a:bool = bool.and(aligned,nonnull)\\n  b:bool = bool.and(canonical,nonempty)\\n  c:bool = bool.and(bounded,departok)\\n  d:bool = bool.and(chosenok,distinct)\\n  e:bool = bool.and(a,b)\\n  f:bool = bool.and(c,d)\\n  valid:bool = bool.and(e,f)\\n  branch valid decode(slot,before,count,depart,chosen) invalid()\\nblock decode(ptr:u64,old:u64,n:u64,dep:u64,sel:u64)\\n  mask:u64 = const() {\\\"value\\\":4294967295}\\n  shift:u64 = const() {\\\"value\\\":32}\\n  maxbase:u64 = const() {\\\"value\\\":4294967293}\\n  g:u64 = int.shr.checked(old,shift)\\n  bits:u64 = bit.and(old,mask)\\n  upper:u64 = int.shr.checked(bits,n)\\n  dz:u64 = const() {\\\"value\\\":0}\\n  one:u64 = const() {\\\"value\\\":1}\\n  depbit:u64 = int.shl.checked(one,dep)\\n  selbit:u64 = int.shl.checked(one,sel)\\n  depval:u64 = bit.and(bits,depbit)\\n  selval:u64 = bit.and(bits,selbit)\\n  room:bool = compare.le(g,maxbase)\\n  clean:bool = compare.eq(upper,dz)\\n  absent:bool = compare.eq(depval,dz)\\n  present:bool = compare.eq(selval,selbit)\\n  d0:bool = bool.and(room,clean)\\n  d1:bool = bool.and(absent,present)\\n  good:bool = bool.and(d0,d1)\\n  branch good compensate(ptr,bits,g,depbit,selbit) invalid()\\nblock compensate(addr:u64,bitmap:u64,gen:u64,outbit:u64,inbit:u64)\\n  removed:u64 = bit.xor(bitmap,inbit)\\n  swapped:u64 = bit.or(removed,outbit)\\n  unit:u64 = const() {\\\"value\\\":1}\\n  two:u64 = const() {\\\"value\\\":2}\\n  sh:u64 = const() {\\\"value\\\":32}\\n  aftergen:u64 = int.add.wrap(gen,unit)\\n  rollbackgen:u64 = int.add.wrap(gen,two)\\n  afterhigh:u64 = int.shl.checked(aftergen,sh)\\n  rollbackhigh:u64 = int.shl.checked(rollbackgen,sh)\\n  afterword:u64 = bit.or(afterhigh,swapped)\\n  rollbackword:u64 = bit.or(rollbackhigh,bitmap)\\n  seen:u64 = x86.atomic.cmpxchg64(addr,afterword,rollbackword)\\n  match:bool = compare.eq(seen,afterword)\\n  branch match success() stale()\\nblock success()\\n  _ = x86.fence.mfence()\\n  ok:u64 = const() {\\\"value\\\":0}\\n  ret(ok)\\nblock invalid()\\n  bad:u64 = const() {\\\"value\\\":65}\\n  ret(bad)\\nblock stale()\\n  retry:u64 = const() {\\\"value\\\":66}\\n  ret(retry)\\nend\\n\"\n}\n"
+    }
+  ],
+  "scope": {
+    "source_statements_executed": 0,
+    "proof_or_decoder_methods_replayed": 0,
+    "compiler_calls": 0,
+    "target_execution": 0,
+    "new_machine_refinement": false
+  }
+}
