@@ -203,15 +203,29 @@ returned exit zero and joins all 505 instructions / 3,060 bytes and 520 CFG
 edges: 477 preinstructions, the written normal CAS event and 27 tail instructions.
 Five invalid routes and two event routes with two equality cases retain every
 one of the eleven original premises. The complete result, twenty inputs,
-method and original process records are retained; independent actual review
-is pending.
+method and original process records are retained. Its
+[independent actual review](validation/ready-selector-f12-conditional-composition-8180/independent-actual-review/READY.json)
+is adopted after checking all 505 rows, 520 edges, complete saved boundary and
+tail relations, 36 whole fixed inputs and the reviewer itself. Both earlier
+reviewer schema failures remain preserved. Normal atomic/fence semantics and
+all physical memory and noninterference premises remain explicit.
 
 The [complete f11 raw decode](validation/ready-selector-f11-data-decode-8180/actual-01/README.md)
 covers 334 instructions, 1,919 bytes and 344 CFG edges. Its
 [first pre-atomic result](validation/ready-selector-f11-pre-atomic-refinement-8180/actual-01/README.md)
 returned exit zero after transferring 306 instructions / 1,768 bytes and
 retaining LOCK at 19811 as the cut. The complete 3,625,689-byte result and
-all twenty archive members are retained; independent actual review is pending.
+all twenty archive members are retained. Its
+[independent actual review](validation/ready-selector-f11-pre-atomic-saved-review-8180/actual-02/READY.json)
+is adopted, binding 70 source slots, 344 complete raw edges, 316 preinstruction
+edges and 59 path flag reads with all nineteen method/input afterreads.
+The original reviewer's boundary-token failure is retained separately.
+The [six-shift and alignment join](validation/ready-selector-f11-six-shift-alignment-8180/actual-01/README.md)
+now has its first successful saved-data result: all six full count/CF/branch
+relations are bound, three variable-count alternatives contradict the original
+entry bounds, three constant-count alternatives use 32, and the separate
+alignment UD2 is excluded through the full-address guard. All eleven original
+premises remain; independent review of this actual join is pending.
 The [f11 post-CAS tail](validation/ready-selector-f11-post-cas-tail-source-8180/actual-01/README.md)
 covers 27 instructions / 146 bytes and 28 edges under the normal primitive
 and return premises. Its independent saved-data review is adopted, including
