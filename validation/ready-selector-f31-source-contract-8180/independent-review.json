@@ -1,0 +1,80 @@
+{
+  "schema": "heptakernel.complete-f31-source-contract-independent-review.v1",
+  "status": "COMPLETE_SOURCE_ALGEBRA_REVIEW_PASS",
+  "contract": {
+    "bytes": 4723,
+    "sha256": "eebef1f5a8f801de39308aef817e3e5e28315348691be37b5262f23026d7dc50",
+    "git_blob": "d57abb638e145064859e3e8edd110026dc2d547e"
+  },
+  "README": {
+    "bytes": 3618,
+    "sha256": "3dba624ee6a72840c01424cda28c4072fce058e85a50089cda50efcefccdb250",
+    "git_blob": "8b767e816f0800843e77bbc7a05f93ee20f7e071"
+  },
+  "whole_module": {
+    "bytes": 85613,
+    "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5",
+    "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a"
+  },
+  "complete_functions": [
+    {
+      "name": "f31",
+      "bytes": 2097,
+      "sha256": "b927332bcbd4abb3bb33af0ed64c32c6b637c7b44d924357a440c1de77b0f5a7",
+      "git_blob": "b498735c3f13f44a891156606db9bc8be05bcdb6"
+    },
+    {
+      "name": "f38",
+      "bytes": 2095,
+      "sha256": "59e08187406766e29574790ad6d408465d01ddc61f7244690d5deaf322676a2e",
+      "git_blob": "e794ec81e5e37507a42a9926a1370519d1f86ce8"
+    },
+    {
+      "name": "f39",
+      "bytes": 626,
+      "sha256": "d1d609760ff3097639713e5338455da2956bf3b43160f10d9976d1b4665d1f80",
+      "git_blob": "01a8c8ed0dae7f76b00ff85fb49619f6aacaff99"
+    }
+  ],
+  "independent_derivation": [
+    {
+      "case": "Entry fields and seven shifts",
+      "conclusion": "The source extracts n in0..63,d/s in0..31,r in0..65535,B/g in0..2^32-1. Four initial constant shifts and the final comparepick shift are admitted. The dep shift is admitted whenever reached. The n-1 count is U64_MAX exactly when n=0, before the first branch, and otherwise0..62."
+    },
+    {
+      "case": "Start condition",
+      "conclusion": "All three Boolean conjuncts in source valid are exactly C. A false C reaches invalid without a helper call and returns65."
+    },
+    {
+      "case": "Helper guard",
+      "conclusion": "For n>0, n<=63. C implies B has no bit at or above i=n-1, which implies the helper high-bit guard at n. The remaining helper admission failure is d>=n. It returns65, not64, and cannot equal s<=31."
+    },
+    {
+      "case": "Nonempty helper result",
+      "conclusion": "For C and d<n, f38 chooses B masked above d when that suffix is nonempty, otherwise B. Its choose block isolates bits & ((0-bits) mod2^64)=2^k at the least set bit. The complete f39 recurrence counts its bit length k+1; widening and subtracting1 yields k. Thus q is the smallest set bit above d or the least set bit after wrap. C excludes bit d and all bits at/above i, so q differs from d, is below i and is at most31."
+    },
+    {
+      "case": "Empty helper result",
+      "conclusion": "B=0 yields64 under C and d<n. nopeer chooses i only when r==1 and chooses d for every other r, including values greater than2. The total q definition remains defined outside this guard domain without claiming it equals the actual helper output there."
+    },
+    {
+      "case": "Complete normal return",
+      "conclusion": "comparepick checks q==s and (g<4294967294 or d==s). Its count32 shift cannot trap. yes and invalid return0 and65. Conjoining C and d<n gives the stated necessary and sufficient acceptance formula for every n>0 input."
+    },
+    {
+      "case": "Corollaries",
+      "conclusion": "If B!=0, q!=d makes generation room necessary. If B=0,r=1, C gives d!=i, and acceptance s=i<=31 requires n<=32 and generation room. Other empty cases have q=d=s and permit either highest generation value. For n=1, C forces B=0; d<n forces d=0, modes forces r=2, and equality forces s=0. Those conditions also suffice independently of g."
+    }
+  ],
+  "blocking_findings": [],
+  "qualification_boundary": "Pure source theorem for the fixed three complete function bodies. No source evaluator was invoked. This review does not itself establish the new complete f31 machine relation, normal memory authority, CAS/IRQ, scheduling or whole-kernel behavior; earlier referenced proof artifacts are not requalified here.",
+  "actions": {
+    "source_evaluator_runs": 0,
+    "author_proof_runs": 0,
+    "decoder_runs": 0,
+    "compiler_calls": 0,
+    "target_calls": 0,
+    "guest_calls": 0,
+    "refs_written": 0
+  }
+}

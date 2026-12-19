@@ -1,0 +1,113 @@
+{
+  "schema": "heptakernel.complete-f31-source-behavior-contract.v1",
+  "status": "ALGEBRAIC_SOURCE_DERIVATION",
+  "complete_module": "d4de068775008199b30699cd89f756220d5b8f6a",
+  "functions": {
+    "f31": {
+      "name": "f31",
+      "bytes": 2097,
+      "sha256": "b927332bcbd4abb3bb33af0ed64c32c6b637c7b44d924357a440c1de77b0f5a7",
+      "git_blob": "b498735c3f13f44a891156606db9bc8be05bcdb6"
+    },
+    "f38": {
+      "name": "f38",
+      "bytes": 2095,
+      "sha256": "59e08187406766e29574790ad6d408465d01ddc61f7244690d5deaf322676a2e",
+      "git_blob": "e794ec81e5e37507a42a9926a1370519d1f86ce8"
+    },
+    "f39": {
+      "name": "f39",
+      "bytes": 626,
+      "sha256": "d1d609760ff3097639713e5338455da2956bf3b43160f10d9976d1b4665d1f80",
+      "git_blob": "01a8c8ed0dae7f76b00ff85fb49619f6aacaff99"
+    }
+  },
+  "integer_semantics": "Unsigned fixed-width operations; subtraction and addition wrap modulo the declared width; shifts reject full counts >=64; booleans are normalized.",
+  "inputs": "Arbitrary two u64 values packed and before; no upstream topology precondition is imported.",
+  "definitions": {
+    "n": "(packed >> 32) & 63",
+    "d": "(packed >> 38) & 31",
+    "s": "(packed >> 43) & 31",
+    "r": "packed >> 48",
+    "B": "before & 4294967295",
+    "g": "before >> 32",
+    "i": "n-1 for the n>0 case",
+    "C": "((B >> i) == 0) && ((B & (1 << d)) == 0) && ((d == i) == (r == 2))",
+    "q": "If B != 0, the smallest set-bit index strictly greater than d if one exists, otherwise the smallest set-bit index. If B == 0 and r == 1, q=i. If B == 0 and r != 1, q=d. This defines q for every n>0 input; it represents the actual helper/nopeer value only when C && d<n.",
+    "accept": "C && d<n && s==q && (g<4294967294 || s==d)"
+  },
+  "piecewise": [
+    {
+      "when": "n==0",
+      "outcome": "Checked-shift trap while evaluating start.upper. No earlier conditional branch can avoid it."
+    },
+    {
+      "when": "n>0 && accept",
+      "outcome": "Return u64 0."
+    },
+    {
+      "when": "n>0 && !accept",
+      "outcome": "Return u64 65."
+    }
+  ],
+  "source_obligations": [
+    {
+      "id": "shift-domain",
+      "derivation": "n is0..63. Constant counts32/16/6/11/32 and dep d in0..31 are below64. With n>0, i is0..62. With n=0, the fifth count n-1 wraps to U64_MAX. These are all seven checked shifts in f31."
+    },
+    {
+      "id": "initial-admission",
+      "derivation": "start.valid is exactly C; false reaches invalid and returns65."
+    },
+    {
+      "id": "helper-invalid-cursor",
+      "derivation": "n>0 gives1..63 and C implies B>>n==0 because i=n-1. Thus f38 can reject its inputs only when d>=n. Its result65 cannot equal s in0..31; comparepick therefore returns65."
+    },
+    {
+      "id": "helper-nonempty",
+      "derivation": "For C and d<n, the complete f38 source plus f39 bit-length recurrence yields the first circular successor set bit. B is nonzero and C excludes bit d, so q exists, is at most31, lies below i, and differs from d."
+    },
+    {
+      "id": "helper-empty",
+      "derivation": "Under C and d<n, B==0 produces f38 result64. nopeer chooses i exactly when r==1 and chooses d for every other reason value, including values beyond0,1,2."
+    },
+    {
+      "id": "final-acceptance",
+      "derivation": "comparepick tests q==s and ((g<4294967294)||(d==s)), then returns0 or65. Its constant32 shift is always legal. This is exactly accept, once C and d<n are included."
+    }
+  ],
+  "corollaries": [
+    {
+      "case": "B!=0 and acceptance",
+      "fact": "The selected task differs from d; generation g must be strictly below4294967294."
+    },
+    {
+      "case": "B==0,r==1 and acceptance",
+      "fact": "C gives d!=i; q=i=s, so n<=32 and g<4294967294 are necessary."
+    },
+    {
+      "case": "B==0,r!=1 and acceptance",
+      "fact": "q=d=s, so generation exhaustion does not prevent this stay outcome; C and d<n are still required."
+    },
+    {
+      "case": "n==1",
+      "fact": "Acceptance is possible only with B==0,d==s==0,r==2. No general n>=2 precondition is asserted for standalone f31."
+    }
+  ],
+  "dependencies": {
+    "prefix_source_domains": "b9d0dd5dbc0a955349a8a5563dc9ced10ebe55fc",
+    "prefix_machine_bridge": "4c0fb392595efd55ab86c8e5be0369f30994c256",
+    "canonical_source_relation": "a51d2a31ddbbe18b8474408cce7af961e4fd9cfb",
+    "canonical_to_fixed_helper_source_join": "283c96842a59757b812ab055654a4ce27549c0fa"
+  },
+  "scope": {
+    "source_algebra_only": true,
+    "source_execution": 0,
+    "method_execution": 0,
+    "compiler_calls": 0,
+    "target_calls": 0,
+    "complete_f31_machine_relation_in_this_record": false,
+    "physical_memory_or_scheduler_qualified": false,
+    "whole_system_gates_closed": 0
+  }
+}
