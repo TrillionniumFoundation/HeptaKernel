@@ -233,15 +233,27 @@ the first reviewer's preserved schema failure and the revised successful review.
 The [first complete CF/ZF analysis](validation/ready-selector-f11-flags-8180/actual-01/README.md)
 returned exit zero with all 25 reads at 23 sites must-defined. It retains
 zero/one/many shift counts and treats all six CAS flags as unconstrained.
-Independent actual review and the complete f11 composition remain pending.
+The [independent saved-data review](validation/ready-selector-f11-flags-8180/independent-actual-review/READY.json)
+is now adopted: all 334 saved state equations, 136 origins and 25 complete
+consumer certificates pass, with 32 exact whole-file afterreads. All six normal-flow
+premises remain. The [complete f11 composition source](validation/ready-selector-f11-conditional-composition-8180/source-stage/README.md)
+now joins the full partition and ordinary-write footprint; its first observation
+and independent actual review remain pending.
 
 The [complete f10 raw decode](validation/ready-selector-f10-data-decode-8180/actual-01/README.md)
 covers 400 instructions, 2,539 bytes and 409 CFG edges. The
 [three call interfaces](validation/ready-selector-f10-call-interfaces-source-8180/actual-01/READY.json)
 and their independent review bind all thirteen argument payloads and full-u64
-results across 51 instructions / 327 bytes. Complete caller value refinement
-remains in progress. Atomic target isolation must include the full live parent
-frame [-1808,16), return-control cells and complete transitive child activations.
+results across 51 instructions / 327 bytes. The
+[first complete conditional caller result](validation/ready-selector-f10-full-caller-refinement-source-8180/actual-01/root-observation.json)
+now covers all 400 instructions, 409 edges, nine source blocks, fifteen local
+path matches and seven entry routes. Its unique original session returned exit
+zero, all 21 whole input/source afterreads agree, and four metadata refusal
+controls pass. The thirteen premises retain opaque full-u64 callee event results,
+normal callee completion and complete parent/outer-region preservation.
+Independent actual review and full f11/f12 callee composition remain open.
+Atomic target isolation must include the full live parent frame [-1808,16),
+return-control cells and complete transitive child activations.
 
 A fresh executor has completed fixed saved-data restoration and the new scoped
 analyses above. Original failures, unknown jobs and stopped execution paths
