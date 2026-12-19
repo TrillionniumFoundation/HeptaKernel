@@ -1,0 +1,95 @@
+{
+  "schema": "heptakernel.ordinary32-model-reader-independent-review.v1",
+  "status": "PASS_SOURCE_TRANSPORT_CONTRACT_ONLY",
+  "reviewer": "ordinary32_recovery",
+  "reader": {
+    "path": "tools/read_ordinary32_model_data_ci.js",
+    "bytes": 10238,
+    "sha256": "e9fa15dde3b1034716890a514beb29afa1057d594e1f86588b36ee8adfec67b3",
+    "git_blob": "64c7a994425b5225c7e4ca31d18fd9904b95103b"
+  },
+  "producer": {
+    "path": "tools/validate_ordinary32_model_stream_once.py",
+    "mode": "100644",
+    "bytes": 41718,
+    "sha256": "528be00bd73bfd55b6de5465c4da5e3c216db2e1f82180c3cec160a1beab1cf3",
+    "git_blob": "d8128293c66b5c794df8b86f1f5d9280f9176d29"
+  },
+  "supporting_files": [
+    {
+      "path": "validation/ordinary32-model-data-reader-8180/README.md",
+      "bytes": 2574,
+      "sha256": "2cdb936215a1134ec3c211f6c9953117ff1881c545c45a3fbcf3e6301fedb2e6",
+      "git_blob": "85f637afc62b3271fed9ca4c39dca6a05e07d0d9"
+    },
+    {
+      "path": "validation/ordinary32-model-data-reader-8180/controls.js",
+      "bytes": 7681,
+      "sha256": "dcdc333499900204bb985df57cb813c754f9f2d43a6c1e398b5080e73b3becbb",
+      "git_blob": "f125fda9e0b3af8310c20ea60af1f55cda0591e4"
+    },
+    {
+      "path": "validation/ordinary32-model-data-reader-8180/controls.json",
+      "bytes": 3097,
+      "sha256": "20343e230bb162532599a6712546d5a3e6ab4b3de70118f49e740977eec22217",
+      "git_blob": "583a78397928f784bf5afb30a3915eca64c6afb5"
+    }
+  ],
+  "scope": {
+    "complete_reader_and_producer_export_source_read": true,
+    "existing_30_control_method_and_result_read": true,
+    "existing_controls_reexecuted": false,
+    "additional_literal_suite_added": false,
+    "reader_calls": 0,
+    "Python_calls": 0,
+    "binder_calls": 0,
+    "model_calls": 0,
+    "native_calls": 0,
+    "ref_updates": 0
+  },
+  "findings": [
+    [
+      "producer compatibility",
+      "PASS",
+      "Ten required files, ordered optional files, SESSION/MISSING shapes,0600 inventory, part and terminal descriptors match d812."
+    ],
+    [
+      "canonical JSON",
+      "PASS",
+      "Canonical reserialization matches producer compact sort_keys/ensure_ascii for protocol ASCII keys and Unicode values; duplicate keys and noncanonical representations are rejected."
+    ],
+    [
+      "complete bytes",
+      "PASS",
+      "Ordered noninterleaved files, contiguous parts, exact lengths, canonical base64, both whole-file hashes, complete terminal descriptors and aggregate bytes are required. Empty files have zero parts."
+    ],
+    [
+      "bounds",
+      "PASS",
+      "4MiB exported bytes,2MiB JSON files,12 known inventory paths and16MiB total inventory are enforced. Unknown paths/roots archives are rejected."
+    ],
+    [
+      "failure evidence",
+      "PASS",
+      "Complete explicit MISSING/failure sessions preserve all available files without claiming success. Markers match the declared optional inventory. A missing session terminal cannot return complete evidence."
+    ],
+    [
+      "qualification separation",
+      "PASS",
+      "Original server terminal, model result and native qualification remain false. Saved JSON payload semantics and original API provenance must be joined separately."
+    ]
+  ],
+  "blocking_findings": [],
+  "nonblocking_notes": [
+    {
+      "topic": "conservative completeness field",
+      "detail": "complete_required_saved_files is false for any missing selected optional file, even if all ten required files are present. This conservative result cannot admit success; callers can inspect files/missing for the narrower ten-file predicate."
+    },
+    {
+      "topic": "trusted expected metadata",
+      "detail": "Some expected SHA/context fields are regex-checked without explicit typeof string checks. Intended trusted string-valued expected identities compare canonically, and file hashes are independently recomputed. Future API hardening may add typeof checks for expected request/runner SHA fields and context.head_sha; no blocker for the pinned owner call."
+    }
+  ],
+  "decision": "No repair is required for complete saved-byte evidence. The separate semantic/server join remains mandatory.",
+  "source_review_only": true
+}
