@@ -1,5 +1,28 @@
 # Native owned Ethernet and ICMPv6 echo composition (HOLD)
 
+## Current source revision: Ethernet loopback admission
+
+The Ethernet-specific admission step now rejects the IPv6 loopback source
+address. Its existing exact destination-address policy already excludes
+the loopback destination. This rule applies to the provisioned e1000
+Ethernet path, which is neither a loopback interface nor an L3-master
+interface; it does not change the generic IPv6 echo implementation.
+
+The added check runs only after every original admission check succeeds.
+It reads the sixteen source-address bytes and performs no writes. The
+admission ABI, original refusal value, and original refusal precedence
+remain unchanged. The same body is maintained in the Ethernet completion,
+ICMPv6, combined endpoint, and TCP6 endpoint sources. The TCP6 endpoint
+keeps its existing internal auxiliary-buffer admission rule.
+
+The source correction and its static-check recipe are documented in
+`validation/net-ethernet-ipv6-loopback-source-8180/`.
+It has not been compiled or run against a target as part of that work.
+The host and device observations below describe the earlier source
+identities retained in their original reports and do not qualify this
+new revision. No packet traffic or target invocation accompanies the
+source correction.
+
 The new protocol path composes the existing, unchanged
 `src/ipv6_echo_reply.hepta` with Core Ethernet admission and encapsulation.
 The provisioned local MAC is `52:54:00:12:34:56` and the local IPv6 address

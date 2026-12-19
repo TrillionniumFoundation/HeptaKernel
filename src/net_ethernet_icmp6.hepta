@@ -163,7 +163,33 @@ block length(l_frame:readbuf,l_size:usize,l_capacity:usize)
   l_space:bool = compare.le(l_total,l_capacity)
   l_bounds:bool = bool.and(l_enough,l_captured)
   l_valid:bool = bool.and(l_bounds,l_space)
-  branch l_valid accepted(l_total) reject()
+  branch l_valid source_begin(l_frame,l_total) reject()
+block source_begin(lb_frame:readbuf,lb_total:usize)
+  lb_zero:usize = const() {"value":0}
+  lb_bits:u8 = const() {"value":0}
+  jump source_loop(lb_frame,lb_total,lb_zero,lb_bits)
+block source_loop(ls_frame:readbuf,ls_total:usize,ls_index:usize,ls_diff:u8)
+  ls_limit:usize = const() {"value":16}
+  ls_more:bool = compare.lt(ls_index,ls_limit)
+  branch ls_more source_byte(ls_frame,ls_total,ls_index,ls_diff) source_done(ls_total,ls_diff)
+block source_byte(lc_frame:readbuf,lc_total:usize,lc_index:usize,lc_diff:u8)
+  lc_base:usize = const() {"value":22}
+  lc_at:usize = int.add.wrap(lc_base,lc_index)
+  lc_byte:u8 = buffer.load(lc_frame,lc_at)
+  lc_last:usize = const() {"value":15}
+  lc_final:bool = compare.eq(lc_index,lc_last)
+  lc_one:u8 = const() {"value":1}
+  lc_zero:u8 = const() {"value":0}
+  lc_want:u8 = select(lc_final,lc_one,lc_zero)
+  lc_delta:u8 = bit.xor(lc_byte,lc_want)
+  lc_next_diff:u8 = bit.or(lc_diff,lc_delta)
+  lc_step:usize = const() {"value":1}
+  lc_next:usize = int.add.wrap(lc_index,lc_step)
+  jump source_loop(lc_frame,lc_total,lc_next,lc_next_diff)
+block source_done(ld_total:usize,ld_diff:u8)
+  ld_zero:u8 = const() {"value":0}
+  ld_external:bool = compare.ne(ld_diff,ld_zero)
+  branch ld_external accepted(ld_total) reject()
 block accepted(g_total:usize)
   g_result:u32 = int.cast(g_total) {"mode":"wrap"}
   ret(g_result)

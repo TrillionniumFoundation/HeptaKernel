@@ -1,0 +1,208 @@
+{
+  "schema": "heptakernel.ethernet-loopback-source-derivation.v1",
+  "scope": "Finite complete-text source transformations; no HIA evaluation or execution.",
+  "source_snapshot": "5d0366e15f5e1b24a93b3a5faf6cf5f7a4ca1748",
+  "changes": [
+    {
+      "path": "src/net_ethernet_ipv6_admit.hepta",
+      "original": {
+        "bytes": 4856,
+        "sha256": "cf896ba1ada96b0a8b69a8b76c31ab134fa9600e7cd345aba9f7c3046450047a",
+        "git_blob": "f04845d989cedca5c8d93650dc58128296b43d54"
+      },
+      "candidate": {
+        "bytes": 6124,
+        "sha256": "10c196e5b6fa665d52d8992293acffd6032d9bb694ebbf524ea691e51dc3b17a",
+        "git_blob": "3a50b148117525551bf62e325c866602a23a8aba"
+      },
+      "hunks": [
+        {
+          "before": "  branch l_valid accepted(l_total) reject()\n",
+          "after": "  branch l_valid source_begin(l_frame,l_total) reject()\n",
+          "old_byte_offset": 4644,
+          "new_byte_offset": 4644
+        },
+        {
+          "before": "block accepted(g_total:usize)\n",
+          "after": "block source_begin(lb_frame:readbuf,lb_total:usize)\n  lb_zero:usize = const() {\"value\":0}\n  lb_bits:u8 = const() {\"value\":0}\n  jump source_loop(lb_frame,lb_total,lb_zero,lb_bits)\nblock source_loop(ls_frame:readbuf,ls_total:usize,ls_index:usize,ls_diff:u8)\n  ls_limit:usize = const() {\"value\":16}\n  ls_more:bool = compare.lt(ls_index,ls_limit)\n  branch ls_more source_byte(ls_frame,ls_total,ls_index,ls_diff) source_done(ls_total,ls_diff)\nblock source_byte(lc_frame:readbuf,lc_total:usize,lc_index:usize,lc_diff:u8)\n  lc_base:usize = const() {\"value\":22}\n  lc_at:usize = int.add.wrap(lc_base,lc_index)\n  lc_byte:u8 = buffer.load(lc_frame,lc_at)\n  lc_last:usize = const() {\"value\":15}\n  lc_final:bool = compare.eq(lc_index,lc_last)\n  lc_one:u8 = const() {\"value\":1}\n  lc_zero:u8 = const() {\"value\":0}\n  lc_want:u8 = select(lc_final,lc_one,lc_zero)\n  lc_delta:u8 = bit.xor(lc_byte,lc_want)\n  lc_next_diff:u8 = bit.or(lc_diff,lc_delta)\n  lc_step:usize = const() {\"value\":1}\n  lc_next:usize = int.add.wrap(lc_index,lc_step)\n  jump source_loop(lc_frame,lc_total,lc_next,lc_next_diff)\nblock source_done(ld_total:usize,ld_diff:u8)\n  ld_zero:u8 = const() {\"value\":0}\n  ld_external:bool = compare.ne(ld_diff,ld_zero)\n  branch ld_external accepted(ld_total) reject()\nblock accepted(g_total:usize)\n",
+          "old_byte_offset": 4688,
+          "new_byte_offset": 4700
+        }
+      ],
+      "whole_forward_and_reverse_equal": true,
+      "unchanged_other_bytes": true
+    },
+    {
+      "path": "src/net_ethernet_ipv6_reply.hepta",
+      "original": {
+        "bytes": 6342,
+        "sha256": "8b00d6e48de8c9da2c26805517839c824f05d6ba643bcaec685f2cecf203e9ea",
+        "git_blob": "e1430373041acbdb55f5690d5a062e6b159defbe"
+      },
+      "candidate": {
+        "bytes": 7610,
+        "sha256": "bd4fac6d52e765a0c50b536f26943d7cbccffabb73596b0f3417d1f6300f12d8",
+        "git_blob": "144c7a49586bc8250bb83ced1b30f964db8ac01a"
+      },
+      "hunks": [
+        {
+          "before": "  branch l_valid accepted(l_total) reject()\n",
+          "after": "  branch l_valid source_begin(l_frame,l_total) reject()\n",
+          "old_byte_offset": 6130,
+          "new_byte_offset": 6130
+        },
+        {
+          "before": "block accepted(g_total:usize)\n",
+          "after": "block source_begin(lb_frame:readbuf,lb_total:usize)\n  lb_zero:usize = const() {\"value\":0}\n  lb_bits:u8 = const() {\"value\":0}\n  jump source_loop(lb_frame,lb_total,lb_zero,lb_bits)\nblock source_loop(ls_frame:readbuf,ls_total:usize,ls_index:usize,ls_diff:u8)\n  ls_limit:usize = const() {\"value\":16}\n  ls_more:bool = compare.lt(ls_index,ls_limit)\n  branch ls_more source_byte(ls_frame,ls_total,ls_index,ls_diff) source_done(ls_total,ls_diff)\nblock source_byte(lc_frame:readbuf,lc_total:usize,lc_index:usize,lc_diff:u8)\n  lc_base:usize = const() {\"value\":22}\n  lc_at:usize = int.add.wrap(lc_base,lc_index)\n  lc_byte:u8 = buffer.load(lc_frame,lc_at)\n  lc_last:usize = const() {\"value\":15}\n  lc_final:bool = compare.eq(lc_index,lc_last)\n  lc_one:u8 = const() {\"value\":1}\n  lc_zero:u8 = const() {\"value\":0}\n  lc_want:u8 = select(lc_final,lc_one,lc_zero)\n  lc_delta:u8 = bit.xor(lc_byte,lc_want)\n  lc_next_diff:u8 = bit.or(lc_diff,lc_delta)\n  lc_step:usize = const() {\"value\":1}\n  lc_next:usize = int.add.wrap(lc_index,lc_step)\n  jump source_loop(lc_frame,lc_total,lc_next,lc_next_diff)\nblock source_done(ld_total:usize,ld_diff:u8)\n  ld_zero:u8 = const() {\"value\":0}\n  ld_external:bool = compare.ne(ld_diff,ld_zero)\n  branch ld_external accepted(ld_total) reject()\nblock accepted(g_total:usize)\n",
+          "old_byte_offset": 6174,
+          "new_byte_offset": 6186
+        }
+      ],
+      "whole_forward_and_reverse_equal": true,
+      "unchanged_other_bytes": true
+    },
+    {
+      "path": "src/net_ethernet_icmp6.hepta",
+      "original": {
+        "bytes": 19387,
+        "sha256": "7817eb0148ee1c100b6f2db6c4744a9fcbc5e0512760128802104c3b637f5de7",
+        "git_blob": "aea54024f862250494f10cceb7d9260c5033bdc0"
+      },
+      "candidate": {
+        "bytes": 20655,
+        "sha256": "beeb76e6c0af78512def2e917c10412615c153fffa2372b2ba6149adeb3aa1cd",
+        "git_blob": "2103d3ed25b8465fa13b40d50c27b43d7f5616ba"
+      },
+      "hunks": [
+        {
+          "before": "  branch l_valid accepted(l_total) reject()\n",
+          "after": "  branch l_valid source_begin(l_frame,l_total) reject()\n",
+          "old_byte_offset": 7594,
+          "new_byte_offset": 7594
+        },
+        {
+          "before": "block accepted(g_total:usize)\n",
+          "after": "block source_begin(lb_frame:readbuf,lb_total:usize)\n  lb_zero:usize = const() {\"value\":0}\n  lb_bits:u8 = const() {\"value\":0}\n  jump source_loop(lb_frame,lb_total,lb_zero,lb_bits)\nblock source_loop(ls_frame:readbuf,ls_total:usize,ls_index:usize,ls_diff:u8)\n  ls_limit:usize = const() {\"value\":16}\n  ls_more:bool = compare.lt(ls_index,ls_limit)\n  branch ls_more source_byte(ls_frame,ls_total,ls_index,ls_diff) source_done(ls_total,ls_diff)\nblock source_byte(lc_frame:readbuf,lc_total:usize,lc_index:usize,lc_diff:u8)\n  lc_base:usize = const() {\"value\":22}\n  lc_at:usize = int.add.wrap(lc_base,lc_index)\n  lc_byte:u8 = buffer.load(lc_frame,lc_at)\n  lc_last:usize = const() {\"value\":15}\n  lc_final:bool = compare.eq(lc_index,lc_last)\n  lc_one:u8 = const() {\"value\":1}\n  lc_zero:u8 = const() {\"value\":0}\n  lc_want:u8 = select(lc_final,lc_one,lc_zero)\n  lc_delta:u8 = bit.xor(lc_byte,lc_want)\n  lc_next_diff:u8 = bit.or(lc_diff,lc_delta)\n  lc_step:usize = const() {\"value\":1}\n  lc_next:usize = int.add.wrap(lc_index,lc_step)\n  jump source_loop(lc_frame,lc_total,lc_next,lc_next_diff)\nblock source_done(ld_total:usize,ld_diff:u8)\n  ld_zero:u8 = const() {\"value\":0}\n  ld_external:bool = compare.ne(ld_diff,ld_zero)\n  branch ld_external accepted(ld_total) reject()\nblock accepted(g_total:usize)\n",
+          "old_byte_offset": 7638,
+          "new_byte_offset": 7650
+        }
+      ],
+      "whole_forward_and_reverse_equal": true,
+      "unchanged_other_bytes": true
+    },
+    {
+      "path": "src/net_ethernet_endpoint.hepta",
+      "original": {
+        "bytes": 126322,
+        "sha256": "0e6bc2f51edcac09b4aa71f8e2dd1c9a5d7dbeb663a0d37e0fb2e8da210a779e",
+        "git_blob": "389d0848a305fd9ca2b0811b16dec105a26c4eb0"
+      },
+      "candidate": {
+        "bytes": 127590,
+        "sha256": "0a5a04034736f1ed6a33509abc444d6673117bb0d854567b47a00486d04158d0",
+        "git_blob": "f6ebe98a5db0f21de9ac97f6c0162764b64ebc8c"
+      },
+      "hunks": [
+        {
+          "before": "  branch l_valid accepted(l_total) reject()\n",
+          "after": "  branch l_valid source_begin(l_frame,l_total) reject()\n",
+          "old_byte_offset": 48511,
+          "new_byte_offset": 48511
+        },
+        {
+          "before": "block accepted(g_total:usize)\n",
+          "after": "block source_begin(lb_frame:readbuf,lb_total:usize)\n  lb_zero:usize = const() {\"value\":0}\n  lb_bits:u8 = const() {\"value\":0}\n  jump source_loop(lb_frame,lb_total,lb_zero,lb_bits)\nblock source_loop(ls_frame:readbuf,ls_total:usize,ls_index:usize,ls_diff:u8)\n  ls_limit:usize = const() {\"value\":16}\n  ls_more:bool = compare.lt(ls_index,ls_limit)\n  branch ls_more source_byte(ls_frame,ls_total,ls_index,ls_diff) source_done(ls_total,ls_diff)\nblock source_byte(lc_frame:readbuf,lc_total:usize,lc_index:usize,lc_diff:u8)\n  lc_base:usize = const() {\"value\":22}\n  lc_at:usize = int.add.wrap(lc_base,lc_index)\n  lc_byte:u8 = buffer.load(lc_frame,lc_at)\n  lc_last:usize = const() {\"value\":15}\n  lc_final:bool = compare.eq(lc_index,lc_last)\n  lc_one:u8 = const() {\"value\":1}\n  lc_zero:u8 = const() {\"value\":0}\n  lc_want:u8 = select(lc_final,lc_one,lc_zero)\n  lc_delta:u8 = bit.xor(lc_byte,lc_want)\n  lc_next_diff:u8 = bit.or(lc_diff,lc_delta)\n  lc_step:usize = const() {\"value\":1}\n  lc_next:usize = int.add.wrap(lc_index,lc_step)\n  jump source_loop(lc_frame,lc_total,lc_next,lc_next_diff)\nblock source_done(ld_total:usize,ld_diff:u8)\n  ld_zero:u8 = const() {\"value\":0}\n  ld_external:bool = compare.ne(ld_diff,ld_zero)\n  branch ld_external accepted(ld_total) reject()\nblock accepted(g_total:usize)\n",
+          "old_byte_offset": 48555,
+          "new_byte_offset": 48567
+        }
+      ],
+      "whole_forward_and_reverse_equal": true,
+      "unchanged_other_bytes": true
+    },
+    {
+      "path": "src/net_ethernet_tcp6_endpoint.hepta",
+      "original": {
+        "bytes": 199976,
+        "sha256": "e1cc8b677951c1e0144871ebae7d8946591c9532f7a4f32ed4609663a32531cb",
+        "git_blob": "56814e247343f0cd74d752b7c8490a0333e36526"
+      },
+      "candidate": {
+        "bytes": 201244,
+        "sha256": "7e09d206e68c03f08ca4ecb82829055292a02653977de3cea26f73064e7a49e9",
+        "git_blob": "ee891635e9180396ae04c6f2eca5763d45543837"
+      },
+      "hunks": [
+        {
+          "before": "  branch l_valid accepted(l_total) reject()\n",
+          "after": "  branch l_valid source_begin(l_frame,l_total) reject()\n",
+          "old_byte_offset": 122193,
+          "new_byte_offset": 122193
+        },
+        {
+          "before": "block accepted(g_total:usize)\n",
+          "after": "block source_begin(lb_frame:readbuf,lb_total:usize)\n  lb_zero:usize = const() {\"value\":0}\n  lb_bits:u8 = const() {\"value\":0}\n  jump source_loop(lb_frame,lb_total,lb_zero,lb_bits)\nblock source_loop(ls_frame:readbuf,ls_total:usize,ls_index:usize,ls_diff:u8)\n  ls_limit:usize = const() {\"value\":16}\n  ls_more:bool = compare.lt(ls_index,ls_limit)\n  branch ls_more source_byte(ls_frame,ls_total,ls_index,ls_diff) source_done(ls_total,ls_diff)\nblock source_byte(lc_frame:readbuf,lc_total:usize,lc_index:usize,lc_diff:u8)\n  lc_base:usize = const() {\"value\":22}\n  lc_at:usize = int.add.wrap(lc_base,lc_index)\n  lc_byte:u8 = buffer.load(lc_frame,lc_at)\n  lc_last:usize = const() {\"value\":15}\n  lc_final:bool = compare.eq(lc_index,lc_last)\n  lc_one:u8 = const() {\"value\":1}\n  lc_zero:u8 = const() {\"value\":0}\n  lc_want:u8 = select(lc_final,lc_one,lc_zero)\n  lc_delta:u8 = bit.xor(lc_byte,lc_want)\n  lc_next_diff:u8 = bit.or(lc_diff,lc_delta)\n  lc_step:usize = const() {\"value\":1}\n  lc_next:usize = int.add.wrap(lc_index,lc_step)\n  jump source_loop(lc_frame,lc_total,lc_next,lc_next_diff)\nblock source_done(ld_total:usize,ld_diff:u8)\n  ld_zero:u8 = const() {\"value\":0}\n  ld_external:bool = compare.ne(ld_diff,ld_zero)\n  branch ld_external accepted(ld_total) reject()\nblock accepted(g_total:usize)\n",
+          "old_byte_offset": 122237,
+          "new_byte_offset": 122249
+        }
+      ],
+      "whole_forward_and_reverse_equal": true,
+      "unchanged_other_bytes": true
+    },
+    {
+      "path": "tests/net_ipv6_support.py",
+      "original": {
+        "bytes": 10651,
+        "sha256": "7a2e49c29685b74ca499cc89662eaab6ad8b43fb59404ca78da9c6e4ea4997a1",
+        "git_blob": "7a45da4c9858a15c20ddbe63a528a7e540e15429"
+      },
+      "candidate": {
+        "bytes": 10704,
+        "sha256": "c61fd4672135c0b5306b98fe368bf467d88c5c55c5413a7eda0d7bbe8d6b6fb4",
+        "git_blob": "5867ee7cb8952f604ac09a573c0904f15df618ee"
+      },
+      "hunks": [
+        {
+          "before": "    if frame[54:56] != b\"\\x80\\0\" or frame[22] == 255 or not any(frame[22:38]):\n",
+          "after": "    if (frame[54:56] != b\"\\x80\\0\" or frame[22] == 255 or not any(frame[22:38])\n            or frame[22:38] == bytes(15) + b\"\\x01\"):\n",
+          "old_byte_offset": 7506,
+          "new_byte_offset": 7506
+        }
+      ],
+      "whole_forward_and_reverse_equal": true,
+      "unchanged_other_bytes": true
+    }
+  ],
+  "internal_auxiliary_gate": {
+    "file": "src/net_ethernet_tcp6_endpoint.hepta",
+    "before_and_after": "empty:bool = const() {\"value\":true}",
+    "relation_to_standalone": "The one existing empty-buffer gate difference remains; all new source-check blocks are the same."
+  },
+  "docs": {
+    "original": {
+      "git_blob": "e04bb22d402c1f71ed994832f04275f2746f5668",
+      "bytes": 9629,
+      "sha256": "06784b4f1b0d289ee0134001d8be36ee8e4daf3efc9afb28120f68071778623b"
+    },
+    "candidate": {
+      "role": "doc",
+      "bytes": 10881,
+      "sha256": "7af339c987349052f55f8c9106feddc1b2d7d93bd6da8a16265bd37e4e8eaad4",
+      "git_blob": "29bdc383975571b87a2bc20ac12a6de9ba971751"
+    },
+    "change": "One introductory current-source section added; historical document retained byte for byte as a suffix after its title."
+  },
+  "checker": {
+    "identity": {
+      "path": "tools/check_net_ethernet_ipv6_loopback_source.mjs",
+      "bytes": 35458,
+      "sha256": "798c6770997812b65e1d0c58d4145d3c2241cb01c168cdaa8224d4a41f0b7fc1",
+      "git_blob": "71c32aec0b78d165d902b2734ff8a90fccd0b4dd"
+    },
+    "basis": "New standalone source checker. Closed typed SSA/CFG parsing, whole-text inverse comparison, independently checked bounded byte identities and caller-prefix read-only closure. No imported old checker or subject."
+  },
+  "actual_static_result": {
+    "git_blob": "333fd49b5d25dd7921e7a78c5322c1b77d5bdfe9",
+    "bytes": 119509,
+    "sha256": "f6237b7d484c2a1bd0a95b3b4e7c2dd5ee04c4ac036adc46e43922e2c0f74b70"
+  }
+}

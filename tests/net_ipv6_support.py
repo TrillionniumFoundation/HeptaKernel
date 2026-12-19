@@ -178,7 +178,8 @@ def oracle(frame, capacity, unused=b""):
     end = 54 + n
     if n < 8 or end > len(frame) or end > capacity or frame[14] >> 4 != 6 or frame[20] != 58:
         return BAD, None
-    if frame[54:56] != b"\x80\0" or frame[22] == 255 or not any(frame[22:38]):
+    if (frame[54:56] != b"\x80\0" or frame[22] == 255 or not any(frame[22:38])
+            or frame[22:38] == bytes(15) + b"\x01"):
         return BAD, None
     pseudo = frame[22:54] + struct.pack("!I3xB", n, 58)
     if checksum(pseudo + frame[54:end]) != 0:
