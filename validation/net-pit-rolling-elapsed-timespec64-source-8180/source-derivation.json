@@ -1,0 +1,249 @@
+{
+  "schema": "heptakernel.pit-rolling-elapsed-timespec64-source-derivation.v1",
+  "source": {
+    "path": "src/net_pit_rolling_elapsed_timespec64.hepta.in",
+    "bytes": 4161,
+    "sha256": "9d538ea5a2d97e3fbaef0d5d505d376051a417fa44dd6e88fef89bb5607fc31f",
+    "git_blob": "96f2eb312a9a0e672086e8cd01c24053f229bec6"
+  },
+  "conceptual_parent": {
+    "bytes": 2414,
+    "sha256": "30872d2d6158f85f92399c9ec2b3870431da1af423f14d20e279318c1523cecb",
+    "git_blob": "1a98880b51f4113e8b719c85857a0e7aba2820b9"
+  },
+  "writer_provider": {
+    "bytes": 3657,
+    "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+    "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+  },
+  "rolling_clock": {
+    "bytes": 64868,
+    "sha256": "7d88d828f8fe84f45c91a4ecaf47b171357b5854bc30ae01aa364813b27dbd54",
+    "git_blob": "fd62a29499723da488ab0cb7093c48f5b6021810"
+  },
+  "whole_source": "hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf\nexports(native_pit_rolling_epoch_elapsed_lower_timespec64)\nfn native_pit_rolling_epoch_elapsed_lower_timespec64(output:mutbuf,first:u64,last:u64,epoch_limit:u64) -> (u32) effects(write,trap) entry(shape)\nblock shape(output:mutbuf,first:u64,last:u64,epoch_limit:u64)\n  output_size:usize = buffer.len(output)\n  required:usize = const() {\"value\":16}\n  enough:bool = compare.ge(output_size,required)\n  branch enough admission(output,first,last,epoch_limit) short_view()\nblock admission(a_output:mutbuf,a_first:u64,a_last:u64,a_limit:u64)\n  first_limit:u64 = const() {\"value\":1}\n  last_limit:u64 = const() {\"value\":18446744073709551598}\n  nonzero_limit:bool = compare.ge(a_limit,first_limit)\n  bounded_limit:bool = compare.le(a_limit,last_limit)\n  ordered:bool = compare.le(a_first,a_last)\n  active_last:bool = compare.lt(a_last,a_limit)\n  limit_valid:bool = bool.and(nonzero_limit,bounded_limit)\n  samples_valid:bool = bool.and(ordered,active_last)\n  valid:bool = bool.and(limit_valid,samples_valid)\n  branch valid delta(a_output,a_first,a_last) invalid()\nblock delta(d_output:mutbuf,d_first:u64,d_last:u64)\n  difference:u64 = int.sub.wrap(d_last,d_first)\n  first_window:u64 = const() {\"value\":1}\n  no_credit:bool = compare.le(difference,first_window)\n  branch no_credit zero_pair(d_output) elapsed_pair(d_output,difference)\nblock zero_pair(z_output:mutbuf)\n  zero_seconds:u64 = const() {\"value\":0}\n  zero_nanoseconds:u64 = const() {\"value\":0}\n  jump convert(z_output,zero_seconds,zero_nanoseconds)\nblock elapsed_pair(e_output:mutbuf,e_difference:u64)\n  discarded_window:u64 = const() {\"value\":1}\n  credited_windows:u64 = int.sub.wrap(e_difference,discarded_window)\n  cycles_per_second:u64 = const() {\"value\":1193182}\n  minimum_cycles:u64 = const() {\"value\":58976}\n  window_quotient:u64 = int.div.checked(credited_windows,cycles_per_second)\n  window_remainder:u64 = int.rem.checked(credited_windows,cycles_per_second)\n  whole_seconds_base:u64 = int.mul.wrap(window_quotient,minimum_cycles)\n  remainder_cycles:u64 = int.mul.wrap(window_remainder,minimum_cycles)\n  whole_seconds_tail:u64 = int.div.checked(remainder_cycles,cycles_per_second)\n  fractional_cycles:u64 = int.rem.checked(remainder_cycles,cycles_per_second)\n  whole_seconds:u64 = int.add.wrap(whole_seconds_base,whole_seconds_tail)\n  nanoseconds_per_second:u64 = const() {\"value\":1000000000}\n  fractional_numerator:u64 = int.mul.wrap(fractional_cycles,nanoseconds_per_second)\n  normalized_nanoseconds:u64 = int.div.checked(fractional_numerator,cycles_per_second)\n  jump convert(e_output,whole_seconds,normalized_nanoseconds)\nblock convert(c_output:mutbuf,c_seconds:u64,c_nanoseconds:u64)\n  result:u32 = call(c_output,c_seconds,c_nanoseconds) {\"function\":\"pit_rolling_write_pair\"}\n  ret(result)\nblock short_view()\n  short_status:u32 = const() {\"value\":2}\n  ret(short_status)\nblock invalid()\n  invalid_status:u32 = const() {\"value\":1}\n  ret(invalid_status)\nend\nfn pit_rolling_write_pair(output:mutbuf,seconds:u64,nanoseconds:u64) -> (u32) effects(write,trap) entry(start)\nblock start(output:mutbuf,seconds:u64,nanoseconds:u64)\n  first_byte:u64 = const() {\"value\":0}\n  jump output_byte(output,seconds,nanoseconds,first_byte)\nblock output_byte(w_output:mutbuf,w_seconds:u64,w_subseconds:u64,w_at:u64)\n  eight:u64 = const() {\"value\":8}\n  one:u64 = const() {\"value\":1}\n  seconds_index:usize = int.cast(w_at) {\"mode\":\"wrap\"}\n  subseconds_offset:u64 = int.add.wrap(w_at,eight)\n  subseconds_index:usize = int.cast(subseconds_offset) {\"mode\":\"wrap\"}\n  seconds_byte:u8 = int.cast(w_seconds) {\"mode\":\"wrap\"}\n  subseconds_byte:u8 = int.cast(w_subseconds) {\"mode\":\"wrap\"}\n  _ = buffer.store(w_output,seconds_index,seconds_byte)\n  _ = buffer.store(w_output,subseconds_index,subseconds_byte)\n  next_seconds:u64 = int.shr.checked(w_seconds,eight)\n  next_subseconds:u64 = int.shr.checked(w_subseconds,eight)\n  next_at:u64 = int.add.wrap(w_at,one)\n  more_bytes:bool = compare.lt(next_at,eight)\n  branch more_bytes output_byte(w_output,next_seconds,next_subseconds,next_at) success()\nblock success()\n  success_status:u32 = const() {\"value\":0}\n  ret(success_status)\nend\n",
+  "writer": {
+    "provider_function": "linux_ns_to_time_pair",
+    "blocks": [
+      "output_byte",
+      "success"
+    ],
+    "complete_text": "block output_byte(w_output:mutbuf,w_seconds:u64,w_subseconds:u64,w_at:u64)\n  eight:u64 = const() {\"value\":8}\n  one:u64 = const() {\"value\":1}\n  seconds_index:usize = int.cast(w_at) {\"mode\":\"wrap\"}\n  subseconds_offset:u64 = int.add.wrap(w_at,eight)\n  subseconds_index:usize = int.cast(subseconds_offset) {\"mode\":\"wrap\"}\n  seconds_byte:u8 = int.cast(w_seconds) {\"mode\":\"wrap\"}\n  subseconds_byte:u8 = int.cast(w_subseconds) {\"mode\":\"wrap\"}\n  _ = buffer.store(w_output,seconds_index,seconds_byte)\n  _ = buffer.store(w_output,subseconds_index,subseconds_byte)\n  next_seconds:u64 = int.shr.checked(w_seconds,eight)\n  next_subseconds:u64 = int.shr.checked(w_subseconds,eight)\n  next_at:u64 = int.add.wrap(w_at,one)\n  more_bytes:bool = compare.lt(next_at,eight)\n  branch more_bytes output_byte(w_output,next_seconds,next_subseconds,next_at) success()\nblock success()\n  success_status:u32 = const() {\"value\":0}\n  ret(success_status)\n",
+    "bytes": 923,
+    "sha256": "e92984ba188cdaab077e29474cd0ab7a5f284e8be519fc490edc05f77ddd741c",
+    "git_blob": "b92333e119781b3c3082b5b836d208cb5d5b0f86",
+    "copy_exact": true,
+    "new_entry": "first_byte=0, with complete seconds/nanoseconds values"
+  },
+  "bounds": {
+    "max_epoch_limit": "18446744073709551598",
+    "max_active_last": "18446744073709551597",
+    "max_credited_windows": "18446744073709551596",
+    "max_window_quotient": "15460126010708",
+    "max_window_remainder": "1193181",
+    "max_whole_seconds_base": "911776391607515008",
+    "max_remainder_cycles": "70369042656",
+    "max_whole_seconds_tail": "58975",
+    "max_actual_seconds": "911776391607562396",
+    "max_fractional_cycles": "1193181",
+    "max_fractional_numerator": "1193181000000000",
+    "maximum_independent_base_plus_tail": "911776391607573983",
+    "signed64_seconds_positive_limit": "9223372036854775807"
+  },
+  "universal_argument": [
+    "Admission makes last-first exact and at most limit-1. Difference 0 or 1 yields the zero pair.",
+    "On the positive path, credited_windows=difference-1<=limit-2<=18446744073709551596; the subtract.wrap is exact.",
+    "Write w=q*F+r, 0<=r<F. Then w*C=q*C*F+r*C, so floor(w*C/F)=q*C+floor(r*C/F) and (w*C) mod F=(r*C) mod F.",
+    "q*C<=911776391607515008 and r*C<=70369042656. The loose independent seconds-sum bound 911776391607573983 is below 2^63. Every implemented add.wrap/mul.wrap is exact.",
+    "fractional_cycles<F; fractional_cycles*1000000000<=1193181000000000<2^64. Division by F produces nanoseconds<1000000000.",
+    "The output pair satisfies seconds*1000000000+nanoseconds=floor(w*C*1000000000/F) in mathematical integers. HIA never evaluates that large combined product.",
+    "Every divisor/remainder operand F is a fixed positive 1193182. All shifts are exactly eight bits.",
+    "The copied writer starts at byte 0 and continues only when next_at<8. It writes exactly [0,8) and [8,16), preserving all other output bytes.",
+    "Every rejection returns before the sole private writer call, whose only caller has admitted the complete 16-byte view."
+  ],
+  "source_or_mathematical_only": true,
+  "no_HIA_or_project_execution": true,
+  "ordinary_model_vectors": [
+    {
+      "first": "0",
+      "last": "0",
+      "epoch_limit": "1",
+      "credited_windows": "0",
+      "seconds": "0",
+      "nanoseconds": "0",
+      "exact_total_nanoseconds": "0",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "1",
+      "epoch_limit": "2",
+      "credited_windows": "0",
+      "seconds": "0",
+      "nanoseconds": "0",
+      "exact_total_nanoseconds": "0",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "2",
+      "epoch_limit": "3",
+      "credited_windows": "1",
+      "seconds": "0",
+      "nanoseconds": "49427497",
+      "exact_total_nanoseconds": "49427497",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "510",
+      "epoch_limit": "512",
+      "credited_windows": "509",
+      "seconds": "25",
+      "nanoseconds": "158596090",
+      "exact_total_nanoseconds": "25158596090",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "511",
+      "epoch_limit": "512",
+      "credited_windows": "510",
+      "seconds": "25",
+      "nanoseconds": "208023587",
+      "exact_total_nanoseconds": "25208023587",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "512",
+      "epoch_limit": "513",
+      "credited_windows": "511",
+      "seconds": "25",
+      "nanoseconds": "257451084",
+      "exact_total_nanoseconds": "25257451084",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "648",
+      "epoch_limit": "650",
+      "credited_windows": "647",
+      "seconds": "31",
+      "nanoseconds": "979590707",
+      "exact_total_nanoseconds": "31979590707",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "649",
+      "epoch_limit": "650",
+      "credited_windows": "648",
+      "seconds": "32",
+      "nanoseconds": "29018205",
+      "exact_total_nanoseconds": "32029018205",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "1214",
+      "epoch_limit": "1216",
+      "credited_windows": "1213",
+      "seconds": "59",
+      "nanoseconds": "955554140",
+      "exact_total_nanoseconds": "59955554140",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "1215",
+      "epoch_limit": "1216",
+      "credited_windows": "1214",
+      "seconds": "60",
+      "nanoseconds": "4981637",
+      "exact_total_nanoseconds": "60004981637",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "1193182",
+      "epoch_limit": "1193183",
+      "credited_windows": "1193181",
+      "seconds": "58975",
+      "nanoseconds": "950572502",
+      "exact_total_nanoseconds": "58975950572502",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "1193183",
+      "epoch_limit": "1193184",
+      "credited_windows": "1193182",
+      "seconds": "58976",
+      "nanoseconds": "0",
+      "exact_total_nanoseconds": "58976000000000",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "1193184",
+      "epoch_limit": "1193185",
+      "credited_windows": "1193183",
+      "seconds": "58976",
+      "nanoseconds": "49427497",
+      "exact_total_nanoseconds": "58976049427497",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "2386365",
+      "epoch_limit": "2386366",
+      "credited_windows": "2386364",
+      "seconds": "117952",
+      "nanoseconds": "0",
+      "exact_total_nanoseconds": "117952000000000",
+      "status": 0
+    },
+    {
+      "first": "0",
+      "last": "18446744073709551597",
+      "epoch_limit": "18446744073709551598",
+      "credited_windows": "18446744073709551596",
+      "seconds": "911776391607562396",
+      "nanoseconds": "118694381",
+      "exact_total_nanoseconds": "911776391607562396118694381",
+      "status": 0
+    },
+    {
+      "first": "18446744073709551595",
+      "last": "18446744073709551597",
+      "epoch_limit": "18446744073709551598",
+      "credited_windows": "1",
+      "seconds": "0",
+      "nanoseconds": "49427497",
+      "exact_total_nanoseconds": "49427497",
+      "status": 0
+    },
+    {
+      "first": "18446744073709551596",
+      "last": "18446744073709551597",
+      "epoch_limit": "18446744073709551598",
+      "credited_windows": "0",
+      "seconds": "0",
+      "nanoseconds": "0",
+      "exact_total_nanoseconds": "0",
+      "status": 0
+    },
+    {
+      "first": "18446744073709551597",
+      "last": "18446744073709551597",
+      "epoch_limit": "18446744073709551598",
+      "credited_windows": "0",
+      "seconds": "0",
+      "nanoseconds": "0",
+      "exact_total_nanoseconds": "0",
+      "status": 0
+    }
+  ],
+  "vector_scope": "18 new pure BigInt comparisons of mathematical formulas; no HIA execution/interpretation or native validation."
+}

@@ -1,0 +1,67 @@
+{
+  "schema": "heptakernel.pit-rolling-elapsed-timespec64-abi.v1",
+  "status": "SOURCE_ONLY_NOT_COMPILED",
+  "source": {
+    "path": "src/net_pit_rolling_elapsed_timespec64.hepta.in",
+    "bytes": 4161,
+    "sha256": "9d538ea5a2d97e3fbaef0d5d505d376051a417fa44dd6e88fef89bb5607fc31f",
+    "git_blob": "96f2eb312a9a0e672086e8cd01c24053f229bec6"
+  },
+  "profile": "hepta.hia.program.link-views.v1",
+  "export": "native_pit_rolling_epoch_elapsed_lower_timespec64",
+  "parameters": [
+    "output:mutbuf",
+    "first:u64",
+    "last:u64",
+    "epoch_limit:u64"
+  ],
+  "result": "u32",
+  "statuses": {
+    "success": 0,
+    "invalid_samples_or_limit": 1,
+    "short_view": 2
+  },
+  "admission": [
+    "output.length >= 16, checked first",
+    "1 <= epoch_limit <= 18446744073709551598",
+    "first <= last < epoch_limit"
+  ],
+  "output": {
+    "bytes": 16,
+    "fields": [
+      {
+        "offset": 0,
+        "bytes": 8,
+        "endianness": "little",
+        "meaning": "nonnegative signed64 tv_sec"
+      },
+      {
+        "offset": 8,
+        "bytes": 8,
+        "endianness": "little",
+        "meaning": "normalized signed64 tv_nsec in [0,1000000000)"
+      }
+    ],
+    "invalid_or_short_writes": 0,
+    "all_other_bytes_unchanged": true,
+    "legal_exclusive_mutbuf_required": true
+  },
+  "mathematical_result": "w=max(last-first-1,0); seconds=floor(w*58976/1193182); nanoseconds=floor(((w*58976) mod 1193182)*1000000000/1193182).",
+  "device_conditions": [
+    "Two successful active f13 observations from the same generation and epoch_limit.",
+    "Terminal E==limit and BUSY/failure values are rejected numerically; numeric admission cannot prove real observation provenance.",
+    "Original PIT minimum-window, normal device completion, exclusive BSP ownership and no lost/reordered epochs remain premises.",
+    "Both read-count limits, noninterference, opportunity to sample and liveness remain separate."
+  ],
+  "differences": [
+    "Distinct export and candidate; original 512-quota component unchanged.",
+    "Epoch limit is independent of ring capacity.",
+    "Quotient/remainder decomposition avoids total cycle and total nanosecond products.",
+    "Original signed-nanosecond provider import is removed; only its two complete output blocks are copied."
+  ],
+  "compiler_calls": 0,
+  "HIA_calls": 0,
+  "native_device_or_guest_calls": 0,
+  "production_activation": false,
+  "whole_system_gates_closed": 0
+}

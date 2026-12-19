@@ -1,0 +1,77 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_pit_rolling_epoch_elapsed_lower_timespec64)
+fn native_pit_rolling_epoch_elapsed_lower_timespec64(output:mutbuf,first:u64,last:u64,epoch_limit:u64) -> (u32) effects(write,trap) entry(shape)
+block shape(output:mutbuf,first:u64,last:u64,epoch_limit:u64)
+  output_size:usize = buffer.len(output)
+  required:usize = const() {"value":16}
+  enough:bool = compare.ge(output_size,required)
+  branch enough admission(output,first,last,epoch_limit) short_view()
+block admission(a_output:mutbuf,a_first:u64,a_last:u64,a_limit:u64)
+  first_limit:u64 = const() {"value":1}
+  last_limit:u64 = const() {"value":18446744073709551598}
+  nonzero_limit:bool = compare.ge(a_limit,first_limit)
+  bounded_limit:bool = compare.le(a_limit,last_limit)
+  ordered:bool = compare.le(a_first,a_last)
+  active_last:bool = compare.lt(a_last,a_limit)
+  limit_valid:bool = bool.and(nonzero_limit,bounded_limit)
+  samples_valid:bool = bool.and(ordered,active_last)
+  valid:bool = bool.and(limit_valid,samples_valid)
+  branch valid delta(a_output,a_first,a_last) invalid()
+block delta(d_output:mutbuf,d_first:u64,d_last:u64)
+  difference:u64 = int.sub.wrap(d_last,d_first)
+  first_window:u64 = const() {"value":1}
+  no_credit:bool = compare.le(difference,first_window)
+  branch no_credit zero_pair(d_output) elapsed_pair(d_output,difference)
+block zero_pair(z_output:mutbuf)
+  zero_seconds:u64 = const() {"value":0}
+  zero_nanoseconds:u64 = const() {"value":0}
+  jump convert(z_output,zero_seconds,zero_nanoseconds)
+block elapsed_pair(e_output:mutbuf,e_difference:u64)
+  discarded_window:u64 = const() {"value":1}
+  credited_windows:u64 = int.sub.wrap(e_difference,discarded_window)
+  cycles_per_second:u64 = const() {"value":1193182}
+  minimum_cycles:u64 = const() {"value":58976}
+  window_quotient:u64 = int.div.checked(credited_windows,cycles_per_second)
+  window_remainder:u64 = int.rem.checked(credited_windows,cycles_per_second)
+  whole_seconds_base:u64 = int.mul.wrap(window_quotient,minimum_cycles)
+  remainder_cycles:u64 = int.mul.wrap(window_remainder,minimum_cycles)
+  whole_seconds_tail:u64 = int.div.checked(remainder_cycles,cycles_per_second)
+  fractional_cycles:u64 = int.rem.checked(remainder_cycles,cycles_per_second)
+  whole_seconds:u64 = int.add.wrap(whole_seconds_base,whole_seconds_tail)
+  nanoseconds_per_second:u64 = const() {"value":1000000000}
+  fractional_numerator:u64 = int.mul.wrap(fractional_cycles,nanoseconds_per_second)
+  normalized_nanoseconds:u64 = int.div.checked(fractional_numerator,cycles_per_second)
+  jump convert(e_output,whole_seconds,normalized_nanoseconds)
+block convert(c_output:mutbuf,c_seconds:u64,c_nanoseconds:u64)
+  result:u32 = call(c_output,c_seconds,c_nanoseconds) {"function":"pit_rolling_write_pair"}
+  ret(result)
+block short_view()
+  short_status:u32 = const() {"value":2}
+  ret(short_status)
+block invalid()
+  invalid_status:u32 = const() {"value":1}
+  ret(invalid_status)
+end
+fn pit_rolling_write_pair(output:mutbuf,seconds:u64,nanoseconds:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,seconds:u64,nanoseconds:u64)
+  first_byte:u64 = const() {"value":0}
+  jump output_byte(output,seconds,nanoseconds,first_byte)
+block output_byte(w_output:mutbuf,w_seconds:u64,w_subseconds:u64,w_at:u64)
+  eight:u64 = const() {"value":8}
+  one:u64 = const() {"value":1}
+  seconds_index:usize = int.cast(w_at) {"mode":"wrap"}
+  subseconds_offset:u64 = int.add.wrap(w_at,eight)
+  subseconds_index:usize = int.cast(subseconds_offset) {"mode":"wrap"}
+  seconds_byte:u8 = int.cast(w_seconds) {"mode":"wrap"}
+  subseconds_byte:u8 = int.cast(w_subseconds) {"mode":"wrap"}
+  _ = buffer.store(w_output,seconds_index,seconds_byte)
+  _ = buffer.store(w_output,subseconds_index,subseconds_byte)
+  next_seconds:u64 = int.shr.checked(w_seconds,eight)
+  next_subseconds:u64 = int.shr.checked(w_subseconds,eight)
+  next_at:u64 = int.add.wrap(w_at,one)
+  more_bytes:bool = compare.lt(next_at,eight)
+  branch more_bytes output_byte(w_output,next_seconds,next_subseconds,next_at) success()
+block success()
+  success_status:u32 = const() {"value":0}
+  ret(success_status)
+end
