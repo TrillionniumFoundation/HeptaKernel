@@ -1,0 +1,58 @@
+{
+  "schema": "heptakernel.tcp6-rolling-clock-preparation-source-delta.v1",
+  "status": "SOURCE_TEXT_RELATION_ONLY",
+  "original": {
+    "path": "tools/prepare_net_tcp6_rolling_clock_static_inputs.py",
+    "bytes": 17056,
+    "sha256": "4d297cc4ff6e90f54bc0d12dac41aeb3e6d5c76d9c053ead783e8355cd31d1c7",
+    "git_blob": "4083dd77400ac6573533226b4ef1ba1165fe5c3b"
+  },
+  "revised": {
+    "path": "tools/prepare_net_tcp6_rolling_clock_static_inputs.py",
+    "bytes": 17689,
+    "sha256": "a638eb820b1c15db80160dab885aa59b77c32a52303e5ba07e76c3cb1192b4aa",
+    "git_blob": "4e899cbaa0233d3616edfd02b948a0163eba390c"
+  },
+  "original_invoked": false,
+  "revised_invoked": false,
+  "edits": [
+    {
+      "label": "data pre-open kind",
+      "offset_at_step": 5220,
+      "before": "    no_symlinks(path)\n    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)\n",
+      "after": "    no_symlinks(path)\n    initial = os.lstat(path)\n    need(stat.S_ISREG(initial.st_mode) and initial.st_nlink == 1 and\n         stat.S_IMODE(initial.st_mode) == 0o600 and 0 <= initial.st_size <= DATA_LIMIT,\n         \"ordinary bounded data before open\")\n    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)\n"
+    },
+    {
+      "label": "data opened identity",
+      "offset_at_step": 5551,
+      "before": "        before = os.fstat(fd)\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and\n             stat.S_IMODE(before.st_mode) == 0o600",
+      "after": "        before = os.fstat(fd)\n        need(stable(initial) == stable(before), \"data descriptor matches pre-open inode\")\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and\n             stat.S_IMODE(before.st_mode) == 0o600"
+    },
+    {
+      "label": "host pre-open kind",
+      "offset_at_step": 6913,
+      "before": "    no_symlinks(canonical)\n    fd = os.open(canonical, os.O_RDONLY | os.O_NOFOLLOW)\n",
+      "after": "    no_symlinks(canonical)\n    initial = os.lstat(canonical)\n    need(stat.S_ISREG(initial.st_mode) and initial.st_nlink == 1 and\n         0 < initial.st_size <= HOST_LIMIT, \"ordinary bounded host file before open\")\n    fd = os.open(canonical, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)\n"
+    },
+    {
+      "label": "host opened identity",
+      "offset_at_step": 7211,
+      "before": "        before = os.fstat(fd)\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and\n             0 < before.st_size <= HOST_LIMIT",
+      "after": "        before = os.fstat(fd)\n        need(stable(initial) == stable(before), \"host descriptor matches pre-open inode\")\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and\n             0 < before.st_size <= HOST_LIMIT"
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true,
+  "method": "Literal string slices at recorded offsets, forward in listed order and reverse in inverse order, with exact whole-string equality. No Python syntax/import/execution.",
+  "calls": {
+    "preparation": 0,
+    "Node_check": 0,
+    "rolling_checker": 0,
+    "old_methods": 0,
+    "HIA": 0,
+    "compiler": 0,
+    "native": 0,
+    "device": 0,
+    "guest": 0
+  }
+}
