@@ -1,0 +1,196 @@
+{
+  "schema": "heptakernel.ordinary32-original-scene-acquisition-independent-source-review.v1",
+  "status": "SOURCE_REVIEW_COMPLETE_NO_REMAINING_FINDING",
+  "source": {
+    "path": "tools/acquire_ordinary32_wait4_scene_once.py",
+    "bytes": 62622,
+    "sha256": "5f21ec1d8f9a97c0e42ec65f7e1d368d736bbb7f32cda8d15a167287c9f956fe",
+    "git_blob": "48a70654df95ee567dcd5ab02bd0c3437bbe20b6"
+  },
+  "author_READY": {
+    "git_blob": "f367c1c961788462ed8f35544a920891975a7e9f",
+    "bytes": 3089,
+    "sha256": "f950bdf76458c318beb750173e2c5f8910c407f447456be2434d2813d405a462"
+  },
+  "author_leaves_fully_read_and_hashed": [
+    {
+      "path": "tools/acquire_ordinary32_wait4_scene_once.py",
+      "mode": "100644",
+      "bytes": 62622,
+      "sha256": "5f21ec1d8f9a97c0e42ec65f7e1d368d736bbb7f32cda8d15a167287c9f956fe",
+      "git_blob": "48a70654df95ee567dcd5ab02bd0c3437bbe20b6"
+    },
+    {
+      "path": "validation/ordinary32-wait4-original-scene-acquirer-source-8180/request-schema.json",
+      "mode": "100644",
+      "bytes": 7223,
+      "sha256": "e333c6e8a4119bb44152cac5627019c8e51feb75ae2ed73ba9e44c50ce67cb4c",
+      "git_blob": "7c34a50fc1f690e3fdea27c6f373950e8e2a531e"
+    },
+    {
+      "path": "validation/ordinary32-wait4-original-scene-acquirer-source-8180/source-relations.json",
+      "mode": "100644",
+      "bytes": 10080,
+      "sha256": "ce35a6e71868d2e5c7130b98c5657ca35a1f909466bca1e888586d79b82494be",
+      "git_blob": "bb3a2744fd4494b0cde996cb7e148f9de292a063"
+    },
+    {
+      "path": "validation/ordinary32-wait4-original-scene-acquirer-source-8180/README.md",
+      "mode": "100644",
+      "bytes": 15748,
+      "sha256": "126278214636eaf280ff8f82b45a4f71a5b7518e6610278210e62ba033f973c4",
+      "git_blob": "451fbf8d9f0bef50fcfab82c8739c693fbab3c78"
+    },
+    {
+      "path": "validation/ordinary32-wait4-original-scene-acquirer-source-8180/manifest.json",
+      "mode": "100644",
+      "bytes": 4478,
+      "sha256": "35aed0724ac6cdb1ff50c9923e63e11826dd42e29fe66ab8479a4bffa2407663",
+      "git_blob": "f032b63ae0b2cb9f0ca5cd05fcacfca7318a4279"
+    }
+  ],
+  "reviewed_complete_collector_source": true,
+  "source_inputs": {
+    "initial": {
+      "bytes": 61837,
+      "sha256": "0141a5ac68de44e75528ee63ffc4b3a605d7cfd5a158d11de412e9689f21cd67",
+      "git_blob": "a9bbbfd66cab277b55f0c9b5cff6830410b64a60"
+    },
+    "preflight": {
+      "bytes": 62327,
+      "sha256": "3577d5db6cc8b5d45da73be963d5058397723bfedc21d98e444284890fe3e196",
+      "git_blob": "779b6f60b403921e0286ba94b42ee601d89d6331"
+    },
+    "final": {
+      "bytes": 62622,
+      "sha256": "5f21ec1d8f9a97c0e42ec65f7e1d368d736bbb7f32cda8d15a167287c9f956fe",
+      "git_blob": "48a70654df95ee567dcd5ab02bd0c3437bbe20b6"
+    },
+    "consumer": {
+      "bytes": 105311,
+      "sha256": "57cdac6cebfd583da5528f6315886f8ad078e17fd606708f2955116f4b67b458",
+      "git_blob": "df586ff4fd1a1dfdb0176389ba69244abfef897a"
+    },
+    "contract": {
+      "bytes": 5150,
+      "sha256": "591af7f0358eed30177dd4d6335eb50fa2765faed001fbdfe8af152bb52eb370",
+      "git_blob": "d4979ac777fb88bf2af37fb3c2900eacd2542d65"
+    },
+    "campaign": {
+      "bytes": 13982,
+      "sha256": "9dbb570f1406c1baa69ef7f31cff1b84ec95b0e638afe5bdf888c37d1fa93294",
+      "git_blob": "a864ac3854417de6eba39e662c3a0c5313b0bede"
+    }
+  },
+  "consumer_interface_scope": "Read frozen df586 read_server_inputs, read_saved_scene, candidate_inputs and the full inherited log verifier. ROOT owns the separate full consumer implementation review.",
+  "findings": [
+    {
+      "code": "ISOLATED_ENTRY_PRECONDITIONS",
+      "origin": "ROOT",
+      "fixed_source": "779b6f60b403921e0286ba94b42ee601d89d6331",
+      "state": "SOURCE_FIX_VERIFIED",
+      "finding": "The initial source lacked explicit isolated CPython/Linux, -I -S -B, optimize0/__debug__ and single-main-thread requirements before watchdog and token/HTTP operations.",
+      "verification": "One exact 490-byte insertion, checked forward and backward over the whole source."
+    },
+    {
+      "code": "INHERITED_DEADLINE_SIGNAL_MASK",
+      "origin": "Independent reviewer",
+      "fixed_source": "48a70654df95ee567dcd5ab02bd0c3437bbe20b6",
+      "state": "SOURCE_FIX_VERIFIED",
+      "finding": "SIG_DFL and setitimer do not remove a blocked inherited signal mask; the work and hard-deadline signals could remain blocked.",
+      "verification": "The final source queries the current mask with an empty SIG_BLOCK set and rejects SIGALRM or SIGUSR1 before the clock start and watchdog. It does not silently modify the inherited mask."
+    },
+    {
+      "code": "ABSOLUTE_DEADLINE_ARMING",
+      "origin": "Independent reviewer",
+      "fixed_source": "48a70654df95ee567dcd5ab02bd0c3437bbe20b6",
+      "state": "SOURCE_FIX_VERIFIED",
+      "finding": "A fresh 180-second timer armed after recording started+180 has a later expiry than the recorded absolute deadline.",
+      "verification": "The final source requires positive hard_deadline-monotonic() and arms exactly that remainder. There is one setitimer call; retention and close never clear or extend it. Both reviewer repairs form an exact reversible 295-byte delta."
+    }
+  ],
+  "source_assessment": {
+    "inputs": "The external request SHA covers all request bytes. Complete collector, d497 contract and campaign request identities are checked and copied; all four inputs are reread with identity, canonical path, mode and stable descriptor/path stat checks. The contract fixes the original run/job/head/first attempt and prior failure lineage. No actual successful report, artifact identity or executable request is supplied.",
+    "network": "The fixed graph performs three metadata GETs, plus one manual redirect and one body GET for each log/ZIP: seven GETs, no retries, dispatch or rerun endpoint. Both openers disable automatic redirects and environment proxies. Authorization goes only to the exact HTTPS api.github.com repository Actions origin; validated storage redirects use a separate opener and fresh unauthenticated headers. Bounded read1 loops check Content-Length when present and whole saved-file hashes. The collector's own diagnostics omit token, headers, signed query strings and uncontrolled exception text.",
+    "server": "Complete original run, one-job and one-artifact responses must match the fixed repository/branch/head/first attempt and successful terminal. Every observed step must be a unique completed success; required steps occur in order. API artifact ID/name/run/head/branch/size/digest and archive route are checked before large downloads.",
+    "archive": "The entire ZIP size and SHA256 are checked before member access. Canonical bounded paths, duplicate/collision exclusions, ordinary member types, permitted modes/compression and per-member/aggregate caps precede copying. The externally pinned complete original report defines the exact file set. Every member is read for CRC and whole SHA/Git identity before any scene file is written; a second pass writes exclusive 0600 copies and rereads each. The original ZIP is rehashed after both passes.",
+    "complete_log": "The complete log's report.json, subject.o and native transfers must match the retained scene, with exact file order, canonical JSON/base64, contiguous indices/offsets, chunk identities and complete matching terminals. Its inherited consumer function differs only by a clock argument, two work checkpoints and one separator newline.",
+    "receipt": "The final candidate contains exactly scene and server, the latter with five full original files. The external receipt has precisely the frozen eight fields and physical copies remain 0600. Final output readback includes all source copies, scene files, server bodies and receipt. The declarative request schema contains no fabricated actual artifact/report values.",
+    "deadlines": "Isolated startup, single main thread and unblocked deadline signals precede one watchdog. Work has a 165-second boundary; default SIGALRM remains armed for the original 180-second absolute deadline through exit. Python work-signal handling may be deferred by C code, so it is a work interruption/checkpoint mechanism; it is not substituted for the independent hard signal. Address space, CPU, file size, scene/server bytes, files and finalization reserve are explicit.",
+    "failure_handoff": "Any later failure invalidates an existing success-looking receipt/report. Existing data and partial downloads remain, with a separately attempted bounded acquisition-failure.json and sanitized stderr code. Successful process exit, complete stderr and whole final report/receipt remain external obligations. Absence of a marker alone is insufficient; hard termination may prevent its creation.",
+    "qualification": "The collector cross-binds original data and does not replace df586's deeper command, copied-source, ELF or typed-graph checks. Historical subject counts inside a report are input facts, not new collector calls. Its maximum status remains ORIGINAL_SCENE_DATA_ACQUIRED_NOT_ADMITTED. It does not load or execute object/native data, call a model, qualify real32/default graphs or complete the Linux rewrite."
+  },
+  "actual_controls": {
+    "method": "controls.js",
+    "result": "controls.json",
+    "checks": 17,
+    "description": "Seven actual V8 whole-source/interface relation groups; five independent signal-mask set cases; five independent absolute-deadline arithmetic cases.",
+    "non_clock_blocks_preserved": 36,
+    "synthetic_success_receipt": false
+  },
+  "primary_sources": [
+    {
+      "url": "https://docs.python.org/3/library/signal.html",
+      "read": "Official documentation opened; main-thread signal handling, deferred Python handlers, pthread_sigmask query and timer semantics.",
+      "citation_ref": "turn659996278view2",
+      "scope": "Source semantics only; no actual host signal observation."
+    },
+    {
+      "url": "https://man7.org/linux/man-pages/man7/signal.7.html",
+      "read": "Linux man-pages signal dispositions and masks documentation opened.",
+      "citation_ref": "turn256350355view0",
+      "scope": "Operating-system signal semantics, not an executed collector observation."
+    },
+    {
+      "url": "https://docs.python.org/3.12/library/urllib.request.html",
+      "read": "Official urllib documentation opened; Request GET and ProxyHandler empty mapping behavior.",
+      "citation_ref": "turn256350355view1",
+      "scope": "Source/API semantics only."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.12.8/Lib/http/client.py",
+      "read": "Complete file fetched with GitHub connector; HTTPResponse.read1 and _read1_chunked read.",
+      "identity": {
+        "bytes": 57228,
+        "sha256": "d78f92c3b6e5aa778d2ec8ef7faa14d6005a2ba7784d9e69fd872ecc81287774",
+        "git_blob": "a353716a8506e65ae9ac9f06581ad17397e2f2a2"
+      },
+      "scope": "Pinned upstream source; not a claim about the eventual local interpreter."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.12.8/Lib/zipfile/__init__.py",
+      "read": "Complete file fetched with GitHub connector; ZipExtFile._update_crc/_read1 and ZipFile.testzip read.",
+      "identity": {
+        "bytes": 87758,
+        "sha256": "d8b402c77146ea6256b712388cdb6ffa98f7b40333ee1e8bacb1208aa59569ba",
+        "git_blob": "cf71c6dba2b836986eeab60c057642d3202a175f"
+      },
+      "scope": "Pinned upstream source; no ZIP parsed or decompressed by reviewer."
+    }
+  ],
+  "execution": {
+    "Python": 0,
+    "AST": 0,
+    "collector": 0,
+    "HTTP_acquisition": 0,
+    "ZIP": 0,
+    "original_report_or_scene": 0,
+    "compiler": 0,
+    "linker": 0,
+    "gate": 0,
+    "native": 0,
+    "guest": 0
+  },
+  "actual_acquisition_request_created": false,
+  "actual_success_or_artifact_observed": false,
+  "remaining_source_findings": [],
+  "remaining_obligations": [
+    "Actual fixed original successful server terminal, full report and artifact remain unobserved by this peer.",
+    "Python syntax/runtime, local standard-library/TLS build, network service and ZIP profile have not been exercised.",
+    "A future separately fixed data-acquisition request must still finish successfully with complete evidence before any receipt can be accepted.",
+    "The paused native transport/owner path remains stopped and its independent review remains incomplete."
+  ],
+  "acquisition_admitted": false,
+  "runtime_qualified": false,
+  "ref_updates_by_reviewer": 0
+}
