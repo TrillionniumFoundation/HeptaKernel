@@ -1,0 +1,165 @@
+{
+  "schema": "heptakernel.ready-helper-decoder-independent-review.v1",
+  "status": "PASS_NO_BLOCKING_FINDING_FOR_FIXED_DATA_DECODER",
+  "reviewer": "ordinary32_recovery",
+  "source": {
+    "bytes": 40262,
+    "sha256": "9ad307d15c7ffe539bda6a2df765dc05da86ffbcd143a3c152b41a71525d423c",
+    "git_blob": "69b9caa12ccec206af3151a5be086e4911b900a8"
+  },
+  "complete_result": {
+    "bytes": 788972,
+    "sha256": "4b409049416e181d5888839ca9366cfc19d19f931ced2682621a8efecd9d53c1",
+    "git_blob": "fb1b5a91459a89ff393b1f25ea70b4e4550a2e6a"
+  },
+  "author_READY": {
+    "bytes": 5354,
+    "sha256": "6e8a17719fe274ffd50bbe3d88cc6a4a91a0fa1323186baf815a287889a57f08",
+    "git_blob": "c7cd9f74dd47e4d9ab410a7466c8f05da8cc8d6d"
+  },
+  "review_scope": {
+    "complete_source_bytes": 40262,
+    "complete_result_bytes": 788972,
+    "all_instruction_records": 328,
+    "all_listing_records": 328,
+    "source_helper_slices": 2,
+    "raw_interval_bytes": 1998
+  },
+  "independent_data": {
+    "method": {
+      "path": "validation/ready-selector-helper-decoder-independent-review-8180/review-fixed-records.js",
+      "mode": "100644",
+      "bytes": 18375,
+      "sha256": "55fae18a028bc9a68757989cd13e5ad20a8114e846f53ab2325d3fdbfe230d1c",
+      "git_blob": "5a44c755ce0e7068736f0c3b06dc13fd8d0b33c5"
+    },
+    "result": {
+      "bytes": 5913,
+      "sha256": "31f73b90e148a5f9424d7da60a0ec54972dfca59234bcd254734b30711f87d91",
+      "git_blob": "fd87169fe88574a910ce607632bc7b283b2ba5b6"
+    },
+    "execution": {
+      "bytes": 1796,
+      "sha256": "65c9d313c40b2006366cfecb6b0c78992b1bad9b8ab21c124b81fc4ca28a202a",
+      "git_blob": "e40f88f43b9a28a0df7ba6f235f719fa0fc7d80c"
+    },
+    "record_checker_attempts": 2,
+    "record_checker_successes": 1,
+    "first_failure_preserved": {
+      "path": "validation/ready-selector-helper-decoder-independent-review-8180/review-attempt-01-failure.json",
+      "mode": "100644",
+      "bytes": 1906,
+      "sha256": "4ae7743204ebc0b81fc2208c35659e3dce7c842d39262a7f6b0ba4a3e5d29aa2",
+      "git_blob": "f76c884c1b68211b309b9c43cfee71a51f39b258"
+    },
+    "correction": {
+      "path": "validation/ready-selector-helper-decoder-independent-review-8180/review-method-correction.json",
+      "mode": "100644",
+      "bytes": 3014,
+      "sha256": "d212b36a7f92b6b80c5b90314c4ee8c1415024d26ada642dd89498733c395243",
+      "git_blob": "8b1c466adb8661e9898078ec88d1ce145aa607bf"
+    },
+    "custody_join": {
+      "bytes": 1895,
+      "sha256": "43ec8d108ab52b54fb2e35a882d6aafe95ce12ffa9b76530c7e526876702c43a",
+      "git_blob": "6c3127b1c3442bd69e68766db95cadafe78f4dec"
+    },
+    "integer_handling": "All decoder-report numeric tokens are parsed exactly. Integers outside Number's safe range remain BigInt. Only the separate pinned prior transport record uses ordinary JSON parsing because its wall_time_seconds is fractional.",
+    "first_failure_reason": "Before inspecting instruction records, attempt 1 rejected the prior viewer transport's fractional wall_time_seconds. One line changed that metadata record's parser; fixed decoder source/result and exact integer parsing for the decoder report were unchanged. Attempt 2 completed. The author decoder was not replayed.",
+    "preparation_note": "One source-assembly functions call raised ReferenceError before storing/running its intended reviewer method. No author decoder or target was called."
+  },
+  "findings": [],
+  "reviewed_relations": [
+    {
+      "area": "Raw-driven length",
+      "conclusion": "decode_interval consumes only fixed raw .text bytes before listing_rows is called. Bytes.take enforces the supplied end and the 15-byte instruction bound. The new peer independently reconstructed every complete record from raw fields and obtained the fixed complete 1998-byte identity."
+    },
+    {
+      "area": "Prefixes and register fields",
+      "conclusion": "The admitted profile is no prefix or single 0x48 only, with R/X/B zero. Other REX and legacy prefixes are refusals. ModRM register numbers, byte-parent aliases and the explicit low-register subset match all observed encodings."
+    },
+    {
+      "area": "Address fields",
+      "conclusion": "ModRM/SIB base/index/scale, signed disp8/disp32, no-base SIB and RIP-relative forms are represented correctly for the admitted profile. Actual 328 rows retain the two stack-probe memory reads, 114 explicit reads, 99 explicit writes and two LEA address-only operands. Address validity and fault behavior are not proved."
+    },
+    {
+      "area": "Immediates and control transfers",
+      "conclusion": "Sign-extended imm8/imm32 and rel8/rel32 are retained with raw values; MOVABS preserves its 64-bit pattern. Targets add signed displacement to independently decoded instruction end. Actual targets are on instruction boundaries; the sole direct call is 71764 to 71924."
+    },
+    {
+      "area": "AL/EAX widths",
+      "conclusion": "SETcc preserves parent bits outside the written byte. MOVZX byte-to-EAX zeroes RAX[63:32]. Exact 89c0 at 72278 is a 32-bit write that zeroes the high 32 bits, not a qword no-op."
+    },
+    {
+      "area": "Arithmetic and flags",
+      "conclusion": "CMP uses lhs minus rhs for flags without a result write. ADD/SUB define all six arithmetic flags. AND/TEST define SF/ZF/PF, clear CF/OF and leave AF undefined. SETB/SETBE/SETE/SETNE and JB/JE read the proper unsigned/equality flags. Complete actual annotation records match the independently reviewed table."
+    },
+    {
+      "area": "Shift flags",
+      "conclusion": "REX.W CL shifts use CL & 63. Count zero preserves flags. Nonzero counts define CF/SF/ZF/PF and leave AF undefined; OF is defined only for count one using the SHL/SHR expression. Larger-count OF is not assigned a value. HIA guard/trap unreachability remains separate."
+    },
+    {
+      "area": "Stack/control effects",
+      "conclusion": "PUSH, near CALL, LEAVE and near RET qword stack effects match the normal synchronous long-mode profile. CALL fallthrough requires normal return and callee effects are not modeled. UD2 records #UD/no fallthrough without modeling exception entry."
+    },
+    {
+      "area": "ELF/source scope",
+      "conclusion": "Whole-object identity is checked before ELF framing. Fixed ET_REL ELF64LE .text is offset 64, 72470 bytes, A|X; the selected range is separately pinned. Source slices are provenance, not semantic refinement. This is not an arbitrary ELF loader/admission validator."
+    },
+    {
+      "area": "Original custody/failures",
+      "conclusion": "Original 558e52 exit 0, whole report/stdout and empty stderr identities join to the author READY and input manifest. Full no-follow regular-file reads check stat/identity; source/inputs are reread before report creation. Fresh output and exclusive 0600 writes are read back. failure.json or a nonzero original terminal override success-looking JSON."
+    }
+  ],
+  "model_boundaries": [
+    "CALL flags.preserved describes the CALL instruction itself. It is not a preserved-flags summary across f39; later analysis must use a callee summary or conservative invalidation.",
+    "CALL stack value 'next_offset' is image/text-relative notation. A concrete return address includes the same image bias as instruction addresses.",
+    "CET shadow-stack state is outside the normal-call/return model. Later relations must assume it disabled or explicitly exclude/model its additional state; no hardware state was probed.",
+    "Canonical addresses, paging permissions, aliasing, operand lifetime, saved-control integrity, asynchronous interrupts and exception entry are not admitted by this decoder.",
+    "Unsupported legal ISA encodings are deliberately refused. Fixed-profile correctness is not a general x86 decoding or compiler-correctness theorem."
+  ],
+  "original_control_scope": {
+    "accepted": 13,
+    "rejected": 14,
+    "actual_truncation_refusals": 328,
+    "listing_controls": 3,
+    "read_as_saved_complete_records": true,
+    "reexecuted_by_reviewer": false
+  },
+  "adoption_recommendation": "The unchanged 69b9caa source may be adopted as the restricted fixed-data decoder. Retain the complete original result and original terminal. This peer does not admit source-to-machine semantics or runtime execution.",
+  "actual_subject_calls": {
+    "decoder_replays": 0,
+    "old_analyzer_calls": 0,
+    "compiler_calls": 0,
+    "object_loads": 0,
+    "target_calls": 0,
+    "guest_calls": 0,
+    "disassembler_calls": 0
+  },
+  "qualification": {
+    "HIA_to_machine_refinement": false,
+    "universal_ISA_proof": false,
+    "actual_stack_mapping": false,
+    "caller_entry_binding": false,
+    "CAS_or_concurrency": false,
+    "kernel_runtime": false,
+    "full_Linux": false
+  },
+  "references": [
+    {
+      "title": "Intel SDM Volume 1, 253665-072US, section 3.4.1.1",
+      "url": "https://www.intel.com/content/dam/develop/external/us/en/documents-tps/253665-sdm-vol-11.pdf",
+      "use": "64/32/8-bit register writes"
+    },
+    {
+      "title": "Intel SDM Volume 2A, opcode encodings and instruction entries",
+      "url": "https://www.intel.com/content/dam/www/public/us/en/documents/manuals/64-ia-32-architectures-software-developer-vol-2a-manual.pdf",
+      "use": "REX/ModRM/SIB, signed immediate/displacement, CMP/LEA/CALL"
+    },
+    {
+      "title": "Intel SDM Volume 2B, 253667-080US",
+      "url": "https://cdrdv2-public.intel.com/782151/253667-sdm-vol-2b.pdf",
+      "use": "MOV/MOVZX, SETcc, shifts, PUSH/RET/SUB/TEST/UD2"
+    }
+  ]
+}
