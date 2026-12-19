@@ -1,0 +1,85 @@
+{
+  "schema": "heptakernel.ordinary32-model-binder-api.v1",
+  "status": "SOURCE_CONTRACT_RUNTIME_UNOBSERVED",
+  "source_path": "tools/bind_ordinary32_models.py",
+  "plan": {
+    "path": "validation/ordinary32-model-source-closure-8180/dependency-plan.json",
+    "git_blob": "33c31f571b0441bc07d076f86946f44c9e68e240",
+    "bytes": 44032,
+    "sha256": "f2c382700ce62c9b4a754cc8bfb90231e145cadf978796f0b8570eae1f66b58c"
+  },
+  "required_environment": {
+    "platform": "Linux",
+    "implementation": "CPython",
+    "minor_versions": [
+      "3.11",
+      "3.12",
+      "3.13"
+    ],
+    "isolated": true,
+    "no_site": true,
+    "dont_write_bytecode": true,
+    "optimize": 0
+  },
+  "public_api": {
+    "factory": "bind_models(repo) -> ModelBinding context manager; no source read at factory construction",
+    "enter": "One use; verify plan/binder/22 full sources, parse/select/check all AST and global closures, create private modules, evaluate selected declarations/data only, verify structure and reread all inputs",
+    "models": "Fresh exact dict on every access while ACTIVE; host/raw/model_api are restricted attribute facades, sequence and four qualifiers are original function objects",
+    "receipt": "JSON deep copy, available before/inside/after context; after exit includes lifecycle and module_cleanup",
+    "verify_inputs": "Only while ACTIVE; full plan/binder/22-source reread plus stat/mode identity, returns complete input readback receipt",
+    "exit": "Reread all inputs, then remove only owned private sys.modules entries; preserve original exception and first failure",
+    "close": "Idempotent after CLOSED; cannot re-enter or fetch live models after close"
+  },
+  "schemas": {
+    "binding": "heptakernel.ordinary32-model-binding.v1",
+    "readback": "heptakernel.ordinary32-model-input-readback.v1"
+  },
+  "runtime_statuses": {
+    "successful_binding": "MODELS_BOUND_DATA_ONLY",
+    "successful_readback": "INPUTS_UNCHANGED",
+    "successful_cleanup": "PRIVATE_MODULES_REMOVED",
+    "failure": "FAIL",
+    "lifecycle": [
+      "NEW",
+      "BINDING",
+      "ACTIVE",
+      "CLOSED"
+    ]
+  },
+  "source_closure_counts": {
+    "source_files": 22,
+    "source_bytes": 349033,
+    "top_level_functions": 63,
+    "classes": 9,
+    "complete_assignment_groups": 43,
+    "dependency_edges": 42,
+    "dependency_attributes": 76
+  },
+  "adapters": [
+    {
+      "original": "C.c_int64(x).value",
+      "replacement": "operator.index(x); mask to unsigned64; subtract2**64 for sign bit; plain .value holder",
+      "scope": "Signed scalar conversion only; no ctypes import, pointers, libraries or function-call ABI",
+      "c_uint64_required": false
+    },
+    {
+      "original": "Path(component.__file__).resolve().read_bytes()",
+      "replacement": "Exact canonical verified complete component source path mapped to immutable full original source bytes",
+      "scope": "No arbitrary path, selected-source substitution or generated-module-file substitution; full disk source rechecked before/after binding"
+    }
+  ],
+  "ownership": {
+    "private_module_names": "Unique per live binding; no original project module name registered",
+    "cleanup": "Removes only exact owned ModuleType entries; replacement/missing entries are a custody failure and foreign entries are left in place",
+    "revocation": "Cleanup does not revoke Python function objects retained elsewhere; caller must not use escaped functions after closing",
+    "callbacks": "execute/captured/rng and process/case budgets are caller-owned; binding alone does not validate their side effects"
+  },
+  "verification_scope": {
+    "actual_python_AST_parses": 0,
+    "actual_binding_executions": 0,
+    "actual_model_functions": 0,
+    "actual_native_subject_calls": 0,
+    "actual_guest_boots": 0,
+    "full_linux_acceptance": "HOLD"
+  }
+}
