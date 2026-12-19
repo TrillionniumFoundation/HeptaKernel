@@ -51,7 +51,12 @@ keeps 1..512 record slots while giving the global epoch its own limit through
 UINT64_MAX-17. Four functions change and twenty-four remain byte-for-byte equal.
 The new preparation export has three arguments. An observable deadline requires
 origin+threshold<limit, because the terminal epoch is already stopped. Existing
-read-count and device/ownership limits still apply.
+read-count and device/ownership limits still apply. Its [first fixed static observation](validation/tcp6-retransmit-clock-rolling-source-8180/static-01/actual-01/root-adoption.json)
+passed with 131,328 capacity/slot pairs, 7,158 epoch representatives, 1,536 retained-window
+checks and 12 refusal controls. The complete original terminal, report and streams bind
+17 outer file pairs and 12 method input pairs. The [independent saved-result review](validation/tcp6-retransmit-clock-rolling-source-8180/static-01/actual-01/independent-review/actual-01/root-adoption.json)
+is adopted: 25 complete input pairs, the full original records, 42 deadline endpoints
+and all 12 saved refusal records agree. The original campaign was not replayed.
 
 A [new rolling elapsed-timespec64 HIA candidate](validation/net-pit-rolling-elapsed-timespec64-source-8180/independent-review/root-adoption.json)
 uses quotient/remainder decomposition for the full admitted epoch range. Its
@@ -59,6 +64,27 @@ two functions and eleven blocks write a normalized 16-byte pair; every implement
 intermediate fits u64 and seconds fits signed64. The old 512-quota component
 remains unchanged. Both new candidates retain separate compiler, caller and
 runtime qualification work.
+
+The [deadline preparation source](validation/tcp6-retransmit-clock-deadline-source-8180/root-source-adoption.json)
+now connects the minimum-limit helper to the rolling initializer. Its explicit four-argument
+entry takes `state, capacity, latest_origin, configured_rto`, returns 0 on pure-helper
+refusal and otherwise preserves `f10`'s full result (normal success 1, failure 0).
+All thirty inherited functions remain byte-identical. Strict headroom is conditional
+on the actual future origin and normalized RTO staying within those caller-supplied
+bounds; no zero origin or actual four-argument fixture transport is assumed.
+
+Four further HIA source interfaces have complete independent source review:
+
+| Source interface | Implemented contract | Remaining qualification |
+| --- | --- | --- |
+| [Minimum retransmit epoch limit](validation/tcp6-retransmit-epoch-limit-source-8180/root-independent-source-adoption.json) | For every u64 origin and RTO input, return the least admitted limit `origin + threshold + 1`, or `UINT64_MAX` when it cannot fit. The extra epoch preserves strict observability. | Compiler/profile, caller and runtime |
+| [Retained snapshot record](validation/net-pit-rolling-snapshot-record-source-8180/source-revision-02/independent-review/root-adoption.json) | Validate the complete 114,816-byte snapshot and global record stamps; reject overwritten labels before returning a bounded record offset. | Compiler, immutable snapshot provenance and runtime |
+| [Retained frame copy](validation/net-pit-rolling-snapshot-frame-source-8180/root-adoption.json) | On normal success copy exactly 160 frame bytes; short-output and invalid-record refusals perform no output stores. | Compiler, exclusive physical output and runtime |
+| [Retained interval to timespec64](validation/net-pit-rolling-snapshot-interval-source-8180/root-independent-source-adoption.json) | Validate both retained endpoints, require `last < limit`, then write a normalized 16-byte pair. At most 512 records remain: `last-first <= 511`, at most 510 credited windows, and a maximum duration pair of 25 seconds plus 208,023,587 nanoseconds. | Compiler, common clock generation, physical timing premises and runtime |
+
+These interfaces preserve the old default callers. Longer clock lifetime does not expand
+a single snapshot's retained history; an overwritten origin is refused. Source review
+does not increase the qualified component, syscall or whole-system totals.
 
 | Component | Actual finite validation | Contract and evidence |
 | --- | ---: | --- |
@@ -360,11 +386,27 @@ The [first fixed-object byte observation](validation/ready-selector-f10-callee-f
 now binds 43 private functions, 81,186 bytes, 13,369 instruction rows and 42 direct
 CALLs across those nine objects. All 37 complete input pairs and four refusal
 controls passed; complete originals and the compressed report archive are
-retained. Independent actual review remains pending at this checkpoint.
+retained. The [independent saved-result review](validation/ready-selector-f10-callee-family-bytes-8180/actual-01/independent-review/actual-01/READY.json)
+is now adopted: all 43 private functions, 13,755 edges, 111 RET sites and 146 UD2 sites
+agree with the complete original bytes and saved relations. Its 42 input-buffer pairs,
+37 original author receipts and 51 historical composition receipts are bound without
+replaying the original method.
 The [nine public wrappers](validation/ready-selector-f10-family-public-wrapper-8180/raw-inventory-01/root-adoption.json)
-have a separate complete 881-byte raw inventory. Their ABI/entry relation and
-seven other private f0 product-entry contracts remain open; the private-byte
-result does not mechanically prove semantic transfer or runtime behavior.
+have a separate complete 881-byte raw inventory. The [revision02 checker source](validation/ready-selector-f10-family-public-wrapper-8180/source-revision-02/READY.json)
+and independent review cover their public-to-private argument layout and full-u64
+return relation under explicit normal-return and memory premises. The earlier uninvoked
+afterread-envelope mismatch is corrected. Forty fixed source/control files have been
+[fully materialized](validation/ready-selector-f10-family-public-wrapper-8180/source-revision-02/preparation-01/materialization-01/READY.json).
+The [first copy-only preparation](validation/ready-selector-f10-family-public-wrapper-8180/source-revision-02/preparation-01/actual-01/root-adoption.json)
+is adopted with 82 complete file pairs and original exit zero. The [first wrapper observation](validation/ready-selector-f10-family-public-wrapper-8180/source-revision-02/actual-01/root-adoption.json)
+failed before wrapper decoding: its checker required 133 functions in a fixed template
+that has 132; the numeric expansion adds the sole `keyword` definition to reach 133.
+The complete exit-1 original, 41 before/after pairs and independent diagnosis are retained.
+The [distinct revision03](validation/ready-selector-f10-family-public-wrapper-8180/source-revision-03/root-source-adoption.json)
+now has independent source review with strict 132/133 counts and the complete ordered
+keyword expansion. Its fresh preparation and first observation remain pending;
+seven other private f0 product-entry contracts remain open. The private-byte result does not mechanically prove full
+semantic transfer or runtime behavior.
 
 A fresh executor has completed fixed saved-data restoration and the new scoped
 analyses above. Original failures, unknown jobs and stopped execution paths
