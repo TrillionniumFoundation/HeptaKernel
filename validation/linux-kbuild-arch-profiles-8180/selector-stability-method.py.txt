@@ -1,0 +1,41 @@
+import importlib.util, json, re
+from pathlib import Path
+root=Path("/workspace/scratch/8180d1087e74/source-review-02/linux-arch-profile-01")
+spec=importlib.util.spec_from_file_location("architecture_projection_stability_data",root/"tools/linux_kbuild_arch_profiles.py")
+m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+bundle=m.load_sources(root)
+programs=[("scripts/subarch.include",m.projection(bundle["sources"]["scripts/subarch.include"],"scripts/subarch.include",{"SUBARCH"})),("Makefile",m.root_selector(bundle["sources"]))]
+programs += [(f"arch/{arch}/Makefile",m.projection(bundle["sources"][f"arch/{arch}/Makefile"],f"arch/{arch}/Makefile")) for arch in bundle["manifest"]["arch_directories"]]
+programs += [("scripts/kconfig/Makefile",m.projection(bundle["sources"]["scripts/kconfig/Makefile"],"scripts/kconfig/Makefile",{"KBUILD_DEFCONFIG"}))]
+def atoms(node):
+    if node["kind"]=="condition": return [node]
+    if node["kind"]=="not": return atoms(node["operand"])
+    return [a for sub in node["operands"] for a in atoms(sub)]
+def refs(expression):
+    found=set(re.findall(r"\$\(([A-Za-z_][A-Za-z0-9_]*)\)",expression))
+    direct=re.fullmatch(r"(?:ifdef|ifndef)\s+([A-Za-z_][A-Za-z0-9_]*)",expression)
+    if direct: found.add(direct.group(1))
+    return sorted(found)
+flat=[{"program_index":i,**item} for i,(_,p) in enumerate(programs) for item in p["assignments"]]
+delayed=[]
+for index,item in enumerate(flat):
+    if item["operator"] not in ("=","?="): continue
+    dependencies=refs(item["expression"])
+    residual=re.sub(r"\$\([A-Za-z_][A-Za-z0-9_]*\)","",item["expression"])
+    if "$" in residual: raise AssertionError("unmodelled delayed expression")
+    later=[{"location":other["location"],"name":other["name"]} for other in flat[index+1:] if other["name"] in dependencies]
+    delayed.append({"assignment":item,"dependencies":dependencies,"later_selected_writes_to_dependencies":later,"dependencies_stable_in_direct_projection":not later,"RHS_only_literal_or_simple_variable_concatenation":True})
+guard_reads=[]
+for index,item in enumerate(flat):
+    for atom in atoms(item["guards"]):
+        dependencies=refs(atom["text"])
+        prior=[{"location":other["location"],"name":other["name"]} for other in flat[:index] if other["program_index"]==item["program_index"] and other["name"] in dependencies and atom["location"]["line"]<other["location"]["line"]<item["location"]["line"]]
+        guard_reads.append({"assignment_location":item["location"],"assignment_name":item["name"],"condition":atom,"dependencies":dependencies,"earlier_selected_dependency_writes_after_condition_entry":prior,"stable_at_each_relevant_assignment":not prior})
+if not all(row["dependencies_stable_in_direct_projection"] for row in delayed): raise AssertionError("recursive assignment hazard")
+if not all(row["stable_at_each_relevant_assignment"] for row in guard_reads): raise AssertionError("conditional entry hazard")
+guard_variables=sorted({name for row in guard_reads for name in row["dependencies"]})
+if set(guard_variables)!={"ARCH","SUBARCH","SRCARCH","KBUILD_DEFCONFIG"}: raise AssertionError("guard variables")
+out={"schema":"heptakernel.linux-kbuild-selector-stability-proof.v1","status":"PASS_FIXED_DIRECT_PROJECTION_STABILITY_ONLY","tool_source":m.identity((root/"tools/linux_kbuild_arch_profiles.py").read_bytes()),"source_manifest":m.MANIFEST_ID,"programs":len(programs),"selected_assignments":len(flat),"recursive_or_question_assignments":delayed,"guard_reads":guard_reads,"recursive_or_question_assignment_count":len(delayed),"guard_read_count":len(guard_reads),"selected_guard_variables":guard_variables,"scope":["Only the fixed direct assignment projections used by derive are covered.","All selected conditional read variables are ARCH, SUBARCH, SRCARCH or KBUILD_DEFCONFIG; provided host_machine data is immutable during a derivation.","The generic GNU Make semantics of recursive variables and entering a conditional are not implemented.","Include effects and unselected dynamic effects remain unresolved and cannot be admitted as a full post-include environment.","A source change fails the whole-file pins; this stability proof cannot be extended to new source bytes without a new review."],"generic_recursive_Make_variables_supported":False,"generic_condition_entry_semantics_supported":False,"full_Make_evaluated":False,"full_Kconfig_evaluated":False,"make_calls":0,"shell_calls":0,"compiler_calls":0,"native_calls":0,"readback":m.verify_inputs(bundle)}
+path=root/"validation/linux-kbuild-arch-profiles-8180/selector-stability-proof.json"
+with path.open("x",encoding="utf-8") as f:f.write(json.dumps(out,indent=2,sort_keys=True)+"\n")
+print(json.dumps({"output":str(path),"identity":m.identity(path.read_bytes()),"programs":len(programs),"selected_assignments":len(flat),"delayed":len(delayed),"guard_reads":len(guard_reads),"status":out["status"],"delayed_summary":[{"name":r["assignment"]["name"],"source":r["assignment"]["location"],"expression":r["assignment"]["expression"],"dependencies":r["dependencies"]}for r in delayed]}))

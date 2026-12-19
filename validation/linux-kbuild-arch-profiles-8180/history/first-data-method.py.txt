@@ -1,0 +1,15 @@
+import hashlib, importlib.util, json, sys
+from pathlib import Path
+root=Path("/workspace/scratch/8180d1087e74/source-review-02/linux-arch-profile-01")
+tool=root/"tools/linux_kbuild_arch_profiles.py"
+raw=tool.read_bytes()
+module_spec=importlib.util.spec_from_file_location("new_arch_projection_data", tool)
+module=importlib.util.module_from_spec(module_spec)
+module_spec.loader.exec_module(module)
+bundle=module.load_sources(root)
+rows=[]
+for arch in bundle["manifest"]["arch_directories"]+["i386","x86_64","sparc32","sparc64","parisc64"]:
+    result=module.derive(bundle,module.request_for(arch,host="x86_64"))
+    rows.append({"arch":arch,"root":result["root_selector_values_before_arch_makefile"],"projected":result["direct_architecture_selector_projection"],"includes":len(result["architecture_include_obligations"])})
+report={"source":module.identity(raw),"profiles":rows,"readback":module.verify_inputs(bundle),"original_methods":0,"make_calls":0,"native_calls":0}
+print(json.dumps(report))
