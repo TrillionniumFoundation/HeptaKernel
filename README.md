@@ -140,9 +140,21 @@ remains 15,136 bytes against the declared 15,352-byte limit, with 216 bytes
 of margin. This is a static bound under the recorded premises.
 
 The [caller source guards](validation/ready-selector-caller-source-contracts-8180/README.md)
-establish the relevant HIA input conditions. Work now proves HIA value,
-branch and parallel-copy correspondence in the three fixed entry-to-CALL
-prefixes: 760 instructions over 4,675 bytes. Concrete memory mappings,
+now connect to an actual [fixed prefix relation](validation/ready-selector-caller-prefix-refinement-8180/README.md)
+for 760 instructions over 4,675 bytes: all assignments, branch predicates,
+parallel copies and nine checked-shift boundaries agree across 12 HIA blocks.
+The [independent review](validation/ready-selector-caller-prefix-independent-review-8180/README.md)
+and [proof/flags/bytes join](validation/ready-selector-prefix-evidence-join-8180/README.md)
+connect all 781 edges and 118 path-specific flag reads to the independently
+checked 46 CF/ZF origin pairs. The complete original 7,703,042-byte proof and
+its 19 original custody members are retained.
+
+The nine source shift domains are now lifted through that conditional
+prefix relation. Standalone f31 traps at its checked shift exactly when
+`((packed >> 32) & 63) == 0`; the guarded upstream source chain excludes this
+case. Work now covers the complete pure f31 body, including the remaining
+154 instructions, its seventh checked shift, both returns and explicit
+composition with the fixed helper relation. Concrete memory mappings,
 physical aliasing, CET state, CAS/IRQ/concurrency and whole-kernel acceptance
 remain open.
 
