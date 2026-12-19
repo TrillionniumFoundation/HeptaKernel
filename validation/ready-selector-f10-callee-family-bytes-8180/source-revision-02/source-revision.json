@@ -1,0 +1,35 @@
+{
+  "schema": "heptakernel.f10-family-byte-checker-source-revision.v1",
+  "before": {
+    "bytes": 96734,
+    "sha256": "8674c5fcacef628c898109d88c6b2e1a4c596b928d4afbd8556d22bdc9b023aa",
+    "git_blob": "d5dc4daf350a42b804196685d3f9cb57bdab8fce"
+  },
+  "after": {
+    "bytes": 97400,
+    "sha256": "65102a99bc3e1c301491ed4aef912236586b1c65adb52c305606a884f34b5a67",
+    "git_blob": "2aad5b3b72c2b5f8e05e8b270b1926a9658fa7e1"
+  },
+  "edits": [
+    {
+      "before": "        require(row[\"condition\"] is None, \"ordinary condition\", offset)\n",
+      "after": "        set_conditions = {\n            \"setb\": (\"0f92c0\", [\"CF\"], \"CF == 1\"),\n            \"setbe\": (\"0f96c0\", [\"CF\", \"ZF\"], \"CF == 1 or ZF == 1\"),\n            \"sete\": (\"0f94c0\", [\"ZF\"], \"ZF == 1\"),\n            \"setne\": (\"0f95c0\", [\"ZF\"], \"ZF == 0\"),\n        }\n        if row[\"mnemonic\"] in set_conditions:\n            expected_raw, flags_read, predicate = set_conditions[row[\"mnemonic\"]]\n            require(raw.hex() == expected_raw and row[\"condition\"] ==\n                    {\"flags_read\": flags_read, \"predicate\": predicate} and\n                    row[\"flags\"][\"read\"] == flags_read,\n                    \"exact saved SETcc condition\", offset)\n        else:\n            require(row[\"condition\"] is None, \"ordinary condition\", offset)\n"
+    }
+  ],
+  "forward_whole_equal": true,
+  "inverse_whole_equal": true,
+  "only_one_exact_block_changed": true,
+  "old_checker_calls": 0,
+  "new_checker_calls": 0,
+  "old_READY": {
+    "bytes": 4895,
+    "sha256": "9d39a96799b649fe8c037a78ee361bae5e70f2e621de2f2f6ddc445cec0a66c4",
+    "git_blob": "db017bbff9cb066328ab1f562f284de657eef27b"
+  },
+  "inputs_and_limits_and_object_acceptance_unchanged": true,
+  "saved_schema": {
+    "bytes": 16878,
+    "sha256": "d8f3892864ae0e02db8e7ce0f6c0ac19c04c15a269795053831b0e7b81ca88d2",
+    "git_blob": "15bf580b0b31367c3f3775ea87aedd610d46eedf"
+  }
+}
