@@ -1,0 +1,152 @@
+{
+  "schema": "heptakernel.linux-timespec64-checked-source-abi.v1",
+  "status": "SOURCE_CONTRACT_NOT_COMPILED",
+  "source": {
+    "path": "src/linux_timespec64_checked.hepta.in",
+    "git_blob": "c0abc1380724d87cc6c6b4b98a44be915d39d1a6",
+    "bytes": 4494,
+    "sha256": "5a41c777c37b4f6cd58292ead0356f59c988bc529839d3fa4ea1627e4db9872c"
+  },
+  "target": "x86-64 LP64 little-endian ordinary borrowed-view profile; no machine artifact observed",
+  "linux": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "headers": [
+      {
+        "path": "include/linux/time64.h",
+        "git_blob": "9934331c7b86b7fb981c7aec0494ac2f5e72977e",
+        "bytes": 4793,
+        "sha256": "4cc08243de589f85df68411aa998af561e77fb7c3ed024dfc2ed7738606ce1b1"
+      },
+      {
+        "path": "include/vdso/time64.h",
+        "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb",
+        "bytes": 426,
+        "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834"
+      }
+    ],
+    "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/time64.h"
+  },
+  "exports": [
+    {
+      "name": "native_linux_timespec64_valid",
+      "parameters": [
+        1,
+        1
+      ],
+      "result": 5,
+      "effects": 0,
+      "contract": 1,
+      "C_signature": "bool native_linux_timespec64_valid(uint64_t seconds_bits, uint64_t nanoseconds_bits)",
+      "meaning": "signed64(seconds_bits)>=0 and unsigned64(nanoseconds_bits)<1000000000"
+    },
+    {
+      "name": "native_linux_timespec64_valid_strict",
+      "parameters": [
+        1,
+        1
+      ],
+      "result": 5,
+      "effects": 0,
+      "contract": 1,
+      "C_signature": "bool native_linux_timespec64_valid_strict(uint64_t seconds_bits, uint64_t nanoseconds_bits)",
+      "meaning": "unsigned64(seconds_bits)<9223372036 and unsigned64(nanoseconds_bits)<1000000000"
+    },
+    {
+      "name": "native_linux_timespec64_valid_settod",
+      "parameters": [
+        1,
+        1
+      ],
+      "result": 5,
+      "effects": 0,
+      "contract": 1,
+      "C_signature": "bool native_linux_timespec64_valid_settod(uint64_t seconds_bits, uint64_t nanoseconds_bits)",
+      "meaning": "unsigned64(seconds_bits)<8277292036 and unsigned64(nanoseconds_bits)<1000000000"
+    },
+    {
+      "name": "native_linux_timespec64_to_ns_checked",
+      "parameters": [
+        7,
+        1,
+        1
+      ],
+      "result": 3,
+      "effects": 12,
+      "contract": 1,
+      "C_signature": "uint32_t native_linux_timespec64_to_ns_checked(uint8_t *output, size_t output_len, uint64_t seconds_bits, uint64_t nanoseconds_bits)",
+      "register_words": 4,
+      "meaning": "normalized nanosecond adapter of Linux timespec64_to_ns, allowing negative signed seconds"
+    }
+  ],
+  "source_graph": {
+    "exports": 4,
+    "private_functions": 0,
+    "imports": 0,
+    "calls": 0,
+    "blocks": 16
+  },
+  "expected_metadata": {
+    "records": 4,
+    "bytes": 1312,
+    "actual_metadata_observed": false
+  },
+  "status_precedence": [
+    {
+      "condition": "output_len<8",
+      "result_u32": 2,
+      "buffer_data_reads": 0,
+      "buffer_data_writes": 0
+    },
+    {
+      "condition": "output_len>=8 and unsigned64(nanoseconds_bits)>=1000000000",
+      "result_u32": 1,
+      "buffer_data_reads": 0,
+      "buffer_data_writes": 0
+    },
+    {
+      "condition": "output_len>=8 and unsigned64(nanoseconds_bits)<1000000000",
+      "result_u32": 0,
+      "writes": "exactly output[0..8)",
+      "all_other_backing_bytes_unchanged": true
+    }
+  ],
+  "output": {
+    "offset": 0,
+    "bytes": 8,
+    "encoding": "little-endian signed64 nanosecond result bit pattern",
+    "no_alignment_requirement_beyond_valid_byte_view": true
+  },
+  "conversion": {
+    "input_seconds": "u64 bit pattern interpreted as signed64; negative seconds permitted independently of validity predicates.",
+    "input_nanoseconds": "Only normalized 0..999999999 admitted; all negative signed-long patterns and denormalized positive values refused.",
+    "if_seconds_ge_9223372036": "INT64_MAX = 9223372036854775807",
+    "else_if_seconds_le_minus_9223372036": "INT64_MIN = -9223372036854775808",
+    "otherwise": "seconds*1000000000 + nanoseconds, representable within signed64",
+    "saturation_order": "Linux's two seconds-only comparisons precede arithmetic, after this adapter's output/nanosecond checks.",
+    "not_a_general_sum_clamp": true,
+    "not_full_range_inverse_of_ns_to_timespec64": true
+  },
+  "differences_from_Linux_C": [
+    "Scalar seconds/nanoseconds and a borrowed output view replace a C struct pointer ABI.",
+    "Status values 0/1/2 are adapter statuses, not Linux errno.",
+    "Malformed nanoseconds explicitly rejected; no raw-C equivalence outside normalized nanoseconds.",
+    "LP64 only; tv_nsec has signed-long 64-bit representation.",
+    "No implied settimeofday privilege, clock update, syscall, timer, or calendar validation."
+  ],
+  "borrowed_view_preconditions": [
+    "Caller supplies a coherent valid mutable view; declared length does not prove physical allocation or mapping.",
+    "Writable backing for admitted eight bytes and exclusive/nonconcurrent access under ordinary borrowed-view contract.",
+    "No raw pointer conversion, external import, allocator, atomic, IRQ or hardware operation."
+  ],
+  "observed": {
+    "source_only": true,
+    "static_result_separate": true,
+    "HIA_interpreter_calls": 0,
+    "compiler_calls": 0,
+    "object_calls": 0,
+    "native_calls": 0,
+    "guest_calls": 0
+  },
+  "catalog_changed": false,
+  "system_gate_closed": false
+}

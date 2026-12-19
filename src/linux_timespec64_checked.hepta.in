@@ -1,0 +1,87 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_timespec64_valid,native_linux_timespec64_valid_strict,native_linux_timespec64_valid_settod,native_linux_timespec64_to_ns_checked)
+fn native_linux_timespec64_valid(seconds_bits:u64,nanoseconds_bits:u64) -> (bool) effects() entry(start)
+block start(seconds_bits:u64,nanoseconds_bits:u64)
+  sign_limit:u64 = const() {"value":9223372036854775808}
+  unit:u64 = const() {"value":1000000000}
+  seconds_nonnegative:bool = compare.lt(seconds_bits,sign_limit)
+  nanoseconds_valid:bool = compare.lt(nanoseconds_bits,unit)
+  valid:bool = bool.and(seconds_nonnegative,nanoseconds_valid)
+  ret(valid)
+end
+fn native_linux_timespec64_valid_strict(seconds_bits:u64,nanoseconds_bits:u64) -> (bool) effects() entry(start)
+block start(seconds_bits:u64,nanoseconds_bits:u64)
+  seconds_limit:u64 = const() {"value":9223372036}
+  unit:u64 = const() {"value":1000000000}
+  seconds_valid:bool = compare.lt(seconds_bits,seconds_limit)
+  nanoseconds_valid:bool = compare.lt(nanoseconds_bits,unit)
+  valid:bool = bool.and(seconds_valid,nanoseconds_valid)
+  ret(valid)
+end
+fn native_linux_timespec64_valid_settod(seconds_bits:u64,nanoseconds_bits:u64) -> (bool) effects() entry(start)
+block start(seconds_bits:u64,nanoseconds_bits:u64)
+  seconds_limit:u64 = const() {"value":8277292036}
+  unit:u64 = const() {"value":1000000000}
+  seconds_valid:bool = compare.lt(seconds_bits,seconds_limit)
+  nanoseconds_valid:bool = compare.lt(nanoseconds_bits,unit)
+  valid:bool = bool.and(seconds_valid,nanoseconds_valid)
+  ret(valid)
+end
+fn native_linux_timespec64_to_ns_checked(output:mutbuf,seconds_bits:u64,nanoseconds_bits:u64) -> (u32) effects(write,trap) entry(shape)
+block shape(output:mutbuf,seconds_bits:u64,nanoseconds_bits:u64)
+  output_size:usize = buffer.len(output)
+  required:usize = const() {"value":8}
+  enough:bool = compare.ge(output_size,required)
+  branch enough normalized(output,seconds_bits,nanoseconds_bits) short_view()
+block normalized(n_output:mutbuf,n_seconds:u64,n_nanoseconds:u64)
+  nanoseconds_limit:u64 = const() {"value":1000000000}
+  nanoseconds_valid:bool = compare.lt(n_nanoseconds,nanoseconds_limit)
+  branch nanoseconds_valid sign(n_output,n_seconds,n_nanoseconds) invalid_nanoseconds()
+block sign(s_output:mutbuf,s_seconds:u64,s_nanoseconds:u64)
+  sign_mask:u64 = const() {"value":9223372036854775808}
+  zero:u64 = const() {"value":0}
+  sign_bit:u64 = bit.and(s_seconds,sign_mask)
+  nonnegative:bool = compare.eq(sign_bit,zero)
+  branch nonnegative positive(s_output,s_seconds,s_nanoseconds) negative(s_output,s_seconds,s_nanoseconds)
+block positive(p_output:mutbuf,p_seconds:u64,p_nanoseconds:u64)
+  positive_limit:u64 = const() {"value":9223372036}
+  too_high:bool = compare.ge(p_seconds,positive_limit)
+  branch too_high saturate_high(p_output) combine(p_output,p_seconds,p_nanoseconds)
+block negative(m_output:mutbuf,m_seconds:u64,m_nanoseconds:u64)
+  negative_limit_bits:u64 = const() {"value":18446744064486179580}
+  too_low:bool = compare.le(m_seconds,negative_limit_bits)
+  branch too_low saturate_low(m_output) combine(m_output,m_seconds,m_nanoseconds)
+block saturate_high(h_output:mutbuf)
+  maximum_bits:u64 = const() {"value":9223372036854775807}
+  jump output_start(h_output,maximum_bits)
+block saturate_low(l_output:mutbuf)
+  minimum_bits:u64 = const() {"value":9223372036854775808}
+  jump output_start(l_output,minimum_bits)
+block combine(c_output:mutbuf,c_seconds:u64,c_nanoseconds:u64)
+  units:u64 = const() {"value":1000000000}
+  seconds_scaled:u64 = int.mul.wrap(c_seconds,units)
+  combined_bits:u64 = int.add.wrap(seconds_scaled,c_nanoseconds)
+  jump output_start(c_output,combined_bits)
+block output_start(o_output:mutbuf,o_bits:u64)
+  first:u64 = const() {"value":0}
+  jump output_byte(o_output,o_bits,first)
+block output_byte(w_output:mutbuf,w_bits:u64,w_at:u64)
+  eight:u64 = const() {"value":8}
+  one:u64 = const() {"value":1}
+  index:usize = int.cast(w_at) {"mode":"wrap"}
+  value:u8 = int.cast(w_bits) {"mode":"wrap"}
+  _ = buffer.store(w_output,index,value)
+  next_bits:u64 = int.shr.checked(w_bits,eight)
+  next_at:u64 = int.add.wrap(w_at,one)
+  more:bool = compare.lt(next_at,eight)
+  branch more output_byte(w_output,next_bits,next_at) success()
+block success()
+  result:u32 = const() {"value":0}
+  ret(result)
+block short_view()
+  short_status:u32 = const() {"value":2}
+  ret(short_status)
+block invalid_nanoseconds()
+  invalid_status:u32 = const() {"value":1}
+  ret(invalid_status)
+end
