@@ -1,0 +1,348 @@
+{
+  "schema": "heptakernel.f11-normal-atomic-fence-tail-interface.v1",
+  "status": "SOURCE_ONLY_CONDITIONAL_TAIL_INTERFACE_NOT_RUN",
+  "evidence_level": "Written sufficient entry/ISA/environment premises and a fixed saved-data scope; no new tail checker, atomic instruction, fence, target or CPU execution has occurred.",
+  "derivation": {
+    "f12_normal_primitive_contract": "522a4eeb8b7ab77b69f53dd2760ffa20f61b7c65",
+    "f12_tail_checker": "3d9d5f57236b183f8df47764485b3e2c41935919",
+    "policy": "Only the explicitly cited normal CMPXCHG/MFENCE ISA assumptions are shared. The f11 source, original decoder evidence, frame, slots, offsets and no-CALL activation are specialized independently; no f12 runtime result is adopted."
+  },
+  "fixed_evidence": {
+    "whole_hia_source": {
+      "bytes": 85613,
+      "sha256": "60b55b74d0330d67d837aba12d56fc651db9f0a47efa36b9615c05b99ebb5bd5",
+      "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a"
+    },
+    "whole_object": {
+      "bytes": 73120,
+      "sha256": "8f2cc2c0af594f5cbaa94295727ee11fff6535a9dc777e892f02469a4f417469",
+      "git_blob": "ee8035b0ebab314f02a2bfa7f262f80721dd24bd"
+    },
+    "f11_function": {
+      "bytes": 2657,
+      "sha256": "e8cb5fddaf3fdf816d36e7bcbd86e8aba6b782443b133f4fb1d54e193309a808",
+      "git_blob": "8bba145527f2972924150e4f396132d20e67c4b9"
+    },
+    "function_source_offset": 22640,
+    "function_text_interval": [
+      18083,
+      20002
+    ],
+    "decoder_report": {
+      "bytes": 1119459,
+      "sha256": "e4777d7e037fe5ec69077d0e29911757fa9b755296b062948ece1e02eacbd812",
+      "git_blob": "8b58ec397e5e4be45fb1469dbef28a812cda8928"
+    },
+    "decoder_source": {
+      "bytes": 60763,
+      "sha256": "9dfcb1ba2da3b8aa769245b05dc61f8aadcd84f25077565c4fec213ac096933d",
+      "git_blob": "c7ef7a67c520923963621590a006937a3cc18cc8"
+    },
+    "decoder_original_execution": {
+      "bytes": 14889,
+      "sha256": "e61d9874166f78cb55d2ca560cadf539e6d577f6ff63635d67276e8a003a68c9",
+      "git_blob": "57153152d32e6a99458e7fcafa4c3374e9b594d4"
+    },
+    "decoder_original_terminal": "2198e4",
+    "decoder_stdout": {
+      "bytes": 1272,
+      "sha256": "5fe4a52b233dfdd9f80d671d578d64aca1c5f130f825ec29a4b65f904e23b619",
+      "git_blob": "7248325cbfdb0c50bc14f39eef848fbc23e74f0f"
+    },
+    "decoder_stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "source_algebra": "82699f7f53533d6bc198ced3b98f0cd144a0e5d6",
+    "pre_atomic_source_stage_READY": "410d9bec8a53ec1238d550f8727f6b95661496db",
+    "pre_atomic_current_status": "SOURCE_ONLY_NOT_RUN; no pre-LOCK actual result is adopted by this tail interface.",
+    "cmpxchg_bytes": {
+      "text_offset": 19811,
+      "raw_hex": "f0480fb10a",
+      "normal_fallthrough": 19816
+    },
+    "fence": {
+      "source_block": "success",
+      "source_operation": "x86.fence.mfence()",
+      "text_offset": 19879,
+      "expected_encoding": "0faef0"
+    },
+    "saved_data_scope": {
+      "instructions": 27,
+      "bytes": 146,
+      "intervals": [
+        [
+          19816,
+          19922
+        ],
+        [
+          19962,
+          20002
+        ]
+      ],
+      "excluded_invalid_interval": [
+        19922,
+        19962
+      ],
+      "selected_CFG_edges_expected": 28,
+      "returns": [
+        19921,
+        20001
+      ]
+    }
+  },
+  "domain": "a, e, d, q are arbitrary 64-bit bit patterns. The tail equality partition does not restrict q or e to sampled values.",
+  "cell": {
+    "name": "S",
+    "width_bytes": 8,
+    "endian": "little",
+    "address": "The same eight physical bytes reached by admitted translation of [a,a+8).",
+    "q": "Value read from S at this particular atomic event in the admitted history; not assumed equal to before, expected, entry memory, or later return-time memory."
+  },
+  "normal_cmpxchg64": {
+    "references": [
+      "CMPXCHG",
+      "LOCK",
+      "SYSTEM_LOCK"
+    ],
+    "encoding": "f0 48 0f b1 0a",
+    "form": "LOCK CMPXCHG qword ptr [RDX], RCX; implicit RAX",
+    "prestate": {
+      "RDX": "a",
+      "RAX": "e",
+      "RCX": "d"
+    },
+    "operation": "compare_exchange_old64(S,e,d)",
+    "cases": [
+      {
+        "when": "q==e",
+        "destination_write": "d",
+        "RAX": "q (equal to e)",
+        "ZF": 1
+      },
+      {
+        "when": "q!=e",
+        "destination_write": "q",
+        "RAX": "q",
+        "ZF": 0
+      }
+    ],
+    "permissions": "Full operand read/write authority is required on both outcomes; failed comparison is not a read-only operation.",
+    "flags": "CF/PF/AF/SF/OF are comparison results, not preserved input flags; a client may conservatively forget them.",
+    "registers": "For this exact normal instruction, every GPR other than RAX is unchanged; in particular RDX/RCX/RSP/RBP are unchanged.",
+    "control": "Normal fallthrough is five bytes in the admitted code mapping.",
+    "frame": "Only S is written as abstract program data by this event under physical separation. Paging metadata, caches, coherence traffic and other actors' actions are outside that frame statement.",
+    "derivation": "Equal case leaves RAX=e=q; unequal case loads q into RAX. Thus the normal returned old value is q in both cases.",
+    "qualification": "Paper instantiation of referenced ISA semantics only; no instruction, target or simulator execution."
+  },
+  "tail_entry": {
+    "text_offset": 19816,
+    "phase": "Immediately after normal completion of the single preceding LOCK CMPXCHG; LOCK itself is bound but not transferred by the planned checker.",
+    "RAX": "q",
+    "RBP": "P",
+    "RSP": "P-1712",
+    "other_GPRs": "RCX and RDX are forgotten; the tail may not read them before a covered write. No preservation claim for unrelated GPRs is needed by this tail model.",
+    "arithmetic_flags": {
+      "CF": "UNKNOWN",
+      "PF": "UNKNOWN",
+      "AF": "UNKNOWN",
+      "ZF": "UNKNOWN",
+      "SF": "UNKNOWN",
+      "OF": "UNKNOWN"
+    },
+    "private_qwords": [
+      {
+        "offset": -1040,
+        "bytes": 8,
+        "name": "afterword",
+        "value": "e",
+        "premise": "The pre-LOCK expected-value relation must separately establish this slot, and normal primitive/private ownership must preserve it."
+      },
+      {
+        "offset": -8,
+        "bytes": 8,
+        "name": "saved output pointer",
+        "value": "out"
+      },
+      {
+        "offset": 0,
+        "bytes": 8,
+        "name": "saved caller BP",
+        "value": "old_BP"
+      },
+      {
+        "offset": 8,
+        "bytes": 8,
+        "name": "incoming return address",
+        "value": "return_PC"
+      }
+    ],
+    "initially_unknown_cells": "seen[-1072], match[-1088], ok[-1104], retry[-1136] and padding are not initially assumed defined; covered stores must initialize every later read.",
+    "full_source_declaration_layout": {
+      "variables": 70,
+      "stride_bytes": 16,
+      "first_slot": -32,
+      "padding": "The unnamed -16 slot and inter-slot padding have no initialization or control semantics."
+    }
+  },
+  "normal_mfence": {
+    "references": [
+      "MFENCE",
+      "LOCK_ORDER",
+      "MEMORY_TYPES"
+    ],
+    "encoding": "0f ae f0",
+    "order": "Earlier program-order loads/stores of this processor become globally visible before later program-order loads/stores.",
+    "limits": [
+      "Not instruction-stream serialization or a ban on speculative cache fills.",
+      "Not another thread's read acknowledgement or a promise S still contains d.",
+      "No persistence, device completion, IRQ masking, preemption disabling, scheduling, fairness or complete-protocol guarantee is assigned."
+    ],
+    "completion": "Availability and normal completion remain premises; no return is inferred if this instruction or the remaining epilogue fails.",
+    "preservation": "The existing fence is retained; this draft does not justify removing it using LOCK ordering."
+  },
+  "scope": {
+    "documentation_only": true,
+    "new_tail_checker_calls": 0,
+    "old_method_calls": 0,
+    "compiler_calls": 0,
+    "CPU_or_emulator_target_calls": 0,
+    "object_loads": 0,
+    "guest_boots": 0,
+    "hardware_configuration_changes": 0,
+    "git_ref_updates": 0
+  },
+  "environment": {
+    "classification": "Explicit sufficient premises, not mappings, permissions or hardware facts proved by integer guards or saved object bytes.",
+    "execution": [
+      "Fixed admitted x86-64 code mapping, the required instruction features, and the stated 64-bit operand/stack model.",
+      "No transactional execution or abort semantics. CET shadow-stack is disabled; its extra memory/control state is not modeled.",
+      "Every step claimed normal actually completes normally. Fault/exception dispatch, VM exits, interrupt/preemption entry and asynchronous control transfers are outside the transition.",
+      "Uniform valid code/return addresses, stable translations and lifetimes, and non-wrapping address arithmetic are premises."
+    ],
+    "target_memory": [
+      "Ordinary coherent WB RAM, eight-byte aligned and wholly within one admitted cache line. MMIO, WC semaphores, non-coherent DMA and device/persistence protocols are excluded.",
+      "Every operand byte has effective read and write permission and a stable valid translation in the actual execution context.",
+      "S is physically disjoint from code, complete f11 activation and control cells, external arguments/results and other private proof-owned cells.",
+      "Any aliases preserve the same physical object, lifetime and consistent memory type. Different virtual addresses alone do not prove disjointness.",
+      "All concurrent participants use the same admitted eight-byte object and a compatible access discipline; no overlapping mixed-width accesses or non-temporal accesses to the semaphore cache line."
+    ],
+    "f11_stack": {
+      "relative_to": "f11 RBP P",
+      "frame_bytes": 1712,
+      "complete_activation_half_open": [
+        -1712,
+        16
+      ],
+      "includes": "f11 locals [-1712,0), saved caller BP [0,8) and incoming return word [8,16); this function has no CALL or helper child activation.",
+      "geometry_is_not_mapping_or_physical_separation": true,
+      "relevant_qword_intervals": [
+        [
+          -1040,
+          -1032
+        ],
+        [
+          -1072,
+          -1064
+        ],
+        [
+          -1088,
+          -1080
+        ],
+        [
+          -1104,
+          -1096
+        ],
+        [
+          -1136,
+          -1128
+        ],
+        [
+          -8,
+          0
+        ],
+        [
+          0,
+          8
+        ],
+        [
+          8,
+          16
+        ]
+      ],
+      "cell_model": "All modeled within-frame qword offsets are multiples of eight. Equal cells share exactly the same eight bytes; other listed cells are disjoint. Actual cross-region physical separation remains a premise."
+    },
+    "private_noninterference": [
+      "S is physically disjoint from the full f11 activation [-1712,16), admitted code, inputs, output bytes and other private proof-owned storage.",
+      "The external output qword and incoming argument regions are physically disjoint from the full activation and admitted code, and retain the stronger ownership premises of the source-only preproof.",
+      "The expected-value slot, saved output pointer, saved BP/return word, private frame, code and owned input/result regions are not changed by other actors or asynchronous activity during the claimed transition.",
+      "Virtual interval separation alone is not used to prove physical nonaliasing; S also requires full read/write authority on either CAS outcome."
+    ],
+    "concurrency": [
+      "Other actors may change S before or after the atomic event; q is selected by the memory history.",
+      "Code, private frames and input/result ownership are preserved; asynchronous interference with these invariants is excluded.",
+      "Exclusive S ownership for the whole call is an optional stronger premise, not a conclusion or a necessary premise for this individual event relation.",
+      "Successful CAS does not lock S until RET. Another actor may overwrite it before MFENCE or return."
+    ]
+  },
+  "f11_composition": {
+    "source_contract": "82699f7f53533d6bc198ced3b98f0cd144a0e5d6",
+    "definitions": {
+      "B": "before & 0xffffffff",
+      "G": "before >> 32",
+      "swapped": "(B XOR (1 << chosen)) OR (1 << depart)",
+      "e": "((G+1)<<32) | swapped",
+      "d": "((G+2)<<32) | B"
+    },
+    "precondition": "Source guards and route conditions must hold, and a separate pre-LOCK machine relation must establish RDX=a, RAX=e, RCX=d and frame[-1040]=e with the control/ownership state. The pending preproof is not adopted as an observed result.",
+    "source_Q": "The source primitive's opaque full-u64 seen value is instantiated as q only under the normal primitive assumption and this tail's proved transport, after the new checker is observed and reviewed.",
+    "expected_tail_routes": [
+      {
+        "when": "q==e",
+        "source_control": "success",
+        "normal_return": 0,
+        "required_fences": [
+          19879
+        ],
+        "RET": 19921,
+        "source_result_variable": "ok",
+        "source_result_slot": -1104,
+        "cell_at_event": "d",
+        "cell_at_return": "Unconstrained under the admitted shared-cell history."
+      },
+      {
+        "when": "q!=e",
+        "source_control": "stale",
+        "normal_return": 66,
+        "required_fences": [],
+        "RET": 20001,
+        "source_result_variable": "retry",
+        "source_result_slot": -1136,
+        "cell_at_event": "q writeback",
+        "cell_at_return": "Unconstrained under the admitted shared-cell history."
+      }
+    ],
+    "exact_tail_state_to_establish": {
+      "seen": "frame[-1072]=q",
+      "match": "frame[-1088] is the normalized 64-bit 0/1 word for q==e",
+      "expected_preserved": "frame[-1040]=e",
+      "output": "Exactly one full output qword store of 0 or 66 through the preserved saved pointer.",
+      "controls": "LEAVE restores old_BP from [P,P+8); RET consumes return_PC from [P+8,P+16); normal post-RET RSP=P+16.",
+      "fresh_flag_origins": [
+        {
+          "consumer": 19840,
+          "flag": "ZF",
+          "writer": 19837
+        },
+        {
+          "consumer": 19863,
+          "flag": "ZF",
+          "writer": 19860
+        }
+      ]
+    },
+    "excluded": "The invalid return-65 route, all pre-LOCK computation, actual CAS/fence execution, physical linearizability and complete f11/caller/runtime admission are not proved by this tail checker.",
+    "later_failure": "If CAS commits and a later fence, result store or epilogue fails, no normal return, unchanged shared cell or automatic rollback is asserted."
+  }
+}
