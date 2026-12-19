@@ -33,6 +33,22 @@ packet and staging context even when the statx unit rejects. This source
 candidate still requires profile/compiler, object and runtime qualification;
 the existing default frame and component-scope counts are unchanged.
 
+The [PIT timespec64 source candidate](src/x86_apic_pit_reference_timespec64.hepta.in)
+preserves all twelve original PIT/APIC functions and connects checked time64
+admission to the full existing f11 result. Its [sole static result and independent review](validation/apic-pit-reference-timespec64-source-8180/actual-01/independent-review/root-adoption.json)
+cover 58,977 integer intervals, 176,931 endpoint/midpoint comparisons,
+1,377 admission vectors and nine refusal controls; all sixteen complete checker
+input pairs match. Admission accepts 857,372 through 50,285,706 nanoseconds.
+The original 1,024-cycle latch tolerance and iteration-count poll budget remain;
+this result establishes neither elapsed-time minimum nor device qualification.
+
+The [TCPv6 epoch-formula source candidate](validation/tcp6-retransmit-epoch-formula-source-8180/root-adoption.json)
+replaces seven returned epoch constants with bounded arithmetic while preserving
+the total result for all u64 inputs and seventeen other complete functions.
+Its 32-second and default 60-second thresholds are 649 and 1,215 epochs.
+A separate rolling-clock source revision is required to remove the existing
+512-record stopping limit; formula equivalence alone does not extend clock life.
+
 | Component | Actual finite validation | Contract and evidence |
 | --- | ---: | --- |
 | Bitmap zero/fill | 3,842 calls | [Word-rounded mutable view](docs/linux-bitmap-initialize.md) |
@@ -78,9 +94,10 @@ A new [checked Linux time64 source](src/linux_timespec64_checked.hepta.in)
 adds four HIA functions for validity bounds and checked nanosecond conversion.
 Its [complete static result](validation/linux-timespec64-checked-source-8180/README.md)
 checks 16 blocks, 45 operations, exact Linux saturation boundaries, eight-byte
-output confinement and six source-refusal cases. This source has not been
-compiled or connected to production callers; the existing 29 indexed component
-scopes and all seventeen whole-system gates are unchanged.
+output confinement and six source-refusal cases. Its validity predicate is now
+composed by declaration-only copying into the separate PIT source candidate below.
+Compilation and production-caller activation remain open; the existing 29 indexed
+component scopes and all seventeen whole-system gates are unchanged.
 
 The actual source caller in `src/x86_native_ready_claim.hepta` now follows
 `f0 → f2 → f3`, using the qualified ready selector and Linux `fls64`
