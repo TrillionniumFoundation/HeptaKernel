@@ -1,0 +1,140 @@
+{
+  "schema": "heptakernel.ordinary32-data-ci-hard-deadline-source-relation.v1",
+  "before": {
+    "bytes": 25594,
+    "sha256": "c809adf5b7cb84965e4bb672901f6170fd16706797a455a126ee01485ab93ee0",
+    "git_blob": "3ab6f7e6a4edfcb39f574414157cefa7bbeeb973"
+  },
+  "after": {
+    "bytes": 26245,
+    "sha256": "3e00e5eec4dc801abd65352e8860eac80907f610f4fc2cde951b9ebe47715355",
+    "git_blob": "165a20268532a6bb1bdded19685b3300d043b7c2"
+  },
+  "patches": [
+    {
+      "before": "import sys\nimport traceback\n",
+      "after": "import sys\nimport time\nimport traceback\n"
+    },
+    {
+      "before": "def limits():\n    resource.setrlimit(resource.RLIMIT_CPU, (120, 120))\n    resource.setrlimit(resource.RLIMIT_AS, (536870912, 536870912))\n    resource.setrlimit(resource.RLIMIT_FSIZE, (8388608, 8388608))\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    def timeout(signum, frame):\n        raise TimeoutError(\"ordinary32 data-only outer deadline\")\n    signal.signal(signal.SIGALRM, timeout)\n    signal.alarm(LIMITS[\"work_seconds\"])\n",
+      "after": "def limits():\n    resource.setrlimit(resource.RLIMIT_CPU, (120, 120))\n    resource.setrlimit(resource.RLIMIT_AS, (536870912, 536870912))\n    resource.setrlimit(resource.RLIMIT_FSIZE, (8388608, 8388608))\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    hard_deadline = time.monotonic() + LIMITS[\"wall_seconds\"]\n    # Kernel default termination is not a Python exception and cannot be\n    # swallowed by the restorer's or exporter's exception handlers.\n    signal.signal(signal.SIGALRM, signal.SIG_DFL)\n    signal.setitimer(signal.ITIMER_REAL, max(0.001, hard_deadline - time.monotonic()))\n    return hard_deadline\n\n\ndef work_time(hard_deadline):\n    need(time.monotonic() < hard_deadline - LIMITS[\"retention_seconds\"],\n         \"work window exhausted; preserve first result\")\n\n\ndef preservation_time(hard_deadline):\n    remaining = min(LIMITS[\"retention_seconds\"], hard_deadline - time.monotonic())\n    if remaining <= 0:\n        os._exit(124)\n    signal.setitimer(signal.ITIMER_REAL, remaining)\n"
+    },
+    {
+      "before": "    attempts, stage = [], \"admit\"\n    limits()\n",
+      "after": "    attempts, stage = [], \"admit\"\n    hard_deadline = limits()\n"
+    },
+    {
+      "before": "        request, rows, inputs = admit(repo)\n        report[\"inputs_before\"] = rows\n",
+      "after": "        request, rows, inputs = admit(repo)\n        work_time(hard_deadline)\n        report[\"inputs_before\"] = rows\n"
+    },
+    {
+      "before": "        need(code == 0 and error is None, \"first restorer execution failed\")\n        stage = \"verify-saved-data\"\n",
+      "after": "        need(code == 0 and error is None, \"first restorer execution failed\")\n        work_time(hard_deadline)\n        stage = \"verify-saved-data\"\n"
+    },
+    {
+      "before": "        signal.alarm(0)\n        signal.alarm(LIMITS[\"retention_seconds\"])\n",
+      "after": "        preservation_time(hard_deadline)\n"
+    },
+    {
+      "before": "        finally:\n            signal.alarm(0)\n    print(json.dumps(",
+      "after": "    print(json.dumps("
+    },
+    {
+      "before": "\"report\": \"ci-report.json\", \"subject_calls\": 0}, sort_keys=True))\n    return 0",
+      "after": "\"report\": \"ci-report.json\", \"subject_calls\": 0}, sort_keys=True), flush=True)\n    signal.setitimer(signal.ITIMER_REAL, 0)\n    return 0"
+    },
+    {
+      "before": "    limits()\n    request, rows, inputs = admit(repo)\n",
+      "after": "    hard_deadline = limits()\n    request, rows, inputs = admit(repo)\n"
+    },
+    {
+      "before": "    for name in EXPORTS:\n        try:\n",
+      "after": "    for name in EXPORTS:\n        work_time(hard_deadline)\n        try:\n"
+    },
+    {
+      "before": "        except BaseException as exc:\n            missing.append",
+      "after": "        except Exception as exc:\n            missing.append"
+    },
+    {
+      "before": "    signal.alarm(0)\n    return 1 if missing else 0",
+      "after": "    signal.setitimer(signal.ITIMER_REAL, 0)\n    return 1 if missing else 0"
+    },
+    {
+      "before": "        report[\"recovery\"] = validate_recovery(scene, inputs)\n        need(not attempts",
+      "after": "        report[\"recovery\"] = validate_recovery(scene, inputs)\n        work_time(hard_deadline)\n        need(not attempts"
+    },
+    {
+      "before": "flush=True)\n    signal.setitimer(signal.ITIMER_REAL, 0)\n    return 0",
+      "after": "flush=True)\n    return 0"
+    },
+    {
+      "before": "    signal.setitimer(signal.ITIMER_REAL, 0)\n    return 1 if missing else 0",
+      "after": "    return 1 if missing else 0"
+    }
+  ],
+  "exact_forward": true,
+  "exact_inverse": true,
+  "source_checks": {
+    "kernel_default_SIGALRM": true,
+    "absolute_monotonic_deadline": true,
+    "preservation_min_remaining": true,
+    "no_timer_disarm": true,
+    "no_python_alarm_exception_handler": true,
+    "export_catches_only_data_exceptions": true
+  },
+  "deadline_arithmetic_model": [
+    {
+      "elapsed": 0,
+      "work_checkpoint_admitted": true,
+      "preservation_seconds": 15,
+      "hard_stop": false,
+      "never_extends_original_deadline": true
+    },
+    {
+      "elapsed": 90,
+      "work_checkpoint_admitted": true,
+      "preservation_seconds": 15,
+      "hard_stop": false,
+      "never_extends_original_deadline": true
+    },
+    {
+      "elapsed": 105,
+      "work_checkpoint_admitted": false,
+      "preservation_seconds": 15,
+      "hard_stop": false,
+      "never_extends_original_deadline": true
+    },
+    {
+      "elapsed": 106,
+      "work_checkpoint_admitted": false,
+      "preservation_seconds": 14,
+      "hard_stop": false,
+      "never_extends_original_deadline": true
+    },
+    {
+      "elapsed": 119.999,
+      "work_checkpoint_admitted": false,
+      "preservation_seconds": 0.0010000000000047748,
+      "hard_stop": false,
+      "never_extends_original_deadline": true
+    },
+    {
+      "elapsed": 120,
+      "work_checkpoint_admitted": false,
+      "preservation_seconds": 0,
+      "hard_stop": true,
+      "never_extends_original_deadline": true
+    },
+    {
+      "elapsed": 121,
+      "work_checkpoint_admitted": false,
+      "preservation_seconds": 0,
+      "hard_stop": true,
+      "never_extends_original_deadline": true
+    }
+  ],
+  "source_invocations": 0,
+  "actual_timer_executions": 0,
+  "archive_decompressions": 0,
+  "subject_calls": 0
+}

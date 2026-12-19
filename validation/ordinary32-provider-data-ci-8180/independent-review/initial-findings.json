@@ -1,0 +1,57 @@
+{
+  "schema": "heptakernel.ordinary32-data-ci-independent-findings.v1",
+  "status": "SOURCE_REVISION_REQUIRED",
+  "source": {
+    "path": "tools/validate_ordinary32_provider_data_once.py",
+    "mode": "100644",
+    "bytes": 25594,
+    "sha256": "c809adf5b7cb84965e4bb672901f6170fd16706797a455a126ee01485ab93ee0",
+    "git_blob": "3ab6f7e6a4edfcb39f574414157cefa7bbeeb973"
+  },
+  "request": {
+    "path": "validation/ordinary32-provider-data-ci-8180/request.json",
+    "mode": "100644",
+    "bytes": 4878,
+    "sha256": "ecc82ec59ed273b0fd5da80af3e937116dd2702c6365f15e4a7c43e9ddf298da",
+    "git_blob": "0c621ca9d9f582dc3c985f795ede822b4cb9a650"
+  },
+  "inactive_workflow": {
+    "path": "validation/ordinary32-provider-data-ci-8180/activate-workflow.yml.in",
+    "mode": "100644",
+    "bytes": 3002,
+    "sha256": "fc4134ce4e84a2914bc5571fd31f0e43faf61466fe0631ddafbe26d22ca6f462",
+    "git_blob": "2485f2f1b5934cc07c3c823e55f17c960e2a3c92"
+  },
+  "reviewed_whole_source": true,
+  "findings": [
+    {
+      "id": "O32-CI-PEER-01",
+      "area": "overall wall deadline and retention/export exception handling",
+      "observation": "limits() schedules a one-shot SIGALRM after105s and its handler raises TimeoutError. The nested restorer catches Exception; export_saved catches BaseException for each selected file. Either can consume that alarm without leaving an armed overall hard timer. execute finally then schedules another full15s from entry rather than remaining time to an absolute120s deadline.",
+      "consequence": "The source does not strictly enforce the advertised105+15<=120 wall envelope. Export can convert a timeout to MISSING and continue with the one-shot timer consumed. CPU120 and job5min still bound different resources; neither proves the requested120s wall bound.",
+      "requested_change": "Track an absolute monotonic total deadline. Preserve an uncatchable final hard stop after a soft work timeout. Bound retention by both15s and the remaining total lifetime. Apply an effective hard total timer to export-only as well. Hard-stop/nonzero/missing original terminal must continue to reject handoff.",
+      "status": "OPEN_SOURCE_FINDING",
+      "execution_basis": "Source control-flow analysis only; no Python or signal experiment executed."
+    }
+  ],
+  "positive_source_observations": [
+    "Complete fixed five-role/request/Python executable reads before/after.",
+    "Exactly one same-process runpy invocation with source binding, explicit SystemExit interpretation, complete redirected streams and start/terminal data.",
+    "Execution audit rejects listed process-launch and ctypes events.",
+    "Restorer report, all1583 member receipts and all33 data copies independently checked.",
+    "Exporter reads all six selected files before first file frame, caps total raw bytes and rereads after complete framing; it contains no restorer invocation.",
+    "Job/server terminal, complete transport and separate qualification checks remain mandatory."
+  ],
+  "executions": {
+    "Python": 0,
+    "archive": 0,
+    "compiler": 0,
+    "linker": 0,
+    "gate": 0,
+    "native": 0,
+    "guest": 0,
+    "workflow_dispatch": 0
+  },
+  "ref_updates": 0,
+  "boundary": "This finding affects only the new unactivated CI draft, not the already reviewed restorer/preparer/emitter source packet."
+}

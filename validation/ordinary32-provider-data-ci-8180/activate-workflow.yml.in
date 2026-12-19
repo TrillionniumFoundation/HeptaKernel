@@ -1,0 +1,72 @@
+name: Ordinary32 provider data recovery once
+
+on:
+  push:
+    branches:
+      - codex/hia-shared-vm-8180
+    paths:
+      - .github/workflows/ordinary32-provider-data-once.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ordinary32-provider-data-recovery-8180-01
+  cancel-in-progress: false
+
+jobs:
+  finite-data-recovery:
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read exact committed inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/ordinary32-provider-data-once.yml
+            tools/validate_ordinary32_provider_data_once.py
+            tools/restore_ordinary32_providers.py
+            validation/ordinary32-provider-data-ci-8180/request.json
+            validation/native-disk-init-runtime-20261211/cache-evidence.tar.xz
+            validation/native-disk-init-runtime-20261211/cache-artifact-index.json
+            validation/ordinary32-provider-recovery-8180/recovery-dependencies.json
+      - name: Restore original providers once as data
+        shell: bash
+        env:
+          ORDINARY32_REQUEST_BYTES: '5302'
+          ORDINARY32_REQUEST_SHA256: '37d986464919ee260be8bc90754835e83b7bbc25b21778fd5f636eed2c1f9afc'
+          ORDINARY32_REQUEST_GIT_BLOB: '0bd79ea0c998b22b87c61e51a67fdb2416988f81'
+          ORDINARY32_SCENE: ${{ runner.temp }}/heptakernel-ordinary32-provider-data-8180-01
+        run: |
+          set -euo pipefail
+          umask 077
+          /usr/bin/python3 -I -S -B tools/validate_ordinary32_provider_data_once.py --repo "$GITHUB_WORKSPACE" --scene "$ORDINARY32_SCENE"
+      - name: Export complete saved reports streams and gate data
+        if: ${{ always() }}
+        shell: bash
+        env:
+          ORDINARY32_REQUEST_BYTES: '5302'
+          ORDINARY32_REQUEST_SHA256: '37d986464919ee260be8bc90754835e83b7bbc25b21778fd5f636eed2c1f9afc'
+          ORDINARY32_REQUEST_GIT_BLOB: '0bd79ea0c998b22b87c61e51a67fdb2416988f81'
+          ORDINARY32_SCENE: ${{ runner.temp }}/heptakernel-ordinary32-provider-data-8180-01
+        run: |
+          set -euo pipefail
+          umask 077
+          /usr/bin/python3 -I -S -B tools/validate_ordinary32_provider_data_once.py --repo "$GITHUB_WORKSPACE" --scene "$ORDINARY32_SCENE" --export-only
+      - name: Preserve the complete original data-only scene
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        env:
+          ORDINARY32_SCENE: ${{ runner.temp }}/heptakernel-ordinary32-provider-data-8180-01
+        with:
+          name: ordinary32-provider-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.ORDINARY32_SCENE }}
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
+          overwrite: false
