@@ -1,0 +1,17 @@
+# Final corrected f10 callee observer preparation
+
+This packet binds observer d2215eb65cea72ce352d446ed62cb850ff79be91, module edf5a4c565f402ad67255017ba0a9b705d3670ae, plan 33b1abf35e0a5870fa940e4eba416298ae948b1e and recipe 205d86e2e55089ffb2ca9f4cc3eec05a0eba3c5d to a fresh l-03 scene. The module and observer have not been invoked. ROOT must issue a separate first-observation gate.
+
+The module's only semantic-interface correction is an exact typed-constant comparison for the five f12 invalid records. It retains complete kind/width/value structure, all other case checks, full-u64 witnesses, frame/write checks and strong premises. The new observer retains the explicit old_module_calls=1/new_module_calls=0 provenance and differs from cfd478 only by its fresh ROOT path. K's complete module/schema review is READY 1e1f6268226b86d7032e3a8f5f85c89fe4aa128a; final observer/plan/recipe addendum is READY 95a89bf038e4d9ff5fb2f15298b2ac8a347a6126, report d8274fee335613b6487d72639fc05be3caa4c5e6.
+
+The final plan restores the observer's required fixed-first-f10-callee-composition name. Relative to the original adopted40f8 plan, only the module/revision/module-peer identities and aggregate byte count change. All ten producer contracts, three independent actual contracts, four host identities, finite controls and budgets remain fixed. There are 45 saved inputs totaling 19,479,756 bytes and 51 observer before/after files including self, plan and hosts.
+
+New pure preparation 427832 ran once: initial 2a9bc7/session27994, original terminal 7a9ba1 exit0. Before copying it now explicitly checks the observer's fixed plan schema/name. It wrote 47 regular0600 copies totaling 19,552,289 bytes; all source/copy/host after-reads matched. Only AST parsing of 24 module and 28 observer function declarations and 13 literal original-schema bindings occurred. The complete report 4b4f239ccb8c3ae42396842b744008993919b367 is78,393 bytes; stdout 397 B and empty stderr are preserved. No preparation failure marker exists.
+
+The separate new read-only capture e51358 exit0 retained every preparation output, checked all 47 new copies against exact identities and original stat records, and confirmed data-01 and both observation streams absent. Its full original tool output is retained. Bootstrap 5f1440 and the exclusive new-directory creation7b2e9e are also preserved.
+
+Historical evidence is unchanged: actual-01 READY e3146de7a14d25f7a31a88be75c5038f4b1b127a retains b893db exit1 and no complete composition result; plan-name-mismatch READY 803d5bb8c94ee990886fda3372ad0278c536e9f0 retains l-02's successful limited preparation but ineligible plan and zero observer calls. Neither old scene is overwritten or replayed.
+
+Any future observation must use the exact frozen205d command/exec options once after ROOT's new gate. It permits three finite predicate controls and one full composition attempt, with 45 s work/60 s hard process/65 s outer KILL limits. A usable result requires the unique original exit0 terminal, complete streams,26 conditional entries, all 51 unchanged after-reads and no independent failure marker. Failure or unknown dispatch stops that version; no retry is authorized here.
+
+All original caller and callee premises remain explicit. This packet does not establish target execution, valid physical mappings, hardware atomic/fence behavior, concurrent interference freedom, interrupts, guest behavior or whole-kernel correctness. No old author/checker/decoder, compiler, target, owner/loading path, guest or ref update was invoked.
