@@ -1,0 +1,193 @@
+{
+  "schema": "heptakernel.linux-ns-time-pair-independent-review.v1",
+  "status": "PASS_SOURCE_AND_PURE_DATA_REVIEW",
+  "reviewer": "/root/ordinary32_recovery",
+  "source": {
+    "path": "src/linux_ns_time_pair.hepta.in",
+    "bytes": 3657,
+    "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+    "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+  },
+  "checker": {
+    "path": "tools/verify_linux_ns_time_pair_source.js",
+    "bytes": 39816,
+    "sha256": "e07eeea96ad92f4b75456bb20eb55e029567b5d608fe002142e699f259fd240f",
+    "git_blob": "49116ae80d09b3099676af508f8fa8e1c4194b03"
+  },
+  "public_driver": {
+    "path": "tools/check_linux_ns_time_pair_source_data.cjs",
+    "bytes": 4440,
+    "sha256": "02ed6df7c5c2d290d6c99e50921ffc5db97830e2386730b73168d6af2c2ada9c",
+    "git_blob": "27dc3708a09c255b1452b749efb179bff67a06ea"
+  },
+  "author_results": {
+    "initial": {
+      "bytes": 28021,
+      "sha256": "c14dad1e8e2d21dc55b23b3191bcb62f51cc8dd0a9affa426bc6ab5e51ff2334",
+      "git_blob": "11d2327ef2980e623a5a8b36ff5ad043c92c7c67"
+    },
+    "public_driver": {
+      "bytes": 28207,
+      "sha256": "c6542d0c95d49d724442650dff53252247b500158c08334217f082309d8550a7",
+      "git_blob": "b75fb9be4ddc378bd2459d23a62c7c2451954fdb"
+    },
+    "entire_core_result_structures_equal": true,
+    "public_driver_not_reexecuted_by_reviewer": true
+  },
+  "upstream": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "whole_files": [
+      {
+        "path": "kernel/time/time.c",
+        "bytes": 27895,
+        "sha256": "ebeaf97b1314be4bcc8c9f8e1f6755e5992317e74139d5f7c14d94313ea41b3e",
+        "git_blob": "079ab34f61db66f9c71eb1ac59c7ee54f40d2839"
+      },
+      {
+        "path": "include/linux/time64.h",
+        "bytes": 4793,
+        "sha256": "4cc08243de589f85df68411aa998af561e77fb7c3ed024dfc2ed7738606ce1b1",
+        "git_blob": "9934331c7b86b7fb981c7aec0494ac2f5e72977e"
+      },
+      {
+        "path": "include/vdso/time64.h",
+        "bytes": 426,
+        "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834",
+        "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb"
+      },
+      {
+        "path": "include/uapi/linux/time_types.h",
+        "bytes": 1292,
+        "sha256": "45f5bd4a2412fe6c1f1415a1e00e8521ad45f37117ab7dd1e9fafd7f922b224a",
+        "git_blob": "03a0d8aaadca59152e84f4b461759846423b898a"
+      }
+    ],
+    "semantic_scope": "Both conversion functions in time.c and all three supplied headers; unrelated time.c functions are outside this semantic review."
+  },
+  "findings": [],
+  "source_reasoning": {
+    "input_domain": "Every u64 bit pattern represents exactly one s64 nanosecond value.",
+    "negative_identity": "For n<0, complement(bits(n))=-n-1=q*10^9+r with 0<=r<10^9. The source emits signed seconds -(q+1), nanoseconds 10^9-1-r. Recombination equals n, including INT64_MIN without signed abs.",
+    "nonnegative_identity": "For n>=0, division and remainder by 10^9 give normalized seconds and nanoseconds.",
+    "private_scale": "Only two declared public wrappers call the private helper; their exact scales are 1 and 1000.",
+    "microseconds_identity": "floor(n/1000) represented in seconds and normalized microseconds equals the normalized nanosecond pair with its subsecond field divided by 1000.",
+    "seconds_range": [
+      "-9223372037",
+      "9223372036"
+    ],
+    "nanoseconds_range": [
+      "0",
+      "999999999"
+    ],
+    "microseconds_range": [
+      "0",
+      "999999"
+    ],
+    "short_view": "buffer.len<16 reaches status 2 before a store.",
+    "full_view": "Eight iterations write indices 0..7 and 8..15 once each, then return status 0; additional capacity remains unchanged.",
+    "wire_format": "Two little-endian 64-bit fields: signed seconds and nonnegative subsecond field.",
+    "ABI_assumption": "LP64 legacy timeval only; old 32-bit timeval and arbitrary host layouts are excluded.",
+    "algebraic_domain_argument_is_distinct_from_exhaustive_execution": true
+  },
+  "checker_review": {
+    "complete_read_through_exact_assembly_parts": true,
+    "reviewed_parts_equal_entire_frozen_checker": true,
+    "complete_input_identity_binding": true,
+    "all_source_lines_consumed": true,
+    "typed_SSA_CFG_private_call_closure": true,
+    "decimal_const_directly_to_BigInt": true,
+    "numeric_attributes_through_Number": false,
+    "functions": 3,
+    "blocks": 10,
+    "source_operations": 39,
+    "opcode_types": 15,
+    "actual_AST_data_interpreter": true,
+    "separate_signed_Euclidean_oracle": true,
+    "full_allocation_and_write_indices_checked": true,
+    "per_case_steps_limit": 512,
+    "cases_limit": 60000,
+    "trace_bytes_limit": 16777216,
+    "negative_control_source_and_diagnostics_read": 14,
+    "public_driver_complete_read": true,
+    "public_driver_pins_checker_and_rereads_inputs_and_self": true,
+    "author_package_README_reviewed": false
+  },
+  "observed_data": {
+    "author_cases_per_report": 37176,
+    "author_unique_words": 12700,
+    "author_compared_allocation_bytes": 3005824,
+    "author_stores": 463744,
+    "author_maximum_steps": 154,
+    "author_negative_controls": 14,
+    "author_all_blocks_reached": true,
+    "reviewer_mathematical_projection": {
+      "signed_values": 2766,
+      "arithmetic_pairs": 5532,
+      "whole_buffers": 232344,
+      "short_views": 177024,
+      "full_views": 55320,
+      "transcript_sha256": "13f8c45230eaaba1a0bf117248bd22bb55efc2564be7fe4e93e529f914f44043",
+      "HIA_interpretation": false
+    },
+    "reviewer_actual_AST_samples": {
+      "cases": 150,
+      "short_views": 60,
+      "full_views": 90,
+      "view_base": 5,
+      "lengths": [
+        0,
+        15,
+        16,
+        17,
+        79
+      ],
+      "all_blocks_reached": 10,
+      "all_opcode_types_reached": 15,
+      "transcript_sha256": "8167733e8b9093181ef76b11c3e30c6cc042b77378027c92bfc9b568b7b8e203"
+    },
+    "author_full_suite_reexecuted_by_reviewer": false
+  },
+  "expected_metadata": {
+    "bytes": 672,
+    "sha256": "579bef0c7ba4cb7b20b2b9fc07ec8d7e24ab7597e41cfa2c304de95464f90d22",
+    "git_blob": "a66b14c3c955e3ccc75d9468ba04e13068a8fb63",
+    "records": 2,
+    "source_parameters": [
+      7,
+      1
+    ],
+    "result_type": 3,
+    "effects": 12,
+    "contract": 1,
+    "imports": 0,
+    "whole_bytes_independently_serialized_and_hashed": true,
+    "prediction_not_native_ABI_observation": true
+  },
+  "reviewer_execution": {
+    "mathematical_projection_Node_runs": 1,
+    "restricted_AST_sample_Node_runs": 1,
+    "Python": 0,
+    "HIA_compiler": 0,
+    "C_compiler": 0,
+    "native_subjects": 0,
+    "linker": 0,
+    "guest": 0,
+    "ref_updates": 0,
+    "old_native_paths_resumed": false
+  },
+  "qualification": {
+    "source_and_finite_data_review": true,
+    "full_2pow64_domain_exhaustively_run": false,
+    "compiler_lowering_correctness": false,
+    "native_runtime": false,
+    "actual_caller_adoption": false,
+    "full_linux_acceptance": false
+  },
+  "separate_original_compilation_peer": {
+    "path": "validation/scalar-candidate-compilation-independent-review-8180/READY.json",
+    "git_blob": "c96eb4fd9a232de78863b31c47a92a629ff8f324",
+    "bytes": 2106
+  },
+  "artifact_note": "Reviewer methods are retained exactly as executed against the author staging layout. The public reproducible entry is the separately reviewed author driver."
+}

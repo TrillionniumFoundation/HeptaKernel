@@ -1,0 +1,105 @@
+{
+  "schema": "heptakernel.linux-ns-time-pair-c11-fixture-source-peer.v1",
+  "status": "SOURCE_REVIEW_PASS_RUNTIME_UNOBSERVED",
+  "reviewer": "ordinary32_prepare",
+  "author_ready": {
+    "path": "validation/linux-ns-time-pair-c11-fixture-8180/READY.json",
+    "bytes": 2425,
+    "sha256": "677291793c063c6c56fa07a8fa9c50004b2cac455cc2e6cc978e3355714b803c",
+    "git_blob": "afa88d25e3c162aa0703fcdbf65ad1fb027b1bf5"
+  },
+  "reviewed_complete_files": [
+    {
+      "path": "tests/linux_ns_time_pair_fixture.c",
+      "mode": "100644",
+      "bytes": 17682,
+      "sha256": "df40ff9813519b90d06667137395687d0f2c29428b5dd74b7870bc6a8baa9c46",
+      "git_blob": "f9c53de67352dc1f6d81c7c006ed740656727ac7"
+    },
+    {
+      "path": "validation/linux-ns-time-pair-c11-fixture-8180/expected-recipe.json",
+      "mode": "100644",
+      "bytes": 8758,
+      "sha256": "d24dc5040447ca6f0c924a31e4debd9532ed1aa49f00d4197d6658abccc78324",
+      "git_blob": "8a0a57d38364d6da7357a6bcc52b8c88fe3e392b"
+    },
+    {
+      "path": "validation/linux-ns-time-pair-c11-fixture-8180/README.md",
+      "mode": "100644",
+      "bytes": 10685,
+      "sha256": "6b46ef0060d5975240946aaeaca71caf2737d306a578948dd405b16abf6104ce",
+      "git_blob": "9a6d101869ec4b9ec16407c63b4b6dbaa3550594"
+    },
+    {
+      "path": "validation/linux-ns-time-pair-c11-fixture-8180/manifest.json",
+      "mode": "100644",
+      "bytes": 3048,
+      "sha256": "d670d01f3100ed12e0df6a589438bd42a8fa2c0241309228160489e5fe2f4594",
+      "git_blob": "0f3fa31e151c68ed0b4fb24adb679adcebc773e7"
+    }
+  ],
+  "source": {
+    "path": "src/linux_ns_time_pair.hepta.in",
+    "bytes": 3657,
+    "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+    "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+  },
+  "whole_text_read": true,
+  "whole_local_text_identities_match_author_ready": true,
+  "findings": [],
+  "remaining_source_blockers": 0,
+  "semantic_review": [
+    {
+      "topic": "Oracle range and signed behavior",
+      "conclusion": "u64 to signed128 conversion is representable; subtracting 2^64 reconstructs signed64. Division/remainder use nonzero 10^9. Floor adjustment, invariant multiplication and all intermediates stay in signed128. No negation of INT64_MIN and no out-of-range u64-to-i64 cast."
+    },
+    {
+      "topic": "Return encoding",
+      "conclusion": "Signed128 seconds convert to u64 modulo 2^64. Explicit byte stores encode LE fields without alignment-dependent integer dereferences. Normalized remainder/1000 agrees with floor of the entire signed input to microseconds."
+    },
+    {
+      "topic": "Project ABI",
+      "conclusion": "Both declarations have u32 result and actual byte pointer, size_t length, u64 word, matching the selected LP64 SysV mutable-view ABI and observed logical ELF export names. Upper return-register bits are explicitly outside scope."
+    },
+    {
+      "topic": "Allocation coverage",
+      "conclusion": "Real aligned 135-byte storage contains the advertised view at 32+skew for skew 0,1,7. At least 32 allocated bytes surround 64-byte capacity. All 135 bytes are compared against an independently prepared expected array after each single target call; short lengths require no changed byte."
+    },
+    {
+      "topic": "Finite enumeration",
+      "conclusion": "Retained duplicate vector entries, two exports, twenty lengths and three skews give the declared future totals. All second-boundary source expressions use signed128 and fit signed64 before conversion. Unsigned random/pattern arithmetic has defined wrap/shift behavior."
+    },
+    {
+      "topic": "Failure and observation boundary",
+      "conclusion": "Oracle sanity precedes target calls; first mismatch returns failure. Final counts and output I/O are checked. Source packet labels future command and stdout as expected only; no test pass is claimed."
+    }
+  ],
+  "actual_data_only_checks": {
+    "method": "Pure V8 exact-integer arithmetic over the literal source inventory; no C parsing, translation, interpreter or target invocation.",
+    "second_boundary_values": 143,
+    "all_second_boundaries_in_s64": true,
+    "minimum_boundary": "-9223372036001000001",
+    "maximum_boundary": "9223372036001000001",
+    "length_skew_shapes": 60,
+    "all_allocated_shapes_and_canary_minima_valid": true,
+    "vector_entries": 2607,
+    "expected_future_calls": 312840,
+    "expected_future_short_calls": 250272,
+    "expected_future_success_calls": 62568,
+    "whole_text_identities_checked": 4
+  },
+  "reviewer_execution": {
+    "c_compiler_invocations": 0,
+    "linker_invocations": 0,
+    "fixture_runs": 0,
+    "target_calls": 0,
+    "guest_boots": 0
+  },
+  "limitations": [
+    "No compiler acceptance or machine behavior observed by this peer.",
+    "Canaries and finite inputs do not prove all possible memory behavior or exhaustive 2^64 inputs.",
+    "Separate new compiler-only evidence is retained without promoting it to a native test result.",
+    "No stopped ordinary32 transport or prior unknown execution path resumed."
+  ],
+  "ref_writer": "ROOT"
+}

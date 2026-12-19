@@ -1,0 +1,104 @@
+{
+  "schema": "heptakernel.linux-ns-time-pair-source-abi.v1",
+  "status": "SOURCE_CONTRACT_EXPECTED_METADATA",
+  "source": {
+    "path": "src/linux_ns_time_pair.hepta.in",
+    "bytes": 3657,
+    "sha256": "eb91b4f5d5ef343374dd9590594927fb813124eb9b70ca74f78c29310af16969",
+    "git_blob": "e43b9d61a39a7d3c27772270493eeedefb920d49"
+  },
+  "target": "x86-64 little-endian LP64, System V AMD64",
+  "exports": [
+    {
+      "kind": 2,
+      "name": "native_linux_ns_to_timespec64",
+      "parameters": [
+        7,
+        1
+      ],
+      "result": 3,
+      "effects": 12,
+      "register_words": 3,
+      "symbol": 2,
+      "calls": 0,
+      "contract": 1,
+      "C_signature": "uint32_t native_linux_ns_to_timespec64(uint8_t *output, size_t output_len, uint64_t nanoseconds_bits)",
+      "registers": [
+        "RDI=output pointer",
+        "RSI=output length",
+        "RDX=nanoseconds bits"
+      ]
+    },
+    {
+      "kind": 2,
+      "name": "native_linux_ns_to_kernel_old_timeval64",
+      "parameters": [
+        7,
+        1
+      ],
+      "result": 3,
+      "effects": 12,
+      "register_words": 3,
+      "symbol": 3,
+      "calls": 0,
+      "contract": 1,
+      "C_signature": "uint32_t native_linux_ns_to_kernel_old_timeval64(uint8_t *output, size_t output_len, uint64_t nanoseconds_bits)",
+      "registers": [
+        "RDI=output pointer",
+        "RSI=output length",
+        "RDX=nanoseconds bits"
+      ]
+    }
+  ],
+  "input": "uint64 bit pattern interpreted as signed int64 nanoseconds",
+  "short_view": {
+    "condition": "length < 16",
+    "u32_result": 2,
+    "writes": 0,
+    "not_Linux_errno": true
+  },
+  "success": {
+    "u32_result": 0,
+    "bytes_written": 16,
+    "all_other_backing_bytes_unchanged": true
+  },
+  "layout": [
+    {
+      "offset": 0,
+      "bytes": 8,
+      "encoding": "LE signed second bit pattern"
+    },
+    {
+      "offset": 8,
+      "bytes": 8,
+      "encoding": "LE nonnegative nanoseconds or microseconds"
+    }
+  ],
+  "math": {
+    "timespec": "sec=floor(n/1e9); sub=n-sec*1e9",
+    "timeval": "us=floor(n/1000); sec=floor(us/1e6); sub=us-sec*1e6",
+    "negative_path": "m=~bits=-n-1; q=m/1e9; r=m%1e9; secbits=UINT64_MAX-q; nsec=999999999-r"
+  },
+  "source_graph": {
+    "exports": 2,
+    "private_functions": 1,
+    "private_calls": 2,
+    "imports": 0,
+    "scales": [
+      1,
+      1000
+    ]
+  },
+  "expected_metadata": {
+    "bytes": 672,
+    "sha256": "579bef0c7ba4cb7b20b2b9fc07ec8d7e24ab7597e41cfa2c304de95464f90d22",
+    "git_blob": "a66b14c3c955e3ccc75d9468ba04e13068a8fb63"
+  },
+  "borrowed_contract": 1,
+  "physical_pointer_validation_observed": false,
+  "native_execution_qualified": false,
+  "machine_RAX_observed": false,
+  "default_changed": false,
+  "native_catalog_changed": false,
+  "gate_catalog_changed": false
+}
