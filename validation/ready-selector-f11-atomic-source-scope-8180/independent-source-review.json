@@ -1,0 +1,154 @@
+{
+  "schema": "heptakernel.ready-f11-atomic-source-algebra-independent-review.v1",
+  "status": "SOURCE_ALGEBRA_REVIEW_NO_BLOCKING_FINDING",
+  "reviewer": "ordinary32_recovery",
+  "reviewed_note": {
+    "git_blob": "82699f7f53533d6bc198ced3b98f0cd144a0e5d6",
+    "bytes": 6658,
+    "sha256": "e79913488bad2fd7990ae1301228e489780ea68a26432d811883dd587e098fca"
+  },
+  "whole_source": {
+    "git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+    "bytes": 85613
+  },
+  "complete_selected_function": {
+    "name": "f11",
+    "offset": 22640,
+    "bytes": 2657,
+    "git_blob": "8bba145527f2972924150e4f396132d20e67c4b9",
+    "sha256": "e8cb5fddaf3fdf816d36e7bcbd86e8aba6b782443b133f4fb1d54e193309a808"
+  },
+  "reading": "The complete 6,658-byte note and complete 2,657-byte function were read. The selected function was independently compared byte-for-byte with its complete occurrence in the fixed 85,613-byte whole source.",
+  "performed_source_data_binding": {
+    "complete_source_extraction_equal": true,
+    "whole_source_bytes": 85613,
+    "function_offset": 22640,
+    "function_bytes": 2657,
+    "six_source_shifts": [
+      {
+        "result": "g",
+        "operation": "shr",
+        "args": [
+          "old",
+          "shift"
+        ]
+      },
+      {
+        "result": "upper",
+        "operation": "shr",
+        "args": [
+          "bits",
+          "n"
+        ]
+      },
+      {
+        "result": "depbit",
+        "operation": "shl",
+        "args": [
+          "one",
+          "dep"
+        ]
+      },
+      {
+        "result": "selbit",
+        "operation": "shl",
+        "args": [
+          "one",
+          "sel"
+        ]
+      },
+      {
+        "result": "afterhigh",
+        "operation": "shl",
+        "args": [
+          "aftergen",
+          "sh"
+        ]
+      },
+      {
+        "result": "rollbackhigh",
+        "operation": "shl",
+        "args": [
+          "rollbackgen",
+          "sh"
+        ]
+      }
+    ],
+    "exact_decimal_constant_bindings": [
+      {
+        "name": "limit",
+        "decimal": "140737488355328"
+      },
+      {
+        "name": "maxn",
+        "decimal": "32"
+      },
+      {
+        "name": "mask",
+        "decimal": "4294967295"
+      },
+      {
+        "name": "maxbase",
+        "decimal": "4294967293"
+      }
+    ],
+    "normal_source_block_names": [
+      "start",
+      "decode",
+      "compensate",
+      "success",
+      "invalid",
+      "stale"
+    ],
+    "author_evaluator_calls": 0
+  },
+  "reasoned_findings": [
+    {
+      "topic": "Entry and four normal cases",
+      "result": "A exactly expands the source valid conjunction for five arbitrary u64 inputs. The four cases !A; A&&!C; A&&C&&Q!=E; A&&C&&Q==E follow the two branches and the normal opaque primitive result comparison. Their normal returns are respectively 65,65,66,0. No primitive is reached in the first two cases; the stale case has no fence. A fault or nontermination is not a normal-return case."
+    },
+    {
+      "topic": "Domain ordering",
+      "result": "The record explicitly restricts B/G/Dbit/Sbit/C to reached decode under A, and R/E/W to reached compensate under A&&C. Thus the informal formulas never require evaluating a checked shift on rejected arbitrary entry counts. Q is introduced only after normal primitive completion."
+    },
+    {
+      "topic": "Six checked shifts",
+      "result": "The reached counts are 32, n, d, s, 32, 32. A implies 1<=n<=32 and 0<=d,s<n, so each is below64. A also implies n>=2 because n=1 would force d=s=0, contradicting distinct, but the record correctly preserves the original n!=0 guard rather than replacing the source syntax."
+    },
+    {
+      "topic": "Bitmap bound",
+      "result": "The source upper expression is bits>>n, exactly as recorded; it is not bits>>(n-1). Under A&&C, B<2^n and both one-bit positions lie below n. Bit n-1 is permitted when n<=32."
+    },
+    {
+      "topic": "Bitmap update",
+      "result": "C establishes selected present and departing absent. Since s!=d, XOR removes exactly 2^s and OR inserts exactly 2^d. Therefore R=B-2^s+2^d remains below2^n, preserves all other bits and fits the low32-bit field."
+    },
+    {
+      "topic": "Expected and desired",
+      "result": "The block phi passes bitmap=B, gen=G, outbit=2^d, inbit=2^s. Thus E=((G+1)<<32)|R and W=((G+2)<<32)|B match the source. G<=2^32-3 implies both increments fit32bits, their highword shifts fitu64 and both lowfields are disjoint. E and W are computed source arguments; neither is assumed to equal actual shared memory."
+    },
+    {
+      "topic": "Opaque primitive and success",
+      "result": "Q remains a full-u64 opaque normal primitive result. It is never substituted with entry w or assumed equal E. Q==E enters success, but returning0 also requires normal MFENCE and return continuation. The note makes no statement that shared memory remains W at function return."
+    },
+    {
+      "topic": "Numerical address scope",
+      "result": "A proves nonzero eight-byte alignment below2^47; its last possible aligned address is2^47-8 and the last accessed byte would be at most2^47-1. This is only integer arithmetic and grants no mapping, permission, physical nonaliasing, normal completion, atomicity or ordering."
+    }
+  ],
+  "blocking_findings": [],
+  "scope": {
+    "source_algebra_only": true,
+    "author_evaluator_calls": 0,
+    "new_or_old_decoder_calls": 0,
+    "semantic_proof_tool_calls": 0,
+    "compiler_calls": 0,
+    "CPU_or_emulator_or_target_calls": 0,
+    "atomic_or_fence_execution": 0,
+    "guest_calls": 0,
+    "ref_updates": 0,
+    "machine_refinement_adopted": false,
+    "runtime_or_SMP_or_IRQ_qualification": false
+  },
+  "qualification": "This peer supports only the fixed HIA source algebra. Future machine relations must establish the exact argument registers, all frame/control preservation and private-memory noninterference, normal primitive/fence assumptions and actual saved evidence separately."
+}

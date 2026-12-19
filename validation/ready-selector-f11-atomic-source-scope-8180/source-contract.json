@@ -1,0 +1,189 @@
+{
+  "schema": "heptakernel.ready-f11-atomic-source-algebra.v1",
+  "status": "SOURCE_ONLY_PENDING_INDEPENDENT_REVIEW",
+  "source": {
+    "whole_git_blob": "d4de068775008199b30699cd89f756220d5b8f6a",
+    "whole_bytes": 85613,
+    "function": "f11",
+    "byte_offset": 22640,
+    "bytes": 2657,
+    "sha256": "e8cb5fddaf3fdf816d36e7bcbd86e8aba6b782443b133f4fb1d54e193309a808",
+    "git_blob": "8bba145527f2972924150e4f396132d20e67c4b9"
+  },
+  "parameters": {
+    "a": "slot",
+    "w": "before",
+    "n": "count",
+    "d": "depart",
+    "s": "chosen",
+    "entry_domain": "five arbitrary u64 bit patterns"
+  },
+  "definitions": {
+    "A": "a!=0 && (a&7)==0 && a<2^47 && n!=0 && n<=32 && d<n && s<n && d!=s",
+    "B": "w & (2^32-1)",
+    "G": "w >> 32",
+    "Dbit": "1 << d",
+    "Sbit": "1 << s",
+    "C": "G<=2^32-3 && (B>>n)==0 && (B&Dbit)==0 && (B&Sbit)==Sbit",
+    "R": "(B XOR Sbit) OR Dbit",
+    "E": "((G+1)<<32) OR R",
+    "W": "((G+2)<<32) OR B",
+    "Q": "opaque full-u64 result of normally completing x86.atomic.cmpxchg64(a,E,W); Q is not entry w"
+  },
+  "exact_source_map": {
+    "start": "A is valid",
+    "decode": "B is bits, G is g, Dbit is depbit, Sbit is selbit, C is good",
+    "compensate": "R is swapped, E is afterword, W is rollbackword, Q is seen, comparison is Q==E"
+  },
+  "normal_source_partition": [
+    {
+      "condition": "!A",
+      "route": [
+        "start",
+        "invalid"
+      ],
+      "return_value": 65,
+      "atomic_operations": 0,
+      "fences": 0
+    },
+    {
+      "condition": "A && !C",
+      "route": [
+        "start",
+        "decode",
+        "invalid"
+      ],
+      "return_value": 65,
+      "atomic_operations": 0,
+      "fences": 0
+    },
+    {
+      "condition": "A && C && Q!=E",
+      "route": [
+        "start",
+        "decode",
+        "compensate",
+        "stale"
+      ],
+      "return_value": 66,
+      "atomic_operations": 1,
+      "fences": 0,
+      "normal_completion_required": [
+        "source atomic operation"
+      ]
+    },
+    {
+      "condition": "A && C && Q==E",
+      "route": [
+        "start",
+        "decode",
+        "compensate",
+        "success"
+      ],
+      "return_value": 0,
+      "atomic_operations": 1,
+      "fences": 1,
+      "normal_completion_required": [
+        "source atomic operation",
+        "source MFENCE",
+        "return continuation"
+      ]
+    }
+  ],
+  "partition_scope": "Four disjoint/exhaustive cases of normal source control. A faulting or nonterminating primitive is not represented as a normal return.",
+  "six_shift_domains": [
+    {
+      "source_result": "g",
+      "count": "32",
+      "reason": "constant in decode"
+    },
+    {
+      "source_result": "upper",
+      "count": "n in [1,32]",
+      "reason": "decode reached under A"
+    },
+    {
+      "source_result": "depbit",
+      "count": "d in [0,31]",
+      "reason": "d<n<=32"
+    },
+    {
+      "source_result": "selbit",
+      "count": "s in [0,31]",
+      "reason": "s<n<=32"
+    },
+    {
+      "source_result": "afterhigh",
+      "count": "32",
+      "reason": "constant in compensate"
+    },
+    {
+      "source_result": "rollbackhigh",
+      "count": "32",
+      "reason": "constant in compensate"
+    }
+  ],
+  "source_algebra": [
+    {
+      "claim": "Every reached source checked-shift count is below 64.",
+      "reason": "Use the six domains separately; rejecting !A performs no checked shift."
+    },
+    {
+      "claim": "A also entails n>=2.",
+      "reason": "For n=1, d<n and s<n force d=s=0, contradicting distinct. Preserve the original n!=0 guard in any source correspondence."
+    },
+    {
+      "claim": "Under A&&C, B<2^n, the selected bit is one and the departing bit is zero.",
+      "reason": "B>>n==0 for 1<=n<=32, and C contains exact present/absent one-bit conditions."
+    },
+    {
+      "claim": "Under A&&C, R=B-2^s+2^d, R<2^n, and all other bits agree with B.",
+      "reason": "XOR clears the proved-present selected bit; OR sets the proved-absent distinct departing bit."
+    },
+    {
+      "claim": "Under A&&C, E and W have disjoint high/low 32-bit fields without arithmetic wrap.",
+      "reason": "G<=2^32-3 implies G+1 and G+2 fit in 32 bits; B and R fit in the low 32 bits."
+    },
+    {
+      "claim": "The address predicate is numerical only.",
+      "reason": "Eight-byte alignment with a<2^47 implies a<=2^47-8 and a+7<=2^47-1. It establishes no access authority."
+    }
+  ],
+  "differences_that_must_be_preserved": [
+    "f11 has no helper CALL and no opaque selector result.",
+    "f11 uses B>>n==0, not f12's n-1 clean condition. Its highest allowed bitmap bit is n-1.",
+    "Its expected bitmap clears chosen and sets depart; its desired rollback bitmap is the original B.",
+    "The expected atomic word E is not the entry before word w; the event result Q must never be substituted with w."
+  ],
+  "future_machine_obligations": [
+    "Independently decode the exact full function and bind the complete source; c7ef source-only packet has not invoked its decoder.",
+    "Relate every source assignment, phi, path predicate and the exact address/expected/desired register values.",
+    "Derive machine alignment from the full address and source A; keep every shift-failure branch until its source domain is separately proved.",
+    "Instantiate a normal event assumption for LOCK, including write-class access on the mismatch path, while preserving all private/control cells.",
+    "Relate Q and saved E to the fresh comparison, exact result store and epilogue. Return 0 additionally requires normally completing MFENCE.",
+    "Retain normal access, physical isolation, feature, fault, control and strong noninterference premises. No SMP/IRQ or physical atomic guarantee follows from this note."
+  ],
+  "references": {
+    "prior_dependency_scope": "075980868cd9dd9bd4e020b6f2efbcbe60b02eca",
+    "decoder_source": "c7ef7a67c520923963621590a006937a3cc18cc8",
+    "decoder_source_READY": "17beb7a7f7a49f6fa5b2b9b107f0653bd6e0985a",
+    "normal_primitive_assumption": "522a4eeb8b7ab77b69f53dd2760ffa20f61b7c65"
+  },
+  "scope": {
+    "source_evaluator_calls": 0,
+    "new_decoder_calls": 0,
+    "new_semantic_proof_calls": 0,
+    "old_method_calls": 0,
+    "compiler_calls": 0,
+    "target_calls": 0,
+    "atomic_or_fence_execution": 0,
+    "guest_calls": 0,
+    "refs_written": 0
+  },
+  "definition_domains": {
+    "A": "defined for all entry values using only bitwise masks and unsigned comparisons",
+    "B_G_Dbit_Sbit_C": "used only after A holds; all checked shifts then have the stated valid counts",
+    "R_E_W": "used only after A && C holds",
+    "Q": "introduced only if the source atomic operation normally completes"
+  }
+}
