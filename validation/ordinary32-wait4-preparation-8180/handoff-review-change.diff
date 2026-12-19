@@ -1,0 +1,146 @@
+--- a/tools/prepare_ordinary32_wait4.py
++++ b/tools/prepare_ordinary32_wait4.py
+@@ -29,6 +29,27 @@
+ RUNNER_BLOB = "1e591c681e139c11ce946e1ec85eb427c6506bc9"
+ SOURCE_BLOB = "70007fdab798d2822579e9cf9b496fd9869577bd"
+ ABI_BLOB = "19718e8d4fc6aef2f3cf78ba2cd403f33f6ff832"
++RESTORATION_INPUTS = json.loads(r'''{
++  "archive": {
++    "path": "validation/native-disk-init-runtime-20261211/cache-evidence.tar.xz",
++    "bytes": 918416,
++    "sha256": "18b6ab1bafb1ae86237b43be09ff783d4c9b32387e338b9ef1b563eb853c94e0",
++    "git_blob": "91ff69e5dc32f3dda9c8e6e3ffc7ef157adfa39e"
++  },
++  "index": {
++    "path": "validation/native-disk-init-runtime-20261211/cache-artifact-index.json",
++    "bytes": 387992,
++    "sha256": "7f2f5a64e3710b95bedde3b584be730efb4b70e5fc04613f2713218944466ed9",
++    "git_blob": "e417b5f3f48feb47c138698069c5ddfcd2fd2900"
++  },
++  "dependencies": {
++    "path": "validation/ordinary32-provider-recovery-8180/recovery-dependencies.json",
++    "bytes": 47703,
++    "sha256": "639c35f6c8d49fd14593796a4f13b9ab51f88d6c0d87f9685d5b9822ad7b6687",
++    "git_blob": "a3c4f05fcdc4cac1ad367c9bc3ff4d46e6188b09"
++  }
++}''')
++RESTORER_PATH = "tools/restore_ordinary32_providers.py"
+ ORDER = tuple(i for i in range(32) if i != 26)
+ OBJECT_LIMIT = 1 << 20
+ REPORT_LIMIT = 8 << 20
+@@ -354,11 +375,57 @@
+                              "report": report_id, "object": object_id}
+ 
+ 
++def restored_inputs(restored, dependency, repo):
++    need(not (restored / "restore-failure.json").exists() and not (restored / "restore-failure.json").is_symlink(),
++         "no restoration failure marker")
++    need({path.name for path in restored.iterdir()} == {"restore-report.json", "restored"},
++         "only complete restoration receipt and data subtree")
+-def restored_inputs(restored, dependency):
+     report_raw, report_id = read_whole(under(restored, "restore-report.json"), REPORT_LIMIT, 0o600)
+     report = json_data(report_raw)
++    need(report.get("schema") == "heptakernel.ordinary32-provider-restoration.v1", "restoration schema")
+     need(report.get("status") == "DATA_ONLY_RESTORED" and report.get("subject_calls") == 0 and
+          report.get("restored_files") == 33 and report.get("restored_bytes") == 1437200, "complete data-only restoration")
++    for field in ("all_original_members_verified", "all_members_verified_before_first_restore_write",
++                  "complete_selected_readback", "complete_inputs_reread_unchanged", "all_copies_are_data"):
++        need(report.get(field) is True, "restoration complete verification flag: " + field)
++    for field in ("subject_calls", "compiler_calls", "linker_calls", "native_calls", "gate_calls",
++                  "guest_calls", "new_executable_copies"):
++        need(type(report.get(field)) is int and report[field] == 0, "restoration zero execution counter: " + field)
++    for field in ("runtime_qualified", "default_changed", "candidate_index26_restored",
++                  "old_execution_replayed", "scene_continuity_claim"):
++        need(report.get(field) is False, "restoration scope boundary: " + field)
++    need(type(report.get("inputs")) is dict and set(report["inputs"]) == set(RESTORATION_INPUTS) | {"restorer_source"},
++         "complete restoration input identity map")
++    bound_inputs, pinned_index = {}, None
++    for role, fixed in RESTORATION_INPUTS.items():
++        raw_input, input_id = read_whole(under(repo, fixed["path"]), fixed["bytes"])
++        observed = report["inputs"][role]
++        need(identity(raw_input) == exact_id(fixed) == exact_id(observed) and observed["path"] == fixed["path"],
++             "whole original restoration input binding: " + role)
++        bound_inputs[role] = input_id
++        if role == "index":
++            pinned_index = json_data(raw_input)
++    source_raw, source_id = read_whole(under(repo, RESTORER_PATH), OBJECT_LIMIT)
++    need(report["inputs"]["restorer_source"]["path"] == RESTORER_PATH and
++         identity(source_raw) == exact_id(report["inputs"]["restorer_source"]), "unchanged current restored-source identity")
++    bound_inputs["restorer_source"] = source_id
++    verification = report["archive_verification"]
++    need(exact_id(verification["archive"]) == exact_id(RESTORATION_INPUTS["archive"]) and
++         verification["regular_files"] == 1583 and verification["regular_bytes"] == 52818184 and
++         verification["xz_streams"] == 1 and verification["all_original_regular_modes_verified"] is True and
++         verification["all_members_verified_before_first_restore_write"] is True, "full original archive verification receipt")
++    need(pinned_index["schema"] == "heptakernel.disk-init-cache-artifact-index.v1" and
++         pinned_index["files"] == 1583 and pinned_index["uncompressed_bytes"] == 52818184 and
++         pinned_index["all_regular_files_read_back"] is True, "whole pinned original index")
++    expected_members = {row["path"]: row for row in pinned_index["members"]}
++    observed_members = verification["all_regular_files"]
++    need(len(expected_members) == len(pinned_index["members"]) == 1583 and
++         type(observed_members) is dict and set(observed_members) == set(expected_members), "all1583 verification member names")
++    for name, wanted in expected_members.items():
++        actual = observed_members[name]
++        need(actual["bytes"] == wanted["bytes"] and actual["sha256"] == wanted["sha256"] and
++             actual["original_mode"] == wanted["mode"], "all1583 saved member identities and original modes")
++        exact_id(actual)
+     expected = dependency["mandatory_selection"]
+     need([row["index"] for row in expected["providers"]] == list(ORDER) and
+          len(expected["gates"]) == 2 and expected["files"] == 33 and expected["bytes"] == 1437200, "fixed restoration selection")
+@@ -402,7 +469,9 @@
+          sum(len(item["view"]["relocations"]) for item in rows) == 36, "complete31 original record/relocation counts")
+     need(originals[29] and originals[31] and rows[-3]["index"] == 29 and rows[-1]["index"] == 31,
+          "old page-plan and old start-stack positions")
++    return originals, rows, {"report": report_id, "files": receipts, "bound_inputs": bound_inputs,
++                             "all1583_original_member_receipts_crosschecked": True,
++                             "gate_ELF_or_NX_qualification": False, "gates_loaded": False}
+-    return originals, rows, {"report": report_id, "files": receipts, "gates_loaded": False}
+ 
+ 
+ def write_new(root, name, raw):
+@@ -448,7 +517,7 @@
+     expected_metadata = bytes.fromhex(metadata_raw.decode("ascii").strip())
+     need(len(expected_metadata) == 1952, "complete candidate metadata bytes")
+     receipt_raw, receipt_id = read_whole(receipt_path, REPORT_LIMIT)
++    originals, rows, restoration = restored_inputs(restored, dependency, repo)
+-    originals, rows, restoration = restored_inputs(restored, dependency)
+     candidate_raw, candidate_view, original_result = candidate_inputs(candidate, receipt_raw, receipt_sha256, expected_metadata)
+     rows.append({"index": 26, "role": "wait4-nochild-frame-candidate", "view": candidate_view})
+     rows.sort(key=lambda row: row["index"])
+@@ -479,7 +548,7 @@
+         report["data_outputs"].append(write_new(output, "graph.json", encode_json(graph)))
+         # Recheck every physical original, report, source and freshly written data
+         # object before the status can become PREPARED_NOT_ADMITTED.
++        originals_after, rows_after, restoration_after = restored_inputs(restored, dependency, repo)
+-        originals_after, rows_after, restoration_after = restored_inputs(restored, dependency)
+         candidate_after, candidate_view_after, result_after = candidate_inputs(candidate, receipt_raw, receipt_sha256, expected_metadata)
+         need(originals_after == originals and rows_after == [row for row in rows if row["index"] != 26] and
+              restoration_after == restoration and candidate_after == candidate_raw and candidate_view_after == candidate_view and
+@@ -498,7 +567,26 @@
+         report["error"] = {"type": type(error).__name__, "message": str(error)[:2000]}
+         raise
+     finally:
++        try:
++            write_new(output, "preparation.json", encode_json(report))
++        except BaseException as report_error:
++            failure = {"schema": "heptakernel.ordinary32-preparation-finalization-failure.v1",
++                       "status": "FAIL_REPORT_FINALIZATION", "subject_calls": 0,
++                       "reported_status_before_write": report["status"],
++                       "first_failure": report.get("error"),
++                       "report_error": {"type": type(report_error).__name__, "message": str(report_error)[:2000]},
++                       "consumer_must_reject_preparation_json": True, "automatic_retry": False}
++            # A complete PASS-looking report could exist when its final fsync or
++            # readback fails. Keep it intact, and publish an authoritative marker.
++            # Future consumers must reject this marker even if preparation.json
++            # contains PREPARED_NOT_ADMITTED.
++            try:
++                write_new(output, "preparation-failure.json", encode_json(failure))
++            except BaseException as marker_error:
++                failure["failure_marker_error"] = {"type": type(marker_error).__name__,
++                                                   "message": str(marker_error)[:2000]}
++            print(json.dumps(failure, sort_keys=True, allow_nan=False), file=sys.stderr)
++            raise
+-        write_new(output, "preparation.json", encode_json(report))
+     return report
+ 
+ 

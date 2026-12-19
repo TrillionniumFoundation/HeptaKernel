@@ -1,0 +1,29 @@
+--- a/tools/prepare_ordinary32_wait4.py
++++ b/tools/prepare_ordinary32_wait4.py
+@@ -50,6 +50,8 @@
+   }
+ }''')
+ RESTORER_PATH = "tools/restore_ordinary32_providers.py"
++RESTORER_ID = {"bytes": 31745, "sha256": "c35ea2bfdbd300404ad77fa3f471ee7ffd090940a1ae5d4475c1284b6284f194",
++               "git_blob": "e734e0d212106e56e68026c98dd1e7ea33f490a5"}
+ ORDER = tuple(i for i in range(32) if i != 26)
+ OBJECT_LIMIT = 1 << 20
+ REPORT_LIMIT = 8 << 20
+@@ -385,6 +387,8 @@
+     need(report.get("schema") == "heptakernel.ordinary32-provider-restoration.v1", "restoration schema")
+     need(report.get("status") == "DATA_ONLY_RESTORED" and report.get("subject_calls") == 0 and
+          report.get("restored_files") == 33 and report.get("restored_bytes") == 1437200, "complete data-only restoration")
++    need(report.get("requires_successful_process_exit") is True and
++         report.get("handoff_failure_marker") == "restore-failure.json", "caller terminal-evidence handoff contract")
+     for field in ("all_original_members_verified", "all_members_verified_before_first_restore_write",
+                   "complete_selected_readback", "complete_inputs_reread_unchanged", "all_copies_are_data"):
+         need(report.get(field) is True, "restoration complete verification flag: " + field)
+@@ -407,7 +411,7 @@
+             pinned_index = json_data(raw_input)
+     source_raw, source_id = read_whole(under(repo, RESTORER_PATH), OBJECT_LIMIT)
+     need(report["inputs"]["restorer_source"]["path"] == RESTORER_PATH and
++         identity(source_raw) == RESTORER_ID == exact_id(report["inputs"]["restorer_source"]), "fixed original restored-source identity")
+-         identity(source_raw) == exact_id(report["inputs"]["restorer_source"]), "unchanged current restored-source identity")
+     bound_inputs["restorer_source"] = source_id
+     verification = report["archive_verification"]
+     need(exact_id(verification["archive"]) == exact_id(RESTORATION_INPUTS["archive"]) and

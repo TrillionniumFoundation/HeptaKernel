@@ -1,0 +1,156 @@
+{
+  "schema": "heptakernel.ordinary32-restorer-failure-marker-source-relation.v1",
+  "before": {
+    "bytes": 29632,
+    "sha256": "952f3c2339a86ea7387f2e9d4705615bb6fcde51253f46e57161dd119592750e",
+    "git_blob": "84be73438bfecc6beceaf0faea29241d347450fc"
+  },
+  "after": {
+    "bytes": 31752,
+    "sha256": "c3dc3e91f0e3e0c46825ee5869c7efaaa80e161ea7c31fec80e373aabf6289a5",
+    "git_blob": "7b880acb714de1066904e7f674702347de89a18f"
+  },
+  "exact_forward": true,
+  "exact_inverse": true,
+  "patches": [
+    {
+      "before": "#!/usr/bin/env python3\n",
+      "after": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-only\n"
+    },
+    {
+      "before": "MAX_OUTPUT = 4 * 1024 * 1024\n",
+      "after": "MAX_OUTPUT = 4 * 1024 * 1024\nFAILURE_RESERVE = 8192\n"
+    },
+    {
+      "before": "def write_copy(root_fd, name, raw, ctx):",
+      "after": "def write_copy(root_fd, name, raw, ctx, failure_marker=False):"
+    },
+    {
+      "before": "    need(ctx[\"written_bytes\"] + len(raw) <= MAX_OUTPUT,\n         \"physical data-output budget\")",
+      "after": "    available = MAX_OUTPUT if failure_marker else MAX_OUTPUT - FAILURE_RESERVE\n    need(ctx[\"written_bytes\"] + len(raw) <= available,\n         \"physical data-output budget with independent failure-marker reserve\")"
+    },
+    {
+      "before": "              \"old_execution_replayed\": False, \"scene_continuity_claim\": False}",
+      "after": "              \"old_execution_replayed\": False, \"scene_continuity_claim\": False,\n              \"requires_successful_process_exit\": True,\n              \"handoff_failure_marker\": \"restore-failure.json\"}"
+    },
+    {
+      "before": "        if not ctx[\"report_write_started\"]:\n            # Reserve reporting time without retrying any archive or input work.\n            ctx[\"deadline\"] = time.monotonic() + 5\n            try:\n                write_report(root_fd, output, report, ctx)\n            except Exception as report_exc:\n                raise RecoveryError(\n                    str(exc) + \"; first-failure receipt could not complete: \" +\n                    type(report_exc).__name__ + \": \" + str(report_exc)) from exc\n        raise",
+      "after": "        # An independently named marker invalidates any prior success-shaped\n        # report, including a report whose write completed but readback failed.\n        ctx[\"deadline\"] = time.monotonic() + 5\n        report_error = None\n        if not ctx[\"report_write_started\"]:\n            try:\n                write_report(root_fd, output, report, ctx)\n            except Exception as report_exc:\n                report_error = type(report_exc).__name__ + \": \" + str(report_exc)\n        message = str(exc)\n        failure = {\n            \"schema\": \"heptakernel.ordinary32-provider-restoration-failure.v1\",\n            \"status\": \"FAIL_DATA_RESTORATION\",\n            \"first_failure\": {\"stage\": ctx[\"stage\"], \"type\": type(exc).__name__,\n                              \"message\": message[:2048],\n                              \"complete_message_identity\": identity(message.encode(\"utf-8\"))},\n            \"success_report_write_started\": ctx[\"report_write_started\"],\n            \"success_report_present\": (output / \"restore-report.json\").exists(),\n            \"success_report_valid_for_handoff\": False,\n            \"requires_successful_process_exit\": True,\n            \"selected_written\": ctx[\"selected_written\"],\n            \"subject_calls\": 0,\n            \"report_retention_error\": report_error[:2048] if report_error else None}\n        marker = (json.dumps(failure, sort_keys=True, indent=2,\n                             allow_nan=False) + \"\\n\").encode(\"utf-8\")\n        need(len(marker) <= FAILURE_RESERVE, \"bounded independent failure marker\")\n        try:\n            write_copy(root_fd, \"restore-failure.json\", marker, ctx, failure_marker=True)\n            saved, observed = read_regular(output / \"restore-failure.json\",\n                                           FAILURE_RESERVE, ctx)\n            need(saved == marker and observed[\"mode\"] == COPY_MODE,\n                 \"complete independent failure-marker readback\")\n        except Exception as marker_exc:\n            raise RecoveryError(\n                str(exc) + \"; independent failure marker could not complete: \" +\n                type(marker_exc).__name__ + \": \" + str(marker_exc)) from exc\n        raise"
+    },
+    {
+      "before": "                          \"error\": str(exc), \"subject_calls\": 0},",
+      "after": "                          \"error\": str(exc), \"subject_calls\": 0,\n                          \"restore_report_valid_for_handoff\": False,\n                          \"requires_successful_process_exit\": True},"
+    },
+    {
+      "before": "\"first_failure\": {\"stage\": ctx[\"stage\"], \"type\": type(exc).__name__,\n                              \"message\": message[:2048],",
+      "after": "\"first_failure\": {\"stage\": ctx[\"stage\"], \"type\": type(exc).__name__[:64],\n                              \"message\": message[:256],"
+    },
+    {
+      "before": "\"report_retention_error\": report_error[:2048] if report_error else None}",
+      "after": "\"report_retention_error\": report_error[:256] if report_error else None}"
+    },
+    {
+      "before": "        need(len(marker) <= FAILURE_RESERVE, \"bounded independent failure marker\")\n        try:\n            write_copy",
+      "after": "        try:\n            need(len(marker) <= FAILURE_RESERVE, \"bounded independent failure marker\")\n            write_copy"
+    }
+  ],
+  "unchanged_source_functions": [
+    "safe_name",
+    "select_manifest",
+    "parse_header",
+    "local_pax",
+    "canonical_member_name",
+    "parse_archive",
+    "copy_rows",
+    "output_inventory"
+  ],
+  "previous_49_JS_model_controls_apply_to_unchanged_path_and_PAX_logic_only": true,
+  "source_identity_check_in_previous_result_refers_to_84be_only": true,
+  "failure_handoff_model": {
+    "checks": 6,
+    "rows": [
+      {
+        "name": "complete successful terminal",
+        "input": {
+          "exit": 0,
+          "status": "DATA_ONLY_RESTORED",
+          "marker": false,
+          "whole": true
+        },
+        "expected": true,
+        "observed": true
+      },
+      {
+        "name": "success-shaped report plus failure marker",
+        "input": {
+          "exit": 0,
+          "status": "DATA_ONLY_RESTORED",
+          "marker": true,
+          "whole": true
+        },
+        "expected": false,
+        "observed": false
+      },
+      {
+        "name": "nonzero terminal",
+        "input": {
+          "exit": 1,
+          "status": "DATA_ONLY_RESTORED",
+          "marker": false,
+          "whole": true
+        },
+        "expected": false,
+        "observed": false
+      },
+      {
+        "name": "terminal absent",
+        "input": {
+          "exit": null,
+          "status": "DATA_ONLY_RESTORED",
+          "marker": false,
+          "whole": true
+        },
+        "expected": false,
+        "observed": false
+      },
+      {
+        "name": "incomplete readback",
+        "input": {
+          "exit": 0,
+          "status": "DATA_ONLY_RESTORED",
+          "marker": false,
+          "whole": false
+        },
+        "expected": false,
+        "observed": false
+      },
+      {
+        "name": "failure report",
+        "input": {
+          "exit": 0,
+          "status": "FAIL_DATA_RESTORATION",
+          "marker": false,
+          "whole": true
+        },
+        "expected": false,
+        "observed": false
+      }
+    ]
+  },
+  "python_execution": 0,
+  "archive_decompression": 0,
+  "subject_calls": 0,
+  "unicode_failure_marker_model": {
+    "schema": "heptakernel.ordinary32-failure-marker-unicode-model.v1",
+    "status": "PASS_SYNTHETIC_ASCII_JSON_MODEL_ONLY",
+    "marker_bytes": 7188,
+    "reserve": 8192,
+    "first_message_codepoints": 256,
+    "secondary_message_codepoints": 256,
+    "exception_type_codepoints": 64,
+    "first_message_astral": true,
+    "secondary_message_astral": true,
+    "python_executions": 0,
+    "subject_calls": 0
+  }
+}
