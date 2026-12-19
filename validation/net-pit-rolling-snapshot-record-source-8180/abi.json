@@ -1,0 +1,92 @@
+{
+  "schema": "heptakernel.pit-rolling-snapshot-record-abi.v1",
+  "status": "NEW_HIA_SOURCE_NOT_COMPILED_OR_ACTIVATED",
+  "source": {
+    "path": "src/net_pit_rolling_snapshot_record.hepta.in",
+    "bytes": 9574,
+    "sha256": "08dae5556fff7e18e8f828137aa340a6f023d771aa3f757c29788ec9c002e640",
+    "git_blob": "6d55f6a24aedd5b913f00bfd47df34343bc6b7c2"
+  },
+  "export": {
+    "name": "native_pit_rolling_snapshot_record_offset",
+    "parameters": [
+      {
+        "name": "snapshot",
+        "type": "readbuf",
+        "meaning": "An immutable complete 114816-byte copy of the rolling clock reservation, beginning at the header."
+      },
+      {
+        "name": "wanted_epoch",
+        "type": "u64",
+        "meaning": "A positive global published epoch; never a ring slot."
+      }
+    ],
+    "result": "u64",
+    "effects": [
+      "read",
+      "trap"
+    ]
+  },
+  "result": {
+    "success": "128 + 224*((wanted_epoch-1) mod capacity), the relative offset of one complete 224-byte record.",
+    "success_range": {
+      "minimum": "128",
+      "maximum": "114592",
+      "alignment_mod224": "128"
+    },
+    "refusal": "18446744073709551615",
+    "writes": 0,
+    "record_payload_bytes_copied": 0
+  },
+  "length_rule": {
+    "exact_bytes": 114816,
+    "first_guard_before_any_load": true,
+    "short_or_long_views_refused": true
+  },
+  "header_fields_read": [
+    0,
+    8,
+    16,
+    24,
+    32,
+    40,
+    48,
+    96,
+    104,
+    112,
+    120
+  ],
+  "header_rules": [
+    "magic == 1346982994 (0x50495452)",
+    "phase is 2 or 3",
+    "programmed period == 60000",
+    "1 <= capacity <= 512",
+    "1 <= epoch_limit <= UINT64_MAX-17",
+    "completed_epoch <= epoch_limit; phase2 additionally requires completed_epoch < epoch_limit",
+    "last_successful_read_epoch <= completed_epoch",
+    "successful and busy read counts are each <=1048576",
+    "both reserved qwords at 112 and 120 equal zero"
+  ],
+  "counter_scope": "The saved snapshot may reflect the final admitted read increment reaching 1048576. This <= policy deliberately accepts that saved state; it is not the native clock_admit <1048576 precondition and never grants a new device operation.",
+  "retained_window_rule": "1 <= wanted <= completed_epoch and completed_epoch-wanted < capacity; equivalent to max(1,E-C+1) <= wanted <= E, without evaluating an underflowing E-C.",
+  "selected_record_rules": [
+    "next == wanted_epoch and previous == wanted_epoch-1, both full u64",
+    "specific EOI marker == 1; cleared ISR marker == 0; expired PIT status == 176",
+    "recorded successful and busy read counts do not exceed their header counters",
+    "wanted_epoch == epoch_limit requires loaded_count == 0",
+    "wanted_epoch < epoch_limit requires 58976 <= loaded_count <= 60000"
+  ],
+  "frame_scope": "Bytes 64..223 are within the returned record extent but are not read or checked. Full hardware-frame/event comparison remains a separate contract.",
+  "quiescence": "The caller provides a legal stable readbuf containing a complete quiescent snapshot after normal epoch publication. Per-byte loads do not establish snapshot atomicity or physical provenance.",
+  "qualification": {
+    "source_only": true,
+    "HIA_interpreter_calls": 0,
+    "compiler_calls": 0,
+    "target_calls": 0,
+    "device_calls": 0,
+    "guest_calls": 0,
+    "production_default_changed": false,
+    "hardware_trace_equivalence": false,
+    "whole_system_gates_closed": 0
+  }
+}
