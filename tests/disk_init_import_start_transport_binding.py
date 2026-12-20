@@ -114,7 +114,7 @@ def _owner(parsed, start, end, flags):
     rows = [row for row in parsed['segments'] if row['type'] == 1 and
             row['physical'] <= start < end <= row['physical'] + row['memory_bytes']]
     assert len(rows) == 1 and rows[0]['flags'] == flags, (start, end, flags, rows)
-    assert rows[0]['virtual'] == rows[0]['physical']
+    assert rows[0]['address'] == rows[0]['physical']
     return rows[0]
 
 
@@ -187,7 +187,7 @@ def physical_views(symbols, loads, resident_roots, linked_image, *, converted_im
         current_rows.append(dict(image=file_id, readonly_roots=actual_readonly,
             control_owner=_owner(parsed, base, end, 6)))
     # Caller-supplied load geometry is independently checked against the images.
-    load_fields = ('type', 'physical', 'virtual', 'memory_bytes', 'flags')
+    load_fields = ('type', 'physical', 'address', 'memory_bytes', 'flags')
     projection = lambda entries: [{key: row[key] for key in load_fields}
         for row in entries if row['type'] == 1]
     assert projection(loads) == projection(current[0][1]['segments'])

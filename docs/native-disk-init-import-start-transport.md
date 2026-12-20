@@ -119,3 +119,24 @@ C-control entries. Original 120-second child-command limits remain. Failed
 and incomplete output directories are preserved. This host work does not
 qualify the full image, whole boot stack, device operations, QEMU, or Linux
 compatibility; those require the separate full runtime101 gates.
+
+## ELF layout regression
+
+The shared ELF32/ELF64 parser names a segment's virtual address `address`.
+The import-start owner uses that exact field for the unchanged virtual/physical
+equality check and for comparing supplied load geometry with the actual images.
+It does not accept a synthetic `virtual` alias.
+
+```sh
+python3 -I -S -B tests/test_disk_init_import_start_image_layout.py \
+  --output build/import-start-image-layout
+```
+
+This separate functional fixture assembles the original and candidate boot
+sources and links both ELF encodings with explicitly unexecuted symbol stubs.
+It checks storage, real segment dictionaries, all 27 retained assembly boundary
+bindings, the new import/progress bindings and ten refused address, permission,
+containment, supplied-geometry and old-label cases. Original import labels are
+required only in the original comparison image; the candidate's progress
+binding uses the new coordinator. No stub is executed, and this fixture supplies
+no HIA object, stack, runtime or guest qualification.
