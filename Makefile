@@ -20,6 +20,8 @@ include tools/elf64_load_metadata.mk
 include tools/ext2_vfs_disk_exec.mk
 include tools/disk_boot_memory.mk
 include tools/disk_init_runtime.mk
+include tools/disk_init_import_start_runtime.mk
+include tools/disk_init_timer_activate_runtime.mk
 include tools/brk_components.mk
 include tools/vm_views.mk
 include tools/crypto.mk
@@ -3484,6 +3486,14 @@ include tools/shared_usercopy.mk
 include tools/disk_init_callback_dispatch.mk
 include tools/task_lifecycle.mk
 include tools/disk_init_timer_activate.mk
+include tools/task_waitid_normal_step.mk
+include tools/task_waitid_siginfo_normal.mk
+include tools/task_waitid_normal_siginfo_step.mk
+include tools/task_waitid_normal_linux_reference.mk
+include tools/task_wait4_normal_step.mk
+include tools/task_getrusage_values_step.mk
+include tools/task_wait4_rusage_step.mk
+include tools/task_accounting_runtime102.mk
 include tools/task_rusage_values.mk
 include tools/task_cputime_values.mk
 include tools/task_rusage_adjusted_snapshot.mk

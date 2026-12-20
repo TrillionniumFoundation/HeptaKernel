@@ -31,6 +31,9 @@ STACKS = (('boot', 65536), ('fault', 16384),
 
 def boot_progress_layer(current):
     """Require the exact v2 three-call integration layer."""
+    if current['schema']==runtime.native.SCHEMA:
+        assert current['linked_object_count']==100
+        current=runtime.native.read_preserved_runtime(current)
     assert current['schema']==owner.SCHEMA
     assert current['status']=='COMPILED' and current['linked_object_count']==99
     return current
@@ -81,7 +84,7 @@ def run(runtime_report, output):
     try:
         built = runtime.verify_runtime(runtime_report)
         current_native_object_count = len(built['native']['object_paths'])
-        assert current_native_object_count==99
+        assert current_native_object_count==100
         layer = boot_progress_layer(built['native'])
         owner.verify_build(layer)
         assert layer['schema'] == owner.SCHEMA and layer['linked_object_count'] == 99
@@ -133,7 +136,7 @@ def run(runtime_report, output):
                 assert symbols['return_progress_guard_return'] == symbols['exec_start_refusal']
             else:
                 assert len(guard) == 9 and guard[:5] == bytes.fromhex('48 85 c0 0f 85')
-                assert len(bytes.fromhex(row['prior_status_guard_bytes_hex'])) == (16 if stage == 'enter' else 9)
+                assert len(bytes.fromhex(row['prior_status_guard_bytes_hex'])) == (34 if stage == 'enter' else 9)
                 assert len(bytes.fromhex(row['following_arguments_and_call_bytes_hex'])) == {
                     'memory': 37 + 5, 'enter': 7 + 5}[stage]
         assert symbols['memory_progress_guard_return'] == symbols['memory_start_arguments_site']
@@ -150,13 +153,15 @@ def run(runtime_report, output):
         assert symbols['enter_progress_guard_return'] == symbols['enter_arguments_site']
 
         calls = runtime.call_binding(*paths, symbols)
-        expected_calls,expected_exports=29,27
+        expected_calls,expected_exports=34,28
         assert len(calls)==expected_calls and set(calls)==set(runtime.CALLS)
         export_counts=Counter(row['target_symbol'] for row in calls.values())
         assert export_counts==Counter(runtime.CALLS.values())
         assert len(export_counts)==expected_exports and export_counts[owner.EXPORT]==3
         assert export_counts[runtime.native.EXPORTS['import_prepare']]==1
-        assert all(count==1 for export,count in export_counts.items() if export!=owner.EXPORT)
+        assert export_counts[runtime.native.EXPORTS['boot_observe']]==5
+        assert all(count==1 for export,count in export_counts.items()
+                   if export not in (owner.EXPORT,runtime.native.EXPORTS['boot_observe']))
         assert {name for name, row in calls.items() if row['target_symbol'] == owner.EXPORT} == {
             stage + '_progress' for stage in STAGES}
 
@@ -231,7 +236,7 @@ def run(runtime_report, output):
         for label, address in (
                 ('memory-prior-status-width', symbols['memory_call_return']),
                 ('snapshot-prior-status-width', symbols['snapshot_call_return']),
-                ('timer-prior-status-width', symbols['timer_start_call_return']+7)):
+                ('timer-prior-status-width', symbols['timer_start_status_observe_call_return'])):
             targets.append((label, address, 8, None))
         for prefix, address, offsets in (
                 ('memory-provider', symbols['memory_start_arguments_site'], (3, 8, 15, 20, 27, 33)),

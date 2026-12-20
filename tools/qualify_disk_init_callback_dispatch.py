@@ -17,6 +17,7 @@ sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_callback_dispatch_build_support as component
 import disk_init_callback_dispatch_runtime_build_support as dispatcher
+import disk_init_boot_progress_runtime_build_support as progress
 import disk_init_callback_dispatch_transport_binding as transport_binding
 import test_disk_init_callback_dispatch as component_test
 import test_disk_init_callback_dispatch_transport as transport_test
@@ -151,8 +152,13 @@ def main():
     subprocess.run(['git','diff','--exit-code'],check=True)
     subprocess.run(['git','diff','--cached','--exit-code'],check=True)
     runtime_id=identity(args.runtime_report);built=runtime.verify_runtime(args.runtime_report)
-    current=built['native'];native=runtime.native.read_preserved_runtime(current)
-    assert current['linked_object_count']==99 and native['schema']==dispatcher.SCHEMA
+    current=built['native'];progress_layer=runtime.native.read_preserved_runtime(current)
+    assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==100
+    assert progress_layer['schema']==progress.SCHEMA and progress_layer['linked_object_count']==99
+    assert current['object_paths'][:99]==progress_layer['object_paths']
+    assert current['object_sha256'][:99]==progress_layer['object_sha256']
+    native=progress.read_preserved_runtime(progress_layer)
+    assert native['schema']==dispatcher.SCHEMA
     assert current['object_paths'][:98]==native['object_paths']
     assert current['object_sha256'][:98]==native['object_sha256']
     previous=dispatcher.read_preserved_runtime(native)
@@ -162,7 +168,7 @@ def main():
     assert prior['schema']=='heptakernel.disk-init-import-prepare-runtime-ci.v1' and prior['status']=='PASS'
     assert prior['source_commit']==commit and prior['runtime']==runtime_id
     assert prior['campaign_count']==len(prior['reports'])==27 and prior['actual_guest_boots']==42
-    assert prior['native_objects']==99 and prior['assembly_call_sites']==29
+    assert prior['native_objects']==100 and prior['assembly_call_sites']==34
     assert prior['import_prepare_runtime_qualified'] is True
     for key in ('workflow','checker','entrypoint'):verified_receipt(prior[key])
     assert prior['checker']==identity(ROOT/'tools/qualify_disk_init_descriptor_start.py')
@@ -195,8 +201,8 @@ def main():
     transport=transport_readback(reports['dispatch-transport']['report'],part,built)
     binding=reports['dispatch-binding']['report']
     assert binding['runtime_report']==runtime_id and binding['native_object_count']==98
-    assert binding['current_runtime_native_object_count']==99 and binding['preserved_predecessor_objects']==97
-    assert binding['assembly_call_sites']==29 and binding['rejected_controls']==len(binding['controls'])==84
+    assert binding['current_runtime_native_object_count']==100 and binding['preserved_predecessor_objects']==97
+    assert binding['assembly_call_sites']==34 and binding['rejected_controls']==len(binding['controls'])==84
     assert len({row['name'] for row in binding['controls']})==84
     assert all(row['status']=='REJECT' for row in binding['controls'])
     assert binding['native_executions']==binding['guest_executions']==binding['changed_image_executions']==0
@@ -225,8 +231,9 @@ def main():
     subprocess.run(['git','diff','--cached','--exit-code'],check=True)
     result=dict(schema='heptakernel.disk-init-callback-dispatch-runtime-ci.v1',status='PASS',source_commit=commit,
         runtime=runtime_id,prior_qualification=prior_id,prior_campaign_count=27,added_campaign_count=3,campaign_count=30,
-        checker=identity(__file__),native_objects=99,preserved_predecessor_objects=97,assembly_call_sites=29,
+        checker=identity(__file__),native_objects=100,preserved_predecessor_objects=97,assembly_call_sites=34,
         callback_dispatch_native_object_count=98,boot_progress_runtime_qualified=False,
+        boot_observe_runtime_qualified=False,
         **counts_receipts,
         callback_dispatch_component=part['receipt'],reports={**prior['reports'],**reports},
         component_readback=host,transport_readback=transport,callback_dispatch_binding=binding['transport'],
@@ -237,7 +244,7 @@ def main():
     assert len(result['reports'])==30
     args.output.mkdir(parents=True,exist_ok=False)
     path=args.output/'report.json';path.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-    print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=99,campaign_count=30,
+    print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=100,campaign_count=30,
                          actual_guest_boots=42,report=identity(path)),sort_keys=True))
 
 

@@ -1,0 +1,160 @@
+def fixture_snapshot(manifest, label):
+    expected = manifest['fixture_tools']
+    result = {}
+    for key, row in expected.items():
+        path = Path(row['path'])
+        assert os.environ[key] == str(path)
+        assert Path(shutil.which(row['name'])).resolve(strict=True) == path
+        assert not path.is_symlink() and path.is_file() and os.access(path, os.X_OK)
+        assert identity(path) == {name: row[name] for name in ('path', 'bytes', 'sha256')}
+        output = command(label + '-' + row['name'] + '-version', row['version_argv'], limit=30)
+        stderr = (RUN / (label + '-' + row['name'] + '-version.stderr')).read_bytes()
+        assert output.decode() == row['version_stdout']
+        assert stderr.decode() == row['version_stderr']
+        assert row['version_exit_code'] == 0
+        result[key] = dict(row)
+    configuration = manifest['fixture_configuration']
+    original = Path(configuration['path'])
+    assert identity(original) == {name: configuration[name] for name in ('path', 'bytes', 'sha256')}
+    configured = Path(os.environ['MKE2FS_CONFIG'])
+    assert configured == BASE / 'mke2fs.conf' and not configured.is_symlink()
+    assert configured.stat().st_mode & 0o777 == 0o444
+    assert configured.read_bytes() == original.read_bytes() == configuration['text'].encode()
+    return dict(tools=result, original_configuration=identity(original), frozen_configuration=identity(configured))
+
+
+def main():
+    packed = MANIFEST.read_bytes()
+    assert sha(packed) == MANIFEST_SHA
+    raw = gzip.decompress(packed)
+    assert sha(raw) == PLAIN_MANIFEST_SHA
+    manifest = json.loads(raw)
+    assert manifest['schema'] == 'heptakernel.runtime102-same-run-continuation-manifest.v1'
+    assert manifest['source_commit'] == SOURCE and manifest['source_tree'] == TREE
+    assert manifest['source_files'] == len(manifest['files']) == 762
+    assert set(manifest['groups']) == {'native101', 'native101_context', 'native', 'image', 'guest', 'producer_restore'}
+    assert manifest['original_producer_profiles'] == 12 and manifest['additional_compact_producer_profiles'] == 1
+    assert manifest['additional_timercall_producer_profiles'] == 1 and len(ARGUMENTS) == 14
+    assert manifest['original_job_id'] == '1a292828acb-774e-bcd0'
+    terminal = manifest['original_terminal_status']
+    assert terminal['job_id'] == manifest['original_job_id'] and terminal['state'] == 'failed'
+    assert terminal['exit_code'] == 1 and terminal['terminal_publication_confirmed'] is True
+    assert terminal['output_complete'] is terminal['output_durable'] is True
+    assert terminal['automatic_retry'] is terminal['cancelled'] is terminal['timed_out'] is False
+    assert manifest['original_launch_unix_ms'] == ORIGINAL_LAUNCH_UNIX_MS
+    failed_terminal = manifest['previous_failed_continuation_terminal_status']
+    assert failed_terminal['job_id'] == '1a2929ae56e-774e-be1b' and failed_terminal['state'] == 'failed'
+    assert failed_terminal['exit_code'] == 1 and failed_terminal['terminal_publication_confirmed'] is True
+    assert failed_terminal['automatic_retry'] is False
+    assert manifest['original_total_budget_seconds'] == BUDGET == 14400
+    RUN.mkdir()
+    fence = manifest['fenced_previous_continuation']
+    assert fence['future_original_launch_fenced'] is fence['retirement_publication_confirmed'] is True
+    assert fence['job_id'] == '1a292970a8b-774e-bde9' and fence['historical_execution_outcome'] == 'unknown'
+    observed = manifest['fenced_previous_root_observation']
+    assert observed['base'] == '/home/qq/heptakernel-runtime102-70ae388d-8a1b-cont1'
+    assert observed['historical_execution_outcome'] == 'unknown' and observed['historical_zero_execution_claimed'] is False
+    assert observed['base_exists'] is observed['base_is_symlink'] is False and observed['current_bound_processes'] == []
+    assert not Path(observed['base']).exists() and not Path(observed['base']).is_symlink()
+    dump(RUN / 'previous-continuation-fenced-unknown.json', dict(fence=fence, independent_root_observation=observed))
+    TMP.mkdir(mode=0o700)
+    os.environ.update(TMPDIR=str(TMP), PYTHONDONTWRITEBYTECODE='1', GIT_OPTIONAL_LOCKS='0', GIT_TERMINAL_PROMPT='0')
+    assert ROOT.is_dir() and OUTPUT.is_dir() and not IMAGE.exists() and not GUEST.exists()
+    assert not BASE.is_relative_to(PRIOR_BASE) and not PRIOR_BASE.is_relative_to(BASE)
+    for name, expected in manifest['original_run_files'].items():
+        assert identity(name) == expected, ('original run evidence changed', name)
+    original_files = dict(manifest['original_run_files'])
+    prior_manifest_raw = gzip.decompress((PRIOR_BASE / 'source-manifest.json.gz').read_bytes())
+    assert sha(prior_manifest_raw) == manifest['original_plain_manifest_sha256']
+    prior_manifest = json.loads(prior_manifest_raw)
+    assert {key: value for key, value in manifest['groups'].items() if key != 'native101_context'} == prior_manifest['groups']
+    assert manifest['files'] == prior_manifest['files']
+    assert manifest['source_files'] == prior_manifest['source_files']
+    assert manifest['source_bytes'] == prior_manifest['source_bytes']
+    assert prior_manifest['source_commit'] == SOURCE and prior_manifest['source_tree'] == TREE
+    before = sources(manifest)
+    assert before == json.loads((PRIOR_BASE / 'run/source-before.json').read_bytes())
+    failure = json.loads((PRIOR_BASE / 'run/failure.json').read_bytes())
+    assert failure['status'] == 'FAIL' and failure['source_commit'] == SOURCE and failure['source_tree'] == TREE
+    assert failure['error'] == 'AssertionError()'
+    assert "assert len(report['source_inputs'])==len(manifest['groups']['native101'])" in failure['traceback']
+    completed = [row for row in failure['commands'] if row['name'] == 'native102-build']
+    assert len(completed) == 1 and completed[0]['exit_code'] == 0
+    assert completed[0] == json.loads((PRIOR_BASE / 'run/native102-build.result.json').read_bytes())
+    assert completed[0]['elapsed_seconds'] == 205.86081168893725
+    assert not any(row['name'] in ('native102-saved-verify', 'image102-build', 'normal102-guests') for row in failure['commands'])
+    filesystem = dict(private_tmpdir=str(TMP), mode=oct(TMP.stat().st_mode & 0o777), user_quota='UNKNOWN',
+        available_global_bytes=os.statvfs(TMP).f_bavail * os.statvfs(TMP).f_frsize)
+    probe = TMP / 'write-fsync-read-probe'
+    data = (b'Runtime102 same-run continuation dedicated temporary storage\n' * 100)[:4096]
+    with probe.open('xb') as stream:
+        stream.write(data); stream.flush(); os.fsync(stream.fileno())
+    assert probe.read_bytes() == data
+    probe.unlink()
+    filesystem.update(capability_probe='PASS', probe_bytes=len(data))
+    dump(RUN / 'filesystem-preflight.json', filesystem)
+    fixture_before = fixture_snapshot(manifest, 'before')
+    dump(RUN / 'fixture-custody-before.json', fixture_before)
+    probes = {}
+    for kind in ('native101', 'native', 'image', 'guest', 'producer_restore'):
+        probe = json.loads(command(kind + '-source-preflight', ['/usr/bin/python3', '-I', '-S', '-B', '-c', PROBE_GROUP, str(ROOT), kind], limit=300))
+        assert probe['source_paths'] == manifest['groups'][kind]
+        assert set(probe['source_paths']) <= set(before)
+        probes[kind] = probe
+    context = json.loads(command('inherited101-context-source-preflight', ['/usr/bin/python3', '-I', '-S', '-B', '-c', PROBE_PREFIX_CONTEXT, str(ROOT)], limit=300))
+    assert context['status'] == 'PASS_EXACT_INHERITED_SOURCE_CONTEXT_ONLY'
+    assert context['source_paths'] == manifest['groups']['native101_context']
+    assert context['source_files'] == 496 and context['base_source_files'] == 492
+    assert context['report_inputs_used_to_derive_expectation'] is False
+    assert context['exact_original_freeze_loop_preserved'] is True
+    assert context['new_compilations'] == context['native_entries'] == context['guest_executions'] == 0
+    assert context['retained_freeze_loop_AST_sha256'] == manifest['inherited_context']['retained_freeze_loop_AST_sha256']
+    assert context['retained_freeze_loop_AST_serialization'] == manifest['inherited_context']['retained_freeze_loop_AST_serialization'] == 'explicit-node-fields-and-scalar-types.v1'
+    assert context['retained_freeze_loop_AST_structure'] == manifest['inherited_context']['retained_freeze_loop_AST_structure']
+    typed = manifest['typed_AST_context_cross_interpreter_preflight']
+    assert typed['status'] == 'PASS_LOCAL_REMOTE_ALL_TYPED_AST_FIELDS_AND_INHERITED_SOURCE_NAMES_IDENTICAL'
+    assert typed['complete_source_names_equal_expected'] is True
+    assert typed['retained_freeze_loop_AST_structure'] == context['retained_freeze_loop_AST_structure']
+    assert typed['retained_freeze_loop_AST_sha256'] == context['retained_freeze_loop_AST_sha256']
+    assert typed['python_version'] == context['python_version']
+    assert context['retained_freeze_source'] == identity(ROOT / 'tools/build_hia_vfs_read_stage.py')
+    assert context['declared_non_python_additions'] == manifest['inherited_context']['declared_non_python_additions']
+    assert set(context['source_paths']) <= set(manifest['groups']['native'])
+    probes['native101_context'] = context
+    restoration_path = TIMERCALL.parent / 'restoration-report.json'
+    restoration_before = identity(restoration_path)
+    restoration = json.loads(restoration_path.read_bytes())
+    assert restoration['status'] == 'PASS_RELEASE_RESTORATION'
+    assert restoration['archive_members'] == 1554 and restoration['restored_release_files'] == 776
+    assert restoration['compiler_executions'] == restoration['native_entries'] == restoration['privileged_terminal_calls'] == restoration['guest_executions'] == 0
+    assert restoration['release_rebuilt'] is restoration['runtime_qualified'] is False
+    validation_args = ['/usr/bin/python3', '-I', '-S', '-B', '-c', VALIDATE_PRODUCERS, str(ROOT), str(TOOLCHAIN), str(COMPACT), str(MANIFEST), str(restoration_path)]
+    validated = json.loads(command('producers-before', validation_args, limit=900))
+    assert validated['status'] == 'PASS' and len(validated['profiles']) == 14
+    assert validated == json.loads((PRIOR_BASE / 'run/producers-before.stdout').read_bytes())
+    producer_before = producer_snapshot(manifest, validated)
+    assert producer_before == json.loads((PRIOR_BASE / 'run/producers-custody-before.json').read_bytes())
+    dump(RUN / 'source-before.json', before)
+    dump(RUN / 'producers-custody-before.json', producer_before)
+    dump(RUN / 'preflight.json', dict(status='PASS_SAME_RUN_CONTINUATION_PREFLIGHT', source_commit=SOURCE, source_tree=TREE,
+        original_failed_job_id=manifest['original_job_id'], original_failure_retained=True,
+        source_files=manifest['source_files'], source_bytes=manifest['source_bytes'], producer_profiles=14,
+        producer_artifact_files=len(producer_before), source_probes=probes, filesystem=filesystem, fixture_custody=fixture_before,
+        timercall_restoration=restoration_before, restored_release_files=776, archive_members=1554,
+        original_fresh_native_build=completed[0], native_report=identity(OUTPUT / 'report.json'),
+        continuation_fresh_native_builds=0, producer_bootstraps=0,
+        declared_total_budget_seconds=BUDGET, original_launch_unix_ms=ORIGINAL_LAUNCH_UNIX_MS,
+        inherited_elapsed_seconds=time.monotonic() - STARTED, remaining_original_budget_seconds=remaining(),
+        native_entries=0, guest_executions=0))
+    print(json.dumps(dict(stage='same-run-native102-continuation-preflight-PASS', source_commit=SOURCE,
+        original_failed_job_id=manifest['original_job_id'], native_report_reused=True,
+        original_fresh_native_build_seconds=completed[0]['elapsed_seconds'], new_complete_native_builds=0,
+        inherited_source_files=496, current_source_files=504, remaining_original_budget_seconds=remaining()), sort_keys=True), flush=True)
+    for index, test in enumerate(manifest['source_tests']):
+        name = test['path']
+        assert name in before and name.startswith(('tests/', 'tools/'))
+        test_args = ['/usr/bin/python3', '-I', '-S', '-B', str(ROOT / name)]
+        if test['output']:
+            test_args.extend(['--output', str(BASE / 'source-tests' / str(index))])
+        command('source-test-' + str(index), test_args, limit=300)
+    cli = ROOT / 'tools/build_disk_init_timer_activate_native.py'

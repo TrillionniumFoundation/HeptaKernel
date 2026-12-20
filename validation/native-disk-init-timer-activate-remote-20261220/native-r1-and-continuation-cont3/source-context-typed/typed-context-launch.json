@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,io,json,sys,contextlib\npayload=json.load(sys.stdin)\nroot=Path('/home/qq/heptakernel-runtime102-70ae388d-8a1b-r1/source')\nsys.argv=['source-context-probe',str(root)]\nstream=io.StringIO()\nwith contextlib.redirect_stdout(stream):\n exec(compile(payload['probe'],'<fixed-typed-AST-context-probe>','exec'),{'__name__':'__main__'})\nactual=json.loads(stream.getvalue());expected=payload['expected']\nfor key in ['source_paths','source_files','base_source_files','declared_non_python_additions','retained_freeze_loop_AST_sha256','retained_freeze_loop_AST_serialization','retained_freeze_loop_AST_structure','exact_original_freeze_loop_preserved','report_inputs_used_to_derive_expectation','native_entries','guest_executions','new_compilations']:\n assert actual[key]==expected[key],key\nassert actual['retained_freeze_source']['sha256']==expected['retained_freeze_source']['sha256']\nassert actual['retained_freeze_source']['bytes']==expected['retained_freeze_source']['bytes']\nactual['source_names_sha256']=hashlib.sha256(json.dumps(actual.pop('source_paths'),sort_keys=True,separators=(',',':')).encode()).hexdigest()\nactual['status']='PASS_LOCAL_REMOTE_ALL_TYPED_AST_FIELDS_AND_INHERITED_SOURCE_NAMES_IDENTICAL'\nactual['local_python_version']=expected['python_version']\nactual['local_display_AST_sha256']=expected['retained_freeze_loop_display_AST_sha256']\nactual['complete_source_names_equal_expected']=True\nprint(json.dumps(actual,sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797756389826,
+    "cwd": "/home/qq",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a292a189c2-774e-be6c",
+    "idempotency_key": "heptakernel-runtime102-typed-AST-context-readonly-preflight-cont3",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a292a189c2-774e-be6c",
+    "request_digest": "36f28ea9876671e06fd0b84459e0cd3320398f23e3d1c1e65e61d268cdd61d6e",
+    "request_fingerprint": 3959383881184342500,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a292a189c2-774e-be6c"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a292a189c2-774e-be6c"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

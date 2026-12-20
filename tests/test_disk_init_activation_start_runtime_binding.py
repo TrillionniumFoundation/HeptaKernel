@@ -16,6 +16,7 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_boot_progress_runtime_build_support as progressing
 import disk_init_callback_dispatch_runtime_build_support as dispatching
 import disk_init_import_prepare_runtime_build_support as importing
 import disk_init_device_prepare_runtime_build_support as preparing
@@ -28,8 +29,11 @@ import disk_init_activation_start_build_support as component
 def activation_start_layer(current):
     if current['schema']==owner.SCHEMA:return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==99
+        assert current['linked_object_count']==100
         current=runtime.native.read_preserved_runtime(current)
+    if current['schema']==progressing.SCHEMA:
+        assert current['linked_object_count']==99
+        current=progressing.read_preserved_runtime(current)
     if current['schema']==dispatching.SCHEMA:
         assert current['linked_object_count']==98
         current=dispatching.read_preserved_runtime(current)
@@ -61,7 +65,7 @@ def transport_controls(paths,symbols,output):
         ('idtr-width',arguments+12),('idtr-root',arguments+15),('selector',arguments+20),
         ('call-opcode',symbols['activation_start_call_site']),('native-target',symbols['activation_start_call_site']+1),
         ('status-width',returned),('status-refusal',returned+5),
-        ('rsp-capture-width',symbols['memory_rsp_capture_site']),('rsp-capture-root',symbols['memory_rsp_capture_site']+3))
+        ('rsp-capture-width',symbols['memory_rsp_capture_site']),('rsp-capture-root',symbols['memory_rsp_capture_site']+6))
     for index,path in enumerate(paths):
         raw=path.read_bytes();parsed=runtime.elf(raw);section=parsed['sections']['.text']
         for name,address in targets:
@@ -166,6 +170,14 @@ def run(runtime_report,output):
         assert binding==built['native_activation_start_binding']
         assert binding['machine_argument_words']==4 and binding['status_bits']==64
         assert binding['memory_rsp_capture_only_after_zero'] and binding['assembly_direct_terminal_calls']==0
+        observation=built['native_boot_observe_binding']['calls']['memory_rsp']
+        assert binding['memory_rsp_observation']==observation
+        assert binding['memory_rsp_observation_owned_by_hia'] is True
+        assert binding['memory_rsp_value_capture_bytes_hex']==observation['value_capture_bytes_hex']=='4889e1'
+        assert binding['memory_rsp_capture_bytes_hex']==(observation['argument_bytes_hex']+
+            observation['call_bytes_hex']+observation['status_guard_bytes_hex'])
+        assert observation['event']==2 and observation['root_bytes']==[512] and observation['status_bits']==64
+        assert observation['guard_return']==symbols['memory_arguments_site']
         policy=runtime.boot_policy_binding(*paths,symbols)
         assert policy==built['native_boot_policy_binding']
         assert policy['descriptors']['activation_coordinator']==binding
@@ -173,7 +185,7 @@ def run(runtime_report,output):
         views=runtime.activation_start_physical_views(symbols,physical['allocated_load_segments'],physical['resident_roots'])
         assert views==physical['native_activation_start_containment'] and views['observation_root_bytes']==32
         assert views['all_four_active_stacks_excluded'] and views['new_resident_roots']==0
-        assert len(built['native_call_binding'])==29 and built['native_call_binding']['activation_start']['target_symbol']==component.EXPORT
+        assert len(built['native_call_binding'])==34 and built['native_call_binding']['activation_start']['target_symbol']==component.EXPORT
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
         assert stack['minimum_capacity_multiple']==3 and stack['additional_reserve_bytes']==4096
@@ -192,7 +204,7 @@ def run(runtime_report,output):
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
         report.update(status='PASS',current_runtime_native_object_count=built['native_linked_object_count'],native_object_count=93,preserved_predecessor_objects=92,
-            assembly_call_sites=29,rejected_controls=len(controls),controls=controls,transport=binding,physical=views,
+            assembly_call_sites=34,rejected_controls=len(controls),controls=controls,transport=binding,physical=views,
             boot_stack={name:stack[name] for name in ('maximum_stack_bytes','required_stack_bytes','configured_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')},
             new_closed_ordinary_graphs=0,original_idt_terminal_instances=1,original_tss_terminal_instances=1,
             original_terminal_paths=terminal_paths,original_provider_objects_unchanged=True,

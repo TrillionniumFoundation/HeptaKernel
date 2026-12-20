@@ -85,6 +85,25 @@
         "write",
         "trap"
       ]
+    },
+    {
+      "name": "native_task_wait_observe",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        32
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
     }
   ],
   "imports": [],
@@ -204,7 +223,7 @@
   },
   "graph": {
     "objects": 1,
-    "abi_records": 4,
+    "abi_records": 5,
     "external_relocations": 0,
     "object_capacity": 24
   },
@@ -217,7 +236,12 @@
     "consume": "Fully validate the stored request, complete private plan and current ledger before any write. A normal-result plan changes WAITABLE to CONSUMED once and increments registry epoch; preserve identity and original event. Other dispositions leave the ledger unchanged but still require fresh complete validation.",
     "replay": "An old consuming plan becomes stale and cannot consume twice. Revalidation does not consume. Nonconsuming duplicate calls never bypass current-state validation.",
     "copyout": "Wait reply is kernel-owned data. No user output is copied; no rollback of a consumed event due to a future output error is promised.",
-    "exhaustion": "A LIVE ledger at epoch MAX-1 may publish WAITABLE at MAX; a later normal-result plan is then refused without consuming the retained event. Publication does not reserve a future consumption epoch."
+    "exhaustion": "A LIVE ledger at epoch MAX-1 may publish WAITABLE at MAX; a later normal-result plan is then refused without consuming the retained event. Publication does not reserve a future consumption epoch. Non-consuming observation does not require consumption headroom and can observe that retained event at MAX.",
+    "shared_admission": "tw_wait_common_check retains the original format, selector, option-position, canonical-ledger and full-width epoch/parent/incarnation check order. Internal mode 0 accepts exactly options 0 or 1; internal mode 1 accepts exactly WNOWAIT or WNOWAIT|WNOHANG. The original consuming wrapper alone performs the unchanged normal-result epoch-headroom check.",
+    "observe": "All three exact root lengths are checked before payload access. The canonical observe request retains WNOWAIT. After complete mode-1 admission, the original shared child classification is used and the full 32-byte private reply is written. The request and entire ledger remain read-only; no event, registry or consumption epoch is changed. A nonzero return preserves the entire reply. Only the current call's zero return authorizes using its reply; an old reply supplies no fresh authority.",
+    "observe_reply": "EMPTY, CONSUMED or unmatched child gives disposition 2/-ECHILD/0/0. Matching LIVE gives disposition 1/0/0/0 with WNOHANG, otherwise disposition 0/0/0/0 for pending work. Matching WAITABLE gives disposition 3/child_pid/encoded_status/1. This 32-byte reply is an observation, not a 288-byte consuming plan.",
+    "observe_epoch": "A canonical matching WAITABLE ledger at registry epoch UINT64_MAX is observable successfully and repeatedly when the full expected epoch and handles match. The original mode-0 planner and consumer still refuse a normal consuming result at that epoch with -EOVERFLOW. No ledger word is rewritten, masked or synthesized to bypass the consuming check.",
+    "shared_classification": "tw_wait_class preserves the original child-state and selector logic. Its LIVE WNOHANG decision tests the low WNOHANG bit, which is identical to the former equality test on the legacy admitted 0/1 domain and also handles the two explicit observation option words."
   },
   "component_status": {
     "success": 0,
@@ -258,14 +282,76 @@
     "concurrent_atomic_ownership": false,
     "slot_or_PID_reuse": false,
     "thread_groups": false,
-    "waitid_WNOWAIT": false,
+    "waitid_WNOWAIT": true,
     "process_groups_signals_ptrace_namespaces_reparenting": false,
     "raw_wait4_argument_normalization": false,
     "normal_terminal_events_only": true,
     "default_waitable_child_policy_required_externally": true,
     "standalone_stack_reservation": 65536,
     "minimum_capacity_multiple": 3,
-    "additional_reserve_bytes": 4096
+    "additional_reserve_bytes": 4096,
+    "waitid_WNOWAIT_scope": "canonical read-only observation of normal terminal events only",
+    "normal_wait_observation": true,
+    "waitid_syscall": false,
+    "raw_waitid_argument_normalization": false,
+    "waitid_result_normalization": false,
+    "pidfd_wait": false,
+    "siginfo_copyout": false,
+    "default_syscall_247": false,
+    "default_x32_syscall_529": false,
+    "full_linux_acceptance": "HOLD"
   },
-  "source_sha256": "04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669"
+  "source_sha256": "324dac6112cd2663664f009e821ac5b874db9b4283a807c8f185a32d5d02ba3c",
+  "interface_revision": 2,
+  "observe_request": {
+    "bytes": 64,
+    "words": [
+      "version_1",
+      "expected_registry_epoch",
+      "parent_pid",
+      "parent_incarnation",
+      "selector_kind",
+      "selector_pid",
+      "options",
+      "reserved_0"
+    ],
+    "selectors": {
+      "any": 0,
+      "exact_positive_pid": 1
+    },
+    "options": {
+      "WNOWAIT": 16777216,
+      "WNOWAIT_WNOHANG": 16777217
+    },
+    "raw_syscall_normalization_performed": false,
+    "mode": 1
+  },
+  "observe_reply": {
+    "bytes": 32,
+    "words": [
+      "disposition",
+      "linux_result",
+      "wait_status",
+      "wait_status_present"
+    ],
+    "non_consuming": true,
+    "is_consumable_plan": false,
+    "normal_event_result": "child_pid and encoded wait status; this is not a raw waitid syscall result"
+  },
+  "source_author": {
+    "path": "tools/author_task_terminal_wait.py",
+    "new_script": true,
+    "recovered_historical_author": false,
+    "baseline_source_git_blob": "4e3b888353dc359f717af19304c7177f189d80a3",
+    "baseline_source_sha256": "04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669"
+  },
+  "qualification_required": {
+    "new_complete_object_and_text_identity": true,
+    "all_five_export_stack_graphs": true,
+    "unchanged_stack_policy": "65536 bytes; 3x plus 4096 and incoming return slot",
+    "legacy_four_export_campaign": true,
+    "wait4_provider_and_all_complete_provider_consumers": true,
+    "separate_observe_campaign": true,
+    "previous_four_export_receipts_do_not_qualify_new_object": true
+  }
 }

@@ -1,0 +1,210 @@
+name: Runtime102 timer activation normal guest campaign
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-runtime102-*", "codex/hia-kernel-integration-*"]
+    paths:
+      - .github/workflows/native-disk-init-timer-activate-normal.yml
+      - Makefile
+      - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_import_start_boot.S
+      - arch/x86_64/disk_init_timer_activate_boot.S
+      - arch/x86_64/disk_init_boot.ld
+      - src/**
+      - tests/**
+      - tools/**
+      - compatibility/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-timer-activate:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 240
+    steps:
+      - name: Install the qualified emulator and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - name: Record exact source and environment identities
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/timer-activate-environment
+          git rev-parse HEAD > build/timer-activate-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          sha256sum .github/workflows/native-disk-init-timer-activate-normal.yml > build/timer-activate-environment/workflow-sha256.txt
+          qemu-system-x86_64 --version > build/timer-activate-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/timer-activate-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/timer-activate-environment/packages.txt
+      - name: Retain the exact qualified emulator for independent replay
+        run: python3 -B tools/archive_qualified_qemu.py --output build/qualified-qemu
+      - name: Publish the qualified emulator replay artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualified-qemu-timer-activate-${{ github.sha }}
+          path: |
+            build/qualified-qemu/qualified-qemu-runtime.tar.gz
+            build/qualified-qemu/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Reproduce all unchanged native compiler profiles
+        run: |
+          python3 -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/timer-activate-core-compiler
+          python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/timer-activate-kernel-compiler
+          python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-core --kernel-compiler-dir build/timer-activate-kernel-compiler --output build/timer-activate-views-compiler
+          python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-core --kernel-compiler-dir build/timer-activate-kernel-compiler --output build/timer-activate-subviews-compiler
+          python3 -B tools/bootstrap_hia_link_disjoint.py --root .upstream/hepta-core --kernel-compiler-dir build/timer-activate-kernel-compiler --output build/timer-activate-disjoint-compiler
+          python3 -B tools/bootstrap_hia_syscall_capture.py --root .upstream/hepta-kernel --base-compiler-dir build/timer-activate-kernel-compiler --output build/timer-activate-capture-compiler
+          python3 -B tools/bootstrap_hia_user_frame.py --root .upstream/hepta-kernel --base-compiler-dir build/timer-activate-kernel-compiler --output build/timer-activate-frame-compiler
+          python3 -B tools/bootstrap_hia_irq_user.py --root .upstream/hepta-kernel --base-compiler-dir build/timer-activate-kernel-compiler --output build/timer-activate-irq-compiler
+      - name: Reproduce the exact anonymous VM compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_vm_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/timer-activate-kernel-compiler \
+            --views-compiler-dir build/timer-activate-views-compiler \
+            --subviews-compiler-dir build/timer-activate-subviews-compiler \
+            --disjoint-compiler-dir build/timer-activate-disjoint-compiler \
+            --core-compiler build/timer-activate-core-compiler/native-compiler \
+            --output build/timer-activate-vm-views-compiler
+      - name: Reproduce the exact owned-buffer compiler profile
+        run: |
+          python3 -B tools/bootstrap_hia_user_views.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/timer-activate-kernel-compiler \
+            --views-compiler-dir build/timer-activate-views-compiler \
+            --subviews-compiler-dir build/timer-activate-subviews-compiler \
+            --disjoint-compiler-dir build/timer-activate-disjoint-compiler \
+            --core-compiler build/timer-activate-core-compiler/native-compiler \
+            --output build/timer-activate-user-views-compiler
+      - name: Reproduce the locked anonymous-init caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_anoncall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/timer-activate-kernel-compiler \
+            --views-compiler-dir build/timer-activate-views-compiler \
+            --subviews-compiler-dir build/timer-activate-subviews-compiler \
+            --disjoint-compiler-dir build/timer-activate-disjoint-compiler \
+            --vm-views-compiler-dir build/timer-activate-vm-views-compiler \
+            --user-views-compiler-dir build/timer-activate-user-views-compiler \
+            --core-compiler build/timer-activate-core-compiler/native-compiler \
+            --output build/timer-activate-anoncall-compiler
+      - name: Reproduce the released boot activation caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_bootcall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/timer-activate-kernel-compiler \
+            --views-compiler-dir build/timer-activate-views-compiler \
+            --subviews-compiler-dir build/timer-activate-subviews-compiler \
+            --disjoint-compiler-dir build/timer-activate-disjoint-compiler \
+            --vm-views-compiler-dir build/timer-activate-vm-views-compiler \
+            --user-views-compiler-dir build/timer-activate-user-views-compiler \
+            --anoncall-compiler-dir build/timer-activate-anoncall-compiler \
+            --core-compiler build/timer-activate-core-compiler/native-compiler \
+            --output build/timer-activate-bootcall-compiler
+      - name: Check unchanged guest observers, timer transport and source preservation
+        run: make -j1 check-disk-init-timer-activate-runtime-source PYTHON=python3
+      - name: Reproduce the released compact borrowed-view compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_compact.py \
+            --root .upstream/hepta-core \
+            --disjoint-compiler-dir build/timer-activate-disjoint-compiler \
+            --kernel-compiler-dir build/timer-activate-kernel-compiler \
+            --core-compiler build/timer-activate-core-compiler/native-compiler \
+            --output build/timer-activate-compact-compiler
+      - name: Reproduce the separately released timer caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_timercall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/timer-activate-kernel-compiler \
+            --views-compiler-dir build/timer-activate-views-compiler \
+            --subviews-compiler-dir build/timer-activate-subviews-compiler \
+            --disjoint-compiler-dir build/timer-activate-disjoint-compiler \
+            --vm-views-compiler-dir build/timer-activate-vm-views-compiler \
+            --user-views-compiler-dir build/timer-activate-user-views-compiler \
+            --anoncall-compiler-dir build/timer-activate-anoncall-compiler \
+            --bootcall-compiler-dir build/timer-activate-bootcall-compiler \
+            --core-compiler build/timer-activate-core-compiler/native-compiler \
+            --output build/timer-activate-timercall-compiler
+      - name: Build the complete 102-object image with all four original stack proofs
+        run: |
+          make -j1 disk-init-timer-activate-runtime PYTHON=python3 \
+            HEPTA_COMPILER=build/timer-activate-core-compiler/native-compiler \
+            HEPTA_KERNEL_COMPILER_DIR=build/timer-activate-kernel-compiler \
+            HEPTA_LINK_VIEWS_COMPILER_DIR=build/timer-activate-views-compiler \
+            HEPTA_LINK_SUBVIEWS_COMPILER_DIR=build/timer-activate-subviews-compiler \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR=build/timer-activate-disjoint-compiler \
+            HEPTA_SYSCALL_CAPTURE_COMPILER_DIR=build/timer-activate-capture-compiler \
+            HEPTA_USER_FRAME_COMPILER_DIR=build/timer-activate-frame-compiler \
+            HEPTA_IRQ_USER_COMPILER_DIR=build/timer-activate-irq-compiler \
+            HEPTA_VM_VIEWS_COMPILER_DIR=build/timer-activate-vm-views-compiler \
+            HEPTA_USER_VIEWS_COMPILER_DIR=build/timer-activate-user-views-compiler \
+            HEPTA_ANONCALL_COMPILER_DIR=build/timer-activate-anoncall-compiler \
+            HEPTA_BOOTCALL_COMPILER_DIR=build/timer-activate-bootcall-compiler \
+            HEPTA_COMPACT_COMPILER_DIR=build/timer-activate-compact-compiler \
+            HEPTA_TIMERCALL_COMPILER_DIR=build/timer-activate-timercall-compiler \
+            DISK_INIT_TIMER_ACTIVATE_RUNTIME_OUTPUT=build/timer-activate-runtime
+      - name: Qualify 104 metadata controls, both native transports and fourteen PC and Q35 guests
+        run: |
+          make -j1 test-disk-init-timer-activate-normal PYTHON=python3 \
+            DISK_INIT_TIMER_ACTIVATE_RUNTIME_REPORT=build/timer-activate-runtime/report.json \
+            DISK_INIT_TIMER_ACTIVATE_NORMAL_OUTPUT=build/timer-activate-normal \
+            QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64
+      - name: Retain exact source and outcome without claiming the full runtime matrix
+        if: always()
+        run: |
+          python3 -B - <<'PYCODE'
+          import json, subprocess
+          from pathlib import Path
+          source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          result = Path('build/timer-activate-normal/report.json')
+          print(json.dumps(dict(source=source, normal_report_present=result.is_file(),
+              runtime_qualified=False, full_runtime_matrix_qualified=False)))
+          if result.is_file():
+              report = json.loads(result.read_bytes())
+              print(json.dumps({key: report.get(key) for key in ('status', 'boots',
+                  'actual_syscalls', 'completed_returns', 'normal_guest_campaign_qualified',
+                  'runtime_qualified', 'full_runtime_matrix_qualified',
+                  'metadata_rejected_controls', 'timer_component_actual_calls',
+                  'timer_component_compiled_control_calls', 'timer_observations')}))
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runtime102-timer-activate-normal-${{ github.sha }}
+          path: build/timer-activate-*/
+          if-no-files-found: error
+          retention-days: 7

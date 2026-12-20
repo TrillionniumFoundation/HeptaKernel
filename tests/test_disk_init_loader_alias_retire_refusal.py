@@ -7,33 +7,34 @@ native objects. QMP only observes and terminates; no live memory or CPU-control
 state is modified. These are caller variants, not the standard runtime image.
 """
 from __future__ import annotations
-import argparse,json,struct,sys,time
+import argparse,json,re,struct,sys,time
 from pathlib import Path
 if sys.flags.optimize or not __debug__:
     raise SystemExit('Loader alias API qualification requires Python assertions')
 import disk_init_runtime_support as support
 import disk_init_pmm_observer as pmm_observer
 import ext2_fixture_support as fixture_tools
+import disk_init_boot_observe_transport_binding as observation
 from test_x86_virtio_blk_legacy import QEMU_SHA256,artifact_manifest,command,executable
 ROOT,sha,identity,words=support.ROOT,support.sha,support.identity,support.words
 ARGUMENTS=b'loader_alias_retire_arguments_site:\n    leaq paging_request(%rip),%rdi\n'
 GUARD=b'loader_alias_retire_guard_return:\n'
-REPLAY=b'''loader_alias_replay_count_site:
-    incq loader_alias_retire_state(%rip)
-loader_alias_replay_arguments_site:
-    leaq paging_request(%rip),%rdi
-    leaq pml4(%rip),%rsi
-    leaq loader_alias_retire_receipt(%rip),%rdx
-loader_alias_replay_call_site:
-    call native_disk_init_loader_alias_retire
-loader_alias_replay_call_return:
-    movq %rax,loader_alias_retire_state+8(%rip)
-    testq %rax,%rax
-    jne fatal_status
-loader_alias_replay_guard_return:
-'''
 CASES={'unaligned-request':dict(calls=1,status=6,retired=False,request_delta=1),
        'occupied-receipt-replay':dict(calls=2,status=17,retired=True,request_delta=0)}
+
+
+def replay_source(source):
+    """Duplicate the production call sequence, changing labels only."""
+    fragment=observation.production_fragments(source)['loader']
+    ending=b'anon_init_arguments_site:\n';assert fragment.endswith(ending)
+    original=fragment[:-len(ending)]
+    replay=re.sub(rb'^loader_alias_retire_([A-Za-z0-9_]+):',
+                  rb'loader_alias_replay_\1:',original,flags=re.M)
+    assert replay!=original and replay.count(b'call native_disk_init_boot_observe\n')==2
+    assert replay.count(b'call native_disk_init_loader_alias_retire\n')==1
+    assert re.sub(rb'^loader_alias_replay_([A-Za-z0-9_]+):',
+                  rb'loader_alias_retire_\1:',replay,flags=re.M)==original
+    return replay
 
 
 def source_paths():
@@ -53,18 +54,24 @@ def bind_variant(original,linked,physical,case):
     assert symbols['loader_alias_retire_count_site']==symbols['elf_pages_guard_return']
     for prefix,delta in [('loader_alias_retire',case['request_delta'])]+([('loader_alias_replay',0)] if case['calls']==2 else []):
         count_site=symbols[prefix+'_count_site'];args_site=symbols[prefix+'_arguments_site']
-        count=b'\x48\xff\x05'+struct.pack('<i',symbols['loader_alias_retire_state']-(count_site+7))
-        assert args_site==count_site+7
-        arguments=bytearray()
-        for opcode,target,offset in ((b'\x48\x8d\x3d','paging_request',delta),
-            (b'\x48\x8d\x35','pml4',0),(b'\x48\x8d\x15','loader_alias_retire_receipt',0)):
-            arguments.extend(opcode+struct.pack('<i',symbols[target]+offset-(args_site+len(arguments)+7)))
+        assert count_site==symbols[prefix+'_count_observe_arguments_site']
+        count=observation.arguments(symbols,count_site,'loader_alias_retire_state',16,0,b'\x31\xc9')
+        begin_call=symbols[prefix+'_count_observe_call_site'];begin_return=symbols[prefix+'_count_observe_call_return']
+        assert begin_call==count_site+len(count) and begin_return==begin_call+5
+        count+=b'\xe8'+struct.pack('<i',symbols[observation.EXPORT]-begin_return)
+        count+=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(begin_return+9))
+        assert args_site==symbols[prefix+'_count_observe_guard_return']==count_site+len(count)
+        arguments=observation.provider_arguments(symbols,'loader_alias_retire',args_site,request_delta=delta)
         call_site=symbols[prefix+'_call_site'];returned=symbols[prefix+'_call_return']
         assert call_site==args_site+21 and returned==call_site+5
         call=b'\xe8'+struct.pack('<i',symbols['native_disk_init_loader_alias_retire']-returned)
-        guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['loader_alias_retire_state']+8-(returned+7))+
-            b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+16)))
-        assert symbols[prefix+'_guard_return']==returned+16
+        assert returned==symbols[prefix+'_status_observe_arguments_site']
+        guard=observation.arguments(symbols,returned,'loader_alias_retire_state',16,1,b'\x48\x89\xc1')
+        status_call=symbols[prefix+'_status_observe_call_site'];status_return=symbols[prefix+'_status_observe_call_return']
+        assert status_call==returned+len(guard) and status_return==status_call+5
+        guard+=b'\xe8'+struct.pack('<i',symbols[observation.EXPORT]-status_return)
+        guard+=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(status_return+9))
+        assert symbols[prefix+'_guard_return']==symbols[prefix+'_status_observe_guard_return']==returned+len(guard)
         for address,data in ((count_site,count),(args_site,bytes(arguments)),(call_site,call),(returned,guard)):
             segments.append((address,data))
     if case['calls']==2:
@@ -82,6 +89,8 @@ def bind_variant(original,linked,physical,case):
     return dict(test_only_caller_variant=True,standard_caller_binding_claimed=False,
         same_native_objects=True,native_object_count=len(original['native']['object_paths']),unchanged_native_object_sha256=original['native']['object_sha256'],
         retirement_calls_bound=case['calls'],request_pointer_delta=case['request_delta'],
+        observation_calls_bound=2*case['calls'],full_provider_status_preserved_by_hia_observer=True,
+        original_full64_failure_guards_retained=True,assembly_observation_publications=False,
         first_call_after_successful_elf_fill=True,all_calls_before_stack_phase=True,
         repeated_call_uses_identical_valid_arguments=case['calls']==2,
         native_call_binding=standard_calls,stack_binding=stack,boot_policy_binding=policy,
@@ -96,8 +105,9 @@ def build_variant(output,name,case,original):
         changed=source.replace(ARGUMENTS,replacement)
         assert changed.replace(replacement,ARGUMENTS)==source
     else:
-        changed=source.replace(GUARD,GUARD+REPLAY)
-        assert changed.replace(GUARD+REPLAY,GUARD)==source
+        replay=replay_source(source)
+        changed=source.replace(GUARD,GUARD+replay)
+        assert changed.replace(GUARD+replay,GUARD)==source
     assert changed!=source
     source_path,obj=output/'caller.S',output/'caller.o';source_path.write_bytes(changed);commands=[]
     command(output,'assemble',[original['tools']['cc']['path'],'-m64','-c','-nostdlib','-fno-pie',source_path,'-o',obj],commands)

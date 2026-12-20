@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Compare the unchanged ordinary owner with retained pinned Linux wait records."""
+"""Compare the measured five-export owner with retained pinned Linux wait records."""
 from __future__ import annotations
 import argparse,ast,ctypes as C,gzip,hashlib,io,json,secrets,shutil,struct,sys,tarfile
 from pathlib import Path,PurePosixPath
@@ -17,15 +17,27 @@ REFERENCE_REPORT_SHA256='5b6d9a70e6975d4404c5aaa42cd1239f420dbe6ea35a2f011478b16
 ARCHIVE_MANIFEST_SHA256='234108d76cb73df71fff78223570acba575e5e382d31dfc86462a3fba44d36e6'
 ARTIFACT_MANIFEST_SHA256='6c4d1fd3f22a3360bd3fd8534b028a9ed0d5e01a90da583e4ed2404186748063'
 ARCHIVE_SHA256='9129ff4c051af649de1e3cb727aa0af47cc96925be848f40120d80dd24eab28b'
-SOURCE_SHA256='04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669'
-OBJECT_SHA256='dbbb8256df53978a8441a05b6fbc0699e6124ec41ec6467de9023ae6961c6ffb'
-TEXT_SHA256='c1fa0cb97397a9eb9b29bff65b22eeb02527214de5add02ba84ef7f5d153c35e'
-LIBRARY_SHA256='515373e09e81e14833b7834ab174e6c1366652a982ee96ebb45f1977a4082003'
+SOURCE_SHA256='324dac6112cd2663664f009e821ac5b874db9b4283a807c8f185a32d5d02ba3c'
+OBJECT_SHA256='3a8933a52a6461baacc6491c817dedf38046f028b6ec2e807910d5fe5bab5e19'
+TEXT_SHA256='030c321b4d369315feaad3609b8c441c973ea05f35f8dad75a54e174c8a0af28'
+LIBRARY_SHA256='15fdc1f097dc56b99b51b2aa6ffad07d003e58f1c8c59f36c120b671178f2322'
+LIBRARY_VARIANTS=(
+    dict(name='gnu-and-sysv',bytes=51960,sha256=LIBRARY_SHA256),
+    dict(name='gnu-only',bytes=51896,sha256='dc85c2a7cb9a4af5fff02e29e95de44dfc8bb8aa1e48b052a75caa2dc034eef6'),
+)
 OBSERVER_SHA256='544fc4c8bdaa4e2264ca9bc77b427c6c12e178c2f3f4a1eec0275e147234558a'
 C_SOURCE_SHA256='b1f1c2042c15f4521f3d0ab7df20310f309a95fc7f487d4cc0047cf09c38599b'
 SCHEMA='heptakernel.task-terminal-wait-linux-reference.v1'
 WORDS=lambda *values:struct.pack('<'+'Q'*len(values),*(v&U64 for v in values))
 WORD=lambda raw,at:struct.unpack_from('<Q',raw,at)[0]
+
+def library_variant(library):
+    """Select an exact reproduced container after the original native verifier."""
+    assert type(library['bytes']) is int and type(library['sha256']) is str
+    pair=library['bytes'],library['sha256']
+    matches=[row for row in LIBRARY_VARIANTS if (row['bytes'],row['sha256'])==pair]
+    assert len(matches)==1,('unqualified complete library container',pair)
+    return dict(matches[0])
 
 def reference_binding(directory):
     """Only reread fixed evidence. Never execute its C init, Linux, QEMU, or observer main."""
@@ -370,7 +382,8 @@ def run(output,evidence,*,native_report=None,prepare_only=False):
             pinned_fixture_count=128,expected_entry_counts=EXPECTED_ENTRIES,
             planned_owner_entries=EXPECTED_CALLS,
             original_object_sha256=OBJECT_SHA256,original_text_sha256=TEXT_SHA256,
-            expected_original_library_sha256=LIBRARY_SHA256,
+            historical_original_library_sha256=LIBRARY_SHA256,
+            allowed_original_library_variants=list(LIBRARY_VARIANTS),selected_original_library=None,
             logical_event_authority='authored exclusive ledger/handle fixture; no physical resource evidence',
             raw_options_boundary='fixture adapter supplies canonical 0/1; owner raw-int normalization unqualified',
             status_destination_boundary='Python projects the observed kernel reply into a complete owned buffer; no HIA copyout',
@@ -390,15 +403,15 @@ def run(output,evidence,*,native_report=None,prepare_only=False):
         built=json.loads(report_path.read_bytes());native.verify(built)
         assert built['binding']['source']['sha256']==SOURCE_SHA256
         assert built['caller']['object_sha256']==OBJECT_SHA256
-        assert built['caller']['text_sha256']==TEXT_SHA256 and built['caller']['text_bytes']==34309
-        assert built['shared_library']['sha256']==LIBRARY_SHA256 and built['shared_library']['bytes']==47432
+        assert built['caller']['text_sha256']==TEXT_SHA256 and built['caller']['text_bytes']==37143
+        selected_library=library_variant(built['shared_library'])
         assert built['native_text_binding']['loaded_text_sha256']==TEXT_SHA256
-        assert built['native_text_binding']['all_four_exports_bound_to_same_complete_object'] is True
+        assert built['native_text_binding']['all_five_exports_bound_to_same_complete_object'] is True
         assert set(built['native_text_binding']['exports'])==set(native.EXPORTS)
         assert (built['stack']['fixed_stack_bytes'],built['stack']['minimum_capacity_multiple'],
             built['stack']['additional_reserve_bytes'])==(65536,3,4096)
-        assert built['stack']['required_stack_bytes']==32752
-        expected_stacks=(27232,26272,28384,32752)
+        assert built['stack']['required_stack_bytes']==35632
+        expected_stacks=(27232,29152,31264,35632,27472)
         assert tuple(built['stack']['exports'][name]['required_stack_bytes'] for name in native.EXPORTS)==expected_stacks
         retained_native=output/'native';retained_native.mkdir()
         (retained_native/'report.json').write_bytes(report_path.read_bytes())
@@ -461,10 +474,12 @@ def run(output,evidence,*,native_report=None,prepare_only=False):
         for name,meta in copied.items():assert identity(retained_native/name)==meta
         assert identity(report_path)==report_identity
         result.update(status='PASS',host_qualified=True,native_report=report_identity,
+            selected_original_library=selected_library,
+            original_library_sha256=selected_library['sha256'],original_library_bytes=selected_library['bytes'],
             native_source_binding=built['binding'],native_text_binding=built['native_text_binding'],
             native_graph=built['graph'],standalone_stack=built['stack'],shared_library=built['shared_library'],
             original_artifacts=original_artifacts,retained_native_artifacts=copied,
-            all_four_exports_same_complete_object=True,complete_loaded_text_unchanged=True,
+            all_five_exports_same_complete_object=True,complete_loaded_text_unchanged=True,
             all_source_compiler_native_and_reference_inputs_reread=True,
             all_declared_roots_fully_allocated=True,entry_counts=entries,
             full_payload_and_guard_replay=replay,
@@ -473,9 +488,9 @@ def run(output,evidence,*,native_report=None,prepare_only=False):
             logical_event_publications=128,logical_event_consumptions=128,
             real_task_incarnations_not_observed=True,case_comparisons=replay['boards'],
             component_status_and_linux_result_kept_separate=True,
-            original_owner_source_and_abi_unchanged=True,
+            qualified_owner_source_and_abi_unchanged=True,
             same_allocation_no_host_reset_histories=True,
-            new_validation_export_calls=0,pure_replay_added_owner_calls=0)
+            new_validation_export_calls=0,new_observe_export_calls=0,pure_replay_added_owner_calls=0)
         return result
     except BaseException as error:
         result['error']=repr(error)

@@ -20,6 +20,11 @@ name: Native HIA CPU accounting and adjusted resource values
     - compatibility/task-rusage-adjusted-snapshot-abi.json
     - compatibility/task-accounting-main-integration.json
     - tools/check_task_accounting_main_integration.py
+    - tools/check_task_accounting_runtime102_integration.py
+    - tools/task_accounting_runtime102.mk
+    - compatibility/task-accounting-runtime102-integration.json
+    - tests/test_task_accounting_runtime102_integration.py
+    - docs/task-accounting-runtime102-integration.md
     - tools/check_stack_unsigned_core_arithmetic.py
     - tests/test_stack_unsigned_core_arithmetic.py
   workflow_dispatch: null
@@ -125,7 +130,7 @@ jobs:
         \                   input=''.join('/' + name + '\\n' for name in files), text=True, check=True)\nPYCODE\n"
     - name: Check preserved accounting integration and released compiler inputs
       timeout-minutes: 2
-      run: python3.12 -I -S -B tools/check_task_accounting_main_integration.py
+      run: python3.12 -I -S -B tools/check_task_accounting_runtime102_integration.py
     - name: Bind complete exact Git inputs before any subject execution
       timeout-minutes: 6
       run: "python3.12 -I -S -B - <<'PYCODE'\nimport hashlib,json,os,subprocess,sys\nfrom pathlib import Path\nr=Path.cwd().resolve();sys.path[:0]=[str(r/'tests'),str(r/'tools')]\n\

@@ -1,0 +1,92 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_boot_observe)
+fn native_disk_init_boot_observe(view:mutbuf,event:u64,value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(view:mutbuf,event:u64,value:u64)
+  root_bytes:usize = buffer.len(view)
+  small_bytes:usize = const() {"value":16}
+  small:bool = compare.eq(root_bytes,small_bytes)
+  branch small small_begin(view,event,value) large_shape(view,event,value,root_bytes)
+block small_begin(begin_view:mutbuf,begin_event:u64,begin_value:u64)
+  begin_selector:u64 = const() {"value":0}
+  begin_selected:bool = compare.eq(begin_event,begin_selector)
+  branch begin_selected increment(begin_view) small_finish(begin_view,begin_event,begin_value)
+block small_finish(finish_view:mutbuf,finish_event:u64,finish_value:u64)
+  finish_selector:u64 = const() {"value":1}
+  finish_selected:bool = compare.eq(finish_event,finish_selector)
+  branch finish_selected publish_status(finish_view,finish_value) invalid()
+block large_shape(large_view:mutbuf,large_event:u64,large_value:u64,large_bytes:usize)
+  runtime_bytes:usize = const() {"value":512}
+  runtime_shape:bool = compare.eq(large_bytes,runtime_bytes)
+  branch runtime_shape large_rsp(large_view,large_event,large_value) invalid()
+block large_rsp(rsp_view:mutbuf,rsp_event:u64,rsp_value:u64)
+  rsp_selector:u64 = const() {"value":2}
+  rsp_selected:bool = compare.eq(rsp_event,rsp_selector)
+  branch rsp_selected publish_rsp(rsp_view,rsp_value) invalid()
+block increment(count_view:mutbuf)
+  count_at:usize = const() {"value":0}
+  prior_count:u64 = call(count_view,count_at) {"function":"boot_observe_root_word"}
+  count_one:u64 = const() {"value":1}
+  next_count:u64 = int.add.wrap(prior_count,count_one)
+  count_saved:u32 = call(count_view,count_at,next_count) {"function":"boot_observe_write_word"}
+  count_result:u64 = const() {"value":0}
+  ret(count_result)
+block publish_status(status_view:mutbuf,status_value:u64)
+  status_at:usize = const() {"value":8}
+  status_saved:u32 = call(status_view,status_at,status_value) {"function":"boot_observe_write_word"}
+  ret(status_value)
+block publish_rsp(runtime_view:mutbuf,runtime_value:u64)
+  rsp_at:usize = const() {"value":232}
+  rsp_saved:u32 = call(runtime_view,rsp_at,runtime_value) {"function":"boot_observe_write_word"}
+  rsp_result:u64 = const() {"value":0}
+  ret(rsp_result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551594}
+  ret(invalid_result)
+end
+fn boot_observe_root_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  boot_observe_v147:usize = const() {"value":0}
+  boot_observe_v148:u64 = const() {"value":0}
+  jump loop(work,at,boot_observe_v147,boot_observe_v148)
+block loop(boot_observe_loop_work:mutbuf,boot_observe_loop_at:usize,boot_observe_loop_index:usize,boot_observe_loop_word:u64)
+  boot_observe_v149:usize = const() {"value":8}
+  boot_observe_v150:bool = compare.lt(boot_observe_loop_index,boot_observe_v149)
+  branch boot_observe_v150 byte(boot_observe_loop_work,boot_observe_loop_at,boot_observe_loop_index,boot_observe_loop_word) done(boot_observe_loop_word)
+block byte(boot_observe_byte_work:mutbuf,boot_observe_byte_at:usize,boot_observe_byte_index:usize,boot_observe_byte_word:u64)
+  boot_observe_v151:usize = int.add.wrap(boot_observe_byte_at,boot_observe_byte_index)
+  boot_observe_v152:usize = const() {"value":8}
+  boot_observe_v153:usize = int.mul.wrap(boot_observe_byte_index,boot_observe_v152)
+  boot_observe_v154:u64 = int.cast(boot_observe_v153) {"mode":"wrap"}
+  boot_observe_v155:u8 = buffer.load(boot_observe_byte_work,boot_observe_v151)
+  boot_observe_v156:u64 = int.cast(boot_observe_v155) {"mode":"wrap"}
+  boot_observe_v157:u64 = int.shl.checked(boot_observe_v156,boot_observe_v154)
+  boot_observe_v158:u64 = bit.or(boot_observe_byte_word,boot_observe_v157)
+  boot_observe_v159:usize = const() {"value":1}
+  boot_observe_v160:usize = int.add.wrap(boot_observe_byte_index,boot_observe_v159)
+  jump loop(boot_observe_byte_work,boot_observe_byte_at,boot_observe_v160,boot_observe_v158)
+block done(boot_observe_done_word:u64)
+  ret(boot_observe_done_word)
+end
+fn boot_observe_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  boot_observe_v161:usize = const() {"value":0}
+  jump loop(work,at,boot_observe_v161,value)
+block loop(boot_observe_loop_work:mutbuf,boot_observe_loop_at:usize,boot_observe_loop_index:usize,boot_observe_loop_word:u64)
+  boot_observe_v162:usize = const() {"value":8}
+  boot_observe_v163:bool = compare.lt(boot_observe_loop_index,boot_observe_v162)
+  branch boot_observe_v163 byte(boot_observe_loop_work,boot_observe_loop_at,boot_observe_loop_index,boot_observe_loop_word) done(boot_observe_loop_word)
+block byte(boot_observe_byte_work:mutbuf,boot_observe_byte_at:usize,boot_observe_byte_index:usize,boot_observe_byte_word:u64)
+  boot_observe_v164:usize = int.add.wrap(boot_observe_byte_at,boot_observe_byte_index)
+  boot_observe_v165:usize = const() {"value":8}
+  boot_observe_v166:usize = int.mul.wrap(boot_observe_byte_index,boot_observe_v165)
+  boot_observe_v167:u64 = int.cast(boot_observe_v166) {"mode":"wrap"}
+  boot_observe_v168:u64 = int.shr.checked(boot_observe_byte_word,boot_observe_v167)
+  boot_observe_v169:u8 = int.cast(boot_observe_v168) {"mode":"wrap"}
+  _ = buffer.store(boot_observe_byte_work,boot_observe_v164,boot_observe_v169)
+  boot_observe_v170:usize = const() {"value":1}
+  boot_observe_v171:usize = int.add.wrap(boot_observe_byte_index,boot_observe_v170)
+  jump loop(boot_observe_byte_work,boot_observe_byte_at,boot_observe_v171,boot_observe_byte_word)
+block done(boot_observe_done_word:u64)
+  boot_observe_v172:u32 = const() {"value":0}
+  ret(boot_observe_v172)
+end

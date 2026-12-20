@@ -1,0 +1,52 @@
+{
+  "first_launch": {
+    "content": [
+      {
+        "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-u\",\n      \"-c\",\n      \"from pathlib import Path\\nimport base64,gzip,hashlib,json,os,sys,time\\nassert __debug__ and not sys.flags.optimize\\npayload=json.load(sys.stdin)\\nbase=Path('/home/qq/heptakernel-runtime102-70ae388d-8a1b-cont1')\\nassert payload['base']==str(base)\\nraw=payload['driver'].encode('utf-8')\\npacked=base64.b64decode(payload['packed_manifest_base64'],validate=True)\\nassert hashlib.sha256(raw).hexdigest()==payload['driver_sha256']\\nassert hashlib.sha256(packed).hexdigest()==payload['manifest_sha256']\\nmanifest=json.loads(gzip.decompress(packed))\\nassert hashlib.sha256(gzip.decompress(packed)).hexdigest()==payload['plain_manifest_sha256']\\nassert time.time()<manifest['original_launch_unix_ms']/1000+manifest['original_total_budget_seconds']\\nconfig=manifest['fixture_configuration']['text'].encode()\\nassert hashlib.sha256(config).hexdigest()==manifest['fixture_configuration']['sha256']\\nbase.mkdir(mode=0o700,exist_ok=False)\\nfor name,data in [('driver.py',raw),('source-manifest.json.gz',packed),('mke2fs.conf',config)]:\\n path=base/name\\n with path.open('xb') as stream:\\n  stream.write(data);stream.flush();os.fsync(stream.fileno())\\n path.chmod(0o444)\\n assert path.read_bytes()==data\\nreceipt={k:v for k,v in payload.items() if k not in ('driver','packed_manifest_base64')}\\nwith (base/'bootstrap-receipt.json').open('x') as stream:\\n json.dump(receipt,stream,sort_keys=True,indent=2);stream.write('\\\\n');stream.flush();os.fsync(stream.fileno())\\nprint(json.dumps(dict(stage='bootstrap',status='PASS',**receipt),sort_keys=True),flush=True)\\nargv=['/usr/bin/python3','-I','-S','-B','-u',str(base/'driver.py'),str(base/'source-manifest.json.gz'),payload['manifest_sha256'],payload['plain_manifest_sha256']]\\nos.execve(argv[0],argv,os.environ.copy())\\n\"\n    ],\n    \"created_unix_ms\": 1797755701899,\n    \"cwd\": \"/home/qq\",\n    \"env_keys\": [\n      \"DEBUGFS\",\n      \"E2FSCK\",\n      \"GIT_TERMINAL_PROMPT\",\n      \"LD_LIBRARY_PATH\",\n      \"MKE2FS\",\n      \"MKE2FS_CONFIG\",\n      \"PATH\",\n      \"PYTHONDONTWRITEBYTECODE\"\n    ],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"ai395\",\n    \"id\": \"1a292970a8b-774e-bde9\",\n    \"idempotency_key\": \"heptakernel-runtime102-70ae388d-8a1b-cont1\",\n    \"launch_error\": \"Remote launch outcome unavailable\",\n    \"launch_state\": \"launch_unknown\",\n    \"remote_job_dir\": \"/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a292970a8b-774e-bde9\",\n    \"request_digest\": \"9372a8c22f3b2c49d0218023fdb5c0931995af5ce0de90980d375a338a1b772f\",\n    \"request_fingerprint\": 10624740022889950281,\n    \"ssh_target\": \"ai395-lan\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a292970a8b-774e-bde9\"\n  },\n  \"launch\": {\n    \"automatic_retry\": false,\n    \"job_id\": \"1a292970a8b-774e-bde9\",\n    \"outcome\": \"unknown\",\n    \"reconcile_via\": \"process_status\",\n    \"state\": \"launch_unknown\",\n    \"status_authoritative\": false\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": null
+  },
+  "first_status": {
+    "content": [
+      {
+        "text": "remote helper on ai395-lan failed with 1\nstdout:\n\nstderr:\nTraceback (most recent call last):\n  File \"<string>\", line 358, in <module>\n    _bound_job = private_job_directory(_original_query[\"job_dir\"])\n  File \"<string>\", line 25, in private_job_directory\nFileNotFoundError: [Errno 2] No such file or directory: '1a292970a8b-774e-bde9'",
+        "type": "text"
+      }
+    ],
+    "isError": true,
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    }
+  },
+  "host_health": {
+    "status": "fulfilled",
+    "value": {
+      "content": [
+        {
+          "text": "{\n  \"authenticated\": true,\n  \"diagnostics_redacted\": true,\n  \"host\": \"ai395\",\n  \"measurement\": \"SSH invocation roundtrip including connection setup or reuse, authentication, remote shell startup and fixed response; not ICMP RTT.\",\n  \"platform\": \"linux\",\n  \"reachable\": true,\n  \"schema\": \"hepta-host-health-v1\",\n  \"ssh_roundtrip_ms\": 3754.9656250000003,\n  \"status\": \"healthy\",\n  \"timeout_ms\": 10000,\n  \"transport\": \"ssh\"\n}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": null
+    }
+  },
+  "service_status": {
+    "status": "fulfilled",
+    "value": {
+      "content": [
+        {
+          "text": "remote helper on ai395-lan failed with 255\nstdout:\n\nstderr:\nConnection closed by 10.77.0.2 port 22",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "error_code": "INVALID_ARGUMENT"
+      }
+    }
+  }
+}

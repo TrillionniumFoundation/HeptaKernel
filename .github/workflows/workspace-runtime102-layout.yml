@@ -1,0 +1,51 @@
+name: Workspace selected runtime102 relative layout
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main", "codex/hia-kernel-integration-*"]
+permissions:
+  contents: read
+concurrency:
+  group: workspace-runtime102-layout-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  four-assembler-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Fetch fixed historical bindings for exact replay
+        run: |
+          git fetch --no-tags --depth=1 origin \
+            57c37b9d38edb8dc0ff7a35ecb11ddc1320dc055 \
+            4b0d21bc08573d33da49227ba59acefed6219027 \
+            63a0859c37fa9f463363284a5dfbea86e35cdbe0
+      - name: Verify the current retirement input union and original recovery
+        run: |
+          python3 -I -S -B tools/check_current_retirement_integration.py \
+            --output build/current-retirement-source-ci
+      - name: Independently reread retirement inputs and recovered originals
+        run: |
+          python3 -I -S -B tools/check_current_retirement_integration.py \
+            --output build/current-retirement-source-ci --verify-saved
+      - name: Build the complete four-object layout chain
+        run: |
+          python3 -I -S -B tools/check_workspace_runtime102_layout.py \
+            --output build/workspace-runtime102-layout-ci
+      - name: Independently verify saved objects and historical bindings
+        run: |
+          python3 -I -S -B tools/check_workspace_runtime102_layout.py \
+            --output build/workspace-runtime102-layout-ci --verify-saved
+      - name: Retain complete or partial layout evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workspace-runtime102-layout-${{ github.sha }}
+          path: |
+            build/current-retirement-source-ci/
+            build/workspace-runtime102-layout-ci/
+          if-no-files-found: warn
+          retention-days: 14

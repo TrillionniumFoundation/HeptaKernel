@@ -40,6 +40,13 @@ RUNTIME99_IDENTITY = dict(
     git_blob_sha1="7f2cbc26af44e33a7a0e8a3ed314e70b47ce3755")
 RUNTIME99_SOURCE_COMMIT = "afbb52f930511e4610069fdd5de1beb42844a553"
 PREVIOUS_SOURCE_COMMIT = "63a0859c37fa9f463363284a5dfbea86e35cdbe0"
+RUNTIME100_SCHEMA = "heptakernel.default-task-workspace-mapping-boot-compatibility.v3"
+RUNTIME100_LAYOUT_SCHEMA = "heptakernel.default-task-workspace-mapping-boot-layout.v3"
+RUNTIME100_IDENTITY = dict(
+    bytes=25494,
+    sha256="62fc2721f6d9e81e339db779dcb304448a4658c05adb55db72ad335f539f9279",
+    git_blob_sha1="c16fba544f96e3ebaa54f2790c208cb6b5ab2669")
+RUNTIME100_SOURCE_COMMIT = "a54e69f4fb3fdc3e8a23014d00c3d343376b13a9"
 TAIL_START = b'.section .data,"aw",@progbits\n'
 OLD_TABLES = b"idt: .skip 4096\ntss: .skip 104\n.balign 4096\n"
 NEW_TABLES = b"""idt: .skip 4096
@@ -168,14 +175,18 @@ def current_source_variant(current_identity):
         return "runtime97"
     if current_identity == RUNTIME99_IDENTITY:
         return "runtime99"
+    if current_identity == RUNTIME100_IDENTITY:
+        return "runtime100"
     raise AssertionError(("unqualified complete boot source", current_identity))
 
 
 def layout_schema_for_binding(binding):
     if binding["schema"] == SCHEMA:
         return LAYOUT_SCHEMA
-    assert binding["schema"] == RUNTIME99_SCHEMA
-    return RUNTIME99_LAYOUT_SCHEMA
+    if binding["schema"] == RUNTIME99_SCHEMA:
+        return RUNTIME99_LAYOUT_SCHEMA
+    assert binding["schema"] == RUNTIME100_SCHEMA
+    return RUNTIME100_LAYOUT_SCHEMA
 
 
 def source_binding(root, contract):
@@ -230,6 +241,24 @@ def source_binding(root, contract):
             original_projection_and_controls_preserved=True,
             original_contract_reissued=False,
             old_execution_receipts_relabelled=False)
+    if variant == "runtime100":
+        binding.update(
+            schema=RUNTIME100_SCHEMA,
+            source_admission_basis="runtime100-full-source-plus-original-relative-layout",
+            retained_original_contract=expected,
+            source_revision=dict(
+                name="runtime100",
+                source_reference_commit=RUNTIME100_SOURCE_COMMIT,
+                previous_source=dict(
+                    commit=RUNTIME99_SOURCE_COMMIT, path=CURRENT_PATH,
+                    **RUNTIME99_IDENTITY),
+                admitted_source=dict(
+                    commit=RUNTIME100_SOURCE_COMMIT, path=CURRENT_PATH,
+                    **RUNTIME100_IDENTITY)),
+            original_projection_and_controls_preserved=True,
+            original_contract_reissued=False,
+            old_execution_receipts_relabelled=False,
+            selected_runtime102_layout_requires_separate_chain=True)
     return binding
 
 

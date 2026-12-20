@@ -1,0 +1,29 @@
+{
+  "allotted_seconds": 900,
+  "args": [
+    "/usr/bin/python3",
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "\nfrom pathlib import Path\nimport sys, json, hashlib, importlib, gzip\nassert __debug__\nroot=Path(sys.argv[1]); toolchain=Path(sys.argv[2]); compact_dir=Path(sys.argv[3])\nmanifest=json.loads(gzip.decompress(Path(sys.argv[4]).read_bytes()))\nsys.path[:0]=[str(root/'tools'),str(root/'tests')]\npath=Path(manifest['original_twelve_profiles_receipt']); raw=path.read_bytes()\nassert hashlib.sha256(raw).hexdigest()==manifest['original_twelve_profiles_receipt_sha256']\nqualified=json.loads(raw)\nmodules={'kernel':'bootstrap_hia_kernel','capture':'bootstrap_hia_syscall_capture',\n 'frame':'bootstrap_hia_user_frame','irq':'bootstrap_hia_irq_user',\n 'views':'bootstrap_hia_link_views','subviews':'bootstrap_hia_link_subviews',\n 'disjoint':'bootstrap_hia_link_disjoint','vm-views':'bootstrap_hia_vm_views',\n 'user-views':'bootstrap_hia_user_views','anoncall':'bootstrap_hia_anoncall','bootcall':'bootstrap_hia_bootcall'}\nassert qualified['status']=='PASS' and set(qualified['profiles'])==set(modules)|{'core'}\nactual={}\nfor name,module_name in modules.items():\n row=importlib.import_module(module_name).validate_compiler(toolchain/(name+'-compiler'))\n assert row==qualified['profiles'][name],name\n actual[name]=row\ncore=toolchain/'core-compiler/native-compiler'\nassert hashlib.sha256(core.read_bytes()).hexdigest()==qualified['profiles']['core']['sha256']\nactual['core']=qualified['profiles']['core']\ncompact=importlib.import_module('bootstrap_hia_compact')\nrow=compact.validate_compiler(compact_dir)\nassert row['released'] is True and row['compiler_sha256']==manifest['compact_compiler_sha256']\nassert len(compact.identities())==manifest['compact_source_files']==53\nassert compact.identity_digest(compact.identities())==manifest['compact_source_inputs_sha256']\nactual['compact']=row\nrestoration_path=Path(sys.argv[5]); restored=json.loads(restoration_path.read_bytes())\nassert restored['status']=='PASS_RELEASE_RESTORATION'\nassert restored['archive_members']==manifest['timercall_archive_members']==1554\nassert restored['restored_release_files']==manifest['timercall_release_files']==776\nassert restored['compiler_executions']==restored['native_entries']==restored['privileged_terminal_calls']==restored['guest_executions']==0\nassert restored['release_rebuilt'] is restored['runtime_qualified'] is False\nassert restored['source_and_restored_members_reread_unchanged'] is True\ntimer=importlib.import_module('bootstrap_hia_timercall')\nrow=timer.validate_compiler(restoration_path.parent/'release')\nassert row==restored['compiler']\nassert row['compiler_sha256']==manifest['timercall_compiler_sha256']\nassert row['report_sha256']==manifest['timercall_report_sha256']\nassert row['source_inputs_sha256']==manifest['timercall_source_inputs_sha256']\nassert row['metadata_section']=='.hia.tabi' and row['metadata_magic']=='HIATMW01' and row['metadata_contract']==10\nactual['timercall']=row\nprint(json.dumps(dict(status='PASS',profiles=actual,qualified_receipt_sha256=hashlib.sha256(raw).hexdigest()),sort_keys=True))\n",
+    "/home/qq/heptakernel-runtime102-70ae388d-8a1b-r1/source",
+    "/home/qq/heptakernel-runtime98-951e7f116f9f/.toolchain",
+    "/home/qq/heptakernel-compact58a-951e7f116f9f/build/compact-compiler-r1",
+    "/home/qq/heptakernel-runtime102-70ae388d-8a1b-r1/source-manifest.json.gz",
+    "/home/qq/heptakernel-runtime102-70ae388d-8a1b-r1/timercall-restored/restoration-report.json"
+  ],
+  "elapsed_seconds": 1.9065378438681364,
+  "exit_code": 0,
+  "name": "producers-before",
+  "stderr": {
+    "bytes": 0,
+    "path": "/home/qq/heptakernel-runtime102-70ae388d-8a1b-r1/run/producers-before.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 11060,
+    "path": "/home/qq/heptakernel-runtime102-70ae388d-8a1b-r1/run/producers-before.stdout",
+    "sha256": "24a6e73febcb4842240bf6d254a02c9389d90a3ed6bc0988cc28034ea4b1d981"
+  }
+}
