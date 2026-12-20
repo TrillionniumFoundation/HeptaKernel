@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import ast
 import hashlib
+import inspect
 import json
 from pathlib import Path
 import sys
@@ -49,6 +50,19 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def complete_ast(node):
+    """Keep the original complete-field serialization across Python versions.
+
+    Python 3.13 added an option whose default omits empty fields. The original
+    pin includes those fields, so request them explicitly where supported.
+    Unknown fields still enter the dump and therefore still change its pin.
+    """
+    options = {'include_attributes': False}
+    if 'show_empty' in inspect.signature(ast.dump).parameters:
+        options['show_empty'] = True
+    return ast.dump(node, **options)
+
+
 def function(raw, name):
     tree = ast.parse(raw)
     matches = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == name]
@@ -82,7 +96,7 @@ def compare(original, current):
     old_node, old = function(original, 'metadata_controls')
     new_node, new = function(current, 'metadata_controls')
     assert sha(old) == ORIGINAL_FUNCTION_SHA256
-    old_ast = ast.dump(old_node, include_attributes=False)
+    old_ast = complete_ast(old_node)
     assert sha(old_ast.encode()) == ORIGINAL_AST_SHA256
     expected = old.decode()
     evidence = []
@@ -98,24 +112,24 @@ def compare(original, current):
     assert restored.encode() == old
     restored_node, restored_bytes = function(restored.encode(), 'metadata_controls')
     assert restored_bytes == old
-    assert ast.dump(restored_node, include_attributes=False) == old_ast
+    assert complete_ast(restored_node) == old_ast
     tree = ast.parse(current)
     for name in HELPERS:
         aliases = [node for node in tree.body if isinstance(node, ast.Assign)
             and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
             and node.targets[0].id == name]
         assert len(aliases) == 1
-        assert ast.dump(aliases[0].value, include_attributes=False) == ast.dump(
-            ast.parse('prior.' + name, mode='eval').body, include_attributes=False)
+        assert complete_ast(aliases[0].value) == complete_ast(
+            ast.parse('prior.' + name, mode='eval').body)
     helpers = {}
     for name in HELPERS:
         node, body = function(original, name)
-        helpers[name] = dict(sha256=sha(body), ast_sha256=sha(ast.dump(node, include_attributes=False).encode()))
+        helpers[name] = dict(sha256=sha(body), ast_sha256=sha(complete_ast(node).encode()))
     return dict(schema='heptakernel.import-start-metadata-source-equivalence.v1', status='PASS_SOURCE_ONLY',
         baseline_commit=BASELINE_COMMIT, original_file_git_blob=ORIGINAL_BLOB,
         original_file_sha256=sha(original), original_function_sha256=sha(old),
         original_function_ast_sha256=sha(old_ast.encode()), current_function_sha256=sha(new),
-        current_function_ast_sha256=sha(ast.dump(new_node, include_attributes=False).encode()),
+        current_function_ast_sha256=sha(complete_ast(new_node).encode()),
         exact_reversible_substitutions=evidence, complete_original_function_bytes_recovered=True,
         complete_original_function_ast_equal=True, original_case_names=original_case_names(),
         original_case_count=50, original_helpers_reused_without_edit=helpers,
