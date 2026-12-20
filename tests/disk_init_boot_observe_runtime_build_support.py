@@ -12,6 +12,7 @@ import disk_init_boot_progress_runtime_build_support as base
 import disk_init_boot_observe_build_support as component
 import disk_init_descriptor_start_build_support as retained_descriptor
 import disk_init_bootcall_runtime_binding as bootcall
+import disk_init_ordinary_runtime_binding as ordinary_metadata
 sha,identity,image_elf,object_elf=base.sha,base.identity,base.image_elf,base.object_elf
 write_json,sealed_objects,verify_originals=base.write_json,base.sealed_objects,base.verify_originals
 _run,disk,unified=base._run,base.disk,base.unified
@@ -23,7 +24,7 @@ SCHEMA='heptakernel.disk-init-boot-observe-runtime-native-build.v2'
 RUNTIME_ABI=ROOT/'compatibility/disk-init-boot-observe-runtime-abi.json'
 
 def own_source_paths():
-    return component.own_source_paths()|bootcall.source_paths()|{Path(__file__).resolve(),RUNTIME_ABI,
+    return component.own_source_paths()|bootcall.source_paths()|ordinary_metadata.source_paths()|{Path(__file__).resolve(),RUNTIME_ABI,
         ROOT/'docs/native-disk-init-boot-observe-runtime.md',
         ROOT/'tests/disk_init_boot_observe_transport_binding.py'}
 
@@ -256,7 +257,7 @@ def bootcall_inputs(built):
     return bootcall.require_extension(previous,current)
 
 
-def boot_observe_graph_text_binding(built,final):
+def boot_observe_graph_text_binding(built,final,*,object_inputs=None):
     """Bind the complete unmodified object text and ABI in a final ELF image."""
     assert built['linked_object_count']==100
     row=built['boot_observe']['caller']
@@ -283,7 +284,11 @@ def boot_observe_graph_text_binding(built,final):
     metadata=parsed['sections']['.hia.abi'];loaded=final['sections']['.hia.abi']
     offset=native_metadata_offset(built,row['path'])
     assert loaded['type']==1 and loaded['flags']==0 and loaded['alignment']==8
-    assert offset+metadata['size']==loaded['size']
+    inputs=bootcall_inputs(built) if object_inputs is None else bootcall.require_extension(bootcall_inputs(built),object_inputs)
+    aggregate=ordinary_metadata.bind_image(inputs['object_paths'],inputs['object_sha256'],final)
+    blocks=[block for block in aggregate['metadata_blocks'] if block['path']==row['path']]
+    assert len(blocks)==1 and blocks[0]['offset']==offset and blocks[0]['bytes']==metadata['size']
+    if len(inputs['object_paths'])==100:assert offset+metadata['size']==loaded['size']
     assert loaded['data'][offset:offset+metadata['size']]==metadata['data']
     return {EXPORT:dict(path=row['path'],object_sha256=sha(raw),text_base=address,
         text_bytes=section['size'],original_text_sha256=sha(section['data']),
@@ -305,7 +310,7 @@ def linked_binding(built,linked,image,*,bootcall_inputs=None):
     for path,retained in zip((linked,image),previous['images'],strict=True):
         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
         assert len(retained['native'])==99
-        graph=boot_observe_graph_text_binding(built,final);row=graph[EXPORT]
+        graph=boot_observe_graph_text_binding(built,final,object_inputs=inputs);row=graph[EXPORT]
         aggregate=bootcall.bind_image(inputs,final)
         assert aggregate==previous['bootcall_aggregate']
         assert (aggregate['object_inventory_count'],aggregate['contributing_objects'],aggregate['metadata_bytes'],
