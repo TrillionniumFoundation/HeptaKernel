@@ -1,0 +1,12 @@
+--- a/tests/disk_init_import_start_build_support.py
++++ b/tests/disk_init_import_start_build_support.py
+@@ -359,7 +359,8 @@
+     verify_gate(imported['graph'], imported['gate_files'], (1, 1, 0))
+     assert imported['shared_library'] == identity(imported['graph']['linked']['path'])
+     assert imported['shared_library']['sha256'] == imported['graph']['linked']['shared_sha256']
+-    rows = {EXPORT: result['caller'], **result['providers']}
++    rows = {name: result['caller'] if name == EXPORT else result['providers'][name]
++            for name in CALL_TARGETS}
+     assert set(result['providers']) == {PREPARE, IMPORT}
+     for name, row in rows.items():
+         source = SOURCE if name == EXPORT else ROOT / PROVIDER_PINS[name][0]
