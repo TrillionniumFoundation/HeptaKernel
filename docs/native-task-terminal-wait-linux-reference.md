@@ -1,23 +1,27 @@
 # Ordinary HIA wait results beside fixed Linux observations
 
-This campaign compares the unchanged ordinary terminal-event / wait-plan object with the retained PC and Q35 results of the normal Linux wait reference. It executes only the HIA owner on fully allocated host buffers. It does not start Linux, fork a process, execute a guest, or implement a default HeptaKernel wait route.
+This campaign compares the qualified five-export ordinary terminal-event / wait-plan object with the retained PC and Q35 results of the normal Linux wait reference. It executes only the HIA owner on fully allocated host buffers. It does not start Linux, fork a process, execute a guest, or implement a default HeptaKernel wait route.
 
-The owner remains the four-export component described in [the component contract](native-task-terminal-wait.md). Its 128-byte ledger represents one parent and one independent, single-thread child. The existing owner qualification covers its full validation and lifecycle contract. This comparison adds a concrete link to previously observed Linux results; it does not repeat that qualification's 5,678-call campaign.
+The owner is the five-export component described in [the component contract](native-task-terminal-wait.md). The four original public function bodies are retained; the separate WNOWAIT observation export is bound but receives zero calls in this fixed-reference comparison. Its 128-byte ledger represents one parent and one independent, single-thread child. The existing owner qualification covers its full validation and lifecycle contract. This comparison adds a concrete link to previously observed Linux results; it does not repeat that qualification's 5,678-call campaign.
+
+## Current qualification boundary
+
+The complete five-export owner was separately qualified at component commit `3776f89cc0da2f66ca8ac175cc67e2c2d3817ce3`; native report Git blob `92435f4e0b9421c14bd4939d246c3590dd37d32e` records its current object, full text, metadata and all five stack bounds. This comparison must run its own unchanged 896-entry inventory against those exact current identities. Updating its pins or workflow does not convert the older four-export comparison receipt into a new result. Historical Linux archives and historical qualification documents remain unchanged.
 
 ## Fixed inputs and custody
 
 The Linux source is pinned to commit `7595a62d45ee1a2297eafa5f2ef5d0a45142d84d`, release 7.3.4. The original normal observer and retained evidence come from HeptaKernel commit `7ee82a9b39053e8ec4dc35565d805028d395d4d1`, under `validation/process-wait-normal-linux-20261214/`.
 
-| Original input | SHA-256 |
+| Fixed Linux input or current qualified owner | SHA-256 |
 | --- | --- |
 | Complete Linux report, 119,824 bytes | `5b6d9a70e6975d4404c5aaa42cd1239f420dbe6ea35a2f011478b1697b024bc3` |
 | Complete evidence archive, 79,044 bytes | `9129ff4c051af649de1e3cb727aa0af47cc96925be848f40120d80dd24eab28b` |
 | Archive member manifest | `234108d76cb73df71fff78223570acba575e5e382d31dfc86462a3fba44d36e6` |
 | Original run artifact manifest | `6c4d1fd3f22a3360bd3fd8534b028a9ed0d5e01a90da583e4ed2404186748063` |
-| Complete HIA source | `04ad76ec065938789e4a57807cb30103e8e941d71ba31ab42022610dae3c6669` |
-| Complete original ordinary object | `dbbb8256df53978a8441a05b6fbc0699e6124ec41ec6467de9023ae6961c6ffb` |
-| Complete native text, 34,309 bytes | `c1fa0cb97397a9eb9b29bff65b22eeb02527214de5add02ba84ef7f5d153c35e` |
-| Original shared library, 47,432 bytes | `515373e09e81e14833b7834ab174e6c1366652a982ee96ebb45f1977a4082003` |
+| Current complete HIA source | `324dac6112cd2663664f009e821ac5b874db9b4283a807c8f185a32d5d02ba3c` |
+| Complete qualified ordinary object | `3a8933a52a6461baacc6491c817dedf38046f028b6ec2e807910d5fe5bab5e19` |
+| Complete native text, 37,143 bytes | `030c321b4d369315feaad3609b8c441c973ea05f35f8dad75a54e174c8a0af28` |
+| Qualified shared library, 51,960 bytes | `15fdc1f097dc56b99b51b2aa6ffad07d003e58f1c8c59f36c120b671178f2322` |
 
 The consumer verifies all 36 regular archive members and all 33 original run artifacts, including the complete report, each source snapshot, both raw guest records, the original host record, and the saved prerequisite Linux build report. Archive paths must be relative and unique; member lengths and hashes must match exactly. The archive is read as data in memory; its executable files are never extracted or run.
 
@@ -25,7 +29,7 @@ Only the exact pinned observer's pure fixture generator and decoder are reused. 
 
 The 15 external Linux build artifacts and the QEMU binary retain their original recorded identities through the saved build report. Their large distributions are not embedded in this small archive, remeasured here, or executed here. This comparison does not turn a recorded identity into a new Linux build or boot observation.
 
-The ordinary object's strict builder verifier is called before and after the campaign. It rechecks the released compiler identity, the exact source closure, both identical native compilations, the native capacity-24 admission result, the sealed link inputs, all four ABI records, complete object/text, and the four original stack bounds. The dynamic loader independently binds all four export addresses to one complete library image and rereads every loaded text byte after every new owner call.
+The ordinary object's strict builder verifier is called before and after the campaign. It rechecks the released compiler identity, the exact source closure, both identical native compilations, the native capacity-24 admission result, the sealed link inputs, all five ABI records in the complete 1,632-byte metadata section, complete object/text, and all five stack bounds. The dynamic loader independently binds the four original export addresses used by this campaign to one complete five-export library image and rereads every loaded text byte after every new owner call.
 
 ## Cases and transitions
 
@@ -43,7 +47,7 @@ Each pinned guest case produces exactly seven new ordinary HIA entries:
 | 6 | wait plan | The already-consumed child gives planned full-u64 `-ECHILD` |
 | 7 | wait consume | ECHILD retains the ledger and reports no status |
 
-The design therefore contains **896 new entries**: 128 publication calls, 384 plan calls and 384 consume calls. The validation export is bound as part of the complete four-export object but is not invoked by this additional comparison. There are no new source-control programs, provider doubles, or production source edits.
+The design therefore contains **896 new entries**: 128 publication calls, 384 plan calls and 384 consume calls. The validation and observation exports are bound as part of the complete five-export object but are not invoked by this comparison; both additional call counts remain zero. There are no new source-control programs, provider doubles, or production source edits.
 
 Each fixture uses the parent and child PIDs from its original Linux record. Incarnations and the ledger epoch are explicitly authored, nonzero, full-width fixture values. They test the owner interface but are not observations of real task authentication or resource teardown. The publisher request means “the external owner has authenticated a normal terminal event.” Neither a zero status nor any other scalar proves that a CPU has stopped using the child's resources.
 
@@ -61,7 +65,7 @@ For the three wait results in each case, Python projects the observed kernel rep
 
 ## Running and reading the result
 
-The dedicated workflow first prepares and rereads the fixed reference with zero owner entries. It then reproduces the five existing compiler locks, builds the unchanged component, checks the pinned complete native identities, and runs only the new comparison. The fixed reference is checked out beneath the repository's existing ignored `.toolchain` directory. No ignore rule or old gate is changed.
+The dedicated workflow first prepares and rereads the fixed reference with zero owner entries. It then reproduces the five existing compiler locks, builds the current five-export component, checks the pinned complete native identities, and runs only the new comparison. The fixed reference is checked out beneath the repository's existing ignored `.toolchain` directory. No ignore rule or old gate is changed.
 
 For an already qualified local component:
 
@@ -74,6 +78,6 @@ python3 -I -S -B tests/test_task_terminal_wait_linux_reference.py \
 
 `--prepare-only` omits `--native-report`, reads the archive and builds the pure inventory; its report is PREPARED and grants no native execution credit. The full report may say PASS only after all 896 normal calls, complete replay, loaded-text checks and source/native/reference rereads succeed. A saved report or its planned count alone is not an execution result.
 
-The fixed standalone reservation remains 65,536 bytes with three-times transitive demand plus 4,096 bytes. Required capacities for publish, plan, validate and consume remain 27,232 / 26,272 / 28,384 / 32,752 bytes. These bounds are reread from the original complete object; no full-runtime callback-stack qualification is claimed.
+The fixed standalone reservation remains 65,536 bytes with three-times transitive demand plus 4,096 bytes. Required capacities for publish, plan, validate, consume and observe are 27,232 / 29,152 / 31,264 / 35,632 / 27,472 bytes. These bounds are reread from the qualified complete five-export object; no full-runtime callback-stack qualification is claimed.
 
 All reports keep runtime qualification and default wait4 qualification false, and full Linux acceptance on HOLD. Scheduling, block/wake, physical resource release, user copyout, raw syscall normalization, PID/slot reuse, multithreading, signals, process groups, namespaces, reparenting and concurrent publication remain outside this comparison. New Linux calls, new Linux boots, privileged execution, guest execution, deliberate faults, invalid pointers, protected-memory probes and changed machine-code execution are all zero.

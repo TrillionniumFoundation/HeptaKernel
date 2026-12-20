@@ -71,8 +71,8 @@ SOURCE_IDENTITIES = {
     },
     "compatibility/default-task-workspace-mapping-abi.json": {
         "bytes": 44219,
-        "sha256": "3fb3598a80648fdce88519ae29df0ae470145096f31c3fc9641d991cd3b1045f",
-        "git_blob_sha1": "bd941a21d4e0f199534832d107bea08aaf756c91"
+        "sha256": "fbb97bf8da3544bc81d69c803261e819dd1d8c458ac82bc1a865ec79c98f98f9",
+        "git_blob_sha1": "b05a5e37d3dc1ee4463779175697806d9925d453"
     },
     "docs/native-default-task-workspace-mapping.md": {
         "bytes": 21068,

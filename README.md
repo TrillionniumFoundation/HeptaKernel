@@ -12,6 +12,56 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Runtime100 boot-observation candidate — 2026-12-19
+
+The boot-observation v2 integration adds five ordinary HIA calls: capture the
+pre-memory stack pointer, then record the beginning and result of loader-alias
+retirement and timer start. The existing descriptor-start owner retains its
+two descriptor observations. The source preserves the complete 99-object prefix
+and adds one object, for 100 objects and 34 assembly calls. The 12 compiler
+profiles, original resident roots and all four stack capacities remain required.
+
+The unchanged original observer component has completed its **903-entry native
+host campaign**. The production transport completed **448 observer entries**
+across 232 cases, including 216 controlled-provider calls. These are **1,351
+actual native entries**, with zero guest executions. Independent saved-record
+readback authenticated 521 artifacts and recomputed both campaigns; that
+readback added zero native executions. The five imported files and 168 source
+inputs were checked before and after execution. The current integration uses a
+separate v2 contract for five new calls plus the two retained descriptor
+observations; it does not claim the historical seven-call observer arrangement.
+
+The focused gate retains the 27-, 30- and 32-campaign scopes and adds component,
+production-transport and runtime-binding checks to form **35 campaigns**. The
+100-object image, complete stack proofs, 322 new binding controls, combined
+35-campaign qualification and unchanged 82-target regression matrix require
+their own recorded results.
+Full Linux compatibility and the complete HIA rewrite remain unfinished.
+
+## Runtime99 boot-progress candidate — 2026-12-19
+
+The [boot-progress v2 integration](docs/native-disk-init-boot-progress-runtime.md)
+adds the unchanged ordinary HIA owner at the memory-admission, timer-to-user-entry
+and unexpected-entry-return boundaries: events 2, 11 and 14. The existing
+import-prepare owner retains event 4. The source requires the exact 98-object
+prefix plus one new object, 29 bound assembly calls, the original 12 compiler
+profiles and unchanged stack capacities. The explicit v2 contract distinguishes
+these three progress calls from the component's historical four-call design.
+
+The [complete standalone import evidence](validation/native-disk-init-boot-progress-import-20261219/summary.json)
+records two identical empty-PATH compiles and an unchanged original host suite:
+1,203 original ordinary calls, 36 compiled semantic controls, 47 protected
+refusals and one isolated expected fault, totaling **1,287 native entries**.
+All five imported files retain their original Git blob identities. The complete
+772-file archive and independent 585-artifact readback preserve this evidence;
+there are no guest executions in this standalone campaign.
+
+The new full-image gate retains the original 27- and 30-campaign scopes and adds
+a separate **32-campaign qualification** for progress host and runtime binding.
+The 99-object image, its complete stack proof, the 136 runtime-binding controls
+and that combined qualification still require their own recorded results.
+These source changes do not close full Linux acceptance.
+
 ## Current HIA integration work — 2026-12-18
 
 Runtime93's descriptor-activation source

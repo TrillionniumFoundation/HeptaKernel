@@ -29,9 +29,9 @@ LEGACY_IDENTITY = dict(
     sha256="f65c92ab3953bc1b79fc6daf5ae822bac283bac23f2e61ee19ecbfb11b757f38",
     git_blob_sha1="7dcfd793a41b2e38124c90465fe9b33c8c6fb9e6")
 CURRENT_IDENTITY = dict(
-    bytes=22996,
-    sha256="f6b7ed3d7cfb9de52354be979fbdbe641915420b65049f3eab8c6f4a57de6e99",
-    git_blob_sha1="4633aec69979a26169df253ffceddad991c1f3f3")
+    bytes=25494,
+    sha256="62fc2721f6d9e81e339db779dcb304448a4658c05adb55db72ad335f539f9279",
+    git_blob_sha1="c16fba544f96e3ebaa54f2790c208cb6b5ab2669")
 TAIL_START = b'.section .data,"aw",@progbits\n'
 OLD_TABLES = b"idt: .skip 4096\ntss: .skip 104\n.balign 4096\n"
 NEW_TABLES = b"""idt: .skip 4096
@@ -163,7 +163,7 @@ def source_binding(root, contract):
     assert old["path"] == CURRENT_PATH
     expected = dict(
         schema=SCHEMA, basis="legacy-custody-plus-current-relative-layout",
-        integration_base="8fe520a1fef47ea555f0f1c2eceb84519ceb63ef",
+        integration_base="4490005b400431e9360cf58e2dfd5c987ec856ef",
         legacy_fixture=dict(path=LEGACY_PATH, **LEGACY_IDENTITY),
         current_source=dict(path=CURRENT_PATH, **CURRENT_IDENTITY),
         inverse_transforms=2, legacy_storage_alignment_directives=110,

@@ -18,8 +18,8 @@ import default_task_domain_owner_cases as owner_cases
 import default_task_pool_pair_oracle as pool_model
 import default_task_pool_pair_cases as pool_cases
 
-MODEL_SHA256 = "dd626ca35aea94afbd8ce52a681cfe53ba3f4f43ebbbcac02b36fb60bf70ef98"
-MODEL_GIT_BLOB = "9bbabcb19549c16c04adfc25269e4f7b25c5cc8b"
+MODEL_SHA256 = "4cb0bd6ec15ffee8206cea013befc0e1278b7f50b361d9f69497b4974d69b2bf"
+MODEL_GIT_BLOB = "54dbf6890ce32d084b22080f42580d93928f1fc0"
 EXPECTED_STATUS = "DESIGNED_NOT_EXECUTED"
 ROW_PROTOCOL = "retained-lifetime-v1"
 DEFAULT_SEED = bytes.fromhex("c64e639ab842d4bfaeaa5d3ea57615fef0f2c72dd81da5fb0c997b603e831622")

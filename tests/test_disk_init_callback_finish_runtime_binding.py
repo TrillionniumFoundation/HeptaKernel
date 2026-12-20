@@ -13,6 +13,9 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_boot_progress_runtime_build_support as progressing
+import disk_init_callback_dispatch_runtime_build_support as dispatching
+import disk_init_import_prepare_runtime_build_support as importing
 import disk_init_device_prepare_runtime_build_support as preparing
 import disk_init_descriptor_start_runtime_build_support as describing
 import disk_init_paging_activate_runtime_build_support as paging
@@ -25,8 +28,17 @@ def callback_finish_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==97
+        assert current['linked_object_count']==100
         current=runtime.native.read_preserved_runtime(current)
+    if current['schema']==progressing.SCHEMA:
+        assert current['linked_object_count']==99
+        current=progressing.read_preserved_runtime(current)
+    if current['schema']==dispatching.SCHEMA:
+        assert current['linked_object_count']==98
+        current=dispatching.read_preserved_runtime(current)
+    if current['schema']==importing.SCHEMA:
+        assert current['linked_object_count']==97
+        current=importing.read_preserved_runtime(current)
     if current['schema']==preparing.SCHEMA:
         assert current['linked_object_count']==96
         current=preparing.read_preserved_runtime(current)
@@ -98,17 +110,17 @@ def run(runtime_report, output):
             reject(label, lambda: owner.read_preserved_runtime(changed), controls)
         parsed = [runtime.elf(path.read_bytes()) for path in paths]
         targets = (
-            ('terminal-status', symbols['bridge_call_return'] + 2),
-            ('terminal-target', symbols['bridge_call_return'] + 4),
-            ('bridge-refusal-target', symbols['bridge_call_return'] + 9),
+            ('complete-bridge-status-width', symbols['bridge_call_return']),
+            ('terminal-status', symbols['callback_dispatch_call_return'] + 3),
+            ('terminal-target', symbols['callback_dispatch_call_return'] + 5),
             ('frame-root', symbols['callback_finish_arguments_site'] + 3),
             ('frame-length', symbols['callback_finish_arguments_site'] + 8),
             ('runtime-root', symbols['callback_finish_arguments_site'] + 15),
             ('runtime-length', symbols['callback_finish_arguments_site'] + 20),
             ('frame-scalar-width', symbols['callback_finish_arguments_site'] + 24),
             ('native-target', symbols['callback_finish_call_site'] + 1),
-            ('full-status-width', symbols['callback_finish_call_return']),
-            ('status-refusal-target', symbols['callback_finish_call_return'] + 5),
+            ('full-status-width', symbols['callback_dispatch_status_site']),
+            ('status-refusal-target', symbols['callback_dispatch_status_site'] + 5),
             ('restored-frame-root', symbols['callback_finish_restore_frame_site'] + 3),
             ('restored-frame-width', symbols['callback_finish_restore_frame_site']),
             ('saved-register-restore', symbols['callback_finish_restore_return'] + 5),

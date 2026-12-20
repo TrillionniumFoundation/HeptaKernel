@@ -68,9 +68,9 @@ def source_binding():
     assert all(token not in raw for token in (b'x86.',b'buffer.',b'borrow.'))
     return dict(source=identity(SOURCE),abi=identity(ABI),contract=c,original_provider=provider)
 
-def text_bindings(rows,library):
+def text_bindings(rows,library,*,original_provider=True):
     final=elf(Path(library).read_bytes());result={};intervals=[]
-    assert set(rows)==set(CALL_TARGETS)
+    assert set(rows)==(set(CALL_TARGETS) if original_provider else {EXPORT})
     for name,row in rows.items():
         raw=Path(row['path']).read_bytes();assert sha(raw)==row['object_sha256']
         parsed=elf(raw);section=parsed['sections']['.text']
@@ -116,7 +116,7 @@ def measure_stack(library):
         actual_syscall_stack_not_proved_here=True,
         reachable_functions=len(analyzer.functions),critical_chain=measured['chain'])
 
-def build(output,*,core_compiler,disjoint_compiler_dir):
+def build(output,*,core_compiler,disjoint_compiler_dir,original_provider_build=None):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     result=dict(schema=SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,
         guest_executions=0,full_linux_acceptance='HOLD')
@@ -126,8 +126,16 @@ def build(output,*,core_compiler,disjoint_compiler_dir):
         for name,row in inputs.items():
             target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
             raw=(ROOT/name).read_bytes();assert sha(raw)==row['sha256'];target.write_bytes(raw)
-        original=finish.build(output/'original-finish',core_compiler=core_compiler,
-            disjoint_compiler_dir=disjoint_compiler_dir)
+        if original_provider_build is None:
+            original=finish.build(output/'original-finish',core_compiler=core_compiler,
+                disjoint_compiler_dir=disjoint_compiler_dir)
+        else:
+            original=finish.verify(original_provider_build)
+            assert Path(core_compiler).resolve()==Path(original['compilers']['core']['path']).resolve()
+            selected=Path(disjoint_compiler_dir).resolve()/'compiler-rebuilt-2'
+            assert identity(selected)==original['compilers']['disjoint']
+        provider_report=Path(original['output'])/'report.json'
+        assert json.loads(provider_report.read_bytes())==original
         core=Path(original['compilers']['core']['path'])
         compiler=Path(original['compilers']['disjoint']['path'])
         objects=output/'objects';objects.mkdir()
@@ -138,7 +146,7 @@ def build(output,*,core_compiler,disjoint_compiler_dir):
         graph=unified.admit_and_link(core,admission,list(map(Path,paths)),exported=EXPORT,expected_object_sha256=hashes)
         result.update(status='COMPILED',binding=binding,source_inputs=inputs,caller=caller,
             providers={PROVIDER:provider},original_provider_build=original,
-            original_provider_report=identity(output/'original-finish/report.json'),
+            original_provider_report=identity(provider_report),
             compilers=original['compilers'],compiler_qualification=original['compiler_qualification'],
             graph=dict(object_paths=paths,object_sha256=hashes,**graph),native_object_count=2,
             original_provider_count=1,provider_object_shared_without_recompilation=True,

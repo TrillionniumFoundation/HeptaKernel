@@ -49,8 +49,8 @@ WORKFLOW = ROOT / ".github/workflows/native-default-task-workspace-mapping-behav
 COMPILE_WORKFLOW = ROOT / ".github/workflows/native-default-task-workspace-mapping-compile.yml"
 COMPILE_DOC = ROOT / "docs/native-default-task-workspace-mapping-compile.md"
 MODEL_SOURCE_SHA256 = {
-    "default_task_workspace_mapping_oracle": "dd626ca35aea94afbd8ce52a681cfe53ba3f4f43ebbbcac02b36fb60bf70ef98",
-    "default_task_workspace_mapping_cases": "3be4761c110caac27fe46d5baec1b719223fad06172c1af2824cc6629350bf23",
+    "default_task_workspace_mapping_oracle": "4cb0bd6ec15ffee8206cea013befc0e1278b7f50b361d9f69497b4974d69b2bf",
+    "default_task_workspace_mapping_cases": "d4f505646bb92281da14f541b8176a9f01a54b54b7b32c2d58b37ab67031da8f",
     "default_task_pool_pair_oracle": "0806276596431574f1948bd6660f9a482ef4eae491234a85a490a75186e8d8d4",
     "default_task_pool_pair_cases": "e42c7d1bcc5319989d42c5f765a0e1a4835bf8dcf6e15ef039fd52a3a8d6da85",
     "default_task_domain_owner_oracle": "6582a7ddeb7a5b5e02c28a11665e2843e5508525b4b2a5d2d886a131ee5059d3",
@@ -187,7 +187,7 @@ def verify_model_inputs():
     assert len(MODEL_SOURCE_SHA256) == len(MODEL_DEPENDENCIES) == 10
     assert len(MODEL_DOCUMENTS) == 4
     assert cases.MODEL_SHA256 == MODEL_SOURCE_SHA256["default_task_workspace_mapping_oracle"]
-    assert cases.MODEL_GIT_BLOB == "9bbabcb19549c16c04adfc25269e4f7b25c5cc8b"
+    assert cases.MODEL_GIT_BLOB == "54dbf6890ce32d084b22080f42580d93928f1fc0"
     for name, expected in MODEL_SOURCE_SHA256.items():
         module = importlib.import_module(name)
         path = ROOT / "tests" / (name + ".py")
