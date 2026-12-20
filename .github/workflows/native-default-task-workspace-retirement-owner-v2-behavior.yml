@@ -1,0 +1,95 @@
+name: Native default-task workspace retirement with owner v2
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-owner-v2-ci-*"]
+    paths:
+      - .github/workflows/native-default-task-workspace-retirement-owner-v2-behavior.yml
+      - src/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/**
+permissions:
+  contents: read
+concurrency:
+  group: native-default-task-workspace-retirement-owner-v2-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ordinary-behavior:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/codex/hia-owner-v2-ci-')
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install ordinary compiler and static ELF tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Require exact clean HEAD and materialize original producer inputs
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          mkdir -p build/default-task-workspace-retirement-owner-v2-source-state
+          git rev-parse HEAD > build/default-task-workspace-retirement-owner-v2-source-state/source-commit.txt
+          test "$(cat build/default-task-workspace-retirement-owner-v2-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/default-task-workspace-retirement-owner-v2-source-state/before.txt
+          cat build/default-task-workspace-retirement-owner-v2-source-state/before.txt
+          test ! -s build/default-task-workspace-retirement-owner-v2-source-state/before.txt
+          dpkg-query -W python3 binutils gcc git libc6 > build/default-task-workspace-retirement-owner-v2-source-state/packages.txt
+          python3 -I -S -B - <<'PYCODE'
+          import ast,subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'),Path('.toolchain/hepta-kernel')):
+              tree=ast.parse((root/'tools/hia_selfhost_contract.py').read_text())
+              entries=[node.value for node in tree.body if isinstance(node,ast.Assign)
+                  and any(isinstance(target,ast.Name) and target.id=='SOURCE_FILES' for target in node.targets)]
+              assert len(entries)==1
+              files=ast.literal_eval(entries[0])
+              assert all(isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git','-C',str(root),'sparse-checkout','add','--stdin'],
+                  input=''.join('/'+name+'\n' for name in files),text=True,check=True)
+          PYCODE
+      - name: Reproduce five producers and the full guarded retirement campaign
+        run: |
+          python3 -I -S -B tools/run_retirement_owner_v2_ci.py \
+            --expected-commit "$GITHUB_SHA" \
+            --output build/default-task-workspace-retirement-owner-v2-ci
+      - name: Retain complete results including failed and partial original stages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-default-task-workspace-retirement-owner-v2-${{ github.sha }}
+          path: |
+            build/default-task-workspace-retirement-owner-v2-ci
+            build/default-task-workspace-retirement-owner-v2-source-state
+          if-no-files-found: error
+          retention-days: 14
