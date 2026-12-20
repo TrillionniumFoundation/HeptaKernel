@@ -1,0 +1,100 @@
+name: Native HIA supplied times values
+'on':
+  push:
+    branches:
+      - codex/hia-task-times-values-*
+    paths:
+      - .github/workflows/native-task-times-values.yml
+      - tools/run_task_times_values_ci.py
+      - tools/task_times_values.mk
+      - src/task_times_values.hepta
+      - compatibility/task-times-values-abi.json
+      - docs/native-task-times-values.md
+      - tests/task_times_values_build_support.py
+      - tests/task_times_values_oracle.py
+      - tests/task_times_linux_reference.py
+      - tests/test_task_times_values.py
+      - tests/linux_reference/task_times_values_locked/**
+permissions:
+  contents: read
+concurrency:
+  group: native-task-times-values-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-task-times-values:
+    if: ${{ github.repository == 'TrillionniumFoundation/HeptaKernel' && startsWith(github.ref, 'refs/heads/codex/hia-task-times-values-') && github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 270
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install Python 3.12 and ordinary native build tools
+        timeout-minutes: 8
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils coreutils python3.12
+          python3.12 -I -S -B -c 'import sys; assert sys.version_info[:2] == (3, 12) and __debug__ and not sys.flags.optimize; print(sys.version)'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        timeout-minutes: 2
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            arch
+            compatibility
+            docs
+            src
+            tests
+            third_party
+            tools
+            validation/native-task-accounting-values-20261219
+          sparse-checkout-cone-mode: true
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        timeout-minutes: 2
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        timeout-minutes: 2
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        timeout-minutes: 1
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+      - name: Reproduce locked tools and qualify the isolated times component
+        timeout-minutes: 235
+        run: python3.12 -I -S -B tools/run_task_times_values_ci.py
+      - name: Retain original commands, sources, tools, observations and journals
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 10
+        with:
+          name: task-times-values-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            build/task-times-values-*
+            build/core-compiler
+            build/kernel-compiler
+            build/link-disjoint-compiler
