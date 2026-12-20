@@ -1,9 +1,10 @@
 # Native HIA getrusage integration status
 
-This is a scope snapshot for commit
-`a97ddd07fa216aa7f40e1cb0aaee71d05e5fdd3a`, reviewed on December 20, 2026.
-The mapped-copyout and captured-frame components are implemented. The default
-kernel syscall98 route and complete Linux `getrusage` behavior remain open.
+This snapshot records completed local component evidence reviewed on December
+20, 2026. Mapped copyout, captured-frame publication and an owned-page
+transport are implemented. Default syscall 98 routing and complete Linux
+`getrusage` behavior remain open. The totals below cover only the three listed
+batches; earlier accounting primitive campaigns retain their separate records.
 
 ## Implemented component boundary
 
@@ -11,103 +12,144 @@ The ordinary mapped coordinator selects supplied SELF, reaped-CHILDREN or
 THREAD accounting through the retained low32 selector, constructs a complete
 144-byte x86-64 record, and copies it into one caller-admitted 4096-byte page.
 The captured-frame composition obtains number, selector and destination from
-the retained disk-runtime frame adapter. It publishes handled results only
-through raw RAX. Valid-selector component `EINVAL` failures remain internal
+the retained disk-runtime frame adapter and publishes handled results through
+raw RAX. Valid-selector component `EINVAL` failures remain internal
 dispositions; unsupported selectors can publish Linux `EINVAL`.
 
 The frame source is 23,810 bytes at SHA256
 `113313b75a573b0b6702bcdf02aa4ab82b53f48e76d7bf0d88a1c629633fdd8a`.
-Its complete native graph has four objects, nine ABI records, six exports,
-three external relocations and 3,008 metadata bytes. The adapter's original
-body is retained with declared private function-name changes. Its RDI and RSI
-mapping is raw72/raw80 to saved24/saved32.
+Its graph has four objects, nine ABI records, six exports, three external
+relocations and 3,008 metadata bytes. The adapter body is retained with
+declared private function-name changes. RDI/RSI map raw72/raw80 to saved24/saved32.
 
-See the [mapped-copyout contract](native-task-getrusage-mapped-copyout.md),
-[frame contract](native-task-getrusage-frame.md), and their ABI records in
-`compatibility/` for ownership, preservation and status details.
+The separate owned transport composes the original values-step, resource
+values, owned-page planner, ownership checker and raw privileged terminal.
+Its six-object production graph is fully compiled and bound. It stages 144
+bytes and preserves the existing complete/partial-prefix status contract.
+Ordinary host execution uses explicit terminal doubles; it does not execute
+the privileged production library or copy actual user pages.
 
-## Evidence at this review boundary
+See the [mapped contract](native-task-getrusage-mapped-copyout.md),
+[frame contract](native-task-getrusage-frame.md), and
+[owned transport contract](native-task-getrusage-owned-copyout.md) for exact
+preconditions, preservation and status ordering.
 
-The executing-host Linux comparison passed 54 native mapper entries: 45
-copyouts and nine selector refusals, using 21 actual host Linux calls. The
-frame comparison passed 72 additional native entries: 51 copyouts, 11
-published selector errors and ten unsupported-number dispositions. It reused
-the saved Linux corpus and added zero Linux reference calls. Both comparison
-reports have successful saved readback. These are ordinary host allocations
-and supplied accounting records; they do not establish hardware frame capture
-or scheduler accounting acquisition by HIA.
+## Completed evidence and counting
 
-The separate 409-entry mapper campaign and 231-entry frame campaign were
-running at this review boundary. Their planned totals are not accepted
-execution counts until complete reports and independent saved readback pass.
-Zero guest executions and zero pinned-Linux-baseline executions are claimed
-by these component comparisons.
+| Batch | Top-level HIA entries | New host Linux calls | Successful saved readback |
+| --- | ---: | ---: | --- |
+| Original mapper/frame reference comparisons | 54 + 72 = 126 | 21 | Both comparisons |
+| Fresh cached full host campaigns | 409 + 231 = 640 | 0 | Both complete campaigns |
+| Fresh cached reference comparisons | 54 + 72 = 126 | 21 | Both comparisons |
+| Owned transport with ordinary terminal doubles | 129 | 0 | Complete host campaign |
+| Total across these batches | 1,021 | 42 | Replays add zero subject calls |
 
-Remote Actions were read at 11:00:42 America/New_York
-(16:00:42 UTC) on December 20, 2026:
+Each frame reference comparison reuses its own mapper's 21 Linux observations.
+Reuse adds no execution credit. The two separate mapper reference runs account
+for the 42 actual Linux calls. These observations use the executing host's
+Linux kernel, rather than executing the pinned source baseline.
 
-| Run | Head | Observed state |
-| --- | --- | --- |
-| [Original mapper run](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50645929022) | `e14bd3bbf1f55c57013f26119e466cf614da4cbe` | Queued; job has no started steps |
-| [Frame run](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50647177016) | `a97ddd07fa216aa7f40e1cb0aaee71d05e5fdd3a` | Queued; job has no started steps |
-| [Updated mapper run](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50647177117) | `a97ddd07fa216aa7f40e1cb0aaee71d05e5fdd3a` | Pending; no job returned |
+The owned campaign has 127 cases and 129 entries: 116 use the original planner
+and 13 use a controlled planner. Its 82 nested ordinary terminal-double calls
+are included inside those top-level entries. They are not 82 additional
+coordinator entries. Its 125 earlier interrupted returns and 124
+journal-verified entries remain failed history and receive no complete-campaign
+credit. The interrupted original mapper/frame r1/r2/r3 campaigns likewise
+remain separately retained. Their lower bounds do not become successful
+campaign counts.
 
-No startup or build failure was visible because those jobs had not executed a
-step. Queue state establishes neither a passing result nor a build failure.
-This review canceled or retried no workflow.
+All results above use ordinary host allocations and supplied accounting.
+They establish **zero guest executions, zero real privileged-terminal calls,
+and zero scheduler accounting acquisitions by HIA**. The separately developing
+owned-frame composition and new guest fixture have no completed execution
+credit in this snapshot.
 
-## Remaining integration obligations
+### Exact archived identities
+
+| Archive | Bytes | SHA256 |
+| --- | ---: | --- |
+| [Original references](../validation/task-getrusage-native-20261220/references/evidence.tar.xz) | 744,620 | `c6208fbd14b29e007810c1a9a73f8676440998ec8d43d272166a2f94e7a38cc6` |
+| [Qualified cached version](../validation/getrusage-cached-observers-v1-20261220/qualified-r2/evidence.tar.xz) | 3,371,724 | `9dfafb46ecb5c6741d9f956da277ef51bf0f50ff859c7af20cd50998a61e3ff7` |
+| [Owned transport](../validation/task-getrusage-owned-copyout-20261220/evidence.tar.xz) | 2,032,148 | `f7bac9eb2fad3d111e7aa02bf9b0cac4b34729ee28ff81c1b74befec9ca5944b` |
+
+The original receipt binds 357 payload files plus its embedded manifest. The
+cached archive retains 1,801 fully read-back members and six successful saved
+replays; it preserves 119 current source inputs and the original 80-file
+core/disjoint compiler custody. The owned archive retains 1,896 payload files
+plus its embedded manifest, including 175 frozen source inputs, original
+failures and compiler-validation material.
+
+The cached version changes only observer import-head parsing through an
+explicitly versioned immutable-byte cache. Fresh input reads, closure probes,
+critical AST checks, case counts and complete observations remain intact.
+Whole-object and linked-library bytes match the original builds. The initial
+packaging failure was a command/interpreter path identity discrepancy; its
+original source, receipt and replay logs remain retained. It adds no execution
+credit. The corrected `qualified-r2` package passed full-member readback and a
+separate archive-only CLI verification.
+
+The new cached Make/workflow definitions have passed static and independent
+review, with 122 exact trigger/receipt paths, preserved action/compiler pins
+and all six saved replays. **No remote CI execution success is claimed by
+that static review.**
+
+## Stack scope and remaining integration obligations
+
+| Component | Required bytes | Capacity represented by evidence | Scope |
+| --- | ---: | ---: | --- |
+| Mapped copyout | 29,152 | 65,536 | Standalone exported graph |
+| Captured frame plus mapped copyout | 37,504 | 65,536 | Standalone exported graph |
+| Owned-page copyout | 72,880 | 262,144 source-declared bytes | Component feasibility only; 65,536-byte standalone remains HOLD |
+
+All profiles preserve the rule `3 * (reachable stack bytes + 8) + 4096`.
+The owned profile binds the existing `syscall_stack: .skip 262144` declaration
+and the original policy. It does not prove the actual linked runtime image,
+caller debt, stack ownership or nesting. An additive fixture must establish
+its own actual linked region and complete call-path bound before guest
+qualification. No default runtime stack has been qualified by these components.
 
 The runtime must supply authoritative coherent accounting for the actual
-current task and its reaped children. It must also authenticate the stable
-relationship between the writable page root and virtual base, serialize
-ownership, and provide the frame context's private scratch lifetime.
+current task and its reaped children. It must authenticate writable page
+ownership and virtual/physical relationships, serialize mutation, and provide
+private scratch lifetimes. The owned transport's request backing must be
+physically disjoint from every destination page, in addition to its existing
+terminal mapping, CR3 and IF/DF preconditions.
 
-Default syscall98 routing still needs an explicit integration that preserves
-the distinction between handler disposition and published Linux RAX. The
-resulting complete runtime image needs exact object/source binding and an
-actual syscall-stack proof. The standalone exported-graph stack checks do not
-prove that integrated call path.
-
-Fresh guest qualification must then exercise the integrated default image,
-including captured arguments, complete returned frames, copied records and
-refusal preservation. General process and thread ownership, concurrent
-mutation, faultable and cross-page usercopy, x32/compat behavior, and complete
-Linux accounting semantics remain outside the ordinary component contract.
+Default syscall 98 routing needs an integration that preserves the distinction
+between handler disposition and published Linux RAX. The resulting full image
+requires exact object/source binding and its actual syscall-stack proof.
+Fresh guests must then exercise captured arguments, complete returned frames,
+records, physical partial prefixes and refusal preservation. General task and
+thread ownership, concurrency, faultable usercopy, x32/compat behavior and
+complete Linux accounting semantics remain open. Full Linux acceptance is
+**HOLD**.
 
 ## Whole-rewrite ledger remains HOLD
 
-The existing closure ledger still has 17 pending gates, 347 pending
-source-family rows and 422 pending x86 syscall-table rows. Both
-`inventory_complete` and `full_rewrite_complete` remain false. These are
-mechanical ledger counts, not a completion percentage or an exhaustive list
-of every remaining Linux behavior. Recording a bounded component as
-`IN_PROGRESS` does not close its syscall obligation.
+All 17 whole-system gates, 347 source-family rows and 422 x86 syscall-table
+rows remain pending as complete obligations. `inventory_complete` and
+`full_rewrite_complete` remain false. The source-family counts are arch 21,
+drivers 144, fs 76, net 66, security 13, kernel 22 and mm 5. These overlapping
+inventories are neither completion percentages nor an exhaustive enumeration
+of every Linux behavior. A bounded `IN_PROGRESS` syscall row does not close
+its obligation.
 
-From the repository root, the exact checker invocation is:
+From the repository root, the exact checker command is:
 
 ```sh
 python3 -I -S -B tools/check_closure.py --root .
 ```
 
-The reviewed sparse checkout returned exit code 2 and JSON status `HOLD`, with
-`mechanical_conditions_complete=false` and `independently_qualified=false`.
-The pending source-family counts were arch 21, drivers 144, fs 76, net 66,
-security 13, kernel 22 and mm 5. The candidate inventory reported no identity
-problems and retained 41 non-HIA target paths.
+The earlier sparse-checkout readback returned exit 2 and status `HOLD`, with
+mechanical and independent completion false. At that earlier snapshot it
+reported 602 missing-or-empty historical evidence references. Those historical
+diagnostics are not newly failed executions. The three archives named above
+now have their own complete readback; a full current checkout still needs
+separate complete-ledger verification.
 
-This sparse checkout did not materialize the historical `validation/` archives
-at the reported check. Consequently it reported 602 missing-or-empty
-evidence-reference diagnostics; repeated
-references are separate diagnostics. Those missing local archives prevent
-complete evidence readback in this checkout. They are not evidence of newly
-failed runtime executions. Archive-preserving full-checkout readback remains
-necessary before drawing conclusions from the corresponding historical
-receipts.
-
-This status document and `compatibility/coverage.json` are outside the frozen
-97-input mapped build and 107-input frame build closures. Updating this
-document does not change either campaign's declared native inputs.
+README, this status document and the coverage ledger are outside the frozen
+original 97/107, cached 106/119 and owned 175 source closures. Updating these
+status records does not change the qualified implementation inputs.
 
 ## Static non-HIA source inventory
 
@@ -209,5 +251,7 @@ No enumerated source was edited for this review.
 
 The completed native builds and Linux comparisons are now preserved in
 [the getrusage evidence record](../validation/task-getrusage-native-20261220/README.md).
-Its member manifest and archive receipt retain the original absolute identities
-and distinguish completed reference observations from the running full campaigns.
+Its member manifest and archive receipt retain the original absolute identities.
+The completed cached campaigns and owned transport have their separate archives
+and execution counts above; historical interrupted campaigns retain zero
+complete-campaign credit.

@@ -1,0 +1,417 @@
+name: Native HIA getrusage cached observers v1
+'on':
+  workflow_dispatch: null
+  push:
+    branches:
+    - main
+    - codex/hia-kernel-continuation-*
+    paths:
+    - .github/workflows/native-getrusage-cached-observers-v1.yml
+    - compatibility/disk-init-boot-stack-abi.json
+    - compatibility/getrusage-cached-observers-v1.json
+    - compatibility/hia-irq-user-toolchain-lock.json
+    - compatibility/hia-kernel-rf-toolchain-lock.json
+    - compatibility/hia-kernel-toolchain-lock.json
+    - compatibility/hia-kernel-views-toolchain-lock.json
+    - compatibility/hia-link-disjoint-toolchain-lock.json
+    - compatibility/hia-link-scalar-toolchain-lock.json
+    - compatibility/hia-link-subviews-toolchain-lock.json
+    - compatibility/hia-link-views-toolchain-lock.json
+    - compatibility/hia-pf-user-toolchain-lock.json
+    - compatibility/hia-syscall-capture-toolchain-lock.json
+    - compatibility/hia-toolchain-lock.json
+    - compatibility/hia-user-frame-toolchain-lock.json
+    - compatibility/hia-user-views-toolchain-lock.json
+    - compatibility/hia-usercopy-toolchain-lock.json
+    - compatibility/hia-view-prelink24-lock.json
+    - compatibility/hia-view-prelink32-lock.json
+    - compatibility/hia-vm-views-toolchain-lock.json
+    - compatibility/qemu-pf-rsvd-toolchain-lock.json
+    - compatibility/task-getrusage-frame-abi.json
+    - compatibility/task-getrusage-mapped-copyout-abi.json
+    - compatibility/task-getrusage-values-step-abi.json
+    - compatibility/task-rusage-values-abi.json
+    - docs/native-getrusage-cached-observers-v1.md
+    - docs/native-task-getrusage-frame.md
+    - docs/native-task-getrusage-mapped-copyout.md
+    - docs/native-task-getrusage-values-step-host.md
+    - docs/native-task-getrusage-values-step.md
+    - docs/native-task-rusage-values-host.md
+    - docs/native-task-rusage-values.md
+    - src/hia_view_prelink.hepta
+    - src/hia_view_prelink24.hepta
+    - src/hia_view_prelink32.hepta
+    - src/task_getrusage_frame.hepta
+    - src/task_getrusage_mapped_copyout.hepta
+    - src/task_getrusage_values_step.hepta
+    - src/task_rusage_values.hepta
+    - src/x86_vfs_syscall_frame.hepta
+    - tests/hia_link_scalar_support.py
+    - tests/hia_link_views_support.py
+    - tests/linux_reference/getrusage_values_locked/include/linux/syscalls.h
+    - tests/linux_reference/getrusage_values_locked/include/uapi/linux/resource.h
+    - tests/linux_reference/getrusage_values_locked/kernel/sys.c
+    - tests/task_getrusage_frame_build_support.py
+    - tests/task_getrusage_frame_build_support_cached_v1.py
+    - tests/task_getrusage_frame_oracle.py
+    - tests/task_getrusage_mapped_copyout_build_support.py
+    - tests/task_getrusage_mapped_copyout_build_support_cached_v1.py
+    - tests/task_getrusage_mapped_copyout_oracle.py
+    - tests/task_getrusage_values_step_build_support.py
+    - tests/task_getrusage_values_step_build_support_cached_v1.py
+    - tests/task_getrusage_values_step_oracle.py
+    - tests/task_rusage_values_build_support.py
+    - tests/task_rusage_values_build_support_cached_v1.py
+    - tests/task_rusage_values_oracle.py
+    - tests/test_disk_init_boot_stack.py
+    - tests/test_hia_link_scalar.py
+    - tests/test_stack_unsigned_core_arithmetic.py
+    - tests/test_task_getrusage_frame.py
+    - tests/test_task_getrusage_frame_cached_v1.py
+    - tests/test_task_getrusage_frame_linux_reference.py
+    - tests/test_task_getrusage_frame_linux_reference_cached_v1.py
+    - tests/test_task_getrusage_mapped_copyout.py
+    - tests/test_task_getrusage_mapped_copyout_cached_v1.py
+    - tests/test_task_getrusage_mapped_linux_reference.py
+    - tests/test_task_getrusage_mapped_linux_reference_cached_v1.py
+    - tests/test_task_getrusage_values_step.py
+    - tests/test_task_rusage_values.py
+    - tests/vfs_close_range_support.py
+    - tests/vfs_dense_seek_syscall_support.py
+    - tests/vfs_dupfd_query_support.py
+    - tests/vfs_dupfd_syscall_support.py
+    - tests/vfs_exec_io_syscall_support.py
+    - tests/vfs_exec_pio_syscall_support.py
+    - tests/vfs_fcntl_syscall_support.py
+    - tests/vfs_fionread_support.py
+    - tests/vfs_io_syscall_support.py
+    - tests/vfs_lifecycle_syscall_support.py
+    - tests/vfs_open_syscall_support.py
+    - tests/vfs_replace_syscall_support.py
+    - tests/vfs_scalar_syscall_support.py
+    - tests/vfs_status_flags_support.py
+    - tests/vfs_truncate_syscall_support.py
+    - tests/virtio_blk_legacy_support.py
+    - tools/author_getrusage_cached_observers_v1.py
+    - tools/author_hia_scalar_prelink.py
+    - tools/author_hia_view_prelink.py
+    - tools/author_hia_view_prelink24.py
+    - tools/author_hia_view_prelink32.py
+    - tools/author_task_getrusage_frame.py
+    - tools/author_task_getrusage_mapped_copyout.py
+    - tools/author_task_getrusage_values_step.py
+    - tools/author_task_rusage_adjusted_snapshot.py
+    - tools/author_task_rusage_values.py
+    - tools/bootstrap_hia.py
+    - tools/bootstrap_hia_kernel.py
+    - tools/bootstrap_hia_link_disjoint.py
+    - tools/bootstrap_hia_link_scalar.py
+    - tools/bootstrap_hia_link_subviews.py
+    - tools/bootstrap_hia_link_views.py
+    - tools/build_hia_linux_vfs_dispatch.py
+    - tools/build_hia_vfs_iovec.py
+    - tools/build_hia_vfs_linked_io.py
+    - tools/build_hia_vfs_preadv.py
+    - tools/build_hia_vfs_preadv2.py
+    - tools/check_disk_init_boot_stack.py
+    - tools/check_stack_unsigned_core_arithmetic.py
+    - tools/hia_import_heads_cache_v1.py
+    - tools/hia_link_disjoint_overlay.py
+    - tools/hia_link_scalar_overlay.py
+    - tools/hia_link_subviews_overlay.py
+    - tools/hia_link_views_overlay.py
+    - tools/hia_object_snapshot.py
+    - tools/hia_view_prelink24.py
+    - tools/hia_view_prelink32.py
+    - tools/task_getrusage_cached_v1.mk
+    - tools/task_getrusage_frame.mk
+    - tools/task_getrusage_mapped_copyout.mk
+    - tools/task_getrusage_values_step.mk
+    - tools/task_rusage_values.mk
+  pull_request:
+    paths:
+    - .github/workflows/native-getrusage-cached-observers-v1.yml
+    - compatibility/disk-init-boot-stack-abi.json
+    - compatibility/getrusage-cached-observers-v1.json
+    - compatibility/hia-irq-user-toolchain-lock.json
+    - compatibility/hia-kernel-rf-toolchain-lock.json
+    - compatibility/hia-kernel-toolchain-lock.json
+    - compatibility/hia-kernel-views-toolchain-lock.json
+    - compatibility/hia-link-disjoint-toolchain-lock.json
+    - compatibility/hia-link-scalar-toolchain-lock.json
+    - compatibility/hia-link-subviews-toolchain-lock.json
+    - compatibility/hia-link-views-toolchain-lock.json
+    - compatibility/hia-pf-user-toolchain-lock.json
+    - compatibility/hia-syscall-capture-toolchain-lock.json
+    - compatibility/hia-toolchain-lock.json
+    - compatibility/hia-user-frame-toolchain-lock.json
+    - compatibility/hia-user-views-toolchain-lock.json
+    - compatibility/hia-usercopy-toolchain-lock.json
+    - compatibility/hia-view-prelink24-lock.json
+    - compatibility/hia-view-prelink32-lock.json
+    - compatibility/hia-vm-views-toolchain-lock.json
+    - compatibility/qemu-pf-rsvd-toolchain-lock.json
+    - compatibility/task-getrusage-frame-abi.json
+    - compatibility/task-getrusage-mapped-copyout-abi.json
+    - compatibility/task-getrusage-values-step-abi.json
+    - compatibility/task-rusage-values-abi.json
+    - docs/native-getrusage-cached-observers-v1.md
+    - docs/native-task-getrusage-frame.md
+    - docs/native-task-getrusage-mapped-copyout.md
+    - docs/native-task-getrusage-values-step-host.md
+    - docs/native-task-getrusage-values-step.md
+    - docs/native-task-rusage-values-host.md
+    - docs/native-task-rusage-values.md
+    - src/hia_view_prelink.hepta
+    - src/hia_view_prelink24.hepta
+    - src/hia_view_prelink32.hepta
+    - src/task_getrusage_frame.hepta
+    - src/task_getrusage_mapped_copyout.hepta
+    - src/task_getrusage_values_step.hepta
+    - src/task_rusage_values.hepta
+    - src/x86_vfs_syscall_frame.hepta
+    - tests/hia_link_scalar_support.py
+    - tests/hia_link_views_support.py
+    - tests/linux_reference/getrusage_values_locked/include/linux/syscalls.h
+    - tests/linux_reference/getrusage_values_locked/include/uapi/linux/resource.h
+    - tests/linux_reference/getrusage_values_locked/kernel/sys.c
+    - tests/task_getrusage_frame_build_support.py
+    - tests/task_getrusage_frame_build_support_cached_v1.py
+    - tests/task_getrusage_frame_oracle.py
+    - tests/task_getrusage_mapped_copyout_build_support.py
+    - tests/task_getrusage_mapped_copyout_build_support_cached_v1.py
+    - tests/task_getrusage_mapped_copyout_oracle.py
+    - tests/task_getrusage_values_step_build_support.py
+    - tests/task_getrusage_values_step_build_support_cached_v1.py
+    - tests/task_getrusage_values_step_oracle.py
+    - tests/task_rusage_values_build_support.py
+    - tests/task_rusage_values_build_support_cached_v1.py
+    - tests/task_rusage_values_oracle.py
+    - tests/test_disk_init_boot_stack.py
+    - tests/test_hia_link_scalar.py
+    - tests/test_stack_unsigned_core_arithmetic.py
+    - tests/test_task_getrusage_frame.py
+    - tests/test_task_getrusage_frame_cached_v1.py
+    - tests/test_task_getrusage_frame_linux_reference.py
+    - tests/test_task_getrusage_frame_linux_reference_cached_v1.py
+    - tests/test_task_getrusage_mapped_copyout.py
+    - tests/test_task_getrusage_mapped_copyout_cached_v1.py
+    - tests/test_task_getrusage_mapped_linux_reference.py
+    - tests/test_task_getrusage_mapped_linux_reference_cached_v1.py
+    - tests/test_task_getrusage_values_step.py
+    - tests/test_task_rusage_values.py
+    - tests/vfs_close_range_support.py
+    - tests/vfs_dense_seek_syscall_support.py
+    - tests/vfs_dupfd_query_support.py
+    - tests/vfs_dupfd_syscall_support.py
+    - tests/vfs_exec_io_syscall_support.py
+    - tests/vfs_exec_pio_syscall_support.py
+    - tests/vfs_fcntl_syscall_support.py
+    - tests/vfs_fionread_support.py
+    - tests/vfs_io_syscall_support.py
+    - tests/vfs_lifecycle_syscall_support.py
+    - tests/vfs_open_syscall_support.py
+    - tests/vfs_replace_syscall_support.py
+    - tests/vfs_scalar_syscall_support.py
+    - tests/vfs_status_flags_support.py
+    - tests/vfs_truncate_syscall_support.py
+    - tests/virtio_blk_legacy_support.py
+    - tools/author_getrusage_cached_observers_v1.py
+    - tools/author_hia_scalar_prelink.py
+    - tools/author_hia_view_prelink.py
+    - tools/author_hia_view_prelink24.py
+    - tools/author_hia_view_prelink32.py
+    - tools/author_task_getrusage_frame.py
+    - tools/author_task_getrusage_mapped_copyout.py
+    - tools/author_task_getrusage_values_step.py
+    - tools/author_task_rusage_adjusted_snapshot.py
+    - tools/author_task_rusage_values.py
+    - tools/bootstrap_hia.py
+    - tools/bootstrap_hia_kernel.py
+    - tools/bootstrap_hia_link_disjoint.py
+    - tools/bootstrap_hia_link_scalar.py
+    - tools/bootstrap_hia_link_subviews.py
+    - tools/bootstrap_hia_link_views.py
+    - tools/build_hia_linux_vfs_dispatch.py
+    - tools/build_hia_vfs_iovec.py
+    - tools/build_hia_vfs_linked_io.py
+    - tools/build_hia_vfs_preadv.py
+    - tools/build_hia_vfs_preadv2.py
+    - tools/check_disk_init_boot_stack.py
+    - tools/check_stack_unsigned_core_arithmetic.py
+    - tools/hia_import_heads_cache_v1.py
+    - tools/hia_link_disjoint_overlay.py
+    - tools/hia_link_scalar_overlay.py
+    - tools/hia_link_subviews_overlay.py
+    - tools/hia_link_views_overlay.py
+    - tools/hia_object_snapshot.py
+    - tools/hia_view_prelink24.py
+    - tools/hia_view_prelink32.py
+    - tools/task_getrusage_cached_v1.mk
+    - tools/task_getrusage_frame.mk
+    - tools/task_getrusage_mapped_copyout.mk
+    - tools/task_getrusage_values_step.mk
+    - tools/task_rusage_values.mk
+permissions:
+  contents: read
+concurrency:
+  group: native-getrusage-cached-v1-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-getrusage-cached-v1:
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 300
+    env:
+      PYTHON: python3.12
+      CORE_COMPILER: build/core-compiler/native-compiler
+      DISJOINT_COMPILER_DIR: build/disjoint-compiler
+      GETRUSAGE_CACHED_ROOT: build/getrusage-cached-v1
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Install Python 3.12 and ordinary native build tools
+      timeout-minutes: 8
+      run: |
+        apt-get update
+        apt-get install -y --no-install-recommends ca-certificates git build-essential binutils coreutils python3.12
+        python3.12 -I -S -B -c 'import sys; assert sys.version_info[:2] == (3, 12) and __debug__ and not sys.flags.optimize; print(sys.version)'
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        sparse-checkout: |
+          .github
+          arch
+          compatibility
+          docs
+          src
+          tests
+          third_party
+          tools
+        sparse-checkout-cone-mode: true
+      timeout-minutes: 2
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: f33d8da316de8fdf27b504371f1a5310997ff548
+        path: .toolchain/hepta-core
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          *.py
+          /examples/hia_bootstrap/selfhost.hepta
+          /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      timeout-minutes: 2
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+        path: .toolchain/hepta-kernel
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          *.py
+          /examples/hia_bootstrap/selfhost.hepta
+          /docs/HIA_SELFHOST_CORE_SUPPORT.json
+          /tests/fixtures/hia_kernel_atomic64_observer.c
+      timeout-minutes: 2
+    - name: Trust checked out sources for exact Git receipts
+      timeout-minutes: 1
+      run: |
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+        git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+    - name: Materialize the original pinned bootstrap support files
+      timeout-minutes: 3
+      run: |
+        python3.12 -I -S -B - <<'PYCODE'
+        import ast, subprocess
+        from pathlib import Path
+        for root in (Path('.toolchain/hepta-core'), Path('.toolchain/hepta-kernel')):
+            tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+            entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                       and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+            assert len(entries) == 1
+            files = ast.literal_eval(entries[0])
+            assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+            subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                           input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+        PYCODE
+    - name: Check generated observers and exact commit inputs
+      timeout-minutes: 5
+      run: |
+        make -f tools/task_getrusage_cached_v1.mk cached-source
+        python3.12 -I -S -B - <<'PYCODE'
+        import hashlib,json,os,subprocess,sys
+        from pathlib import Path
+        root=Path.cwd().resolve();sys.path[:0]=[str(root/'tests'),str(root/'tools')]
+        import task_getrusage_mapped_copyout_build_support_cached_v1 as mapped
+        import task_getrusage_frame_build_support_cached_v1 as frame
+        mapper={str(path.relative_to(root)) for path in mapped.source_paths()}
+        captured={str(path.relative_to(root)) for path in frame.source_paths()}
+        assert len(mapper)==106 and len(captured)==119 and mapper<=captured
+        names=sorted(captured | {'.github/workflows/native-getrusage-cached-observers-v1.yml','tools/task_getrusage_cached_v1.mk','tools/bootstrap_hia.py'})
+        assert len(names)==122
+        commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+        assert commit==os.environ['GITHUB_SHA']
+        raw=subprocess.check_output(['git','ls-tree','-rz',commit,'--',*names]);blobs={}
+        for row in raw.split(b'\0'):
+            if not row:continue
+            header,name=row.split(b'\t',1);mode,kind,blob=header.decode().split()
+            assert kind=='blob' and mode in ('100644','100755');blobs[name.decode()]=blob
+        assert set(names)==set(blobs)
+        identities={}
+        for name in names:
+            data=(root/name).read_bytes()
+            assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==blobs[name],name
+            identities[name]=dict(git_blob=blobs[name],bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+        Path('build').mkdir(exist_ok=True)
+        Path('build/getrusage-cached-source-commit.json').write_text(json.dumps(dict(commit=commit,mapper_source_count=106,frame_source_count=119,files=identities),sort_keys=True,indent=2)+'\n')
+        PYCODE
+    - name: Reproduce original Core and kernel producer locks
+      timeout-minutes: 32
+      run: |
+        python3.12 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
+        python3.12 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+    - name: Reproduce the original disjoint producer lock
+      timeout-minutes: 31
+      run: |
+        python3.12 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/disjoint-compiler
+    - name: Compile both complete graphs and all stack bounds
+      timeout-minutes: 16
+      run: |
+        make -j2 -f tools/task_getrusage_cached_v1.mk cached-native-mapped cached-native-frame
+    - name: Execute all 409 mapper and 231 frame entries
+      timeout-minutes: 90
+      run: |
+        make -j2 -f tools/task_getrusage_cached_v1.mk cached-host-mapped cached-host-frame
+    - name: Capture 21 Linux references and compare 54 mapper entries
+      timeout-minutes: 8
+      run: |
+        make -f tools/task_getrusage_cached_v1.mk cached-linux-mapped
+    - name: Compare 72 frame entries with the saved Linux records
+      timeout-minutes: 8
+      run: |
+        make -f tools/task_getrusage_cached_v1.mk cached-linux-frame
+    - name: Replay all six saved reports and check unchanged sources
+      timeout-minutes: 20
+      run: |
+        make -f tools/task_getrusage_cached_v1.mk cached-replay
+        git diff --exit-code
+        git status --porcelain --untracked-files=all > build/getrusage-cached-source-status.txt
+        test ! -s build/getrusage-cached-source-status.txt
+    - name: Preserve complete inputs, objects, observations and failures
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: getrusage-cached-v1-${{ github.sha }}
+        retention-days: 14
+        if-no-files-found: error
+        path: |
+          build/getrusage-cached-v1
+          build/getrusage-cached-source-commit.json
+          build/getrusage-cached-source-status.txt
+          build/core-compiler
+          build/kernel-compiler
+          build/disjoint-compiler

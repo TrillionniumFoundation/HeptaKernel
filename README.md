@@ -72,6 +72,41 @@ consumption cannot accumulate the same usage twice. Actual scheduler sampling,
 blocking/wakeup, user copyout and default syscall dispatch remain integration
 work. Full Linux acceptance remains **HOLD**.
 
+### Supplied-accounting getrusage transport evidence
+
+Mapped copyout, captured-frame publication and a separate owned-page transport
+now have complete retained component evidence. The following three batches
+account for **1,021 top-level HIA entries and 42 actual host Linux calls**.
+They add **zero guest executions and zero real privileged-copy executions**.
+
+| Completed batch | Top-level HIA entries | Actual host Linux calls | Retained evidence |
+| --- | ---: | ---: | --- |
+| Original mapper/frame reference comparisons | 54 + 72 = 126 | 21; frame reuses that corpus | [Original reference archive](validation/task-getrusage-native-20261220/README.md) |
+| Fresh cached observers: full host campaigns and fresh reference comparisons | 409 + 231 + 54 + 72 = 766 | 21; frame reuses that new corpus | [Qualified cached archive](validation/getrusage-cached-observers-v1-20261220/README.md) |
+| Owned-page transport with ordinary terminal doubles | 129 across 127 cases | 0 | [Owned component archive](validation/task-getrusage-owned-copyout-20261220/README.md) |
+
+The owned campaign includes 116 entries with the original planner and 13
+controlled-planner entries. Its 82 nested terminal-double calls are already
+inside those top-level entries and receive no additional entry credit. The
+six-object production graph was compiled and bound; its privileged library
+was never loaded for host execution. Interrupted campaigns and the failed
+initial packaging attempt remain separate records with no complete-campaign
+credit. Successful saved replays add zero subject calls.
+
+Mapped/frame stack requirements are 29,152/37,504 bytes under the unchanged
+65,536-byte policy. The owned graph requires 72,880 bytes and retains its
+**65,536-byte HOLD**. Its separate profile checks component feasibility against
+the existing source declaration of 262,144 bytes; the actual integrated caller
+and runtime image are still unqualified. The cached workflow has passed
+static source/pin/replay review; no remote CI execution success is claimed here.
+
+Default syscall 98 dispatch, authenticated current-task accounting, complete
+runtime stack binding and real guest usercopy remain open. The
+[integration status](docs/native-task-getrusage-integration-status.md) binds
+the three archive identities and retains the exact 41-path non-HIA inventory.
+The broader 17 whole-system gates, 422 syscall-table obligations and 347
+source-family obligations remain **HOLD**.
+
 ## Retained HIA runtime integration work — 2026-12-18
 
 Runtime93's descriptor-activation source
@@ -253,8 +288,9 @@ The [memory admission integration guide](https://github.com/TrillionniumFoundati
 connects those source-bound results to the missing process/MM ownership,
 coherent policy capture and active-runtime requirements.
 
-The [coverage ledger](compatibility/coverage.json) records **39 syscall rows
-in progress and 383 not implemented**; `brk` remains bounded preparation.
+The [coverage ledger](compatibility/coverage.json) records **40 syscall rows
+in progress and 382 not implemented**; `brk` remains bounded preparation and
+`getrusage` remains supplied-accounting component work.
 No complete syscall obligation is accepted. All **17 whole-system gates,
 422 x86 syscall-table rows and 347 source-family obligations** remain pending
 as complete obligations. The syscall rows comprise 339 common, 47 native-64
