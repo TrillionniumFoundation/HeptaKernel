@@ -246,7 +246,7 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         patch('bridge-call-mid-function',address+1,struct.pack('<i',struct.unpack_from('<i',raw,1)[0]+1),
               before=raw[1:])
         comparison=baseline['callback']['terminal_compare']
-        patch('exit-selector-status-changed',comparison['address']+2,b'\x11',before=b'\x10')
+        patch('exit-selector-status-changed',comparison['address']+len(bytes.fromhex(comparison['hex']))-1,b'\x11',before=b'\x10')
         branch=baseline['callback']['terminal_branch'];raw=bytes.fromhex(branch['hex']);address=branch['address']
         opcode_bytes=1 if len(raw)==2 else 2
         assert len(raw) in (2,6)

@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Bind normal callback completion through RET to native capture, including stack use.
 
-The original terminal-exit proof stays unchanged. Native IRET, asynchronous
-entry and nested entry remain separate qualification obligations.
+The terminal-exit proof includes the dispatcher and retains its original
+capacity policy. Native IRET, asynchronous entry and nested entry remain
+separate qualification obligations.
 """
 from __future__ import annotations
 import argparse
@@ -79,6 +80,18 @@ def bind_transport(images, symbols, previous):
             image['symbols'][name]['value'] == s[name] and
             image['symbols'][name]['section'] == image['sections']['.text']['index']
             for name in LABELS), 'callback-completion symbol receipt differs from actual ELF')
+    if previous['actual_dispatch_kind']==prior.DISPATCH_KINDS[1]:
+        transport=prior.dispatch_transport.bind_parsed(images,s)
+        assert transport==previous['callback']['dispatch_transport']
+        debt=previous['initial_stack_bytes']
+        restored=debt+sum(row.get('stack_change',0) for row in transport['parts'].values())
+        require(restored==previous['captured_frame_bytes']==160,
+                'dispatcher epilogue does not restore the captured frame stack')
+        return dict(transport,captured_frame_address=s['syscall_top']-160,
+            callback_entry_debt_after_epilogue=restored+8,stack_debt_after_ret=restored,
+            scalar_copied_from_actual_frame_root=True,
+            terminal_and_bridge_refusal_skip_completion=True,
+            same_stack_component_refusal_bound=True)
     refusal = previous['callback']['refusal_branch']
     base = s['callback_finish_arguments_site']
     require(base == refusal['address'] + len(bytes.fromhex(refusal['hex'])),
@@ -129,7 +142,7 @@ def bind_transport(images, symbols, previous):
         same_stack_component_refusal_bound=True, epilogue_pop_order=list(reversed(prior.SAVED)))
 
 
-def prove(executable, physical_binding):
+def prove(executable, physical_binding, *, expected_dispatch_kind=prior.DISPATCH_KINDS[1]):
     """Check exact native bytes; the complete runtime must also verify its custody."""
     before = {str(p.relative_to(ROOT)): identity(p) for p in sorted(source_paths())}
     policy, binding = load_policy()
@@ -137,7 +150,7 @@ def prove(executable, physical_binding):
                                sort_keys=True, separators=(',', ':')).encode())
     previous = prior.prove(executable, physical_binding,
         expected_exit_kind=policy['required_exit_kind'],
-        expected_callback_kind=policy['required_observation_kind'])
+        expected_callback_kind=policy['required_observation_kind'],expected_dispatch_kind=expected_dispatch_kind)
     require(previous['initial_stack_bytes'] == policy['expected_callback_debt'],
             'derived callback stack debt changed')
     symbols = physical_binding['symbols']
@@ -159,7 +172,8 @@ def prove(executable, physical_binding):
     finish = analyzer.function(symbols[FINISH_EXPORT])
     require(finish['return_sites'] > 0 and not analyzer.handoff_sites,
             'callback-completion export lacks an ordinary return')
-    finish_peak = debt + 8 + finish['bytes']
+    finish_peak = debt + 8 + (previous['dispatch_transitive_bound_bytes']
+        if previous['actual_dispatch_kind']==prior.DISPATCH_KINDS[1] else finish['bytes'])
     bounds = dict(previous['component_bounds'], normal_callback_completion=finish_peak)
     maximum = max(bounds.values())
     required = maximum * policy['minimum_capacity_multiple'] + policy['additional_reserve_bytes']
@@ -189,9 +203,13 @@ def make_report(policy, binding, previous, transport, finish, finish_peak,
         original_terminal_exit_proof_sha256=sha(json.dumps(previous, sort_keys=True,
             separators=(',', ':')).encode()),
         callback_finish_transport_bound=True, captured_frame_return_restored=True,
+        callback_dispatch_transport_bound=previous['actual_dispatch_kind']==prior.DISPATCH_KINDS[1],
+        dispatch_kind=previous['actual_dispatch_kind'],
+        dispatch_transitive_bound_bytes=previous['dispatch_transitive_bound_bytes'],
         transport=transport, source_binding=binding, complete_original_object=owner,
         configured_stack_bytes=policy['syscall_stack_bytes'], initial_stack_bytes=previous['initial_stack_bytes'],
         finish_transitive_bound_bytes=finish['bytes'], finish_peak_stack_bytes=finish_peak,
+        standalone_finish_provider_peak_stack_bytes=previous['initial_stack_bytes']+8+finish['bytes'],
         component_bounds=bounds, maximum_stack_bytes=maximum, required_stack_bytes=required,
         minimum_capacity_multiple=policy['minimum_capacity_multiple'],
         additional_reserve_bytes=policy['additional_reserve_bytes'],
@@ -204,7 +222,8 @@ def make_report(policy, binding, previous, transport, finish, finish_peak,
         ordinary_callback_ret_bound=True, ordinary_user_return_qualified=False,
         irq_or_nested_entry_qualified=False, runtime_qualified=False,
         guest_executions=0, privileged_host_executions=0, changed_image_executions=0,
-        full_linux_acceptance='HOLD', unchanged_terminal_exit_checker=True,
+        full_linux_acceptance='HOLD', unchanged_terminal_exit_checker=False,
+        unchanged_terminal_exit_capacity_policy=True,
         unchanged_boot_and_fault_policies=True, all_inputs_reread=True,
         preconditions=prior.load_policy()['preconditions'][:6] + [
             'The captured-frame slot stays unchanged between observer, bridge, completion and reload.',

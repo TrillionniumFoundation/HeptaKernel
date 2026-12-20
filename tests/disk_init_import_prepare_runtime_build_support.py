@@ -185,8 +185,13 @@ def import_prepare_text_binding(built,final):
         relocations=[])
 
 
-def linked_binding(built,linked,image):
-    verify_build(built);inputs=bootcall_inputs(built)
+def _resolved_bootcall_inputs(built,supplied):
+    expected=bootcall_inputs(built)
+    return expected if supplied is None else bootcall.require_extension(expected,supplied)
+
+
+def linked_binding(built,linked,image,*,bootcall_inputs=None):
+    verify_build(built);inputs=_resolved_bootcall_inputs(built,bootcall_inputs)
     previous=base.linked_binding(read_preserved_runtime(built),linked,image,bootcall_inputs=inputs)
     images=[];rows=[];aggregates=[]
     for path,retained in zip((linked,image),previous['images'],strict=True):
@@ -195,7 +200,7 @@ def linked_binding(built,linked,image):
         row=import_prepare_text_binding(built,final);aggregate=bootcall.bind_image(inputs,final)
         assert aggregate==previous['bootcall_aggregate']
         assert (aggregate['object_inventory_count'],aggregate['contributing_objects'],aggregate['metadata_bytes'],
-            aggregate['metadata_records'],aggregate['external_call_sites'])==(97,3,2656,8,5)
+            aggregate['metadata_records'],aggregate['external_call_sites'])==(len(inputs['object_paths']),3,2656,8,5)
         assert [entry['object_index'] for entry in aggregate['metadata_blocks']]==[91,92,93]
         for old in retained['native']:
             assert row['text_base']+row['text_bytes']<=old['text_base'] or old['text_base']+old['text_bytes']<=row['text_base']

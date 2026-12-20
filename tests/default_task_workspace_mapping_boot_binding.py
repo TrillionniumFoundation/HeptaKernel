@@ -32,6 +32,14 @@ CURRENT_IDENTITY = dict(
     bytes=22996,
     sha256="f6b7ed3d7cfb9de52354be979fbdbe641915420b65049f3eab8c6f4a57de6e99",
     git_blob_sha1="4633aec69979a26169df253ffceddad991c1f3f3")
+RUNTIME99_SCHEMA = "heptakernel.default-task-workspace-mapping-boot-compatibility.v2"
+RUNTIME99_LAYOUT_SCHEMA = "heptakernel.default-task-workspace-mapping-boot-layout.v2"
+RUNTIME99_IDENTITY = dict(
+    bytes=24065,
+    sha256="74c9743e28b61ba35b4d5ca30d1a2a25095441d9450b1a90d58733b69651a7d4",
+    git_blob_sha1="7f2cbc26af44e33a7a0e8a3ed314e70b47ce3755")
+RUNTIME99_SOURCE_COMMIT = "afbb52f930511e4610069fdd5de1beb42844a553"
+PREVIOUS_SOURCE_COMMIT = "63a0859c37fa9f463363284a5dfbea86e35cdbe0"
 TAIL_START = b'.section .data,"aw",@progbits\n'
 OLD_TABLES = b"idt: .skip 4096\ntss: .skip 104\n.balign 4096\n"
 NEW_TABLES = b"""idt: .skip 4096
@@ -154,6 +162,22 @@ def source_negative_controls(legacy, current):
     return rejected
 
 
+def current_source_variant(current_identity):
+    """Admit exactly one complete reviewed source; never learn a pin from input."""
+    if current_identity == CURRENT_IDENTITY:
+        return "runtime97"
+    if current_identity == RUNTIME99_IDENTITY:
+        return "runtime99"
+    raise AssertionError(("unqualified complete boot source", current_identity))
+
+
+def layout_schema_for_binding(binding):
+    if binding["schema"] == SCHEMA:
+        return LAYOUT_SCHEMA
+    assert binding["schema"] == RUNTIME99_SCHEMA
+    return RUNTIME99_LAYOUT_SCHEMA
+
+
 def source_binding(root, contract):
     root = Path(root).resolve()
     old = contract["unchanged_old_contracts"]["boot_source"]
@@ -176,9 +200,9 @@ def source_binding(root, contract):
     legacy = (root / LEGACY_PATH).read_bytes()
     current = (root / CURRENT_PATH).read_bytes()
     assert bytes_identity(legacy) == LEGACY_IDENTITY
-    assert bytes_identity(current) == CURRENT_IDENTITY
+    variant = current_source_variant(bytes_identity(current))
     proof = projection(legacy, current)
-    return dict(
+    binding = dict(
         schema=SCHEMA, basis=expected["basis"],
         legacy_fixture=file_identity(root / LEGACY_PATH),
         current_source=file_identity(root / CURRENT_PATH),
@@ -188,6 +212,25 @@ def source_binding(root, contract):
         legacy_source_kept_byte_for_byte=True,
         subject_entry_calls=0, guest_executions=0, runtime_qualified=False,
         resident_fit_proved=False, whole_image_stack_proved=False)
+    if variant == "runtime99":
+        binding.update(
+            schema=RUNTIME99_SCHEMA,
+            source_admission_basis="runtime99-full-source-plus-original-relative-layout",
+            retained_original_contract=expected,
+            source_revision=dict(
+                name="runtime99",
+                source_reference_commit=RUNTIME99_SOURCE_COMMIT,
+                qualified_original_source_commit="1a47a199ed1b5ce18fbaff0a34fcb5c983d90c51",
+                previous_source=dict(
+                    commit=PREVIOUS_SOURCE_COMMIT, path=CURRENT_PATH,
+                    **CURRENT_IDENTITY),
+                admitted_source=dict(
+                    commit=RUNTIME99_SOURCE_COMMIT, path=CURRENT_PATH,
+                    **RUNTIME99_IDENTITY)),
+            original_projection_and_controls_preserved=True,
+            original_contract_reissued=False,
+            old_execution_receipts_relabelled=False)
+    return binding
 
 
 def object_view(raw, parse_elf):
@@ -316,9 +359,11 @@ def build(output, root, contract, parse_elf):
     tool = shutil.which("as")
     assert tool is not None
     assembler = Path(tool).resolve()
-    report = dict(schema=LAYOUT_SCHEMA, status="INCOMPLETE", output=str(output),
+    binding = source_binding(root, contract)
+    report = dict(schema=layout_schema_for_binding(binding),
+                  status="INCOMPLETE", output=str(output),
                   assembler=file_identity(assembler), commands=[],
-                  source_binding=source_binding(root, contract),
+                  source_binding=binding,
                   hia_subject_object_compiles=0, subject_entry_calls=0,
                   guest_executions=0, runtime_qualified=False)
     try:
@@ -352,8 +397,9 @@ def build(output, root, contract, parse_elf):
 
 def verify(report, root, contract, parse_elf):
     root, output = Path(root).resolve(), Path(report["output"]).resolve()
-    assert report["schema"] == LAYOUT_SCHEMA and report["status"] == "PASS"
-    assert report["source_binding"] == source_binding(root, contract)
+    binding = source_binding(root, contract)
+    assert report["schema"] == layout_schema_for_binding(binding) and report["status"] == "PASS"
+    assert report["source_binding"] == binding
     assert file_identity(report["assembler"]["path"]) == report["assembler"]
     assert len(report["commands"]) == report["host_assembler_invocations"] == 2
     assert report["hia_subject_object_compiles"] == report["subject_entry_calls"] == 0

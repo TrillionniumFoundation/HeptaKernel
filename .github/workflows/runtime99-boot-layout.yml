@@ -1,0 +1,39 @@
+name: Runtime99 boot relative layout
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-owner-v2-ci-runtime99-integration-*"]
+permissions:
+  contents: read
+concurrency:
+  group: runtime99-boot-layout-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  two-assembler-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Fetch the fixed historical source for v1 replay
+        run: git fetch --no-tags --depth=1 origin 63a0859c37fa9f463363284a5dfbea86e35cdbe0
+      - name: Verify explicit source successor inventories
+        run: python3 -I -S -B tools/check_runtime99_retirement_integration.py
+      - name: Replay original v1 binding and assemble the explicit runtime99 layout
+        run: |
+          python3 -I -S -B tools/check_runtime99_boot_layout.py \
+            --output build/runtime99-boot-layout-ci
+      - name: Independently reread saved source and both relocatable objects
+        run: |
+          python3 -I -S -B tools/check_runtime99_boot_layout.py \
+            --output build/runtime99-boot-layout-ci --verify-saved
+      - name: Retain complete or partial layout evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime99-boot-layout-${{ github.sha }}
+          path: build/runtime99-boot-layout-ci/
+          if-no-files-found: warn
+          retention-days: 14

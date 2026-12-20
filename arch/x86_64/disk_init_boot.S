@@ -18,9 +18,6 @@
 .set CTX,0x5f0000
 .set DMA,0x5e0000
 .set ELF_MAX,65536
-.macro PHASE value
-    movq $\value,runtime_state+16(%rip)
-.endm
 .section .multiboot,"a",@progbits
 .balign 4
 .long 0x1badb002,3,-(0x1badb002+3)
@@ -128,7 +125,16 @@ memory_call_site:
 memory_call_return:
     testq %rax,%rax
     jne fatal_status
-    PHASE 2
+memory_progress_arguments_site:
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $2,%edx
+memory_progress_call_site:
+    call native_disk_init_boot_progress
+memory_progress_call_return:
+    testq %rax,%rax
+    jne fatal_status
+memory_progress_guard_return:
     /* HIA owns PMM publication, first claim, and both observation records.
      * The original physically adjacent storage and provider roots remain. */
 memory_start_arguments_site:
@@ -349,15 +355,30 @@ timer_start_call_return:
     testq %rax,%rax
     jne fatal_status
 timer_start_guard_return:
-    PHASE 11
-    incq runtime_state+13*8(%rip)
+enter_progress_arguments_site:
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $11,%edx
+enter_progress_call_site:
+    call native_disk_init_boot_progress
+enter_progress_call_return:
+    testq %rax,%rax
+    jne fatal_status
+enter_progress_guard_return:
+enter_arguments_site:
     leaq initial_frame(%rip),%rdi
 enter_call_site:
     call native_enter_user
 enter_call_return:
-    PHASE 14
-    movq $1,%rax
+return_progress_arguments_site:
+    leaq exec_fetch_context(%rip),%rdi
+    movl $512,%esi
+    movl $14,%edx
+return_progress_call_site:
+    call native_disk_init_boot_progress
+return_progress_call_return:
     jmp fatal_status
+return_progress_guard_return:
 exec_start_refusal:
     movq runtime_state+24(%rip),%rax
     jmp fatal_status
@@ -399,25 +420,34 @@ bridge_arguments_site:
 bridge_call_site:
     call native_disk_init_usercopy_frame
 bridge_call_return:
-    cmpl $16,%eax
-    je process_exit
-    testl %eax,%eax
-    jne fatal_status
+callback_dispatch_transport_site:
+    /* Preserve the entire bridge result before supplying the original views. */
+    movq %rax,%r9
+callback_dispatch_arguments_site:
 callback_finish_arguments_site:
     movq captured_frame(%rip),%rdi
     movl $160,%esi
     leaq exec_fetch_context(%rip),%rdx
     movl $512,%ecx
     movq %rdi,%r8
+callback_dispatch_call_site:
 callback_finish_call_site:
-    call native_disk_init_callback_finish
+    call native_disk_init_callback_dispatch
+callback_dispatch_call_return:
 callback_finish_call_return:
+    /* Only the canonical full-width action denotes process exit. */
+    cmpq $16,%rax
+    je process_exit
+callback_dispatch_status_site:
     testq %rax,%rax
     jne fatal_status
+callback_dispatch_guard_return:
 callback_finish_guard_return:
+callback_dispatch_restore_frame_site:
 callback_finish_restore_frame_site:
     /* The HIA result is status; architectural capture expects the frame. */
     movq captured_frame(%rip),%rax
+callback_dispatch_restore_return:
 callback_finish_restore_return:
     addq $8,%rsp
     popq %r15
@@ -427,6 +457,7 @@ callback_finish_restore_return:
     popq %rbp
     popq %rbx
     ret
+callback_dispatch_return_end:
 callback_finish_return_end:
 /* The sole process has terminated. Native HIA has already published its
  * exit record and closed its descriptors. No user return follows this path. */
