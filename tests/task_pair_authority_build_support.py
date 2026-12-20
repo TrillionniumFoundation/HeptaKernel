@@ -11,7 +11,10 @@ from pathlib import Path
 if sys.flags.optimize or not __debug__:raise SystemExit('Assertions required')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tools')]
-import task_wait4_plan_build_support as raw_wait
+# The qualified pair uses the original four-export terminal owner.  The current
+# wait-family graph has a fifth export and a different object identity; choosing
+# its module by the old unversioned name would invalidate this 3/12/4 graph.
+import task_wait4_plan_v1_build_support as raw_wait
 owner=raw_wait.owner
 sha,identity,elf=owner.sha,owner.identity,owner.elf
 disjoint,stack,unified=owner.disjoint,owner.stack,owner.unified
