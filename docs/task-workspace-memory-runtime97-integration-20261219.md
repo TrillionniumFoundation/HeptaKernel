@@ -35,6 +35,57 @@ host. No identity is learned from a newly tested object. The historical result
 does not assert a new main execution, and the source import itself adds no
 native or guest execution count.
 
+## Fresh integrated-candidate result
+
+The clean candidate `0f7fb4295ce5a4aaccddbc85e6dfe90dab7b11bc`, whose parent is
+main `099d5aba297a7d7ff5bb0187370c598c1d3c064f`, completed a fresh qualification
+on the configured `ai395` executor. Its eleven changed source, CI, Make and
+documentation paths were checked against their complete SHA-256 and Git blob
+identities before execution. The process used a separate worktree, independently
+validated released compiler profiles, a two-CPU quota and nice level 5. The
+original compiler-stage limits and every admission/readback assertion remained.
+
+| Closed phase | Actual result | Elapsed seconds |
+| --- | --- | ---: |
+| Complete preparation and model inventory readback | Exit 0; zero subject calls | 11.395 |
+| Strict original-provider build and static verification | `COMPILED`; exit 0 | 7.287 |
+| Complete ordinary native host campaign and root-journal replay | `PASS`; 5,209 attempts and normal returns; exit 0 | 63.822 |
+| Separate serialized-result and journal replay | `PASS`; exit 0; zero additional subject calls | 36.606 |
+
+All four commands have their original closed receipts, and all four saved
+stderr files were independently read and found empty. The final driver checked
+the same candidate HEAD and a clean tracked tree. The three complete native
+object identities match the original author pins; the graph retains six ABI
+records, two relocations, four exports and the original capacity-24 gate. Its
+ten subject-object compiler invocations and three original native-gate calls
+are separate from the 5,209 behavioral subject entries. The maximum complete
+export requires 35,152 bytes under the unchanged 65,536-byte standalone policy.
+
+The native campaign executed 1,068 admit and 4,141 check calls, including
+192 retained-address reuses. Both complete replays checked 14,367 allocation
+identities, 5,129 closed lifetimes, 630,725,770 before/after payload bytes and
+3,727,104 guard bytes. The final host status is `host_qualified: true` and
+`runtime_qualified: false`, with zero guest executions.
+
+The complete original preparation, native, host and saved-replay JSON bytes,
+the summary and closed command receipts are retained under
+`validation/task-workspace-memory-runtime97-20261219/`. Their original full
+sizes and hashes are checked in `retained-reports.json`. The complete raw
+journals remain at
+`/home/qq/heptakernel-workspace-951e7f116f9f/build/task-workspace-memory-ai395-r2-20261219/host`;
+the original host report binds their complete sizes and hashes. Those large
+journals are not represented as copied into this Git evidence directory.
+
+An earlier remote qualification launch returned an unknown launch outcome.
+Its exact original identity was fenced against future launch without claiming
+that historical effects were reversed or known. The successful R2 attempt used
+fresh output storage. The initial preparation, unknown-launch/fence receipts
+and final authoritative terminal receipt remain separately recorded in
+`ai395-process-audit.json`. No unknown or concurrent cloud-attempt count is
+added to the successful 5,209-call campaign. The current integration checkout
+also matches all 181 distinct inputs of the three successful source snapshots;
+that comparison adds no subject execution.
+
 ## Main CI and reproduction
 
 The separate main task-memory entry gains one workspace behavior job. Its
@@ -79,5 +130,7 @@ workspace mapping and retirement-aware implementations already exist on
 `a441d2622c8bdc4dbcb205b586625e2907665c5a`; they must be reconciled and freshly
 qualified before default-image integration. That branch's retirement graph
 has a measured stack failure under the unchanged budget, so adding it directly
-to main would not close the runtime obligation. Full Linux acceptance remains
-HOLD.
+to main would not close the runtime obligation. Its strict source contract also
+binds an earlier complete boot assembly identity; reconciling it requires an
+explicit reviewed layout/source-provenance update, not removal of that check.
+Full Linux acceptance remains HOLD.
