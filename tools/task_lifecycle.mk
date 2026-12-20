@@ -118,6 +118,7 @@ DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/t
 DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/workspace-memory
 
 .PHONY: compile-task-domain-vm-native test-task-domain-vm-native compile-native-default-task-workspace-memory
+.PHONY: test-native-default-task-workspace-memory
 .PHONY: compile-native-default-task-domain-vm-state test-native-default-task-domain-vm-state
 .PHONY: compile-native-default-task-domain-vm-request test-native-default-task-domain-vm-request
 .PHONY: compile-native-default-task-domain-vm-transition test-native-default-task-domain-vm-transition
@@ -128,6 +129,7 @@ test-task-domain-vm-native:
 	$(MAKE) test-native-default-task-domain-vm-state
 	$(MAKE) test-native-default-task-domain-vm-request
 	$(MAKE) test-native-default-task-domain-vm-transition
+	$(MAKE) test-native-default-task-workspace-memory
 
 compile-native-default-task-domain-vm-state: check-compiler | build
 	@test ! -e "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT.' >&2; exit 1; }
@@ -189,3 +191,23 @@ compile-native-default-task-workspace-memory: check-compiler | build
 	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
 	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
 	  --output "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/native"
+
+# Prepare the independent ordinary-RAM expectations before building the subject.
+# This target qualifies data admission, not active physical-memory ownership.
+test-native-default-task-workspace-memory: check-compiler | build
+	@test ! -e "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)" || { echo 'Use a fresh DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT.' >&2; exit 1; }
+	@mkdir -p "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)"
+	$(PYTHON) -I -S -B tests/test_default_task_workspace_memory.py --prepare-only \
+	  --output "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/prepared" > "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/prepare.stdout"
+	$(PYTHON) -I -S -B tests/default_task_workspace_memory_build_support.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/native"
+	$(PYTHON) -I -S -B tests/test_default_task_workspace_memory.py \
+	  --native-report "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/native/report.json" \
+	  --prepared "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/prepared" \
+	  --output "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/host" > "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/host.stdout"
+	$(PYTHON) -I -S -B tests/test_default_task_workspace_memory.py --replay-only \
+	  --output "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/host" > "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/replay.stdout"
+	@$(PYTHON) -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/host/report.json"

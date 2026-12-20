@@ -1,0 +1,790 @@
+name: Native default-task workspace RAM ordinary behavior
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-task-workspace-memory-behavior-*"]
+    paths:
+      - .github/workflows/native-default-task-workspace-memory-behavior.yml
+      - src/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/**
+permissions:
+  contents: read
+concurrency:
+  group: native-default-task-workspace-memory-behavior-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ordinary-behavior:
+    if: startsWith(github.ref, 'refs/heads/codex/hia-task-workspace-memory-behavior-')
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install ordinary compiler and static ELF tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Require exact clean HEAD and materialize original producer inputs
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          mkdir -p build/default-task-workspace-memory-source-state build/default-task-workspace-memory-environment
+          git rev-parse HEAD > build/default-task-workspace-memory-source-state/source-commit.txt
+          test "$(cat build/default-task-workspace-memory-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/default-task-workspace-memory-source-state/before.txt
+          cat build/default-task-workspace-memory-source-state/before.txt
+          test ! -s build/default-task-workspace-memory-source-state/before.txt
+          dpkg-query -W python3 binutils gcc git libc6 > build/default-task-workspace-memory-environment/packages.txt
+          python3 -I -S -B - <<'PYCODE'
+          import ast,subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'),Path('.toolchain/hepta-kernel')):
+              tree=ast.parse((root/'tools/hia_selfhost_contract.py').read_text())
+              entries=[node.value for node in tree.body if isinstance(node,ast.Assign)
+                  and any(isinstance(target,ast.Name) and target.id=='SOURCE_FILES' for target in node.targets)]
+              assert len(entries)==1
+              files=ast.literal_eval(entries[0])
+              assert all(isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git','-C',str(root),'sparse-checkout','add','--stdin'],
+                  input=''.join('/'+name+'\n' for name in files),text=True,check=True)
+          PYCODE
+      - name: Freeze complete source and tool identities without subject execution
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast,json,os,platform,shutil,subprocess,sys
+          from pathlib import Path
+          assert not sys.flags.optimize and not any(k.startswith('HEPTA_HIA_') for k in os.environ)
+          assert sys.platform=='linux' and platform.machine()=='x86_64'
+          sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
+          import default_task_workspace_memory_build_support as native
+          import bootstrap_hia as core
+          import bootstrap_hia_kernel as kernel
+          def write(path,value):
+              path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+              path.write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
+          source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert source==os.environ['GITHUB_SHA']
+          assert Path('build/default-task-workspace-memory-source-state/source-commit.txt').read_text().strip()==source
+          assert subprocess.check_output(['git','status','--porcelain','--untracked-files=all'])==b''
+          core_lock=json.loads(core.LOCK.read_bytes());kernel_lock=json.loads(kernel.LOCK.read_bytes())
+          assert core_lock['commit']=='f33d8da316de8fdf27b504371f1a5310997ff548'
+          assert kernel_lock['commit']=='565ee9bb13c06e6aaf748611747617379b76c4c2'
+          upstream=dict(core=core.source_identity(Path('.toolchain/hepta-core').resolve(),core_lock),
+              kernel=kernel.source_identity(Path('.toolchain/hepta-kernel').resolve(),kernel_lock['commit']))
+          binding=native.source_binding()
+          inputs={str(p.relative_to(native.ROOT)):native.identity(p) for p in native.source_paths()}
+          ci_paths=[Path('.github/workflows/native-default-task-workspace-memory-compile.yml'),
+              Path('docs/native-default-task-workspace-memory-compile.md'),Path('.gitignore'),
+              *(Path('tools')/name for name in ('bootstrap_hia.py','bootstrap_hia_kernel.py',
+                  'bootstrap_hia_link_views.py','bootstrap_hia_link_subviews.py','bootstrap_hia_link_disjoint.py'))]
+          ci_inputs={str(p):native.identity(p.resolve()) for p in ci_paths}
+          for name,row in {**inputs,**ci_inputs}.items():
+              raw=Path(name).read_bytes();assert native.sha(raw)==row['sha256'] and len(raw)==row['bytes']
+              if name.endswith('.py'):ast.parse(raw,filename=name)
+              target=Path('build/default-task-workspace-memory-source-state/inputs')/name
+              target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
+          tools=dict(python=native.identity(Path(sys.executable).resolve()))
+          for name in ('git','gcc','as','ld','nm','objdump','readelf'):
+              path=shutil.which(name);assert path,name
+              tools[name]=native.identity(Path(path).resolve())
+          value=dict(schema='heptakernel.default-task-workspace-memory-compile-preflight.v1',status='PREPARED',
+              source_commit=source,source_inputs=inputs,ci_inputs=ci_inputs,tools=tools,upstream=upstream,
+              source_binding=binding,new_subject_entries=0,guest_executions=0,runtime_qualified=False)
+          write('build/default-task-workspace-memory-preflight/report.json',value)
+          write('build/default-task-workspace-memory-environment/identity.json',
+              dict(python=sys.version,platform=platform.platform(),tools=tools,upstream=upstream))
+          print(json.dumps(dict(status='PREPARED',source_commit=source,source_inputs=len(inputs),
+              ci_inputs=len(ci_inputs),new_subject_entries=0,guest_executions=0),sort_keys=True))
+          PYCODE
+      - name: Prepare all legitimate RAM data and pure protocol models before compilation
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import datetime,hashlib,json,subprocess,sys
+          from pathlib import Path
+          output=Path('build/default-task-workspace-memory-behavior-commands')
+          output.mkdir(parents=True,exist_ok=True)
+          def invoke(label,arguments,timeout):
+              command=[sys.executable,'-I','-S','-B',*arguments]
+              stdout=output/(label+'.stdout');stderr=output/(label+'.stderr')
+              record=output/(label+'.json')
+              row=dict(command=command,status='RUNNING',
+                  started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+              try:
+                  with stdout.open('xb') as out,stderr.open('xb') as err:
+                      result=subprocess.run(command,stdout=out,stderr=err,timeout=timeout)
+                  row.update(returncode=result.returncode,status='PASS' if result.returncode==0 else 'FAIL')
+              except BaseException as error:
+                  row.update(status='FAIL',error=repr(error));raise
+              finally:
+                  row.update(finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                  for name,path in (('stdout',stdout),('stderr',stderr)):
+                      if path.is_file():
+                          raw=path.read_bytes()
+                          row[name]=dict(path=str(path.resolve()),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                          print(raw.decode('utf-8',errors='replace'),end='',flush=True)
+                  record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+                  print(json.dumps(row,sort_keys=True),flush=True)
+              if result.returncode:raise SystemExit(1)
+          invoke('00-prepare',["tests/test_default_task_workspace_memory.py","--prepare-only","--output","build/default-task-workspace-memory-prepared"],900)
+          PYCODE
+      - name: Reproduce all five unchanged released producers and retain command logs
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import datetime,hashlib,json,subprocess,sys
+          from pathlib import Path
+          output=Path('build/default-task-workspace-memory-commands');output.mkdir(parents=True,exist_ok=True)
+          commands=[
+              ('01-core',['tools/bootstrap_hia.py','--root','.toolchain/hepta-core','--output','build/core-compiler']),
+              ('02-kernel',['tools/bootstrap_hia_kernel.py','--root','.toolchain/hepta-kernel','--output','build/kernel-compiler']),
+              ('03-views',['tools/bootstrap_hia_link_views.py','--root','.toolchain/hepta-core',
+                  '--kernel-compiler-dir','build/kernel-compiler','--output','build/link-views-compiler']),
+              ('04-subviews',['tools/bootstrap_hia_link_subviews.py','--root','.toolchain/hepta-core',
+                  '--kernel-compiler-dir','build/kernel-compiler','--output','build/link-subviews-compiler']),
+              ('05-disjoint',['tools/bootstrap_hia_link_disjoint.py','--root','.toolchain/hepta-core',
+                  '--kernel-compiler-dir','build/kernel-compiler','--output','build/link-disjoint-compiler'])]
+          def file(path):
+              raw=path.read_bytes()
+              return dict(path=str(path.resolve()),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          for label,arguments in commands:
+              command=[sys.executable,'-I','-S','-B',*arguments]
+              stdout=output/(label+'.stdout');stderr=output/(label+'.stderr')
+              row=dict(command=command,status='RUNNING',started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              record=output/(label+'.json');record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+              try:
+                  with stdout.open('xb') as out,stderr.open('xb') as err:
+                      result=subprocess.run(command,stdout=out,stderr=err,timeout=1800)
+                  row.update(returncode=result.returncode,status='PASS' if result.returncode==0 else 'FAIL')
+              except BaseException as error:
+                  row.update(status='FAIL',error=repr(error));raise
+              finally:
+                  row.update(finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                  for name,path in (('stdout',stdout),('stderr',stderr)):
+                      if path.is_file():row[name]=file(path)
+                  record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+                  for path in (stdout,stderr):
+                      if path.is_file():print(path.read_bytes().decode('utf-8',errors='replace'),end='',flush=True)
+                  print(json.dumps(row,sort_keys=True),flush=True)
+              if result.returncode:raise SystemExit(1)
+          PYCODE
+      - name: Reproduce both whole providers and statically bind the double-compiled three-object graph
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import datetime,hashlib,json,subprocess,sys
+          from pathlib import Path
+          output=Path('build/default-task-workspace-memory-commands')
+          command=[sys.executable,'-I','-S','-B','tests/default_task_workspace_memory_build_support.py',
+              '--core-compiler','build/core-compiler/native-compiler',
+              '--views-compiler-dir','build/link-views-compiler',
+              '--disjoint-compiler-dir','build/link-disjoint-compiler',
+              '--output','build/default-task-workspace-memory-native']
+          stdout=output/'06-component.stdout';stderr=output/'06-component.stderr'
+          row=dict(command=command,status='RUNNING',started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+          record=output/'06-component.json';record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+          try:
+              with stdout.open('xb') as out,stderr.open('xb') as err:
+                  result=subprocess.run(command,stdout=out,stderr=err,timeout=900)
+              row.update(returncode=result.returncode,status='PASS' if result.returncode==0 else 'FAIL')
+          except BaseException as error:
+              row.update(status='FAIL',error=repr(error));raise
+          finally:
+              row.update(finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              for name,path in (('stdout',stdout),('stderr',stderr)):
+                  if path.is_file():
+                      raw=path.read_bytes()
+                      row[name]=dict(path=str(path.resolve()),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                      print(raw.decode('utf-8',errors='replace'),end='',flush=True)
+              record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+              print(json.dumps(row,sort_keys=True),flush=True)
+          if result.returncode:raise SystemExit(1)
+          PYCODE
+      - name: Reread every producer and subject artifact and require same-HEAD COMPILED
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
+          import default_task_workspace_memory_build_support as native
+          import bootstrap_hia as core
+          import bootstrap_hia_kernel as kernel
+          import bootstrap_hia_link_views as views
+          import bootstrap_hia_link_subviews as subviews
+          import bootstrap_hia_link_disjoint as disjoint
+          def read(path,schema,status):
+              value=json.loads(Path(path).read_bytes())
+              assert value['schema']==schema and value['status']==status
+              return value
+          source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert source==os.environ['GITHUB_SHA']
+          preflight=read('build/default-task-workspace-memory-preflight/report.json',
+              'heptakernel.default-task-workspace-memory-compile-preflight.v1','PREPARED')
+          assert source==preflight['source_commit']==Path('build/default-task-workspace-memory-source-state/source-commit.txt').read_text().strip()
+          core_lock=json.loads(core.LOCK.read_bytes());kernel_lock=json.loads(kernel.LOCK.read_bytes())
+          assert core_lock['commit']=='f33d8da316de8fdf27b504371f1a5310997ff548'
+          assert kernel_lock['commit']=='565ee9bb13c06e6aaf748611747617379b76c4c2'
+          upstream=dict(core=core.source_identity(Path('.toolchain/hepta-core').resolve(),core_lock),
+              kernel=kernel.source_identity(Path('.toolchain/hepta-kernel').resolve(),kernel_lock['commit']))
+          assert upstream==preflight['upstream']
+          producer_reports={}
+          core_report=read('build/core-compiler/bootstrap-report.json','heptakernel.hia-bootstrap.v1','PASS')
+          assert core_report['source']==upstream['core']
+          assert core_report['toolchain_lock_sha256']==native.sha(core.LOCK.read_bytes())
+          assert core_report['compiler_source_sha256']==core_lock['compiler_source_sha256']
+          assert core_report['native_compiler_sha256']==core_lock['compiler_sha256']
+          assert [r['generation'] for r in core_report['native_generations']]==['B1','B2','B3']
+          for row in core_report['native_generations']:
+              raw=(Path('build/core-compiler')/(row['generation']+'.image.bin')).read_bytes()
+              assert native.sha(raw)==row['image_sha256']==core_lock['B1_B2_B3_sha256']
+              assert len(raw)==row['image_bytes']
+          assert [r['generation'] for r in core_report['standalone_rebuilds']]==[1,2]
+          for row in core_report['standalone_rebuilds']:
+              assert row['environment']==dict(PATH='') and row['exit_code']==0
+              assert row['sha256']==core_lock['compiler_sha256']
+          for name in ('native-compiler','native-compiler-rebuilt-1','native-compiler-rebuilt-2'):
+              assert native.sha((Path('build/core-compiler')/name).read_bytes())==core_lock['compiler_sha256']
+          producer_reports['core']=dict(report=native.identity('build/core-compiler/bootstrap-report.json'),
+              compiler=native.identity('build/core-compiler/native-compiler'),
+              native_generations=core_report['native_generations'],empty_PATH_rebuilds=core_report['standalone_rebuilds'])
+          kernel_report=read('build/kernel-compiler/kernel-bootstrap-report.json','heptakernel.hia-kernel-bootstrap.v1','PASS')
+          kernel_verified=kernel.validate_compiler(Path('build/kernel-compiler'))
+          assert kernel_report['source']==upstream['kernel'] and kernel_report['returncode']==0
+          assert kernel_report['compiler']==kernel_verified
+          producer_reports['kernel']=dict(report=native.identity('build/kernel-compiler/kernel-bootstrap-report.json'),
+              qualification_report=native.identity('build/kernel-compiler/report.json'),validated=kernel_verified)
+          for label,module,directory in (('views',views,'build/link-views-compiler'),
+                  ('subviews',subviews,'build/link-subviews-compiler'),('disjoint',disjoint,'build/link-disjoint-compiler')):
+              verified=module.validate_compiler(Path(directory))
+              report=read(Path(directory)/'report.json','heptakernel.hia-link-'+label+'-bootstrap.v1','PASS')
+              assert report['upstream']==module.validate_upstream(Path('.toolchain/hepta-core'))
+              assert report['producer_sha256']==kernel_lock['compiler_sha256']
+              assert report['native_successor_rebuilds']==3 and report['all_four_native_executables_byte_identical'] is True
+              assert report['source_and_producer_reread_unchanged'] is True
+              for name,expected in report['source_inputs'].items():assert native.sha(Path(name).read_bytes())==expected
+              producer_reports[label]=dict(report=native.identity(Path(directory)/'report.json'),
+                  compiler=native.identity(Path(directory)/'compiler-rebuilt-2'),validated=verified)
+          assert set(producer_reports)=={'core','kernel','views','subviews','disjoint'}
+          built=read('build/default-task-workspace-memory-native/report.json',native.SCHEMA,'COMPILED')
+          native.verify(built)
+          assert built['source_inputs']==preflight['source_inputs'] and built['binding']==preflight['source_binding']
+          assert built['compilers']['core']==producer_reports['core']['compiler']
+          assert built['compilers']['views']==producer_reports['views']['compiler']
+          assert built['compilers']['disjoint']==producer_reports['disjoint']['compiler']
+          assert (built['native_object_count'],built['preserved_original_objects'],built['new_caller_count'],
+              built['ordinary_export_count'],built['preserved_original_exports'])==(3,2,1,4,2)
+          assert (built['component_empty_PATH_compiles'],built['reference_empty_PATH_compiles'],
+              built['total_subject_object_compiles'],built['original_native_gate_calls_with_subject_inputs'])==(6,4,10,3)
+          assert built['reference_compile_breakdown']==dict(e820=2,reservation=2)
+          assert built['reference_gate_breakdown']==dict(e820=1,reservation=1,combined=1)
+          assert set(built['original_provider_references'])=={'e820','reservation'}
+          references={}
+          for role in ('e820','reservation'):
+              row=built['original_provider_references'][role]
+              reference=native.verify_provider_reference(json.loads(Path(row['report']['path']).read_bytes()))
+              assert reference['role']==role and reference['object']==row['object']
+              assert (reference['native_object_count'],reference['ordinary_export_count'],
+                  reference['total_subject_object_compiles'],reference['original_native_gate_calls_with_subject_inputs'])==(1,1,2,1)
+              assert row['complete_original_object_sha256']==built[role]['object_sha256']==reference['object']['object_sha256']
+              assert Path(built[role]['path']).read_bytes()==Path(reference['object']['path']).read_bytes()
+              assert reference['binding']==native.provider_source_binding(role)
+              assert reference['binding']['only_header_export_and_first_definition_adapted'] is True
+              assert reference['binding']['inverse_complete_original_source_equal'] is True
+              assert reference['binding']['complete_original_function_inventory_preserved'] is True
+              assert reference['binding']['reference_native_pin']=='PENDING_REPRODUCTION'
+              assert reference['subject_library_loaded'] is False and reference['subject_entry_calls']==0
+              assert row['report']==native.identity(row['report']['path'])
+              references[role]=row
+          assert all(built[name]['empty_PATH_identical_compiles']==2 for name in native.LINK_ORDER)
+          counts=built['count_inventory'];assert counts==native.count_inventory(built)
+          assert (counts['total_fresh_objects'],counts['total_subject_object_compiles'],
+              counts['original_native_gate_calls_with_subject_inputs'])==(5,10,3)
+          assert [row['label'] for row in counts['graphs']]==['e820','reservation','combined']
+          assert [(row['objects'],row['records'],row['relocations']) for row in counts['graphs']]==[(1,1,0),(1,1,0),(3,6,2)]
+          assert len(counts['compiles'])==len({row['stdout']['path'] for row in counts['compiles']})==10
+          assert counts['excludes_producer_bootstraps_and_native_gate_own_compilation'] is True
+          source_binding=built['binding'];contract=source_binding['contract']
+          assert source_binding['source']['sha256']==native.SOURCE_SHA256=='5dcf845ad4698685c0b9fc055e77bc38483063aee64b2354dd135e0057c9650b'
+          assert source_binding['abi']['sha256']==native.ABI_SHA256=='0b9dcea200c6f0b8c6a1413d3c247d6cf68afb4decac44eb2c34e80f0969445c'
+          assert source_binding['source']['bytes']==38130
+          assert len(source_binding['exact_derived_functions'])==8 and len(source_binding['all_function_identities'])==26
+          assert all(row['complete_forward_and_inverse_equal'] is True for row in source_binding['exact_derived_functions'])
+          assert source_binding['original_adaptation_function_preserved'] is True
+          assert source_binding['original_adaptation_function']==dict(bytes=526,
+              sha256='b3302ad1fef5908a60b7a7d9d4091241d4341e4cedb5d976346c24907afb52b7',
+              git_blob_sha1='b73bc67d7d19f7a1d6c6c18670858ffa2852b03b')
+          assert (source_binding['complete_boot_snapshot_bytes'],source_binding['complete_record_bytes'])==(16384,24576)
+          assert source_binding['complete_original_provider_sources_preserved'] is True
+          assert source_binding['whole_reference_object_comparison_required'] is True
+          assert source_binding['current_native_hashes_not_fabricated'] is True
+          assert source_binding['original_provider_native_hashes_pending_reproduction'] is True
+          assert contract['fixed_interval']==dict(payload_base=6422528,payload_end=7471104,payload_bytes=1048576,
+              reservation_base=6418432,reservation_end=7475200,reservation_bytes=1056768,pages=258,guard_bytes_each=4096,
+              source_uses_numbers_only=True,physical_payload_is_not_an_argument_or_dereferenced=True,
+              ordinary_roots_do_not_include_the_physical_candidate_range=True)
+          assert contract['provider_packets']['fixed_sibling_capacities']==dict(e820=3096,reservation=1072,reply=16,unused=16)
+          assert contract['provider_packets']['exact_length_borrow_in_separate_provider_helper'] is True
+          assert contract['provider_packets']['dynamic_same_parent_sibling_range_claimed'] is False
+          assert contract['borrow_refactor']['preserved_complete_functions']==22
+          assert contract['borrow_refactor']['new_compilation_or_subject_execution']==0
+          assert contract['qualification']['authoring_only']['functions']==26
+          assert source_binding['planned_counts']==dict(subject_object_compiles=10,original_gate_calls=3,
+              reference_object_compiles=4,final_graph_object_compiles=6,objects=3,records=6,relocations=2,exports=4,metadata_bytes=2016)
+          gate=built['graph']['prelink']
+          assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(3,6,2,24,0)
+          assert gate['admitted_object_sha256']==[built[name]['object_sha256'] for name in native.LINK_ORDER]
+          assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
+          assert gate['linux_memfd_seals']==15 and gate['output_bytes']==256
+          linked=built['graph']['linked'];binding=built['native_text_binding']
+          assert linked['admitted_objects_match_linked_objects'] is linked['complete_linked_text_unchanged'] is True
+          assert linked['subject_library_loaded'] is False and linked['subject_entry_calls']==0
+          assert not {'complete_loaded_text_unchanged','ctypes_result_bits','native_observations'}&set(linked)
+          assert binding['nonoverlapping_whole_texts'] is binding['complete_original_provider_objects_preserved'] is True
+          assert binding['all_declared_exports_preserved'] is binding['only_declared_rel32_changed'] is True
+          assert binding['complete_export_count']==4
+          assert binding['linked_file_bytes_only'] is True and binding['subject_library_loaded'] is False
+          assert binding['metadata']['record_counts']==[4,1,1] and binding['metadata']['bytes']==2016
+          assert binding['metadata']['complete_original_sections_concatenated'] is True
+          assert binding['metadata']['explicit_link_order']==list(native.LINK_ORDER) and binding['metadata']['extra_padding_bytes']==0
+          bounds=built['stack']
+          assert (bounds['fixed_stack_bytes'],bounds['minimum_capacity_multiple'],
+              bounds['additional_reserve_bytes'],bounds['external_call_return_bytes'])==(65536,3,4096,8)
+          assert bounds['all_declared_complete_export_graphs_analyzed'] is bounds['standalone_only'] is True
+          assert bounds['all_declared_export_analyses_attempted'] is bounds['aggregate_rejection_after_all_export_attempts'] is True
+          assert (bounds['complete_export_count'],bounds['export_analysis_attempts'],bounds['declared_export_count'])==(4,4,4)
+          assert bounds['analysis_failures']==bounds['policy_failures']=={}
+          assert bounds['full_image_four_stack_proofs_required'] is bounds['physical_bootstrap_stack_not_proved_here'] is True
+          assert set(bounds['exports'])==set(native.EXPORTS) and len(bounds['exports'])==4
+          for row in bounds['exports'].values():
+              assert row['with_one_call_return_bytes']==row['export_stack_bytes']+8
+              assert row['required_stack_bytes']==3*row['with_one_call_return_bytes']+4096
+              assert 0<row['required_stack_bytes']<=65536
+              assert row['status']=='PASS' and row['complete_graph_analyzed'] is row['policy_passed'] is True
+          assert all(built[name]==0 for name in native.ZERO_SCOPE)
+          assert all(built[name] is False for name in native.FALSE_SCOPE)
+          assert built['original_gate_own_fixed_native_loader_allowed'] is True
+          assert built['full_linux_acceptance']=='HOLD'
+          expected_sources={str(p.relative_to(native.ROOT)):native.identity(p) for p in native.source_paths()}
+          assert expected_sources==preflight['source_inputs']
+          all_inputs={**preflight['source_inputs'],**preflight['ci_inputs']}
+          tree={}
+          for entry in subprocess.check_output(['git','ls-tree','-r','-z','HEAD']).split(b'\0'):
+              if not entry:continue
+              header,path=entry.split(b'\t',1);mode,kind,oid=header.split()
+              tree[path.decode()]=(mode.decode(),kind.decode(),oid.decode())
+          source_blobs={}
+          for name,row in all_inputs.items():
+              raw=Path(name).read_bytes();assert native.identity(Path(name).resolve())==row
+              snapshot=Path('build/default-task-workspace-memory-source-state/inputs')/name
+              assert snapshot.read_bytes()==raw
+              oid=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+              assert tree[name][1]=='blob' and tree[name][2]==oid
+              source_blobs[name]=dict(git_blob_sha1=oid,bytes=len(raw),sha256=native.sha(raw))
+          for name,row in preflight['tools'].items():assert native.identity(row['path'])==row
+          assert all(row==preflight['tools'][name] for name,row in built['tools'].items())
+          expected_labels=['01-core','02-kernel','03-views','04-subviews','05-disjoint','06-component']
+          commands=Path('build/default-task-workspace-memory-commands')
+          assert sorted(p.stem for p in commands.glob('*.json'))==expected_labels
+          command_records={}
+          for label in expected_labels:
+              path=commands/(label+'.json');row=json.loads(path.read_bytes())
+              assert row['status']=='PASS' and row['returncode']==0
+              assert row['command'][:4]==[sys.executable,'-I','-S','-B']
+              for field in ('stdout','stderr'):assert native.identity(row[field]['path'])==row[field]
+              command_records[label]=native.identity(path)
+          subprocess.run(['git','diff','--exit-code'],check=True)
+          clean=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'])
+          Path('build/default-task-workspace-memory-source-state/after.txt').write_bytes(clean)
+          assert clean==b'' and subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==source
+          roots=['build/core-compiler','build/kernel-compiler','build/link-views-compiler',
+              'build/link-subviews-compiler','build/link-disjoint-compiler',
+              'build/default-task-workspace-memory-native','build/default-task-workspace-memory-commands',
+              'build/default-task-workspace-memory-preflight','build/default-task-workspace-memory-source-state',
+              'build/default-task-workspace-memory-environment']
+          output_files={}
+          for directory in roots:
+              root=Path(directory);assert root.is_dir()
+              for path in sorted(root.rglob('*')):
+                  if path.is_file():output_files[str(path)]=native.identity(path)
+          assert output_files
+          for name,row in output_files.items():assert native.identity(Path(name).resolve())==row
+          out=Path('build/default-task-workspace-memory-ci');out.mkdir()
+          def write(name,value):
+              (out/name).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
+          write('source-git-blobs.json',source_blobs)
+          write('all-output-files.json',output_files)
+          receipt=dict(schema='heptakernel.default-task-workspace-memory-compile-ci.v1',status='COMPILED',
+              source_commit=source,preflight_report=native.identity('build/default-task-workspace-memory-preflight/report.json'),
+              native_report=native.identity('build/default-task-workspace-memory-native/report.json'),
+              source_inventory=native.identity(out/'source-git-blobs.json'),
+              source_input_count=len(preflight['source_inputs']),ci_input_count=len(preflight['ci_inputs']),
+              all_source_files_match_HEAD=True,clean_before_and_after=True,
+              unchanged_released_producers=producer_reports,producer_count=5,command_records=command_records,
+              native_component_object_compiles=6,independent_provider_object_compiles=4,total_subject_object_compiles=10,
+              ordinary_graph=dict(objects=3,records=6,relocations=2,capacity=24,metadata_bytes=2016),
+              new_callers=1,complete_original_objects_preserved=2,exports=4,preserved_exports=2,
+              native_gate_calls_for_component_graph=1,independent_provider_gate_calls=2,
+              original_native_gate_calls_with_subject_inputs=3,native_gate_unchanged=True,
+              complete_count_inventory=counts,original_provider_references=references,
+              native_gate_loader_preserved=True,whole_job_zero_CDLL_claim=False,
+              sealed_link_input_seals=15,complete_native_gate_output_bytes=256,
+              gate_report=gate,static_subject_text_binding=binding,static_stack=bounds,
+              source_binding=source_binding,exact_derived_helpers=8,complete_caller_functions=26,
+              original_adaptation_function=source_binding['original_adaptation_function'],
+              fixed_interval=contract['fixed_interval'],complete_boot_snapshot_bytes=16384,complete_record_bytes=24576,
+              future_full_image_reservations=dict(boot=65536,fault=16384,syscall=262144,irq=262144),
+              current_full_image_stack_qualified=False,hardware_firmware_provenance_qualified=False,
+              exclusive_bootstrap_authority_qualified=False,physical_RAM_ownership_qualified=False,
+              exclusive_workspace_lease_qualified=False,mapping_activated=False,
+              old_vm_consumers_compatible=False,resident_fit_proved=False,
+              original_paging_snapshot_retirement_unchanged=True,
+              all_outputs_inventory=native.identity(out/'all-output-files.json'),
+              complete_output_files_reread=len(output_files),
+              complete_output_bytes_reread=sum(row['bytes'] for row in output_files.values()),
+              all_sources_outputs_and_tools_reread=True,
+              subject_library_loaded=False,new_subject_entries=0,original_provider_entries=0,
+              physical_page_accesses=0,physical_zero_completions=0,physical_publications=0,
+              actual_bootstrap_allocations=0,workspace_leases=0,live_commits=0,syscall_completions=0,
+              privileged_subject_entries=0,guest_executions=0,
+              new_fault_probes=0,new_protected_memory_probes=0,modified_subject_machine_code_executions=0,
+              subject_count_scope='workspace caller and both complete original E820/reservation exports; producer qualification and original gate excluded',
+              ordinary_data_admission_behavior_qualified=False,runtime_qualified=False,full_linux_acceptance='HOLD')
+          write('report.json',receipt)
+          assert json.loads((out/'report.json').read_bytes())==receipt
+          print('HEPTAKERNEL_DEFAULT_TASK_WORKSPACE_MEMORY_COMPILE_RECEIPT_BEGIN')
+          print(json.dumps(receipt,sort_keys=True))
+          print('HEPTAKERNEL_DEFAULT_TASK_WORKSPACE_MEMORY_COMPILE_RECEIPT_END')
+          PYCODE
+      - name: Run all ordinary RAM entries on complete legitimate allocations
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import datetime,hashlib,json,subprocess,sys
+          from pathlib import Path
+          output=Path('build/default-task-workspace-memory-behavior-commands')
+          output.mkdir(parents=True,exist_ok=True)
+          def invoke(label,arguments,timeout):
+              command=[sys.executable,'-I','-S','-B',*arguments]
+              stdout=output/(label+'.stdout');stderr=output/(label+'.stderr')
+              record=output/(label+'.json')
+              row=dict(command=command,status='RUNNING',
+                  started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+              try:
+                  with stdout.open('xb') as out,stderr.open('xb') as err:
+                      result=subprocess.run(command,stdout=out,stderr=err,timeout=timeout)
+                  row.update(returncode=result.returncode,status='PASS' if result.returncode==0 else 'FAIL')
+              except BaseException as error:
+                  row.update(status='FAIL',error=repr(error));raise
+              finally:
+                  row.update(finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                  for name,path in (('stdout',stdout),('stderr',stderr)):
+                      if path.is_file():
+                          raw=path.read_bytes()
+                          row[name]=dict(path=str(path.resolve()),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                          print(raw.decode('utf-8',errors='replace'),end='',flush=True)
+                  record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+                  print(json.dumps(row,sort_keys=True),flush=True)
+              if result.returncode:raise SystemExit(1)
+          invoke('07-host',["tests/test_default_task_workspace_memory.py","--native-report","build/default-task-workspace-memory-native/report.json","--prepared","build/default-task-workspace-memory-prepared","--output","build/default-task-workspace-memory-host"],1800)
+          PYCODE
+      - name: Replay all retained roots and four complete journals without subject calls
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import datetime,hashlib,json,subprocess,sys
+          from pathlib import Path
+          output=Path('build/default-task-workspace-memory-behavior-commands')
+          output.mkdir(parents=True,exist_ok=True)
+          def invoke(label,arguments,timeout):
+              command=[sys.executable,'-I','-S','-B',*arguments]
+              stdout=output/(label+'.stdout');stderr=output/(label+'.stderr')
+              record=output/(label+'.json')
+              row=dict(command=command,status='RUNNING',
+                  started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+              record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+              try:
+                  with stdout.open('xb') as out,stderr.open('xb') as err:
+                      result=subprocess.run(command,stdout=out,stderr=err,timeout=timeout)
+                  row.update(returncode=result.returncode,status='PASS' if result.returncode==0 else 'FAIL')
+              except BaseException as error:
+                  row.update(status='FAIL',error=repr(error));raise
+              finally:
+                  row.update(finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                  for name,path in (('stdout',stdout),('stderr',stderr)):
+                      if path.is_file():
+                          raw=path.read_bytes()
+                          row[name]=dict(path=str(path.resolve()),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                          print(raw.decode('utf-8',errors='replace'),end='',flush=True)
+                  record.write_text(json.dumps(row,indent=2,sort_keys=True)+'\n')
+                  print(json.dumps(row,sort_keys=True),flush=True)
+              if result.returncode:raise SystemExit(1)
+          invoke('08-replay',["tests/test_default_task_workspace_memory.py","--replay-only","--output","build/default-task-workspace-memory-host"],1800)
+          PYCODE
+      - name: Require same-HEAD complete RAM behavior and zero-call replay receipt
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json,os,subprocess,sys
+          from pathlib import Path
+          sys.path[:0]=[str(Path('tests').resolve()),str(Path('tools').resolve())]
+          import default_task_workspace_memory_build_support as native
+          import test_default_task_workspace_memory as host
+          import default_task_workspace_memory_cases as cases
+          source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert source==os.environ['GITHUB_SHA']
+          assert source==Path('build/default-task-workspace-memory-source-state/source-commit.txt').read_text().strip()
+          static=json.loads(Path('build/default-task-workspace-memory-ci/report.json').read_bytes())
+          assert static['status']=='COMPILED' and static['source_commit']==source
+          assert static['new_subject_entries']==static['original_provider_entries']==static['guest_executions']==0
+          assert static['subject_library_loaded'] is False
+          built=host.verify_native(json.loads(Path('build/default-task-workspace-memory-native/report.json').read_bytes()))
+          prepared,rows,design=host.verify_prepared(Path('build/default-task-workspace-memory-prepared'))
+          result=host.verify_saved(Path('build/default-task-workspace-memory-host'))
+          assert result['status']=='PASS' and result['host_qualified'] is True
+          assert result['actual_subject_calls']==result['attempted_subject_calls']==cases.EXPECTED_CALLS==5209
+          assert result['design']==design==prepared['design']
+          assert result['source_inputs']==prepared['source_inputs']
+          assert {name:prepared['source_inputs'][name] for name in built['source_inputs']}==built['source_inputs']
+          assert prepared['actual_subject_calls']==prepared['compiler_executions']==prepared['guest_executions']==0
+          assert prepared['subject_library_loaded'] is False
+          protocol=prepared['provider_protocol_model']
+          assert protocol['status']=='PURE_MODEL_ONLY' and protocol['complete_examples']==63
+          assert protocol['by_provider']==dict(e820=30,reservation=33)
+          assert protocol['actual_subject_entries']==protocol['actual_provider_entries']==0
+          assert protocol['complete_model_bytes_preserved'] is True
+          assert protocol['high_u32_provider_return_execution_coverage'] is False
+          execution=result['execution'];continuity=execution['continuity'];replay=result['complete_readback']
+          assert continuity==prepared['model_only_inventory']
+          assert continuity['complete_entries']==5209 and continuity['root_arguments']==14559
+          assert continuity['by_entry']==dict(admit=1068,check=4141)
+          assert continuity['by_category']==cases.EXPECTED_CATEGORIES and len(continuity['by_category'])==24
+          assert continuity['root_reuses']==192 and continuity['distinct_allocations']==14367
+          assert continuity['completed_lifetimes']==5129 and continuity['retired_root_ids']==14367
+          assert continuity['complete_argument_payload_bytes']==315362885
+          assert continuity['max_live_roots']==3 and continuity['max_live_payload_bytes']==65608
+          assert continuity['max_live_guard_bytes']==384
+          assert continuity['retired_nonargument_roots']==continuity['lifetimes_with_nonargument_retirement']==0
+          for key in ('all_lifetimes_retired','same_lifetime_complete_byte_continuity',
+                      'retired_ids_never_reused','payload_history_retained_only_for_active_roots'):
+              assert continuity[key] is True
+          assert execution['actual_by_entry']==dict(admit=1068,check=4141)
+          assert execution['allocated_roots']==14367 and execution['actual_root_reuses']==192
+          assert execution['complete_payload_bytes']==630725770
+          assert execution['complete_guard_bytes']==3727104
+          assert execution['complete_dormant_payload_bytes']==execution['complete_dormant_guard_bytes']==0
+          assert execution['original_import_calls_independently_counted'] is False
+          assert execution['model_nested_import_path_counts']=={}
+          assert set(execution['model_import_path_counts'])=={'boot_native_e820','boot_native_reservation'}
+          for key in ('no_fixture_instrumentation_of_original_providers',
+                      'all_live_allocation_intervals_nonoverlapping','every_reuse_keeps_exact_actual_address',
+                      'new_ids_may_reuse_only_retired_allocation_addresses',
+                      'every_release_after_complete_after_journal_and_validation'):
+              assert execution[key] is True
+          assert execution['final_live_root_count']==0
+          assert replay['status']=='PASS' and replay['complete_calls']==5209
+          assert replay['complete_root_reuses']==192 and replay['complete_distinct_allocations']==14367
+          assert replay['completed_lifetimes']==5129 and replay['retired_root_ids']==14367
+          assert replay['complete_payload_bytes']==630725770 and replay['complete_guard_bytes']==3727104
+          assert replay['max_live_roots']==3 and replay['max_live_payload_bytes']==65608
+          assert replay['additional_subject_calls']==replay['additional_guest_executions']==0
+          for key in ('full_live_and_dormant_bytes_replayed','no_reset_of_reused_roots',
+                      'release_after_complete_validation','address_reuse_allowed_only_after_retirement',
+                      'attempted_returned_and_retirement_journals_fully_replayed'):
+              assert replay[key] is True
+          assert result['library']['all_four_exports_bound'] is True
+          assert result['library']['complete_three_whole_objects_bound'] is True
+          assert result['library']['two_original_provider_objects_preserved'] is True
+          assert result['library']['both_original_provider_exports_preserved'] is True
+          assert result['library']['linux_memfd_seals']==15
+          assert (built['native_object_count'],built['ordinary_export_count'],
+                  built['preserved_original_objects'],built['preserved_original_exports'])==(3,4,2,2)
+          assert built['native_text_binding']['metadata']['bytes']==2016
+          assert (built['total_subject_object_compiles'],
+                  built['original_native_gate_calls_with_subject_inputs'])==(10,3)
+          assert built['stack']['complete_export_count']==built['stack']['export_analysis_attempts']==4
+          assert (built['stack']['fixed_stack_bytes'],built['stack']['minimum_capacity_multiple'],
+                  built['stack']['additional_reserve_bytes'],built['stack']['external_call_return_bytes'])==(65536,3,4096,8)
+          commands={}
+          for label in ('00-prepare','07-host','08-replay'):
+              path=Path('build/default-task-workspace-memory-behavior-commands')/(label+'.json')
+              value=json.loads(path.read_bytes())
+              assert value['status']=='PASS' and value['returncode']==0
+              assert value['command'][:4]==[sys.executable,'-I','-S','-B']
+              assert value['command'][4]=='tests/test_default_task_workspace_memory.py'
+              for field in ('stdout','stderr'):
+                  assert host.identity(value[field]['path'])==value[field]
+              commands[label]=dict(record=host.identity(path),data=value)
+          assert '--prepare-only' in commands['00-prepare']['data']['command']
+          assert '--native-report' in commands['07-host']['data']['command']
+          assert '--replay-only' in commands['08-replay']['data']['command']
+          for key,value in host.scope().items():assert result[key]==value
+          after=subprocess.run(['git','status','--porcelain','--untracked-files=all'],capture_output=True)
+          out=Path('build/default-task-workspace-memory-behavior-ci');out.mkdir(parents=True,exist_ok=True)
+          (out/'source-after.stdout').write_bytes(after.stdout)
+          (out/'source-after.stderr').write_bytes(after.stderr)
+          assert after.returncode==0 and after.stdout==b''
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==source
+          receipt=dict(schema='heptakernel.default-task-workspace-memory-behavior-ci.v1',
+              status='PASS',source_commit=source,
+              static_same_HEAD_receipt=host.identity('build/default-task-workspace-memory-ci/report.json'),
+              static_receipt_is_pre_behavior_snapshot=True,
+              native_report=result['native_report'],prepared_report=result['prepared_report'],
+              host_report=host.identity('build/default-task-workspace-memory-host/report.json'),
+              source_inputs=result['source_inputs'],object_pins=result['original_object_pins'],
+              original_objects=3,preserved_original_providers=2,original_exports=4,
+              ABI_records=6,relocations=2,metadata_bytes=2016,object_capacity=24,
+              original_object_compiles=10,original_native_gate_calls=3,
+              complete_export_bounds=built['stack'],new_subject_entries=5209,
+              actual_by_entry=dict(admit=1068,check=4141),actual_root_reuses=192,
+              distinct_allocations=14367,retired_root_ids=14367,completed_lifetimes=5129,
+              complete_payload_bytes=630725770,complete_guard_bytes=3727104,
+              maximum_live_roots=3,maximum_live_payload_bytes=65608,
+              full_journals_replayed=replay,actual_replay_subject_entries=0,
+              pure_original_protocol_examples=protocol,
+              pure_examples_counted_as_subject_entries=False,
+              model_imports_are_independent_observations=False,
+              original_provider_calls_independently_counted=False,
+              library=result['library'],commands=commands,scope=host.scope(),
+              ordinary_data_admission_behavior_qualified=True,runtime_qualified=False,
+              all_source_objects_tools_outputs_reread=True,full_linux_acceptance='HOLD')
+          (out/'report.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
+          assert json.loads((out/'report.json').read_bytes())==receipt
+          print('HEPTAKERNEL_DEFAULT_TASK_WORKSPACE_MEMORY_BEHAVIOR_RECEIPT_BEGIN')
+          print(json.dumps(receipt,sort_keys=True))
+          print('HEPTAKERNEL_DEFAULT_TASK_WORKSPACE_MEMORY_BEHAVIOR_RECEIPT_END')
+          PYCODE
+      - name: Preserve complete or partial command and output identities
+        if: always()
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          roots=[Path('build')/name for name in ('core-compiler','kernel-compiler','link-views-compiler',
+              'link-subviews-compiler','link-disjoint-compiler','default-task-workspace-memory-native',
+              'default-task-workspace-memory-commands','default-task-workspace-memory-preflight',
+              'default-task-workspace-memory-source-state','default-task-workspace-memory-environment','default-task-workspace-memory-ci')]
+          out=Path('build/default-task-workspace-memory-preserved');out.mkdir(parents=True,exist_ok=True)
+          files={}
+          for root in roots:
+              if not root.is_dir():continue
+              for path in sorted(root.rglob('*')):
+                  if path.is_file():
+                      raw=path.read_bytes()
+                      files[str(path)]=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          value=dict(schema='heptakernel.default-task-workspace-memory-preserved-output.v1',status='PRESERVED',
+              github_sha=os.environ.get('GITHUB_SHA'),existing_files=files,
+              same_HEAD_success_receipt_present=Path('build/default-task-workspace-memory-ci/report.json').is_file(),
+              counts_not_inferred_from_partial_outputs=True)
+          (out/'manifest.json').write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
+          result=subprocess.run(['git','status','--porcelain','--untracked-files=all'],capture_output=True)
+          (out/'source-state.stdout').write_bytes(result.stdout);(out/'source-state.stderr').write_bytes(result.stderr)
+          (out/'source-state-returncode.txt').write_text(str(result.returncode)+'\n')
+          print(json.dumps(dict(status='PRESERVED',files=len(files),
+              bytes=sum(row['bytes'] for row in files.values())),sort_keys=True))
+          PYCODE
+      - name: Preserve all ordinary behavior attempts and incomplete journals
+        if: always()
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib,json,os
+          from pathlib import Path
+          roots=[Path('build')/name for name in (
+              'default-task-workspace-memory-prepared','default-task-workspace-memory-host',
+              'default-task-workspace-memory-behavior-commands','default-task-workspace-memory-behavior-ci')]
+          out=Path('build/default-task-workspace-memory-behavior-preserved')
+          out.mkdir(parents=True,exist_ok=True)
+          files={}
+          for root in roots:
+              if not root.is_dir():continue
+              for path in sorted(root.rglob('*')):
+                  if path.is_file():
+                      digest=hashlib.sha256();size=0
+                      with path.open('rb') as stream:
+                          while True:
+                              part=stream.read(1024*1024)
+                              if not part:break
+                              digest.update(part);size+=len(part)
+                      files[str(path)]=dict(bytes=size,sha256=digest.hexdigest())
+          boundary={}
+          for label,path in (
+              ('host_report',Path('build/default-task-workspace-memory-host/report.json')),
+              ('host_progress',Path('build/default-task-workspace-memory-host/progress.json')),
+              ('prepared_report',Path('build/default-task-workspace-memory-prepared/report.json'))):
+              if path.is_file():
+                  try:boundary[label]=json.loads(path.read_bytes())
+                  except (ValueError,UnicodeError) as error:boundary[label]=dict(unparsed=str(error))
+          value=dict(schema='heptakernel.default-task-workspace-memory-behavior-preserved.v1',
+              status='PRESERVED',github_sha=os.environ.get('GITHUB_SHA'),existing_files=files,
+              actual_return_boundary=boundary,counts_not_inferred_from_partial_files=True,
+              pending_attempt_is_not_assumed_return=True,
+              behavior_receipt_present=Path('build/default-task-workspace-memory-behavior-ci/report.json').is_file())
+          (out/'manifest.json').write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
+          print(json.dumps(dict(status='PRESERVED',files=len(files),
+              bytes=sum(row['bytes'] for row in files.values())),sort_keys=True))
+          PYCODE
+      - name: Upload complete static, ordinary RAM and partial journal artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-default-task-workspace-memory-behavior-${{ github.sha }}
+          path: |
+            build/core-compiler/
+            build/kernel-compiler/
+            build/link-views-compiler/
+            build/link-subviews-compiler/
+            build/link-disjoint-compiler/
+            build/default-task-workspace-memory-native/
+            build/default-task-workspace-memory-commands/
+            build/default-task-workspace-memory-preflight/
+            build/default-task-workspace-memory-source-state/
+            build/default-task-workspace-memory-environment/
+            build/default-task-workspace-memory-ci/
+            build/default-task-workspace-memory-preserved/
+            .github/workflows/native-default-task-workspace-memory-compile.yml
+            tests/default_task_workspace_memory_build_support.py
+            src/default_task_workspace_memory.hepta
+            compatibility/default-task-workspace-memory-abi.json
+            docs/native-default-task-workspace-memory.md
+            docs/native-default-task-workspace-memory-compile.md
+            build/default-task-workspace-memory-prepared/
+            build/default-task-workspace-memory-host/
+            build/default-task-workspace-memory-behavior-commands/
+            build/default-task-workspace-memory-behavior-ci/
+            build/default-task-workspace-memory-behavior-preserved/
+            .github/workflows/native-default-task-workspace-memory-behavior.yml
+            tests/test_default_task_workspace_memory.py
+            tests/default_task_workspace_memory_oracle.py
+            tests/default_task_workspace_memory_cases.py
+            tests/default_task_pool_pair_oracle.py
+            docs/native-default-task-workspace-memory-model.md
+            docs/native-default-task-workspace-memory-host.md
+            docs/native-default-task-pool-pair-model.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

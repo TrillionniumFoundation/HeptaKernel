@@ -16,13 +16,23 @@ runs on main, while preserving the imported workflow files byte-for-byte.
 | Workspace-memory compile | native-default-task-workspace-memory-compile.yml | Current three-object graph COMPILED |
 | VM-state behavior | native-default-task-domain-vm-state-behavior.yml | 4,461 real calls and final saved replay, exit 0 |
 | VM-request behavior | native-default-task-domain-vm-request-behavior.yml | 4,600 real calls and final saved replay, exit 0 |
+| Workspace-memory behavior | native-default-task-workspace-memory-behavior.yml | Existing exact-source 5,209-call campaign and final replay, exit 0; new executions retain their own results |
 
 The request behavior gate uses the exact current model bindings repaired in
 a6017ad4584e2ad46d09995402efd7ababcfcba3, promoted to main as
 f4a148dbe81ad52d6852d2766bd3e5d9a0076b91. Its earlier zero-entry preparation
 failure remains separate evidence. Transition behavior is not enrolled until
 its current-source native campaign and final replay complete successfully.
-Workspace ordinary behavior also remains a separate future gate.
+
+The workspace behavior workflow and its complete model/runner are imported
+byte-for-byte from ba5d4d923c4339cb1e8431787906fedf58a743b5. Its existing HIA,
+ABI, strict builder, compile workflow and compile documents are identical to
+main. The original 5,209-call execution belongs to source
+32b7b55f0fd7b96668c02fc1b6ea99e44662ed72 and its retained R2 evidence. Importing
+those files does not count that historical execution again. The main job
+repeats the complete original preparation, fresh strict build, ordinary host
+campaign and saved-data replay at its own source commit. See the
+[workspace integration record](task-workspace-memory-runtime97-integration-20261219.md).
 
 Each enrolled job retains its complete original setup, released producer
 reproduction, subject compilation, source snapshot, object/model/stack
@@ -32,8 +42,9 @@ Compile-only and behavior results retain their original scope.
 
 ## Exact derivation and integrity gate
 
-tools/check_task_memory_main_workflow.py pins all six original workflow files
-from the recorded main source base. It derives the new jobs through four bounded
+tools/check_task_memory_main_workflow.py pins all seven original workflow files.
+The original six retain their recorded main source base; the added workspace
+behavior job records its separate exact import source. It derives the jobs through four bounded
 edits: a unique job identifier, explicit main admission, a dependency on the
 workflow-integrity job, and three additional CI source identities. Reversing
 those edits must reproduce every byte of the original job.
