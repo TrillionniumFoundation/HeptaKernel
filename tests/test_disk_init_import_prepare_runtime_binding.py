@@ -9,6 +9,7 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_callback_dispatch_runtime_build_support as dispatching
 import disk_init_import_prepare_runtime_build_support as owner
 import disk_init_import_prepare_build_support as component
 import disk_init_bootcall_runtime_binding as bootcall
@@ -104,7 +105,7 @@ def image_consistency(layer,paths,inputs):
         row=owner.import_prepare_text_binding(layer,image);aggregate=bootcall.bind_image(inputs,image)
         assert row['relocations']==[]
         assert (aggregate['object_inventory_count'],aggregate['contributing_objects'],aggregate['metadata_bytes'],
-            aggregate['metadata_records'],aggregate['external_call_sites'])==(98,3,2656,8,5)
+            aggregate['metadata_records'],aggregate['external_call_sites'])==(99,3,2656,8,5)
         rows.append(row);aggregates.append(aggregate)
         checks.append(dict(image=owner.identity(path),bits=image['bits'],
             complete_added_text_bound=True,complete_metadata_bound=True,executed=False))
@@ -121,7 +122,9 @@ def run(runtime_report,output):
         changed_image_executions=0,changed_images_created=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         built=runtime.verify_runtime(runtime_report)
-        layer=runtime.native.read_preserved_runtime(built['native']);part=layer['import_prepare']
+        current=runtime.native.read_preserved_runtime(built['native'])
+        assert current['schema']==dispatching.SCHEMA and current['linked_object_count']==98
+        layer=dispatching.read_preserved_runtime(current);part=layer['import_prepare']
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==97
         previous=owner.read_preserved_runtime(layer);assert previous['linked_object_count']==96
         assert layer['object_paths']==previous['object_paths']+[part['caller']['path']]
@@ -148,7 +151,7 @@ def run(runtime_report,output):
                 'import_preparation_owned_by_hia'):
             assert transport[name] is True,name
         assert transport['assembly_import_prepare_publications'] is False
-        assert len(built['native_call_binding'])==26
+        assert len(built['native_call_binding'])==29
         assert built['native_call_binding']['import_prepare']['target_symbol']==component.EXPORT
         views=runtime.import_prepare_physical_views(symbols,physical['allocated_load_segments'],physical['resident_roots'])
         assert views==physical['native_import_prepare_containment'] and views['views']==physical['native_import_prepare_views']
@@ -160,14 +163,14 @@ def run(runtime_report,output):
         inputs=runtime.native.bootcall_inputs(built['native']);prior_inputs=owner.base.bootcall_inputs(previous)
         bootcall.require_extension(owner.bootcall_inputs(layer),inputs)
         bootcall.require_extension(prior_inputs,inputs)
-        assert inputs['callers']==prior_inputs['callers'] and len(inputs['object_paths'])==98
+        assert inputs['callers']==prior_inputs['callers'] and len(inputs['object_paths'])==99
         text,aggregate,checks=image_consistency(layer,paths,inputs)
         assert [row['object_index'] for row in aggregate['metadata_blocks']]==[91,92,93]
         executable=built['executable']['executable_binding']
         assert (executable['base_native_object_count'],executable['new_native_object_count'],
-            executable['total_native_object_count'])==(97,1,98)
+            executable['total_native_object_count'])==(98,1,99)
         assert text==executable['import_prepare_native_text'] and aggregate==executable['bootcall_aggregate']
-        for image in executable['images']:assert len(image['native'])==98 and image['native'][96]==text
+        for image in executable['images']:assert len(image['native'])==99 and image['native'][96]==text
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
         assert stack['minimum_capacity_multiple']==3 and stack['additional_reserve_bytes']==4096
@@ -179,8 +182,8 @@ def run(runtime_report,output):
         for name,path in zip(('linked','image'),paths,strict=True):assert owner.identity(path)==built['executable'][name]
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
-        report.update(status='PASS',native_object_count=97,current_runtime_native_object_count=98,
-            preserved_predecessor_objects=96,assembly_call_sites=26,native_report=layer['import_prepare_report'],
+        report.update(status='PASS',native_object_count=97,current_runtime_native_object_count=99,
+            preserved_predecessor_objects=96,assembly_call_sites=29,native_report=layer['import_prepare_report'],
             preserved_predecessor_report=layer['preserved_device_prepare_runtime_report'],
             rejected_controls=len(controls),controls=controls,control_groups={name:len(rows) for name,rows in groups.items()},
             image_consistency_checks=len(checks),image_checks=checks,transport=transport,physical=views,

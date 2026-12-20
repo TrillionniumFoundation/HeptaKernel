@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Check the runtime98 dispatcher, exact97 prefix and actual final-image transport."""
+"""Check the retained runtime98 dispatcher and its transport in current runtime99."""
 from __future__ import annotations
 import argparse
 import copy
@@ -30,7 +30,9 @@ def run(runtime_report,output):
         runtime_report=owner.identity(runtime_report),native_executions=0,guest_executions=0,
         changed_image_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
-        built=runtime.verify_runtime(runtime_report);layer=built['native'];owner.verify_build(layer)
+        built=runtime.verify_runtime(runtime_report)
+        assert built['native']['linked_object_count']==99
+        layer=runtime.native.read_preserved_runtime(built['native']);owner.verify_build(layer)
         previous=owner.read_preserved_runtime(layer)
         assert layer['linked_object_count']==98 and previous['linked_object_count']==97
         assert layer['object_paths'][:97]==previous['object_paths']
@@ -100,7 +102,7 @@ def run(runtime_report,output):
         assert owner.identity(runtime_report)==report['runtime_report']
         for name,path in zip(('linked','image'),paths,strict=True):assert owner.identity(path)==built['executable'][name]
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
-        report.update(status='PASS',native_object_count=98,current_runtime_native_object_count=98,
+        report.update(status='PASS',native_object_count=98,current_runtime_native_object_count=99,
             preserved_predecessor_objects=97,assembly_call_sites=len(built['native_call_binding']),
             rejected_controls=len(controls),controls=controls,native_report=layer['callback_dispatch_report'],
             transport=binding,physical=views,original_finish_provider_shared_without_recompilation=True,

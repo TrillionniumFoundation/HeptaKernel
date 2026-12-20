@@ -1,0 +1,109 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_boot_progress)
+fn native_disk_init_boot_progress(runtime:mutbuf,event:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(runtime:mutbuf,event:u64)
+  runtime_bytes:usize = buffer.len(runtime)
+  runtime_wanted:usize = const() {"value":512}
+  shape_ok:bool = compare.eq(runtime_bytes,runtime_wanted)
+  branch shape_ok select2(runtime,event) invalid()
+block select2(select2_runtime:mutbuf,select2_event:u64)
+  wanted2:u64 = const() {"value":2}
+  event2_ok:bool = compare.eq(select2_event,wanted2)
+  branch event2_ok memory(select2_runtime) select4(select2_runtime,select2_event)
+block select4(select4_runtime:mutbuf,select4_event:u64)
+  wanted4:u64 = const() {"value":4}
+  event4_ok:bool = compare.eq(select4_event,wanted4)
+  branch event4_ok import(select4_runtime) select11(select4_runtime,select4_event)
+block select11(select11_runtime:mutbuf,select11_event:u64)
+  wanted11:u64 = const() {"value":11}
+  event11_ok:bool = compare.eq(select11_event,wanted11)
+  branch event11_ok enter(select11_runtime) select14(select11_runtime,select11_event)
+block select14(select14_runtime:mutbuf,select14_event:u64)
+  wanted14:u64 = const() {"value":14}
+  event14_ok:bool = compare.eq(select14_event,wanted14)
+  branch event14_ok returned(select14_runtime) invalid()
+block memory(memory_runtime:mutbuf)
+  memory_phase_at:usize = const() {"value":16}
+  memory_phase:u64 = const() {"value":2}
+  memory_phase_saved:u32 = call(memory_runtime,memory_phase_at,memory_phase) {"function":"boot_progress_write_word"}
+  memory_result:u64 = const() {"value":0}
+  ret(memory_result)
+block import(import_runtime:mutbuf)
+  import_phase_at:usize = const() {"value":16}
+  import_phase:u64 = const() {"value":4}
+  import_phase_saved:u32 = call(import_runtime,import_phase_at,import_phase) {"function":"boot_progress_write_word"}
+  import_count_at:usize = const() {"value":56}
+  import_count:u64 = call(import_runtime,import_count_at) {"function":"boot_progress_runtime_word"}
+  import_one:u64 = const() {"value":1}
+  import_next:u64 = int.add.wrap(import_count,import_one)
+  import_count_saved:u32 = call(import_runtime,import_count_at,import_next) {"function":"boot_progress_write_word"}
+  import_result:u64 = const() {"value":0}
+  ret(import_result)
+block enter(enter_runtime:mutbuf)
+  enter_phase_at:usize = const() {"value":16}
+  enter_phase:u64 = const() {"value":11}
+  enter_phase_saved:u32 = call(enter_runtime,enter_phase_at,enter_phase) {"function":"boot_progress_write_word"}
+  enter_count_at:usize = const() {"value":104}
+  enter_count:u64 = call(enter_runtime,enter_count_at) {"function":"boot_progress_runtime_word"}
+  enter_one:u64 = const() {"value":1}
+  enter_next:u64 = int.add.wrap(enter_count,enter_one)
+  enter_count_saved:u32 = call(enter_runtime,enter_count_at,enter_next) {"function":"boot_progress_write_word"}
+  enter_result:u64 = const() {"value":0}
+  ret(enter_result)
+block returned(returned_runtime:mutbuf)
+  returned_phase_at:usize = const() {"value":16}
+  returned_phase:u64 = const() {"value":14}
+  returned_phase_saved:u32 = call(returned_runtime,returned_phase_at,returned_phase) {"function":"boot_progress_write_word"}
+  returned_result:u64 = const() {"value":1}
+  ret(returned_result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551594}
+  ret(invalid_result)
+end
+fn boot_progress_runtime_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  boot_progress_v147:usize = const() {"value":0}
+  boot_progress_v148:u64 = const() {"value":0}
+  jump loop(work,at,boot_progress_v147,boot_progress_v148)
+block loop(boot_progress_loop_work:mutbuf,boot_progress_loop_at:usize,boot_progress_loop_index:usize,boot_progress_loop_word:u64)
+  boot_progress_v149:usize = const() {"value":8}
+  boot_progress_v150:bool = compare.lt(boot_progress_loop_index,boot_progress_v149)
+  branch boot_progress_v150 byte(boot_progress_loop_work,boot_progress_loop_at,boot_progress_loop_index,boot_progress_loop_word) done(boot_progress_loop_word)
+block byte(boot_progress_byte_work:mutbuf,boot_progress_byte_at:usize,boot_progress_byte_index:usize,boot_progress_byte_word:u64)
+  boot_progress_v151:usize = int.add.wrap(boot_progress_byte_at,boot_progress_byte_index)
+  boot_progress_v152:usize = const() {"value":8}
+  boot_progress_v153:usize = int.mul.wrap(boot_progress_byte_index,boot_progress_v152)
+  boot_progress_v154:u64 = int.cast(boot_progress_v153) {"mode":"wrap"}
+  boot_progress_v155:u8 = buffer.load(boot_progress_byte_work,boot_progress_v151)
+  boot_progress_v156:u64 = int.cast(boot_progress_v155) {"mode":"wrap"}
+  boot_progress_v157:u64 = int.shl.checked(boot_progress_v156,boot_progress_v154)
+  boot_progress_v158:u64 = bit.or(boot_progress_byte_word,boot_progress_v157)
+  boot_progress_v159:usize = const() {"value":1}
+  boot_progress_v160:usize = int.add.wrap(boot_progress_byte_index,boot_progress_v159)
+  jump loop(boot_progress_byte_work,boot_progress_byte_at,boot_progress_v160,boot_progress_v158)
+block done(boot_progress_done_word:u64)
+  ret(boot_progress_done_word)
+end
+fn boot_progress_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  boot_progress_v161:usize = const() {"value":0}
+  jump loop(work,at,boot_progress_v161,value)
+block loop(boot_progress_loop_work:mutbuf,boot_progress_loop_at:usize,boot_progress_loop_index:usize,boot_progress_loop_word:u64)
+  boot_progress_v162:usize = const() {"value":8}
+  boot_progress_v163:bool = compare.lt(boot_progress_loop_index,boot_progress_v162)
+  branch boot_progress_v163 byte(boot_progress_loop_work,boot_progress_loop_at,boot_progress_loop_index,boot_progress_loop_word) done(boot_progress_loop_word)
+block byte(boot_progress_byte_work:mutbuf,boot_progress_byte_at:usize,boot_progress_byte_index:usize,boot_progress_byte_word:u64)
+  boot_progress_v164:usize = int.add.wrap(boot_progress_byte_at,boot_progress_byte_index)
+  boot_progress_v165:usize = const() {"value":8}
+  boot_progress_v166:usize = int.mul.wrap(boot_progress_byte_index,boot_progress_v165)
+  boot_progress_v167:u64 = int.cast(boot_progress_v166) {"mode":"wrap"}
+  boot_progress_v168:u64 = int.shr.checked(boot_progress_byte_word,boot_progress_v167)
+  boot_progress_v169:u8 = int.cast(boot_progress_v168) {"mode":"wrap"}
+  _ = buffer.store(boot_progress_byte_work,boot_progress_v164,boot_progress_v169)
+  boot_progress_v170:usize = const() {"value":1}
+  boot_progress_v171:usize = int.add.wrap(boot_progress_byte_index,boot_progress_v170)
+  jump loop(boot_progress_byte_work,boot_progress_byte_at,boot_progress_v171,boot_progress_byte_word)
+block done(boot_progress_done_word:u64)
+  boot_progress_v172:u32 = const() {"value":0}
+  ret(boot_progress_v172)
+end

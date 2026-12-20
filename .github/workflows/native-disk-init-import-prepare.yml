@@ -3,7 +3,7 @@ name: Native HIA import preparation runtime
 on:
   workflow_dispatch:
   push:
-    branches: [main, "codex/hia-import-prepare-*", "codex/hia-ext2-callback-dispatch-*"]
+    branches: [main, "codex/hia-import-prepare-*", "codex/hia-ext2-callback-dispatch-*", "codex/hia-ext2-boot-progress-*"]
     paths:
       - .github/workflows/native-disk-init-import-prepare.yml
       - Makefile
@@ -133,9 +133,9 @@ jobs:
             --anoncall-compiler-dir build/import-prepare-anoncall-compiler \
             --core-compiler build/import-prepare-core-compiler/native-compiler \
             --output build/import-prepare-bootcall-compiler
-      - name: Build runtime98 and qualify import preparation and callback dispatch
+      - name: Build runtime99 and qualify import preparation, dispatch and boot progress
         run: |
-          make -j1 test-native-disk-init-import-prepare test-disk-init-import-prepare-transport test-disk-init-import-prepare-binding test-native-disk-init-device-prepare test-disk-init-device-prepare-transport test-disk-init-device-prepare-binding test-native-disk-init-descriptor-start test-disk-init-descriptor-start-transport test-disk-init-descriptor-start-binding test-disk-init-paging-activate-binding test-disk-init-activation-start-binding test-disk-init-stop-start-binding test-disk-init-paging-start-binding test-disk-init-pages-start-binding test-disk-init-cr3-refusal test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly test-disk-init-timer test-native-disk-init-descriptors test-disk-init-callback-dispatch-component test-disk-init-callback-dispatch-transport test-disk-init-callback-dispatch-binding \
+          make -j1 test-native-disk-init-import-prepare test-disk-init-import-prepare-transport test-disk-init-import-prepare-binding test-native-disk-init-device-prepare test-disk-init-device-prepare-transport test-disk-init-device-prepare-binding test-native-disk-init-descriptor-start test-disk-init-descriptor-start-transport test-disk-init-descriptor-start-binding test-disk-init-paging-activate-binding test-disk-init-activation-start-binding test-disk-init-stop-start-binding test-disk-init-paging-start-binding test-disk-init-pages-start-binding test-disk-init-cr3-refusal test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly test-disk-init-timer test-native-disk-init-descriptors test-disk-init-callback-dispatch-component test-disk-init-callback-dispatch-transport test-disk-init-callback-dispatch-binding test-disk-init-boot-progress-component test-disk-init-boot-progress-binding \
             PYTHON=python3 \
             HEPTA_COMPILER=build/import-prepare-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/import-prepare-kernel-compiler \
@@ -178,7 +178,9 @@ jobs:
             DISK_INIT_DESCRIPTOR_TEST_OUTPUT=build/import-prepare-provider \
             DISK_INIT_CALLBACK_DISPATCH_RUNTIME_TEST_OUTPUT=build/import-prepare-dispatch-host \
             DISK_INIT_CALLBACK_DISPATCH_TRANSPORT_TEST_OUTPUT=build/import-prepare-dispatch-transport \
-            DISK_INIT_CALLBACK_DISPATCH_BINDING_TEST_OUTPUT=build/import-prepare-dispatch-binding
+            DISK_INIT_CALLBACK_DISPATCH_BINDING_TEST_OUTPUT=build/import-prepare-dispatch-binding \
+            DISK_INIT_BOOT_PROGRESS_RUNTIME_TEST_OUTPUT=build/import-prepare-progress-host \
+            DISK_INIT_BOOT_PROGRESS_BINDING_TEST_OUTPUT=build/import-prepare-progress-binding
       - name: Preserve the existing bootcall aggregate admission boundary
         run: |
           python3 -B - <<'PYCODE'
@@ -236,6 +238,13 @@ jobs:
             --binding-report build/import-prepare-dispatch-binding/report.json \
             --source-commit "$GITHUB_SHA" \
             --output build/import-prepare-dispatch-ci
+          python3 -I -S -B tools/qualify_disk_init_boot_progress.py \
+            --runtime-report build/import-prepare-runtime/report.json \
+            --prior-qualification build/import-prepare-dispatch-ci/report.json \
+            --host-report build/import-prepare-progress-host/report.json \
+            --binding-report build/import-prepare-progress-binding/report.json \
+            --source-commit "$GITHUB_SHA" \
+            --output build/import-prepare-progress-ci
       - name: Retain complete original build and execution evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -246,6 +255,8 @@ jobs:
             .github/workflows/native-disk-init-import-prepare.yml
             tools/qualify_disk_init_import_prepare.py
             tools/qualify_disk_init_callback_dispatch.py
+            tools/qualify_disk_init_boot_progress.py
+            compatibility/disk-init-boot-progress-runtime-abi.json
             tools/qualify_disk_init_descriptor_start.py
             compatibility/disk-init-descriptor-start-ci-counts.json
             compatibility/disk-init-device-prepare-ci-counts.json

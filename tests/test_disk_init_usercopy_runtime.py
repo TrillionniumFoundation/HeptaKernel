@@ -191,7 +191,7 @@ def main():
         if isinstance(value,Path):setattr(args,name,value.resolve())
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
-    assert built['native']['linked_object_count']==98
+    assert built['native']['linked_object_count']==99
     assert built['native']['preserved_vm_runtime_native']['linked_object_count']==64
     for name in ('native_disk_init_usercopy_frame','native_disk_init_usercopy'):
         assert name in built['physical_binding']['symbols']

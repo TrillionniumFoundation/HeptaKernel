@@ -12,6 +12,30 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Runtime99 boot-progress candidate — 2026-12-19
+
+The [boot-progress v2 integration](docs/native-disk-init-boot-progress-runtime.md)
+adds the unchanged ordinary HIA owner at the memory-admission, timer-to-user-entry
+and unexpected-entry-return boundaries: events 2, 11 and 14. The existing
+import-prepare owner retains event 4. The source requires the exact 98-object
+prefix plus one new object, 29 bound assembly calls, the original 12 compiler
+profiles and unchanged stack capacities. The explicit v2 contract distinguishes
+these three progress calls from the component's historical four-call design.
+
+The [complete standalone import evidence](validation/native-disk-init-boot-progress-import-20261219/summary.json)
+records two identical empty-PATH compiles and an unchanged original host suite:
+1,203 original ordinary calls, 36 compiled semantic controls, 47 protected
+refusals and one isolated expected fault, totaling **1,287 native entries**.
+All five imported files retain their original Git blob identities. The complete
+772-file archive and independent 585-artifact readback preserve this evidence;
+there are no guest executions in this standalone campaign.
+
+The new full-image gate retains the original 27- and 30-campaign scopes and adds
+a separate **32-campaign qualification** for progress host and runtime binding.
+The 99-object image, its complete stack proof, the 136 runtime-binding controls
+and that combined qualification still require their own recorded results.
+These source changes do not close full Linux acceptance.
+
 ## Current HIA integration work — 2026-12-18
 
 Runtime93's descriptor-activation source
