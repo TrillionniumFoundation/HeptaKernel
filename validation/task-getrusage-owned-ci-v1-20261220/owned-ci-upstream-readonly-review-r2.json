@@ -1,0 +1,112 @@
+{
+  "schema": "heptakernel.owned-ci-upstream-independent-readonly.v1",
+  "status": "PASS",
+  "launch": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-c",
+        "/usr/bin/python3 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport ast,json,subprocess,hashlib\nrecords=[]\nfor role,commit in [('core','f33d8da316de8fdf27b504371f1a5310997ff548'),('kernel','565ee9bb13c06e6aaf748611747617379b76c4c2')]:\n root=Path('.upstream/hepta-'+role+'-2d97').resolve()\n actual=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip();assert actual==commit\n source=root/'tools/hia_selfhost_contract.py';tree=ast.parse(source.read_bytes())\n files=ast.literal_eval(next(n.value for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='SOURCE_FILES' for t in n.targets)))\n assert len(files)==len(set(files))==729\n assert all(isinstance(p,str) and not Path(p).is_absolute() and '..' not in Path(p).parts for p in files)\n raw=subprocess.check_output(['git','-C',str(root),'ls-tree','-rz',commit,'--',*files]);blobs={}\n for line in raw.split(b'\\0'):\n  if not line:continue\n  head,name=line.split(b'\\t',1);mode,kind,blob=head.decode().split();assert kind=='blob';blobs[name.decode()]=blob\n assert set(blobs)==set(files)\n missing=[];identities={}\n for name in files:\n  p=root/name\n  if not p.is_file():missing.append(name);continue\n  assert not p.is_symlink();b=p.read_bytes();blob=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest();assert blob==blobs[name],name\n  identities[name]=dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob=blob)\n assert not subprocess.check_output(['git','-C',str(root),'status','--porcelain','--untracked-files=all'],text=True)\n records.append(dict(role=role,root=str(root),commit=commit,declared_files=729,present_matching_files=len(identities),missing=missing,source_manifest_sha256=hashlib.sha256(json.dumps(identities,sort_keys=True,separators=(',',':')).encode()).hexdigest(),clean=True))\nprint(json.dumps(dict(status='PASS_ALL_DECLARED_FILES_PRESENT' if all(not r['missing'] for r in records) else 'SOURCE_CHECKOUT_INCOMPLETE_FOR_ALL_DECLARED_FILES',records=records,native_subject_calls_added=0,compiler_invocations=0,guest_executions_added=0,remote_actions_execution_claimed=False),sort_keys=True))\nPY"
+      ],
+      "created_unix_ms": 1797789731480,
+      "cwd": "/home/qq/heptakernel-work/2d97/main-owned",
+      "env_keys": [],
+      "executable": "/bin/bash",
+      "execution_mode": "operator",
+      "host": "ai395",
+      "id": "1a2949e4a98-d253-4ad",
+      "idempotency_key": "heptakernel-owned-ci-upstream-readonly-2d97-r2",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2949e4a98-d253-4ad",
+      "request_digest": "707ad23ff65589fd635b3bd0e78b0cc385b3f7fefb7ed3b77e4c3ff0e689cf8c",
+      "request_fingerprint": 8105021651564202000,
+      "ssh_target": "ai395-lan",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a2949e4a98-d253-4ad"
+    },
+    "launch": {
+      "backend": "systemd",
+      "launcher_pid": null,
+      "ok": true,
+      "unit": "hepta-runtime-job-1a2949e4a98-d253-4ad"
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "status_record": {
+    "at_unix_ms": 1797789735313,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a2949e4a98-d253-4ad",
+    "launch_nonce": "d0b241bf2ceb2cdaf8fd7639d1a2fcf6",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 853,
+        "stored": 853
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "stdout": "{\"compiler_invocations\": 0, \"guest_executions_added\": 0, \"native_subject_calls_added\": 0, \"records\": [{\"clean\": true, \"commit\": \"f33d8da316de8fdf27b504371f1a5310997ff548\", \"declared_files\": 729, \"missing\": [], \"present_matching_files\": 729, \"role\": \"core\", \"root\": \"/home/qq/heptakernel-work/2d97/main-owned/.upstream/hepta-core-2d97\", \"source_manifest_sha256\": \"a1b3483139c60adc1754cdfe5f3412bca563c46f2f227785a3bb1dcd00713245\"}, {\"clean\": true, \"commit\": \"565ee9bb13c06e6aaf748611747617379b76c4c2\", \"declared_files\": 729, \"missing\": [], \"present_matching_files\": 729, \"role\": \"kernel\", \"root\": \"/home/qq/heptakernel-work/2d97/main-owned/.upstream/hepta-kernel-2d97\", \"source_manifest_sha256\": \"cdcf977915c61ecb7ea10240d76d643fee29fe05ae7ebff76763a4e24f3b5b18\"}], \"remote_actions_execution_claimed\": false, \"status\": \"PASS_ALL_DECLARED_FILES_PRESENT\"}\n",
+  "stderr": "",
+  "result": {
+    "compiler_invocations": 0,
+    "guest_executions_added": 0,
+    "native_subject_calls_added": 0,
+    "records": [
+      {
+        "clean": true,
+        "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+        "declared_files": 729,
+        "missing": [],
+        "present_matching_files": 729,
+        "role": "core",
+        "root": "/home/qq/heptakernel-work/2d97/main-owned/.upstream/hepta-core-2d97",
+        "source_manifest_sha256": "a1b3483139c60adc1754cdfe5f3412bca563c46f2f227785a3bb1dcd00713245"
+      },
+      {
+        "clean": true,
+        "commit": "565ee9bb13c06e6aaf748611747617379b76c4c2",
+        "declared_files": 729,
+        "missing": [],
+        "present_matching_files": 729,
+        "role": "kernel",
+        "root": "/home/qq/heptakernel-work/2d97/main-owned/.upstream/hepta-kernel-2d97",
+        "source_manifest_sha256": "cdcf977915c61ecb7ea10240d76d643fee29fe05ae7ebff76763a4e24f3b5b18"
+      }
+    ],
+    "remote_actions_execution_claimed": false,
+    "status": "PASS_ALL_DECLARED_FILES_PRESENT"
+  },
+  "local_partial_fixture_attempts_nonqualifying": [
+    "owned-ci-checkout-fixture-attempt-r1.json"
+  ],
+  "compiler_invocations": 0,
+  "native_subject_calls_added": 0,
+  "guest_executions_added": 0,
+  "remote_actions_execution_claimed": false
+}

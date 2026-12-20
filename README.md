@@ -124,6 +124,20 @@ frontend requires 80,656 bytes under the separate source-declared 262,144-byte
 component profile; standalone 65,536 and the actual integrated caller/image
 remain **HOLD**. Default routing and live accounting remain integration work.
 
+### Independent cold reproduction and owned CI
+
+An [AI395 cold reproduction](validation/task-getrusage-owned-ai395-20261220/README.md)
+rebuilds the six original producers and the owned-copyout production graph.
+All six objects and the complete 191,708-byte text segment match the retained
+baseline. A separate exact sparse-checkout cold bootstrap also passes for all
+six producers, with every reconstructed output byte retained and read back.
+
+The [owned component CI](docs/native-task-getrusage-owned-ci-v1.md) now binds
+191 Git inputs, both native graphs, the 129 plus 128 host entries and all four
+saved replays. Its [source and sparse-bootstrap review](validation/task-getrusage-owned-ci-v1-20261220/README.md)
+is complete. These builds and reviews add no component host or guest entries;
+an actual successful GitHub Actions run remains a separate observation.
+
 ## Retained HIA runtime integration work — 2026-12-18
 
 Runtime93's descriptor-activation source

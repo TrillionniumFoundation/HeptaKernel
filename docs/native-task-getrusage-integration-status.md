@@ -116,6 +116,24 @@ the continuation has **1,149 top-level host HIA entries and 42 actual Linux
 calls**. Production privileged calls and guest executions remain zero in
 these host campaigns. Default dispatch and live accounting remain open.
 
+## Independent cold reproduction and exact-commit CI
+
+The [AI395 reproduction](../validation/task-getrusage-owned-ai395-20261220/README.md)
+cold-builds the locked producers and the six-object owned-copyout graph.
+Every production object and all 191,708 text bytes match the original graph;
+the 175 current sources, complete archive and saved native replay are bound.
+A second fresh cold bootstrap uses the exact proposed CI sparse patterns and
+materializes both 729-file producer input sets. All six commands return zero.
+
+The [owned CI review](../validation/task-getrusage-owned-ci-v1-20261220/README.md)
+binds 191 Git inputs and independently executes the complete source-check
+target. It retains the original 129-copyout/128-frame campaigns and four
+saved replays as workflow requirements. Its reconstructed sparse evidence
+contains every one of 3,237 files: 3,116 exact base-archive members plus 121
+delta members, all reread. No new kernel component host, Linux reference or
+guest entry is added by these builds and reviews. Actual GitHub Actions
+success remains separate from source review and the AI395 execution.
+
 ## Stack scope and remaining integration obligations
 
 | Component | Required bytes | Capacity represented by evidence | Scope |
