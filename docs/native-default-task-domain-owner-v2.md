@@ -9,10 +9,12 @@ Only `do_claimed_ok` and `do_pristine_ok` are split. Their metadata calls return
 before an unconditional call to a new scan helper. Each helper contains the
 old suffix after a fixed, reversible alpha rename of its captured SSA parameters,
 including every layout, zero, bitmap, count, and refusal check in its original order. The pristine prefix keeps both loans, their
-`loan.end` operations, and its original early refusal. The prefix false-result
-variable is renamed from `v82` to `v20`; the original compiler reserves slots
-through the largest SSA number. Helper entry parameters use continuous
-`v0`, `v1`, `v2`, as required by that unchanged compiler. A metadata failure does
+`loan.end` operations, and its original early refusal. The captured parameters
+and the prefix false-result variable have explicitly listed reversible alpha
+names. These spellings do not reduce the frame: the compiler interns variable
+identifiers in first-appearance order. Separate functions reduce the number of
+simultaneously live frame slots. Helper boundaries use one LF because the
+unchanged native top-level parser does not accept empty source lines. A metadata failure does
 not skip any operation that the original function would have executed.
 `do_metadata_valid` and the other 29 unchanged original functions are exact.
 The old full source is recovered by reversing precisely these two splits and

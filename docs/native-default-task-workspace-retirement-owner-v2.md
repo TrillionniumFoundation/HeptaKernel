@@ -6,10 +6,11 @@ remain byte-for-byte fixtures. Their old source contract is not silently
 reissued: the composition selects owner v2 and has its own contract and report
 schema. No original provider file or lock is changed.
 
-A fresh unchanged mapping build still runs its six original native gate
-invocations and 28 subject compilations. Owner v2 receives a separate complete
-standalone build, gate, and three-export stack proof. The seven-object combined
-graph is then compiled twice per object under the original empty-PATH rule,
+Owner v2 first receives a separate complete standalone build, gate, and
+three-export stack proof so a new source refusal stops before unnecessary
+reference compilation. A fresh unchanged mapping build then runs its six
+original native gate invocations and 28 subject compilations. The seven-object
+combined graph is compiled twice per object under the original empty-PATH rule,
 admitted by the unchanged capacity-24 gate, linked from sealed inputs, and
 analyzed for all 14 complete exports before any aggregate rejection.
 This totals 44 subject compilations and eight native gate invocations; it

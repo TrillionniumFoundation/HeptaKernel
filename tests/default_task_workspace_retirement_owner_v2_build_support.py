@@ -26,7 +26,7 @@ ABI=ROOT/'compatibility/default-task-workspace-retirement-owner-v2-experiment.js
 DOC=ROOT/'docs/native-default-task-workspace-retirement-owner-v2.md'
 SCHEMA='heptakernel.default-task-workspace-retirement-owner-v2-native.v1'
 LINK_SCHEMA='heptakernel.default-task-workspace-retirement-owner-v2-static-link.v1'
-ABI_SHA256='9985fb98840a43c961706acaf1a70dc4faed8176ede9803ae0aa7564c8897e53'
+ABI_SHA256='8b690d45599d31c1924735b2467d6530566d5131de312d5f0937ee77a801e246'
 CALLER_EXPORTS=('native_default_task_workspace_retirement_check','native_default_task_workspace_retirement_prepare','native_default_task_workspace_retirement_validate')
 IMPORTS=('native_default_task_workspace_mapping_check',)
 LINK_ORDER=('caller','workspace_mapping','workspace_ram','initial_paging','domain_owner','e820','reservation')
@@ -537,6 +537,12 @@ def build(output,*,core_compiler,disjoint_compiler_dir,views_compiler_dir):
             tools=tools,original_component_references={},original_owner_object_preserved=False,
             versioned_provider='domain-owner-v2',retirement_legacy_contract_reissued=False)
         write_json(output/'report.json',result)
+        v2=owner_v2.build(output/'owner-v2-reference',core_compiler=core,disjoint_compiler_dir=directory)
+        owner_v2.verify(v2)
+        path=output/'owner-v2-reference'/'report.json';assert json.loads(path.read_bytes())==v2
+        result['owner_v2_reference']=dict(report=identity(path),source_binding=v2['binding'],complete_object=v2['caller'],
+            original_owner_object_is_not_v2=True,subject_entry_calls=0,subject_library_loaded=False)
+        write_json(output/'report.json',result)
         references=mapping.build(output/'mapping-reference',core_compiler=core,
             disjoint_compiler_dir=directory,views_compiler_dir=views_directory)
         mapping.verify(references)
@@ -546,12 +552,6 @@ def build(output,*,core_compiler,disjoint_compiler_dir,views_compiler_dir):
                 **{role:references[role] for role in mapping.LINK_ORDER if role!='caller'}),
             subject_entry_calls=0,subject_library_loaded=False,
             preservation_basis='fresh original graphs with unchanged standalone verifiers')
-        write_json(output/'report.json',result)
-        v2=owner_v2.build(output/'owner-v2-reference',core_compiler=core,disjoint_compiler_dir=directory)
-        owner_v2.verify(v2)
-        path=output/'owner-v2-reference'/'report.json';assert json.loads(path.read_bytes())==v2
-        result['owner_v2_reference']=dict(report=identity(path),source_binding=v2['binding'],complete_object=v2['caller'],
-            original_owner_object_is_not_v2=True,subject_entry_calls=0,subject_library_loaded=False)
         write_json(output/'report.json',result)
         mapping_report,v2_report,original_refs=reference_reports(result)
         pins=binding['contract']['original_object_pins'];objects=output/'objects';objects.mkdir();rows=[]

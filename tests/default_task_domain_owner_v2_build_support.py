@@ -15,8 +15,8 @@ SOURCE=ROOT/'src/default_task_domain_owner_v2.hepta'
 ABI=ROOT/'compatibility/default-task-domain-owner-v2-abi.json'
 DOC=ROOT/'docs/native-default-task-domain-owner-v2.md'
 SCHEMA='heptakernel.default-task-domain-owner-native.v2'
-SOURCE_SHA256='18f100d637b2e9e957843d87c47ec8610afdbd33e7cac95852dc11bc616d0bd5'
-ABI_SHA256='dca91b80d6546305b84a94d4122d35d26cd7249a258b68361fc567c6cffcea1d'
+SOURCE_SHA256='393f2ec0923032c30679b03d4ed69e4aff86f5eeab73721b116f532066d4b18a'
+ABI_SHA256='8d70a02b18e9a5b53288d94de9fe867960b551b298c66336cb322be838dcefdb'
 EXPORTS,LINK_ORDER,RECORDS=legacy.EXPORTS,legacy.LINK_ORDER,legacy.RECORDS
 compile_source=legacy.compile_source
 inspect_object=legacy.inspect_object
@@ -72,11 +72,11 @@ def split_source(original):
     result=original
     for old,prefix,helper in ((claimed,claimed_prefix,claimed_helper),(pristine,pristine_prefix,pristine_helper)):
         assert result.count(old)==1
-        result=result.replace(old,prefix+b'\n\n'+helper,1)
+        result=result.replace(old,prefix+b'\n'+helper,1)
     restored=result
     for old,prefix,helper in ((claimed,claimed_prefix,claimed_helper),(pristine,pristine_prefix,pristine_helper)):
-        assert restored.count(prefix+b'\n\n'+helper)==1
-        restored=restored.replace(prefix+b'\n\n'+helper,old,1)
+        assert restored.count(prefix+b'\n'+helper)==1
+        restored=restored.replace(prefix+b'\n'+helper,old,1)
     assert restored==original
     return result
 
@@ -91,6 +91,7 @@ def source_binding():
         old=(ROOT/name).read_bytes()
         assert row==dict(path=name,bytes=len(old),sha256=sha(old))
     original=legacy.SOURCE.read_bytes();assert raw==split_source(original)
+    assert b'\n\n' not in raw
     names=lambda data:re.findall(rb'(?m)^fn ([A-Za-z0-9_]+)\(',data)
     old_names=names(original);new_names=names(raw)
     assert len(old_names)==len(set(old_names))==32
