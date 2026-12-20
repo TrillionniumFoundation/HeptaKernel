@@ -1,0 +1,45 @@
+hia-asm.v1 hepta.hia.program.compact.v1 selfhost_elf
+exports(native_disk_init_import_start)
+import native_disk_init_import_prepare(mutbuf) -> (u64) effects(read,write,trap)
+import ext2_vfs_import(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_import_start(disk:readbuf,control:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(disk:readbuf,control:mutbuf,state:mutbuf)
+  prepared:u64 = call(disk,control,state) {"function":"import_start_prepare"}
+  zero:u64 = const() {"value":0}
+  okay:bool = compare.eq(prepared,zero)
+  branch okay importing(disk,control,state) refused(prepared)
+block importing(import_disk:readbuf,import_control:mutbuf,import_state:mutbuf)
+  request_at:usize = const() {"value":512}
+  request_bytes:usize = const() {"value":107}
+  request:readbuf = borrow.read_range(import_control,request_at,request_bytes)
+  imported:u64 = call(import_disk,request,import_state) {"function":"ext2_vfs_import"}
+  _ = loan.end(request)
+  ret(imported)
+block refused(refused_status:u64)
+  ret(refused_status)
+end
+fn import_start_prepare(disk:readbuf,control:mutbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(disk:readbuf,control:mutbuf,state:mutbuf)
+  disk_bytes:usize = buffer.len(disk)
+  disk_wanted:usize = const() {"value":4194304}
+  disk_ok:bool = compare.eq(disk_bytes,disk_wanted)
+  control_bytes:usize = buffer.len(control)
+  control_wanted:usize = const() {"value":619}
+  control_ok:bool = compare.eq(control_bytes,control_wanted)
+  state_bytes:usize = buffer.len(state)
+  state_wanted:usize = const() {"value":9024}
+  state_ok:bool = compare.eq(state_bytes,state_wanted)
+  first_two:bool = bool.and(disk_ok,control_ok)
+  shape_ok:bool = bool.and(first_two,state_ok)
+  branch shape_ok prepare(control) invalid()
+block prepare(prepare_control:mutbuf)
+  runtime_at:usize = const() {"value":0}
+  runtime_bytes:usize = const() {"value":512}
+  runtime:mutbuf = borrow.mut_range(prepare_control,runtime_at,runtime_bytes)
+  prepared:u64 = call(runtime) {"function":"native_disk_init_import_prepare"}
+  _ = loan.end(runtime)
+  ret(prepared)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
