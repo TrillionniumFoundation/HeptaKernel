@@ -139,6 +139,15 @@ compile outputs are retained. Saved verification rereads the full original
 reports and observations and executes zero new subjects. No case count, source
 closure, compiler lock or stack limit is reduced after failure.
 
+The import closure is first rebuilt from the complete original provider walkers
+and all transitive local imports. Subsequent checks reuse that parsed graph only
+after rereading every constituent source byte and checking every local module
+and package candidate, including candidates that did not previously exist.
+Any byte, candidate-presence or symlink change refuses reuse. Every entry still
+rereads all current and saved source files, checks their complete hashes, and
+freshly parses both critical coordinator and builder ASTs before and after the
+call. The cache stores exact source bytes; file timestamps do not authorize it.
+
 The new source and test entry are a candidate until their complete fresh native
 and host reports pass. The original accounting 674-entry evidence retains its
 original source attribution and is not execution credit for this caller.

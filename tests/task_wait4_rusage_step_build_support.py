@@ -31,14 +31,31 @@ SCHEMA = 'heptakernel.task-wait4-rusage-step-native.v1'
 CONTROLS = {'planner-high':('planner',IMPORTS[0]), 'consume-high':('owner',IMPORTS[1]),
             'merge-high':('rusage',IMPORTS[2]), 'snapshot-high':('rusage',IMPORTS[3]),
             'consume-original-refusal':('caller',EXPORT)}
+_SOURCE_GRAPH = None
+
+
+def check_source_graph(graph):
+    """Reuse parsed imports only after exact bytes and every candidate match."""
+    originals,candidates=graph
+    for path,raw in originals.items():
+        assert path.is_file() and not path.is_symlink() and path.resolve()==path,path
+        assert path.read_bytes()==raw,('Changed source in parsed closure',path)
+    for path,resolved in candidates.items():
+        assert not path.is_symlink(),path
+        assert path.is_file()==(resolved is not None),('Changed local import candidate',path)
+        if resolved is not None:
+            assert path.resolve()==resolved,('Changed import resolution',path)
+    return sorted(originals)
 
 
 def source_paths():
+    global _SOURCE_GRAPH
+    if _SOURCE_GRAPH is not None:return check_source_graph(_SOURCE_GRAPH)
     paths = set(planner.source_paths()) | set(usage.source_paths()) | set(stack.source_paths())
     paths.update({SOURCE, ABI, Path(__file__).resolve(), ROOT/'tools/author_task_wait4_rusage_step.py',
                   ROOT/'tests/task_wait4_rusage_step_oracle.py', ROOT/'tests/test_task_wait4_rusage_step.py',
                   ROOT/'docs/native-task-wait4-rusage-step.md', ROOT/'tools/task_wait4_rusage_step.mk'})
-    pending, seen = list(paths), set()
+    pending, seen, originals, candidates = list(paths), set(), {}, set()
     while pending:
         path = pending.pop()
         assert not path.is_symlink(), path
@@ -46,16 +63,23 @@ def source_paths():
         assert path.is_relative_to(ROOT) and path.is_file() and not path.is_symlink(), path
         if path in seen:continue
         seen.add(path)
+        raw=path.read_bytes();originals[path]=raw
         if path.suffix != '.py':continue
         names = []
-        for node in ast.walk(ast.parse(path.read_bytes())):
+        for node in ast.walk(ast.parse(raw)):
             if isinstance(node,ast.Import):names.extend(alias.name.split('.')[0] for alias in node.names)
             elif isinstance(node,ast.ImportFrom) and node.level==0 and node.module:names.append(node.module.split('.')[0])
         for name in names:
             for directory in (ROOT,ROOT/'tools',ROOT/'tests'):
-                candidate=directory/(name+'.py')
-                if candidate.is_file():pending.append(candidate)
-    return sorted(seen)
+                for candidate in (directory/(name+'.py'),directory/name/'__init__.py'):
+                    candidates.add(candidate)
+                    if candidate.is_file():pending.append(candidate)
+    presence={path:path.resolve() if path.is_file() else None for path in candidates}
+    assert {path for path in presence.values() if path is not None}<=seen
+    graph=(originals,presence)
+    result=check_source_graph(graph)
+    _SOURCE_GRAPH=graph
+    return result
 
 
 def source_binding():
