@@ -31,7 +31,8 @@ def fixture(output, name, source):
     command(output, name + '-assemble', ['cc', '-m64', '-c', '-nostdlib', '-fno-pie', source, '-o', assembly])
     names = {line.split()[-1] for line in command(output, name + '-symbols', ['nm', '-u', assembly]).decode().splitlines()}
     names -= {'__kernel_start', '__kernel_end'}
-    names |= {owner.TIMER, 'native_disk_init_import_prepare', 'ext2_vfs_import'}
+    names |= {owner.TIMER, 'native_disk_init_import_prepare', 'ext2_vfs_import',
+        'native_disk_init_stop_report'}
     assert all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', name) for name in names)
     stub_source = output / (name + '-unexecuted-layout-stubs.S')
     stub_source.write_text('.section .text\n' + ''.join(

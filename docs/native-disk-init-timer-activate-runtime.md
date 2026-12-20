@@ -55,7 +55,10 @@ The builder's `link_native()` entry point seals all 102 original objects,
 links the supplied assembly object, converts the loader image to ELF32 and
 binds the complete text of all 102 objects in both images. This is a native
 link binding. A complete runtime image builder and its four stack/guest
-qualification gates remain required before production qualification.
+qualification gates remain required before production qualification. The
+explicit image builder and guest entry are now described in
+`docs/native-disk-init-timer-activate-image.md`; their presence does not claim
+that the actual full-image or guest gates have passed.
 
 ## Exact assembly change
 
