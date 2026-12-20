@@ -21,11 +21,23 @@ SOURCE_SHA256='324dac6112cd2663664f009e821ac5b874db9b4283a807c8f185a32d5d02ba3c'
 OBJECT_SHA256='3a8933a52a6461baacc6491c817dedf38046f028b6ec2e807910d5fe5bab5e19'
 TEXT_SHA256='030c321b4d369315feaad3609b8c441c973ea05f35f8dad75a54e174c8a0af28'
 LIBRARY_SHA256='15fdc1f097dc56b99b51b2aa6ffad07d003e58f1c8c59f36c120b671178f2322'
+LIBRARY_VARIANTS=(
+    dict(name='gnu-and-sysv',bytes=51960,sha256=LIBRARY_SHA256),
+    dict(name='gnu-only',bytes=51896,sha256='dc85c2a7cb9a4af5fff02e29e95de44dfc8bb8aa1e48b052a75caa2dc034eef6'),
+)
 OBSERVER_SHA256='544fc4c8bdaa4e2264ca9bc77b427c6c12e178c2f3f4a1eec0275e147234558a'
 C_SOURCE_SHA256='b1f1c2042c15f4521f3d0ab7df20310f309a95fc7f487d4cc0047cf09c38599b'
 SCHEMA='heptakernel.task-terminal-wait-linux-reference.v1'
 WORDS=lambda *values:struct.pack('<'+'Q'*len(values),*(v&U64 for v in values))
 WORD=lambda raw,at:struct.unpack_from('<Q',raw,at)[0]
+
+def library_variant(library):
+    """Select an exact reproduced container after the original native verifier."""
+    assert type(library['bytes']) is int and type(library['sha256']) is str
+    pair=library['bytes'],library['sha256']
+    matches=[row for row in LIBRARY_VARIANTS if (row['bytes'],row['sha256'])==pair]
+    assert len(matches)==1,('unqualified complete library container',pair)
+    return dict(matches[0])
 
 def reference_binding(directory):
     """Only reread fixed evidence. Never execute its C init, Linux, QEMU, or observer main."""
@@ -370,7 +382,8 @@ def run(output,evidence,*,native_report=None,prepare_only=False):
             pinned_fixture_count=128,expected_entry_counts=EXPECTED_ENTRIES,
             planned_owner_entries=EXPECTED_CALLS,
             original_object_sha256=OBJECT_SHA256,original_text_sha256=TEXT_SHA256,
-            expected_original_library_sha256=LIBRARY_SHA256,
+            historical_original_library_sha256=LIBRARY_SHA256,
+            allowed_original_library_variants=list(LIBRARY_VARIANTS),selected_original_library=None,
             logical_event_authority='authored exclusive ledger/handle fixture; no physical resource evidence',
             raw_options_boundary='fixture adapter supplies canonical 0/1; owner raw-int normalization unqualified',
             status_destination_boundary='Python projects the observed kernel reply into a complete owned buffer; no HIA copyout',
@@ -391,7 +404,7 @@ def run(output,evidence,*,native_report=None,prepare_only=False):
         assert built['binding']['source']['sha256']==SOURCE_SHA256
         assert built['caller']['object_sha256']==OBJECT_SHA256
         assert built['caller']['text_sha256']==TEXT_SHA256 and built['caller']['text_bytes']==37143
-        assert built['shared_library']['sha256']==LIBRARY_SHA256 and built['shared_library']['bytes']==51960
+        selected_library=library_variant(built['shared_library'])
         assert built['native_text_binding']['loaded_text_sha256']==TEXT_SHA256
         assert built['native_text_binding']['all_five_exports_bound_to_same_complete_object'] is True
         assert set(built['native_text_binding']['exports'])==set(native.EXPORTS)
@@ -461,6 +474,8 @@ def run(output,evidence,*,native_report=None,prepare_only=False):
         for name,meta in copied.items():assert identity(retained_native/name)==meta
         assert identity(report_path)==report_identity
         result.update(status='PASS',host_qualified=True,native_report=report_identity,
+            selected_original_library=selected_library,
+            original_library_sha256=selected_library['sha256'],original_library_bytes=selected_library['bytes'],
             native_source_binding=built['binding'],native_text_binding=built['native_text_binding'],
             native_graph=built['graph'],standalone_stack=built['stack'],shared_library=built['shared_library'],
             original_artifacts=original_artifacts,retained_native_artifacts=copied,

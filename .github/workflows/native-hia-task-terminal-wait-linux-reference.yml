@@ -182,7 +182,8 @@ jobs:
               assert value['full_linux_acceptance']=='HOLD'
               assert value['original_object_sha256']==comparison.OBJECT_SHA256
               assert value['original_text_sha256']==comparison.TEXT_SHA256
-              assert value['expected_original_library_sha256']==comparison.LIBRARY_SHA256
+              assert value['historical_original_library_sha256']==comparison.LIBRARY_SHA256
+              assert value['allowed_original_library_variants']==list(comparison.LIBRARY_VARIANTS)
               assert value['historical_reference']==dict(pinned_linux_boots=2,pinned_linux_wait4_calls=384,
                   pinned_linux_fork_calls=128,host_wait4_calls_excluded=192)
               for reference in (value['reference'],value['retained_reference']):
@@ -215,7 +216,11 @@ jobs:
               for name,row in artifacts.items():assert native.identity(root/name)==row
           assert built['caller']['object_sha256']==comparison.OBJECT_SHA256
           assert built['caller']['text_sha256']==comparison.TEXT_SHA256 and built['caller']['text_bytes']==37143
-          assert built['shared_library']['sha256']==comparison.LIBRARY_SHA256 and built['shared_library']['bytes']==51960
+          selected_library=comparison.library_variant(built['shared_library'])
+          assert prepared['selected_original_library'] is None
+          assert observed['selected_original_library']==selected_library
+          assert observed['original_library_sha256']==selected_library['sha256']
+          assert observed['original_library_bytes']==selected_library['bytes']
           gate=built['graph']['prelink']
           assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(1,5,0,24,0)
           assert gate['linux_memfd_seals']==15 and gate['immutable_link_inputs'] is True
@@ -267,7 +272,10 @@ jobs:
               source_commit=source_commit,prepared_report=prepared_id,native_report=built_id,comparison_report=observed_id,
               fixed_reference_commit=comparison.REFERENCE_COMMIT,fixed_linux_commit=comparison.PIN,
               original_object_sha256=comparison.OBJECT_SHA256,original_text_sha256=comparison.TEXT_SHA256,
-              original_library_sha256=comparison.LIBRARY_SHA256,
+              original_library_sha256=selected_library['sha256'],original_library_bytes=selected_library['bytes'],
+              selected_original_library=selected_library,
+              historical_original_library_sha256=comparison.LIBRARY_SHA256,
+              allowed_original_library_variants=list(comparison.LIBRARY_VARIANTS),
               native_graph=dict(objects=1,records=5,relocations=0,object_capacity=24),
               actual_new_owner_entries=896,entry_counts=entries,pinned_cases=128,new_observe_export_calls=0,
               historical_linux_wait4_calls=384,historical_linux_fork_calls=128,
