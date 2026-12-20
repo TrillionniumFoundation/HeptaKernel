@@ -1,0 +1,213 @@
+{
+  "author": {
+    "bytes": 6759,
+    "git_blob": "9036b6800497d9d570c69ee93b22e9893cc08841",
+    "path": "tools/author_task_getrusage_mapped_copyout.py",
+    "sha256": "6fa32570f70d05cd80b7395b20be32012c186ea95a517bf24be79ea721e4b92e"
+  },
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_getrusage_mapped_copyout",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        296,
+        288,
+        4096
+      ],
+      "sysv_argument_words": 6
+    }
+  ],
+  "graph": {
+    "abi_records": 7,
+    "actual_bounds_require_fresh_native_measurement": true,
+    "exports": 5,
+    "external_relocations": 2,
+    "metadata_bytes": 2336,
+    "object_capacity": 24,
+    "objects": 3
+  },
+  "order": [
+    "validate full-width root lengths",
+    "validate request version",
+    "call unchanged raw selector and value provider exactly once",
+    "end values loan and check full64 zero provider result",
+    "validate bounded mapping descriptor",
+    "validate destination lower bound before subtraction",
+    "validate whole144-byte page fit",
+    "copy exactly144 bytes and return0"
+  ],
+  "page": {
+    "arbitrary_byte_alignment_supported": true,
+    "base_alignment": 4096,
+    "base_nonzero": true,
+    "base_validation_scope": "component mapping descriptor, not universal Linux address policy",
+    "bytes": 4096,
+    "bytes_outside_destination_preserved": true,
+    "entire_page_preserved_on_normal_nonzero_return": true,
+    "maximum_base": 140737488351232,
+    "maximum_destination_offset": 3952,
+    "minimum_destination_offset": 0,
+    "written_bytes": 144
+  },
+  "preconditions": [
+    "live fully allocated stable mutually disjoint roots",
+    "exclusive serialized ownership of work and mapped page for the entire call",
+    "externally authenticated relation between page root and admitted user virtual base",
+    "coherent authoritative supplied current-task SELF, reaped-CHILDREN, and THREAD accounting values"
+  ],
+  "primary_sources": [
+    {
+      "bytes": 74599,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "755bfa5ccd92c632298a84954e79e662cef0e442",
+      "path": "tests/linux_reference/getrusage_values_locked/kernel/sys.c",
+      "repository": "gregkh/linux",
+      "sha256": "bfe454bcaac293a9ffc64947bde56916624b573caafe0e90f7ae45269c55122e",
+      "upstream_path": "kernel/sys.c"
+    },
+    {
+      "bytes": 2610,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "4fc22908bc0901ea401a1a99899de9b2d1be9ed6",
+      "path": "tests/linux_reference/getrusage_values_locked/include/uapi/linux/resource.h",
+      "repository": "gregkh/linux",
+      "sha256": "42f158b8dbdb7ad125a7d8c294e58a7f1a0a14107522fbaa2bb7fd92f1ba1922",
+      "upstream_path": "include/uapi/linux/resource.h"
+    },
+    {
+      "bytes": 58601,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "8413b624ad4782b5456d0eb7f6743377df078fcc",
+      "path": "tests/linux_reference/getrusage_values_locked/include/linux/syscalls.h",
+      "repository": "gregkh/linux",
+      "sha256": "d33c81b7d2267c222020308354a1792704a8d6cb3619250ca3179c1970a1f61c",
+      "upstream_path": "include/linux/syscalls.h"
+    }
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "providers": [
+    {
+      "abi": {
+        "bytes": 4095,
+        "git_blob": "2b59ab70617cbce426fabdd17017aa6188c1601f",
+        "path": "compatibility/task-getrusage-values-step-abi.json",
+        "sha256": "1bab9f6327e1b3958e3db4977ae543d7b757aed4c27fd38b95ffdd513aa800d8"
+      },
+      "export": "native_task_getrusage_values_step",
+      "source": {
+        "bytes": 4350,
+        "git_blob": "e0f11cf2624b3c7907d4d7d8a392ec0d3ee9d255",
+        "path": "src/task_getrusage_values_step.hepta",
+        "sha256": "1bf2290e7227ad3b87535c918fff91745c0fb7822c5f492d2590f041add49836"
+      }
+    },
+    {
+      "abi": {
+        "bytes": 19056,
+        "git_blob": "7801f513d7709c6ea9c340582b54f4b48264b52b",
+        "path": "compatibility/task-rusage-values-abi.json",
+        "sha256": "9a7d2726b0a7f862f17f2d8db13fd82cfca2e7fdd7a00b5bd6ea76a6df84627a"
+      },
+      "export": "native_task_rusage_snapshot",
+      "source": {
+        "bytes": 17056,
+        "git_blob": "7a2894abf2e442e0c97c69596260bd6586f5494b",
+        "path": "src/task_rusage_values.hepta",
+        "sha256": "037eba66890910ecf296688865dc14f69cbcdb2330ae73d28189d72e11ebf27f"
+      }
+    }
+  ],
+  "request": {
+    "bytes": 296,
+    "encoding": "little-endian u64 words",
+    "header": [
+      {
+        "name": "version",
+        "offset": 0,
+        "value": 1
+      },
+      {
+        "interpretation": "unchanged raw64; original provider consumes low32",
+        "name": "which",
+        "offset": 8
+      },
+      {
+        "interpretation": "numeric destination inside the admitted page",
+        "name": "destination_user_address",
+        "offset": 16
+      },
+      {
+        "interpretation": "externally bound user virtual base of supplied writable page4096",
+        "name": "admitted_page_base",
+        "offset": 24
+      }
+    ],
+    "readonly": true,
+    "values": {
+      "bytes": 264,
+      "offset": 32,
+      "order": [
+        "self",
+        "children",
+        "thread"
+      ],
+      "record_bytes": 88,
+      "record_offsets": [
+        32,
+        120,
+        208
+      ]
+    }
+  },
+  "schema": "heptakernel.task-getrusage-mapped-copyout-abi.v1",
+  "scope": {
+    "current_task_authority_authenticated": false,
+    "default_syscalls_qualified": false,
+    "faultable_usercopy": false,
+    "full_linux_acceptance": "HOLD",
+    "guest_executions": 0,
+    "ordinary_mapped_page_copyout": true,
+    "real_scheduler_samples": 0
+  },
+  "source": {
+    "bytes": 5754,
+    "git_blob": "01a3f532a98925bce224a6dc47708a18377017dc",
+    "path": "src/task_getrusage_mapped_copyout.hepta",
+    "sha256": "c4c4f9ed196df2f6a8d4d16dd86473e95ce987ed7ebcb9a34f77262b1bb485c4"
+  },
+  "stack_policy": {
+    "additional_reserve_bytes": 4096,
+    "all_complete_export_graphs_required": true,
+    "fixed_stack_bytes": 65536,
+    "minimum_capacity_multiple": 3
+  },
+  "status": {
+    "destination_outside_admitted_page_u64": 18446744073709551602,
+    "invalid_selector_precedes_destination_refusal": true,
+    "invalid_shape_version_or_mapping_u64": 18446744073709551594,
+    "no_partial_page_writes_on_normal_error": true,
+    "provider_errors_are_component_dispositions": true,
+    "provider_full_u64_forwarded": true,
+    "success": 0
+  },
+  "work": {
+    "bytes": 288,
+    "may_change_on_provider_or_destination_refusal": true,
+    "provider_layout_unchanged": true,
+    "provider_staging_bytes": 144,
+    "provider_staging_offset": 144,
+    "snapshot_bytes": 144,
+    "snapshot_offset": 0,
+    "visibility": "private caller scratch"
+  }
+}

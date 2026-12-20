@@ -1,0 +1,123 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_getrusage_mapped_copyout)
+import native_task_getrusage_values_step(u64,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_task_getrusage_mapped_copyout(request:readbuf,work:mutbuf,page:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,work:mutbuf,page:mutbuf)
+  v1:usize = buffer.len(request)
+  v2:usize = const() {"value":296}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(work)
+  v5:usize = const() {"value":288}
+  v6:bool = compare.eq(v4,v5)
+  v7:usize = buffer.len(page)
+  v8:usize = const() {"value":4096}
+  v9:bool = compare.eq(v7,v8)
+  v10:bool = const() {"value":true}
+  v11:bool = bool.and(v10,v3)
+  v12:bool = bool.and(v11,v6)
+  v13:bool = bool.and(v12,v9)
+  branch v13 version(request,work,page) invalid()
+block version(version_request:readbuf,version_work:mutbuf,version_page:mutbuf)
+  v14:u64 = const() {"value":0}
+  v15:u64 = call(version_request,v14) {"function":"gmc_read64"}
+  v16:u64 = const() {"value":1}
+  v17:bool = compare.eq(v15,v16)
+  branch v17 project(version_request,version_work,version_page) invalid()
+block project(project_request:readbuf,project_work:mutbuf,project_page:mutbuf)
+  v18:u64 = const() {"value":8}
+  v19:u64 = call(project_request,v18) {"function":"gmc_read64"}
+  v20:usize = const() {"value":32}
+  v21:usize = const() {"value":264}
+  v22:readbuf = borrow.read_range(project_request,v20,v21)
+  v23:u64 = call(v19,v22,project_work) {"function":"native_task_getrusage_values_step"}
+  _ = loan.end(v22)
+  v24:u64 = const() {"value":0}
+  v25:bool = compare.eq(v23,v24)
+  branch v25 mapping(project_request,project_work,project_page) refused(v23)
+block mapping(mapping_request:readbuf,mapping_work:mutbuf,mapping_page:mutbuf)
+  v26:u64 = const() {"value":24}
+  v27:u64 = call(mapping_request,v26) {"function":"gmc_read64"}
+  v28:u64 = const() {"value":0}
+  v29:bool = compare.lt(v28,v27)
+  v30:u64 = const() {"value":4095}
+  v31:u64 = bit.and(v27,v30)
+  v32:u64 = const() {"value":0}
+  v33:bool = compare.eq(v31,v32)
+  v34:u64 = const() {"value":140737488351232}
+  v35:bool = compare.le(v27,v34)
+  v36:bool = const() {"value":true}
+  v37:bool = bool.and(v36,v29)
+  v38:bool = bool.and(v37,v33)
+  v39:bool = bool.and(v38,v35)
+  branch v39 address(mapping_request,mapping_work,mapping_page,v27) invalid()
+block address(address_request:readbuf,address_work:mutbuf,address_page:mutbuf,address_base:u64)
+  v40:u64 = const() {"value":16}
+  v41:u64 = call(address_request,v40) {"function":"gmc_read64"}
+  v42:bool = compare.le(address_base,v41)
+  branch v42 range(address_work,address_page,address_base,v41) fault()
+block range(range_work:mutbuf,range_page:mutbuf,range_base:u64,range_address:u64)
+  v43:u64 = int.sub.wrap(range_address,range_base)
+  v44:u64 = const() {"value":3952}
+  v45:bool = compare.le(v43,v44)
+  branch v45 copy(range_work,range_page,v43) fault()
+block copy(copy_work:mutbuf,copy_page:mutbuf,copy_offset:u64)
+  v46:usize = const() {"value":0}
+  v47:usize = const() {"value":144}
+  v48:readbuf = borrow.read_range(copy_work,v46,v47)
+  v49:u32 = call(v48,copy_page,copy_offset) {"function":"gmc_copy144"}
+  _ = loan.end(v48)
+  v50:u64 = const() {"value":0}
+  ret(v50)
+block refused(refused_status:u64)
+  ret(refused_status)
+block invalid()
+  v51:u64 = const() {"value":18446744073709551594}
+  ret(v51)
+block fault()
+  v52:u64 = const() {"value":18446744073709551602}
+  ret(v52)
+end
+fn gmc_read64(start_bytes:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_at:u64)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,start_zero,start_zero)
+block loop(loop_bytes:readbuf,loop_at:u64,loop_i:u64,loop_value:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more byte(loop_bytes,loop_at,loop_i,loop_value) done(loop_value)
+block byte(byte_bytes:readbuf,byte_at:u64,byte_i:u64,byte_value:u64)
+  byte_offset:u64 = int.add.wrap(byte_at,byte_i)
+  byte_index:usize = int.cast(byte_offset) {"mode":"wrap"}
+  byte_loaded:u8 = buffer.load(byte_bytes,byte_index)
+  byte_wide:u64 = int.cast(byte_loaded) {"mode":"wrap"}
+  byte_eight:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)
+  byte_part:u64 = int.shl.checked(byte_wide,byte_shift)
+  byte_combined:u64 = bit.or(byte_value,byte_part)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_bytes,byte_at,byte_next,byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn gmc_copy144(start_source:readbuf,start_page:mutbuf,start_offset:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(start_source:readbuf,start_page:mutbuf,start_offset:u64)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_source,start_page,start_offset,start_zero)
+block loop(loop_source:readbuf,loop_page:mutbuf,loop_offset:u64,loop_index:u64)
+  loop_length:u64 = const() {"value":144}
+  loop_more:bool = compare.lt(loop_index,loop_length)
+  branch loop_more byte(loop_source,loop_page,loop_offset,loop_index) done()
+block byte(byte_source:readbuf,byte_page:mutbuf,byte_offset:u64,byte_index:u64)
+  byte_source_at:usize = int.cast(byte_index) {"mode":"wrap"}
+  byte_value:u8 = buffer.load(byte_source,byte_source_at)
+  byte_destination:u64 = int.add.wrap(byte_offset,byte_index)
+  byte_destination_at:usize = int.cast(byte_destination) {"mode":"wrap"}
+  _ = buffer.store(byte_page,byte_destination_at,byte_value)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_index,byte_one)
+  jump loop(byte_source,byte_page,byte_offset,byte_next)
+block done()
+  done_zero:u32 = const() {"value":0}
+  ret(done_zero)
+end
