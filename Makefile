@@ -3484,3 +3484,10 @@ include tools/shared_usercopy.mk
 include tools/disk_init_callback_dispatch.mk
 include tools/task_lifecycle.mk
 include tools/disk_init_timer_activate.mk
+include tools/task_rusage_values.mk
+include tools/task_cputime_values.mk
+include tools/task_rusage_adjusted_snapshot.mk
+
+.PHONY: check-task-accounting-main-integration
+check-task-accounting-main-integration:
+	python3 -I -S -B tools/check_task_accounting_main_integration.py

@@ -1,0 +1,534 @@
+name: Native HIA CPU accounting and adjusted resource values
+'on':
+  push:
+    branches:
+    - main
+    - codex/hia-task-accounting-main-*
+    paths:
+    - .github/workflows/native-task-accounting-values.yml
+    - tests/task_cputime_values_build_support.py
+    - tests/test_task_cputime_values.py
+    - tests/task_rusage_adjusted_snapshot_build_support.py
+    - tests/test_task_rusage_adjusted_snapshot.py
+    - tools/task_cputime_values.mk
+    - tools/task_rusage_adjusted_snapshot.mk
+    - src/task_cputime_values.hepta
+    - src/task_rusage_values.hepta
+    - src/task_rusage_adjusted_snapshot.hepta
+    - compatibility/task-cputime-values-abi.json
+    - compatibility/task-rusage-values-abi.json
+    - compatibility/task-rusage-adjusted-snapshot-abi.json
+    - compatibility/task-accounting-main-integration.json
+    - tools/check_task_accounting_main_integration.py
+    - tools/check_stack_unsigned_core_arithmetic.py
+    - tests/test_stack_unsigned_core_arithmetic.py
+  workflow_dispatch: null
+permissions:
+  contents: read
+concurrency:
+  group: native-task-accounting-values-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-task-accounting-values:
+    if: ${{ github.repository == 'TrillionniumFoundation/HeptaKernel' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/codex/hia-task-accounting-main-'))
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Install Python 3.12 and ordinary native build tools
+      timeout-minutes: 8
+      run: 'apt-get update
+
+        apt-get install -y --no-install-recommends ca-certificates git build-essential binutils coreutils python3.12
+
+        python3.12 -I -S -B -c ''import sys; assert sys.version_info[:2] == (3, 12) and __debug__ and not sys.flags.optimize;
+        print(sys.version)''
+
+        '
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        sparse-checkout: '.github
+
+          arch
+
+          compatibility
+
+          docs
+
+          src
+
+          tests
+
+          third_party
+
+          tools
+
+          validation/native-task-accounting-values-20261219
+
+          '
+        sparse-checkout-cone-mode: true
+      timeout-minutes: 2
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: f33d8da316de8fdf27b504371f1a5310997ff548
+        path: .toolchain/hepta-core
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: '*.py
+
+          /examples/hia_bootstrap/selfhost.hepta
+
+          /docs/HIA_SELFHOST_CORE_SUPPORT.json
+
+          '
+      timeout-minutes: 2
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+        path: .toolchain/hepta-kernel
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: '*.py
+
+          /examples/hia_bootstrap/selfhost.hepta
+
+          /docs/HIA_SELFHOST_CORE_SUPPORT.json
+
+          /tests/fixtures/hia_kernel_atomic64_observer.c
+
+          '
+      timeout-minutes: 2
+    - name: Trust checked out sources for exact Git receipts
+      timeout-minutes: 1
+      run: 'git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+        git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+
+        git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+
+        '
+    - name: Materialize the original pinned bootstrap support files
+      timeout-minutes: 3
+      run: "python3.12 -I -S -B - <<'PYCODE'\nimport ast, subprocess\nfrom pathlib import Path\nfor root in (Path('.toolchain/hepta-core'),\
+        \ Path('.toolchain/hepta-kernel')):\n    tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())\n\
+        \    entries = [node.value for node in tree.body if isinstance(node, ast.Assign)\n               and any(isinstance(target,\
+        \ ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]\n    assert len(entries) == 1\n    files\
+        \ = ast.literal_eval(entries[0])\n    assert all(isinstance(name, str) and not name.startswith('/') and '..' not in\
+        \ Path(name).parts for name in files)\n    subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],\n\
+        \                   input=''.join('/' + name + '\\n' for name in files), text=True, check=True)\nPYCODE\n"
+    - name: Check preserved accounting integration and released compiler inputs
+      timeout-minutes: 2
+      run: python3.12 -I -S -B tools/check_task_accounting_main_integration.py
+    - name: Bind complete exact Git inputs before any subject execution
+      timeout-minutes: 6
+      run: "python3.12 -I -S -B - <<'PYCODE'\nimport hashlib,json,os,subprocess,sys\nfrom pathlib import Path\nr=Path.cwd().resolve();sys.path[:0]=[str(r/'tests'),str(r/'tools')]\n\
+        import task_cputime_values_build_support as cpu\nimport task_rusage_adjusted_snapshot_build_support as snapshot\n\
+        commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()\nassert commit==os.environ['GITHUB_SHA']\n\
+        paths=sorted(set(cpu.source_paths())|set(snapshot.source_paths()))\nnames=[str(p.relative_to(r))for p in paths]\n\
+        raw=subprocess.check_output(['git','ls-tree','-rz',commit,'--',*names])\nblobs={}\nfor record in raw.split(b'\\0'):\n\
+        \    if not record:continue\n    header,name=record.split(b'\\t',1);mode,kind,digest=header.decode().split()\n   \
+        \ assert kind=='blob'and mode in ('100644','100755');blobs[name.decode()]=digest\nassert set(blobs)==set(names)\n\
+        rows={}\nfor path,name in zip(paths,names,strict=True):\n    data=path.read_bytes();blob=hashlib.sha1(('blob '+str(len(data))+'\\\
+        0').encode()+data).hexdigest()\n    assert blob==blobs[name],name\n    rows[name]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),git_blob=blob)\n\
+        report=dict(schema='heptakernel.task-accounting-values-workflow-inputs.v1',source_commit=commit,inputs=rows)\nbefore=r/'build/task-accounting-values-source-before.json'\n\
+        if os.environ.get('ACCOUNTING_VERIFY_AFTER'):\n    assert json.loads(before.read_bytes())==report\nelse:\n    before.parent.mkdir(parents=True,exist_ok=True)\n\
+        \    with before.open('x')as stream:stream.write(json.dumps(report,sort_keys=True,indent=2)+'\\n')\nprint(json.dumps(dict(status='PASS',source_commit=commit,source_files=len(rows),native_entries_added=0)))\n\
+        PYCODE\n"
+    - name: Reproduce the original Core producer lock
+      id: core
+      timeout-minutes: 16
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''timeout --signal=TERM --kill-after=30s 900s python3.12 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core
+        --output build/core-compiler'' > build/task-accounting-values-commands/core.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/core.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 900s python3.12 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core
+        --output build/core-compiler > build/task-accounting-values-commands/core.stdout 2> build/task-accounting-values-commands/core.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/core.exit
+
+        cat build/task-accounting-values-commands/core.stdout
+
+        cat build/task-accounting-values-commands/core.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Reproduce the original kernel producer lock
+      id: kernel
+      timeout-minutes: 16
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''timeout --signal=TERM --kill-after=30s 900s python3.12 -I -S -B tools/bootstrap_hia_kernel.py --root
+        .toolchain/hepta-kernel --output build/kernel-compiler'' > build/task-accounting-values-commands/kernel.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/kernel.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 900s python3.12 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel
+        --output build/kernel-compiler > build/task-accounting-values-commands/kernel.stdout 2> build/task-accounting-values-commands/kernel.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/kernel.exit
+
+        cat build/task-accounting-values-commands/kernel.stdout
+
+        cat build/task-accounting-values-commands/kernel.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Reproduce the original disjoint compiler lock
+      id: disjoint
+      timeout-minutes: 31
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''timeout --signal=TERM --kill-after=30s 1800s python3.12 -I -S -B tools/bootstrap_hia_link_disjoint.py
+        --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler'' >
+        build/task-accounting-values-commands/disjoint.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/disjoint.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 1800s python3.12 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core
+        --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler > build/task-accounting-values-commands/disjoint.stdout
+        2> build/task-accounting-values-commands/disjoint.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/disjoint.exit
+
+        cat build/task-accounting-values-commands/disjoint.stdout
+
+        cat build/task-accounting-values-commands/disjoint.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Check and prepare cputime-values
+      timeout-minutes: 12
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''make -j1 check-task-cputime-values-source prepare-task-cputime-values TASK_CPUTIME_VALUES_PYTHON=python3.12''
+        > build/task-accounting-values-commands/prepare-cputime-values.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/prepare-cputime-values.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 600s make -j1 check-task-cputime-values-source prepare-task-cputime-values
+        TASK_CPUTIME_VALUES_PYTHON=python3.12 > build/task-accounting-values-commands/prepare-cputime-values.stdout 2> build/task-accounting-values-commands/prepare-cputime-values.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/prepare-cputime-values.exit
+
+        cat build/task-accounting-values-commands/prepare-cputime-values.stdout
+
+        cat build/task-accounting-values-commands/prepare-cputime-values.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Compile and verify complete cputime-values native graph
+      timeout-minutes: 42
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''make -j1 build-task-cputime-values-native verify-task-cputime-values-native TASK_CPUTIME_VALUES_PYTHON=python3.12''
+        > build/task-accounting-values-commands/native-cputime-values.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/native-cputime-values.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 2400s make -j1 build-task-cputime-values-native verify-task-cputime-values-native
+        TASK_CPUTIME_VALUES_PYTHON=python3.12 > build/task-accounting-values-commands/native-cputime-values.stdout 2> build/task-accounting-values-commands/native-cputime-values.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/native-cputime-values.exit
+
+        cat build/task-accounting-values-commands/native-cputime-values.stdout
+
+        cat build/task-accounting-values-commands/native-cputime-values.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Execute guarded cputime-values campaign
+      timeout-minutes: 67
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''make -j1 test-task-cputime-values TASK_CPUTIME_VALUES_PYTHON=python3.12'' > build/task-accounting-values-commands/host-cputime-values.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/host-cputime-values.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 3900s make -j1 test-task-cputime-values TASK_CPUTIME_VALUES_PYTHON=python3.12
+        > build/task-accounting-values-commands/host-cputime-values.stdout 2> build/task-accounting-values-commands/host-cputime-values.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/host-cputime-values.exit
+
+        cat build/task-accounting-values-commands/host-cputime-values.stdout
+
+        cat build/task-accounting-values-commands/host-cputime-values.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Recheck original cputime-values observations without new native calls
+      timeout-minutes: 32
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''make -j1 verify-task-cputime-values-saved TASK_CPUTIME_VALUES_PYTHON=python3.12'' > build/task-accounting-values-commands/saved-cputime-values.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/saved-cputime-values.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 1800s make -j1 verify-task-cputime-values-saved TASK_CPUTIME_VALUES_PYTHON=python3.12
+        > build/task-accounting-values-commands/saved-cputime-values.stdout 2> build/task-accounting-values-commands/saved-cputime-values.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/saved-cputime-values.exit
+
+        cat build/task-accounting-values-commands/saved-cputime-values.stdout
+
+        cat build/task-accounting-values-commands/saved-cputime-values.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Check and prepare rusage-adjusted-snapshot
+      timeout-minutes: 12
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''make -j1 check-task-rusage-adjusted-snapshot-source prepare-task-rusage-adjusted-snapshot TASK_RUSAGE_ADJUSTED_SNAPSHOT_PYTHON=python3.12''
+        > build/task-accounting-values-commands/prepare-rusage-adjusted-snapshot.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/prepare-rusage-adjusted-snapshot.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 600s make -j1 check-task-rusage-adjusted-snapshot-source prepare-task-rusage-adjusted-snapshot
+        TASK_RUSAGE_ADJUSTED_SNAPSHOT_PYTHON=python3.12 > build/task-accounting-values-commands/prepare-rusage-adjusted-snapshot.stdout
+        2> build/task-accounting-values-commands/prepare-rusage-adjusted-snapshot.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/prepare-rusage-adjusted-snapshot.exit
+
+        cat build/task-accounting-values-commands/prepare-rusage-adjusted-snapshot.stdout
+
+        cat build/task-accounting-values-commands/prepare-rusage-adjusted-snapshot.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Compile and verify complete rusage-adjusted-snapshot native graph
+      timeout-minutes: 42
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''make -j1 build-task-rusage-adjusted-snapshot-native verify-task-rusage-adjusted-snapshot-native
+        TASK_RUSAGE_ADJUSTED_SNAPSHOT_PYTHON=python3.12'' > build/task-accounting-values-commands/native-rusage-adjusted-snapshot.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/native-rusage-adjusted-snapshot.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 2400s make -j1 build-task-rusage-adjusted-snapshot-native verify-task-rusage-adjusted-snapshot-native
+        TASK_RUSAGE_ADJUSTED_SNAPSHOT_PYTHON=python3.12 > build/task-accounting-values-commands/native-rusage-adjusted-snapshot.stdout
+        2> build/task-accounting-values-commands/native-rusage-adjusted-snapshot.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/native-rusage-adjusted-snapshot.exit
+
+        cat build/task-accounting-values-commands/native-rusage-adjusted-snapshot.stdout
+
+        cat build/task-accounting-values-commands/native-rusage-adjusted-snapshot.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Execute guarded rusage-adjusted-snapshot campaign
+      timeout-minutes: 67
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''make -j1 test-task-rusage-adjusted-snapshot TASK_RUSAGE_ADJUSTED_SNAPSHOT_PYTHON=python3.12'' >
+        build/task-accounting-values-commands/host-rusage-adjusted-snapshot.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/host-rusage-adjusted-snapshot.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 3900s make -j1 test-task-rusage-adjusted-snapshot TASK_RUSAGE_ADJUSTED_SNAPSHOT_PYTHON=python3.12
+        > build/task-accounting-values-commands/host-rusage-adjusted-snapshot.stdout 2> build/task-accounting-values-commands/host-rusage-adjusted-snapshot.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/host-rusage-adjusted-snapshot.exit
+
+        cat build/task-accounting-values-commands/host-rusage-adjusted-snapshot.stdout
+
+        cat build/task-accounting-values-commands/host-rusage-adjusted-snapshot.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Recheck original rusage-adjusted-snapshot observations without new native calls
+      timeout-minutes: 32
+      run: 'set -euo pipefail
+
+        set -o noclobber
+
+        mkdir -p build/task-accounting-values-commands
+
+        printf ''%s\n'' ''make -j1 verify-task-rusage-adjusted-snapshot-saved TASK_RUSAGE_ADJUSTED_SNAPSHOT_PYTHON=python3.12''
+        > build/task-accounting-values-commands/saved-rusage-adjusted-snapshot.command.txt
+
+        printf ''%s\n'' ''STARTED'' > build/task-accounting-values-commands/saved-rusage-adjusted-snapshot.started
+
+        set +e
+
+        timeout --signal=TERM --kill-after=30s 1800s make -j1 verify-task-rusage-adjusted-snapshot-saved TASK_RUSAGE_ADJUSTED_SNAPSHOT_PYTHON=python3.12
+        > build/task-accounting-values-commands/saved-rusage-adjusted-snapshot.stdout 2> build/task-accounting-values-commands/saved-rusage-adjusted-snapshot.stderr
+
+        step_status=$?
+
+        set -e
+
+        printf ''%s\n'' "$step_status" > build/task-accounting-values-commands/saved-rusage-adjusted-snapshot.exit
+
+        cat build/task-accounting-values-commands/saved-rusage-adjusted-snapshot.stdout
+
+        cat build/task-accounting-values-commands/saved-rusage-adjusted-snapshot.stderr >&2
+
+        exit "$step_status"
+
+        '
+    - name: Recheck exact source bytes and successful subject receipts
+      timeout-minutes: 6
+      run: "ACCOUNTING_VERIFY_AFTER=1 python3.12 -I -S -B - <<'PYCODE'\nimport hashlib,json,os,subprocess,sys\nfrom pathlib\
+        \ import Path\nr=Path.cwd().resolve();sys.path[:0]=[str(r/'tests'),str(r/'tools')]\nimport task_cputime_values_build_support\
+        \ as cpu\nimport task_rusage_adjusted_snapshot_build_support as snapshot\ncommit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()\n\
+        assert commit==os.environ['GITHUB_SHA']\npaths=sorted(set(cpu.source_paths())|set(snapshot.source_paths()))\nnames=[str(p.relative_to(r))for\
+        \ p in paths]\nraw=subprocess.check_output(['git','ls-tree','-rz',commit,'--',*names])\nblobs={}\nfor record in raw.split(b'\\\
+        0'):\n    if not record:continue\n    header,name=record.split(b'\\t',1);mode,kind,digest=header.decode().split()\n\
+        \    assert kind=='blob'and mode in ('100644','100755');blobs[name.decode()]=digest\nassert set(blobs)==set(names)\n\
+        rows={}\nfor path,name in zip(paths,names,strict=True):\n    data=path.read_bytes();blob=hashlib.sha1(('blob '+str(len(data))+'\\\
+        0').encode()+data).hexdigest()\n    assert blob==blobs[name],name\n    rows[name]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),git_blob=blob)\n\
+        report=dict(schema='heptakernel.task-accounting-values-workflow-inputs.v1',source_commit=commit,inputs=rows)\nbefore=r/'build/task-accounting-values-source-before.json'\n\
+        if os.environ.get('ACCOUNTING_VERIFY_AFTER'):\n    assert json.loads(before.read_bytes())==report\nelse:\n    before.parent.mkdir(parents=True,exist_ok=True)\n\
+        \    with before.open('x')as stream:stream.write(json.dumps(report,sort_keys=True,indent=2)+'\\n')\nprint(json.dumps(dict(status='PASS',source_commit=commit,source_files=len(rows),native_entries_added=0)))\n\
+        PYCODE\npython3.12 -I -S -B - <<'PYCODE'\nimport json\nfrom pathlib import Path\nfor name,entries,objects,records,exports,relocations\
+        \ in (\n    ('cputime-values',323,1,1,1,0),('rusage-adjusted-snapshot',209,3,8,5,3)):\n    native=json.loads(Path('build/task-'+name+'-native/report.json').read_bytes())\n\
+        \    host=json.loads(Path('build/task-'+name+'-host/report.json').read_bytes())\n    assert native['status']=='COMPILED'and\
+        \ (native['object_count'],native['record_count'],native['export_count'],native['external_relocations'])==(objects,records,exports,relocations)\n\
+        \    assert native['stack']['fixed_stack_bytes']==65536 and native['stack']['required_stack_bytes']<=65536\n    assert\
+        \ host['status']=='PASS'and host['subject_entry_calls']==entries and host['host_runtime_qualified']is True\n    assert\
+        \ host['verification']['entries']==entries\n    assert host['last_persisted_prefix']['counts']['phase']=='DONE'\n\
+        \    assert host['actual_getrusage_calls']==host['actual_wait4_calls']==0 and host['full_linux_acceptance']=='HOLD'\n\
+        \    print(json.dumps(dict(component=name,status='PASS',original_subject_entries=entries,recheck_native_entries_added=0)))\n\
+        PYCODE\n"
+    - name: Retain original attempts, tools, observations and journals
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      timeout-minutes: 10
+      with:
+        name: task-accounting-values-${{ github.sha }}
+        if-no-files-found: error
+        retention-days: 7
+        path: 'build/task-accounting-values-*
+
+          build/task-cputime-values-*
+
+          build/task-rusage-adjusted-snapshot-*
+
+          build/core-compiler
+
+          build/kernel-compiler
+
+          build/link-disjoint-compiler
+
+          '
