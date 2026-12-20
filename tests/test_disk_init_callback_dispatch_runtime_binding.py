@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Check the retained runtime98 dispatcher and its transport in current runtime99."""
+"""Check the retained runtime98 dispatcher and its transport in current runtime100."""
 from __future__ import annotations
 import argparse
 import copy
@@ -12,6 +12,7 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_boot_progress_runtime_build_support as progressing
 import disk_init_callback_dispatch_runtime_build_support as owner
 import disk_init_callback_dispatch_transport_binding as transport
 
@@ -31,8 +32,10 @@ def run(runtime_report,output):
         changed_image_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         built=runtime.verify_runtime(runtime_report)
-        assert built['native']['linked_object_count']==99
-        layer=runtime.native.read_preserved_runtime(built['native']);owner.verify_build(layer)
+        assert built['native']['linked_object_count']==100
+        progress=runtime.native.read_preserved_runtime(built['native'])
+        assert progress['schema']==progressing.SCHEMA and progress['linked_object_count']==99
+        layer=progressing.read_preserved_runtime(progress);owner.verify_build(layer)
         previous=owner.read_preserved_runtime(layer)
         assert layer['linked_object_count']==98 and previous['linked_object_count']==97
         assert layer['object_paths'][:97]==previous['object_paths']
@@ -102,7 +105,7 @@ def run(runtime_report,output):
         assert owner.identity(runtime_report)==report['runtime_report']
         for name,path in zip(('linked','image'),paths,strict=True):assert owner.identity(path)==built['executable'][name]
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
-        report.update(status='PASS',native_object_count=98,current_runtime_native_object_count=99,
+        report.update(status='PASS',native_object_count=98,current_runtime_native_object_count=100,
             preserved_predecessor_objects=97,assembly_call_sites=len(built['native_call_binding']),
             rejected_controls=len(controls),controls=controls,native_report=layer['callback_dispatch_report'],
             transport=binding,physical=views,original_finish_provider_shared_without_recompilation=True,
