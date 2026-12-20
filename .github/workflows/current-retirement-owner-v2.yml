@@ -19,7 +19,7 @@ jobs:
   ordinary-behavior:
     runs-on: ubuntu-24.04
     container: debian:trixie-slim
-    timeout-minutes: 45
+    timeout-minutes: 360
     steps:
       - name: Install ordinary compiler and static ELF tools
         run: |
@@ -95,7 +95,8 @@ jobs:
             --output build/current-retirement-owner-v2-layout --verify-saved
       - name: Reproduce five producers and the full guarded retirement campaign
         run: |
-          python3 -I -S -B tools/run_retirement_owner_v2_ci.py \
+          python3 -I -S -B tools/author_current_retirement_runner.py --check
+          python3 -I -S -B tools/run_current_retirement_owner_v2_ci.py \
             --expected-commit "$GITHUB_SHA" \
             --output build/default-task-workspace-retirement-owner-v2-ci
       - name: Retain complete results including failed and partial original stages

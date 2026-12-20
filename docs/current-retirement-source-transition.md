@@ -68,7 +68,10 @@ route is selected. The original branch filter is retained.
 
 `current-retirement-owner-v2.yml` also runs on `main` and current integration
 branches. It checks the current source boundary and selected storage before
-invoking the unchanged `tools/run_retirement_owner_v2_ci.py`. It retains both
+invoking the source-derived `tools/run_current_retirement_owner_v2_ci.py`. The
+[current orchestration](current-retirement-owner-v2-ci.md) preserves the complete
+original runner through eleven reversible edits and records explicit phase
+budgets after a measured preparation timeout. It retains both
 fixed upstream compiler commits, all five producer rebuilds, 44 subject object
 compiles, eight native graph gates, 18,849 host calls, and the independent saved
 replay. Those are required execution counts, not results implied by adding the

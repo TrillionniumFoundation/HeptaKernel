@@ -15,6 +15,12 @@ ordinary HIA programs. The workflow does not skip any source check to shorten a
 slow run. The host stage retains the existing 9,000-second limit; the CI job has a
 240-minute overall budget for bootstrap, build, execution, and saved replay.
 
+The receipt pins the entire 28,969,355-byte canonical campaign to SHA-256
+`9bfdde0e6ada7bc8a698580d8c1e6c8a94067eb5b764281f185857a45f3c1d49`.
+This covers every original vector, initial allocation, expected return, predicted
+buffer and history. A change to that campaign requires an explicit versioned
+qualification.
+
 In a separate process, `tools/record_task_wait4_rusage_v1_ci.py` invokes the
 original complete saved verifier. It replays all 7,832 journal records and checks
 the 3,916 before/after source observations, the original raw returned buffers,

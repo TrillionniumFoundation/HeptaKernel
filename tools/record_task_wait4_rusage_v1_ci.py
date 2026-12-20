@@ -21,6 +21,8 @@ import test_task_wait4_rusage_step as host
 
 WORKFLOW = ROOT / ".github/workflows/native-task-wait4-rusage-v1.yml"
 DOC = ROOT / "docs/native-task-wait4-rusage-v1-ci.md"
+CAMPAIGN_BYTES = 28969355
+CAMPAIGN_SHA256 = "9bfdde0e6ada7bc8a698580d8c1e6c8a94067eb5b764281f185857a45f3c1d49"
 
 
 def checkout_sources(paths, expected):
@@ -82,6 +84,7 @@ def record(prepared_path, native_path, host_path, execution_commit_file, output)
     assert prepared["python"] == observed["python"] == native.identity(Path(sys.executable))
     assert prepared["campaign"] == native.identity(prepared["campaign"]["path"])
     assert Path(prepared["campaign"]["path"]).read_bytes() == Path(observed["campaign"]["path"]).read_bytes()
+    assert (observed["campaign"]["bytes"], observed["campaign"]["sha256"]) == (CAMPAIGN_BYTES, CAMPAIGN_SHA256)
     totals = observed["totals"]
     assert totals["entries"] == observed["subject_entry_calls"] == 1958
     assert totals["by_operation"] == host.EXPECTED_COUNTS
@@ -120,6 +123,8 @@ def record(prepared_path, native_path, host_path, execution_commit_file, output)
                   graph=dict(objects=4, abi_records=14, exports=9, external_relocations=5, metadata_bytes=4608),
                   standalone_stack=bounds, subject_entries=1958, production_entries=1926,
                   controlled_entries=32, by_operation=totals["by_operation"],
+                  original_campaign_preserved=True, campaign_bytes=CAMPAIGN_BYTES,
+                  campaign_sha256=CAMPAIGN_SHA256,
                   journal_records=7832, entry_source_checks=3916,
                   complete_saved_replay=True, new_subject_entries_during_replay=0,
                   component_host_qualified=True, qualification_transferred_to_new_owner=False,
