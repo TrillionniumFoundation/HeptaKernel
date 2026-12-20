@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 if sys.flags.optimize or not __debug__:
     raise SystemExit('Timer guest contract checks require assertions')
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,6 +48,41 @@ class TimerGuestContract(unittest.TestCase):
         self.assertEqual(contract['additional_timer_metadata_controls'], 48)
         self.assertFalse(contract['runtime_verifier_reassigned'])
         self.assertFalse(contract['full_runtime_matrix_qualified'])
+        projection = contract['retained_guest_source_projection']
+        self.assertTrue(projection['exact_original_whole_file_recovered'])
+        self.assertEqual(set(projection['retained_six_functions']), set(subject.retained_guest_source.RETAINED))
+
+    def test_all_declared_prerequisite_sources_are_frozen(self):
+        transport_extra = ROOT / 'tests/fixtures/declared_transport_input_for_test.c'
+        timer_extra = ROOT / 'tests/fixtures/declared_timer_input_for_test.c'
+        transport_paths = [subject.transport.HARNESS, transport_extra]
+        timer_paths = [subject.timer_component.DOUBLE, timer_extra]
+        # New declared non-Python inputs must propagate without a fixture allowlist.
+        # The real, full source closure is also enumerated by the source preflight.
+        with (mock.patch.object(subject.runtime, 'source_paths', return_value=[]),
+                mock.patch.object(subject.retained_guest.runtime, 'source_paths', return_value=[]),
+                mock.patch.object(subject.normal, 'source_paths', return_value=[]),
+                mock.patch.object(subject.transport, 'source_paths', return_value=transport_paths),
+                mock.patch.object(subject.timer_component, 'source_paths', return_value=timer_paths),
+                mock.patch.object(subject.runtime.native.base.component, 'python_closure', return_value=set())):
+            paths = subject.source_paths()
+        self.assertEqual(paths, sorted(set(paths)))
+        self.assertTrue(set(transport_paths) <= set(paths))
+        self.assertTrue(set(timer_paths) <= set(paths))
+        self.assertTrue(subject.transport.HARNESS.is_file())
+        self.assertTrue(subject.timer_component.DOUBLE.is_file())
+
+    def test_retained_guest_projection_rejects_observer_or_closure_changes(self):
+        guard = subject.retained_guest_source
+        current = (ROOT / guard.CURRENT).read_bytes()
+        self.assertEqual(guard.sha(guard.restore_original(current)), guard.ORIGINAL_SHA256)
+        for before, after in ((b'    return rows\n', b'    return []\n'),
+                (b'    paths |= set(transport.source_paths())\n', b''),
+                (guard.ADDED_SET_CHECK.encode(), b'')):
+            with self.subTest(before=before):
+                self.assertEqual(current.count(before), 1)
+                with self.assertRaises(AssertionError):
+                    guard.restore_original(current.replace(before, after))
 
     def test_full_observation_and_input_unchanged(self):
         result = subject.observe_timer(self.built, self.machine)

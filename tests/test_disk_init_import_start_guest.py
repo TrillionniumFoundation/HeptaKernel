@@ -55,6 +55,17 @@ def cases():
     return rows
 
 
+def source_paths():
+    """Freeze every prerequisite input, including the native transport harness."""
+    paths = set(runtime.source_paths()) | set(normal.source_paths())
+    paths |= set(transport.source_paths())
+    paths |= runtime.native.component.python_closure([Path(__file__).resolve()])
+    paths |= {ROOT / 'tools/disk_init_import_start_runtime.mk',
+        ROOT / '.github/workflows/native-disk-init-import-start-normal.yml',
+        ROOT / 'docs/native-disk-init-import-start-normal.md'}
+    return sorted(paths)
+
+
 def source_contract():
     observed = {}
     for name, digest in PINNED_OBSERVERS.items():
@@ -145,6 +156,7 @@ def verify_inputs(report):
     assert report['runtime_report'] == identity(report['runtime_report']['path'])
     assert report['runtime_image'] == built['executable']['image']
     assert report['source_contract'] == source_contract()
+    assert set(report['source_inputs']) == {str(path.relative_to(ROOT)) for path in source_paths()}
     for name, row in report['source_inputs'].items():
         assert not Path(name).is_absolute() and '..' not in Path(name).parts
         assert identity(ROOT / name) == row
@@ -171,12 +183,7 @@ def run(args):
         built = admit_runtime(args.runtime_report)
         report.update(runtime_image=built['executable']['image'], source_contract=source_contract(),
             native_objects=101, assembly_call_sites=33, case_plan=cases())
-        paths = set(runtime.source_paths()) | set(normal.source_paths())
-        paths |= runtime.native.component.python_closure([Path(__file__).resolve()])
-        paths |= {ROOT / 'tools/disk_init_import_start_runtime.mk',
-            ROOT / '.github/workflows/native-disk-init-import-start-normal.yml',
-            ROOT / 'docs/native-disk-init-import-start-normal.md'}
-        sources = {str(path.relative_to(ROOT)): identity(path) for path in sorted(paths)}
+        sources = {str(path.relative_to(ROOT)): identity(path) for path in source_paths()}
         for name, row in sources.items():
             target = output / 'inputs' / name
             target.parent.mkdir(parents=True, exist_ok=True)

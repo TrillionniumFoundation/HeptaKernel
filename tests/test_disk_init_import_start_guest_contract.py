@@ -57,6 +57,13 @@ class GuestContract(unittest.TestCase):
         self.assertEqual({(c['variant'], c['block_size']) for c in subject.cases()
             if c['cohort'] in ('normal', 'timer')}, {('a', 1024), ('b', 4096)})
 
+    def test_transport_non_python_inputs_are_in_the_guest_closure(self):
+        paths = subject.source_paths()
+        self.assertEqual(paths, sorted(set(paths)))
+        self.assertTrue(all(path.is_file() for path in paths))
+        self.assertIn(ROOT / 'tests/fixtures/disk_init_import_start_transport.c', paths)
+        self.assertTrue(set(subject.transport.source_paths()) <= set(paths))
+
     def test_complete_two_request_copies_and_unchanged_buffer(self):
         result = subject.observe_request(self.built, self.machine)
         self.assertEqual(result['complete_request_bytes_compared'], 214)

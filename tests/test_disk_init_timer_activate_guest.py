@@ -29,6 +29,7 @@ import test_disk_init_timer_activate_runtime_metadata as metadata
 import test_disk_init_import_start_guest as retained_guest
 import test_disk_init_timer_activate as timer_component
 import test_disk_init_import_start_transport as transport
+import check_disk_init_timer_activate_guest_source as retained_guest_source
 from test_x86_virtio_blk_legacy import QEMU_SHA256, artifact_manifest, command, executable
 
 SCHEMA = 'heptakernel.disk-init-timer-activate-normal-guest-qualification.v1'
@@ -44,9 +45,20 @@ sha, identity, write_json = support.sha, support.identity, support.write_json
 cases = retained_guest.cases
 
 
+def source_paths():
+    """Freeze complete declared prerequisite closures and the current campaign."""
+    # The pinned101 closure already includes normal and complete transport inputs.
+    paths = set(retained_guest.source_paths()) | set(runtime.source_paths())
+    paths |= set(timer_component.source_paths())
+    paths |= runtime.native.base.component.python_closure([Path(__file__).resolve()])
+    paths |= {ROOT / 'tools/disk_init_timer_activate_runtime.mk',
+        ROOT / 'docs/native-disk-init-timer-activate-image.md'}
+    return sorted(paths)
+
+
 def source_contract():
     original = retained_guest.source_contract()
-    assert identity(Path(retained_guest.__file__))['sha256'] == '4fb57e1e07191243fca16cfa6e04342db95a66f5163c29a7dd658f3bbf7f390a'
+    retained_projection = retained_guest_source.check(ROOT)
     for name, digest in PINNED_OBSERVERS.items():
         assert identity(ROOT / name)['sha256'] == digest
     assert identity(Path(timer_component.__file__))['sha256'] == '9df20ae8f3695b047921caf1ac6154680ed28431116f49ecbdf34a5dcff10baa'
@@ -59,6 +71,7 @@ def source_contract():
     assert Counter(row['cohort'] for row in cases()) == dict(normal=4, process=6, timer=4)
     return dict(schema='heptakernel.timer-activate-normal-guest-source.v1',
         original_campaign=original, retained_guest=identity(Path(retained_guest.__file__)),
+        retained_guest_source_projection=retained_projection,
         original_case_plan_and_observers_reused=True, runtime_verifier_reassigned=False,
         current_image_verifier=identity(Path(runtime.__file__)),
         timer_behavior_observer=identity(Path(timer_component.__file__)),
@@ -137,6 +150,7 @@ def verify_inputs(report):
     assert report['runtime_report'] == identity(report['runtime_report']['path'])
     assert report['runtime_image'] == built['executable']['image']
     assert report['source_contract'] == source_contract()
+    assert set(report['source_inputs']) == {str(path.relative_to(ROOT)) for path in source_paths()}
     for name, row in report['source_inputs'].items():
         assert not Path(name).is_absolute() and '..' not in Path(name).parts
         assert identity(ROOT / name) == row
@@ -163,11 +177,7 @@ def run(args):
         built = admit_runtime(args.runtime_report)
         report.update(runtime_image=built['executable']['image'], source_contract=source_contract(),
             native_objects=102, assembly_call_sites=31, case_plan=cases())
-        paths = set(runtime.source_paths()) | set(normal.source_paths())
-        paths |= runtime.native.base.component.python_closure([Path(__file__).resolve()])
-        paths |= {ROOT / 'tools/disk_init_timer_activate_runtime.mk',
-            timer_component.DOUBLE, ROOT / 'docs/native-disk-init-timer-activate-image.md'}
-        sources = {str(path.relative_to(ROOT)): identity(path) for path in sorted(paths)}
+        sources = {str(path.relative_to(ROOT)): identity(path) for path in source_paths()}
         for name, row in sources.items():
             target = output / 'inputs' / name
             target.parent.mkdir(parents=True, exist_ok=True)
