@@ -280,6 +280,22 @@ jobs:
           assert host['total_native_coordinator_calls']==966 and host['controlled_terminal_calls']==1400
           assert (transport['native_entries'],transport['controlled_terminal_calls'],
                   transport['memory_capture_entries'],transport['refusal_entries'])==(368,560,16,352)
+          assert transport['schema']=='heptakernel.disk-init-activation-start-transport.v2'
+          assert (transport['controlled_idt_calls'],transport['controlled_tss_calls'],
+                  transport['repeated_root_calls'])==(368,192,184)
+          assert transport['boot_observe_native_entries']==16 and transport['total_native_function_entries']==384
+          assert transport['boot_observe_report']==native['boot_observe_report']
+          observer=authenticated_report(transport['boot_observe_report'])
+          assert transport['boot_observe_native_object']==observer['caller']
+          assert transport['boot_observe_native_binding']['original_object_sha256']==observer['caller']['object_sha256']
+          assert transport['boot_observe_native_binding']['abi_bytes']==352
+          assert transport['boot_observe_native_binding']['metadata_records']==1
+          for key in ('complete_text_bound','complete_metadata_bound'):
+              assert transport['boot_observe_native_binding'][key] is True,key
+          assert transport['memory_rsp_observation_owned_by_hia'] is True
+          assert transport['production_transport_binding']['memory_rsp_observation_owned_by_hia'] is True
+          assert transport['memory_admission_provider_linked'] is False
+          assert transport['memory_admission_boundary_only'] is True
           activation=reports['binding']['report'];stop_binding=reports['stop-binding']['report']
           assert activation['native_object_count']==93 and activation['preserved_predecessor_objects']==92
           assert activation['current_runtime_native_object_count']==100

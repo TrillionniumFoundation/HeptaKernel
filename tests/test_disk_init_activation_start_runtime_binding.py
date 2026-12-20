@@ -65,7 +65,7 @@ def transport_controls(paths,symbols,output):
         ('idtr-width',arguments+12),('idtr-root',arguments+15),('selector',arguments+20),
         ('call-opcode',symbols['activation_start_call_site']),('native-target',symbols['activation_start_call_site']+1),
         ('status-width',returned),('status-refusal',returned+5),
-        ('rsp-capture-width',symbols['memory_rsp_capture_site']),('rsp-capture-root',symbols['memory_rsp_capture_site']+3))
+        ('rsp-capture-width',symbols['memory_rsp_capture_site']),('rsp-capture-root',symbols['memory_rsp_capture_site']+6))
     for index,path in enumerate(paths):
         raw=path.read_bytes();parsed=runtime.elf(raw);section=parsed['sections']['.text']
         for name,address in targets:
@@ -170,6 +170,14 @@ def run(runtime_report,output):
         assert binding==built['native_activation_start_binding']
         assert binding['machine_argument_words']==4 and binding['status_bits']==64
         assert binding['memory_rsp_capture_only_after_zero'] and binding['assembly_direct_terminal_calls']==0
+        observation=built['native_boot_observe_binding']['calls']['memory_rsp']
+        assert binding['memory_rsp_observation']==observation
+        assert binding['memory_rsp_observation_owned_by_hia'] is True
+        assert binding['memory_rsp_value_capture_bytes_hex']==observation['value_capture_bytes_hex']=='4889e1'
+        assert binding['memory_rsp_capture_bytes_hex']==(observation['argument_bytes_hex']+
+            observation['call_bytes_hex']+observation['status_guard_bytes_hex'])
+        assert observation['event']==2 and observation['root_bytes']==[512] and observation['status_bits']==64
+        assert observation['guard_return']==symbols['memory_arguments_site']
         policy=runtime.boot_policy_binding(*paths,symbols)
         assert policy==built['native_boot_policy_binding']
         assert policy['descriptors']['activation_coordinator']==binding

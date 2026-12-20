@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Run the exact activation transport with controlled IDT and TSS observers.
 
-The genuine coordinator executes against guarded memory. The host fixture
-returns at the memory-admission boundary; neither privileged terminal runs.
+The genuine coordinator and boot observer execute against guarded memory.
+The host fixture returns at the memory-admission boundary; neither privileged
+terminal nor the memory-admission provider runs.
 """
 from __future__ import annotations
 import argparse
@@ -23,6 +24,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_activation_start_build_support as native
+import disk_init_boot_observe_build_support as boot_observe
 from hia_object_snapshot import sealed_objects,verify_originals
 
 MASK=(1<<64)-1
@@ -37,6 +39,7 @@ def fixture_source():
     source=runtime.BOOT.read_text();first=source.index('descriptor_activate_site:')
     fragment=source[first:source.index('memory_arguments_site:',first)]
     assert fragment.count('call native_disk_init_activation_start')==1
+    assert fragment.count('call native_disk_init_boot_observe')==1
     assert 'memory_rsp_capture_site:' in fragment and 'activation_start_guard_return:' in fragment
     assert 'call native_disk_init_idt_activate' not in fragment and 'call native_disk_init_tss_activate' not in fragment
     return ('''.text
@@ -46,6 +49,8 @@ activation_start_transport_invoke:
     subq $8,%rsp
     movq %rsp,transport_entry_rsp(%rip)
 '''+fragment+'''memory_arguments_site:
+    # Boundary identity only: no memory-admission provider is linked or called.
+    .set native_disk_init_memory_admit,memory_arguments_site
     movq $1,transport_admitted(%rip)
     addq $8,%rsp
     ret
@@ -70,6 +75,7 @@ activation_state:
 transport_runtime_backing:
     .fill 32,1,0xa7
 runtime_state:
+exec_fetch_context:
     .fill 512,1,0
     .fill 32,1,0xa7
 transport_entry_rsp: .quad 0
@@ -80,17 +86,39 @@ transport_fatal_status: .quad 0
 ''').encode()
 
 
-def run(native_report,output):
+def boot_observe_native_binding(part,library):
+    text=boot_observe.text_bindings({boot_observe.EXPORT:part['caller']},library)
+    original=boot_observe.elf(Path(part['caller']['path']).read_bytes())
+    final=boot_observe.elf(Path(library).read_bytes())
+    source=original['sections']['.hia.abi'];actual=final['sections']['.hia.abi']
+    assert source['data']==actual['data']
+    assert tuple(source[key] for key in ('type','flags','alignment','size'))==(1,0,8,352)
+    assert tuple(actual[key] for key in ('type','flags','alignment','size'))==(1,0,8,352)
+    return dict(text=text,abi_bytes=actual['size'],abi_sha256=boot_observe.sha(actual['data']),
+        original_object_sha256=part['caller']['object_sha256'],complete_text_bound=True,
+        complete_metadata_bound=True,metadata_section='.hia.abi',metadata_records=1)
+
+
+def run(native_report,boot_observe_report,output):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
-    report=dict(schema='heptakernel.disk-init-activation-start-transport.v1',status='FAIL',native_entries=0,
+    report=dict(schema='heptakernel.disk-init-activation-start-transport.v2',status='FAIL',native_entries=0,
         controlled_terminal_calls=0,memory_capture_entries=0,refusal_entries=0,privileged_calls=0,
+        boot_observe_native_entries=0,
         guest_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         native_report=Path(native_report).resolve();report_bytes=native_report.read_bytes()
         receipt=dict(path=str(native_report),bytes=len(report_bytes),sha256=native.sha(report_bytes))
         part=json.loads(report_bytes);native.verify(part)
-        sources=(Path(__file__).resolve(),runtime.BOOT,DOUBLE,ROOT/'tools/build_disk_init_runtime.py')
+        boot_observe_report=Path(boot_observe_report).resolve();observe_bytes=boot_observe_report.read_bytes()
+        observe_receipt=dict(path=str(boot_observe_report),bytes=len(observe_bytes),sha256=native.sha(observe_bytes))
+        observed_part=json.loads(observe_bytes);boot_observe.verify(observed_part)
+        sources=sorted(set(native.source_paths())|set(boot_observe.source_paths())|{
+            Path(__file__).resolve(),runtime.BOOT,DOUBLE,Path(runtime.__file__).resolve(),
+            Path(runtime.observe_transport.__file__).resolve()})
         source_inputs={str(path.relative_to(ROOT)):native.identity(path) for path in sources}
+        for relative,identity in source_inputs.items():
+            raw=(ROOT/relative).read_bytes();assert native.sha(raw)==identity['sha256']
+            snapshot=output/'inputs'/relative;snapshot.parent.mkdir(parents=True,exist_ok=True);snapshot.write_bytes(raw)
         tools={name:native.identity(Path(shutil.which(name)).resolve()) for name in ('cc','ld','nm')}
         commands=[]
         def command(argv,*,pass_fds=()):
@@ -108,8 +136,9 @@ def run(native_report,output):
             '-fno-ident','-fno-asynchronous-unwind-tables','-fno-unwind-tables','-Wall','-Wextra','-Werror',
             '-c',DOUBLE,'-o',double])
         assert not command([tools['nm']['path'],'-u',double])
-        paths=[observer,double,Path(part['caller']['path'])];hashes=[native.sha(path.read_bytes()) for path in paths]
-        assert hashes[-1]==part['caller']['object_sha256']
+        paths=[observer,double,Path(part['caller']['path']),Path(observed_part['caller']['path'])]
+        hashes=[native.sha(path.read_bytes()) for path in paths]
+        assert hashes[-2:]==[part['caller']['object_sha256'],observed_part['caller']['object_sha256']]
         assert not set(map(str,paths))&{row['path'] for row in part['terminals'].values()}
         with sealed_objects(paths,hashes) as sealed:
             command([tools['ld']['path'],'-shared','-Bsymbolic','--no-undefined','-z','noexecstack',
@@ -120,6 +149,19 @@ def run(native_report,output):
         binding=runtime.activation_start_binding(library,library,symbols)
         native_binding=native.contract.linked_binding(Path(part['caller']['path']).read_bytes(),library,
             imports=native.IMPORTS,exports=native.EXPORTS)
+        observe_binding=boot_observe_native_binding(observed_part,library)
+        observed=binding['memory_rsp_observation']
+        assert observed==runtime.boot_observe_site_binding(library,library,symbols,'memory_rsp')
+        assert observed['event']==2 and observed['root_bytes']==[512] and observed['status_bits']==64
+        assert observed['value_capture_bytes_hex']=='4889e1' and observed['guard_return']==symbols['memory_arguments_site']
+        assert binding['memory_rsp_observation_owned_by_hia'] is True
+        assert symbols['exec_fetch_context']==symbols['runtime_state']==symbols['transport_runtime_backing']+32
+        assert symbols['activation_state']==symbols['transport_observation_backing']+32
+        assert symbols['native_disk_init_memory_admit']==symbols['memory_arguments_site']
+        observed_text=observe_binding['text'][boot_observe.EXPORT]
+        ranges=sorted(((native_binding['base'],native_binding['base']+native_binding['bytes']),
+            (observed_text['text_base'],observed_text['text_base']+observed_text['text_bytes'])))
+        assert ranges[0][1]<=ranges[1][0]
         subject=C.CDLL(str(library));entry=subject.activation_start_transport_invoke
         entry.argtypes=[];entry.restype=C.c_uint64
         subject.configure.argtypes=[C.c_void_p,C.c_uint64,C.c_uint64];subject.configure.restype=None
@@ -159,6 +201,7 @@ def run(native_report,output):
                             struct.pack_into('<Q',wanted_runtime,232,values['entry_rsp'].value)
                             assert values['admitted'].value==1 and values['fatal'].value==values['fatal_status'].value==0
                             report['memory_capture_entries']+=1
+                            report['boot_observe_native_entries']+=1
                         else:
                             assert values['admitted'].value==0 and values['fatal'].value==1 and values['fatal_status'].value==expected
                             report['refusal_entries']+=1
@@ -166,16 +209,23 @@ def run(native_report,output):
                         assert bytes(runtime_root)==GUARD+wanted_runtime+GUARD
                         report['controlled_terminal_calls']+=len(events)
                         traces.append(dict(idt_status=idt_status,tss_status=tss_status,repeat=repeat,
+                            boot_observe_native_entries=int(expected==0),
                             before_observation=before.hex(),after_observation=after.hex(),
                             before_runtime=bytes(before_runtime).hex(),after_runtime=bytes(wanted_runtime).hex(),
                             result=result,observations=actual,telemetry={name:value.value for name,value in values.items()}))
                         before, before_runtime=after,bytes(wanted_runtime)
         assert (report['native_entries'],report['controlled_terminal_calls'],report['memory_capture_entries'],report['refusal_entries'])==(368,560,16,352)
+        assert report['boot_observe_native_entries']==report['memory_capture_entries']==16
         assert C.string_at(base+text['address'],text['size'])==text['data'] and C.string_at(idtr,10)==b'\x5a'*10
         native.verify(part)
+        boot_observe.verify(observed_part)
         assert native_report.read_bytes()==report_bytes and native.identity(native_report)==receipt
+        assert boot_observe_report.read_bytes()==observe_bytes and native.identity(boot_observe_report)==observe_receipt
+        assert boot_observe_native_binding(observed_part,library)==observe_binding
         assert fixture_source()==raw
-        for relative,identity in source_inputs.items():assert native.identity(ROOT/relative)==identity
+        for relative,identity in source_inputs.items():
+            assert native.identity(ROOT/relative)==identity
+            assert native.sha((output/'inputs'/relative).read_bytes())==identity['sha256']
         for identity in tools.values():assert native.identity(identity['path'])==identity
         for path,digest in zip(paths,hashes,strict=True):assert native.sha(path.read_bytes())==digest
         trace_path=output/'traces.json';trace_path.write_text(json.dumps(traces,indent=2,sort_keys=True)+'\n')
@@ -183,6 +233,11 @@ def run(native_report,output):
             fixture_source=native.identity(source),fixture_observer=native.identity(observer),
             controlled_terminals=native.identity(double),library=native.identity(library),traces=native.identity(trace_path),
             seed=native.identity(output/'seed.bin'),native_object=part['caller'],native_binding=native_binding,
+            boot_observe_report=observe_receipt,boot_observe_native_object=observed_part['caller'],
+            boot_observe_native_binding=observe_binding,memory_rsp_observation_owned_by_hia=True,
+            total_native_function_entries=report['native_entries']+report['boot_observe_native_entries'],
+            memory_admission_provider_linked=False,memory_admission_boundary_only=True,
+            memory_admission_boundary_symbol='native_disk_init_memory_admit',
             production_transport_binding=binding,production_transport_copied_verbatim=True,
             payload_bytes_compared=368*544,guard_bytes_compared=368*128,controlled_idt_calls=368,controlled_tss_calls=192,
             repeated_root_calls=184,full_terminal_result_bits=64,idtr_scalar=idtr,selector_scalar=0x20,
@@ -200,9 +255,11 @@ def run(native_report,output):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--native-report',type=Path,required=True)
+    parser.add_argument('--boot-observe-report',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
-    args=parser.parse_args();report=run(args.native_report,args.output)
-    print(json.dumps({name:report[name] for name in ('status','native_entries','controlled_terminal_calls','memory_capture_entries','refusal_entries')}))
+    args=parser.parse_args();report=run(args.native_report,args.boot_observe_report,args.output)
+    print(json.dumps({name:report[name] for name in ('status','native_entries','boot_observe_native_entries',
+        'total_native_function_entries','controlled_terminal_calls','memory_capture_entries','refusal_entries')}))
 
 
 if __name__=='__main__':main()

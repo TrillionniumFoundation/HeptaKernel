@@ -114,6 +114,40 @@ NMI/reentry, SMP, general scheduling, compiler correctness and full Linux
 compatibility remain outside this bounded migration. Whole-Linux acceptance
 remains `HOLD`.
 
+## Current boot-observe transport compatibility
+
+The current 100-object runtime retains the historical 93-object activation
+layer above. Its successful activation boundary now captures the caller's RSP
+in RCX and calls the original `native_disk_init_boot_observe` object with event
+2 and the existing 512-byte `exec_fetch_context` view. That view is the same
+allocation as `runtime_state`. The observer owns the eight-byte publication at
+offset 232. The architecture bridge checks the complete returned u64 before
+entering memory admission.
+
+`activation_start_binding` authenticates the entire 34-byte observation bridge,
+including its argument setup, exact call target and full-width refusal branch,
+in both ELF containers. The original 81 rejection controls remain mandatory;
+the observation-root displacement control now addresses its actual location
+in the LEA instruction. The shared observation parser accepts both original
+ELF64 and ELF32 image containers without changing the instruction contract.
+
+The v2 activation transport campaign links the authenticated original activation
+caller and boot observer alongside the unchanged controlled IDT/TSS observers.
+It copies the complete current production fragment, binds both native texts,
+and preserves the activation `.hia.babi` metadata plus the observer's exact
+352-byte `.hia.abi` section. Its host allocation gives `exec_fetch_context` and
+`runtime_state` the same address. The `native_disk_init_memory_admit` symbol is
+an explicit alias of the harness return boundary; no memory-admission provider
+is linked or executed in this campaign.
+
+The original counts retain their meanings: 368 activation entries, 560
+controlled terminal calls (368 IDT and 192 TSS), 16 successful RSP captures,
+352 activation refusals and 184 repeated-root calls. The 16 genuine observer
+entries are reported separately, for 384 total native function entries. Full
+activation and runtime payload comparisons, both roots' guards, original
+compiler/object identities and loaded native text checks remain mandatory.
+This host campaign does not execute either privileged terminal or a guest.
+
 ## Reproduction
 
 Use the existing released bootcall compiler and the original locked compiler
@@ -126,6 +160,23 @@ python3 -B tests/disk_init_activation_start_build_support.py \
   --kernel-compiler-dir build/kernel-compiler \
   --output build/disk-init-activation-start-component
 ```
+
+The current transport also requires a separately built and authenticated boot
+observer component. Use the original released disjoint and core compilers:
+
+```sh
+python3 -B tests/disk_init_boot_observe_build_support.py \
+  --core-compiler build/core-compiler/native-compiler \
+  --disjoint-compiler-dir build/disjoint-compiler \
+  --output build/disk-init-boot-observe-component
+python3 -B tests/test_disk_init_activation_start_transport.py \
+  --native-report build/disk-init-activation-start-component/report.json \
+  --boot-observe-report build/disk-init-boot-observe-component/report.json \
+  --output build/disk-init-activation-start-transport
+```
+
+The existing `test-disk-init-activation-start-transport` Make target resolves
+both component reports from the current authenticated runtime image.
 
 The native runtime layer exposes `build`, `verify_build`,
 `read_preserved_runtime`, `bootcall_inputs`, `activation_start_text_binding` and

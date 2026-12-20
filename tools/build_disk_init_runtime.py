@@ -1666,7 +1666,7 @@ def stop_report_binding(linked,boot,symbols):
 
 
 def activation_start_binding(linked,boot,symbols):
-    """Bind one activation owner, a full-width refusal and the original RSP capture."""
+    """Bind activation, its full-width refusal and the complete HIA RSP observation."""
     site=symbols['activation_start_arguments_site']
     assert site==symbols['descriptor_activate_site']
     arguments=(b'\x48\x8d\x3d'+struct.pack('<i',symbols['activation_state']-(site+7))+
@@ -1679,7 +1679,9 @@ def activation_start_binding(linked,boot,symbols):
     guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+9))
     capture=symbols['memory_rsp_capture_site']
     assert returned+len(guard)==symbols['activation_start_guard_return']==symbols['descriptor_activate_return']==capture
-    observed=b'\x48\x89\x25'+struct.pack('<i',symbols['runtime_state']+232-(capture+7))
+    observation=boot_observe_site_binding(linked,boot,symbols,'memory_rsp')
+    observed=bytes.fromhex(observation['argument_bytes_hex']+observation['call_bytes_hex']+
+        observation['status_guard_bytes_hex'])
     assert capture+len(observed)==symbols['memory_arguments_site']
     names=('activation_start_arguments_site','descriptor_activate_site','activation_start_call_site',
         'activation_start_call_return','activation_start_guard_return','descriptor_activate_return',
@@ -1699,6 +1701,8 @@ def activation_start_binding(linked,boot,symbols):
         terminal_exports=[native.EXPORTS['idt_activate'],native.EXPORTS['tss_activate']],
         argument_bytes_hex=arguments.hex(),call_bytes_hex=call.hex(),
         status_guard_bytes_hex=guard.hex(),memory_rsp_capture_bytes_hex=observed.hex(),
+        memory_rsp_value_capture_bytes_hex=observation['value_capture_bytes_hex'],
+        memory_rsp_observation=observation,memory_rsp_observation_owned_by_hia=True,
         observation_root_bytes=32,idtr_scalar=symbols['idt_ptr'],selector_scalar=0x20,
         machine_argument_words=4,status_bits=64,terminal_status_bits=64,
         observation_count_and_status_owned_by_hia=True,assembly_observation_publications=False,
