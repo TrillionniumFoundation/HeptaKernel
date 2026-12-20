@@ -1,0 +1,363 @@
+{
+  "schema": "heptakernel.task-waitid-siginfo-normal-abi.v1",
+  "version": 1,
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/task_waitid_siginfo_normal.hepta",
+  "source_sha256": "b2c0ec6a185455f2064b613a41a2b2327118806e227282edc78656ca361bc58d",
+  "source_author": "tools/author_task_waitid_siginfo_normal.py",
+  "exports": [
+    {
+      "name": "native_task_waitid_siginfo_normal",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        32,
+        128,
+        128
+      ],
+      "register_words": 6,
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  ],
+  "imports": [],
+  "functions": [
+    "native_task_waitid_siginfo_normal",
+    "wsi_context_valid",
+    "wsi_result_check",
+    "wsi_event_valid",
+    "wsi_publish",
+    "wsi_read64",
+    "wsi_write32"
+  ],
+  "graph": {
+    "expected_objects": 1,
+    "expected_abi_records": 1,
+    "expected_external_relocations": 0,
+    "expected_complete_exports": 1,
+    "expected_metadata_bytes": 352,
+    "object_capacity": 24,
+    "ordinary_contract": 1,
+    "source_derived_expectations_only": true,
+    "native_graph_measured": false
+  },
+  "context": {
+    "bytes": 32,
+    "word_bytes": 8,
+    "byte_order": "little",
+    "words": [
+      "version_1",
+      "previous_component_status_u64",
+      "child_uid_u64",
+      "reserved_0"
+    ],
+    "offsets": {
+      "version_1": 0,
+      "previous_component_status_u64": 8,
+      "child_uid_u64": 16,
+      "reserved_0": 24
+    },
+    "previous_component_status": "Must equal full-u64 zero. Every other bit pattern returns formatter -11 after shape checks and before any result/READY payload read.",
+    "uid": "Require full-u64 value in [0,4294967295]. High bits are rejected, never masked. Required even for no-event and BLOCK records; used in output only for a normal event.",
+    "provenance": "Caller supplies the actual immediately preceding normal-step component return and the externally sourced child UID. This typed data contract does not authenticate either scalar."
+  },
+  "input_result": {
+    "bytes": 128,
+    "word_bytes": 8,
+    "byte_order": "little",
+    "source": "src/task_waitid_normal_step.hepta",
+    "source_git_blob": "344b3160476c70b63f87a61e517b56ee55fdb322",
+    "source_sha256": "ed8241250a392f968d0b5d9b6123ff629d21d800a9e0ab569d84655d367e8a1a",
+    "abi": "compatibility/task-waitid-normal-step-abi.json",
+    "abi_git_blob": "89b8e785ae0cb1dcd9fcde60e42bed901a2ae3bf",
+    "abi_sha256": "d1035b28befe229e08999bf3e56f435f2e2b4eae33a8b209f3d42045eec41bcb",
+    "magic_ascii": "HIAWID01",
+    "magic_hex": "0x3130444957414948",
+    "words": [
+      "ready_magic",
+      "version_1",
+      "bytes_128",
+      "owner_disposition",
+      "return_result_present",
+      "planned_linux_result_u64",
+      "event_present",
+      "normal_event_code",
+      "child_pid",
+      "exit_code",
+      "encoded_wait_status",
+      "event_consumed",
+      "observation_only",
+      "registry_epoch_after",
+      "event_epoch",
+      "reserved_0"
+    ],
+    "offsets": {
+      "ready_magic": 0,
+      "version_1": 8,
+      "bytes_128": 16,
+      "owner_disposition": 24,
+      "return_result_present": 32,
+      "planned_linux_result_u64": 40,
+      "event_present": 48,
+      "normal_event_code": 56,
+      "child_pid": 64,
+      "exit_code": 72,
+      "encoded_wait_status": 80,
+      "event_consumed": 88,
+      "observation_only": 96,
+      "registry_epoch_after": 104,
+      "event_epoch": 112,
+      "reserved_0": 120
+    },
+    "dispositions": {
+      "BLOCK_PENDING": 0,
+      "NOHANG_NO_EVENT": 1,
+      "NO_ELIGIBLE_CHILD": 2,
+      "NORMAL_CHILD_RESULT": 3
+    },
+    "source_is_unmodified": true
+  },
+  "output": {
+    "bytes": 128,
+    "byte_order": "little",
+    "target_abi": "Linux x86_64 LP64 siginfo_t waitid six-field update",
+    "word_write_bytes": 4,
+    "fields": [
+      {
+        "name": "si_signo",
+        "offset": 0,
+        "event_value": 17,
+        "no_event_value": 0
+      },
+      {
+        "name": "si_errno",
+        "offset": 4,
+        "event_value": 0,
+        "no_event_value": 0
+      },
+      {
+        "name": "si_code",
+        "offset": 8,
+        "event_value": 1,
+        "no_event_value": 0
+      },
+      {
+        "name": "si_pid",
+        "offset": 16,
+        "event_value": "validated child_pid",
+        "no_event_value": 0
+      },
+      {
+        "name": "si_uid",
+        "offset": 20,
+        "event_value": "validated context child_uid_u64",
+        "no_event_value": 0
+      },
+      {
+        "name": "si_status",
+        "offset": 24,
+        "event_value": "validated exit_code, not encoded_wait_status",
+        "no_event_value": 0
+      }
+    ],
+    "written_byte_count_on_success": 24,
+    "written_ranges": [
+      [
+        0,
+        12
+      ],
+      [
+        16,
+        12
+      ]
+    ],
+    "preserved_ranges": [
+      [
+        12,
+        4
+      ],
+      [
+        28,
+        100
+      ]
+    ],
+    "preserved_byte_count_on_success": 104,
+    "preserved_byte_count_on_nonzero_return": 128,
+    "no_whole_buffer_clear": true,
+    "no_write_outside_declared_extent": true
+  },
+  "check_order": [
+    "all_three_exact_full_width_root_lengths",
+    "full_u64_previous_component_status_zero_before_reading_result",
+    "context_version_1_reserved_0_and_full_u32_uid",
+    "full_16_word_result_consistency",
+    "valid_BLOCK_rejected_as_no_completed_Linux_result",
+    "six_infallible_fixed_bound_u32_writes_and_zero_component_return"
+  ],
+  "component_status": {
+    "formatted_completed_result": 0,
+    "bad_shape_context_or_result": -22,
+    "previous_component_status_nonzero": -11,
+    "valid_block_pending": -11,
+    "error_encoding": "two's-complement u64",
+    "return_is_linux_waitid_result": false,
+    "planned_linux_result_preserved": "The separate result word at offset40 remains read-only. Formatter0 also applies when that Linux result is -ECHILD; formatter -11 means no formatting publication, not a replacement Linux return."
+  },
+  "validation": {
+    "common": {
+      "ready_magic_exact": true,
+      "version": 1,
+      "bytes": 128,
+      "reserved": 0,
+      "disposition_range": [
+        0,
+        3
+      ],
+      "observation_only_range": [
+        0,
+        1
+      ],
+      "registry_epoch_after": "full-u64 nonzero",
+      "return_result_present": "0 iff BLOCK0, otherwise1",
+      "planned_linux_result": "full-u64 -10 iff NO_ELIGIBLE_CHILD2, otherwise0",
+      "event_present_and_normal_code": "1 iff NORMAL_CHILD_RESULT3, otherwise0",
+      "event_consumed": "1 iff NORMAL_CHILD_RESULT3 and observation_only0, otherwise0"
+    },
+    "normal_event": {
+      "child_pid_range": [
+        1,
+        2147483647
+      ],
+      "exit_code_range": [
+        0,
+        255
+      ],
+      "encoded_wait_status": "exact full-u64 exit_code*256; high or low extra bits are rejected",
+      "event_epoch": "full-u64 >0 and <=registry_epoch_after",
+      "consuming_epoch": "if observation_only0, require event_epoch<registry_epoch_after",
+      "maximum_epoch_observation": "UINT64_MAX registry/event observation remains valid; no consuming headroom requirement is imposed on observation."
+    },
+    "no_event": {
+      "zero_fields": [
+        "child_pid",
+        "exit_code",
+        "encoded_wait_status",
+        "event_epoch",
+        "event_consumed"
+      ],
+      "observation_only": "0 or1 remains meaningful even without an event",
+      "NOHANG_NO_EVENT": "return-present1/Linux-result0, writes all six fields to0",
+      "NO_ELIGIBLE_CHILD": "return-present1/Linux-result-10, still writes all six fields to0, including si_errno",
+      "BLOCK_PENDING": "return-present0/Linux-placeholder0; after full consistency checks return formatter-11 and preserve all128 output bytes"
+    }
+  },
+  "ownership": {
+    "fully_allocated_stable_roots": true,
+    "read_roots_unchanged": true,
+    "output_disjoint_from_both_read_roots": true,
+    "read_roots_may_alias_each_other": true,
+    "minimum_data_alignment_bytes": 1,
+    "serialized_exclusive_output_ownership_required": true,
+    "real_user_pointer_accepted": false
+  },
+  "publication": {
+    "all_refusal_branches_precede_any_store": true,
+    "only_mutation_function": "wsi_write32",
+    "byte_stores_per_field": 4,
+    "field_calls": 6,
+    "write_order": [
+      "si_signo",
+      "si_errno",
+      "si_code",
+      "si_pid",
+      "si_uid",
+      "si_status"
+    ],
+    "post_write_error_branch": false,
+    "checked_shift_counts": "read64 0..56, write32 0..24; input-dependent status multiplication wraps for rejection comparison only and is separately range-checked",
+    "concurrent_multiword_atomicity": false,
+    "hard_fault_rollback": false
+  },
+  "scope": {
+    "ordinary_typed_buffer_component": true,
+    "normal_terminal_events_only": true,
+    "formats_normal_NOHANG_and_ECHILD_records": true,
+    "actual_siginfo_user_copyout": false,
+    "user_address_validation": false,
+    "permission_or_fault_probe": false,
+    "rusage_copyout": false,
+    "nullable_user_pointer_abi": false,
+    "earlier_rusage_copy_failure_modeled": false,
+    "task_uid_authenticated": false,
+    "previous_component_status_authenticated": false,
+    "pid_or_task_authority_authenticated": false,
+    "real_task_creation_or_exit": false,
+    "owner_ledger_consumption": false,
+    "scheduler_block_wake": false,
+    "pidfd_or_group_selection": false,
+    "stopped_continued_signaled_ptrace_events": false,
+    "default_runtime": false,
+    "default_syscall_247": false,
+    "default_x32_syscall_529": false,
+    "old_wait4_or_owner_changed": false,
+    "compiler_policy_changed": false,
+    "standalone_stack_reservation": 65536,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096,
+    "full_runtime_stack_proof": false,
+    "full_linux_acceptance": "HOLD"
+  },
+  "linux_primary": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "files": [
+      {
+        "path": "kernel/exit.c",
+        "git_blob": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399",
+        "bytes": 51385,
+        "sha256": "f544201997253c81d5446dec93eba74aa588efacacb05d3415ddf736d2642a68"
+      },
+      {
+        "path": "include/uapi/asm-generic/siginfo.h",
+        "git_blob": "5a1ca43b5fc60623d9c229f91447f83460bf77b1",
+        "bytes": 10783,
+        "sha256": "22b270974fa6db12d9278a58bf412411f15c2c4e90ad861e4e0e54e662356e52"
+      }
+    ],
+    "rules": [
+      "wait_task_zombie out_info: normal cause CLD_EXITED, status>>8, child pid and namespace-mapped uid",
+      "SYSCALL_DEFINE5(waitid): aggregate-zero info; positive internal PID sets SIGCHLD and normalizes err0; error/zero path still reaches six unsafe_put_user operations for nonnull accessible infop, absent an earlier rusage error",
+      "Linux x86_64 LP64 six u32 offsets0,4,8,16,20,24; the other104 bytes are not written by these operations"
+    ],
+    "no_kernel_execution_claim": true
+  },
+  "released_contract_sources": [
+    {
+      "path": "tools/hia_link_disjoint_overlay.py",
+      "git_blob": "53524b17d126dce551c69d81f4610210a2629d6a"
+    },
+    {
+      "path": "tests/hia_link_disjoint_support.py",
+      "git_blob": "e00a0119928c44bda4d21f78202accb6bc705177"
+    },
+    {
+      "path": "src/task_waitid_normal_step.hepta",
+      "git_blob": "344b3160476c70b63f87a61e517b56ee55fdb322"
+    }
+  ],
+  "qualification_required": [
+    "fresh unchanged released-disjoint two-generation compilation with empty PATH",
+    "complete one-object metadata, text, symbol and zero-external-relocation binding; original admission/link validators unchanged",
+    "complete exported stack graph under65536 and3*(bound+8)+4096 gate",
+    "exact full-buffer guards/tails and all104 untouched bytes checked, including prior-status-old-READY and BLOCK preservation",
+    "independent model boundary/whole-u64 cases and discriminating normal-return source controls",
+    "comparison with retained executing-host Linux six-field observations only after independently qualified reference records exist; no pinned-guest or default-route credit"
+  ]
+}

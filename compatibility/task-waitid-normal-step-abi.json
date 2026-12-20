@@ -1,0 +1,421 @@
+{
+  "schema": "heptakernel.task-waitid-normal-step-abi.v1",
+  "version": 1,
+  "source": "src/task_waitid_normal_step.hepta",
+  "source_sha256": "ed8241250a392f968d0b5d9b6123ff629d21d800a9e0ab569d84655d367e8a1a",
+  "source_author": "tools/author_task_waitid_normal_step.py",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "exports": [
+    {
+      "name": "native_task_waitid_normal_step",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        544
+      ],
+      "register_words": 6,
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  ],
+  "imports": [
+    {
+      "name": "native_task_waitid_admit",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        24,
+        32
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "direct_call_sites": 1
+    },
+    {
+      "name": "native_task_wait_plan",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        288
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "direct_call_sites": 1
+    },
+    {
+      "name": "native_task_wait_consume",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        288,
+        128,
+        32
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "direct_call_sites": 1
+    },
+    {
+      "name": "native_task_wait_observe",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        32
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "direct_call_sites": 1
+    }
+  ],
+  "graph": {
+    "objects": 3,
+    "abi_records": 11,
+    "external_relocations": 4,
+    "object_capacity": 24,
+    "new_caller_objects": 1,
+    "preserved_complete_provider_objects": 2,
+    "caller_abi_records": 5,
+    "provider_abi_records": [
+      1,
+      5
+    ],
+    "metadata_bytes_by_object": [
+      1632,
+      352,
+      1632
+    ],
+    "complete_metadata_bytes": 3616,
+    "complete_export_count": 7
+  },
+  "raw_request": {
+    "bytes": 64,
+    "words": [
+      "raw_which",
+      "raw_upid",
+      "raw_options",
+      "version_1",
+      "expected_registry_epoch",
+      "parent_pid",
+      "parent_incarnation",
+      "reserved_0"
+    ],
+    "full_u64_control_fields": [
+      "version_1",
+      "expected_registry_epoch",
+      "parent_pid",
+      "parent_incarnation",
+      "reserved_0"
+    ],
+    "low32_normalized_fields": [
+      "raw_which",
+      "raw_upid",
+      "raw_options"
+    ],
+    "raw_user_pointer_arguments_not_in_contract": [
+      "infop",
+      "rusage"
+    ],
+    "word_bytes": 8,
+    "byte_order": "little",
+    "offsets": {
+      "raw_which": 0,
+      "raw_upid": 8,
+      "raw_options": 16,
+      "version_1": 24,
+      "expected_registry_epoch": 32,
+      "parent_pid": 40,
+      "parent_incarnation": 48,
+      "reserved_0": 56
+    }
+  },
+  "workspace": {
+    "bytes": 544,
+    "public_result": [
+      0,
+      128
+    ],
+    "private_admission": [
+      128,
+      32
+    ],
+    "private_canonical_request": [
+      160,
+      64
+    ],
+    "private_plan": [
+      224,
+      288
+    ],
+    "private_owner_reply": [
+      512,
+      32
+    ],
+    "private_scratch_bytes": 416,
+    "private_plan_ready_offset": 224
+  },
+  "public_result": {
+    "bytes": 128,
+    "word_bytes": 8,
+    "byte_order": "little",
+    "magic_ascii": "HIAWID01",
+    "magic_hex": "0x3130444957414948",
+    "words": [
+      "ready_magic",
+      "version_1",
+      "bytes_128",
+      "owner_disposition",
+      "return_result_present",
+      "planned_linux_result_u64",
+      "event_present",
+      "normal_event_code",
+      "child_pid",
+      "exit_code",
+      "encoded_wait_status",
+      "event_consumed",
+      "observation_only",
+      "registry_epoch_after",
+      "event_epoch",
+      "reserved_0"
+    ],
+    "dispositions": {
+      "BLOCK_PENDING": 0,
+      "NOHANG_NO_EVENT": 1,
+      "NO_ELIGIBLE_CHILD": 2,
+      "NORMAL_CHILD_RESULT": 3
+    },
+    "return_result_present": "1 unless disposition is BLOCK_PENDING; a BLOCK placeholder zero is not a completed syscall result.",
+    "planned_linux_result": "-ECHILD for NO_ELIGIBLE_CHILD; zero otherwise, with return_result_present governing availability. This is before any future copyout.",
+    "event_fields": "event_present, normal_event_code=CLD_EXITED(1), child_pid, exit_code, encoded_wait_status and event_epoch are nonzero-capable only for NORMAL_CHILD_RESULT; otherwise all are zero.",
+    "exit_code": "(encoded_wait_status >> 8) & 255",
+    "event_consumed": "1 exactly when disposition is NORMAL_CHILD_RESULT and the canonical WNOWAIT bit is absent.",
+    "observation_only": "1 exactly when WNOWAIT is present, independent of disposition.",
+    "registry_epoch_after": "Full current ledger word at offset16 after successful owner operation.",
+    "event_epoch": "For a normal event, original ledger word at offset96; the pinned consume provider preserves this field. Never substitute registry_epoch_after.",
+    "is_linux_siginfo": false,
+    "uid_not_in_result": true,
+    "ready_written_last": true,
+    "current_zero_component_return_required": true,
+    "offsets": {
+      "ready_magic": 0,
+      "version_1": 8,
+      "bytes_128": 16,
+      "owner_disposition": 24,
+      "return_result_present": 32,
+      "planned_linux_result_u64": 40,
+      "event_present": 48,
+      "normal_event_code": 56,
+      "child_pid": 64,
+      "exit_code": 72,
+      "encoded_wait_status": 80,
+      "event_consumed": 88,
+      "observation_only": 96,
+      "registry_epoch_after": 104,
+      "event_epoch": 112,
+      "reserved_0": 120
+    }
+  },
+  "supported_subset": {
+    "which_low32": [
+      0,
+      1
+    ],
+    "selectors": {
+      "P_ALL": 0,
+      "P_PID": 1
+    },
+    "options_low32": [
+      4,
+      5,
+      16777220,
+      16777221
+    ],
+    "required_event": "WEXITED only",
+    "optional_options": [
+      "WNOHANG",
+      "WNOWAIT"
+    ],
+    "valid_but_unsupported": "P_PGID, P_PIDFD, WSTOPPED, WCONTINUED, __WNOTHREAD, __WALL, __WCLONE and any valid combination outside the exact admitted option list return -95 after scalar admission.",
+    "canonical_owner_options_mask_hex": "0x01000001",
+    "WNOWAIT_preserved": true,
+    "P_ALL_uses_normalized_zero_pid": true
+  },
+  "check_order": [
+    "all_three_exact_full_width_shapes",
+    "raw_full_width_version_and_reserved",
+    "unchanged_waitid_scalar_admission_on_first_24_bytes",
+    "valid_but_unsupported_selector_or_options",
+    "stage_complete_canonical_request_and_invalidate_private_plan_READY",
+    "WNOWAIT_observe_OR_original_plan_then_consume",
+    "infallible_fixed_bound_normalization_and_publication"
+  ],
+  "component_status": {
+    "completed_private_operation": 0,
+    "bad_shape_or_raw_format": -22,
+    "invalid_scalar_arguments": "Forward native_task_waitid_admit's full-u64 refusal unchanged.",
+    "valid_but_unsupported_component_scope": -95,
+    "owner_refusals": "Forward the selected original owner entry's full-u64 refusal unchanged, including invalid ledger -5, stale authority -11 and consuming epoch exhaustion -75.",
+    "planned_Linux_result_separate": true
+  },
+  "protocol": {
+    "admission": "Borrow read[0,24) from raw and mut[128,160) from work; call original admission once; end both loans before checking status. Nonzero status returns immediately without reading retained admission output.",
+    "canonical": "Version1, full expected epoch/parent/incarnation, admitted selector0/1 and normalized PID, options retaining WNOWAIT|WNOHANG, reserved0. WEXITED becomes the explicit normal-terminal-event scope; its absence or additional event classes are never silently accepted.",
+    "observe": "Borrow canonical read[160,224), full ledger read[0,128), and reply mut[512,544); invoke native_task_wait_observe once; end all loans before branching.",
+    "consume": "Borrow canonical read[160,224), full ledger read[0,128), and plan mut[224,512); invoke native_task_wait_plan. Only its zero return permits borrowing plan read[224,512) and reply mut[512,544) for native_task_wait_consume with the original mutable ledger.",
+    "publication": "Only a zero terminal owner return reaches normalization. All public128 fields are written deterministically, with READY at offset0 written last. No component-error branch follows successful consumption; every later read, shift and write has a fixed shape-proven bound.",
+    "event_epoch": "The pinned consume provider writes ledger104,80,16 only and preserves ledger96 and original status/identities. Public104 is the current registry epoch; public112 is the separately retained event epoch only for a normal event.",
+    "failure": "Every nonzero component return preserves complete ledger128 and public work[0,128). Raw64 is always unchanged. Private work[128,544) may change, including admitted scalars, canonical request and private READY invalidation; it is not a caller-visible result ABI.",
+    "ownership": "All roots are fully allocated and stable. Raw is disjoint from both mutable roots; ledger and work are disjoint. External owner supplies authenticated parent/current-task provenance and serialized exclusive live-ledger ownership through the entire call.",
+    "authority": "Only current component return0 authorizes the newly published private result. Retained old READY/output after refusal grants no authority. BLOCK_PENDING has no completed Linux return and requires later scheduler integration.",
+    "limits": "No concurrent multiword atomicity, hard-fault rollback, user-pointer validation, resource teardown, physical reaping, or output-copy rollback is claimed."
+  },
+  "providers": {
+    "admission": {
+      "source": "src/task_waitid_admit.hepta",
+      "source_git_blob": "62b7bbb920d67f83883411a972b06762e637e836",
+      "source_sha256": "167b7ecd6947926a0de50e2c55d3462fd6dac10bb6a23115f7c1d78bf63a10c8",
+      "abi": "compatibility/task-waitid-admit-abi.json",
+      "abi_git_blob": "f41a67242fdf1c9b812bd42d8b58e7a02d2bdd47",
+      "abi_sha256": "d1eb145d1fce3a2e98e4ccb6aa7ab5d77853cbaf17b6913fc74128596599efe8",
+      "complete_exports": [
+        "native_task_waitid_admit"
+      ],
+      "exported_record_count": 1,
+      "metadata_bytes": 352
+    },
+    "owner": {
+      "source": "src/task_terminal_wait.hepta",
+      "source_git_blob": "34e801b1c9819ac3cfe5e5dd9c0c5ab02d364e0b",
+      "source_sha256": "324dac6112cd2663664f009e821ac5b874db9b4283a807c8f185a32d5d02ba3c",
+      "abi": "compatibility/task-terminal-wait-abi.json",
+      "abi_git_blob": "74cdd959c445bde0ea8c8532301e4bd65f65be44",
+      "abi_sha256": "e731e551d1b429972f4e4ecdbd69120c72e1869a5074f59a8d106fae04d14298",
+      "interface_revision": 2,
+      "complete_exports": [
+        "native_task_normal_terminal_publish",
+        "native_task_wait_plan",
+        "native_task_wait_plan_validate",
+        "native_task_wait_consume",
+        "native_task_wait_observe"
+      ],
+      "exported_record_count": 5,
+      "metadata_bytes": 1632
+    },
+    "qualification": "Build must bind both complete unchanged provider objects, metadata and text through independently verified native receipts. These source identities are not native execution receipts."
+  },
+  "scope": {
+    "ordinary_typed_buffer_component": true,
+    "normal_terminal_events_only": true,
+    "canonical_WNOWAIT_observation": true,
+    "logical_event_consumption_via_existing_owner": true,
+    "default_runtime": false,
+    "default_syscall_247": false,
+    "default_x32_syscall_529": false,
+    "default_wait4_changed": false,
+    "actual_frame_or_parent_authentication": false,
+    "actual_task_creation": false,
+    "actual_terminal_event_publication": false,
+    "physical_resource_release": false,
+    "actual_user_copyout": false,
+    "actual_rusage_copyout": false,
+    "complete_siginfo": false,
+    "uid_known": false,
+    "pidfd_lookup": false,
+    "process_group_selectors": false,
+    "thread_group_wait_flags": false,
+    "signals_stops_continued_ptrace": false,
+    "scheduler_block_wake": false,
+    "concurrent_atomic_ownership": false,
+    "pid_or_slot_reuse": false,
+    "standalone_stack_reservation": 65536,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096,
+    "full_linux_acceptance": "HOLD"
+  },
+  "linux_primary": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "rules": [
+      "kernel_waitid_prepare scalar admission",
+      "wait_task_zombie normal-event cause/status and WNOWAIT path",
+      "SYSCALL_DEFINE5(waitid) positive event return normalization before copyout"
+    ],
+    "files": [
+      {
+        "path": "kernel/exit.c",
+        "git_blob": "25a68e1a960529dbeb2dd3f966d81a21f8fe1399",
+        "bytes": 51385,
+        "sha256": "f544201997253c81d5446dec93eba74aa588efacacb05d3415ddf736d2642a68"
+      },
+      {
+        "path": "include/uapi/linux/wait.h",
+        "git_blob": "85b809fc9f118414a33eb730c21b62c35a91dd12",
+        "bytes": 697,
+        "sha256": "5aef6849976f461a6a202d92c4f37de8d0550b66699efc398ada9e906047fdc3"
+      },
+      {
+        "path": "include/uapi/asm-generic/siginfo.h",
+        "git_blob": "5a1ca43b5fc60623d9c229f91447f83460bf77b1",
+        "bytes": 10783,
+        "sha256": "22b270974fa6db12d9278a58bf412411f15c2c4e90ad861e4e0e54e662356e52"
+      }
+    ]
+  },
+  "released_contract_sources": [
+    {
+      "path": "tools/hia_link_subviews_overlay.py",
+      "git_blob": "3410d72ab0ab5e41f813cf7e7cd10bc497673308"
+    },
+    {
+      "path": "tools/hia_link_disjoint_overlay.py",
+      "git_blob": "53524b17d126dce551c69d81f4610210a2629d6a"
+    },
+    {
+      "path": "tests/hia_link_disjoint_support.py",
+      "git_blob": "e00a0119928c44bda4d21f78202accb6bc705177"
+    },
+    {
+      "path": "src/task_wait4_plan.hepta",
+      "git_blob": "9ed33e60cc977e8c151d05674f1fb60c7a7b84f4"
+    }
+  ]
+}

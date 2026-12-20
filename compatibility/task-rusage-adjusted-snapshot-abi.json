@@ -1,0 +1,239 @@
+{
+  "author": "tools/author_task_rusage_adjusted_snapshot.py",
+  "caller_obligations": [
+    "Live fully allocated ordinary pairwise-disjoint roots for the entire call",
+    "Exclusive access to work and stable read-only current/sample",
+    "Coherent current and sample values for the same task/group and sampling operation",
+    "Previous record belongs to that task/group; producer provides serialization and lifetime",
+    "Actual producer configuration binds precise/tick mode, page shift and I/O accounting flag"
+  ],
+  "copy_helper": {
+    "original_function": "wic_copy",
+    "original_source_sha256": "7f1871c0871e00458e8bcf3cd2356d0d4531864a008b039c4348cb940abf0809",
+    "private_name": "rac_copy",
+    "renamed_helper_identity": {
+      "bytes": 1097,
+      "git_blob": "8b2dfc08030fc6953f0d7fe2d56f06fd5f208682",
+      "sha256": "9c4cceb88fede0255bad70ed6d1923d16fdeeb8826bbcb13d813510241a1ae8f"
+    }
+  },
+  "dependencies": [
+    {
+      "bytes": 13035,
+      "git_blob": "0abe2b5ea4e6db35c40ba4678ad271ed3dd23737",
+      "path": "tools/author_task_rusage_values.py",
+      "sha256": "ae82a7c5754fdae7a01473811598b603e562af39a88848e8d76454f1fca96ee3"
+    },
+    {
+      "bytes": 7657,
+      "git_blob": "9a77542dc5ccfb2458f14db9c5c4ba2b11020620",
+      "path": "tests/task_cputime_values_oracle.py",
+      "sha256": "9cb447ab0a4b0bbb0f8c8deb7a9076abb1e15dff6a4ac6adec5b9778771d0632"
+    },
+    {
+      "bytes": 13713,
+      "git_blob": "82dbc9b7bcd32928186f778e51eb4870881fc33a",
+      "path": "tests/task_rusage_values_oracle.py",
+      "sha256": "4484745731d9eca668d96055649b8e77cbeb4e81855a0bde2fe8386346560908"
+    }
+  ],
+  "documentation": "docs/native-task-rusage-adjusted-snapshot.md",
+  "existing_task_ABI_changed": false,
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_rusage_adjusted_snapshot",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        40,
+        96,
+        536
+      ],
+      "sysv_argument_words": 6
+    }
+  ],
+  "imports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_cputime_adjust_values",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "source": "src/task_cputime_values.hepta",
+      "source_identity": {
+        "bytes": 11615,
+        "git_blob": "f4a13749db8ef28aeeda8790bdefae8c86fc5a66",
+        "sha256": "2c1401b333c2cfc294830c4270dc9f0c09ecd679a0462fc458d6ed68a090e06b"
+      }
+    },
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_rusage_normalize_sample",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "source": "src/task_rusage_values.hepta",
+      "source_identity": {
+        "bytes": 17056,
+        "git_blob": "7a2894abf2e442e0c97c69596260bd6586f5494b",
+        "sha256": "037eba66890910ecf296688865dc14f69cbcdb2330ae73d28189d72e11ebf27f"
+      }
+    },
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_rusage_snapshot",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "source": "src/task_rusage_values.hepta",
+      "source_identity": {
+        "bytes": 17056,
+        "git_blob": "7a2894abf2e442e0c97c69596260bd6586f5494b",
+        "sha256": "037eba66890910ecf296688865dc14f69cbcdb2330ae73d28189d72e11ebf27f"
+      }
+    }
+  ],
+  "not_implemented": [
+    "Scheduler/real accounting sample acquisition",
+    "Task/group identity and previous-time lock",
+    "Coherent group aggregation and RUSAGE source selection",
+    "Task lifecycle and child-reap ownership",
+    "getrusage/wait4 routing and user-memory output"
+  ],
+  "numeric_domain": "Exactly the admitted CPU156 and resource145 domains; no new widening or Linux wrapping-total equivalence",
+  "oracle": "tests/task_rusage_adjusted_snapshot_oracle.py",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "HIA_compiled": false,
+    "HIA_executed": false,
+    "full_linux_qualification": false,
+    "native_executed": false,
+    "source_candidate": true,
+    "syscall_complete": false
+  },
+  "schema": "heptakernel.task-rusage-adjusted-snapshot-abi.v1",
+  "semantics": {
+    "all_loans_ended_before_status_branch": true,
+    "all_public_bytes_written_on_success": true,
+    "arbitrary_fault_rollback": false,
+    "atomic_publication": false,
+    "input_read_roots_unchanged": true,
+    "normal_nonzero_preserves_public_prefix": true,
+    "private_scratch_may_change_on_record_refusal": true,
+    "provider_order": [
+      "native_task_cputime_adjust_values",
+      "native_task_rusage_normalize_sample",
+      "native_task_rusage_snapshot"
+    ],
+    "public_copy_order": [
+      "staged_rusage -> public_rusage",
+      "staged_previous -> public_previous"
+    ],
+    "public_writes_only_after_all_three_zero": true,
+    "sample_cpu_replacement": {
+      "destination": [
+        232,
+        248
+      ],
+      "source": [
+        192,
+        208
+      ]
+    },
+    "shape_refusal_preserves_entire_work": true,
+    "stage_previous_from": [
+      144,
+      168
+    ]
+  },
+  "source": "src/task_rusage_adjusted_snapshot.hepta",
+  "source_identity": {
+    "bytes": 5680,
+    "git_blob": "0621053845aad760f1a923496c514a00b653f686",
+    "sha256": "32da057b7c7595e78fbc59ec59289b838f89da60470d1313a76b49fa77c60961"
+  },
+  "status": {
+    "component_refusal_is_linux_syscall_errno": false,
+    "invalid_shape_u64": 18446744073709551594,
+    "provider_status_propagated_full_u64": true,
+    "success": 0
+  },
+  "version": 1,
+  "work": {
+    "bytes": 536,
+    "private_bytes": 368,
+    "public_bytes": 168,
+    "regions": [
+      {
+        "bytes": 144,
+        "name": "public_rusage",
+        "offset": 0,
+        "public": true
+      },
+      {
+        "bytes": 24,
+        "name": "public_previous",
+        "offset": 144,
+        "public": true
+      },
+      {
+        "bytes": 24,
+        "name": "staged_previous",
+        "offset": 168,
+        "public": false
+      },
+      {
+        "bytes": 16,
+        "name": "adjusted_times",
+        "offset": 192,
+        "public": false
+      },
+      {
+        "bytes": 96,
+        "name": "staged_sample",
+        "offset": 208,
+        "public": false
+      },
+      {
+        "bytes": 88,
+        "name": "normalized_raw",
+        "offset": 304,
+        "public": false
+      },
+      {
+        "bytes": 144,
+        "name": "staged_rusage",
+        "offset": 392,
+        "public": false
+      }
+    ]
+  }
+}

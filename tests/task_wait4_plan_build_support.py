@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Strict raw wait4 planner composition with the unchanged ordinary owner."""
+"""Strict raw wait4 planner with the measured five-export ordinary owner."""
 from __future__ import annotations
 import argparse,json,re,shutil,struct,sys
 from pathlib import Path
@@ -18,9 +18,9 @@ EXPORT='native_task_wait4_plan'
 PROVIDER='native_task_wait_plan'
 SCHEMA='heptakernel.task-wait4-plan-native.v1'
 SOURCE_SHA256='33b4038fd566b8e9ea2111796ee91c4f508b553cdfc3ba7f62248ad6c9150efa'
-ABI_SHA256='8c80f76b51c09f7f7e2947b77a7cd5b2ab5aa8daf62fbef3ca6511177f07989d'
-PROVIDER_OBJECT_SHA256='dbbb8256df53978a8441a05b6fbc0699e6124ec41ec6467de9023ae6961c6ffb'
-PROVIDER_TEXT_SHA256='c1fa0cb97397a9eb9b29bff65b22eeb02527214de5add02ba84ef7f5d153c35e'
+ABI_SHA256='30fe16e172ac10c8791c511d4f0a2b8415921de442fabb0eb4203a5cb2431704'
+PROVIDER_OBJECT_SHA256='3a8933a52a6461baacc6491c817dedf38046f028b6ec2e807910d5fe5bab5e19'
+PROVIDER_TEXT_SHA256='030c321b4d369315feaad3609b8c441c973ea05f35f8dad75a54e174c8a0af28'
 EXPORTS=(EXPORT,)+owner.EXPORTS
 FUNCTIONS=(EXPORT,'wait4_raw_check','wait4_stage','wait4_read','wait4_write')
 RECORDS=[
@@ -40,7 +40,7 @@ def source_binding():
         root_bytes=[64,128,352],result='u64',effects=['read','write','trap'])]
     assert contract['imports']==[dict(name=PROVIDER,parameters=['readbuf','readbuf','mutbuf'],
         root_bytes=[64,128,288],result='u64',effects=['read','write','trap'])]
-    assert contract['graph']==dict(objects=2,abi_records=6,external_relocations=1,
+    assert contract['graph']==dict(objects=2,abi_records=7,external_relocations=1,
         object_capacity=24,new_caller_objects=1,preserved_complete_provider_objects=1)
     assert contract['workspace']==dict(bytes=352,canonical_request=[0,64],original_plan=[64,288],
         plan_ready_offset=64,plan_ready_bytes=8)
@@ -60,7 +60,7 @@ def source_binding():
     assert provider['source_sha256']==original['source']['sha256']==owner.SOURCE_SHA256
     assert provider['abi_sha256']==original['abi']['sha256']==owner.ABI_SHA256
     assert provider['object_sha256']==PROVIDER_OBJECT_SHA256 and provider['text_sha256']==PROVIDER_TEXT_SHA256
-    assert provider['complete_exports']==list(owner.EXPORTS) and provider['exported_record_count']==4
+    assert provider['complete_exports']==list(owner.EXPORTS) and provider['exported_record_count']==5
     assert provider['only_imported_export']==PROVIDER
     assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+EXPORT.encode()+b')\n')
     assert tuple(name.decode() for name in re.findall(rb'^fn ([A-Za-z_0-9]+)\(',raw,re.M))==FUNCTIONS
@@ -131,14 +131,14 @@ def text_bindings(caller,provider,library):
                 bytes=symbol['size']) for name,symbol in exports.items()},abi_records=records)
     intervals.sort();assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
     section=final['sections']['.hia.abi']
-    assert (section['type'],section['flags'],section['alignment'],section['size'])==(1,0,8,1984)
+    assert (section['type'],section['flags'],section['alignment'],section['size'])==(1,0,8,2304)
     assert section['data']==b''.join(metadata)
     assert results['original_owner']['original_text_sha256']==results['original_owner']['loaded_text_sha256']==PROVIDER_TEXT_SHA256
     assert set(results['original_owner']['exports'])==set(owner.EXPORTS)
     return dict(objects=results,nonoverlapping_whole_texts=True,original_owner_whole_bytes_preserved=True,
-        all_four_original_exports_preserved=True,only_declared_rel32_changed=True,
-        metadata=dict(bytes=1984,sha256=sha(section['data']),alignment=8,
-            explicit_link_order=['caller','original_owner'],record_counts=[2,4],
+        all_five_provider_exports_preserved=True,only_declared_rel32_changed=True,
+        metadata=dict(bytes=2304,sha256=sha(section['data']),alignment=8,
+            explicit_link_order=['caller','original_owner'],record_counts=[2,5],
             complete_original_sections_concatenated=True,extra_padding_bytes=0),
         ordinary_contract=1,mixed_privileged_prelink_claim=False)
 
@@ -161,7 +161,7 @@ def measure_stack(library):
         exports=bounds,maximum_export=worst,required_stack_bytes=bounds[worst]['required_stack_bytes'],
         caller_required_stack_bytes=bounds[EXPORT]['required_stack_bytes'],
         fixed_stack_bytes=65536,minimum_capacity_multiple=3,additional_reserve_bytes=4096,
-        all_five_complete_export_graphs_analyzed=True,standalone_only=True,
+        all_six_complete_export_graphs_analyzed=True,standalone_only=True,
         full_runtime_stack_proof_required=True,actual_syscall_stack_not_proved_here=True)
 
 def compile_source(output,compiler,source,*,name='wait4-plan'):
@@ -195,7 +195,7 @@ def build(output,*,core_compiler,disjoint_compiler_dir):
             compilers=compilers,compiler_qualification=qualification,caller=caller,provider=provider,
             graph=dict(object_paths=list(map(str,paths)),object_sha256=hashes,**graph),
             native_object_count=2,original_provider_count=1,new_caller_count=1,
-            ordinary_export_count=5,original_provider_exports=4,
+            ordinary_export_count=6,original_provider_exports=5,
             shared_library=identity(graph['linked']['path']),
             compile_files={path.name:identity(path) for path in sorted(objects.iterdir()) if path.is_file()},
             gate_files={name:identity(admission/name) for name in ('bundle.bin','gate-output.bin','gate-workspace.bin')},
@@ -240,7 +240,7 @@ def verify(result):
     assert graph['object_paths']==[caller['path'],provider['path']]
     assert graph['object_sha256']==[caller['object_sha256'],provider['object_sha256']]
     gate=graph['prelink']
-    assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(2,6,1,24,0)
+    assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(2,7,1,24,0)
     assert gate['profile']=='heptakernel.hia-view-prelink24.v1'
     assert gate['admitted_object_sha256']==graph['object_sha256']
     assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
@@ -259,7 +259,7 @@ def verify(result):
     assert result['stack']['required_stack_bytes']<=result['stack']['fixed_stack_bytes']==65536
     assert set(result['stack']['exports'])==set(EXPORTS)
     assert (result['native_object_count'],result['original_provider_count'],result['new_caller_count'],
-        result['ordinary_export_count'],result['original_provider_exports'])==(2,1,1,5,4)
+        result['ordinary_export_count'],result['original_provider_exports'])==(2,1,1,6,5)
     for name in ('component_entry_calls','original_owner_entry_calls','actual_task_terminations',
             'actual_wait_syscalls','privileged_operations_executed','guest_executions'):
         assert result[name]==0

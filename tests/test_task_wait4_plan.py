@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Normal owned-buffer raw wait4 qualification, preserving the original owner."""
+"""Owned-buffer raw wait4 qualification with a complete pinned owner object."""
 from __future__ import annotations
 import argparse,ctypes as C,gzip,hashlib,json,secrets,shutil,struct,subprocess,sys
 from pathlib import Path
@@ -406,7 +406,7 @@ def build_controls(output,built):
         graph=native.unified.admit_and_link(core,admission,[Path(caller['path']),provider_path],
             exported=native.EXPORT,expected_object_sha256=[caller['object_sha256'],provider['object_sha256']])
         gate=graph['prelink']
-        assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(2,6,1,24,0)
+        assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(2,7,1,24,0)
         assert gate['linux_memfd_seals']==15
         assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
         assert graph['linked']['native_observations']==[]
@@ -720,7 +720,7 @@ def verify_saved(directory):
             assert path.with_name(f'{path.stem}.compile-{generation}.stdout').read_bytes()==raw
             assert path.with_name(f'{path.stem}.compile-{generation}.stderr').read_bytes()==b''
         graph=row['graph'];gate=graph['prelink']
-        assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(2,6,1,24,0)
+        assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(2,7,1,24,0)
         assert gate['admitted_object_sha256']==[compiled['object_sha256'],built['provider']['object_sha256']]
         assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
         assert gate['linux_memfd_seals']==15
