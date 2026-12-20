@@ -22,6 +22,7 @@ include tools/disk_boot_memory.mk
 include tools/disk_init_runtime.mk
 include tools/disk_init_import_start_runtime.mk
 include tools/disk_init_timer_activate_runtime.mk
+include tools/disk_init_loader_retire_start_runtime.mk
 include tools/brk_components.mk
 include tools/vm_views.mk
 include tools/crypto.mk
