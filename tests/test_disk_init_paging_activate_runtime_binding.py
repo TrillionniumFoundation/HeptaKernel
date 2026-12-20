@@ -16,6 +16,7 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_boot_progress_runtime_build_support as progressing
 import disk_init_callback_dispatch_runtime_build_support as dispatching
 import disk_init_import_prepare_runtime_build_support as importing
 import disk_init_device_prepare_runtime_build_support as preparing
@@ -27,8 +28,11 @@ import disk_init_paging_activate_build_support as component
 def paging_activate_layer(current):
     if current['schema']==owner.SCHEMA:return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==99
+        assert current['linked_object_count']==100
         current=runtime.native.read_preserved_runtime(current)
+    if current['schema']==progressing.SCHEMA:
+        assert current['linked_object_count']==99
+        current=progressing.read_preserved_runtime(current)
     if current['schema']==dispatching.SCHEMA:
         assert current['linked_object_count']==98
         current=dispatching.read_preserved_runtime(current)
@@ -199,7 +203,7 @@ def run(runtime_report,output):
         assert views==physical['native_paging_activate_containment'] and views['observation_root_bytes']==32
         assert views['joint_observation_authority'] and views['observation_roots_exactly_adjacent']
         assert views['all_four_active_stacks_excluded'] and views['new_resident_roots']==0 and views['no_overlapping_aggregate_root']
-        assert len(built['native_call_binding'])==29 and built['native_call_binding']['paging_activate']['target_symbol']==component.EXPORT
+        assert len(built['native_call_binding'])==34 and built['native_call_binding']['paging_activate']['target_symbol']==component.EXPORT
         assert not {'paging_reload','pic_mask'}&set(built['native_call_binding'])
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
@@ -219,7 +223,7 @@ def run(runtime_report,output):
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
         report.update(status='PASS',current_runtime_native_object_count=built['native_linked_object_count'],native_object_count=94,preserved_predecessor_objects=93,
-            assembly_call_sites=29,rejected_controls=len(controls),controls=controls,transport=binding,physical=views,
+            assembly_call_sites=34,rejected_controls=len(controls),controls=controls,transport=binding,physical=views,
             boot_stack={name:stack[name] for name in ('maximum_stack_bytes','required_stack_bytes','configured_stack_bytes','minimum_capacity_multiple','additional_reserve_bytes')},
             new_closed_ordinary_graphs=0,original_cr3_terminal_instances=1,original_pic_terminal_instances=1,
             original_terminal_paths=terminal_paths,original_provider_objects_unchanged=True,

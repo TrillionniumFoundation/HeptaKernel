@@ -16,6 +16,7 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_boot_progress_runtime_build_support as progressing
 import disk_init_callback_dispatch_runtime_build_support as dispatching
 import disk_init_import_prepare_runtime_build_support as importing
 import disk_init_device_prepare_runtime_build_support as preparing
@@ -29,8 +30,11 @@ def stop_start_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==99
+        assert current['linked_object_count']==100
         current=runtime.native.read_preserved_runtime(current)
+    if current['schema']==progressing.SCHEMA:
+        assert current['linked_object_count']==99
+        current=progressing.read_preserved_runtime(current)
     if current['schema']==dispatching.SCHEMA:
         assert current['linked_object_count']==98
         current=dispatching.read_preserved_runtime(current)
@@ -178,7 +182,7 @@ def run(runtime_report, output):
         assert stack['original_stop_report_reachable']
         assert stack['required_stack_bytes'] <= stack['configured_stack_bytes'] == 16384
         assert stack['minimum_capacity_multiple'] == 3 and stack['additional_reserve_bytes'] == 4096
-        assert len(built['native_call_binding']) == 29
+        assert len(built['native_call_binding']) == 34
         assert built['native_call_binding']['stop_report']['target_symbol'] == owner.EXPORT
         controls = []
         key = 'preserved_callback_finish_runtime_report'
@@ -199,7 +203,7 @@ def run(runtime_report, output):
             assert owner.sha(Path(path).read_bytes()) == digest
         for name, receipt in built['source_inputs'].items(): assert owner.identity(ROOT / name) == receipt
         report.update(status='PASS', current_runtime_native_object_count=built['native_linked_object_count'], native_object_count=92, preserved_predecessor_objects=91,
-            assembly_call_sites=29, rejected_controls=len(controls), controls=controls,
+            assembly_call_sites=34, rejected_controls=len(controls), controls=controls,
             transport=binding, physical=views, privileged_import_binding=provider,
             new_closed_ordinary_graphs=0, original_reporter_instances=1,
             fault_path_kind='hia-stop-start-v1',

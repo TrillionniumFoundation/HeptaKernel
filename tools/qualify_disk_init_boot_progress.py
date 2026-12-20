@@ -210,8 +210,8 @@ def host_readback(report,part,part_receipt):
 def binding_readback(report,built,part_receipt):
     assert report['schema']=='heptakernel.disk-init-boot-progress-runtime-binding.v2'
     assert report['status']=='PASS' and report['native_object_count']==99
-    assert report['current_native_object_count']==report['current_runtime_native_object_count']==99
-    assert report['preserved_predecessor_objects']==98 and report['actual_all_native_call_sites']==29
+    assert report['current_native_object_count']==report['current_runtime_native_object_count']==100
+    assert report['preserved_predecessor_objects']==98 and report['actual_all_native_call_sites']==34
     assert report['actual_boot_progress_call_sites']==3 and report['retained_phase4_call_sites']==1
     assert report['new_phase4_progress_calls']==0 and report['all_four_original_boot_boundaries_bound'] is True
     assert report['legacy_four_progress_call_runtime_claimed'] is False
@@ -230,10 +230,10 @@ def binding_readback(report,built,part_receipt):
     assert runtime.boot_progress_binding(*paths,symbols)==report['transport']
     expected=Counter(runtime.CALLS.values())
     assert Counter(row['target_symbol'] for row in built['native_call_binding'].values())==expected
-    assert len(expected)==27 and sum(expected.values())==29 and expected[component.EXPORT]==3
+    assert len(expected)==28 and sum(expected.values())==34 and expected[component.EXPORT]==3
     assert expected[owner.base.EXPORTS['import_prepare']]==1
     proof=built['boot_stack_proof']
-    assert proof['status']=='PASS' and proof['candidate_only'] is False and proof['native_regions']==99
+    assert proof['status']=='PASS' and proof['candidate_only'] is False and proof['native_regions']==100
     assert proof['minimum_capacity_multiple']==3 and proof['additional_reserve_bytes']==4096
     assert proof['configured_stack_bytes']==proof['evaluated_stack_bytes']==65536
     assert proof['required_stack_bytes']==3*proof['maximum_stack_bytes']+4096<=65536
@@ -265,8 +265,12 @@ def main():
     subprocess.run(['git','diff','--exit-code'],check=True)
     subprocess.run(['git','diff','--cached','--exit-code'],check=True)
     runtime_id=identity(args.runtime_report);built=runtime.verify_runtime(args.runtime_report)
-    native=built['native'];previous=owner.read_preserved_runtime(native)
+    current=built['native'];native=runtime.native.read_preserved_runtime(current)
+    assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==100
     assert native['schema']==owner.SCHEMA and native['linked_object_count']==99
+    assert current['object_paths'][:99]==native['object_paths']
+    assert current['object_sha256'][:99]==native['object_sha256']
+    previous=owner.read_preserved_runtime(native)
     assert previous['linked_object_count']==98
     assert native['object_paths'][:98]==previous['object_paths']
     assert native['object_sha256'][:98]==previous['object_sha256']
@@ -274,7 +278,7 @@ def main():
     assert prior['schema']=='heptakernel.disk-init-callback-dispatch-runtime-ci.v1' and prior['status']=='PASS'
     assert prior['source_commit']==commit and prior['runtime']==runtime_id
     assert prior['campaign_count']==len(prior['reports'])==30 and prior['actual_guest_boots']==42
-    assert prior['native_objects']==99 and prior['assembly_call_sites']==29
+    assert prior['native_objects']==100 and prior['assembly_call_sites']==34
     assert prior['callback_dispatch_native_object_count']==98
     assert prior['callback_dispatch_runtime_qualified'] is prior['import_prepare_runtime_qualified'] is True
     assert prior['boot_progress_runtime_qualified'] is False
@@ -327,20 +331,21 @@ def main():
         runtime=runtime_id,prior_qualification=prior_id,prior_campaign_count=30,added_campaign_count=2,
         campaign_count=32,checker=identity(__file__),
         workflow=identity(ROOT/'.github/workflows/native-disk-init-import-prepare.yml'),
-        native_objects=99,preserved_predecessor_objects=98,assembly_call_sites=29,
+        native_objects=100,preserved_predecessor_objects=98,assembly_call_sites=34,
         progress_call_sites=3,retained_phase4_calls=1,new_phase4_progress_calls=0,
         all_four_original_boot_boundaries_bound=True,legacy_four_progress_call_runtime_claimed=False,
         **counts_receipts,reports={**prior['reports'],**reports},
         component_report=part_receipt,host_readback=host_proof,binding_readback=binding_proof,
         original_component_custody=custody,integration_contract=native['boot_progress_integration_binding'],
         stacks=prior['stacks'],actual_guest_boots=42,additional_guest_executions=0,readback_native_executions=0,
+        boot_progress_native_object_count=99,boot_observe_runtime_qualified=False,
         boot_progress_runtime_qualified=True,callback_dispatch_runtime_qualified=True,
         import_prepare_runtime_qualified=True,component_standalone_runtime_qualified=False,
         complete_runtime_matrix_qualified=False,full_hia_rewrite_complete=False,full_linux_acceptance='HOLD')
     assert len(result['reports'])==32
     args.output.mkdir(parents=True,exist_ok=False)
     path=args.output/'report.json';path.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-    print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=99,campaign_count=32,
+    print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=100,campaign_count=32,
         progress_call_sites=3,retained_phase4_calls=1,actual_guest_boots=42,report=identity(path)),sort_keys=True))
 
 
