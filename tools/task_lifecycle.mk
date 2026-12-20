@@ -116,20 +116,23 @@ DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/state
 DEFAULT_TASK_DOMAIN_VM_REQUEST_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/request
 DEFAULT_TASK_DOMAIN_VM_TRANSITION_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/transition
 DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/workspace-memory
+DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT ?= $(TASK_DOMAIN_VM_TEST_OUTPUT)/workspace-mapping
 
 .PHONY: compile-task-domain-vm-native test-task-domain-vm-native compile-native-default-task-workspace-memory
 .PHONY: test-native-default-task-workspace-memory
+.PHONY: compile-native-default-task-workspace-mapping test-native-default-task-workspace-mapping
 .PHONY: compile-native-default-task-domain-vm-state test-native-default-task-domain-vm-state
 .PHONY: compile-native-default-task-domain-vm-request test-native-default-task-domain-vm-request
 .PHONY: compile-native-default-task-domain-vm-transition test-native-default-task-domain-vm-transition
 
-compile-task-domain-vm-native: compile-native-default-task-domain-vm-state compile-native-default-task-domain-vm-request compile-native-default-task-domain-vm-transition compile-native-default-task-workspace-memory
+compile-task-domain-vm-native: compile-native-default-task-domain-vm-state compile-native-default-task-domain-vm-request compile-native-default-task-domain-vm-transition compile-native-default-task-workspace-memory compile-native-default-task-workspace-mapping
 
 test-task-domain-vm-native:
 	$(MAKE) test-native-default-task-domain-vm-state
 	$(MAKE) test-native-default-task-domain-vm-request
 	$(MAKE) test-native-default-task-domain-vm-transition
 	$(MAKE) test-native-default-task-workspace-memory
+	$(MAKE) test-native-default-task-workspace-mapping
 
 compile-native-default-task-domain-vm-state: check-compiler | build
 	@test ! -e "$(DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT)" || { echo 'Use a fresh DEFAULT_TASK_DOMAIN_VM_STATE_TEST_OUTPUT.' >&2; exit 1; }
@@ -211,3 +214,34 @@ test-native-default-task-workspace-memory: check-compiler | build
 	$(PYTHON) -I -S -B tests/test_default_task_workspace_memory.py --replay-only \
 	  --output "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/host" > "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/replay.stdout"
 	@$(PYTHON) -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "$(DEFAULT_TASK_WORKSPACE_MEMORY_TEST_OUTPUT)/host/report.json"
+
+# The complete mapping graph retains the original five provider objects and
+# fixed stack policy. Boot-layout assembly compares relocatable data only.
+compile-native-default-task-workspace-mapping: check-compiler | build
+	@test ! -e "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)" || { echo 'Use a fresh DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT.' >&2; exit 1; }
+	@mkdir -p "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)"
+	$(PYTHON) -I -S -B tests/default_task_workspace_mapping_build_support.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/native"
+
+# Prepare all independent expectations before the fresh strict build, retain
+# every actual call, then separately replay the complete saved journals.
+test-native-default-task-workspace-mapping: check-compiler | build
+	@test ! -e "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)" || { echo 'Use a fresh DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT.' >&2; exit 1; }
+	@mkdir -p "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)"
+	$(PYTHON) -I -S -B tests/test_default_task_workspace_mapping.py --prepare-only \
+	  --output "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/prepared" > "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/prepare.stdout"
+	$(PYTHON) -I -S -B tests/default_task_workspace_mapping_build_support.py \
+	  --core-compiler "$(HEPTA_COMPILER)" \
+	  --views-compiler-dir "$(HEPTA_LINK_VIEWS_COMPILER_DIR)" \
+	  --disjoint-compiler-dir "$(HEPTA_LINK_DISJOINT_COMPILER_DIR)" \
+	  --output "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/native"
+	$(PYTHON) -I -S -B tests/test_default_task_workspace_mapping.py \
+	  --native-report "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/native/report.json" \
+	  --prepared "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/prepared" \
+	  --output "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/host" > "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/host.stdout"
+	$(PYTHON) -I -S -B tests/test_default_task_workspace_mapping.py --replay-only \
+	  --output "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/host" > "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/replay.stdout"
+	@$(PYTHON) -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "$(DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT)/host/report.json"

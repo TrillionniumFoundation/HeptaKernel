@@ -1,0 +1,18 @@
+compiler=$(command -v "hia-native-compiler") || { echo 'Set HEPTA_COMPILER to the pinned compiler; see docs/build.md.' >&2; exit 1; }; \
+printf '%s  %s\n' '87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54' "$compiler" | sha256sum -c -
+test ! -e "build/mapping-main-dry-run" || { echo 'Use a fresh DEFAULT_TASK_WORKSPACE_MAPPING_TEST_OUTPUT.' >&2; exit 1; }
+mkdir -p "build/mapping-main-dry-run"
+python3 -I -S -B tests/test_default_task_workspace_mapping.py --prepare-only \
+  --output "build/mapping-main-dry-run/prepared" > "build/mapping-main-dry-run/prepare.stdout"
+python3 -I -S -B tests/default_task_workspace_mapping_build_support.py \
+  --core-compiler "hia-native-compiler" \
+  --views-compiler-dir ".toolchain/link-views-compiler" \
+  --disjoint-compiler-dir ".toolchain/link-disjoint-compiler" \
+  --output "build/mapping-main-dry-run/native"
+python3 -I -S -B tests/test_default_task_workspace_mapping.py \
+  --native-report "build/mapping-main-dry-run/native/report.json" \
+  --prepared "build/mapping-main-dry-run/prepared" \
+  --output "build/mapping-main-dry-run/host" > "build/mapping-main-dry-run/host.stdout"
+python3 -I -S -B tests/test_default_task_workspace_mapping.py --replay-only \
+  --output "build/mapping-main-dry-run/host" > "build/mapping-main-dry-run/replay.stdout"
+python3 -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); print(json.dumps({k:r[k] for k in ("schema","status","actual_subject_calls","host_qualified","runtime_qualified","guest_executions")}))' "build/mapping-main-dry-run/host/report.json"

@@ -17,6 +17,7 @@ runs on main, while preserving the imported workflow files byte-for-byte.
 | VM-state behavior | native-default-task-domain-vm-state-behavior.yml | 4,461 real calls and final saved replay, exit 0 |
 | VM-request behavior | native-default-task-domain-vm-request-behavior.yml | 4,600 real calls and final saved replay, exit 0 |
 | Workspace-memory behavior | native-default-task-workspace-memory-behavior.yml | Existing exact-source 5,209-call campaign and final replay, exit 0; new executions retain their own results |
+| Workspace-mapping behavior | native-default-task-workspace-mapping-behavior.yml | 7,940 real calls and separate saved replay at a8a5c1a0f796799ab2f12b5bb58fc8ae662a581a, all four stages exit 0 |
 
 The request behavior gate uses the exact current model bindings repaired in
 a6017ad4584e2ad46d09995402efd7ababcfcba3, promoted to main as
@@ -34,6 +35,21 @@ repeats the complete original preparation, fresh strict build, ordinary host
 campaign and saved-data replay at its own source commit. See the
 [workspace integration record](task-workspace-memory-runtime97-integration-20261219.md).
 
+The mapping job preserves the complete workflow at
+a8a5c1a0f796799ab2f12b5bb58fc8ae662a581a. That exact candidate completed fresh
+preparation, the strict six-object build, all 7,940 ordinary calls and a separate
+saved-journal replay on AI395. Its original five providers, 28 HIA compilations,
+six native gates, eleven full exports and 65,536-byte stack capacity remain
+fixed. The required standalone stack is 65,200 bytes. Two additional host
+assembler invocations compare the immutable legacy boot fixture with the
+separately pinned current boot's relative data layout; they execute no HIA
+subject entry. The original 21 layout assertions and four fixed stacks remain
+bound, with the two current descriptor assertions added explicitly. See the
+[mapping integration record](task-workspace-mapping-main-integration-20261219.md).
+This admission records the execution source separately from the later main
+entry changes. It does not count those 7,940 calls again or imply that a future
+main CI run has completed.
+
 Each enrolled job retains its complete original setup, released producer
 reproduction, subject compilation, source snapshot, object/model/stack
 predicates, exact same-HEAD checks, raw output preservation, and artifact upload.
@@ -42,9 +58,10 @@ Compile-only and behavior results retain their original scope.
 
 ## Exact derivation and integrity gate
 
-tools/check_task_memory_main_workflow.py pins all seven original workflow files.
-The original six retain their recorded main source base; the added workspace
-behavior job records its separate exact import source. It derives the jobs through four bounded
+tools/check_task_memory_main_workflow.py pins all eight original workflow files.
+The original six retain their recorded main source base; the workspace memory
+and mapping behavior jobs record their separate exact import sources.
+The seven previously enrolled job bodies remain unchanged. It derives the jobs through four bounded
 edits: a unique job identifier, explicit main admission, a dependency on the
 workflow-integrity job, and three additional CI source identities. Reversing
 those edits must reproduce every byte of the original job.
@@ -76,6 +93,8 @@ Every definition receipt records the generated workflow's exact byte count.
 All four compile jobs retain capacity 24, complete original-provider binding and
 the fixed standalone stack rule. Behavior jobs retain the actual call journal,
 full buffer and guard comparisons, model-source pins, rereads and final replay.
+The mapping behavior job includes its own complete fresh strict compilation;
+there is no additional standalone mapping compile job in this entry workflow.
 Successful host results do not activate default-kernel task switching or
 physical mappings. Complete runtime ownership, physical effects and full image
 stack proofs remain separate obligations; full Linux acceptance remains HOLD.

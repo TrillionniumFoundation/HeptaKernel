@@ -20,6 +20,7 @@ CHECKER = "tools/check_task_memory_main_workflow.py"
 DOC = "docs/native-task-memory-main-ci.md"
 SOURCE_BASE = "f4a148dbe81ad52d6852d2766bd3e5d9a0076b91"
 WORKSPACE_BEHAVIOR_SOURCE = "ba5d4d923c4339cb1e8431787906fedf58a743b5"
+WORKSPACE_MAPPING_BEHAVIOR_SOURCE = "a8a5c1a0f796799ab2f12b5bb58fc8ae662a581a"
 # Conservative decimal interpretation of the documented 500 KB file ceiling.
 # https://docs.github.com/en/actions/reference/limits#workflow-file-size
 WORKFLOW_BYTE_CAP = 500000
@@ -31,6 +32,7 @@ JOBS = (
     ("vm_state_behavior", "native-default-task-domain-vm-state-behavior.yml", 4461),
     ("vm_request_behavior", "native-default-task-domain-vm-request-behavior.yml", 4600),
     ("workspace_memory_behavior", "native-default-task-workspace-memory-behavior.yml", 5209),
+    ("workspace_mapping_behavior", "native-default-task-workspace-mapping-behavior.yml", 7940),
 )
 SOURCE_PINS = {
     ".github/workflows/native-default-task-domain-vm-request-behavior.yml": "dd5cf5a4fa6e239a0682f02fb63faaf3af2e76d24de64333b3f98fa78efed6b8",
@@ -39,7 +41,8 @@ SOURCE_PINS = {
     ".github/workflows/native-default-task-domain-vm-state-compile.yml": "73c1eb9c2c5fdcd61a0d22baa38fbe6113f4420e140d064536e89704b4c5c34d",
     ".github/workflows/native-default-task-domain-vm-transition-compile.yml": "bfd930001cb10f8f466cbbed5382bc53089abb899a5fca447c55633accb2cf95",
     ".github/workflows/native-default-task-workspace-memory-compile.yml": "80ecdcd06a20275cd909d286605101ed9a4c3aec389294dbaf1ee6f4212c6541",
-    ".github/workflows/native-default-task-workspace-memory-behavior.yml": "8551050b1ab676e8defa5b0cc4890a21ae3cecb2b174382828da5e8b3e408b02"
+    ".github/workflows/native-default-task-workspace-memory-behavior.yml": "8551050b1ab676e8defa5b0cc4890a21ae3cecb2b174382828da5e8b3e408b02",
+    ".github/workflows/native-default-task-workspace-mapping-behavior.yml": "1a89966222329de306c6b29f3c056e84afc1cd5c0a341a8166e2c47ef3f730ee"
 }
 
 
@@ -56,6 +59,7 @@ on:
       - .github/workflows/native-task-memory-main.yml
       - .github/workflows/native-default-task-domain-vm-*.yml
       - .github/workflows/native-default-task-workspace-memory-*.yml
+      - .github/workflows/native-default-task-workspace-mapping-*.yml
       - src/**
       - compatibility/**
       - tools/**
@@ -139,7 +143,8 @@ def derive_job(job, filename, local_calls):
     artifacts = re.findall(r"(?m)^          name: (.+)$", body)
     assert len(artifacts) == 1
     return body, dict(job=job, original=relative, original_sha256=sha(raw),
-        original_source_commit=(WORKSPACE_BEHAVIOR_SOURCE
+        original_source_commit=(WORKSPACE_MAPPING_BEHAVIOR_SOURCE
+            if job == "workspace_mapping_behavior" else WORKSPACE_BEHAVIOR_SOURCE
             if job == "workspace_memory_behavior" else SOURCE_BASE),
         original_job_sha256=sha(original_body.encode()),
         derived_job_sha256=sha(body.encode()), artifact_name=artifacts[0],
@@ -182,8 +187,9 @@ def verify():
         original_workflow_source_base=SOURCE_BASE, main_only=True,
         explicit_manual_and_push_main_admission=True,
         definition_job_required_before_all_native_jobs=True,
-        compile_jobs=4, qualified_behavior_jobs=3,
-        behavior_jobs=["vm_state_behavior", "vm_request_behavior", "workspace_memory_behavior"],
+        compile_jobs=4, qualified_behavior_jobs=4,
+        behavior_jobs=["vm_state_behavior", "vm_request_behavior", "workspace_memory_behavior",
+                       "workspace_mapping_behavior"],
         transition_behavior_enabled=False,
         qualified_native_jobs=len(rows), jobs=rows,
         workflow_bytes=len(raw), workflow_byte_cap=WORKFLOW_BYTE_CAP,
