@@ -15,8 +15,8 @@ SOURCE=ROOT/'src/default_task_domain_owner_v2.hepta'
 ABI=ROOT/'compatibility/default-task-domain-owner-v2-abi.json'
 DOC=ROOT/'docs/native-default-task-domain-owner-v2.md'
 SCHEMA='heptakernel.default-task-domain-owner-native.v2'
-SOURCE_SHA256='79f4e92d66aadf5161586d831128d16100dc45e4218e2020f8e4dba2883e2788'
-ABI_SHA256='59e6de03ebbd96676da3c14d2681165658e6300378e0d823095353a893f60555'
+SOURCE_SHA256='18f100d637b2e9e957843d87c47ec8610afdbd33e7cac95852dc11bc616d0bd5'
+ABI_SHA256='dca91b80d6546305b84a94d4122d35d26cd7249a258b68361fc567c6cffcea1d'
 EXPORTS,LINK_ORDER,RECORDS=legacy.EXPORTS,legacy.LINK_ORDER,legacy.RECORDS
 compile_source=legacy.compile_source
 inspect_object=legacy.inspect_object
@@ -36,7 +36,15 @@ def python_function_bytes(raw,name):
 
 
 def split_source(original):
-    """Two sequential call-frame splits; all original instructions retain order."""
+    """Two sequential splits with reversible captured-parameter alpha names."""
+    def alpha(raw,rename):
+        pattern=rb'\b(?:'+b'|'.join(re.escape(name) for name in rename)+rb')\b'
+        result=re.sub(pattern,lambda match:rename[match[0]],raw)
+        inverse={value:key for key,value in rename.items()}
+        assert len(inverse)==len(rename)
+        reverse_pattern=rb'\b(?:'+b'|'.join(re.escape(name) for name in inverse)+rb')\b'
+        assert re.sub(reverse_pattern,lambda match:inverse[match[0]],result)==raw
+        return result
     claimed=legacy.function_bytes(original,'do_claimed_ok')
     claimed_mark=b'  v5:u64 = const() {"value":4992}\n'
     assert claimed.count(claimed_mark)==1
@@ -44,8 +52,9 @@ def split_source(original):
     claimed_prefix=(claimed_head+
         b'  v5:bool = call(v0,v2,v4) {"function":"do_claimed_after_metadata"}\n'
         b'  ret(v5)\nend')
-    claimed_helper=(b'fn do_claimed_after_metadata(v0:readbuf,v2:u64,v4:u64) -> (bool) effects(read,trap) entry(start)\n'
-        b'block start(v0:readbuf,v2:u64,v4:u64)\n'+claimed_mark+claimed_tail)
+    claimed_helper=(b'fn do_claimed_after_metadata(v0:readbuf,v1:u64,v2:u64) -> (bool) effects(read,trap) entry(start)\n'
+        b'block start(v0:readbuf,v1:u64,v2:u64)\n'+
+        alpha(claimed_mark+claimed_tail,{b'v2':b'v1',b'v4':b'v2'}))
     pristine=legacy.function_bytes(original,'do_pristine_ok')
     pristine_mark=b'  v19:u64 = const() {"value":4992}\n'
     assert pristine.count(pristine_mark)==1
@@ -54,9 +63,10 @@ def split_source(original):
     assert no_block==b'block no()\n  v82:bool = const() {"value":false}\n  ret(v82)\nend'
     pristine_prefix=(pristine_head+
         b'  v19:bool = call(v15,v16,v18) {"function":"do_pristine_after_metadata"}\n'
-        b'  ret(v19)\n'+no_block)
-    pristine_helper=(b'fn do_pristine_after_metadata(v15:readbuf,v16:u64,v18:u64) -> (bool) effects(read,trap) entry(start)\n'
-        b'block start(v15:readbuf,v16:u64,v18:u64)\n'+pristine_mark+pristine_tail)
+        b'  ret(v19)\n'+alpha(no_block,{b'v82':b'v20'}))
+    pristine_helper=(b'fn do_pristine_after_metadata(v0:readbuf,v1:u64,v2:u64) -> (bool) effects(read,trap) entry(start)\n'
+        b'block start(v0:readbuf,v1:u64,v2:u64)\n'+
+        alpha(pristine_mark+pristine_tail,{b'v15':b'v0',b'v16':b'v1',b'v18':b'v2'}))
     result=original
     for old,prefix,helper in ((claimed,claimed_prefix,claimed_helper),(pristine,pristine_prefix,pristine_helper)):
         assert result.count(old)==1

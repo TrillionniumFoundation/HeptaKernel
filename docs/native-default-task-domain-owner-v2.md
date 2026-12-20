@@ -7,12 +7,16 @@ versioned composition; v1 receipts never qualify this different object.
 
 Only `do_claimed_ok` and `do_pristine_ok` are split. Their metadata calls return
 before an unconditional call to a new scan helper. Each helper contains the
-exact old suffix, including every layout, zero, bitmap, count, and refusal
-check in its original order. The pristine prefix keeps both loans, their
-`loan.end` operations, and its original early refusal. A metadata failure does
+old suffix after a fixed, reversible alpha rename of its captured SSA parameters,
+including every layout, zero, bitmap, count, and refusal check in its original order. The pristine prefix keeps both loans, their
+`loan.end` operations, and its original early refusal. The prefix false-result
+variable is renamed from `v82` to `v20`; the original compiler reserves slots
+through the largest SSA number. Helper entry parameters use continuous
+`v0`, `v1`, `v2`, as required by that unchanged compiler. A metadata failure does
 not skip any operation that the original function would have executed.
 `do_metadata_valid` and the other 29 unchanged original functions are exact.
-The old full source is recovered by reversing precisely these two splits.
+The old full source is recovered by reversing precisely these two splits and
+the explicitly listed alpha renames; no original operation is deleted.
 
 The v2 ABI records both full source identities, 30 unchanged original function
 bodies, the two helper boundaries, and the unchanged policy. Its builder first
