@@ -68,7 +68,6 @@ def identity(path):
 def source_paths():
     return {Path(__file__).resolve(), POLICY,
             ROOT / 'tests/test_disk_init_boot_stack.py',
-            ROOT / 'tests/test_stack_unsigned_core_arithmetic.py',
             ROOT / 'tests/virtio_blk_legacy_support.py'}
 
 
@@ -219,7 +218,6 @@ class Analyzer:
         self.decoded_reachable = set()
         self.trap_sites = set()
         self.handoff_sites = set()
-        self.arithmetic_trap_sites = set()
 
     def _span(self, address):
         matches = [(lo, hi) for lo, hi in self.spans if lo <= address < hi]
@@ -332,17 +330,6 @@ class Analyzer:
                 require(args == 'ax,ax' and instruction.raw == b'\x66\x90', 'unmodeled register exchange')
             elif op == 'cs':
                 require(args.startswith('nop '), 'unsupported segment-prefixed instruction')
-            elif op in ('div', 'not'):
-                # Only these exact register encodings are emitted by the locked
-                # unsigned Core lowering. DIV writes RAX/RDX, NOT writes RAX;
-                # neither changes RSP, RBP, R12 or accesses memory. This is a
-                # stack-effect model, not a proof that DIV cannot raise #DE.
-                require(mode == 'native' and (
-                    (op == 'div' and args == 'rcx' and instruction.raw == b'\x48\xf7\xf1') or
-                    (op == 'not' and args == 'rax' and instruction.raw == b'\x48\xf7\xd0')),
-                    'unsupported arithmetic encoding or operand')
-                if op == 'div':
-                    self.arithmetic_trap_sites.add(address)
             elif op in ORDINARY:
                 destination = args.split(',', 1)[0]
                 if op not in READ_ONLY and destination in SP_NAMES:

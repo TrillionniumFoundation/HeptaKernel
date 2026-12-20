@@ -14,7 +14,7 @@ if sys.flags.optimize or not __debug__:
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-import check_disk_init_boot_stack as stack
+import check_stack_unsigned_core_arithmetic as stack
 
 BASE = 0x100000
 HEAD = bytes.fromhex('55 48 89 e5 48 83 ec 20')

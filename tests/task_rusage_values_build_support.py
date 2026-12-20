@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/"tools"),str(ROOT/"tests")]
 import bootstrap_hia_link_disjoint as disjoint
 import build_hia_linux_vfs_dispatch as linking
-import check_disk_init_boot_stack as stack
+import check_stack_unsigned_core_arithmetic as stack
 from hia_link_scalar_support import elf
 from hia_link_views_support import abi_records
 
@@ -38,7 +38,7 @@ PINS={
     "tools/author_task_rusage_values.py":"ae82a7c5754fdae7a01473811598b603e562af39a88848e8d76454f1fca96ee3",
     "docs/native-task-rusage-values.md":"f01f5822d66b6f96016a57523b59d5377255417c687730a760184548896f2d1c",
     "tests/task_rusage_values_oracle.py":"4484745731d9eca668d96055649b8e77cbeb4e81855a0bde2fe8386346560908",
-    "tools/check_disk_init_boot_stack.py":"a970feef82e987e6609af29762c49e18b08ceae23c2cbbdcfa4427b3f16d6af5",
+    "tools/check_stack_unsigned_core_arithmetic.py":"a970feef82e987e6609af29762c49e18b08ceae23c2cbbdcfa4427b3f16d6af5",
 }
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def identity(path):

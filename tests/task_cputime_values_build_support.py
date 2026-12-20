@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/"tools"),str(ROOT/"tests")]
 import bootstrap_hia_link_disjoint as disjoint
 import build_hia_linux_vfs_dispatch as linking
-import check_disk_init_boot_stack as stack
+import check_stack_unsigned_core_arithmetic as stack
 from hia_link_scalar_support import elf
 from hia_link_views_support import abi_records
 
@@ -28,7 +28,7 @@ FUNCTIONS=EXPORTS+("ct_scale_fraction","rr_read64","rr_write64","ct_read_previou
 RECORDS=[[EXPORTS[0],2,[6,7,7],1,14,6,0,1]]
 METADATA_BYTES=32+320*len(RECORDS)
 SCHEMA="heptakernel.task-cputime-values-native.v1"
-PINS={'src/task_cputime_values.hepta': '2c1401b333c2cfc294830c4270dc9f0c09ecd679a0462fc458d6ed68a090e06b', 'compatibility/task-cputime-values-abi.json': '506a4d331d117343e09ae48677f665bbb544cc21501f6897c0308237ec2da036', 'tools/author_task_cputime_values.py': '676728e51bb9ac2c427059783464f6359d6509510fb2ae513fdfd860a1efd56a', 'tools/author_task_rusage_values.py': 'ae82a7c5754fdae7a01473811598b603e562af39a88848e8d76454f1fca96ee3', 'docs/native-task-cputime-values.md': '404d52e896987d7cb8af8763dc53e4a171babea0cdb16e031a28eb1c481ce263', 'tests/task_cputime_values_oracle.py': '9cb447ab0a4b0bbb0f8c8deb7a9076abb1e15dff6a4ac6adec5b9778771d0632', 'tools/check_disk_init_boot_stack.py': 'a970feef82e987e6609af29762c49e18b08ceae23c2cbbdcfa4427b3f16d6af5'}
+PINS={'src/task_cputime_values.hepta': '2c1401b333c2cfc294830c4270dc9f0c09ecd679a0462fc458d6ed68a090e06b', 'compatibility/task-cputime-values-abi.json': '506a4d331d117343e09ae48677f665bbb544cc21501f6897c0308237ec2da036', 'tools/author_task_cputime_values.py': '676728e51bb9ac2c427059783464f6359d6509510fb2ae513fdfd860a1efd56a', 'tools/author_task_rusage_values.py': 'ae82a7c5754fdae7a01473811598b603e562af39a88848e8d76454f1fca96ee3', 'docs/native-task-cputime-values.md': '404d52e896987d7cb8af8763dc53e4a171babea0cdb16e031a28eb1c481ce263', 'tests/task_cputime_values_oracle.py': '9cb447ab0a4b0bbb0f8c8deb7a9076abb1e15dff6a4ac6adec5b9778771d0632', 'tools/check_stack_unsigned_core_arithmetic.py': 'a970feef82e987e6609af29762c49e18b08ceae23c2cbbdcfa4427b3f16d6af5'}
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def identity(path):
     path=Path(path).resolve();raw=path.read_bytes()

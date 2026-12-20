@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/"tools"),str(ROOT/"tests")]
 import bootstrap_hia_link_disjoint as disjoint
 import build_hia_linux_vfs_dispatch as linking
-import check_disk_init_boot_stack as stack
+import check_stack_unsigned_core_arithmetic as stack
 from collections import Counter
 import task_cputime_values_build_support as cpu
 import task_rusage_values_build_support as usage
@@ -38,7 +38,7 @@ RECORDS=[[EXPORT,2,[6,6,7],1,14,6,0,1],
 METADATA_BYTES=1312
 LINKED_METADATA_BYTES=2656
 SCHEMA="heptakernel.task-rusage-adjusted-snapshot-native.v1"
-PINS={'src/task_rusage_adjusted_snapshot.hepta': '32da057b7c7595e78fbc59ec59289b838f89da60470d1313a76b49fa77c60961', 'compatibility/task-rusage-adjusted-snapshot-abi.json': 'c3e7551f0a576b5826ed2a96a1417a3e417e7716589d20905969e9ca5291710a', 'tools/author_task_rusage_adjusted_snapshot.py': 'cce7eebd1bf38a4e5f8bf9ddbb217145b62b3385de14c61d156a8fd02f4fce73', 'docs/native-task-rusage-adjusted-snapshot.md': '76a284088ec98af93076e57b0160f96580c3aa7d4f0fef32079a894d8ec47eed', 'tests/task_rusage_adjusted_snapshot_oracle.py': '54b3aedbcb758b712ee6794fef9e98dfdbc6e7655eed3b1b19c3a14f8f6147d4', 'tools/check_disk_init_boot_stack.py': 'a970feef82e987e6609af29762c49e18b08ceae23c2cbbdcfa4427b3f16d6af5'}
+PINS={'src/task_rusage_adjusted_snapshot.hepta': '32da057b7c7595e78fbc59ec59289b838f89da60470d1313a76b49fa77c60961', 'compatibility/task-rusage-adjusted-snapshot-abi.json': 'c3e7551f0a576b5826ed2a96a1417a3e417e7716589d20905969e9ca5291710a', 'tools/author_task_rusage_adjusted_snapshot.py': 'cce7eebd1bf38a4e5f8bf9ddbb217145b62b3385de14c61d156a8fd02f4fce73', 'docs/native-task-rusage-adjusted-snapshot.md': '76a284088ec98af93076e57b0160f96580c3aa7d4f0fef32079a894d8ec47eed', 'tests/task_rusage_adjusted_snapshot_oracle.py': '54b3aedbcb758b712ee6794fef9e98dfdbc6e7655eed3b1b19c3a14f8f6147d4', 'tools/check_stack_unsigned_core_arithmetic.py': 'a970feef82e987e6609af29762c49e18b08ceae23c2cbbdcfa4427b3f16d6af5'}
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def identity(path):
     path=Path(path).resolve();raw=path.read_bytes()
