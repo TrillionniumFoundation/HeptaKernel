@@ -244,6 +244,7 @@ test-native-disk-init-activation-start: disk-init-runtime
 test-disk-init-activation-start-transport: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_activation_start_transport.py \
 	  --native-report $(call disk_init_component_report,activation_start_report) \
+	  --boot-observe-report $(call disk_init_component_report,boot_observe_report) \
 	  --output "$(DISK_INIT_ACTIVATION_START_TRANSPORT_TEST_OUTPUT)"
 
 test-disk-init-activation-start-binding: disk-init-runtime

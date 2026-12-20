@@ -7,7 +7,7 @@ import struct
 import sys
 if sys.flags.optimize or not __debug__:
     raise SystemExit('Boot-observation binding requires assertions')
-from hia_link_scalar_support import elf
+from virtio_blk_legacy_support import elf
 
 KIND='hia-boot-observe-v2'
 EXPORT='native_disk_init_boot_observe'
