@@ -1,0 +1,292 @@
+{
+  "schema": "heptakernel.task-times-split-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/task_times_split.hepta",
+  "source_identity": {
+    "bytes": 7805,
+    "git_blob": "46bb9890ceecb3089473c0224dedc464de1e4c78"
+  },
+  "base_commit": "7ce301f7ccf707f978a9d91484f2322153e47921",
+  "exports": [
+    {
+      "name": "native_task_times_tms_values",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        40,
+        32
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "sysv_argument_words": 4
+    },
+    {
+      "name": "native_task_times_elapsed_values",
+      "parameters": [
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        24,
+        8
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "sysv_argument_words": 4
+    }
+  ],
+  "imports": [],
+  "graph": {
+    "objects": 1,
+    "abi_records": 2,
+    "exports": 2,
+    "external_relocations": 0,
+    "metadata_bytes": 672,
+    "object_capacity": 24
+  },
+  "tms": {
+    "input_bytes": 40,
+    "output_bytes": 32,
+    "input_words": [
+      "version1",
+      "adjusted_thread_group_user_ns",
+      "adjusted_thread_group_system_ns",
+      "waited_children_user_ns",
+      "waited_children_system_ns"
+    ],
+    "output_words": [
+      "tms_utime",
+      "tms_stime",
+      "tms_cutime",
+      "tms_cstime"
+    ],
+    "reads_clock_or_HZ": false,
+    "owns_previous_time_state": false
+  },
+  "elapsed": {
+    "input_bytes": 24,
+    "output_bytes": 8,
+    "input_words": [
+      "version1",
+      "sampled_jiffies64",
+      "configured_HZ"
+    ],
+    "output_words": [
+      "elapsed_clock_bits"
+    ],
+    "reads_CPU_accounting": false,
+    "requires_CPU_root": false
+  },
+  "numeric_domain": {
+    "word_bits": 64,
+    "native_x86_64_USER_HZ": 100,
+    "configured_HZ": [
+      100,
+      250,
+      300,
+      1000
+    ],
+    "all_u64_nanoseconds": true,
+    "all_u64_jiffies": true,
+    "child_values_are_already_accumulated": true,
+    "INITIAL_JIFFIES_subtracted": false,
+    "jiffies_fallback_product": "unsigned u64 multiplication modulo 2^64 before division, matching pinned Linux",
+    "clock_t_errno_disambiguation": "Component status is separate from the elapsed bits; high-bit or all-ones clock_t is not an error here"
+  },
+  "status_codes": {
+    "success": 0,
+    "component_record_refusal": "18446744073709551594",
+    "refusal_is_Linux_syscall_errno": false
+  },
+  "validation_order": {
+    "both": [
+      "Check exact full-width input and output lengths before any payload read or write",
+      "Check complete u64 version equals1"
+    ],
+    "tms": [
+      "Read all four supplied u64 ns values",
+      "Divide each by10000000",
+      "Write all32output bytes, return separate status0"
+    ],
+    "elapsed": [
+      "Check complete u64 HZ is100,250,300or1000",
+      "Read supplied jiffies and perform original rounded TICK_NSEC/wrapping conversion",
+      "Write all 8 result bytes (64 bits), return separate status 0"
+    ]
+  },
+  "effects": {
+    "refusal_preserves_output": true,
+    "input_unchanged": true,
+    "shape_refusal_reads_payload": false,
+    "non_atomic_publication": true
+  },
+  "helpers": {
+    "original_source": "src/task_times_values.hepta",
+    "original_git_blob": "5efa176bb81e5c0945f9ce7acd933c0788eb4b6e",
+    "rename_prefix": [
+      "tv_",
+      "tsp_"
+    ],
+    "unchanged_complete_functions": [
+      "jiffies_clock",
+      "read64",
+      "write64"
+    ]
+  },
+  "cross_interface_equivalence": {
+    "valid_combined_records_only": true,
+    "tms_independent_of_bad_HZ": true,
+    "invalid_clock_does_not_invalidate_tms": true,
+    "original_native_graph_separate": true
+  },
+  "caller_obligations": [
+    "Each call has two fully allocated live pairwise-disjoint ordinary roots; exclusive output and stable read-only input",
+    "Bind the four TMS accounting samples to the same current task/thread group and its waited-child aggregate",
+    "The future nonnull syscall caller performs actual accounting adjustment and tms projection before copyout; copy failure does not roll back an already completed previous-time adjustment",
+    "The future NULL caller skips accounting and copyout and may use the elapsed interface without any CPU root",
+    "Only after successful complete copyout or the NULL branch does the future caller obtain the clock sample for elapsed projection",
+    "Bind supplied HZ and jiffies to the actual kernel clock; do not invent samples, use timer interrupt counts as jiffies, or subtract INITIAL_JIFFIES",
+    "This module performs none of the sampling, task locking, usercopy, ordering authentication, state adjustment or syscall routing"
+  ],
+  "primary_source_references": [
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "kernel/sys.c",
+      "local_path": "tests/linux_reference/getrusage_values_locked/kernel/sys.c",
+      "git_blob": "755bfa5ccd92c632298a84954e79e662cef0e442",
+      "bytes": 74599,
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/sys.c"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "kernel/time/time.c",
+      "local_path": "tests/linux_reference/task_times_values_locked/kernel/time/time.c",
+      "git_blob": "079ab34f61db66f9c71eb1ac59c7ee54f40d2839",
+      "bytes": 27895,
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/time/time.c"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "kernel/Kconfig.hz",
+      "local_path": "tests/linux_reference/task_times_values_locked/kernel/Kconfig.hz",
+      "git_blob": "ce1435cb08b1ecd7f800442e886c2d8270afeb18",
+      "bytes": 1707,
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/Kconfig.hz"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/vdso/jiffies.h",
+      "local_path": "tests/linux_reference/task_times_values_locked/include/vdso/jiffies.h",
+      "git_blob": "8ca04a141412ecd5df4d0dfa58152bf9580f310f",
+      "bytes": 278,
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/vdso/jiffies.h"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/asm-generic/param.h",
+      "local_path": "tests/linux_reference/task_times_values_locked/include/asm-generic/param.h",
+      "git_blob": "8348c116aa3b8d94ceb15eb007be657853f275f5",
+      "bytes": 372,
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/param.h"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/uapi/asm-generic/param.h",
+      "local_path": "tests/linux_reference/task_times_values_locked/include/uapi/asm-generic/param.h",
+      "git_blob": "3ed505dfea13054e8abcd14ceed3e42e1fd44237",
+      "bytes": 422,
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/param.h"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/uapi/linux/times.h",
+      "local_path": "tests/linux_reference/task_times_values_locked/include/uapi/linux/times.h",
+      "git_blob": "9c72df662f5f7a72be7305b46f135873b36248cb",
+      "bytes": 278,
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/times.h"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "arch/x86/include/uapi/asm/posix_types_64.h",
+      "local_path": "tests/linux_reference/task_times_values_locked/arch/x86/include/uapi/asm/posix_types_64.h",
+      "git_blob": "515afb8059ce359f9deef21dba95003fc11e2781",
+      "bytes": 609,
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/uapi/asm/posix_types_64.h"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "include/uapi/asm-generic/posix_types.h",
+      "local_path": "tests/linux_reference/task_times_values_locked/include/uapi/asm-generic/posix_types.h",
+      "git_blob": "0a90ad92dbf3a29df42901afeb643feeddbe87ae",
+      "bytes": 2446,
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/posix_types.h"
+    },
+    {
+      "repository": "gregkh/linux",
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "path": "arch/x86/Kconfig",
+      "local_path": "tests/linux_reference/task_times_values_locked/arch/x86/Kconfig",
+      "git_blob": "15fd9ec5ecacb76a6dce6a99aaf0808c2e23ff63",
+      "bytes": 105882,
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/Kconfig"
+    }
+  ],
+  "qualification": {
+    "source_candidate": true,
+    "HIA_compiled": false,
+    "HIA_executed": false,
+    "native_executed": false,
+    "syscall_complete": false,
+    "full_linux_qualification": false,
+    "default_runtime_qualified": false,
+    "actual_times_syscalls": 0,
+    "actual_jiffies_samples": 0,
+    "actual_CPU_samples": 0,
+    "user_copyout": false
+  },
+  "not_implemented": [
+    "Live thread-group accounting acquisition/adjustment",
+    "Signal/accounting lock and task incarnation authority",
+    "Actual jiffies sampling and clock configuration binding",
+    "times(NULL), copy_to_user faults and force_successful_syscall_return",
+    "Default syscall route 100 and compat/x32 ABI"
+  ],
+  "planned_native_campaign": {
+    "entries": 1284,
+    "split_entries": 914,
+    "original_reference_entries": 370,
+    "by_operation": {
+      "tms": 457,
+      "elapsed": 457,
+      "project": 370
+    },
+    "successes": 1190,
+    "refusals": 94,
+    "valid_cross_interface_groups": 356,
+    "bad_HZ_independence_groups": 14,
+    "chained_histories": 8,
+    "history_transitions": 128,
+    "shape_refusals": 36,
+    "original_C_conversion_calls": 1780
+  },
+  "encoding": "Little-endian u64 words throughout; output is raw native x86-64 clock_t bits"
+}

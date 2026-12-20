@@ -1,0 +1,157 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_times_tms_values,native_task_times_elapsed_values)
+fn native_task_times_tms_values(values:readbuf,result:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(values:readbuf,result:mutbuf)
+  input_length:usize = buffer.len(values)
+  input_wanted:usize = const() {"value":40}
+  input_ok:bool = compare.eq(input_length,input_wanted)
+  output_length:usize = buffer.len(result)
+  output_wanted:usize = const() {"value":32}
+  output_ok:bool = compare.eq(output_length,output_wanted)
+  shape_ok:bool = bool.and(input_ok,output_ok)
+  branch shape_ok header(values,result) invalid()
+block header(header_values:readbuf,header_result:mutbuf)
+  version_at:u64 = const() {"value":0}
+  version:u64 = call(header_values,version_at) {"function":"tsp_read64"}
+  version_one:u64 = const() {"value":1}
+  version_ok:bool = compare.eq(version,version_one)
+  branch version_ok project(header_values,header_result) invalid()
+block project(project_values:readbuf,project_result:mutbuf)
+  user_at:u64 = const() {"value":8}
+  system_at:u64 = const() {"value":16}
+  child_user_at:u64 = const() {"value":24}
+  child_system_at:u64 = const() {"value":32}
+  user_ns:u64 = call(project_values,user_at) {"function":"tsp_read64"}
+  system_ns:u64 = call(project_values,system_at) {"function":"tsp_read64"}
+  child_user_ns:u64 = call(project_values,child_user_at) {"function":"tsp_read64"}
+  child_system_ns:u64 = call(project_values,child_system_at) {"function":"tsp_read64"}
+  quantum:u64 = const() {"value":10000000}
+  user_clock:u64 = int.div.checked(user_ns,quantum)
+  system_clock:u64 = int.div.checked(system_ns,quantum)
+  child_user_clock:u64 = int.div.checked(child_user_ns,quantum)
+  child_system_clock:u64 = int.div.checked(child_system_ns,quantum)
+  output_user_at:u64 = const() {"value":0}
+  output_system_at:u64 = const() {"value":8}
+  output_child_user_at:u64 = const() {"value":16}
+  output_child_system_at:u64 = const() {"value":24}
+  stored_user:u32 = call(project_result,output_user_at,user_clock) {"function":"tsp_write64"}
+  stored_system:u32 = call(project_result,output_system_at,system_clock) {"function":"tsp_write64"}
+  stored_child_user:u32 = call(project_result,output_child_user_at,child_user_clock) {"function":"tsp_write64"}
+  stored_child_system:u32 = call(project_result,output_child_system_at,child_system_clock) {"function":"tsp_write64"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_record:u64 = const() {"value":18446744073709551594}
+  ret(invalid_record)
+end
+fn native_task_times_elapsed_values(values:readbuf,result:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(values:readbuf,result:mutbuf)
+  input_length:usize = buffer.len(values)
+  input_wanted:usize = const() {"value":24}
+  input_ok:bool = compare.eq(input_length,input_wanted)
+  output_length:usize = buffer.len(result)
+  output_wanted:usize = const() {"value":8}
+  output_ok:bool = compare.eq(output_length,output_wanted)
+  shape_ok:bool = bool.and(input_ok,output_ok)
+  branch shape_ok header(values,result) invalid()
+block header(header_values:readbuf,header_result:mutbuf)
+  version_at:u64 = const() {"value":0}
+  version:u64 = call(header_values,version_at) {"function":"tsp_read64"}
+  version_one:u64 = const() {"value":1}
+  version_ok:bool = compare.eq(version,version_one)
+  branch version_ok frequency(header_values,header_result) invalid()
+block frequency(frequency_values:readbuf,frequency_result:mutbuf)
+  hz_at:u64 = const() {"value":16}
+  hz:u64 = call(frequency_values,hz_at) {"function":"tsp_read64"}
+  hz100:u64 = const() {"value":100}
+  hz250:u64 = const() {"value":250}
+  hz300:u64 = const() {"value":300}
+  hz1000:u64 = const() {"value":1000}
+  is100:bool = compare.eq(hz,hz100)
+  is250:bool = compare.eq(hz,hz250)
+  is300:bool = compare.eq(hz,hz300)
+  is1000:bool = compare.eq(hz,hz1000)
+  low_hz:bool = bool.or(is100,is250)
+  high_hz:bool = bool.or(is300,is1000)
+  hz_ok:bool = bool.or(low_hz,high_hz)
+  branch hz_ok project(frequency_values,frequency_result,hz) invalid()
+block project(project_values:readbuf,project_result:mutbuf,project_hz:u64)
+  jiffies_at:u64 = const() {"value":8}
+  sampled_jiffies:u64 = call(project_values,jiffies_at) {"function":"tsp_read64"}
+  elapsed:u64 = call(sampled_jiffies,project_hz) {"function":"tsp_jiffies_clock"}
+  output_at:u64 = const() {"value":0}
+  stored:u32 = call(project_result,output_at,elapsed) {"function":"tsp_write64"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_record:u64 = const() {"value":18446744073709551594}
+  ret(invalid_record)
+end
+fn tsp_jiffies_clock(jiffies:u64,hz:u64) -> (u64) effects(trap) entry(start)
+block start(jiffies:u64,hz:u64)
+  user_hz:u64 = const() {"value":100}
+  identity:bool = compare.eq(hz,user_hz)
+  branch identity direct(jiffies) scaled(jiffies,hz)
+block direct(direct_jiffies:u64)
+  ret(direct_jiffies)
+block scaled(scaled_jiffies:u64,scaled_hz:u64)
+  hz250:u64 = const() {"value":250}
+  hz300:u64 = const() {"value":300}
+  is250:bool = compare.eq(scaled_hz,hz250)
+  is300:bool = compare.eq(scaled_hz,hz300)
+  tick250:u64 = const() {"value":4000000}
+  tick300:u64 = const() {"value":3333333}
+  tick1000:u64 = const() {"value":1000000}
+  tick_other:u64 = select(is300,tick300,tick1000)
+  tick:u64 = select(is250,tick250,tick_other)
+  product:u64 = int.mul.wrap(scaled_jiffies,tick)
+  quantum:u64 = const() {"value":10000000}
+  clock:u64 = int.div.checked(product,quantum)
+  ret(clock)
+end
+fn tsp_read64(start_bytes:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_at:u64)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,start_zero,start_zero)
+block loop(loop_bytes:readbuf,loop_at:u64,loop_i:u64,loop_value:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more byte(loop_bytes,loop_at,loop_i,loop_value) done(loop_value)
+block byte(byte_bytes:readbuf,byte_at:u64,byte_i:u64,byte_value:u64)
+  byte_offset:u64 = int.add.wrap(byte_at,byte_i)
+  byte_index:usize = int.cast(byte_offset) {"mode":"wrap"}
+  byte_loaded:u8 = buffer.load(byte_bytes,byte_index)
+  byte_wide:u64 = int.cast(byte_loaded) {"mode":"wrap"}
+  byte_eight:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)
+  byte_part:u64 = int.shl.checked(byte_wide,byte_shift)
+  byte_combined:u64 = bit.or(byte_value,byte_part)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_bytes,byte_at,byte_next,byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn tsp_write64(start_bytes:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_bytes:mutbuf,start_at:u64,start_value:u64)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,start_value,start_zero)
+block loop(loop_bytes:mutbuf,loop_at:u64,loop_value:u64,loop_i:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more byte(loop_bytes,loop_at,loop_value,loop_i) done()
+block byte(byte_bytes:mutbuf,byte_at:u64,byte_value:u64,byte_i:u64)
+  byte_offset:u64 = int.add.wrap(byte_at,byte_i)
+  byte_index:usize = int.cast(byte_offset) {"mode":"wrap"}
+  byte_eight:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)
+  byte_shifted:u64 = int.shr.checked(byte_value,byte_shift)
+  byte_narrow:u8 = int.cast(byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_bytes,byte_index,byte_narrow)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_bytes,byte_at,byte_value,byte_next)
+block done()
+  done_zero:u32 = const() {"value":0}
+  ret(done_zero)
+end
