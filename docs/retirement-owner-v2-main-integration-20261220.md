@@ -2,10 +2,12 @@
 
 ## Additive integration
 
-This merge joins main `63a0859c37fa9f463363284a5dfbea86e35cdbe0` with
+Integration candidate `9a8eac1a96b0b092362e0d26f770f189b6423386` joins main `63a0859c37fa9f463363284a5dfbea86e35cdbe0` with
 `035059512a46571589d516beb30febb38feb43af`. All 175 source, support and evidence
 files absent from main are imported with their original Git blob identities.
-Every pre-existing main file remains unchanged.
+Every pre-existing main file remains unchanged in that candidate. Its subsequent
+main publication adds a README summary and corrects this integration note;
+all 250 qualified source inputs and all 175 imported blobs stay identical.
 
 Owner v2 splits metadata checks and subsequent scans into sequential functions.
 An independent complete forward/inverse text projection recovered v1 exactly:
@@ -71,8 +73,9 @@ The 45-minute job retains producer commits
 `f33d8da316de8fdf27b504371f1a5310997ff548` and
 `565ee9bb13c06e6aaf748611747617379b76c4c2`, five bootstraps, complete source
 freeze/readback, 44 subject compilations, eight native gates, all-export stack
-checks, all 18,849 calls and independent saved replay. Queueing a run does not
-qualify its source.
+checks, all 18,849 calls and independent saved replay. Run [50617949873](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50617949873)
+was queued at the exact integration candidate. Queueing a run does not qualify
+its source.
 
 ## Later runtime composition
 
@@ -85,9 +88,9 @@ every .set/.equ/.equiv definition identical. Executable transport differs.
 Boot identity is a mandatory mapping source/layout input, so the original
 workflow refuses the later source. A combined revision needs an explicit
 versioned compatibility binding retaining both full pins, complete tail and
-constant equality, original source/object controls and fresh ELF64/ELF32
-comparisons of data bytes, relocation targets/addends, absolute and data/BSS
-symbols, stack boundaries, section sizes and alignment. It then needs fresh
+constant equality, original source/object controls, and fresh comparison of both ELF64
+relocatable objects: data bytes, relocation targets/addends, absolute and
+data/BSS symbols, stack boundaries, section sizes and alignment. It then needs fresh
 full graph/host qualification and the runtime build, four stack proofs and
 guest matrix. Old receipts must retain their original source.
 

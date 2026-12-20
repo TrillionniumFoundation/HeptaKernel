@@ -12,6 +12,38 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Workspace retirement with owner v2 — 2026-12-20
+
+Main now includes the independently qualified owner-v2 retirement graph and
+its complete retained source and evidence. The integration imports 175 existing
+files and preserves the 250 distinct inputs from the original owner and
+retirement campaigns. The original owner remains available.
+
+| Retirement export | Previous required stack | Owner-v2 required stack | Unchanged capacity |
+| --- | ---: | ---: | ---: |
+| Check | 70,336 bytes | 63,568 bytes | 65,536 bytes |
+| Prepare and validate | 70,576 bytes | 63,808 bytes | 65,536 bytes |
+
+The refactor places metadata checks and subsequent scans in sequential native
+functions. The original `3 * (call_stack + 8) + 4096` rule still applies to all
+14 export graphs and seven complete objects. Original qualification records
+retain 2,381 owner calls and 18,849 retirement calls; the independent saved
+replay adds zero subject calls. The original final-replay EDQUOT failure and
+its later successful replay remain separate records.
+
+The [integration review](docs/retirement-owner-v2-main-integration-20261220.md)
+and [source manifest](compatibility/retirement-owner-v2-main-integration-20261220.json)
+bind every imported blob and qualified input. A fresh unchanged-workflow
+[run 50617949873](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50617949873)
+was queued at integration candidate
+`9a8eac1a96b0b092362e0d26f770f189b6423386`; its execution result is separate
+from the historical component qualification.
+
+The standalone retirement stack blocker is resolved for this exact owner-v2
+graph. Physical ownership, live retirement, task activation and default-kernel
+integration still require their own runtime evidence. Full Linux acceptance
+remains **HOLD**.
+
 ## Native process accounting integration — 2026-12-20
 
 Main now includes the HIA CPU-time and resource-usage providers, adjusted
