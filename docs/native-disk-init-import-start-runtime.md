@@ -59,9 +59,15 @@ The separately qualified object-layout proposal replaces two assembly calls
 with one coordinator call, reducing the boot assembly inventory from 34 to 33
 calls. Its 619-byte control root consists of the existing 512-byte runtime and
 an explicit 107-byte request copy in immediately following alignment space.
-All original resident addresses are preserved. The final-image physical proof
-must authenticate this new authority, all pairwise root separations, the
-original readonly disk and exclusion of all four active stacks.
+The object layout preserves every original storage symbol's section-relative
+offset. The final-image proof must separately require unchanged absolute
+addresses for the original data and BSS roots, including all four active stacks.
+The linker places readonly data after all native text, so a new caller can move
+the readonly roots' absolute addresses. Those actual addresses, segment rights,
+canonical bytes and pointer targets must be bound in each final ELF encoding.
+ABI version 2 distinguishes these requirements instead of claiming that every
+resident address is fixed. The physical proof also authenticates the new
+authority, all pairwise root separations, and the original readonly disk.
 
 This module is an integration candidate. The default production assembly,
 runtime CLI, Make targets and guest campaign remain on the existing runtime

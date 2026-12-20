@@ -46,7 +46,7 @@ def component_sources(part):
 
 def integration_binding():
     contract = json.loads(RUNTIME_ABI.read_bytes())
-    expected = dict(schema='heptakernel.disk-init-import-start-runtime-abi.v1',
+    expected = dict(schema='heptakernel.disk-init-import-start-runtime-abi.v2',
         component_abi='compatibility/disk-init-import-start-abi.json',
         component_source_sha256='fa07c3c594c202542c5b0df749135027f0569d2492486984d6fbb116e35b6379',
         original_component_contract_unchanged=True, preserved_native_objects=100,
@@ -63,7 +63,9 @@ def integration_binding():
         production_assembly_call_sites=33, replaced_assembly_provider_calls=2,
         added_assembly_coordinator_calls=1, control_root_bytes=619,
         runtime_prefix_bytes=512, request_copy_bytes=107,
-        request_copy_is_explicit_new_authority=True, old_resident_addresses_preserved=True,
+        request_copy_is_explicit_new_authority=True, original_storage_section_offsets_preserved=True,
+        data_and_bss_root_absolute_addresses_required_unchanged=True,
+        readonly_root_absolute_addresses_preserved=False, readonly_roots_bound_at_actual_linked_addresses=True,
         physical_root_binding_required=True, production_transport_binding_required=True,
         runtime_qualified=False, full_linux_acceptance='HOLD')
     assert contract == expected
