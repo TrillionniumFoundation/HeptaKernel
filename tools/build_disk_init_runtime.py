@@ -983,7 +983,7 @@ def callback_finish_legacy_binding(linked,boot,symbols):
         syscall_stack_proof_required=True)
 
 def exit_publish_binding(linked,boot,symbols):
-    """Bind original terminal admission, exact views and full-width refusal."""
+    """Bind HIA-dispatched terminal admission, original views and u64 refusal."""
     site=symbols['exit_publish_arguments_site']
     assert site==symbols['process_exit']
     arguments=bytearray()
@@ -997,7 +997,14 @@ def exit_publish_binding(linked,boot,symbols):
     guard=bytes.fromhex('48 85 c0 0f 85')+struct.pack('<i',symbols['fatal_status']-(returned+9))
     guard_return=symbols['exit_publish_guard_return']
     assert returned+len(guard)==guard_return and symbols['process_halt']==guard_return+1
-    terminal=bytes.fromhex('83 f8 10 74')+struct.pack('<b',site-(symbols['bridge_call_return']+5))
+    dispatcher=dispatch_transport.bind(linked,boot,symbols)
+    assert dispatcher['bridge_status_bits']==64 and dispatcher['bridge_classification_bits']==32
+    assert dispatcher['terminal_action_bits']==64 and dispatcher['terminal_action']==16
+    terminal_site=symbols['callback_dispatch_call_return']
+    terminal=bytes.fromhex(dispatcher['terminal_selection_bytes_hex'])
+    assert dispatcher['parts']['terminal_compare']['address']==terminal_site
+    assert len(terminal)==6 and terminal[:5]==bytes.fromhex('48 83 f8 10 74')
+    assert terminal_site+len(terminal)==symbols['callback_dispatch_status_site']
     halt=bytes.fromhex('fa f4 eb fd')
     assert symbols['runtime_state']==symbols['exec_fetch_context']
     assert symbols['exec_fetch_context_end']==symbols['runtime_state']+512
@@ -1023,7 +1030,7 @@ def exit_publish_binding(linked,boot,symbols):
         parsed=elf(Path(path).read_bytes());section=parsed['sections']['.text']
         assert all(parsed['symbols'][name]['value']==symbols[name] for name in names)
         for address,wanted in ((site,bytes(arguments)),(call_site,call),(returned,guard),
-                               (guard_return,halt),(symbols['bridge_call_return'],terminal)):
+                               (guard_return,halt),(terminal_site,terminal)):
             offset=address-section['address']
             assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,address)
         for name,size in roots:
@@ -1038,6 +1045,9 @@ def exit_publish_binding(linked,boot,symbols):
         guard_return=guard_return,coordinator_status_bits=64,success_status=0,
         refusal_target=symbols['fatal_status'],terminal_bridge_status_bits=32,terminal_bridge_status=16,
         terminal_bridge_return=symbols['bridge_call_return'],terminal_branch_bytes_hex=terminal.hex(),
+        terminal_branch_site=terminal_site,terminal_admission_kind=dispatch_transport.KIND,
+        terminal_admission=dispatcher,terminal_bridge_transport_bits=64,terminal_action_status_bits=64,
+        terminal_classification_owned_by_hia=True,legacy_direct_bridge_branch_selected=False,
         original_terminal_entry_preserved=True,process_address=symbols['process_state'],
         runtime_address=symbols['runtime_state'],process_view_readonly=True,
         process_record_revalidated=False,descriptor_cleanup_performed=False,
