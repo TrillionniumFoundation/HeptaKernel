@@ -1,0 +1,25 @@
+{
+  "allotted_seconds": 300,
+  "args": [
+    "/usr/bin/python3",
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "\"\"\"Derive inherited source custody from the exact published legacy freeze loop.\"\"\"\nfrom pathlib import Path\nimport ast\nimport hashlib\nimport json\nimport sys\nimport textwrap\n\nassert __debug__ and not sys.flags.optimize\nroot=Path(sys.argv[1]).resolve()\nsys.path[:0]=[str(root/'tools'),str(root/'tests')]\nimport build_disk_init_timer_activate_native as entry\nimport disk_init_timer_activate_runtime_build_support as current\n\n# This module is already imported by the real native102 entry closure.\n# Importing it specially would change the context being measured.\nassert 'build_hia_vfs_read_stage' in sys.modules\norigin=sys.modules['build_hia_vfs_read_stage']\norigin_path=Path(origin.__file__).resolve()\nassert origin_path==root/'tools/build_hia_vfs_read_stage.py'\nraw=origin_path.read_bytes()\nfunction=[node for node in ast.parse(raw).body if isinstance(node,ast.FunctionDef) and node.name=='build_bundle']\nassert len(function)==1\nloops=[node for node in ast.walk(function[0]) if isinstance(node,ast.For)\n    and isinstance(node.target,ast.Name) and node.target.id=='module'\n    and 'vars(module)' in ast.unparse(node)]\nassert len(loops)==1\n\nROOT=root\nliteral='''for module in tuple(sys.modules.values()):\n    filename = getattr(module, '__file__', None)\n    if filename:\n        path = Path(filename).resolve()\n        if path.is_relative_to(ROOT) and path.is_file():\n            paths.add(path)\n            paths.update(v.resolve() for v in vars(module).values()\n                         if isinstance(v, Path) and v.is_file()\n                         and v.resolve().is_relative_to(ROOT))\n'''\nold_ast=ast.dump(loops[0],include_attributes=False)\nassert old_ast==ast.dump(ast.parse(literal).body[0],include_attributes=False)\ndef canonical_ast(value):\n    if isinstance(value, ast.AST):\n        return dict(node_type=type(value).__name__, fields=[\n            [name, canonical_ast(child)] for name, child in ast.iter_fields(value)])\n    if isinstance(value, list):\n        return dict(value_type='list', items=[canonical_ast(child) for child in value])\n    assert type(value) in (str, int, bool, type(None)), ('unexpected AST field scalar', type(value).__name__)\n    return dict(value_type=type(value).__name__, value=value)\n\nstructure=canonical_ast(loops[0])\nassert structure==canonical_ast(ast.parse(literal).body[0])\ncanonical_json=json.dumps(structure,sort_keys=True,separators=(',',':'))\n\nbase=set(current.base.source_paths())\nscope=dict(paths=set(base),sys=sys,Path=Path,ROOT=root)\n# Execute only the independently checked, unmodified read-only collection loop.\nexec(compile(ast.Module(body=[loops[0]],type_ignores=[]),str(origin_path),'exec'),scope)\npaths=scope['paths']\nnames=sorted(str(path.relative_to(root)) for path in paths)\nassert len(names)==len(set(names)) and all((root/name).is_file() for name in names)\nprint(json.dumps(dict(status='PASS_EXACT_INHERITED_SOURCE_CONTEXT_ONLY',source_paths=names,\n    source_files=len(names),base_source_files=len(base),\n    declared_non_python_additions=sorted(str(path.relative_to(root)) for path in paths-base),\n    retained_freeze_source=dict(path=str(origin_path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),\n    retained_freeze_loop_AST_sha256=hashlib.sha256(canonical_json.encode()).hexdigest(),\n    retained_freeze_loop_AST_serialization='explicit-node-fields-and-scalar-types.v1',\n    retained_freeze_loop_AST_structure=structure,\n    retained_freeze_loop_display_AST_sha256=hashlib.sha256(old_ast.encode()).hexdigest(),\n    python_version=sys.version,\n    exact_original_freeze_loop_preserved=True,report_inputs_used_to_derive_expectation=False,\n    native_entries=0,guest_executions=0,new_compilations=0),sort_keys=True))\n",
+    "/home/qq/heptakernel-runtime102-70ae388d-8a1b-r1/source"
+  ],
+  "elapsed_seconds": 5.308314037509263,
+  "exit_code": 0,
+  "name": "inherited101-context-source-preflight",
+  "stderr": {
+    "bytes": 0,
+    "path": "/home/qq/heptakernel-runtime102-70ae388d-8a1b-cont3/run/inherited101-context-source-preflight.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 31428,
+    "path": "/home/qq/heptakernel-runtime102-70ae388d-8a1b-cont3/run/inherited101-context-source-preflight.stdout",
+    "sha256": "2dfe48ddc765937179f23c33f3aea19ced5c45f59680c874cfe91bbd5d95fea8"
+  }
+}
