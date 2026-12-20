@@ -3,7 +3,7 @@ name: Native HIA callback completion runtime
 on:
   workflow_dispatch:
   push:
-    branches: [main, "codex/hia-callback-finish-*"]
+    branches: [main, "codex/hia-callback-finish-*", "codex/hia-ext2-callback-dispatch-*", "codex/hia-ext2-boot-progress-*"]
     paths:
       - .github/workflows/native-disk-init-callback-finish.yml
       - Makefile
@@ -133,9 +133,9 @@ jobs:
             --anoncall-compiler-dir build/callback-finish-anoncall-compiler \
             --core-compiler build/callback-finish-core-compiler/native-compiler \
             --output build/callback-finish-bootcall-compiler
-      - name: Build runtime93 and qualify completion, stacks and guest execution
+      - name: Build runtime99 and qualify dispatch, completion, stacks and guests
         run: |
-          make test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack test-disk-init-syscall-exit-stack test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+          make test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack test-disk-init-syscall-exit-stack test-disk-init-callback-dispatch-component test-disk-init-callback-dispatch-transport test-disk-init-callback-dispatch-binding test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
             PYTHON=python3 \
             HEPTA_COMPILER=build/callback-finish-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/callback-finish-kernel-compiler \
@@ -155,6 +155,9 @@ jobs:
             DISK_INIT_CALLBACK_FINISH_TRANSPORT_TEST_OUTPUT=build/callback-finish-transport \
             DISK_INIT_CALLBACK_FINISH_BINDING_TEST_OUTPUT=build/callback-finish-binding \
             DISK_INIT_CALLBACK_FINISH_STACK_TEST_OUTPUT=build/callback-finish-stack \
+            DISK_INIT_CALLBACK_DISPATCH_RUNTIME_TEST_OUTPUT=build/callback-finish-dispatch-host \
+            DISK_INIT_CALLBACK_DISPATCH_TRANSPORT_TEST_OUTPUT=build/callback-finish-dispatch-transport \
+            DISK_INIT_CALLBACK_DISPATCH_BINDING_TEST_OUTPUT=build/callback-finish-dispatch-binding \
             DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/callback-finish-exit-stack \
             DISK_INIT_RUNTIME_TEST_OUTPUT=build/callback-finish-normal \
             DISK_INIT_PROCESS_TEST_OUTPUT=build/callback-finish-process \
@@ -174,39 +177,61 @@ jobs:
           assert commit==os.environ['GITHUB_SHA']
           runtime_path=Path('build/callback-finish-runtime/report.json')
           built=json.loads(runtime_path.read_bytes())
-          assert built['status']=='BUILT' and built['native_linked_object_count']==97
+          assert built['status']=='BUILT' and built['native_linked_object_count']==99
           native=built['native']
-          assert native['linked_object_count']==97 and native['callback_finish_existing_objects_unchanged']==90
+          assert native['linked_object_count']==99 and native['callback_finish_existing_objects_unchanged']==90
           assert native['callback_completion_owned_by_hia'] is True
           assert native['assembly_callback_completion_publications'] is False
+          assert native['callback_dispatch_existing_objects_unchanged']==97
+          assert native['callback_dispatch_original_provider_shared'] is True
+          assert native['callback_dispatch_owned_by_hia'] is True
+          assert native['assembly_callback_result_classification'] is False
           proof=built['callback_finish_stack_proof']
           assert proof['status']=='PASS' and proof['captured_frame_return_restored'] is True
           assert proof['required_stack_bytes']<=proof['configured_stack_bytes']==262144
           assert proof['ordinary_user_return_qualified'] is False
           reports={}
-          for name in ('host','transport','binding','stack','exit-stack','normal','process','readonly'):
+          for name in ('host','transport','binding','stack','exit-stack','dispatch-host','dispatch-transport','dispatch-binding','normal','process','readonly'):
               path=Path('build/callback-finish-'+name+'/report.json')
               value=json.loads(path.read_bytes()); assert value['status']=='PASS',name
               reports[name]=dict(receipt=identity(path),report=value)
-          # Transport calls are independent of the 97-object runtime inventory.
+          # Transport calls are independent of the 99-object runtime inventory.
           assert reports['transport']['report']['native_entries']==96
+          assert reports['transport']['report']['retained_runtime97_suffix_copied_verbatim'] is True
+          assert reports['transport']['report']['production_callback_suffix_copied_verbatim'] is False
           assert reports['binding']['report']['rejected_controls']==62
           assert reports['stack']['report']['rejection_controls']==19
+          assert reports['dispatch-host']['report']['total_native_dispatch_calls']==1125
+          transport=reports['dispatch-transport']['report']
+          assert transport['native_entries']==672
+          assert (transport['original_calls'],transport['controlled_calls'])==(352,320)
+          assert (transport['original_provider_calls'],transport['controlled_provider_calls'])==(96,64)
+          assert transport['callback_suffix_copied_verbatim'] is True
+          assert transport['full_bridge_word_and_full_terminal_comparison_qualified'] is True
+          dispatch_binding=reports['dispatch-binding']['report']
+          assert dispatch_binding['rejected_controls']==84
+          assert (dispatch_binding['native_object_count'],dispatch_binding['preserved_predecessor_objects'],dispatch_binding['assembly_call_sites'])==(98,97,29)
+          assert dispatch_binding['current_runtime_native_object_count']==99
           runtime_identity=identity(runtime_path)
-          for name in ('binding','stack','exit-stack','normal','process','readonly'):
+          for name in ('binding','stack','exit-stack','dispatch-binding','normal','process','readonly'):
               assert reports[name]['report']['runtime_report']==runtime_identity,name
           for name in ('host','transport'):
               assert reports[name]['report']['native_report']==native['callback_finish_report'],name
+          for name in ('dispatch-host','dispatch-transport','dispatch-binding'):
+              assert reports[name]['report']['native_report']==native['callback_dispatch_report'],name
           for name in ('normal','process','readonly'):
               assert reports[name]['report']['runtime_image']==built['executable']['image'],name
           receipt=dict(schema='heptakernel.disk-init-callback-finish-runtime-ci.v1',status='PASS',
               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-callback-finish.yml'),
-              runtime=identity(runtime_path),native_objects=97,preserved_predecessor_objects=90,
+              runtime=identity(runtime_path),native_objects=99,preserved_predecessor_objects=90,
               completion_source=native['callback_finish']['binding']['source'],
+              dispatch_source=native['callback_dispatch']['binding']['source'],
+              dispatch_preserved_predecessor_objects=97,
+              historical_finish_transport_separate_from_current_dispatch=True,
               stack=proof,reports=reports,full_linux_acceptance='HOLD')
           out=Path('build/callback-finish-ci');out.mkdir()
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=97,
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=99,
               report=identity(out/'report.json')),sort_keys=True))
           PYCODE
       - name: Retain complete original build and execution evidence

@@ -133,7 +133,7 @@ jobs:
             --anoncall-compiler-dir build/stop-start-anoncall-compiler \
             --core-compiler build/stop-start-core-compiler/native-compiler \
             --output build/stop-start-bootcall-compiler
-      - name: Build runtime93 and qualify fatal-stop ownership
+      - name: Build runtime99 and qualify fatal-stop ownership
         run: |
           make test-native-disk-init-stop-start test-disk-init-stop-start-transport test-disk-init-stop-start-binding test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
             PYTHON=python3 \
@@ -177,8 +177,8 @@ jobs:
           assert commit==os.environ['GITHUB_SHA']
           runtime_path=Path('build/stop-start-runtime/report.json')
           built=json.loads(runtime_path.read_bytes());native=built['native']
-          assert built['status']=='BUILT' and built['native_linked_object_count']==97
-          assert native['linked_object_count']==97 and native['stop_start_existing_objects_unchanged']==91
+          assert built['status']=='BUILT' and built['native_linked_object_count']==99
+          assert native['linked_object_count']==99 and native['stop_start_existing_objects_unchanged']==91
           assert native['stop_start_added_object_count']==1 and native['stop_start_original_reporter_shared'] is True
           assert native['fatal_publication_owned_by_hia'] is True
           assert native['stop_report_observations_owned_by_hia'] is True
@@ -211,20 +211,20 @@ jobs:
           assert reports['transport']['report']['native_entries']==768
           assert reports['transport']['report']['controlled_terminal_calls']==768
           assert reports['binding']['report']['native_object_count']==92
-          assert reports['binding']['report']['current_runtime_native_object_count']==97
+          assert reports['binding']['report']['current_runtime_native_object_count']==99
           assert reports['binding']['report']['preserved_predecessor_objects']==91
           assert reports['binding']['report']['rejected_controls']==68
           stop=reports['stop-paths']['report']
           assert stop['actual_guest_executions']==stop['delivered_exceptions']==stop['native_stop_report_calls']==4
-          assert stop['unchanged_native_object_count']==97
+          assert stop['unchanged_native_object_count']==99
           assert stop['exact_debug_bytes_compared']==264
           out=Path('build/stop-start-ci');out.mkdir()
           receipt=dict(schema='heptakernel.disk-init-stop-start-runtime-ci.v1',status='PASS',
               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-stop-start.yml'),
-              runtime=runtime_identity,native_objects=97,preserved_predecessor_objects=91,
+              runtime=runtime_identity,native_objects=99,preserved_predecessor_objects=91,
               source=identity('src/disk_init_stop_start.hepta'),reports=reports,full_linux_acceptance='HOLD')
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=97,report=identity(out/'report.json')),sort_keys=True))
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=99,report=identity(out/'report.json')),sort_keys=True))
           PYCODE
       - name: Retain complete original build and execution evidence
         if: always()

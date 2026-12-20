@@ -6,7 +6,7 @@ The standalone graph contains two original HIA objects, three ABI records and on
 
 ## Result contract
 
-The original architecture adapter compares the frame bridge result in EAX. Dispatch therefore classifies only the low 32 bridge-result bits. Error values that survive that classification retain all 64 original bits.
+The predecessor architecture adapter compared the frame bridge result in EAX. Dispatch therefore preserves that behavior by classifying only the low 32 bridge-result bits. Error values that survive that classification retain all 64 original bits.
 
 | Condition, in precedence order | Component result | Root or provider access |
 |---|---|---|
@@ -16,7 +16,7 @@ The original architecture adapter compares the frame bridge result in EAX. Dispa
 | That provider returns exactly full64 value 16 | Full64 unsigned representation of -71 | Provider effects preserved |
 | Any other provider return | Original full64 provider result | Provider effects preserved |
 
-The reserved provider result cannot masquerade as an exit action. The actual pinned finish provider returns only 0 or -22, so the collision refusal does not change its existing behavior. An arbitrary controlled provider returning a value such as `0xffffffff00000010` retains that entire diagnostic. A future architectural caller must compare dispatch's terminal action with full64 equality to 16; comparing only EAX would recreate the collision.
+The reserved provider result cannot masquerade as an exit action. The actual pinned finish provider returns only 0 or -22, so the collision refusal does not change its existing behavior. An arbitrary controlled provider returning a value such as `0xffffffff00000010` retains that entire diagnostic. The runtime98 architectural caller compares dispatch's terminal action with full64 equality to 16; comparing only EAX would recreate the collision.
 
 Terminal and bridge-error decisions precede all root shape checks and payload access. Incorrect lengths, inaccessible pointers, and null pointers can therefore be used as host witnesses for those bypass paths. On the normal path, the unchanged provider owns admission of the exact 160-byte frame and 512-byte runtime. Dispatch adds no redundant shape check and no preclear or rollback. The frame address remains an opaque scalar; this host component does not establish physical pointer provenance.
 
@@ -51,7 +51,7 @@ The observed standalone export requires 3,352 bytes including its reachable prov
 
 Runtime integration must preserve the original provider object in the whole graph, pass the exact captured frame and runtime roots, and transport the complete bridge RAX result in the sixth argument register. Terminal action 16 must reach the original exit-publication owner; every other nonzero full64 result must reach the existing fatal path. A zero result must restore the captured-frame address to RAX before the unchanged saved-register restoration and RET. The full callback stack proof must include the new coordinator and original finish chain without relaxing the existing policy.
 
-This component leaves the architecture boot source and runtime image builder unchanged. Guest executions, privileged host executions and architectural callback returns are zero in this standalone campaign. Full runtime qualification is pending and full Linux acceptance remains HOLD.
+The [runtime98 integration](native-disk-init-callback-dispatch-runtime.md) adds this caller to the default runtime while sharing its exact existing finish provider. The assembly transports the sixth argument, tests the full64 result, and restores the original frame return. The separate standalone campaign still carries zero guest executions, privileged host executions and architectural callback returns. Runtime credit requires fresh image binding, both stack proofs and the focused guest campaigns at the same source identity; full Linux acceptance remains HOLD.
 
 ## Run
 
