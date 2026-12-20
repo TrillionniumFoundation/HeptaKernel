@@ -7,6 +7,30 @@ original inventory positions. Their full object bytes, source snapshots and
 compiler identities must match the independently admitted three-object
 component. Only the new caller is appended, producing 101 objects.
 
+The 100-object predecessor retains the original 38-object disk-exec report in
+`baseline_report`; its ordinary provider rows are not copied to the predecessor's
+top level. Importer selection rereads that exact report, verifies its path,
+complete bytes, SHA-256, schema, completed state and 38-object inventory, and
+requires the importer to retain its unique position and digest in both
+inventories. The preparation row remains the predecessor's original
+`import_prepare.caller`. The unchanged predecessor verifier still checks the
+complete disk-exec build before either provider is selected, and the existing
+coordinator checks still compare both providers' complete bytes, source and
+compiler identities against the independently built component.
+
+The original runtime101 R3 failure at source `0dd3fbc2` was a `KeyError` from
+reading `original['ordinary']`. The saved schema regression retains a small
+projection of that actual observation, including both original provider rows;
+it does not represent reconstructed complete native reports. It checks three
+accepted saved-report variants and 24 refused variants, including changed
+report bytes, incorrect identities, missing reports, changed inventories and a
+forbidden top-level fallback. These checks execute no HIA or guest code:
+
+```sh
+python3 -I -S -B tests/test_disk_init_import_start_provider_custody.py \
+  --output build/import-start-provider-custody
+```
+
 ## Compilation and graph admission
 
 `tests/disk_init_import_start_runtime_build_support.py` implements the same

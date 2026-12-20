@@ -135,7 +135,11 @@ def _packet(packet, disk_kind, files):
         return -22, None
     operation, offset, count, size = struct.unpack_from('<4Q', packet)
     path = packet[32:]
-    if (operation, offset, count) != (1, 0, 0) or size != len(path) or not 1 <= size <= 4096:
+    if (operation, offset, count) != (1, 0, 0):
+        return -22, None
+    if size > 4096:
+        return -36, None
+    if size != len(path) or size == 0:
         return -22, None
     if not path.startswith(b'/') or b'\0' in path:
         return -22, None

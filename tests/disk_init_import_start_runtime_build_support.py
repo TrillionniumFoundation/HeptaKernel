@@ -33,6 +33,8 @@ def own_source_paths():
     return bootcall.source_paths() | ordinary_metadata.source_paths() | {
         Path(__file__).resolve(), RUNTIME_ABI, ROOT / 'docs/native-disk-init-import-start-runtime.md',
         ROOT / 'tools/build_disk_init_import_start_native.py',
+        ROOT / 'tests/test_disk_init_import_start_provider_custody.py',
+        ROOT / 'tests/fixtures/disk_init_import_start_provider_schema_r3.json',
         ROOT / 'tests/test_disk_init_ordinary_runtime_binding.py'}
 
 
@@ -80,7 +82,30 @@ def integration_binding():
 
 
 def retained_provider_rows(original):
-    return {PREPARE: original['import_prepare']['caller'], IMPORT: original['ordinary']['importer']}
+    # The 100-object report retains the disk-exec report by identity; it does
+    # not copy that report's ordinary provider dictionary to its top level.
+    # Both build() and verify_build() first run the unchanged predecessor
+    # verifier, including its complete disk-exec/provider qualification.
+    assert original['schema'] == base.SCHEMA and original['status'] == 'COMPILED'
+    assert len(original['object_paths']) == len(original['object_sha256']) == original['linked_object_count'] == 100
+    receipt = original['baseline_report']
+    path = Path(receipt['path']).resolve()
+    assert path.is_relative_to(Path(original['output']).resolve())
+    raw = path.read_bytes()
+    assert receipt == dict(path=str(path), bytes=len(raw), sha256=sha(raw))
+    baseline = json.loads(raw)
+    assert baseline['schema'] == 'heptakernel.ext2-vfs-disk-exec-native-build.v1'
+    assert baseline['status'] == 'COMPILED'
+    assert path == (Path(baseline['output']) / 'report.json').resolve()
+    assert len(baseline['object_paths']) == len(baseline['object_sha256']) == baseline['linked_object_count'] == 38
+    assert baseline['exports']['importer'] == original['exports']['importer'] == IMPORT
+    importer = baseline['ordinary']['importer']
+    for saved in (baseline, original):
+        assert saved['object_paths'].count(importer['path']) == 1
+        index = saved['object_paths'].index(importer['path'])
+        assert saved['object_sha256'][index] == importer['object_sha256']
+    assert baseline['object_paths'].index(importer['path']) == original['object_paths'].index(importer['path'])
+    return {PREPARE: original['import_prepare']['caller'], IMPORT: importer}
 
 
 def verify_coordinator(part, original):
