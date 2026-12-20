@@ -62,7 +62,7 @@ def main():
     args=parser.parse_args()
     for name,value in vars(args).items():setattr(args,name,value.resolve())
     built=support.runtime.verify_runtime(args.runtime_report)
-    assert built['status']=='BUILT' and built['native_linked_object_count']==97
+    assert built['status']=='BUILT' and built['native_linked_object_count']==100
     output=args.output;output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-exec-fetch-guest-qualification.v1',status='FAIL',output=str(output),
         runtime_report=support.identity(args.runtime_report),runtime_image=built['executable']['image'],

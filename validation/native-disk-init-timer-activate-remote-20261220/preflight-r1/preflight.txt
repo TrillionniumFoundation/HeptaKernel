@@ -1,0 +1,68 @@
+    probes = {}
+    for kind in ('native101','native','image','guest','producer_restore'):
+        probe=json.loads(command(kind+'-source-preflight',['/usr/bin/python3','-I','-S','-B','-c',PROBE_GROUP,str(ROOT),kind],limit=300))
+        assert probe['source_paths']==manifest['groups'][kind]
+        assert set(probe['source_paths'])<=set(before)
+        probes[kind]=probe
+    archive=ROOT/manifest['timercall_archive']
+    member_manifest=ROOT/manifest['timercall_member_manifest']
+    command('timercall-release-restoration',['/usr/bin/python3','-I','-S','-B',
+        str(ROOT/'tools/restore_hia_timercall_release.py'),'--archive',str(archive),
+        '--manifest',str(member_manifest),'--output',str(TIMERCALL.parent)],limit=300)
+    restoration_path=TIMERCALL.parent/'restoration-report.json'
+    restoration_before=identity(restoration_path)
+    restoration=json.loads(restoration_path.read_bytes())
+    assert restoration['status']=='PASS_RELEASE_RESTORATION'
+    assert restoration['archive_members']==1554 and restoration['restored_release_files']==776
+    assert restoration['compiler_executions']==restoration['native_entries']==restoration['privileged_terminal_calls']==restoration['guest_executions']==0
+    assert restoration['release_rebuilt'] is restoration['runtime_qualified'] is False
+    validation_args = ['/usr/bin/python3','-I','-S','-B','-c',VALIDATE_PRODUCERS,str(ROOT),str(TOOLCHAIN),str(COMPACT),str(MANIFEST),str(restoration_path)]
+    validated = json.loads(command('producers-before',validation_args,limit=900))
+    assert validated['status']=='PASS' and len(validated['profiles'])==14
+    producer_before = producer_snapshot(manifest,validated)
+    dump(RUN/'source-before.json',before)
+    dump(RUN/'producers-custody-before.json',producer_before)
+    dump(RUN/'preflight.json',dict(status='PASS_SOURCE_AND_PRODUCERS',source_commit=SOURCE,source_tree=TREE,
+        source_files=manifest['source_files'],source_bytes=manifest['source_bytes'],producer_profiles=14,
+        producer_artifact_files=len(producer_before),source_probes=probes,filesystem=filesystem,
+        timercall_restoration=restoration_before,restored_release_files=776,archive_members=1554,
+        declared_total_budget_seconds=BUDGET,elapsed_seconds=time.monotonic()-STARTED,
+        native_entries=0,guest_executions=0,producer_bootstraps=0))
+    print(json.dumps(dict(stage='fresh-native102-preflight-PASS',source_commit=SOURCE,source_files=manifest['source_files'],
+        producer_profiles=14,producer_artifact_files=len(producer_before),total_budget_seconds=BUDGET,
+        elapsed_seconds=time.monotonic()-STARTED,native_entries=0,guests=0),sort_keys=True),flush=True)
+    for index,test in enumerate(manifest['source_tests']):
+        name=test['path']
+        assert name in before and name.startswith(('tests/','tools/'))
+        test_args = ['/usr/bin/python3','-I','-S','-B',str(ROOT/name)]
+        if test['output']:
+            test_args.extend(['--output',str(BASE/'source-tests'/str(index))])
+        command('source-test-'+str(index),test_args,limit=300)
+    cli = ROOT/'tools/build_disk_init_timer_activate_native.py'
+    args = ['/usr/bin/python3','-I','-S','-B',str(cli)]
+    for flag,path in ARGUMENTS.items():
+        args.extend(['--'+flag,str(path)])
+    args.extend(['--output',str(OUTPUT)])
+    assert not OUTPUT.exists()
+    command('native102-build',args,limit=10800)
+    path = OUTPUT/'report.json'
+    report_before = identity(path)
+    report = json.loads(path.read_bytes())
+    assert report['schema']=='heptakernel.disk-init-timer-activate-runtime-native-build.v1'
+    assert report['status']=='COMPILED' and report['linked_object_count']==102
+    assert report['base_native_object_count']==report['timer_activate_existing_objects_unchanged']==101
+    assert report['new_native_object_count']==1 and report['timer_activate_original_provider_shared'] is True
+    assert len(report['object_paths'])==len(set(report['object_paths']))==102
+    assert len(report['source_inputs'])==len(manifest['groups']['native'])
+    assert set(report['source_inputs'])=={str(ROOT/name) for name in manifest['groups']['native']}
+    assert len(report['compiler_identities'])==13 and {'compact','timercall'}<=set(report['compiler_identities'])
+    assert report['timer_activate_runtime_qualified'] is report['timer_activate_full_runtime_stack_proved'] is False
+    assert report['timer_activate_mixed_native_prelink_gate_claimed'] is False
+    assert report['timer_activate_metadata_bytes']==672 and report['timer_activate_ordinary_graphs_added']==0
+    prefix_path=Path(report['preserved_import_start_runtime_report']['path'])
+    assert identity(prefix_path)==report['preserved_import_start_runtime_report']
+    prefix101=json.loads(prefix_path.read_bytes())
+    assert report['object_paths'][:101]==prefix101['object_paths']
+    assert report['object_sha256'][:101]==prefix101['object_sha256']
+    current102=report
+    report=prefix101

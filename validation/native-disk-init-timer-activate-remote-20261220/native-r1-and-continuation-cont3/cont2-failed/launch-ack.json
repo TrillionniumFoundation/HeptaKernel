@@ -1,0 +1,46 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-u",
+      "-c",
+      "from pathlib import Path\nimport base64,gzip,hashlib,json,os,sys,time\nassert __debug__ and not sys.flags.optimize\npayload=json.load(sys.stdin)\nbase=Path('/home/qq/heptakernel-runtime102-70ae388d-8a1b-cont2')\nassert payload['base']==str(base)\nraw=payload['driver'].encode('utf-8')\npacked=base64.b64decode(payload['packed_manifest_base64'],validate=True)\nassert hashlib.sha256(raw).hexdigest()==payload['driver_sha256']\nassert hashlib.sha256(packed).hexdigest()==payload['manifest_sha256']\nmanifest=json.loads(gzip.decompress(packed))\nassert hashlib.sha256(gzip.decompress(packed)).hexdigest()==payload['plain_manifest_sha256']\nassert time.time()<manifest['original_launch_unix_ms']/1000+manifest['original_total_budget_seconds']\nconfig=manifest['fixture_configuration']['text'].encode()\nassert hashlib.sha256(config).hexdigest()==manifest['fixture_configuration']['sha256']\nbase.mkdir(mode=0o700,exist_ok=False)\nfor name,data in [('driver.py',raw),('source-manifest.json.gz',packed),('mke2fs.conf',config)]:\n path=base/name\n with path.open('xb') as stream:\n  stream.write(data);stream.flush();os.fsync(stream.fileno())\n path.chmod(0o444)\n assert path.read_bytes()==data\nreceipt={k:v for k,v in payload.items() if k not in ('driver','packed_manifest_base64')}\nwith (base/'bootstrap-receipt.json').open('x') as stream:\n json.dump(receipt,stream,sort_keys=True,indent=2);stream.write('\\n');stream.flush();os.fsync(stream.fileno())\nprint(json.dumps(dict(stage='bootstrap',status='PASS',**receipt),sort_keys=True),flush=True)\nargv=['/usr/bin/python3','-I','-S','-B','-u',str(base/'driver.py'),str(base/'source-manifest.json.gz'),payload['manifest_sha256'],payload['plain_manifest_sha256']]\nos.execve(argv[0],argv,os.environ.copy())\n"
+    ],
+    "created_unix_ms": 1797755954542,
+    "cwd": "/home/qq",
+    "env_keys": [
+      "DEBUGFS",
+      "E2FSCK",
+      "GIT_TERMINAL_PROMPT",
+      "LD_LIBRARY_PATH",
+      "MKE2FS",
+      "MKE2FS_CONFIG",
+      "PATH",
+      "PYTHONDONTWRITEBYTECODE"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2929ae56e-774e-be1b",
+    "idempotency_key": "heptakernel-runtime102-70ae388d-8a1b-cont2",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2929ae56e-774e-be1b",
+    "request_digest": "3655013289cbefad56a470bd3fa33d117d16c3ce9500f16395a3d31b30bb03cd",
+    "request_fingerprint": 3915036767640350700,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2929ae56e-774e-be1b"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2929ae56e-774e-be1b"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

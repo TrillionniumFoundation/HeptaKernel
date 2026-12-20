@@ -10,6 +10,7 @@ TASK_WAIT4_RUSAGE_STEP_HOST_REPORT ?= $(TASK_WAIT4_RUSAGE_STEP_HOST_OUTPUT)/repo
 .PHONY: check-task-wait4-rusage-step-source prepare-task-wait4-rusage-step build-task-wait4-rusage-step-native verify-task-wait4-rusage-step-native test-task-wait4-rusage-step verify-task-wait4-rusage-step-saved
 check-task-wait4-rusage-step-source:
 	"$(TASK_WAIT4_RUSAGE_STEP_PYTHON)" -I -S -B tools/author_task_wait4_rusage_step.py --check src/task_wait4_rusage_step.hepta
+	"$(TASK_WAIT4_RUSAGE_STEP_PYTHON)" -I -S -B tests/task_wait4_rusage_v1_providers.py
 prepare-task-wait4-rusage-step:
 	"$(TASK_WAIT4_RUSAGE_STEP_PYTHON)" -I -S -B tests/test_task_wait4_rusage_step.py --prepare-only --output "$(TASK_WAIT4_RUSAGE_STEP_PREPARED_OUTPUT)"
 build-task-wait4-rusage-step-native:

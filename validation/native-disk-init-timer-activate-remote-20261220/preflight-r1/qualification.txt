@@ -1,0 +1,106 @@
+    report=current102
+    timer_component=report['timer_activate']
+    assert timer_component['status']=='COMPILED' and timer_component['component_native_object_count']==2
+    assert timer_component['new_native_object_count']==timer_component['original_terminal_count']==1
+    assert timer_component['caller']['empty_PATH_identical_compiles']==2
+    provider=timer_component['terminals']['native_disk_init_timer_start']
+    assert provider['empty_PATH_identical_compiles']==provider['native']['empty_PATH_identical_compiles']==2
+    assert timer_component['compiler_qualification']==validated['profiles']['timercall']
+    assert timer_component['actual_privileged_executions']==timer_component['guest_executions']==0
+    assert report['timer_activate_component_stack']['fixed_stack_bytes']==65536
+    assert report['timer_activate_component_stack']['required_stack_bytes']<=65536
+    command('native102-saved-verify',['/usr/bin/python3','-I','-S','-B',str(cli),'--verify-only',str(path)])
+    assert identity(path)==report_before
+    image_cli=ROOT/'tools/build_disk_init_timer_activate_runtime.py'
+    command('image102-build',['/usr/bin/python3','-I','-S','-B',str(image_cli),
+        '--native-report',str(path),'--output',str(IMAGE)])
+    image_path=IMAGE/'report.json'
+    image_before=identity(image_path)
+    image=json.loads(image_path.read_bytes())
+    assert image['schema']=='heptakernel.disk-init-timer-activate-runtime-build.v1'
+    assert image['status']=='BUILT' and image['native_linked_object_count']==102
+    assert image['production_assembly_call_sites']==len(image['native_call_binding'])==31
+    assert image['native_input_mode']=='verified-preserved-report'
+    assert image['native']==report and image['runtime_qualified'] is False
+    assert set(image['source_inputs'])==set(manifest['groups']['image'])
+    comparison=image['comparison_predecessor']
+    assert comparison['native_objects']==101 and comparison['native_report']==report['preserved_import_start_runtime_report']
+    assert len(comparison['native_call_binding'])==33 and comparison['runtime_qualification_claimed'] is False
+    assert image['native_timer_binding']['native_export']=='native_disk_init_timer_activate'
+    assert image['timer_activate_full_runtime_stack_proofs_passed'] is True
+    debt=image['timer_activate_boot_call_stack']
+    assert debt['status']=='PASS' and debt['actual_complete_runtime_caller_debt_included'] is True
+    assert debt['independently_remeasured_from_full_runtime_image'] is True
+    assert debt['standalone_numeric_bound_reused'] is debt['full_runtime_stack_proof_substituted'] is False
+    assert debt['actual_call_bound_bytes']==debt['caller_debt_bytes']+8+debt['measured_caller_and_provider_function_bytes']
+    assert debt['required_for_this_call_bytes']==3*debt['actual_call_bound_bytes']+4096
+    assert debt['required_for_this_call_bytes']<=debt['whole_boot_required_bytes']<=65536
+    stacks={}
+    for name in ('boot_stack_proof','fault_stack_proof','syscall_exit_stack_proof','callback_finish_stack_proof'):
+        proof=image[name]
+        assert proof['status']=='PASS' and proof['native_regions']==102
+        assert proof['minimum_capacity_multiple']==3 and proof['additional_reserve_bytes']==4096
+        stacks[name]={key:proof[key] for key in ('status','maximum_stack_bytes','required_stack_bytes','configured_stack_bytes') if key in proof}
+        stacks[name]['complete_proof_sha256']=sha(json.dumps(proof,sort_keys=True).encode())
+    command('image102-saved-verify',['/usr/bin/python3','-I','-S','-B',str(image_cli),'--verify-only',str(image_path)])
+    assert identity(image_path)==image_before and identity(path)==report_before
+    command('normal102-guests',['/usr/bin/python3','-I','-S','-B',
+        str(ROOT/'tests/test_disk_init_timer_activate_guest.py'),'--runtime-report',str(image_path),
+        '--qemu',str(QEMU),'--qemu-binary',str(QEMU_BINARY),'--output',str(GUEST)])
+    guest_path=GUEST/'report.json'
+    guest_before=identity(guest_path)
+    guest=json.loads(guest_path.read_bytes())
+    assert guest['schema']=='heptakernel.disk-init-timer-activate-normal-guest-qualification.v1'
+    assert guest['status']=='PASS' and guest['normal_guest_campaign_qualified'] is True
+    assert guest['boots']==14 and guest['normal_disk_boots']==guest['timer_boots']==4
+    assert guest['normal_process_exits']==6
+    assert guest['actual_syscalls']-guest['completed_returns']==6
+    assert guest['changed_runtime_image_executions']==0
+    assert guest['runtime_qualified'] is guest['full_runtime_matrix_qualified'] is False
+    assert guest['metadata_rejected_controls']==104 and guest['transport_attempts']==576
+    assert guest['transport_native_entries']==128 and guest['transport_control_calls']==9
+    assert guest['request_observations']==18 and guest['complete_request_bytes_compared']==3852
+    assert guest['timer_observations']==18 and guest['complete_timer_observation_bytes_compared']==288
+    assert guest['timer_component_actual_calls']==858 and guest['timer_component_compiled_control_calls']==24
+    assert guest['timer_component_qualification']['total_coordinator_calls']==882
+    assert set(guest['source_inputs'])==set(manifest['groups']['guest'])
+    assert identity(path)==report_before and identity(image_path)==image_before
+    command('normal102-independent-reread',['/usr/bin/python3','-I','-S','-B','-c',
+        INDEPENDENT_REREAD,str(ROOT),str(guest_path),str(BASE/'reread102')])
+    reread_path=BASE/'reread102/report.json'
+    replay=json.loads(reread_path.read_bytes())
+    assert replay['status']=='PASS' and replay['original_case_reports']==14 and replay['original_machine_snapshots']==18
+    assert replay['new_native_entries']==replay['new_guest_executions']==replay['new_compilations']==0
+    assert replay['original_files_unchanged'] is True
+    assert identity(guest_path)==guest_before and identity(image_path)==image_before and identity(path)==report_before
+    assert sources(manifest)==before and MANIFEST.read_bytes()==packed
+    after_validated=json.loads(command('producers-after',validation_args,limit=900))
+    assert after_validated==validated
+    assert producer_snapshot(manifest,after_validated)==producer_before
+    assert identity(restoration_path)==restoration_before
+    assert sources(manifest)==before
+    remaining()
+    result=dict(schema='heptakernel.runtime102-complete-remote-run.v1',status='PASS',source_commit=SOURCE,source_tree=TREE,
+        source_files=manifest['source_files'],source_bytes=manifest['source_bytes'],source_and_producers_unchanged=True,
+        producer_profiles_supplied_and_validated=14,native_compiler_identities_in_report=13,
+        native_compiler_identity_names=sorted(report['compiler_identities']),producer_argument_names=sorted(ARGUMENTS),
+        producer_bootstraps=0,timercall_restoration=restoration_before,timercall_release_files=776,timercall_archive_members=1554,
+        report=report_before,native_objects=102,retained_objects=101,added_objects=1,
+        fresh_complete_prefix=True,prior_runtime_reports_reused=False,
+        import_component_subject_object_compiles=10,import_component_native_gate_calls=3,
+        import_component_ordinary_exports=3,import_component_stack=component['stack'],
+        timer_component_subject_object_compiles=4,timer_component_stack=report['timer_activate_component_stack'],
+        independent_native_saved_cli='PASS',independent_image_saved_cli='PASS',
+        image_report=image_before,guest_report=guest_before,independent_guest_reread=identity(reread_path),
+        production_link_and_physical_bindings='PASS',four_original_stack_proofs=stacks,timer_complete_boot_call_stack=debt,
+        guest_executions=14,actual_syscalls=guest['actual_syscalls'],completed_returns=guest['completed_returns'],
+        native_build_import_component_subject_entries=component['native_entries'],
+        native_build_timer_component_privileged_entries=timer_component['actual_privileged_executions'],
+        transport_native_entries=128,transport_control_calls=9,metadata_rejected_controls=104,
+        timer_functional_original_calls=858,timer_functional_control_calls=24,timer_functional_total_calls=882,
+        normal_guest_campaign_qualified=True,full_runtime_matrix_qualified=False,
+        all_native_image_and_guest_reports_retained_and_unchanged=True,runtime_qualified=False,full_linux_acceptance='HOLD',
+        declared_total_budget_seconds=BUDGET,elapsed_seconds=time.monotonic()-STARTED,
+        private_tmpdir=str(TMP),user_quota='UNKNOWN',commands=COMMANDS)
+    dump(RUN/'status.json',result)
+    print(json.dumps({key:value for key,value in result.items() if key not in ('commands','import_component_stack','timer_component_stack')},sort_keys=True),flush=True)

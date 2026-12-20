@@ -1,0 +1,429 @@
+{
+  "schema": "heptakernel.task-waitid-normal-siginfo-step-abi.v1",
+  "version": 1,
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/task_waitid_normal_siginfo_step.hepta",
+  "source_sha256": "7f1871c0871e00458e8bcf3cd2356d0d4531864a008b039c4348cb940abf0809",
+  "source_author": "tools/author_task_waitid_normal_siginfo_step.py",
+  "exports": [
+    {
+      "name": "native_task_waitid_normal_siginfo_step",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        96,
+        128,
+        1088
+      ],
+      "register_words": 6,
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ]
+    }
+  ],
+  "imports": [
+    {
+      "name": "native_task_waitid_normal_step",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        64,
+        128,
+        544
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "direct_call_sites": 1
+    },
+    {
+      "name": "native_task_waitid_siginfo_normal",
+      "parameters": [
+        "readbuf",
+        "readbuf",
+        "mutbuf"
+      ],
+      "root_bytes": [
+        32,
+        128,
+        128
+      ],
+      "result": "u64",
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "direct_call_sites": 1
+    }
+  ],
+  "functions": [
+    "native_task_waitid_normal_siginfo_step",
+    "wic_request_valid",
+    "wic_stage",
+    "wic_publish",
+    "wic_read64",
+    "wic_write64",
+    "wic_copy"
+  ],
+  "blocks": 23,
+  "graph": {
+    "expected_objects": 5,
+    "expected_abi_records": 15,
+    "expected_external_relocations": 6,
+    "expected_complete_exports": 9,
+    "expected_metadata_bytes": 4960,
+    "caller_abi_records": 3,
+    "caller_metadata_bytes": 992,
+    "object_capacity": 24,
+    "source_derived_expectations_only": true,
+    "native_graph_measured": false
+  },
+  "request": {
+    "bytes": 96,
+    "word_bytes": 8,
+    "byte_order": "little",
+    "normal_request_range": [
+      0,
+      64
+    ],
+    "normal_request_words": [
+      "raw_which",
+      "raw_upid",
+      "raw_options",
+      "version_1",
+      "expected_registry_epoch",
+      "parent_pid",
+      "parent_incarnation",
+      "reserved_0"
+    ],
+    "normal_request_offsets": {
+      "raw_which": 0,
+      "raw_upid": 8,
+      "raw_options": 16,
+      "version_1": 24,
+      "expected_registry_epoch": 32,
+      "parent_pid": 40,
+      "parent_incarnation": 48,
+      "reserved_0": 56
+    },
+    "composition_tail": {
+      "version_1": 64,
+      "child_uid_u64": 72,
+      "reserved0": 80,
+      "reserved1": 88
+    },
+    "child_uid_full_u64_range": [
+      0,
+      4294967295
+    ],
+    "prior_component_status_supplied_by_caller": false,
+    "check_order": "Exact three shapes, full-width composition tail, then original normal-step scalar/raw/owner checks on its private copy.",
+    "tail_format": "Version1, UID within full unsigned32 range, both reserved words0. High UID bits are rejected without normalization.",
+    "uid_provenance": "External caller must supply the UID corresponding to the selected child in the required namespace. Range validity alone does not authenticate it."
+  },
+  "workspace": {
+    "bytes": 1088,
+    "public_normal_result": [
+      0,
+      128
+    ],
+    "public_siginfo": [
+      128,
+      128
+    ],
+    "public_bytes": 256,
+    "private_staged_ledger": [
+      256,
+      128
+    ],
+    "private_normal_work": [
+      384,
+      544
+    ],
+    "private_formatter_context": [
+      928,
+      32
+    ],
+    "private_staged_siginfo": [
+      960,
+      128
+    ],
+    "private_bytes": 832,
+    "private_normal_public_result": [
+      384,
+      128
+    ],
+    "private_actual_step_status": [
+      936,
+      8
+    ],
+    "private_ranges_are_scratch": true,
+    "stale_scratch_grants_authority": false
+  },
+  "normal_result": {
+    "bytes": 128,
+    "word_bytes": 8,
+    "byte_order": "little",
+    "magic_ascii": "HIAWID01",
+    "magic_hex": "0x3130444957414948",
+    "words": [
+      "ready_magic",
+      "version_1",
+      "bytes_128",
+      "owner_disposition",
+      "return_result_present",
+      "planned_linux_result_u64",
+      "event_present",
+      "normal_event_code",
+      "child_pid",
+      "exit_code",
+      "encoded_wait_status",
+      "event_consumed",
+      "observation_only",
+      "registry_epoch_after",
+      "event_epoch",
+      "reserved_0"
+    ],
+    "dispositions": {
+      "BLOCK_PENDING": 0,
+      "NOHANG_NO_EVENT": 1,
+      "NO_ELIGIBLE_CHILD": 2,
+      "NORMAL_CHILD_RESULT": 3
+    },
+    "return_result_present": "1 unless disposition is BLOCK_PENDING; a BLOCK placeholder zero is not a completed syscall result.",
+    "planned_linux_result": "-ECHILD for NO_ELIGIBLE_CHILD; zero otherwise, with return_result_present governing availability. This is before any future copyout.",
+    "event_fields": "event_present, normal_event_code=CLD_EXITED(1), child_pid, exit_code, encoded_wait_status and event_epoch are nonzero-capable only for NORMAL_CHILD_RESULT; otherwise all are zero.",
+    "exit_code": "(encoded_wait_status >> 8) & 255",
+    "event_consumed": "1 exactly when disposition is NORMAL_CHILD_RESULT and the canonical WNOWAIT bit is absent.",
+    "observation_only": "1 exactly when WNOWAIT is present, independent of disposition.",
+    "registry_epoch_after": "Full current ledger word at offset16 after successful owner operation.",
+    "event_epoch": "For a normal event, original ledger word at offset96; the pinned consume provider preserves this field. Never substitute registry_epoch_after.",
+    "is_linux_siginfo": false,
+    "uid_not_in_result": true,
+    "ready_written_last": true,
+    "current_zero_component_return_required": true,
+    "offsets": {
+      "ready_magic": 0,
+      "version_1": 8,
+      "bytes_128": 16,
+      "owner_disposition": 24,
+      "return_result_present": 32,
+      "planned_linux_result_u64": 40,
+      "event_present": 48,
+      "normal_event_code": 56,
+      "child_pid": 64,
+      "exit_code": 72,
+      "encoded_wait_status": 80,
+      "event_consumed": 88,
+      "observation_only": 96,
+      "registry_epoch_after": 104,
+      "event_epoch": 112,
+      "reserved_0": 120
+    },
+    "current_zero_composition_return_required": true,
+    "retained_old_ready_after_failure_is_not_new_result": true,
+    "BLOCK_pending_not_published": true
+  },
+  "siginfo": {
+    "bytes": 128,
+    "byte_order": "little",
+    "target_abi": "Linux x86_64 LP64 siginfo_t waitid six-field update",
+    "word_write_bytes": 4,
+    "fields": [
+      {
+        "name": "si_signo",
+        "offset": 0,
+        "event_value": 17,
+        "no_event_value": 0
+      },
+      {
+        "name": "si_errno",
+        "offset": 4,
+        "event_value": 0,
+        "no_event_value": 0
+      },
+      {
+        "name": "si_code",
+        "offset": 8,
+        "event_value": 1,
+        "no_event_value": 0
+      },
+      {
+        "name": "si_pid",
+        "offset": 16,
+        "event_value": "validated child_pid",
+        "no_event_value": 0
+      },
+      {
+        "name": "si_uid",
+        "offset": 20,
+        "event_value": "validated context child_uid_u64",
+        "no_event_value": 0
+      },
+      {
+        "name": "si_status",
+        "offset": 24,
+        "event_value": "validated exit_code, not encoded_wait_status",
+        "no_event_value": 0
+      }
+    ],
+    "written_byte_count_on_success": 24,
+    "written_ranges": [
+      [
+        0,
+        12
+      ],
+      [
+        16,
+        12
+      ]
+    ],
+    "preserved_ranges": [
+      [
+        12,
+        4
+      ],
+      [
+        28,
+        100
+      ]
+    ],
+    "preserved_byte_count_on_success": 104,
+    "preserved_byte_count_on_nonzero_return": 128,
+    "no_whole_buffer_clear": true,
+    "no_write_outside_declared_extent": true,
+    "public_offset_in_work": 128,
+    "publication_uses_six_4_byte_copies": true,
+    "all_other104_public_bytes_unchanged": true
+  },
+  "component_status": {
+    "completed_normal_result_and_siginfo": 0,
+    "bad_shape_or_composition_tail": -22,
+    "normal_step_refusals": "Forward the actual normal-step full-u64 return unchanged, before formatter invocation.",
+    "formatter_refusals": "Forward the actual formatter full-u64 return unchanged, before any live-ledger or public-prefix writes.",
+    "valid_BLOCK_pending": -11,
+    "return_is_linux_waitid_result": false,
+    "planned_linux_result": "On current composition return0, public work offset40 is0 for EVENT/NOHANG or full-u64-10 for ECHILD. All ECHILD siginfo fields are zero."
+  },
+  "protocol": {
+    "preflight": "Check full-width root lengths96/128/1088 and composition version1, UID<=UINT32_MAX, two zero reserved words. No stores precede acceptance.",
+    "staging": "Copy live ledger128 into private work[256,384), copy original public siginfo128 into private work[960,1088), and initialize private context to version1/prior-unavailable/validated UID/reserved0.",
+    "normal": "Borrow raw read[0,64), staged ledger mut[256,384), and staged normal work mut[384,928). Call unchanged normal-step once, end all loans, write its actual full-u64 return to private context work[936,944), then branch on exact zero.",
+    "format": "Only current normal-step return0 reaches the formatter. Borrow context read[928,960), new staged result read[384,512), and staged siginfo mut[960,1088). End all loans before testing its actual status.",
+    "publication": "Only formatter return0 reaches the infallible fixed-bound publisher: copy result bytes8..127 to public8..127, copy six siginfo fields, copy staged ledger128 back to live ledger, then copy result READY8 to public0..7 last. Return0. No subsequent refusal branch exists.",
+    "every_normal_nonzero_return": "Complete live ledger128 and public work[0,256) remain byte-identical to entry. Private work[256,1088) may change. This includes BLOCK pending, source-provider refusal and formatter refusal after private consumption.",
+    "success": "Live ledger128 equals the successful staged normal-step ledger; public normal128 equals its complete result; public siginfo128 equals the formatter result using the original public siginfo as initial bytes. Request96 remains unchanged.",
+    "no_rollback": "Normal-step consumes only the private ledger until formatting succeeds. No rollback of a previously committed live ledger is implemented or claimed.",
+    "ownership": "Caller owns all three fully allocated stable roots, the mutable roots and request are disjoint, and exclusive serialized ownership of live ledger is held continuously from staging through publication. UID/parent/task provenance comes from outside this component.",
+    "freshness": "Only the current full-u64 composition return0 authorizes both freshly published outputs. Retained old READY or private data after refusal grants no authority.",
+    "concurrency": "Byte-copy publication is not a concurrent atomic transaction. Concurrent writers/readers, interruption mid-copy and hard-fault rollback are outside this ordinary owned-buffer contract."
+  },
+  "provider_pins": {
+    "normal_source": {
+      "path": "src/task_waitid_normal_step.hepta",
+      "git_blob": "344b3160476c70b63f87a61e517b56ee55fdb322",
+      "sha256": "ed8241250a392f968d0b5d9b6123ff629d21d800a9e0ab569d84655d367e8a1a",
+      "bytes": 19277
+    },
+    "normal_abi": {
+      "path": "compatibility/task-waitid-normal-step-abi.json",
+      "git_blob": "89b8e785ae0cb1dcd9fcde60e42bed901a2ae3bf",
+      "sha256": "d1035b28befe229e08999bf3e56f435f2e2b4eae33a8b209f3d42045eec41bcb",
+      "bytes": 14252
+    },
+    "formatter_source": {
+      "path": "src/task_waitid_siginfo_normal.hepta",
+      "git_blob": "af30fcc1063dab49c824512259152c631be8d7c0",
+      "sha256": "b2c0ec6a185455f2064b613a41a2b2327118806e227282edc78656ca361bc58d",
+      "bytes": 17060
+    },
+    "formatter_abi": {
+      "path": "compatibility/task-waitid-siginfo-normal-abi.json",
+      "git_blob": "bbe928a51521ea6bfefb2e43078172aa2a40c9c0",
+      "sha256": "672a42a890b08eb03ecc501e642532ab0ec5391dcbbc5834a7cecb55e00e8c5b",
+      "bytes": 12144
+    }
+  },
+  "transitive_provider_pins": {
+    "admission": {
+      "source": "src/task_waitid_admit.hepta",
+      "source_git_blob": "62b7bbb920d67f83883411a972b06762e637e836",
+      "source_sha256": "167b7ecd6947926a0de50e2c55d3462fd6dac10bb6a23115f7c1d78bf63a10c8",
+      "abi": "compatibility/task-waitid-admit-abi.json",
+      "abi_git_blob": "f41a67242fdf1c9b812bd42d8b58e7a02d2bdd47",
+      "abi_sha256": "d1eb145d1fce3a2e98e4ccb6aa7ab5d77853cbaf17b6913fc74128596599efe8",
+      "complete_exports": [
+        "native_task_waitid_admit"
+      ],
+      "exported_record_count": 1,
+      "metadata_bytes": 352
+    },
+    "owner": {
+      "source": "src/task_terminal_wait.hepta",
+      "source_git_blob": "34e801b1c9819ac3cfe5e5dd9c0c5ab02d364e0b",
+      "source_sha256": "324dac6112cd2663664f009e821ac5b874db9b4283a807c8f185a32d5d02ba3c",
+      "abi": "compatibility/task-terminal-wait-abi.json",
+      "abi_git_blob": "74cdd959c445bde0ea8c8532301e4bd65f65be44",
+      "abi_sha256": "e731e551d1b429972f4e4ecdbd69120c72e1869a5074f59a8d106fae04d14298",
+      "interface_revision": 2,
+      "complete_exports": [
+        "native_task_normal_terminal_publish",
+        "native_task_wait_plan",
+        "native_task_wait_plan_validate",
+        "native_task_wait_consume",
+        "native_task_wait_observe"
+      ],
+      "exported_record_count": 5,
+      "metadata_bytes": 1632
+    },
+    "qualification": "Build must bind both complete unchanged provider objects, metadata and text through independently verified native receipts. These source identities are not native execution receipts."
+  },
+  "scope": {
+    "ordinary_typed_buffer_component": true,
+    "normal_terminal_events_only": true,
+    "normal_step_actual_status_bound_inside_call": true,
+    "logical_ledger_commit_after_format": true,
+    "public_siginfo_six_field_update": true,
+    "actual_task_creation": false,
+    "actual_task_or_UID_authentication": false,
+    "actual_user_copyout": false,
+    "user_address_validation": false,
+    "permission_or_fault_probe": false,
+    "scheduler_block_wake": false,
+    "physical_resource_release": false,
+    "concurrent_atomicity": false,
+    "hard_fault_rollback": false,
+    "default_runtime": false,
+    "default_syscall_247": false,
+    "default_x32_syscall_529": false,
+    "compiler_policy_changed": false,
+    "old_components_changed": false,
+    "standalone_stack_reservation": 65536,
+    "minimum_capacity_multiple": 3,
+    "additional_reserve_bytes": 4096,
+    "native_compilation_qualified": false,
+    "native_execution_qualified": false,
+    "full_linux_acceptance": "HOLD"
+  },
+  "qualification_required": [
+    "Fresh caller compilation with unchanged released disjoint compiler and empty-PATH two-generation agreement.",
+    "Five complete objects, all nine exports, fifteen ABI records, six relocations, full object/linked text and4960 metadata bytes independently bound.",
+    "Complete exported stack graph freshly measured with3*(bound+8)+4096<=65536; no inherited normal-step stack receipt qualifies this new caller.",
+    "Actual ordinary fully allocated host entries with complete raw roots, guards, tails, all104 retained siginfo bytes, phase counters and saved-only replay.",
+    "Invalid shapes/tail, full-u64 scalar/UID boundaries, current producer-status gating, pending BLOCK preservation, observing/consuming histories and unchanged private graph provider source controls.",
+    "Only separately qualified executing-host Linux records may support later observable comparison. No default route, pinned-guest or scheduler credit."
+  ]
+}

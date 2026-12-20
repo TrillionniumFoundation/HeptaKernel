@@ -9,6 +9,8 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_boot_progress_runtime_build_support as progressing
+import disk_init_callback_dispatch_runtime_build_support as dispatching
 import disk_init_import_prepare_runtime_build_support as owner
 import disk_init_import_prepare_build_support as component
 import disk_init_bootcall_runtime_binding as bootcall
@@ -104,7 +106,7 @@ def image_consistency(layer,paths,inputs):
         row=owner.import_prepare_text_binding(layer,image);aggregate=bootcall.bind_image(inputs,image)
         assert row['relocations']==[]
         assert (aggregate['object_inventory_count'],aggregate['contributing_objects'],aggregate['metadata_bytes'],
-            aggregate['metadata_records'],aggregate['external_call_sites'])==(97,3,2656,8,5)
+            aggregate['metadata_records'],aggregate['external_call_sites'])==(100,3,2656,8,5)
         rows.append(row);aggregates.append(aggregate)
         checks.append(dict(image=owner.identity(path),bits=image['bits'],
             complete_added_text_bound=True,complete_metadata_bound=True,executed=False))
@@ -120,7 +122,13 @@ def run(runtime_report,output):
         runtime_report=owner.identity(runtime_report),native_executions=0,guest_executions=0,
         changed_image_executions=0,changed_images_created=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
-        built=runtime.verify_runtime(runtime_report);layer=built['native'];part=layer['import_prepare']
+        built=runtime.verify_runtime(runtime_report)
+        assert built['native']['linked_object_count']==100
+        progress=runtime.native.read_preserved_runtime(built['native'])
+        assert progress['schema']==progressing.SCHEMA and progress['linked_object_count']==99
+        current=progressing.read_preserved_runtime(progress)
+        assert current['schema']==dispatching.SCHEMA and current['linked_object_count']==98
+        layer=dispatching.read_preserved_runtime(current);part=layer['import_prepare']
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==97
         previous=owner.read_preserved_runtime(layer);assert previous['linked_object_count']==96
         assert layer['object_paths']==previous['object_paths']+[part['caller']['path']]
@@ -147,7 +155,7 @@ def run(runtime_report,output):
                 'import_preparation_owned_by_hia'):
             assert transport[name] is True,name
         assert transport['assembly_import_prepare_publications'] is False
-        assert len(built['native_call_binding'])==26
+        assert len(built['native_call_binding'])==34
         assert built['native_call_binding']['import_prepare']['target_symbol']==component.EXPORT
         views=runtime.import_prepare_physical_views(symbols,physical['allocated_load_segments'],physical['resident_roots'])
         assert views==physical['native_import_prepare_containment'] and views['views']==physical['native_import_prepare_views']
@@ -156,16 +164,17 @@ def run(runtime_report,output):
         assert views['existing_runtime_root_only'] and views['all_four_active_stacks_excluded']
         assert views['runtime_excluded_from_import_provider_views'] and views['original_import_regions_pairwise_disjoint']
         assert views['new_allocations']==views['new_elf_resident_roots']==0
-        inputs=owner.bootcall_inputs(layer);prior_inputs=owner.base.bootcall_inputs(previous)
+        inputs=runtime.native.bootcall_inputs(built['native']);prior_inputs=owner.base.bootcall_inputs(previous)
+        bootcall.require_extension(owner.bootcall_inputs(layer),inputs)
         bootcall.require_extension(prior_inputs,inputs)
-        assert inputs['callers']==prior_inputs['callers'] and len(inputs['object_paths'])==97
+        assert inputs['callers']==prior_inputs['callers'] and len(inputs['object_paths'])==100
         text,aggregate,checks=image_consistency(layer,paths,inputs)
         assert [row['object_index'] for row in aggregate['metadata_blocks']]==[91,92,93]
         executable=built['executable']['executable_binding']
         assert (executable['base_native_object_count'],executable['new_native_object_count'],
-            executable['total_native_object_count'])==(96,1,97)
+            executable['total_native_object_count'])==(99,1,100)
         assert text==executable['import_prepare_native_text'] and aggregate==executable['bootcall_aggregate']
-        for image in executable['images']:assert len(image['native'])==97 and image['native'][-1]==text
+        for image in executable['images']:assert len(image['native'])==100 and image['native'][96]==text
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
         assert stack['minimum_capacity_multiple']==3 and stack['additional_reserve_bytes']==4096
@@ -177,8 +186,8 @@ def run(runtime_report,output):
         for name,path in zip(('linked','image'),paths,strict=True):assert owner.identity(path)==built['executable'][name]
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
-        report.update(status='PASS',native_object_count=97,current_runtime_native_object_count=97,
-            preserved_predecessor_objects=96,assembly_call_sites=26,native_report=layer['import_prepare_report'],
+        report.update(status='PASS',native_object_count=97,current_runtime_native_object_count=100,
+            preserved_predecessor_objects=96,assembly_call_sites=34,native_report=layer['import_prepare_report'],
             preserved_predecessor_report=layer['preserved_device_prepare_runtime_report'],
             rejected_controls=len(controls),controls=controls,control_groups={name:len(rows) for name,rows in groups.items()},
             image_consistency_checks=len(checks),image_checks=checks,transport=transport,physical=views,

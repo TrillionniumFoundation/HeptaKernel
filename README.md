@@ -12,6 +12,69 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Combined runtime and task integration — 2026-12-20
+
+This integration composes the default runtime100 image with explicit runtime101
+import-start and runtime102 timer-activation image builders. The new timer
+workflow reproduces all fourteen released compiler profiles, builds the complete
+102-object image, runs its four image-bound stack checks, and invokes the
+original fourteen-case PC/Q35 guest campaign. Metadata, transport, stopped-memory
+and native timer prerequisites are part of that same qualification path.
+
+| Image entry point | Native objects | Assembly call sites | Build target |
+| --- | ---: | ---: | --- |
+| Default boot-observation runtime | 100 | 34 | `disk-init-runtime` |
+| Explicit import-start runtime | 101 | 33 | `disk-init-import-start-runtime` |
+| Explicit timer-activation runtime | 102 | 31 | `disk-init-timer-activate-runtime` |
+
+The [workspace layout chain](docs/workspace-runtime102-layout.md) gives the
+runtime100 mapping binder its own v3 result and separately checks the selected
+runtime102 storage. Four assembled objects bind the canonical 107-byte import
+request copy and the existing storage and stack boundaries. Historical runtime97
+and runtime99 binding results retain their own versions. The
+[current retirement guard](docs/current-retirement-source-transition.md)
+checks all 175 retained imports and the full 250-input owner/retirement union,
+including the two explicit boot and binder successors.
+
+The [accounting integration](docs/task-accounting-runtime102-integration.md)
+reconstructs the complete historical Makefile and workflow before running every
+original accounting check. The
+[wait4/rusage provider graph](docs/native-task-wait4-rusage-v1-providers.md)
+selects exact v1 providers through named fixtures; the new wait family uses its
+separate extended owner. Both build entry points are available in the root
+Makefile.
+
+Source, layout, component-call and guest results have separate reports. The
+full current-image regression matrix, live task ownership and scheduling,
+and whole-Linux acceptance remain separate open requirements. The complete
+HIA Linux rewrite remains **HOLD**.
+
+## Runtime100 boot-observation candidate — 2026-12-19
+
+The boot-observation v2 integration adds five ordinary HIA calls: capture the
+pre-memory stack pointer, then record the beginning and result of loader-alias
+retirement and timer start. The existing descriptor-start owner retains its
+two descriptor observations. The source preserves the complete 99-object prefix
+and adds one object, for 100 objects and 34 assembly calls. The 12 compiler
+profiles, original resident roots and all four stack capacities remain required.
+
+The unchanged original observer component has completed its **903-entry native
+host campaign**. The production transport completed **448 observer entries**
+across 232 cases, including 216 controlled-provider calls. These are **1,351
+actual native entries**, with zero guest executions. Independent saved-record
+readback authenticated 521 artifacts and recomputed both campaigns; that
+readback added zero native executions. The five imported files and 168 source
+inputs were checked before and after execution. The current integration uses a
+separate v2 contract for five new calls plus the two retained descriptor
+observations; it does not claim the historical seven-call observer arrangement.
+
+The focused gate retains the 27-, 30- and 32-campaign scopes and adds component,
+production-transport and runtime-binding checks to form **35 campaigns**. The
+100-object image, complete stack proofs, 322 new binding controls, combined
+35-campaign qualification and unchanged 82-target regression matrix require
+their own recorded results.
+Full Linux compatibility and the complete HIA rewrite remain unfinished.
+
 ## Workspace retirement with owner v2 — 2026-12-20
 
 Main now includes the independently qualified owner-v2 retirement graph and

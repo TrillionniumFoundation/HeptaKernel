@@ -29,6 +29,14 @@ DISK_INIT_CALLBACK_FINISH_TEST_OUTPUT ?= build/disk-init-callback-finish-host
 DISK_INIT_CALLBACK_FINISH_TRANSPORT_TEST_OUTPUT ?= build/disk-init-callback-finish-transport
 DISK_INIT_CALLBACK_FINISH_BINDING_TEST_OUTPUT ?= build/disk-init-callback-finish-binding
 DISK_INIT_CALLBACK_FINISH_STACK_TEST_OUTPUT ?= build/disk-init-callback-finish-stack
+DISK_INIT_CALLBACK_DISPATCH_RUNTIME_TEST_OUTPUT ?= build/disk-init-callback-dispatch-runtime-host
+DISK_INIT_CALLBACK_DISPATCH_TRANSPORT_TEST_OUTPUT ?= build/disk-init-callback-dispatch-transport
+DISK_INIT_CALLBACK_DISPATCH_BINDING_TEST_OUTPUT ?= build/disk-init-callback-dispatch-binding
+DISK_INIT_BOOT_PROGRESS_RUNTIME_TEST_OUTPUT ?= build/disk-init-boot-progress-runtime-host
+DISK_INIT_BOOT_PROGRESS_BINDING_TEST_OUTPUT ?= build/disk-init-boot-progress-binding
+DISK_INIT_BOOT_OBSERVE_RUNTIME_TEST_OUTPUT ?= build/disk-init-boot-observe-runtime-host
+DISK_INIT_BOOT_OBSERVE_TRANSPORT_TEST_OUTPUT ?= build/disk-init-boot-observe-transport
+DISK_INIT_BOOT_OBSERVE_BINDING_TEST_OUTPUT ?= build/disk-init-boot-observe-binding
 DISK_INIT_STOP_START_TEST_OUTPUT ?= build/disk-init-stop-start-host
 DISK_INIT_STOP_START_TRANSPORT_TEST_OUTPUT ?= build/disk-init-stop-start-transport
 DISK_INIT_STOP_START_BINDING_TEST_OUTPUT ?= build/disk-init-stop-start-binding
@@ -117,6 +125,52 @@ endef
 
 .PHONY: test-native-disk-init-callback-observe test-disk-init-callback-observe-transport test-disk-init-callback-observe-binding
 .PHONY: test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack
+.PHONY: test-disk-init-boot-observe-component test-disk-init-boot-observe-transport test-disk-init-boot-observe-binding
+
+test-disk-init-boot-observe-component: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_boot_observe.py \
+	  --native-report $(call disk_init_component_report,boot_observe_report) \
+	  --output "$(DISK_INIT_BOOT_OBSERVE_RUNTIME_TEST_OUTPUT)"
+
+test-disk-init-boot-observe-transport: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_boot_observe_transport.py \
+	  --native-report $(call disk_init_component_report,boot_observe_report) \
+	  --output "$(DISK_INIT_BOOT_OBSERVE_TRANSPORT_TEST_OUTPUT)"
+
+test-disk-init-boot-observe-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_boot_observe_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_BOOT_OBSERVE_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-boot-progress-component test-disk-init-boot-progress-binding
+
+test-disk-init-boot-progress-component: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_boot_progress.py \
+	  --native-report $(call disk_init_component_report,boot_progress_report) \
+	  --output "$(DISK_INIT_BOOT_PROGRESS_RUNTIME_TEST_OUTPUT)"
+
+test-disk-init-boot-progress-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_boot_progress_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_BOOT_PROGRESS_BINDING_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-callback-dispatch-component test-disk-init-callback-dispatch-transport test-disk-init-callback-dispatch-binding
+
+test-disk-init-callback-dispatch-component: disk-init-runtime
+	$(PYTHON) -I -S -B tests/test_disk_init_callback_dispatch.py \
+	  --native-report $(call disk_init_component_report,callback_dispatch_report) \
+	  --output "$(DISK_INIT_CALLBACK_DISPATCH_RUNTIME_TEST_OUTPUT)"
+
+test-disk-init-callback-dispatch-transport: disk-init-runtime
+	$(PYTHON) -I -S -B tests/test_disk_init_callback_dispatch_transport.py \
+	  --native-report $(call disk_init_component_report,callback_dispatch_report) \
+	  --output "$(DISK_INIT_CALLBACK_DISPATCH_TRANSPORT_TEST_OUTPUT)"
+
+test-disk-init-callback-dispatch-binding: disk-init-runtime
+	$(PYTHON) -I -S -B tests/test_disk_init_callback_dispatch_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_CALLBACK_DISPATCH_BINDING_TEST_OUTPUT)"
+
 .PHONY: test-native-disk-init-import-prepare test-disk-init-import-prepare-transport test-disk-init-import-prepare-binding
 test-native-disk-init-import-prepare: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_import_prepare.py \
@@ -190,6 +244,7 @@ test-native-disk-init-activation-start: disk-init-runtime
 test-disk-init-activation-start-transport: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_activation_start_transport.py \
 	  --native-report $(call disk_init_component_report,activation_start_report) \
+	  --boot-observe-report $(call disk_init_component_report,boot_observe_report) \
 	  --output "$(DISK_INIT_ACTIVATION_START_TRANSPORT_TEST_OUTPUT)"
 
 test-disk-init-activation-start-binding: disk-init-runtime

@@ -15,6 +15,9 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_boot_progress_runtime_build_support as progressing
+import disk_init_callback_dispatch_runtime_build_support as dispatching
+import disk_init_import_prepare_runtime_build_support as importing
 import disk_init_device_prepare_runtime_build_support as preparing
 import disk_init_descriptor_start_runtime_build_support as describing
 import disk_init_paging_activate_runtime_build_support as paging
@@ -31,8 +34,17 @@ def exit_publish_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==97
+        assert current['linked_object_count']==100
         current=runtime.native.read_preserved_runtime(current)
+    if current['schema']==progressing.SCHEMA:
+        assert current['linked_object_count']==99
+        current=progressing.read_preserved_runtime(current)
+    if current['schema']==dispatching.SCHEMA:
+        assert current['linked_object_count']==98
+        current=dispatching.read_preserved_runtime(current)
+    if current['schema']==importing.SCHEMA:
+        assert current['linked_object_count']==97
+        current=importing.read_preserved_runtime(current)
     if current['schema']==preparing.SCHEMA:
         assert current['linked_object_count']==96
         current=preparing.read_preserved_runtime(current)
@@ -109,6 +121,13 @@ def run(runtime_report, output):
         assert binding['success_status'] == contract['success_status'] == 0
         assert binding['terminal_bridge_status_bits'] == contract['terminal_bridge_status_bits'] == 32
         assert binding['terminal_bridge_status'] == contract['terminal_bridge_status'] == 16
+        assert binding['terminal_admission_kind'] == runtime.dispatch_transport.KIND
+        assert binding['terminal_bridge_transport_bits'] == binding['terminal_action_status_bits'] == 64
+        assert binding['terminal_classification_owned_by_hia'] is True
+        assert binding['legacy_direct_bridge_branch_selected'] is False
+        assert binding['terminal_admission'] == runtime.dispatch_transport.bind(*paths, symbols)
+        assert binding['terminal_branch_site'] == symbols['callback_dispatch_call_return']
+        assert bytes.fromhex(binding['terminal_branch_bytes_hex'])[:5] == bytes.fromhex('48 83 f8 10 74')
         for name in ('process_view_readonly', 'root_views_pairwise_disjoint', 'root_views_disjoint_from_all_stacks',
                      'root_backing_writable_nonexecutable', 'process_exit_publication_owned_by_hia',
                      'architecture_halt_retained', 'syscall_exit_stack_proof_required', 'terminal_path_only'):
@@ -154,12 +173,12 @@ def run(runtime_report, output):
             change(changed)
             reject(name, lambda: owner.read_preserved_runtime(changed), controls)
         site, returned = symbols['exit_publish_arguments_site'], symbols['exit_publish_call_return']
-        bridge = symbols['bridge_call_return']
+        terminal = binding['terminal_branch_site']
         targets = [('process-register', site + 2), ('process-address', site + 3), ('process-length', site + 8),
                    ('runtime-register', site + 14), ('runtime-address', site + 15), ('runtime-length', site + 20),
                    ('native-call-target', symbols['exit_publish_call_site'] + 1),
                    ('guard-width', returned), ('guard-condition', returned + 4), ('guard-target', returned + 5),
-                   ('terminal-status', bridge + 2), ('terminal-condition', bridge + 3), ('terminal-target', bridge + 4),
+                   ('terminal-status', terminal + 3), ('terminal-condition', terminal + 4), ('terminal-target', terminal + 5),
                    ('terminal-cli', symbols['exit_publish_guard_return']),
                    ('terminal-hlt', symbols['process_halt']), ('terminal-loop', symbols['process_halt'] + 1)]
         assert len(targets) == 16

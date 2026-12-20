@@ -13,7 +13,13 @@ sha,identity,elf=native.sha,native.identity,native.elf
 MASK=(1<<64)-1;MAGIC=0x3130304c54414948;READY=0x3130505754414948;GUARD=64
 SIZES={'publish':(64,128,32),'prepare':(64,128,288),
     'validate':(64,128,288),'consume':(288,128,32)}
-EXPORTS=dict(zip(SIZES,native.EXPORTS,strict=True))
+EXPORTS={
+    'publish':'native_task_normal_terminal_publish',
+    'prepare':'native_task_wait_plan',
+    'validate':'native_task_wait_plan_validate',
+    'consume':'native_task_wait_consume'}
+assert tuple(EXPORTS)==tuple(SIZES)
+assert tuple(EXPORTS.values())==native.ORIGINAL_EXPORTS
 SCHEMA='heptakernel.task-terminal-wait-host.v1'
 
 def word(raw,at):return struct.unpack_from('<Q',raw,at)[0]
@@ -629,7 +635,7 @@ def main():
             graph=native.unified.admit_and_link(Path(built['compilers']['core']['path']),admission,
                 [Path(compiled['path'])],exported=native.EXPORT,expected_object_sha256=[compiled['object_sha256']])
             gate=graph['prelink']
-            assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(1,4,0,24,0)
+            assert (gate['objects'],gate['records'],gate['relocations'],gate['object_capacity'],gate['code'])==(1,5,0,24,0)
             assert gate['admitted_object_sha256']==[compiled['object_sha256']]
             assert gate['immutable_link_inputs'] is gate['complete_readonly_input_unchanged'] is True
             assert gate['linux_memfd_seals']==15
@@ -683,7 +689,8 @@ def main():
             actual_roots_reused_without_host_reset=reused_roots,
             complete_readback=replay,all_allocations_and_guards_compared=True,
             all_declared_extents_fully_allocated=True,all_sources_tools_and_native_inputs_reread=True,
-            original_graph=dict(objects=1,records=4,relocations=0,object_capacity=24,
+            original_export_names=list(native.ORIGINAL_EXPORTS),observe_entry_calls=0,
+            original_graph=dict(objects=1,records=5,relocations=0,object_capacity=24,
                 original_object_sha256=built['caller']['object_sha256']),
             every_control_uses_original_profile_and_gate=True,complete_native_text_reread=True,
             independent_model_replay_native_calls=0,

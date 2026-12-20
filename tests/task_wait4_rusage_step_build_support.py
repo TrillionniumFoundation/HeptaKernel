@@ -9,7 +9,8 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Assertions required')
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tests'), str(ROOT/'tools')]
-import task_wait4_plan_build_support as planner
+import task_wait4_plan_v1_build_support as planner
+import task_wait4_rusage_v1_providers as historical_providers
 import task_rusage_values_build_support as usage
 import author_task_wait4_rusage_step as author
 import check_stack_unsigned_core_arithmetic as stack
@@ -51,7 +52,8 @@ def check_source_graph(graph):
 def source_paths():
     global _SOURCE_GRAPH
     if _SOURCE_GRAPH is not None:return check_source_graph(_SOURCE_GRAPH)
-    paths = set(planner.source_paths()) | set(usage.source_paths()) | set(stack.source_paths())
+    paths = (set(planner.source_paths()) | set(usage.source_paths()) | set(stack.source_paths()) |
+             historical_providers.source_paths())
     paths.update({SOURCE, ABI, Path(__file__).resolve(), ROOT/'tools/author_task_wait4_rusage_step.py',
                   ROOT/'tests/task_wait4_rusage_step_oracle.py', ROOT/'tests/test_task_wait4_rusage_step.py',
                   ROOT/'docs/native-task-wait4-rusage-step.md', ROOT/'tools/task_wait4_rusage_step.mk'})
@@ -83,12 +85,13 @@ def source_paths():
 
 
 def source_binding():
+    provider_binding=historical_providers.check()
     contract=json.loads(ABI.read_bytes())
     assert contract['schema']=='heptakernel.task-wait4-rusage-step-abi.v1'
     assert contract['profile']=='hepta.hia.program.disjoint.v1'
     assert SOURCE.read_bytes()==author.render().encode('ascii')
     for row in [contract['source'],contract['author']]+[r[k] for r in contract['providers'] for k in ('source','abi')]:
-        raw=(ROOT/row['path']).read_bytes()
+        raw=historical_providers.resolve(row['path']).read_bytes()
         assert len(raw)==row['bytes'] and sha(raw)==row['sha256']
         assert hashlib.sha1(('blob '+str(len(raw))).encode()+b'\0'+raw).hexdigest()==row['git_blob']
     assert contract['exports'][0]['root_bytes']==[64,336,1224]
@@ -98,6 +101,7 @@ def source_binding():
         additional_reserve_bytes=4096,all_complete_export_graphs_required=True)
     assert contract['scope']['full_linux_acceptance']=='HOLD'
     return dict(source=identity(SOURCE),abi=identity(ABI),author=identity(Path(author.__file__)),contract=contract,
+                historical_provider_graph=provider_binding,
                 providers=dict(planner=planner.source_binding(),owner=owner.source_binding(),rusage=usage.source_binding()))
 
 

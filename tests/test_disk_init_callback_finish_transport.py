@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Exercise the production normal-return suffix with its unchanged HIA owner.
+"""Exercise the retained runtime97 normal-return suffix with its unchanged HIA owner.
 
 Every frame and runtime root is a live, guarded host allocation. The fixture
 supplies the bridge result and returns through the exact production epilogue;
@@ -30,12 +30,13 @@ RESULTS = (0, 1, 255, 65535, 0xffffffff, 1 << 32, (1 << 32) + 1,
            (1 << 47) - 1, 1 << 47, (1 << 63) - 1, 1 << 63, MASK)
 COUNTS = (0, 1, MASK - 1, MASK)
 GUARD = b'\xa7' * 32
+LEGACY_SUFFIX = ROOT / 'tests/fixtures/disk_init_callback_finish_legacy_transport.inc'
 
 
 def fixture_source():
     source = runtime.BOOT.read_text()
     prefix = source[source.index('syscall_callback:'):source.index('callback_observe_arguments_site:')]
-    suffix = source[source.index('bridge_call_return:'):source.index('/* The sole process has terminated.')]
+    suffix = LEGACY_SUFFIX.read_text()
     assert suffix.count('call native_disk_init_callback_finish') == 1 and 'PHASE' not in suffix
     assert 'callback_finish_return_end:' in suffix
     return ('''/* Live-memory host entry; saved prefix and normal suffix are copied verbatim. */
@@ -92,7 +93,7 @@ def run(native_report, output):
         part = json.loads(report_bytes)
         native.verify(part)
         source_inputs = {str(p.relative_to(ROOT)): native.identity(p) for p in
-                         (Path(__file__).resolve(), runtime.BOOT,
+                         (Path(__file__).resolve(), runtime.BOOT, LEGACY_SUFFIX,
                           ROOT / 'tools/build_disk_init_runtime.py')}
         raw = fixture_source()
         source, observer, library = (output / 'transport.S', output / 'transport.o', output / 'transport.so')
@@ -117,7 +118,7 @@ def run(native_report, output):
             commands.append([str(item) for item in command])
         parsed = runtime.elf(library.read_bytes())
         symbols = {name: row['value'] for name, row in parsed['symbols'].items()}
-        binding = runtime.callback_finish_binding(library, library, symbols)
+        binding = runtime.callback_finish_legacy_binding(library, library, symbols)
         native_binding = native.text_bindings({native.EXPORT: part['caller']}, library)
         subject = C.CDLL(str(library))
         entry = subject.callback_finish_transport_invoke
@@ -191,7 +192,9 @@ def run(native_report, output):
             traces=native.identity(output / 'traces.json'), commands=commands,
             native_object=part['caller'], native_binding=native_binding,
             production_transport_binding=binding,
-            production_callback_suffix_copied_verbatim=True,
+            production_callback_suffix_copied_verbatim=False,
+            retained_runtime97_suffix_copied_verbatim=True,
+            active_runtime_dispatch_qualified=False,
             captured_frame_return_restored=True, frame_and_runtime_guards_preserved=True,
             original_loaded_native_text_unchanged=True, only_normal_allocated_memory_used=True)
     except BaseException as error:

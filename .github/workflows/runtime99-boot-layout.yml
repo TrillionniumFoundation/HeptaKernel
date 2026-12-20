@@ -1,0 +1,85 @@
+name: Runtime99 boot relative layout
+on:
+  workflow_dispatch:
+  push:
+    branches: ["codex/hia-owner-v2-ci-runtime99-integration-*"]
+permissions:
+  contents: read
+concurrency:
+  group: runtime99-boot-layout-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  two-assembler-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Fetch fixed historical source boundaries
+        run: |
+          git fetch --no-tags --depth=1 origin \
+            57c37b9d38edb8dc0ff7a35ecb11ddc1320dc055 \
+            4b0d21bc08573d33da49227ba59acefed6219027 \
+            63a0859c37fa9f463363284a5dfbea86e35cdbe0
+      - name: Select the exact historical or current source boundary
+        id: boundary
+        run: |
+          python3 -I -S -B - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          def blob(name):
+              raw = Path(name).read_bytes()
+              return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+          pair = (blob("arch/x86_64/disk_init_boot.S"),
+                  blob("tests/default_task_workspace_mapping_boot_binding.py"))
+          routes = {
+              ("7f2cbc26af44e33a7a0e8a3ed314e70b47ce3755", "66c2508fc62dde48b9898a9de5d2b67fb88f1a51"): "runtime99",
+              ("c16fba544f96e3ebaa54f2790c208cb6b5ab2669", "b71057fef7bb27117d0fa6188c6315a1652fc5b6"): "runtime102",
+          }
+          if pair not in routes:
+              raise SystemExit("No declared retirement/layout successor for source pair: " + repr(pair))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("route=" + routes[pair] + "\n")
+          print("Declared retirement/layout route:", routes[pair])
+          PY
+      - name: Verify explicit source successor inventories
+        if: steps.boundary.outputs.route == 'runtime99'
+        run: python3 -I -S -B tools/check_runtime99_retirement_integration.py
+      - name: Replay original v1 binding and assemble the explicit runtime99 layout
+        if: steps.boundary.outputs.route == 'runtime99'
+        run: |
+          python3 -I -S -B tools/check_runtime99_boot_layout.py \
+            --output build/runtime99-boot-layout-ci
+      - name: Independently reread saved source and both relocatable objects
+        if: steps.boundary.outputs.route == 'runtime99'
+        run: |
+          python3 -I -S -B tools/check_runtime99_boot_layout.py \
+            --output build/runtime99-boot-layout-ci --verify-saved
+      - name: Verify the current retirement input union and original recovery
+        if: steps.boundary.outputs.route == 'runtime102'
+        run: |
+          python3 -I -S -B tools/check_current_retirement_integration.py \
+            --output build/current-retirement-source-ci
+          python3 -I -S -B tools/check_current_retirement_integration.py \
+            --output build/current-retirement-source-ci --verify-saved
+      - name: Verify the selected runtime102 layout and saved objects
+        if: steps.boundary.outputs.route == 'runtime102'
+        run: |
+          python3 -I -S -B tools/check_workspace_runtime102_layout.py \
+            --output build/workspace-runtime102-layout-ci
+          python3 -I -S -B tools/check_workspace_runtime102_layout.py \
+            --output build/workspace-runtime102-layout-ci --verify-saved
+      - name: Retain complete or partial layout evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime99-boot-layout-${{ github.sha }}
+          path: |
+            build/runtime99-boot-layout-ci/
+            build/current-retirement-source-ci/
+            build/workspace-runtime102-layout-ci/
+          if-no-files-found: warn
+          retention-days: 14

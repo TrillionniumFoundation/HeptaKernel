@@ -1,0 +1,42 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-u",
+      "-c",
+      "from pathlib import Path\nimport base64,hashlib,json,os,sys\nassert __debug__ and not sys.flags.optimize\npayload=json.load(sys.stdin)\nbase=Path('/home/qq/heptakernel-runtime102-70ae388d-8a1b-r1')\nassert payload['base']==str(base)\nraw=payload['driver'].encode('utf-8')\npacked=base64.b64decode(payload['packed_manifest_base64'],validate=True)\nassert hashlib.sha256(raw).hexdigest()==payload['driver_sha256']\nassert hashlib.sha256(packed).hexdigest()==payload['manifest_sha256']\nbase.mkdir(mode=0o700,exist_ok=False)\nfor name,data in [('driver.py',raw),('source-manifest.json.gz',packed)]:\n path=base/name\n with path.open('xb') as stream:\n  stream.write(data);stream.flush();os.fsync(stream.fileno())\n path.chmod(0o444)\n assert path.read_bytes()==data\nreceipt={k:v for k,v in payload.items() if k not in ('driver','packed_manifest_base64')}\nwith (base/'bootstrap-receipt.json').open('x') as stream:\n json.dump(receipt,stream,sort_keys=True,indent=2);stream.write('\\n');stream.flush();os.fsync(stream.fileno())\nprint(json.dumps(dict(stage='bootstrap',status='PASS',**receipt),sort_keys=True),flush=True)\nargv=['/usr/bin/python3','-I','-S','-B','-u',str(base/'driver.py'),str(base/'source-manifest.json.gz'),payload['manifest_sha256'],payload['plain_manifest_sha256']]\nos.execve(argv[0],argv,os.environ.copy())\n"
+    ],
+    "created_unix_ms": 1797754358475,
+    "cwd": "/home/qq",
+    "env_keys": [
+      "GIT_TERMINAL_PROMPT",
+      "LD_LIBRARY_PATH",
+      "PATH",
+      "PYTHONDONTWRITEBYTECODE"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a292828acb-774e-bcd0",
+    "idempotency_key": "heptakernel-runtime102-70ae388d-8a1b-20261220-r1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a292828acb-774e-bcd0",
+    "request_digest": "d93eda51d1e74f1cb1acf116f0be88693ceb1357db897d5cb924a0b23db2868a",
+    "request_fingerprint": 15654189399735226000,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a292828acb-774e-bcd0"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a292828acb-774e-bcd0"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

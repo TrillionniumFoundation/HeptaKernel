@@ -1,0 +1,199 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_wait4_plan)
+import native_task_wait_plan(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_task_wait4_plan(raw:readbuf,ledger:readbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:readbuf,ledger:readbuf,workspace:mutbuf)
+  raw_bytes:usize = buffer.len(raw)
+  raw_wanted:usize = const() {"value":64}
+  raw_ok:bool = compare.eq(raw_bytes,raw_wanted)
+  ledger_bytes:usize = buffer.len(ledger)
+  ledger_wanted:usize = const() {"value":128}
+  ledger_ok:bool = compare.eq(ledger_bytes,ledger_wanted)
+  workspace_bytes:usize = buffer.len(workspace)
+  workspace_wanted:usize = const() {"value":352}
+  workspace_ok:bool = compare.eq(workspace_bytes,workspace_wanted)
+  reads_ok:bool = bool.and(raw_ok,ledger_ok)
+  shapes_ok:bool = bool.and(reads_ok,workspace_ok)
+  branch shapes_ok check(raw,ledger,workspace) invalid()
+block check(check_raw:readbuf,check_ledger:readbuf,check_workspace:mutbuf)
+  checked:u64 = call(check_raw) {"function":"wait4_raw_check"}
+  zero:u64 = const() {"value":0}
+  accepted:bool = compare.eq(checked,zero)
+  branch accepted stage(check_raw,check_ledger,check_workspace) refused(checked)
+block stage(stage_raw:readbuf,stage_ledger:readbuf,stage_workspace:mutbuf)
+  staged:u32 = call(stage_raw,stage_workspace) {"function":"wait4_stage"}
+  request_at:usize = const() {"value":0}
+  request_bytes:usize = const() {"value":64}
+  plan_at:usize = const() {"value":64}
+  plan_bytes:usize = const() {"value":288}
+  canonical:readbuf = borrow.read_range(stage_workspace,request_at,request_bytes)
+  private_plan:mutbuf = borrow.mut_range(stage_workspace,plan_at,plan_bytes)
+  status:u64 = call(canonical,stage_ledger,private_plan) {"function":"native_task_wait_plan"}
+  _ = loan.end(private_plan)
+  _ = loan.end(canonical)
+  ret(status)
+block refused(refused_status:u64)
+  ret(refused_status)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+end
+fn wait4_raw_check(raw:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(raw:readbuf)
+  version_at:u64 = const() {"value":0}
+  version:u64 = call(raw,version_at) {"function":"wait4_read"}
+  one:u64 = const() {"value":1}
+  version_ok:bool = compare.eq(version,one)
+  reserved_a_at:u64 = const() {"value":48}
+  reserved_a:u64 = call(raw,reserved_a_at) {"function":"wait4_read"}
+  reserved_b_at:u64 = const() {"value":56}
+  reserved_b:u64 = call(raw,reserved_b_at) {"function":"wait4_read"}
+  zero:u64 = const() {"value":0}
+  reserved_a_ok:bool = compare.eq(reserved_a,zero)
+  reserved_b_ok:bool = compare.eq(reserved_b,zero)
+  reserved_ok:bool = bool.and(reserved_a_ok,reserved_b_ok)
+  format_ok:bool = bool.and(version_ok,reserved_ok)
+  branch format_ok options(raw) invalid()
+block options(options_raw:readbuf)
+  options_at:u64 = const() {"value":40}
+  raw_options:u64 = call(options_raw,options_at) {"function":"wait4_read"}
+  options_low_mask:u64 = const() {"value":4294967295}
+  options32:u64 = bit.and(raw_options,options_low_mask)
+  illegal_mask:u64 = const() {"value":536870900}
+  illegal_bits:u64 = bit.and(options32,illegal_mask)
+  options_zero:u64 = const() {"value":0}
+  options_legal:bool = compare.eq(illegal_bits,options_zero)
+  branch options_legal pid(options_raw,options32) invalid()
+block pid(pid_raw:readbuf,pid_options:u64)
+  pid_at:u64 = const() {"value":32}
+  raw_pid:u64 = call(pid_raw,pid_at) {"function":"wait4_read"}
+  pid_low_mask:u64 = const() {"value":4294967295}
+  pid32:u64 = bit.and(raw_pid,pid_low_mask)
+  int_min:u64 = const() {"value":2147483648}
+  is_int_min:bool = compare.eq(pid32,int_min)
+  branch is_int_min no_process() supported(pid32,pid_options)
+block supported(supported_pid:u64,supported_options:u64)
+  other_options_mask:u64 = const() {"value":4294967294}
+  other_options:u64 = bit.and(supported_options,other_options_mask)
+  supported_zero:u64 = const() {"value":0}
+  options_supported:bool = compare.eq(other_options,supported_zero)
+  branch options_supported selector(supported_pid) unsupported()
+block selector(selector_pid:u64)
+  any_pid:u64 = const() {"value":4294967295}
+  is_any:bool = compare.eq(selector_pid,any_pid)
+  branch is_any accepted() positive(selector_pid)
+block positive(positive_pid:u64)
+  positive_zero:u64 = const() {"value":0}
+  positive_limit:u64 = const() {"value":2147483648}
+  above_zero:bool = compare.lt(positive_zero,positive_pid)
+  below_limit:bool = compare.lt(positive_pid,positive_limit)
+  positive_ok:bool = bool.and(above_zero,below_limit)
+  branch positive_ok accepted() unsupported()
+block accepted()
+  accepted_status:u64 = const() {"value":0}
+  ret(accepted_status)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+block no_process()
+  no_process_status:u64 = const() {"value":18446744073709551613}
+  ret(no_process_status)
+block unsupported()
+  unsupported_status:u64 = const() {"value":18446744073709551521}
+  ret(unsupported_status)
+end
+fn wait4_stage(raw:readbuf,workspace:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(raw:readbuf,workspace:mutbuf)
+  ready_at:u64 = const() {"value":64}
+  zero:u64 = const() {"value":0}
+  invalidated:u32 = call(workspace,ready_at,zero) {"function":"wait4_write"}
+  version_at:u64 = const() {"value":0}
+  version:u64 = const() {"value":1}
+  version_written:u32 = call(workspace,version_at,version) {"function":"wait4_write"}
+  epoch_at:u64 = const() {"value":8}
+  epoch:u64 = call(raw,epoch_at) {"function":"wait4_read"}
+  epoch_written:u32 = call(workspace,epoch_at,epoch) {"function":"wait4_write"}
+  parent_at:u64 = const() {"value":16}
+  parent:u64 = call(raw,parent_at) {"function":"wait4_read"}
+  parent_written:u32 = call(workspace,parent_at,parent) {"function":"wait4_write"}
+  incarnation_at:u64 = const() {"value":24}
+  incarnation:u64 = call(raw,incarnation_at) {"function":"wait4_read"}
+  incarnation_written:u32 = call(workspace,incarnation_at,incarnation) {"function":"wait4_write"}
+  raw_pid_at:u64 = const() {"value":32}
+  raw_pid:u64 = call(raw,raw_pid_at) {"function":"wait4_read"}
+  pid_low_mask:u64 = const() {"value":4294967295}
+  pid32:u64 = bit.and(raw_pid,pid_low_mask)
+  raw_options_at:u64 = const() {"value":40}
+  raw_options:u64 = call(raw,raw_options_at) {"function":"wait4_read"}
+  options_low_mask:u64 = const() {"value":4294967295}
+  options32:u64 = bit.and(raw_options,options_low_mask)
+  any_value:u64 = const() {"value":4294967295}
+  is_any:bool = compare.eq(pid32,any_value)
+  branch is_any any(workspace,options32) exact(workspace,pid32,options32)
+block any(any_workspace:mutbuf,any_options:u64)
+  any_kind:u64 = const() {"value":0}
+  any_pid:u64 = const() {"value":0}
+  jump finish(any_workspace,any_kind,any_pid,any_options)
+block exact(exact_workspace:mutbuf,exact_pid:u64,exact_options:u64)
+  exact_kind:u64 = const() {"value":1}
+  jump finish(exact_workspace,exact_kind,exact_pid,exact_options)
+block finish(finish_workspace:mutbuf,finish_kind:u64,finish_pid:u64,finish_options:u64)
+  kind_at:u64 = const() {"value":32}
+  kind_written:u32 = call(finish_workspace,kind_at,finish_kind) {"function":"wait4_write"}
+  pid_at:u64 = const() {"value":40}
+  pid_written:u32 = call(finish_workspace,pid_at,finish_pid) {"function":"wait4_write"}
+  options_at:u64 = const() {"value":48}
+  options_written:u32 = call(finish_workspace,options_at,finish_options) {"function":"wait4_write"}
+  reserved_at:u64 = const() {"value":56}
+  reserved_zero:u64 = const() {"value":0}
+  reserved_written:u32 = call(finish_workspace,reserved_at,reserved_zero) {"function":"wait4_write"}
+  done:u32 = const() {"value":0}
+  ret(done)
+end
+fn wait4_read(start_bytes:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_at:u64)
+  v1:u64 = const() {"value":0}
+  v2:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,v1,v2)
+block loop(loop_bytes:readbuf,loop_at:u64,loop_i:u64,loop_value:u64)
+  v3:u64 = const() {"value":8}
+  v4:bool = compare.lt(loop_i,v3)
+  branch v4 byte(loop_bytes,loop_at,loop_i,loop_value) done(loop_value)
+block byte(byte_bytes:readbuf,byte_at:u64,byte_i:u64,byte_value:u64)
+  v5:u64 = int.add.wrap(byte_at,byte_i)
+  v6:usize = int.cast(v5) {"mode":"wrap"}
+  v7:u8 = buffer.load(byte_bytes,v6)
+  v8:u64 = int.cast(v7) {"mode":"wrap"}
+  v9:u64 = const() {"value":8}
+  v10:u64 = int.mul.wrap(byte_i,v9)
+  v11:u64 = int.shl.checked(v8,v10)
+  v12:u64 = const() {"value":1}
+  v13:u64 = int.add.wrap(byte_i,v12)
+  v14:u64 = bit.or(byte_value,v11)
+  jump loop(byte_bytes,byte_at,v13,v14)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn wait4_write(start_bytes:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_bytes:mutbuf,start_at:u64,start_value:u64)
+  v1:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,start_value,v1)
+block loop(loop_bytes:mutbuf,loop_at:u64,loop_value:u64,loop_i:u64)
+  v2:u64 = const() {"value":8}
+  v3:bool = compare.lt(loop_i,v2)
+  branch v3 byte(loop_bytes,loop_at,loop_value,loop_i) done()
+block byte(byte_bytes:mutbuf,byte_at:u64,byte_value:u64,byte_i:u64)
+  v4:u64 = int.add.wrap(byte_at,byte_i)
+  v5:usize = int.cast(v4) {"mode":"wrap"}
+  v6:u64 = const() {"value":8}
+  v7:u64 = int.mul.wrap(byte_i,v6)
+  v8:u64 = int.shr.checked(byte_value,v7)
+  v9:u8 = int.cast(v8) {"mode":"wrap"}
+  _ = buffer.store(byte_bytes,v5,v9)
+  v10:u64 = const() {"value":1}
+  v11:u64 = int.add.wrap(byte_i,v10)
+  jump loop(byte_bytes,byte_at,byte_value,v11)
+block done()
+  v12:u32 = const() {"value":0}
+  ret(v12)
+end

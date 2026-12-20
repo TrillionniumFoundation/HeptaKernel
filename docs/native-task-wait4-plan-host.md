@@ -9,9 +9,12 @@ resource termination.
 
 Production source `src/task_wait4_plan.hepta` has SHA-256
 `33b4038fd566b8e9ea2111796ee91c4f508b553cdfc3ba7f62248ad6c9150efa`.
-See [the source contract](native-task-wait4-plan.md). The original
-`task_terminal_wait` source, all four exports, object bytes, ABI records, and
-released compiler locks remain unchanged.
+See [the source contract](native-task-wait4-plan.md). The wait4 source and released
+compiler locks remain unchanged. The complete `task_terminal_wait` provider now
+has five exports, retaining the four original public function bodies and adding
+readonly observation. Its source, ABI, object and text identities are pinned to
+the separately qualified five-export owner; the old complete-object identity is
+not reused.
 
 ## Subject and graph
 
@@ -21,18 +24,23 @@ only their low 32 bits, applies pinned Linux error precedence, checks the narrow
 component scope, writes the canonical request at workspace `[0,64)`, and calls
 the original plan export on `[64,352)`.
 
-The production link contains two objects, six ordinary ABI records, and one
-external relocation under the unchanged capacity-24 native gate. The original
-provider contributes four exports and 34,309 bytes of complete text. Its raw
-object SHA-256 remains
-`dbbb8256df53978a8441a05b6fbc0699e6124ec41ec6467de9023ae6961c6ffb`.
+The production link contains two objects, seven ordinary ABI records, and one
+external relocation under the unchanged capacity-24 native gate. The qualified
+provider contributes five exports and 37,143 bytes of complete text. Its raw
+object SHA-256 is
+`3a8933a52a6461baacc6491c817dedf38046f028b6ec2e807910d5fe5bab5e19`,
+and its complete text SHA-256 is
+`030c321b4d369315feaad3609b8c441c973ea05f35f8dad75a54e174c8a0af28`.
+These pins come from owner native report Git blob
+`92435f4e0b9421c14bd4939d246c3590dd37d32e`; that owner report does not qualify
+the new wait4 composition.
 The complete metadata sections are bound in explicit caller/provider order:
-1,984 bytes without extra padding. Every HIA source control uses that same
+2,304 bytes, with record counts [2, 5] and no extra padding. Every HIA source control uses that same
 complete original provider and two-object gate.
 
 Both sources compile twice with an empty PATH using the released disjoint
 compiler. Their complete outputs are saved. Final complete text is bound to the
-raw objects and reread while loaded. All five export graphs are measured against
+raw objects and reread while loaded. All six export graphs are measured against
 the unchanged 65,536-byte reservation and `3 * (export_bound + 8) + 4096` policy.
 This standalone proof does not replace a future whole syscall-stack proof.
 
@@ -47,13 +55,14 @@ This standalone proof does not replace a future whole syscall-stack proof.
 | Original HIA caller with a bounded C import observer | 46 |
 | Total | 2,097 |
 
-The original graph receives 2,019 entries: 1,507 new raw-planner entries plus
+The qualified original graph receives 2,019 entries: 1,507 new raw-planner entries plus
 512 direct original-owner entries, comprising 128 logical terminal publications
 and 384 logical consumptions. The source controls receive 32 new-caller entries;
 the C-observer link receives 46. Thus the new export receives 1,585 entries
 across three explicitly distinguished links. Nested original provider entries
 are attributed to the sealed direct-call graph as admitted entries; no import
-observer runs inside the original HIA provider.
+observer runs inside the original HIA provider. The added observe export is
+preserved in the complete provider but is not called by this wait4 campaign.
 
 The C fixture observes 32 admitted imports: exact six ABI words, full canonical
 request, ledger, and pre-import 288-byte plan, including READY already cleared.
@@ -141,8 +150,10 @@ reproduces five unchanged compiler profiles, builds the subject, runs all calls,
 repeats saved-data verification, and requires exact HEAD plus clean tracked and
 untracked source state.
 
-Execution is pending at authoring time. Later local or CI results are attributed
-to their exact source and raw receipts. Even an ordinary PASS grants no default
+Fresh qualification of the wait4 composition with the five-export owner remains
+required for this source revision. Earlier four-export results remain attributed
+to their exact source and raw receipts; the separately qualified owner does not
+supply a new caller result. Even an ordinary PASS grants no default
 wait4 route, actual scheduling, block wakeup, physical termination, signals,
 group waits, waitid, resource reclamation, concurrent atomic publication, or
 user copyout qualification.

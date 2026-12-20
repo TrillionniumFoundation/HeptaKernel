@@ -1,0 +1,106 @@
+{
+  "status": "PASS_SOURCE_LAYOUT_PROJECTION",
+  "old_identity": {
+    "bytes": 22996,
+    "sha256": "f6b7ed3d7cfb9de52354be979fbdbe641915420b65049f3eab8c6f4a57de6e99",
+    "git_blob_sha1": "4633aec69979a26169df253ffceddad991c1f3f3"
+  },
+  "current_identity": {
+    "bytes": 25494,
+    "sha256": "62fc2721f6d9e81e339db779dcb304448a4658c05adb55db72ad335f539f9279",
+    "git_blob_sha1": "c16fba544f96e3ebaa54f2790c208cb6b5ab2669"
+  },
+  "data_tail_identical_to_qualified_main": true,
+  "constants_identical_to_qualified_main": true,
+  "projection": {
+    "entire_data_tail_inverse_equal": true,
+    "entire_data_tail_forward_equal": true,
+    "inverse_transform_count": 2,
+    "all_set_equ_definitions_equal": true,
+    "constant_definitions": [
+      ".set USER_CODE,0x40000000",
+      ".set USER_STACK,0x40002000",
+      ".set USER_DATA,0x40004000",
+      ".set USER_DATA_BYTES,16384",
+      ".set COPY_BASE,0x600000",
+      ".set USER_LOAD,0x610000",
+      ".set HIGH_ALIAS,0xffff800000000000",
+      ".set DISK,0x800000",
+      ".set DISK_BYTES,4194304",
+      ".set CTX,0x5f0000",
+      ".set DMA,0x5e0000",
+      ".set ELF_MAX,65536",
+      ".set vector_id,0",
+      ".set vector_id,0",
+      ".set file_stat,exec_fetch_context+416"
+    ],
+    "legacy_tail": {
+      "bytes": 6306,
+      "sha256": "503784648ffb3c2655f047e3cc746bf29001f8c2400b3646660709d9ac14dd42",
+      "git_blob_sha1": "d94830b09a0c427b999cb79ca513c06230391cec"
+    },
+    "current_tail": {
+      "bytes": 6689,
+      "sha256": "afd9b335bf69e00e927f97f619ebebafa45ee272d998ed1fa391173e502c6967",
+      "git_blob_sha1": "6ae76bc8b53c5b579e2466e6d3ccedece62316a5"
+    },
+    "legacy_storage_alignment_directives": 110,
+    "current_storage_alignment_directives": 111,
+    "legacy_layout_assertions": 21,
+    "current_layout_assertions": 23,
+    "every_original_assertion_retained": true,
+    "original_assertions": [
+      ".if exec_fetch_work-exec_fetch_context != 256\n.error \"runtime observations must precede private exec-fetch work\"\n.endif\n",
+      ".if exec_fetch_context_end-exec_fetch_context != 512\n.error \"exec-fetch composite must remain 512 bytes\"\n.endif\n",
+      ".if user_memory_work-paging_request != 64\n.error \"native user-memory claim must directly follow the fixed paging header\"\n.endif\n",
+      ".if paging_request_end-paging_request != 12352\n.error \"composite paging and user-memory root must remain 12352 bytes\"\n.endif\n",
+      ".if anon_context_end-anon_context != 40960\n.error \"anonymous context must remain 40960 bytes\"\n.endif\n",
+      ".if pmm_metadata-anon_context != 4096\n.error \"official metadata must directly precede the live anonymous book\"\n.endif\n",
+      ".if anon_book-pmm_metadata != 4096\n.error \"ownership guard root requires contiguous metadata and book\"\n.endif\n",
+      ".if pmm_work-system_context != 40960\n.error \"retained original PMM root moved\"\n.endif\n",
+      ".if paging_request-system_context != 53248\n.error \"paging header must follow the retained PMM root\"\n.endif\n",
+      ".if user_memory_work-system_context != 53312\n.error \"retained initial claim root moved\"\n.endif\n",
+      ".if frame_bridge_context-system_context != 65600\n.error \"retained VFS frame context moved\"\n.endif\n",
+      ".if system_context_end-system_context != 122880\n.error \"owned RWF iovec system context must be 122880 bytes\"\n.endif\n",
+      ".if state-bridge_context != 4512\n.error \"resident canonical state offset must remain4512\"\n.endif\n",
+      ".if bridge_context_end-bridge_context != 13536\n.error \"resident bridge owns exactly13536 bytes\"\n.endif\n",
+      ".if process_state-frame_bridge_context != 13680\n.error \"native process state begins at13680\"\n.endif\n",
+      ".if frame_bridge_context_end-frame_bridge_context != 13712\n.error \"native frame bridge owns exactly13712 bytes\"\n.endif\n",
+      ".if load_scratch-startup != 88\n.error \"ELF preparation must preserve the original 88-byte startup prefix\"\n.endif\n",
+      ".if exec_prepare_startup_end-startup != 152\n.error \"ELF preparation aggregate must remain 152 bytes\"\n.endif\n",
+      ".if elf_page_work_end-elf_page_work != 488\n.error \"native ELF page coordinator work root must remain 488 bytes\"\n.endif\n",
+      ".if user_memory_claim_state - pmm_init_state != 16\n.error \"memory-start observation records must remain adjacent\"\n.endif\n",
+      ".if memory_start_counters_end - pmm_init_state != 32\n.error \"memory-start observation root must remain 32 bytes\"\n.endif\n"
+    ],
+    "additional_assertions": [
+      ".if descriptor_state-idt != 4200\n.error \"descriptor observations must follow the original IDT/TSS root\"\n.endif\n",
+      ".if descriptor_tables_observation_end-idt != 4216\n.error \"descriptor table and observation authority must remain 4216 bytes\"\n.endif\n"
+    ],
+    "four_stack_bytes": {
+      "boot": 65536,
+      "fault": 16384,
+      "syscall": 262144,
+      "irq": 262144
+    },
+    "disk_snapshot": {
+      "first": 8388608,
+      "bytes": 4194304,
+      "reservation": [
+        8384512,
+        12587008
+      ],
+      "space_reclaimed_here": 0
+    }
+  },
+  "original_negative_controls": [
+    "disk-size-before-data",
+    "disk-base-before-data",
+    "boot-stack-capacity",
+    "old-layout-assertion",
+    "new-layout-assertion",
+    "reserved-descriptor-slot"
+  ],
+  "additional_native_entries": 0,
+  "guest_executions": 0,
+  "whole_runtime_qualification": false
+}

@@ -1,0 +1,72 @@
+--- frozen-r3/tests/disk_init_import_start_build_support.py
++++ compact/tests/disk_init_import_start_build_support.py
+@@ -19,0 +20,3 @@
++import bootstrap_hia_compact as compact
++import compact_frames
++import author_disk_init_import_start_compact as derivation
+@@ -68,0 +72 @@
++        derivation.FIXTURE, compact.LOCK, *compact.input_paths(),
+@@ -79 +83,13 @@
+-    assert c['profile'] == 'hepta.hia.program.disjoint.v1' and c['export'] == EXPORT
++    assert c['profile'] == 'hepta.hia.program.compact.v1' and c['export'] == EXPORT
++    compact_lock = json.loads(compact.LOCK.read_bytes())
++    assert c['caller_compiler'] == dict(toolchain_lock=str(compact.LOCK.relative_to(ROOT)),
++        toolchain_lock_sha256=sha(compact.LOCK.read_bytes()),
++        compiler_sha256=compact_lock['compiler_sha256'], maximum_values=4,
++        maximum_scalar_results=1, preserved_provider_compilers=True)
++    assert c['source_derivation'] == dict(original_source_commit='5ef5eadcb69b38609e2066ecf2e33da772d1dc32',
++        original_source_sha256=derivation.ORIGINAL_SHA256,
++        original_fixture=str(derivation.FIXTURE.relative_to(ROOT)),
++        author='tools/author_disk_init_import_start_compact.py',
++        shape_checks_moved_to_sequential_prepare_helper=True,
++        original_import_and_refusal_blocks_preserved=True)
++    source_derivation = derivation.verify(raw)
+@@ -120 +136 @@
+-    assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(' + EXPORT.encode() + b')\n')
++    assert raw.startswith(b'hia-asm.v1 hepta.hia.program.compact.v1 selfhost_elf\nexports(' + EXPORT.encode() + b')\n')
+@@ -125,0 +142 @@
++                source_derivation=source_derivation, compact_toolchain_lock=identity(compact.LOCK),
+@@ -247 +264 @@
+-def build(output, *, core_compiler, disjoint_compiler_dir, subviews_compiler_dir):
++def build(output, *, core_compiler, disjoint_compiler_dir, subviews_compiler_dir, compact_compiler_dir):
+@@ -264,2 +281,5 @@
+-        qualifications = dict(disjoint=disjoint.validate_compiler(dd), subviews=subviews.validate_compiler(sd))
+-        compilers = dict(core=identity(core), disjoint=identity(dd / 'compiler-rebuilt-2'), subviews=identity(sd / 'compiler-rebuilt-2'))
++        cd = Path(compact_compiler_dir).resolve()
++        qualifications = dict(disjoint=disjoint.validate_compiler(dd), subviews=subviews.validate_compiler(sd),
++                              compact=compact.validate_compiler(cd))
++        compilers = dict(core=identity(core), disjoint=identity(dd / 'compiler-rebuilt-2'),
++                         subviews=identity(sd / 'compiler-rebuilt-2'), compact=identity(cd / 'compiler-rebuilt-2'))
+@@ -279 +299,4 @@
+-        caller = unified.strict.compile_twice(dd / 'compiler-rebuilt-2', objects, 'import-start', SOURCE.read_bytes())
++        caller = unified.strict.compile_twice(cd / 'compiler-rebuilt-2', objects, 'import-start', SOURCE.read_bytes())
++        caller_frames = compact_frames.inspect(Path(caller['path']).read_bytes(), SOURCE.read_bytes(), compact=True)
++        assert caller_frames['functions'][0]['frame_bytes'] == 320
++        assert caller_frames['exports'][EXPORT]['frame_bytes'] == 64
+@@ -297,0 +321 @@
++            compact_caller_frames=caller_frames,
+@@ -318 +342 @@
+-    assert set(result['compilers']) == {'core', 'disjoint', 'subviews'}
++    assert set(result['compilers']) == {'core', 'disjoint', 'subviews', 'compact'}
+@@ -324 +348,2 @@
+-        subviews=subviews.validate_compiler(Path(compilers['subviews']['path']).parent))
++        subviews=subviews.validate_compiler(Path(compilers['subviews']['path']).parent),
++        compact=compact.validate_compiler(Path(compilers['compact']['path']).parent))
+@@ -341 +366 @@
+-        compiler = compilers['subviews' if name == IMPORT else 'disjoint']['path']
++        compiler = compilers['compact' if name == EXPORT else 'subviews' if name == IMPORT else 'disjoint']['path']
+@@ -351,0 +377,2 @@
++    assert result['compact_caller_frames'] == compact_frames.inspect(
++        Path(rows[EXPORT]['path']).read_bytes(), SOURCE.read_bytes(), compact=True)
+@@ -364 +391 @@
+-    for name in ('core-compiler', 'disjoint-compiler-dir', 'subviews-compiler-dir', 'output'):
++    for name in ('core-compiler', 'disjoint-compiler-dir', 'subviews-compiler-dir', 'compact-compiler-dir', 'output'):
+@@ -368 +395 @@
+-        assert all(getattr(args, n) is None for n in ('core_compiler', 'disjoint_compiler_dir', 'subviews_compiler_dir', 'output'))
++        assert all(getattr(args, n) is None for n in ('core_compiler', 'disjoint_compiler_dir', 'subviews_compiler_dir', 'compact_compiler_dir', 'output'))
+@@ -371 +398 @@
+-        assert all(getattr(args, n) is not None for n in ('core_compiler', 'disjoint_compiler_dir', 'subviews_compiler_dir', 'output'))
++        assert all(getattr(args, n) is not None for n in ('core_compiler', 'disjoint_compiler_dir', 'subviews_compiler_dir', 'compact_compiler_dir', 'output'))
+@@ -373 +400 @@
+-                       subviews_compiler_dir=args.subviews_compiler_dir)
++                       subviews_compiler_dir=args.subviews_compiler_dir, compact_compiler_dir=args.compact_compiler_dir)
