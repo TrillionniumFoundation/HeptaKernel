@@ -1,0 +1,209 @@
+{
+  "author": "tools/author_task_cputime_values.py",
+  "author_dependency": {
+    "bytes": 13035,
+    "git_blob": "0abe2b5ea4e6db35c40ba4678ad271ed3dd23737",
+    "path": "tools/author_task_rusage_values.py",
+    "sha256": "ae82a7c5754fdae7a01473811598b603e562af39a88848e8d76454f1fca96ee3"
+  },
+  "caller_obligations": [
+    "Three fully allocated live ordinary roots, all pairwise disjoint",
+    "Serialize all access to mutable previous/output for the whole call; current has no concurrent writer",
+    "Supply a coherent scheduler/accounting snapshot for the same task or group as previous",
+    "Bind mode to actual CONFIG_VIRT_CPU_ACCOUNTING_NATIVE and producer semantics",
+    "Admit component numeric domain or handle its local refusal without claiming Linux errno",
+    "Preserve task/group identity and previous record lifetime across calls"
+  ],
+  "current": {
+    "bytes": 40,
+    "encoding": "little-endian u64",
+    "words": [
+      {
+        "bytes": 8,
+        "name": "version_1",
+        "offset": 0
+      },
+      {
+        "bytes": 8,
+        "name": "precise_accounting_mode",
+        "offset": 8
+      },
+      {
+        "bytes": 8,
+        "name": "utime_ns",
+        "offset": 16
+      },
+      {
+        "bytes": 8,
+        "name": "stime_ns",
+        "offset": 24
+      },
+      {
+        "bytes": 8,
+        "name": "sum_exec_runtime_ns",
+        "offset": 32
+      }
+    ]
+  },
+  "documentation": "docs/native-task-cputime-values.md",
+  "effects": {
+    "all_output_bytes_written_on_success": true,
+    "atomic_publication": false,
+    "current_unchanged": true,
+    "precise_preserves_previous": true,
+    "previous_header_unchanged": true,
+    "refusal_preserves_previous_and_output": true,
+    "retained_preserves_previous": true,
+    "updated_previous_write_order": [
+      "stime_ns at 16",
+      "utime_ns at 8"
+    ]
+  },
+  "existing_task_ABI_changed": false,
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_cputime_adjust_values",
+      "parameters": [
+        "readbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        40,
+        24,
+        16
+      ],
+      "sysv_argument_words": 6
+    }
+  ],
+  "imports": [],
+  "invariants": {
+    "precise": "output equals current pair; no previous-value clamp",
+    "quotient": "a*prefix = q*d+r; 0 <= r < d; 0 <= q <= prefix",
+    "quotient_carry_maximum": 2,
+    "quotient_iterations": 64,
+    "retained": "output equals previous pair; its sum may exceed a stale runtime",
+    "unselected_wrapping_temporaries_allowed": true,
+    "updated": "utime >= previous_utime; stime >= previous_stime; utime+stime == runtime"
+  },
+  "not_implemented": [
+    "Actual scheduler/tick/virtual-time source acquisition",
+    "Previous-time lock and task/group authority",
+    "Coherent group aggregation and RUSAGE selection",
+    "Resource-value producer binding",
+    "wait4/getrusage syscall routing and user-memory output"
+  ],
+  "numeric_domain": {
+    "precise_sum_restriction": false,
+    "tick_positive_ratio_sum": "mathematical sum <= 2^64-1 only when reached",
+    "tick_previous_sum": "mathematical sum <= 2^64-1",
+    "time_unit": "nanoseconds",
+    "word_bits": 64,
+    "wrapping_sum_Linux_behavior_covered": false
+  },
+  "oracle": "tests/task_cputime_values_oracle.py",
+  "output": {
+    "bytes": 16,
+    "encoding": "little-endian u64",
+    "words": [
+      {
+        "bytes": 8,
+        "name": "adjusted_utime_ns",
+        "offset": 0
+      },
+      {
+        "bytes": 8,
+        "name": "adjusted_stime_ns",
+        "offset": 8
+      }
+    ]
+  },
+  "previous": {
+    "bytes": 24,
+    "encoding": "little-endian u64",
+    "words": [
+      {
+        "bytes": 8,
+        "name": "version_1",
+        "offset": 0
+      },
+      {
+        "bytes": 8,
+        "name": "previous_utime_ns",
+        "offset": 8
+      },
+      {
+        "bytes": 8,
+        "name": "previous_stime_ns",
+        "offset": 16
+      }
+    ]
+  },
+  "primary_source_references": [
+    {
+      "bytes": 33065,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "06bddaa738e5208d6244298b2c909109fbacdd0b",
+      "path": "kernel/sched/cputime.c",
+      "repository": "gregkh/linux",
+      "sha256": "5c9a5f92d5b359c6051ea93860a2bbb286a6feea84568c2b6351fb826b022aaa",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/sched/cputime.c"
+    },
+    {
+      "bytes": 11555,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "99189410d4bb73dd8ecaf63f998b87ca47d31506",
+      "path": "include/linux/math64.h",
+      "repository": "gregkh/linux",
+      "sha256": "818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/math64.h"
+    },
+    {
+      "bytes": 3113,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "8a2d343f977ec788f29104b1fa76c7f3b7576e47",
+      "path": "arch/x86/include/asm/div64.h",
+      "repository": "gregkh/linux",
+      "sha256": "db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb",
+      "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/asm/div64.h"
+    }
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "HIA_compiled": false,
+    "HIA_executed": false,
+    "full_linux_qualification": false,
+    "native_executed": false,
+    "pure_data_oracle_is_native_evidence": false,
+    "source_candidate": true,
+    "syscall_complete": false
+  },
+  "schema": "heptakernel.task-cputime-values-abi.v1",
+  "source": "src/task_cputime_values.hepta",
+  "source_identity": {
+    "bytes": 11615,
+    "git_blob": "f4a13749db8ef28aeeda8790bdefae8c86fc5a66",
+    "sha256": "2c1401b333c2cfc294830c4270dc9f0c09ecd679a0462fc458d6ed68a090e06b"
+  },
+  "status_codes": {
+    "component_record_refusal": 18446744073709551594,
+    "refusal_is_Linux_syscall_errno": false,
+    "success": 0
+  },
+  "validation_order": [
+    "Exact current/previous/output lengths 40/24/16",
+    "Both record versions equal 1; mode in {0,1}",
+    "Precise mode returns current user/system unchanged, ignoring runtime and previous sums",
+    "Tick mode previous user+system must fit u64",
+    "Tick previous total >= runtime retains previous pair, ignores current ratio",
+    "Tick zero system proposes zero; else zero user proposes whole runtime",
+    "Positive current counters require nonwrapping sum and exact wide-product quotient",
+    "Clamp system then user; update previous and output"
+  ]
+}

@@ -3484,3 +3484,10 @@ include tools/shared_usercopy.mk
 include tools/disk_init_callback_dispatch.mk
 include tools/task_lifecycle.mk
 include tools/disk_init_timer_activate.mk
+
+include tools/task_waitid_normal_step.mk
+include tools/task_waitid_siginfo_normal.mk
+include tools/task_waitid_normal_siginfo_step.mk
+include tools/task_waitid_normal_linux_reference.mk
+include tools/task_wait4_normal_step.mk
+include tools/task_rusage_values.mk
