@@ -26,7 +26,9 @@ measure_stack=legacy.measure_stack
 
 
 def source_paths():
-    return sorted(set(legacy.source_paths())|{SOURCE,ABI,DOC,Path(__file__).resolve()})
+    contract=json.loads(ABI.read_bytes())
+    return sorted(set(legacy.source_paths())|{ROOT/name for name in contract['original_owner']}|
+        {SOURCE,ABI,DOC,Path(__file__).resolve()})
 
 
 def python_function_bytes(raw,name):
