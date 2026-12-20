@@ -60,9 +60,8 @@ campaign counts.
 
 All results above use ordinary host allocations and supplied accounting.
 They establish **zero guest executions, zero real privileged-terminal calls,
-and zero scheduler accounting acquisitions by HIA**. The separately developing
-owned-frame composition and new guest fixture have no completed execution
-credit in this snapshot.
+and zero scheduler accounting acquisitions by HIA**. The subsequent owned-frame component is recorded separately below. Real guest
+execution is not credited by the host component evidence.
 
 ### Exact archived identities
 
@@ -93,6 +92,30 @@ review, with 122 exact trigger/receipt paths, preserved action/compiler pins
 and all six saved replays. **No remote CI execution success is claimed by
 that static review.**
 
+## Subsequent captured-frame owned component
+
+The [owned-frame evidence](../validation/task-getrusage-owned-frame-20261220/README.md)
+adds 128 complete ordinary host entries over 125 cases. The graph split is
+104 ordinary, 13 planner-double and 11 values-double entries. There are 54
+handled returns, 53 internal refusals, 12 shape/version refusals and nine
+unsupported syscalls; handled publication comprises 28 success, 21 EFAULT and
+five EINVAL results. Its 54 nested terminal-double routes are not extra
+top-level entries. Independent saved replay verifies the original 128 entries
+and adds zero subject, Linux or guest calls.
+
+The complete six-object production graph retains the original owned function
+body and the frame adapter with deterministic private renames. All 185 current
+source identities, eight exported stack graphs and complete linked text are
+bound. The archive contains 1,448 payload files plus its embedded manifest;
+its 1,671,652 bytes have SHA256
+`eedb1e90f27a57a7ef46e7e40ede77d68e02a51aaf4ba5b9089104dfb95085e3`.
+Every payload name, mode, size and hash has been independently read back.
+
+The earlier three-batch subtotal remains 1,021. Including this new component,
+the continuation has **1,149 top-level host HIA entries and 42 actual Linux
+calls**. Production privileged calls and guest executions remain zero in
+these host campaigns. Default dispatch and live accounting remain open.
+
 ## Stack scope and remaining integration obligations
 
 | Component | Required bytes | Capacity represented by evidence | Scope |
@@ -100,6 +123,7 @@ that static review.**
 | Mapped copyout | 29,152 | 65,536 | Standalone exported graph |
 | Captured frame plus mapped copyout | 37,504 | 65,536 | Standalone exported graph |
 | Owned-page copyout | 72,880 | 262,144 source-declared bytes | Component feasibility only; 65,536-byte standalone remains HOLD |
+| Captured frame plus owned copyout | 80,656 | 262,144 source-declared bytes | Component feasibility only; 65,536-byte standalone remains HOLD |
 
 All profiles preserve the rule `3 * (reachable stack bytes + 8) + 4096`.
 The owned profile binds the existing `syscall_stack: .skip 262144` declaration

@@ -107,6 +107,23 @@ the three archive identities and retains the exact 41-path non-HIA inventory.
 The broader 17 whole-system gates, 422 syscall-table obligations and 347
 source-family obligations remain **HOLD**.
 
+### Captured-frame owned transport
+
+The next [owned-frame component](docs/native-task-getrusage-owned-frame.md)
+retains the original owned body and frame adapter inside one allowed User-view
+module. Its 125-case campaign passes 128 additional ordinary host entries and
+independent saved readback. All raw-frame, owner, context and guard bytes are
+checked. The six production objects, 185 source inputs and eight exported
+stack graphs are bound in the [retained evidence](validation/task-getrusage-owned-frame-20261220/README.md).
+
+Together with the preceding three batches, the continuation retains **1,149
+top-level host HIA entries and 42 actual Linux calls**. The new 54 nested
+terminal-double routes add no separate top-level credit. Real privileged
+copies and guest executions remain zero in these host campaigns. The new
+frontend requires 80,656 bytes under the separate source-declared 262,144-byte
+component profile; standalone 65,536 and the actual integrated caller/image
+remain **HOLD**. Default routing and live accounting remain integration work.
+
 ## Retained HIA runtime integration work — 2026-12-18
 
 Runtime93's descriptor-activation source
