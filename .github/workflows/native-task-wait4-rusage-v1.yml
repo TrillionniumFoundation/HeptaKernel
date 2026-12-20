@@ -1,0 +1,130 @@
+name: Native historical wait4 rusage composition
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-kernel-integration-*", "codex/accounting-runtime102-*", "codex/wait4-rusage-v1-*"]
+    paths:
+      - .github/workflows/native-task-wait4-rusage-v1.yml
+      - Makefile
+      - src/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-task-wait4-rusage-*.md
+  pull_request:
+    paths:
+      - .github/workflows/native-task-wait4-rusage-v1.yml
+      - Makefile
+      - src/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-task-wait4-rusage-*.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-wait4-rusage-v1:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 240
+    steps:
+      - name: Install ordinary native build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+      - name: Bind the checkout and record its environment
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          mkdir -p build/task-wait4-rusage-v1-environment
+          git rev-parse HEAD > build/task-wait4-rusage-v1-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          python3 --version > build/task-wait4-rusage-v1-environment/python-version.txt
+          dpkg-query -W python3 gcc binutils libc6 > build/task-wait4-rusage-v1-environment/packages.txt
+      - name: Require exact historical fixtures and preserve every original provider check
+        run: |
+          python3 -I -S -B tests/test_task_wait4_rusage_v1_providers.py
+          python3 -I -S -B tests/task_wait4_rusage_v1_providers.py
+          python3 -I -S -B tools/author_task_wait4_rusage_step.py --check src/task_wait4_rusage_step.hepta
+      - name: Prepare the complete 1958-entry campaign without native calls
+        run: |
+          python3 -I -S -B tests/test_task_wait4_rusage_step.py --prepare-only \
+            --output build/task-wait4-rusage-v1-prepared
+      - name: Reproduce the original core and kernel compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce the original view, subview and disjoint compiler locks
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Compile four complete v1 objects and check all nine export stack bounds
+        run: |
+          timeout 2400 python3 -I -S -B tests/task_wait4_rusage_step_build_support.py \
+            --core-compiler build/core-compiler/native-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --output build/task-wait4-rusage-v1-native
+      - name: Execute all 1926 production and 32 controlled entries with complete rereads
+        run: |
+          timeout 9000 python3 -I -S -B tests/test_task_wait4_rusage_step.py \
+            --native-report build/task-wait4-rusage-v1-native/report.json \
+            --output build/task-wait4-rusage-v1-host
+      - name: Independently replay every saved record and bind all inputs to this commit
+        run: |
+          timeout 1800 python3 -I -S -B tools/record_task_wait4_rusage_v1_ci.py \
+            --prepared-report build/task-wait4-rusage-v1-prepared/report.json \
+            --native-report build/task-wait4-rusage-v1-native/report.json \
+            --host-report build/task-wait4-rusage-v1-host/report.json \
+            --execution-commit-file build/task-wait4-rusage-v1-environment/source-commit.txt \
+            --output build/task-wait4-rusage-v1-ci
+      - name: Preserve complete native and saved-readback evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-task-wait4-rusage-v1-${{ github.sha }}
+          path: |
+            build/core-compiler/
+            build/kernel-compiler/
+            build/link-views-compiler/
+            build/link-subviews-compiler/
+            build/link-disjoint-compiler/
+            build/task-wait4-rusage-v1-environment/
+            build/task-wait4-rusage-v1-prepared/
+            build/task-wait4-rusage-v1-native/
+            build/task-wait4-rusage-v1-host/
+            build/task-wait4-rusage-v1-ci/
+            .github/workflows/native-task-wait4-rusage-v1.yml
+            tools/record_task_wait4_rusage_v1_ci.py
+            docs/native-task-wait4-rusage-v1-ci.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
