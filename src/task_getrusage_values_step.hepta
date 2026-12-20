@@ -1,0 +1,98 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_getrusage_values_step)
+import native_task_rusage_snapshot(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_task_getrusage_values_step(which:u64,values:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(which:u64,values:readbuf,work:mutbuf)
+  v1:usize = buffer.len(values)
+  v2:usize = const() {"value":264}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(work)
+  v5:usize = const() {"value":288}
+  v6:bool = compare.eq(v4,v5)
+  v7:bool = const() {"value":true}
+  v8:bool = bool.and(v7,v3)
+  v9:bool = bool.and(v8,v6)
+  branch v9 select_self(which,values,work) invalid()
+block select_self(self_which:u64,self_values:readbuf,self_work:mutbuf)
+  v10:u32 = int.cast(self_which) {"mode":"wrap"}
+  v11:u32 = const() {"value":0}
+  v12:bool = compare.eq(v10,v11)
+  branch v12 self(self_values,self_work) select_children(v10,self_values,self_work)
+block select_children(children_which:u32,children_values:readbuf,children_work:mutbuf)
+  v13:u32 = const() {"value":4294967295}
+  v14:bool = compare.eq(children_which,v13)
+  branch v14 children(children_values,children_work) select_thread(children_which,children_values,children_work)
+block select_thread(thread_which:u32,thread_values:readbuf,thread_work:mutbuf)
+  v15:u32 = const() {"value":1}
+  v16:bool = compare.eq(thread_which,v15)
+  branch v16 thread(thread_values,thread_work) invalid()
+block self(self_input:readbuf,self_output:mutbuf)
+  v17:usize = const() {"value":0}
+  v18:usize = const() {"value":88}
+  v19:readbuf = borrow.read_range(self_input,v17,v18)
+  v20:u64 = call(v19,self_output) {"function":"grv_project"}
+  _ = loan.end(v19)
+  ret(v20)
+block children(children_input:readbuf,children_output:mutbuf)
+  v21:usize = const() {"value":88}
+  v22:usize = const() {"value":88}
+  v23:readbuf = borrow.read_range(children_input,v21,v22)
+  v24:u64 = call(v23,children_output) {"function":"grv_project"}
+  _ = loan.end(v23)
+  ret(v24)
+block thread(thread_input:readbuf,thread_output:mutbuf)
+  v25:usize = const() {"value":176}
+  v26:usize = const() {"value":88}
+  v27:readbuf = borrow.read_range(thread_input,v25,v26)
+  v28:u64 = call(v27,thread_output) {"function":"grv_project"}
+  _ = loan.end(v27)
+  ret(v28)
+block invalid()
+  v29:u64 = const() {"value":18446744073709551594}
+  ret(v29)
+end
+fn grv_project(selected:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(selected:readbuf,work:mutbuf)
+  v1:usize = const() {"value":144}
+  v2:usize = const() {"value":144}
+  v3:mutbuf = borrow.mut_range(work,v1,v2)
+  v4:u64 = call(selected,v3) {"function":"native_task_rusage_snapshot"}
+  _ = loan.end(v3)
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.eq(v4,v5)
+  branch v6 commit(work) refused(v4)
+block commit(commit_work:mutbuf)
+  v7:usize = const() {"value":144}
+  v8:usize = const() {"value":144}
+  v9:readbuf = borrow.read_range(commit_work,v7,v8)
+  v10:usize = const() {"value":0}
+  v11:usize = const() {"value":144}
+  v12:mutbuf = borrow.mut_range(commit_work,v10,v11)
+  v13:u32 = call(v9,v12) {"function":"grv_copy"}
+  _ = loan.end(v12)
+  _ = loan.end(v9)
+  v14:u64 = const() {"value":0}
+  ret(v14)
+block refused(status:u64)
+  ret(status)
+end
+fn grv_copy(start_source:readbuf,start_destination:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_source:readbuf,start_destination:mutbuf)
+  start_length_usize:usize = buffer.len(start_source)
+  start_length:u64 = int.cast(start_length_usize) {"mode":"wrap"}
+  start_index:u64 = const() {"value":0}
+  jump loop(start_source,start_destination,start_length,start_index)
+block loop(loop_source:readbuf,loop_destination:mutbuf,loop_length:u64,loop_index:u64)
+  loop_more:bool = compare.lt(loop_index,loop_length)
+  branch loop_more byte(loop_source,loop_destination,loop_length,loop_index) done()
+block byte(byte_source:readbuf,byte_destination:mutbuf,byte_length:u64,byte_index:u64)
+  byte_at:usize = int.cast(byte_index) {"mode":"wrap"}
+  byte_value:u8 = buffer.load(byte_source,byte_at)
+  _ = buffer.store(byte_destination,byte_at,byte_value)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_index,byte_one)
+  jump loop(byte_source,byte_destination,byte_length,byte_next)
+block done()
+  done_status:u32 = const() {"value":0}
+  ret(done_status)
+end
