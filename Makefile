@@ -3491,3 +3491,5 @@ include tools/task_waitid_normal_siginfo_step.mk
 include tools/task_waitid_normal_linux_reference.mk
 include tools/task_wait4_normal_step.mk
 include tools/task_rusage_values.mk
+include tools/task_cputime_values.mk
+include tools/task_rusage_adjusted_snapshot.mk
