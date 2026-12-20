@@ -12,7 +12,35 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Current HIA integration work — 2026-12-18
+## Native process accounting integration — 2026-12-20
+
+Main now includes the HIA CPU-time and resource-usage providers, adjusted
+snapshots, supplied-value `getrusage` selection, and the ordinary `wait4`
+resource-accounting step. These additions preserve the existing default image
+entry points, assembly, root Makefile and runtime workflows.
+
+| Component | Actual native calls | Independent saved replay | Complete evidence |
+| --- | ---: | --- | --- |
+| CPU-time values, adjusted snapshots and resource values | 323 + 209 + 142, in three separately recorded campaigns | All three passed | [Accounting campaign](validation/native-task-accounting-main-20261220/README.md) |
+| Supplied-value `getrusage` | 223: 211 production, 12 controls | Passed; zero additional calls | [350-file archive](validation/native-task-getrusage-values-step-20261220/README.md) |
+| Bound-child `wait4` resource accumulation and consumption | 1,958: 1,926 production, 32 controls | Passed; zero additional calls | [Wait4 campaign](validation/native-task-wait4-rusage-step-20261220/README.md) |
+
+The two new compositions retain all 206 distinct qualified source inputs:
+194 for `wait4`, 88 for `getrusage`, with 76 shared inputs. The original
+accounting integration gate still checks its 97-file closure. Each component
+retains its exact HIA source, complete native graph, original providers,
+guarded observations and original failure records. Their measured standalone
+stack requirements fit the unchanged 65,536-byte policy.
+
+`getrusage` selects SELF, CHILDREN or THREAD from coherent supplied aggregates
+and publishes after a full-width zero provider status. `wait4` binds the child
+PID, incarnation and event, accumulates usage and consumes the terminal event
+on private state, then publishes after every provider succeeds. Repeated
+consumption cannot accumulate the same usage twice. Actual scheduler sampling,
+blocking/wakeup, user copyout and default syscall dispatch remain integration
+work. Full Linux acceptance remains **HOLD**.
+
+## Retained HIA runtime integration work — 2026-12-18
 
 Runtime93's descriptor-activation source
 [`d587079d`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/d587079d7b23d7cb5756756c872e8c837f77171c)

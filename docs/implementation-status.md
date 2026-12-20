@@ -6,7 +6,35 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Current main qualification and component-branch scope
+## Process accounting components integrated on 2026-12-20
+
+The [accounting main campaign](../validation/native-task-accounting-main-20261220/README.md)
+qualifies CPU-time values (323 calls), adjusted snapshots (209) and resource
+values (142) at source `0bf8c766df5974bebd556a43f0a16ec6574433c7`.
+All three independent saved verifications passed.
+
+The [getrusage composition](../validation/native-task-getrusage-values-step-20261220/README.md)
+qualifies 223 native calls at `c70f75c6e3fdbd4ab734086ff89b016d9cefc088`:
+211 production entries and 12 controls. The two-object, four-export graph has
+a measured standalone stack requirement of 23,296/65,536 bytes.
+
+The [wait4 composition](../validation/native-task-wait4-rusage-step-20261220/README.md)
+qualifies 1,958 native calls at `6f86ea0d0634414f148a0f3b921b337b2a48580e`:
+1,926 production entries and 32 controls. The four-object, nine-export graph
+requires 40,336/65,536 standalone stack bytes. Its earlier interrupted
+18-entry prefix is retained separately and excluded from the 1,958 count.
+Both new saved verifications passed with zero additional calls.
+
+Main preserves the exact 206-file union of the two new source closures and
+the unchanged 97-file accounting integration gate. The default runtime source,
+root Makefile and runtime workflow bodies are unchanged by these imports.
+Complete archives retain source copies, producers, compiled artifacts, original
+observations, command results and saved replay. These ordinary-buffer components
+establish selection, staging and publication behavior. Current-task sampling,
+scheduling, wait blocking/wakeup, user copyout and default syscall paths remain
+open; no complete syscall or whole-system gate is marked accepted.
+
+## Historical main qualification and component-branch scope
 
 Main source `9560c8d8749f97778419fe5cd3d1002035f1d492` passed the complete
 **79-target runtime matrix** in the earlier [run 49731462142](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49731462142).
