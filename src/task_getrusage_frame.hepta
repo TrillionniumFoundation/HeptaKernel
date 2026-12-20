@@ -1,0 +1,391 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_getrusage_frame)
+import native_task_getrusage_mapped_copyout(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_task_getrusage_frame(raw:mutbuf,context:mutbuf,page:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:mutbuf,context:mutbuf,page:mutbuf)
+  v1:usize = buffer.len(raw)
+  v2:usize = const() {"value":160}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(context)
+  v5:usize = const() {"value":1008}
+  v6:bool = compare.eq(v4,v5)
+  v7:usize = buffer.len(page)
+  v8:usize = const() {"value":4096}
+  v9:bool = compare.eq(v7,v8)
+  v10:bool = const() {"value":true}
+  v11:bool = bool.and(v10,v3)
+  v12:bool = bool.and(v11,v6)
+  v13:bool = bool.and(v12,v9)
+  branch v13 version(raw,context,page) invalid()
+block version(version_raw:mutbuf,version_context:mutbuf,version_page:mutbuf)
+  v14:usize = const() {"value":0}
+  v15:u64 = call(version_context,v14) {"function":"grf_read_frame"}
+  v16:u64 = const() {"value":1}
+  v17:bool = compare.eq(v15,v16)
+  branch v17 initialize(version_raw,version_context,version_page) invalid()
+block initialize(initialize_raw:mutbuf,initialize_context:mutbuf,initialize_page:mutbuf)
+  v18:u64 = const() {"value":0}
+  v19:usize = const() {"value":864}
+  v20:u32 = call(initialize_context,v19,v18) {"function":"grf_write_word"}
+  v21:usize = const() {"value":872}
+  v22:u32 = call(initialize_context,v21,v18) {"function":"grf_write_word"}
+  v23:usize = const() {"value":864}
+  v24:usize = const() {"value":16}
+  v25:readbuf = borrow.read_range(initialize_context,v23,v24)
+  v26:usize = const() {"value":880}
+  v27:usize = const() {"value":128}
+  v28:mutbuf = borrow.mut_range(initialize_context,v26,v27)
+  v29:u32 = call(v25,v28,initialize_raw) {"function":"grf_adapter"}
+  _ = loan.end(v28)
+  _ = loan.end(v25)
+  v30:u32 = const() {"value":0}
+  v31:bool = compare.eq(v29,v30)
+  branch v31 number(initialize_raw,initialize_context,initialize_page) internal()
+block number(number_raw:mutbuf,number_context:mutbuf,number_page:mutbuf)
+  v32:usize = const() {"value":880}
+  v33:u64 = call(number_context,v32) {"function":"grf_read_frame"}
+  v34:u32 = int.cast(v33) {"mode":"wrap"}
+  v35:u32 = const() {"value":98}
+  v36:bool = compare.eq(v34,v35)
+  branch v36 request(number_raw,number_context,number_page) unsupported()
+block request(request_raw:mutbuf,request_context:mutbuf,request_page:mutbuf)
+  v37:usize = const() {"value":904}
+  v38:u64 = call(request_context,v37) {"function":"grf_read_frame"}
+  v39:usize = const() {"value":912}
+  v40:u64 = call(request_context,v39) {"function":"grf_read_frame"}
+  v41:usize = const() {"value":8}
+  v42:u64 = call(request_context,v41) {"function":"grf_read_frame"}
+  v43:u64 = const() {"value":1}
+  v44:usize = const() {"value":280}
+  v45:u32 = call(request_context,v44,v43) {"function":"grf_write_word"}
+  v46:usize = const() {"value":288}
+  v47:u32 = call(request_context,v46,v38) {"function":"grf_write_word"}
+  v48:usize = const() {"value":296}
+  v49:u32 = call(request_context,v48,v40) {"function":"grf_write_word"}
+  v50:usize = const() {"value":304}
+  v51:u32 = call(request_context,v50,v42) {"function":"grf_write_word"}
+  v52:usize = const() {"value":16}
+  v53:usize = const() {"value":264}
+  v54:readbuf = borrow.read_range(request_context,v52,v53)
+  v55:usize = const() {"value":312}
+  v56:usize = const() {"value":264}
+  v57:mutbuf = borrow.mut_range(request_context,v55,v56)
+  v58:u32 = call(v54,v57) {"function":"grf_copy"}
+  _ = loan.end(v57)
+  _ = loan.end(v54)
+  jump execute(request_raw,request_context,request_page)
+block execute(execute_raw:mutbuf,execute_context:mutbuf,execute_page:mutbuf)
+  v59:usize = const() {"value":280}
+  v60:usize = const() {"value":296}
+  v61:readbuf = borrow.read_range(execute_context,v59,v60)
+  v62:usize = const() {"value":576}
+  v63:usize = const() {"value":288}
+  v64:mutbuf = borrow.mut_range(execute_context,v62,v63)
+  v65:u64 = call(v61,v64,execute_page) {"function":"native_task_getrusage_mapped_copyout"}
+  _ = loan.end(v64)
+  _ = loan.end(v61)
+  v66:u64 = const() {"value":0}
+  v67:bool = compare.eq(v65,v66)
+  v68:u64 = const() {"value":18446744073709551602}
+  v69:bool = compare.eq(v65,v68)
+  v70:bool = bool.or(v67,v69)
+  branch v70 publish(execute_raw,execute_context,v65) classify_invalid(execute_raw,execute_context,v65)
+block classify_invalid(classify_raw:mutbuf,classify_context:mutbuf,classify_result:u64)
+  v71:u64 = const() {"value":18446744073709551594}
+  v72:bool = compare.eq(classify_result,v71)
+  branch v72 invalid_selector(classify_raw,classify_context,classify_result) internal()
+block invalid_selector(selector_raw:mutbuf,selector_context:mutbuf,selector_result:u64)
+  v73:usize = const() {"value":904}
+  v74:u64 = call(selector_context,v73) {"function":"grf_read_frame"}
+  v75:u32 = int.cast(v74) {"mode":"wrap"}
+  v76:u32 = const() {"value":0}
+  v77:bool = compare.eq(v75,v76)
+  v78:u32 = const() {"value":1}
+  v79:bool = compare.eq(v75,v78)
+  v80:u32 = const() {"value":4294967295}
+  v81:bool = compare.eq(v75,v80)
+  v82:bool = bool.or(v77,v79)
+  v83:bool = bool.or(v82,v81)
+  branch v83 internal() publish(selector_raw,selector_context,selector_result)
+block publish(publish_raw:mutbuf,publish_context:mutbuf,publish_result:u64)
+  v84:u64 = const() {"value":1}
+  v85:usize = const() {"value":864}
+  v86:u32 = call(publish_context,v85,v84) {"function":"grf_write_word"}
+  v87:usize = const() {"value":872}
+  v88:u32 = call(publish_context,v87,publish_result) {"function":"grf_write_word"}
+  v89:usize = const() {"value":864}
+  v90:usize = const() {"value":16}
+  v91:readbuf = borrow.read_range(publish_context,v89,v90)
+  v92:usize = const() {"value":880}
+  v93:usize = const() {"value":128}
+  v94:mutbuf = borrow.mut_range(publish_context,v92,v93)
+  v95:u32 = call(v91,v94,publish_raw) {"function":"grf_adapter"}
+  _ = loan.end(v94)
+  _ = loan.end(v91)
+  v96:u32 = const() {"value":0}
+  v97:bool = compare.eq(v95,v96)
+  branch v97 handled() internal()
+block handled()
+  v98:u64 = const() {"value":0}
+  ret(v98)
+block invalid()
+  v99:u64 = const() {"value":18446744073709551594}
+  ret(v99)
+block unsupported()
+  v100:u64 = const() {"value":18446744073709551578}
+  ret(v100)
+block internal()
+  v101:u64 = const() {"value":18446744073709551611}
+  ret(v101)
+end
+fn grf_adapter(start__q:readbuf,start__s:mutbuf,start__f:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start__q:readbuf,start__s:mutbuf,start__f:mutbuf)
+  start__qn:usize = buffer.len(start__q)
+  start__sn:usize = buffer.len(start__s)
+  start__fn:usize = buffer.len(start__f)
+  start__qw:usize = const() {"value":16}
+  start__sw:usize = const() {"value":128}
+  start__fw:usize = const() {"value":160}
+  start__qok:bool = compare.eq(start__qn,start__qw)
+  start__sok:bool = compare.eq(start__sn,start__sw)
+  start__fok:bool = compare.eq(start__fn,start__fw)
+  start__a:bool = bool.and(start__qok,start__sok)
+  start__okay:bool = bool.and(start__a,start__fok)
+  branch start__okay operation(start__q,start__s,start__f) bad_size()
+block operation(operation__oq:readbuf,operation__os:mutbuf,operation__of:mutbuf)
+  operation__at:usize = const() {"value":0}
+  operation__op:u64 = call(operation__oq,operation__at) {"function":"grf_read_req"}
+  operation__one:u64 = const() {"value":1}
+  operation__supported:bool = compare.le(operation__op,operation__one)
+  branch operation__supported selectors(operation__oq,operation__os,operation__of,operation__op) bad_operation()
+block selectors(selectors__cq:readbuf,selectors__csaved:mutbuf,selectors__cf:mutbuf,selectors__cop:u64)
+  selectors__cat:usize = const() {"value":128}
+  selectors__sat:usize = const() {"value":152}
+  selectors__cs:u64 = call(selectors__cf,selectors__cat) {"function":"grf_read_frame"}
+  selectors__ss:u64 = call(selectors__cf,selectors__sat) {"function":"grf_read_frame"}
+  selectors__cwant:u64 = const() {"value":67}
+  selectors__swant:u64 = const() {"value":59}
+  selectors__cok:bool = compare.eq(selectors__cs,selectors__cwant)
+  selectors__sok:bool = compare.eq(selectors__ss,selectors__swant)
+  selectors__ok:bool = bool.and(selectors__cok,selectors__sok)
+  branch selectors__ok geometry(selectors__cq,selectors__csaved,selectors__cf,selectors__cop) bad_selectors()
+block geometry(geometry__gq:readbuf,geometry__gs:mutbuf,geometry__gf:mutbuf,geometry__gop:u64)
+  geometry__rat:usize = const() {"value":120}
+  geometry__sat:usize = const() {"value":144}
+  geometry__rip:u64 = call(geometry__gf,geometry__rat) {"function":"grf_read_frame"}
+  geometry__rsp:u64 = call(geometry__gf,geometry__sat) {"function":"grf_read_frame"}
+  geometry__low:u64 = const() {"value":4096}
+  geometry__high:u64 = const() {"value":140737488355328}
+  geometry__rlo:bool = compare.ge(geometry__rip,geometry__low)
+  geometry__rhi:bool = compare.lt(geometry__rip,geometry__high)
+  geometry__slo:bool = compare.ge(geometry__rsp,geometry__low)
+  geometry__shi:bool = compare.lt(geometry__rsp,geometry__high)
+  geometry__rok:bool = bool.and(geometry__rlo,geometry__rhi)
+  geometry__sok:bool = bool.and(geometry__slo,geometry__shi)
+  geometry__okay:bool = bool.and(geometry__rok,geometry__sok)
+  branch geometry__okay flags(geometry__gq,geometry__gs,geometry__gf,geometry__gop,geometry__rip) bad_geometry()
+block flags(flags__fq:readbuf,flags__fs:mutbuf,flags__ff:mutbuf,flags__fop:u64,flags__frip:u64)
+  flags__fat:usize = const() {"value":136}
+  flags__flags:u64 = call(flags__ff,flags__fat) {"function":"grf_read_frame"}
+  flags__allowed:u64 = const() {"value":2428887}
+  flags__required:u64 = const() {"value":514}
+  flags__present:u64 = bit.and(flags__flags,flags__required)
+  flags__permitted:u64 = bit.and(flags__flags,flags__allowed)
+  flags__required_ok:bool = compare.eq(flags__present,flags__required)
+  flags__allowed_ok:bool = compare.eq(flags__permitted,flags__flags)
+  flags__okay:bool = bool.and(flags__required_ok,flags__allowed_ok)
+  branch flags__okay binding(flags__fq,flags__fs,flags__ff,flags__fop,flags__frip,flags__flags) bad_flags()
+block binding(binding__bq:readbuf,binding__bs:mutbuf,binding__bf:mutbuf,binding__bop:u64,binding__brip:u64,binding__bflags:u64)
+  binding__rcx_at:usize = const() {"value":96}
+  binding__r11_at:usize = const() {"value":32}
+  binding__rcx:u64 = call(binding__bf,binding__rcx_at) {"function":"grf_read_frame"}
+  binding__r11:u64 = call(binding__bf,binding__r11_at) {"function":"grf_read_frame"}
+  binding__cxok:bool = compare.eq(binding__rcx,binding__brip)
+  binding__f11ok:bool = compare.eq(binding__r11,binding__bflags)
+  binding__okay:bool = bool.and(binding__cxok,binding__f11ok)
+  branch binding__okay choose(binding__bq,binding__bs,binding__bf,binding__bop) bad_binding()
+block choose(choose__hq:readbuf,choose__hs:mutbuf,choose__hf:mutbuf,choose__hop:u64)
+  choose__zero:u64 = const() {"value":0}
+  choose__capture:bool = compare.eq(choose__hop,choose__zero)
+  branch choose__capture capture(choose__hs,choose__hf) result(choose__hq,choose__hf)
+block capture(capture__saved:mutbuf,capture__frame:mutbuf)
+  capture__source_0:usize = const() {"value":112}
+  capture__value_0:u64 = call(capture__frame,capture__source_0) {"function":"grf_read_frame"}
+  capture__destination_0:usize = const() {"value":0}
+  capture__written_0:u32 = call(capture__saved,capture__destination_0,capture__value_0) {"function":"grf_write_word"}
+  capture__source_1:usize = const() {"value":104}
+  capture__value_1:u64 = call(capture__frame,capture__source_1) {"function":"grf_read_frame"}
+  capture__destination_1:usize = const() {"value":8}
+  capture__written_1:u32 = call(capture__saved,capture__destination_1,capture__value_1) {"function":"grf_write_word"}
+  capture__source_2:usize = const() {"value":64}
+  capture__value_2:u64 = call(capture__frame,capture__source_2) {"function":"grf_read_frame"}
+  capture__destination_2:usize = const() {"value":16}
+  capture__written_2:u32 = call(capture__saved,capture__destination_2,capture__value_2) {"function":"grf_write_word"}
+  capture__source_3:usize = const() {"value":72}
+  capture__value_3:u64 = call(capture__frame,capture__source_3) {"function":"grf_read_frame"}
+  capture__destination_3:usize = const() {"value":24}
+  capture__written_3:u32 = call(capture__saved,capture__destination_3,capture__value_3) {"function":"grf_write_word"}
+  capture__source_4:usize = const() {"value":80}
+  capture__value_4:u64 = call(capture__frame,capture__source_4) {"function":"grf_read_frame"}
+  capture__destination_4:usize = const() {"value":32}
+  capture__written_4:u32 = call(capture__saved,capture__destination_4,capture__value_4) {"function":"grf_write_word"}
+  capture__source_5:usize = const() {"value":88}
+  capture__value_5:u64 = call(capture__frame,capture__source_5) {"function":"grf_read_frame"}
+  capture__destination_5:usize = const() {"value":40}
+  capture__written_5:u32 = call(capture__saved,capture__destination_5,capture__value_5) {"function":"grf_write_word"}
+  capture__source_6:usize = const() {"value":56}
+  capture__value_6:u64 = call(capture__frame,capture__source_6) {"function":"grf_read_frame"}
+  capture__destination_6:usize = const() {"value":48}
+  capture__written_6:u32 = call(capture__saved,capture__destination_6,capture__value_6) {"function":"grf_write_word"}
+  capture__source_7:usize = const() {"value":48}
+  capture__value_7:u64 = call(capture__frame,capture__source_7) {"function":"grf_read_frame"}
+  capture__destination_7:usize = const() {"value":56}
+  capture__written_7:u32 = call(capture__saved,capture__destination_7,capture__value_7) {"function":"grf_write_word"}
+  capture__source_8:usize = const() {"value":40}
+  capture__value_8:u64 = call(capture__frame,capture__source_8) {"function":"grf_read_frame"}
+  capture__destination_8:usize = const() {"value":64}
+  capture__written_8:u32 = call(capture__saved,capture__destination_8,capture__value_8) {"function":"grf_write_word"}
+  capture__source_9:usize = const() {"value":24}
+  capture__value_9:u64 = call(capture__frame,capture__source_9) {"function":"grf_read_frame"}
+  capture__destination_9:usize = const() {"value":72}
+  capture__written_9:u32 = call(capture__saved,capture__destination_9,capture__value_9) {"function":"grf_write_word"}
+  capture__source_10:usize = const() {"value":16}
+  capture__value_10:u64 = call(capture__frame,capture__source_10) {"function":"grf_read_frame"}
+  capture__destination_10:usize = const() {"value":80}
+  capture__written_10:u32 = call(capture__saved,capture__destination_10,capture__value_10) {"function":"grf_write_word"}
+  capture__source_11:usize = const() {"value":8}
+  capture__value_11:u64 = call(capture__frame,capture__source_11) {"function":"grf_read_frame"}
+  capture__destination_11:usize = const() {"value":88}
+  capture__written_11:u32 = call(capture__saved,capture__destination_11,capture__value_11) {"function":"grf_write_word"}
+  capture__source_12:usize = const() {"value":0}
+  capture__value_12:u64 = call(capture__frame,capture__source_12) {"function":"grf_read_frame"}
+  capture__destination_12:usize = const() {"value":96}
+  capture__written_12:u32 = call(capture__saved,capture__destination_12,capture__value_12) {"function":"grf_write_word"}
+  capture__source_13:usize = const() {"value":96}
+  capture__value_13:u64 = call(capture__frame,capture__source_13) {"function":"grf_read_frame"}
+  capture__destination_13:usize = const() {"value":104}
+  capture__written_13:u32 = call(capture__saved,capture__destination_13,capture__value_13) {"function":"grf_write_word"}
+  capture__source_14:usize = const() {"value":32}
+  capture__value_14:u64 = call(capture__frame,capture__source_14) {"function":"grf_read_frame"}
+  capture__destination_14:usize = const() {"value":112}
+  capture__written_14:u32 = call(capture__saved,capture__destination_14,capture__value_14) {"function":"grf_write_word"}
+  capture__source_15:usize = const() {"value":144}
+  capture__value_15:u64 = call(capture__frame,capture__source_15) {"function":"grf_read_frame"}
+  capture__destination_15:usize = const() {"value":120}
+  capture__written_15:u32 = call(capture__saved,capture__destination_15,capture__value_15) {"function":"grf_write_word"}
+  capture__success:u32 = const() {"value":0}
+  ret(capture__success)
+block result(result__rq:readbuf,result__rf:mutbuf)
+  result__source:usize = const() {"value":8}
+  result__value:u64 = call(result__rq,result__source) {"function":"grf_read_req"}
+  result__target:usize = const() {"value":112}
+  result__written:u32 = call(result__rf,result__target,result__value) {"function":"grf_write_word"}
+  ret(result__written)
+block bad_size()
+  bad_size__error_size:u32 = const() {"value":1}
+  ret(bad_size__error_size)
+block bad_operation()
+  bad_operation__error_operation:u32 = const() {"value":2}
+  ret(bad_operation__error_operation)
+block bad_selectors()
+  bad_selectors__error_selectors:u32 = const() {"value":3}
+  ret(bad_selectors__error_selectors)
+block bad_geometry()
+  bad_geometry__error_geometry:u32 = const() {"value":4}
+  ret(bad_geometry__error_geometry)
+block bad_flags()
+  bad_flags__error_flags:u32 = const() {"value":5}
+  ret(bad_flags__error_flags)
+block bad_binding()
+  bad_binding__error_binding:u32 = const() {"value":6}
+  ret(bad_binding__error_binding)
+end
+fn grf_read_req(read_req__start__bytes:readbuf,read_req__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_req__start__bytes:readbuf,read_req__start__base:usize)
+  read_req__start__z:u64 = const() {"value":0}
+  jump loop(read_req__start__bytes,read_req__start__base,read_req__start__z,read_req__start__z)
+block loop(read_req__loop__bytes:readbuf,read_req__loop__base:usize,read_req__loop__i:u64,read_req__loop__value:u64)
+  read_req__loop__eight:u64 = const() {"value":8}
+  read_req__loop__more:bool = compare.lt(read_req__loop__i,read_req__loop__eight)
+  branch read_req__loop__more byte(read_req__loop__bytes,read_req__loop__base,read_req__loop__i,read_req__loop__value) done(read_req__loop__value)
+block byte(read_req__byte__bytes:readbuf,read_req__byte__base:usize,read_req__byte__i:u64,read_req__byte__value:u64)
+  read_req__byte__ix:usize = int.cast(read_req__byte__i) {"mode":"wrap"}
+  read_req__byte__at:usize = int.add.wrap(read_req__byte__base,read_req__byte__ix)
+  read_req__byte__octet:u8 = buffer.load(read_req__byte__bytes,read_req__byte__at)
+  read_req__byte__wide:u64 = int.cast(read_req__byte__octet) {"mode":"wrap"}
+  read_req__byte__eight:u64 = const() {"value":8}
+  read_req__byte__shift:u64 = int.mul.wrap(read_req__byte__i,read_req__byte__eight)
+  read_req__byte__part:u64 = int.shl.checked(read_req__byte__wide,read_req__byte__shift)
+  read_req__byte__nextvalue:u64 = bit.or(read_req__byte__value,read_req__byte__part)
+  read_req__byte__one:u64 = const() {"value":1}
+  read_req__byte__next:u64 = int.add.wrap(read_req__byte__i,read_req__byte__one)
+  jump loop(read_req__byte__bytes,read_req__byte__base,read_req__byte__next,read_req__byte__nextvalue)
+block done(read_req__done__value:u64)
+  ret(read_req__done__value)
+end
+fn grf_read_frame(read_frame__start__bytes:mutbuf,read_frame__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_frame__start__bytes:mutbuf,read_frame__start__base:usize)
+  read_frame__start__z:u64 = const() {"value":0}
+  jump loop(read_frame__start__bytes,read_frame__start__base,read_frame__start__z,read_frame__start__z)
+block loop(read_frame__loop__bytes:mutbuf,read_frame__loop__base:usize,read_frame__loop__i:u64,read_frame__loop__value:u64)
+  read_frame__loop__eight:u64 = const() {"value":8}
+  read_frame__loop__more:bool = compare.lt(read_frame__loop__i,read_frame__loop__eight)
+  branch read_frame__loop__more byte(read_frame__loop__bytes,read_frame__loop__base,read_frame__loop__i,read_frame__loop__value) done(read_frame__loop__value)
+block byte(read_frame__byte__bytes:mutbuf,read_frame__byte__base:usize,read_frame__byte__i:u64,read_frame__byte__value:u64)
+  read_frame__byte__ix:usize = int.cast(read_frame__byte__i) {"mode":"wrap"}
+  read_frame__byte__at:usize = int.add.wrap(read_frame__byte__base,read_frame__byte__ix)
+  read_frame__byte__octet:u8 = buffer.load(read_frame__byte__bytes,read_frame__byte__at)
+  read_frame__byte__wide:u64 = int.cast(read_frame__byte__octet) {"mode":"wrap"}
+  read_frame__byte__eight:u64 = const() {"value":8}
+  read_frame__byte__shift:u64 = int.mul.wrap(read_frame__byte__i,read_frame__byte__eight)
+  read_frame__byte__part:u64 = int.shl.checked(read_frame__byte__wide,read_frame__byte__shift)
+  read_frame__byte__nextvalue:u64 = bit.or(read_frame__byte__value,read_frame__byte__part)
+  read_frame__byte__one:u64 = const() {"value":1}
+  read_frame__byte__next:u64 = int.add.wrap(read_frame__byte__i,read_frame__byte__one)
+  jump loop(read_frame__byte__bytes,read_frame__byte__base,read_frame__byte__next,read_frame__byte__nextvalue)
+block done(read_frame__done__value:u64)
+  ret(read_frame__done__value)
+end
+fn grf_write_word(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64)
+  write_word__start__z:u64 = const() {"value":0}
+  jump loop(write_word__start__bytes,write_word__start__base,write_word__start__value,write_word__start__z)
+block loop(write_word__loop__bytes:mutbuf,write_word__loop__base:usize,write_word__loop__value:u64,write_word__loop__i:u64)
+  write_word__loop__eight:u64 = const() {"value":8}
+  write_word__loop__more:bool = compare.lt(write_word__loop__i,write_word__loop__eight)
+  branch write_word__loop__more byte(write_word__loop__bytes,write_word__loop__base,write_word__loop__value,write_word__loop__i) done()
+block byte(write_word__byte__bytes:mutbuf,write_word__byte__base:usize,write_word__byte__value:u64,write_word__byte__i:u64)
+  write_word__byte__ix:usize = int.cast(write_word__byte__i) {"mode":"wrap"}
+  write_word__byte__at:usize = int.add.wrap(write_word__byte__base,write_word__byte__ix)
+  write_word__byte__eight:u64 = const() {"value":8}
+  write_word__byte__shift:u64 = int.mul.wrap(write_word__byte__i,write_word__byte__eight)
+  write_word__byte__part:u64 = int.shr.checked(write_word__byte__value,write_word__byte__shift)
+  write_word__byte__octet:u8 = int.cast(write_word__byte__part) {"mode":"wrap"}
+  _ = buffer.store(write_word__byte__bytes,write_word__byte__at,write_word__byte__octet)
+  write_word__byte__one:u64 = const() {"value":1}
+  write_word__byte__next:u64 = int.add.wrap(write_word__byte__i,write_word__byte__one)
+  jump loop(write_word__byte__bytes,write_word__byte__base,write_word__byte__value,write_word__byte__next)
+block done()
+  write_word__done__z:u32 = const() {"value":0}
+  ret(write_word__done__z)
+end
+fn grf_copy(start_source:readbuf,start_destination:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_source:readbuf,start_destination:mutbuf)
+  start_length_usize:usize = buffer.len(start_source)
+  start_length:u64 = int.cast(start_length_usize) {"mode":"wrap"}
+  start_index:u64 = const() {"value":0}
+  jump loop(start_source,start_destination,start_length,start_index)
+block loop(loop_source:readbuf,loop_destination:mutbuf,loop_length:u64,loop_index:u64)
+  loop_more:bool = compare.lt(loop_index,loop_length)
+  branch loop_more byte(loop_source,loop_destination,loop_length,loop_index) done()
+block byte(byte_source:readbuf,byte_destination:mutbuf,byte_length:u64,byte_index:u64)
+  byte_at:usize = int.cast(byte_index) {"mode":"wrap"}
+  byte_value:u8 = buffer.load(byte_source,byte_at)
+  _ = buffer.store(byte_destination,byte_at,byte_value)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_index,byte_one)
+  jump loop(byte_source,byte_destination,byte_length,byte_next)
+block done()
+  done_status:u32 = const() {"value":0}
+  ret(done_status)
+end

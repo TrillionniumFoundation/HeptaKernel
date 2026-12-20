@@ -1,0 +1,278 @@
+{
+  "author": {
+    "bytes": 9086,
+    "git_blob": "e609286a6469d864056eaf84a42018204c3fcecd",
+    "path": "tools/author_task_getrusage_frame.py",
+    "sha256": "9039659d194ec8100cbfa62ba4e9c5f50d5bb483afa37a66fcaf252f35b774bd"
+  },
+  "captured_arguments": {
+    "destination": {
+      "normalization": "unchanged u64",
+      "raw_offset": 80,
+      "saved_offset": 32
+    },
+    "syscall_number": {
+      "normalization": "low32",
+      "required": 98,
+      "saved_offset": 0
+    },
+    "which": {
+      "normalization": "original mapper/provider low32",
+      "raw_offset": 72,
+      "saved_offset": 24
+    }
+  },
+  "context": {
+    "admitted_page_base_offset": 8,
+    "bytes": 1008,
+    "readonly_prefix_bytes": 280,
+    "scratch": [
+      {
+        "bytes": 296,
+        "name": "mapper_request",
+        "offset": 280
+      },
+      {
+        "bytes": 288,
+        "name": "mapper_work",
+        "offset": 576
+      },
+      {
+        "bytes": 16,
+        "name": "adapter_request",
+        "offset": 864
+      },
+      {
+        "bytes": 128,
+        "name": "saved_frame",
+        "offset": 880
+      }
+    ],
+    "scratch_may_change_on_unhandled": true,
+    "values": {
+      "bytes": 264,
+      "offset": 16,
+      "order": [
+        "self",
+        "children",
+        "thread"
+      ],
+      "record_bytes": 88,
+      "record_offsets": [
+        16,
+        104,
+        192
+      ]
+    },
+    "version": {
+      "offset": 0,
+      "value": 1
+    }
+  },
+  "exports": [
+    {
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "name": "native_task_getrusage_frame",
+      "parameters": [
+        "mutbuf",
+        "mutbuf",
+        "mutbuf"
+      ],
+      "result": "u64",
+      "root_bytes": [
+        160,
+        1008,
+        4096
+      ],
+      "sysv_argument_words": 6
+    }
+  ],
+  "graph": {
+    "abi_records": 9,
+    "actual_bounds_require_fresh_native_measurement": true,
+    "exports": 6,
+    "external_relocations": 3,
+    "metadata_bytes": 3008,
+    "object_capacity": 24,
+    "objects": 4
+  },
+  "order": [
+    "check all exact full-width root lengths",
+    "check context version",
+    "initialize adapter request16 then invoke unchanged frame capture",
+    "select low32 syscall number98 from captured snapshot",
+    "construct complete mapped request from captured who/destination and immutable context prefix",
+    "invoke original mapped copyout exactly once",
+    "admit full64 mapper statuses0/-14 directly; admit -22 only for unsupported captured low32 who",
+    "publish only raw RAX through unchanged adapter result operation",
+    "return handled0 after successful frame publication"
+  ],
+  "original_frame_adapter": {
+    "body_unchanged_except_private_names": true,
+    "private_function_renames": {
+      "f0": "grf_adapter",
+      "read_frame": "grf_read_frame",
+      "read_req": "grf_read_req",
+      "write_word": "grf_write_word"
+    },
+    "renamed_body_sha256": "42f8487def8f76dd87e321cce910cb0eed707139ecfdda874480837612e48b10",
+    "source": {
+      "bytes": 16242,
+      "git_blob": "030c61c7833f28cad523b5553d194ebebcb4d127",
+      "path": "src/x86_vfs_syscall_frame.hepta",
+      "sha256": "4200da03b659909e884e78c4fb2ce05ec30275a18670cdf96efbb5454c704326"
+    }
+  },
+  "page": {
+    "bytes": 4096,
+    "copyout_contract": "unchanged task-getrusage-mapped-copyout-abi.v1",
+    "no_rollback_if_final_frame_publisher_refuses_after_successful_copy": true,
+    "unchanged_on_unsupported_or_early_adapter_failure": true
+  },
+  "preconditions": [
+    "live fully allocated stable mutually disjoint roots",
+    "exclusive serialized ownership of raw frame, context scratch and page for complete call",
+    "coherent authoritative current-task supplied accounting values",
+    "externally authenticated stable relation between supplied page root and virtual base",
+    "unchanged original mapper and adapter graphs",
+    "caller distinguishes handler status from published Linux result"
+  ],
+  "primary_sources": [
+    {
+      "bytes": 74599,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "755bfa5ccd92c632298a84954e79e662cef0e442",
+      "path": "tests/linux_reference/getrusage_values_locked/kernel/sys.c",
+      "repository": "gregkh/linux",
+      "sha256": "bfe454bcaac293a9ffc64947bde56916624b573caafe0e90f7ae45269c55122e",
+      "upstream_path": "kernel/sys.c"
+    },
+    {
+      "bytes": 2610,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "4fc22908bc0901ea401a1a99899de9b2d1be9ed6",
+      "path": "tests/linux_reference/getrusage_values_locked/include/uapi/linux/resource.h",
+      "repository": "gregkh/linux",
+      "sha256": "42f158b8dbdb7ad125a7d8c294e58a7f1a0a14107522fbaa2bb7fd92f1ba1922",
+      "upstream_path": "include/uapi/linux/resource.h"
+    },
+    {
+      "bytes": 58601,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "8413b624ad4782b5456d0eb7f6743377df078fcc",
+      "path": "tests/linux_reference/getrusage_values_locked/include/linux/syscalls.h",
+      "repository": "gregkh/linux",
+      "sha256": "d33c81b7d2267c222020308354a1792704a8d6cb3619250ca3179c1970a1f61c",
+      "upstream_path": "include/linux/syscalls.h"
+    }
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "providers": [
+    {
+      "abi": {
+        "bytes": 6900,
+        "git_blob": "f385b2e5fb9bede7a3397a0fb35cbc0fbbebc913",
+        "path": "compatibility/task-getrusage-mapped-copyout-abi.json",
+        "sha256": "f1ba7197835197cb4ca3d0fb94a44c850fd7ffb69da6ba93eadd6221b8c9255b"
+      },
+      "export": "native_task_getrusage_mapped_copyout",
+      "source": {
+        "bytes": 5754,
+        "git_blob": "01a3f532a98925bce224a6dc47708a18377017dc",
+        "path": "src/task_getrusage_mapped_copyout.hepta",
+        "sha256": "c4c4f9ed196df2f6a8d4d16dd86473e95ce987ed7ebcb9a34f77262b1bb485c4"
+      }
+    },
+    {
+      "abi": {
+        "bytes": 4095,
+        "git_blob": "2b59ab70617cbce426fabdd17017aa6188c1601f",
+        "path": "compatibility/task-getrusage-values-step-abi.json",
+        "sha256": "1bab9f6327e1b3958e3db4977ae543d7b757aed4c27fd38b95ffdd513aa800d8"
+      },
+      "export": "native_task_getrusage_values_step",
+      "source": {
+        "bytes": 4350,
+        "git_blob": "e0f11cf2624b3c7907d4d7d8a392ec0d3ee9d255",
+        "path": "src/task_getrusage_values_step.hepta",
+        "sha256": "1bf2290e7227ad3b87535c918fff91745c0fb7822c5f492d2590f041add49836"
+      }
+    },
+    {
+      "abi": {
+        "bytes": 19056,
+        "git_blob": "7801f513d7709c6ea9c340582b54f4b48264b52b",
+        "path": "compatibility/task-rusage-values-abi.json",
+        "sha256": "9a7d2726b0a7f862f17f2d8db13fd82cfca2e7fdd7a00b5bd6ea76a6df84627a"
+      },
+      "export": "native_task_rusage_snapshot",
+      "source": {
+        "bytes": 17056,
+        "git_blob": "7a2894abf2e442e0c97c69596260bd6586f5494b",
+        "path": "src/task_rusage_values.hepta",
+        "sha256": "037eba66890910ecf296688865dc14f69cbcdb2330ae73d28189d72e11ebf27f"
+      }
+    }
+  ],
+  "raw_frame": {
+    "argument_offsets": {
+      "rdi": 72,
+      "rsi": 80
+    },
+    "bytes": 160,
+    "changed_on_handled": "only RAX bytes112..119",
+    "layout": "disk syscall capture; original x86_vfs_syscall_frame adapter",
+    "preserved_on_unhandled": true,
+    "result_offset": 112,
+    "syscall_number_offset": 112
+  },
+  "schema": "heptakernel.task-getrusage-frame-abi.v1",
+  "scope": {
+    "current_task_authority_authenticated": false,
+    "default_syscalls_qualified": false,
+    "faultable_usercopy": false,
+    "full_linux_acceptance": "HOLD",
+    "guest_executions": 0,
+    "ordinary_captured_frame_composition": true,
+    "ordinary_mapped_page_copyout": true,
+    "real_scheduler_samples": 0
+  },
+  "source": {
+    "bytes": 23810,
+    "git_blob": "7ba6f792fe63aa74a3dfb37eef32a824f7f62c08",
+    "path": "src/task_getrusage_frame.hepta",
+    "sha256": "113313b75a573b0b6702bcdf02aa4ab82b53f48e76d7bf0d88a1c629633fdd8a"
+  },
+  "stack_policy": {
+    "additional_reserve_bytes": 4096,
+    "all_complete_export_graphs_required": true,
+    "fixed_stack_bytes": 65536,
+    "minimum_capacity_multiple": 3
+  },
+  "status": {
+    "adapter_or_unexpected_provider_failure_u64": 18446744073709551611,
+    "handled": 0,
+    "handler_return_is_not_syscall_rax": true,
+    "invalid_selector_mapper_status_u64": 18446744073709551594,
+    "invalid_selector_status_requires_unsupported_low32_who": true,
+    "invalid_shape_or_context_version_u64": 18446744073709551594,
+    "provider_status_admission_bits": 64,
+    "supported_low32_who": [
+      0,
+      1,
+      4294967295
+    ],
+    "unconditionally_published_mapper_statuses_u64": [
+      0,
+      18446744073709551602
+    ],
+    "unexpected_provider_status_never_published_to_frame": true,
+    "unsupported_syscall_u64": 18446744073709551578,
+    "valid_selector_with_provider_einval_is_internal_failure": true
+  },
+  "wrapper_sha256": "33631ab98caf24f043bda65146645224ed7715ff4c3d58ba535f74dd747ab506"
+}
