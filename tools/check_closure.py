@@ -21,12 +21,16 @@ import stat
 import subprocess
 
 SCHEMA = "heptakernel.linux-coverage.v1"
-CANDIDATE_SCHEMA = "heptakernel.candidate-source.v1"
+CANDIDATE_SCHEMA = "heptakernel.candidate-source.v2"
 QUALIFICATION_SCHEMA = "heptakernel.candidate-qualification.v1"
 # These contain reports/documentation, not the source inputs being qualified.
 # In particular the ledger and its receipts cannot hash themselves.
 CANDIDATE_EXCLUDED_PREFIXES = ("validation/", "docs/")
 CANDIDATE_EXCLUDED_FILES = {"compatibility/coverage.json", "README.md"}
+# These patches are build inputs even though they are stored under docs/.
+# In particular build_hia_vfs_preadv2.provider_binding reads and compares the
+# complete native-vfs-preadv2-owner.patch before compiling its owner provider.
+CANDIDATE_SOURCE_PREFIXES = ("docs/patches/",)
 LINUX_SHA = "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
 SCOPE = "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope"
 GATE_IDS = (
@@ -120,7 +124,9 @@ def candidate_sources(root):
         result["problems"].append({"code": "candidate_non_utf8_path"})
         return result
     for relative in paths:
-        if relative in CANDIDATE_EXCLUDED_FILES or relative.startswith(CANDIDATE_EXCLUDED_PREFIXES):
+        if relative in CANDIDATE_EXCLUDED_FILES or (
+                relative.startswith(CANDIDATE_EXCLUDED_PREFIXES) and
+                not relative.startswith(CANDIDATE_SOURCE_PREFIXES)):
             continue
         path = root / relative
         # Inspect the link itself; repository_path resolves links for other callers.

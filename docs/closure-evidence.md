@@ -22,15 +22,16 @@ a new nonignored input or an executable bit change the candidate identity.
 The candidate digest is the SHA-256 of the UTF-8 JSON encoding of:
 
 ```json
-{"schema":"heptakernel.candidate-source.v1","files":[...]}
+{"schema":"heptakernel.candidate-source.v2","files":[...]}
 ```
 
 JSON keys are sorted with separators `,` and `:`. File records are sorted by
 path. The checker uses the same canonical encoding as `canonical_sha()`.
 
-The ledger itself (`compatibility/coverage.json`), `validation/`, `docs/` and
-`README.md` are excluded to avoid evidence/ledger self-reference and changes to
-descriptive prose invalidating an unchanged implementation. Git-ignored
+The ledger itself (`compatibility/coverage.json`), `validation/`, ordinary
+`docs/` content, and `README.md` are excluded to avoid evidence/ledger
+self-reference and changes to descriptive prose invalidating an unchanged
+implementation. Files under `docs/patches/` are included as build inputs. Git-ignored
 generated outputs are not source inputs. The campaign must separately retain
 the exact executable/tool identities and loaded-image evidence required by its
 scope. Implementation paths in a claimed qualification must belong to the
@@ -110,6 +111,23 @@ baseline obligations cannot be removed through `NOT_APPLICABLE_WITH_EVIDENCE`.
 
 ## Diagnostics and migration
 
+The current candidate inventory uses `heptakernel.candidate-source.v2`.
+It includes tracked and nonignored new files under `docs/patches/`, because
+those files can be functional build inputs. For example,
+`tools/build_hia_vfs_preadv2.py` compares the complete
+`docs/patches/native-vfs-preadv2-owner.patch`, and the disk-init RWF provider
+builder retains that patch in its source closure. Excluding that file from
+the whole-candidate identity would omit a dependency checked by the actual
+provider build.
+
+Ordinary documentation and retained validation reports remain excluded.
+Changing a build patch now changes the candidate digest and invalidates a
+receipt for the previous candidate. Original v1 receipts remain historical;
+the checker does not relabel their candidate identities or treat them as v2
+qualification. The qualification envelope format remains v1 because its
+candidate digest already binds the versioned inventory schema. No whole-system
+gate, source-family obligation, syscall row, or completion flag changes here.
+
 The default closure report includes `candidate_source`, the source-file count
 and `evidence_diagnostics`. Empty evidence for unfinished rows is counted by
 kind without printing hundreds of identical errors. Declared evidence that is
@@ -127,7 +145,8 @@ gate is promoted by introducing this format.
 `tests/test_closure.py` uses an isolated synthetic Git repository to exercise
 mechanical readiness and hostile changes. The synthetic fixture is expressly
 not executed HIA or Linux evidence. Its controls cover stale code/build/test/CI
-inputs, new input files, executable permissions, missing inputs, symlinks,
+inputs, build patches stored under documentation, legacy v1 candidate receipts,
+new input files, executable permissions, missing inputs, symlinks,
 evidence corruption/removal, wrong or transplanted receipts, changed acceptance,
 unhashed evidence, unsupported not-applicable claims and source changes during
 inspection. The existing fixed-baseline and scope-reduction controls remain.

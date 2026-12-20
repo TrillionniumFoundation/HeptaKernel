@@ -60,6 +60,7 @@ def candidate_controls(baseline):
                  "src/mock.hepta": "hia-asm.v1 synthetic-aggregator-fixture\n",
                  "arch/marker.json": "{}\n", "tools/producer.py": "# synthetic source\n",
                  "tests/oracle.py": "# synthetic observer\n",
+                 "docs/patches/mock.patch": "--- source\n+++ source\n@@ -1 +1 @@\n-old\n+new\n",
                  "compatibility/hia-lock.json": "{}\n",
                  ".github/workflows/verify.yml": "name: synthetic\n"}
         for name, content in files.items():
@@ -88,6 +89,9 @@ def candidate_controls(baseline):
         assert valid["status"] == "MANIFEST_READY_FOR_INDEPENDENT_REVIEW", valid
         assert valid["independently_qualified"] is False
         digest = valid["candidate_source"]["sha256"]
+        inventory = closure.candidate_sources(root)
+        assert inventory["schema"] == "heptakernel.candidate-source.v2"
+        assert "docs/patches/mock.patch" in {row["path"] for row in inventory["files"]}
 
         def held(candidate=data, code=None, source_code=None):
             nonlocal controls
@@ -102,7 +106,8 @@ def candidate_controls(baseline):
 
         # Actual checkout bytes, not old index blobs, define the candidate.
         for name in ("src/mock.hepta", "tools/producer.py", "tests/oracle.py", "Makefile",
-                     "compatibility/hia-lock.json", ".github/workflows/verify.yml"):
+                     "compatibility/hia-lock.json", ".github/workflows/verify.yml",
+                     "docs/patches/mock.patch"):
             path = root / name
             original = path.read_bytes()
             path.write_bytes(original + b"\n")
@@ -130,7 +135,7 @@ def candidate_controls(baseline):
         # their expected hashes still control evidence readiness.
         (root / "build").mkdir()
         (root / "build/output.bin").write_bytes(b"generated output")
-        (root / "docs").mkdir()
+        (root / "docs").mkdir(exist_ok=True)
         (root / "docs/note.md").write_text("Documentation is not an execution input.\n")
         assert closure.candidate_sources(root)["sha256"] == digest
         raw_original = raw.read_bytes()
@@ -140,6 +145,18 @@ def candidate_controls(baseline):
         raw.unlink()
         held(code="evidence_missing_or_empty")
         raw.write_bytes(raw_original)
+
+        # A v1 receipt omitted the build patch. Keep that old identity intact
+        # and require a new v2 source qualification instead of reissuing it.
+        legacy_receipt = copy.deepcopy(receipt)
+        legacy_receipt["candidate_sha256"] = closure.canonical_sha({
+            "schema": "heptakernel.candidate-source.v1",
+            "files": [row for row in inventory["files"]
+                      if not row["path"].startswith("docs/patches/")],
+        })
+        write_receipt(root, data, legacy_receipt)
+        held(code="qualification_candidate_mismatch")
+        write_receipt(root, data, receipt)
 
         for mutation, code in (
             (lambda r: r.update(candidate_sha256="0" * 64), "qualification_candidate_mismatch"),
