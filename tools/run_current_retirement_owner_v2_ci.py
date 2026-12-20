@@ -118,8 +118,8 @@ def main():
     try:
         clean(ROOT, args.expected_commit)
         sys.path[:0] = [str(ROOT / 'tests'), str(ROOT / 'tools')]
-        import author_current_retirement_runner as derivation
-        assert Path(__file__).read_bytes() == derivation.render()
+        import author_current_retirement_runner as orchestration
+        assert Path(__file__).read_bytes() == orchestration.render()
         import default_task_workspace_retirement_owner_v2_build_support as native
         import default_task_workspace_retirement_owner_v2_host_support as custody
         import test_default_task_workspace_retirement_owner_v2 as host
@@ -142,7 +142,7 @@ def main():
         native_inputs = {str(p.relative_to(ROOT)): identity(p) for p in native.source_paths()}
         host_inputs = {str(p.relative_to(ROOT)): identity(p) for p in host.source_paths()}
         ci_paths = [Path(__file__).resolve(), WORKFLOW, DOC, ROOT / '.gitignore',
-            derivation.ORIGINAL, Path(derivation.__file__).resolve(),
+            orchestration.ORIGINAL, Path(orchestration.__file__).resolve(),
             *(ROOT / 'tools' / name for name in ('bootstrap_hia.py', 'bootstrap_hia_kernel.py',
               'bootstrap_hia_link_views.py', 'bootstrap_hia_link_subviews.py', 'bootstrap_hia_link_disjoint.py'))]
         ci_inputs = {str(p.relative_to(ROOT)): identity(p) for p in ci_paths}
@@ -167,7 +167,7 @@ def main():
             assert executable, name
             tools[name] = identity(executable)
         write(output / 'preflight.json', dict(source_commit=args.expected_commit,
-            orchestration_derivation=derivation.describe(),
+            orchestration_derivation=orchestration.describe(),
             native_inputs=native_inputs, host_inputs=host_inputs, ci_inputs=ci_inputs,
             source_blobs=source_blobs, binding=binding, host_derivation=derivation,
             upstream=upstream, tools=tools, subject_entry_calls=0, guest_executions=0))
@@ -319,7 +319,7 @@ def main():
             assert identity(row['path']) == row
         write(output / 'all-output-files.json', files)
         receipt = dict(schema=SCHEMA, status='PASS', source_commit=args.expected_commit,
-            orchestration_derivation=derivation.describe(),
+            orchestration_derivation=orchestration.describe(),
             native_source_count=len(native_inputs), host_source_count=len(host_inputs), ci_source_count=len(ci_inputs),
             source_closure_count=len(inputs), producer_count=5, command_records=records,
             native_report=identity(output / 'native/report.json'), host_report=identity(output / 'host/report.json'),

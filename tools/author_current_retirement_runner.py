@@ -23,14 +23,14 @@ REPLACEMENTS = (('Reproduce the original owner-v2 retirement campaign on one exa
   "SCHEMA = 'heptakernel.current-retirement-owner-v2-ci.v1'"),
  ("        sys.path[:0] = [str(ROOT / 'tests'), str(ROOT / 'tools')]\n",
   "        sys.path[:0] = [str(ROOT / 'tests'), str(ROOT / 'tools')]\n"
-  '        import author_current_retirement_runner as derivation\n'
-  '        assert Path(__file__).read_bytes() == derivation.render()\n'),
+  '        import author_current_retirement_runner as orchestration\n'
+  '        assert Path(__file__).read_bytes() == orchestration.render()\n'),
  ("        ci_paths = [Path(__file__).resolve(), WORKFLOW, DOC, ROOT / '.gitignore',\n",
   "        ci_paths = [Path(__file__).resolve(), WORKFLOW, DOC, ROOT / '.gitignore',\n"
-  '            derivation.ORIGINAL, Path(derivation.__file__).resolve(),\n'),
+  '            orchestration.ORIGINAL, Path(orchestration.__file__).resolve(),\n'),
  ("write(output / 'preflight.json', dict(source_commit=args.expected_commit,\n",
   "write(output / 'preflight.json', dict(source_commit=args.expected_commit,\n"
-  '            orchestration_derivation=derivation.describe(),\n'),
+  '            orchestration_derivation=orchestration.describe(),\n'),
  ("run('01-prepare', [host_script, '--output', output / 'prepared', '--prepare-only'], 600)",
   "run('01-prepare', [host_script, '--output', output / 'prepared', '--prepare-only'], 5400)"),
  ("run('09-host', [host_script, '--output', output / 'host',\n"
@@ -45,7 +45,7 @@ REPLACEMENTS = (('Reproduce the original owner-v2 retirement campaign on one exa
   '5400)'),
  ("receipt = dict(schema=SCHEMA, status='PASS', source_commit=args.expected_commit,\n",
   "receipt = dict(schema=SCHEMA, status='PASS', source_commit=args.expected_commit,\n"
-  '            orchestration_derivation=derivation.describe(),\n'))
+  '            orchestration_derivation=orchestration.describe(),\n'))
 
 
 def render():

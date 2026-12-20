@@ -42,3 +42,9 @@ requires every original check to finish successfully on one clean source
 commit. It qualifies the bounded ordinary-buffer component; physical task
 ownership, live alias retirement, whole-image fit and guest operation require
 their own evidence. Full Linux acceptance remains `HOLD`.
+
+The orchestration module uses a separate `orchestration` alias. The original
+`derivation` local remains the host variant's result dictionary. A focused
+check reproduces the former alias collision, exercises every new module
+reference with that host dictionary present, and confirms all 105 original
+assertions are retained. This source check adds no native or guest credit.
