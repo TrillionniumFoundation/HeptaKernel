@@ -32,7 +32,7 @@ six-word machine ABI, effect mask and ordinary graph capacities are unchanged.
 | A priori model fixtures | 11,920 PASS |
 | Actual fixed-root host publications | 908 |
 | New native calls credited | 11,920 |
-| New guest boots credited | 0 |
+| Source-bound metadata guest boots credited | 4 |
 
 The 17 root-contract tests include an independent stat record, pure source
 emitter evaluation and canaries. The ten frame-integration tests preserve the
@@ -82,24 +82,51 @@ execute no guest and do not set aggregate runtime qualification.
 | `guest32.elf` | 2,514,896 | `4f04e0be3c8dc4f03bb10246fce076e2aac43174ef65a39b4febdb274ef68940` |
 | `artifact-manifest.json` | 11,108,917 | `c6a7716c11a1a5164a53d1ef868278b2cb1cde3a5ebe1fdab078e5ea345a85bd` |
 
-The checkpoint retains both completed job identities and their terminal
-durable-log receipts. The metadata guest campaign and seven static-image
-checks have started against this new image. Their in-flight work receives
-no completed execution or control credit until its results are read back.
+The checkpoint retains both completed build job identities and their terminal
+durable-log receipts. Metadata and normal guest qualification now pass against this exact
+image, alongside seven source-bound static-image campaigns. Remaining campaigns
+are independent: in-flight work receives no execution or control credit.
 
-## Guest qualification pending
+## Completed normal and static regression campaigns
 
-Two existing guest slots become cwd successes without increasing the 47 slots
-per variant. The four-boot **plan**, not an execution receipt, contains 188
-captures, 186 returns, 106 newfstatat calls, 132 metadata calls, four fixed-root
-publications and 88 complete stat records (12,672 compared bytes).
+The normal campaign passes **12 actual PC/Q35 boots, 308 syscall captures
+and 308 completed returns**, with two native layout refusals. Its 2,476-artifact
+manifest is reread; report SHA-256:
+`1144b30ee17dd4c4e6eea4bc9aa716434b880076349a45af08089e745a138a7c`.
+With metadata below, this image has 16 completed boots, 496 captures and
+494 returns; the difference is exactly two terminal calls.
+
+Seven static campaigns pass **446 refusal controls**: import preparation 18,
+boot stack 48, callback finish 62, exit publication 53, callback observation 44,
+syscall start 164 and syscall-exit stack 57. Every report binds runtime SHA-256
+`9b21d35a1cf14aac2627ff2e9d9f22ff4b748a3403ab1378e0c9450975935686`.
+Their processes exit zero with complete, durable, untruncated logs. Static
+controls add no native executions or guest boots. Readonly and runtime-safety
+campaigns are in flight; timer, loader and remaining validation are not
+credited. These b835471 results do not qualify the later root-path source.
+
+## Completed metadata guest qualification
+
+The frozen b835471 image passes four real PC/Q35 metadata boots: **188 syscall
+captures, 186 completed returns, 106 newfstatat calls and 132 metadata calls**.
+There are two terminal calls with no return, not two unexplained missing returns.
+All four fixed-cwd publications match the independent immutable-root record.
+The campaign compares 88 complete stat records (12,672 bytes) and 29,760
+return-register bytes; newfstatat itself has 62 successes and 44 expected refusals.
+
+The final report rereads 569 source inputs, nine tools and all four results. Its
+1,220-file manifest is independently reread. The completed process has exit 0,
+complete durable logs and no truncation. The report SHA-256 is
+`31d39af845c21817591ce8a7d199afc740611a04b940ebf5eee1b64ea64c7b7b`.
+These receipts qualify the fixed empty-cwd source, not any later all-slash-root
+change or the unfinished broader regression campaigns.
 
 The previous frozen `1a5da05` runtime's actual native and guest evidence remains
 separate. It does not qualify these new component bytes. Source hashes, test
 receipts, the isolated-author launch failure and its corrected explicit import
 bootstrap are retained in [checkpoint.json](checkpoint.json).
 
-`fixed_resident_cwd_runtime_qualified=false`, `runtime_qualified=false`, and
+`fixed_resident_cwd_runtime_qualified=true`, `runtime_qualified=false`, and
 `full_linux_acceptance=HOLD`. General directory descriptors, `chdir`, mounts,
 symlinks, arbitrary user-copy transport and full Linux compatibility remain
 outside this increment.

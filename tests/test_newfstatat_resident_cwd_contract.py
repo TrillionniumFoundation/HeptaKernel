@@ -96,8 +96,9 @@ class ResidentCwdContractTests(unittest.TestCase):
                     'stat_identity_outside_canonical_inode_slots',
                     'selected_before_canonical_inode_addressing',
                     'no_fd_or_ofd_representation', 'no_additional_state_bytes',
-                    'nonempty_path_policy_unchanged'):
+                    'regular_component_policy_unchanged', 'all_slash_absolute_root_supported'):
             self.assertIs(root[key], True, key)
+        self.assertIs(root['nonempty_path_policy_unchanged'], False)
         self.assertIs(root['mounted_ext2_identity_or_metadata'], False)
         self.assertIs(root['cwd_changes_supported'], False)
 
@@ -131,7 +132,9 @@ class ResidentCwdContractTests(unittest.TestCase):
     def test_exact_inverse_recovers_frozen_component(self):
         self.assertEqual(self.source.count(author.ENTRY), 1)
         self.assertEqual(self.source.count(author.CWD_EMIT), 1)
-        restored = self.source.replace(author.ENTRY, author.PRE_CWD_ENTRY, 1)
+        before_root = author.undo_root_path_delta(self.source)
+        self.assertEqual(hashlib.sha256(before_root).hexdigest(), author.ROOT_PATH_BASE_SOURCE_SHA256)
+        restored = before_root.replace(author.ENTRY, author.PRE_CWD_ENTRY, 1)
         restored = restored.replace(author.CWD_EMIT, b'', 1)
         self.assertEqual(hashlib.sha256(restored).hexdigest(), BASE_SOURCE_SHA256)
         self.assertEqual(hashlib.sha256(author.PRE_CWD_ENTRY).hexdigest(), BASE_ENTRY_SHA256)
@@ -140,8 +143,9 @@ class ResidentCwdContractTests(unittest.TestCase):
         self.assertEqual(set(self.functions) - set(old_functions), {'nfat_cwd_emit'})
         unchanged = set(old_functions) - {'native_vfs_newfstatat'}
         self.assertEqual(len(unchanged), 25)
+        before_root_functions = author.functions(before_root)
         for name in unchanged:
-            self.assertEqual(self.functions[name], old_functions[name], name)
+            self.assertEqual(before_root_functions[name], old_functions[name], name)
         lineage = self.contract['source_lineage']
         self.assertEqual(lineage['retained_helper_count'], 22)
         self.assertEqual(set(lineage['modified_helpers']), {'pst_path_resolve'})
@@ -255,7 +259,7 @@ class ResidentCwdContractTests(unittest.TestCase):
                 self.assertEqual(wanted['after'], case.before)
 
     def test_nonempty_namespace_acceptances_and_refusals_stay_bounded(self):
-        for name in (b'/', b'//', b'.', b'..', b'alpha/', b'alpha/beta', b'alpha//beta'):
+        for name in (b'.', b'..', b'alpha/', b'alpha/beta', b'alpha//beta'):
             case = oracle.fixture('contract', name.hex(), name=name + b'\0', flags=oracle.EMPTY)
             self.assertEqual(oracle.expected(*case.before)['signed_status'], -95)
         for name, inode in ((b'alpha', 1), (b'/beta', 2), (b'///alpha', 1)):
@@ -263,6 +267,11 @@ class ResidentCwdContractTests(unittest.TestCase):
             wanted = oracle.expected(*case.before)
             self.assertEqual((wanted['signed_status'], wanted['phase'], wanted['inode']),
                              (0, 'publish-path', inode))
+        for name in (b'/', b'//', b'/' * 63):
+            case = oracle.fixture('contract', name.hex(), name=name + b'\0', flags=0, dirfd=-1)
+            wanted = oracle.expected(*case.before)
+            self.assertEqual((wanted['signed_status'], wanted['phase'], wanted['inode']),
+                             (0, 'publish-root-path', 3))
 
     def test_empty_regular_fd_keeps_flag_and_namespace_bypass(self):
         case = oracle.fixture('contract', 'empty-fd', name=b'\0', pointer=0, dirfd=0,
@@ -283,6 +292,7 @@ class ResidentCwdContractTests(unittest.TestCase):
             self.assertIs(scope[key], False, key)
         self.assertIs(scope['at_empty_path_directory_metadata'], True)
         self.assertIs(scope['fixed_resident_cwd_only'], True)
+        self.assertIs(scope['all_slash_absolute_root'], True)
 
 
 if __name__ == '__main__':

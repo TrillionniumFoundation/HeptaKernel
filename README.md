@@ -12,6 +12,21 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Bounded absolute-root metadata — 2026-12-21
+
+The HIA newfstatat resolver now admits NUL-terminated absolute names containing
+1..63 slashes and selects the immutable resident-root identity. The integrated
+frame, ABI bindings and optional `--root-paths` guest plan are updated together;
+the default plan, public roots and unchanged functions retain exact inverses.
+
+This increment passes **434 offline tests in 17 suites**, four deterministic
+author checks and **14,715 a priori fixtures**. Its source has **zero native
+calls and zero guest boots credited** until its own execution campaigns finish.
+The optional plan expects four boots and eight root-path requests; those are
+not observed results. See the
+[root-path checkpoint](validation/native-vfs-newfstatat-root-path-20261221/README.md).
+Full Linux acceptance remains HOLD.
+
 ## Fixed resident-root cwd metadata — 2026-12-21
 
 The HIA newfstatat owner now defines immutable root-directory metadata for
@@ -25,9 +40,13 @@ deterministic author checks. Frozen `b835471` now also passes **11,920 actual
 native host calls**: 6,776 publications, including 908 fixed-root records,
 and 5,144 expected refusals with complete roots and canaries preserved.
 Its fresh **101-object runtime image is built and independently verified**
-against 548 source inputs. The four cwd guest requests are now running;
-ordinary caller-owned arrays and image verification are not guest or user-copy
-execution, and no new guest count is credited before a completed receipt.
+against 548 source inputs. Its metadata campaign now passes **four real PC/Q35
+boots, 188 syscall captures, 186 completed returns and all four cwd records**.
+The two terminal calls do not return; 88 successful stat records contribute
+12,672 compared bytes. A separate normal campaign adds 12 boots and 308
+completed returns; seven static campaigns pass 446 refusal controls. The two
+guest campaigns total 16 boots, 496 captures and 494 returns. Remaining campaigns
+stay separate; these b835471 receipts do not qualify the later root-path source.
 See [the source-bound cwd checkpoint](validation/native-vfs-newfstatat-resident-cwd-20261221/README.md).
 
 Separately, the earlier frozen `1a5da05` image now passes **36 PC/Q35 boots,

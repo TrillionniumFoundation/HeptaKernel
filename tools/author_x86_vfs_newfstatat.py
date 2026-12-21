@@ -5,6 +5,7 @@
 Twenty-two pathname-stat helpers retain their complete bodies through private
 names and one explicit pathname-register adaptation. The newfstatat-private
 resolver additionally collapses leading slashes within the captured name.
+An exhausted all-slash absolute name selects the immutable resident root.
 The unchanged native views compiler emits all machine code. No runtime or
 transport is attached.
 """
@@ -408,6 +409,29 @@ block leading_slash_next(slash_next_q:readbuf,slash_next_u:mutbuf,slash_next_off
 '''
 
 
+ROOT_PATH_BASE_COMMIT = 'b83547170fa662664b949d0a1e85c1751815fe98'
+ROOT_PATH_BASE_SOURCE_SHA256 = '3da42e312f657d793c0279b5121a57463341e751254ffa139faf2732f604f03d'
+ROOT_PATH_BASE_ABI_SHA256 = 'ca813fa57f93586db6805958a9167e5e43ef39fc66f11349892bbee85e729d6e'
+ROOT_PATH_BASE_RESOLVER_SHA256 = '52760274f408889126b7c405584a3948c221b02780095c8816c98be68bd9f29b'
+ROOT_PATH_BEFORE = b'''  branch slashes_more leading_slash_byte(slashes_q,slashes_u,slashes_offset,slashes_length) unsupported()
+'''
+ROOT_PATH_AFTER = b'''  branch slashes_more leading_slash_byte(slashes_q,slashes_u,slashes_offset,slashes_length) absolute_root()
+block absolute_root()
+  absolute_root_inode:u64 = const() {"value":3}
+  ret(absolute_root_inode)
+'''
+
+
+def apply_root_path_delta(raw):
+    assert raw.count(ROOT_PATH_BEFORE) == 1 and ROOT_PATH_AFTER not in raw
+    return raw.replace(ROOT_PATH_BEFORE, ROOT_PATH_AFTER, 1)
+
+
+def undo_root_path_delta(raw):
+    assert raw.count(ROOT_PATH_AFTER) == 1 and ROOT_PATH_BEFORE not in raw
+    return raw.replace(ROOT_PATH_AFTER, ROOT_PATH_BEFORE, 1)
+
+
 def encoded(value):
     return (json.dumps(value, indent=2, sort_keys=True) + '\n').encode()
 
@@ -435,8 +459,11 @@ def compose():
         if resolver:
             assert adapted.count(RESOLVE_SINGLE_SLASH) == 1
             adapted = adapted.replace(RESOLVE_SINGLE_SLASH, RESOLVE_LEADING_SLASHES, 1)
+            assert sha(adapted) == ROOT_PATH_BASE_RESOLVER_SHA256
+            adapted = apply_root_path_delta(adapted)
         inverse = adapted.replace(new_reader, old_reader, 1) if reader else adapted
         if resolver:
+            inverse = undo_root_path_delta(inverse)
             assert inverse.count(RESOLVE_LEADING_SLASHES) == 1
             inverse = inverse.replace(RESOLVE_LEADING_SLASHES, RESOLVE_SINGLE_SLASH, 1)
         assert rename(inverse, {new: old for old, new in names.items()}) == body
@@ -448,6 +475,7 @@ def compose():
                 (['actual_path constant 24 to 32 in explicit private request reader'] if reader else []))
         if resolver:
             proof['adaptations'].append('bounded leading-slash collapse after unchanged pathname capture')
+            proof['adaptations'].append('all-slash absolute exhaustion selects immutable resident root inode 3')
             proof['functional_semantics_changed'] = True
             modified[name] = proof
         else:
@@ -459,7 +487,11 @@ def compose():
     assert len(final) == 27 and set(final) == {
         EXPORT, 'nfat_capture', 'nfat_fd_object', 'nfat_cwd_emit', *names.values()}
     assert source.count(ENTRY) == source.count(CWD_EMIT) == 1
-    restored = source.replace(ENTRY, PRE_CWD_ENTRY, 1).replace(CWD_EMIT, b'', 1)
+    before_root_paths = undo_root_path_delta(source)
+    assert sha(before_root_paths) == ROOT_PATH_BASE_SOURCE_SHA256
+    before_root_functions = functions(before_root_paths)
+    assert sum(final[name] == body for name, body in before_root_functions.items()) == 26
+    restored = before_root_paths.replace(ENTRY, PRE_CWD_ENTRY, 1).replace(CWD_EMIT, b'', 1)
     assert sha(restored) == CWD_BASE_SOURCE_SHA256
     assert not any(token in source for token in (b'import ', b'x86.', b'privilege', b'atomic', b'borrow.'))
     assert set(re.findall(rb'"function":"([^"]+)"', source)) <= {name.encode() for name in final}
@@ -491,7 +523,8 @@ def compose():
             selected_before_canonical_inode_addressing=True,
             no_fd_or_ofd_representation=True, no_additional_state_bytes=True,
             namespace_bytes=96, namespace_rows=2, namespace_row_bytes=48,
-            namespace_child_inode_ids=[1,2], nonempty_path_policy_unchanged=True,
+            namespace_child_inode_ids=[1,2], nonempty_path_policy_unchanged=False,
+            regular_component_policy_unchanged=True, all_slash_absolute_root_supported=True,
             mounted_ext2_identity_or_metadata=False),
         cwd_metadata=dict(device=1, inode=3, nlink=2, mode=0o040755, uid=0, gid=0,
             rdev=0, size=96, blksize=4096, blocks=0,
@@ -521,7 +554,11 @@ def compose():
             successful_nonempty_name_bytes=[1,63], leading_slashes_collapsed=True,
             leading_slash_scan=dict(bound='captured pathname length', maximum_additional_reads=62,
                 remaining_checked_before_load=True, remaining_strictly_decreases=True,
-                reads_nul=False, only_slashes_result=-95),
+                reads_nul=False, only_slashes_result=0),
+            absolute_root_path=dict(slash_count_range=[1,63], result=0, inode=3,
+                dirfd_ignored=True, requires_at_empty_path=False, namespace_checked=True,
+                metadata='cwd_metadata', selected_before_canonical_inode_addressing=True,
+                pin_writer_and_output_checked=True),
             pathname_null_is_empty_only_with_at_empty_path=True,
             first_nul_is_empty_only_with_at_empty_path=True,
             empty_without_flag_result=-2, null_without_flag_result=-14,
@@ -537,7 +574,7 @@ def compose():
             nonempty_dirfd=dict(absolute_ignores_dirfd=True, relative_at_fdcwd_low32=0xffffff9c,
                 relative_invalid_fd_result=-9, relative_live_regular_fd_result=-20,
                 relative_fd_checked_before_bounded_component_syntax=True),
-            root_only_internal_or_trailing_slash_or_dot_or_dotdot_result=-95,
+            internal_or_trailing_slash_or_dot_or_dotdot_result=-95,
             absolute_unsupported_syntax_ignores_invalid_or_regular_dirfd=True),
         state=dict(bytes=9024, canonical_bytes=8992, pin=[8992,32], readonly=True,
             complete_canonical_graph_guard_before_both_paths=True,
@@ -558,11 +595,16 @@ def compose():
                 'read current inode size and publish exact stat bytes'],
             normal=['normal low32 flags mask 0x7900','retained capture error',
                 'complete dynamic namespace','empty-negative-dirfd or nonempty dirfd/path-form decision',
-                'bounded leading-slash collapse, component syntax and inode lookup for nonempty names','execution pin',
+                'bounded leading-slash collapse selects all-slash root or checks component syntax and inode lookup','execution pin',
                 'absence of active executable writer','complete output interval',
                 'read current regular inode size or select immutable resident root and publish exact stat bytes'],
             cwd=['normal low32 flags mask 0x7900','retained capture error',
                 'complete dynamic namespace','empty AT_FDCWD selects fixed resident root',
+                'execution pin','absence of active executable writer','complete output interval',
+                'publish immutable resident root without canonical inode addressing'],
+            root_path=['normal low32 flags mask 0x7900','retained capture error',
+                'complete dynamic namespace','absolute pathname ignores dirfd',
+                'bounded all-slash exhaustion selects fixed resident root',
                 'execution pin','absence of active executable writer','complete output interval',
                 'publish immutable resident root without canonical inode addressing']),
         private_path_reader=dict(original_actual_path_offset=24, actual_path_offset=32,
@@ -576,6 +618,7 @@ def compose():
             syscall_execution=False, runtime_integrated=False, full_linux_pathname_or_link_semantics=False,
             symbolic_links=False, general_directory_traversal=False, at_empty_path_regular_fd=True,
             at_empty_path_directory_metadata=True, fixed_resident_cwd_only=True,
+            all_slash_absolute_root=True,
             directory_fds=False, mutable_cwd=False, mounted_ext2_metadata=False, statx=False, smp=False))
     contract.update(
         source_lineage=dict(published_parent_commit='a05e12f796a7f3f776c98923412c936b76b75eb0',
@@ -587,6 +630,16 @@ def compose():
             parent_fstat_and_open_lineage_sha256=sha(encoded(parent_contract['source_lineage'])),
             new_entry_sha256=sha(ENTRY), new_capture_sha256=sha(CAPTURE), new_fd_object_sha256=sha(FD_OBJECT),
             new_cwd_emit_sha256=sha(CWD_EMIT),
+            root_path_increment=dict(base_commit=ROOT_PATH_BASE_COMMIT,
+                base_source_sha256=ROOT_PATH_BASE_SOURCE_SHA256,
+                base_abi_sha256=ROOT_PATH_BASE_ABI_SHA256,
+                base_resolver_sha256=ROOT_PATH_BASE_RESOLVER_SHA256,
+                new_resolver_sha256=sha(final['nfat_path_resolve']),
+                modified_function='nfat_path_resolve', added_functions=0,
+                unchanged_function_count=26, complete_inverse_restores_base=True,
+                delta_before_sha256=sha(ROOT_PATH_BEFORE), delta_after_sha256=sha(ROOT_PATH_AFTER),
+                inverse='replace ROOT_PATH_AFTER with ROOT_PATH_BEFORE exactly once',
+                inverse_order=['root-path', 'resident-cwd', 'leading-slashes']),
             resident_cwd_increment=dict(base_source_sha256=CWD_BASE_SOURCE_SHA256,
                 base_entry_sha256=CWD_BASE_ENTRY_SHA256,
                 replaced_entry='native_vfs_newfstatat', added_function='nfat_cwd_emit',

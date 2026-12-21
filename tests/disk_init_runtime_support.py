@@ -39,6 +39,19 @@ def expected_stack(entry):
     return (bytes(3904)+words(1,STACK+4032,0,0,3,CODE+64,4,56,5,2,6,4096,9,entry,0,0)
             +b'/bin/init\0'+bytes(54))
 
+def call_fill_word(call):
+    if 'fill_word' not in call:
+        return int.from_bytes(bytes([call['fill']])*8,'little')
+    value=call['fill_word']
+    if type(value) is not int:
+        raise TypeError('fill_word must be an unsigned 64-bit integer')
+    if not 0<=value<=MASK:
+        raise ValueError('fill_word must be an unsigned 64-bit integer')
+    return value
+
+def syscall_plan_bytes(rows):
+    return b''.join(words(row['nr'],row['rdi'],row['rsi'],row['rdx'],row['r10'],call_fill_word(row)) for row in rows)
+
 def user_program(output,frozen,variant,*,bad_magic=False,plan=None,elf_kind=2,observe_fstat=False,observe_stat_numbers=None):
     assert time.monotonic_ns()>frozen
     assert elf_kind in (2,3) and not (bad_magic and elf_kind!=2)
@@ -110,7 +123,7 @@ user_pause_end:
     movq USER_COUNTER,%rdi
     movq %rax,{DATA+HASH_OFFSET}(,%rdi,8)
     incq USER_COUNTER""")
-    (output/'syscall-plan.bin').write_bytes(b''.join(words(r['nr'],r['rdi'],r['rsi'],r['rdx'],r['r10'],int.from_bytes(bytes([r['fill']])*8,'little')) for r in rows))
+    (output/'syscall-plan.bin').write_bytes(syscall_plan_bytes(rows))
     source=f'''/* Independent disk program; the runtime has no completion protocol. */
 .set USER_CODE,{CODE}
 .set USER_DATA,{DATA}
@@ -213,7 +226,7 @@ def expected_calls(fixture):
         regs=dict(raw.SEEDS,rax=call['nr'],rdi=call['rdi'],rsi=call['rsi'],rdx=call['rdx'],r10=call['r10'],rcx=rip,r11=0x202,rsp=USER_RSP)
         captured=words(*(regs[n] for n in raw.RAW_ORDER),rip,0x43,0x202,USER_RSP,0x3b)
         saved=words(*(regs[n] for n in raw.SAVED_ORDER));packet=saved+namespace
-        user=bytearray(bytes([call['fill']])*4096);user[32:40]=b'alpha\0\0\0';user[64:72]=b'beta\0\0\0\0'
+        user=bytearray(words(call_fill_word(call))*512);user[32:40]=b'alpha\0\0\0';user[64:72]=b'beta\0\0\0\0'
         value,packet,arena,after=unified.model_result(model,packet,bytes(user)+arena[4096:],state)
         returned=dict(regs,rax=value)
         registers=words(*(returned[n] for n in raw.RAW_ORDER),USER_RSP,0x202,0x43,0x3b,0x3b)

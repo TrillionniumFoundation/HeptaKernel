@@ -21,14 +21,15 @@ import vfs_newfstatat_support as component
 
 PUBLISHED_FRAME_SHA256 = '3e0c611cdab56650e32be10057f87fa53d790e419a4952299675e36f8f6b5778'
 LEADING_SLASH_FRAME_SHA256 = '6fd35cc325be8a932dc8383209f71a4d0f6046439ea9a4293671a828ba68159f'
+RESIDENT_CWD_FRAME_SHA256 = '40238d462ed8fc0390be7b966e11ac01a59b15e7b3e13e09b451ac1fbdeb3c0c'
 RETAINED_FRAME_SHA256 = '83e5e5b95b38e1d1293dc8a7ac5d1bfdd4e3613eb3d487fc3c41d36eb4776f41'
 RETAINED_CONTRACT_SHA256 = '4f2c62602e51e56f632b2b39a2b8359925eae7089cdcbe9f21c6b8e394c7f085'
 EXPECTED_PINS = {
     frame.PREVIOUS_AUTHOR: '9aec9b0350d2a8060e1d42bd5e0256fe16b184dccc004ff38815814e466a1dbf',
-    frame.COMPONENT_SOURCE: '3da42e312f657d793c0279b5121a57463341e751254ffa139faf2732f604f03d',
-    frame.COMPONENT_ABI: 'ca813fa57f93586db6805958a9167e5e43ef39fc66f11349892bbee85e729d6e',
-    frame.COMPONENT_AUTHOR: '55c5a73d79c218a47ecff22725601e1cd76270b091c89dcff4de01c94431cbcc',
-    frame.COMPONENT_SUPPORT: '98cac23c3dd1cc7a6f9972fb7ee6b7f02b56c78678d27b5d6b53a310bb3781f6',
+    frame.COMPONENT_SOURCE: 'a5f25131fc7ae9a755a32025e32e1797729cd999b4ff1680ec087f0fa14c76d4',
+    frame.COMPONENT_ABI: '35f7a838819ca381f07c0dbc8801d577bf90d59018cc2f501f03d862ad3c1f73',
+    frame.COMPONENT_AUTHOR: 'b7c2275ec083f8fa2df1d796193e330ca555d8d1df542766cd98c61db63dcd90',
+    frame.COMPONENT_SUPPORT: '01c0becfa4220a299ad31bd604a6a528ac7adfdc04f6e88585105fcdbba411d8',
 }
 UPDATED_CONTRACT_FIELDS = (
     ('source_sha256',), ('shape', 'bytes'), ('shape', 'blocks'),
@@ -57,12 +58,19 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
 
         return patch.object(Path, 'read_bytes', read_bytes)
 
+    def resident_cwd_frame(self):
+        result = component.author.undo_root_path_delta(self.source)
+        self.assertEqual(frame.sha(result), RESIDENT_CWD_FRAME_SHA256)
+        self.assertEqual(component.author.apply_root_path_delta(result), self.source)
+        return result
+
     def leading_slash_frame(self):
-        self.assertEqual(self.source.count(component.author.ENTRY), 1)
-        self.assertEqual(self.source.count(component.author.CWD_EMIT), 1)
+        resident = self.resident_cwd_frame()
+        self.assertEqual(resident.count(component.author.ENTRY), 1)
+        self.assertEqual(resident.count(component.author.CWD_EMIT), 1)
         self.assertEqual(self.functions['native_vfs_newfstatat'], component.author.ENTRY)
         self.assertEqual(self.functions['nfat_cwd_emit'], component.author.CWD_EMIT)
-        result = self.source.replace(component.author.ENTRY, component.author.PRE_CWD_ENTRY, 1)
+        result = resident.replace(component.author.ENTRY, component.author.PRE_CWD_ENTRY, 1)
         result = result.replace(component.author.CWD_EMIT, b'', 1)
         self.assertEqual(frame.sha(result), LEADING_SLASH_FRAME_SHA256)
         return result
@@ -122,17 +130,30 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
         self.assertEqual(self.functions['frame_path_metadata_select'], frame.SELECTOR)
 
     def test_only_cwd_entry_and_private_emitter_change_from_leading_frame(self):
+        resident = self.resident_cwd_frame()
+        resident_functions = frame.functions(resident)
         leading = self.leading_slash_frame()
         leading_functions = frame.functions(leading)
-        self.assertEqual(len(self.functions), 73)
-        self.assertEqual(set(self.functions) - set(leading_functions), {'nfat_cwd_emit'})
-        self.assertEqual(set(leading_functions) - set(self.functions), set())
+        self.assertEqual(len(resident_functions), 73)
+        self.assertEqual(set(resident_functions) - set(leading_functions), {'nfat_cwd_emit'})
+        self.assertEqual(set(leading_functions) - set(resident_functions), set())
         changed = [name for name in leading_functions
-                   if leading_functions[name] != self.functions[name]]
+                   if leading_functions[name] != resident_functions[name]]
         self.assertEqual(changed, ['native_vfs_newfstatat'])
-        retained = self.source.replace(component.author.ENTRY, b'', 1)
+        retained = resident.replace(component.author.ENTRY, b'', 1)
         retained = retained.replace(component.author.CWD_EMIT, b'', 1)
         self.assertEqual(retained, leading.replace(component.author.PRE_CWD_ENTRY, b'', 1))
+
+    def test_only_root_resolver_changes_from_resident_cwd_frame(self):
+        resident = self.resident_cwd_frame()
+        resident_functions = frame.functions(resident)
+        self.assertEqual(list(self.functions), list(resident_functions))
+        self.assertEqual(len(self.functions), 73)
+        changed = [name for name in self.functions
+                   if self.functions[name] != resident_functions[name]]
+        self.assertEqual(changed, ['nfat_path_resolve'])
+        self.assertEqual(self.source.replace(self.functions['nfat_path_resolve'], b'', 1),
+                         resident.replace(resident_functions['nfat_path_resolve'], b'', 1))
 
     def test_composition_matches_checked_in_source_and_abi(self):
         source, contract = frame.compose()

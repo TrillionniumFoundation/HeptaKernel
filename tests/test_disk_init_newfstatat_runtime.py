@@ -33,6 +33,9 @@ from test_x86_virtio_blk_legacy import QEMU_SHA256, artifact_manifest, command, 
 ROOT, MASK, sha, words = support.ROOT, support.MASK, support.sha, support.words
 IDENTITIES = {39: 1, 186: 1, 110: 0, 102: 0, 104: 0, 107: 0, 108: 0}
 CWD_LABELS = ('new-empty-at-fdcwd', 'new-empty-at-fdcwd-nul')
+ROOT_PATH_LABELS = ('new-root-single-ignore-dirfd', 'new-root-double-overlap',
+                    'new-root-seven-before-open', 'new-root-seven-full-fd')
+ROOT_PATH_FILL_WORD = int.from_bytes(b'///////\0', 'little')
 
 
 def resident_cwd_stat():
@@ -42,7 +45,7 @@ HIGH, EMPTY, ALLOWED = 0x13579bdf00000000, 0x1000, 0x7900
 STAT_NUMBERS = (4, 5, 6, 262)
 
 
-def plan(variant):
+def plan(variant, *, root_paths=False):
     base = support.COPY
     if variant == 'a':
         rows = [
@@ -142,6 +145,18 @@ def plan(variant):
         ]
     else:
         raise ValueError(variant)
+    if root_paths:
+        replacements = ({
+            'getpid': ('new-root-single-ignore-dirfd', 262, HIGH | 0xffffffff,
+                       base + 262, base + 512, 0),
+            'gettid': ('new-root-double-overlap', 262, 0, base + 261, base + 261, HIGH | ALLOWED),
+        } if variant == 'a' else {
+            'getpid': ('new-root-seven-before-open', 262, 8, base + 256, base + 3952, 0),
+            'getpid-high': ('new-root-seven-full-fd', HIGH | 262, 0,
+                           base + 256, base + 512, HIGH | ALLOWED),
+        })
+        assert all(sum(row[0] == label for row in rows) == 1 for label in replacements)
+        rows = [replacements.get(row[0], row) for row in rows]
     assert len(rows) <= 47
     result = []
     for index, (label, nr, rdi, rsi, rdx, r10) in enumerate(rows):
@@ -151,7 +166,10 @@ def plan(variant):
                                'new-32-leading-full-ignore-dirfd', 'new-leading-capture-limit',
                                'new-leading-flags-before-capture')
                 else 0 if label == 'new-last-byte-nul' else 0x51 + index)
-        result.append(dict(label=label, nr=nr, rdi=rdi, rsi=rsi, rdx=rdx, r10=r10, fill=fill))
+        call = dict(label=label, nr=nr, rdi=rdi, rsi=rsi, rdx=rdx, r10=r10, fill=fill)
+        if label in ROOT_PATH_LABELS:
+            call['fill_word'] = ROOT_PATH_FILL_WORD
+        result.append(call)
     return result
 
 
@@ -169,7 +187,9 @@ def expected_from_contents(contents, program):
         frame = words(*(registers[name] for name in support.raw.RAW_ORDER),
                       rip, 0x43, 0x202, support.USER_RSP, 0x3b)
         saved = words(*(registers[name] for name in support.raw.SAVED_ORDER))
-        page = bytearray(bytes([call['fill']]) * 4096)
+        fill_word = call.get('fill_word', int.from_bytes(bytes([call['fill']]) * 8, 'little'))
+        assert type(fill_word) is int and 0 <= fill_word <= MASK
+        page = bytearray(fill_word.to_bytes(8, 'little') * 512)
         page[32:40] = b'alpha\0\0\0'
         page[64:72] = b'beta\0\0\0\0'
         user = bytes(page)
@@ -249,10 +269,10 @@ def expected(fixture):
     return expected_from_contents(contents, fixture['program'])
 
 
-def pure_preflight():
+def pure_preflight(*, root_paths=False):
     reports = []
     for variant in ('a', 'b'):
-        program = dict(plan=plan(variant), symbols=dict(user_return=0x40000400))
+        program = dict(plan=plan(variant, root_paths=root_paths), symbols=dict(user_return=0x40000400))
         assert len(program['plan']) == 47
         assert len({call['label'] for call in program['plan']}) == 47
         wanted = expected_from_contents((b'A' * 2399, b'B' * 3073), program)
@@ -284,6 +304,11 @@ def pure_preflight():
         assert len(cwd_rows) == 1
         assert cwd_rows[0]['stat_record'] == resident_cwd_stat()
         assert cwd_rows[0]['state'] == cwd_rows[0]['before_state']
+        root_rows = [row for row in rows if row['label'] in ROOT_PATH_LABELS]
+        assert len(root_rows) == (2 if root_paths else 0)
+        for row in root_rows:
+            assert row['result'] == 0 and row['stat_record'] == resident_cwd_stat()
+            assert row['state'] == row['before_state']
         assert all(row['state'] == row['before_state'] for row in rows if row['metadata'])
         assert support.RESULT_OFFSET + len(program['plan']) * 160 <= 8192
         assert STAT_OBSERVATIONS_AT + len(program['plan']) * STAT_BYTES <= support.SCRATCH_OFFSET
@@ -331,11 +356,13 @@ def pure_preflight():
             stat_records=sum(row['stat_record'] is not None for row in rows),
             fixed_resident_cwd_requests=len(cwd_rows),
             fixed_resident_cwd_stat_hex=resident_cwd_stat().hex(),
+            absolute_root_path_requests=len(root_rows),
             newfstatat_results=dict(Counter(str(support.host.signed(row['result']))
                                            for row in rows if row['newfstatat'])),
             complete_stat_agreement_groups=agreements, exited=wanted['exited'],
             plan=program['plan']))
-    return dict(status='PASS', variants=reports, native_calls=0, guest_boots=0,
+    return dict(status='PASS', variants=reports, all_slash_root_path_scope=root_paths,
+                native_calls=0, guest_boots=0,
                 generated_programs=0, assembler_commands=0, actual_syscalls=0)
 
 
@@ -525,9 +552,14 @@ def observe(output, built, fixture, machine):
     cwd_requests = [row for row in at_requests if row['label'] in CWD_LABELS]
     assert len(cwd_requests) == 1
     assert cwd_requests[0]['stat_record'] == resident_cwd_stat()
+    root_requests = [row for row in at_requests if row['label'] in ROOT_PATH_LABELS]
+    assert len(root_requests) == (2 if program.get('all_slash_root_path_scope', False) else 0)
+    assert all(row['result'] == 0 and row['stat_record'] == resident_cwd_stat()
+               for row in root_requests)
     return dict(status='PASS', actual_syscalls=wanted['captures'], completed_returns=len(returned),
         newfstatat_calls=len(at_requests),
         fixed_resident_cwd_calls=len(cwd_requests),
+        absolute_root_path_calls=len(root_requests),
         fixed_resident_cwd_stat_hex=resident_cwd_stat().hex(),
         newfstatat_successes=sum(row['result'] == 0 for row in at_requests),
         newfstatat_errno_returns=sum(row['result'] != 0 for row in at_requests),
@@ -573,8 +605,9 @@ def run_case(output, case, args, built, frozen):
     save = lambda: support.write_json(output / 'report.json', report)
     try:
         program = support.user_program(output / 'program', frozen, case['variant'],
-            plan=plan(case['variant']), observe_stat_numbers=STAT_NUMBERS)
+            plan=plan(case['variant'], root_paths=args.root_paths), observe_stat_numbers=STAT_NUMBERS)
         program['newfstatat_variant'] = case['variant']
+        program['all_slash_root_path_scope'] = args.root_paths
         program['completion'] = ('terminal syscall observed externally' if case['variant'] == 'b' else
                                  'user-owned pause loop observed externally; no kernel completion service')
         support.write_json(output / 'program/program.json', program)
@@ -602,7 +635,7 @@ def run_case(output, case, args, built, frozen):
 
 def planned_totals(preflight):
     variants = preflight['variants']
-    return dict(planned_boots=4,
+    totals = dict(planned_boots=4,
         planned_captures=2 * sum(row['planned_captures'] for row in variants),
         planned_returns=2 * sum(row['planned_returns'] for row in variants),
         planned_newfstatat_requests=2 * sum(row['newfstatat_requests'] for row in variants),
@@ -610,11 +643,16 @@ def planned_totals(preflight):
         planned_fixed_resident_cwd_requests=2 * sum(row['fixed_resident_cwd_requests'] for row in variants),
         planned_stat_records=2 * sum(row['stat_records'] for row in variants),
         planned_complete_stat_bytes=2 * STAT_BYTES * sum(row['stat_records'] for row in variants))
+    if preflight['all_slash_root_path_scope']:
+        totals['planned_absolute_root_path_requests'] = 2 * sum(
+            row['absolute_root_path_requests'] for row in variants)
+    return totals
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pure-model-only', action='store_true')
+    parser.add_argument('--root-paths', action='store_true')
     for name in ('runtime-report', 'qemu', 'qemu-binary'):
         parser.add_argument('--' + name, type=Path)
     parser.add_argument('--output', type=Path, required=True)
@@ -627,6 +665,7 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema='heptakernel.disk-init-newfstatat-runtime.v1', status='FAIL', output=str(output),
         newfstatat_runtime_qualified=False, fixed_resident_cwd_runtime_qualified=False,
+        all_slash_root_path_scope=args.root_paths, all_slash_root_path_runtime_qualified=False,
         single_init_process=True, fixed_user_window=True,
         metadata_numbers=list(STAT_NUMBERS), user_stat_snapshot_bytes=STAT_BYTES,
         syscall_262_output_register='rdx', syscall_262_output_plan_offset=24,
@@ -636,7 +675,7 @@ def main():
         intermediate_kernel_state_observation=False, full_linux_acceptance='HOLD', results=[])
     save = lambda: support.write_json(output / 'report.json', report)
     try:
-        report['pure_preflight'] = pure_preflight()
+        report['pure_preflight'] = pure_preflight(root_paths=args.root_paths)
         report['planned_totals'] = planned_totals(report['pure_preflight'])
         support.write_json(output / 'pure-preflight.json', report['pure_preflight'])
         for row in report['pure_preflight']['variants']:
@@ -697,7 +736,7 @@ def main():
             assert len(report['results']) == 4
             assert len({row['runtime_image']['sha256'] for row in report['results']}) == 1
             fields = ('actual_syscalls', 'completed_returns', 'newfstatat_calls', 'newfstatat_successes',
-                      'fixed_resident_cwd_calls',
+                      'fixed_resident_cwd_calls', 'absolute_root_path_calls',
                       'newfstatat_errno_returns', 'path_stat_calls', 'stat_calls', 'lstat_calls',
                       'fstat_calls', 'metadata_calls', 'successful_stat_records', 'complete_stat_bytes_compared',
                       'path_stat_errno_returns', 'full_return_register_bytes_compared', 'terminal_calls',
@@ -710,8 +749,10 @@ def main():
                     ('metadata_calls', 'planned_metadata_requests'), ('successful_stat_records', 'planned_stat_records'),
                     ('complete_stat_bytes_compared', 'planned_complete_stat_bytes')):
                 assert totals[actual] == planned[expected_key], (actual, totals[actual], planned[expected_key])
+            assert totals['absolute_root_path_calls'] == planned.get('planned_absolute_root_path_requests', 0)
             report.update(status='PASS', newfstatat_runtime_qualified=True,
                 fixed_resident_cwd_runtime_qualified=True, boots=4, **totals,
+                all_slash_root_path_runtime_qualified=args.root_paths,
                 all_sources_tools_runtime_and_disks_reread=True, artifact_manifest=artifact_manifest(output))
             original.verify_inputs(report)
     except BaseException as error:
@@ -725,7 +766,7 @@ def main():
         summary.update(report['planned_totals'], native_calls=0, guest_boots=0, generated_programs=0)
     else:
         summary.update({name: report[name] for name in ('boots', 'actual_syscalls', 'completed_returns',
-                       'newfstatat_calls', 'fixed_resident_cwd_calls',
+                       'newfstatat_calls', 'fixed_resident_cwd_calls', 'absolute_root_path_calls',
                        'successful_stat_records', 'complete_stat_bytes_compared')})
     print(json.dumps(summary, sort_keys=True))
 

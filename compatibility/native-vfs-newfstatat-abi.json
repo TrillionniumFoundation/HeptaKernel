@@ -318,6 +318,20 @@
     "virtual_base": 6291456
   },
   "pathname": {
+    "absolute_root_path": {
+      "dirfd_ignored": true,
+      "inode": 3,
+      "metadata": "cwd_metadata",
+      "namespace_checked": true,
+      "pin_writer_and_output_checked": true,
+      "requires_at_empty_path": false,
+      "result": 0,
+      "selected_before_canonical_inode_addressing": true,
+      "slash_count_range": [
+        1,
+        63
+      ]
+    },
     "absolute_unsupported_syntax_ignores_invalid_or_regular_dirfd": true,
     "empty_fast_path": {
       "bad_fd_result": -9,
@@ -341,10 +355,11 @@
     },
     "empty_without_flag_result": -2,
     "first_nul_is_empty_only_with_at_empty_path": true,
+    "internal_or_trailing_slash_or_dot_or_dotdot_result": -95,
     "leading_slash_scan": {
       "bound": "captured pathname length",
       "maximum_additional_reads": 62,
-      "only_slashes_result": -95,
+      "only_slashes_result": 0,
       "reads_nul": false,
       "remaining_checked_before_load": true,
       "remaining_strictly_decreases": true
@@ -362,7 +377,6 @@
     "null_without_flag_result": -14,
     "page_end_before_64_and_before_nul_result": -14,
     "pathname_null_is_empty_only_with_at_empty_path": true,
-    "root_only_internal_or_trailing_slash_or_dot_or_dotdot_result": -95,
     "scan_limit_checked_before_next_page_boundary": true,
     "successful_nonempty_name_bytes": [
       1,
@@ -405,11 +419,22 @@
       "retained capture error",
       "complete dynamic namespace",
       "empty-negative-dirfd or nonempty dirfd/path-form decision",
-      "bounded leading-slash collapse, component syntax and inode lookup for nonempty names",
+      "bounded leading-slash collapse selects all-slash root or checks component syntax and inode lookup",
       "execution pin",
       "absence of active executable writer",
       "complete output interval",
       "read current regular inode size or select immutable resident root and publish exact stat bytes"
+    ],
+    "root_path": [
+      "normal low32 flags mask 0x7900",
+      "retained capture error",
+      "complete dynamic namespace",
+      "absolute pathname ignores dirfd",
+      "bounded all-slash exhaustion selects fixed resident root",
+      "execution pin",
+      "absence of active executable writer",
+      "complete output interval",
+      "publish immutable resident root without canonical inode addressing"
     ]
   },
   "private_path_reader": {
@@ -442,6 +467,7 @@
     "pathname": 32
   },
   "resident_root": {
+    "all_slash_absolute_root_supported": true,
     "caller_supplies_namespace_snapshot_of_this_root": true,
     "canonical_inode_ids": [
       1,
@@ -461,8 +487,9 @@
     "namespace_rows": 2,
     "no_additional_state_bytes": true,
     "no_fd_or_ofd_representation": true,
-    "nonempty_path_policy_unchanged": true,
+    "nonempty_path_policy_unchanged": false,
     "owner": "resident filesystem namespace owner; object defined by this component contract",
+    "regular_component_policy_unchanged": true,
     "selected_before_canonical_inode_addressing": true,
     "stat_device": 1,
     "stat_identity_outside_canonical_inode_slots": true,
@@ -479,6 +506,7 @@
   "schema": "heptakernel.native-vfs-newfstatat-abi.v2",
   "scope": {
     "actual_user_memory_transport": false,
+    "all_slash_absolute_root": true,
     "at_empty_path_directory_metadata": true,
     "at_empty_path_regular_fd": true,
     "directory_fds": false,
@@ -501,10 +529,10 @@
     "syscall_execution": false
   },
   "shape": {
-    "blocks": 143,
+    "blocks": 144,
     "functions": 27,
-    "operation_and_terminator_lines": 792,
-    "source_bytes": 56536
+    "operation_and_terminator_lines": 794,
+    "source_bytes": 56635
   },
   "source": "src/x86_vfs_newfstatat.hepta",
   "source_lineage": {
@@ -518,10 +546,11 @@
       "pst_path_resolve": {
         "adaptations": [
           "private function and call names",
-          "bounded leading-slash collapse after unchanged pathname capture"
+          "bounded leading-slash collapse after unchanged pathname capture",
+          "all-slash absolute exhaustion selects immutable resident root inode 3"
         ],
-        "adapted_bytes": 6497,
-        "adapted_sha256": "52760274f408889126b7c405584a3948c221b02780095c8816c98be68bd9f29b",
+        "adapted_bytes": 6596,
+        "adapted_sha256": "472bafff1df7ea883d871d7fcb84cbd9dac0d6eefb55f5d424fc6c9aca958277",
         "functional_semantics_changed": true,
         "inverse_restores_complete_body": true,
         "original_bytes": 5216,
@@ -790,10 +819,29 @@
         "private_name": "nfat_write_word"
       }
     },
+    "root_path_increment": {
+      "added_functions": 0,
+      "base_abi_sha256": "ca813fa57f93586db6805958a9167e5e43ef39fc66f11349892bbee85e729d6e",
+      "base_commit": "b83547170fa662664b949d0a1e85c1751815fe98",
+      "base_resolver_sha256": "52760274f408889126b7c405584a3948c221b02780095c8816c98be68bd9f29b",
+      "base_source_sha256": "3da42e312f657d793c0279b5121a57463341e751254ffa139faf2732f604f03d",
+      "complete_inverse_restores_base": true,
+      "delta_after_sha256": "0054d1ed3097f506332a030c2dccc98f1fa589ff7dda1403cf4549d4296910b4",
+      "delta_before_sha256": "a3b1fac4ca3315c909427ed8a09fd5a8de7b3dcfbe3176238b2f16a9fad58791",
+      "inverse": "replace ROOT_PATH_AFTER with ROOT_PATH_BEFORE exactly once",
+      "inverse_order": [
+        "root-path",
+        "resident-cwd",
+        "leading-slashes"
+      ],
+      "modified_function": "nfat_path_resolve",
+      "new_resolver_sha256": "472bafff1df7ea883d871d7fcb84cbd9dac0d6eefb55f5d424fc6c9aca958277",
+      "unchanged_function_count": 26
+    },
     "source": "src/x86_vfs_path_stat.hepta",
     "source_sha256": "50f20db8d2b603d8c49c237c76117e7edac6d97dff703c7460f021639a26ccf0"
   },
-  "source_sha256": "3da42e312f657d793c0279b5121a57463341e751254ffa139faf2732f604f03d",
+  "source_sha256": "a5f25131fc7ae9a755a32025e32e1797729cd999b4ff1680ec087f0fa14c76d4",
   "state": {
     "active_executable_writer_is_invalid_state": true,
     "bytes": 9024,

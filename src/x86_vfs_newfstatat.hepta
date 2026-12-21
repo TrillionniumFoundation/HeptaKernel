@@ -764,7 +764,10 @@ block start(start_q:readbuf,start_u:mutbuf,start_length:u64)
 block leading_slashes(slashes_q:readbuf,slashes_u:mutbuf,slashes_offset:u64,slashes_length:u64)
   slashes_zero:u64 = const() {"value":0}
   slashes_more:bool = compare.ne(slashes_length,slashes_zero)
-  branch slashes_more leading_slash_byte(slashes_q,slashes_u,slashes_offset,slashes_length) unsupported()
+  branch slashes_more leading_slash_byte(slashes_q,slashes_u,slashes_offset,slashes_length) absolute_root()
+block absolute_root()
+  absolute_root_inode:u64 = const() {"value":3}
+  ret(absolute_root_inode)
 block leading_slash_byte(slash_byte_q:readbuf,slash_byte_u:mutbuf,slash_byte_offset:u64,slash_byte_length:u64)
   slash_byte_index:usize = int.cast(slash_byte_offset) {"mode":"wrap"}
   slash_byte_value:u8 = buffer.load(slash_byte_u,slash_byte_index)

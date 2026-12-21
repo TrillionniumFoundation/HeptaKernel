@@ -10,6 +10,9 @@ queries through an existing regular-file descriptor publish the retained
 The current candidate also defines one fixed resident-root cwd for an empty
 pathname with `AT_FDCWD` and `AT_EMPTY_PATH`; it adds neither a directory slot
 to canonical state nor mounted-filesystem metadata.
+The optional all-slash root increment selects that same immutable identity
+for a captured absolute pathname of 1..63 slashes. Its `--root-paths` guest
+plan has offline checks only and no native or guest execution credit.
 
 **The 2026-12-12 source-bound attachment passed its native frame and guest campaigns.**
 Its historical final matrix contains **30 boots, 890 syscall captures and
@@ -19,7 +22,7 @@ entries and 39,206,176 complete-root bytes compared**. The
 binds these results, the frozen image and the retained earlier attempts.
 Whole-Linux acceptance remains **HOLD**.
 
-Those frozen images and all historical execution counts below contain the
+Those 2026-12-12 frozen images and the historical matrices below contain the
 earlier single-leading-slash owner, whose standalone source SHA-256 is
 `29888358f277e9fc003a1cb78fb355064d1efbd82358f6a67b5cbbd3bebcad6e`.
 They do not qualify component candidate
@@ -37,6 +40,9 @@ campaign. The [stat/lstat runtime document](native-disk-init-path-stat.md)
 likewise records the earlier image and its own execution counts.
 
 ## Current bounded test plan: expected results only
+
+This section describes the unchanged default plan, with `root_paths=False`.
+The optional `--root-paths` replacements and their separate totals follow below.
 
 The [focused runtime test](../tests/test_disk_init_newfstatat_runtime.py)
 changes the existing `new-double-leading` expectation from `-95` to success
@@ -107,6 +113,145 @@ packet publication, every unchanged context region and the final RAX result.
 They cover NULL/NUL paths, overlap, the last valid output interval, full and
 empty descriptor tables, varied epochs and file sizes, refusal precedence,
 stopped processes and capture errors. They execute no HIA or guest code.
+
+## Optional all-slash root campaign: preparation only
+
+The focused runtime entry accepts `--root-paths`, selecting
+`plan(variant, root_paths=True)` and `pure_preflight(root_paths=True)`.
+Omitting the option preserves the published default cwd plan; the
+[root integration contract](../tests/test_newfstatat_root_path_integration.py)
+checks both default plan hashes and the exact two changed rows per variant.
+The added scope is bounded root metadata. All other file, cwd, refusal and
+lifetime rows retain their positions and inputs.
+
+The option replaces two identity queries in each variant without adding a
+row. Each variant still has 47 captures; A has 47 returns and B has 46 plus
+its retained nonreturning terminal cleanup. PC and Q35 retain the same four
+planned boots. Return and stat storage still end at 8032 and 14960 respectively,
+within the existing boundaries.
+
+In the table, pathname and output offsets are relative to `COPY=0x600000`.
+`HIGH=0x13579bdf00000000` and `ALLOWED=0x7900` retain their existing meanings.
+Every added request expects result zero and the same complete 144-byte
+immutable resident-root record as the cwd requests above.
+
+| Variant / replaced identity | Root label | Path offset / captured name | Dirfd and flags | Output offset |
+| --- | --- | --- | --- | ---: |
+| A / `getpid` | `new-root-single-ignore-dirfd` | 262 / `/` | `HIGH \| 0xffffffff` has signed-low32 dirfd -1; flags 0 | 512 |
+| A / `gettid` | `new-root-double-overlap` | 261 / `//` | Live regular-file dirfd 0; flags `HIGH \| ALLOWED` | 261, overlapping pathname |
+| B / `getpid` | `new-root-seven-before-open` | 256 / `///////` | Dirfd 8 before any open; flags 0 | 3952, last valid interval |
+| B / `getpid-high` | `new-root-seven-full-fd` | 256 / `///////` | Dirfd 0 with all eight slots occupied; flags `HIGH \| ALLOWED` | 512 |
+
+The last request retains a high-bit syscall number, `HIGH | 262`. All four
+absolute paths ignore signed-low32 dirfd. Flags 0 exercise root selection
+without `AT_EMPTY_PATH`; the allowed-mask cases retain it and the other
+admitted bits. The offline frame contract covers every slash length 1..63;
+the planned guest rows specifically cover lengths 1, 2 and 7.
+
+Each selected row sets `fill_word=int.from_bytes(b'///////\0', 'little')`.
+The [fixture support](../tests/disk_init_runtime_support.py) still encodes
+`syscall-plan.bin` as six little-endian u64 words per row, or 48 bytes.
+The sixth word supplies seven slash bytes and one NUL; the existing guest
+`rep stosq` repeats it 512 times across the 4096-byte user page. The retained
+`alpha` and `beta` writes at offsets 32 and 64 do not touch these root paths
+at offsets 256..263. Rows without `fill_word` retain their original repeated
+single-byte fill encoding. No assembly-template or kernel change is needed
+for this input encoding.
+
+### Independent expectations and root ownership
+
+Only the input fill encoding is shared. `expected_from_contents` constructs
+its own initial page from the requested fill bytes and retained filename
+overlays, then applies the independent Python frame/component oracle before
+execution. The integration contract also packs the root record independently,
+including the 32-bit mode field. Kernel/native return values, guest return
+records and observed metadata never supply expected results.
+
+The selected root is immutable metadata identity 3, outside the two canonical
+file-inode slots. The HIA metadata branch dispatches to `nfat_cwd_emit` before
+regular-file inode addressing: `768 + (3 - 1) * 4112` would otherwise reach
+`PIN=8992`, and the following size read would consume the epoch at 9000.
+The root branch performs neither access as inode metadata. Canonical graph,
+namespace, execution-pin, active-writer and output checks remain in force;
+root selection does not bypass them. No inode slot, OFD or directory
+descriptor is allocated, and file sizes, FD occupancy and pin epoch do not
+change the root record.
+
+This increment admits only a successfully captured all-slash absolute name
+within the existing 64-byte capture bound: 1..63 slashes followed by NUL.
+It adds no general directory objects, path traversal or mount resolution.
+Dot/dot-dot components and internal or trailing separators after a regular
+name remain unsupported. A run of 64 nonzero slash bytes still returns
+`ENAMETOOLONG`; a user-window boundary reached before NUL still returns
+`EFAULT`.
+
+### Planned totals and separate execution evidence
+
+These totals count both variants on PC and Q35. Metadata requests include
+syscalls 4, 5, 6 and 262; each successful stat record is 144 bytes.
+
+| Planned quantity | Default cwd plan | `--root-paths` plan |
+| --- | ---: | ---: |
+| Boots | 4 | 4 |
+| Syscall captures | 188 | 188 |
+| Completed returns | 186 | 186 |
+| Newfstatat requests | 106 | 114 |
+| Metadata requests | 132 | 140 |
+| Fixed resident-cwd requests | 4 | 4 |
+| Absolute all-slash root requests | 0 | 8 |
+| Successful stat records | 88 | 96 |
+| Complete stat bytes | 12,672 | 13,824 |
+
+The eight added root requests replace eight identity captures across the
+four planned boots; they do not increase capture or return counts.
+**The new all-slash root increment has zero native calls, zero guest boots
+and zero actual syscalls.** Pure preparation also reports zero generated
+programs and zero assembler commands. The campaign report keeps
+`all_slash_root_path_runtime_qualified=false` until a fresh source-bound guest
+execution passes its complete observer; selecting the option or passing
+preflight does not grant that qualification.
+
+Separately, the parent has read back the frozen
+`b83547170fa662664b949d0a1e85c1751815fe98` cwd campaign: **four actual boots,
+188 captures, 186 returns, 106 newfstatat requests, four cwd queries and
+88 successful stat records, comprising 12,672 bytes**. Those completed counts
+belong to the old cwd source, whose nonempty slash-only paths were refused.
+They provide no execution credit for the changed root source, its changed
+frame or this opt-in plan. The historical matrices below retain their own
+source boundaries and are not increased by either these planned root totals
+or a transfer of the b835 results.
+
+### Pure reproduction without campaign artifacts
+
+Run from the repository root. Calling the pure functions directly avoids the
+CLI's output-directory and source-snapshot writes:
+
+```sh
+PYTHONPATH=tests python3 -B - <<'PY'
+import json
+import test_disk_init_newfstatat_runtime as guest
+
+for root_paths in (False, True):
+    preflight = guest.pure_preflight(root_paths=root_paths)
+    activity = {name: preflight[name] for name in
+                ('native_calls', 'guest_boots', 'generated_programs',
+                 'assembler_commands', 'actual_syscalls')}
+    print(json.dumps(dict(root_paths=root_paths, status=preflight['status'],
+                          planned_totals=guest.planned_totals(preflight),
+                          execution=activity), sort_keys=True))
+PY
+
+python3 -B -m unittest discover -s tests \
+  -p 'test_newfstatat_root_path_integration.py' -v
+```
+
+The documentation check returned `PASS` for both preflights with the exact
+totals above and all five execution/activity counters zero. The integration
+contract ran **10 tests, all passing**. These checks generate no user program,
+invoke no assembler or compiler, and execute no HIA, guest or QEMU code.
+For a future source-bound guest execution, add `--root-paths` to the explicit
+focused-runtime invocation below using a separately qualified current image
+and a fresh campaign directory. No such execution is credited here.
 
 ## Frame routing and register contract
 
@@ -187,7 +332,11 @@ live regular-file descriptor returns `ENOTDIR` before the relative path-form
 check. With `AT_EMPTY_PATH` and a negative descriptor, an empty path reaches
 the normal checks: `AT_FDCWD` selects the fixed resident cwd, and another negative
 descriptor returns `EBADF`. Slash-only paths, internal or trailing
-separators, dot and dot-dot forms remain bounded `EOPNOTSUPP` cases. A missing name or
+separators, dot and dot-dot forms were bounded `EOPNOTSUPP` cases in the
+earlier frozen cwd source. The current root increment accepts captured
+absolute all-slash names as the fixed resident root, ignores dirfd and does
+not require `AT_EMPTY_PATH`. Internal or trailing separators after a regular
+name, dot and dot-dot forms remain `EOPNOTSUPP` cases. A missing name or
 empty path without the empty-path flag returns `ENOENT`; NULL without that
 flag returns `EFAULT`. The scan stops at 64 bytes: no NUL within that bound
 returns `ENAMETOOLONG`, while reaching the fixed user-window boundary first
@@ -196,7 +345,9 @@ returns `EFAULT`.
 Every leading slash counts toward that capture bound. Only after successful
 capture does the resolver skip further leading slashes; it checks remaining
 length before each read and strictly decreases it on each loop back-edge.
-A slash-only path remains a pathname refusal even with `AT_EMPTY_PATH`.
+The root increment changes only successful all-slash exhaustion from the
+earlier `EOPNOTSUPP` result to inode 3; it does not enlarge the capture bound
+or change the retained empty-path, regular-file or refusal rules.
 
 All pathname reads and metadata selection finish before the first output
 store, so pathname/output overlap is supported. Queries preserve descriptor

@@ -98,8 +98,13 @@ def binding():
     assert contract['pathname']['leading_slashes_collapsed']
     assert contract['pathname']['leading_slash_scan']==dict(bound='captured pathname length',
         maximum_additional_reads=62,remaining_checked_before_load=True,
-        remaining_strictly_decreases=True,reads_nul=False,only_slashes_result=-95)
-    assert contract['pathname']['root_only_internal_or_trailing_slash_or_dot_or_dotdot_result']==-95
+        remaining_strictly_decreases=True,reads_nul=False,only_slashes_result=0)
+    assert contract['pathname']['absolute_root_path']==dict(slash_count_range=[1,63], result=0,
+        inode=3, dirfd_ignored=True, requires_at_empty_path=False, namespace_checked=True,
+        metadata='cwd_metadata', selected_before_canonical_inode_addressing=True,
+        pin_writer_and_output_checked=True)
+    assert contract['pathname']['internal_or_trailing_slash_or_dot_or_dotdot_result']==-95
+    assert 'root_only_internal_or_trailing_slash_or_dot_or_dotdot_result' not in contract['pathname']
     assert 'one_optional_leading_slash' not in contract['pathname']
     assert contract['closed_graph']==dict(objects=1,abi_records=1,rel32_calls=0,
         native_gate_capacity=24,imports=0,ordinary_contract=1)
@@ -111,7 +116,8 @@ def binding():
     assert root['immutable'] and root['clockless'] and root['caller_supplies_namespace_snapshot_of_this_root']
     assert root['stat_identity_outside_canonical_inode_slots'] and root['selected_before_canonical_inode_addressing']
     assert root['no_fd_or_ofd_representation'] and root['no_additional_state_bytes']
-    assert root['nonempty_path_policy_unchanged'] and not root['mounted_ext2_identity_or_metadata']
+    assert not root['nonempty_path_policy_unchanged'] and not root['mounted_ext2_identity_or_metadata']
+    assert root['regular_component_policy_unchanged'] and root['all_slash_absolute_root_supported']
     assert not root['cwd_changes_supported']
     assert tuple(metadata[name] for name in
         ('device','inode','nlink','mode','uid','gid','rdev','size','blksize','blocks'))==(
@@ -120,6 +126,7 @@ def binding():
     assert metadata['timestamps_and_padding_and_reserved_zero']
     assert metadata['metadata_is_component_defined_not_observed_ext2']
     assert contract['scope']['fixed_resident_cwd_only'] and contract['scope']['at_empty_path_directory_metadata']
+    assert contract['scope']['all_slash_absolute_root']
     assert not any(contract['scope'][name] for name in
         ('directory_fds','mutable_cwd','mounted_ext2_metadata','general_directory_traversal'))
     assert contract['refusal_preserves_all_roots'] and contract['success_preserves_request_and_complete_state']
@@ -149,6 +156,14 @@ def binding():
     assert contract['source_lineage']['modified_helper_count']==1
     assert set(contract['source_lineage']['modified_helpers'])=={'pst_path_resolve'}
     assert contract['source_lineage']['modified_helpers']['pst_path_resolve']['functional_semantics_changed']
+    root_increment=contract['source_lineage']['root_path_increment']
+    before_root=author.undo_root_path_delta(source)
+    assert sha(before_root)==author.ROOT_PATH_BASE_SOURCE_SHA256==root_increment['base_source_sha256']
+    assert sha(author.functions(before_root)['nfat_path_resolve'])==author.ROOT_PATH_BASE_RESOLVER_SHA256
+    assert author.apply_root_path_delta(before_root)==source
+    assert root_increment['unchanged_function_count']==26 and root_increment['added_functions']==0
+    assert root_increment['inverse_order']==['root-path','resident-cwd','leading-slashes']
+    assert root_increment['complete_inverse_restores_base']
     assert contract['linux_reference']['commit']==author.LINUX_COMMIT
     return dict(source=identity(SOURCE),abi=identity(ABI),author=identity(AUTHOR),contract=contract,
         complete_recomposition_byte_identical=True,
