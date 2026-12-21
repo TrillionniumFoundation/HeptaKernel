@@ -1,5 +1,23 @@
 # Isolate the typed kernel-buffer stack observer
 
+## Current canonical checker binding
+
+The source-separation record below describes the 2026-12-14 release. The
+canonical boot checker subsequently changed in
+fba02a1034d27ef17ffe0278192a88a1589c9903 to bind both objdump REP renderings
+to the same four exact instruction encodings. Current qualifications pin its
+33,004-byte SHA256
+5a91d2da50399ad05544a6dc4bb3982d6e9255ecf958be374f3b9f6fe840b0bb.
+
+The independent typed observer remains byte-identical to its archived
+32,792-byte source and keeps SHA256
+9d81104685c9f4e2b95bd7b0274f88244bbae1f1aa91cb7add4101aed30bab49.
+Current reports record the reviewed canonical commit and set
+legacy_stack_checker_byte_identical_to_released to false. They preserve the
+original compiler, capacity, stack-policy and object checks. Historical
+archives and released source locks keep their original bytes and identities.
+
+
 ## Concrete integration failure
 
 Main source `186f95939a37f129497d0369aee9e545f5a87870` changed

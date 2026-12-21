@@ -41,7 +41,9 @@ SOURCE_ALIASES = {
     "project/tools/check_hia_kernel_buffer_stack.py":
         "project/tools/check_disk_init_boot_stack.py",
 }
-LEGACY_CHECKER_SHA256 = "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37"
+# Canonical checker reviewed at fba02a1034d27ef17ffe0278192a88a1589c9903:
+# exact REP byte/rendering binding; independent archived typed pins are unchanged.
+LEGACY_CHECKER_SHA256 = "5a91d2da50399ad05544a6dc4bb3982d6e9255ecf958be374f3b9f6fe840b0bb"
 sha, identity = native.sha, native.identity
 
 

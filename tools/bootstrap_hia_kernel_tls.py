@@ -95,7 +95,9 @@ SCHEMA = 'heptakernel.kernel-tls-qualification.v1'
 PROFILE_PATH = ROOT / 'compatibility/hia-kernel-tls-profile.json'
 TYPED_CHECKER_SHA = '5ca7c09a8a166efbf10928fa3de535ea7379de6705738e9b48a2070ecedcd895'
 PRIOR_CHECKER_SHA = '9d81104685c9f4e2b95bd7b0274f88244bbae1f1aa91cb7add4101aed30bab49'
-LEGACY_CHECKER_SHA = 'bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37'
+# Canonical checker reviewed at fba02a1034d27ef17ffe0278192a88a1589c9903:
+# exact REP byte/rendering binding; independent archived typed pins are unchanged.
+LEGACY_CHECKER_SHA = '5a91d2da50399ad05544a6dc4bb3982d6e9255ecf958be374f3b9f6fe840b0bb'
 LOWERINGS = {'fs': bytes.fromhex('31c08ee0'),
              'gs': bytes.fromhex('31c00f01f88ee80faef00f01f8')}
 SCOPE = dict(

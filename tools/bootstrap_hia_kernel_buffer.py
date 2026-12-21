@@ -254,7 +254,8 @@ def run(args):
     legacy_checker = ROOT / 'tools/check_disk_init_boot_stack.py'
     assert Path(stack.__file__).resolve() == isolated_checker
     assert sha(isolated_checker.read_bytes()) == '9d81104685c9f4e2b95bd7b0274f88244bbae1f1aa91cb7add4101aed30bab49'
-    assert sha(legacy_checker.read_bytes()) == 'bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37'
+    # Canonical REP decoding reviewed at fba02a1034d27ef17ffe0278192a88a1589c9903.
+    assert sha(legacy_checker.read_bytes()) == '5a91d2da50399ad05544a6dc4bb3982d6e9255ecf958be374f3b9f6fe840b0bb'
     upstream_root = args.upstream.resolve()
     assert subprocess.check_output(['git', '-C', str(upstream_root), 'rev-parse', 'HEAD'], text=True).strip() == PIN
     assert subprocess.check_output(['git', '-C', str(upstream_root), 'status', '--porcelain', '--untracked-files=normal']) == b''
@@ -323,7 +324,8 @@ def run(args):
     result = dict(schema='heptakernel.kernel-buffer-qualification.v1', status='PASS', profile=overlay.PROFILE,
         compiler=identity(compiler), stages=stages, candidate_shape=shape, upstream_commit=PIN,
         isolated_stack_checker=identity(isolated_checker), legacy_stack_checker=identity(legacy_checker),
-        legacy_stack_checker_byte_identical_to_released=True,
+        legacy_stack_checker_byte_identical_to_released=False,
+        legacy_stack_checker_reviewed_commit="fba02a1034d27ef17ffe0278192a88a1589c9903",
         all_four_native_compilers_byte_identical=True, source_inputs=inputs, complete_source_input_readback=True,
         preserved=preserved, normal_subjects=subjects, compiler_refusals=refusals, tools=tool_ids,
         instruction_capacity=11000, workspace_bytes=2097152, function_capacity=192, block_capacity=2048,

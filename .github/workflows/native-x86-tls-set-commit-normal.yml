@@ -81,6 +81,11 @@ jobs:
           /usr/bin/qemu-system-x86_64 --version > build/tls-set-environment/qemu-version.txt
           sha256sum /usr/bin/qemu-system-x86_64 > build/tls-set-environment/qemu-sha256.txt
           dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 binutils > build/tls-set-environment/packages.txt
+      - name: Reject changed seed source and saved archive identities
+        run: |
+          python3 -I -S -B tests/test_x86_tls_seed_archive_binding.py \
+            --release-checkout .toolchain/tls-set-seed-source \
+            --output build/tls-set-seed-controls
       - name: Reread every archive member and retain the exact seed compiler
         run: |
           python3 -I -S -B tools/prepare_x86_tls_snapshot_compiler.py \
@@ -128,6 +133,7 @@ jobs:
         with:
           name: native-kernel-tls-set-${{ github.sha }}
           path: |
+            build/tls-set-seed-controls
             build/tls-set-seed
             build/tls-set-kernel-compiler
             build/tls-set-producer

@@ -31,8 +31,10 @@ SHAPE = dict(functions=144, blocks=2023, ops=10579)
 OBJECT_SHA256 = "5003864fe6c4543e10da670a7b4826e27715aa6dc7ca2a0934336ab3c4d0b75a"
 TEXT_SHA256 = "764f42edf457f43b72b23b9bebb084b1436fb5b1e499c41d85609b558af3ebd0"
 METADATA_SHA256 = "df480a8e63f7d47a5139e71a7a5495556f7ef0d2777c76bec8d48fba619a695b"
+# Canonical checker reviewed at fba02a1034d27ef17ffe0278192a88a1589c9903:
+# exact REP byte/rendering binding; independent archived typed pins are unchanged.
 CHECKERS = {
-    "tools/check_disk_init_boot_stack.py": "bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37",
+    "tools/check_disk_init_boot_stack.py": "5a91d2da50399ad05544a6dc4bb3982d6e9255ecf958be374f3b9f6fe840b0bb",
     "tools/check_hia_kernel_buffer_stack.py": "9d81104685c9f4e2b95bd7b0274f88244bbae1f1aa91cb7add4101aed30bab49",
     "tools/check_hia_kernel_tls_stack.py": "5ca7c09a8a166efbf10928fa3de535ea7379de6705738e9b48a2070ecedcd895",
 }
@@ -52,6 +54,7 @@ def source_paths(upstream):
                and ".." not in Path(n).parts for n in declared)
     paths = producer.source_paths(upstream) | normal.source_paths() | seed_support.source_paths() | {
         Path(__file__).resolve(), WORKFLOW, DOC,
+        ROOT / "tests/test_x86_tls_seed_archive_binding.py",
         Path(original_kernel.__file__).resolve(), original_kernel.LOCK,
         contract, upstream / "examples/hia_bootstrap/selfhost.hepta",
         upstream / "docs/HIA_SELFHOST_CORE_SUPPORT.json",
