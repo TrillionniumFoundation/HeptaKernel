@@ -204,6 +204,37 @@ class OwnedSelectionTests(unittest.TestCase):
         return [argument for name in support.REPORT_NAMES[:4]
                 for argument in ('--' + name.replace('_', '-') + '-report', str(self.paths[name]))]
 
+    def add_native_stop_report_records(self):
+        """Real activation-record shape with synthetic, never-executed objects."""
+        owner = support.original_owner.base.activation_owner
+        relative, export, _ = owner.ENTRIES['stop_report']
+        source = support.ROOT / relative
+        copy_path = self.save('stop-source.hepta', source.read_bytes())
+        compiler = self.save('stop-compiler', b'synthetic compiler receipt; never executed')
+        native = self.save('stop-native.o', encoded_object({'f0': ([], 1, 30, 0)}, {}, contract=None))
+        named = self.save('stop-named.o', encoded_object({export: ([], 1, 30, 0)}, {}, contract=None))
+        row = dict(adaptation='public ELF symbol name only', compiler=binding.identity(compiler),
+            empty_path_identical_compiles=2, export=export, native=binding.identity(native),
+            native_binding=owner.standalone.disk.native_binding(native.read_bytes(), named.read_bytes(), export),
+            object_sha256=binding.identity(named)['sha256'], original_source=binding.identity(source),
+            original_source_relative=relative, path=str(named), runtime_qualified=False,
+            source=binding.identity(copy_path), source_body_unchanged=True)
+        self.original['schema'] = 'heptakernel.disk-init-vm-runtime-native-build.v1'
+        locations = []
+        for prefix in ((), ('activation',), ('base_runtime_native',), ('base_runtime_native', 'activation')):
+            parent = self.original
+            for part in prefix:
+                parent = parent.setdefault(part, {})
+            parent.setdefault('standalone', {})['stop_report'] = copy.deepcopy(row)
+            locations.append(parent['standalone']['stop_report'])
+        for prefix in (('activation',), ('base_runtime_native', 'activation')):
+            parent = self.original
+            for part in prefix + ('binding', 'sources'):
+                parent = parent.setdefault(part, {})
+            parent['stop_report'] = binding.identity(source)
+        self.write_reports()
+        return locations
+
     def snapshot(self):
         return {str(path): path.read_bytes() for path in self.root.rglob('*') if path.is_file()}
 
@@ -528,6 +559,71 @@ class OwnedSelectionTests(unittest.TestCase):
 
     def test_real_boolean_claims_do_not_override_an_original_verifier_refusal(self):
         self.add_real_boolean_claims()
+        self.verifiers['original'].side_effect = ValueError('original provenance refused')
+        with self.assertRaisesRegex(ValueError, 'original provenance refused'):
+            self.select()
+
+    def test_native_stop_report_records_and_same_named_source_receipts_are_bound(self):
+        rows = self.add_native_stop_report_records()
+        before = self.snapshot()
+        observed = self.select()
+        self.assertEqual(observed['selected_object_count'], 77)
+        self.assertEqual(self.snapshot(), before)
+        for row in rows:
+            paths = [row['path'], *(row[name]['path'] for name in ('source', 'native', 'compiler', 'original_source'))]
+            for path in paths:
+                self.assertEqual(observed['original_input_identities'][str(Path(path).resolve())], binding.identity(path))
+        self.verifiers['original'].assert_called_once_with(self.original)
+        self.assertIs(observed['native_executed'], False)
+
+    def test_native_stop_report_record_requires_exact_owner_schema_and_location(self):
+        row = self.add_native_stop_report_records()[0]
+        self.original['schema'] = 'heptakernel.unrelated-report.v1'
+        self.reject('Native stop-report owner schema differs')
+        self.original['schema'] = 'heptakernel.disk-init-vm-runtime-native-build.v1'
+        self.original['unrelated'] = {'stop_report': copy.deepcopy(row)}
+        self.reject('Report receipt shape differs')
+
+    def test_native_stop_report_identity_and_binding_tampering_is_rejected(self):
+        row = self.add_native_stop_report_records()[0]
+        original = copy.deepcopy(row)
+        for field, value in (
+            ('object_sha256', '0' * 64), ('export', 'unrelated_export'),
+            ('original_source_relative', 'src/unrelated.hepta'),
+            ('runtime_qualified', True), ('runtime_qualified', 0),
+            ('source_body_unchanged', 1), ('empty_path_identical_compiles', True),
+            ('native_binding', {**row['native_binding'], 'text_sha256': '0' * 64}),
+        ):
+            with self.subTest(field=field, value=value):
+                row[field] = value
+                self.reject()
+                row.clear(); row.update(copy.deepcopy(original))
+
+    def test_native_stop_report_source_copy_cannot_be_rebound_to_different_bytes(self):
+        rows = self.add_native_stop_report_records()
+        path = Path(rows[0]['source']['path'])
+        path.write_bytes(path.read_bytes() + b'\n')
+        for row in rows:
+            row['source'] = binding.identity(path)
+        self.reject('Native stop-report source body differs')
+
+    def test_native_stop_report_record_cannot_replace_source_or_report_receipt(self):
+        row = self.add_native_stop_report_records()[0]
+        self.original['activation']['binding']['sources']['stop_report'] = copy.deepcopy(row)
+        self.reject('Report receipt shape differs')
+
+    def test_genuine_report_receipts_still_require_exact_hash_and_complete_shape(self):
+        self.add_native_stop_report_records()
+        receipt = binding.identity(self.common_source)
+        for changed in ({**receipt, 'sha256': '0' * 64},
+                        {**receipt, 'object_sha256': receipt['sha256']},
+                        {key: value for key, value in receipt.items() if key != 'bytes'}):
+            with self.subTest(receipt=changed):
+                self.original['extra_report'] = changed
+                self.reject()
+
+    def test_native_stop_report_capture_cannot_override_original_provenance_refusal(self):
+        self.add_native_stop_report_records()
         self.verifiers['original'].side_effect = ValueError('original provenance refused')
         with self.assertRaisesRegex(ValueError, 'original provenance refused'):
             self.select()

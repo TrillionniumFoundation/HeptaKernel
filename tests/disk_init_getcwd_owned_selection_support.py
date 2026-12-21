@@ -168,15 +168,55 @@ def _sources(reports, captured):
     return sources
 
 
-def _report_receipts(value, captured):
+_STOP_OBJECT_PATHS = frozenset(
+    ('original',) + prefix + ('standalone', 'stop_report')
+    for prefix in ((), ('activation',), ('base_runtime_native',),
+                   ('base_runtime_native', 'activation')))
+
+
+def _capture_stop_object(row, captured):
+    """Capture the activation owner's native object, never a report receipt."""
+    owner = original_owner.base.activation_owner
+    relative, export, _ = owner.ENTRIES['stop_report']
+    require(set(row) == {'adaptation', 'compiler', 'empty_path_identical_compiles',
+        'export', 'native', 'native_binding', 'object_sha256', 'original_source',
+        'original_source_relative', 'path', 'runtime_qualified', 'source',
+        'source_body_unchanged'}, 'Native stop-report object record differs')
+    require(row['export'] == export and row['original_source_relative'] == relative,
+            'Native stop-report source or export differs')
+    require(row['adaptation'] == 'public ELF symbol name only' and
+            row['source_body_unchanged'] is True and row['runtime_qualified'] is False,
+            'Native stop-report provenance claim differs')
+    _integer(row['empty_path_identical_compiles'], 2, 'stop-report identical compiles')
+    original_source = _capture(ROOT / relative, captured, row['original_source'])
+    receipts = {name: _capture(row[name]['path'], captured, row[name])
+                for name in ('source', 'native', 'compiler')}
+    require(captured[receipts['source']['path']] == captured[original_source['path']],
+            'Native stop-report source body differs')
+    named = _capture(row['path'], captured)
+    require(named['sha256'] == row['object_sha256'], 'Native stop-report object hash differs')
+    binding = owner.standalone.disk.native_binding(
+        captured[receipts['native']['path']], captured[named['path']], export)
+    _same(binding, row['native_binding'], 'Native stop-report complete byte binding differs')
+
+
+def _report_receipts(value, captured, *, path=(), original_schema=None):
     if type(value) is dict:
         for name, child in value.items():
             if name.endswith('_report') and type(child) is dict and 'path' in child:
-                _capture(child['path'], captured, child)
-            _report_receipts(child, captured)
+                location = path + (name,)
+                if location in _STOP_OBJECT_PATHS:
+                    require(original_schema == 'heptakernel.disk-init-vm-runtime-native-build.v1',
+                            'Native stop-report owner schema differs')
+                    _capture_stop_object(child, captured)
+                else:
+                    require(set(child) == {'path', 'bytes', 'sha256'},
+                            'Report receipt shape differs: ' + '.'.join(map(str, location)))
+                    _capture(child['path'], captured, child)
+            _report_receipts(child, captured, path=path + (name,), original_schema=original_schema)
     elif type(value) is list:
-        for child in value:
-            _report_receipts(child, captured)
+        for index, child in enumerate(value):
+            _report_receipts(child, captured, path=path + (index,), original_schema=original_schema)
 
 
 def _exports(raw):
@@ -296,7 +336,7 @@ def inspect_reports(original_report, candidate_report, ordinary_report, transfer
     _same(reports['vm_frame'], original['vm_frame'], 'Explicit VM frame differs from the retained original')
     _integer(original['linked_object_count'], 64, 'original linked_object_count')
     sources = _sources(reports, captured)
-    _report_receipts(reports, captured)
+    _report_receipts(reports, captured, original_schema=original.get('schema'))
     apis = {name: _capture(module.__file__, captured) for name, module in (
         ('provider_binding', provider_binding), ('selection', runtime_owner), ('original', original_owner))}
     validator = _capture(__file__, captured)
