@@ -71,6 +71,12 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+      - name: Check provider reuse and both stack proof interfaces
+        run: |
+          mkdir -p build/callback-dispatch-unit
+          python3 -I -S -B tests/test_disk_init_callback_dispatch_reuse.py > build/callback-dispatch-unit/reuse.log 2>&1
+          python3 -I -S -B tests/test_disk_init_callback_dispatch_stack.py > build/callback-dispatch-unit/stack.log 2>&1
+          python3 -I -S -B tests/test_disk_init_callback_dispatch_stack_api.py > build/callback-dispatch-unit/api.log 2>&1
       - name: Materialize explicit pinned bootstrap support files
         run: |
           python3 -I -S -B - <<'PYCODE'
@@ -150,6 +156,8 @@ jobs:
               native_report=component.identity(native_path),host_report=component.identity(host_path),
               bridge_words_report=component.identity(bridge_words_path),
               bridge_words_native_entries=150,
+              offline_unit_logs={name:component.identity(Path('build/callback-dispatch-unit')/(name+'.log'))
+                  for name in ('reuse','stack','api')},
               native_graph={key:gate[key] for key in ('objects','records','relocations','object_capacity')},
               original_provider_object_sha256=native['providers'][component.PROVIDER]['object_sha256'],
               standalone_stack=native['stack'],counts=expected,independent_trace_readback=replay,
@@ -170,6 +178,7 @@ jobs:
             build/kernel-compiler
             build/link-disjoint-compiler
             build/callback-dispatch-native
+            build/callback-dispatch-unit
             build/callback-dispatch-host
             build/callback-dispatch-bridge-words
             build/callback-dispatch-ci

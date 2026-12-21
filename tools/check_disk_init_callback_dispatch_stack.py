@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-import struct
 import sys
 
 if sys.flags.optimize or not __debug__:
@@ -26,8 +25,9 @@ LABELS={'callback_dispatch_guard_return','callback_finish_restore_frame_site',
 
 
 def source_paths():
-    return set(prior.source_paths())|set(component.source_paths())|{
-        Path(__file__).resolve(),POLICY,Path(author.__file__).resolve(),author.ORIGINAL,author.TARGET}
+    return set(prior.source_paths(callback_kind='native-dispatch'))|set(component.source_paths())|{
+        Path(__file__).resolve(),POLICY,ROOT/'tests/test_disk_init_callback_dispatch_stack.py',
+        Path(author.__file__).resolve(),author.ORIGINAL,author.TARGET}
 
 
 def load_policy():
@@ -52,6 +52,10 @@ def load_policy():
             'callback-dispatch root or scalar ABI changed')
     require((policy['bridge_classification_bits'],policy['terminal_action_bits'],policy['terminal_action'])==
             (32,64,16), 'bridge classification or full-width terminal action changed')
+    require(policy['bridge_classification_bits']==contract['bridge_classification_bits'] and
+            policy['terminal_action']==contract['terminal_action'] and
+            contract['terminal_action_requires_exact_u64_match_in_caller'] is True,
+            'callback-dispatch stack policy differs from the HIA status contract')
     require(policy['epilogue_pop_order']==list(reversed(prior.SAVED)),
             'callback-dispatch saved-register order changed')
     for name in ('restore_captured_frame_to_rax','full_u64_status_guard',
@@ -67,6 +71,8 @@ def load_policy():
 
 
 def bind_restore(images,s,previous):
+    require(len(images)==2 and [image['bits'] for image in images]==[64,32],
+            'callback-dispatch return requires both ELF64 and ELF32 text bindings')
     require(LABELS<=set(s), 'missing callback-dispatch normal-return symbols')
     for image in images:
         require(LABELS<=set(image['symbols']) and all(
@@ -113,22 +119,26 @@ def prove(executable,physical_binding):
     previous=prior.prove(executable,physical_binding,
         expected_exit_kind=policy['required_exit_kind'],
         expected_callback_kind=policy['required_observation_kind'],
-        expected_dispatch_kind=policy['required_dispatch_kind'])
+        callback_kind='native-dispatch')
+    require(previous['status']=='PASS' and
+            previous['dispatch_complete_original_provider_chain_bound'] is True and
+            previous['return_addresses_included'] is True,
+            'callback-dispatch predecessor lacks the complete native stack proof')
     require(previous['initial_stack_bytes']==policy['expected_callback_debt'],
             'derived callback-dispatch stack debt changed')
     symbols=physical_binding['symbols']
     images,raw_images,rows=image_binding.bind_images(executable,symbols)
     transport=bind_restore(images,symbols,previous)
-    owners={name:[row for row in previous['complete_raw_object_binding'] if name in row['exports']]
-            for name in (EXPORT,PROVIDER)}
-    require(all(len(items)==1 for items in owners.values()), 'dispatch/provider object is not unique')
-    caller,provider=owners[EXPORT][0],owners[PROVIDER][0]
-    require(len(caller['relocations'])==1 and caller['relocations'][0]['target']==PROVIDER and
-            caller['relocations'][0]['address']==symbols[PROVIDER] and not provider['relocations'],
-            'normal dispatch did not preserve the original shared finish provider')
+    owners=prior.bind_dispatch_objects(previous['complete_raw_object_binding'],symbols)
+    caller,provider=owners[EXPORT],owners[PROVIDER]
     provider_functions=[row for row in previous['functions'] if row['name']==PROVIDER]
     require(len(provider_functions)==1 and provider_functions[0]['return_sites']>0,
             'original finish provider lacks a bound ordinary return')
+    provider_call=previous['dispatch_provider_call']
+    require(provider_call['target']==symbols[PROVIDER] and
+            provider_call['bound']==provider_call['caller_debt']+8+provider_functions[0]['bytes'] and
+            provider_call['bound']<=previous['dispatch_transitive_bound_bytes'],
+            'dispatch finish-provider frame or return-address cost changed')
     peak=previous['initial_stack_bytes']+8+previous['dispatch_transitive_bound_bytes']
     require(peak==previous['dispatch_peak_stack_bytes'], 'dispatch transitive stack contribution changed')
     bounds=dict(previous['component_bounds'],normal_callback_completion=peak)
@@ -141,11 +151,14 @@ def prove(executable,physical_binding):
         require(identity(ROOT/name)==receipt, 'callback-dispatch source changed during proof: '+name)
     for row in previous['complete_raw_object_binding']:
         require(identity(row['object']['path'])==row['object'], 'callback-dispatch native input changed')
+    for receipt in (previous['decoder'],previous['interpreter']):
+        require(identity(receipt['path'])==receipt, 'callback-dispatch analysis tool changed')
     for key,raw in zip(('linked','image'),raw_images,strict=True):
         require(Path(executable[key]['path']).read_bytes()==raw, 'callback-dispatch image changed')
     require(input_hash==sha(json.dumps(dict(executable=executable,physical=physical_binding),
             sort_keys=True,separators=(',',':')).encode()), 'callback-dispatch proof input changed')
     return dict(schema=SCHEMA,status='PASS',scope=policy['scope'],
+        callback_kind='native-dispatch',
         baseline_runtime_verification_required=True,
         terminal_exit_proof_sha256=sha(json.dumps(previous,sort_keys=True,separators=(',',':')).encode()),
         callback_dispatch_transport_bound=True,original_finish_provider_shared=True,
@@ -154,6 +167,9 @@ def prove(executable,physical_binding):
         configured_stack_bytes=policy['syscall_stack_bytes'],initial_stack_bytes=previous['initial_stack_bytes'],
         dispatch_transitive_bound_bytes=previous['dispatch_transitive_bound_bytes'],
         dispatch_peak_stack_bytes=peak,finish_transitive_bound_bytes=provider_functions[0]['bytes'],
+        finish_peak_stack_bytes=previous['initial_stack_bytes']+8+provider_call['bound'],
+        dispatch_provider_call=provider_call,return_addresses_included=True,
+        dispatch_call_return_bytes=8,finish_provider_call_return_bytes=8,
         component_bounds=bounds,maximum_stack_bytes=maximum,required_stack_bytes=required,
         minimum_capacity_multiple=policy['minimum_capacity_multiple'],
         additional_reserve_bytes=policy['additional_reserve_bytes'],
@@ -170,6 +186,7 @@ def prove(executable,physical_binding):
             'The original bridge preserves caller-owned frame and runtime roots on its normal path.'],
         limitations=[
             'The bound ends at callback RET; native frame validation and IRET to CPL3 are separate.',
+            'Stack depth and exact transport do not establish compiler correctness or memory safety.',
             'Further faults, IRQ/NMI, nested entry, SMP and reentrant ownership are outside this proof.'],
         images={name:executable[name] for name in ('linked','image')},
         source_inputs=before,policy=before[str(POLICY.relative_to(ROOT))],

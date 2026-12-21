@@ -70,6 +70,40 @@ python3 -B tests/test_disk_init_callback_dispatch.py \
 
 Each output directory must be new. The source package alone makes no execution claim; the retained local receipt records the actual observed result and exact qualified source identities.
 
+### Reuse an existing finish provider
+
+The component builder also accepts `--original-provider-report` pointing to the
+original finish component's `report.json`. It validates that complete report,
+its output location, the original source and object bytes, and both requested
+compiler identities before compiling only the new dispatcher. The resulting
+two-object ordinary graph retains the original provider row and path; it does
+not rebuild the provider into a second directory. Without this option the
+standalone build retains its existing behavior.
+
+`python3 -I -S -B tests/test_disk_init_callback_dispatch_reuse.py` checks this
+selection and readback boundary with seven unit cases, including unchanged
+default behavior. These are host-side orchestration tests, not additional
+native execution or guest qualification credit. Whole-runtime linking and
+stack proofs remain separate requirements.
+
+### Stack proof API compatibility
+
+The syscall stack checker accepts both published selections:
+`expected_dispatch_kind='hia-callback-dispatch-v1'` and
+`callback_kind='native-dispatch'`. Their legacy equivalents are
+`original-assembly-bridge-selection-v1` and `legacy`. An omitted selection
+means legacy; explicitly supplied selections must agree. Unknown or conflicting
+values fail before image or runtime-report access. The `--dispatch-kind` option
+accepts either spelling. The callback transport helper also retains both
+published positional forms.
+
+The offline API regression compares complete reports and transport bindings
+between these interfaces and checks conflict, unknown-value, CLI, and
+deterministic boot-author refusal paths. It adds no native subject or guest
+entries. Both native stack frames and both call return addresses remain part
+of the bound, and the normal-return proof still validates the generated boot
+source against its deterministic author.
+
 ## Completed local result
 
 The [2026-12-18 local evidence](../compatibility/evidence/callback-dispatch-local-700684fd/README.md) records a passing 1,125-entry campaign, both preserved initial harness failures, 171 source inputs bound to exact Git blobs, and the complete 1,312-member evidence archive. The focused Make target and three-profile CI definition are included separately from runtime integration. No GitHub Actions or guest execution is inferred from this local result.

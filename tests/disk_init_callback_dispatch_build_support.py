@@ -116,7 +116,27 @@ def measure_stack(library):
         actual_syscall_stack_not_proved_here=True,
         reachable_functions=len(analyzer.functions),critical_chain=measured['chain'])
 
-def build(output,*,core_compiler,disjoint_compiler_dir):
+def provider_build(output,*,core_compiler,disjoint_compiler_dir,original_provider_report=None):
+    if original_provider_report is None:
+        original=finish.build(Path(output)/'original-finish',core_compiler=core_compiler,
+            disjoint_compiler_dir=disjoint_compiler_dir)
+        receipt=identity(Path(output)/'original-finish/report.json')
+    else:
+        path=Path(original_provider_report).resolve()
+        receipt=identity(path)
+        raw=path.read_bytes()
+        assert len(raw)==receipt['bytes'] and sha(raw)==receipt['sha256']
+        original=json.loads(raw)
+        assert path==(Path(original['output'])/'report.json').resolve()
+        finish.verify(original)
+        assert identity(path)==receipt
+    assert original['compilers']==dict(core=identity(Path(core_compiler).resolve()),
+        disjoint=identity(Path(disjoint_compiler_dir).resolve()/'compiler-rebuilt-2'))
+    assert json.loads(Path(receipt['path']).read_bytes())==original
+    assert identity(receipt['path'])==receipt
+    return original,receipt
+
+def build(output,*,core_compiler,disjoint_compiler_dir,original_provider_report=None):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     result=dict(schema=SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,
         guest_executions=0,full_linux_acceptance='HOLD')
@@ -126,8 +146,8 @@ def build(output,*,core_compiler,disjoint_compiler_dir):
         for name,row in inputs.items():
             target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
             raw=(ROOT/name).read_bytes();assert sha(raw)==row['sha256'];target.write_bytes(raw)
-        original=finish.build(output/'original-finish',core_compiler=core_compiler,
-            disjoint_compiler_dir=disjoint_compiler_dir)
+        original,provider_receipt=provider_build(output,core_compiler=core_compiler,
+            disjoint_compiler_dir=disjoint_compiler_dir,original_provider_report=original_provider_report)
         core=Path(original['compilers']['core']['path'])
         compiler=Path(original['compilers']['disjoint']['path'])
         objects=output/'objects';objects.mkdir()
@@ -138,7 +158,7 @@ def build(output,*,core_compiler,disjoint_compiler_dir):
         graph=unified.admit_and_link(core,admission,list(map(Path,paths)),exported=EXPORT,expected_object_sha256=hashes)
         result.update(status='COMPILED',binding=binding,source_inputs=inputs,caller=caller,
             providers={PROVIDER:provider},original_provider_build=original,
-            original_provider_report=identity(output/'original-finish/report.json'),
+            original_provider_report=provider_receipt,
             compilers=original['compilers'],compiler_qualification=original['compiler_qualification'],
             graph=dict(object_paths=paths,object_sha256=hashes,**graph),native_object_count=2,
             original_provider_count=1,provider_object_shared_without_recompilation=True,
@@ -160,6 +180,7 @@ def verify(result):
         assert identity(ROOT/name)==row
         assert sha((Path(result['output'])/'inputs'/name).read_bytes())==row['sha256']
     original=finish.verify(result['original_provider_build'])
+    assert Path(result['original_provider_report']['path']).resolve()==(Path(original['output'])/'report.json').resolve()
     assert identity(result['original_provider_report']['path'])==result['original_provider_report']
     assert json.loads(Path(result['original_provider_report']['path']).read_bytes())==original
     assert result['compilers']==original['compilers']
@@ -203,8 +224,10 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('core-compiler','disjoint-compiler-dir','output'):
         parser.add_argument('--'+name,type=Path,required=True)
+    parser.add_argument('--original-provider-report',type=Path)
     args=parser.parse_args()
-    result=build(args.output,core_compiler=args.core_compiler,disjoint_compiler_dir=args.disjoint_compiler_dir)
+    result=build(args.output,core_compiler=args.core_compiler,disjoint_compiler_dir=args.disjoint_compiler_dir,
+        original_provider_report=args.original_provider_report)
     print(json.dumps(dict(status=result['status'],objects=result['native_object_count'],
         caller_text_bytes=result['caller']['text_bytes'],standalone_required_stack_bytes=result['stack']['required_stack_bytes'])))
 if __name__=='__main__':main()
