@@ -19,13 +19,17 @@ resident cwd `/`: full-width output pointers and capacities, the raw two-byte
 `/\0` result, size-before-pointer refusal order and unchanged roots on refusal.
 The two-view owner has no imports or external calls. All **4,651 a priori
 fixtures** agree with a bounded source walker; **26 owner/oracle tests** and the
-complete expanded **492-test, 20-suite offline workflow set** pass. An isolated
-test-entrypoint import failure is repaired and covered by its own regression.
+complete expanded **519-test, 21-suite offline workflow set** pass, including
+**27 native-harness contracts**. An isolated test-entrypoint import failure is
+repaired and covered by its own regression. The opt-in native harness retains
+ordered complete-root/canary observations and saved-trace replay; its default
+entry point does not compile, load or execute native code.
 
 These are source and offline checks, not native or guest calls. Compilation,
 native invocation, frame/usercopy integration, real guest syscall 79 and a
 mutable cwd remain separate obligations. See the
-[fixed-root getcwd contract](docs/native-vfs-getcwd.md) and
+[fixed-root getcwd contract](docs/native-vfs-getcwd.md),
+[native execution harness](docs/native-vfs-getcwd-execution.md) and
 [source-bound checkpoint](validation/native-vfs-getcwd-20261221/README.md).
 Full Linux acceptance remains HOLD.
 
