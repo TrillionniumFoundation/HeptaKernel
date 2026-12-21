@@ -2,9 +2,10 @@
 
 The checked-in `native_vfs_frame_bridge` now routes syscall 79 to the unchanged
 standalone fixed-root getcwd owner. **The generated source pair is applied and
-the memory build binds its exact inverse and complete owner inputs.** This is
-source integration, not a native-frame or guest qualification. The completed
-standalone native sidecar remains separate evidence for its earlier source.
+the memory build binds its exact inverse and complete owner inputs.** The
+source integration now also has a separate, bounded native-frame qualification
+for 761 fixed-root cases. The completed standalone native sidecar remains
+separate evidence for its earlier source; neither campaign qualifies a guest.
 
 The author, its offline contracts and the build-binding contracts are:
 
@@ -33,9 +34,10 @@ access.
 | Frame source | 165,429 | `25ffda3eaa5a0b9c55ed7351c58161557cce8decdd1ca2d59026bae5a118bba6` |
 | Frame ABI, schema `heptakernel.x86-vfs-frame-bridge-abi.v4` | 24,962 | `6b9fda080743fe7d7410efcdcb519bdd368d5ba80388cc69ba7f6547641edef5` |
 
-These identities describe proposed bytes produced in memory, not installed or
-compiled artifacts. The predecessor source and ABI hashes are checked again
-during read-only entrypoint validation.
+These generated identities match the installed source pair and the frozen
+inputs of the native checkpoint below. The author still derives proposed bytes
+in memory and checks predecessor source and ABI hashes again during read-only
+entrypoint validation; author checks alone do not grant compilation credit.
 
 The reversible transformation follows the existing
 `author_vfs_frame_newfstatat.py` pattern: a bounded wrapper edit, appended complete
@@ -225,13 +227,15 @@ The new 15-test binding suite rejects source, ABI, owner, author and lineage dri
 partial generation and inflated execution claims. The previous 23-test metadata
 suite now validates its exact historical stage through the getcwd inverse.
 
-The applied source still needs a frozen build, admission of the changed
-disjoint-profile frame, and real frame-call and result-publication qualification.
-Guest usercopy/mapping and the immutable root-cwd precondition need their own
-integration evidence. Standalone native getcwd qualification does not qualify
-this frame route. This source layer records zero native compilations, native calls and guest boots;
-`runtime_qualified=false`, `runtime_integrated=false` and
-`full_linux_acceptance=HOLD` remain explicit.
+The separate canonical-frame native checkpoint now supplies two fresh frame
+compilations, exact changed-object admission and 761 actual frame calls with
+complete result-publication checks. It retains 31 dependency objects rather
+than rebuilding the whole graph. Guest usercopy/mapping and the immutable
+root-cwd precondition still need their own integration evidence. Standalone
+native getcwd qualification remains separate from this frame route. The source
+tests themselves record zero native execution; the bounded native checkpoint
+does not change `runtime_qualified=false`, `runtime_integrated=false` or
+`full_linux_acceptance=HOLD`.
 
 ## Complete-root frame regression extension
 
@@ -263,3 +267,24 @@ three author checks. The [complete-root checkpoint](../validation/native-vfs-get
 contains the fresh workflow log, source-execution receipt and a separate 60-call
 owned-buffer host Linux reference. These checks do not establish generated
 machine-code correctness, guest mapping, owned usercopy or general cwd support.
+
+## Fresh canonical-frame native qualification
+
+The [native checkpoint](../validation/native-vfs-getcwd-host-20261221/README.md)
+binds the installed source hash `25ffda3e` and ABI hash `6b9fda08` to two fresh,
+byte-identical compiler outputs, then replaces only the frame object in an
+immutable 32-object dependency graph. A separate prelink gate accepts 70 ABI
+records and 47 relocations before the graph is freshly linked. The previous
+frame object is not linked, and historical donor execution receives no credit.
+
+All 761 actual native entries return and pass the complete-root and canary
+oracle: 241 root publications, 112 ERANGE, 62 EFAULT and 346 outer refusals.
+The raw trace retains all 1,522 before/after events. This is the same bounded
+30-offset campaign described above, not execution of every valid offset.
+The readback process checks saved bytes and replays the same oracle without
+new native calls; it is not an independent semantic proof. Two failed readback
+setup attempts are retained alongside the successful corrected readback.
+
+No privileged operation, guest boot, raw Linux reference call or owned-frame
+candidate execution is included. The default complete-frame harness, fresh
+full runtime build and guest campaigns keep their separate acceptance gates.

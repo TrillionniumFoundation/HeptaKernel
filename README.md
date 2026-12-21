@@ -26,7 +26,11 @@ The added 29-test frame suite walks the actual seven-function HIA route over
 predictions. It checks logical loans, capture/size/pointer precedence and full
 64-bit result publication without substituting an owner stub. The existing
 native host harness now invokes the same fixture helper; its native execution
-must be qualified separately from these finite source checks.
+is qualified separately from these finite source checks. The fresh
+[canonical-frame native checkpoint](validation/native-vfs-getcwd-host-20261221/README.md)
+passes **761 actual machine-code calls** and compares all three complete roots
+and their canaries. Two independent compiler invocations produce the same frame
+object; a newly admitted 32-object graph retains 31 pinned dependency objects.
 
 The separately published Linux reference retains **60 actual owned-buffer
 calls** on host Linux 6.18.64: 48 successes and 12 ERANGE refusals. This is neither
@@ -36,8 +40,9 @@ HIA execution nor validation against the pinned Linux 7.3.4 source. See the
 and [bounded Linux reference](docs/getcwd-linux-reference.md). The new
 [complete-root regression checkpoint](validation/native-vfs-getcwd-frame-20261221/README.md)
 retains the current 620-test run, 761 source walks and a fresh separate 60-call
-Linux reference. Native frame execution is tracked separately from this source
-checkpoint. Guest and owned-usercopy integration remain unqualified.
+Linux reference. The source and native campaigns are separate observations;
+neither includes guest or owned-usercopy integration. A fresh rerun after the
+owned-frame candidate publication also passes all 620 callback-workflow tests.
 Full Linux acceptance remains HOLD.
 
 The separate [owned-frame candidate](docs/disk-init-getcwd-owned-frame.md)

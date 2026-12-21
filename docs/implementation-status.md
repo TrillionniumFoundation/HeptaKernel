@@ -21,10 +21,20 @@ walks**, comparing **13,637,712 bytes**: 241 successful publications, 112 ERANGE
 libc syscall calls, recorded separately from HIA execution. See the
 [source-bound checkpoint](../validation/native-vfs-getcwd-frame-20261221/README.md).
 
-This checkpoint does not claim native machine-code execution, guest integration
-or general cwd semantics. Native frame execution is tracked separately. The
-owned-usercopy path, mutable cwd, mounts and deleted/unreachable directories
-remain open; the whole-Linux completion ledger is unchanged.
+The separate [canonical-frame native checkpoint](../validation/native-vfs-getcwd-host-20261221/README.md)
+now passes **761 actual machine-code calls**, with the same outcome breakdown,
+13,637,712 complete-root bytes and 146,112 canary bytes checked. Two fresh
+compilations reproduce one identical frame object. A fresh prelink admission
+and link bind that object and 31 retained, immutable dependency objects; this
+is not a fresh full dependency build. The complete original trace and input
+closure are retained in a hash-bound archive. Saved-trace readback uses the
+same oracle and adds no execution or independent semantic-proof credit.
+
+After the owned-frame candidate publication, the complete 620-test callback
+workflow passes again. The candidate has its own separate 23-test offline
+workflow; it is not installed in the default image. Guest integration,
+owned-usercopy execution, mutable cwd, mounts and deleted/unreachable
+directories remain open; the whole-Linux completion ledger is unchanged.
 
 ## Runtime100 default loader retirement — 2026-12-21
 
