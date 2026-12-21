@@ -619,6 +619,77 @@ def check_device_reports(built, component, reports, runtime_identity):
     return readback
 
 
+def check_loader_alias_start_predecessor(current):
+    """Authenticate native dispatch before entering the fixed loader100 prefix."""
+    assert current['schema'] == 'heptakernel.disk-init-callback-dispatch-runtime-native-build.v1'
+    assert current['status'] == 'COMPILED' and current['linked_object_count'] == 101
+    assert current['callback_dispatch_predecessor_storage'] == 'sha256-bound-json-report'
+    assert 'preserved_loader_alias_start_runtime_native' not in current
+    receipt = current['preserved_loader_alias_start_runtime_report']
+    assert Path(receipt['path']).resolve() == (Path(current['output']) / 'loader-alias-start-runtime/report.json').resolve()
+    previous = authenticated(receipt)
+    assert previous['schema'] == 'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1'
+    assert previous['status'] == 'COMPILED' and previous['linked_object_count'] == 100
+    assert Path(previous['output']).resolve() == Path(receipt['path']).resolve().parent
+    part_receipt = current['callback_dispatch_report']
+    assert Path(part_receipt['path']).resolve() == (Path(current['output']) / 'callback-dispatch/report.json').resolve()
+    part = authenticated(part_receipt)
+    assert part == current['callback_dispatch'] and part['status'] == 'COMPILED'
+    assert Path(part['output']).resolve() == Path(part_receipt['path']).resolve().parent
+    tests_root = str(ROOT / 'tests')
+    if tests_root not in sys.path:
+        sys.path.insert(0, tests_root)
+    import disk_init_callback_dispatch_build_support as dispatch_component
+    import disk_init_callback_dispatch_runtime_build_support as dispatch_runtime
+    dispatch_component.verify(part)
+    assert dispatch_runtime.read_preserved_runtime(current) == previous
+    caller = part['caller']
+    original_provider = previous['callback_finish']['caller']
+    shared_provider = part['providers'][dispatch_component.PROVIDER]
+    assert shared_provider == original_provider
+    assert current['object_paths'] == previous['object_paths'] + [caller['path']]
+    assert current['object_sha256'] == previous['object_sha256'] + [caller['object_sha256']]
+    assert len(current['object_paths']) == len(set(current['object_paths'])) == 101
+    assert current['object_paths'].count(original_provider['path']) == 1
+    assert current['object_paths'].count(shared_provider['path']) == 1
+    assert current['base_native_object_count'] == 100 and current['new_native_object_count'] == 1
+    assert current['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [2]
+    assert current['compiler_identities'] == previous['compiler_identities']
+    assert current['toolchains'] == previous['toolchains']
+    assert part['compilers'] == previous['callback_finish']['compilers']
+    assert part['compiler_qualification'] == previous['callback_finish']['compiler_qualification']
+    gate = part['graph']['prelink']
+    assert (gate['objects'], gate['records'], gate['relocations'], gate['object_capacity'], gate['code']) == (2, 3, 1, 24, 0)
+    assert part['graph']['object_paths'] == [caller['path'], shared_provider['path']]
+    assert part['graph']['object_sha256'] == [caller['object_sha256'], shared_provider['object_sha256']]
+    assert gate['admitted_object_sha256'] == part['graph']['object_sha256']
+    for path, digest in zip(current['object_paths'], current['object_sha256'], strict=True):
+        assert identity(path)['sha256'] == digest
+    for key in ('loader_alias_start_report', 'loader_alias_start', 'loader_alias_start_inventory_extension_file',
+                'preserved_timer_activate_runtime_report', 'timer_activate_report', 'timer_activate',
+                'preserved_syscall_start_runtime_report', 'syscall_start_report', 'syscall_start',
+                'callback_finish_report', 'callback_finish', 'timercall_runtime_inputs_file'):
+        assert current[key] == previous[key], key
+    extension_receipt = current['callback_dispatch_inventory_extension_file']
+    assert Path(extension_receipt['path']).resolve() == (Path(current['output']) / 'inventory-extension.json').resolve()
+    extension = authenticated(extension_receipt)
+    assert extension == dispatch_runtime.inventory_extension(current)
+    assert extension['schema'] == 'heptakernel.disk-init-callback-dispatch-inventory-extension.v1'
+    assert (extension['certified_prefix_count'], extension['current_inventory_count'],
+            extension['appended_object_index']) == (100, 101, 100)
+    assert extension['appended_object'] == identity(caller['path'])
+    assert extension['appended_export'] == dispatch_component.EXPORT
+    assert extension['timercall_inventory_scope'] == 'authenticated-99-object-prefix'
+    assert extension['bootcall_inventory_scope'] == 'current-101-object-inventory'
+    assert extension['timercall_input_sha256'] == authenticated(previous['loader_alias_start_inventory_extension_file'])['timercall_input_sha256']
+    for key in ('exact_prefix_order_and_digests_preserved', 'appended_bootcall_metadata_absent',
+                'appended_timercall_metadata_absent', 'fixed_timercall_validator_unchanged'):
+        assert extension[key] is True, key
+    assert extension['runtime_qualified'] is False
+    assert extension['guest_executions'] == 0
+    return previous
+
+
 def check_timer_activate_predecessor(current):
     assert current['schema'] == 'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1'
     assert current['status'] == 'COMPILED' and current['linked_object_count'] == 100
@@ -679,7 +750,7 @@ def check_timer_activate_predecessor(current):
 
 
 def check_syscall_start_predecessor(current):
-    current = check_timer_activate_predecessor(current)
+    current = check_timer_activate_predecessor(check_loader_alias_start_predecessor(current))
     assert current['schema'] == 'heptakernel.disk-init-timer-activate-runtime-native-build.v1'
     assert current['status'] == 'COMPILED' and current['linked_object_count'] == 99
     assert current['timer_activate_predecessor_storage'] == 'sha256-bound-json-report'
@@ -1321,7 +1392,7 @@ def main(*, device_prepare=False, import_prepare=False):
     built = authenticated(runtime_identity)
     native = built['native']
     assert built['status'] == 'BUILT'
-    assert built['native_linked_object_count'] == native['linked_object_count'] == 100
+    assert built['native_linked_object_count'] == native['linked_object_count'] == 101
     assert len(built['native_call_binding']) == 25
     assert native['descriptor_start_existing_objects_unchanged'] == 94
     assert native['descriptor_start_added_object_count'] == 1
@@ -1339,7 +1410,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert {key: value for key, value in native['compiler_identities'].items() if key != 'timercall'} == previous['compiler_identities']
     assert {key: value for key, value in native['toolchains'].items() if key != 'timercall'} == previous['toolchains']
     compiler_profiles = check_compiler_profiles(native, previous, timer_activate=True)
-    assert native['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [2, 1, 1]
+    assert native['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [2, 1, 1, 2]
     assert built['closed_ordinary_graphs'] == native['ordinary_graph_sizes']
     import_component, import_predecessor_receipt = check_import_component(built)
     device_component, device_predecessor_receipt = check_device_component(built)
@@ -1384,8 +1455,8 @@ def main(*, device_prepare=False, import_prepare=False):
         assert all(end <= first or last <= start for start, end in intervals)
     assert built['native_call_binding']['descriptors']['target_symbol'] == 'native_disk_init_descriptor_start'
     executable = built['executable']['executable_binding']
-    assert executable['total_native_object_count'] == 100
-    assert executable['base_native_object_count'] == 99
+    assert executable['total_native_object_count'] == 101
+    assert executable['base_native_object_count'] == 100
     assert executable['new_native_object_count'] == 1
     assert [row['bits'] for row in executable['images']] == [64, 32]
     assert all(len(row['native']) == 100 for row in executable['images'])

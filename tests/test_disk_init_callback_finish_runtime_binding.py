@@ -26,14 +26,17 @@ def callback_finish_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==100
+        assert current['linked_object_count']==101
         current=runtime.native.read_preserved_runtime(current)
     if current['schema']==runtime.native.base.SCHEMA:
-        assert current['linked_object_count']==99
+        assert current['linked_object_count']==100
         current=runtime.native.base.read_preserved_runtime(current)
     if current['schema']==runtime.native.base.base.SCHEMA:
-        assert current['linked_object_count']==98
+        assert current['linked_object_count']==99
         current=runtime.native.base.base.read_preserved_runtime(current)
+    if current['schema']==runtime.native.base.base.base.SCHEMA:
+        assert current['linked_object_count']==98
+        current=runtime.native.base.base.base.read_preserved_runtime(current)
     if current['schema']==importing.SCHEMA:
         assert current['linked_object_count']==97
         current=importing.read_preserved_runtime(current)
@@ -68,7 +71,7 @@ def reject(name, action, controls):
 def run(runtime_report, output):
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
-    report = dict(schema='heptakernel.disk-init-callback-finish-runtime-binding.v1',
+    report = dict(schema='heptakernel.disk-init-callback-finish-runtime-binding.v2',
         status='FAIL', runtime_report=owner.identity(runtime_report),
         native_executions=0, guest_executions=0, runtime_qualified=False,
         full_linux_acceptance='HOLD')
@@ -87,14 +90,16 @@ def run(runtime_report, output):
         assert (gate['objects'], gate['records'], gate['relocations'], gate['object_capacity'], gate['code']) == (1, 1, 0, 24, 0)
         physical = built['physical_binding']; symbols = physical['symbols']
         paths = [Path(built['executable'][name]['path']) for name in ('linked', 'image')]
-        binding = runtime.callback_finish_binding(*paths, symbols)
-        assert binding == built['native_callback_finish_binding']
+        binding = runtime.callback_dispatch_binding(*paths, symbols)
+        assert binding == built['native_callback_dispatch_binding']
         views = runtime.callback_finish_physical_views(symbols, physical['allocated_load_segments'], physical['resident_roots'])
         assert views == physical['native_callback_finish_containment']
         assert views['frame_scalar'] == symbols['syscall_top'] - 160
         assert views['new_resident_roots'] == 0 and views['frame_and_runtime_pairwise_disjoint']
         assert binding['captured_frame_reloaded_after_success'] and not binding['architectural_return_is_status']
         stack = built['callback_finish_stack_proof']
+        assert stack['schema'] == 'heptakernel.disk-init-callback-dispatch-stack-proof.v1'
+        assert stack['callback_dispatch_transport_bound'] is True
         assert stack['captured_frame_return_restored'] and not stack['ordinary_user_return_qualified']
         assert stack['required_stack_bytes'] <= stack['configured_stack_bytes'] == 262144
         controls = []
@@ -108,17 +113,17 @@ def run(runtime_report, output):
             reject(label, lambda: owner.read_preserved_runtime(changed), controls)
         parsed = [runtime.elf(path.read_bytes()) for path in paths]
         targets = (
-            ('terminal-status', symbols['bridge_call_return'] + 2),
-            ('terminal-target', symbols['bridge_call_return'] + 4),
-            ('bridge-refusal-target', symbols['bridge_call_return'] + 9),
-            ('frame-root', symbols['callback_finish_arguments_site'] + 3),
-            ('frame-length', symbols['callback_finish_arguments_site'] + 8),
-            ('runtime-root', symbols['callback_finish_arguments_site'] + 15),
-            ('runtime-length', symbols['callback_finish_arguments_site'] + 20),
-            ('frame-scalar-width', symbols['callback_finish_arguments_site'] + 24),
-            ('native-target', symbols['callback_finish_call_site'] + 1),
-            ('full-status-width', symbols['callback_finish_call_return']),
-            ('status-refusal-target', symbols['callback_finish_call_return'] + 5),
+            ('terminal-status', symbols['callback_dispatch_action_site'] + 3),
+            ('terminal-target', symbols['callback_dispatch_action_site'] + 5),
+            ('bridge-result-word', symbols['callback_dispatch_arguments_site']),
+            ('frame-root', symbols['callback_dispatch_arguments_site'] + 6),
+            ('frame-length', symbols['callback_dispatch_arguments_site'] + 11),
+            ('runtime-root', symbols['callback_dispatch_arguments_site'] + 18),
+            ('runtime-length', symbols['callback_dispatch_arguments_site'] + 23),
+            ('frame-scalar-width', symbols['callback_dispatch_arguments_site'] + 27),
+            ('native-target', symbols['callback_dispatch_call_site'] + 1),
+            ('full-status-width', symbols['callback_dispatch_action_return']),
+            ('status-refusal-target', symbols['callback_dispatch_action_return'] + 5),
             ('restored-frame-root', symbols['callback_finish_restore_frame_site'] + 3),
             ('restored-frame-width', symbols['callback_finish_restore_frame_site']),
             ('saved-register-restore', symbols['callback_finish_restore_return'] + 5),
@@ -133,7 +138,7 @@ def run(runtime_report, output):
                 raw[offset] ^= 1
                 target = output / f'{image["bits"]}-{label}.elf'; target.write_bytes(raw)
                 pair = list(paths); pair[index] = target
-                reject(f'{image["bits"]}-{label}', lambda: runtime.callback_finish_binding(*pair, symbols), controls)
+                reject(f'{image["bits"]}-{label}', lambda: runtime.callback_dispatch_binding(*pair, symbols), controls)
             row = owner.callback_finish_graph_text_binding(layer, image)[owner.EXPORT]
             raw = bytearray(original)
             raw[section['offset'] + row['text_base'] - section['address']] ^= 1
@@ -147,13 +152,14 @@ def run(runtime_report, output):
             target = output / f'{image["bits"]}-native-metadata.elf'; target.write_bytes(raw)
             reject(f'{image["bits"]}-native-metadata',
                 lambda: owner.callback_finish_graph_text_binding(layer, runtime.elf(target.read_bytes())), controls)
-        symbol_names = ('bridge_call_return', 'callback_finish_arguments_site',
-            'callback_finish_call_site', 'callback_finish_call_return', 'callback_finish_guard_return',
+        symbol_names = ('bridge_call_return', 'callback_dispatch_arguments_site',
+            'callback_dispatch_call_site', 'callback_dispatch_call_return',
+            'callback_dispatch_action_site', 'callback_dispatch_action_return', 'callback_dispatch_guard_return',
             'callback_finish_restore_frame_site', 'callback_finish_restore_return', 'callback_finish_return_end',
             'process_exit', 'fatal_status', 'captured_frame', 'exec_fetch_context', 'exec_fetch_context_end', 'runtime_state')
         for name in symbol_names:
             changed = dict(symbols); changed[name] += 1
-            reject('symbol-' + name, lambda: runtime.callback_finish_binding(*paths, changed), controls)
+            reject('symbol-' + name, lambda: runtime.callback_dispatch_binding(*paths, changed), controls)
         physical_names = ('runtime_state', 'exec_fetch_context', 'exec_fetch_context_end',
                           'captured_frame', 'user_context_end', 'syscall_stack', 'syscall_top')
         for name in physical_names:
@@ -172,7 +178,7 @@ def run(runtime_report, output):
         reject('executable-writable-root', lambda: runtime.callback_finish_physical_views(
             symbols, loads, physical['resident_roots']), controls)
         expected_controls = 3 + 2 * (len(targets) + 2) + len(symbol_names) + len(physical_names) + 3 + 1
-        assert len(controls) == expected_controls == 62
+        assert len(controls) == expected_controls == 64
         assert owner.identity(runtime_report) == report['runtime_report']
         for name, path in zip(('linked', 'image'), paths, strict=True):
             assert owner.identity(path) == built['executable'][name]

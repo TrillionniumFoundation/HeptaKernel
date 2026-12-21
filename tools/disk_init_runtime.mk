@@ -221,7 +221,7 @@ test-native-disk-init-callback-finish: disk-init-runtime
 
 test-disk-init-callback-finish-transport: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_callback_finish_transport.py \
-	  --native-report $(call disk_init_component_report,callback_finish_report) \
+	  --native-report $(call disk_init_component_report,callback_dispatch_report) \
 	  --output "$(DISK_INIT_CALLBACK_FINISH_TRANSPORT_TEST_OUTPUT)"
 
 test-disk-init-callback-finish-binding: disk-init-runtime
@@ -270,6 +270,7 @@ test-disk-init-syscall-exit-stack: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --exit-kind hia-exit-publish-v1 \
 	  --callback-kind hia-callback-observe-v1 \
+	  --dispatch-kind hia-callback-dispatch-v1 \
 	  --output "$(DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-fault-publish test-disk-init-fault-publish-transport test-disk-init-fault-publish-binding
@@ -836,3 +837,16 @@ verify-disk-init-loader-alias-start-binding: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_loader_alias_start_runtime_binding.py \
 	  --verify-only "$(DISK_INIT_LOADER_ALIAS_START_BINDING_TEST_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_LOADER_ALIAS_START_BINDING_REPLAY_OUTPUT)"
+
+DISK_INIT_CALLBACK_DISPATCH_BINDING_TEST_OUTPUT ?= build/disk-init-callback-dispatch-binding
+DISK_INIT_CALLBACK_DISPATCH_BINDING_REPLAY_OUTPUT ?= build/disk-init-callback-dispatch-binding-replay
+.PHONY: test-disk-init-callback-dispatch-binding verify-disk-init-callback-dispatch-binding
+test-disk-init-callback-dispatch-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_dispatch_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_CALLBACK_DISPATCH_BINDING_TEST_OUTPUT)"
+
+verify-disk-init-callback-dispatch-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_callback_dispatch_runtime_binding.py \
+	  --verify-only "$(DISK_INIT_CALLBACK_DISPATCH_BINDING_TEST_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_CALLBACK_DISPATCH_BINDING_REPLAY_OUTPUT)"

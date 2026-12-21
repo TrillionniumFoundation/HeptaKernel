@@ -157,8 +157,10 @@ def run(runtime_report,output):
         changed_image_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         built=runtime.verify_runtime(runtime_report);current=built['native']
-        assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==100
-        layer=runtime.native.read_preserved_runtime(current)
+        assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==101
+        loader_alias_start=runtime.native.read_preserved_runtime(current)
+        assert loader_alias_start['schema']==runtime.native.base.SCHEMA and loader_alias_start['linked_object_count']==100
+        layer=runtime.native.base.read_preserved_runtime(loader_alias_start)
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==99
         previous=owner.read_preserved_runtime(layer);part=layer['timer_activate']
         assert previous['linked_object_count']==98 and previous['schema']==owner.base.SCHEMA
@@ -235,14 +237,15 @@ def run(runtime_report,output):
         assert old_inputs['callers']==new_inputs['callers']
         complete=built['executable']['executable_binding']
         assert (complete['base_native_object_count'],complete['new_native_object_count'],
-            complete['total_native_object_count'])==(99,1,100)
+            complete['total_native_object_count'])==(100,1,101)
         executable=owner.linked_binding(layer,*paths)
         assert executable['timercall_aggregate']==complete['timercall_aggregate']
         assert executable['timercall_images']==complete['timercall_images']
         for prefix_image,current_image in zip(executable['images'],complete['images'],strict=True):
-            assert len(prefix_image['native'])==99 and len(current_image['native'])==100
+            assert len(prefix_image['native'])==99 and len(current_image['native'])==101
             assert current_image['native'][:99]==prefix_image['native']
-        assert complete['loader_alias_start_inventory_extension']==runtime.native.inventory_extension(current)
+        assert complete['loader_alias_start_inventory_extension']==runtime.native.base.inventory_extension(loader_alias_start)
+        assert complete['callback_dispatch_inventory_extension']==runtime.native.inventory_extension(current)
         assert (executable['base_native_object_count'],executable['new_native_object_count'],
             executable['total_native_object_count'])==(98,1,99)
         for parsed,image_proof in zip(images,executable['images'],strict=True):
@@ -280,7 +283,7 @@ def run(runtime_report,output):
             assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
         assert not (output/'unexecuted-transport-control.elf').exists()
-        report.update(status='PASS',native_object_count=99,current_runtime_native_object_count=100,
+        report.update(status='PASS',native_object_count=99,current_runtime_native_object_count=101,
             preserved_predecessor_objects=98,assembly_call_sites=25,
             native_report=layer['timer_activate_report'],
             preserved_predecessor_report=layer['preserved_syscall_start_runtime_report'],

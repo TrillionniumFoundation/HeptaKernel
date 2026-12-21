@@ -239,7 +239,9 @@ def run(runtime_report,output):
         guest_executions=0,changed_image_executions=0,runtime_qualified=False,
         full_linux_acceptance='HOLD')
     try:
-        built=runtime.verify_runtime(runtime_report);layer=built['native']
+        built=runtime.verify_runtime(runtime_report);current=built['native']
+        assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==101
+        layer=runtime.native.read_preserved_runtime(current)
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==100
         previous=owner.read_preserved_runtime(layer);part=layer['loader_alias_start']
         assert previous['schema']==owner.base.SCHEMA and previous['linked_object_count']==99
@@ -277,10 +279,26 @@ def run(runtime_report,output):
         timer_inputs=owner.timercall_inputs(layer)
         assert timer_inputs==owner.base.timercall_inputs(previous)
         assert len(timer_inputs['object_paths'])==99
-        executable=built['executable']['executable_binding']
+        complete=built['executable']['executable_binding']
+        assert (complete['base_native_object_count'],complete['new_native_object_count'],
+                complete['total_native_object_count'])==(100,1,101)
+        executable=owner.linked_binding(layer,*paths)
         assert (executable['base_native_object_count'],executable['new_native_object_count'],
                 executable['total_native_object_count'])==(99,1,100)
         assert executable['loader_alias_start_inventory_extension']==extension
+        assert complete['loader_alias_start_inventory_extension']==extension
+        assert complete['callback_dispatch_inventory_extension']==runtime.native.inventory_extension(current)
+        assert complete['timercall_aggregate']==executable['timercall_aggregate']
+        assert complete['timercall_images']==executable['timercall_images']
+        current_inputs=runtime.native.bootcall_inputs(current)
+        owner.bootcall.require_extension(inputs,current_inputs)
+        assert len(current_inputs['object_paths'])==101 and current_inputs['callers']==inputs['callers']
+        for prefix_image,current_image,image in zip(executable['images'],complete['images'],parsed,strict=True):
+            assert len(prefix_image['native'])==100 and len(current_image['native'])==101
+            assert current_image['native'][:100]==prefix_image['native']
+            current_aggregate=owner.bootcall.bind_image(current_inputs,image)
+            assert current_aggregate==complete['bootcall_aggregate']
+            assert current_aggregate['object_inventory_count']==101
         prefix=owner.base.linked_binding(previous,*paths)
         assert prefix['total_native_object_count']==99
         assert executable['timercall_aggregate']==prefix['timercall_aggregate']
@@ -324,7 +342,7 @@ def run(runtime_report,output):
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
         assert not (output/'unexecuted-transport-control.elf').exists()
         assert not (output/'unexecuted-text-control.elf').exists()
-        report.update(status='PASS',native_object_count=100,current_runtime_native_object_count=100,
+        report.update(status='PASS',native_object_count=100,current_runtime_native_object_count=101,
             preserved_predecessor_objects=99,assembly_call_sites=25,
             native_report=layer['loader_alias_start_report'],
             preserved_predecessor_report=layer['preserved_timer_activate_runtime_report'],
@@ -334,7 +352,8 @@ def run(runtime_report,output):
             transport=transport,physical=physical['native_loader_alias_start_containment'],
             inventory_extension=extension,original_99_objects_preserved=True,
             ordinary_graphs_unchanged=True,original_compiler_identities_preserved=True,
-            fixed_timercall_input_inventory=99,current_bootcall_input_inventory=100,
+            fixed_timercall_input_inventory=99,preserved_loader_bootcall_input_inventory=100,
+            current_bootcall_input_inventory=101,
             appended_abi_sections_absent=True,unchanged_bootcall_metadata_bytes=2656,
             unchanged_timercall_metadata_bytes=672,complete_original_provider_retained=True,
             complete_default_stack_proofs_recomputed=True,

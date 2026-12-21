@@ -32,14 +32,17 @@ def exit_publish_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==100
+        assert current['linked_object_count']==101
         current=runtime.native.read_preserved_runtime(current)
     if current['schema']==runtime.native.base.SCHEMA:
-        assert current['linked_object_count']==99
+        assert current['linked_object_count']==100
         current=runtime.native.base.read_preserved_runtime(current)
     if current['schema']==runtime.native.base.base.SCHEMA:
-        assert current['linked_object_count']==98
+        assert current['linked_object_count']==99
         current=runtime.native.base.base.read_preserved_runtime(current)
+    if current['schema']==runtime.native.base.base.base.SCHEMA:
+        assert current['linked_object_count']==98
+        current=runtime.native.base.base.base.read_preserved_runtime(current)
     if current['schema']==importing.SCHEMA:
         assert current['linked_object_count']==97
         current=importing.read_preserved_runtime(current)
@@ -119,6 +122,10 @@ def run(runtime_report, output):
         assert binding['success_status'] == contract['success_status'] == 0
         assert binding['terminal_bridge_status_bits'] == contract['terminal_bridge_status_bits'] == 32
         assert binding['terminal_bridge_status'] == contract['terminal_bridge_status'] == 16
+        assert binding['terminal_bridge_result_argument_bits'] == binding['terminal_action_bits'] == 64
+        assert binding['terminal_bridge_classification_owned_by_hia'] is True
+        assert binding['terminal_action_site'] == binding['terminal_dispatch_return'] == symbols['callback_dispatch_action_site']
+        assert binding['terminal_action'] == 16 and len(bytes.fromhex(binding['terminal_branch_bytes_hex'])) == 6
         for name in ('process_view_readonly', 'root_views_pairwise_disjoint', 'root_views_disjoint_from_all_stacks',
                      'root_backing_writable_nonexecutable', 'process_exit_publication_owned_by_hia',
                      'architecture_halt_retained', 'syscall_exit_stack_proof_required', 'terminal_path_only'):
@@ -164,12 +171,12 @@ def run(runtime_report, output):
             change(changed)
             reject(name, lambda: owner.read_preserved_runtime(changed), controls)
         site, returned = symbols['exit_publish_arguments_site'], symbols['exit_publish_call_return']
-        bridge = symbols['bridge_call_return']
+        action = symbols['callback_dispatch_action_site']
         targets = [('process-register', site + 2), ('process-address', site + 3), ('process-length', site + 8),
                    ('runtime-register', site + 14), ('runtime-address', site + 15), ('runtime-length', site + 20),
                    ('native-call-target', symbols['exit_publish_call_site'] + 1),
                    ('guard-width', returned), ('guard-condition', returned + 4), ('guard-target', returned + 5),
-                   ('terminal-status', bridge + 2), ('terminal-condition', bridge + 3), ('terminal-target', bridge + 4),
+                   ('terminal-status', action + 3), ('terminal-condition', action + 4), ('terminal-target', action + 5),
                    ('terminal-cli', symbols['exit_publish_guard_return']),
                    ('terminal-hlt', symbols['process_halt']), ('terminal-loop', symbols['process_halt'] + 1)]
         assert len(targets) == 16

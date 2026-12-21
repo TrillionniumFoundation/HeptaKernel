@@ -22,7 +22,7 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
-import disk_init_callback_finish_build_support as native
+import disk_init_callback_dispatch_build_support as native
 from hia_object_snapshot import sealed_objects, verify_originals
 
 MASK = (1 << 64) - 1
@@ -33,10 +33,12 @@ GUARD = b'\xa7' * 32
 
 
 def fixture_source():
+    runtime.boot_author.check(runtime.BOOT)
     source = runtime.BOOT.read_text()
     prefix = source[source.index('syscall_callback:'):source.index('callback_observe_arguments_site:')]
     suffix = source[source.index('bridge_call_return:'):source.index('/* The sole process has terminated.')]
-    assert suffix.count('call native_disk_init_callback_finish') == 1 and 'PHASE' not in suffix
+    assert suffix.count('call native_disk_init_callback_dispatch') == 1 and 'PHASE' not in suffix
+    assert 'call native_disk_init_callback_finish' not in suffix
     assert 'callback_finish_return_end:' in suffix
     return ('''/* Live-memory host entry; saved prefix and normal suffix are copied verbatim. */
 .text
@@ -81,8 +83,8 @@ transport_exit: .quad 0
 def run(native_report, output):
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
-    result = dict(schema='heptakernel.disk-init-callback-finish-transport.v1',
-                  status='FAIL', native_entries=0, privileged_calls=0,
+    result = dict(schema='heptakernel.disk-init-callback-finish-transport.v2',
+                  status='FAIL', native_entries=0, dispatcher_entries=0, finish_entries=0, privileged_calls=0,
                   frame_bridge_calls=0, guest_executions=0,
                   runtime_qualified=False, full_linux_acceptance='HOLD')
     try:
@@ -91,9 +93,13 @@ def run(native_report, output):
         report_identity = dict(path=str(native_report), bytes=len(report_bytes), sha256=native.sha(report_bytes))
         part = json.loads(report_bytes)
         native.verify(part)
+        graph_rows = {native.EXPORT: part['caller'], **part['providers']}
+        assert set(graph_rows) == {native.EXPORT, native.PROVIDER}
+        assert part['native_object_count'] == 2
         source_inputs = {str(p.relative_to(ROOT)): native.identity(p) for p in
-                         (Path(__file__).resolve(), runtime.BOOT,
-                          ROOT / 'tools/build_disk_init_runtime.py')}
+                         sorted(set(native.source_paths()) | {Path(__file__).resolve(), runtime.BOOT,
+                          Path(runtime.__file__).resolve(), Path(runtime.boot_author.__file__).resolve(),
+                          runtime.boot_author.ORIGINAL})}
         raw = fixture_source()
         source, observer, library = (output / 'transport.S', output / 'transport.o', output / 'transport.so')
         source.write_bytes(raw)
@@ -103,8 +109,8 @@ def run(native_report, output):
             (output / f'command-{index}.stdout').write_bytes(process.stdout)
             (output / f'command-{index}.stderr').write_bytes(process.stderr)
             assert process.returncode == 0, process.stderr.decode(errors='replace')
-        paths = [observer, Path(part['caller']['path'])]
-        hashes = [native.sha(observer.read_bytes()), part['caller']['object_sha256']]
+        paths = [observer, *map(Path, part['graph']['object_paths'])]
+        hashes = [native.sha(observer.read_bytes()), *part['graph']['object_sha256']]
         with sealed_objects(paths, hashes) as sealed:
             command = ['ld', '-shared', '-Bsymbolic', '--no-undefined', '-z', 'noexecstack',
                        '-o', str(library), *sealed['paths']]
@@ -117,8 +123,8 @@ def run(native_report, output):
             commands.append([str(item) for item in command])
         parsed = runtime.elf(library.read_bytes())
         symbols = {name: row['value'] for name, row in parsed['symbols'].items()}
-        binding = runtime.callback_finish_binding(library, library, symbols)
-        native_binding = native.text_bindings({native.EXPORT: part['caller']}, library)
+        binding = runtime.callback_dispatch_binding(library, library, symbols)
+        native_binding = native.text_bindings(graph_rows, library)
         subject = C.CDLL(str(library))
         entry = subject.callback_finish_transport_invoke
         entry.argtypes, entry.restype = [C.c_void_p, C.c_uint64], C.c_uint64
@@ -127,10 +133,19 @@ def run(native_report, output):
         fatal = C.c_uint64.in_dll(subject, 'transport_fatal')
         fatal_status = C.c_uint64.in_dll(subject, 'transport_fatal_status')
         exited = C.c_uint64.in_dll(subject, 'transport_exit')
-        original = runtime.elf(Path(part['caller']['path']).read_bytes())['sections']['.text']['data']
-        export_offset = native.elf(Path(part['caller']['path']).read_bytes())['symbols'][native.EXPORT]['value']
-        loaded_base = C.cast(getattr(subject, native.EXPORT), C.c_void_p).value - export_offset
-        assert C.string_at(loaded_base, len(original)) == original
+        loaded_graph = {}
+        for name, row in graph_rows.items():
+            original = native.elf(Path(row['path']).read_bytes())
+            export_offset = original['symbols'][name]['value']
+            loaded_base = C.cast(getattr(subject, name), C.c_void_p).value - export_offset
+            bound = native_binding[name]
+            expected = runtime.native.disk.block.section_bytes_at(parsed, bound['text_base'], bound['text_bytes'])
+            assert native.sha(expected) == bound['loaded_text_sha256']
+            loaded_graph[name] = (loaded_base, expected)
+        def check_loaded_graph():
+            for address, expected in loaded_graph.values():
+                assert C.string_at(address, len(expected)) == expected
+        check_loaded_graph()
         frame_address = C.addressof(frame_root) + len(GUARD)
         assert frame_address != 0
         seed = secrets.token_bytes(32)
@@ -147,6 +162,8 @@ def run(native_report, output):
                     fatal.value = fatal_status.value = exited.value = 0
                     returned = entry(frame_address, 0)
                     result['native_entries'] += 1
+                    result['dispatcher_entries'] += 1
+                    result['finish_entries'] += 1
                     assert returned == frame_address and fatal.value == exited.value == 0
                     wanted_runtime = bytearray(before_runtime)
                     struct.pack_into('<Q', wanted_runtime, 16, 11)
@@ -161,20 +178,26 @@ def run(native_report, output):
                         before_runtime=before_runtime.hex(), before_frame=before_frame.hex(),
                         after_runtime=bytes(runtime_root)[32:-32].hex()))
                     before_runtime = wanted_runtime
-        assert result['native_entries'] == 96
+        assert result['native_entries'] == result['dispatcher_entries'] == result['finish_entries'] == 96
         excluded = []
-        for status in (16, 1, 17, MASK, (1 << 32) + 1):
+        for status in (16, 1, 17, MASK, (1 << 32) + 1, (1 << 32) + 16, (1 << 63) + 16):
             old_runtime, old_frame = bytes(runtime_root), bytes(frame_root)
             fatal.value = fatal_status.value = exited.value = 0
             returned = entry(frame_address, status)
-            assert returned == status
-            assert exited.value == int(status == 16)
-            assert fatal.value == int(status != 16)
-            if status != 16:
+            result['native_entries'] += 1
+            result['dispatcher_entries'] += 1
+            terminal = (status & 0xffffffff) == 16
+            assert returned == (16 if terminal else status)
+            assert exited.value == int(terminal)
+            assert fatal.value == int(not terminal)
+            if not terminal:
                 assert fatal_status.value == status
             assert bytes(runtime_root) == old_runtime and bytes(frame_root) == old_frame
-            excluded.append(dict(bridge_status=status, exit_path=bool(exited.value), fatal_path=bool(fatal.value)))
-        assert C.string_at(loaded_base, len(original)) == original
+            excluded.append(dict(bridge_status=status, returned_status=returned,
+                canonical_terminal_action=terminal, exit_path=bool(exited.value), fatal_path=bool(fatal.value)))
+        assert result['native_entries'] == result['dispatcher_entries'] == 103
+        assert result['finish_entries'] == 96 and len(excluded) == 7
+        check_loaded_graph()
         native.verify(part)
         for relative, receipt in source_inputs.items():
             assert native.identity(ROOT / relative) == receipt
@@ -185,11 +208,15 @@ def run(native_report, output):
         result.update(status='PASS', reused_allocations=48, normal_host_returns=96,
             excluded_branch_entries=len(excluded), excluded_branches=excluded,
             payload_bytes_compared=96 * 672, guard_bytes_compared=96 * 128,
+            excluded_payload_bytes_compared=7 * 672, excluded_guard_bytes_compared=7 * 128,
+            finish_entries_follow_bound_dispatch_control_flow=True,
+            dispatcher_entry_count_includes_excluded_branches=True,
             source_inputs=source_inputs, fixture_source=native.identity(source),
             fixture_observer=native.identity(observer), library=native.identity(library),
             native_report=report_identity,
             traces=native.identity(output / 'traces.json'), commands=commands,
-            native_object=part['caller'], native_binding=native_binding,
+            native_objects=graph_rows, shared_finish_provider=part['providers'][native.PROVIDER],
+            native_binding=native_binding,
             production_transport_binding=binding,
             production_callback_suffix_copied_verbatim=True,
             captured_frame_return_restored=True, frame_and_runtime_guards_preserved=True,

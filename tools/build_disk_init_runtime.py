@@ -8,15 +8,15 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Native runtime verification requires Python assertions; disable -O and PYTHONOPTIMIZE')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tests'))
-import disk_init_loader_alias_start_runtime_build_support as native
-import author_disk_init_loader_alias_start_boot as boot_author
+import disk_init_callback_dispatch_runtime_build_support as native
+import author_disk_init_callback_dispatch_boot as boot_author
 import check_disk_init_boot_stack as boot_stack
 import check_disk_init_fault_stack as fault_stack
 import check_disk_init_syscall_exit_stack as syscall_exit_stack
-import check_disk_init_callback_finish_stack as callback_finish_stack
+import check_disk_init_callback_dispatch_stack as callback_finish_stack
 import disk_init_resource_layout as resource_layout
 from test_x86_virtio_blk_legacy import artifact_manifest,command,executable
-BOOT=ROOT/'arch/x86_64/disk_init_loader_alias_start_boot.S'
+BOOT=ROOT/'arch/x86_64/disk_init_callback_dispatch_boot.S'
 LINKER=ROOT/'arch/x86_64/disk_init_boot.ld'
 WRAPPER=ROOT/'tools/ensure_disk_init_runtime.py'
 sha,identity,elf=native.sha,native.identity,native.image_elf
@@ -32,7 +32,7 @@ CALLS['paging']=native.EXPORTS['paging_start']
 CALLS['fault_publish']=native.EXPORTS['fault_publish']
 CALLS['exit_publish']=native.EXPORTS['exit_publish']
 CALLS['callback_observe']=native.EXPORTS['callback_observe']
-CALLS['callback_finish']=native.EXPORTS['callback_finish']
+CALLS['callback_dispatch']=native.EXPORTS['callback_dispatch']
 CALLS['stop_report']=native.EXPORTS['stop_start']
 CALLS['activation_start']=native.EXPORTS['activation_start']
 CALLS['paging_activate']=native.EXPORTS['paging_activate']
@@ -54,7 +54,7 @@ def check_assembly_disassembly(dis,observer):
     assert not re.search(r'\bint\s+\$0x80|\bout\s+[^\n]*\$0xf4',dis)
     assert not re.search(r'\bout\w*\s+[^\n]*\$0x(?:21|a1|e9)\b',dis)
 
-def runtime_source_paths():return set(boot_stack.source_paths())|set(fault_stack.source_paths())|set(syscall_exit_stack.source_paths())|set(callback_finish_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,Path(boot_author.__file__).resolve(),boot_author.ORIGINAL,ROOT/'tests/test_disk_init_syscall_start_runtime_binding.py',ROOT/'tests/test_disk_init_timer_activate_runtime_binding.py',ROOT/'tests/test_disk_init_timercall_runtime_binding.py',ROOT/'docs/native-disk-init-timer-activate-runtime.md',ROOT/'docs/native-disk-init-loader-alias-start-runtime.md',ROOT/'tests/test_disk_init_loader_alias_start_runtime_binding.py',ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_runtime_disassembly.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_context_start_runtime_binding.py',ROOT/'tests/test_disk_init_pages_start_runtime_binding.py',ROOT/'tests/test_disk_init_anon_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_start_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_transport.py',ROOT/'tests/test_disk_init_exit_publish_runtime_binding.py',ROOT/'tests/test_disk_init_exit_publish_transport.py',ROOT/'tests/test_disk_init_callback_observe_runtime_binding.py',ROOT/'tests/test_disk_init_callback_observe_transport.py',ROOT/'tests/test_disk_init_callback_finish_runtime_binding.py',ROOT/'tests/test_disk_init_callback_finish_transport.py',ROOT/'tests/test_disk_init_stop_start_runtime_binding.py',ROOT/'tests/test_disk_init_stop_start_transport.py',ROOT/'tests/test_disk_init_activation_start_runtime_binding.py',ROOT/'tests/test_disk_init_activation_start_transport.py',ROOT/'tests/test_disk_init_paging_activate_runtime_binding.py',ROOT/'tests/test_disk_init_paging_activate_transport.py',ROOT/'tests/test_disk_init_descriptor_start_runtime_binding.py',ROOT/'tests/test_disk_init_descriptor_start_transport.py',ROOT/'tests/test_disk_init_device_prepare_runtime_binding.py',ROOT/'tests/test_disk_init_import_prepare_runtime_binding.py',ROOT/'tests/test_disk_init_import_prepare_transport.py',ROOT/'tests/fixtures/disk_init_import_prepare_transport.c',ROOT/'tests/test_disk_init_device_prepare_transport.py',ROOT/'tests/fixtures/disk_init_device_prepare_transport.c',ROOT/'tests/test_disk_init_cr3_refusal.py',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py',ROOT/'tests/disk_init_runtime_support.py'}
+def runtime_source_paths():return set(boot_stack.source_paths())|set(fault_stack.source_paths())|set(syscall_exit_stack.source_paths())|set(callback_finish_stack.source_paths())|resource_layout.source_paths()|{Path(__file__).resolve(),BOOT,LINKER,WRAPPER,Path(boot_author.__file__).resolve(),boot_author.ORIGINAL,ROOT/'tests/test_disk_init_syscall_start_runtime_binding.py',ROOT/'tests/test_disk_init_timer_activate_runtime_binding.py',ROOT/'tests/test_disk_init_timercall_runtime_binding.py',ROOT/'docs/native-disk-init-timer-activate-runtime.md',ROOT/'docs/native-disk-init-loader-alias-start-runtime.md',ROOT/'tests/test_disk_init_loader_alias_start_runtime_binding.py',ROOT/'docs/native-disk-init-callback-dispatch-runtime.md',ROOT/'tests/test_disk_init_callback_dispatch_runtime_binding.py',ROOT/'tools/disk_init_runtime.mk',ROOT/'tests/test_disk_init_build_cache.py',ROOT/'tests/test_disk_init_runtime_disassembly.py',ROOT/'tests/test_disk_init_memory_start_runtime_binding.py',ROOT/'tests/test_disk_init_memory_admit_runtime_binding.py',ROOT/'tests/test_disk_init_exec_start_runtime_binding.py',ROOT/'tests/test_disk_init_stack_start_runtime_binding.py',ROOT/'tests/test_disk_init_context_start_runtime_binding.py',ROOT/'tests/test_disk_init_pages_start_runtime_binding.py',ROOT/'tests/test_disk_init_anon_start_runtime_binding.py',ROOT/'tests/test_disk_init_paging_start_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_runtime_binding.py',ROOT/'tests/test_disk_init_fault_publish_transport.py',ROOT/'tests/test_disk_init_exit_publish_runtime_binding.py',ROOT/'tests/test_disk_init_exit_publish_transport.py',ROOT/'tests/test_disk_init_callback_observe_runtime_binding.py',ROOT/'tests/test_disk_init_callback_observe_transport.py',ROOT/'tests/test_disk_init_callback_finish_runtime_binding.py',ROOT/'tests/test_disk_init_callback_finish_transport.py',ROOT/'tests/test_disk_init_stop_start_runtime_binding.py',ROOT/'tests/test_disk_init_stop_start_transport.py',ROOT/'tests/test_disk_init_activation_start_runtime_binding.py',ROOT/'tests/test_disk_init_activation_start_transport.py',ROOT/'tests/test_disk_init_paging_activate_runtime_binding.py',ROOT/'tests/test_disk_init_paging_activate_transport.py',ROOT/'tests/test_disk_init_descriptor_start_runtime_binding.py',ROOT/'tests/test_disk_init_descriptor_start_transport.py',ROOT/'tests/test_disk_init_device_prepare_runtime_binding.py',ROOT/'tests/test_disk_init_import_prepare_runtime_binding.py',ROOT/'tests/test_disk_init_import_prepare_transport.py',ROOT/'tests/fixtures/disk_init_import_prepare_transport.c',ROOT/'tests/test_disk_init_device_prepare_transport.py',ROOT/'tests/fixtures/disk_init_device_prepare_transport.c',ROOT/'tests/test_disk_init_cr3_refusal.py',ROOT/'tests/test_disk_init_resource_layout.py',ROOT/'tests/test_disk_init_arena_entry.py',ROOT/'tests/fixtures/disk_init_arena_entry.S',ROOT/'tests/fixtures/disk_init_arena_entry.ld',ROOT/'tests/test_x86_virtio_blk_legacy.py',ROOT/'tests/disk_init_runtime_support.py'}
 def source_paths():
     boot_author.check(BOOT)
     return sorted(set(native.source_paths())|runtime_source_paths())
@@ -369,6 +369,17 @@ def callback_finish_physical_views(symbols,loads,resident_roots):
         runtime_all_four_active_stacks_excluded=observed['all_four_active_stacks_excluded'],
         original_resident_roots_unchanged=True,new_resident_roots=0,
         runtime_preserved_bytes=480,actual_capture_and_slot_stability_requires_syscall_stack_proof=True)
+
+def callback_dispatch_physical_views(symbols,loads,resident_roots):
+    """Retain the original finish roots for the native dispatch boundary."""
+    retained=callback_finish_physical_views(symbols,loads,resident_roots)
+    assert retained['root_bytes']==[160,512] and retained['new_resident_roots']==0
+    return dict(retained,dispatcher_export=native.EXPORTS['callback_dispatch'],
+        provider_export=native.EXPORTS['callback_finish'],
+        original_finish_provider_views_preserved=True,
+        bridge_result_is_opaque_full_u64_scalar=True,
+        complete_bridge_result_transport_required=True,
+        dispatch_action_and_normal_return_stack_proofs_required=True)
 
 def stop_start_physical_views(symbols,loads,resident_roots):
     """Bind the two existing mutable stop-coordination roots outside stacks."""
@@ -825,6 +836,7 @@ def physical_binding(path):
     paging_start_views=paging_start_physical_views(symbols,loads,roots)
     callback_observe_views=callback_observe_physical_views(symbols,loads,roots)
     callback_finish_views=callback_finish_physical_views(symbols,loads,roots)
+    callback_dispatch_views=callback_dispatch_physical_views(symbols,loads,roots)
     stop_start_views=stop_start_physical_views(symbols,loads,roots)
     activation_start_views=activation_start_physical_views(symbols,loads,roots)
     paging_activate_views=paging_activate_physical_views(symbols,loads,roots)
@@ -841,6 +853,7 @@ def physical_binding(path):
       native_paging_start_views=paging_start_views['views'],native_paging_start_containment=paging_start_views,
       native_callback_observe_views=callback_observe_views['views'],native_callback_observe_containment=callback_observe_views,
       native_callback_finish_views=callback_finish_views['views'],native_callback_finish_containment=callback_finish_views,
+      native_callback_dispatch_views=callback_dispatch_views['views'],native_callback_dispatch_containment=callback_dispatch_views,
       native_stop_start_views=stop_start_views['views'],native_stop_start_containment=stop_start_views,
       native_activation_start_views=activation_start_views['views'],native_activation_start_containment=activation_start_views,
       native_paging_activate_views=paging_activate_views['views'],native_paging_activate_containment=paging_activate_views,
@@ -1014,57 +1027,64 @@ def callback_observe_binding(linked,boot,symbols):
         assembly_callback_observation_publications=False,
         next_native_export=native.EXPORTS['bridge'],syscall_stack_proof_required=True)
 
-def callback_finish_binding(linked,boot,symbols):
-    """Bind normal admission, both roots, full status, and frame restoration."""
-    admitted=symbols['bridge_call_return'];site=symbols['callback_finish_arguments_site']
-    admission=bytearray(bytes.fromhex('83 f8 10 74'))
-    admission.extend(struct.pack('<b',symbols['process_exit']-(admitted+5)))
-    admission.extend(bytes.fromhex('85 c0 0f 85'))
-    admission.extend(struct.pack('<i',symbols['fatal_status']-(admitted+13)))
-    assert admitted+len(admission)==site
-    arguments=bytearray(bytes.fromhex('48 8b 3d'))
-    arguments.extend(struct.pack('<i',symbols['captured_frame']-(site+7)))
+def callback_dispatch_binding(linked,boot,symbols):
+    """Bind full bridge status, all six words, canonical action and normal RET."""
+    site=symbols['callback_dispatch_arguments_site']
+    assert site==symbols['bridge_call_return']
+    arguments=bytearray(bytes.fromhex('49 89 c1 48 8b 3d'))
+    arguments.extend(struct.pack('<i',symbols['captured_frame']-(site+10)))
     arguments.extend(b'\xbe'+struct.pack('<I',160))
     arguments.extend(bytes.fromhex('48 8d 15'))
-    arguments.extend(struct.pack('<i',symbols['exec_fetch_context']-(site+19)))
+    arguments.extend(struct.pack('<i',symbols['exec_fetch_context']-(site+22)))
     arguments.extend(b'\xb9'+struct.pack('<I',512))
     arguments.extend(bytes.fromhex('49 89 f8'))
-    called,returned=symbols['callback_finish_call_site'],symbols['callback_finish_call_return']
-    assert len(arguments)==27 and site+len(arguments)==called and returned==called+5
-    call=b'\xe8'+struct.pack('<i',symbols[native.EXPORTS['callback_finish']]-returned)
-    guard=bytes.fromhex('48 85 c0 0f 85')+struct.pack('<i',symbols['fatal_status']-(returned+9))
+    called,returned=symbols['callback_dispatch_call_site'],symbols['callback_dispatch_call_return']
+    assert len(arguments)==30 and site+len(arguments)==called and returned==called+5
+    call=b'\xe8'+struct.pack('<i',symbols[native.EXPORTS['callback_dispatch']]-returned)
+    assert returned==symbols['callback_dispatch_action_site']
+    action=bytes.fromhex('48 83 f8 10 74')+struct.pack('<b',symbols['process_exit']-(returned+6))
+    action_return=symbols['callback_dispatch_action_return']
+    assert len(action)==6 and action_return==returned+len(action)
+    guard=bytes.fromhex('48 85 c0 0f 85')+struct.pack('<i',symbols['fatal_status']-(action_return+9))
     restore=symbols['callback_finish_restore_frame_site']
-    assert returned+len(guard)==symbols['callback_finish_guard_return']==restore
+    assert action_return+len(guard)==symbols['callback_dispatch_guard_return']==restore
     frame_restore=bytes.fromhex('48 8b 05')+struct.pack('<i',symbols['captured_frame']-(restore+7))
     epilogue=bytes.fromhex('48 83 c4 08 41 5f 41 5e 41 5d 41 5c 5d 5b c3')
     assert restore+len(frame_restore)==symbols['callback_finish_restore_return']
     assert symbols['callback_finish_restore_return']+len(epilogue)==symbols['callback_finish_return_end']==symbols['process_exit']
     assert symbols['runtime_state']==symbols['exec_fetch_context']
     assert symbols['exec_fetch_context_end']==symbols['runtime_state']+512
-    names={'bridge_call_return','callback_finish_arguments_site','callback_finish_call_site',
-        'callback_finish_call_return','callback_finish_guard_return','callback_finish_restore_frame_site',
+    names={'bridge_call_return','callback_dispatch_arguments_site','callback_dispatch_call_site',
+        'callback_dispatch_call_return','callback_dispatch_action_site','callback_dispatch_action_return',
+        'callback_dispatch_guard_return','callback_finish_restore_frame_site',
         'callback_finish_restore_return','callback_finish_return_end','process_exit','fatal_status',
-        'captured_frame','runtime_state','exec_fetch_context','exec_fetch_context_end',native.EXPORTS['callback_finish']}
+        'captured_frame','runtime_state','exec_fetch_context','exec_fetch_context_end',
+        native.EXPORTS['callback_dispatch'],native.EXPORTS['callback_finish']}
     for path in (linked,boot):
         parsed=elf(Path(path).read_bytes())
         assert all(parsed['symbols'][name]['value']==symbols[name] for name in names)
-        for address,wanted in ((admitted,admission),(site,arguments),(called,call),
-                (returned,guard),(restore,frame_restore),(symbols['callback_finish_restore_return'],epilogue)):
+        for address,wanted in ((site,arguments),(called,call),(returned,action),
+                (action_return,guard),(restore,frame_restore),(symbols['callback_finish_restore_return'],epilogue)):
             assert native.disk.block.section_bytes_at(parsed,address,len(wanted))==wanted
-    return dict(native_export=native.EXPORTS['callback_finish'],root_bytes=[160,512],
-        admission_bytes_hex=admission.hex(),argument_bytes_hex=arguments.hex(),
-        call_bytes_hex=call.hex(),status_guard_bytes_hex=guard.hex(),
+    return dict(native_export=native.EXPORTS['callback_dispatch'],provider_export=native.EXPORTS['callback_finish'],
+        root_bytes=[160,512],argument_bytes_hex=arguments.hex(),call_bytes_hex=call.hex(),
+        action_bytes_hex=action.hex(),status_guard_bytes_hex=guard.hex(),
         frame_restore_bytes_hex=frame_restore.hex(),epilogue_bytes_hex=epilogue.hex(),
-        machine_argument_words=5,status_bits=64,success_status=0,
-        normal_completion_only=True,terminal_exit_bypasses_completion=True,
-        frame_scalar_matches_passed_root=True,captured_frame_reloaded_after_success=True,
-        architectural_callback_return_is_captured_frame=True,architectural_return_is_status=False,
+        machine_argument_words=6,bridge_result_argument_bits=64,bridge_classification_bits=32,
+        terminal_action_bits=64,terminal_action=16,status_bits=64,success_status=0,
+        complete_bridge_rax_preserved_in_r9=True,bridge_result_copied_before_root_materialization=True,
+        bridge_classification_owned_by_hia=True,assembly_bridge_result_classification=False,
+        assembly_direct_callback_finish_calls=0,original_finish_provider_shared=True,
+        terminal_exit_bypasses_completion=True,frame_scalar_matches_passed_root=True,
+        captured_frame_reloaded_after_success=True,architectural_callback_return_is_captured_frame=True,
+        architectural_return_is_status=False,original_process_exit_owner_preserved=True,
         runtime_fields=dict(phase=16,completed_returns=40,syscall_result=112,returned_frame=200),
         assembly_callback_completion_publications=False,original_saved_register_restore=True,
         syscall_stack_proof_required=True)
 
 def exit_publish_binding(linked,boot,symbols):
-    """Bind original terminal admission, exact views and full-width refusal."""
+    """Bind HIA dispatch admission, original publication roots and full-width refusal."""
+    dispatch=callback_dispatch_binding(linked,boot,symbols)
     site=symbols['exit_publish_arguments_site']
     assert site==symbols['process_exit']
     arguments=bytearray()
@@ -1078,7 +1098,9 @@ def exit_publish_binding(linked,boot,symbols):
     guard=bytes.fromhex('48 85 c0 0f 85')+struct.pack('<i',symbols['fatal_status']-(returned+9))
     guard_return=symbols['exit_publish_guard_return']
     assert returned+len(guard)==guard_return and symbols['process_halt']==guard_return+1
-    terminal=bytes.fromhex('83 f8 10 74')+struct.pack('<b',site-(symbols['bridge_call_return']+5))
+    terminal_site=symbols['callback_dispatch_action_site']
+    terminal=bytes.fromhex('48 83 f8 10 74')+struct.pack('<b',site-(terminal_site+6))
+    assert terminal.hex()==dispatch['action_bytes_hex']
     halt=bytes.fromhex('fa f4 eb fd')
     assert symbols['runtime_state']==symbols['exec_fetch_context']
     assert symbols['exec_fetch_context_end']==symbols['runtime_state']+512
@@ -1097,6 +1119,7 @@ def exit_publish_binding(linked,boot,symbols):
     assert all(end<=first or last<=start for start,end in intervals for first,last in stacks)
     names={'exit_publish_arguments_site','exit_publish_call_site','exit_publish_call_return',
         'exit_publish_guard_return','process_exit','process_halt','bridge_call_return','fatal_status',
+        'callback_dispatch_call_return','callback_dispatch_action_site',
         native.EXPORTS['exit_publish'],'process_state','frame_bridge_context','frame_bridge_context_end',
         'system_context','system_context_end','exec_fetch_context','exec_fetch_context_end','runtime_state'}
     names.update(stem+suffix for stem in ('boot','fault','syscall','irq') for suffix in ('_stack','_top'))
@@ -1104,7 +1127,7 @@ def exit_publish_binding(linked,boot,symbols):
         parsed=elf(Path(path).read_bytes());section=parsed['sections']['.text']
         assert all(parsed['symbols'][name]['value']==symbols[name] for name in names)
         for address,wanted in ((site,bytes(arguments)),(call_site,call),(returned,guard),
-                               (guard_return,halt),(symbols['bridge_call_return'],terminal)):
+                               (guard_return,halt),(terminal_site,terminal)):
             offset=address-section['address']
             assert offset>=0 and section['data'][offset:offset+len(wanted)]==wanted,(path,address)
         for name,size in roots:
@@ -1119,6 +1142,9 @@ def exit_publish_binding(linked,boot,symbols):
         guard_return=guard_return,coordinator_status_bits=64,success_status=0,
         refusal_target=symbols['fatal_status'],terminal_bridge_status_bits=32,terminal_bridge_status=16,
         terminal_bridge_return=symbols['bridge_call_return'],terminal_branch_bytes_hex=terminal.hex(),
+        terminal_bridge_result_argument_bits=64,terminal_bridge_classification_owned_by_hia=True,
+        terminal_dispatch_return=symbols['callback_dispatch_call_return'],
+        terminal_action_site=terminal_site,terminal_action_bits=64,terminal_action=16,
         original_terminal_entry_preserved=True,process_address=symbols['process_state'],
         runtime_address=symbols['runtime_state'],process_view_readonly=True,
         process_record_revalidated=False,descriptor_cleanup_performed=False,
@@ -2192,7 +2218,7 @@ def verify_runtime(report_or_path):
     native.verify_build(report['native'])
     assert report['resource_layout']==resource_layout.binding()
     assert report['native']['resource_profile']==resource_layout.terminal_binding(resource_layout.ARENA_PROFILE)
-    assert report['native_linked_object_count']==report['native']['linked_object_count']==100
+    assert report['native_linked_object_count']==report['native']['linked_object_count']==101
     assert report['closed_ordinary_graphs']==report['native']['ordinary_graph_sizes'], \
         'ordinary closed-graph inventory differs from verified native closures'
     assert report['init_fetch_and_elf_preparation_coordination_owned_by_hia'] is True and report['assembly_direct_fetch_prepare_calls']==0
@@ -2210,6 +2236,13 @@ def verify_runtime(report_or_path):
     assert report['fault_capture_and_control_reads_remain_in_assembly'] is True
     assert report['callback_observations_owned_by_hia'] is True
     assert report['callback_completion_owned_by_hia'] is True
+    assert report['callback_dispatch_owned_by_hia'] is True
+    assert report['assembly_callback_bridge_result_classification'] is False
+    assert report['assembly_direct_callback_finish_calls']==0
+    assert report['callback_dispatch_compiler_profile']=='hepta.hia.program.disjoint.v1'
+    for name in ('callback_dispatch_owned_by_hia','assembly_callback_bridge_result_classification',
+            'assembly_direct_callback_finish_calls','callback_dispatch_compiler_profile'):
+        assert report[name]==report['native'][name]
     assert report['assembly_callback_completion_publications'] is False
     assert report['assembly_callback_observation_publications'] is False
     assert report['device_preparation_owned_by_hia'] is True
@@ -2324,7 +2357,7 @@ def verify_runtime(report_or_path):
     assert fault_publish_binding(linked,image,report['physical_binding']['symbols'])==report['native_fault_publish_binding']
     assert exit_publish_binding(linked,image,report['physical_binding']['symbols'])==report['native_exit_publish_binding']
     assert callback_observe_binding(linked,image,report['physical_binding']['symbols'])==report['native_callback_observe_binding']
-    assert callback_finish_binding(linked,image,report['physical_binding']['symbols'])==report['native_callback_finish_binding']
+    assert callback_dispatch_binding(linked,image,report['physical_binding']['symbols'])==report['native_callback_dispatch_binding']
     assert exec_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_exec_start_binding']
     assert paging_binding(linked,image,report['physical_binding']['symbols'])==report['native_paging_binding']
     assert paging_start_binding(linked,image,report['physical_binding']['symbols'])==report['native_paging_start_binding']
@@ -2356,7 +2389,7 @@ def verify_runtime(report_or_path):
         expected_capture_kind='hia-fault-publish-v1')==report['fault_stack_proof']
     assert report['fault_stack_proof']['fatal_path_kind']==report['fault_path_kind']=='hia-stop-start-v1'
     assert syscall_exit_stack.prove(report['executable'],report['physical_binding'],
-        expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1')==report['syscall_exit_stack_proof']
+        expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1',expected_dispatch_kind='hia-callback-dispatch-v1')==report['syscall_exit_stack_proof']
     assert callback_finish_stack.prove(report['executable'],report['physical_binding'])==report['callback_finish_stack_proof']
     proof_file=Path(report['output'])/'callback_finish_stack_proof.json'
     assert identity(proof_file)==report['callback_finish_stack_proof_file']
@@ -2378,6 +2411,8 @@ def build(output,args):
       fault_record_publication_owned_by_hia=True,assembly_fault_record_publication=False,
       fault_capture_and_control_reads_remain_in_assembly=True,
       callback_observations_owned_by_hia=True,callback_completion_owned_by_hia=True,
+      callback_dispatch_owned_by_hia=True,assembly_callback_bridge_result_classification=False,
+      assembly_direct_callback_finish_calls=0,callback_dispatch_compiler_profile='hepta.hia.program.disjoint.v1',
       assembly_callback_completion_publications=False,assembly_callback_observation_publications=False,
       process_exit_publication_owned_by_hia=True,assembly_process_exit_publication=False,
       syscall_exit_stack_bytes=262144,syscall_exit_stack_proof_required=True,
@@ -2431,7 +2466,7 @@ def build(output,args):
       loader_alias_retirement_owned_by_hia=True,loader_alias_retirement_after_native_elf_fill=True,
       loader_alias_retirement_coordination_owned_by_hia=True,assembly_loader_alias_retirement_publications=False,
       assembly_direct_loader_alias_retire_calls=0,loader_alias_start_compiler_profile='hepta.hia.program.kernel-tlb.v1',
-      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=100,
+      frame_sequence_owned_by_hia=True,assembly_frame_adapter_calls=0,native_linked_object_count=101,
       owned_usercopy_syscalls=[0,1,2,4,5,6,16,17,18,19,20,257,262,295,296,327,328],owned_usercopy_compiler_profile='hepta.hia.program.userviews.v1',
       owned_usercopy_vectored_syscalls=[19,20,295,296,327,328],
       owned_usercopy_sequential_vectored_syscalls=[19,20],owned_usercopy_positional_vectored_syscalls=[295,296],
@@ -2501,14 +2536,14 @@ def build(output,args):
         linked=native.link_native(output,observer,LINKER,built)
         physical=physical_binding(linked['linked']['path'])
         calls=call_binding(linked['linked']['path'],linked['image']['path'],physical['symbols'])
-        assert len(built['object_paths'])==100 and len(calls)==25
+        assert len(built['object_paths'])==101 and len(calls)==25
         assert 'native_vfs_syscall_frame' not in dis and 'adapt_frame' not in BOOT.read_text()
         report.update(native=built,closed_ordinary_graphs=list(built['ordinary_graph_sizes']),
                       executable=linked,physical_binding=physical,native_call_binding=calls,
                       native_fault_publish_binding=fault_publish_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_exit_publish_binding=exit_publish_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_callback_observe_binding=callback_observe_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
-                      native_callback_finish_binding=callback_finish_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
+                      native_callback_dispatch_binding=callback_dispatch_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       native_exec_start_binding=exec_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       resource_layout=resource_layout.binding(),
                       native_stop_report_binding=stop_report_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
@@ -2536,7 +2571,7 @@ def build(output,args):
                       native_anon_start_binding=anon_start_binding(linked['linked']['path'],linked['image']['path'],physical['symbols']),
                       boot_stack_proof=boot_stack.prove(linked,physical['symbols']),
                       fault_stack_proof=fault_stack.prove(linked,physical,expected_capture_kind='hia-fault-publish-v1'),
-                      syscall_exit_stack_proof=syscall_exit_stack.prove(linked,physical,expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1'),
+                      syscall_exit_stack_proof=syscall_exit_stack.prove(linked,physical,expected_exit_kind='hia-exit-publish-v1',expected_callback_kind='hia-callback-observe-v1',expected_dispatch_kind='hia-callback-dispatch-v1'),
                       callback_finish_stack_proof=callback_finish_stack.prove(linked,physical),
                       assembly_commands=commands,image_frozen_monotonic_ns=time.monotonic_ns())
         proof_file=output/'callback_finish_stack_proof.json'

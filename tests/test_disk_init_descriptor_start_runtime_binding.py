@@ -22,14 +22,17 @@ import disk_init_bootcall_runtime_binding as bootcall
 def descriptor_start_layer(current):
     if current['schema']==owner.SCHEMA:return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==100
+        assert current['linked_object_count']==101
         current=runtime.native.read_preserved_runtime(current)
     if current['schema']==runtime.native.base.SCHEMA:
-        assert current['linked_object_count']==99
+        assert current['linked_object_count']==100
         current=runtime.native.base.read_preserved_runtime(current)
     if current['schema']==runtime.native.base.base.SCHEMA:
-        assert current['linked_object_count']==98
+        assert current['linked_object_count']==99
         current=runtime.native.base.base.read_preserved_runtime(current)
+    if current['schema']==runtime.native.base.base.base.SCHEMA:
+        assert current['linked_object_count']==98
+        current=runtime.native.base.base.base.read_preserved_runtime(current)
     if current['schema']==importing.SCHEMA:
         assert current['linked_object_count']==97
         current=importing.read_preserved_runtime(current)
@@ -250,14 +253,14 @@ def run(runtime_report,output):
             graphs.append(owner.descriptor_start_graph_text_binding(layer,parsed))
             aggregate=bootcall.bind_image(inputs,parsed)
             assert (aggregate['object_inventory_count'],aggregate['contributing_objects'],aggregate['metadata_bytes'],
-                aggregate['metadata_records'],aggregate['external_call_sites'])==(100,3,2656,8,5)
+                aggregate['metadata_records'],aggregate['external_call_sites'])==(101,3,2656,8,5)
             assert [row['object_index'] for row in aggregate['metadata_blocks']]==[91,92,93]
             aggregates.append(aggregate)
         assert graphs[0]==graphs[1] and aggregates[0]==aggregates[1]
         executable=built['executable']['executable_binding']
         assert graphs[0]==executable['descriptor_start_graph_native_text']
         assert aggregates[0]==executable['bootcall_aggregate']
-        assert executable['base_native_object_count']==99 and executable['total_native_object_count']==100
+        assert executable['base_native_object_count']==100 and executable['total_native_object_count']==101
         assert executable['descriptor_start_existing_objects_unchanged']==94
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
