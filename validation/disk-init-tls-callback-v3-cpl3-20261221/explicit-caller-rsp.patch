@@ -1,0 +1,108 @@
+--- a/tests/fixtures/disk_init_tls_callback_v3_capture.S
++++ b/tests/fixtures/disk_init_tls_callback_v3_capture.S
+@@ -379,8 +379,13 @@
+     movl $64,%ecx
+     rep movsq
+ 
++.global entry_witness_arguments,entry_witness_call,entry_witness_return
++entry_witness_arguments:
+     leaq witness_buffer(%rip),%rdi
++    movq %rsp,%rsi
++entry_witness_call:
+     call capture_witness
++entry_witness_return:
+     leaq sidecar(%rip),%rsi
+     leaq 2624(%r15),%rdi
+     movl $512,%ecx
+@@ -435,8 +440,13 @@
+     movq %rax,40(%r15)
+     movq %rax,sidecar+48(%rip)
+ after_delegate:
++.global post_witness_arguments,post_witness_call,post_witness_return
++post_witness_arguments:
+     leaq return_witness(%rip),%rdi
++    movq %rsp,%rsi
++post_witness_call:
+     call capture_witness
++post_witness_return:
+     leaq sidecar(%rip),%rsi
+     leaq 10816(%r15),%rdi
+     movl $512,%ecx
+@@ -612,8 +622,8 @@
+     movw %gs,%ax
+     movq %rax,48(%rdi)
+     movq %r14,56(%rdi)
+-    leaq 16(%rbp),%rax
+-    movq %rax,64(%rdi)
++    /* The caller supplies its actual RSP before CALL as the second scalar. */
++    movq %rsi,64(%rdi)
+     pushfq
+     popq %rax
+     movq %rax,72(%rdi)
+--- a/tests/test_disk_init_tls_callback_v3_capture.py
++++ b/tests/test_disk_init_tls_callback_v3_capture.py
+@@ -237,6 +237,8 @@
+  calls=(("tls_initialize_call_site","tls_initialize_call_return","native_disk_init_tls_callback_initialize_v3"),
+   ("gs_setup_call","gs_setup_return","native_syscall_gs"),("msr_setup_call","msr_setup_return","native_syscall_setup"),
+   ("enter_user_call","enter_user_return","native_enter_user"),
++  ("entry_witness_call","entry_witness_return","capture_witness"),
++  ("post_witness_call","post_witness_return","capture_witness"),
+   ("callback_observe_call","callback_observe_return","native_disk_init_callback_observe"),
+   ("tls_route_call","tls_route_return","native_disk_init_tls_callback_route_v3"),
+   ("test_delegate_call","test_delegate_return",native.DELEGATE),
+@@ -269,12 +271,15 @@
+   value+=lea(b"\x48\x8d\x15","captured_slot",start+len(value))+b"\xb9"+struct.pack("<I",8)
+   value+=bytes.fromhex("4d 89 f0 49 89 e1");args("callback_observe",value)
+   args("test_delegate",bytes.fromhex("4c 89 f7 be a0 00 00 00"))
++  for stem,target in (("entry_witness","witness_buffer"),("post_witness","return_witness")):
++   start=s[stem+"_arguments"];args(stem,lea(b"\x48\x8d\x3d",target,start)+bytes.fromhex("48 89 e6"))
+   start=s["tls_initialize_arguments"];value=lea(b"\x48\x8d\x3d","protected_config",start)+b"\xbe"+struct.pack("<I",112)
+   value+=lea(b"\x48\x8d\x15","sidecar",start+len(value))+b"\xb9"+struct.pack("<I",4096)
+   assert start+len(value)==s["tls_initialize_call_site"] and section_bytes_at(p,start,len(value))==value
+   witness=section_bytes_at(p,s["capture_witness"],s["read_hardware"]-s["capture_witness"])
+   for encoded in ("0f 20 d8","0f 20 c0","0f 20 e0","9c 58","b9 00 01 00 c0 0f 32","b9 01 01 00 c0 0f 32","b9 02 01 00 c0 0f 32","b9 80 00 00 c0 0f 32"):
+    assert bytes.fromhex(encoded) in witness
++  assert bytes.fromhex("48 89 77 40") in witness
+   assert witness.endswith(bytes.fromhex("b9 14 00 00 00 f3 48 a5 c9 c3"))
+  extents={name:(s[name],4096) for name in ("pml4","pdpt","pd","config_pt","user_pd","user_pt","idt","user_data","user_stack","user_fs","user_gs","sidecar")}
+  extents.update(gs_descriptor=(s["gs_descriptor"],16),callback_runtime=(s["callback_runtime"],512),captured_slot=(s["captured_slot"],8),
+@@ -299,7 +304,7 @@
+   complete_subject_binding=bound,loads=inventories[0],allocated_sections_equal=True,symbols_equal=True,metadata_equal=True,
+   fixed_roots={k:dict(address=a,bytes=n) for k,(a,n) in extents.items()},config_image_sha256=sha(configuration(s)),
+   protected_config_physical=0x600000,actual_capture_is_qualified_native_lstar=True,assembly_frame_rax_publication=False,
+-  fixed_config_runtime_sidecar_argument_bytes=True,test_delegate_is_generic_syscall_implementation=False)
++  fixed_config_runtime_sidecar_argument_bytes=True,fixed_caller_rsp_argument_bytes=True,test_delegate_is_generic_syscall_implementation=False)
+ 
+ def measure_stack(component,linked,decoder):
+     parsed=elf(linked);s={n:r["value"] for n,r in parsed["symbols"].items()}
+@@ -477,7 +482,7 @@
+   else:raise AssertionError("saved observation corruption accepted: "+name)
+   rows.append(dict(name=name,kind="saved-observation",offset=offset,xor=bit,original_sha256=sha(capture),changed_sha256=sha(changed),rejected=True))
+  p=elf(linked);s=binding["symbols"]
+- for name,address in (("route-config-argument",s["tls_route_arguments"]+11),
++ for name,address in (("entry-witness-rsp-argument",s["entry_witness_arguments"]+7),("route-config-argument",s["tls_route_arguments"]+11),
+   ("raw-capture-instruction",s["native_syscall_capture"]),("protected-image-version",s["protected_config"]+8),
+   ("descriptor-stack",s["gs_descriptor"]+8)):
+   section=next(v for v in p["sections"].values() if v["type"]!=8 and v["address"]<=address<v["address"]+v["size"] and v["flags"]&2)
+@@ -486,7 +491,7 @@
+   except (AssertionError,ValueError,KeyError,struct.error):pass
+   else:raise AssertionError("saved image corruption accepted: "+name)
+   rows.append(dict(name=name,kind="saved-image",offset=offset,xor=1,original_sha256=sha(linked),changed_sha256=sha(changed),rejected=True))
+- assert len(rows)==43 and len({r["name"] for r in rows})==43
++ assert len(rows)==44 and len({r["name"] for r in rows})==44
+  return dict(status="PASS",negative_controls=len(rows),rows=rows,host_subject_calls=0,guest_executions=0,hardware_fault_probes=0,saved_copies_only=True)
+ 
+ def verify_admission(report,component,raw_transport):
+--- a/docs/native-disk-init-tls-callback-v3-capture.md
++++ b/docs/native-disk-init-tls-callback-v3-capture.md
+@@ -40,6 +40,10 @@
+ including legal mapped FS/GS reads, preserved GPRs, flags and selectors.
+ Captured input frames are never their own expected values.
+ 
++Both witness calls pass the callback's actual RSP explicitly as their second
++scalar argument. Exact linked instruction bytes bind MOV RSP to RSI and both
++calls. The helper stores that scalar without addressing its caller's frame.
++
+ Five complete 4096-byte sidecar snapshots, four complete 512-byte runtime
+ snapshots and five complete 160-byte frame snapshots are retained per call.
+ Actual hardware is read before route, after route, after finish and after

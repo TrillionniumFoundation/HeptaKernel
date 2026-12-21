@@ -177,9 +177,29 @@ All 5,784,240 backing bytes and 591,360 guard bytes are compared. A separate
 strict saved-record verifier rejects twelve bool/float controls while preserving
 the original host source and all records. The
 [complete component capsule](../validation/disk-init-tls-callback-v3-component-20261221/README.md)
-retains 3,858 members and 80,567,728 original bytes. This component's privileged
-inputs are explicit ordinary data doubles; actual CPL3 capture, protected
-configuration and complete default-bridge integration remain separate gates.
+retains 3,858 members and 80,567,728 original bytes. Its ordinary qualification
+uses explicit data doubles for privileged inputs; the separate actual capture
+qualification below supplies the hardware result for a retained single task.
+
+The [actual TLS callback v3 capture](native-disk-init-tls-callback-v3-capture.md)
+now completes two formal PC/Q35 boots with 30 real SYSCALL entries, 28 user
+returns, 16 applied SET requests and two separate CPL0 terminal reentry refusals.
+The eleven-object admitted graph and four separately qualified raw terminals
+preserve all 196,062 subject bytes apart from their declared relocations.
+Full sidecar, runtime, frame, user observations and all 6,144 page-table entries
+are compared; the fixed configuration is supervisor RO/NX through every alias
+with CR0.WP enabled. All 44 saved-copy corruption controls are refused. The
+original stack analyzer requires 53,296 / 65,536 bytes under its unchanged policy.
+The [complete capture capsule](../validation/disk-init-tls-callback-v3-cpl3-20261221/README.md)
+retains 5,468 members and 149,081,610 original bytes, including earlier failed
+attempts and their diagnosis. Independent root review reread every member and
+original file, then passed the three original saved verifiers. The first failed
+fixture addressed its caller's unreserved frame; the corrected witness receives
+the actual caller RSP explicitly, without changing the analyzer or stack policy.
+Formal R3 counts remain separate from two earlier successful R2 boots. This
+fixture uses a test-only non-TLS delegate and retains terminal runtime phase12;
+complete process exit, the full default syscall bridge, physical task leases,
+asynchronous scheduling and SMP remain integration work.
 
 The [normalized-open independent review](../validation/native-vfs-open-normalized-20261221/independent/README.md)
 passed 905 fresh native invocations through the direct owner and complete
@@ -202,10 +222,11 @@ qualification; the host review did not select it as the default runtime.
    qualify actual live page-table publication and exclusive task lease behavior.
    Dynamic physical allocation, authenticated default commit/syscall completion,
    interference rollback and poisoned-state recovery retain their own obligations.
-4. Complete versioned two-task nonzero FS/GS transfer and restoration with actual
-   CPL3 round trips, task/incarnation/epoch/generation identity checks and complete
-   hardware readback. Keep the existing single-task and zero-TLS authorities
-   separately qualified until the new complete context-switch path passes.
+4. Integrate the qualified v2 retained-pair TLS restoration and v3 callback
+   lifecycle with physically leased default task contexts and the complete
+   syscall bridge. Bind task/incarnation/epoch/generation authority and every
+   configuration alias to actual hardware, then qualify the combined default
+   context-switch and exit paths under the existing stack policies.
 The retained [runtime98 build and backing-dump archives](../validation/native-disk-init-syscall-start-runtime-20261220/README.md)
 are published as 52 ordered binary parts (60,895,016 compressed bytes). Both
 archives were restored into a new empty directory after rereading every part;

@@ -1,0 +1,84 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_tls_callback_test_delegate_v3)
+fn native_tls_callback_test_delegate_v3(frame:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(frame:mutbuf)
+  length:usize = buffer.len(frame)
+  expected:usize = const() {"value":160}
+  shape:bool = compare.eq(length,expected)
+  branch shape select(frame) invalid()
+block select(select_frame:mutbuf)
+  number_at:usize = const() {"value":112}
+  number:u64 = call(select_frame,number_at) {"function":"callback_test_read_word"}
+  number_low:u32 = int.cast(number) {"mode":"wrap"}
+  exit_number:u32 = const() {"value":60}
+  is_exit:bool = compare.eq(number_low,exit_number)
+  branch is_exit terminal() pid(select_frame,number_low)
+block terminal()
+  terminal_status:u64 = const() {"value":16}
+  ret(terminal_status)
+block pid(pid_frame:mutbuf,pid_number:u32)
+  getpid_number:u32 = const() {"value":39}
+  is_pid:bool = compare.eq(pid_number,getpid_number)
+  branch is_pid known(pid_frame) unknown(pid_frame)
+block known(known_frame:mutbuf)
+  fixture_pid:u64 = const() {"value":11}
+  jump publish(known_frame,fixture_pid)
+block unknown(unknown_frame:mutbuf)
+  no_syscall:u64 = const() {"value":18446744073709551578}
+  jump publish(unknown_frame,no_syscall)
+block publish(publish_frame:mutbuf,publish_value:u64)
+  result_at:usize = const() {"value":112}
+  result_written:u32 = call(publish_frame,result_at,publish_value) {"function":"callback_test_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_shape:u64 = const() {"value":18446744073709551594}
+  ret(invalid_shape)
+end
+fn callback_test_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  callback_test_v147:usize = const() {"value":0}
+  callback_test_v148:u64 = const() {"value":0}
+  jump loop(work,at,callback_test_v147,callback_test_v148)
+block loop(callback_test_loop_work:mutbuf,callback_test_loop_at:usize,callback_test_loop_index:usize,callback_test_loop_word:u64)
+  callback_test_v149:usize = const() {"value":8}
+  callback_test_v150:bool = compare.lt(callback_test_loop_index,callback_test_v149)
+  branch callback_test_v150 byte(callback_test_loop_work,callback_test_loop_at,callback_test_loop_index,callback_test_loop_word) done(callback_test_loop_word)
+block byte(callback_test_byte_work:mutbuf,callback_test_byte_at:usize,callback_test_byte_index:usize,callback_test_byte_word:u64)
+  callback_test_v151:usize = int.add.wrap(callback_test_byte_at,callback_test_byte_index)
+  callback_test_v152:usize = const() {"value":8}
+  callback_test_v153:usize = int.mul.wrap(callback_test_byte_index,callback_test_v152)
+  callback_test_v154:u64 = int.cast(callback_test_v153) {"mode":"wrap"}
+  callback_test_v155:u8 = buffer.load(callback_test_byte_work,callback_test_v151)
+  callback_test_v156:u64 = int.cast(callback_test_v155) {"mode":"wrap"}
+  callback_test_v157:u64 = int.shl.checked(callback_test_v156,callback_test_v154)
+  callback_test_v158:u64 = bit.or(callback_test_byte_word,callback_test_v157)
+  callback_test_v159:usize = const() {"value":1}
+  callback_test_v160:usize = int.add.wrap(callback_test_byte_index,callback_test_v159)
+  jump loop(callback_test_byte_work,callback_test_byte_at,callback_test_v160,callback_test_v158)
+block done(callback_test_done_word:u64)
+  ret(callback_test_done_word)
+end
+fn callback_test_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  callback_test_v161:usize = const() {"value":0}
+  jump loop(work,at,callback_test_v161,value)
+block loop(callback_test_loop_work:mutbuf,callback_test_loop_at:usize,callback_test_loop_index:usize,callback_test_loop_word:u64)
+  callback_test_v162:usize = const() {"value":8}
+  callback_test_v163:bool = compare.lt(callback_test_loop_index,callback_test_v162)
+  branch callback_test_v163 byte(callback_test_loop_work,callback_test_loop_at,callback_test_loop_index,callback_test_loop_word) done(callback_test_loop_word)
+block byte(callback_test_byte_work:mutbuf,callback_test_byte_at:usize,callback_test_byte_index:usize,callback_test_byte_word:u64)
+  callback_test_v164:usize = int.add.wrap(callback_test_byte_at,callback_test_byte_index)
+  callback_test_v165:usize = const() {"value":8}
+  callback_test_v166:usize = int.mul.wrap(callback_test_byte_index,callback_test_v165)
+  callback_test_v167:u64 = int.cast(callback_test_v166) {"mode":"wrap"}
+  callback_test_v168:u64 = int.shr.checked(callback_test_byte_word,callback_test_v167)
+  callback_test_v169:u8 = int.cast(callback_test_v168) {"mode":"wrap"}
+  _ = buffer.store(callback_test_byte_work,callback_test_v164,callback_test_v169)
+  callback_test_v170:usize = const() {"value":1}
+  callback_test_v171:usize = int.add.wrap(callback_test_byte_index,callback_test_v170)
+  jump loop(callback_test_byte_work,callback_test_byte_at,callback_test_v171,callback_test_byte_word)
+block done(callback_test_done_word:u64)
+  callback_test_v172:u32 = const() {"value":0}
+  ret(callback_test_v172)
+end
