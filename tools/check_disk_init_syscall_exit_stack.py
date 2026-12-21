@@ -56,6 +56,8 @@ def source_paths():
         Path(__file__).resolve(), POLICY, CAPTURE_LOCK, CAPTURE_OVERLAY,
         SYSCALL_START_SOURCE, SYSCALL_START_ABI, Path(syscall_start_author.__file__).resolve(),
         ROOT / 'arch/x86_64/disk_init_syscall_start_boot.S',
+        ROOT / 'arch/x86_64/disk_init_timer_activate_boot.S',
+        ROOT / 'tools/author_disk_init_timer_activate_boot.py',
         ROOT / 'tools/author_disk_init_syscall_start_boot.py',
         PUBLISHER_SOURCE, PUBLISHER_ABI, ROOT / 'tests/disk_init_exit_publish_build_support.py',
         OBSERVER_SOURCE, OBSERVER_ABI, ROOT / 'tests/disk_init_callback_observe_build_support.py',
@@ -420,7 +422,7 @@ def bind_setup(images,s):
     call=b'\xe8'+struct.pack('<i',s[SYSCALL_START_EXPORT]-s['syscall_start_call_return'])
     guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',s['fatal_status']-(s['syscall_start_call_return']+9))
     require(s['syscall_start_call_return']+len(guard)==s['syscall_start_guard_return']==
-            s['timer_start_count_site']<s['enter_call_site']<s['boot_flow_end'],
+            s['timer_activate_arguments_site']<s['enter_call_site']<s['boot_flow_end'],
             'syscall-start activation does not precede timer setup and user entry')
     for image in images:
         for address,wanted in ((s['syscall_start_arguments_site'],bytes(arguments)),
@@ -583,7 +585,7 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind):
         'user_context_request','user_context_guard_return','gs_descriptor','captured_frame',
         'syscall_start_arguments_site','syscall_start_call_site','syscall_start_call_return',
         'syscall_start_guard_return',SYSCALL_START_EXPORT,
-        'timer_start_count_site','enter_call_site','bridge_arguments_site','bridge_call_site','bridge_call_return',
+        'timer_activate_arguments_site','enter_call_site','bridge_arguments_site','bridge_call_site','bridge_call_return',
         'native_vfs_syscall_gs','native_syscall_setup',CAPTURE_EXPORT,BRIDGE_EXPORT}
     if expected_kind==KINDS[1]:
         names.update(('exit_publish_arguments_site','exit_publish_call_site',

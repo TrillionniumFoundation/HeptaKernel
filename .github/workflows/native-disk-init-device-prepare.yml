@@ -9,6 +9,7 @@ on:
       - Makefile
       - arch/x86_64/disk_init_boot.S
       - arch/x86_64/disk_init_syscall_start_boot.S
+      - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -134,7 +135,21 @@ jobs:
             --anoncall-compiler-dir build/device-prepare-anoncall-compiler \
             --core-compiler build/device-prepare-core-compiler/native-compiler \
             --output build/device-prepare-bootcall-compiler
-      - name: Build runtime98 and qualify device preparation
+      - name: Reproduce the released timer caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_timercall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/device-prepare-kernel-compiler \
+            --views-compiler-dir build/device-prepare-views-compiler \
+            --subviews-compiler-dir build/device-prepare-subviews-compiler \
+            --disjoint-compiler-dir build/device-prepare-disjoint-compiler \
+            --vm-views-compiler-dir build/device-prepare-vm-views-compiler \
+            --user-views-compiler-dir build/device-prepare-user-views-compiler \
+            --anoncall-compiler-dir build/device-prepare-anoncall-compiler \
+            --core-compiler build/device-prepare-core-compiler/native-compiler \
+            --bootcall-compiler-dir build/device-prepare-bootcall-compiler \
+            --output build/device-prepare-timercall-compiler
+      - name: Build runtime99 and qualify device preparation
         run: |
           make -j1 test-native-disk-init-device-prepare test-disk-init-device-prepare-transport test-disk-init-device-prepare-binding test-native-disk-init-descriptor-start test-disk-init-descriptor-start-transport test-disk-init-descriptor-start-binding test-disk-init-paging-activate-binding test-disk-init-activation-start-binding test-disk-init-stop-start-binding test-disk-init-paging-start-binding test-disk-init-pages-start-binding test-disk-init-cr3-refusal test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly test-disk-init-timer test-native-disk-init-descriptors \
             PYTHON=python3 \
@@ -150,6 +165,7 @@ jobs:
             HEPTA_USER_VIEWS_COMPILER_DIR=build/device-prepare-user-views-compiler \
             HEPTA_ANONCALL_COMPILER_DIR=build/device-prepare-anoncall-compiler \
             HEPTA_BOOTCALL_COMPILER_DIR=build/device-prepare-bootcall-compiler \
+            HEPTA_TIMERCALL_COMPILER_DIR=build/device-prepare-timercall-compiler \
             QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             DISK_INIT_RUNTIME_OUTPUT=build/device-prepare-runtime \
             DISK_INIT_DEVICE_PREPARE_TEST_OUTPUT=build/device-prepare-host \
@@ -234,6 +250,8 @@ jobs:
         with:
           name: native-device-prepare-runtime-${{ github.sha }}
           path: |
+            arch/x86_64/disk_init_timer_activate_boot.S
+            build/device-prepare-timercall-compiler/
             build/device-prepare-*
             .github/workflows/native-disk-init-device-prepare.yml
             arch/x86_64/disk_init_syscall_start_boot.S

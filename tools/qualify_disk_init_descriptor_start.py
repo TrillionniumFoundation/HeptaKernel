@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind descriptor, device, or import preparation campaigns to one unchanged runtime98."""
+"""Bind descriptor, device, or import preparation campaigns to one unchanged runtime99."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -55,20 +55,21 @@ def check_count_inventory(expected, reports, scope='descriptor-start'):
     assert expected['campaigns']['binding']['rejected_controls'] > 0
 
 
-def check_compiler_profiles(native, previous):
+def check_compiler_profiles(native, previous, *, timer_activate=False):
     roles = {'core', 'kernel', 'views', 'subviews', 'disjoint', 'capture',
              'frame', 'vm_views', 'user_views', 'anoncall', 'bootcall'}
-    assert set(native['compiler_identities']) == roles
-    assert native['compiler_identities'] == previous['compiler_identities']
-    assert set(native['toolchains']) == roles - {'core'}
-    assert native['toolchains'] == previous['toolchains']
+    current_roles = roles | {'timercall'} if timer_activate else roles
+    assert set(native['compiler_identities']) == current_roles
+    assert {key: native['compiler_identities'][key] for key in roles} == previous['compiler_identities']
+    assert set(native['toolchains']) == current_roles - {'core'}
+    assert {key: native['toolchains'][key] for key in roles - {'core'}} == previous['toolchains']
     for field in ('compilers', 'compiler_qualifications'):
         assert set(native['timer'][field]) == {'kernel', 'irq'}
         assert native['timer'][field] == previous['timer'][field]
     assert native['timer']['compilers']['kernel'] == native['compiler_identities']['kernel']
     assert native['timer']['compiler_qualifications']['kernel'] == native['toolchains']['kernel']
     profiles = {**native['compiler_identities'], 'irq': native['timer']['compilers']['irq']}
-    assert len(profiles) == 12
+    assert len(profiles) == (13 if timer_activate else 12)
     for receipt in profiles.values():
         assert identity(receipt['path']) == receipt
     irq_lock_identity = identity(ROOT / 'compatibility/hia-irq-user-toolchain-lock.json')
@@ -83,10 +84,26 @@ def check_compiler_profiles(native, previous):
     assert irq_qualification['artifacts']['compiler-rebuilt-2'] == profiles['irq']['sha256'] == irq_lock['compiler_sha256']
     irq_report_identity = identity(Path(profiles['irq']['path']).parent / 'report.json')
     assert irq_qualification['qualification_report_sha256'] == irq_report_identity['sha256']
-    return dict(top_level_compiler_identity_count=11, compiler_profile_count=12,
+    supporting = [irq_lock_identity, irq_report_identity]
+    if timer_activate:
+        # The new top-level profile is additional; historical component profiles stay at twelve.
+        tool_root = str(ROOT / 'tools')
+        if tool_root not in sys.path:
+            sys.path.insert(0, tool_root)
+        from bootstrap_hia_timercall import validate_compiler
+        directory = Path(profiles['timercall']['path']).resolve().parent
+        assert validate_compiler(directory) == native['toolchains']['timercall']
+        part = authenticated(native['timer_activate_report'])
+        assert part == native['timer_activate']
+        assert part['compilers'] == {key: native['compiler_identities'][key] for key in ('kernel', 'timercall')}
+        assert part['compiler_qualifications'] == {key: native['toolchains'][key] for key in ('kernel', 'timercall')}
+        supporting.extend([identity(ROOT / 'compatibility/hia-timercall/toolchain-lock.json'),
+                           identity(directory / 'report.json')])
+    return dict(top_level_compiler_identity_count=len(current_roles), compiler_profile_count=len(profiles),
                 compiler_identities=profiles,
                 timer_compiler_qualifications=native['timer']['compiler_qualifications'],
-                supporting_identities=[irq_lock_identity, irq_report_identity])
+                timercall_compiler_qualification=native['toolchains'].get('timercall') if timer_activate else None,
+                supporting_identities=supporting)
 
 
 def check_device_component(built):
@@ -578,7 +595,7 @@ def check_device_reports(built, component, reports, runtime_identity):
     binding = reports['binding']['report']
     assert binding['schema'] == 'heptakernel.disk-init-device-prepare-runtime-binding.v1'
     assert binding['runtime_report'] == runtime_identity
-    assert binding['native_object_count'] == 96 and binding['current_runtime_native_object_count'] == 98
+    assert binding['native_object_count'] == 96 and binding['current_runtime_native_object_count'] == 99
     assert binding['preserved_predecessor_objects'] == 95 and binding['assembly_call_sites'] == 25
     assert binding['native_executions'] == binding['guest_executions'] == 0
     assert binding['changed_images_created'] == binding['changed_image_executions'] == 0
@@ -602,8 +619,37 @@ def check_device_reports(built, component, reports, runtime_identity):
     return readback
 
 
+def check_syscall_start_predecessor(current):
+    assert current['schema'] == 'heptakernel.disk-init-timer-activate-runtime-native-build.v1'
+    assert current['status'] == 'COMPILED' and current['linked_object_count'] == 99
+    assert current['timer_activate_predecessor_storage'] == 'sha256-bound-json-report'
+    assert 'preserved_syscall_start_runtime_native' not in current
+    receipt = current['preserved_syscall_start_runtime_report']
+    assert Path(receipt['path']).resolve() == (Path(current['output']) / 'syscall-start-runtime/report.json').resolve()
+    previous = authenticated(receipt)
+    assert previous['schema'] == 'heptakernel.disk-init-syscall-start-runtime-native-build.v1'
+    assert previous['status'] == 'COMPILED' and previous['linked_object_count'] == 98
+    assert Path(previous['output']).resolve() == Path(receipt['path']).resolve().parent
+    assert len(previous['object_paths']) == len(previous['object_sha256']) == 98
+    assert len(current['object_paths']) == len(current['object_sha256']) == 99
+    part = authenticated(current['timer_activate_report'])
+    assert part == current['timer_activate'] and part['status'] == 'COMPILED'
+    caller = part['caller']
+    assert current['object_paths'] == previous['object_paths'] + [caller['path']]
+    assert current['object_sha256'] == previous['object_sha256'] + [caller['object_sha256']]
+    assert identity(caller['path'])['sha256'] == caller['object_sha256']
+    assert current['base_native_object_count'] == 98 and current['new_native_object_count'] == 1
+    assert current['ordinary_graph_sizes'] == previous['ordinary_graph_sizes']
+    assert {key: value for key, value in current['compiler_identities'].items() if key != 'timercall'} == previous['compiler_identities']
+    assert {key: value for key, value in current['toolchains'].items() if key != 'timercall'} == previous['toolchains']
+    for key in ('syscall_start_report', 'syscall_start', 'import_prepare_report', 'import_prepare',
+                'preserved_import_prepare_runtime_report'):
+        assert current[key] == previous[key], key
+    return previous
+
+
 def check_import_component(built):
-    current = built['native']
+    current = check_syscall_start_predecessor(built['native'])
     assert current['schema'] == 'heptakernel.disk-init-syscall-start-runtime-native-build.v1'
     assert current['linked_object_count'] == 98
     assert current['syscall_start_predecessor_storage'] == 'sha256-bound-json-report'
@@ -771,7 +817,7 @@ def check_import_host_and_binding(built, component, reports, runtime_identity):
     binding = reports['binding']['report']
     assert binding['schema'] == 'heptakernel.disk-init-import-prepare-runtime-binding.v1'
     assert binding['runtime_report'] == runtime_identity
-    assert binding['native_object_count'] == 97 and binding['current_runtime_native_object_count'] == 98
+    assert binding['native_object_count'] == 97 and binding['current_runtime_native_object_count'] == 99
     assert binding['preserved_predecessor_objects'] == 96 and binding['assembly_call_sites'] == 25
     assert binding['native_executions'] == binding['guest_executions'] == 0
     assert binding['changed_images_created'] == binding['changed_image_executions'] == 0
@@ -1215,7 +1261,7 @@ def main(*, device_prepare=False, import_prepare=False):
     built = authenticated(runtime_identity)
     native = built['native']
     assert built['status'] == 'BUILT'
-    assert built['native_linked_object_count'] == native['linked_object_count'] == 98
+    assert built['native_linked_object_count'] == native['linked_object_count'] == 99
     assert len(built['native_call_binding']) == 25
     assert native['descriptor_start_existing_objects_unchanged'] == 94
     assert native['descriptor_start_added_object_count'] == 1
@@ -1230,9 +1276,9 @@ def main(*, device_prepare=False, import_prepare=False):
     assert previous['linked_object_count'] == 94
     assert native['object_paths'][:94] == previous['object_paths']
     assert native['object_sha256'][:94] == previous['object_sha256']
-    assert native['compiler_identities'] == previous['compiler_identities']
-    assert native['toolchains'] == previous['toolchains']
-    compiler_profiles = check_compiler_profiles(native, previous)
+    assert {key: value for key, value in native['compiler_identities'].items() if key != 'timercall'} == previous['compiler_identities']
+    assert {key: value for key, value in native['toolchains'].items() if key != 'timercall'} == previous['toolchains']
+    compiler_profiles = check_compiler_profiles(native, previous, timer_activate=True)
     assert native['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [2, 1, 1]
     assert built['closed_ordinary_graphs'] == native['ordinary_graph_sizes']
     import_component, import_predecessor_receipt = check_import_component(built)
@@ -1278,18 +1324,18 @@ def main(*, device_prepare=False, import_prepare=False):
         assert all(end <= first or last <= start for start, end in intervals)
     assert built['native_call_binding']['descriptors']['target_symbol'] == 'native_disk_init_descriptor_start'
     executable = built['executable']['executable_binding']
-    assert executable['total_native_object_count'] == 98
-    assert executable['base_native_object_count'] == 97
+    assert executable['total_native_object_count'] == 99
+    assert executable['base_native_object_count'] == 98
     assert executable['new_native_object_count'] == 1
     assert [row['bits'] for row in executable['images']] == [64, 32]
-    assert all(len(row['native']) == 98 for row in executable['images'])
+    assert all(len(row['native']) == 99 for row in executable['images'])
     aggregate = executable['bootcall_aggregate']
     assert aggregate['schema'] == 'heptakernel.disk-init-bootcall-runtime-aggregate.v1'
     assert aggregate['metadata_section'] == '.hia.babi'
     assert aggregate['metadata_magic'] == 'HIABCW01' and aggregate['contract'] == 6
     assert (aggregate['metadata_bytes'], aggregate['metadata_records'],
             aggregate['external_call_sites'], aggregate['contributing_objects'],
-            aggregate['object_inventory_count']) == (2656, 8, 5, 3, 98)
+            aggregate['object_inventory_count']) == (2656, 8, 5, 3, 99)
     blocks = aggregate['metadata_blocks']
     assert [(r['object_index'], r['offset'], r['end'], r['bytes'],
              r['records'], r['external_call_sites']) for r in blocks] == [
@@ -1378,7 +1424,7 @@ def main(*, device_prepare=False, import_prepare=False):
         assert transport['production_transport_binding'][name] == transport_binding[name], name
     binding = reports['binding']['report']
     assert binding['native_object_count'] == 95 and binding['preserved_predecessor_objects'] == 94
-    assert binding['current_runtime_native_object_count'] == 98
+    assert binding['current_runtime_native_object_count'] == 99
     assert binding['assembly_call_sites'] == 25
     assert len(binding['controls']) == binding['rejected_controls']
     assert len({row['name'] for row in binding['controls']}) == len(binding['controls'])
@@ -1390,7 +1436,7 @@ def main(*, device_prepare=False, import_prepare=False):
         value = reports[name]['report']
         assert value['native_object_count'] == objects
         assert value['preserved_predecessor_objects'] == preserved
-        assert value['current_runtime_native_object_count'] == 98
+        assert value['current_runtime_native_object_count'] == 99
         assert value['assembly_call_sites'] == 25 and value['rejected_controls'] == rejected
         assert value['native_report'] == native[component_key]
     for name, objects, preserved in (('paging-binding', 87, 86), ('pages-binding', 85, 84)):
@@ -1399,7 +1445,7 @@ def main(*, device_prepare=False, import_prepare=False):
         assert value['rejected_controls'] == 62 and value['qemu_boots'] == 0
         assert value['original_images_and_sources_preserved'] is True
         assert value['boot_stack_proof'] == built['boot_stack_proof']
-    assert reports['paging-binding']['report']['current_runtime_native_object_count'] == 98
+    assert reports['paging-binding']['report']['current_runtime_native_object_count'] == 99
     for name, proof_name in (('boot-stack', 'boot'), ('fault-stack', 'fault'),
                              ('exit-stack', 'syscall_exit'), ('callback-stack', 'callback_finish')):
         checked = authenticated(reports[name]['report']['proof'])
@@ -1427,7 +1473,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert cr3['original_image'] == built['executable']['image']
     assert cr3['actual_guest_executions'] == cr3['native_cr3_refusals'] == len(cr3['results']) == 4
     assert all(row['status'] == 'PASS' for row in cr3['results'])
-    assert cr3['unchanged_native_object_count'] == 98
+    assert cr3['unchanged_native_object_count'] == 99
     assert cr3['actual_syscalls'] == cr3['device_initialization_calls'] == 0
     assert cr3['original_runtime_reverified'] is True and cr3['all_sources_tools_and_images_reread'] is True
     for name in ('stop-paths', 'normal', 'process', 'readonly', 'timer'):
@@ -1436,7 +1482,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert stop['actual_guest_executions'] == stop['delivered_exceptions'] == stop['native_stop_report_calls'] == 4
     assert len(stop['results']) == 4 and all(row['status'] == 'PASS' for row in stop['results'])
     assert stop['bounded_cpl3_fail_stop_qualified'] is True
-    assert stop['unchanged_native_object_count'] == 98 and stop['exact_debug_bytes_compared'] == 264
+    assert stop['unchanged_native_object_count'] == 99 and stop['exact_debug_bytes_compared'] == 264
     assert stop['actual_syscalls'] == 0
     for name, count, qualification in (('normal', 12, 'runtime_qualified'),
                                        ('process', 6, 'process_runtime_qualified'),
@@ -1491,6 +1537,7 @@ def main(*, device_prepare=False, import_prepare=False):
         if readback is not None:
             for receipt in readback['identities']:
                 assert identity(receipt['path']) == receipt
+    assert identity(native['preserved_syscall_start_runtime_report']['path']) == native['preserved_syscall_start_runtime_report']
     assert identity(native['preserved_import_prepare_runtime_report']['path']) == native['preserved_import_prepare_runtime_report']
     assert identity(import_predecessor_receipt['path']) == import_predecessor_receipt
     assert identity(device_predecessor_receipt['path']) == device_predecessor_receipt
@@ -1509,9 +1556,10 @@ def main(*, device_prepare=False, import_prepare=False):
         source_commit=commit, workflow=identity(workflow), checker=identity(__file__),
         entrypoint=identity(ROOT / ('tools/qualify_disk_init_' + scope.replace('-', '_') + '.py')),
         expected_counts=counts_identity, descriptor_expected_counts=descriptor_counts_identity,
-        device_expected_counts=device_counts_identity, runtime=runtime_identity, native_objects=98,
+        device_expected_counts=device_counts_identity, runtime=runtime_identity, native_objects=99,
         compiler_profile_inventory=compiler_profiles,
         preserved_predecessor_objects=96 if import_prepare else 95 if device_prepare else 94,
+        preserved_syscall_start_runtime_report=native['preserved_syscall_start_runtime_report'],
         preserved_import_prepare_runtime_report=native['preserved_import_prepare_runtime_report'],
         preserved_device_prepare_runtime_report=import_predecessor_receipt,
         preserved_descriptor_start_runtime_report=device_predecessor_receipt,
@@ -1537,7 +1585,7 @@ def main(*, device_prepare=False, import_prepare=False):
     args.output.mkdir(parents=True, exist_ok=False)
     report_path = args.output / 'report.json'
     report_path.write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')
-    print(json.dumps(dict(status='PASS', source_commit=commit, native_objects=98,
+    print(json.dumps(dict(status='PASS', source_commit=commit, native_objects=99,
         campaigns=len(all_reports), actual_guest_boots=guest_boots, report=identity(report_path)), sort_keys=True))
 
 

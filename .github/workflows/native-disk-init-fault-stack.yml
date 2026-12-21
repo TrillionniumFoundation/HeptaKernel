@@ -9,6 +9,7 @@ on:
       - Makefile
       - arch/x86_64/disk_init_boot.S
       - arch/x86_64/disk_init_syscall_start_boot.S
+      - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -20,6 +21,7 @@ on:
       - Makefile
       - arch/x86_64/disk_init_boot.S
       - arch/x86_64/disk_init_syscall_start_boot.S
+      - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -133,6 +135,20 @@ jobs:
             --anoncall-compiler-dir build/ext2-syscall-anoncall-compiler \
             --core-compiler build/ext2-syscall-core-compiler/native-compiler \
             --output build/ext2-syscall-bootcall-compiler
+      - name: Reproduce the released timer caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_timercall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/ext2-syscall-kernel-compiler \
+            --views-compiler-dir build/ext2-syscall-views-compiler \
+            --subviews-compiler-dir build/ext2-syscall-subviews-compiler \
+            --disjoint-compiler-dir build/ext2-syscall-disjoint-compiler \
+            --vm-views-compiler-dir build/ext2-syscall-vm-views-compiler \
+            --user-views-compiler-dir build/ext2-syscall-user-views-compiler \
+            --anoncall-compiler-dir build/ext2-syscall-anoncall-compiler \
+            --core-compiler build/ext2-syscall-core-compiler/native-compiler \
+            --bootcall-compiler-dir build/ext2-syscall-bootcall-compiler \
+            --output build/ext2-syscall-timercall-compiler
       - name: Build the complete native image and prove separate fault-stack capacity
         run: |
           make test-disk-init-fault-stack \
@@ -149,6 +165,7 @@ jobs:
             HEPTA_USER_VIEWS_COMPILER_DIR=build/ext2-syscall-user-views-compiler \
             HEPTA_ANONCALL_COMPILER_DIR=build/ext2-syscall-anoncall-compiler \
             HEPTA_BOOTCALL_COMPILER_DIR=build/ext2-syscall-bootcall-compiler \
+            HEPTA_TIMERCALL_COMPILER_DIR=build/ext2-syscall-timercall-compiler \
             DISK_INIT_RUNTIME_OUTPUT=build/fault-stack-runtime \
             DISK_INIT_FAULT_STACK_TEST_OUTPUT=build/fault-stack-controls
       - name: Retain the exact fault-stack result without guest-execution credit
@@ -170,8 +187,8 @@ jobs:
           assert controls['capture_path_kind']=='hia-fault-publish-v1'
           assert controls['runtime_report']==identity('build/fault-stack-runtime/report.json')
           native=built['native']
-          assert built['native_linked_object_count']==native['linked_object_count']==98
-          assert native['linked_object_count'] == 98
+          assert built['native_linked_object_count']==native['linked_object_count']==99
+          assert native['linked_object_count'] == 99
           assert native['callback_observe_existing_objects_unchanged'] == 89
           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
@@ -244,6 +261,8 @@ jobs:
         with:
           name: native-fault-stack-${{ github.sha }}
           path: |
+            arch/x86_64/disk_init_timer_activate_boot.S
+            build/ext2-syscall-timercall-compiler/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/ext2-syscall-environment
             build/ext2-syscall-core-compiler

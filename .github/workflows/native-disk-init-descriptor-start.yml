@@ -9,6 +9,7 @@ on:
       - Makefile
       - arch/x86_64/disk_init_boot.S
       - arch/x86_64/disk_init_syscall_start_boot.S
+      - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -134,7 +135,21 @@ jobs:
             --anoncall-compiler-dir build/descriptor-start-anoncall-compiler \
             --core-compiler build/descriptor-start-core-compiler/native-compiler \
             --output build/descriptor-start-bootcall-compiler
-      - name: Build runtime98 and qualify descriptor construction
+      - name: Reproduce the released timer caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_timercall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/descriptor-start-kernel-compiler \
+            --views-compiler-dir build/descriptor-start-views-compiler \
+            --subviews-compiler-dir build/descriptor-start-subviews-compiler \
+            --disjoint-compiler-dir build/descriptor-start-disjoint-compiler \
+            --vm-views-compiler-dir build/descriptor-start-vm-views-compiler \
+            --user-views-compiler-dir build/descriptor-start-user-views-compiler \
+            --anoncall-compiler-dir build/descriptor-start-anoncall-compiler \
+            --core-compiler build/descriptor-start-core-compiler/native-compiler \
+            --bootcall-compiler-dir build/descriptor-start-bootcall-compiler \
+            --output build/descriptor-start-timercall-compiler
+      - name: Build runtime99 and qualify descriptor construction
         run: |
           make -j1 test-native-disk-init-descriptor-start test-disk-init-descriptor-start-transport test-disk-init-descriptor-start-binding test-disk-init-paging-activate-binding test-disk-init-activation-start-binding test-disk-init-stop-start-binding test-disk-init-paging-start-binding test-disk-init-pages-start-binding test-disk-init-cr3-refusal test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly test-disk-init-timer test-native-disk-init-descriptors \
             PYTHON=python3 \
@@ -150,6 +165,7 @@ jobs:
             HEPTA_USER_VIEWS_COMPILER_DIR=build/descriptor-start-user-views-compiler \
             HEPTA_ANONCALL_COMPILER_DIR=build/descriptor-start-anoncall-compiler \
             HEPTA_BOOTCALL_COMPILER_DIR=build/descriptor-start-bootcall-compiler \
+            HEPTA_TIMERCALL_COMPILER_DIR=build/descriptor-start-timercall-compiler \
             QEMU=/usr/bin/qemu-system-x86_64 QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             DISK_INIT_RUNTIME_OUTPUT=build/descriptor-start-runtime \
             DISK_INIT_DESCRIPTOR_START_TEST_OUTPUT=build/descriptor-start-host \
@@ -231,6 +247,8 @@ jobs:
         with:
           name: native-descriptor-start-runtime-${{ github.sha }}
           path: |
+            arch/x86_64/disk_init_timer_activate_boot.S
+            build/descriptor-start-timercall-compiler/
             build/descriptor-start-*
             .github/workflows/native-disk-init-descriptor-start.yml
             arch/x86_64/disk_init_syscall_start_boot.S

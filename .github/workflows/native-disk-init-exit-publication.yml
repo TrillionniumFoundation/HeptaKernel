@@ -9,6 +9,7 @@ on:
       - Makefile
       - arch/x86_64/disk_init_boot.S
       - arch/x86_64/disk_init_syscall_start_boot.S
+      - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -134,7 +135,21 @@ jobs:
             --anoncall-compiler-dir build/exit-publication-anoncall-compiler \
             --core-compiler build/exit-publication-core-compiler/native-compiler \
             --output build/exit-publication-bootcall-compiler
-      - name: Build a fresh 98-object image and run the seven exit campaigns
+      - name: Reproduce the released timer caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_timercall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/exit-publication-kernel-compiler \
+            --views-compiler-dir build/exit-publication-views-compiler \
+            --subviews-compiler-dir build/exit-publication-subviews-compiler \
+            --disjoint-compiler-dir build/exit-publication-disjoint-compiler \
+            --vm-views-compiler-dir build/exit-publication-vm-views-compiler \
+            --user-views-compiler-dir build/exit-publication-user-views-compiler \
+            --anoncall-compiler-dir build/exit-publication-anoncall-compiler \
+            --core-compiler build/exit-publication-core-compiler/native-compiler \
+            --bootcall-compiler-dir build/exit-publication-bootcall-compiler \
+            --output build/exit-publication-timercall-compiler
+      - name: Build a fresh 99-object image and run the seven exit campaigns
         run: |
           test ! -e build/exit-publication-runtime
           test ! -L build/exit-publication-runtime
@@ -152,6 +167,7 @@ jobs:
             HEPTA_USER_VIEWS_COMPILER_DIR=build/exit-publication-user-views-compiler \
             HEPTA_ANONCALL_COMPILER_DIR=build/exit-publication-anoncall-compiler \
             HEPTA_BOOTCALL_COMPILER_DIR=build/exit-publication-bootcall-compiler \
+            HEPTA_TIMERCALL_COMPILER_DIR=build/exit-publication-timercall-compiler \
             QEMU=/usr/bin/qemu-system-x86_64 \
             QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             DISK_INIT_RUNTIME_OUTPUT=build/exit-publication-runtime \
@@ -190,8 +206,8 @@ jobs:
           built = json.loads(runtime_path.read_bytes())
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
-          assert built['native_linked_object_count'] == 98
-          assert native['linked_object_count'] == 98
+          assert built['native_linked_object_count'] == 99
+          assert native['linked_object_count'] == 99
           assert native['callback_observe_existing_objects_unchanged'] == 89
           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
@@ -244,7 +260,7 @@ jobs:
           assert exit_binding['runtime_report'] == syscall_controls['runtime_report'] == runtime_identity
           assert exit_binding['component_report'] == exit_component
           assert exit_binding['native_object_count'] == 89 and exit_binding['preserved_predecessor_objects'] == 88
-          assert exit_binding['current_native_object_count'] == 98
+          assert exit_binding['current_native_object_count'] == 99
           assert exit_binding['rejected_controls'] == 53
           assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 57
           assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
@@ -312,7 +328,7 @@ jobs:
               workflow_run_id=os.environ['GITHUB_RUN_ID'], workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
               workflow=identity('.github/workflows/native-disk-init-exit-publication.yml'),
               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
-              native_object_count=98, preserved_predecessor_objects=89,
+              native_object_count=99, preserved_predecessor_objects=89,
               exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
               preserved_exit_runtime_report=exit_layer_receipt,
               fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
@@ -362,6 +378,8 @@ jobs:
           name: native-exit-publication-${{ github.sha }}
           include-hidden-files: true
           path: |
+            arch/x86_64/disk_init_timer_activate_boot.S
+            build/exit-publication-timercall-compiler/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/exit-publication-environment/
             build/exit-publication-*-compiler/

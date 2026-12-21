@@ -38,6 +38,7 @@ COMPILER_ARGUMENTS = (
     "user_views_compiler_dir",
     "anoncall_compiler_dir",
     "bootcall_compiler_dir",
+    "timercall_compiler_dir",
 )
 
 

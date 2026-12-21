@@ -9,6 +9,7 @@ on:
       - Makefile
       - arch/x86_64/disk_init_boot.S
       - arch/x86_64/disk_init_syscall_start_boot.S
+      - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -134,7 +135,21 @@ jobs:
             --anoncall-compiler-dir build/callback-observe-anoncall-compiler \
             --core-compiler build/callback-observe-core-compiler/native-compiler \
             --output build/callback-observe-bootcall-compiler
-      - name: Build a fresh 98-object image and run the seven observer campaigns
+      - name: Reproduce the released timer caller compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_timercall.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/callback-observe-kernel-compiler \
+            --views-compiler-dir build/callback-observe-views-compiler \
+            --subviews-compiler-dir build/callback-observe-subviews-compiler \
+            --disjoint-compiler-dir build/callback-observe-disjoint-compiler \
+            --vm-views-compiler-dir build/callback-observe-vm-views-compiler \
+            --user-views-compiler-dir build/callback-observe-user-views-compiler \
+            --anoncall-compiler-dir build/callback-observe-anoncall-compiler \
+            --core-compiler build/callback-observe-core-compiler/native-compiler \
+            --bootcall-compiler-dir build/callback-observe-bootcall-compiler \
+            --output build/callback-observe-timercall-compiler
+      - name: Build a fresh 99-object image and run the seven observer campaigns
         run: |
           test ! -e build/callback-observe-runtime
           test ! -L build/callback-observe-runtime
@@ -152,6 +167,7 @@ jobs:
             HEPTA_USER_VIEWS_COMPILER_DIR=build/callback-observe-user-views-compiler \
             HEPTA_ANONCALL_COMPILER_DIR=build/callback-observe-anoncall-compiler \
             HEPTA_BOOTCALL_COMPILER_DIR=build/callback-observe-bootcall-compiler \
+            HEPTA_TIMERCALL_COMPILER_DIR=build/callback-observe-timercall-compiler \
             QEMU=/usr/bin/qemu-system-x86_64 \
             QEMU_BINARY=/usr/bin/qemu-system-x86_64 \
             DISK_INIT_RUNTIME_OUTPUT=build/callback-observe-runtime \
@@ -190,8 +206,8 @@ jobs:
           built = json.loads(runtime_path.read_bytes())
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
-          assert built['native_linked_object_count'] == 98
-          assert native['linked_object_count'] == 98
+          assert built['native_linked_object_count'] == 99
+          assert native['linked_object_count'] == 99
           assert native['callback_observe_existing_objects_unchanged'] == 89
           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
@@ -270,7 +286,7 @@ jobs:
           assert observer_transport['production_callback_prefix_copied_verbatim'] is True
           assert observer_transport['expected_rsp_derived_before_callback_call'] is True
           assert observer_binding['runtime_report'] == runtime_identity
-          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 98
+          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 99
           assert observer_binding['preserved_predecessor_objects'] == 89
           assert observer_binding['rejected_controls'] == len(observer_binding['controls']) == 44
           assert observer_binding['native_executions'] == observer_binding['guest_executions'] == 0
@@ -326,7 +342,7 @@ jobs:
               workflow_run_id=os.environ['GITHUB_RUN_ID'], workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
               workflow=identity('.github/workflows/native-disk-init-callback-observe.yml'),
               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
-              native_object_count=98, preserved_predecessor_objects=89,
+              native_object_count=99, preserved_predecessor_objects=89,
               exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
               preserved_exit_runtime_report=exit_layer_receipt,
               fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
@@ -378,6 +394,8 @@ jobs:
           name: native-callback-observe-${{ github.sha }}
           include-hidden-files: true
           path: |
+            arch/x86_64/disk_init_timer_activate_boot.S
+            build/callback-observe-timercall-compiler/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/callback-observe-environment/
             build/callback-observe-*-compiler/

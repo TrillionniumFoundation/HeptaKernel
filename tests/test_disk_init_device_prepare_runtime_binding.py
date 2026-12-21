@@ -18,8 +18,11 @@ import disk_init_bootcall_runtime_binding as bootcall
 def device_prepare_layer(current):
     if current['schema']==owner.SCHEMA:return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==98
+        assert current['linked_object_count']==99
         current=runtime.native.read_preserved_runtime(current)
+    if current['schema']==runtime.native.base.SCHEMA:
+        assert current['linked_object_count']==98
+        current=runtime.native.base.read_preserved_runtime(current)
     assert current['schema']==importing.SCHEMA and current['linked_object_count']==97
     layer=importing.read_preserved_runtime(current)
     assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==96
@@ -179,15 +182,15 @@ def run(runtime_report,output):
         bootcall.require_extension(owner.bootcall_inputs(layer),inputs)
         prior_inputs=owner.base.bootcall_inputs(previous)
         bootcall.require_extension(prior_inputs,inputs)
-        assert inputs['callers']==prior_inputs['callers'] and len(inputs['object_paths'])==98
+        assert inputs['callers']==prior_inputs['callers'] and len(inputs['object_paths'])==99
         text,aggregate,checks=image_consistency(layer,paths,inputs)
         assert [row['object_index'] for row in aggregate['metadata_blocks']]==[91,92,93]
         executable=built['executable']['executable_binding']
         assert (executable['base_native_object_count'],executable['new_native_object_count'],
-            executable['total_native_object_count'])==(97,1,98)
+            executable['total_native_object_count'])==(98,1,99)
         assert text==executable['device_prepare_native_text'] and aggregate==executable['bootcall_aggregate']
         for image in executable['images']:
-            assert len(image['native'])==98 and image['native'][95]==text
+            assert len(image['native'])==99 and image['native'][95]==text
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
         assert stack['minimum_capacity_multiple']==3 and stack['additional_reserve_bytes']==4096
@@ -201,7 +204,7 @@ def run(runtime_report,output):
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):
             assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
-        report.update(status='PASS',native_object_count=96,current_runtime_native_object_count=98,
+        report.update(status='PASS',native_object_count=96,current_runtime_native_object_count=99,
             preserved_predecessor_objects=95,assembly_call_sites=25,native_report=layer['device_prepare_report'],
             preserved_predecessor_report=layer['preserved_descriptor_start_runtime_report'],
             rejected_controls=len(controls),controls=controls,
