@@ -83,27 +83,31 @@ execute no guest and do not set aggregate runtime qualification.
 | `artifact-manifest.json` | 11,108,917 | `c6a7716c11a1a5164a53d1ef868278b2cb1cde3a5ebe1fdab078e5ea345a85bd` |
 
 The checkpoint retains both completed build job identities and their terminal
-durable-log receipts. Metadata and normal guest qualification now pass against this exact
+durable-log receipts. Metadata, normal and readonly guest qualification pass against this exact
 image, alongside seven source-bound static-image campaigns. Remaining campaigns
 are independent: in-flight work receives no execution or control credit.
 
-## Completed normal and static regression campaigns
+## Completed normal, readonly and static regression campaigns
 
 The normal campaign passes **12 actual PC/Q35 boots, 308 syscall captures
 and 308 completed returns**, with two native layout refusals. Its 2,476-artifact
 manifest is reread; report SHA-256:
 `1144b30ee17dd4c4e6eea4bc9aa716434b880076349a45af08089e745a138a7c`.
-With metadata below, this image has 16 completed boots, 496 captures and
-494 returns; the difference is exactly two terminal calls.
+The separate readonly-media campaign also passes **12 boots, 308 captures
+and 308 completed returns**, with two native layout refusals. It rereads 562
+inputs, nine tools and all 2,476 artifacts; report SHA-256:
+`31ac814c7c654646cd6f65a0ce79c234ddb8dc7cff763d8a15b1dc85999224d4`.
+Its completed durable process and independent report reader both exit zero.
+With metadata below, these three campaigns have 28 completed boots, 804 captures
+and 802 returns; the difference is exactly two terminal calls.
 
 Seven static campaigns pass **446 refusal controls**: import preparation 18,
 boot stack 48, callback finish 62, exit publication 53, callback observation 44,
 syscall start 164 and syscall-exit stack 57. Every report binds runtime SHA-256
 `9b21d35a1cf14aac2627ff2e9d9f22ff4b748a3403ab1378e0c9450975935686`.
 Their processes exit zero with complete, durable, untruncated logs. Static
-controls add no native executions or guest boots. Readonly and runtime-safety
-campaigns are in flight; timer, loader and remaining validation are not
-credited. These b835471 results do not qualify the later root-path source.
+controls add no native executions or guest boots. The runtime-safety group
+remains in flight; timer, loader and remaining validation are not credited. These b835471 results do not qualify the later root-path source.
 
 ## Completed metadata guest qualification
 

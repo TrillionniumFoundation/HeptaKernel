@@ -27,9 +27,12 @@ canary comparisons are independent of the planned guest campaign. That
 checkpoint tracks fresh frame/runtime execution separately; historical guest
 counts cannot qualify changed source. Full Linux acceptance remains **HOLD**.
 
-The current all-slash root increment has **offline and pure checks only: zero
-native component calls, zero guest boots and zero actual syscalls**. Its source
-SHA-256 is
+The current all-slash root increment now passes **14,715 actual native
+component calls**, with 9,353 publications and 5,362 preserving refusals.
+This is ordinary caller-array execution, with **zero guest boots and zero
+guest syscall entries**. The separate source-bound
+[root-path receipt](../validation/native-vfs-newfstatat-root-path-20261221/README.md)
+records complete-root, canary and loaded-text comparisons. Its source SHA-256 is
 `a5f25131fc7ae9a755a32025e32e1797729cd999b4ff1680ec087f0fa14c76d4`.
 The semantic contract schema is `heptakernel.native-vfs-newfstatat-abi.v2`;
 the public machine ABI is unchanged. The historical native receipts below
@@ -37,7 +40,7 @@ remain bound to their recorded sources. The complete prior b835 resident-cwd
 source, SHA-256
 `3da42e312f657d793c0279b5121a57463341e751254ffa139faf2732f604f03d`,
 is recovered by the exact root-path inverse. Parent-owned frozen b835 native,
-frame and guest campaigns remain separate from this unexecuted increment.
+frame and guest campaigns remain separate from this changed-source campaign.
 
 The [ABI](../compatibility/native-vfs-newfstatat-abi.json) records the exact
 policy, primary Linux references, source lineage and limits. The
@@ -69,8 +72,8 @@ their original source, objects and inputs.
 The historical resident-cwd increment left that nonempty-path policy unchanged.
 The current root-path delta changes only the all-slash exhaustion result.
 Frame propagation, usercopy providers and guest expectations are separate
-integration owners; changed component source still needs fresh native and
-guest qualification.
+integration owners. Standalone native execution now passes; a fresh integrated
+image and guest qualification remain required.
 
 ## Ordinary boundary
 

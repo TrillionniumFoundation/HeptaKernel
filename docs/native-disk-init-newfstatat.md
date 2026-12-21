@@ -12,7 +12,9 @@ pathname with `AT_FDCWD` and `AT_EMPTY_PATH`; it adds neither a directory slot
 to canonical state nor mounted-filesystem metadata.
 The optional all-slash root increment selects that same immutable identity
 for a captured absolute pathname of 1..63 slashes. Its `--root-paths` guest
-plan has offline checks only and no native or guest execution credit.
+plan has offline checks but no guest execution credit. The standalone owner
+separately passes 14,715 native caller-array calls; that does not qualify the
+integrated guest path.
 
 **The 2026-12-12 source-bound attachment passed its native frame and guest campaigns.**
 Its historical final matrix contains **30 boots, 890 syscall captures and
@@ -204,8 +206,9 @@ syscalls 4, 5, 6 and 262; each successful stat record is 144 bytes.
 
 The eight added root requests replace eight identity captures across the
 four planned boots; they do not increase capture or return counts.
-**The new all-slash root increment has zero native calls, zero guest boots
-and zero actual syscalls.** Pure preparation also reports zero generated
+**The new all-slash guest plan has zero executed boots and zero guest syscalls.**
+The standalone component's separately retained 14,715 native calls do not
+satisfy this guest requirement. Pure preparation reports zero generated
 programs and zero assembler commands. The campaign report keeps
 `all_slash_root_path_runtime_qualified=false` until a fresh source-bound guest
 execution passes its complete observer; selecting the option or passing

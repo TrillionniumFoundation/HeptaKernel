@@ -28,16 +28,16 @@ The independent 144-byte root record has device 1, inode 3, two links, mode
 resident-namespace metadata, not host-root attributes. Identity 3 never
 addresses a regular-file slot, which would overlap the pin region at 8992.
 
-## Observed offline checks
+## Observed validation
 
 | Check | Observed result |
 | --- | ---: |
-| Offline suites / unit tests | 17 / 434 PASS |
+| Follow-up offline suites / unit tests | 18 / 466 PASS |
 | Deterministic author checks | 4 PASS |
 | A priori model fixtures | 14,715 PASS |
 | Predicted publications / refusals | 9,353 / 5,362 |
 | Predicted root-path / empty-cwd publications | 2,577 / 908 |
-| New-source native calls / guest boots | 0 / 0 |
+| New-source native calls / guest boots | 14,715 / 0 |
 
 All 11,920 predecessor fixture inputs are retained. Exactly 25 formerly
 unsupported valid root requests now publish metadata; one malformed-state
@@ -47,9 +47,62 @@ length, descriptors, flags, capture, error ordering, state and overlap.
 Expected-fixture SHA-256:
 `2a16ca8c443f271ede5c6b9aa6475abf5c2e0f6a660b2c0cfb1d19022eee7508`.
 
-These are source/model checks, not compiled execution or a universal proof.
-Exact per-suite receipts and source identities are in
-[checkpoint.json](checkpoint.json).
+The predicted rows are a priori model checks. Compiled execution is recorded
+separately below; neither finite result is a universal proof. The original
+434-test publication and the follow-up 466-test run retain separate identities
+in [checkpoint.json](checkpoint.json).
+
+## Source-bound native component execution
+
+The frozen d03658cb publication passes all **14,715 actual native calls**:
+**9,353 publications and 5,362 preserving refusals**, including 2,577 absolute-root
+and 908 empty-cwd records. The campaign compares 196,330,050 complete request,
+user and state bytes, 2,825,280 canary bytes and 1,346,832 stat-output bytes.
+All refusals preserve every root; no successful output is used to author its
+expected value. The same-oracle saved-trace replay checks 14,715 records with
+zero additional native calls and is not a second independent oracle.
+
+| Retained native artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Campaign report | 133,833 | `412acb1287427bd181cf6ecc1c0bc106d7d8f7417585fbd9977226d9a27b5ec2` |
+| Native build report | 89,678 | `af234036bd24a8ec15572256da09ddec89460c22d6bb370c5a1386c7c9b94728` |
+| Object | 41,696 | `cfffc17c7d6d3af71fe6bbfd9e5507f9158ff858ac036e46390bb06bd567b0ce` |
+| Shared library | 50,400 | `e044559df7643b1efba20e35e0efb1d91085ef340a5304c1b13b93f5f1f2b1f2` |
+| Compared object/linked/loaded text | 40,598 | `95908fb12f66f6734b180cd4f72da55a282102754199ada564b6ccf958d4f3ff` |
+
+The report rereads 89 inputs, complete objects, libraries and loaded text.
+An independent receipt reader rehashes the saved campaign, native build,
+object/library copies, compressed traces, root blobs and manifest. The 3,066
+root blobs represent 11,558,242 uncompressed bytes. The process exits zero
+with complete durable logs. This ordinary-array component campaign executes
+no guest, privileged operation, faultable usercopy or real Linux syscall.
+
+## Separate Linux root-path reference
+
+The explicit host worker passes **240 libc newfstatat calls** on Linux 6.18.64
+x86-64 LP64: 222 successes and 18 expected EINVAL returns. Lengths 1..63,
+AT_FDCWD, an invalid descriptor and a live regular-file descriptor, allowed
+flags, high argument words and invalid low flag bits are covered. Successful
+13-field metadata is compared with independently opened-root os.fstat;
+host inode 2 is not equated with the HIA resident inode 3.
+
+Two setup and one final os.fstat calls, source rereads and fixture cleanup
+are recorded separately. These are not HIA calls, guest execution, whole-process
+syscall tracing or pinned Linux 7.3.4 parity. See the
+[reference method](../../docs/newfstatat-root-path-linux-reference.md) and
+[complete reference report](linux-root-path-reference.json).
+
+## Retained build blocker and test-only repair
+
+The first new-image attempt, job `1a29868a124-d253-351b`, stopped during the
+offline gate, before native image compilation. Python 3.14's mock_open exit
+callback binding under ExitStack caused the output-report fixture to fail.
+A concrete context-manager test stub replaces that version-sensitive mock;
+production reference code and all HIA bytes remain unchanged. The repaired
+33-test suite passes locally on Python 3.12 and 3.13 and in an explicit
+Python 3.14.4 in-memory test overlay on ai395. The complete local workflow
+then passes 466 tests again. The failed attempt is retained, not silently
+rewritten as a successful build. A fresh frozen-source image is still required.
 
 ## Explicit guest preparation
 
@@ -79,15 +132,18 @@ not credited execution.
 Frozen b835471 has 11,920 actual component calls and its own independently
 verified 101-object image. Its metadata campaign has four actual boots,
 188 captures, 186 returns and four cwd records. Its separate normal campaign
-has 12 boots and 308 completed returns. Seven static campaigns pass 446
+has 12 boots and 308 completed returns, and its readonly campaign adds the
+same counts. These three campaigns total 28 boots, 804 captures and 802 returns.
+Seven static campaigns pass 446
 refusal controls without guest execution. See the
 [cwd checkpoint](../native-vfs-newfstatat-resident-cwd-20261221/README.md).
 None of these results qualifies the changed root-path source.
 
 ## Remaining work
 
-Fresh compiled component execution, a fresh source-bound runtime, root-path
-guest execution and its runtime regressions remain required. General
+Standalone component execution now passes. A fresh source-bound runtime after
+the test-fixture repair, root-path guest execution and its runtime regressions
+remain required. General
 directories, dot/dot-dot traversal, trailing separators after regular files,
 mounts, symlinks, arbitrary usercopy and whole-Linux workloads are not added.
 A nonterminated 64-byte capture retains its length error.

@@ -12,7 +12,7 @@ import subprocess
 import sys
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, mock_open, patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_newfstatat_empty_path_linux_reference as reference
@@ -44,6 +44,19 @@ def supported_host():
     return dict(system='Linux', architecture='x86_64', process_pointer_bits=64,
                 byteorder='little', directory_open_supported=True, fchdir_supported=True,
                 kernel_release='offline-release', kernel_version='offline-version')
+
+
+class ReportFileStub:
+    def __init__(self):
+        self.write = Mock()
+        self.flush = Mock()
+        self.close = Mock()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exception_type, exception_value, traceback):
+        return False
 
 
 class EmptyPathReferenceContractTests(unittest.TestCase):
@@ -351,7 +364,7 @@ class EmptyPathReferenceContractTests(unittest.TestCase):
     def test_optional_report_keeps_same_envelope_on_stdout_and_create_only_file(self):
         report = reference.empty_report()
         report['status'] = 'PASS_WITH_NULL_UNSUPPORTED'
-        opening = mock_open()
+        opening = Mock(return_value=ReportFileStub())
         with patch.object(Path, 'open', opening), \
                 patch.object(reference, 'launch_reference', return_value=report) as live, \
                 patch.object(reference.sys, 'stdout', new_callable=io.StringIO) as output:
@@ -359,7 +372,7 @@ class EmptyPathReferenceContractTests(unittest.TestCase):
         self.assertEqual(result, 0)
         live.assert_called_once_with()
         opening.assert_called_once_with('x', encoding='ascii')
-        written = opening().write.call_args.args[0]
+        written = opening.return_value.write.call_args.args[0]
         self.assertEqual(json.loads(written), json.loads(output.getvalue()))
         self.assertEqual(json.loads(written)['report']['report_destination']['policy'], 'CREATE_ONLY')
 
@@ -368,8 +381,9 @@ class EmptyPathReferenceContractTests(unittest.TestCase):
             report = reference.empty_report()
             report['observations'] = self.complete_rows()
             report['status'] = 'PASS'
-            opening = mock_open()
-            getattr(opening(), stage).side_effect = OSError(errno.ENOSPC, 'synthetic output failure')
+            opening = Mock(return_value=ReportFileStub())
+            getattr(opening.return_value, stage).side_effect = OSError(
+                errno.ENOSPC, 'synthetic output failure')
             with self.subTest(stage=stage), patch.object(Path, 'open', opening), \
                     patch.object(reference, 'launch_reference', return_value=report), \
                     patch.object(reference.sys, 'stdout', new_callable=io.StringIO) as output:
