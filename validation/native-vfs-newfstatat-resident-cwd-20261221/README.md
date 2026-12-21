@@ -83,7 +83,7 @@ execute no guest and do not set aggregate runtime qualification.
 | `artifact-manifest.json` | 11,108,917 | `c6a7716c11a1a5164a53d1ef868278b2cb1cde3a5ebe1fdab078e5ea345a85bd` |
 
 The checkpoint retains both completed build job identities and their terminal
-durable-log receipts. Metadata, normal and readonly guest qualification pass against this exact
+durable-log receipts. Metadata, normal, readonly and timer guest qualification pass against this exact
 image, alongside twelve source-bound static-image campaigns. Remaining campaigns
 are independent: in-flight work receives no execution or control credit.
 
@@ -98,8 +98,9 @@ and 308 completed returns**, with two native layout refusals. It rereads 562
 inputs, nine tools and all 2,476 artifacts; report SHA-256:
 `31ac814c7c654646cd6f65a0ce79c234ddb8dc7cff763d8a15b1dc85999224d4`.
 Its completed durable process and independent report reader both exit zero.
-With metadata below, these three campaigns have 28 completed boots, 804 captures
-and 802 returns; the difference is exactly two terminal calls.
+With metadata below and the completed timer campaign, these four campaigns have
+32 completed boots, 1,112 captures and 1,110 returns; the difference is exactly
+two terminal calls.
 
 Seven static campaigns pass **446 refusal controls**: import preparation 18,
 boot stack 48, callback finish 62, exit publication 53, callback observation 44,
@@ -115,8 +116,19 @@ timer activation 308 and callback-dispatch image binding 22. The group job
 both exit zero with complete durable logs. The reader streams and rehashes
 the exact referenced runtime report for each campaign instead of trusting
 copied digest labels. Together the twelve static campaigns pass 1,021 controls.
-The timer guest job is running; it receives no execution credit until its
-terminal report is verified. Loader and remaining validation are not credited.
+The completed timer guest job `1a2987563e2-d253-359b` passes four real PC/Q35
+boots, 308 syscall captures and 308 completed returns. It observes 710 actual
+CPL3 interrupts and 35 additional idle interrupts. Its independent reader
+`1a2988050dd-d253-363c` rereads 572 inputs, nine tools, all four results and
+all 1,347 retained artifacts. Both processes finish with exit zero and complete,
+durable, untruncated logs. Report SHA-256:
+`d409b2131c80459e49bba2269c1a9a0d3bf74373f958dc4b8031afa5a937738c`;
+manifest SHA-256:
+`991feef555697f6c0a33f98319c7a3e4385369e28b3214526ab131edb4ac599f`.
+The initial reader assumed an optional manifest `bytes` field and failed before
+awarding credit. Its replacement always verifies SHA-256, independently measures
+file sizes and also checks a declared size when present; the failed attempt is
+retained separately. Loader and remaining validation are not credited.
 These b835471 results do not qualify the later root-path source.
 
 ## Completed metadata guest qualification

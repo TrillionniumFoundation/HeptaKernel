@@ -12,6 +12,23 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Standalone fixed-root getcwd owner — 2026-12-21
+
+Ordinary HIA now owns the standalone syscall-79 contract for the immutable
+resident cwd `/`: full-width output pointers and capacities, the raw two-byte
+`/\0` result, size-before-pointer refusal order and unchanged roots on refusal.
+The two-view owner has no imports or external calls. All **4,651 a priori
+fixtures** agree with a bounded source walker; **26 owner/oracle tests** and the
+complete expanded **492-test, 20-suite offline workflow set** pass. An isolated
+test-entrypoint import failure is repaired and covered by its own regression.
+
+These are source and offline checks, not native or guest calls. Compilation,
+native invocation, frame/usercopy integration, real guest syscall 79 and a
+mutable cwd remain separate obligations. See the
+[fixed-root getcwd contract](docs/native-vfs-getcwd.md) and
+[source-bound checkpoint](validation/native-vfs-getcwd-20261221/README.md).
+Full Linux acceptance remains HOLD.
+
 ## Bounded absolute-root metadata — 2026-12-21
 
 The HIA newfstatat resolver now admits NUL-terminated absolute names containing
@@ -54,7 +71,9 @@ boots, 188 syscall captures, 186 completed returns and all four cwd records**.
 The two terminal calls do not return; 88 successful stat records contribute
 12,672 compared bytes. Separate normal and readonly campaigns each add 12
 boots and 308 completed returns; twelve static campaigns pass 1,021 refusal
-controls. The three guest campaigns total 28 boots, 804 captures and 802
+controls. A separately completed timer campaign adds four boots, 308 captures
+and returns, 710 actual CPL3 interrupts and 35 additional idle interrupts.
+The four completed guest campaigns total 32 boots, 1,112 captures and 1,110
 returns. Remaining campaigns
 stay separate; these b835471 receipts do not qualify the later root-path source.
 See [the source-bound cwd checkpoint](validation/native-vfs-newfstatat-resident-cwd-20261221/README.md).

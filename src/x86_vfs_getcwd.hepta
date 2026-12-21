@@ -1,0 +1,83 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_vfs_getcwd)
+fn native_vfs_getcwd(saved:readbuf,user:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(saved:readbuf,user:mutbuf)
+  saved_length:usize = buffer.len(saved)
+  user_length:usize = buffer.len(user)
+  saved_extent:usize = const() {"value":128}
+  user_extent:usize = const() {"value":4096}
+  saved_exact:bool = compare.eq(saved_length,saved_extent)
+  user_exact:bool = compare.eq(user_length,user_extent)
+  roots_exact:bool = bool.and(saved_exact,user_exact)
+  branch roots_exact number(saved,user) invalid()
+block number(number_saved:readbuf,number_user:mutbuf)
+  number_offset:usize = const() {"value":0}
+  number_raw:u64 = call(number_saved,number_offset) {"function":"getcwd_read_word"}
+  number_mask:u64 = const() {"value":4294967295}
+  number_low:u64 = bit.and(number_raw,number_mask)
+  number_getcwd:u64 = const() {"value":79}
+  number_supported:bool = compare.eq(number_low,number_getcwd)
+  branch number_supported capacity(number_saved,number_user) unknown()
+block capacity(capacity_saved:readbuf,capacity_user:mutbuf)
+  size_offset:usize = const() {"value":32}
+  size_raw:u64 = call(capacity_saved,size_offset) {"function":"getcwd_read_word"}
+  size_minimum:u64 = const() {"value":2}
+  size_sufficient:bool = compare.ge(size_raw,size_minimum)
+  branch size_sufficient address(capacity_saved,capacity_user) range()
+block address(address_saved:readbuf,address_user:mutbuf)
+  output_offset:usize = const() {"value":24}
+  output_raw:u64 = call(address_saved,output_offset) {"function":"getcwd_read_word"}
+  window_base:u64 = const() {"value":6291456}
+  output_last:u64 = const() {"value":6295550}
+  output_above:bool = compare.ge(output_raw,window_base)
+  output_below:bool = compare.le(output_raw,output_last)
+  output_valid:bool = bool.and(output_above,output_below)
+  branch output_valid publish(address_user,output_raw,window_base) fault()
+block publish(publish_user:mutbuf,publish_output:u64,publish_base:u64)
+  publish_delta:u64 = int.sub.wrap(publish_output,publish_base)
+  slash_index:usize = int.cast(publish_delta) {"mode":"wrap"}
+  next_byte:usize = const() {"value":1}
+  nul_index:usize = int.add.wrap(slash_index,next_byte)
+  slash:u8 = const() {"value":47}
+  nul:u8 = const() {"value":0}
+  _ = buffer.store(publish_user,slash_index,slash)
+  _ = buffer.store(publish_user,nul_index,nul)
+  result:u64 = const() {"value":2}
+  ret(result)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551594}
+  ret(invalid_result)
+block unknown()
+  unknown_result:u64 = const() {"value":18446744073709551578}
+  ret(unknown_result)
+block range()
+  range_result:u64 = const() {"value":18446744073709551582}
+  ret(range_result)
+block fault()
+  fault_result:u64 = const() {"value":18446744073709551602}
+  ret(fault_result)
+end
+fn getcwd_read_word(word_saved:readbuf,word_offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(word_saved:readbuf,word_offset:usize)
+  first_byte:u64 = const() {"value":0}
+  initial_word:u64 = const() {"value":0}
+  jump loop(word_saved,word_offset,first_byte,initial_word)
+block loop(loop_saved:readbuf,loop_offset:usize,loop_index:u64,loop_value:u64)
+  word_width:u64 = const() {"value":8}
+  bytes_remain:bool = compare.lt(loop_index,word_width)
+  branch bytes_remain read_byte(loop_saved,loop_offset,loop_index,loop_value) done(loop_value)
+block read_byte(byte_saved:readbuf,byte_offset:usize,byte_index:u64,byte_value:u64)
+  byte_position:usize = int.cast(byte_index) {"mode":"wrap"}
+  byte_address:usize = int.add.wrap(byte_offset,byte_position)
+  byte_octet:u8 = buffer.load(byte_saved,byte_address)
+  byte_widened:u64 = int.cast(byte_octet) {"mode":"wrap"}
+  bits_per_byte:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_index,bits_per_byte)
+  byte_shifted:u64 = int.shl.checked(byte_widened,byte_shift)
+  byte_combined:u64 = bit.or(byte_value,byte_shifted)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_index,byte_one)
+  jump loop(byte_saved,byte_offset,byte_next,byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
