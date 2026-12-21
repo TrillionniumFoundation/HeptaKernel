@@ -579,7 +579,8 @@ class RuntimeConsumerTests(unittest.TestCase):
                         assembly_call_sites=25, runtime=receipt, runtime_qualified=False, guest_executions=0))
 
     def test_all_twelve_workflows_run_the_consumer_and_retain_evidence(self):
-        self.assertEqual(tuple(path.name for path in sorted((ROOT / '.github/workflows').glob('*.yml'))), WORKFLOWS)
+        available = {path.name for path in (ROOT / '.github/workflows').glob('*.yml')}
+        self.assertTrue(set(WORKFLOWS) <= available, set(WORKFLOWS) - available)
         for name in WORKFLOWS:
             with self.subTest(workflow=name):
                 source = (ROOT / '.github/workflows' / name).read_text()

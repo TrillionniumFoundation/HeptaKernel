@@ -1,0 +1,51 @@
+name: Callback dispatch offline contracts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/callback-dispatch-contract.yml
+      - arch/x86_64/disk_init_*boot.S
+      - compatibility/**
+      - src/**
+      - tests/**
+      - tools/**
+  pull_request:
+    paths:
+      - .github/workflows/callback-dispatch-contract.yml
+      - arch/x86_64/disk_init_*boot.S
+      - compatibility/**
+      - src/**
+      - tests/**
+      - tools/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  offline-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check the offline test tools
+        run: |
+          python3 --version
+          objdump --version
+      - name: Verify provider reuse, transport, receipts, and stack contracts
+        run: |
+          python3 -I -S -B tests/test_disk_init_callback_dispatch_reuse.py
+          python3 -I -S -B tests/test_disk_init_callback_dispatch_stack.py
+          python3 -I -S -B tests/test_disk_init_callback_dispatch_runtime_build_support.py
+          python3 -I -S -B tests/test_disk_init_callback_dispatch_runtime_binding.py
+          python3 -I -S -B tests/test_runtime_callback_dispatch_consumers.py
+          python3 -I -S -B tests/test_disk_init_runtime_layer_traversal.py
+      - name: Verify deterministic boot source derivation
+        run: python3 -I -S -B tools/author_disk_init_callback_dispatch_boot.py --check

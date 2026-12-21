@@ -562,9 +562,26 @@ def analyze_dispatch(analyzer,s,owners):
     caller,provider=owners[DISPATCH_EXPORT],owners[DISPATCH_PROVIDER]
     dispatch=analyzer.function(s[DISPATCH_EXPORT])
     relocation=caller['relocations'][0]
-    require(dispatch['return_sites']>0 and len(dispatch['calls'])==1 and
-            dispatch['calls'][0]['target']==s[DISPATCH_PROVIDER] and
-            dispatch['calls'][0]['address']==caller['text_base']+relocation['offset']-1,
+    reached=set();pending=[s[DISPATCH_EXPORT]];provider_calls=[]
+    while pending:
+        address=pending.pop()
+        if address in reached:continue
+        require(caller['text_base']<=address<caller['text_base']+caller['text_bytes'],
+                'dispatch call leaves the original bound object')
+        require((address,'native') in analyzer.functions,
+                'dispatch completion chain lacks an analyzed caller function')
+        function=analyzer.functions[(address,'native')]
+        require(function['return_sites']>0, 'dispatch caller lacks an ordinary return')
+        reached.add(address)
+        for call in function['calls']:
+            if caller['text_base']<=call['target']<caller['text_base']+caller['text_bytes']:
+                pending.append(call['target'])
+            else:
+                require(call['target']==s[DISPATCH_PROVIDER] and
+                        call['address']==caller['text_base']+relocation['offset']-1,
+                        'dispatch completion chain differs from its original provider call')
+                provider_calls.append(call)
+    require(len(provider_calls)==1,
             'dispatch completion chain differs from its original provider call')
     reached=set();pending=[s[DISPATCH_PROVIDER]]
     while pending:
@@ -579,7 +596,7 @@ def analyze_dispatch(analyzer,s,owners):
         reached.add(address)
         pending.extend(call['target'] for call in function['calls'])
     require(not analyzer.handoff_sites, 'callback dispatch reaches an unmodeled stack handoff')
-    return dispatch
+    return dict(dispatch,provider_call=provider_calls[0])
 
 
 def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_kind='legacy'):
@@ -917,7 +934,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
             callback_kind=callback_kind,
             expected_dispatch_kind=expected_dispatch_kind,actual_dispatch_kind=callback['dispatch_kind'],
             dispatch_transitive_bound_bytes=dispatch['bytes'],dispatch_peak_stack_bytes=bounds['callback_dispatch'],
-            dispatch_provider_call=dispatch['calls'][0],
+            dispatch_provider_call=dispatch['provider_call'],
             dispatch_complete_original_provider_chain_bound=True)
     return result
 

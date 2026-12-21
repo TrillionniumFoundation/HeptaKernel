@@ -42,7 +42,8 @@ LEGACY_PROJECTION_FIELDS = (
 
 class CallbackFixture:
     def __init__(self, *, native=True, observation=1, publication=1,
-                 terminal_short=False, refusal_short=False, dispatch_local=16):
+                 terminal_short=False, refusal_short=False, dispatch_local=16,
+                 dispatch_wrapper=False):
         self.native, self.observation, self.publication = native, observation, publication
         self.symbols = {
             'syscall_callback': BASE, 'boot_flow_end': BASE,
@@ -64,7 +65,7 @@ class CallbackFixture:
         if publication:
             exports[exit_proof.PUBLISHER_EXPORT] = BASE + 0x1200
         if native:
-            exports[exit_proof.DISPATCH_EXPORT] = BASE + 0x1300
+            exports[exit_proof.DISPATCH_EXPORT] = BASE + 0x1300 + (64 if dispatch_wrapper else 0)
         self.symbols.update(exports)
         s = self.symbols
         code, fixups = bytearray(), []
@@ -172,11 +173,16 @@ class CallbackFixture:
         self.rows = []
         for name, address in sorted(exports.items(), key=lambda pair: pair[1]):
             relocations = []
+            object_address = address
             local = 64 if name == exit_proof.BRIDGE_EXPORT else 0
             if name in (exit_proof.PUBLISHER_EXPORT, 'native_disk_init_stop_report'):
                 local = 16
             if name == exit_proof.DISPATCH_EXPORT:
-                raw = routine(address, dispatch_local, s[exit_proof.DISPATCH_PROVIDER])
+                if dispatch_wrapper:
+                    object_address -= 64
+                raw = routine(object_address, dispatch_local, s[exit_proof.DISPATCH_PROVIDER])
+                if dispatch_wrapper:
+                    raw += b'\x90' * (64 - len(raw)) + routine(address, 32, object_address)
                 relocations = [dict(offset=12, target=exit_proof.DISPATCH_PROVIDER,
                                     address=s[exit_proof.DISPATCH_PROVIDER])]
             elif name == exit_proof.DISPATCH_PROVIDER:
@@ -184,11 +190,11 @@ class CallbackFixture:
                 raw += b'\x90' * (32 - len(raw)) + routine(address + 32, 48)
             else:
                 raw = routine(address, local)
-            code.extend(b'\x90' * (address - BASE - len(code)))
+            code.extend(b'\x90' * (object_address - BASE - len(code)))
             emit(raw)
             self.rows.append(dict(
                 object=dict(path=name + '.snapshot'), path=name + '.snapshot',
-                text_base=address, text_bytes=len(raw), exports={name: address},
+                text_base=object_address, text_bytes=len(raw), exports={name: address},
                 original_text_sha256=stack.sha(raw), loaded_text_sha256=stack.sha(raw),
                 relocations=relocations,
             ))
@@ -498,6 +504,48 @@ class DispatchGraphTests(unittest.TestCase):
                     with self.assertRaisesRegex(stack.ProofError, 'not uniquely bound'):
                         exit_proof.bind_dispatch_objects(rows, self.fixture.symbols)
 
+    def test_export_wrapper_and_internal_dispatch_frames_are_counted(self):
+        fixture = CallbackFixture(dispatch_wrapper=True)
+        owners = exit_proof.bind_dispatch_objects(fixture.rows, fixture.symbols)
+        analyzer = fixture.analyzer()
+        dispatch = exit_proof.analyze_dispatch(analyzer, fixture.symbols, owners)
+        caller = owners[exit_proof.DISPATCH_EXPORT]
+        self.assertEqual(dispatch['calls'][0]['target'], caller['text_base'])
+        self.assertNotEqual(dispatch['start'], caller['text_base'])
+        self.assertEqual(dispatch['bytes'], 40 + 8 + 136)
+        self.assertEqual(dispatch['provider_call']['address'], caller['text_base'] + 11)
+        self.assertEqual(dispatch['provider_call']['target'], fixture.symbols[exit_proof.DISPATCH_PROVIDER])
+        self.assertEqual(dispatch['provider_call']['caller_debt'], 24)
+        self.assertEqual(len(analyzer.functions), 4)
+
+    def test_export_wrapper_cannot_skip_or_escape_the_bound_dispatch_body(self):
+        fixture = CallbackFixture(dispatch_wrapper=True)
+        owners = exit_proof.bind_dispatch_objects(fixture.rows, fixture.symbols)
+        original = fixture.instructions()
+        wrapper_call = original[fixture.symbols[exit_proof.DISPATCH_EXPORT] + 11]
+        for name in (exit_proof.DISPATCH_PROVIDER, exit_proof.BRIDGE_EXPORT):
+            with self.subTest(target=name):
+                target = fixture.symbols[name]
+                changed = dict(original)
+                changed[wrapper_call.address] = replace(wrapper_call,
+                    raw=b'\xe8' + struct.pack('<i', target - wrapper_call.following), operands=hex(target))
+                with self.assertRaisesRegex(stack.ProofError, 'original provider call'):
+                    exit_proof.analyze_dispatch(fixture.analyzer(changed), fixture.symbols, owners)
+
+    def test_internal_dispatch_requires_an_ordinary_return_and_original_import(self):
+        fixture = CallbackFixture(dispatch_wrapper=True)
+        owners = exit_proof.bind_dispatch_objects(fixture.rows, fixture.symbols)
+        caller = owners[exit_proof.DISPATCH_EXPORT]
+        original = fixture.instructions()
+        changed = dict(original)
+        returned = original[caller['text_base'] + 17]
+        changed[returned.address] = replace(returned, raw=b'\x0f\x0b', operation='ud2', operands='')
+        with self.assertRaisesRegex(stack.ProofError, 'ordinary return'):
+            exit_proof.analyze_dispatch(fixture.analyzer(changed), fixture.symbols, owners)
+        caller['relocations'][0]['offset'] += 1
+        with self.assertRaisesRegex(stack.ProofError, 'original provider call'):
+            exit_proof.analyze_dispatch(fixture.analyzer(), fixture.symbols, owners)
+
     def test_import_and_sharing_mismatches_are_rejected(self):
         for change in ('no-call', 'duplicate-call', 'wrong-target', 'wrong-address',
                        'provider-import', 'shared-object', 'extra-export'):
@@ -569,6 +617,16 @@ class DispatchGraphTests(unittest.TestCase):
 
 
 class DispatchReportTests(unittest.TestCase):
+    def test_normal_report_binds_the_internal_import_instead_of_the_export_wrapper(self):
+        fixture = CallbackFixture(dispatch_wrapper=True)
+        with fixture.proof_inputs() as (executable, physical):
+            previous = exit_proof.prove(executable, physical, callback_kind='native-dispatch')
+            normal = dispatch_proof.prove(executable, physical)
+        self.assertEqual(previous['dispatch_transitive_bound_bytes'], 184)
+        self.assertEqual(previous['dispatch_provider_call']['bound'], 136)
+        self.assertEqual(previous['dispatch_peak_stack_bytes'], 416)
+        self.assertEqual(normal['component_bounds']['normal_callback_completion'], 416)
+
     def test_legacy_default_and_explicit_mode_have_identical_projections(self):
         for observation in (0, 1):
             for publication in (0, 1):
