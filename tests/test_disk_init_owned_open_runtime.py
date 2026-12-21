@@ -11,7 +11,7 @@ import argparse,json,secrets,sys,time
 from pathlib import Path
 if sys.flags.optimize or not __debug__:raise SystemExit('Owned open qualification requires assertions')
 import disk_init_runtime_support as support
-import disk_init_owned_open_runtime_support as oracle
+import disk_init_runtime_open_profile as oracle
 import test_disk_init_owned_stat_runtime as common
 import test_disk_init_runtime as ordinary
 import disk_init_pmm_observer as pmm_observer
@@ -44,7 +44,7 @@ def observe(output,built,fixture,machine,module):
         actual_positive_transfers=sum(bool(r['copied'] and r['copied']>0) for r in io),
         owned_pathname_successes=sum(r['signed_result']>=0 for r in owned),
         open_failures_preserve_canonical_state=True,open_packet_and_original_register_snapshot_restored=True,
-        original_native_open_owner_objects_reused=True,full_width_errno_returns_checked=True,
+        original_native_open_owner_objects_reused=not oracle.selected(),open_model_selection=oracle.binding(),full_width_errno_returns_checked=True,
         final_all_descriptors_closed=True,bounded_owned_open_qualified=True,
         path_input_owned_usercopy_qualified=True,general_usercopy_or_linux_compatibility_qualified=False)
     support.write_json(Path(output)/'observations.json',result);return result

@@ -201,10 +201,19 @@ fixture uses a test-only non-TLS delegate and retains terminal runtime phase12;
 complete process exit, the full default syscall bridge, physical task leases,
 asynchronous scheduling and SMP remain integration work.
 
-The [normalized-open independent review](../validation/native-vfs-open-normalized-20261221/independent/README.md)
-passed 905 fresh native invocations through the direct owner and complete
-32-object dispatch graph. Its default-runtime guest candidate is still under
-qualification; the host review did not select it as the default runtime.
+The [normalized-open explicit runtime profile](../validation/native-runtime-open-profile-20261221/README.md)
+now rebuilds the 101-object runtime and completes three original consumers on
+the same frozen source and image. The original caller performs 270 native calls,
+the original PC/Q35 workload completes four boots and 112 syscall returns, and
+the original frame consumer performs 7,004 native calls. Their original mains,
+complete-memory oracles, input verification and final rereads are preserved.
+Eight adapters make this profile selectable through the existing Make targets;
+the default remains `frozen-open`. The complete produced runtime, all three
+consumer outputs and the full original traces are retained with source domains.
+The independent root review compares every archive member with its original;
+the fresh frame gzip is recoverable byte-for-byte from shared immutable data.
+The remaining 79 original targets are a separate current-image qualification
+obligation. Earlier specialized owner and guest results keep their own credit.
 
 1. Freeze the next selected default candidate's complete current source domain
    and linked image, then qualify its 82-target matrix. The source-attributed
@@ -213,9 +222,10 @@ qualification; the host review did not select it as the default runtime.
    and termination records at their original identities. Record new execution
    and verified reuse separately. The pinned Linux reference package retains
    its own two boots and 492 calls.
-2. Finish current-image guest qualification and review before admitting the
-   normalized-open candidate into the default runtime. Preserve the original
-   provider, complete dispatch graph, ABI and unchanged unrelated objects.
+2. Complete the remaining 79 original runtime targets under the explicit
+   normalized-open selection before default promotion. Reuse the three current
+   original-consumer results at their exact image/source identities. Preserve
+   original validators, full dispatch graphs, ABI and unrelated native objects.
 3. Connect the qualified physical-claim candidate to the unchanged owner-v2
    mapping/retirement graph and existing workspace activation terminal. Prove the
    combined resident placement and all four complete-image stack bounds, then

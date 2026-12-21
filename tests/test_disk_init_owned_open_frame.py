@@ -13,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tools')]
 import test_disk_init_usercopy_frame as prior
 import test_x86_vfs_path_stat as graph
-import disk_init_owned_open_runtime_support as oracle
+import disk_init_runtime_open_profile as oracle
 import disk_init_usercopy_frame_build_support as native
 import disk_init_usercopy_providers_build_support as providers
 import userviews_contract as contract
@@ -125,7 +125,8 @@ def main():
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-owned-open-caller.v1',status='FAIL',runtime_qualified=False,
         actual_privileged_calls=0,guest_executions=0,full_linux_acceptance='HOLD',native_report=identity(args.native_report),
-        providers_report=identity(args.providers_report),original_open_owner_objects=owners['opening']['objects'])
+        providers_report=identity(args.providers_report),original_open_owner_objects=None if oracle.selected() else owners['opening']['objects'],
+        selected_open_owner_objects=owners['opening']['objects'],open_model_selection=oracle.binding())
     source_paths={Path(module.__file__).resolve() for module in tuple(sys.modules.values())
         if getattr(module,'__file__',None) and Path(module.__file__).resolve().is_relative_to(ROOT) and Path(module.__file__).is_file()}
     report['source_inputs']={str(p.relative_to(ROOT)):identity(p) for p in sorted(source_paths)}
